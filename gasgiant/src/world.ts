@@ -1,4 +1,4 @@
-// Gas giant dive: the planet, its decks, its rings and the light that fails with depth.
+// Gas giant dive: the planet, decks, rings and light.
 // Units are km, seconds and bar. Altitude counts from the 1 bar level.
 // The local frame: y up, x east, -z north. The planet's centre lies at (0, -R, 0).
 
@@ -64,6 +64,14 @@ function ramp(h: number, start: number, end: number) {
   return x * x * (3 - 2 * x);
 }
 const wallRide = (h: number) => ramp(h, -323, -351) * ramp(h, -431, -401);
+// Change scenes only while the whiteout covers the whole frame.
+export function crushView(phase: number) {
+  return {
+    white: ramp(phase, 0.53, 0.73) * ramp(phase, 1, 0.83),
+    silent: phase >= 0.53,
+    orbit: phase >= 0.78,
+  };
+}
 // Depth fixes the track, including on a reverse glide or reload.
 export function cycloneTrack(h: number) {
   // The inflow hands off to a long glide along the wall.
@@ -94,7 +102,8 @@ export const LAYERS: Layer[] = [
   { id: 'indigo', kind: 'deck', top: -230, bot: PIT_TOP, bolts: 1 },
   { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE, bolts: 0.18 },
   { id: 'last', kind: 'deck', top: PIT_BASE, bot: -500, bolts: 0.3 },
-  { id: 'dark', kind: 'dark', top: -500, bot: -640 },
+  { id: 'abyss', kind: 'dark', top: -500, bot: -540 },
+  { id: 'furnace', kind: 'void', top: -540, bot: ALT_DEEP },
 ];
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
@@ -183,7 +192,7 @@ export function trackPosition(alt: number) {
 
 // The light table: diffuse light by altitude, rgb, from the keyframes below.
 // Each layer tints the light: teal, green, violet, magenta, deep teal, indigo, jade, violet.
-// The light fades slowly through the abyss and fails under the last deck, at -500 km.
+// Only starlight enters this table. The Furnace emits its own light.
 // Values interpolate in log space.
 const KEYS: [number, Vec3][] = [
   [300, [1, 1, 1]],

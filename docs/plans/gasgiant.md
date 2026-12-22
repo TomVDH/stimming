@@ -8,7 +8,7 @@ Tom approved the plan on 2026-11-23. The MVP is in the build.
 ## Context
 
 Tom wants four parade pieces at XXL and up. This one is the deepest fall on the shelf: a cinematic scene at Railgun scale, cut first to one finished hero moment in the Lab, as Volcano was.
-The full toy runs from orbit to the dark. The MVP is the last third: the cloud tops to the dark, where the look is hardest and the payoff is largest.
+The full toy runs from orbit through the dark into the Furnace. The MVP was the plunge from the cloud tops to the dark.
 
 ## Descent proposal: the other probe
 
@@ -23,7 +23,8 @@ Let the same light mean three different things: company, loss, then doubt. Keep 
 | Water, shelves and Veil, −80 to −158 km | A violet flash shows the underside of a shelf. The next sheet slides the other way. Its trailing edge stretches into translucent ribbons. | The same wind pushes drops sideways, stalls them and reverses them. A flash picks out the new fork in the glass. |
 | Nave and Indigo, −158 to −262 km | An uninterrupted view between vertical plumes. A shadow crosses two plumes in succession, too far apart to belong to anything familiar. The last rising curls bend back down into Indigo. | A long quiet interval. The first distant thunder arrives after the shadow is gone. |
 | Cyclone, −262 to −470 km | Keep the long lateral drift. A discharge runs along the far wall, briefly exposing smaller spirals inside it. After the near rim slips beneath the window, two small lights answer from below, with the lost probe's timing. Once. | Reflected light crawls along the fracture. The answering lights cast no reflection. |
-| Shear and Crush, −470 to −640 km | Wind tears the spiral into horizontal sheets. Then even the near cloud loses its outline. | The fittings keep rattling after the view goes still. The last readable movement is the instrument reflected in the bowing glass. |
+| Last deck and Abyss, −470 to −540 km | Wind tears the spiral into horizontal sheets. Beyond them a red glow gathers. | The fittings keep rattling after the view goes still. |
+| Furnace, −540 to −640 km (built) | Luminous gas rises in arches. Three translucent forms cross the updrafts. | Light fills the cracks. The pane parts, exposing the whole view. Whiteout and a silent return to orbit. |
 
 First trial: the distant probe during entry. Check that its two glints read against the bright deck and its breakup fits between the end of our plasma and the first whiteout. Keep the same cloud texture, lighting and wind across each boundary. Change the direction and scale of motion before changing the colour.
 
@@ -149,10 +150,10 @@ Tom: "Yes, low side sun -- also we are doing a deep majestic abyssal dive into t
 | Sun | 65 degrees east of north, 10 degrees up: at the side of the view. It stands 14 degrees over the ring plane, so the rings still show their unlit face. Four sun taps reach 33 km, for the long shadows. |
 | Depth | The column runs to 640 km down, about 1,000 bar on an adiabat (22 bar at -150 km). The hull fails there. |
 | Layers | Fourteen, in `LAYERS` (world.js): decks, voids with towers, sheets and a veil, each with its own shape and colour. The table is in the toy doc. Tower cells scale from 48 to 150 km. |
-| Light | It fades slowly through the abyss, tinted by each layer, and fails under the last deck at -500 km. The eye opens up to 8 times (was 4.5); flashes dim to match. |
+| Light | Starlight fails under the last deck at −500 km. The eye opens up to 8 times; flashes dim to match. The Furnace lights the gas from below. |
 | Haze | The voids and the gaps between sheets stay clear, 100 to 290 km, so far shapes show. |
-| Pace | Decks 2.4 km/s, voids 5 km/s. A held dive: the deck at 37 s, the indigo deck at 97 s, the last deck at 171 s, crush depth at 200 s. |
-| Lightning | In the water, indigo, salt and last decks, weaker deeper; none in the dark. |
+| Pace | Decks 2.4 km/s, voids 5 km/s except for the slow cyclone capture. From orbit at 1×: Indigo at 97 s, the last deck at 262 s, Furnace at 283 s, crush depth at 303 s. |
+| Lightning | In the water, indigo and last decks and the ultra-cyclone. None below the last deck. |
 | Window | The glass weather waits for Tom's later pass. |
 
 Frame time 7.7 ms median at 60, -200 and -300 km.
@@ -261,7 +262,7 @@ Tom: "for the window itself -- there is two layers -- what sticks against the wi
 | Against | Window seat's near fog (`wispDens`, `nearFog`, copied under a K marker): curtains and banks in the near 32 m, turned to run along the fall line, rushing up past the glass faster with the fall. Sixteen steps a pixel. Lit by the window's light and by the brightest flash from its bearing in capsule metres. Dense in the decks, thin in the voids. |
 | On | `shared/glassrain.js` and `shared/wetglass.js`: beads and runs that the air speed (the fall) slants, and fog on the pane that drops wipe. A half-size bokeh pass (`shared/bokeh.js`) is the view through the fog. Frost in orbit; ammonia rime streaks in the white deck; mist on the glass deep down. The old hand-made drops and wisps are gone. |
 | Stress | The pane bows with pressure. At 70 km down the first fracture runs up from the lower seal. Nine cracks run in from the rim in turn, jagged at two scales, each with two branches. Each crack bends the view and catches the lamp. Every new crack (12 steps) jolts the capsule unless reduced motion is on. |
-| Crush | At 640 km: a soft burst, black, and 2.5 s later the toy wakes at the top. Reduced motion skips the burst. |
+| Crush | At 640 km the glowing pane breaks. The Furnace fills the frame, fades to white and gives way to the planet in space. The sequence takes 3.8 s. Reduced motion skips moving fragments. |
 | Cost | GPU 2.8 to 4.4 ms a frame to -400 km, 7.9 at -600, at 1280 x 800 on the RTX 3070. |
 
 Frame time 7.8 ms median in the voids at -8, -170 and -270 km. March link 0.9 to 1.0 s on D3D11, all passes 1.5 s.

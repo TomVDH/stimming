@@ -43,7 +43,7 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
   B.starts = B.starts.filter(t => now - t < 1);
   // More bursts deeper down, where the water deck is near.
   const deep = Math.max(0, Math.min(1, (40 - alt) / 110));
-  // Under the last deck no lightning starts: the dark is total.
+  // No lightning starts below the last deck.
   const st = stormFor(alt);
   // Inside a deck the storm is all round: flashes come three times as often.
   const rate = st ? (0.22 + 0.55 * deep) * (1 + 2 * deck) * st.bolts * (soft ? 0.5 : 1) : 0;

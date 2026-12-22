@@ -1,4 +1,4 @@
-// Gas giant dive: the plunge. Hold to fall from over the cloud tops into the dark.
+// Gas giant dive: hold to fall from orbit into the Furnace.
 // Both renderers use the same simulation and frame inputs.
 import './benchmode.js';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../../shared/stim.js';
@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, cycloneTrack, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, cycloneTrack, crushView, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -155,7 +155,7 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  tCrush: 2.5, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
+  tCrush: 3.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
 const fx = (id: string, v: number) => (TUNE[id] === 'off' ? 0 : TUNE[id] === 'on' ? 1 : v);
@@ -178,6 +178,7 @@ const GOTO = DEPTH_STOPS.slice(0, -1).map(({ name, alt }, i) => ({
 }));
 function goTo(id: string) {
   film?.reset();
+  S.crush = S.crushDev = -1;
   S.approach = 1;
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
   S.v = S.shake = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
@@ -264,6 +265,7 @@ let keyDown = false, slideAt = -1e9;
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Dive', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
+    if (S.crush >= 0) { showDepth(trackPosition(S.alt)); return; }
     const i = Math.round(v);
     S.approach = 1;
     S.slideTo = DEPTH_STOPS[i].alt;
@@ -284,7 +286,7 @@ const ui = initPage({ id: ID, bar: {
     onPick: () => touch(),
   }],
   dev: [...DEV, ...filmRows(() => film, ID, () => touch())] as SettingRow[],
-  reset: () => { film?.reset(); S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
+  reset: () => { film?.reset(); S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = S.crushDev = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
   keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
   help: [
     ['hold', 'Hold to dive. Set the dive rate in Settings.'],
@@ -811,16 +813,24 @@ function step(dt: number) {
     S.crackLvl = lvl;
   }
   S.damage = frozen || S.v === 0 ? S.crackLvl : Math.min(S.crackLvl, S.damage + dt * 12);
-  // The crush: at the floor of the dive the hull fails; 2.5 s later the toy wakes at the top.
-  if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) S.crush = 0;
+  if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) {
+    S.crush = 0;
+    S.slideTo = null; S.diving = false; S.v = 0;
+    lastView.fresh = true;
+  }
   if (S.crush >= 0) {
-    S.crush += dt / TUNE.tCrush;
-    if (S.crush >= 1) {
-      S.crush = -1; S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.diving = false; S.lum = luma(lightAt(S.alt)); S.melt = 0;
+    const before = crushView(S.crush);
+    S.crush += dt / Math.max(frozen ? 3.8 : 0.5, TUNE.tCrush);
+    const after = crushView(S.crush);
+    if (!before.silent && after.silent) snd.hide();
+    if (!before.orbit && after.orbit) {
+      film?.reset();
+      S.approach = 0; S.alt = ALT_TOP; S.lum = luma(lightAt(S.alt)); S.melt = 0;
       S.yaw = S.pitch = S.lean = S.leanT = 0;
       S.crackLvl = S.damage = 0; S.paneK = gasKelvin(ALT_TOP);
       B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
     }
+    if (S.crush >= 1) S.crush = -1;
   }
   // Dev previews run on their own clocks and leave the dive alone.
   if (S.crushDev >= 0) { S.crushDev += dt / TUNE.tCrush; if (S.crushDev >= 1) S.crushDev = -1; }
@@ -853,7 +863,7 @@ function step(dt: number) {
   else if (shortAge >= 0) shortAge += dt;
   meter = nextMeter;
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
-  snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
+  if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
   return alarmPreview >= 0 || (shortAge >= 0 && shortAge < 2.1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
@@ -893,9 +903,8 @@ function render(dt: number) {
   if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
   const zone = zoneFor(S.alt);
   const travelling = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
-  // A rolling cube would freeze the turning wall between updates.
-  const livePit = S.alt < -248 && S.alt > -500;
-  const settled = S.alt < 42 && !travelling && !livePit;
+  // A rolling cube would freeze the spiral and rising plumes.
+  const settled = S.alt < 42 && S.alt >= -248 && !travelling;
   const rebuild = !BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake;
   // Keep the descent target until the first cube can take the far march.
   const moving = travelling || (settled && TUNE.bake > 0 && rebuild);
@@ -946,7 +955,9 @@ function render(dt: number) {
   const TM = { w: dim(W), h: dim(H) };
   march.uCam = cam;
   if (zone === 'deep') march.uPit = b.pit.centre;
-  march.uEye = cabinOff() || path ? [0, 0, 0] : b.eye;
+  // The broken window exposes the whole field.
+  const cr = Math.max(S.crush, S.crushDev);
+  march.uEye = cabinOff() || path || cr >= 0 ? [0, 0, 0] : b.eye;
   march.uTan = b.tan;
   march.uLook = b.lookM;
   march.uFwd = b.fwd; march.uRight = b.right; march.uUp = b.up;
@@ -1045,7 +1056,6 @@ function render(dt: number) {
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
   cabin.uStress = TUNE.cracks === 'full' ? 1 : bar(S.alt) / bar(ALT_DEEP);
   cabin.uDamage = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 12 : S.damage;
-  const cr = Math.max(S.crush, S.crushDev);
   cabin.uCrush = Math.max(0, cr);
   cabin.uEye = b.eye;
   cabin.uLook = b.lookM;
@@ -1109,7 +1119,8 @@ function render(dt: number) {
     uPixA: 0.48 / PORT_H,
   } : undefined;
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
-    history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
+    history, cabin, final: { uLight: approach?.light ?? 1, uWhite: crushView(cr).white,
+      uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   const camera = film?.on ? filmCamera(b) : undefined;
   if (gpu) gpu.render(f, BK.N, camera);
   else {
@@ -1281,6 +1292,8 @@ function frame(now: number) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
+    // A held dive can outlast the weather's idle timer.
+    if (S.diving || S.slideTo != null || S.crush >= 0) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     lively = step(dt) || down || keyDown;
@@ -1325,6 +1338,7 @@ let pinch0 = 0, lean0 = 0;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 const holders = new Set<string>();
 function press(who: string) {
+  if (S.crush >= 0) return;
   if (who === 'key') keyDown = true;
   holders.add(who);
   S.diving = true; S.slideTo = null;

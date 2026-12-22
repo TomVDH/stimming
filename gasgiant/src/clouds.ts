@@ -1213,6 +1213,97 @@ vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz, vec3 rd) {
   return vec4(mix(f.rgb, wall, k), mix(f.a, 1.0, k));
 }
 // @end
+// @seg last
+// The Furnace sits below the last opaque deck.
+// Coordinates follow the final bearing out of the cyclone.
+vec3 furnace(vec3 rd) {
+  vec3 ray = vec3(dot(rd.xz,vec2(-0.990,0.138)),rd.y,dot(rd.xz,vec2(0.138,0.990)));
+  float depth = -uCam.y;
+  float dawn = smoothstep(505.0,563.0,depth);
+  float gold = smoothstep(538.0,613.0,depth);
+  float rise = uT*0.86;
+  float jitter = fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*5.588,vec2(0.06711056,0.00583715))));
+  vec3 col = vec3(0.0);
+  float T = 1.0;
+  float t = 0.0;
+  // Large, thin folds cross the updrafts in staggered groups.
+  float passage = smoothstep(577.0,598.0,depth)*(1.0-smoothstep(618.0,635.0,depth));
+  float drift = (depth-603.0)*1.65+12.0*sin(0.043*uT);
+  for (int i=0;i<92;i++) {
+    if (T<0.008 || t>540.0) break;
+    float ds = 1.65+0.027*t;
+    vec3 p = ray*(t+ds*jitter);
+    t += ds;
+    p.y += 687.0-depth;
+    // The cooler return flow folds over the hot cells.
+    vec3 wind = p-vec3(0.13*uT,rise,0.0);
+    vec4 curl = textureLod(uVol,wind/vec3(370.0,480.0,320.0)+0.23,0.0);
+    vec3 q = p+vec3(44.0,32.0,37.0)*(curl.agb-0.48);
+    vec4 cell = textureLod(uVol,vec3(q.x,0.38*q.y-0.13*rise,q.z)/510.0,0.0);
+    vec4 roll = textureLod(uVol,(q-vec3(0.0,rise,0.0))/vec3(92.0,145.0,85.0),0.0);
+    vec4 lace = textureLod(uVol,(wind+8.0*roll.agb)/29.0,0.0);
+    float billow = 11.0*(roll.a-0.5)+6.0*(lace.b-0.44);
+    float height = q.y-billow;
+    float cellTop = 6.0+43.0*(cell.b-0.38)+15.0*(cell.a-0.5);
+    float floorK = smoothstep(-5.0,8.0,cellTop-height);
+    // Rising sheets curl back into the gas on either side.
+    vec3 arc = mix(p,q,0.81)+billow*vec3(0.74,-0.5,0.84);
+    arc.x += 0.004*arc.y*(arc.y-49.0);
+    arc.y += 0.19*arc.x;
+    vec2 arch = vec2(arc.x+34.0,arc.y)/vec2(61.0,86.0);
+    float loop = length(vec2((length(arch)-1.0)*67.0,arc.z-178.0-0.24*arc.x));
+    float fin = length(vec2(q.x-74.0+0.38*height+billow,q.z-140.0+0.22*height));
+    float plasma = 0.47+0.78*roll.a+0.69*(lace.a-0.48);
+    float plume = max(1.0-smoothstep(0.0,16.0,loop),
+      (1.0-smoothstep(0.0,20.0,fin))*(1.0-smoothstep(53.0,119.0,height)))*plasma;
+    float column = smoothstep(0.61,0.82,cell.a+0.32*(cell.b-0.45));
+    float tower = column*(1.0-smoothstep(8.0,81.0,height))*smoothstep(48.0,97.0,t);
+    float hot = smoothstep(0.32,0.8,roll.b+0.58*(lace.a-0.48)+0.18*(curl.a-0.5));
+    float crown = max(plume,tower)*smoothstep(0.2,0.77,roll.a+0.42*(lace.b-0.36));
+    float black = smoothstep(0.36,0.63,cell.b+0.37*(roll.a-0.45)+0.17*(lace.a-0.5));
+    float bank = floorK*(0.24+0.86*roll.b);
+    // Hot seams well up between folds of cooler gas.
+    float seam = 0.0;
+    if (height<48.0) {
+      vec3 sheet = vec3(q.x,0.16*wind.y,q.z)+13.0*(roll.agb-0.45);
+      vec4 edge = textureLod(uVol,sheet/137.0,0.0);
+      float lane = abs(edge.a+0.18*(lace.a-0.5)-0.5);
+      seam = (1.0-smoothstep(0.0,0.14,lane))*(0.27+0.84*edge.b);
+    }
+    float heat = clamp((0.31+0.67*hot)*(1.0-0.88*black)+0.76*plume+0.43*tower
+      +floorK*(0.14+1.07*seam),0.0,1.0);
+    vec3 gas = vec3(0.002,0.0004,0.0007)+heat*heat*vec3(0.42,0.035,0.006)
+      +pow(heat,5.4)*vec3(1.36,0.86,0.19)*(0.68+1.72*crown);
+    float density = 0.32*bank+0.145*crown;
+    // Shafts leak upwards through gaps between the sinking banks.
+    float shaft = smoothstep(0.53,0.76,cell.a+0.32*(curl.b-0.44))*(1.0-black);
+    vec3 glow = vec3(0.000055,0.000006,0.000005)
+      +vec3(0.0045,0.0019,0.00029)*shaft*uRays*exp(-max(0.0,height)/72.0);
+    float veil = 0.0019/max(0.1,uTune.w)+0.032*smoothstep(142.0,183.0,height);
+    // The membranes dim only the light behind them.
+    if (passage>0.0 && p.z>68.0 && p.z<218.0) {
+      float n = clamp(floor((p.z-68.0)/50.0),0.0,2.0);
+      float x = (p.x-drift+19.0-37.0*n)/(19.0+3.0*n);
+      float z = (p.z-93.0-50.0*n-10.0*x*x)/10.0;
+      float span = 1.0-x*x-z*z;
+      if (span>0.0) {
+        float y = p.y-62.0+7.0*n-4.0*span-3.0*sin(4.3*x+0.29*uT+n)-1.4*z;
+        float fold = exp(-abs(y)/(0.42+1.28*span));
+        float skin = fold*passage*smoothstep(0.0,0.16,span);
+        veil += skin*(0.18+0.34*span);
+        glow += skin*(0.007+0.037*lace.b+0.35*exp(-6.0*span))*vec3(1.0,0.53,0.23);
+      }
+    }
+    float extinction = density+veil;
+    float alpha = 1.0-exp(-ds*extinction);
+    col += T*alpha*(gas*density+glow)/extinction;
+    T *= 1.0-alpha;
+  }
+  col += T*vec3(0.084,0.015,0.004);
+  vec3 tint = vec3(1.0,0.19+0.81*gold,0.23+0.77*gold);
+  return col*tint*dawn*(0.12+0.215*dawn+0.41*gold)+vec3(0.00065,0.00025,0.001);
+}
+// @end
 void main() {
   vec3 ro = uCam;
   vec2 c = (vUv + uJit) * 2.0 - 1.0;
@@ -1228,6 +1319,13 @@ void main() {
   }
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
   float camH = altOf(ro);
+  // @seg last
+  if (camH <= -505.0) {
+    o = vec4(furnace(rd),1.0);
+    oD = vec4(0.0);
+    return;
+  }
+  // @end
   // The slab of cloud between the top shell and the bottom shell.
   // Rays stop at the zone's floor: nothing under it shows from this zone.
   vec2 hT = sphereHit(ro, rd, R + TOP), hB = sphereHit(ro, rd, R + max(BOT, ZLO));
@@ -1655,6 +1753,10 @@ void main() {
       res.rgb += FLASH_C * fl.w * bank * scatter * 0.34;
     }
   }
+  // @seg last
+  // Let the last tatters of the ceiling recede into darkness.
+  if (camH < -499.0) res = mix(res,vec4(0.00065,0.00025,0.001,1.0),smoothstep(499.0,505.0,-camH));
+  // @end
   o = res;
   oD = vec4(hitD, 0.0, 0.0, 1.0);
 }`;

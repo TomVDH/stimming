@@ -20,7 +20,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 ## Rules
 
 - One descent path. The capsule hangs where the hand lets go; the Depth slider retraces the path.
-- After the approach, a held dive at 1× takes about 5 min 2 s to crush depth. The ultra-cyclone takes about 2 min 33 s.
+- After the approach, a held dive at 1× takes about 5 min 3 s to crush depth. The ultra-cyclone takes about 2 min 33 s.
 - Units are km and seconds; altitude counts from the 1 bar level. Thunder runs at 1.2 km/s, the speed of sound in hydrogen.
 - No more than three flash starts a second, always. Lightning starts in the water, indigo and last decks and the ultra-cyclone; none under the last deck.
 - The loop runs at full rate while the hand dives, the capsule moves or a flash runs. The bands flow and the storm turns at 30 fps until the toy sleeps. Deliberately paced frames do not lower detail. The WebGPU wet pane projects directly into its 960 × 500 sharp texture. Both backends skip the defocus pass on clear glass.
@@ -78,16 +78,18 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 | -230 to -262 | Indigo | Turning downdraft, lightning and a gap above the pit |
 | -262 to -470 | Ultra-cyclone | Lateral approach, turning spiral walls and a narrowing throat |
 | -470 to -500 | Last | Dark magenta deck, tall heads, rare lightning |
-| -500 to -640 | Dark | Clear gas; the light fails; the hull fails at -640 |
+| -500 to -540 | Abyss | Starlight dies. A red glow gathers below the capsule near −520 km. |
+| -540 to -640 | Furnace | Gold plumes rise from crimson convection cells. Translucent folds cross them near −600 km. |
 
 - The voids are expansive stretches, as in Tornado alley (Tom, 2026-11-23): in a void the eye sees to the horizon, 1,600 km, where floor and ceiling meet. Towers gather in clusters and lines with open plains between; some join floor and ceiling, some rise as plumes, some hang. Rain curtains hang from the ceilings; a rare twister drops at a curtain's edge (Tom, 2026-11-23).
 - Light gets into the clouds (Tom, 2026-11-23): under the deck tops it comes down through the ceiling, slanted to the sun's side; thin parts glow, cores go dark.
 - Each void's ceiling is a storm base after Tornado alley's (Tom, 2026-11-23): folded lumps on a warped field, broad rolls, scud; the lit floor lights the crests, the folds go black.
 - God rays and scale (Tom, 2026-11-23): ragged breaks 20 to 40 km across cut through each void's ceiling and the deck above. Light falls through them in slanted shafts that glow in the gas, brightest toward the light, and lands in soft pools on the floors and towers; the rest lies in shade. From above, the top deck stays whole; a break in a lower deck opens onto the lit void below.
-- Each layer tints the light. The light fades slowly through the abyss and fails under the last deck. The eye opens up to 8 times as the light fails; flashes dim to match.
+- Each layer tints the starlight. The eye opens up to 8 times as the light fails; flashes dim to match. The Furnace emits its own light. Light from the gaps between cooler folds reaches up through the gas and enters the cabin low in the port.
 - The window has two layers. Outside it, shared Rushing fog uses the Window seat preset in the nearest 32 m. The curtains stream up as the probe falls, slow to a drift at rest and reverse on ascent. The clouds light the fog and each flash lights it from its own bearing. Dev > Rushing fog sets the layers and sampling. On the glass, the simulated pane combines crosswind with the capsule's vertical slipstream. Runs turn upward during descent and downward during ascent. Gravity takes over at rest. Reduced motion holds both layers still.
 - Frost retreats toward cold spots in the seal during entry. Condensation and ammonia rime gather at the edges. The pane temperature follows the gas and entry heat with a four-second time constant. As the pane warms the mist clears, the view ripples near the seal and the rim glows dull red.
-- The first hairline runs up from the lower seal at 70 km down, during Mushball fall. It catches the passing cloud light. The next runs come near 136 km in the shelves and 231 km in Indigo. Twelve load steps bring the fractures closer together near failure. On ascent the pressure bow relaxes but fractures remain until orbit. Their edges reflect the warning light and short. At 640 km a fracture front crosses the inner pane from the right cheek. Facets tilt inward before blackout. Reduced motion omits the jolts and moving facets. These are story beats, not a structural failure prediction.
+- The first hairline runs up from the lower seal at 70 km down, during Mushball fall. It catches the passing cloud light. The next runs come near 136 km in the shelves and 231 km in Indigo. Twelve load steps bring the fractures closer together near failure. On ascent the pressure bow relaxes but fractures remain until orbit. Their edges reflect the warning light and short.
+- At 640 km the fractures glow orange. The inner pane gives way from the right cheek. The Furnace fills the frame for about a second. The sound falls away as the image fades to white. The planet returns in the opening view. The sequence takes 3.8 s. Reduced motion omits the jolts and moving facets. These are story beats, not a structural failure prediction.
 - Inside a storm deck, bursts start at least 1.5 s apart. Most are mid-distance, sometimes with two or three strokes. About 8% are close and 21% far. Reduced motion skips close strikes and return strokes. Distant flashes light a small bank of cloud. Only nearby strikes light the mist near the pane.
 
 ## Controls
@@ -97,7 +99,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Slot | Holds |
 |---|---|
 | Actions | Dive (Space, hold) |
-| Slider | Depth: one evenly spaced notch inside each of the 13 layers, between Orbit and Crush. Ultra-cyclone lands at −274 km for the distant view. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
+| Slider | Depth: one evenly spaced notch inside each of the 14 layers, between Orbit and Crush. Ultra-cyclone lands at −274 km for the distant view. Abyss lands at −520 km and Furnace at −575 km. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
 | Settings | Dive rate (0.5×, 1× or 2× for a held dive), Performance (Look and Quality), Reset (back to the full planet) |
 
 | Input | Does |
@@ -114,7 +116,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 ## Loading and state
 
 - The opening view frames the planet against space. Hold Space or hold the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
-- At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on. From −248 to −500 km the march stays live so the rotating bands move continuously.
+- At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on. Below −248 km the march stays live so the rotating bands and plumes move continuously. A held dive keeps the weather clock running.
 - Look starts on Lively. Film uses the shared Film card on both renderers. It defaults to 30 fps, with shutter blur on turns and lean, frame blending and grain. The capsule, alarms and sound keep their own clock. Dev exposes the Film and Lens settings.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
 - Three.js 0.186.1 WebGPURenderer runs the dive by default. The cloud volumes, distant cube strips, cabin and final grade use Three render targets and node materials. The shared TSL pane refracts a 960 × 500 projection on the same device. Dry frames skip that pass. The four march zones (tops, top, mid, deep) compile in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.

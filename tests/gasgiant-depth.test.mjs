@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, crushView, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -40,6 +40,23 @@ test('instrument warns, shorts and stays dark for the last 2.5 seconds at each h
     }
     assert.deepEqual([...seen], [0, 1, 2, 3, 4]);
   }
+});
+
+test('the whiteout hides the return to orbit and keeps the cut silent', () => {
+  assert.deepEqual(crushView(-1), { white: 0, orbit: false, silent: false });
+  let previous = crushView(0);
+  for (let i = 1; i <= 100; i++) {
+    const frame = crushView(i / 100);
+    if (frame.orbit !== previous.orbit) {
+      assert.equal(previous.white, 1);
+      assert.equal(frame.white, 1);
+    }
+    if (frame.white || frame.orbit) assert.ok(frame.silent);
+    if (i <= 50) assert.equal(frame.white, 0, 'hold the clear view');
+    assert.ok(frame.orbit ? frame.white <= previous.white : frame.white >= previous.white);
+    previous = frame;
+  }
+  assert.deepEqual(previous, { white: 0, orbit: true, silent: true });
 });
 
 test('pressure builds through the voids without masking transition rattles', () => {

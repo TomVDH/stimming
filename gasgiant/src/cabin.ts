@@ -551,7 +551,7 @@ vec3 instrument(vec3 liner, vec2 mm) {
 }
 // The window is an area light.
 vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {
-  vec3 Lp = vec3(0.0, 0.0, -DEPTH) - P;
+  vec3 Lp = vec3(0.0, -0.13*smoothstep(520.0,575.0,uGauge.y), -DEPTH) - P;
   float d2 = dot(Lp, Lp);
   vec3 l = Lp * inversesqrt(d2);
   // The window's area as seen from P, with its own facing.
@@ -594,9 +594,9 @@ void main() {
   vec3 d = uLook * dE;
   vec3 v = -d;
   // The entry's flame and the flashes light the cabin with the window.
-  if (uFrame < 0.5) {
+  if (uFrame < 0.5 || uCrush >= 0.28) {
     vec3 c0 = outside(clamp(vUv + uShake, 0.001, 0.999));
-    o = vec4(c0 * (1.0 - smoothstep(0.15, 0.4, uCrush)), 1.0);
+    o = vec4(c0, 1.0);
     return;
   }
   vec3 W = winLight();
@@ -769,8 +769,10 @@ void main() {
       vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
       // The fresh split reflects a sliver of the passing cloud.
       lip += out_*1.65*(1.0-smoothstep(1.0,4.0,uDamage));
+      lip += vec3(1.0,0.31,0.034)*uGauge.z*(1.7*smoothstep(604.0,640.0,uGauge.y)
+        +12.0*smoothstep(0.0,0.13,uCrush));
       out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
-      out_ += breach*lip*(0.35+0.65*shard.y);
+      out_ += breach*lip*(0.12+0.23*shard.y);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
@@ -787,10 +789,15 @@ void main() {
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
+      // The closest pieces clear first, opening gaps in the glass.
+      if (breach>0.0) {
+        float release = 0.115+0.1*shard.x+0.05*length(pn);
+        col = mix(col,outside(vUv),smoothstep(release,release+0.022,uCrush));
+      }
     }
   }
   // A flash outside lights the cabin for a moment: it is already in W.
   if (uShort.x>=0.0 && uShort.x<2.1) col += shortCircuit(d)*uGauge.z;
-  col *= 1.0 - smoothstep(0.15, 0.4, uCrush);
+  if (uCrush>0.0) col = mix(col,outside(vUv),smoothstep(0.16,0.28,uCrush));
   o = vec4(col, 1.0);
 }`;
