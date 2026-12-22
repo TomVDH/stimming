@@ -17,6 +17,8 @@ uniform vec2 uWipA;
 // The dryer's air line: its gh, how hard it blows; and its colour.
 uniform vec3 uKnife, uKnifeC;
 uniform vec3 uDash;
+uniform sampler2D tDial;
+uniform float uMph;
 // The floods' light on the car: it lights the lather from outside.
 uniform vec3 uAmb;
 // The key light's direction on the glass, for glints; the car's place, for the sliding highlight.
@@ -48,6 +50,78 @@ vec3 cells(vec2 p, out vec2 rel) {
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
 // White suds: a touch warm on one side of the glass, a touch cool on the other.
 vec3 dyeOf(float h) { return mix(vec3(1.0, 0.95, 0.86), vec3(0.92, 0.96, 1.0), smoothstep(0.25, 0.75, h)); }
+// The instrument binnacle and the wheel sit at separate depths.
+vec3 cockpit(vec3 view, vec3 d, vec3 room, vec3 wide) {
+  vec2 slope = d.xy / max(-d.z, 0.01);
+  vec2 q = uEye.xy + slope * (0.70 + uEye.z) + vec2(0.034, 0.442);
+  vec2 w = uEye.xy + slope * (0.46 + uEye.z) + vec2(0.034, 0.486);
+  float px = (0.7 + uEye.z) / (uF * uRes.y);
+  vec3 light = min(room, 0.55) + min(wide, 0.8) * 0.24;
+  vec3 steel = vec3(0.085, 0.092, 0.098) + 0.42 * light;
+  vec3 enamel = uDash * 6.5 + vec3(0.005, 0.009, 0.012);
+  // Light from the bay rolls across the stamped lip.
+  float lip = q.y - 0.086 + q.x * q.x * 0.055;
+  if (lip < 0.0) {
+    vec3 paint = enamel * (0.52 + 0.38 * exp(lip * 40.0)) + 0.074 * light;
+    paint += steel * (0.48 * exp(-abs(lip + 0.006) * 185.0));
+    float trim = abs(lip + 0.038);
+    paint = mix(paint, steel * (0.22 + exp(-trim * 375.0)), 1.0 - smoothstep(0.003, 0.005, trim));
+    // A ribbed speaker grille sits between two bakelite knobs.
+    vec2 radio = q - vec2(0.385, 0.002);
+    vec2 edge = abs(radio) - vec2(0.122, 0.034);
+    float box = length(max(edge, 0.0)) + min(0.0, max(edge.x, edge.y)) - 0.009;
+    if (box < 0.0) {
+      float rib = 0.5 + 0.5 * cos(870.0 * radio.y);
+      paint = steel * (box > -0.004 ? 1.05 : 0.12 + 0.42 * rib);
+      vec2 knob = vec2(abs(radio.x) - 0.101, radio.y);
+      float r = length(knob);
+      if (r < 0.023) {
+        float glint = exp(-abs(r - 0.02) * 755.0);
+        paint = steel * (0.13 + 0.45 * smoothstep(0.0, 0.019, knob.y) + 1.6 * glint);
+      }
+      if (abs(radio.x) < 0.071 && abs(radio.y) < 0.012) {
+        paint = vec3(0.025, 0.019, 0.009);
+        paint += vec3(0.21, 0.115, 0.04) * step(0.77, fract(radio.x * 160.0)) * step(0.001, radio.y);
+        paint += vec3(0.38, 0.06, 0.012) * (1.0 - smoothstep(0.0006, 0.0016, abs(radio.x - 0.019)));
+      }
+    }
+    view = mix(view, paint, 1.0 - smoothstep(-px, 0.0, lip));
+  }
+  // The chrome bezel surrounds a half-round glass speedometer.
+  vec2 p = q * vec2(0.77, 1.0);
+  float r = length(p);
+  float hood = length(vec2(p.x, max(p.y, 0.0)));
+  if (hood < 0.135) {
+    vec3 pod = enamel * 0.62 + steel * (0.07 + 0.42 * exp(-abs(hood - 0.131) * 470.0));
+    float ring = abs(max(r - 0.118, -p.y));
+    if (ring < 0.006) pod = steel * (0.24 + 1.17 * exp(-ring * 480.0));
+    if (r < 0.113 && p.y > 0.005) {
+      vec2 uv = vec2(0.5 + p.x / 0.226, 1.0 - p.y / 0.113);
+      vec4 ink = textureLod(tDial, uv, max(0.0, log2(px * 4450.0)));
+      pod = vec3(0.004, 0.014, 0.012) + ink.rgb * ink.a * 0.57;
+      float angle = -1.29 + 2.58 * clamp(uMph / 120.0, 0.0, 1.0);
+      float needle = seg(p, vec2(0.0), 0.098 * vec2(sin(angle), cos(angle)));
+      pod += vec3(0.65, 0.094, 0.019) * (1.0 - smoothstep(0.0009, 0.0018 + px, needle));
+      pod += steel * (0.055 + 0.13 * smoothstep(0.05, 0.116, p.y + p.x * 0.32));
+    }
+    if (r < 0.014) pod = steel * (0.19 + 0.72 * smoothstep(0.005, 0.014, r));
+    view = mix(view, pod, 1.0 - smoothstep(0.133, 0.135, hood));
+  }
+  // A thin chrome horn ring sits inside the ivory rim.
+  float radius = length(w);
+  float horn = abs(radius - 0.111);
+  view = mix(view, steel * (0.28 + exp(-horn * 1020.0)), 1.0 - smoothstep(0.0015, 0.0025 + px, horn));
+  float band = (radius - 0.234) / 0.013;
+  if (abs(band) < 1.1) {
+    float shine = exp(-abs(band - 0.53) * 9.0);
+    vec3 ivory = vec3(0.23, 0.18, 0.12) * (0.22 + 0.62 * smoothstep(-0.95, 0.6, band));
+    ivory += light * 0.22 + steel * shine;
+    float collar = abs(abs(atan(w.x, w.y)) - 0.74);
+    if (collar < 0.041) ivory = steel * (0.16 + 1.2 * shine + 0.4 * step(0.03, collar));
+    view = mix(view, ivory, 1.0 - smoothstep(0.93, 1.07, abs(band)));
+  }
+  return view;
+}
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec3 d = uRot * normalize(vec3((uv.x - 0.5) * uAsp, uv.y - uHZ, -uF));
@@ -204,24 +278,14 @@ void main() {
   float frit = max(step(topD, 0.022), step(length(fp), mix(0.45, 0.0, smoothstep(0.022, 0.055, topD))));
   col = mix(col, vec3(0.0025) + room * 0.02, frit * step(0.0, topD) * smoothstep(0.06, 0.045, topD) * mix(1.0, 0.55, step(0.022, topD)));
   float aa = max(fwidth(g.y), 1e-4);
-  // The rear-view mirror hangs from the header in the middle of the car.
-  vec2 mq0 = vec2(abs(g.x), g.y - GLEN + 0.085);
-  float mir = length(max(abs(mq0) - vec2(0.07, 0.014), 0.0)) - 0.012;
-  float stem = max(abs(g.x) - 0.008, abs(g.y - GLEN + 0.035) - 0.035);
-  float mirror = smoothstep(aa * 2.0, -aa, min(mir, stem));
-  col = mix(col, room * 0.05 + vec3(0.003) + wide * 0.05 * smoothstep(aa * 3.0, 0.0, abs(mir)), mirror);
-  // Strange: two headlights wait far behind, in the mirror.
-  if (uMirror > 0.0) {
-    vec2 hp = vec2(g.x, g.y - GLEN + 0.087);
-    vec2 h1 = hp - vec2(-0.058, 0.0), h2 = hp - vec2(-0.032, 0.0);
-    col += vec3(1.0, 0.92, 0.75) * (exp(-dot(h1, h1) / 2e-5) + exp(-dot(h2, h2) / 2e-5)) * 3.0 * uMirror * mirror;
-  }
   // Beside the glass: the leaning pillar, then the side window.
   float side = abs(g.x) - hw;
   if (side > -0.01) {
-    float pillar = smoothstep(-aa * 3.0, aa * 2.0, side) * smoothstep(0.1 + aa * 2.0, 0.1 - aa, side);
-    vec3 pc = room * 0.05 + vec3(0.0025) + wide * 0.06 * smoothstep(0.02, 0.0, abs(side - 0.012));
-    col = mix(col * mix(1.0, 0.55, smoothstep(0.09, 0.11, side)), pc, pillar);
+    float pillar = smoothstep(-aa * 3.0, aa * 2.0, side) * (1.0 - smoothstep(0.062 - aa, 0.062 + aa, side));
+    vec3 pc = vec3(0.005) + min(room, 0.5) * 0.08;
+    pc += (vec3(0.035, 0.031, 0.024) + uDash) * smoothstep(0.0, 0.03, side);
+    pc += (vec3(0.09) + min(wide, 0.6)) * (1.0 - smoothstep(0.001, 0.004, abs(side - 0.012)));
+    col = mix(col * mix(1.0, 0.55, smoothstep(0.05, 0.065, side)), pc, pillar);
   }
   // Above the glass: the header, then the roof lining, lit a little by the glass.
   if (g.y > GLEN - 0.01) {
@@ -229,15 +293,39 @@ void main() {
     vec3 hc = mix(vec3(0.0025), room * 0.12 + vec3(0.004), smoothstep(GLEN + 0.06, GLEN + 0.2, g.y) * exp(-(g.y - GLEN) * 2.0));
     col = mix(col, hc, head);
   }
+  // The mirror stays inside a narrow frame.
+  vec2 centre = toScreen(vec3(0.22, 0.077, -0.61));
+  float unit = min(uF / (0.61 + uEye.z), uAsp * 1.95);
+  centre.x = min(centre.x, 0.965 - 0.105 * unit / uAsp);
+  vec2 m = (uv - centre) * vec2(uAsp, 1.0) / unit;
+  m.y += m.x * 0.038;
+  vec2 corner = abs(m) - vec2(0.092, 0.018);
+  float rim = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - 0.013;
+  float px = 1.0 / (uRes.y * unit);
+  float stem = seg(m, vec2(0.0, 0.02), vec2(0.017, 0.142)) - 0.003;
+  stem = min(stem, length((m - vec2(0.017, 0.142)) * vec2(0.5, 1.0)) - 0.006);
+  vec3 metal = vec3(0.038, 0.035, 0.031) + 0.17 * min(room, 0.65);
+  col = mix(col, metal * (1.0 + smoothstep(-0.002, 0.0, stem)), 1.0 - smoothstep(-px, px, stem));
+  if (rim < px) {
+    vec3 frame = metal * (0.27 + 3.1 * exp(-abs(rim + 0.002) * 920.0));
+    vec3 rear = vec3(0.009, 0.013, 0.026) + min(room, 0.4) * 0.045;
+    rear *= 0.28 + 0.72 * smoothstep(-0.008, 0.002, m.y + 0.006 + sin(m.x * 85.0) * 0.002);
+    rear += vec3(0.035, 0.023, 0.009) * exp(-abs(m.x + 0.071) * 75.0) * (1.0 - smoothstep(-5.0, 0.0, uCarS));
+    // The distant headlights stay behind the rear window.
+    vec2 lights = vec2(abs(m.x + 0.012) - 0.014, m.y + 0.006);
+    rear += vec3(1.0, 0.92, 0.75) * exp(-dot(lights, lights) / 0.000009) * 3.0 * uMirror;
+    col = mix(col, mix(rear, frame, smoothstep(-0.005 - px, -0.005 + px, rim)), 1.0 - smoothstep(-px, px, rim));
+  }
   // Below the glass: the dash top, dark, with the vent slots along the cowl.
   if (g.y < 0.01 || H.x < 0.0) {
     float dash = H.x < 0.0 ? 1.0 : smoothstep(aa * 2.0, -aa * 2.0, g.y);
     float vent = step(0.5, fract(g.x * 40.0)) * smoothstep(-0.07, -0.05, g.y) * smoothstep(-0.015, -0.03, g.y);
-    vec3 dc = (room * 0.06 + uDash * 0.4) * (1.0 - 0.6 * vent) * (0.6 + 0.4 * smoothstep(-0.3, 0.0, g.y));
+    vec3 dc = (min(room, 0.6) * 0.12 + uDash * 5.0 + vec3(0.007, 0.011, 0.014)) * (1.0 - 0.76 * vent) * (0.6 + 0.4 * smoothstep(-0.3, 0.0, g.y));
     col = mix(col, dc, dash);
   }
   // A chrome trim runs along the cowl, under the glass.
   float trim = smoothstep(aa * 3.0, 0.0, abs(g.y + 0.009) - 0.0035) * step(abs(g.x), hw);
   col = mix(col, room * 0.25 + wide * 0.9 + vec3(0.004), trim * 0.85);
+  col = cockpit(col, d, room, wide);
   outC = vec4(col, 1.0);
 }`;
