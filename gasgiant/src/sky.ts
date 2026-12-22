@@ -40,13 +40,19 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
       // Fine dust throws light forward, round the sun.
       float fwd = 0.54 + 2.2 * pow(max(mu, 0.0), 3.0);
       // The planet's shadow on the rings.
-      vec2 ps = sphereHit(hp, SUN, R + 60.0);
-      float lit = ps.x < ps.y && ps.x > 0.0 ? 0.0 : 1.0;
+      vec3 toPlanet = PC-hp;
+      float closest = length(toPlanet-SUN*max(0.0,dot(toPlanet,SUN)));
+      float lit = smoothstep(R-620.0,R+740.0,closest);
       float cover = 1.0 - exp(-tau / muV);
       // Light from the deck reaches the underside of the ice.
       vec3 reflected = vec3(0.38, 0.68, 0.86) * cover * (0.34 / (r * r));
       vec3 ice = mix(vec3(0.52, 0.67, 0.84), RING_C, smoothstep(0.02, 0.19, tau));
-      c = c * (1.0 - cover) + reflected + ice * pass * fwd * lit * 1.88;
+      // Expose for the crest until the camera clears the night side.
+      float dusk = uGlobe*smoothstep(-0.16,0.44,dot(normalize(PC-ro),SUN));
+      float distant = smoothstep(1.3*R,5.0*R,camH);
+      float iceLight = mix(0.055,0.21,distant);
+      reflected *= mix(1.0,0.13+0.62*distant,dusk);
+      c = c * (1.0 - cover) + reflected + ice * pass * fwd * lit * 1.88*mix(1.0,iceLight,dusk);
     }
   }
   // The limb has a long column along a tangent, a short one looking up.
@@ -56,6 +62,17 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   float elevation = b / length(oc);
   float tangent = 1.0 - smoothstep(-0.045, 0.16, elevation);
   float limb = exp(-max(hMin - 14.0, 0.0) / 40.0) * tangent * smoothstep(-6.0, 26.0, camH);
+  if (uGlobe>0.0 && b<0.0 && hMin>0.0) {
+    // The grazing column carries sunlight beyond the cloud silhouette.
+    float day = smoothstep(-0.14,0.18,dot(normalize(oc-rd*b),SUN));
+    // Concentrate the glow where the sun grazes the horizon.
+    vec3 plane = normalize(cross(oc,rd));
+    float arc = pow(max(0.0,mu),9.0)*exp(-100.0*pow(abs(dot(plane,SUN)),2.0));
+    // Resolve the thin rim even from the full-planet view.
+    float width = max(290.0,0.72*uPixA*length(oc));
+    float haze = 1.85*limb+0.35*exp(-hMin/width)+0.047*exp(-hMin/1900.0);
+    c += uGlobe*day*vec3(1.0,0.57,0.25)*haze*(0.55+17.0*arc);
+  }
   float lit = 0.7 + 0.45 * pow(max(mu, 0.0), 3.0);
   c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));
   // Inside the air, the sky fills with haze light and the rings fade.

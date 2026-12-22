@@ -1,7 +1,8 @@
 // The approach uses a compressed clock above the 260 km dive.
-import { ALT_TOP, AXIS, JETS, R, type Vec3 } from './world.js';
+import { ALT_TOP, JETS, R, SUN_AZ, type Vec3 } from './world.js';
 
-const BOARD = 7.8;
+const WIDE = 2.1;
+const BOARD = WIDE + 7.8;
 const CLOSE = 2.55;
 const CLOSE_METRES = 210;
 const DURATION = BOARD + 0.4;
@@ -33,26 +34,36 @@ export function approachView(progress: number, tan: number[], yaw: number, pitch
   if (seconds >= BOARD) return { light: ease(BOARD + 0.035, DURATION, seconds), exterior: null };
   const light = 1 - ease(BOARD - 0.2, BOARD - 0.035, seconds);
   const [tx, ty] = tan;
-  const radius = 0.36 * Math.min(ty * 0.62, tx * 0.76);
-  const start = R * Math.hypot(1, 1 / radius);
-  const az = (14 + yaw) * Math.PI / 180, el = (15 + pitch) * Math.PI / 180;
-  const n = unit([Math.sin(az), Math.cos(az) * Math.cos(el), -Math.sin(el)]);
-  const line = n.map((v, i) => v * start - (i === 1 ? R + ALT_TOP : 0));
+  // Look across the night side towards the sunlit cloud tops.
+  const az = (SUN_AZ - 6 + yaw) * Math.PI / 180;
+  const el = Math.max(8, Math.min(42, 19 + pitch)) * Math.PI / 180;
+  const line = [-Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)];
   // Compress the interplanetary leg. Resolve the final metres at full scale.
-  const travel = Math.min(1, seconds / (BOARD - CLOSE));
+  const reveal = ease(0, WIDE, seconds);
+  const travel = Math.min(1, Math.max(0, seconds - WIDE) / (BOARD - WIDE - CLOSE));
   const rush = Math.max(0, (seconds - BOARD + CLOSE) / CLOSE);
   const bank = ease(0.32, 0.86, travel);
-  const from = unit(blend(unit(line), [-0.02, 0.17, 1], bank));
-  const metres = rush > 0 ? 0.59 * Math.pow(CLOSE_METRES / 0.59, 1 - rush)
-    : CLOSE_METRES * Math.pow(Math.hypot(...line) * 1000 / CLOSE_METRES, 1 - Math.pow(travel, 2.24));
+  const from = unit(blend(line, [-0.02, 0.17, 1], bank));
+  const radius = 0.43 * Math.min(ty * 0.37, tx * 0.345);
+  const wide = Math.hypot(1 / radius, Math.cos(el)) - Math.sin(el);
+  const range = 1.19 * R * 1000;
+  const metres = seconds < WIDE ? range * Math.pow(wide / 1.19, 1 - reveal)
+    : rush > 0 ? 0.59 * Math.pow(CLOSE_METRES / 0.59, 1 - rush)
+    : CLOSE_METRES * Math.pow(range / CLOSE_METRES, 1 - Math.pow(travel, 2.24));
   const cam = from.map(x => x * metres / 1000) as Vec3;
   cam[1] += ALT_TOP;
-  const aim = unit(blend(n, from, ease(0.04, 0.32, travel)));
+  // Keep the probe below the crest. Centre it before banking.
+  const horizontal = [Math.cos(az), 0, Math.sin(az)];
+  const lift = cross(line, horizontal);
+  const roll = -0.62 + 0.74 * reveal;
+  const open = horizontal.map((x,i) => x * Math.cos(roll) + lift[i] * Math.sin(roll));
+  const zoom = (0.43 + 0.57 * ease(0.12, 0.85, travel)) * (1 - 0.28 * lean);
+  const offset = (1 - ease(0.04, 0.36, travel)) * zoom;
+  const crest = from.map((v,i) => v + offset * (-0.29*tx*open[i] + 0.12*ty*lift[i]));
+  const centre = unit([cam[0], cam[1] + R, cam[2]]);
+  const aim = unit(blend(centre, crest, reveal));
   const fwd = aim.map(x => -x);
-  const east = unit(cross(AXIS, n)), north = cross(n, east);
-  const open = east.map((v, i) => v * Math.cos(0.31) + north[i] * Math.sin(0.31));
   const vertical = unit(cross(blend(open, [1, 0, 0], bank), fwd));
-  const zoom = (0.36 + 0.64 * ease(0.12, 0.85, travel)) * (1 - 0.28 * lean);
   const right = cross(fwd, vertical).map(v => v * tx * zoom);
   const up = vertical.map(v => v * ty * zoom);
   const z = dot(from, aim);
@@ -148,7 +159,11 @@ vec3 globeAt(vec3 p, vec3 rd, float t) {
   float direct = pow(max(0.0,mu),0.68);
   vec3 light = (0.18 * day + 2.1 * direct) * shade * vec3(1.0,0.97,0.9);
   light += vec3(0.012,0.025,0.04) * (0.42 + 0.58 * cos(lat));
-  vec3 limb = vec3(0.32,0.63,0.71) * (0.02 + day * (0.19 + 0.54 * shade));
-  return mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
+  // Forward scattering warms the backlit crest above the cold belts.
+  float back = smoothstep(0.54,0.96,dot(rd,SUN));
+  vec3 limb = mix(vec3(0.32,0.63,0.71),vec3(1.0,0.66,0.35),back);
+  limb *= 0.02 + day * (0.19 + 0.54 * shade);
+  vec3 col = mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
+  return col + vec3(3.6,1.93,0.82)*day*back*exp(-facing*16.0);
 }
 `;
