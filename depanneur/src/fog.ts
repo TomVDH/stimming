@@ -10,9 +10,10 @@ import { BEAMS, LEVEL, SODIUM, TUBES, outside, rgb, round } from './light.ts';
 import { ok } from './color.ts';
 import type { Sky } from './sky.ts';
 import type { View } from './view.ts';
+import type { passingLights } from './scene/traffic.ts';
 
 type N = any;
-const { atan, cos, dot, exp, float, inverseSqrt, max, min, mix, select, sin, smoothstep, sqrt, vec3 } = TSL as unknown as Record<string, N>;
+const { If, atan, cos, dot, exp, float, inverseSqrt, max, min, mix, select, sin, smoothstep, sqrt, vec3 } = TSL as unknown as Record<string, N>;
 
 export type Fog = RushFog;
 /** The shared module's values for this toy; the storm scales its layers. */
@@ -46,7 +47,7 @@ const path = (p: N): N => {
   return vec3(cos(turn).mul(far).negate(), p.y, sin(turn).mul(far));
 };
 
-export function createFog(view: View, sky: Sky): Fog {
+export function createFog(view: View, sky: Sky, car?: ReturnType<typeof passingLights>): Fog {
   const white = ok(0.97, 0.02, 160);
   const light = (p: N, d: N, _t: N, g: N, fine: number) => {
     // A gust holds more of the city's light.
@@ -74,7 +75,19 @@ export function createFog(view: View, sky: Sky): Fog {
       const past = max(far.sub(b.pane.from[2]), 0);
       sum = sum.add(shop.mul(b.pane.k).mul(b.air(p)).mul(from(way, exp(past.mul(-DIM.beam)).div(far.mul(far)), LOBE.beam)));
     }
-    return sum;
+    if (!car) return sum;
+    const lit = sum.toVar();
+    for (const beam of car.beams) {
+      If(beam.power.greaterThan(0), () => {
+        const v = p.sub(beam.at).toVar(), d2 = max(dot(v, v), .01).toVar();
+        const way = v.mul(inverseSqrt(d2)).toVar();
+        const cone = smoothstep(Math.cos(beam.angle), .99, dot(way, beam.way));
+        // Keep the unseen lamps out of the picture.
+        const k = cone.mul(beam.power).mul(smoothstep(1, 12, d2)).div(d2.add(6));
+        lit.addAssign(rgb(beam.color).mul(from(way, k.mul(.32), LOBE.beam)));
+      });
+    }
+    return lit;
   };
   // The density returns to street level beyond the shop's two ends.
   const open = (p: N) => {
