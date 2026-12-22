@@ -23,7 +23,7 @@ export interface Shader {
 }
 export interface Strip { face: number; y: number; height: number; weight: number; clear: boolean; values: Values }
 export interface Frame {
-  zone: Zone; updateMap: boolean; moving: boolean; levels: number; baked: boolean;
+  zone: Zone; updateMap: boolean; moving: boolean; levels: number; baked: boolean; globeOnly: boolean;
   march: Values; portView?: Values; aftView?: Values; history: Values; cabin: Values; final: Values;
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
@@ -164,7 +164,7 @@ class DiveGPU {
     const comp = (to: RenderTarget, view: Values, clouds: RenderTarget) =>
       draw('comp', to, view, { ...this.images, uClouds: clouds.texture });
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
-    if (m.uGlobe === 1) {
+    if (f.globeOnly) {
       comp(t.scene, m, t.prev);
       this.host.finish(f.final, t.scene.texture, camera);
       return;

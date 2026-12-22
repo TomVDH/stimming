@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -42,6 +42,46 @@ test('instrument warns, shorts and stays dark for the last 2.5 seconds at each h
   }
 });
 
+test('pressure releases before the hot glass and liner cool', () => {
+  const cold = gasKelvin(-470);
+  const hot = gasKelvin(ALT_DEEP);
+  const start = furnaceLoad(cold, cold, bar(-470));
+  const rush = furnaceLoad(hot, cold, bar(ALT_DEEP));
+  const hold = furnaceLoad(hot, hot, bar(ALT_DEEP));
+  const lifted = furnaceLoad(hot, hot, bar(-470));
+  assert.equal(start.glass, 0);
+  assert.equal(rush.glass, 1);
+  assert.ok(rush.seal < hold.seal);
+  assert.equal(rush.pinch, hold.pinch);
+  assert.equal(lifted.pinch, 0);
+  assert.equal(lifted.seal, hold.seal);
+  assert.equal(lifted.glass, hold.glass);
+  for (const [a,b] of [[-598,-601],[-623,-626]]) {
+    assert.ok(furnaceLoad(hot,hot,bar(b)).pinch - furnaceLoad(hot,hot,bar(a)).pinch > 0.17);
+  }
+});
+
+test('the whiteout hides the return to orbit and keeps the cut silent', () => {
+  assert.deepEqual(crushView(-1), { white: 0, orbit: false, silent: false, lurch: 0, fall: 0 });
+  let previous = crushView(0);
+  for (let i = 1; i <= 100; i++) {
+    const frame = crushView(i / 100);
+    if (frame.orbit !== previous.orbit) {
+      assert.equal(previous.white, 1);
+      assert.equal(frame.white, 1);
+    }
+    if (frame.white || frame.orbit) assert.ok(frame.silent);
+    if (i >= 28 && i <= 53) {
+      assert.equal(frame.lurch, 1, 'the frame has cleared');
+      assert.ok(frame.fall > previous.fall, 'the descent continues');
+    }
+    if (i <= 50) assert.equal(frame.white, 0, 'hold the clear view');
+    assert.ok(frame.orbit ? frame.white <= previous.white : frame.white >= previous.white);
+    previous = frame;
+  }
+  assert.deepEqual(previous, { white: 0, orbit: true, silent: true, lurch: 1, fall: 1 });
+});
+
 test('pressure builds through the voids without masking transition rattles', () => {
   assert.ok(pressureLoad(0) < pressureLoad(-250));
   assert.ok(pressureLoad(-250) < pressureLoad(-550));
@@ -73,13 +113,58 @@ test('wind opens into each thick deck and fades past both boundaries', () => {
 
 test('load peaks through cloud and shear even as the dive slows', () => {
   const clear = airLoad(-25, 5);
-  for (const h of [22, 12, -58, -63, -110, -118.7, -129, -136.4, -244, -438.5]) {
+  for (const h of [22, 12, -58, -63, -110, -118.7, -129, -136.4, -244, -470]) {
     assert.equal(airLoad(h, 0), 0);
     assert.ok(airLoad(h, 2.4) > clear * 2);
     assert.equal(airLoad(h, -2.4), airLoad(h, 2.4));
   }
   assert.ok(airLoad(-124, 5) < airLoad(-129, 2.4) / 2);
   assert.ok(airLoad(-58, 5) > airLoad(-53, 5) * 3);
+});
+
+test('the pane collects rain only from Brown through Water', () => {
+  for (let h = ALT_TOP; h >= ALT_DEEP; h--) {
+    if (h >= BROWN_TOP || h <= WATER_BASE) assert.equal(paneRain(h), 0);
+    else assert.ok(paneRain(h) > 0 && paneRain(h) <= 1);
+  }
+  assert.ok(paneRain(-95) > paneRain(-63));
+});
+
+test('the cyclone slows at the wall and clears the throat in the original passage time', () => {
+  let duration = 0;
+  for (let h = -262; h > -470; h--) duration += 1 / diveSpeed(h, 5);
+  assert.ok(duration > 67 && duration < 72, 'about 70 seconds at 1×');
+  assert.ok(diveSpeed(-370, 5) < diveSpeed(-290, 5));
+  assert.ok(diveSpeed(-435, 5) > diveSpeed(-290, 5));
+});
+
+test('the capsule approaches from outside the rim and spirals into the open throat', () => {
+  const radius = h => Math.hypot(...cycloneTrack(h).centre);
+  const stop = DEPTH_STOPS.find(s => s.name === 'Ultra-cyclone');
+  assert.ok(radius(stop.alt) > 560 && radius(stop.alt) < 690, 'the nearer pit still fits in the first view');
+  assert.ok(radius(-320) > 280 && radius(-350) < 280, 'cross the lip from above');
+  assert.ok(radius(-270) - radius(-280) < radius(-310) - radius(-320), 'inflow accelerates');
+  let arc = 0, straight = 0, approach = 0, coast = 0, rideAngle = 0;
+  for (let h = -262; h > -470; h--) {
+    const [x, z] = cycloneTrack(h).centre;
+    const [u, v] = cycloneTrack(h - 1).centre;
+    assert.ok(radius(h - 1) <= radius(h) + 1e-6);
+    const turn = Math.atan2(x*v - z*u, x*u + z*v);
+    arc += turn;
+    const seconds = 1 / diveSpeed(h, 5);
+    if (cycloneTrack(h - 1).bearing === cycloneTrack(-262).bearing) {
+      assert.equal(cycloneTrack(h - 1).drift, 0, 'the view waits for capture');
+      straight += seconds;
+    }
+    if (radius(h) > 280) approach += seconds;
+    else if (radius(h) > 100) { coast += seconds; rideAngle += turn; }
+  }
+  assert.ok(straight > 13 && straight < 16, 'hold the bearing until the feeder');
+  assert.ok(radius(-262) - radius(-302) > 90, 'close the distance before turning');
+  assert.ok(approach > 26 && approach < 31, 'cross the lip after about 28 seconds');
+  assert.ok(coast > 20 && Math.abs(rideAngle) > 0.7, 'ride the wall before entering the throat');
+  assert.ok(Math.abs(arc) > Math.PI / 2 && Math.abs(arc) < Math.PI, 'one lateral sweep');
+  assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
 });
 
 test('the upper void keeps both close funnels live when the second drifts past 60 km', () => {

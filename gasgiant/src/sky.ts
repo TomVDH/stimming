@@ -16,7 +16,8 @@ float stars(vec3 rd) {
 }
 // The sky along rd from ro; camH is the eye's height in km.
 // sunVis is how much of the sun's disc the rings let through.
-vec3 skyAt(vec3 ro, vec3 rd, float camH) {
+// Alpha is the share of orbital weather left on this ray.
+vec4 skyAt(vec3 ro, vec3 rd, float camH) {
   vec3 c = vec3(stars(rd)) * 0.004;
   float mu = dot(rd, SUN);
   // The sun: a small hot disc and its glare.
@@ -24,8 +25,12 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   c += SUN_C * (smoothstep(0.99996, 0.99999, mu) * 60.0 + pow(max(mu, 0.0), 900.0) * 1.2 + pow(max(mu, 0.0), 60.0) * 0.05) * sunVis;
   // The rings, unless the planet stands in front of them.
   vec2 pl = sphereHit(ro, rd, R);
-  if (uGlobe > 0.0 && pl.x > 0.0 && pl.x < pl.y) {
-    c = globeAt(ro + rd * pl.x, rd, pl.x);
+  bool surface = uGlobe > 0.0 && pl.x > 0.0 && pl.x < pl.y;
+  float globe = uGlobe;
+  if (surface) {
+    vec4 deck = globeAt(ro + rd * pl.x, rd, pl.x, camH);
+    c = deck.rgb;
+    globe = deck.a;
   }
   float den = dot(rd, AXIS);
   float s = -dot(ro - PC, AXIS) / (abs(den) > 1e-6 ? den : 1e-6);
@@ -40,13 +45,19 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
       // Fine dust throws light forward, round the sun.
       float fwd = 0.54 + 2.2 * pow(max(mu, 0.0), 3.0);
       // The planet's shadow on the rings.
-      vec2 ps = sphereHit(hp, SUN, R + 60.0);
-      float lit = ps.x < ps.y && ps.x > 0.0 ? 0.0 : 1.0;
+      vec3 toPlanet = PC-hp;
+      float closest = length(toPlanet-SUN*max(0.0,dot(toPlanet,SUN)));
+      float lit = smoothstep(R-620.0,R+740.0,closest);
       float cover = 1.0 - exp(-tau / muV);
       // Light from the deck reaches the underside of the ice.
       vec3 reflected = vec3(0.38, 0.68, 0.86) * cover * (0.34 / (r * r));
       vec3 ice = mix(vec3(0.52, 0.67, 0.84), RING_C, smoothstep(0.02, 0.19, tau));
-      c = c * (1.0 - cover) + reflected + ice * pass * fwd * lit * 1.88;
+      // Expose for the crest until the camera clears the night side.
+      float dusk = uGlobe*smoothstep(-0.16,0.44,dot(normalize(PC-ro),SUN));
+      float distant = smoothstep(1.3*R,5.0*R,camH);
+      float iceLight = mix(0.055,0.21,distant);
+      reflected *= mix(1.0,0.13+0.62*distant,dusk);
+      c = c * (1.0 - cover) + reflected + ice * pass * fwd * lit * 1.88*mix(1.0,iceLight,dusk);
     }
   }
   // The limb has a long column along a tangent, a short one looking up.
@@ -56,13 +67,28 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   float elevation = b / length(oc);
   float tangent = 1.0 - smoothstep(-0.045, 0.16, elevation);
   float limb = exp(-max(hMin - 14.0, 0.0) / 40.0) * tangent * smoothstep(-6.0, 26.0, camH);
+  if (uGlobe>0.0 && b<0.0 && abs(hMin)<13000.0) {
+    // One column spans both sides of the silhouette.
+    float day = smoothstep(-0.14,0.18,dot(normalize(oc-rd*b),SUN));
+    vec3 plane = normalize(cross(oc,rd));
+    float arc = pow(max(0.0,mu),9.0)*exp(-64.0*pow(abs(dot(plane,SUN)),2.0));
+    float width = max(160.0,1.1*uPixA*length(oc));
+    float d = abs(hMin)/width;
+    float haze = 0.94*exp(-d*d)+0.33*exp(-0.35*d)+0.07*exp(-abs(hMin)/2100.0);
+    // Gold recedes before the cloud relief comes into focus.
+    float warmth = smoothstep(log(920.0),log(17000.0),log(max(camH,1.0)));
+    vec3 tint = mix(HAZE_C,vec3(1.0,0.68,0.42),warmth);
+    c = mix(c,tint*day*0.43,0.83*uGlobe*exp(-d*d));
+    c += day*tint*haze*warmth*(0.52+6.5*arc);
+  }
   float lit = 0.7 + 0.45 * pow(max(mu, 0.0), 3.0);
-  c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));
+  // Rays that hit a deck already include its haze.
+  if (!surface) c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));
   // Inside the air, the sky fills with haze light and the rings fade.
   float inAir = 1.0 - smoothstep(10.0, 80.0, camH);
   float up = max(dot(rd, normalize(oc)), 0.0);
   float col = exp(-max(camH - 15.0, -200.0) / 30.0) * 0.06 / (0.1 + up);
   c = c * exp(-col * 2.0) + HAZE_C * 0.45 * (1.0 - exp(-col)) * inAir;
-  return c;
+  return vec4(c,globe);
 }
 `;

@@ -1,4 +1,4 @@
-// Gas giant dive: the planet, its decks, its rings and the light that fails with depth.
+// Gas giant dive: the planet, decks, rings and light.
 // Units are km, seconds and bar. Altitude counts from the 1 bar level.
 // The local frame: y up, x east, -z north. The planet's centre lies at (0, -R, 0).
 
@@ -58,6 +58,58 @@ export function meterState(h: number, speed: number, previous: number, seekingCr
 // The layers, top down, km over the 1 bar level.
 export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
 export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
+export const PIT_TOP = -262, PIT_BASE = -470;
+const PIT_PULL = -306;
+function ramp(h: number, start: number, end: number) {
+  const x = Math.max(0, Math.min(1, (start - h) / (start - end)));
+  return x * x * (3 - 2 * x);
+}
+const wallRide = (h: number) => ramp(h, -323, -351) * ramp(h, -431, -401);
+// Slush leaves fewer drops than the water deck.
+export function paneRain(h: number) {
+  const brown = 0.52 * ramp(h, BROWN_TOP, BROWN_TOP - 4) * ramp(h, WATER_TOP, BROWN_BASE);
+  const water = ramp(h, BROWN_BASE, WATER_TOP - 3) * ramp(h, WATER_BASE, WATER_BASE + 9);
+  return brown + water;
+}
+// The liner heats more slowly than the exposed glass.
+export function furnaceLoad(paneK: number, linerK: number, pressure: number) {
+  const glass = ramp(paneK, 925, 1145);
+  const seal = ramp(linerK, 890, 1105);
+  // Two joints yield before the right cheek gives way.
+  const pinch = 0.36 * ramp(pressure, 560, 925) + 0.19 * ramp(pressure, 767, 773)
+    + 0.23 * ramp(pressure, 865, 870) + 0.22 * ramp(pressure, 910, bar(ALT_DEEP));
+  return { glass, seal, pinch };
+}
+// Change scenes only while the whiteout covers the whole frame.
+export function crushView(phase: number) {
+  return {
+    // The rim rushes past before the rising gas reaches the eye.
+    lurch: ramp(phase, 0.103, 0.268),
+    fall: ramp(phase, 0.12, 0.82),
+    white: ramp(phase, 0.53, 0.73) * ramp(phase, 1, 0.83),
+    silent: phase >= 0.53,
+    orbit: phase >= 0.78,
+  };
+}
+// Depth fixes the track, including on a reverse glide or reload.
+export function cycloneTrack(h: number) {
+  // Fall towards the rim on a fixed bearing before capture.
+  const approach = ramp(h, PIT_TOP, -332);
+  const pull = ramp(h, PIT_PULL, -365);
+  const radius = 670 - 180 * approach - 230 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
+  // The first lateral sweep starts after the straight run to the feeder.
+  const bearing = 0.03 - 0.67 * pull - 1.32 * ramp(h, -334, PIT_BASE);
+  const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
+  const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
+  return { centre, bearing, drift };
+}
+export function diveSpeed(h: number, free: number) {
+  if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
+  const pit = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
+  // Coast on the wall, then pick up speed as the throat opens.
+  const glide = 3 - 0.55 * wallRide(h) + 1.35 * ramp(h, -403, -435);
+  return free + pit * (glide - free);
+}
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
 export const LAYERS: Layer[] = [
@@ -70,13 +122,11 @@ export const LAYERS: Layer[] = [
   { id: 'shelves', kind: 'sheets', top: WATER_BASE, bot: -140 },
   { id: 'veil', kind: 'haze', top: -140, bot: -158 },
   { id: 'nave', kind: 'void', top: -158, bot: -230 },
-  { id: 'indigo', kind: 'deck', top: -230, bot: -262, bolts: 1 },
-  { id: 'gyre', kind: 'void', top: -262, bot: -360 },
-  { id: 'salt', kind: 'deck', top: -360, bot: -385, bolts: 0.6 },
-  { id: 'lightning nest', kind: 'void', top: -385, bot: -425, bolts: 3 },
-  { id: 'stairs', kind: 'sheets', top: -425, bot: -470 },
-  { id: 'last', kind: 'deck', top: -470, bot: -500, bolts: 0.3 },
-  { id: 'dark', kind: 'dark', top: -500, bot: -640 },
+  { id: 'indigo', kind: 'deck', top: -230, bot: PIT_TOP, bolts: 1 },
+  { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE, bolts: 0.43 },
+  { id: 'last', kind: 'deck', top: PIT_BASE, bot: -500, bolts: 0.3 },
+  { id: 'abyss', kind: 'dark', top: -500, bot: -540 },
+  { id: 'furnace', kind: 'void', top: -540, bot: ALT_DEEP },
 ];
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
@@ -144,7 +194,7 @@ export const DEPTH_STOPS = [
   { name: 'Orbit', alt: ALT_TOP },
   ...LAYERS.map(l => ({
     name: l.id[0].toUpperCase() + l.id.slice(1),
-    alt: l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
+    alt: l.id === 'ultra-cyclone' ? PIT_TOP - 12 : l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
   })),
   { name: 'Crush', alt: ALT_DEEP },
 ];
@@ -165,7 +215,7 @@ export function trackPosition(alt: number) {
 
 // The light table: diffuse light by altitude, rgb, from the keyframes below.
 // Each layer tints the light: teal, green, violet, magenta, deep teal, indigo, jade, violet.
-// The light fades slowly through the abyss and fails under the last deck, at -500 km.
+// Only starlight enters this table. The Furnace emits its own light.
 // Values interpolate in log space.
 const KEYS: [number, Vec3][] = [
   [300, [1, 1, 1]],
@@ -180,9 +230,9 @@ const KEYS: [number, Vec3][] = [
   [-158, [0.065, 0.04, 0.085]],
   [-230, [0.04, 0.062, 0.066]],
   [-262, [0.036, 0.034, 0.07]],
-  [-360, [0.026, 0.038, 0.04]],
-  [-385, [0.022, 0.036, 0.024]],
-  [-470, [0.016, 0.012, 0.024]],
+  [-335, [0.018, 0.019, 0.031]],
+  [-400, [0.012, 0.011, 0.021]],
+  [-470, [0.008, 0.005, 0.012]],
   [-500, [0.005, 0.0035, 0.0075]],
   [-540, [0.0004, 0.00025, 0.0006]],
   [-600, [0.00002, 0.00001, 0.00003]],
@@ -222,9 +272,56 @@ export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 export const JETS = /* glsl */`
 float southKm(float lat) { return (${LAT.toFixed(9)} - lat) * ${R.toFixed(1)}; }
 float jetBelt(float z) {
-  return smoothstep(-0.25, 0.45, sin(z/260.0+1.0) + 0.45*sin(z/97.0));
+  // Let broad jets squeeze together and split into narrower streaks.
+  float bend = 1.4*sin(z/783.0) - 0.72*cos(z/351.0);
+  float flow = sin(z/308.0 + bend + 0.51);
+  flow += 0.58*sin(z/133.0 - bend) + 0.29*cos(z/64.0 + 1.8*bend);
+  return smoothstep(-0.68, 0.74, flow + 0.38*cos(z/1310.0));
 }
-float jetKind(float z) { return smoothstep(-0.3, 0.3, sin(z/520.0+0.3)); }
+float jetKind(float z) { return smoothstep(-0.7, 0.7, sin(z/683.0+0.3) + 0.61*cos(z/247.0)); }
+`;
+
+// A single map spans 16,000 km. Reserve the most texels for the approach.
+export const ROLL_MAP = /* glsl */`
+const float ROLL_K = 2000.0, ROLL_EDGE = 1.25;
+vec2 rollPoint(vec2 uv) {
+  vec2 v = uv * 2.0 - 1.0;
+  return ROLL_K * v / (ROLL_EDGE - abs(v));
+}
+vec2 rollUV(vec2 xz) {
+  return 0.5 + 0.5 * ROLL_EDGE * xz / (ROLL_K + abs(xz));
+}
+`;
+
+// The globe and the ammonia march read the same ridges in planet coordinates.
+export const DECK = /* glsl */`
+${ROLL_MAP}
+vec4 mapAt(vec2 xz) {
+  vec2 uv = mapUV(xz);
+  vec4 m = textureLod(uMap, uv, 0.0);
+  float edge = max(abs(uv.x - 0.5), abs(uv.y - 0.5));
+  return mix(m, vec4(0.45, 0.45, 0.0, 0.05), smoothstep(0.48, 0.5, edge));
+}
+vec4 rollAt(vec2 xz, float mip) {
+  float edge = smoothstep(5900.0, 7800.0, max(abs(xz.x),abs(xz.y)));
+  return mix(textureLod(uSwirl, rollUV(xz), mip), vec4(0.5,0.5,0.0,0.35), edge);
+}
+float swH(vec4 sw) { return 13.0 * (sw.r - 0.5) + sw.a - 0.35; }
+// Compare the slope towards the sun with a flat deck.
+float deckFace(vec2 xz, float height, float roll, float spiral, float mip) {
+  vec2 ahead = xz + normalize(SUN.xz + 1e-5) * 5.0;
+  float rise = swH(rollAt(ahead, mip)) - roll;
+  float s = (rise * (1.0 - spiral) + 14.0 * (mapAt(ahead).r - height)) / 5.0;
+  return clamp((SUN.y - s * length(SUN.xz)) / max(SUN.y, 0.05), 0.0, 2.5);
+}
+vec3 deckTint(float hue, float sat, float spiral) {
+  vec3 belt = pal(hue);
+  vec3 foam = mix(vec3(0.86, 0.9, 0.88), belt, 0.19 * spiral);
+  return mix(foam, belt, sat);
+}
+vec3 deckHaze(float phase) {
+  return vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(phase, 3.0));
+}
 `;
 
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.

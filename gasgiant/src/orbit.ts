@@ -1,7 +1,9 @@
 // The approach uses a compressed clock above the 260 km dive.
-import { ALT_TOP, AXIS, JETS, R, type Vec3 } from './world.js';
+import { ALT_TOP, DECK, JETS, R, SUN_AZ, type Vec3 } from './world.js';
+import { CLOUDS } from '../../shared/clouds.js';
 
-const BOARD = 7.8;
+const WIDE = 2.1;
+const BOARD = WIDE + 7.8;
 const CLOSE = 2.55;
 const CLOSE_METRES = 210;
 const DURATION = BOARD + 0.4;
@@ -33,33 +35,45 @@ export function approachView(progress: number, tan: number[], yaw: number, pitch
   if (seconds >= BOARD) return { light: ease(BOARD + 0.035, DURATION, seconds), exterior: null };
   const light = 1 - ease(BOARD - 0.2, BOARD - 0.035, seconds);
   const [tx, ty] = tan;
-  const radius = 0.36 * Math.min(ty * 0.62, tx * 0.76);
-  const start = R * Math.hypot(1, 1 / radius);
-  const az = (14 + yaw) * Math.PI / 180, el = (15 + pitch) * Math.PI / 180;
-  const n = unit([Math.sin(az), Math.cos(az) * Math.cos(el), -Math.sin(el)]);
-  const line = n.map((v, i) => v * start - (i === 1 ? R + ALT_TOP : 0));
+  // Look across the night side towards the sunlit cloud tops.
+  const az = (SUN_AZ - 6 + yaw) * Math.PI / 180;
+  const el = Math.max(8, Math.min(42, 19 + pitch)) * Math.PI / 180;
+  const line = [-Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)];
   // Compress the interplanetary leg. Resolve the final metres at full scale.
-  const travel = Math.min(1, seconds / (BOARD - CLOSE));
+  const reveal = ease(0, WIDE, seconds);
+  const travel = Math.min(1, Math.max(0, seconds - WIDE) / (BOARD - WIDE - CLOSE));
   const rush = Math.max(0, (seconds - BOARD + CLOSE) / CLOSE);
   const bank = ease(0.32, 0.86, travel);
-  const from = unit(blend(unit(line), [-0.02, 0.17, 1], bank));
-  const metres = rush > 0 ? 0.59 * Math.pow(CLOSE_METRES / 0.59, 1 - rush)
-    : CLOSE_METRES * Math.pow(Math.hypot(...line) * 1000 / CLOSE_METRES, 1 - Math.pow(travel, 2.24));
+  const from = unit(blend(line, [-0.02, 0.17, 1], bank));
+  const radius = 0.43 * Math.min(ty * 0.37, tx * 0.345);
+  const wide = Math.hypot(1 / radius, Math.cos(el)) - Math.sin(el);
+  const range = 1.19 * R * 1000;
+  const metres = seconds < WIDE ? range * Math.pow(wide / 1.19, 1 - reveal)
+    : rush > 0 ? 0.59 * Math.pow(CLOSE_METRES / 0.59, 1 - rush)
+    : CLOSE_METRES * Math.pow(range / CLOSE_METRES, 1 - Math.pow(travel, 2.24));
   const cam = from.map(x => x * metres / 1000) as Vec3;
   cam[1] += ALT_TOP;
-  const aim = unit(blend(n, from, ease(0.04, 0.32, travel)));
+  // Keep the probe below the crest. Centre it before banking.
+  const horizontal = [Math.cos(az), 0, Math.sin(az)];
+  const lift = cross(line, horizontal);
+  const roll = -0.62 + 0.74 * reveal;
+  const open = horizontal.map((x,i) => x * Math.cos(roll) + lift[i] * Math.sin(roll));
+  const zoom = (0.43 + 0.57 * ease(0.12, 0.85, travel)) * (1 - 0.28 * lean);
+  const offset = (1 - ease(0.04, 0.36, travel)) * zoom;
+  const crest = from.map((v,i) => v + offset * (-0.29*tx*open[i] + 0.12*ty*lift[i]));
+  const centre = unit([cam[0], cam[1] + R, cam[2]]);
+  const aim = unit(blend(centre, crest, reveal));
   const fwd = aim.map(x => -x);
-  const east = unit(cross(AXIS, n)), north = cross(n, east);
-  const open = east.map((v, i) => v * Math.cos(0.31) + north[i] * Math.sin(0.31));
   const vertical = unit(cross(blend(open, [1, 0, 0], bank), fwd));
-  const zoom = (0.36 + 0.64 * ease(0.12, 0.85, travel)) * (1 - 0.28 * lean);
   const right = cross(fwd, vertical).map(v => v * tx * zoom);
   const up = vertical.map(v => v * ty * zoom);
   const z = dot(from, aim);
   const project = (axis: number[]) => -dot(from, axis) / (z * dot(axis, axis));
   const probe = [project(right), project(up), Math.min(15000, metres * z)];
   const h = Math.hypot(cam[0], R + cam[1], cam[2]) - R;
-  return { light, exterior: { cam, fwd, right, up, probe, globe: ease(660, 1850, h) } };
+  // The approach accelerates through altitude bands on a logarithmic scale.
+  const globe = ease(Math.log(420), Math.log(9600), Math.log(h));
+  return { light, exterior: { cam, fwd, right, up, probe, globe } };
 }
 
 // Longitude wraps. Cartesian noise keeps the polar caps continuous.
@@ -112,9 +126,11 @@ void main() {
 
 // The local storm map replaces the orbital atlas near the descent.
 export const GLOBE = /* glsl */`
-uniform sampler2D uBelts, uMap;
+uniform sampler2D uBelts, uMap, uSwirl;
 uniform float uGlobe, uPixA, uT;
-vec3 globeAt(vec3 p, vec3 rd, float t) {
+${CLOUDS}
+${DECK}
+vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
   vec3 n = normalize(p - PC);
   float lat = asin(clamp(dot(n, AXIS), -1.0, 1.0));
   float lon = atan(n.x, dot(n, vec3(0.0, -AXIS.z, AXIS.y)));
@@ -128,27 +144,45 @@ vec3 globeAt(vec3 p, vec3 rd, float t) {
   vec3 ice = mix(vec3(0.75,0.89,0.85), vec3(1.0,0.92,0.79), w.g);
   vec3 alb = mix(base, ice, smoothstep(0.24, 0.84, w.r));
   alb *= 0.66 + 0.6*w.r + 0.22*(w.a-0.5);
-  float local = (1.0 - smoothstep(3200.0, 7100.0, length(p.xz - ST_C))) * step(0.0,n.y);
+  float range = length(p.xz - ST_C);
+  float local = (1.0 - smoothstep(3200.0, 7100.0, range)) * step(0.0,n.y);
+  // Resolve the eye first. Keep the distant bands on the globe for longer.
+  float globe = mix(uGlobe, uGlobe*uGlobe, local);
+  float face = 1.0;
   if (local > 0.0) {
-    // Intersect the deck height instead of the one-bar sphere.
-    vec4 m = textureLod(uMap, mapUV(p.xz), 0.0);
-    vec2 xz = p.xz - rd.xz*(6.0+14.0*m.r)/max(0.2,facing);
-    m = textureLod(uMap, mapUV(xz), 0.0);
+    // Project the same cloud tops that the march will meet.
+    float mip = max(0.0, log2(max(1.0, t*uPixA*0.25)));
+    float top = 6.0 + 14.0*mapAt(p.xz).r;
+    top += swH(rollAt(p.xz,mip))*smoothstep(300.0,1150.0,range);
+    vec2 xz = p.xz - rd.xz*top/max(0.1,facing);
+    vec4 m = mapAt(xz);
     float sr = length((xz-ST_C)/ST_AX);
     float spiral = 1.0 - smoothstep(0.37,1.30,sr);
-    vec3 storm = mix(vec3(0.86,0.9,0.88), pal(m.g), mix(m.b,1.0,0.19*spiral));
-    float relief = 0.51 + 0.54 * smoothstep(0.01, 0.92, m.r);
-    relief += 0.36*(w.a-0.5)*(1.0-spiral);
+    float roll = swH(rollAt(xz,mip));
+    face = deckFace(xz,m.r,roll,spiral,mip);
+    vec3 storm = deckTint(m.g, min(1.0,m.b+0.1), spiral);
+    float relief = 0.77 + 0.38 * smoothstep(0.01, 0.92, m.r);
+    relief += 0.042*roll*(1.0-spiral);
     relief *= mix(0.058,1.0,smoothstep(0.04,0.24,sr));
     alb = mix(alb,storm*relief,local);
   }
   float mu = dot(n,SUN);
   float day = smoothstep(-0.14, 0.18, mu);
   float shade = ringShadow(p);
-  float direct = pow(max(0.0,mu),0.68);
+  float direct = pow(0.5*(mu+sqrt(mu*mu+0.0016)),0.68)*day;
   vec3 light = (0.18 * day + 2.1 * direct) * shade * vec3(1.0,0.97,0.9);
   light += vec3(0.012,0.025,0.04) * (0.42 + 0.58 * cos(lat));
-  vec3 limb = vec3(0.32,0.63,0.71) * (0.02 + day * (0.19 + 0.54 * shade));
-  return mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
+  vec3 limb = vec3(0.32,0.63,0.71);
+  limb *= 0.02 + day * (0.19 + 0.54 * shade);
+  vec3 farDeck = mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
+  // Bring up the forward-scattered light as the camera clears the night side.
+  float approach = 1.0 - smoothstep(log(4200.0),log(44000.0),log(camH));
+  float phase = clPhase(dot(rd,SUN));
+  float beam = 1.06*phase*shade*mix(1.0,face,0.56*local);
+  vec3 nearDeck = alb * vec3(0.81,0.95,0.93) * (beam + 0.67);
+  float slant = 900.0+2500.0*(1.0-smoothstep(0.06,0.34,facing));
+  float haze = 0.85*(1.0-exp(-min(t,slant)*0.85/1100.0));
+  nearDeck = mix(nearDeck,deckHaze(phase),haze);
+  return vec4(mix(farDeck,nearDeck,approach*day),globe);
 }
 `;
