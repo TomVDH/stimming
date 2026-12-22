@@ -61,8 +61,7 @@ export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
 export const PIT_TOP = -262, PIT_BASE = -470;
 // Foot positions in the cyclone's frame, with the upper void's shape index.
 export const PIT_FUNNELS: Vec3[] = [
-  [-492, -221, 0], [-367, -886, 2], [-118, -702, 1],
-  [348, -355, 2], [675, -848, 0], [984, -1170, 1], [-1130, -820, 1],
+  [-565, -460, 0], [-145, -915, 1], [486, -538, 2], [1025, -1130, 1],
 ];
 const PIT_PULL = -306;
 function ramp(h: number, start: number, end: number) {
