@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Dépanneur: bake the shop silhouettes</title>
+<a hidden download="people.webp">Save people.webp</a>
+<canvas width="2560" height="1536" style="display:block;width:100%"></canvas>
+<script type="module">
+import { FIG_GLSL } from '../../shared/figures.js';
+
+// Each row holds twelve steps, then rest, pockets, reach and handover.
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', { premultipliedAlpha: false });
+const program = gl.createProgram();
+function shader(kind, code) {
+  const s = gl.createShader(kind);
+  gl.shaderSource(s, '#version 300 es\n' + code);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+  gl.attachShader(program, s);
+}
+shader(gl.VERTEX_SHADER, `
+void main() {
+  vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
+  gl_Position = vec4(p, 0., 1.);
+}`);
+shader(gl.FRAGMENT_SHADER, `
+precision highp float;
+out vec4 colour;
+${FIG_GLSL}
+void main() {
+  vec2 tile = gl_FragCoord.xy / vec2(160., 256.);
+  int row = 5 - int(tile.y), col = int(tile.x);
+  float build = float(int[6](7, 6, 5, 1, 8, 2)[row]);
+  float pose = col < 13 ? 0. : col == 13 ? 1. : col == 14 ? 6. : 9.;
+  vec2 p = (fract(tile) - vec2(.5, .055)) * vec2(1.3125, 2.1);
+  vec2 hand;
+  float d = walker(p, float(col) * PI / 6., col < 12 ? 1. : 0., 0., -1., build, pose, .5, .31, hand);
+  float rim = smoothstep(-.035, 0., d);
+  vec3 coat = vec3(.13, .125, .15) + vec3(.29, .225, .155) * rim;
+  if (row == 0 && p.y > .68 && p.y < 1.35) coat += vec3(.035, .09, .069);
+  if (row == 0 && p.y > 1.61) coat += vec3(.13, .04, .016);
+  colour = vec4(coat, 1. - smoothstep(-.006, .006, d));
+}`);
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+gl.drawArrays(gl.TRIANGLES, 0, 3);
+canvas.toBlob(blob => {
+  const link = document.querySelector('a');
+  link.href = URL.createObjectURL(blob);
+  link.hidden = false;
+}, 'image/webp', .91);
+</script>

@@ -1,6 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShift, stateAt, clockText } from '../depanneur/src/night/shift.ts';
+import { visitsAt } from '../depanneur/src/night/visits.ts';
+
+test('a busier last half-hour, then the clerk closes alone', () => {
+  const occupied = hour => Array.from({ length: 30 }, (_, i) => visitsAt(hour + (i + .5) / 60).customer).filter(Boolean).length;
+  assert.ok(occupied(22.5) > occupied(21));
+  assert.equal(visitsAt(23).customer, null);
+  assert.ok(visitsAt(23).clerk);
+  assert.deepEqual(visitsAt(23 + 2 / 60), { clerk: null, customer: null });
+  assert.deepEqual(visitsAt(24.5), { clerk: null, customer: null });
+});
+
+test('customers clear both racks and the counter on the way to the till', () => {
+  const builds = new Set();
+  for (let tick = 0; tick < 120 * 20; tick++) {
+    const { customer: p, clerk } = visitsAt(21 + tick / 1200);
+    if (!p) continue;
+    assert.ok(p.x + p.z < -1.9 && p.z > -5.9);
+    assert.ok(p.x < -1.75 || p.z > -2.95, 'inside the counter');
+    for (const z of [-2.05, -4.04]) assert.ok(p.x > -2.14 || Math.abs(p.z - z) > .45, 'inside a rack');
+    if (p.frame === 15) {
+      assert.ok(clerk.x > -.67 && p.x < -1.59 && Math.abs(p.z - clerk.z) < .85);
+      builds.add(p.row);
+    }
+  }
+  assert.equal(builds.size, 5);
+});
 
 test('closing time and the three rows', () => {
   assert.equal(stateAt(22.99).sign, true);
