@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
+import { cycloneTrack } from '../gasgiant/src/world.ts';
 
 const { outputFiles } = await build({
   entryPoints: ['gasgiant/src/bolts.ts'], bundle: true, write: false, format: 'esm',
@@ -31,6 +32,23 @@ test('thunder follows admitted flashes and preserves burst spacing during descen
     }
   }
   assert.ok(returns > 0 && close > 0 && far > close && mid > close + far);
+});
+
+test('a flash stays on the same bank while the capsule turns', t => {
+  t.mock.method(Math, 'random', () => 0.8);
+  const storm = makeBolts();
+  const sample = alt => {
+    stepBolts(storm, 1/30, { alt, aim: [0,-1], soft: false, live: true });
+    const [cx,cz] = cycloneTrack(alt).centre;
+    const [x,,z] = storm.strokes[0].pos;
+    return [x-cx,z-cz];
+  };
+  storm.next = 0;
+  const start = sample(-330);
+  assert.ok(Math.hypot(...start) > 500, 'backlight beyond the rim');
+  const end = sample(-331);
+  assert.ok(Math.hypot(start[0]-end[0], start[1]-end[1]) < 1e-6);
+  assert.equal(storm.heard.length, 0);
 });
 
 test('near thunder builds from the approach through the wall and throat', t => {
