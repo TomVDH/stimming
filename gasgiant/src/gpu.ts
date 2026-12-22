@@ -161,8 +161,9 @@ class DiveGPU {
   render(f: Frame, n: number, camera?: FilmCamera) {
     const { draw, target } = this.host;
     const t = this.targets, m = f.march;
-    const comp = (to: RenderTarget, view: Values, clouds: RenderTarget) =>
-      draw('comp', to, view, { ...this.images, uClouds: clouds.texture });
+    const march = f.moving ? t.marchS : t.march;
+    const comp = (to: RenderTarget, view: Values, clouds: RenderTarget, depth = march) =>
+      draw('comp', to, view, { ...this.images, uClouds: clouds.texture, uCover: depth.textures[1] });
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
     if (f.globeOnly) {
       comp(t.scene, m, t.prev);
@@ -170,14 +171,13 @@ class DiveGPU {
       return;
     }
     if (f.strips.length && !this.cubes.length) this.cubes = [target(n, n, 'cube'), target(n, n, 'cube')];
-    const march = f.moving ? t.marchS : t.march;
     const near = this.far(false);
     draw(f.zone, march, m, f.baked ? this.far(true) : near);
     for (const view of [f.portView, f.aftView]) {
       if (!view) continue;
       const aft = view === f.aftView;
       draw(f.zone, t.portMarch, view, near);
-      comp(t.portView, view, t.portMarch);
+      comp(t.portView, view, t.portMarch, t.portMarch);
       draw('light', aft ? t.aftLight : t.portLight, { uAft: aft ? 1 : 0 }, { uPortView: t.portView.texture });
     }
     for (const s of f.strips) draw(f.zone, this.cubes[1], { ...m, ...s.values }, near, s.face, s);

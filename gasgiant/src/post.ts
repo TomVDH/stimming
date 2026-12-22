@@ -55,6 +55,12 @@ void main() {
     sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, globe);
   }
   if (uProbe.z > 0.0) sky = probeAt(sky, c);
+  else {
+    for (int i=0;i<3;i++) {
+      vec4 pilot = uPilots[i];
+      if (pilot.w>0.0) sky = companionAt(sky,rd,pilot,i);
+    }
+  }
   o = vec4(sky, 1.0);
 }`;
 

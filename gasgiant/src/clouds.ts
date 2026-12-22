@@ -106,8 +106,9 @@ precision highp float;
 precision highp sampler3D;
 in vec2 vUv;
 layout(location = 0) out vec4 o;
-// The far view's first cloud depth, for the bake.
+// Half-cover distance and the light transmitted from each probe.
 layout(location = 1) out vec4 oD;
+uniform vec3 uRanges;
 uniform sampler2D uMap, uLut;
 uniform sampler3D uVol;
 // The top deck's baked swirls: SWIRL_FS.
@@ -1699,6 +1700,13 @@ void main() {
   bool tail = !nearOnly;
   vec4 res = vec4(0.0);
   float hitD = 1e4;
+  vec3 through = vec3(1.0);
+  float farProbe = max(uRanges.x,max(uRanges.y,uRanges.z));
+  // @seg upper
+  // The separate funnel layers can lie beyond the live part of a cube bake.
+  if (twT>0.0) through *= 1.0-twC.a*step(vec3(twT),uRanges);
+  if (twT2>0.0) through *= 1.0-twC2.a*step(vec3(twT2),uRanges);
+  // @end
   if (t1 > t0) {
     float mu = dot(rd, SUN);
     float ph = clPhase(mu);
@@ -2021,6 +2029,7 @@ void main() {
         col += T * Lc * a;
         T *= 1.0 - a;
         Tc *= 1.0 - a;
+        if (t<farProbe) through *= 1.0-a*step(vec3(t),uRanges);
         if (tHalf < 0.0 && Tc < 0.5) tHalf = t;
       }
       // Clear gas between the clouds: a thin haze that thickens with depth.
@@ -2112,6 +2121,7 @@ void main() {
               float a = 1.0 - exp(-mist * ds * 1.6);
               col += T * a * lum * ICE_TINT * (0.99 + 0.34 * fan * uRays);
               T *= 1.0 - a;
+              if (t<farProbe) through *= 1.0-a*step(vec3(t),uRanges);
             }
             // @end
             // Far off, the shafts take the void's green too.
@@ -2123,6 +2133,7 @@ void main() {
         }
         col += T * mix(gs, fogC, smoothstep(fogA, fogB, t) * vw) * ag;
         T *= 1.0 - ag;
+        if (t<farProbe) through *= 1.0-ag*step(vec3(t),uRanges);
       }
       t += ds * (dn > 0.003 ? 1.0 : 1.6);
     }
@@ -2174,8 +2185,7 @@ void main() {
     }
     // @end
     res = vec4(col, al);
-    if (tHit > 0.0) hitD = tHit;
-    if (uMode > 1.5) hitD = tHalf > 0.0 ? tHalf : 1e4;
+    if (tHalf > 0.0) hitD = tHalf;
     // ?qa view 6: red the cover, green a hit, blue what passes.
     if (uDbg > 5.5 && uDbg < 6.5) res = vec4(al * 0.3, tHit > 0.0 ? 0.3 : 0.0, T * 0.3, 1.0);
   }
@@ -2186,6 +2196,8 @@ void main() {
     // The cube stores the first half-opaque cloud depth without lightning.
     float fd = texture(uFarD, rd).r;
     if (uFarMix < 0.999) fd = mix(texture(uFarDO, rd).r, fd, uFarMix);
+    hitD = min(hitD,fd);
+    through *= smoothstep(uRanges-1.0,uRanges+1.0,vec3(fd));
     if (fd < 1e4) far.rgb += far.a * stormLight(ro + rd*fd,0.55);
     // @seg upper
     // Twisters past the near reach go over the bake, the farther first.
@@ -2218,7 +2230,7 @@ void main() {
   if (camH < -499.0) res = mix(res,vec4(0.00065,0.00025,0.001,1.0),smoothstep(499.0,505.0,-camH));
   // @end
   o = res;
-  oD = vec4(hitD, 0.0, 0.0, 1.0);
+  oD = vec4(hitD,through);
 }`;
 
 // The march in four zone programs, so each links fast and the others link in the background.

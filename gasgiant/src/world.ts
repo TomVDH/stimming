@@ -133,6 +133,78 @@ export function entryChar(previous: number, h: number, heat: number, dt: number)
   if (h >= ALT_TOP || h <= 0) return 0;
   return Math.min(1, previous + heat*dt*0.19, ramp(h, 0, 23));
 }
+
+// Kilometres in the storm frame. The cyclone axis is the horizontal origin.
+export const LOSSES = [63, -43, -351];
+export const WAKE_STEPS = 5;
+export function stormPosition(h: number, soft = false): Vec3 {
+  const [x,z] = cycloneTrack(h,soft).centre;
+  return [-x,h,-z];
+}
+export function companion(i: number, h: number, soft = false, funnel: Vec2 = [11.58,-40.37]): Vec3 {
+  // Once the shield fails, only the observer continues down the course.
+  const at = Math.max(h,LOSSES[i]);
+  const [x,y,z] = stormPosition(at,soft);
+  const passing = ramp(at, 210, 63);
+  const upper = ramp(at, 18, -43);
+  const run = ramp(at, -259, -351);
+  const drop = ramp(at, LOSSES[i]+13, LOSSES[i]);
+  let az, pitch, range;
+  if (i===0) {
+    az = -0.06+0.44*passing-0.21*drop;
+    pitch = -0.065-0.09*passing-0.17*drop;
+    range = 3.8+19*(1-passing);
+  } else if (i===1) {
+    az = 0.57-0.11*passing-0.45*upper+0.12*drop;
+    pitch = -0.18-0.16*passing+0.23*upper-0.29*drop;
+    range = 2.6+15*(1-upper)+10*(1-passing);
+  } else {
+    const turn = ramp(at, -234, -273);
+    az = 0.24-0.30*passing+0.20*ramp(at,12,-200)+turn*(cycloneTrack(at,soft).heading-0.39+0.41*run);
+    pitch = -0.29+0.22*passing-0.11*ramp(at,12,-200)-0.08*turn-0.23*run+0.44*run*(1-run);
+    range = 34-15*passing-9*run;
+    // The near rope leans east at mid-height. Skim its face, round the
+    // west flank and disappear behind it on the way out of the cavity.
+    if (at<12 && at>-262) {
+      const approach = ramp(at,12,-22);
+      const wrap = ramp(at,-18,-41);
+      const away = ramp(at,-35,-62);
+      const theta = wrap*4.05;
+      const east = funnel[0]+6.8-9.4*Math.sin(theta);
+      const north = -funnel[1]-9.4*Math.cos(theta);
+      const hookX = range*Math.sin(az)*Math.cos(pitch)*(1-approach)+east*approach;
+      const hookZ = range*Math.cos(az)*Math.cos(pitch)*(1-approach)+north*approach;
+      // Cross the far end of the Nave, behind both ranks of columns.
+      const gallery = ramp(at,-133,-166);
+      const cross = 54-103*ramp(at,-161,-228);
+      const across = 0.97*cross+0.243*128;
+      const along = 0.97*128-0.243*cross;
+      const outX = hookX*(1-away)+away*(107+(across-107)*gallery);
+      const outZ = hookZ*(1-away)+away*(36+(along-36)*gallery);
+      const returnK = ramp(at,-228,-262);
+      const below = -range*Math.sin(pitch)*(1-approach)+6.63*approach+6.0*away+3.2*gallery;
+      return [x+outX*(1-returnK)+range*Math.sin(az)*Math.cos(pitch)*returnK,
+        y-below*(1-returnK)+range*Math.sin(pitch)*returnK,
+        z-outZ*(1-returnK)-range*Math.cos(az)*Math.cos(pitch)*returnK];
+    }
+  }
+  const cp = Math.cos(pitch);
+  return [x+range*Math.sin(az)*cp,y+range*Math.sin(pitch),z-range*Math.cos(az)*cp];
+}
+
+// Reconstruct earlier release points on the same flight path. Each parcel
+// samples the wind where it left the shield, including the sloping pit fronts.
+export function wakePoint(i: number, h: number, back: number, age: number, soft: boolean, funnel?: Vec2) {
+  const [x,y,z] = companion(i,Math.max(h,LOSSES[i])+back,soft,funnel);
+  const front = cycloneFlow(y,soft);
+  const wind = deckWind(y,5);
+  const pit = ramp(y,-240,-270);
+  const shear = wind.level+front.mist;
+  const drift = soft ? 0 : back + Math.max(age,0);
+  const east = 0.067*Math.sin(y*0.083)+0.19*wind.level-pit*(0.82+0.73*front.mist)
+    +ramp(y,25,71)*(0.12*Math.sin(0.32*y+0.8*i)+0.04*Math.cos(0.79*y));
+  return { position: [x+drift*east,y-drift*front.sink,z-drift*(0.06+pit*0.46)] as Vec3, shear };
+}
 export function diveSpeed(h: number, free: number, soft = false) {
   if (h > 70) return free * (1 - 0.23*ramp(h,225,187)*ramp(h,70,108));
   if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
