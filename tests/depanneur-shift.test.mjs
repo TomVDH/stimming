@@ -28,7 +28,7 @@ test('both turns sweep the door before the red reflection crosses the road', () 
     let last, crossed = false;
     for (let i = 1; i < 120; i++) {
       const at = turnAt(i / 10, front);
-      if (last) assert.ok(Math.hypot(at.x - last.x, at.z - last.z) < .32);
+      if (last) assert.ok(Math.hypot(at.x - last.x, at.z - last.z) < .37);
       // Closest approach of the beam axis to the middle of the door.
       const reach = (-.95 - at.x) * at.dx + (-.95 - at.z) * at.dz;
       if (reach > 0 && Math.hypot(at.x + reach * at.dx + .95, at.z + reach * at.dz + .95) < .6) {
@@ -42,6 +42,23 @@ test('both turns sweep the door before the red reflection crosses the road', () 
     assert.ok(turnAt(9, front).red > .9);
     assert.equal(last.white + last.red, 0);
     assert.equal(turnAt(13, front), null);
+  }
+});
+
+test('the driver creeps before accelerating and straightens after a small correction', () => {
+  const travel = t => {
+    const a = turnAt(t, true), b = turnAt(t + .45, true);
+    return Math.hypot(b.x - a.x, b.z - a.z);
+  };
+  assert.ok(travel(1) > 1 && travel(2.68) < .16 && travel(5) > 1.5);
+  for (const front of [true, false]) {
+    const across = front ? 'dz' : 'dx';
+    assert.ok(turnAt(6.55, front)[across] > .02);
+    assert.ok(Math.abs(turnAt(8, front)[across]) < 1e-6);
+    for (let i = 1; i < 120; i++) {
+      const { white, red } = turnAt(i / 10, front);
+      assert.equal(white * red, 0);
+    }
   }
 });
 

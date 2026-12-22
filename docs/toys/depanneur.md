@@ -144,7 +144,7 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 Sound starts muted. The first gesture with Sound on loads Tom's recordings. A crossfaded winter wind rises with the gusts. A low shelf lifts the bass below 210 Hz. Short stretches of jazz and café talk drift in from down the street. Customers ring the door chime as they enter and leave. Moving the time slider skips the chime.
 
-A car turns into either street. Its headlights sweep across the intersection, the shop and the brickwork. The tail lights leave red on the snow. The light follows the same turn and speed as the stereo pass. The first pass starts after 6 to 11 seconds. The next starts 36 to 73 seconds after the last one ends. Muting leaves the lights running. Reduced motion holds them off.
+A car slows almost to a stop, turns into either street and straightens with a small correction. The rear axle tracks the bend. The nose swings wider. The low beams match the tall parked car's height and spacing. Each lights a separate cone in the fog. The same two lights then cast a broad red reflection on the snow from the rear. The light follows the stereo pass. The first pass starts after 6 to 11 seconds. The next starts 36 to 73 seconds after the last one ends. Muting leaves the lights running. Reduced motion holds them off.
 
 ## Quality and performance
 
