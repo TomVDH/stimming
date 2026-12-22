@@ -13,12 +13,12 @@
 // Models:
 //   GI: SSGI (bounce light and shade in one pass), GTAO (shade only, on indirect light), Off.
 //   SSR: Mirror (one ray, blurred by roughness), Stochastic (GGX rays, needs smoothing), Off.
-// The knobs are DEV_ROWS.gi and DEV_ROWS.ssr. A model change rebuilds the graph.
+// The knobs are GI_FX and SSR_FX. A model change rebuilds the graph.
 // Denoise 1 is DenoiseNode: 16 spatial taps that stop at depth, normal and light edges.
 // Denoise 2 is TemporalReprojectNode feeding RecurrentDenoiseNode: history plus 8 taps.
 // GTAO has no velocity before the scene pass, so it takes the spatial filter.
 // Both run before TRAA, so TRAA starts from a cleaner frame.
-import { DEV_ROWS } from './devrows.js';
+import { GI_FX, SSR_FX } from './screenlight-fx.js';
 
 export type GIModel = 'ssgi' | 'gtao' | 'off';
 export type SSRModel = 'mirror' | 'stochastic' | 'off';
@@ -30,7 +30,7 @@ export type ScreenLight = {
   /** The pipeline that draws the frame. */
   readonly pipe: unknown;
   /**
-   * Sets the models and the knobs. Missing knobs take their DEV_ROWS default.
+   * Sets the models and the knobs. Missing knobs take their default.
    * @param models gi and ssr pick a model; view picks the shown term; cut is the clean frame's share, 0 to 1.
    */
   set(models: { gi?: GIModel; ssr?: SSRModel; view?: ScreenView; cut?: number }, gi?: Knobs, ssr?: Knobs): void;
@@ -41,15 +41,13 @@ export type ScreenLight = {
 
 type Nodes = { ssgi: Function; ao: Function; ssr: Function; traa: Function; denoise: Function; temporalReproject: Function; recurrentDenoise: Function };
 
-/** The module defaults of one DEV_ROWS group, by key. */
-const defaults = (mod: string): Knobs => Object.fromEntries(DEV_ROWS[mod].rows.map(r => [r[0], r[5]]));
 
 export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): ScreenLight {
   const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, packNormalToRGB, unpackRGBToNormal, builtinAOContext } = T;
   const pipe = new G.RenderPipeline(renderer);
   const cut = uniform(0), shadeOn = uniform(1), bounceOn = uniform(1);
   let gi: GIModel = 'off', sr: SSRModel = 'off', view: ScreenView = 'lit';
-  let gk = defaults('gi'), rk = defaults('ssr');
+  let gk = { ...GI_FX.defaults }, rk = { ...SSR_FX.defaults };
   let built = '', parts: Record<string, any> = {};
 
   // The 8-bit attachments save bandwidth; normals and material need no more.
@@ -208,8 +206,8 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       sr = models.ssr ?? sr;
       view = models.view ?? view;
       cut.value = models.cut ?? cut.value;
-      if (giKnobs) gk = { ...defaults('gi'), ...giKnobs };
-      if (ssrKnobs) rk = { ...defaults('ssr'), ...ssrKnobs };
+      if (giKnobs) gk = { ...GI_FX.defaults, ...giKnobs };
+      if (ssrKnobs) rk = { ...SSR_FX.defaults, ...ssrKnobs };
       // A model, a view or smoothing on or off changes the graph.
       const key = [gi, sr, view, (gk.taa ?? 1) > 0.5, Math.round(gk.denoise), Math.round(rk.denoise)].join();
       if (key !== built) { built = key; build(); }

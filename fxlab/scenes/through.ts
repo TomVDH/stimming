@@ -9,12 +9,14 @@ import { FILM, FILM_FX, filmClock, filmTrail } from '../../shared/film.js';
 import { LENS_FX } from '../../shared/lens-fx.js';
 import { makeLights } from './lights.js';
 import type { makeShoot } from './shoot.js';
-import type { LabScene } from './types.js';
+import type { LabScene, View } from './types.js';
 
 export type Kit = {
   renderer: WebGPURenderer; lab: LabScene; camera: PerspectiveCamera; shoot: ReturnType<typeof makeShoot>;
   /** The GL context, on a card that asked for WebGL2. */
   raw: WebGL2RenderingContext | null;
+  /** The open view, before a hand or a move turns the camera. */
+  view(): View;
   /** Asks for a new picture. */
   ask(): void;
   read(r: Record<string, any>): void;
@@ -24,11 +26,18 @@ export type Through = {
   own?: boolean;
   /** True when a knob of the effect needs no new frame of the scene. */
   after?: boolean;
+  /** The left sides the effect draws itself; 'off' when left out. */
+  splits?: string[];
   /** Frames that lead up to a still, and the time between them in seconds. */
   lead?(): { n: number; dt: number };
   due?(now: number): boolean;
   reset?(): void;
-  set(v: Record<string, any>): void;
+  /** left: another set of values for the left share of the picture. */
+  set(v: Record<string, any>, left?: Record<string, any> | null, split?: number): void;
+  /** Moves the effect's own clock while Play runs. */
+  tick?(dt: number): void;
+  /** True when the effect takes the pointer's drag. */
+  grabs?(): boolean;
   /** Runs after each new frame of the scene. */
   fresh?(): void;
   /** Draws; the share `cut` from the left shows the scene with no effect. */

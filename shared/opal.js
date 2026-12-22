@@ -17,10 +17,11 @@
 //   const dom = opalDomains(look, (x, y, z) => insideStone);   // the data and the cells
 //   const gl2 = opalGL(gl); gl2.upload(dom);                // once, and after a stone change
 //   gl2.bind(prog, look);                                   // each frame, after useProgram
-// Its Dev rows are DEV_ROWS.opal in devrows.js; the keys are the same as OPAL_DEFAULT.
+// Its knobs and defaults are OPAL_FX in opal-fx.js.
 
 import { bind } from './gl.js';
 import { fxPreset } from './fx-presets.js';
+import { OPAL_FX } from './opal-fx.js';
 
 /**
  * A stone's numbers: the shader's gains and the domain table's mix.
@@ -63,11 +64,7 @@ export const OPAL_LAYERS = [
 export const N_OPAL = 1.45;
 
 // Black opal, Opal turn's first look. Every stone starts from these and changes some.
-export const OPAL_DEFAULT = {
-  play: 1, pin: 1, width: 1, cell: 1, warp: 1, edge: 1, trans: 0.68,
-  bodyR: 0.011, bodyG: 0.014, bodyB: 0.024, milk: 1, vein: 0, iron: 1,
-  red: 0.34, green: 0.4, dead: 0.16,
-};
+export const OPAL_DEFAULT = { ...OPAL_FX.defaults };
 export const OPAL_KEYS = Object.keys(OPAL_DEFAULT);
 
 /**

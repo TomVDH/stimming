@@ -1,4 +1,4 @@
-// Builds local snapshots of old seas for the Ocean card's version switch.
+// Builds local snapshots of old seas for the Water card's version switch.
 // Usage: node tools/seasnap.mjs 12 20 25
 // Each snapshot is the tagged shared/, fxlab/ and accesslab/ under _seas/v<N>/.
 // _seas/ stays local: it is never committed or published.

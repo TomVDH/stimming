@@ -7,7 +7,7 @@
 //   spray   splashes (seasplash.ts): breaking crests throw spray, and a gale tears spindrift off them
 // Legs in the fluid throw impact spray whether spray is on or not.
 // With the fluid and the field both on, the fluid owns its square and the field the sea beyond.
-// Each part stays usable on its own; Flare stack and the FX lab Ocean card both run on the bundle.
+// Each part stays usable on its own; Flare stack and the FX lab Water card both run on the bundle.
 // Left to the host: the look (palette and light), the rogue wave (option rogue), and any rig geometry.
 // A host may bring its own sky (option sky) and read the shared time and rogue (common).
 //

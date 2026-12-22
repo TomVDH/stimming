@@ -14,17 +14,15 @@ const cards = Object.entries(BENCH);
 
 const OWED = {
   // The module exports no front (<NAME>_FX) yet.
-  front: ['glow', 'guard', 'daytime', 'smoke', 'noise', 'post3', 'probe', 'gi', 'ssr', 'bokeh',
-    'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'rushgpu', 'photon2d', 'crt', 'opal', 'precip'],
+  front: [],
   // Two cards show one effect; they merge.
-  merge: ['gi', 'ssr', 'fog', 'rushfog', 'rushgpu'],
+  merge: [],
   // Module knobs written on the card, apart from the module's own rows.
-  knobs: ['glow', 'post3', 'probe', 'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'opal', 'precip'],
+  knobs: [],
   // No second side for Compare.
-  compare: ['noise', 'fire', 'jet', 'ocean', 'water'],
+  compare: [],
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
-  sheet: ['glow', 'guard', 'daytime', 'smoke', 'noise', 'post3', 'probe', 'gi', 'ssr', 'bokeh',
-    'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'rushgpu', 'photon2d', 'crt', 'opal', 'precip'],
+  sheet: [],
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
 };
@@ -45,7 +43,7 @@ test('every card has a family, a scene and a module file', () => {
 });
 
 test('a card holds known fields only, so no flag comes back', () => {
-  const known = new Set(['name', 'file', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
+  const known = new Set(['name', 'file', 'also', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
     'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips', 'share', 'gallery']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });
@@ -77,7 +75,7 @@ test('a card with a stage of its own can fall back to its plain scene', () => {
   for (const [id, c] of cards) {
     if (!c.stage) continue;
     const start = { ...Object.fromEntries(c.knobs.map(k => [k[0], k[5]])), ...c.start };
-    assert.equal(c.stage(start), c.scene, `${id}: it opens on its named scene`);
+    assert.equal(c.stage(start) || c.names.scene[start.scene], c.scene, `${id}: it opens on its named scene`);
     assert.ok(c.fallback && c.fallbackName, `${id}: fallback`);
     assert.equal(c.stage({ ...start, ...c.fallback }), '', `${id}: the fallback is a plain scene`);
     for (const k of Object.keys(c.fallback)) assert.ok(c.knobs.some(x => x[0] === k), `${id}.fallback: ${k} is no knob`);
@@ -106,7 +104,7 @@ test('each effect has one card', () => holds('merge', (id, c) =>
   cards.some(([o, x]) => o !== id && (x.file === c.file || [x.dev ?? []].flat().some(m => [c.dev ?? []].flat().includes(m))))));
 
 const ROWS = new Set(Object.values(DEV_ROWS).flatMap(m => m.rows.map(r => JSON.stringify(r.slice(0, 6)))));
-test('a card takes its module knobs from the module', () => holds('knobs', (_id, c) => c.knobs.some(k => !ROWS.has(JSON.stringify(k.slice(0, 6))) && !c.lab?.includes(k[0]))));
+test('a card takes its module knobs from the module', () => holds('knobs', (_id, c) => { const own = new Set(c.fx?.rows.map(r => JSON.stringify(r.slice(0, 6)))); return c.knobs.some(k => !ROWS.has(JSON.stringify(k.slice(0, 6))) && !own.has(JSON.stringify(k.slice(0, 6))) && !c.lab?.includes(k[0])); }));
 
 test('each card wears the Dev sheet', () => holds('sheet', (_id, c) => !c.sheet));
 

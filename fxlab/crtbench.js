@@ -1,6 +1,6 @@
 // FX lab's CRT card: shared/crtscreen.ts on its own WebGL2 canvas.
 // A test picture goes into a float target: flash in red, glow in green.
-// The card's knobs are DEV_ROWS.crt, and the call picks the toy's phosphor.
+// The card's knobs are CRT_FX's, and the call picks the toy's phosphor.
 // It draws on change, and Play runs the sweep while the card is open.
 import { TRI_VS, program, uniforms, target, free, tri } from '../shared/gl.js';
 import { CRT, CRT_VS, CRT_DECAY, CRT_GHOST, CRT_GLASS, CRT_SCREEN, setCrt } from '../shared/crtscreen.js';
@@ -208,7 +208,7 @@ export function make(canvas) {
       build();
       if (shown) draw();
     },
-    /** Sets the toy and the look: v holds the DEV_ROWS.crt values. */
+    /** Sets the toy and the look: v holds the CRT_FX values. */
     set(v) {
       const next = { ...CRT };
       for (const k of Object.keys(CRT)) if (k in v) next[k] = v[k];

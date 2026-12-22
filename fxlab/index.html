@@ -131,6 +131,8 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench.sg-ui [hidden] { display: none !important; }
 #pBench .sg-dev > .pin { position: sticky; top: 0; z-index: 3; margin: 0 -16px 4px; padding: 8px 16px 10px; background: var(--bg); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
 #pBench .sg-dev .pin .sg-seg { margin-left: -10px; }
+#pBench .sg-dev .sg-seg.wrap { flex-wrap: wrap; }
+#pBench .sg-dev .bare { display: none; }
 #pBench .sg-dev .read { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 10px; margin: 4px 0 0; font: 500 12px/1.2 var(--slab); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--fg); }
 #pBench .sg-dev .read span { display: grid; gap: 2px; color: inherit; }
 #pBench .sg-dev .read small { font: 400 11px/1.2 var(--sans); color: var(--muted); }
@@ -934,7 +936,12 @@ S.look = 'Everything';
 
 // The audit's record per module file; tools/stackaudit.mjs --write makes it.
 const DATA = await fetch('data.json').then(r => r.json()).catch(() => ({}));
-const TOYS = DATA.files ?? {};
+const TOYS = { ...DATA.files };
+// A card with two modules counts the toys of both.
+for (const c of Object.values(BENCH)) for (const f of c.also ?? []) {
+  const a = TOYS[c.file], b = TOYS[f], ids = new Set(a?.users.map(u => u.id));
+  if (a && b) TOYS[c.file] = { ...a, users: [...a.users, ...b.users.filter(u => !ids.has(u.id))], sites: [...a.sites, ...b.sites], hand: [...a.hand, ...b.hand] };
+}
 // A grade site's tint is three numbers; the knobs take them one by one.
 for (const x of TOYS['grade.js']?.sites ?? []) if (Array.isArray(x.values.tint)) ['tintR', 'tintG', 'tintB'].forEach((n, i) => { x.values[n] = x.values.tint[i]; });
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1218,7 +1225,7 @@ const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 // A card that joined another: its old address and its copy checks open the other.
-const JOINED = { flare: 'lens', output: 'grade' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog', ocean: 'water' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
 let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
 // The picker's families, in step order; the modules with no picture come last.
 const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];
@@ -1276,8 +1283,8 @@ function bar() {
     const p = DATA.plain ?? {};
     facts = [Object.keys(p).map(f => `shared/${f}`).join(', '), plural(new Set(Object.values(p).flatMap(x => x.users.map(u => u.id))).size, 'toy')];
   } else {
-    const f = DATA.files?.[BENCH[benchId].file];
-    facts = [`shared/${BENCH[benchId].file}`];
+    const f = TOYS[BENCH[benchId].file];
+    facts = [BENCH[benchId].file, ...BENCH[benchId].also ?? []].map(x => `shared/${x}`);
     if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`);
     if (f && DEV) facts.push(plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
   }
@@ -1308,6 +1315,8 @@ addEventListener('keydown', e => {
 });
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id)]));
+// The sea's old address opens the sea.
+if (qm === 'ocean') Object.assign(bval.water, BENCH.water.presets.sea, { call: 'sea' });
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
 const postNow = (id, v) => (BENCH[id].chain ? Object.assign({}, POST, ...BENCH[id].chain.map(k => bval[k]), v, postOn) : { ...POST, ...BENCH[id].postK });
@@ -1324,7 +1333,7 @@ const sideName = key => { const s = sidesOf(BENCH[benchId], auditOf(benchId), to
 let panel = null;
 const shared = sharedCard({ gl, view, bench: B, post: postNow, src, onDraw: () => panel?.update() });
 const frame = cardFrame({
-  view, base: cv, shared, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
+  view, base: cv, shared, post: postNow, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
   onState: () => panel?.update(),
   // A drag on the picture moves knobs; a second copy must follow it.
   onView: p => {

@@ -1,6 +1,5 @@
-// FX lab's Screen GI and Screen reflections cards: shared/screenlight-tsl.js in a test room.
+// FX lab's Screen light card: shared/screenlight-tsl.js in a test room.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
-// One canvas serves both cards: the GI card runs no SSR, the SSR card runs no GI.
 // WebGPU first; the WebGL2 backend takes over where WebGPU fails.
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { startRenderer } from '../shared/backend.js';
@@ -10,12 +9,14 @@ const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const D = R + 'examples/jsm/tsl/display/';
 // The camera sways 0.6 m each way, once in 12 s, while Play runs.
 const SWAY = 0.6, PERIOD = 12;
-const VIEWS = ['lit', 'shade', 'bounce', 'reflect'];
+// The scene pass's targets, in bytes a pixel, with SSGI and reflections on.
+const BYTES = 40;
+const OUTPUTS = ['lit', 'shade', 'bounce', 'reflect'], VIEWS = ['gi', 'ssr'];
 // The page rewrites its query later, so ?gl and ?gpu are read at load.
 const SEARCH = location.search;
 
 /**
- * Builds the screen light cards on the frame's canvas.
+ * Builds the card on the frame's canvas.
  * @param {HTMLCanvasElement} host
  * @param {import('./frame.js').CardCtx} ctx Its read() runs twice a second on Play.
  */
@@ -24,7 +25,14 @@ export async function make(host, ctx) {
     import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'),
     import(D + 'SSGINode.js'), import(D + 'GTAONode.js'), import(D + 'SSRNode.js'), import(D + 'TRAANode.js'), import(D + 'DenoiseNode.js'), import(D + 'TemporalReprojectNode.js'), import(D + 'RecurrentDenoiseNode.js'),
   ]);
-  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH, canvas: host });
+  // SSGI with reflections writes 40 bytes a pixel; WebGPU gives 32 unless asked.
+  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
+  const wide = (adapter?.limits.maxColorAttachmentBytesPerSample ?? 0) >= BYTES;
+  // An adapter without the room draws on WebGL2.
+  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, {
+    antialias: false, search: ctx.backend === 'webgl2' || !wide ? '?gl' : SEARCH, canvas: host,
+    ...(wide && { requiredLimits: { maxColorAttachmentBytesPerSample: BYTES } }),
+  });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   // A failed WebGPU start swaps the canvas.
@@ -134,21 +142,19 @@ export async function make(host, ctx) {
     },
     /**
      * Sets the card's values.
-     * @param {Record<string, any>} v The card's values: call is the model; sun, lamp and show are scene knobs.
+     * @param {Record<string, any>} v The card's values: gi and ssr are the models.
      * @param {'off' | null} left The frame with no screen light, left of the split.
      * @param {number} split 0 to 1.
-     * @param {string} id The card: gi or ssr.
      */
-    set(v, left, split, id) {
-      const cut = left === 'off' ? split : 0;
+    set(v, left, split) {
+      const cut = left === 'off' ? split : 0, id = VIEWS[Math.round(v.view ?? 0)];
       if (VIEW[id] !== v0) aim(id);
       st.light(v.sun ?? 1, v.lamp ?? 1);
       st.floorLook(v.floorMetal ?? 0, v.floorRough ?? 0.08);
       const knobs = Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'number'));
       sl.set({
-        gi: id === 'gi' ? v.call : 'off', ssr: id === 'ssr' ? v.call : 'off',
-        view: id === 'ssr' ? (v.show > 0.5 ? 'reflect' : 'lit') : VIEWS[Math.round(v.show ?? 0)] ?? 'lit', cut,
-      }, id === 'gi' ? knobs : {}, id === 'ssr' ? knobs : {});
+        gi: v.gi, ssr: v.ssr, view: OUTPUTS[Math.round(v.show ?? 0)] ?? 'lit', cut,
+      }, knobs, knobs);
       still();
     },
     dispose() { renderer.dispose(); },

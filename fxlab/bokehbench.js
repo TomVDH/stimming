@@ -16,10 +16,11 @@ const VIEWS = ['water', 'street', 'gi'];
 /**
  * Builds the Bokeh card on the frame's canvas.
  * @param {HTMLCanvasElement} host
+ * @param {import('./frame.js').CardCtx} ctx
  */
-export async function make(host) {
+export async function make(host, ctx) {
   const [THREE, TSL] = await Promise.all([import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js')]);
-  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH, canvas: host });
+  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : SEARCH, canvas: host });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   // A failed WebGPU start swaps the canvas.

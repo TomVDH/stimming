@@ -9,7 +9,7 @@
 // modes           for each mode knob, the settings it brings: the panel marks them as one block.
 //                 always: the mode knob is a slider, so the block comes and goes with its settings.
 // load            imports the card's file; absent, the shared shader in bench.js draws it.
-// loadFor         the calls that load is for; bench.js draws the rest.
+// loadFor         the calls that load is for, or a test of the values; bench.js draws the rest.
 // key             cards with one key share one canvas.
 // share           copies a card's shared settings to its partner before leaving.
 // gallery         a visual preset picker, built with the sheet's controls.
@@ -33,12 +33,16 @@
 // A knob is the module's, or the lab's when lab lists it.
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
+import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
+import { CRT_FIGS, GLASS_FIGS, NOISE_FIGS, OPAL_FIGS, PHOTON_FIGS, PROBE_FIGS } from './glassfigs.js';
+import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS, WATER_FIGS } from './matterfigs.js';
+import { DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS } from './skyfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
-import { DEV_ROWS, DEV_WIRES, PHOTON_VIEWS } from '../shared/devrows.js';
+import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { BODY_NAMES, FILM_FX, PHOTO_FROM, filmIdle, filmTrail } from '../shared/film.js';
 import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js';
 import { FIRST, shareShot } from './flarelooks.js';
@@ -46,6 +50,20 @@ import { flareGallery } from './flaregallery.js';
 import { LENSES } from '../shared/lens.js';
 import { operatorCard } from './operatorcard.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
+import { GLOW_FX } from '../shared/glow-fx.js';
+import { BOKEH_FX } from '../shared/bokeh-fx.js';
+import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
+import { GOBO_FX } from '../shared/gobo-fx.js';
+import { THREEPOST_FX } from '../shared/threepost-fx.js';
+import { FLASHGUARD_FX } from '../shared/flashguard.js';
+import { SMOKE_FX } from '../shared/smoke-fx.js';
+import { FIRE_FX } from '../shared/fire-fx.js';
+import { JET_FX } from '../shared/jet-fx.js';
+import { SEA_FX, WATERS_FX, WATER_FX } from '../shared/water-fx.js';
+import { DAYTIME_FX } from '../shared/daytime-fx.js';
+import { WEATHER_FX } from '../shared/weather-fx.js';
+import { PRECIP_FX } from '../shared/precip-fx.js';
+import { FOGBANKS_FX, FOG_FX, RUSHBODY_FX } from '../shared/fog-fx.js';
 import { ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
@@ -54,12 +72,18 @@ import { ANGLES, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
-import { BODY, RUSH } from '../shared/fogvolume.js';
+import { CRT_FX } from '../shared/crt-fx.js';
+import { GLASSES_FX, GLASS_FX } from '../shared/glass-fx.js';
+import { OPAL_FX } from '../shared/opal-fx.js';
+import { PHOTON2D_FX } from '../shared/photon2d-fx.js';
+import { PROBECAM_FX, bandKey } from '../shared/probecam-fx.js';
+import { VOLNOISE_FX } from '../shared/volnoise-fx.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
 // A knob keeps its call at index 7, so the call switch still works.
-export const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
+const plain = rows => rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
+export const bare = mod => plain(DEV_ROWS[mod].rows);
 const row = (mod, key) => bare(mod).find(([k]) => k === key);
 /** A knob that shows for one call only. */
 const forCall = (k, call) => [...k.slice(0, 6), '', call];
@@ -74,7 +98,7 @@ const ALBEDO_LOOK_TIPS = { afternoon: '17:10, low sun, scattered cloud.', gold: 
 export const PF_N = 4000;
 // The card fields an effect's front gives: its knobs, then the lab's own, and a tip for each.
 const fromFront = (fx, lab, tips = {}) => ({
-  fx, dev: fx.id, knobs: [...bare(fx.id), ...lab], lab: lab.map(r => r[0]),
+  fx, dev: fx.id, names: fx.names, knobs: [...plain(fx.rows), ...lab], lab: lab.map(r => r[0]),
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
 // The settings each mode brings; the panel marks them as that mode's.
@@ -105,33 +129,53 @@ const offScene = (k, v) => k === 'subject' || CHART_AT.has(k) || CHART_LIT.inclu
 // The Jet exhaust card's rows that only soot uses.
 export const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
 
-// The Ocean card's rows that belong to the foam fluid: they show with Foam model on Fluid.
+// The sea's rows that belong to the foam fluid: they show with Foam model on Fluid.
 export const FOAM_ROWS = new Set(['legs', 'domain', 'grid', 'jacobi', 'eps', 'life', 'drift']);
 // The rows that belong to the foam field: they show with Foam model on Field or Fluid.
 export const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
-// The Ocean card's rows that the Storm Passage engine reads.
+// The sea's rows that the Storm Passage engine reads.
 const STORM_ROWS = new Set(['engine', 'rogue', 'expo', 'speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'spray']);
 
 
-// The Standard/Own scene switch, one pick per card on the standard stage (cqs5).
-// Standard is the default; Own keeps the card's first test scene, frame for frame.
-// A card that names its own scene opens on it: the harbour has no broken pixels.
-const withScene = (card, tip, own = '') => ({
-  ...card,
-  scene: own || 'dockyard',
-  lab: ['scene', ...(card.lab ?? [])],
-  names: { ...card.names, scene: ['Standard', 'Own'] },
-  groups: [['Scene', 'scene'], ...(card.groups || [])],
-  tips: { ...card.tips, scene: tip },
-  knobs: [['scene', 'Scene', 0, 1, 1, own ? 1 : 0], ...card.knobs],
-});
+// The scene pick of the cards that bench.js or postbench.js draws: Albedo, the first test scene, the dockyard.
+// hour is where Albedo opens; own names the test scene, and first opens the card on it.
+// The dockyard's last light.
+const DOCK_DUSK = 18.2;
+/** Smoke opens at civil dusk: the plume stands out from the sky. */
+const SMOKE_HOUR = 18.4;
+// alone marks a card whose file also draws the other scenes.
+const withScene = (card, { load, hour, own, tip, first = false, alone = false }) => {
+  const mine = card.knobs.some(k => k[0] === 'hour'), shot = [['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]];
+  return {
+    ...card, ...onAlbedo('scene'), load, ...(!alone && { loadFor: v => v.scene === ON_ALBEDO }),
+    fallback: { scene: ON_DOCK, hour: DOCK_DUSK }, needs: 'WebGL2',
+    ...(first && { scene: own }),
+    lab: ['scene', ...(mine ? [] : ['hour']), 'view', 'plane', ...(card.lab ?? [])],
+    names: { ...card.names, scene: ['Albedo', own, 'Dockyard'], view: ALBEDO_VIEWS, plane: PLANES },
+    chips: v => [['Scene', 'What the effect draws on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { hour }), pick(v, 'scene', ON_CHART, own, tip), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.', { hour: DOCK_DUSK })]], ...(card.chips?.(v) ?? [])],
+    ...(!card.sheet && { groups: [['Scene', 'hour'], ...(card.groups ?? (mine ? [] : [[card.name, card.knobs[0][0]]]))] }),
+    tips: { ...card.tips, hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.' },
+    fmt: { ...card.fmt, hour: clockOf },
+    hide: (k, v) => k === 'scene' || (k === 'hour' && !mine && v.scene === ON_CHART) || ((k === 'view' || k === 'plane') && v.scene !== ON_ALBEDO) || !!card.hide?.(k, v),
+    knobs: [['scene', 'Scene', 0, 2, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
+  };
+};
+
+// Screen light's rows by the model that reads them.
+const SCREEN_LAB = [['show', 'Output', 0, 3, 1, 0], ['view', 'View', 0, 1, 1, 0], ['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08]];
+const GI_KEYS = new Map(GI_FX.rows.map(r => [r[0], r[7]])), SSR_KEYS = new Map(SSR_FX.rows.map(r => [r[0], r[7]]));
+/** True when neither model reads the knob. */
+const screenIdle = (k, v) => {
+  if (k === 'denoise') return v.gi === 'off' && v.ssr === 'off';
+  if (k === 'taa') return v.gi === 'off' && v.ssr !== 'stochastic';
+  if (/^(rDn|dn)/.test(k)) return !v.denoise || v[k[0] === 'r' ? 'ssr' : 'gi'] === 'off';
+  if (k.startsWith('floor')) return v.ssr === 'off';
+  const by = GI_KEYS.has(k) ? [GI_KEYS.get(k), v.gi] : SSR_KEYS.has(k) ? [SSR_KEYS.get(k), v.ssr] : null;
+  return !!by && (by[1] === 'off' || !!by[0] && by[0] !== by[1]);
+};
 
 // The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
-const GLASS_ROOTS = new Set(DEV_ROWS.glass.rows.map(r => r[0]));
-const GLASS_ROOT_FIRST = DEV_ROWS.glass.rows[0][0];
-const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind', 'simDir', 'simRes', 'simTrail', 'simFork']);
-// Rain on glass's Rain weather: drops and spray per second at 1.
-export const GLASS_SIM_BASE = { rain: 30, mist: 260 };
+const GLASS_ROOTS = new Set(GLASS_FX.rows.map(r => r[0]));
 
 /** The picker's families, in order. */
 export const FAMILIES = [
@@ -268,15 +312,41 @@ const FILMED_TIPS = {
   hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'It flies while Play runs.', subject: 'What the camera films.',
 };
 
+// Water's test scenes: the lake has an hour alone.
+const WATER_LAB = [forCall(['hour', 'Time of day', 0, 24, 0.01, 8.5], 'lake'), ...[
+  ['hour', 'Time of day', 5, 21, 0.1, 14], ['speed', 'Speed', 0.2, 3, 0.05, 1], ['yaw', 'Yaw', -180, 180, 1, 0], ['pitch', 'Pitch', 2, 80, 1, 6], ['dist', 'Distance', 30, 900, 5, 45],
+  ['fov', 'Field of view', 20, 90, 1, 42], ['height', 'Look at height', -5, 60, 1, 8], ['top', 'Top down', 0, 1, 1, 0], ['expo', 'Exposure', 0.3, 3, 0.05, 1],
+  ['legs', 'Rig legs', 0, 1, 1, 0], ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
+].map(k => forCall(k, 'sea'))];
+const WATER_MODELS = {
+  lake: { ...WATER_FX.defaults, sets: 0.35, hour: 8.5 },
+  sea: { ...SEA_FX.defaults, ...Object.fromEntries(WATER_LAB.filter(k => k[7] === 'sea').map(k => [k[0], k[5]])) },
+};
+
+// Fog's scenes: each one's numbers, and the backend it needs.
+const FOG_LAB = [['wind', 'Wind speed', 0, 120, 0.5, 12], ['angle', 'Flow direction', 0, 360, 1, 166], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1], ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 0.6], ['height', 'Camera height', 2, 200, 1, 10], ['expo', 'Exposure', 0.2, 12, 0.01, 3]];
+const FOG_SCENES = {
+  whiteout: { ...FOG_FX.defaults, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
+  depanneur: { ...FOG_FX.defaults, ...FX_PRESETS.depanneur.rushfog, ...FX_PRESETS.depanneur.rushbody, wind: 8, angle: 14, light: 1, lamp: 1, expo: 1.6, backend: 'webgpu' },
+  window: { ...FOG_FX.defaults, ...FX_PRESETS.window.rushfog, wind: 80, angle: 180, light: 1, lamp: 0.3, expo: 0.7, backend: 'webgl2' },
+  sea: { ...FOG_FX.defaults, wind: 15, height: 10, expo: 1.1, backend: 'webgl2' },
+};
+const SEA_KEYS = new Set([...FOGBANKS_FX.rows.map(r => r[0]), 'height', 'wind', 'expo']), BODY_KEYS = new Set(RUSHBODY_FX.rows.map(r => r[0]));
+/** True when the scene or the backend does not read the knob. */
+const fogIdle = (k, v) => {
+  if (k === 'backend') return v.call !== 'whiteout';
+  if (k === 'play') return false;
+  if (v.call === 'sea') return !SEA_KEYS.has(k);
+  return k !== 'wind' && k !== 'expo' && SEA_KEYS.has(k) || BODY_KEYS.has(k) && v.backend !== 'webgpu';
+};
+
 export const BENCH = {
   // Glow draws the lamp test card through its toys’ post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
   glow: withScene({ name: 'Glow', file: 'glow.js',
-    family: 'light', dev: 'glow', chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
-    // Opt-in render() options; no toy row yet.
-    ['falloff', 'Falloff', 0, 1, 0.01, 0],
-    ['knee', 'Soft knee', 0, 1, 0.01, 0]] }, 'Standard: the street-corner stage through the glow chain. Own: the lamp test card.'),
+    family: 'light', sheet: true, chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))],
+    figs: GLOW_FIGS, units: { falloff: [100, ' %', 0], knee: [100, ' %', 0] }, ...fromFront(GLOW_FX, []) }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps, a neon line, colour patches and a grey ramp.' }),
   // Exposure and tone mapping, the last step before the screen: fxlab/gradebench.js draws it on either backend.
   grade: { name: 'Grade', file: 'grade-fx.js', ...onAlbedo('scene'),
     family: 'post', sheet: true, load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.graded) : import('./gradebench.js')), needs: 'WebGL2', off: true,
@@ -314,22 +384,22 @@ export const BENCH = {
     ], { ...FILMED_TIPS, kind: 'Shape of the lamp on the wheel. Pair is two navigation lamps, red and green.' }) },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: withScene({ name: 'Flash guard', file: 'flashguard.js',
-    family: 'light', lab: ['nan', 'inf', 'spread', 'strength'], off: { call: 'off' }, calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
-    ['nan', 'NaN pixels', 0, 6, 1, 2],
-    ['inf', 'Inf pixels', 0, 6, 1, 2],
-    ['spread', 'Mip levels', 1, 6, 1, 5],
-    ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
-  ] }, 'Standard: the guarded blur over the street-corner stage. Own: the broken test card.', 'test card'),
+    family: 'light', sheet: true, off: { call: 'off' }, callLabel: 'Guard', calls: [['on', 'On'], ['off', 'Off']], callTips: { on: 'fgSafe() on each texel the blur reads.', off: 'The blur reads the broken pixels as they are.' },
+    ...fromFront(FLASHGUARD_FX, [
+      ['nan', 'NaN pixels', 0, 6, 1, 2], ['inf', 'Inf pixels', 0, 6, 1, 2], ['spread', 'Mip levels', 1, 6, 1, 5], ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
+    ], { nan: 'Pixels that hold no number.', inf: 'Pixels past the top of a half float.', spread: 'Blur steps: how far one broken pixel spreads.', strength: 'How much of the blur is added.' }), dev: undefined,
+  }, { load: () => import('./albedobench.js').then(m => m.benched('guard')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps with broken pixels.', first: true }),
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js',
-    family: 'sky', scene: 'dockyard', dev: 'daytime', lab: ['scene', 'sky', 'haze', 'clouds', 'cover'], names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Standard', 'Own'] },
-    rehide: ['sky', 'clouds', 'scene'],
-    hide: (k, v) => (v.scene === 0 && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
-    groups: [['Scene', 'scene'], ['Time', 'hour'], ['Sky', 'sky'], ['Clouds', 'clouds']],
-    tips: { scene: 'Standard: the street corner stage (stage.js), its lights driven by the hour. Own: the first test scene, kept frame for frame.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
-    knobs: [...bare('daytime'),
-      ['scene', 'Scene', 0, 1, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5]] },
+    family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.timed), loadFor: v => v.scene === ON_ALBEDO, needs: 'WebGL2', start: { hour: ALBEDO_HOUR },
+    rehide: ['sky', 'clouds'], figs: DAYTIME_FIGS, fmt: { hour: clockOf }, units: { tau: [1, ' s', 2] },
+    chips: v => [['Scene', 'What the light falls on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_CHART, 'Field', 'A sky, a field and six street lamps.'), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.')]]],
+    hide: (k, v) => k === 'scene' || (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
+    ...fromFront(DAYTIME_FX, [
+      ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5],
+    ], { view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' }),
+    names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field', 'Dockyard'] } },
   // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js',
@@ -356,26 +426,23 @@ export const BENCH = {
     ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: withScene({ name: 'Smoke', file: 'smoke.js',
-    family: 'fire', dev: 'smoke', lab: ['lightAz', 'lightEl', 'dens'], off: { dens: 0 }, knobs: [
-    ...bare('smoke'),
-    ['lightAz', 'Light azimuth', -3.14, 3.14, 0.01, 2.6],
-    ['lightEl', 'Light elevation', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
-  ] }, 'Standard: the plume rises through the street. Own: the plume on a gradient.'),
+    family: 'fire', sheet: true, off: { dens: 0 }, figs: SMOKE_FIGS,
+    ...fromFront(SMOKE_FX, [
+      ['lightAz', 'Light azimuth', -3.14, 3.14, 0.01, 2.6], ['lightEl', 'Light elevation', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
+    ], { lightAz: 'Turns the light round the plume.', lightEl: 'How high the light stands.', dens: 'How thick the plume is.' }) }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'the plume on a dark gradient.' }),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js',
-    family: 'matter', scene: 'noise slice', lab: ['slice', 'tiles'], calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
-    ['slice', 'Slice', 0, 1, 0.01, 0.5],
-    ['tiles', 'Tiles', 1, 4, 1, 2],
-  ] },
+    family: 'matter', scene: 'noise slice', sheet: true, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
+    callTips: { all: 'The three channels side by side.', r: 'Perlin-Worley billows.', g: 'Fine Worley, for erosion.', b: 'Worley.' },
+    // Size 0 draws the noise with no texture between.
+    looks: [['Not baked', { size: 0 }]],
+    units: { size: [1, '\u00b3', 0] },
+    ...fromFront(VOLNOISE_FX, [['slice', 'Slice', 0, 1, 0.01, 0.5], ['tiles', 'Tiles', 1, 4, 1, 2]], { slice: 'The depth of the cut through the cube.', tiles: 'How many times the cube repeats across the frame.' }) },
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
   post3: withScene({ name: 'Three post', file: 'three-post.js',
-    family: 'post', load: () => import('./postbench.js'), off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, knobs: [
-    ['strength', 'Strength', 0, 2, 0.01, 0.5], ['radius', 'Radius', 0, 1, 0.01, 0.5], ['threshold', 'Threshold', 0, 6, 0.05, 2],
-    ['dirt', 'Lens dirt', 0, 4, 0.05, 1.6], ['vig', 'Vignette', 0, 1, 0.01, 0.6], ['grain', 'Grain', 0, 0.3, 0.005, 0.075],
-    ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Aperture', 0, 0.04, 0.0005, 0.006], ['bokeh', 'Disc bokeh', 0, 1, 1, 0],
-    ['exposure', 'Exposure', 0.2, 3, 0.01, 1.21],
-  ] }, 'Standard: the street-corner stage through Observatory\'s post chain. Own: the night yard.'),
+    family: 'post', sheet: true, off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, units: { focus: [1, ' m', 1], exposure: [1, '\u00d7', 2] },
+    ...fromFront(THREEPOST_FX, []) }, { load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.posted) : import('./postbench.js')), hour: LENS_HOUR, own: 'Night yard', tip: 'Rows of lamps on wet ground.', alone: true }),
   // One effect, two backends: fxlab/filmbench.js films one scene with either.
   // The panel shows only the knobs that the medium uses.
   film: { ...FILMED, name: 'Film', file: 'film.js',
@@ -394,381 +461,150 @@ export const BENCH = {
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
   probe: { name: 'Probe camera', file: 'probecam.js',
-    family: 'film', scene: 'planet and moon', dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'], load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
+    family: 'film', scene: 'planet and moon', sheet: true, load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
-    picks: [{ key: 'filter', label: 'Filter', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => ['band.' + k, v]))])) }],
+    picks: [{ key: 'filter', label: 'Filter', tip: 'The light band that the camera sees.', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => [bandKey(k), v]))])) }],
     // The camera's rows show with a camera; the filter's rows with a filter.
     hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
-    groups: [['Camera', 'mix'], ['Tone', 'gamma'], ['Film and scan', 'grain'], ['Faults', 'lost'], ['Filter', 'band.rR']],
-    knobs: [...['probe', 'probeTone', 'probeFilm', 'probeFaults'].flatMap(m => bare(m)), ...bare('probeBand').map(([k, ...r]) => ['band.' + k, ...r])] },
-  // Screen light in a test room (fxlab/lightroom.js), on three 0.186.1: fxlab/lightbench.js draws both cards.
-  // The call is the model; sun, lamp and show are the lab's scene knobs.
-  gi: { name: 'Screen GI', file: 'screenlight-tsl.js',
-    family: 'light', scene: 'test room', dev: 'gi', key: 'light', load: () => import('./lightbench.js'), run: ['play'], off: true, lab: ['sun', 'lamp', 'show'], read: backendRead, callLabel: 'Model',
-    calls: [['ssgi', 'SSGI'], ['gtao', 'GTAO'], ['off', 'Off']],
-    callTips: { ssgi: 'Bounce light and contact shade from the frame, in one pass.', gtao: 'Contact shade only, on indirect light. Sun and lamps still reach.', off: 'The lit frame with no screen light.' },
-    groups: [['Scene', 'sun'], ['Switches', 'shadeOn'], ['Module', 'slices'], ['Module', 'gRadius'], ['Smoothing', 'taa'], ['Denoise', 'denoise']],
-    knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['show', 'Output', 0, 2, 1, 0], ...bare('gi')],
-    tips: { sun: 'Sun through the window. Its patch on the floor bounces colour round the room.', lamp: 'The ceiling lamp.', show: '0 is the lit frame, 1 the shade alone, 2 the bounce alone.' } },
-  ssr: { name: 'Screen reflections', file: 'screenlight-tsl.js',
-    family: 'light', scene: 'test room', dev: 'ssr', key: 'light', load: () => import('./lightbench.js'), run: ['play'], off: true, lab: ['sun', 'lamp', 'floorMetal', 'floorRough', 'show'], read: backendRead, callLabel: 'Model',
-    calls: [['mirror', 'Mirror'], ['stochastic', 'Stochastic'], ['off', 'Off']],
-    callTips: { mirror: 'One ray a pixel, blurred by roughness. Clean and fast.', stochastic: 'GGX rays that spread with roughness. Truer on glossy surfaces; smoothing removes the noise.', off: 'The lit frame with no screen reflections.' },
-    groups: [['Scene', 'sun'], ['Module', 'quality'], ['Denoise', 'denoise']],
-    knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08], ['show', 'Output', 0, 1, 1, 0], ...bare('ssr')],
-    tips: { sun: 'Sun through the window.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness: at 0 it shows nothing. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.', show: '0 is the lit frame, 1 the reflection alone.' } },
-  // Disc bokeh from depth on the standard stage at night, on three 0.186.1: fxlab/bokehbench.js draws it.
-  // The rows are DEV_ROWS.bokeh; hour, lamp, view and show are the lab's scene knobs.
+    figs: PROBE_FIGS,
+    units: { fps: [1, ' fps', 0], expo: [1, ' s', 2], fade: [1, ' s', 2], ...Object.fromEntries(['lost', 'errors', 'hits'].map(k => [k, [1, ' %', 2]])), hot: [1, ' %', 3], ...Object.fromEntries(['regRx', 'regRy', 'regBx', 'regBy', 'blur', 'grainSize', 'jitter', 'slip', 'wobble'].map(k => [k, [1, ' px', 2]])), ...Object.fromEntries(['streakLen', 'stripeW', 'hitLen'].map(k => [k, [1, ' px', 0]])) },
+    ...fromFront(PROBECAM_FX, [], { call: 'The probe whose camera takes the picture. Each brings its own settings.' }),
+    dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'] },
+  // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
+  // The two halves run together, as in a toy: each has its own model.
+  screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',
+    family: 'light', scene: 'Test room', sheet: true, load: () => import('./lightbench.js'), run: ['play'], off: true, read: backendRead,
+    // A pick with loads is a model: the Default side keeps it.
+    picks: [
+      { key: 'gi', label: 'GI model', tip: 'Light and shade that surfaces give each other.', loads: {}, list: [['ssgi', 'SSGI'], ['gtao', 'GTAO'], ['off', 'Off']], tips: { ssgi: 'Bounce light and contact shade from the frame, in one pass.', gtao: 'Contact shade only, on indirect light. Sun and lamps still reach.', off: 'No bounce light and no contact shade.' } },
+      { key: 'ssr', label: 'SSR model', tip: 'Reflections of what the frame shows.', loads: {}, list: [['mirror', 'Mirror'], ['stochastic', 'Stochastic'], ['off', 'Off']], tips: { mirror: 'One ray a pixel, blurred by roughness. Clean and fast.', stochastic: 'GGX rays that spread with roughness. Truer on glossy surfaces; smoothing removes the noise.', off: 'No screen reflections.' } },
+    ],
+    hide: screenIdle,
+    units: { radius: [1, ' m', 1], gRadius: [1, ' m', 2], thick: [1, ' m', 2], gThick: [1, ' m', 2], rThick: [1, ' m', 3], reach: [1, ' m', 1], dnRadius: [1, ' px', 1], rDnRadius: [1, ' px', 1], gRes: [100, ' %', 0], res: [100, ' %', 0], edge: [100, ' %', 0] },
+    ...fromFront(SCREENLIGHT_FX, SCREEN_LAB,
+      { show: 'The lit frame, or one term alone.', view: 'Camera position. The wheel zooms; drag a ball or a box to move it.', sun: 'Sun through the window. Its patch on the floor bounces colour round the room.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.' }),
+    // hide() reads the models, so no row waits for a call.
+    knobs: [...SCREENLIGHT_FX.rows.map(r => r.slice(0, 6)), ...SCREEN_LAB], dev: ['gi', 'ssr'],
+    names: { ...SCREENLIGHT_FX.names, show: ['Lit', 'AO', 'GI', 'SSR'], view: ['Room', 'Floor'] } },
+  // Disc bokeh from depth, on three 0.186.1: albedobench.js draws it on Albedo, bokehbench.js on the dockyard.
   bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
-    family: 'light', ...onAlbedo('scene'), dev: 'bokeh', load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, lab: ['scene', 'hour', 'lamp', 'view', 'dock', 'show'], read: backendRead,
+    family: 'light', sheet: true, ...onAlbedo('scene'), load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, read: backendRead,
     chips: v => [['Scene', 'What the lens looks at.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour at night, with lamps near and far.')]]],
     hide: (k, v) => k === 'scene' || offStage(k, v.scene) || k === 'lamp' && v.scene === ON_ALBEDO,
-    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
-    groups: [['Scene', 'hour'], ['Lens', 'radius'], ['Disc', 'blades'], ['Quality', 'edge']],
-    knobs: [['hour', 'Hour', 0, 24, 0.1, 21], ['lamp', 'Lamps', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['show', 'Show', 0, 1, 1, 0], ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ...bare('bokeh')],
-    tips: { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', scene: 'What the lens looks at.', show: 'Frame, or the blur map: black is sharp, white is a full disc.' } },
+    figs: BOKEH_FIGS, fmt: { hour: clockOf, blades: x => (x < 3 ? 'Round' : `${x}`) }, units: { radius: [100, ' %', 2], focus: [1, ' m', 1], range: [1, ' m', 1], res: [100, ' %', 0] },
+    ...fromFront(BOKEH_FX, [['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['show', 'Output', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.1, 21], ['lamp', 'Lamp intensity', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0]],
+      { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', show: 'The frame, or the blur map: black is sharp, white is a full disc.' }),
+    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js',
-    family: 'fire', scene: 'burner', load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true, knobs: [
-    ['emitTemperature', 'Temperature', 0, 12, 0.1, 5.5], ['emitDensity', 'Smoke emission', 0, 16, 0.1, 7],
-    ['buoyancy', 'Buoyancy', 0, 8, 0.05, 3], ['weight', 'Smoke weight', 0, 1, 0.01, 0.15],
-    ['turbulence', 'Turbulence', 0, 10, 0.1, 3.2], ['vorticity', 'Vorticity', 0, 10, 0.1, 3], ['swirl', 'Swirl', 0, 4, 0.05, 0],
-    ['cooling', 'Cooling', 0, 3, 0.01, 0.77], ['dissipation', 'Smoke dissipation', 0, 2, 0.01, 0.42], ['velDamping', 'Velocity damping', 0, 2, 0.01, 0.25],
-    ['intensity', 'Brightness', 0, 100, 1, 40], ['glowSpread', 'Glow radius', 1, 10, 0.1, 5],
-    ['shadowAbsorption', 'Shadow absorption', 0, 6, 0.05, 2], ['shadowAmbient', 'Ambient light', 0, 1, 0.01, 0.5],
-    ['asymmetry', 'Phase g', -0.9, 0.9, 0.01, 0], ['powder', 'Powder effect', 0, 1, 0.01, 0.59], ['multiScattering', 'Multi-scatter', 0, 1, 0.01, 1],
-    ['steps', 'March steps', 8, 48, 1, 22],
-  ] },
+    family: 'fire', scene: 'burner', sheet: true, load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    off: { emitTemperature: 0, emitDensity: 0 }, figs: FIRE_FIGS, ...fromFront(FIRE_FX, []) },
   // Jet hover's exhaust on a WebGPU canvas (Tom, 2026-12-08: "can the jet hover be brought in the shared fx"):
   // fxlab/jetbench.js draws it. The knobs are Jet hover's Dev rows for the exhaust, with the toy's ids, ranges
   // and Tom's chosen values for the jet as defaults (2026-12-06, "new defaults for jet"; 2026-12-08: "bring in the chosen values of the jet").
   // Motion is the pick (Fast is the toy's); Grid, Soot and Show heat are buttons on the card's rows.
   jet: { name: 'Jet exhaust', file: 'jet.js',
-    family: 'fire', scene: 'jet hover', load: () => import('./jetbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    family: 'fire', scene: 'jet hover', sheet: true, load: () => import('./jetbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
     start: { res: 'high', soot: true, showHeat: false }, chips: JET_CHIPS, callLabel: 'Motion',
     calls: [['fast', 'Fast'], ['slow', 'Slow'], ['steady', 'Steady']],
-    hide: (k, v) => !v.soot && JET_SOOT.has(k),
-    units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], spread: [1, ' m/m', 3], feather: [100, '%', 0], sLife: [1, ' s', 2] },
-    tips: {
-      call: 'How the gas stirs: Fast is the toy\'s, Slow rolls in big eddies, Steady barely stirs.',
-      thr: 'Engine power. 45% is the toy\'s hover. The engine spools up in about 0.4 s and down in about 0.8 s.',
-      len: 'How far the jet drives the gas before it runs free.',
-      r0: 'The nozzle\'s radius: the width of the hot core.',
-      spread: 'How fast the jet widens, in metres per metre down it.',
-      feather: 'How softly the flame ends: long fades early, short holds, then cuts.',
-      bright: 'The flame\'s glow.',
-      heat: 'Heat fed into the jet\'s core: a hotter, longer flame.',
-      speed: 'How fast the gas leaves the nozzle. Past 40 m/s it is held, or the gas breaks into puffs.',
-      turb: 'How much the gas stirs.',
-      dia: 'Shock diamonds: bright cells on the jet\'s axis, where the exhaust leaves faster than sound. More throttle spaces them wider.',
-      sAmount: 'Soot made in the jet: the flame cools to it on the way down.',
-      sDark: 'From pale steam to black soot; darker soot also hides more of what lies behind it.',
-      sLife: 'About how long soot lasts before it thins away.',
-      sSpeed: 'The gas\'s own clock: under 1 it rolls slower, over 1 faster.',
-      sLit: 'How much the lamp under the nozzle lights the soot.',
-      sGlow: 'How much young, hot gas glows.',
-      gasK: 'How bright the gas draws over the scene.',
-      gasBlur: 'Softens the gas, which draws at half size.',
-      occK: 'How much smoke dims what lies behind it.',
-      heatK: 'How much the jet\'s heat makes the air shimmer.',
-      bendK: 'How far the shimmer bends what lies behind it.',
-      capK: 'The most it may bend, so a long path through hot gas never tears the picture.',
-      heatBlur: 'Softens the shimmer. Under 0.5 it turns to grain.',
-      hFlow: 'How fast the shimmer rides the gas. 0: it stands still and only flickers.',
-      shimSize: 'The size of the shimmer\'s cells.',
-      flute: 'Ribs in the hot core: it bends like fluted glass.',
-      fluteW: 'How wide each rib is.',
-      fluteLen: 'How far down the jet the ribs reach.',
-    },
-    groupTips: { Jet: 'The engine.', Shape: 'The jet\'s shape.', Flame: 'How the flame looks and moves.', Soot: 'The smoke the flame leaves.', Gas: 'How the gas draws over the scene.', 'Heat haze': 'Hot air bends the light through it.' },
     callTips: { fast: 'The toy\'s: small, quick eddies.', slow: 'Big, slow rolls.', steady: 'Barely stirs.' },
-    groups: [['Jet', 'thr'], ['Shape', 'len'], ['Flame', 'bright'], ['Soot', 'sAmount'], ['Gas', 'gasK'], ['Heat haze', 'heatK']], knobs: [
-    ['thr', 'Throttle', 0, 1, 0.01, 0.45],
-    ['len', 'Length', 0.5, 10, 0.1, 3], ['r0', 'Nozzle radius', 0.1, 1, 0.01, 0.53],
-    ['spread', 'Spread', 0, 0.5, 0.005, 0], ['feather', 'Tail falloff', 0, 1, 0.01, 1],
-    ['bright', 'Brightness', 0, 10, 0.05, 1], ['heat', 'Heat', 0, 10, 0.05, 1], ['speed', 'Flow speed', 0, 6, 0.05, 6],
-    ['turb', 'Turbulence', 0, 6, 0.05, 0.5], ['dia', 'Shock diamonds', 0, 20, 0.05, 5],
-    ['sAmount', 'Soot density', 0, 10, 0.05, 1.4], ['sDark', 'Soot absorption', 0, 4, 0.01, 0.4], ['sLife', 'Soot lifetime', 0.1, 10, 0.05, 4.2],
-    ['sSpeed', 'Time scale', 0.1, 4, 0.05, 1.45], ['sLit', 'Lamp light', 0, 10, 0.05, 1], ['sGlow', 'Soot emission', 0, 10, 0.05, 4.3],
-    ['gasK', 'Gas brightness', 0, 6, 0.05, 1], ['gasBlur', 'Gas blur', 0, 8, 0.05, 1], ['occK', 'Smoke occlusion', 0, 10, 0.05, 1],
-    ['heatK', 'Haze density', 0, 10, 0.05, 5.65], ['bendK', 'Refraction strength', 0, 12, 0.05, 2.75], ['capK', 'Refraction limit', 0.1, 20, 0.05, 20],
-    ['heatBlur', 'Haze blur', 0.5, 8, 0.05, 0.9], ['hFlow', 'Haze speed', 0, 3, 0.05, 1], ['shimSize', 'Haze cell size', 0.1, 10, 0.05, 0.1],
-    ['flute', 'Flute depth', 0, 5, 0.05, 3.2], ['fluteW', 'Flute width', 0.3, 4, 0.05, 1], ['fluteLen', 'Flute length', 0.1, 1, 0.05, 0.65],
-  ] },
+    off: { gasK: 0, occK: 0, heatK: 0 }, hide: (k, v) => !v.soot && JET_SOOT.has(k), figs: JET_FIGS,
+    units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], feather: [100, '%', 0], sLife: [1, ' s', 2] },
+    ...fromFront(JET_FX, [], { call: 'How the gas stirs: Fast is the toy\'s, Slow rolls in big eddies, Steady barely stirs.' }) },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
   glass: withScene({ name: 'Glass rain', file: 'glassrain.js',
-    family: 'glass', dev: 'glass', run: ['play'], lab: ['hour'], off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
+    family: 'glass', sheet: true, run: ['play'], figs: GLASS_FIGS, off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
     // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
-    names: { pmodel: ['Analytic', 'Simulated'] },
-    rehide: ['pmodel'],
-    hide: (k, v) => v.pmodel ? GLASS_ROOTS.has(k) : GLASS_SIM.has(k),
-    groups: [['Model', 'pmodel'], ['Pane', GLASS_ROOT_FIRST], ['Simulated pane', 'simRain']],
-    tips: {
-      pmodel: 'Analytic is the glassrain.js shader. Simulated is the drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.',
-      simRain: 'How fast drops land. 1 is Rain on glass\'s Rain weather.', simMist: 'How much fine spray lands. 1 is Rain on glass\'s Rain weather.', simWind: 'Wind across the pane: 0 is still air, 1 is a side window at speed.',
-      simDir: 'Where the air blows, in degrees: 0 is toward the right, 90 is down, -90 is up.',
-      simRes: 'How much the glass grips: clean lanes, greasy smears and dirty specks.',
-      simTrail: 'How much a run lowers the grip, and how much later drops follow it.',
-      simFork: 'How often a drop splits on grippy glass. More wind, wider splits.',
-    },
-    knobs: [
-      ['pmodel', 'Pane model', 0, 1, 1, 0],
-      ...bare('glass'),
-      ['hour', 'Hour', 0, 24, 0.05, 19.5],
-      ['simRain', 'Rain', 0, 2, 0.01, 1], ['simMist', 'Condensation', 0, 2, 0.01, 1], ['simWind', 'Wind', 0, 1, 0.01, 0],
-      ['simDir', 'Wind direction', -180, 180, 1, 0], ['simRes', 'Resistance', 0, 2, 0.01, 1], ['simTrail', 'Trails', 0, 2, 0.01, 1], ['simFork', 'Trail forking', 0, 2, 0.01, 1],
-    ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
+    // No toy's call drives the simulated pane.
+    chips: v => [['Model', 'How the drops are made.', [
+      pick(v, 'pmodel', 0, 'Analytic', 'The glassrain.js shader.', { call: 'train' }),
+      pick(v, 'pmodel', 1, 'Simulated', 'The drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.', { call: 'roots' })]]],
+    hide: (k, v) => k === 'pmodel' || (v.pmodel ? GLASS_ROOTS.has(k) : k.startsWith('sim')),
+    units: { simDir: [1, '\u00b0', 0] },
+    ...fromFront(GLASSES_FX, [['pmodel', 'Pane model', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.05, 19.5]], { pmodel: 'How the drops are made.' }),
+    dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'a field with street lamps.' }),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
   gobo: { name: 'Gobo', file: 'gobo.js',
-    family: 'light', scene: 'plaster wall', run: ['play', 'gust'], lab: ['span'], calls: [['shadow', 'Shadow'], ['lit', 'Lit wall']],
+    family: 'light', scene: 'Plaster wall', sheet: true, run: ['play', 'gust'], off: { depth: 0 }, callLabel: 'Output', calls: [['shadow', 'Mask'], ['lit', 'Lit wall']], callTips: { shadow: 'The mask alone: white is full sun.', lit: 'The mask on a plaster wall in the sun.' },
     // The card draws the clean filter; Compare puts the toy's own on the left.
     looks: [['Original filter', { filter: 'v1' }]], postK: { grain: 0.004 },
-    groups: [['Shadow', 'cover'], ['Sun', 'az'], ['Wind', 'breeze'], ['View', 'span']], knobs: [
-      // Leaf kind: 0 default, 1 oak, 2 maple, 3 birch, 4 palm, 5 fern, 6 blossom.
-      ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['kind', 'Leaf type', 0, 6, 1, 0], ['soft', 'Penumbra', 0.2, 3, 0.01, 1],
-      ['depth', 'Depth', 0, 1, 0.01, 1], ['size', 'Sun angular size', 0.25, 4, 0.01, 1],
-      ['az', 'Sun azimuth', 0, 80, 0.5, 58], ['el', 'Sun elevation', 5, 80, 0.5, 28],
-      ['breeze', 'Wind', 0, 1, 0.01, 0.35],
-      // Lamp sway: render({ lean }) swings the light, as a street lamp on a pole.
-      ['sway', 'Lamp sway', 0, 1, 0.01, 0],
-      ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4], ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
-    ] },
+    units: { size: [1, '\u00d7', 2], az: [1, '\u00b0', 1], el: [1, '\u00b0', 1], taps: [100, ' %', 0], span: [1, ' m', 2] },
+    ...fromFront(GOBO_FX, [['span', 'Wall width', 0.6, 4.4, 0.05, 2.4]], { span: 'How much of the wall the picture shows.' }) },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
   weather: { name: 'Weather', file: 'weather.js',
-    family: 'sky', scene: 'road to the hills', lab: ['yaw'], off: { storm: 0, fog: 0 }, knobs: [
-    ['storm', 'Storm intensity', 0, 1, 0.01, 0.2], ['fog', 'Fog', 0, 1, 0.01, 0.6],
-    ['wHour', 'Hour', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0],
-  ] },
-  // A lake 2 m down: shared/water.js on its own WebGL2 canvas, sky from shared/sky.js.
-  // The four knobs are the module's own gains, as in the All together card.
-  // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
-  ocean: { name: 'Ocean', file: 'ocean.js',
-    family: 'water', scene: 'open sea', load: () => import('./oceanbench.js'), run: ['play'], dragsKnobs: true, lab: ['speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'top'], knobs: [
-    ['engine', 'Engine', 0, 1, 1, 0],
-    ['rogue', 'Rogue waves', 0, 1, 1, 1],
-    ['expo', 'Exposure', 0.3, 3, 0.05, 1],
-    ['weather', 'Weather', 0, 1, 0.01, 0.85],
-    ['waves', 'Wave height', 0.2, 2, 0.05, 1],
-    ['chop', 'Chop', 0.2, 2, 0.05, 1],
-    ['lean', 'Crest lean', 0, 1, 1, 0],
-    ['lulls', 'Roller lulls', 0, 1, 1, 1],
-    ['foam', 'Foam', 0, 2, 0.05, 0.8],
-    ['foamCrest', 'Crest foam', 0, 2, 0.05, 1],
-    ['foamLull', 'Lull foam', 0, 2, 0.05, 1],
-    ['foamLod', 'Foam detail', 0.25, 3, 0.05, 1],
-    ['speed', 'Speed', 0.2, 3, 0.05, 1],
-    ['hour', 'Hour', 5, 21, 0.1, 14],
-    ['clear', 'Clear sky', 0, 1, 0.01, 0],
-    ['deep', 'Water depth', 0.3, 3, 0.05, 1],
-    ['palette', 'Palette', 0, 6, 1, 0],
-    ['yaw', 'Yaw', -180, 180, 1, 0],
-    ['pitch', 'Pitch', 2, 80, 1, 6],
-    ['dist', 'Distance', 30, 900, 5, 45],
-    ['fov', 'Field of view', 20, 90, 1, 42],
-    ['height', 'Look at height', -5, 60, 1, 8],
-    ['top', 'Top down', 0, 1, 1, 0],
-    ['mesh', 'Sea mesh', 0, 1, 1, 0],
-    ['curve', 'Horizon curve', 0, 1, 1, 0],
-    ['sim', 'Foam model', 0, 2, 1, 0],
-    ['simSize', 'Sim reach', 0, 3, 1, 1],
-    ['simCells', 'Sim detail', 0, 3, 1, 1],
-    ['simLife', 'Sim life', 1, 20, 0.5, 4],
-    ['spray', 'Spindrift', 0, 1, 1, 1],
-    ['fp_rollerCaps', 'Roller caps', 0, 2, 0.05, 0],
-    ['fp_foldWash', 'Fold wash', 0, 2, 0.05, 1],
-    ['fp_oldFoam', 'Old foam', 0, 2, 0.05, 1],
-    ['fp_fieldFoam', 'Field foam', 0, 2, 0.05, 1],
-    ['fp_spume', 'Spume', 0, 2, 0.05, 0],
-    ['fp_headCaps', 'Head caps', 0, 2, 0.05, 1],
-    ['fp_headFroth', 'Head froth', 0, 2, 0.05, 1],
-    ['fp_headOld', 'Head old foam', 0, 2, 0.05, 0],
-    ['fp_laceHoles', 'Lace holes', 0, 1, 0.05, 0],
-    ['fp_veil', 'Milky veil', 0, 2, 0.05, 1],
-    ['legs', 'Rig legs', 0, 1, 1, 0],
-    ['domain', 'Domain', 0, 4, 1, 3],
-    ['grid', 'Grid', 0, 4, 1, 3],
-    ['jacobi', 'Solver steps', 4, 40, 2, 16],
-    ['eps', 'Eddies', 0, 6, 0.1, 2],
-    ['life', 'Foam life', 2, 40, 1, 10],
-    ['drift', 'Drift', 0, 3, 0.05, 1],
-    ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
-  ],
-  // The sea is shared/waterscape.ts; its optional layers are Flare stack's own modules.
-  names: { engine: ['Ours', 'Storm Passage'], mesh: ['Disc', 'Square'], lean: ['Off', 'On'], palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
-  units: { hour: [1, ' h', 1] },
-  checks: ['rogue', 'lean', 'lulls', 'spray', 'legs', 'curve', 'top'],
-  rehide: ['engine', 'legs', 'sim'],
-  hide: (k, v) => (v.engine ? !STORM_ROWS.has(k) : (k === 'rogue' || k === 'expo')) || (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim),
-  groups: [['Sea', 'engine'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam parts: brightness, 0 is off', 'fp_rollerCaps'], ['Foam fluid', 'legs']],
-  tips: {
-    engine: 'Ours: the sea built here (rollers, FFT, foam models). Storm Passage: Heldeneye\'s sea, ported as it is (shared/stormsea.ts): three wave bands, a rogue wave train, its own sky and spray.',
-    rogue: 'Storm Passage only. A train of rogue fronts, each over 100 m tall, every 5 to 8 km.',
-    expo: 'Storm Passage only. Scales the light before the grade; 1 is the source.',
-    weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', lean: 'Crests lean ahead by their height, more on a steep sea. After Buoy Business.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
-    hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
-    foamCrest: 'Foam where water breaks: the big rollers\' caps, the small whitecaps and the crest heads.',
-    foamLull: 'Foam that stays behind: the rollers\' trails, the Field\'s laid foam, old whitecap foam and spume. 0 clears the water between the crests.',
-    foamLod: 'How far the foam keeps its detail: lace, fine bubbles, crest heads and breaking rollers. 2 reaches twice as far; 0.5 half as far and cheaper.',
-    lulls: 'The big rollers dip and rise along their crests. Off: every roller stands full height along its whole crest.',
-    top: 'Looks straight down, as a map; Distance sets the height. The foam and wave patterns show flat.',
-    mesh: 'Disc: rings round the centre of the card. Square: nested squares that follow the eye, each twice as coarse.',
-    curve: 'Drops the far water by the earth\'s curve, so the horizon sits below the eye.',
-    fp_rollerCaps: 'The big rollers\' breaking caps, where the sea\'s own peaks ride their crests. Crest foam.',
-    fp_foldWash: 'The soft, milky wash where the small waves fold. Lull foam.',
-    fp_oldFoam: 'The soft foam the folds leave behind, from the foam memory (2.6 m pixels). Lull foam.',
-    fp_fieldFoam: 'The foam the Field model lays where crests break. Field only. Lull foam.',
-    fp_spume: 'Long streaks the wind tears off, top quarter of Weather only. Lull foam.',
-    fp_headCaps: 'The crisp white tops where the small waves crowd. Crest foam.',
-    fp_headFroth: 'The lacy froth on the crest tops. Crest foam.',
-    fp_headOld: 'Old foam that drains into a net round the heads. Crest foam.',
-    fp_laceHoles: 'Dark water holes that break the near foam into a net. Not a source: it takes foam away.',
-    fp_veil: 'The pale tint under the surface round any foam. Not foam itself.',
-    palette: 'The sea\'s colours, after Buoy Business: deep water and the light through the waves. Lab is the card\'s own.',
-    yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.',
-    sim: 'Analytic draws the roller foam as a fixed pattern. Field lays it where a crest breaks, in squares round the eye, and lets it stay, drift and fade (shared/foamfield.ts). Fluid adds a flow: in its square round the rig the foam swirls, gathers and streams downwind (shared/foamfluid.ts), and the field carries on beyond it.',
-    simSize: 'The finest square round the eye, in metres. Two wider squares, four times each, reach further out.',
-    simCells: 'Cells along one side of every square. More cells make finer foam and cost more.',
-    simLife: 'Seconds the foam takes to fade: the length of a trail. A crest runs about 15 m a second, so 4 s leaves 60 m.',
-    legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.',
-    spray: 'Breaking crests near the eye throw spray, and in a gale the wind tears spindrift off them (shared/seasplash.ts). It runs while Play runs. Rig legs throw their own impact spray, with Spindrift on or off.',
-    domain: 'The square of sea the fluid covers, round the rig. Smaller is finer water: a cell is the domain divided by the grid.',
-    grid: 'Cells along one side of the fluid. More cells cost more, four times for each doubling; 1024 is heavy.',
-    jacobi: 'Pressure solver steps each frame. Fewer is faster and lets the flow squeeze; more keeps it clean round the legs. Always even.',
-    eps: 'How hard the eddies are kept spinning: 0 is smooth flow, high is churned.', life: 'Seconds of sea time the foam takes to fade.',
-    drift: 'How fast the surface carries the foam down the wind, as a multiple of the weather\'s own.', legR: 'The legs\' radius in metres: the posts and the water they part.',
-  } },
-  water: { name: 'Water', file: 'water.js',
-    family: 'water', scene: 'lake', load: () => import('./waterbench.js'), run: ['play'], lab: ['hour'], knobs: [
-    ['swell', 'Swell slope', 0, 0.04, 0.001, 0.012],
-    ['chop', 'Chop slope', 0, 0.4, 0.01, 0.16],
-    ['sets', 'Wave grouping', 0, 1, 0.05, 0.35],
-    ['rings', 'Rain ripples', 0, 1, 0.05, 0],
-    ['hour', 'Hour', 0, 24, 0.01, 8.5],
-  ] },
-  // Wind farm's fog march on a night sea; the knobs scale fvSea() and feed fvMarch() and fvLight().
-  fog: { name: 'Fog volume', file: 'fogvolume.js',
-    family: 'sky', scene: 'night sea', load: () => import('./fogbench.js'), run: ['play'], off: { fog: 0, flash: 0 }, lab: ['height', 'expo'], knobs: [
-    ['fog', 'Density', 0, 4, 0.01, 1],
-    ['top', 'Fog top', 20, 600, 1, 320],
-    ['steps', 'Steps', 2, 16, 1, 16],
-    ['sun', 'Sun in-scatter', 0, 4, 0.01, 1],
-    ['flash', 'Flash', 0, 1, 0.01, 0],
-    ['wind', 'Wind speed', 0, 60, 0.5, 15],
-    ['height', 'Camera height', 2, 200, 1, 10],
-    ['expo', 'Exposure', 0.2, 6, 0.01, 1.1],
-  ], units: { top: [1, ' m', 0], wind: [1, ' m/s', 1], height: [1, ' m', 0] },
-  tips: {
-    fog: 'Scales the extinction from fvSea(): banks a few km wide, and mist on the water.',
-    top: 'The height where the fog stops. Above it the march skips ahead.',
-    steps: 'March steps per ray, at most 16. Fewer is cheaper and grainier.',
-    sun: 'The glow round the low sun ahead, through the fog.',
-    flash: 'Light from inside the fog, as from a flash or a lamp.',
-    wind: 'How fast the banks drift while Play runs.',
-    height: 'The camera\'s height over the sea.',
-    expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
-  } },
-  // Rushing fog: RUSH_FOG from fogvolume.js on its own WebGL2 canvas. The call is the toy: its scene, light and values.
-  rushfog: { name: 'Rushing fog', file: 'fogvolume.js',
-    family: 'sky', scene: 'toy scenes', dev: 'rushfog', load: () => import('./rushbench.js'), run: ['play', 'gust'],
-    off: { puff: 0, drift: 0, curtain: 0, bank: 0, gustAmp: 0 }, lab: ['wind', 'angle', 'gustAmp', 'light', 'lamp', 'expo'],
-    calls: [['whiteout', 'Whiteout'], ['window', 'Window seat']],
-    presets: {
-      whiteout: { ...RUSH, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
-      window: { ...RUSH, ...FX_PRESETS.window.rushfog, wind: 80, angle: 180, light: 1, lamp: 0.3, expo: 0.7 },
-    },
-    groups: [['Air', 'wind'], ['Light', 'light'], ['Layers', 'puff'], ['March', 'size']],
-    knobs: [
-      ['wind', 'Wind speed', 0, 120, 0.5, 12], ['angle', 'Flow direction', 0, 360, 1, 166], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1],
-      ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 0.6], ['expo', 'Exposure', 0.2, 12, 0.01, 3],
-      ...bare('rushfog'),
-    ],
-    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0] },
-    tips: {
-      wind: 'How fast the air passes the eye while Play runs.', angle: 'The way the air moves, round the vertical.',
-      gustAmp: 'The strength of a gust front. Gust sends one across.',
-      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The pole lamp, or the wing\u2019s nav light.',
-      expo: 'Exposure into the ACES output curve.',
-      ...Object.fromEntries(DEV_ROWS.rushfog.rows.map(r => [r[0], r[6]])),
-    } },
-  // Its WebGPU twin: makeRushFog() on three 0.186.1, with the fog's own depth, half-size march and blend.
-  // Whiteout is the card above, number for number; Depanneur is a street at night with that toy's values.
-  rushgpu: { name: 'Rushing fog WebGPU', file: 'fogvolume-tsl.js',
-    family: 'sky', scene: 'toy scenes', dev: ['rushfog', 'rushbody'], load: () => import('./rushgpubench.js'), run: ['play', 'gust'],
-    off: true, lab: ['wind', 'angle', 'gustAmp', 'light', 'lamp', 'expo'], read: backendRead,
-    calls: [['depanneur', 'D\u00e9panneur'], ['whiteout', 'Whiteout']],
-    presets: {
-      depanneur: { ...RUSH, ...BODY, ...FX_PRESETS.depanneur.rushfog, ...FX_PRESETS.depanneur.rushbody, wind: 8, angle: 14, light: 1, lamp: 1, expo: 1.6 },
-      whiteout: { ...RUSH, ...BODY, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
-    },
-    groups: [['Air', 'wind'], ['Light', 'light'], ['Layers', 'puff'], ['March', 'size'], ['Bodies', 'part']],
-    knobs: [
-      ['wind', 'Wind speed', 0, 120, 0.5, 8], ['angle', 'Flow direction', 0, 360, 1, 14], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1],
-      ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['expo', 'Exposure', 0.2, 12, 0.01, 1.6],
-      ...bare('rushfog'), ...bare('rushbody'),
-    ],
-    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0] },
-    tips: {
-      wind: 'How fast the air passes the eye while Play runs.', angle: 'The way the air moves, round the vertical.',
-      gustAmp: 'The strength of a gust front. Gust sends one across.',
-      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The lamps and the lit window.',
-      expo: 'Exposure into the ACES output curve.',
-      ...Object.fromEntries([...DEV_ROWS.rushfog.rows, ...DEV_ROWS.rushbody.rows].map(r => [r[0], r[6]])),
-    } },
+    family: 'sky', scene: 'road to the hills', sheet: true, start: { fog: 0.6 }, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { wHour: clockOf },
+    ...fromFront(WEATHER_FX, [['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0]], { wHour: 'The time of day.', yaw: 'Turns the camera.' }) },
+  // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
+  water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
+    family: 'water', scene: 'lake and open sea', sheet: true, run: ['play'],
+    load: v => (v.call === 'sea' ? import('./oceanbench.js') : import('./waterbench.js')), key: v => `water-${v.call}`, dragsKnobs: v => v.call === 'sea',
+    callLabel: 'Model', calls: [['lake', 'Lake'], ['sea', 'Sea']],
+    callTips: { lake: 'Calm water from 2 m up: swell, chop and rain rings.', sea: 'The open sea: rollers, waves from a spectrum, foam and spray.' },
+    presets: WATER_MODELS, start: WATER_MODELS.lake,
+    off: { swell: 0, chop: 0, rain: 0, foam: 0, spray: 0, sim: 0 }, figs: WATER_FIGS,
+    rehide: ['engine', 'legs', 'sim'],
+    hide: (k, v) => v.call === 'sea' && ((v.engine ? !STORM_ROWS.has(k) : (k === 'rogue' || k === 'expo')) || (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim)),
+    fmt: { hour: clockOf }, units: { ringSize: [1, '\u00d7', 2], legR: [1, ' m', 1], simLife: [1, ' s', 1], life: [1, ' s', 0], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0] },
+    ...fromFront(WATERS_FX, [], {
+      hour: 'The time of day.', speed: 'How fast the sea runs while Play runs.', yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.', top: 'Looks straight down, as a map; Distance sets the height. The foam and wave patterns show flat.', legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.', legR: 'The legs\' radius in metres: the posts and the water they part.', expo: 'Storm Passage only. Scales the light before the grade; 1 is the source.' }),
+    dev: ['water', 'sea'], lab: [...new Set(WATER_LAB.map(r => r[0]))],
+    names: { ...WATERS_FX.names, legs: ['Off', 'On'], top: ['Off', 'On'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+    knobs: [...bare('water').map(k => forCall(k, 'lake')), ...bare('sea').map(k => forCall(k, 'sea')), ...WATER_LAB] },
+  // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
+  // Whiteout is one scene on both backends, number for number.
+  fog: { name: 'Fog', file: 'fogvolume.js',
+    family: 'sky', scene: 'toy scenes', sheet: true, load: () => import('./fogcard.js'), run: ['play', 'gust'], callLabel: 'Scene', read: backendRead,
+    calls: [['whiteout', 'Whiteout'], ['depanneur', 'D\u00e9panneur'], ['window', 'Window seat'], ['sea', 'Night sea']],
+    callTips: { whiteout: 'A storm over a field, with poles.', depanneur: 'A street at night, with that toy\u2019s values. WebGPU only.', window: 'A wing in cloud. WebGL2 only.', sea: 'Fog banks on water, after Wind farm. WebGL2 only.' },
+    presets: FOG_SCENES, start: FOG_SCENES.whiteout,
+    off: { density: 0, flash: 0, puff: 0, drift: 0, curtain: 0, bank: 0, gustAmp: 0 },
+    hide: fogIdle, figs: FOG_FIGS,
+    units: { top: [1, ' m', 0], driftH: [1, ' m', 2], near: [1, ' m', 2], far: [1, ' m', 1], tail: [1, ' m', 0], wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0], height: [1, ' m', 0] },
+    ...fromFront(FOG_FX, FOG_LAB, {
+      wind: 'How fast the air moves while Play runs.', angle: 'The way the air moves, round the vertical.', gustAmp: 'The strength of a gust front. Gust sends one across.',
+      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The lamps and lit windows, or the wing\u2019s nav light.', height: 'The camera\u2019s height over the sea.', expo: 'Exposure into the ACES output curve.' }),
+    dev: ['fogbanks', 'rushfog', 'rushbody'] },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js',
-    family: 'matter', scene: 'optics table', dev: 'photon2d', load: () => import('./photonbench.js'), lab: ['light', 'nm'],
+    family: 'matter', scene: 'optics table', sheet: true, load: () => import('./photonbench.js'), figs: PHOTON_FIGS, callLabel: 'Setup',
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
-    names: { light: ['White', 'One wavelength'], view: PHOTON_VIEWS }, units: { nm: [1, ' nm', 0] },
-    hide: (k, v) => k === 'nm' && !v.light, rehide: ['light'],
-    groups: [['Light', 'light'], ['Solver', 'cellsPerWave']],
-    knobs: [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550], ...bare('photon2d')],
-    tips: {
-      light: 'White combines nine wavelengths in three steps.',
-      nm: 'The one wavelength that runs.',
-      ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
-    } },
+    chips: v => [['Light', 'White combines nine wavelengths in three steps.', [pick(v, 'light', 0, 'White', 'Nine wavelengths.'), pick(v, 'light', 1, 'One colour', 'One wavelength.')]]],
+    hide: (k, v) => k === 'light' || (k === 'nm' && !v.light) || (k === 'pulseLen' && !v.pulse), rehide: ['pulse'],
+    units: { nm: [1, ' nm', 0], pulseLen: [1, ' waves', 1], sponge: [1, ' cells', 0] },
+    ...fromFront(PHOTON2D_FX, [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550]], { light: 'White combines nine wavelengths in three steps.', nm: 'The one wavelength that runs.' }) },
   // The CRT tube face on its own WebGL2 canvas. The call is the toy: its look and phosphor.
   crt: { name: 'CRT screen', file: 'crtscreen.js',
-    family: 'film', scene: 'tube face', dev: 'crt', load: () => import('./crtbench.js'), run: ['play'],
+    family: 'film', scene: 'tube face', sheet: true, load: () => import('./crtbench.js'), run: ['play'], figs: CRT_FIGS, callLabel: 'Tube',
     off: { warp: 0, fill: 0, fringe: 0, mask: 0, scan: 0, haloNear: 0, haloWide: 0, echo: 0, mono: 0, vig: 0, sheen: 0, roll: 0, dust: 0, smudge: 0, ghost: 0 },
     calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']],
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
-    checks: ['fill', 'mono'],
-    groups: [['Face', 'warp'], ['Raster', 'mask'], ['Light', 'hud'], ['Falloff', 'vig'], ['Glass', 'dust'], ['Trail', 'ghost']],
-    knobs: bare('crt'),
-    tips: Object.fromEntries(DEV_ROWS.crt.rows.map(r => [r[0], r[6]])) },
+    ...fromFront(CRT_FX, [], { call: 'The toy whose phosphor and settings the tube takes.' }) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
   opal: { name: 'Opal', file: 'opal.js',
-    family: 'matter', scene: 'cabochon', dev: 'opal', load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, lab: ['tiltX', 'tiltY', 'lamp'], names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
-    loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },
-    groups: [['Stone', 'stone'], ['View', 'tiltX'], ['Opal', 'play']],
-    knobs: [
-      ['stone', 'Stone', 0, OPAL_STONE_IDS.length - 1, 1, 0],
-      ['tiltX', 'Tilt x', -0.45, 0.45, 0.01, 0.1], ['tiltY', 'Tilt y', -0.45, 0.45, 0.01, -0.15], ['lamp', 'Lamp', 0, 1, 0.01, 0.4],
-      ...bare('opal'),
-    ],
-    tips: {
-      stone: 'Five kinds of opal. Picking one loads its numbers into the rows below.',
+    family: 'matter', scene: 'cabochon', sheet: true, load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, figs: OPAL_FIGS,
+    picks: [{ key: 'stone', label: 'Stone', tip: 'Five kinds of opal. Each brings its own settings.', list: OPAL_STONE_IDS.map(id => [id, OPAL_STONES[id].label]), loads: Object.fromEntries(OPAL_STONE_IDS.map(id => [id, opalLook(id)])) }],
+    ...fromFront(OPAL_FX, [['tiltX', 'Tilt x', -0.45, 0.45, 0.01, 0.1], ['tiltY', 'Tilt y', -0.45, 0.45, 0.01, -0.15], ['lamp', 'Lamp', 0, 1, 0.01, 0.4]], {
       tiltX: 'Tilts the stone toward or away from you. Dragging the picture tilts it too.', tiltY: 'Tilts the stone sideways.',
       lamp: 'Moves the soft box from behind left to behind right.',
-    } },
+    }) },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: withScene({ name: 'Precip', file: 'precipfield.js',
-    family: 'sky', dev: 'precip', run: ['play'], start: { call: 'snow' }, off: { gain: 0 }, lab: ['focus', 'aper'],
+    family: 'sky', sheet: true, run: ['play'], start: { call: 'snow' }, off: { gain: 0 }, figs: PRECIP_FIGS,
     marks: Object.fromEntries(Object.keys(PF_SNOW).map(k => [k, [['PF_SNOW', PF_SNOW[k]], ['PF_RAIN', PF_RAIN[k]]]])), callLabel: 'Kind',
     calls: Object.keys(PF_KINDS).filter(k => k !== 'none').map(k => [k, k[0].toUpperCase() + k.slice(1)]),
     presets: Object.fromEntries(Object.entries(PF_KINDS).map(([k, p]) => [k, { ...p, count: Math.round(PF_N * p.count) }])),
-    knobs: [
-      ...bare('precip'),
+    // The crowd and its light are the toy's own: the module takes them per call.
+    ...fromFront(PRECIP_FX, [
       ['count', 'Particle count', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light gain', 0, 3, 0.01, PF_KINDS.snow.gain],
-      ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
-    ] }, 'Standard: the drops fall over the street. Own: the night street with its lamp.'),
+      ['focus', 'Focus', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
+    ], { count: 'How many drops the air holds.', gain: 'The lamp\u2019s light on the drops. A kind sets it.', focus: 'The sharp distance.', aper: 'How fast a drop blurs off focus.' }),
+    units: { focus: [1, ' m', 1] } }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.' }),
 };
 // The operator films the Albedo scene through the whole Lens and the whole Film.
 Object.assign(BENCH, { operator: operatorCard(BENCH.lens, BENCH.film, bare) });

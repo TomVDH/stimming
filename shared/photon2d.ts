@@ -26,6 +26,7 @@
 // TE is TM with the glass moved from the S update to the V update.
 import { TRI_VS, program, uniforms, target, free, bind, tri } from './gl.js';
 import type { Prog, Target } from './gl.js';
+import { PHOTON2D_FX } from './photon2d-fx.js';
 
 export interface Photon2DOptions {
   width: number;
@@ -56,9 +57,7 @@ export interface Photon2DParams {
   /** 0 is upright polarisation (TM); 1 is flat (TE). */
   pol: number;
 }
-export const PHOTON2D_DEFAULTS: Photon2DParams = {
-  cellsPerWave: 8, average: 80, warm: 1.75, sponge: 48, exposure: 1.6, view: 0, live: 0.3, show: 0, pulse: 0, pulseLen: 3, pol: 0,
-};
+export const PHOTON2D_DEFAULTS: Photon2DParams = { ...PHOTON2D_FX.defaults };
 
 export interface WaveSource {
   /** The middle of the source line, in cells. */

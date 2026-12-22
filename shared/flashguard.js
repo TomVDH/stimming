@@ -13,6 +13,9 @@
 // It compiles in raw WebGL2 and in a three.js ShaderMaterial.
 // A three.js toy imports flashguard-three.js for its UnrealBloomPass.
 
+/** The front: the guard has no knobs. @type {import('./fx-spec.js').FxSpec} */
+export const FLASHGUARD_FX = { id: 'flashguard', group: 'Flash guard', defaults: {}, rows: [], sections: [] };
+
 /** GLSL: `vec3 fgSafe(vec3 c)`. */
 export const FLASHGUARD = /* glsl */`
 vec3 fgSafe(vec3 c) {
