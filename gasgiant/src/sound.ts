@@ -49,9 +49,9 @@ export type Strike = typeof STRIKES[number];
 
 // Level, initial bearing, final bearing and travel time in seconds.
 const YIELD = {
-  rail: [0.64, -0.35, -0.1, 1.2],
-  cheek: [0.65, 0.66, 0.39, 0.72],
-  breach: [0.81, 0.76, -0.68, 0.46],
+  rail: [0.78, -0.35, -0.1, 1.2],
+  cheek: [0.84, 0.66, 0.39, 0.72],
+  breach: [1, 0.76, -0.68, 0.14],
 } as const;
 // Each half-second cell holds the snap and its shorter reply.
 // Bearings follow the twelve runs on the pressure pane.
@@ -280,14 +280,15 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       }
     }, () => { /* Wind and vibration continue without the recording. */ });
   }
-  function stopBed() {
+  function stopBed(cut = false) {
     if (!bed) return;
     const b = bed, ac = kit.ac;
     bed = null;
     if (ac) {
-      b.out.gain.setTargetAtTime(0, ac.currentTime, 0.2);
-      b.outside.gain.setTargetAtTime(0, ac.currentTime, 0.2);
-      const end = ac.currentTime + (ac.state === 'running' && sound.on ? 1 : 0);
+      const fade = cut ? 0.003 : 0.2;
+      b.out.gain.setTargetAtTime(0, ac.currentTime, fade);
+      b.outside.gain.setTargetAtTime(0, ac.currentTime, fade);
+      const end = ac.currentTime + (ac.state === 'running' && sound.on ? 5 * fade : 0);
       b.s.stop(end);
       b.o.stop(end);
       b.space?.stop(end);
@@ -302,7 +303,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     if (arc?.buffer) arc.stop();
     arc = undefined;
   }
-  function cue(name: keyof typeof YIELD | 'hairline', level: number, start: number, end: number,
+  function cue(name: keyof typeof YIELD | 'hairline' | 'creak', level: number, start: number, end: number,
     travel: number, offset = 0, duration?: number, delay = 0) {
     const ac = live(), out = kit.out;
     if (!ac || !out) return;
@@ -344,6 +345,17 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   return {
     tunePod() { pod?.tune(); },
     silenceAlarm,
+    strain(hard: boolean) {
+      const ac = live();
+      if (!ac) return;
+      // Do not repeat the strain that was playing as the joint loaded.
+      const preferred = hard ? 2 : 1;
+      const i = bed?.lastCreak === preferred ? (hard ? 3 : 0) : preferred;
+      if (bed) bed.lastCreak = i;
+      const duration = strains[i + 1] - strains[i];
+      quietUntil = ac.currentTime + duration;
+      cue('creak', (hard ? 0.65 : 0.44) * mix.creak, hard ? 0.5 : -0.5, 0, duration, strains[i], duration);
+    },
     failure(name: keyof typeof YIELD) {
       const ac = live();
       if (!ac) return;
@@ -357,7 +369,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const [a, b] = SPLITS[step - 1];
       const offset = (step - 1) * 0.5;
       const mid = a + (b - a) * 0.39;
-      const level = step === 1 ? 0.42 : 0.24 + step * 0.017;
+      const level = step === 1 ? 0.55 : 0.41 + step * 0.018;
       quietUntil = Math.max(quietUntil, ac.currentTime + seconds);
       cue('hairline', level, a, mid, seconds * 0.19, offset, 0.17);
       cue('hairline', level * 0.84, mid, b, seconds * 0.5, offset + 0.2, 0.26, seconds * 0.31);
@@ -408,7 +420,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (!ac) { if (bed) stopBed(); return; }
       // Decode during the approach, before the first tip runs.
       if (!solo && !bed) {
-        for (const name of ['hairline', ...Object.keys(YIELD)]) void clip(ac, name + '.mp3').catch(() => {});
+        for (const name of ['hairline', 'creak', ...Object.keys(YIELD)]) void clip(ac, name + '.mp3').catch(() => {});
       }
       const loud = solo === 'echo' ? 0 : Math.min(1, speed / 7);
       if (solo || orbit > 0 || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);
@@ -420,6 +432,9 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const stress = Math.max(0, Math.min(1, depth * 2 - 1));
       const loaded = !solo && depth >= 0.5 && depth < 1;
       const duck = t < quietUntil ? 0.14 : 1;
+      // Clear space for the dry ice and metal transients.
+      bed.out.gain.setTargetAtTime(duck < 1 ? 0.36 : 1, t, duck < 1 ? 0.009 : 0.23);
+      bed.outside.gain.setTargetAtTime(duck < 1 ? 0.54 : 1, t, duck < 1 ? 0.012 : 0.23);
       // The hull's higher resonances emerge as the load rises. Keep this
       // envelope live so a sounding strain follows the capsule on ascent too.
       const level = 0.058 + 0.82 * stress ** 1.85;
@@ -428,7 +443,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       bed.creak.gain.setTargetAtTime(loaded ? mix.creak * level * duck * yieldMix : 0, t, duck < 1 ? 0.022 : 0.18);
       bed.creakTone.frequency.setTargetAtTime(820 + 1950 * stress, t, 0.35);
       if (!loaded && bed.nextCreak) releaseStrain(bed);
-      else if (loaded && yieldMix > 0 && mix.creak && t >= bed.nextCreak) strain(ac, bed, stress);
+      else if (loaded && yieldMix > 0 && mix.creak && t >= bed.nextCreak && t >= quietUntil) strain(ac, bed, stress);
       const weight = 1 + 0.28 * pressure;
       // Thick air sounds darker: the cut-off falls as the pressure grows.
       const gust = mix.gust * (0.52 * Math.sin(t * 1.71) + 0.31 * Math.sin(t * 3.21) + 0.17 * Math.sin(t * 7.8));
@@ -535,7 +550,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     // Thunder still on its way keeps the context awake.
     get busy() { return pending.size > 0; },
     cancel,
-    hide() { cancel(); stopBed(); pod?.disconnect(); pod = undefined; },
+    hide(cut = false) { cancel(); stopBed(cut); pod?.disconnect(); pod = undefined; },
     rest() { resting = true; stopBed(); kit.rest(() => resting && !pending.size); },
   };
 }

@@ -56,9 +56,24 @@ test('pressure releases before the hot glass and liner cool', () => {
   assert.equal(lifted.pinch, 0);
   assert.equal(lifted.seal, hold.seal);
   assert.equal(lifted.glass, hold.glass);
-  for (const [a,b] of [[-598,-601],[-623,-626]]) {
-    assert.ok(furnaceLoad(hot,hot,bar(b)).pinch - furnaceLoad(hot,hot,bar(a)).pinch > 0.17);
+  const pinch = pressure => furnaceLoad(hot, hot, pressure).pinch;
+  assert.ok(pinch(bar(-495)) > 0 && pinch(bar(-495)) < 0.05, 'gentle flex in Last');
+  assert.ok(pinch(bar(-580)) > 0.35, 'visible distortion before the rail snaps');
+  for (const threshold of [770, 870, 917]) {
+    assert.ok(pinch(threshold) - pinch(threshold - 0.01) >= 0.1, 'a joint snaps without easing');
   }
+});
+
+test('the rim kicks clear in less than 150 ms, before the plunge and whiteout', () => {
+  const kicks = new Set();
+  for (let ms = 0; ms <= 150; ms++) {
+    const frame = crushView(ms / 4800);
+    kicks.add(frame.lurch);
+    assert.equal(frame.white, 0);
+    if (frame.lurch < 1) assert.equal(frame.fall, 0);
+  }
+  assert.equal(kicks.size, 4, 'seated, two discrete kicks, clear');
+  assert.equal(crushView(150 / 4800).lurch, 1);
 });
 
 test('the whiteout hides the return to orbit and keeps the cut silent', () => {
