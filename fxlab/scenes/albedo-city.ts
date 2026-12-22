@@ -6,7 +6,7 @@ import * as TSL from 'three/tsl';
 import { makeEdgeCity } from '../../shared/edgecity/city.js';
 import { landGeometry, onIsland, streetsOnIsland } from './island.js';
 
-const { Discard, Fn, If, abs, attribute, clamp, dot, exp, float, floor, frontFacing, fract, fwidth, length, max, min, mix, mod, normalize, positionWorld, pow, reflect, select, sin, smoothstep, step, varying, vec2, vec3, vec4 } = TSL;
+const { Discard, Fn, If, abs, attribute, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, positionWorld, pow, reflect, select, sin, smoothstep, step, varying, vec2, vec3, vec4 } = TSL;
 
 // A colour as the eye names it, in linear light.
 const srgb = (r, g, b) => { const c = new Color().setRGB(r, g, b, SRGBColorSpace); return vec3(c.r, c.g, c.b); };
@@ -46,13 +46,16 @@ export function makeCity(w, streets) {
     const lamp = kind.greaterThan(2.5).and(kind.lessThan(3.5));
     // A lamp shows only once lit; by day a swollen far lamp reads as a grey dot.
     Discard(lamp.and(w.lampK.lessThan(0.05)));
-    const P = positionWorld, N = normalize(vN).mul(select(frontFacing, 1, -1)).toVar(), toP = P.sub(w.cam), V = normalize(toP).toVar();
+    const P = positionWorld, toP = P.sub(w.cam), V = normalize(toP).toVar();
+    // Opposite box faces share their winding. Face the normal toward the eye.
+    const N = normalize(vN).mul(select(dot(vN, V).greaterThan(0), -1, 1)).toVar();
     const sun = w.shade(P, N).toVar();
-    // Low walls see less sky: the street fills the rest with its own bounce.
-    const open = smoothstep(-10, 90, P.y).mul(0.45).add(0.55);
+    // The street screens the sky. Only the roofs see the full upper hemisphere.
+    const open = smoothstep(-10, 180, P.y).mul(0.55).add(0.45);
     const lit = w.keyC.mul(max(dot(N, w.keyD), 0)).mul(sun)
-      .add(w.fill(N).mul(N.y.mul(0.4).add(0.6)).mul(open))
-      .add(w.bounce.mul(N.y.mul(-0.5).add(0.5)).mul(sun.mul(0.3).add(0.7))).toVar();
+      .add(w.fill(N).mul(max(N.y, 0).mul(0.65).add(0.35)).mul(open))
+      // A wall sees a narrow strip of sunlit pavement. Recesses see less.
+      .add(w.bounce.mul(float(1).sub(N.y)).mul(sun.mul(0.12).add(0.09))).toVar();
     // Every part goes white; the bench colour keeps a faint tone.
     const tone = dot(vCol.rgb, vec3(0.299, 0.587, 0.114));
     const c = mix(vec3(0.56), vec3(0.8), smoothstep(0.1, 0.7, tone)).mul(lit).toVar();
@@ -97,7 +100,7 @@ export function makeCity(w, streets) {
       const seen = mix(w.bounce.mul(0.6), w.skyAt(normalize(vec3(Rr.x, max(Rr.y, 0.004), Rr.z))), smoothstep(-0.08, 0.02, Rr.y));
       // The low sun flashes in the panes that face it.
       const flash = w.keyC.mul(exp(float(1).sub(dot(Rr, w.keyD)).mul(-2600)).mul(40)).mul(sun);
-      const glass = seen.mul(vec3(0.82, 0.95, 1)).mul(fres.mul(0.6).add(0.34)).add(flash.mul(fres)).toVar();
+      const glass = seen.mul(vec3(0.82, 0.95, 1)).mul(fres.mul(0.76).add(0.12)).add(flash.mul(fres)).toVar();
       If(accent, () => { glass.assign(mix(acc.mul(dot(glass, vec3(0.2126, 0.7152, 0.0722))).mul(1.6), glass, fres.mul(0.5))); });
       // At night the glass shows dark rooms, so lit rooms stand out.
       glass.mulAssign(mix(1, 0.4, w.lampK));
