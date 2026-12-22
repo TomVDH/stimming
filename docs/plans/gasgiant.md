@@ -41,7 +41,7 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 | Time · altitude | Flight today | Chamber sight · proposed unless marked built |
 |---|---|---|
 | 1:48 · −262 | Low view towards the axis, 670 km ahead. | **The open pit (built).** The near rolls stay above the sightline. The feeder turns along the steep wall. Mist crosses the glide in three banks. |
-| 1:54 · −282 | The first crossing lifts the nose and leaves a wet trail on the glass. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
+| 1:54 · −282 | The first crossing lifts the nose. The glass stays clear. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
 | 2:02 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
 | 2:10 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
 | 2:16 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
@@ -155,7 +155,7 @@ Tom: "window seat has an angled view -- let's have some GI inside -- also the cl
 |---|---|
 | Angle | The eye sits 20 cm left of the window and looks 21 degrees across it, so the recess shows on one side. A narrow stage eases the angle and moves the eye back. |
 | GI | One bounce folded into one term: the window's light off the white liner and the grey wall, strongest near the window; a dim fill from the lamp. The raised bezel shades the wall at its foot. |
-| Entry | Between 200 and 110 km, while the capsule falls fast, plasma streams up past the pane: ten steps through 1.2 m outside it, coloured by Fire's flame ramp (via Volcano's port). It lights the cabin orange and clears the seal. |
+| Entry | Between 215 and 87 km plasma streams up past the pane: ten steps through 1.2 m outside it, coloured by Fire's flame ramp (via Volcano's port). It lights the cabin orange and leaves soot until the first deck. |
 | Washing | Inside a deck, three layers of wisps at 1, 4 and 12 m tear up past the glass at their own speeds. Flashes come three times as often and light the wisps and the cabin. |
 | Flash cap | Still three flash starts a second at most (photosensitive safety). Each flash is soft, never a full-frame white. |
 

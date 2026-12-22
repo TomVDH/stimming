@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -85,7 +85,7 @@ const S = {
   approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   hull: levelHull(),
-  walk: [0,0,0,0],
+  walk: [0,0,0,0], soot: 0,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
@@ -189,6 +189,7 @@ function goTo(id: string) {
   S.linerK = S.paneK = gasKelvin(S.alt);
   S.damage = S.crackLvl = 0;
   S.walk.fill(0);
+  S.soot = 0;
   meter = alarmAge = 0;
   shortAge = alarmPreview = -1;
   S.peakBar = bar(S.alt);
@@ -804,6 +805,7 @@ function step(dt: number, elapsed = dt) {
   S.tWipe += sdt * (frozen ? 0 : 0.08 + 0.45 * clamp(S.v / 5, 0, 1)) * TUNE.wipeSpeed;
   S.tGlass += sdt * (frozen ? 0 : 1);
   const heat = entryHeat();
+  S.soot = entryChar(S.soot, S.alt, heat, dt);
   // The laminate lags the gas. The thin exposed film responds to entry first.
   S.paneK += (gasKelvin(S.alt) + 480 * heat - S.paneK) * (1 - Math.exp(-dt / 4));
   S.linerK += (S.paneK - S.linerK) * (1 - Math.exp(-dt / 8));
@@ -914,8 +916,8 @@ function step(dt: number, elapsed = dt) {
 }
 
 // Compression peaks below orbit, before the shield cools.
-const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(110, 147, S.alt)
-  * smooth(2, 9, S.v);
+const entryHeat = () => S.approach < 1 ? 0 : smooth(215, 175, S.alt) * smooth(87, 131, S.alt)
+  * smooth(2, 6.4, S.v);
 // The outer laminate crazes before the pressure window fails.
 const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
 // The sill split extends in Brown. The rail cracks in Water.
@@ -1142,18 +1144,8 @@ function render(dt: number) {
   cabin.uFlowTime = S.tWipe;
   // Entry heat clears the seal until the return to orbit.
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
-  const front = cycloneFlow(S.alt, frozen);
-  const condensate = front.film * fx('fxNear', 1) * TUNE.near;
-  cabin.uWet = fx('fxWet', paneRain(S.alt) + (frozen ? 0 : 0.51*condensate)) * TUNE.wet;
-  // Project the next kilometre of the track onto the glass, before the head turns.
-  let slip = TUNE.crosswind;
-  if (condensate>0) {
-    const next = cycloneTrack(S.alt-1, frozen).centre;
-    const side = (b.pit.centre[0]-next[0])*b.X[0] - b.X[1] + (b.pit.centre[1]-next[1])*b.X[2];
-    slip = clamp(side/3,-1,1);
-    cabin.uFog = Math.max(cabin.uFog, fx('fxFog', condensate*0.65)*TUNE.fogK);
-  }
-  cabin.uFilmTrail = [condensate, slip, frozen ? 0 : front.smear, S.v<0 ? -1 : 1];
+  cabin.uWet = fx('fxWet', paneRain(S.alt)) * TUNE.wet;
+  cabin.uSoot = fx('fxEntry', S.soot);
   cabin.uHeat = fx('fxHeat', smooth(345, 1160, S.paneK));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
@@ -1186,9 +1178,8 @@ function render(dt: number) {
     active: cabin.uFrame > 0 && cabin.uWet > 0.001,
     scale: TUNE.dropScale,
     dt: frozen ? 0 : Math.min(0.05, dt * timeK), reduce: frozen,
-    rain: TUNE.rainRate * cabin.uWet * (condensate>0 ? 0.36 : 1),
-    mist: TUNE.sprayRate * cabin.uWet * (condensate>0 ? 2.4 : 1),
-    wind: Math.min(1, Math.hypot(slip, windY)), windDir: Math.atan2(windY, slip),
+    rain: TUNE.rainRate * cabin.uWet, mist: TUNE.sprayRate * cabin.uWet,
+    wind: Math.min(1, Math.hypot(TUNE.crosswind, windY)), windDir: Math.atan2(windY, TUNE.crosswind),
     // Keep the approved drop field separate from seal condensation.
     fog: Math.min(1, fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt)) * TUNE.fogK),
   };

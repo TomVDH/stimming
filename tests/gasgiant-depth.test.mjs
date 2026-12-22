@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, entryChar, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -188,11 +188,22 @@ test('the capsule approaches from outside the rim and spirals into the open thro
   assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
 });
 
-test('the hull leans into the turn and dew outlasts each fog crossing', () => {
+test('the shield leaves soot through the coast, then the ammonia deck washes it off', () => {
+  assert.ok(diveSpeed(155, 10) < diveSpeed(240, 10));
+  const burnt = entryChar(0, 155, 1, 6);
+  assert.equal(burnt, 1);
+  assert.equal(entryChar(burnt, 42, 0, 5), burnt);
+  const washed = entryChar(burnt, 10, 0, 1);
+  assert.ok(washed > 0 && washed < burnt);
+  assert.equal(entryChar(washed, 25, 0, 1), washed);
+  assert.equal(entryChar(washed, 0, 0, 1), 0);
+});
+
+test('the hull leans into the turn through three dry fog crossings', () => {
   for (const h of [-282, -307, -334]) {
     assert.ok(cycloneFlow(h).mist > 0.9);
-    assert.ok(cycloneFlow(h-4).film > cycloneFlow(h-4).mist);
-    assert.equal(cycloneFlow(h-10).film, 0);
+    assert.equal(cycloneFlow(h-10).mist, 0);
+    assert.equal(paneRain(h), 0);
   }
   assert.ok(diveSpeed(-282, 5) < diveSpeed(-282, 5, true));
   assert.ok(diveSpeed(-307, 5) > diveSpeed(-307, 5, true));
