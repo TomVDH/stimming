@@ -41,7 +41,7 @@ export interface Flakes {
 function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
   const view = normalize(cameraPosition.sub(p)).toVar();
   let lit: N = facet
-    ? rgb(ok(0.64, 0.03, 30), 0.32).mul(LEVEL.sky).mul(facet(vec3(0, -1, 0)))
+    ? rgb(ok(.74, .025, 245), .42).mul(LEVEL.sky).mul(facet(vec3(0, -1, 0)))
     : rgb(ok(0.5, 0.03, 30), 0.035).mul(LEVEL.sky);
   const from = (x: number, y: number, z: number, c: N, mask: (dir: N) => N) => {
     const d = p.sub(vec3(x, y, z)), d2 = dot(d, d), dir = d.mul(inverseSqrt(max(d2, 0.01)));
@@ -123,20 +123,22 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
     const half = eye.sub(dir);
     const cos = dot(normal, half).mul(inverseSqrt(max(dot(half, half), 0.0001)));
     const glint = smoothstep(float(1).sub(max(spread, 0.0001)), 1, cos);
-    return glint.mul(glint).add(0.025);
+    return glint.mul(glint);
   };
   const depth = cameraViewMatrix.mul(vec4(here.xyz, 1)).z.negate();
   const px = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(max(depth, 0.3).mul(2));
-  const radius = size.mul(facet.w).mul(px).toVar();
+  // Wide shots lose subpixel highlights to the frame blend.
+  const minScale = max(115, min(180, res.y.mul(.105)));
+  const radius = size.mul(facet.w).mul(max(px, minScale)).toVar();
   const width = P.width(radius, float(0.48), 1).toVar();
   const offset = cameraWorldMatrix.mul(vec4(positionGeometry.xy.mul(width.mul(2).div(px)), 0, 0)).xyz;
-  const color = lightAt(P, here.xyz, float(0.24), catchLight).mul(strength).mul(11);
+  const color = lightAt(P, here.xyz, float(0.24), catchLight).mul(strength).mul(21);
   const brightness = P.spread(radius, float(0), width).mul(float(1).sub(sky.haze(here.xyz)));
   const crystal = new MeshBasicNodeMaterial({
     transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, alphaTest: 0.005,
   });
   crystal.positionNode = placed(() => here.xyz.add(offset), () => before.xyz.add(offset));
-  crystal.colorNode = varying(min(color.mul(brightness), 3), 'vCrystalLight');
+  crystal.colorNode = varying(min(color.mul(brightness), 6), 'vCrystalLight');
   const pixel = varying(positionGeometry.xy.mul(width.mul(2)), 'vCrystalPixel');
   crystal.opacityNode = P.cover(pixel, float(0), varying(width, 'vCrystalWidth')).mul(here.w);
   // A glint adds nothing to the snow's own colour and normal.
