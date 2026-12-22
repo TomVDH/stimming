@@ -25,11 +25,12 @@ export function snowCap(g: Object3D, at: (u: number, v: number, depth: number) =
 export function sillSnow(g: Object3D, sites: Site[], at: (u: number, v: number, depth: number) => Point, high: number, seed: number) {
   const rows = snowCap(g, at, high, seed);
   g.updateWorldMatrix(true, false);
+  const sill = new Vector3(...at(0, 0, 0)).applyMatrix4(g.matrixWorld);
   const point = new Vector3();
   for (const row of rows.slice(0, 3)) {
     for (const p of row.slice(1, -1)) {
       const { x, y, z } = point.set(...p).applyMatrix4(g.matrixWorld);
-      sites.push({ x, y: y + .006, z, cell: -1, sill: true });
+      sites.push({ x, y: y + .006, z, cell: -1, sill });
     }
   }
 }

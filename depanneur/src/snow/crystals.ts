@@ -3,7 +3,7 @@ import { SNOW, WALK } from '../measures.ts';
 import { noise, out, type Snow } from './grid.ts';
 
 export const GLINT = { amount: 2.2, size: 0.011, count: 0.8, spread: 0.1, lift: 1 };
-export interface Site { x: number; y: number; z: number; cell: number; sill?: boolean }
+export interface Site { x: number; y: number; z: number; cell: number; sill?: { x: number; z: number } }
 
 /** Pick the tops of the car blankets and the outer strips of cornice. */
 export function roofSites(sites: Site[], xyz: ArrayLike<number>, car: boolean) {
@@ -70,22 +70,37 @@ export function freshHeight(s: Snow, k: number) {
 export function crystals(snow: Snow, sites: Site[]) {
   const at = new Float32Array(sites.length * 4), last = new Float32Array(at.length);
   const facets = new Float32Array(at.length), flight = new Float32Array(sites.length);
-  // Neighbours share one wind sample per metre down the block.
-  const fronts = new Map<number, number>();
+  // One clock per sill and per two metres of exposed snow.
+  const patches = new Map<string, {
+    x: number; z: number; sill: boolean; remaining: number; age: number; turn: number; force: number;
+  }>();
+  let sillPause = 0;
+  function patchAt(site: Site) {
+    const { x, z } = site.sill ?? site;
+    const layer = site.cell >= 0 ? -1 : Math.floor(site.y / 3);
+    const key = site.sill ? `sill:${x}:${z}:${layer}` : `${Math.floor(x / 2)}:${Math.floor(z / 2)}:${layer}`;
+    let patch = patches.get(key);
+    if (!patch) {
+      // Space the first releases before the clocks drift apart.
+      const remaining = .2 + (site.sill ? 14 : 10) * ((patches.size * .618034) % 1);
+      patch = { x, z, sill: !!site.sill, remaining, age: Infinity, turn: 0, force: 0 };
+      patches.set(key, patch);
+    }
+    return patch;
+  }
   const grains = sites.map((site, i) => {
     const rand = (salt: number) => noise(i, salt, 11);
     const angle = 2 * Math.PI * rand(1), tilt = 1.5 * Math.sqrt(rand(2));
     facets.set([Math.cos(angle) * tilt, 1, Math.sin(angle) * tilt, 0.65 + 0.65 * rand(3)], 4 * i);
     const high = site.cell < 0, roof = site.y > 6;
-    const patch = noise(site.x * 1.4, site.z * 1.4, 71);
     return {
-      site, rank: rand(4), high, lip: (roof || site.sill) && site.z > site.x,
-      threshold: high ? .09 + .52 * patch + .51 * rand(5) : .045 + rand(5) * 1.6,
+      site, rank: rand(4), patch: patchAt(site), lip: (roof || site.sill) && site.z > site.x,
+      share: site.sill ? .22 : high ? .17 : .13,
       life: site.sill ? .78 + .5 * rand(6) : high ? 1.72 + .96 * rand(6) : .65 + .8 * rand(6),
       drift: .18 + .25 * rand(7), rise: high ? .045 + .068 * rand(8) : .02 + .045 * rand(8),
       fall: site.sill ? .3 + .23 * rand(11) : high ? (roof ? .86 : .54) + .58 * rand(11) : 0,
-      delay: 1.18 * patch + .31 * rand(9), curl: rand(10) * 2 - 1,
-      age: -1, ready: true, base: 0, strength: 1, wait: 0, lift: 1,
+      delay: .46 * rand(9), curl: rand(10) * 2 - 1,
+      age: -1, base: 0, strength: 1, lift: 1,
     };
   });
   return {
@@ -95,36 +110,39 @@ export function crystals(snow: Snow, sites: Site[]) {
       const speed = Math.hypot(wx, wz);
       const wind = Math.min(1, speed / 3) * settings.lift;
       const drag = Math.min(1, 7 / Math.max(.01, speed));
-      fronts.clear();
+      // A missed gust leaves no backlog.
+      sillPause = Math.max(0, sillPause - dt);
+      for (const patch of patches.values()) {
+        patch.age += dt;
+        patch.remaining -= dt;
+        if (!dt || !wind) patch.force = 0;
+        if (patch.remaining > 0) continue;
+        const { x, z, sill } = patch;
+        patch.age = 0;
+        patch.remaining = (sill ? 7 : 5) + 10 * noise(Math.round(x * 10), Math.round(z * 10), ++patch.turn);
+        const u = speed ? Math.round((x * wx + z * wz) / speed) : 0;
+        const force = Math.min(1.1, wind * (gustAt ? gustAt(u) : gust));
+        // Leave a beat between flurries on neighbouring windows.
+        patch.force = sill && (sillPause || force < .1) ? 0 : force;
+        if (sill && patch.force) sillPause = .95;
+      }
       for (let i = 0; i < grains.length; i++) {
-        const grain = grains[i], k = 4 * i, { site, threshold, life } = grain;
+        const grain = grains[i], k = 4 * i, { site, patch, life } = grain;
         const y = site.cell < 0 ? site.y : freshHeight(snow, site.cell);
         flight[i] = 0;
         if (grain.rank >= settings.count || !y || !dt || !settings.lift) {
           grain.age = -1;
-          grain.ready = true;
-          grain.wait = 0;
         }
         if (grain.rank >= settings.count || !y) { at[k + 3] = 0; continue; }
-        let local = gust;
-        if (grain.high && gustAt && wind > 0 && dt > 0) {
-          const u = Math.round((site.x * wx + site.z * wz) / speed);
-          local = fronts.get(u) ?? gustAt(u);
-          fronts.set(u, local);
-        }
-        const force = wind * local;
-        if (force < threshold * .55) { grain.ready = true; grain.wait = 0; }
         if (grain.age < 0) {
           at[k] = site.x; at[k + 1] = y; at[k + 2] = site.z;
           grain.strength = dt ? Math.min(1, grain.strength + dt * 2) : 1;
           at[k + 3] = grain.strength;
-          const pulling = dt > 0 && grain.ready && force >= threshold;
-          if (pulling) grain.wait += dt;
-          if (pulling && (!grain.high || grain.wait >= grain.delay)) {
-            grain.ready = false;
+          if (patch.age >= grain.delay && patch.age - dt < grain.delay
+              && noise(i, patch.turn, 62) < grain.share * patch.force) {
             grain.age = 0;
             grain.base = y;
-            grain.lift = .68 + .46 * Math.min(1, force);
+            grain.lift = .68 + .46 * Math.min(1, patch.force);
           }
         }
         if (grain.age >= 0) {
@@ -137,16 +155,15 @@ export function crystals(snow: Snow, sites: Site[]) {
           // The front wall turns the wind along the ledge.
           at[k + 2] += (grain.lip ? Math.abs(wz) * .24 : wz) * carry;
           if (site.sill && grain.lip) at[k + 2] += dt * (.22 + .2 * turn);
-          else if (grain.high) at[k + 2] += dt * (.16 * grain.curl + .48 * turn);
+          else if (site.cell < 0) at[k + 2] += dt * (.16 * grain.curl + .48 * turn);
           // The eddy carries powder sideways before it sinks past the lip.
           const curl = Math.sin(Math.PI * t) * (1 + .42 * Math.cos(phase));
           at[k + 1] = grain.base + grain.rise * grain.lift * curl - grain.fall * t * t;
           // Tumbling sill powder catches the light at each turn.
-          flight[i] = site.sill ? .42 + 2.6 * turn ** 8 : .84 + .16 * turn;
-          at[k + 3] = 1 - t ** 3;
+          flight[i] = site.sill ? .42 + 1.75 * turn ** 8 : .84 + .16 * turn;
+          at[k + 3] = .68 * (1 - t ** 3);
           if (t >= 1) {
             grain.age = -1; grain.strength = 0;
-            if (grain.high) { grain.ready = true; grain.wait = 0; }
           }
         }
         // The first visible frame has no motion from the old site.
