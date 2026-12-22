@@ -139,21 +139,27 @@ const VEIL_FS = `${HEAD}${KEYS}
 uniform sampler2D uHot, uGhosts;
 uniform bool uAll;
 uniform vec2 uIris;
-uniform float uOval;
+uniform float uGhostPixel;
 uniform vec3 uKeyCol[${LENS_LIGHTS}];
 uniform int uGhostN;
 uniform vec4 uGhostA[${KEY_GHOSTS}], uGhostB[${KEY_GHOSTS}];
 uniform float uGlow[${GLOW_LEVELS + 1}];
-${SOFT}// The barrel clips the pupil away from the optical axis.
-vec3 iris(vec2 t, vec2 field, float pen, float dispersion) {
+uniform vec4 uGhostBand[${KEY_GHOSTS}], uGhostRim[${KEY_GHOSTS}], uGhostStop[${KEY_GHOSTS}];
+${SOFT}// Each reflected beam meets different rims on its return trip.
+float cut(vec2 t, vec2 field, vec4 pair) {
+  return max(length(t * pair.x + field * pair.y), length(t * pair.z + field * pair.w));
+}
+vec3 iris(vec2 t, vec2 field, float pen, int i) {
+  vec4 band = uGhostBand[i], glass = uGhostRim[i], stop = uGhostStop[i];
+  float clip = max(cut(t, field, glass), cut(t, field, stop));
+  float soft = pen * max(1.0, max(max(glass.x, glass.z), max(stop.x, stop.z)));
+  float visible = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, clip);
   float flat2 = cos(uIris.x * 0.5) / cos(mod(atan(t.y, t.x + 1e-7), uIris.x) - uIris.x * 0.5);
-  float radius = length(t) / mix(flat2, 1.0, uIris.y);
-  float side = dot(t, field), clip = length(t + field * 0.48);
-  vec3 r = radius + vec3(1.0, 0.0, -1.0) * dispersion * (side + 0.18 * radius);
+  vec3 r = vec3(length(t - field * band.x) / (1.0 + band.z), length(t), length(t - field * band.y) / (1.0 + band.w)) / mix(flat2, 1.0, uIris.y);
   vec3 edge = (r - 0.91) / (0.045 + pen);
   vec3 rim = exp(-edge * edge) * (0.065 / (0.045 + pen));
   vec3 pupil = 1.0 - smoothstep(vec3(1.0 - pen), vec3(1.0 + pen), r);
-  return (pupil * (0.15 + 0.26 * radius * radius) + rim) * (1.0 - smoothstep(1.04 - pen, 1.25 + pen, clip)) * clamp(1.0 - side, 0.15, 1.8);
+  return (pupil * (0.15 + 0.26 * r * r) + rim) * visible;
 }
 void main() {
   vec2 q = (vUv - 0.5) * uQ;
@@ -162,10 +168,10 @@ void main() {
     int j = int(uGhostA[i].w);
     vec4 B = uGhostB[i];
     vec2 at = (uKey[j].xy - 0.5) * uQ;
-    vec2 t = (q - at * B.x) * vec2(uOval, 1.0) / B.y;
-    if (dot(t, t) > 4.0) continue;
-    vec2 field = at * clamp(B.x - 1.0, -1.0, 1.0);
-    c += iris(t, field, B.w, B.z * 0.23) * uKeyCol[j] * uGhostA[i].rgb * (uKey[j].w * ${f1(KEY_GHOST)});
+    vec2 t = (q - at * B.x) * vec2(B.z, 1.0) / B.y;
+    if (dot(t, t) > 6.76) continue;
+    float pen = max(B.w, min(0.5, uGhostPixel / B.y));
+    c += iris(t, at, pen, i) * uKeyCol[j] * uGhostA[i].rgb * (uKey[j].w * ${f1(KEY_GHOST)});
   }
   for (int i = 1; i <= ${GLOW_LEVELS}; i++) if (uGlow[i] > 0.0) c += soft(vUv, i) * uGlow[i];
   o = vec4(c, 1.0);
@@ -678,11 +684,14 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
           gl.uniform1i(v.uGhostN, p.ghosts);
           gl.uniform4fv(v.uGhostA, p.ghostA);
           gl.uniform4fv(v.uGhostB, p.ghostB);
+          gl.uniform4fv(v.uGhostBand, p.ghostBand);
+          gl.uniform4fv(v.uGhostRim, p.ghostRim);
+          gl.uniform4fv(v.uGhostStop, p.ghostStop);
           for (let i = 0; i < LENS_LIGHTS; i++) keyRgb.set(p.col.subarray(i * 4, i * 4 + 3), i * 3);
           gl.uniform3fv(v.uKeyCol, keyRgb);
           gl.uniform1fv(v.uGlow, g.veil);
           gl.uniform2f(v.uIris, s.iris[0], s.iris[1]);
-          gl.uniform1f(v.uOval, s.oval);
+          gl.uniform1f(v.uGhostPixel, 1 / (gh * diag));
           tri(gl, to);
         }
         if (s.smudge > 0 || skin) {

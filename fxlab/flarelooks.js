@@ -1,5 +1,5 @@
-// A style sets every flare part. The light, the glass and the recording medium stay put.
-import { FLARE_KEYS, LENS_OFF, LENS_RANGE, SPIKE_NAMES } from '../shared/lens-fx.js';
+// A style sets every flare part. Only optical profiles change the glass.
+import { FLARE_KEYS, LENS_NAMES, LENS_OFF, LENS_RANGE, SPIKE_NAMES } from '../shared/lens-fx.js';
 import { FORMULA_GAIN } from '../shared/lens.js';
 import { FLARE_BUOY } from '../shared/flare.js';
 
@@ -7,6 +7,33 @@ const defaults = Object.fromEntries(FLARE_KEYS.map(k => [k, LENS_OFF[k]]));
 const style = (name, tip, patch) => ({ name, tip, values: { ...defaults, flare: 1, ...patch } });
 const cinema = (name, tip, patch) => style(name, tip, { flare: 3, ghostBack: 0, ...patch });
 const mesh = { spikes: 6, spikeTwist: 1.2, twistK: 1 };
+const glassKeys = ['lens', 'lensK', 'stop', 'blades', 'coat', 'coatNm', 'coatVar', 'coatSat'];
+const clear = Object.fromEntries(glassKeys.map(k => [k, LENS_OFF[k]]));
+const profile = (name, tip, lens, optics, flare) => ({
+  ...style(name, `${tip} Loads ${lens} glass, aperture and coating.`, flare),
+  glass: { ...clear, lens: LENS_NAMES.indexOf(lens), ...optics },
+});
+export const PROFILES = [
+  profile('Clean prime', 'Faint, compact reflections with little shadow lift.', 'Planar',
+    { lensK: 0.2, coat: 2, stop: 1.5 }, { ghost: 0.55, ghostSize: 0.65, ghostCa: 0.15, veil: 0.14 }),
+  profile('Coated prime', 'A trail of cool reflections from a single coating.', 'Planar',
+    { lensK: 0.35, coatNm: 350, coatVar: 60, stop: 0.5 }, { ghost: 1.25, ghostSize: 0.95, ghostGap: 1.35, ghostCa: 0.8, veil: 0.23 }),
+  profile('Vintage glass', 'Wide open, with overlapping reflections and soft corners.', 'Biotar',
+    { lensK: 0.55, coatNm: 355, coatVar: 120 }, { ghost: 1.65, ghostSize: 1.45, ghostGap: 0.8, ghostCa: 0.75, veil: 0.54, size: 1.45 }),
+  profile('Backlight', 'Bare glass spreads the light into the shadows.', 'Petzval',
+    { lensK: 0.45, coat: 0 }, { ghost: 0.12, ghostSize: 1.7, ghostCa: 0.35, veil: 1.13, size: 2.2 }),
+  profile('Stopped down', 'Six rays and small hexagonal reflections, three stops down.', 'Triplet',
+    { lensK: 0.6, stop: 3 }, { ghost: 1.6, ghostSize: 1.05, ghostGap: 1.5, ghostCa: 0.55, veil: 0.18, star: 1.1, spikeW: 0.65, spikeLen: 0.67 }),
+  profile('Subtle scope', 'A fine line in the colour of the light.', 'Anamorphic',
+    { lensK: 0.25, coat: 2, stop: 1 }, { flare: 3, veil: 0.28, streak: 0.16, streakW: 0.7, streakLen: 1.55, streakTint: 0, ghost: 0.55, ghostOval: 1.6, ghostSize: 0.8, ghostCa: 0.25 }),
+  profile('Amber scope', 'A soft amber line with tall, warm reflections.', 'Anamorphic',
+    { lensK: 0.45, coatNm: 255, coatVar: 20 }, { flare: 3, veil: 0.42, streak: 0.3, streakW: 1.15, streakLen: 2.4, streakTint: 0, warmth: 0.95, ghost: 1.45, ghostOval: 2.1, ghostSize: 1.5, ghostGap: 1.35, ghostCa: 0.6 }),
+  profile('Blue scope', 'A long blue line with two faint parallel echoes.', 'Anamorphic',
+    { lensK: 0.35, coatNm: 350, coatVar: 15 }, { flare: 3, veil: 0.36, streak: 0.45, streakW: 0.5, streakLen: 3, streakEcho: 0.28, ghost: 1.25, ghostSize: 1.5, ghostGap: 1.35, ghostOval: 2.15, ghostCa: 0.75 }),
+];
+export const stylePick = s => ({ ...s.glass, ...s.values, beforeOff: null });
+export const sameStyle = (v, s) => FLARE_KEYS.every(k => k === 'star' || k === 'spikes' || s.values[k] === v[k])
+  && (!s.glass || glassKeys.every(k => s.glass[k] === v[k]));
 export const ORIGINALS = {
   'Photographic glass': [
     style('Terrace', 'Six fine rays, a pale blue line and small coated reflections.', { star: 1, veil: 0.48, streak: 0.18, streakTint: 0.9, ghost: 1, ghostSize: 0.7, ghostGap: 1.5, ghostCa: 0.6, ghostBack: 0.65 }),
@@ -96,10 +123,10 @@ export const TOYS = {
 };
 
 export const RAYS = ['None', ...SPIKE_NAMES].map((name, i) => style(name, '', { star: i ? 1 : 0, spikes: Math.max(0, i - 1) }));
-export const STYLES = [...Object.values(ORIGINALS), ...Object.values(TOYS)].flat();
+export const STYLES = [PROFILES, ...Object.values(ORIGINALS), ...Object.values(TOYS)].flat();
 export const SAMPLES = [...STYLES, ...RAYS];
 export const COLUMNS = 4, LAMP_X = 0.346;
-export const FIRST = { ...STYLES[0].values, coatNm: 350 };
+export const FIRST = { ...ORIGINALS['Photographic glass'][0].values, coatNm: 350 };
 export const amounts = ['star', 'veil', 'streak', 'ghost', 'ring'];
 export const off = Object.fromEntries(amounts.map(k => [k, 0]));
 export const toggleFlare = v => amounts.some(k => v[k] > 0)
@@ -112,7 +139,7 @@ export const rayPick = (v, i) => ({
 
 // Share the shot, including light overrides, without moving Film's medium into Lens.
 export function shareShot(from, to) {
-  for (const k of [...FLARE_KEYS, 'coat', 'coatNm', 'coatVar', 'coatSat', 'blades', 'stop', 'lens', 'lensK',
+  for (const k of [...FLARE_KEYS, ...glassKeys,
     'sel', 'looks', 'subject', 'backend', 'call', 'view', 'dock', 'kind', 'hour', 'plane', 'lamp', 'speed', 'turns',
     'on1', 'on2', 'on3', 'on4', 'x1', 'x2', 'x3', 'y1', 'y2', 'y3', 'namedModel', 'beforeOff']) {
     if (k in from) to[k] = from[k];

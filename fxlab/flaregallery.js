@@ -1,16 +1,15 @@
 // Film and Lens share this browser. Browsing never changes the picture.
-import { FLARE_KEYS, SPIKE_NAMES } from '../shared/lens-fx.js';
-import { COLUMNS, LAMP_X, ORIGINALS, TOYS, RAYS, STYLES, SAMPLES, amounts, toggleFlare, rayPick } from './flarelooks.js';
+import { COAT_NAMES, LENS_NAMES, SPIKE_NAMES } from '../shared/lens-fx.js';
+import { COLUMNS, LAMP_X, ORIGINALS, PROFILES, TOYS, RAYS, STYLES, SAMPLES, amounts, toggleFlare, rayPick, stylePick, sameStyle } from './flarelooks.js';
 
 const books = [
-  ['Styles', 'The whole flare: rays, streak, glow, reflections and ring.', ORIGINALS],
+  ['Styles', 'The whole flare. Optical profiles also set the glass, aperture and coating for the camera.', { 'Optical profiles': PROFILES, ...ORIGINALS }],
   ['From toys', 'Flares from the toys, grouped by light. A study adapts a custom shader.', TOYS],
   ['Rays only', 'Diffraction spikes are the rays coming out of the light. Change just their pattern.', null],
 ];
-const series = [Object.keys(ORIGINALS)[0], Object.keys(TOYS)[0]];
+const series = ['Optical profiles', Object.keys(TOYS)[0]];
 let book = 0, expanded = true;
 const rows = Math.ceil(SAMPLES.length / COLUMNS);
-const sameStyle = (v, s) => FLARE_KEYS.every(k => k === 'star' || k === 'spikes' || s.values[k] === v[k]);
 
 export function flareGallery({ v, set, id, go, el, word, seg, line, choice, tips }) {
   const host = el('section', { className: 'flare-gallery' });
@@ -33,21 +32,23 @@ export function flareGallery({ v, set, id, go, el, word, seg, line, choice, tips
     const top = el('div', { className: 'flare-head' }, fold, name, power);
     host.replaceChildren(top);
     const grid = el('div', { className: 'flare-grid' });
-    const pages = books[book][2], rays = !pages;
-    const list = rays ? RAYS : pages[series[book]];
+    // The glass belongs to the camera, never to an individual lamp.
+    const pages = v.sel && book === 0 ? ORIGINALS : books[book][2], rays = !pages;
+    const page = pages && (series[book] in pages ? series[book] : Object.keys(pages)[0]);
+    const list = rays ? RAYS : pages[page];
     if (expanded) {
       const tabs = seg(books.map(([n, tip], i) => button(n, i === book, () => { book = i; render(); }, tip)));
       tabs.setAttribute('aria-label', 'Flare collection');
       host.append(tabs);
       if (pages) {
         const choices = Object.keys(pages).map(k => [k, k]);
-        host.append(choice('Flare series', [{ list: choices }], series[book], k => { series[book] = k; render(); }, () => 'Browse a series, then pick a flare.'));
+        host.append(choice('Flare series', [{ list: choices }], page, k => { series[book] = k; render(); }, () => v.sel ? 'Select All to load a camera profile.' : 'Optical profiles load the glass and the flare together.'));
       } else {
         host.append(el('div', { className: 'flare-rays', textContent: 'Diffraction spikes', title: books[2][1] }));
         grid.classList.add('rays');
       }
       list.forEach((s, i) => {
-        const choose = () => set(rays ? rayPick(v, i) : { ...s.values, beforeOff: null });
+        const choose = () => set(rays ? rayPick(v, i) : stylePick(s));
         const tile = button(s.name, false, choose, rays ? (tips[i - 1] ?? 'Remove the rays. Keep the rest of the flare.') : s.tip, `sample ${i}`);
         const p = SAMPLES.indexOf(s), image = el('i', { className: 'flare-image' });
         // Crop the ray tiles around the lamp. Styles show the full frame.
@@ -56,6 +57,7 @@ export function flareGallery({ v, set, id, go, el, word, seg, line, choice, tips
         image.style.backgroundPosition = `${100 * left / (COLUMNS - width)}% ${100 * Math.floor(p / COLUMNS) / (rows - 1)}%`;
         image.prepend(el('span', { className: 'flare-tick', textContent: '✓', ariaHidden: 'true' }));
         tile.prepend(image);
+        if (s.glass) tile.append(el('small', { textContent: `${LENS_NAMES[s.glass.lens]} · ${s.glass.coat ? COAT_NAMES[s.glass.coat] : 'Bare'}` }));
         if (s.light) tile.append(el('small', { textContent: s.light + (s.study ? ' · study' : '') }));
         grid.append(tile);
       });

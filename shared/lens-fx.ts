@@ -7,7 +7,7 @@
 //   Highlights     every highlight in the picture flares through the traced lens
 //   Key light      only the lights the toy names flare through the traced lens
 //   Spherical      flFlare() at those lights: a veil, a cool streak, orange ghosts
-//   Anamorphic     flBuoy() at those lights: a bright core, a thin hot line, warm ghosts
+//   Anamorphic     flBuoy() core and streak. Anamorphic glass supplies traced ghosts.
 //   Moiré          Moire veils' flare at those lights: woven mesh draws the spikes, a cross for each layer
 //
 // Use:
@@ -92,6 +92,9 @@ export const LENS_OFF: Readonly<LensLook> = {
 };
 /** The lenses, as lens.ts lists them from 1. */
 export const LENS_NAMES = ['None', 'Biotar', 'Petzval', 'Triplet', 'Planar', 'Anamorphic', 'Fisheye'] as const;
+/** Anamorphic glass supplies its own reflections under the cinema streak. */
+export const formulaGhosts = (v: Pick<LensLook, 'flare' | 'lens'>) =>
+  v.flare === 2 || v.flare === 3 && LENS_NAMES[Math.round(v.lens)] !== 'Anamorphic';
 export const FLARE_NAMES = ['Highlights', 'Key light', 'Spherical', 'Anamorphic', 'Moiré'] as const;
 export const COAT_NAMES = ['None', 'Single', 'Multi'] as const;
 /** What gives a highlight its spikes; the first one takes the aperture's blades. */
@@ -128,7 +131,7 @@ export const lensOn = (v: LensLook) => v.lens > 0 && v.lensK > 0 || v.bend !== 0
 
 /** True for a knob that does nothing at these values, so a panel can hide it. */
 export function lensIdle(k: string, v: Record<string, number>): boolean {
-  const glass = v.lens > 0, named = v.flare > 0, formula = v.flare === 2 || v.flare === 3, ghosts = v.ghost > 0;
+  const glass = v.lens > 0, named = v.flare > 0, formula = formulaGhosts({ flare: v.flare, lens: v.lens }), ghosts = v.ghost > 0;
   const rays = v.star > 0, cloth = rays && (v.flare === 4 || v.spikes === 6), blades = rays && !cloth && !v.spikes;
   switch (k) {
     case 'lensK': return !glass;
@@ -142,7 +145,7 @@ export function lensIdle(k: string, v: Record<string, number>): boolean {
     case 'ring': return !named;
     // Anamorphic sizes its core alone.
     case 'size': return !named || !(v.veil > 0 || v.ring > 0 || v.flare === 2 && (v.streak > 0 || v.ghost > 0));
-    case 'warmth': return v.flare !== 3 || !(v.streak > 0 || v.ghost > 0);
+    case 'warmth': return v.flare !== 3 || !(v.streak > 0 || formula && ghosts);
     case 'streakEcho': return v.flare !== 3 || !(v.streak > 0);
     case 'ghostOval': return v.flare !== 3 || !ghosts;
     case 'streakLen': case 'streakTint': return !(v.streak > 0);
@@ -171,7 +174,7 @@ export const LENS_FX = {
   was: { split: 'film', dirt: 'film' },
   rows: [
     ['lens', 'Lens', ...r('lens'), 1, D.lens, 'A lens ray-traced from its patent. None is rectilinear and free of aberrations.'],
-    ['lensK', 'Aberrations', ...r('lensK'), 0.05, D.lensK, 'Scales the lens\u2019s traced distortion, vignetting, lateral colour, astigmatism and flare. 1 is as traced.'],
+    ['lensK', 'Aberrations', ...r('lensK'), 0.05, D.lensK, 'Scales distortion, vignetting, lateral colour and astigmatism. At 0 the glass still shapes reflections.'],
     ['stop', 'Aperture', ...r('stop'), 0.5, D.stop, 'Stops closed from wide open. Reduces vignetting, astigmatism and ghost size; increases diffraction spikes.'],
     ['blades', 'Aperture blades', ...r('blades'), 1, D.blades, 'Blade count: ghost shape and number of diffraction spikes. Under 3 uses the lens\u2019s own.'],
     ['bend', 'Distortion', ...r('bend'), 0.01, D.bend, 'Positive is barrel, negative is pincushion.'],
@@ -196,7 +199,7 @@ export const LENS_FX = {
     ['streakW', 'Streak width', ...r('streakW'), 0.05, D.streakW, '1 is the flare type\u2019s own.'],
     ['streakTint', 'Anamorphic tint', ...r('streakTint'), 0.01, D.streakTint, 'Tints the streak from the light\u2019s colour to anamorphic blue.'],
     ['streakEcho', 'Streak echoes', ...r('streakEcho'), 0.01, D.streakEcho, 'Two fainter reflections above and below the main streak.'],
-    ['warmth', 'Temperature', ...r('warmth'), 0.01, D.warmth, 'Streak and ghost colour: positive is orange, negative is cream.'],
+    ['warmth', 'Temperature', ...r('warmth'), 0.01, D.warmth, 'Positive warms the streak to orange. Negative pulls it to cream. Also tints formula reflections.'],
     ['veil', 'Veiling glare', ...r('veil'), 0.01, D.veil, 'Scattered light round the source. Anamorphic draws it as a bright core.'],
     ['ghost', 'Ghosting', ...r('ghost'), 0.01, D.ghost, 'Internal reflections between lens surfaces.'],
     ['ghostSize', 'Ghost size', ...r('ghostSize'), 0.05, D.ghostSize, 'Scale of each ghost.'],
@@ -205,7 +208,7 @@ export const LENS_FX = {
     ['ghostCa', 'Ghost dispersion', ...r('ghostCa'), 0.01, D.ghostCa, 'Spectral separation of the ghosts along that line.'],
     ['ghostBack', 'Rear ghosts', ...r('ghostBack'), 0.05, D.ghostBack, 'Intensity of the ghosts beyond the source, away from the frame centre.'],
     ['coat', 'Coating', ...r('coat'), 1, D.coat, 'Anti-reflection coating of the elements. Sets ghost intensity and veiling glare.'],
-    ['coatNm', 'Coating thickness', ...r('coatNm'), 5, D.coatNm, 'Thickness of a magnesium fluoride layer, in nm. Thin-film interference gives each ghost its colour. 0 is the lens\u2019s own.'],
+    ['coatNm', 'Coating thickness', ...r('coatNm'), 5, D.coatNm, 'Thickness of a magnesium fluoride layer, in nm. The reflection colour changes with the angle of a scene light. 0 uses the lens colours.'],
     ['coatVar', 'Thickness spread', ...r('coatVar'), 5, D.coatVar, 'Variation of the thickness from surface to surface, in nm.'],
     ['coatSat', 'Coating saturation', ...r('coatSat'), 0.01, D.coatSat, 'Saturation of the interference colours.'],
     ['ring', 'Spectral ring', ...r('ring'), 0.01, D.ring, 'Circular rainbow round the source, red outside.'],

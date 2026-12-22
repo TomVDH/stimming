@@ -5,7 +5,7 @@ import { DEV_WIRES } from '../shared/devrows.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
 import { FLARE_KEYS, LENS_RANGE, lensLook, lensOn } from '../shared/lens-fx.js';
 import { lensShot } from '../shared/lens.js';
-import { ORIGINALS, STYLES, TOYS, rayPick, toggleFlare } from '../fxlab/flarelooks.js';
+import { ORIGINALS, PROFILES, STYLES, TOYS, rayPick, sameStyle, stylePick, toggleFlare } from '../fxlab/flarelooks.js';
 import { defaultValues, sidesOf, sideValues, startValues, toyPatch } from '../fxlab/values.js';
 
 const audit = (id, values) => ({ users: [{ id, name: id }], sites: [{ id, values }] });
@@ -32,6 +32,22 @@ test('toy gains survive Lens calibration and distinct calls stay separate', () =
   assert.deepEqual(flares[0].k, [0.2, 0, 0.35]);
   assert.deepEqual(flares[1].k, [0.3, 0, 0.12]);
   assert.deepEqual(lensShot(lensLook(TOYS['Night lights'][0].values), 1.6).flare.k, [0.05, 0.05, 0.02]);
+});
+
+test('optical profiles carry glass between cards and remain editable independently of rays', () => {
+  const film = startValues('film'), lens = startValues('lens');
+  for (const s of PROFILES) {
+    Object.assign(film, { lens: 6, blades: 12, coat: 0, stop: 7, body: 2 }, stylePick(s));
+    BENCH.film.share('film', { film, lens });
+    assert.equal(film.body, 2);
+    assert.ok(sameStyle(lens, s), s.name);
+    assert.deepEqual(lensLook(lens), lensLook({ ...s.glass, ...s.values }), s.name);
+    assert.ok(lens.lens > 0 && lensShot(lensLook(lens), 1.6).ghostOn, s.name);
+    Object.assign(lens, rayPick(lens, 4));
+    assert.ok(sameStyle(lens, s), s.name);
+    lens.stop += 0.5;
+    assert.ok(!sameStyle(lens, s), s.name);
+  }
 });
 
 test('editing just the rays on one light keeps its streak when All changes', () => {

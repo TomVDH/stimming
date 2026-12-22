@@ -191,7 +191,7 @@ const LENS_CHIPS = v => {
 };
 const MODEL = v => {
   const model = v.flare === 4 ? 1 : v.flare;
-  const tips = ['Reflections follow the lens surfaces.', 'A soft wash, broad streak and warm reflections.', 'A narrow line with optional parallel echoes and oval reflections.'];
+  const tips = ['Reflections follow the lens surfaces.', 'A soft wash, broad streak and warm reflections.', 'A narrow line with parallel echoes. Anamorphic glass traces the oval reflections through its surfaces.'];
   return ['Optical model', 'How the lens draws the streak, glow and reflections. Keeps your amounts and diffraction spikes.',
     ['Traced', 'Spherical', 'Anamorphic'].map((n, i) => [n, model === i + 1, { flare: i + 1, ...(v.flare === 4 && { spikes: 6 }) }, tips[i]]), 'flare'];
 };
