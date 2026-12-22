@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonder · Interior comparison</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../../shared/signal.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+} }
+</script>
+<style>
+  :root { color-scheme: dark; --fg: #f7f4ed; --acc-ink: oklch(0.82 0.1 75); }
+  body { margin: 0; background: #080f1a; color: var(--fg); font: 14px/1.5 "Iosevka Term Slab", monospace; }
+  canvas { display: block; width: 100%; height: 100dvh; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .sg-ui { border-radius: 0; }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; padding: 6px 0; backdrop-filter: blur(12px) brightness(.46); }
+  nav button[aria-pressed=true] { color: var(--acc-ink); }
+  nav button[disabled] { opacity: .5; cursor: wait; }
+  footer { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 18px; background: linear-gradient(transparent, #04080ef2); pointer-events: none; text-shadow: 0 1px 2px #000; }
+  output { display: block; color: var(--acc-ink); white-space: pre-wrap; }
+  #results { background: #080f1aef; padding: 12px; width: fit-content; max-width: 100%; }
+  table { border-collapse: collapse; font: inherit; }
+  th, td { padding-right: 14px; text-align: right; }
+  th:first-child { text-align: left; }
+  @media (max-width: 600px) {
+    body, .sg-ui { font-size: 12px; }
+    nav .sg-btn { padding-inline: 7px; }
+    footer { padding: 8px 10px; }
+    th, td { padding-right: 5px; }
+    table { font-size: 11px; }
+    #results { padding: 6px; }
+  }
+</style>
+</head>
+<body>
+<canvas aria-label="Sonder tower. Drag to turn and climb. Scroll to zoom."></canvas>
+<div class="sg-ui">
+  <nav id="controls" aria-label="Interior comparison">
+    <button class="sg-btn" data-mode="mesh">3D rooms</button>
+    <button class="sg-btn" data-mode="shader">Shader</button>
+    <button class="sg-btn" data-mode="baked">Baked</button>
+    <button class="sg-btn" data-mode="lite">Lite</button>
+    <button class="sg-btn" data-view="1200">Close</button>
+    <button class="sg-btn" data-view="250">Medium</button>
+    <button class="sg-btn" data-view="71">Wide</button>
+    <button class="sg-btn" data-view="0">Tower</button>
+    <button class="sg-btn" id="bench">Measure</button>
+  </nav>
+</div>
+<footer>
+  <div id="results" hidden></div>
+  <output id="status" aria-live="polite">Building the tower…</output>
+  <span id="hint">Drag to climb or turn · Scroll to zoom · A/B/C to compare · Reload to randomize</span>
+</footer>
+<script type="module" src="./spike-tower.js"></script>
+</body>
+</html>

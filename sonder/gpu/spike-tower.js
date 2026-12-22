@@ -1,0 +1,337 @@
+// @ts-check
+// One fixed night, tower and camera. Only the residential panes change.
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { startRenderer } from '../../shared/backend.js';
+import { makeVanTower } from '../../shared/megacity/vancouver.js';
+import { artU, drawArt } from '../../shared/megacity/near/art.js';
+import { makeRoomBook, GLASS, glassSync } from '../../shared/megacity/near/rooms.js';
+import { makeRooms } from '../../shared/megacity/near/rooms-tsl.js';
+import { bayShape } from '../van-bay-shape.js';
+import { dressTower } from '../field.js';
+import { makeLife } from '../life.js';
+import { balconyBands } from '../visibility.js';
+import { makeFolk } from './folk.js';
+import { makePost } from './post.js';
+import { interiors } from './spike-interiors.js';
+import { bakePanes } from './spike-bake.js';
+
+const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
+const buttons = [...document.querySelectorAll('button')];
+const say = text => { $('status').textContent = text; };
+const lock = yes => { for (const b of buttons) b.disabled = yes; };
+const fail = error => { say(`Sonder: ${error.message}`); console.error(error); };
+const modes = ['mesh', 'shader', 'baked', 'lite'];
+const names = { mesh: '3D rooms', shader: 'Shader', baked: 'Baked', lite: 'Lite' };
+const lenses = [1200, 250, 71];
+const now = () => performance.now();
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
+const qs = new URLSearchParams(location.search);
+const replay = Number(qs.get('seed'));
+const visit = Number.isInteger(replay) && replay > 0 && replay < 1000000 ? replay : 1 + Math.floor(Math.random() * 999999);
+const floors = 65;
+
+async function start() {
+  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, {
+    canvas: document.querySelector('canvas'), antialias: true, powerPreference: 'high-performance',
+  });
+  const canvas = renderer.domElement;
+  // The project types predate the r186 backend and memory counters.
+  const driver = /** @type {any} */ (renderer.backend);
+  const queue = driver.device?.queue;
+  const pixel = new Uint8Array(4);
+  const sync = () => {
+    if (queue) return queue.onSubmittedWorkDone();
+    const gl = driver.gl;
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  };
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.5;
+  renderer.info.autoReset = false;
+  const trash = new Set(), keep = o => { trash.add(o); return o; };
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 110, 600);
+  scene.background = new THREE.Color(0x101d30);
+  const moon = new THREE.DirectionalLight(0xb8c8ff, 0.15);
+  moon.position.set(300, 400, 500);
+  const lights = [moon, new THREE.HemisphereLight(0x8197b8, 0x9a6845, 0.22)];
+  scene.add(...lights);
+  const t0 = now();
+  drawArt();
+  /** @type {any} */ (renderer).initTexture(artU.tArt.value);
+  let seed = visit;
+  const book = makeRoomBook(512), life = makeLife(book, () => (seed = seed * 16807 % 2147483647) / 2147483647, { reduced: () => true });
+  GLASS.teal = 0.6;
+  glassSync();
+  const U = { uRoomT: TSL.uniform(3), uSheen: TSL.uniform(new THREE.Color(0.05, 0.06, 0.09)) };
+  const tower = /** @type {any} */ (makeVanTower(keep, 'bay', visit + 4, { shape: bayShape({ floors }) }));
+  const slot = dressTower(tower, U, keep, book, life);
+  // Keep the close shot on a lit living room for every visit.
+  const living = tower.homes.find(({ room }) => room.f === 35 && room.fit.frame[0] === 0 && room.width > 8);
+  if (living) {
+    const owner = living.room.col;
+    for (let c = 0; c < slot.cols; c++) {
+      if (book.planOwner(slot.x0 + c, slot.y0 + 35) === slot.x0 + owner) book.set(slot, 35, c, { level: 1 });
+    }
+  }
+  // Keep every room's state identical and its furniture visible.
+  for (let f = 0; f < slot.floors; f++) for (let i = 0; i < slot.cols; i++) book.set(slot, f, i, { blind: 0, curtain: 0 });
+  book.flush();
+  const folk = makeFolk(THREE, TSL, U, { folkU: book.folkU });
+  folk.dress(tower.group);
+  folk.update();
+  const rooms = makeRooms(THREE, TSL, U, { book });
+  rooms.dress(tower);
+  rooms.update();
+  const panes = tower.faces.filter(f => !f.podium);
+  for (const face of tower.faces) {
+    face.mesh.renderOrder = 1;
+    if (face.podium) face.mesh.material = rooms.lite;
+    else face.shader = face.mesh.material;
+  }
+  const glass = keep(new THREE.MeshBasicMaterial({ color: 0x264555, transparent: true, opacity: 0.12, depthWrite: false }));
+  const bands = balconyBands(tower.group);
+  const balconyMeshes = [];
+  for (const name of ['decor', 'bulbs']) tower.group.getObjectByName(name)?.traverse(o => {
+    if (o.geometry?.index) balconyMeshes.push(o);
+  });
+  scene.add(tower.group);
+  const post = makePost(THREE, TSL, renderer, scene, camera, U, {
+    bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, dirt: 0.6 },
+    grade: { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0 },
+  });
+  const sharedMs = now() - t0;
+  const stats = {}, pv = new THREE.Matrix4(), frustum = new THREE.Frustum();
+  const cam = { y: 42, yaw: 0, mm: 250, side: 0 };
+  let mode = 'lite', model, baked, busy = false, scheduled = 0, selected = 0;
+  let baking = true, measuring = false, changedSize = false;
+  function resize() {
+    renderer.setPixelRatio(devicePixelRatio);
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+  }
+  function preset(mm) {
+    selected = mm;
+    cam.yaw = mm === 1200 ? 0 : mm === 250 ? 0.19 : 0.48;
+    // The front living room on floor 36 has its lights on.
+    cam.y = mm ? 120.1 : tower.top / 2;
+    cam.side = mm === 1200 ? -1.9 : 0;
+    const margin = 2 * Math.max($('controls').offsetHeight, document.querySelector('footer').offsetHeight) + 24;
+    const usable = Math.max(0.35, 1 - margin / canvas.clientHeight);
+    cam.mm = mm || 36 * 165 * usable / (tower.top * camera.aspect);
+  }
+  function select(next) {
+    mode = next;
+    if (model) model.visible = mode === 'mesh';
+    for (const f of panes) f.mesh.material = mode === 'shader' ? f.shader : mode === 'mesh' ? glass : mode === 'baked' ? baked : rooms.lite;
+  }
+  function draw() {
+    const { y, yaw, mm, side } = cam, sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const span = 36 * 190 / mm, height = span / camera.aspect;
+    camera.fov = 2 * Math.atan(height / 380) * 180 / Math.PI;
+    camera.position.set(tower.cx + sin * 190, y, cos * 190);
+    camera.lookAt(tower.cx + side * cos, y, -side * sin);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    bands(pv, height / canvas.height, camera.coordinateSystem);
+    for (const o of balconyMeshes) o.visible = o.geometry.drawRange.count > 0;
+    if (model?.visible) {
+      frustum.setFromProjectionMatrix(pv, camera.coordinateSystem);
+      for (const block of model.children) block.visible = frustum.intersectsBox(block.userData.bounds);
+    }
+    const f = Math.min(mm / 1000, 0.25);
+    post.set({ bokeh: { focus: 190, aperture: f * f * camera.aspect / ((190 - f) * 0.036) }, grade: { lift: 1 } });
+    post.render();
+  }
+  function label() {
+    for (const b of buttons) {
+      if (b.dataset.mode) b.setAttribute('aria-pressed', String(mode === b.dataset.mode));
+      if (b.dataset.view) b.setAttribute('aria-pressed', String(selected === Number(b.dataset.view)));
+    }
+    say(`${baking ? 'Baking rooms…' : names[mode]} · ${Math.round(cam.mm)} mm · ${floors + 5} residential floors · ${tower.homes.length} rooms · ${backend} ${canvas.width}×${canvas.height} · Seed ${visit}`);
+  }
+  let dirty = false;
+  function present() {
+    dirty = true;
+    if (busy || scheduled) return;
+    scheduled = requestAnimationFrame(async () => {
+      try {
+        scheduled = 0;
+        busy = true;
+        dirty = false;
+        draw();
+        label();
+        await sync();
+      } catch (error) {
+        fail(error);
+      } finally {
+        busy = false;
+        if (dirty) present();
+      }
+    });
+  }
+
+  // Prime the common shell and post targets before either interior.
+  resize();
+  preset(0);
+  select('lite');
+  const baseStart = now();
+  await post.compile();
+  draw();
+  await sync();
+  const memory = () => /** @type {any} */ (renderer.info.memory).total / 1048576;
+  stats.common = { ms: Math.round(sharedMs + now() - baseStart), mb: +memory().toFixed(1), width: canvas.width, height: canvas.height };
+  const prepare = async type => {
+    if (stats[type] || type === 'lite') return;
+    say(type === 'mesh' ? 'Furnishing the floors…' : type === 'baked' ? `Baking seed ${visit}…` : 'Compiling the room shader…');
+    const before = memory(), start = now();
+    if (type === 'mesh') {
+      model = interiors(tower, book, slot);
+      for (const block of model.children) block.userData.bounds = new THREE.Box3().setFromObject(block);
+      scene.add(model);
+    } else if (type === 'baked') baked = await bakePanes(renderer, panes, lights, rooms, keep);
+    select(type);
+    bands(null);
+    const built = now();
+    if (type === 'shader') await rooms.compile([{ faces: panes }], m => post.compile(m));
+    await post.compile();
+    const compiled = now();
+    draw();
+    await sync();
+    stats[type] = { ms: Math.round(now() - start), build: Math.round(built - start),
+      compile: Math.round(compiled - built), mb: +(memory() - before).toFixed(1) };
+  };
+  // Load the other renderers only for a comparison.
+  async function compare(requested = '') {
+    if (baking || measuring) return;
+    measuring = true;
+    lock(true);
+    cancelAnimationFrame(scheduled);
+    scheduled = 0;
+    dirty = false;
+    $('results').hidden = true;
+    const saved = { ...cam }, view = selected;
+    let restore = mode;
+    const rows = [];
+    try {
+      preset(0);
+      if (requested) {
+        await prepare(requested);
+        restore = requested;
+        return;
+      }
+      await prepare('mesh');
+      await prepare('shader');
+      for (const mm of lenses) {
+        preset(mm);
+        const row = { mm };
+        for (const order of [modes, [...modes].reverse()]) for (const type of order) {
+          say(`Measuring ${names[type]} at ${mm} mm…`);
+          select(type);
+          const times = [];
+          for (let i = -3; i < 15; i++) {
+            if (changedSize || document.hidden) throw new Error('View changed. Run Measure again.');
+            renderer.info.reset();
+            const t = now();
+            draw();
+            await sync();
+            if (i >= 0) times.push(now() - t);
+          }
+          const result = row[type] ??= { ms: [], triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
+          result.ms.push(+median(times).toFixed(1));
+        }
+        rows.push(row);
+      }
+      const report = { backend, seed: visit, width: canvas.width, height: canvas.height, stats, rows };
+      Object.assign(globalThis, { __interiorBench: report });
+      console.table(rows);
+      const line = cells => `<tr><th>${cells[0]}</th>${cells.slice(1).map(x => `<td>${x}</td>`).join('')}</tr>`;
+      $('results').innerHTML = `<table>${line(['ms / frame', ...modes.map(k => names[k])])}
+        ${rows.map(row => line([`${row.mm} mm`, ...modes.map(k => row[k].ms.join(' / '))])).join('')}
+        ${line(['+ setup ms', ...modes.map(k => stats[k]?.ms ?? 'Base')])}
+        ${line(['+ GPU MiB', ...modes.map(k => stats[k]?.mb ?? 'Base')])}</table>
+        Lite at startup (${stats.common.width}×${stats.common.height}): ${stats.common.ms} ms · ${stats.common.mb} MiB`;
+      $('results').hidden = false;
+    } finally {
+      measuring = false;
+      lock(false);
+      Object.assign(cam, saved);
+      selected = view;
+      select(restore);
+      if (changedSize) { changedSize = false; resize(); if (view === 0) preset(0); }
+      draw();
+      label();
+    }
+  }
+  const choose = type => {
+    if (baking || measuring) return;
+    if (type !== 'lite' && !stats[type]) { compare(type).catch(fail); return; }
+    select(type);
+    present();
+  };
+  for (const b of buttons) b.onclick = () => {
+    if (b.dataset.mode) choose(b.dataset.mode);
+    else if (b.dataset.view) { preset(Number(b.dataset.view)); present(); }
+    else if (!$('results').hidden) $('results').hidden = true;
+    else compare().catch(fail);
+  };
+  let drag = null;
+  canvas.onpointerdown = e => {
+    if (measuring) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, ...cam };
+    $('results').hidden = true;
+  };
+  canvas.onpointermove = e => {
+    if (!drag || measuring) return;
+    const scale = 36 * 190 / cam.mm / canvas.clientWidth;
+    cam.yaw = drag.yaw - (e.clientX - drag.x) * Math.min(0.006, scale / 14);
+    cam.y = clamp(drag.y + (e.clientY - drag.y) * scale, 0, tower.top);
+    selected = -1;
+    present();
+  };
+  canvas.onlostpointercapture = () => { drag = null; };
+  canvas.onwheel = e => {
+    e.preventDefault();
+    if (measuring) return;
+    cam.mm = clamp(cam.mm * Math.exp(-0.0017 * e.deltaY), 5, 1400);
+    selected = -1;
+    present();
+  };
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || measuring) return;
+    if (e.key.toLowerCase() === 'a') choose('mesh');
+    if (e.key.toLowerCase() === 'b') choose('shader');
+    if (e.key.toLowerCase() === 'c') choose('baked');
+    if (e.key === 'Escape') $('results').hidden = true;
+  });
+  addEventListener('resize', () => {
+    if (measuring) { changedSize = true; return; }
+    $('results').hidden = true;
+    resize();
+    if (selected === 0) preset(0);
+    present();
+  });
+  addEventListener('pagehide', () => {
+    cancelAnimationFrame(scheduled);
+    model?.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); } });
+    folk.dispose(); rooms.dispose(); post.dispose();
+    trash.forEach(o => o.dispose?.());
+    renderer.dispose();
+  }, { once: true });
+  // The lightweight tower can move while the bake compiles.
+  resize();
+  preset(0);
+  draw();
+  label();
+  for (const b of buttons) if (b.dataset.view) b.disabled = false;
+  if (qs.has('shaderFirst')) await prepare('shader');
+  await prepare('baked');
+  baking = false;
+  lock(false);
+  label();
+  if (qs.has('bench')) await compare();
+}
+lock(true);
+start().catch(fail);
