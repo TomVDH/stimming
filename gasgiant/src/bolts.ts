@@ -83,7 +83,7 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
     const a = bearing + (far ? rnd(1.4,4.9) : -rnd(5,21)/r);
     x = centre[0] - r*Math.sin(a);
     z = centre[1] + r*Math.cos(a);
-    h = far ? -360 - 0.13*(z-centre[1]) + rnd(-10,10) : alt-rnd(10,24);
+    h = far ? -369 - 0.046*(z-centre[1]) + rnd(-8,8) : alt-rnd(10,24);
   } else if (alt > 0) {
     // From above: somewhere on the deck ahead, near the view's aim.
     const d = Math.hypot(aim[0], aim[1]) || 300;

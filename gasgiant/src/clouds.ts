@@ -2,7 +2,7 @@
 // LAYERS in world.ts lists the decks down to 640 km.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, COMMON } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, cycloneTrack, COMMON } from './world.js';
 import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
@@ -583,7 +583,7 @@ float ammoniaFill(vec3 p, float h, float deep) {
 // @seg pit
 // The camera follows the inflow. The wall turns independently.
 float cyclone(vec3 p, float h, float fine) {
-  if (h > -282.0) return 0.0;
+  if (h > -319.0) return 0.0;
   vec2 q = p.xz - uPit;
   float r = length(q);
   if (r < 49.0) return 0.0;
@@ -596,14 +596,12 @@ float cyclone(vec3 p, float h, float fine) {
   float arm = 0.5+0.5*cos(phase);
   float rib = 0.5+0.5*cos(3.0*phase+4.0*eddy.b+sin(phase));
   float ridge = arm*arm + 0.52*rib*rib;
-  float rim = exp(-pow(abs(r-280.0)/92.0,2.0));
-  // A flared bowl steepens to a nearly vertical throat.
-  float radial = r + (eddy.a-0.5)*32.0 + (ridge-0.6)*17.0;
-  float wall = -474.0 + 123.0*sqrt(clamp((radial-70.0)/210.0,0.0,1.0));
-  // The far rim rises through the angled inflow.
-  float slope = -0.134*q.y*exp(-pow(abs(r-270.0)/148.0,2.0));
-  float crest = -409.0 + 58.0*rim;
-  float top = min(wall,crest)+slope + 19.0*(ridge-0.6) + 25.0*(eddy.b-0.48);
+  // The continuous deck sinks into the throat inside the lip.
+  float radial = r + (eddy.a-0.5)*25.0 + (ridge-0.6)*13.0;
+  float bowl = sqrt(clamp((radial-70.0)/210.0,0.0,1.0));
+  float slope = -0.046*q.y*exp(-pow(abs(r-260.0)/205.0,2.0));
+  float top = -474.0 + 109.0*bowl + slope
+    + 10.0*(ridge-0.6) + 15.0*(eddy.b-0.48);
   float face = min(top-h,radial-70.0);
   if (face < -10.0) return 0.0;
   // The first two octaves also cast shadows across the next fold.
@@ -612,7 +610,7 @@ float cyclone(vec3 p, float h, float fine) {
   vec3 uv = vec3(cells*0.008, h*0.014) + 0.18*eddy.gba;
   vec4 billow = textureLod(uVol,uv,0.0);
   vec4 curl = textureLod(uVol,uv*3.1+0.23*billow.agb,0.0);
-  float relief = 15.0*(billow.b-0.47)+6.2*(curl.g-0.5);
+  float relief = 11.0*(billow.b-0.47)+4.7*(curl.g-0.5);
   if (fine>0.0 && abs(face)<9.0) {
     relief += 2.1*fine*(textureLod(uVol,uv*9.7+0.24*curl.gba,0.0).b-0.48);
   }
@@ -621,8 +619,8 @@ float cyclone(vec3 p, float h, float fine) {
   if (d>0.0) {
     float lit = smoothstep(-1.7,3.6,relief+1.6*(ridge-0.5));
     float foam = smoothstep(0.34,1.28,ridge+0.38*(eddy.g-0.5));
-    vec3 shade = mix(vec3(0.09,0.08,0.19),vec3(0.39,0.43,0.56),lit);
-    gAlb = mix(shade,vec3(0.85,0.83,0.91),foam*lit);
+    vec3 shade = mix(vec3(0.26,0.26,0.4),vec3(0.52,0.56,0.67),lit);
+    gAlb = mix(shade,vec3(0.69,0.71,0.82),foam*lit);
     gOpen = (0.32+0.68*lit)*exp(-0.09*max(0.0,skin));
     gFold = (1.0-lit)*(0.93-0.42*foam);
     gFace = foam;
@@ -643,8 +641,30 @@ float dens(vec3 p, float lod, float fine, float full) {
   gFold = 0.0;
   gFace = 1.0;
   gTw = vec4(0.0);
+  // @seg indigo
+  vec2 ceiling = p.xz;
+  float drop = 0.0;
+  // @end
   // @seg pit
-  if (h <= -278.0 && h > -452.0) return cyclone(p,h,fine);
+  if (h <= -311.0 && h > -452.0) return cyclone(p,h,fine);
+  // Slide the ceiling past the capsule with the floor.
+  ceiling += vec2(${cycloneTrack(PIT_TOP).centre.join(',')}) - uPit;
+  // @end
+  // @seg indigo
+  if (h < -249.0 && h > -311.0) {
+    // Broad hanging rolls keep their shape through the ceiling.
+    vec3 base = vec3(ceiling.x-0.10*uT,0.0,ceiling.y+0.06*uT);
+    vec4 warp = textureLod(uVol,base/420.0+0.38,0.0);
+    base += 94.0*(warp.agb-0.5);
+    vec4 roll = textureLod(uVol,base/vec3(370.0,230.0,154.0)+0.52,0.0);
+    vec4 bulb = textureLod(uVol,(base+28.0*roll.agb)/99.0,0.0);
+    float bank = smoothstep(0.31,0.84,roll.a+0.4*(warp.b-0.5));
+    float lobeK = smoothstep(0.28,0.88,bulb.b);
+    // The downdraft clears an aisle through the nearest folds.
+    drop = (24.0*bank*bank+14.0*lobeK*lobeK)*smoothstep(22.0,158.0,length(ceiling));
+    // Below the lowest possible fringe, skip the fine march.
+    if (h < -273.0-drop) return 0.0;
+  }
   // @end
   // @seg upper
   // Between the sagging ceiling and the highest floor billow only
@@ -902,7 +922,7 @@ float dens(vec3 p, float lod, float fine, float full) {
     } else
     // @end
     // @seg indigo
-    if (h > -278.0) {
+    if (h > -311.0) {
       // The deck below also reaches up between the feet of the columns.
       d = 0.0;
     } else
@@ -1026,7 +1046,7 @@ float dens(vec3 p, float lod, float fine, float full) {
     }
     // @end
     // @seg indigo
-    if (h > -278.0 && h < -221.0) {
+    if (h > -311.0 && h < -221.0) {
       // Overlapping lobes build the floor. Wind turns their inner faces
       // around a narrowing downdraft before the gap opens above the pit.
       float depth = -230.0-h;
@@ -1038,7 +1058,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       vec2 spiral = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*r;
       vec3 qd = vec3(spiral.x,depth-0.26*uT,spiral.y*1.72);
       float outer = smoothstep(12.0,36.0,dist);
-      vec3 drift = vec3(p.x-0.10*uT,depth,p.z+0.06*uT);
+      vec3 drift = vec3(ceiling.x-0.10*uT,depth,ceiling.y+0.06*uT);
       vec3 span = vec3(39.0,27.0,32.0);
       // Distant banks need only the prevailing wind.
       vec3 sampleAt = outer>=1.0 ? drift : qd;
@@ -1060,12 +1080,11 @@ float dens(vec3 p, float lod, float fine, float full) {
       float lip = dist-radius+billow;
       float cover = smoothstep(-0.55,1.5,lip);
       if (depth>19.0) {
-        // Hanging folds frame the storm through the widening downdraft.
         float hang = smoothstep(0.24,0.8,lobe.a+0.35*(frill.b-0.5));
-        float bottom = 30.0+10.5*hang-depth+billow;
+        float bottom = 28.0+drop+8.0*hang-depth+billow;
         sh = min(sh,bottom);
         float gap = max(breakAt(p.xz,5.9,0.0),1.0-smoothstep(13.0,31.0,dist+billow));
-        cover *= (1.0-gap*smoothstep(29.0,41.0,depth))*(1.0-smoothstep(42.0,48.0,depth));
+        cover *= (1.0-gap*smoothstep(29.0,41.0,depth))*(1.0-smoothstep(74.0,81.0,depth));
       }
       float indigo = smoothstep(-0.5,1.6+lod,sh)*cover*(0.55+0.44*lobe.a);
       if (indigo>0.0) {
@@ -1078,7 +1097,11 @@ float dens(vec3 p, float lod, float fine, float full) {
         gOpen = mix(gOpen,0.1+0.83*exp(-0.21*skin),k);
         gFold = mix(gFold,0.78*(1.0-curl),k);
         gDeep = skin;
-        gUnder = 0.0;
+        // Light from the deck reaches protruding lobes, not their roots.
+        float under = smoothstep(21.0,34.0,depth);
+        gUnder = under*(0.04+0.48*smoothstep(1.0,31.0,drop))*gOpen;
+        gBounceC = vec3(0.59,0.68,0.46);
+        gAlb = mix(gAlb,vec3(0.41,0.45,0.46)*(0.67+0.5*curl),under);
         gTw = vec4(0.0);
       }
     }
@@ -1267,7 +1290,7 @@ void main() {
       float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t) * sk;
       // @seg pit
       // Cross the clear interval above the rim in larger steps.
-      if (p.y < -279.0 && p.y > -295.0) ds = max(ds,2.5*sk);
+      if (p.y < -311.0 && p.y > -319.0) ds = max(ds,2.5*sk);
       // @end
       sk = min(1.0, sk * 1.3);
       float lod = clamp(log2(1.0 + t / 120.0), 0.0, 4.0);
@@ -1408,17 +1431,15 @@ void main() {
         sun *= 1.0 + 0.6 * topK;
         Lc = alb * (sun + diffuse + sky + bounce + inner);
         // @seg pit
-        if (h <= -282.0 && h > -482.0) {
-          vec2 radial = p.xz-uPit;
-          float r = max(0.01,length(radial));
-          float side = 0.5+0.5*dot(radial/r,vec2(-0.8,-0.6));
-          float rim = 1.0-smoothstep(270.0,480.0,r);
-          float light = (0.35+2.6*side*side)*(0.23+1.9*rim);
-          vec3 wall = Lc*vec3(1.13,1.27,1.24)*light*(0.36+face+0.72*open);
-          // Only the exposed edges catch light inside the pit.
-          float edge = smoothstep(0.24,0.87,open)*smoothstep(0.25,0.94,face);
-          wall += vec3(0.043,0.046,0.078)*edge*alb*rim;
-          wall *= smoothstep(-477.0,-424.0,h);
+        if (h <= -319.0 && h > -482.0) {
+          float r = length(p.xz-uPit);
+          // Diffuse light narrows to a strip above the inner wall.
+          float opening = smoothstep(78.0,282.0,r);
+          float rim = 1.0-smoothstep(260.0,485.0,r);
+          float fill = (0.32+0.68*opening)*(0.72+0.55*rim);
+          vec3 wall = (Lc*0.62+L.rgb*alb*(0.19+0.46*open))*fill;
+          wall += vec3(0.015,0.016,0.023)*open*face*alb*rim;
+          wall *= smoothstep(-477.0,-426.0,h);
           Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h));
         }
         if (h < -452.0) {
