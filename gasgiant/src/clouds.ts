@@ -582,6 +582,64 @@ float ammoniaFill(vec3 p, float h, float deep) {
 }
 // Density at p, 0 to 1. It sets gAlb, the albedo, and gOpen, how near a top it lies.
 // @seg pit
+// The updraft stays over one vent while the spiral strips its crown.
+float pitSpill(vec2 q, float h, float fine, float bank) {
+  float s = 440.0-q.y;
+  if (s < -50.0 || s > 528.0 || abs(q.x)>165.0) return bank;
+  // Follow the anvil over the lip, then down the inside wall.
+  float bend = smoothstep(144.0,250.0,s);
+  float tail = smoothstep(218.0,522.0,s);
+  float across = q.x+92.0-182.0*smoothstep(42.0,358.0,s)+92.0*smoothstep(426.0,551.0,s);
+  float above = h+315.0+12.0*smoothstep(3.0,155.0,s)+47.0*bend+63.0*tail;
+  float crown = 1.0-smoothstep(38.0,112.0,s);
+  if (abs(across)>63.0+7.0*crown || abs(above)>29.0+44.0*crown) return bank;
+
+  // Boiling cells stretch into parallel folds as the wind takes them.
+  float stream = 1.0-crown;
+  vec3 rise = vec3(across,above-0.34*uT,s-27.0);
+  vec3 flow = vec3(across,above,s-1.15*uT);
+  vec4 warp = textureLod(uVol,flow/vec3(66.0,58.0,160.0),0.0);
+  if (crown>0.0) warp = mix(warp,textureLod(uVol,rise/vec3(85.0,68.0,91.0),0.0),crown);
+  vec2 w = vec2(across,above)+vec2(15.0,11.0)*(warp.ag-0.48);
+  vec4 cell = textureLod(uVol,(flow+9.0*warp.agb)/vec3(20.0,23.0,98.0),0.0);
+  if (crown>0.0) cell = mix(cell,textureLod(uVol,(rise+11.0*warp.gba)/34.0,0.0),crown);
+  float relief = 9.0*(cell.a-0.5)+5.0*(cell.b-0.44);
+
+  // Broad shoulders rise from a narrower, tilted stem.
+  float head = -100.0;
+  if (crown>0.0) {
+    float base = smoothstep(11.0,53.0,-w.y);
+    vec2 foot = vec2(w.x+9.0*base,rise.z+15.0*base+9.0*(warp.b-0.46));
+    float stem = min(18.0+15.0*base-length(foot),-w.y);
+    float dome = 13.0-length(vec3(w.x*0.34,w.y+2.5,rise.z*0.29));
+    head = max(stem,dome)+5.0*(warp.a-0.5);
+  }
+  // Two skirts part at the ridge. The thinner one frays first.
+  float split = smoothstep(118.0,195.0,s);
+  float width = 31.0+4.0*crown-12.0*tail;
+  float crest = w.y+4.0*sin(0.17*w.x+3.0*warp.b)+0.14*w.x;
+  crest += 7.0*split*smoothstep(0.0,16.0,w.x);
+  float sheet = 6.5-1.5*tail-abs(crest)-7.0*w.x*w.x/(width*width);
+  sheet = min(sheet,abs(w.x-4.0)-6.0*split+12.0*(1.0-split));
+  sheet = min(sheet,s-28.0)-16.0*smoothstep(474.0,528.0,s);
+  float skin = max(head,sheet)+relief;
+  if (skin < -3.5) return bank;
+  if (fine>0.0 && skin<7.0) {
+    vec3 fray = mix(rise,vec3(w,flow.z),stream)+4.0*cell.agb;
+    vec4 lace = textureLod(uVol,fray/vec3(8.0,8.0,9.0+20.0*stream),0.0);
+    skin += fine*(3.4*(lace.b-0.46)+1.5*(lace.a-0.5));
+  }
+  float density = smoothstep(-1.1,2.6,skin)*(0.27+0.55*cell.a);
+  if (density<=0.0) return bank;
+  float k = density/(density+bank);
+  float crestLight = smoothstep(-2.5,3.6,relief+0.7*crest*stream+0.24*max(-5.0,w.y)*crown);
+  vec3 pearl = mix(vec3(0.29,0.32,0.51),vec3(0.79,0.85,0.98),crestLight);
+  gAlb = mix(gAlb,pearl,k);
+  gOpen = mix(gOpen,(0.45+0.55*crestLight)*exp(-0.12*max(0.0,skin)),k);
+  gFold = mix(gFold,0.75*(1.0-crestLight),k);
+  gFace = mix(gFace,0.48+0.52*crestLight+0.38*crown,k);
+  return bank+density*(1.0-bank);
+}
 // The camera follows the inflow. The wall turns independently.
 float cyclone(vec3 p, float h, float fine) {
   if (h > -319.0) return 0.0;
@@ -647,7 +705,11 @@ float dens(vec3 p, float lod, float fine, float full) {
   float drop = 0.0;
   // @end
   // @seg pit
-  if (h <= -311.0 && h > -452.0) return cyclone(p,h,fine);
+  if (h < -292.0 && h > -452.0) {
+    d = cyclone(p,h,fine);
+    d = pitSpill(p.xz-uPit,h,fine,d);
+    if (h<=-311.0 || d>0.0) return d;
+  }
   // Slide the ceiling past the capsule with the floor.
   ceiling += vec2(${cycloneTrack(PIT_TOP).centre.join(',')}) - uPit;
   // @end
@@ -1405,8 +1467,8 @@ void main() {
       vec3 p = ro + rd * t;
       float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t) * sk;
       // @seg pit
-      // Cross the clear interval above the rim in larger steps.
-      if (p.y < -311.0 && p.y > -319.0) ds = max(ds,2.5*sk);
+      // Keep short steps through the thunderhead's crown.
+      if (p.y < -311.0 && p.y > -319.0 && abs(p.z-uPit.y-410.0)>110.0) ds = max(ds,2.5*sk);
       // @end
       sk = min(1.0, sk * 1.3);
       float lod = clamp(log2(1.0 + t / 120.0), 0.0, 4.0);
@@ -1547,7 +1609,7 @@ void main() {
         sun *= 1.0 + 0.6 * topK;
         Lc = alb * (sun + diffuse + sky + bounce + inner);
         // @seg pit
-        if (h <= -319.0 && h > -482.0) {
+        if (h < -312.0 && h > -482.0) {
           float r = length(p.xz-uPit);
           // Diffuse light narrows to a strip above the inner wall.
           float opening = smoothstep(78.0,282.0,r);
@@ -1556,7 +1618,7 @@ void main() {
           vec3 wall = (Lc*0.62+L.rgb*alb*(0.19+0.46*open))*fill;
           wall += vec3(0.015,0.016,0.023)*open*face*alb*rim;
           wall *= smoothstep(-477.0,-426.0,h);
-          Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h));
+          Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h)*(1.0-smoothstep(-319.0,-312.0,h)));
         }
         if (h < -452.0) {
           // The near crowns catch the last light through the throat.

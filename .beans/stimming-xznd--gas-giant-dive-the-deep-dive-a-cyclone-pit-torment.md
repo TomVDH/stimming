@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-12-22T06:16:01Z
+updated_at: 2026-12-22T06:31:07Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -24,6 +24,7 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 
 - [x] Cyclone pit: distant approach, curved capture, lit spiral ridges and black throat (stimming-vvxj)
 - [x] Nearer pit, straight approach and later capture (stimming-1s8d)
+- [x] Thunderhead and cloud waterfall along the near wall (stimming-i3b4)
 - [ ] Bent bolts in the pit's walls
 - [ ] Shear layer
 - [x] First Furnace and crush passes (stimming-c4mt, stimming-urrj)
@@ -52,8 +53,8 @@ Tom wants a parade piece. His latest verdict on the ending: “still feels tepid
 
 ## Current review: the chamber and the route to it (stimming-xu8f)
 
-[Flight order](../docs/plans/gasgiant.md#flight-order-entry-to-the-cyclone) · [Chamber section](../docs/plans/gasgiant-cyclone.svg) · [All layers](../docs/plans/gasgiant-deep-dive.svg). The numbered sights are proposals. The gold path is built. Nominal height to the outer floor is 103 km. The 208 km descent includes the throat.
+[Flight order](../docs/plans/gasgiant.md#flight-order-entry-to-the-cyclone) · [Chamber section](../docs/plans/gasgiant-cyclone.svg) · [All layers](../docs/plans/gasgiant-deep-dive.svg). The gold path and sights 2, 4 and 7 are built. The other sights are proposals. Nominal height to the outer floor is 103 km. The 208 km descent includes the throat.
 
 Review order: height landmark, rain and spilling crown, satellite vortices, curved bolt and silhouette, lost probe before its reply, then upper anomalies in flight order. Keep the Furnace rework open.
 
-NEXT: Tom reviews the chamber section. First proposed trial: one 60 km thunderhead beside the pit, carried over the rim by the inflow.
+NEXT: Tom reviews the continuous thunderhead and spill (stimming-i3b4) at −282, −320 and −390 km. The high rain curtain and satellite vortices await his pick.
