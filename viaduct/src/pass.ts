@@ -49,7 +49,6 @@ export function build(): PassScene {
 // Seeded random keeps the scene the same on every load.
 let seed = 4242;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const range = (a: number, b: number) => a + (b - a) * rnd();
 
 const scene = new THREE.Scene();
 // Orbs: soft glows the post chain draws round the brightest lamps.
@@ -384,9 +383,13 @@ function ground0(x: number, z: number) {
   // A flat floor and steep walls that steepen toward the rim.
   if (a < W_G) y = FLOOR + (DECK - 6 - FLOOR) * Math.pow(a / W_G, 2.1);
   else {
-    // The far side levels out under the peaks; the near side climbs.
+    // Foothills rise behind the shed and bury the ridge bases.
     const d = a - W_G;
-    y = DECK - 6 + (u < 0 ? 45 * (1 - Math.exp(-d / 80)) + 0.012 * d : 80 * (1 - Math.exp(-d / 90)) + 0.05 * d);
+    if (u < 0) {
+      const hill = fbm(x * 0.003, z * 0.004);
+      const rise = Math.min(1, d / 540);
+      y = DECK - 6 + 45 * (1 - Math.exp(-d / 80)) + rise * (hill * 180 - 46);
+    } else y = DECK - 6 + 80 * (1 - Math.exp(-d / 90)) + 0.05 * d;
   }
   // Rough rock everywhere but the deepest floor.
   const rough = (fbm(x * 0.006, z * 0.006) - 0.5) * 46 + (fbm(x * 0.02 + 5, z * 0.02) - 0.5) * 18;
@@ -554,45 +557,73 @@ if (steelParts.length) scene.add(new THREE.Mesh(mergeGeometries(steelParts)!, st
 }
 /* ---------- end span ---------- */
 
-/* Peaks: sawtooth rows of wedges behind the far shed. */
-// Crest points feed the spindrift.
+/* Peaks: three ridges across the far end of the gorge. */
 const crests: Vec3[] = [];
 {
-  // A wedge: a long ramp up to a crest, then a steep cliff down.
-  // dir 1 rises to the right; both planes lean back from the foot.
-  const tri: Vec3[] = [];
-  function wedge(x0: number, z: number, ramp: number, cliff: number, yLow: number, yCrest: number, yNext: number, dir: number, foot: number) {
-    const dz = 420, X = (x: number) => x0 + dir * x;
-    const L: Vec3 = [X(0), yLow, z], C: Vec3 = [X(ramp), yCrest, z], N: Vec3 = [X(ramp + cliff), yNext, z];
-    const fL: Vec3 = [X(-80), foot, z + dz], fC: Vec3 = [X(ramp + 60), foot, z + dz], fN: Vec3 = [X(ramp + cliff + 160), foot, z + dz];
-    tri.push(L, C, fC, L, fC, fL, C, N, fN, C, fN, fC);
-    crests.push(C);
-  }
-  function row(x0: number, x1: number, z: number, crest: number, width: number, dirs: number[]) {
-    let x = x0, i = 0, yLow = crest * 0.62;
-    while (x < x1) {
-      // Wedges near the line of view are narrower, so the rhythm reads.
-      const dir = dirs[i % dirs.length], ramp = width * (0.55 + rnd() * 0.9), cliff = width * (0.12 + rnd() * 0.12);
-      const yC = crest * (0.8 + rnd() * 0.35), yN = crest * (0.55 + rnd() * 0.15), zz = z - (i % 3) * 60;
-      if (dir > 0) wedge(x, zz, ramp, cliff, yLow, yC, yN, 1, 60);
-      else wedge(x + ramp + cliff, zz, ramp, cliff, yN, yC, yLow, -1, 60);
-      x += ramp + cliff - width * 0.15; yLow = yN; i++;
+  const pos: number[] = [], idx: number[] = [];
+  // The profile gives cross-valley offset and rise per metre of depth.
+  function ridge(depth: number, profile: Vec2[]) {
+    const across = 640, down = 36, start = pos.length / 3;
+    const phase = depth / 151;
+    let segment = 0;
+    for (let i = 0; i <= across; i++) {
+      const u = 2.4 * (i / across - 0.5);
+      while (u > profile[segment + 1][0]) segment++;
+      const [x0, h0] = profile[segment], [x1, h1] = profile[segment + 1];
+      const height = h0 + (h1 - h0) * (u - x0) / (x1 - x0);
+      const lean = (vnoise(u * 4, phase) - 0.5) * 0.17;
+      for (let j = 0; j <= down; j++) {
+        const t = j / down;
+        // Long folds split into narrow gullies below the crest.
+        const fold = fbm(u * 14 + t * 0.36, phase + t * 1.3);
+        const crag = fbm(u * 62 + fold * 1.4, phase + t * 5);
+        const relief = (fold - 0.5) * 0.105 + (crag - 0.5) * 0.046;
+        const y = 70 + (1 - t) * (80 + depth * (height * 0.88 + relief - 0.04 * t));
+        const x = (u + lean * t) * depth, d = depth * (1 - 0.28 * t);
+        // Align the range with the valley, not the world axes.
+        pos.push(x * 0.914 - d * 0.406, y, -d * 0.914 - x * 0.406);
+        if (i && j) {
+          const a = start + (i - 1) * (down + 1) + j - 1, b = a + down + 1;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+    }
+    // Anchor each plume to the highest sample around its summit.
+    const stride = (down + 1) * 3;
+    for (let i = 1; i < profile.length - 1; i++) {
+      const [u, h] = profile[i];
+      if (h <= Math.max(profile[i - 1][1], profile[i + 1][1])) continue;
+      const center = start * 3 + Math.round((u / 2.4 + 0.5) * across) * stride;
+      let tip = center;
+      for (let k = -5; k <= 5; k++) {
+        const p = center + k * stride;
+        if (pos[p + 1] > pos[tip + 1]) tip = p;
+      }
+      crests.push([pos[tip], pos[tip + 1], pos[tip + 2]]);
     }
   }
-  // Three rows: low and close, then higher and further back.
-  row(-3600, 1800, -2300, 470, 210, [1, 1, -1, 1, -1, 1, 1, -1]);
-  row(-4600, 2600, -3000, 720, 300, [1, -1, 1, 1, -1, 1]);
-  row(-5600, 3400, -3900, 1020, 420, [1, 1, -1, 1, 1, -1]);
-  // The wedges wind both ways; the shader picks the face that looks out.
-  const pos = new Float32Array(tri.length * 3);
-  tri.forEach((v, i) => pos.set(v, i * 3));
+  ridge(3900, [
+    [-1.2, .14], [-.78, .24], [-.54, .13], [-.41, .18], [-.34, .14],
+    [-.20, .23], [-.16, .21], [-.13, .245], [-.05, .13], [.04, .16],
+    [.11, .12], [.23, .26], [.26, .19], [.31, .22], [.44, .1],
+    [.64, .24], [.77, .15], [.91, .22], [1.2, .13],
+  ]);
+  ridge(2820, [
+    [-1.2, .12], [-.65, .16], [-.51, .21], [-.38, .08], [-.27, .15],
+    [-.24, .11], [-.16, .07], [-.12, .105], [-.06, .06], [.03, .13],
+    [.085, .18], [.17, .08], [.26, .135], [.35, .09], [.47, .22],
+    [.54, .13], [.59, .16], [.72, .07], [.88, .19], [1.2, .08],
+  ]);
+  ridge(1820, [
+    [-1.2, .15], [-.71, .1], [-.43, .155], [-.28, .06], [-.21, .08],
+    [-.09, .01], [.1, .035], [.21, .08], [.29, .065], [.4, .14],
+    [.55, .08], [.79, .2], [.95, .1], [1.2, .17],
+  ]);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
-  const n = g.attributes.normal;
-  for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-  const m = new THREE.Mesh(g, rock);
-  scene.add(m);
+  scene.add(new THREE.Mesh(g, rock));
 }
 
 /* ---------- train: a long freight with a plough ---------- */
