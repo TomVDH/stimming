@@ -4501,6 +4501,22 @@
    "name": "Dépanneur · depanneur-3 · D · Corner in fog"
   },
   {
+   "key": "depanneur-a@depanneur-4",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-4",
+   "label": "A",
+   "name": "Dépanneur · depanneur-4 · A · Vitrine MTL"
+  },
+  {
+   "key": "depanneur-d@depanneur-4",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-4",
+   "label": "D",
+   "name": "Dépanneur · depanneur-4 · D · Rue Saint-Henri"
+  },
+  {
    "key": "pop-brut-squares@lab",
    "toy": "pop",
    "kind": "lab",
