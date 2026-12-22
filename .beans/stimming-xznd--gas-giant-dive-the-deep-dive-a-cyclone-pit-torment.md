@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-12-22T06:00:56Z
+updated_at: 2026-12-22T06:16:01Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -28,9 +28,10 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 - [ ] Shear layer
 - [x] First Furnace and crush passes (stimming-c4mt, stimming-urrj)
 - [ ] Rework the final descent after Tom’s review: “still feels tepid and weird to be fair.”
-- [x] Wrong light: the Furnace lights the gas from below (stimming-c4mt)
-- [ ] Glyphs in the cracks
-- [ ] The murmuration
+- [ ] Wrong light: shafts rise from the floor in the upper decks (Tom’s pick, stimming-ai1u)
+- [x] The Furnace lights the deep gas from below (stimming-c4mt)
+- [ ] Glyphs in the cracks during shear, past the cyclone
+- [ ] The murmuration in the Shelves or Nave
 - [ ] Signs of life: motes, slick, gasbags, manta, shapes
 
 ## Deep layers first
@@ -49,4 +50,10 @@ Tom wants a parade piece. His latest verdict on the ending: “still feels tepid
 - Recording links and timing: `beans show stimming-urrj` and the Furnace sound proposal in docs/plans/gasgiant.md. The live mix still uses the existing recordings. Both renderers, reduced motion, orbit reset and all 14 Gas Giant tests passed. Root type check still reports unrelated shared JavaScript errors.
 - Pending separately: Shear winds, curved bolt channels and capsule inertia. The lost probe is a proposal in docs/plans/gasgiant.md. Frost redesign and performance work remain deferred.
 
-NEXT: Claude reviews the final descent in motion with Tom and agrees the next visual change before editing.
+## Current review: the chamber and the route to it (stimming-xu8f)
+
+[Flight order](../docs/plans/gasgiant.md#flight-order-entry-to-the-cyclone) · [Chamber section](../docs/plans/gasgiant-cyclone.svg) · [All layers](../docs/plans/gasgiant-deep-dive.svg). The numbered sights are proposals. The gold path is built. Nominal height to the outer floor is 103 km. The 208 km descent includes the throat.
+
+Review order: height landmark, rain and spilling crown, satellite vortices, curved bolt and silhouette, lost probe before its reply, then upper anomalies in flight order. Keep the Furnace rework open.
+
+NEXT: Tom reviews the chamber section. First proposed trial: one 60 km thunderhead beside the pit, carried over the rim by the inflow.

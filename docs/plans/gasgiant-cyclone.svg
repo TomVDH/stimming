@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1120 888" role="img" aria-labelledby="title desc">
+  <title id="title">Gas giant dive: the cyclone chamber</title>
+  <desc id="desc">Proposed landmarks along the current three-minute descent. The capsule drops from Indigo towards a 560 km wide hole. Rain blows sideways above a 60 km storm. Its crown spills into the pit. Two lights answer from below. A curved bolt reveals a shadow before the throat closes in.</desc>
+  <style>
+    svg { background: #fff; font: 14px Arial, sans-serif; font-variant-numeric: tabular-nums; }
+    text { fill: #26354b; }
+    .cap { font-size: 11px; font-weight: bold; letter-spacing: 1.5px; }
+    .small { font-size: 13px; fill: #51637a; }
+    .label { font-size: 12px; font-weight: bold; fill: #e7eaff; }
+    .tag { font-size: 15px; font-weight: bold; }
+    .time { font-weight: bold; fill: #995000; }
+    .pin { fill: #ffcf73; stroke: #241f46; stroke-width: 1.4px; }
+    .pin text { fill: #221d41; font-size: 12px; font-weight: bold; text-anchor: middle; stroke: none; }
+    .link { fill: #096858; text-decoration: underline; }
+    a:hover .link, a:focus .link { fill: #af4e13; }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#282447"/><stop offset=".42" stop-color="#565c94"/><stop offset="1" stop-color="#a0a5c4"/>
+    </linearGradient>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#454274"/><stop offset="1" stop-color="#161531"/>
+    </linearGradient>
+    <linearGradient id="pit" x2="0" y2="1">
+      <stop stop-color="#242045"/><stop offset="1" stop-color="#080921"/>
+    </linearGradient>
+    <linearGradient id="rain" x2=".25" y2="1">
+      <stop stop-color="#d4dcff" stop-opacity=".05"/><stop offset=".65" stop-color="#c3c9ea" stop-opacity=".58"/><stop offset="1" stop-color="#c3c9ea" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="panel"><rect x="30" y="96" width="1060" height="436" rx="6"/></clipPath>
+  </defs>
+  <text x="30" y="29" class="cap">GAS GIANT DIVE  /  11 OF 14</text>
+  <text x="29" y="66" font-size="30" font-weight="bold">The cyclone chamber</text>
+  <text x="1090" y="35" text-anchor="end" class="tag">−262 to −470 km  ·  3 min 08 s</text>
+  <text x="1090" y="65" text-anchor="end" class="small">Gold: current flight path. Cloud landmarks: proposals for review.</text>
+  <!-- Radius runs from 670 km on the left to zero at x=758. -->
+  <g clip-path="url(#panel)">
+    <rect x="30" y="96" width="1060" height="436" fill="url(#sky)"/>
+    <path fill="#151432" d="M30 96H1090V161Q1067 186 1045 173Q1004 208 951 181Q927 192 914 173Q885 203 840 178Q805 183 792 166Q747 198 701 180Q665 216 611 179Q589 192 569 177Q521 206 483 186Q455 201 425 180Q399 214 343 184Q316 207 284 187Q243 200 203 181Q180 211 150 189Q117 200 100 170L88 145L70 169Q56 187 30 174Z"/>
+    <path fill="#37365f" d="M30 173Q54 184 70 163Q56 196 30 190ZM105 169Q150 195 184 173Q213 190 247 179Q283 177 308 196Q287 208 257 193Q235 209 204 194Q186 220 145 201Q123 204 105 169ZM357 183Q395 195 418 171Q469 193 507 168Q543 187 568 177Q530 211 490 198Q445 220 418 194Q382 204 357 183ZM603 173Q667 195 706 167Q738 190 773 168Q738 205 700 189Q652 215 603 173ZM843 172Q887 190 908 161Q936 188 982 169Q1042 194 1090 148V185Q1056 205 1018 191Q986 216 951 188Q931 196 912 182Q872 207 843 172Z"/>
+    <path fill="url(#rain)" d="M119 185Q111 255 135 274L229 294Q146 252 158 191ZM155 188Q155 256 206 269L288 284Q181 248 192 188Z"/>
+    <path fill="none" stroke="url(#rain)" stroke-width="2" d="M120 193Q116 264 180 284T264 295M132 197Q125 262 187 280T290 291M169 197Q161 254 223 271T302 284M184 195Q177 242 227 263T314 274"/>
+    <path fill="#666a9e" d="M30 337Q74 298 140 331Q171 315 200 329Q271 304 312 323Q333 294 378 319Q416 304 452 329L478 337H30ZM1038 337Q1042 290 1090 301V337Z"/>
+    <!-- The far lip shows above the cut through the near wall. -->
+    <path fill="#555786" d="M478 337Q527 305 589 310Q624 284 681 303Q709 278 771 297Q804 276 856 296Q901 286 948 310Q1004 305 1038 337Z"/>
+    <path fill="none" stroke="#c4c5e9" stroke-width="3" opacity=".6" d="M511 330Q714 283 963 318M826 301Q909 306 932 316"/>
+    <path fill="url(#wall)" d="M30 337Q79 314 132 338Q167 322 204 331T299 328Q324 313 360 329Q415 315 478 337H1038Q1067 316 1090 330V532H30Z"/>
+    <path fill="url(#pit)" d="M478 337C573 354 677 422 688 512H828C839 422 943 354 1038 337Q762 298 478 337Z"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M483 338Q694 301 1033 336Q862 365 633 344T839 326" stroke="#9799d1" stroke-width="5"/>
+      <path d="M550 363Q795 411 969 363M600 393Q772 432 919 393M645 436Q775 469 872 436M677 475Q777 499 839 475" stroke="#514d84" stroke-width="7"/>
+      <path d="M554 364Q746 396 911 372M625 404Q760 425 890 403M666 449Q761 469 855 448" stroke="#7974a9" stroke-width="1.7"/>
+    </g>
+    <!-- A single 60 km plume sheds the sheet that passes the rim. -->
+    <path fill="#969bc6" d="M178 330Q209 313 200 298Q199 277 220 272Q194 253 210 245Q222 234 239 246Q268 224 297 251Q329 245 359 265Q411 285 449 280Q404 302 333 281Q308 268 282 278Q303 302 278 308Q284 324 310 333Z"/>
+    <path fill="#656496" d="M180 330Q206 316 209 299Q212 276 246 277Q213 259 243 252Q270 242 276 263Q311 252 338 272Q286 263 265 281Q297 297 257 304Q288 314 290 332Z"/>
+    <path fill="#bbbddd" d="M210 245Q233 227 239 246Q270 223 297 251Q325 245 359 265Q399 281 452 280Q394 293 352 268Q319 249 292 258Q265 238 239 253Q227 244 210 245Z"/>
+    <path fill="#a8acd7" d="M330 265C413 279 442 265 493 309S540 367 628 396C547 386 516 350 482 317S393 286 330 265Z"/>
+    <path fill="none" stroke="#c4c8e8" stroke-width="2" d="M360 270Q458 265 500 308T620 393M458 293C497 307 527 374 612 397S665 412 714 445M530 360Q567 401 642 410T722 476"/>
+    <g fill="#42426e" stroke="#b9bbe3" stroke-width="2">
+      <ellipse cx="384" cy="323" rx="23" ry="7"/><ellipse cx="426" cy="326" rx="10" ry="4"/>
+    </g>
+    <path fill="none" stroke="#d1d2f0" d="M365 325Q392 316 398 322T385 324M414 327Q464 318 485 335T530 354"/>
+    <path fill="none" stroke="#dedbff" stroke-width="2.4" stroke-linejoin="round" d="M944 357L907 379L911 370L854 397L860 390L803 404L785 415M874 388L882 399L850 410M909 377L934 374L941 380"/>
+    <path fill="#0b0c25" d="M805 373Q824 381 843 410Q824 398 821 392Q807 393 792 384Z"/>
+    <g fill="#fff4be"><circle cx="738" cy="379" r="2"/><circle cx="746" cy="380" r="1.6"/></g>
+    <g stroke="#fff" stroke-width="1" opacity=".7" fill="none">
+      <path d="M54 172H68M61 172V337M54 337H68M310 241H322M316 241V337M310 337H322"/>
+      <path d="M478 241V255M478 248H1038M1038 241V255M688 503V517M688 510H828M828 503V517"/>
+      <path stroke-dasharray="3 5" d="M478 255V334M1038 255V334M758 169V493"/>
+    </g>
+    <g class="label">
+      <text x="64" y="126" class="label">INDIGO  /  −262 km</text>
+      <text x="72" y="287" class="label">~103 km</text>
+      <text x="324" y="304" class="label">60 km</text>
+      <text x="758" y="236" text-anchor="middle" class="label">560 km across the rim</text>
+      <text x="758" y="496" text-anchor="middle" class="label">140 km</text>
+      <text x="1060" y="511" text-anchor="end" class="label">LAST DECK  /  −470 km</text>
+    </g>
+    <g fill="none" stroke="#ffce75" stroke-width="2.6" stroke-linecap="round">
+      <path d="M88 172C88 202 144 216 212 242"/>
+      <path stroke-dasharray="5 5" d="M212 242C342 283 465 287 480 306S585 341 657 391Q713 428 718 462V509"/>
+      <path d="M711 501L718 509L725 501"/>
+    </g>
+    <g class="pin">
+      <circle cx="88" cy="172" r="11"/><text x="88" y="176">1</text>
+      <circle cx="124" cy="204" r="11"/><text x="124" y="208">2</text>
+      <circle cx="212" cy="242" r="11"/><text x="212" y="246">3</text>
+      <circle cx="359" cy="281" r="11"/><text x="359" y="285">4</text>
+      <circle cx="480" cy="306" r="11"/><text x="480" y="310">5</text>
+      <circle cx="587" cy="345" r="11"/><text x="587" y="349">6</text>
+      <circle cx="657" cy="391" r="11"/><text x="657" y="395">7</text>
+    </g>
+    <text x="65" y="401" fill="#e0ddff" class="label">01:49–02:45  /  56 s on a fixed bearing</text>
+    <text x="65" y="425" class="label">02:45–03:27  /  42 s turning towards the rim</text>
+    <text x="65" y="449" class="label">03:27–04:18  /  51 s alongside the wall</text>
+    <text x="65" y="473" class="label">04:18–04:57  /  39 s into the throat</text>
+  </g>
+  <text x="30" y="555" class="small">Radial section · vertical scale ×1.6 · the spiral is unfolded here. The capsule clears the rim about 19 km above the nominal cloud floor.</text>
+  <text x="30" y="593" class="cap">PROPOSED SIGHTS  /  SELECT A DEPTH TO OPEN THE CURRENT BUILD</text>
+  <g transform="translate(30 628)">
+    <text class="time">1 · 1:49</text>
+    <a href="../../gasgiant/?dev&amp;alt=-262"><text x="79" class="link">−262 km</text></a>
+    <text x="163" class="tag">Rain that never lands</text>
+    <text y="21" class="small">A curtain falls for tens of kilometres, then blows sideways into open air.</text>
+    <text y="56" class="time">2 · 2:14</text>
+    <a href="../../gasgiant/?dev&amp;alt=-282"><text x="79" y="56" class="link">−282 km</text></a>
+    <text x="163" y="56" class="tag">A storm for scale</text>
+    <text y="77" class="small">An entire upper void could fit below its crown. The pit dwarfs it.</text>
+    <text y="112" class="time">3 · 2:45</text>
+    <a href="../../gasgiant/?dev&amp;alt=-306"><text x="79" y="112" class="link">−306 km</text></a>
+    <text x="163" y="112" class="tag">Satellite vortices</text>
+    <text y="133" class="small">A flash reveals two smaller spirals. One unravels over the edge.</text>
+    <text y="168" class="time">4 · 3:12</text>
+    <a href="../../gasgiant/?dev&amp;alt=-330"><text x="79" y="168" class="link">−330 km</text></a>
+    <text x="163" y="168" class="tag">A cloud waterfall</text>
+    <text y="189" class="small">The torn crown pours over the lip and splits around a ridge.</text>
+  </g>
+  <g transform="translate(578 628)">
+    <text class="time">5 · 3:27</text>
+    <a href="../../gasgiant/?dev&amp;alt=-346"><text x="79" class="link">−346 km</text></a>
+    <text x="163" class="tag">The reply</text>
+    <text y="21" class="small">Two glints below repeat the lost probe’s signal. Then silence.</text>
+    <text y="56" class="time">6 · 3:50</text>
+    <a href="../../gasgiant/?dev&amp;alt=-370"><text x="79" y="56" class="link">−370 km</text></a>
+    <text x="163" y="56" class="tag">A break in the lightning</text>
+    <text y="77" class="small">A shape interrupts a curved bolt. The hull rings a few seconds later.</text>
+    <text y="112" class="time">7 · 4:18</text>
+    <a href="../../gasgiant/?dev&amp;alt=-399"><text x="79" y="112" class="link">−399 km</text></a>
+    <text x="163" y="112" class="tag">The underside</text>
+    <text y="133" class="small">The falling sheet passes overhead. One last strand, then an empty throat.</text>
+    <text y="168" class="time">4:57</text>
+    <a href="../../gasgiant/?dev&amp;alt=-470"><text x="79" y="168" class="link">−470 km</text></a>
+    <text x="163" y="168" class="tag">Last deck</text>
+    <text y="189" class="small">The capsule enters the next cloud bank 40 km off the axis.</text>
+  </g>
+  <path stroke="#cbd4df" d="M30 839H1090"/>
+  <text x="30" y="865" class="small">Times from the cabin, holding Space at 1×</text>
+  <a href="gasgiant-deep-dive.svg"><text x="1090" y="865" text-anchor="end" class="link">View all 14 layers →</text></a>
+</svg>

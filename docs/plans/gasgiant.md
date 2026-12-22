@@ -10,23 +10,51 @@ Tom approved the plan on 2026-11-23. The MVP is in the build.
 Tom wants four parade pieces at XXL and up. This one is the deepest fall on the shelf: a cinematic scene at Railgun scale, cut first to one finished hero moment in the Lab, as Volcano was.
 The full toy runs from orbit through the dark into the Furnace. The MVP was the plunge from the cloud tops to the dark.
 
-## Descent proposal: the other probe
+## Flight order: entry to the cyclone
 
-Status: ideas for review. The first crack at −70 km is live. See the [current descent](gasgiant-deep-dive.svg).
+Status: active · `stimming-xznd` / `stimming-xu8f` · [Full descent](gasgiant-deep-dive.svg) · [Cyclone cross-section](gasgiant-cyclone.svg)
 
-Let the same light mean three different things: company, loss, then doubt. Keep the view in the seat. A player looking elsewhere can miss the other probe entirely.
+Times start in the cabin at +260 km, holding Space at 1×. **Planned** means an open item in the epic. **Proposed** means a treatment for review, including exact placement. The three horror picks come from `stimming-ai1u`, “The deep dive plan”. The numbered sections below the sound proposal are historical sketches where they differ from this route.
 
-| Where | What changes in the air | What reaches the seat |
+| Time · altitude | In the build | Planned or proposed, in order |
 |---|---|---|
-| Entry, +190 to +55 km | A second probe falls ahead, a pinprick with two short glints and a long pause. As our plasma clears, its trail hooks sideways. Three orange fragments take different paths. The last one lights a cloud from inside and goes out. | A faint warm reflection travels across the seal. The breakup is too far away to hear. |
-| Upper void and hail, 0 to −80 km | Long shafts break into bright segments as rain curtains cross them. Below the funnels the rain thickens into tumbling, half-melted ice. | A scatter of small knocks, one dry tick, then the first hairline. Let the tick land in a gap in the wind. |
-| Water, shelves and Veil, −80 to −158 km | A violet flash shows the underside of a shelf. The next sheet slides the other way. Its trailing edge stretches into translucent ribbons. | The same wind pushes drops sideways, stalls them and reverses them. A flash picks out the new fork in the glass. |
-| Nave and Indigo, −158 to −262 km | An uninterrupted view between vertical plumes. A shadow crosses two plumes in succession, too far apart to belong to anything familiar. The last rising curls bend back down into Indigo. | A long quiet interval. The first distant thunder arrives after the shadow is gone. |
-| Cyclone, −262 to −470 km | During the straight approach a discharge runs along the far wall, briefly exposing smaller spirals inside it. After the near rim slips beneath the window, two small lights answer from below, with the lost probe's timing. Once. | Reflected light crawls along the fracture. The answering lights cast no reflection. |
-| Last deck and Abyss, −470 to −540 km | Wind tears the spiral into horizontal sheets. Beyond them a red glow gathers. | The fittings keep rattling after the view goes still. |
-| Furnace, −540 to −640 km (built) | Luminous gas rises in arches. Three translucent forms cross the updrafts. | Light fills the cracks. The pane parts, exposing the whole view. Whiteout and a silent return to orbit. |
+| 0:00 · +260 to +40 | Ring shadow, stationary probe, cut to the cabin, entry plasma | **Proposed: the lost probe.** At +190 km a distant light blinks twice, pauses, repeats. When our plasma clears below +110 km its trail hooks sideways. Three fragments part. By +55 km the last lights a cloud from inside and goes out. One warm glint on the seal. Too far away to hear. |
+| 0:24 · +40 to +22 · Haze | Thin teal layers, crowns against the horizon | **Proposed:** let the scorch trail vanish behind a drifting crown. Leave the rest of the view quiet. |
+| 0:28 · +22 to 0 · Ammonia | Whiteout and a downdraft | **Proposed:** hold the whiteout as a clean break. The first thing to emerge is the top of a funnel. |
+| 0:37 · 0 to −58 · Upper void | Fourteen twisters, long shafts, crossed winds and rain | **Planned: wrong light.** Near the brown floor, a few shafts briefly rise through gaps from below. **Proposed:** rain cuts the ordinary shafts into moving segments first. Show the reversal in the shadow on one funnel. |
+| 0:49 · −58 to −68 · Brown | Downdraft and scattered holes | **Proposed:** slush starts tumbling past the gaps. A few dry knocks inside the hull. |
+| 0:52 · −68 to −80 · Mushball fall | Slush hail, first hairline at −70 km | **Planned: rising motes.** A handful move against the hail. **Proposed:** one close tick at the lower seal as the wind drops. |
+| 0:55 · −80 to −112 · Water | Violet lightning in closing banks | **Planned: a slick on the pane.** A flash shows a film moving across the runs. Let it slip off the edge before the next deck. |
+| 1:07 · −112 to −140 · Shelves | Opposing sheets, second crack near −136 km | **Planned: drifting gasbags.** Reveal the same trailing filaments through two staggered gaps. **Proposed:** the sheet tears into ribbons. Droplets stall and reverse with it. |
+| 1:14 · −140 to −158 · Veil | Crosswinds part the folds | **Proposed:** a dark interval. Only a few motes escape the last fold. |
+| 1:21 · −158 to −230 · Nave | Shafts between plumes, open aisle into Indigo | **Planned: murmuration and manta.** **Proposed:** connect them. The motes gather into a vast winged shape. Its shadow crosses two separated columns. It turns its head towards the capsule, then disperses. One sighting, no close-up. |
+| 1:36 · −230 to −262 · Indigo | Turning downdraft, flash, third crack near −231 km | **Proposed:** the last thunder reaches the seat after the shadow goes. The plumes fold down and hide the horizon until the ceiling parts. |
 
-First trial: the distant probe during entry. Check that its two glints read against the bright deck and its breakup fits between the end of our plasma and the first whiteout. Keep the same cloud texture, lighting and wind across each boundary. Change the direction and scale of motion before changing the colour.
+### The cyclone chamber · 1:49 to 4:57
+
+The 208 km descent includes the pit. Outside it the nominal floor is near −365 km, about 103 km below Indigo. Hanging rolls and ridges narrow that gap locally. The capsule crosses the **radius** of the rim near −346 km, still above the nominal lip. Keep the 560 km opening clear. It must read as a hole in a continuous deck. Use one near landmark and its distant counterpart to show how high the ceiling is.
+
+| Time · altitude | Flight today | Proposed scene |
+|---|---|---|
+| 1:49 · −262 | Axis 670 km ahead. Straight descent. | **Rain that never lands.** A long curtain falls from a hanging roll on the left. Halfway to the floor the wind strips it sideways. Leave a visible gap under its torn ends. |
+| 2:14 · −282 | The rim grows on a fixed bearing. | **A storm for scale.** A broad thunderhead rises 60 km from the outer deck, as tall as the entire upper void. Its crown flattens and streams towards the pit. We pass the crown. The far lip hardly moves. |
+| 2:45 · −306 | The current begins to turn the capsule. | **Satellite vortices.** Two unequal whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash picks out both. The smaller one stretches into a ribbon and disappears over the edge. |
+| 3:12 · −330 | The near rim rises across the port. | **A cloud waterfall.** Follow the thunderhead's torn crown to the lip. A broad sheet pours into the dark, splits around a ridge and vanishes below our sightline. The far side stays visible above it. |
+| 3:27 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
+| 3:50 · −370 | Near discharges light the folds. Thunder rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
+| 4:18 · −399 to −470 | The axis draws close. The throat narrows to 140 km. | **The underside.** Look back across the same falling sheet from below. Its strands race upwards past the port as the capsule drops. Lose the ceiling, then the far wall, then the last strand. Leave the throat empty. |
+
+### Trial order
+
+1. **Height first.** From [the reveal](../../gasgiant/?dev&alt=-262), judge the single 60 km thunderhead against the ceiling and rim. Its crown should pass the seat before [capture](../../gasgiant/?dev&alt=-306). Keep the axis visible on a narrow screen.
+2. **Follow that cloud.** Add the high curtain, then carry the torn crown over [the lip](../../gasgiant/?dev&alt=-330) and down the wall. Check each pass in isolation. Add the small vortices only if the rim still reads at a glance.
+3. **Light the wall.** Curved channels first, then one silhouette. Keep the far flash silent and the near clap delayed. The shadow must work without an extra flash.
+4. **Set up the reply.** Trial the entry probe before the two lights in the pit. Then review the upper-deck anomalies in flight order. Keep each event tied to its depth and the same cloud on a reverse glide. A pause or slider scrub must not retrigger a one-off sound.
+5. **Capsule response follows the deep layers.** Couple yaw, roll, delayed head movement, loose fittings, droplets and hull shocks to the same forces. Revisit frost separately. Keep the view steady under reduced motion.
+
+**Beyond the pit:** shear winds, script-like branches in the fractures and lingering rattle belong after −470 km. The rising red light below −500 km and the three translucent forms in the Furnace are built. They are separate from the upper shafts and the Nave sighting. The ending still needs rework.
+
+**Earlier ideas, unselected:** the eye of lights, repeated bolt symbol, breathing floor, shadow in the shafts, growth that tracks the pointer, second reflection and last sunlight. The original Gyre, Salt, Lightning nest and Stairs occupy the same depths as the current pit. Retain their feeder bands, channels and terraces as references, not additional layers.
 
 ## Furnace sound proposal: listen from inside the hull
 

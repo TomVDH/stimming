@@ -12,6 +12,8 @@
     .built { fill: #08755d; }
     .planned { fill: #9b490b; }
     .partial { fill: #6040ae; }
+    .link { fill: #096858; font-weight: bold; text-decoration: underline; }
+    a:hover .link, a:focus .link { fill: #af4e13; }
     .th { font-size: 14px; font-weight: 600; }
     .c-blue   { --bg: #E6F1FB; --line: #378ADD; --t: #0C447C; }
     .c-gray   { --bg: #F1EFE8; --line: #888780; --t: #444441; }
@@ -168,6 +170,8 @@
   <path d="M408 197 L432 197 L423 283 L417 283 Z" fill="#7F77DD" opacity="0.75"/>
   <path d="M493 197 L517 197 L508 283 L502 283 Z" fill="#7F77DD" opacity="0.75"/>
   <path d="M578 197 L602 197 L593 283 L587 283 Z" fill="#7F77DD" opacity="0.75"/>
+  <path d="M446 285L441 229L464 285ZM471 285L474 248L482 285Z" fill="#efad55" opacity=".5"/>
+  <path d="M455 279L449 247M446 254L449 247L454 252" stroke="#995000" stroke-width="1.4" fill="none"/>
   <g id="veil-nave-indigo">
     <g fill="#aa8ccc">
       <path d="M362 433 Q420 431 486 443 Q423 438 362 449Z"/>
@@ -194,6 +198,8 @@
   <g id="ultra-cyclone">
     <path d="M363 558H378Q377 576 363 569Z M414 558H635V574Q625 581 612 573Q595 594 578 574Q553 580 535 568Q512 573 493 566Q466 584 447 571Q423 580 414 558Z" fill="#363563"/>
     <path d="M362 637Q381 630 412 637T494 634T574 636Q601 630 636 637V779H362Z" fill="#615e9c"/>
+    <path d="M433 574Q433 596 454 600L490 608Q452 595 451 574Z" fill="#8884bd" opacity=".5"/>
+    <path d="M364 637Q380 625 369 615Q357 605 381 603Q394 606 401 616Q420 619 430 631Q399 621 390 622L391 637Z" fill="#8580b7"/>
     <path d="M392 637Q502 617 608 637Q520 668 516 779H480Q473 670 392 637Z" fill="#171637"/>
     <g fill="none" stroke="#9a99ce" stroke-width="4">
       <path d="M366 640C421 613 625 627 601 641S392 657 410 642S566 632 560 645"/>
@@ -246,6 +252,8 @@
     <text x="684" y="170">Volumetric banks and downdraft</text>
     <use href="#built" x="666" y="211"/>
     <text x="684" y="215">Funnels and shafts of light</text>
+    <use href="#planned" x="666" y="269"/>
+    <text class="planned" x="684" y="273">Light rises from the brown floor</text>
     <use href="#built" x="666" y="297.5"/>
     <text x="684" y="302">Cavities below the funnel floor</text>
     <use href="#built" x="666" y="322"/>
@@ -284,6 +292,8 @@
     <text x="684" y="658">Flashes light the folds from within.</text>
     <text x="684" y="677">The hull rings after each nearby clap.</text>
     <text x="684" y="718">Two glints echo the lost probe’s signal.</text>
+    <text class="planned" x="684" y="753">Proposed: rain, a high storm and a spill</text>
+    <a href="gasgiant-cyclone.svg"><text class="link" x="684" y="772">Explore the cyclone chamber →</text></a>
     <text x="684" y="889">The frame buckles at 770 and 870 bar.</text>
     <text x="684" y="906">The seal glows. Glass parts from the right.</text>
     <text x="684" y="923">Whiteout gives way to orbit after 4.8 s.</text>
@@ -292,12 +302,12 @@
     <text x="684" y="343">Planned: rising motes</text>
     <text x="684" y="382">Planned: a slick on the glass</text>
     <text x="684" y="423">Planned: drifting gasbags</text>
-    <text x="684" y="493">Planned: a manta among the columns</text>
+    <text x="684" y="493">Planned: a murmuration and a manta</text>
     <text x="684" y="735">Planned: shapes in the lightning</text>
   </g>
   <path d="M100 780H640" stroke="#08755d" stroke-width="2"/>
   <path d="M40 943H944" stroke="#cbd4df"/>
   <text class="note" x="40" y="962">Times start in the cabin at +260 km with Space held at 1×. Depths are not to scale.</text>
   <text class="life" x="660" y="962">Pink marks planned signs of life.</text>
-  <text class="note" x="40" y="980">Also open: capsule inertia, the murmuration, glyphs in the cracks and recorded sound cues.</text>
+  <text class="note" x="40" y="980">After the pit: glyphs in the cracks. Also open: capsule inertia, frost and recorded sound cues.</text>
 </svg>
