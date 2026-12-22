@@ -31,6 +31,8 @@ WebGL2, Three.js 0.170.0, GSAP 3.13.0. No post passes.
 
 `src/main.ts` runs the camera, input and film. `panel.ts` projects the meshes. `gallery.ts` builds the frame and lighting. `reader.ts` reads the handoff texts.
 
+`gallery.css` sets the reader and index in EB Garamond on `parchment.webp`. The paper has a transparent deckle edge. The inverted orb from the film separates each scene's proverbs from the commentary. The two Latin WOFF2 files are local to this toy. Licence: `dwaasheid/OFL.txt`.
+
 The ignored `paint/` is required. Use Python 3.12 and the handoff requirements. Pin `torch==2.8.0` for `torch.jit.load` and `opencv-python-headless==4.11.0.86` for the writer flags. Follow `HANDOFF.md` to install the verified models and run the baseline. Use a separate detail work directory containing `dims.json`, `full.npy.raw`, `half.png`, `sam/` and `models/` from the baseline. Run from the worktree:
 
 ```sh
@@ -74,6 +76,8 @@ Tom supplied the scan of Pieter Bruegel the Elder's *Netherlandish Proverbs*, th
 2026-12-22: the Mac rebuild had zero measured shift at 1600 px. Compared to `site-original/`, 105 of 108 file hashes changed. All 99 cutouts had pixel differences, 43 changed size. Mean absolute background error was 1.49/255. The atlas grew from 3884 to 4092 rows. JSON changed only in atlas placement (99), boxes (43), thickness (23) and depth (15). All 122 proverb entries, 10 chapters and 6 trails survived.
 
 Inspected coverage and cutout sheets, front, side, candle, blue cloak and the first five. Checked all 99 headings at 1000 and 390 px. Checked layouts in browser frames at 1280 × 800, 375 × 812 and 812 × 375. Local review sheets: `paint/review/`. Test the toy with `node_modules/.bin/tsc --noEmit -p dwaasheid/tsconfig.json`.
+
+Checked all 99 parchment entries for horizontal overflow at those three frame sizes. [Compare the first five readers](../qa/dwaasheid-parchment.jpg) with the same figures and lights.
 
 ## Known issues
 
