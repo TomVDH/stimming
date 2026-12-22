@@ -605,7 +605,8 @@ const vec2 PIT_ENTRY = vec2(${cycloneTrack(PIT_TOP).centre.join(',')});
 // Flare out from the downdraft before a low ray can hit the near roof.
 float pitLift(vec2 q) {
   float x = clamp((length(q+PIT_ENTRY)-12.0)/810.0,0.0,1.0);
-  return PIT_RISE*x*(2.0-x)*smoothstep(244.0,260.0,-uCam.y);
+  // Set the underside in place while the lip still hides it.
+  return PIT_RISE*x*(2.0-x)*smoothstep(230.0,238.0,-uCam.y);
 }
 // Keep the deck's lighting coordinates through the raised underside.
 float pitHeight(vec3 p, float h) {
@@ -1586,7 +1587,7 @@ void main() {
   // Rays stop at the zone's floor: nothing under it shows from this zone.
   vec2 hT = sphereHit(ro, rd, R + TOP), hB = sphereHit(ro, rd, R + max(BOT, ZLO));
   // @seg pit
-  if (camH < -244.0) hT = sphereHit(ro,rd,R+PIT_RISE-155.0);
+  if (camH < -230.0) hT = sphereHit(ro,rd,R+PIT_RISE-155.0);
   // @end
   float t0 = camH > TOP ? hT.x : 0.0;
   float t1 = hB.x > 0.0 && hB.x < 1e8 ? hB.x : hT.y;
@@ -1599,7 +1600,7 @@ void main() {
   // A ray that the window cuts ends in fog; one that leaves through the top sees the sky.
   float reach = mix(4800.0, uWin, air);
   // @seg pit
-  float chamberView = smoothstep(250.0,268.0,-camH)*smoothstep(-475.0,-441.0,camH);
+  float chamberView = smoothstep(218.0,230.0,-camH)*smoothstep(-475.0,-441.0,camH);
   vec3 pitSun = deepLight(vec3(0.0,1.0,0.0));
   float litGas = 0.0;
   reach += 3200.0*chamberView;
