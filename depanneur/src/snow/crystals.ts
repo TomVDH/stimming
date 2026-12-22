@@ -81,8 +81,9 @@ export function crystals(snow: Snow, sites: Site[]) {
     return {
       site, rank: rand(4), high, lip: roof && site.z > site.x,
       threshold: high ? .09 + .52 * patch + .51 * rand(5) : .045 + rand(5) * 1.6,
-      life: high ? 1.05 + .92 * rand(6) : .55 + .8 * rand(6),
-      drift: .22 + .42 * rand(7), rise: high ? (roof ? .27 : .21) + .92 * rand(8) : .08 + .26 * rand(8),
+      life: high ? 1.72 + .96 * rand(6) : .65 + .8 * rand(6),
+      drift: .18 + .25 * rand(7), rise: high ? .045 + .068 * rand(8) : .02 + .045 * rand(8),
+      fall: high ? (roof ? .86 : .54) + .58 * rand(11) : 0,
       delay: 1.18 * patch + .31 * rand(9), curl: rand(10) * 2 - 1,
       age: -1, ready: true, base: 0, strength: 1, wait: 0, lift: 1,
     };
@@ -129,19 +130,18 @@ export function crystals(snow: Snow, sites: Site[]) {
         if (grain.age >= 0) {
           grain.age += dt;
           const t = Math.min(1, grain.age / life);
-          const carry = dt * grain.drift * (.3 + .7 * t) * (grain.high ? 1.45 * drag : 1);
+          const phase = t * (10 + grain.curl * 3) + grain.curl * 4;
+          const turn = Math.sin(phase);
+          const carry = dt * grain.drift * drag * (.86 - .38 * t + .2 * turn);
           at[k] += wx * carry;
           // The front parapet turns the wind along its lip.
           at[k + 2] += (grain.lip ? Math.abs(wz) * .24 : wz) * carry;
-          let rise = grain.rise;
-          if (grain.high) {
-            const turn = Math.sin(t * 7 + grain.curl * 3);
-            at[k + 2] += dt * (.34 * grain.curl + .29 * turn);
-            rise *= grain.lift * (1 + .13 * turn);
-            flight[i] = Math.min(1, t * 9) * (.82 + .18 * turn);
-          }
-          at[k + 1] = grain.base + 4 * rise * t * (1 - t);
-          at[k + 3] = 1 - t * t;
+          if (grain.high) at[k + 2] += dt * (.16 * grain.curl + .48 * turn);
+          // The eddy carries powder sideways before it sinks past the lip.
+          const curl = Math.sin(Math.PI * t) * (1 + .42 * Math.cos(phase));
+          at[k + 1] = grain.base + grain.rise * grain.lift * curl - grain.fall * t * t;
+          flight[i] = .84 + .16 * turn;
+          at[k + 3] = 1 - t ** 3;
           if (t >= 1) {
             grain.age = -1; grain.strength = 0;
             if (grain.high) { grain.ready = true; grain.wait = 0; }
