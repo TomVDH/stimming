@@ -86,6 +86,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/stairs.ts` | The curved iron stair, the neighbours' straight flights and the iron balconies. A landing opens on the side of its flight. |
 | `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Reduced motion holds the first warm frame. |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
+| `src/scene/sills.ts` | The flat's cat, reading lamp, books, radio, hanging basket and kitchen herbs |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
 | `src/scene/cars.ts`, `loft.ts` | Three parked car shapes with grilles, lamps, rear plates and snow on the glass rims and bumpers. Smooth skins from rows of points. |
 | `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, mailboxes and panelled doors. The panes share a sheet of curtains and blinds. |
@@ -126,6 +127,8 @@ Spilled snow stands at most 0.16 m over the snow that fell there; more snow spre
 
 The flat's windows are Sonder's light rooms (`makeRooms().lite`): one flat pane a window, and the shader draws the room behind it. The corner room is one box behind three windows on two streets. `planRooms` (`megacity/vancouver.js`) turns the rooms of `src/scene/flat.ts` into the shader's plan. The modules load after the street starts, then the lamps come up over 1.4 s. `rooms.ts` loads them by path: the strict type check fails on their code.
 
+The divided sashes stand 21 cm in front of the room planes. The objects on the inner sills are meshes in that gap. They move against the curtains as the eye moves. The reading lamp's shade follows the corner room's level and the glass's light setting.
+
 ## Sound
 
 None.
@@ -165,7 +168,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 ## Known issues
 
 - The people stand still.
-- The flat's rooms are bare: walls, a lamp, curtains, a blind and a TV's glow. Tom keeps the light rooms (2026-12-20: "Keep light rooms"). Furniture needs the full rooms; a person also needs their figures.
+- Beyond the dressed sills, the light rooms draw walls, a lamp, curtains, blinds and a TV's glow. Furniture deeper inside needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 
 ## Legacy build

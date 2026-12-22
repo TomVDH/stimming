@@ -1,8 +1,9 @@
 // The corner building above the shop: brick, deep windows, a bracketed cornice, the flat's door and stair.
 // HOUSE in measures.ts holds its outer size.
-import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, PlaneGeometry, Shape, Vector2, type Group, type Material, type Mesh } from 'three/webgpu';
+import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, PlaneGeometry, Shape, SphereGeometry, Vector2, type Group, type Material, type Mesh } from 'three/webgpu';
 import { CUT, FLUE, FRONT, HOUSE, STAIR } from '../measures.ts';
-import { GLASS, OPENINGS, type Opening } from './flat.ts';
+import { GLASS, OPENINGS, SASH, type Opening } from './flat.ts';
+import { dressSill } from './sills.ts';
 import { M, box, icicles, live, matte, put, type Span } from './kit.ts';
 import { stone } from './houses.ts';
 import { BRICK } from './brick.ts';
@@ -11,7 +12,7 @@ import { snowCap } from './loft.ts';
 
 const { side: S, h: H, floor2: F } = HOUSE;
 /** The wall's depth round a window, in metres. */
-const REVEAL = 0.22;
+const REVEAL = GLASS + .02;
 const wall = BRICK.shop, tin = matte(0.36, 0.045, 160, 0.6), sash = matte(0.6, 0.02, 90, 0.6);
 
 /** The glass of one opening. Its frame: x from the left edge, y from the flat's floor, z out. */
@@ -44,28 +45,40 @@ function skin(g: Group, x0: number, x1: number, list: Opening[]) {
 /** The stone, the wood and the glass of one opening. */
 function fit(g: Group, open: Opening): Pane {
   const { x, w, y: [y0, y1], door } = open, a = x - w / 2, b = x + w / 2, foot = door ? F + 0.95 : y0;
-  const wood = (p: Span, q: Span, out: number, mat: Material = sash) => box(g, mat, p, q, [-REVEAL, out - GLASS]);
+  const wood = (p: Span, q: Span, out: number, mat: Material = sash) => box(g, mat, p, q, [-SASH, out - SASH]);
   // The stone over it, with a drip edge that holds a little snow.
   box(g, stone, [a - 0.14, b + 0.14], [y1, y1 + 0.2], [-0.06, 0.03]);
+  box(g, M.frame, [x - .098, x + .098], [y1 - .018, y1 + .2], [0, .055]);
+  box(g, stone, [a - .1, b + .1], [y1 - .028, y1 + .01], [-.06, .045]);
   box(g, stone, [a - 0.17, b + 0.17], [y1 + 0.2, y1 + 0.25], [-0.06, 0.07]);
   cap(g, [a - 0.16, b + 0.16], y1 + 0.25, [0, 0.065], 0.035);
-  wood([a, a + 0.055], [y0, y1], 0.1); wood([b - 0.055, b], [y0, y1], 0.1); wood([a, b], [y1 - 0.07, y1], 0.1);
+  for (const p of [a, b - .055]) box(g, sash, [p, p + .055], [y0, y1], [-REVEAL, .1 - SASH]);
+  box(g, sash, [a + .055, b - .055], [y1 - .07, y1], [-REVEAL, .1 - SASH]);
   if (door) {
     // A panelled door with glass over it.
-    wood([a + 0.055, b - 0.055], [y0, foot], 0.05, M.paint);
+    box(g, M.paint, [a + .055, b - .055], [y0, foot], [-REVEAL, .05 - SASH]);
     for (const s of [0, 1]) wood([a + 0.13 + s * 0.37, a + 0.44 + s * 0.37], [y0 + 0.14, foot - 0.12], 0.07, M.paint);
     for (const p of [a + 0.055, b - 0.145]) wood([p, p + 0.09], [foot, 5.5], 0.05, M.paint);
     wood([a + 0.055, b - 0.055], [5.42, 5.56], 0.07, M.paint);
-    put(g, new CylinderGeometry(0.02, 0.02, 0.12, 8), M.trim, b - 0.11, y0 + 0.88, 0.09 - GLASS);
+    for (const p of [x - .13, x + .13]) wood([p - .012, p + .012], [5.56, y1 - .07], .04);
+    wood([x - .014, x + .014], [foot, 5.42], .04, M.paint);
+    box(g, M.trim, [b - .14, b - .071], [y0 + .82, y0 + 1.05], [-.155, -.139]);
+    put(g, new SphereGeometry(.036, 10, 7), M.trim, b - .106, y0 + .87, -.11);
+    box(g, M.iron, [x - .16, x + .16], [foot - .175, foot - .106], [-.135, -.117]);
+    box(g, M.trim, [x - .148, x + .148], [foot - .148, foot - .108], [-.121, -.11]);
     box(g, stone, [a - 0.1, b + 0.1], [F - 0.02, y0], [-REVEAL, 0.06]);
   } else {
     // The upper sash stands in front of the lower one.
     const mid = (y0 + y1) / 2;
+    // Three lights above one clear lower sash.
+    for (const p of [x - .135, x + .135]) wood([p - .011, p + .011], [mid, y1 - .07], .042);
     for (const p of [a + 0.055, b - 0.095]) { wood([p, p + 0.04], [mid, y1 - 0.07], 0.065); wood([p, p + 0.04], [y0, mid], 0.035); }
-    wood([a, b], [mid - 0.025, mid + 0.03], 0.07);
-    wood([a, b], [y0, y0 + 0.085], 0.045);
+    wood([a + .055, b - .055], [mid - .025, mid + .03], .07);
+    box(g, sash, [a + .055, b - .055], [y0, y0 + .085], [-REVEAL, .045 - SASH]);
+    box(g, M.trim, [x - .036, x + .036], [mid + .03, mid + .053], [-.215, -.162]);
+    dressSill(g, open, y0 + .085);
     box(g, stone, [a - 0.12, b + 0.12], [y0 - 0.14, y0], [-REVEAL, 0.09]);
-    cap(g, [a - 0.1, b + 0.1], y0, [0.07 - GLASS, 0.08], 0.075);
+    snowCap(g, (u, v, h) => [x + (w / 2 + .1) * u, y0 + h, -.02 + v * .123], .106, x * 7);
   }
   const high = y1 - foot, geo = new PlaneGeometry(w, high).translate(w / 2, foot + high / 2 - F, 0), mesh = live(put(g, geo, M.dark, a, F, -GLASS));
   mesh.castShadow = false;

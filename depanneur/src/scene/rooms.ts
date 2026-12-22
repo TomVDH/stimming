@@ -8,6 +8,7 @@ import { LEVEL } from '../light.ts';
 import { HOUSE } from '../measures.ts';
 import { COVER, FLOOR, GLASS as INSET, HOMES, SILL } from './flat.ts';
 import type { Pane } from './building.ts';
+import { shade } from './sills.ts';
 
 /** The rooms' values: the shared rows `rooms`. A missing one takes the module's default. */
 export const ROOMV: Record<string, number> = fxPreset('depanneur', 'rooms');
@@ -49,14 +50,15 @@ export async function createRooms(renderer: GPU.WebGPURenderer, panes: Pane[], s
   let t = 0, up = still ? 1 : 0;
   const light = () => home.forEach(({ kind, level }, i) => {
     const k = level * up * (kind === 3 && !still ? tvLevel(t, 5) : 1);
+    if (panes[i].open.sill === 'reading') shade.color.setScalar(k * (ROOMV.light ?? 1));
     if (Math.abs(book.get(slot, 0, i).level - k) > 0.004) book.set(slot, 0, i, { level: k });
   });
   home.forEach(({ kind }, i) => book.set(slot, 0, i, { kind, blind: 0, curtain: 0, ...COVER[i] }));
   book.furnish(slot, plan);
-  light();
   const rooms = makeRooms(GPU, TSL, U, { book });
   const dim = () => {
     Object.assign(GLASS, ROOMV);
+    light();
     glassSync();
     (U.uSheen.value as GPU.Color).copy(sky).multiplyScalar(LEVEL.sky.value);
     rooms.update();
