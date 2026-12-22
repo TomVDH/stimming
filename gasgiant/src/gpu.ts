@@ -2,7 +2,7 @@
 // Three.js WebGPU frame graph. The WebGL2 fallback shares the shader sources.
 import type { RenderTarget, Texture } from 'three/webgpu';
 import type { FilmCamera } from '../../shared/film-gl.js';
-import { forceGL, visibleDeadline } from '../../shared/backend.js';
+import { visibleDeadline } from '../../shared/backend.js';
 import { CARD_H, CARD_W, CARD_NF, CARD_NV, CARD_OD, WALL_W, WALL_H, WALL_N } from '../twisters.js';
 import { lightTable, LUT_N } from './world.js';
 import { BELT_WIDTH } from './orbit.js';
@@ -36,8 +36,10 @@ async function load(name: string): Promise<Shader> {
 }
 
 export async function startGPU(canvas: HTMLCanvasElement, skip: boolean) {
-  const forced = new URLSearchParams(location.search).has('gpu');
-  if (skip || forceGL(location.search, navigator.userAgent) || (!navigator.gpu && !forced)) return null;
+  const flags = new URLSearchParams(location.search);
+  const forced = flags.has('gpu');
+  // Try WebGPU on every browser. Keep explicit GL checks and recovery.
+  if (skip || (!forced && (flags.has('gl') || !navigator.gpu))) return null;
   const timer = visibleDeadline(8000, cb => requestAnimationFrame(cb));
   let host: Three | undefined;
   let cancelled = false;
