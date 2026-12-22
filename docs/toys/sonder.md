@@ -198,8 +198,9 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 
 | | |
 |---|---|
-| Pixel ratio | `pixelRatio()`; slow-frame rungs 1, 0.85, 0.7, 0.7 |
-| Slow-frame step | Own watch (`rung`), 4 rungs; rung 3 also drops detail |
+| Pixel ratio | Main page: `shared/detail.js`, scales 1, 0.85, 0.7. On automatic scale, High falls back to the Standard pixel budget. Low caps the base at one pixel per CSS pixel. Dev render scale supplies its own base. |
+| Slow-frame step | Main page: after 4 s, 2 s below 38 fps steps down. The watch includes Slow TV and skips intentional Film waits. A Quality change resets it. The older GLSL page has its own four rungs. |
+| Frame queue | Native WebGPU allows two unfinished frames in play. When both slots are busy the next draw waits, then takes the latest input. `?bench` measures the chosen resolution without automatic steps. |
 | Idle | The loop stops when nothing moves; `?bench` halts it |
 | Texture updates | Above 7 cm per pixel at the hero, figure rows refresh at least 120 ms apart and TVs at most 10 times a second. Only changed video frames update the TV texture |
 | Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. Mac pane, 2026-12-15, CPU profile: the room book went up by row copy and the main thread waited on the GPU (20 of 22 s in `getParameter`); whole uploads brought frames from 69 to about 35 ms with the thread 91% idle. High and low tier rows are still to measure Tom's machine, 2026-12-17, RTX 3070, D3D11: cold first frame 40.8 s before one compile per shader, 26.1 to 26.5 s after; with the light rooms 3.8 to 4.5 s, full rooms at 16.6 to 17.5 s; warm 3.2 s. Bench, medium, 1291x1161: medians 8.4 to 11.2 ms. |
