@@ -1,5 +1,5 @@
-// Load order: view/size runs first.
-import '../view/size.ts';
+// Load order: glass/rain runs first.
+import { resetRain, stepRain } from './rain.ts';
 import { state } from '../state.ts';
 import { gl, bindTex, run } from '../gl.ts';
 import { sims, simP, vao } from '../gpu.ts';
@@ -10,6 +10,8 @@ import { simW, simH } from '../view/size.ts';
 let initNext = true;
 export function initGlass() { initNext = true; simStep(0); }
 export function simStep(dt: number) {
+  if (initNext) resetRain();
+  else stepRain(dt);
   const src = sims[state.si], dst = sims[1 - state.si];
   gl.useProgram(simP);
   gl.bindVertexArray(vao);

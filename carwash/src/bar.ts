@@ -3,6 +3,7 @@ import './util.ts';
 import { intro as playIntro } from '../../shared/intro.js';
 import { pageReady, stage as mark, initPage } from '../../shared/stim.js';
 import type { SliderRow } from '../../shared/stim.js';
+import { moduleRows } from '../../shared/devrows.js';
 
 export const stage = document.getElementById('stage')!;
 
@@ -21,6 +22,7 @@ export const act: { proceed(): void; force(v: string): void; reset(): void; jump
 // Tom's own framing and grade from the Dev sheet (2026-11-16) are the defaults.
 export const VIEW = { eyeY: -0.12, eyeX: -0.01, eyeZ: 0.32, pitch: -0.5, yaw: 0, fov: 1.08 };
 export const LOOK = { expo: 1.12, bloom: 1.07, grain: 0.12 };
+export const GLASS = { wet: 1, fog: 0.08 };
 const camRow = (id: string, label: string, min: number, max: number, step: number, value: number): SliderRow => ({ type: 'slider', id, label, min, max, step, value, persist: true, onInput: () => act.view() });
 export const ui = initPage({ id: 'carwash', bar: {
   // One action: the establishing shot waits for it.
@@ -44,6 +46,11 @@ export const ui = initPage({ id: 'carwash', bar: {
     // Forces a strange moment on the next run, and on this one from here.
     { type: 'choice', id: 'force', group: 'Run', label: 'Strange next', value: 'random', display: 'stepper',
       options: [{ value: 'random', label: 'Random' }, { value: 'none', label: 'None' }, ...STRANGE.map(([value, label]) => ({ value, label }))], onPick: v => act.force(v) },
+    { type: 'choice', id: 'paneModel', group: 'Glass rain', label: 'Pane model', value: 'sim', persist: true,
+      options: [{ value: 'sim', label: 'Simulated' }, { value: 'analytic', label: 'Analytic' }], onPick: () => act.view() },
+    ...moduleRows('glass', GLASS, () => act.view(), { only: ['wet', 'fog'] }) as SliderRow[],
+    ...[camRow('simRain', 'Rain', 0, 2, 0.01, 1), camRow('simMist', 'Mist', 0, 2, 0.01, 1),
+      camRow('simWind', 'Wind', -1, 1, 0.01, 0)].map(row => ({ ...row, group: 'Glass rain' })),
     // The driver's seat: the eye's place in the cabin, where it looks, and how wide.
     { ...camRow('eyeY', 'Eye height', -0.12, 0.1, 0.005, VIEW.eyeY), group: "Driver's seat" },
     { ...camRow('eyeX', 'Eye side', -0.15, 0.4, 0.005, VIEW.eyeX), group: "Driver's seat" },
