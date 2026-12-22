@@ -63,4 +63,4 @@ export const LAMPS = [
 ];
 
 /** The shovel's blade, in metres, and how fast it goes empty and full. */
-export const SHOVEL = { width: 0.7, high: 0.32, fast: 6, slow: 2.2 };
+export const SHOVEL = { width: 0.7, high: 0.32, fast: 6, slow: 2.2, gap: .08 };

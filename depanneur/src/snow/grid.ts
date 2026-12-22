@@ -183,6 +183,15 @@ export const heightAt = (s: Snow, x: number, z: number) => s.h[cellAt(s, x, z)];
 /** The snow's top at a place. */
 export const topAt = (s: Snow, x: number, z: number) => { const k = cellAt(s, x, z); return s.ground[k] + s.h[k]; };
 export const solidAt = (s: Snow, x: number, z: number) => s.solid[cellAt(s, x, z)] === 1;
+
+/** Stop a fast stroke before it crosses a solid cell. */
+export function clearRun(s: Snow, x: number, z: number, dx: number, dz: number): number {
+  const steps = Math.ceil(Math.hypot(dx, dz) / (SNOW.cell * .5));
+  for (let i = 1; i <= steps; i++) {
+    if (solidAt(s, x + dx * i / steps, z + dz * i / steps)) return (i - 1) / steps;
+  }
+  return 1;
+}
 /** Cubic metres of snow on the grid. */
 export function volume(s: Snow): number {
   let sum = 0;

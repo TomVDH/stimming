@@ -157,11 +157,14 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     dirt();
     if (moves) view.wake();
   };
+  // WebGL2 gets one smaller frame if the street still stalls.
+  const budgets = [Infinity, Infinity, 1e6, .74e6];
+  if (backend === 'webgl2') budgets.push(.48e6);
   const size = () => {
     const { width: w, height: h } = el().getBoundingClientRect();
     if (!w || !h) return;
     // High first drops to Standard. Keep the full effect stack.
-    const budget = watch.rung === 2 ? 1e6 : watch.rung >= 3 ? .74e6 : Infinity;
+    const budget = budgets[watch.rung];
     renderer.setPixelRatio(Math.min(watch.dpr(w, h), Math.sqrt(budget / (w * h))));
     renderer.setSize(w, h, false);
     topSize?.(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
@@ -181,7 +184,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const remember = (rung: number) => {
     try { localStorage.setItem(key(), String(rung)); } catch { /* Storage is optional. */ }
   };
-  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, steps: 3, settle: 2, onChange: (_, rung) => {
+  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, steps: budgets.length - 1, settle: 2, onChange: (_, rung) => {
     if (restoring) return;
     fast = 0;
     remember(rung);
@@ -191,7 +194,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     let rung = 0;
     try { rung = Number(localStorage.getItem(key())); } catch { /* Use the selected quality. */ }
     restoring = true;
-    for (let i = 0; i < Math.min(3, rung); i++) watch.drop();
+    for (let i = 0; i < Math.min(budgets.length - 1, rung); i++) watch.drop();
     restoring = false;
   };
 
@@ -221,7 +224,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     const target = film.on ? Math.min(38, film.look.fps * .9) : 38;
     // A suspended compositor can deliver one callback per second.
     const elapsed = raw > .5 ? Math.min(gpuTime, .5) : raw;
-    watch.frame(elapsed * target / 38);
+    const threshold = backend === 'webgl2' && watch.rung >= 3 ? Math.min(22, target) : target;
+    watch.frame(elapsed * threshold / 38);
     // A faster device tries one step up on its next visit.
     if (watch.rung && !film.on && fast < 12) {
       fast = raw <= .5 && watch.frameTime < 1 / 54 ? fast + dt : 0;

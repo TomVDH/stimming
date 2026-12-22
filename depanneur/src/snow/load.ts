@@ -24,12 +24,15 @@ export function createHeap(look: SnowLook) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   mesh.visible = false;
+  let volume = 0, distance = 0;
   return {
     mesh,
     /** Shapes the heap for cubic metres, after the blade has gone this far. */
     set(cubic: number, gone: number) {
       mesh.visible = cubic > 2e-4;
-      if (!mesh.visible) return;
+      if (!mesh.visible || (volume === cubic && distance === gone)) return;
+      volume = cubic;
+      distance = gone;
       const { wide, deep, high } = heapOf(cubic), rough = Math.min(1, high / 0.15);
       for (let j = 0, k = 0; j <= ALONG; j++) for (let i = 0; i <= ACROSS; i++, k++) {
         const u = i / ACROSS * 2 - 1, v = j / ALONG, side = (1 - Math.abs(u) ** 3.2) ** 0.7, back = Math.sin(Math.PI * v ** 0.66) ** 0.75, full = side * back;
@@ -66,19 +69,26 @@ export function createPieces(toss: Toss) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   mesh.visible = false;
-  const m = new Matrix4(), e = new Euler(), none = new Matrix4().makeScale(0, 0, 0);
+  const m = new Matrix4(), e = new Euler(), scale = new Vector3();
+  // Warm the material with one hidden piece.
+  mesh.count = 1;
+  mesh.setMatrixAt(0, m.makeScale(0, 0, 0));
   return {
     mesh,
     set() {
-      const was = mesh.visible;
       mesh.visible = toss.seen;
-      if (!was && !toss.seen) return;
+      if (!mesh.visible) return;
+      // Pack live pieces together. Empty slots cost vertices in every pass.
+      let count = 0;
       for (let k = 0; k < toss.n; k++) {
         const r = toss.size[k];
-        if (!r) { mesh.setMatrixAt(k, none); continue; }
-        m.makeRotationFromEuler(e.set(toss.turn[k * 2], toss.turn[k * 2 + 1], 0)).scale({ x: r, y: r, z: r } as never).setPosition(toss.at[k * 3], toss.at[k * 3 + 1], toss.at[k * 3 + 2]);
-        mesh.setMatrixAt(k, m);
+        if (!r) continue;
+        m.makeRotationFromEuler(e.set(toss.turn[k * 2], toss.turn[k * 2 + 1], 0)).scale(scale.setScalar(r)).setPosition(toss.at[k * 3], toss.at[k * 3 + 1], toss.at[k * 3 + 2]);
+        mesh.setMatrixAt(count++, m);
       }
+      mesh.count = count;
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, count * 16);
       mesh.instanceMatrix.needsUpdate = true;
     },
   };

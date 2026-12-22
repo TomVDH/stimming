@@ -32,7 +32,8 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 ## Controls
 
-- Drag on snow: shovel. One scoop takes a layer of 0.1 m. The deepest banks take more passes than the walk. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
+- Tap snow for a short scoop. Drag to shovel. Each pass takes up to 0.1 m. The blade holds 0.045 m³; the rest falls off both ends as lumps. Release to throw, or flick to throw farther. The blade lifts out of view after the throw. Arrow keys shovel at walking pace.
+- Four fading hints cover the scoop, the flick, V and closing time.
 - Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
 - The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
 - View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
@@ -84,8 +85,8 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
 | `src/scene/stock.ts`, `goods.ts`, `bake/cooler.py` | Both faces of the aisles, bottle racks, hanging chips and checkout. One atlas combines Tom's poster marks, wrappers and price tickets. Blender bakes the cooler to `cooler.webp` |
 | `src/night/shift.ts`, `visits.ts`, `walks.ts` | Shop clock, closing sequence, routes and poses inside and on the street |
-| `src/night/sound.ts`, `sound/*.mp3` | Street mix and the four recordings |
-| `src/night/traffic.ts`, `src/scene/traffic.ts` | The off-camera car's turn and its lights on the street and in the fog |
+| `src/night/sound.ts`, `sound/*.mp3` | Wind, café and door chime. The car recording stays unloaded. |
+| `src/night/traffic.ts`, `src/scene/traffic.ts` | The passing car and its lights, off in `main.ts` |
 | `src/scene/people.ts`, `bake/people.html` | The clerk, five customer silhouettes and the passers-by. Open the bake page on the dev server and save `people.webp` in `depanneur/`. It takes 12 steps and four poses per figure from Frietkot's `shared/figures.ts`. Both renderers use the same sheet. |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/brick.ts`, `bake/brick.mjs` | Four brick colours share a normal map and a packed occlusion and roughness map. `node depanneur/bake/brick.mjs` bakes the four `brick-*.webp` files with ImageMagick. |
@@ -144,11 +145,13 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 Sound starts muted. The first gesture with Sound on loads Tom's recordings. A crossfaded winter wind rises with the gusts. A low shelf lifts the bass below 210 Hz. Short stretches of jazz and café talk drift in from down the street. Customers ring the door chime as they enter and leave. Moving the time slider skips the chime.
 
-A car slows almost to a stop, turns into either street and straightens with a small correction. The rear axle tracks the bend. The nose swings wider. The low beams match the tall parked car's height and spacing. Each lights a separate cone in the fog. The same two lights then cast a broad red reflection on the snow from the rear. The light follows the stereo pass. The first pass starts after 6 to 11 seconds. The next starts 36 to 73 seconds after the last one ends. Muting leaves the lights running. Reduced motion holds them off.
+The passing car is off. The street schedules no trips and creates no headlights, fog cones or red reflections.
 
 ## Quality and performance
 
-Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. Sustained slow frames take High to Standard, then cap the picture at 1 million and 740,000 pixels. Film measures drawn frames against its own cap. The toy remembers the step for the backend, quality and screen size. Twelve fast seconds in Lively try a higher step on the next visit. A quality change resets the step. WebGPU keeps at most two frames in flight. The fog depth camera skips the lights. The main camera updates shadows while people or the shovel move, then twice a second as snow settles. Reduced motion stops the loop when the picture settles.
+The shovel picks the snow once per stroke. Its drag follows the plane through that point. A fast stroke checks the intervening cells for obstacles. Only visible lumps and crumbs go into the draw. A stationary blade reuses its heap and shadow maps.
+
+Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. Sustained slow frames take High to Standard, then cap the picture at 1 million and 740,000 pixels. WebGL2 can drop to 480,000 pixels if it still runs below 22 fps. Film measures drawn frames against its own cap. The toy remembers the step for the backend, quality and screen size. Twelve fast seconds in Lively try a higher step on the next visit. A quality change resets the step. WebGPU keeps at most two frames in flight. The fog depth camera skips the lights. The main camera updates shadows while people or the shovel move, then twice a second as snow settles. Reduced motion stops the loop when the picture settles.
 
 At 1454 x 962 on WebGPU, removing duplicate shadow draws cut one Crossing frame from 509 draws and 3.01 million triangles to 393 draws and 2.25 million. At 984 x 684 on Side street, storm 0.7 and fog 0.36, 60 frames waited for the GPU took a median 25.4 ms in Film and 24.1 ms in Lively. These are render costs.
 
@@ -174,7 +177,7 @@ The light boxes read DÉPANNEUR VILLENEUVE, BIÈRE ET VIN and TABAGIE • LOTO. 
 
 The street lamps follow the long *col de cygne* and glass bowl in [Denis Giroux's Montréal photograph](https://denisgiroux.ca/galleries/villes/montreal_1970/photos/Denis_Giroux_Image-3-.jpg). Tom chose the orange sodium light for these fixtures. The bowls, fog, snow and lens use the same lamp positions.
 
-The glass mists at the seals, most at the sill. Beads leave clear tracks through the mist. The condensation catches street light. Its backlight drops with each row of tubes and goes out at 23:02. Air trapped in the ice clouds the roots more than the ribbed tips. The plume takes its light from the sky and the street.
+Condensation veils the shop windows and door from edge to edge. It thickens at the seals and sill. Drops leave narrow clear trails across the mist. The condensation catches street light. Its backlight drops with each row of tubes and goes out at 23:02. Air trapped in the ice clouds the roots more than the ribbed tips. The plume takes its light from the sky and the street.
 
 The payment stack uses Chargex and Visa together, as in the [17 September 1977 supplement to La Presse](https://numerique.banq.qc.ca/patrimoine/details/52327/2610726), above Master Charge and American Express.
 

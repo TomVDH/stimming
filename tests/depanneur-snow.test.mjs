@@ -303,6 +303,17 @@ test('the wall of an oblique lane shows no grid steps', whole(() => {
   }
 }));
 
+test('a fast stroke stops just short of a narrow signpost and clears it to one side', () => {
+  const s = createSnow(), { x, z, r } = G.SIGNPOST;
+  for (const dir of [-1, 1]) {
+    const start = x - dir, fraction = G.clearRun(s, start, z, 2 * dir, 0);
+    const end = start + fraction * 2 * dir;
+    assert.ok(Math.abs(end - (x - dir * r)) < SNOW.cell);
+    assert.ok(!G.solidAt(s, end, z));
+    assert.equal(G.clearRun(s, start, z + .4, 2 * dir, 0), 1);
+  }
+});
+
 test('the blade leaves the snow under the car, paper box, crates, road signs and lamp base', () => {
   const s = createSnow();
   for (const { x, z } of [G.PARKED, G.NEWS, G.EMPTIES, ...G.BOARDS, { x: G.POSTS.line, z: -G.POSTS.side[0] }]) {
