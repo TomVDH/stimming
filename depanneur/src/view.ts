@@ -64,6 +64,41 @@ export interface View {
 // A still frame builds over this time: the bounce light gathers over frames.
 const SETTLE = 1.2;
 
+// A focused embedded pane can stop delivering display ticks for seconds.
+// Keep three's frame bookkeeping and all its passes on one clock.
+function guardFrames(renderer: GPU.WebGPURenderer, awake: () => boolean) {
+  type Clock = Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'>;
+  // Three 0.186.1 exposes the clock on its internal animation driver.
+  const driver = (renderer as unknown as { _animation?: { setContext(clock: Clock): void } })._animation;
+  if (!driver?.setContext) return;
+  let timer = 0, recoverUntil = 0;
+  const active = () => awake() && !document.hidden && document.hasFocus()
+    && !document.documentElement.classList.contains('ax-held');
+  driver.setContext({
+    requestAnimationFrame(frame) {
+      const id = requestAnimationFrame(t => {
+        clearTimeout(timer);
+        frame(t);
+      });
+      if (active()) {
+        // Give the display first refusal. Only missed ticks use the timer.
+        timer = window.setTimeout(() => {
+          if (!active()) return;
+          cancelAnimationFrame(id);
+          const now = performance.now();
+          recoverUntil = now + 1500;
+          frame(now);
+        }, performance.now() < recoverUntil ? 33 : 160);
+      }
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      clearTimeout(timer);
+      cancelAnimationFrame(id);
+    },
+  });
+}
+
 export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise<View> {
   // SSGI fills the default 32 bytes per sample. Mirror needs one more attachment.
   const adapter = forceGL(location.search, navigator.userAgent) ? null : await navigator.gpu?.requestAdapter().catch(() => null);
@@ -173,7 +208,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const queue = backend === 'webgpu' ? (renderer.backend as unknown as { device: GPUDevice }).device.queue : null;
   let pending = 0, gpuTime = 0;
   const loop = (t: number) => {
-    if (pending >= 2) return;
+    if (pending >= 2 || t <= last) return;
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
     const raw = last ? (t - last) / 1000 : 1 / 60;
     const dt = Math.min(raw, 0.1);
@@ -243,6 +278,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     },
     render() { draw(performance.now()); },
     start() {
+      guardFrames(renderer, () => visible && awake > 0);
       // Only the main camera needs lights and their shadow maps.
       scene.traverse(o => { if (o instanceof GPU.Light) o.layers.set(2); });
       restore();
