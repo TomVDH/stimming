@@ -6,23 +6,47 @@ import { walksAt } from '../depanneur/src/night/walks.ts';
 
 test('customers keep their coat across the threshold and walkers pass without overlap', () => {
   let visits = 0, lastCustomer;
+  const arrivals = new Set(), departures = new Set(), durations = new Set();
+  const direction = p => p.x < -8 ? 'front' : p.z < -8 ? 'side' : p.x > 9 ? 'east' : 'south';
+  let start = -1;
+  let previous = {};
   for (let tick = 0; tick < 210 * 30; tick++) {
     const minute = tick / 30, hour = 21 + minute / 60;
     const { customer } = visitsAt(hour);
-    const { arriving, leaving, passing } = walksAt(hour);
-    if (customer && customer.row !== lastCustomer) {
-      if (tick) assert.equal(walksAt(hour - .5 / 60).arriving.row, customer.row);
-      const start = tick ? minute : -1;
-      assert.equal(walksAt(21 + (start + 6.8) / 60).leaving.row, customer.row);
-      visits++;
+    const street = walksAt(hour);
+    const { arriving, leaving, passing } = street;
+    for (const [key, p] of Object.entries(street)) {
+      const old = previous[key];
+      if (old && p) assert.ok(Math.hypot(old.x - p.x, old.z - p.z) < .15, `${key} jumped at ${minute}`);
+      if (p && customer) assert.notEqual(p.row, customer.row, `same coat inside and out at ${minute}`);
     }
+    previous = street;
+    if (customer?.row !== lastCustomer) {
+      if (lastCustomer) {
+        assert.equal(walksAt(hour + .8 / 60).leaving.row, lastCustomer);
+        durations.add(Math.round(minute - start));
+      }
+      if (customer) {
+        if (tick) assert.equal(walksAt(hour - .5 / 60).arriving.row, customer.row);
+        if (tick) start = minute;
+        visits++;
+      }
+    }
+    if (arriving?.step === 0) arrivals.add(direction(arriving));
+    if (leaving && leaving.opacity < 1 && leaving.step > 2) departures.add(direction(leaving));
     lastCustomer = customer?.row;
     for (const [a, b] of [[arriving, leaving], [arriving, passing], [passing, leaving]]) {
-      if (a && b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .45, `overlap at ${minute}`);
+      if (a && b) {
+        assert.notEqual(a.row, b.row, `same coat twice at ${minute}`);
+        assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .45, `overlap at ${minute}`);
+      }
     }
     if (minute > 126) assert.ok(!arriving && !leaving);
   }
   assert.equal(visits, 13);
+  assert.equal(arrivals.size, 4);
+  assert.equal(departures.size, 4);
+  assert.ok(durations.size >= 3);
   assert.ok(walksAt(24).passing);
 });
 
