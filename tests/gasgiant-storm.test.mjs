@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { cycloneTrack } from '../gasgiant/src/world.ts';
+import { cycloneTrack, PIT_FUNNELS } from '../gasgiant/src/world.ts';
 
 const { outputFiles } = await build({
   entryPoints: ['gasgiant/src/bolts.ts'], bundle: true, write: false, format: 'esm',
@@ -48,6 +48,24 @@ test('a flash stays on the same bank while the capsule turns', t => {
   assert.ok(Math.hypot(...start) > 500, 'backlight beyond the rim');
   const end = sample(-331);
   assert.ok(Math.hypot(start[0]-end[0], start[1]-end[1]) < 1e-6);
+  assert.equal(storm.heard.length, 0);
+});
+
+test('the approach backlights a distant column above its foot, within the march', t => {
+  t.mock.method(Math, 'random', () => 0.7);
+  const storm = makeBolts();
+  storm.next = 0;
+  const alt = -274;
+  stepBolts(storm, 1/30, { alt, aim: [0,-1], soft: false, live: true });
+  const [x,y,z] = storm.strokes[0].pos;
+  const [cx,cz] = cycloneTrack(alt).centre;
+  const distance = Math.hypot(x,z);
+  assert.ok(distance < 4800 && y > alt, 'light reaches the open air above the floor');
+  assert.ok(PIT_FUNNELS.some(([fx,fz]) => {
+    const dx = cx + fx, dz = cz + fz;
+    const along = (x*dx + z*dz) / distance;
+    return along > 2000 && along < distance && Math.abs(x*dz - z*dx) / distance < 1;
+  }), 'a column lies between the viewer and the pulse');
   assert.equal(storm.heard.length, 0);
 });
 
