@@ -6,7 +6,7 @@
 //
 // Use:
 //   const bk = makeBokeh(TSL, GPU, renderer, scene, camera);
-//   bk.set(knobs);   // DEV_ROWS.bokeh
+//   bk.set(knobs);   // BOKEH_FX
 //   bk.render();     // in place of renderer.render(scene, camera)
 //
 // Part: bokehGather(T, tex, uv, rad, o) gathers one disc from any texture node.
@@ -17,7 +17,7 @@
 // Edges drops taps from sharp things, so they do not bleed into the blur.
 // Edges starts at 0, as Buoy Business has it: its cut frays the discs of half-sharp lamps.
 // A gather cannot spread a blurred near thing over a sharp far one.
-import { DEV_ROWS } from './devrows.js';
+import { BOKEH_FX } from './bokeh-fx.js';
 
 /** Taps in one disc: the same count as BOKEH. */
 export const BOKEH_TAPS = 48;
@@ -66,7 +66,7 @@ export function bokehGather(T: any, tex: any, uvN: any, rad: any, o: GatherOpts)
 export type Bokeh = {
   /** The pipeline that draws the frame. */
   pipe: any;
-  /** Sets DEV_ROWS.bokeh knobs, plus show (0 frame, 1 blur map) and cut (the clean share, left). */
+  /** Sets BOKEH_FX knobs, plus show (0 frame, 1 blur map) and cut (the clean share, left). */
   set(k: Knobs): void;
   /** Draws one frame. */
   render(): void;
@@ -78,7 +78,7 @@ export type Bokeh = {
 /** Builds the depth bokeh pass over a scene. */
 export function makeBokeh(T: any, G: any, renderer: any, scene: any, camera: any): Bokeh {
   const { pass, rtt, uniform, vec2, vec3, vec4, float, abs, max, mix, step, log2, saturate, smoothstep, screenUV, screenSize, perspectiveDepthToViewZ } = T;
-  const k: Knobs = Object.fromEntries(DEV_ROWS.bokeh.rows.map(r => [r[0], r[5]]));
+  const k: Knobs = { ...BOKEH_FX.defaults };
   const u: Record<string, any> = Object.fromEntries(Object.entries(k).map(([n, v]) => [n, uniform(v)]));
   const show = uniform(0), cut = uniform(0), asp = uniform(16 / 9);
   const near = uniform(camera.near), far = uniform(camera.far);

@@ -1193,7 +1193,7 @@ const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 // A card that joined another: its old address and its copy checks open the other.
-const JOINED = { flare: 'lens', output: 'grade' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
 let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
 // The picker's families, in step order; the modules with no picture come last.
 const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];

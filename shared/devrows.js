@@ -19,6 +19,11 @@ import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_FX, FILM_RANGE } from './film.js';
 import { GRADE_FX } from './grade-fx.js';
 import { LENS_FX } from './lens-fx.js';
+import { GLOW_FX } from './glow-fx.js';
+import { BOKEH_FX } from './bokeh-fx.js';
+import { GI_FX, SSR_FX } from './screenlight-fx.js';
+import { GOBO_FX } from './gobo-fx.js';
+import { THREEPOST_FX } from './threepost-fx.js';
 import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { OPERATOR_FX } from './operatorcam.js';
 import { CRT } from './crtscreen.js';
@@ -40,12 +45,7 @@ import { fxRows } from './fxrows.js';
 export const PHOTON_VIEWS = ['Colour', 'Brightness', 'Heat', 'Faint light'];
 /** @type {Record<string, DevGroup>} */
 export const DEV_ROWS = {
-  glow: { group: 'Glow', rows: [
-    ['threshold', 'Threshold', 0, 2, 0.001, 0.8, 'Light above this level blooms.'],
-    ['cap', 'Clamp', 1, 64, 0.1, 6, 'The most one pixel adds to the bloom.'],
-    ['levels', 'Mip levels', 2, 6, 1, 5, 'Blur steps. More steps make a wider glow.'],
-    ['strength', 'Strength', 0, 2, 0.001, 0.6, 'How much bloom the toy mixes in.'],
-  ] },
+  glow: /** @type {DevGroup} */ (/** @type {unknown} */ (GLOW_FX)),
   grade: { group: 'Grade', rows: [
     ['tintR', 'Lift R', 0, 0.01, 0.0001, 0, 'Lifts the red in the blacks.'],
     ['tintG', 'Lift G', 0, 0.01, 0.0001, 0, 'Lifts the green in the blacks.'],
@@ -344,30 +344,7 @@ export const DEV_ROWS = {
     ['invert', 'Invert', 0, 1, 0.01, 0, 'Dark shows bright, as heat through thin cloud.'],
   ] },
   // shared/screenlight-tsl.ts: the call is the GI model, SSGI or GTAO.
-  gi: { group: 'Screen GI', rows: [
-    ['shadeOn', 'AO on', 0, 1, 1, 1, 'Contact shade in the corners and under things. 0 turns it off.'],
-    ['bounceOn', 'GI on', 0, 1, 1, 1, 'Light that bounces off one surface onto the next. 0 turns it off.', 'ssgi'],
-    ['slices', 'Slices', 1, 4, 1, 2, 'Directions each pixel searches. More is smoother and slower.', 'ssgi'],
-    ['steps', 'Steps', 1, 32, 1, 8, 'Samples along each direction.', 'ssgi'],
-    ['radius', 'Radius', 1, 25, 0.1, 12, 'How far bounce light and shade reach, in metres.', 'ssgi'],
-    ['spread', 'Sample exponent', 1, 3, 0.01, 2, 'Keeps the samples near the pixel. Higher holds near detail.', 'ssgi'],
-    ['thick', 'Thickness', 0.01, 10, 0.01, 1, 'How deep a surface counts as solid, in metres.', 'ssgi'],
-    ['back', 'Backface light', 0, 1, 0.01, 0, 'Light that the backs of surfaces give.', 'ssgi'],
-    ['aoAmt', 'AO intensity', 0, 4, 0.01, 1.5, 'The strength of the contact shade.', 'ssgi'],
-    ['giAmt', 'GI intensity', 0, 100, 0.1, 10, 'The strength of the bounced light.', 'ssgi'],
-    ['gRadius', 'AO radius', 0.05, 4, 0.01, 2, 'How far the shade reaches, in metres.', 'gtao'],
-    ['gThick', 'AO thickness', 0.01, 8, 0.01, 4, 'How deep a surface counts as solid, in metres.', 'gtao'],
-    ['gScale', 'AO intensity', 0, 3, 0.01, 1.5, 'The strength of the shade.', 'gtao'],
-    ['gFalloff', 'AO falloff', 0, 1, 0.01, 0.5, 'How fast the shade fades with distance.', 'gtao'],
-    ['gSamples', 'Samples', 4, 32, 1, 16, 'Samples for each pixel. More is smoother and slower.', 'gtao'],
-    ['gRes', 'Resolution', 0.25, 1, 0.05, 0.5, 'The shade buffer’s size, as a share of the frame.', 'gtao'],
-    ['taa', 'Temporal AA', 0, 1, 1, 1, 'Blends frames to remove the noise. 0 shows the raw noise.'],
-    ['denoise', 'Denoise', 0, 2, 1, 1, 'Filters shade and bounce before smoothing. 0 off, 1 spatial, 2 temporal (SSGI only).'],
-    ['dnRadius', 'Denoise radius', 1, 10, 0.1, 5, 'How far the filter reaches, in pixels.'],
-    ['dnLuma', 'Luma weight', 0, 20, 0.1, 5, 'Keeps edges between light and dark. Higher blurs across them less.'],
-    ['dnDepth', 'Depth weight', 0, 20, 0.1, 5, 'Keeps edges between near and far things.'],
-    ['dnNormal', 'Normal weight', 0, 20, 0.1, 5, 'Keeps edges where surfaces turn.'],
-  ] },
+  gi: /** @type {DevGroup} */ (/** @type {unknown} */ (GI_FX)),
   // GLASS in megacity/near/rooms.js; call glassSync() after a change. Defaults are GLASS's own.
   rooms: { group: 'Rooms behind glass', rows: [
     ['light', 'Window light', 0, 3, 0.01, 1, 'How bright the rooms behind the windows are.'],
@@ -385,36 +362,10 @@ export const DEV_ROWS = {
     ['far', 'Far window light', 0, 3, 0.01, 1, 'The far towers\u2019 windows against the near rooms.'],
   ] },
   // shared/screenlight-tsl.ts: the call is the SSR model, Mirror or Stochastic.
-  ssr: { group: 'Screen reflections', rows: [
-    ['quality', 'Quality', 0, 1, 0.01, 0.5, 'Steps each ray takes. 1 is the most.'],
-    ['reach', 'Ray distance', 0, 200, 0.5, 60, 'How far a ray travels, in metres.'],
-    ['rThick', 'Thickness', 0, 2, 0.001, 0.5, 'How deep a surface counts as a hit, in metres.'],
-    ['amount', 'Strength', 0, 2, 0.01, 1, 'The strength of the reflection.'],
-    ['edge', 'Edge fade', 0, 0.5, 0.01, 0.2, 'Fades reflections near the frame edge, as a share of the frame.'],
-    ['clamp', 'Clamp', 1, 50, 0.1, 10, 'The brightest pixel a reflection can show.'],
-    ['res', 'Resolution', 0.25, 1, 0.05, 1, 'The reflection buffer’s size, as a share of the frame.'],
-    ['refine', 'Binary refine', 0, 1, 1, 0, 'A search that pins each hit. Sharper and slower.'],
-    ['blur', 'Blur', 1, 3, 1, 2, 'Blur quality for rough surfaces.', 'mirror'],
-    ['nonMetal', 'Dielectrics', 0, 1, 1, 1, 'Stone, paint and wet road reflect too, not only metal.', 'mirror'],
-    ['bias', 'Specular bias', 0, 1, 0.01, 0.5, 'Pulls rays toward the mirror direction. Less noise.', 'stochastic'],
-    ['denoise', 'Denoise', 0, 2, 1, 1, 'Filters the reflection before smoothing. 0 off, 1 spatial, 2 temporal.'],
-    ['rDnRadius', 'Denoise radius', 1, 10, 0.1, 5, 'How far the filter reaches, in pixels.'],
-    ['rDnLuma', 'Luma weight', 0, 20, 0.1, 5, 'Keeps edges between light and dark. Higher blurs across them less.'],
-    ['rDnDepth', 'Depth weight', 0, 20, 0.1, 5, 'Keeps edges between near and far things.'],
-    ['rDnNormal', 'Normal weight', 0, 20, 0.1, 5, 'Keeps edges where surfaces turn.'],
-  ] },
-  // shared/bokeh-tsl.ts: disc bokeh from depth. hotT to rim match BOKEH in shared/bokeh.js.
-  bokeh: { group: 'Bokeh', rows: [
-    ['radius', 'Disc size', 0, 0.06, 0.0005, 0.018, 'The largest disc, in frame heights.'],
-    ['focus', 'Focus', 0.5, 60, 0.1, 6, 'The sharp distance, in metres.'],
-    ['range', 'Range', 0.5, 60, 0.1, 10, 'Metres off focus where the disc reaches full size.'],
-    ['blades', 'Blades', 0, 9, 1, 0, '0 to 2 keep the disc round. 3 to 9 give an aperture polygon.'],
-    ['hotT', 'Hot point', 0, 4, 0.01, 1, 'The brightness where a pixel counts as a light.'],
-    ['hotW', 'Hot weight', 0, 20, 0.1, 2, 'Brightens lights before the blur, so they open into bright discs.'],
-    ['rim', 'Rim', 0, 1, 0.01, 0.3, '0 gives an even disc. 1 gives a bright ring at the edge.'],
-    ['edge', 'Edges', 0, 1, 0.01, 0, 'Keeps sharp things out of the blur. Above 0 frays half-sharp lamps.'],
-    ['res', 'Resolution', 0.25, 1, 0.25, 1, 'The blur buffer’s size, as a share of the frame.'],
-  ] },
+  ssr: /** @type {DevGroup} */ (/** @type {unknown} */ (SSR_FX)),
+  bokeh: /** @type {DevGroup} */ (/** @type {unknown} */ (BOKEH_FX)),
+  post3: /** @type {DevGroup} */ (/** @type {unknown} */ (THREEPOST_FX)),
+  gobo: /** @type {DevGroup} */ (/** @type {unknown} */ (GOBO_FX)),
 };
 
 /**
@@ -459,8 +410,8 @@ const STRENGTH = { strength: 'not mapped' };
  */
 const glowCall = (name, max, fixed, parts = []) => {
   const wires = parts.flatMap(p => p.wires), driven = new Set(wires.map(w => w[0]));
-  // render() defaults: cap 6, levels the chain's max.
-  const all = { cap: 6, levels: max, ...fixed };
+  // render() defaults: cap 6, levels the chain's max, falloff and knee 0.
+  const all = { cap: 6, levels: max, falloff: 0, knee: 0, ...fixed };
   return {
   name,
   rows: parts.map(p => p.row).filter((r, i, a) => a.indexOf(r) === i),
@@ -525,7 +476,8 @@ export const DEV_WIRES = {
     }]),
     spectrogram: glowCall('Spectrogram', 5, { threshold: 0.32, cap: 8 }, [R23]),
     spillway: glowCall('Spillway', 5, { threshold: 1.1, cap: 8 }, [R23]),
-    starchart: glowCall('Star Chart', 5, { threshold: 0.9, cap: 6 }, [R23]),
+    // Its knee lifts the threshold: 0.9 x (1 + 0.12 x knee).
+    starchart: glowCall('Star Chart', 5, { threshold: 0.954, cap: 6, falloff: 0.4, knee: 0.5 }, [R23]),
     steelline: glowCall('Steel line', 5, { threshold: 1, cap: 14 }, [R23]),
     steelwool: glowCall('Steel wool', 5, { threshold: 1, cap: 16 }, [gDetail]),
     stirbar: glowCall('Stir vortex', 5, { threshold: 0.75, cap: 6 }, [R23]),

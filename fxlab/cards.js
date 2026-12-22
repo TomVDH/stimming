@@ -31,6 +31,7 @@
 // A knob is the module's, or the lab's when lab lists it.
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
+import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
@@ -42,6 +43,12 @@ import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js'
 import { LENSES } from '../shared/lens.js';
 import { operatorCard } from './operatorcard.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
+import { GLOW_FX } from '../shared/glow-fx.js';
+import { BOKEH_FX } from '../shared/bokeh-fx.js';
+import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
+import { GOBO_FX } from '../shared/gobo-fx.js';
+import { THREEPOST_FX } from '../shared/threepost-fx.js';
+import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
@@ -55,7 +62,8 @@ import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probeca
 
 // A module's Dev rows as bench knobs, with no notes.
 // A knob keeps its call at index 7, so the call switch still works.
-export const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
+const plain = rows => rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
+export const bare = mod => plain(DEV_ROWS[mod].rows);
 const row = (mod, key) => bare(mod).find(([k]) => k === key);
 /** A knob that shows for one call only. */
 const forCall = (k, call) => [...k.slice(0, 6), '', call];
@@ -70,7 +78,7 @@ const ALBEDO_LOOK_TIPS = { afternoon: '17:10, low sun, scattered cloud.', gold: 
 export const PF_N = 4000;
 // The card fields an effect's front gives: its knobs, then the lab's own, and a tip for each.
 const fromFront = (fx, lab, tips = {}) => ({
-  fx, dev: fx.id, knobs: [...bare(fx.id), ...lab], lab: lab.map(r => r[0]),
+  fx, dev: fx.id, names: fx.names, knobs: [...plain(fx.rows), ...lab], lab: lab.map(r => r[0]),
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
 // The settings each mode brings; the panel marks them as that mode's.
@@ -123,13 +131,26 @@ const withScene = (card, { load, hour, own, tip, first = false, alone = false })
     ...(first && { scene: own }),
     lab: ['scene', ...(mine ? [] : ['hour']), 'view', 'plane', ...(card.lab ?? [])],
     names: { ...card.names, scene: ['Albedo', own, 'Dockyard'], view: ALBEDO_VIEWS, plane: PLANES },
-    groups: [['Scene', 'scene'], ...(card.groups ?? (mine ? [] : [[card.name, card.knobs[0][0]]]))],
-    tips: { ...card.tips, scene: `Albedo: ${ALBEDO_TIP} ${own}: ${tip} Dockyard: a harbour at night.`, hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.' },
+    chips: v => [['Scene', 'What the effect draws on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { hour }), pick(v, 'scene', ON_CHART, own, tip), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.', { hour: DOCK_DUSK })]], ...(card.chips?.(v) ?? [])],
+    ...(!card.sheet && { groups: [['Scene', 'hour'], ...(card.groups ?? (mine ? [] : [[card.name, card.knobs[0][0]]]))] }),
+    tips: { ...card.tips, hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.' },
     fmt: { ...card.fmt, hour: clockOf },
-    rehide: ['scene', ...(card.rehide ?? [])],
-    hide: (k, v) => (k === 'hour' && !mine && v.scene === ON_CHART) || ((k === 'view' || k === 'plane') && v.scene !== ON_ALBEDO) || !!card.hide?.(k, v),
+    hide: (k, v) => k === 'scene' || (k === 'hour' && !mine && v.scene === ON_CHART) || ((k === 'view' || k === 'plane') && v.scene !== ON_ALBEDO) || !!card.hide?.(k, v),
     knobs: [['scene', 'Scene', 0, 2, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
   };
+};
+
+// Screen light's rows by the model that reads them.
+const SCREEN_LAB = [['show', 'Output', 0, 3, 1, 0], ['view', 'View', 0, 1, 1, 0], ['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08]];
+const GI_KEYS = new Map(GI_FX.rows.map(r => [r[0], r[7]])), SSR_KEYS = new Map(SSR_FX.rows.map(r => [r[0], r[7]]));
+/** True when neither model reads the knob. */
+const screenIdle = (k, v) => {
+  if (k === 'denoise') return v.gi === 'off' && v.ssr === 'off';
+  if (k === 'taa') return v.gi === 'off' && v.ssr !== 'stochastic';
+  if (/^(rDn|dn)/.test(k)) return !v.denoise || v[k[0] === 'r' ? 'ssr' : 'gi'] === 'off';
+  if (k.startsWith('floor')) return v.ssr === 'off';
+  const by = GI_KEYS.has(k) ? [GI_KEYS.get(k), v.gi] : SSR_KEYS.has(k) ? [SSR_KEYS.get(k), v.ssr] : null;
+  return !!by && (by[1] === 'off' || !!by[0] && by[0] !== by[1]);
 };
 
 // The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
@@ -270,10 +291,8 @@ export const BENCH = {
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
   glow: withScene({ name: 'Glow', file: 'glow.js',
-    family: 'light', dev: 'glow', chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
-    // Opt-in render() options; no toy row yet.
-    ['falloff', 'Falloff', 0, 1, 0.01, 0],
-    ['knee', 'Soft knee', 0, 1, 0.01, 0]] }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'lamps, a neon line, colour patches and a grey ramp.' }),
+    family: 'light', sheet: true, chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))],
+    figs: GLOW_FIGS, units: { falloff: [100, ' %', 0], knee: [100, ' %', 0] }, ...fromFront(GLOW_FX, []) }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps, a neon line, colour patches and a grey ramp.' }),
   // Exposure and tone mapping, the last step before the screen: fxlab/gradebench.js draws it on either backend.
   grade: { name: 'Grade', file: 'grade-fx.js', ...onAlbedo('scene'),
     family: 'post', sheet: true, load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.graded) : import('./gradebench.js')), needs: 'WebGL2', off: true,
@@ -320,22 +339,22 @@ export const BENCH = {
     ], { ...FILMED_TIPS, kind: 'Shape of the lamp on the wheel. Pair is two navigation lamps, red and green.' }) },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: withScene({ name: 'Flash guard', file: 'flashguard.js',
-    family: 'light', lab: ['nan', 'inf', 'spread', 'strength'], off: { call: 'off' }, calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
-    ['nan', 'NaN pixels', 0, 6, 1, 2],
-    ['inf', 'Inf pixels', 0, 6, 1, 2],
-    ['spread', 'Mip levels', 1, 6, 1, 5],
-    ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
-  ] }, { load: () => import('./albedobench.js').then(m => m.benched('guard')), hour: LENS_HOUR, own: 'Test card', tip: 'lamps with broken pixels.', first: true }),
+    family: 'light', sheet: true, off: { call: 'off' }, callLabel: 'Guard', calls: [['on', 'On'], ['off', 'Off']], callTips: { on: 'fgSafe() on each texel the blur reads.', off: 'The blur reads the broken pixels as they are.' },
+    ...fromFront(FLASHGUARD_FX, [
+      ['nan', 'NaN pixels', 0, 6, 1, 2], ['inf', 'Inf pixels', 0, 6, 1, 2], ['spread', 'Mip levels', 1, 6, 1, 5], ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
+    ], { nan: 'Pixels that hold no number.', inf: 'Pixels past the top of a half float.', spread: 'Blur steps: how far one broken pixel spreads.', strength: 'How much of the blur is added.' }), dev: undefined,
+  }, { load: () => import('./albedobench.js').then(m => m.benched('guard')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps with broken pixels.', first: true }),
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js',
     family: 'sky', ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.timed), loadFor: v => v.scene === ON_ALBEDO, needs: 'WebGL2', start: { hour: ALBEDO_HOUR },
     dev: 'daytime', lab: ['scene', 'view', 'plane', 'sky', 'haze', 'clouds', 'cover'], names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Albedo', 'Field', 'Dockyard'], view: ALBEDO_VIEWS, plane: PLANES },
-    rehide: ['sky', 'clouds', 'scene'],
+    rehide: ['sky', 'clouds'],
     fmt: { hour: clockOf },
-    hide: (k, v) => (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
-    groups: [['Scene', 'scene'], ['Time', 'hour'], ['Sky', 'sky'], ['Clouds', 'clouds']],
-    tips: { scene: `Albedo: ${ALBEDO_TIP} Field: a sky, a field and six street lamps. Dockyard: a harbour with lamps.`, view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
+    chips: v => [['Scene', 'What the light falls on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_CHART, 'Field', 'A sky, a field and six street lamps.'), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.')]]],
+    hide: (k, v) => k === 'scene' || (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
+    groups: [['Time', 'hour'], ['Scene', ['view', 'cell']], ['Sky', 'sky'], ['Clouds', 'clouds']],
+    tips: { view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
     knobs: [...bare('daytime'),
       ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5]] },
   // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
@@ -378,12 +397,8 @@ export const BENCH = {
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
   post3: withScene({ name: 'Three post', file: 'three-post.js',
-    family: 'post', off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, knobs: [
-    ['strength', 'Strength', 0, 2, 0.01, 0.5], ['radius', 'Radius', 0, 1, 0.01, 0.5], ['threshold', 'Threshold', 0, 6, 0.05, 2],
-    ['dirt', 'Lens dirt', 0, 4, 0.05, 1.6], ['vig', 'Vignette', 0, 1, 0.01, 0.6], ['grain', 'Grain', 0, 0.3, 0.005, 0.075],
-    ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Aperture', 0, 0.04, 0.0005, 0.006], ['bokeh', 'Disc bokeh', 0, 1, 1, 0],
-    ['exposure', 'Exposure', 0.2, 3, 0.01, 1.21],
-  ] }, { load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.posted) : import('./postbench.js')), hour: LENS_HOUR, own: 'Night yard', tip: 'rows of lamps on wet ground.', alone: true }),
+    family: 'post', sheet: true, off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, units: { focus: [1, ' m', 1], exposure: [1, '\u00d7', 2] },
+    ...fromFront(THREEPOST_FX, []) }, { load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.posted) : import('./postbench.js')), hour: LENS_HOUR, own: 'Night yard', tip: 'Rows of lamps on wet ground.', alone: true }),
   // One effect, two backends: fxlab/filmbench.js films one scene with either.
   // The panel shows only the knobs that the medium uses.
   film: { ...FILMED, name: 'Film', file: 'film.js',
@@ -410,32 +425,31 @@ export const BENCH = {
     hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
     groups: [['Camera', 'mix'], ['Tone', 'gamma'], ['Film and scan', 'grain'], ['Faults', 'lost'], ['Filter', 'band.rR']],
     knobs: [...['probe', 'probeTone', 'probeFilm', 'probeFaults'].flatMap(m => bare(m)), ...bare('probeBand').map(([k, ...r]) => ['band.' + k, ...r])] },
-  // Screen light in a test room (fxlab/lightroom.js), on three 0.186.1: fxlab/lightbench.js draws both cards.
-  // The call is the model; sun, lamp and show are the lab's scene knobs.
-  gi: { name: 'Screen GI', file: 'screenlight-tsl.js',
-    family: 'light', scene: 'test room', dev: 'gi', key: 'light', load: () => import('./lightbench.js'), run: ['play'], off: true, lab: ['sun', 'lamp', 'show'], read: backendRead, callLabel: 'Model',
-    calls: [['ssgi', 'SSGI'], ['gtao', 'GTAO'], ['off', 'Off']],
-    callTips: { ssgi: 'Bounce light and contact shade from the frame, in one pass.', gtao: 'Contact shade only, on indirect light. Sun and lamps still reach.', off: 'The lit frame with no screen light.' },
-    groups: [['Scene', 'sun'], ['Switches', 'shadeOn'], ['Module', 'slices'], ['Module', 'gRadius'], ['Smoothing', 'taa'], ['Denoise', 'denoise']],
-    knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['show', 'Output', 0, 2, 1, 0], ...bare('gi')],
-    tips: { sun: 'Sun through the window. Its patch on the floor bounces colour round the room.', lamp: 'The ceiling lamp.', show: '0 is the lit frame, 1 the shade alone, 2 the bounce alone.' } },
-  ssr: { name: 'Screen reflections', file: 'screenlight-tsl.js',
-    family: 'light', scene: 'test room', dev: 'ssr', key: 'light', load: () => import('./lightbench.js'), run: ['play'], off: true, lab: ['sun', 'lamp', 'floorMetal', 'floorRough', 'show'], read: backendRead, callLabel: 'Model',
-    calls: [['mirror', 'Mirror'], ['stochastic', 'Stochastic'], ['off', 'Off']],
-    callTips: { mirror: 'One ray a pixel, blurred by roughness. Clean and fast.', stochastic: 'GGX rays that spread with roughness. Truer on glossy surfaces; smoothing removes the noise.', off: 'The lit frame with no screen reflections.' },
-    groups: [['Scene', 'sun'], ['Module', 'quality'], ['Denoise', 'denoise']],
-    knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08], ['show', 'Output', 0, 1, 1, 0], ...bare('ssr')],
-    tips: { sun: 'Sun through the window.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness: at 0 it shows nothing. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.', show: '0 is the lit frame, 1 the reflection alone.' } },
-  // Disc bokeh from depth on the standard stage at night, on three 0.186.1: fxlab/bokehbench.js draws it.
-  // The rows are DEV_ROWS.bokeh; hour, lamp, view and show are the lab's scene knobs.
+  // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
+  // The two halves run together, as in a toy: each has its own model.
+  screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',
+    family: 'light', scene: 'Test room', sheet: true, load: () => import('./lightbench.js'), run: ['play'], off: true, read: backendRead,
+    // A pick with loads is a model: the Default side keeps it.
+    picks: [
+      { key: 'gi', label: 'GI model', tip: 'Light and shade that surfaces give each other.', loads: {}, list: [['ssgi', 'SSGI'], ['gtao', 'GTAO'], ['off', 'Off']], tips: { ssgi: 'Bounce light and contact shade from the frame, in one pass.', gtao: 'Contact shade only, on indirect light. Sun and lamps still reach.', off: 'No bounce light and no contact shade.' } },
+      { key: 'ssr', label: 'SSR model', tip: 'Reflections of what the frame shows.', loads: {}, list: [['mirror', 'Mirror'], ['stochastic', 'Stochastic'], ['off', 'Off']], tips: { mirror: 'One ray a pixel, blurred by roughness. Clean and fast.', stochastic: 'GGX rays that spread with roughness. Truer on glossy surfaces; smoothing removes the noise.', off: 'No screen reflections.' } },
+    ],
+    hide: screenIdle,
+    units: { radius: [1, ' m', 1], gRadius: [1, ' m', 2], thick: [1, ' m', 2], gThick: [1, ' m', 2], rThick: [1, ' m', 3], reach: [1, ' m', 1], dnRadius: [1, ' px', 1], rDnRadius: [1, ' px', 1], gRes: [100, ' %', 0], res: [100, ' %', 0], edge: [100, ' %', 0] },
+    ...fromFront(SCREENLIGHT_FX, SCREEN_LAB,
+      { show: 'The lit frame, or one term alone.', view: 'Camera position. The wheel zooms; drag a ball or a box to move it.', sun: 'Sun through the window. Its patch on the floor bounces colour round the room.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.' }),
+    // hide() reads the models, so no row waits for a call.
+    knobs: [...SCREENLIGHT_FX.rows.map(r => r.slice(0, 6)), ...SCREEN_LAB], dev: ['gi', 'ssr'],
+    names: { ...SCREENLIGHT_FX.names, show: ['Lit', 'AO', 'GI', 'SSR'], view: ['Room', 'Floor'] } },
+  // Disc bokeh from depth, on three 0.186.1: albedobench.js draws it on Albedo, bokehbench.js on the dockyard.
   bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
-    family: 'light', ...onAlbedo('scene'), dev: 'bokeh', load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, lab: ['scene', 'hour', 'lamp', 'view', 'dock', 'show'], read: backendRead,
+    family: 'light', sheet: true, ...onAlbedo('scene'), load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, read: backendRead,
     chips: v => [['Scene', 'What the lens looks at.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour at night, with lamps near and far.')]]],
     hide: (k, v) => k === 'scene' || offStage(k, v.scene) || k === 'lamp' && v.scene === ON_ALBEDO,
-    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
-    groups: [['Scene', 'hour'], ['Lens', 'radius'], ['Disc', 'blades'], ['Quality', 'edge']],
-    knobs: [['hour', 'Hour', 0, 24, 0.1, 21], ['lamp', 'Lamps', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['show', 'Show', 0, 1, 1, 0], ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ...bare('bokeh')],
-    tips: { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', scene: 'What the lens looks at.', show: 'Frame, or the blur map: black is sharp, white is a full disc.' } },
+    figs: BOKEH_FIGS, fmt: { hour: clockOf, blades: x => (x < 3 ? 'Round' : `${x}`) }, units: { radius: [100, ' %', 2], focus: [1, ' m', 1], range: [1, ' m', 1], res: [100, ' %', 0] },
+    ...fromFront(BOKEH_FX, [['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['show', 'Output', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.1, 21], ['lamp', 'Lamp intensity', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0]],
+      { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', show: 'The frame, or the blur map: black is sharp, white is a full disc.' }),
+    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js',
@@ -533,19 +547,11 @@ export const BENCH = {
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
   gobo: { name: 'Gobo', file: 'gobo.js',
-    family: 'light', scene: 'plaster wall', run: ['play', 'gust'], lab: ['span'], calls: [['shadow', 'Shadow'], ['lit', 'Lit wall']],
+    family: 'light', scene: 'Plaster wall', sheet: true, run: ['play', 'gust'], off: { depth: 0 }, callLabel: 'Output', calls: [['shadow', 'Mask'], ['lit', 'Lit wall']], callTips: { shadow: 'The mask alone: white is full sun.', lit: 'The mask on a plaster wall in the sun.' },
     // The card draws the clean filter; Compare puts the toy's own on the left.
     looks: [['Original filter', { filter: 'v1' }]], postK: { grain: 0.004 },
-    groups: [['Shadow', 'cover'], ['Sun', 'az'], ['Wind', 'breeze'], ['View', 'span']], knobs: [
-      // Leaf kind: 0 default, 1 oak, 2 maple, 3 birch, 4 palm, 5 fern, 6 blossom.
-      ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['kind', 'Leaf type', 0, 6, 1, 0], ['soft', 'Penumbra', 0.2, 3, 0.01, 1],
-      ['depth', 'Depth', 0, 1, 0.01, 1], ['size', 'Sun angular size', 0.25, 4, 0.01, 1],
-      ['az', 'Sun azimuth', 0, 80, 0.5, 58], ['el', 'Sun elevation', 5, 80, 0.5, 28],
-      ['breeze', 'Wind', 0, 1, 0.01, 0.35],
-      // Lamp sway: render({ lean }) swings the light, as a street lamp on a pole.
-      ['sway', 'Lamp sway', 0, 1, 0.01, 0],
-      ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4], ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
-    ] },
+    units: { size: [1, '\u00d7', 2], az: [1, '\u00b0', 1], el: [1, '\u00b0', 1], taps: [100, ' %', 0], span: [1, ' m', 2] },
+    ...fromFront(GOBO_FX, [['span', 'Wall width', 0.6, 4.4, 0.05, 2.4]], { span: 'How much of the wall the picture shows.' }) },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
   weather: { name: 'Weather', file: 'weather.js',
     family: 'sky', scene: 'road to the hills', lab: ['yaw'], off: { storm: 0, fog: 0 }, knobs: [

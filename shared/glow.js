@@ -65,6 +65,20 @@ vec3 gwRoll(vec3 c) {
 }
 `;
 
+/** One pixel through the bright pass: gwBright() and gwBrightSoft() in JS. @param {number} x @param {number} thr @param {number} knee @param {number} cap */
+export function glowBright(x, thr, knee, cap) {
+  const br = Math.min(x, cap);
+  if (thr <= 0) return x;
+  if (knee <= 0) return Math.max(br - thr, 0);
+  const k = thr * knee, q = Math.min(2 * k, Math.max(0, br - thr + k));
+  return Math.max(q * q / (4 * k + 1e-5), br - thr);
+}
+/** Each level's weight: level i weighs r^i, and they sum to n. @param {number} n @param {number} falloff */
+export function glowWeights(n, falloff) {
+  const r = 1 - Math.min(1, Math.max(0, falloff)), w = Array.from({ length: n }, (_, i) => r ** i), sum = w.reduce((a, b) => a + b, 0);
+  return w.map(x => (falloff > 0 ? x * n / sum : 1));
+}
+
 // The bloom budget at a detail level (shared/detail.js): 0 low, 1 standard, 2 high.
 export const glowDetail = level => ({ levels: level > 0 ? 5 : 3 });
 
@@ -141,10 +155,7 @@ export function bloomChain(gl, { max = 5 } = {}) {
     // Runs the chain on a w x h source texture. Returns the bloom texture, at half size.
     render(src, w, h, { threshold = 0.8, cap = 6, levels = max, falloff = 0, knee = 0 } = {}) {
       const n = Math.max(2, Math.min(max, levels)), sw = w, sh = h;
-      // Level i weighs r^i; the weights sum to n, as with no falloff.
-      const r = 1 - Math.min(1, Math.max(0, falloff)), wt = Array.from({ length: n }, (_, i) => r ** i);
-      const sum = wt.reduce((a, b) => a + b, 0);
-      for (let i = 0; i < n; i++) wt[i] = falloff > 0 ? wt[i] * n / sum : 1;
+      const wt = glowWeights(n, falloff);
       for (let i = 0; i < n; i++) {
         w = Math.max(1, w >> 1); h = Math.max(1, h >> 1);
         size(mips[i], w, h);

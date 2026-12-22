@@ -15,13 +15,14 @@ import type { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPas
 import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import type { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { quality } from './stim.js';
+import { THREEPOST_FX } from './threepost-fx.js';
 
 type Three = typeof import('three');
 
 /* ---------- defaults ---------- */
 
 // three-post-tsl.ts imports these, so both renderers share one value.
-export const BLOOM_DEFAULTS = { dirt: 1.6, knee: 5, halation: true };
+export const BLOOM_DEFAULTS = { dirt: THREEPOST_FX.defaults.dirt, knee: 5, halation: true };
 export const GRADE_DEFAULTS = { cell: 1, con: 0.24, sat: 1.06, bri: 0.78 };
 export const BOKEH_DEFAULTS = { max: 0.045, samples: 110, blades: 0, punch: 4 };
 
