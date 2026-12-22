@@ -112,7 +112,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 
 The walls, window recesses and chimney take their brick courses from the merged street geometry in metres. A tile covers eight bricks by 22 courses. Clay and buff have separate colour maps. If either fails to load, its walls keep their plain colour.
 
-Icicles grow in separate runs along the outer lip of the cornices. The crystals use the shared precipitation field. Gusts lift patches of powder from the car roofs and cornices. The front parapet turns the wind along its lip. Airborne grains scatter light between glints. Patches on the walk read the four snow cells under each site. Digging or piling snow hides their glints until the snow recovers. Wind takes no snow from the shovel grid. Reduced motion keeps the crystals still.
+Icicles grow in separate runs along the outer lip of the cornices. The crystals use the shared precipitation field. The same gust that drives the fog lifts powder from the car roofs and cornices as it travels down the block. The front parapet turns the wind along its lip. Airborne grains scatter light between glints. Patches on the walk read the four snow cells under each site. Digging or piling snow hides their glints until the snow recovers. Wind takes no snow from the shovel grid. Reduced motion keeps the crystals still.
 
 The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. Facets catch cool sky light, warm lamps and shop light. In wide views the projected radius has a floor so the frame blend keeps the glints. The falling flakes keep their own pass.
 

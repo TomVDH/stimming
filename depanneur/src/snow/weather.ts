@@ -42,9 +42,10 @@ export function createWeather(snow: Snow, surface: Surface, flakes: Flakes, sky:
       fog.move(still ? 0 : dt * w.wind * w.gust);
       // A gust reaches the lens, then the houses downwind at the wind's own pace.
       const pace = Math.max(4, w.wind);
-      fog.gusts(u => front(weather(WX.storm, { fog: WX.fog, t: at - u / pace }).gust));
+      const gustAt = (u: number) => front(weather(WX.storm, { fog: WX.fog, t: at - u / pace }).gust);
+      fog.gusts(gustAt);
       const { expo } = FLAKE.drive({ film: Number(film.on), fps: film.look.fps, shutter: film.look.shutter, still: FALL.expo }, dt, NONE);
-      flakes.step(still ? 0 : dt, wind, w.air, expo, still ? 0 : front(w.gust));
+      flakes.step(still ? 0 : dt, wind, w.air, expo, still ? 0 : front(w.gust), gustAt);
       const drop = dt * w.air * SETTLE.rate / 3600;
       due += drop; age += dt;
       surface.fall(drop);

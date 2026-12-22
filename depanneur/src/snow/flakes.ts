@@ -32,7 +32,7 @@ export interface Flakes {
   scene: Scene;
   glints: Mesh;
   /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
-  step(dt: number, wind: Vector2, amount: number, expo: number, gust: number): void;
+  step(dt: number, wind: Vector2, amount: number, expo: number, gust: number, gustAt: (metres: number) => number): void;
   size(w: number, h: number): void;
   frame(eye: Vector3, ahead: Vector3, distance: number): void;
 }
@@ -133,7 +133,8 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const px = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(max(depth, 0.3).mul(2));
   // Wide shots lose subpixel highlights to the frame blend.
   const minScale = max(115, min(180, res.y.mul(.105)));
-  const radius = size.mul(facet.w).mul(max(px, minScale.mul(flight.add(1)))).mul(flight.mul(.23).add(1)).toVar();
+  const loftScale = flight.mul(min(1, res.y.div(850))).add(1);
+  const radius = size.mul(facet.w).mul(max(px, minScale.mul(loftScale))).mul(flight.mul(.23).add(1)).toVar();
   const width = P.width(radius, float(0.48), 1).toVar();
   const offset = cameraWorldMatrix.mul(vec4(positionGeometry.xy.mul(width.mul(2).div(px)), 0, 0)).xyz;
   const color = lightAt(P, here.xyz, float(0.24), catchLight).mul(strength).mul(21);
@@ -166,13 +167,13 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
         mid.copy(next);
       }
     },
-    step(dt, wind, amount, streak, gust) {
+    step(dt, wind, amount, streak, gust, gustAt) {
       glints.visible = GLINT.amount > 0 && GLINT.count > 0 && GLINT.size > 0;
       if (glints.visible) {
         strength.value = GLINT.amount;
         size.value = GLINT.size;
         spread.value = GLINT.spread;
-        field.step(dt, wind.x, wind.y, gust);
+        field.step(dt, wind.x, wind.y, gust, GLINT, gustAt);
         pos.needsUpdate = prev.needsUpdate = lift.needsUpdate = true;
       }
       for (const k in FALL) U[k].value = FALL[k];

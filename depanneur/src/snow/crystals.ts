@@ -70,6 +70,8 @@ export function freshHeight(s: Snow, k: number) {
 export function crystals(snow: Snow, sites: Site[]) {
   const at = new Float32Array(sites.length * 4), last = new Float32Array(at.length);
   const facets = new Float32Array(at.length), flight = new Float32Array(sites.length);
+  // Neighbours share one wind sample per metre down the block.
+  const fronts = new Map<number, number>();
   const grains = sites.map((site, i) => {
     const rand = (salt: number) => noise(i, salt, 11);
     const angle = 2 * Math.PI * rand(1), tilt = 1.5 * Math.sqrt(rand(2));
@@ -80,18 +82,19 @@ export function crystals(snow: Snow, sites: Site[]) {
       site, rank: rand(4), high, lip: roof && site.z > site.x,
       threshold: high ? .09 + .52 * patch + .51 * rand(5) : .045 + rand(5) * 1.6,
       life: high ? 1.05 + .92 * rand(6) : .55 + .8 * rand(6),
-      drift: .22 + .42 * rand(7), rise: high ? (roof ? .52 : .34) + .66 * rand(8) : .08 + .26 * rand(8),
+      drift: .22 + .42 * rand(7), rise: high ? (roof ? .27 : .21) + .92 * rand(8) : .08 + .26 * rand(8),
       delay: 1.18 * patch + .31 * rand(9), curl: rand(10) * 2 - 1,
       age: -1, ready: true, base: 0, strength: 1, wait: 0, lift: 1,
     };
   });
   return {
     at, last, facets, flight,
-    step(dt: number, wx: number, wz: number, gust: number, settings = GLINT) {
+    step(dt: number, wx: number, wz: number, gust: number, settings = GLINT, gustAt?: (metres: number) => number) {
       last.set(at);
       const speed = Math.hypot(wx, wz);
-      const force = Math.min(1, speed / 3) * gust * settings.lift;
+      const wind = Math.min(1, speed / 3) * settings.lift;
       const drag = Math.min(1, 7 / Math.max(.01, speed));
+      fronts.clear();
       for (let i = 0; i < grains.length; i++) {
         const grain = grains[i], k = 4 * i, { site, threshold, life } = grain;
         const y = site.cell < 0 ? site.y : freshHeight(snow, site.cell);
@@ -101,8 +104,15 @@ export function crystals(snow: Snow, sites: Site[]) {
           grain.ready = true;
           grain.wait = 0;
         }
-        if (force < threshold * .55) { grain.ready = true; grain.wait = 0; }
         if (grain.rank >= settings.count || !y) { at[k + 3] = 0; continue; }
+        let local = gust;
+        if (grain.high && gustAt && wind > 0 && dt > 0) {
+          const u = Math.round((site.x * wx + site.z * wz) / speed);
+          local = fronts.get(u) ?? gustAt(u);
+          fronts.set(u, local);
+        }
+        const force = wind * local;
+        if (force < threshold * .55) { grain.ready = true; grain.wait = 0; }
         if (grain.age < 0) {
           at[k] = site.x; at[k + 1] = y; at[k + 2] = site.z;
           grain.strength = dt ? Math.min(1, grain.strength + dt * 2) : 1;
