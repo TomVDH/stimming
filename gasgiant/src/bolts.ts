@@ -100,12 +100,12 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
       x = centre[0] + 31;
       z = centre[1] + 345;
       h = -371;
-    } else if (far && alt > -350 && chance > 0.68) {
-      // Discharge behind a funnel, on the far side of the chamber.
-      const [fx,fz] = PIT_FUNNELS[Math.floor(Math.random()*PIT_FUNNELS.length)];
-      x = (centre[0]+fx)*1.14;
-      z = (centre[1]+fz)*1.14;
-      h = rnd(-341,-287);
+    } else if (far && alt > -350 && chance > 0.52) {
+      // Light the air behind the trunk, well above the far floor.
+      const [fx, fz] = PIT_FUNNELS[Math.floor(Math.random() * PIT_FUNNELS.length)];
+      x = (centre[0] + fx) * 1.18;
+      z = (centre[1] + fz) * 1.18;
+      h = rnd(-209, 16);
     } else if (!far && alt > -336) {
       // Charge follows the hanging rolls, then the torn anvil.
       const a = bearing + rnd(-1.1, 1.1), distance = rnd(12, 31);
@@ -156,8 +156,9 @@ export function flashUniform(B: BoltState, out: Float32Array) {
   out.fill(0);
   const live = B.strokes.filter(s => s.on).map(s => {
     // A fast rise, then a decay with a flicker of return strokes.
+    const decay = Math.hypot(s.pos[0], s.pos[2]) > 1200 ? 0.29 : 0.18;
     const k = s.discharge.wall
-      ? Math.min(1, s.age / 0.065) * Math.exp(-Math.max(0, s.age - 0.065) / 0.18)
+      ? Math.min(1, s.age / 0.065) * Math.exp(-Math.max(0, s.age - 0.065) / decay)
       : s.age < 0.012 ? s.age / 0.012 : Math.exp(-(s.age - 0.012) / 0.09) * (0.8 + 0.2 * Math.cos(s.age * 90));
     return { pos: s.pos, w: s.level * Math.max(0, k) };
   }).sort((a, b) => b.w - a.w).slice(0, MAX_FLASH);

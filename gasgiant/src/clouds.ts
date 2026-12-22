@@ -611,10 +611,19 @@ float pitLift(vec2 q) {
 float pitHeight(vec3 p, float h) {
   if (h<=-293.0) return h;
   float lift = pitLift(p.xz-uPit);
-  return h-lift*min(1.0,(h+293.0)/(34.0+lift));
+  float deck = h-lift*min(1.0,(h+293.0)/(34.0+lift));
+  // Long steps into the distant roof must stay in Indigo's light.
+  return mix(deck,min(deck,-258.0),smoothstep(80.0,250.0,lift));
 }
 vec3 roofLight(float crest) {
   return mix(vec3(0.003,0.008,0.022),vec3(0.016,0.041,0.079),crest);
+}
+float pitRoll(vec2 ceiling) {
+  // Broad folds stay legible across the far half of the chamber.
+  float farK = smoothstep(440.0,1580.0,length(ceiling));
+  if (farK>=1.0) return voidRoll(ceiling/24.0,5.9,0.0,0.5);
+  if (farK<=0.0) return voidRoll(ceiling/8.0,5.9,0.0,0.5);
+  return mix(voidRoll(ceiling/8.0,5.9,0.0,0.5),voidRoll(ceiling/24.0,5.9,0.0,0.5),farK);
 }
 // Project the gas back to one slit between Indigo's rolls.
 float pitSlit(vec3 p, vec3 light) {
@@ -643,9 +652,10 @@ vec4 pitColumn(vec3 rd, vec3 light, inout float nearest) {
     if (abs(off)>0.74*w) continue;
     vec3 p = uCam+t*rd;
     vec2 q = p.xz-uPit;
-    float fold = voidRoll((q+PIT_ENTRY)/8.0,5.9,0.0,0.5);
+    float fold = pitRoll(q+PIT_ENTRY);
     float roof = -262.0+pitLift(q)-5.6*fold;
-    float height = (altOf(p)+373.0)/(roof+373.0);
+    // Sink the foot into the deck so its edge, not the card, ends the shadow.
+    float height = (altOf(p)+437.0)/(roof+437.0);
     if (height<=0.0 || height>1.08) continue;
     float join = smoothstep(0.45,0.98,height);
     // Pull a narrow foot out of the roll. Broad shear breaks up the rim.
@@ -687,9 +697,11 @@ vec3 chamber(vec3 rd, float reach, vec3 col, float transmission) {
     vec3 delta = f.xyz-uCam;
     float t = dot(rd,delta);
     if (t<=0.0) continue;
-    vec3 gap = (delta-rd*t)/vec3(185.0,103.0,185.0);
-    float roll = textureLod(uVol,gap*0.31+0.42,0.0).a;
-    bank += FLASH_C*f.w*(0.12+1.1*roll)*exp(-dot(gap,gap))*smoothstep(0.36,1.04,reach/t);
+    vec3 gap = (delta-rd*t)/vec3(410.0,262.0,410.0);
+    vec4 roll = textureLod(uVol,gap*0.24+0.42,0.0);
+    float cloud = textureLod(uVol,gap*0.49+roll.agb*0.18,0.0).b;
+    float pulse = (0.14+roll.a*0.72+cloud*0.34)*exp(-dot(gap,gap));
+    bank += FLASH_C*f.w*pulse*smoothstep(0.47,1.02,reach/t);
   }
   return col+bank*transmission+under;
 }
@@ -807,6 +819,12 @@ float cyclone(vec2 q, float h, float fine) {
   float slope = -0.046*q.y*exp(-pow(abs(r-260.0)/205.0,2.0));
   float top = -474.0 + 109.0*bowl + slope
     + 10.0*(ridge-0.6) + 15.0*(eddy.b-0.48);
+  // The outer bands run on past the rim at a broader scale.
+  if (r>520.0) {
+    float rolls = voidRoll(q/23.0,3.1,0.0,0.5);
+    top += smoothstep(520.0,1530.0,r)*(8.0*rolls+13.0*eddy.a+7.0*ridge-10.0);
+    top = min(top,-329.0);
+  }
   vec2 satellite;
   satellites(q,h,top,satellite);
   float face = min(top-h,radial-70.0);
@@ -867,13 +885,15 @@ float dens(vec3 p, float lod, float fine, float full) {
   if ((h<=-311.0 && h> -452.0) || d>0.0) return d;
   // Slide the ceiling past the capsule with the floor.
   ceiling += PIT_ENTRY - uPit;
-  if ((h < -249.0 || (uCam.y < -260.0 && h < -155.0)) && h > -311.0) {
+  if (h < -249.0 && h > -311.0) {
     // Scale the Nave's rolls up beyond the downdraft.
+    float base = actual+259.0-pitLift(q);
+    if (base < -40.0) return 0.0;
     float dist = length(ceiling);
     float outer = smoothstep(12.0,66.0,dist);
-    float fold = voidRoll(ceiling/8.0,5.9,0.0,0.5);
+    float fold = pitRoll(ceiling);
     drop = outer * (3.0+5.6*fold);
-    float skin = actual+259.0-pitLift(q)+drop-12.0*(1.0-outer);
+    float skin = base+drop-12.0*(1.0-outer);
     if (skin < -2.0) return 0.0;
     if (dist>=12.0) {
       float crest = smoothstep(-1.0,4.5,fold);
@@ -1570,7 +1590,7 @@ void main() {
   float chamberView = smoothstep(250.0,268.0,-camH)*smoothstep(-475.0,-441.0,camH);
   vec3 pitSun = deepLight(vec3(0.0,1.0,0.0));
   float litGas = 0.0;
-  reach += 1500.0*chamberView;
+  reach += 3200.0*chamberView;
   float columnT = min(t1,reach), backlight = 1.0;
   vec4 column = vec4(0.0);
   if (chamberView>0.0) column = pitColumn(rd,pitSun,columnT)*chamberView;
@@ -1621,6 +1641,10 @@ void main() {
     float sk = 1.0;
     bool refined = false;
     int n = int(uSteps);
+    // @seg pit
+    // The lowest quality rung used to stop in open gas before the far columns.
+    n = max(n,int(186.0*chamberView));
+    // @end
     for (int i = 0; i < 400; i++) {
       if (i >= n || t > t1 || T < 0.02) break;
       // @seg upper
@@ -1640,7 +1664,7 @@ void main() {
       if (column.a>0.0 && t>=columnT) {
         col += T*column.rgb;
         T *= 1.0-column.a;
-        backlight = 1.0-0.86*column.a;
+        backlight = 1.0-smoothstep(0.0,0.77,column.a)*0.96;
         column.a = 0.0;
       }
       // @end
@@ -1807,6 +1831,8 @@ void main() {
           // The eye adapts to light scattered along the nearest ridges.
           float inside = 1.0-smoothstep(-381.0,-329.0,camH);
           wall += vec3(0.046,0.054,0.094)*inside*exp(-0.005*t)*alb*open*(0.42+face);
+          float distanceFog = smoothstep(760.0,2780.0,t)*chamberView;
+          wall = mix(wall,night+vec3(0.008,0.008,0.023)*open,distanceFog);
           wall *= smoothstep(-478.0,-435.0,h);
           Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h)*(1.0-smoothstep(-319.0,-312.0,h)));
         }
@@ -1896,11 +1922,14 @@ void main() {
           float depth = band(hg,-381.0,-257.0,8.0);
           litGas += T*depth*pitSlit(p,pitSun)*ds*1.6;
           // Let the ceiling and far wall share the intervening gas.
-          float mist = smoothstep(220.0,1300.0,t)*chamberView*depth;
+          float mist = smoothstep(540.0,3540.0,t)*chamberView*depth;
+          sg *= 1.0-0.69*chamberView*depth;
           if (mist>0.0) {
-            vec2 cloud = textureLod(uVol,(p-vec3(uPit.x,0.0,uPit.y))/vec3(900.0,380.0,780.0),0.0).ag;
-            gs = mix(gs,night+vec3(0.007,0.008,0.025)*cloud.x,mist);
-            sg += mist*(0.0003+0.0012*cloud.y);
+            vec2 cloud = textureLod(uVol,(p-vec3(uPit.x,0.0,uPit.y))/vec3(1400.0,530.0,1300.0),0.0).ag;
+            gs = mix(gs,night+vec3(0.013,0.016,0.039)*cloud.x,mist);
+            sg += mist*(0.00012+0.00048*cloud.y);
+            float low = smoothstep(298.0,361.0,-hg+54.0*(cloud.x-0.5));
+            sg += 0.0017*low*smoothstep(660.0,2150.0,t)*chamberView;
           }
         }
         // @end
