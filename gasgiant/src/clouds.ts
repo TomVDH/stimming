@@ -114,6 +114,7 @@ uniform sampler2D uSwirl;
 uniform vec3 uCam, uFwd, uRight, uUp;
 // @seg pit
 uniform vec2 uPit;
+uniform float uFall;
 // @end
 ${PANE}
 uniform mat3 uLook;
@@ -1221,6 +1222,10 @@ vec3 furnace(vec3 rd) {
   float depth = -uCam.y;
   float dawn = smoothstep(505.0,563.0,depth);
   float gold = smoothstep(538.0,613.0,depth);
+  float updraft = smoothstep(597.0,640.0,depth);
+  // The capsule sinks into the rising front after the breach.
+  float surge = uFall*uFall;
+  vec3 eye = vec3(3.0*uFall,687.0-depth-17.0*surge,11.0*uFall);
   float rise = uT*0.86;
   float jitter = fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*5.588,vec2(0.06711056,0.00583715))));
   vec3 col = vec3(0.0);
@@ -1231,10 +1236,9 @@ vec3 furnace(vec3 rd) {
   float drift = (depth-603.0)*1.65+12.0*sin(0.043*uT);
   for (int i=0;i<92;i++) {
     if (T<0.008 || t>540.0) break;
-    float ds = 1.65+0.027*t;
-    vec3 p = ray*(t+ds*jitter);
+    float ds = 1.45+0.029*t;
+    vec3 p = eye+ray*(t+ds*jitter);
     t += ds;
-    p.y += 687.0-depth;
     // The cooler return flow folds over the hot cells.
     vec3 wind = p-vec3(0.13*uT,rise,0.0);
     vec4 curl = textureLod(uVol,wind/vec3(370.0,480.0,320.0)+0.23,0.0);
@@ -1275,6 +1279,20 @@ vec3 furnace(vec3 rd) {
     vec3 gas = vec3(0.002,0.0004,0.0007)+heat*heat*vec3(0.42,0.035,0.006)
       +pow(heat,5.4)*vec3(1.36,0.86,0.19)*(0.68+1.72*crown);
     float density = 0.32*bank+0.145*crown;
+    // A cooler skin tears open over the last upwelling.
+    if (updraft>0.0 && t<142.0) {
+      vec3 lift = vec3(p.x,p.y-2.2*rise-24.0*surge,p.z);
+      vec4 twist = textureLod(uVol,lift/vec3(42.0,116.0,57.0),0.0);
+      vec4 fibre = textureLod(uVol,(lift+5.5*twist.agb)/vec3(11.0,49.0,16.0),0.0);
+      float opening = abs(twist.a+0.32*(fibre.b-0.44)+0.38*(roll.a-0.5)-0.5);
+      float crest = height-cellTop-24.0*surge-13.0*(twist.b-0.45);
+      float curtain = (1.0-smoothstep(0.0,0.15,opening))*smoothstep(0.24,0.69,fibre.a);
+      float torn = curtain*(1.0-smoothstep(0.0,18.0,crest));
+      float front = updraft*smoothstep(4.0,24.0,t)*(1.0-smoothstep(77.0,142.0,t));
+      vec3 core = vec3(1.45,0.57,0.065)+vec3(2.6,2.4,1.8)*surge;
+      gas += front*core*(0.045+1.6*torn+0.48*seam)*(0.09+hot+surge);
+      density += (0.025+0.11*surge)*front*torn;
+    }
     // Shafts leak upwards through gaps between the sinking banks.
     float shaft = smoothstep(0.53,0.76,cell.a+0.32*(curl.b-0.44))*(1.0-black);
     vec3 glow = vec3(0.000055,0.000006,0.000005)
@@ -1301,7 +1319,7 @@ vec3 furnace(vec3 rd) {
   }
   col += T*vec3(0.084,0.015,0.004);
   vec3 tint = vec3(1.0,0.19+0.81*gold,0.23+0.77*gold);
-  return col*tint*dawn*(0.12+0.215*dawn+0.41*gold)+vec3(0.00065,0.00025,0.001);
+  return col*tint*dawn*(0.12+0.215*dawn+0.41*gold+0.45*surge)+vec3(0.00065,0.00025,0.001);
 }
 // @end
 void main() {

@@ -28,6 +28,17 @@ Let the same light mean three different things: company, loss, then doubt. Keep 
 
 First trial: the distant probe during entry. Check that its two glints read against the bright deck and its breakup fits between the end of our plasma and the first whiteout. Keep the same cloud texture, lighting and wind across each boundary. Change the direction and scale of motion before changing the colour.
 
+## Furnace sound proposal: listen from inside the hull
+
+Status: recording references for review. The sound mix still uses the existing recordings. The pressure and heat cues below follow the visual pass in `stimming-urrj`.
+
+| Cue | Recording to audition | Placement |
+|---|---|---|
+| The liner starts glowing | [Car underside cooling clicks, zimbot](https://freesound.org/people/zimbot/sounds/203069/) (CC BY 4.0). Take four or five individual ticks. | Start with a single dry tick below the left cheek. Answer from the other side. Space them by the temperature gap between pane and liner. Let them die away as the temperatures equalise, even at full depth. |
+| The rail yields near 770 bar, then the cheek near 870 bar | [Metal Stress Frictions, FTUS](https://motionarray.com/sound-effects/metal-stress-frictions-1866377/) (commercial). The source is a metal pier under wave load. | Lead the first buckle with a short rising groan. Let the second one catch and slip on the right. Use the existing hull rattle for the few loose parts that keep moving. |
+| The instrument shorts, 2.5 s before failure at a steady rate | The existing `short.mp3` and one close metal tick. | Let the outside rumble recede after the short. Keep one small sound near the listener. Leave the last quarter-second empty. |
+| The pane gives way | [Ice Crystal Fractures, Audio Planet](https://motionarray.com/sound-effects/ice-crystal-fractures-135640/) (commercial). Thin ice over an air pocket. Pair one short run with the thump of a steel panel flexing inward. | Start at the right cheek and cross left with the gaps in the glass. Cut the cabin reflections when the rim clears the eye. Leave the open Furnace silent through whiteout. |
+
 ## 1. Reference (opened before design, Wikimedia Commons)
 
 | Image | What it set |
@@ -262,7 +273,7 @@ Tom: "for the window itself -- there is two layers -- what sticks against the wi
 | Against | Window seat's near fog (`wispDens`, `nearFog`, copied under a K marker): curtains and banks in the near 32 m, turned to run along the fall line, rushing up past the glass faster with the fall. Sixteen steps a pixel. Lit by the window's light and by the brightest flash from its bearing in capsule metres. Dense in the decks, thin in the voids. |
 | On | `shared/glassrain.js` and `shared/wetglass.js`: beads and runs that the air speed (the fall) slants, and fog on the pane that drops wipe. A half-size bokeh pass (`shared/bokeh.js`) is the view through the fog. Frost in orbit; ammonia rime streaks in the white deck; mist on the glass deep down. The old hand-made drops and wisps are gone. |
 | Stress | The pane bows with pressure. At 70 km down the first fracture runs up from the lower seal. Nine cracks run in from the rim in turn, jagged at two scales, each with two branches. Each crack bends the view and catches the lamp. Every new crack (12 steps) jolts the capsule unless reduced motion is on. |
-| Crush | At 640 km the glowing pane breaks. The Furnace fills the frame, fades to white and gives way to the planet in space. The sequence takes 3.8 s. Reduced motion skips moving fragments. |
+| Crush | At 640 km the glowing pane breaks. The rim passes the eye. Rising gas fills the frame and burns through to white before the planet returns. The sequence takes 4.8 s. Reduced motion skips the buckle, flying fragments and final plunge. |
 | Cost | GPU 2.8 to 4.4 ms a frame to -400 km, 7.9 at -600, at 1280 x 800 on the RTX 3070. |
 
 Frame time 7.8 ms median in the voids at -8, -170 and -270 km. March link 0.9 to 1.0 s on D3D11, all passes 1.5 s.

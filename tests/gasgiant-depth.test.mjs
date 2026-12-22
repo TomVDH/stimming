@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, crushView, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -42,8 +42,27 @@ test('instrument warns, shorts and stays dark for the last 2.5 seconds at each h
   }
 });
 
+test('pressure releases before the hot glass and liner cool', () => {
+  const cold = gasKelvin(-470);
+  const hot = gasKelvin(ALT_DEEP);
+  const start = furnaceLoad(cold, cold, bar(-470));
+  const rush = furnaceLoad(hot, cold, bar(ALT_DEEP));
+  const hold = furnaceLoad(hot, hot, bar(ALT_DEEP));
+  const lifted = furnaceLoad(hot, hot, bar(-470));
+  assert.equal(start.glass, 0);
+  assert.equal(rush.glass, 1);
+  assert.ok(rush.seal < hold.seal);
+  assert.equal(rush.pinch, hold.pinch);
+  assert.equal(lifted.pinch, 0);
+  assert.equal(lifted.seal, hold.seal);
+  assert.equal(lifted.glass, hold.glass);
+  for (const [a,b] of [[-598,-601],[-623,-626]]) {
+    assert.ok(furnaceLoad(hot,hot,bar(b)).pinch - furnaceLoad(hot,hot,bar(a)).pinch > 0.17);
+  }
+});
+
 test('the whiteout hides the return to orbit and keeps the cut silent', () => {
-  assert.deepEqual(crushView(-1), { white: 0, orbit: false, silent: false });
+  assert.deepEqual(crushView(-1), { white: 0, orbit: false, silent: false, lurch: 0, fall: 0 });
   let previous = crushView(0);
   for (let i = 1; i <= 100; i++) {
     const frame = crushView(i / 100);
@@ -52,11 +71,15 @@ test('the whiteout hides the return to orbit and keeps the cut silent', () => {
       assert.equal(frame.white, 1);
     }
     if (frame.white || frame.orbit) assert.ok(frame.silent);
+    if (i >= 28 && i <= 53) {
+      assert.equal(frame.lurch, 1, 'the frame has cleared');
+      assert.ok(frame.fall > previous.fall, 'the descent continues');
+    }
     if (i <= 50) assert.equal(frame.white, 0, 'hold the clear view');
     assert.ok(frame.orbit ? frame.white <= previous.white : frame.white >= previous.white);
     previous = frame;
   }
-  assert.deepEqual(previous, { white: 0, orbit: true, silent: true });
+  assert.deepEqual(previous, { white: 0, orbit: true, silent: true, lurch: 1, fall: 1 });
 });
 
 test('pressure builds through the voids without masking transition rattles', () => {

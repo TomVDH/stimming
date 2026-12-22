@@ -48,6 +48,8 @@ uniform float uSlitLight;
 uniform sampler3D uVol;
 uniform vec3 uFlashP;
 uniform vec4 uGauge;
+// Glass temperature, liner temperature and pressure deflection.
+uniform vec3 uLoad;
 uniform float uMeter;
 uniform vec4 uShort;
 uniform vec4 uSmoke;
@@ -337,7 +339,10 @@ float cracks(vec2 p, float s, out vec2 dir) {
 }
 // The inner ply parts from the loaded cheek. Adjacent pieces share a cut.
 vec3 splinters(vec2 p, float front) {
-  vec2 q = mat2(17.0,8.0,-6.0,27.0)*p;
+  // Long slivers radiate from the loaded cheek.
+  vec2 r = vec2(0.46,0.075)-p;
+  vec2 q = vec2(12.0*length(r),23.0*atan(r.y,r.x));
+  q += vec2(0.39*sin(q.y*1.74),0.18*sin(q.x*3.1));
   vec2 cell = floor(q), id = cell;
   float a = 10.0, b = 10.0;
   for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
@@ -353,7 +358,19 @@ float joinFaces(float a, float b) {
   float h = max(0.012-abs(a-b),0.0);
   return max(a,b) + h*h/0.048;
 }
+// The upper rail bows first. The right cheek folds underneath.
+vec2 loadedPort(vec2 p, float z) {
+  if (uLoad.z<=0.0) return p;
+  float load = uLoad.z*(0.54+0.46*clamp(-z/DEPTH,0.0,1.0));
+  float buckle = load*(1.0+1.12*smoothstep(0.0,0.105,uCrush));
+  float rail = 1.0-smoothstep(0.0,0.37,abs(p.x-0.092));
+  float cheek = 1.0-smoothstep(0.0,0.18,abs(p.y-0.055));
+  p.y += buckle*(0.042*rail+0.01)*clamp(p.y/INB.y,-0.47,1.0);
+  p.x += buckle*(0.012+0.018*cheek)*clamp(p.x/INB.x,-0.5,1.0);
+  return p;
+}
 float sdRecess(vec2 p, float z) {
+  p = loadedPort(p,z);
   vec2 b = mix(OUTB, INB, clamp(-z/DEPTH,0.0,1.0));
   float side = abs(p.x)-b.x;
   float crown = p.y-b.y;
@@ -600,6 +617,8 @@ void main() {
     return;
   }
   vec3 W = winLight();
+  // The glass heats first. The ceramic seat retains the heat.
+  vec3 iron = fireRamp(0.22+0.43*uLoad.y)*uLoad.y*uGauge.z;
   vec3 col;
   // Intersect the pressure vessel before tracing the window tunnel.
   vec3 sides = vec3(0.7,0.5,0.4);
@@ -618,6 +637,7 @@ void main() {
       vec3 base = vec3(0.37,0.4,0.42)*(0.82+0.32*brush);
       col = shade(P,n,v,base,0.33+0.13*brush,0.68,W);
       col *= 1.0-0.85*slit(sdw-0.006,0.001)-0.6*slit(sdw-0.019,0.001);
+      col += iron*exp(-sdw*105.0)*(0.16+0.4*brush);
     } else {
       vec3 n = wall.x == t ? vec3(-sign(d.x),0,0) : wall.y == t ? vec3(0,-sign(d.y),0) : vec3(0,0,-sign(d.z));
       vec3 x = n.x != 0.0 ? vec3(0,0,1) : vec3(1,0,0);
@@ -677,6 +697,13 @@ void main() {
       float returnLip = slit(z-0.094,0.002);
       col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
       col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
+      if (uLoad.y>0.0) {
+        float joint = vn(vec2(along*23.0,1.6))+0.32*grain-0.55*g.y;
+        float contact = smoothstep(0.68,1.66,uLoad.y+0.57*joint);
+        float heat = exp(-abs(z-0.112)*78.0)+0.15*exp(-seam*120.0);
+        col += iron*(0.11+contact)*(heat+2.8*returnLip+0.68*rim);
+        col += W*0.09*contact*sill*(0.62+0.55*grain);
+      }
       if (uShort.x>=0.0 && uShort.x<2.1) {
         vec3 toArc = vec3(0.416,0.078,-0.056)-Q;
         float pool = pfPoint(0.002,dot(toArc,toArc),0.0004,7.0);
@@ -691,16 +718,30 @@ void main() {
       vec3 X = pane;
       vec2 p = X.xy;
       float edge = -sdRecess(p, -DEPTH);
+      p = loadedPort(p,-DEPTH);
       vec2 uv = vUv + uShake;
       // Stress: the pane bows in under the pressure, so the view swells and wavers.
       vec2 pn = p / INB;
       float bow = smoothstep(0.0,0.145,edge);
-      uv -= pn * vec2(1.0 / uAsp, 1.0) * uStress * 0.042 * bow;
+      float buckle = uLoad.z*(0.36+0.64*smoothstep(0.0,0.115,uCrush));
+      uv -= pn * vec2(1.0 / uAsp, 1.0) * (uStress*0.042+0.13*buckle) * bow;
       // Heat deep down: the air outside wavers.
       float shimmer = uHeat * (1.0-smoothstep(0.0,0.06+0.12*uHeat,edge));
       if (shimmer>0.0) {
         vec2 plume = p*vec2(62.0,18.0)-vec2(0.0,uTime*1.7);
         uv += shimmer*vec2(0.008,0.003)*(vec2(vn(plume),vn(plume*1.8+32.0))-0.5);
+      }
+      // Hot pockets climb the pane from the uneven lower seal.
+      float soak = uLoad.x;
+      float wash = 0.0;
+      if (soak>0.0) {
+        vec2 hotAir = vec2(p.x*31.0,p.y*9.0-uTime*1.24);
+        float stream = vn(hotAir*0.37+17.0);
+        hotAir.x += 2.1*stream;
+        vec2 eddy = vec2(vn(hotAir),vn(1.6*hotAir+9.0))-0.5;
+        wash = soak*smoothstep(0.2,1.08,stream+0.35*soak-0.23*pn.y)
+          *(1.0-smoothstep(0.015,0.105+0.066*soak,edge));
+        uv += wash*vec2(0.031/uAsp,0.019)*(eddy+0.33*(vn(3.4*hotAir)-0.5));
       }
       // Cracks bend the view along them; cracked facets each tilt their piece of it.
       vec2 cdir;
@@ -709,7 +750,7 @@ void main() {
       vec3 shard = vec3(0.0);
       if (breach>0.0) {
         shard = splinters(p,breach);
-        uv += (shard.xy-0.42*pn*breach)*uCrush*0.86;
+        uv += (shard.xy-0.42*pn*breach)*uCrush*1.22;
         crack = max(crack,shard.z);
       }
       uv += cdir * crack * 0.003 * vec2(1.0 / uAsp, 1.0);
@@ -766,17 +807,26 @@ void main() {
       if (uShort.x>=0.0) lamp += vec3(0.54,0.76,1.0)*exp(-uShort.x*12.0)*uShort.y;
       vec3 hot = vec3(0.19,0.028,0.005)*smoothstep(0.72,1.0,uHeat)*uGauge.z;
       out_ += hot*exp(-edge*52.0);
+      vec3 backlight = mix(vec3(1.0,0.095,0.008),vec3(1.0,0.52,0.105),wash);
+      if (soak>0.0) {
+        // A scalloped heat front advances through the laminate.
+        float front = edge-soak*(0.008+0.034*vf(p*21.0)+0.011*fr-0.014*pn.y);
+        float skin = 1.0-smoothstep(-0.009,0.018,front);
+        float rim = exp(-abs(front)*390.0);
+        out_ *= 1.0-0.48*soak*skin;
+        out_ += uGauge.z*backlight*soak*(skin*(0.32+1.8*wash)+1.8*rim+0.15*wash);
+      }
       vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
       // The fresh split reflects a sliver of the passing cloud.
       lip += out_*1.65*(1.0-smoothstep(1.0,4.0,uDamage));
-      lip += vec3(1.0,0.31,0.034)*uGauge.z*(1.7*smoothstep(604.0,640.0,uGauge.y)
-        +12.0*smoothstep(0.0,0.13,uCrush));
+      lip += backlight*uGauge.z*(1.3*wash+2.6*soak*smoothstep(756.0,935.0,uGauge.x));
+      lip += vec3(1.0,0.42,0.085)*uGauge.z*9.0*smoothstep(0.0,0.13,uCrush);
       out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
       out_ += breach*lip*(0.12+0.23*shard.y);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
-      vec3 normal = normalize(vec3(pn*bow*uStress*0.14+shard.xy*0.7+cdir*crack*0.18,1.0));
+      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18,1.0));
       vec3 r = reflect(d,normal);
       vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);
@@ -789,15 +839,15 @@ void main() {
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
-      // The closest pieces clear first, opening gaps in the glass.
+      // The failure front crosses the pane from the right.
       if (breach>0.0) {
-        float release = 0.115+0.1*shard.x+0.05*length(pn);
-        col = mix(col,outside(vUv),smoothstep(release,release+0.022,uCrush));
+        float release = 0.086+0.068*shard.x+0.132*length(p-vec2(0.37,0.05));
+        col = mix(col,outside(vUv),smoothstep(release,release+0.015,uCrush));
       }
     }
   }
   // A flash outside lights the cabin for a moment: it is already in W.
   if (uShort.x>=0.0 && uShort.x<2.1) col += shortCircuit(d)*uGauge.z;
-  if (uCrush>0.0) col = mix(col,outside(vUv),smoothstep(0.16,0.28,uCrush));
+  if (uCrush>0.0) col = mix(col,outside(vUv),smoothstep(0.16+0.07*uShort.y,0.28,uCrush));
   o = vec4(col, 1.0);
 }`;

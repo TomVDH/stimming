@@ -64,9 +64,21 @@ function ramp(h: number, start: number, end: number) {
   return x * x * (3 - 2 * x);
 }
 const wallRide = (h: number) => ramp(h, -323, -351) * ramp(h, -431, -401);
+// The liner heats more slowly than the exposed glass.
+export function furnaceLoad(paneK: number, linerK: number, pressure: number) {
+  const glass = ramp(paneK, 925, 1145);
+  const seal = ramp(linerK, 890, 1105);
+  // Two joints yield before the right cheek gives way.
+  const pinch = 0.36 * ramp(pressure, 560, 925) + 0.19 * ramp(pressure, 767, 773)
+    + 0.23 * ramp(pressure, 865, 870) + 0.22 * ramp(pressure, 910, bar(ALT_DEEP));
+  return { glass, seal, pinch };
+}
 // Change scenes only while the whiteout covers the whole frame.
 export function crushView(phase: number) {
   return {
+    // The rim rushes past before the rising gas reaches the eye.
+    lurch: ramp(phase, 0.103, 0.268),
+    fall: ramp(phase, 0.12, 0.82),
     white: ramp(phase, 0.53, 0.73) * ramp(phase, 1, 0.83),
     silent: phase >= 0.53,
     orbit: phase >= 0.78,

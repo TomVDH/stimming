@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, cycloneTrack, crushView, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, cycloneTrack, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -85,7 +85,7 @@ const S = {
   approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
-  wispY: 0, crush: -1, crackLvl: 0, damage: 0, paneK: 165,
+  wispY: 0, crush: -1, crackLvl: 0, damage: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
   // The head, after Window seat: hover sway (hx, hy to targets thx, thy) and the lean to the glass (lean to leanT).
@@ -122,7 +122,7 @@ if (!QS.has('alt') && !BENCH && !QS.has('planet')) {
 addEventListener('pagehide', saveSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSpot(); });
 S.lum = luma(lightAt(S.alt));
-S.paneK = gasKelvin(S.alt);
+S.linerK = S.paneK = gasKelvin(S.alt);
 
 const depthOf = (alt: number) => (ALT_TOP - alt) / (ALT_TOP - ALT_DEEP);
 const lastStop = DEPTH_STOPS.length - 1;
@@ -155,7 +155,7 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  tCrush: 3.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
+  tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
 const fx = (id: string, v: number) => (TUNE[id] === 'off' ? 0 : TUNE[id] === 'on' ? 1 : v);
@@ -183,7 +183,7 @@ function goTo(id: string) {
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
   S.v = S.shake = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
   S.lum = luma(lightAt(S.alt));
-  S.paneK = gasKelvin(S.alt);
+  S.linerK = S.paneK = gasKelvin(S.alt);
   S.damage = S.crackLvl = 0;
   showDepth(trackPosition(S.alt));
   touch();
@@ -795,6 +795,7 @@ function step(dt: number) {
   const heat = entryHeat();
   // The laminate lags the gas. The thin exposed film responds to entry first.
   S.paneK += (gasKelvin(S.alt) + 480 * heat - S.paneK) * (1 - Math.exp(-dt / 4));
+  S.linerK += (S.paneK - S.linerK) * (1 - Math.exp(-dt / 8));
   S.melt = S.alt > 245 && !S.diving ? Math.max(0, S.melt - dt * TUNE.frostBack) : Math.min(1, S.melt + heat * dt * TUNE.melt);
   // The head eases toward its targets, so moves feel bodily.
   const kh = 1 - Math.exp(-dt / 0.25);
@@ -827,7 +828,7 @@ function step(dt: number) {
       film?.reset();
       S.approach = 0; S.alt = ALT_TOP; S.lum = luma(lightAt(S.alt)); S.melt = 0;
       S.yaw = S.pitch = S.lean = S.leanT = 0;
-      S.crackLvl = S.damage = 0; S.paneK = gasKelvin(ALT_TOP);
+      S.crackLvl = S.damage = 0; S.linerK = S.paneK = gasKelvin(ALT_TOP);
       B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
     }
     if (S.crush >= 1) S.crush = -1;
@@ -954,9 +955,15 @@ function render(dt: number) {
   const dim = (n: number) => Math.max(1, Math.round(Math.round(n * m.scale) * scale));
   const TM = { w: dim(W), h: dim(H) };
   march.uCam = cam;
-  if (zone === 'deep') march.uPit = b.pit.centre;
+  const phase = Math.max(S.crush, S.crushDev);
+  const ending = crushView(phase);
+  // The Dev preview returns to the seat under the whiteout.
+  const cr = ending.orbit ? -1 : phase;
+  if (zone === 'deep') {
+    march.uPit = b.pit.centre;
+    march.uFall = frozen || ending.orbit ? 0 : ending.fall;
+  }
   // The broken window exposes the whole field.
-  const cr = Math.max(S.crush, S.crushDev);
   march.uEye = cabinOff() || path || cr >= 0 ? [0, 0, 0] : b.eye;
   march.uTan = b.tan;
   march.uLook = b.lookM;
@@ -1008,7 +1015,7 @@ function render(dt: number) {
   const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(-150, -134, S.alt);
   const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
-  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0));
+  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0, 0.55 * ending.fall));
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
     uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
@@ -1045,7 +1052,10 @@ function render(dt: number) {
   cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : TUNE.slitSide === 'right' ? 1 : 0, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
   cabin.uSlitLight = TUNE.slitLight;
   cabin.uPortGain = 0.35 * gainAt(S.lum);
-  cabin.uGauge = [bar(S.alt), -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
+  const pressure = bar(S.alt);
+  const load = furnaceLoad(S.paneK, S.linerK, pressure);
+  cabin.uGauge = [pressure, -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
+  cabin.uLoad = [fx('fxHeat', load.glass), fx('fxHeat', load.seal), frozen ? 0 : load.pinch];
   cabin.uMeter = alarmPreview < 0 ? meter : 3 + clamp((alarmPreview - ALARM_SECONDS + 0.65) / 0.65, 0, 1);
   cabin.uShort = [alarmPreview < 0 ? shortAge : alarmPreview - ALARM_SECONDS, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
@@ -1054,10 +1064,11 @@ function render(dt: number) {
   cabin.uFog = fx('fxFog', cold * (0.22 + 0.42 * inDeck) * smooth(65, 12, S.alt)
     + 0.42 * S.melt * smooth(92, 142, S.alt) * smooth(167, 143, S.alt)) * TUNE.fogK;
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
-  cabin.uStress = TUNE.cracks === 'full' ? 1 : bar(S.alt) / bar(ALT_DEEP);
+  cabin.uStress = TUNE.cracks === 'full' ? 1 : pressure / bar(ALT_DEEP);
   cabin.uDamage = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 12 : S.damage;
   cabin.uCrush = Math.max(0, cr);
-  cabin.uEye = b.eye;
+  const plunge = frozen || ending.orbit ? 0 : ending.lurch;
+  cabin.uEye = b.eye.map((x, i) => x * (1 - plunge) + (i === 2 ? 0.018 * plunge : 0));
   cabin.uLook = b.lookM;
   cabin.uTan = b.tan;
   cabin.uBloomK = 0.55;
@@ -1119,7 +1130,8 @@ function render(dt: number) {
     uPixA: 0.48 / PORT_H,
   } : undefined;
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
-    history, cabin, final: { uLight: approach?.light ?? 1, uWhite: crushView(cr).white,
+    history, cabin, final: { uLight: approach?.light ?? 1, uWhite: ending.white,
+      uBurn: ending.orbit || frozen ? 0 : ending.white,
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   const camera = film?.on ? filmCamera(b) : undefined;
   if (gpu) gpu.render(f, BK.N, camera);
