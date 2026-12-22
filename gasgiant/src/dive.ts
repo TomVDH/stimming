@@ -778,6 +778,7 @@ function step(dt: number, elapsed = dt) {
     // The camera arrives at a stationary capsule.
     if (S.approach === 1 && !frozen) S.v = 0;
   }
+  const previousAlt = S.alt;
   const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
   if (gpu || MZ[zoneFor(next)] || !ready) S.alt = next;
@@ -891,7 +892,8 @@ function step(dt: number, elapsed = dt) {
   const inCabin = S.approach === 1 && !cabinOff() && S.crush < 0;
   alarmAge = meter >= 3 && meter < 4 ? alarmAge + elapsed : 0;
   const nextMeter = meterState(S.alt, alarmAge, meter);
-  if (inCabin && nextMeter === 2 && meter < 2 && loading) snd.prewarn();
+  if (loading && nextMeter > meter && nextMeter <= 2) snd.prewarn(nextMeter);
+  if (loading && previousAlt > -390 && S.alt <= -390) snd.prewarn(3);
   if (inCabin && nextMeter >= 3 && nextMeter < 4 && meter < 3) snd.masterAlarm();
   if (alarmPreview >= 0) {
     const before = alarmPreview;
