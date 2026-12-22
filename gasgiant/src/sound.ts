@@ -178,9 +178,9 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     pending.delete(hit);
     if (resting && !pending.size) kit.rest(() => resting && !pending.size);
   }
-  // Quiet gaps in the supplied take separate four independent strains.
-  const strains = [0, 3.35, 5.91, 8.15, 10.16];
-  const groans = [0, 3.5, 7, 10.5, 14];
+  // Start times and the final end in the joint and pier recordings.
+  const strains = [0, 1.04, 2.3, 3.38, 4.7];
+  const groans = [0, 1.42, 3.26, 4.43, 6.57, 8.12, 10];
   function releaseStrain(track: Strain) {
     if (track.source?.buffer) track.source.stop();
     track.source = undefined;
@@ -189,14 +189,18 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   function strain(ac: AudioContext, b: Bed, track: Strain, stress: number) {
     if (track.source || ac.currentTime < Math.max(track.next, quietUntil)) return;
     const shell = track === b.shell;
+    const other = shell ? b.joint : b.shell;
+    if (other.source) return;
     const cuts = shell ? groans : strains;
-    const pick = (track.last + 1 + Math.floor(Math.random() * 3)) % 4;
+    const count = cuts.length - 1;
+    const pick = (track.last + 1 + Math.floor(Math.random() * (count - 1))) % count;
     track.last = pick;
-    const rate = (shell ? 0.88 - 0.27 * stress : 0.98 - 0.31 * stress) + 0.13 * Math.random();
+    const rate = (shell ? 0.98 : 1.01) - 0.09 * stress + 0.12 * Math.random();
     const duration = (cuts[pick + 1] - cuts[pick]) / rate;
-    // The long strain crosses the seat while the short creaks stay local.
-    const gap = (shell ? 1.9 : 0.6) + Math.random() * 1.8 + (5 + Math.random() * 6) * (1 - stress) ** 2;
+    // Leave space for the shell to decay before another joint moves.
+    const gap = (shell ? 5.4 : 2.6) + Math.random() * 2.8 + (5 + Math.random() * 6) * (1 - stress) ** 2;
     track.next = ac.currentTime + duration + gap;
+    other.next = Math.max(other.next, ac.currentTime + duration + 0.65 + Math.random() * 1.15);
     const src = track.source = ac.createBufferSource();
     const done = () => { if (track.source === src) track.source = undefined; };
     clip(ac, shell ? 'groans.mp3' : 'creak.mp3').then(buffer => {
@@ -207,11 +211,11 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const t = ac.currentTime;
       const pan = Math.random() < 0.5 ? -0.64 : 0.64;
       side.pan.setValueAtTime(pan, t);
-      if (shell) side.pan.linearRampToValueAtTime(-pan * 0.68, t + duration);
-      const peak = (shell ? 0.83 : pick === 1 ? 1.55 : 1) * (0.8 + 0.2 * Math.random());
+      if (shell) side.pan.linearRampToValueAtTime(-pan * 0.32, t + duration);
+      const peak = (shell ? 0.87 : 1) * (0.8 + 0.2 * Math.random());
       env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(peak, t + 0.52 - 0.43 * stress);
-      env.gain.setValueAtTime(peak, t + duration - 0.24);
+      env.gain.linearRampToValueAtTime(peak, t + 0.025);
+      env.gain.setValueAtTime(peak, t + duration - 0.11);
       env.gain.linearRampToValueAtTime(0, t + duration);
       src.connect(env).connect(side).connect(b.creak);
       src.onended = done;
@@ -276,8 +280,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     // A quieter return reaches the seat through the cabin reflections.
     creakTone.connect(gain(ac, 0.22)).connect(outside);
     bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings,
-      creak, creakTone, joint: { next: 0, last: Math.floor(Math.random() * 4) },
-      shell: { next: ac.currentTime + 1.35, last: Math.floor(Math.random() * 4) },
+      creak, creakTone, joint: { next: 0, last: Math.floor(Math.random() * (strains.length - 1)) },
+      shell: { next: ac.currentTime + 1.35, last: Math.floor(Math.random() * (groans.length - 1)) },
       echo, tone, veil, undertone, undertoneGain, rumble, throat, mouth, howl };
     clip(ac, 'echo.mp3').then(buffer => {
       if (bed?.echo !== echo) return;

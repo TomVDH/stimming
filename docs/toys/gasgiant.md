@@ -180,8 +180,8 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `hairline.mp3`, `breach.mp3` | Twelve pairs of ice snaps follow the tips. Each first snap plays at the original pitch. The background drops under the attacks. The breach carries ice and metal from right to left in 140 ms. |
 | `rail.mp3`, `cheek.mp3` | Two strains from a metal pier lead the rail and cheek buckles. The sounds play on first descent through 758 and 861 bar. |
 | `hull.mp3` | Mono cabin rattle with a one-second crossfade |
-| `creak.mp3` | Four local strains from Tom's metal recording start at +12 km in Ammonia. Two foreground groans sound at 545 and 660 bar. |
-| `groans.mp3` | Four longer pier strains enter at −58 km in Brown. They move across the seat independently of the joint creaks. Both tracks grow louder and closer together through the cyclone. They duck under the ice snaps and recede from −573 to −595 km as the rail and cheek take over. Compare Halfway and Deep hold with Metal creak in Sound lab. |
+| `creak.mp3` | Four short joint creaks from Tom's stereo recording start at +12 km in Ammonia. Two foreground strains sound at 545 and 660 bar. |
+| `groans.mp3` | Six pier scrapes and low stress releases enter at −58 km in Brown. They play in the gaps between joint creaks, close to recorded speed. Both tracks grow louder and closer together through the cyclone. They duck under the ice snaps and recede from −573 to −595 km as the rail and cheek take over. Compare Halfway and Deep hold with Metal creak in Sound lab. |
 | `short.mp3` | Arc impact and a fading engine spark at the right-hand instrument. Sound lab > Master alarm previews the warning and short. Dev > Preview > Master alarm replays the sequence in the cabin. |
 | `alarm.mp3` | Filtered mono aircraft fire alarm at −24 dB by default. An early failure stops it immediately. |
 | `echo.mp3` | Crossfaded stereo drone |
