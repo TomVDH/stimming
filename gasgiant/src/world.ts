@@ -277,15 +277,30 @@ export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 export const JETS = /* glsl */`
 float southKm(float lat) { return (${LAT.toFixed(9)} - lat) * ${R.toFixed(1)}; }
 float jetBelt(float z) {
-  return smoothstep(-0.25, 0.45, sin(z/260.0+1.0) + 0.45*sin(z/97.0));
+  // Let broad jets squeeze together and split into narrower streaks.
+  float bend = 1.4*sin(z/783.0) - 0.72*cos(z/351.0);
+  float flow = sin(z/308.0 + bend + 0.51);
+  flow += 0.58*sin(z/133.0 - bend) + 0.29*cos(z/64.0 + 1.8*bend);
+  return smoothstep(-0.68, 0.74, flow + 0.38*cos(z/1310.0));
 }
-float jetKind(float z) { return smoothstep(-0.3, 0.3, sin(z/520.0+0.3)); }
+float jetKind(float z) { return smoothstep(-0.7, 0.7, sin(z/683.0+0.3) + 0.61*cos(z/247.0)); }
+`;
+
+// A single map spans 16,000 km. Reserve the most texels for the approach.
+export const ROLL_MAP = /* glsl */`
+const float ROLL_K = 2000.0, ROLL_EDGE = 1.25;
+vec2 rollPoint(vec2 uv) {
+  vec2 v = uv * 2.0 - 1.0;
+  return ROLL_K * v / (ROLL_EDGE - abs(v));
+}
+vec2 rollUV(vec2 xz) {
+  return 0.5 + 0.5 * ROLL_EDGE * xz / (ROLL_K + abs(xz));
+}
 `;
 
 // The globe and the ammonia march read the same ridges in planet coordinates.
-export const SW_TILE = 4096;
 export const DECK = /* glsl */`
-const float SW_TILE = ${SW_TILE.toFixed(1)};
+${ROLL_MAP}
 vec4 mapAt(vec2 xz) {
   vec2 uv = mapUV(xz);
   vec4 m = textureLod(uMap, uv, 0.0);
@@ -293,7 +308,8 @@ vec4 mapAt(vec2 xz) {
   return mix(m, vec4(0.45, 0.45, 0.0, 0.05), smoothstep(0.48, 0.5, edge));
 }
 vec4 rollAt(vec2 xz, float mip) {
-  return textureLod(uSwirl, xz / SW_TILE + vec2(0.37, 0.61), mip);
+  float edge = smoothstep(5900.0, 7800.0, max(abs(xz.x),abs(xz.y)));
+  return mix(textureLod(uSwirl, rollUV(xz), mip), vec4(0.5,0.5,0.0,0.35), edge);
 }
 float swH(vec4 sw) { return 13.0 * (sw.r - 0.5) + sw.a - 0.35; }
 // Compare the slope towards the sun with a flat deck.

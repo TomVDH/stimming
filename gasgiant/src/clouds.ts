@@ -2,7 +2,7 @@
 // LAYERS in world.ts lists the decks down to 640 km.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, cycloneTrack, COMMON, DECK, SW_TILE } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, cycloneTrack, COMMON, DECK, ROLL_MAP } from './world.js';
 import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
@@ -50,7 +50,7 @@ uniform float uZ;
 ${VOL_NOISE}
 void main() { o = volAt(vec3(vUv, uZ)); }`;
 
-// The top deck's bands and swirls, baked once into a 2D tile 4,096 km square.
+// The top deck's bands and swirls, baked once in planet coordinates.
 // A few whirls sit in east-west bands (Tom, 2026-11-24); each drags the band lines round it.
 // The drag runs on log radius inside the whirl, after Tornado alley's deck, so arms never wind up.
 // r: the billow height. g: fine streaks along the bands. b: the whirl weight. a: folded ridges.
@@ -60,9 +60,10 @@ precision highp sampler3D;
 in vec2 vUv;
 out vec4 o;
 uniform sampler3D uVol;
-const float TILE = ${SW_TILE.toFixed(1)};
-// The whirls: centre in tile units, radius in km, spin. The first stands ahead of the start view.
-const vec4 WH[5] = vec4[5](vec4(0.34, 0.525, 300.0, 1.0), vec4(0.58, 0.47, 180.0, -1.0), vec4(0.12, 0.3, 420.0, 1.0), vec4(0.8, 0.82, 240.0, -1.0), vec4(0.55, 0.05, 150.0, 1.0));
+${ROLL_MAP}
+// Centre and radius in km, then spin. The first stands ahead of the start view.
+const vec4 WH[5] = vec4[5](vec4(-123,-348,300,1), vec4(860,-573,180,-1),
+  vec4(-1024,-1270,420,1), vec4(1761,860,240,-1), vec4(737,-2294,150,1));
 // The noise at a point in volume units; the volume repeats every unit.
 vec4 nz(vec3 p) { return textureLod(uVol, p, 0.0); }
 // The billow, streak and ridge values at one noise point.
@@ -73,12 +74,11 @@ vec3 layer(vec3 p, vec3 ps) {
   return vec3(bill, s.g, rg * rg);
 }
 void main() {
-  vec2 v = vUv * TILE;
+  vec2 v = rollPoint(vUv);
   float wt = 0.0, core = 0.0;
   for (int i = 0; i < 5; i++) {
-    vec2 c = WH[i].xy * TILE;
+    vec2 c = WH[i].xy;
     vec2 q = v - c;
-    q -= TILE * floor(q / TILE + 0.5);
     float R = WH[i].z, r = max(length(q), 0.5), k = r / R;
     // The bands bend round the whirl and wind into it; inside 0.3 R the core is calm.
     float turn = WH[i].w * (1.6 * exp(-k * k * 1.2) + 0.8 * max(0.0, log(R / max(r, 0.3 * R))));
@@ -87,12 +87,13 @@ void main() {
     wt = max(wt, 1.0 - smoothstep(0.5, 1.3, k));
     core = max(core, 1.0 - smoothstep(0.0, 0.3, k));
   }
-  // A slow warp keeps the bands from running ruler-straight. All scales repeat with the tile.
-  // Turbulence on two scales breaks the lines into lumps, as in Tornado alley's deck.
-  vec2 u = v / TILE;
-  vec4 wa = nz(vec3(u * vec2(4.0, 8.0), 0.71)), wb = nz(vec3(u * vec2(12.0, 24.0), 0.29));
-  u += (wa.rg - 0.5) * vec2(0.05, 0.02) + (wb.rg - 0.5) * vec2(0.012, 0.006);
-  vec3 n = layer(vec3(u.x * 4.0, u.y * 16.0, 0.13), vec3(u.x * 12.0, u.y * 64.0, 0.57));
+  // Oblique cuts through the volume keep neighbouring rolls distinct.
+  vec2 u = v / 4096.0;
+  float slice = dot(u,vec2(1.37,-2.63));
+  vec4 wa = nz(vec3(u * vec2(3.7, 7.1), 0.71+slice));
+  vec4 wb = nz(vec3(u * vec2(11.3, 25.7), 0.29-2.3*slice));
+  u += (wa.ag - 0.5) * vec2(0.051,0.028) + (wb.rg - 0.5) * vec2(0.012,0.006);
+  vec3 n = layer(vec3(u.x*4.0,u.y*16.0,0.13+slice+wa.b), vec3(u.x*12.0,u.y*64.0,0.57-3.1*slice));
   // A whirl's core is a calm dome.
   n.x = mix(n.x, 0.62, core * 0.7);
   n.z *= 1.0 - 0.8 * core;
@@ -516,15 +517,21 @@ float stormsIn(vec3 p, float h, float flo, float cei, float seed, float cs, floa
 float thunderhead(vec3 p, float h, float sr, float lod, out float depth) {
   depth = -1.0;
   if (h < 4.0 || sr < 0.3) return 0.0;
-  vec2 cell = floor(p.xz / 90.0);
+  // Stagger the rows so the crowns do not line up along the wind.
+  mat2 grid = mat2(0.96,0.28,-0.28,0.96);
+  vec2 field = grid*p.xz/90.0;
+  vec2 shift = vec2(0.5*mod(floor(field.y),2.0),0.0);
+  vec2 cell = floor(field+shift);
   vec3 seed = th3(cell + 71.0);
   if (seed.z < 0.917) return 0.0;
-  vec2 centre = (cell + 0.33 + 0.34 * seed.xy) * 90.0;
+  vec2 centre = transpose(grid)*(cell-shift + 0.335 + 0.33 * seed.xy) * 90.0;
   vec2 q = p.xz - centre;
   if (dot(q,q) > 900.0) return 0.0;
   float edgeFade = 1.0 - smoothstep(576.0, 900.0, dot(q,q));
   float zone = mapAt(centre).r;
-  float lift = smoothstep(0.93, 0.98, seed.z + 0.045 * zone);
+  // Towers group on high banks. Vary their footprint and the windward lobe.
+  vec3 shape = th3(cell + 33.7);
+  float lift = smoothstep(0.93, 1.015, seed.z + 0.043 * zone);
   float base = 7.0 + 12.0 * zone;
   float height = (32.0 + 6.0 * seed.x - base) * lift;
   float g = max((h - base) / max(height, 1.0), 0.0);
@@ -533,12 +540,12 @@ float thunderhead(vec3 p, float h, float sr, float lod, out float depth) {
   vec4 rolls = textureLod(uVol, pos / 32.0 + seed, 0.0);
   vec4 lobes = textureLod(uVol, (pos + rolls.agb * 3.0) / 9.0, 0.0);
   q -= vec2(4.5, 1.1) * lean * lean + (rolls.ag - 0.5) * 6.0;
-  vec2 u = q * vec2(0.89, 1.12) / (16.0 + 3.0 * seed.y);
-  vec2 v = u + vec2(0.54, 0.22), w = u - vec2(0.51, 0.09);
+  vec2 u = q * vec2(0.89, 1.12) / (10.0 + 11.0 * shape.x);
+  vec2 v = u + vec2(0.54, shape.y-0.5), w = u - vec2(0.51, shape.z-0.5);
   // Measure through each crown, so billows wrap round its sides.
   float centreCap = 1.0 - sqrt(1.65 * dot(u,u) + g * g);
-  float sides = max(0.74 - sqrt(dot(v,v) + g*g), 0.62 - sqrt(dot(w,w) + g*g));
-  float skirt = 0.28 - 0.2 * dot(u,u) - g;
+  float sides = max(0.52 + 0.4*shape.z - sqrt(dot(v,v) + g*g), 0.48 + 0.4*shape.y - sqrt(dot(w,w) + g*g));
+  float skirt = 0.39 - 0.16 * dot(u,u) - g;
   float dome = height * max(max(centreCap, sides), skirt);
   depth = dome + 8.0 * (rolls.b - 0.48) + 3.5 * (lobes.g - 0.48);
   depth = min(depth, h - 4.0);
@@ -550,6 +557,7 @@ float cloudRelief(vec3 p, float h, float throat, out float crease) {
   float cells = (1.0 - smoothstep(95.0, 390.0, distance(p, uCam))) * throat;
   if (cells <= 0.0) return 0.0;
   vec3 puff = vec3(p.x, h * 0.78 - uT * 0.018, p.z);
+  puff.y += dot(p.xz,vec2(0.237,-0.361));
   vec4 body = textureLod(uVol, puff / 36.0 + vec3(0.29, 0.0, 0.58), 0.0);
   puff += (body.agb - 0.5) * 2.6;
   vec4 head = textureLod(uVol, puff / 10.3, 0.0);
@@ -810,9 +818,11 @@ float dens(vec3 p, float lod, float fine, float full) {
       vec4 bank = vec4(0.5);
       if (spiral > 0.0) {
         float level = 0.5 + (h - 6.0 - 14.0 * m.r) / 28.0;
-        bank = inflow(se, sr, uTMap - ${MAP_START.toFixed(1)}, 0.0, level);
-        n1 = mix(n1, bank, spiral);
-        n2 = mix(n2, bank.abga, spiral);
+        // Break up the polar texel grid with the deck's Cartesian billows.
+        vec2 parcel = se + (nc.ag-0.5)*0.018*throat;
+        bank = inflow(parcel, length(parcel), uTMap - ${MAP_START.toFixed(1)}, 0.0, level);
+        n1 = mix(n1, bank, 0.74*spiral);
+        n2 = mix(n2, bank.abga, 0.58*spiral);
         nb = mix(nb, bank.r, spiral);
       }
       // The ammonia deck: tops follow the map; billows stand on them; a lumpy ceiling below.
@@ -823,7 +833,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       float mip = max(0.0, log2(max(tk, 1.0) * 0.00075));
       vec4 sw = rollAt(p.xz, mip);
       float big = swH(sw) + 2.0 * fine * (sw.g - 0.5);
-      float crowns = 3.5 * (bank.a - 0.5) + 8.0 * (bank.g - 0.45) + 4.0 * (bank.b - 0.45);
+      float crowns = 3.5 * (bank.a - 0.5) + 7.0 * (bank.g - 0.45) + 4.0 * (bank.b - 0.45) + 5.0 * (nc.b - 0.45);
       big = mix(big, (0.28 + throat) * crowns, spiral);
       if (full > 0.5) gFace = deckFace(p.xz, m.r, swH(sw), spiral, mip);
       float top = 6.0 + 14.0 * m.r + big + 2.5 * (nb - 0.5);

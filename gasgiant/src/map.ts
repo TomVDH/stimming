@@ -22,17 +22,19 @@ vec4 billows(vec3 p) {
 void main() {
   // Integer turns keep both seams continuous, even through the warp.
   vec3 p = vec3(vUv, uZ - 0.5);
-  vec4 roll = billows(p * vec3(3.0, 3.0, 0.48));
+  // One warp spans the full circumference. Each arm draws different folds.
+  vec4 drift = billows(vec3(p.x + p.y, p.y, 0.31*p.z + 0.17));
+  vec4 roll = billows(p * vec3(3.0, 4.0, 0.48) + (drift.agb-0.5)*0.84);
   p += (roll.aga - 0.5) * vec3(0.073, 0.031, 0.22);
-  // Undo part of the shear so billows retain round crowns.
-  vec3 cell = vec3(vUv.x + 5.0 * vUv.y, vUv.y, p.z);
-  cell += (roll.gba - 0.45) * vec3(0.009, 0.012, 0.08);
-  vec4 tuft = billows(cell * vec3(14.0, 7.0, 0.89));
-  vec4 ice = billows(cell * vec3(24.0, 14.0, 1.6));
+  // One turn counters the log spiral without flattening the cells into ribs.
+  vec3 cell = vec3(vUv.x + vUv.y, vUv.y, p.z);
+  cell += (roll.gba - 0.45) * vec3(0.016, 0.019, 0.08);
+  vec4 tuft = billows(cell * vec3(13.0, 5.0, 0.89) + 0.63*drift.gab);
+  vec4 ice = billows(cell * vec3(23.0, 9.0, 1.6) + 0.37*tuft.abr);
   float phase = ${CIRCLE} * (3.0 * p.x + 0.09 * p.z);
   float arm = sin(phase + 2.8 * (roll.a - 0.5) + 0.6 * sin(${CIRCLE} * p.x));
   float ribs = sin(phase * 3.0 + 5.0 * roll.g + 1.8 * tuft.a);
-  float bank = 0.48 + 0.29 * arm + 0.09 * ribs + 1.18 * (roll.a - 0.5);
+  float bank = 0.48 + 0.29 * arm + 0.065 * ribs + 1.06 * (roll.a - 0.5) + 0.34*(drift.b-0.45);
   // Keep the cloud banks, lobes, fine cells and ribbons separate.
   o = vec4(bank, tuft.b, ice.g, 0.5 + 1.6 * (tuft.a - 0.5));
 }`;
@@ -85,8 +87,9 @@ vec4 bands(vec2 q) {
   vec2 s = q * vec2(0.0032, 0.016) + w * vec2(1.6, 0.9);
   float fil = fbm(s);
   float fil2 = fbm(s * 2.7 + 3.1);
-  float zw = q.y + 260.0*w.x + 105.0*fil + 195.0*fbm(q*0.00064);
-  float belt = jetBelt(zw);
+  float shear = fbm(q*vec2(0.00043,0.00086));
+  float zw = q.y + 370.0*w.x + 138.0*fil + 690.0*shear;
+  float belt = clamp(jetBelt(zw) + 0.34*fil2 - 0.45*shear, 0.0, 1.0);
   float top = mix(0.62, 0.28, belt) + 0.2 * fil + 0.08 * fil2;
   // Belts take jade or teal by turns; filaments shift the hue along them.
   float kind = jetKind(zw);
@@ -94,9 +97,10 @@ vec4 bands(vec2 q) {
   float drift = 0.22 * fbm(q * 0.00035 + 4.0);
   float hue = mix(0.06 + drift, mix(0.36, 0.7, kind) + drift, belt) + 0.16 * fil + 0.07 * fil2;
   float sat = clamp(mix(0.5, 0.95, belt) * (0.75 + 0.35 * fil), 0.0, 1.0);
-  // White ovals ride one latitude of the belt edge.
-  vec2 oc = vec2(mod(q.x, 1300.0) - 650.0, q.y + 1650.0 + 120.0 * gn(vec2(floor(q.x / 1300.0), 1.7)));
-  float oval = 1.0 - smoothstep(0.55, 1.0, length(oc / vec2(160.0, 100.0)));
+  // White ovals drift along the folds of the belt edge.
+  vec2 seed = h22(vec2(floor(q.x/1300.0),1.7));
+  vec2 oc = vec2(mod(q.x,1300.0)-650.0-340.0*seed.x, zw+1650.0+245.0*seed.y);
+  float oval = 1.0 - smoothstep(0.3,1.0,length(oc / (vec2(150.0,98.0)+seed*vec2(73.0,42.0))));
   top = mix(top, 0.8, oval);
   sat *= 1.0 - 0.85 * oval;
   return vec4(clamp(top, 0.0, 1.0), hue, sat, 0.08 * smoothstep(0.3, 0.8, fil2));
@@ -115,8 +119,9 @@ vec4 cyclone(vec2 e, out float cover) {
   float drift = time * 0.00065;
   vec2 p = turn(e, drift);
   vec4 swell = textureLod(uVol, vec3(p * 0.86, 0.31), 0.0);
-  vec4 curl = textureLod(uVol, vec3(p * 3.8, 0.63), 0.0);
-  vec2 warp = (swell.ag - 0.5) * 0.128 + (curl.ag - 0.5) * 0.041;
+  vec4 curl = textureLod(uVol, vec3(p * 3.8, 0.63+swell.b), 0.0);
+  vec4 fray = textureLod(uVol, vec3(p * 13.7, 0.54+curl.b), 0.0);
+  vec2 warp = (swell.ag - 0.5) * 0.128 + (curl.ag - 0.5) * 0.041 + (fray.ba - 0.5) * 0.023;
   p += warp * smoothstep(0.04, 0.42, length(p));
   float r = length(p);
   p = eddy(p, vec2(-0.38, 0.32), 0.115, -2.8);
@@ -158,6 +163,9 @@ void main() {
   // Follow the globe's curvature away from the eye.
   vec3 normal = vec3(xz.x, sqrt(R*R-dot(xz,xz)), xz.y)/R;
   xz.y = mix(xz.y, southKm(asin(dot(normal, AXIS))), smoothstep(1.3,3.0,length(e)));
+  // Long waves pull the jets off latitude. Wind the shear down at the eye.
+  vec4 wave = textureLod(uVol,vec3(xz/vec2(8700.0,5100.0),0.35+dot(xz,vec2(0.00006,-0.00011))),0.0);
+  xz.y += 1320.0*(wave.a-0.5)*smoothstep(0.95,2.9,length(e));
   // Bands by flow map: two phases, cross-faded, so the shear never winds up.
   const float PH = 900.0;
   float jit = 0.25 * gn(xz * 0.0003);

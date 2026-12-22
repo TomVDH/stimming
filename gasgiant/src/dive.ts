@@ -521,8 +521,8 @@ async function setup() {
   bank = bakeVolume(P.bank, ...BANK_SIZE, vol);
   shelf = bakeVolume(P.shelf, ...SHELF_SIZE, vol);
   funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
-  belts = bakeTile(P.belts, BELT_WIDTH, BELT_WIDTH / 2, false);
-  swirl = bakeTile(P.swirl, 1024, 1024, true);
+  belts = bakeTile(P.belts, BELT_WIDTH, BELT_WIDTH / 2, true);
+  swirl = bakeTile(P.swirl, 1024, 1024, false);
   bakeWall();
   lut = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, lut);
@@ -593,7 +593,7 @@ function bakeVolume(pass: Prog, w: number, h: number, depth: number, noise?: Web
 }
 
 // The planetary atlas wraps only in longitude.
-function bakeTile(pass: Prog, w: number, h: number, repeatY: boolean) {
+function bakeTile(pass: Prog, w: number, h: number, wrapLongitude: boolean) {
   const tile = target(gl, w, h, { format: gl.RGBA8, mips: true });
   gl.useProgram(pass.p);
   gl.activeTexture(gl.TEXTURE0);
@@ -601,8 +601,8 @@ function bakeTile(pass: Prog, w: number, h: number, repeatY: boolean) {
   gl.uniform1i(pass.u.uVol, 0);
   tri(gl, tile, vao);
   gl.bindTexture(gl.TEXTURE_2D, tile.tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeatY ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapLongitude ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.generateMipmap(gl.TEXTURE_2D);
   return tile;
 }
