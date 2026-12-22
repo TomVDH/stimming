@@ -648,7 +648,7 @@ vec4 pitColumn(vec3 rd, vec3 light, inout float nearest) {
     float t = dot(centre,rd.xz)/horizontal;
     if (t<190.0 || t>nearest) continue;
     float off = dot(centre,right);
-    float w = 2.0*CD_FX*(foot.z==2.0 ? 17.0 : 11.0+3.5*sin(float(j)*3.7));
+    float w = 2.0*CD_FX*(foot.z==2.0 ? 18.0 : 13.0+3.5*sin(float(j)*3.7));
     if (abs(off)>0.74*w) continue;
     vec3 p = uCam+t*rd;
     vec2 q = p.xz-uPit;
@@ -670,10 +670,11 @@ vec4 pitColumn(vec3 rd, vec3 light, inout float nearest) {
     float relief = dot(c.rgb,vec3(0.3,0.5,0.2))/c.a;
     float crest = smoothstep(-1.0,4.5,fold);
     vec3 crown = roofLight(crest)+vec3(0.058,0.063,0.21)*pitSlit(p,light)*uRays;
-    vec3 body = mix(vec3(0.006,0.005,0.015),roofLight(0.27),height);
-    body *= (0.39+0.47*roll.g+0.84*sqrt(relief))*uCardK;
+    vec3 body = mix(vec3(0.004,0.004,0.012),roofLight(0.19),height);
+    body *= (0.32+0.41*roll.g+1.6*sqrt(relief))*uCardK;
     vec3 shade = mix(body,crown,join)+stormLight(p,0.14);
-    float alpha = c.a*smoothstep(0.0,0.115,height)*(0.51+0.39*roll.a-0.37*join);
+    float root = smoothstep(0.035,0.165,height+0.08*(roll.b-0.5));
+    float alpha = c.a*root*(0.7+0.29*roll.a-0.43*join);
     front = vec4(shade,1.0)*alpha;
     nearest = t;
   }
@@ -1714,12 +1715,13 @@ void main() {
       // @seg pit
       // Approach the skin in small steps, including on a grazing ray.
       // The same intervals integrate gas and cloud across the density cutoff.
-      if (chamberView>0.0 && t<1500.0) {
+      if (chamberView>0.0 && t<3100.0) {
         float free = pitClearance;
         // A level ray above the deck can cross the gap in one long stride.
         if (p.y> -319.0 && rd.y<0.0) free = min(free,8.0+(p.y+319.0)/-rd.y);
-        float stepKm = 0.38+0.0013*t+0.39*free;
-        float near = chamberView*(1.0-smoothstep(870.0,1500.0,t));
+        // Beyond the eye, resolve the ridges but skip subpixel curls.
+        float stepKm = 0.38+0.0013*t+0.39*free+0.008*max(0.0,t-870.0);
+        float near = chamberView*(1.0-smoothstep(1880.0,3100.0,t));
         float gas = dn>0.003 ? 1.0 : 1.6;
         ds = mix(ds,min(ds,stepKm/gas),near);
         if (near>0.0 && dn>0.003 && pitClearance<1.0) refined = true;
@@ -1854,8 +1856,13 @@ void main() {
           // The eye adapts to light scattered along the nearest ridges.
           float inside = 1.0-smoothstep(-381.0,-329.0,camH);
           wall += vec3(0.046,0.054,0.094)*inside*exp(-0.005*t)*alb*open*(0.42+face);
-          float distanceFog = smoothstep(760.0,2780.0,t)*chamberView;
-          wall = mix(wall,night+vec3(0.008,0.008,0.023)*open,distanceFog);
+          // Scattered light grazes the banks beyond the eye.
+          float beyond = smoothstep(195.0,760.0,t)*chamberView*opening;
+          vec2 bankPos = p.xz-uPit;
+          float cover = textureLod(uVol,vec3(bankPos/1480.0,0.36),0.0).a;
+          wall += vec3(0.061,0.075,0.15)*beyond*alb*open*(0.32+face)*(0.36+2.4*cover*cover);
+          float ridge = 0.21+0.54*cover+0.25*open;
+          wall = mix(wall,night+vec3(0.023,0.032,0.066)*ridge,smoothstep(930.0,2240.0,t)*chamberView);
           wall *= smoothstep(-478.0,-435.0,h);
           Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h)*(1.0-smoothstep(-319.0,-312.0,h)));
         }
@@ -1945,14 +1952,18 @@ void main() {
           float depth = band(hg,-381.0,-257.0,8.0);
           litGas += T*depth*pitSlit(p,pitSun)*ds*1.6;
           // Let the ceiling and far wall share the intervening gas.
-          float mist = smoothstep(540.0,3540.0,t)*chamberView*depth;
+          float mist = smoothstep(380.0,2100.0,t)*chamberView*depth;
           sg *= 1.0-0.69*chamberView*depth;
           if (mist>0.0) {
-            vec2 cloud = textureLod(uVol,(p-vec3(uPit.x,0.0,uPit.y))/vec3(1400.0,530.0,1300.0),0.0).ag;
-            gs = mix(gs,night+vec3(0.013,0.016,0.039)*cloud.x,mist);
-            sg += mist*(0.00012+0.00048*cloud.y);
-            float low = smoothstep(298.0,361.0,-hg+54.0*(cloud.x-0.5));
-            sg += 0.0017*low*smoothstep(660.0,2150.0,t)*chamberView;
+            // The lifted roof compresses lighting coordinates. Keep the
+            // haze in real kilometres so each column crosses a different bank.
+            vec3 airPos = vec3(p.x-uPit.x,altOf(p),p.z-uPit.y);
+            vec2 cloud = textureLod(uVol,airPos/vec3(2150.0,790.0,1940.0),0.0).ag;
+            float low = 1.0-smoothstep(-314.0,190.0,airPos.y+185.0*(cloud.x-0.5));
+            float pool = smoothstep(0.31,0.73,cloud.x+0.38*(cloud.y-0.5));
+            vec3 scatter = vec3(0.066,0.086,0.176)*(0.29+1.36*pool)*low;
+            gs = mix(gs,night+scatter,mist);
+            sg += mist*(0.00008+0.00056*cloud.y)*low;
           }
         }
         // @end
