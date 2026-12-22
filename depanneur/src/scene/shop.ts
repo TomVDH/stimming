@@ -154,7 +154,7 @@ export function createShop(wake: () => void): Shop {
   }
   box(g, M.wall, [-FRONT, -FRONT + 0.1], [0, 3], [-FRONT, -0.25]);
   box(g, M.wall, [-FRONT, -0.25], [0, 3], [-FRONT, -FRONT + 0.1]);
-  const { fridge, labels } = stock(g, wake);
+  const { fridge, labels } = stock(g, sheet, wake);
   const tubes = [-1.4, -3.2, -5].map(z => {
     box(g, M.frame, [-5.23, -1.57], [2.84, 2.91], [z - .145, z + .145]);
     return [-.08, .08].map(d => live(box(g, M.tube, [-5.2, -1.6], [2.78, 2.84], [z + d - .032, z + d + .032])));
@@ -192,7 +192,7 @@ export function createShop(wake: () => void): Shop {
     fridge.color.setScalar(cold ? 1.8 * k : .009);
     // Only the ceiling tubes backlight the condensation.
     glass.emissiveIntensity = doorGlass.emissiveIntensity = .32 * k * TUBES.value;
-    for (const m of [...sheets, ...labels]) m.emissiveIntensity = .44 * k * TUBES.value;
+    for (const m of [...sheets, labels]) m.emissiveIntensity = .44 * k * TUBES.value;
     for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
     bySign.forEach((l, i) => { l.intensity = open ? lit[i] * k : 0; });
