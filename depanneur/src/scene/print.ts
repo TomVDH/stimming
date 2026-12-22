@@ -36,10 +36,10 @@ function scatter(seed: number) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-/** Old acrylic light boxes with two strips behind the lettering. */
+/** The acrylic reflects street light even after the tubes go dark. */
 export function fascia(text: string, small = false) {
   const width = small ? 720 : 1536;
-  return paint(width, 240, g => {
+  const map = paint(width, 240, g => {
     const rand = scatter(text.charCodeAt(0));
     g.fillStyle = small ? '#c3170f' : '#fff3d8';
     g.fillRect(0, 0, width, 240);
@@ -54,16 +54,6 @@ export function fascia(text: string, small = false) {
       }
       word(g, text, width / 2, 133, 166, width - 88, '#ab100c', '"Arial Black", Arial, sans-serif');
     }
-    const light = g.createLinearGradient(0, 0, 0, 240);
-    for (const [stop, value] of [[0, .56], [.23, .01], [.52, .16], [.78, .02], [1, .48]]) {
-      light.addColorStop(stop, `rgba(41,21,4,${value})`);
-    }
-    g.fillStyle = light; g.fillRect(0, 0, width, 240);
-    const end = g.createLinearGradient(0, 0, width, 0);
-    for (const [stop, value] of [[0, .54], [.07, .04], [.38, .1], [.57, 0], [.82, .19], [.93, .08], [1, .52]]) {
-      end.addColorStop(stop, `rgba(36,21,12,${value})`);
-    }
-    g.fillStyle = end; g.fillRect(0, 0, width, 240);
     for (let i = 0; i < width * 2; i++) {
       const x = rand() * width;
       g.fillStyle = `rgba(85,50,20,${rand() * .16})`;
@@ -71,6 +61,44 @@ export function fascia(text: string, small = false) {
       g.fillRect(x, rand() * 240, 2, 2);
     }
   });
+  const tubes = paint(width, 240, g => {
+    g.drawImage(map.image, 0, 0);
+    // The ink passes less light than the bare acrylic.
+    g.globalCompositeOperation = 'multiply';
+    const light = g.createLinearGradient(0, 0, 0, 240);
+    for (const [stop, colour] of [[0, '#66554b'], [.17, '#c6bbaa'], [.29, '#fffdf5'], [.5, '#a99a90'],
+      [.71, '#fffbee'], [.85, '#c6bbaf'], [1, '#63564a']] as const) light.addColorStop(stop, colour);
+    g.fillStyle = light; g.fillRect(0, 0, width, 240);
+    // Short dark gaps separate the sockets along each run.
+    const span = width / (small ? 2 : 4);
+    for (let row = 0; row < 2; row++) for (let x = 0; x < width; x += span) {
+      const y = row ? 170 : 70;
+      g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = '#34170955'; g.lineWidth = 12; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x, y + 14); g.stroke();
+      g.globalCompositeOperation = 'screen';
+      g.shadowColor = '#ffcf91'; g.shadowBlur = 23;
+      g.strokeStyle = '#ffe7c340'; g.lineWidth = 8;
+      g.beginPath(); g.moveTo(x + 21, y); g.lineTo(x + span - 21, y); g.stroke();
+      g.shadowBlur = 0;
+    }
+    g.globalCompositeOperation = 'multiply';
+    const end = g.createLinearGradient(0, 0, width, 0);
+    for (const [stop, value] of [[0, .55], [.065, .04], [.38, .1], [.57, 0], [.82, .17], [.94, .06], [1, .55]]) {
+      end.addColorStop(stop, `rgba(36,21,12,${value})`);
+    }
+    g.fillStyle = end; g.fillRect(0, 0, width, 240);
+  });
+  const wear = paint(width / 2, 120, g => {
+    const rand = scatter(width);
+    g.fillStyle = '#545454'; g.fillRect(0, 0, width / 2, 120);
+    for (let i = 0; i < width; i++) {
+      g.fillStyle = `rgba(235,235,235,${rand() * .27})`;
+      g.fillRect(rand() * width / 2, 0, 1 + 3 * rand(), 5 + rand() ** 4 * 115);
+    }
+  });
+  wear.colorSpace = NoColorSpace;
+  return new MeshStandardMaterial({ map, roughnessMap: wear, emissive: 0xffffff, emissiveMap: tubes });
 }
 
 export function transom() {

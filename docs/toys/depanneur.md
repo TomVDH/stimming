@@ -77,7 +77,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
-| `src/scene/print.ts`, `threshold.ts` | Dépanneur Maridat and Tabagerie Gardavoux light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
+| `src/scene/print.ts`, `threshold.ts` | Light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
 | `src/posters.ts`, `posters.webp` | The 19 crops from Tom's sheets, their ink colours and the two sets. The paper and its shadow fit the same rectangle. |
 | `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
@@ -151,6 +151,8 @@ Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, th
 ## Attributions
 
 Street reference: [rue Villeneuve, Images Montréal](https://imtl.org/rue_montreal.php?rue=Villeneuve). In the toy, rue Villeneuve Ouest meets the fictional chaussée C. Maridat. The signs and notices are drawn in the toy. The two enamel signs catch the light of the canopy until 23:00.
+
+The light boxes read DÉPANNEUR VILLENEUVE, BIÈRE ET VIN and TABAGIE • LOTO. Two rows of tubes shine through each acrylic face. The red OUVERT neon lights the frame and canopy. At closing the emission stops. The worn acrylic still reflects the street.
 
 The street lamps follow the long *col de cygne* and glass bowl in [Denis Giroux's Montréal photograph](https://denisgiroux.ca/galleries/villes/montreal_1970/photos/Denis_Giroux_Image-3-.jpg). Tom chose the orange sodium light for these fixtures. The bowls, fog, snow and lens use the same lamp positions.
 
