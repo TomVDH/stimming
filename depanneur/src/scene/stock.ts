@@ -150,12 +150,13 @@ export function stock(g: Group, sheet: HTMLImageElement, wake: () => void) {
       if (!(j % 3)) face(till, labels, price(k), x, y - .02, .128, .084, .046);
     }
   }
-  box(till, M.green, [.52, .94], [1.31, 1.8], [-.29, -.11]);
-  face(till, labels, 'loto', .73, 1.661, -.108, .416, .277);
+  // Clip the tickets to the lip below the handover.
+  box(till, M.green, [.69, 1.04], [1.1, 1.42], [0, .08]);
+  face(till, labels, 'loto', .865, 1.31, .082, .346, .218);
   for (let i = 0; i < 4; i++) {
-    const x = .529 + i * .1;
-    box(till, PACKS[i], [x, x + .084], [1.35, 1.496], [-.11, -.07]);
-    box(till, M.white, [x, x + .084], [1.33, 1.372], [-.115, -.044]);
+    const x = .699 + i * .085;
+    box(till, PACKS[i], [x, x + .075], [1.12, 1.187], [.08, .12]);
+    box(till, M.white, [x, x + .075], [1.1, 1.121], [.075, .146]);
   }
   return { fridge, labels };
 }
