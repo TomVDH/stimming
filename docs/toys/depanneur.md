@@ -122,6 +122,8 @@ The snow is a grid of 400 x 400 cells of 5 cm on the CPU, sent to the GPU as one
 
 The plough heaps snow along the kerb, with a gap at the hydrant. Two shovelled paths meet at the door. Boot prints lead up Maridat. Turning tyre tracks cross older straight tracks. These marks sit in the shovel grid and fill with snow. The snow on the stairs, rails and fixtures stays in place.
 
+Two orange roadwork signs lean against the service wall below the meters: RUE BARRÉE and DÉTOUR →. Snow sits on their edges. Their folded stands stop the shovel.
+
 A mesh that the shader moves must set `positionPrevious` to the moved place (`placed` in `surface.ts`). Without it the smoothing sees false motion and the snow shakes. The flakes use a copy of the camera that the smoothing does not shift.
 
 Spilled snow stands at most 0.16 m over the snow that fell there; more snow spreads wider. Ground that is clear stays clear. A lump gives its snow to the grid over 0.3 s, then sinks: no lump pops on or off. Churned snow evens out with the snow beside it, loses its rough look over 40 s, and its heaps sink back into the layer.

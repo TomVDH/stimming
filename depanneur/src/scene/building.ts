@@ -1,7 +1,8 @@
 // The corner building above the shop: brick, deep windows, a bracketed cornice, the flat's door and stair.
 // HOUSE in measures.ts holds its outer size.
-import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, PlaneGeometry, Shape, SphereGeometry, Vector2, type Group, type Material, type Mesh } from 'three/webgpu';
-import { CUT, FLUE, FRONT, HOUSE, STAIR } from '../measures.ts';
+import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Path, PlaneGeometry, Shape, SphereGeometry, Vector2, type Material, type Mesh } from 'three/webgpu';
+import { BOARDS, CUT, FLUE, FRONT, HOUSE, STAIR } from '../measures.ts';
+import { roadSign } from './print.ts';
 import { GLASS, OPENINGS, SASH, type Opening } from './flat.ts';
 import { dressSill } from './sills.ts';
 import { M, box, icicles, live, matte, put, type Span } from './kit.ts';
@@ -147,6 +148,27 @@ function landing(g: Group) {
   curvedStair(g);
 }
 
+function roadworks(side: Group) {
+  for (const { detour, x, z, depth, high, top, lean, tilt } of BOARDS) {
+    const stand = new Group(), w = depth / 2, bottom = top - high;
+    stand.position.set(-z, .02, x);
+    stand.rotation.set(-lean, 0, tilt);
+    side.add(stand);
+    for (const end of [-1, 1]) {
+      const foot = end * (w - .14);
+      box(stand, M.steel, [foot - .022, foot + .022], [0, top - .035], [-.05, 0]);
+      box(stand, M.iron, [foot - .017, foot + .017], [0, top - .09], [-.092, -.055]);
+      box(stand, M.steel, [foot - .038, foot + .038], [bottom - .07, bottom], [-.097, .008]);
+      for (const y of [bottom + .05, top - .05]) {
+        put(stand, new CylinderGeometry(.014, .014, .009, 6), M.frame, foot, y, .026).rotation.x = Math.PI / 2;
+      }
+    }
+    box(stand, M.steel, [-w, w], [bottom, top], [0, .02]);
+    put(stand, new PlaneGeometry(depth, high), roadSign(detour), 0, top - high / 2, .021);
+    snowCap(stand, (u, v, h) => [u * (w + .014), top + h, .009 + v * .042], .047, z, true);
+  }
+}
+
 /** Two services on the side wall, one for each floor. */
 function services(g: Group) {
   for (const x of [8.61, 8.99]) {
@@ -191,6 +213,7 @@ export function building(g: Group, front: Group, side: Group): Pane[] {
   crown(front, side);
   landing(front);
   services(side);
+  roadworks(side);
   // A rain pipe beside the door.
   box(front, tin, [-7.48, -7.28], [H - 0.92, H - 0.68], [0, 0.16]);
   put(front, new CylinderGeometry(0.045, 0.045, H - 1.1, 10), tin, -7.38, (H - 0.9) / 2 + 0.1, 0.08);
