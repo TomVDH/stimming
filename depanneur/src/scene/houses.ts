@@ -1,25 +1,11 @@
 // The row houses down the street: brick fronts with deep windows, stone, balconies and a tin cornice.
-import { CylinderGeometry, ExtrudeGeometry, Group, MeshStandardNodeMaterial, Path, PlaneGeometry, Shape, SphereGeometry, type Material, type Node } from 'three/webgpu';
-import * as TSL from 'three/tsl';
+import { CylinderGeometry, ExtrudeGeometry, Group, Path, PlaneGeometry, Shape, SphereGeometry, type Material } from 'three/webgpu';
+import { BRICK } from './brick.ts';
 import { M, box, icicles, matte, put } from './kit.ts';
 import { balcony } from './stairs.ts';
 import { snowCap } from './loft.ts';
 import { paint } from './print.ts';
 
-type N = any;
-const { abs, float, floor, fract, fwidth, max, mix, mod, normalWorldGeometry, positionWorld, select, sin, smoothstep, vec2, vec3 } = TSL as unknown as Record<string, N>;
-
-/** Brick in running bond, 21.5 by 7.5 cm. The joints fade where they get too fine to draw. */
-export function brick(L: number, C: number, h: number): Material {
-  const mat = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 }), base = matte(L, C, h).color;
-  const across: N = select(abs(normalWorldGeometry.x).greaterThan(0.5), positionWorld.z, positionWorld.x), v: N = positionWorld.y.div(0.075), row: N = floor(v), u: N = across.div(0.215).add(mod(row, 2).mul(0.5));
-  const gap = (f: N, w: number): N => { const e = fwidth(f).max(0.001), d = abs(fract(f).sub(0.5)).sub(0.5).abs(); return smoothstep(float(w), float(w).add(e), d).oneMinus().mul(smoothstep(0.25, 0.7, e).oneMinus()); };
-  const joint: N = max(gap(v, 0.07), gap(u, 0.025)), tint: N = fract(sin(floor(u).mul(12.99).add(row.mul(78.23))).mul(43758.5));
-  const fine: N = smoothstep(0.3, 0.9, fwidth(v)).oneMinus(), one: N = vec3(base.r, base.g, base.b);
-  mat.colorNode = mix(one.mul(mix(float(1), tint.mul(0.5).add(0.72), fine)), vec3(0.27, 0.25, 0.23), joint.mul(0.55)) as unknown as Node;
-  return mat;
-}
-export const BRICK = { tan: brick(0.5, 0.045, 62), red: brick(0.43, 0.075, 30), brown: brick(0.4, 0.035, 48) };
 /** Cut grey stone, as on the older fronts. */
 export const stone = matte(0.52, 0.01, 85);
 const tin = { green: matte(0.38, 0.045, 165, 0.6), red: matte(0.36, 0.09, 28, 0.6), cream: matte(0.72, 0.03, 90, 0.6) };

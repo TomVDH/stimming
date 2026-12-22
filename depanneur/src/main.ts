@@ -5,6 +5,7 @@ import { LAMPS } from './measures.ts';
 import { SHOTS } from './shots.ts';
 import { createView } from './view.ts';
 import { createStreet } from './scene/street.ts';
+import { loadBrick } from './scene/brick.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
 import { chimney } from './scene/chimney.ts';
@@ -28,7 +29,7 @@ const bar = createBar();
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
-  const view = await createView(document.getElementById('view') as HTMLCanvasElement, shot);
+  const [view] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick()]);
   const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
   H.posters = shop.posters;

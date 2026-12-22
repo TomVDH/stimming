@@ -7,7 +7,8 @@ import { M, bake } from './kit.ts';
 import type { SnowLook } from '../snow/look.ts';
 import { roofSites, walkSites, type Site } from '../snow/crystals.ts';
 import { PAINT, car } from './cars.ts';
-import { BRICK, house } from './houses.ts';
+import { BRICK, layBrick } from './brick.ts';
+import { house } from './houses.ts';
 import { building, type Pane } from './building.ts';
 import { hydrant, lamp, noParking, person, tree } from './things.ts';
 
@@ -60,6 +61,7 @@ export function createStreet(look: SnowLook): Street {
   person(near, 2.02, .012, 1.95, -Math.PI * .75, { coat: M.coat2 });
   person(near, -4.51, .014, 1.63, -1.36, { box: true });
   bake(g);
+  layBrick(g);
   for (const m of bake(near).children) m.layers.enable(CASTS);
   g.add(near);
   const sites = walkSites();
