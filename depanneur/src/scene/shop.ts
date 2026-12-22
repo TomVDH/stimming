@@ -8,7 +8,7 @@ import { QUARTIER, type Print } from '../posters.ts';
 import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
 import { sillSnow } from './loft.ts';
 import type { Site } from '../snow/crystals.ts';
-import { advert, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
+import { advert, catNotice, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
 import { stock } from './stock.ts';
 import { threshold } from './threshold.ts';
 import { doorDecals } from './decals.ts';
@@ -132,7 +132,7 @@ export function createShop(wake: () => void): Shop {
   box(cut, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
   box(cut, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
   const { sheets, blades } = threshold(front, side, cut, glass);
-  sheets.push(doorDecals(cut, wake));
+  sheets.push(catNotice(front, wake), doorDecals(cut, wake));
   for (const slot of DOOR_PANE.sheets) papers.push(advert(cut, slot));
   const sheet = new Image();
   let selection = QUARTIER;
