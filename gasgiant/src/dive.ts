@@ -927,8 +927,8 @@ function render(dt: number) {
   if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
   const zone = zoneFor(S.alt);
   const travelling = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
-  // A rolling cube would freeze the spiral and rising plumes.
-  const settled = S.alt < 42 && S.alt >= -248 && !travelling;
+  // The deep march resolves the chamber behind the downdraft in one pass.
+  const settled = S.alt < 42 && zone !== 'deep' && !travelling;
   const rebuild = !BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake;
   // Keep the descent target until the first cube can take the far march.
   const moving = travelling || (settled && TUNE.bake > 0 && rebuild);
@@ -1001,7 +1001,8 @@ function render(dt: number) {
   march.uT = S.tC;
   march.uTMap = S.tMap;
   const inDeck = deckAt(S.alt, true);
-  const vk = Math.max(1 - inDeck, smooth(-248, -261, S.alt) * smooth(-488, -470, S.alt))
+  // The downdraft is open through Indigo. Keep the Nave's full sightline.
+  const vk = Math.max(1 - inDeck, zone === 'deep' ? smooth(-488, -470, S.alt) : 0)
     * (1 - smooth(-6, 0, S.alt)) * smooth(-505, -495, S.alt);
   const steps = march.uSteps = Math.min(400, Math.round(m.steps * (1 + 0.3 * vk)));
   march.uFine = m.fine;
