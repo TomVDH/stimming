@@ -142,13 +142,13 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 ## Sound
 
-Sound starts muted. The first gesture with Sound on loads Tom's recordings. A crossfaded winter wind rises and brightens with the gusts. Short stretches of jazz and café talk drift in from down the street. Customers ring the door chime as they enter and leave. Moving the time slider skips the chime.
+Sound starts muted. The first gesture with Sound on loads Tom's recordings. A crossfaded winter wind rises with the gusts. A low shelf lifts the bass below 210 Hz. Short stretches of jazz and café talk drift in from down the street. Customers ring the door chime as they enter and leave. Moving the time slider skips the chime.
 
 A car turns into either street. Its headlights sweep across the intersection, the shop and the brickwork. The tail lights leave red on the snow. The light follows the same turn and speed as the stereo pass. The first pass starts after 6 to 11 seconds. The next starts 36 to 73 seconds after the last one ends. Muting leaves the lights running. Reduced motion holds them off.
 
 ## Quality and performance
 
-Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. The snow keeps the loop awake; with reduced motion the flakes stand still and the loop stops.
+Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. Sustained slow frames take High to Standard, then cap the picture at 1 million and 740,000 pixels. The saved quality stays put. WebGPU keeps at most two frames in flight. The fog depth camera skips the lights, so only the main camera draws shadow maps. The snow keeps the loop awake; with reduced motion the flakes stand still and the loop stops.
 
 Measured 2026-12-19 at 1249 x 784, WebGPU, GPU waited for: 5.5 to 6 ms a frame, of which the flakes take about 1 ms. Film adds under 1 ms (993 x 752). A full storm with the fog and the shop's beams takes 10.5 ms (1456 x 1255). With the finished street (490,000 triangles) and Tom's defaults at storm 0.4: 6.1 ms at 1258 x 1112, 4.5 ms zoomed in. A fast sweep takes 4 ms of CPU a frame, 6 ms at worst 5%. The blade is at most 0.06 s behind a quick hand, and the hand has it back 0.07 s after it lets go.
 

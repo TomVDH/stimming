@@ -27,11 +27,14 @@ export function streetSound(stage: HTMLElement) {
   function begin(ac: AudioContext, out: GainNode) {
     const voices = new Set<AudioBufferSourceNode>();
     let stopped = false, bell: AudioBuffer | undefined;
-    const wind = ac.createGain(), tone = ac.createBiquadFilter();
+    const wind = ac.createGain(), tone = ac.createBiquadFilter(), bass = ac.createBiquadFilter();
     wind.gain.value = 0;
     tone.type = 'lowpass';
     tone.Q.value = -.5;
-    tone.connect(wind).connect(out);
+    bass.type = 'lowshelf';
+    bass.frequency.value = 210;
+    bass.gain.value = 3;
+    tone.connect(bass).connect(wind).connect(out);
 
     function load(name: Clip, play: (buffer: AudioBuffer) => void) {
       let buffer = bank.get(name);
@@ -63,8 +66,8 @@ export function streetSound(stage: HTMLElement) {
       if (now - last < .08) return;
       last = now;
       const gust = Math.min(1, speed / 11) ** .65;
-      wind.gain.setTargetAtTime(.055 + .26 * gust, now, .36);
-      tone.frequency.setTargetAtTime(1050 + 5100 * gust, now, .45);
+      wind.gain.setTargetAtTime(.05 + .23 * gust, now, .36);
+      tone.frequency.setTargetAtTime(720 + 2650 * gust, now, .45);
     }
     load('wind', buffer => {
       const loop = source(buffer);
@@ -82,7 +85,7 @@ export function streetSound(stage: HTMLElement) {
         const level = ac.createGain(), pan = ac.createStereoPanner();
         pan.pan.value = -.32;
         clip.connect(pan).connect(level).connect(out);
-        const peak = between(.043, .067);
+        const peak = between(.059, .09);
         level.gain.setValueAtTime(0, start).linearRampToValueAtTime(peak, start + 4)
           .setValueAtTime(peak, start + duration - 5).linearRampToValueAtTime(0, start + duration);
         clip.start(start, Math.random() * (buffer.duration - duration), duration);
@@ -119,7 +122,7 @@ export function streetSound(stage: HTMLElement) {
         breeze();
         if (!bell || !doorCrossed(before, hour)) return;
         const ring = source(bell), level = ac.createGain();
-        level.gain.value = .074;
+        level.gain.value = .17;
         ring.connect(level).connect(out);
         ring.start();
       },
