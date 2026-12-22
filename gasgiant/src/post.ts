@@ -44,10 +44,15 @@ void main() {
   // A ray that exhausts its steps below the deck still sees gas.
   // Resolve it after the near and far marches have been combined.
   vec3 sky = uGasTail.rgb;
-  if (uGasTail.a < 1.0) sky = mix(skyAt(uCam, rd, altOf(uCam)), sky, uGasTail.a);
+  float globe = uGlobe;
+  if (uGasTail.a < 1.0) {
+    vec4 background = skyAt(uCam, rd, altOf(uCam));
+    sky = mix(background.rgb, sky, uGasTail.a);
+    globe = background.a;
+  }
   if (uGlobe < 1.0) {
     vec4 cl = texture(uClouds, vUv);
-    sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, uGlobe);
+    sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, globe);
   }
   if (uProbe.z > 0.0) sky = probeAt(sky, c);
   o = vec4(sky, 1.0);

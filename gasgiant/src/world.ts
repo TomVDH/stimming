@@ -282,6 +282,37 @@ float jetBelt(float z) {
 float jetKind(float z) { return smoothstep(-0.3, 0.3, sin(z/520.0+0.3)); }
 `;
 
+// The globe and the ammonia march read the same ridges in planet coordinates.
+export const SW_TILE = 4096;
+export const DECK = /* glsl */`
+const float SW_TILE = ${SW_TILE.toFixed(1)};
+vec4 mapAt(vec2 xz) {
+  vec2 uv = mapUV(xz);
+  vec4 m = textureLod(uMap, uv, 0.0);
+  float edge = max(abs(uv.x - 0.5), abs(uv.y - 0.5));
+  return mix(m, vec4(0.45, 0.45, 0.0, 0.05), smoothstep(0.48, 0.5, edge));
+}
+vec4 rollAt(vec2 xz, float mip) {
+  return textureLod(uSwirl, xz / SW_TILE + vec2(0.37, 0.61), mip);
+}
+float swH(vec4 sw) { return 13.0 * (sw.r - 0.5) + sw.a - 0.35; }
+// Compare the slope towards the sun with a flat deck.
+float deckFace(vec2 xz, float height, float roll, float spiral, float mip) {
+  vec2 ahead = xz + normalize(SUN.xz + 1e-5) * 5.0;
+  float rise = swH(rollAt(ahead, mip)) - roll;
+  float s = (rise * (1.0 - spiral) + 14.0 * (mapAt(ahead).r - height)) / 5.0;
+  return clamp((SUN.y - s * length(SUN.xz)) / max(SUN.y, 0.05), 0.0, 2.5);
+}
+vec3 deckTint(float hue, float sat, float spiral) {
+  vec3 belt = pal(hue);
+  vec3 foam = mix(vec3(0.86, 0.9, 0.88), belt, 0.19 * spiral);
+  return mix(foam, belt, sat);
+}
+vec3 deckHaze(float phase) {
+  return vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(phase, 3.0));
+}
+`;
+
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.
 export const COMMON = /* glsl */`
 // The palette by hue 0 to 1.2: mint, jade, teal, purple, magenta.

@@ -1314,6 +1314,7 @@ function compositeGL(view: Values, clouds: Target, scene: Target) {
   bind(gl, P.comp, 'uClouds', 0, clouds);
   bind(gl, P.comp, 'uBelts', 1, belts);
   bind(gl, P.comp, 'uMap', 2, T.map);
+  bind(gl, P.comp, 'uSwirl', 4, swirl as Target);
   tri(gl, scene, vao);
 }
 

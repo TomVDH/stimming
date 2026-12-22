@@ -40,7 +40,7 @@ float hull(vec3 p) {
 vec3 probeReflection(vec3 ray, float rough) {
   float spread = rough*rough;
   float ground = 1.0-smoothstep(-0.086-spread,-0.086+spread,ray.y);
-  vec3 sky = min(skyAt(uCam,ray,altOf(uCam)),vec3(1.6));
+  vec3 sky = min(skyAt(uCam,ray,altOf(uCam)).rgb,vec3(1.6));
   vec3 clouds = vec3(0.34,0.57,0.58);
   if (ground>0.0) {
     float range = uCam.y/max(0.1,-ray.y);

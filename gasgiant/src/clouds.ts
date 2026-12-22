@@ -2,7 +2,7 @@
 // LAYERS in world.ts lists the decks down to 640 km.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, cycloneTrack, COMMON } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, cycloneTrack, COMMON, DECK, SW_TILE } from './world.js';
 import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
@@ -54,7 +54,6 @@ void main() { o = volAt(vec3(vUv, uZ)); }`;
 // A few whirls sit in east-west bands (Tom, 2026-11-24); each drags the band lines round it.
 // The drag runs on log radius inside the whirl, after Tornado alley's deck, so arms never wind up.
 // r: the billow height. g: fine streaks along the bands. b: the whirl weight. a: folded ridges.
-export const SW_TILE = 4096;
 export const SWIRL_FS = /* glsl */`#version 300 es
 precision highp float;
 precision highp sampler3D;
@@ -150,7 +149,7 @@ ${BANK}
 ${SHELVES}
 // @end
 const float SIG = 1.1;
-const float SW_TILE = ${SW_TILE.toFixed(1)};
+${DECK}
 const float TOP = 42.0, BOT = -505.0;
 const float BROWN_TOP = ${BROWN_TOP.toFixed(1)}, BROWN_BASE = ${BROWN_BASE.toFixed(1)};
 const float WATER_TOP = ${WATER_TOP.toFixed(1)}, WATER_BASE = ${WATER_BASE.toFixed(1)};
@@ -184,12 +183,6 @@ vec3 stormLight(vec3 p, float body) {
 }
 const vec3 SKY_C = vec3(0.07, 0.14, 0.17);
 vec4 lut(float h) { return textureLod(uLut, vec2(clamp((h - LUT_LO) / (LUT_HI - LUT_LO), 0.0, 1.0), 0.5), 0.0); }
-vec4 mapAt(vec2 xz) {
-  vec2 uv = mapUV(xz);
-  vec4 m = textureLod(uMap, uv, 0.0);
-  float edge = max(abs(uv.x - 0.5), abs(uv.y - 0.5));
-  return mix(m, vec4(0.45, 0.45, 0.0, 0.05), smoothstep(0.48, 0.5, edge));
-}
 vec3 gAlb = vec3(1.0);
 float gOpen = 0.0;
 // gUnder: 1 on a void's ceiling, where the floor's light bounces up.
@@ -201,8 +194,6 @@ float gFold = 0.0;
 vec4 gTw = vec4(0.0);
 // gFace: the sun on the top deck's slope over the sun on flat cloud; 1 off the deck.
 float gFace = 1.0;
-// The swirl tile's height, in km: rolls, arms and folded ridges.
-float swH(vec4 sw) { return 13.0 * (sw.r - 0.5) + 1.0 * sw.a - 0.35; }
 // gDeep: km under a deck's top, for the light that diffuses down into it; -1 outside.
 float gDeep = -1.0;
 // The floor's colour, for the light it bounces up.
@@ -830,19 +821,11 @@ float dens(vec3 p, float lod, float fine, float full) {
       // The mip level follows the pixel's footprint.
       float tk = 120.0 * (exp2(lod) - 1.0);
       float mip = max(0.0, log2(max(tk, 1.0) * 0.00075));
-      vec4 sw = textureLod(uSwirl, p.xz / SW_TILE + vec2(0.37, 0.61), mip);
+      vec4 sw = rollAt(p.xz, mip);
       float big = swH(sw) + 2.0 * fine * (sw.g - 0.5);
       float crowns = 3.5 * (bank.a - 0.5) + 8.0 * (bank.g - 0.45) + 4.0 * (bank.b - 0.45);
       big = mix(big, (0.28 + throat) * crowns, spiral);
-      // After Tornado alley's storm base: a step toward the sun finds the lit side of each roll.
-      // gFace is the sun on the slope over the sun on flat cloud.
-      if (full > 0.5) {
-        vec2 sxz = normalize(SUN.xz + 1e-5);
-        vec2 ahead = p.xz + sxz * 5.0;
-        float rise = swH(textureLod(uSwirl, ahead / SW_TILE + vec2(0.37, 0.61), mip)) - swH(sw);
-        float s = (rise * (1.0 - spiral) + 14.0 * (mapAt(ahead).r - m.r)) / 5.0;
-        gFace = clamp((SUN.y - s * length(SUN.xz)) / max(SUN.y, 0.05), 0.0, 2.5);
-      }
+      if (full > 0.5) gFace = deckFace(p.xz, m.r, swH(sw), spiral, mip);
       float top = 6.0 + 14.0 * m.r + big + 2.5 * (nb - 0.5);
       // Relief at Juno's scale: cells, popcorn heads and folded ridges, in km.
       // Convective cells 4 km across heap the tops.
@@ -881,9 +864,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       float sat = clamp(m.b + 0.23 * (1.0 - ao), 0.0, 1.0);
       float hue = m.g + 0.13 * (n1.a - 0.5) + 0.08 * (n2.a - 0.5);
       // Let the belts tint the crests as they enter the spiral.
-      vec3 belt = pal(hue);
-      vec3 foam = mix(vec3(0.86, 0.9, 0.88), belt, 0.19 * spiral);
-      gAlb = mix(foam, belt, sat);
+      gAlb = deckTint(hue, sat, spiral);
       // The wall shields the lower, purple cloud from the grazing sun.
       float shelter = wS * (1.0 - smoothstep(0.08, 0.72, m.r));
       shelter = mix(shelter, 1.0 - smoothstep(0.04, 0.24, sr + 0.105 * (bank.r - 0.5)), spiral);
@@ -895,7 +876,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       float th = thunderhead(p, h, sr, lod, depth);
       float joinK = smoothstep(-0.12, 0.32, th - d) * smoothstep(0.0, 0.2, th);
       d += th * (1.0 - min(d, 1.0));
-      gAlb = mix(gAlb, mix(vec3(0.9, 0.94, 0.92), belt, 0.34), joinK);
+      gAlb = mix(gAlb, mix(vec3(0.9, 0.94, 0.92), pal(hue), 0.34), joinK);
       gOpen = mix(gOpen, clamp(1.0 - depth / 6.0, 0.3, 1.0), joinK);
       gDeep = mix(gDeep, max(depth, 0.0), joinK);
       gFold *= 1.0 - joinK;
@@ -1269,7 +1250,7 @@ float topDens(vec3 q) {
   if (h > 40.0 || h < 0.0) return 0.0;
   vec4 m = mapAt(q.xz);
   float sr = length((q.xz - ST_C) / ST_AX);
-  float top = 6.0 + 14.0 * m.r + smoothstep(0.37, 1.30, sr) * swH(textureLod(uSwirl, q.xz / SW_TILE + vec2(0.37, 0.61), 2.0));
+  float top = 6.0 + 14.0 * m.r + smoothstep(0.37, 1.30, sr) * swH(rollAt(q.xz, 2.0));
   float crease;
   if (abs(top - h) < 7.0) top += cloudRelief(q, h, smoothstep(0.025, 0.19, sr), crease);
   float d = smoothstep(-0.35, 1.5, top - h) * 0.8 * ammoniaFill(q, h, top - h);
@@ -1873,7 +1854,7 @@ void main() {
       slant = min(slant,900.0+2500.0*(1.0-smoothstep(0.06,0.34,facing)));
       // @end
       float hz = 1.0 - exp(-max(tHit - t0a + slant * 0.85, 0.0) / 1100.0);
-      vec3 hzC = vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(clPhase(dot(rd, SUN)), 3.0));
+      vec3 hzC = deckHaze(ph);
       col = mix(col, hzC * al, hz * 0.85 * (1.0 - air));
     }
     res = vec4(col, al);

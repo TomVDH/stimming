@@ -16,7 +16,8 @@ float stars(vec3 rd) {
 }
 // The sky along rd from ro; camH is the eye's height in km.
 // sunVis is how much of the sun's disc the rings let through.
-vec3 skyAt(vec3 ro, vec3 rd, float camH) {
+// Alpha is the share of orbital weather left on this ray.
+vec4 skyAt(vec3 ro, vec3 rd, float camH) {
   vec3 c = vec3(stars(rd)) * 0.004;
   float mu = dot(rd, SUN);
   // The sun: a small hot disc and its glare.
@@ -24,8 +25,12 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   c += SUN_C * (smoothstep(0.99996, 0.99999, mu) * 60.0 + pow(max(mu, 0.0), 900.0) * 1.2 + pow(max(mu, 0.0), 60.0) * 0.05) * sunVis;
   // The rings, unless the planet stands in front of them.
   vec2 pl = sphereHit(ro, rd, R);
-  if (uGlobe > 0.0 && pl.x > 0.0 && pl.x < pl.y) {
-    c = globeAt(ro + rd * pl.x, rd, pl.x);
+  bool surface = uGlobe > 0.0 && pl.x > 0.0 && pl.x < pl.y;
+  float globe = uGlobe;
+  if (surface) {
+    vec4 deck = globeAt(ro + rd * pl.x, rd, pl.x, camH);
+    c = deck.rgb;
+    globe = deck.a;
   }
   float den = dot(rd, AXIS);
   float s = -dot(ro - PC, AXIS) / (abs(den) > 1e-6 ? den : 1e-6);
@@ -77,12 +82,13 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
     c += day*tint*haze*warmth*(0.52+6.5*arc);
   }
   float lit = 0.7 + 0.45 * pow(max(mu, 0.0), 3.0);
-  c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));
+  // Rays that hit a deck already include its haze.
+  if (!surface) c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));
   // Inside the air, the sky fills with haze light and the rings fade.
   float inAir = 1.0 - smoothstep(10.0, 80.0, camH);
   float up = max(dot(rd, normalize(oc)), 0.0);
   float col = exp(-max(camH - 15.0, -200.0) / 30.0) * 0.06 / (0.1 + up);
   c = c * exp(-col * 2.0) + HAZE_C * 0.45 * (1.0 - exp(-col)) * inAir;
-  return c;
+  return vec4(c,globe);
 }
 `;
