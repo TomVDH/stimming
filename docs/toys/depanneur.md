@@ -5,9 +5,9 @@
 |---|---|
 | Dutch | None (Tom sets it) |
 | Motto | None (Tom sets it) |
-| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Shelf | Main, number 113 |
 | Stage | None |
-| Series | None |
+| Series | Vistas |
 | Accent | `linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))` (proposal) |
 | Sound | Yes |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
