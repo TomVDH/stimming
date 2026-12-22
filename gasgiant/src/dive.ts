@@ -884,6 +884,7 @@ function step(dt: number, elapsed = dt) {
   const bearing: Vec2 = S.alt > 0 ? aimOnDeck(b) : [-b.Z[0], -b.Z[2]];
   stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0, deck: deckAt(S.alt) });
   for (const hd of B.heard.splice(0)) {
+    if (S.crush >= 0) continue;
     const side = hd.pos[0] * b.X[0] + (hd.pos[1] - S.alt) * b.X[1] + hd.pos[2] * b.X[2];
     snd.thunder(hd.distance, hd.level, clamp(side / hd.distance, -1, 1), { returning: hd.returning, wall: hd.wall });
   }
@@ -1007,10 +1008,10 @@ function render(dt: number) {
   march.uCam = cam;
   const phase = Math.max(S.crush, S.crushDev);
   const ending = crushView(phase);
-  // The Dev preview returns to the seat under the whiteout.
+  // The Dev preview returns to the seat in the dark.
   const cr = ending.orbit ? -1 : phase;
-  // Film must not blend the seated frame, the two kicks or the open view.
-  const kick = cr < 0 ? -1 : ending.lurch;
+  // Film must not carry the fractured pane across the blackout.
+  const kick = cr < 0 ? -1 : ending.fold;
   if (kick !== lastKick && film?.on) film.reset();
   lastKick = kick;
   if (zone === 'deep') {
@@ -1023,7 +1024,7 @@ function render(dt: number) {
     march.uInflow = 0.125 * fx('fxNear', 1) * TUNE.near;
     march.uCardK = available ? TUNE.cardK : 0;
     march.uRimK = TUNE.rimK;
-    march.uFall = frozen || ending.orbit ? 0 : ending.fall;
+    march.uFall = frozen || ending.orbit ? 0 : ending.fold;
   }
   // The broken window exposes the whole field.
   march.uEye = cabinOff() || path || cr >= 0 ? [0, 0, 0] : b.eye;
@@ -1079,7 +1080,7 @@ function render(dt: number) {
   const pitView = smooth(-248, -262, S.alt) * smooth(PIT_BASE, -445, S.alt);
   const parallax = Math.max(passage, pitView, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
-  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0, 0.55 * ending.fall));
+  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0, ending.fold));
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
     uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
@@ -1133,14 +1134,14 @@ function render(dt: number) {
   cabin.uStress = TUNE.cracks === 'full' ? 1 : pressure / bar(ALT_DEEP);
   cabin.uDamage = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 12 : S.damage;
   cabin.uWalk = TUNE.cracks === 'full' || cr >= 0 ? [1,1,1,1] : S.walk;
-  cabin.uCrush = Math.max(0, cr);
-  const plunge = frozen || ending.orbit ? 0 : ending.lurch;
-  cabin.uEye = b.eye.map((x, i) => x * (1 - plunge) + (i === 2 ? 0.018 * plunge : 0));
+  cabin.uCrush = frozen ? 0 : Math.max(0, cr);
+  cabin.uFold = frozen || ending.orbit ? 0 : ending.fold;
+  cabin.uEye = b.eye;
   cabin.uLook = b.lookM;
   cabin.uTan = b.tan;
   cabin.uBloomK = 0.55 * (1 - (path?.globe ?? 0));
   // With no frame the clouds fill the screen; bloom and shake stay.
-  cabin.uFrame = cabinOff() || path || (cr >= 0 && ending.lurch === 1) ? 0 : 1;
+  cabin.uFrame = cabinOff() || path ? 0 : 1;
   cabin.uTime = S.tGlass;
   cabin.uWipe = fx('fxWipe', S.wipe);
   cabin.uFlowTime = S.tWipe;
@@ -1199,8 +1200,7 @@ function render(dt: number) {
   // Warm the full cloud and bloom path under the title.
   const globeOnly = frameNo > 0 && march.uGlobe === 1;
   const f: Frame = { zone, moving, globeOnly, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
-    history, cabin, final: { uLight: approach?.light ?? 1, uWhite: ending.white,
-      uBurn: ending.orbit || frozen ? 0 : ending.white,
+    history, cabin, final: { uLight: (approach?.light ?? 1)*(1-ending.black),
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   const camera = film?.on ? filmCamera(b) : undefined;
   if (gpu) gpu.render(f, BK.N, camera);
