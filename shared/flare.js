@@ -363,7 +363,7 @@ vec3 flcGhosts(vec2 uv, vec2 src, float asp, float size, float n, float disp, fl
 //   spikeLen  the spikes' reach, in sizes; 0.5 is the usual
 //   back      the small ghost behind the light, 0 to 1
 // With a point light, coat 0 and dispersion 0 it draws what flFlare() or flBuoy() draws for the same numbers.
-vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike, vec4 look, vec4 style, vec4 tune) {
+vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike, vec4 look, vec4 style, vec4 tune, vec2 cinema) {
   int kind = int(shape.x + 0.5);
   bool buoy = style.x > 0.5;
   vec2 d = flOffset(uv, src, asp, 1.0);
@@ -374,9 +374,15 @@ vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 sha
   vec3 add = vec3(0.0);
   if (buoy) {
     add = col * flOrb(n, look.z / max(size, 1e-3)) * k.x * veilK;
-    vec3 line = mix(w, w * vec3(0.3, 0.75, 1.0), shape.w);
+    // At full blue the lamp sets brightness, not hue.
+    vec3 line = mix(w, dot(w, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.18, 0.55, 1.0), shape.w);
     add += line * flLine(n, look.x, look.y) * FL_BB_STREAK * k.y;
-    add += w * flcGhosts(uv, src, asp, tune.x, optics.x, optics.y, coat, look.w, style.w) * FL_BB_GHOST * k.z;
+    if (cinema.x > 0.0 && k.y > 0.0) {
+      float echo = exp(-abs(abs(n.y) - 0.018) * look.x * 1.4 - abs(n.x) / (look.y * 0.62));
+      add += line * echo * FL_BB_STREAK * k.y * cinema.x * 0.42;
+    }
+    // Scale both the aspect and radius to keep the horizontal radius fixed.
+    add += w * flcGhosts(uv, src, asp * cinema.y, tune.x * cinema.y, optics.x, optics.y, coat, look.w, style.w) * FL_BB_GHOST * k.z;
   } else {
     add = col * flVeil(n / size, FL_VEIL) * k.x * veilK;
     vec3 cool = mix(mix(col, FL_COOL, 0.25), col * vec3(0.3, 0.75, 1.0), shape.w);
@@ -387,6 +393,9 @@ vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 sha
   float m = optics.w > 0.5 ? optics.w : flcSpikeCount(optics.x);
   add += mix(col, FL_COOL, 0.25) * flcSpikes(n, m, tune.w + (kind == 2 ? shape.z : 0.0), style.z * size, tune.z) * spike;
   return add;
+}
+vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike, vec4 look, vec4 style, vec4 tune) {
+  return flLens(uv, src, asp, col, size, k, shape, optics, spike, look, style, tune, vec2(0.0, 1.0));
 }
 // A spectral ring round the light, red outside: d is flOffset()'s, so the size scales it.
 vec3 flcRing(vec2 d) {

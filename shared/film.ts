@@ -16,7 +16,7 @@
 //   const clock = filmClock(look.fps);
 //   if (clock.due(now)) draw();   // filmDue still works, but it drifts
 import type { FxSpec } from './fx-spec.js';
-import { lensOn, type LensLook } from './lens-fx.js';
+import { lensOn, type LensLight, type LensLook } from './lens-fx.js';
 
 /** One Film look. */
 export type FilmLook = {
@@ -129,7 +129,8 @@ export function filmMedium(o: Partial<FilmMedium> = {}): FilmMedium {
 }
 
 /** True when the lens or the body changes the picture: only then does their stage load. */
-export const filmRig = (m: FilmMedium, l: LensLook) => m.body > 0 || m.halo > 0 || m.soft > 0 || m.ev !== 0 || m.temp !== 0 || m.expose > 0 || lensOn(l);
+export const filmRig = (m: FilmMedium, l: LensLook, lights?: readonly LensLight[]) => m.body > 0 || m.halo > 0 || m.soft > 0 || m.ev !== 0 || m.temp !== 0 || m.expose > 0 || lensOn(l)
+  || !!lights?.some(light => light.k > 0 && light.look && lensOn({ ...l, ...light.look, flare: light.look.flare || 1 }));
 
 // The knobs that only one body uses.
 const IN_FILM = new Set(['stock', 'gauge', 'push', 'print', 'grainSize', 'weave', 'flicker', 'dust', 'fade']);

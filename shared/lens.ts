@@ -96,9 +96,12 @@ export type LensShot = FlareShot & {
   taps: Float32Array; few: Float32Array;
 };
 
+/** Scale Lens amounts to flFlare and flBuoy gains, in veil, streak, ghost order. */
+export const FORMULA_GAIN = { 2: [0.75, 0.7, 4], 3: [0.4, 0.7, 0.15] } as const;
 /** Traced lights bypass flLens(). Model 0 is Spherical, 1 is Anamorphic. */
 export type LensFlare = {
   traced: boolean;
+  cinema: [number, number];
   model: 0 | 1; k: [number, number, number]; ring: number; size: number; ghostSize: number; tint: number;
   /** Blades, dispersion, coat from -1 to 1. Then thinness, length, core falloff, spacing. Then warmth and the rear ghost. */
   optics: [number, number, number]; look: [number, number, number, number]; style: [number, number];
@@ -280,9 +283,10 @@ export function flareShot(v: LensLook, asp: number): FlareShot {
   const rays = named ? [] : lensSpikes(v, blades, v.star, tall), stars = named ? lensStars(v, blades, tall) : [], streak = formula ? 0 : v.streak;
   if (streak > 0) rays.push({ a: 0, k: 1.3 * streak, reach: 1.3 * v.streakLen * tall, w: 0.0016 * v.streakW, gap: 0, ca: 0, fall: STREAK, blue: v.streakTint, skirt: 0.12 });
   // An amount of 1 looks as strong in each type.
-  const even = v.flare === 3 ? [0.4, 0.7, 0.15] : [0.75, 0.7, 4];
+  const even = FORMULA_GAIN[v.flare === 3 ? 3 : 2];
   const flare: LensFlare | null = named && (v.veil > 0 || v.ring > 0 || formula && (v.streak > 0 || v.ghost > 0)) ? {
     traced: !formula,
+    cinema: [v.streakEcho, v.ghostOval],
     model: v.flare === 3 ? 1 : 0, k: formula ? [v.veil * even[0], v.streak * even[1], v.ghost * even[2]] : [v.veil * coat ** 0.7, 0, 0], ring: v.ring, size: v.size, ghostSize: v.ghostSize, tint: v.streakTint,
     optics: [Math.round(v.blades), v.ghostCa, Math.round(v.coat) - 1],
     // flBuoy()'s own numbers, then flFlare()'s.
@@ -428,7 +432,7 @@ export type FlarePack = {
   /** x, y, radius, strength; kind, half length, turn, size; colour and model, -1 for none. */
   key: Float32Array; at: Float32Array; col: Float32Array;
   /** Veil, streak, ghosts, ring; blades, dispersion, coat, blue; look; warmth, rear ghosts, ghost size, traced. */
-  amt: Float32Array; opt: Float32Array; look: Float32Array; style: Float32Array;
+  amt: Float32Array; opt: Float32Array; look: Float32Array; style: Float32Array; cinema: Float32Array;
   /** A ray: its light, cosine, sine, strength; reach, gap, dispersion, width; falloff, blue, skirt. */
   rayA: Float32Array; rayB: Float32Array; rayC: Float32Array;
   /** A starburst: light, turn, layer, strength; reach, core, skirt, aperture flag. */
@@ -439,7 +443,7 @@ export type FlarePack = {
 export function flarePack(): FlarePack {
   const v = (n: number) => new Float32Array(n * 4), L = LENS_LIGHTS;
   return {
-    lights: 0, rays: 0, stars: 0, ghosts: 0, formula: false, key: v(L), at: v(L), col: v(L), amt: v(L), opt: v(L), look: v(L), style: v(L),
+    lights: 0, rays: 0, stars: 0, ghosts: 0, formula: false, key: v(L), at: v(L), col: v(L), amt: v(L), opt: v(L), look: v(L), style: v(L), cinema: v(L),
     rayA: v(LENS_RAYS), rayB: v(LENS_RAYS), rayC: v(LENS_RAYS), starA: v(LENS_STARS), starB: v(LENS_STARS), ghostA: v(KEY_GHOSTS), ghostB: v(KEY_GHOSTS),
   };
 }
@@ -472,6 +476,7 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       p.opt.set([g.optics[0], g.optics[1], g.optics[2], g.tint], i);
       p.look.set(g.look, i);
       p.style.set([g.style[0], g.style[1], g.ghostSize, +g.traced], i);
+      p.cinema.set(g.cinema, i);
     }
     for (const r of f.rays) {
       if (p.rays === LENS_RAYS) break;

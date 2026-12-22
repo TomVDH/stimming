@@ -294,7 +294,7 @@ vec3 stars(vec2 uv) {
 
 const FINAL_FS = `${HEAD}${KEYS}${WARP.replace('uniform vec2 uQ, uWide;', 'uniform vec2 uWide;')}${FLARE}${FLARE_LENS}
 uniform bool uFormula, uGlow;
-uniform vec4 uKeyAt[${LENS_LIGHTS}], uKeyCol[${LENS_LIGHTS}], uAmt[${LENS_LIGHTS}], uOptics[${LENS_LIGHTS}], uLook[${LENS_LIGHTS}], uStyle[${LENS_LIGHTS}], uGrit;
+uniform vec4 uKeyAt[${LENS_LIGHTS}], uKeyCol[${LENS_LIGHTS}], uAmt[${LENS_LIGHTS}], uOptics[${LENS_LIGHTS}], uLook[${LENS_LIGHTS}], uStyle[${LENS_LIGHTS}], uCinema[${LENS_LIGHTS}], uGrit;
 uniform sampler2D uSrc, uHot, uVeil, uCurve, uTile, uDirt, uGrime, uGlare;
 uniform vec4 uRims, uTileAt[2], uDust[${DUST_N}];
 uniform vec3 uTemp, uTint, uShot, uRead, uSunCol;
@@ -423,7 +423,7 @@ void main() {
         add += uKeyCol[i].rgb * uKey[i].w * (veil * uAmt[i].x + flcRing(d / S.w) * uAmt[i].w);
         continue;
       }
-      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0));
+      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0), uCinema[i].xy);
       one = (one + uKeyCol[i].rgb * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uAmt[i].w) * uKey[i].w;
       if (uKeyCol[i].w < 0.5) over += one; else add += one;
     }
@@ -773,7 +773,7 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
         gl.uniform1f(u.uPx, 0.8 / h);
         if (p.rays) { gl.uniform4fv(u.uRayA, p.rayA); gl.uniform4fv(u.uRayB, p.rayB); gl.uniform4fv(u.uRayC, p.rayC); }
         if (p.stars) { gl.uniform4fv(u.uStarA, p.starA); gl.uniform4fv(u.uStarB, p.starB); }
-        if (p.formula) { gl.uniform4fv(u.uAmt, p.amt); gl.uniform4fv(u.uOptics, p.opt); gl.uniform4fv(u.uLook, p.look); gl.uniform4fv(u.uStyle, p.style); }
+        if (p.formula) { gl.uniform4fv(u.uAmt, p.amt); gl.uniform4fv(u.uOptics, p.opt); gl.uniform4fv(u.uLook, p.look); gl.uniform4fv(u.uStyle, p.style); gl.uniform4fv(u.uCinema, p.cinema); }
       }
       gl.uniform4f(u.uGrit, ...s.dirt);
       gl.uniform2f(u.uSunAt, sun[0], sun[1]);

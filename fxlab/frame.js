@@ -241,6 +241,8 @@ export function cardFrame({ view, base, shared, reduced, onState, onView, onFall
      * @param {{ right: Side, left: Side | null, split: number }} sides
      */
     show(id, card, sides) {
+      // Two views of the same shot share a pause as well as the camera.
+      if (now && now.id !== id && card.share && now.card.share === card.share && playing.has(now.id)) playing.set(id, playing.get(now.id));
       // The shared cards have one clock: it stops with its card.
       if (now && now.id !== id) { live = {}; fell = ''; if (!loads(now.card, now.right)) playing.delete(now.id); ran = ''; }
       now = { id, card, ...sides };

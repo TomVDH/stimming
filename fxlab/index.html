@@ -149,6 +149,31 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench .sg-dev .sg-step { width: 100%; justify-content: space-between; }
 #pBench .sg-dev .sg-step select { flex: 1; min-width: 0; text-overflow: ellipsis; }
 #pBench .sg-dev .pair { width: 100%; }
+#pBench .flare-gallery { margin: 8px 0; border-block: 1px solid var(--line); }
+#pBench .flare-gallery .sg-btn { font-size: 12px; padding-inline: 9px; }
+#pBench .flare-head, #pBench .flare-foot { display: flex; align-items: center; gap: 10px; margin-inline: -8px; }
+#pBench .flare-head output, #pBench .flare-foot > span { flex: 1; min-width: 0; font: 500 12px/1.35 var(--sans); color: var(--muted); }
+#pBench .flare-head output { text-align: right; color: var(--acc); }
+#pBench .flare-head .sg-caret { margin-left: 9px; transform: rotate(225deg); }
+#pBench .flare-head [aria-expanded=true] .sg-caret { transform: rotate(45deg); }
+#pBench .flare-head .sg-btn[aria-expanded]::after { display: none; }
+#pBench .flare-head .sg-btn[aria-expanded]:is(:hover,:focus-visible) { color: var(--acc); }
+#pBench .flare-gallery > .sg-seg { display: grid; grid-template-columns: 1fr 1.15fr 1fr; }
+#pBench .flare-gallery > .sg-step select { height: 44px; font-size: 13px; }
+#pBench .flare-rays { font: 800 13px/44px var(--slab); text-transform: uppercase; text-align: center; }
+#pBench .flare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+#pBench .flare-grid.rays { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#pBench .flare-grid .sg-btn { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; padding: 0; height: auto; min-width: 0; white-space: normal; line-height: 1.15; }
+#pBench .flare-grid .sg-btn::after { top: auto; height: 26px; bottom: 0; }
+#pBench .flare-grid .sg-btn > span { padding-block: 6px; }
+#pBench .flare-grid small { padding-bottom: 4px; font: 400 11px/1.2 var(--sans); text-transform: none; letter-spacing: 0; }
+#pBench .flare-image { display: block; width: 100%; aspect-ratio: 352 / 168; background: url('flareproof.webp') no-repeat; }
+#pBench .rays .flare-image { aspect-ratio: 176 / 168; }
+#pBench .flare-grid.rays .sg-btn { font-size: 10px; }
+#pBench .flare-grid [aria-pressed=true] .flare-image { box-shadow: inset 0 0 0 2px var(--acc); }
+#pBench .flare-tick { display: none; }
+#pBench [aria-pressed=true] .flare-tick { display: block; width: 18px; background: var(--acc); color: var(--ink); margin-left: auto; font: 800 12px/18px var(--slab); }
+#pBench .flare-foot { padding-left: 9px; }
 /* The marks stand under their own line, inside the row. */
 #pBench .sg-dev .ticks { grid-column: 2; height: 6px; margin: -7px 4px 1px; }
 #pBench .sg-dev .ticks i { height: 6px; top: 0; width: 2px; margin-left: -1px; border-radius: 0; }
@@ -1263,11 +1288,13 @@ function bar() {
   $('strip').innerHTML = GROUPS.map(([g, ks]) => `<p class="hd">${g}</p>` + ks.map(k => `<button type="button" data-id="${k}" aria-current="${bench && k === benchId}"><span class="nil"></span><span>${modName(k)}</span></button>`).join('')).join('');
 }
 // A picked module opens on the bench.
-function go(k) {
+function go(k, group) {
   if (!ORDER.includes(k)) return;
+  BENCH[benchId]?.share?.(benchId, bval);
   benchId = k;
   $('picker').hidePopover?.();
   setMode('bench');
+  if (group) panel?.reveal(group);
 }
 $('strip').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
 const step = d => go(ORDER[(ORDER.indexOf(benchId) + d + ORDER.length) % ORDER.length]);
@@ -1401,7 +1428,7 @@ function benchPanel() {
     under: (k, lo, hi) => ticksFor(card.file, k, lo, hi, ctx),
     extra: ROWS[benchId],
     change: () => { tags(); touch(); },
-    rebuild: benchPanel,
+    rebuild: benchPanel, go,
   });
   $('benchCard').replaceChildren(...panel.els);
 }

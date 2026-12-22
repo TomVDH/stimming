@@ -215,7 +215,8 @@ export async function make(host, ctx) {
     }
     return one;
   }
-  const draw = now => { pose(); if (layer.style.opacity === '1') ring(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
+  // A single light's own style can start the lens stage during pose().
+  const draw = now => { pose(); wait(); if (layer.style.opacity === '1') ring(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
 
   /* ---------- the loop ---------- */
   let shown = false, playing = false, up2 = !film.ready, raf = 0, last = 0, told = 0, clock = filmClock(FILM.fps), at = 0;
