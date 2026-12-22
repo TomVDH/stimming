@@ -78,6 +78,29 @@ test('glints leave cut snow and return only after fresh snow fills it', () => {
   assert.equal(freshHeight(snow, cell), 0);
 });
 
+test('a gust lifts sill crystals away from both walls and reduced motion settles them', () => {
+  const sites = [
+    { x: -1.5, y: 4.56, z: .1, cell: -1, sill: true },
+    { x: .12, y: .69, z: -3, cell: -1, sill: true },
+  ];
+  const field = crystals(createSnow(), sites), all = { ...GLINT, count: 1, lift: 2 };
+  field.step(0, 0, 0, 0, all);
+  const base = field.at.slice(), glints = new Set();
+  for (let frame = 0; frame < 90; frame++) {
+    field.step(1 / 30, 4, -2, 1, all);
+    sites.forEach((site, i) => {
+      if (!field.flight[i]) return;
+      const out = i === 0 ? 2 : 4;
+      assert.ok(field.at[out] > base[out]);
+      if (field.flight[i] > 1 && field.at[i * 4 + 1] < site.y) glints.add(i);
+    });
+  }
+  assert.equal(glints.size, 2);
+  field.step(0, 4, -2, 1, all);
+  assert.deepEqual(field.at, base);
+  assert.ok(field.flight.every(v => !v));
+});
+
 test('powder peels off both roof edges and cars in waves, then settles', () => {
   const sites = [];
   roofSites(sites, [-5, 7.5, .08, -5, 7.5, .41, 0, 7.5, .08], false);

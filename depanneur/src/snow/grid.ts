@@ -1,6 +1,6 @@
 // The snow as a height grid: metres of snow over the bare ground.
 // Pure: no three.js and no DOM.
-import { BANKS, BOARDS, CUT, EMPTIES, FOOT, HYDRANT, NEWS, PARKED, POST_BASES, ROAD_Y, SIGNPOST, SNOW, STEPS, WALK } from '../measures.ts';
+import { BAGS, BANKS, BOARDS, CUT, EMPTIES, FOOT, HYDRANT, NEWS, PARKED, POST_BASES, ROAD_Y, SIGNPOST, SNOW, STEPS, WALK } from '../measures.ts';
 
 /** The blade leaves this much snow: the ground shows. */
 export const PACKED = 0.002;
@@ -53,11 +53,11 @@ export const out = (x: number, z: number) => (x > 0 && z > 0 ? Math.hypot(x, z) 
 /** True where a building stands: no snow and no shovel. */
 export const inside = (x: number, z: number) => x < -0.1 && z < -0.1 && x + z < -CUT;
 
-const poles = [HYDRANT, SIGNPOST, ...POST_BASES];
+const round = [HYDRANT, SIGNPOST, ...POST_BASES, ...BAGS];
 const fixtures = [NEWS, EMPTIES, ...BOARDS];
 const isSolid = (x: number, z: number) => inside(x, z)
   || fixtures.some(p => Math.abs(x - p.x) < p.width / 2 && Math.abs(z - p.z) < p.depth / 2)
-  || poles.some(p => (x - p.x) ** 2 + (z - p.z) ** 2 < p.r ** 2)
+  || round.some(p => (x - p.x) ** 2 + (z - p.z) ** 2 < p.r ** 2)
   || (Math.abs(x - PARKED.x) < PARKED.wide / 2 && Math.abs(z - PARKED.z) < PARKED.long / 2)
   || (Math.abs(x - z) * Math.SQRT1_2 < STEPS.half && (x + z + CUT) * Math.SQRT1_2 < STEPS.out && x + z > -CUT - 0.2);
 

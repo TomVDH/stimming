@@ -3,7 +3,7 @@ import { SNOW, WALK } from '../measures.ts';
 import { noise, out, type Snow } from './grid.ts';
 
 export const GLINT = { amount: 2.2, size: 0.011, count: 0.8, spread: 0.1, lift: 1 };
-export interface Site { x: number; y: number; z: number; cell: number }
+export interface Site { x: number; y: number; z: number; cell: number; sill?: boolean }
 
 /** Pick the tops of the car blankets and the outer strips of cornice. */
 export function roofSites(sites: Site[], xyz: ArrayLike<number>, car: boolean) {
@@ -79,11 +79,11 @@ export function crystals(snow: Snow, sites: Site[]) {
     const high = site.cell < 0, roof = site.y > 6;
     const patch = noise(site.x * 1.4, site.z * 1.4, 71);
     return {
-      site, rank: rand(4), high, lip: roof && site.z > site.x,
+      site, rank: rand(4), high, lip: (roof || site.sill) && site.z > site.x,
       threshold: high ? .09 + .52 * patch + .51 * rand(5) : .045 + rand(5) * 1.6,
-      life: high ? 1.72 + .96 * rand(6) : .65 + .8 * rand(6),
+      life: site.sill ? .78 + .5 * rand(6) : high ? 1.72 + .96 * rand(6) : .65 + .8 * rand(6),
       drift: .18 + .25 * rand(7), rise: high ? .045 + .068 * rand(8) : .02 + .045 * rand(8),
-      fall: high ? (roof ? .86 : .54) + .58 * rand(11) : 0,
+      fall: site.sill ? .3 + .23 * rand(11) : high ? (roof ? .86 : .54) + .58 * rand(11) : 0,
       delay: 1.18 * patch + .31 * rand(9), curl: rand(10) * 2 - 1,
       age: -1, ready: true, base: 0, strength: 1, wait: 0, lift: 1,
     };
@@ -134,13 +134,15 @@ export function crystals(snow: Snow, sites: Site[]) {
           const turn = Math.sin(phase);
           const carry = dt * grain.drift * drag * (.86 - .38 * t + .2 * turn);
           at[k] += wx * carry;
-          // The front parapet turns the wind along its lip.
+          // The front wall turns the wind along the ledge.
           at[k + 2] += (grain.lip ? Math.abs(wz) * .24 : wz) * carry;
-          if (grain.high) at[k + 2] += dt * (.16 * grain.curl + .48 * turn);
+          if (site.sill && grain.lip) at[k + 2] += dt * (.22 + .2 * turn);
+          else if (grain.high) at[k + 2] += dt * (.16 * grain.curl + .48 * turn);
           // The eddy carries powder sideways before it sinks past the lip.
           const curl = Math.sin(Math.PI * t) * (1 + .42 * Math.cos(phase));
           at[k + 1] = grain.base + grain.rise * grain.lift * curl - grain.fall * t * t;
-          flight[i] = .84 + .16 * turn;
+          // Tumbling sill powder catches the light at each turn.
+          flight[i] = site.sill ? .42 + 2.6 * turn ** 8 : .84 + .16 * turn;
           at[k + 3] = 1 - t ** 3;
           if (t >= 1) {
             grain.age = -1; grain.strength = 0;

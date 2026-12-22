@@ -9,7 +9,8 @@ import { M, box, icicles, live, matte, put, type Span } from './kit.ts';
 import { stone } from './houses.ts';
 import { BRICK } from './brick.ts';
 import { curvedStair } from './stairs.ts';
-import { snowCap } from './loft.ts';
+import { sillSnow, snowCap } from './loft.ts';
+import type { Site } from '../snow/crystals.ts';
 
 const { side: S, h: H, floor2: F } = HOUSE;
 /** The wall's depth round a window, in metres. */
@@ -44,7 +45,7 @@ function skin(g: Group, x0: number, x1: number, list: Opening[]) {
 }
 
 /** The stone, the wood and the glass of one opening. */
-function fit(g: Group, open: Opening): Pane {
+function fit(g: Group, open: Opening, sites: Site[]): Pane {
   const { x, w, y: [y0, y1], door } = open, a = x - w / 2, b = x + w / 2, foot = door ? F + 0.95 : y0;
   const wood = (p: Span, q: Span, out: number, mat: Material = sash) => box(g, mat, p, q, [-SASH, out - SASH]);
   // The stone over it, with a drip edge that holds a little snow.
@@ -79,7 +80,7 @@ function fit(g: Group, open: Opening): Pane {
     box(g, M.trim, [x - .036, x + .036], [mid + .03, mid + .053], [-.215, -.162]);
     dressSill(g, open, y0 + .085);
     box(g, stone, [a - 0.12, b + 0.12], [y0 - 0.14, y0], [-REVEAL, 0.09]);
-    snowCap(g, (u, v, h) => [x + (w / 2 + .1) * u, y0 + h, -.02 + v * .123], .106, x * 7);
+    sillSnow(g, sites, (u, v, h) => [x + (w / 2 + .1) * u, y0 + h, -.02 + v * .123], .106, x * 7);
   }
   const high = y1 - foot, geo = new PlaneGeometry(w, high).translate(w / 2, foot + high / 2 - F, 0), mesh = live(put(g, geo, M.dark, a, F, -GLASS));
   mesh.castShadow = false;
@@ -192,7 +193,7 @@ function services(g: Group) {
 }
 
 /** Builds the corner house round the shop. It gives back the glass of the flat. */
-export function building(g: Group, front: Group, side: Group): Pane[] {
+export function building(g: Group, front: Group, side: Group, sills: Site[]): Pane[] {
   // The ground floor past the shop, on both streets.
   box(g, wall, [-S, -FRONT], [0, F], [-S, 0]);
   box(g, wall, [-FRONT, 0], [0, F], [-S, -FRONT]);
@@ -228,5 +229,5 @@ export function building(g: Group, front: Group, side: Group): Pane[] {
   put(g, new CylinderGeometry(.18, .18, .06, 20), M.iron, x, y - .03, z);
   put(g, new CylinderGeometry(radius, radius, .01, 20), M.black, x, y, z);
   put(g, new CylinderGeometry(0.06, 0.06, 0.7, 10), M.steel, -5.8, H + 0.55, -3.2);
-  return OPENINGS.map(o => fit(o.wall === 'front' ? front : side, o));
+  return OPENINGS.map(o => fit(o.wall === 'front' ? front : side, o, sills));
 }

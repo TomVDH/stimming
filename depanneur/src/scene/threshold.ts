@@ -1,7 +1,7 @@
 // The sheltered step, the returns by the side wall and the newspaper box.
-import { CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry } from 'three/webgpu';
+import { CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, MeshStandardMaterial, NoColorSpace, Path, PlaneGeometry, Shape, Vector2 } from 'three/webgpu';
 import { EMPTIES, HOUSE, NEWS } from '../measures.ts';
-import { M, PACKS, box, put } from './kit.ts';
+import { M, PACKS, box, matte, put } from './kit.ts';
 import { snowCap } from './loft.ts';
 import { notices, paint, paneGlass, sticker, streetBlade } from './print.ts';
 
@@ -19,9 +19,46 @@ function concrete() {
   return new MeshStandardMaterial({ map, roughness: .48 });
 }
 
+/** The mould leaves rounded vents and a wide handhold. */
+function cratePanel(exposed: boolean) {
+  const face = new Shape();
+  face.moveTo(-.2, .01); face.lineTo(.2, .01); face.lineTo(.2, .31); face.lineTo(-.2, .31);
+  face.closePath();
+  function slot(x: number, y: number, w: number, r: number) {
+    const hole = new Path();
+    hole.absarc(x - w, y, r, Math.PI / 2, 3 * Math.PI / 2, false);
+    hole.absarc(x + w, y, r, -Math.PI / 2, Math.PI / 2, false);
+    hole.closePath();
+    face.holes.push(hole);
+  }
+  slot(0, .255, .055, .023);
+  for (const y of [.074, .133, .192]) {
+    for (const x of [-.132, -.044, .044, .132]) slot(x, y, .018, .014);
+  }
+  const panel = new ExtrudeGeometry(face, { depth: .009, curveSegments: 2, bevelEnabled: exposed, bevelSegments: 1, bevelThickness: .002, bevelSize: .002 });
+  const { uv, position } = panel.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 + position.getX(i) / .42, position.getY(i) / .32);
+  return panel;
+}
+
 function crates(side: Group) {
+  const red = matte(.42, .15, 29, .59), blue = matte(.4, .11, 251, .59);
+  const wear = paint(256, 192, g => {
+    g.fillStyle = '#aaa'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ededed99';
+    for (let i = 0; i < 460; i++) {
+      g.fillRect(128 + 128 * Math.sin(i * 41), 96 + 96 * Math.cos(i * 17), 2 + i % 9, .7);
+    }
+  });
+  wear.colorSpace = NoColorSpace;
+  red.roughnessMap = blue.roughnessMap = wear;
+  const panel = cratePanel(true), back = cratePanel(false), amber = matte(.28, .064, 54, .14);
+  const bottle = new LatheGeometry([
+    [.04, .15], [.04, .311], [.036, .33], [.021, .352], [.016, .373],
+    [.014, .434], [.018, .436], [.018, .446], [.01, .446], [.01, .426], [0, .426],
+  ].map(([r, y]) => new Vector2(r, y)), 12);
   for (const [a, b] of [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1]]) {
-    const crate = new Group(), m = b === 1 ? PACKS[3] : M.paint;
+    const crate = new Group(), m = b === 1 ? blue : red;
     crate.position.set(-EMPTIES.z + (a - .5) * .44, b * .32, EMPTIES.x);
     crate.rotation.y = .045 * Math.sin(13 * a + 5 * b);
     side.add(crate);
@@ -29,18 +66,21 @@ function crates(side: Group) {
       const face = new Group();
       face.rotation.y = j * Math.PI / 2;
       crate.add(face);
-      for (const y of [0, .1, .19, .27]) box(face, m, [-.21, .21], [y, y + .05], [.19, .21]);
-      for (let i = -3; i <= 3; i++) box(face, m, [i * .064 - .013, i * .064 + .013], [.05, .28], [.19, .21]);
+      // The wall and the next stack hide these ribs.
+      const hidden = j === 2 || (b < 2 && j === (a ? 3 : 1));
+      put(face, hidden ? back : panel, m, 0, 0, .19);
+      for (const y of [0, .295]) box(face, m, [-.21, .21], [y, y + .025], [.181, .21]);
+      if (hidden) continue;
+      for (const y of [.035, .215, .279]) box(face, m, [-.205, .205], [y, y + .007], [.2, .207]);
+      for (const x of [-.18, -.088, .088, .18]) box(face, m, [x - .004, x + .004], [.02, .3], [.2, .209]);
     }
     if (a + b === 2) {
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
         if (i === j || (a && j < 0)) continue;
         const x = i * .115, z = j * .115;
-        put(crate, new CylinderGeometry(.019, .049, .083, 9), M.wood, x, .321, z);
-        put(crate, new CylinderGeometry(.016, .019, .084, 9), M.wood, x, .398, z);
-        put(crate, new CylinderGeometry(.02, .02, .013, 9), M.black, x, .44, z);
+        put(crate, bottle, amber, x, .016 * Math.sin(i + 4 * j), z).rotation.z = .045 * (i - j);
       }
-      snowCap(crate, (u, v, h) => [.219 * u, .318 + h, .219 * v], a ? .067 : .086, b);
+      snowCap(crate, (u, v, h) => [.214 * u, .32 + h, .214 * v], a ? .038 : .055, b);
     }
   }
 }

@@ -10,7 +10,7 @@ import { PAINT, car } from './cars.ts';
 import { BRICK, layBrick } from './brick.ts';
 import { house } from './houses.ts';
 import { building, type Pane } from './building.ts';
-import { hydrant, lamp, noParking, tree } from './things.ts';
+import { binBags, hydrant, lamp, noParking, tree } from './things.ts';
 
 export interface Street {
   group: Group;
@@ -30,7 +30,8 @@ export function createStreet(look: SnowLook): Street {
   side.rotation.y = Math.PI / 2;
   g.add(front, side);
 
-  const panes = building(g, front, side);
+  const sills: Site[] = [];
+  const panes = building(g, front, side, sills);
 
   // Row houses down each street, into the snow.
   const a = HOUSE.side + 0.05;
@@ -57,6 +58,7 @@ export function createStreet(look: SnowLook): Street {
   car(g, PARKED.x, -17.9, Math.PI / 2, { shape: 'sedan', paint: PAINT.sand, snow, seed: 6 });
   car(g, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
   // These stand in the shop's beams: they throw a shadow there.
+  binBags(near);
   car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
   bake(g);
   layBrick(g);
@@ -68,6 +70,7 @@ export function createStreet(look: SnowLook): Street {
       roofSites(sites, m.geometry.getAttribute('position').array, m.material === snow);
     }
   });
+  sites.push(...sills);
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
     group: g, sites, panes,
