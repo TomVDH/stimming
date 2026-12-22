@@ -166,12 +166,14 @@ vec3 stormLight(vec3 p, float body) {
     vec3 delta = f.xyz - p;
     float d2 = dot(delta,delta);
     // @seg pit
-    if (f.y < -295.0 && f.y > -470.0) {
-      // Spread the pulse along the curved bank, across fewer folds.
+    if (uCam.y <= ${PIT_TOP.toFixed(1)} && uCam.y > -470.0) {
+      // Let the far bank light its own folds. Keep the foreground dark.
       float radial = length(f.xz-uPit)-length(p.xz-uPit);
-      float span = mix(48.0,105.0,smoothstep(60.0,330.0,length(f.xz)));
-      float arc = (d2+7.0*radial*radial+13.0*delta.y*delta.y)/(span*span);
-      light += f.w*(1.2*exp(-arc)+0.16*exp(-0.16*arc));
+      float farBank = smoothstep(50.0,260.0,length(f.xz));
+      float span = mix(31.0,145.0,farBank);
+      float arc = (d2+4.0*radial*radial+8.0*delta.y*delta.y)/(span*span);
+      float veil = smoothstep(19.0,66.0,length(p-uCam));
+      light += f.w*veil*mix(0.32,0.78,farBank)*(exp(-arc)+0.21*exp(-0.23*arc));
       continue;
     }
     // @end
@@ -740,11 +742,13 @@ vec3 chamber(vec3 rd, float reach, vec3 col, float transmission) {
     vec3 delta = f.xyz-uCam;
     float t = dot(rd,delta);
     if (t<=0.0) continue;
-    vec3 gap = (delta-rd*t)/vec3(410.0,262.0,410.0);
-    vec4 roll = textureLod(uVol,gap*0.24+0.42,0.0);
-    float cloud = textureLod(uVol,gap*0.49+roll.agb*0.18,0.0).b;
-    float pulse = (0.14+roll.a*0.72+cloud*0.34)*exp(-dot(gap,gap));
-    bank += FLASH_C*f.w*pulse*smoothstep(0.47,1.02,reach/t);
+    vec3 gap = (delta-rd*t)/vec3(508.0,218.0,508.0);
+    vec3 air = uCam+rd*t-vec3(uPit.x,0.0,uPit.y);
+    vec4 roll = textureLod(uVol,air*0.00063,0.0);
+    float cloud = textureLod(uVol,air*0.0016+roll.agb*0.21,0.0).b;
+    gap.y += (roll.a-0.5)*0.85;
+    float pulse = (0.09+roll.a*0.34+cloud*0.31)*exp(-dot(gap,gap));
+    bank += FLASH_C*f.w*pulse*smoothstep(0.58,1.08,reach/t)*exp(-t/5400.0);
   }
   return col+bank*transmission+under;
 }
@@ -2153,6 +2157,9 @@ void main() {
   // A distant discharge shows through a small bank, not the foreground mist.
   if (uMode < 1.5 && camH <= 0.0) {
     for (int k = 0; k < 4; k++) {
+      // @seg pit
+      if (camH <= ${PIT_TOP.toFixed(1)} && camH > -470.0) break;
+      // @end
       vec4 fl = uFlash[k];
       if (fl.w <= 0.0) continue;
       vec3 delta = fl.xyz - ro;

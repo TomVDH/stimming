@@ -89,12 +89,13 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
   const chance = Math.random();
   const wall = st.id === 'ultra-cyclone';
   const close = !wall && !soft && alt <= st.top && chance < 0.08;
-  const far = wall ? chance > (alt > -336 ? 0.4 : 0.73) : chance >= 0.79 || alt > st.top + 10;
+  const feeder = wall && !B.feederLit && alt <= -300 && alt >= -318;
+  const far = wall ? feeder || chance > (alt > -336 ? 0.12 : 0.22) : chance >= 0.79 || alt > st.top + 10;
   if (wall) {
-    // Separate the thunder overhead from the silent far wall.
+    // Only the outer fringe of the nearer banks lies within earshot.
     const { centre, bearing } = cycloneTrack(alt, soft);
     B.centre = centre;
-    if (!B.feederLit && alt <= -300 && alt >= -318) {
+    if (feeder) {
       // Aim one scheduled flash between the two satellite eyes.
       B.feederLit = true;
       x = centre[0] + 31;
@@ -106,22 +107,22 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
       x = (centre[0] + fx) * 1.18;
       z = (centre[1] + fz) * 1.18;
       h = rnd(-209, 16);
-    } else if (!far && alt > -336) {
-      // Charge follows the hanging rolls, then the torn anvil.
-      const a = bearing + rnd(-1.1, 1.1), distance = rnd(12, 31);
+    } else if (!far) {
+      // Glancing light from the sides, below the near lip or behind a fold.
+      const a = bearing + (Math.random()<0.5 ? -1 : 1)*rnd(0.82,1.48);
+      const distance = rnd(32,40);
       x = distance * Math.sin(a);
       z = -distance * Math.cos(a);
-      h = alt + (alt > -295 ? rnd(6, 16) : -rnd(11, 23));
+      h = alt + (alt > -295 || alt < -448 ? rnd(9,18) : -rnd(9,18));
     } else {
-      // Move the flashes down the inner surface as the pit narrows.
-      const r = far ? (alt < -410 || chance > 0.93 ? rnd(78, 136) : rnd(215, 283))
-        : Math.max(72, Math.hypot(...centre) - rnd(7, 19));
-      const a = bearing + (far ? (Math.random()<0.5 ? -1 : 1)*rnd(1.82,2.94) : rnd(-18, 18)/r);
+      // Bury the discharge under the opposite lip or deep inside the throat.
+      const r = alt < -410 || chance > 0.93 ? rnd(78, 136) : rnd(215, 283);
+      const a = bearing + (Math.random()<0.5 ? -1 : 1)*rnd(1.82,2.94);
       x = centre[0] - r*Math.sin(a);
       z = centre[1] + r*Math.cos(a);
       const span = Math.min(1, (r - 70) / 210);
       const surface = -474 + 109 * span * (0.58 + 0.42 * span) - 0.046 * (z - centre[1]);
-      h = far ? surface + rnd(-6, 6) : Math.max(st.bot + 3, alt - 28, Math.min(alt - 9, surface + 4));
+      h = surface - rnd(6, 18);
     }
   } else if (alt > 0) {
     // From above: somewhere on the deck ahead, near the view's aim.
@@ -139,7 +140,8 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
     const slope = aft ? rnd(0.04, 0.31) : rnd(-0.3, 0.12);
     h = Math.max(st.bot + 0.1, Math.min(st.top - 0.1, alt + r*slope));
   }
-  const n = !soft && !close && !far && Math.random() < 0.34 ? (Math.random() < 0.5 ? 2 : 3) : 1;
+  const repeat = !soft && !close && (!far || wall) && Math.random() < 0.34;
+  const n = repeat ? (wall || Math.random() < 0.5 ? 2 : 3) : 1;
   const base = (soft ? 0.46 : 1) * (alt > 0 ? 420 : close ? 1.45 : far ? 0.72 : 1.05);
   const discharge: Discharge = { wall };
   let wait = 0;
@@ -147,7 +149,7 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
     const drift = i ? rnd(-0.35, 0.35) : 0;
     const level = base * Math.min(1.35, logn(0, 0.28)) * (i ? 0.72 : 1);
     B.strokes.push({ pos: at(x + drift, z, h), level, wait, on: false, age: 0, discharge, returning: i > 0 });
-    wait += rnd(0.19, 0.39);
+    wait += wall ? rnd(0.24, 0.48) : rnd(0.19, 0.39);
   }
 }
 
@@ -156,7 +158,7 @@ export function flashUniform(B: BoltState, out: Float32Array) {
   out.fill(0);
   const live = B.strokes.filter(s => s.on).map(s => {
     // A fast rise, then a decay with a flicker of return strokes.
-    const decay = Math.hypot(s.pos[0], s.pos[2]) > 1200 ? 0.29 : 0.18;
+    const decay = Math.hypot(s.pos[0], s.pos[2]) > 1200 ? 0.23 : 0.16;
     const k = s.discharge.wall
       ? Math.min(1, s.age / 0.065) * Math.exp(-Math.max(0, s.age - 0.065) / decay)
       : s.age < 0.012 ? s.age / 0.012 : Math.exp(-(s.age - 0.012) / 0.09) * (0.8 + 0.2 * Math.cos(s.age * 90));
