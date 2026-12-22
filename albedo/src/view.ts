@@ -1,16 +1,17 @@
 // The camera: a roof on our quay, looking across the water at the island.
 import { PerspectiveCamera } from 'three';
 import { pixelRatio } from '../../shared/stim.js';
+import { BAY, bayAxis } from '../../shared/bay-light.js';
 import { AHEAD, RIGHT } from '../../shared/megacity/roads.js';
 import { renderer, stage, U } from './setup.ts';
 
 // Height in metres; turn and tilt in degrees from the fan's axis; lens in degrees.
 // The Dev sheet (?dev) edits these; Copy view puts them on the clipboard.
 const skyline = { h: 60, turn: 8, tilt: 3.5, lens: 38 };
-const quay = { h: 60, turn: 8, tilt: Math.atan(0.02) * 180 / Math.PI, lens: 42 };
-export const QUAY_LOOK = Math.atan2(AHEAD[0], -AHEAD[1]) + quay.turn * Math.PI / 180;
+const quay = { h: BAY.deck, turn: BAY.turn, tilt: Math.atan(0.02) * 180 / Math.PI, lens: 42 };
+export const QUAY_LOOK = bayAxis(AHEAD);
 // The terrace's deck, and the eye above it, in metres.
-export const DECK_Y = 60, EYE = 1.62;
+export const DECK_Y = BAY.deck, EYE = BAY.eye;
 export let CAM = quay;
 export type CamKey = keyof typeof CAM;
 

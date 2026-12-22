@@ -38,7 +38,13 @@ let shoot = makeShoot(renderer, lab, camera);
 const film = raw ? (await import('../../shared/film-gl.js')).makeFilm(raw, { look: { grain: 0.6, vignette: 0.6, halation: 0.5 } as any }) : null;
 
 const s = { view: (q.get('view') ?? 'wide') as ViewName, move: 'still' as Move, play: false, film: !!film };
-const start = (l: LabScene): Record<string, number> => Object.fromEntries(l.knobs.map(k => [k[0], Number(q.get(k[0]) ?? k[5])]));
+const start = (l: LabScene): Record<string, number> => {
+  const values = Object.fromEntries(l.knobs.map(k => [k[0], Number(q.get(k[0]) ?? k[5])]));
+  for (const [key, choices] of Object.entries(l.loads ?? {})) {
+    for (const [k, x] of Object.entries(choices[values[key]] ?? {})) if (!q.has(k)) values[k] = x;
+  }
+  return values;
+};
 let vals = start(lab);
 // Each version keeps its own knobs; the hour is common to all.
 const kept = new Map([[version, { lab, shoot, vals }]]);
@@ -151,7 +157,14 @@ function knobs() {
     out.textContent = inp.value;
     row.title = hint ?? '';
     row.append(Object.assign(document.createElement('span'), { textContent: label }), inp, out);
-    inp.addEventListener('input', () => { vals[k] = Number(inp.value); out.textContent = inp.value; lab.set({ [k]: vals[k] }); ask(); });
+    inp.addEventListener('input', () => {
+      vals[k] = Number(inp.value);
+      out.textContent = inp.value;
+      const patch = lab.loads?.[k]?.[vals[k]];
+      lab.set({ [k]: vals[k], ...patch });
+      if (patch) { Object.assign(vals, patch); knobs(); }
+      ask();
+    });
     box.append(row);
   }
 }

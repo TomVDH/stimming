@@ -97,7 +97,7 @@ Each has its own bean, a module front (`FxSpec`), a card and Tom's look before i
 
 | Scene | Cards |
 |---|---|
-| Albedo | Daytime, Sky, Clouds, Grade, Tone mapping |
+| Albedo | Daytime, Sky, Clouds, Weather, Grade, Tone mapping |
 | East Van alley | Glow, Lens, Film, Flash guard, Three post, Precip, Glass rain, Wet surface |
 | Still life | Bokeh, Surface materials |
 | Gallery | Screen light, Gobo lit wall |

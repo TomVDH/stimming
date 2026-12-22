@@ -5,34 +5,24 @@
 import * as THREE from 'three';
 import { BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector2 } from 'three';
 import type { Camera } from 'three';
-import { atmosphereFor } from '../../shared/atmosphere.js';
+import { BAY, bayWeather, makeBayLight } from '../../shared/bay-light.js';
+import { CLOUDDECK_FX } from '../../shared/clouddeck-fx.js';
+import { fxValues } from '../../shared/fxrows.js';
 import { SMOKE } from '../../shared/airmulti.js';
-import { dayAt } from '../../shared/daytime.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { SKY as SKY_GLSL } from '../../shared/sky.js';
 import { makeCloudDeck, OVER_GLSL } from '../../shared/clouddeck.js';
 import { AIR_KM, hazeSun, makeSkyBakeGL, SKYBAKE_GLSL, smokeSun } from '../../shared/atmosphere-gl.js';
-import { PLACES, sunAt } from '../../shared/sunmoon.js';
 import { AHEAD } from '../../shared/megacity/roads.js';
-import { renderer, U } from './setup.ts';
-import { DECK_Y, QUAY_LOOK } from './view.ts';
+import { renderer, TOY, U } from './setup.ts';
 
 // The scene's look, set by Settings and the Dev rows: the lab scene's values.
 // haze is the distance in km at which the town haze hides 63 percent.
 // smoke is the optical depth of fine grains: 0.04 is a clear day, 0.5 forest-fire smoke.
 // summer puts the sun on its path over Vancouver on 21 June.
-const OPEN = 17 + 1 / 6;
-export const SKY = { hour: OPEN, expo: 0.64, haze: 36, smoke: 0.04, summer: 0, high: 0.3 };
-// The cloud deck's own values, from the Dev sheet's Cloud deck group. Cover comes from the weather.
-export const DECK: Record<string, number> = { base: 1.4, top: 3.6, dens: 9, pattern: 1, sheet: 7 };
-// The weather thickens the haze: 1 is the calm air, 2 halves the seeing.
-export const THICK = { k: 1 };
-// The fog layer: weather()'s fogD, fogH and sunK.
-export const FOG = { d: 0, h: 200, sunK: 1 };
-// The town haze lies in a layer 600 m high.
-const HAZE_KM = 0.6;
-// The night sky's fill on white walls, linear.
-const NIGHT = [0.006, 0.011, 0.024];
+export const SKY = { hour: BAY.hour, expo: BAY.expo, haze: BAY.haze, smoke: BAY.smoke, summer: 0 };
+export const DECK = fxValues(CLOUDDECK_FX, TOY);
+const HAZE_KM = BAY.hazeKm;
 
 export const bake = makeSkyBakeGL(THREE, renderer);
 const DECK_SKY = /* glsl */`
@@ -136,88 +126,42 @@ export function watchMirror(main: Camera) {
 }
 export const sky = [dome];
 
-// The clock is daytime.js's staged day: the sun is up from 6 to 18, the moon high every night.
-// Both views share one sun: at 17:10 it stands 41 degrees left of the quay's axis.
-// The June sun stands 12 degrees left, so its sunset shows in the frame.
-const openingSun = dayAt(OPEN, { moon: 'high' }).sun;
-const quayTurn = (deg: number) => QUAY_LOOK - Math.PI / 2 + deg * Math.PI / 180 - Math.atan2(openingSun[2], openingSun[0]);
-const turned = (v: readonly number[]): [number, number, number] => {
-  const turn = quayTurn(SKY.summer ? -12 : -41);
-  const c = Math.cos(turn), s = Math.sin(turn);
-  return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c];
-};
-// The sun over Vancouver on 21 June; the hour is Pacific daylight time.
-const june = (hour: number) => sunAt(new Date(Date.UTC(2026, 5, 21) + (hour + 7) * 3600e3), ...PLACES.vancouver as [number, number]);
-// Both paths set at the same bearing.
-const SLANT = (() => { const a = dayAt(18).sun, b = june(21.27).dir; return Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]); })();
-const dayOf = (hour: number) => {
-  if (!SKY.summer) return dayAt(hour, { moon: 'high' });
-  const s = june(hour), deg = s.altitude * 180 / Math.PI, c = Math.cos(SLANT), n = Math.sin(SLANT);
-  // Night, moon and stars follow the sun's height, as on the staged day.
-  return { ...dayAt(hour < 13.2 ? 6 + deg / 15 : 18 - deg / 15, { moon: 'high' }), sun: [s.dir[0] * c - s.dir[2] * n, s.dir[1], s.dir[0] * n + s.dir[2] * c] };
-};
-const airOf = (d: { sun: number[], moon: number[] }) => atmosphereFor(turned(d.sun), turned(d.moon), { eyeKm: (DECK_Y + 1.62) / 1000, multi: true });
-// The sun stands 6 degrees down, civil dusk, at 18.40. The exposure holds past it.
-const DUSK = 18.4007;
-const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const illuminate = makeBayLight(AHEAD, bake, hazeSun, smokeSun);
 
 // A count that steps at each change of light: the fill light waits for it.
 export const lightTick = { n: 0 };
-let due = true, duskE = 0;
-const cover = { k: 0.3 };
+let due = true, air = bayWeather();
 /** Asks for new light; lightNow() sets it before the next frame. */
 export function light() { due = true; }
-/** The cloud cover from the weather, 0 to 1. */
-export function setCover(k: number) { cover.k = k; due = true; }
+export function setAir(next: ReturnType<typeof bayWeather>) {
+  air = next;
+  light();
+}
 
 // Sets the sun, the sky, the clouds and the city's lights.
 export function lightNow() {
   if (!due) return;
   due = false;
   lightTick.n++;
-  const t = dayOf(SKY.hour), a = airOf(t), low = -Math.asin(t.sun[1]) * 180 / Math.PI;
-  // The night's own light takes over as the dusk fades, 4 to 11 degrees down.
-  const n = Math.max(t.night, Math.min(1, Math.max(0, (low - 4) / 7)));
-  duskE ||= airOf(dayAt(DUSK, { moon: 'high' })).exposure;
-  const haze = THICK.k / SKY.haze, smoke = SKY.smoke;
-  // A full deck is brighter than the ground it shades; the camera closes a little.
-  const E = Math.min(a.exposure, duskE), e = E * SKY.expo * (1 - 0.35 * cover.k ** 3);
-  // The moon is the key light when it outshines the sun.
-  const moonKey = lum(a.moonLight) > lum(a.sunLight), kd = moonKey ? a.moon.dir : a.sun.dir;
-  const red = smokeSun(kd[1], smoke), kc = (moonKey ? a.moonLight : a.sunLight).map((c, i) => c * hazeSun(kd[1], haze, HAZE_KM) * red[i] * FOG.sunK);
-  U.uExpo.value = e;
-  // The night sky and its moon wait for the sun to set, then rise until civil dusk.
-  U.uNight.value = n * Math.min(1, Math.max(0, -Math.asin(a.sun.dir[1]) * 180 / Math.PI / 6));
-  U.uStars.value = t.stars;
-  U.uMoonD.value.set(...turned(t.moon));
-  U.uSunD.value.set(a.sun.dir[0], a.sun.dir[1], a.sun.dir[2]);
-  const disc = smokeSun(a.sun.dir[1], smoke);
-  U.uSunC.value.set(...a.sunLight.map((c, i) => c * e * 60 * hazeSun(a.sun.dir[1], haze, HAZE_KM) * disc[i]) as [number, number, number]);
-  // By day the lamps fade against the sky; they are full from civil dusk.
-  U.uLampK.value = Math.sqrt(Math.max(0, (E / duskE - 0.02) / 0.98));
-  U.uKeyD.value.set(kd[0], kd[1], kd[2]);
-  // A white wall throws back the key light over pi.
-  U.uKeyC.value.set(...kc.map(c => c * e / Math.PI) as [number, number, number]);
-  U.uSky.value.set(...a.ambient.map((c, i) => c * e + NIGHT[i] * n) as [number, number, number]);
-  // White streets and walls throw a strong bounce onto shaded faces.
-  const up = Math.max(kd[1], 0) / Math.PI;
-  U.uBounce.value.set(...a.ambient.map((c, i) => (kc[i] * up * (1 - 0.75 * cover.k ** 2) + c) * e * 0.62 + NIGHT[i] * n * 0.5) as [number, number, number]);
-  U.uHaze.value = haze / 1000;
-  U.uSmoke.value = smoke;
-  // The haze colour for the rain, the spray and the fog layer: the sky's own light.
-  U.uFogC.value.set(...a.ambient.map((c, i) => c * e * 0.9 + NIGHT[i] * n) as [number, number, number]);
-  // The fog takes the haze's light, greyer: it scatters every colour alike.
-  const fc = U.uFogC.value, fg = lum([fc.x, fc.y, fc.z]);
-  U.uFogL.value.set(fc.x + (fg - fc.x) * 0.6, fc.y + (fg - fc.y) * 0.6, fc.z + (fg - fc.z) * 0.6);
-  U.uFogD.value = FOG.d;
-  U.uFogH.value = FOG.h;
-  bake.render({ dir: a.sun.dir, sunE: a.sunE, eyeKm: (DECK_Y + 1.62) / 1000, haze, hazeKm: HAZE_KM, smoke });
-  // High cloud keeps the sun until it stands 5 degrees down; then the moon takes over.
-  const late = a.sun.dir[1] < -0.087, cd = late ? a.moon.dir : a.sun.dir;
-  const gain = late ? lum(a.moonLight) / Math.max(1e-9, lum(bake.sunShare(cd[1]))) : a.sunE;
-  deck.light({ dir: cd, gain: gain * e / Math.PI * FOG.sunK, night: NIGHT.map(c => c * n * 0.5), haze, hazeKm: HAZE_KM, smoke });
-  deck.set({ ...DECK, cover: cover.k, high: SKY.high });
-  // The clouds' shadow covers 26 km round the city, moved toward the sun by their height.
-  const lean = 2500 / Math.max(kd[1], 0.12);
-  deck.shadeBox(AHEAD[0] * 7000 + kd[0] * lean, AHEAD[1] * 7000 + kd[2] * lean, 26000);
+  const l = illuminate(SKY, { ...air, cover: DECK.cover }), { kd } = l;
+  U.uExpo.value = l.e;
+  U.uNight.value = l.night;
+  U.uStars.value = l.stars;
+  U.uMoonD.value.fromArray(l.moon);
+  U.uSunD.value.fromArray(l.sun);
+  U.uSunC.value.fromArray(l.sunC);
+  U.uLampK.value = l.lamp;
+  U.uKeyD.value.fromArray(kd);
+  U.uKeyC.value.fromArray(l.key);
+  U.uSky.value.fromArray(l.sky);
+  U.uBounce.value.fromArray(l.bounce);
+  U.uHaze.value = l.cloud.haze / 1000;
+  U.uSmoke.value = l.cloud.smoke;
+  U.uFogC.value.fromArray(l.fog);
+  U.uFogL.value.fromArray(l.fogLight);
+  U.uFogD.value = air.fogD;
+  U.uFogH.value = air.fogH;
+  deck.light(l.cloud);
+  deck.set(DECK);
+  deck.shadeBox(...l.shadeBox);
 }

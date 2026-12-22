@@ -47,6 +47,8 @@ export type LabScene = {
   readonly views: { wide: View; medium: View; close: View };
   /** Named sets of knob values. */
   readonly looks?: Record<string, Values>;
+  /** Values that follow a choice until edited. */
+  readonly loads?: Record<string, Values[]>;
   /** The lights now, by name. */
   lights(): Record<string, NamedLight>;
   /** Things an operator may film, by name; far when `at` is a direction. */
