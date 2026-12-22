@@ -132,7 +132,7 @@ export function lensIdle(k: string, v: Record<string, number>): boolean {
     // With no lens, aperture, coating and blades shape only the light in the glass.
     case 'stop': return !(glass || v.ghost > 0 && !formula || blades);
     case 'blades': return !(glass || v.ghost > 0 || blades);
-    case 'coat': return !(ghosts || v.veil > 0 && (formula || !named));
+    case 'coat': return !(ghosts || v.veil > 0);
     case 'coatNm': return formula || !ghosts || !(v.coat > 0);
     case 'coatVar': case 'coatSat': return lensIdle('coatNm', v) || !(v.coatNm > 0);
     case 'ghostSize': case 'ghostGap': case 'ghostCa': case 'ghostBack': return !ghosts;

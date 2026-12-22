@@ -195,7 +195,7 @@ export async function make(host, ctx) {
   };
   /** The lamps Film hears about: they flare, and the first one lights the dirt. */
   function lights(on) {
-    const k = Math.min(v.lamp, 2), col = [1, 0.82, 0.55], kind = v.kind;
+    const k = v.lamp, col = [1, 0.82, 0.55], kind = v.kind;
     const at = () => { spot.project(camera); return [spot.x / 2 + 0.5, spot.y / 2 + 0.5]; };
     const seen = l => spot.z < 1 && Math.abs(spot.x) < 1.2 && Math.abs(spot.y) < 1.2 && l;
     if (on) {

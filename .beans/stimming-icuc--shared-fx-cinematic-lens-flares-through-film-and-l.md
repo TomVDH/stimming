@@ -1,0 +1,26 @@
+---
+# stimming-icuc
+title: 'Shared FX: cinematic lens flares through Film and Lens on Albedo'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-22T06:27:44Z
+updated_at: 2026-12-22T06:50:48Z
+parent: stimming-vmj5
+---
+
+Tom asks for much higher quality lens flares across Film and Lens.
+
+- [x] Inspect the existing lens on Albedo and the chart.
+- [x] Improve the shared optical response on both backends.
+- [x] Set up Film and Lens to demonstrate the result.
+- [x] Verify controls, rendering and tests.
+- [ ] Tom reviews the look.
+
+## Review
+
+Film and Lens open on the same Albedo lamp at 19:12. Key light resolves a narrow diffraction core and a wider skirt. Source size spreads and dims each reflection. The barrel clips the pupil and shades lights outside the frame. Film previews Off, Key light and Anamorphic before the medium.
+
+Checked WebGPU and WebGL2 on Albedo and chart. Checked light 2 overrides and Follow All, Film and Digital, and 1280 x 800, 375 x 812, 812 x 375 layouts. Build, 145 Film/FX tests and scene and shared type checks pass. Full suite: existing devwires, gobo and query-flags failures. Main reproduces all 28 root TypeScript diagnostics.
+
+NEXT: Tom reviews http://localhost:8000/.worktrees/stimming-icuc/fxlab/?m=lens and ?m=film. Open the feature PR after local main through a66932ae5 reaches origin/main. At review the base includes 20 unpublished commits.

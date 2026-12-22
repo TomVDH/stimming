@@ -144,22 +144,28 @@ uniform vec3 uKeyCol[${LENS_LIGHTS}];
 uniform int uGhostN;
 uniform vec4 uGhostA[${KEY_GHOSTS}], uGhostB[${KEY_GHOSTS}];
 uniform float uGlow[${GLOW_LEVELS + 1}];
-${SOFT}// A named light's ghost is the aperture itself, sharp to the size of the light.
-float iris(vec2 q, float b, float soft) {
-  vec2 t = q * vec2(uOval, 1.0) / b;
-  if (dot(t, t) > 2.3) return 0.0;
-  float flat2 = cos(uIris.x * 0.5) / cos(mod(atan(t.y, t.x), uIris.x) - uIris.x * 0.5), r = length(t) / mix(flat2, 1.0, uIris.y);
-  return (1.0 - smoothstep(1.0 - soft, 1.0 + soft, r)) * (0.6 + 0.4 * smoothstep(0.55, 1.0, r));
+${SOFT}// The barrel clips the pupil away from the optical axis.
+vec3 iris(vec2 t, vec2 field, float pen, float dispersion) {
+  float flat2 = cos(uIris.x * 0.5) / cos(mod(atan(t.y, t.x + 1e-7), uIris.x) - uIris.x * 0.5);
+  float radius = length(t) / mix(flat2, 1.0, uIris.y);
+  float side = dot(t, field), clip = length(t + field * 0.48);
+  vec3 r = radius + vec3(1.0, 0.0, -1.0) * dispersion * (side + 0.18 * radius);
+  vec3 edge = (r - 0.91) / (0.045 + pen);
+  vec3 rim = exp(-edge * edge) * (0.065 / (0.045 + pen));
+  vec3 pupil = 1.0 - smoothstep(vec3(1.0 - pen), vec3(1.0 + pen), r);
+  return (pupil * (0.15 + 0.26 * radius * radius) + rim) * (1.0 - smoothstep(1.04 - pen, 1.25 + pen, clip)) * clamp(1.0 - side, 0.15, 1.8);
 }
 void main() {
   vec2 q = (vUv - 0.5) * uQ;
   vec3 c = uAll ? texture(uGhosts, vUv).rgb : vec3(0.0);
   for (int i = 0; i < uGhostN; i++) {
     int j = int(uGhostA[i].w);
-    float m = uGhostB[i].x, b = uGhostB[i].y, soft = clamp(0.02 * abs(m) / b, 0.02, 0.5);
+    vec4 B = uGhostB[i];
     vec2 at = (uKey[j].xy - 0.5) * uQ;
-    vec3 part = m - (m - 1.0) * vec3(0.09, 0.0, -0.09) * uGhostB[i].z;
-    c += vec3(iris(q - at * part.r, b, soft), iris(q - at * part.g, b, soft), iris(q - at * part.b, b, soft)) * uKeyCol[j] * uGhostA[i].rgb * (uKey[j].w * ${f1(KEY_GHOST)});
+    vec2 t = (q - at * B.x) * vec2(uOval, 1.0) / B.y;
+    if (dot(t, t) > 4.0) continue;
+    vec2 field = at * clamp(B.x - 1.0, -1.0, 1.0);
+    c += iris(t, field, B.w, B.z * 0.23) * uKeyCol[j] * uGhostA[i].rgb * (uKey[j].w * ${f1(KEY_GHOST)});
   }
   for (int i = 1; i <= ${GLOW_LEVELS}; i++) if (uGlow[i] > 0.0) c += soft(vUv, i) * uGlow[i];
   o = vec4(c, 1.0);
@@ -232,17 +238,20 @@ vec3 rays(vec2 uv) {
     vec2 u = vec2(cos(S.z), sin(S.z));
     float t = max(abs(dot(d, e)) - S.y * abs(dot(u, e)), 0.0), q = max(abs(dot(d, vec2(-e.y, e.x))) - S.y * abs(dot(u, vec2(-e.y, e.x))), 0.0);
     // A wide light draws a wide ray, and each ray narrows to its end.
-    float base = length(vec2(B.w, K.z * 0.25)) * mix(1.0, 0.45, min(t / B.x, 1.0)), w = max(base, uPx);
-    if (q > w * (C.w > 0.0 ? 40.0 : 3.5) || t > B.x * 2.0) continue;
-    float line = (exp(-q * q / (w * w)) + C.w * exp(-q / (w * 8.0))) * base / w;
+    float base = length(vec2(B.w, K.z * 0.065)) * mix(1.0, 0.45, min(t / B.x, 1.0)), w = max(base, uPx);
+    float skirt = length(vec2(5.0 * B.w, K.z * 0.6));
+    if (q > skirt * 6.0 || t > B.x * 2.0) continue;
+    float line = exp(-q * q / (w * w)) * base / w + C.w * exp(-q / skirt) * (1.0 + 0.32 * cos(8.0 * q / skirt));
     vec3 s = 1.0 + vec3(${RAY_SPREAD.map(f1).join(', ')}) * B.z, x = t / (B.x * s), c = exp(-C.x * x) / (1.0 + C.y * x) / s;
     if (B.y > 0.0) {
       vec3 n = t / (B.y * s), sharp = 1.0 / (39.478 * (n * n * ${f1(RAY_ORDER[0] ** 2)} + ${f1(RAY_ORDER[1] ** 2)}));
       c *= exp(sharp * (cos(6.2831853 * n) - 1.0));
     }
     c *= mix(vec3(1.0), mix(vec3(${RAY_BLUE[0].map(f1).join(', ')}), vec3(${RAY_BLUE[1].map(f1).join(', ')}), min(x.g, 1.0)), C.z);
-    // The end fades out, so nothing cuts it.
-    sum += uKeyCol[j].rgb * c * (line * uRayA[i].w * K.w * (1.0 - smoothstep(1.2, 2.0, t / B.x)));
+    // A blue streak takes its brightness from the source.
+    vec3 source = uKeyCol[j].rgb;
+    source = mix(source, vec3(dot(source, vec3(0.2126, 0.7152, 0.0722))), C.z);
+    sum += source * c * (line * uRayA[i].w * K.w * (1.0 - smoothstep(1.2, 2.0, t / B.x)));
   }
   return sum;
 }
@@ -254,15 +263,18 @@ uniform int uStars;
 uniform vec4 uStarA[${LENS_STARS}], uStarB[${LENS_STARS}];
 uniform highp sampler2DArray uBurst;
 uniform float uOval;
-vec3 star(vec2 d, vec4 A, vec4 B, float soft) {
+vec3 star(vec2 d, vec4 A, vec4 B, float spread) {
   // An anamorphic lens widens its flare.
   d.x *= uOval;
-  float r = length(d), x = sqrt(r * r + soft * soft * 0.35) / B.x;
+  float r = length(d), soft = max(max(B.y, uPx), spread), x = sqrt(r * r + soft * soft * 0.35) / B.x;
   if (r > B.x) return vec3(0.0);
   // A light with a size blurs its own pattern: the wider the turn it covers, the higher the mip.
-  float lod = max(0.0, log2(soft / max(r, 1e-5) * ${f1(2 * STAR_W / Math.PI)}));
-  vec3 s = textureLod(uBurst, vec3((atan(d.y, d.x) - A.y) * ${f1(1 / Math.PI)} + 0.5, 1.0 - log(max(x, ${f1(STAR_MIN)})) * ${f1(1 / Math.log(STAR_MIN))}, A.z), lod).rgb;
-  return s * (A.w / (x * x) * (1.0 - smoothstep(0.7, 1.0, r / B.x)));
+  float scale = ${f1(1.5 * STAR_W / Math.PI)} / max(r, 1e-5);
+  vec3 coord = vec3((atan(d.y, d.x + 1e-7) - A.y) * ${f1(1 / Math.PI)} + 0.5, 1.0 - log(max(x, ${f1(STAR_MIN)})) * ${f1(1 / Math.log(STAR_MIN))}, A.z);
+  vec3 core = textureLod(uBurst, coord, max(0.0, log2(soft * scale))).rgb;
+  vec3 skirt = textureLod(uBurst, coord, max(0.0, log2(max(B.z, soft) * scale))).rgb;
+  float wing = 1.0 + B.w * 4.0 * x;
+  return mix(core, skirt, 0.28) * (A.w * wing / (x * x) * (1.0 - smoothstep(0.62, 1.0, r / B.x)));
 }
 vec3 stars(vec2 uv) {
   vec3 sum = vec3(0.0);
@@ -270,11 +282,10 @@ vec3 stars(vec2 uv) {
     int j = int(uStarA[i].x);
     vec4 K = uKey[j], S = uKeyAt[j];
     vec2 d = (uv - K.xy) * vec2(uAsp, 1.0), along = vec2(cos(S.z), sin(S.z)) * S.y;
-    float soft = length(vec2(uStarB[i].y, K.z * 0.7));
     vec3 one = vec3(0.0);
     // A strip is a row of lights.
-    if (S.y > 0.0) { for (int k = 0; k < 7; k++) one += star(d + along * (float(k) / 3.0 - 1.0), uStarA[i], uStarB[i], max(soft, S.y * 0.16)) / 7.0; }
-    else one = star(d, uStarA[i], uStarB[i], soft);
+    if (S.y > 0.0) { for (int k = 0; k < 7; k++) one += star(d + along * (float(k) / 3.0 - 1.0), uStarA[i], uStarB[i], S.y * 0.16) / 7.0; }
+    else one = star(d, uStarA[i], uStarB[i], 0.0);
     sum += uKeyCol[j].rgb * one * K.w;
   }
   return sum;
@@ -369,11 +380,12 @@ void main() {
   // Diffusion takes from the sharp picture what it spreads.
   c *= 1.0 - 0.22 * uMist;
   if (uGlow || uRays + uStars > 0) {
-    // Much glare folds over, so it never hides the picture.
-    vec3 glare = (uGlow ? texture(uVeil, vUv).rgb : vec3(0.0)) * uGain;
-    if (uRays > 0) glare += rays(vUv) * uGain;
-    if (uStars > 0) glare += stars(vUv) * uGain;
-    c += glare / (1.0 + 0.9 * max(glare.r, max(glare.g, glare.b)));
+    vec3 glare = uGlow ? texture(uVeil, vUv).rgb : vec3(0.0);
+    if (uRays > 0) glare += rays(vUv);
+    if (uStars > 0) glare += stars(vUv);
+    // Keep headroom for the stock's shoulder and the sensor's saturation.
+    float knee = uFilm || uDigital ? 0.25 : 0.9;
+    c += glare * uTemp * uGain / (1.0 + knee * max(glare.r, max(glare.g, glare.b)));
   }
   if (uLight) {
     // rgb lights the dirt; a is the light that the film base sends back.
@@ -396,17 +408,27 @@ void main() {
     }
   }
   if (uFormula) {
-    // The formula flare, at each light that has one.
+    // Traced glare adds in linear light.
     // Spherical screens on in display light. Anamorphic adds in linear light.
     vec3 over = vec3(0.0), add = vec3(0.0);
     for (int i = 0; i < uKeys; i++) {
       if (uKeyCol[i].w < 0.0) continue;
+      if (uStyle[i].w > 0.5) {
+        // Scatter light in the glass before the medium records it.
+        vec4 S = uKeyAt[i];
+        vec2 d = (vUv - uKey[i].xy) * vec2(uAsp, 1.0);
+        float r = length(flcNear(d, S.y, S.z)) / S.w;
+        float inner = r / (0.012 + uKey[i].z * 0.65);
+        float veil = 1.2 / (1.0 + inner * inner) + 0.18 * exp(-17.0 * r) + 0.024 * exp(-4.0 * r);
+        add += uKeyCol[i].rgb * uKey[i].w * (veil * uAmt[i].x + flcRing(d / S.w) * uAmt[i].w);
+        continue;
+      }
       vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0));
       one = (one + uKeyCol[i].rgb * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uAmt[i].w) * uKey[i].w;
       if (uKeyCol[i].w < 0.5) over += one; else add += one;
     }
-    c += add * uGain;
-    if (max(over.r, max(over.g, over.b)) > 0.0) c = max(c, lin(flScreen(unlin(c), over * pow(uGain, ${f1(1 / 2.2)}))));
+    c += add * uTemp * uGain;
+    if (max(over.r, max(over.g, over.b)) > 0.0) c = max(c, lin(flScreen(unlin(c), over * unlin(uTemp * uGain))));
   }
   vec2 px = gl_FragCoord.xy / max(1.0, uDpr);
   c = max(uMix * c, 0.0);
@@ -748,7 +770,8 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
         name(u);
         gl.uniform4fv(u.uKeyAt, p.at);
         gl.uniform4fv(u.uKeyCol, p.col);
-        if (p.rays) { gl.uniform4fv(u.uRayA, p.rayA); gl.uniform4fv(u.uRayB, p.rayB); gl.uniform4fv(u.uRayC, p.rayC); gl.uniform1f(u.uPx, 0.8 / h); }
+        gl.uniform1f(u.uPx, 0.8 / h);
+        if (p.rays) { gl.uniform4fv(u.uRayA, p.rayA); gl.uniform4fv(u.uRayB, p.rayB); gl.uniform4fv(u.uRayC, p.rayC); }
         if (p.stars) { gl.uniform4fv(u.uStarA, p.starA); gl.uniform4fv(u.uStarB, p.starB); }
         if (p.formula) { gl.uniform4fv(u.uAmt, p.amt); gl.uniform4fv(u.uOptics, p.opt); gl.uniform4fv(u.uLook, p.look); gl.uniform4fv(u.uStyle, p.style); }
       }
