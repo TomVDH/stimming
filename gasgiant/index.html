@@ -22,7 +22,7 @@
 <link rel="modulepreload" href="../shared/stim.js">
 <link rel="modulepreload" href="../shared/intro.js">
 <style>
-/* Gas giant dive: hold to fall from over the cloud tops into the dark. */
+/* Gas giant dive: press to sink from over the cloud tops into the dark. */
 :root { --stage: oklch(0.06 0.01 265); }
 .stage--gasgiant { background: var(--stage); cursor: pointer; }
 .stage--gasgiant canvas {
@@ -54,7 +54,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--gasgiant" id="stage" tabindex="0" role="application" aria-label="A ringed gas giant seen from space. Hold on the stage or hold Space to approach and dive into the clouds; let go to hang. Drag to look round. The Depth slider takes you between layers.">
+    <div class="stage stage--gasgiant" id="stage" tabindex="0" role="application" aria-label="A ringed gas giant seen from space. Press the view or Space to start sinking. Hold to speed up. Release to keep sinking at the slower rate. Drag to look round. The Depth slider takes you between layers.">
       <p class="fail" hidden>This toy needs WebGPU or WebGL 2 with float targets.</p>
     </div>
   </main>

@@ -1,4 +1,4 @@
-// Gas giant dive: hold to fall from orbit into the Furnace.
+// Gas giant dive: press to fall from orbit into the Furnace. Hold to speed up.
 // Both renderers use the same simulation and frame inputs.
 import './benchmode.js';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../../shared/stim.js';
@@ -264,9 +264,10 @@ const DEV = [
 ];
 
 /* ---------- bar ---------- */
-let keyDown = false, slideAt = -1e9;
+const HOLD_MS = 260;
+let keyAt: number | null = null, slideAt = -1e9;
 const ui = initPage({ id: ID, bar: {
-  actions: [{ verb: 'dive', label: 'Dive', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
+  actions: [{ verb: 'dive', label: 'Sink', key: 'Space', hold: true, onDown: press, onUp: release }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
     if (S.crush >= 0) { showDepth(trackPosition(S.alt)); return; }
     const i = Math.round(v);
@@ -283,20 +284,15 @@ const ui = initPage({ id: ID, bar: {
     options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }],
     onPick: setLook,
   }],
-  settings: [{
-    type: 'choice', id: 'diveRate', label: 'Dive rate', value: '1', display: 'segments', persist: true,
-    options: ['0.5', '1', '2'].map(value => ({ value, label: `${value}×` })),
-    onPick: () => touch(),
-  }],
   dev: [...DEV, ...filmRows(() => film, ID, () => touch())] as SettingRow[],
-  reset: () => { film?.reset(); S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = S.crushDev = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
-  keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
+  reset: () => { film?.reset(); S.diving = false; keyAt = null; S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = S.crushDev = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
+  keys: [['click', 'sink'], ['hold', 'speed up'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'sink']],
   help: [
-    ['hold', 'Hold to dive. Set the dive rate in Settings.'],
-    ['release', 'Let go to hang where you are'],
+    ['click', 'Press Sink or the view to start descending at 0.85×'],
+    ['hold', 'Hold to speed up to 1.35×. Let go to keep sinking at 0.85×.'],
     ['drag', 'Drag to look round'],
     ['scroll', 'Scroll to lean to the glass, or back into the seat'],
-    ['space', 'Hold Space to dive. Use Depth to jump between layers.'],
+    ['space', 'Press Space to sink or hold it to speed up. Use Depth to jump between layers.'],
   ],
 } });
 // Signal draws the range twice: in the bar and in Settings on a narrow stage.
@@ -758,7 +754,8 @@ function step(dt: number) {
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
   const free = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
   const vMax = diveSpeed(S.alt, free, frozen);
-  const rate = S.approach < 1 ? 1 : Number(ui.setting('diveRate')?.value ?? 1);
+  const boost = mode === 'hold' || (keyAt !== null && performance.now() - keyAt >= HOLD_MS);
+  const rate = boost ? 1.35 : 0.85;
   if (S.slideTo != null) {
     const gap = S.slideTo - S.alt;
     // Give the alarm the same time to run when gliding to the last notch.
@@ -875,7 +872,8 @@ function step(dt: number) {
   // Air loads the hull during entry, then buffets it in clouds.
   const speed = S.approach < 1 ? 0 : Math.abs(S.v);
   const inCabin = S.approach === 1 && !cabinOff() && S.crush < 0;
-  const nextMeter = meterState(S.alt, vMax * rate, meter, S.slideTo === ALT_DEEP);
+  // During a boost the hull takes time to reach the new speed.
+  const nextMeter = meterState(S.alt, S.diving ? Math.max(S.v, 0.1) : vMax * rate, meter, S.slideTo === ALT_DEEP);
   alarmAge = meter >= 3 && nextMeter >= 3 && nextMeter < 4 ? alarmAge + dt : 0;
   if (inCabin && nextMeter >= 3 && nextMeter < 4 && meter < 3) snd.masterAlarm();
   if (alarmPreview >= 0) {
@@ -1355,11 +1353,11 @@ function frame(now: number) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
-    // A held dive can outlast the weather's idle timer.
+    // Automatic descent keeps the weather running.
     if (S.diving || S.slideTo != null || S.crush >= 0) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
-    lively = step(dt) || down || keyDown;
+    lively = step(dt) || down || keyAt !== null;
     const drifting = !frozen && timeK > 0;
     again = lively || drifting || (frozen && timeK > 0 && busyBolts(B));
     // Keep simulation, sound and the alarm on the live clock.
@@ -1392,45 +1390,46 @@ function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer
 function touch() { lastInput = performance.now(); timeK = 1; wake(); }
 
 /* ---------- gestures ---------- */
-// A press turns into a drag after 8 px, a hold after 260 ms; a release that is neither is a tap.
-// A hold dives; a drag looks; a hold that moves does both.
+// Delay a stage tap until release so a drag or pinch cannot start the dive.
 let down = false, pid: number | null = null, mode = '', px = 0, py = 0, holdT = 0;
 // Two fingers pinch to lean, as the wheel does; a pinch never dives.
 const touches = new Map<number, Vec2>();
 let pinch0 = 0, lean0 = 0;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-const holders = new Set<string>();
-function press(who: string) {
+function sink() {
   if (S.crush >= 0) return;
-  if (who === 'key') keyDown = true;
-  holders.add(who);
   S.diving = true; S.slideTo = null;
   touch();
 }
-function release(who: string) {
-  if (who === 'key') keyDown = false;
-  if (!holders.delete(who) || holders.size) return;
-  S.diving = false;
-  touch();
+function press() {
+  if (S.crush >= 0) return;
+  keyAt = performance.now();
+  sink();
+}
+function release() {
+  keyAt = null;
 }
 // Signal handles the first press. Browsers scroll on every repeat.
 document.addEventListener('keydown', e => {
   if (e.key !== ' ' || e.defaultPrevented) return;
-  if (keyDown) e.preventDefault();
+  if (keyAt !== null) e.preventDefault();
   else if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey &&
     e.target instanceof HTMLInputElement && e.target.matches('.sg-main .sg-slider input')) {
     // The Depth slider keeps focus after a drag.
     e.preventDefault();
-    press('key');
+    press();
   }
 });
-window.addEventListener('blur', () => release('key'));
+window.addEventListener('blur', () => {
+  release();
+  clearTimeout(holdT);
+  down = false; mode = ''; pid = null; touches.clear();
+});
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== canvas && e.target !== stage)) return;
   if (e.pointerType === 'touch') touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (touches.size === 2) {
     clearTimeout(holdT);
-    if (mode === 'hold') release('pointer');
     mode = 'pinch'; pinch0 = spread(); lean0 = S.leanT;
     try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
     return;
@@ -1438,7 +1437,7 @@ stage.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   pid = e.pointerId; down = true; mode = 'press'; px = e.clientX; py = e.clientY;
   clearTimeout(holdT);
-  holdT = setTimeout(() => { if (down && mode === 'press') { mode = 'hold'; press('pointer'); } }, 260);
+  holdT = setTimeout(() => { if (down && mode === 'press') { mode = 'hold'; sink(); } }, HOLD_MS);
   touch();
 });
 stage.addEventListener('pointermove', e => {
@@ -1470,9 +1469,7 @@ function end(e: PointerEvent) {
   if (mode === 'pinch') { if (touches.size < 2) { mode = ''; down = false; pid = null; } return; }
   if (!down || (e && e.pointerId !== pid)) return;
   down = false; pid = null; clearTimeout(holdT);
-  // A tap sinks the eye a little.
-  if (mode === 'press' && e.type === 'pointerup') { S.slideTo = null; S.v = Math.max(S.v, 2.5); }
-  if (mode === 'hold') release('pointer');
+  if (mode === 'press' && e.type === 'pointerup') sink();
   mode = '';
   touch();
 }
@@ -1529,5 +1526,5 @@ try {
 await introDone;
 if (ready && S.approach === 0 && !S.diving) {
   const touchScreen = matchMedia('(pointer: coarse)').matches;
-  nudge('approach', touchScreen ? 'Hold to descend' : 'Hold Space to descend', { box: 'fade' });
+  nudge('approach', touchScreen ? 'Tap to sink' : 'Press Space to sink', { box: 'fade' });
 }

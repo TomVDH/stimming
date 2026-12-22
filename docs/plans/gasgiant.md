@@ -14,7 +14,7 @@ The full toy runs from orbit through the dark into the Furnace. The MVP was the 
 
 Status: active · `stimming-xznd` / `stimming-xu8f` · [Full descent](gasgiant-deep-dive.svg) · [Cyclone cross-section](gasgiant-cyclone.svg)
 
-Times start in the cabin at +260 km, holding Space at 1×. **Planned** means an open item in the epic. **Proposed** means a treatment for review, including exact placement. The three horror picks come from `stimming-ai1u`, “The deep dive plan”. The numbered sections below the sound proposal are historical sketches where they differ from this route.
+Times start in the cabin at +260 km on the original 1× clock. Press Sink for 0.85× or hold for 1.35×. **Planned** means an open item in the epic. **Proposed** means a treatment for review, including exact placement. The three horror picks come from `stimming-ai1u`, “The deep dive plan”. The numbered sections below the sound proposal are historical sketches where they differ from this route.
 
 | Time · altitude | In the build | Planned or proposed, in order |
 |---|---|---|
@@ -354,10 +354,10 @@ The light table: a 1D bake (256 rows by altitude) of sun transmittance and fog c
 
 | Control | Content |
 |---|---|
-| Action | Dive (hold), key Space |
+| Action | Sink (press to descend, hold to speed up), key Space |
 | Slider | Depth: drag up to rise, down to sink. It shows where you are. |
 | Settings | Quality (shared), Reset (back to the cloud tops) |
-| How | Hold to dive · drag to look · Depth to rise · Space |
+| How | Press to sink · hold to speed up · drag to look · Depth to rise · Space |
 
 `initPage({ id, bar })` (Bar v3 is the default). `detail()` from `shared/detail.js` for the ladder.
 
@@ -372,7 +372,7 @@ The light table: a 1D bake (256 rows by altitude) of sun transmittance and fog c
 
 ### Frame loop and rules
 
-1. Lively while the hand holds, the fall eases, or a flash runs.
+1. Lively during automatic descent, a glide or a flash.
 2. Drifting at 30 fps while the bands shear and the storm turns.
 3. Asleep 60 s after the last input; motion eases to a stop over 2 s. Hidden: the loop and the sim clock stop at once.
 4. Reduced motion: no shake, no drift. Flashes softer and fewer. At all times, flashes stay at 3 a second or fewer.
