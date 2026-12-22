@@ -81,5 +81,6 @@ export function shiftPeople(group: Group, snow: Snow, wake: () => void) {
     arriving(street.arriving, eye, playing);
     leaving(street.leaving, eye, playing);
     passing(street.passing, eye, playing);
+    return !!(street.arriving || street.leaving || street.passing);
   };
 }
