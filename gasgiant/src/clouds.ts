@@ -752,17 +752,19 @@ vec4 pitColumn(vec3 rd, vec3 light, inout float nearest) {
   }
   return front;
 }
-// Integrate light through the clear path only. The nearest bank occludes
-// the distant silhouettes, the storm behind them and the glow in the eye.
+// The light comes up through the last deck, below the 470 km lip.
+// Narrow the bright core at the opening. The diffuse spill reaches higher.
+vec3 pitLight(vec2 q, float h) {
+  float r2 = dot(q,q);
+  float depth = h+489.0;
+  float spill = exp(-r2/4010.0-depth*depth/2290.0);
+  float core = exp(-r2/833.0-depth*depth/620.0);
+  return (vec3(0.115,0.05,0.245)*spill+vec3(0.77,0.36,0.32)*core)
+    *band(h,-491.0,-382.0,14.0);
+}
+// The nearest bank occludes the distant storm.
 vec3 chamber(vec3 rd, float reach, vec3 col, float transmission) {
-  float horizontal = dot(rd.xz,rd.xz);
-  if (horizontal < 0.001) return col;
-  float axis = clamp(dot(uPit,rd.xz)/horizontal,0.0,reach);
-  vec2 across = (rd.xz*axis-uPit)/103.0;
-  float height = (uCam.y+axis*rd.y+397.0)/68.0;
-  float well = exp(-dot(across,across)-height*height)*smoothstep(0.0,84.0,reach);
-  vec3 under = vec3(0.024,0.015,0.052)*well;
-  if (reach < 100.0) return col+under;
+  if (reach < 100.0) return col;
   vec3 bank = vec3(0.0);
   for (int k=0;k<4;k++) {
     vec4 f = uFlash[k];
@@ -778,7 +780,7 @@ vec3 chamber(vec3 rd, float reach, vec3 col, float transmission) {
     float pulse = (0.09+roll.a*0.34+cloud*0.31)*exp(-dot(gap,gap));
     bank += FLASH_C*f.w*pulse*smoothstep(0.58,1.08,reach/t)*exp(-t/5400.0);
   }
-  return col+bank*transmission+under;
+  return col+bank*transmission;
 }
 // Each formation reports space to its skin, before the first density hit.
 float pitClearance = 1e4;
@@ -1949,10 +1951,12 @@ void main() {
           float ridge = 0.21+0.54*cover+0.25*open;
           wall = mix(wall,night+vec3(0.023,0.032,0.066)*ridge,smoothstep(930.0,2240.0,t)*chamberView);
           wall *= smoothstep(-478.0,-435.0,h);
-          // The inner edges still catch the light below an obscured shaft.
-          float lip = exp(-r*r/23800.0)*band(h,-477.0,-356.0,32.0);
-          wall += vec3(0.048,0.031,0.104)*lip*alb*(0.32+0.68*open);
           Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h)*(1.0-smoothstep(-319.0,-312.0,h)));
+        }
+        // Broken crowns transmit light from underneath. Keep dense folds dark.
+        if (h < -368.0) {
+          vec3 upglow = pitLight(p.xz-uPit,h);
+          Lc += upglow*(0.18+0.82*open)*(0.24+0.76*alb)*(1.0-0.68*fold);
         }
         if (h < -452.0) {
           // The near crowns catch the last light through the throat.
@@ -2059,12 +2063,7 @@ void main() {
           sg += wisps;
           gs = mix(gs,rfLight(p,rd,t,wispLight,1.0),wisps/sg);
         }
-        // Accumulate the throat light in front of each intervening ridge.
-        if (hg < -323.0 && hg > -481.0) {
-          vec3 throat = vec3((p.xz-uPit)/117.0,(hg+416.0)/57.0);
-          float scatter = exp(-dot(throat,throat))*band(hg,-481.0,-323.0,36.0);
-          col += T*ds*vec3(0.00019,0.00012,0.00042)*scatter;
-        }
+        if (hg < -368.0) col += T*ds*0.0028*pitLight(p.xz-uPit,hg);
         // @end
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
         float nearK = 1.0 - smoothstep(8.0, 110.0, t);
