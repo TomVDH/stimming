@@ -101,7 +101,8 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
       const a = bearing + (far ? rnd(1.4,4.9) : rnd(-18, 18)/r);
       x = centre[0] - r*Math.sin(a);
       z = centre[1] + r*Math.cos(a);
-      const surface = -474 + 109 * Math.sqrt(Math.min(1, (r - 70) / 210)) - 0.046 * (z - centre[1]);
+      const span = Math.min(1, (r - 70) / 210);
+      const surface = -474 + 109 * span * (0.58 + 0.42 * span) - 0.046 * (z - centre[1]);
       h = far ? surface + rnd(-6, 6) : Math.max(st.bot + 3, alt - 28, Math.min(alt - 9, surface + 4));
     }
   } else if (alt > 0) {

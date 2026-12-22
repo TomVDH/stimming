@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, cycloneTrack, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -1033,7 +1033,8 @@ function render(dt: number) {
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   // Nearby banks cross the window faster than the horizon.
   const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(-150, -134, S.alt);
-  const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
+  const pitView = smooth(-248, -262, S.alt) * smooth(PIT_BASE, -445, S.alt);
+  const parallax = Math.max(passage, pitView, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
   const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0, 0.55 * ending.fall));
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
@@ -1051,7 +1052,7 @@ function render(dt: number) {
     smooth(-224,-239,S.alt)*smooth(-264,-258,S.alt));
   const mist = 0.09 - 0.055 * Math.max(upperAir, passage) + 0.32 * (1 - banks) * inDeck * (1 - 0.8 * opening) + 0.09 * lid + 0.085 * speed;
   const air = smooth(40, 24, S.alt) * smooth(-505, -495, S.alt);
-  const density = fx('fxNear', mist * air * (frozen ? 0.6 : 1)) * TUNE.near;
+  const density = fx('fxNear', mist * air * (1 - 0.8 * pitView) * (frozen ? 0.6 : 1)) * TUNE.near;
   cabin.uNear = density;
   cabin.uRfPuff = rush.puff * density;
   cabin.uRfDrift = rush.drift * density;
@@ -1099,10 +1100,7 @@ function render(dt: number) {
   cabin.uFlowTime = S.tWipe;
   // Entry heat clears the seal until the return to orbit.
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
-  // The pane dries on leaving Indigo. Rain returns in Last.
-  const wet = smooth(2, -6, S.alt) * smooth(-520, -480, S.alt)
-    * (1 - smooth(-244, -262, S.alt) * smooth(PIT_BASE - 6, PIT_BASE + 5, S.alt));
-  cabin.uWet = fx('fxWet', wet * (0.35 + 0.65 * deckAt(S.alt))) * TUNE.wet;
+  cabin.uWet = fx('fxWet', paneRain(S.alt)) * TUNE.wet;
   cabin.uHeat = fx('fxHeat', smooth(345, 1160, S.paneK));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.

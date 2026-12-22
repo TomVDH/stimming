@@ -65,6 +65,12 @@ function ramp(h: number, start: number, end: number) {
   return x * x * (3 - 2 * x);
 }
 const wallRide = (h: number) => ramp(h, -323, -351) * ramp(h, -431, -401);
+// Slush leaves fewer drops than the water deck.
+export function paneRain(h: number) {
+  const brown = 0.52 * ramp(h, BROWN_TOP, BROWN_TOP - 4) * ramp(h, WATER_TOP, BROWN_BASE);
+  const water = ramp(h, BROWN_BASE, WATER_TOP - 3) * ramp(h, WATER_BASE, WATER_BASE + 9);
+  return brown + water;
+}
 // The liner heats more slowly than the exposed glass.
 export function furnaceLoad(paneK: number, linerK: number, pressure: number) {
   const glass = ramp(paneK, 925, 1145);

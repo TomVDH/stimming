@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -120,6 +120,14 @@ test('load peaks through cloud and shear even as the dive slows', () => {
   }
   assert.ok(airLoad(-124, 5) < airLoad(-129, 2.4) / 2);
   assert.ok(airLoad(-58, 5) > airLoad(-53, 5) * 3);
+});
+
+test('the pane collects rain only from Brown through Water', () => {
+  for (let h = ALT_TOP; h >= ALT_DEEP; h--) {
+    if (h >= BROWN_TOP || h <= WATER_BASE) assert.equal(paneRain(h), 0);
+    else assert.ok(paneRain(h) > 0 && paneRain(h) <= 1);
+  }
+  assert.ok(paneRain(-95) > paneRain(-63));
 });
 
 test('both lips fit in the high view before the approach levels out', () => {
