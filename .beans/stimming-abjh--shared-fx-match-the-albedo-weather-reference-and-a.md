@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-22T20:14:34Z
-updated_at: 2026-12-22T22:13:28Z
+updated_at: 2026-12-22T22:48:06Z
 parent: stimming-vqjw
 ---
 
@@ -45,6 +45,6 @@ Flare stack: src/sea/sea.ts gives 4 to 38 m/s before fog, with code red above 0.
 
 Wind farm: src/main.ts maps 0 to 30 m/s to shared Waterscape, thins and moves fog, and carries gusts down turbine rows. A dry high wind is possible. Boat camera motion is synthetic. Dépanneur: src/snow/weather.ts links shared weather and DEV_WIRES to sky, fog drift, flakes and settled snow. Whiteout keeps gust history. Tarp wrap links hand gusts to cloth and rain. Sonder feeds water, precipitation and glass. Fog horn links harbour waves, rain and the pane.
 
-Proposal: use Flare stack as the marine reference, Wind farm for wind-driven sea and Dépanneur for shared wiring. Match each existing wind curve and precipitation threshold as preset data. Mean and gusted wind have one bearing convention and simulation clock. Albedo tests shelter. BB adds persistent swell and hull samples.
+Tom: Wind farm is an old toy. Keep it as historical context. Proposal: use Flare stack as the marine reference and Albedo for the sheltered bay. Both are S-tier main-shelf toys. Consult Dépanneur for existing Dev links and BB for sea memory and hull samples. Mean and gusted wind share a bearing convention and simulation clock. Wind curves and precipitation thresholds belong in presets.
 
 NEXT: Tom decides on a shared wind reference and first trial (stimming-4jra). Open a scoped PR once origin/main includes 010fdcd9a and 71030e9dd. Review before merge.
