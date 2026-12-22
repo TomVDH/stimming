@@ -12,6 +12,7 @@ The layer links open sample views on the local dev server. Heights are kilometre
 | A low ceiling with broad, quiet folds | Upper void, Nave, Ultra-cyclone | `voidRoll()` warps a flat field. Scale the horizontal coordinates separately from the drop. Use the same height for light and density. |
 | Several distinct crossings | Shelves, Veil | `shelfHeight()` staggers openings. The Veil uses two moving ribbons and cuts shafts through the same openings. |
 | Tall clouds with space between them | Nave | `tower()` plus the two updraft lanes in `@seg nave`. Warp the flow before choosing a cell. |
+| Slow inflow above a vortex | Ultra-cyclone | `pitWisp()` unwinds two spiral paths into [Rushing fog](../../shared/fogvolume.js) coordinates. The march combines `rfDens()` with gas extinction before the next cloud hit. The storm clock advances the fog. |
 | Tornadoes at different distances | Upper void, Ultra-cyclone | March the near volume. Use `card()` with mip filtering and cloud depth for distant columns. |
 | Light falling through an opening | Upper void, Nave, Ultra-cyclone | `riftLight()` for a fan, `breakAt()` with `shaftAt()` for scattered gaps, `pitSlit()` with shared `clShaftLook()` for a single shaft. |
 | A spiral that becomes a wall | Ultra-cyclone | `cyclone()` shapes the bowl. `satellites()` cuts smaller eyes. `pitSpill()` carries the crown over the rim. |

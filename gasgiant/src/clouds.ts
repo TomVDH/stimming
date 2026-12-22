@@ -6,6 +6,7 @@ import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, PIT_FUNNELS, cyc
 import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
+import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { BANK } from './ammonia.js';
 import { PANE } from './port.js';
 import { TW_DECL, TW_MARCH, CARD_GL } from '../twisters.js';
@@ -597,6 +598,46 @@ float voidRoll(vec2 xz, float seed, float fine, float skin) {
 }
 // @seg pit
 ${CARD_GL}
+${RUSH_FOG}
+uniform float uInflow;
+vec4 rfNoise(vec3 s) {
+  return textureLod(uVol,s,0.0).agbr;
+}
+float rfGust(float u) {
+  return smoothstep(0.48,0.85,rfNoise(vec3((u-uRfTravel)/230.0,0.2,0.6)).r);
+}
+vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
+  return vec3(0.071,0.086,0.158)*(0.52+0.86*g)+stormLight(p,0.12);
+}
+// Two broad streams descend with the spiral. Their positions and scale
+// depend only on the storm, including when the capsule stops or reverses.
+float pitWisp(vec3 p, out float light) {
+  vec2 q = p.xz-uPit;
+  float r = length(q);
+  light = 0.0;
+  if (r<100.0 || r>820.0) return 0.0;
+  float turn = 0.68*log(r/600.0);
+  vec2 lane = mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*q;
+  if (lane.y<0.0) return 0.0;
+  float angle = atan(lane.x,lane.y);
+  float height = altOf(p)+285.0-0.16*(r-600.0)+57.0*(1.0-smoothstep(98.0,342.0,r));
+  float span = smoothstep(100.0,180.0,r)*(1.0-smoothstep(640.0,820.0,r));
+  if (abs(height)>67.0 || angle< -0.91 || angle>0.6) return 0.0;
+  // Map the shared fog's curtains onto the streamlines in kilometres.
+  vec3 wind = vec3(-0.24*r,0.53*height,54.0*angle);
+  vec3 flow = wind-vec3(uRfTravel,0.0,0.0);
+  vec4 curl = rfNoise(flow/vec3(152.0,54.0,92.0));
+  vec2 bend = vec2(angle,height)+vec2(0.23,47.0)*(curl.gr-0.5);
+  vec2 left = (bend-vec2(-0.45,7.0))/vec2(0.19,19.0);
+  vec2 right = (bend-vec2(0.18,-16.0))/vec2(0.16,16.0);
+  float edge = sqrt(min(dot(left,left),dot(right,right)));
+  span *= 1.0-smoothstep(0.18,1.25,edge+0.83*(curl.b-0.5));
+  if (span<=0.0) return 0.0;
+  vec4 roll = rfNoise(flow/vec3(62.0,34.0,43.0)+0.42*curl.gbr);
+  wind.yz += (curl.bg-0.5)*vec2(18.0,9.0)+5.0*(roll.rg-0.5);
+  light = smoothstep(0.22,0.74,roll.b+0.5*(curl.r-0.5));
+  return uInflow*span*(0.19+1.15*light)*rfDens(wind,rfGustAt(wind));
+}
 uniform float uPixA, uCardK, uRimK;
 const vec3 farStorms[${PIT_FUNNELS.length}] = vec3[](
   ${PIT_FUNNELS.map(f => `vec3(${f.map(v => v.toFixed(1)).join(',')})`).join(',\n  ')});
@@ -1714,6 +1755,11 @@ void main() {
       if (local < 1.0) dn = dens(p, lod, uFine * (1.0 - smoothstep(1.5, 3.0, lod)), 1.0);
       dn = mix(dn,bank.r*1.12,local);
       // @seg pit
+      float wispLight = 0.0, wisps = 0.0;
+      if (uInflow>0.0 && dn<=0.003 && p.y< -180.0 && p.y> -460.0) {
+        wisps = pitWisp(p,wispLight);
+        if (wisps>0.0) pitClearance = min(pitClearance,5.0+0.002/wisps);
+      }
       // Approach the skin in small steps, including on a grazing ray.
       // The same intervals integrate gas and cloud across the density cutoff.
       if (chamberView>0.0 && t<3100.0) {
@@ -1966,6 +2012,11 @@ void main() {
             gs = mix(gs,night+scatter,mist);
             sg += mist*(0.00008+0.00056*cloud.y)*low;
           }
+        }
+        // Mix the wisps into the gas before the next opaque ridge.
+        if (wisps>0.0) {
+          sg += wisps;
+          gs = mix(gs,rfLight(p,rd,t,wispLight,1.0),wisps/sg);
         }
         // @end
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
