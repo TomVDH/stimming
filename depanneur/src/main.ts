@@ -1,5 +1,6 @@
 // Dépanneur: one shift of a corner store, in the snow.
 import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
+import { SpotLight } from 'three/webgpu';
 import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
 import { SHOTS } from './shots.ts';
@@ -86,6 +87,14 @@ try {
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
   view.over(flakes.scene, flakes.size);
+  const shadows: SpotLight['shadow'][] = [];
+  view.scene.traverse(o => {
+    if (o instanceof SpotLight && o.castShadow) {
+      o.shadow.autoUpdate = false;
+      shadows.push(o.shadow);
+    }
+  });
+  let changed = true, shadowAge = 0;
   let lastMinute = -1;
   view.onFrame(dt => {
     // Take the time after any slider seek, before automatic playback.
@@ -98,7 +107,7 @@ try {
       shop.set(stateAt(SKYV.skHour));
       showTime(bar, SKYV.skHour);
     }
-    people(shift.hour, view.camera.position);
+    const walking = people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
     sound(weather.wind.length(), before, shift.hour, car?.step);
@@ -106,6 +115,15 @@ try {
     rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
     if (box) surface.upload(box);
+    // Settling snow moves slowly. Walkers and the blade need live shadows.
+    const moving = walking || !!box || shovel.busy || shovel.parts.some(o => o.visible);
+    shadowAge += dt;
+    if (moving || changed || shadowAge >= .5) {
+      for (const shadow of shadows) shadow.needsUpdate = true;
+      shadowAge = 0;
+    }
+    // Clear the last shadow when its caster leaves.
+    changed = moving;
     // Snow falls all night; with reduced motion the frame rests.
     if (!still || held || box || shovel.busy) view.wake();
   });

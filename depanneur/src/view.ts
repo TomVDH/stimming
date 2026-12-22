@@ -2,7 +2,7 @@
 import * as GPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
-import { reduced, whenVisible } from '../../shared/stim.js';
+import { quality, reduced, whenVisible } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
@@ -140,10 +140,27 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     fog?.reset();
     view.wake();
   };
-  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, steps: 3, settle: 2, onChange: () => size() });
+  // Reuse a measured budget only on a comparable screen.
+  const key = () => `depanneur.detail.${backend}.${quality()}.${Math.round(el().clientWidth * el().clientHeight * devicePixelRatio ** 2 / 1e6)}`;
+  let restoring = false, fast = 0;
+  const remember = (rung: number) => {
+    try { localStorage.setItem(key(), String(rung)); } catch { /* Storage is optional. */ }
+  };
+  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, steps: 3, settle: 2, onChange: (_, rung) => {
+    if (restoring) return;
+    fast = 0;
+    remember(rung);
+    size();
+  } });
+  const restore = () => {
+    let rung = 0;
+    try { rung = Number(localStorage.getItem(key())); } catch { /* Use the selected quality. */ }
+    restoring = true;
+    for (let i = 0; i < Math.min(3, rung); i++) watch.drop();
+    restoring = false;
+  };
 
-  // last is the last drawn frame; tick is the last screen frame.
-  let last = 0, tick = 0;
+  let last = 0;
   const draw = (now: number) => {
     fog?.render(step);
     const to = film.frame(now) as GPU.RenderTarget | null;
@@ -154,27 +171,37 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   };
   // Bound the queue so input cannot trail seconds behind the picture.
   const queue = backend === 'webgpu' ? (renderer.backend as unknown as { device: GPUDevice }).device.queue : null;
-  let pending = 0;
-  const done = () => { pending--; };
+  let pending = 0, gpuTime = 0;
   const loop = (t: number) => {
     if (pending >= 2) return;
-    const raw = tick ? (t - tick) / 1000 : 1 / 60;
-    tick = t;
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
-    const dt = last ? Math.min((t - last) / 1000, 0.1) : 1 / 60;
+    const raw = last ? (t - last) / 1000 : 1 / 60;
+    const dt = Math.min(raw, 0.1);
     last = t;
     step = dt;
     awake -= dt;
     place(dt);
     for (const fn of fns) fn(dt);
-    // Visibility resets tick. Long visible stalls still count as slow.
-    watch.frame(Math.min(raw, .5));
+    // Count missed Film frames, not its intentional gaps.
+    const target = film.on ? Math.min(38, film.look.fps * .9) : 38;
+    // A suspended compositor can deliver one callback per second.
+    const elapsed = raw > .5 ? Math.min(gpuTime, .5) : raw;
+    watch.frame(elapsed * target / 38);
+    // A faster device tries one step up on its next visit.
+    if (watch.rung && !film.on && fast < 12) {
+      fast = raw <= .5 && watch.frameTime < 1 / 54 ? fast + dt : 0;
+      if (fast >= 12) remember(watch.rung - 1);
+    }
     draw(t);
     if (queue) {
       pending++;
+      const done = () => {
+        pending--;
+        gpuTime = (performance.now() - t) / 1000;
+      };
       queue.onSubmittedWorkDone().then(done, done);
     }
-    if (awake <= 0) { renderer.setAnimationLoop(null); last = tick = 0; }
+    if (awake <= 0) { renderer.setAnimationLoop(null); last = 0; }
   };
   let top: unknown = null, topSize: ((w: number, h: number) => void) | null = null, joined: unknown = null, bare: { add(n: unknown): unknown } | null = null;
   // The light pass builds its graph again on a change: the fog and the top layer join it again.
@@ -218,10 +245,11 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     start() {
       // Only the main camera needs lights and their shadow maps.
       scene.traverse(o => { if (o instanceof GPU.Light) o.layers.set(2); });
+      restore();
       size();
       new ResizeObserver(size).observe(el());
       whenVisible(el(), (on: boolean) => {
-        visible = on; last = tick = 0;
+        visible = on; last = 0;
         awake = on ? Math.max(awake, SETTLE) : awake;
         renderer.setAnimationLoop(on ? loop : null);
       });
