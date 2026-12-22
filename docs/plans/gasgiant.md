@@ -18,7 +18,7 @@ Times start in the cabin at +260 km on the original 1× clock. Press Sink for 0.
 
 | Time · altitude | In the build | Planned or proposed, in order |
 |---|---|---|
-| 0:00 · +260 to +40 | Ring shadow, stationary probe, cut to the cabin, entry plasma | Three companions descend with pale wakes and small glints. The capsule passes the first breakup at +63 km. A second follows at −43 km. |
+| 0:00 · +260 to +40 | Ring shadow, stationary probe, cut to the cabin, entry plasma | Three companions arrive from above one by one, already trailing smoke. The first burns up high at +98 km. A second follows at −43 km. |
 | 0:24 · +40 to +22 · Haze | Thin teal layers, crowns against the horizon | **Proposed:** let the scorch trail vanish behind a drifting crown. Leave the rest of the view quiet. |
 | 0:28 · +22 to 0 · Ammonia | Whiteout and a downdraft | **Proposed:** hold the whiteout as a clean break. The first thing to emerge is the top of a funnel. |
 | 0:37 · 0 to −58 · Upper void | Fourteen twisters, long shafts, crossed winds and rain. First hairline at −25 km. | **Planned: wrong light.** Near the brown floor, a few shafts briefly rise through gaps from below. **Proposed:** rain cuts the ordinary shafts into moving segments first. Show the reversal in the shadow on one funnel. |
@@ -44,7 +44,7 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 | 1:54 · −282 | The first crossing lifts the nose. The glass stays clear. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
 | 2:02 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
 | 2:10 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
-| 2:16 · −346 | The wall ride begins. | The blue probe that veered around the upper funnel and crossed the far end of the Nave explodes at −351 km. The capsule sweeps past the burst on the turn. |
+| 2:16 · −346 | The wall ride begins. | The blue probe comes through Indigo's opening from the Nave. Two small flashes precede a trail of fire and the final burst 43 km ahead at −351 km. |
 | 2:26 · −370 | Distant flashes light the folds. Thunder from the approach rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
 | 2:38 · −399 to −470 | The axis draws close. The throat narrows to 140 km. | **The underside (built).** The same sheet thins into strands down the wall. The last strands pass the port as the capsule drops into the open throat. |
 
