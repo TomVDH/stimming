@@ -5,13 +5,13 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-22T20:40:24Z
-updated_at: 2026-12-22T20:45:59Z
+updated_at: 2026-12-22T20:49:54Z
 parent: stimming-sayr
 ---
 
 Tom wants heavier condensation, a small increase in the shop glow outside, more realistic visitor paths, and visible gusts lifting snow from cars and roofs.
 
 - [x] Tune the window mist and exterior glow
-- [ ] Vary approaches, destinations and timing
+- [x] Vary approaches, destinations and timing
 - [x] Make roof and car lift visible in gusts
 - [ ] Check the scene and update PR #217

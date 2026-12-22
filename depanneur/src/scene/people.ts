@@ -9,7 +9,7 @@ import { firstSnow, groundAt, heightAt, stamp, type Snow } from '../snow/grid.ts
 function underfoot(snow: Snow, x: number, z: number) {
   const step = (x + z + CUT) * Math.SQRT1_2;
   if (step >= 0 && step < STEPS.out && Math.abs(x - z) * Math.SQRT1_2 < STEPS.half) return step < .45 ? .3 : .15;
-  const depth = x < SNOW.x0 || z < SNOW.z0 || z >= SNOW.z0 + SNOW.nz * SNOW.cell
+  const depth = x < SNOW.x0 || z < SNOW.z0 || x >= SNOW.x0 + SNOW.nx * SNOW.cell || z >= SNOW.z0 + SNOW.nz * SNOW.cell
     ? firstSnow(x, z) : heightAt(snow, x, z);
   return groundAt(x, z) + Math.min(.09, depth * .35);
 }
