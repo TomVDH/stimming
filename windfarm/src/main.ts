@@ -5,11 +5,18 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FOG_VOLUME } from '../../shared/fogvolume.js';
+import { FOGBANKS_FX } from '../../shared/fog-fx.js';
+import { SEA_FX } from '../../shared/water-fx.js';
+import { createWaterscape, FOAM_PARTS } from '../../shared/waterscape.js';
+import { makeSeaSkyUniforms } from '../../shared/ocean-sky.js';
+import { fxRows, fxValues } from '../../shared/fxrows.js';
+import { createTrail, LENGTH as WAKE_L, SEGMENTS as WAKE_SEG } from './trail';
 
 type Vec3 = [number, number, number];
 interface Turbine {
   x: number; z: number; s: number; ang: number; omega: number; pitch: number;
-  feathered: boolean; jit: number; ph: number; cut: number; wake?: boolean;
+  feathered: boolean; jit: number; ph: number; cut: number; wake?: boolean; plume: number;
 }
 interface Shot { pos: Vec3; yaw: number; pitch: number; f: number; exp: number; }
 
@@ -39,6 +46,9 @@ const opts = {
   // The old bar stored 'on'; the shell stores '1'.
   lbox: ['on', '1'].includes(saved('lbox') as string),
 };
+const fog = fxValues(FOGBANKS_FX, 'windfarm');
+const water = fxValues(SEA_FX, 'windfarm');
+let seaDirty = true;
 // The shell builds every control from this one spec.
 // Handlers bind once the scene is up; early input does nothing.
 const act: { view: (v: string) => void; wind: (v: number) => void; gust: () => void; fog: (v: string) => void; lbox: (v: boolean) => void } = { view() {}, wind() {}, gust() {}, fog() {}, lbox() {} };
@@ -49,6 +59,13 @@ const ui = initPage({ id: 'windfarm', bar: {
   ], onPick: v => act.view(v) },
   slider: { label: 'Wind', min: 0, max: 30, step: 0.1, value: opts.wind, onInput: v => act.wind(v) },
   actions: [{ verb: 'gust', onPress: () => act.gust() }],
+  dev: [
+    ...fxRows(FOGBANKS_FX, fog, () => wake()),
+    ...fxRows(SEA_FX, water, () => { seaDirty = true; wake(); }, {
+      only: ['weather', 'waves', 'seaChop', 'lean', 'lulls', 'curve', 'deep', 'foam', 'foamCrest', 'foamLull', 'foamLod', 'spray',
+        ...FOAM_PARTS.filter(k => k !== 'fieldFoam').map(k => `fp_${k}`)],
+    }),
+  ],
   settings: [
     { type: 'choice', id: 'fog', label: 'Fog', value: opts.fog, persist: true, options: [
       { value: 'light', label: 'Light' }, { value: 'thick', label: 'Thick' },
@@ -65,17 +82,17 @@ opts.fog = ui.setting('fog').value;
 opts.lbox = ui.setting('lbox').value;
 let reduce = reduced();
 // Scene tuning: each value scales one part of the look; ?tune opens a panel.
-const TUNE0: Record<string, number> = { focus: 1, aperture: 1, blades: 0, oval: 1, rim: 0, cat: 0, lampW: 30, lampT: 0.25, strikes: 1, strikeR: 1, bloom: 0.45, streaks: 1, exposure: 1, grain: 1, fog: 1, wakes: 1 };
+const TUNE0: Record<string, number> = { focus: 1, aperture: 0.32, blades: 0, oval: 1, rim: 0, cat: 0, lampW: 3, lampT: 0.25, strikes: 1, strikeR: 1, bloom: 0.42, streaks: 0.3, exposure: 1, grain: 0.8, fog: 1, wakes: 1 };
 const TUNING = new URLSearchParams(location.search).has('tune');
 const TUNE: Record<string, number> = { ...TUNE0, ...(TUNING ? (() => { try { return JSON.parse(saved('tune') as string) || {}; } catch { return {}; } })() : {}) };
 
 /* ---------- look ---------- */
 // Colours are linear light: a cold, murky night.
 const LOOK: Record<'zen' | 'hor' | 'fog' | 'sun' | 'deep' | 'paint' | 'red', Vec3> = {
-  zen: [0.012, 0.02, 0.036], hor: [0.02, 0.03, 0.045],
-  fog: [0.024, 0.036, 0.055], sun: [0.05, 0.075, 0.11],
-  deep: [0.001, 0.003, 0.006], paint: [0.3, 0.34, 0.4],
-  red: [1, 0.012, 0],
+  zen: [0.007, 0.014, 0.029], hor: [0.02, 0.03, 0.045],
+  fog: [0.017, 0.032, 0.054], sun: [0.115, 0.179, 0.255],
+  deep: [0.001, 0.003, 0.006], paint: [0.24, 0.28, 0.34],
+  red: [1, 0.016, 0.003],
 };
 
 /* ---------- farm ---------- */
@@ -83,21 +100,22 @@ const LOOK: Record<'zen' | 'hor' | 'fog' | 'sun' | 'deep' | 'paint' | 'red', Vec
 // Each one takes a place across the Rows frame and a depth; its spot at sea follows.
 function rand(i: number) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 // Rotors face the wind; it blows from the sea camera's side into the farm.
-const YAW = -0.35;
+// Rows looks along +x, so the farm and the sea share a wind heading of 0.35 radians.
+const YAW = -Math.PI / 2 - 0.35;
 const WIND_DIR: [number, number] = [-Math.sin(YAW), -Math.cos(YAW)];
 // The Rows frame spans this much sideways per metre of depth.
-const SPAN = 1 / 5.9;
+const SPAN = 1 / 4.45;
 const N_TURB = 22, MIN_GAP = 520, NEAR_D = 1700, FAR_D = 13000;
-// Two turbines are placed by hand: one looms on the left, one stands mid-frame.
-const PLACED = [[0.13, NEAR_D], [0.63, 2700]];
+// Leave room between the first rotors for the distant rows.
+const PLACED = [[0.245, NEAR_D], [0.64, 2590], [0.89, 3250], [0.435, 4110], [0.065, 4560]];
 const farm: Turbine[] = [];
 function addTurbine(fx: number, d: number, k: number) {
-  const x = (fx - 0.5) * SPAN * d, z = -d;
+  const x = d, z = (fx - 0.5) * SPAN * d;
   farm.push({
     x, z,
     // Distance downwind, for gust fronts.
     s: x * WIND_DIR[0] + z * WIND_DIR[1],
-    ang: rand(k + 7) * 2.094, omega: 0, pitch: 0.06, feathered: false,
+    ang: rand(k + 7) * 2.094, omega: 0, pitch: 0.06, feathered: false, plume: 0,
     // No two rotors share a speed, a gust phase or a stopping angle.
     jit: 0.96 + 0.08 * rand(k + 13), ph: rand(k + 17) * 9,
     // Each machine cuts out at its own speed near 25 m/s, so they stop one by one.
@@ -107,12 +125,12 @@ function addTurbine(fx: number, d: number, k: number) {
 PLACED.forEach(([fx, d], i) => addTurbine(fx, d, 900 + i));
 for (let k = 1; farm.length < N_TURB && k < 4000; k++) {
   // Depths spread evenly on a log scale, so each step back holds the same count.
-  const d = NEAR_D * 1.25 * Math.pow(FAR_D / (NEAR_D * 1.25), rand(k * 3 + 1));
+  const d = 4800 * Math.pow(FAR_D / 4800, rand(k * 3 + 1));
   // A golden-ratio step spreads them evenly across the frame, with no gap.
-  const fx = 0.02 + 0.98 * Math.pow((k * 0.6180339887 + 0.37) % 1, 1.3), x = (fx - 0.5) * SPAN * d;
-  if (farm.some(t => Math.hypot(t.x - x, t.z + d) < MIN_GAP)) continue;
+  const fx = -0.22 + 1.54 * ((k * 0.6180339887 + 0.37) % 1), z = (fx - 0.5) * SPAN * d;
+  if (farm.some(t => Math.hypot(t.x - d, t.z - z) < MIN_GAP)) continue;
   // No two towers stack on one line of sight at a similar depth.
-  if (farm.some(t => Math.abs(t.x / -t.z - x / d) < 0.012 && Math.abs(Math.log(-t.z / d)) < 0.3)) continue;
+  if (farm.some(t => Math.abs(t.z / t.x - z / d) < 0.012 && Math.abs(Math.log(t.x / d)) < 0.3)) continue;
   addTurbine(fx, d, k);
 }
 // A turbine in the wake of another, close upwind, gets 8 % less wind.
@@ -138,7 +156,7 @@ function powerCurve(w: number) {
   return OMAX;
 }
 // Gust fronts run downwind as lines across the farm, faster than life.
-const FRONT_SPEED = 260, FRONT_W = 700, FRONT_AMP = 7;
+const FRONT_SPEED = 720, FRONT_W = 930, FRONT_AMP = 9;
 const fronts: { s: number; amp: number }[] = [];
 function gustNoise(t: number) { return 0.8 * Math.sin(t * 0.21) + 0.5 * Math.sin(t * 0.37 + 1.3) + 0.3 * Math.sin(t * 0.83 + 4.1); }
 // Wind at one turbine: the slider, slow gusts, fronts and the wake of the turbine upwind.
@@ -147,6 +165,18 @@ function windAt(t: Turbine, clock: number) {
   for (const f of fronts) w += f.amp * Math.exp(-(((t.s - f.s) / FRONT_W) ** 2));
   if (t.wake) w *= 0.92;
   return clamp(w, 0, 30);
+}
+function condensation(t: Turbine, w: number) {
+  const paw = smooth(1, 7, w - windNow());
+  return clamp(t.omega / OMAX) * smooth(3, 7, w) * (1 - smooth(13, 18, windNow())) * (1 + 3 * paw);
+}
+// Seed the first turns before the opening frame.
+for (const t of farm) {
+  const w = windAt(t, 0);
+  t.feathered = w >= t.cut;
+  t.omega = t.feathered ? 0 : powerCurve(w) * t.jit;
+  t.pitch = t.feathered ? 1.45 : 0.06 + 0.4 * smooth(RATED, CUT_OUT, w);
+  t.plume = condensation(t, w);
 }
 function stepWind(dt: number, clock: number, calm: number) {
   for (let i = fronts.length - 1; i >= 0; i--) {
@@ -158,18 +188,20 @@ function stepWind(dt: number, clock: number, calm: number) {
   for (const t of farm) {
     const w = windAt(t, clock);
     // Hysteresis: a storm stops the rotor at 25 m/s; it restarts below 22 m/s.
-    if (!t.feathered && w > t.cut) t.feathered = true;
+    if (!t.feathered && w >= t.cut) t.feathered = true;
     else if (t.feathered && w < t.cut - (CUT_OUT - RESTART)) t.feathered = false;
     const target = (t.feathered ? 0 : powerCurve(w) * t.jit) * calm;
-    // Spin-up has a 4 s lag, braking a 2 s lag.
+    // A gust spins up the rotor faster than the prevailing wind.
     // While the page goes to sleep, braking has a 1 s lag.
-    const tau = target > t.omega ? 4 : calm < 1 ? 1 : 2;
+    const tau = target > t.omega ? (w > windNow() + 2 ? 1.8 : 4) : calm < 1 ? 1 : 2;
     t.omega += (target - t.omega) * (1 - Math.exp(-dt / tau));
     if (Math.abs(target - t.omega) > 0.02) moving = true;
     // Blades pitch out of the wind above rated speed, and turn edge-on to feather.
     const pt = t.feathered ? 1.45 : 0.06 + 0.4 * smooth(RATED, CUT_OUT, w);
     t.pitch += (pt - t.pitch) * (1 - Math.exp(-dt / 1.5));
-    t.ang = (t.ang + t.omega * dt * slow) % (Math.PI * 2);
+    // Keep the angle continuous through a complete turn.
+    t.ang += t.omega * dt * slow;
+    t.plume = condensation(t, w);
   }
   return moving;
 }
@@ -177,11 +209,12 @@ function stepWind(dt: number, clock: number, calm: number) {
 /* ---------- shared uniforms ---------- */
 const U = {
   uFocal: { value: 1 }, uTime: { value: 0 }, uWind: { value: opts.wind }, uRes: { value: new THREE.Vector2(1, 1) }, uClear: { value: new THREE.Vector2() },
-  uFlash: { value: 0 }, uRain: { value: 0 }, uFlashDir: { value: new THREE.Vector3(0, 0.1, -1).normalize() },
+  uFlash: { value: 0 }, uRain: { value: 0 }, uFlashDir: { value: new THREE.Vector3(1, 0.1, 0).normalize() },
   uDrift: { value: new THREE.Vector2() }, uFogK: { value: 1 }, uSteps: { value: 16 },
+  uTop: { value: 320 },
   uFront: { value: new THREE.Vector4(-1e9, -1e9, -1e9, -1e9) }, uFrontK: { value: new THREE.Vector4() },
   uWindDir: { value: new THREE.Vector2(...WIND_DIR) }, uBlink: { value: 1 },
-  uSD: { value: new THREE.Vector3(0.05, 0.01, -1).normalize() },
+  uSD: { value: new THREE.Vector3(1, 0.046, 0.015).normalize() },
   uZen: { value: new THREE.Vector3(...LOOK.zen) }, uHorC: { value: new THREE.Vector3(...LOOK.hor) },
   uFog: { value: new THREE.Vector3(...LOOK.fog) }, uSun: { value: new THREE.Vector3(...LOOK.sun) },
   uDeep: { value: new THREE.Vector3(...LOOK.deep) }, uPaint: { value: new THREE.Vector3(...LOOK.paint) },
@@ -193,141 +226,74 @@ const U = {
 // Fog is a short ray march through height layers and drifting banks.
 // Up to sixteen steps, spaced wider with distance, jittered per pixel.
 // The jitter shows as grain, which the look wants.
-const FOG = `
+const FOG = FOG_VOLUME + `
 uniform vec3 uSD, uFog, uSun;
 uniform vec2 uDrift, uClear;
-uniform float uFogK, uSteps, uWind, uFlash, uRain;
+uniform float uFogK, uSteps, uTop, uWind, uFlash, uRain;
 uniform vec3 uFlashDir;
-float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y);
-}
-float fbm3(vec2 p) { return 0.5 * vnoise(p) + 0.3 * vnoise(p * 2.03 + 7.1) + 0.2 * vnoise(p * 4.1 + 3.3); }
+#define hash12 fvHash
+#define vnoise fvNoise
+#define fbm3 fvFbm
+float sheet(float h) { return exp(-h * h); }
 // Extinction per metre at a world point.
-float fogSigma(vec3 p) {
+float fvSigma(vec3 p) {
   float y = max(p.y, 0.0);
   // The fog drifts downwind; the lane test stays fixed to the farm.
-  vec2 q = p.xz - uDrift;
-  // A base layer that hugs the sea, broken into banks a few km wide.
-  float bank = 0.25 + 1.5 * smoothstep(0.3, 0.7, fbm3(q / 2200.0));
-  float s = exp(-y / 45.0) * bank / 2000.0;
+  vec2 q = (p.zx - uDrift.yx) * vec2(1.0, -1.0);
+  float s = fvSea(p, uDrift) * 0.54;
   // Thin sheets at five heights, each torn into its own banks.
-  s += exp(-pow((y - 16.0) / 7.0, 2.0)) * smoothstep(0.4, 0.66, fbm3(q / 700.0 + 3.0 + vec2(y, -y) * 0.02)) / 800.0;
-  s += exp(-pow((y - 35.0) / 10.0, 2.0)) * smoothstep(0.45, 0.68, fbm3(q / 900.0 + 11.0 + vec2(-y, y) * 0.015)) / 850.0;
-  s += exp(-pow((y - 52.0) / 7.0, 2.0)) * smoothstep(0.5, 0.7, fbm3(q / 1100.0 + 17.0 + vec2(y, y) * 0.02)) / 900.0;
+  s += sheet((y - 16.0) / 7.0) * smoothstep(0.4, 0.66, fbm3(q / 700.0 + 3.0 + vec2(y, -y) * 0.02)) / 1100.0;
+  s += sheet((y - 35.0) / 10.0) * smoothstep(0.45, 0.68, fbm3(q / 900.0 + 11.0 + vec2(-y, y) * 0.015)) / 1100.0;
+  s += sheet((y - 52.0) / 7.0) * smoothstep(0.5, 0.7, fbm3(q / 1100.0 + 17.0 + vec2(y, y) * 0.02)) / 1300.0;
   // The deck at 72 m; the hubs stand clear of it.
-  s += exp(-pow((y - 72.0) / 12.0, 2.0)) * smoothstep(0.45, 0.72, fbm3(q / 1400.0 + 23.0)) / 420.0;
-  s += exp(-pow((y - 96.0) / 8.0, 2.0)) * smoothstep(0.55, 0.75, fbm3(q / 1600.0 + 31.0)) / 1500.0;
-  // Mist lies on the water, so every tower foot fades into it.
-  s += exp(-y / 7.0) * (0.6 + 0.8 * fbm3(q / 500.0 + 41.0)) / 600.0;
+  s += sheet((y - 72.0) / 12.0) * smoothstep(0.45, 0.72, fbm3(q / 1400.0 + 23.0)) / 900.0;
+  s += sheet((y - 96.0) / 8.0) * smoothstep(0.55, 0.75, fbm3(q / 1600.0 + 31.0)) / 1500.0;
   // Dense low banks drift between the turbines; none sits on the camera.
-  s += smoothstep(0.55, 0.78, fbm3(q / 1700.0 + 5.0)) * exp(-y / 55.0) * smoothstep(1200.0, 2600.0, length(p.xz - uClear)) / 180.0;
+  s += smoothstep(0.55, 0.78, fbm3(q / 1700.0 + 5.0)) * exp(-y / 55.0) * smoothstep(1800.0, 4200.0, length(p.xz - uClear)) / 320.0;
   // Rain curtains: columns of falling water drift downwind as soft vertical veils.
-  s += uRain * smoothstep(0.45, 0.8, fbm3((p.xz - uDrift * 2.0) / 220.0 + 51.0)) * smoothstep(320.0, 120.0, y) / 2600.0;
+  s += uRain * smoothstep(0.45, 0.8, fbm3((p.xz - uDrift * 2.0) / 220.0 + 51.0)) * (1.0 - smoothstep(120.0, 320.0, y)) / 2600.0;
   // Spray: in a gale the wind tears the crests into a low, fast-moving veil.
   s += smoothstep(19.0, 28.0, uWind) * exp(-y / 4.0) * smoothstep(0.5, 0.8, fbm3((p.xz - uDrift * 3.0) / 60.0)) / 140.0;
   return s * uFogK;
 }
 // Light the fog sends toward the eye: murk plus a cold glow low in the sky.
 vec3 fogLight(vec3 d) {
-  float a = acos(clamp(dot(d, uSD), -1.0, 1.0));
-  vec3 L = uFog + uSun * (0.5 * exp(-a / 0.12) + 0.3 * exp(-a / 0.5));
-  // Lightning lights the fog from inside, brightest toward the bolt.
-  float b = acos(clamp(dot(d, uFlashDir), -1.0, 1.0));
-  return L + uFlash * vec3(0.5, 0.58, 0.78) * (0.2 + 1.4 * exp(-b / 0.35));
+  return fvLight(d, uSD, uFog, uSun, uFlashDir, uFlash);
 }
 // March from ro along d to tMax. Returns inscatter in rgb, transmittance in a.
 vec4 fogMarch(vec3 ro, vec3 d, float tMax, float jitter) {
-  // The fog ends at 320 m: rays start where they enter it and stop where they leave.
-  float tS = 0.0;
-  if (ro.y > 320.0) { if (d.y >= 0.0) return vec4(0.0, 0.0, 0.0, 1.0); tS = (ro.y - 320.0) / -d.y; }
-  if (d.y > 0.0) tMax = min(tMax, max(320.0 - ro.y, 0.0) / d.y);
-  if (tMax <= tS) return vec4(0.0, 0.0, 0.0, 1.0);
-  vec3 o = ro + d * tS;
-  float len = tMax - tS, T = 1.0, t0 = 0.0, tMin = 12.0, N = uSteps;
-  vec3 L = fogLight(d), S = vec3(0.0);
-  for (int i = 1; i <= 16; i++) {
-    if (float(i) > N) break;
-    float t1 = len <= tMin ? len * float(i) / N : tMin * pow(len / tMin, (float(i) - 1.0 + jitter) / (N - 1.0));
-    t1 = min(t1, len);
-    float dt = t1 - t0;
-    if (dt <= 0.0) continue;
-    float a = exp(-fogSigma(o + d * (t0 + dt * 0.5)) * dt);
-    S += T * (1.0 - a) * L;
-    T *= a;
-    t0 = t1;
-  }
-  return vec4(S, T);
+  return fvMarch(ro, d, tMax, jitter, uTop, uSteps, fogLight(d));
 }
 `;
 
 /* ---------- sky and sea ---------- */
 // This pass renders at half size into its own target; fog is soft, so nothing is lost.
-const BACK_FS = FOG + `
-uniform mat4 uCamWorld, uInvProj;
-uniform vec3 uZen, uDeep, uCamPos;
-uniform float uTime;
-uniform vec4 uFront, uFrontK;
-uniform vec2 uWindDir;
-varying vec2 vUv;
+const FARM_SKY = `
 // Sky: a dark overcast with a slow cloud base at 600 m; the horizon takes the colour of deep fog.
 vec3 sky(vec3 d) {
   float e = max(d.y, 0.0);
-  vec2 P = d.xz / (e + 0.03) * 600.0 - uDrift * 0.6;
+  vec2 P = (d.zx / (e + 0.03) * 600.0 - uDrift.yx * 0.6) * vec2(1.0, -1.0);
   float cl = fbm3(P / 2600.0) * 0.7 + fbm3(P / 900.0 + 9.0) * 0.3;
-  vec3 over = uZen * (0.55 + 0.95 * smoothstep(0.25, 0.8, cl));
+  vec3 over = mix(uZen, fogLight(d) * 0.8, smoothstep(0.34, 0.76, cl));
   // A bolt lights the cloud base from below; thick cloud glows most.
   over += uFlash * vec3(0.5, 0.58, 0.8) * (0.3 + cl) * exp(-acos(clamp(dot(d, uFlashDir), -1.0, 1.0)) / 0.5) * 1.6;
-  return mix(fogLight(d), over, smoothstep(0.0, 0.9, e));
+  return mix(fogLight(d), over, smoothstep(0.006, 0.096, e));
 }
-// Swell: five long waves that build with the wind.
-// Each wave fades once a pixel spans its length. Returns slope in xy, height in z.
-vec3 swell(vec2 p, float fp, float amp) {
-  vec3 g = vec3(0.0);
-  const vec3 W[5] = vec3[5](vec3(0.9, 0.42, 0.05), vec3(-0.5, 0.86, 0.08), vec3(0.2, 0.98, 0.13), vec3(0.95, -0.3, 0.21), vec3(-0.75, 0.66, 0.34));
-  for (int i = 0; i < 5; i++) {
-    vec2 dd = normalize(W[i].xy); float k = W[i].z;
-    float ph = dot(p, dd) * k - sqrt(9.81 * k) * uTime + float(i) * 1.7;
-    float a = amp / (1.0 + float(i) * 0.3) * clamp(1.0 - fp * k / 2.1, 0.0, 1.0);
-    g.xy += dd * cos(ph) * a;
-    g.z += sin(ph) * a / k;
-  }
-  return g;
-}
+`;
+const BACK_FS = FOG + 'uniform vec3 uZen;\n' + FARM_SKY + `
+uniform mat4 uCamWorld, uInvProj;
+uniform vec3 uCamPos;
+varying vec2 vUv;
 void main() {
   vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 d = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
-  vec3 ro = uCamPos;
-  vec3 c; float tMax = 30000.0;
-  if (d.y >= 0.0) c = sky(d);
-  else {
-    float t = ro.y / -d.y;
-    tMax = t;
-    vec3 p = ro + d * t;
-    // A gust front darkens and roughens the water as it passes: a cat's paw.
-    float sAlong = dot(p.xz, uWindDir), paw = 0.0;
-    for (int i = 0; i < 4; i++) paw += uFrontK[i] * exp(-pow((sAlong - uFront[i]) / 350.0, 2.0));
-    paw = min(paw, 1.5);
-    float fp = t / max(-d.y, 0.02) / 1500.0;
-    float amp = 0.012 + 0.0022 * uWind;
-    vec3 g = swell(p.xz, fp, amp * (1.0 + 1.6 * paw));
-    vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
-    vec3 r = reflect(d, n); r.y = abs(r.y);
-    float fr = 0.02 + 0.98 * pow(1.0 - max(dot(-d, n), 0.0), 5.0);
-    vec4 fr4 = fogMarch(p, r, 4000.0, 0.5);
-    c = mix(uDeep, sky(r) * fr4.a + fr4.rgb, fr * 0.8);
-    c *= 1.0 - 0.3 * min(paw, 1.0);
-    // Whitecaps: foam on steep crests once the wind passes 8 m/s.
-    float foam = smoothstep(8.0, 20.0, uWind) * smoothstep(0.55, 0.85, vnoise(p.xz * 0.08 + uTime * 0.3) + g.z * 1.5);
-    c += fogLight(vec3(0.0, 1.0, 0.0)) * 1.2 * foam * clamp(1.0 - fp * 0.15, 0.0, 1.0);
-  }
-  vec4 f = fogMarch(ro, d, tMax, hash12(gl_FragCoord.xy));
-  gl_FragColor = vec4(c * f.a + f.rgb, 1.0);
+  if (d.y <= 0.0) { gl_FragColor = vec4(fogLight(d), 1.0); return; }
+  vec4 f = fogMarch(uCamPos, d, 30000.0, hash12(gl_FragCoord.xy));
+  gl_FragColor = vec4(sky(d) * f.a + f.rgb, 1.0);
 }`;
 
 /* ---------- turbines ---------- */
-// Parts: 0 tower, 1 nacelle, 2 blade.
+// Parts: 0 tower, 1 nacelle, 2 blade, 3 steel, 4 hatch.
 const TURB_VS = `
 attribute float aPart;
 attribute float aBlade;
@@ -338,6 +304,7 @@ varying vec3 vN;
 varying vec3 vBase;
 varying vec3 vLamp;
 varying float vRad;
+varying float vPart;
 // The rotor turns about the hub axis, which runs along local z.
 const vec2 HUB = vec2(0.0, 112.0);
 uniform float uYaw;
@@ -345,7 +312,8 @@ vec3 yaw(vec3 v) { float c = cos(uYaw), s = sin(uYaw); return vec3(c * v.x + s *
 void main() {
   vec3 p = position, n = normal;
   vRad = -1.0;
-  if (aPart > 1.5) {
+  vPart = aPart;
+  if (aPart == 2.0) {
     // Pitch turns each blade about its own long axis.
     float ba = aBlade * 2.0943951;
     vec2 tdir = vec2(cos(ba), sin(ba)), rdir = vec2(-sin(ba), cos(ba));
@@ -354,7 +322,8 @@ void main() {
     vRad = radial / 80.0;
     // e is the offset across the blade's thickness, out of the rotor plane.
     float e = p.z - 6.6;
-    float cp = cos(aPitch), sp = sin(aPitch);
+    float twist = aPitch + 0.28 * (1.0 - vRad) * (1.0 - vRad);
+    float cp = cos(twist), sp = sin(twist);
     q = rdir * radial + tdir * (chord * cp - e * sp);
     p.z = 6.6 + chord * sp + e * cp;
     // The airfoil normal turns with the blade: chord and face parts mix.
@@ -382,6 +351,7 @@ varying vec3 vN;
 varying vec3 vBase;
 varying vec3 vLamp;
 varying float vRad;
+varying float vPart;
 void main() {
   vec3 d = normalize(vW - cameraPosition);
   float t = length(vW - cameraPosition);
@@ -390,11 +360,15 @@ void main() {
   // Blade tips carry a dark red band; the tower foot is a muted yellow.
   vec3 paint = uPaint;
   if (vRad > 0.86) paint = vec3(0.32, 0.05, 0.04);
-  else if (vRad < -0.5 && vW.y < 16.0) paint = vec3(0.36, 0.3, 0.08);
+  else if (vW.y < 16.0) paint = vec3(0.62, 0.31, 0.045);
+  if (vPart > 2.5) paint *= 0.24;
   // Dark shapes against the fog: overcast light from above, the dark sea below.
   float up = n.y * 0.5 + 0.5;
   vec3 amb = mix(uFog * 0.35, uFog * 0.8 + uZen * 1.2, up) + uFlash * vec3(0.5, 0.58, 0.78) * 0.25 * up;
   vec3 c = paint * (amb + uSun * 0.35 * max(dot(n, uSD), 0.0));
+  // Wet edges pick up the backlit sky.
+  float edge = 1.0 - max(0.0, dot(n, -d));
+  c += uSun * edge * edge * (0.13 + 0.22 * up);
   // A soft sheen where the paint faces the low glow.
   vec3 h = normalize(uSD - d);
   c += uSun * 0.25 * pow(max(dot(n, h), 0.0), 24.0);
@@ -404,7 +378,10 @@ void main() {
   c += uRed * uBlink * 6.0 * max(dot(n, normalize(toL)), 0.15) / (dl2 + 6.0);
   // The steady tower lamps light a red band round the tower at 62 m.
   float dy = vW.y - 62.0, rr = length(vW.xz - vBase.xz) - 3.3;
-  c += uRed * 0.5 / (dy * dy + rr * rr * 4.0 + 2.5);
+  c += uRed * 0.8 / (dy * dy + rr * rr * 4.0 + 2.5);
+  // A shielded service light falls across the landing.
+  vec3 access = vW - vBase - vec3(-3.76, 14.0, -1.37);
+  c += vec3(1.0, 0.43, 0.09) * (vPart > 3.5 ? 1.9 : 0.42 / (1.0 + dot(access, access)));
   vec4 f = fogMarch(cameraPosition, d, t, hash12(gl_FragCoord.xy));
   gl_FragColor = vec4(c * f.a + f.rgb, 1.0);
 }`;
@@ -430,7 +407,7 @@ function turbineGeometry() {
     quad([Math.cos(a0) * R0, 0, Math.sin(a0) * R0], [Math.cos(a0) * R1, H, Math.sin(a0) * R1],
       [Math.cos(a1) * R1, H, Math.sin(a1) * R1], [Math.cos(a1) * R0, 0, Math.sin(a1) * R0], [n0, n0, n1, n1], 0);
   }
-  // Nacelle: a box from the tower top to the hub.
+  // Fixed fittings share the tower draw.
   const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, k: number) => {
     quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], k);
     quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], k);
@@ -439,7 +416,43 @@ function turbineGeometry() {
     quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], k);
     quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], k);
   };
-  box(-2.4, 2.4, 109, 115, -9, 5, 1);
+  function collar(y: number, radius: number, thickness: number, inner: number) {
+    const at = (i: number, r: number, h: number): Vec3 => [r * Math.cos(i * Math.PI / 12), h, r * Math.sin(i * Math.PI / 12)];
+    for (let i = 0; i < 24; i++) {
+      const a = at(i, radius, y), b = at(i + 1, radius, y);
+      const c = at(i + 1, radius, y + thickness), d = at(i, radius, y + thickness);
+      quad(a, b, c, d, at(i + 0.5, 1, 0), 3);
+      quad(d, c, at(i + 1, inner, y + thickness), at(i, inner, y + thickness), [0, 1, 0], 3);
+    }
+  }
+  collar(11.4, 6.25, 0.65, 3.3);
+  collar(13.25, 6.18, 0.13, 6.04);
+  for (let i = 0; i < 16; i++) {
+    const x = 6.12 * Math.cos(i * Math.PI / 8), z = 6.12 * Math.sin(i * Math.PI / 8);
+    box(x - 0.07, x + 0.07, 12, 13.3, z - 0.07, z + 0.07, 3);
+  }
+  // Two fenders bracket the ladder up from the crew boat.
+  for (const side of [-1, 1]) {
+    const x = side * 1.45;
+    box(x - 0.23, x + 0.23, 0, 11.5, 4.95, 5.48, 3);
+    for (const y of [2, 6, 10]) box(x - 0.17, x + 0.17, y, y + 0.28, 2.9, 5.1, 3);
+    box(side * 0.46 - 0.08, side * 0.46 + 0.08, 0, 12, 4.5, 4.66, 3);
+  }
+  for (let y = 0.5; y < 11.5; y += 0.44) box(-0.46, 0.46, y, y + 0.09, 4.55, 4.65, 3);
+  box(-0.72, 0.72, 12, 14.55, 3.25, 3.55, 3);
+  box(-0.66, 0.66, 14.55, 14.84, 3.4, 3.92, 4);
+  for (const y of [16, 39, 61.6, 86, 108]) {
+    const r = R0 + (R1 - R0) * y / H;
+    collar(y, r + (y === 61.6 ? 0.72 : 0.12), y === 108 ? 1 : 0.21, r - 0.05);
+  }
+  box(-2.45, 2.45, 109.6, 114.6, -9.4, 5, 1);
+  box(-2.05, 2.05, 109, 115, -8.6, 4.6, 1);
+  box(-2.3, 2.3, 110.1, 114, -10.25, -9.4, 3);
+  box(-1.8, 1.8, 115, 115.75, -2, 2, 3);
+  // Anemometer mast and crossarm above the cooling grille.
+  box(-0.12, 0.12, 114.7, 118.3, -8.2, -7.96, 3);
+  box(-1.45, 1.45, 117.8, 118, -8.2, -7.96, 3);
+  for (const x of [-1.3, 1.3]) box(x - 0.14, x + 0.14, 118, 118.7, -8.22, -7.96, 3);
   box(-1.6, 1.6, 110.4, 113.6, 5, 7.5, 1);
   // Spinner: a blunt cone on the hub, facing the wind.
   for (let i = 0; i < 16; i++) {
@@ -458,7 +471,9 @@ function turbineGeometry() {
     const nm = (u: number, side: number): Vec3 => { const l = Math.hypot(0.7 * u, 1); return [ca * 0.7 * u / l, sa * 0.7 * u / l, side / l]; };
     const tdir: Vec3 = [ca, sa, 0];
     // Stations from root to tip: radius, leading chord, trailing chord, thickness.
-    const ST = [[1.5, 1.6, -1.6, 1.9], [L * 0.22, 3.4, -1.36, 1.1], [L * 0.6, 2.2, -0.7, 0.55], [L, 2.3, 1.3, 0.22]];
+    const ST = [[1.5, 1.5, -1.5, 2.85], [5, 1.55, -1.55, 2.8], [10, 2.45, -1.62, 2.05],
+      [17, 3.32, -1.48, 1.32], [23, 3.22, -1.33, 1.05], [36, 2.64, -0.97, 0.74],
+      [51, 2.19, -0.42, 0.49], [65, 2.07, 0.3, 0.31], [76, 2.26, 1.18, 0.19], [L, 2.73, 2.14, 0.12]];
     for (let k = 0; k < ST.length - 1; k++) {
       const [r0, l0, t0, h0] = ST[k], [r1, l1, t1, h1] = ST[k + 1];
       for (const side of [1, -1]) {
@@ -506,12 +521,12 @@ void main() {
   vec4 f = fogMarch(cameraPosition, d, length(position - cameraPosition), 0.5);
   vT = f.a; vTau = -log(max(f.a, 1e-4));
   // The nacelle lamps flash together; the tower lamps burn steady.
-  vOn = aKind > 0.5 ? 0.7 : uBlink;
-  float lamp = aKind > 0.5 ? 1.2 : 2.2;
-  float core = max(1.6, lamp * uFocal / t);
-  // The glow: the lamp lights the fog round it, about 60 m out.
-  vSig = fogSigma(position) * 900.0;
-  if (uHalo > 1.5) gl_PointSize = clamp(60.0 * uFocal / t, 6.0, 360.0);
+  vOn = aKind > 0.5 ? 0.39 : uBlink;
+  float lamp = aKind > 0.5 ? 0.95 : 1.55;
+  float core = max(2.8, lamp * uFocal / t);
+  // The lamp lights a patch of fog 45 m across.
+  vSig = fvSigma(position) * 900.0;
+  if (uHalo > 1.5) gl_PointSize = clamp(45.0 * uFocal / t, 6.0, 360.0);
   else gl_PointSize = uHalo > 0.5 ? min(core * (3.0 + 6.0 * min(vTau, 2.5)), 160.0) : core * 2.0;
 }`;
 const LIGHT_FS = `
@@ -536,7 +551,7 @@ void main() {
   // Both sprites fall to zero at the rim, so no edge shows.
   float edge = (1.0 - r2) * (1.0 - r2);
   float k = uHalo > 1.5
-    ? exp(-r2 * 3.0) * edge * 0.6 * clamp(0.3 + vSig, 0.0, 2.5) * vT * (1.0 + uRain * 1.8 * glints(q))
+    ? exp(-r2 * 3.0) * edge * 0.52 * clamp(0.42 + vSig, 0.0, 2.5) * vT * (1.0 + uRain * 1.8 * glints(q))
     : uHalo > 0.5
     ? exp(-r2 * 2.5) * edge * 0.9 * min(vTau, 2.5) * vT
     : exp(-r2 * 9.0) * edge * 12.0 * vT;
@@ -574,18 +589,19 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(10, 1, 5, 40000);
 camera.rotation.order = 'YXZ';
 
-// Sky, sea and fog render at half size, then stretch under the farm.
-const bgRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
-const bgScene = new THREE.Scene(), bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+// The sky and sea share a smaller target. Its depth hides tower feet behind the crests.
+const bgRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(2, 2) });
+const bgScene = new THREE.Scene();
 const QUAD_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const bgMat = new THREE.ShaderMaterial({ uniforms: { ...U, uCamPos: { value: new THREE.Vector3() } }, vertexShader: QUAD_VS, fragmentShader: BACK_FS, depthTest: false, depthWrite: false });
 const bgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
-bgQuad.frustumCulled = false;
+bgQuad.frustumCulled = false; bgQuad.renderOrder = -10;
 bgScene.add(bgQuad);
 const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tBg: { value: bgRT.texture } }, depthTest: false, depthWrite: false,
+  uniforms: { tBg: { value: bgRT.texture }, tSeaDepth: { value: bgRT.depthTexture } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-  fragmentShader: 'uniform sampler2D tBg; varying vec2 vUv; void main() { gl_FragColor = texture2D(tBg, vUv); }',
+  fragmentShader: `uniform sampler2D tBg, tSeaDepth; varying vec2 vUv;
+    void main() { gl_FragColor = texture2D(tBg, vUv); gl_FragDepth = texture2D(tSeaDepth, vUv).r; }`,
 }));
 back.frustumCulled = false; back.renderOrder = -10;
 scene.add(back);
@@ -607,15 +623,16 @@ scene.add(turbines);
 /* ---------- fog wakes ---------- */
 // In moderate wind each rotor sheds three helices of condensed fog downwind.
 // Each helix is a torn, wandering band; it widens and fades downwind.
-const WAKE_L = 700, WAKE_SEG = 120;
+const wakeConv = () => 3 * Math.max(windNow(), 3);
+const trail = createTrail(farm, wakeConv());
+const wakeMap = new THREE.DataTexture(trail.samples, WAKE_SEG + 1, farm.length, THREE.RGFormat, THREE.FloatType);
+wakeMap.needsUpdate = true;
 const WAKE_VS = FOG + `
 attribute vec2 aUv;
 attribute float aHelix;
 attribute vec3 aBase;
-attribute float aSpin;
-attribute float aOn;
-attribute float aOm;
-uniform float uYaw, uTime, uConv, uAdv;
+uniform highp sampler2D uTrail;
+uniform float uYaw, uTime, uAdv;
 varying vec2 vUv2;
 varying float vK;
 varying vec3 vL;
@@ -631,14 +648,15 @@ void main() {
   float m = s - uAdv;
   // Turbulence bends the coil: the radius swells and shrinks downwind.
   float wob = fbm3(vec2(m * 3.0 + seed, tt)) - 0.5;
-  float r = 78.0 * (1.0 + 0.55 * s) * (1.0 + 0.7 * s * wob);
+  float r = 80.0 * (1.0 + 0.34 * s) * (1.0 + 0.7 * s * wob);
   // Each helix leaves a blade tip; downwind it holds the angle that blade had earlier.
-  float th = aSpin + 1.5707963 + aHelix * 2.0943951 - aOm * s * ${WAKE_L}.0 / uConv + 2.4 * s * (fbm3(vec2(m * 2.0 + seed + 9.0, tt)) - 0.5);
-  vec3 p = vec3(r * cos(th), 112.0 + r * sin(th) * (1.0 - 0.25 * s), -12.0 - s * ${WAKE_L}.0);
+  vec2 emitted = texelFetch(uTrail, ivec2(int(s * ${WAKE_SEG}.0 + 0.5), gl_InstanceID), 0).rg;
+  float th = emitted.x + 1.54 + aHelix * 2.0943951 + 2.4 * s * (fbm3(vec2(m * 2.0 + seed + 9.0, tt)) - 0.5);
+  vec3 p = vec3(r * cos(th), 112.0 + r * sin(th) * (1.0 - 0.25 * s), 6.6 - s * ${WAKE_L}.0);
   // The wake centre meanders away from the rotor axis.
   p.xy += vec2(fbm3(vec2(m * 1.5 + seed, tt)) - 0.5, 0.6 * (fbm3(vec2(m * 1.5 + seed + 5.0, tt)) - 0.5)) * 220.0 * s;
   // The band spans out and along, so end-on it reads as a smear, not a line.
-  p.xy += vec2(cos(th), sin(th)) * (w - 0.5) * (18.0 + 70.0 * s);
+  p.xy += vec2(cos(th), sin(th)) * (w - 0.5) * (5.0 + 55.0 * sqrt(s));
   p.z += (w - 0.5) * (10.0 + 30.0 * s);
   // It sags a little and drifts with the fog.
   p.y -= s * s * 18.0;
@@ -647,7 +665,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   vec3 d = normalize(wp - cameraPosition);
   vec4 f = fogMarch(cameraPosition, d, length(wp - cameraPosition), 0.5);
-  vK = aOn * f.a;
+  vK = emitted.y * f.a;
   vL = fogLight(d);
   // Near the hub the coil passes the lamp and takes its red.
   vRed = exp(-s * 10.0);
@@ -666,8 +684,8 @@ varying vec2 vSeed;
 void main() {
   float s = vUv2.x, w = vUv2.y;
   // Soft across the band, faded in near the rotor and out downwind.
-  float across = smoothstep(0.0, 0.35, w) * smoothstep(1.0, 0.65, w);
-  float along = smoothstep(0.0, 0.06, s) * (1.0 - smoothstep(0.35, 1.0, s));
+  float across = smoothstep(0.0, 0.46, w) * (1.0 - smoothstep(0.54, 1.0, w));
+  float along = smoothstep(0.0, 0.018, s) * (1.0 - smoothstep(0.09, 0.82, s));
   // The coil breaks into puffs that drift downwind.
   // Puffs and tears ride the air at the coil's own speed.
   float m = s - uAdv;
@@ -675,7 +693,8 @@ void main() {
   float puff = smoothstep(0.45, 0.85, n) * (0.6 + 0.4 * fbm3(vec2(m * 5.0 + vSeed.x, w + uTime * 0.1)));
   // Long tears leave only shreds of each turn.
   puff *= smoothstep(0.42, 0.66, fbm3(vec2(m * 9.0 + vSeed.x * 1.3, uTime * 0.08 + vSeed.y)));
-  float a = across * along * puff * vK * uWakes;
+  float wisps = fbm3(vec2(m * 46.0 + vSeed.x, w * 7.0 + uTime * 0.16));
+  float a = across * along * (puff * wisps + 0.065 * exp(-s * 14.0)) * vK * uWakes;
   if (a < 0.002) discard;
   vec3 c = vL * 2.6 + uRed * vRed * 0.15 * (0.4 + 0.6 * uBlink);
   gl_FragColor = vec4(c * a, 1.0);
@@ -695,36 +714,22 @@ const wakes = (() => {
   g.setIndex(I);
   g.instanceCount = farm.length;
   g.setAttribute('aBase', new THREE.InstancedBufferAttribute(new Float32Array(farm.flatMap(t => [t.x, 0, t.z])), 3));
-  const spin = new THREE.InstancedBufferAttribute(new Float32Array(farm.length), 1), on = new THREE.InstancedBufferAttribute(new Float32Array(farm.length), 1);
-  const om = new THREE.InstancedBufferAttribute(new Float32Array(farm.length), 1);
-  spin.setUsage(THREE.DynamicDrawUsage); on.setUsage(THREE.DynamicDrawUsage); om.setUsage(THREE.DynamicDrawUsage);
-  g.setAttribute('aSpin', spin); g.setAttribute('aOn', on); g.setAttribute('aOm', om);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { ...U, uYaw: { value: YAW }, uWakes: { value: 0 }, uConv: { value: 27 }, uAdv: { value: 0 } }, vertexShader: WAKE_VS, fragmentShader: WAKE_FS,
+    uniforms: { ...U, uYaw: { value: YAW }, uWakes: { value: 0 }, uTrail: { value: wakeMap }, uAdv: { value: 0 } }, vertexShader: WAKE_VS, fragmentShader: WAKE_FS,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   }));
   m.frustumCulled = false; m.renderOrder = 3;
   scene.add(m);
-  return { m, spin, on, om, adv: 0 };
+  return { m, adv: 0 };
 })();
 
-// The coil travels downwind three times faster than the wind, for a readable pitch.
-const wakeConv = () => 3 * Math.max(windNow(), 3);
 function pushRotors() {
   farm.forEach((t, i) => {
     angAttr.array[i] = t.ang; pitchAttr.array[i] = t.pitch;
-    // The coil turns with its rotor and fades as the rotor slows or stops.
-    wakes.spin.array[i] = t.ang;
-    wakes.on.array[i] = clamp(t.omega / OMAX) * (t.feathered ? 0 : 1);
-    wakes.om.array[i] = t.omega * (reduce ? 0.3 : 1);
   });
   angAttr.needsUpdate = true; pitchAttr.needsUpdate = true;
-  wakes.spin.needsUpdate = true; wakes.on.needsUpdate = true; wakes.om.needsUpdate = true;
-  wakes.m.material.uniforms.uConv.value = wakeConv();
   wakes.m.material.uniforms.uAdv.value = wakes.adv;
-  // Wakes form in moderate wind only, in fog; strong wind tears them apart.
-  const w = windNow();
-  wakes.m.material.uniforms.uWakes.value = 0.9 * smooth(4, 7, w) * (1 - smooth(12, 16, w)) * U.uFogK.value * (opts.fog === 'light' ? 1.15 : 1) * TUNE.wakes;
+  wakes.m.material.uniforms.uWakes.value = 0.62 * U.uFogK.value * TUNE.wakes;
 }
 
 const lightGeo = lightGeometry();
@@ -740,69 +745,91 @@ for (const halo of [0, 1, 2]) {
   scene.add(pts);
 }
 
-// Each lamp lays a broken red streak on the water below it.
-// A screen quad sits on the lamp's mirror point and stretches with the waves.
-const REFL_VS = FOG + `
-attribute vec2 aCorner;
-attribute float aKind;
-uniform float uFocal, uBlink, uTime;
-uniform vec2 uRes;
-varying vec2 vC;
-varying float vK;
-varying float vSeed;
-void main() {
-  vec3 L = position, M = vec3(L.x, -L.y, L.z);
-  vec4 clip = projectionMatrix * viewMatrix * vec4(M, 1.0);
-  float t = clip.w;
-  vec3 sea = vec3(L.x, 0.0, L.z);
-  vec4 f = fogMarch(cameraPosition, normalize(sea - cameraPosition), length(sea - cameraPosition), 0.5);
-  vec4 fl = fogMarch(sea, normalize(L - sea), L.y, 0.5);
-  vK = f.a * sqrt(fl.a) * (aKind > 0.5 ? 0.6 : uBlink);
-  // The streak is as wide as the lamp, and longer in a rough sea.
-  float lamp = max(1.4, (aKind > 0.5 ? 1.2 : 2.2) * uFocal / max(t, 1.0));
-  float halfH = L.y * uFocal / max(t, 1.0) * (0.18 + 0.025 * uWind);
-  clip.xy += aCorner * vec2(lamp * 1.8, halfH) * 2.0 / uRes * clip.w;
-  gl_Position = t < 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : clip;
-  vC = aCorner;
-  vSeed = fract(L.x * 0.0137 + L.z * 0.0071) * 40.0;
-}`;
-const REFL_FS = FOG + `
-uniform vec3 uRed;
-uniform float uTime;
-varying vec2 vC;
-varying float vK;
-varying float vSeed;
-void main() {
-  float x = vC.x, y = vC.y;
-  float core = exp(-x * x * 5.0) * (1.0 - y * y);
-  // Ripples break the streak into flickering bars.
-  float bars = smoothstep(0.35, 0.85, vnoise(vec2(y * 16.0 + vSeed, uTime * 1.3 + vSeed)));
-  float k = core * (0.25 + 0.75 * bars) * 1.6 * vK;
-  if (k < 0.0005) discard;
-  gl_FragColor = vec4(uRed * k, 1.0);
-}`;
-{
-  const src = lightGeo.attributes.position.array as Float32Array, kinds = lightGeo.attributes.aKind.array as Float32Array, n = kinds.length;
-  const P = new Float32Array(n * 12), C = new Float32Array(n * 8), Kd = new Float32Array(n * 4), I: number[] = [];
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  for (let i = 0; i < n; i++) for (let v = 0; v < 4; v++) {
-    const o = i * 4 + v;
-    P.set(src.slice(i * 3, i * 3 + 3), o * 3);
-    C.set(corners[v], o * 2);
-    Kd[o] = kinds[i];
-    if (v === 0) I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+/* ---------- Water card: Sea ---------- */
+// Weather sets the top of the wind slider. A held storm rises to the same sea.
+const seaWeather = (wind: number) => water.weather * smooth(0, 30, wind) ** 0.6;
+const sea = createWaterscape(renderer, {
+  fine: true,
+  sky: { uniforms: makeSeaSkyUniforms(), fn: FOG_VOLUME + `
+    uniform vec3 uSFlamePos[2], uSFlameCol[2];
+    uniform vec3 uSD, uFog, uSun, uFlashDir;
+    uniform vec2 uDrift;
+    uniform float uFlash, uFogK;
+    float sheet(float h) { return exp(-h * h); }
+    float fvSigma(vec3 p) { return fvSea(p, uDrift) * 0.54 * uFogK; }
+    vec3 fogLight(vec3 d) { return fvLight(d, uSD, uFog, uSun, uFlashDir, uFlash); }
+    vec3 skyColor(vec3 d, int octaves) {
+      return mix(fogLight(d), uZen, smoothstep(0.01, 0.14, d.y)) * 0.72;
+    }` },
+  host: {
+    raw: true,
+    uniforms: {
+      uFocal: U.uFocal, uZen: U.uZen, uSun: U.uSun, uSD: U.uSD, uFlash: U.uFlash, uFlashDir: U.uFlashDir,
+      uFog: U.uFog, uFogK: U.uFogK, uDrift: U.uDrift,
+      uWindDir: U.uWindDir, uFront: U.uFront, uFrontK: U.uFrontK,
+      uBeacon: U.uRed, uBlink: U.uBlink,
+      uTowers: { value: farm.slice(0, PLACED.length).map(t => new THREE.Vector2(t.x, t.z)) },
+    },
+    decl: `
+      uniform vec2 uTowers[${PLACED.length}], uWindDir;
+      uniform vec4 uFront, uFrontK;
+      uniform vec3 uBeacon;
+      uniform float uBlink;`,
+    mirror: `
+      vec3 seaMirror(vec3 r, float rough, vec3 sk) {
+        // A gust scuffs the reflection as it travels through the rows.
+        float along = dot(vW.xz, uWindDir), paw = 0.0;
+        for (int i = 0; i < 4; i++) paw += uFrontK[i] * sheet((along - uFront[i]) / 190.0);
+        sk *= 1.0 - 0.56 * min(paw, 1.0);
+        // Each facet catches the tower lights at 62 m and the beacon at 116 m.
+        float red = 0.0;
+        for (int i = 0; i < ${PLACED.length}; i++) {
+          vec2 to = uTowers[i] - vW.xz;
+          float dist = max(length(to), 1.0);
+          vec2 delta = normalize(r.xz) - to / dist;
+          float width = 0.004 + 0.005 * rough;
+          float glint = exp(-dot(delta, delta) / (width * width));
+          float h = r.y * dist + vW.y;
+          red += glint * (0.45 * sheet((h - 62.0) / 33.0) + uBlink * sheet((h - 116.0) / 44.0))
+            * exp(-dist * (0.00045 + 0.00048 * uFogK));
+        }
+        return sk + uBeacon * red * 1.45;
+      }`,
+    fog: `
+      vec3 seaFog(vec3 col, float dist, vec3 d) {
+        float tau = dist * fvSigma((cameraPosition + vW) * 0.5);
+        return mix(fogLight(d), col, exp(-tau));
+      }`,
+  },
+  look(u) {
+    u.uBand.value.copy(U.uFog.value);
+    u.uKeyDir.value.copy(U.uSD.value);
+    u.uKey.value.copy(U.uSun.value).multiplyScalar(0.48 + U.uFlash.value);
+    u.uDeep.value.copy(U.uDeep.value).multiplyScalar(water.deep);
+    u.uScatter.value.set(0.001, 0.009, 0.016);
+    u.uFoamCol.value.set(0.12, 0.17, 0.23).multiplyScalar(1 + U.uFlash.value);
+  },
+});
+bgScene.add(sea.group);
+let lastWeather = -1, lastSeaTime = 0;
+function runSea() {
+  // The same spectrum drives wave faces, foam and spray. Keep its phases through a squall.
+  const weather = seaWeather(windNow());
+  const settled = storm.k === 0 || storm.k === 1;
+  if (seaDirty || Math.abs(weather - lastWeather) >= 0.012 || (settled && weather !== lastWeather)) {
+    sea.set({
+      weather, square: true, curve: !!water.curve, lulls: !!water.lulls,
+      waves: water.waves, chop: water.seaChop, lean: water.lean, foam: water.foam,
+      foamCrest: water.foamCrest, foamLull: water.foamLull, foamLod: water.foamLod,
+      foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, water[`fp_${k}`]])),
+    });
+    lastWeather = weather;
+    seaDirty = false;
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-  g.setAttribute('aCorner', new THREE.BufferAttribute(C, 2));
-  g.setAttribute('aKind', new THREE.BufferAttribute(Kd, 1));
-  g.setIndex(I);
-  const refl = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: U, vertexShader: REFL_VS, fragmentShader: REFL_FS,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  refl.frustumCulled = false; refl.renderOrder = 4;
-  scene.add(refl);
+  const spray = !!water.spray && !reduce && rung < 2 && weather > 0.55;
+  if (spray !== sea.layersOn.spray) sea.layers({ spray });
+  sea.step((simT - lastSeaTime) * 0.65, camera);
+  lastSeaTime = simT;
 }
 
 
@@ -814,7 +841,8 @@ let sceneRT = null as unknown as THREE.WebGLRenderTarget;
 function makeSceneRT(w: number, h: number) {
   sceneRT?.depthTexture?.dispose();
   sceneRT?.dispose();
-  sceneRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h) });
+  sceneRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h),
+    generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 }
 makeSceneRT(2, 2);
 const composer = new EffectComposer(renderer);
@@ -848,7 +876,7 @@ float pulse(vec2 uv) {
   for (int i = 0; i < 8; i++) {
     vec4 h = uHits[i];
     vec2 d = (uv - h.xy) * vec2(uRes.x / uRes.y, 1.0);
-    p += h.w * exp(-dot(d, d) / (h.z * h.z));
+    p += h.w * exp(-dot(d, d) / max(h.z * h.z, 1e-6));
   }
   return min(p, 1.0);
 }
@@ -858,17 +886,24 @@ float dist(vec2 uv) {
   return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
 }
 // The blur radius in pixels: zero at the focus, the full aperture at infinity.
-float coc(float d) { return min(uAperture * abs(1.0 - uFocus / max(d, 1.0)), uAperture * 1.6); }
+float coc(float d) {
+  // Keep the nearby wave faces legible on the long lens.
+  float limit = d < uFocus ? 0.19 : 1.0;
+  return uAperture * min(abs(1.0 - uFocus / max(d, 1.0)), limit);
+}
 float P;
 // A strike swells the blur nearby, so the discs there open and pulse.
 float cocP(float d) { return coc(d) * (1.0 + 1.8 * P) + P * uAperture * 0.35; }
 void main() {
-  vec3 c0 = texture2D(tScene, vUv).rgb;
+  vec3 c0 = textureLod(tScene, vUv, 0.0).rgb;
+  if (uAperture == 0.0) { gl_FragColor = vec4(c0, 1.0); return; }
   P = pulse(vUv);
   float r = cocP(dist(vUv));
   if (r < 0.6) { gl_FragColor = vec4(c0, 1.0); return; }
   // Interleaved gradient noise turns the disc per pixel.
   float rot = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  // Match the filter footprint to the gap between taps.
+  float lod = max(0.0, log2(r * 0.42));
   vec3 acc = c0; float wsum = 1.0;
   for (int k = 0; k < 28; k++) {
     float rk = sqrt((float(k) + 0.5) / 28.0), a = float(k) * 2.39996 + rot;
@@ -878,7 +913,7 @@ void main() {
     dir.x *= uOval;
     vec2 o = dir * r / uRes;
     vec2 uv = vUv + o;
-    vec3 col = texture2D(tScene, uv).rgb;
+    vec3 col = textureLod(tScene, uv, lod).rgb;
     // A sharp object in front keeps its edge: a tap counts only if its own blur reaches here.
     float reach = smoothstep(0.0, 1.0, cocP(dist(uv)) - rk * r + 1.0);
     float hot = max(max(col.r, max(col.g, col.b)) - uLampT, 0.0);
@@ -945,7 +980,7 @@ void main() {
   c *= vec3(0.86, 0.98, 1.18);
   c = clamp(ACES_OUT * rrtOdt(ACES_IN * c), 0.0, 1.0);
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
-  c *= 1.0 - 0.4 * dot(q, q);
+  c *= max(0.35, 1.0 - 0.4 * dot(q, q));
   c = pow(c, vec3(1.0 / 2.2));
   // Split tone: shadows lean blue, a little contrast in the mids.
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -967,39 +1002,41 @@ const aim = (pos: Vec3, [x, z]: [number, number]) => Math.atan2(-(x - pos[0]), -
 const SHOTS: Record<string, (W: number, H: number, tall: number) => Shot> = {
   // Rows: a long telephoto down one row; the near rotors loom.
   Rows: (W, H, tall) => {
-    const f = W * 5.9 * (1 - tall) + H * 5.2 * tall;
-    const hor = 0.74 - 0.12 * tall;
-    return { pos: [0, 10, 0], yaw: -0.012 * tall, pitch: Math.atan((hor - 0.5) * H / f), f, exp: 1.8 };
+    const f = H * lerp(5.85, 4.95, tall);
+    const hor = 0.69 - 0.06 * tall;
+    const yaw = -Math.PI / 2 + Math.max(0, Math.atan(-NEAR.z / NEAR_D) - Math.atan(0.27 * W / f));
+    return { pos: [0, 8, 0], yaw, pitch: Math.atan((hor - 0.5) * H / f), f, exp: 1.8 };
   },
   // Foot: on the water in front of one rotor, looking up into it.
   Foot: (W, H, tall) => {
-    const { x, z } = NEAR, pos: Vec3 = [x - 25, 6, z + 125];
+    const { x, z } = NEAR, pos: Vec3 = [x - 125, 6, z - 25];
     const f = H * (0.72 - 0.22 * tall);
     return { pos, yaw: aim(pos, [x, z]) - 0.32 * (1 - tall) - 0.1, pitch: 0.5, f, exp: 2.6 };
   },
   // Above: high and oblique over the farm; fog banks lie between the rows.
   Above: (W, H, tall) => {
-    const pos: Vec3 = [1400, 420, -600];
+    const pos: Vec3 = [600, 420, 1400];
     const f = W * 2.0 * (1 - tall) + H * 1.5 * tall;
     return { pos, yaw: aim(pos, CENTRE), pitch: -0.2, f, exp: 3.4 };
   },
   // Across: a boat off the farm's right side, looking left across it.
   Across: (W, H, tall) => {
-    const pos: Vec3 = [950, 9, -3600];
-    const f = W * 1.7 * (1 - tall) + H * 2.6 * tall;
-    return { pos, yaw: aim(pos, [-900, -8200]), pitch: Math.atan((0.2 - 0.12 * tall) * H / f), f, exp: 2.2 };
+    const pos: Vec3 = [lerp(920, 510, tall), 7, lerp(425, 46, tall)];
+    const f = H * lerp(1.95, 1.82, tall);
+    const yaw = aim(pos, [NEAR.x, NEAR.z]) - Math.atan(Math.min(0.205, 0.22 * W / f));
+    return { pos, yaw, pitch: Math.atan(0.135 * H / f), f, exp: 2.15 };
   },
   // Hub: on top of the near nacelle, looking out at eye level with the lamps.
   Hub: (W, H, tall) => {
-    const { x, z } = NEAR, pos: Vec3 = [x + 40, 119, z - 10];
+    const { x, z } = NEAR, pos: Vec3 = [x + 10, 119, z + 40];
     const f = W * 4.2 * (1 - tall) + H * 3.4 * tall;
-    return { pos, yaw: aim(pos, [x + 300, z - 6000]), pitch: -0.012, f, exp: 1.8 };
+    return { pos, yaw: aim(pos, [x + 6000, z + 300]), pitch: -0.012, f, exp: 1.8 };
   },
   // Grid: off the farm's side, looking through it on a long lens.
   Grid: (W, H, tall) => {
-    const pos: Vec3 = [2600, 22, -5200];
+    const pos: Vec3 = [5200, 22, 2600];
     const f = W * 3.2 * (1 - tall) + H * 2.8 * tall;
-    return { pos, yaw: aim(pos, [-1600, -7600]), pitch: Math.atan(0.2 * H / f), f, exp: 2 };
+    return { pos, yaw: aim(pos, [7600, -1600]), pitch: Math.atan(0.2 * H / f), f, exp: 2 };
   },
 };
 
@@ -1015,8 +1052,7 @@ function resize() {
   composer.setPixelRatio(dpr);
   composer.setSize(w, h);
   W = Math.round(w * dpr); H = Math.round(h * dpr);
-  // The fog pass runs at half size, or a quarter on the lowest rung.
-  const k = rung >= 2 ? 0.25 : 0.5;
+  const k = Math.min(rung >= 2 ? 0.4 : 0.65, Math.sqrt(660000 / (W * H)));
   bgRT.setSize(Math.max(2, Math.round(W * k)), Math.max(2, Math.round(H * k)));
   if (sceneRT.width !== W || sceneRT.height !== H) makeSceneRT(W, H);
   dofPass.uniforms.tScene.value = sceneRT.texture;
@@ -1035,7 +1071,7 @@ function aimCamera(breath = 0, shake: [number, number] = [0, 0], bob: Vec3 = [0,
   camera.aspect = W / H;
   camera.fov = 2 * Math.atan(H / 2 / shot.f) * 180 / Math.PI;
   camera.position.set(...shot.pos);
-  camera.position.y += breath * 0.6 + bob[0];
+  camera.position.y += breath * 0.6 + bob[0] + 4 * smooth(0.6, 0.92, seaWeather(windNow()));
   camera.rotation.set(shot.pitch + look.pitch + breath * 0.0006 + shake[1] + bob[1], shot.yaw + look.yaw + shake[0], bob[2]);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -1055,11 +1091,12 @@ function aimCamera(breath = 0, shake: [number, number] = [0, 0], bob: Vec3 = [0,
     if (Math.acos(clamp(cos, -1, 1)) < half) focus = Math.min(focus, d);
   }
   dofPass.uniforms.uFocus.value = (Number.isFinite(focus) ? focus : 1700) * TUNE.focus;
-  dofPass.uniforms.uAperture.value = H * 0.016 * TUNE.aperture;
+  // This pass also feeds the scene into the composer.
+  dofPass.uniforms.uAperture.value = rung >= 2 ? 0 : H * 0.016 * TUNE.aperture;
 }
 
 // Performance ladder: after 4 s, slow frames step quality down one rung.
-// Rung 1: pixel ratio 1. Rung 2: no bloom, quarter-size fog. Rung 3: fewer fog steps.
+// Rung 1: cap resolution. Rung 2: smaller sea, no lens blur, bloom or spray. Rung 3: fewer fog steps.
 let rung = 0, runT = 0, slowT = 0, avgDt = 1 / 60;
 function watchdog(dt: number) {
   runT += dt;
@@ -1069,8 +1106,7 @@ function watchdog(dt: number) {
   if (slowT < 2) return;
   slowT = 0; runT = 2; rung++;
   if (rung === 1) low = true;
-  if (rung === 2) { bloom.enabled = false; grade.uniforms.uStreak.value = 0; dofPass.enabled = false; }
-  if (rung === 3) U.uSteps.value = 10;
+  if (rung === 2) { bloom.enabled = false; grade.uniforms.uStreak.value = 0; }
   resize();
 }
 
@@ -1079,7 +1115,10 @@ let clock = 0, simT = 0, calm = 1, grainT = 0;
 const cut = { t: -1, next: -1 };
 function setFog() {
   // Wind thins the fog; Light halves it.
-  U.uFogK.value = (opts.fog === 'light' ? 0.5 : 1) * (1 - 0.55 * smooth(4, 18, windNow())) * TUNE.fog;
+  U.uFogK.value = (opts.fog === 'light' ? 0.5 : 1) * (1 - 0.55 * smooth(4, 18, windNow())) * TUNE.fog * fog.density;
+  U.uTop.value = fog.top;
+  U.uSteps.value = Math.min(rung >= 3 ? 10 : 16, fog.marchSteps);
+  U.uSun.value.set(...LOOK.sun).multiplyScalar(fog.sun);
 }
 function syncUniforms() {
   U.uTime.value = simT;
@@ -1095,7 +1134,7 @@ function syncUniforms() {
   grade.uniforms.uRain.value = smooth(0.25, 0.9, storm.k);
   U.uRain.value = grade.uniforms.uRain.value;
   grade.uniforms.uTimeR.value = clock;
-  U.uFlash.value = flash.k * (reduce ? 0.35 : 1);
+  U.uFlash.value = Math.max(flash.k, fog.flash) * (reduce ? 0.35 : 1);
   // Each strike flares in 50 ms, then fades over about half a second.
   const hv = dofPass.uniforms.uHits.value;
   for (let i = 0; i < 8; i++) {
@@ -1110,8 +1149,9 @@ function syncUniforms() {
 function draw() {
   syncUniforms();
   pushRotors();
+  runSea();
   renderer.setRenderTarget(bgRT);
-  renderer.render(bgScene, bgCam);
+  renderer.render(bgScene, camera);
   renderer.setRenderTarget(sceneRT);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
@@ -1135,7 +1175,7 @@ function frameFn(now: number) {
   try {
     live = lively(now);
     // Asleep: ambient motion eases to a stop over 2 s, then the loop ends.
-    const asleep = now - lastInput > SLEEP_MS;
+    const asleep = !storm.on && now - lastInput > SLEEP_MS;
     calm = asleep ? Math.max(0, calm - dt / 2) : Math.min(1, calm + dt);
     if (live || now - lastDraw >= 31) {
       const step = live ? dt : Math.min(0.1, (now - lastDraw) / 1000);
@@ -1145,7 +1185,7 @@ function frameFn(now: number) {
       if (live) watchdog(dt);
     }
   } finally {
-    if (!visible || (calm === 0 && !lively(now) && !rotorsMoving)) kit.rest(() => true);
+    if (!visible || (calm === 0 && !lively(now) && !rotorsMoving)) kit.rest(() => !raf);
     else if (live) raf = requestAnimationFrame(frameFn);
     // Drifting: ask for the next frame 28 ms after this one began, so 30 fps.
     else { raf = -1; timer = setTimeout(() => { raf = requestAnimationFrame(frameFn); }, Math.max(0, t0 + 28 - performance.now())); }
@@ -1155,10 +1195,14 @@ function tick(dt: number, now: number) {
   clock += dt;
   const drift = reduce ? 0 : calm;
   simT += dt * (reduce ? 0.3 : 1) * calm;
-  grainT = (grainT + 1) % 64;
+  if (!reduce) grainT = (grainT + 1) % 64;
+  storm.k = clamp(storm.k + (storm.on ? dt / 7 : -dt / 5));
   rotorsMoving = stepWind(dt, clock, calm);
   // The wake's air moves downwind, in wake lengths.
-  wakes.adv += wakeConv() * dt * (reduce ? 0.3 : 1) * calm / WAKE_L;
+  const travel = wakeConv() * dt * (reduce ? 0.3 : 1) * calm;
+  trail.advance(travel);
+  if (travel > 0) wakeMap.needsUpdate = true;
+  wakes.adv += travel / WAKE_L;
   // The fog drifts downwind, faster in a strong wind.
   U.uDrift.value.x += WIND_DIR[0] * (3 + windNow() * 2.5) * dt * drift;
   U.uDrift.value.y += WIND_DIR[1] * (3 + windNow() * 2.5) * dt * drift;
@@ -1179,8 +1223,6 @@ function tick(dt: number, now: number) {
   if (Math.abs(look.pitch - look.toPitch) < 1e-5) look.pitch = look.toPitch;
   // The camera breathes a little on its mount.
   const breath = reduce ? 0 : Math.sin(clock * 0.4) * calm;
-  // The storm builds while held and calms on release.
-  storm.k = clamp(storm.k + (storm.on ? dt / 7 : -dt / 5));
   // Lightning: bolts strike every few seconds once the storm is strong.
   if (storm.k > 0.45 && clock > flash.next) bolt();
   // Rain strikes the lens more often as the storm builds.
@@ -1209,7 +1251,7 @@ function tick(dt: number, now: number) {
     sea * 0.0055 * (Math.sin(bt * 0.69 + 0.3) + 0.35 * Math.sin(bt * 1.37 + 1.7)),
   ];
   aimCamera(breath, shake, bob);
-  voicesStep(dt);
+  voicesStep();
 }
 function wake() {
   lastInput = performance.now();
@@ -1279,18 +1321,16 @@ function nearTurbine() {
   }
   return { t: best, d: bd };
 }
-let swishPh = 0;
-function voicesStep(dt: number) {
+function voicesStep() {
   const v = voices();
   if (!v) return;
   const now = kit.ac!.currentTime, w = windNow() * calm;
   v.windF.frequency.setTargetAtTime(250 + w * 55, now, 0.3);
-  v.windG.gain.setTargetAtTime((0.04 + 0.3 * smooth(0, 25, w)) * (0.85 + 0.15 * gustNoise(clock)), now, 0.3);
+  v.windG.gain.setTargetAtTime((0.04 + 0.3 * smooth(0, 25, w)) * (0.85 + 0.15 * gustNoise(clock)) * calm, now, 0.3);
   const { t, d } = nearTurbine();
   // Each blade passing the tower makes one whoom.
-  swishPh += t.omega * dt * 3;
   const near = clamp(400 / Math.max(d, 100)) ** 1.5;
-  const sw = 0.5 + 0.5 * Math.cos(swishPh);
+  const sw = 0.5 - 0.5 * Math.cos(t.ang * 3);
   v.swishG.gain.setTargetAtTime(near * (t.omega / OMAX) * 0.35 * sw * sw, now, 0.04);
   v.swishF.frequency.setTargetAtTime(400 + 600 * (t.omega / OMAX), now, 0.2);
   const waves = 0.3 + w / 30;
@@ -1345,7 +1385,6 @@ function thunder(delay: number, dist: number, pan: number) {
 }
 
 /* ---------- gestures ---------- */
-// A front starts upwind, just behind the camera, and runs down the farm.
 const flash = { t0: -1, k: 0, amp: 1, next: 0 };
 // Raindrops that strike the lens in a storm.
 const hits: { x: number; y: number; t0: number; s: number; R: number }[] = [];
@@ -1375,9 +1414,9 @@ function bolt() {
   thunder(dist / 343, dist, Math.sin(az));
 }
 function gust(pan = 0, auto = false) {
-  const start = Math.min(0, ...farm.map(t => t.s)) - FRONT_W * 1.5;
+  const start = camera.position.x * WIND_DIR[0] + camera.position.z * WIND_DIR[1];
   fronts.push({ s: start, amp: FRONT_AMP * (0.85 + Math.random() * 0.3) });
-  if (fronts.length > 6) fronts.shift();
+  if (fronts.length > 4) fronts.shift();
   gustSound(pan);
   if (!auto) wake();
 }
@@ -1391,22 +1430,33 @@ function setView(i: number) {
 }
 
 // Pointer: a press turns into a drag after 8 px, or a hold after 260 ms; else it is a tap.
-const pt = { down: false, drag: false, x: 0, y: 0, yaw0: 0, pitch0: 0, t0: 0, id: -1, timer: 0 };
-function endStorm() { clearTimeout(pt.timer); if (storm.on) { storm.on = false; wake(); } }
-stage.addEventListener('pointerdown', e => {
-  if (e.button > 0 || e.target !== canvas) return;
-  stage.setPointerCapture?.(e.pointerId);
-  Object.assign(pt, { down: true, drag: false, x: e.clientX, y: e.clientY, yaw0: look.toYaw, pitch0: look.toPitch, t0: performance.now(), id: e.pointerId });
-  clearTimeout(pt.timer);
-  // Holding still starts the storm.
-  pt.timer = setTimeout(() => { if (pt.down && !pt.drag) { storm.on = true; wake(); } }, 260);
+const pt = { down: false, drag: false, x: 0, y: 0, yaw0: 0, pitch0: 0, id: -1 };
+let heldKey = '', holdTimer = 0;
+function armStorm() {
+  holdTimer = setTimeout(() => { storm.on = true; wake(); }, 260);
   wake();
+}
+function endStorm() {
+  clearTimeout(holdTimer);
+  if (storm.on) { storm.on = false; wake(); }
+}
+function cancelHold() {
+  pt.down = false;
+  heldKey = '';
+  stage.classList.remove('held');
+  endStorm();
+}
+stage.addEventListener('pointerdown', e => {
+  if (e.button > 0 || e.target !== canvas || pt.down || heldKey) return;
+  stage.setPointerCapture?.(e.pointerId);
+  Object.assign(pt, { down: true, drag: false, x: e.clientX, y: e.clientY, yaw0: look.toYaw, pitch0: look.toPitch, id: e.pointerId });
+  armStorm();
 });
 stage.addEventListener('pointermove', e => {
   if (!pt.down || e.pointerId !== pt.id) return;
   const dx = e.clientX - pt.x, dy = e.clientY - pt.y;
   if (storm.on) { wake(); return; }
-  if (!pt.drag && Math.hypot(dx, dy) > 8) { pt.drag = true; clearTimeout(pt.timer); stage.classList.add('held'); }
+  if (!pt.drag && Math.hypot(dx, dy) > 8) { pt.drag = true; clearTimeout(holdTimer); stage.classList.add('held'); }
   if (!pt.drag) return;
   // The look follows the finger; it stays within a quarter of the frame.
   const css = shot.f / (W / stage.clientWidth);
@@ -1416,30 +1466,26 @@ stage.addEventListener('pointermove', e => {
   wake();
 });
 function release(e: PointerEvent) {
-  if (!pt.down || (e && e.pointerId !== pt.id)) return;
-  pt.down = false;
-  stage.classList.remove('held');
-  const held = storm.on;
-  endStorm();
-  if (held || pt.drag || performance.now() - pt.t0 > 260) return;
+  if (!pt.down || e.pointerId !== pt.id) return;
+  const tap = e.type === 'pointerup' && !storm.on && !pt.drag;
+  cancelHold();
+  if (!tap) return;
   // A tap sends a gust; its sound pans from the side that was tapped.
   const r = stage.getBoundingClientRect();
   gust(((e.clientX - r.left) / r.width) * 2 - 1);
 }
 stage.addEventListener('pointerup', release);
-stage.addEventListener('pointercancel', () => { pt.down = false; endStorm(); stage.classList.remove('held'); });
-stage.addEventListener('lostpointercapture', () => { pt.down = false; endStorm(); stage.classList.remove('held'); });
+stage.addEventListener('pointercancel', release);
+stage.addEventListener('lostpointercapture', release);
+window.addEventListener('blur', cancelHold);
 // Space: a tap sends a gust; holding it brings the storm.
-let spaceT = 0, spaceDown = false;
-stage.addEventListener('keydown', e => {
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || (e.target !== stage && e.target !== document.body)) return;
   if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
-    if (e.repeat || spaceDown) return;
-    spaceDown = true;
-    clearTimeout(pt.timer);
-    pt.timer = setTimeout(() => { if (spaceDown) { storm.on = true; wake(); } }, 260);
-    spaceT = performance.now();
-    wake();
+    if (e.repeat || heldKey || pt.down) return;
+    heldKey = e.key;
+    armStorm();
     return;
   }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -1450,14 +1496,13 @@ stage.addEventListener('keydown', e => {
   }
 });
 
-stage.addEventListener('keyup', e => {
-  if (e.key !== ' ' && e.key !== 'Enter') return;
-  spaceDown = false;
+document.addEventListener('keyup', e => {
+  if (!heldKey || e.key !== heldKey) return;
   const held = storm.on;
-  endStorm();
-  if (!held && performance.now() - spaceT < 260) gust(0);
+  cancelHold();
+  if (!held) gust();
 });
-stage.addEventListener('blur', () => { spaceDown = false; if (!pt.down) endStorm(); });
+stage.addEventListener('blur', () => { if (heldKey) cancelHold(); });
 
 /* ---------- bar ---------- */
 Object.assign(act, {
@@ -1551,8 +1596,6 @@ function tunePanel() {
 }
 
 /* ---------- start ---------- */
-// Rotors open already turning, so the first frame is a picture.
-for (const t of farm) { t.omega = t.feathered ? 0 : powerCurve(windAt(t, 0)) * t.jit; }
 resize();
 new ResizeObserver(() => resize()).observe(stage);
 // A new quality choice clears the slow-frame step.
@@ -1562,10 +1605,16 @@ onQuality(() => {
   grade.uniforms.uStreak.value = 1; U.uSteps.value = 16;
   resize();
 });
-try { await renderer.compileAsync(scene, camera); await renderer.compileAsync(bgScene, bgCam); } catch { /* compile on first draw */ }
-draw();
 ready = true;
 markReady();
 requestAnimationFrame(() => canvas.classList.add('on'));
-whenVisible(stage, v => { visible = v; if (v) wake(); else { cancelAnimationFrame(raf); clearTimeout(timer); raf = 0; kit.rest(() => true); } });
+whenVisible(stage, v => {
+  visible = v;
+  if (v) { wake(); return; }
+  cancelHold();
+  cancelAnimationFrame(raf);
+  clearTimeout(timer);
+  raf = 0;
+  kit.rest(() => !visible);
+});
 wake();
