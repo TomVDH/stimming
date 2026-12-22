@@ -303,15 +303,17 @@ vec2 loadedPort(vec2 p, float z) {
   p.x += buckle*(0.021+0.042*cheek)*clamp(p.x/INB.x,-0.5,1.0);
   return p;
 }
+float sdSill(vec2 p, vec2 b) {
+  float keel = -p.y-b.y;
+  return joinFaces(keel,(keel+0.468*(abs(p.x)-b.x+0.344))*0.9058);
+}
 float sdRecess(vec2 p, float z) {
   p = loadedPort(p,z);
   vec2 b = mix(OUTB, INB, clamp(-z/DEPTH,0.0,1.0));
   float side = abs(p.x)-b.x;
   float crown = p.y-b.y;
-  float keel = -p.y-b.y;
   float cheek = joinFaces(side,(side+crown+0.082)*0.7071);
-  float sill = joinFaces(keel,(keel+0.468*(side+0.344))*0.9058);
-  return joinFaces(max(cheek,crown),sill);
+  return joinFaces(max(cheek,crown),sdSill(p,b));
 }
 // GGX with Smith visibility and Schlick's Fresnel.
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
@@ -869,17 +871,22 @@ void main() {
       out_ = out_*plasma.a + plasma.rgb;
       vec3 bounce = indirect(X);
       float fr = vn(p*234.0);
-      if (uSoot>0.0) {
-        // Carbon blows up from the shield. The first cloud cuts uneven
-        // clear lanes into the deposit, working from the keel to the crown.
-        vec2 q = vec2(p.x-0.19*p.x*p.y+0.006*vn(p*19.0),p.y);
-        float streak = vf(q*vec2(74.0,8.0));
-        float ash = 0.6*streak+0.24*vf(p*21.0)+0.16*fr;
-        float charred = smoothstep(0.44,0.86,ash+0.31*exp(-edge*24.0)-0.068*pn.y);
-        charred *= 1.0-0.79*smoothstep(0.0,0.135,edge);
-        float washFront = 0.47-0.23*pn.y+0.48*(vn(q*vec2(57.0,4.0))-0.5);
+      if (uSoot>0.0 && p.y<0.0) {
+        // Only the lower sill feeds carbon. Resolve the fine deposit in
+        // pane coordinates at scene resolution, independent of cloud scale.
+        float rise = max(0.0,-sdSill(p,INB));
+        vec2 q = vec2(p.x*(1.0-0.14*rise)+0.0026*vn(p*19.0),p.y);
+        float lane = vf(q*vec2(46.0,9.0));
+        float fibre = vf(q*vec2(223.0,31.0));
+        float fine = smoothstep(410.0,1200.0,float(textureSize(uScene,0).y));
+        float dust = mix(fr,vn(p*1040.0),fine);
+        float reach = 0.024+0.14*lane+0.041*(fibre-0.5);
+        float veil = (1.0-smoothstep(0.0,reach,rise))*smoothstep(0.0,0.085,-p.y);
+        float ash = 0.38*lane+0.38*fibre+0.14*fr+0.1*dust;
+        float charred = veil*(0.11+0.78*smoothstep(0.3,0.77,ash)+0.12*dust);
+        float washFront = 0.66-2.6*rise+0.43*(vn(q*vec2(105.0,5.0))-0.5);
         float coat = mix(uSoot,smoothstep(washFront-0.16,washFront+0.16,uSoot),smoothstep(-27.0,-23.0,uGauge.y));
-        out_ *= exp(-vec3(1.34,1.6,1.85)*coat*(charred+0.037*fr));
+        out_ *= exp(-vec3(1.34,1.6,1.85)*coat*charred);
       }
       if (edge<0.125 && uFog+uFrost+uIce>0.0) {
         // Fixed cold spots pin the retreating front. Air clears narrow lanes.
