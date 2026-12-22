@@ -248,7 +248,23 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   }
   // Start times and the final end in the joint and pier recordings.
   const strains = [0, 1.04, 2.3, 3.38, 4.7];
-  const groans = [0, 1.42, 3.26, 4.43, 6.57, 8.12, 10];
+  const groans = [0, 5.6, 10.45, 16.7, 21.85, 28.65, 34.6];
+  const groanOrder: number[] = [];
+  function nextGroan(last: number) {
+    if (!groanOrder.length) {
+      // Separate the two singing bends with lower, rougher strains.
+      const low = [0, 1, 2, 3];
+      const bend = Math.random() < 0.5 ? 4 : 5;
+      while (low.length) {
+        const i = Math.floor(Math.random() * low.length);
+        groanOrder.push(low.splice(i, 1)[0]);
+      }
+      if (groanOrder[0] === last) groanOrder.push(groanOrder.shift()!);
+      groanOrder.splice(1, 0, bend);
+      groanOrder.splice(4, 0, bend === 4 ? 5 : 4);
+    }
+    return groanOrder.shift()!;
+  }
   // Start the release before the recording's own short fade.
   function fadeMetal(level: AudioParam, peak: number, start: number, duration: number) {
     const end = start + duration, fade = Math.min(0.86, duration * 0.55);
@@ -269,14 +285,16 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     if (other.source) return;
     const cuts = shell ? groans : strains;
     const count = cuts.length - 1;
-    const pick = (track.last + 1 + Math.floor(Math.random() * (count - 1))) % count;
+    const pick = shell ? nextGroan(track.last)
+      : (track.last + 1 + Math.floor(Math.random() * (count - 1))) % count;
     track.last = pick;
     const rate = (shell ? 0.98 : 1.01) - 0.09 * stress + 0.12 * Math.random();
     const duration = (cuts[pick + 1] - cuts[pick]) / rate;
     // Leave space for the shell to decay before another joint moves.
-    const gap = (shell ? 5.4 : 2.6) + Math.random() * 2.8 + (5 + Math.random() * 6) * (1 - stress) ** 2;
-    track.next = ac.currentTime + duration + gap;
-    other.next = Math.max(other.next, ac.currentTime + duration + 0.65 + Math.random() * 1.15);
+    const gap = shell ? 9 + Math.random() * 8 : 4 + Math.random() * 4;
+    const end = ac.currentTime + duration;
+    track.next = end + gap + (5 + Math.random() * 6) * (1 - stress) ** 2;
+    other.next = Math.max(other.next, end + (shell ? 2.6 : 1.6) + Math.random() * 2.5);
     const src = track.source = ac.createBufferSource();
     const done = () => { if (track.source === src) track.source = undefined; };
     clip(ac, shell ? 'groans.mp3' : 'creak.mp3').then(buffer => {
@@ -357,7 +375,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     out.connect(gain(ac, 0.48)).connect(cabinMix(ac).send);
     bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings,
       creak, creakTone, joint: { next: 0, last: Math.floor(Math.random() * (strains.length - 1)) },
-      shell: { next: ac.currentTime + 1.35, last: Math.floor(Math.random() * (groans.length - 1)) },
+      shell: { next: ac.currentTime + 3, last: -1 },
       echo, tone, veil, undertone, undertoneGain, rumble, throat, mouth, howl };
     clip(ac, 'echo.mp3').then(buffer => {
       if (bed?.echo !== echo) return;
