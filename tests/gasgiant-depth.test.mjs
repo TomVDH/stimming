@@ -21,25 +21,29 @@ test('indirect light returns to the front wall from both halves of the port', ()
   assert.ok(Math.max(...map) < 255, 'no clipped bounce weights');
 });
 
-test('instrument warns, shorts and stays dark for the last 2.5 seconds at cruise and boost', () => {
-  for (const speed of [5 * 0.85, 5 * 1.35]) {
+test('the horn fails before the display, independent of descent rate', () => {
+  for (const rate of [0.85, 1.35]) {
     let state = 0;
     let warningSeconds = 0;
     const seen = new Set();
-    for (let h = -500; h > ALT_DEEP; h -= speed / 30) {
-      state = meterState(h, speed, state, false);
+    for (let h = -300; h > -470; h -= diveSpeed(h, 5)*rate/30) {
+      state = meterState(h, warningSeconds, state);
+      if (state === 2) assert.ok(bar(h) >= 145 && gasKelvin(h) >= 745);
+      if (state >= 3 && warningSeconds < 6.45) assert.equal(state, 3);
+      if (warningSeconds > 6.5 && warningSeconds < 7.3) assert.ok(state > 3 && state < 4);
       if (state >= 3 && state < 4) warningSeconds += 1 / 30;
       seen.add(Math.floor(state));
       if (state === 4) {
-        assert.ok(Math.abs((h - ALT_DEEP) / speed - 2.5) < 0.04);
-        assert.ok(Math.abs(warningSeconds - 2.9) < 0.04);
-        assert.equal(meterState(h, 2.5, state, false), 4);
-        assert.equal(meterState(ALT_TOP, speed, state, false), 0);
+        assert.ok(h < -409 && h > -450);
+        assert.ok(Math.abs(warningSeconds - 7.3) < 0.04);
+        assert.equal(meterState(h, 0, state), 4);
+        assert.equal(meterState(ALT_TOP, 0, state), 0);
         break;
       }
     }
     assert.deepEqual([...seen], [0, 1, 2, 3, 4]);
   }
+  assert.equal(meterState(-505, 0, 0), 4, 'jumping to the Furnace skips the alarm');
 });
 
 test('pressure releases before the hot glass and liner cool', () => {

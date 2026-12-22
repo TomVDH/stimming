@@ -3,6 +3,7 @@
 // Under stress the pane bows and cracks; at the crush it shatters.
 // Output: one RGBA16F target, linear light before the grade.
 import { PANE } from './port.js';
+import { ALARM_SECONDS } from './world.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { PRECIPFIELD } from '../../shared/precipfield.js';
 import { SMOKE } from '../../shared/smoke.js';
@@ -56,6 +57,7 @@ uniform vec4 uSmoke;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
 uniform vec4 uFilmTrail;
+uniform vec4 uWalk;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
 uniform float uIce, uStress, uDamage, uCrush, uNear, uFlowTime;
 uniform vec3 uEye;
@@ -240,12 +242,16 @@ float cracks(vec2 p, float s, out vec2 dir, out float glint) {
     v -= wander(u,float(i))*smoothstep(0.0,0.018,min(u,len-u));
     // A short arrest separates the initial snap from the run.
     float tip = len*(0.39*smoothstep(0.0,0.19,stage)+0.61*smoothstep(0.31,0.92,stage));
+    float walk = i==0 ? uWalk.x : i==2 ? uWalk.y : i==4 ? uWalk.z : i==6 ? uWalk.w : 1.0;
+    float creep = 0.48*smoothstep(0.0,0.33,walk)+0.19*smoothstep(0.39,0.54,walk)+0.33*smoothstep(0.69,1.0,walk);
+    tip *= 0.65+0.35*creep;
     float width = (0.00094+0.00072*uStress)*(1.0-0.37*u/len);
     float line = (1.0-smoothstep(0.0,width,abs(v)))*smoothstep(-0.0005,0.001,tip-u);
     if (line>res) {
       res = line;
       dir = across*sign(v+1e-6);
       glint = (1.0-smoothstep(0.0,0.024,tip-u))*(1.0-smoothstep(0.8,1.0,stage));
+      if (walk>0.0 && walk<1.0) glint = 0.65*(1.0-smoothstep(0.0,0.011,tip-u));
     }
   }
   return res;
@@ -540,7 +546,7 @@ vec3 instrument(vec3 liner, vec2 mm) {
   bool master = uMeter>=3.0;
   vec3 lamp = (master ? vec3(1.0,0.045,0.012) : vec3(1.0,0.37,0.045))*uGauge.z*clamp(4.0-uMeter,0.0,1.0);
   // The recorded horn sounds for roughly 0.4 s every 0.8 s.
-  if (master && uShort.y>0.0) {
+  if (master && uShort.y>0.0 && uShort.w<${ALARM_SECONDS}) {
     float beat = mod(uShort.w,0.8);
     lamp *= mix(0.055,1.25,1.0-smoothstep(0.16,0.24,abs(beat-0.37)));
   }
@@ -564,12 +570,12 @@ vec3 instrument(vec3 liner, vec2 mm) {
   float channel = pressure ? 1.0 : thermal ? 2.0 : 3.0;
   float fault = 0.0;
   if (uShort.y>0.0) {
-    bool nearLimit = pressure ? uGauge.x>439.0 : thermal ? uGauge.w>1030.0 : uMeter>=2.0;
-    if (nearLimit && mod(tick+channel*5.0,17.0)<3.0) fault = 0.05+0.84*h12(vec2(tick,channel));
+    bool nearLimit = pressure ? uGauge.x>130.0 : thermal ? uGauge.w>725.0 : uMeter>=2.0;
+    if (!master && nearLimit && mod(tick+channel*5.0,17.0)<3.0) fault = 0.05+0.84*h12(vec2(tick,channel));
     if (uMeter>3.12) fault = 0.68+0.31*h12(vec2(tick,channel));
   }
   vec3 phosphor = vec3(0.68,0.94,0.91)*uGauge.z;
-  if (master) {
+  if (master && (uShort.w<${ALARM_SECONDS} || uMeter>3.0)) {
     float loss = uMeter-3.0;
     if (fault>0.0 && loss>0.12 && abs(row.y)<8.0) {
       float ghost = readout(row/vec2(2.28,2.5),pressure,thermal,false,fault);
@@ -852,7 +858,7 @@ void main() {
       }
       // The split faces pick up the warning lamp, arc and hot seal.
       float falloff = exp(-5.4*length(p-vec2(0.41,0.07)));
-      float pulse = uShort.y>0.0 ? 1.0-smoothstep(0.16,0.24,abs(mod(uShort.w,0.8)-0.37)) : 1.0;
+      float pulse = uShort.y>0.0 && uShort.w<${ALARM_SECONDS} ? 1.0-smoothstep(0.16,0.24,abs(mod(uShort.w,0.8)-0.37)) : 1.0;
       vec3 lamp = vec3(1.0,0.06,0.012)*pulse*step(3.0,uMeter)*clamp(4.0-uMeter,0.0,1.0);
       lamp += contact;
       vec3 hot = vec3(0.19,0.028,0.005)*smoothstep(0.72,1.0,uHeat)*uGauge.z;

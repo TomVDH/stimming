@@ -1,6 +1,6 @@
 import { audioKit, sound } from '../../shared/stim.js';
 import { diveSound, MIX, MIX_KEY, readMix, STRIKES, type Strike } from './sound.js';
-import { ALARM_SECONDS, LAYERS } from './world.js';
+import { DISPLAY_SHORT, LAYERS } from './world.js';
 
 const el = (id: string) => document.getElementById(id)!;
 const mix = readMix();
@@ -145,7 +145,7 @@ button('hull', 'Jolt', () => { play('cabin'); jolt = kit.ac?.currentTime ?? -10;
 button('hull', 'Master alarm', () => {
   play('cabin');
   snd.masterAlarm();
-  snd.shortCircuit(ALARM_SECONDS);
+  snd.shortCircuit(DISPLAY_SHORT);
 });
 for (const [label, depth] of [['Full planet', 0], ['Halfway', 0.5], ['Quiet cavity', 0.6], ['Deep hold', 0.94]] as const) {
   button('conditions', label, () => {
