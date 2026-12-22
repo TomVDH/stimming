@@ -150,7 +150,11 @@ A car slows almost to a stop, turns into either street and straightens with a sm
 
 Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. Sustained slow frames take High to Standard, then cap the picture at 1 million and 740,000 pixels. Film measures drawn frames against its own cap. The toy remembers the step for the backend, quality and screen size. Twelve fast seconds in Lively try a higher step on the next visit. A quality change resets the step. WebGPU keeps at most two frames in flight. The fog depth camera skips the lights. The main camera updates shadows while people or the shovel move, then twice a second as snow settles. Reduced motion stops the loop when the picture settles.
 
-At 1454 x 962 on WebGPU, removing duplicate shadow draws cut one Crossing frame from 509 draws and 3.01 million triangles to 393 draws and 2.25 million. At 984 x 684 on Side street, storm 0.7 and fog 0.36, 60 frames waited for the GPU took a median 25.4 ms in Film and 24.1 ms in Lively. These are render costs. The embedded preview also showed one-second gaps between animation callbacks with the renderer stopped.
+At 1454 x 962 on WebGPU, removing duplicate shadow draws cut one Crossing frame from 509 draws and 3.01 million triangles to 393 draws and 2.25 million. At 984 x 684 on Side street, storm 0.7 and fog 0.36, 60 frames waited for the GPU took a median 25.4 ms in Film and 24.1 ms in Lively. These are render costs.
+
+The embedded preview sometimes left one second between display ticks even with rendering stopped. If a tick is 160 ms late while the stage is awake, visible and focused, a timer takes that tick. For the next 1.5 seconds it covers gaps longer than 33 ms. The first callback cancels the other. Both go through three's animation driver, so depth, fog and Film advance together.
+
+With the guard, focused Side street at 984 x 684 on WebGPU ran at 29.7 fps in Film and 30.5 fps in Lively over 400 frames each. Film on WebGL2 ran at 23.3 fps over 240 frames. The stage stopped drawing and suspended audio in Musings.
 
 Measured 2026-12-19 at 1249 x 784, WebGPU, GPU waited for: 5.5 to 6 ms a frame, of which the flakes take about 1 ms. Film adds under 1 ms (993 x 752). A full storm with the fog and the shop's beams takes 10.5 ms (1456 x 1255). With the finished street (490,000 triangles) and Tom's defaults at storm 0.4: 6.1 ms at 1258 x 1112, 4.5 ms zoomed in. A fast sweep takes 4 ms of CPU a frame, 6 ms at worst 5%. The blade is at most 0.06 s behind a quick hand, and the hand has it back 0.07 s after it lets go.
 
