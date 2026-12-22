@@ -10,7 +10,7 @@ import { PAINT, car } from './cars.ts';
 import { BRICK, layBrick } from './brick.ts';
 import { house } from './houses.ts';
 import { building, type Pane } from './building.ts';
-import { hydrant, lamp, noParking, person, tree } from './things.ts';
+import { hydrant, lamp, noParking, tree } from './things.ts';
 
 export interface Street {
   group: Group;
@@ -58,8 +58,6 @@ export function createStreet(look: SnowLook): Street {
   car(g, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
   // These stand in the shop's beams: they throw a shadow there.
   car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
-  person(near, 2.02, .012, 1.95, -Math.PI * .75, { coat: M.coat2 });
-  person(near, -4.51, .014, 1.63, -1.36, { box: true });
   bake(g);
   layBrick(g);
   for (const m of bake(near).children) m.layers.enable(CASTS);

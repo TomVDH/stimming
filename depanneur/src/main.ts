@@ -8,7 +8,7 @@ import { createStreet } from './scene/street.ts';
 import { loadBrick } from './scene/brick.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
-import { shopPeople } from './scene/people.ts';
+import { shiftPeople } from './scene/people.ts';
 import { chimney } from './scene/chimney.ts';
 import { createSnow } from './snow/grid.ts';
 import { createSurface } from './snow/surface.ts';
@@ -43,7 +43,7 @@ try {
   const flakes = createFlakes(sky, fog, snow, street.sites);
   // The fog's depth camera skips crystal and figure cards.
   view.camera.layers.enable(2);
-  const people = shopPeople(shop.group, () => view.wake());
+  const people = shiftPeople(shop.group, snow, () => view.wake());
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);

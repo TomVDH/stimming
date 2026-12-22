@@ -2,6 +2,29 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShift, stateAt, clockText } from '../depanneur/src/night/shift.ts';
 import { visitsAt } from '../depanneur/src/night/visits.ts';
+import { walksAt } from '../depanneur/src/night/walks.ts';
+
+test('customers keep their coat across the threshold and walkers pass without overlap', () => {
+  let visits = 0, lastCustomer;
+  for (let tick = 0; tick < 210 * 30; tick++) {
+    const minute = tick / 30, hour = 21 + minute / 60;
+    const { customer } = visitsAt(hour);
+    const { arriving, leaving, passing } = walksAt(hour);
+    if (customer && customer.row !== lastCustomer) {
+      if (tick) assert.equal(walksAt(hour - .5 / 60).arriving.row, customer.row);
+      const start = tick ? minute : -1;
+      assert.equal(walksAt(21 + (start + 6.8) / 60).leaving.row, customer.row);
+      visits++;
+    }
+    lastCustomer = customer?.row;
+    for (const [a, b] of [[arriving, leaving], [arriving, passing], [passing, leaving]]) {
+      if (a && b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .45, `overlap at ${minute}`);
+    }
+    if (minute > 126) assert.ok(!arriving && !leaving);
+  }
+  assert.equal(visits, 13);
+  assert.ok(walksAt(24).passing);
+});
 
 test('a busier last half-hour, then the clerk closes alone', () => {
   const occupied = hour => Array.from({ length: 30 }, (_, i) => visitsAt(hour + (i + .5) / 60).customer).filter(Boolean).length;

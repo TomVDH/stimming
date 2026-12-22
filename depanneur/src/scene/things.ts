@@ -1,57 +1,10 @@
-// Things on the street: people, lamps, trees, a hydrant, signs.
-import { BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, SphereGeometry, SpotLight, TubeGeometry, Vector3, type Material } from 'three/webgpu';
+// Things on the street: lamps, trees, a hydrant, signs.
+import { CanvasTexture, CatmullRomCurve3, CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, SphereGeometry, SpotLight, TubeGeometry, Vector3 } from 'three/webgpu';
 import { POSTS } from '../measures.ts';
 import { SODIUM } from '../light.ts';
-import { M, PACKS, box, put, shade } from './kit.ts';
+import { M, box, put, shade } from './kit.ts';
 import { paint, sticker } from './print.ts';
 import { line, skin, snowCap, type Point } from './loft.ts';
-
-/** A winter coat, boots, mittens and a knitted toque. */
-export function person(g: Group, x: number, y: number, z: number, turn: number, o: { coat?: Material; box?: boolean; still?: boolean } = {}) {
-  const p = new Group(), coat = o.coat ?? M.coat;
-  const hat = o.box ? M.toque : M.coat, scarf = o.box ? M.paint : M.wood;
-  const oval = (mat: Material, x: number, y: number, z: number, w: number, h: number, d: number) =>
-    put(p, new SphereGeometry(1, 14, 9), mat, x, y, z).scale.set(w, h, d);
-  const limb = (mat: Material, r: number, a: Vector3, b: Vector3) => {
-    const mid = a.clone().lerp(b, .5);
-    const m = put(p, new CapsuleGeometry(r, a.distanceTo(b), 3, 9), mat, mid.x, mid.y, mid.z);
-    m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize());
-  };
-  for (const s of [-1, 1]) {
-    const stride = o.still ? 0 : s * (o.box ? .145 : .208);
-    const knee = new Vector3(.093 * s, .47, stride * .5 + .058);
-    limb(M.black, .089, new Vector3(.09 * s, .83, 0), knee);
-    limb(M.black, .074, knee, new Vector3(.098 * s, .17, stride));
-    put(p, new CylinderGeometry(.086, .076, .19, 9), M.tyre, .098 * s, .158, stride);
-    oval(M.tyre, .098 * s, .08, stride + .045, .088, .074, .154);
-    oval(M.black, .098 * s, .031, stride + .047, .091, .031, .16);
-    const elbow = new Vector3(s * .264, 1.115, o.box ? .035 : -stride * .5 - .055);
-    const hand = new Vector3(s * .231, o.box ? 1.016 : .87, o.box ? .331 : .08 - stride);
-    limb(coat, .091, new Vector3(.19 * s, 1.363, .01), elbow);
-    limb(coat, .081, elbow, hand.clone().lerp(elbow, .2));
-    oval(M.iron, hand.x, hand.y, hand.z, .063, .092, .069);
-  }
-  put(p, new CylinderGeometry(.218, .249, .54, 16), coat, 0, 1.064, 0).scale.z = .735;
-  oval(coat, 0, 1.305, .015, .264, .17, .18);
-  oval(coat, 0, .829, -.005, .252, .088, .19);
-  oval(coat, 0, 1.361, -.121, .209, .122, .124);
-  oval(scarf, 0, 1.479, .034, .169, .096, .166);
-  box(p, scarf, [-.112, -.023], [1.127, 1.478], [.18, .205]).rotation.z = -.11;
-  oval(M.skin, 0, 1.595, .066, .104, .134, .115);
-  oval(M.skin, 0, 1.58, .176, .024, .028, .03);
-  oval(hat, 0, 1.681, .042, .124, .121, .129);
-  put(p, new CylinderGeometry(.127, .128, .061, 16), hat, 0, 1.633, .045).rotation.x = -.14;
-  put(p, new CylinderGeometry(.129, .129, .013, 16), M.frame, 0, 1.645, .045).rotation.x = -.14;
-  if (!o.box) oval(hat, 0, 1.811, .026, .051, .053, .051);
-  if (o.box) {
-    put(p, new BoxGeometry(.42, .253, .28), PACKS[3], 0, 1.061, .336);
-    for (const y of [.966, 1.146]) box(p, M.frame, [-.211, .211], [y, y + .019], [.195, .477]);
-    box(p, M.wood, [-.022, .022], [1.187, 1.19], [.195, .477]);
-  }
-  p.position.set(x, y, z);
-  p.rotation.y = turn;
-  g.add(p);
-}
 
 /** Montréal's col de cygne. The long arm levels out before the glass bowl. */
 export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}): SpotLight {
