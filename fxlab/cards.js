@@ -11,6 +11,8 @@
 // load            imports the card's file; absent, the shared shader in bench.js draws it.
 // loadFor         the calls that load is for; bench.js draws the rest.
 // key             cards with one key share one canvas.
+// stage           the name of a scene with a canvas of its own, from the values; '' is the card's plain scene.
+// fallback        the values that pick the plain scene when that one does not load; fallbackName names it.
 // needs           what the note names when the browser cannot run the card.
 // knobs           key, label, low, high, step, default, and a call at index 7.
 // lab             the knobs that belong to the lab's scene; every other knob is the module's.
@@ -77,13 +79,23 @@ const FILM_MODES = [
     ? ['stock', 'gauge', 'push', 'print', 'grain', 'grainSize', 'hal', 'halo', 'weave', 'flicker', 'dust', 'fade']
     : ['sensor', 'iso', 'noise', 'chroma', 'hot', 'process', 'codec', 'rollShutter', 'smear']) },
 ];
-// The lab knobs that only the dockyard uses.
-const DOCK_ONLY = new Set(['kind', 'hour', 'view']);
+/** The scenes of a picture card, in the order of its scene knob. */
+const ON_ALBEDO = 0, ON_CHART = 1, ON_DOCK = 2;
+/** The hour each scene opens at. */
+const ALBEDO_HOUR = ALBEDO_KNOBS.find(k => k[0] === 'hour')[5], DOCK_HOUR = 21;
+/** Lens opens after dusk: the terrace lamp flares. */
+const LENS_HOUR = 19.2;
+/** A card that opens on Albedo, and on the dockyard when Albedo does not load. @param {string} by The scene knob. */
+const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'Albedo' : ''), fallback: { [by]: ON_DOCK, hour: DOCK_HOUR }, fallbackName: 'Dockyard' });
+const ALBEDO_VIEWS = ['Wide', 'Medium', 'Close'];
+const ALBEDO_TIP = 'White terrace over a bay and a white city, under a physical sky with clouds.';
+/** True when the open scene does not use this knob. */
+const offStage = (k, at) => (at === ON_ALBEDO ? ['kind', 'dock', 'turns'] : at === ON_CHART ? ['kind', 'dock', 'view', 'plane', 'hour'] : ['view', 'plane']).includes(k);
 // The test chart's lights: a switch for each, and the places a drag sets.
 const CHART_LIT = ['on1', 'on2', 'on3', 'on4'], CHART_AT = new Set(['x1', 'y1', 'x2', 'y2', 'x3', 'y3']);
 const CHART_NAMES = ['1', '2', '3', 'Rotor'], CHART_HOME = Object.fromEntries(LIGHT_AT.flatMap(([x, y], i) => [[`x${i + 1}`, x], [`y${i + 1}`, y]]));
 // Their buttons stand at the top of the panel, so the sheet hides their rows.
-const offScene = (k, v) => k === 'subject' || CHART_AT.has(k) || CHART_LIT.includes(k) || !!v.subject && DOCK_ONLY.has(k);
+const offScene = (k, v) => k === 'subject' || CHART_AT.has(k) || CHART_LIT.includes(k) || offStage(k, v.subject);
 
 // The Jet exhaust card's rows that only soot uses.
 export const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
@@ -141,9 +153,9 @@ const FLARE_TIPS = [
   'The flare of Moire veils at each light the toy names: light through two layers of woven mesh. Diffraction spikes sets its intensity.',
 ];
 const BODY_TIPS = ['Display image, no recording medium.', 'Photochemical film: tone curve, granularity, halation.', 'Digital sensor: shot noise, read noise, ISO, readout.'];
-const FILM_CHIPS = v => [
-  ['Scene', 'What the camera films.', [pick(v, 'subject', 0, 'Dockyard', 'A lit night scene with moving highlights.', { call: 'sweep', sel: 0 }), pick(v, 'subject', 1, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' })]],
-  ...(v.subject ? [
+const FILM_CHIPS = (v, hour = ALBEDO_HOUR) => [
+  ['Scene', 'What the camera films.', [pick(v, 'subject', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { call: 'sweep', sel: 0, hour }), pick(v, 'subject', ON_CHART, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' }), pick(v, 'subject', ON_DOCK, 'Dockyard', 'A lit night scene with moving highlights.', { call: 'sweep', sel: 0, hour: DOCK_HOUR })]],
+  ...(v.subject === ON_CHART ? [
     ['Chart lights', 'Switches each light source on the chart. Drag one on the picture to move it.', CHART_LIT.map((k, i) => flip(v, k, CHART_NAMES[i], i < 3 ? 'Light source on the chart.' : 'Lamp on the rim of the rotor. It moves with the rotor.'))],
     ['Light positions', 'Where lights 1 to 3 stand.', [['Reset', false, CHART_HOME, 'Puts lights 1 to 3 back at their first positions.']]],
   ] : []),
@@ -161,11 +173,11 @@ const lightView = v => new Proxy(v, {
   },
 });
 const LENS_CHIPS = v => {
-  if (!v.subject) return FILM_CHIPS(v);
+  if (v.subject !== ON_CHART) return FILM_CHIPS(v, LENS_HOUR);
   const own = v.looks?.[v.sel], rest = { ...v.looks };
   delete rest[v.sel];
   return [
-    ...FILM_CHIPS(v),
+    ...FILM_CHIPS(v, LENS_HOUR),
     ['Flare of', 'Which light source the settings below belong to. All is the default; a light with settings of its own keeps them. A click on a light in the picture picks it.',
       ['All', ...CHART_NAMES].map((n, i) => [n, v.sel === i, { sel: i, ...(i && { [CHART_LIT[i - 1]]: 1 }) }, i ? `${i < 4 ? `Light ${n}` : 'Rotor lamp'}: ${v.looks?.[i] ? 'has settings of its own' : 'follows All'}.` : 'Every light source with no settings of its own.']), 'flare'],
     ...(own ? [[v.sel < 4 ? `Light ${v.sel}` : 'Rotor', 'This light has flare settings of its own.', [['Follow All', false, { looks: rest }, 'Removes this light\u2019s own settings.']], 'flare']] : []),
@@ -216,7 +228,7 @@ const backendRead = (_v, { live, inst }) => [
 
 // Film and Lens share one bench: one scene, seen through one stage on either backend.
 const FILMED = {
-  scene: 'dockyard', load: () => import('./filmbench.js'), key: 'film', needs: 'WebGL2', dragsKnobs: v => !!v.subject || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
+  ...onAlbedo('subject'), load: v => (v.subject === ON_ALBEDO ? import('./albedobench.js').then(m => m.filmed) : import('./filmbench.js')), key: 'film', needs: 'WebGL2', dragsKnobs: v => v.subject === ON_CHART || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
   looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
   sheet: true, chips: FILM_CHIPS,
   callLabel: 'Camera', calls: [['sweep', 'Sweep'], ['pan', 'Pan'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Locked'], ['hand', 'Manual']],
@@ -225,11 +237,11 @@ const FILMED = {
     orbit: 'Orbit round the subject.', still: 'Locked-off camera; only the wheel moves.', hand: 'Drag the picture to pan and tilt.',
   },
 };
-const FILMED_NAMES = { view: ['Quay', 'Water', 'Wide'], ...Object.fromEntries(CHART_LIT.map(k => [k, ['Off', 'On']])) };
+const FILMED_NAMES = { view: ALBEDO_VIEWS, dock: ['Quay', 'Water', 'Wide'], plane: PLANES, ...Object.fromEntries(CHART_LIT.map(k => [k, ['Off', 'On']])) };
 const FILMED_UNITS = { speed: [1, '\u00d7', 2], turns: [1, '/s', 1], lamp: [1, '\u00d7', 2] };
 const FILMED_LAB = [
   ['speed', 'Camera speed', 0, 4, 0.05, 0.3], ['turns', 'Wheel speed', 0, 8, 0.1, 0.5], ['lamp', 'Lamp intensity', 0, 3, 0.05, 1],
-  ['hour', 'Time of day', 0, 24, 0.25, 21], ['view', 'View', 0, 2, 1, 0], ['subject', 'Scene', 0, 1, 1, 0],
+  ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 1], ['subject', 'Scene', 0, 2, 1, ON_ALBEDO],
 ];
 /** The chart's lights. @param {number} rest Light 1 is on; the others start at this. */
 const chartLab = rest => [
@@ -239,7 +251,7 @@ const chartLab = rest => [
 const FILMED_TIPS = {
   call: 'Test camera move.', speed: 'Camera speed, 1 is 20 to 24\u00b0 per second.', turns: 'Wheel rotation in turns per second. 8 spokes: it aliases at the frame rate \u00f7 8.',
   lamp: 'Intensity of the scene\u2019s lamps: the highlights for flare, halation and persistence.',
-  hour: 'Time of day.', view: 'Camera position.', subject: 'What the camera films.',
+  hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'It flies while Play runs.', subject: 'What the camera films.',
 };
 
 export const BENCH = {
@@ -252,29 +264,29 @@ export const BENCH = {
     ['falloff', 'Falloff', 0, 1, 0.01, 0],
     ['knee', 'Soft knee', 0, 1, 0.01, 0]] }, 'Standard: the street-corner stage through the glow chain. Own: the lamp test card.'),
   // Exposure and tone mapping, the last step before the screen: fxlab/gradebench.js draws it on either backend.
-  grade: { name: 'Grade', file: 'grade-fx.js', scene: 'grading chart',
-    family: 'post', sheet: true, load: () => import('./gradebench.js'), needs: 'WebGL2', off: true,
+  grade: { name: 'Grade', file: 'grade-fx.js', ...onAlbedo('scene'),
+    family: 'post', sheet: true, load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.graded) : import('./gradebench.js')), needs: 'WebGL2', off: true,
     looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ...CURVE_NAMES.map((n, i) => [n, { curve: i }])],
     start: { curve: 7 },
-    chips: v => [['Scene', 'What the grade draws on.', [pick(v, 'scene', 0, 'Grading chart', '24 colour patches, 10 skin tones, hues from 6 stops under white to 6 over, and grey and colour ramps of 16 stops.'), pick(v, 'scene', 1, 'Dockyard', 'The standard stage, lit.')]],
+    chips: v => [['Scene', 'What the grade draws on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { hour: ALBEDO_HOUR }), pick(v, 'scene', ON_CHART, 'Grading chart', '24 colour patches, 10 skin tones, hues from 6 stops under white to 6 over, and grey and colour ramps of 16 stops.'), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour at night, lit.', { hour: DOCK_HOUR })]],
       ['Overlay', 'Shows levels in place of the picture.', [pick(v, 'check', 0, 'Off', 'The picture.'), pick(v, 'check', 1, 'False colour', 'A colour for each band of luma, after ARRI\u2019s chart. Green is 18 % grey, pink one stop over it.'), pick(v, 'check', 2, 'Clipping', 'Pixels with a channel at 0 or 255 on an 8-bit screen.')]]],
-    hide: (k, v) => ['scene', 'check', 'scope'].includes(k) || k === 'part' && v.scene > 0 || (k === 'view' || k === 'hour') && !v.scene || gradeIdle(k, v),
+    hide: (k, v) => ['scene', 'check', 'scope'].includes(k) || k === 'part' && v.scene !== ON_CHART || offStage(k, v.scene) || gradeIdle(k, v),
     pinned: { k: 'scope', label: 'Scope', tip: 'Measures the graded picture.', figs: SCOPES },
     figs: GRADE_FIGS, rehide: ['offsetC', 'liftC', 'gammaC', 'gainC', 'contrast', ...CURVES, 'hueSat', 'shC', 'hiC'],
-    names: { ...GRADE_FX.names, scope: SCOPE_NAMES, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ['Quay', 'Water', 'Wide'] },
+    names: { ...GRADE_FX.names, scope: SCOPE_NAMES, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ALBEDO_VIEWS, dock: ['Quay', 'Water', 'Wide'], plane: PLANES },
     nameTips: { curve: CURVE_TIPS },
     units: { white: [1, '\u00d7', 1], habWhite: [1, '\u00d7', 1], agxWhite: [1, ' EV', 1], dither: [1, ' LSB', 2], sat: [100, ' %', 0],
       ...Object.fromEntries(WHEELS.flatMap(k => [[`${k}C`, [100, ' %', 0]], [`${k}H`, [1, '\u00b0', 0]]])),
       ...Object.fromEntries([...CURVES, 'hueSat', 'shC', 'hiC'].map(k => [k, [100, ' %', 0]])), shH: [1, '\u00b0', 0], hiH: [1, '\u00b0', 0] },
     fmt: { ...Object.fromEntries(CURVES.flatMap(k => CURVE_POINTS.map(i => [`${k}${i}`, x => `${signed(x, 2)} EV`]))), ...Object.fromEntries(HUE_POINTS.map(i => [`hueSat${i}`, x => `${signed(x * 100, 0)} %`])), split: x => `${signed(x, 2)} EV`,
       temp: x => `${signed(x, 0)} mired`, tint: x => signed(x, 1), pivot: x => `${signed(x, 2)} EV`, vib: x => `${signed(x * 100, 0)} %`, lift: x => signed(x, 3), offset: x => signed(x, 3), agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${signed(x, 2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
-    ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 1, 1, 0], ['scope', 'Scope', 0, SCOPE_NAMES.length - 1, 1, 1], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.25, 21], ['view', 'View', 0, 2, 1, 0]],
-      { scene: 'What the grade draws on.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position.' }) },
+    ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['scope', 'Scope', 0, SCOPE_NAMES.length - 1, 1, 1], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 1, 1, 1]],
+      { scene: 'What the grade draws on.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'A distant airplane over the city.' }) },
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
   // It opens on the test chart with one light that flares, so the first picture has one.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',
     family: 'light', read: lensRead,
-    start: { flare: 1, veil: 0.4, star: 1, ghost: 0.8, subject: 1, call: 'still', sel: 0, looks: {} },
+    start: { flare: 1, veil: 0.4, star: 1, ghost: 0.8, sel: 0, hour: LENS_HOUR, looks: {} },
     chips: LENS_CHIPS, edit: lightView, ownKeys: OWN,
     hide: (k, v) => offScene(k, v) || v.sel > 0 && k.startsWith('coat') || lensIdle(k, v), figs: LENS_FIGS,
     rehide: ['veil', 'streak', 'ring', 'ghost', 'star', 'smudge', 'coatNm', 'stop', 'twistK'],
@@ -404,11 +416,13 @@ export const BENCH = {
   // Disc bokeh from depth on the standard stage at night, on three 0.186.1: fxlab/bokehbench.js draws it.
   // The rows are DEV_ROWS.bokeh; hour, lamp, view and show are the lab's scene knobs.
   bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
-    family: 'light', scene: 'dockyard', dev: 'bokeh', load: () => import('./bokehbench.js'), off: true, lab: ['hour', 'lamp', 'view', 'show'], read: backendRead,
-    names: { view: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
+    family: 'light', ...onAlbedo('scene'), dev: 'bokeh', load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, lab: ['scene', 'hour', 'lamp', 'view', 'dock', 'show'], read: backendRead,
+    chips: v => [['Scene', 'What the lens looks at.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour at night, with lamps near and far.')]]],
+    hide: (k, v) => k === 'scene' || offStage(k, v.scene) || k === 'lamp' && v.scene === ON_ALBEDO,
+    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
     groups: [['Scene', 'hour'], ['Lens', 'radius'], ['Disc', 'blades'], ['Quality', 'edge']],
-    knobs: [['hour', 'Hour', 0, 24, 0.1, 21], ['lamp', 'Lamps', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['show', 'Show', 0, 1, 1, 0], ...bare('bokeh')],
-    tips: { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Where the camera stands.', show: 'Frame, or the blur map: black is sharp, white is a full disc.' } },
+    knobs: [['hour', 'Hour', 0, 24, 0.1, 21], ['lamp', 'Lamps', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['show', 'Show', 0, 1, 1, 0], ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ...bare('bokeh')],
+    tips: { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', scene: 'What the lens looks at.', show: 'Frame, or the blur map: black is sharp, white is a full disc.' } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js',

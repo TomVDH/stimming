@@ -6,12 +6,13 @@ import { startRenderer } from '../../shared/backend.js';
 import { makeCamera, makeShoot, SCENES } from './index.js';
 import { makeOperate } from './operate.js';
 import type { Move, ViewName } from './camera.js';
+import type { MakeThrough } from './through.js';
 import type { Values } from './types.js';
 
 /** The camera's choices, in the order of the card's view and move knobs. */
 const VIEWS: ViewName[] = ['wide', 'medium', 'close'], MOVES: Move[] = ['still', 'sweep', 'pan', 'track', 'orbit'];
 
-type Ctx = { read(r: { drawn?: number }): void; view?(v: Record<string, number>): void; backend?: 'webgpu' | 'webgl2' };
+type Ctx = { read(r: Record<string, any>): void; view?(v: Record<string, number>): void; backend?: 'webgpu' | 'webgl2' };
 type Opts = {
   scene: string;
   /** The values with the effect switched off. */
@@ -20,10 +21,16 @@ type Opts = {
   sceneKeys?: string[];
   /** The operator camera holds the camera, and a click keys it in on a point. */
   operator?: boolean;
+  /** The effect that draws the scene; it splits the picture itself. */
+  through?: MakeThrough;
+  /** The page's query, on a card with no backend of its own. */
+  search?: string;
 };
 
-export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false, sceneKeys }: Opts) {
-  const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : '' });
+export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false, sceneKeys, through, search = '' }: Opts) {
+  // A raw GLSL pass needs the context before three takes it.
+  const raw = through && ctx.backend === 'webgl2' ? host.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }) : null;
+  const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : search, ...(raw && { context: raw, forceWebGL: true }) } as any);
   const canvas = renderer.domElement;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -33,20 +40,43 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still, () => ctx.view?.({ tele: 0 }), () => ask()) : null;
   await lab.ready;
+  const fx = await through?.({ renderer, lab, camera, shoot, raw, ask: () => ask(), read: r => ctx.read(r) }) ?? null;
 
-  let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0;
+  let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0, speed = 1, cut = 0, stale = true, sceneNow = '', stepped = 0;
+  const shootNow = () => { cam.pose(); if (!fx?.own) shoot.draw(canvas.width, canvas.height); fx?.fresh?.(); };
+  /** A held frame shows the blend and the blur: a short run leads up to it. */
+  const still1 = (now: number) => {
+    const { n, dt } = fx!.lead?.() ?? { n: 1, dt: 0 };
+    fx!.reset?.();
+    cam.advance(-dt * (n - 1), speed);
+    for (let i = n - 1; i >= 0; i--) {
+      if (stale || i || n > 1) shootNow();
+      fx!.show(now - i * dt * 1000, cut);
+      if (i) cam.advance(dt, speed);
+    }
+    stepped = now;
+  };
   const loop = (now: number) => {
     raf = 0;
     if (!shown || document.hidden) { last = 0; return; }
     // The film's frame rate drops the screen frames between two of its own.
-    if (hand && playing && !hand.due(now)) { raf = requestAnimationFrame(loop); return; }
+    if (playing && (hand && !hand.due(now) || fx?.due && !fx.due(now))) { raf = requestAnimationFrame(loop); return; }
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
-    if (playing) { lab.update(dt); cam.advance(dt, 1); }
-    cam.pose();
-    const moving = !!hand?.step(dt, playing);
-    shoot.draw(canvas.width, canvas.height);
-    if (hand) hand.show(now); else shoot.show();
+    if (playing) { lab.update(dt); cam.advance(dt, speed); }
+    const settled = lab.settled?.() ?? true;
+    let moving = false;
+    if (fx) {
+      // The scene's first frames compile, and its clouds build up over several.
+      stale ||= playing || !settled || !fx.after;
+      if (playing) { shootNow(); fx.show(now, cut); } else still1(now);
+      stale = false;
+    } else {
+      cam.pose();
+      moving = !!hand?.step(dt, playing);
+      shoot.draw(canvas.width, canvas.height);
+      if (hand) hand.show(now); else shoot.show();
+    }
     if (owed) owed--;
     if (playing) {
       drawn++;
@@ -68,36 +98,56 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
     ctx.view?.(hand.tap((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2));
     ask();
   }, on);
-  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); if (!hand?.drag(e.movementX, e.movementY, canvas.clientHeight)) cam.drag(e.movementX, e.movementY, canvas.clientHeight); ask(); } }, on);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom(Math.exp(-e.deltaY * 0.001)); ask(); }, { ...on, passive: false });
-  canvas.addEventListener('dblclick', () => { if (hand) ctx.view?.(hand.out()); cam.home(); ask(); }, on);
+  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); if (!hand?.drag(e.movementX, e.movementY, canvas.clientHeight)) cam.drag(e.movementX, e.movementY, canvas.clientHeight); stale = true; ask(); } }, on);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom(Math.exp(-e.deltaY * 0.001)); stale = true; ask(); }, { ...on, passive: false });
+  canvas.addEventListener('dblclick', () => { if (hand) ctx.view?.(hand.out()); cam.home(); stale = true; ask(); }, on);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }, on);
 
   return {
     canvas, backend,
+    ...(fx && { splits: ['off'] }),
     /** The focal length in mm and the focus in dioptres. */
     optics: () => hand?.optics(),
     size(w: number, h: number) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / Math.max(1, w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(1, h);
+      stale = true;
       ask();
     },
-    set(values: Record<string, any>, left: 'off' | null) {
-      const now = left === 'off' ? { ...values, ...off } : values;
+    set(values: Record<string, any>, left: 'off' | null, split = 0) {
+      const now = left === 'off' && !fx ? { ...values, ...off } : values;
       lab.set(sceneKeys ? Object.fromEntries(sceneKeys.map(k => [k, now[k]])) : now);
       hand?.set(now);
+      if (fx) {
+        cut = left === 'off' ? split : 0;
+        speed = values.speed ?? 1;
+        const key = JSON.stringify([(sceneKeys ?? []).map(k => now[k]), values.view]);
+        if (key !== sceneNow) { sceneNow = key; stale = true; }
+        fx.set(now);
+      }
       if ((values.view ?? 0) !== view) { view = values.view ?? 0; cam.view(VIEWS[view] ?? 'wide'); }
-      cam.move(MOVES[values.move] ?? 'still');
+      cam.move(fx ? values.call ?? 'still' : MOVES[values.move] ?? 'still');
       ask();
     },
     show(is: boolean) { shown = is; if (is) ask(); },
+    /** One film frame on, while paused. */
+    ...(fx?.lead && { step() {
+      if (playing || !shown) return;
+      const { dt } = fx.lead!();
+      lab.update(dt);
+      cam.advance(dt, speed);
+      stepped += dt * 1000;
+      shootNow();
+      fx.show(stepped, cut);
+    } }),
     play(is: boolean) { playing = is; since = drawn = 0; if (is) ask(); },
     dispose() {
       shown = false;
       cancelAnimationFrame(raf);
       off1.abort();
       hand?.dispose();
+      fx?.dispose();
       shoot.dispose();
       lab.dispose();
       renderer.dispose();

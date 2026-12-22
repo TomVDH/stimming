@@ -65,8 +65,9 @@ const seeded = (a = 7) => () => {
  * @param {{ matches: boolean }} o.reduced prefers-reduced-motion.
  * @param {() => void} o.onState Runs when the note, the run state or the numbers change.
  * @param {(v: Record<string, number>) => void} o.onView Runs when a drag on the picture moves knobs.
+ * @param {(v: Record<string, any>) => void} o.onFall Runs when a scene did not load: it sets the card's plain scene.
  */
-export function cardFrame({ view, base, shared, reduced, onState, onView }) {
+export function cardFrame({ view, base, shared, reduced, onState, onView, onFall }) {
   /** @type {Map<string, Slot>} */
   const slots = new Map();
   /** @type {Slot} */
@@ -81,11 +82,13 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
   let now = null;
   /** @type {Record<string, any>} */
   let live = {};
+  /** Why the plain scene stands in, until another card or scene opens. */
+  let fell = '';
 
   /** True when the card's own file draws this side; else bench.js does. @param {any} card @param {Side} side */
   const loads = (card, side) => !!card.load && (!card.loadFor || card.loadFor.includes(side.values.call));
-  /** A card with two backends has a canvas for each. @param {string} id @param {any} card @param {Side} side */
-  const keyOf = (id, card, side) => (card.fx?.backends ? `${card.key ?? id}:${side.values.backend}` : card.key ?? id);
+  /** A card has a canvas for each backend and each stage. @param {string} id @param {any} card @param {Side} side */
+  const keyOf = (id, card, side) => [card.key ?? id, card.fx?.backends && side.values.backend, card.stage?.(side.values)].filter(Boolean).join(':');
   /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair @param {Side} side @param {Record<string, any>} [clock] @param {boolean} [lead] */
   function open(key, card, after, pair, side, clock = {}, lead = true) {
     const canvas = document.createElement('canvas');
@@ -101,7 +104,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
       backend: side.values.backend,
       clock, lead,
     };
-    Promise.resolve(card.load()).then(m => m.make(canvas, ctx)).then(inst => {
+    Promise.resolve(card.load(side.values)).then(m => m.make(canvas, ctx)).then(inst => {
       s.inst = inst;
       s.canvas = inst?.canvas ?? canvas;
       s.ready = !!inst;
@@ -113,6 +116,16 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     }).catch(e => {
       s.note = `${card.name} did not load: ${e.message}`;
       console.error(s.note, e);
+      // The card's plain scene takes over; a new pick of the lost scene tries again.
+      const to = card.stage?.(side.values) && card.fallback;
+      if (to) {
+        for (const [k, x] of slots) if (x === s) slots.delete(k);
+        const open = s === cur || s === twin;
+        drop(s);
+        if (cur === s) cur = null;
+        if (twin === s) twin = null;
+        if (open) { fell = `${card.stage(side.values)} did not load: ${e.message}. ${card.fallbackName} draws the picture.`; onFall(to); return; }
+      }
       onState();
     });
     return s;
@@ -229,8 +242,9 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
      */
     show(id, card, sides) {
       // The shared cards have one clock: it stops with its card.
-      if (now && now.id !== id) { live = {}; if (!loads(now.card, now.right)) playing.delete(now.id); ran = ''; }
+      if (now && now.id !== id) { live = {}; fell = ''; if (!loads(now.card, now.right)) playing.delete(now.id); ran = ''; }
       now = { id, card, ...sides };
+      if (card.stage?.(sides.right.values)) fell = '';
       draw();
     },
     /** Leaves the cards: the stack, the checks and Plain draw their own. */
@@ -262,7 +276,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     /** The loading, missing or error line of the open card. */
     get note() {
       const off = [cur, twin].some((s, i) => { const want = (i ? now?.left : now?.right)?.values.backend; return !!s?.inst?.backend && !!want && s.inst.backend !== want; });
-      return cur?.note || twin?.note || (off ? 'This browser has no WebGPU. WebGL2 draws the picture.' : '');
+      return cur?.note || twin?.note || fell || (off ? 'This browser has no WebGPU. WebGL2 draws the picture.' : '');
     },
     /** The open card's live numbers. */
     get live() { return live; },

@@ -1,4 +1,5 @@
-// FX lab's Bokeh card: shared/bokeh-tsl.ts on the standard stage at night.
+// FX lab's Bokeh card on the dockyard at night: shared/bokeh-tsl.ts.
+// Albedo, the scene it opens on, is in albedobench.js.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
 // WebGPU first; the WebGL2 backend takes over where WebGPU fails.
 // It draws on change only: the frame is still.
@@ -46,8 +47,9 @@ export async function make(host) {
   };
   aim('water');
   const draw = () => { if (shown) bk.render(); };
-  // The diorama loads after the first frame; the frame draws again with it.
-  st.ready.then(draw);
+  // The diorama loads after the first frame.
+  // Two draws: the first one compiles.
+  st.ready.then(() => { draw(); requestAnimationFrame(draw); });
   return {
     canvas,
     /** 'webgpu' or 'webgl2'. */
@@ -64,12 +66,12 @@ export async function make(host) {
     },
     /**
      * Sets the card's values.
-     * @param {Record<string, number>} v Module roots, plus the scene knobs hour, lamp, view and show.
+     * @param {Record<string, number>} v Module roots, plus the scene knobs hour, lamp, dock and show.
      * @param {'off' | null} left The sharp frame, left of the split.
      * @param {number} split 0 to 1.
      */
     set(v, left, split) {
-      const id = VIEWS[Math.round(v.view ?? 0)] ?? 'water';
+      const id = VIEWS[Math.round(v.dock ?? 0)] ?? 'water';
       if (id !== view) aim(id);
       if (v.hour !== hour) { hour = v.hour; st.setHour(hour); }
       // The quay stage has no light(); its lamps follow the hour alone.

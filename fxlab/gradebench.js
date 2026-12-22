@@ -1,7 +1,7 @@
 // @ts-check
 // FX lab's Grade card: one still scene through shared/grade-fx.js, on either backend.
 // The scene draws its linear light into a half-float target; the grade draws that to the screen.
-// The grading chart is the first scene, the dockyard the second.
+// It holds the grading chart and the dockyard; Albedo, the scene the card opens on, is in albedobench.js.
 // While a scope shows, a small copy of the light comes back once a scene, and the CPU grades it.
 import { startRenderer } from '../shared/backend.js';
 import { buildGradeChart } from './gradechart.js';
@@ -68,7 +68,7 @@ export async function make(host, ctx) {
   /** The scopes' target and its light on the CPU; a new scene counts up. @type {any} */
   let small = null, /** @type {Uint16Array | null} */ seen = null, shot = 0, dead = false;
   /** @type {Record<string, any>} */
-  let v = { scene: 0, part: 0, view: 0, hour: 21 };
+  let v = { scene: 1, part: 0, dock: 0, hour: 21 };
   const yard = () => {
     const st = standardStage(THREE, { hour: v.hour }), scene = new THREE.Scene();
     scene.add(st.group);
@@ -81,21 +81,22 @@ export async function make(host, ctx) {
   function expose() {
     renderer.getDrawingBufferSize(size);
     light.setSize(size.x, size.y);
-    if (v.scene) {
+    const yardOn = v.scene === 2;
+    if (yardOn) {
       dock ??= yard();
       if (dock.hour !== v.hour) { dock.hour = v.hour; dock.st.setHour(v.hour); }
-      const at = dock.st.views[VIEWS[Math.round(v.view)]] ?? dock.st.views.gi;
+      const at = dock.st.views[VIEWS[Math.round(v.dock)]] ?? dock.st.views.gi;
       camera.fov = at.fov;
       camera.position.copy(at.eye);
       camera.lookAt(at.target);
     } else chart.frame(camera, Math.round(v.part));
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(light);
-    renderer.render(v.scene ? dock.scene : chart.scene, camera);
+    renderer.render(yardOn ? dock.scene : chart.scene, camera);
     if (v.scope > 0) {
       small ??= rig.copy();
       renderer.setRenderTarget(small);
-      renderer.render(v.scene ? dock.scene : chart.scene, camera);
+      renderer.render(yardOn ? dock.scene : chart.scene, camera);
       const mine = ++shot;
       rig.fetch(small).then((/** @type {Uint16Array} */ px) => { if (!dead && mine === shot) { seen = px; tell(); } }, (/** @type {Error} */ e) => console.error('Scopes:', e));
     }
@@ -134,7 +135,7 @@ export async function make(host, ctx) {
       again();
     },
     set(next, side, split) {
-      if (['scene', 'part', 'view', 'hour'].some(k => next[k] !== v[k]) || next.scope > 0 && !(v.scope > 0)) stale = true;
+      if (['scene', 'part', 'dock', 'hour'].some(k => next[k] !== v[k]) || next.scope > 0 && !(v.scope > 0)) stale = true;
       v = { ...v, ...next };
       right.set(v);
       clean = side === 'off'; cut = split;
