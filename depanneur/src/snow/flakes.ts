@@ -126,8 +126,8 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
     const half = eye.sub(dir);
     const cos = dot(normal, half).mul(inverseSqrt(max(dot(half, half), 0.0001)));
     const glint = smoothstep(float(1).sub(max(spread, 0.0001)), 1, cos);
-    // Tumbling flakes scatter light between specular flashes.
-    return max(glint.mul(glint), flight.mul(.23));
+    // Only settled facets flash. Airborne grains scatter the light.
+    return select(flight.greaterThan(0), flight.mul(.25), glint.mul(glint));
   };
   const depth = cameraViewMatrix.mul(vec4(here.xyz, 1)).z.negate();
   const px = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(max(depth, 0.3).mul(2));

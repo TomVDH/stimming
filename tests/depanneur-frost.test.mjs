@@ -91,19 +91,23 @@ test('powder peels off both roof edges and cars in waves, then settles', () => {
   assert.ok(field.flight.some(v => v > 0));
   assert.ok(field.flight.every((v, i) => !v || sites[i].x < 0));
   field.step(0, 0, 0, 0);
-  const lifted = new Set(), waves = new Set();
+  const drifting = new Set(), waves = new Set();
   for (let frame = 0; frame < 90; frame++) {
     field.step(1/30, 3, -1.75, .85);
     sites.forEach((site, i) => {
-      if (!field.flight[i] || field.at[i*4+1] < site.y + .4) return;
+      if (!field.flight[i]) return;
+      const y = field.at[i*4+1];
+      assert.ok(y < site.y + .16);
+      assert.ok(y - field.last[i*4+1] < .015);
       assert.ok(field.at[i*4] > site.x);
-      lifted.add(site.y < 2 ? 'car' : site.x < 0 ? 'front' : 'side');
       waves.add(Math.floor(frame / 15));
+      if (y < site.y - .28 && field.at[i*4+3] > .2)
+        drifting.add(site.y < 2 ? 'car' : site.x < 0 ? 'front' : 'side');
     });
   }
-  assert.equal(lifted.size, 3);
+  assert.equal(drifting.size, 3);
   assert.ok(waves.size >= 4);
-  for (let i = 0; i < 90; i++) field.step(1/30, 0, 0, 0);
+  for (let i = 0; i < 100; i++) field.step(1/30, 0, 0, 0);
   assert.deepEqual(field.at, base);
   for (const [dt, lift] of [[0, 2], [1/30, 0]]) {
     for (let i = 0; i < 90; i++) field.step(dt, 5, -3, 1, { ...GLINT, lift });
@@ -125,6 +129,7 @@ test('gusts lift only some crystals, downwind, without disturbing shovel volume'
   for (let k = 0; k < base.length; k += 4) {
     if (field.at[k + 1] <= base[k + 1]) continue;
     assert.ok(field.at[k] > field.last[k] && field.at[k + 2] < field.last[k + 2]);
+    assert.ok(field.flight[k / 4] > 0 && field.at[k + 1] < base[k + 1] + .11);
     assert.ok(base[k + 3] > 0);
     lifted++;
   }
