@@ -80,6 +80,8 @@ const cam = (key, label, min, max, step, hint) => ({ type: 'slider', id: `cam.${
 const DEV = [
   level('street', 'Street light', 3, 0.01, 'The street lamps. 1 is the set\u2019s own light.'),
   level('shop', 'Shop light', 3, 0.01, 'The light inside the shop, and what leaves by its windows.'),
+  level('density', 'Shop fog density', 2, .01, 'Thickness of the passing fog by the windows. 1 matches the street.'),
+  level('airGlow', 'Shop fog glow', 2, .01, 'How brightly the windows light the fog. Zero leaves only the street and sky light.'),
   level('sky', 'Sky light', 4, 0.01, 'The city\u2019s light off the cloud.'),
   level('snow', 'Snow glow', 4, 0.01, 'The lamps\u2019 and the shop\u2019s light that the snow throws back up into the fog.'),
   level('shadow', 'Window shadows', 1, 0.01, 'How dark the bars and the posters fall on the snow and the fog.'),
