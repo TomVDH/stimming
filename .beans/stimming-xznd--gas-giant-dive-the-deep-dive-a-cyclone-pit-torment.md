@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-12-22T05:24:37Z
+updated_at: 2026-12-22T05:51:34Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -25,7 +25,8 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 - [x] Cyclone pit: distant approach, curved capture, lit spiral ridges and black throat (stimming-vvxj)
 - [ ] Bent bolts in the pit's walls
 - [ ] Shear layer
-- [x] Furnace and crush, clear view and whiteout (stimming-c4mt)
+- [x] First Furnace and crush passes (stimming-c4mt, stimming-urrj)
+- [ ] Rework the final descent after Tom’s review: “still feels tepid and weird to be fair.”
 - [x] Wrong light: the Furnace lights the gas from below (stimming-c4mt)
 - [ ] Glyphs in the cracks
 - [ ] The murmuration
@@ -35,4 +36,16 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 
 Tom prioritised the deep layers, then outside forces on the capsule. The longer pit in this epic matches the request recorded in stimming-ai1u. The diagram now shows the longer pit. The capsule starts 790 km from the axis, accelerates laterally over the near rim and follows the spiral into the throat.
 
-The longer glide, overlapping cloud banks, embedded wall flashes and thunder inside the hull are in stimming-vsn1. The Furnace ends the dive in stimming-c4mt. NEXT: Tom reviews the passage from darkness to whiteout. Curved bolt channels, Shear winds and the capsule force response follow separately.
+The longer glide, overlapping cloud banks, embedded wall flashes and thunder inside the hull are in stimming-vsn1. The Furnace ends the dive in stimming-c4mt. The later heat and pressure pass is stimming-urrj.
+
+## Claude handoff: start here
+
+Tom wants a parade piece. His latest verdict on the ending: “still feels tepid and weird to be fair.” The current build is a starting point, not an approved look. Tom wants to feel the capsule crushing into the hottest depths. He asked for recorded sound suggestions rather than synthesis.
+
+- [Last deck and first glow](http://localhost:8000/gasgiant/?dev&alt=-485). [Final descent](http://localhost:8000/gasgiant/?dev&alt=-575). Hold Space at 1× through the failure and return to orbit. [Sound lab](http://localhost:8000/gasgiant/sound.html).
+- Local commits: e4a713e3a, f0e32a911 and b9cc9c39e cover the slow cyclone capture, cloud borders, shadowed pit and muffled thunder. 1ab44eed9 moves the first hairline to −70 km. 22c631a36 introduces the Furnace. 6e4f9c9e9 adds uneven heating, two buckles, a right-to-left breach and the plunge into whiteout. All are on local main. The checkout also contains unrelated work.
+- Read docs/toys/gasgiant.md and docs/plans/gasgiant-deep-dive.svg. In gasgiant/src/, world.ts holds furnaceLoad and crushView, dive.ts drives temperature and motion, clouds.ts holds furnace, cabin.ts draws the loaded port and splinters, post.ts handles whiteout, sound.ts owns the mix. Regenerate gasgiant/gpu with gasgiant/src/compile-gpu.mjs after shader edits. Naga 27.0.0 is in $TMPDIR/opencode/gg-compiler/bin.
+- Recording links and timing: `beans show stimming-urrj` and the Furnace sound proposal in docs/plans/gasgiant.md. The live mix still uses the existing recordings. Both renderers, reduced motion, orbit reset and all 14 Gas Giant tests passed. Root type check still reports unrelated shared JavaScript errors.
+- Pending separately: Shear winds, curved bolt channels and capsule inertia. The lost probe is a proposal in docs/plans/gasgiant.md. Frost redesign and performance work remain deferred.
+
+NEXT: Claude reviews the final descent in motion with Tom and agrees the next visual change before editing.
