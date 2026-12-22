@@ -44,25 +44,24 @@ function tick(now) {
 }
 /** @param {RowApi} api */
 function daytime(api) {
-  const { el, at } = row('Ease', '<div class="seg"></div><div class="read"></div>');
+  const el = document.createElement('div'), seg = document.createElement('div');
+  el.className = 'sg-dev-row';
+  el.innerHTML = '<span class="sg-dev-lb">Ease to</span>';
+  el.title = 'dayClock() takes the hour there, by the time constant.';
+  seg.className = 'sg-seg sg-dev-wide wrap';
+  seg.setAttribute('role', 'group');
+  el.append(seg);
   day = api;
-  at('.seg').append(...[...Object.keys(HOURS), 'now'].map(n => {
+  seg.append(...[...Object.keys(HOURS), 'now'].map(n => {
     const h = /** @type {Record<string, number>} */ (HOURS)[n], b = document.createElement('button');
     b.type = 'button';
-    b.textContent = n === 'now' ? 'Now' : n;
+    b.className = 'sg-btn';
+    b.innerHTML = `<span>${n[0].toUpperCase()}${n.slice(1)}</span>`;
     b.title = n === 'now' ? 'The device clock: localHour()' : `HOURS.${n} = ${h}`;
     b.addEventListener('click', () => ease(n === 'now' ? localHour() : h));
     return b;
   }));
-  const f = (/** @type {number} */ x) => x.toFixed(2);
-  return {
-    el,
-    update() {
-      const d = dayAt(api.v.hour);
-      at('.read').innerHTML = cells([['day', f(d.day)], ['stars', f(d.stars)], ['lamps', f(d.lamps)], ['level', f(d.level)], ['sunUp', f(d.sunUp)], ['moonUp', f(d.moonUp)],
-        ['elevation', `${(d.elevation * 180 / Math.PI).toFixed(1)}°`], ['light', d.light.map(f).join(' ')], ['ambient', d.ambient.map(x => x.toFixed(3)).join(' ')]]);
-    },
-  };
+  return { el, update() {} };
 }
 
 /* ---------- Clouds: the lab's phase lobes against the shipped curve ---------- */

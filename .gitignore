@@ -104,6 +104,10 @@ __pycache__/
 /shared/screenlight-fx.js
 /shared/gobo-fx.js
 /shared/threepost-fx.js
+/shared/daytime-fx.js
+/shared/weather-fx.js
+/shared/precip-fx.js
+/shared/fog-fx.js
 /shared/operatorcam.js
 /shared/screenlight-tsl.js
 /shared/bokeh-tsl.js

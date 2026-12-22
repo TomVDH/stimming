@@ -32,6 +32,7 @@
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
 import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
+import { DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS } from './skyfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
@@ -49,6 +50,10 @@ import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
+import { DAYTIME_FX } from '../shared/daytime-fx.js';
+import { WEATHER_FX } from '../shared/weather-fx.js';
+import { PRECIP_FX } from '../shared/precip-fx.js';
+import { FOGBANKS_FX, FOG_FX, RUSHBODY_FX } from '../shared/fog-fx.js';
 import { ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
@@ -57,7 +62,6 @@ import { ANGLES, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
-import { BODY, RUSH } from '../shared/fogvolume.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -286,6 +290,23 @@ const FILMED_TIPS = {
   hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'It flies while Play runs.', subject: 'What the camera films.',
 };
 
+// Fog's scenes: each one's numbers, and the backend it needs.
+const FOG_LAB = [['wind', 'Wind speed', 0, 120, 0.5, 12], ['angle', 'Flow direction', 0, 360, 1, 166], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1], ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 0.6], ['height', 'Camera height', 2, 200, 1, 10], ['expo', 'Exposure', 0.2, 12, 0.01, 3]];
+const FOG_SCENES = {
+  whiteout: { ...FOG_FX.defaults, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
+  depanneur: { ...FOG_FX.defaults, ...FX_PRESETS.depanneur.rushfog, ...FX_PRESETS.depanneur.rushbody, wind: 8, angle: 14, light: 1, lamp: 1, expo: 1.6, backend: 'webgpu' },
+  window: { ...FOG_FX.defaults, ...FX_PRESETS.window.rushfog, wind: 80, angle: 180, light: 1, lamp: 0.3, expo: 0.7, backend: 'webgl2' },
+  sea: { ...FOG_FX.defaults, wind: 15, height: 10, expo: 1.1, backend: 'webgl2' },
+};
+const SEA_KEYS = new Set([...FOGBANKS_FX.rows.map(r => r[0]), 'height', 'wind', 'expo']), BODY_KEYS = new Set(RUSHBODY_FX.rows.map(r => r[0]));
+/** True when the scene or the backend does not read the knob. */
+const fogIdle = (k, v) => {
+  if (k === 'backend') return v.call !== 'whiteout';
+  if (k === 'play') return false;
+  if (v.call === 'sea') return !SEA_KEYS.has(k);
+  return k !== 'wind' && k !== 'expo' && SEA_KEYS.has(k) || BODY_KEYS.has(k) && v.backend !== 'webgpu';
+};
+
 export const BENCH = {
   // Glow draws the lamp test card through its toys’ post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -347,16 +368,14 @@ export const BENCH = {
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js',
-    family: 'sky', ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.timed), loadFor: v => v.scene === ON_ALBEDO, needs: 'WebGL2', start: { hour: ALBEDO_HOUR },
-    dev: 'daytime', lab: ['scene', 'view', 'plane', 'sky', 'haze', 'clouds', 'cover'], names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Albedo', 'Field', 'Dockyard'], view: ALBEDO_VIEWS, plane: PLANES },
-    rehide: ['sky', 'clouds'],
-    fmt: { hour: clockOf },
+    family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.timed), loadFor: v => v.scene === ON_ALBEDO, needs: 'WebGL2', start: { hour: ALBEDO_HOUR },
+    rehide: ['sky', 'clouds'], figs: DAYTIME_FIGS, fmt: { hour: clockOf }, units: { tau: [1, ' s', 2] },
     chips: v => [['Scene', 'What the light falls on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_CHART, 'Field', 'A sky, a field and six street lamps.'), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.')]]],
     hide: (k, v) => k === 'scene' || (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
-    groups: [['Time', 'hour'], ['Scene', ['view', 'cell']], ['Sky', 'sky'], ['Clouds', 'clouds']],
-    tips: { view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
-    knobs: [...bare('daytime'),
-      ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5]] },
+    ...fromFront(DAYTIME_FX, [
+      ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5],
+    ], { view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' }),
+    names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field', 'Dockyard'] } },
   // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js',
@@ -554,10 +573,8 @@ export const BENCH = {
     ...fromFront(GOBO_FX, [['span', 'Wall width', 0.6, 4.4, 0.05, 2.4]], { span: 'How much of the wall the picture shows.' }) },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
   weather: { name: 'Weather', file: 'weather.js',
-    family: 'sky', scene: 'road to the hills', lab: ['yaw'], off: { storm: 0, fog: 0 }, knobs: [
-    ['storm', 'Storm intensity', 0, 1, 0.01, 0.2], ['fog', 'Fog', 0, 1, 0.01, 0.6],
-    ['wHour', 'Hour', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0],
-  ] },
+    family: 'sky', scene: 'road to the hills', sheet: true, start: { fog: 0.6 }, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { wHour: clockOf },
+    ...fromFront(WEATHER_FX, [['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0]], { wHour: 'The time of day.', yaw: 'Turns the camera.' }) },
   // A lake 2 m down: shared/water.js on its own WebGL2 canvas, sky from shared/sky.js.
   // The four knobs are the module's own gains, as in the All together card.
   // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
@@ -664,75 +681,20 @@ export const BENCH = {
     ['rings', 'Rain ripples', 0, 1, 0.05, 0],
     ['hour', 'Hour', 0, 24, 0.01, 8.5],
   ] },
-  // Wind farm's fog march on a night sea; the knobs scale fvSea() and feed fvMarch() and fvLight().
-  fog: { name: 'Fog volume', file: 'fogvolume.js',
-    family: 'sky', scene: 'night sea', load: () => import('./fogbench.js'), run: ['play'], off: { fog: 0, flash: 0 }, lab: ['height', 'expo'], knobs: [
-    ['fog', 'Density', 0, 4, 0.01, 1],
-    ['top', 'Fog top', 20, 600, 1, 320],
-    ['steps', 'Steps', 2, 16, 1, 16],
-    ['sun', 'Sun in-scatter', 0, 4, 0.01, 1],
-    ['flash', 'Flash', 0, 1, 0.01, 0],
-    ['wind', 'Wind speed', 0, 60, 0.5, 15],
-    ['height', 'Camera height', 2, 200, 1, 10],
-    ['expo', 'Exposure', 0.2, 6, 0.01, 1.1],
-  ], units: { top: [1, ' m', 0], wind: [1, ' m/s', 1], height: [1, ' m', 0] },
-  tips: {
-    fog: 'Scales the extinction from fvSea(): banks a few km wide, and mist on the water.',
-    top: 'The height where the fog stops. Above it the march skips ahead.',
-    steps: 'March steps per ray, at most 16. Fewer is cheaper and grainier.',
-    sun: 'The glow round the low sun ahead, through the fog.',
-    flash: 'Light from inside the fog, as from a flash or a lamp.',
-    wind: 'How fast the banks drift while Play runs.',
-    height: 'The camera\'s height over the sea.',
-    expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
-  } },
-  // Rushing fog: RUSH_FOG from fogvolume.js on its own WebGL2 canvas. The call is the toy: its scene, light and values.
-  rushfog: { name: 'Rushing fog', file: 'fogvolume.js',
-    family: 'sky', scene: 'toy scenes', dev: 'rushfog', load: () => import('./rushbench.js'), run: ['play', 'gust'],
-    off: { puff: 0, drift: 0, curtain: 0, bank: 0, gustAmp: 0 }, lab: ['wind', 'angle', 'gustAmp', 'light', 'lamp', 'expo'],
-    calls: [['whiteout', 'Whiteout'], ['window', 'Window seat']],
-    presets: {
-      whiteout: { ...RUSH, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
-      window: { ...RUSH, ...FX_PRESETS.window.rushfog, wind: 80, angle: 180, light: 1, lamp: 0.3, expo: 0.7 },
-    },
-    groups: [['Air', 'wind'], ['Light', 'light'], ['Layers', 'puff'], ['March', 'size']],
-    knobs: [
-      ['wind', 'Wind speed', 0, 120, 0.5, 12], ['angle', 'Flow direction', 0, 360, 1, 166], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1],
-      ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 0.6], ['expo', 'Exposure', 0.2, 12, 0.01, 3],
-      ...bare('rushfog'),
-    ],
-    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0] },
-    tips: {
-      wind: 'How fast the air passes the eye while Play runs.', angle: 'The way the air moves, round the vertical.',
-      gustAmp: 'The strength of a gust front. Gust sends one across.',
-      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The pole lamp, or the wing\u2019s nav light.',
-      expo: 'Exposure into the ACES output curve.',
-      ...Object.fromEntries(DEV_ROWS.rushfog.rows.map(r => [r[0], r[6]])),
-    } },
-  // Its WebGPU twin: makeRushFog() on three 0.186.1, with the fog's own depth, half-size march and blend.
-  // Whiteout is the card above, number for number; Depanneur is a street at night with that toy's values.
-  rushgpu: { name: 'Rushing fog WebGPU', file: 'fogvolume-tsl.js',
-    family: 'sky', scene: 'toy scenes', dev: ['rushfog', 'rushbody'], load: () => import('./rushgpubench.js'), run: ['play', 'gust'],
-    off: true, lab: ['wind', 'angle', 'gustAmp', 'light', 'lamp', 'expo'], read: backendRead,
-    calls: [['depanneur', 'D\u00e9panneur'], ['whiteout', 'Whiteout']],
-    presets: {
-      depanneur: { ...RUSH, ...BODY, ...FX_PRESETS.depanneur.rushfog, ...FX_PRESETS.depanneur.rushbody, wind: 8, angle: 14, light: 1, lamp: 1, expo: 1.6 },
-      whiteout: { ...RUSH, ...BODY, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
-    },
-    groups: [['Air', 'wind'], ['Light', 'light'], ['Layers', 'puff'], ['March', 'size'], ['Bodies', 'part']],
-    knobs: [
-      ['wind', 'Wind speed', 0, 120, 0.5, 8], ['angle', 'Flow direction', 0, 360, 1, 14], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1],
-      ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['expo', 'Exposure', 0.2, 12, 0.01, 1.6],
-      ...bare('rushfog'), ...bare('rushbody'),
-    ],
-    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0] },
-    tips: {
-      wind: 'How fast the air passes the eye while Play runs.', angle: 'The way the air moves, round the vertical.',
-      gustAmp: 'The strength of a gust front. Gust sends one across.',
-      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The lamps and the lit window.',
-      expo: 'Exposure into the ACES output curve.',
-      ...Object.fromEntries([...DEV_ROWS.rushfog.rows, ...DEV_ROWS.rushbody.rows].map(r => [r[0], r[6]])),
-    } },
+  // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
+  // Whiteout is one scene on both backends, number for number.
+  fog: { name: 'Fog', file: 'fogvolume.js',
+    family: 'sky', scene: 'toy scenes', sheet: true, load: () => import('./fogcard.js'), run: ['play', 'gust'], callLabel: 'Scene', read: backendRead,
+    calls: [['whiteout', 'Whiteout'], ['depanneur', 'D\u00e9panneur'], ['window', 'Window seat'], ['sea', 'Night sea']],
+    callTips: { whiteout: 'A storm over a field, with poles.', depanneur: 'A street at night, with that toy\u2019s values. WebGPU only.', window: 'A wing in cloud. WebGL2 only.', sea: 'Fog banks on water, after Wind farm. WebGL2 only.' },
+    presets: FOG_SCENES, start: FOG_SCENES.whiteout,
+    off: { density: 0, flash: 0, puff: 0, drift: 0, curtain: 0, bank: 0, gustAmp: 0 },
+    hide: fogIdle, figs: FOG_FIGS,
+    units: { top: [1, ' m', 0], driftH: [1, ' m', 2], near: [1, ' m', 2], far: [1, ' m', 1], tail: [1, ' m', 0], wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0], height: [1, ' m', 0] },
+    ...fromFront(FOG_FX, FOG_LAB, {
+      wind: 'How fast the air moves while Play runs.', angle: 'The way the air moves, round the vertical.', gustAmp: 'The strength of a gust front. Gust sends one across.',
+      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The lamps and lit windows, or the wing\u2019s nav light.', height: 'The camera\u2019s height over the sea.', expo: 'Exposure into the ACES output curve.' }),
+    dev: ['fogbanks', 'rushfog', 'rushbody'] },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js',
     family: 'matter', scene: 'optics table', dev: 'photon2d', load: () => import('./photonbench.js'), lab: ['light', 'nm'],
@@ -774,15 +736,16 @@ export const BENCH = {
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: withScene({ name: 'Precip', file: 'precipfield.js',
-    family: 'sky', dev: 'precip', run: ['play'], start: { call: 'snow' }, off: { gain: 0 }, lab: ['focus', 'aper'],
+    family: 'sky', sheet: true, run: ['play'], start: { call: 'snow' }, off: { gain: 0 }, figs: PRECIP_FIGS,
     marks: Object.fromEntries(Object.keys(PF_SNOW).map(k => [k, [['PF_SNOW', PF_SNOW[k]], ['PF_RAIN', PF_RAIN[k]]]])), callLabel: 'Kind',
     calls: Object.keys(PF_KINDS).filter(k => k !== 'none').map(k => [k, k[0].toUpperCase() + k.slice(1)]),
     presets: Object.fromEntries(Object.entries(PF_KINDS).map(([k, p]) => [k, { ...p, count: Math.round(PF_N * p.count) }])),
-    knobs: [
-      ...bare('precip'),
+    // The crowd and its light are the toy's own: the module takes them per call.
+    ...fromFront(PRECIP_FX, [
       ['count', 'Particle count', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light gain', 0, 3, 0.01, PF_KINDS.snow.gain],
-      ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
-    ] }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'one lamp on a dark street.' }),
+      ['focus', 'Focus', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
+    ], { count: 'How many drops the air holds.', gain: 'The lamp\u2019s light on the drops. A kind sets it.', focus: 'The sharp distance.', aper: 'How fast a drop blurs off focus.' }),
+    units: { focus: [1, ' m', 1] } }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.' }),
 };
 // The operator films the Albedo scene through the whole Lens and the whole Film.
 Object.assign(BENCH, { operator: operatorCard(BENCH.lens, BENCH.film, bare) });

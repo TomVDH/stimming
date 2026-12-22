@@ -24,10 +24,14 @@ import { BOKEH_FX } from './bokeh-fx.js';
 import { GI_FX, SSR_FX } from './screenlight-fx.js';
 import { GOBO_FX } from './gobo-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
+import { DAYTIME_FX } from './daytime-fx.js';
+import { WEATHER_FX } from './weather-fx.js';
+import { PRECIP_FX } from './precip-fx.js';
+import { FOGBANKS_FX, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
 import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { OPERATOR_FX } from './operatorcam.js';
 import { CRT } from './crtscreen.js';
-import { BODY, RUSH } from './fogvolume.js';
+import { RUSH } from './fogvolume.js';
 import { weather } from './weather.js';
 import { fxRows } from './fxrows.js';
 
@@ -90,15 +94,8 @@ export const DEV_ROWS = {
     ['spread', 'Ghost spacing', 0, 2, 0.01, 1, 'FL_BB.w: ghosts along the line.', 'buoy'],
   ] },
   // dayAt(hour), dayClock({ tau }), photocell(dark, mark, cell).
-  weather: { group: 'Weather', rows: [
-    ['storm', 'Storm', 0, 1, 0.01, 0.2, 'Wind, cloud and rain or snow, as one value.'],
-    ['fog', 'Fog', 0, 1, 0.01, 0, 'Fog thickens the air and stills the wind.'],
-  ] },
-  daytime: { group: 'Daytime', rows: [
-    ['hour', 'Hour', 0, 24, 0.01, 23, 'The time of day.'],
-    ['tau', 'Time constant', 0.1, 3, 0.01, 0.6, 'dayClock() eases the hour; low is quick.'],
-    ['cell', 'Photocell width', 0.005, 0.2, 0.001, 0.025, 'photocell() width: how fast each lamp comes on.'],
-  ] },
+  weather: /** @type {DevGroup} */ (/** @type {unknown} */ (WEATHER_FX)),
+  daytime: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYTIME_FX)),
   // clShaftLook k = clShaftGate() × gain; clShaftsField(base, top, ext, reach).
   clouds: { group: 'Clouds', rows: [
     ['gain', 'Shaft intensity', 0, 3, 0.05, 1.6, 'The toy\u2019s gain; k = gain × clShaftGate().'],
@@ -115,17 +112,7 @@ export const DEV_ROWS = {
     ['multi', 'Multi-scatter', 0, 1, 0.01, SM_FIRE.multi, 'Light that bounces inside the smoke.'],
     ['g', 'Phase g', -0.9, 0.95, 0.01, SM_FIRE.g, 'Above 0 glows toward the light; below 0, away.'],
   ] },
-  // PfPreset: drops in the air. Defaults are PF_SNOW.
-  precip: { group: 'Precip', rows: [
-    ['fall', 'Fall speed (m/s)', 0, 12, 0.01, PF_SNOW.fall, 'How fast the drops fall.'],
-    ['radius', 'Radius (m)', 0, 0.004, 0.0001, PF_SNOW.radius, 'The drop size.'],
-    ['radiusVar', 'Radius variance', 0, 0.004, 0.0001, PF_SNOW.radiusVar, 'How much the drop size varies.'],
-    ['flutter', 'Drift (m)', 0, 1, 0.01, PF_SNOW.flutter, 'How far a flake drifts side to side.'],
-    ['rate', 'Drift rate (rad/s)', 0, 4, 0.01, PF_SNOW.rate, 'How fast a flake drifts.'],
-    ['rateVar', 'Drift variance', 0, 4, 0.01, PF_SNOW.rateVar, 'How much the drift speed varies.'],
-    ['lobe', 'Phase g', -0.5, 0.95, 0.01, PF_SNOW.lobe, 'Above 0, drops shine when the lamp is behind them.'],
-    ['expo', 'Exposure time (s)', 0, 0.1, 0.001, PF_SNOW.expo, 'The streak: one exposure of travel.'],
-  ] },
+  precip: /** @type {DevGroup} */ (/** @type {unknown} */ (PRECIP_FX)),
   // skyAt(skHour), skClouds(cover), skHaze(hazeD, hazeH), skSky(stars).
   sky: { group: 'Sky', rows: [
     ['skHour', 'Hour', 0, 24, 0.01, 21.5, 'The hour skyAt() colours the sky for.'],
@@ -208,33 +195,10 @@ export const DEV_ROWS = {
     ['ghost', 'Persistence', 0, 0.95, 0.01, CRT.ghost, 'Share of the last frame that trails.'],
   ] },
   // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
-  // Density rows are extinction per metre. Defaults are Whiteout's (RUSH).
-  rushfog: { group: 'Rushing fog', rows: [
-    ['puff', 'Turbulence', 0, 0.08, 0.0005, RUSH.puff, 'Density noise stretched along the flow.'],
-    ['drift', 'Ground drift', 0, 1.5, 0.01, RUSH.drift, 'Low, fast streaks along the ground.'],
-    ['driftH', 'Drift height', 0.1, 10, 0.01, RUSH.driftH, 'How high the drift reaches, in metres.'],
-    ['driftRun', 'Drift speed ratio', 0, 2, 0.01, RUSH.driftRun, 'How much faster the drift runs than the air.'],
-    ['curtain', 'Vertical sheets', 0, 0.6, 0.005, RUSH.curtain, 'Tall thin sheets along the flow.'],
-    ['bank', 'Fog banks', 0, 0.6, 0.005, RUSH.bank, 'Large, slow variations in density.'],
-    ['cover', 'Coverage', 0, 1, 0.01, RUSH.cover, 'How much of the air the curtains and banks fill.'],
-    ['gust', 'Gust gain', 0, 10, 0.05, RUSH.gust, 'How much a gust front thickens the fog.'],
-    ['size', 'Noise scale', 0.25, 4, 0.01, RUSH.size, 'Scales every layer\u2019s noise.'],
-    ['near', 'Near distance', 0, 3, 0.01, RUSH.near, 'Where the march starts, in metres.'],
-    ['far', 'Fine-step range', 4, 120, 0.5, RUSH.far, 'Where the fine steps end, in metres.'],
-    ['steps', 'Fine steps', 4, 48, 1, RUSH.steps, 'Fine steps in the near span.'],
-    ['tail', 'Coarse-step range', 0, 600, 1, RUSH.tail, 'Where the long steps end. At or under the near span, no tail.'],
-    ['tailSteps', 'Coarse steps', 0, 16, 1, RUSH.tailSteps, 'Long steps in the tail.'],
-  ] },
+  fogbanks: /** @type {DevGroup} */ (/** @type {unknown} */ (FOGBANKS_FX)),
+  rushfog: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHFOG_FX)),
   // The fog's bodies: the WebGPU twin alone (fogvolume-tsl.ts).
-  rushbody: { group: 'Rushing fog', rows: [
-    ['part', 'Parts', 0, 1, 0.01, BODY.part, 'How far the fog parts into drifts, with clear air between them.'],
-    ['body', 'Drift size (m)', 1, 30, 0.1, BODY.body, 'How big one drift is.'],
-    ['low', 'Height (m)', 0, 40, 0.1, BODY.low, 'The height over which the fog thins. 0 is even to the top, and the next four rows rest.'],
-    ['swell', 'Swells', 0, 2, 0.01, BODY.swell, 'How far the top of the fog rises and sinks as it goes by.'],
-    ['swellSize', 'Swell size (m)', 4, 120, 1, BODY.swellSize, 'How far it is from one rise to the next.'],
-    ['lift', 'Gust lift', 0, 4, 0.01, BODY.lift, 'How far a gust raises the top and the ground drift.'],
-    ['aloft', 'Stays aloft', 0, 1, 0.01, BODY.aloft, 'The share of the fog that does not thin with height.'],
-  ] },
+  rushbody: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHBODY_FX)),
   // Probe cameras: each row is a value of the look, not a scale.
   // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).
   // The defaults here are Voyager ISS's.

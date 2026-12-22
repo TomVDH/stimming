@@ -1,7 +1,7 @@
-// FX lab's Rushing fog WebGPU card: makeRushFog() from shared/fogvolume-tsl.ts on three 0.186.1.
+// FX lab's Fog card, Whiteout and Dépanneur on WebGPU: makeRushFog() from shared/fogvolume-tsl.ts on three 0.186.1.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
 // WebGPU first; the WebGL2 backend takes over where WebGPU fails.
-// The call picks the scene. Whiteout is rushbench.js's field, light and lens, so the two cards can be compared.
+// The call picks the scene. Whiteout is rushbench.js's field, light and lens, so the two backends can be compared.
 // Dépanneur is a street at night: lamps, houses and one lit window.
 // It draws on change, and streams only while the card is open and Play is pressed.
 import { makeRushFog, rushPhase } from '../shared/fogvolume-tsl.js';
@@ -95,6 +95,8 @@ export async function make(host, ctx) {
     if (!worlds[kind]) {
       const host = kind === 'depanneur' ? street() : field(), camera = new G.PerspectiveCamera(LENS * 360 / Math.PI, w0 / h0, 0.05, 900);
       camera.position.set(0, 1.7, 0);
+      // The renderer rebuilds the projection when this differs, and drops the shift.
+      camera.coordinateSystem = renderer.coordinateSystem;
       const fog = makeRushFog(T, G, renderer, host.scene, camera, { light: host.light });
       const sharp = pass(host.scene, camera), pipe = new G.RenderPipeline(renderer, vec4(0));
       pipe.outputNode = Fn(() => vec4(mix(fog.over(sharp).rgb, sharp.rgb, step(screenUV.x, uCut)), 1))();

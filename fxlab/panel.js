@@ -403,7 +403,13 @@ export function cardPanel(o) {
   const rehide = () => {
     for (const h of hideable) for (const e of h.els) e.hidden = !!card.hide?.(h.k, v);
     for (const b of blocks.values()) b.hidden = ![...b.children].some(e => e.tagName !== 'H3' && !(/** @type {HTMLElement} */ (e)).hidden);
-    for (const d of doors) /** @type {HTMLElement} */ (d.head.querySelector('small')).textContent = `${[...d.rows.querySelectorAll('.sg-dev-row')].filter(e => !(/** @type {HTMLElement} */ (e).hidden)).length}`;
+    for (const d of doors) {
+      const n = [...d.rows.querySelectorAll('.sg-dev-row')].filter(e => !(/** @type {HTMLElement} */ (e).hidden)).length;
+      /** @type {HTMLElement} */ (d.head.querySelector('small')).textContent = `${n}`;
+      // A group with no knob to show goes, with its open rows.
+      d.head.classList.toggle('bare', !n);
+      d.rows.classList.toggle('bare', !n);
+    }
   };
   for (const [k, label, lo, hi, step, d, , only] of card.knobs) {
     if (only && only !== v.call) continue;

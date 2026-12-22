@@ -14,17 +14,17 @@ const cards = Object.entries(BENCH);
 
 const OWED = {
   // The module exports no front (<NAME>_FX) yet.
-  front: ['daytime', 'smoke', 'noise', 'probe',
-    'fire', 'jet', 'glass', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'rushgpu', 'photon2d', 'crt', 'opal', 'precip'],
+  front: ['smoke', 'noise', 'probe',
+    'fire', 'jet', 'glass', 'ocean', 'water', 'photon2d', 'crt', 'opal'],
   // Two cards show one effect; they merge.
-  merge: ['fog', 'rushfog', 'rushgpu'],
+  merge: [],
   // Module knobs written on the card, apart from the module's own rows.
-  knobs: ['probe', 'fire', 'jet', 'glass', 'weather', 'ocean', 'water', 'fog', 'opal', 'precip'],
+  knobs: ['probe', 'fire', 'jet', 'glass', 'ocean', 'water', 'opal'],
   // No second side for Compare.
   compare: ['noise', 'fire', 'jet', 'ocean', 'water'],
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
-  sheet: ['daytime', 'smoke', 'noise', 'probe',
-    'fire', 'jet', 'glass', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'rushgpu', 'photon2d', 'crt', 'opal', 'precip'],
+  sheet: ['smoke', 'noise', 'probe',
+    'fire', 'jet', 'glass', 'ocean', 'water', 'photon2d', 'crt', 'opal'],
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
 };

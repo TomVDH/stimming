@@ -131,6 +131,8 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench.sg-ui [hidden] { display: none !important; }
 #pBench .sg-dev > .pin { position: sticky; top: 0; z-index: 3; margin: 0 -16px 4px; padding: 8px 16px 10px; background: var(--bg); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
 #pBench .sg-dev .pin .sg-seg { margin-left: -10px; }
+#pBench .sg-dev .sg-seg.wrap { flex-wrap: wrap; }
+#pBench .sg-dev .bare { display: none; }
 #pBench .sg-dev .read { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 10px; margin: 4px 0 0; font: 500 12px/1.2 var(--slab); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--fg); }
 #pBench .sg-dev .read span { display: grid; gap: 2px; color: inherit; }
 #pBench .sg-dev .read small { font: 400 11px/1.2 var(--sans); color: var(--muted); }
@@ -1193,7 +1195,7 @@ const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 // A card that joined another: its old address and its copy checks open the other.
-const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
 let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
 // The picker's families, in step order; the modules with no picture come last.
 const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];

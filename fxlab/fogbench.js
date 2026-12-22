@@ -1,4 +1,4 @@
-// FX lab's Fog volume card: shared/fogvolume.js on its own WebGL2 canvas.
+// FX lab's Fog card, Night sea: FOG_VOLUME from shared/fogvolume.js on WebGL2.
 // A sea at night seen from a boat, with two rows of towers walking into the fog.
 // The sky, sea and look are Wind farm's; the towers are plain posts.
 // It draws on change, and only drifts the fog while the card is open and Play is pressed.
@@ -92,7 +92,7 @@ void main() {
 `;
 
 /**
- * Builds the Fog volume card on the frame's canvas.
+ * Builds the scene on the frame's canvas.
  * @param {HTMLCanvasElement} canvas
  */
 export function make(canvas) {
@@ -108,7 +108,7 @@ export function make(canvas) {
   let shown = false, playing = false, raf = 0, last = 0;
   const drift = [0, 0];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let vals = { fog: 1, top: 320, steps: 16, sun: 1, flash: 0, wind: 15, height: 10, expo: 1.1 };
+  let vals = { density: 1, top: 320, marchSteps: 16, sun: 1, flash: 0, wind: 15, height: 10, expo: 1.1 };
 
   function frame(now) {
     raf = 0;
@@ -128,9 +128,9 @@ export function make(canvas) {
     gl.bindVertexArray(vao);
     gl.uniform2f(uni.uRes, canvas.width, canvas.height);
     gl.uniform2f(uni.uDrift, drift[0], drift[1]);
-    gl.uniform1f(uni.uFogK, vals.fog);
+    gl.uniform1f(uni.uFogK, vals.density);
     gl.uniform1f(uni.uTop, vals.top);
-    gl.uniform1f(uni.uSteps, vals.steps);
+    gl.uniform1f(uni.uSteps, vals.marchSteps);
     gl.uniform1f(uni.uSunK, vals.sun);
     gl.uniform1f(uni.uFlash, vals.flash);
     gl.uniform1f(uni.uExpo, vals.expo);
