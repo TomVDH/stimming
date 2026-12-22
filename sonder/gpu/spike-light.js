@@ -1,6 +1,12 @@
 // @ts-check
 import { Color } from 'three';
 
+// Spread the shadow rays across the lamp.
+const samples = Array.from({ length: 12 }, (_, i) => {
+  const radius = 0.37 * Math.sqrt((i + 0.5) / 12), a = i * 2.4;
+  return [radius * Math.cos(a), radius * 0.45 * Math.sin(3 * a), radius * Math.sin(a)];
+});
+
 /**
  * Bake one diffuse bounce in room coordinates before batching.
  * @param {any} room
@@ -9,14 +15,17 @@ import { Color } from 'three';
  * @param {number} paint
  * @param {number} wood
  * @param {number[][]} solids
+ * @param {any[]} doors
  */
-export function roomLight(room, layout, lamp, paint, wood, solids) {
+export function roomLight(room, layout, lamp, paint, wood, solids, doors) {
   const { width, depth } = room, [, lx, ly, lz] = layout.lamp;
   const [sx, sz, power] = layout.spot ?? [0, 0, 0];
   const warm = new Color(0xffd7a2).multiplyScalar(power * Math.max(lamp.r, lamp.b));
   const sky = new Color(0x95bdff);
   const bounce = [];
   const ceiling = 2.76;
+  const openings = doors.filter(d => d.open && (!d.next || d.lit));
+  const spill = new Color(0xffb565);
   // A patch receives the fixture and returns its painted colour.
   function patch(x, y, z, nx, ny, nz, area, finish) {
     const dx = lx - x, dy = ly - y, dz = lz - z;
@@ -36,7 +45,6 @@ export function roomLight(room, layout, lamp, paint, wood, solids) {
   if (!room.gL[1]) patch(0, 1.38, -depth / 2, 1, 0, 0, depth * ceiling, paint);
   if (!room.gR[1]) patch(width, 1.38, -depth / 2, -1, 0, 0, depth * ceiling, paint);
 
-  // Shadow rays sample opposite edges of the bulb.
   function clear(x, y, z, dx, dy, dz) {
     const ix = 1 / (dx || 1e-6), iy = 1 / (dy || 1e-6), iz = 1 / (dz || 1e-6);
     for (let i = 0; i < solids.length; i++) {
@@ -66,9 +74,12 @@ export function roomLight(room, layout, lamp, paint, wood, solids) {
     const { x, y, z } = p, dx = lx - x, dy = ly - y, dz = lz - z;
     const r2 = dx * dx + dy * dy + dz * dz, oriented = nx || ny || nz;
     const cosine = oriented ? Math.max(0, (dx * nx + dy * ny + dz * nz) / Math.sqrt(0.08 + r2)) : 0.58;
-    const visible = shell && cosine > 0 && lamp.r
-      ? (clear(x, y, z, dx - 0.22, dy, dz) + clear(x, y, z, dx + 0.22, dy, dz)
-        + clear(x, y, z, dx, dy + 0.1, dz + 0.22) + clear(x, y, z, dx, dy - 0.1, dz - 0.22)) / 4 : 1;
+    let visible = 1;
+    if (shell && cosine > 0 && lamp.r) {
+      let hits = 0;
+      for (const [u, v, w] of samples) hits += clear(x, y, z, dx + u, dy + v, dz + w);
+      visible = hits / samples.length;
+    }
     const ao = shell ? contact(x, y, z, nx, ny, nz) : 1;
     const direct = (0.42 + 5.6 * cosine * visible) / (0.9 + r2);
     let red = 0, green = 0, blue = 0;
@@ -89,6 +100,19 @@ export function roomLight(room, layout, lamp, paint, wood, solids) {
       const u = sx - x, v = 2.65 - y, w = sz - z, r = 1 + u * u + v * v + w * w;
       const facing = oriented ? Math.max(0, u * nx + v * ny + w * nz) / Math.sqrt(r) : 0.6;
       light.add(warm.clone().multiplyScalar((0.2 + 3.6 * facing) / r));
+    }
+    // The jambs narrow the light beside each opening.
+    for (const door of openings) {
+      const back = door.side === 'b', left = door.side === 'l';
+      const dist = back ? z + depth : left ? x : width - x;
+      if (dist < -0.1 || dist > 4) continue;
+      const along = back ? x : z;
+      const gap = Math.max(0, door.from - along, along - door.to);
+      const edge = gap / (0.12 + dist * 0.34);
+      const face = back ? nz : left ? nx : -nx;
+      const amount = (door.next ? 0.38 : 0.72) * (1 - Math.max(0, face))
+        / ((1 + edge * edge) * (1 + dist * dist * 1.35 + (y - 0.85) ** 2));
+      light.add(spill.clone().multiplyScalar(amount));
     }
     light.multiplyScalar(gain).add(sky.clone().multiplyScalar(0.006 + 0.042 / (1 + z * z)));
     return light.multiplyScalar(ao).multiply(new Color(hex));

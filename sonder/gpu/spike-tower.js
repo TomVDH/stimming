@@ -13,6 +13,7 @@ import { makeLife } from '../life.js';
 import { balconyBands } from '../visibility.js';
 import { makeFolk } from './folk.js';
 import { makePost } from './post.js';
+import { makeMirror } from './mirror.js';
 import { interiors, roomFrame } from './spike-interiors.js';
 import { bakePanes } from './spike-bake.js';
 
@@ -89,7 +90,42 @@ async function start() {
     if (face.podium) face.mesh.material = rooms.lite;
     else face.shader = face.mesh.material;
   }
-  const glass = keep(new THREE.MeshBasicMaterial({ color: 0x264555, transparent: true, opacity: 0.12, depthWrite: false }));
+  const glint = new THREE.PointLight(0xffdfb0, 0, 4.8);
+  let glass, innerGlass, roomMirror, reflected;
+  function glazing() {
+    // Separate targets keep the live shader's environment unchanged.
+    const probe = size => keep(makeMirror(THREE, renderer, { size, near: 0.08, book: { envU: {}, envK: {} } }));
+    const exterior = probe(256);
+    roomMirror = probe(128);
+    const neighbours = new THREE.Scene();
+    neighbours.background = new THREE.Color(0x243858);
+    // Opposite panes stand in for neighbours in this single-tower test.
+    for (const f of panes) {
+      const row = new THREE.Mesh(f.mesh.geometry, rooms.lite);
+      row.userData = f.mesh.userData;
+      row.position.copy(f.mesh.position).addScaledVector(f.normal, -68);
+      row.rotation.copy(f.mesh.rotation);
+      neighbours.add(row);
+    }
+    neighbours.add(...lights.map(l => l.clone()));
+    exterior.draw({ scene: neighbours, at: new THREE.Vector3(tower.cx, 120, 0) });
+    const pane = (envMap, opacity, side) => keep(new THREE.MeshBasicMaterial({
+      envMap, color: 0xd5e9ff, transparent: true, opacity, side, depthWrite: false,
+    }));
+    glass = pane(exterior.texture, 0.16, THREE.FrontSide);
+    innerGlass = pane(roomMirror.texture, 0.24, THREE.BackSide);
+    scene.add(glint);
+  }
+  function reflectRoom(stop) {
+    const { room } = stop.home;
+    const [, x, y, z] = stop.home.layout.lamp;
+    glint.position.fromArray(inside.frame(x, y, z).world);
+    glint.intensity = stop.state.kind ? 0.8 * stop.state.level : 0;
+    glint.color.setHex(stop.state.kind === 3 ? 0x91baff : stop.state.kind === 2 ? 0xfff1df : 0xffcf92);
+    const at = new THREE.Vector3().fromArray(inside.frame(room.width / 2, 1.45, -0.18).world);
+    roomMirror.draw({ scene, at, hide: [tower.group] });
+    reflected = stop;
+  }
   const bands = balconyBands(tower.group);
   const balconyMeshes = [];
   for (const name of ['decor', 'bulbs']) tower.group.getObjectByName(name)?.traverse(o => {
@@ -175,7 +211,10 @@ async function start() {
     if (model?.visible) {
       frustum.setFromProjectionMatrix(pv, camera.coordinateSystem);
       for (const block of model.children) block.visible = frustum.intersectsBox(block.userData.bounds);
+      for (const f of panes) f.mesh.material = inside ? innerGlass : glass;
+      if (inside && inside.stop !== reflected) reflectRoom(inside.stop);
     }
+    if (!inside) { reflected = null; glint.intensity = 0; }
     const f = Math.min(mm / 1000, 0.25);
     // The exterior depth pass assumes the long lens's near plane.
     post.set({ bokeh: { focus: 190, aperture: inside ? 0 : f * f * camera.aspect / ((190 - f) * 0.036) }, grade: { lift: 1 } });
@@ -227,6 +266,7 @@ async function start() {
     say(type === 'mesh' ? 'Furnishing the floors…' : type === 'baked' ? `Baking seed ${visit}…` : 'Compiling the room shader…');
     const before = memory(), start = now();
     if (type === 'mesh') {
+      glazing();
       const built = interiors(tower, book, slot, visit, keep);
       model = built.group;
       for (const stop of built.rooms) visits.set(stop.home, stop);

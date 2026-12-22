@@ -2,7 +2,7 @@
 // Static raster trial. All coordinates start in the layout's room frame.
 import {
   BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, FrontSide, Float32BufferAttribute,
-  Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3,
+  DataTexture, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial, Quaternion, SphereGeometry, Vector3,
 } from 'three';
 import { FLOOR_H } from '../../shared/megacity/vancouver.js';
 import { itemBoxes } from '../../shared/megacity/near/layout.js';
@@ -58,6 +58,7 @@ function surface(tile = 0) {
     g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
     if (uv.length) g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
     g.setIndex(indices);
+    if (material.isMeshPhongMaterial) g.computeVertexNormals();
     return new Mesh(g, material);
   }
   function piece(shape, point, sample) {
@@ -86,7 +87,7 @@ export function roomFrame(room, y0) {
 // Room depths omit the 12 cm partition between neighbours.
 function doorways(homes) {
   const mouths = new Map(), result = new Map();
-  for (const { home, y } of homes) {
+  for (const { home, y, state } of homes) {
     const { room, layout } = home, at = roomFrame(room, y);
     let other = 0;
     result.set(home, room.fit.ways.map(door => {
@@ -95,9 +96,10 @@ function doorways(homes) {
       const mid = (door.from + door.to) / 2;
       const p = door.side === 'b' ? at(mid, 0, -room.depth - 0.12) : at(door.side === 'l' ? 0 : room.width, 0, mid);
       const id = p.world.map(n => Math.round(n * 100)).join('/');
-      const mate = mouths.get(id), way = { ...door, open, home, next: mate?.home };
+      const mate = mouths.get(id), way = { ...door, open, home, next: mate?.home, state, lit: mate?.state.kind && mate.state.level > 0.3 };
       if (mate) {
         mate.next = home;
+        mate.lit = state.kind && state.level > 0.3;
         way.open = mate.open;
       }
       mouths.set(id, way);
@@ -131,12 +133,12 @@ function furnish(home, y0, state, band, visit, doors) {
     }
   }
   const solids = items.flatMap(o => o.boxes).filter(([a, b, h, t, l, r]) => b - a > 0.14 && r - l > 0.14 && t > 0.18);
-  const shade = roomLight(room, layout, lamp, paint, wood, solids);
+  const shade = roomLight(room, layout, lamp, paint, wood, solids, doors);
   const put = (kind, x, y, z, dx, dy, dz, hex, gain = 1, angle = 0) => {
     if (Math.min(dx, dy, dz) < 0.001) return;
     if (kind === 'cushion' || kind === 'timber' && Math.max(dx, dy, dz) > 0.42) {
       band[kind].piece(band.forms[kind], (u, v, t) => at(x + u * dx, y + v * dy, z + t * dz),
-        (p, nx, ny, nz) => shade(p, hex, gain * 0.81, nx, ny, nz));
+        (p, nx, ny, nz) => shade(p, hex, gain * 0.78, nx, ny, nz));
       return;
     }
     if (kind === 'timber') kind = 'boxes';
@@ -147,6 +149,7 @@ function furnish(home, y0, state, band, visit, doors) {
     band[kind].push([matrix, shade(p, hex, gain)]);
   };
   const box = (...args) => put('boxes', ...args);
+  const metal = (...args) => put('metal', ...args);
   const panel = band.shell.panel;
   // Both the prop and light libraries store profiles and rods.
   function parts(list, origin, fixture = false, scale = 1) {
@@ -175,7 +178,8 @@ function furnish(home, y0, state, band, visit, doors) {
           matrix.makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(UP, dir));
         }
         matrix.scale(new Vector3(r, d || r, r)).setPosition(start.lerp(end, 0.5));
-        band[d ? 'round' : 'balls'].push([matrix, shade(a, hex, gain)]);
+        const polished = fixture ? paint === 1 : [4, 12, 25].includes(paint);
+        band[d ? polished ? 'brass' : 'round' : 'balls'].push([matrix, shade(a, hex, gain)]);
       }
     }
   }
@@ -229,7 +233,7 @@ function furnish(home, y0, state, band, visit, doors) {
       if (!open) {
         piece(mid, 1.05, 0, size - 0.06, 2.06, 0.04, wood, 1.45, 'timber');
         for (const h of [0.55, 1.56]) piece(mid, h, 0.025, size - 0.22, 0.82, 0.012, wood, 1.1, 'timber');
-        piece(to - 0.15, 1.03, 0.062, 0.15, 0.03, 0.06, 0xe4bb79, 2);
+        piece(to - 0.15, 1.03, 0.062, 0.15, 0.03, 0.06, 0xe4bb79, 2, 'metal');
       } else if (!next) {
         // The plans omit the inner hall beyond the doorway.
         const length = 1.2;
@@ -301,7 +305,7 @@ function furnish(home, y0, state, band, visit, doors) {
           const tap = turned.name === 'tap';
           const along = room.fit.kit?.side === 'b', offset = room.fit.kit?.side === 'r' ? -0.15 : 0.15;
           const cx = x + (along ? 0 : offset), cz = z + (along ? offset : 0);
-          box(cx, h + 0.004, cz, 0.5, 0.008, 0.43, tap ? 0xc3c4bc : 0x19191b);
+          metal(cx, h + 0.004, cz, 0.5, 0.008, 0.43, tap ? 0xc3c4bc : 0x19191b);
           if (tap) box(cx, h + 0.009, cz, 0.45, 0.006, 0.38, 0x4c4d54);
         }
       } else if (mat === 94 || mat === 9 && dy > 0.3) {
@@ -326,9 +330,9 @@ function furnish(home, y0, state, band, visit, doors) {
         for (let j = 0; j < cols; j++) for (let k = 0; k < rows; k++) {
           const u = (j + 0.5) * width / cols - width / 2, v = h + (k + 0.5) * dy / rows;
           const high = dy / rows - 0.014, low = mat === 31 ? 0.09 : 0;
-          front(fridge ? 'boxes' : 'timber', u, v + low / 2, 0.014, width / cols - 0.012, high - low, 0.03, colour, 1.35);
+          front(fridge ? 'metal' : 'timber', u, v + low / 2, 0.014, width / cols - 0.012, high - low, 0.03, colour, 1.35);
           const vertical = high > 0.95 || fridge;
-          front('boxes', vertical ? u + width / cols * 0.34 : u, vertical ? v : v + (mat === 33 ? -1 : 1) * high * 0.32,
+          front('metal', vertical ? u + width / cols * 0.34 : u, vertical ? v : v + (mat === 33 ? -1 : 1) * high * 0.32,
             0.052, vertical ? 0.022 : 0.14, vertical ? 0.21 : 0.018, 0.035, 0xd6ba90, 1.8);
         }
         if (mat === 33 && h > 1.2) front('boxes', 0, h - 0.014, -0.08, width * 0.94, 0.018, 0.04, 0xffe2ad, 9);
@@ -388,14 +392,21 @@ export function interiors(tower, book, slot, visit, keep) {
   const group = new Group(), bands = new Map();
   const maps = finishes(keep);
   const cube = facets(new BoxGeometry()), rod = facets(new CylinderGeometry(0.5, 0.5, 1, 10));
-  const shapes = { boxes: cube, round: rod, balls: facets(new SphereGeometry(0.5, 10, 6)), basket: rod };
+  const shapes = { boxes: cube, metal: cube, round: rod, brass: rod, balls: facets(new SphereGeometry(0.5, 10, 6)), basket: rod };
   const forms = { timber: new BoxGeometry(1, 1, 1, 2, 2, 2), cushion: mergeVertices(new RoundedBoxGeometry(1, 1, 1, 1, 0.12)) };
   const solid = new MeshBasicMaterial({ vertexColors: true });
   const surfaces = { shell: null, art: artU.tArt.value, floor: maps.floor, plaster: maps.plaster, rug: maps.rug, tile: maps.tile,
     timber: maps.timber, cushion: maps.cushion };
   const materials = {};
-  for (const [kind, map] of Object.entries({ ...maps, ...surfaces })) {
-    materials[kind] = new MeshBasicMaterial({ vertexColors: true, map, side: kind in surfaces ? DoubleSide : FrontSide });
+  // The vertex bake supplies diffuse light. Only highlights follow the eye.
+  const lightMap = keep(new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1));
+  lightMap.needsUpdate = true;
+  const shine = { floor: [0x302119, 26], tile: [0x59483d, 54], timber: [0x221910, 24],
+    metal: [0x998675, 74], brass: [0xffdcaa, 64] };
+  for (const [kind, map] of Object.entries({ ...maps, ...surfaces, metal: null, brass: null })) {
+    const base = { vertexColors: true, map, side: kind in surfaces ? DoubleSide : FrontSide };
+    materials[kind] = shine[kind] ? new MeshPhongMaterial({ ...base, lightMap, lightMapIntensity: Math.PI * 0.9,
+      specular: shine[kind][0], shininess: shine[kind][1], specularMap: map }) : new MeshBasicMaterial(base);
   }
   const rooms = [];
   for (const home of tower.homes) {
@@ -416,7 +427,7 @@ export function interiors(tower, book, slot, visit, keep) {
     for (const { home, y, state } of homes) {
       const doors = ways.get(home);
       furnish(home, y, state, band, visit, doors);
-      rooms.push({ home, y, doors, lit: state.kind && state.level > 0.5 });
+      rooms.push({ home, y, doors, state, lit: state.kind && state.level > 0.5 });
     }
     const block = new Group();
     for (const kind of Object.keys(surfaces)) if (band[kind].populated) block.add(band[kind].mesh(materials[kind]));
