@@ -32,3 +32,24 @@ test('thunder follows admitted flashes and preserves burst spacing during descen
   }
   assert.ok(returns > 0 && close > 0 && far > close && mid > close + far);
 });
+
+test('the pit flashes beyond earshot on approach and within earshot on the wall', t => {
+  let seed = 327;
+  t.mock.method(Math, 'random', () => (seed = seed * 16807 % 2147483647) / 2147483647);
+  for (const alt of [-280, -375]) {
+    const storm = makeBolts();
+    let seen = 0, heard = 0;
+    for (let i = 0; i < 9000; i++) {
+      stepBolts(storm, 1/30, { alt, aim: [0,-1], soft: true, live: true });
+      assert.ok(storm.starts.length <= 1, 'no rapid returns under reduced motion');
+      if (storm.starts.includes(storm.clock)) seen++;
+      for (const hit of storm.heard.splice(0)) {
+        assert.ok(hit.distance > 1 && hit.distance <= 45);
+        heard++;
+      }
+    }
+    assert.ok(seen > 0);
+    if (alt === -280) assert.equal(heard, 0);
+    else assert.ok(heard > 0 && heard < seen);
+  }
+});

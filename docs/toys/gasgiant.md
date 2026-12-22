@@ -20,9 +20,9 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 ## Rules
 
 - One descent path. The capsule hangs where the hand lets go; the Depth slider retraces the path.
-- After the approach, a held dive at 1× takes about 3 min 37 s to crush depth. The ultra-cyclone takes about 69 s.
+- After the approach, a held dive at 1× takes about 5 min 2 s to crush depth. The ultra-cyclone takes about 2 min 33 s.
 - Units are km and seconds; altitude counts from the 1 bar level. Thunder runs at 1.2 km/s, the speed of sound in hydrogen.
-- No more than three flash starts a second, always. Lightning starts in the water, indigo and last decks; none under the last deck.
+- No more than three flash starts a second, always. Lightning starts in the water, indigo and last decks and the ultra-cyclone; none under the last deck.
 - The loop runs at full rate while the hand dives, the capsule moves or a flash runs. The bands flow and the storm turns at 30 fps until the toy sleeps. Deliberately paced frames do not lower detail. The WebGPU wet pane projects directly into its 960 × 500 sharp texture. Both backends skip the defocus pass on clear glass.
 
 ## Direction
@@ -57,7 +57,8 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - Near the eye the white deck shows relief at Juno's scale: popcorn heads and folded ridges along the bands, with shaded valleys (Tom, 2026-11-23).
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
 - Veil, Nave and Indigo share a volume march. Two crosswinds draw out the last violet shelf. Openings in the folds admit shafts into the Nave. A downdraft runs between lanes of rising plumes. The gas expands, bends in the shear and sheds curls. Stronger plumes spread beneath the ceiling. The roots overlap the Indigo banks, where a turning downdraft opens above the ultra-cyclone. The view tips down to follow the opening except under reduced motion.
-- The capsule emerges high above the cyclone, 790 km from its axis. The current draws it sideways, accelerates it across the near rim at about −342 km and bends its path around the eye. The rim spans 560 km. The probe spirals down 40 km off axis into a black throat 140 km across. The storm keeps turning when the capsule stops.
+- Indigo's hanging folds part above a cyclone 790 km away. The current draws the capsule sideways for 62 s before it crosses the 560 km rim at −344 km. It coasts down the wall for another minute, then drops through the 140 km throat 40 km off axis. The last deck rises in ragged crowns between the spiral folds. Both crossings use the same cloud volume for the view and shadows.
+- The dark spiral turns once in about 15 minutes. Flashes spread along a curved bank, rising over 65 ms. The far rim flashes beyond earshot. During the wall ride, nearer discharges light the folds below the capsule and send thunder through the hull.
 - The march samples the same moving density for the view and the four shadow taps, omitting fine edge detail for shadows. At rest, the distant cube takes one cloud timestamp for all 96 strips around these layers. The near march and lightning stay live while the next cube builds and crossfades.
 - Below the ammonia, a ray that runs out of steps sees the gas at depth instead of the sky. The composite applies this after the near march and distant cube join. The view range and pane mist blend across 14 km at the water floor, shelves, Veil and Nave floor. The deep march starts at −218 km, before the view tips into Indigo.
 - The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the reworked layers through the ultra-cyclone. Thirteen live layers, top down:
@@ -128,7 +129,7 @@ The listener sits inside the pod. Wind, echo and thunder pass through a low-pass
 
 Web Audio on the shared kit, muted by default. Wind gusts and darkens with pressure. A low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. Two independent reads add slow panel rumble under sustained load and bright fittings on jolts. A single load estimate drives vibration, shake and rattle. It uses speed and layer depth, with peaks at the boundaries and separate pulses for the shelves. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
 
-Each flash within 45 km schedules thunder on the audio clock at 1.2 km/s. Return strokes share the first stroke's travel time and roll. A close clap has a sharp attack. Distance softens the crack into a low peal. Mute and a hidden tab cancel pending sounds.
+Each flash within 45 km schedules thunder on the audio clock at 1.2 km/s. Return strokes share the first stroke's travel time and roll. Muffling filters the direct clap and distant roll through the pressure shell. Each clap also drives a 1.45 s stereo response inside the pod, with resonances at 91 and 157 Hz. Surround sets its level. Mute and a hidden tab cancel pending sounds and cut the return.
 
 At each thick deck, two low resonances swell behind the shell filter. The howl peaks at the edges, falls through the body and dies at rest. Sound lab > Cloud crossing > Cross deck repeats the ammonia crossing at the preview speed. Howl level, pitch and openness tune the wind independently of the cabin.
 

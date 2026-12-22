@@ -47,6 +47,25 @@ interface StrikeOptions { preview?: boolean; take?: Strike; returning?: boolean;
 export const STRIKES = ['clap', 'split', 'peal'] as const;
 export type Strike = typeof STRIKES[number];
 
+// A clap excites two shell modes and a shorter, diffuse return.
+function hullResponse(ac: AudioContext) {
+  const rate = ac.sampleRate;
+  const ir = ac.createBuffer(2, Math.ceil(1.45 * rate), rate);
+  let seed = 421;
+  for (let side = 0; side < 2; side++) {
+    const data = ir.getChannelData(side);
+    const start = Math.round((0.009 + side * 0.004) * rate);
+    for (let i = start; i < data.length; i++) {
+      const t = (i - start) / rate;
+      seed = seed * 16807 % 2147483647;
+      const scatter = (seed / 1073741824 - 1) * Math.exp(-6.4*t);
+      const shell = Math.sin(2*Math.PI*91*t) + 0.65*Math.sin(2*Math.PI*157*t);
+      data[i] = Math.min(1,t/0.013) * (4.7*scatter/Math.sqrt(rate) + 22*shell*Math.exp(-4.5*t)/rate);
+    }
+  }
+  return ir;
+}
+
 export function diveSound(kit: Kit, mix: typeof MIX) {
   const pending = new Set<Arrival>();
   const clips = new Map<string, Promise<AudioBuffer>>();
@@ -89,6 +108,25 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       diffuse.connect(delay).connect(side).connect(gain(ac, weight)).connect(returns);
     }
     returns.connect(kit.out as AudioNode);
+    // Only thunder takes the additional pressure-shell filter.
+    const thunder = filt(ac, 'lowpass', 500, -3), outside = gain(ac);
+    thunder.connect(outside).connect(input);
+    const ring = gain(ac);
+    ring.connect(kit.out as AudioNode);
+    let response: AudioBuffer | undefined, reverb: ConvolverNode | undefined;
+    function clap() {
+      if (!reverb) {
+        reverb = ac.createConvolver();
+        reverb.normalize = false;
+        reverb.buffer = response ??= hullResponse(ac);
+        reverb.connect(filt(ac, 'highpass', 52)).connect(filt(ac, 'lowpass', 750, -2)).connect(ring);
+      }
+      return reverb;
+    }
+    function silence() {
+      reverb?.disconnect();
+      reverb = undefined;
+    }
     function tune(initial = false) {
       const set = (p: AudioParam, value: number) => {
         if (initial) p.value = value;
@@ -97,9 +135,12 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       set(input.frequency, 12000 * Math.pow(0.045, mix.muffle));
       set(direct.gain, 1 - 0.24 * mix.surround);
       set(returns.gain, mix.surround);
+      set(thunder.frequency, 12000 * Math.pow(0.012, mix.muffle));
+      set(outside.gain, 1 - 0.57 * mix.muffle);
+      set(ring.gain, mix.surround);
     }
     tune(true);
-    return { input, tune, disconnect() { direct.disconnect(); returns.disconnect(); } };
+    return { input, thunder, clap, silence, tune, disconnect() { direct.disconnect(); returns.disconnect(); ring.disconnect(); } };
   }
   let pod: ReturnType<typeof cabin> | undefined;
   const throughHull = (ac: AudioContext) => (pod ??= cabin(ac)).input;
@@ -252,6 +293,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   function cancel() {
     silenceAlarm();
     stopArc();
+    pod?.silence();
     if (bed && kit.ac) {
       releaseStrain(bed);
       for (const g of [bed.vibration, bed.rattle, bed.panels, bed.fittings, bed.creak])
@@ -362,9 +404,12 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const ac = live();
       if (!ac || dist > 45) return;
       const at = ac.currentTime + (preview ? 0.02 + delay : dist / C_SOUND);
-      if (preview && !returning) for (const other of pending) {
-        pending.delete(other);
-        for (const src of other.sources) src.stop();
+      if (preview && !returning) {
+        pod?.silence();
+        for (const other of pending) {
+          pending.delete(other);
+          for (const src of other.sources) src.stop();
+        }
       }
       // Soften collisions without deleting the rhythm of a return train.
       if (!returning && dist > 1 && [...pending].some(other => Math.abs(other.at - at) < 0.45)) level *= 0.55;
@@ -380,7 +425,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         const start = Math.max(at, ac.currentTime + 0.01);
         const p = ac.createStereoPanner();
         p.pan.value = pan * 0.65;
-        p.connect(throughHull(ac));
+        const cabinMix = pod ??= cabin(ac);
+        p.connect(cabinMix.thunder);
         const layer = (buffer: AudioBuffer, offset: number, duration: number, attack: number, peak: number, hz: number) => {
           const src = ac.createBufferSource(), g = gain(ac);
           src.buffer = buffer;
@@ -394,6 +440,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
             g.gain.exponentialRampToValueAtTime(level * peak * 0.015, start + duration - 0.3);
           g.gain.linearRampToValueAtTime(0, start + duration);
           src.connect(filt(ac, 'lowpass', hz)).connect(g).connect(p);
+          if (buffer === strike) g.connect(cabinMix.clap());
           hit.sources.push(src);
           src.onended = () => {
             hit.sources = hit.sources.filter(s => s !== src);

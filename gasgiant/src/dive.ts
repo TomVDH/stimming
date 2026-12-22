@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_TOP, PIT_BASE, cycloneTrack, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, cycloneTrack, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -672,12 +672,12 @@ function basis() {
   const pit = cycloneTrack(S.alt);
   const reveal = smooth(-249, -271, S.alt);
   // Let the eye travel across the port during capture.
-  const drift = frozen ? 0 : 22 * smooth(-274, -370, S.alt) * smooth(-442, -379, S.alt);
+  const drift = frozen ? 0 : 35 * smooth(-284, -374, S.alt) * smooth(-447, -389, S.alt);
   const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim
     + reveal * (-18 * wide + drift)) * DEG + reveal * (pit.bearing - 0.03);
   const well = frozen ? 0 : smooth(-218, -250, S.alt) * (1 - reveal);
-  const lookDown = frozen ? 0 : 24 * smooth(-320, -383, S.alt) * smooth(-450, -394, S.alt)
-    - 8 * smooth(-404, -455, S.alt) * smooth(-495, -455, S.alt);
+  const lookDown = frozen ? 0 : 18 * smooth(-322, -374, S.alt) * smooth(-451, -400, S.alt)
+    - 6 * smooth(-410, -449, S.alt) * smooth(-480, -455, S.alt);
   const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well - lookDown) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
@@ -745,8 +745,8 @@ let meter = 0, shortAge = -1, alarmPreview = -1, alarmAge = 0;
 function step(dt: number) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
-  const capture = smooth(PIT_TOP, PIT_TOP - 4, S.alt) * smooth(PIT_BASE, PIT_BASE + 4, S.alt);
-  const vMax = 2.4 + 7.5 * smooth(10, 90, S.alt) + (2.6 - 2 * capture) * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
+  const free = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
+  const vMax = diveSpeed(S.alt, free);
   const rate = S.approach < 1 ? 1 : Number(ui.setting('diveRate')?.value ?? 1);
   if (S.slideTo != null) {
     const gap = S.slideTo - S.alt;

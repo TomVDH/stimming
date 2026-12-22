@@ -1,7 +1,7 @@
 // Gas giant dive: lightning in the decks marked bolts in LAYERS, from 64 to 500 km down.
 // A return stroke shares the first stroke's acoustic path.
 // From above, a flash is a soft patch under the deck; from inside, it lights the cloud round you.
-import { R, LAYERS } from './world.js';
+import { R, LAYERS, cycloneTrack } from './world.js';
 import type { StormLayer, Vec2, Vec3 } from './world.js';
 
 // The lightning decks, top down.
@@ -16,7 +16,7 @@ const MAX_PER_S = 3;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const logn = (mu: number, sd: number) => Math.exp(mu + sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
 
-interface Discharge { distance?: number }
+interface Discharge { distance?: number; wall?: boolean }
 interface Stroke {
   pos: Vec3; level: number; wait: number; on: boolean; age: number;
   discharge: Discharge; returning: boolean;
@@ -73,9 +73,18 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
 function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLayer) {
   let x, z, h: number;
   const chance = Math.random();
-  const close = !soft && alt <= st.top && chance < 0.08;
-  const far = chance >= 0.79 || alt > st.top + 10;
-  if (alt > 0) {
+  const wall = st.id === 'ultra-cyclone';
+  const close = !wall && !soft && alt <= st.top && chance < 0.08;
+  const far = wall ? alt > -347 || alt < -418 || chance > 0.68 : chance >= 0.79 || alt > st.top + 10;
+  if (wall) {
+    // Distant banks flash first. Nearby discharges follow the sloping wall.
+    const { centre, bearing } = cycloneTrack(alt);
+    const r = far ? rnd(210,285) : Math.hypot(...centre) + rnd(3,10);
+    const a = bearing + (far ? rnd(1.4,4.9) : -rnd(5,21)/r);
+    x = centre[0] - r*Math.sin(a);
+    z = centre[1] + r*Math.cos(a);
+    h = far ? -360 - 0.13*(z-centre[1]) + rnd(-10,10) : alt-rnd(10,24);
+  } else if (alt > 0) {
     // From above: somewhere on the deck ahead, near the view's aim.
     const d = Math.hypot(aim[0], aim[1]) || 300;
     x = aim[0] + rnd(-0.6, 0.6) * d;
@@ -93,7 +102,7 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
   }
   const n = !soft && !close && !far && Math.random() < 0.34 ? (Math.random() < 0.5 ? 2 : 3) : 1;
   const base = (soft ? 0.46 : 1) * (alt > 0 ? 420 : close ? 1.45 : far ? 0.72 : 1.05);
-  const discharge: Discharge = {};
+  const discharge: Discharge = { wall };
   let wait = 0;
   for (let i = 0; i < n; i++) {
     const drift = i ? rnd(-0.35, 0.35) : 0;
@@ -108,7 +117,9 @@ export function flashUniform(B: BoltState, out: Float32Array) {
   out.fill(0);
   const live = B.strokes.filter(s => s.on).map(s => {
     // A fast rise, then a decay with a flicker of return strokes.
-    const k = s.age < 0.012 ? s.age / 0.012 : Math.exp(-(s.age - 0.012) / 0.09) * (0.8 + 0.2 * Math.cos(s.age * 90));
+    const k = s.discharge.wall
+      ? Math.min(1, s.age / 0.065) * Math.exp(-Math.max(0, s.age - 0.065) / 0.18)
+      : s.age < 0.012 ? s.age / 0.012 : Math.exp(-(s.age - 0.012) / 0.09) * (0.8 + 0.2 * Math.cos(s.age * 90));
     return { pos: s.pos, w: s.level * Math.max(0, k) };
   }).sort((a, b) => b.w - a.w).slice(0, MAX_FLASH);
   live.forEach((f, i) => out.set([f.pos[0], f.pos[1], f.pos[2], f.w], i * 4));

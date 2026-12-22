@@ -163,6 +163,16 @@ vec3 stormLight(vec3 p, float body) {
     if (f.w <= 0.0) continue;
     vec3 delta = f.xyz - p;
     float d2 = dot(delta,delta);
+    // @seg pit
+    if (f.y < -295.0 && f.y > -450.0) {
+      // Spread the pulse along the curved bank, across fewer folds.
+      float radial = length(f.xz-uPit)-length(p.xz-uPit);
+      float span = mix(24.0,105.0,smoothstep(60.0,330.0,length(f.xz)));
+      float arc = (d2+7.0*radial*radial+13.0*delta.y*delta.y)/(span*span);
+      light += f.w*(1.2*exp(-arc)+0.16*exp(-0.16*arc));
+      continue;
+    }
+    // @end
     float radius = 4.0 + 2.2 * smoothstep(0.0,1.2,f.w);
     float core = exp(-d2/(radius*radius));
     float halo = exp(-sqrt(d2)/(2.2*radius));
@@ -578,31 +588,31 @@ float cyclone(vec3 p, float h, float fine) {
   float r = length(q);
   if (r < 49.0) return 0.0;
   // Wind the same folds from the outer bands into the throat.
-  float turn = 0.022*uT + 3.35*log(r/280.0) + 0.025*min(h+350.0,0.0);
+  float turn = 0.007*uT + 2.55*log(r/280.0) + 0.019*min(h+350.0,0.0);
   vec2 sw = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q;
   float a = atan(sw.y,sw.x);
   vec4 eddy = textureLod(uVol,vec3(sw/530.0,0.24+0.0017*uT),0.0);
-  float phase = 3.0*a + 3.4*(eddy.a-0.5);
+  float phase = 2.0*a + 3.4*(eddy.a-0.5);
   float arm = 0.5+0.5*cos(phase);
   float rib = 0.5+0.5*cos(3.0*phase+4.0*eddy.b+sin(phase));
-  float ridge = arm*arm + 0.44*rib*rib;
+  float ridge = arm*arm + 0.52*rib*rib;
   float rim = exp(-pow(abs(r-280.0)/92.0,2.0));
   // A flared bowl steepens to a nearly vertical throat.
-  float radial = r + (eddy.a-0.5)*24.0 + (ridge-0.6)*14.0;
+  float radial = r + (eddy.a-0.5)*32.0 + (ridge-0.6)*17.0;
   float wall = -474.0 + 123.0*sqrt(clamp((radial-70.0)/210.0,0.0,1.0));
   // The far rim rises through the angled inflow.
-  float slope = -0.112*q.y*exp(-pow(abs(r-270.0)/148.0,2.0));
+  float slope = -0.134*q.y*exp(-pow(abs(r-270.0)/148.0,2.0));
   float crest = -409.0 + 58.0*rim;
-  float top = min(wall,crest)+slope + 15.0*(ridge-0.6) + 17.0*(eddy.b-0.48);
+  float top = min(wall,crest)+slope + 19.0*(ridge-0.6) + 25.0*(eddy.b-0.48);
   float face = min(top-h,radial-70.0);
   if (face < -10.0) return 0.0;
   // The first two octaves also cast shadows across the next fold.
-  float spin = 0.022*uT + 1.02*log(r/280.0);
+  float spin = 0.007*uT + 0.72*log(r/280.0);
   vec2 cells = mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q;
-  vec3 uv = vec3(cells*0.009, h*0.024) + 0.21*eddy.gba;
+  vec3 uv = vec3(cells*0.008, h*0.014) + 0.18*eddy.gba;
   vec4 billow = textureLod(uVol,uv,0.0);
   vec4 curl = textureLod(uVol,uv*3.1+0.23*billow.agb,0.0);
-  float relief = 13.0*(billow.b-0.47)+5.3*(curl.g-0.5);
+  float relief = 15.0*(billow.b-0.47)+6.2*(curl.g-0.5);
   if (fine>0.0 && abs(face)<9.0) {
     relief += 2.1*fine*(textureLod(uVol,uv*9.7+0.24*curl.gba,0.0).b-0.48);
   }
@@ -611,8 +621,8 @@ float cyclone(vec3 p, float h, float fine) {
   if (d>0.0) {
     float lit = smoothstep(-1.7,3.6,relief+1.6*(ridge-0.5));
     float foam = smoothstep(0.34,1.28,ridge+0.38*(eddy.g-0.5));
-    vec3 shade = mix(vec3(0.23,0.16,0.55),vec3(0.31,0.57,0.91),lit);
-    gAlb = mix(shade,vec3(0.72,1.0,0.96),foam*(0.55+0.45*lit));
+    vec3 shade = mix(vec3(0.09,0.08,0.19),vec3(0.39,0.43,0.56),lit);
+    gAlb = mix(shade,vec3(0.85,0.83,0.91),foam*lit);
     gOpen = (0.32+0.68*lit)*exp(-0.09*max(0.0,skin));
     gFold = (1.0-lit)*(0.93-0.42*foam);
     gFace = foam;
@@ -634,7 +644,7 @@ float dens(vec3 p, float lod, float fine, float full) {
   gFace = 1.0;
   gTw = vec4(0.0);
   // @seg pit
-  if (h <= -262.0 && h > -470.0) return cyclone(p,h,fine);
+  if (h <= -278.0 && h > -452.0) return cyclone(p,h,fine);
   // @end
   // @seg upper
   // Between the sagging ceiling and the highest floor billow only
@@ -892,24 +902,37 @@ float dens(vec3 p, float lod, float fine, float full) {
     } else
     // @end
     // @seg indigo
-    if (h > -262.0) {
+    if (h > -278.0) {
       // The deck below also reaches up between the feet of the columns.
       d = 0.0;
     } else
     // @end
     // @seg last
     {
-      // The last deck: dark magenta, churned, with tall heads.
-      float pop = max(n2.b - 0.4, 0.0) / 0.6;
-      float top = -470.0 + 10.0 * (nb - 0.5) + 8.0 * pop;
-      float sh = min(top - h, (h + 500.0) * 0.8);
-      d = smoothstep(0.0, 1.4 + lod, sh) * (0.5 + 0.5 * n1.b) * smoothstep(0.2, 0.4, nc.a + 0.1);
-      // Scud closes the throat gradually inside the next deck.
-      float throat = smoothstep(59.0,79.0,length(p.xz-uPit)+8.0*(nb-0.5));
-      float below = -h+5.0*(n1.a-0.5);
-      d *= mix(throat,1.0,smoothstep(478.0,496.0,below))*smoothstep(470.0,476.0,-h);
-      gAlb = mix(pal(1.12), pal(0.95), n1.a) * 0.8;
-      gOpen = clamp(1.0 - (top - h) / 10.0, 0.0, 1.0);
+      // The wall sinks between the crowns of the next deck.
+      if (h > -482.0) d = cyclone(p,h,fine)*smoothstep(-482.0,-464.0,h);
+      vec2 r = p.xz-uPit;
+      float depth = -470.0-h;
+      float turn = 0.007*uT-0.032*depth;
+      vec2 bent = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*r;
+      vec3 wind = vec3(bent.x,depth+0.16*uT,bent.y);
+      vec4 roll = textureLod(uVol,wind/vec3(52.0,35.0,39.0),0.0);
+      vec4 bulb = textureLod(uVol,(wind+6.0*roll.agb)/13.0,0.0);
+      float relief = 12.0*(roll.b-0.45)+4.2*(bulb.b-0.45)+2.8*(nb-0.5);
+      if (fine>0.0 && lod<1.0) {
+        relief += 1.8*fine*(textureLod(uVol,(wind+bulb.agb)/4.3,0.0).g-0.48);
+      }
+      float crown = smoothstep(0.25,0.78,roll.a+0.35*(bulb.g-0.5));
+      float lip = length(r)+2.1*relief+9.0*(crown-0.5)-68.0+87.0*smoothstep(-3.0,20.0,depth);
+      float sh = min(min(depth+relief+9.0*crown,lip),30.0-depth+0.55*relief);
+      float bank = smoothstep(-0.65,1.6+lod,sh)*(0.37+0.56*bulb.a)
+        *smoothstep(-18.0,-11.0,depth)*(1.0-smoothstep(26.0,32.0,depth));
+      float k = bank/max(0.001,d+bank);
+      d += bank*(1.0-d);
+      gAlb = mix(gAlb,mix(vec3(0.22,0.08,0.21),vec3(0.84,0.44,0.78),crown),k);
+      gOpen = mix(gOpen,exp(-0.28*max(0.0,sh)),k);
+      gFold = mix(gFold,0.87*(1.0-crown),k);
+      gDeep = max(0.0,sh)*k;
     }
     // @end
     {}
@@ -1003,7 +1026,7 @@ float dens(vec3 p, float lod, float fine, float full) {
     }
     // @end
     // @seg indigo
-    if (h > -262.0 && h < -221.0) {
+    if (h > -278.0 && h < -221.0) {
       // Overlapping lobes build the floor. Wind turns their inner faces
       // around a narrowing downdraft before the gap opens above the pit.
       float depth = -230.0-h;
@@ -1025,7 +1048,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       if (outer>0.0 && outer<1.0) frill = mix(frill,textureLod(uVol,(drift+4.0*lobe.agb)/9.5,0.0),outer);
       float billow = 6.0*(lobe.b-0.46)+2.2*(frill.g-0.5)+1.3*(n2.a-0.5);
       float sh = depth+billow+2.0*(nb-0.5);
-      float radius = 6.8+7.0*smoothstep(11.0,30.0,depth)+1.6*cos(depth*0.36);
+      float radius = 6.8+6.0*smoothstep(25.0,41.0,depth)+1.6*cos(depth*0.36);
       float relief = frill.b;
       if (full>0.5 && abs(dist-radius)<7.0 && lod<1.0) {
         vec3 shear = (qd+1.5*frill.agb)/vec3(3.8,2.9,4.4);
@@ -1036,9 +1059,13 @@ float dens(vec3 p, float lod, float fine, float full) {
       }
       float lip = dist-radius+billow;
       float cover = smoothstep(-0.55,1.5,lip);
-      if (depth>25.0) {
-        float gap = max(breakAt(p.xz,5.9,0.0),1.0-smoothstep(15.0,29.0,dist+billow));
-        cover *= 1.0-gap*smoothstep(25.0,32.0,depth);
+      if (depth>19.0) {
+        // Hanging folds frame the storm through the widening downdraft.
+        float hang = smoothstep(0.24,0.8,lobe.a+0.35*(frill.b-0.5));
+        float bottom = 30.0+10.5*hang-depth+billow;
+        sh = min(sh,bottom);
+        float gap = max(breakAt(p.xz,5.9,0.0),1.0-smoothstep(13.0,31.0,dist+billow));
+        cover *= (1.0-gap*smoothstep(29.0,41.0,depth))*(1.0-smoothstep(42.0,48.0,depth));
       }
       float indigo = smoothstep(-0.5,1.6+lod,sh)*cover*(0.55+0.44*lobe.a);
       if (indigo>0.0) {
@@ -1240,7 +1267,7 @@ void main() {
       float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t) * sk;
       // @seg pit
       // Cross the clear interval above the rim in larger steps.
-      if (p.y < -265.0 && p.y > -284.0) ds = max(ds,2.5*sk);
+      if (p.y < -279.0 && p.y > -295.0) ds = max(ds,2.5*sk);
       // @end
       sk = min(1.0, sk * 1.3);
       float lod = clamp(log2(1.0 + t / 120.0), 0.0, 4.0);
@@ -1347,11 +1374,12 @@ void main() {
         }
         // @end
         // @seg indigo
-        if (h < -226.0 && h > -262.0) {
+        if (h < -226.0 && h > -278.0) {
           // Light scatters down the open core onto the exposed sides.
-          float well = band(h,-259.0,-229.0,3.0)*exp(-length(p.xz)*0.024);
+          float well = band(h,-271.0,-229.0,5.0)*exp(-length(p.xz)*0.024);
           float side = smoothstep(-9.0,10.0,p.x+0.19*p.z);
           diffuse += L.rgb*vec3(0.58,0.87,1.32)*well*open*open*(0.35+2.2*lit)*(0.45+3.8*side)*uRays;
+          diffuse += vec3(0.024,0.028,0.063)*well*open*(1.0-fold)*smoothstep(15.0,27.0,-230.0-h);
         }
         // @end
         // Transmitted light catches the ragged lip and the banks below the opening.
@@ -1380,19 +1408,24 @@ void main() {
         sun *= 1.0 + 0.6 * topK;
         Lc = alb * (sun + diffuse + sky + bounce + inner);
         // @seg pit
-        if (h <= -262.0 && h > -470.0) {
+        if (h <= -282.0 && h > -482.0) {
           vec2 radial = p.xz-uPit;
-          float r = length(radial);
+          float r = max(0.01,length(radial));
           float side = 0.5+0.5*dot(radial/r,vec2(-0.8,-0.6));
           float rim = 1.0-smoothstep(270.0,480.0,r);
-          float light = (0.78+1.65*side)*(0.26+2.05*rim);
-          Lc *= vec3(1.54,1.26,1.67)*light*(0.52+1.4*face+0.7*open);
-          // Light grazes the inner ridges. The throat stays black.
-          float throat = 1.0-smoothstep(78.0,198.0,r);
-          Lc += vec3(0.093,0.052,0.22)*throat*(0.14+face)*(0.3+open)*alb;
-          Lc *= smoothstep(-470.0,-437.0,h);
+          float light = (0.35+2.6*side*side)*(0.23+1.9*rim);
+          vec3 wall = Lc*vec3(1.13,1.27,1.24)*light*(0.36+face+0.72*open);
+          // Only the exposed edges catch light inside the pit.
+          float edge = smoothstep(0.24,0.87,open)*smoothstep(0.25,0.94,face);
+          wall += vec3(0.043,0.046,0.078)*edge*alb*rim;
+          wall *= smoothstep(-477.0,-424.0,h);
+          Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h));
         }
-        if (h <= -470.0) Lc *= smoothstep(470.0,489.0,-h);
+        if (h < -452.0) {
+          // The near crowns catch the last light through the throat.
+          float light = band(h,-491.0,-467.0,12.0)*exp(-0.026*t);
+          Lc += vec3(0.079,0.055,0.104)*alb*light*open*(0.22+lit)*(1.0-0.76*fold);
+        }
         // @end
         // A twister takes Tornado alley's funnel light (shellCol in tornado/funnel.js).
         // The lit side falls off into the body; the shade side fills cool slate, less with depth.
@@ -1466,7 +1499,7 @@ void main() {
         // @seg pit
         float throatShade = smoothstep(-495.0,-471.0,hg)*(1.0-smoothstep(-471.0,-439.0,hg));
         gs *= 1.0-0.94*throatShade;
-        gs += vec3(0.012,0.009,0.036)*band(hg,-337.0,-267.0,18.0);
+        gs += vec3(0.004,0.005,0.013)*band(hg,-337.0,-267.0,18.0);
         // @end
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
         float nearK = 1.0 - smoothstep(8.0, 110.0, t);

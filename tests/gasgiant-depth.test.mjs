@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -88,14 +88,20 @@ test('the capsule approaches from outside the rim and spirals into the open thro
   assert.ok(radius(stop.alt) > 2 * 280, 'the depth shortcut shows the distant storm');
   assert.ok(radius(-320) > 280 && radius(-350) < 280, 'cross the lip from above');
   assert.ok(radius(-270) - radius(-280) < radius(-310) - radius(-320), 'inflow accelerates');
-  let arc = 0;
+  let arc = 0, approach = 0, coast = 0, rideAngle = 0;
   for (let h = -262; h > -470; h--) {
     const [x, z] = cycloneTrack(h).centre;
     const [u, v] = cycloneTrack(h - 1).centre;
     assert.ok(radius(h - 1) <= radius(h) + 1e-6);
-    arc += Math.atan2(x*v - z*u, x*u + z*v);
+    const turn = Math.atan2(x*v - z*u, x*u + z*v);
+    arc += turn;
+    const seconds = 1 / diveSpeed(h, 5);
+    if (radius(h) > 280) approach += seconds;
+    else if (radius(h) > 100) { coast += seconds; rideAngle += turn; }
   }
-  assert.ok(Math.abs(arc) > Math.PI / 2, 'curve around the axis');
+  assert.ok(approach > 55 && approach < 70, 'take about a minute to reach the rim');
+  assert.ok(coast > 45 && Math.abs(rideAngle) > 1.2, 'ride the wall before entering the throat');
+  assert.ok(Math.abs(arc) > Math.PI, 'turn more than halfway around the axis');
   assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
 });
 

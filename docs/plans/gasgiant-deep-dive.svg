@@ -138,25 +138,25 @@
     <text class="th" x="112" y="576" dominant-baseline="central">Ultra-cyclone</text>
     <text class="ts" x="240" y="576" dominant-baseline="central">-262 to -470</text>
     <text x="112" y="609">The pit turns far below and ahead.</text>
-    <text x="112" y="627">The probe sweeps over the rim.</text>
+    <text x="112" y="627">A minute of drift to the rim.</text>
     <text x="112" y="666">The turning wall fills the window.</text>
-    <text x="112" y="684">The track curves around the eye.</text>
+    <text x="112" y="684">A minute coasting along the wall.</text>
     <text x="112" y="731">The pit narrows to a black throat</text>
     <text x="112" y="749">140 km across.</text>
   </g>
-  <text class="ts" x="40" y="792" dominant-baseline="central">3:02</text>
+  <text class="ts" x="40" y="792" dominant-baseline="central">4:26</text>
   <g class="c-coral">
     <text class="th" x="112" y="796" dominant-baseline="central">Shear</text>
     <text class="ts" x="240" y="796" dominant-baseline="central">-470 to -540</text>
     <text class="ts" x="112" y="816" dominant-baseline="central">Shredding wind and strobing light</text>
     <text class="ts" x="112" y="834" dominant-baseline="central">Cracks spread across the pane</text>
   </g>
-  <text class="ts" x="40" y="862" dominant-baseline="central">3:31</text>
+  <text class="ts" x="40" y="862" dominant-baseline="central">4:55</text>
   <g class="c-red">
     <text class="th" x="112" y="866" dominant-baseline="central">Crush</text>
     <text class="ts" x="240" y="866" dominant-baseline="central">-540 to -640</text>
     <text class="ts" x="112" y="886" dominant-baseline="central">Black heat, bowing glass</text>
-    <text class="ts" x="112" y="904" dominant-baseline="central">Planned hull failure near 4:10</text>
+    <text class="ts" x="112" y="904" dominant-baseline="central">Planned hull failure near 5:34</text>
   </g>
   <path d="M370 104 Q500 50 630 104" fill="none" stroke="#85B7EB" stroke-width="3" opacity="0.8"/>
   <path d="M380 110 Q500 64 620 110" fill="none" stroke="#B5D4F4" stroke-width="1.5" opacity="0.8"/>
@@ -262,14 +262,15 @@
     <text x="684" y="235">Two live funnels, twelve distant ones,</text>
     <text x="684" y="252">crossing wisps and a rolling sky bake.</text>
     <text x="684" y="511">A clear aisle opens onto the deck below.</text>
-    <text x="684" y="562">A break reveals the distant cyclone.</text>
+    <text x="684" y="562">Hanging banks part above the cyclone.</text>
     <text x="684" y="603">The probe starts 790 km from the axis.</text>
     <text x="684" y="622">The current draws it sideways across</text>
     <text x="684" y="640">a 560 km rim and into the spiral.</text>
-    <text x="684" y="658">It passes 40 km from the axis.</text>
-    <text x="684" y="688">Still to build: curved bolts and</text>
-    <text x="684" y="705">light from below.</text>
-    <text x="684" y="820">The last deck still starts at −470 km.</text>
+    <text x="684" y="658">Flashes light the folds from within.</text>
+    <text x="684" y="677">The hull rings after each nearby clap.</text>
+    <text x="684" y="700">Still to build: curved bolts and</text>
+    <text x="684" y="717">light from below.</text>
+    <text x="684" y="820">The last deck rises into the throat.</text>
     <text x="684" y="837">The new wind and strobe are pending.</text>
     <text x="684" y="889">The glass bows and cracks before blackout.</text>
     <text x="684" y="906">The black-heat sequence is still planned.</text>

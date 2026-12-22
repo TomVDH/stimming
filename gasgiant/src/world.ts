@@ -59,18 +59,25 @@ export function meterState(h: number, speed: number, previous: number, seekingCr
 export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
 export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
 export const PIT_TOP = -262, PIT_BASE = -470;
+function ramp(h: number, start: number, end: number) {
+  const x = Math.max(0, Math.min(1, (start - h) / (start - end)));
+  return x * x * (3 - 2 * x);
+}
+const wallRide = (h: number) => ramp(h, -323, -351) * ramp(h, -431, -401);
 // Depth fixes the track, including on a reverse glide or reload.
 export function cycloneTrack(h: number) {
-  const ease = (start: number, end: number) => {
-    const x = Math.max(0, Math.min(1, (start - h) / (start - end)));
-    return x * x * (3 - 2 * x);
-  };
-  // Cross the near lip before dropping below its crest.
-  const pull = ease(PIT_TOP, -390);
-  const radius = 790 - 750 * pull;
-  const bearing = 0.03 - 0.67 * pull - 1.32 * ease(-334, PIT_BASE);
+  // The inflow hands off to a long glide along the wall.
+  const pull = ramp(h, PIT_TOP, -365);
+  const radius = 790 - 530 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
+  const bearing = 0.03 - 0.48 * pull - 2.8 * ramp(h, -326, PIT_BASE);
   const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
   return { centre, bearing };
+}
+export function diveSpeed(h: number, free: number) {
+  if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
+  const capture = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
+  const glide = 1.35 - 0.3 * wallRide(h) + 1.05 * ramp(h, -403, -435);
+  return free + capture * (glide - free);
 }
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
@@ -85,7 +92,7 @@ export const LAYERS: Layer[] = [
   { id: 'veil', kind: 'haze', top: -140, bot: -158 },
   { id: 'nave', kind: 'void', top: -158, bot: -230 },
   { id: 'indigo', kind: 'deck', top: -230, bot: PIT_TOP, bolts: 1 },
-  { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE },
+  { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE, bolts: 0.18 },
   { id: 'last', kind: 'deck', top: PIT_BASE, bot: -500, bolts: 0.3 },
   { id: 'dark', kind: 'dark', top: -500, bot: -640 },
 ];
@@ -191,9 +198,9 @@ const KEYS: [number, Vec3][] = [
   [-158, [0.065, 0.04, 0.085]],
   [-230, [0.04, 0.062, 0.066]],
   [-262, [0.036, 0.034, 0.07]],
-  [-360, [0.026, 0.038, 0.04]],
-  [-385, [0.022, 0.036, 0.024]],
-  [-470, [0.016, 0.012, 0.024]],
+  [-335, [0.018, 0.019, 0.031]],
+  [-400, [0.012, 0.011, 0.021]],
+  [-470, [0.008, 0.005, 0.012]],
   [-500, [0.005, 0.0035, 0.0075]],
   [-540, [0.0004, 0.00025, 0.0006]],
   [-600, [0.00002, 0.00001, 0.00003]],
