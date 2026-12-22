@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-22T22:44:21Z
-updated_at: 2026-12-22T22:53:33Z
+updated_at: 2026-12-22T23:04:25Z
 parent: stimming-xznd
 ---
 
@@ -23,3 +23,8 @@ Three larger instrument rows retain values beside warnings. The first two readou
 
 
 The scientific face uses right-justified decimals, pressure in bar, temperature in K and depth in km. Scale saturation precedes ERR and a wider range. Verified in the cabin.
+
+
+- [x] Tom: smaller instrument, minimal detail on the HUD
+
+Final face: 54 × 107 mm. Removed scales and channel labels. Checked entry, upper void and dual warnings.
