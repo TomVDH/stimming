@@ -16,7 +16,9 @@ export function makeLights(lab: LabScene, camera: PerspectiveCamera) {
     const hit = ray.intersectObject(lab.group, true)[0];
     if (hit && (l.far || hit.distance < m - l.radius * 1.5)) return [];
     d.add(camera.position).project(camera);
-    if (d.z > 1 || Math.abs(d.x) > 1.3 || Math.abs(d.y) > 1.3) return [];
-    return [{ at: [d.x / 2 + 0.5, d.y / 2 + 0.5] as [number, number], k: l.level, col: [...l.colour] as [number, number, number], r: (l.far ? l.radius : l.radius / m) / (2 * half) }];
+    // The barrel shades a source as it leaves the frame.
+    const cover = 1 - MathUtils.smoothstep(Math.max(Math.abs(d.x), Math.abs(d.y)), 1, 1.3);
+    if (d.z > 1 || !cover) return [];
+    return [{ at: [d.x / 2 + 0.5, d.y / 2 + 0.5] as [number, number], k: l.level * cover, col: [...l.colour] as [number, number, number], r: (l.far ? l.radius : l.radius / m) / (2 * half) }];
   });
 }

@@ -83,8 +83,12 @@ const FILM_MODES = [
 const ON_ALBEDO = 0, ON_CHART = 1, ON_DOCK = 2;
 /** The hour each scene opens at. */
 const ALBEDO_HOUR = ALBEDO_KNOBS.find(k => k[0] === 'hour')[5], DOCK_HOUR = 21;
-/** Lens opens after dusk: the terrace lamp flares. */
+/** Film and Lens open after dusk, on the same terrace lamp. */
 const LENS_HOUR = 19.2;
+const GHOST_REST = { ghostSize: 1, ghostGap: 1, ghostCa: 0, ghostBack: 1 };
+const KEY_LIGHT = { star: 1, veil: 0.48, streak: 0.18, streakTint: 0.9, ghost: 1, ghostSize: 0.7, ghostGap: 1.5, ghostCa: 0.6, ghostBack: 0.65, ring: 0 };
+const ANAMORPHIC = { ...GHOST_REST, star: 0, veil: 0.4, streak: 0.5, ghost: 0.4, ghostBack: 0, streakTint: 0.85, warmth: 0.3, ring: 0 };
+const TERRACE = { flare: 1, ...KEY_LIGHT, coatNm: 350, hour: LENS_HOUR };
 /** A card that opens on Albedo, and on the dockyard when Albedo does not load. @param {string} by The scene knob. */
 const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'Albedo' : ''), fallback: { [by]: ON_DOCK, hour: DOCK_HOUR }, fallbackName: 'Dockyard' });
 const ALBEDO_VIEWS = ['Wide', 'Medium', 'Close'];
@@ -283,19 +287,18 @@ export const BENCH = {
     ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['scope', 'Scope', 0, SCOPE_NAMES.length - 1, 1, 1], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 1, 1, 1]],
       { scene: 'What the grade draws on.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'A distant airplane over the city.' }) },
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
-  // It opens on the test chart with one light that flares, so the first picture has one.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',
     family: 'light', read: lensRead,
-    start: { flare: 1, veil: 0.4, star: 1, ghost: 0.8, sel: 0, hour: LENS_HOUR, looks: {} },
+    start: { ...TERRACE, sel: 0, looks: {} },
     chips: LENS_CHIPS, edit: lightView, ownKeys: OWN,
     hide: (k, v) => offScene(k, v) || v.sel > 0 && k.startsWith('coat') || lensIdle(k, v), figs: LENS_FIGS,
     rehide: ['veil', 'streak', 'ring', 'ghost', 'star', 'smudge', 'coatNm', 'stop', 'twistK'],
     // A flare type starts from its own numbers, and each sets every amount: none stays behind from the last.
     loads: {
       flare: {
-        0: { star: 0, veil: 0.15, streak: 0.15, ghost: 1, ghostBack: 1, streakTint: 1, ring: 0 }, 1: { star: 1, veil: 0.4, streak: 0, ghost: 0.8, ghostBack: 1, streakTint: 1, ring: 0 },
-        2: { star: 0, veil: 0.4, streak: 0.6, ghost: 0.6, ghostBack: 1, streakTint: 0, ring: 0 }, 3: { star: 0, veil: 0.4, streak: 0.5, ghost: 0.4, ghostBack: 0, streakTint: 0.85, warmth: 0.3, ring: 0 },
-        4: { star: 1, veil: 0.4, streak: 0, ghost: 0, ring: 0 },
+        0: { ...GHOST_REST, star: 0, veil: 0.15, streak: 0.15, ghost: 1, streakTint: 1, ring: 0 }, 1: KEY_LIGHT,
+        2: { ...GHOST_REST, star: 0, veil: 0.4, streak: 0.6, ghost: 0.6, streakTint: 0, ring: 0 }, 3: ANAMORPHIC,
+        4: { ...GHOST_REST, star: 1, veil: 0.4, streak: 0, ghost: 0, ring: 0 },
       },
     },
     names: { ...LENS_FX.names, ...FILMED_NAMES, kind: ['Point', 'Disc', 'Strip', 'Pair'] },
@@ -375,6 +378,12 @@ export const BENCH = {
   // The panel shows only the knobs that the medium uses.
   film: { ...FILMED, name: 'Film', file: 'film.js',
     family: 'film', read: filmRead,
+    start: TERRACE,
+    chips: v => [...FILM_CHIPS(v, LENS_HOUR), ['Lens flare', 'Light through the lens before exposure. Tune each reflection on the Lens card.', [
+      pick(v, 'flare', 0, 'Off', 'No lens flare.', { star: 0, veil: 0, streak: 0, ghost: 0, ring: 0 }),
+      pick(v, 'flare', 1, 'Key light', FLARE_TIPS[1], KEY_LIGHT),
+      pick(v, 'flare', 3, 'Anamorphic', FLARE_TIPS[3], ANAMORPHIC),
+    ]]],
     hide: (k, v) => offScene(k, v) || filmIdle(k, v), figs: FILM_FIGS, modes: FILM_MODES,
     names: { ...FILM_FX.names, ...FILMED_NAMES },
     nameTips: { body: BODY_TIPS, stock: STOCKS.map(x => x.hint), gauge: GAUGES.map(x => x.hint), sensor: SENSORS.map(x => x.hint) },

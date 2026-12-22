@@ -82,7 +82,7 @@ export const throughFilm: MakeThrough = async ({ renderer, lab, camera, shoot, r
       wait();
     },
     show(now, cut) {
-      const lit = lamp > 0 ? lights().map(l => ({ ...l, k: Math.min(l.k * lamp, 2) })) : [];
+      const lit = lamp > 0 ? lights().map(l => ({ ...l, k: l.k * lamp })) : [];
       film.setLight(lit.length ? lit : null);
       if (raw) {
         shoot.show();

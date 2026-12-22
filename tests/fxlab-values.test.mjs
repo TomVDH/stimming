@@ -3,9 +3,25 @@ import assert from 'node:assert/strict';
 import { BENCH } from '../fxlab/cards.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
+import { lensLook, lensOn } from '../shared/lens-fx.js';
 import { defaultValues, sidesOf, sideValues, startValues, toyPatch } from '../fxlab/values.js';
 
 const audit = (id, values) => ({ users: [{ id, name: id }], sites: [{ id, values }] });
+
+test('Film previews the Lens flare on the same scene and can switch it off completely', () => {
+  const v = startValues('film'), lens = startValues('lens');
+  const pick = n => Object.assign(v, BENCH.film.chips(v).find(([k]) => k === 'Lens flare')[2].find(([label]) => label === n)[2]);
+  assert.equal(v.hour, lens.hour);
+  assert.deepEqual(lensLook(v), lensLook(lens));
+  pick('Anamorphic');
+  assert.equal(v.star, 0);
+  assert.ok(v.streak > 0);
+  pick('Off');
+  assert.equal(lensOn(lensLook(v)), false);
+  pick('Key light');
+  assert.ok(v.star > 0);
+  for (const key of ['ghost', 'ghostGap', 'ghostSize', 'veil', 'streakTint']) assert.equal(v[key], lens[key]);
+});
 
 test('the module default keeps the lab\'s scene and resets the module\'s knobs', () => {
   const v = { ...startValues('bokeh'), hour: 3, radius: 0.05 };

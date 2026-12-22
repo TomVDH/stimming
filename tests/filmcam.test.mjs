@@ -206,6 +206,34 @@ test('an anamorphic lens widens the flare, and no other lens does', () => {
 });
 
 const pack = (o, lights) => { const v = lensLook(o); return packFlares(flarePack(), lensShot(v, ASP), v, lights, ASP, new Map(), () => 2); };
+test('the traced reflections retain their relative sizes as the aperture closes', () => {
+  for (let lens = 0; lens <= LENSES.length; lens++) {
+    const radii = stop => shot({ lens, stop, flare: 1, ghost: 1 }).ghosts.map(g => g.b);
+    const open = radii(0), closed = radii(4);
+    const traced = (lens ? LENSES[lens - 1] : LENSES[3]).ghosts;
+    for (const [i, g] of traced.entries()) {
+      assert.ok(closed[i] > 0 && closed[i] < open[i]);
+      for (const [j, h] of traced.entries()) if (g[1] < h[1]) assert.ok(open[i] < open[j], `lens ${lens}, ghosts ${i} and ${j}`);
+    }
+  }
+});
+
+test('coating reduces veiling glare even when the reflections are off', () => {
+  const veil = coat => shot({ flare: 1, veil: 1, coat }).flare.k[0];
+  assert.ok(veil(0) > veil(1) && veil(1) > veil(2));
+});
+
+test('a disc spreads a point reflection without adding light or losing its diffraction core', () => {
+  const at = [0.2, 0.6], p = pack({ flare: 1, ghost: 1, star: 1 }, [{ at, k: 1 }, { at, k: 1, r: 0.035 }]);
+  assert.equal(p.stars, 2);
+  assert.ok(p.starB[1] < p.starB[5] && p.starB[5] < p.starB[6]);
+  for (let i = 0; i < LENS_GHOSTS * 4; i += 4) {
+    const j = i + 4 * LENS_GHOSTS, a = p.ghostB[i + 1], b = p.ghostB[j + 1];
+    assert.ok(b > a && p.ghostB[j + 3] > p.ghostB[i + 3]);
+    for (let c = 0; c < 3; c++) near(p.ghostA[i + c] * a ** 2, p.ghostA[j + c] * b ** 2, 1e-9, 'reflected flux');
+  }
+});
+
 test('the pack takes as many lights as it has room for, and none that is off', () => {
   const l = { at: [0.25, 0.75], k: 1 };
   assert.equal(pack({ flare: 3, veil: 1 }, Array(9).fill(l)).lights, LENS_LIGHTS);

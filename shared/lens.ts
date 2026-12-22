@@ -75,7 +75,7 @@ export type FlareShot = {
   rays: readonly LensRay[];
   /** The starbursts of a named light. Highlights draw spikes as rays. */
   stars: readonly LensStar[];
-  /** The formula flare, or null. */
+  /** The traced veil and ring, or the complete formula flare. */
   flare: LensFlare | null;
 };
 /** The numbers both shaders take. */
@@ -96,8 +96,9 @@ export type LensShot = FlareShot & {
   taps: Float32Array; few: Float32Array;
 };
 
-/** What flLens() in flare.js takes. model 0 is Spherical, 1 is Anamorphic. */
+/** Traced lights bypass flLens(). Model 0 is Spherical, 1 is Anamorphic. */
 export type LensFlare = {
+  traced: boolean;
   model: 0 | 1; k: [number, number, number]; ring: number; size: number; ghostSize: number; tint: number;
   /** Blades, dispersion, coat from -1 to 1. Then thinness, length, core falloff, spacing. Then warmth and the rear ghost. */
   optics: [number, number, number]; look: [number, number, number, number]; style: [number, number];
@@ -170,13 +171,13 @@ function spikeRays(v: LensLook, blades: number, star: number, tall: number): Len
 }
 
 /** The light of a starburst at strength 1. */
-const STAR_LIT = 0.011;
+const STAR_LIT = 0.016;
 /** The simulated starbursts of a named light: one, or two where the mesh has a second layer. */
 export function lensStars(v: LensLook, blades: number, tall: number): LensStar[] {
   if (!(v.star > 0)) return [];
   const source = v.flare === 4 ? 6 : Math.round(v.spikes), turn = v.spikeTurn * Math.PI / 180, blur = 0.0009 * v.spikeW;
   // A smaller aperture spreads its pattern wider, and its edges straighten.
-  const spec = { source, blades, round: 0.14 - 0.018 * v.stop, ca: v.spikeCa, gap: 0.23 * v.spikeGap };
+  const spec = { source, blades, round: 0.06 - 0.008 * v.stop, ca: v.spikeCa, gap: 0.23 * v.spikeGap };
   const one = { spec, k: v.star * STAR_LIT, reach: 0.6 * tall * v.spikeLen * (source ? 1 : 2 ** (v.stop / 8)), blur, turn };
   if (source !== 6 || !(v.twistK > 0)) return [one];
   return [one, { spec: { ...spec, ca: v.twistCa, gap: 0.23 * v.twistGap }, k: one.k * v.twistK, reach: 0.6 * tall * v.twistLen, blur, turn: turn - v.spikeTwist * Math.PI / 180 }];
@@ -261,13 +262,17 @@ export function flareShot(v: LensLook, asp: number): FlareShot {
   // A formula flare draws its own in their place.
   const formula = v.flare === 2 || v.flare === 3, named = v.flare > 0;
   const ghostK = formula ? 0 : v.ghost * 0.3 * coat ** 0.7, src = lens ?? LENSES[3];
-  const seen = src.ghosts.map(([m, b0, k, ...c]) => ({ m, b: Math.min(0.32, Math.max(0.02, b0 * s)), k: k / ((b0 * s) ** 2 + 0.01), c }));
+  const seen = src.ghosts.map(([m, b0, k, ...c]) => {
+    // Compress defocus without flattening distinct reflections into one disc.
+    const r = b0 * s, b = named ? 0.004 + r / (7 + 3.5 * r) : Math.min(0.32, Math.max(0.02, r));
+    return { m, b, k: k / (r * r + 0.01), c };
+  });
   const top = Math.max(...seen.map(g => g.k));
   const white = v.coat < 0.5 ? 0.75 : 0;
   const film = v.coat > 0 && v.coatNm > 0, nm = (i: number) => Math.max(0, v.coatNm + v.coatVar * toss(i));
   const ghosts = seen.map((g, i) => {
     const own = film ? coatColour(nm(i * 2), nm(i * 2 + 1)) : g.c, mean = (own[0] + own[1] + own[2]) / 3, sat = film ? v.coatSat : 1;
-    const m = 1 + (g.m - 1) * v.ghostGap, k = (g.k / top) ** 0.7 * Math.min(1, 0.1 / g.b) ** 0.7 * ghostK * (g.m > 1 ? v.ghostBack : 1);
+    const m = 1 + (g.m - 1) * v.ghostGap, k = (g.k / top) ** (named ? 0.5 : 0.7) * Math.min(1, 0.1 / g.b) ** 0.7 * ghostK * (g.m > 1 ? v.ghostBack : 1);
     // A ghost at the frame's centre would divide by nothing.
     const at = Math.abs(m) < 0.02 ? 0.02 : m;
     return { m: at, b: g.b * v.ghostSize, rgb: own.map(x => (x + (mean - x) * (1 - sat) + (1 - x) * white) * k) as [number, number, number] };
@@ -277,7 +282,8 @@ export function flareShot(v: LensLook, asp: number): FlareShot {
   // An amount of 1 looks as strong in each type.
   const even = v.flare === 3 ? [0.4, 0.7, 0.15] : [0.75, 0.7, 4];
   const flare: LensFlare | null = named && (v.veil > 0 || v.ring > 0 || formula && (v.streak > 0 || v.ghost > 0)) ? {
-    model: v.flare === 3 ? 1 : 0, k: formula ? [v.veil * even[0], v.streak * even[1], v.ghost * even[2]] : [v.veil, 0, 0], ring: v.ring, size: v.size, ghostSize: v.ghostSize, tint: v.streakTint,
+    traced: !formula,
+    model: v.flare === 3 ? 1 : 0, k: formula ? [v.veil * even[0], v.streak * even[1], v.ghost * even[2]] : [v.veil * coat ** 0.7, 0, 0], ring: v.ring, size: v.size, ghostSize: v.ghostSize, tint: v.streakTint,
     optics: [Math.round(v.blades), v.ghostCa, Math.round(v.coat) - 1],
     // flBuoy()'s own numbers, then flFlare()'s.
     look: v.flare === 3 ? [209 / v.streakW, 0.22 * v.streakLen, 20, v.ghostGap] : [1 / v.streakW, 1.4 * v.streakLen, 20, v.ghostGap],
@@ -421,13 +427,13 @@ export type FlarePack = {
   lights: number; rays: number; stars: number; ghosts: number; formula: boolean;
   /** x, y, radius, strength; kind, half length, turn, size; colour and model, -1 for none. */
   key: Float32Array; at: Float32Array; col: Float32Array;
-  /** The formula: veil, streak, ghosts, ring; blades, dispersion, coat, blue; look; warmth, rear ghosts, ghost size. */
+  /** Veil, streak, ghosts, ring; blades, dispersion, coat, blue; look; warmth, rear ghosts, ghost size, traced. */
   amt: Float32Array; opt: Float32Array; look: Float32Array; style: Float32Array;
   /** A ray: its light, cosine, sine, strength; reach, gap, dispersion, width; falloff, blue, skirt. */
   rayA: Float32Array; rayB: Float32Array; rayC: Float32Array;
-  /** A starburst: its light, turn, layer, strength; reach, blur. */
+  /** A starburst: light, turn, layer, strength; reach, core, skirt, aperture flag. */
   starA: Float32Array; starB: Float32Array;
-  /** A ghost: colour and its light; m, b, dispersion. */
+  /** A ghost: colour and its light; magnification, radius, dispersion, penumbra. */
   ghostA: Float32Array; ghostB: Float32Array;
 };
 export function flarePack(): FlarePack {
@@ -455,8 +461,9 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       f = kept.get(l.look) ?? flareShot({ ...o, flare: o.flare || 1 }, asp);
       kept.set(l.look, f);
     }
-    const n = p.lights++, i = n * 4, [x, y] = lensPlace(s, l.at, asp), c = l.col ?? [1, 1, 1], g = f.flare, size = l.size ?? 1;
-    p.key.set([x, y, Math.max(0.004, l.r ?? 0), l.k], i);
+    const n = p.lights++, i = n * 4, [x, y] = lensPlace(s, l.at, asp), c = l.col ?? [1, 1, 1], g = f.flare, size = Math.max(0.001, l.size ?? 1);
+    const radius = Math.max(0, l.r ?? 0);
+    p.key.set([x, y, radius, l.k], i);
     p.at.set([l.len ? 2 : 0, l.len ?? 0, l.turn ?? 0, size * (g?.size ?? 1)], i);
     p.col.set([c[0], c[1], c[2], g ? g.model : -1], i);
     if (g) {
@@ -464,7 +471,7 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       p.amt.set([g.k[0], g.k[1], g.k[2], g.ring], i);
       p.opt.set([g.optics[0], g.optics[1], g.optics[2], g.tint], i);
       p.look.set(g.look, i);
-      p.style.set([g.style[0], g.style[1], g.ghostSize, 0], i);
+      p.style.set([g.style[0], g.style[1], g.ghostSize, +g.traced], i);
     }
     for (const r of f.rays) {
       if (p.rays === LENS_RAYS) break;
@@ -477,13 +484,18 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       if (p.stars === LENS_STARS) break;
       const j = p.stars++ * 4;
       p.starA.set([n, r.turn, layer(r.spec), r.k], j);
-      p.starB.set([r.reach * size, r.blur, 0, 0], j);
+      // Resolve the bright core separately from the whole luminous disc.
+      const core = Math.hypot(r.blur, radius * 0.09), skirt = Math.hypot(r.blur * 2, radius * 0.55);
+      p.starB.set([r.reach * size, core, skirt, r.spec.source === 0 ? 1 : 0], j);
     }
     if (f.ghostOn) for (const q of f.ghosts) {
       if (!(q.rgb[1] > 0)) continue;
       const j = p.ghosts++ * 4;
-      p.ghostA.set([q.rgb[0], q.rgb[1], q.rgb[2], n], j);
-      p.ghostB.set([q.m, q.b, f.ghostCa, 0], j);
+      // The projected source widens the reflection and dilutes its light.
+      const b = q.b * size, spread = radius * Math.abs(q.m) * 2 / Math.hypot(asp, 1);
+      const image = Math.hypot(b, spread), gain = (b / image) ** 2;
+      p.ghostA.set([q.rgb[0] * gain, q.rgb[1] * gain, q.rgb[2] * gain, n], j);
+      p.ghostB.set([q.m, image, f.ghostCa, 0.035 + 0.5 * spread / image], j);
     }
   }
   return p;
