@@ -72,7 +72,8 @@
   "albedo",
   "crossing",
   "lathe",
-  "tiltmaze"
+  "tiltmaze",
+  "depanneur"
  ],
  "icons": [
   {
@@ -4554,6 +4555,46 @@
    "set": "Angular family",
    "cap": "Pin art",
    "name": "Pin art · Icon lab · Angular family"
+  },
+  {
+   "key": "depanneur-a@depanneur-1",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-1",
+   "label": "A",
+   "name": "Dépanneur · depanneur-1 · A · Shaded object"
+  },
+  {
+   "key": "depanneur-d@depanneur-1",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-1",
+   "label": "D",
+   "name": "Dépanneur · depanneur-1 · D · Isometric block"
+  },
+  {
+   "key": "depanneur-a@depanneur-2",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-2",
+   "label": "A",
+   "name": "Dépanneur · depanneur-2 · A · Shaded object"
+  },
+  {
+   "key": "depanneur-d@depanneur-2",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-2",
+   "label": "D",
+   "name": "Dépanneur · depanneur-2 · D · Isometric block"
+  },
+  {
+   "key": "depanneur-d@depanneur-3",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-3",
+   "label": "D",
+   "name": "Dépanneur · depanneur-3 · D · Isometric block"
   }
  ]
 }
