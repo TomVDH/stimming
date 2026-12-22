@@ -1,5 +1,5 @@
 // The shop: glass on both streets, a door across the corner, the lit room, the signs.
-import { ExtrudeGeometry, Group, MeshBasicMaterial, PlaneGeometry, PointLight, Shape, SpotLight, Vector2, type RectAreaLight } from 'three/webgpu';
+import { ExtrudeGeometry, Group, MeshStandardMaterial, PlaneGeometry, PointLight, Shape, SpotLight, Vector2, type RectAreaLight } from 'three/webgpu';
 import { Fn, positionWorld } from 'three/tsl';
 import { CUT, FRONT, HOUSE } from '../measures.ts';
 import { ok } from '../color.ts';
@@ -31,7 +31,7 @@ const TOP = HOUSE.floor2;
 /** The light box turns twice above the door. Its underside shelters the step. */
 function canopy(g: Group, front: Group, cut: Group, side: Group) {
   const end = FRONT - .21, bend = 1.16, nose = .29;
-  const signs: MeshBasicMaterial[] = [];
+  const signs: MeshStandardMaterial[] = [];
   // Parallel mitres meet without overlaps at each change of depth.
   const course = (mat: typeof M.iron, y: number, h: number, out: number) => {
     const corner = bend - (out - nose) * (Math.SQRT2 - 1);
@@ -46,7 +46,7 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
   course(M.steel, 3.48, .04, nose + .024);
   course(M.snow, 3.52, .08, nose + .036);
   const panelFace = (f: Group, text: string, mid: number, width: number, z: number) => {
-    const m = new MeshBasicMaterial({ map: fascia(text, f === cut) });
+    const m = fascia(text, f === cut);
     put(f, new PlaneGeometry(width - .038, .655), m, mid, 3.1525, z + .005);
     signs.push(m);
     for (const x of [mid - width / 2, mid + width / 2]) {
@@ -54,10 +54,10 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
     }
     icicles(f, mid - width / 2, mid + width / 2, 2.79, z + .022);
   };
-  panelFace(front, 'DÉPANNEUR MARIDAT', -(end + bend) / 2, end - bend, nose);
-  panelFace(side, 'TABAGERIE GARDAVOUX', (end + bend) / 2, end - bend, nose);
-  panelFace(cut, 'BIÈRE & VIN', 0, (bend + nose) * Math.SQRT2, (CUT - bend + nose) * Math.SQRT1_2);
-  const number = new MeshBasicMaterial({ map: transom() });
+  panelFace(front, 'DÉPANNEUR VILLENEUVE', -(end + bend) / 2, end - bend, nose);
+  panelFace(side, 'TABAGIE • LOTO', (end + bend) / 2, end - bend, nose);
+  panelFace(cut, 'BIÈRE ET VIN', 0, (bend + nose) * Math.SQRT2, (CUT - bend + nose) * Math.SQRT1_2);
+  const map = transom(), number = new MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff });
   box(cut, M.iron, [-1.24, 1.24], [2.54, 2.76], [-.04, .05]);
   put(cut, new PlaneGeometry(1, .188), number, 0, 2.65, .054);
   signs.push(number);
@@ -111,11 +111,16 @@ export function createShop(wake: () => void): Shop {
   };
   face(front, -FRONT, -CUT, FRONT_PANE);
   face(side, CUT, FRONT, SIDE_PANE);
-  const neon = new MeshBasicMaterial({ map: ouvert() });
+  const tubesMap = ouvert();
+  const neon = new MeshStandardMaterial({ color: M.black.color, roughness: .26, emissiveMap: tubesMap, emissive: 0xffffff });
   box(front, M.iron, [-4.006, -2.51], [2.004, 2.637], [-.155, -.085]);
   put(front, new PlaneGeometry(1.46, .6), neon, -3.26, 2.32, -.08);
   for (const x of [-3.87, -2.64]) box(front, M.black, [x, x + .012], [2.63, 2.8], [-.14, -.12]);
   bySign.push(panel(front, ok(.65, .24, 27), 18, 1.35, .48, -3.26, 2.32, .09, .63));
+  // The back of the red tubes lights the mullion and canopy.
+  const spill = panel(front, ok(.64, .24, 27), 3.6, 1.32, .46, -3.26, 2.32, .17);
+  spill.rotation.set(.24, 0, 0);
+  bySign.push(spill);
 
   // The cut: a door between two panes, two steps up.
   const w = CUT * Math.SQRT1_2;
@@ -191,8 +196,8 @@ export function createShop(wake: () => void): Shop {
     for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
     bySign.forEach((l, i) => { l.intensity = open ? lit[i] * k : 0; });
-    for (const s of signs) s.color.setScalar(open ? 2.1 * k : .02);
-    neon.color.setScalar(open ? 4 * k : .006);
+    for (const s of signs) s.emissiveIntensity = open ? 2.1 * k : 0;
+    neon.emissiveIntensity = open ? 4 * k : 0;
   };
   return {
     group: g, posters,
