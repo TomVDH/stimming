@@ -275,64 +275,60 @@ vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
   vec3 delta = vec3(p.z, p.x, -p.y - DEPTH) - uFlashP;
   return FLASH_C * uFlash * (0.08 + 0.6 / (1.0 + dot(delta, delta) / 900.0));
 }
-// Cracks on the outer pane: long jagged lines that run in from the edges as stress grows.
-// Each load step runs a tip briefly. The laminate arrests it between steps.
-// It returns the crack's strength; dir bends the view across it.
+// The laminate arrests each run before the next load.
+// Shared endpoints pin later forks to the original split.
+const vec2 sillTip = vec2(0.084,-0.104);
+const vec2 railTip = vec2(-0.164,0.090);
+const vec2 cheekTip = vec2(0.238,0.050);
+const vec2 lowerFork = vec2(-0.027,-0.079);
+const vec2 upperFork = vec2(-0.057,0.043);
+const vec2 latch = vec2(0.106,0.014);
+const vec4 runs[12] = vec4[12](
+  vec4(0.126,-0.185,sillTip),
+  vec4(sillTip,lowerFork),
+  vec4(-0.262,0.213,railTip),
+  vec4(sillTip,0.079,-0.036),
+  vec4(0.410,0.073,cheekTip),
+  vec4(railTip,upperFork),
+  vec4(railTip,-0.189,0.026),
+  vec4(cheekTip,latch),
+  vec4(lowerFork,-0.196,-0.049),
+  vec4(cheekTip,0.138,0.147),
+  vec4(upperFork,latch),
+  vec4(latch,sillTip)
+);
 float wander(float u, float seed) {
-  vec2 x = u*vec2(25.0,134.0);
+  vec2 x = u*vec2(32.0,179.0);
   vec2 i = floor(x);
   float j = mix(h12(i.xx+seed),h12(i.xx+seed+1.0),fract(x.x));
-  return min(1.0,abs(u)*120.0)*(0.011*(j-0.5)+0.0025*(mix(h12(vec2(i.y,seed)),h12(vec2(i.y+1.0,seed)),fract(x.y))-0.5));
+  float chip = mix(h12(vec2(i.y,seed)),h12(vec2(i.y+1.0,seed)),fract(x.y));
+  return 0.013*(j-0.5)+0.0021*(chip-0.5);
 }
-float cracks(vec2 p, float s, out vec2 dir) {
+float cracks(vec2 p, float s, out vec2 dir, out float glint) {
   dir = vec2(0.0);
+  glint = 0.0;
   float res = 0.0;
-  if (s > 0.0) {
-    for (int i = 0; i < 9; i++) {
-      float fi = float(i);
-      if (s<=fi) break;
-      vec2 r = h22(vec2(fi, 3.7));
-      // It starts on the rim, most near the corners, and heads inward.
-      float side = floor(r.x * 4.0);
-      vec2 o = vec2(0.328-0.085*r.y,INB.y);
-      if (mod(side,2.0)<1.0) {
-        o.x = 0.085+0.30*r.y;
-        o.y = -INB.y+0.468*(o.x-0.066);
-      }
-      if (i==4 || i==7) o = vec2(INB.x,r.y*0.16-0.04);
-      if (side<2.0) o.x = -o.x;
-      // The lower seal stays in view from the seat.
-      if (i==0) o = vec2(0.126,-INB.y+0.468*(0.126-0.066));
-      float ang = atan(-o.y, -o.x) + (r.y - 0.5) * 1.6;
-      vec2 dv = vec2(cos(ang), sin(ang));
-      vec2 q = p - o;
-      float u = dot(q, dv);
-      // A crack wanders: two scales of jag, its own for each crack.
-      vec2 across = vec2(-dv.y, dv.x);
-      float v = dot(q, across) - wander(u,fi);
-      float growth = (s-fi)/(12.0-fi);
-      float len = growth*(0.24+0.24*h12(vec2(fi,5.5)));
-      float width = 0.00067 + 0.00086*growth + 0.001*uStress;
-      if (i==0) {
-        // Let the first tip clear the gasket and catch light.
-        len += 0.057*min(s,1.0)*(1.0-growth);
-        width += 0.00048*(1.0-growth);
-      }
-      float line = (1.0-smoothstep(0.0,width,abs(v))) * step(0.0,u) * smoothstep(u,u+0.009,len);
-      // Each branch stays attached as the main tip advances.
-      for (int k = 1; k <= 2; k++) {
-        float bu = (0.036 + 0.037*h12(vec2(fi,8.1)))*float(k);
-        if (len <= bu) continue;
-        vec2 bo = o + dv * bu + across * wander(bu,fi);
-        float ba = ang + (k==1 ? -1.0 : 1.0)*(0.32+0.65*h12(vec2(fi,float(k))));
-        vec2 bd = vec2(cos(ba), sin(ba));
-        vec2 bq = p - bo;
-        float bu2 = dot(bq, bd);
-        float bv = dot(bq, vec2(-bd.y, bd.x)) - 0.55*wander(bu2,fi+float(k)*17.0);
-        float bl = max(0.0,len-bu)*0.42;
-        line = max(line, (1.0-smoothstep(0.0,width*0.7,abs(bv))) * step(0.0,bu2) * smoothstep(bu2,bu2+0.01,bl));
-      }
-      if (line > res) { res = line; dir = vec2(-dv.y, dv.x) * sign(v + 1e-6); }
+  for (int i = 0; i < 12; i++) {
+    float stage = s-float(i);
+    if (stage<=0.0) break;
+    vec4 path = runs[i];
+    vec2 axis = path.zw-path.xy;
+    float len = length(axis);
+    axis /= len;
+    vec2 across = vec2(-axis.y,axis.x);
+    vec2 q = p-path.xy;
+    float u = dot(q,axis);
+    float v = dot(q,across);
+    if (u<0.0 || u>len || abs(v)>0.011) continue;
+    v -= wander(u,float(i))*smoothstep(0.0,0.018,min(u,len-u));
+    // A short arrest separates the initial snap from the run.
+    float tip = len*(0.39*smoothstep(0.0,0.19,stage)+0.61*smoothstep(0.31,0.92,stage));
+    float width = (0.00094+0.00072*uStress)*(1.0-0.37*u/len);
+    float line = (1.0-smoothstep(0.0,width,abs(v)))*smoothstep(-0.0005,0.001,tip-u);
+    if (line>res) {
+      res = line;
+      dir = across*sign(v+1e-6);
+      glint = (1.0-smoothstep(0.0,0.024,tip-u))*(1.0-smoothstep(0.8,1.0,stage));
     }
   }
   return res;
@@ -745,7 +741,8 @@ void main() {
       }
       // Cracks bend the view along them; cracked facets each tilt their piece of it.
       vec2 cdir;
-      float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir);
+      float glint;
+      float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir, glint);
       float breach = uShort.y*smoothstep(0.0,0.035,uCrush-0.072*length(p-vec2(0.41,0.07)));
       vec3 shard = vec3(0.0);
       if (breach>0.0) {
@@ -792,13 +789,9 @@ void main() {
         float mist = min(1.0,uFog)*(1.0-smoothstep(0.0,depth*1.4,edge))*(1.0-uWipe*lane);
         vec3 soft = textureLod(uBok,clamp(at,0.001,0.999),0.0).rgb;
         out_ = mix(out_,soft*0.82+0.24*(W+bounce),mist);
-        vec2 needles = mat2(0.866,0.5,-0.5,0.866)*p;
-        float barb = min(vn(needles*vec2(570.0,59.0)),vn(needles.yx*vec2(420.0,43.0)));
-        float reach = depth*uFrost*(0.68+0.62*barb);
-        float frost = uFrost*(1.0-smoothstep(reach-0.009,reach+0.004,edge));
-        float rime = uIce*smoothstep(0.5,0.83,vn(p*vec2(225.0,21.0)))*(1.0-smoothstep(0.0,0.09,edge));
-        vec3 ice = (W*1.45+bounce+plasma.rgb)*vec3(0.78,0.91,1.0)*(0.48+fr+0.54*barb);
-        out_ = mix(out_,ice+0.19*out_,max(frost,rime)*0.84);
+        // A thin breath of moisture follows the cold gasket.
+        float dew = (1.0-smoothstep(0.002,0.46*depth,edge))*smoothstep(0.022,0.064,depth);
+        out_ = mix(out_,0.78*out_+0.49*W+0.27*bounce,dew*(0.34*uFrost+0.2*uIce));
       }
       // The split faces pick up the warning lamp, arc and hot seal.
       float falloff = exp(-5.4*length(p-vec2(0.41,0.07)));
@@ -818,7 +811,8 @@ void main() {
       }
       vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
       // The fresh split reflects a sliver of the passing cloud.
-      lip += out_*1.65*(1.0-smoothstep(1.0,4.0,uDamage));
+      lip += out_*(0.9+0.95*(1.0-smoothstep(1.0,4.0,uDamage)));
+      lip += (W+out_)*glint*2.4;
       lip += backlight*uGauge.z*(1.3*wash+2.6*soak*smoothstep(756.0,935.0,uGauge.x));
       lip += vec3(1.0,0.42,0.085)*uGauge.z*9.0*smoothstep(0.0,0.13,uCrush);
       out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);

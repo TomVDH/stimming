@@ -50,7 +50,7 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 2. **Surrounding weather (`stimming-eoc3`, in review).** Look left for [rain](../../gasgiant/?dev&alt=-274), then down for [the two eyes](../../gasgiant/?dev&alt=-316). Follow the smaller one to [the lip](../../gasgiant/?dev&alt=-329).
 3. **Light the wall.** Curved channels first, then one silhouette. Keep the far flash silent and the near clap delayed. The shadow must work without an extra flash.
 4. **Set up the reply.** Trial the entry probe before the two lights in the pit. Then review the upper-deck anomalies in flight order. Keep each event tied to its depth and the same cloud on a reverse glide. A pause or slider scrub must not retrigger a one-off sound.
-5. **Capsule response follows the deep layers.** Couple yaw, roll, delayed head movement, loose fittings, droplets and hull shocks to the same forces. Revisit frost separately. Keep the view steady under reduced motion.
+5. **Capsule response follows the deep layers.** Couple yaw, roll, delayed head movement, loose fittings, droplets and hull shocks to the same forces. Keep the view steady under reduced motion.
 
 **Beyond the pit:** shear winds, script-like branches in the fractures and lingering rattle belong after −470 km. The rising red light below −500 km and the three translucent forms in the Furnace are built. They are separate from the upper shafts and the Nave sighting. The ending still needs rework.
 
@@ -151,7 +151,7 @@ Tom: "window seat has an angled view -- let's have some GI inside -- also the cl
 |---|---|
 | Angle | The eye sits 20 cm left of the window and looks 21 degrees across it, so the recess shows on one side. A narrow stage eases the angle and moves the eye back. |
 | GI | One bounce folded into one term: the window's light off the white liner and the grey wall, strongest near the window; a dim fill from the lamp. The raised bezel shades the wall at its foot. |
-| Entry | Between 200 and 110 km, while the capsule falls fast, plasma streams up past the pane: ten steps through 1.2 m outside it, coloured by Fire's flame ramp (via Volcano's port). It lights the cabin orange and melts the frost. |
+| Entry | Between 200 and 110 km, while the capsule falls fast, plasma streams up past the pane: ten steps through 1.2 m outside it, coloured by Fire's flame ramp (via Volcano's port). It lights the cabin orange and clears the seal. |
 | Washing | Inside a deck, three layers of wisps at 1, 4 and 12 m tear up past the glass at their own speeds. Flashes come three times as often and light the wisps and the cabin. |
 | Flash cap | Still three flash starts a second at most (photosensitive safety). Each flash is soft, never a full-frame white. |
 
@@ -300,8 +300,8 @@ Tom: "for the window itself -- there is two layers -- what sticks against the wi
 | Part | Change |
 |---|---|
 | Against | Window seat's near fog (`wispDens`, `nearFog`, copied under a K marker): curtains and banks in the near 32 m, turned to run along the fall line, rushing up past the glass faster with the fall. Sixteen steps a pixel. Lit by the window's light and by the brightest flash from its bearing in capsule metres. Dense in the decks, thin in the voids. |
-| On | `shared/glassrain.js` and `shared/wetglass.js`: beads and runs that the air speed (the fall) slants, and fog on the pane that drops wipe. A half-size bokeh pass (`shared/bokeh.js`) is the view through the fog. Frost in orbit; ammonia rime streaks in the white deck; mist on the glass deep down. The old hand-made drops and wisps are gone. |
-| Stress | The pane bows with pressure. At 70 km down the first fracture runs up from the lower seal. Nine cracks run in from the rim in turn, jagged at two scales, each with two branches. Each crack bends the view and catches the lamp. Every new crack (12 steps) jolts the capsule unless reduced motion is on. |
+| On | A trace of condensation hugs the gasket in orbit and in the white deck. The simulated wet pane carries beads and runs in the slipstream. A half-size bokeh pass (`shared/bokeh.js`) gives the view through the fog. |
+| Stress | The pane bows with pressure. At 70 km down the first fracture runs up from the lower seal. Each load advances one tip, with later forks starting on old splits. Each run bends the view and catches the lamp. Reduced motion shows the completed run without a jolt. |
 | Crush | At 640 km the glowing pane breaks. The rim passes the eye. Rising gas fills the frame and burns through to white before the planet returns. The sequence takes 4.8 s. Reduced motion skips the buckle, flying fragments and final plunge. |
 | Cost | GPU 2.8 to 4.4 ms a frame to -400 km, 7.9 at -600, at 1280 x 800 on the RTX 3070. |
 

@@ -250,14 +250,14 @@ const DEV = [
   slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
   ...moduleRows('rushfog', rush, () => touch()),
   ...moduleRows('smoke', smoke, () => touch()),
-  ...[['fxFrost', 'Frost'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'Rime'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
+  ...[['fxFrost', 'Seal condensation'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'White deck dew'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
     .map(([id, l]) => choice('Window effects', id, l, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']])),
   slider('Air and ice', 'near', 'Fog density', 0, 2, 0.01),
   slider('Air and ice', 'rushK', 'Fog speed', 0.2, 3, 0.05),
   slider('Air and ice', 'tWipe', 'Wipe rise (s)', 0.1, 3, 0.05),
   slider('Air and ice', 'wipeSpeed', 'Wipe speed', 0.2, 3, 0.05),
-  slider('Air and ice', 'melt', 'Melt rate', 0.1, 3, 0.05),
-  slider('Air and ice', 'frostBack', 'Refreeze rate', 0.05, 1, 0.01),
+  slider('Air and ice', 'melt', 'Clearing rate', 0.1, 3, 0.05),
+  slider('Air and ice', 'frostBack', 'Condensation rate', 0.05, 1, 0.01),
 ];
 
 /* ---------- bar ---------- */
@@ -709,7 +709,7 @@ function basis() {
   const u: Vec3 = [0, 1, 2].map(i => cr * u0[i] - sr * r0[i]) as Vec3;
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
-  // In portrait, lean closer until the rings clear the frosted rim.
+  // In portrait, lean closer until the rings clear the rim.
   const seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
   const rest = [-0.16 * wide - 0.0025 * S.yaw, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
@@ -813,7 +813,10 @@ function step(dt: number) {
     if (!frozen && TUNE.cracks === 'depth' && S.v > 0) S.shake += TUNE.jolt * (0.22 + 0.78 * stress);
     S.crackLvl = lvl;
   }
-  S.damage = frozen || S.v === 0 ? S.crackLvl : Math.min(S.crackLvl, S.damage + dt * 12);
+  // A depth jump restores the earlier splits without replaying them.
+  const runTime = 0.42 - 0.28 * stress;
+  S.damage = frozen || (S.v === 0 && Number.isInteger(S.damage)) ? S.crackLvl
+    : Math.min(S.crackLvl, Math.max(S.damage, S.crackLvl - 1) + dt / runTime);
   if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) {
     S.crush = 0;
     S.slideTo = null; S.diving = false; S.v = 0;
@@ -1047,7 +1050,7 @@ function render(dt: number) {
   const fd = [flash[brightest], flash[brightest + 1] - S.alt, flash[brightest + 2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
-  // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
+  // The cold seal collects condensation in orbit and the white deck.
   cabin.uCabin = [TUNE.gi, TUNE.reflection];
   cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : TUNE.slitSide === 'right' ? 1 : 0, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
   cabin.uSlitLight = TUNE.slitLight;
@@ -1077,7 +1080,7 @@ function render(dt: number) {
   cabin.uTime = S.tGlass;
   cabin.uWipe = fx('fxWipe', S.wipe);
   cabin.uFlowTime = S.tWipe;
-  // Entry heat melts the frost; it forms again only near the top.
+  // Entry heat clears the seal until the return to orbit.
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
   // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
   cabin.uWet = fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet;
