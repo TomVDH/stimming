@@ -94,6 +94,29 @@ const onRect = (p, q) => (Math.abs(p[0] - q[0]) < 1e-6 && (Math.abs(p[0] - X0) <
 /* ---------- slab geometry ---------- */
 // Attributes: position, normal, aKind (0 top, 1 side, 2 bottom), aHome (home xz),
 // aCrack (centroid weight, distance to the edge, the front that opens it).
+// Both neighbours cut the same teeth, regardless of winding.
+// Keep the contact polygon coarse so small chips cannot snag.
+function fracture(poly) {
+  const points = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    points.push(p);
+    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (length < 0.48 || onRect(p, q) ||
+        Math.hypot(((q[0] + p[0]) / 2 - CX) / 1.45, (q[1] + p[1]) / 2 - CZ) > 16) continue;
+    const n = Math.ceil(length / 0.28);
+    const [a, b] = p[0] < q[0] ? [p, q] : [q, p];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    for (let j = 1; j < n; j++) {
+      const t = (p === a ? j : n - j) / n;
+      const x = a[0] + dx * t, z = a[1] + dz * t;
+      const offset = (0.046 * Math.sin(x * 7 + z * 9) + 0.028 * Math.sin(z * 29 - x * 23)) / length;
+      points.push([x - dz * offset, z + dx * offset]);
+    }
+  }
+  return points;
+}
+
 function slabGeometry(poly, cx, cz, top, bot) {
   const mid = (top + bot) / 2, P = [], N = [], K = [], H = [], C = [];
   const v = (x, y, z, nx, ny, nz, k, cr) => { P.push(x - cx, y - mid, z - cz); N.push(nx, ny, nz); K.push(k); H.push(x, z); C.push(...cr); };
@@ -183,7 +206,7 @@ export function makeField(thick, seed = 7) {
 
 /** Builds one geometry per slab, for a BatchedMesh. */
 export function fieldGeometries(F) {
-  return F.slabs.map(s => slabGeometry(s.poly, s.cx, s.cz, F.top, F.bot));
+  return F.slabs.map(s => slabGeometry(fracture(s.poly), s.cx, s.cz, F.top, F.bot));
 }
 
 /* ---------- the bulge before the breach ---------- */
@@ -246,6 +269,14 @@ export function stepField(F, h, sub, events) {
     inertia(s);
     // Gravity.
     s.v.y -= G * h;
+    // Water draining off the casing drives loose plates over its shoulders.
+    const height = s.x.y - sub.y;
+    if (height > 9 && s.x.y > 1 && Math.abs(s.x.z) < 3.2 &&
+        s.x.x > sub.x - 2 && s.x.x < sub.x + 16) {
+      const side = Math.sign(s.x.z || s.cz || 1);
+      s.v.z += (side * 3.4 - s.v.z) * Math.min(1, 4 * h);
+      s.w.x += side * 0.74 * h;
+    }
     // Buoyancy and drag, column by column.
     const wpc = 1 / s.cols.length;
     tAx.set(0, 1, 0).applyQuaternion(s.q);

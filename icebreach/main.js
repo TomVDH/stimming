@@ -11,6 +11,9 @@ import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChan
 import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
 import { loadSub, SUB } from './sub.js';
+import { bridge } from './bridge.js';
+import { makePack } from './pack.js';
+import { advanceWatch, ease, ON_WATCH } from './watch.js';
 import { makeField, fieldGeometries, poseBulge, stepField, pairUp, wake as wakeSlabs, X0, X1, Z0, Z1, CX, CZ } from './ice.js';
 import { makeSky, makeRidges } from './sky.js';
 import { U, iceMaterial, hullMaterial, waterMaterial } from './mats.js';
@@ -45,13 +48,13 @@ const ui = initPage({ id: ID, bar: {
   slider: { label: 'Ice', min: 0.6, max: 2.6, step: 0.1, value: thick, onInput: v => setIce(v) },
   quality: true,
   reset: () => resetAll(),
-  keys: [['tap', 'surface or dive'], ['hold', 'push slowly'], ['drag', 'look round'], ['space', 'surface']],
+  keys: [['tap', 'surface or dive'], ['hold', 'push slowly'], ['drag', 'look round or aim lamp'], ['space', 'surface']],
   help: [
-    ['click', 'Tap or click Surface: she comes up through the ice; tap again to dive'],
+    ['click', 'Surface through the ice. Tap again to call the crew in and dive.'],
     ['hold', 'Hold to push slowly: the ice bulges and cracks; let go before it breaks and she sinks'],
-    ['drag', 'Drag to look round'],
-    ['space', 'Hold to surface'],
-    ['D', 'Dive'],
+    ['drag', 'Look around. Once the crew is out, sweep the lamp across the ice.'],
+    ['space', 'Press to surface or cancel a recall'],
+    ['D', 'Recall the crew and dive'],
     ['R', 'Lay fresh ice'],
   ],
 } });
@@ -65,14 +68,15 @@ let cssW = 1, cssH = 1;
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
 
 let frame = null, subG = null, slabs = null, F = null, W = null, floe = null, water = null, sky = null, plume = null, plumePass = null;
-let masts = null, subOff = 0;
+let poseBridge = null, pack = null, subOff = 0;
 // The sail top over the hull's crown, in metres.
 const sailH = () => SUB.sailTop - SUB.crown;
 let M = null;
 
 function buildSlabs() {
   if (slabs) { frame.remove(slabs); slabs.dispose(); }
-  F = makeField(thick);
+  F = makeField(thick, Math.floor(Math.random() * 0x100000000));
+  pack.reset(F.top);
   U.uT.value = F.T;
   U.uTop.value = F.top;
   broken = false;
@@ -146,14 +150,14 @@ async function setup() {
   frame = new THREE.Group();
   frame.rotation.y = YAW;
   scene.add(frame);
+  pack = makePack(scene, frame);
   mark('model');
   const g = await loadSub(new URL('./akula.glb', import.meta.url).href);
   subG = new THREE.Group();
   const hull = new THREE.Mesh(g.hull, M.hull);
   hull.castShadow = hull.receiveShadow = true;
-  masts = new THREE.Mesh(g.masts, M.hull);
-  masts.castShadow = true;
-  subG.add(hull, masts);
+  subG.add(hull);
+  poseBridge = bridge(subG, g.masts, M.hull);
   // The sail's middle stands under the star's centre.
   subOff = CX - SUB.sailX;
   subG.position.x = subOff;
@@ -201,10 +205,10 @@ const GRADE = {
 
 // The shot: a long lens from a pressure ridge, 7 m over the floe, 115 m from the sail.
 const EYE = new THREE.Vector3(0, 7, 115);
-const AIM = new THREE.Vector3(2, 2.1, 0);
+const AIM = new THREE.Vector3(0.65, 2.1, 0);
 function frame3() {
   const asp = cssW / cssH;
-  const hfov = asp < 1 ? 19 : 17;
+  const hfov = asp < 1 ? 12 + 5 * asp : 17;
   const v = 2 * Math.atan(Math.tan((hfov * Math.PI) / 360) / asp) * 180 / Math.PI;
   camera.fov = Math.max(10, Math.min(40, v));
   camera.aspect = asp;
@@ -234,16 +238,19 @@ function resize(force = false) {
 }
 
 /* ---------- the sub ---------- */
-// Crown height over the water line; phases rest, rise, breach, up, dive.
+// Crown height over the water line; phases rest, rise, breach, up, recall, dive.
 const SUBS = { yc: 0, vy: 0, phase: 'rest', held: false };
 const restY = () => F.bot - 2.5 - sailH();
 const UP_Y = 0.2;
-let bulge = 0, front = 0, broken = false, mastK = 0;
+let bulge = 0, front = 0, broken = false, watch = 0, sweep = 0;
+let lampAim = 0, lampGoal = 0, aimed = false;
 const events = [];
 let pressAt = 0;
 function holdOn() {
+  if (!poseBridge) return;
   pressAt = performance.now();
   SUBS.held = true;
+  if (SUBS.phase === 'recall') SUBS.phase = 'up';
   if (SUBS.phase === 'rest' || SUBS.phase === 'dive') { SUBS.phase = 'rise'; snd.blow(); }
   touch();
 }
@@ -254,18 +261,32 @@ function holdOff() {
   touch();
 }
 function dive() {
-  if (SUBS.phase === 'rest' || SUBS.phase === 'dive') return;
+  if (['rest', 'dive', 'recall'].includes(SUBS.phase)) return;
+  SUBS.held = false;
+  if (watch > 0) {
+    SUBS.phase = 'recall';
+    snd.recall();
+  } else startDive();
+  touch();
+}
+function startDive() {
   SUBS.phase = 'dive';
+  sweep = lampAim = lampGoal = 0;
+  aimed = false;
   diveAt = simT;
   freeze *= 0.3;
   snd.vent();
-  touch();
 }
 function resetAll() {
+  if (!poseBridge) return;
   SUBS.phase = 'rest'; SUBS.held = false;
   buildSlabs();
   SUBS.yc = restY(); SUBS.vy = 0;
-  bulge = 0; front = 0; freeze = 0; lvl = 0; lvlV = 0; mastK = 0;
+  bulge = front = freeze = lvl = lvlV = watch = sweep = lampAim = lampGoal = 0;
+  aimed = false;
+  puffs.length = 0;
+  breakAt = diveAt = -99;
+  poseBridge(0, 0);
   U.uWet.value = 0; U.uRing.value.w = 0;
   plume?.clear();
   plumeUntil = -1;
@@ -275,20 +296,28 @@ function resetAll() {
 function setIce(v) {
   thick = v;
   save('ice', v);
-  if (SUBS.phase === 'rest') resetAll();
+  if (F && SUBS.phase === 'rest') resetAll();
   touch();
 }
 
 function stepSub(dt) {
   const P = SUBS.phase;
   let goal = 0;
-  if (P === 'rise') goal = bulge > 0 ? 0.5 : 1.4;
+  if (P === 'rise') goal = !broken && bulge > 0 ? (SUBS.held ? 0.5 : 0.96) : 1.85;
   else if (P === 'breach') goal = SUBS.yc < UP_Y - 1.5 ? 1.25 : Math.max(0.05, (UP_Y - SUBS.yc) * 0.8);
   else if (P === 'dive') goal = SUBS.yc > restY() + 1 ? -1.0 : Math.min(-0.05, (restY() - SUBS.yc) * 0.8);
   SUBS.vy += (goal - SUBS.vy) * Math.min(1, dt * 2.2);
   SUBS.yc += SUBS.vy * dt;
-  if (P === 'breach' && SUBS.yc >= UP_Y - 0.02) { SUBS.phase = 'up'; SUBS.vy = 0; }
-  if (P === 'dive' && SUBS.yc <= restY() + 0.02) { SUBS.phase = 'rest'; SUBS.vy = 0; SUBS.yc = restY(); }
+  if (P === 'breach' && SUBS.yc >= UP_Y - 0.02) { SUBS.phase = 'up'; SUBS.vy = 0; SUBS.yc = UP_Y; }
+  if (P === 'dive' && SUBS.yc <= restY() + 0.02) {
+    SUBS.phase = 'rest'; SUBS.vy = 0; SUBS.yc = restY();
+    // The hole needs fifty calm seconds after the dive ends.
+    if (broken) {
+      lastInput = performance.now();
+      healAt = lastInput + 50000;
+    }
+    if (F.thick !== thick) resetAll();
+  }
   if (SUBS.phase === 'up') SUBS.vy = 0;
   // The sail's push on the unbroken floe.
   const top = SUBS.yc + sailH();
@@ -296,7 +325,7 @@ function stepSub(dt) {
     const was = bulge;
     bulge = Math.max(0, top - F.bot);
     // The floe gives once the sail top is up at the ice top: it tents a long way first.
-    const brk = F.T + 0.15 + 0.1 * thick;
+    const brk = F.T + 0.15 + 0.1 * F.thick;
     const k = Math.min(1, bulge / brk);
     const was2 = front;
     front = Math.max(front, 24 * k * k);
@@ -305,21 +334,37 @@ function stepSub(dt) {
     snd.groan(SUBS.phase === 'rise' && bulge > 0 ? 0.25 + 0.75 * k : 0);
     // Each new ring of cracks snaps.
     if (Math.floor(front / 3) > Math.floor(was2 / 3)) snd.crack(0.35 + 0.5 * k, Math.random() * 0.6 - 0.3);
-    if (bulge >= brk) breakIce();
+    if (bulge >= brk && SUBS.phase === 'rise') breakIce();
     else if (was > 0 && bulge === 0) snd.groan(0);
   } else {
     snd.groan(0);
     // Broken ice gives no fight: she comes straight up through the loose slabs.
-    if (SUBS.phase === 'rise') { SUBS.phase = 'breach'; breakAt = simT; U.uWet.value = 1; }
+    if (SUBS.phase === 'rise' && top >= F.bot) {
+      SUBS.phase = 'breach';
+      breakAt = simT;
+      U.uRing.value.set(CX, CZ, simT, 1);
+      U.uWet.value = 1;
+      freeze = 0;
+    }
   }
-  // The masts come up once she is up, and go down for the dive.
-  const mk = SUBS.phase === 'up' ? 1 : 0;
-  mastK += Math.sign(mk - mastK) * Math.min(Math.abs(mk - mastK), dt / 4);
-  const e = mastK * mastK * (3 - 2 * mastK);
-  masts.position.y = -(SUB.mastTop - SUB.roof + 0.2) * (1 - e);
+  if (SUBS.phase === 'up' || SUBS.phase === 'recall') {
+    const recall = SUBS.phase === 'recall';
+    const prev = watch;
+    watch = advanceWatch(prev, dt, recall, frozen);
+    if ((prev <= 0.8 && watch > 0.8) || (prev > 0.8 && watch <= 0.8)) snd.hatch(recall);
+    if (!recall && !frozen && !aimed && watch > 4.7) {
+      sweep = Math.min(5, sweep + dt);
+      lampGoal = 0.44 * ease(0, 0.8, sweep) - 1.24 * ease(0.8, 3, sweep) + 1.14 * ease(3, 5, sweep);
+    }
+    const prevAim = lampAim;
+    lampAim += (lampGoal - lampAim) * (frozen ? 1 : 1 - Math.exp(-dt * 8));
+    if (watch !== prev || lampAim !== prevAim) poseBridge(watch, lampAim);
+    if (recall && watch === 0) startDive();
+  }
 }
 function breakIce() {
   broken = true;
+  pack.scatter(F, frozen);
   SUBS.phase = 'breach';
   // The sail blows through: a lurch up, the slabs over it thrown off to the sides.
   SUBS.vy = 2.4;
@@ -335,7 +380,7 @@ function breakIce() {
       s.w.x += Math.sign(dz) * 1.4 * k;
     }
   }
-  front = 99;
+  front = 27;
   breakAt = simT;
   U.uRing.value.set(CX, CZ, simT, 1);
   U.uWet.value = 1;
@@ -376,10 +421,13 @@ function stepWater(dt) {
 }
 // The healed floe: frozen over with the sub down, the field lies whole again.
 function heal() {
+  pack.reset(F.top);
   for (const s of F.slabs) {
     s.x.copy(s.home); s.q.identity(); s.v.set(0, 0, 0); s.w.set(0, 0, 0); s.awake = false;
   }
   broken = false; front = 0; bulge = 0;
+  plumeUntil = -1;
+  plume.clear();
 }
 
 /* ---------- plume ---------- */
@@ -431,11 +479,12 @@ let simT = 0, subN = 3, calmFor = 0;
 function step(dt) {
   stepSub(dt);
   // The slabs settle once the sub has stopped, up or down.
-  calmFor = SUBS.phase === 'up' || SUBS.phase === 'rest' ? calmFor + dt : 0;
+  const settled = SUBS.phase === 'up' || SUBS.phase === 'recall' || SUBS.phase === 'rest';
+  calmFor = settled ? calmFor + dt : 0;
   subG.position.y = SUBS.yc - SUB.crown;
   let slabLive = false;
-  if (broken) {
-    if (SUBS.phase !== 'rest' && SUBS.phase !== 'up') wakeSlabs(F, CX, CZ, 34);
+  if (broken && dt > 0 && calmFor <= 7 + dt) {
+    if (!settled) wakeSlabs(F, CX, CZ, 34);
     const tp = performance.now();
     pairUp(F);
     for (let i = 0; i < subN; i++) stepField(F, dt / subN, { x: subOff, y: SUBS.yc - SUB.crown, vy: SUBS.vy, calm: calmFor > 3 }, events);
@@ -443,9 +492,15 @@ function step(dt) {
     // The pack locks a few seconds after the sub stops: brash freezes round every slab.
     if (calmFor > 7) for (const s of F.slabs) if (s.awake) { s.awake = false; s.v.set(0, 0, 0); s.w.set(0, 0, 0); }
     slabLive = F.slabs.some(s => s.awake);
-    if (freeze >= 1 && SUBS.phase === 'rest') { heal(); slabLive = false; }
+    placeSlabs();
+    pack.fly(dt);
+  } else if (!broken) placeSlabs();
+  if (broken && SUBS.phase === 'rest' && (freeze >= 1 || performance.now() >= healAt)) {
+    heal();
+    placeSlabs();
+    slabLive = false;
   }
-  placeSlabs();
+  U.uFront.value = front;
   stepWater(dt);
   // Knocks and clacks: the loudest two each frame make sound and powder.
   events.sort((a, b) => b.k - a.k);
@@ -460,11 +515,14 @@ function step(dt) {
   simT += dt;
   U.uTime.value = simT;
   const moving = SUBS.phase !== 'rest' && SUBS.phase !== 'up';
-  return moving || slabLive || floodLive || Math.abs(lvlV) > 0.01 || (mastK > 0 && mastK < 1);
+  const onDeck = SUBS.phase === 'up' && (watch < ON_WATCH ||
+    (!frozen && ((!aimed && sweep < 5) || Math.abs(lampAim - lampGoal) > 0.001)));
+  return moving || slabLive || onDeck || (!frozen && calmFor < 15 && (floodLive || Math.abs(lvlV) > 0.01));
 }
 
 function render() {
   camera.position.copy(EYE);
+  AIM.y = frozen ? 3.45 : 2.1 + 1.35 * ease(0, 3.7, watch);
   camera.lookAt(AIM);
   camera.rotateY(yaw);
   if (plumeLive) { plume.draw(scene, camera, [sky]); plumeShown = true; }
@@ -475,6 +533,7 @@ function render() {
 
 /* ---------- frame loop ---------- */
 let visible = true, raf = 0, timer = 0, last = 0, lastInput = performance.now(), yaw = 0, yawGoal = 0, wasLive = false;
+let healAt = Infinity;
 function tick(now) {
   raf = 0;
   if (!visible || !composer) return;
@@ -498,8 +557,11 @@ function tick(now) {
     again = lively || (amb > 0 && (plumeLive || (broken && freeze < 1)));
   } finally {
     // A thrown error still leaves the loop able to wake.
-    if (!again) snd.rest();
-    else schedule(lively ? 0 : Math.max(0, 31.5 - (performance.now() - t0)));
+    if (!again) {
+      snd.rest();
+      // Wake once to heal the floe, even with reduced motion.
+      if (broken && SUBS.phase === 'rest') schedule(Math.max(0, healAt - performance.now()));
+    } else schedule(lively ? 0 : Math.max(0, 31.5 - (performance.now() - t0)));
   }
 }
 // One frame at most is ever pending, so loops never stack.
@@ -520,7 +582,7 @@ function touch() { lastInput = performance.now(); wake(); }
 // A press holds to surface; a drag looks round; a tap dives.
 let dragging = false, pid = null, px0 = 0, py0 = 0, moved = false, yaw0 = 0, t0p = 0;
 stage.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || !renderer || (e.target !== renderer.domElement && e.target !== stage)) return;
+  if (e.button !== 0 || pid !== null || !poseBridge || (e.target !== renderer.domElement && e.target !== stage)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   pid = e.pointerId; px0 = e.clientX; py0 = e.clientY; moved = false; yaw0 = yawGoal; t0p = performance.now();
   if (SUBS.phase === 'rest' || SUBS.phase === 'dive' || SUBS.phase === 'rise') holdOn();
@@ -531,20 +593,36 @@ stage.addEventListener('pointermove', e => {
   const dx = e.clientX - px0;
   // A drag looks round: it cancels the press, so she does not come up.
   if (!moved && Math.hypot(dx, e.clientY - py0) > 8) { moved = true; dragging = true; if (SUBS.held) { SUBS.held = false; if (SUBS.phase === 'rise') SUBS.phase = 'dive'; } }
-  if (moved) { yawGoal = Math.max(-0.12, Math.min(0.12, yaw0 - (dx / cssW) * 0.25)); touch(); }
+  if (moved) {
+    if (SUBS.phase === 'up' && watch > 3.1) {
+      aimed = true;
+      const x = (e.clientX - stage.getBoundingClientRect().left) / cssW;
+      lampGoal = Math.max(-1, Math.min(1, (x - 0.57) * 2.25));
+    } else yawGoal = Math.max(-0.12, Math.min(0.12, yaw0 - (dx / cssW) * 0.25));
+    touch();
+  }
 });
 function end(e) {
   if (e.pointerId !== pid) return;
   pid = null;
   const tap = !moved && e.type === 'pointerup' && performance.now() - t0p < 260;
-  if (tap && (SUBS.phase === 'up' || SUBS.phase === 'breach')) dive();
-  else if (SUBS.held) holdOff();
+  if (tap && !SUBS.held && (SUBS.phase === 'up' || SUBS.phase === 'breach')) dive();
+  else if (SUBS.held) {
+    if (e.type !== 'pointerup' && SUBS.phase === 'rise') SUBS.phase = 'dive';
+    holdOff();
+  }
   dragging = false;
   yawGoal = 0;
   touch();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, end));
-stage.addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') { resetAll(); e.preventDefault(); } });
+window.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== 'r') return;
+  if (e.target !== stage && e.target !== document.body && e.target !== renderer?.domElement) return;
+  if (document.querySelector('[role="dialog"]:not([hidden])')) return;
+  resetAll();
+  e.preventDefault();
+});
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => { visible = on; if (on) wake(); else { halt(); snd.hide(); } });
@@ -557,7 +635,6 @@ mark('build');
 try {
   await setup();
   SUBS.yc = restY();
-  masts.position.y = -(SUB.mastTop - SUB.roof + 0.2);
   subG.position.y = SUBS.yc - SUB.crown;
   resize(true);
   render();

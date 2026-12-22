@@ -55,7 +55,14 @@ export function breachSound(kit) {
   // The bed: the floe's groan, the hull's rush, the water in the hole.
   function startBed(ac) {
     if (bed || !kit.noise) return;
-    const src = rate => { const s = ac.createBufferSource(); s.buffer = kit.noise; s.loop = true; s.playbackRate.value = rate; s.start(0, Math.random()); return s; };
+    const loops = [];
+    const src = rate => {
+      const s = ac.createBufferSource();
+      s.buffer = kit.noise; s.loop = true; s.playbackRate.value = rate;
+      s.start(0, Math.random());
+      loops.push(s);
+      return s;
+    };
     const out = gain(ac, 1);
     out.connect(kit.out);
     // The groan: a low resonant creak whose pitch wanders.
@@ -73,14 +80,17 @@ export function breachSound(kit) {
     // The water: slop and gurgle in the hole.
     const wa = gain(ac), waBp = filt(ac, 'bandpass', 420, 1.2);
     src(0.6).connect(waBp).connect(wa).connect(out);
-    bed = { out, gr, grBp, grBp2, saw, ru, wa, quiet: 0, g: 0, r: 0, w: 0 };
+    bed = { out, gr, grBp, grBp2, saw, loops, ru, wa, quiet: 0, g: 0, r: 0, w: 0 };
   }
-  function stopBed() {
+  function stopBed(immediate = false) {
     if (!bed) return;
     const b = bed, ac = kit.ac;
     bed = null;
-    if (ac) b.out.gain.setTargetAtTime(0, ac.currentTime, 0.2);
-    setTimeout(() => { try { b.saw.stop(); } catch { /* stopped */ } b.out.disconnect(); }, 1200);
+    const now = ac?.currentTime ?? 0;
+    if (immediate) b.out.disconnect();
+    else b.out.gain.setTargetAtTime(0, now, 0.08);
+    b.saw.onended = () => b.out.disconnect();
+    for (const s of [...b.loops, b.saw]) s.stop(now + (immediate ? 0 : 0.45));
   }
   function cancel() {
     for (const s of pending) { try { s.stop(); } catch { /* not started */ } }
@@ -108,6 +118,21 @@ export function breachSound(kit) {
   const ensure = () => { const ac = live(); if (ac) startBed(ac); return ac; };
 
   return {
+    hatch(closing) {
+      const ac = live(); if (!ac) return;
+      const k = closing ? 1 : 0.65;
+      noise(ac, 0.12, { chain: [filt(ac, 'bandpass', 1450, 1.5)], level: 0.12 * k, decay: 0.22 });
+      for (const f of [173, 427, 921]) {
+        tone(ac, 0.12, { f0: f, f1: f * 0.97, level: 16 * k / f, decay: 0.54 });
+      }
+    },
+    recall() {
+      const ac = live(); if (!ac) return;
+      for (const at of [0, 0.28]) {
+        tone(ac, 0, { at, f0: 458, f1: 431, level: 0.045, attack: 0.022, decay: 0.32 });
+        tone(ac, 0, { at, f0: 915, f1: 865, level: 0.013, attack: 0.022, decay: 0.28 });
+      }
+    },
     // The ballast blows: a long hiss far below.
     blow() {
       const ac = live(); if (!ac) return;
@@ -158,7 +183,7 @@ export function breachSound(kit) {
       const tryRest = () => { if (pending.size) restT = setTimeout(tryRest, 500); else kit.rest(() => !bed && pending.size === 0); };
       tryRest();
     },
-    cancel() { cancel(); stopBed(); },
-    hide() { clearTimeout(restT); cancel(); stopBed(); kit.ac?.suspend()?.catch(() => {}); },
+    cancel() { cancel(); stopBed(true); },
+    hide() { clearTimeout(restT); cancel(); stopBed(true); kit.ac?.suspend()?.catch(() => {}); },
   };
 }
