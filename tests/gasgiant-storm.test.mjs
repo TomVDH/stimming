@@ -69,10 +69,9 @@ test('the approach backlights a distant column above its foot, within the march'
   assert.equal(storm.heard.length, 0);
 });
 
-test('near thunder builds from the approach through the wall and throat', t => {
+test('most vortex flashes stay beyond earshot, with occasional distant thunder', t => {
   let seed = 327;
   t.mock.method(Math, 'random', () => (seed = seed * 16807 % 2147483647) / 2147483647);
-  let approach;
   for (const alt of [-280, -375, -425, -465]) {
     const storm = makeBolts();
     let seen = 0, heard = 0;
@@ -82,12 +81,26 @@ test('near thunder builds from the approach through the wall and throat', t => {
       if (storm.starts.includes(storm.clock)) seen++;
       for (const hit of storm.heard.splice(0)) {
         assert.ok(hit.wall && !hit.returning);
-        assert.ok(hit.distance > 1 && hit.distance <= 45);
+        assert.ok(hit.distance >= 32 && hit.distance <= 45);
         heard++;
       }
     }
-    assert.ok(heard > 0 && heard < seen, 'the far banks stay silent');
-    if (alt === -280) approach = heard;
-    else assert.ok(heard > approach && heard > seen / 2);
+    assert.ok(heard > 0 && heard < seen / 2, 'the far banks stay silent');
   }
+});
+
+test('a distant return lights the same fold after the first pulse fades', t => {
+  t.mock.method(Math, 'random', () => 0.3);
+  const storm = makeBolts(), light = new Float32Array(16);
+  storm.next = 0;
+  const levels = [];
+  for (let i = 0; i < 30; i++) {
+    stepBolts(storm, 1/60, { alt: -375, aim: [0,-1], soft: false, live: true });
+    flashUniform(storm, light);
+    levels.push(light[3]+light[7]);
+  }
+  assert.equal(storm.starts.length, 2);
+  assert.equal(storm.heard.length, 0);
+  assert.ok(levels[3] > levels[16]*2 && levels[22] > levels[16]*2);
+  assert.ok(Math.hypot(light[0]-light[4],light[2]-light[6]) < 1);
 });

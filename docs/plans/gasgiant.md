@@ -45,7 +45,7 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 | 2:02 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
 | 2:10 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
 | 2:16 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
-| 2:26 · −370 | Near discharges light the folds. Thunder rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
+| 2:26 · −370 | Distant flashes light the folds. Thunder from the approach rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
 | 2:38 · −399 to −470 | The axis draws close. The throat narrows to 140 km. | **The underside (built).** The same sheet thins into strands down the wall. The last strands pass the port as the capsule drops into the open throat. |
 
 ### Trial order

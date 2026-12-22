@@ -659,8 +659,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
           src.start(start, offset);
           src.stop(start + duration);
         };
-        const attack = wall ? 0.055 : close ? 0.003 : far ? 0.32 : 0.016 + 0.034 * (1 - near);
-        const crack = wall ? 0.47 + 0.32 * near : close ? 1.35 : 0.12 + 0.86 * near;
+        const attack = wall ? 0.055 + 0.24 * (1 - near) : close ? 0.003 : far ? 0.32 : 0.016 + 0.034 * (1 - near);
+        const crack = wall ? 0.13 + 0.66 * near : close ? 1.35 : 0.12 + 0.86 * near;
         layer(strike, 0, returning ? 0.68 : strike.duration / rate, attack,
           mix.crack * crack * (returning ? 0.74 : 1), wall ? 290 + 380 * near : 210 + 6600 * near ** 2);
         if (!returning) {
