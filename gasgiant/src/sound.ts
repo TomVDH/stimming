@@ -413,12 +413,13 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     setTimeout(() => { b.out.disconnect(); b.creak.disconnect(); b.outside.disconnect(); b.orbit?.disconnect(); }, 1200);
   }
   let alarm: AudioBufferSourceNode | undefined;
+  let hornFault: AudioBufferSourceNode | undefined;
   let arc: AudioBufferSourceNode | undefined;
   function stopArc() {
     if (arc?.buffer) arc.stop();
     arc = undefined;
   }
-  function cue(name: keyof typeof YIELD | 'hairline' | 'creak', level: number, start: number, end: number,
+  function cue(name: keyof typeof YIELD | 'hairline' | 'creak' | 'creep' | 'short', level: number, start: number, end: number,
     travel: number, offset = 0, duration?: number, delay = 0) {
     const ac = live();
     if (!ac || !kit.out) return;
@@ -436,13 +437,22 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const env = gain(ac, level), bus = cabinMix(ac);
       const local = bus.interior(), span = duration ?? buffer.duration;
       if (name === 'creak') fadeMetal(env.gain, level, t, span);
+      if (name === 'creep' || name === 'short') {
+        env.gain.setValueAtTime(0,t);
+        env.gain.linearRampToValueAtTime(level,t+0.012);
+        env.gain.setValueAtTime(level,t+span*0.75);
+        env.gain.linearRampToValueAtTime(0,t+span);
+      }
       src.connect(pan).connect(env).connect(name === 'creak' ? bus.metal : local);
       src.onended = () => failures.delete(src);
       src.start(t, offset, span);
     }, () => failures.delete(src));
+    return src;
   }
   function silenceAlarm() {
     if (alarm?.buffer) alarm.stop();
+    if (hornFault && failures.delete(hornFault) && hornFault.buffer) hornFault.stop();
+    hornFault = undefined;
     alarm = undefined;
   }
   function cancel() {
@@ -494,18 +504,46 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       cue('hairline', level, a, mid, seconds * 0.19, offset, 0.17);
       cue('hairline', level * 0.84, mid, b, seconds * 0.5, offset + 0.2, 0.26, seconds * 0.31);
     },
+    walk(step: number, i: number, seconds: number) {
+      const ac = live();
+      if (!ac) return;
+      const [a,b] = SPLITS[step-1];
+      quietUntil = Math.max(quietUntil,ac.currentTime+seconds);
+      cue('creep',0.54,a+(b-a)*0.65,b,seconds,[0,1.09,0.36,1.38][i],seconds);
+    },
+    prewarn() {
+      const ac = live();
+      if (!ac) return;
+      // Two short descending tones from the annunciator, below the horn.
+      const src = ac.createBufferSource(), pan = ac.createStereoPanner();
+      const b = ac.createBuffer(1,Math.ceil(ac.sampleRate*0.43),ac.sampleRate);
+      const samples = b.getChannelData(0);
+      for (let i=0; i<samples.length; i++) {
+        const t = i/ac.sampleRate, u = t<0.22 ? t : t-0.22;
+        const phase = 2*Math.PI*(t<0.22 ? 932 : 698)*u;
+        samples[i] = (Math.sin(phase)+0.18*Math.sin(2*phase))*Math.min(1, u*140)*Math.exp(-20*u);
+      }
+      src.buffer = b;
+      pan.pan.value = 0.46;
+      src.connect(pan).connect(gain(ac,0.28*mix.alarm)).connect(cabinMix(ac).interior());
+      failures.add(src);
+      src.onended = () => failures.delete(src);
+      src.start();
+    },
     masterAlarm() {
       silenceAlarm();
       stopArc();
       const ac = live();
       if (!ac || !kit.out) return;
-      // Decode during the warning so the discharge can start on its frame.
-      void clip(ac, 'short.mp3').catch(() => {});
+      // The crackle cuts into the last pulse even on a slow frame.
+      hornFault = cue('short',0.43*mix.short,0.46,0.43,0.32,0.16,0.42,ALARM_SECONDS);
       const src = alarm = ac.createBufferSource();
       const at = ac.currentTime;
       clip(ac, 'alarm.mp3').then(buffer => {
         if (alarm !== src || !sound.on || ac.currentTime >= at + ALARM_SECONDS) return;
         src.buffer = buffer;
+        // Loop three complete pulses between the quiet troughs.
+        src.loop = true; src.loopStart = 0.07; src.loopEnd = 2.47;
         const pan = ac.createStereoPanner();
         pan.pan.value = 0.46;
         src.connect(pan).connect(gain(ac, mix.alarm)).connect(cabinMix(ac).interior());
@@ -539,7 +577,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (!ac) { if (bed) stopBed(); return; }
       // Decode during the approach, before the first tip runs.
       if (!solo && !bed) {
-        for (const name of ['hairline', 'creak', 'groans', ...Object.keys(YIELD)]) void clip(ac, name + '.mp3').catch(() => {});
+        for (const name of ['hairline', 'creep', 'creak', 'groans', 'alarm', ...Object.keys(YIELD)]) void clip(ac, name + '.mp3').catch(() => {});
       }
       const loud = solo === 'echo' ? 0 : Math.min(1, speed / 7);
       if (solo || orbit > 0 || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);

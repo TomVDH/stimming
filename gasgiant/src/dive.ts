@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -85,6 +85,7 @@ const S = {
   approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   hull: levelHull(),
+  walk: [0,0,0,0],
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
@@ -187,6 +188,9 @@ function goTo(id: string) {
   S.lum = luma(lightAt(S.alt));
   S.linerK = S.paneK = gasKelvin(S.alt);
   S.damage = S.crackLvl = 0;
+  S.walk.fill(0);
+  meter = alarmAge = 0;
+  shortAge = alarmPreview = -1;
   S.peakBar = bar(S.alt);
   showDepth(trackPosition(S.alt));
   touch();
@@ -749,7 +753,7 @@ function aimOnDeck(b: ReturnType<typeof basis>): Vec2 {
 /* ---------- step ---------- */
 let timeK = 1, lastInput = performance.now(), saveT = 0;
 let meter = 0, shortAge = -1, alarmPreview = -1, alarmAge = 0;
-function step(dt: number) {
+function step(dt: number, elapsed = dt) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
   const free = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
@@ -758,7 +762,7 @@ function step(dt: number) {
   const rate = boost ? 1.35 : 0.85;
   if (S.slideTo != null) {
     const gap = S.slideTo - S.alt;
-    // Give the alarm the same time to run when gliding to the last notch.
+    // Slow the glide for the final pressure kicks.
     const limit = S.slideTo === ALT_DEEP && gap > -100 ? 10 : 22;
     const want = clamp(gap * 1.6, -limit, limit);
     S.v += (-want - S.v) * (1 - Math.exp(-dt / 0.25));
@@ -838,6 +842,17 @@ function step(dt: number) {
   // A depth jump restores the earlier splits without replaying them.
   S.damage = frozen || (S.v === 0 && Number.isInteger(S.damage)) ? S.crackLvl
     : Math.min(S.crackLvl, Math.max(S.damage, S.crackLvl - 1) + dt / runTime);
+  // Release the arrested part of a split in a later gap between decks.
+  for (let i=0; i<walks.length; i++) {
+    const run = walks[i];
+    if (S.alt >= ALT_TOP) {
+      if (S.walk[i]) run.depth = run.from + Math.random()*run.span;
+      S.walk[i] = 0;
+    } else if (S.walk[i] < 1 && S.damage >= run.step && -S.alt >= run.depth) {
+      if (S.walk[i] === 0 && loading && TUNE.cracks === 'depth') snd.walk(run.step, i, run.duration);
+      S.walk[i] = frozen || (!loading && !S.walk[i]) ? 1 : Math.min(1, S.walk[i] + elapsed/run.duration);
+    }
+  }
   if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) {
     if (!cabinOff()) snd.failure('breach');
     if (!frozen && !cabinOff()) S.shake += 4.2 * TUNE.jolt;
@@ -872,15 +887,15 @@ function step(dt: number) {
   // Air loads the hull during entry, then buffets it in clouds.
   const speed = S.approach < 1 ? 0 : Math.abs(S.v);
   const inCabin = S.approach === 1 && !cabinOff() && S.crush < 0;
-  // During a boost the hull takes time to reach the new speed.
-  const nextMeter = meterState(S.alt, S.diving ? Math.max(S.v, 0.1) : vMax * rate, meter, S.slideTo === ALT_DEEP);
-  alarmAge = meter >= 3 && nextMeter >= 3 && nextMeter < 4 ? alarmAge + dt : 0;
+  alarmAge = meter >= 3 && meter < 4 ? alarmAge + elapsed : 0;
+  const nextMeter = meterState(S.alt, alarmAge, meter);
+  if (inCabin && nextMeter === 2 && meter < 2 && loading) snd.prewarn();
   if (inCabin && nextMeter >= 3 && nextMeter < 4 && meter < 3) snd.masterAlarm();
   if (alarmPreview >= 0) {
     const before = alarmPreview;
-    alarmPreview += dt;
-    if (alarmPreview >= ALARM_SECONDS + 2.5 || !inCabin || S.diving || S.slideTo != null) alarmPreview = -1;
-    if (before < ALARM_SECONDS && alarmPreview >= ALARM_SECONDS) snd.shortCircuit();
+    alarmPreview += elapsed;
+    if (alarmPreview >= DISPLAY_SHORT + 2.5 || !inCabin || S.diving || S.slideTo != null) alarmPreview = -1;
+    if (before < DISPLAY_SHORT && alarmPreview >= DISPLAY_SHORT) snd.shortCircuit();
   }
   if (alarmPreview < 0 && (!inCabin || nextMeter < 3 || nextMeter >= 4)) snd.silenceAlarm();
   if (nextMeter < 4) shortAge = -1;
@@ -893,7 +908,8 @@ function step(dt: number) {
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
   if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
-  return alarmPreview >= 0 || (shortAge >= 0 && shortAge < 2.1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
+  return alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
+    || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
 
@@ -904,6 +920,8 @@ const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(11
 const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
 // The sill split extends in Brown. The rail cracks in Water.
 const BREAKS = [0.034, 0.075, 0.155, 0.296, 0.44, 0.593, 0.724, 0.837, 0.922, 0.971, 0.992];
+const walks = [[1,35,15,0.92],[3,168,47,1.33],[5,266,34,1.04],[7,505,22,1.19]]
+  .map(([step,from,span,duration]) => ({ step, from, span, duration, depth: from + Math.random()*span }));
 // The eye's gain: it opens as the light fails, up to 8 times.
 const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.
@@ -1099,10 +1117,9 @@ function render(dt: number) {
   const load = furnaceLoad(S.paneK, S.linerK, pressure);
   cabin.uGauge = [pressure, -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
   cabin.uLoad = [fx('fxHeat', load.glass), fx('fxHeat', load.seal), frozen ? 0 : load.pinch];
-  cabin.uMeter = alarmPreview < 0 ? meter : 3 + clamp((alarmPreview - ALARM_SECONDS + 0.65) / 0.65, 0, 1);
-  // The contacts follow the last 0.65 seconds of travel, not the horn.
-  const contactAge = meter > 3 && meter < 4 && S.v > 0.5 ? 0.65 * (meter - 4) : shortAge;
-  cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - ALARM_SECONDS, frozen ? 0 : 1, smoke.g,
+  cabin.uMeter = alarmPreview < 0 ? meter : meterState(-409, alarmPreview, 3);
+  const contactAge = meter > 3 && meter < 4 ? alarmAge - DISPLAY_SHORT : shortAge;
+  cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - DISPLAY_SHORT, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
   const cold = 1 - smooth(245, 305, S.paneK);
@@ -1111,6 +1128,7 @@ function render(dt: number) {
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
   cabin.uStress = TUNE.cracks === 'full' ? 1 : pressure / bar(ALT_DEEP);
   cabin.uDamage = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 12 : S.damage;
+  cabin.uWalk = TUNE.cracks === 'full' || cr >= 0 ? [1,1,1,1] : S.walk;
   cabin.uCrush = Math.max(0, cr);
   const plunge = frozen || ending.orbit ? 0 : ending.lurch;
   cabin.uEye = b.eye.map((x, i) => x * (1 - plunge) + (i === 2 ? 0.018 * plunge : 0));
@@ -1361,7 +1379,8 @@ let visible = true, raf = 0, timer = 0, last = 0, paced = false;
 function frame(now: number) {
   raf = 0;
   if (!visible || !ready || benchHold) return;
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+  const elapsed = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(0.05, elapsed);
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
@@ -1369,7 +1388,7 @@ function frame(now: number) {
     if (S.diving || S.slideTo != null || S.crush >= 0) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
-    lively = step(dt) || down || keyAt !== null;
+    lively = step(dt, elapsed) || down || keyAt !== null;
     const drifting = !frozen && timeK > 0;
     again = lively || drifting || (frozen && timeK > 0 && busyBolts(B));
     // Keep simulation, sound and the alarm on the live clock.
