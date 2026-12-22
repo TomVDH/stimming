@@ -85,7 +85,7 @@ const S = {
   approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
-  wispY: 0, crush: -1, crackLvl: 0, damage: 0, paneK: 165, linerK: 165,
+  wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
   // The head, after Window seat: hover sway (hx, hy to targets thx, thy) and the lean to the glass (lean to leanT).
@@ -185,6 +185,7 @@ function goTo(id: string) {
   S.lum = luma(lightAt(S.alt));
   S.linerK = S.paneK = gasKelvin(S.alt);
   S.damage = S.crackLvl = 0;
+  S.peakBar = bar(S.alt);
   showDepth(trackPosition(S.alt));
   touch();
 }
@@ -806,18 +807,26 @@ function step(dt: number) {
   if (!frozen) S.wispY += sdt * (1.5 + 22 * clamp(S.v / 5, -1, 1)) * TUNE.rushK;
   // Unloading relaxes the bow but cannot heal the laminate.
   const stress = stressAt(S.alt);
+  const pressure = bar(S.alt);
+  const loading = S.v > 0 && S.approach === 1 && !cabinOff() && S.crush < 0;
+  // Start each groan just before its joint yields.
+  if (loading && S.peakBar < 758 && pressure >= 758) snd.failure('rail');
+  if (loading && S.peakBar < 861 && pressure >= 861) snd.failure('cheek');
+  S.peakBar = S.alt >= ALT_TOP ? 0 : Math.max(S.peakBar, pressure);
   let lvl = -S.alt >= TUNE.crackStart ? 1 : 0;
   while (lvl > 0 && lvl <= BREAKS.length && stress >= BREAKS[lvl - 1]) lvl++;
+  const runTime = 0.42 - 0.28 * stress;
   if (S.alt >= ALT_TOP) S.damage = S.crackLvl = 0;
   if (lvl > S.crackLvl) {
+    if (loading && TUNE.cracks === 'depth') snd.split(lvl, runTime);
     if (!frozen && TUNE.cracks === 'depth' && S.v > 0) S.shake += TUNE.jolt * (0.22 + 0.78 * stress);
     S.crackLvl = lvl;
   }
   // A depth jump restores the earlier splits without replaying them.
-  const runTime = 0.42 - 0.28 * stress;
   S.damage = frozen || (S.v === 0 && Number.isInteger(S.damage)) ? S.crackLvl
     : Math.min(S.crackLvl, Math.max(S.damage, S.crackLvl - 1) + dt / runTime);
   if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) {
+    if (!cabinOff()) snd.failure('breach');
     S.crush = 0;
     S.slideTo = null; S.diving = false; S.v = 0;
     lastView.fresh = true;
@@ -831,7 +840,7 @@ function step(dt: number) {
       film?.reset();
       S.approach = 0; S.alt = ALT_TOP; S.lum = luma(lightAt(S.alt)); S.melt = 0;
       S.yaw = S.pitch = S.lean = S.leanT = 0;
-      S.crackLvl = S.damage = 0; S.linerK = S.paneK = gasKelvin(ALT_TOP);
+      S.peakBar = S.crackLvl = S.damage = 0; S.linerK = S.paneK = gasKelvin(ALT_TOP);
       B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
     }
     if (S.crush >= 1) S.crush = -1;

@@ -171,6 +171,8 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/bulkhead.ts` | Diffuse light transfer for the sealed bay |
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
+| `hairline.mp3`, `breach.mp3` | Twelve pairs of ice snaps follow the tips. The breach mixes ice and a metal impact, from right to left. |
+| `rail.mp3`, `cheek.mp3` | Two strains from a metal pier lead the rail and cheek buckles. The sounds play on first descent through 758 and 861 bar. |
 | `hull.mp3` | Mono cabin rattle with a one-second crossfade |
 | `creak.mp3` | Four local strains from Tom's metal recording. At halfway (190 km down) soft, muffled creaks leave 10–23 s gaps. They grow louder, longer and more distinct until the gaps narrow to about a second near crush, even at rest. Compare Halfway and Deep hold in Sound lab. |
 | `short.mp3` | Arc impact and a fading engine spark at the right-hand instrument. Sound lab > Master alarm previews the warning and short. Dev > Preview > Master alarm replays the sequence in the cabin. |

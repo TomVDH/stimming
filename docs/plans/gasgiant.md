@@ -58,14 +58,14 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 
 ## Furnace sound proposal: listen from inside the hull
 
-Status: recording references for review. The sound mix still uses the existing recordings. The pressure and heat cues below follow the visual pass in `stimming-urrj`.
+Status: the twelve glass runs, two buckles and final breach use excerpts from two licensed recordings (`stimming-jfh3`). The cooling ticks remain a proposal. The instrument uses the existing short.
 
 | Cue | Recording to audition | Placement |
 |---|---|---|
 | The liner starts glowing | [Car underside cooling clicks, zimbot](https://freesound.org/people/zimbot/sounds/203069/) (CC BY 4.0). Take four or five individual ticks. | Start with a single dry tick below the left cheek. Answer from the other side. Space them by the temperature gap between pane and liner. Let them die away as the temperatures equalise, even at full depth. |
-| The rail yields near 770 bar, then the cheek near 870 bar | [Metal Stress Frictions, FTUS](https://motionarray.com/sound-effects/metal-stress-frictions-1866377/) (commercial). The source is a metal pier under wave load. | Lead the first buckle with a short rising groan. Let the second one catch and slip on the right. Use the existing hull rattle for the few loose parts that keep moving. |
+| The rail yields near 770 bar, then the cheek near 870 bar | [Metal Stress Frictions, FTUS](https://motionarray.com/sound-effects/metal-stress-frictions-1866377/) (commercial). The source is a metal pier under wave load. | A rising groan starts on the left at 758 bar. A second strain comes from the right at 861 bar. Neither repeats when the capsule retraces the path. |
 | The instrument shorts, 2.5 s before failure at a steady rate | The existing `short.mp3` and one close metal tick. | Let the outside rumble recede after the short. Keep one small sound near the listener. Leave the last quarter-second empty. |
-| The pane gives way | [Ice Crystal Fractures, Audio Planet](https://motionarray.com/sound-effects/ice-crystal-fractures-135640/) (commercial). Thin ice over an air pocket. Pair one short run with the thump of a steel panel flexing inward. | Start at the right cheek and cross left with the gaps in the glass. Cut the cabin reflections when the rim clears the eye. Leave the open Furnace silent through whiteout. |
+| The pane cracks, then gives way | [Ice Crystal Fractures, Audio Planet](https://motionarray.com/sound-effects/ice-crystal-fractures-135640/) (commercial). Thin ice over an air pocket. | Each tip carries a pair of snaps separated by its pause. The fittings and background strains recede. At the breach a cascade of cracks and a metal impact cross from right to left. The whiteout stays silent. |
 
 ## 1. Reference (opened before design, Wikimedia Commons)
 

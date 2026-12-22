@@ -47,6 +47,20 @@ interface StrikeOptions { preview?: boolean; take?: Strike; returning?: boolean;
 export const STRIKES = ['clap', 'split', 'peal'] as const;
 export type Strike = typeof STRIKES[number];
 
+// Level, initial bearing, final bearing and travel time in seconds.
+const YIELD = {
+  rail: [0.64, -0.35, -0.1, 1.2],
+  cheek: [0.65, 0.66, 0.39, 0.72],
+  breach: [0.81, 0.76, -0.68, 0.46],
+} as const;
+// Each half-second cell holds the snap and its shorter reply.
+// Bearings follow the twelve runs on the pressure pane.
+const SPLITS = [
+  [0.31, 0.2], [0.2, -0.07], [-0.64, -0.4], [0.2, 0.19],
+  [0.85, 0.58], [-0.4, -0.14], [-0.4, -0.46], [0.58, 0.26],
+  [-0.07, -0.48], [0.58, 0.34], [-0.14, 0.26], [0.26, 0.2],
+];
+
 // A clap excites two shell modes and a shorter, diffuse return.
 function hullResponse(ac: AudioContext) {
   const rate = ac.sampleRate;
@@ -68,6 +82,8 @@ function hullResponse(ac: AudioContext) {
 
 export function diveSound(kit: Kit, mix: typeof MIX) {
   const pending = new Set<Arrival>();
+  const failures = new Set<AudioBufferSourceNode>();
+  let quietUntil = 0;
   const clips = new Map<string, Promise<AudioBuffer>>();
   let lastStrike: Strike | undefined;
   let bed: Bed | null = null;
@@ -286,6 +302,26 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     if (arc?.buffer) arc.stop();
     arc = undefined;
   }
+  function cue(name: keyof typeof YIELD | 'hairline', level: number, start: number, end: number,
+    travel: number, offset = 0, duration?: number, delay = 0) {
+    const ac = live(), out = kit.out;
+    if (!ac || !out) return;
+    const at = ac.currentTime + delay, src = ac.createBufferSource();
+    failures.add(src);
+    clip(ac, name + '.mp3').then(buffer => {
+      if (!failures.has(src) || !sound.on || ac.currentTime - at > 0.18) {
+        failures.delete(src);
+        return;
+      }
+      const pan = ac.createStereoPanner(), t = Math.max(ac.currentTime, at);
+      pan.pan.setValueAtTime(start, t);
+      pan.pan.linearRampToValueAtTime(end, t + travel);
+      src.buffer = buffer;
+      src.connect(pan).connect(gain(ac, level)).connect(out);
+      src.onended = () => failures.delete(src);
+      src.start(t, offset, duration ?? buffer.duration);
+    }, () => failures.delete(src));
+  }
   function silenceAlarm() {
     if (alarm?.buffer) alarm.stop();
     alarm = undefined;
@@ -293,6 +329,9 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   function cancel() {
     silenceAlarm();
     stopArc();
+    for (const src of failures) if (src.buffer) src.stop();
+    failures.clear();
+    quietUntil = 0;
     pod?.silence();
     if (bed && kit.ac) {
       releaseStrain(bed);
@@ -305,6 +344,24 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   return {
     tunePod() { pod?.tune(); },
     silenceAlarm,
+    failure(name: keyof typeof YIELD) {
+      const ac = live();
+      if (!ac) return;
+      quietUntil = ac.currentTime + (name === 'rail' ? 2.25 : 1.7);
+      const [level, start, end, travel] = YIELD[name];
+      cue(name, level * (name === 'breach' ? 1 : mix.creak), start, end, travel);
+    },
+    split(step: number, seconds: number) {
+      const ac = live();
+      if (!ac) return;
+      const [a, b] = SPLITS[step - 1];
+      const offset = (step - 1) * 0.5;
+      const mid = a + (b - a) * 0.39;
+      const level = step === 1 ? 0.42 : 0.24 + step * 0.017;
+      quietUntil = Math.max(quietUntil, ac.currentTime + seconds);
+      cue('hairline', level, a, mid, seconds * 0.19, offset, 0.17);
+      cue('hairline', level * 0.84, mid, b, seconds * 0.5, offset + 0.2, 0.26, seconds * 0.31);
+    },
     masterAlarm() {
       silenceAlarm();
       stopArc();
@@ -349,6 +406,10 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       resting = false;
       const ac = live();
       if (!ac) { if (bed) stopBed(); return; }
+      // Decode during the approach, before the first tip runs.
+      if (!solo && !bed) {
+        for (const name of ['hairline', ...Object.keys(YIELD)]) void clip(ac, name + '.mp3').catch(() => {});
+      }
       const loud = solo === 'echo' ? 0 : Math.min(1, speed / 7);
       if (solo || orbit > 0 || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);
       if (!bed) return;
@@ -358,13 +419,16 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       // The structure strains even when the capsule hangs still.
       const stress = Math.max(0, Math.min(1, depth * 2 - 1));
       const loaded = !solo && depth >= 0.5 && depth < 1;
+      const duck = t < quietUntil ? 0.14 : 1;
       // The hull's higher resonances emerge as the load rises. Keep this
       // envelope live so a sounding strain follows the capsule on ascent too.
       const level = 0.058 + 0.82 * stress ** 1.85;
-      bed.creak.gain.setTargetAtTime(loaded ? mix.creak * level : 0, t, 0.16);
+      // The recorded buckles take over from the random strains.
+      const yieldMix = Math.max(0, Math.min(1, (altitude + 595) / 22));
+      bed.creak.gain.setTargetAtTime(loaded ? mix.creak * level * duck * yieldMix : 0, t, duck < 1 ? 0.022 : 0.18);
       bed.creakTone.frequency.setTargetAtTime(820 + 1950 * stress, t, 0.35);
       if (!loaded && bed.nextCreak) releaseStrain(bed);
-      else if (loaded && mix.creak && t >= bed.nextCreak) strain(ac, bed, stress);
+      else if (loaded && yieldMix > 0 && mix.creak && t >= bed.nextCreak) strain(ac, bed, stress);
       const weight = 1 + 0.28 * pressure;
       // Thick air sounds darker: the cut-off falls as the pressure grows.
       const gust = mix.gust * (0.52 * Math.sin(t * 1.71) + 0.31 * Math.sin(t * 3.21) + 0.17 * Math.sin(t * 7.8));
@@ -394,7 +458,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       bed.vibration.gain.setTargetAtTime(0.35 * load * load * mix.vibration, t, 0.08);
       bed.panels.gain.setTargetAtTime(1.8 * load ** 2 * mix.panels, t, 0.16);
       const chatter = Math.max(0, shake - 0.55 * load + 0.18 * load * Math.sin(t * 16));
-      bed.fittings.gain.setTargetAtTime(Math.min(1.5, chatter * 2) * mix.fittings, t, 0.02);
+      bed.fittings.gain.setTargetAtTime(Math.min(1.5, chatter * 2) * mix.fittings * duck, t, 0.02);
       // Leave headroom for a fracture during a hard descent.
       const cavity = solo ? 0 : cavityRattle(altitude, load, t) * mix.cavity;
       bed.rattle.gain.setTargetAtTime(Math.min(1.65, Math.max(cavity, 0.34 * load + 1.4 * shake)) * mix.hullLevel, t, 0.035);
