@@ -10,6 +10,23 @@ Tom approved the plan on 2026-11-23. The MVP is in the build.
 Tom wants four parade pieces at XXL and up. This one is the deepest fall on the shelf: a cinematic scene at Railgun scale, cut first to one finished hero moment in the Lab, as Volcano was.
 The full toy runs from orbit to the dark. The MVP is the last third: the cloud tops to the dark, where the look is hardest and the payoff is largest.
 
+## Descent proposal: the other probe
+
+Status: ideas for review. The first crack at −70 km is live. See the [current descent](gasgiant-deep-dive.svg).
+
+Let the same light mean three different things: company, loss, then doubt. Keep the view in the seat. A player looking elsewhere can miss the other probe entirely.
+
+| Where | What changes in the air | What reaches the seat |
+|---|---|---|
+| Entry, +190 to +55 km | A second probe falls ahead, a pinprick with two short glints and a long pause. As our plasma clears, its trail hooks sideways. Three orange fragments take different paths. The last one lights a cloud from inside and goes out. | A faint warm reflection travels across the seal. The breakup is too far away to hear. |
+| Upper void and hail, 0 to −80 km | Long shafts break into bright segments as rain curtains cross them. Below the funnels the rain thickens into tumbling, half-melted ice. | A scatter of small knocks, one dry tick, then the first hairline. Let the tick land in a gap in the wind. |
+| Water, shelves and Veil, −80 to −158 km | A violet flash shows the underside of a shelf. The next sheet slides the other way. Its trailing edge stretches into translucent ribbons. | The same wind pushes drops sideways, stalls them and reverses them. A flash picks out the new fork in the glass. |
+| Nave and Indigo, −158 to −262 km | An uninterrupted view between vertical plumes. A shadow crosses two plumes in succession, too far apart to belong to anything familiar. The last rising curls bend back down into Indigo. | A long quiet interval. The first distant thunder arrives after the shadow is gone. |
+| Cyclone, −262 to −470 km | Keep the long lateral drift. A discharge runs along the far wall, briefly exposing smaller spirals inside it. After the near rim slips beneath the window, two small lights answer from below, with the lost probe's timing. Once. | Reflected light crawls along the fracture. The answering lights cast no reflection. |
+| Shear and Crush, −470 to −640 km | Wind tears the spiral into horizontal sheets. Then even the near cloud loses its outline. | The fittings keep rattling after the view goes still. The last readable movement is the instrument reflected in the bowing glass. |
+
+First trial: the distant probe during entry. Check that its two glints read against the bright deck and its breakup fits between the end of our plasma and the first whiteout. Keep the same cloud texture, lighting and wind across each boundary. Change the direction and scale of motion before changing the colour.
+
 ## 1. Reference (opened before design, Wikimedia Commons)
 
 | Image | What it set |
@@ -243,7 +260,7 @@ Tom: "for the window itself -- there is two layers -- what sticks against the wi
 |---|---|
 | Against | Window seat's near fog (`wispDens`, `nearFog`, copied under a K marker): curtains and banks in the near 32 m, turned to run along the fall line, rushing up past the glass faster with the fall. Sixteen steps a pixel. Lit by the window's light and by the brightest flash from its bearing in capsule metres. Dense in the decks, thin in the voids. |
 | On | `shared/glassrain.js` and `shared/wetglass.js`: beads and runs that the air speed (the fall) slants, and fog on the pane that drops wipe. A half-size bokeh pass (`shared/bokeh.js`) is the view through the fog. Frost in orbit; ammonia rime streaks in the white deck; mist on the glass deep down. The old hand-made drops and wisps are gone. |
-| Stress | From 120 km down the pane bows in (the view swells toward its middle and wavers). Nine cracks run in from the rim in turn, jagged at two scales, each with two branches; late, arcs join them into a web. Each crack bends the view and catches the lamp. Every new crack (12 steps) jolts the capsule. |
+| Stress | The pane bows with pressure. At 70 km down the first fracture runs up from the lower seal. Nine cracks run in from the rim in turn, jagged at two scales, each with two branches. Each crack bends the view and catches the lamp. Every new crack (12 steps) jolts the capsule unless reduced motion is on. |
 | Crush | At 640 km: a soft burst, black, and 2.5 s later the toy wakes at the top. Reduced motion skips the burst. |
 | Cost | GPU 2.8 to 4.4 ms a frame to -400 km, 7.9 at -600, at 1280 x 800 on the RTX 3070. |
 

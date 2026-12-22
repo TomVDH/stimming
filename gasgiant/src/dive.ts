@@ -140,7 +140,7 @@ const TUNE_DEF = {
   cabin: 'on', devPitch: 0, devYaw: 0, cant: 8, gi: 1, reflection: 1,
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
   slitSide: 'centre', slitLight: 1.45, slitAngle: 0, slitWidth: 36, slitOffset: 0,
-  crackStart: 120,
+  crackStart: 70,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
   expo: 1, gainMax: 8,
@@ -803,7 +803,7 @@ function step(dt: number) {
   if (!frozen) S.wispY += sdt * (1.5 + 22 * clamp(S.v / 5, -1, 1)) * TUNE.rushK;
   // Unloading relaxes the bow but cannot heal the laminate.
   const stress = stressAt(S.alt);
-  let lvl = stress > 0 ? 1 : 0;
+  let lvl = -S.alt >= TUNE.crackStart ? 1 : 0;
   while (lvl > 0 && lvl <= BREAKS.length && stress >= BREAKS[lvl - 1]) lvl++;
   if (S.alt >= ALT_TOP) S.damage = S.crackLvl = 0;
   if (lvl > S.crackLvl) {
@@ -862,10 +862,10 @@ function step(dt: number) {
 // Compression peaks below orbit, before the shield cools.
 const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(110, 147, S.alt)
   * smooth(2, 9, S.v);
-// How far into a void the eye is: 0 in the decks, the sky and the dark.
 // The outer laminate crazes before the pressure window fails.
 const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
-const BREAKS = [0.16, 0.31, 0.46, 0.59, 0.7, 0.79, 0.86, 0.92, 0.96, 0.98, 0.994];
+// The first hairline extends in the shelves, then below the Nave.
+const BREAKS = [0.075, 0.22, 0.38, 0.54, 0.68, 0.79, 0.86, 0.92, 0.96, 0.98, 0.994];
 // The eye's gain: it opens as the light fails, up to 8 times.
 const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.

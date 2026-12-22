@@ -297,8 +297,10 @@ float cracks(vec2 p, float s, out vec2 dir) {
         o.x = 0.085+0.30*r.y;
         o.y = -INB.y+0.468*(o.x-0.066);
       }
-      if (i==0 || i==4 || i==7) o = vec2(INB.x,r.y*0.16-0.04);
+      if (i==4 || i==7) o = vec2(INB.x,r.y*0.16-0.04);
       if (side<2.0) o.x = -o.x;
+      // The lower seal stays in view from the seat.
+      if (i==0) o = vec2(0.126,-INB.y+0.468*(0.126-0.066));
       float ang = atan(-o.y, -o.x) + (r.y - 0.5) * 1.6;
       vec2 dv = vec2(cos(ang), sin(ang));
       vec2 q = p - o;
@@ -309,6 +311,11 @@ float cracks(vec2 p, float s, out vec2 dir) {
       float growth = (s-fi)/(12.0-fi);
       float len = growth*(0.24+0.24*h12(vec2(fi,5.5)));
       float width = 0.00067 + 0.00086*growth + 0.001*uStress;
+      if (i==0) {
+        // Let the first tip clear the gasket and catch light.
+        len += 0.057*min(s,1.0)*(1.0-growth);
+        width += 0.00048*(1.0-growth);
+      }
       float line = (1.0-smoothstep(0.0,width,abs(v))) * step(0.0,u) * smoothstep(u,u+0.009,len);
       // Each branch stays attached as the main tip advances.
       for (int k = 1; k <= 2; k++) {
@@ -760,6 +767,8 @@ void main() {
       vec3 hot = vec3(0.19,0.028,0.005)*smoothstep(0.72,1.0,uHeat)*uGauge.z;
       out_ += hot*exp(-edge*52.0);
       vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
+      // The fresh split reflects a sliver of the passing cloud.
+      lip += out_*1.65*(1.0-smoothstep(1.0,4.0,uDamage));
       out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
       out_ += breach*lip*(0.35+0.65*shard.y);
       // The pane's edge sits in the gasket's shade.
