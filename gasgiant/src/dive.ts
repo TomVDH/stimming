@@ -538,8 +538,10 @@ async function setup() {
 
 // Start in the approach to the lid, before the funnels appear.
 function stageCards() {
-  if (cards || gpuCards || cardsJob || TUNE.twMode === 'live' || TUNE.twMode === 'funnels') return;
+  if (cards || gpuCards || cardsJob) return;
   const target = S.slideTo ?? S.alt;
+  if (target < -218 && target > PIT_BASE) return makeCards();
+  if (TUNE.twMode === 'live' || TUNE.twMode === 'funnels') return;
   if ((S.alt < 12 && S.alt > BROWN_BASE - 5) || (S.diving && S.alt < 70 && S.alt > BROWN_TOP)
     || (target < 12 && target > BROWN_BASE - 5)) makeCards();
 }
@@ -973,6 +975,8 @@ function render(dt: number) {
   const cr = ending.orbit ? -1 : phase;
   if (zone === 'deep') {
     march.uPit = b.pit.centre;
+    march.uCardK = available ? TUNE.cardK : 0;
+    march.uRimK = TUNE.rimK;
     march.uFall = frozen || ending.orbit ? 0 : ending.fall;
   }
   // The broken window exposes the whole field.
@@ -1219,6 +1223,8 @@ function renderGL(f: Frame) {
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, wall);
     gl.uniform1i(u.uWall, 5);
+  }
+  if (u.uBook) {
     gl.activeTexture(gl.TEXTURE8);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, cards ? cards.tex : wall);
     gl.uniform1i(u.uBook, 8);

@@ -1,7 +1,7 @@
 // Gas giant dive: lightning in the decks marked bolts in LAYERS, from 64 to 500 km down.
 // A return stroke shares the first stroke's acoustic path.
 // From above, a flash is a soft patch under the deck; from inside, it lights the cloud round you.
-import { R, LAYERS, cycloneTrack } from './world.js';
+import { R, LAYERS, PIT_FUNNELS, cycloneTrack } from './world.js';
 import type { StormLayer, Vec2, Vec3 } from './world.js';
 
 // The lightning decks, top down.
@@ -22,7 +22,7 @@ interface Stroke {
   discharge: Discharge; returning: boolean;
 }
 interface Heard { pos: Vec3; level: number; distance: number; returning: boolean; wall: boolean }
-export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number; feederLit?: boolean }
+export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number; feederLit?: boolean; centre?: Vec2 }
 
 export function makeBolts(): BoltState {
   return { strokes: [], next: 1.5, starts: [], heard: [] };
@@ -40,6 +40,16 @@ function at(x: number, z: number, h: number): Vec3 {
  */
 export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck = 0 }: { alt: number; aim: Vec2; soft: boolean; live: boolean; deck?: number }) {
   const now = (B.clock = (B.clock || 0) + dt);
+  // Keep the discharge on its bank as the capsule travels sideways.
+  if (B.centre && B.strokes.length) {
+    const { centre } = cycloneTrack(alt);
+    for (const s of B.strokes) {
+      if (!s.discharge.wall) continue;
+      s.pos[0] += centre[0]-B.centre[0];
+      s.pos[2] += centre[1]-B.centre[1];
+    }
+    B.centre = centre;
+  }
   B.starts = B.starts.filter(t => now - t < 1);
   // More bursts deeper down, where the water deck is near.
   const deep = Math.max(0, Math.min(1, (40 - alt) / 110));
@@ -52,7 +62,8 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
   B.next -= dt;
   if (live && st && rate > 0 && B.next <= 0 && !B.strokes.some(s => !s.on)) {
     B.next = 1.5 - Math.log(1 - Math.random()) / rate;
-    if (inside) B.next = Math.min(B.next, soft ? 12 : 7);
+    if (st.id === 'ultra-cyclone' && !soft) B.next = Math.min(4.2, 1.5 + (B.next - 1.5) * 0.49);
+    if (inside && soft) B.next = Math.min(B.next, 12);
     burst(B, alt, aim, soft, st);
   }
   if (!st) B.strokes = B.strokes.filter(s => s.on);
@@ -82,12 +93,19 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
   if (wall) {
     // Separate the thunder overhead from the silent far wall.
     const { centre, bearing } = cycloneTrack(alt);
+    B.centre = centre;
     if (!B.feederLit && alt <= -300 && alt >= -318) {
       // Aim one scheduled flash between the two satellite eyes.
       B.feederLit = true;
       x = centre[0] + 31;
       z = centre[1] + 345;
       h = -371;
+    } else if (far && alt > -350 && chance > 0.68) {
+      // Discharge behind a funnel, on the far side of the chamber.
+      const [fx,fz] = PIT_FUNNELS[Math.floor(Math.random()*PIT_FUNNELS.length)];
+      x = (centre[0]+fx)*1.14;
+      z = (centre[1]+fz)*1.14;
+      h = rnd(-341,-287);
     } else if (!far && alt > -336) {
       // Charge follows the hanging rolls, then the torn anvil.
       const a = bearing + rnd(-1.1, 1.1), distance = rnd(12, 31);
@@ -96,9 +114,9 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
       h = alt + (alt > -295 ? rnd(6, 16) : -rnd(11, 23));
     } else {
       // Move the flashes down the inner surface as the pit narrows.
-      const r = far ? (alt < -410 ? rnd(78, 136) : rnd(108, 260))
+      const r = far ? (alt < -410 || chance > 0.93 ? rnd(78, 136) : rnd(215, 283))
         : Math.max(72, Math.hypot(...centre) - rnd(7, 19));
-      const a = bearing + (far ? rnd(1.4,4.9) : rnd(-18, 18)/r);
+      const a = bearing + (far ? (Math.random()<0.5 ? -1 : 1)*rnd(1.82,2.94) : rnd(-18, 18)/r);
       x = centre[0] - r*Math.sin(a);
       z = centre[1] + r*Math.cos(a);
       const span = Math.min(1, (r - 70) / 210);

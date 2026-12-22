@@ -2,7 +2,7 @@
 // LAYERS in world.ts lists the decks down to 640 km.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, cycloneTrack, COMMON, DECK, ROLL_MAP } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, PIT_FUNNELS, cycloneTrack, COMMON, DECK, ROLL_MAP } from './world.js';
 import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
@@ -579,8 +579,82 @@ float ammoniaFill(vec3 p, float h, float deep) {
   bank -= 0.2 * (1.0 - smoothstep(0.5, 4.5, length(p.xz)));
   return mix(1.0, 0.025 + 0.54 * smoothstep(0.46, 0.75, bank), inside);
 }
-// Density at p, 0 to 1. It sets gAlb, the albedo, and gOpen, how near a top it lies.
+// The void ceilings share one profile. Flat maps keep the folds coherent
+// through their depth. The last two terms only roughen nearby skins.
+float voidRoll(vec2 xz, float seed, float fine, float skin) {
+  vec3 lq = vec3(xz.x,0.0,xz.y);
+  vec4 wq = textureLod(uVol, lq / 90.0 + vec3(0.0, seed * 0.1 + uT * 0.0002, 0.0), 0.0);
+  lq += (wq.xyz - 0.5) * 34.0;
+  float roll = textureLod(uVol, vec3(lq.x / 160.0, seed * 0.1 + 0.5, lq.z / 60.0), 0.0).a;
+  float l1 = textureLod(uVol, lq / 48.0 + vec3(0.0, seed * 0.1 + 0.25, 0.0), 0.0).b;
+  float k1 = smoothstep(0.3, 0.95, l1);
+  float drop = 3.0 * (roll - 0.5) + 4.5 * k1 * k1;
+  if (fine>0.0) {
+    float l2 = textureLod(uVol, lq / 16.0 + vec3(0.5, seed * 0.1 + 0.75, 0.2), 0.0).b;
+    drop += (1.5 * smoothstep(0.4, 0.95, l2) + 0.6 * (skin - 0.5)) * fine;
+  }
+  return drop;
+}
 // @seg pit
+${CARD_GL}
+uniform float uPixA, uCardK, uRimK;
+const vec3 farStorms[${PIT_FUNNELS.length}] = vec3[](
+  ${PIT_FUNNELS.map(f => `vec3(${f.map(v => v.toFixed(1)).join(',')})`).join(',\n  ')});
+// Project the gas back to one slit between Indigo's rolls.
+float pitSlit(vec3 p, float h, vec3 light) {
+  float depth = max(0.0,-259.0-h);
+  vec2 q = p.xz-uPit-vec2(121.0,-317.0)+light.xz*depth/light.y;
+  q /= vec2(14.0,58.0)+depth*0.22;
+  float r2 = dot(q,q);
+  float core = exp(-r2)*(0.82+0.65*exp(-9.0*q.x*q.x));
+  return (core+0.18*exp(-0.13*r2))*exp(-depth*0.013);
+}
+// Integrate light through the clear path only. The nearest bank occludes
+// the distant silhouettes, the storm behind them and the glow in the eye.
+vec3 chamber(vec3 rd, float reach, vec3 col) {
+  float horizontal = dot(rd.xz,rd.xz);
+  if (horizontal < 0.001) return col;
+  float axis = clamp(dot(uPit,rd.xz)/horizontal,0.0,reach);
+  vec2 across = (rd.xz*axis-uPit)/103.0;
+  float height = (uCam.y+axis*rd.y+397.0)/60.0;
+  float well = exp(-dot(across,across)-height*height)*smoothstep(0.0,160.0,reach);
+  vec3 under = vec3(0.013,0.008,0.028)*well;
+  if (reach < 100.0) return col+under;
+  vec3 bank = vec3(0.0);
+  for (int k=0;k<4;k++) {
+    vec4 f = uFlash[k];
+    if (f.w<=0.0 || length(f.xz)<450.0 || length(f.xz-uPit)<500.0) continue;
+    vec3 delta = f.xyz-uCam;
+    float t = dot(rd,delta);
+    if (t<=0.0) continue;
+    vec3 gap = (delta-rd*t)/vec3(163.0,59.0,163.0);
+    float roll = textureLod(uVol,gap*0.31+0.42,0.0).a;
+    bank += FLASH_C*f.w*(0.4+1.65*roll)*exp(-dot(gap,gap))*smoothstep(0.36,1.04,reach/t);
+  }
+  // The same animated, mip-filtered funnels as the upper void. The flash
+  // behind a column catches its rim while the body blocks the pulse.
+  vec4 front = vec4(0.0);
+  float nearest = reach+90.0;
+  if (uCardK>0.0) for (int j=0;j<${PIT_FUNNELS.length};j++) {
+    vec3 foot = farStorms[j];
+    vec2 centre = uPit+foot.xy;
+    float t = dot(centre,rd.xz)/horizontal;
+    if (t<190.0 || t>nearest) continue;
+    float w = 2.0*CD_FX*(6.4+1.7*sin(float(j)*3.7));
+    float off = dot(centre,normalize(vec2(rd.z,-rd.x)));
+    vec2 uv = vec2(0.5+off/w,(altOf(uCam+t*rd)+396.0)/170.0);
+    if (any(greaterThan(abs(uv-0.5),vec2(0.5)))) continue;
+    float lod = log2(max(1.0,t*uPixA*CD_W/w));
+    vec4 c = card(int(foot.z),uv,uT,float(j)*2.7,0.36,lod,0.72*uRimK);
+    if (c.a<0.001) continue;
+    float light = dot(c.rgb,vec3(0.3,0.5,0.2));
+    c.rgb = vec3(0.53,0.57,0.92)*light*(0.034*uCardK+0.85*bank.b);
+    float root = smoothstep(0.12,0.35,uv.y)*(1.0-smoothstep(0.65,0.86,uv.y));
+    front = c*root*smoothstep(-90.0,90.0,reach-t)*exp(-0.00063*t);
+    nearest = t;
+  }
+  return (col+bank)*(1.0-front.a)+front.rgb+under;
+}
 // The updraft stays over one vent while the spiral strips its crown.
 float pitSpill(vec2 q, float h, float fine, float bank) {
   float s = 440.0-q.y;
@@ -753,21 +827,23 @@ float dens(vec3 p, float lod, float fine, float full) {
   }
   // Slide the ceiling past the capsule with the floor.
   ceiling += vec2(${cycloneTrack(PIT_TOP).centre.join(',')}) - uPit;
-  // @end
-  // @seg indigo
   if (h < -249.0 && h > -311.0) {
-    // Broad hanging rolls keep their shape through the ceiling.
-    vec3 base = vec3(ceiling.x-0.10*uT,0.0,ceiling.y+0.06*uT);
-    vec4 warp = textureLod(uVol,base/420.0+0.38,0.0);
-    base += 94.0*(warp.agb-0.5);
-    vec4 roll = textureLod(uVol,base/vec3(370.0,230.0,154.0)+0.52,0.0);
-    vec4 bulb = textureLod(uVol,(base+28.0*roll.agb)/99.0,0.0);
-    float bank = smoothstep(0.31,0.84,roll.a+0.4*(warp.b-0.5));
-    float lobeK = smoothstep(0.28,0.88,bulb.b);
-    // The downdraft clears an aisle through the nearest folds.
-    drop = (24.0*bank*bank+14.0*lobeK*lobeK)*smoothstep(22.0,158.0,length(ceiling));
-    // Below the lowest possible fringe, skip the fine march.
-    if (h < -273.0-drop) return 0.0;
+    // Scale the Nave's rolls up beyond the downdraft.
+    float dist = length(ceiling);
+    float outer = smoothstep(12.0,66.0,dist);
+    float fold = voidRoll(ceiling/8.0,5.9,0.0,0.5);
+    drop = outer * (3.0+5.6*fold);
+    float skin = h+259.0+drop-12.0*(1.0-outer);
+    if (skin < -2.0) return 0.0;
+    if (dist>=12.0) {
+      float crest = smoothstep(-1.0,4.5,fold);
+      gOpen = 0.14+0.32*crest;
+      gUnder = 0.1+0.44*crest;
+      gFold = 0.7*(1.0-crest);
+      gAlb = mix(vec3(0.21,0.23,0.38),vec3(0.54,0.64,0.81),crest);
+      gBounceC = vec3(0.36,0.49,0.71);
+      return smoothstep(-2.0,3.5+lod,skin)*0.82*smoothstep(12.0,30.0,dist);
+    }
   }
   // @end
   // @seg upper
@@ -1065,15 +1141,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       // @end
       float sc = 0.0, ex = 0.0;
       if (h > cb - 9.0) {
-        vec3 lq = vec3(p.x, 0.0, p.z);
-        vec4 wq = textureLod(uVol, lq / 90.0 + vec3(0.0, vd.z * 0.1 + uT * 0.0002, 0.0), 0.0);
-        // A strong warp folds the lumps into each other.
-        lq += (wq.xyz - 0.5) * 34.0;
-        float roll = textureLod(uVol, vec3(lq.x / 160.0, vd.z * 0.1 + 0.5, lq.z / 60.0), 0.0).a;
-        float l1 = textureLod(uVol, lq / 48.0 + vec3(0.0, vd.z * 0.1 + 0.25, 0.0), 0.0).b;
-        float l2 = textureLod(uVol, lq / 16.0 + vec3(0.5, vd.z * 0.1 + 0.75, 0.2), 0.0).b;
-        float k1 = smoothstep(0.3, 0.95, l1), k2 = smoothstep(0.4, 0.95, l2);
-        float drop = 3.0 * (roll - 0.5) + 4.5 * k1 * k1 + 1.5 * k2 * fine + 0.6 * (n2.r - 0.5) * fine;
+        float drop = voidRoll(p.xz,vd.z,fine,n2.r);
         cb -= drop;
         // How far the skin hangs: crests catch the floor's light, folds go black.
         ex = clamp((drop + 1.0) / 7.0, 0.0, 1.0);
@@ -1452,6 +1520,12 @@ void main() {
   float grow = mix(0.012, 0.024, vw), cap = mix(9.0, 30.0, vw);
   // A ray that the window cuts ends in fog; one that leaves through the top sees the sky.
   float reach = mix(4800.0, uWin, air);
+  // @seg pit
+  float chamberView = smoothstep(250.0,268.0,-camH)*smoothstep(-475.0,-441.0,camH);
+  vec3 pitSun = deepLight(vec3(0.0,1.0,0.0));
+  float litGas = 0.0;
+  reach += 1500.0*chamberView;
+  // @end
   bool winEnd = inWin && reach < t1;
   if (inWin) t1 = min(t1, reach);
   float t0a = t0;
@@ -1489,6 +1563,10 @@ void main() {
     // In a void, what lies near the window's end melts into that fog (Tom, 2026-11-24).
     // So the far floor draws no hard line against the fog.
     float fogA = inWin ? 0.4 * reach : 1e9, fogB = inWin ? reach : 2e9;
+    // @seg pit
+    vec3 night = vec3(0.005,0.006,0.016);
+    fogC = mix(fogC,night,chamberView);
+    // @end
     float ring = 1.0;
     // sk shrinks the steps after the first hit, so a crisp skin is not stepped over.
     float sk = 1.0;
@@ -1650,6 +1728,13 @@ void main() {
         sun *= 1.0 + 0.6 * topK;
         Lc = alb * (sun + diffuse + sky + bounce + inner);
         // @seg pit
+        // Cool reflected light reaches the underside of Indigo. Keep the
+        // violet inner wall in shadow across the intervening strip of sky.
+        if (h > -311.0 && h < -246.0) {
+          float base = band(h,-311.0,-246.0,10.0)*chamberView*smoothstep(0.0,0.028,under);
+          Lc = mix(Lc,Lc*vec3(0.74,1.12,1.13)+vec3(0.006,0.018,0.028)*(0.32+open),base);
+          Lc += vec3(0.058,0.063,0.21)*pitSlit(p,h,pitSun)*base*uRays;
+        }
         if (h < -312.0 && h > -482.0) {
           float r = length(p.xz-uPit);
           // Diffuse light narrows to a strip above the inner wall.
@@ -1746,6 +1831,17 @@ void main() {
         float throatShade = smoothstep(-495.0,-471.0,hg)*(1.0-smoothstep(-471.0,-439.0,hg));
         gs *= 1.0-0.94*throatShade;
         gs += vec3(0.004,0.005,0.013)*band(hg,-337.0,-267.0,18.0);
+        if (chamberView>0.0 && hg > -389.0 && hg < -249.0) {
+          float depth = band(hg,-381.0,-257.0,8.0);
+          litGas += T*depth*pitSlit(p,hg,pitSun)*ds*1.6;
+          // Let the ceiling and far wall share the intervening gas.
+          float mist = smoothstep(220.0,1300.0,t)*chamberView*depth;
+          if (mist>0.0) {
+            vec2 cloud = textureLod(uVol,(p-vec3(uPit.x,0.0,uPit.y))/vec3(900.0,380.0,780.0),0.0).ag;
+            gs = mix(gs,night+vec3(0.007,0.008,0.025)*cloud.x,mist);
+            sg += mist*(0.0003+0.0012*cloud.y);
+          }
+        }
         // @end
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
         float nearK = 1.0 - smoothstep(8.0, 110.0, t);
@@ -1818,9 +1914,7 @@ void main() {
     // @end
     // Inside the decks, the medium past the window is fog of the same light.
     if (winEnd && t >= t1 - 0.01 && T > 0.02) {
-      vec4 L = lut(camH - 0.15 * min(uWin, 220.0));
-      vec3 fog = vec3(0.74, 0.8, 0.82) * L.rgb * (0.5 + 0.5 * (1.0 - L.a));
-      col += T * fog;
+      col += T * fogC;
       T = 0.0;
     }
     // A grazing ray that runs out of steps over the deck ends in the deck's haze, not in space.
@@ -1848,6 +1942,15 @@ void main() {
       vec3 hzC = deckHaze(ph);
       col = mix(col, hzC * al, hz * 0.85 * (1.0 - air));
     }
+    // @seg pit
+    if (chamberView>0.0) {
+      float clear = tHalf>0.0 ? tHalf : min(t,reach);
+      vec3 airLight = chamber(rd,clear,col+T*night);
+      airLight = clShaftLook(airLight,rd,vec2(1.0,1000.0*litGas),pitSun,vec3(0.42,0.36,1.25),uRays);
+      col = mix(col,airLight,chamberView);
+      al = mix(al,1.0,chamberView);
+    }
+    // @end
     res = vec4(col, al);
     if (tHit > 0.0) hitD = tHit;
     if (uMode > 1.5) hitD = tHalf > 0.0 ? tHalf : 1e4;
