@@ -32,7 +32,7 @@ Times start in the cabin at +260 km, holding Space at 1×. **Planned** means an 
 
 ### The cyclone chamber · 1:48 to 2:58
 
-**[Current route: low glide and lateral sweep](gasgiant-cyclone.svg)** (`stimming-am9h`). Glide out under the hanging rolls. The pit grows ahead on a fixed bearing until the current turns the capsule. The eye slides across the port as the capsule slows beside the wall, then drops into the throat.
+**[Current route: low glide and lateral sweep](gasgiant-cyclone.svg)** (`stimming-am9h`, `stimming-xvpm`). Glide out under the hanging rolls. Crosswinds push the capsule sideways and bank it before the nose follows. The eye slides across the port as the capsule slows beside the wall, then drops into the throat.
 
 **[Weather concepts from the vertical study](gasgiant-vertical.svg)** (`stimming-n9cq`). The nearly vertical track is superseded. The double eye, three braided jets, disappearing wells and cloud bridge remain proposals. After the clear view, the wind could bring tendrils, a strand of the braid, the bridge and the torn crown across the glide one at a time. Each gap brings the same waterfall closer.
 
@@ -41,7 +41,7 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 | Time · altitude | Flight today | Chamber sight · proposed unless marked built |
 |---|---|---|
 | 1:48 · −262 | Low view towards the axis, 670 km ahead. | **The open pit (built).** The near rolls stay above the sightline. The feeder turns along the steep wall. The whole chamber stays dry. |
-| 1:54 · −282 | The rim grows on a fixed bearing. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
+| 1:54 · −282 | A crosswind reverses the first bank. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
 | 2:02 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
 | 2:10 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
 | 2:16 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
@@ -196,7 +196,7 @@ Tom: "Yes, low side sun -- also we are doing a deep majestic abyssal dive into t
 | Light | Starlight fails under the last deck at −500 km. The eye opens up to 8 times; flashes dim to match. The Furnace lights the gas from below. |
 | Haze | The voids and the gaps between sheets stay clear, 100 to 290 km, so far shapes show. |
 | Pace | Decks 2.4 km/s, voids 5 km/s except for the slow cyclone passage. From the cabin at 1×: Indigo at 1:36, cyclone at 1:48, Last at 2:58, Abyss at 3:08, Furnace at 3:17 and crush depth at 3:37. |
-| Cyclone | The axis starts 670 km away. Glide towards it on a fixed bearing until 2:02 (−306 km). The current then turns the capsule. Cross the rim at 2:16 (−346 km), ride the wall to 2:38 and drop into the throat. |
+| Cyclone | The axis starts 670 km away. Cross the outer bands low until 2:02 (−306 km). The current then turns the capsule. Cross the rim at 2:16 (−346 km), ride the wall to 2:38 and drop into the throat. |
 | Lightning | In the water, indigo and last decks and the ultra-cyclone. None below the last deck. |
 | Window | The glass weather waits for Tom's later pass. |
 

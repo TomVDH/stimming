@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -84,6 +84,7 @@ function setLook(value: string) {
 const S = {
   approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
+  hull: levelHull(),
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
@@ -181,6 +182,7 @@ function goTo(id: string) {
   S.crush = S.crushDev = -1;
   S.approach = 1;
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
+  S.hull = levelHull();
   S.v = S.shake = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
   S.lum = luma(lightAt(S.alt));
   S.linerK = S.paneK = gasKelvin(S.alt);
@@ -674,20 +676,24 @@ function basis() {
   const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(BROWN_TOP - 4, BROWN_TOP + 8, S.alt);
   // Clear the upper rim of the port as the opening rises above the probe.
   const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
-  const pit = cycloneTrack(S.alt);
+  const pit = cycloneTrack(S.alt, frozen);
+  const { bank, pitch, yaw, rollRate } = S.hull;
   const reveal = smooth(-249, -271, S.alt);
   // Let the eye travel across the port during capture.
   const drift = frozen ? 0 : 22 * pit.drift;
   const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim
-    + reveal * (-18 * wide + drift)) * DEG + reveal * (pit.bearing - 0.03);
+    + reveal * (-18 * wide + drift) + yaw) * DEG + reveal * (pit.heading - 0.03);
   const well = frozen ? 0 : smooth(-218, -250, S.alt) * (1 - reveal);
   const lookDown = frozen ? 0 : 24 * smooth(-320, -383, S.alt) * smooth(-450, -394, S.alt)
     - 8 * smooth(-404, -455, S.alt) * smooth(-495, -455, S.alt);
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well - lookDown) * DEG;
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well - lookDown + pitch) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
-  const X = [ca, 0, sa];
-  const Y = [-sa * Math.sin(pitchC), Math.cos(pitchC), ca * Math.sin(pitchC)];
+  const cb = Math.cos(bank * DEG), sb = Math.sin(bank * DEG);
+  const right = [ca, 0, sa];
+  const up = [-sa * Math.sin(pitchC), Math.cos(pitchC), ca * Math.sin(pitchC)];
+  const X = right.map((x, i) => cb*x + sb*up[i]);
+  const Y = up.map((y, i) => cb*y - sb*right[i]);
   const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
@@ -704,8 +710,8 @@ function basis() {
     tx *= 1 + near * 0.19;
     ty *= 1 + near * 0.19;
   }
-  // Roll the camera around its sightline, not the cloud field alone.
-  const roll = cabinOff() ? 0 : TUNE.cant * DEG * (1 - near) * (0.68 + 0.32 * wide);
+  // The seat carries the observer into a bank a fraction behind the hull.
+  const roll = cabinOff() ? 0 : DEG * (TUNE.cant * (1 - near) * (0.68 + 0.32 * wide) - 0.11 * rollRate);
   const cr = Math.cos(roll), sr = Math.sin(roll);
   const r0 = col(0), u0 = col(1), z = col(2);
   const r: Vec3 = [0, 1, 2].map(i => cr * r0[i] + sr * u0[i]) as Vec3;
@@ -714,7 +720,7 @@ function basis() {
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
   // In portrait, lean closer until the rings clear the rim.
   const seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
-  const rest = [-0.16 * wide - 0.0025 * S.yaw, 0.009 + 0.002 * S.pitch, seat];
+  const rest = [-0.16 * wide - 0.0025 * S.yaw + 0.0008 * rollRate, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
@@ -751,7 +757,7 @@ function step(dt: number) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
   const free = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
-  const vMax = diveSpeed(S.alt, free);
+  const vMax = diveSpeed(S.alt, free, frozen);
   const rate = S.approach < 1 ? 1 : Number(ui.setting('diveRate')?.value ?? 1);
   if (S.slideTo != null) {
     const gap = S.slideTo - S.alt;
@@ -775,6 +781,7 @@ function step(dt: number) {
   if (gpu || MZ[zoneFor(next)] || !ready) S.alt = next;
   else S.v = 0;
   if (S.alt <= ALT_DEEP && S.v > 0) S.v = 0;
+  stepHull(S.hull, S.alt, S.v, dt, frozen);
   if (S.slideTo == null) showDepth(trackPosition(S.alt));
   saveT += dt;
   if (saveT > 2 && S.v !== 0) { saveT = 0; saveSpot(); }

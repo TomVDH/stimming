@@ -98,24 +98,67 @@ export function crushView(phase: number) {
     orbit: phase >= 0.78,
   };
 }
+// Cross the outer bands, the feeder, the lip and the broken inner wall.
+// Depth, half-width, sideways displacement (km) and downflow (km/s).
+const currents = [
+  [274, 12, 10, -0.48], [289, 10, -13, 0.94], [302, 6, -4, -0.62],
+  [316, 14, 21, 0.72], [336, 8, -8, -0.68], [347, 6, 7, 1.15],
+  [369, 16, 12, -0.38], [379, 5, -3, 0.71], [397, 11, -8, 0.38],
+  [418, 10, 5, -0.65], [438, 15, -3, 0.93],
+];
+function cycloneFlow(h: number) {
+  let slip = 0, cross = 0, sink = 0;
+  if (h < PIT_TOP && h > PIT_BASE) {
+    for (const [depth, width, km, down] of currents) {
+      const x = (-h - depth) / width;
+      if (Math.abs(x) >= 1) continue;
+      const q = 1 - x*x;
+      // The slope gives the crosswind per km of descent. Both ends join at rest.
+      slip += km*q*q*q;
+      cross -= 6*x*q*q*km/width;
+      sink += down*q*q*q;
+    }
+  }
+  return { slip, cross, sink };
+}
 // Depth fixes the track, including on a reverse glide or reload.
-export function cycloneTrack(h: number) {
-  // Fall towards the rim on a fixed bearing before capture.
+export function cycloneTrack(h: number, soft = false) {
   const approach = ramp(h, PIT_TOP, -332);
   const pull = ramp(h, PIT_PULL, -365);
   const radius = 670 - 180 * approach - 230 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
-  // The first lateral sweep starts after the straight run to the feeder.
-  const bearing = 0.03 - 0.67 * pull - 1.32 * ramp(h, -334, PIT_BASE);
+  // A crosswind carries the hull sideways before the bow turns.
+  const heading = 0.03 - 0.67 * pull - 1.32 * ramp(h, -334, PIT_BASE);
+  const bearing = soft ? heading : heading + cycloneFlow(h).slip / radius;
   const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
   const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
-  return { centre, bearing, drift };
+  return { centre, bearing, heading, drift };
 }
-export function diveSpeed(h: number, free: number) {
+export function diveSpeed(h: number, free: number, soft = false) {
   if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
   const pit = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
   // Coast on the wall, then pick up speed as the throat opens.
   const glide = 3 - 0.55 * wallRide(h) + 1.35 * ramp(h, -403, -435);
-  return free + pit * (glide - free);
+  return free + pit * (glide - free + (soft ? 0 : cycloneFlow(h).sink));
+}
+
+export function levelHull() {
+  return { bank: 0, rollRate: 0, pitch: 0, pitchRate: 0, yaw: 0 };
+}
+// Angular drag lets the hull overshoot a gust, then right itself on release.
+export function stepHull(hull: ReturnType<typeof levelHull>, h: number, v: number, dt: number, soft: boolean) {
+  if (soft || h >= PIT_TOP + 24 || h <= PIT_BASE - 24) {
+    if (hull.bank || hull.pitch || hull.rollRate || hull.pitchRate || hull.yaw) Object.assign(hull, levelHull());
+    return;
+  }
+  const { cross, sink } = cycloneFlow(h);
+  const travel = Math.max(-1, Math.min(1, v/2.4));
+  const bank = travel * (3.2*cross + 4.2*ramp(h, PIT_PULL, -326)*ramp(h, -364, -337));
+  const pitch = -3.6*sink*travel;
+  hull.rollRate += dt * (9*(bank - hull.bank) - 3.4*hull.rollRate);
+  hull.bank += dt * hull.rollRate;
+  hull.yaw += (-0.55*hull.bank - hull.yaw) * (1 - Math.exp(-dt/0.48));
+  hull.pitchRate += dt * (14*(pitch - hull.pitch) - 4.4*hull.pitchRate);
+  hull.pitch += dt * hull.pitchRate;
 }
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
@@ -170,6 +213,10 @@ export function airLoad(h: number, velocity: number) {
   let load = entry * (0.24 + 0.24 * ramp((h - 30) / 60)) * gust;
   // Dense decks slow the probe but transmit more turbulence.
   const motion = Math.min(1, speed / 2.4);
+  if (h < PIT_TOP && h > PIT_BASE) {
+    const { cross, sink } = cycloneFlow(h);
+    load = Math.max(load, motion * (0.13*Math.abs(cross) + 0.24*Math.abs(sink)) * gust);
+  }
   for (const layer of LAYERS) {
     const { top, bot, kind } = layer;
     if (h > top + 5 || h < bot - 5) continue;
