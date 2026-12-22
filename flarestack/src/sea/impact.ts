@@ -2,7 +2,8 @@
 import type { WebGLRenderer } from 'three';
 import { emit, makeSpray, sprayMesh, stepSpray } from '../../../shared/spray.js';
 import { DECK } from '../scene/rig.ts';
-import { legsOnSea, rogueStrike, seaHeight, seaU, windSpeed } from './sea.ts';
+import { legsOnSea, rogueStrike, seaHeight, seaU, wind } from './sea.ts';
+import { SEA_WIND } from '../../../shared/weather.js';
 
 const MAX = 6000;
 const S = makeSpray(MAX);
@@ -10,7 +11,7 @@ const draw = sprayMesh(MAX);
 export const impactMesh = draw.mesh, impactU = draw.U;
 
 // The wind and the rogue run down this line; PX, PZ is across it.
-const DX = 0.939, DZ = 0.343, PX = -0.343, PZ = 0.939;
+const { x: DX, z: DZ } = SEA_WIND, PX = -DZ, PZ = DX;
 // The cellar deck is a slab: its beams below, its plate on top.
 // Spray passes the upper decks; the rig hides it there.
 const UNDER = DECK.y[0] - 1, TOP = DECK.y[0] + 0.15;
@@ -74,7 +75,7 @@ export function stepImpact(renderer: WebGLRenderer) {
     }
     if (h > TOP) emit(S, count(slot + 2, 90 * g * w * dt), x + DX, TOP + 0.5, z + DZ, DX * run, 2 + 3 * g, DZ * run, 2, 1, 2 + 2 * g);
   });
-  const wind = windSpeed();
-  stepSpray(S, dt, DX * wind, DZ * wind, BOXES);
+  const breeze = wind();
+  stepSpray(S, dt, breeze.x, breeze.z, BOXES);
   draw.upload(S);
 }

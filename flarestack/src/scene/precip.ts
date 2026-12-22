@@ -15,7 +15,6 @@ export type FallKey = keyof typeof FALLS;
 const isFall = (v: string): v is Exclude<FallKey, 'none'> => v !== 'none' && v in FALLS;
 
 // Every live setting; each one has a Dev row.
-// Nothing falls until Tom picks a kind.
 // QA can open a kind with ?precip=<kind>; it is not saved.
 const asked = qs.get('precip') ?? '';
 export const PRECIP = { kind: (isFall(asked) ? asked : 'none') as FallKey, drops: 1, light: 1, wind: 1 };
@@ -147,7 +146,7 @@ export function precipDev(wake: () => void) {
   });
   return [
     {
-      id: 'precip.kind', label: 'Falling', type: 'choice' as const, value: PRECIP.kind as string, persist: true, group: 'Weather',
+      id: 'precip.kind', label: 'Falling', type: 'choice' as const, value: PRECIP.kind as string, persist: qs.has('dev') && !qs.has('precip'), group: 'Weather',
       options: (Object.keys(LABEL) as FallKey[]).map(value => ({ value, label: LABEL[value] })),
       onPick: (v: string) => { setPrecip(v === 'none' || isFall(v) ? v : 'none'); wake(); },
     },

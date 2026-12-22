@@ -32,6 +32,7 @@ import { SEA_CASCADES, seaState } from './ocean-recipe.js';
 import { makeSeaSkyUniforms, SKYFN } from './ocean-sky.js';
 import type { SeaSkyUniforms } from './ocean-sky.js';
 import { WATER } from './water.js';
+import { offshoreWind, SEA_WIND } from './weather.js';
 
 type Surface = ReturnType<typeof createSeaSurface>;
 type Fluid = ReturnType<typeof createFoamFluid>;
@@ -310,7 +311,7 @@ void main() {
   }
   // Storm Passage's crest spray, verbatim (stormspray.ts), on our sea.
   // Its frame turns so that its breeze blows down our wind.
-  const STORM_TURN = Math.atan2(6.8, -6.4) - Math.atan2(0.343, 0.939);
+  const STORM_TURN = Math.atan2(6.8, -6.4) - Math.atan2(SEA_WIND.z, SEA_WIND.x);
   const tc = Math.cos(STORM_TURN), ts = Math.sin(STORM_TURN);
   // Its frame to the world, and back.
   const toW = (x: number, z: number, o: { x: number; z: number }) => { o.x = x * tc + z * ts; o.z = -x * ts + z * tc; return o; };
@@ -371,7 +372,7 @@ void main() {
     if (!spray && posts) {
       spray = createSeaSplash({
         time: () => t,
-        wind: () => 4 + 16 * weather + 18 * cur.red,
+        wind: () => offshoreWind(weather),
         breaking: () => cur.break,
         cap: (x, z, r) => crestCap(x, z, r, field_()),
         // The height is the rollers' and, round the eye, the FFT's, where the water shows.
@@ -382,8 +383,8 @@ void main() {
         flow: (x, z, out) => {
           legSway(x, z, t, cur.hero, cur.red, sway, rogue as never, lean());
           const d = (0.15 + 0.5 * weather + 0.8 * cur.red) * driftK;
-          out.x = sway.vx + 0.939 * d;
-          out.z = sway.vz + 0.343 * d;
+          out.x = sway.vx + SEA_WIND.x * d;
+          out.z = sway.vz + SEA_WIND.z * d;
         },
       });
       group.add(spray.group);
@@ -412,13 +413,13 @@ void main() {
       const h = legSway(xz[i][0], xz[i][1], at, cur.hero, cur.red, f.legs[i], rogue as never, lean()) / Math.max(0.4, cur.hero);
       f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
     }
-    f.drift.set(0.939, 0.343).multiplyScalar((0.15 + 0.5 * weather + 0.8 * cur.red) * driftK);
+    f.drift.set(SEA_WIND.x, SEA_WIND.z).multiplyScalar((0.15 + 0.5 * weather + 0.8 * cur.red) * driftK);
     f.step(dt, u().uBreak.value);
     u().uFluid.value = f.texture();
   }
   const driftVec = new THREE.Vector2();
   function stepField(dt: number, camX: number, camZ: number) {
-    driftVec.set(0.939, 0.343).multiplyScalar((0.15 + 0.5 * weather + 0.8 * cur.red) * driftK);
+    driftVec.set(SEA_WIND.x, SEA_WIND.z).multiplyScalar((0.15 + 0.5 * weather + 0.8 * cur.red) * driftK);
     field!.step(dt, camX, camZ, u().uBreak.value, driftVec);
     bindField();
   }
