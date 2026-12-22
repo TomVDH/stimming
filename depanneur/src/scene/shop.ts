@@ -191,7 +191,7 @@ export function createShop(wake: () => void): Shop {
     M.fridge.color.copy(led).multiplyScalar(cold ? k : 0);
     fridge.color.setScalar(cold ? 1.8 * k : .009);
     // Only the ceiling tubes backlight the condensation.
-    glass.emissiveIntensity = .32 * k * TUBES.value;
+    glass.emissiveIntensity = .95 * k * TUBES.value;
     for (const m of [...sheets, labels]) m.emissiveIntensity = .44 * k * TUBES.value;
     for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;

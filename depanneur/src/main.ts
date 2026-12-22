@@ -26,6 +26,9 @@ import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
 import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 
+// Keep the passing car off the street for now.
+const TRAFFIC = false;
+
 if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
 mark('build');
 const bar = createBar();
@@ -43,7 +46,7 @@ try {
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
   let rooms: Rooms | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
-  const still = reduced(), car = still ? undefined : passingLights(view.scene);
+  const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
   const sky = createSky(view.scene), fog = createFog(view, sky, car);
   const flakes = createFlakes(sky, fog, snow, street.sites);
   // The fog's depth camera skips crystal and figure cards.
@@ -95,6 +98,8 @@ try {
     }
   });
   let changed = true, shadowAge = 0;
+  const blade = shovel.parts[0], lastBlade = blade.position.clone();
+  let bladeVisible = false;
   let lastMinute = -1;
   view.onFrame(dt => {
     // Take the time after any slider seek, before automatic playback.
@@ -110,13 +115,17 @@ try {
     const walking = people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
-    sound(weather.wind.length(), before, shift.hour, car?.step);
-    plume?.step(dt, weather.wind.length());
+    const wind = weather.wind.length();
+    sound(wind, before, shift.hour, car?.step);
+    plume?.step(dt, wind);
     rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
     if (box) surface.upload(box);
     // Settling snow moves slowly. Walkers and the blade need live shadows.
-    const moving = walking || !!box || shovel.busy || shovel.parts.some(o => o.visible);
+    const moved = bladeVisible !== blade.visible || (blade.visible && !lastBlade.equals(blade.position));
+    bladeVisible = blade.visible;
+    lastBlade.copy(blade.position);
+    const moving = walking || !!box || shovel.busy || moved;
     shadowAge += dt;
     if (moving || changed || shadowAge >= .5) {
       for (const shadow of shadows) shadow.needsUpdate = true;

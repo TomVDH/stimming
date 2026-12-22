@@ -29,15 +29,19 @@ void main() {
   // The metal frame covers the outer 4 cm.
   vec2 seal = (.5 - abs(uv - .5)) * vec2(door ? 1. : 2.05, 2.05) - .04;
   float bottom = uv.y * 2.05 - .05;
-  float cold = min(seal.x, min(seal.y * .9, bottom * .5));
-  float edge = -cold * .43 + .14 * (grFbm(p * 5.) - .46);
-  float chill = 1. - smoothstep(-.015, .54, cold);
-  float wet = .09 + .89 * chill;
-  WgPane g = wgPane(p, 1.36, vec2(0., -1.), 3.6, wet, 0., 1.5, .09 + .36 * chill, .9, edge);
-  float veil = g.fog * (door ? .56 : .76);
-  float bead = clamp(g.spec * 4. + .67 * g.cover, 0., 1.);
-  vec3 tint = mix(vec3(.75, .84, .86), vec3(1., .99, .91), bead);
-  tint *= 1. - .86 * g.rim;
+  float cold = min(seal.x * (door ? 1.45 : 1.), min(seal.y, bottom * .48));
+  float edge = -cold * .39 + .19 * (grFbm(p * 5.) - .46);
+  float chill = 1. - smoothstep(.015, .55, cold);
+  // Keep the runs wide enough to read across the street.
+  float wet = .65 + .35 * chill;
+  // Warm air mists the whole pane, even between the cold patches.
+  float fog = .62 + .19 * chill + .52 * (grFbm(p * 2.8) - .46);
+  WgPane g = wgPane(p, 2.25, vec2(0., -1.), 4.1, wet, 0., 2.2, fog, .96, edge);
+  float veil = g.fog * (door ? .9 : .95);
+  // A drop clears the glass. Only its rim and glint show.
+  float bead = clamp(g.spec * 5., 0., 1.);
+  vec3 tint = mix(vec3(.69, .82, .86), vec3(1., .99, .91), bead);
+  tint *= 1. - .94 * g.rim;
   float alpha = max(veil, max(g.rim, bead));
   colour = vec4(tint, floor(alpha * 47. + .5) / 47.);
 }`);

@@ -10,7 +10,7 @@ const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 export function streetSound(stage: HTMLElement) {
   const kit = audioKit({ gain: 1, noiseSeconds: 0 });
   const bank = new Map<Clip, Promise<AudioBuffer>>();
-  let visible = !document.hidden, speed = 0;
+  let visible = !document.hidden, ready = false, speed = 0;
   let mix: ReturnType<typeof begin> | null = null;
   // Muting keeps the same car on the road.
   const now = () => performance.now() / 1000;
@@ -93,7 +93,7 @@ export function streetSound(stage: HTMLElement) {
       music(between(5, 11));
     });
 
-    load('car', buffer => {
+    if (car) load('car', buffer => {
       function pass() {
         const trip = traffic(), side = trip.toFront ? .58 : -.58;
         const time = ac.currentTime, start = time + (trip.start - now());
@@ -144,7 +144,7 @@ export function streetSound(stage: HTMLElement) {
       mix?.stop();
       mix = null;
       if (kit.ac?.state === 'running') void kit.ac.suspend().catch(() => {});
-    } else if (car && !mix && kit.ac && kit.out) {
+    } else if (ready && !mix && kit.ac && kit.out) {
       kit.wake();
       mix = begin(kit.ac, kit.out);
     }
@@ -158,10 +158,11 @@ export function streetSound(stage: HTMLElement) {
   stage.addEventListener('focus', sync);
   return (wind: number, before: number, hour: number, lights?: (t: number, front: boolean) => void) => {
     speed = wind;
-    // Start the first pass after the street has loaded.
-    const first = !car, trip = traffic();
-    if (first) sync();
+    if (lights) {
+      const trip = traffic();
+      lights(trip.audioTime?.() ?? (now() - trip.start) * trip.rate, trip.toFront);
+    }
+    if (!ready) { ready = true; sync(); }
     mix?.step(before, hour);
-    lights?.(trip.audioTime?.() ?? (now() - trip.start) * trip.rate, trip.toFront);
   };
 }
