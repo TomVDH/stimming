@@ -114,6 +114,7 @@ uniform sampler2D uSwirl;
 uniform vec3 uCam, uFwd, uRight, uUp;
 // @seg pit
 uniform vec2 uPit;
+uniform vec4 uGasTail;
 uniform float uFall;
 // @end
 ${PANE}
@@ -125,7 +126,8 @@ uniform float uT, uTMap, uSteps, uFine, uWin, uSeed;
 uniform vec2 uJit;
 // The twisters this pass draws, by index: from uTwLo up to uTwHi.
 uniform float uTwLo, uTwHi;
-// uMode 0 marches the whole ray. 1 marches to uNear and reads the baked far view past it.
+// uMode -1 carries storm depth to history. 0 marches the whole ray.
+// 1 marches to uNear and reads the baked far view past it.
 // 2 bakes the far view: it marches from uNear on.
 uniform float uMode, uNear;
 uniform samplerCube uFar, uFarD;
@@ -680,7 +682,9 @@ float cyclone(vec3 p, float h, float fine) {
   float r = length(q);
   if (r < 49.0) return 0.0;
   // Wind the same folds from the outer bands into the throat.
-  float turn = 0.007*uT + 2.55*log(r/280.0) + 0.019*min(h+350.0,0.0);
+  // Limit vertical shear at the rim. A fixed angle per km stretches the
+  // outer cells into thin sheets that flicker between samples.
+  float turn = 0.007*uT + 2.55*log(r/280.0) + min(0.019,1.6/r)*min(h+350.0,0.0);
   vec2 sw = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q;
   float a = atan(sw.y,sw.x);
   vec4 eddy = textureLod(uVol,vec3(sw/530.0,0.24+0.0017*uT),0.0);
@@ -791,8 +795,13 @@ float dens(vec3 p, float lod, float fine, float full) {
   if (h < min(TOP, ZHI) && h > max(BOT, ZLO)) {
     vec4 m = mapAt(p.xz);
     // A slow, wide warp breaks the noise lattice; the fine octave turns off its axes.
-    vec4 nw = textureLod(uVol, vec3(p.x, h, p.z) / 1300.0 + vec3(0.3, 0.1, 0.7), 0.0);
-    vec3 q = vec3(p.x, h * 2.5, p.z) + (nw.xyz - 0.5) * 110.0;
+    vec2 field = p.xz;
+    // @seg pit
+    // Carry the fine erosion with the same banks as the broad rolls.
+    if (h < -249.0) field = ceiling;
+    // @end
+    vec4 nw = textureLod(uVol, vec3(field.x, h, field.y) / 1300.0 + vec3(0.3, 0.1, 0.7), 0.0);
+    vec3 q = vec3(field.x, h * 2.5, field.y) + (nw.xyz - 0.5) * 110.0;
     vec4 n1 = textureLod(uVol, q / 70.0 + vec3(0.0, uT * 0.0006, 0.0), 0.0);
     vec3 qr = vec3(0.8 * q.x - 0.6 * q.z, q.y, 0.6 * q.x + 0.8 * q.z);
     vec4 n2 = textureLod(uVol, qr / 17.3 + vec3(0.37, uT * 0.0015, 0.71), 0.0);
@@ -1147,7 +1156,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       // around a narrowing downdraft before the gap opens above the pit.
       float depth = -230.0-h;
       vec2 axis = vec2(3.0,-9.0)+vec2(-3.4,6.2)*sin(0.09817*depth);
-      vec2 r = (p.xz-axis)*vec2(1.0,0.58);
+      vec2 r = (ceiling-axis)*vec2(1.0,0.58);
       // Descending gas tightens its turn toward the core.
       float dist = length(r);
       float turn = 0.038*depth+0.018*uT;
@@ -1179,7 +1188,7 @@ float dens(vec3 p, float lod, float fine, float full) {
         float hang = smoothstep(0.24,0.8,lobe.a+0.35*(frill.b-0.5));
         float bottom = 28.0+drop+8.0*hang-depth+billow;
         sh = min(sh,bottom);
-        float gap = max(breakAt(p.xz,5.9,0.0),1.0-smoothstep(13.0,31.0,dist+billow));
+        float gap = max(breakAt(ceiling,5.9,0.0),1.0-smoothstep(13.0,31.0,dist+billow));
         cover *= (1.0-gap*smoothstep(29.0,41.0,depth))*(1.0-smoothstep(74.0,81.0,depth));
       }
       float indigo = smoothstep(-0.5,1.6+lod,sh)*cover*(0.55+0.44*lobe.a);
@@ -1477,6 +1486,16 @@ void main() {
     stride = min(stride,3.0);
     // @end
     float t = t0 + stride * fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588, vec2(0.06711056, 0.00583715))));
+    // @seg pit
+    // Break up the diagonal screen lattice. A short, uncorrelated offset
+    // avoids moving the whole bank through a sample boundary at once.
+    float pit = smoothstep(248.0,262.0,-camH)*smoothstep(-470.0,-445.0,camH);
+    vec3 hash = fract(gl_FragCoord.xyx*vec3(0.1031,0.1030,0.0973));
+    hash += dot(hash,hash.yzx+33.33);
+    float phase = fract((hash.x+hash.y)*hash.z+0.618034*uSeed);
+    t = mix(t,t0+stride*(0.24+0.52*phase),pit);
+    float previous = t0;
+    // @end
     vec3 col = vec3(0.0);
     float T = 1.0, tHit = -1.0;
     // The bake's depth is where the clouds alone reach half cover, so a thin wisp does not hide a twister.
@@ -1508,8 +1527,12 @@ void main() {
       ds = mix(ds,min(ds,6.0*sk),smoothstep(260.0,900.0,camH));
       // @end
       // @seg pit
-      // Keep short steps through the thunderhead's crown.
-      if (p.y < -311.0 && p.y > -319.0 && abs(p.z-uPit.y-410.0)>110.0) ds = max(ds,2.5*sk);
+      // The sparse gas stride can be wider than an entire sunlit fold.
+      // Resolve the skin before the first opaque sample, even on grazing rays.
+      if (pit > 0.0) {
+        float limit = refined ? 0.62+0.0016*t : 2.1+0.005*t;
+        ds = mix(ds,min(ds,limit),pit);
+      }
       // @end
       sk = min(1.0, sk * 1.3);
       float lod = clamp(log2(1.0 + t / 120.0), 0.0, 4.0);
@@ -1550,6 +1573,18 @@ void main() {
       // @seg upper
       if (dn <= 0.003 && sk >= 1.0 && uTwCard < 2.5 && p.y < -8.0 && p.y > BROWN_TOP + 9.0) {
         ds += min(ds * 0.8, max(0.0, 2.2 - ds));
+      }
+      // @end
+      // @seg pit
+      // Retrace only the interval we actually crossed. Going back farther
+      // counts the same haze twice and moves its edge when a sample changes.
+      if (pit > 0.0) {
+        if (dn > 0.003 && !refined && ds > 0.5) {
+          refined = true;
+          t = previous + min(0.5*(t-previous),0.5+0.0008*t);
+          continue;
+        }
+        previous = t;
       }
       // @end
       // At the first hit, step back and come in again at a fifth of the step.
@@ -1850,7 +1885,7 @@ void main() {
     }
     res = vec4(col, al);
     if (tHit > 0.0) hitD = tHit;
-    if (uMode > 1.5) hitD = tHalf > 0.0 ? tHalf : 1e4;
+    if (uMode > 1.5 || uMode < -0.5) hitD = tHalf > 0.0 ? tHalf : 1e4;
     // ?qa view 6: red the cover, green a hit, blue what passes.
     if (uDbg > 5.5 && uDbg < 6.5) res = vec4(al * 0.3, tHit > 0.0 ? 0.3 : 0.0, T * 0.3, 1.0);
   }
@@ -1888,6 +1923,13 @@ void main() {
   // @seg last
   // Let the last tatters of the ceiling recede into darkness.
   if (camH < -499.0) res = mix(res,vec4(0.00065,0.00025,0.001,1.0),smoothstep(499.0,505.0,-camH));
+  // @end
+  // @seg pit
+  // Only the live view goes through history. Port lighting needs opacity.
+  if (uMode < -0.5) {
+    res.rgb += (1.0-res.a)*uGasTail.rgb;
+    res.a = min(hitD,reach);
+  }
   // @end
   o = res;
   oD = vec4(hitD, 0.0, 0.0, 1.0);

@@ -15,16 +15,23 @@ out vec4 o;
 uniform sampler2D uCur, uPrev;
 uniform float uK;
 uniform vec2 uJit;
+uniform vec4 uTrack;
 uniform vec3 uFwd, uRight, uUp, uOldFwd, uOldRight, uOldUp;
 void main() {
   // Find this ray in the last view. The axes include the field of view.
   vec2 xy = vUv * 2.0 - 1.0;
   vec3 ray = uFwd + xy.x * uRight + xy.y * uUp;
+  vec4 cur = texture(uCur, vUv - uJit);
+  if (uTrack.w > 0.0) {
+    // The cyclone march resolves the background and stores range in alpha.
+    ray = normalize(ray) * max(0.5,cur.a) + uTrack.xyz * uTrack.w;
+    cur.a = 1.0;
+  }
   float z = dot(ray, uOldFwd);
   vec2 old = 0.5 + 0.5 / max(z, 0.001) * vec2(dot(ray, uOldRight) / dot(uOldRight, uOldRight),
                                             dot(ray, uOldUp) / dot(uOldUp, uOldUp));
   float k = z <= 0.0 || any(greaterThan(abs(old - 0.5), vec2(0.5))) ? 1.0 : uK;
-  o = mix(texture(uPrev, old), texture(uCur, vUv - uJit), k);
+  o = mix(texture(uPrev, old), cur, k);
 }`;
 
 export const COMPOSITE_FS = /* glsl */`#version 300 es
