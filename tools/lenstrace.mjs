@@ -3,7 +3,7 @@
 //   node tools/lenstrace.mjs --write   rewrites the LENSES table in shared/lens.ts, and fxlab/lensart.js
 // The prescriptions come from the patents named below, scaled to a focal length of 100.
 // Each rim comes from the patent's drawing; a lens with no drawing to scale gets the rims its open beam needs.
-// tests/lens.test.mjs holds the traced focal lengths to the patents, and the table to this file.
+// tests/filmcam.test.mjs checks the generated table against this trace.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -238,31 +238,46 @@ export function traceLens(p) {
     return fit(ok.map(([, c]) => Math.abs(c.h / H)), ok.map(([a, c]) => Math.tan(a) * fx / c.h - 1), [even[0], even[1]]);
   };
   return {
-    key: p.key, patent: p.patent, fno: p.fno, blades: p.blades, dist, ...(p.squeeze ? { wide: sweep() } : {}), own, rims: [...rimA, ...rimB], ca, blur, ghosts: ghosts(S, f, back, stopR, Math.abs(H), toStop),
+    key: p.key, patent: p.patent, fno: p.fno, blades: p.blades, dist, ...(p.squeeze ? { wide: sweep() } : {}), own, rims: [...rimA, ...rimB], ca, blur,
+    ...ghosts(S, f, back, stopR, Math.abs(H)),
   };
 }
 
 /** A lens behind cylinders: the plain lens gives the height, the cylinders the width and the ghosts. */
 function squeezed({ base, ...p }) {
   const all = traceLens(p), plain = traceLens({ ...p, ...base, squeeze: 0 });
-  return { ...plain, squeeze: p.squeeze, wide: all.wide, ghosts: all.ghosts };
+  return { ...plain, squeeze: p.squeeze, wide: all.wide, ghosts: all.ghosts, pupils: all.pupils };
 }
 
 /** The ghosts: light that two faces reflect. Each is the picture again, scaled by m and blurred by b. */
-function ghosts(S, f, back, stopR, H, toStop) {
+function ghosts(S, f, back, stopR, H) {
   const N = S.length, out = [], on = S.map(q => ({ ...q, on: false }));
   const nIn = (i, w = D) => (i ? index(S[i - 1], w) : 1), face = i => Math.abs(nIn(i) - index(S[i], D)) > 0.01;
-  const pass = (m, i, dir) => (dir > 0 ? mul(bend(on[i], nIn(i), index(S[i], D), 1), m) : mul(bend(on[i], index(S[i], D), nIn(i), -1), m));
+  // Project each rim onto the incident bundle, including the return leg.
+  function path(i, j, wave, cuts, angles) {
+    let m = [1, 0, 0, 1], dir = 1, bounce = j, stop;
+    for (let k = 0; k < N; k += dir) {
+      const q = on[k], a = nIn(k, wave), b = index(q, wave);
+      // Front reflections can precede the first aperture crossing.
+      if (q.stop && !stop) stop = m;
+      else if (cuts && (q.stop || q.rim)) cuts.push([m, q.stop ? stopR : q.rim, q.stop]);
+      if (k === bounce) {
+        // Incident slope relative to the surface normal, inside the coating.
+        const c = q.cyl ? 0 : dir / q.r, n = (dir > 0 ? a : b) / 1.38;
+        if (angles) angles.push([(m[2] + c * m[0]) * n, (m[3] + c * m[1]) * n]);
+        m = mul(mirror(q, dir), m);
+        bounce = dir === 1 ? i : -1;
+        dir = -dir;
+      } else m = mul(bend(q, dir > 0 ? a : b, dir > 0 ? b : a, dir), m);
+      if (k < N - 1 || dir < 0) m = mul(gap(S[dir > 0 ? k : k - 1].d), m);
+    }
+    const image = mul(gap(back), m);
+    const chief = a => a[1] - a[0] * stop[1] / stop[0];
+    return { scale: chief(image) / (wave === D ? f : focal({ surfaces: S }, wave).f), radius: image[0] / stop[0] * stopR / H, stop, chief };
+  }
   for (let j = 1; j < N; j++) for (let i = 0; i < j; i++) {
     if (!face(i) || !face(j)) continue;
-    let m = [1, 0, 0, 1];
-    for (let k = 0; k < j; k++) m = mul(gap(S[k].d), pass(m, k, 1));
-    m = mul(mirror(on[j], 1), m);
-    for (let k = j - 1; k > i; k--) m = pass(mul(gap(S[k].d), m), k, -1);
-    m = mul(mirror(on[i], -1), mul(gap(S[i].d), m));
-    for (let k = i + 1; k < N; k++) m = pass(mul(gap(S[k - 1].d), m), k, 1);
-    m = mul(gap(back), m);
-    const scale = (m[1] - m[0] * toStop[1] / toStop[0]) / f, blur = Math.abs(m[0] / toStop[0] * stopR) / H;
+    const { scale, radius } = path(i, j, D), blur = Math.abs(radius);
     const a = bare(nIn(i), index(S[i], D)), b = bare(nIn(j), index(S[j], D));
     // Neighbouring faces carry coats of other colours, as in a real lens.
     const coat = q => [0.5, 0.56, 0.62][q % 3], tint = RGB.map(w => coated(nIn(i, w), index(S[i], w), w, coat(i)) * coated(nIn(j, w), index(S[j], w), w, coat(j)));
@@ -275,7 +290,36 @@ function ghosts(S, f, back, stopR, H, toStop) {
     if (pick.every(q => Math.abs(q.m - g.m) > 0.15)) pick.push(g);
     if (pick.length === 6) break;
   }
-  return pick.map(g => { const t = Math.max(...g.tint); return [g.m, g.b, g.k / 0.005, ...g.tint.map(x => x / t)]; });
+  const pupils = pick.map(({ i, j, m: scale }) => {
+    const cuts = [], angles = [], beam = path(i, j, D, cuts, angles);
+    const band = w => {
+      const a = path(i, j, w);
+      return [a.scale - scale, Math.abs(a.radius / beam.radius)];
+    };
+    const rims = cuts.map(([m, radius, stop]) => {
+      const a = m[0] * stopR / (beam.stop[0] * radius);
+      const b = beam.chief(m) * H / (f * radius);
+      return [Math.abs(a), b * Math.sign(a * beam.radius), +stop];
+    });
+    // Keep the strongest opposing cuts for glass and aperture separately.
+    const sides = [];
+    for (const stop of [0, 1]) for (const sign of [-1, 1]) {
+      let best = [0, 0], reach = 0;
+      for (const [a, b, aperture] of rims) {
+        if (stop !== aperture || b * sign < 1e-6) continue;
+        const edge = a + 0.85 * Math.abs(b);
+        if (edge > reach) { reach = edge; best = [a, b]; }
+      }
+      sides.push(...best);
+    }
+    // Transmission losses on the two additional traversals of the lens.
+    let transmission = 1;
+    for (let k = i + 1; k < j; k++) transmission *= (1 - bare(nIn(k), index(S[k], D))) ** 2;
+    // The beam meets j first. Store cosines in face order.
+    const phase = angles.reverse().map(a => 1 / Math.hypot(1, beam.chief(a) * H / f));
+    return [i, j, transmission, ...phase, ...band(RGB[0]), ...band(RGB[2]), ...sides];
+  });
+  return { ghosts: pick.map(g => { const t = Math.max(...g.tint); return [g.m, g.b, g.k / 0.005, ...g.tint.map(x => x / t)]; }), pupils };
 }
 
 /* ---------- the lens's section, for fxlab/figs.js ---------- */

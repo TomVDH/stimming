@@ -105,7 +105,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
 
   const taps = list(LENS_TAPS, G.Vector2), ghost = list(LENS_GHOSTS, G.Vector4), ghostB = list(LENS_GHOSTS, G.Vector2);
   // The lights that flare by name. Every array follows FlarePack in lens.ts.
-  const pack = flarePack(), kept = new Map(), PACKED = ['key', 'at', 'col', 'amt', 'opt', 'look', 'style', 'cinema', 'rayA', 'rayB', 'rayC', 'starA', 'starB', 'ghostA', 'ghostB'];
+  const pack = flarePack(), kept = new Map(), PACKED = ['key', 'at', 'col', 'amt', 'opt', 'look', 'style', 'cinema', 'rayA', 'rayB', 'rayC', 'starA', 'starB', 'ghostA', 'ghostB', 'ghostBand', 'ghostRim', 'ghostStop'];
   // A stage takes 12 uniform buffers, so every list shares one.
   const bag = list(PACKED.reduce((n, k) => n + pack[k].length / 4, 0), G.Vector4);
   let from = 0;
@@ -122,17 +122,19 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
     });
     return k;
   };
-  // The barrel clips the pupil away from the optical axis.
-  const iris = (t, field, pen, dispersion) => {
+  // Each reflected beam meets different rims on its return trip.
+  const iris = (t, field, pen, i) => {
+    const band = K4.ghostBand.element(i).toVar(), glass = K4.ghostRim.element(i).toVar(), stop = K4.ghostStop.element(i).toVar();
+    const cut = pair => max(length(t.mul(pair.x).add(field.mul(pair.y))), length(t.mul(pair.z).add(field.mul(pair.w))));
+    const clip = max(cut(glass), cut(stop));
+    const soft = pen.mul(max(1, max(max(glass.x, glass.z), max(stop.x, stop.z)))).toVar();
+    const visible = smoothstep(soft.oneMinus(), soft.add(1), clip).oneMinus();
     const half = N('blade').mul(0.5), flat = cos(half).div(cos(mod(atan(t.y, t.x.add(1e-7)), N('blade')).sub(half)));
-    const radius = length(t).div(mix(flat, 1, N('round'))).toVar();
-    const side = dot(t, field).toVar(), clip = length(t.add(field.mul(0.48)));
-    const r = vec3(1, 0, -1).mul(dispersion).mul(side.add(radius.mul(0.18))).add(radius).toVar();
+    const r = vec3(length(t.sub(field.mul(band.x))).div(band.z.add(1)), length(t), length(t.sub(field.mul(band.y))).div(band.w.add(1))).div(mix(flat, 1, N('round'))).toVar();
     const edge = r.sub(0.91).div(pen.add(0.045)).toVar();
     const rim = exp(edge.mul(edge).negate()).mul(float(0.065).div(pen.add(0.045)));
     const pupil = smoothstep(vec3(pen.oneMinus()), vec3(pen.add(1)), r).oneMinus();
-    return pupil.mul(radius.mul(radius).mul(0.26).add(0.15)).add(rim)
-      .mul(smoothstep(float(1.04).sub(pen), pen.add(1.25), clip).oneMinus()).mul(clamp(side.oneMinus(), 0.15, 1.8));
+    return pupil.mul(r.mul(r).mul(0.26).add(0.15)).add(rim).mul(visible);
   };
   // Glass spreads red and blue along the line through the centre.
   const part = (m, ca, k) => m.sub(m.sub(1).mul(ca).mul(k));
@@ -162,10 +164,10 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
     If(N('all').greaterThan(0), () => { c.assign(pic(ghostT, at).rgb); });
     each('ghostN', ({ i }) => {
       const A = K4.ghostA.element(i).toVar(), B = K4.ghostB.element(i).toVar(), j = int(A.w).toVar(), key = K4.key.element(j).toVar();
-      const at2 = key.xy.sub(0.5).mul(Q).toVar(), t = q.sub(at2.mul(B.x)).mul(vec2(N('oval'), 1)).div(B.y).toVar();
-      If(dot(t, t).greaterThan(4), () => { Continue(); });
-      const field = at2.mul(clamp(B.x.sub(1), -1, 1)).toVar();
-      c.addAssign(iris(t, field, B.w, B.z.mul(0.23)).mul(K4.col.element(j).xyz).mul(A.xyz).mul(key.w.mul(KEY_GHOST)));
+      const at2 = key.xy.sub(0.5).mul(Q).toVar(), t = q.sub(at2.mul(B.x)).mul(vec2(B.z, 1)).div(B.y).toVar();
+      If(dot(t, t).greaterThan(6.76), () => { Continue(); });
+      const pen = max(B.w, min(0.5, float(0.5).div(N('glareH').mul(B.y)))).toVar();
+      c.addAssign(iris(t, at2, pen, i).mul(K4.col.element(j).xyz).mul(A.xyz).mul(key.w.mul(KEY_GHOST)));
     });
     for (const i of levels) If(N(`veil${i}`).greaterThan(0), () => { c.addAssign(soft(at, i).mul(N(`veil${i}`))); });
     return vec4(c, 1);
@@ -477,7 +479,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
       dist.value.set(...s.dist);
       wide.value.set(...s.wide);
       set({ lens: s.on ? 1 : 0, distK: s.distK, bend: s.bend, fit: s.fit, mist: s.mist, glareH: gh * diag / 2, asp, oval: s.oval });
-      const used = { key: P.lights, at: P.lights, col: P.lights, amt: P.lights, opt: P.lights, look: P.lights, style: P.lights, cinema: P.lights, rayA: P.rays, rayB: P.rays, rayC: P.rays, starA: P.stars, starB: P.stars, ghostA: P.ghosts, ghostB: P.ghosts };
+      const used = { key: P.lights, at: P.lights, col: P.lights, amt: P.lights, opt: P.lights, look: P.lights, style: P.lights, cinema: P.lights, rayA: P.rays, rayB: P.rays, rayC: P.rays, starA: P.stars, starB: P.stars, ghostA: P.ghosts, ghostB: P.ghosts, ghostBand: P.ghosts, ghostRim: P.ghosts, ghostStop: P.ghosts };
       for (const key of PACKED) for (let i = 0; i < used[key]; i++) K4[key].array[i].fromArray(P[key], i * 4);
       set({
         keys: P.lights, rays: P.rays, stars: P.stars, ghostN: P.ghosts, bare: all ? P.lights : 0, formula: P.formula ? 1 : 0, all: ghosts ? 1 : 0, glow: veiled ? 1 : 0,
