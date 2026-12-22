@@ -42,6 +42,7 @@ The toy opens on an establishing shot: the place from across the road at night, 
 | Sky | The shared sky at 01:30, a dense star field, the galaxy's band rising behind the building, far ranges, a glow of far towns, silent heat lightning |
 | Inside | Painted block walls (sea-green dado under cream, flaking), rust from the pipe brackets, a corrugated ceiling; arches of plain galvanised pipe with spray bars and nozzles; old twin tubes (one stutters, one runs dim, one is dead) and bulbs in wire cages; green motors with belts; small hand-painted signs; the chain in its slot; drain grates; moths at every lit lamp; mist that glows in the lamp light |
 | The car | A rear three-quarter view of a long, low sedan with swept fins, ruby lenses, whitewalls, chrome hubcaps and a cream roof. Paint sets the body and steel dash colour. The dark cabin uses the exterior's surface model for the ivory wheel, chrome and enamel. Hand-drawn sixties numerals glow faintly on the speedometer and odometer. The needle follows the car's speed. Inside: a radio dial, a rear-view mirror and slim pillars. A chrome strip runs down the bonnet to the ornament. Low beams light the lot and the desert; the driver turns them off in the tunnel |
+| Soak | Fans of water hit the windscreen from the cowl up. Thick channels bend the light while thinner patches show the machinery beyond. The first slap on the glass gives way to drumming as the spray reaches the roof. |
 | Suds | White, a touch warm or cool: soft heaped froth with a fine grain, a few clear bubbles of many sizes, lace where it drains. No coloured triple foam: that came decades later |
 | Foam fall | A sheet of lather leaves the slot with a torn edge and holes; under it hang ropes of mixed widths at uneven places, each at its own speed, which swell, pinch and break into clumps lower down. On the glass the clumps land whole, each as the fall's line crosses its middle, in all sizes with torn, lacy rims; while the line is on the glass, thick foam spreads into thin, so the glass fills to white. Tom, 2026-11-22 (`stimming-mnpv`) |
 
@@ -132,7 +133,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 95 | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
-| `src/` | 4331 | The TypeScript source, 31 modules in load order: `src/README.md` |
+| `src/` | 4369 | The TypeScript source, 31 modules in load order: `src/README.md` |
 | `tsconfig.json` | 12 | Strict type check for `src/` |
 <!-- /gen:files -->
 

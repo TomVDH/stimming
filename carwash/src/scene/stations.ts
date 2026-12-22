@@ -413,6 +413,14 @@ vec3 curtain(vec3 E, vec3 D, float tG, float t, float a, vec3 lc, float k, vec3 
   float top = 0.3 + 0.7 * smoothstep(0.0, 2.8, H.y);
   float drops = smoothstep(0.78, 0.95, cwN(vec2(H.x * 60.0, fall * 9.0))) * (1.0 - top);
   vec3 lit = lc * 0.35 + lightAt(H, vec3(0.0, 0.0, -1.0)) * 1.2;
+  if (a < A_FOAM) {
+    float depth = 2.65 - H.y;
+    if (depth < 0.0) return col;
+    float x = abs(fract(H.x * 3.0 + 0.07 * depth * (s1 - 0.5)) - 0.5);
+    float fan = 1.0 - smoothstep(0.01, 0.04 + depth * 0.33, x);
+    float spray = fan * (0.16 + 0.84 * s2) + thread;
+    return mix(col, lit * (0.09 + 0.13 * s1), min(0.85, k * spray));
+  }
   return col * (1.0 - 0.12 * k * top) + lit * (thread * top + drops * 0.2) * k * 0.18;
 }
 // The foam fall: a sheet of lather leaves a slot across the tunnel and tears.
