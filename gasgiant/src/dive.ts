@@ -988,6 +988,12 @@ function render(dt: number) {
   lastKick = kick;
   if (zone === 'deep') {
     march.uPit = b.pit.centre;
+    // Use the pane's Rushing fog settings in the storm's spiral frame.
+    Object.assign(march, rushUniforms(rush));
+    march.uRfFlow = [1, 0, 0];
+    march.uRfTravel = frozen ? 0 : 0.36 * S.tC * TUNE.rushK;
+    march.uRfBank = 0.55 * rush.bank;
+    march.uInflow = 0.125 * fx('fxNear', 1) * TUNE.near;
     march.uCardK = available ? TUNE.cardK : 0;
     march.uRimK = TUNE.rimK;
     march.uFall = frozen || ending.orbit ? 0 : ending.fall;
@@ -1062,7 +1068,8 @@ function render(dt: number) {
     smooth(-224,-239,S.alt)*smooth(-264,-258,S.alt));
   const mist = 0.09 - 0.055 * Math.max(upperAir, passage) + 0.32 * (1 - banks) * inDeck * (1 - 0.8 * opening) + 0.09 * lid + 0.085 * speed;
   const air = smooth(40, 24, S.alt) * smooth(-505, -495, S.alt);
-  const density = fx('fxNear', mist * air * (1 - 0.8 * pitView) * (frozen ? 0.6 : 1)) * TUNE.near;
+  // In the chamber the storm carries the fog, not the pane.
+  const density = fx('fxNear', mist * air * (frozen ? 0.6 : 1)) * TUNE.near * (1 - pitView);
   cabin.uNear = density;
   cabin.uRfPuff = rush.puff * density;
   cabin.uRfDrift = rush.drift * density;
