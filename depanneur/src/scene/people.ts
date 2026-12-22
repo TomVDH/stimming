@@ -11,6 +11,8 @@ export function shopPeople(group: Group, wake: () => void) {
       roughness: .93, alphaTest: .1, transparent: true });
     const mesh = new Mesh(new PlaneGeometry(1.3125, 2.1), material);
     mesh.name = name;
+    // Draw both silhouettes behind the merged transparent panes.
+    mesh.renderOrder = -1;
     // The fog depth pass must not see the transparent rectangle.
     mesh.layers.set(2);
     group.add(mesh);

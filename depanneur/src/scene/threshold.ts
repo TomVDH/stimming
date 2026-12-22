@@ -3,7 +3,7 @@ import { CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry } from 'th
 import { EMPTIES, NEWS } from '../measures.ts';
 import { M, PACKS, box, put } from './kit.ts';
 import { snowCap } from './loft.ts';
-import { mottledGlass, notices, paint, sticker, streetBlade } from './print.ts';
+import { notices, paint, paneGlass, sticker, streetBlade } from './print.ts';
 
 function concrete() {
   const map = paint(768, 192, g => {
@@ -62,7 +62,7 @@ function streetSign(wall: Group, side: boolean) {
   return enamel;
 }
 
-export function threshold(front: Group, side: Group, cut: Group) {
+export function threshold(front: Group, side: Group, cut: Group, glass: MeshStandardMaterial) {
   const paper = notices();
   const { x, z, width, depth } = NEWS, face = z + depth / 2;
   box(front, M.paint, [x - .2, x + .2], [0, .55], [z - .19, z + .19]);
@@ -98,9 +98,8 @@ export function threshold(front: Group, side: Group, cut: Group) {
   }
   box(cut, M.tyre, [-.53, .53], [.3, .314], [.03, .395]);
   for (let x = -.5; x <= .5; x += .032) box(cut, M.black, [x, x + .009], [.314, .32], [.04, .38]);
-  const glass = mottledGlass(true);
-  for (const x of [-.94, .94]) put(cut, new PlaneGeometry(.7, 1.95), glass, x, 1.625, .004);
-  put(cut, new PlaneGeometry(1, 2.26), glass, 0, 1.45, .004);
+  for (const x of [-.94, .94]) put(cut, paneGlass(.7, 1.95, 2, x < 0), glass, x, 1.625, -.003);
+  put(cut, paneGlass(1, 2.26, 2, false), glass, 0, 1.45, -.003);
   for (const x of [-.485, .485]) {
     box(cut, M.iron, [x - .03, x + .03], [.32, 2.59], [-.04, .03]);
     box(cut, M.frame, [x - .023, x + .023], [.34, 2.54], [.03, .044]);
@@ -111,5 +110,5 @@ export function threshold(front: Group, side: Group, cut: Group) {
   box(cut, M.iron, [.32, .44], [1.02, 1.52], [.005, .048]);
   for (const y of [1.08, 1.46]) box(cut, M.steel, [.36, .4], [y - .02, y + .02], [.04, .15]);
   put(cut, new CylinderGeometry(.026, .026, .42, 12), M.frame, .38, 1.27, .14);
-  return { sheets, blades, doorGlass: glass };
+  return { sheets, blades };
 }

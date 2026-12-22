@@ -1,5 +1,5 @@
 // The shop's printed matter, painted once at opening.
-import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace } from 'three/webgpu';
+import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader } from 'three/webgpu';
 import { fitPrint, type Print, type Slot } from '../posters.ts';
 import { live, put } from './kit.ts';
 
@@ -262,37 +262,24 @@ export function advert(g: Group, slot: Slot) {
   };
 }
 
-/** Frost clings to the putty. Old thumbprints cluster round the pull. */
-export function mottledGlass(door: boolean) {
-  const w = door ? 280 : 512, h = 512;
-  const map = paint(w, h, g => {
-    const rand = scatter(door ? 109 : 117);
-    // Each seal chills a narrow strip. Water collects at the sill.
-    for (const [x, y, dx, dy] of [[0, 0, 43, 0], [w, 0, -43, 0], [0, 0, 0, 37], [0, h, 0, -92]]) {
-      const edge = g.createLinearGradient(x, y, x + dx, y + dy);
-      edge.addColorStop(0, '#b9cccf99'); edge.addColorStop(.42, '#91aaae34'); edge.addColorStop(1, '#779da000');
-      g.fillStyle = edge; g.fillRect(0, 0, w, h);
-    }
-    for (let i = 0; i < 5800; i++) {
-      const x = rand() * w, y = rand() * h;
-      const rim = Math.min(x, w - x, y, (h - y) * .46);
-      if (rim > 60 * rand() && rand() > .03) continue;
-      const r = .4 + rand() ** 3 * 1.6, run = rand() ** 9 * 26;
-      if (run > 2) { g.fillStyle = '#92afbc31'; g.fillRect(x - r * .6, y - run, r * 1.2, run); }
-      g.fillStyle = `rgba(222,235,238,${rand() * .4})`;
-      g.beginPath(); g.ellipse(x, y, r, r * 1.4, 0, 0, Math.PI * 2); g.fill();
-    }
-    if (door) for (let i = 0; i < 12; i++) {
-      g.save(); g.translate(200 + rand() * 55, 222 + rand() * 98); g.rotate(rand() - .5);
-      g.strokeStyle = '#eee6cf27';
-      for (let r = 2; r <= 8; r += 2) {
-        g.beginPath(); g.ellipse(0, 0, r * .63, r, 0, .2, 5); g.stroke();
-      }
-      g.restore();
-    }
-  });
-  return new MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .36,
-    emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
+/** The inside film shares one Wet pane bake across both streets. */
+export function mottledGlass(wake: () => void) {
+  const map = new TextureLoader().load('./panes.webp', () => { glass.visible = true; wake(); });
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const glass = new MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .36,
+    emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0, visible: false });
+  return glass;
+}
+
+/** The door takes the last half-width tile. */
+export function paneGlass(w: number, h: number, tile: 0 | 1 | 2, mirror: boolean) {
+  const plane = new PlaneGeometry(w, h), uv = plane.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    const u = mirror ? 1 - uv.getX(i) : uv.getX(i);
+    uv.setX(i, (tile + u * (tile === 2 ? .5 : 1)) / 2.5);
+  }
+  return plane;
 }
 
 export function notices() {

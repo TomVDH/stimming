@@ -7,7 +7,7 @@ import { BEAMS, CASTS, DOOR_PANE, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, ind
 import { QUARTIER, type Print } from '../posters.ts';
 import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
 import { snowCap } from './loft.ts';
-import { advert, fascia, mottledGlass, ouvert, transom } from './print.ts';
+import { advert, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
 import { stock } from './stock.ts';
 import { threshold } from './threshold.ts';
 import { doorDecals } from './decals.ts';
@@ -80,7 +80,7 @@ export function createShop(wake: () => void): Shop {
   // The tubes light these; the sign lights those.
   const byTubes: (RectAreaLight | SpotLight)[] = [], bySign: RectAreaLight[] = [];
   const signs = canopy(g, front, cut, side), papers: ReturnType<typeof advert>[] = [];
-  const glass = mottledGlass(false);
+  const glass = mottledGlass(wake);
   let open = true, cold = true;
 
   /** The glass front on one street, from x0 to x1. */
@@ -100,7 +100,7 @@ export function createShop(wake: () => void): Shop {
     }
     for (const y of [.71, 2.707]) box(f, M.trim, [a, b], [y - .034, y + .034], [-.12, .022]);
     for (const x of [(a + mid) / 2, (mid + b) / 2]) {
-      put(f, new PlaneGeometry((b - a) / 2, 2.05), glass, x, 1.725, 0);
+      put(f, paneGlass((b - a) / 2, 2.05, x < mid ? 0 : 1, f === side), glass, x, 1.725, -.003);
     }
     for (const slot of pane.sheets) papers.push(advert(f, slot));
     for (let x = a; x < b; x += .24) box(f, M.iron, [x, x + .01], [.06, .63], [0, .015]);
@@ -129,7 +129,7 @@ export function createShop(wake: () => void): Shop {
   box(cut, M.green, [-w, -0.55], [0, 0.65], [-0.2, 0]);
   box(cut, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
   box(cut, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
-  const { sheets, blades, doorGlass } = threshold(front, side, cut);
+  const { sheets, blades } = threshold(front, side, cut, glass);
   sheets.push(doorDecals(cut, wake));
   for (const slot of DOOR_PANE.sheets) papers.push(advert(cut, slot));
   const sheet = new Image();
@@ -191,7 +191,7 @@ export function createShop(wake: () => void): Shop {
     M.fridge.color.copy(led).multiplyScalar(cold ? k : 0);
     fridge.color.setScalar(cold ? 1.8 * k : .009);
     // Only the ceiling tubes backlight the condensation.
-    glass.emissiveIntensity = doorGlass.emissiveIntensity = .32 * k * TUBES.value;
+    glass.emissiveIntensity = .32 * k * TUBES.value;
     for (const m of [...sheets, labels]) m.emissiveIntensity = .44 * k * TUBES.value;
     for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
