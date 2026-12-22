@@ -110,7 +110,7 @@ The walls, window recesses and chimney take their brick courses from the merged 
 
 Icicles grow in separate runs along the outer lip of the cornices. The crystals use the shared precipitation field. They sit on the actual car blankets and roof edges. Patches on the walk read the four snow cells under each site. Digging or piling snow hides their glints until the snow recovers. Wind lifts some crystals down the street without taking snow from the shovel grid. Reduced motion keeps them still.
 
-The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. The sky, lamps and shop windows light them. The falling flakes keep their own pass.
+The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. Facets catch cool sky light, warm lamps and shop light. In wide views the projected radius has a floor so the frame blend keeps the glints. The falling flakes keep their own pass.
 
 One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. Film and the flakes follow the camera's focus distance. The flake boxes follow the eye, but the flakes stay in world space. Four shadow maps: the shop's three beams and the street lamp.
 
