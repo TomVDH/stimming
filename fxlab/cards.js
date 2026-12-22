@@ -11,6 +11,8 @@
 // load            imports the card's file; absent, the shared shader in bench.js draws it.
 // loadFor         the calls that load is for; bench.js draws the rest.
 // key             cards with one key share one canvas.
+// share           copies a card's shared settings to its partner before leaving.
+// gallery         a visual preset picker, built with the sheet's controls.
 // stage           the name of a scene with a canvas of its own, from the values; '' is the card's plain scene.
 // fallback        the values that pick the plain scene when that one does not load; fallbackName names it.
 // needs           what the note names when the browser cannot run the card.
@@ -39,6 +41,8 @@ import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES, PHOTON_VIEWS } from '../shared/devrows.js';
 import { BODY_NAMES, FILM_FX, PHOTO_FROM, filmIdle, filmTrail } from '../shared/film.js';
 import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js';
+import { FIRST, shareShot } from './flarelooks.js';
+import { flareGallery } from './flaregallery.js';
 import { LENSES } from '../shared/lens.js';
 import { operatorCard } from './operatorcard.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
@@ -85,10 +89,7 @@ const ON_ALBEDO = 0, ON_CHART = 1, ON_DOCK = 2;
 const ALBEDO_HOUR = ALBEDO_KNOBS.find(k => k[0] === 'hour')[5], DOCK_HOUR = 21;
 /** Film and Lens open after dusk, on the same terrace lamp. */
 const LENS_HOUR = 19.2;
-const GHOST_REST = { ghostSize: 1, ghostGap: 1, ghostCa: 0, ghostBack: 1 };
-const KEY_LIGHT = { star: 1, veil: 0.48, streak: 0.18, streakTint: 0.9, ghost: 1, ghostSize: 0.7, ghostGap: 1.5, ghostCa: 0.6, ghostBack: 0.65, ring: 0 };
-const ANAMORPHIC = { ...GHOST_REST, star: 0, veil: 0.4, streak: 0.5, ghost: 0.4, ghostBack: 0, streakTint: 0.85, warmth: 0.3, ring: 0 };
-const TERRACE = { flare: 1, ...KEY_LIGHT, coatNm: 350, hour: LENS_HOUR };
+const TERRACE = { ...FIRST, hour: LENS_HOUR, sel: 0, looks: {} };
 /** A card that opens on Albedo, and on the dockyard when Albedo does not load. @param {string} by The scene knob. */
 const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'Albedo' : ''), fallback: { [by]: ON_DOCK, hour: DOCK_HOUR }, fallbackName: 'Dockyard' });
 const ALBEDO_VIEWS = ['Wide', 'Medium', 'Close'];
@@ -149,13 +150,6 @@ const flip = (v, k, name, tip) => [name, !!v[k], { [k]: !v[k] }, tip];
 // A fifth item names the knob whose place in the panel the row takes.
 const LENS_TIPS = ['No lens: rectilinear and free of aberrations.', ...LENSES.map(l => `f/${l.fno}, ${l.blades} blades. ${l.patent}.`)];
 const SPIKE_TIPS = ['The aperture\u2019s blades. An odd count gives two spikes a blade.', 'Filter with two sets of grooves: 4 points.', 'Filter with three sets of grooves: 6 points.', 'Filter with four sets of grooves: 8 points.', 'The vanes of a reflecting telescope: 4 points.', 'Segmented hexagonal mirror: 6 long points and 2 short.', 'Two layers of sheer cloth: a cross for each, in spectral orders, as in Moire veils.'];
-const FLARE_TIPS = [
-  'Every highlight in the frame flares. Ghosts are ray-traced through the lens.',
-  'Only the lights the toy names flare. Ghosts are ray-traced through the lens and take the shape of the aperture.',
-  'A formula at each light the toy names: veil, cool three-band streak, orange ghosts. flFlare() in shared/flare.js.',
-  'A formula at each light the toy names: bright core, thin streak, soft ghosts. flBuoy() in shared/flare.js.',
-  'The flare of Moire veils at each light the toy names: light through two layers of woven mesh. Diffraction spikes sets its intensity.',
-];
 const BODY_TIPS = ['Display image, no recording medium.', 'Photochemical film: tone curve, granularity, halation.', 'Digital sensor: shot noise, read noise, ISO, readout.'];
 const FILM_CHIPS = (v, hour = ALBEDO_HOUR) => [
   ['Scene', 'What the camera films.', [pick(v, 'subject', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { call: 'sweep', sel: 0, hour }), pick(v, 'subject', ON_CHART, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' }), pick(v, 'subject', ON_DOCK, 'Dockyard', 'A lit night scene with moving highlights.', { call: 'sweep', sel: 0, hour: DOCK_HOUR })]],
@@ -165,14 +159,22 @@ const FILM_CHIPS = (v, hour = ALBEDO_HOUR) => [
   ] : []),
 ];
 // The keys that one light may hold for itself, and the light that the group edits: 0 is all of them.
-const OWN = new Set(FLARE_KEYS);
+const OWN = new Set([...FLARE_KEYS, 'beforeOff']);
 /** The card's values as the picked light has them. A write goes to that light alone. */
 const lightView = v => new Proxy(v, {
-  get: (t, k) => (t.sel && OWN.has(k) ? t.looks?.[t.sel]?.[k] ?? t[k] : t[k]),
+  get: (t, k) => {
+    if (!t.sel || !OWN.has(k)) return t[k];
+    const own = t.looks?.[t.sel];
+    if (!own) return t[k];
+    return k === 'flare' ? own.flare || 1 : own[k];
+  },
   set(t, k, x) {
-    // A new object for each change: the renderer keeps a flare by its object.
-    if (t.sel && OWN.has(k)) t.looks = { ...t.looks, [t.sel]: { ...t.looks?.[t.sel], [k]: x } };
-    else t[k] = x;
+    if (t.sel && OWN.has(k)) {
+      // Freeze the inherited style on the first edit.
+      const own = t.looks?.[t.sel] ?? Object.fromEntries([...OWN].map(key => [key, t[key]]));
+      // The renderer caches each light by object identity.
+      t.looks = { ...t.looks, [t.sel]: { ...own, [k]: x } };
+    } else t[k] = x;
     return true;
   },
 });
@@ -182,10 +184,16 @@ const LENS_CHIPS = v => {
   delete rest[v.sel];
   return [
     ...FILM_CHIPS(v, LENS_HOUR),
-    ['Flare of', 'Which light source the settings below belong to. All is the default; a light with settings of its own keeps them. A click on a light in the picture picks it.',
-      ['All', ...CHART_NAMES].map((n, i) => [n, v.sel === i, { sel: i, ...(i && { [CHART_LIT[i - 1]]: 1 }) }, i ? `${i < 4 ? `Light ${n}` : 'Rotor lamp'}: ${v.looks?.[i] ? 'has settings of its own' : 'follows All'}.` : 'Every light source with no settings of its own.']), 'flare'],
-    ...(own ? [[v.sel < 4 ? `Light ${v.sel}` : 'Rotor', 'This light has flare settings of its own.', [['Follow All', false, { looks: rest }, 'Removes this light\u2019s own settings.']], 'flare']] : []),
+    ['Edit flare for', 'Select a chart light here or in the picture. A dot marks a light with its own settings.',
+      ['All', ...CHART_NAMES].map((n, i) => [n + (v.looks?.[i] ? ' ·' : ''), v.sel === i, { sel: i, ...(i && { [CHART_LIT[i - 1]]: 1 }) }, i ? `${i < 4 ? `Light ${n}` : 'Rotor lamp'}: ${v.looks?.[i] ? 'has settings of its own' : 'follows All'}.` : 'Every light source with no settings of its own.'])],
+    ...(own ? [[v.sel < 4 ? `Light ${v.sel}` : 'Rotor', 'This light has flare settings of its own.', [['Follow All', false, { looks: rest }, 'Removes this light\u2019s own settings.']]]] : []),
   ];
+};
+const MODEL = v => {
+  const model = v.flare === 4 ? 1 : v.flare;
+  const tips = ['Reflections follow the lens surfaces.', 'A soft wash, broad streak and warm reflections.', 'A narrow line with optional parallel echoes and oval reflections.'];
+  return ['Optical model', 'How the lens draws the streak, glow and reflections. Keeps your amounts and diffraction spikes.',
+    ['Traced', 'Spherical', 'Anamorphic'].map((n, i) => [n, model === i + 1, { flare: i + 1, ...(v.flare === 4 && { spikes: 6 }) }, tips[i]]), 'flare'];
 };
 /** A number with its sign. */
 const signed = (x, d) => `${x > 0 ? '+' : x < 0 ? '\u2212' : ''}${Math.abs(x).toFixed(d)}`;
@@ -234,7 +242,9 @@ const backendRead = (_v, { live, inst }) => [
 const FILMED = {
   ...onAlbedo('subject'), load: v => (v.subject === ON_ALBEDO ? import('./albedobench.js').then(m => m.filmed) : import('./filmbench.js')), key: 'film', needs: 'WebGL2', dragsKnobs: v => v.subject === ON_CHART || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
   looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
-  sheet: true, chips: FILM_CHIPS,
+  sheet: true, chips: LENS_CHIPS, edit: lightView, start: TERRACE,
+  gallery: ui => flareGallery({ ...ui, tips: SPIKE_TIPS }),
+  share: (id, values) => shareShot(values[id], values[id === 'lens' ? 'film' : 'lens']),
   callLabel: 'Camera', calls: [['sweep', 'Sweep'], ['pan', 'Pan'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Locked'], ['hand', 'Manual']],
   callTips: {
     sweep: 'Pan and track with ease in and out.', pan: 'Pan at constant angular speed: judder test.', track: 'Lateral tracking at constant speed.',
@@ -289,20 +299,12 @@ export const BENCH = {
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',
     family: 'light', read: lensRead,
-    start: { ...TERRACE, sel: 0, looks: {} },
-    chips: LENS_CHIPS, edit: lightView, ownKeys: OWN,
-    hide: (k, v) => offScene(k, v) || v.sel > 0 && k.startsWith('coat') || lensIdle(k, v), figs: LENS_FIGS,
+    ownKeys: OWN,
+    chips: v => [...LENS_CHIPS(v), ...(v.flare ? [MODEL(v)] : [])],
+    hide: (k, v) => k === 'flare' || offScene(k, v) || v.sel > 0 && k.startsWith('coat') || lensIdle(k, v), figs: LENS_FIGS,
     rehide: ['veil', 'streak', 'ring', 'ghost', 'star', 'smudge', 'coatNm', 'stop', 'twistK'],
-    // A flare type starts from its own numbers, and each sets every amount: none stays behind from the last.
-    loads: {
-      flare: {
-        0: { ...GHOST_REST, star: 0, veil: 0.15, streak: 0.15, ghost: 1, streakTint: 1, ring: 0 }, 1: KEY_LIGHT,
-        2: { ...GHOST_REST, star: 0, veil: 0.4, streak: 0.6, ghost: 0.6, streakTint: 0, ring: 0 }, 3: ANAMORPHIC,
-        4: { ...GHOST_REST, star: 1, veil: 0.4, streak: 0, ghost: 0, ring: 0 },
-      },
-    },
     names: { ...LENS_FX.names, ...FILMED_NAMES, kind: ['Point', 'Disc', 'Strip', 'Pair'] },
-    nameTips: { lens: LENS_TIPS, flare: FLARE_TIPS, spikes: SPIKE_TIPS },
+    nameTips: { lens: LENS_TIPS, spikes: SPIKE_TIPS },
     units: { lensK: [1, '\u00d7', 2], size: [1, '\u00d7', 2], streakLen: [1, '\u00d7', 2], streakW: [1, '\u00d7', 2], streakTint: [100, '%', 0],
       ghostSize: [1, '\u00d7', 2], ghostGap: [1, '\u00d7', 2], ghostCa: [100, '%', 0], ghostBack: [100, '%', 0], coatVar: [1, ' nm', 0], coatSat: [100, '%', 0],
       spikeLen: [1, '\u00d7', 2], spikeTurn: [1, '\u00b0', 0], spikeCa: [100, '%', 0], spikeTwist: [1, '\u00b0', 1], spikeW: [1, '\u00d7', 2], spikeGap: [1, '\u00d7', 2], twistLen: [1, '\u00d7', 2], twistGap: [1, '\u00d7', 2], twistCa: [100, '%', 0], dirtScale: [1, '\u00d7', 2], dirtArea: [1, '\u00d7', 2], ...FILMED_UNITS },
@@ -378,12 +380,6 @@ export const BENCH = {
   // The panel shows only the knobs that the medium uses.
   film: { ...FILMED, name: 'Film', file: 'film.js',
     family: 'film', read: filmRead,
-    start: TERRACE,
-    chips: v => [...FILM_CHIPS(v, LENS_HOUR), ['Lens flare', 'Light through the lens before exposure. Tune each reflection on the Lens card.', [
-      pick(v, 'flare', 0, 'Off', 'No lens flare.', { star: 0, veil: 0, streak: 0, ghost: 0, ring: 0 }),
-      pick(v, 'flare', 1, 'Key light', FLARE_TIPS[1], KEY_LIGHT),
-      pick(v, 'flare', 3, 'Anamorphic', FLARE_TIPS[3], ANAMORPHIC),
-    ]]],
     hide: (k, v) => offScene(k, v) || filmIdle(k, v), figs: FILM_FIGS, modes: FILM_MODES,
     names: { ...FILM_FX.names, ...FILMED_NAMES },
     nameTips: { body: BODY_TIPS, stock: STOCKS.map(x => x.hint), gauge: GAUGES.map(x => x.hint), sensor: SENSORS.map(x => x.hint) },

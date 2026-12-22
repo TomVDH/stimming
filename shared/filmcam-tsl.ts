@@ -105,7 +105,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
 
   const taps = list(LENS_TAPS, G.Vector2), ghost = list(LENS_GHOSTS, G.Vector4), ghostB = list(LENS_GHOSTS, G.Vector2);
   // The lights that flare by name. Every array follows FlarePack in lens.ts.
-  const pack = flarePack(), kept = new Map(), PACKED = ['key', 'at', 'col', 'amt', 'opt', 'look', 'style', 'rayA', 'rayB', 'rayC', 'starA', 'starB', 'ghostA', 'ghostB'];
+  const pack = flarePack(), kept = new Map(), PACKED = ['key', 'at', 'col', 'amt', 'opt', 'look', 'style', 'cinema', 'rayA', 'rayB', 'rayC', 'starA', 'starB', 'ghostA', 'ghostB'];
   // A stage takes 12 uniform buffers, so every list shares one.
   const bag = list(PACKED.reduce((n, k) => n + pack[k].length / 4, 0), G.Vector4);
   let from = 0;
@@ -376,7 +376,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
             add.addAssign(col.xyz.mul(K.w).mul(F.ring(d.div(A.w)).mul(amt.w).add(veil.mul(amt.x))));
             Continue();
           });
-          const one = F.lens(at, K.xy, asp, col.xyz, A.w, amt.xyz, vec4(A.xyz, opt.w), vec4(opt.xyz, 0), 0, K4.look.element(i), vec4(col.w, st.x, 0.5, st.y), vec4(st.z, 0, 48, 0));
+          const one = F.lens(at, K.xy, asp, col.xyz, A.w, amt.xyz, vec4(A.xyz, opt.w), vec4(opt.xyz, 0), 0, K4.look.element(i), vec4(col.w, st.x, 0.5, st.y), vec4(st.z, 0, 48, 0), K4.cinema.element(i).xy);
           const all = one.add(col.xyz.mul(F.ring(F.offset(at, K.xy, asp, A.w))).mul(amt.w)).mul(K.w).toVar();
           If(col.w.lessThan(0.5), () => { over.addAssign(all); }).Else(() => { add.addAssign(all); });
         });
@@ -477,7 +477,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
       dist.value.set(...s.dist);
       wide.value.set(...s.wide);
       set({ lens: s.on ? 1 : 0, distK: s.distK, bend: s.bend, fit: s.fit, mist: s.mist, glareH: gh * diag / 2, asp, oval: s.oval });
-      const used = { key: P.lights, at: P.lights, col: P.lights, amt: P.lights, opt: P.lights, look: P.lights, style: P.lights, rayA: P.rays, rayB: P.rays, rayC: P.rays, starA: P.stars, starB: P.stars, ghostA: P.ghosts, ghostB: P.ghosts };
+      const used = { key: P.lights, at: P.lights, col: P.lights, amt: P.lights, opt: P.lights, look: P.lights, style: P.lights, cinema: P.lights, rayA: P.rays, rayB: P.rays, rayC: P.rays, starA: P.stars, starB: P.stars, ghostA: P.ghosts, ghostB: P.ghosts };
       for (const key of PACKED) for (let i = 0; i < used[key]; i++) K4[key].array[i].fromArray(P[key], i * 4);
       set({
         keys: P.lights, rays: P.rays, stars: P.stars, ghostN: P.ghosts, bare: all ? P.lights : 0, formula: P.formula ? 1 : 0, all: ghosts ? 1 : 0, glow: veiled ? 1 : 0,

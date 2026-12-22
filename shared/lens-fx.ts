@@ -56,6 +56,8 @@ export type LensLook = {
   size: number;
   /** The streak's length and width, its anamorphic blue, and Anamorphic's warmth. */
   streakLen: number; streakW: number; streakTint: number; warmth: number;
+  /** Anamorphic glass: a pair of secondary lines and the height of its reflections. */
+  streakEcho: number; ghostOval: number;
   /** 0 bare glass, 1 a single coat, 2 many coats. */
   coat: number;
   /** The coat's thickness in nm, 0 for the lens's own; its spread from surface to surface; its colour. */
@@ -78,13 +80,13 @@ export type LensLook = {
 /** The keys that one light may hold for itself. The rest belong to the glass. */
 export const FLARE_KEYS = [
   'flare', 'star', 'spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'spikeTwist', 'twistK', 'twistLen', 'twistCa', 'twistGap',
-  'streak', 'streakLen', 'streakW', 'streakTint', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostGap', 'ghostCa', 'ghostBack', 'ring', 'size',
+  'streak', 'streakLen', 'streakW', 'streakTint', 'streakEcho', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostOval', 'ghostGap', 'ghostCa', 'ghostBack', 'ring', 'size',
 ] as const satisfies readonly (keyof LensLook)[];
 export type FlareLook = Pick<LensLook, (typeof FLARE_KEYS)[number]>;
 export const LENS_OFF: Readonly<LensLook> = {
   lens: 0, lensK: 1, stop: 0, blades: 0, bend: 0, vig: 0, swirl: 0,
   flare: 0, veil: 0, streak: 0, ring: 0, ghost: 0, size: 1, streakLen: 1, streakW: 1, streakTint: 1, warmth: 0,
-  coat: 1, coatNm: 0, coatVar: 60, coatSat: 1, ghostSize: 1, ghostGap: 1, ghostCa: 0, ghostBack: 1,
+  coat: 1, coatNm: 0, coatVar: 60, coatSat: 1, ghostSize: 1, ghostGap: 1, ghostCa: 0, ghostBack: 1, streakEcho: 0, ghostOval: 1,
   star: 0, spikes: 0, spikeLen: 1, spikeW: 1, spikeTurn: 0, spikeCa: 1, spikeGap: 1, spikeTwist: 1.2, twistK: 1, twistLen: 1, twistCa: 1, twistGap: 1,
   mist: 0, smudge: 0, dirtScale: 1, dirtArea: 1, dirtSoft: 0, dirtCut: 1,
 };
@@ -100,6 +102,7 @@ export const LENS_RANGE: Readonly<Record<keyof LensLook, readonly [number, numbe
   lens: [0, LENS_NAMES.length - 1], lensK: [0, 3], stop: [0, 7], blades: [0, 12], bend: [-1, 1], vig: [0, 1], swirl: [0, 1],
   flare: [0, FLARE_NAMES.length - 1], veil: [0, 3], streak: [0, 2], ring: [0, 1], ghost: [0, 2], size: [0.1, 3],
   streakLen: [0.2, 4], streakW: [0.3, 4], streakTint: [0, 1], warmth: [-1, 1],
+  streakEcho: [0, 1], ghostOval: [0.5, 3],
   coat: [0, COAT_NAMES.length - 1], coatNm: [0, 600], coatVar: [0, 300], coatSat: [0, 1],
   ghostSize: [0.2, 3], ghostGap: [0, 2.5], ghostCa: [0, 1], ghostBack: [0, 1],
   star: [0, 2], spikes: [0, SPIKE_NAMES.length - 1], spikeLen: [0.2, 3], spikeW: [0.3, 6], spikeTurn: [-90, 90], spikeCa: [0, 1], spikeGap: [0.2, 3], spikeTwist: [-45, 45], twistK: [0, 2], twistLen: [0.2, 3], twistCa: [0, 1], twistGap: [0.2, 3],
@@ -140,6 +143,8 @@ export function lensIdle(k: string, v: Record<string, number>): boolean {
     // Anamorphic sizes its core alone.
     case 'size': return !named || !(v.veil > 0 || v.ring > 0 || v.flare === 2 && (v.streak > 0 || v.ghost > 0));
     case 'warmth': return v.flare !== 3 || !(v.streak > 0 || v.ghost > 0);
+    case 'streakEcho': return v.flare !== 3 || !(v.streak > 0);
+    case 'ghostOval': return v.flare !== 3 || !ghosts;
     case 'streakLen': case 'streakTint': return !(v.streak > 0);
     // A highlight draws its own width.
     case 'streakW': return !named || !(v.streak > 0);
@@ -190,10 +195,12 @@ export const LENS_FX = {
     ['streakLen', 'Streak length', ...r('streakLen'), 0.05, D.streakLen, '1 is the flare type\u2019s own.'],
     ['streakW', 'Streak width', ...r('streakW'), 0.05, D.streakW, '1 is the flare type\u2019s own.'],
     ['streakTint', 'Anamorphic tint', ...r('streakTint'), 0.01, D.streakTint, 'Tints the streak from the light\u2019s colour to anamorphic blue.'],
+    ['streakEcho', 'Streak echoes', ...r('streakEcho'), 0.01, D.streakEcho, 'Two fainter reflections above and below the main streak.'],
     ['warmth', 'Temperature', ...r('warmth'), 0.01, D.warmth, 'Streak and ghost colour: positive is orange, negative is cream.'],
     ['veil', 'Veiling glare', ...r('veil'), 0.01, D.veil, 'Scattered light round the source. Anamorphic draws it as a bright core.'],
     ['ghost', 'Ghosting', ...r('ghost'), 0.01, D.ghost, 'Internal reflections between lens surfaces.'],
     ['ghostSize', 'Ghost size', ...r('ghostSize'), 0.05, D.ghostSize, 'Scale of each ghost.'],
+    ['ghostOval', 'Ghost aspect', ...r('ghostOval'), 0.05, D.ghostOval, 'Height relative to width. At 1 the reflections are round.'],
     ['ghostGap', 'Ghost spacing', ...r('ghostGap'), 0.05, D.ghostGap, 'Distance of the ghosts from the source along the line through the frame centre.'],
     ['ghostCa', 'Ghost dispersion', ...r('ghostCa'), 0.01, D.ghostCa, 'Spectral separation of the ghosts along that line.'],
     ['ghostBack', 'Rear ghosts', ...r('ghostBack'), 0.05, D.ghostBack, 'Intensity of the ghosts beyond the source, away from the frame centre.'],
@@ -214,7 +221,7 @@ export const LENS_FX = {
   sections: [
     ['Lens flare', [
       'flare', 'star', 'spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'twistK', 'spikeTwist', 'twistLen', 'twistCa', 'twistGap',
-      'streak', 'streakLen', 'streakW', 'streakTint', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostGap', 'ghostCa', 'ghostBack', 'coat', 'coatNm', 'coatVar', 'coatSat', 'ring', 'size',
+      'streak', 'streakLen', 'streakW', 'streakTint', 'streakEcho', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostOval', 'ghostGap', 'ghostCa', 'ghostBack', 'coat', 'coatNm', 'coatVar', 'coatSat', 'ring', 'size',
     ]],
     ['Glass', ['lens', 'lensK', 'stop', 'blades', 'bend', 'vig', 'swirl', 'split']],
     ['Diffusion and dirt', ['mist', 'smudge', 'dirtScale', 'dirtArea', 'dirtSoft', 'dirtCut', 'dirt']],
@@ -222,8 +229,8 @@ export const LENS_FX = {
   // Each amount stays in view; its own settings stand under it.
   parts: {
     star: ['spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'twistK', 'spikeTwist', 'twistLen', 'twistCa', 'twistGap'],
-    streak: ['streakLen', 'streakW', 'streakTint', 'warmth'],
-    ghost: ['ghostSize', 'ghostGap', 'ghostCa', 'ghostBack'],
+    streak: ['streakLen', 'streakW', 'streakTint', 'streakEcho', 'warmth'],
+    ghost: ['ghostSize', 'ghostOval', 'ghostGap', 'ghostCa', 'ghostBack'],
     coat: ['coatNm', 'coatVar', 'coatSat'],
     smudge: ['dirtScale', 'dirtArea', 'dirtSoft', 'dirtCut'],
     lens: ['lensK', 'stop', 'blades'],

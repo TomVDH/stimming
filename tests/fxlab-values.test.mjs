@@ -3,24 +3,78 @@ import assert from 'node:assert/strict';
 import { BENCH } from '../fxlab/cards.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
-import { lensLook, lensOn } from '../shared/lens-fx.js';
+import { FLARE_KEYS, LENS_RANGE, lensLook, lensOn } from '../shared/lens-fx.js';
+import { lensShot } from '../shared/lens.js';
+import { ORIGINALS, STYLES, TOYS, rayPick, toggleFlare } from '../fxlab/flarelooks.js';
 import { defaultValues, sidesOf, sideValues, startValues, toyPatch } from '../fxlab/values.js';
 
 const audit = (id, values) => ({ users: [{ id, name: id }], sites: [{ id, values }] });
 
-test('Film previews the Lens flare on the same scene and can switch it off completely', () => {
-  const v = startValues('film'), lens = startValues('lens');
-  const pick = n => Object.assign(v, BENCH.film.chips(v).find(([k]) => k === 'Lens flare')[2].find(([label]) => label === n)[2]);
-  assert.equal(v.hour, lens.hour);
-  assert.deepEqual(lensLook(v), lensLook(lens));
-  pick('Anamorphic');
-  assert.equal(v.star, 0);
-  assert.ok(v.streak > 0);
-  pick('Off');
-  assert.equal(lensOn(lensLook(v)), false);
-  pick('Key light');
+test('each gallery style stands alone and stays inside the Lens controls', () => {
+  const seen = new Set();
+  for (const { name, values } of STYLES) {
+    assert.deepEqual(Object.keys(values).sort(), [...FLARE_KEYS].sort(), name);
+    for (const [k, x] of Object.entries(values)) {
+      const [lo, hi] = LENS_RANGE[k];
+      assert.ok(x >= lo && x <= hi, `${name}: ${k} ${x}`);
+    }
+    assert.ok(lensOn(lensLook(values)), name);
+    const id = JSON.stringify(lensLook(values));
+    assert.ok(!seen.has(id), `duplicate style: ${name}`);
+    seen.add(id);
+  }
+});
+
+test('toy gains survive Lens calibration and distinct calls stay separate', () => {
+  const calls = TOYS.Sunlight.filter(s => s.name === 'Calaeno').concat(TOYS.Flight.filter(s => s.name === 'Calaeno'));
+  const flares = calls.map(s => lensShot(lensLook(s.values), 1.6).flare);
+  assert.deepEqual(flares.map(f => f.size), [1, 0.22, 0.11]);
+  assert.deepEqual(flares[0].k, [0.2, 0, 0.35]);
+  assert.deepEqual(flares[1].k, [0.3, 0, 0.12]);
+  assert.deepEqual(lensShot(lensLook(TOYS['Night lights'][0].values), 1.6).flare.k, [0.05, 0.05, 0.02]);
+});
+
+test('editing just the rays on one light keeps its streak when All changes', () => {
+  const lens = startValues('lens'), picked = BENCH.lens.edit(lens);
+  Object.assign(lens, ORIGINALS['Cinema anamorphic'][0].values, { sel: 1 });
+  Object.assign(picked, rayPick(picked, 3));
+  const one = lensLook(picked);
+  Object.assign(lens, ORIGINALS['Photographic glass'][1].values);
+  assert.deepEqual(lensLook(picked), one);
+  assert.equal(picked.spikes, 2);
+  assert.equal(picked.streakEcho, 0.35);
+  assert.equal(lens.streak, 0);
+});
+
+test('Film and Lens carry a tuned flare, per-light overrides and the shot, independently of the medium', () => {
+  const film = startValues('film'), lens = startValues('lens'), all = { film, lens };
+  assert.equal(film.hour, lens.hour);
+  assert.deepEqual(lensLook(film), lensLook(lens));
+  Object.assign(film, { body: 2, iso: 5, subject: 1, sel: 2, on2: 1, x2: 0.3 });
+  const pick = BENCH.film.edit(film), cobalt = ORIGINALS['Cinema anamorphic'][0].values;
+  Object.assign(pick, cobalt);
+  BENCH.film.share('film', all);
+  assert.equal(lens.sel, 2);
+  assert.equal(lens.x2, 0.3);
+  assert.equal(lens.body, undefined);
+  const v = BENCH.lens.edit(lens);
+  Object.assign(v, rayPick(v, 4));
+  assert.equal(v.spikes, 3);
   assert.ok(v.star > 0);
-  for (const key of ['ghost', 'ghostGap', 'ghostSize', 'veil', 'streakTint']) assert.equal(v[key], lens[key]);
+  assert.equal(v.streakEcho, cobalt.streakEcho);
+  assert.equal(v.ghostOval, cobalt.ghostOval);
+  assert.equal(lens.flare, 1);
+  const tuned = lensLook(v);
+  Object.assign(v, toggleFlare(v));
+  assert.equal(lensOn(lensLook(v)), false);
+  BENCH.lens.share('lens', all);
+  Object.assign(pick, toggleFlare(pick));
+  assert.deepEqual(lensLook(pick), tuned);
+  assert.equal(film.body, 2);
+  assert.equal(film.iso, 5);
+  const follow = BENCH.film.chips(pick).find(r => r[2][0][0] === 'Follow All');
+  Object.assign(pick, follow[2][0][2]);
+  assert.deepEqual(lensLook(pick), lensLook(film));
 });
 
 test('the module default keeps the lab\'s scene and resets the module\'s knobs', () => {

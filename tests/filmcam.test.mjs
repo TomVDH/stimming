@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GAUGE_NAMES, PHOTO_FROM, SENSOR_NAMES, SENSOR_ROWS, STOCK_NAMES, STOCK_SLIDE, filmLook, filmMedium } from '../shared/film.js';
+import { GAUGE_NAMES, PHOTO_FROM, SENSOR_NAMES, SENSOR_ROWS, STOCK_NAMES, STOCK_SLIDE, filmLook, filmMedium, filmRig } from '../shared/film.js';
 import { FLARE_KEYS, LENS_LIGHTS, LENS_NAMES, lensLook } from '../shared/lens-fx.js';
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, TILE_N, bodyShot, density, filmDust, noiseTile, readNoise, sensorNoise, toneCurve } from '../shared/stock.js';
 import { STAR_H, STAR_LAYERS, STAR_W, halfFloats, starBank, starburst } from '../shared/starburst.js';
@@ -206,6 +206,14 @@ test('an anamorphic lens widens the flare, and no other lens does', () => {
 });
 
 const pack = (o, lights) => { const v = lensLook(o); return packFlares(flarePack(), lensShot(v, ASP), v, lights, ASP, new Map(), () => 2); };
+test('one light can run the lens by itself, and the next lamp has no cinema echoes', () => {
+  const at = [0.38, 0.5], a = { at, k: 1, look: { flare: 3, ghost: 0.2, streak: 1, ghostOval: 2.5, streakEcho: 0.75 } };
+  const b = { at, k: 1, look: { flare: 3, streak: 0.4 } };
+  assert.ok(filmRig(filmMedium(), lensLook(), [a]));
+  assert.ok(!filmRig(filmMedium(), lensLook(), [{ ...a, k: 0 }]));
+  assert.ok(!filmRig(filmMedium(), lensLook(), [{ ...a, look: { flare: 3, streakEcho: 1 } }]));
+  assert.deepEqual([...pack({}, [a, b]).cinema.slice(0, 6)], [0.75, 2.5, 0, 0, 0, 1]);
+});
 test('the traced reflections retain their relative sizes as the aperture closes', () => {
   for (let lens = 0; lens <= LENSES.length; lens++) {
     const radii = stop => shot({ lens, stop, flare: 1, ghost: 1 }).ghosts.map(g => g.b);

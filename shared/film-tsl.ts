@@ -355,7 +355,7 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
   const fx = makeFinish(T, G, renderer);
   // The lens and medium stage, from the first knob that needs it.
   let stage: Filmcam | null = null, coming: Promise<void> | null = null, all: Promise<void> = Promise.resolve(), dead = false;
-  const rigged = () => on && !!stage && filmRig(med, lens);
+  const rigged = () => on && !!stage && filmRig(med, lens, lights);
   const apply = () => {
     for (const k of Object.keys(fin) as (keyof FinishMul)[]) fx[k].value = fin[k];
     // In the toy's frame, film and digital bring their own grain and halation.
@@ -379,7 +379,7 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
   });
   let lights: ToyFilmLight[] = [];
   const rig = () => {
-    if (coming || dead || !filmRig(med, lens)) return;
+    if (coming || dead || !filmRig(med, lens, lights)) return;
     coming = all = import('./filmcam-tsl.js').then(m => {
       if (dead) return;
       stage = m.makeFilmcam(T, G, renderer, fx.dirtMap);
@@ -416,7 +416,10 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     setLens(next) { lens = lensLook({ ...lens, ...next }); load(); },
     get ready() { return all; },
     setLight(next) {
+      const before = rigged();
       lights = [next ?? []].flat() as ToyFilmLight[];
+      rig();
+      if (before !== rigged()) apply();
       const light = lights[0];
       fx.sunK.value = light && light.k > 0 ? light.k : 0;
       fx.sunR.value = light?.r ?? 0;
