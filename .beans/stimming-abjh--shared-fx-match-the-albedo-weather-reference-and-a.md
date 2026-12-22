@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-22T20:14:34Z
-updated_at: 2026-12-22T20:33:12Z
+updated_at: 2026-12-22T22:09:58Z
 parent: stimming-vqjw
 ---
 
@@ -25,4 +25,16 @@ The toy and lab use shared/bay-light.ts. Compare albedo/?dev with fxlab/?m=weath
 - The lab shades the glint with deck.shade(P). The toy reflects the deck but the ocean specular term only sees wave shade. Test that gap before changing the city.
 - Build, shared and scene type checks, and the Albedo TS source check pass. The root type check has the same 28 errors as main. Gobo tree and query-flags tests also fail on main. In-app checks covered the toy, both lab backends, Road, reduced motion, 1280 wide and both phone orientations.
 
-NEXT: Tom reviews the comparison and decides on cloud shadow for the shared ocean. Open a scoped PR once origin/main includes the local FX lab dependencies (010fdcd9a, 71030e9dd). Review before merge.
+## Wind and water assessment
+
+- [x] Trace the controls and compare Buoy Business. Scope the shared links for stimming-4jra and the Dev links for stimming-49gz.
+
+Storm sets mean wind speed, cover, rain, haze and the sheltered sea. Fog sets visibility, layer height and sun share. It reduces wind and chop. Hour and sun path set the light. At Storm 1, Fog 0 to 0.4 takes wind from 14 to 9.52 m/s and sea from 0.6 to 0.456. Downpour fall stays 9.6 m/s. The rain angle from vertical goes from 56 to 45 degrees.
+
+Rain travels along (-0.8, -0.6) in world XZ (albedo/src/rain.ts). Foam drifts along (0.939, 0.343) (shared/waterscape.ts), 163 degrees away. The deck has fixed rates per layer. The toy never supplies t for weather gusts. The sea reads a level and has fixed headings. The private surfaceAt reads a 320 m patch near the eye for spray. A hull needs valid samples at its location, including the shore cut and water level.
+
+Proposed, pending Tom: keep Weather, Fog and Hour. In shared/weather.js derive one downwind direction, mean m/s and gusted m/s at simulation time. Keep local overrides in Dev and the lab. Use the existing sea heading for the first Albedo reference. Precip uses kind for fall and wind carry for sideways speed. Fog sets extinction, wind advects banks, cloud layers use slower changes in wind, and Daytime lights all of them. The sea takes sustained wind and open-water distance. Keep existing swell through wind changes. Keep the approved sea look as the comparison (stimming-sa63).
+
+Buoy Business: src/view/aqua/weatherfx.js integrates drift, src/engine/seastate.js keeps the old sea, src/view/aqua/boat.js samples bow, stern, sides and centre for damped motion. Flags take wind minus boat velocity. Wake follows speed through water. Test a 90 degree wind turn under steady rain: streaks turn first, fog banks drift, new chop crosses old swell and the hull rides both. Turning the camera or changing Hour must not turn the weather.
+
+NEXT: Tom decides on the first shared link, Weather to Precip in Albedo (stimming-4jra). Open a scoped PR once origin/main includes 010fdcd9a and 71030e9dd. Review before merge.
