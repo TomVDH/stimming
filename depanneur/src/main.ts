@@ -5,6 +5,7 @@ import { LAMPS } from './measures.ts';
 import { SHOTS } from './shots.ts';
 import { createView } from './view.ts';
 import { createStreet } from './scene/street.ts';
+import { passingLights } from './scene/traffic.ts';
 import { loadBrick } from './scene/brick.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
@@ -16,6 +17,7 @@ import { LOOK, snowLook } from './snow/look.ts';
 import { createFlakes } from './snow/flakes.ts';
 import { createWeather, WX } from './snow/weather.ts';
 import { stateAt } from './night/shift.ts';
+import { streetSound } from './night/sound.ts';
 import { createSky, SKYV } from './sky.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
@@ -26,6 +28,7 @@ import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
 mark('build');
 const bar = createBar();
+const sound = streetSound(document.getElementById('stage')!);
 
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
@@ -39,14 +42,15 @@ try {
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
   let rooms: Rooms | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
-  const sky = createSky(view.scene), fog = createFog(view, sky);
+  const still = reduced(), car = still ? undefined : passingLights(view.scene);
+  const sky = createSky(view.scene), fog = createFog(view, sky, car);
   const flakes = createFlakes(sky, fog, snow, street.sites);
   // The fog's depth camera skips crystal and figure cards.
   view.camera.layers.enable(2);
   const people = shiftPeople(shop.group, snow, () => view.wake());
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
-  const still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
+  const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
   const plume = chimney(view.scene, still);
   H.light = () => {
     plume?.relight();
@@ -84,6 +88,8 @@ try {
   view.over(flakes.scene, flakes.size);
   let lastMinute = -1;
   view.onFrame(dt => {
+    // Take the time after any slider seek, before automatic playback.
+    const before = shift.hour;
     if (!still) shift.step(dt);
     const minute = Math.floor(shift.hour * 60 + 1e-8);
     if (minute !== lastMinute) {
@@ -95,6 +101,7 @@ try {
     people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
+    sound(weather.wind.length(), before, shift.hour, car?.step);
     plume?.step(dt, weather.wind.length());
     rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);

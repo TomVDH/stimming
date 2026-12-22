@@ -9,7 +9,7 @@
 | Stage | None |
 | Series | None |
 | Accent | `linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))` (proposal) |
-| Sound | No |
+| Sound | Yes |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | No |
 <!-- /gen:identity -->
@@ -84,6 +84,8 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
 | `src/scene/stock.ts`, `goods.ts`, `bake/cooler.py` | Both faces of the aisles, bottle racks, hanging chips and checkout. One atlas combines Tom's poster marks, wrappers and price tickets. Blender bakes the cooler to `cooler.webp` |
 | `src/night/shift.ts`, `visits.ts`, `walks.ts` | Shop clock, closing sequence, routes and poses inside and on the street |
+| `src/night/sound.ts`, `sound/*.mp3` | Street mix and the four recordings |
+| `src/night/traffic.ts`, `src/scene/traffic.ts` | The off-camera car's turn and its lights on the street and in the fog |
 | `src/scene/people.ts`, `bake/people.html` | The clerk, five customer silhouettes and the passers-by. Open the bake page on the dev server and save `people.webp` in `depanneur/`. It takes 12 steps and four poses per figure from Frietkot's `shared/figures.ts`. Both renderers use the same sheet. |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/brick.ts`, `bake/brick.mjs` | Four brick colours share a normal map and a packed occlusion and roughness map. `node depanneur/bake/brick.mjs` bakes the four `brick-*.webp` files with ImageMagick. |
@@ -140,7 +142,9 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 ## Sound
 
-None.
+Sound starts muted. The first gesture with Sound on loads Tom's recordings. A crossfaded winter wind rises and brightens with the gusts. Short stretches of jazz and café talk drift in from down the street. Customers ring the door chime as they enter and leave. Moving the time slider skips the chime.
+
+A car turns into either street. Its headlights sweep across the intersection, the shop and the brickwork. The tail lights leave red on the snow. The light follows the same turn and speed as the stereo pass. The first pass starts after 6 to 11 seconds. The next starts 36 to 73 seconds after the last one ends. Muting leaves the lights running. Reduced motion holds them off.
 
 ## Quality and performance
 

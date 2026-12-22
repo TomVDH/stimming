@@ -1,8 +1,49 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShift, stateAt, clockText } from '../depanneur/src/night/shift.ts';
-import { visitsAt } from '../depanneur/src/night/visits.ts';
+import { doorCrossed, visitsAt } from '../depanneur/src/night/visits.ts';
+import { turnAt } from '../depanneur/src/night/traffic.ts';
 import { walksAt } from '../depanneur/src/night/walks.ts';
+
+test('the chime follows customer changes, including a shared doorway at 22:36', () => {
+  const shift = createShift();
+  let rings = 0;
+  while (shift.hour < 24.5) {
+    const before = shift.hour;
+    shift.step(.093);
+    const changed = visitsAt(before).customer?.row !== visitsAt(shift.hour).customer?.row;
+    const ring = doorCrossed(before, shift.hour);
+    assert.equal(ring, changed, clockText(shift.hour));
+    if (ring) rings++;
+  }
+  assert.equal(rings, 21);
+  assert.ok(doorCrossed(22.5999, 22.6));
+  assert.ok(!doorCrossed(22.6, 22.6001));
+  assert.ok(!doorCrossed(23, 21));
+});
+
+test('both turns sweep the door before the red reflection crosses the road', () => {
+  for (const front of [true, false]) {
+    assert.equal(turnAt(-1, front), null);
+    let last, crossed = false;
+    for (let i = 1; i < 120; i++) {
+      const at = turnAt(i / 10, front);
+      if (last) assert.ok(Math.hypot(at.x - last.x, at.z - last.z) < .32);
+      // Closest approach of the beam axis to the middle of the door.
+      const reach = (-.95 - at.x) * at.dx + (-.95 - at.z) * at.dz;
+      if (reach > 0 && Math.hypot(at.x + reach * at.dx + .95, at.z + reach * at.dz + .95) < .6) {
+        assert.ok(at.white > .9 && !at.red);
+        crossed = true;
+      }
+      if (at.red > 0) assert.ok(crossed);
+      last = at;
+    }
+    assert.ok(crossed);
+    assert.ok(turnAt(9, front).red > .9);
+    assert.equal(last.white + last.red, 0);
+    assert.equal(turnAt(13, front), null);
+  }
+});
 
 test('customers keep their coat across the threshold and walkers pass without overlap', () => {
   let visits = 0, lastCustomer;

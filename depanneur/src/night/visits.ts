@@ -61,6 +61,13 @@ export const VISITS = [
   visit(114, 120, 3, drinks(-3.25), 'south', 'front', 3.06),
 ];
 
+/** Customers sharing the doorway ring the bell only once. */
+export function doorCrossed(before: number, hour: number) {
+  if (hour <= before) return false;
+  const a = (before - OPEN) * 60 + 1e-8, b = (hour - OPEN) * 60 + 1e-8;
+  return VISITS.some(({ start, end }) => (a < start && start <= b) || (a < end && end <= b));
+}
+
 /** Seek directly to any minute. A skipped frame cannot skip a visit. */
 export function visitsAt(hour: number) {
   // Keep slider stops on the same side of each arrival.
