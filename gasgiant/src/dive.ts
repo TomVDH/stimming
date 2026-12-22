@@ -1095,7 +1095,9 @@ function render(dt: number) {
   cabin.uGauge = [pressure, -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
   cabin.uLoad = [fx('fxHeat', load.glass), fx('fxHeat', load.seal), frozen ? 0 : load.pinch];
   cabin.uMeter = alarmPreview < 0 ? meter : 3 + clamp((alarmPreview - ALARM_SECONDS + 0.65) / 0.65, 0, 1);
-  cabin.uShort = [alarmPreview < 0 ? shortAge : alarmPreview - ALARM_SECONDS, frozen ? 0 : 1, smoke.g,
+  // The contacts follow the last 0.65 seconds of travel, not the horn.
+  const contactAge = meter > 3 && meter < 4 && S.v > 0.5 ? 0.65 * (meter - 4) : shortAge;
+  cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - ALARM_SECONDS, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
   const cold = 1 - smooth(245, 305, S.paneK);

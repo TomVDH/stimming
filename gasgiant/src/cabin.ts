@@ -87,90 +87,6 @@ vec3 fireRamp(float t) {
 ${PRECIPFIELD}
 ${SMOKE}
 vec2 h22(vec2 p) { return vec2(h12(p), h12(p + 19.7)); }
-// Electrical failure at the top of the recessed instrument. Project the
-// sightline onto the plane through the contact, in capsule metres.
-vec3 shortCircuit(vec3 d) {
-  float age = uShort.x;
-  vec3 contact = vec3(0.433,0.078,-0.056);
-  vec3 axis = normalize(contact-uEye);
-  float facing = dot(d,axis);
-  if (facing<0.68) return vec3(0);
-  vec3 right = normalize(cross(axis,vec3(0,1,0)));
-  vec3 hit = uEye+d*(length(contact-uEye)/facing)-contact;
-  vec2 p = vec2(dot(hit,right),dot(hit,cross(right,axis)));
-  float r2 = dot(p,p);
-  float fade = 1.0-smoothstep(0.35,2.05,age);
-  vec3 ember = vec3(1.0,0.28,0.055)*fade;
-  vec3 light = ember*pfPoint(0.00019,r2,0.00007,16.0);
-  if (uShort.y==0.0) return light*0.36;
-  // One discharge, then hot fragments move into the cabin.
-  vec3 arc = vec3(0.34,0.66,1.0)*exp(-age*15.0);
-  light += arc*pfPoint(0.009,r2,0.000035,6.0);
-  // The bus arcs down the face to the lower contact. The branches share
-  // one ignition and one decay, with no second flash.
-  if (age<0.29 && r2<0.024) {
-    float h = -p.y/0.085;
-    for (int i=0; i<3; i++) {
-      float k = float(i)-1.0;
-      float bend = sin(3.14159*clamp(h,0.0,1.0));
-      vec2 cable = vec2(h*12.0,k*9.0+age*8.0);
-      float notch = vn(cable)+0.4*vn(cable*3.6)-0.7;
-      float x = bend*((k-0.4)*0.025+0.032*notch)-0.009*h;
-      float gap = length(vec2(p.x-x,0.085*(h-clamp(h,0.0,1.0))));
-      light += arc*(44.0*exp(-gap*970.0)+2.8*exp(-gap*138.0));
-    }
-  }
-  if (age<0.8 && r2<0.55) for (int i=0; i<42; i++) {
-    vec2 seed = h22(vec2(float(i),31.4));
-    vec2 scatter = h22(vec2(7.7,float(i)));
-    float t = age-scatter.x*0.115;
-    if (t<0.0) continue;
-    float life = 0.2+0.47*scatter.y;
-    if (t>life) continue;
-    vec2 velocity = vec2(0.09-1.4*seed.x,seed.y*1.63-0.62);
-    vec2 delta = p-t*velocity+vec2(0,1.48*t*t+0.063*scatter.x*scatter.x);
-    vec2 tangent = velocity-vec2(0,2.96*t);
-    vec2 along = normalize(tangent);
-    vec2 at = vec2(-dot(delta,along),dot(delta,vec2(-along.y,along.x)))*1200.0;
-    float len = length(tangent)*mix(23.0,3.0,t/life);
-    float hot = 1.0-smoothstep(0.04,life,t);
-    float width = 0.85+scatter.y*0.95;
-    vec3 metal = mix(vec3(1.0,0.13,0.02),vec3(1.0,0.65,0.25),hot*hot);
-    light += hot*metal*(8.0*pfCover(at,len,width)+0.48*pfCover(at,len,width*4.0));
-  }
-  // Two last flecks of hot metal break free after the main spray.
-  vec3 relight = vec3(0);
-  for (int i=0; i<2; i++) {
-    float t = age-(i==0 ? 0.54 : 1.13);
-    if (t<0.0 || t>0.52) continue;
-    vec2 speed = i==0 ? vec2(-0.60,0.51) : vec2(-0.34,0.67);
-    vec2 spark = speed*t-vec2(0.0,1.46*t*t);
-    vec2 offset = p-spark;
-    vec2 tangent = normalize(speed-vec2(0,2.92*t));
-    vec2 at = vec2(-dot(offset,tangent),dot(offset,vec2(-tangent.y,tangent.x)))*1200.0;
-    float heat = smoothstep(0.0,0.035,t)*(1.0-smoothstep(0.10,0.52,t));
-    vec3 hot = heat*vec3(1.0,0.52,0.18);
-    light += hot*(8.0*pfCover(at,10.0,1.9)+0.62*pfCover(at,10.0,5.0));
-    float pool = pfPoint(0.00085,dot(offset,offset),0.00024,11.0);
-    light += hot*pool*0.12;
-    relight += hot*pool*2.4;
-  }
-  // A short puff rises from the terminal. The dying contact lights its folds.
-  float y = p.y;
-  if (y>0.0 && y<0.24 && abs(p.x)<0.17) {
-    float width = 0.005+0.26*y;
-    vec2 air = vec2(p.x,y-age*0.135);
-    float x = p.x+0.36*y+width*(vn(air*31.0)-0.5)*2.6;
-    float density = exp(-x*x/(width*width))*smoothstep(0.0,0.035,age*0.17-y)
-      * (1.0-smoothstep(0.0,0.12,age*0.10-y-0.045));
-    float folds = vf(air*65.0+vn(air*22.0)*2.2);
-    density *= smoothstep(0.18,0.79,folds);
-    float scatter = smLight(density*uSmoke.x,uSmoke.y,uSmoke.z,uSmoke.w);
-    float phase = smPhase(0.52,uShort.z)*12.56637;
-    light += (ember*vec3(1.1,1.85,4.0)+arc+relight)*density*scatter*phase*exp(-y*7.0);
-  }
-  return light*smoothstep(0.68,0.80,facing);
-}
 // Hot fragments follow the same vertical slipstream as the sheets.
 vec3 ablation(vec2 p, float layer) {
   vec2 flow = vec2(p.x,p.y-uTime*(3.6+1.7*layer));
@@ -380,6 +296,125 @@ float sdRecess(vec2 p, float z) {
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
 float vis(float nl, float nv, float a) { float k = a * 0.5; return 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)); }
 vec3 fres(vec3 f0, float c) { return f0 + (1.0 - f0) * pow(1.0 - clamp(c, 0.0, 1.0), 5.0); }
+// Follow the upper contact as the pressure bends the right cheek.
+vec3 terminal() {
+  vec3 p = vec3(0.438,0.076,-0.056);
+  p.x -= sdRecess(p.xy,p.z)+0.004;
+  return p;
+}
+// Two local shorts precede the break. A paused dive cannot sustain them.
+vec3 contactLight() {
+  if (uMeter<3.0) return vec3(0);
+  if (uShort.x<0.0) {
+    float t = uShort.x;
+    float arc = 0.32*(1.0-smoothstep(0.012,0.065,abs(t+0.51)))
+      + 0.63*(1.0-smoothstep(0.018,0.083,abs(t+0.10)));
+    return vec3(0.24,0.48,1.0)*arc*uShort.y;
+  }
+  float t = uShort.x;
+  vec3 flash = vec3(1.25,1.47,1.68)*exp(-26.0*t)*uShort.y;
+  vec3 copper = vec3(1.0,0.21,0.028)*(0.57*exp(-5.4*t)+0.065);
+  return flash+copper*(1.0-smoothstep(0.22,1.68,t))*mix(0.08,1.0,uShort.y);
+}
+// A thin arc follows a broken trace from the pin to ground.
+vec3 trackingArc(vec2 mm, vec3 light) {
+  vec2 p = mm+vec2(0,39);
+  float side = uShort.x< -0.30 ? -1.0 : 1.0;
+  vec2 end = vec2(side*20.0,side<0.0 ? 11.0 : 31.0);
+  float h = clamp(dot(p,end)/dot(end,end),0.0,1.0);
+  vec2 q = vec2(h*6.0,side*4.0+floor(uShort.x*23.0));
+  float kink = (vn(q)+0.43*vn(q*2.9)-0.715)*sin(PI*h);
+  float gap = length(p-end*h-normalize(vec2(-end.y,end.x))*kink*12.0);
+  float live = uShort.x<0.0 ? 1.0 : exp(-35.0*uShort.x);
+  vec3 wire = light*live*(16.0*exp(-2.2*gap)+1.4*exp(-0.37*gap))*uShort.y;
+  float seam = length(p*vec2(0.46,1.4));
+  return wire+light*(27.0*exp(-0.85*seam)+1.3*exp(-0.14*length(p)));
+}
+// Both sightlines use the same positions and velocities in capsule metres.
+vec3 filings(vec3 eye, vec3 ray, vec3 pin, float age, float blur) {
+  vec3 result = vec3(0);
+  vec3 origin = pin-eye;
+  float range = dot(origin,ray);
+  if (length(origin-ray*max(0.0,range))>0.028+2.7*age) return result;
+  int first = age>0.98 ? 45 : age>0.844 ? 38 : 0;
+  for (int i=first; i<48; i++) {
+    vec2 seed = h22(vec2(float(i),31.4));
+    vec2 scatter = h22(vec2(7.7,float(i)));
+    float birth = i<38 ? 0.084*seed.y*seed.y : i<45 ? 0.14+0.08*seed.y : 0.49+0.23*float(i-45);
+    float t = age-birth;
+    float life = 0.24+0.52*scatter.y;
+    if (t<0.0 || t>=life) continue;
+    vec3 launch = vec3(-0.26-1.76*seed.x,scatter.x*2.35-0.91,0.035+0.83*seed.y);
+    if (i>=38) launch *= 0.56;
+    float drag = 1.0/(1.0+1.35*t);
+    vec3 move = launch*(t*drag)-vec3(0,2.05*t*t,0);
+    vec3 head = origin+move;
+    float depth = dot(head,ray);
+    vec3 delta = head-ray*depth;
+    if (depth<0.02 || dot(delta,delta)>0.0025) continue;
+    vec3 velocity = launch*drag*drag-vec3(0,4.1*t,0);
+    vec3 tangent = velocity-ray*dot(ray,velocity);
+    float speed = max(0.0001,length(tangent));
+    vec3 along = tangent/speed;
+    vec2 at = 1000.0*vec2(dot(delta,along),dot(delta,cross(ray,along)));
+    float heat = 1.0-smoothstep(0.03,life,t);
+    float len = speed*min(1000.0*t,6.0+10.0*heat);
+    float width = 0.82+0.7*scatter.y+blur;
+    float tail = 1.0-smoothstep(0.0,len+width,at.x);
+    float streak = pfCover(at,len,width)+0.062*pfCover(at,len,3.6*width);
+    if (streak<=0.0) continue;
+    // A turning facet catches the terminal in a narrow white glint.
+    float spin = 6.28*seed.x+t*(21.0+25.0*scatter.y);
+    vec3 facet = normalize(vec3(cos(spin),sin(spin),0.65-scatter.x));
+    vec3 halfRay = normalize(ray+normalize(move+vec3(0.0001,0,0)));
+    float shine = min(28.0,4.0*ggx(abs(dot(facet,halfRay)),0.19));
+    vec3 copper = mix(vec3(1,0.072,0.008),vec3(1,0.53,0.14),heat*heat);
+    float tip = pfCover(at,0.0,width*1.42);
+    result += heat*(copper*(7.0*streak*tail+9.0*tip)+vec3(1,0.94,0.81)*tip*(4.0*heat+shine));
+  }
+  return result;
+}
+// The first hot puff lifts off. A thinner thread follows it.
+vec4 burntInsulation(vec3 d, vec3 pin, float age, vec3 heat, vec3 sky) {
+  vec3 origin = uEye-pin;
+  vec3 axis = vec3(-0.68,1.0,0.22);
+  vec2 offset = origin.xz-origin.y*axis.xz;
+  vec2 slope = d.xz-d.y*axis.xz;
+  float along = -dot(offset,slope)/max(0.0001,dot(slope,slope));
+  vec3 mid = origin+along*d;
+  float top = 0.035+0.19*age;
+  float width = 0.012+0.20*clamp(mid.y,0.0,0.27);
+  if (along<0.0 || mid.y< -0.06 || mid.y>top+0.09 || length(offset+slope*along)>2.6*width) return vec4(0);
+  float stepSize = 0.36*width/max(0.4,length(slope));
+  vec4 smoke = vec4(0);
+  for (int i=0; i<12; i++) {
+    vec3 p = mid+stepSize*(float(i)-5.5)*d;
+    float y = p.y;
+    if (y< -0.014 || y>top) continue;
+    vec3 air = p-axis*age*0.144;
+    vec3 curl = textureLod(uVol,air*3.9+0.36,0.0).agb-0.5;
+    vec3 fold = textureLod(uVol,air*9.4+curl*0.36,0.0).agb;
+    float radius = 0.005+0.18*max(y,0.0)+0.013*smoothstep(0.0,0.26,age);
+    vec2 core = p.xz-axis.xz*y+radius*(2.7*curl.xz+0.93*(fold.xy-0.5));
+    float front = smoothstep(0.0,0.044,top-y)*smoothstep(-0.014,0.012,y);
+    float puff = exp(-pow(abs(y-0.14*age)/(radius*1.22),2.0));
+    float trail = 1.0-smoothstep(0.58,1.59,age-y*6.0);
+    float dist = dot(core,core)/(radius*radius);
+    float density = puff*exp(-dist)+0.54*trail*exp(-3.6*dist);
+    density *= smoothstep(0.34,0.77,fold.x+0.72*curl.y);
+    vec2 thread = (p.xz-axis.xz*y)/radius+curl.xy;
+    density += 0.24*trail*exp(-5.0*dot(thread,thread)-11.0*max(0.0,y));
+    density *= front*(1.0-smoothstep(0.82,2.10,age));
+    float tau = density*uSmoke.x;
+    float scatter = smLight(tau,uSmoke.y,uSmoke.z,uSmoke.w);
+    float phase = smPhase(dot(d,normalize(p+vec3(0,0.002,0))),uShort.z)*12.56637;
+    vec3 lit = (sky*0.35+uGauge.z*vec3(0.26,0.29,0.34))*(0.35+1.4*fold.y);
+    lit += heat*phase*5.4*exp(-21.0*length(p));
+    float alpha = (1.0-smoke.a)*(1.0-exp(-tau*stepSize*34.0));
+    smoke += alpha*vec4(lit*scatter,1.0);
+  }
+  return smoke;
+}
 // The outside along a cabin ray: the eye's own pixel, plus a small offset.
 vec3 outside(vec2 uv) {
   uv = clamp(uv, 0.001, 0.999);
@@ -519,7 +554,10 @@ vec3 instrument(vec3 liner, vec2 mm) {
   bool thermal = !pressure && mm.y < 16.5;
   vec2 row = mm-vec2(0.0,pressure ? -33.0 : thermal ? 0.0 : 33.0);
   vec3 dark = liner*0.33;
-  if (uMeter>=4.0) return dark;
+  if (uMeter>=4.0) {
+    float soot = length((mm+vec2(0,48))*vec2(0.78,0.56));
+    return dark*(0.18+0.82*smoothstep(3.0,23.0,soot+6.0*vn(mm*0.34)));
+  }
   // A few bad samples per channel, then a last burst of scrambled telemetry.
   float tick = floor(uTime*8.0);
   float channel = pressure ? 1.0 : thermal ? 2.0 : 3.0;
@@ -534,7 +572,7 @@ vec3 instrument(vec3 liner, vec2 mm) {
     float loss = uMeter-3.0;
     if (fault>0.0 && loss>0.12 && abs(row.y)<8.0) {
       float ghost = readout(row/vec2(2.28,2.5),pressure,thermal,false,fault);
-      return dark+phosphor*ghost*1.8*(1.0-loss);
+      return dark+lamp*ghost*1.5;
     }
     if (loss>h12(floor(mm/vec2(6.5,3.0)))) return dark;
     // Raised triangular telltale and a single red, reverse-lit legend plate.
@@ -614,6 +652,8 @@ void main() {
     return;
   }
   vec3 W = winLight();
+  vec3 contact = contactLight();
+  bool spray = uShort.y>0.0 && uShort.x>=0.0 && uShort.x<1.72;
   // The glass heats first. The ceramic seat retains the heat.
   vec3 iron = fireRamp(0.22+0.43*uLoad.y)*uLoad.y*uGauge.z;
   vec3 col;
@@ -701,15 +741,18 @@ void main() {
         col += iron*(0.11+contact)*(heat+2.8*returnLip+0.68*rim);
         col += W*0.09*contact*sill*(0.62+0.55*grain);
       }
-      if (uShort.x>=0.0 && uShort.x<2.1) {
-        vec3 toArc = vec3(0.416,0.078,-0.056)-Q;
-        float pool = pfPoint(0.002,dot(toArc,toArc),0.0004,7.0);
+      if (contact.r>0.0) {
+        vec3 toArc = terminal()-Q;
+        float pool = pfPoint(0.0012,dot(toArc,toArc),0.00029,9.0);
         float incidence = max(0.0,dot(n,normalize(toArc)));
-        vec3 hot = vec3(0.56,0.78,1.0)*uShort.y*exp(-uShort.x*12.0);
-        hot += vec3(0.16,0.044,0.009)*(1.0-smoothstep(0.1,1.7,uShort.x));
-        col += hot*pool*(0.18+incidence)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
+        float spec = ggx(max(0.0,dot(n,normalize(normalize(toArc)+v))),0.17);
+        col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
       }
-      if (Q.x>0.36 && abs(Q.y-0.037)<0.11) col = instrument(col,vec2(0.056-z,0.037-Q.y)*1000.0);
+      if (Q.x>0.36 && abs(Q.y-0.037)<0.11) {
+        vec2 mm = vec2(0.056-z,0.037-Q.y)*1000.0;
+        col = instrument(col,mm);
+        if (contact.r>0.0) col += trackingArc(mm,contact)*uGauge.z;
+      }
     } else {
       // The panes. The outer pane at the foot of the recess carries the weather.
       vec3 X = pane;
@@ -798,7 +841,7 @@ void main() {
       float falloff = exp(-5.4*length(p-vec2(0.41,0.07)));
       float pulse = uShort.y>0.0 ? 1.0-smoothstep(0.16,0.24,abs(mod(uShort.w,0.8)-0.37)) : 1.0;
       vec3 lamp = vec3(1.0,0.06,0.012)*pulse*step(3.0,uMeter)*clamp(4.0-uMeter,0.0,1.0);
-      if (uShort.x>=0.0) lamp += vec3(0.54,0.76,1.0)*exp(-uShort.x*12.0)*uShort.y;
+      lamp += contact;
       vec3 hot = vec3(0.19,0.028,0.005)*smoothstep(0.72,1.0,uHeat)*uGauge.z;
       out_ += hot*exp(-edge*52.0);
       vec3 backlight = mix(vec3(1.0,0.095,0.008),vec3(1.0,0.52,0.105),wash);
@@ -831,6 +874,10 @@ void main() {
       vec3 slitSource = mix(aftLeft,aftRight,smoothstep(-0.30,0.30,aftX));
       vec3 refl = slitSource * (1.05*outerBand + 2.9*innerBand) * (1.0-0.32*dirt);
       refl += W*(0.055+dirt*0.22)+bounce*0.4;
+      if (spray && uCabin.y>0.0) {
+        vec3 reflected = filings(inner,vec3(d.xy,-d.z),terminal(),uShort.x,0.62);
+        refl += reflected*uGauge.z*(2.65-0.84*dirt)*smoothstep(0.0,0.008,edge);
+      }
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
@@ -841,7 +888,11 @@ void main() {
       }
     }
   }
-  // A flash outside lights the cabin for a moment: it is already in W.
-  if (uShort.x>=0.0 && uShort.x<2.1) col += shortCircuit(d)*uGauge.z;
+  if (uShort.y>0.0 && uShort.x>=0.0 && uShort.x<2.1) {
+    vec3 pin = terminal();
+    vec4 smoke = burntInsulation(d,pin,uShort.x,contact*uGauge.z,W);
+    col = col*(1.0-smoke.a)+smoke.rgb;
+    if (spray) col += filings(uEye,d,pin,uShort.x,0.0)*uGauge.z;
+  }
   o = vec4(col, 1.0);
 }`;
