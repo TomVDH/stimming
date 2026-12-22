@@ -7,6 +7,17 @@ type Clip = 'wind' | 'cafe' | 'car' | 'bell';
 type Trip = { start: number; rate: number; toFront: boolean; audioTime?: () => number };
 const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
+// Widen the stereo difference without changing the mono mix.
+function widen(buffer: AudioBuffer) {
+  if (buffer.numberOfChannels !== 2) return;
+  const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+  for (let i = 0; i < left.length; i++) {
+    const side = .25 * (left[i] - right[i]);
+    left[i] += side;
+    right[i] -= side;
+  }
+}
+
 export function streetSound(stage: HTMLElement) {
   const kit = audioKit({ gain: 1, noiseSeconds: 0 });
   const bank = new Map<Clip, Promise<AudioBuffer>>();
@@ -28,13 +39,18 @@ export function streetSound(stage: HTMLElement) {
     const voices = new Set<AudioBufferSourceNode>();
     let stopped = false, bell: AudioBuffer | undefined;
     const wind = ac.createGain(), tone = ac.createBiquadFilter(), bass = ac.createBiquadFilter();
+    // Cut the rumble below the pitched-down wind.
+    const lowCut = ac.createBiquadFilter();
+    lowCut.type = 'highpass';
+    lowCut.frequency.value = 32;
+    lowCut.Q.value = -3;
     wind.gain.value = 0;
     tone.type = 'lowpass';
     tone.Q.value = -.5;
     bass.type = 'lowshelf';
-    bass.frequency.value = 210;
-    bass.gain.value = 3;
-    tone.connect(bass).connect(wind).connect(out);
+    bass.frequency.value = 240;
+    bass.gain.value = 6.5;
+    lowCut.connect(tone).connect(bass).connect(wind).connect(out);
 
     function load(name: Clip, play: (buffer: AudioBuffer) => void) {
       let buffer = bank.get(name);
@@ -42,7 +58,10 @@ export function streetSound(stage: HTMLElement) {
         buffer = fetch(`./sound/${name}.mp3`).then(r => {
           if (!r.ok) throw new Error(name);
           return r.arrayBuffer();
-        }).then(bytes => ac.decodeAudioData(bytes));
+        }).then(bytes => ac.decodeAudioData(bytes)).then(decoded => {
+          if (name === 'wind') widen(decoded);
+          return decoded;
+        });
         bank.set(name, buffer);
       }
       buffer.then(b => { if (!stopped) play(b); }, () => bank.delete(name));
@@ -66,14 +85,25 @@ export function streetSound(stage: HTMLElement) {
       if (now - last < .08) return;
       last = now;
       const gust = Math.min(1, speed / 11) ** .65;
-      wind.gain.setTargetAtTime(.05 + .23 * gust, now, .36);
-      tone.frequency.setTargetAtTime(720 + 2650 * gust, now, .45);
+      wind.gain.setTargetAtTime(.04 + .17 * gust, now, .36);
+      tone.frequency.setTargetAtTime(560 + 1700 * gust, now, .45);
     }
     load('wind', buffer => {
-      const loop = source(buffer);
-      loop.loop = true;
-      loop.connect(tone);
-      loop.start(ac.currentTime, Math.random() * buffer.duration);
+      // The audio clock carries each swell through to silence.
+      function swell(delay: number) {
+        const start = ac.currentTime + delay, crest = start + between(3, 5);
+        const fade = crest + between(2, 6), end = fade + between(4, 8);
+        const loop = source(buffer, () => swell(between(.4, 2.8)));
+        loop.loop = true;
+        loop.playbackRate.value = between(.72, .82);
+        const level = ac.createGain();
+        level.gain.setValueAtTime(0, start).linearRampToValueAtTime(1, crest)
+          .setValueAtTime(1, fade).linearRampToValueAtTime(0, end);
+        loop.connect(level).connect(lowCut);
+        loop.start(start, Math.random() * buffer.duration);
+        loop.stop(end);
+      }
+      swell(0);
       breeze();
     });
 
@@ -122,7 +152,7 @@ export function streetSound(stage: HTMLElement) {
         breeze();
         if (!bell || !doorCrossed(before, hour)) return;
         const ring = source(bell), level = ac.createGain();
-        level.gain.value = .17;
+        level.gain.value = .024;
         ring.connect(level).connect(out);
         ring.start();
       },
