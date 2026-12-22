@@ -1,6 +1,6 @@
 // The sheltered step, the returns by the side wall and the newspaper box.
 import { CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry } from 'three/webgpu';
-import { EMPTIES, NEWS } from '../measures.ts';
+import { EMPTIES, HOUSE, NEWS } from '../measures.ts';
 import { M, PACKS, box, put } from './kit.ts';
 import { snowCap } from './loft.ts';
 import { notices, paint, paneGlass, sticker, streetBlade } from './print.ts';
@@ -47,10 +47,10 @@ function crates(side: Group) {
 
 function streetSign(wall: Group, side: boolean) {
   const blade = new Group(), dir = side ? 1 : -1;
-  blade.position.set(dir * .14, 4.06, .1);
-  blade.rotation.y = -dir * .1;
+  // Each wall already faces its street.
+  blade.position.set(dir * .14, HOUSE.floor2 + .46, .015);
   wall.add(blade);
-  box(blade, M.iron, [-.033, .033], [-.131, .131], [-.118, .019]);
+  box(blade, M.iron, [-.033, .033], [-.131, .131], [-.015, .019]);
   for (const y of [-.09, .09]) {
     put(blade, new CylinderGeometry(.01, .01, .012, 8), M.frame, 0, y, .022).rotation.x = Math.PI / 2;
   }
