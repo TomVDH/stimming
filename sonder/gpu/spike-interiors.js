@@ -1,7 +1,7 @@
 // @ts-check
 // Static raster trial. All coordinates start in the layout's room frame.
 import {
-  BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, FrontSide, Float32BufferAttribute,
+  Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, FrontSide, Float32BufferAttribute,
   DataTexture, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial, Quaternion, SphereGeometry, Vector3,
 } from 'three';
 import { FLOOR_H } from '../../shared/megacity/vancouver.js';
@@ -38,10 +38,14 @@ function facets(g) {
 }
 
 // A grid lets the wall pick up the falloff from a lamp.
-function surface(tile = 0) {
+function surface(tile = 0, coarse = false) {
   const xyz = [], rgb = [], uv = [], indices = [];
   function panel(wide, high, at, colour, picture = -1, n = Math.ceil(wide * 1.6), m = Math.ceil(high * 1.6)) {
     if (wide < 0.01 || high < 0.01) return;
+    if (coarse) {
+      n = Math.ceil(n * 0.36);
+      m = Math.ceil(m * 0.36);
+    }
     for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
       const a = xyz.length / 3, u = i / n, v = j / m, p = at(u * wide, v * high);
       xyz.push(...p.world);
@@ -136,6 +140,7 @@ function furnish(home, y0, state, band, visit, doors) {
   const shade = roomLight(room, layout, lamp, paint, wood, solids, doors);
   const put = (kind, x, y, z, dx, dy, dz, hex, gain = 1, angle = 0) => {
     if (Math.min(dx, dy, dz) < 0.001) return;
+    if (band.coarse && (kind === 'cushion' || kind === 'timber')) kind = 'boxes';
     if (kind === 'cushion' || kind === 'timber' && Math.max(dx, dy, dz) > 0.42) {
       band[kind].piece(band.forms[kind], (u, v, t) => at(x + u * dx, y + v * dy, z + t * dz),
         (p, nx, ny, nz) => shade(p, hex, gain * 0.78, nx, ny, nz));
@@ -150,7 +155,6 @@ function furnish(home, y0, state, band, visit, doors) {
   };
   const box = (...args) => put('boxes', ...args);
   const metal = (...args) => put('metal', ...args);
-  const panel = band.shell.panel;
   // Both the prop and light libraries store profiles and rods.
   function parts(list, origin, fixture = false, scale = 1) {
     for (const part of list) {
@@ -162,7 +166,7 @@ function furnish(home, y0, state, band, visit, doors) {
         const [r0, y0, r1, y1] = line;
         const colour = shade(origin(axis[0], (y0 + y1) / 2, axis[1]), hex, gain);
         const n = Math.max(r0, r1) * scale > 0.17 ? 20 : 8;
-        panel(2 * Math.PI, 1, (angle, v) => {
+        band.shell.panel(2 * Math.PI, 1, (angle, v) => {
           const r = v ? r1 : r0;
           const p = origin(axis[0] + Math.cos(angle) * r, v ? y1 : y0, axis[1] + Math.sin(angle) * r);
           const radial = Math.min(1, Math.abs(y1 - y0) / (Math.abs(r1 - r0) + 0.001));
@@ -289,6 +293,15 @@ function furnish(home, y0, state, band, visit, doors) {
           alongX ? length : depth, height, alongX ? depth : length, color, gain);
       }
       if (turned) {
+        if (band.coarse) {
+          if (turned.name === 'low table') {
+            put('round', x, h + 0.38, z, dx, 0.04, dz, wood);
+            put('round', x, h + 0.18, z, 0.07, 0.36, 0.07, wood);
+          } else if (dy > 0.11) {
+            put('round', x, y, z, dx * 0.72, dy, dz * 0.72, FINISH[turned.kinds[0][0]?.paint] ?? 0xb6afa4);
+          }
+          return;
+        }
         const face = Math.round((code - mat) * 10), k = Math.min(dx, dz) / (2 * turned.R);
         const variant = face >= 5 ? face - 5 : key % turned.kinds.length;
         const angle = (face >= 1 && face <= 4 ? face - 1 : 0) * Math.PI / 2;
@@ -309,6 +322,10 @@ function furnish(home, y0, state, band, visit, doors) {
           if (tap) box(cx, h + 0.009, cz, 0.45, 0.006, 0.38, 0x4c4d54);
         }
       } else if (mat === 94 || mat === 9 && dy > 0.3) {
+        if (band.coarse) {
+          box(x, y, z, dx, dy, dz, wood);
+          return;
+        }
         const rows = Math.max(1, Math.round(dy / 0.36)), cols = Math.max(1, Math.floor(dx / 0.075));
         box(x, y, z0 + 0.012, dx, dy, 0.024, wood, 0.4);
         for (const edge of [a, b]) box(edge, y, z, 0.03, dy, dz, wood);
@@ -326,6 +343,11 @@ function furnish(home, y0, state, band, visit, doors) {
         const cols = drawers || fridge ? 1 : Math.max(1, Math.round(width / 0.57));
         const rows = fridge ? 2 : drawers ? Math.max(2, Math.round(dy / 0.22)) : 1;
         const colour = fridge ? 0xa9b0b3 : mat === 31 ? [wood, 0x506362, 0x534846][key % 3] : mat === 33 ? paint : wood;
+        if (mat === 33 && h > 1.2) front('boxes', 0, h - 0.014, -0.08, width * 0.94, 0.018, 0.04, 0xffe2ad, 9);
+        if (band.coarse) {
+          box(x, y, z, dx, dy, dz, colour, 1.35);
+          return;
+        }
         box(x, y, z, dx, dy, dz, 0x28221f);
         for (let j = 0; j < cols; j++) for (let k = 0; k < rows; k++) {
           const u = (j + 0.5) * width / cols - width / 2, v = h + (k + 0.5) * dy / rows;
@@ -335,7 +357,6 @@ function furnish(home, y0, state, band, visit, doors) {
           front('metal', vertical ? u + width / cols * 0.34 : u, vertical ? v : v + (mat === 33 ? -1 : 1) * high * 0.32,
             0.052, vertical ? 0.022 : 0.14, vertical ? 0.21 : 0.018, 0.035, 0xd6ba90, 1.8);
         }
-        if (mat === 33 && h > 1.2) front('boxes', 0, h - 0.014, -0.08, width * 0.94, 0.018, 0.04, 0xffe2ad, 9);
       } else if (mat === 32 && dy > 0.25) {
         const offset = sign * (thick / 2 + (it.turn ? 0.042 : 0.002));
         band.tile.panel(width, dy, (u, v) => alongX ? at(a + u, h + v, z + offset) : at(x + offset, h + v, z0 + u),
@@ -348,6 +369,10 @@ function furnish(home, y0, state, band, visit, doors) {
       } else if (mat >= 40 && mat <= 44 || mat === 2) {
         const r = Math.min(dx, dz) * 0.44;
         put('basket', x, h + dy * 0.12, z, r, dy * 0.24, r, 0xb58760);
+        if (band.coarse) {
+          put('balls', x, h + dy * 0.54, z, dx * 0.78, dy * 0.7, dz * 0.78, 0x577347);
+          return;
+        }
         for (let j = 0; j < 12; j++) {
           const t = j * 2.4, reach = j / 14, ht = dy * (0.77 - 0.45 * reach);
           const u = x + r * reach * Math.sin(t), v = z + r * reach * Math.cos(t);
@@ -369,7 +394,7 @@ function furnish(home, y0, state, band, visit, doors) {
   }
   const fixture = LAMPS[fx - LAMP_FROM];
   if (power) put('round', sx, 2.74, sz, 0.17, 0.03, 0.17, 0xffefce, 5);
-  if (fixture) {
+  if (fixture && !band.coarse) {
     const [a, b, c] = fixture.at;
     parts(fixture.parts, (x, y, z) => at(lx + x - a, ly + y - b, lz + z - c), true);
   } else if (fx !== 9) {
@@ -380,6 +405,15 @@ function furnish(home, y0, state, band, visit, doors) {
   }
 }
 
+const bandHeight = FLOOR_H * 3;
+
+function release(block) {
+  for (const mesh of block.children) {
+    mesh.geometry.dispose();
+    mesh.dispose?.();
+  }
+}
+
 /**
  * Batch each primitive by floor band.
  * @param {any} tower
@@ -387,14 +421,14 @@ function furnish(home, y0, state, band, visit, doors) {
  * @param {import('../../shared/megacity/near/rooms.js').Slot} slot
  * @param {number} visit
  * @param {(o:any) => any} keep
+ * @param {ReturnType<typeof finishes>} [maps]
  */
-export function interiors(tower, book, slot, visit, keep) {
-  const group = new Group(), bands = new Map();
-  const maps = finishes(keep);
+export function interiors(tower, book, slot, visit, keep, maps = finishes(keep)) {
+  const group = new Group(), bands = new Map(), detail = new Map();
   const cube = facets(new BoxGeometry()), rod = facets(new CylinderGeometry(0.5, 0.5, 1, 10));
   const shapes = { boxes: cube, metal: cube, round: rod, brass: rod, balls: facets(new SphereGeometry(0.5, 10, 6)), basket: rod };
   const forms = { timber: new BoxGeometry(1, 1, 1, 2, 2, 2), cushion: mergeVertices(new RoundedBoxGeometry(1, 1, 1, 1, 0.12)) };
-  const solid = new MeshBasicMaterial({ vertexColors: true });
+  const solid = keep(new MeshBasicMaterial({ vertexColors: true }));
   const surfaces = { shell: null, art: artU.tArt.value, floor: maps.floor, plaster: maps.plaster, rug: maps.rug, tile: maps.tile,
     timber: maps.timber, cushion: maps.cushion };
   const materials = {};
@@ -405,40 +439,98 @@ export function interiors(tower, book, slot, visit, keep) {
     metal: [0x998675, 74], brass: [0xffdcaa, 64] };
   for (const [kind, map] of Object.entries({ ...maps, ...surfaces, metal: null, brass: null })) {
     const base = { vertexColors: true, map, side: kind in surfaces ? DoubleSide : FrontSide };
-    materials[kind] = shine[kind] ? new MeshPhongMaterial({ ...base, lightMap, lightMapIntensity: Math.PI * 0.9,
-      specular: shine[kind][0], shininess: shine[kind][1], specularMap: map }) : new MeshBasicMaterial(base);
+    materials[kind] = keep(shine[kind] ? new MeshPhongMaterial({ ...base, lightMap, lightMapIntensity: Math.PI * 0.9,
+      specular: shine[kind][0], shininess: shine[kind][1], specularMap: map }) : new MeshBasicMaterial(base));
   }
   const rooms = [];
   for (const home of tower.homes) {
     const { f, col } = home.room;
     const face = tower.faces.find(o => col >= o.col0 && col < o.col0 + o.cols.length);
     // Each penthouse stack numbers its floors from zero.
-    const y = face.origin.y + f * FLOOR_H + 0.12, key = Math.floor(y / 15);
-    if (!bands.has(key)) bands.set(key, []);
+    const y = face.origin.y + f * FLOOR_H + 0.12, key = Math.floor(y / bandHeight);
+    if (!bands.has(key)) bands.set(key, { homes: [], base: null });
     const state = book.get(slot, f, col);
-    bands.get(key).push({ home, y, state });
+    bands.get(key).homes.push({ home, y, state, lit: state.kind && state.level > 0.5 });
   }
   // Release the scratch arrays before building the next band.
-  for (const homes of bands.values()) {
-    const band = { shell: surface(), art: surface(), floor: surface(2), plaster: surface(1.8), rug: surface(-1), tile: surface(1.85),
+  function* build(homes, coarse) {
+    const band = { coarse, shell: surface(), art: surface(0, coarse), floor: surface(2, coarse),
+      plaster: surface(1.8, coarse), rug: surface(-1, coarse), tile: surface(1.85, coarse),
       forms, timber: surface(), cushion: surface() };
-    const ways = doorways(homes);
     for (const kind of Object.keys(shapes)) band[kind] = [];
-    for (const { home, y, state } of homes) {
-      const doors = ways.get(home);
+    for (const { home, y, state, doors } of homes) {
       furnish(home, y, state, band, visit, doors);
-      rooms.push({ home, y, doors, state, lit: state.kind && state.level > 0.5 });
+      if (!coarse) yield;
     }
     const block = new Group();
     for (const kind of Object.keys(surfaces)) if (band[kind].populated) block.add(band[kind].mesh(materials[kind]));
     for (const [kind, shape] of Object.entries(shapes)) {
       const items = band[kind];
       if (!items.length) continue;
-      const batch = new InstancedMesh(shape, materials[kind] ?? solid, items.length);
+      // WebGPU releases instance attributes with their owning geometry.
+      const batch = new InstancedMesh(shape.clone(), materials[kind] ?? solid, items.length);
       items.forEach(([matrix, colour], i) => { batch.setMatrixAt(i, matrix); batch.setColorAt(i, colour); });
       block.add(batch);
     }
-    group.add(block);
+    block.userData.bounds = new Box3().setFromObject(block);
+    return block;
   }
-  return { group, rooms };
+  for (const band of bands.values()) {
+    const ways = doorways(band.homes);
+    for (const stop of band.homes) {
+      stop.doors = ways.get(stop.home);
+      rooms.push(stop);
+    }
+    band.base = build(band.homes, true).next().value;
+    group.add(band.base);
+  }
+  // Elevation selects the detail. The exterior orbit has a fixed radius.
+  function* refine(key, notify) {
+    for (const [k, block] of detail) {
+      if (Math.abs(k - key) <= 1) continue;
+      group.remove(block);
+      release(block);
+      detail.delete(k);
+      group.add(bands.get(k).base);
+    }
+    for (const k of [key, key - 1, key + 1]) {
+      if (detail.has(k) || !bands.has(k)) continue;
+      const { base, homes } = bands.get(k);
+      const block = yield* build(homes, false);
+      group.remove(base);
+      detail.set(k, block);
+      group.add(block);
+      notify?.();
+      yield;
+    }
+  }
+  let centre, timer = 0;
+  function cancel() {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = 0;
+    centre = undefined;
+  }
+  // After a climb, yield between small batches.
+  function focus(y, notify = null) {
+    const key = Math.floor(y / bandHeight);
+    if (centre === key && (!timer || notify)) return;
+    cancel();
+    centre = key;
+    const job = refine(key, notify);
+    function advance() {
+      const until = performance.now() + 6;
+      do {
+        if (job.next().done) { timer = 0; return; }
+      } while (!notify || performance.now() < until);
+      timer = window.setTimeout(advance, 0);
+    }
+    advance();
+  }
+  function dispose() {
+    cancel();
+    for (const band of bands.values()) release(band.base);
+    detail.forEach(release);
+  }
+  return { group, rooms, focus, cancel, dispose };
 }

@@ -139,7 +139,7 @@ async function start() {
   const sharedMs = now() - t0;
   const stats = {}, pv = new THREE.Matrix4(), frustum = new THREE.Frustum();
   const cam = { y: 42, yaw: 0, mm: 250, side: 0 };
-  let mode = 'lite', model, baked, busy = false, scheduled = 0, selected = 0;
+  let mode = 'lite', model, baked, busy = false, scheduled = 0, selected = 0, drag = null;
   let loading = true, measuring = false, changedSize = false;
   let tour = [], inside = null;
   const visits = new Map();
@@ -186,7 +186,10 @@ async function start() {
   }
   function select(next) {
     mode = next;
-    if (model) model.visible = mode === 'mesh';
+    if (model) {
+      model.group.visible = mode === 'mesh';
+      if (!model.group.visible) model.cancel();
+    }
     for (const f of panes) f.mesh.material = mode === 'shader' ? f.shader : mode === 'mesh' ? glass : mode === 'baked' ? baked : rooms.lite;
   }
   function draw() {
@@ -208,9 +211,12 @@ async function start() {
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     bands(pv, (inside ? 3 : height) / canvas.height, camera.coordinateSystem);
     for (const o of balconyMeshes) o.visible = o.geometry.drawRange.count > 0;
-    if (model?.visible) {
+    if (model?.group.visible) {
+      // Keep the last detail while dragging. Refine on release.
+      if (inside) model.focus(inside.stop.y);
+      else if (!drag && selected !== 0) model.focus(y, selected === -1 ? present : null);
       frustum.setFromProjectionMatrix(pv, camera.coordinateSystem);
-      for (const block of model.children) block.visible = frustum.intersectsBox(block.userData.bounds);
+      for (const block of model.group.children) block.visible = frustum.intersectsBox(block.userData.bounds);
       for (const f of panes) f.mesh.material = inside ? innerGlass : glass;
       if (inside && inside.stop !== reflected) reflectRoom(inside.stop);
     }
@@ -267,12 +273,11 @@ async function start() {
     const before = memory(), start = now();
     if (type === 'mesh') {
       glazing();
-      const built = interiors(tower, book, slot, visit, keep);
-      model = built.group;
-      for (const stop of built.rooms) visits.set(stop.home, stop);
-      tour = built.rooms.filter(stop => stop.lit).sort((a, b) => Number(b.home === living) - Number(a.home === living) || Math.abs(a.y - 120) - Math.abs(b.y - 120));
-      for (const block of model.children) block.userData.bounds = new THREE.Box3().setFromObject(block);
-      scene.add(model);
+      model = interiors(tower, book, slot, visit, keep);
+      for (const stop of model.rooms) visits.set(stop.home, stop);
+      tour = model.rooms.filter(stop => stop.lit).sort((a, b) => Number(b.home === living) - Number(a.home === living) || Math.abs(a.y - 120) - Math.abs(b.y - 120));
+      model.focus(visits.get(living)?.y ?? 120.1);
+      scene.add(model.group);
     } else if (type === 'baked') baked = await bakePanes(renderer, panes, lights, rooms, keep);
     select(type);
     bands(null);
@@ -289,6 +294,7 @@ async function start() {
   async function compare(requested = '') {
     if (loading || measuring) return;
     measuring = true;
+    model?.cancel();
     lock(true);
     cancelAnimationFrame(scheduled);
     scheduled = 0;
@@ -363,11 +369,11 @@ async function start() {
     else if (!$('results').hidden) $('results').hidden = true;
     else compare().catch(fail);
   };
-  let drag = null;
   canvas.onpointerdown = e => {
     if (measuring) return;
+    model?.cancel();
     canvas.setPointerCapture(e.pointerId);
-    drag = { ...cam, yaw: inside?.yaw ?? cam.yaw, pitch: inside?.pitch, x: e.clientX, y: e.clientY };
+    drag = { elevation: cam.y, yaw: inside?.yaw ?? cam.yaw, pitch: inside?.pitch, x: e.clientX, y: e.clientY };
     $('results').hidden = true;
   };
   canvas.onpointermove = e => {
@@ -380,11 +386,14 @@ async function start() {
     }
     const scale = 36 * 190 / cam.mm / canvas.clientWidth;
     cam.yaw = drag.yaw - (e.clientX - drag.x) * Math.min(0.006, scale / 14);
-    cam.y = clamp(drag.y + (e.clientY - drag.y) * scale, 0, tower.top);
+    cam.y = clamp(drag.elevation + (e.clientY - drag.y) * scale, 0, tower.top);
     selected = -1;
     present();
   };
-  canvas.onlostpointercapture = () => { drag = null; };
+  canvas.onlostpointercapture = () => {
+    drag = null;
+    if (!inside && !measuring && mode === 'mesh') present();
+  };
   function walk(forward, right) {
     const { room, yaw } = inside, c = Math.cos(yaw), s = Math.sin(yaw);
     let x = inside.x + s * forward + c * right, z = inside.z - c * forward + s * right;
@@ -435,9 +444,13 @@ async function start() {
     if (!inside && selected === 0) preset(0);
     present();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) model?.cancel();
+    else if (!loading && !measuring) present();
+  });
   addEventListener('pagehide', () => {
     cancelAnimationFrame(scheduled);
-    model?.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); } });
+    model?.dispose();
     folk.dispose(); rooms.dispose(); post.dispose();
     trash.forEach(o => o.dispose?.());
     renderer.dispose();
