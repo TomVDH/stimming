@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-12-22T06:48:38Z
+updated_at: 2026-12-22T07:20:29Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -49,7 +49,7 @@ Tom wants a parade piece. His latest verdict on the ending: “still feels tepid
 - [Last deck and first glow](http://localhost:8000/gasgiant/?dev&alt=-485). [Final descent](http://localhost:8000/gasgiant/?dev&alt=-575). Hold Space at 1× through the failure and return to orbit. [Sound lab](http://localhost:8000/gasgiant/sound.html).
 - Local commits: e4a713e3a, f0e32a911 and b9cc9c39e cover the slow cyclone capture, cloud borders, shadowed pit and muffled thunder. 1ab44eed9 moves the first hairline to −70 km. 22c631a36 introduces the Furnace. 6e4f9c9e9 adds uneven heating, two buckles, a right-to-left breach and the plunge into whiteout. All are on local main. The checkout also contains unrelated work.
 - Read docs/toys/gasgiant.md and docs/plans/gasgiant-deep-dive.svg. In gasgiant/src/, world.ts holds furnaceLoad and crushView, dive.ts drives temperature and motion, clouds.ts holds furnace, cabin.ts draws the loaded port and splinters, post.ts handles whiteout, sound.ts owns the mix. Regenerate gasgiant/gpu with gasgiant/src/compile-gpu.mjs after shader edits. Naga 27.0.0 is in $TMPDIR/opencode/gg-compiler/bin.
-- Recording links and timing: `beans show stimming-urrj` and the Furnace sound proposal in docs/plans/gasgiant.md. The live mix still uses the existing recordings. Both renderers, reduced motion, orbit reset and all 14 Gas Giant tests passed. Root type check still reports unrelated shared JavaScript errors.
+- Recording links and timing: `beans show stimming-urrj` and the Furnace sound proposal in docs/plans/gasgiant.md. The glass and two buckles now use licensed Motion Array cuts (stimming-jfh3). Both renderers, reduced motion, orbit reset and all 14 Gas Giant tests passed. Root type check still reports unrelated shared JavaScript errors.
 - Pending separately: Shear winds, curved bolt channels and capsule inertia. The lost probe is a proposal in docs/plans/gasgiant.md. Performance work remains deferred.
 
 ## Current review: the chamber and the route to it (stimming-xu8f)
@@ -58,4 +58,4 @@ Tom wants a parade piece. His latest verdict on the ending: “still feels tepid
 
 Review order: height landmark, rain and spilling crown, satellite vortices, curved bolt and silhouette, lost probe before its reply, then upper anomalies in flight order. Keep the Furnace rework open.
 
-NEXT: Tom chose nearly clear glass and a new fracture sequence (stimming-ffv4). Review the rain and satellite storms (stimming-eoc3) at −274, −316 and −329 km.
+NEXT: Review [the whole cyclone from 1,050 km above the rim](../docs/plans/gasgiant-vertical.svg) (stimming-n9cq) before changing the live route. The nearly clear glass and single-tip fractures are built (stimming-ffv4). Tom rejected the first four-cut sound pass. Review the resampled mix (stimming-jfh3). Rain and vortices (stimming-eoc3) currently meet the old flight at −274, −316 and −329 km.

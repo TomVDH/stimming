@@ -32,6 +32,12 @@ Times start in the cabin at +260 km, holding Space at 1×. **Planned** means an 
 
 ### The cyclone chamber · 1:49 to 4:57
 
+**[Proposed route: the whole cyclone from above](gasgiant-vertical.svg)** (`stimming-n9cq`). Start 1,050 km above the rim, 255 km off the axis. Look almost straight down. Hold the opening clear long enough to follow the feeder bands around the full 560 km pit. A double eye trades cloud between its hollows. Three jets braid over the deck. A chain of wells closes against the current. Rain rises through a cloud arch. Keep the throat dark and empty.
+
+Drop almost vertically, drifting 79 km inward before reaching the rim plane. The section shows each crossing **when the capsule gets there**. The wind carries the bands across the path one at a time. Cross loose tendrils at 760 km above the rim, a strand of the braid at 480 km, the bridge at 215 km and the torn crown at 60 km. Each gap brings the same waterfall closer. Follow it down the wall into the 140 km throat.
+
+These are proposed heights above the rim, not altimeter readings. The [current chamber](gasgiant-cyclone.svg) and table below use the live depths and times. The taller chamber needs a new depth and timing plan before flight changes.
+
 The 208 km descent includes the pit. Outside it the nominal floor is near −365 km, about 103 km below Indigo. Hanging rolls and ridges narrow that gap locally. The capsule crosses the **radius** of the rim near −346 km, still above the nominal lip. Keep the 560 km opening clear. It must read as a hole in a continuous deck. Use one near landmark and its distant counterpart to show how high the ceiling is.
 
 | Time · altitude | Flight today | Chamber sight · proposed unless marked built |

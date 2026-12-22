@@ -142,5 +142,6 @@
   </g>
   <path stroke="#cbd4df" d="M30 839H1090"/>
   <text x="30" y="865" class="small">Times from the cabin, holding Space at 1×</text>
+  <a href="gasgiant-vertical.svg"><text x="560" y="865" text-anchor="middle" class="link">See the overhead proposal →</text></a>
   <a href="gasgiant-deep-dive.svg"><text x="1090" y="865" text-anchor="end" class="link">View all 14 layers →</text></a>
 </svg>
