@@ -105,6 +105,6 @@
     "wires": ["wires-1"],
     "wreckingball": ["wreckingball-1"],
     "dewweb": ["dewweb-1"],
-    "depanneur": ["depanneur-1", "depanneur-2"]
+    "depanneur": ["depanneur-1", "depanneur-2", "depanneur-3"]
   }
 }
