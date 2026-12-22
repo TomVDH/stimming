@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, levelHull, stepHull, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -167,19 +167,39 @@ test('the capsule approaches from outside the rim and spirals into the open thro
     const turn = Math.atan2(x*v - z*u, x*u + z*v);
     arc += turn;
     const seconds = 1 / diveSpeed(h, 5);
-    if (cycloneTrack(h - 1).bearing === cycloneTrack(-262).bearing) {
-      assert.equal(cycloneTrack(h - 1).drift, 0, 'the view waits for capture');
+    const track = cycloneTrack(h - 1);
+    if (track.heading === cycloneTrack(-262).heading) {
+      assert.ok(Math.abs(track.bearing - track.heading) < 0.04, 'crosswinds keep the eye ahead');
+      assert.equal(track.drift, 0, 'the sweep waits for capture');
       straight += seconds;
     }
     if (radius(h) > 280) approach += seconds;
     else if (radius(h) > 100) { coast += seconds; rideAngle += turn; }
   }
-  assert.ok(straight > 13 && straight < 16, 'hold the bearing until the feeder');
+  assert.ok(straight > 13 && straight < 16, 'hold the mean course until the feeder');
   assert.ok(radius(-262) - radius(-302) > 90, 'close the distance before turning');
   assert.ok(approach > 26 && approach < 31, 'cross the lip after about 28 seconds');
   assert.ok(coast > 20 && Math.abs(rideAngle) > 0.7, 'ride the wall before entering the throat');
   assert.ok(Math.abs(arc) > Math.PI / 2 && Math.abs(arc) < Math.PI, 'one lateral sweep');
   assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
+});
+
+test('the feeder pulls the hull sideways, banks it and lets it settle on release', () => {
+  const miss = h => cycloneTrack(h).centre[0] - cycloneTrack(h, true).centre[0];
+  assert.ok(miss(-274) > 5 && miss(-289) < -5, 'the path itself crosses the mean course');
+  assert.ok(diveSpeed(-274, 5) < diveSpeed(-274, 5, true));
+  assert.ok(diveSpeed(-289, 5) > diveSpeed(-289, 5, true));
+  for (const fps of [20, 60, 120]) {
+    const hull = levelHull();
+    for (let i = 0; i < 2*fps; i++) stepHull(hull, -280 - 3*i/fps, 3, 1/fps, false);
+    assert.ok(hull.bank < -3 && hull.yaw > 1 && hull.pitch < 0);
+    stepHull(hull, -286, 0, 1/fps, false);
+    assert.ok(hull.bank < -3, 'the bank carries through release');
+    for (let i = 0; i < 6*fps; i++) stepHull(hull, -286, 0, 1/fps, false);
+    assert.ok(Object.values(hull).every(x => Math.abs(x) < 0.01), 'the seat settles');
+    stepHull(hull, -286, 3, 1/fps, true);
+    assert.deepEqual(hull, levelHull(), 'reduced motion levels the hull');
+  }
 });
 
 test('the upper void keeps both close funnels live when the second drifts past 60 km', () => {

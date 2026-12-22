@@ -42,7 +42,7 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
   const now = (B.clock = (B.clock || 0) + dt);
   // Keep the discharge on its bank as the capsule travels sideways.
   if (B.centre && B.strokes.length) {
-    const { centre } = cycloneTrack(alt);
+    const { centre } = cycloneTrack(alt, soft);
     for (const s of B.strokes) {
       if (!s.discharge.wall) continue;
       s.pos[0] += centre[0]-B.centre[0];
@@ -92,7 +92,7 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
   const far = wall ? chance > (alt > -336 ? 0.4 : 0.73) : chance >= 0.79 || alt > st.top + 10;
   if (wall) {
     // Separate the thunder overhead from the silent far wall.
-    const { centre, bearing } = cycloneTrack(alt);
+    const { centre, bearing } = cycloneTrack(alt, soft);
     B.centre = centre;
     if (!B.feederLit && alt <= -300 && alt >= -318) {
       // Aim one scheduled flash between the two satellite eyes.
