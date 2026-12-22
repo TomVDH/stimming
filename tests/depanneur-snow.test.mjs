@@ -44,6 +44,21 @@ test('the crossing opens through two diggable banks and meets the steps', () => 
   assert.ok(heightAt(s, G.FOOT.x, G.FOOT.z) < .03);
 });
 
+test('pairs of tyre ruts cross on both streets and disappear under fresh snow', () => {
+  const snow = createSnow();
+  // Sample the bend clear of the spill from the shovelled crossing.
+  const ruts = [[5.6, 8.5], [7.25, 8.5], [8.5, 5.56], [8.5, 7.13], [4.77, 2.31], [5.13, 2.49]];
+  for (const [x, z] of ruts) {
+    assert.ok(heightAt(snow, x, z) < .085, `uncut at ${x}, ${z}`);
+  }
+  assert.ok(heightAt(snow, 8.5, 6.32) > .14);
+  assert.ok(heightAt(snow, 4.5, 4.5) > .14);
+  fall(snow, .3);
+  for (const [x, z] of ruts) {
+    assert.ok(heightAt(snow, x, z) > .14);
+  }
+});
+
 test('the snowfall fills cleared ground back up, and no higher', whole(() => {
   const s = createSnow(), was = s.h.slice(), wall = s.solid.indexOf(1);
   push(s, -5, 5, -3, 5, 0.7);

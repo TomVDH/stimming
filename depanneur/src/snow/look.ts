@@ -53,6 +53,7 @@ export interface Cover {
   slope: N;
   /** Where the noise reads, in metres: the place on the ground without it. */
   at?: N;
+  road?: boolean;
 }
 export type SnowLook = (cover: Cover) => MeshPhysicalNodeMaterial;
 
@@ -61,7 +62,7 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
   const tile: N = texture(bakeTile(renderer));
   const rgb = (L: number, C: number, h: number) => { const c = ok(L, C, h); return vec3(c.r, c.g, c.b); };
   const white = rgb(0.94, 0.008, 250), slush = rgb(0.52, 0.012, 262), tar = rgb(0.22, 0.008, 262), stone = rgb(0.36, 0.008, 75);
-  return ({ depth, around, loose, slope, at = positionWorld.xz }) => {
+  return ({ depth, around, loose, slope, at = positionWorld.xz, road = false }) => {
     // Three sizes on turned axes: the tile does not show.
     const big: N = tile.sample(at.div(1.7)).toVar(), turned: N = rotate(at, float(0.9)), small: N = tile.sample(turned.div(0.53)).toVar(), broad: N = tile.sample(at.div(7.3)).toVar(), grit: N = tile.sample(turned.div(0.16)).b;
     const grain: N = big.b.mul(0.55).add(small.b.mul(0.45)).toVar(), patchy: N = smoothstep(0.2, 0.7, grain);
@@ -72,7 +73,7 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
     const sheet: N = smoothstep(0, reach.mul(0.6), depth.sub(patchy.oneMinus().mul(reach)).add(0.001));
     // Crumbs fall on the bare ground beside a cut, thinner further out.
     const dust: N = smoothstep(0.004, 0.14, around).mul(LOOK.crumbs), crumb: N = smoothstep(float(1).sub(dust), float(1.35).sub(dust), grain.mul(0.9).add(broad.b.mul(0.2)));
-    const cover: N = max(sheet, crumb).toVar();
+    const powder: N = max(sheet, crumb).toVar();
     const damp: N = smoothstep(0.001, LOOK.feather, depth);
 
     const on: N = positionWorld.xz, out: N = select(on.x.greaterThan(0).and(on.y.greaterThan(0)), length(on), max(on.x, on.y));
@@ -80,8 +81,18 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
     // Creases between clumps hold less light.
     const hollow: N = mix(float(1), smoothstep(0.15, 0.75, grain), mix(float(0.1), float(0.3), loose));
 
+    // Grit stains compressed road snow. New cover buries the stain.
+    let cover = powder, melt: N = slush;
+    if (road) {
+      const roadbed: N = smoothstep(4.45, 5.12, out);
+      const gritLine: N = broad.a.mul(.025).add(big.b.mul(.052)).add(grit.mul(.032));
+      const stained: N = roadbed.mul(smoothstep(.021, .147, depth.add(gritLine).sub(.052)).oneMinus()).toVar();
+      const dirt: N = mix(rgb(.31, .039, 58), rgb(.62, .059, 76), small.b.mul(.48).add(broad.a.mul(.52)));
+      melt = mix(slush, dirt.mul(grit.mul(.86).add(.53)), stained);
+      cover = powder.mul(stained.mul(.96).oneMinus()).toVar();
+    }
     const mat = new MeshPhysicalNodeMaterial({ metalness: 0 });
-    mat.colorNode = mix(mix(ground, slush, damp.mul(0.75)), white.mul(hollow), cover) as unknown as Node;
+    mat.colorNode = mix(mix(ground, melt, damp.mul(0.75)), white.mul(hollow), cover) as unknown as Node;
     // The mirror pass reads metalness as the wet film's weight.
     const pool: N = smoothstep(.32, .78, broad.a.mul(.62).add(big.a.mul(.38)));
     const wet: N = mix(float(.46), float(.13), pool), dry: N = mix(float(.7), float(.95), loose.mul(.6).add(grain.mul(.4)));

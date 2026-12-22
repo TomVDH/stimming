@@ -118,14 +118,14 @@ export function createSurface(snow: Snow, look: SnowLook, renderer: WebGPURender
   const down = (z: typeof f.x) => tap(at0.x, z).mul(sum0.x).add(tap(at1.x, z).mul(sum1.x));
   const near = across(at0.x).mul(sum0.x).add(across(at1.x).mul(sum1.x)).toVar();
   const slope = vec2(high(across(rise1At.x)).sub(high(across(rise0At.x))).mul(rise1.x), high(down(rise1At.y)).sub(high(down(rise0At.y))).mul(rise1.y)).div(cell);
-  const mat = look({ depth: deepAt(near), around: deepAt(soft(3, false).toVar()), loose: near.b, slope });
+  const mat = look({ depth: deepAt(near), around: deepAt(soft(3, false).toVar()), loose: near.b, slope, road: true });
   mat.positionNode = placed(() => vec3(positionGeometry.x, high(soft(0.5, true).toVar()), positionGeometry.z) as unknown as Node);
   const live = new Mesh(sheet(), mat);
 
   const up = normalGeometry.normalize();
   // Past the grid, the ruts fill up to the snow beside them.
   const fallen = uniform(0), grow = min(attribute('room', 'float'), fallen), deep = attribute('deep', 'float').add(grow);
-  const still = look({ depth: deep, around: deep, loose: float(0), slope: up.xz.div(up.y).negate() });
+  const still = look({ depth: deep, around: deep, loose: float(0), slope: up.xz.div(up.y).negate(), road: true });
   still.positionNode = placed(() => positionGeometry.add(vec3(0, grow, 0)) as unknown as Node);
   const group = new Group();
   group.add(live);
@@ -133,7 +133,13 @@ export function createSurface(snow: Snow, look: SnowLook, renderer: WebGPURender
   const bed = new PlaneGeometry(66, 66).rotateX(-Math.PI / 2).translate(-9, ROAD_Y - 0.03, -9), four = (v: number) => new BufferAttribute(new Float32Array(4).fill(v), 1);
   bed.setAttribute('deep', four(1)).setAttribute('room', four(0));
   group.add(new Mesh(bed, still));
-  for (const g of [patch(-42, x0, -0.2, z1, 0.16), patch(-0.2, x1, -42, z0, 0.16), patch(-42, 24, z1, 24, 0.4), patch(x1, 24, -42, z1, 0.4)]) group.add(new Mesh(g, still));
+  // Keep the tracks wide enough to sample beyond the live grid.
+  for (const g of [
+    patch(-42, x0, -.2, z1, .16), patch(-.2, x1, -42, z0, .16),
+    patch(4, x1, z1, 24, .08), patch(x1, 24, 4, z1, .08),
+    patch(-42, 4, z1, 24, .4), patch(x1, 24, -42, 4, .4),
+    patch(x1, 24, z1, 24, .4),
+  ]) group.add(new Mesh(g, still));
   for (const m of group.children as Mesh[]) m.receiveShadow = m.castShadow = true;
   // A coarse copy, a little low, throws the banks' shadow in the shop's beams.
   const low = new MeshBasicNodeMaterial();

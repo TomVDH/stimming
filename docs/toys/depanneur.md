@@ -124,7 +124,9 @@ The rushing fog (`shared/fogvolume-tsl.ts`) marches at half size, 36 steps to 30
 
 The snow is a grid of 400 x 400 cells of 5 cm on the CPU, sent to the GPU as one texture. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps. Settling snow rises evenly: the texture holds the last height and the next one.
 
-The plough heaps snow along the kerb, with a gap at the hydrant. Two shovelled paths meet at the door. Boot prints lead up Maridat. Turning tyre tracks cross older straight tracks. These marks sit in the shovel grid and fill with snow. The snow on the stairs, rails and fixtures stays in place.
+The plough heaps snow along the kerb, with a gap at the hydrant. Two shovelled paths meet at the door. Boot prints lead up Maridat. Walkers press their left and right boots into the grid as they pass. The snow on the stairs, rails and fixtures stays in place.
+
+On the bend, the rear tyres cut inside the front pair. Older ruts cross them on both streets. Mud shows through the shallow slush. The shovel can cut the ridges or bury the tracks. Fresh snow fills them and covers the grit.
 
 Two orange roadwork signs lean against the service wall below the meters: RUE BARRÉE and DÉTOUR →. Snow sits on their edges. Their folded stands stop the shovel.
 
@@ -172,7 +174,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 
 `tests/depanneur-posters.test.mjs`: both sets fill the seven slots. Each print fits tall and wide glass without distortion. Clear removes the print from the light mask.
 
-`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates and paper box. A throw clears a deep bank. The tests also cover slopes, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
+`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates and paper box. A throw clears a deep bank. The tests also cover slopes, tyre tracks, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
 
 `tests/depanneur-flat.test.mjs`: 5 tests. Each window looks into one room, fits its wall and has its cover; the rooms do not overlap; the shared rows hold the module's defaults.
 
