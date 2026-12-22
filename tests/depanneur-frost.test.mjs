@@ -78,6 +78,35 @@ test('glints leave cut snow and return only after fresh snow fills it', () => {
   assert.equal(freshHeight(snow, cell), 0);
 });
 
+test('powder peels off both roof edges and cars in waves, then settles', () => {
+  const sites = [];
+  roofSites(sites, [-5, 7.5, .08, -5, 7.5, .41, 0, 7.5, .08], false);
+  roofSites(sites, [.1, 7.5, -5, .1, 7.5, 0, .45, 7.5, -5], false);
+  roofSites(sites, [4, 1.6, -8, 4, 1.6, -6, 5, 1.6, -8], true);
+  const field = crystals(createSnow(), sites);
+  field.step(0, 0, 0, 0);
+  const base = field.at.slice();
+  const lifted = new Set(), waves = new Set();
+  for (let frame = 0; frame < 90; frame++) {
+    field.step(1/30, 3, -1.75, .85);
+    sites.forEach((site, i) => {
+      if (!field.flight[i] || field.at[i*4+1] < site.y + .4) return;
+      assert.ok(field.at[i*4] > site.x);
+      lifted.add(site.y < 2 ? 'car' : site.x < 0 ? 'front' : 'side');
+      waves.add(Math.floor(frame / 15));
+    });
+  }
+  assert.equal(lifted.size, 3);
+  assert.ok(waves.size >= 4);
+  for (let i = 0; i < 90; i++) field.step(1/30, 0, 0, 0);
+  assert.deepEqual(field.at, base);
+  for (const [dt, lift] of [[0, 2], [1/30, 0]]) {
+    for (let i = 0; i < 90; i++) field.step(dt, 5, -3, 1, { ...GLINT, lift });
+    assert.deepEqual(field.at, base);
+    assert.ok(field.flight.every(v => !v));
+  }
+});
+
 test('gusts lift only some crystals, downwind, without disturbing shovel volume', () => {
   const snow = createSnow(), sites = walkSites(), mass = volume(snow);
   const field = crystals(snow, sites);

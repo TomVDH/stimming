@@ -18,12 +18,12 @@ export function roofSites(sites: Site[], xyz: ArrayLike<number>, car: boolean) {
     const bx = xyz[i + 6] - x, by = xyz[i + 7] - y, bz = xyz[i + 8] - z;
     const area = (az * bx - ax * bz) * 0.5;
     if (area <= 0) continue;
-    const count = Math.floor(area * (car ? 70 : 32) + rand());
+    const count = Math.floor(area * (car ? 82 : 64) + rand());
     for (let j = 0; j < count; j++) {
       let u = rand(), v = rand();
       if (u + v > 1) { u = 1 - u; v = 1 - v; }
       const px = x + ax * u + bx * v, py = y + ay * u + by * v, pz = z + az * u + bz * v;
-      if (py < floor || (!car && out(px, pz) < 0.04)) continue;
+      if (py < floor || (!car && (out(px, pz) < .04 || out(px, pz) > .65))) continue;
       sites.push({ x: px, y: py + 0.006, z: pz, cell: -1 });
     }
   }
@@ -66,47 +66,76 @@ export function freshHeight(s: Snow, k: number) {
   return sum * 0.25 + 0.006;
 }
 
-/** A crystal leaves its site once per gust, then fades. */
+/** Loose powder peels away in patches along the exposed edges. */
 export function crystals(snow: Snow, sites: Site[]) {
   const at = new Float32Array(sites.length * 4), last = new Float32Array(at.length);
-  const facets = new Float32Array(at.length);
+  const facets = new Float32Array(at.length), flight = new Float32Array(sites.length);
   const grains = sites.map((site, i) => {
     const rand = (salt: number) => noise(i, salt, 11);
     const angle = 2 * Math.PI * rand(1), tilt = 1.5 * Math.sqrt(rand(2));
     facets.set([Math.cos(angle) * tilt, 1, Math.sin(angle) * tilt, 0.65 + 0.65 * rand(3)], 4 * i);
-    return { site, rank: rand(4), threshold: 0.045 + rand(5) * 1.6, life: 0.55 + 0.8 * rand(6),
-      drift: 0.22 + 0.42 * rand(7), rise: 0.08 + 0.26 * rand(8), age: -1, ready: true, base: 0, strength: 1 };
+    const high = site.cell < 0, roof = site.y > 6;
+    const patch = noise(site.x * 1.4, site.z * 1.4, 71);
+    return {
+      site, rank: rand(4), high, lip: roof && site.z > site.x,
+      threshold: high ? .09 + .52 * patch + .51 * rand(5) : .045 + rand(5) * 1.6,
+      life: high ? 1.05 + .92 * rand(6) : .55 + .8 * rand(6),
+      drift: .22 + .42 * rand(7), rise: high ? (roof ? .52 : .34) + .66 * rand(8) : .08 + .26 * rand(8),
+      delay: 1.18 * patch + .31 * rand(9), curl: rand(10) * 2 - 1,
+      age: -1, ready: true, base: 0, strength: 1, wait: 0, lift: 1,
+    };
   });
   return {
-    at, last, facets,
+    at, last, facets, flight,
     step(dt: number, wx: number, wz: number, gust: number, settings = GLINT) {
       last.set(at);
-      const force = Math.min(1, Math.hypot(wx, wz) / 3) * gust * settings.lift;
+      const speed = Math.hypot(wx, wz);
+      const force = Math.min(1, speed / 3) * gust * settings.lift;
+      const drag = Math.min(1, 7 / Math.max(.01, speed));
       for (let i = 0; i < grains.length; i++) {
         const grain = grains[i], k = 4 * i, { site, threshold, life } = grain;
         const y = site.cell < 0 ? site.y : freshHeight(snow, site.cell);
-        if (grain.rank >= settings.count || !y || !dt || !settings.lift) grain.age = -1;
-        if (force < threshold * 0.55) grain.ready = true;
+        flight[i] = 0;
+        if (grain.rank >= settings.count || !y || !dt || !settings.lift) {
+          grain.age = -1;
+          grain.ready = true;
+          grain.wait = 0;
+        }
+        if (force < threshold * .55) { grain.ready = true; grain.wait = 0; }
         if (grain.rank >= settings.count || !y) { at[k + 3] = 0; continue; }
         if (grain.age < 0) {
           at[k] = site.x; at[k + 1] = y; at[k + 2] = site.z;
           grain.strength = dt ? Math.min(1, grain.strength + dt * 2) : 1;
           at[k + 3] = grain.strength;
-          if (dt > 0 && grain.ready && force >= threshold) {
+          const pulling = dt > 0 && grain.ready && force >= threshold;
+          if (pulling) grain.wait += dt;
+          if (pulling && (!grain.high || grain.wait >= grain.delay)) {
             grain.ready = false;
             grain.age = 0;
             grain.base = y;
+            grain.lift = .68 + .46 * Math.min(1, force);
           }
         }
         if (grain.age >= 0) {
           grain.age += dt;
           const t = Math.min(1, grain.age / life);
-          const carry = dt * grain.drift * (0.3 + 0.7 * t);
+          const carry = dt * grain.drift * (.3 + .7 * t) * (grain.high ? 1.45 * drag : 1);
           at[k] += wx * carry;
-          at[k + 2] += wz * carry;
-          at[k + 1] = grain.base + 4 * grain.rise * t * (1 - t);
+          // The front parapet turns the wind along its lip.
+          at[k + 2] += (grain.lip ? Math.abs(wz) * .24 : wz) * carry;
+          let rise = grain.rise;
+          if (grain.high) {
+            const turn = Math.sin(t * 7 + grain.curl * 3);
+            at[k + 2] += dt * (.34 * grain.curl + .29 * turn);
+            rise *= grain.lift * (1 + .13 * turn);
+            flight[i] = Math.min(1, t * 9) * (.82 + .18 * turn);
+          }
+          at[k + 1] = grain.base + 4 * rise * t * (1 - t);
           at[k + 3] = 1 - t * t;
-          if (t >= 1) { grain.age = -1; grain.strength = 0; }
+          if (t >= 1) {
+            grain.age = -1; grain.strength = 0;
+            if (grain.high) { grain.ready = true; grain.wait = 0; }
+          }
         }
         // The first visible frame has no motion from the old site.
         if (!last[k + 3]) {

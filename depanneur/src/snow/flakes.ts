@@ -106,30 +106,34 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const strength = uniform(GLINT.amount), size = uniform(GLINT.size), spread = uniform(GLINT.spread);
   const pos = new InstancedBufferAttribute(field.at, 4).setUsage(DynamicDrawUsage);
   const prev = new InstancedBufferAttribute(field.last, 4).setUsage(DynamicDrawUsage);
+  const lift = new InstancedBufferAttribute(field.flight, 1).setUsage(DynamicDrawUsage);
   const g = new InstancedBufferGeometry(), plane = new PlaneGeometry(1, 1);
   g.index = plane.index;
   g.setAttribute('position', plane.getAttribute('position'));
   g.setAttribute('normal', plane.getAttribute('normal'));
   g.setAttribute('crystalAt', pos);
   g.setAttribute('crystalLast', prev);
+  g.setAttribute('crystalLift', lift);
   g.setAttribute('facet', new InstancedBufferAttribute(field.facets, 4));
   g.instanceCount = sites.length;
 
   const here = attribute('crystalAt', 'vec4'), before = attribute('crystalLast', 'vec4');
   const facet = attribute('facet', 'vec4'), normal = normalize(facet.xyz).toVar();
+  const flight = attribute('crystalLift', 'float');
   const eye = normalize(cameraPosition.sub(here.xyz)).toVar();
   // A fixed facet catches a light as the eye moves.
   const catchLight = (dir: N) => {
     const half = eye.sub(dir);
     const cos = dot(normal, half).mul(inverseSqrt(max(dot(half, half), 0.0001)));
     const glint = smoothstep(float(1).sub(max(spread, 0.0001)), 1, cos);
-    return glint.mul(glint);
+    // Tumbling flakes scatter light between specular flashes.
+    return max(glint.mul(glint), flight.mul(.23));
   };
   const depth = cameraViewMatrix.mul(vec4(here.xyz, 1)).z.negate();
   const px = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(max(depth, 0.3).mul(2));
   // Wide shots lose subpixel highlights to the frame blend.
   const minScale = max(115, min(180, res.y.mul(.105)));
-  const radius = size.mul(facet.w).mul(max(px, minScale)).toVar();
+  const radius = size.mul(facet.w).mul(max(px, minScale.mul(flight.add(1)))).mul(flight.mul(.23).add(1)).toVar();
   const width = P.width(radius, float(0.48), 1).toVar();
   const offset = cameraWorldMatrix.mul(vec4(positionGeometry.xy.mul(width.mul(2).div(px)), 0, 0)).xyz;
   const color = lightAt(P, here.xyz, float(0.24), catchLight).mul(strength).mul(21);
@@ -169,7 +173,7 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
         size.value = GLINT.size;
         spread.value = GLINT.spread;
         field.step(dt, wind.x, wind.y, gust);
-        pos.needsUpdate = prev.needsUpdate = true;
+        pos.needsUpdate = prev.needsUpdate = lift.needsUpdate = true;
       }
       for (const k in FALL) U[k].value = FALL[k];
       U.gain.value = LIGHT.gain;
