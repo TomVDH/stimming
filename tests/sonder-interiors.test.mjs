@@ -8,8 +8,35 @@ import { dressTower } from '../sonder/field.js';
 import { makeLife } from '../sonder/life.js';
 import { interiors } from '../sonder/gpu/spike-interiors.js';
 import { roomLight } from '../sonder/gpu/spike-light.js';
-import { apartment } from '../sonder/gpu/spike-surface.js';
+import { apartment, surfacePlan } from '../sonder/gpu/spike-surface.js';
 import { HALL, LAMP } from '../sonder/gpu/spike-shading.js';
+
+test('the 70-floor plan gives each window the right room across corners and penthouse resets', () => {
+  const keep = o => o, book = makeRoomBook(512);
+  const tower = makeVanTower(keep, 'bay', 11, { shape: bayShape({ floors: 65 }) });
+  const slot = dressTower(tower, { uRoomT: { value: 0 }, uSheen: { value: new Color() } }, keep, book, makeLife(book, () => 0.63));
+  const records = surfacePlan(tower, book, slot);
+  assert.equal(records.length, 923);
+  const floors = new Set(), windows = new Map();
+  for (const { home: { room }, face, front, glass } of records) {
+    assert.ok(front && glass.length);
+    floors.add(face.origin.y + room.f * face.floorH);
+    for (const [x, z, du, dv, a, b, pitch, start] of glass) {
+      const col = start + Math.floor((a + b) / (2 * pitch));
+      assert.equal(book.planOwner(col, room.f), room.col);
+      assert.ok(Number.isFinite(x + z) && Math.hypot(du, dv) > 0);
+      windows.set(`${room.f}:${col}`, room);
+    }
+  }
+  assert.equal(floors.size, 70);
+  assert.equal(windows.get('35:26'), windows.get('35:29'));
+  const corner = records.find(r => r.home.room === windows.get('35:26'));
+  const { geometry } = apartment(corner.home, corner.front.face, false, corner.glass);
+  const mesh = new Mesh(geometry);
+  mesh.material.side = DoubleSide;
+  const [hit] = new Raycaster(new Vector3(-1.2, 1.7, -2), new Vector3(1, 0, 0)).intersectObject(mesh);
+  assert.ok(hit.distance > 0.2, 'the corner pane opens into the wing');
+});
 
 test('seed 7: the pendant occludes the doorway from one angle and clears it from another', () => {
   const keep = o => o, book = makeRoomBook(512);

@@ -405,11 +405,13 @@ function furnish(home, y0, state, band, visit, doors) {
   }
 }
 
-const bandHeight = FLOOR_H * 3;
+export const bandHeight = FLOOR_H * 3;
 
 function release(block) {
   for (const mesh of block.children) {
     mesh.geometry.dispose();
+    // The depth pass shares geometry but owns separate draw buffers.
+    for (const child of mesh.children) child.dispose?.();
     mesh.dispose?.();
   }
 }
@@ -424,7 +426,7 @@ function release(block) {
  * @param {ReturnType<typeof finishes>} [maps]
  */
 export function interiors(tower, book, slot, visit, keep, maps = finishes(keep)) {
-  const group = new Group(), bands = new Map(), detail = new Map();
+  const group = new Group(), bands = new Map();
   const cube = facets(new BoxGeometry()), rod = facets(new CylinderGeometry(0.5, 0.5, 1, 10));
   const shapes = { boxes: cube, metal: cube, round: rod, brass: rod, balls: facets(new SphereGeometry(0.5, 10, 6)), basket: rod };
   const forms = { timber: new BoxGeometry(1, 1, 1, 2, 2, 2), cushion: mergeVertices(new RoundedBoxGeometry(1, 1, 1, 1, 0.12)) };
@@ -484,7 +486,14 @@ export function interiors(tower, book, slot, visit, keep, maps = finishes(keep))
     band.base = build(band.homes, true).next().value;
     group.add(band.base);
   }
-  // Elevation selects the detail. The exterior orbit has a fixed radius.
+  const cache = detailBands(group, bands, build);
+  return { group, rooms, ...cache };
+}
+
+/** Keep three adjacent floor bands detailed. @param {any} group
+ * @param {Map<number, any>} bands @param {Function} build */
+export function detailBands(group, bands, build) {
+  const detail = new Map();
   function* refine(key, notify) {
     for (const [k, block] of detail) {
       if (Math.abs(k - key) <= 1) continue;
@@ -532,5 +541,5 @@ export function interiors(tower, book, slot, visit, keep, maps = finishes(keep))
     for (const band of bands.values()) release(band.base);
     detail.forEach(release);
   }
-  return { group, rooms, focus, cancel, dispose };
+  return { focus, cancel, dispose };
 }
