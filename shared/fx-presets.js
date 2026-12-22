@@ -18,7 +18,7 @@ export const FX_PRESETS = {
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // The five Film trials: Star Chart's values are the defaults.
-  flarestack: { film: {} },
+  flarestack: { film: {}, weather: { storm: 0.35, fog: 0 } },
   tarpwrap: { film: {} },
   // Sonder: Tom, 2026-12-14.
   sonder: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 0.2, notice: 1 }, sky: { stars: 1.6, hazeD: 0.0006, hazeH: 253 }, film: { fps: 60, blend: 0, shutter: 0.43, grain: 0.67, split: 0.79, hal: 0, dirt: 0, roll: 0 } },

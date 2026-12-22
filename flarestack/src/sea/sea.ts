@@ -6,7 +6,8 @@ import { createWaterscape } from '../../../shared/waterscape.js';
 import { renderer as gl } from '../setup.ts';
 import { SKYFN, skyU } from '../scene/sky.ts';
 import { TUNE } from '../tune.ts';
-import { weather as air } from '../../../shared/weather.js';
+import { weather as air, codeRed, offshoreWind, windAt } from '../../../shared/weather.js';
+import { fxPreset } from '../../../shared/fx-presets.js';
 
 import { DISP, SPILL, ringMesh, crestCap as capAt, rollerHeightAt } from '../../../shared/ocean-surface.js';
 export { DISP, ringMesh, SPILL };
@@ -23,7 +24,7 @@ export const sea = bundle.group;
 export const seaSprayU = bundle.sprayUniforms!;
 
 // The Weather slider's start: a fresh breeze.
-export const WEATHER0 = 0.35;
+export const WEATHER0 = fxPreset('flarestack', 'weather').storm;
 let weather = WEATHER0, stale = true, pending = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
 export const seaWeather = () => weather;
@@ -38,10 +39,8 @@ export function setFog(k: number) {
   Object.assign(FOG, { k, d: w.fogD, h: w.fogH, vis: w.vis, sunK: w.sunK });
   stale = true;
 }
-// Code red, 0 to 1: the top quarter of the Weather slider turns the sea brutal (Tom, 2026-12-06).
-export const codeRed = () => { const k = Math.min(1, Math.max(0, (weather - 0.75) / 0.25)); return k * k * (3 - 2 * k); };
-// The wind in m/s: a breeze to a gale, then a hurricane in code red.
-export const windSpeed = () => (4 + 16 * weather + 18 * codeRed()) * calm;
+// Smoke and impact spray take the mean. Drops and flames gust.
+export const wind = (t?: number, gain = 1) => windAt(offshoreWind(weather, calm), { t, gain });
 // A Dev row changed: the next frame works the sea state out again.
 export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
@@ -66,7 +65,7 @@ function stepRogue() {
   const b = Math.min(1, Math.max(0, (a / Math.max(rogue.a0, 1) - 0.55) / 0.3));
   bundle.common.uRogue.value.set(ROGUE_C * tt, a, ROGUE_K, b * b * (3 - 2 * b));
   // Code red sends one soon, then one every one to two minutes of sea time.
-  if (codeRed() < 0.5) { rogue.next = -1; return; }
+  if (codeRed(weather) < 0.5) { rogue.next = -1; return; }
   if (live) return;
   if (rogue.next < 0) rogue.next = t + 15 + 15 * Math.random();
   else if (t > rogue.next) { sendRogue(); rogue.next = rogue.t0 + 3 * ROGUE_TAU + 60 + 60 * Math.random(); }

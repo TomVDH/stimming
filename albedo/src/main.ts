@@ -6,10 +6,13 @@ import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whe
 import { canvas, fail, markReady, renderer, stage, TOY, U, wait } from './setup.ts';
 import { deck, DECK, light, lightNow, setAir, sky, SKY, watchMirror } from './sky.ts';
 import { BAY, bayWeather } from '../../shared/bay-light.js';
+import { windAt } from '../../shared/weather.js';
+import { pfRain } from '../../shared/precipfield.js';
+import { PRECIP_FX } from '../../shared/precip-fx.js';
 import { CLOUDDECK_FX } from '../../shared/clouddeck-fx.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { WEATHER_FX } from '../../shared/weather-fx.js';
-import { fxDev, fxStored } from '../../shared/fx-presets.js';
+import { fxDev, fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { fxRows, fxValues } from '../../shared/fxrows.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
@@ -18,7 +21,7 @@ import { aim, CAM, camera, resize, setTop, setView, viewJSON } from './view.ts';
 import { makeQuay } from './quay.ts';
 import { makePlane } from './plane.ts';
 import { makeShafts } from './shafts.ts';
-import { drawRain, freeRain, setRain } from './rain.ts';
+import { drawRain, freeRain } from './rain.ts';
 import { mirrorPass, retuneSea, rainSea, SEA, sea, sizeWater, stepSea } from './water.ts';
 import type { CamKey } from './view.ts';
 
@@ -31,7 +34,7 @@ let high = true;
 scene.add(plane.group);
 let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
-const draw = () => {
+const draw = (dt = 0) => {
   lightNow();
   stepSea(camera);
   U.uStarT.value = SEA.time;
@@ -43,7 +46,10 @@ const draw = () => {
   if (high && shafts.live()) shafts.draw(scene, camera);
   else renderer.render(scene, camera);
   quay.draw();
-  drawRain(renderer, camera, SEA.time);
+  if (rain.count > 0) {
+    const wind = windAt(air.wind, { direction: BAY.direction, t: SEA.time });
+    drawRain(renderer, camera, dt, wind, rain);
+  }
 };
 watchMirror(camera);
 // High quality marches at half size with 34 steps; Standard at a third with 24.
@@ -68,7 +74,7 @@ function loop(now: number) {
     const step = Math.min(0.1, (now - lastDraw) / 1000) * pace;
     SEA.time += step;
     plane.move(step, camera, canvas.height);
-    draw();
+    draw(step);
     lastDraw = now;
   }
   // A still page draws on until the clouds' frames have settled.
@@ -86,19 +92,23 @@ const wake = () => { lastInput = performance.now(); redraw(); };
 const persist = fxDev(), weather = fxValues(WEATHER_FX, TOY);
 SKY.hour = fxValues(DAYTIME_FX, TOY).hour;
 weather.fog = Math.min(BAY.fogMax, weather.fog);
+let air = bayWeather(weather.storm, weather.fog);
+const dropKeys = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'] as const;
+const rain = { ...pfRain(air.drops), ...fxPreset(TOY, 'precip'), ...fxStored(TOY, 'precip', [...dropKeys]) };
 const setWeather = (follow: boolean) => {
-  const w = bayWeather(weather.storm, weather.fog);
-  SEA.state = w.sea;
+  SEA.state = air.sea;
   retuneSea();
-  setRain(w.drops, w.wind);
-  rainSea(w.dimples);
-  if (follow) DECK.cover = w.cover;
-  setAir(w);
+  rainSea(air.dimples);
+  if (follow) DECK.cover = air.cover;
+  setAir(air);
 };
-// A storm change takes cover back from a manual Dev adjustment.
+// Storm restores the deck and drops. Fog keeps manual edits.
 const weatherChanged = (key: string) => {
+  air = bayWeather(weather.storm, weather.fog);
   setWeather(key === 'storm');
   if (key === 'storm') {
+    Object.assign(rain, pfRain(air.drops));
+    for (const k of dropKeys) ui.setting(`precip.${k}`).set(rain[k]);
     ui.slider?.set(weather.storm);
     ui.setting('clouddeck.cover').set(DECK.cover);
   } else ui.setting('fog').set(weather.fog / BAY.fogMax);
@@ -167,6 +177,8 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     { id: 'shafts', label: 'Shadow in haze', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 1, group: 'Light',
       onInput: (v: number) => { shafts.u.value = v; redraw(); } },
     ...fxRows(WEATHER_FX, weather, weatherChanged, { persist, range: { fog: [0, BAY.fogMax, BAY.fogMax * 0.01] } }),
+    ...fxRows(PRECIP_FX, rain, wake, { persist, only: dropKeys })
+      .map(row => ({ ...row, group: PRECIP_FX.group })),
     ...fxRows(DAYTIME_FX, SKY, () => { ui.setting('tod').set(SKY.hour); light(); wake(); }, { persist, only: ['hour'] }),
     ...fxRows(CLOUDDECK_FX, DECK, key => {
       if (key === 'high') ui.setting('high').set(DECK.high);

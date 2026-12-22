@@ -9,6 +9,8 @@ import { weather } from './weather.js';
 const { storm, fog } = fxPreset('albedo', 'weather');
 export const BAY = {
   storm, fog,
+  // Downwind in world XZ, across the city's street grid.
+  direction: { x: -0.8, z: -0.6 },
   hour: fxPreset('albedo', 'daytime').hour, expo: 0.64, haze: 36, smoke: 0.04,
   bearing: -41, juneBearing: -12, time: 40, fogMax: 0.4, hazeKm: 0.6,
   deck: 60, eye: 1.62, turn: 8,

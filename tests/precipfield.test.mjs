@@ -1,7 +1,28 @@
 // Tests for shared/precipfield.js: the shader contract and the JS helpers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRECIPFIELD, PF_SNOW, PF_RAIN, pfFloat } from '../shared/precipfield.js';
+import { PRECIPFIELD, PF_SNOW, PF_RAIN, pfFloat, pfMotion, pfRain } from '../shared/precipfield.js';
+
+test('the continuous rain curve keeps the host dry threshold and drop counts', () => {
+  const dry = pfRain(0), rain = pfRain(0.4), storm = pfRain(1);
+  assert.equal(dry.count, 0);
+  assert.deepEqual([dry.fall, rain.fall, storm.fall], [3.2, 8.5, 9.6]);
+  assert.equal(Math.round(9000 * rain.count), 3600);
+  assert.equal(Math.round(9000 * storm.count), 23400);
+  assert.equal(rain.carry, 0.6);
+  assert.equal(storm.carry, 0.8);
+  for (const key of Object.keys(rain)) {
+    assert.ok(Math.abs(pfRain(0.4 - 1e-9)[key] - pfRain(0.4 + 1e-9)[key]) < 1e-7, key);
+  }
+});
+
+test('a quarter turn redirects streaks without moving previous travel', () => {
+  const step = pfMotion(), rain = pfRain(0.4);
+  const east = { x: 10, z: 0 }, south = { x: 0, z: 10 };
+  step(0.5, east, rain);
+  assert.deepEqual(step(0, south, rain), { x: 3, z: 0, fall: 4.25, vx: 0, vz: 6 });
+  assert.deepEqual(step(0.5, south, rain), { x: 3, z: 3, fall: 8.5, vx: 0, vz: 6 });
+});
 
 // Strip comments, so the contract checks read code only.
 const code = PRECIPFIELD.replace(/\/\/[^\n]*/g, '');

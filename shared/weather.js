@@ -1,3 +1,4 @@
+// @ts-check
 // One weather value drives the bundled shaders together.
 // 0 is dry and still; 1 is a storm. A toy eases k and passes the values on.
 // Fog is a second input, 0 to 1, apart from the storm (Tom, 2026-12-06).
@@ -12,7 +13,35 @@
 //   weather(k, { t }): the air now moves at w.wind * w.gust            // flakes, flags
 // Every value is a plain number, so a toy can override any one of them.
 
+/** @param {number} a @param {number} b @param {number} x */
 const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** The last quarter drives both sea and wind. @param {number} k Storm, 0 to 1. */
+export const codeRed = k => ramp(0.75, 1, k);
+
+/**
+ * Mean offshore wind in m/s, including code red.
+ * @param {number} k Storm, 0 to 1.
+ * @param {number} calm Wind share after fog.
+ */
+export const offshoreWind = (k, calm = 1) => (4 + 16 * k + 18 * codeRed(k)) * calm;
+
+/** Downwind in world XZ, along the sea's rollers. */
+export const SEA_WIND = Object.freeze({ x: 0.939, z: 0.343 });
+
+/**
+ * Horizontal velocity in m/s. Omit time for the prevailing wind.
+ * @param {number} mean Mean speed after shelter and fog.
+ * @param {{t?: number, gain?: number, direction?: {x: number, z: number}}} [options]
+ *   t: simulation seconds. Direction points downwind in world XZ.
+ */
+export function windAt(mean, { t, gain = 1, direction = SEA_WIND } = {}) {
+  const gust = t === undefined ? 1 : 1 + 0.35 * Math.sin(t * 0.47) * Math.sin(t * 0.19 + 1.3);
+  const veer = t === undefined ? 0 : 0.22 * Math.sin(t * 0.31 + 0.8);
+  const speed = mean * gust * gain;
+  const { x, z } = direction;
+  return { x: (x - z * veer) * speed, z: (z + x * veer) * speed };
+}
 
 // Fog's visibility in metres: mist at the start, 60 m when thick.
 const VIS_MIST = 5000, VIS_THICK = 60;

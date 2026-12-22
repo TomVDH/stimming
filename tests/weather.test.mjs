@@ -1,7 +1,35 @@
 // weather(): fog 0 keeps the storm's values; fog stills the air and thickens.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { weather } from '../shared/weather.js';
+import { weather, offshoreWind, windAt } from '../shared/weather.js';
+
+test('the offshore wind keeps Flare stack’s breeze, gale and code red', () => {
+  for (const [k, speed] of [[0, 4], [0.35, 9.6], [0.75, 16], [0.875, 27], [1, 38]]) {
+    assert.equal(offshoreWind(k), speed);
+  }
+  const calm = weather(1, { fog: 0.4 }).wind / weather(1).wind;
+  assert.ok(Math.abs(offshoreWind(1, calm) - 25.84) < 1e-12);
+  const rain = windAt(offshoreWind(0.35), { t: 0 });
+  assert.ok(Math.abs(rain.x - 8.49473577005493) < 1e-12);
+  assert.ok(Math.abs(rain.z - 4.715437644077025) < 1e-12);
+  // A later sample from the original toy checks both gust frequency and veer.
+  const gale = windAt(offshoreWind(1), { t: 45 });
+  assert.ok(Math.abs(gale.x - 29.7485328906603) < 1e-12);
+  assert.ok(Math.abs(gale.z - 17.361615157592812) < 1e-12);
+});
+
+test('a quarter turn carries the gust with it, without turning the mean', () => {
+  const mean = weather(0.5).wind, east = { x: 1, z: 0 }, south = { x: 0, z: 1 };
+  assert.deepEqual(windAt(mean, { direction: east }), { x: mean, z: 0 });
+  for (const t of [0, 0.2, 4, 19, 200]) {
+    const a = windAt(mean, { direction: east, t });
+    const b = windAt(mean, { direction: south, t });
+    assert.equal(b.x, -a.z);
+    assert.equal(b.z, a.x);
+    const sheet = windAt(mean, { direction: east, t, gain: 0.125 });
+    assert.deepEqual(sheet, { x: a.x / 8, z: a.z / 8 });
+  }
+});
 
 // The storm's values before fog came in (2026-12-06).
 const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
