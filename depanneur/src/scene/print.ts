@@ -36,6 +36,32 @@ function scatter(seed: number) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
+/** Salt pits the orange film along the lower edge. */
+export function roadSign(detour: boolean) {
+  const w = 720, h = detour ? 260 : 440;
+  const map = paint(w, h, g => {
+    const rand = scatter(h);
+    g.fillStyle = detour ? '#ff7814' : '#ff6511';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = black; g.lineWidth = 10;
+    g.beginPath(); g.roundRect(16, 16, w - 32, h - 32, 23); g.stroke();
+    if (detour) {
+      word(g, 'DÉTOUR', 270, 147, 145, 432, black);
+      g.fillStyle = black;
+      g.beginPath(); g.moveTo(512, 111); g.lineTo(586, 111); g.lineTo(586, 65);
+      g.lineTo(675, 130); g.lineTo(586, 195); g.lineTo(586, 149); g.lineTo(512, 149); g.fill();
+    } else {
+      word(g, 'RUE', 360, 133, 172, 480, black);
+      word(g, 'BARRÉE', 360, 328, 180, 596, black);
+    }
+    for (let i = 0; i < 2400; i++) {
+      g.fillStyle = rand() < .55 ? '#43261563' : '#ffdfad8c';
+      g.fillRect(w * rand(), h * (1 - rand() ** 4), 2 + 24 * rand() ** 10, 1 + rand() * 3);
+    }
+  });
+  return new MeshStandardMaterial({ map, roughness: .41 });
+}
+
 /** The acrylic reflects street light even after the tubes go dark. */
 export function fascia(text: string, small = false) {
   const width = small ? 720 : 1536;
