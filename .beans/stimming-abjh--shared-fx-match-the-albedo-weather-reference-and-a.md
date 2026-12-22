@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-22T20:14:34Z
-updated_at: 2026-12-22T22:09:58Z
+updated_at: 2026-12-22T22:13:28Z
 parent: stimming-vqjw
 ---
 
@@ -37,4 +37,14 @@ Proposed, pending Tom: keep Weather, Fog and Hour. In shared/weather.js derive o
 
 Buoy Business: src/view/aqua/weatherfx.js integrates drift, src/engine/seastate.js keeps the old sea, src/view/aqua/boat.js samples bow, stern, sides and centre for damped motion. Flags take wind minus boat velocity. Wake follows speed through water. Test a 90 degree wind turn under steady rain: streaks turn first, fog banks drift, new chop crosses old swell and the hull rides both. Turning the camera or changing Hour must not turn the weather.
 
-NEXT: Tom decides on the first shared link, Weather to Precip in Albedo (stimming-4jra). Open a scoped PR once origin/main includes 010fdcd9a and 71030e9dd. Review before merge.
+## Existing toy references for stimming-4jra
+
+- [x] Trace existing weather links before selecting the shared reference.
+
+Flare stack: src/sea/sea.ts gives 4 to 38 m/s before fog, with code red above 0.75. src/scene/wind.ts adds gusts and veer for rain and flame, sampled on separate clocks. Impact spray and smoke take the mean. src/ui/bar.ts sets fall thresholds at 0.45, 0.60 and 0.85. The cloud layer has separate drift. seaHeight() reads rollers and the rogue only.
+
+Wind farm: src/main.ts maps 0 to 30 m/s to shared Waterscape, thins and moves fog, and carries gusts down turbine rows. A dry high wind is possible. Boat camera motion is synthetic. Dépanneur: src/snow/weather.ts links shared weather and DEV_WIRES to sky, fog drift, flakes and settled snow. Whiteout keeps gust history. Tarp wrap links hand gusts to cloth and rain. Sonder feeds water, precipitation and glass. Fog horn links harbour waves, rain and the pane.
+
+Proposal: use Flare stack as the marine reference, Wind farm for wind-driven sea and Dépanneur for shared wiring. Match each existing wind curve and precipitation threshold as preset data. Mean and gusted wind have one bearing convention and simulation clock. Albedo tests shelter. BB adds persistent swell and hull samples.
+
+NEXT: Tom decides on a shared wind reference and first trial (stimming-4jra). Open a scoped PR once origin/main includes 010fdcd9a and 71030e9dd. Review before merge.
