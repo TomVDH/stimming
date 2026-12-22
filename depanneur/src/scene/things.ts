@@ -1,77 +1,53 @@
-// Things on the street: stairs, people, lamps, trees, a hydrant, signs.
+// Things on the street: people, lamps, trees, a hydrant, signs.
 import { BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, SphereGeometry, SpotLight, TubeGeometry, Vector3, type Material } from 'three/webgpu';
 import { POSTS } from '../measures.ts';
 import { SODIUM } from '../light.ts';
 import { M, PACKS, box, put, shade } from './kit.ts';
 import { paint, sticker } from './print.ts';
-import { line, skin, type Point } from './loft.ts';
+import { line, skin, snowCap, type Point } from './loft.ts';
 
-/** A straight iron stair along the front, down from a landing. dir is the way down. */
-export function stair(g: Group, x: number, dir: 1 | -1) {
-  const s = new Group(), N = 17, rise = 3.5 / N, run = 0.24, len = Math.hypot(N * run, 3.5);
-  box(s, M.iron, [-2, 0], [3.44, 3.56], [0, 1.25]);
-  box(s, M.snow, [-1.95, -0.05], [3.56, 3.66], [0.25, 1.2]);
-  for (let i = 0; i < N; i++) {
-    const y = 3.5 - (i + 1) * rise;
-    box(s, M.iron, [i * run, (i + 1) * run + 0.03], [y - 0.04, y], [0.35, 1.2]);
-    box(s, M.snow, [i * run, (i + 1) * run], [y, y + 0.07], [0.4, 1.15]);
-  }
-  for (const z of [0.35, 1.2]) {
-    const bar = box(s, M.iron, [0, len], [0, 0.05], [z - 0.02, z + 0.02]);
-    bar.position.set(N * run / 2, 2.7, z);
-    bar.rotation.z = -Math.atan2(3.5, N * run);
-    for (let i = 0; i <= N; i += 2) box(s, M.iron, [i * run, i * run + 0.03], [3.5 - i * rise, 4.45 - i * rise], [z - 0.015, z + 0.015]);
-  }
-  for (let k = -2; k < 0.05; k += 0.2) box(s, M.iron, [k, k + 0.025], [3.56, 4.5], [1.2, 1.225]);
-  box(s, M.iron, [-2, 0], [4.45, 4.5], [1.18, 1.24]);
-  s.position.x = x;
-  // A turn, not a mirror: a mirror flips the faces.
-  if (dir < 0) { s.rotation.y = Math.PI; s.position.z = 1.55; }
-  g.add(s);
-}
-
-/** A stair that runs along the front, then curves out to the walk. */
-export function curvedStair(g: Group, x: number, z: number, line = 2.5, top = 3.5) {
-  const N = 18, R = 1.25, total = line + R * Math.PI / 2;
-  const at = (t: number) => {
-    const s = t * total;
-    if (s < line) return { x: x + s, z, a: 0 };
-    const a = (s - line) / R;
-    return { x: x + line + R * Math.sin(a), z: z + R * (1 - Math.cos(a)), a };
-  };
-  for (let i = 0; i < N; i++) {
-    const p = at((i + 0.5) / N), y = top * (1 - (i + 1) / N);
-    for (const [mat, w, h, dy] of [[M.iron, 0.3, 0.04, -0.02], [M.snow, 0.26, 0.07, 0.035]] as const) put(g, new BoxGeometry(w, h, 0.95), mat, p.x, y + dy, p.z).rotation.y = -p.a;
-  }
-  for (const side of [-0.48, 0.48]) {
-    const edge = (dy: number) => new CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => {
-      const p = at(i / 24);
-      return new Vector3(p.x - Math.sin(p.a) * side, top * (1 - i / 24) + dy, p.z + Math.cos(p.a) * side);
-    }));
-    put(g, new TubeGeometry(edge(0.95), 48, 0.025, 6), M.iron);
-    put(g, new TubeGeometry(edge(-0.1), 48, 0.07, 6), M.iron);
-    const foot = edge(0);
-    for (let i = 0; i <= N * 2; i++) {
-      const v = foot.getPointAt(i / (N * 2));
-      put(g, new CylinderGeometry(0.01, 0.01, 0.98, 5), M.iron, v.x, v.y + 0.46, v.z);
-    }
-  }
-}
-
-/** A grey stand-in for a person, 1.75 m. turn 0 faces +z. */
+/** A winter coat, boots, mittens and a knitted toque. */
 export function person(g: Group, x: number, y: number, z: number, turn: number, o: { coat?: Material; box?: boolean; still?: boolean } = {}) {
   const p = new Group(), coat = o.coat ?? M.coat;
+  const hat = o.box ? M.toque : M.coat, scarf = o.box ? M.paint : M.wood;
+  const oval = (mat: Material, x: number, y: number, z: number, w: number, h: number, d: number) =>
+    put(p, new SphereGeometry(1, 14, 9), mat, x, y, z).scale.set(w, h, d);
+  const limb = (mat: Material, r: number, a: Vector3, b: Vector3) => {
+    const mid = a.clone().lerp(b, .5);
+    const m = put(p, new CapsuleGeometry(r, a.distanceTo(b), 3, 9), mat, mid.x, mid.y, mid.z);
+    m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  };
   for (const s of [-1, 1]) {
-    const leg = put(p, new CapsuleGeometry(0.075, 0.7, 4, 10), M.black, s * 0.09, 0.44, 0);
-    const arm = put(p, new CapsuleGeometry(0.055, 0.5, 4, 8), coat, s * 0.25, 1.12, o.box ? 0.12 : 0);
-    leg.rotation.x = o.still ? 0 : s * 0.32;
-    arm.rotation.x = o.box ? -0.6 : o.still ? 0 : -s * 0.35;
+    const stride = o.still ? 0 : s * (o.box ? .145 : .208);
+    const knee = new Vector3(.093 * s, .47, stride * .5 + .058);
+    limb(M.black, .089, new Vector3(.09 * s, .83, 0), knee);
+    limb(M.black, .074, knee, new Vector3(.098 * s, .17, stride));
+    put(p, new CylinderGeometry(.086, .076, .19, 9), M.tyre, .098 * s, .158, stride);
+    oval(M.tyre, .098 * s, .08, stride + .045, .088, .074, .154);
+    oval(M.black, .098 * s, .031, stride + .047, .091, .031, .16);
+    const elbow = new Vector3(s * .264, 1.115, o.box ? .035 : -stride * .5 - .055);
+    const hand = new Vector3(s * .231, o.box ? 1.016 : .87, o.box ? .331 : .08 - stride);
+    limb(coat, .091, new Vector3(.19 * s, 1.363, .01), elbow);
+    limb(coat, .081, elbow, hand.clone().lerp(elbow, .2));
+    oval(M.iron, hand.x, hand.y, hand.z, .063, .092, .069);
   }
-  put(p, new CylinderGeometry(0.19, 0.26, 0.74, 16), coat, 0, 1.1, 0).scale.z = 0.72;
-  put(p, new SphereGeometry(0.19, 16, 8), coat, 0, 1.46, 0).scale.set(1, 0.5, 0.72);
-  put(p, new SphereGeometry(0.11, 16, 12), M.skin, 0, 1.63, 0.01);
-  put(p, new SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), M.toque, 0, 1.65, 0);
-  if (o.box) put(p, new BoxGeometry(0.42, 0.28, 0.28), PACKS[3], 0, 1.0, 0.36);
+  put(p, new CylinderGeometry(.218, .249, .54, 16), coat, 0, 1.064, 0).scale.z = .735;
+  oval(coat, 0, 1.305, .015, .264, .17, .18);
+  oval(coat, 0, .829, -.005, .252, .088, .19);
+  oval(coat, 0, 1.361, -.121, .209, .122, .124);
+  oval(scarf, 0, 1.479, .034, .169, .096, .166);
+  box(p, scarf, [-.112, -.023], [1.127, 1.478], [.18, .205]).rotation.z = -.11;
+  oval(M.skin, 0, 1.595, .066, .104, .134, .115);
+  oval(M.skin, 0, 1.58, .176, .024, .028, .03);
+  oval(hat, 0, 1.681, .042, .124, .121, .129);
+  put(p, new CylinderGeometry(.127, .128, .061, 16), hat, 0, 1.633, .045).rotation.x = -.14;
+  put(p, new CylinderGeometry(.129, .129, .013, 16), M.frame, 0, 1.645, .045).rotation.x = -.14;
+  if (!o.box) oval(hat, 0, 1.811, .026, .051, .053, .051);
+  if (o.box) {
+    put(p, new BoxGeometry(.42, .253, .28), PACKS[3], 0, 1.061, .336);
+    for (const y of [.966, 1.146]) box(p, M.frame, [-.211, .211], [y, y + .019], [.195, .477]);
+    box(p, M.wood, [-.022, .022], [1.187, 1.19], [.195, .477]);
+  }
   p.position.set(x, y, z);
   p.rotation.y = turn;
   g.add(p);
@@ -151,6 +127,17 @@ export function hydrant(g: Group, x: number, z: number) {
   put(g, new SphereGeometry(0.14, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.snow, x, 0.67, z).scale.y = 1.15;
   put(g, new CylinderGeometry(0.009, 0.009, 1.25, 6), M.flag, x - 0.13, 1.1, z - 0.05);
   box(g, M.flag, [x - 0.13, x + 0.03], [1.58, 1.72], [z - 0.053, z - 0.047]);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    put(g, new CylinderGeometry(.014, .014, .025, 6), M.iron, x + .127 * Math.sin(a), .626, z + .127 * Math.cos(a));
+  }
+  for (const s of [-1, 1]) {
+    put(g, new CylinderGeometry(.062, .062, .026, 12), M.hydrant, x + s * .19, .46, z).rotation.z = Math.PI / 2;
+    const chain = new CatmullRomCurve3([new Vector3(x + s * .2, .45, z), new Vector3(x + s * .172, .303, z + .066), new Vector3(x + s * .06, .435, z + .158)]);
+    put(g, new TubeGeometry(chain, 12, .006, 4), M.iron);
+  }
+  put(g, new CylinderGeometry(.039, .039, .036, 6), M.hydrant, x, .42, z + .2).rotation.x = Math.PI / 2;
+  snowCap(g, (u, v, h) => [x + .071 * u, .485 + h, z + .149 + .058 * v], .04);
 }
 
 /** A no-parking sign on a steel post. turn 0 faces +z. */
@@ -158,7 +145,7 @@ export function noParking(g: Group, x: number, z: number, turn: number) {
   const s = new Group(), w = 0.3, h = 0.45;
   box(s, M.steel, [-0.025, 0.025], [-0.1, 2.75], [-0.05, 0]);
   box(s, M.steel, [-w / 2, w / 2], [2.25, 2.25 + h], [0, 0.006]);
-  box(s, M.snow, [-w / 2, w / 2], [2.25 + h, 2.29 + h], [-0.03, 0.02]);
+  snowCap(s, (u, v, depth) => [.154 * u, 2.25 + h + depth, .027 * v], .048);
   const c = document.createElement('canvas'), px = 512;
   c.width = w * px; c.height = h * px;
   const d = c.getContext('2d')!, mid = c.width / 2;

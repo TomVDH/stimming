@@ -1,8 +1,23 @@
 // Smooth skins: a grid of points becomes one surface, split by material.
 import { BufferGeometry, Float32BufferAttribute, type Material, type Object3D } from 'three/webgpu';
-import { put } from './kit.ts';
+import { M, put } from './kit.ts';
 
 export type Point = [number, number, number];
+
+/** Snow rolls over a ledge. The footprint can taper round a bend. */
+export function snowCap(g: Object3D, at: (u: number, v: number, depth: number) => Point, high: number, seed = 0, worn = false) {
+  const rows = Array.from({ length: 9 }, (_, i) => {
+    const v = Math.cos(Math.PI * i / 8);
+    return Array.from({ length: 13 }, (_, j) => {
+      const u = -Math.cos(Math.PI * j / 12);
+      const lip = Math.sqrt(Math.max(0, (1 - u ** 8) * (1 - v ** 6)));
+      const drift = 1 + .15 * Math.sin(seed + u * 4 - v) + .09 * Math.cos(9 * u + 4 * v - seed);
+      const wear = worn ? Math.min(1, .18 + 1.75 * (u + .11 * Math.sin(seed)) ** 2) : 1;
+      return at(u * (1 - .055 * v ** 6), v * (1 - .13 * u ** 8), high * lip * drift * wear - .003);
+    });
+  });
+  skin(g, rows, () => M.snow);
+}
 
 /** A smooth line through points, sorted by x. It never overshoots a point. */
 export function line(pts: [number, number][]): (x: number) => number {

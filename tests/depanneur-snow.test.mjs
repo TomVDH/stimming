@@ -29,6 +29,21 @@ const finite = s => s.h.every(Number.isFinite) && s.h.every(v => v >= 0);
 const highest = s => s.h.reduce((m, v) => Math.max(m, v), 0);
 const near = (a, b, share, what) => assert.ok(Math.abs(a - b) <= Math.abs(b) * share, `${what}: ${a} is not ${b}`);
 
+test('the crossing opens through two diggable banks and meets the steps', () => {
+  const s = createSnow();
+  for (let t = -.35; t <= 3.55; t += .05) {
+    assert.ok(heightAt(s, t, t * .95) < .03, `blocked at ${t}`);
+  }
+  for (const [x, z] of [[1.45, 3.25], [3.55, 1.4]]) {
+    const start = heightAt(s, x, z);
+    assert.ok(start > .45 && !G.solidAt(s, x, z));
+    push(s, x - .6, z, x + .6, z, .7);
+    assert.ok(heightAt(s, x, z) < start - .04);
+  }
+  assert.ok(heightAt(s, G.HYDRANT.x, G.HYDRANT.z) < .35);
+  assert.ok(heightAt(s, G.FOOT.x, G.FOOT.z) < .03);
+});
+
 test('the snowfall fills cleared ground back up, and no higher', whole(() => {
   const s = createSnow(), was = s.h.slice(), wall = s.solid.indexOf(1);
   push(s, -5, 5, -3, 5, 0.7);

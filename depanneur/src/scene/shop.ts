@@ -6,6 +6,7 @@ import { ok } from '../color.ts';
 import { BEAMS, CASTS, DOOR_PANE, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, indoors, rgb, type Pane } from '../light.ts';
 import { QUARTIER, type Print } from '../posters.ts';
 import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
+import { snowCap } from './loft.ts';
 import { advert, fascia, mottledGlass, ouvert, transom } from './print.ts';
 import { stock } from './stock.ts';
 import { threshold } from './threshold.ts';
@@ -89,7 +90,9 @@ export function createShop(wake: () => void): Shop {
     box(f, M.green, [x0, x1], [2.75, TOP], [-0.25, 0]);
     box(f, M.green, [x0, a], [0, TOP], [-0.25, 0.02]);
     box(f, M.green, [b, x1], [0, TOP], [-0.25, 0.02]);
-    box(f, M.snow, [a, b], [0.65, 0.7], [0, 0.1]);
+    for (const x of [(a + mid) / 2, (mid + b) / 2]) {
+      snowCap(f, (u, v, h) => [x + u * ((b - a) / 4 - .012), .64 + h, .063 + v * .071], .077, x);
+    }
     for (const x of [a, mid, b]) {
       box(f, M.iron, [x - .045, x + .045], [.65, 2.75], [-.12, .03]);
       box(f, M.trim, [x - .031, x + .031], [.65, 2.75], [.03, .052]);

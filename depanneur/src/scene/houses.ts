@@ -2,7 +2,7 @@
 import { ExtrudeGeometry, Group, MeshStandardNodeMaterial, Path, Shape, type Material, type Node } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { M, box, icicles, matte, put } from './kit.ts';
-import { stair } from './things.ts';
+import { stair } from './stairs.ts';
 
 type N = any;
 const { abs, float, floor, fract, fwidth, max, mix, mod, normalWorldGeometry, positionWorld, select, sin, smoothstep, vec2, vec3 } = TSL as unknown as Record<string, N>;

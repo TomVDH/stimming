@@ -5,7 +5,8 @@ import { ok } from '../color.ts';
 import { ROAD_Y } from '../measures.ts';
 import { noise } from '../snow/grid.ts';
 import { M, box, matte, put } from './kit.ts';
-import { line, skin, type Point } from './loft.ts';
+import { line, skin, snowCap, type Point } from './loft.ts';
+import { paint as print } from './print.ts';
 
 type Curve = [number, number][];
 /** A car's side view. All lengths are metres from its nose. */
@@ -145,7 +146,32 @@ export function car(g: Group, x: number, z: number, turn = 0, o: CarOptions = {}
     for (const q of s.seams.slice(1)) box(c, paint, [at(q) + 0.06, at(q) + 0.22], [belt(q) - 0.17, belt(q) - 0.14], way > 0 ? [flank(q, 0.8) - 0.01, flank(q, 0.8) + 0.025] : [-flank(q, 0.8) - 0.025, -flank(q, 0.8) + 0.01]);
   }
   // Only the back has a plate here.
-  box(c, plate, [-L / 2 - 0.012, -L / 2 + 0.03], [0.56, 0.71], [-0.15, 0.15]);
+  if (!near) box(c, plate, [-L / 2 - .012, -L / 2 + .03], [.56, .71], [-.15, .15]);
+  else {
+    const rear = -L / 2;
+    const tag = print(256, 128, d => {
+      d.fillStyle = '#e0d8bd'; d.fillRect(0, 0, 256, 128);
+      d.fillStyle = '#142f52'; d.textAlign = 'center';
+      d.font = 'bold 25px Arial'; d.fillText('QUÉBEC', 128, 28);
+      d.font = 'bold 68px Arial'; d.fillText('C84 251', 128, 98, 229);
+      d.strokeStyle = '#142f52'; d.lineWidth = 5; d.strokeRect(4, 4, 248, 120);
+    });
+    box(c, M.iron, [rear - .029, rear], [.541, .733], [-.18, .18]);
+    const enamel = new MeshPhysicalMaterial({ map: tag, roughness: .46 });
+    put(c, new BoxGeometry(.305, .15, .012), enamel, rear - .032, .636, 0).rotation.y = -Math.PI / 2;
+    box(c, M.black, [rear - .078, rear + .03], [.328, .444], [-.747, .747]);
+    box(c, rim, [rear - .084, rear + .025], [.405, .449], [-.748, .748]);
+    box(c, M.iron, [rear - .046, rear], [.761, .794], [-.11, .11]);
+    for (const way of [-1, 1]) {
+      const z = way * .477;
+      box(c, M.black, [rear - .024, rear + .024], [.562, .765], [z - .169, z + .169]);
+      box(c, tail, [rear - .046, rear], [.582, .745], [z - .151, z + .151]);
+      put(c, new BoxGeometry(.052, .15, .069), lens, rear - .023, .666, z - .11 * way);
+      put(c, new BoxGeometry(.056, .15, .059), M.flag, rear - .023, .666, z + .117 * way);
+      snowCap(c, (u, v, h) => [rear - .02 + u * .056, .762 + h, z + v * .171], .045, way);
+      snowCap(c, (u, v, h) => [rear - .035 + u * .056, .448 + h, .332 * way + v * .392], .066, way * 7);
+    }
+  }
   if (wipers) for (const zw of [-0.42, 0.12]) {
     const u = r0 + 0.12, arm = put(c, new CylinderGeometry(0.008, 0.012, 0.62, 5), M.black, at(u) + 0.12, belt(u) + 0.33, zw);
     arm.rotation.z = -0.35;

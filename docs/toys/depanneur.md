@@ -32,7 +32,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 ## Controls
 
-- Drag on snow: shovel. One scoop takes a layer of 0.1 m: the walk needs about five to reach the ground, the bank seven. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
+- Drag on snow: shovel. One scoop takes a layer of 0.1 m. The deepest banks take more passes than the walk. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
 - Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
 - The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
 - View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
@@ -42,6 +42,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - Dev > Posters: apply Quartier or Tabagerie to all seven slots. Use the arrows on a slot to choose a print or Clear. The three front slots run from the stairs to the neon, the three side slots from the door down Maridat. The last slot is beside the door.
 - Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 - Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
+- On WebGPU, Dev > Screen GI: Global illumination > GI on controls bounced light. Screen GI: Ambient occlusion > AO on controls contact shade. The pass still runs with both off.
 
 ## Renderer and libraries
 
@@ -80,14 +81,15 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
-| `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |
+| `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door and landing, meters and vent |
+| `src/scene/stairs.ts` | The curved iron stair and the neighbours' straight flights. The treads, rails and posts follow the same plan. |
 | `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Reduced motion holds the first warm frame. |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
 | `src/scene/cars.ts`, `loft.ts` | Parked cars in three plain shapes, no make; smooth skins from rows of points |
 | `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, balconies |
 | `src/scene/ice.ts` | Icicles and the lip of ice on each cornice |
-| `src/scene/things.ts` | Lamps, stairs, trees, the hydrant, parking signs, still people |
+| `src/scene/things.ts` | Lamps, trees, the hydrant, parking signs, still people |
 | `src/snow/grid.ts` | The snow's height grid, pure: cut, spill, drop, slide, fall |
 | `src/snow/toss.ts` | Lumps and crumbs in the air and at rest, pure: throw, fall off, hop, meld |
 | `src/snow/load.ts` | The heap on the blade and the lumps, drawn |
@@ -112,6 +114,8 @@ The shop lights the street through three panes: the front, the side and the door
 The rushing fog (`shared/fogvolume-tsl.ts`) marches at half size, 36 steps to 30 m and 6 more to 90 m, against its own depth. It parts into drifts of about 6 m and lies low, under a top that swells and that a gust lifts. The lit snow throws the lamps' and the shop's light back up into it (Snow glow). It flows down the front street, round the shop and up the side street. It thins over the last 1.1 m before a wall: the light at the glass is too steep for the steps. The house stands in the street lamps' way, so its side of the fog is dark. Fog in front of a flake dims it. Three layers: puffs, sheets and ground drift. A gust crosses the street as one front: the same wind moves the fog and the flakes. With reduced motion the fog is there and stands still.
 
 The snow is a grid of 400 x 400 cells of 5 cm on the CPU, sent to the GPU as one texture. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps. Settling snow rises evenly: the texture holds the last height and the next one.
+
+The plough heaps snow along the kerb, with a gap at the hydrant. Two shovelled paths meet at the door. Boot prints lead up Maridat. Turning tyre tracks cross older straight tracks. These marks sit in the shovel grid and fill with snow. The snow on the stairs, rails and fixtures stays in place.
 
 A mesh that the shader moves must set `positionPrevious` to the moved place (`placed` in `surface.ts`). Without it the smoothing sees false motion and the snow shakes. The flakes use a copy of the camera that the smoothing does not shift.
 
