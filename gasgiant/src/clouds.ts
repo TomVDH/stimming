@@ -1491,7 +1491,11 @@ void main() {
     float mu = dot(rd, SUN);
     float ph = clPhase(mu);
     // Interleaved gradient noise: an even spread that the history pass settles fast.
-    float t = t0 + (0.3 + 0.006 * t0) * fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588, vec2(0.06711056, 0.00583715))));
+    float stride = 0.3 + 0.006 * t0;
+    // @seg orbit
+    stride = min(stride,3.0);
+    // @end
+    float t = t0 + stride * fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588, vec2(0.06711056, 0.00583715))));
     vec3 col = vec3(0.0);
     float T = 1.0, tHit = -1.0;
     // The bake's depth is where the clouds alone reach half cover, so a thin wisp does not hide a twister.
@@ -1523,6 +1527,10 @@ void main() {
       // @end
       vec3 p = ro + rd * t;
       float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t) * sk;
+      // @seg orbit
+      // The distant camera must still resolve the thin cloud shell.
+      ds = mix(ds,min(ds,6.0*sk),smoothstep(260.0,900.0,camH));
+      // @end
       // @seg pit
       // Keep the near ceiling local. Project the lower banks from above.
       if (p.y < -292.0) p.xz += parallax;
@@ -1859,6 +1867,11 @@ void main() {
     if (tail && air < 1.0 && tHit > 0.0) {
       // The low sightline crosses more haze above the cloud shell.
       float slant = max(t0a - 650.0, 0.0);
+      // @seg orbit
+      // Only the grazing rays cross a long column of gas.
+      float facing = -dot(rd,normalize(ro+rd*t0a-PC));
+      slant = min(slant,900.0+2500.0*(1.0-smoothstep(0.06,0.34,facing)));
+      // @end
       float hz = 1.0 - exp(-max(tHit - t0a + slant * 0.85, 0.0) / 1100.0);
       vec3 hzC = vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(clPhase(dot(rd, SUN)), 3.0));
       col = mix(col, hzC * al, hz * 0.85 * (1.0 - air));
@@ -1912,7 +1925,7 @@ void main() {
 // Each zone holds its layers and the ones the eye sees from it: the deck above, the deck below.
 export const ZONES = {
   // Over the top deck only the deck shows: its cover is whole (Tom, 2026-11-24).
-  tops: { lo: -2, hi: 42, segs: ['ammonia'] },
+  tops: { lo: -2, hi: 42, segs: ['ammonia', 'orbit'] },
   top: { lo: WATER_BASE, hi: 42, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water'] },
   mid: { lo: -262, hi: 22, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water', 'shelves', 'veil', 'nave', 'indigo'] },
   deep: { lo: -505, hi: -140, segs: ['veil', 'nave', 'indigo', 'pit', 'last'] },

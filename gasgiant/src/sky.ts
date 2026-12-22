@@ -62,16 +62,19 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   float elevation = b / length(oc);
   float tangent = 1.0 - smoothstep(-0.045, 0.16, elevation);
   float limb = exp(-max(hMin - 14.0, 0.0) / 40.0) * tangent * smoothstep(-6.0, 26.0, camH);
-  if (uGlobe>0.0 && b<0.0 && hMin>0.0) {
-    // The grazing column carries sunlight beyond the cloud silhouette.
+  if (uGlobe>0.0 && b<0.0 && abs(hMin)<13000.0) {
+    // One column spans both sides of the silhouette.
     float day = smoothstep(-0.14,0.18,dot(normalize(oc-rd*b),SUN));
-    // Concentrate the glow where the sun grazes the horizon.
     vec3 plane = normalize(cross(oc,rd));
-    float arc = pow(max(0.0,mu),9.0)*exp(-100.0*pow(abs(dot(plane,SUN)),2.0));
-    // Resolve the thin rim even from the full-planet view.
-    float width = max(290.0,0.72*uPixA*length(oc));
-    float haze = 1.85*limb+0.35*exp(-hMin/width)+0.047*exp(-hMin/1900.0);
-    c += uGlobe*day*vec3(1.0,0.57,0.25)*haze*(0.55+17.0*arc);
+    float arc = pow(max(0.0,mu),9.0)*exp(-64.0*pow(abs(dot(plane,SUN)),2.0));
+    float width = max(160.0,1.1*uPixA*length(oc));
+    float d = abs(hMin)/width;
+    float haze = 0.94*exp(-d*d)+0.33*exp(-0.35*d)+0.07*exp(-abs(hMin)/2100.0);
+    // Gold recedes before the cloud relief comes into focus.
+    float warmth = smoothstep(log(920.0),log(17000.0),log(max(camH,1.0)));
+    vec3 tint = mix(HAZE_C,vec3(1.0,0.68,0.42),warmth);
+    c = mix(c,tint*day*0.43,0.83*uGlobe*exp(-d*d));
+    c += day*tint*haze*warmth*(0.52+6.5*arc);
   }
   float lit = 0.7 + 0.45 * pow(max(mu, 0.0), 3.0);
   c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));

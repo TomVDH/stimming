@@ -70,7 +70,9 @@ export function approachView(progress: number, tan: number[], yaw: number, pitch
   const project = (axis: number[]) => -dot(from, axis) / (z * dot(axis, axis));
   const probe = [project(right), project(up), Math.min(15000, metres * z)];
   const h = Math.hypot(cam[0], R + cam[1], cam[2]) - R;
-  return { light, exterior: { cam, fwd, right, up, probe, globe: ease(660, 1850, h) } };
+  // The approach accelerates through altitude bands on a logarithmic scale.
+  const globe = ease(Math.log(420), Math.log(6200), Math.log(h));
+  return { light, exterior: { cam, fwd, right, up, probe, globe } };
 }
 
 // Longitude wraps. Cartesian noise keeps the polar caps continuous.
@@ -159,11 +161,8 @@ vec3 globeAt(vec3 p, vec3 rd, float t) {
   float direct = pow(max(0.0,mu),0.68);
   vec3 light = (0.18 * day + 2.1 * direct) * shade * vec3(1.0,0.97,0.9);
   light += vec3(0.012,0.025,0.04) * (0.42 + 0.58 * cos(lat));
-  // Forward scattering warms the backlit crest above the cold belts.
-  float back = smoothstep(0.54,0.96,dot(rd,SUN));
-  vec3 limb = mix(vec3(0.32,0.63,0.71),vec3(1.0,0.66,0.35),back);
+  vec3 limb = vec3(0.32,0.63,0.71);
   limb *= 0.02 + day * (0.19 + 0.54 * shade);
-  vec3 col = mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
-  return col + vec3(3.6,1.93,0.82)*day*back*exp(-facing*16.0);
+  return mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
 }
 `;

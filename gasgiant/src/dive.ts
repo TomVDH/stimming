@@ -1092,7 +1092,7 @@ function render(dt: number) {
   cabin.uEye = b.eye.map((x, i) => x * (1 - plunge) + (i === 2 ? 0.018 * plunge : 0));
   cabin.uLook = b.lookM;
   cabin.uTan = b.tan;
-  cabin.uBloomK = 0.55;
+  cabin.uBloomK = 0.55 * (1 - (path?.globe ?? 0));
   // With no frame the clouds fill the screen; bloom and shake stay.
   cabin.uFrame = cabinOff() || path ? 0 : 1;
   cabin.uTime = S.tGlass;
@@ -1149,7 +1149,9 @@ function render(dt: number) {
     ...portView, uFwd: b.Z, uRight: b.X.map(v => v * 0.84), uUp: b.Y.map(v => v * 0.24),
     uPixA: 0.48 / PORT_H,
   } : undefined;
-  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
+  // Warm the full cloud and bloom path under the title.
+  const globeOnly = frameNo > 0 && march.uGlobe === 1;
+  const f: Frame = { zone, moving, globeOnly, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
     history, cabin, final: { uLight: approach?.light ?? 1, uWhite: ending.white,
       uBurn: ending.orbit || frozen ? 0 : ending.white,
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
@@ -1194,7 +1196,7 @@ function renderGL(f: Frame) {
     gl.uniform1i(P.map.u.uFunnel, 3);
     tri(gl, T.map, vao);
   }
-  if (f.march.uGlobe === 1) {
+  if (f.globeOnly) {
     compositeGL(f.march, T.hist[1], T.scene);
     valuesGL(P.fin, f.final);
     bind(gl, P.fin, 'uScene', 0, T.scene);
