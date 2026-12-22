@@ -5,7 +5,8 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { startRenderer } from '../../shared/backend.js';
-import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, quality, reduced, onReducedChange } from '../../shared/stim.js';
+import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, quality, reduced, onReducedChange } from '../../shared/stim.js';
+import { detail } from '../../shared/detail.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { slowTV } from '../../shared/slowtv.js';
 import { skyAt } from '../../shared/sky.js';
@@ -452,7 +453,7 @@ function cuts(dt) {
 }
 
 /* ---------- camera ---------- */
-let W = 1, H = 1, rung = 0;
+let W = 1, H = 1;
 const heroX = () => HERO.x + CAM.x + near[0].cx * Math.cos(near[0].group.rotation.y);
 let lookWas = null;
 let article = null, noteWas = null, noteKey = -Infinity;
@@ -579,12 +580,20 @@ function place(dt, snap) {
 }
 // Slow-frame rungs take pixels.
 const RUNG_PR = [1, 0.85, 0.7];
-function resize() {
+const budget = detail({ steps: RUNG_PR.length - 1, settle: 1, onChange: (_, rung) => {
+  if (!rung) farField?.setTier(tierNow());
+  resize(rung > 0);
+} });
+function resize(inFrame = false) {
   if (!renderer || !near.length) return;
   const r = stage.getBoundingClientRect();
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-  // A small plain screen draws at up to 1.5 times its size, for smooth edges.
-  const pr = LOOK.res > 0 ? Math.min(3, devicePixelRatio * LOOK.res / 100) * RUNG_PR[rung] : rung ? pixelRatio(W, H) * RUNG_PR[rung] : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  // High falls back to Standard. Low stops supersampling small screens.
+  let base = budget.dpr(W, H);
+  if (LOOK.res > 0) base = Math.min(3, devicePixelRatio * LOOK.res / 100);
+  else if (!budget.rung) base = Math.max(base, Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  else if (!budget.level) base = Math.min(1, base);
+  const pr = base * RUNG_PR[budget.rung];
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
@@ -593,6 +602,7 @@ function resize() {
   const shown = TIERS[quality() === 'high' ? 'high' : Math.min(W, H) < 500 ? 'low' : 'medium'][0];
   near.forEach((t, i) => { t.group.visible = i < shown; });
   aim();
+  if (inFrame) return;
   // A new size clears the canvas, so a sleeping page draws once.
   if (started && !raf) draw();
   wake();
@@ -602,8 +612,16 @@ function resize() {
 let raf = 0, last = 0, visible = true, started = false, clock = 0, shown = false, warm = 0;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
-let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { folkOut.update(); rooms.upload(renderer); rooms.update(); reflect(); cull(); lens(); post.render(); }
+let lastInput = performance.now(), checked = 0, pending = 0;
+function complete() { pending--; }
+function draw() {
+  folkOut.update(); rooms.upload(renderer); rooms.update(); reflect(); cull(); lens(); post.render();
+  const queue = renderer.backend.device?.queue;
+  if (queue && started) {
+    pending++;
+    queue.onSubmittedWorkDone().then(complete, complete);
+  }
+}
 // The WebGL toy's lens: 4 times a real one, at f/2.
 const LENS = { bokeh: { focus: CAM.dist, aperture: 0 } };
 function lens() {
@@ -624,8 +642,14 @@ function lens() {
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
+  // Allow one frame ahead. Sample the latest input when space returns.
+  if (pending >= 2) { raf = requestAnimationFrame(frame); return; }
+  // Count GPU waits, but exclude the intentional Film cap.
+  const elapsed = (now - checked) / 1000;
+  checked = now;
   beat.fps = post.film.look.fps;
   if (post.film.on && !beat.due(now)) { raf = requestAnimationFrame(frame); return; }
+  if (elapsed > 0) budget.frame(elapsed);
   const raw = (now - last) / 1000, lively = now - lastInput < 3000, dt = clamp(raw, 0, 1 / 15);
   last = now;
   clock += dt;
@@ -652,21 +676,11 @@ function frame(now) {
   draw();
   stats?.(raw * 1000, performance.now() - t0);
   if (snap) { shown = true; renderer.domElement.classList.add('on'); }
-  watch(raw, lively);
   if (raf || slow.state === 'sleep') return;
   if (!reduced() || !life.still || lively || moving) raf = requestAnimationFrame(frame);
   else setTimeout(wake, life.next * 1000);
 }
-// A slow device steps down one rung at a time.
-function watch(raw, lively) {
-  if (!lively || rung > 1 || raw > 0.25) return;
-  upT += raw;
-  if (upT < 4) return;
-  slowAvg += (raw - slowAvg) * 0.1;
-  slowT = slowAvg > 1 / 36 ? slowT + raw : 0;
-  if (slowT > 2) { rung++; slowT = slowAvg = upT = 0; resize(); }
-}
-function wake() { if (raf || !visible || !renderer || !started) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+function wake() { if (raf || !visible || !renderer || !started) return; checked = last = performance.now(); raf = requestAnimationFrame(frame); }
 function poke() { lastInput = performance.now(); wake(); }
 function halt() { cancelAnimationFrame(raf); raf = 0; }
 function soundAt(t) {
@@ -890,7 +904,6 @@ addEventListener('keydown', e => {
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => { visible = on; play(); air.show(visible && slow.state !== 'sleep'); if (on) wake(); else halt(); });
 onReducedChange(() => { syncFilm(); play(); poke(); });
-onQuality(() => { farField?.setTier(tierNow()); resize(); });
 new ResizeObserver(() => resize()).observe(stage);
 addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); mirror?.dispose(); trash.forEach(o => o.dispose?.()); post?.dispose(); renderer?.dispose(); }, { once: true });
 
