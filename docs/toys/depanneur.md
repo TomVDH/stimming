@@ -79,7 +79,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
-| `src/scene/print.ts`, `threshold.ts` | Light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
+| `src/scene/print.ts`, `threshold.ts` | Light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, moulded bottle crates and newspaper box |
 | `bake/panes.html`, `panes.webp` | The inner faces of the shop windows and door. Open the bake page on the dev server and save `panes.webp` in `depanneur/`. It uses the shared Wet pane (`glassrain.js`, `wetglass.js`) once for all seven panes. |
 | `src/posters.ts`, `posters.webp` | The 19 crops from Tom's sheets, their ink colours and the two sets. The paper and its shadow fit the same rectangle. |
 | `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
@@ -99,7 +99,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/cars.ts`, `loft.ts` | Three parked car shapes with grilles, lamps, rear plates and snow on the glass rims and bumpers. Smooth skins from rows of points. |
 | `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, mailboxes and panelled doors. The panes share a sheet of curtains and blinds. |
 | `src/scene/ice.ts` | Icicles and the lip of ice on each cornice |
-| `src/scene/things.ts` | Lamps, trees, the hydrant and parking signs |
+| `src/scene/things.ts` | Lamps, trees, the hydrant, parking signs and two tied black bags at the side-street kerb |
 | `src/snow/grid.ts` | The snow's height grid, pure: cut, spill, drop, slide, fall |
 | `src/snow/toss.ts` | Lumps and crumbs in the air and at rest, pure: throw, fall off, hop, meld |
 | `src/snow/load.ts` | The heap on the blade and the lumps, drawn |
@@ -107,7 +107,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/snow/look.ts` | The snow's material: feathered cover, Worley clumps, satin sheen, wet ground |
 | `src/snow/shovel.ts` | The blade, its load, its pace and its swing |
 | `src/snow/flakes.ts` | Falling snow and the light on the crystals |
-| `src/snow/crystals.ts` | Crystal sites on the walk, parked cars and roof edges. Gusts lift a few at a time. |
+| `src/snow/crystals.ts` | Crystal sites on the walk, parked cars, window sills and roof edges. Gusts lift a few at a time. |
 | `src/snow/weather.ts` | Runs the weather's links; puts snow back on cleared ground |
 | `src/ui/bar.ts` | The bar |
 
@@ -115,9 +115,9 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 
 The walls, window recesses and chimney take their brick courses from the merged street geometry in metres. A tile covers eight bricks by 22 courses. Clay and buff have separate colour maps. If either fails to load, its walls keep their plain colour.
 
-Icicles grow in separate runs along the outer lip of the cornices. The crystals use the shared precipitation field. The gust that drives the fog peels powder sideways from the car roofs and cornices. It curls and falls below the lip. Grains skim low across the walk. Only settled facets glint. Patches on the walk read the four snow cells under each site. Digging or piling snow hides their glints until the snow recovers. Wind takes no snow from the shovel grid. Reduced motion keeps the crystals still.
+Icicles grow in separate runs along the outer lip of the cornices. The crystals use the shared precipitation field. The gust that drives the fog peels powder sideways from the car roofs and cornices. It curls and falls below the lip. Shorter flurries lift from the snow on the shop and upstairs window sills. The grains glint as they turn. Grains skim low across the walk. Patches on the walk read the four snow cells under each site. Digging or piling snow hides their glints until the snow recovers. Wind takes no snow from the shovel grid. Reduced motion keeps the crystals still.
 
-The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. Facets catch cool sky light, warm lamps and shop light. Resting glints keep a minimum radius in wide views. Windblown powder has a subpixel radius even up close. Its highlights soften under the lamps. The falling flakes keep their own pass.
+The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. Facets catch cool sky light, warm lamps and shop light. Resting glints keep a minimum radius in wide views. Windblown powder has a subpixel radius except when a sill crystal catches the light. Its highlights soften under the lamps. The falling flakes keep their own pass.
 
 One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. Film and the flakes follow the camera's focus distance. The flake boxes follow the eye, but the flakes stay in world space. Four shadow maps: the shop's three beams and the street lamp.
 
@@ -187,7 +187,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 
 `tests/depanneur-posters.test.mjs`: both sets fill the seven slots. Each print fits tall and wide glass without distortion. Clear removes the print from the light mask.
 
-`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates and paper box. A throw clears a deep bank. The tests also cover slopes, tyre tracks, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
+`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates, bags and paper box. A throw clears a deep bank. The tests also cover slopes, tyre tracks, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
 
 `tests/depanneur-flat.test.mjs`: 5 tests. Each window looks into one room, fits its wall and has its cover; the rooms do not overlap; the shared rows hold the module's defaults.
 

@@ -1,10 +1,42 @@
 // Things on the street: lamps, trees, a hydrant, signs.
 import { CanvasTexture, CatmullRomCurve3, CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, SphereGeometry, SpotLight, TubeGeometry, Vector3 } from 'three/webgpu';
-import { POSTS } from '../measures.ts';
+import { BAGS, POSTS } from '../measures.ts';
 import { SODIUM } from '../light.ts';
-import { M, box, put, shade } from './kit.ts';
+import { M, box, matte, put, shade } from './kit.ts';
 import { paint, sticker } from './print.ts';
 import { line, skin, snowCap, type Point } from './loft.ts';
+
+/** Loose film gathers in folds where the knot pulls it tight. */
+export function binBags(g: Group) {
+  const plastic = matte(.21, .012, 252, .3);
+  const width = line([[0, .73], [.14, .94], [.46, 1], [.68, .91], [.79, .76], [.94, .21], [1, .09]]);
+  for (const { x, z, r, h, lean } of BAGS) {
+    const rows = Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24;
+      return Array.from({ length: 65 }, (_, j): Point => {
+        const a = Math.PI * (j / 32 - 1);
+        const bulge = .09 * Math.sin(3 * a + x * 8 + t * 5) + .046 * Math.sin(6 * a - 9 * t);
+        const fold = Math.sin(8 * a + 3 * t + 1.3 * Math.sin(3 * a + t * 7 + z * 31));
+        const crease = (.02 + .16 * t ** 3) * (1 - Math.abs(fold)) ** 2;
+        const radius = r * width(t) * (1 + bulge - crease + .017 * Math.sin(13 * a + t * 30));
+        return [x + lean * t ** 3 + radius * Math.sin(a), h * t, z + radius * Math.cos(a)];
+      });
+    });
+    skin(g, rows, () => plastic);
+    put(g, new SphereGeometry(.042, 12, 7), plastic, x + lean, h, z).scale.set(1.2, .8, .88);
+    // Two crumpled ends flare above the knot.
+    for (const dir of [-1, 1]) {
+      const end = new CylinderGeometry(.05, .014, dir > 0 ? .12 : .09, 9, 2);
+      const p = end.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i), v = p.getY(i);
+        p.setXYZ(i, u + v * .32, v + .014 * Math.sin(114 * u), p.getZ(i) * .33 + .01 * Math.sin(95 * u + 35 * v));
+      }
+      end.computeVertexNormals();
+      put(g, end, plastic, x + lean + dir * .035, h + .036, z).rotation.set(dir * .35, z * 3, -dir * .9 + lean * 4);
+    }
+  }
+}
 
 /** Montréal's col de cygne. The long arm levels out before the glass bowl. */
 export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}): SpotLight {

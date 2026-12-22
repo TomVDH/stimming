@@ -1,5 +1,6 @@
 // Smooth skins: a grid of points becomes one surface, split by material.
-import { BufferGeometry, Float32BufferAttribute, type Material, type Object3D } from 'three/webgpu';
+import { BufferGeometry, Float32BufferAttribute, Vector3, type Material, type Object3D } from 'three/webgpu';
+import type { Site } from '../snow/crystals.ts';
 import { M, put } from './kit.ts';
 
 export type Point = [number, number, number];
@@ -17,6 +18,20 @@ export function snowCap(g: Object3D, at: (u: number, v: number, depth: number) =
     });
   });
   skin(g, rows, () => M.snow);
+  return rows;
+}
+
+/** The outer three rows of the snow cap face the wind. */
+export function sillSnow(g: Object3D, sites: Site[], at: (u: number, v: number, depth: number) => Point, high: number, seed: number) {
+  const rows = snowCap(g, at, high, seed);
+  g.updateWorldMatrix(true, false);
+  const point = new Vector3();
+  for (const row of rows.slice(0, 3)) {
+    for (const p of row.slice(1, -1)) {
+      const { x, y, z } = point.set(...p).applyMatrix4(g.matrixWorld);
+      sites.push({ x, y: y + .006, z, cell: -1, sill: true });
+    }
+  }
 }
 
 /** A smooth line through points, sorted by x. It never overshoots a point. */

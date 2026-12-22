@@ -6,7 +6,8 @@ import { ok } from '../color.ts';
 import { BEAMS, CASTS, DOOR_PANE, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, indoors, rgb, type Pane } from '../light.ts';
 import { QUARTIER, type Print } from '../posters.ts';
 import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
-import { snowCap } from './loft.ts';
+import { sillSnow } from './loft.ts';
+import type { Site } from '../snow/crystals.ts';
 import { advert, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
 import { stock } from './stock.ts';
 import { threshold } from './threshold.ts';
@@ -20,6 +21,7 @@ export interface ShopState {
 }
 export interface Shop {
   group: Group;
+  sills: Site[];
   posters(prints: Print[]): void;
   set(on: ShopState): void;
   /** Takes the shop's level from LEVEL. */
@@ -80,7 +82,7 @@ export function createShop(wake: () => void): Shop {
   // The tubes light these; the sign lights those.
   const byTubes: (RectAreaLight | SpotLight)[] = [], bySign: RectAreaLight[] = [];
   const signs = canopy(g, front, cut, side), papers: ReturnType<typeof advert>[] = [];
-  const glass = mottledGlass(wake);
+  const glass = mottledGlass(wake), sills: Site[] = [];
   let open = true, cold = true;
 
   /** The glass front on one street, from x0 to x1. */
@@ -91,7 +93,7 @@ export function createShop(wake: () => void): Shop {
     box(f, M.green, [x0, a], [0, TOP], [-0.25, 0.02]);
     box(f, M.green, [b, x1], [0, TOP], [-0.25, 0.02]);
     for (const x of [(a + mid) / 2, (mid + b) / 2]) {
-      snowCap(f, (u, v, h) => [x + u * ((b - a) / 4 - .012), .64 + h, .063 + v * .071], .077, x);
+      sillSnow(f, sills, (u, v, h) => [x + u * ((b - a) / 4 - .012), .64 + h, .063 + v * .071], .077, x);
     }
     for (const x of [a, mid, b]) {
       box(f, M.iron, [x - .045, x + .045], [.65, 2.75], [-.12, .03]);
@@ -200,7 +202,7 @@ export function createShop(wake: () => void): Shop {
     neon.emissiveIntensity = open ? 4 * k : 0;
   };
   return {
-    group: g, posters,
+    group: g, posters, sills,
     dim,
     set(on) {
       TUBES.value = on.rows.filter(Boolean).length / 3;

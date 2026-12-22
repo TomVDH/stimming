@@ -15,6 +15,11 @@ export const FRONT = 6.6;
 /** Fixtures against the walls: centre on the street, width and depth. */
 export const NEWS = { x: -6.14, z: .36, width: .63, depth: .54 };
 export const EMPTIES = { x: .3, z: -2.54, width: .46, depth: .9 };
+/** Two tied bags on the street side of the footpath. */
+export const BAGS = [
+  { x: 2.75, z: -4.39, r: .315, h: .84, lean: -.085 },
+  { x: 2.64, z: -3.84, r: .28, h: .66, lean: .05 },
+];
 /** Folded stands along the service wall. The blade stops at their feet. */
 export const BOARDS = [
   { detour: false, x: .49, z: -7.52, width: .24, depth: 1.08, high: .66, top: 1.43, lean: .184, tilt: -.038 },
