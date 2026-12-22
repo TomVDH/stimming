@@ -36,9 +36,9 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 
 | Time · altitude | Flight today | Chamber sight · proposed unless marked built |
 |---|---|---|
-| 1:49 · −262 | Axis 670 km ahead. Straight descent. | **Rain that never lands.** A long curtain falls from a hanging roll on the left. Halfway to the floor the wind strips it sideways. Leave a visible gap under its torn ends. |
+| 1:49 · −262 | Axis 670 km ahead. Straight descent. | **Rain that never lands (built).** Two curtains fall from opposite rolls. The wind strips them sideways well above the floor. |
 | 2:14 · −282 | The rim grows on a fixed bearing. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
-| 2:45 · −306 | The current begins to turn the capsule. | **Satellite vortices.** Two unequal whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash picks out both. The smaller one stretches into a ribbon and disappears over the edge. |
+| 2:45 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
 | 3:12 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
 | 3:27 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
 | 3:50 · −370 | Near discharges light the folds. Thunder rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
@@ -47,7 +47,7 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 ### Trial order
 
 1. **Height and motion (`stimming-i3b4`, in review).** From [the reveal](../../gasgiant/?dev&alt=-262), judge the 60 km thunderhead against the ceiling and rim. Follow its crown over [the lip](../../gasgiant/?dev&alt=-330) and [down the wall](../../gasgiant/?dev&alt=-385).
-2. **Surrounding weather.** Trial the high rain curtain. Add the small vortices only if the rim still reads at a glance.
+2. **Surrounding weather (`stimming-eoc3`, in review).** Look left for [rain](../../gasgiant/?dev&alt=-274), then down for [the two eyes](../../gasgiant/?dev&alt=-316). Follow the smaller one to [the lip](../../gasgiant/?dev&alt=-329).
 3. **Light the wall.** Curved channels first, then one silhouette. Keep the far flash silent and the near clap delayed. The shadow must work without an extra flash.
 4. **Set up the reply.** Trial the entry probe before the two lights in the pit. Then review the upper-deck anomalies in flight order. Keep each event tied to its depth and the same cloud on a reverse glide. A pause or slider scrub must not retrigger a one-off sound.
 5. **Capsule response follows the deep layers.** Couple yaw, roll, delayed head movement, loose fittings, droplets and hull shocks to the same forces. Revisit frost separately. Keep the view steady under reduced motion.

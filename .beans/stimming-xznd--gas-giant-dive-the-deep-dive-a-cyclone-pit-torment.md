@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-12-22T06:31:07Z
+updated_at: 2026-12-22T06:48:38Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -25,6 +25,7 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 - [x] Cyclone pit: distant approach, curved capture, lit spiral ridges and black throat (stimming-vvxj)
 - [x] Nearer pit, straight approach and later capture (stimming-1s8d)
 - [x] Thunderhead and cloud waterfall along the near wall (stimming-i3b4)
+- [x] High rain curtains and satellite vortices (stimming-eoc3)
 - [ ] Bent bolts in the pit's walls
 - [ ] Shear layer
 - [x] First Furnace and crush passes (stimming-c4mt, stimming-urrj)
@@ -49,12 +50,12 @@ Tom wants a parade piece. His latest verdict on the ending: “still feels tepid
 - Local commits: e4a713e3a, f0e32a911 and b9cc9c39e cover the slow cyclone capture, cloud borders, shadowed pit and muffled thunder. 1ab44eed9 moves the first hairline to −70 km. 22c631a36 introduces the Furnace. 6e4f9c9e9 adds uneven heating, two buckles, a right-to-left breach and the plunge into whiteout. All are on local main. The checkout also contains unrelated work.
 - Read docs/toys/gasgiant.md and docs/plans/gasgiant-deep-dive.svg. In gasgiant/src/, world.ts holds furnaceLoad and crushView, dive.ts drives temperature and motion, clouds.ts holds furnace, cabin.ts draws the loaded port and splinters, post.ts handles whiteout, sound.ts owns the mix. Regenerate gasgiant/gpu with gasgiant/src/compile-gpu.mjs after shader edits. Naga 27.0.0 is in $TMPDIR/opencode/gg-compiler/bin.
 - Recording links and timing: `beans show stimming-urrj` and the Furnace sound proposal in docs/plans/gasgiant.md. The live mix still uses the existing recordings. Both renderers, reduced motion, orbit reset and all 14 Gas Giant tests passed. Root type check still reports unrelated shared JavaScript errors.
-- Pending separately: Shear winds, curved bolt channels and capsule inertia. The lost probe is a proposal in docs/plans/gasgiant.md. Frost redesign and performance work remain deferred.
+- Pending separately: Shear winds, curved bolt channels and capsule inertia. The lost probe is a proposal in docs/plans/gasgiant.md. Performance work remains deferred.
 
 ## Current review: the chamber and the route to it (stimming-xu8f)
 
-[Flight order](../docs/plans/gasgiant.md#flight-order-entry-to-the-cyclone) · [Chamber section](../docs/plans/gasgiant-cyclone.svg) · [All layers](../docs/plans/gasgiant-deep-dive.svg). The gold path and sights 2, 4 and 7 are built. The other sights are proposals. Nominal height to the outer floor is 103 km. The 208 km descent includes the throat.
+[Flight order](../docs/plans/gasgiant.md#flight-order-entry-to-the-cyclone) · [Chamber section](../docs/plans/gasgiant-cyclone.svg) · [All layers](../docs/plans/gasgiant-deep-dive.svg). The gold path and sights 1 to 4 and 7 are built. The other sights are proposals. Nominal height to the outer floor is 103 km. The 208 km descent includes the throat.
 
 Review order: height landmark, rain and spilling crown, satellite vortices, curved bolt and silhouette, lost probe before its reply, then upper anomalies in flight order. Keep the Furnace rework open.
 
-NEXT: Tom reviews the continuous thunderhead and spill (stimming-i3b4) at −282, −320 and −390 km. The high rain curtain and satellite vortices await his pick.
+NEXT: Tom chose nearly clear glass and a new fracture sequence (stimming-ffv4). Review the rain and satellite storms (stimming-eoc3) at −274, −316 and −329 km.

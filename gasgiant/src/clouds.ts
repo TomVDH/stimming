@@ -582,6 +582,33 @@ float ammoniaFill(vec3 p, float h, float deep) {
 }
 // Density at p, 0 to 1. It sets gAlb, the albedo, and gOpen, how near a top it lies.
 // @seg pit
+// The two rain fronts hang from opposite folds of Indigo.
+float pitRain(vec2 q, float h, float ds) {
+  if (q.y<178.0 || q.y>600.0 || abs(q.x)>204.0) return 0.0;
+  bool nearBand = q.y>400.0;
+  float fall = -h-260.0;
+  // Inflow carries the lower streaks almost horizontally over the rim.
+  float shear = max(0.0,fall-19.0);
+  float pull = 0.042*shear*shear;
+  vec2 origin = nearBand ? vec2(-92.0,527.0) : vec2(138.0,321.0);
+  vec2 drift = nearBand ? vec2(0.92,-0.48) : vec2(-0.89,-0.73);
+  vec2 r = q-origin-drift*(0.18*fall+pull);
+  float width = nearBand ? 39.0 : 63.0;
+  if (abs(r.x)>width || abs(r.y)>44.0) return 0.0;
+  // Keep the ribs on the same streamlines through the bend.
+  float x = r.x+3.5*sin(0.061*fall-uT*0.054);
+  float z = r.y-0.21*r.x-7.0*sin(x*0.125+0.042*uT);
+  vec2 uv = vec2(x,fall-uT*0.68);
+  vec4 fold = textureLod(uVol,vec3(uv/vec2(63.0,206.0),origin.y*0.01),0.0);
+  float end = 58.0+22.0*(fold.b-0.48);
+  float curtain = (1.0-smoothstep(0.46,1.0,abs(r.x)/width))
+    *(1.0-smoothstep(1.0,8.0,abs(z+8.0*(fold.a-0.5))))
+    *smoothstep(-6.0,10.0,fall)*(1.0-smoothstep(end-13.0,end,fall));
+  if (curtain<=0.0) return 0.0;
+  float stripe = textureLod(uVol,vec3((x+4.0*fold.g)/16.0,uv.y/197.0,0.25),0.0).a;
+  float silk = smoothstep(0.48,0.75,0.65*stripe+0.53*fold.g);
+  return curtain*(0.005+0.105*silk)/(1.0+0.012*shear+0.028*ds);
+}
 // The updraft stays over one vent while the spiral strips its crown.
 float pitSpill(vec2 q, float h, float fine, float bank) {
   float s = 440.0-q.y;
@@ -640,6 +667,39 @@ float pitSpill(vec2 q, float h, float fine, float bank) {
   gFace = mix(gFace,0.48+0.52*crestLight+0.38*crown,k);
   return bank+density*(1.0-bank);
 }
+// Two eddies lift the same feeder band and hollow its surface.
+void satellites(vec2 q, float h, inout float top, out vec2 foam) {
+  foam = vec2(0.0);
+  if (h> -335.0 || q.y<114.0 || q.y>432.0 || q.x< -50.0 || q.x>140.0) return;
+  // Tie the smaller eye's collapse to capture, including depth scrubs.
+  float drift = smoothstep(274.0,338.0,-uCam.y);
+  float pull = smoothstep(311.0,341.0,-uCam.y);
+  vec2 large = vec2(-6.0,389.0)+vec2(26.0,-31.0)*drift;
+  vec2 small = vec2(33.0,336.0)+vec2(23.0,-24.0)*drift+vec2(41.0,-109.0)*pull;
+  vec2 d = (q-large)/22.5;
+  d.x += 0.28*d.y;
+  vec2 trail = q-small;
+  trail.x += 0.38*trail.y;
+  trail /= vec2(10.0-6.0*pull,10.0+39.0*pull);
+  bool torn = dot(trail,trail)<dot(d,d);
+  if (torn) d = trail;
+  float radius = length(d);
+  if (radius>=1.8) return;
+  float weight = 1.0-smoothstep(0.64,1.8,radius);
+  if (torn) weight *= 1.0-smoothstep(0.64,1.0,pull);
+  float twist = (torn ? 0.145 : 0.078)*uT + 5.1*radius + 0.035*(h+360.0);
+  vec2 wind = mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*d;
+  vec4 roll = textureLod(uVol,vec3(wind*0.49,h*0.027),0.0);
+  float arm = 0.5+0.5*cos(2.0*atan(wind.y,wind.x+0.0001)+2.6*(roll.a-0.5));
+  float eye = smoothstep(0.25,0.48,radius+0.19*(roll.b-0.5));
+  float lip = eye*(1.0-smoothstep(0.48,1.35,radius));
+  float ridge = eye*arm*arm*0.76+lip*0.24;
+  float deck = torn ? -373.0-14.0*pull : -372.0;
+  float height = mix(top,deck,0.7)+(torn ? 0.58 : 1.0)
+    *(6.0*ridge-15.0*(1.0-eye)+6.0*(roll.a-0.5));
+  top = mix(top,height,weight);
+  foam = vec2(weight,weight*ridge);
+}
 // The camera follows the inflow. The wall turns independently.
 float cyclone(vec3 p, float h, float fine) {
   if (h > -319.0) return 0.0;
@@ -661,6 +721,8 @@ float cyclone(vec3 p, float h, float fine) {
   float slope = -0.046*q.y*exp(-pow(abs(r-260.0)/205.0,2.0));
   float top = -474.0 + 109.0*bowl + slope
     + 10.0*(ridge-0.6) + 15.0*(eddy.b-0.48);
+  vec2 satellite;
+  satellites(q,h,top,satellite);
   float face = min(top-h,radial-70.0);
   if (face < -10.0) return 0.0;
   // The first two octaves also cast shadows across the next fold.
@@ -673,6 +735,7 @@ float cyclone(vec3 p, float h, float fine) {
   if (fine>0.0 && abs(face)<9.0) {
     relief += 2.1*fine*(textureLod(uVol,uv*9.7+0.24*curl.gba,0.0).b-0.48);
   }
+  relief *= 1.0-0.38*satellite.x;
   float skin = face+relief;
   float d = smoothstep(-0.8,2.4,skin)*(0.39+0.57*billow.a);
   if (d>0.0) {
@@ -683,6 +746,9 @@ float cyclone(vec3 p, float h, float fine) {
     gOpen = (0.32+0.68*lit)*exp(-0.09*max(0.0,skin));
     gFold = (1.0-lit)*(0.93-0.42*foam);
     gFace = foam;
+    gAlb = mix(gAlb,vec3(0.76,0.83,0.97),satellite.y);
+    gOpen = mix(gOpen,1.0,satellite.y);
+    gFace += 2.2*satellite.y;
   }
   return d;
 }
@@ -1699,6 +1765,15 @@ void main() {
         float throatShade = smoothstep(-495.0,-471.0,hg)*(1.0-smoothstep(-471.0,-439.0,hg));
         gs *= 1.0-0.94*throatShade;
         gs += vec3(0.004,0.005,0.013)*band(hg,-337.0,-267.0,18.0);
+        if (hg<-254.0 && hg>-331.0) {
+          float rain = pitRain(p.xz-uPit,hg,ds);
+          if (rain>0.0) {
+            float a = 1.0-exp(-rain*ds*1.6);
+            vec3 veil = lut(hg).rgb*vec3(2.1,2.55,2.45);
+            col += T*a*(veil+stormLight(p,0.0));
+            T *= 1.0-a;
+          }
+        }
         // @end
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
         float nearK = 1.0 - smoothstep(8.0, 110.0, t);

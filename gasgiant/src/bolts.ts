@@ -22,7 +22,7 @@ interface Stroke {
   discharge: Discharge; returning: boolean;
 }
 interface Heard { pos: Vec3; level: number; distance: number; returning: boolean }
-export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number }
+export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number; feederLit?: boolean }
 
 export function makeBolts(): BoltState {
   return { strokes: [], next: 1.5, starts: [], heard: [] };
@@ -45,6 +45,7 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
   const deep = Math.max(0, Math.min(1, (40 - alt) / 110));
   // No lightning starts below the last deck.
   const st = stormFor(alt);
+  if (alt > -295 || alt < -325) B.feederLit = false;
   // Inside a deck the storm is all round: flashes come three times as often.
   const rate = st ? (0.22 + 0.55 * deep) * (1 + 2 * deck) * st.bolts * (soft ? 0.5 : 1) : 0;
   B.next -= dt;
@@ -79,11 +80,19 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
   if (wall) {
     // Distant banks flash first. Nearby discharges follow the sloping wall.
     const { centre, bearing } = cycloneTrack(alt);
-    const r = far ? rnd(210,285) : Math.hypot(...centre) + rnd(3,10);
-    const a = bearing + (far ? rnd(1.4,4.9) : -rnd(5,21)/r);
-    x = centre[0] - r*Math.sin(a);
-    z = centre[1] + r*Math.cos(a);
-    h = far ? -369 - 0.046*(z-centre[1]) + rnd(-8,8) : alt-rnd(10,24);
+    if (!B.feederLit && alt <= -300 && alt >= -318) {
+      // Aim one scheduled flash between the two satellite eyes.
+      B.feederLit = true;
+      x = centre[0] + 31;
+      z = centre[1] + 345;
+      h = -371;
+    } else {
+      const r = far ? rnd(210,285) : Math.hypot(...centre) + rnd(3,10);
+      const a = bearing + (far ? rnd(1.4,4.9) : -rnd(5,21)/r);
+      x = centre[0] - r*Math.sin(a);
+      z = centre[1] + r*Math.cos(a);
+      h = far ? -369 - 0.046*(z-centre[1]) + rnd(-8,8) : alt-rnd(10,24);
+    }
   } else if (alt > 0) {
     // From above: somewhere on the deck ahead, near the view's aim.
     const d = Math.hypot(aim[0], aim[1]) || 300;
