@@ -98,29 +98,6 @@ export function crushView(phase: number) {
     orbit: phase >= 0.78,
   };
 }
-// Cross the outer bands, the feeder, the lip and the broken inner wall.
-// Depth, half-width, sideways displacement (km) and downflow (km/s).
-const currents = [
-  [274, 12, 10, -0.48], [289, 10, -13, 0.94], [302, 6, -4, -0.62],
-  [316, 14, 21, 0.72], [336, 8, -8, -0.68], [347, 6, 7, 1.15],
-  [369, 16, 12, -0.38], [379, 5, -3, 0.71], [397, 11, -8, 0.38],
-  [418, 10, 5, -0.65], [438, 15, -3, 0.93],
-];
-function cycloneFlow(h: number) {
-  let slip = 0, cross = 0, sink = 0;
-  if (h < PIT_TOP && h > PIT_BASE) {
-    for (const [depth, width, km, down] of currents) {
-      const x = (-h - depth) / width;
-      if (Math.abs(x) >= 1) continue;
-      const q = 1 - x*x;
-      // The slope gives the crosswind per km of descent. Both ends join at rest.
-      slip += km*q*q*q;
-      cross -= 6*x*q*q*km/width;
-      sink += down*q*q*q;
-    }
-  }
-  return { slip, cross, sink };
-}
 // Depth fixes the track, including on a reverse glide or reload.
 export function cycloneTrack(h: number, soft = false) {
   const approach = ramp(h, PIT_TOP, -332);
@@ -128,10 +105,37 @@ export function cycloneTrack(h: number, soft = false) {
   const radius = 670 - 180 * approach - 230 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
   // A crosswind carries the hull sideways before the bow turns.
   const heading = 0.03 - 0.67 * pull - 1.32 * ramp(h, -334, PIT_BASE);
-  const bearing = soft ? heading : heading + cycloneFlow(h).slip / radius;
+  const slip = ramp(h, -268, -320) * ramp(h, -378, -320);
+  const bearing = soft ? heading : heading - 0.048 * slip;
   const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
   const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
   return { centre, bearing, heading, drift };
+}
+// Each front crosses the incoming spiral at a slope. The march, hull and
+// glass use the same plane in storm space. The noise only frays its edges.
+export const PIT_BANDS = [
+  [-282, 13, 0.37, -0.36], [-307, 19, -0.24, 0.53], [-334, 23, 0.28, 0.84],
+].map(([alt, width, slope, down]) => {
+  const { centre } = cycloneTrack(alt);
+  const intercept = Math.hypot(...centre) - slope*centre[0];
+  return { alt, width, slope, down, intercept };
+});
+export function cycloneFlow(h: number, soft = false) {
+  let mist = 0, sink = 0, film = 0, smear = 0;
+  if (h < PIT_TOP && h > -356) {
+    const { centre } = cycloneTrack(h, soft);
+    const r = Math.hypot(...centre);
+    for (const b of PIT_BANDS) {
+      const x = (b.intercept - r + b.slope*centre[0] + 0.72*(b.alt-h)) / b.width;
+      if (x <= -1 || x >= 2.7) continue;
+      mist = ramp(Math.abs(x), 1, 0);
+      sink = b.down * mist;
+      // Water clings to the pane after the bow clears the bank.
+      film = ramp(x, -0.75, 0.12) * ramp(x, 2.7, 0.38);
+      smear = ramp(x, -0.65, 2.7);
+    }
+  }
+  return { mist, sink, film, smear };
 }
 export function diveSpeed(h: number, free: number, soft = false) {
   if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
@@ -150,14 +154,16 @@ export function stepHull(hull: ReturnType<typeof levelHull>, h: number, v: numbe
     if (hull.bank || hull.pitch || hull.rollRate || hull.pitchRate || hull.yaw) Object.assign(hull, levelHull());
     return;
   }
-  const { cross, sink } = cycloneFlow(h);
+  const { mist, sink } = cycloneFlow(h);
   const travel = Math.max(-1, Math.min(1, v/2.4));
-  const bank = travel * (3.2*cross + 4.2*ramp(h, PIT_PULL, -326)*ramp(h, -364, -337));
-  const pitch = -3.6*sink*travel;
-  hull.rollRate += dt * (9*(bank - hull.bank) - 3.4*hull.rollRate);
+  // Lean into the long turn. Each crossing adds drag in the same direction.
+  const turn = ramp(h, -274, -338) * ramp(h, -432, -357);
+  const bank = travel * (4.8*turn + 1.9*mist);
+  const pitch = -2.2*sink*travel;
+  hull.rollRate += dt * (5*(bank - hull.bank) - 4.2*hull.rollRate);
   hull.bank += dt * hull.rollRate;
   hull.yaw += (-0.55*hull.bank - hull.yaw) * (1 - Math.exp(-dt/0.48));
-  hull.pitchRate += dt * (14*(pitch - hull.pitch) - 4.4*hull.pitchRate);
+  hull.pitchRate += dt * (7*(pitch - hull.pitch) - 4.8*hull.pitchRate);
   hull.pitch += dt * hull.pitchRate;
 }
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
@@ -214,8 +220,7 @@ export function airLoad(h: number, velocity: number) {
   // Dense decks slow the probe but transmit more turbulence.
   const motion = Math.min(1, speed / 2.4);
   if (h < PIT_TOP && h > PIT_BASE) {
-    const { cross, sink } = cycloneFlow(h);
-    load = Math.max(load, motion * (0.13*Math.abs(cross) + 0.24*Math.abs(sink)) * gust);
+    load = Math.max(load, motion * 0.18 * cycloneFlow(h).mist * gust);
   }
   for (const layer of LAYERS) {
     const { top, bot, kind } = layer;

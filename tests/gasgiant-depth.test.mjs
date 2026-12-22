@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, levelHull, stepHull, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -184,18 +184,22 @@ test('the capsule approaches from outside the rim and spirals into the open thro
   assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
 });
 
-test('the feeder pulls the hull sideways, banks it and lets it settle on release', () => {
-  const miss = h => cycloneTrack(h).centre[0] - cycloneTrack(h, true).centre[0];
-  assert.ok(miss(-274) > 5 && miss(-289) < -5, 'the path itself crosses the mean course');
-  assert.ok(diveSpeed(-274, 5) < diveSpeed(-274, 5, true));
-  assert.ok(diveSpeed(-289, 5) > diveSpeed(-289, 5, true));
+test('the hull leans into the turn and dew outlasts each fog crossing', () => {
+  for (const h of [-282, -307, -334]) {
+    assert.ok(cycloneFlow(h).mist > 0.9);
+    assert.ok(cycloneFlow(h-4).film > cycloneFlow(h-4).mist);
+    assert.equal(cycloneFlow(h-10).film, 0);
+  }
+  assert.ok(diveSpeed(-282, 5) < diveSpeed(-282, 5, true));
+  assert.ok(diveSpeed(-307, 5) > diveSpeed(-307, 5, true));
   for (const fps of [20, 60, 120]) {
     const hull = levelHull();
-    for (let i = 0; i < 2*fps; i++) stepHull(hull, -280 - 3*i/fps, 3, 1/fps, false);
-    assert.ok(hull.bank < -3 && hull.yaw > 1 && hull.pitch < 0);
-    stepHull(hull, -286, 0, 1/fps, false);
-    assert.ok(hull.bank < -3, 'the bank carries through release');
-    for (let i = 0; i < 6*fps; i++) stepHull(hull, -286, 0, 1/fps, false);
+    for (let i = 0; i < 25*fps; i++) {
+      stepHull(hull, -262 - 3*i/fps, 3, 1/fps, false);
+      assert.ok(hull.bank >= 0 && hull.bank < 7, 'no slalom on approach');
+    }
+    assert.ok(hull.bank > 3 && hull.yaw < -1 && hull.pitch < 0);
+    for (let i = 0; i < 6*fps; i++) stepHull(hull, -337, 0, 1/fps, false);
     assert.ok(Object.values(hull).every(x => Math.abs(x) < 0.01), 'the seat settles');
     stepHull(hull, -286, 3, 1/fps, true);
     assert.deepEqual(hull, levelHull(), 'reduced motion levels the hull');

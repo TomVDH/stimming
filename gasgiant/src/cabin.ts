@@ -55,6 +55,7 @@ uniform vec4 uShort;
 uniform vec4 uSmoke;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
+uniform vec4 uFilmTrail;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
 uniform float uIce, uStress, uDamage, uCrush, uNear, uFlowTime;
 uniform vec3 uEye;
@@ -826,6 +827,18 @@ void main() {
       out_ = out_*plasma.a + plasma.rgb;
       vec3 bounce = indirect(X);
       float fr = vn(p*234.0);
+      if (uFilmTrail.x>0.0 && uFog>0.0) {
+        // The cold spots stay fixed to the glass. Air draws their edges into trails.
+        vec2 along = normalize(vec2(uFilmTrail.y,0.64))*uFilmTrail.w;
+        float run = uFilmTrail.z;
+        vec2 spot = p-along*(0.066*run);
+        vec2 lane = vec2(dot(spot,along),dot(spot,vec2(-along.y,along.x)));
+        float pool = vf(spot*14.0+1.8*vn(p*6.5)+floor((-uGauge.y+293.0)/26.0)*4.3);
+        float streak = vf(lane*vec2(18.0,106.0)+vec2(1.7*run,0.0));
+        float bead = smoothstep(0.57,0.82,pool+0.49*(streak-0.5)+0.12*(fr-0.5));
+        vec3 soft = textureLod(uBok,clamp(at,0.001,0.999),0.0).rgb;
+        out_ = mix(out_,0.83*soft+0.86*W+0.065*uGauge.z,bead*min(0.89,uFog));
+      }
       if (edge<0.125 && uFog+uFrost+uIce>0.0) {
         // Fixed cold spots pin the retreating front. Air clears narrow lanes.
         float depth = 0.023+0.052*vf(p*18.0)+0.013*(fr-0.5);

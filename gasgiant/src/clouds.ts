@@ -2,7 +2,7 @@
 // LAYERS in world.ts lists the decks down to 640 km.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, PIT_FUNNELS, cycloneTrack, COMMON, DECK, ROLL_MAP } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, PIT_FUNNELS, PIT_BANDS, cycloneTrack, COMMON, DECK, ROLL_MAP } from './world.js';
 import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
@@ -609,7 +609,35 @@ float rfGust(float u) {
   return smoothstep(0.48,0.85,rfNoise(vec3((u-uRfTravel)/230.0,0.2,0.6)).r);
 }
 vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
-  return vec3(0.071,0.086,0.158)*(0.52+0.86*g)+stormLight(p,0.12);
+  return vec3(0.046,0.061,0.126)*(0.41+0.94*g)+stormLight(p,0.12);
+}
+const vec4 fronts[${PIT_BANDS.length}] = vec4[](
+  ${PIT_BANDS.map(b => `vec4(${[b.alt,b.width,b.slope,b.intercept].map(n=>n.toFixed(5)).join(',')})`).join(',\n  ')});
+// The long tendrils cross the glide obliquely. Sample the shared fog through
+// their whole thickness, including the portion behind the moving observer.
+float pitFront(vec3 p, out float light) {
+  vec2 q = p.xz-uPit;
+  light = 0.0;
+  if (q.y<165.0 || q.y>750.0 || abs(q.x)>370.0) return 0.0;
+  float r = length(q), h = altOf(p);
+  for (int i=0; i<${PIT_BANDS.length}; i++) {
+    vec4 b = fronts[i];
+    float x = (r+b.z*q.x-b.w+0.72*(h-b.x))/b.y;
+    if (abs(x)>1.6 || abs(h-b.x)>49.0) continue;
+    vec3 wind = vec3(-0.52*r,0.65*(h-b.x),0.18*q.x);
+    vec3 flow = wind-vec3(uRfTravel,0,0);
+    vec4 curl = rfNoise(flow/vec3(100,73,55));
+    vec4 fold = rfNoise(flow/vec3(45,34,24)+curl.agb*0.18);
+    float skin = abs(x+0.73*(curl.a-0.5)+0.34*(fold.g-0.5));
+    float drift = h-b.x+13.0*(curl.g-0.5)+5.0*(fold.a-0.5);
+    float mass = (1.0-smoothstep(0.04,0.84,skin))*(1.0-smoothstep(1.5,11.5,abs(drift)));
+    mass *= smoothstep(165.0,246.0,q.y)*(1.0-smoothstep(195.0,370.0,abs(q.x)));
+    wind.yz += (curl.gb-0.5)*vec2(13.0,6.0);
+    float strand = rfDens(wind,rfGustAt(wind));
+    light = smoothstep(0.17,0.78,fold.a+0.49*(curl.g-0.5));
+    return uInflow*mass*(0.016+0.085*light+0.76*strand);
+  }
+  return 0.0;
 }
 // Two broad streams descend with the spiral. Their positions and scale
 // depend only on the storm, including when the capsule stops or reverses.
@@ -731,9 +759,9 @@ vec3 chamber(vec3 rd, float reach, vec3 col, float transmission) {
   if (horizontal < 0.001) return col;
   float axis = clamp(dot(uPit,rd.xz)/horizontal,0.0,reach);
   vec2 across = (rd.xz*axis-uPit)/103.0;
-  float height = (uCam.y+axis*rd.y+397.0)/60.0;
-  float well = exp(-dot(across,across)-height*height)*smoothstep(0.0,160.0,reach);
-  vec3 under = vec3(0.013,0.008,0.028)*well;
+  float height = (uCam.y+axis*rd.y+397.0)/68.0;
+  float well = exp(-dot(across,across)-height*height)*smoothstep(0.0,84.0,reach);
+  vec3 under = vec3(0.024,0.015,0.052)*well;
   if (reach < 100.0) return col+under;
   vec3 bank = vec3(0.0);
   for (int k=0;k<4;k++) {
@@ -1762,6 +1790,12 @@ void main() {
       float wispLight = 0.0, wisps = 0.0;
       if (uInflow>0.0 && dn<=0.003 && p.y< -180.0 && p.y> -460.0) {
         wisps = pitWisp(p,wispLight);
+        float gleam;
+        float front = pitFront(p,gleam);
+        if (front>0.0) {
+          wispLight = mix(wispLight,gleam,front/(wisps+front));
+          wisps += front;
+        }
         if (wisps>0.0) pitClearance = min(pitClearance,5.0+0.002/wisps);
       }
       // Approach the skin in small steps, including on a grazing ray.
@@ -1915,6 +1949,9 @@ void main() {
           float ridge = 0.21+0.54*cover+0.25*open;
           wall = mix(wall,night+vec3(0.023,0.032,0.066)*ridge,smoothstep(930.0,2240.0,t)*chamberView);
           wall *= smoothstep(-478.0,-435.0,h);
+          // The inner edges still catch the light below an obscured shaft.
+          float lip = exp(-r*r/23800.0)*band(h,-477.0,-356.0,32.0);
+          wall += vec3(0.048,0.031,0.104)*lip*alb*(0.32+0.68*open);
           Lc = mix(Lc,wall,smoothstep(-482.0,-459.0,h)*(1.0-smoothstep(-319.0,-312.0,h)));
         }
         if (h < -452.0) {
@@ -2021,6 +2058,12 @@ void main() {
         if (wisps>0.0) {
           sg += wisps;
           gs = mix(gs,rfLight(p,rd,t,wispLight,1.0),wisps/sg);
+        }
+        // Accumulate the throat light in front of each intervening ridge.
+        if (hg < -323.0 && hg > -481.0) {
+          vec3 throat = vec3((p.xz-uPit)/117.0,(hg+416.0)/57.0);
+          float scatter = exp(-dot(throat,throat))*band(hg,-481.0,-323.0,36.0);
+          col += T*ds*vec3(0.00019,0.00012,0.00042)*scatter;
         }
         // @end
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.

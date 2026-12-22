@@ -62,7 +62,7 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
   B.next -= dt;
   if (live && st && rate > 0 && B.next <= 0 && !B.strokes.some(s => !s.on)) {
     B.next = 1.5 - Math.log(1 - Math.random()) / rate;
-    if (st.id === 'ultra-cyclone' && !soft) B.next = Math.min(4.2, 1.5 + (B.next - 1.5) * 0.49);
+    if (st.id === 'ultra-cyclone' && !soft) B.next = Math.min(3.1, 1.5 + (B.next - 1.5) * 0.27);
     if (inside && soft) B.next = Math.min(B.next, 12);
     burst(B, alt, aim, soft, st);
   }

@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -1124,7 +1124,18 @@ function render(dt: number) {
   cabin.uFlowTime = S.tWipe;
   // Entry heat clears the seal until the return to orbit.
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
-  cabin.uWet = fx('fxWet', paneRain(S.alt)) * TUNE.wet;
+  const front = cycloneFlow(S.alt, frozen);
+  const condensate = front.film * fx('fxNear', 1) * TUNE.near;
+  cabin.uWet = fx('fxWet', paneRain(S.alt) + (frozen ? 0 : 0.51*condensate)) * TUNE.wet;
+  // Project the next kilometre of the track onto the glass, before the head turns.
+  let slip = TUNE.crosswind;
+  if (condensate>0) {
+    const next = cycloneTrack(S.alt-1, frozen).centre;
+    const side = (b.pit.centre[0]-next[0])*b.X[0] - b.X[1] + (b.pit.centre[1]-next[1])*b.X[2];
+    slip = clamp(side/3,-1,1);
+    cabin.uFog = Math.max(cabin.uFog, fx('fxFog', condensate*0.65)*TUNE.fogK);
+  }
+  cabin.uFilmTrail = [condensate, slip, frozen ? 0 : front.smear, S.v<0 ? -1 : 1];
   cabin.uHeat = fx('fxHeat', smooth(345, 1160, S.paneK));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
@@ -1157,8 +1168,9 @@ function render(dt: number) {
     active: cabin.uFrame > 0 && cabin.uWet > 0.001,
     scale: TUNE.dropScale,
     dt: frozen ? 0 : Math.min(0.05, dt * timeK), reduce: frozen,
-    rain: TUNE.rainRate * cabin.uWet, mist: TUNE.sprayRate * cabin.uWet,
-    wind: Math.min(1, Math.hypot(TUNE.crosswind, windY)), windDir: Math.atan2(windY, TUNE.crosswind),
+    rain: TUNE.rainRate * cabin.uWet * (condensate>0 ? 0.36 : 1),
+    mist: TUNE.sprayRate * cabin.uWet * (condensate>0 ? 2.4 : 1),
+    wind: Math.min(1, Math.hypot(slip, windY)), windDir: Math.atan2(windY, slip),
     // Keep the approved drop field separate from seal condensation.
     fog: Math.min(1, fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt)) * TUNE.fogK),
   };

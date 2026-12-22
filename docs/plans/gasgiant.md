@@ -40,8 +40,8 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 
 | Time · altitude | Flight today | Chamber sight · proposed unless marked built |
 |---|---|---|
-| 1:48 · −262 | Low view towards the axis, 670 km ahead. | **The open pit (built).** The near rolls stay above the sightline. The feeder turns along the steep wall. The whole chamber stays dry. |
-| 1:54 · −282 | A crosswind reverses the first bank. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
+| 1:48 · −262 | Low view towards the axis, 670 km ahead. | **The open pit (built).** The near rolls stay above the sightline. The feeder turns along the steep wall. Mist crosses the glide in three banks. |
+| 1:54 · −282 | The first crossing lifts the nose and leaves a wet trail on the glass. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
 | 2:02 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
 | 2:10 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
 | 2:16 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
