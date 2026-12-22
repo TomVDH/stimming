@@ -81,6 +81,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
+| `src/scene/brick.ts`, `bake/brick.mjs` | Four brick colours share a normal map and a packed occlusion and roughness map. `node depanneur/bake/brick.mjs` bakes the four `brick-*.webp` files with ImageMagick. |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door and landing, meters and vent |
 | `src/scene/stairs.ts` | The curved iron stair, the neighbours' straight flights and the iron balconies. A landing opens on the side of its flight. |
 | `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Reduced motion holds the first warm frame. |
@@ -102,6 +103,8 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/ui/bar.ts` | The bar |
 
 ## Render pipeline
+
+The walls, window recesses and chimney take their brick courses from the merged street geometry in metres. A tile covers eight bricks by 22 courses. Clay and buff have separate colour maps. If either fails to load, its walls keep their plain colour.
 
 Icicles grow in separate runs along the outer lip of the cornices. The crystals use the shared precipitation field. They sit on the actual car blankets and roof edges. Patches on the walk read the four snow cells under each site. Digging or piling snow hides their glints until the snow recovers. Wind lifts some crystals down the street without taking snow from the shovel grid. Reduced motion keeps them still.
 

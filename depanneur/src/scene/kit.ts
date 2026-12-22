@@ -14,7 +14,7 @@ export const glow = (L: number, C: number, h: number, k = 1) => {
 };
 
 export const M = {
-  brick: matte(0.47, 0.055, 38), brickL: matte(0.48, 0.035, 65), brickR: matte(0.43, 0.05, 25), grey: matte(0.5, 0.012, 250),
+  grey: matte(0.5, 0.012, 250),
   stone: matte(0.5, 0.015, 80), iron: matte(0.17, 0.01, 260, 0.6), snow: matte(0.93, 0.008, 250), frame: matte(0.62, 0.012, 90),
   paint: matte(0.34, 0.11, 27, 0.7), green: matte(0.36, 0.05, 160, 0.7), trim: matte(0.55, 0.012, 90, 0.5), wall: matte(0.9, 0.015, 100),
   floor: matte(0.66, 0.02, 85, 0.5), wood: matte(0.42, 0.05, 60), black: matte(0.14, 0.01, 260, 0.5), white: matte(0.85, 0.008, 90),

@@ -4,14 +4,15 @@ import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Pat
 import { CUT, FLUE, FRONT, HOUSE, STAIR } from '../measures.ts';
 import { GLASS, OPENINGS, type Opening } from './flat.ts';
 import { M, box, icicles, live, matte, put, type Span } from './kit.ts';
-import { brick, stone } from './houses.ts';
+import { stone } from './houses.ts';
+import { BRICK } from './brick.ts';
 import { curvedStair } from './stairs.ts';
 import { snowCap } from './loft.ts';
 
 const { side: S, h: H, floor2: F } = HOUSE;
 /** The wall's depth round a window, in metres. */
 const REVEAL = 0.22;
-const wall = brick(0.44, 0.07, 34), tin = matte(0.36, 0.045, 160, 0.6), sash = matte(0.6, 0.02, 90, 0.6);
+const wall = BRICK.shop, tin = matte(0.36, 0.045, 160, 0.6), sash = matte(0.6, 0.02, 90, 0.6);
 
 /** The glass of one opening. Its frame: x from the left edge, y from the flat's floor, z out. */
 export interface Pane { open: Opening; mesh: Mesh }
