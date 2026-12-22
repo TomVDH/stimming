@@ -85,6 +85,33 @@ function hullResponse(ac: AudioContext) {
   return ir;
 }
 
+// The glass and fittings reflect off the same four cabin surfaces.
+function interiorResponse(ac: AudioContext) {
+  const rate = ac.sampleRate;
+  const ir = ac.createBuffer(2, Math.ceil(0.78 * rate), rate);
+  let seed = 823;
+  for (let side = 0; side < 2; side++) {
+    const data = ir.getChannelData(side);
+    const taps = side ? [0.10, 0.33, -0.21, 0.08] : [0.35, 0.12, -0.09, 0.18];
+    for (const [i, ms] of [5.3, 8.7, 15.9, 23.1].entries()) {
+      data[Math.round(rate * ms / 1000)] = taps[i];
+    }
+    // The lining absorbs treble before the metal stops ringing.
+    const start = Math.round(0.012 * rate);
+    let low = 0;
+    const cutoff = 1 - Math.exp(-2 * Math.PI * 1800 / rate);
+    for (let i = start; i < data.length; i++) {
+      const t = (i - start) / rate;
+      seed = seed * 16807 % 2147483647;
+      const noise = seed / 1073741824 - 1;
+      low += cutoff * (noise - low);
+      data[i] += Math.min(1, t / 0.009) / Math.sqrt(rate)
+        * (4.6 * noise * Math.exp(-18 * t) + 4.2 * low * Math.exp(-8.8 * t));
+    }
+  }
+  return ir;
+}
+
 export function diveSound(kit: Kit, mix: typeof MIX) {
   const pending = new Set<Arrival>();
   const failures = new Set<AudioBufferSourceNode>();
@@ -96,7 +123,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   function orbitBed(ac: AudioContext, b: Bed, level: number) {
     if (level > 0 && !b.orbit) {
       const bus = b.orbit = gain(ac);
-      bus.connect(b.out);
+      bus.connect(kit.out as AudioNode);
       // Star Chart publishes the choir as a standalone module. Use the Sun's root.
       const modulePath = '../../starchart/dist/choir.js';
       spaceLoop ??= import(modulePath).then(({ renderBed }) => renderBed(ac, 233.08));
@@ -148,6 +175,31 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       reverb?.disconnect();
       reverb = undefined;
     }
+    // Keep the direct bearing. Both ears hear the scattered return.
+    const local = gain(ac, 1), send = filt(ac, 'highpass', 95, -3);
+    send.channelCount = 1;
+    send.channelCountMode = 'explicit';
+    local.connect(kit.out as AudioNode);
+    local.connect(send);
+    const room = gain(ac);
+    room.connect(kit.out as AudioNode);
+    const lining = filt(ac, 'lowpass', 6400, -3);
+    send.connect(lining);
+    let reflections: ConvolverNode | undefined, walls: AudioBuffer | undefined;
+    function interior() {
+      if (!reflections) {
+        reflections = ac.createConvolver();
+        reflections.normalize = false;
+        reflections.buffer = walls ??= interiorResponse(ac);
+        lining.connect(reflections).connect(room);
+      }
+      return local;
+    }
+    function clearInterior() {
+      lining.disconnect();
+      reflections?.disconnect();
+      reflections = undefined;
+    }
     function tune(initial = false) {
       const set = (p: AudioParam, value: number) => {
         if (initial) p.value = value;
@@ -159,12 +211,14 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       set(thunder.frequency, 12000 * Math.pow(0.012, mix.muffle));
       set(outside.gain, 1 - 0.57 * mix.muffle);
       set(ring.gain, mix.surround);
+      set(room.gain, mix.surround);
     }
     tune(true);
-    return { input, thunder, clap, silence, tune, disconnect() { direct.disconnect(); returns.disconnect(); ring.disconnect(); } };
+    return { input, thunder, clap, silence, tune, interior, send, clearInterior,
+      disconnect() { direct.disconnect(); returns.disconnect(); ring.disconnect(); room.disconnect(); local.disconnect(); } };
   }
   let pod: ReturnType<typeof cabin> | undefined;
-  const throughHull = (ac: AudioContext) => (pod ??= cabin(ac)).input;
+  const cabinMix = (ac: AudioContext) => pod ??= cabin(ac);
   function clip(ac: AudioContext, file: string) {
     let buffer = clips.get(file);
     if (!buffer) {
@@ -232,7 +286,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     o.type = 'sine'; o.frequency.value = 30;
     const gW = gain(ac), gO = gain(ac), out = gain(ac, 1);
     const outside = gain(ac, 1);
-    outside.connect(throughHull(ac));
+    outside.connect(cabinMix(ac).input);
     // The pressure shell screens the hiss above the low rush.
     const shell = filt(ac, 'lowpass', 450, -2);
     shell.connect(outside);
@@ -277,8 +331,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     s.start(); o.start();
     const creak = gain(ac), creakTone = filt(ac, 'lowpass', 820);
     creak.connect(creakTone).connect(out);
-    // A quieter return reaches the seat through the cabin reflections.
-    creakTone.connect(gain(ac, 0.22)).connect(outside);
+    // Keep continuous vibration below the reflections from individual hits.
+    out.connect(gain(ac, 0.48)).connect(cabinMix(ac).send);
     bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings,
       creak, creakTone, joint: { next: 0, last: Math.floor(Math.random() * (strains.length - 1)) },
       shell: { next: ac.currentTime + 1.35, last: Math.floor(Math.random() * (groans.length - 1)) },
@@ -306,6 +360,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     if (ac) {
       const fade = cut ? 0.003 : 0.2;
       b.out.gain.setTargetAtTime(0, ac.currentTime, fade);
+      b.orbit?.gain.setTargetAtTime(0, ac.currentTime, fade);
       b.outside.gain.setTargetAtTime(0, ac.currentTime, fade);
       const end = ac.currentTime + (ac.state === 'running' && sound.on ? 5 * fade : 0);
       b.s.stop(end);
@@ -314,7 +369,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       for (const track of [b.joint, b.shell]) if (track.source?.buffer) track.source.stop(end);
       for (const src of [b.hull, b.echo, b.undertone, ...b.layers]) if (src.buffer) src.stop(end);
     }
-    setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); }, 1200);
+    setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); b.orbit?.disconnect(); }, 1200);
   }
   let alarm: AudioBufferSourceNode | undefined;
   let arc: AudioBufferSourceNode | undefined;
@@ -324,8 +379,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   }
   function cue(name: keyof typeof YIELD | 'hairline' | 'creak', level: number, start: number, end: number,
     travel: number, offset = 0, duration?: number, delay = 0) {
-    const ac = live(), out = kit.out;
-    if (!ac || !out) return;
+    const ac = live();
+    if (!ac || !kit.out) return;
     const at = ac.currentTime + delay, src = ac.createBufferSource();
     failures.add(src);
     clip(ac, name + '.mp3').then(buffer => {
@@ -337,7 +392,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       pan.pan.setValueAtTime(start, t);
       pan.pan.linearRampToValueAtTime(end, t + travel);
       src.buffer = buffer;
-      src.connect(pan).connect(gain(ac, level)).connect(out);
+      src.connect(pan).connect(gain(ac, level)).connect(cabinMix(ac).interior());
       src.onended = () => failures.delete(src);
       src.start(t, offset, duration ?? buffer.duration);
     }, () => failures.delete(src));
@@ -353,6 +408,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     failures.clear();
     quietUntil = 0;
     pod?.silence();
+    pod?.clearInterior();
     if (bed && kit.ac) {
       releaseStrain(bed.joint);
       releaseStrain(bed.shell);
@@ -402,13 +458,13 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       // Decode during the warning so the discharge can start on its frame.
       void clip(ac, 'short.mp3').catch(() => {});
       const src = alarm = ac.createBufferSource();
-      const at = ac.currentTime, out = kit.out;
+      const at = ac.currentTime;
       clip(ac, 'alarm.mp3').then(buffer => {
         if (alarm !== src || !sound.on || ac.currentTime >= at + ALARM_SECONDS) return;
         src.buffer = buffer;
         const pan = ac.createStereoPanner();
         pan.pan.value = 0.46;
-        src.connect(pan).connect(gain(ac, mix.alarm)).connect(out);
+        src.connect(pan).connect(gain(ac, mix.alarm)).connect(cabinMix(ac).interior());
         src.onended = () => { if (alarm === src) alarm = undefined; };
         src.start(ac.currentTime, ac.currentTime - at);
         src.stop(at + ALARM_SECONDS);
@@ -422,13 +478,12 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       stopArc();
       const src = arc = ac.createBufferSource();
       const at = ac.currentTime + delay;
-      const out = kit.out;
       clip(ac, 'short.mp3').then(buffer => {
         if (src !== arc || !sound.on) return;
         src.buffer = buffer;
         const pan = ac.createStereoPanner();
         pan.pan.value = 0.46;
-        src.connect(pan).connect(gain(ac, mix.short)).connect(out);
+        src.connect(pan).connect(gain(ac, mix.short)).connect(cabinMix(ac).interior());
         src.onended = () => { if (arc === src) arc = undefined; };
         src.start(Math.max(at, ac.currentTime));
       }, () => { if (arc === src) arc = undefined; });
@@ -445,6 +500,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const loud = solo === 'echo' ? 0 : Math.min(1, speed / 7);
       if (solo || orbit > 0 || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);
       if (!bed) return;
+      if (!solo && orbit < 1) cabinMix(ac).interior();
       orbitBed(ac, bed, orbit);
       const t = ac.currentTime;
       const pressure = pressureLoad(altitude);
@@ -452,7 +508,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const stress = Math.max(0, Math.min(1, (12 - altitude) / 585));
       const loaded = !solo && altitude <= 12 && altitude > ALT_DEEP;
       const duck = t < quietUntil ? 0.14 : 1;
-      // Clear space for the dry ice and metal transients.
+      // Clear space for ice and metal transients.
       bed.out.gain.setTargetAtTime(duck < 1 ? 0.36 : 1, t, duck < 1 ? 0.009 : 0.23);
       bed.outside.gain.setTargetAtTime(duck < 1 ? 0.54 : 1, t, duck < 1 ? 0.012 : 0.23);
       // The hull's higher resonances emerge as the load rises. Keep this
@@ -530,8 +586,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         const start = Math.max(at, ac.currentTime + 0.01);
         const p = ac.createStereoPanner();
         p.pan.value = pan * 0.65;
-        const cabinMix = pod ??= cabin(ac);
-        p.connect(cabinMix.thunder);
+        const cabinBus = cabinMix(ac);
+        p.connect(cabinBus.thunder);
         const layer = (buffer: AudioBuffer, offset: number, duration: number, attack: number, peak: number, hz: number) => {
           const src = ac.createBufferSource(), g = gain(ac);
           src.buffer = buffer;
@@ -553,7 +609,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
           }
           g.gain.linearRampToValueAtTime(0, start + duration);
           src.connect(filt(ac, 'lowpass', hz)).connect(g).connect(p);
-          if (buffer === strike) g.connect(cabinMix.clap());
+          if (buffer === strike) g.connect(cabinBus.clap());
           hit.sources.push(src);
           src.onended = () => {
             hit.sources = hit.sources.filter(s => s !== src);
