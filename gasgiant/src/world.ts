@@ -107,8 +107,8 @@ export function cycloneTrack(h: number, soft = false) {
   const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
   return { centre, bearing, heading, drift };
 }
-// Each front crosses the incoming spiral at a slope. The march, hull and
-// glass use the same plane in storm space. The noise only frays its edges.
+// Each front crosses the incoming spiral at a slope. The march and hull
+// use the same plane in storm space. The noise only frays its edges.
 export const PIT_BANDS = [
   [-282, 13, 0.37, -0.36], [-307, 19, -0.24, 0.53], [-334, 23, 0.28, 0.84],
 ].map(([alt, width, slope, down]) => {
@@ -117,23 +117,26 @@ export const PIT_BANDS = [
   return { alt, width, slope, down, intercept };
 });
 export function cycloneFlow(h: number, soft = false) {
-  let mist = 0, sink = 0, film = 0, smear = 0;
+  let mist = 0, sink = 0;
   if (h < PIT_TOP && h > -356) {
     const { centre } = cycloneTrack(h, soft);
     const r = Math.hypot(...centre);
     for (const b of PIT_BANDS) {
       const x = (b.intercept - r + b.slope*centre[0] + 0.72*(b.alt-h)) / b.width;
-      if (x <= -1 || x >= 2.7) continue;
+      if (Math.abs(x) >= 1) continue;
       mist = ramp(Math.abs(x), 1, 0);
       sink = b.down * mist;
-      // Water clings to the pane after the bow clears the bank.
-      film = ramp(x, -0.75, 0.12) * ramp(x, 2.7, 0.38);
-      smear = ramp(x, -0.65, 2.7);
     }
   }
-  return { mist, sink, film, smear };
+  return { mist, sink };
+}
+// Char stays on the cold pane until the first dense cloud scours it away.
+export function entryChar(previous: number, h: number, heat: number, dt: number) {
+  if (h >= ALT_TOP || h <= 0) return 0;
+  return Math.min(1, previous + heat*dt*0.19, ramp(h, 0, 23));
 }
 export function diveSpeed(h: number, free: number, soft = false) {
+  if (h > 70) return free * (1 - 0.23*ramp(h,225,187)*ramp(h,70,108));
   if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
   const pit = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
   // Coast on the wall, then pick up speed as the throat opens.
