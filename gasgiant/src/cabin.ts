@@ -481,36 +481,26 @@ float traceLine(vec2 p, vec2 a, vec2 b) {
   return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.0,1.0));
 }
 float engraving(vec2 p, int code, bool small);
-float readout(vec2 p, bool pressure, bool thermal, bool units, float fault) {
-  if (abs(p.y)>3.1) return 0.0;
-  float value = pressure ? uGauge.x : thermal ? uGauge.w : abs(uGauge.y);
-  // Only the display bus is corrupt. Warning logic still sees the real sensors.
-  if (fault>0.0) value = fault<0.55 ? value*(0.83+0.72*fault) : floor(fault*(thermal ? 9999.0 : 999.0));
-  float places = !pressure ? 0.0 : value < 9.995 ? 2.0 : value < 99.95 ? 1.0 : 0.0;
-  float whole = floor(value*pow(10.0,places)+0.5);
-  bool thousands = thermal && !units && whole>=1000.0;
-  p += vec2(units ? (pressure ? 5.5 : thermal ? 1.5 : 3.5) : thousands ? 7.5 : 5.5,2.5);
-  if (!units && !pressure && !thermal) {
-    bool minus = uGauge.y <= -0.5;
-    float pad = whole<10.0 ? 4.0 : whole<100.0 ? 2.0 : 0.0;
-    p.x += pad-(minus ? 1.15 : 0.0);
-    if (minus && abs(p.x-2.0*pad+1.35)<0.76 && abs(p.y-2.5)<0.24) return 1.0;
+float readout(vec2 p, float value, float decimals, float fault) {
+  // Five positions, right justified. SI symbols and polarity stay independent.
+  if (abs(p.y)>11.0) return 0.0;
+  float whole = floor(abs(value)*pow(10.0,decimals)+0.5);
+  float point = 27.5-11.0*decimals;
+  if (length(p-vec2(point,7.6))<1.78) return 1.0;
+  if (p.x<point) p.x += 5.0;
+  float place = floor((30.0-p.x)/11.0);
+  float x = p.x-24.5+place*11.0;
+  if (place<0.0 || place>4.0) return 0.0;
+  if (value<0.0 && whole>0.0 && place==4.0) return 1.0-smoothstep(0.6,1.5,max(abs(x)-3.1,abs(p.y)));
+  float scale = pow(10.0,place);
+  if (whole<scale && place>decimals) return 0.0;
+  int code = int(mod(floor(whole/scale),10.0));
+  if (fault>0.0) {
+    float bit = h12(vec2(place,floor(p.y)+fault));
+    if (bit<0.23) return 0.0;
+    if (bit>0.66) code = 8;
   }
-  if (!units && places>0.0 && length(p-vec2(11.5-4.0*places,5.0))<0.38) return 1.0;
-  int cell = int(floor(p.x/4.0));
-  p.x -= float(cell)*4.0;
-  int last = units ? (pressure ? 2 : thermal ? 0 : 1) : thousands ? 3 : 2;
-  if (cell<0 || cell>last) return 0.0;
-  int place = last-cell;
-  float scale = place==3 ? 1000.0 : place==2 ? 100.0 : place==1 ? 10.0 : 1.0;
-  if (!units && whole<scale && float(place)>places) return 0.0;
-  int code = units ? (pressure ? 10 : 13)+cell : int(mod(floor(whole/scale),10.0));
-  if (!units && fault>0.65) {
-    float contact = h12(vec2(float(cell),floor(p.y)+fault));
-    if (contact<0.23) return 0.0;
-    if (contact>0.66) code = 8;
-  }
-  return engraving((p-vec2(0.4,0.0))*vec2(2.72,2.0),code,units);
+  return engraving(vec2(x*0.79,p.y*0.59)+vec2(3,5),code,false);
 }
 float engraving(vec2 p, int code, bool small) {
   float d = 50.0;
@@ -524,6 +514,9 @@ float engraving(vec2 p, int code, bool small) {
     // P E S T W N L
     '0A005061645505','60000A6A 0555','60100104155566695A0A','0060 303A',
     '000A356A60','0A006A60','000A6A',
+    // Z, b, a, r, k, m
+    '00600A6A','000A5A69655505','1565656A 6559090A6A','0A04 075465',
+    '000A 6409 276A','0A0414353A 3554656A',
   ].map((paths, code) => {
     const lines = paths.split(' ').map(path => {
       const points = path.match(/../g)!.map(([x,y]) => `vec2(${x},${parseInt(y,16)})`);
@@ -534,11 +527,10 @@ float engraving(vec2 p, int code, bool small) {
   return small ? 1.0-smoothstep(0.18,1.48,d) : 1.0-smoothstep(0.18,1.02,d);
 }
 float legend(vec2 p, int word) {
-  // PRESS, WARN, TEMP, MASTER, ALARM
-  const int letters[24] = int[24](15,12,16,17,17, 19,11,12,20, 18,16,14,15,
-    14,11,17,18,16,12, 11,21,11,12,14);
-  int start = word==0 ? 0 : word==1 ? 5 : word==2 ? 9 : word==3 ? 13 : 19;
-  int count = word==3 ? 6 : word==1 || word==2 ? 4 : 5;
+  // ERR, WARN, MASTER, ALARM
+  const int letters[18] = int[18](16,12,12, 19,11,12,20, 14,11,17,18,16,12, 11,21,11,12,14);
+  int start = word==0 ? 0 : word==1 ? 3 : word==2 ? 7 : 13;
+  int count = word==0 ? 3 : word==1 ? 4 : word==2 ? 6 : 5;
   p.x = p.x/6.5 + float(count)*0.5;
   int i = int(floor(p.x));
   if (i<0 || i>=count || abs(p.y)>6.5) return 0.0;
@@ -547,15 +539,15 @@ float legend(vec2 p, int word) {
 // Recessed annunciators. Their light falls across the ceramic cheek.
 vec3 instrument(vec3 liner, vec2 mm) {
   // Keep the arc contact at the top edge. Extend the recess down the cheek.
-  mm.y -= 11.0;
-  vec2 q = abs(mm)-vec2(20.0,51.0);
+  mm.y -= 32.0;
+  vec2 q = abs(mm)-vec2(35.0,72.0);
   float edge = length(max(q,0.0))+min(max(q.x,q.y),0.0)-3.0;
   bool master = uMeter>=3.0;
   vec3 lamp = (master ? vec3(1.0,0.045,0.012) : vec3(1.0,0.37,0.045))*uGauge.z*clamp(4.0-uMeter,0.0,1.0);
   // The recorded horn sounds for roughly 0.4 s every 0.8 s.
   if (master && uShort.y>0.0 && uShort.w<${ALARM_SECONDS}) {
     float beat = mod(uShort.w,0.8);
-    lamp *= mix(0.055,1.25,1.0-smoothstep(0.16,0.24,abs(beat-0.37)));
+    lamp *= mix(0.24,1.25,1.0-smoothstep(0.16,0.24,abs(beat-0.37)));
   }
   if (uMeter>=1.0) {
     float mask = uMeter<2.0 ? 1.0-smoothstep(-10.0,24.0,mm.y) : 1.0;
@@ -563,57 +555,61 @@ vec3 instrument(vec3 liner, vec2 mm) {
     liner += lamp*mask*(master ? 0.36 : 0.105)*spill;
   }
   if (edge>0.0) return liner;
-  if (edge>-2.0) return liner*(0.22+1.3*exp(-abs(edge+1.2)*2.8));
-  bool pressure = mm.y < -16.5;
-  bool thermal = !pressure && mm.y < 16.5;
-  vec2 row = mm-vec2(0.0,pressure ? -33.0 : thermal ? 0.0 : 33.0);
-  vec3 dark = liner*0.33;
+  if (edge>-3.0) return liner*(0.15+1.7*exp(-abs(edge+1.2)*2.8));
+  bool pressure = mm.y < -23.0;
+  bool thermal = !pressure && mm.y < 23.0;
+  vec2 row = mm-vec2(0.0,pressure ? -46.0 : thermal ? 0.0 : 46.0);
+  vec3 dark = liner*0.095;
   if (uMeter>=4.0) {
-    float soot = length((mm+vec2(0,48))*vec2(0.78,0.56));
+    float soot = length((mm+vec2(0,71))*vec2(0.78,0.56));
     return dark*(0.18+0.82*smoothstep(3.0,23.0,soot+6.0*vn(mm*0.34)));
   }
-  // A few bad samples per channel, then a last burst of scrambled telemetry.
-  float tick = floor(uTime*8.0);
-  float channel = pressure ? 1.0 : thermal ? 2.0 : 3.0;
+  if (abs(row.y)>22.0 || abs(row.x)>33.0) return liner*0.48;
+  // Keep two channels visible under the master annunciator.
+  if (master && pressure && uShort.w<${ALARM_SECONDS}) {
+    bool top = row.y<0.0;
+    float text = legend((row-vec2(0.0,top ? -9.0 : 9.0))/vec2(1.53,1.38),top ? 2 : 3);
+    return dark+lamp*(2.35-2.26*text);
+  }
+  // The low range saturates, drops out, then hands over to the high range.
+  float reading = pressure ? uGauge.x : thermal ? uGauge.w : uGauge.y;
+  float low = pressure ? 100.0 : thermal ? 650.0 : 390.0;
+  bool high = pressure ? reading>=116.0 : thermal ? reading>=667.0 : false;
+  float scale = high ? (pressure ? 300.0 : 1000.0) : low;
+  float ratio = abs(reading)/scale;
+  bool warn = pressure ? uMeter>=1.0 : thermal ? uMeter>=2.0 : ratio>=1.0;
+  bool error = !high && (pressure ? reading>=108.0 : thermal && reading>=659.0);
+  float loss = max(0.0,uMeter-3.0);
   float fault = 0.0;
-  if (uShort.y>0.0) {
-    bool nearLimit = pressure ? uGauge.x>130.0 : thermal ? uGauge.w>725.0 : uMeter>=2.0;
-    if (!master && nearLimit && mod(tick+channel*5.0,17.0)<3.0) fault = 0.05+0.84*h12(vec2(tick,channel));
-    if (uMeter>3.12) fault = 0.68+0.31*h12(vec2(tick,channel));
+  if (loss>0.0 && uShort.y>0.0) {
+    // The three bus lines fail from the feed pin downwards.
+    float strip = h12(vec2(floor(mm.y*0.32),floor(uTime*16.0)));
+    if (loss>(mm.y+72.0)/184.0+0.24*strip) return dark;
+    row.x += (strip-0.5)*19.0*loss;
+    fault = 0.69+0.29*strip;
   }
-  vec3 phosphor = vec3(0.68,0.94,0.91)*uGauge.z;
-  if (master && (uShort.w<${ALARM_SECONDS} || uMeter>3.0)) {
-    float loss = uMeter-3.0;
-    if (fault>0.0 && loss>0.12 && abs(row.y)<8.0) {
-      float ghost = readout(row/vec2(2.28,2.5),pressure,thermal,false,fault);
-      return dark+lamp*ghost*1.5;
-    }
-    if (loss>h12(floor(mm/vec2(6.5,3.0)))) return dark;
-    // Raised triangular telltale and a single red, reverse-lit legend plate.
-    vec2 a = vec2(abs(mm.x),mm.y+21.0);
-    float tri = max(a.y-9.0,(a.x*1.72-a.y-11.0)*0.5);
-    float icon = 1.0-smoothstep(0.6,1.45,abs(tri));
-    icon = max(icon,1.0-smoothstep(0.8,1.5,min(traceLine(a,vec2(0,-3),vec2(0,2)),length(a-vec2(0,5.5)))));
-    vec2 panel = abs(mm-vec2(0,12))-vec2(19.5,17.0);
-    float plate = 1.0-smoothstep(-0.55,0.55,max(max(panel.x,panel.y),panel.x+panel.y+2.3));
-    bool top = mm.y<12.0;
-    float text = legend(vec2(mm.x*1.09,mm.y-(top ? 4.5 : 19.5)),top ? 3 : 4);
-    float bus = (1.0-smoothstep(0.45,1.25,abs(mm.y-34.0)))*(1.0-smoothstep(12.0,13.0,a.x));
-    return dark+lamp*(0.075+3.4*icon+2.4*plate*(1.0-text)+1.6*bus);
+  vec3 ink = uGauge.z*vec3(0.78,0.94,0.91)*(1.0-loss);
+  vec3 status = warn ? lamp : ratio>=1.0 ? vec3(1.0,0.48,0.07)*uGauge.z : ink*0.66;
+  if (row.y < -9.0) {
+    vec2 label = vec2((row.x+30.0)*1.09,row.y+20.0);
+    float symbol = engraving(label,pressure ? 15 : thermal ? 18 : 22,true);
+    float unit = floor((label.x-10.0)/7.0);
+    if (unit>=0.0 && unit<(pressure ? 3.0 : thermal ? 1.0 : 2.0))
+      symbol = max(symbol,engraving(vec2((label.x-10.0-unit*7.0)*1.22,label.y),pressure ? 23+int(unit) : thermal ? 13 : 26+int(unit),true));
+    float tag = warn && abs(row.x-16.0)<15.0 ? 1.0-legend(row-vec2(16.0,-15.0),1) : 0.0;
+    return dark+ink*symbol*1.15+status*1.8*tag;
   }
-  if ((pressure && uMeter>=1.0) || (thermal && uMeter>=2.0)) {
-    bool header = row.y<0.0;
-    float text = legend(row+vec2(0.0,header ? 7.5 : -7.5),header ? (pressure ? 0 : 2) : 1);
-    vec2 lens = abs(row)-vec2(18.8,14.9);
-    float face = max(max(lens.x,lens.y),lens.x+lens.y+2.0);
-    float frame = 1.0-smoothstep(0.25,0.95,abs(face));
-    float ink = header ? 2.0*(1.0-text) : 2.4*text;
-    return dark+lamp*(frame+ink*(1.0-smoothstep(-0.65,0.0,face)));
+  if (row.y > 13.0) {
+    float tick = (row.x+29.0)/5.8;
+    float height = abs(fract(tick/5.0+0.5)-0.5)<0.05 ? 5.3 : 2.8;
+    float marks = step(abs(fract(tick+0.5)-0.5),0.135)*step(20.0-height,row.y);
+    float needle = step(abs(row.x+29.0-58.0*min(ratio,1.0)),1.9);
+    return dark+step(row.y,20.0)*(ink*(marks*0.62+0.22*step(18.8,row.y))+status*needle*2.1);
   }
-  bool units = row.y>3.0;
-  float pitch = thermal && (uGauge.w>=999.5 || fault>0.0) ? 2.28 : 2.65;
-  vec2 p = units ? (row-vec2(0.0,9.0))/vec2(1.95,1.55) : (row+vec2(0.0,5.0))/vec2(pitch,2.6);
-  return dark+phosphor*(0.008+(units ? 0.78 : 1.38)*readout(p,pressure,thermal,units,fault));
+  vec2 digits = row-vec2(0.0,1.5);
+  float decimals = pressure ? (reading<1.0 ? 4.0 : reading<10.0 ? 3.0 : reading<100.0 ? 2.0 : 1.0) : 1.0;
+  if (error) return dark+status*legend(digits/vec2(2.4,1.65),0)*1.8;
+  return dark+ink*readout(digits,reading,decimals,fault)*1.84;
 }
 // The window is an area light. Grooves spread its reflection across the grain.
 vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 grainDir) {
@@ -771,7 +767,7 @@ void main() {
         float spec = ggx(max(0.0,dot(n,normalize(normalize(toArc)+v))),0.17);
         col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
       }
-      if (Q.x>0.36 && abs(Q.y-0.037)<0.11) {
+      if (Q.x>0.34 && abs(Q.y-0.005)<0.11) {
         vec2 mm = vec2(0.056-z,0.037-Q.y)*1000.0;
         col = instrument(col,mm);
         if (contact.r>0.0) col += trackingArc(mm,contact)*uGauge.z;

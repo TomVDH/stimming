@@ -511,17 +511,17 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       quietUntil = Math.max(quietUntil,ac.currentTime+seconds);
       cue('creep',0.54,a+(b-a)*0.65,b,seconds,[0,1.09,0.36,1.38][i],seconds);
     },
-    prewarn() {
+    prewarn(count: number) {
       const ac = live();
       if (!ac) return;
-      // Two short descending tones from the annunciator, below the horn.
+      // Each new warning adds a lower reply at the annunciator.
       const src = ac.createBufferSource(), pan = ac.createStereoPanner();
-      const b = ac.createBuffer(1,Math.ceil(ac.sampleRate*0.43),ac.sampleRate);
+      const b = ac.createBuffer(1,Math.ceil(ac.sampleRate*0.22*count),ac.sampleRate);
       const samples = b.getChannelData(0);
       for (let i=0; i<samples.length; i++) {
-        const t = i/ac.sampleRate, u = t<0.22 ? t : t-0.22;
-        const phase = 2*Math.PI*(t<0.22 ? 932 : 698)*u;
-        samples[i] = (Math.sin(phase)+0.18*Math.sin(2*phase))*Math.min(1, u*140)*Math.exp(-20*u);
+        const t = i/ac.sampleRate, u = t%0.22;
+        const phase = 2*Math.PI*932*0.75**Math.floor(t/0.22)*u;
+        samples[i] = (Math.sin(phase)+0.18*Math.sin(2*phase))*Math.min(1,u*140,(0.22-u)*110)*Math.exp(-20*u);
       }
       src.buffer = b;
       pan.pan.value = 0.46;
