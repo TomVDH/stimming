@@ -145,6 +145,11 @@ function pickView(name: string) {
   wake();
 }
 
+// tools/scenewas.mjs builds the old skies locally. The player never requests them.
+const archive = '../fxlab/scenes/was/';
+const versions: { name: string; file: string; commit: string }[] = persist && ['localhost', '127.0.0.1'].includes(location.hostname)
+  ? await fetch(archive + 'versions.json').then(async r => r.ok ? (await r.json()).albedoToy ?? [] : []).catch(() => [])
+  : [];
 const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
     label: 'View', value: 'quay', onPick: pickView,
@@ -172,6 +177,9 @@ const ui = initPage({ id: TOY, silent: true, bar: {
       onPick: (v: string) => { plane.set(Number(v)); plane.move(0, camera, canvas.height); wake(); } },
   ],
   dev: [
+    ...versions.map(({ name, file, commit }) => ({
+      id: `was-${commit}`, label: name, type: 'link' as const, group: 'Versions', href: archive + file, hint: commit,
+    })),
     skyRow('expo', 'Exposure', 0.1, 2, 0.01, 'Light'),
     skyRow('haze', 'Haze distance, km', 3, 80, 0.5, 'Light'),
     { id: 'shafts', label: 'Shadow in haze', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 1, group: 'Light',

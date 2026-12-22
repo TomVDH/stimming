@@ -68,6 +68,14 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 | `albedo/src/plane.ts` | The airplane: `shared/airframe.ts`'s geometry and trips, painted in the city's light, with its lights |
 | `albedo/src/shafts.ts` | High only: the far scene draws to a linear target, a half-size pass adds up the towers' shadows along each ray, and the composite applies the film curve |
 
+## Earlier skies
+
+Run `node tools/scenewas.mjs albedo` after the site build. The local archive uses the Git revisions listed in that script. The toy pages use the current shell and the original rendering code. The archive stays in `fxlab/scenes/was/` and does not ship.
+
+- In `albedo/?dev`, open **Dev → Versions**. The eight toy skies run from the first volume through the move to the lab sky. The list at top left switches between them. **Now** returns to Dev.
+- In `fxlab/?m=clouds`, choose **Cloud deck → Version**. Other cards that show Albedo have the same list. Scene picks open the scene page with the controls of that revision. Press **V** to step through the scenes at the same hour and camera angle.
+- **First clouds** starts at 30% cover, pattern 1 and cloud time 0. Play runs at 6×. Try **Gold** for pattern 3 at sunset. **Shared weather** opens at 25.4% cover, 40 seconds and 1×. It keeps the previous city lighting. **Now** turns each wall normal toward the eye and reduces sky fill, street bounce and glass reflections on the lab skyline.
+
 ## Open
 
 - Tom's verdict on Edge City: heights, spacing, the kinds.

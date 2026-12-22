@@ -110,6 +110,8 @@ const kept = (/** @type {string} */ k) => { try { return localStorage.getItem(k)
 const shut = new Set();
 /** The mode each card last showed, by card and knob: a new one lights its settings. @type {Map<string, any>} */
 const seenMode = new Map();
+/** Local builds from tools/scenewas.mjs. @type {Promise<Record<string, { name: string, file: string }[]>> | undefined} */
+let archive;
 /** As many places as the step has. @param {number} step */
 const places = step => Math.max(0, Math.min(4, -Math.floor(Math.log10(step))));
 
@@ -172,6 +174,27 @@ export function cardPanel(o) {
   }
   const extra = o.extra?.({ v: o.v, follow, change: o.change });
   if (extra) els.push(extra.el);
+
+  // An archive opens with its own knobs and clock, outside the live card.
+  const albedo = card.stage ? card.stage(o.v) === 'Albedo' : card.scene === 'Albedo' && v.call === 'deck';
+  if (albedo && ['localhost', '127.0.0.1'].includes(location.hostname)) {
+    const slot = el('div', { hidden: true });
+    els.push(slot);
+    archive ??= fetch(new URL('./scenes/was/versions.json', import.meta.url)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    archive.then(data => {
+      if (!data.albedo?.length && !data.albedoToy?.length) return;
+      const gl = v.backend === 'webgl2' ? '&gl' : '';
+      const scene = `./scenes/spike.html?scene=albedo${gl}&from=${encodeURIComponent(o.id)}&was=`;
+      /** @type {{ label?: string, list: [string, string][] }[]} */
+      const groups = [
+        { list: [['', 'Now']] },
+        { label: 'Albedo scene', list: (data.albedo ?? []).map(x => [scene + encodeURIComponent(x.name), x.name]) },
+        { label: 'Albedo toy', list: (data.albedoToy ?? []).map(x => ['./scenes/was/' + x.file, x.name]) },
+      ];
+      const pick = devChoice('Version', groups, '', href => { if (href) location.href = href; }, () => 'Open an earlier Albedo scene or toy.');
+      slot.replaceWith(devLine('Version', 'Earlier Albedo skies with their original controls.', pick));
+    });
+  }
 
   /* ---------- model ---------- */
   if (card.chain) {
