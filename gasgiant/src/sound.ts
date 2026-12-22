@@ -3,7 +3,7 @@
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';
 import type { audioKit } from '../../shared/stim.js';
-import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP, ALARM_SECONDS } from './world.js';
+import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP, BROWN_TOP, ALARM_SECONDS } from './world.js';
 
 export const C_SOUND = 1.2;
 export const MIX = {
@@ -30,6 +30,11 @@ export function readMix() {
 }
 
 type Kit = ReturnType<typeof audioKit>;
+interface Strain {
+  source?: AudioBufferSourceNode;
+  next: number;
+  last: number;
+}
 interface Bed {
   s: AudioBufferSourceNode; o: OscillatorNode; lp: BiquadFilterNode; bp: BiquadFilterNode;
   gW: GainNode; gO: GainNode; vibration: GainNode; out: GainNode;
@@ -38,7 +43,7 @@ interface Bed {
   echo: AudioBufferSourceNode; tone: BiquadFilterNode; veil: GainNode;
   undertone: AudioBufferSourceNode; undertoneGain: GainNode; rumble: GainNode;
   outside: GainNode;
-  creak: GainNode; creakTone: BiquadFilterNode; strain?: AudioBufferSourceNode; nextCreak: number; lastCreak: number;
+  creak: GainNode; creakTone: BiquadFilterNode; joint: Strain; shell: Strain;
   orbit?: GainNode; space?: AudioBufferSourceNode;
   throat: BiquadFilterNode; mouth: BiquadFilterNode; howl: GainNode;
 }
@@ -175,36 +180,43 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   }
   // Quiet gaps in the supplied take separate four independent strains.
   const strains = [0, 3.35, 5.91, 8.15, 10.16];
-  function releaseStrain(b: Bed) {
-    if (b.strain?.buffer) b.strain.stop();
-    b.strain = undefined;
-    b.nextCreak = 0;
+  const groans = [0, 3.5, 7, 10.5, 14];
+  function releaseStrain(track: Strain) {
+    if (track.source?.buffer) track.source.stop();
+    track.source = undefined;
+    track.next = 0;
   }
-  function strain(ac: AudioContext, b: Bed, stress: number) {
-    const pick = (b.lastCreak + 1 + Math.floor(Math.random() * 3)) % 4;
-    b.lastCreak = pick;
-    const rate = 0.94 - 0.34 * stress + 0.13 * Math.random();
-    const duration = (strains[pick + 1] - strains[pick]) / rate;
-    // Sparse at the first strain. Close to crush, leave only a breath between takes.
-    const gap = 0.45 + Math.random() * 1.15 + (10 + Math.random() * 11) * (1 - stress) ** 2;
-    b.nextCreak = ac.currentTime + duration + gap;
-    const src = b.strain = ac.createBufferSource();
-    clip(ac, 'creak.mp3').then(buffer => {
-      if (bed !== b || b.strain !== src || !sound.on) return;
+  function strain(ac: AudioContext, b: Bed, track: Strain, stress: number) {
+    if (track.source || ac.currentTime < Math.max(track.next, quietUntil)) return;
+    const shell = track === b.shell;
+    const cuts = shell ? groans : strains;
+    const pick = (track.last + 1 + Math.floor(Math.random() * 3)) % 4;
+    track.last = pick;
+    const rate = (shell ? 0.88 - 0.27 * stress : 0.98 - 0.31 * stress) + 0.13 * Math.random();
+    const duration = (cuts[pick + 1] - cuts[pick]) / rate;
+    // The long strain crosses the seat while the short creaks stay local.
+    const gap = (shell ? 1.9 : 0.6) + Math.random() * 1.8 + (5 + Math.random() * 6) * (1 - stress) ** 2;
+    track.next = ac.currentTime + duration + gap;
+    const src = track.source = ac.createBufferSource();
+    const done = () => { if (track.source === src) track.source = undefined; };
+    clip(ac, shell ? 'groans.mp3' : 'creak.mp3').then(buffer => {
+      if (bed !== b || track.source !== src || !sound.on) return done();
       const side = ac.createStereoPanner(), env = gain(ac);
       src.buffer = buffer;
       src.playbackRate.value = rate;
-      side.pan.value = (Math.random() - 0.5) * 0.85;
-      const t = ac.currentTime, peak = (pick === 1 ? 1.55 : 1) * (0.8 + 0.2 * Math.random());
+      const t = ac.currentTime;
+      const pan = Math.random() < 0.5 ? -0.64 : 0.64;
+      side.pan.setValueAtTime(pan, t);
+      if (shell) side.pan.linearRampToValueAtTime(-pan * 0.68, t + duration);
+      const peak = (shell ? 0.83 : pick === 1 ? 1.55 : 1) * (0.8 + 0.2 * Math.random());
       env.gain.setValueAtTime(0, t);
       env.gain.linearRampToValueAtTime(peak, t + 0.52 - 0.43 * stress);
       env.gain.setValueAtTime(peak, t + duration - 0.24);
       env.gain.linearRampToValueAtTime(0, t + duration);
       src.connect(env).connect(side).connect(b.creak);
-      src.onended = () => { if (b.strain === src) b.strain = undefined; };
-      src.start(t, strains[pick]);
-      src.stop(t + duration);
-    }, () => { /* Other hull layers continue offline. */ });
+      src.onended = done;
+      src.start(t, cuts[pick], cuts[pick + 1] - cuts[pick]);
+    }, done);
   }
   // The bed: wind noise through a low-pass that falls with pressure, and a low hum.
   function startBed(ac: AudioContext) {
@@ -261,8 +273,11 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     s.start(); o.start();
     const creak = gain(ac), creakTone = filt(ac, 'lowpass', 820);
     creak.connect(creakTone).connect(out);
+    // A quieter return reaches the seat through the cabin reflections.
+    creakTone.connect(gain(ac, 0.22)).connect(outside);
     bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings,
-      creak, creakTone, nextCreak: 0, lastCreak: Math.floor(Math.random() * 4),
+      creak, creakTone, joint: { next: 0, last: Math.floor(Math.random() * 4) },
+      shell: { next: ac.currentTime + 1.35, last: Math.floor(Math.random() * 4) },
       echo, tone, veil, undertone, undertoneGain, rumble, throat, mouth, howl };
     clip(ac, 'echo.mp3').then(buffer => {
       if (bed?.echo !== echo) return;
@@ -292,7 +307,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       b.s.stop(end);
       b.o.stop(end);
       b.space?.stop(end);
-      if (b.strain?.buffer) b.strain.stop(end);
+      for (const track of [b.joint, b.shell]) if (track.source?.buffer) track.source.stop(end);
       for (const src of [b.hull, b.echo, b.undertone, ...b.layers]) if (src.buffer) src.stop(end);
     }
     setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); }, 1200);
@@ -335,7 +350,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     quietUntil = 0;
     pod?.silence();
     if (bed && kit.ac) {
-      releaseStrain(bed);
+      releaseStrain(bed.joint);
+      releaseStrain(bed.shell);
       for (const g of [bed.vibration, bed.rattle, bed.panels, bed.fittings, bed.creak])
         g.gain.setTargetAtTime(0, kit.ac.currentTime, 0.035);
     }
@@ -350,8 +366,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (!ac) return;
       // Do not repeat the strain that was playing as the joint loaded.
       const preferred = hard ? 2 : 1;
-      const i = bed?.lastCreak === preferred ? (hard ? 3 : 0) : preferred;
-      if (bed) bed.lastCreak = i;
+      const i = bed?.joint.last === preferred ? (hard ? 3 : 0) : preferred;
+      if (bed) bed.joint.last = i;
       const duration = strains[i + 1] - strains[i];
       quietUntil = ac.currentTime + duration;
       cue('creak', (hard ? 0.65 : 0.44) * mix.creak, hard ? 0.5 : -0.5, 0, duration, strains[i], duration);
@@ -420,7 +436,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (!ac) { if (bed) stopBed(); return; }
       // Decode during the approach, before the first tip runs.
       if (!solo && !bed) {
-        for (const name of ['hairline', 'creak', ...Object.keys(YIELD)]) void clip(ac, name + '.mp3').catch(() => {});
+        for (const name of ['hairline', 'creak', 'groans', ...Object.keys(YIELD)]) void clip(ac, name + '.mp3').catch(() => {});
       }
       const loud = solo === 'echo' ? 0 : Math.min(1, speed / 7);
       if (solo || orbit > 0 || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);
@@ -429,21 +445,27 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const t = ac.currentTime;
       const pressure = pressureLoad(altitude);
       // The structure strains even when the capsule hangs still.
-      const stress = Math.max(0, Math.min(1, depth * 2 - 1));
-      const loaded = !solo && depth >= 0.5 && depth < 1;
+      const stress = Math.max(0, Math.min(1, (12 - altitude) / 585));
+      const loaded = !solo && altitude <= 12 && altitude > ALT_DEEP;
       const duck = t < quietUntil ? 0.14 : 1;
       // Clear space for the dry ice and metal transients.
       bed.out.gain.setTargetAtTime(duck < 1 ? 0.36 : 1, t, duck < 1 ? 0.009 : 0.23);
       bed.outside.gain.setTargetAtTime(duck < 1 ? 0.54 : 1, t, duck < 1 ? 0.012 : 0.23);
       // The hull's higher resonances emerge as the load rises. Keep this
       // envelope live so a sounding strain follows the capsule on ascent too.
-      const level = 0.058 + 0.82 * stress ** 1.85;
+      const level = 0.14 + 0.7 * stress ** 1.3 + 0.12 * load;
       // The recorded buckles take over from the random strains.
       const yieldMix = Math.max(0, Math.min(1, (altitude + 595) / 22));
       bed.creak.gain.setTargetAtTime(loaded ? mix.creak * level * duck * yieldMix : 0, t, duck < 1 ? 0.022 : 0.18);
       bed.creakTone.frequency.setTargetAtTime(820 + 1950 * stress, t, 0.35);
-      if (!loaded && bed.nextCreak) releaseStrain(bed);
-      else if (loaded && yieldMix > 0 && mix.creak && t >= bed.nextCreak && t >= quietUntil) strain(ac, bed, stress);
+      if (loaded && yieldMix === 1 && mix.creak) {
+        strain(ac, bed, bed.joint, stress);
+        if (altitude <= BROWN_TOP) strain(ac, bed, bed.shell, stress);
+        else if (bed.shell.source) releaseStrain(bed.shell);
+      } else if (!loaded || !mix.creak) {
+        if (bed.joint.source) releaseStrain(bed.joint);
+        if (bed.shell.source) releaseStrain(bed.shell);
+      }
       const weight = 1 + 0.28 * pressure;
       // Thick air sounds darker: the cut-off falls as the pressure grows.
       const gust = mix.gust * (0.52 * Math.sin(t * 1.71) + 0.31 * Math.sin(t * 3.21) + 0.17 * Math.sin(t * 7.8));
