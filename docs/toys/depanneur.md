@@ -177,7 +177,7 @@ The light boxes read DÉPANNEUR VILLENEUVE, BIÈRE ET VIN and TABAGIE • LOTO. 
 
 The street lamps follow the long *col de cygne* and glass bowl in [Denis Giroux's Montréal photograph](https://denisgiroux.ca/galleries/villes/montreal_1970/photos/Denis_Giroux_Image-3-.jpg). Tom chose the orange sodium light for these fixtures. The bowls, fog, snow and lens use the same lamp positions.
 
-Condensation veils the shop windows and door from edge to edge. It thickens at the seals and sill. Drops leave narrow clear trails across the mist. The condensation catches street light. Its backlight drops with each row of tubes and goes out at 23:02. Air trapped in the ice clouds the roots more than the ribbed tips. The plume takes its light from the sky and the street.
+Condensation collects at the seals and sills of the shop windows and door. Only a light haze covers the centres. Drops leave narrow clear trails across the mist. The condensation catches street light. Its backlight drops with each row of tubes and goes out at 23:02. Air trapped in the ice clouds the roots more than the ribbed tips. The plume takes its light from the sky and the street.
 
 The payment stack uses Chargex and Visa together, as in the [17 September 1977 supplement to La Presse](https://numerique.banq.qc.ca/patrimoine/details/52327/2610726), above Master Charge and American Express.
 
