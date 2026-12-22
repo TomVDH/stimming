@@ -121,7 +121,6 @@ export function threshold(front: Group, side: Group, cut: Group, glass: MeshStan
   crates(side);
   const sheets = [
     sticker(side, paper.returns, 2.55, 1.29, .009, .52, .34, -.06),
-    sticker(front, paper.cat, -2.56, 1.63, .012, .39, .56, -.048),
     sticker(front, paper.lease, -3.06, 1.06, .012, .385, .245, .057),
     sticker(cut, paper.hours, 0, 1.81, .02, .45, .3),
   ];

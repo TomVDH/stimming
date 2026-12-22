@@ -1,5 +1,5 @@
 // The shop's printed matter, painted once at opening.
-import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader } from 'three/webgpu';
+import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three/webgpu';
 import { fitPrint, type Print, type Slot } from '../posters.ts';
 import { live, put } from './kit.ts';
 
@@ -24,7 +24,7 @@ function word(g: Ink, text: string, x: number, y: number, size: number, width: n
   g.fillText(text, x, y, width);
 }
 
-export function sticker(g: Group, map: CanvasTexture, x: number, y: number, z: number, w: number, h: number, tilt = 0) {
+export function sticker(g: Group, map: Texture, x: number, y: number, z: number, w: number, h: number, tilt = 0) {
   const m = new MeshStandardMaterial({ map, roughness: 0.74, alphaTest: 0.4, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
   const sheet = put(g, new PlaneGeometry(w, h), m, x, y, z);
   sheet.rotation.z = tilt;
@@ -282,6 +282,15 @@ export function paneGlass(w: number, h: number, tile: 0 | 1 | 2, mirror: boolean
   return plane;
 }
 
+export function catNotice(front: Group, wake: () => void) {
+  const map = new TextureLoader().load('./gaston.webp', () => { paper.visible = true; wake(); });
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const paper = sticker(front, map, -2.56, 1.63, .012, .42, .56, -.048);
+  paper.visible = false;
+  return paper;
+}
+
 export function notices() {
   const paper = (title: string, sub: string, foot: string, color: string, bg: string = cream) =>
     paint(384, 256, g => {
@@ -290,22 +299,7 @@ export function notices() {
       word(g, sub, 192, 158, 68, 360, color);
       word(g, foot, 192, 221, 37, 355, color);
     });
-  const cat = paint(320, 456, g => {
-    g.fillStyle = '#fcf3d9'; g.fillRect(0, 0, 320, 398);
-    word(g, 'CHAT PERDU', 160, 49, 66, 298, black);
-    g.fillStyle = '#332e2a'; g.beginPath(); g.moveTo(63, 89);
-    g.lineTo(120, 130); g.lineTo(200, 130); g.lineTo(257, 89);
-    g.quadraticCurveTo(264, 268, 160, 266); g.quadraticCurveTo(56, 268, 63, 89); g.fill();
-    for (const x of [121, 199]) { g.fillStyle = cream; g.fillRect(x - 13, 177, 26, 10); }
-    word(g, 'GASTON', 160, 301, 48, 280, black);
-    word(g, 'vu à l’arrêt du 80 • Parc', 160, 354, 28, 300, black);
-    for (const i of [0, 1, 3, 4, 5, 9]) {
-      g.fillStyle = cream; g.fillRect(i * 32, 395, 30, 61);
-      g.fillStyle = black; g.fillRect(i * 32 + 11, 401, 3, 50);
-    }
-  });
   return {
-    cat,
     lease: paper('3 ½', 'À LOUER', '1er JUILLET • PAS DE COUPLE', black, '#f6c14c'),
     hours: paper('7 h à 23 h', '7 JOURS', 'POUSSEZ', cream, '#153147'),
     returns: paper('ON REPREND', 'LES VIDES', 'À LA CAISSE', '#144279'),
