@@ -279,6 +279,13 @@ float joinFaces(float a, float b) {
 }
 // The upper rail bows first. The right cheek folds underneath.
 vec2 loadedPort(vec2 p, float z) {
+  // The exposed return softens before the cold side of the compression band.
+  if (uLoad.y>0.18 && p.y>0.0) {
+    float joint = vn(vec2(p.x*15.0,2.7));
+    float flow = smoothstep(0.18,1.0,uLoad.y)*smoothstep(0.0,0.135,p.y);
+    float sag = 0.006+0.031*joint*joint+0.009*vn(vec2(p.x*42.0,1.8));
+    p.y += flow*sag*(0.24+0.76*smoothstep(0.004,DEPTH,-z));
+  }
   if (uLoad.z<=0.0) return p;
   float load = uLoad.z*(0.54+0.46*clamp(-z/DEPTH,0.0,1.0));
   float buckle = load*(1.0+0.72*step(0.00001,uCrush));
@@ -608,8 +615,8 @@ vec3 instrument(vec3 liner, vec2 mm) {
   vec2 p = units ? (row-vec2(0.0,9.0))/vec2(1.95,1.55) : (row+vec2(0.0,5.0))/vec2(pitch,2.6);
   return dark+phosphor*(0.008+(units ? 0.78 : 1.38)*readout(p,pressure,thermal,units,fault));
 }
-// The window is an area light.
-vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {
+// The window is an area light. Grooves spread its reflection across the grain.
+vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 grainDir) {
   vec3 Lp = vec3(0.0, -0.13*smoothstep(520.0,575.0,uGauge.y), -DEPTH) - P;
   float d2 = dot(Lp, Lp);
   vec3 l = Lp * inversesqrt(d2);
@@ -623,7 +630,14 @@ vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) 
   float a = clamp(rough * rough + 0.25 * area / (d2 + 0.05), 0.02, 1.0);
   vec3 f0 = mix(vec3(0.04), base, metal);
   vec3 F = fres(f0, dot(h, v));
-  vec3 spec = F * ggx(max(dot(n, h), 0.0), a) * vis(nl, nv, a);
+  vec3 crossGrain = normalize(cross(n,grainDir));
+  vec3 tangent = cross(crossGrain,n);
+  float stretch = 1.0+0.62*metal;
+  vec2 width = vec2(a/stretch,min(1.0,a*stretch));
+  vec3 slope = vec3(vec2(dot(h,tangent),dot(h,crossGrain))/width,dot(n,h));
+  float len2 = dot(slope,slope);
+  float distribution = 1.0/(PI*width.x*width.y*len2*len2);
+  vec3 spec = F * distribution * vis(nl, nv, a);
   vec3 diff = (1.0 - F) * (1.0 - metal) * base / PI;
   vec3 incident = mix(west,east,smoothstep(-0.36,0.36,P.x));
   vec3 c = incident * E * nl * (diff + spec) * PI;
@@ -676,10 +690,10 @@ void main() {
       // A flush compression band hides the fasteners from inside.
       vec2 g = normalize(vec2(sdRecess(P.xy + vec2(1e-3, 0.0),0.0) - sdw, sdRecess(P.xy + vec2(0.0, 1e-3),0.0) - sdw) + 1e-6);
       float slope = smoothstep(0.019,0.026,sdw) + smoothstep(0.0,0.006,sdw) - 1.0;
-      float brush = vn(vec2(atan(P.y,P.x)*35.0,sdw*2400.0));
-      vec3 n = normalize(vec3(g*(slope+0.036*(brush-0.5)),1.0));
-      vec3 base = vec3(0.37,0.4,0.42)*(0.82+0.32*brush);
-      col = shade(P,n,v,base,0.33+0.13*brush,0.68,W);
+      float brush = vn(vec2(dot(P.xy,vec2(-g.y,g.x))*18.0,sdw*570.0));
+      vec3 n = normalize(vec3(g*(slope+0.085*(brush-0.5)),1.0));
+      vec3 base = vec3(0.37,0.4,0.42)*(0.84+0.32*brush);
+      col = shade(P,n,v,base,0.5+0.15*brush,0.72,vec3(-g.y,g.x,0.0));
       col *= 1.0-0.85*slit(sdw-0.006,0.001)-0.6*slit(sdw-0.019,0.001);
       col += iron*exp(-sdw*105.0)*(0.16+0.4*brush);
     } else {
@@ -687,9 +701,9 @@ void main() {
       vec3 x = n.x != 0.0 ? vec3(0,0,1) : vec3(1,0,0);
       vec3 y = abs(cross(x,n));
       vec2 q = vec2(dot(x,P),dot(y,P));
-      float peel = vf(q*260.0);
-      n = normalize(n+x*0.04*(peel-0.5));
-      vec3 base = vec3(0.15,0.163,0.17);
+      float peel = vf(q*vec2(13.0,290.0));
+      n = normalize(n+y*0.085*(peel-0.5));
+      vec3 base = vec3(0.17,0.183,0.19)*(0.83+0.34*peel);
       // The wall curves into a recessed seat under the band.
       float seat = sdw-BZW;
       float roll = 1.0-smoothstep(0.0,0.048,seat);
@@ -697,7 +711,7 @@ void main() {
         vec2 radial = normalize(vec2(sdRecess(P.xy+vec2(0.001,0),0.0),sdRecess(P.xy+vec2(0,0.001),0.0))-sdw);
         n = normalize(n-vec3(radial,0.0)*roll*0.72);
       }
-      col = shade(P,n,v,base,0.47+0.15*peel-0.06*roll,0.16,W);
+      col = shade(P,n,v,base,0.62+0.15*peel-0.08*roll,0.32,x);
       col *= 0.18+0.82*smoothstep(0.002,0.028,seat);
       if (wall.z == t && d.z > 0.0) {
         vec2 local = P.xy-vec2(0.35*uSlit.x,0.15+uSlit.w);
@@ -728,12 +742,14 @@ void main() {
       float rim = slit(seam-0.008,0.0015);
       float sill = slit(z-0.056,0.032);
       float bevel = 0.65*rim*sign(z-0.06)+0.4*slit(z-0.003,0.003);
-      vec3 n = normalize(vec3(-g,0.35+bevel));
-      float along = dot(abs(g),vec2(Q.y,Q.x));
-      float grain = vn(vec2(along*420.0,z*1100.0));
+      vec3 axis = vec3(-g.y,g.x,0.0);
+      float along = dot(axis.xy,Q.xy);
+      vec2 mill = vec2(along*17.0,z*425.0);
+      float grain = 0.68*vn(mill)+0.32*vn(mill*vec2(3.1,2.2));
+      vec3 n = normalize(vec3(-g,0.35+bevel+0.15*(grain-0.5)));
       vec3 base = mix(vec3(0.095,0.11,0.13),vec3(0.25,0.275,0.285),sill);
-      base *= (0.94+0.12*grain)*(1.0-0.8*band);
-      col = shade(Q,n,v,base,0.44+0.14*grain,0.44-0.36*sill,W);
+      base *= (0.79+0.42*grain)*(1.0-0.8*band);
+      col = shade(Q,n,v,base,0.56+0.18*grain-0.22*rim,0.53-0.27*sill,axis);
       col += base*W*(0.03+0.36*deep)*(1.0-0.9*band);
       col *= (1.0-0.77*slit(seam,0.005))*(1.0+1.2*rim);
       col *= 0.12+0.88*(1.0-smoothstep(0.88,0.98,deep));
@@ -781,6 +797,8 @@ void main() {
       // Hot pockets climb the pane from the uneven lower seal.
       float soak = uLoad.x;
       float wash = 0.0;
+      float melt = 0.0, meniscus = 0.0;
+      vec2 slope = vec2(0.0);
       if (soak>0.0) {
         vec2 hotAir = vec2(p.x*31.0,p.y*9.0-uTime*1.24);
         float stream = vn(hotAir*0.37+17.0);
@@ -789,6 +807,26 @@ void main() {
         wash = soak*smoothstep(0.2,1.08,stream+0.35*soak-0.23*pn.y)
           *(1.0-smoothstep(0.015,0.105+0.066*soak,edge));
         uv += wash*vec2(0.031/uAsp,0.019)*(eddy+0.33*(vn(3.4*hotAir)-0.5));
+        // Soft laminate hangs from the hot rail. The neck draws thin above
+        // each rounded end. The same slope bends the view and the reflection.
+        if (soak>0.22 && p.y>0.0) {
+          float flow = smoothstep(0.22,1.0,soak)*smoothstep(0.0,0.074,p.y);
+          float lane = p.x*14.0+0.15*vn(p*vec2(27.0,9.0));
+          vec2 seed = h22(vec2(floor(lane),31.0));
+          float x = (fract(lane)-0.3-0.4*seed.x)/14.0;
+          flow *= smoothstep(0.14,0.61,seed.y);
+          float reach = flow*(0.012+0.082*seed.y*seed.y);
+          float bulb = flow*(0.004+0.007*seed.x);
+          float y = edge-reach;
+          float radius = bulb*(0.36+0.68*exp(-abs(y)*83.0))+0.018*flow*exp(-edge*65.0);
+          vec2 delta = vec2(x,max(y,0.0));
+          float skin = length(delta)-radius;
+          melt = flow*(1.0-smoothstep(-0.003,0.003,skin));
+          meniscus = flow*exp(-abs(skin)*650.0);
+          slope = vec2(delta.x,-delta.y)*melt/max(0.002,radius);
+          uv += vec2(0.047/uAsp,0.038)*slope;
+          p.y += 0.014*melt;
+        }
       }
       // Cracks bend the view along them; cracked facets each tilt their piece of it.
       vec2 cdir;
@@ -869,8 +907,9 @@ void main() {
         float front = edge-soak*(0.008+0.034*vf(p*21.0)+0.011*fr-0.014*pn.y);
         float skin = 1.0-smoothstep(-0.009,0.018,front);
         float rim = exp(-abs(front)*390.0);
-        out_ *= 1.0-0.48*soak*skin;
+        out_ *= 1.0-0.48*soak*skin-0.32*melt;
         out_ += uGauge.z*backlight*soak*(skin*(0.32+1.8*wash)+1.8*rim+0.15*wash);
+        out_ += uGauge.z*(backlight*0.38*melt+vec3(1.0,0.48,0.12)*meniscus*(0.92-0.74*slope.x));
       }
       vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
       // The fresh split reflects a sliver of the passing cloud.
@@ -883,7 +922,7 @@ void main() {
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
-      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18,1.0));
+      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18+slope*0.72,1.0));
       vec3 r = reflect(d,normal);
       vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);
