@@ -88,7 +88,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     if (kind === 'volume') (tex as InstanceType<typeof GPU.Data3DTexture>).wrapR = GPU.RepeatWrapping;
     if (kind === 'march' || kind === 'cube') {
       const distance = tex.clone();
-      distance.format = GPU.RedFormat;
+      if (kind === 'cube') distance.format = GPU.RedFormat;
       distance.isRenderTargetTexture = true;
       rt.textures.push(distance);
     }

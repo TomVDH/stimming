@@ -10,6 +10,7 @@ import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { companion, stormPosition, wakePoint, LOSSES, WAKE_STEPS } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -38,9 +39,10 @@ import type { Zone } from './clouds.js';
 type Prog = ReturnType<typeof program> & { u: Record<string, WebGLUniformLocation> };
 type ProgSet = Record<string, Prog>;
 type Target = ReturnType<typeof target>;
+type MarchTarget = Target & { cover: Target };
 interface Targets {
-  map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[];
-  portMarch: Target; portView: Target; portLight: Target; aftLight: Target;
+  map: Target; march: MarchTarget; marchS: MarchTarget; scene: Target; cabin: Target; bok: Target; hist: Target[];
+  portMarch: MarchTarget; portView: Target; portLight: Target; aftLight: Target;
 }
 interface BakeJob { f: number; k: number; p: number; roll: boolean; gen: number; time: number }
 interface BakeState {
@@ -86,6 +88,7 @@ const S = {
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   hull: levelHull(),
   walk: [0,0,0,0], soot: 0,
+  losses: LOSSES.map(() => -1),
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
@@ -190,6 +193,7 @@ function goTo(id: string) {
   S.damage = S.crackLvl = 0;
   S.walk.fill(0);
   S.soot = 0;
+  S.losses.fill(-1);
   meter = alarmAge = 0;
   shortAge = alarmPreview = -1;
   S.peakBar = bar(S.alt);
@@ -532,7 +536,7 @@ async function setup() {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, LUT_N, 1, 0, gl.RGBA, gl.FLOAT, lightTable());
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   T.map = target(gl, 1024, 1024);
-  T.portMarch = target(gl, PORT_W, PORT_H);
+  T.portMarch = marchTarget(PORT_W, PORT_H);
   T.portView = target(gl, PORT_W, PORT_H);
   T.portLight = target(gl, 2, 1);
   T.aftLight = target(gl, 2, 1);
@@ -651,12 +655,13 @@ function resize(force = false) {
     return;
   }
   canvas.width = W; canvas.height = H;
-  if (T.marchS && T.marchS !== T.march) free(gl, T.marchS);
+  if (T.marchS && T.marchS !== T.march) { free(gl, T.marchS.cover); free(gl, T.marchS); }
+  if (T.march) free(gl, T.march.cover);
   free(gl, T.march); free(gl, T.scene); free(gl, T.cabin); free(gl, T.bok);
   for (const h of T.hist || []) free(gl, h);
-  T.march = target(gl, mw, mh);
+  T.march = marchTarget(mw, mh);
   // A dive marches at 0.7 of that size; the history sharpens it once the capsule stops.
-  T.marchS = m.travelScale < 1 ? target(gl, Math.max(1, Math.round(mw * m.travelScale)), Math.max(1, Math.round(mh * m.travelScale))) : T.march;
+  T.marchS = m.travelScale < 1 ? marchTarget(Math.max(1, Math.round(mw * m.travelScale)), Math.max(1, Math.round(mh * m.travelScale))) : T.march;
   T.hist = [target(gl, W, H), target(gl, W, H)];
   T.scene = target(gl, W, H);
   T.cabin = target(gl, W, H);
@@ -881,6 +886,18 @@ function step(dt: number, elapsed = dt) {
   if (S.crushDev >= 0) { S.crushDev += dt / TUNE.tCrush; if (S.crushDev >= 1) S.crushDev = -1; }
   S.entryDev = Math.max(0, S.entryDev - dt / 4);
   const b = basis();
+  for (let i=0; i<LOSSES.length; i++) {
+    const at = LOSSES[i];
+    if (S.alt > at) S.losses[i] = -1;
+    else if (previousAlt > at && S.v > 0 && S.diving && S.slideTo==null && !cabinOff()) {
+      S.losses[i] = 0;
+      const eye = stormPosition(at,frozen);
+      const delta = companion(i,at,frozen).map((x,j)=>x-eye[j]);
+      const km = Math.hypot(...delta);
+      const pan = delta.reduce((sum,v,j) => sum+v*b.X[j],0)/km;
+      snd.thunder(km, [0.42,0.54,1.12][i], pan, { take: i===2 ? 'split' : 'clap' });
+    } else if (S.losses[i]>=0) S.losses[i] += dt;
+  }
   const bearing: Vec2 = S.alt > 0 ? aimOnDeck(b) : [-b.Z[0], -b.Z[2]];
   stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0, deck: deckAt(S.alt) });
   for (const hd of B.heard.splice(0)) {
@@ -1035,6 +1052,43 @@ function render(dt: number) {
   march.uT = S.tC;
   march.uTMap = S.tMap;
   const inDeck = deckAt(S.alt, true);
+  // Shift both the breakup site and the older wake samples into eye space.
+  // The port light and the main view see the same volume.
+  const pilots = new Float32Array(12);
+  const wakes = new Float32Array(12*WAKE_STEPS);
+  const ranges = [0,0,0];
+  if (!path && S.alt < 235 && S.alt > -395) {
+    const eye = stormPosition(S.alt,frozen);
+    const funnel: Vec2 = [twA[0],twA[1]];
+    for (let i=0; i<LOSSES.length; i++) {
+      const age = S.losses[i];
+      if (age>=2.6 || (age<0 && S.alt<=LOSSES[i])) continue;
+      const at = Math.max(S.alt,LOSSES[i]);
+      const site = companion(i,at,frozen,funnel);
+      const delta = site.map((v,k)=>v-eye[k]);
+      const vis = smooth(235,195,at)*smooth(2.6,1.2,age)*Math.exp(-0.36*inDeck*Math.hypot(...delta));
+      if (vis<0.003) continue;
+      ranges[i] = Math.hypot(...delta);
+      pilots.set([...delta,vis],i*4);
+      const prev = companion(i,at+0.25,frozen,funnel);
+      const speed = 4*Math.hypot(...prev.map((v,k)=>v-site[k]));
+      const origin = stormPosition(at,frozen);
+      const range = Math.hypot(...site.map((v,k)=>v-origin[k]));
+      const span = Math.min(10,0.36*range/Math.max(1,speed));
+      for (let j=0;j<WAKE_STEPS;j++) {
+        const fraction = (j+1)/WAKE_STEPS;
+        const {position,shear} = wakePoint(i,at,fraction*span,age,frozen,funnel);
+        wakes.set([...position.map((v,k)=>v-eye[k]),shear],4*(i*WAKE_STEPS+j));
+      }
+    }
+  }
+  march.uPilots = pilots;
+  march.uRanges = ranges;
+  march.uWakes = wakes;
+  march.uStorm = stormPosition(S.alt,frozen);
+  march.uFailures = [...S.losses, frozen ? -1 : S.tC];
+  march.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
+  march.uSmokeG = smoke.g;
   // The downdraft is open through Indigo. Keep the Nave's full sightline.
   const vk = Math.max(1 - inDeck, zone === 'deep' ? smooth(-488, -470, S.alt) : 0)
     * (1 - smooth(-6, 0, S.alt)) * smooth(-505, -495, S.alt);
@@ -1244,7 +1298,7 @@ function renderGL(f: Frame) {
     tri(gl, T.map, vao);
   }
   if (f.globeOnly) {
-    compositeGL(f.march, T.hist[1], T.scene);
+    compositeGL(f.march, T.hist[1], T.scene, TM.cover);
     valuesGL(P.fin, f.final);
     bind(gl, P.fin, 'uScene', 0, T.scene);
     tri(gl, null, vao);
@@ -1311,7 +1365,7 @@ function renderGL(f: Frame) {
       bind(gl, M, 'uLut', 1, { tex: lut });
     }
     tri(gl, T.portMarch, vao);
-    compositeGL(view, T.portMarch, T.portView);
+    compositeGL(view, T.portMarch, T.portView, T.portMarch.cover);
     valuesGL(P.light, { uAft: aft ? 1 : 0 });
     bind(gl, P.light, 'uPortView', 0, T.portView);
     tri(gl, aft ? T.aftLight : T.portLight, vao);
@@ -1322,7 +1376,7 @@ function renderGL(f: Frame) {
   tri(gl, T.hist[0], vao);
   T.hist.reverse();
   // Pass 4: the composite.
-  compositeGL(f.march, T.hist[1], T.scene);
+  compositeGL(f.march, T.hist[1], T.scene, TM.cover);
   // The scene in discs at half size, for the view through fog on the pane.
   if (f.cabin.uFrame && f.cabin.uFog) {
     gl.useProgram(P.bok.p);
@@ -1358,11 +1412,24 @@ function renderGL(f: Frame) {
   tri(gl, null, vao);
 }
 
-function compositeGL(view: Values, clouds: Target, scene: Target) {
+// The second attachment holds the same half-cover distance as WebGPU.
+function marchTarget(w: number, h: number): MarchTarget {
+  const cover = target(gl,w,h);
+  const colour = target(gl,w,h);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,cover.tex,0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+  return {...colour,cover};
+}
+function compositeGL(view: Values, clouds: Target, scene: Target, cover: Target) {
   valuesGL(P.comp, view);
   bind(gl, P.comp, 'uClouds', 0, clouds);
   bind(gl, P.comp, 'uBelts', 1, belts);
   bind(gl, P.comp, 'uMap', 2, T.map);
+  gl.activeTexture(gl.TEXTURE5);
+  gl.bindTexture(gl.TEXTURE_3D, vol);
+  gl.uniform1i(P.comp.u.uVol, 5);
+  bind(gl, P.comp, 'uCover', 6, cover);
+  bind(gl, P.comp, 'uLut', 7, { tex: lut });
   bind(gl, P.comp, 'uSwirl', 4, swirl as Target);
   tri(gl, scene, vao);
 }
