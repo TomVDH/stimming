@@ -13,20 +13,24 @@ export interface Words {
 const WEIGHT = 500, FACE = '"Iosevka Charon"', SIZE = 0.04, TRACK = 0.08;
 /** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
-  { cut: 'far', from: 2, lines: ['The ship leaves its cargo', 'and turns for home.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'print', from: 0, lines: ['A star kept wobbling.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'chip', from: 0, lines: ['Worlds dim their star.', 'This one made it brighter.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'far', from: 1.5, lines: ['The ship leaves its cargo', 'and turns for home.', 'It does not wait.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something', 'in the light of a small star.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'log', from: 0, lines: ['We blamed the plate.', 'We blamed the lens.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'print', from: 0, lines: ['The star kept wobbling.', 'Something was pulling at it.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'notice', from: 0, lines: ['Every 258 days.', 'Never early. Never late.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'chip', from: 0, lines: ['Worlds dim their star', 'when they pass.', 'This one made it brighter.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'paper', from: 0, lines: ['Nothing in nature', 'keeps such time.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'dot', from: 0, lines: ['A signal came with the light.', 'We thought it was the star.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
   { cut: 'dot', from: 5.6, lines: ['It was the planet.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
-  { cut: 'violet', from: 0, lines: ['We sent probes', 'after probes.'], at: [0.15, 0.23], slim: [-0.8, -0.36] },
+  { cut: 'heat', from: 0, lines: ['One place on it', 'was always burning.'], at: [0.3, -0.36], slim: [-0.8, -0.5] },
+  { cut: 'violet', from: 0, lines: ['We sent probes', 'after probes.', 'Each one fell silent.'], at: [0.15, 0.23], slim: [-0.8, -0.36] },
   { cut: 'azure', from: 0, lines: ['We found an azure eye,', 'and under it a violent,', 'violet underbelly.'], at: [0.16, 0.3], slim: [-0.8, -0.38] },
-  { cut: 'voyage', from: 0, lines: ['But the eye would close.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
-  { cut: 'voyage', from: 4, lines: ['Years and years.', 'Probes and probes.', 'Aeons.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
-  { cut: 'near', from: 0, lines: ['The cargo is asleep.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'rim', from: 0, lines: ['And now we have made it.'], at: [0.02, -0.26], slim: [-0.8, -0.2] },
+  { cut: 'voyage', from: 0, lines: ['But the eye would close', 'each time a machine', 'came near.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
+  { cut: 'voyage', from: 4.6, lines: ['Years and years.', 'Probes and probes.', 'Aeons.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
+  { cut: 'near', from: 0, lines: ['The cargo is asleep.', 'They think', 'they are going home.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'rim', from: 0, lines: ['And now we have made it.', 'The eye is open.'], at: [0.02, -0.26], slim: [-0.8, -0.2] },
   { cut: 'storm', from: 0, lines: ['The eye beckons,', 'and we will answer.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
-  { cut: 'storm', from: 5, lines: ['We will scry for the truth.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
+  { cut: 'storm', from: 4.6, lines: ['Whatever is down there,', 'we will scry for the truth.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
 ];
 // Seconds a letter, a space, and the rests after a comma, a full stop and a line.
 const KEY = 0.07, SPACE = 0.05, REST: Record<string, number> = { ',': 0.3, '.': 0.4 }, TURN = 0.22;

@@ -13,8 +13,8 @@ const CELLS = 18, FILL = 0.45;
 const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
 
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
-  const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, max, step } = T;
-  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()), plate: uniform(0) };
+  const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, max, step, smoothstep } = T;
+  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()), plate: uniform(0), marked: uniform(1) };
   const notes = makeNotes(G), pages = makePages(T, G, renderer);
   // The marks on the picture: plain ink, red pen, the film's black edge.
   const marks = (q: any) => texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).rgb.mul(step(abs(q.x), SPAN / 2));
@@ -66,17 +66,38 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   ink.transparent = true;
   ink.fragmentNode = Fn(() => {
     const { fresh, sharp, halo, year } = letters.cover();
-    const mark = marks(uv().sub(0.5).mul(vec2(U.asp, -1)));
+    const mark = marks(uv().sub(0.5).mul(vec2(U.asp, -1))).mul(U.marked);
     const text = sharp.mul(0.95).add(halo.mul(fresh).mul(0.2)).add(year.r.mul(0.85)).add(mark.r.mul(0.5)).min(1).toVar(), over = max(text, mark.b.mul(0.9));
     return vec4(vec3(0.86, 0.93, 0.95).mul(text.div(over.max(0.001))), over);
   })();
   const over = new G.QuadMesh(ink);
+  // The light on a paper falls off toward its foot, where the letters stand.
+  const veil = new G.NodeMaterial();
+  veil.depthTest = veil.depthWrite = false;
+  veil.transparent = true;
+  veil.fragmentNode = Fn(() => {
+    const { fresh, sharp, halo } = letters.cover();
+    const text = sharp.mul(0.95).add(halo.mul(fresh).mul(0.2)).min(1).toVar(), foot = uv().y.oneMinus(), clear = smoothstep(0.2, 0.66, foot).mul(0.5).add(0.12);
+    const cover = text.oneMinus().mul(clear).oneMinus().toVar();
+    return vec4(vec3(0.9).mul(text.div(cover)), cover);
+  })();
+  const dusk = new G.QuadMesh(veil);
+  const lay = (out: RenderTarget | null, sheet: InstanceType<typeof G.QuadMesh>) => {
+    renderer.setRenderTarget(out);
+    renderer.autoClear = false;
+    sheet.render(renderer);
+    renderer.autoClear = true;
+  };
   return {
     /** Draws a photograph in display colour. The shared probe camera adds the grain and the pixels. */
     draw(out: RenderTarget, { kind, n, shift, home, glow, words: said, year, page }: BriefPhoto, bright: number) {
-      if (page) return pages.draw(out, page.id, page.k);
       U.asp.value = out.width / out.height;
+      U.marked.value = 1;
       letters.set(said, year, bright, U.asp.value);
+      if (page) {
+        pages.draw(out, page.id, page.k);
+        return lay(out, dusk);
+      }
       notes.show(kind, n, home, U.asp.value);
       U.kind.value = kind;
       U.plate.value = n;
@@ -87,14 +108,13 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
       renderer.setRenderTarget(out);
       quad.render(renderer);
     },
-    /** Types the letters on between two exposures. */
-    type({ words: said, year }: BriefPhoto, bright: number) { letters.set(said, year, bright, U.asp.value); },
-    /** Draws the letters over a finished picture. */
-    caption(out: RenderTarget | null) {
-      renderer.setRenderTarget(out);
-      renderer.autoClear = false;
-      over.render(renderer);
-      renderer.autoClear = true;
+    /** Types the letters on between two exposures. Without `marked`, the caption has no marks. */
+    type({ words: said, year }: Pick<BriefPhoto, 'words' | 'year'>, bright: number, asp: number, marked: boolean) {
+      U.asp.value = asp;
+      U.marked.value = marked ? 1 : 0;
+      letters.set(said, year, bright, asp);
     },
+    /** Draws the letters over a finished picture. */
+    caption(out: RenderTarget | null) { lay(out, over); },
   };
 }

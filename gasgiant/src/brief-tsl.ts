@@ -14,7 +14,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     // The eye from the planet's centre, in radii, and its axes.
     crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
     // The dark ground round the letters; the storm's share.
-    shade: uniform(0), deck: uniform(0) };
+    shade: uniform(0), dim: uniform(0), deck: uniform(0) };
   const clock = uniform(0);
   const p = uv(), source = texture(new G.Texture(), p);
   const grey = vec3(dot(source.rgb, vec3(0.2126, 0.7152, 0.0722)));
@@ -86,7 +86,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     // Over the storm the letters open the shade on the lit cloud.
     const lit = tone.mul(U.exp).toVar(), cloud = lit.mul(lit.g.mul(6).clamp(0.5, 2.2)).add(0.02);
     // Bright cloud darkens round the letters, and the letters brighten.
-    const ground = base.mul(halo.add(year.g).mul(U.shade).min(1).oneMinus());
+    const ground = base.mul(halo.add(year.g).mul(U.shade).min(1).oneMinus()).mul(smoothstep(0.1, 0.66, p.y).oneMinus().mul(U.dim).oneMinus());
     return mix(ground.add(glow.mul(bright).mul(U.shade.add(1))), mix(base, cloud.mul(fresh.mul(0.6).add(1)), sharp.min(1)), U.deck);
   });
   const material = new G.NodeMaterial();
@@ -111,6 +111,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.heat.value = look.heat;
       U.pool.value = look.pool;
       U.shade.value = look.shade;
+      U.dim.value = look.dim;
       U.rim.value.set(0.5 + 0.5 * look.rim[0], 0.5 + 0.5 * look.rim[1]);
       U.sun.value.set(0.5 + 0.5 * look.sun[0], 0.5 + 0.5 * look.sun[1]);
       U.world.value.set(0.5 + 0.5 * look.world[0], 0.5 + 0.5 * look.world[1], look.world[2]);
@@ -122,7 +123,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.ray.value.fromArray(sun);
       // A thin sliver still flares.
       const [veil, streak, ghost, spike] = flare.map(k => k * Math.sqrt(Math.max(0, look.sun[2])));
-      letters.set(look.words, look.year, flare[4], U.asp.value);
+      letters.set(look.words, look.year, look.over ? 0 : flare[4], U.asp.value);
       U.deck.value = look.pool;
       U.flare.value.set(veil, streak, ghost, spike);
       renderer.setRenderTarget(out);

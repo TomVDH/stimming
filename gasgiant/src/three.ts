@@ -6,7 +6,7 @@ import { makeTitle } from './brief-tsl.js';
 import { makeShip } from './ship-tsl.js';
 import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
-import { YEARS, type BriefPhoto } from './brief.js';
+import { YEARS, type BriefLook, type BriefPhoto } from './brief.js';
 import { moving, makeWords } from './words.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
@@ -208,7 +208,8 @@ export async function openThree(canvas: HTMLCanvasElement) {
   let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined, photos: ReturnType<typeof makePhoto> | undefined;
   let lines: ReturnType<typeof makeWords> | undefined, ship: ReturnType<typeof makeShip> | undefined;
   const words = () => lines ??= makeWords(GPU, YEARS);
-  const develop = (photo: BriefPhoto, ink: number) => (photos ??= makePhoto(T, GPU, renderer, words())).draw(scope!.plate, photo, ink);
+  const album = () => photos ??= makePhoto(T, GPU, renderer, words());
+  const develop = (photo: BriefPhoto, ink: number) => album().draw(scope!.plate, photo, ink);
   // The photograph of the last exposure.
   let exposed: BriefPhoto | undefined;
   // True: the letters lie over the picture on show.
@@ -232,11 +233,12 @@ export async function openThree(canvas: HTMLCanvasElement) {
     /** Builds the photographs' pass before their first cut. */
     develop,
     // True: the telescope holds its last frame.
-    held(shot: Scope, w: number, h: number, motion?: FilmCamera, photo?: BriefPhoto, ink = 0) {
+    held(shot: Scope, w: number, h: number, motion?: FilmCamera, photo?: BriefPhoto, ink = 0, look?: BriefLook) {
       const tube = scope ??= makeScope(T, GPU, renderer);
       if (tube.due(shot, w, h)) return false;
       // The letters move at Film's rate. The star and the grain wait for the next exposure.
-      if (photo && captioned) photos!.type(photo, ink);
+      const text = photo ?? look;
+      if (text && captioned) photos!.type(text, ink, w / h, !!photo);
       else if (photo && exposed && (photo.page || moving(photo.words))) {
         // A paper slides at Film's rate.
         develop(photo.page ? photo : { ...exposed, words: photo.words }, ink);
@@ -246,11 +248,12 @@ export async function openThree(canvas: HTMLCanvasElement) {
       put(motion, show(out => tube.hold(out)));
       return true;
     },
-    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera) {
+    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, look?: BriefLook, ink = 0) {
       const tube = scope!;
       draw('fin', tube.plate, values, { uScene });
-      captioned = false;
-      put(motion, out => tube.shoot(still, out));
+      captioned = !!look?.over;
+      if (look?.over) album().type(look, ink, tube.plate.width / tube.plate.height, false);
+      put(motion, show(out => tube.shoot(still, out)));
     },
     finish(values: Values, uScene: Texture, motion?: FilmCamera) { put(motion, out => draw('fin', out, values, { uScene })); },
     async warm(zones: string[], rt: RenderTarget, images: Images) {

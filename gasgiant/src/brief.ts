@@ -16,8 +16,10 @@ export interface BriefLook {
   words: Said;
   // The picture's year, as its place in YEARS. Below 0: none.
   year: number;
-  // How far the picture darkens round the letters.
-  shade: number;
+  // How far the picture darkens round the letters, and toward its foot.
+  shade: number; dim: number;
+  // The text lies over the finished picture. The camera's slow frames do not hold it back.
+  over: boolean;
 }
 /** The ship: its middle in half frames, its length in half widths, its angles in radians, and its rings' clock in seconds. */
 export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number }
@@ -81,15 +83,15 @@ const passing = (size: number, x: number, rise: number, slide = 0.1): Cut['ship'
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
   // A long lens on the planet, very far off and alone. At 2 s the ship's bow comes in from the right.
-  { id: 'far', on: 'planet', secs: 6.7, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
-    ship: { size: 1.5, from: [2.67, -0.02], to: [0.8, -0.02], turn: SIDE, far: 86000 },
-    from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.25 } },
+  { id: 'far', on: 'planet', secs: 5.7, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
+    ship: { size: 1.5, from: [2.67, -0.02], to: [1.08, -0.02], turn: SIDE, far: 86000 },
+    from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.257 } },
   // The star on old photographs, each a row of dated exposures, a quarter of the planet's orbit apart.
   // The planet pulls it to each side. It stands at home when the planet is in front of it or behind it.
   { id: 'survey', on: 'sun', secs: 5.6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The observer's logbook.
-  { id: 'log', on: 'sun', secs: 2.3, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [0],
+  { id: 'log', on: 'sun', secs: 3.3, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [0],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'print', on: 'sun', secs: 5, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -168,7 +170,8 @@ function said(i: number, at: number, still: boolean): Said {
   if (n < 0) return { n: 0, ink: 0, typed: 0, soft: 1 };
   if (still) return { n, ink: 1, typed: 9, soft: 1 };
   const next = WORDS[n + 1]?.cut === id ? WORDS[n + 1].from : Infinity;
-  const time = Math.min(typing(WORDS[n].lines).secs, 0.55 * (secs - WORDS[n].from));
+  // A string with one after it stands whole for a moment before it goes.
+  const time = Math.min(typing(WORDS[n].lines).secs, 0.55 * (secs - WORDS[n].from), next - WORDS[n].from - LEAD - OUT - 0.5);
   return { n, ink: Math.min(1, Math.max(0, (next - 0.1 - at) / OUT)), typed: (at - WORDS[n].from - LEAD) / time, soft: FADE / time };
 }
 
@@ -245,7 +248,7 @@ export function makeBrief(still: () => boolean) {
     const ship: BriefShip | null = off ? { x: eye.x + off[0] * Math.min(1, 1.6 / asp), y: eye.y + off[1] * Math.min(asp, 1.6), size: c.ship!.size,
       turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : at } : null;
     const words = said(i, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
-    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, dim: slide ? 0.6 : 0, over: !!c.heat, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
       // Each slide is a cut of its own.

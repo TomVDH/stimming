@@ -123,7 +123,12 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] The photographs are darker so the copy leads. 1957 has red pen, away from the star. 1979 and 1996 have their data at the edges.
 - [x] Tom picks the cut order and the longer copy, 2026-12-23: "Build both".
 - [x] The close ship shot comes after the slides, before the star at the rim.
-- [ ] The longer copy, with lines on the papers and on the infrared picture.
+- [x] The longer copy, with lines on the papers and on the infrared picture. The logbook has 1 s more, the first shot 1 s less.
+- [ ] Tom judges the order and the copy live.
+- [ ] Imperfections in the handwriting: a small labelled contact sheet, then his pick (Tom, 2026-12-23: "Can we try to have imperfections in the handwriting etc [...] can we do small contact sheet and label them").
+- [ ] A last cut after the pod dies: the eye closes again, slowly, in real colour, without a filter; then the nudge "Press [space] to continue diving" (Tom, 2026-12-23).
+- [ ] Better pacing for the briefing's cuts (Tom, 2026-12-23). Propose first.
+- [ ] A splash screen, as an experiment, and a new name for the toy (Tom, 2026-12-23). Propose first.
 - [ ] Tom judges the dates and the papers live, with their words.
 - [x] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
 - [ ] The reason for the ship, 2026-12-23: "maybe the storm has been sending out binary sigals -- predicitng, somehwow knowing of our deicisons, our markets, our whims our fallacies etc -- i am trying to fidn cosmic horror here". Propose first.

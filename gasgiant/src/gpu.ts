@@ -177,7 +177,7 @@ class DiveGPU {
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut }, this.images);
     if (f.globeOnly) {
       const photo = f.brief?.photo, ink = f.flare?.[4] ?? 0;
-      if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera, photo, ink)) return;
+      if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera, photo, ink, f.brief?.look)) return;
       // An old photograph needs no planet.
       if (photo) return this.host.print(photo, ink, !!f.still, camera);
       comp(t.scene, m, t.prev);
@@ -194,7 +194,7 @@ class DiveGPU {
         }
         this.primed = true;
       }
-      if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera);
+      if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera, f.brief?.look, ink);
       if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, camera);
       return;
     }
