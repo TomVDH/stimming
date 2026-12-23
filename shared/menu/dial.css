@@ -1259,6 +1259,15 @@
   .sm-sheet-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 22px 14px; }
   .sm-card-ic { width: 100px; height: 100px; }
 }
+@media (max-width: 780px) {
+  .sm-series-soon { display: none; }
+}
+@media (max-width: 520px) {
+  .sm-sheet-top-in { gap: 4px; }
+  .sm-sheet-hd { margin-left: -6px; }
+  .sm-sheet-hd .sl { display: none; }
+  .sm-sheet-hd .w { padding-inline: 6px; gap: 4px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sm-cell.is-intro .sm-live, .sm-cell.is-intro .sm-flash, .sm-cell.is-intro .sm-flash::before, .sm-cell.is-intro .sm-flash-frame, .sm-cell.is-intro .sm-flash-frame i,
   .sm-dial-wrap.is-ring-in::before, .sm-dial-wrap.is-ring-in::after,
