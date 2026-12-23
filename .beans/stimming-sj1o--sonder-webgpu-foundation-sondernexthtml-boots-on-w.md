@@ -1,11 +1,11 @@
 ---
 # stimming-sj1o
 title: 'Sonder WebGPU: foundation, sonder/next.html boots on WebGPURenderer'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:15Z
-updated_at: 2026-12-18T23:03:59Z
+updated_at: 2026-12-23T08:00:00Z
 parent: stimming-46nv
 ---
 
