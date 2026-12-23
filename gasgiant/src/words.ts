@@ -23,6 +23,7 @@ export const WORDS: Words[] = [
   { cut: 'chip', from: 0, lines: ['Worlds dim their star', 'when they pass.', 'This one made it brighter.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'paper', from: 0, lines: ['We checked the clocks.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'dot', from: 0, lines: ['A signal came with the light.', 'We thought it was the star.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
+  { cut: 'sent', from: 0, lines: ['We sent one to look.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'heat', from: 0, lines: ['It was not the star.', 'One place on it', 'stays warm.'], at: [0.3, -0.36], slim: [-0.8, -0.5] },
   { cut: 'violet', from: 0, lines: ['We sent probes', 'after probes.', 'The last picture', 'was always the same.'], at: [0.15, 0.23], slim: [-0.8, -0.36] },
   { cut: 'azure', from: 0, lines: ['An azure eye.', 'Under it, violet.'], at: [0.16, 0.3], slim: [-0.8, -0.38] },

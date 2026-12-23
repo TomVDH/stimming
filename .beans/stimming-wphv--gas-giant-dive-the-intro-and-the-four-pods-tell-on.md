@@ -259,6 +259,6 @@ Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl
 - [x] Cut 4, the newspaper.
 - [x] Cut 7, the journal page.
 - [x] Cut 8, the observatory film. Tom can still give the video's page for the credits.
-- [ ] Cut 12, the four probe pictures.
+- [x] Cut 12, the four probe pictures.
 - [ ] Cut 13, the bright spot, redone.
 - [ ] Tom judges each one live.
