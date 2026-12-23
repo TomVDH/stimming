@@ -180,7 +180,7 @@ class DiveGPU {
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
-        this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
+        this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
       }
       if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera);
       if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, camera);

@@ -164,7 +164,7 @@ const TUNE_DEF = {
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
   // The briefing's last fade, and its sun's flare.
-  briefFade: 1, sunVeil: 0.5, sunStreak: 0.12, sunGhost: 0.03, sunSpike: 0.6,
+  briefFade: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -231,7 +231,7 @@ const DEV = [
   { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
   slider('Briefing', 'briefFade', 'Fade length', 0.25, 5, 0.05),
-  slider('Briefing', 'sunVeil', 'Sun glare', 0, 2, 0.01),
+  slider('Briefing', 'sunVeil', 'Sun glare', 0, 10, 0.05),
   slider('Briefing', 'sunStreak', 'Sun streak', 0, 1, 0.01),
   slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
