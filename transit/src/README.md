@@ -15,12 +15,12 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
 | `traffic.ts` | Road traffic: lanes, lights and followers (pure, tested) |
-| `rail.ts` | The timetable of trams, trains, monorail and subway (pure, tested) |
+| `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
 | `routes.ts` | Floors, walls and the quickest way (pure, tested) |
 | `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
 | `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
 | `scene/traffic.ts` | The road vehicles: grey cars and vans, the buses, bus riders |
-| `scene/rail.ts` | The trams, trains, monorail and subway: place, moving copies, subway riders |
+| `scene/rail.ts` | The trams, trains and subway: place, moving copies, subway riders |
 | `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `scene/hull.ts` | The hull: side wall, roof bend, rounded nose |
 | `scene/bus.ts` | The city bus and the bendy bus |

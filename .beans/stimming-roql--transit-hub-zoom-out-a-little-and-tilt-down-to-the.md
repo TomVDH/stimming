@@ -1,10 +1,11 @@
 ---
 # stimming-roql
 title: 'Transit hub: zoom out a little, and tilt down to the underground'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-23T21:18:23Z
-updated_at: 2026-12-23T21:18:23Z
+updated_at: 2026-12-23T23:09:23Z
 parent: stimming-vr8w
 ---
 
@@ -14,4 +15,8 @@ Tom, 2026-12-23: "we'd like to be able to zoom out a little to extend PoV -- but
 - [x] A drag up or down and the up and down arrows tilt the view; low looks into the underground
 - [x] Help, Dev rows and the toy doc
 - [x] Checked in the pane
-- [ ] Tom's look
+- [x] Tom's look (2026-12-23: "Good, build the tram")
+
+## Summary of Changes
+
+The wheel, a pinch and + or - zoom out to 1.3 times the distance. A drag up or down and the arrow keys tilt the view; a low view looks into the underground.

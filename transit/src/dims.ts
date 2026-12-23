@@ -11,11 +11,11 @@ export const FAR_BACK = -90;
 export const FAR_FRONT = 70;
 
 /** The floor of each level. */
-export const FLOOR = { road: 0, pavement: 0.15, platform: 0.3, concourse: -5.4, subA: -16.2, subB: -22.2, station: 8.7, monorail: 9.7 };
+export const FLOOR = { road: 0, pavement: 0.15, platform: 0.3, concourse: -5.4, subA: -16.2, subB: -22.2, station: 8.7 };
 /** Vehicle doors: the seconds that they take, and the seconds before the start at which they shut. */
 export const DOOR = { time: 2.5, shut: 3 };
 /** The slab under each level, as its lower face. */
-export const UNDER = { street: -1.2, concourse: -6.2, cavern: -24.6, station: 6, monorail: 8.7 };
+export const UNDER = { street: -1.2, concourse: -6.2, cavern: -24.6, station: 6 };
 
 /** The street, front to back: each strip's near and far z. */
 export const STRIP = { pavement: [20.6, 15.6], road: [15.6, -4.5], island: [-4.5, -10.5], trams: [-10.5, -16.7], fore: [-16.7, -22], station: [-22, -57] } as const;
@@ -33,7 +33,7 @@ export const HALL_X = -26;
 /** The island's ends leave the junction free. */
 export const ISLAND = { x0: -24, x1: 36 };
 /** The centre z of each line. */
-export const LINE = { tram1: -11.95, tram2: -15.25, monorail: -6 };
+export const LINE = { tram1: -11.95, tram2: -15.25 };
 /** The main station on its viaduct: four tracks, two island platforms. */
 export const STATION = {
   tracks: [-25.2, -37.1, -41.6, -53.5],
@@ -63,10 +63,6 @@ export const SUB = {
 export const SIDE = { A: -1, B: 1 } as const;
 /** The z of a point on a line, at x and at off metres to the viewer's side. */
 export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Math.tan(SUB.turn) + off / Math.cos(SUB.turn);
-/** The monorail's beam and deck. The deck stands behind the beam, over the island and the trams. */
-export const BEAM = { top: 8.5, w: 0.85, h: 1.5 };
-export const DECK = { x0: -22, x1: 30, near: -7.55, far: -12.3, roof: 13 };
-export const PYLONS = [-20, -4, 16, 28];
 export const GAUGE = 1.435;
 
 /** The concourse's columns: their lines along x and z. */
@@ -82,7 +78,6 @@ const [P1, P2] = STATION.platforms.map(p => (p[0] + p[1]) / 2);
 export const FLIGHTS = {
   pavement: flight(10, FLOOR.pavement, FLOOR.concourse, 1, 17.9, 1.6),
   island: flight(-8, FLOOR.platform, FLOOR.concourse, -1, -8.6, 1.6),
-  monorail: flight(-2, FLOOR.monorail, FLOOR.platform, 1, -8.6, 1.6),
   hallNear: flight(-8, FLOOR.pavement, FLOOR.concourse, -1, -27, 2.4),
   hallFar: flight(8, FLOOR.pavement, FLOOR.concourse, 1, -43.6, 2.4),
   // Two flights from each station platform down to the street hall.
@@ -99,7 +94,7 @@ export const FLIGHTS = {
   crossNear: flight(-5.196, FLOOR.subA, FLOOR.subB, 1, SUB.z + 7.6, 1.6),
   crossFar: flight(5.196, FLOOR.subA, FLOOR.subB, -1, SUB.z - 7.6, 1.6),
 };
-/** The lift joins the concourse, the island and the monorail. */
+/** The lift joins the concourse and the island. */
 export const LIFT = { x: -5.5, z: -8.6, w: 1.8 };
 
 /** A hole in a slab: x from a to b, z from c to d. */

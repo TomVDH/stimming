@@ -1,7 +1,7 @@
 // Transit hub: the pure sizes. Each flight must land on its floor and miss the tracks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AVENUE, BEAM, BLOCK, DECK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LANES, LINE, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
+import { AVENUE, BLOCK, FLIGHTS, FLOOR, HALL_X, holeOf, LANES, LINE, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
 
 const F = FLIGHTS;
 // The flight's strip lies on a line's platform, on the side n, at x.
@@ -90,11 +90,4 @@ test('the station stands clear of the street and its flights land in the hall', 
   for (const x of PIERS) assert.ok(x < AVENUE.kerb[0] - 0.5 || x > AVENUE.kerb[1] + 0.5 || x === AVENUE.mid, `${x}`);
   for (const f of [F.p1Left, F.p1Right, F.p2Left, F.p2Right]) assert.ok(f.x2 > HALL_X + 1.5);
   assert.ok(F.p1Left.z + 1.2 < STATION.platforms[0][0] - 2 && F.p1Left.z - 1.2 > STATION.platforms[0][1] + 2);
-});
-
-test('the monorail keeps clear of its deck, the buses and the trams', () => {
-  assert.ok(LINE.monorail - 1.475 > DECK.near && LINE.monorail - 1.475 - DECK.near < 0.2);
-  assert.ok(LINE.monorail + 0.45 < STRIP.island[0] - 1);
-  assert.ok(BEAM.top - 1.4 > 5 && BEAM.top < FLOOR.monorail && UNDER.monorail < FLOOR.monorail);
-  assert.ok(F.monorail.x2 < ISLAND.x1 && F.monorail.z - 0.8 > STRIP.island[1] + 1);
 });

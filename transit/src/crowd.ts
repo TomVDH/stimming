@@ -1,5 +1,5 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
-import { DECK, DOOR, STATION, STRIP, SUB } from './dims.ts';
+import { DOOR, STATION, STRIP, SUB } from './dims.ts';
 import { STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
 import { clear, floorOf, free, route } from './routes.ts';
@@ -28,11 +28,10 @@ const PLATFORM: { floor: FloorId; edge: number; n: 1 | -1 }[] = [
   { floor: 'island', edge: STRIP.island[1], n: -1 }, { floor: 'hall', edge: STRIP.fore[0], n: 1 },
   { floor: 'station1', edge: STATION.platforms[0][0], n: 1 }, { floor: 'station1', edge: STATION.platforms[0][1], n: -1 },
   { floor: 'station2', edge: STATION.platforms[1][0], n: 1 }, { floor: 'station2', edge: STATION.platforms[1][1], n: -1 },
-  { floor: 'deck', edge: DECK.near, n: 1 },
   { floor: 'aNear', edge: 0, n: -1 }, { floor: 'aFar', edge: 0, n: 1 }, { floor: 'bNear', edge: 0, n: -1 }, { floor: 'bFar', edge: 0, n: 1 },
 ];
 // How many people get off each kind, and how often it is a goal.
-const LOAD = { tram: [14, 3], train: [26, 3], mono: [16, 3], sub: [22, 3] } as const;
+const LOAD = { tram: [14, 3], train: [26, 3], sub: [22, 3] } as const;
 function railStop(a: Train, i: number): Stop {
   const { track: t } = a, k = STOCK[t.kind], p = PLATFORM[i], [load, weight] = LOAD[t.kind];
   // Across the track, to the viewer. Only the subway lies askew.

@@ -5,7 +5,7 @@ import { AVENUE, DOOR, SUB } from '../transit/src/dims.ts';
 import { lamp, makeTraffic, pose } from '../transit/src/traffic.ts';
 
 const DT = 1 / 30, [K0, K1] = AVENUE.kerb;
-const middle = a => a.dir * (a.u - a.long / 2);
+const middle = a => a.u - a.long / 2;
 
 test('ten minutes: each vehicle runs in, stops at the middle of its platform and leaves, gently', () => {
   const R = makeRail(), T = makeTraffic(), stops = R.all.map(() => 0);

@@ -6,7 +6,7 @@ import type { Flight, Hole } from '../dims.ts';
 import { DARK, scene } from './world.ts';
 
 export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x6f6f6e),
-  glass: new Color(0x30353a), tram: new Color(0x8198b0), train: new Color(0xc6c0b0), mono: new Color(0xb89468), sub: new Color(0x9fb2b4),
+  glass: new Color(0x30353a), tram: new Color(0x8198b0), train: new Color(0xc6c0b0), sub: new Color(0x9fb2b4),
   car1: new Color(0xc9c7c1), car2: new Color(0x5a5e63), car3: new Color(0x93806c), car4: new Color(0x7c8791) };
 export type Tone = keyof typeof GREY;
 

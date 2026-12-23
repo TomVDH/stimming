@@ -1,6 +1,6 @@
-// The block in grey: soil, subway, concourse, street, main station, monorail.
+// The block in grey: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { AVENUE, BEAM, BLOCK, COLS, DECK, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIERS, PYLONS, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
+import { AVENUE, BLOCK, COLS, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { signals } from './signals.ts';
@@ -126,9 +126,9 @@ for (const [x0, x1] of [[-FAR, K0], [K1, FAR]]) box('floor', x0, x1, FLOOR.road,
 // The avenue's pavements run under the station and on to the back.
 for (const [x0, x1] of [[K0 - 6, K0], [K1, HALL_X]]) box('floor', x0, x1, FLOOR.road, FLOOR.pavement, STRIP.station[0], FAR_BACK);
 slab('floor', HALL_X, X1, FLOOR.road, FLOOR.pavement, ...STRIP.station, street);
-// The avenue's median: under the station, on the front arm, and a stub that carries the monorail.
+// The avenue's median: under the station and on the front arm.
 const M0 = AVENUE.mid - AVENUE.median / 2, M1 = AVENUE.mid + AVENUE.median / 2;
-for (const [z0, z1] of [[-22, FAR_BACK], [R0 + 4, FAR_FRONT], [LINE.monorail - 1.2, LINE.monorail + 1.2]]) box('floor', M0, M1, FLOOR.road, FLOOR.pavement, z0, z1);
+for (const [z0, z1] of [[-22, FAR_BACK], [R0 + 4, FAR_FRONT]]) box('floor', M0, M1, FLOOR.road, FLOOR.pavement, z0, z1);
 const mark = (x0: number, x1: number, z0: number, z1: number) => box('pale', x0, x1, 0, 0.02, z0, z1);
 // Dashes part the lanes of one direction; two lines part the directions. The junction stays free.
 const { right, left } = LANES, { north, south } = AVENUE;
@@ -182,26 +182,11 @@ into('right', () => box('wall', X1 - 0.5, X1, FLOOR.pavement, UNDER.station, ...
   }
 }
 
-// The monorail: the beam, its pylons, the deck and the roof.
-const beamFoot = BEAM.top - BEAM.h, M = LINE.monorail;
-box('slab', -FAR, FAR, beamFoot, BEAM.top, M - BEAM.w / 2, M + BEAM.w / 2);
-for (const x of [...PYLONS, AVENUE.mid, -55, -72, 45, 61]) {
-  const inside = PYLONS.includes(x);
-  box('slab', x - 0.45, x + 0.45, inside ? FLOOR.platform : FLOOR.road, beamFoot, M - 0.45, M + 0.45);
-  if (!inside) continue;
-  // The cross head carries the deck and the roof post behind the beam.
-  box('slab', x - 0.4, x + 0.4, beamFoot - 0.9, beamFoot, M, DECK.far + 0.2);
-  for (const z of [DECK.near - 0.35, DECK.far + 0.45]) box('slab', x - 0.25, x + 0.25, beamFoot, UNDER.monorail, z - 0.25, z + 0.25);
-  box('steel', x - 0.12, x + 0.12, FLOOR.monorail, DECK.roof, DECK.far + 0.2, DECK.far + 0.44);
-}
-slab('floor', DECK.x0, DECK.x1, UNDER.monorail, FLOOR.monorail, DECK.near, DECK.far, [holeOf(F.monorail, FLOOR.monorail - UNDER.monorail), LIFT_HOLE]);
-box('steel', DECK.x0, DECK.x1, DECK.roof, DECK.roof + 0.25, DECK.near + 0.4, DECK.far);
-
 for (const f of Object.values(F)) escalator(f);
 // The lift shaft: four posts.
 for (const a of SIDES) for (const b of SIDES) {
   const x = LIFT.x + a * (LIFT.w / 2 - 0.08), z = LIFT.z + b * (LIFT.w / 2 - 0.08);
-  box('steel', x - 0.08, x + 0.08, FLOOR.concourse, FLOOR.monorail + 2.8, z - 0.08, z + 0.08);
+  box('steel', x - 0.08, x + 0.08, FLOOR.concourse, FLOOR.platform + 2.8, z - 0.08, z + 0.08);
 }
 signals();
 weld();

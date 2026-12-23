@@ -1,5 +1,5 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
-import { AVENUE, BLOCK, COLS, DECK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PIERS, PYLONS, SIDE, STATION, STRIP, SUB, UNDER } from './dims.ts';
+import { AVENUE, BLOCK, COLS, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PIERS, SIDE, STATION, STRIP, SUB, UNDER } from './dims.ts';
 import type { Flight } from './dims.ts';
 
 /** Something to walk round. pad is the room that people leave to it. */
@@ -63,11 +63,7 @@ export const FLOORS = {
   },
   island: {
     y: FLOOR.platform, lane: 0.2, inside: (x, z) => within(x, z, ISLAND.x0 + 0.5, ISLAND.x1 - 0.5, STRIP.island[1] + 0.3, STRIP.island[0] - 0.3),
-    walls: [top(F.island, FLOOR.platform - UNDER.street, 0.3), foot(F.monorail, 0.3), lift, ...PYLONS.map(x => post(x, -6, 0.45, 0.3))],
-  },
-  deck: {
-    y: FLOOR.monorail, lane: 0.2, inside: (x, z) => within(x, z, DECK.x0 + 0.5, DECK.x1 - 0.5, DECK.far + 0.3, DECK.near - 0.3),
-    walls: [top(F.monorail, FLOOR.monorail - UNDER.monorail, 0.3), lift],
+    walls: [top(F.island, FLOOR.platform - UNDER.street, 0.3), lift],
   },
   station1: station(STATION.platforms[0], [top(F.p1Left, high), top(F.p1Right, high)]),
   station2: station(STATION.platforms[1], [top(F.p2Left, high), top(F.p2Right, high)]),
@@ -98,7 +94,7 @@ const IDS = Object.keys(FLOORS) as FloorId[];
 
 /** Each flight: the floor at its top and the floor at its foot. */
 export const LINKS: [Flight, FloorId, FloorId][] = [
-  [F.pavement, 'pavement', 'concourse'], [F.island, 'island', 'concourse'], [F.monorail, 'deck', 'island'],
+  [F.pavement, 'pavement', 'concourse'], [F.island, 'island', 'concourse'],
   [F.hallNear, 'hall', 'concourse'], [F.hallFar, 'hall', 'concourse'],
   [F.p1Left, 'station1', 'hall'], [F.p1Right, 'station1', 'hall'], [F.p2Left, 'station2', 'hall'], [F.p2Right, 'station2', 'hall'],
   [F.aNear, 'concourse', 'aNear'], [F.aFar, 'concourse', 'aFar'], [F.bNear, 'concourse', 'bNear'], [F.bFar, 'concourse', 'bFar'],

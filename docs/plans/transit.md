@@ -13,6 +13,8 @@ Tom, 2026-12-23, on the second grey section: "pls use moer sensible spacing for 
 
 Tom, 2026-12-23, on the moving traffic: "Lets get a big car intersection somehwere -- maybe three lanes etc -- this kind of looks a bit like richmng brighouse".
 
+Tom, 2026-12-23, after the buses: "I'd like a roundabout on the other side of the big station and a huge bus / tram square there as well -- what we currently are looking at is thet backside of the station -- lets add 2 moer train tracks  and lets have the monorail out of the equation here". So the monorail is out.
+
 The style reference is Robot car park (`carpark/`): a cutaway at night, real light on concrete and steel, a drag that turns the view.
 Subway (`subway/`) is the inside of one carriage. Scramble crossing is a flat crowd from above. No toy shows a station.
 
@@ -20,9 +22,9 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 
 ## The moment
 
-- A block of city, cut open at night. A main station, a street full of traffic and six lines share it, one above the other. The two subway lines cross in an X.
+- A block of city, cut open at night. A main station, a street full of traffic and its lines share it, one above the other. The two subway lines cross in an X.
 - Tap the subway. Its lights come down the tunnel, it brakes, the doors open.
-- A crowd steps out and climbs through the section: escalator, concourse, escalator, street. It splits to the trams, the buses, the trains and the monorail.
+- A crowd steps out and climbs through the section: escalator, concourse, escalator, street. It splits to the trams, the buses and the trains.
 - The doors shut and the train pulls out. The last people reach their stops.
 
 ## The hand
@@ -33,7 +35,7 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 | Tap a vehicle at its stop | Shuts the doors and sends it off |
 | Drag | Turns the block all the way round, and tilts it. The walls that face the camera sink out of the way. A low view looks into the underground |
 | Wheel, pinch | Zooms out a little, to 1.3 times the distance |
-| Keys | 1 to 6: the six lines. Left and right arrows: turn 30 degrees. Up and down arrows: tilt. Plus and minus: zoom. Home: the first view. R: Reset |
+| Keys | A number for each line. Left and right arrows: turn 30 degrees. Up and down arrows: tilt. Plus and minus: zoom. Home: the first view. R: Reset |
 
 - A tap on a line that is already moving does nothing.
 - Left alone, each line keeps a slow timetable of its own. `shared/slowtv.js` calms the toy, runs it out and stops the loop.
@@ -57,7 +59,6 @@ The block is 98 m wide and 78 m deep. x runs along the lines, y is height over t
 
 | Level | Floor, y (m) | What stands there, front to back |
 |---|---|---|
-| Monorail | +9.7 | The beam at z -6, then its platform (4.75 m wide). Light roof at +13 |
 | Main station | +8.7 | On a viaduct: four tracks (z -25.2, -37.1, -41.6, -53.5) and two island platforms, each 8.5 m wide. An arched roof, 12 m high |
 | Street | 0 | Pavement (5 m), a road of six lanes, an island (6 m), two tram tracks (z -11.95 and -15.25), a tram platform (5.3 m), then the station's street hall |
 | Concourse | -5.4 | Ticket gates, kiosks, columns; 4.2 m clear |
@@ -70,11 +71,11 @@ The block is 98 m wide and 78 m deep. x runs along the lines, y is height over t
 - The street hall is 5.85 m high. Two escalators from each platform come down into it.
 - Both subway lines stand in one open hall, 17 m high. Line A runs over line B on piers.
 - Traffic keeps right. So the front bus and tram open their doors to the viewer.
-- The lines run on past the block: the road, the beam on its columns, the viaduct, each subway line in one round tube with both tracks. They end in the dark, so no vehicle appears or vanishes in the light.
+- The lines run on past the block: the road, the viaduct, each subway line in one round tube with both tracks. They end in the dark, so no vehicle appears or vanishes in the light.
 - The subway hall, the concourse and the street hall have an outer wall on all four sides. A wall that faces the camera sinks to a low stub, and rises again when it no longer faces the camera. Each tube is open on the camera's side.
 - The lines on the camera's side end near the block, so that they do not hide it.
 - The cut faces show slab, joint, soil layers and pipes.
-- The view looks down about 14.5 degrees. At that angle the trains show over the monorail's platform, and both subway lines show under the concourse.
+- The view looks down about 14.5 degrees. At that angle the trains show over the trams, and both subway lines show under the concourse.
 
 ## More floors
 
@@ -92,12 +93,11 @@ Tom, 2026-12-23: "what other floros can we have here". Tom, 2026-12-23, on this 
 
 ```mermaid
 flowchart TB
-  M[Monorail platform +9.7] <--> I[Island: tram, bus, monorail]
   T1[Station platform 1, +8.7] <--> H[Street hall]
   T2[Station platform 2, +8.7] <--> H
   H <--> C[Concourse -5.4]
   H <--> G[Tram platform at the station]
-  I <--> C
+  I[Island: tram, bus] <--> C
   F[Pavement: bus] <--> C
   F <--> I
   C <--> A1[Subway A, near platform]
@@ -110,13 +110,13 @@ flowchart TB
 ```
 
 - Two flights where the lines cross join subway A and B.
-- Escalators run along x, so each one shows as a diagonal. A stair lies next to each. One glass lift joins the concourse, the island and the monorail.
+- Escalators run along x, so each one shows as a diagonal. A stair lies next to each. One glass lift joins the concourse and the island.
 - Each person picks one goal: another line or the street. The route is a chain of short paths, worked out once.
 - Speeds: 1.3 m/s on foot, 0.5 m/s on an escalator, 0.6 m/s on a stair. People wait at a door until others have left the vehicle.
 - They keep apart by lanes and small offsets, not by a full crowd simulation.
 - The lights run in four parts: the main road 20 s, its left turns 9 s, the avenue 16 s, its left turns 9 s. Each part ends with 3 s yellow and 2 s all red. Nobody drives in until the crossroads is empty of the other parts.
 - A tram crosses the avenue with the main road's green. It waits before the avenue until the lights are green and the crossroads is empty; the other parts wait until it is across.
-- Each platform track has its own vehicle: trams stand 16 s, trains 32 s, the monorail and the subway 20 s, then they stay away for about as long. The monorail has one beam, so it goes and comes back.
+- Each platform track has its own vehicle: trams stand 16 s, trains 32 s, the subway 20 s, then they stay away for about as long.
 - Cars queue at the lights, keep their gap and pull away one after the other.
 - First version: 640 flat silhouettes from `shared/figures.ts` (Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys"). About a quarter wait at a stop when the hub opens.
 - Nobody crosses a road yet: no part of the lights leaves an arm free of turning cars. People go under the road, through the concourse. The two pavements left of the avenue have only passers-by.
@@ -133,7 +133,6 @@ Typical sizes for each kind of vehicle. No real operator, maker or livery.
 | Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5 |
 | Car, van | 4.4, 5.4 | 1.8, 2.0 | 1.45, 2.4 | No real maker's shape. `shared/cars.js` has the kinds that Robot car park uses |
 | Train, 3 or 4 cars | 76.0, 101.5 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail, pantograph |
-| Monorail, 3 cars | 43.5 | 2.95 | 5.1 | Sits over a beam 0.85 wide and 1.5 high; skirts reach 1.4 below the beam top |
 | Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
 
 All in metres. The windows show a lit inside with seats, poles and people.
@@ -195,15 +194,15 @@ Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and on
 Each step is one child bean, one commit and one look by Tom. The next step waits for his word.
 
 1. **Grey section.** Page, bar, camera, drag, all levels in grey at true size, the walls that open, and grey vehicles that stand still.
-2. **Lines and traffic.** First the road traffic: cars, vans and buses drive, queue at the lights and stop. Then the grey trams, trains, monorail and subway run; tap and timetable work.
+2. **Lines and traffic.** First the road traffic: cars, vans and buses drive, queue at the lights and stop. Then the grey trams, trains and subway run; tap and timetable work.
 3. **Crowd.** Flat silhouettes on their routes, escalators included.
 4. **Subway train.**
 5. **Bus,** then the bendy bus.
 6. **Tram.**
 7. **Train,** then the cars and vans.
-8. **Monorail,** with its beam.
+8. **Station square,** behind the station: a roundabout, and a large square for buses and trams (it takes the place of the monorail).
 9. **People,** for real.
-10. **Building,** one level at a time: the subway, the concourse, the street, the monorail station, then the cut faces.
+10. **Building,** one level at a time: the subway, the concourse, the street, the station square, then the cut faces.
 11. **Fittings,** one kind at a time: escalators and stairs, lift, gates, shelters, signs.
 12. **Light,** one part at a time: night and strips, street lamps, vehicle light, headlights.
 13. **Haze.**

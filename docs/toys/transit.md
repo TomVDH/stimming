@@ -20,8 +20,8 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Idea
 
-A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
-Plan: [transit.md](../plans/transit.md). Step 5 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains, monorail and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
+A block of city, cut open: a main station on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
+Plan: [transit.md](../plans/transit.md). Step 5 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
 
 ## Rules
 
@@ -43,6 +43,7 @@ Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for 
 Tom, 2026-12-23: "Real subway train".
 Tom, 2026-12-23: "Build the buses".
 Tom, 2026-12-23: "zoom out a little to extend PoV -- but not much", "angle down so we can look at underground better". PBR, time of day and weather are for later.
+Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well", "what we currently are looking at is" the back of the station, "add 2" more "train tracks", "have the monorail out of the equation here".
 
 ## Controls
 
@@ -105,17 +106,17 @@ Local copies of shared code: none.
 | `src/loop.ts` | 54 | Frame loop and draw |
 | `src/view.ts` | 79 | Camera: turn, tilt, zoom; canvas size |
 | `src/input.ts` | 87 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 114 | Every size (pure) |
+| `src/dims.ts` | 109 | Every size (pure) |
 | `src/traffic.ts` | 205 | Road traffic: lanes, lights and followers (pure) |
-| `src/rail.ts` | 78 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
-| `src/routes.ts` | 186 | Floors, what stands on them, and the quickest way over all floors (pure) |
-| `src/crowd.ts` | 180 | The people: come in, wait, board, get off (pure) |
+| `src/rail.ts` | 75 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/routes.ts` | 182 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/crowd.ts` | 179 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 173 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 207 | The block, level by level |
+| `src/scene/build.ts` | 192 | The block, level by level |
 | `src/scene/traffic.ts` | 94 | The road vehicles: grey cars and vans, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/rail.ts` | 71 | The trams, trains, monorail and subway: place, moving copies, the people who ride the subway |
+| `src/scene/rail.ts` | 66 | The trams, trains and subway: place, moving copies, the people who ride the subway |
 | `src/scene/kit.ts` | 167 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `src/scene/hull.ts` | 57 | The hull: side wall, roof bend and rounded nose, for the subway and the buses |
 | `src/scene/bus.ts` | 203 | The city bus and the two bodies of the bendy bus |
