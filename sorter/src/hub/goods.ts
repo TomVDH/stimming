@@ -1,0 +1,94 @@
+// What each box is and the route code it follows, with no drawing code.
+import { CARRIERS, CHUTE, CHUTES, LOOPS, TURNS, hash, parcel, type Parcel } from './flow.ts';
+import { BAY } from './bays.ts';
+import { CAGE_OFF, STATIONS, type Station } from './yard.ts';
+
+// --- Kinds ---
+// Four cartons, then a grey and a white mailer. A quarter of a cage holds each one.
+export interface Kind { w: number, h: number, d: number, share: number }
+export const KINDS: Kind[] = [
+  { w: 0.34, h: 0.22, d: 0.27, share: 0.17 },
+  { w: 0.44, h: 0.3, d: 0.36, share: 0.27 },
+  { w: 0.48, h: 0.4, d: 0.47, share: 0.18 },
+  { w: 0.48, h: 0.15, d: 0.4, share: 0.14 },
+  { w: 0.44, h: 0.11, d: 0.34, share: 0.14 },
+  { w: 0.38, h: 0.09, d: 0.29, share: 0.1 },
+];
+export const CARTONS = 4;
+// The kind of a box, and a seed for its card, its label and its turn.
+export function boxOf(l: number, c: number, turn: number): { kind: number, seed: number } {
+  let left = hash(c + 3, l + 17, turn + 29), kind = 0;
+  while (kind < KINDS.length - 1 && left >= KINDS[kind].share) left -= KINDS[kind++].share;
+  return { kind, seed: hash(c, l + 11, turn) };
+}
+// The small turn of a box on its belt.
+export const skew = (seed: number) => seed * 0.5 - 0.25;
+
+// --- Route codes ---
+// K33-07: zone K, van bay 33, chute 7 of that bay. All codes are made up.
+// A zone is eight bays in a row, with one colour.
+export const ZONES = [
+  { letter: 'B', ink: 0x9c4a3f }, { letter: 'F', ink: 0xb98a3a }, { letter: 'H', ink: 0x7d8246 }, { letter: 'K', ink: 0x4c7a5c },
+  { letter: 'M', ink: 0x3f7a80 }, { letter: 'R', ink: 0x4d6796 }, { letter: 'T', ink: 0x77598a }, { letter: 'W', ink: 0xa8657a },
+];
+const PER_ZONE = 8;
+// Line haul has a grey band. A dock door has none.
+export const HAUL_BAND = ZONES.length, NO_BAND = ZONES.length + 1;
+export const HAUL_INK = 0x8a9098;
+// One number holds the letter and the two pairs of digits. Zero is no code.
+const pack = (letter: string, two: number, last: number) => (letter.charCodeAt(0) - 65) * 10000 + two * 100 + last;
+export function read(code: number): string {
+  if (!code) return '---';
+  const two = String(Math.floor(code / 100) % 100).padStart(2, '0'), last = code % 100;
+  return String.fromCharCode(65 + Math.floor(code / 10000)) + two + (last ? `-${String(last).padStart(2, '0')}` : '');
+}
+export interface Route { code: number, band: number }
+export const NO_ROUTE: Route = { code: 0, band: NO_BAND };
+const zoneOf = (bay: number) => Math.floor(bay / PER_ZONE);
+export const bayRoute = (bay: number): Route => ({ code: pack(ZONES[zoneOf(bay)].letter, bay + 1, 0), band: zoneOf(bay) });
+export const dockRoute = (door: number): Route => ({ code: pack('D', door + 1, 0), band: NO_BAND });
+
+// The route of each chute, by loop and chute. A chute with no box has none.
+export const ROUTES: Route[][] = CHUTES.map((list, l) => {
+  let haul = 0;
+  return list.map(c => c.drop ? { code: pack('X', l + 1, ++haul), band: HAUL_BAND } : NO_ROUTE);
+});
+// The chutes of a bay count from the near end of the hall.
+for (let bay = 0; bay < BAY.count; bay++) {
+  STATIONS.filter(s => s.bay === bay).sort((a, b) => b.z - a.z || a.x - b.x)
+    .forEach((s, i) => { ROUTES[s.l][s.k] = { code: bayRoute(bay).code + i + 1, band: zoneOf(bay) }; });
+}
+export const routeOf = (p: Parcel): Route => p.chute < 0 ? NO_ROUTE : ROUTES[p.l][p.chute];
+
+// --- The pile in a cage ---
+// Four columns; a box goes on the lowest one.
+export const PILE = { floor: 0.225, half: 0.5, top: 1.75 };
+export interface Slot { x: number, y: number, z: number, kind: number, seed: number }
+// Where each box of a full cage rests: metres from the cage's middle, the chute at minus x.
+export function pile(s: Station): Slot[] {
+  const tops = [PILE.floor, PILE.floor, PILE.floor, PILE.floor], slots: Slot[] = [];
+  for (let j = 0; j < s.n * s.m; j++) {
+    const id = s.boxes[j % s.n], { kind, seed } = boxOf(s.l, Math.floor(id / TURNS), id % TURNS), k = KINDS[kind];
+    const q = tops.indexOf(Math.min(...tops)), room = (side: number, r: number) => (r - 0.5) * Math.max(0, PILE.half - 0.01 - side);
+    slots.push({
+      x: (q & 1 ? 0.25 : -0.25) + room(k.w, hash(s.k, j, s.l + 31)), y: tops[q] + k.h / 2,
+      z: (q & 2 ? 0.25 : -0.25) + room(k.d, hash(j, s.k, s.l + 7)), kind, seed,
+    });
+    tops[q] += k.h;
+  }
+  return slots;
+}
+// Where a box is, g of the way from the chute's foot to its slot.
+export function fall(slot: Slot, g: number) {
+  const ease = 1 - (1 - g) * (1 - g), from = CHUTE.low + KINDS[slot.kind].h / 2;
+  return { x: -CAGE_OFF + (slot.x + CAGE_OFF) * ease, y: from + (slot.y - from) * g * g, z: slot.z * ease };
+}
+
+// A box for the load of a trailer: one that this door really sends.
+export function loadOf(door: number, i: number) {
+  const l = door % LOOPS.length;
+  for (let n = i * 7 + door; ; n++) {
+    const c = n * 31 % CARRIERS, turn = n % TURNS, p = parcel(l, c, turn);
+    if (p.chute >= 0) return { ...boxOf(l, c, turn), ...routeOf(p) };
+  }
+}

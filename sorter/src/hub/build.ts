@@ -11,6 +11,7 @@ import { buildParcels } from './parcels.ts';
 import { buildCages } from './cages.ts';
 import { buildDrops } from './drops.ts';
 import { buildVans, isGateBay } from './vans.ts';
+import { buildSigns } from './signs.ts';
 
 const HAZE = 0x1a2230;
 
@@ -38,3 +39,4 @@ buildParcels(scene);
 buildCages(scene);
 buildDrops(scene);
 buildVans(scene);
+buildSigns(scene);

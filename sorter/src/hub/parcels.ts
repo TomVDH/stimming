@@ -2,17 +2,16 @@
 // The paths repeat flow.ts; change both together.
 import { BufferAttribute, Color, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type BufferGeometry, type Scene } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { taped } from '../hall/surfaces.ts';
+import { mats } from '../hall/surfaces.ts';
 import { BOX } from '../hall/parts.ts';
 import { setLong } from './cages.ts';
 import { setVans } from './vans.ts';
 import {
-  AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAND, LAP, LOOP, LOOPS,
-  PERIOD, PITCH, REST, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, doorZ, hash, parcel,
+  AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAP, LOOP, LOOPS,
+  PERIOD, PITCH, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, doorZ, parcel,
 } from './flow.ts';
-
-// A box, before its own scale.
-const SIZE = { w: 0.52, h: 0.34 };
+import { CARTONS, boxOf, routeOf } from './goods.ts';
+import { bagShape, boxSkin, boxTag, cartonShape } from './labels.ts';
 
 export const clock = { uRun: { value: 0 } };
 export function setRun(run: number) {
@@ -26,7 +25,6 @@ const LOOP_GLSL = /* glsl */`
 uniform float uRun;
 vec3 pAt;
 mat2 pTurn;
-vec3 pScale;
 // The point d metres round a loop with its middle at cx.
 vec3 loopAt(float cx, float d, out float yaw) {
   float S = ${n(STRAIGHT)}, R = ${n(LOOP.r)}, A = ${n(ARC)};
@@ -45,7 +43,7 @@ mat2 turnBy(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
 const PARCEL_GLSL = /* glsl */`
 attribute vec4 aRide;
 attribute vec4 aFeed;
-attribute vec2 aOut;
+attribute float aOut;
 varying float vScan;
 // The scan plane of this box, while it rides the supply belt.
 float pScan;
@@ -55,8 +53,7 @@ void parcelPath() {
   float cx = aRide.x, ride = aRide.z, merge = aRide.w;
   float dA = ${n(LOOP.near)} - merge, sx = cx + ${n(LOOP.r + INDUCT.off)};
   float t = mod(uRun - aRide.y + ${n(AHEAD)}, ${n(PERIOD)}) - ${n(AHEAD)};
-  pScale = vec3(0.8 + 0.4 * aOut.y, 0.7 + 0.7 * fract(aOut.y * 7.0), 0.8 + 0.4 * fract(aOut.y * 13.0));
-  bool shown = ride >= 0.0;
+  bool shown = true;
   if (t < 0.0) {
     float b = -t;
     float supply = aFeed.z - (merge + ${n(INDUCT_Z)});
@@ -77,7 +74,7 @@ void parcelPath() {
   } else if (t <= ride) {
     pAt = loopAt(cx, dA + t, yaw);
   } else {
-    float u = t - ride, dk = dA + ride, none, side = sign(aOut.x);
+    float u = t - ride, dk = dA + ride, none, side = sign(aOut);
     float along = dk < ${n(STRAIGHT)} ? -1.0 : 1.0;
     vec3 c = loopAt(cx, dk, none);
     float k = min(1.0, u / ${n(CROSS)});
@@ -87,23 +84,18 @@ void parcelPath() {
       pAt.x = c.x + side * (${n(CHUTE.edge)} + ${n(CHUTE.run)} * f);
       pAt.y = Y - ${n(LOOP.y - CHUTE.low)} * f;
       float w = u - ${n(CROSS + SLIDE / SLIDE_SPEED)};
-      if (abs(aOut.x) > 1.5) {
+      if (abs(aOut) > 1.5) {
         // A drop chute: fall to the belt, then ride it.
         float g = clamp(w / ${n(TAKE.fall)}, 0.0, 1.0);
         pAt.x += side * ${n(TAKE.off)} * (1.0 - (1.0 - g) * (1.0 - g));
         pAt.y -= ${n(CHUTE.low - TAKE.y)} * g * g;
         pAt.z += along * max(0.0, w - ${n(TAKE.fall)});
         if (along * (pAt.z - ${n(TAKE_HIDE)}) > 0.0) shown = false;
-      } else {
-        float g = clamp(w / ${n(LAND)}, 0.0, 1.0);
-        pAt.x += side * 0.6 * g;
-        pAt.y -= 0.5 * g * g;
-        if (w > ${n(LAND + REST)}) shown = false;
-      }
+      } else if (w > 0.0) shown = false;
     }
   }
-  yaw += aOut.y * 0.5 - 0.25;
-  pAt.y += ${n(SIZE.h / 2)} * pScale.y;
+  yaw += vTag.w * 0.5 - 0.25;
+  pAt.y += vHalf.y;
   if (!shown) pAt.y = -100.0;
   pTurn = turnBy(yaw);
 }
@@ -113,7 +105,6 @@ attribute vec2 aCar;
 void parcelPath() {
   float yaw;
   pAt = loopAt(aCar.x, aCar.y + uRun, yaw);
-  pScale = vec3(1.0);
   pTurn = turnBy(yaw);
 }
 `;
@@ -126,7 +117,7 @@ function onPath(mat: MeshStandardMaterial, glsl: string, key: string, scan = fal
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${LOOP_GLSL}${glsl}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nparcelPath();\nobjectNormal.xz = pTurn * objectNormal.xz;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed *= pScale;\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;${scan ? '\nvScan = transformed.z - pScan;' : ''}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;${scan ? '\nvScan = transformed.z - pScan;' : ''}`);
     if (!scan) return;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vScan;')
@@ -163,23 +154,32 @@ function carrierShape(): BufferGeometry {
 }
 
 export function buildParcels(scene: Scene) {
-  const ride: number[] = [], feed: number[] = [], out: number[] = [];
+  // Cartons in one mesh, mailers in the other.
+  const sets = [0, 1].map(() => ({ ride: [] as number[], feed: [] as number[], out: [] as number[], tag: [] as number[] }));
   LOOPS.forEach((cx, l) => {
     for (let c = 0; c < CARRIERS; c++) for (let turn = 0; turn < TURNS; turn++) {
-      const p = parcel(l, c, turn), f = FEED[l];
-      ride.push(cx, ((p.start % PERIOD) + PERIOD) % PERIOD, p.chute < 0 ? -1 : p.ride, LOOP.near - INDUCT.d[p.line]);
+      const p = parcel(l, c, turn), f = FEED[l], { kind, seed } = boxOf(l, c, turn);
+      if (p.chute < 0) continue;
+      const { ride, feed, out, tag } = sets[kind < CARTONS ? 0 : 1], chute = CHUTES[l][p.chute];
+      ride.push(cx, ((p.start % PERIOD) + PERIOD) % PERIOD, p.ride, LOOP.near - INDUCT.d[p.line]);
       feed.push(f.x, f.y, f.turn, doorZ(p.door));
       // Two marks a drop chute.
-      out.push(p.chute < 0 ? 1 : CHUTES[l][p.chute].out * (CHUTES[l][p.chute].drop ? 2 : 1), hash(c, l + 11, turn));
+      out.push(chute.out * (chute.drop ? 2 : 1));
+      tag.push(...boxTag(routeOf(p), kind, seed));
     }
   });
-  const geo = BOX.clone().scale(SIZE.w, SIZE.h, SIZE.w);
-  geo.setAttribute('aRide', new InstancedBufferAttribute(new Float32Array(ride), 4));
-  geo.setAttribute('aFeed', new InstancedBufferAttribute(new Float32Array(feed), 4));
-  geo.setAttribute('aOut', new InstancedBufferAttribute(new Float32Array(out), 2));
-  const boxes = new InstancedMesh(geo, onPath(new MeshStandardMaterial({ map: taped('#b98d5e'), roughness: 0.84 }), PARCEL_GLSL, 'hub-parcel', true), out.length / 2);
-  boxes.frustumCulled = false;
-  boxes.receiveShadow = true;
+  sets.forEach(({ ride, feed, out, tag }, bag) => {
+    const geo = bag ? bagShape() : cartonShape();
+    geo.setAttribute('aRide', new InstancedBufferAttribute(new Float32Array(ride), 4));
+    geo.setAttribute('aFeed', new InstancedBufferAttribute(new Float32Array(feed), 4));
+    geo.setAttribute('aOut', new InstancedBufferAttribute(new Float32Array(out), 1));
+    geo.setAttribute('aBox', new InstancedBufferAttribute(new Float32Array(tag), 2));
+    const skin = new MeshStandardMaterial({ map: bag ? null : mats.card.map });
+    const boxes = new InstancedMesh(geo, boxSkin(onPath(skin, PARCEL_GLSL, 'hub-parcel', true), bag > 0), out.length);
+    boxes.frustumCulled = false;
+    boxes.receiveShadow = true;
+    scene.add(boxes);
+  });
 
   const car: number[] = [];
   for (const cx of LOOPS) for (let c = 0; c < CARRIERS; c++) car.push(cx, c * PITCH);
@@ -188,5 +188,5 @@ export function buildParcels(scene: Scene) {
   const carriers = new InstancedMesh(deck, onPath(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.25 }), CARRIER_GLSL, 'hub-carrier'), car.length / 2);
   carriers.frustumCulled = false;
   carriers.receiveShadow = true;
-  scene.add(boxes, carriers);
+  scene.add(carriers);
 }

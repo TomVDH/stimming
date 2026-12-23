@@ -2,11 +2,13 @@
 // The paths repeat yard.ts (wayIn, wayOut, bodyAt, tugAt) and bays.ts (wayLoad); change both together.
 import { BufferAttribute, Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type BufferGeometry, type Scene } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { taped } from '../hall/surfaces.ts';
+import { mats } from '../hall/surfaces.ts';
 import { BOX, copies } from '../hall/parts.ts';
-import { CHUTES, PERIOD, hash } from './flow.ts';
-import { IDLE, LANE, SHUFFLE, SIDE, STATIONS, YARD, stockAt, type Station } from './yard.ts';
+import { CHUTE, CHUTES, LAND, PERIOD } from './flow.ts';
+import { CAGE_OFF, IDLE, LANE, SHUFFLE, SIDE, STATIONS, YARD, stockAt, type Station } from './yard.ts';
 import { BAY, LOAD_SPEED, SEAT, VAN, bayZ } from './bays.ts';
+import { CARTONS, ROUTES, pile } from './goods.ts';
+import { CARD, bagShape, boardSkin, boxSkin, boxTag, cardShape, cartonShape } from './labels.ts';
 
 // The longest cycle, in periods: one clock for each length.
 const CLOCKS = 12;
@@ -126,20 +128,38 @@ void tugPath() {
   }
 }
 `;
+// The fall of a box from the chute's foot to its slot; goods.ts has the same path.
+const FALL_GLSL = /* glsl */`
+attribute vec3 aSlot;
+float gFall;
+mat2 gSkew;
+void stockPath() {
+  float age = bodyPath() - aRole.y + ${n(LAND)};
+  if (age < 0.0) gShown = false;
+  gFall = clamp(age / ${n(LAND)}, 0.0, 1.0);
+  // The box keeps the turn that it had on the belt, then lies square.
+  float a = (vTag.w * 0.5 - 0.25) * (1.0 - gFall);
+  gSkew = mat2(cos(a), -sin(a), sin(a), cos(a)) * aSt3.w;
+}
+vec3 fallAt() {
+  float ease = 1.0 - (1.0 - gFall) * (1.0 - gFall);
+  return vec3(mix(${n(-CAGE_OFF)}, aSlot.x, ease), mix(${n(CHUTE.low)} + vHalf.y, aSlot.y, gFall * gFall), aSlot.z * ease);
+}
+`;
 // What a copy is: a cage body, one box of its stock, or a tugger.
 const MOVE = {
-  cage: 'bodyPath();',
-  stock: 'if (bodyPath() < aRole.y) gShown = false;',
-  tug: 'tugPath();',
+  cage: { more: '', path: 'bodyPath();', place: '' },
+  stock: { more: FALL_GLSL, path: 'stockPath();\nobjectNormal.xz = gSkew * objectNormal.xz;', place: '\ntransformed.xz = gSkew * transformed.xz;\ntransformed += fallAt();' },
+  tug: { more: '', path: 'tugPath();', place: '' },
 };
 function onWay(mat: MeshStandardMaterial, kind: keyof typeof MOVE) {
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, long);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${WAY_GLSL}`)
+      .replace('#include <common>', `#include <common>\n${WAY_GLSL}${MOVE[kind].more}`)
       // A cage turns its open side to its chute.
-      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${MOVE[kind]}\nmat2 gTurn = mat2(cos(gYaw), -sin(gYaw), sin(gYaw), cos(gYaw));\nobjectNormal.xz = gTurn * objectNormal.xz * aSt3.w;`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz *= aSt3.w;\ntransformed.xz = gTurn * transformed.xz + gAt;\ntransformed.y += gUp;\nif (!gShown) transformed.y -= 100.0;');
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${MOVE[kind].path}\nmat2 gTurn = mat2(cos(gYaw), -sin(gYaw), sin(gYaw), cos(gYaw));\nobjectNormal.xz = gTurn * objectNormal.xz * aSt3.w;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${MOVE[kind].place}\ntransformed.xz *= aSt3.w;\ntransformed.xz = gTurn * transformed.xz + gAt;\ntransformed.y += gUp;\nif (!gShown) transformed.y -= 100.0;`);
   };
   mat.customProgramCacheKey = () => `hub-way-${kind}`;
   return mat;
@@ -183,12 +203,14 @@ function station(s: Station, into: number[][]) {
   into[2].push(bayZ(s.bay), s.t0, s.m, CHUTES[s.l][s.k].out);
   into[3].push(s.lead, s.outLen, s.depart, s.hide);
 }
-function copiesOf(geo: BufferGeometry, mat: MeshStandardMaterial, kind: keyof typeof MOVE, fill: (st: number[][], role: number[], extra: number[]) => void) {
-  const st: number[][] = [[], [], [], []], role: number[] = [], extra: number[] = [];
-  fill(st, role, extra);
+// The fill adds one entry a copy to each list; more holds attributes of its own.
+type More = Record<string, { size: number, list: number[] }>;
+function copiesOf(geo: BufferGeometry, mat: MeshStandardMaterial, kind: keyof typeof MOVE, fill: (st: number[][], role: number[]) => void, more: More = {}) {
+  const st: number[][] = [[], [], [], []], role: number[] = [];
+  fill(st, role);
   st.forEach((a, i) => geo.setAttribute(`aSt${i + 1}`, new InstancedBufferAttribute(new Float32Array(a), 4)));
   geo.setAttribute('aRole', new InstancedBufferAttribute(new Float32Array(role), 4));
-  if (extra.length) geo.setAttribute('aSlot', new InstancedBufferAttribute(new Float32Array(extra), 3));
+  for (const [name, { size, list }] of Object.entries(more)) geo.setAttribute(name, new InstancedBufferAttribute(new Float32Array(list), size));
   const mesh = new InstancedMesh(geo, onWay(mat, kind), role.length / 4);
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
@@ -205,27 +227,29 @@ export function buildCages(scene: Scene) {
   const tugs = copiesOf(tugShape(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 }), 'tug', (st, role) => {
     for (const s of STATIONS) { station(s, st); role.push(0, 0, 0, 0); }
   });
-  // The stock: each box shows from the moment its parcel lands.
-  const box = BOX.clone().scale(0.48, 0.32, 0.48);
-  const card = new MeshStandardMaterial({ map: taped('#b98d5e'), roughness: 0.84 });
-  const stock = copiesOf(box, card, 'stock', (st, role, slot) => {
-    STATIONS.forEach((s, i) => {
-      for (let b = 0; b < 2; b++) for (let j = 0; j < s.m * s.n; j++) {
-        station(s, st);
-        role.push(b, stockAt(s, j), j, 0);
-        const layer = Math.floor(j / 4), q = j % 4, r = hash(i, j, b + 31);
-        slot.push((q % 2 ? 0.26 : -0.26) + (r - 0.5) * 0.05, 0.39 + layer * 0.33, (q < 2 ? -0.26 : 0.26) + (hash(j, i, 7) - 0.5) * 0.05);
-      }
-    });
-  });
-  // The slot offset is added before the copy moves.
-  const base = stock.material.onBeforeCompile;
-  stock.material.onBeforeCompile = (shader, renderer) => {
-    base.call(stock.material, shader, renderer);
-    shader.vertexShader = shader.vertexShader
-      .replace('attribute vec4 aRole;', 'attribute vec4 aRole;\nattribute vec3 aSlot;')
-      .replace('transformed.xz = gTurn * transformed.xz + gAt;', 'transformed += aSlot;\ntransformed.xz = gTurn * transformed.xz + gAt;');
-  };
-  scene.add(cages, tugs, stock);
+  // The cards of a cage show the code of its chute.
+  const code: number[] = [];
+  const cards = copiesOf(cardShape(), new MeshStandardMaterial({ color: 0x14171b, roughness: 0.5 }), 'cage', (st, role) => {
+    for (const s of STATIONS) for (let b = 0; b < 2; b++) { station(s, st); role.push(b, 0, 0, 0); code.push(ROUTES[s.l][s.k].code, ROUTES[s.l][s.k].band); }
+  }, { aCode: { size: 2, list: code } });
+  boardSkin(cards.material, 6, CARD);
+  scene.add(cages, tugs, cards);
+  // The stock: each box takes over from its parcel at the chute's foot.
+  for (const bag of [false, true]) {
+    const slot: number[] = [], tag: number[] = [];
+    const stock = copiesOf(bag ? bagShape() : cartonShape(), new MeshStandardMaterial({ map: bag ? null : mats.card.map }), 'stock', (st, role) => {
+      for (const s of STATIONS) pile(s).forEach((at, j) => {
+        if (at.kind < CARTONS === bag) return;
+        for (let b = 0; b < 2; b++) {
+          station(s, st);
+          role.push(b, stockAt(s, j), 0, 0);
+          slot.push(at.x, at.y, at.z);
+          tag.push(...boxTag(ROUTES[s.l][s.k], at.kind, at.seed));
+        }
+      });
+    }, { aSlot: { size: 3, list: slot }, aBox: { size: 2, list: tag } });
+    boxSkin(stock.material, bag);
+    scene.add(stock);
+  }
   copies(scene, cageShape(), still, IDLE.map(s => ({ x: s.x, y: 0, z: s.z, ry: s.out > 0 ? 0 : Math.PI })));
 }

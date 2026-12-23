@@ -105,18 +105,17 @@ export const TURNS = 2;
 export const PERIOD = TURNS * LAP;
 // The longest feed chain a box may have ahead of its carrier.
 export const AHEAD = 520;
-// The chute: cross the carrier, slide, land, rest, then hide.
+// The chute: cross the carrier, slide, then fall into the cage.
 export const CROSS = 1;
 export const CARRY = 0.5;
 export const SLIDE = Math.hypot(CHUTE.run, LOOP.y - CHUTE.low);
 export const SLIDE_SPEED = 1.5;
+// The fall from the chute's foot to a slot in the cage; goods.ts has its path.
 export const LAND = 0.6;
-// A landed box hands over to the cage's own stock at once.
-export const REST = 0;
 // The metres from the chute's mouth to rest in the cage.
 export const DROP = CROSS + SLIDE / SLIDE_SPEED + LAND;
 // The longest time a box shows after its chute's mouth.
-export const AFTER = Math.max(DROP + REST, CROSS + SLIDE / SLIDE_SPEED + TAKE.fall + TAKE.count * CHUTE.gap + TAKE.tail + 2);
+export const AFTER = Math.max(DROP, CROSS + SLIDE / SLIDE_SPEED + TAKE.fall + TAKE.count * CHUTE.gap + TAKE.tail + 2);
 
 export interface Parcel {
   l: number, c: number, turn: number,
@@ -132,7 +131,8 @@ export function parcel(l: number, c: number, turn: number): Parcel {
     : hash(turn + 13, c, l + 6) < HAUL ? DROPS[Math.floor(pick * DROPS.length)] : Math.floor(pick * list.length);
   const door = l + 3 * Math.floor(hash(turn + 9, l + 4, c) * (DOORS / 3));
   const start = INDUCT.d[line] - c * PITCH + turn * LAP;
-  const ride = chute < 0 ? 0 : list[chute].d - INDUCT.d[line];
+  // The box leaves early, since it still drifts with its carrier.
+  const ride = chute < 0 ? 0 : list[chute].d - CARRY - INDUCT.d[line];
   return { l, c, turn, line, chute, door, start, ride };
 }
 
@@ -183,7 +183,7 @@ function leave(p: Parcel, u: number, out: Spot): Spot {
   const c = CHUTES[p.l][p.chute];
   out.shown = true; out.yaw = 0;
   const k = Math.min(1, u / CROSS);
-  out.z = c.z + c.along * CARRY * (1 - (1 - k) * (1 - k));
+  out.z = c.z - c.along * CARRY * (1 - k) * (1 - k);
   out.x = c.x + c.out * CHUTE.edge * k;
   out.y = LOOP.y;
   if (u <= CROSS) return out;
@@ -201,10 +201,8 @@ function leave(p: Parcel, u: number, out: Spot): Spot {
     if (c.along * (out.z - TAKE_HIDE) > 0) out.shown = false;
     return out;
   }
-  const g = Math.min(1, w / LAND);
-  out.x += c.out * 0.6 * g;
-  out.y -= 0.5 * g * g;
-  if (w > LAND + REST) out.shown = false;
+  // The cage's own stock takes over here.
+  if (w > 1e-6) out.shown = false;
   return out;
 }
 

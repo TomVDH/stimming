@@ -1,10 +1,11 @@
 // The inbound docks: wall openings, trailers, doors, booms, collectors and inclines.
-import { MeshBasicMaterial, MeshStandardMaterial, type Scene } from 'three';
+import { InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, type Scene } from 'three';
 import { rnd } from '../scene/tex.ts';
-import { BOX, copies, type Copy } from '../hall/parts.ts';
+import { BOX, copies, setCopy, type Copy } from '../hall/parts.ts';
 import { mats } from '../hall/surfaces.ts';
-import { KRAFT } from '../hall/lanes.ts';
 import { DOCK_X, DOORS, FEED, HALL, INCLINE, LOOP, doorZ } from './flow.ts';
+import { CARTONS, KINDS, loadOf } from './goods.ts';
+import { bagShape, boxSkin, boxTag, cartonShape } from './labels.ts';
 
 // The opening in the wall, and the trailer behind it.
 const GAP = { w: 3, h: 3.2 };
@@ -32,9 +33,10 @@ const signal = new MeshBasicMaterial({ color: 0x3fae6a });
 
 export function buildDocks(scene: Scene) {
   const both = { cast: true };
-  const wall: Copy[] = [], seals: Copy[] = [], tracks: Copy[] = [], leaves: Copy[] = [], boards: Copy[] = [], lamps: Copy[] = [];
+  const wall: Copy[] = [], seals: Copy[] = [], tracks: Copy[] = [], leaves: Copy[] = [], lamps: Copy[] = [];
   const plates: Copy[] = [], edges: Copy[] = [], bollards: Copy[] = [];
-  const beds: Copy[] = [], sides: Copy[] = [], roofs: Copy[] = [], stock: Copy[] = [];
+  const beds: Copy[] = [], sides: Copy[] = [], roofs: Copy[] = [];
+  const load: (Copy & { box: ReturnType<typeof loadOf>, bag: boolean })[] = [];
   const belts: Copy[] = [], bodies: Copy[] = [], guards: Copy[] = [], legs: Copy[] = [], feet: Copy[] = [], drives: Copy[] = [], grips: Copy[] = [];
 
   for (let k = 0; k < DOORS; k++) {
@@ -50,7 +52,6 @@ export function buildDocks(scene: Scene) {
     // The door is up: its leaf hangs over the opening, in two tracks.
     for (const e of [-1, 1]) tracks.push({ x: -HALL.x + 0.12, y: 3.4, z: z + e * (GAP.w / 2 + 0.12), sx: 0.1, sy: 6.8, sz: 0.1 });
     leaves.push({ x: -HALL.x + 0.1, y: GAP.h + 1.7, z, sx: 0.08, sy: 3.3, sz: GAP.w + 0.1 });
-    boards.push({ x: -HALL.x + 0.1, y: 7.6, z, sx: 0.08, sy: 0.9, sz: 1.8 });
     lamps.push({ x: -HALL.x + 0.14, y: 3.7, z: z + GAP.w / 2 + 0.5, sx: 0.08, sy: 0.22, sz: 0.22 });
     // The dock plate, its warning edge and two bollards.
     plates.push({ x: -HALL.x + 1.1, y: 0.02, z, sx: 2.2, sy: 0.04, sz: 2.3 });
@@ -65,10 +66,11 @@ export function buildDocks(scene: Scene) {
     roofs.push({ x: mid, y: VAN.h, z, sx: VAN.long, sy: 0.05, sz: VAN.w });
     // The load still to come: a ragged wall of boxes past the boom.
     for (let row = 0; row < 3; row++) for (let n = 0; n < 4; n++) {
-      const high = 1 + Math.floor(rnd() * (4 - row * 0.5));
-      for (let i = 0; i < high; i++) {
-        const s = 0.5 + rnd() * 0.1;
-        stock.push({ x: DOCK_X - 0.9 - row * 0.62, y: 0.26 + i * 0.5, z: z + (n - 1.5) * 0.6 + (rnd() - 0.5) * 0.06, sx: 0.56, sy: 0.48, sz: s, ry: (rnd() - 0.5) * 0.12, color: KRAFT[Math.floor(rnd() * 3)] });
+      const high = 0.5 + rnd() * (1.7 - row * 0.3);
+      for (let y = 0; y < high;) {
+        const box = loadOf(k, load.length), size = KINDS[box.kind], bag = box.kind >= CARTONS;
+        load.push({ x: DOCK_X - 0.9 - row * 0.62, y: y + size.h / 2, z: z + (n - 1.5) * 0.6 + (rnd() - 0.5) * 0.08, ry: Math.PI / 2 + (rnd() - 0.5) * 0.2, box, bag });
+        y += size.h;
       }
     }
 
@@ -114,7 +116,6 @@ export function buildDocks(scene: Scene) {
   copies(scene, BOX, seal, seals);
   copies(scene, BOX, mats.steel, tracks);
   copies(scene, BOX, mats.sheet, leaves);
-  copies(scene, BOX, mats.dark, boards);
   copies(scene, BOX, signal, lamps);
   copies(scene, BOX, mats.spur, plates);
   copies(scene, BOX, mats.hazard, edges);
@@ -122,7 +123,15 @@ export function buildDocks(scene: Scene) {
   copies(scene, BOX, planks, beds);
   copies(scene, BOX, liner, sides);
   copies(scene, BOX, skin, roofs);
-  copies(scene, BOX, mats.card, stock);
+  for (const bag of [false, true]) {
+    const list = load.filter(k => k.bag === bag), geo = bag ? bagShape() : cartonShape();
+    geo.setAttribute('aBox', new InstancedBufferAttribute(new Float32Array(list.flatMap(k => boxTag(k.box, k.box.kind, k.box.seed))), 2));
+    const mesh = new InstancedMesh(geo, boxSkin(new MeshStandardMaterial({ map: bag ? null : mats.card.map }), bag), list.length);
+    list.forEach((k, i) => setCopy(mesh, i, k));
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
   copies(scene, BOX, rubber, belts);
   copies(scene, BOX, cream, bodies, both);
   copies(scene, BOX, mats.steel, guards);

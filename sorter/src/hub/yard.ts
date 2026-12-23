@@ -33,6 +33,8 @@ export interface Station {
   dI: number, dO: number, inLen: number, outLen: number,
   // Arrivals a period, periods a cycle, the swap instant, and each arrival after it.
   n: number, m: number, cycle: number, t0: number, offsets: number[],
+  // The box of each arrival: its carrier times TURNS, plus its turn.
+  boxes: number[],
   // Run metres: a cage waits, the whole swap, the lead of an empty cage, the lift of a full one.
   waitA: number, waitB: number, swap: number, lead: number, lift: number,
   // The run metres its swap may move, and the body's age when it loads and when its van is shut.
@@ -60,7 +62,8 @@ function timeSwap(s: Station, turn: number) {
   s.t0 += move;
   const w = wait(s.t0);
   s.depart = s.cycle + s.outLen + w; s.hide = s.depart + ride;
-  s.offsets = s.offsets.map(t => mod(t - s.t0, PERIOD)).sort((a, b) => a - b);
+  const order = s.offsets.map((t, i) => ({ t: mod(t - s.t0, PERIOD), box: s.boxes[i] })).sort((a, b) => a.t - b.t);
+  s.offsets = order.map(o => o.t); s.boxes = order.map(o => o.box);
   // The cage takes its turn among the cages of its lane.
   const round = Math.round((s.t0 + s.outLen + w - load) / PERIOD);
   s.t0 = mod(s.t0, PERIOD) + PERIOD * mod(turn - round + Math.floor(s.t0 / PERIOD), s.m);
@@ -68,10 +71,10 @@ function timeSwap(s: Station, turn: number) {
 
 function stations(): Station[] {
   // When each box comes to rest, by chute.
-  const lands: number[][][] = CHUTES.map(list => list.map(() => []));
+  const lands: { t: number, box: number }[][][] = CHUTES.map(list => list.map(() => []));
   for (let l = 0; l < LOOPS.length; l++) for (let c = 0; c < CARRIERS; c++) for (let turn = 0; turn < TURNS; turn++) {
     const p = parcel(l, c, turn);
-    if (p.chute >= 0) lands[l][p.chute].push((((p.start + p.ride + DROP) % PERIOD) + PERIOD) % PERIOD);
+    if (p.chute >= 0) lands[l][p.chute].push({ t: mod(p.start + p.ride + DROP, PERIOD), box: c * TURNS + turn });
   }
   const list: Station[] = [];
   CHUTES.forEach((chutes, l) => chutes.forEach((c, k) => {
@@ -84,7 +87,7 @@ function stations(): Station[] {
     const ze = Math.max(-284, Math.min(8, z));
     const waitA = (SIDE + dI) + (dO + SIDE) + SHUFFLE, waitB = SHUFFLE + (SIDE + dI) + (dO + SIDE);
     const swap = 2 * (SIDE + dI) + (dO + SIDE) + SHUFFLE;
-    const times = lands[l][k].sort((a, b) => a - b), n = times.length;
+    const landed = lands[l][k].sort((a, b) => a.t - b.t), times = landed.map(a => a.t), n = times.length;
     if (!n) { IDLE.push({ x, z, out: c.out }); return; }
     const m = Math.max(2, Math.round(FILL / n)), cycle = m * PERIOD;
     // The swap sits in the longest quiet gap of the chute.
@@ -92,7 +95,7 @@ function stations(): Station[] {
     times.forEach((t, i) => { const gap = (times[(i + 1) % n] - t + PERIOD) % PERIOD || PERIOD; if (gap > wide) { wide = gap; best = i; } });
     const t0 = (times[best] + swap + 2) % PERIOD;
     list.push({
-      l, k, x, z, l1, l2, zin, zout, ze, zs: 0, bay: 0, lane: 0, dI, dO, inLen: 0, outLen: 0, n, m, cycle, t0, offsets: times,
+      l, k, x, z, l1, l2, zin, zout, ze, zs: 0, bay: 0, lane: 0, dI, dO, inLen: 0, outLen: 0, n, m, cycle, t0, offsets: times, boxes: landed.map(a => a.box),
       waitA, waitB, swap, lead: 0, lift: cycle - (SIDE + dI) - (dO + SIDE) - SHUFFLE, room: wide - swap - 6, depart: 0, hide: 0,
     });
   }));

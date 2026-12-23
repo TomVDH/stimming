@@ -11,6 +11,7 @@ import {
 import {
   BAY, LOAD_AT, QUEUES, V, VAN, laneZ, loaderAt, vanAge, vanAt, vanPose, way,
 } from '../sorter/src/hub/bays.ts';
+import { HAUL_BAND, KINDS, PILE, ROUTES, bayRoute, boxOf, dockRoute, fall, pile, read, routeOf } from '../sorter/src/hub/goods.ts';
 
 const all = [];
 for (let l = 0; l < LOOPS.length; l++) for (let c = 0; c < CARRIERS; c++) for (let t = 0; t < TURNS; t++) all.push(parcel(l, c, t));
@@ -93,7 +94,7 @@ test('a box ends at the foot of its own chute', () => {
     const c = CHUTES[p.l][p.chute];
     const s = place(p, p.start + p.ride + CROSS + SLIDE / SLIDE_SPEED, spot());
     assert.ok(Math.abs(s.x - (c.x + c.out * (CHUTE.edge + CHUTE.run))) < 1e-6);
-    assert.ok(Math.abs(s.y - CHUTE.low) < 1e-6 && Math.abs(s.z - c.z) <= 0.5 + 1e-9);
+    assert.ok(Math.abs(s.y - CHUTE.low) < 1e-6 && Math.abs(s.z - c.z) < 1e-6);
     assert.equal(place(p, p.start + p.ride + AFTER + 0.1, spot()).shown, false);
   }
 });
@@ -314,4 +315,69 @@ test('no bay takes more cages than its van holds, and most vans leave full', () 
   assert.ok(sent / (BAY.count * BAY.lanes) > 0.85);
   assert.ok(STATIONS.every(s => s.m * s.n <= 16 && s.m * s.n >= FILL / 2));
   assert.equal(STATIONS.length + IDLE.length, CHUTES.flat().filter(c => !c.drop).length);
+});
+
+test('a box carries the code of its own chute', () => {
+  for (const p of all.filter(q => q.chute >= 0)) {
+    const { code, band } = routeOf(p), text = read(code);
+    assert.match(text, /^[A-Z]\d\d-\d\d$/);
+    if (CHUTES[p.l][p.chute].drop) { assert.equal(text.slice(0, 3), `X0${p.l + 1}`); assert.equal(band, HAUL_BAND); }
+  }
+});
+
+test('each chute has its own code, and its cage goes to the bay of that code', () => {
+  const codes = ROUTES.flat().filter(r => r.code).map(r => r.code);
+  assert.equal(new Set(codes).size, codes.length, 'two chutes share a code');
+  assert.equal(codes.length, STATIONS.length + 3 * TAKE.count);
+  for (const s of STATIONS) {
+    const chute = ROUTES[s.l][s.k], bay = bayRoute(s.bay);
+    assert.equal(read(chute.code).slice(0, 3), read(bay.code));
+    assert.equal(chute.band, bay.band);
+  }
+  assert.equal(read(dockRoute(6).code), 'D07');
+});
+
+test('the six kinds of box come in their shares', () => {
+  const count = KINDS.map(() => 0);
+  for (const p of all) count[boxOf(p.l, p.c, p.turn).kind]++;
+  assert.ok(Math.abs(KINDS.reduce((sum, k) => sum + k.share, 0) - 1) < 1e-9);
+  KINDS.forEach((k, i) => assert.ok(Math.abs(count[i] / all.length - k.share) < 0.03, `kind ${i} has ${count[i]}`));
+});
+
+test('a cage holds the same boxes that came down its chute', () => {
+  for (const s of STATIONS) {
+    const sent = all.filter(p => p.l === s.l && p.chute === s.k);
+    for (const p of sent) {
+      const i = s.boxes.indexOf(p.c * 2 + p.turn), late = (s.t0 + s.offsets[i] - p.start - p.ride - DROP) / PERIOD;
+      assert.ok(Math.abs(late - Math.round(late)) < 1e-6, 'the box lands at another time');
+    }
+    assert.equal(sent.length, s.boxes.length);
+  }
+});
+
+test('no two boxes in a cage overlap, and the pile stays inside its rails', () => {
+  let high = 0;
+  for (const s of STATIONS) {
+    const slots = pile(s), size = slots.map(t => KINDS[t.kind]);
+    slots.forEach((a, i) => {
+      assert.ok(Math.abs(a.x) + size[i].w / 2 <= PILE.half + 1e-9 && Math.abs(a.z) + size[i].d / 2 <= PILE.half + 1e-9, 'a box sticks out');
+      high = Math.max(high, a.y + size[i].h / 2);
+      for (let j = 0; j < i; j++) {
+        const b = slots[j];
+        const apart = Math.max(Math.abs(a.x - b.x) - (size[i].w + size[j].w) / 2, Math.abs(a.y - b.y) - (size[i].h + size[j].h) / 2, Math.abs(a.z - b.z) - (size[i].d + size[j].d) / 2);
+        assert.ok(apart > -1e-9, 'two boxes overlap');
+      }
+    });
+  }
+  assert.ok(high <= PILE.top, `a pile is ${high.toFixed(2)} m high`);
+});
+
+test('a box falls from the foot of its chute into its slot', () => {
+  const s = STATIONS[40], c = CHUTES[s.l][s.k];
+  for (const slot of pile(s)) {
+    const a = fall(slot, 0), b = fall(slot, 1);
+    assert.ok(Math.abs(s.x + c.out * a.x - (c.x + c.out * (CHUTE.edge + CHUTE.run))) < 1e-9);
+    assert.ok(Math.abs(a.y - KINDS[slot.kind].h / 2 - CHUTE.low) < 1e-9 && Math.abs(a.z) < 1e-9);
+    assert.ok(Math.abs(b.x - slot.x) + Math.abs(b.y - slot.y) + Math.abs(b.z - slot.z) < 1e-9);
+  }
 });

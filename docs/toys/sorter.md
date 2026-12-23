@@ -181,11 +181,15 @@ Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become r
 | Chutes and cages | 466 chutes a loop, each a slide with cheeks. 456 end in a cage. A cage shows one box for each parcel that lands in it. | Built, plain materials |
 | Line-haul drops | Ten chutes a loop drop into a trench. A takeaway belt carries the boxes under the floor. About 22% of boxes go here. | Built, plain materials |
 | Tuggers and staging | A tugger brings an empty cage from the row of empties, swaps it in a quiet gap of the chute, and parks the full cage in a staging lane of its van's bay. A chute that gets no box keeps one empty cage. | Built, plain materials |
+| Boxes and codes | Four cartons, a grey and a white mailer. A thermal label shows the route code, bars and one zone colour. The same code is on the chute's board, the cage's cards and the bay's board. | Built, plain materials |
 | Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built, plain materials |
 
-- `src/hub/flow.ts`, `yard.ts` and `bays.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`.
+- `src/hub/flow.ts`, `yard.ts`, `bays.ts` and `goods.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`.
 - `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
 - The CPU sets the vans and the loaders from `bays.ts` each frame.
+- A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and a muted colour. `X01-07` is line haul from loop 1, `D07` is a dock door, `---` is a chute with no box. All codes are made up.
+- A box keeps its kind, seed and code from the trailer to the van. Its fall into the cage is in `src/hub/goods.ts` and repeats in `src/hub/cages.ts`. Change both together.
+- Labels and boards draw from one glyph atlas in Iosevka Term Slab ExtraBold (800).
 - One clock drives all: the metres a carrier has moved. Every belt runs at carrier speed.
 - A box lives for two laps: dock, collector, incline, transfer, supply, induction, carrier, chute, cage. The cage then takes its stock to a van.
 - The hub takes the building, the roof, the materials and the view logic from `src/hall/`.
@@ -195,6 +199,9 @@ Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become r
 | `src/hub/flow.ts` | Pure layout and timetable of the boxes |
 | `src/hub/yard.ts` | Pure timetable of cages and tuggers; picks each cage's bay |
 | `src/hub/bays.ts` | Pure layout and timetable of vans, bays and loaders |
+| `src/hub/goods.ts` | Pure: kinds of box, route codes, the pile in a cage |
+| `src/hub/labels.ts` | Glyph atlas, label and board shaders, box shapes |
+| `src/hub/signs.ts` | Boards at chutes, bays and dock doors |
 | `src/hub/parcels.ts` | GPU boxes and carriers |
 | `src/hub/track.ts` | Floor and paint, tracks, chutes, the row of empties |
 | `src/hub/cages.ts` | GPU cages, their stock and the tuggers |
