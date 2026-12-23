@@ -30,7 +30,7 @@ export function plot(x0, x1, y0, y1, xs, ys, { l, r, t, b } = BOX) {
   return { X, Y, grid, line: (f, cls, n = 96) => path(many(n + 1, i => { const x = x0 + (x1 - x0) * i / n; return [X(x), Y(f(x))]; }), cls) };
 }
 /** Letters at the right end of their lines, at least ten units apart. */
-function ends(list) {
+export function ends(list) {
   const e = list.sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < e.length; i++) e[i][0] = Math.max(e[i][0], e[i - 1][0] + 10);
   const over = Math.max(0, e.at(-1)[0] - BOX.b);
@@ -122,7 +122,7 @@ const lateral = {
   },
 };
 /** A part of the drawing with its name, and the knob that a click goes to. */
-const part = (k, name, on, x, y, at, inside = '') => `<g data-go="${k}" tabindex="0" role="button" aria-label="${name}${on ? '' : ', off'}"${on ? '' : ' class="off"'}>${inside}<rect x="${n1(x - (at === 'end' ? 96 : at === 'middle' ? 48 : 0))}" y="${n1(y - 12)}" width="96" height="17" fill="transparent"/>${text(x, y, name, at)}</g>`;
+export const part = (k, name, on, x, y, at, inside = '') => `<g data-go="${k}" tabindex="0" role="button" aria-label="${name}${on ? '' : ', off'}"${on ? '' : ' class="off"'}>${inside}<rect x="${n1(x - (at === 'end' ? 96 : at === 'middle' ? 48 : 0))}" y="${n1(y - 12)}" width="96" height="17" fill="transparent"/>${text(x, y, name, at)}</g>`;
 const flare = {
   name: 'Flare geometry', h: 200, parts: true, tip: 'The parts of the flare of one light, upper left. Ghosts lie on the line through the frame centre. Click a name to go to its control.',
   draw: v => {

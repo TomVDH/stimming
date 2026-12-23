@@ -1,10 +1,11 @@
 // The tower as a slot grid, and the planner that brings one pallet to the exit.
-// Slot i is bay i % B on floor Math.floor(i / B). Floor 0 is the ground.
+// Slot i is bay x on floor y in row z: i = (z * F + y) * B + x.
+// Floor 0 is the ground; row 0 is the front.
 // A slot holds a pallet id, or GAP. Pure: no three.js, no DOM.
 
 export const GAP = -1;
 
-export interface Grid { B: number; F: number; slot: Int16Array }
+export interface Grid { B: number; F: number; R: number; slot: Int16Array }
 
 // One move: pallet p goes from slot a to the next slot b.
 export interface Move { p: number; a: number; b: number }
@@ -12,29 +13,31 @@ export interface Move { p: number; a: number; b: number }
 export interface Timed extends Move { t0: number; t1: number; lift: boolean }
 
 // The run times. The Dev sheet edits these.
-export const TIME = { slide: 2.6, lift: 2.2, pause: 0.3 };
+export const TIME = { slide: 2.6, lift: 2.2, cross: 2.4, pause: 0.3 };
 
-/** The slots next to slot i: left, right, down, up. */
+/** The slots next to slot i: left, right, down, up, and the other rows. */
 export function next(g: Grid, i: number): number[] {
-  const x = i % g.B, y = (i / g.B) | 0, out: number[] = [];
+  const L = g.B * g.F, x = i % g.B, y = ((i / g.B) | 0) % g.F, out: number[] = [];
   if (x > 0) out.push(i - 1);
   if (x < g.B - 1) out.push(i + 1);
   if (y > 0) out.push(i - g.B);
   if (y < g.F - 1) out.push(i + g.B);
+  if (i >= L) out.push(i - L);
+  if (i + L < g.slot.length) out.push(i + L);
   return out;
 }
 
-/** A full tower with one gap on each floor under the top, at seeded places. */
-export function makeGrid(B: number, F: number, seed = 1): Grid {
-  const slot = new Int16Array(B * F);
+/** A full tower with one gap in each row on each floor under the top, at seeded places. */
+export function makeGrid(B: number, F: number, R: number, seed = 1): Grid {
+  const slot = new Int16Array(B * F * R);
   let s = seed >>> 0 || 1;
   const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   // The exit slot is never a gap at the start.
   const gaps = new Set<number>();
-  for (let y = 0; y < F - 1; y++) gaps.add(y * B + (y === 0 ? 1 + Math.floor(r() * (B - 1)) : Math.floor(r() * B)));
+  for (let z = 0; z < R; z++) for (let y = 0; y < F - 1; y++) gaps.add((z * F + y) * B + (y + z === 0 ? 1 + Math.floor(r() * (B - 1)) : Math.floor(r() * B)));
   let p = 0;
   for (let i = 0; i < slot.length; i++) slot[i] = gaps.has(i) ? GAP : p++;
-  return { B, F, slot };
+  return { B, F, R, slot };
 }
 
 /** The slot that holds pallet p, or -1. */
@@ -73,78 +76,94 @@ class Heap {
   }
 }
 
+// One step of the pallet: a gap comes to the next slot, then the pallet moves in.
+// way lists the slots from that next slot back to the gap.
+interface Step { t: number; gaps: number[]; cost: number; back: Step | null; way: number[] }
+
+// Each try has a pull to the goal and a cap on its steps.
+// A strong pull finds a plan fast; a weak one finds a shorter run.
+const TRIES = [[4, 6000], [3, 1200], [2, 1200]];
+
 /**
  * A short list of moves that brings pallet p to slot goal.
- * The search state is the pallet's slot and the gap set; other pallets are all alike.
- * Cost is clock time: a slide costs TIME.slide, a lift costs TIME.lift.
- * Throws when no plan exists inside the search cap.
+ * Of a few searches, the plan with the shortest run on the clock wins.
+ * Throws when no search finds a plan.
  */
-export function plan(g: Grid, p: number, goal = 0, cap = 400000): Move[] {
-  const n = g.slot.length, B = g.B;
-  if (n > 30) throw new RangeError('plan: at most 30 slots, for the gap bit mask');
+export function plan(g: Grid, p: number, goal = 0): Move[] {
+  let short: Move[] | null = null, end = Infinity;
+  for (const [pull, cap] of TRIES) {
+    const moves = search(g, p, goal, pull, cap);
+    if (!moves) continue;
+    const t = schedule(g, moves).reduce((e, m) => Math.max(e, m.t1), 0);
+    if (t < end) { end = t; short = moves; }
+  }
+  if (!short) throw new Error(`plan: no plan for pallet ${p}`);
+  return short;
+}
+
+// Each step of the pallet needs a gap in front of it; the search tries the nearest few.
+// Cost is clock time: a slide, a lift and a crossing each have their own.
+function search(g: Grid, p: number, goal: number, pull: number, cap: number): Move[] | null {
+  const n = g.slot.length, { B, F } = g, L = B * F;
   const from = where(g, p);
   if (from < 0) throw new RangeError(`plan: no pallet ${p}`);
   if (from === goal) return [];
-  let mask = 0;
-  for (let i = 0; i < n; i++) if (g.slot[i] === GAP) mask |= 1 << i;
-  const gx = goal % B, gy = (goal / B) | 0;
-  // The pallet must make at least these slides and lifts itself.
-  // A gap must also reach the pallet before its first step.
-  const lo = Math.min(TIME.slide, TIME.lift);
-  const h = (t: number, m: number) => {
-    if (t === goal) return 0;
-    let d = 99;
-    for (let i = 0; i < n; i++) if (m & (1 << i)) d = Math.min(d, Math.abs(i % B - t % B) + Math.abs(((i / B) | 0) - ((t / B) | 0)));
-    return Math.abs(t % B - gx) * TIME.slide + Math.abs(((t / B) | 0) - gy) * TIME.lift + (d - 1) * lo;
-  };
-  // A state is t * 2^30 + mask; a float holds it whole.
-  const S = 2 ** 30;
-  const cost = new Map<number, number>(), back = new Map<number, number>();
-  const start = from * S + (mask >>> 0);
-  cost.set(start, 0);
-  const open = new Heap();
-  open.push(h(from, mask), start);
   const nb = Array.from({ length: n }, (_, i) => next(g, i));
-  let seen = 0;
-  while (open.size) {
-    const st = open.pop();
-    const t = Math.floor(st / S), m = st - t * S, c = cost.get(st)!;
-    if (t === goal) return unwind(g, back, st, S);
-    if (++seen > cap) break;
-    for (let gp = 0; gp < n; gp++) {
-      if (!(m & (1 << gp))) continue;
-      for (const q of nb[gp]) {
-        if (m & (1 << q)) continue;
-        // The pallet in q moves into the gap gp; q becomes the gap.
-        const nm = ((m & ~(1 << gp)) | (1 << q)) >>> 0;
-        const nt = q === t ? gp : t;
-        const ns = nt * S + nm;
-        const nc = c + (Math.abs(q - gp) === 1 ? TIME.slide : TIME.lift);
-        const old = cost.get(ns);
-        if (old !== undefined && old <= nc) continue;
-        cost.set(ns, nc);
-        back.set(ns, st);
-        // A weight of 3 on the guess keeps a plan under 20 ms, near the best.
-        open.push(nc + 3 * h(nt, nm), ns);
+  const time = (a: number, b: number) => { const d = Math.abs(a - b); return d === L ? TIME.cross : d === 1 ? TIME.slide : TIME.lift; };
+  // The pallet must make at least these moves itself, each but the first behind a new gap.
+  const guess = (i: number) => Math.abs(i % B - goal % B) * TIME.slide + Math.abs(((i / B) | 0) % F - ((goal / B) | 0) % F) * TIME.lift
+    + Math.abs(((i / L) | 0) - ((goal / L) | 0)) * TIME.cross;
+  const first: Step = { t: from, gaps: [], cost: 0, back: null, way: [] };
+  for (let i = 0; i < n; i++) if (g.slot[i] === GAP) first.gaps.push(i);
+  const states = [first], open = new Heap(), best = new Map<string, number>();
+  open.push(guess(from), 0);
+  const far = new Float64Array(n), prev = new Int16Array(n);
+  for (let done = 0; open.size && done < cap; done++) {
+    const at = states[open.pop()];
+    if (at.t === goal) return unwind(g, at);
+    for (const q of nb[at.t]) {
+      // The nearest gaps to q, on ways that leave the pallet alone.
+      far.fill(Infinity);
+      far[q] = 0; prev[q] = -1;
+      const edge = new Heap();
+      edge.push(0, q);
+      for (let found = 0; edge.size && found < NEAR;) {
+        const v = edge.pop();
+        if (at.gaps.includes(v)) {
+          found++;
+          const way: number[] = [];
+          for (let w = v; w >= 0; w = prev[w]) way.push(w);
+          way.reverse();
+          // The gap at v ends up where the pallet was.
+          const gaps = at.gaps.filter(w => w !== v).concat(at.t).sort((a, b) => a - b);
+          const cost = at.cost + far[v] + time(at.t, q), key = `${q}:${gaps}`;
+          if (cost >= (best.get(key) ?? Infinity)) continue;
+          best.set(key, cost);
+          open.push(cost + pull * guess(q), states.push({ t: q, gaps, cost, back: at, way }) - 1);
+          continue;
+        }
+        for (const w of nb[v]) {
+          const c = far[v] + time(v, w);
+          if (w === at.t || c >= far[w]) continue;
+          far[w] = c; prev[w] = v;
+          edge.push(c, w);
+        }
       }
     }
   }
-  throw new Error(`plan: no plan for pallet ${p} inside ${cap} states`);
+  return null;
 }
+const NEAR = 3;
 
-// Walks the states back to the start and turns each step into a move.
-function unwind(g: Grid, back: Map<number, number>, end: number, S: number): Move[] {
-  const chain: number[] = [end];
-  for (let s = end; back.has(s);) chain.push(s = back.get(s)!);
-  chain.reverse();
+// Walks the steps back to the start and lists every single move.
+function unwind(g: Grid, end: Step): Move[] {
+  const steps: Step[] = [];
+  for (let s: Step | null = end; s?.back; s = s.back) steps.push(s);
   const slot = g.slot.slice(), moves: Move[] = [];
-  for (let i = 1; i < chain.length; i++) {
-    const m0 = chain[i - 1] % S, m1 = chain[i] % S;
-    // The new gap is where the pallet left; the old gap is where it went.
-    const a = 31 - Math.clz32((m1 & ~m0) >>> 0), b = 31 - Math.clz32((m0 & ~m1) >>> 0);
-    const q = slot[a];
-    moves.push({ p: q, a, b });
-    slot[b] = q; slot[a] = GAP;
+  const move = (a: number, b: number) => { moves.push({ p: slot[a], a, b }); slot[b] = slot[a]; slot[a] = GAP; };
+  for (const s of steps.reverse()) {
+    for (let i = s.way.length - 1; i > 0; i--) move(s.way[i - 1], s.way[i]);
+    move(s.back!.t, s.t);
   }
   return moves;
 }
@@ -164,9 +183,9 @@ export function apply(g: Grid, moves: Move[]) {
 export function schedule(g: Grid, moves: Move[]): Timed[] {
   const free = new Float64Array(g.slot.length);
   return moves.map(m => {
-    const lift = Math.abs(m.a - m.b) !== 1;
+    const way = Math.abs(m.a - m.b), lift = way === g.B;
     const t0 = Math.max(free[m.a], free[m.b]);
-    const t1 = t0 + (lift ? TIME.lift : TIME.slide);
+    const t1 = t0 + (lift ? TIME.lift : way === 1 ? TIME.slide : TIME.cross);
     free[m.a] = free[m.b] = t1 + TIME.pause;
     return { ...m, t0, t1, lift };
   });

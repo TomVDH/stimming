@@ -80,7 +80,7 @@ for (const it of items) {
     }
     if (ts.isBinaryExpression(n) && assignOps.has(n.operatorToken.kind)) {
       const ids = []; targets(n.left, ids);
-      for (const i of ids) { const o = symOwner.get(checker.getSymbolAtLocation(i)); if (o && o.kind === 'let' && o !== it) { it.writes.add(o.idx); it.wrote.add(i.text); } }
+      for (const i of ids) { const o = symOwner.get((ts.isShorthandPropertyAssignment(i.parent) && i.parent.name === i ? checker.getShorthandAssignmentValueSymbol(i.parent) : checker.getSymbolAtLocation(i))); if (o && o.kind === 'let' && o !== it) { it.writes.add(o.idx); it.wrote.add(i.text); } }
     }
     if ((ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) && (n.operator === ts.SyntaxKind.PlusPlusToken || n.operator === ts.SyntaxKind.MinusMinusToken) && ts.isIdentifier(n.operand)) {
       const o = symOwner.get(checker.getSymbolAtLocation(n.operand)); if (o && o.kind === 'let' && o !== it) { it.writes.add(o.idx); it.wrote.add(n.operand.text); }
@@ -120,51 +120,50 @@ for (let changed = true; changed;) {
   }
 }
 const topItem = (n) => { const s = ts.isIdentifier(n) && checker.getSymbolAtLocation(n); return s && symOwner.get(s); };
-// These methods only build or reshape a new value.
-const SAFE_METHOD = /^(map|filter|flatMap|flat|concat|slice|join|reduce|fill|split|repeat|replace|replaceAll|trim|toFixed|padStart|padEnd|clone|copy|multiplyScalar|addScalar|normalize|set|setHSL|setRGB|setScalar|setXYZ|setStyle|lerp|lerpColors|translate|rotateX|rotateY|rotateZ|scale|applyMatrix4|computeVertexNormals|computeBoundingBox|computeBoundingSphere|setAttribute|setIndex|toNonIndexed|makeRotationX|makeRotationY|makeRotationZ|makeTranslation|makeScale|compose|setFromEuler|setFromAxisAngle|keys|values|entries|from|of|includes|indexOf|sort|reverse|toString|charCodeAt|fromCharCode)$/;
-// These three.js classes touch the page or the GPU when built.
-const LIVE_NEW = /^THREE\.(WebGLRenderer|WebGPURenderer|AudioListener|Audio|PositionalAudio|AudioLoader|TextureLoader|FileLoader|ImageLoader|CubeTextureLoader|VideoTexture)$/;
-
-// A const is static when its value runs nothing at load that reads the page, the clock or a random value.
-function isStatic(n) {
-  if (!n) return true;
-  if (ts.isAsExpression(n) || ts.isSatisfiesExpression?.(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n) || ts.isTypeAssertionExpression?.(n)) return isStatic(n.expression);
-  if (ts.isLiteralExpression(n) || n.kind === ts.SyntaxKind.TrueKeyword || n.kind === ts.SyntaxKind.FalseKeyword || n.kind === ts.SyntaxKind.NullKeyword || ts.isNoSubstitutionTemplateLiteral(n)) return true;
+// A const moves only when its value cannot depend on when it runs.
+// A module runs before every main.ts statement, so anything else stays in main.ts.
+// "ref" means the value is only stored; otherwise its content is read.
+const MATH_TYPE = /^THREE\.(Vector2|Vector3|Vector4|Color|Matrix3|Matrix4|Quaternion|Euler)$/;
+const CONTAINER = /^(Map|Set|WeakMap|Array|Float32Array|Float64Array|Uint8Array|Uint8ClampedArray|Uint16Array|Uint32Array|Int8Array|Int16Array|Int32Array)$/;
+// A primitive const never changes, so its content is safe to read.
+function isPrimitive(n) {
+  if (!n) return false;
+  if (ts.isAsExpression(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n)) return isPrimitive(n.expression);
+  if (ts.isLiteralExpression(n) || n.kind === ts.SyntaxKind.TrueKeyword || n.kind === ts.SyntaxKind.FalseKeyword || ts.isTemplateExpression(n)) return true;
+  if (ts.isPrefixUnaryExpression(n)) return isPrimitive(n.operand);
+  if (ts.isBinaryExpression(n)) return isPrimitive(n.left) && isPrimitive(n.right);
+  if (ts.isPropertyAccessExpression(n)) return n.expression.getText(sf) === 'Math';
+  if (ts.isCallExpression(n)) return /^Math\.(?!random)\w+$/.test(n.expression.getText(sf));
   if (ts.isIdentifier(n)) {
-    // A let or a run-time const has no value yet when a module loads.
     const top = topItem(n);
-    if (top && (top.kind === 'let' || (top.kind === 'const' && !top.static))) return false;
-    return !LIVE.has(n.text);
+    return !!top && top.kind === 'const' && !!top.static && top.node.declarationList.declarations.some(d => d.name.getText(sf) === n.text && isPrimitive(d.initializer));
   }
-  if (ts.isTemplateExpression(n)) return n.templateSpans.every(s => isStatic(s.expression));
-  if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return true;
-  if (ts.isArrayLiteralExpression(n)) return n.elements.every(e => ts.isSpreadElement(e) ? isStatic(e.expression) : isStatic(e));
-  if (ts.isObjectLiteralExpression(n)) return n.properties.every(p => ts.isPropertyAssignment(p) ? isStatic(p.initializer) && (!ts.isComputedPropertyName(p.name) || isStatic(p.name.expression)) : ts.isShorthandPropertyAssignment(p) || ts.isMethodDeclaration(p) || ts.isGetAccessor(p) || ts.isSetAccessor(p) || (ts.isSpreadAssignment(p) && isStatic(p.expression)));
-  if (ts.isPrefixUnaryExpression(n)) return isStatic(n.operand);
-  if (ts.isBinaryExpression(n)) return !assignOps.has(n.operatorToken.kind) && isStatic(n.left) && isStatic(n.right);
-  if (ts.isConditionalExpression(n)) return isStatic(n.condition) && isStatic(n.whenTrue) && isStatic(n.whenFalse);
-  if (ts.isPropertyAccessExpression(n)) return isStatic(n.expression);
-  if (ts.isElementAccessExpression(n)) return isStatic(n.expression) && isStatic(n.argumentExpression);
-  // Pure maths and fixed value objects are safe at load.
+  return false;
+}
+function isStatic(n, ref = true) {
+  if (!n) return true;
+  if (ts.isAsExpression(n) || ts.isSatisfiesExpression?.(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n) || ts.isTypeAssertionExpression?.(n)) return isStatic(n.expression, ref);
+  if (ts.isLiteralExpression(n) || n.kind === ts.SyntaxKind.TrueKeyword || n.kind === ts.SyntaxKind.FalseKeyword || n.kind === ts.SyntaxKind.NullKeyword || ts.isNoSubstitutionTemplateLiteral(n)) return true;
+  if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return ref;
+  if (ts.isIdentifier(n)) {
+    const top = topItem(n);
+    if (!top) return !LIVE.has(n.text);
+    if (top.kind === 'function' || top.kind === 'class') return ref;
+    if (top.kind === 'import') return ref;
+    return top.kind === 'const' && !!top.static && (ref || isPrimitive(n));
+  }
+  if (ts.isTemplateExpression(n)) return n.templateSpans.every(s => isStatic(s.expression, false));
+  if (ts.isArrayLiteralExpression(n)) return n.elements.every(e => ts.isSpreadElement(e) ? isStatic(e.expression, false) : isStatic(e));
+  if (ts.isObjectLiteralExpression(n)) return n.properties.every(p => ts.isPropertyAssignment(p) ? isStatic(p.initializer) && (!ts.isComputedPropertyName(p.name) || isStatic(p.name.expression, false))
+    : ts.isShorthandPropertyAssignment(p) ? isStatic(p.name) : ts.isSpreadAssignment(p) ? isStatic(p.expression, false) : true);
+  if (ts.isPrefixUnaryExpression(n)) return isStatic(n.operand, false);
+  if (ts.isBinaryExpression(n)) return !assignOps.has(n.operatorToken.kind) && isStatic(n.left, false) && isStatic(n.right, false);
+  if (ts.isConditionalExpression(n)) return isStatic(n.condition, false) && isStatic(n.whenTrue, ref) && isStatic(n.whenFalse, ref);
+  if (ts.isPropertyAccessExpression(n)) return /^(THREE|Math)$/.test(n.expression.getText(sf));
   if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
-    const e = n.expression, callee = e.getText(sf);
-    if (/Math\.random/.test(callee)) return false;
-    const args = (n.arguments || []).every(a => ts.isSpreadElement(a) ? isStatic(a.expression) : isStatic(a));
-    if (!args) return false;
-    if (/^Math\.\w+$|^Object\.(freeze|fromEntries|entries|keys|values|assign)$|^Array\.(from|of)$|^Number$|^String$|^Boolean$|^JSON\.(parse|stringify)$|^String\.fromCharCode$/.test(callee)) return true;
-    if (ts.isNewExpression(n)) {
-      if (/^(Map|Set|WeakMap|Array|Float32Array|Float64Array|Uint8Array|Uint8ClampedArray|Uint16Array|Uint32Array|Int8Array|Int16Array|Int32Array)$/.test(callee)) return true;
-      if (/^THREE\.\w+$/.test(callee)) return !LIVE_NEW.test(callee);
-    }
-    const top = topItem(e);
-    if (top) return pureFn.has(top.idx);
-    // The shell's colour helpers are pure maths.
-    if (ts.isIdentifier(e) && /^(oklchLinear|oklchRgb|linFit|css)$/.test(e.text)) {
-      const d = checker.getSymbolAtLocation(e)?.declarations?.[0];
-      if (d && ts.isImportSpecifier(d)) return true;
-    }
-    if (ts.isPropertyAccessExpression(e)) return SAFE_METHOD.test(e.name.text) && isStatic(e.expression);
-    return false;
+    const callee = n.expression.getText(sf);
+    const pure = ts.isNewExpression(n) ? CONTAINER.test(callee) || MATH_TYPE.test(callee) : /^Math\.(?!random)\w+$|^(oklchLinear|oklchRgb|linFit|css)$/.test(callee);
+    return pure && (n.arguments || []).every(a => ts.isSpreadElement(a) ? isStatic(a.expression, false) : isStatic(a, false));
   }
   return false;
 }

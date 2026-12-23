@@ -280,6 +280,12 @@ export const makeAlbedo: MakeScene = renderer => {
     lit = true;
   };
 
+  // How much of a far lamp's light the fog lets through.
+  const fogThrough = ([x, y, z]) => {
+    const c = u.cam.value, H = u.fogH.value, e0 = Math.exp(-c.y / H), dh = y - c.y;
+    return Math.exp(-u.fogD.value * Math.hypot(x - c.x, dh, z - c.z) * (Math.abs(dh) < 1 ? e0 : H * (e0 - Math.exp(-y / H)) / dh));
+  };
+
   let drift = 0;
   const planeAt = new Vector3();
   const limits = { yaw: 24, pitch: 12, zoom: [0.8, 4] };
@@ -295,6 +301,8 @@ export const makeAlbedo: MakeScene = renderer => {
     lights: () => ({
       sun: { at: air ? air.sun : [0, 1, 0], far: true, colour: sun.color.toArray(), level: air && air.sun[1] > 0 ? 1 - v.cover ** 3 : 0, radius: 0.00465 },
       lamp: { at: lamp.position.toArray(), colour: [1, 0.62, 0.3], level: u.lampK.value, radius: 0.17 },
+      // The lantern on the big tower, across the bay: a far light draws a small flare.
+      ...(city?.lantern && { lantern: { at: city.lantern, colour: [1, 0.76, 0.46], level: 0.05 * u.lampK.value * fogThrough(city.lantern), radius: 4.5 } }),
       ...(landing => landing && { landing: { at: landing.at, colour: [1, 0.97, 0.9], level: landing.level * (0.25 + 0.75 * u.lampK.value), radius: 0.3 } })(plane.landing(u.cam.value)),
     }),
     subjects: () => ({

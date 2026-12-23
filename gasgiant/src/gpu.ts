@@ -10,6 +10,7 @@ import { BANK_SIZE } from './ammonia.js';
 import { SHELF_SIZE } from './shelves.js';
 import type { RainFrame } from './port.js';
 import type { BriefShot } from './brief.js';
+import type { Scope } from './scope.js';
 import { openThree } from './three.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { PORT_W, PORT_H } from './cabin.js';
@@ -29,8 +30,10 @@ export interface Frame {
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
   brief?: BriefShot;
-  // The briefing's flare: veil, streak, ghosts, spikes.
+  // The briefing's flare: veil, streak, ghosts, spikes. Then its text's light.
   flare?: number[];
+  // The telescope that takes this frame.
+  scope?: Scope; still?: boolean;
 }
 type Three = Awaited<ReturnType<typeof openThree>>;
 async function load(name: string): Promise<Shader> {
@@ -160,6 +163,7 @@ class DiveGPU {
       if (i + 1 < levels) t['u' + i] = alloc(w >> (i + 1), h >> (i + 1));
     }
   }
+  private primed = false;
   private far(active: boolean) {
     const [front, back] = active ? this.cubes : this.dummy;
     return { ...this.images, uFar: front.texture, uFarD: front.textures[1], uFarO: back.texture, uFarDO: back.textures[1] };
@@ -170,15 +174,28 @@ class DiveGPU {
     const march = f.moving ? t.marchS : t.march;
     const comp = (to: RenderTarget, view: Values, clouds: RenderTarget, depth = march) =>
       draw('comp', to, view, { ...this.images, uClouds: clouds.texture, uCover: depth.textures[1] });
-    if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
+    if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut }, this.images);
     if (f.globeOnly) {
+      const photo = f.brief?.photo, ink = f.flare?.[4] ?? 0;
+      if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera, photo, ink, f.brief?.look)) return;
+      // An old photograph needs no planet.
+      if (photo) return this.host.print(photo, ink, !!f.still, camera);
       comp(t.scene, m, t.prev);
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
-        this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
+        if (f.brief.ship) this.host.ship().draw(t.scene, f.brief);
+        this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0, 0, 0]);
+        // The first shot also builds the photographs' and the papers' passes, so their cuts do not stall.
+        if (!this.primed && f.scope) {
+          const plain = { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0, words: f.brief.look.words, year: -1 };
+          this.host.develop({ ...plain, page: { id: 0, k: 0 } }, ink);
+          this.host.develop(plain, ink);
+        }
+        this.primed = true;
       }
-      this.host.finish(f.final, scene.texture, camera);
+      if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera, f.brief?.look, ink);
+      if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, camera);
       return;
     }
     if (f.strips.length && !this.cubes.length) this.cubes = [target(n, n, 'cube'), target(n, n, 'cube')];
@@ -196,7 +213,7 @@ class DiveGPU {
     draw('hist', t.cur, f.history, { uCur: march.texture, uPrev: t.prev.texture });
     [t.cur, t.prev] = [t.prev, t.cur];
     comp(t.scene, m, t.prev);
-    if (f.cabin.uFrame && f.cabin.uFog) {
+    if (f.cabin.uFrame && (f.cabin.uFog || (f.cabin.uLoad as number[])[0])) {
       draw('bok', t.bok, { uRad: [0.012 * this.h / this.w, 0.012] }, { uScene: t.scene.texture });
     }
     const texel = (i: number) => [1 / Math.max(1, this.w >> i), 1 / Math.max(1, this.h >> i)];

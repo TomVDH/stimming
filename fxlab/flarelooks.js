@@ -1,28 +1,31 @@
 // The Lens card's gallery: the shared styles, and studies of the toys' own flares.
 // The styles live in shared/lens-styles.ts.
-import { FLARE_KEYS, LENS_RANGE } from '../shared/lens-fx.js';
-import { GLASS_KEYS as glassKeys, MESH as mesh, ORIGINALS, PROFILES, RAYS, flareStyle as style } from '../shared/lens-styles.js';
+import { FLARE_KEYS, LENS_NAMES, LENS_RANGE } from '../shared/lens-fx.js';
+import { BARE as bare, GLASS_KEYS as glassKeys, GROUPS, MESH as mesh, RAYS, flareStyle as style } from '../shared/lens-styles.js';
 import { FORMULA_GAIN } from '../shared/lens.js';
 import { FLARE_BUOY } from '../shared/flare.js';
 
-export { ORIGINALS, PROFILES, RAYS };
-export const stylePick = s => ({ ...s.glass, ...s.values, beforeOff: null });
-export const sameStyle = (v, s) => FLARE_KEYS.every(k => k === 'star' || k === 'spikes' || s.values[k] === v[k])
-  && (!s.glass || glassKeys.every(k => s.glass[k] === v[k]));
-
+export { GROUPS, RAYS };
+// One light keeps the camera glass. Cinema ghosts need the anamorphic lens.
+export const groupsFor = v => v.sel && LENS_NAMES[v.lens] !== 'Anamorphic'
+  ? Object.fromEntries(Object.entries(GROUPS).filter(([k]) => k !== 'Cinema')) : GROUPS;
+// The glass belongs to the camera, never to one light.
+export const stylePick = (s, one) => ({ ...(one ? {} : s.glass), ...s.values, beforeOff: null });
+export const sameStyle = (v, s, one) => FLARE_KEYS.every(k => k === 'star' || k === 'spikes' || s.values[k] === v[k])
+  && (one || glassKeys.every(k => s.glass[k] === v[k]));
 // The toys pass shader gains. Undo Lens's equalisation, scaling all three gains
 // together if a blast exceeds a slider. Light colour and animation come from the scene.
 function toy(name, light, flare, size, gains, patch = {}) {
   const keys = ['veil', 'streak', 'ghost'], amounts = gains.map((g, i) => g / FORMULA_GAIN[flare][i]);
   const scale = Math.max(1, ...amounts.map((x, i) => x / LENS_RANGE[keys[i]][1]));
   const values = Object.fromEntries(keys.map((k, i) => [k, amounts[i] / scale]));
-  return { ...style(name, `${name}: ${light}.`, { flare, size, ...values, streakTint: 0, ghostBack: flare === 2 ? 1 : 0, ...patch }), light };
+  return { ...style(name, `${name}: ${light}.`, { flare, size, ...values, streakTint: 0, ghostBack: flare === 2 ? 1 : 0, ...patch }), light, glass: bare };
 }
 const sphere = (name, light, size, gains, patch) => toy(name, light, 2, size, gains, patch);
 const buoy = (name, light, size, gains, patch) => toy(name, light, 3, size, gains, patch);
 const sun = FLARE_BUOY.sun;
 // Custom passes use the nearest Lens parts. These are identified as studies in the picker.
-const study = (name, light, values) => ({ ...style(name, `${name}: ${light}. Adapted to the shared lens.`, values), light, study: true });
+const study = (name, light, values) => ({ ...style(name, `${name}: ${light}. Adapted to the shared lens.`, values), light, glass: bare, study: true });
 const wing = { flare: 2, streakLen: 0.2, streakW: 0.8, streakTint: 0 };
 export const TOYS = {
   'Railgun': [
@@ -71,10 +74,11 @@ export const TOYS = {
   ],
 };
 
-export const STYLES = [PROFILES, ...Object.values(ORIGINALS), ...Object.values(TOYS)].flat();
+export const STYLES = [...Object.values(GROUPS), ...Object.values(TOYS)].flat();
 export const SAMPLES = [...STYLES, ...RAYS];
 export const COLUMNS = 4, LAMP_X = 0.346;
-export const FIRST = { ...ORIGINALS['Photographic glass'][0].values, coatNm: 350 };
+export const OPENING = GROUPS.Glass.find(s => s.name === 'Stopped down');
+export const FIRST = { ...OPENING.glass, ...OPENING.values };
 export const amounts = ['star', 'veil', 'streak', 'ghost', 'ring'];
 export const off = Object.fromEntries(amounts.map(k => [k, 0]));
 export const toggleFlare = v => amounts.some(k => v[k] > 0)

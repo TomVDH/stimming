@@ -621,6 +621,7 @@ const MARKUP = `<div class="inv" id="inv">
             <button type="button" data-mode="json" aria-pressed="false">JSON</button>
           </div>
           <div class="axCols"><span class="label">Cols</span><div class="seg" id="axCols" role="group" aria-label="Annex columns"><button type="button" data-cols="1" aria-pressed="true">1</button><button type="button" data-cols="2" aria-pressed="false">2</button><button type="button" data-cols="3" aria-pressed="false">3</button><button type="button" data-cols="4" aria-pressed="false">4</button></div></div>
+          <button type="button" id="axSave" disabled>Save annex.json</button>
           <button type="button" id="axCopyJson">Copy annex.json</button>
           <button type="button" id="axReset" disabled>Reset to file</button>
           <span class="axMeta" id="axWordCount">0 words · target 150–400</span>
@@ -749,6 +750,10 @@ let dirHandle = null;
 let rec;
 /** @type {any} */
 let currentAnnexFile = null;
+/** False until annex.json is read: a save before that wipes the file. */
+let annexReady = false;
+/** Toys whose annex.json this page saved. @type {Set<string>} */
+const annexToCommit = new Set();
 let currentAnnexBaseline = '';
 let currentAnnexColumns = 1;
 /** @type {any[]} */
@@ -1318,6 +1323,63 @@ function annexBaselineState() {
   };
 }
 
+/** What a save writes. Songs go along only when they changed. */
+function annexEdits() {
+  const { markdown, columns, pairings } = annexBaselineState();
+  const same = JSON.stringify(pairings) === JSON.stringify(currentAnnexPairings);
+  return { markdown, columns, ...(same ? {} : { pairings }) };
+}
+
+/** Writes this toy's annex.json through the dev server; the review record is not saved. */
+async function saveAnnexFile() {
+  const id = current;
+  const sent = annexEdits();
+  const button = /** @type {HTMLButtonElement} */ ($('axSave'));
+  button.disabled = true;
+  /** @type {Response | null} */
+  const response = await fetch(`/__annex/${id}`, { method: 'PUT', body: JSON.stringify({ base: currentAnnexFile, ...sent }) }).catch(() => null);
+  const text = (await response?.text().catch(() => '')) || '';
+  const here = () => current === id && !!$('inv');
+  if (response?.status === 409) {
+    // The draft stays; the next save goes over the new file.
+    delete annexFiles[id];
+    if (here()) { loadAnnexFor(id); status(`${id}/annex.json changed on disk · compare your draft with it, then save again`); }
+    return;
+  }
+  if (!response?.ok) {
+    if (!here()) return;
+    renderAnnexPreview(annexBaselineState().markdown);
+    // An older dev server has no annex route.
+    const old = !response || [404, 405, 501].includes(response.status) && !/^Unknown toy|has no page/.test(text);
+    status(old ? 'Annex not saved · restart npm run dev' : `Annex not saved: ${text}`);
+    return;
+  }
+  annexFiles[id] = Promise.resolve(JSON.parse(text).annex);
+  annexToCommit.add(id);
+  desk.toast(`Saved ${id}/annex.json · needs a commit`);
+  if (!here()) {
+    const draft = store.get(id);
+    if (draft?.annex) { draft.annex = null; store.set(id, draft); }
+    return;
+  }
+  // Text typed during the save stays a draft.
+  if (JSON.stringify(annexEdits()) === JSON.stringify(sent)) rec.annex = null;
+  touch();
+  // A draft with no other edit has nothing left to save.
+  const none = blank(id);
+  // The form fills the accent base and the observed quip by itself.
+  none.meta.accentBase = rec.meta.accentBase;
+  if (rec.controls.observed.source === 'none') none.controls.observed = structuredClone(rec.controls.observed);
+  if (!saved[id] && strip(rec) === strip(none)) {
+    store.drop(id);
+    state[id] = undefined;
+    paintDrafts();
+    desk.refresh();
+  }
+  loadAnnexFor(id);
+  status(`Saved ${id}/annex.json · commit to publish`);
+}
+
 function syncAnnexRecord(touchRecord = true) {
   const stateNow = annexBaselineState();
   rec.annex = stateNow.dirty
@@ -1418,7 +1480,7 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
   } else {
     out.innerHTML = '<p class="axEmpty">No annex copy yet.</p>';
   }
-  const payload = buildAnnexJson(currentAnnexFile, markdown, { columns: annexCols, pairings: cleanPairings });
+  const payload = buildAnnexJson(currentAnnexFile, markdown, annexEdits());
   jsonEl.textContent = JSON.stringify(payload, null, 2);
   countEl.textContent = `${words} word${words === 1 ? '' : 's'} · ${blocks.length} block${blocks.length === 1 ? '' : 's'} · target 150–400`;
   countEl.dataset.target = words >= 150 && words <= 400 ? 'good' : '';
@@ -1426,8 +1488,9 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
     || annexCols !== currentAnnexColumns
     || JSON.stringify(cleanPairings) !== JSON.stringify(currentAnnexPairings);
   resetBtn.disabled = !dirty;
+  /** @type {HTMLButtonElement} */ ($('axSave')).disabled = !dirty || !annexReady || noPages.has(current);
   $('annexSum').textContent = [
-    dirty ? 'edited' : blocks.length ? 'from annex.json' : 'empty',
+    dirty ? 'edited' : annexToCommit.has(current) ? 'saved, needs a commit' : blocks.length ? 'from annex.json' : 'empty',
     words ? `${words} words` : '',
     annexCols > 1 ? `${annexCols} cols` : '',
     cleanPairings.length ? `songs: ${cleanPairings.length}` : '',
@@ -1435,6 +1498,7 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
 }
 
 function loadAnnexFor(/** @type {string} */ id) {
+  annexReady = false;
   currentAnnexFile = null;
   currentAnnexBaseline = '';
   currentAnnexColumns = 1;
@@ -1448,6 +1512,7 @@ function loadAnnexFor(/** @type {string} */ id) {
   renderAnnexPreview(mdEl.value);
   annexOf(id).then(ax => {
     if (id !== current || !$('inv')) return;
+    annexReady = true;
     currentAnnexFile = ax;
     currentAnnexBaseline = annexToMarkdown(ax);
     currentAnnexColumns = Math.max(1, Math.min(4, Number(ax?.columns) || 1));
@@ -2495,8 +2560,9 @@ function wire() {
     renderAnnexPreview(currentAnnexBaseline);
     touch();
   };
+  $('axSave').onclick = saveAnnexFile;
   $('axCopyJson').onclick = async () => {
-    const payload = JSON.stringify(buildAnnexJson(currentAnnexFile, axMd.value, { columns: annexCols, pairings: annexPairings }), null, 2) + '\n';
+    const payload = JSON.stringify(buildAnnexJson(currentAnnexFile, axMd.value, annexEdits()), null, 2) + '\n';
     try {
       await navigator.clipboard.writeText(payload);
       desk.toast(`Copied ${current}/annex.json`);

@@ -1,11 +1,12 @@
 // The approach uses a compressed clock above the 260 km dive.
-import { ALT_TOP, DECK, JETS, R, SUN_AZ, type Vec3 } from './world.js';
+import { ALT_TOP, DECK, JETS, R, SHUT, SUN_AZ, type Vec3 } from './world.js';
 import { CLOUDS } from '../../shared/clouds.js';
 
-const WIDE = 2.1;
-const BOARD = WIDE + 7.8;
-const CLOSE = 2.55;
-const CLOSE_METRES = 210;
+const BOARD = 9.9;
+// The zoom gathers speed for this long, then holds it to the pod.
+const GATHER = 3.4;
+// The frame settles on the crest, then swings behind the pod. The two overlap.
+const SETTLE = 2.9, SWING = 1.3, BEHIND = 7.35;
 const DURATION = BOARD + 0.4;
 export const BELT_WIDTH = 4096;
 
@@ -39,18 +40,17 @@ export function approachView(progress: number, tan: number[], yaw: number, pitch
   const az = (SUN_AZ - 6 + yaw) * Math.PI / 180;
   const el = Math.max(8, Math.min(42, 19 + pitch)) * Math.PI / 180;
   const line = [-Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)];
-  // Compress the interplanetary leg. Resolve the final metres at full scale.
-  const reveal = ease(0, WIDE, seconds);
-  const travel = Math.min(1, Math.max(0, seconds - WIDE) / (BOARD - WIDE - CLOSE));
-  const rush = Math.max(0, (seconds - BOARD + CLOSE) / CLOSE);
+  const reveal = ease(0, SETTLE, seconds);
+  const travel = Math.min(1, Math.max(0, seconds - SWING) / (BEHIND - SWING));
   const bank = ease(0.32, 0.86, travel);
   const from = unit(blend(line, [-0.02, 0.17, 1], bank));
   const radius = 0.43 * Math.min(ty * 0.37, tx * 0.345);
   const wide = Math.hypot(1 / radius, Math.cos(el)) - Math.sin(el);
-  const range = 1.19 * R * 1000;
-  const metres = seconds < WIDE ? range * Math.pow(wide / 1.19, 1 - reveal)
-    : rush > 0 ? 0.59 * Math.pow(CLOSE_METRES / 0.59, 1 - rush)
-    : CLOSE_METRES * Math.pow(range / CLOSE_METRES, 1 - Math.pow(travel, 2.24));
+  const first = wide * R * 1000;
+  // One curve covers the whole way: each second divides the distance by the same factor.
+  const start = Math.min(1, seconds / GATHER);
+  const run = GATHER * start ** 3 * (1 - start / 2) + Math.max(0, seconds - GATHER);
+  const metres = first * Math.pow(0.59 / first, run / (BOARD - GATHER / 2));
   const cam = from.map(x => x * metres / 1000) as Vec3;
   cam[1] += ALT_TOP;
   // Keep the probe below the crest. Centre it before banking.
@@ -128,6 +128,9 @@ void main() {
 export const GLOBE = /* glsl */`
 uniform sampler2D uBelts, uMap, uSwirl;
 uniform float uGlobe, uPixA, uT;
+// Thunderstorms in the bands: atlas place, radius in km, light.
+uniform vec4 uBandBolt[4];
+${SHUT}
 ${CLOUDS}
 ${DECK}
 vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
@@ -153,17 +156,17 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
     // Project the same cloud tops that the march will meet.
     float mip = max(0.0, log2(max(1.0, t*uPixA*0.25)));
     float top = 6.0 + 14.0*mapAt(p.xz).r;
-    top += swH(rollAt(p.xz,mip))*smoothstep(300.0,1150.0,range);
+    top += swH(rollAt(p.xz,mip))*max(1.0-stormLeft(),smoothstep(300.0,1150.0,range));
     vec2 xz = p.xz - rd.xz*top/max(0.1,facing);
     vec4 m = mapAt(xz);
     float sr = length((xz-ST_C)/ST_AX);
-    float spiral = 1.0 - smoothstep(0.37,1.30,sr);
+    float spiral = 1.0 - smoothstep(0.37,1.30,sr/stormLeft());
     float roll = swH(rollAt(xz,mip));
     face = deckFace(xz,m.r,roll,spiral,mip);
     vec3 storm = deckTint(m.g, min(1.0,m.b+0.1), spiral);
     float relief = 0.77 + 0.38 * smoothstep(0.01, 0.92, m.r);
     relief += 0.042*roll*(1.0-spiral);
-    relief *= mix(0.058,1.0,smoothstep(0.04,0.24,sr));
+    relief *= mix(0.058,1.0,smoothstep(0.04,0.24,sr/eyeOpen()));
     alb = mix(alb,storm*relief,local);
   }
   float mu = dot(n,SUN);
@@ -177,6 +180,19 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
   vec3 farDeck = mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
   // Bring up the forward-scattered light as the camera clears the night side.
   float approach = 1.0 - smoothstep(log(4200.0),log(44000.0),log(camH));
+  // Each flash lights its cloud from inside. The band texture shapes the glow.
+  vec3 bolt = vec3(0.0);
+  for (int k=0;k<4;k++) {
+    vec4 f = uBandBolt[k];
+    if (f.w<=0.0) continue;
+    vec2 d = vec2((fract(uv.x-f.x+0.5)-0.5)*6.2831853*cos(lat),(uv.y-f.y)*3.14159265)*R/f.z;
+    d = d*vec2(0.52,1.0)+0.9*vec2(w.a-0.5,w.r-0.5);
+    float q = dot(d,d);
+    float core = exp(-3.0*q);
+    bolt += f.w*(1.4*vec3(0.86,0.92,1.0)*core+0.8*vec3(0.22,0.32,0.6)*exp(-0.62*q));
+  }
+  bolt *= (0.22+1.25*smoothstep(0.26,0.8,w.r))*(0.55+0.9*w.a)*sqrt(facing);
+  farDeck += bolt*(1.0-approach);
   float phase = clPhase(dot(rd,SUN));
   float beam = 1.06*phase*shade*mix(1.0,face,0.56*local);
   vec3 nearDeck = alb * vec3(0.81,0.95,0.93) * (beam + 0.67);

@@ -139,7 +139,7 @@ export function cardPanel(o) {
   const knobs = new Map();
   const base = defaultValues(card, o.v);
   // The Dev sheet rests at neutral: a lit name is a knob that shows in the picture.
-  const rest = dev ? { ...base, ...neutralValues(card, card.fx ? Object.keys(card.fx.defaults) : []) } : base;
+  const rest = dev ? { ...base, ...neutralValues(card, card.fx ? Object.keys(card.fx.defaults) : [], v.call) } : base;
   /** The figures beside the knobs: each draws itself again when a value moves. @type {(() => void)[]} */
   const figs = [];
   let due = 0;
@@ -214,10 +214,16 @@ export function cardPanel(o) {
   }
   /** The button rows that stand in a knob's place. @type {Record<string, HTMLElement[]>} */
   const rowsAt = {};
+  /** Each button row's buttons: a slider that moves off a preset puts its button out. @type {Map<string, HTMLElement[]>} */
+  const chipRows = new Map();
   for (const [label, tip, list, at] of card.chips?.(v) ?? []) {
-    const r = rowOf(label, tip, segOf(list.map((/** @type {[string, boolean, Values, string]} */ [n, lit, patch, t]) => wordOf(n, lit, () => set(patch), t))));
+    const bs = list.map((/** @type {[string, boolean, Values, string]} */ [n, lit, patch, t]) => wordOf(n, lit, () => set(patch), t)), r = rowOf(label, tip, segOf(bs));
+    chipRows.set(`${at ?? ''} ${label}`, bs);
     if (at) (rowsAt[at] ??= []).push(r); else els.push(r);
   }
+  if (chipRows.size) figs.push(() => {
+    for (const [label, , list, at] of card.chips(v)) list.forEach((/** @type {[string, boolean]} */ [, lit], /** @type {number} */ i) => chipRows.get(`${at ?? ''} ${label}`)?.[i]?.setAttribute('aria-pressed', String(!!lit)));
+  });
   if (card.gallery) {
     const gallery = card.gallery({ v, set, id: o.id, go: o.go, el, word: devWord, seg: devSeg, line: devLine, choice: devChoice });
     els.push(...gallery.rows);
@@ -294,6 +300,9 @@ export function cardPanel(o) {
       const k = /** @type {HTMLElement} */ (e.target).closest?.('[data-go]')?.getAttribute('data-go'), row = k && knobs.get(k)?.row;
       if (!row) return;
       e.preventDefault();
+      // A name may lead to a control in a closed group.
+      const shutDoor = doors.find(d => d.rows.hidden && d.rows.contains(row));
+      if (shutDoor) shutDoor.head.click();
       row.scrollIntoView({ block: 'center', behavior: 'instant' });
       row.querySelector('input')?.focus({ preventScroll: true });
       row.classList.remove('found');
@@ -523,7 +532,7 @@ export function cardPanel(o) {
     // A toy's own rows rest at that toy's numbers.
     if (w && !keys && d.name.startsWith(w.name)) resetRow(d.name, d.rows, Object.fromEntries(w.rows.map((/** @type {any[]} */ r) => [r[0], r[5]])), v.sem[v.call]);
     // A locked knob follows the toy.
-    else resetRow(d.name, d.rows, neutralValues(card, (keys ?? [...lab].filter(k => !card.hide?.(k, v))).filter((/** @type {string} */ k) => held(k) && !(w && (by[k] || k in w.fixed)))), v);
+    else resetRow(d.name, d.rows, neutralValues(card, (keys ?? [...lab].filter(k => !card.hide?.(k, v))).filter((/** @type {string} */ k) => held(k) && !(w && (by[k] || k in w.fixed))), v.call), v);
   }
   for (const m of card.modes ?? []) seenMode.set(`${o.id} ${m.by}`, v[m.by]);
   if (main.childElementCount > 1) els.push(main);

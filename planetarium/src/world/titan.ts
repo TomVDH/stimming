@@ -3,8 +3,9 @@
 // The haze scatters by Minnaert's law, so its limb darkens less than Lambert's.
 // In the near infrared the ground shows through: Cassini's 938 nm map.
 // The northern seas there catch the Sun's glint.
-import { MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Vector3 } from 'three/webgpu';
+import { MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, Texture, type Vector3 } from 'three/webgpu';
 import { cameraPosition, dot, exp, float, max, mix, mx_fractal_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
+import { fillMap } from './maps.ts';
 
 // The haze's colour by day, in linear light, after Cassini's true-colour discs.
 const HAZE = [0.55, 0.27, 0.06];
@@ -28,7 +29,7 @@ export function makeTitan(sun: Vector3) {
   const glint = uniform(GLINT), sharp = uniform(SHARP), tau = uniform(TAU), sheen = uniform(SHEEN), wide = uniform(WIDE);
   // The map's centre is longitude 0, the face toward Saturn; east runs right.
   // Its alpha marks where Cassini saw the ground; elsewhere the haze stays.
-  const map = new TextureLoader().load('./maps/titan.webp');
+  const map = new Texture();
   map.colorSpace = SRGBColorSpace;
   map.wrapS = RepeatWrapping;
   const p = normalize(positionLocal);
@@ -60,6 +61,8 @@ export function makeTitan(sun: Vector3) {
   material.emissiveNode = vec3(see.mul(glint).mul(sea).mul(lobe).mul(fresnel).mul(through).mul(lit));
   return {
     material, u: { k, bands, see, depth, gain, glint, sharp, tau, sheen, wide },
+    // Fills Cassini's map, on the first visit.
+    load: () => fillMap(map, 'titan'),
     // The ground shows only in the near-infrared band.
     see: (band: string) => { see.value = band === 'nir' ? 1 : 0; },
     dispose: () => { material.dispose(); map.dispose(); },

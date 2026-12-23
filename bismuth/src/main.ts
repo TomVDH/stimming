@@ -1,5 +1,6 @@
 import { initPage, audioKit, whenVisible, fitCanvas, onQuality, quality, reduced } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
+import { detail } from '../../shared/detail.js';
 import { TRI_VS, program, linked, target, msTarget, free, bind, tri, onContextLoss } from '../../shared/gl.js';
 import type * as Tone from 'tone';
 import { OUTPUT } from '../../shared/output.js';
@@ -563,6 +564,8 @@ async function initGL() {
 // The camera frames the hero crystal and pulls back as it grows.
 const cam: { eye: Vec3; at: Vec3; fov: number; vp: Matrix | null; inv: Matrix | null; reach: number; lean?: number } = { eye: [0, 3, 7], at: [0, 0.4, 0], fov: 32, vp: null, inv: null, reach: 0.7 };
 let W = 1, H = 1, asp = 1.6, portrait = false, rung = 0;
+// Slow frames step down one rung: ratio 1 and a half-size mirror.
+const slow = detail({ onChange: (_, r) => { rung = r; layout(); still(); } });
 function aim(dt = 0) {
   const tall = stackTop();
   const want = Math.max(0.6, hero ? edge(hero) : 0.6, tall * 0.62);
@@ -586,7 +589,7 @@ function aim(dt = 0) {
 }
 function layout() {
   const context = gl as WebGL2RenderingContext;
-  const f = fitCanvas(canvas, { maxDpr: rung >= 1 ? 1 : 2 });
+  const f = fitCanvas(canvas, { maxDpr: rung >= 1 ? 1 : 2, low: rung >= 1 });
   W = f.W; H = f.H;
   asp = W / H;
   portrait = asp < 0.9;
@@ -1026,18 +1029,25 @@ function render() {
 
 /* ---------- frame loop ---------- */
 // Drifting runs at 30 fps; the loop sleeps 60 s after the last input.
-let raf = 0, lastDraw = 0, visible = true, lastInput = performance.now();
+let raf = 0, lastDraw = 0, lastTick = 0, visible = true, lastInput = performance.now();
 function wake() {
   if (!raf && visible && P) { lastDraw = performance.now() - 31; raf = requestAnimationFrame(frame); }
 }
-function poke() { lastInput = performance.now(); if (P && !raf) wake(); }
+// A frame schedules itself; a wake there would skew its clock.
+let inFrame = false;
+function poke() { lastInput = performance.now(); if (P && !raf && !inFrame) wake(); }
 // Reduced motion has no drift, so it sleeps once the springs settle.
 const asleep = (now = performance.now()) => now - lastInput > (reduced() ? 5000 : 60000);
 function frame(now: number) {
   raf = 0;
+  // The watch reads the time between callbacks, not between draws.
+  if (lastTick) slow.frame((now - lastTick) / 1000);
+  lastTick = now;
+  inFrame = true;
   try {
     // A lost context leaves no programs; the frame draws nothing.
-    if (P && now - lastDraw >= 31) {
+    // A held press draws every frame.
+    if (P && (ratchet.on || now - lastDraw >= 31)) {
       const dt = Math.min(0.05, (now - lastDraw) / 1000);
       lastDraw = now;
       time += dt;
@@ -1047,8 +1057,9 @@ function frame(now: number) {
       soundFrame();
     }
   } finally {
+    inFrame = false;
     if (P && visible && !asleep(now)) raf = requestAnimationFrame(frame);
-    else hush();
+    else { lastTick = 0; hush(); }
   }
 }
 function still() { if (P) render(); }
@@ -1295,6 +1306,7 @@ onContextLoss(canvas, {
     P = null;
     cancelAnimationFrame(raf);
     raf = 0;
+    lastTick = 0;
     hush();
   },
   async restored() {
@@ -1343,6 +1355,6 @@ onQuality(() => { layout(); still(); });
 // A hidden tab stops the loop and the sim clock with it.
 whenVisible(stage, v => {
   visible = v;
-  if (!v) { cancelAnimationFrame(raf); raf = 0; return; }
+  if (!v) { cancelAnimationFrame(raf); raf = 0; lastTick = 0; return; }
   if (!asleep()) wake(); else still();
 });

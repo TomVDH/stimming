@@ -10,5 +10,5 @@ export const WEATHER_FX = {
     ['storm', 'Storm', 0, 1, 0.01, D.storm, 'Wind, cloud and rain or snow, as one value.'],
     ['fog', 'Fog', 0, 1, 0.01, D.fog, 'Fog thickens the air and stills the wind.'],
   ],
-  sections: [['Weather', ['storm', 'fog']]],
+  sections: [['Storm', ['storm']], ['Fog', ['fog']]],
 } as const satisfies FxSpec;

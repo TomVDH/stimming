@@ -331,6 +331,31 @@ float flcGhost(vec2 uv, vec2 at, float asp, float r, float n) {
   float k = q * cos(a) / cos(0.5 * s);
   return smoothstep(1.15, 0.8, k) * (0.45 + 0.55 * smoothstep(0.55, 1.0, k));
 }
+// Smooth noise along a line, 0 to 1.
+float flcHash(float n) { float p = fract(n * 0.1031); p *= p + 33.33; return fract(p * (p + p)); }
+float flcGrain(float x) {
+  float i = floor(x), f = x - i;
+  return mix(flcHash(i), flcHash(i + 1.0), f * f * (3.0 - 2.0 * f));
+}
+// The light left in a streak at x frame heights from its source.
+// It is whole at the source, breaks up further out, then ends.
+float flcBreak(float x, float len, float seed) {
+  float a = abs(x) / len, s = abs(x) + seed + (x < 0.0 ? 57.0 : 13.0);
+  float cut = (0.04 + 1.2 * smoothstep(0.28, 0.75, flcGrain(s * 7.0))) * (0.65 + 0.7 * flcGrain(s * 29.0));
+  return mix(1.0, cut, smoothstep(0.05, 0.6, a)) * exp(-0.6 * a) * (1.0 - smoothstep(1.3, 2.8, a));
+}
+// The cinema streak: a core that narrows and breaks, a hair on each side, and a soft sheath.
+// px is the thinnest line that the picture holds, in frame heights.
+float flcStreak(vec2 d, float thin, float len, float px, float seed) {
+  float a = abs(d.x) / len, ay = abs(d.y), w = mix(1.0, 0.28, min(a / 1.4, 1.0)) / thin, wide = max(w, px);
+  float core = exp(-ay / wide) * w / wide * flcBreak(d.x, len, seed);
+  float h = 0.4 / thin, hair = max(h, px);
+  // The two hairs break at other places than the core.
+  core += 0.3 * exp(-abs(ay - 3.2 / thin) / hair) * h / hair * smoothstep(0.05, 0.5, a) * flcBreak(d.x * 0.7, len * 0.7, seed + (d.y < 0.0 ? 7.7 : 3.1));
+  // The sheath has a round top at the source: a sharp one draws an upright ray.
+  float b = sqrt(a * a + 0.09) - 0.3;
+  return core * exp(-a) + 0.3 * exp(-length(vec2(1.7 * b, ay * thin * 0.08 * (1.0 + 2.0 * b))));
+}
 // The four ghosts on the line through the frame centre, as colour weights.
 // spread pushes them along the line; back is the small one behind the light, 0 to 1.
 // disp parts red and blue along the line. coat tints each ghost, or warms them when below 0.
@@ -362,8 +387,10 @@ vec3 flcGhosts(vec2 uv, vec2 src, float asp, float size, float n, float disp, fl
 //   warmth    Buoy Business: above 0 pulls to orange, below 0 to cream
 //   spikeLen  the spikes' reach, in sizes; 0.5 is the usual
 //   back      the small ghost behind the light, 0 to 1
-// With a point light, coat 0 and dispersion 0 it draws what flFlare() or flBuoy() draws for the same numbers.
-vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike, vec4 look, vec4 style, vec4 tune, vec2 cinema) {
+// cinema = vec3(echo, ghostOval, px): the streak's echoes, the ghosts' height, the thinnest line
+// With a point light, coat 0 and dispersion 0 model 0 draws what flFlare() draws for the same numbers.
+// Model 1 draws flBuoy() with flcStreak() in place of flLine().
+vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike, vec4 look, vec4 style, vec4 tune, vec3 cinema) {
   int kind = int(shape.x + 0.5);
   bool buoy = style.x > 0.5;
   vec2 d = flOffset(uv, src, asp, 1.0);
@@ -376,9 +403,9 @@ vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 sha
     add = col * flOrb(n, look.z / max(size, 1e-3)) * k.x * veilK;
     // At full blue the lamp sets brightness, not hue.
     vec3 line = mix(w, dot(w, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.18, 0.55, 1.0), shape.w);
-    add += line * flLine(n, look.x, look.y) * FL_BB_STREAK * k.y;
+    add += line * flcStreak(n, look.x, look.y, cinema.z, 0.0) * FL_BB_STREAK * k.y;
     if (cinema.x > 0.0 && k.y > 0.0) {
-      float echo = exp(-abs(abs(n.y) - 0.018) * look.x * 1.4 - abs(n.x) / (look.y * 0.62));
+      float echo = flcStreak(vec2(n.x, abs(n.y) - 0.018), look.x * 1.4, look.y * 0.62, cinema.z, n.y < 0.0 ? 31.0 : 19.0);
       add += line * echo * FL_BB_STREAK * k.y * cinema.x * 0.42;
     }
     // Scale both the aspect and radius to keep the horizontal radius fixed.
@@ -395,7 +422,7 @@ vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 sha
   return add;
 }
 vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike, vec4 look, vec4 style, vec4 tune) {
-  return flLens(uv, src, asp, col, size, k, shape, optics, spike, look, style, tune, vec2(0.0, 1.0));
+  return flLens(uv, src, asp, col, size, k, shape, optics, spike, look, style, tune, vec3(0.0, 1.0, 0.0));
 }
 // A spectral ring round the light, red outside: d is flOffset()'s, so the size scales it.
 vec3 flcRing(vec2 d) {

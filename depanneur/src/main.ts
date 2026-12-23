@@ -6,7 +6,11 @@ import { LAMPS } from './measures.ts';
 import { SHOTS } from './shots.ts';
 import { createView } from './view.ts';
 import { createOpening, type Opening } from './opening.ts';
+import { createReel, type Reel } from './reel.ts';
+import { slowTV } from '../../shared/slowtv.js';
+import { nudgeToy, type NudgeSpec } from '../../shared/nudge.js';
 import { createStreet } from './scene/street.ts';
+import { sillCat } from './scene/cat.ts';
 import { passingLights } from './scene/traffic.ts';
 import { loadBrick } from './scene/brick.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
@@ -33,8 +37,16 @@ const TRAFFIC = false;
 
 const introDone = document.querySelector('.intro') ? playIntro({ ready: pageReady(9000) }) : Promise.resolve();
 mark('build');
-const bar = createBar();
-const sound = streetSound(document.getElementById('stage')!);
+let reel: Reel | null = null, onWake = () => {}, woke = false;
+// This listener stands before Slow TV's: the press that ends the reel must not shovel.
+addEventListener('pointerdown', () => { woke = !!reel?.on; }, { capture: true });
+// Left alone, the corner plays its quiet frames. The clock starts after the opening.
+const tv = reduced() ? null : slowTV({
+  toy: 'depanneur', armOnInput: true, sound: { calm: 1 },
+  onCalm: () => reel?.start(), onSleep: () => sound.sync(), onWake: () => onWake(),
+});
+const bar = createBar(tv?.devRows());
+const sound = streetSound(document.getElementById('stage')!, tv);
 
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
@@ -57,7 +69,11 @@ try {
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
-  const plume = chimney(view.scene, still);
+  sillCat(view.scene, still).then(cat => {
+    view.onFrame(dt => { if (cat.watch(view.steady.position, dt)) view.wake(); });
+    view.wake();
+  }, err => console.error(err));
+  const plume = chimney(view.scene, still, street.smoke);
   H.light = () => {
     plume?.relight();
     street.dim();
@@ -107,7 +123,10 @@ try {
   const blade = shovel.parts[0], lastBlade = blade.position.clone();
   let bladeVisible = false;
   let lastMinute = -1;
+  // In the run-out the street slows to a stop.
+  const pace = () => Math.max(0, 1 - (tv?.outMs ?? 0) / 18000);
   view.onFrame(dt => {
+    dt *= pace();
     // Take the time after any slider seek, before automatic playback.
     const before = shift.hour;
     if (!still) shift.step(dt);
@@ -122,7 +141,7 @@ try {
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
     const wind = weather.wind.length();
-    sound(wind, before, shift.hour, car?.step);
+    sound.step(wind, before, shift.hour, car?.step);
     plume?.step(dt, wind);
     rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
@@ -140,7 +159,7 @@ try {
     // Clear the last shadow when its caster leaves.
     changed = moving;
     // Snow falls all night; with reduced motion the frame rests.
-    if (!still || held || box || shovel.busy) view.wake();
+    if ((!still && tv?.state !== 'sleep') || held || box || shovel.busy) view.wake();
   });
   // The console reads the scene from here.
   (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
@@ -149,22 +168,39 @@ try {
   view.start();
   // The opening ends on the first view, whatever view the last visit left.
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
-  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(18), neon: shop.neon }, still, () => {
+  // In toys.json the lines wait for an event: this shows them after the opening.
+  const hints = () => void globalThis.__stimToys?.then(all => nudgeToy((all?.depanneur?.nudge as NudgeSpec[] | undefined)?.map(n => ({ ...n, when: 'idle' as const }))));
+  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(12), neon: shop.neon }, still, () => {
+    hints();
     landing = true;
     if (shot !== home) pick(home.id);
     landing = false;
     view.wake();
   });
+  reel = createReel(view, stageEl.querySelector('.dip'), () => stateAt(shift.hour).sign);
+  onWake = () => {
+    if (reel!.on) { reel!.stop(); view.cut(shot); }
+    sound.sync();
+    view.wake();
+  };
+  if (still) hints();
   // The opening keeps real time: slow frames do not stretch it.
   let clock = 0;
   view.onFrame(() => {
     const now = performance.now();
-    if (clock) opening!.step(Math.min(1.5, (now - clock) / 1000));
+    const secs = clock ? Math.min(1.5, (now - clock) / 1000) : 0;
     clock = now;
+    opening!.step(secs);
+    reel!.step(secs * pace());
+    // The opening and an open sheet hold Slow TV back.
+    if (opening!.on || document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)')) tv?.touch();
   });
   // A click or a key skips it. The click does not reach the shovel.
   for (const type of ['pointerdown', 'pointermove', 'wheel'] as const) stageEl.addEventListener(type, e => {
-    if (!opening!.on) return;
+    if (!opening!.on) {
+      if (e.target === view.renderer.domElement && (type === 'pointermove' ? reel!.on : type === 'pointerdown' && woke)) e.stopPropagation();
+      return;
+    }
     e.stopPropagation();
     if (type === 'wheel') e.preventDefault();
     if (type !== 'pointermove') opening!.skip();

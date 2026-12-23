@@ -33,10 +33,12 @@ export interface Flight {
   x: number; y: number; z: number;
   // Speed, path angle, heading and turn rate.
   V: number; gamma: number; psi: number; turn: number;
+  // Metres down the atrium from the hand to the first floor touch.
+  dist: number;
 }
 
 export function launch(fold: Fold, V: number, gamma: number, turn: number): Flight {
-  return { fold, phase: 'fly', ...HAND, V, gamma, psi: 0, turn };
+  return { fold, phase: 'fly', ...HAND, V, gamma, psi: 0, turn, dist: 0 };
 }
 
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
@@ -56,6 +58,8 @@ function walls(p: Flight) {
 function floor(p: Flight) {
   if (p.y > 0) return;
   p.y = 0;
+  // The slide does not count, and a throw backward scores zero.
+  p.dist = Math.max(0, p.x - HAND.x);
   p.V = Math.sin(p.gamma) < -0.85 || p.phase === 'fall' ? 0 : p.V * Math.cos(p.gamma);
   p.gamma = 0;
   p.phase = 'slide';

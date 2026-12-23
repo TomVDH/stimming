@@ -60,7 +60,8 @@ void main() {
   if (lamp) {
     // A far lamp keeps a floor of light, so it reads as a point.
     c = vec3(0.0);
-    em = SODIUM * 6.0 * uLampK * max(vInfo.x * vInfo.x, 0.22);
+    // In Edge City the vertex colour names the lamp; sodium carries 0.62 in red.
+    em = (uAccent > 0.5 ? vCol.rgb / 0.6235 : SODIUM) * 6.0 * uLampK * max(vInfo.x * vInfo.x, 0.22);
   } else if (kind > 3.5) {
     // A street: pale concrete and a white dashed line.
     float dash = step(abs(vInfo.y), 0.3) * step(fract(vInfo.z / 14.0), 0.4);

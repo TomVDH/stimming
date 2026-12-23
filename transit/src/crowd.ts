@@ -1,0 +1,180 @@
+// The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
+import { DECK, STATION, STRIP, SUB } from './dims.ts';
+import { DOOR, STOCK } from './rail.ts';
+import type { Train } from './rail.ts';
+import { clear, floorOf, free, route } from './routes.ts';
+import type { FloorId, Point, Spot } from './routes.ts';
+import { HALT } from './traffic.ts';
+import type { Vehicle } from './traffic.ts';
+
+/** A place to board: its doors on the platform's edge, the way in, and the seconds that a vehicle still stands here. */
+export interface Stop { floor: FloorId; doors: [number, number][]; nx: number; nz: number; load: number; weight: number; stands: () => number }
+export interface Person {
+  x: number; y: number; z: number; dx: number; dz: number;
+  // The stride: its phase, and 0 standing to 1 walking.
+  ph: number; gait: number;
+  build: number; pose: number; seed: number; size: number; pace: number;
+  state: 'away' | 'walk' | 'wait' | 'board';
+  // The way, the next corner on it, and the distance gone to that corner.
+  way: Point[]; next: number; gone: number;
+  // The step aside from the line, and the share of the lane that this person keeps.
+  ox: number; oz: number; side: number;
+  goal: Stop | null; delay: number;
+  // The two ends for a person who only passes by.
+  ends: Spot[] | null;
+}
+
+const PLATFORM: { floor: FloorId; edge: number; n: 1 | -1 }[] = [
+  { floor: 'island', edge: STRIP.island[1], n: -1 }, { floor: 'hall', edge: STRIP.fore[0], n: 1 },
+  { floor: 'station1', edge: STATION.platforms[0][0], n: 1 }, { floor: 'station1', edge: STATION.platforms[0][1], n: -1 },
+  { floor: 'station2', edge: STATION.platforms[1][0], n: 1 }, { floor: 'station2', edge: STATION.platforms[1][1], n: -1 },
+  { floor: 'deck', edge: DECK.near, n: 1 },
+  { floor: 'aNear', edge: 0, n: -1 }, { floor: 'aFar', edge: 0, n: 1 }, { floor: 'bNear', edge: 0, n: -1 }, { floor: 'bFar', edge: 0, n: 1 },
+];
+// How many people get off each kind, and how often it is a goal.
+const LOAD = { tram: [14, 3], train: [26, 3], mono: [16, 3], sub: [22, 3] } as const;
+function railStop(a: Train, i: number): Stop {
+  const { track: t } = a, k = STOCK[t.kind], p = PLATFORM[i], [load, weight] = LOAD[t.kind];
+  // Across the track, to the viewer. Only the subway lies askew.
+  const c = Math.abs(t.dx), s = t.dz * Math.sign(t.dx), nx = -s * p.n, nz = c * p.n;
+  const off = t.kind === 'sub' ? SUB.edge - SUB.track : Math.abs(p.edge - t.z);
+  const doors: [number, number][] = [];
+  for (let car = 0; car < k.cars; car++) for (const q of k.doors) {
+    const u = t.stop - a.long / 2 + car * (k.long + k.gap) + k.long / 2 + q;
+    doors.push([t.x + t.dx * u - nx * off, t.z + t.dz * u - nz * off]);
+  }
+  return { floor: p.floor, doors, nx, nz, load, weight, stands: () => a.door > 0.7 ? a.wait : 0 };
+}
+const busStop = (all: Vehicle[], path: 'eastKerb' | 'westKerb', floor: FloorId, xs: number[], z: number, nz: number): Stop =>
+  ({ floor, doors: xs.map(x => [x, z]), nx: 0, nz, load: 7, weight: 2, stands: () => Math.max(0, ...all.filter(v => v.path === path && !v.out).map(v => v.wait)) });
+
+// Where people come in from the dark and go out to it.
+const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: -27.5, z: -89 }];
+const WEST: Spot[][] = [
+  [{ floor: 'westBack', x: -91, z: -19.5 }, { floor: 'westBack', x: -51.4, z: -89 }],
+  [{ floor: 'westFront', x: -91, z: 18 }, { floor: 'westFront', x: -52.5, z: 67 }],
+];
+const STRIDE = 5.8, RIDE = 0.5;
+// The shared figures: average, tall, broad, a child, old, coat, hood, cap, long hair.
+const BUILDS = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 8], POSES = [0, 0, 1, 1, 2, 3, 3];
+
+export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed = 5) {
+  const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const pick = <T>(a: readonly T[]) => a[Math.floor(next() * a.length)];
+  const stops: Stop[] = [
+    ...trains.map(railStop),
+    busStop(road, 'eastKerb', 'pavement', [HALT.east - 1.5, HALT.east - 6.5, HALT.east - 10], STRIP.pavement[1], -1),
+    busStop(road, 'westKerb', 'island', [HALT.west + 1.5, HALT.west + 7, HALT.west + 13], STRIP.island[0], 1),
+  ];
+  const goals = stops.flatMap(s => Array<Stop | Spot>(s.weight).fill(s)).concat(...GATES.map(g => [g, g, g]));
+  const all: Person[] = Array.from({ length: count }, (_, i) => {
+    const build = pick(BUILDS), slow = build === 4 ? 0.7 : build === 3 ? 0.85 : 1;
+    return { x: 0, y: 0, z: 0, dx: 1, dz: 0, ph: next() * 6.28, gait: 0, build, pose: build === 3 ? 0 : pick(POSES), seed: next() * 10, size: 0.94 + next() * 0.1, pace: (1.15 + next() * 0.3) * slow,
+      state: 'away', way: [], next: 1, gone: 0, ox: 0, oz: 0, side: 0.3 + next() * 0.7, goal: null, delay: next() * 60, ends: i < count * 0.05 ? WEST[i % 2] : null };
+  });
+  // A free place to wait, near one of the doors.
+  function place(s: Stop): Spot {
+    for (let i = 0; i < 40; i++) {
+      const [x, z] = pick(s.doors), a = (next() + next() - 1) * 4, b = 0.7 + next() * 2;
+      const q = { floor: s.floor, x: x + s.nz * a - s.nx * b, z: z - s.nx * a - s.nz * b };
+      if (free(q.floor, q.x, q.z)) return q;
+    }
+    return { floor: s.floor, x: s.doors[0][0] - s.nx, z: s.doors[0][1] - s.nz };
+  }
+  // Sends a person off from a place. first is a step out of a vehicle's door.
+  function send(p: Person, from: Spot, first?: Point) {
+    let way: Point[] | null = null, goal: Stop | null = null;
+    for (let i = 0; i < 8 && !way; i++) {
+      const g = p.ends ? p.ends.find(e => e !== from)! : pick(goals);
+      if (g.floor === from.floor && !p.ends) continue;
+      goal = 'doors' in g ? g : null;
+      way = route(from, 'doors' in g ? place(g) : { ...g, x: g.x + (next() - 0.5), z: g.z + (next() - 0.5) });
+    }
+    if (!way) return false;
+    if (first) way.unshift(first);
+    Object.assign(p, { way, goal, state: 'walk', next: 1, gone: 0, ox: 0, oz: 0, gait: 0, x: way[0].x, y: way[0].y, z: way[0].z });
+    return true;
+  }
+  const enter = (p: Person) => send(p, p.ends ? pick(p.ends) : pick(GATES));
+  const spare = () => all.find(p => p.state === 'away' && !p.ends);
+  function leave(s: Stop) {
+    const p = spare();
+    if (!p) return;
+    const [x, z] = pick(s.doors), a = (next() - 0.5) * 0.6, y = floorOf(s.floor).y;
+    const out = { floor: s.floor, x: x + s.nz * a - s.nx * 0.9, z: z - s.nx * a - s.nz * 0.9 };
+    send(p, out, { x: out.x + s.nx * 2, y, z: out.z + s.nz * 2, floor: s.floor, ride: 0 });
+  }
+  /** Moves one person on by dt seconds along the way. True at its end. */
+  function walk(p: Person, dt: number): boolean {
+    const a = p.way[p.next - 1], b = p.way[p.next], d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1e-6;
+    const v = b.ride ? RIDE : p.pace;
+    p.gone += v * dt;
+    const t = Math.min(1, p.gone / d), flat = Math.hypot(b.x - a.x, b.z - a.z);
+    if (flat > 0.01) { p.dx = (b.x - a.x) / flat; p.dz = (b.z - a.z) / flat; }
+    p.gait += ((b.ride ? 0 : 1) - p.gait) * Math.min(1, dt * 6);
+    if (!b.ride) p.ph += v * dt * STRIDE;
+    // People keep to the right; near the end they close in on their place.
+    const last = p.next === p.way.length - 1 && d - p.gone < 1.2 || p.state === 'board';
+    let lane = last ? 0 : b.ride ? b.ride / 4 : p.side * floorOf(b.floor).lane;
+    const lx = a.x + (b.x - a.x) * t, lz = a.z + (b.z - a.z) * t;
+    if (lane && !b.ride && !clear(b.floor, lx - p.dz * lane, lz + p.dx * lane)) lane = 0;
+    const ease = 1 - Math.exp(-dt * 2.5);
+    p.ox += (-p.dz * lane - p.ox) * ease;
+    p.oz += (p.dx * lane - p.oz) * ease;
+    p.x = lx + p.ox;
+    p.y = a.y + (b.y - a.y) * t;
+    p.z = lz + p.oz;
+    if (t < 1) return false;
+    p.gone = Math.max(0, p.gone - d);
+    if (++p.next < p.way.length) return false;
+    p.next = p.way.length - 1;
+    return true;
+  }
+  const doors = stops.map(() => ({ open: false, left: 0, wait: 0 }));
+  let t = 0;
+  function step(dt: number) {
+    t += dt;
+    stops.forEach((s, i) => {
+      const o = doors[i], still = s.stands(), open = still > 0;
+      if (open && !o.open) { o.left = Math.round(s.load * (0.6 + 0.8 * next())); o.wait = 1; }
+      o.open = open;
+      if (!open || still < DOOR.shut + 1.5) { o.left = 0; return; }
+      o.wait -= dt;
+      if (o.left > 0 && o.wait <= 0) { o.left--; o.wait = 0.25 + next() * 0.7; leave(s); }
+    });
+    for (const p of all) {
+      if (p.state === 'away') {
+        p.delay -= dt;
+        if (p.delay <= 0) { p.delay = 30 + next() * 90; enter(p); }
+      } else if (p.state === 'wait') {
+        p.gait -= p.gait * Math.min(1, dt * 5);
+        const left = p.goal!.stands();
+        // People let the others get off first. Late ones wait for the next.
+        if (left <= 0) p.delay = 3 + next() * 4;
+        else if ((p.delay -= dt) <= 0) {
+          const s = p.goal!, y = p.y, to = s.doors.reduce((m, q) => Math.hypot(q[0] - p.x, q[1] - p.z) < Math.hypot(m[0] - p.x, m[1] - p.z) ? q : m);
+          // Nobody runs for a door that shuts.
+          if (left < DOOR.shut + (Math.hypot(to[0] - p.x, to[1] - p.z) + 1.2) / p.pace) continue;
+          const at = (x: number, z: number): Point => ({ x, y, z, floor: s.floor, ride: 0 });
+          Object.assign(p, { state: 'board', next: 1, gone: 0, ox: 0, oz: 0, way: [at(p.x, p.z), at(to[0] - s.nx * 0.3, to[1] - s.nz * 0.3), at(to[0] + s.nx * 1.2, to[1] + s.nz * 1.2)] });
+        }
+      } else if (walk(p, dt)) {
+        if (p.state === 'walk' && p.goal) { p.state = 'wait'; p.delay = 1 + next() * 3; if (next() < 0.7) { p.dx = p.goal.nx; p.dz = p.goal.nz; if (Math.abs(p.dx) < 0.5) p.dx = next() - 0.5; } } else { p.state = 'away'; p.delay = 5 + next() * 60; }
+      }
+    }
+  }
+  // The hub opens full: people stand at their stops or are somewhere on their way.
+  all.forEach((p, i) => {
+    if (i > count * 0.8 && !p.ends) return;
+    const s = pick(stops);
+    if (!p.ends && i % 3 === 0) {
+      const q = place(s);
+      Object.assign(p, { state: 'wait', goal: s, x: q.x, y: floorOf(q.floor).y, z: q.z, dx: next() - 0.5, dz: s.nz, delay: next() * 5 });
+      return;
+    }
+    if (p.ends || i % 3 === 1 ? !enter(p) : !send(p, place(s))) return;
+    let far = next() * 0.95 * p.way.slice(1).reduce((sum, b, k) => sum + Math.hypot(b.x - p.way[k].x, b.y - p.way[k].y, b.z - p.way[k].z), 0);
+    for (; far > 0; far -= 0.1) walk(p, 0.1 / (p.way[p.next].ride ? RIDE : p.pace));
+  });
+  return { all, step, stops, place, get t() { return t; } };
+}

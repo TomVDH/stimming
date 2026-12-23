@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FLARE_KEYS, LENS_LIGHTS, LENS_RANGE } from '../shared/lens-fx.js';
 import { FIRST_STYLE, FLARE_PARTS, lensLights, lightFlare } from '../shared/lenslights.js';
-import { GLASS_KEYS, LENS_STYLES, ORIGINALS, PROFILES, lensStyle } from '../shared/lens-styles.js';
+import { GLASS_KEYS, GROUPS, LENS_STYLES, lensStyle } from '../shared/lens-styles.js';
 import { FX_PRESETS, fxJson } from '../shared/fx-presets.js';
 import { flareRows } from '../shared/film-dev.js';
 
@@ -13,12 +13,13 @@ const host = () => { const h = { lights: [], setLight(l) { h.lights = l.map(x =>
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
 test('every style has an id, every flare key, and values in range', () => {
-  assert.equal(Object.keys(LENS_STYLES).length, PROFILES.length + Object.values(ORIGINALS).flat().length);
+  assert.equal(Object.keys(LENS_STYLES).length, Object.values(GROUPS).flat().length);
   for (const [id, s] of Object.entries(LENS_STYLES)) {
     assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.deepEqual(Object.keys(s.values).sort(), [...FLARE_KEYS].sort(), id);
     for (const [k, x] of Object.entries({ ...s.values, ...s.glass })) if (LENS_RANGE[k]) assert.ok(x >= LENS_RANGE[k][0] && x <= LENS_RANGE[k][1], `${id} ${k} ${x}`);
-    if (s.glass) assert.deepEqual(Object.keys(s.glass).sort(), [...GLASS_KEYS].sort(), id);
+    assert.deepEqual(Object.keys(s.glass).sort(), [...GLASS_KEYS].sort(), id);
+    assert.ok(s.glass.lens > 0, `${id} has a lens`);
   }
   assert.throws(() => lensStyle('no-such-style'), /no-such-style/);
 });

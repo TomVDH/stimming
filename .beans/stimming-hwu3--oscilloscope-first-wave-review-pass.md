@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:22:47Z
-updated_at: 2026-12-14T09:26:45Z
+updated_at: 2026-12-23T12:06:01Z
 parent: stimming-e74b
 ---
 
@@ -61,7 +61,7 @@ parent: stimming-e74b
 
 ## Dev plan
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
-- [ ] Bar order (Tom, 2026-12-14; docs/plans/bar-v3.md Order row): Mode first, Shuffle, Clear and Reset last before the //; Reset shows the arrow icon | S | toy-only | no
+- [x] Bar order (Tom, 2026-12-14; docs/plans/bar-v3.md Order row): Mode first, Shuffle, Clear and Reset last before the //; Reset shows the arrow icon | S | toy-only | no
 - [ ] Hint text to the left side of the viewport | S | toy-only | yes
 - [ ] Ghosting: shorter slow tails on P7, P19, P39; per-phosphor ghost share; Teal stays | S | toy-only | yes
 - [ ] Idle duck: master down to 5% after 5 s without input (not in a song), fades back on input | S | toy-only | no
@@ -92,3 +92,13 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 ## Log
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: the Sonar chat builds shared/crt.ts (stimming-x4ee). The scope's CRT steps move into the module. Toy-only: the beam, the HUD, the phosphor presets; the module exports the CPU warp and unwarp.
+
+## Queue (2026-12-22)
+
+Tom picked this toy for the next work. Do the beans in this order. Tick the row above when its bean closes.
+
+1. `stimming-m8tc`: bar order
+2. `stimming-1ccq`: hint text on the left of the viewport
+3. `stimming-serc`: less ghosting on P7, P19 and P39
+4. `stimming-rqhy`: even volume, and an idle duck
+5. `stimming-nymq`: Shift and scroll lowers the other voices

@@ -4,7 +4,7 @@
 // It is less mega: no giants, and the tallest tower stands about 1.3 km.
 import { Group, Mesh, Matrix4, Quaternion, Vector3, Vector2 } from 'three';
 import { makeGrid, drawRoads, GRID_YAW, AHEAD, RIGHT } from '../megacity/roads.js';
-import { builder, cityMaterial } from '../megacity/protos.js';
+import { builder, cityMaterial, LAMP } from '../megacity/protos.js';
 import { FACING, KINDS, MEGAS, MEGA_KINDS, pickKind } from './models.js';
 import { makeWeb } from './web.js';
 
@@ -28,7 +28,7 @@ const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 /**
  * Builds Edge City, all at once.
  * It returns `group` (add it to the scene), `u` (the city's uniforms, as the Megacity's),
- * `count` (buildings) and `tris`.
+ * `count` (buildings), `tris`, and `lantern`: the place [x, y, z] of the lattice tower's roof lantern, or null.
  * @param {Record<string, { value: any }>} U The scene's uniforms: `uFogC`, `uSky`, `uCam`, and `uKeyD`, `uKeyC` when the scene has a key light.
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
  * @param {object} [o]
@@ -90,13 +90,13 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
       if (bw <= 0 || bh <= 0 || bd <= 0) return;
       const [X, Z] = xz(pu + x * c - z * s, pv + x * s + z * c);
       M.compose(P.set(X, y + bh / 2, Z), q, S.set(bw, bh, bd));
-      into.box(M, col, kind);
+      into.box(M, col, kind, { lamp: kind === LAMP });
     });
   };
   // Glass carries its building's tone in the green byte, so a shader can pick out a building.
   const tagged = (put, t) => /** @type {import('./models.js').Put} */ ((x, z, y, bw, bh, bd, kind, col) => put(x, z, y, bw, bh, bd, kind, col[0] < 3 ? [col[0], t, 0] : col));
   const onLand = (pu, pv, a, b, th = 0) => { const c = Math.cos(th), s = Math.sin(th); return [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].every(([x, y]) => land(pu + x * a * c - y * b * s, pv + x * a * s + y * b * c)); };
-  let count = 0, ground = null;
+  let count = 0, ground = null, lantern = /** @type {number[] | null} */ (null);
   const kinds = Object.keys(MEGAS).sort(() => r() - 0.5), placed = [];
   const megaOk = (pu, pv) => {
     const b = Math.atan2(pv, pu);
@@ -105,7 +105,9 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
   const mega = (pu, pv, span, put) => {
     const id = /** @type {keyof typeof MEGAS} */ (kinds[placed.length]), [lo, hi] = MEGAS[id], lod = lodAt(pu, pv), t = Math.round(225 + 25 * r());
     // A facing kind turns its long side to the camera.
-    MEGA_KINDS[id](tagged(FACING.has(id) ? turned(pu, pv, Math.atan2(pv, pu) + Math.PI / 2, out[lod]) : put(out[lod]), t), span, span, lo + (hi - lo) * r(), r, lod, [t, t, t]);
+    const lamp = MEGA_KINDS[id](tagged(FACING.has(id) ? turned(pu, pv, Math.atan2(pv, pu) + Math.PI / 2, out[lod]) : put(out[lod]), t), span, span, lo + (hi - lo) * r(), r, lod, [t, t, t]);
+    // A facing kind's plus z points at the camera.
+    if (lamp) { const k = 1 - lamp[0] / Math.hypot(pu, pv), [X, Z] = xz(pu * k, pv * k); lantern = [X, lamp[1], Z]; }
     placed.push([pu, pv, span * 0.8]);
     count++;
   };
@@ -197,5 +199,5 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
   }
   // The shader needs the size of a pixel; the draw call knows it.
   /** @type {any} */ (group.children[0]).onBeforeRender = (renderer, scene, camera) => { u.uPx.value = 2 / (camera.projectionMatrix.elements[5] * renderer.getDrawingBufferSize(size).y); };
-  return { group, u, count, tris };
+  return { group, u, count, tris, lantern };
 }

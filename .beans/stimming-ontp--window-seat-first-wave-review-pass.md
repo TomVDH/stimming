@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:21:29Z
-updated_at: 2026-12-14T09:15:02Z
+updated_at: 2026-12-23T11:00:11Z
 parent: stimming-e74b
 ---
 
@@ -88,10 +88,10 @@ parent: stimming-e74b
 ## Dev plan
 Order (Tom, 2026-12-13): fixes, then UX, then small look work, then shared work and easter eggs.
 Fixes
-- [ ] Cozy ends: storm target returns to the pre-Cozy value after the episode; Cozy never saves storm | S | toy-only | no
-- [ ] Rocket stays visible: engine cutoff, the head coasts and dims out of frame, the trail lingers and fades | S | toy-only | yes
-- [ ] Wing light: find and remove the cursor follow; a fixed, realistic beam | S | toy-only | yes
-- [ ] Remove hold B to breathe: key, cue, help row, breath fog and fog drawing | S | toy-only | no
+- [x] Cozy ends: storm target returns to the pre-Cozy value after the episode; Cozy never saves storm | S | toy-only | no
+- [x] Rocket stays visible: engine cutoff, the head coasts and dims out of frame, the trail lingers and fades | S | toy-only | yes
+- [x] Wing light: find and remove the cursor follow; a fixed, realistic beam | S | toy-only | yes
+- [x] Remove hold B to breathe: key, cue, help row, breath fog and fog drawing | S | toy-only | no
 UX
 - [ ] Bar audit against DESIGN.md and the Order row in docs/plans/bar-v3.md (Tom, 2026-12-14: selectors and tray actions far left, Reset or Shuffle last before the //; the bar has no Reset today): one proposal for the bar's slots (Time, Storm, actions), shown to Tom as a screenshot before the edit | S | toy-only | yes
 - [ ] Actions renamed in plain words: Dim off the bar to the help card (key D stays); Beacon and Cozy get plain labels or go | S | toy-only | yes
@@ -106,7 +106,7 @@ UX
 - [ ] Intro check: name, Flemish name, motto, sound line, timing on the shared intro | S | toy-only | yes
 Look (small)
 - [ ] Rocket smoke lit by the hour: sun colour and sky ambient from the baked sky | S | toy-only | yes
-- [ ] St Elmo's fire rare: higher threshold, rare episodes only in deep storm cloud | S | toy-only | yes
+- [x] St Elmo's fire rare: higher threshold, rare episodes only in deep storm cloud | S | toy-only | yes
 - [ ] Wing wobble in calm air: a light baseline chop drives the flex | S | toy-only | yes
 - [ ] Shade sits in a groove in the frame: modelled slot in the cabin shader | M | toy-only | yes
 - [ ] Lightning flashes redo | M | toy-only (bolts3.ts) | yes
@@ -136,3 +136,13 @@ Shared and later
 ## Log
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: UX weighting added from Tom's note; DESIGN.md read; UX findings and steps added; plan reordered.
+
+## Queue (2026-12-22)
+
+Tom picked this toy for the next work. Do the beans in this order. Tick the row above when its bean closes.
+
+1. `stimming-c7wb`: Cozy ends, and never saves the storm
+2. `stimming-dqjy`: remove hold B to breathe
+3. `stimming-v1wd`: the wing light holds a fixed beam
+4. `stimming-utrv`: the rocket stays visible to its end
+5. `stimming-a0j2`: one proposal for the bar

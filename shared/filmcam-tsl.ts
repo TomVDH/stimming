@@ -26,7 +26,7 @@ export type CamFrame = {
 const GLARE_H = 540;
 
 export function makeFilmcam(T, G, renderer, dirtMap) {
-  const { Fn, If, Loop, Continue, int, uniform, uniformArray, texture, uv, vec2, vec3, vec4, float, floor, fract, dot, mix, smoothstep, step, exp, exp2, log, log2, pow, sqrt, abs, sin, cos, atan, mod, length, min, max, clamp, screenCoordinate } = T;
+  const { Fn, If, Loop, Continue, int, uniform, uniformArray, texture, uv, vec2, vec3, vec4, float, floor, fract, dot, mix, smoothstep, step, exp, exp2, log, log2, pow, sqrt, abs, sin, cos, atan, mod, length, min, max, clamp, sign, screenCoordinate } = T;
   const F = makeFlare(T);
   const n = {}, N = k => (n[k] ??= uniform(0));
   const v2 = (...a) => uniform(new G.Vector2(...a)), v3 = (...a) => uniform(new G.Vector3(...a)), v4 = (...a) => uniform(new G.Vector4(...a));
@@ -220,8 +220,8 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
     const scale = float(1.5 * STAR_W / Math.PI).div(max(r, 1e-5)).toVar();
     const coord = vec2(atan(d.y, d.x.add(1e-7)).sub(A.y).div(Math.PI).add(0.5), log(max(x, STAR_MIN)).div(Math.log(STAR_MIN)).oneMinus()).toVar();
     const read = blur => starT.sample(coord).depth(int(A.z)).level(max(0, log2(blur.mul(scale)))).rgb;
-    const wing = B.w.mul(4).mul(x).add(1);
-    return mix(read(soft1), read(max(B.z, soft1)), 0.28).mul(A.w.mul(wing).div(x.mul(x)).mul(smoothstep(0.62, 1, r.div(B.x)).oneMinus()));
+    const wing = B.w.mul(1.6).mul(x).add(1);
+    return mix(read(soft1), read(max(B.z, soft1)), 0.28).mul(A.w.mul(wing).div(x.mul(x)).mul(smoothstep(0.2, 1, r.div(B.x)).oneMinus()));
   };
   const stars = at => {
     const sum = vec3(0).toVar();
@@ -262,7 +262,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
       c.mulAssign(mix(vec3(1), mix(vec3(...RAY_BLUE[0]), vec3(...RAY_BLUE[1]), min(x.y, 1)), C.z));
       // A blue streak takes its brightness from the source.
       const source = K4.col.element(j).xyz.toVar();
-      sum.addAssign(mix(source, vec3(dot(source, LUMA)), C.z).mul(c).mul(line.mul(A.w).mul(K.w).mul(smoothstep(1.2, 2, t.div(B.x)).oneMinus())));
+      sum.addAssign(mix(source, vec3(dot(source, LUMA)), C.z).mul(c).mul(line.mul(F.breaks(sign(dot(d, e)).mul(t), B.x.mul(0.6), float(0))).mul(A.w).mul(K.w).mul(smoothstep(1.2, 2, t.div(B.x)).oneMinus())));
     });
     return sum;
   };
@@ -378,7 +378,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
             add.addAssign(col.xyz.mul(K.w).mul(F.ring(d.div(A.w)).mul(amt.w).add(veil.mul(amt.x))));
             Continue();
           });
-          const one = F.lens(at, K.xy, asp, col.xyz, A.w, amt.xyz, vec4(A.xyz, opt.w), vec4(opt.xyz, 0), 0, K4.look.element(i), vec4(col.w, st.x, 0.5, st.y), vec4(st.z, 0, 48, 0), K4.cinema.element(i).xy);
+          const one = F.lens(at, K.xy, asp, col.xyz, A.w, amt.xyz, vec4(A.xyz, opt.w), vec4(opt.xyz, 0), 0, K4.look.element(i), vec4(col.w, st.x, 0.5, st.y), vec4(st.z, 0, 48, 0), vec3(K4.cinema.element(i).xy, N('px')));
           const all = one.add(col.xyz.mul(F.ring(F.offset(at, K.xy, asp, A.w))).mul(amt.w)).mul(K.w).toVar();
           If(col.w.lessThan(0.5), () => { over.addAssign(all); }).Else(() => { add.addAssign(all); });
         });

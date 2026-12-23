@@ -3,6 +3,7 @@
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';
 import type { audioKit } from '../../shared/stim.js';
+import { playScore, RUMBLE } from './score.js';
 import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP, BROWN_TOP, ALARM_SECONDS } from './world.js';
 
 export const C_SOUND = 1.2;
@@ -120,18 +121,27 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   let lastStrike: Strike | undefined;
   let bed: Bed | null = null;
   let spaceLoop: Promise<AudioBuffer> | undefined;
+  // The briefing's ambience. `cued` tunes the orbit rumble to its key.
+  let music: ReturnType<typeof playScore> | undefined, cued = false, loading = false;
+  let want = { at: -1, stamp: 0 };
+  function stopMusic(fade = 0.9) {
+    want.at = -1;
+    music?.stop(fade);
+    music = undefined;
+  }
   function orbitBed(ac: AudioContext, b: Bed, level: number) {
     if (level > 0 && !b.orbit) {
       const bus = b.orbit = gain(ac);
       bus.connect(kit.out as AudioNode);
-      // Star Chart publishes the choir as a standalone module. Use the Sun's root.
-      const modulePath = '../../starchart/dist/choir.js';
-      spaceLoop ??= import(modulePath).then(({ renderBed }) => renderBed(ac, 233.08));
+      // The Sun's root.
+      // The module loads with the first orbit sound, not with the page.
+      spaceLoop ??= import('../../shared/space-sound.js').then(({ renderBed }) => renderBed(ac, 233.08));
       spaceLoop.then(buffer => {
         if (bed !== b) return;
         const source = b.space = ac.createBufferSource();
         source.buffer = buffer;
         source.loop = true;
+        source.playbackRate.value = cued ? RUMBLE : 1;
         source.connect(bus);
         source.start(0, Math.random() * buffer.duration);
       }, () => { spaceLoop = undefined; });
@@ -288,10 +298,14 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     const pick = shell ? nextGroan(track.last)
       : (track.last + 1 + Math.floor(Math.random() * (count - 1))) % count;
     track.last = pick;
-    const rate = (shell ? 0.98 : 1.01) - 0.09 * stress + 0.12 * Math.random();
-    const duration = (cuts[pick + 1] - cuts[pick]) / rate;
-    // Leave space for the shell to decay before another joint moves.
-    const gap = shell ? 9 + Math.random() * 8 : 4 + Math.random() * 4;
+    // A wide speed range, a random part and a random tone hide the few recordings.
+    const rate = (shell ? 0.72 + 0.4 * Math.random() : 0.7 + 0.62 * Math.random()) - 0.07 * stress;
+    const whole = cuts[pick + 1] - cuts[pick], part = whole * Math.min(1, 0.52 + 0.62 * Math.random());
+    const skip = Math.random() * (whole - part);
+    const attack = skip > 0.02 ? (shell ? 0.25 + 0.6 * Math.random() : 0.06) : 0.025;
+    const duration = part / rate;
+    // Most gaps are short and a few are long, so no beat settles.
+    const gap = shell ? 9 + 25 * Math.random() ** 2 : 4 + 17 * Math.random() ** 2;
     const end = ac.currentTime + duration;
     track.next = end + gap + (5 + Math.random() * 6) * (1 - stress) ** 2;
     other.next = Math.max(other.next, end + (shell ? 2.6 : 1.6) + Math.random() * 2.5);
@@ -308,11 +322,13 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (shell) side.pan.linearRampToValueAtTime(-pan * 0.32, t + duration);
       const peak = (shell ? 0.87 : 1) * (0.8 + 0.2 * Math.random());
       env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(peak, t + 0.025);
+      env.gain.linearRampToValueAtTime(peak, t + attack);
       fadeMetal(env.gain, peak, t, duration);
-      src.connect(env).connect(side).connect(b.creak);
+      const plate = filt(ac, 'peaking', 260 * 7 ** Math.random(), 1.3);
+      plate.gain.value = -10 + 15 * Math.random();
+      src.connect(plate).connect(env).connect(side).connect(b.creak);
       src.onended = done;
-      src.start(t, cuts[pick], cuts[pick + 1] - cuts[pick]);
+      src.start(t, cuts[pick] + skip, part);
     }, done);
   }
   // The bed: wind noise through a low-pass that falls with pressure, and a low hum.
@@ -708,10 +724,33 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         }
       }).catch(() => finish(hit));
     },
+    /** The briefing's ambience. at: its second, below 0 for none, Infinity after it. wait: it stands under the title. */
+    score(at: number, wait: boolean, level: number) {
+      const ac = live(), on = at >= 0;
+      if (on !== cued) {
+        cued = on;
+        if (ac) bed?.space?.playbackRate.setTargetAtTime(on ? RUMBLE : 1, ac.currentTime, 0.5);
+      }
+      if (!on || wait || !ac || !kit.out) { if (music || want.at >= 0) stopMusic(on ? 0.9 : 1.6); return; }
+      want = { at, stamp: performance.now() };
+      if (music) {
+        // A hidden tab stops the briefing's clock, so the music finds its place again.
+        const past = at === Infinity;
+        if (past || Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level);
+        stopMusic(0.1);
+        want = { at, stamp: performance.now() };
+      }
+      if (loading) return;
+      loading = true;
+      clip(ac, 'echo.mp3').then(echo => {
+        if (want.at < 0 || music || !live()) return;
+        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo);
+      }).catch(() => {}).finally(() => { loading = false; });
+    },
     // Thunder still on its way keeps the context awake.
     get busy() { return pending.size > 0; },
     cancel,
-    hide(cut = false) { cancel(); stopBed(cut); pod?.disconnect(); pod = undefined; },
-    rest() { resting = true; stopBed(); kit.rest(() => resting && !pending.size); },
+    hide(cut = false) { cancel(); stopMusic(cut ? 0.003 : 0.2); stopBed(cut); pod?.disconnect(); pod = undefined; },
+    rest() { resting = true; stopMusic(); stopBed(); kit.rest(() => resting && !pending.size); },
   };
 }

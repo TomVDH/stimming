@@ -1,7 +1,7 @@
 // The view: the renderer, the camera and the frame loop.
 // K: the start and the loop come from cauldron/src/view.ts.
 import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
-import { forceGL, visibleDeadline } from '../backend.ts';
+import { forceGL, visibleDeadline } from '../../../shared/backend.js';
 import { pixelRatio, whenVisible } from '../../../shared/stim.js';
 import { detail } from '../../../shared/detail.js';
 import { createPost, type Post } from '../post.ts';

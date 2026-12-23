@@ -1,5 +1,6 @@
 // The throw: the pointer holds the stone, a flick sends it, the touches mark the water.
 import { reduced } from '../../shared/stim.js';
+import { countBest } from './best.ts';
 import { clearCounts, showCount } from './counts.ts';
 import { aimAt, flick } from './flick.ts';
 import type { Sample } from './flick.ts';
@@ -10,13 +11,15 @@ import { stone } from './scene/stone.ts';
 import { addRing, clearRings } from './scene/water.ts';
 import { camera } from './scene/world.ts';
 import { canvas, stage } from './setup.ts';
-import { FLAT, launch, step } from './skip.ts';
+import { launch, step, STONES } from './skip.ts';
 import type { Throw, Touch } from './skip.ts';
 import { state } from './state.ts';
 
 // Seconds from the sinking to the next stone in hand.
 const RELOAD = 0.7;
 let reload = 0;
+// The stone in the air; a new pick waits for the next throw.
+let flying = STONES[state.stone];
 let path: Sample[] = [];
 let press = { x: 0, y: 0 };
 // The aimed heading, and whether a pointer is over the lake.
@@ -30,6 +33,7 @@ export function throwStone(t: Throw) {
   if (state.flight || reload > 0) return;
   // The stone leaves from the rest point, wherever the hand is.
   state.flight = launch(t, REST.x, REST.y, REST.z);
+  flying = STONES[state.stone];
   freeStone();
   stone.position.copy(REST);
   // The hand follows through, then comes home.
@@ -44,14 +48,17 @@ function touch(t: Touch) {
   const along = t.skip ? 0.12 : 0.03;
   splash(t.x, t.z, Math.round((t.skip ? 18 : 60) * soft), (t.skip ? 1 : 1.7) * soft, f.vx * along, f.vz * along);
   if (t.skip) showCount(t.x, t.z, String(t.n), false);
-  else showCount(t.x, t.z, t.n === 1 ? '1 skip' : `${t.n} skips`, true);
+  else {
+    const { best, record } = countBest(t.n);
+    showCount(t.x, t.z, t.n === 1 ? '1 skip' : `${t.n} skips`, true, `Best ${best}`, record);
+  }
 }
 
 // Moves the stone and the hand by dt seconds.
 export function stepThrow(dt: number) {
   const f = state.flight;
   if (f) {
-    for (const t of step(f, FLAT, dt)) touch(t);
+    for (const t of step(f, flying, dt)) touch(t);
     stone.position.set(f.x, f.y, f.z);
     stone.rotation.y -= dt * 28;
     if (f.sunk) { stone.visible = false; state.flight = null; reload = RELOAD; }

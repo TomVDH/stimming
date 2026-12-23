@@ -33,6 +33,8 @@ The fold changes the trim speed, so one flick flies three ways.
 - Brass pendants and pier sconces light the room, with a soft haze round each. No neon.
 - The polished floor mirrors the windows and lamps.
 - The plane is ruled writing paper with fine crease lines.
+- A plane at rest shows its distance above it, with the best below. A new best turns the number gold.
+- The distance runs down the atrium from the hand to the first floor touch. The slide does not count.
 
 ## Controls
 
@@ -85,15 +87,16 @@ None.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 59 | The page |
+| `index.html` | 68 | The page |
 | `src/main.ts` | 32 | Boot |
 | `src/setup.ts` | 33 | Stage, renderer, intro |
 | `src/state.ts` | 18 | Shared values |
-| `src/glide.ts` | 151 | Folds, glider, flick, throw |
+| `src/glide.ts` | 155 | Folds, glider, flick, throw |
 | `src/hand.ts` | 56 | Pointer |
-| `src/loop.ts` | 34 | Frame loop |
+| `src/loop.ts` | 35 | Frame loop |
 | `src/view.ts` | 52 | Follow camera and size |
 | `src/ui/bar.ts` | 57 | Bar |
+| `src/ui/tally.ts` | 54 | Distance label and the best |
 | `src/scene/world.ts` | 20 | Scene and sky light |
 | `src/scene/atrium.ts` | 10 | Loads the room |
 | `src/scene/textures.ts` | 203 | Canvas pictures |
@@ -106,7 +109,7 @@ None.
 | `src/scene/hall.ts` | 52 | Ends, roof, gallery |
 | `src/scene/garden.ts` | 49 | Benches and trees |
 | `src/scene/plane.ts` | 84 | The plane and its pose |
-| `src/README.md` | 15 | Source map |
+| `src/README.md` | 16 | Source map |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -146,6 +149,7 @@ None.
 | Key | Holds |
 |---|---|
 | `stimming.paperplane.fold` | The picked fold |
+| `stimming.paperplane.best` | The longest flight, in metres to one decimal |
 
 ## Attributions
 
@@ -156,12 +160,13 @@ None.
 
 ## Tests and QA
 
-`tests/paperplane-glide.test.mjs`: the steady glide, the loop, the stall, the landing, the turn and the flick.
+`tests/paperplane-glide.test.mjs`: the steady glide, the loop, the stall, the landing, the distance, the turn and the flick.
 
 ## Known issues
 
 - No favicon yet; `tools/favicons.mjs` needs Tom (`stimming-ty63`).
-- The tile and the score are open (`stimming-ty63`).
+- The distance label is not checked on a phone size (`stimming-ty63`).
+- The tile and step 4 are open (`stimming-ty63`).
 
 ## Legacy build
 

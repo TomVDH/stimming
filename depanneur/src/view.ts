@@ -149,7 +149,13 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const el = () => renderer.domElement;
   const fns: ((dt: number) => void)[] = [];
   let awake = SETTLE, visible = false, fog: Fog | null = null, step = 1 / 60;
+  // A moving frame can open its lens as it goes.
+  const open = () => {
+    const { pos, aim } = pose, way = Math.hypot(aim[0] - pos[0], aim[1] - pos[1], aim[2] - pos[2]);
+    pose.fov = Math.max(shot.fov, 2 * Math.atan(shot.width / 2 / way / camera.aspect) * 180 / Math.PI);
+  };
   const place = (dt: number) => {
+    open();
     const moves = rig.place(camera, pose, dt);
     steady.position.copy(camera.position);
     steady.quaternion.copy(camera.quaternion);
@@ -172,9 +178,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     topSize?.(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     camera.aspect = w / h;
     const narrow = camera.aspect < 1, at = narrow && shot.narrow || shot;
-    const way = Math.hypot(at.aim[0] - at.pos[0], at.aim[1] - at.pos[1], at.aim[2] - at.pos[2]);
-    const need = 2 * Math.atan(shot.width / 2 / way / camera.aspect) * 180 / Math.PI;
-    Object.assign(pose, { pos: at.pos, aim: at.aim, fov: Math.max(shot.fov, need), loose: shot.loose });
+    Object.assign(pose, { pos: at.pos, aim: at.aim, loose: shot.loose });
     place(0);
     film.reset();
     fog?.reset();

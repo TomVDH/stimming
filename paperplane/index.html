@@ -34,6 +34,15 @@
   opacity: 0; transition: opacity 0.9s ease; touch-action: none; cursor: grab;
 }
 .stage--paperplane canvas.on { opacity: 1; }
+/* The distance sits over the plane where it rests. */
+.stage--paperplane .tally {
+  position: absolute; translate: -50% -100%; text-align: center; white-space: nowrap; pointer-events: none;
+  font-family: var(--slab); font-variant-numeric: tabular-nums;
+  color: oklch(0.96 0.02 80); text-shadow: 0 1px 6px oklch(0.12 0.02 250 / 0.9);
+}
+.stage--paperplane .tally-now { font-size: 28px; font-weight: 800; line-height: 1.1; }
+.stage--paperplane .tally-now.record { color: oklch(0.85 0.14 90); }
+.stage--paperplane .tally-best { font-size: 14px; font-weight: 500; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .stage--paperplane canvas { transition: none; } }
 </style>
 </head>

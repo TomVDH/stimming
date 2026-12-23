@@ -114,7 +114,8 @@ for (const [p, v] of stateProps) {
   const e = js.statements[0].expression.expression;
   const val = plainString(e) ? JSON.stringify(e.text) : unState(v);
   if (assignedInMain.has(p)) { if (!undef(val) && val !== 'null') errors.push(`state.ts: ${p} has a value and main also writes it; keep one`); continue; }
-  stateDecls.set(p, `${p} = ${val}`);
+  // A let with no value reads as void 0; state.ts writes undefined.
+  stateDecls.set(p, `${p} = ${val === 'undefined' ? 'void 0' : val}`);
 }
 
 // Every old declaration must exist in the new files as often, with the same text.

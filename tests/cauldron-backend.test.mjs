@@ -2,7 +2,7 @@
 // Run: node --test tests/cauldron-backend.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forceGL, visibleDeadline } from '../cauldron/src/backend.ts';
+import { forceGL, visibleDeadline } from '../shared/backend.ts';
 
 const ZEN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0 Zen/1.14';
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';

@@ -83,6 +83,9 @@ export function applySeaPalette(u: { uDeep: { value: V3 }; uScatter: { value: V3
  */
 export const leanScale = (hs: number, tp: number) => (tp > 0 ? Math.min(1.6, Math.max(0.2, (2 * Math.PI * hs) / (9.81 * tp * tp) / 0.03)) : 0.2);
 
+/** The share of short waves a full storm loses. Fine shading keeps more of them. */
+export const STORM_FFT = { plain: 0.5, fine: 0.1 } as const;
+
 // The Flare Stack weather mapping for the sea surface uniforms.
 // calm is wf.wind/w0.wind (1 with no fog). waves/foam/clear are TUNE gains (default 1/1/0).
 export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number; stormFft?: number } = {}) {
@@ -98,7 +101,7 @@ export function seaState(weather: number, opts: { calm?: number; waves?: number;
   const red = codeRed(weather);
   const hero = 4.5 * weather ** 1.4 * waves * (1 + 0.4 * red) * swellRatio;
   // In a storm the FFT chop gives way to the rollers by this share.
-  const fft = 1 - (opts.stormFft ?? 0.5) * ease;
+  const fft = 1 - (opts.stormFft ?? STORM_FFT.plain) * ease;
   const hs = s.hs * fft + hero * 1.2;
   const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
   const cover = (0.55 + 0.45 * weather) * (1 - clear);

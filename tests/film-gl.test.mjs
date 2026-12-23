@@ -53,6 +53,14 @@ const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const moved = x => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
 const cam = (x = 0, more = {}) => ({ proj: I, projInv: I, view: moved(-x), world: moved(x), ...more });
 
+test('the film pass reads level 0 of the new frame, which has no mips yet', () => {
+  const gl = stub();
+  makeFilm(gl);
+  const pass = gl.sources.find(s => s.includes('uShutter'));
+  assert.equal([...pass.matchAll(/textureLod\(uSrc, .*, 0\.0\)/g)].length, 2);
+  assert.ok(!/texture\(uSrc/.test(pass));
+});
+
 test('the shader takes its taps from film.ts', async () => {
   const { gl } = await film();
   assert.ok(gl.sources.some(s => s.includes(`const int TAPS = ${FILM_TAPS};`)));

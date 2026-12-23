@@ -11,6 +11,7 @@ import { SKYFN } from '../shared/ocean-sky.js';
 import { applySeaPalette, SEA_PALETTE_NAMES } from '../shared/ocean-recipe.js';
 import { legSway } from '../shared/ocean-surface.js';
 import { createStormSea } from '../shared/stormsea.js';
+import { LAB_SEA } from './seafigs.js';
 
 // The lab's look, from the hour and the water's depth.
 // palette: 0 is the lab's own colours, then SEA_PALETTE_NAMES in order.
@@ -49,8 +50,8 @@ function applySeaLook(u, skyU) {
   u.uZen.value.set(0.16, 0.32, 0.50).multiplyScalar(0.25 + 0.75 * up);
   u.uMid.value.copy(skyU.uSMid.value).multiplyScalar(0.7);
   u.uBand.value.copy(skyU.uSBand.value);
-  u.uDeep.value.set(0.003, 0.016, 0.026).multiplyScalar(env.deep);
-  u.uScatter.value.set(0.001, 0.071, 0.068);
+  u.uDeep.value.set(...LAB_SEA.deep).multiplyScalar(env.deep);
+  u.uScatter.value.set(...LAB_SEA.scatter);
   if (env.palette > 0) applySeaPalette(u, SEA_PALETTE_NAMES[env.palette - 1], env.deep);
   u.uKeyDir.value.copy(skyU.uSSun.value);
   u.uKey.value.set(...BASE_KEY).multiplyScalar(4.5 * (0.08 + 0.92 * up));
@@ -82,6 +83,7 @@ export function make(canvas, ctx) {
     look: (u, skyU, s, t) => { applySky(skyU); applySeaLook(u, skyU); skyU.uST.value = t * 0.25; },
     legs: { xz: LEGS, r: LEG_R },
     fine: true,
+    pinch: true,
   });
   scene.add(sea.group);
   // The sky dome draws the same skyColor() that the sea reflects.

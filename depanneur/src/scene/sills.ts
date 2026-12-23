@@ -1,5 +1,5 @@
 // The strip between the outer sash and Sonder's room plane.
-import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, MeshBasicMaterial, SphereGeometry, TubeGeometry, Vector3, type Material } from 'three/webgpu';
+import { CatmullRomCurve3, CylinderGeometry, Group, MeshBasicMaterial, SphereGeometry, TubeGeometry, Vector3, type Material } from 'three/webgpu';
 import { GLASS, SASH, type Opening } from './flat.ts';
 import { M, box, put } from './kit.ts';
 import { paint } from './print.ts';
@@ -17,24 +17,6 @@ function oval(g: Group, mat: Material, x: number, y: number, w: number, h: numbe
   const o = put(g, new SphereGeometry(1, 12, 9), mat, x, y);
   o.scale.set(w, h, depth);
   o.rotation.z = tilt;
-}
-
-function cat(g: Group) {
-  const fur = M.black;
-  oval(g, fur, -.064, .123, .136, .125, .091);
-  oval(g, fur, -.019, .2, .105, .184, .083, -.49);
-  oval(g, fur, .068, .384, .094, .081, .076, -.15);
-  oval(g, fur, .14, .366, .033, .026, .042);
-  for (const x of [.008, .116]) {
-    put(g, new ConeGeometry(.043, .097, 6), fur, x, .456).rotation.z = x < .05 ? .24 : -.15;
-  }
-  for (const z of [-.038, .038]) {
-    put(g, new CylinderGeometry(.036, .022, .23, 8), fur, .079, .125, z).rotation.z = .065;
-    put(g, new SphereGeometry(.035, 8, 6), fur, .103, .018, z).scale.set(1.3, .6, .7);
-  }
-  const tail = [[-.14, .084], [-.196, .031], [-.294, .025], [-.355, .054], [-.347, .114], [-.317, .13]];
-  put(g, new TubeGeometry(new CatmullRomCurve3(tail.map(([x, y]) => new Vector3(x, y, .02))), 18, .024, 7), fur);
-  oval(g, fur, -.317, .13, .024, .024, .024);
 }
 
 function reading(g: Group) {
@@ -78,12 +60,12 @@ function plant(g: Group, x: number, y: number, size: number, trail = false) {
 }
 
 export function dressSill(wall: Group, open: Opening, foot: number) {
-  if (!open.sill) return;
+  // The cat's model loads in cat.ts.
+  if (!open.sill || open.sill === 'cat') return;
   const g = new Group();
   g.position.set(open.x, foot, -(GLASS + SASH) / 2);
   wall.add(g);
   switch (open.sill) {
-    case 'cat': cat(g); break;
     case 'reading': reading(g); break;
     case 'basket': {
       const y = .96, x = .072, h = open.y[1] - .07 - foot - y;

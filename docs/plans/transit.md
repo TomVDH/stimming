@@ -1,0 +1,210 @@
+# Transit hub: plan
+
+Status: active · Bean: `stimming-vr8w` · Tom said yes on 2026-12-23
+
+## Context
+
+Tom, 2026-12-23: "much in the style of car park ehre -- I want a cros section of a transit hub -- busses and trams above -- a train nearby and a monorail overhead -- pedestrains everywhere -- a subway underneath -- same style of keen and neatly accurate pbr models".
+
+Tom, 2026-12-23, on the first grey section: "little larger - x shaped -- subway". Read as: a larger block, and two subway lines that cross in an X.
+Tom, 2026-12-23: "have a smart wall cutaway where the walls facing the camera cuta away so we have proper view of all thats going on".
+
+Tom, 2026-12-23, on the second grey section: "pls use moer sensible spacing for all of the platforms -- subway a little deeper -- what other floros can we have here -- we want a main trai nstation -- and a road -- roads -- with busses -- and bloody fucking traffic".
+
+Tom, 2026-12-23, on the moving traffic: "Lets get a big car intersection somehwere -- maybe three lanes etc -- this kind of looks a bit like richmng brighouse".
+
+The style reference is Robot car park (`carpark/`): a cutaway at night, real light on concrete and steel, a drag that turns the view.
+Subway (`subway/`) is the inside of one carriage. Scramble crossing is a flat crowd from above. No toy shows a station.
+
+Everything below that is not in Tom's words is a proposal. Tom corrects it.
+
+## The moment
+
+- A block of city, cut open at night. A main station, a street full of traffic and six lines share it, one above the other. The two subway lines cross in an X.
+- Tap the subway. Its lights come down the tunnel, it brakes, the doors open.
+- A crowd steps out and climbs through the section: escalator, concourse, escalator, street. It splits to the trams, the buses, the trains and the monorail.
+- The doors shut and the train pulls out. The last people reach their stops.
+
+## The hand
+
+| Gesture | Does |
+|---|---|
+| Tap a line with no vehicle at the stop | Calls its next vehicle |
+| Tap a vehicle at its stop | Shuts the doors and sends it off |
+| Drag | Turns the block all the way round. The walls that face the camera sink out of the way |
+| Keys | 1 to 6: the six lines. Left and right arrows: turn 30 degrees. Home: the front. R: Reset |
+
+- A tap on a line that is already moving does nothing.
+- Left alone, each line keeps a slow timetable of its own. `shared/slowtv.js` calms the toy, runs it out and stops the loop.
+- No sound until Tom names a layer.
+
+## Approaches
+
+| Layout | For and against |
+|---|---|
+| **A. All lines side on** (Tom's yes) | Every vehicle shows its full side, as the cars do in Robot car park. People board towards the viewer. One lens holds it all |
+| B. The subway crosses, end on | More like a real crossing of lines. The subway shows only its nose, and its crowd is hidden |
+| C. A strip of 120 m that pans | Bigger people and longer trains. The whole hub never shows at once |
+
+The rest of this plan is layout A, with the subway in an X (Tom, 2026-12-23).
+
+## The section
+
+![The section to scale](transit-section.svg)
+
+The block is 98 m wide and 78 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -57.
+
+| Level | Floor, y (m) | What stands there, front to back |
+|---|---|---|
+| Monorail | +9.7 | The beam at z -6, then its platform (4.75 m wide). Light roof at +13 |
+| Main station | +8.7 | On a viaduct: four tracks (z -25.2, -37.1, -41.6, -53.5) and two island platforms, each 8.5 m wide. An arched roof, 12 m high |
+| Street | 0 | Pavement (5 m), a road of six lanes, an island (6 m), two tram tracks (z -11.95 and -15.25), a tram platform (5.3 m), then the station's street hall |
+| Concourse | -5.4 | Ticket gates, kiosks, columns; 4.2 m clear |
+| Subway A | -16.2 | Two tracks between two platforms (5.5 m each), turned 22 degrees: its right end lies back |
+| Subway B | -22.2 | The same, turned the other way, under line A. The lines cross at z -10 |
+
+- The road has three lanes each way and is 20.1 m wide. The kerb lane takes buses and right turns, the middle lane goes straight on, the inner lane turns left. No car turns right off the main road over the tram tracks.
+- An avenue with three lanes each way and a median crosses the road at the left end (x -50 to -29). It runs under the station to the back, and out to the front. The crossroads has a crossing on each arm and lights on masts over the lanes.
+- From the front, the avenue stops at the cut face, so that it does not hide the subway.
+- The street hall is 5.85 m high. Two escalators from each platform come down into it.
+- Both subway lines stand in one open hall, 17 m high. Line A runs over line B on piers.
+- Traffic keeps right. So the front bus and tram open their doors to the viewer.
+- The lines run on past the block: the road, the beam on its columns, the viaduct, each subway line in one round tube with both tracks. They end in the dark, so no vehicle appears or vanishes in the light.
+- The subway hall, the concourse and the street hall have an outer wall on all four sides. A wall that faces the camera sinks to a low stub, and rises again when it no longer faces the camera. Each tube is open on the camera's side.
+- The lines on the camera's side end near the block, so that they do not hide it.
+- The cut faces show slab, joint, soil layers and pipes.
+- The view looks down about 14.5 degrees. At that angle the trains show over the monorail's platform, and both subway lines show under the concourse.
+
+## More floors
+
+Tom, 2026-12-23: "what other floros can we have here". Tom, 2026-12-23, on this list: "None, move traffic". So none is built.
+
+| Floor | Where | For and against |
+|---|---|---|
+| Car park | Behind the subway hall, z -36 to -57: five levels from -6.2 to -23, with a ramp from the avenue | Fills the empty back of the hall. The traffic gets a place to go |
+| Shops | A gallery at -10.5 that hangs round the subway hall | More people in view. It must stay narrow, or it hides line A |
+| Road tunnel | Under the road, in the concourse's front half | More traffic. It takes that half from the concourse |
+| Bikes | A mezzanine in the street hall at +3 | Small and cheap. It shows only from the back and the left |
+| Offices or a hotel | Over the station | Lit windows at night. It hides the arched roof |
+
+## How people move
+
+```mermaid
+flowchart TB
+  M[Monorail platform +9.7] <--> I[Island: tram, bus, monorail]
+  T1[Station platform 1, +8.7] <--> H[Street hall]
+  T2[Station platform 2, +8.7] <--> H
+  H <--> C[Concourse -5.4]
+  H <--> G[Tram platform at the station]
+  I <--> C
+  F[Pavement: bus] <--> C
+  F <--> I
+  C <--> A1[Subway A, near platform]
+  C <--> A2[Subway A, far platform]
+  C <--> B1[Subway B, near platform]
+  A1 <--> B1
+  C <--> B2[Subway B, far platform]
+  A2 <--> B2
+  F <--> X[Street, off the block]
+```
+
+- Two flights where the lines cross join subway A and B.
+- Escalators run along x, so each one shows as a diagonal. A stair lies next to each. One glass lift joins the concourse, the island and the monorail.
+- Each person picks one goal: another line or the street. The route is a chain of short paths, worked out once.
+- Speeds: 1.3 m/s on foot, 0.5 m/s on an escalator, 0.6 m/s on a stair. People wait at a door until others have left the vehicle.
+- They keep apart by lanes and small offsets, not by a full crowd simulation.
+- The lights run in four parts: the main road 20 s, its left turns 9 s, the avenue 16 s, its left turns 9 s. Each part ends with 3 s yellow and 2 s all red. Nobody drives in until the crossroads is empty of the other parts.
+- A tram crosses the avenue with the main road's green. It waits before the avenue until the lights are green and the crossroads is empty; the other parts wait until it is across.
+- Each platform track has its own vehicle: trams stand 16 s, trains 32 s, the monorail and the subway 20 s, then they stay away for about as long. The monorail has one beam, so it goes and comes back.
+- Cars queue at the lights, keep their gap and pull away one after the other.
+- First version: 640 flat silhouettes from `shared/figures.ts` (Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys"). About a quarter wait at a stop when the hub opens.
+- Nobody crosses a road yet: no part of the lights leaves an arm free of turning cars. People go under the road, through the concourse. The two pavements left of the avenue have only passers-by.
+- The timetable and the routes are pure modules with tests: nobody stands in a track, and every route ends.
+
+## Vehicles, real sizes
+
+Typical sizes for each kind of vehicle. No real operator, maker or livery.
+
+| Vehicle | Length | Width | Height | Details that must be right |
+|---|---|---|---|---|
+| City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors |
+| Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors |
+| Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5 |
+| Car, van | 4.4, 5.4 | 1.8, 2.0 | 1.45, 2.4 | No real maker's shape. `shared/cars.js` has the kinds that Robot car park uses |
+| Train, 3 or 4 cars | 76.0, 101.5 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail, pantograph |
+| Monorail, 3 cars | 43.5 | 2.95 | 5.1 | Sits over a beam 0.85 wide and 1.5 high; skirts reach 1.4 below the beam top |
+| Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
+
+All in metres. The windows show a lit inside with seats, poles and people.
+Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s². Doors take 2.5 s.
+
+## The light
+
+- Night by default. `shared/daytime.js` drives the hour, as in Robot car park.
+- Lamps that belong there: strips over the concourse and the subway, street lamps, a few shop fronts, the light inside each vehicle, headlights.
+- The subway is cooler, the concourse warmer, the street mostly dark. The light comes from lamps on concrete, tile, steel and glass, never from glowing edges.
+- A lit vehicle throws its window light on the platform as it passes.
+- A light haze in the tunnel and the street, on `shared/fogvolume.js`, last.
+
+## Shared parts
+
+| Part | Use |
+|---|---|
+| `shared/surfaces-gl.ts` | Concrete, painted metal, steel, pavers |
+| `shared/daytime.js`, `fogvolume.js`, `volnoise.ts`, `smoke.js` | Hour, haze |
+| `shared/detail.js`, `slowtv.js`, `devrows.js` | Pixel ratio and slow-frame steps, sleep, Dev rows |
+| `shared/figures.ts` | The placeholder crowd (step 3). It draws flat ink figures; the real people need volume and light |
+
+Two parts do not exist yet, and other toys could use them. Each needs its own bean and Tom's yes when its step comes:
+
+1. **People**: real 3D walkers, instanced, with the walk in the vertex shader. Proposed as `shared/people.ts`.
+2. **Strip lamps**: many tube lamps for the price of a few. Robot car park has its own in `carpark/src/scene/lamps.ts`. A second toy means a shared module, not a copy.
+
+## Stack and budget
+
+- Scene: three.js 0.170, WebGL, TypeScript in `transit/src/`. No downloads.
+- 60 fps on Tom's screen, never under 30. At most 250 draw calls and 1.5 million triangles.
+- One merged mesh for each material of the building. One instanced mesh for each material of a vehicle kind. The crowd is one draw for each body type.
+- One light casts shadows. People get a soft contact shadow.
+- Slow-frame steps: pixel ratio, then haze size, then shadow rate, then the crowd.
+- Reduced motion: no timetable, people stand. A tap shows the vehicle at its stop with no travel.
+- A narrow stage keeps the middle 68 m in view.
+- The toy's own files stay well under 2.5 MB. Size L.
+
+## Name
+
+Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom's. Start: the Lab, not Slate (Tom's yes, 2026-12-23).
+
+## Files
+
+| File | Holds |
+|---|---|
+| `transit/index.html`, `tsconfig.json` | The page and the 0.170 importmap |
+| `src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `view.ts`, `input.ts` | Boot, renderer, loop, camera, hand |
+| `src/dims.ts` | Every size in this plan, once (pure) |
+| `src/rail.ts` | The timetable and each vehicle's run (pure, tested) |
+| `src/routes.ts`, `src/crowd.ts` | The floors and ways, and the people on them (pure, tested) |
+| `src/scene/` | One module for each level, each vehicle, the light, the haze. `kit.ts` holds the paint, glass, lamps and doors that all vehicles share |
+| `src/ui/bar.ts` | The bar, Settings and Dev rows, the camera's point of view first |
+
+Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and one entry in `toys.json`.
+
+## Build order
+
+Each step is one child bean, one commit and one look by Tom. The next step waits for his word.
+
+1. **Grey section.** Page, bar, camera, drag, all levels in grey at true size, the walls that open, and grey vehicles that stand still.
+2. **Lines and traffic.** First the road traffic: cars, vans and buses drive, queue at the lights and stop. Then the grey trams, trains, monorail and subway run; tap and timetable work.
+3. **Crowd.** Flat silhouettes on their routes, escalators included.
+4. **Subway train.**
+5. **Bus,** then the bendy bus.
+6. **Tram.**
+7. **Train,** then the cars and vans.
+8. **Monorail,** with its beam.
+9. **People,** for real.
+10. **Building,** one level at a time: the subway, the concourse, the street, the monorail station, then the cut faces.
+11. **Fittings,** one kind at a time: escalators and stairs, lift, gates, shelters, signs.
+12. **Light,** one part at a time: night and strips, street lamps, vehicle light, headlights.
+13. **Haze.**
+14. **Hardening.** Reduced motion, hidden tab, sleep, three pane sizes, frame time, console.
+15. **Toy doc and Lab tile.** The tile is a menu change: its own bean and Tom's yes.

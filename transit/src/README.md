@@ -1,0 +1,33 @@
+# Transit hub source
+
+TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>.
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `main.ts` | Boot, visibility, resize, lost context |
+| `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
+| `dims.ts` | Every size of the hub (pure, tested) |
+| `view.ts`, `input.ts`, `loop.ts` | Camera and its turn, drag and keys, frame loop |
+| `scene/world.ts` | Scene, camera, lights |
+| `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
+| `scene/build.ts` | The block, level by level |
+| `traffic.ts` | Road traffic: lanes, lights and followers (pure, tested) |
+| `rail.ts` | The timetable of trams, trains, monorail and subway (pure, tested) |
+| `routes.ts` | Floors, walls and the quickest way (pure, tested) |
+| `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
+| `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
+| `scene/traffic.ts` | The grey road vehicles: size, place, moving copies |
+| `scene/rail.ts` | The trams, trains, monorail and subway: place, moving copies, subway riders |
+| `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `scene/subway.ts` | The subway car |
+| `scene/signals.ts` | Traffic lights on masts over the lanes, and stop lines |
+| `scene/cut.ts` | Which walls open, and how fast |
+| `ui/bar.ts` | Bar, Settings and Dev rows |
+
+## Checks
+
+- Strict TypeScript. Run `npm run check` from the repo root.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts` and `crowd.ts`.

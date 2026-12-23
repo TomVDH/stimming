@@ -56,25 +56,6 @@
 }
 .stage--window canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage--window canvas { transition: none; } }
-/* The breathe cue: one line in the key strip's look, as in Ten seconds. */
-/* It fades in only while the face is close to the glass. */
-.stage--window .cue {
-  position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); z-index: 1; margin: 0;
-  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none;
-  font-size: 11px; letter-spacing: 0.08em; color: oklch(0.94 0.008 275 / 0.78);
-  text-shadow: var(--halo, 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9));
-  opacity: 0; transition: opacity 0.6s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-}
-.stage--window .cue.on { opacity: 1; pointer-events: auto; cursor: pointer; touch-action: none; }
-.stage--window .cue kbd {
-  font: 700 10px/1 var(--slab, ui-monospace, monospace); letter-spacing: 0.06em; padding: 3px 5px;
-  color: oklch(0.94 0.008 275 / 0.92); background: var(--glass, oklch(0.13 0.012 275 / 0.86));
-  border: 1px solid oklch(0.94 0.008 275 / 0.45); border-radius: 2px; text-shadow: none;
-}
-@media (max-height: 480px) { .stage--window .cue { bottom: 30%; } }
-/* On touch the cue is the button: 34 px tall at least. */
-@media (pointer: coarse) { .stage--window .cue { padding: 10px 16px; } }
-@media (prefers-reduced-motion: reduce) { .stage--window .cue { transition: none; } }
 </style>
 </head>
 <body>
@@ -86,7 +67,6 @@
   <main>
     <div class="stage stage--window" id="stage" tabindex="0" role="application" aria-label="A cabin window on a flight. The wing is below. Towns glow on the ground. Storms flash in the clouds. Drag to look around. Scroll to lean to the glass. Click a storm to flash it. Hold the arrow keys to fly the plane.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
-      <p class="cue" aria-live="polite"></p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">

@@ -43,7 +43,9 @@
   color: oklch(0.96 0.03 80); text-shadow: 0 1px 3px oklch(0.15 0.03 280);
   animation: count 2.6s ease-out forwards;
 }
-.stage--stones .counts span.last { font-size: 18px; animation-duration: 3.4s; }
+.stage--stones .counts span.last { font-size: 18px; text-align: center; animation-duration: 3.4s; }
+.stage--stones .counts span.record { color: oklch(0.85 0.14 90); }
+.stage--stones .counts small { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; }
 @keyframes count { 0% { opacity: 0; } 6%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .stage--stones canvas { transition: none; } }
 </style>

@@ -7,6 +7,7 @@
 | `glide.ts` | Folds, glider, flick and throw; no three.js |
 | `hand.ts`, `loop.ts`, `view.ts` | Pointer, frame loop, follow camera |
 | `ui/bar.ts` | The bar |
+| `ui/tally.ts` | The distance label and the best |
 | `scene/world.ts` | Scene, camera, sky light |
 | `scene/atrium.ts` | Loads the parts of the room, then builds the shared boxes |
 | `scene/textures.ts`, `materials.ts`, `env.ts` | Canvas pictures, shared materials, reflections |

@@ -16,8 +16,12 @@ Files: beer/body.js, cloudbottle/fluid.js, cloudbottle/scene.js, forge/steam.js,
 
 Overlaps the fluid.js gap (cloudbottle/fluid.js is its seed) and fire.js (three.js WebGPU).
 
-- [ ] Diff the copies: which are the same maths, which drifted
+- [x] Diff the copies: which are the same maths, which drifted
 - [ ] Pick the reference copy
 - [ ] Propose shared/volume.js (or fold into fluid.js): API, and an FX lab One module card
 - [ ] Tom's yes before any shared/ file
 - [ ] Adopt one toy at a time, each in its own chat, with a same-frame check
+
+## Report, 2026-12-23
+
+Report: https://claude.ai/artifact/9YCozQomoAJeMFCBfKigAk (volume fluid section). 8 toys carry a full WebGL2 solver, not 15. Suggested reference: `steelworks/fume.js`. `spark`, `ink` and `cauldron` solvers were not diffed.

@@ -1,13 +1,13 @@
 // Skipping stones: the skip rule, the speed loss and the flick reading.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLAT, launch, skipsOff, step } from '../stones/src/skip.ts';
+import { FLAT, launch, skipsOff, step, STONES } from '../stones/src/skip.ts';
 import { aimAt, flick } from '../stones/src/flick.ts';
 
 const deg = d => d * Math.PI / 180;
-const run = (f, dt) => {
+const run = (f, dt, stone = FLAT) => {
   const touches = [];
-  for (let i = 0; i < 4000 && !f.sunk; i++) touches.push(...step(f, FLAT, dt));
+  for (let i = 0; i < 4000 && !f.sunk; i++) touches.push(...step(f, stone, dt));
   return touches;
 };
 
@@ -34,6 +34,23 @@ test('a fast flat throw skips several times, then sinks', () => {
   assert.equal(touches.at(-1).skip, false);
   assert.equal(touches.length, f.skips + 1);
   assert.deepEqual(touches.slice(0, -1).map(t => t.n), Array.from({ length: f.skips }, (_, i) => i + 1));
+});
+
+test('flat skips most, round hops highest, heavy stays lowest', () => {
+  // The top height of the first hop, from the up speed after one touch.
+  const throwOf = stone => {
+    const f = launch({ speed: 18, pitch: deg(4), heading: 0 }, 0, 0.64, 0);
+    let hop = 0;
+    for (let i = 0; i < 4000 && !f.sunk; i++) {
+      step(f, stone, 1 / 240);
+      if (f.skips === 1) hop = Math.max(hop, f.y);
+    }
+    return { skips: f.skips, hop, far: -f.z };
+  };
+  const { flat, round, heavy } = Object.fromEntries(Object.entries(STONES).map(([id, s]) => [id, throwOf(s)]));
+  assert.ok(flat.skips > heavy.skips && heavy.skips > round.skips, JSON.stringify({ flat, round, heavy }));
+  assert.ok(round.skips >= 2);
+  assert.ok(round.hop > flat.hop && flat.hop > heavy.hop);
 });
 
 test('a lob sinks at once', () => {
