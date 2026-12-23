@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Two full-frame shots through a long lens, 15 s: the great storm, then the sun.
+// Gas giant dive: the briefing at Orbit. Three full-frame shots through a long lens, 17 s: the far planet, the sun, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
@@ -22,7 +22,7 @@ interface Eye {
 }
 interface Cut {
   // The mark: the shape the framing holds in place.
-  on: 'storm' | 'sun';
+  on: 'planet' | 'storm' | 'sun';
   secs: number; tan: number; gain: number;
   // Haze spreads the rim's light. The pool keeps light on the mark and drops the rest.
   haze: number; grey: number; pool: number;
@@ -30,14 +30,17 @@ interface Cut {
   // Storm time, in map seconds a second.
   spin?: number;
 }
-// The storm's eye gives its place and size to the sun.
+// The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
+  // The planet, far off and small.
+  { on: 'planet', secs: 4.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0,
+    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.76 }, to: { zoom: 0.84 } },
+  // The sun stands in the planet's place, and the rim takes it.
+  { on: 'sun', secs: 6.5, tan: 0.045, gain: 0.65, haze: 0.04, grey: 0.5, pool: 0,
+    from: { behind: 167.4, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 168.95 } },
   // The great storm turns.
-  { on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: 60,
-    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 206, zoom: 1.2 } },
-  // The sun stands in the eye's place, and the rim takes it.
-  { on: 'sun', secs: 8, tan: 0.045, gain: 0.65, haze: 0.04, grey: 0.5, pool: 0,
-    from: { behind: 167.4, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.3 } },
+  { on: 'storm', secs: 6, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: 60,
+    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 205, zoom: 1.15 } },
 ];
 // The sun's radius in the sky, in radians.
 const SUN = 0.0075;
@@ -63,7 +66,7 @@ function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number) {
     uCam = from.map(x => x * s.range * R) as Vec3;
     uCam[1] -= R;
     look = from.map(x => -x);
-    mark = sun;
+    mark = on === 'sun' ? sun : look;
   }
   // The lit rim lies toward the sun.
   const dot = sun.reduce((a, x, i) => a + x * look[i], 0);
