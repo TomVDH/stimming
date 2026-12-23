@@ -61,27 +61,47 @@ function helpGroups(layer) {
     .observe(sheet, { attributes: true, attributeFilter: ['data-step'] });
 }
 
-// Settings: one column per group, so the sheet is wide and low (Tom, 2026-12-14).
+/**
+ * Where the second Settings column starts, so the taller column is as short as it can be.
+ * 0 means one column: fewer than two groups show a row.
+ * @param {number[]} sizes Shown rows per group, in order.
+ */
+export function splitAt(sizes) {
+  if (sizes.filter(Boolean).length < 2) return 0;
+  const sum = (/** @type {number[]} */ a) => a.reduce((t, n) => t + n, 0);
+  let at = 0, low = Infinity;
+  for (let k = 1; k < sizes.length; k++) {
+    const left = sum(sizes.slice(0, k)), right = sum(sizes.slice(k));
+    if (left && right && Math.max(left, right) < low) { low = Math.max(left, right); at = k; }
+  }
+  return at;
+}
+
+// Settings: the groups stand in two columns at most, in order (Tom, 2026-12-23).
+// The split is set once, so a group never changes column when a head opens.
 function settingsGroups(layer) {
   for (const rows of layer.querySelectorAll('.sg-sheet--rows:not(.sg-dev):not(.sg-sheet--how) .sg-rows')) {
     if (rows.dataset.v5g != null) continue;
-    let col = null;
+    const groups = [];
     for (const el of [...rows.children]) {
       // Reset stands in the title line; it stays out of the columns.
       if (el.matches('.sg-row') && el.querySelector(':scope > .sg-word:only-child')) continue;
-      if (!col || el.matches('.sg-group, .sg-dev-gh')) {
-        col = document.createElement('div');
-        col.className = 'v5-sg';
-        rows.insertBefore(col, el);
+      if (!groups.length || el.matches('.sg-group, .sg-dev-gh')) {
+        const g = document.createElement('div');
+        g.className = 'v5-sg';
+        groups.push(g);
       }
-      col.append(el);
+      groups.at(-1).append(el);
+    }
+    // The bar's slider row shows on a narrow stage only, so it does not count.
+    const at = splitAt(groups.map(g => [...g.children].filter(el => !el.matches('[hidden], .sg-row--main')).length));
+    for (const part of at ? [groups.slice(0, at), groups.slice(at)] : [groups]) {
+      const col = document.createElement('div');
+      col.className = 'v5-col';
+      col.append(...part);
+      rows.append(col);
     }
     rows.dataset.v5g = '';
-    rows.addEventListener('wheel', e => {
-      if (rows.scrollWidth <= rows.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      rows.scrollLeft += e.deltaY;
-      e.preventDefault();
-    }, { passive: false });
   }
 }
 

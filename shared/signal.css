@@ -623,12 +623,14 @@
 .sg-ui[data-v5] .sg-sheet--how .v5-hg-hd { padding: 8px 0 6px; font: 600 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); color: var(--acc-ink); }
 
 /* ---- wide, low sheets (Tom, 2026-12-14) ---- */
-/* Settings: one column per group, side by side; the strip scrolls sideways when short of room. */
+/* Settings: signal-doors.js puts the groups in two columns at most. With no room for two, they stack (Tom, 2026-12-23). */
 .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev):not(.sg-sheet--how) { width: fit-content; max-width: calc(100% - 2 * var(--pad)); }
-.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows[data-v5g] { display: flex; align-items: flex-start; gap: 44px; }
-/* The strip scrolls only on a stage too narrow for its columns. */
-@container stim (max-width: 900px) { .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows[data-v5g] { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: oklch(0.95 0.008 275 / 0.3) transparent; } }
-.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg { flex: none; width: 300px; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 22px; align-content: start; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows[data-v5g] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 44px; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-col { flex: 1 1 264px; min-width: 0; }
+/* A long set of options, or a long name in a stepper, wraps inside its own column. */
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg .sg-seg { flex-wrap: wrap; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg .sg-step-now { white-space: normal; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 22px; align-content: start; }
 .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > * { grid-column: 1 / -1; }
 .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > :is(.sg-group, .sg-dev-gh) { display: flex; align-items: center; min-height: 34px; padding: 0; margin: 0; border: 0; box-shadow: none; }
 .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-row:not([hidden]) { display: grid; grid-template-columns: subgrid; justify-content: normal; row-gap: 0; column-gap: 22px; min-height: 40px; padding: 0; }
@@ -649,7 +651,6 @@
 
 /* ---- Settings and How to play: one width; the content sets the height (Tom, 2026-12-14) ---- */
 .sg-ui[data-v5] .sg-sheet.sg-sheet--rows:not(.sg-dev) { width: min(680px, calc(100% - 2 * var(--pad))); min-width: 0; max-width: none; }
-.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg { flex: 1 1 0; width: auto; min-width: 260px; }
 .sg-ui[data-v5] .sg-sheet--how .sg-how-row { min-height: 34px; }
 
 /* ---- trays size by the stage, as the bar and the sheets do ---- */
@@ -669,11 +670,9 @@
 /* The name line scales with the stage, not the window. */
 .sg-ui[data-v5] .sgt-info { font-size: clamp(24px, 3.5cqi, 36px); }
 
-/* ---- narrow stages (a phone, a watch): columns stack, nothing holds a fixed height ---- */
+/* ---- narrow stages (a phone, a watch): nothing holds a fixed height ---- */
 @container stim (max-width: 720px) {
   .sg-ui[data-v5] .sg-sheet.sg-sheet--rows:not(.sg-dev) { max-height: calc(100% - var(--barh, var(--h)) - 3 * var(--pad)); overflow-y: auto; }
-  .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows[data-v5g] { flex-direction: column; gap: 4px; overflow-x: visible; }
-  .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg { flex: none; width: 100%; min-width: 0; }
   .sg-ui[data-v5] .sg-sheet.sgt-tray:not([hidden]) { min-height: 0; }
 }
 
