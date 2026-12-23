@@ -75,3 +75,31 @@ test('a car keeps its place from texel to texel on the Ironworkers Bridge', () =
   }
   assert.ok(jumps <= 2, `${jumps} jumps in 800 m`);
 });
+
+// The small streets: one cell of about 425 m holds a heading, two spacings and a fit.
+const streetsUrl = new URL('../window/van-streets.png', import.meta.url);
+const S = grey(readFileSync(streetsUrl)), SW = 512, SH = 275, GAP = 0.002;
+function district(lat, lon) {
+  const [x, y] = at(lat, lon), i = Math.floor(x / KM[0] * SW), j = Math.floor((1 - y / KM[1]) * SH);
+  const t = [0, 1, 2, 3, 4, 5].map(k => S.out[(k * SH + j) * SW + i]);
+  return { deg: t[0] / 256 * 90, gap: [t[1] * GAP, t[2] * GAP], fit: t[5] / 255 };
+}
+// Headings repeat every quarter turn.
+const turn = (a, b) => Math.abs(((a - b + 45) % 90 + 90) % 90 - 45);
+
+test('the street map holds six tiles, and both maps stay small', () => {
+  assert.deepEqual([S.w, S.h], [SW, SH * 6]);
+  assert.ok(statSync(url).size + statSync(streetsUrl).size < 1.5e6);
+});
+
+for (const [name, lat, lon, deg] of [
+  ['East Vancouver runs square to north', 49.2450, -123.0800, 0],
+  ['the West End turns with downtown', 49.2860, -123.1330, 45],
+  ['New Westminster turns with the river', 49.2130, -122.9200, 45],
+]) test(name, () => {
+  const d = district(lat, lon);
+  assert.ok(turn(d.deg, deg) < 12, `heading ${d.deg.toFixed(0)} degrees`);
+  assert.ok(d.gap.every(g => g >= 0.06 && g <= 0.35), `spacing ${d.gap}`);
+});
+
+test('the sea has no streets', () => assert.deepEqual(district(49.30, -123.60).gap, [0, 0]));

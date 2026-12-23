@@ -80,6 +80,10 @@ uniform vec4 uOde; uniform sampler2D uOdeMap;
 uniform vec3 uVan; uniform sampler2D uVanA, uVanB;
 // The main roads: van.ts names the four channels. Read it texel by texel only.
 uniform sampler2D uVanR;
+// The small streets by district, two texels to a cell; van.ts names the channels.
+uniform sampler2D uVanS;
+const vec2 VAN_SC = vec2(${VAN.streetCells[0].toFixed(1)}, ${VAN.streetCells[1].toFixed(1)});
+const float VAN_GAP = ${VAN.streetStep.toFixed(4)};
 // The map's size in km and in coast pixels; the land file has half the pixels.
 const vec2 VAN_KM = vec2(${VAN.km[0].toFixed(2)}, ${VAN.km[1].toFixed(2)}), VAN_PX = vec2(${VAN.size[0].toFixed(1)}, ${VAN.size[1].toFixed(1)});
 // The flight loop in km, the top height in km, one coast texel in km.
@@ -1123,6 +1127,16 @@ Town townAt(vec2 w, float fw) {
 }
 
 #ifdef VAN
+// The pixel's footprint across a street with heading u, and along it, in km.
+// A pixel is long down the view and narrow across it.
+// So a street that runs away from the eye stays sharp.
+vec2 vanFoot(vec2 w, vec2 u, float fw) {
+  vec2 v = w - uCam;
+  float fc = fw * H / length(vec3(v, H));
+  v = normalize(v + 1e-5) * vec2(uVan.z, 1.0);
+  float vu = dot(v, u), vn = u.x * v.y - u.y * v.x;
+  return vec2(length(vec2(vn * fw, vu * fc)), length(vec2(vu * fw, vn * fc)));
+}
 // The real town: the map's built-up land and its real main roads.
 Town townVan(vec2 w, float fw) {
   vec2 p = vanP(w), uv = vanUV(p);
@@ -1158,14 +1172,8 @@ Town townVan(vec2 w, float fw) {
     }
   }
   gRoadC = max(cls - 1.0, 0.0) / 5.0;
-  // A pixel is long down the view and narrow across it.
-  // So a road that runs away from the eye stays sharp.
-  vec2 v = w - uCam;
-  float fc = fw * H / length(vec3(v, H));
-  v = normalize(v + 1e-5) * vec2(uVan.z, 1.0);
-  float vu = dot(v, u), vn = u.x * v.y - u.y * v.x;
-  gRoadW = length(vec2(vn * fw, vu * fc));
-  gRoadA = length(vec2(vu * fw, vn * fc));
+  vec2 ft = vanFoot(w, u, fw);
+  gRoadW = ft.x; gRoadA = ft.y;
   t.rank = 0.35 + 0.65 * gRoadC;
   // Main roads show in town; the big ones also cross the open country.
   t.fade = cls > 0.0 ? k * max(smoothstep(0.08, 0.35, mid), 0.2 + 0.8 * gRoadC) : 0.0;
@@ -1186,6 +1194,31 @@ float streetCells(vec2 p) {
   }
   return (sqrt(d2) - sqrt(d1)) + step(hash12(c1 + c2 + 0.5), 0.33);
 }
+#ifdef VAN
+// The small streets: each district holds the grid that fits its real streets.
+// Returns the street cover, 0 to 1; a street too thin for the pixel gives its mean.
+float streetsVan(vec2 w, vec2 p, float fw) {
+  // A little noise frays the seams between districts.
+  vec2 g = vanUV(p) * VAN_SC + 0.4 * (vec2(vnoise(p / 0.12), vnoise(p / 0.12 + 9.0)) - 0.5);
+  ivec2 i = clamp(ivec2(floor(g)), ivec2(0), ivec2(VAN_SC) - 1);
+  vec4 A = floor(texelFetch(uVanS, i, 0) * 255.0 + 0.5), B = floor(texelFetch(uVanS, i + ivec2(0, int(VAN_SC.y)), 0) * 255.0 + 0.5);
+  if (A.y + A.z < 0.5) return 0.2;
+  float h = A.x / 512.0 * PI;
+  vec2 u = vec2(cos(h), sin(h)), o = p - vec2(float(i.x) + 0.5, VAN_SC.y - float(i.y) - 0.5) * VAN_KM / VAN_SC;
+  // x: the streets along the heading. y: the streets that cross them.
+  vec2 has = step(0.5, A.yz), gap = max(A.yz, 1.0) * VAN_GAP;
+  vec2 q = vec2(u.x * o.y - u.y * o.x, -dot(o, u)) / gap - vec2(A.w, B.x) / 256.0;
+  vec2 d = abs(fract(q + 0.5) - 0.5) * gap, mean = 0.024 / gap * has, near = smoothstep(0.5, 0.15, vanFoot(w, u, fw) / gap);
+  vec2 e = mix(mean, (1.0 - smoothstep(0.0, 0.024, d)) * has, near);
+  // Winding streets fit no grid: irregular blocks of the same size stand in.
+  if (B.y < 70.0) {
+    float s = 1.33 / max(has.x / gap.x + has.y / gap.y, 1.0);
+    float m = min(mean.x + mean.y, 0.5), k = smoothstep(0.5, 0.15, fw / s);
+    return k > 0.0 ? mix(m, 1.0 - smoothstep(0.0, 0.024 / s * 1.4, streetCells(p / s)), k) : m;
+  }
+  return 1.0 - (1.0 - e.x) * (1.0 - e.y);
+}
+#endif
 // Lamps: one jittered point per cell of s km, lit with chance p.
 // h returns the lamp's own random number, for colour and twinkle.
 // Far away, lamps blend into their average glow.
@@ -1301,16 +1334,14 @@ vec3 ground(vec2 w, float fw) {
     // Lanes: contour lines of noise wander between them.
     // Far away, only their average share is left.
     float web = 0.4;
+#ifdef VAN
+    // One test per world: only one street pattern runs for a pixel.
+    if (van) web = streetsVan(w, wq, fw);
+    else
+#endif
     if (fw < 0.055) {
       vec2 sb = mat2(-0.47, -0.88, 0.88, -0.47) * wq / 0.09;
       float e = max(1.0 - smoothstep(0.0, 0.12, streetCells(wq / 0.2)), 0.6 * (1.0 - smoothstep(0.0, 0.1, abs(vnoise(sb) - 0.5))));
-#ifdef VAN
-      // The real town: avenues every 100 m, streets every 160 m, in long blocks.
-      if (van) {
-        vec2 sq = vec2(abs(fract(wq.x / 0.16) - 0.5) * 0.16, abs(fract(wq.y / 0.1) - 0.5) * 0.1);
-        e = 1.0 - smoothstep(0.0, 0.024, min(sq.x, sq.y));
-      }
-#endif
       web = mix(0.4, e, smoothstep(0.5, 0.15, fw / 0.11));
     }
     // Lamps string along the streets; cores burn brighter than the sprawl.

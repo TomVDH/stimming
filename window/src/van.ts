@@ -1,6 +1,6 @@
 // Window seat's Vancouver world: a baked map of the Lower Mainland.
-// tools/vancouver/bake.py makes the coast and the land; roads.py makes the main roads.
-// Both name their sources.
+// tools/vancouver/bake.py makes the coast and the land; roads.py makes the main roads,
+// and streets.py the small streets. Each names its sources.
 // Elevation: Mapzen Terrain Tiles (NRCan CDEM). Land cover: ESA WorldCover 2021.
 // Roads: © OpenStreetMap contributors, ODbL.
 
@@ -22,6 +22,8 @@ export const VAN = {
   // The road file's km per distance step, and its length period in km.
   // roads.py holds the same numbers. The period is eight car slots of 0.35 km.
   roadStep: 0.004, roadPhase: 2.8,
+  // The street file's cells, and km per spacing step; streets.py holds the same numbers.
+  streetCells: [512, 275], streetStep: 0.002,
   // The track runs east at 49.13 N: over Ladner, Surrey, Langley and the valley floor.
   // The wing hides the ground ahead; the clear view is aft and 15 to 40 km out.
   // So the city, the inlet and the North Shore pass 17 to 35 km to the north.
@@ -54,14 +56,19 @@ async function pixels(url: string) {
   return { w: bmp.width, h: bmp.height, data: cx.getImageData(0, 0, bmp.width, bmp.height).data };
 }
 
-// The three maps as RGBA bytes, ready for textures.
+// The four maps as RGBA bytes, ready for textures.
 // coast: red the sea share, green the fresh water share.
 // land: red the height (the root of its share of emax), green built-up, blue forest.
 // roads: red the signed distance (128 is zero), green the heading, blue the length, alpha the class.
+// streets, two texels to a cell. The upper half: heading, two spacings, first offset.
+// The lower half: second offset, then how well the grid fits.
 export async function loadVan(base = './') {
-  const [coast, sheet, roadSheet] = await Promise.all(['coast', 'land', 'roads'].map(n => pixels(`${base}van-${n}.png`)));
-  const land = tiles(sheet, 3), roads = tiles(roadSheet, 4);
-  return { coast: { w: coast.w, h: coast.h, data: new Uint8Array(coast.data.buffer as ArrayBuffer) }, land, roads };
+  const [coast, sheet, roadSheet, streetSheet] = await Promise.all(['coast', 'land', 'roads', 'streets'].map(n => pixels(`${base}van-${n}.png`)));
+  const land = tiles(sheet, 3), roads = tiles(roadSheet, 4), cells = VAN.streetCells[1];
+  // Six tiles make two texels a cell; the last two channels stay empty.
+  const w = streetSheet.w, half = w * cells, data = new Uint8Array(half * 8);
+  for (let i = 0; i < half; i++) for (let c = 0; c < 6; c++) data[(i + (c > 3 ? half : 0)) * 4 + c % 4] = streetSheet.data[(i + c * half) * 4];
+  return { coast: { w: coast.w, h: coast.h, data: new Uint8Array(coast.data.buffer as ArrayBuffer) }, land, roads, streets: { w, h: cells * 2, data } };
 }
 
 // A grey sheet stacks n tiles from top to bottom; each becomes one channel.
