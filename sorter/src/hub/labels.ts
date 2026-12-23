@@ -7,7 +7,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOX } from '../hall/parts.ts';
 import { KRAFT } from '../hall/lanes.ts';
-import { HAUL_INK, KINDS, ZONES, type Route } from './goods.ts';
+import { HAUL_INKS, KINDS, ZONES, type Route } from './goods.ts';
 
 // --- The glyphs ---
 const INK = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-', COLS = 8, ROWS = 5, CELL = { w: 96, h: 128 };
@@ -28,12 +28,14 @@ drawGlyphs();
 // The font can arrive after the first frame.
 document.fonts?.load(FONT, INK).then(drawGlyphs).catch(() => {});
 
-const BANDS = [...ZONES.map(z => z.ink), HAUL_INK, 0x16181c].map(hex => new Color(hex));
+// The first and the second ink of each band.
+const PAIRS = [...ZONES.map(z => z.inks), HAUL_INKS, [0x16181c, 0x16181c]];
+const BANDS = [0, 1].flatMap(i => PAIRS.map(p => new Color(p[i])));
 const uniforms = {
   uGlyphs: { value: glyphs },
   uBands: { value: BANDS },
   uSize: { value: KINDS.map(k => new Vector3(k.w, k.h, k.d)) },
-  uCard: { value: [...KRAFT, 0xdedbd2].map(hex => new Color(hex)) },
+  uCard: { value: KRAFT.map(hex => new Color(hex)) },
 };
 
 const WORD_GLSL = /* glsl */`
@@ -46,6 +48,8 @@ float charOf(float code, float i) {
   float by = i < 1.5 ? 1000.0 : i < 2.5 ? 100.0 : i < 4.5 ? 10.0 : 1.0;
   return mod(floor((code + 0.5) / by), 10.0);
 }
+vec3 inkOne(float band) { return uBands[int(band + 0.5)]; }
+vec3 inkTwo(float band) { return uBands[int(band + 0.5) + ${PAIRS.length}]; }
 // The ink of some characters over a unit box; d holds the slopes of p.
 float word(vec2 p, vec4 d, float code, float first, float count) {
   if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0) return 0.0;
@@ -74,7 +78,7 @@ void boxTag() {
 }
 `;
 const TAG_FRAG = /* glsl */`
-uniform vec3 uCard[4];
+uniform vec3 uCard[3];
 flat varying vec4 vTag;
 flat varying vec3 vHalf;
 varying vec3 vIn;
@@ -82,7 +86,7 @@ varying vec3 vUp;
 float boxRough;
 // A thermal label: the code, the chute in a black block, bars, and the zone's band.
 vec3 labelAt(vec2 p, vec4 d, float code, float band, float seed) {
-  if (p.y < 0.13) return uBands[int(band + 0.5)];
+  if (p.y < 0.13) return inkOne(band);
   vec2 big = vec2(0.6, 0.46), block = vec2(0.28, 0.4);
   float ink = word((p - vec2(0.05, 0.5)) / big, d / big.xyxy, code, 0.0, 3.0);
   vec2 q = (p - vec2(0.68, 0.53)) / block;
@@ -94,9 +98,21 @@ vec3 labelAt(vec2 p, vec4 d, float code, float band, float seed) {
   }
   return mix(vec3(0.8, 0.8, 0.77), vec3(0.018), ink);
 }
+// A hard edge at zero, one pixel soft.
+float edge(float v, float px) { return clamp(v / px + 0.5, 0.0, 1.0); }
+// How much of the second ink a print shows at q, in metres on its face.
+float printAt(float style, vec2 q, float px) {
+  // Far prints blend to an even mix, so they do not flicker.
+  float far = smoothstep(0.03, 0.07, px);
+  if (style < 1.5) return mix(edge(0.17 * (abs(fract((q.x + q.y) / 0.17) - 0.5) - 0.25), px * 1.4), 0.5, far);
+  vec2 k = q / 0.12;
+  k.x += 0.5 * mod(floor(k.y), 2.0);
+  return mix(edge(0.036 - 0.12 * length(fract(k) - 0.5), px), 0.28, far);
+}
 void boxInk(inout vec3 card, bool bag) {
   float seed = vTag.w;
   bool top = bag || vUp.y > 0.5, end = !top && abs(vUp.x) > 0.5;
+  vec3 one = inkOne(vTag.y), two = inkTwo(vTag.y);
   // Each label lies a little askew, and half of them lie the other way round.
   float wide = clamp(1.3 * vHalf.x, 0.23, 0.3), a = (fract(seed * 71.0) - 0.5) * 0.16;
   vec2 size = vec2(wide, wide * 0.66), room = max(vec2(0.0), 2.0 * vHalf.xz - size - 0.05);
@@ -107,22 +123,52 @@ void boxInk(inout vec3 card, bool bag) {
   p = p / size + 0.5;
   vec4 d = vec4(dFdx(p), dFdy(p));
   float soft = fwidth(vIn.z) + 1e-5;
+  vec3 slope = fwidth(vIn);
+  float px = max(max(slope.x, slope.y), slope.z) + 1e-5;
+  bool plain = false;
   if (bag) {
     boxRough = 0.42;
-    card = vTag.z < 4.5 ? vec3(0.27, 0.285, 0.3) : vec3(0.72, 0.72, 0.7);
+    // Large mailers are plain; half of the small ones have dots.
+    card = vTag.z < 4.5 ? one : mix(two, one, printAt(2.0, vIn.xz, px) * step(0.5, fract(seed * 13.0)));
     // A welded seam at each end.
     card *= 1.0 - 0.25 * smoothstep(vHalf.x - 0.022, vHalf.x - 0.014, abs(vIn.x));
   } else {
     boxRough = 0.86;
-    float tone = fract(seed * 29.0);
-    card *= uCard[tone < 0.4 ? 0 : tone < 0.68 ? 1 : tone < 0.9 ? 2 : 3];
+    float tone = fract(seed * 29.0), pick = fract(seed * 13.0);
+    vec2 q = top ? vIn.xz : end ? vIn.zy : vIn.xy;
+    vec3 tape = vec3(0.72, 0.64, 0.5);
+    // Only a tall box is plain card: its ends have room for the label.
+    plain = vHalf.y > 0.14 && pick < 0.6;
+    if (plain) {
+      card *= uCard[tone < 0.4 ? 0 : tone < 0.7 ? 1 : 2];
+      // The icon's sticker: one square on the lid, cut in two inks.
+      vec2 s = vIn.xz / (0.74 * min(vHalf.x, vHalf.z));
+      if (top) {
+        float on = edge(1.0 - max(abs(s.x), abs(s.y)), px * 6.0);
+        card = mix(card, mix(two, one, edge(s.x + s.y, px * 8.0)), on);
+        boxRough = mix(boxRough, 0.45, on);
+      }
+    } else {
+      float style = vHalf.y > 0.14 ? floor((pick - 0.6) * 10.0) : floor(pick * 4.0);
+      // Plain ink, stripes, dots, or a ribbon both ways.
+      if (style < 0.5) { card *= one; tape = two; }
+      else if (style < 2.5) card *= mix(one, two, printAt(style, q, px));
+      else {
+        float ribbon = edge(0.042 - abs(q.x), px);
+        if (top) ribbon = max(ribbon, edge(0.042 - abs(q.y), px));
+        card *= mix(one, two, ribbon);
+        tape = card;
+      }
+      boxRough = 0.62;
+    }
     // One strip of tape closes the lid and runs down both ends.
-    float strip = 1.0 - smoothstep(0.027 - soft, 0.027 + soft, abs(vIn.z));
+    float strip = 1.0 - smoothstep(0.024 - soft, 0.024 + soft, abs(vIn.z));
     if (!top) strip *= end ? step(vHalf.y - 0.07, vIn.y) : 0.0;
-    card = mix(card, card * vec3(0.72, 0.62, 0.5), strip);
+    if (plain && top) strip *= step(0.74 * min(vHalf.x, vHalf.z), abs(vIn.x));
+    card = mix(card, tape, strip);
     boxRough = mix(boxRough, 0.28, strip);
   }
-  bool room2 = top || (end && vHalf.y > 0.14);
+  bool room2 = (top && !plain) || (end && vHalf.y > 0.14);
   if (room2 && p.x > 0.0 && p.x < 1.0 && p.y > 0.0 && p.y < 1.0) {
     card = labelAt(p, d, vTag.x, vTag.y, seed);
     boxRough = 0.55;
@@ -183,7 +229,7 @@ export function boardSkin(mat: MeshStandardMaterial, letters: 3 | 6, fixed?: [nu
   vec2 room = vec2(${letters}.0 * 0.56 * tall, tall), p = (vFace - vec2(0.0, 0.06 * vWide.y)) / room + 0.5;
   float ink = word(p, vec4(dFdx(p), dFdy(p)), vCode.x, 0.0, ${letters}.0);
   boardInk = vec3(0.86, 0.85, 0.8) * ink * (vCode.x < 0.5 ? 0.25 : 1.0);
-  if (abs(vFace.x) < 0.5 * vWide.x && vFace.y < -0.39 * vWide.y && vCode.y < ${ZONES.length + 0.5}) boardInk = uBands[int(vCode.y + 0.5)];
+  if (abs(vFace.x) < 0.5 * vWide.x && vFace.y < -0.39 * vWide.y && vCode.y < ${ZONES.length + 0.5}) boardInk = inkOne(vCode.y);
   diffuseColor.rgb += boardInk;
 }`)
       // The ink stays readable at night.

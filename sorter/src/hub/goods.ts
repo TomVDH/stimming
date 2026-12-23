@@ -4,7 +4,7 @@ import { BAY } from './bays.ts';
 import { CAGE_OFF, STATIONS, type Station } from './yard.ts';
 
 // --- Kinds ---
-// Four cartons, then a grey and a white mailer. A quarter of a cage holds each one.
+// Four cartons, then two mailers. A quarter of a cage holds each one.
 export interface Kind { w: number, h: number, d: number, share: number }
 export const KINDS: Kind[] = [
   { w: 0.34, h: 0.22, d: 0.27, share: 0.17 },
@@ -26,15 +26,17 @@ export const skew = (seed: number) => seed * 0.5 - 0.25;
 
 // --- Route codes ---
 // K33-07: zone K, van bay 33, chute 7 of that bay. All codes are made up.
-// A zone is eight bays in a row, with one colour.
+// A zone is eight bays in a row, with two inks. Its boxes wear both.
 export const ZONES = [
-  { letter: 'B', ink: 0x9c4a3f }, { letter: 'F', ink: 0xb98a3a }, { letter: 'H', ink: 0x7d8246 }, { letter: 'K', ink: 0x4c7a5c },
-  { letter: 'M', ink: 0x3f7a80 }, { letter: 'R', ink: 0x4d6796 }, { letter: 'T', ink: 0x77598a }, { letter: 'W', ink: 0xa8657a },
+  { letter: 'B', inks: [0xd8302a, 0xf4f4f0] }, { letter: 'F', inks: [0xf5780f, 0x1f6fd0] },
+  { letter: 'H', inks: [0xf6c915, 0x1b1c20] }, { letter: 'K', inks: [0x1f9a4a, 0xf6c915] },
+  { letter: 'M', inks: [0x17a39c, 0xf4f4f0] }, { letter: 'R', inks: [0x1f6fd0, 0xf6c915] },
+  { letter: 'T', inks: [0x7a3fc0, 0xf5780f] }, { letter: 'W', inks: [0xee5aa0, 0x7a3fc0] },
 ];
 const PER_ZONE = 8;
-// Line haul has a grey band. A dock door has none.
+// Line haul is white and red. A dock door has no band.
 export const HAUL_BAND = ZONES.length, NO_BAND = ZONES.length + 1;
-export const HAUL_INK = 0x8a9098;
+export const HAUL_INKS = [0xf4f4f0, 0xd8302a];
 // One number holds the letter and the two pairs of digits. Zero is no code.
 const pack = (letter: string, two: number, last: number) => (letter.charCodeAt(0) - 65) * 10000 + two * 100 + last;
 export function read(code: number): string {

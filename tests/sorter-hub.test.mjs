@@ -11,7 +11,7 @@ import {
 import {
   BAY, LOAD_AT, QUEUES, V, VAN, laneZ, loaderAt, vanAge, vanAt, vanPose, way,
 } from '../sorter/src/hub/bays.ts';
-import { HAUL_BAND, KINDS, PILE, ROUTES, bayRoute, boxOf, dockRoute, fall, pile, read, routeOf } from '../sorter/src/hub/goods.ts';
+import { HAUL_BAND, HAUL_INKS, KINDS, PILE, ROUTES, ZONES, bayRoute, boxOf, dockRoute, fall, pile, read, routeOf } from '../sorter/src/hub/goods.ts';
 
 const all = [];
 for (let l = 0; l < LOOPS.length; l++) for (let c = 0; c < CARRIERS; c++) for (let t = 0; t < TURNS; t++) all.push(parcel(l, c, t));
@@ -335,6 +335,12 @@ test('each chute has its own code, and its cage goes to the bay of that code', (
     assert.equal(chute.band, bay.band);
   }
   assert.equal(read(dockRoute(6).code), 'D07');
+});
+
+test('no two zones share a pair of inks, or a first ink', () => {
+  const pairs = [...ZONES.map(z => z.inks), HAUL_INKS];
+  assert.equal(new Set(pairs.map(p => p[0])).size, pairs.length);
+  for (const [a, b] of pairs) assert.notEqual(a, b);
 });
 
 test('the six kinds of box come in their shares', () => {
