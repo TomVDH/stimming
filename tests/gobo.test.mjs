@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { goboSun, growLeaves, goboWind, LEAF_SUN } from '../shared/gobo.js';
 
 // Leaf shadows' tree, seed 7: the counts its frames depend on.
+// The last layer is the near twig: stem pieces, buds, stalks and leaves (stimming-t6a3).
 test('the leaf tree keeps its shape', () => {
   const t = growLeaves(7);
   assert.equal(t.branches.length, 12);
-  assert.deepEqual(t.layers.map(L => L.count), [5032, 5998, 62, 22]);
+  assert.deepEqual(t.layers.map(L => L.count), [5032, 5998, 62, 168]);
   assert.deepEqual(growLeaves(7).layers[2].data, t.layers[2].data);
 });
 
