@@ -4,6 +4,9 @@ import { LOOPS, LOOP, PERIOD, hash, type Spot } from './flow.ts';
 import { ZONES } from './goods.ts';
 
 export const MEGA = { near: 54, far: PERIOD * -1 + 54, roof: 190, x: 260 };
+// One roof bay holds one glass strip across the hall.
+// Sunlight falls in the void between the decks, half to each side.
+export const ROOF = { bay: 48, gap: 16, half: 104 };
 // Three blocks of four decks a side; each block stands back from the one below.
 export const DECK = { first: 16, rise: 13, count: 12, block: 4, edge: 84, back: 18, deep: 34 };
 // Pylons stand at each deck edge from the second block up.

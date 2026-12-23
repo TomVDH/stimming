@@ -16,5 +16,5 @@ One visual change, one commit, one look each:
 - [x] No empty space: machines fill the floor and the air (splitters, packers, balers, smelters, more conveyors), each in the flow
 - [x] Machines out again (Tom, 2026-12-23: 'yikes tis iw way too much -- ring back empty space wtf'). They stay in git at b98133cee.
 - [x] PBR on everything with shared/surfaces-gl.ts, Dev rows
-- [ ] Volumetrics where needed: light shafts, lamp cones, steam, heat over the smelters
+- [x] Volumetrics where needed: sun and moon shafts, lamp cones (`sorter/src/hub/air.ts`). No steam or heat: the smelters are gone.
 - [ ] Zany events: list for Tom, build his picks

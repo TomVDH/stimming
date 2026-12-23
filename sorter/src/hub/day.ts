@@ -3,7 +3,8 @@ import { Color, Vector3 } from 'three';
 import { dayClock } from '../../../shared/daytime.js';
 import { renderer } from '../setup.ts';
 import { fill, key, scene } from './build.ts';
-import { leanShafts, showShafts, skyMats } from '../hall/roof.ts';
+import { skyMats } from '../hall/roof.ts';
+import { AIR, air, SHAFT } from './air.ts';
 import { cut, SHOTS } from './cuts.ts';
 
 export const TIMES = { dawn: 7.2, day: 11.5, dusk: 16.8, night: 23 };
@@ -11,7 +12,7 @@ export type TimeId = keyof typeof TIMES;
 export const isTime = (v: string | null): v is TimeId => !!v && v in TIMES;
 export const clock = dayClock({ hour: TIMES.dusk });
 // Gains the Dev sheet edits.
-export const GAIN = { sun: 3.1, fill: 1.15, shafts: 0.035, glass: 1 };
+export const GAIN = { sun: 3.1, fill: 1.15, glass: 1 };
 
 const rgb = (hex: number) => new Color(hex);
 const WARM = rgb(0xff9a48), NOON = rgb(0xfff3e2), MOONLIGHT = rgb(0x7f9bd8);
@@ -76,10 +77,12 @@ export function applyDay() {
   const lamps = ramp(0.15, 0.85, d.lamps);
   skyMats.lamp.color.setRGB(0.95, 0.97, 1).multiplyScalar(0.18 + 1.9 * lamps);
   skyMats.pool.opacity = 0.08 + 0.75 * lamps;
-  skyMats.shaft.color.copy(key.color);
-  skyMats.shaft.opacity = GAIN.shafts * d.day * ramp(0.05, 0.3, d.sun[1]) * (1 + low * 0.7);
-  showShafts(skyMats.shaft.opacity > 0.004);
+  // Moonlight gives half of the day's shafts.
+  const beam = Math.max(0.5 * (1 - d.day), d.day * ramp(0.05, 0.3, d.sun[1]) * (1 + low * 0.5));
+  air.uAirSun.value.set(dir.x, dir.y, dir.z, 8 * SHAFT.gain * beam);
+  air.uAirGlow.value.setFromColor(key.color);
+  air.uAirLamp.value.set(0.95, 0.97, 1).multiplyScalar(0.035 * AIR.cones * lamps);
+  air.uAirLook.value.set(AIR.streaks, Math.max(1, AIR.reach));
   skyMats.stars.opacity = d.stars;
-  leanShafts([dir.x, dir.y, dir.z]);
   fitShadow();
 }
