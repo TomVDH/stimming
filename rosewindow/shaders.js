@@ -425,6 +425,49 @@ void main() {
   o = vec4(g.rgb * clear, t);
 }`;
 
+/* ---------- candle light: one sconce into one channel ---------- */
+// The eye and the sconces hold still, so each sconce's light and shadow bakes once.
+// The shade pass then only scales the channels.
+export const CANDLE_FS = `${HEAD}
+in vec2 vUv;
+out vec4 o;
+uniform int uZero;
+uniform sampler2D uG0, uG1;
+uniform vec3 uFlameP;
+${SCENE}
+${CAMERA}
+void main() {
+  vec4 g0 = texture(uG0, vUv);
+  o = vec4(0.0);
+  if (texture(uG1, vUv).a < -0.5) return;
+  vec3 p = uCam + rayDir(vUv) * g0.a, n = g0.xyz;
+  vec3 v = uFlameP - p;
+  float d = length(v);
+  vec3 l = v / d, s = sconceAt(p);
+  // The half-float depth is coarse far away, so the reach grows with it.
+  if (d < 0.7 && texture(uG1, vUv).r > 0.3 && sdWax(s) < 0.006 + 0.0014 * g0.a) {
+    // The flame shines down through its own wax.
+    float i = clamp(floor(s.z / SCG + 0.5), -1.0, 1.0);
+    o = vec4(0.35 + 2.6 * exp(-max(candleTop(i) - s.y, 0.0) * 16.0));
+    return;
+  }
+  // Past 24 m a candle adds nothing that shows, so it costs no march.
+  float e = max(dot(n, l), 0.0) / (d * d + 0.06) * smoothstep(24.0, 15.0, d);
+  if (e < 2e-4) return;
+  // Three flames make a soft edge that widens with the distance from the blocker.
+  // The sconces cast no shadow here: their own iron would hide the flames.
+  float sh = 1.0, t = 0.04;
+  vec3 q = p + n * 0.02;
+  for (int i = 0; i < 48 + uZero; i++) {
+    if (t > d - 0.1) break;
+    float h = mapNave(q + l * t);
+    sh = min(sh, h * d / (0.16 * t));
+    if (sh < 0.01) break;
+    t += clamp(h, 0.03, 4.0);
+  }
+  o = vec4(e * smoothstep(0.0, 1.0, sh));
+}`;
+
 /* ---------- haze: shafts in the dust, half size ---------- */
 export const HAZE_FS = `${HEAD}
 in vec2 vUv;
@@ -435,6 +478,9 @@ uniform sampler3D uNoise;
 uniform vec3 uSunC, uWin, uAmb, uDrift;
 uniform float uDens;
 uniform vec4 uStir;
+uniform int uLamps;
+uniform vec4 uLamp[12];     // a burning sconce: its flames, and its glow
+uniform vec3 uFlame;
 ${SCENE}
 ${CAMERA}
 ${SUNLIGHT}
@@ -467,6 +513,13 @@ void main() {
     amb += dens;
   }
   vec3 c = (sun * uSunC * hg(dot(uSun, rd), 0.55) + win * uWin + amb * uAmb * 0.08) * dt;
+  // Each burning sconce lights the air round it: the exact sum along the ray.
+  for (int i = 0; i < 12 + uZero; i++) {
+    if (i >= uLamps) break;
+    vec3 v = uLamp[i].xyz - uCam;
+    float b = dot(v, rd), h = sqrt(max(dot(v, v) - b * b, 0.02));
+    c += uFlame * uLamp[i].w * uDens * 0.05 * (atan((tEnd - b) / h) + atan(b / h)) / h;
+  }
   o = vec4(c, 1.0);
 }`;
 
@@ -478,6 +531,10 @@ uniform sampler2D uG0, uG1, uGlass, uHaze;
 uniform sampler3D uNoise;
 uniform vec3 uSunC, uSky, uAmb, uWin, uBounceP, uBounceC;
 uniform vec2 uHazeTexel;
+uniform sampler2D uCandA, uCandB, uCandC;
+uniform vec4 uGlow[3];     // a glow for each sconce
+uniform vec3 uFlame;
+uniform int uLamps;
 ${SCENE}
 ${CAMERA}
 ${SUNLIGHT}
@@ -520,7 +577,12 @@ void main() {
     vec3 bv = uBounceP - p;
     float bd = length(bv);
     vec3 bounce = uBounceC / (bd * bd + 10.0) * max(0.25 + 0.75 * dot(n, bv / bd), 0.0) * ao;
-    col = alb * (sun + fill + win + bounce);
+    vec3 candle = vec3(0.0);
+    if (uLamps > 0) {
+      float e = dot(texture(uCandA, vUv), uGlow[0]) + dot(texture(uCandB, vUv), uGlow[1]) + dot(texture(uCandC, vUv), uGlow[2]);
+      candle = uFlame * e * mix(0.55, 1.0, ao);
+    }
+    col = alb * (sun + fill + win + bounce + candle);
     // The worn floor shows a dull sheen of the rose.
     if (p.y < 0.02) {
       float wear = smoothstep(0.35, 0.75, texture(uNoise, p * 0.12).r) * (1.0 - smoothstep(2.5, 5.5, abs(p.x)));
@@ -597,6 +659,53 @@ void main() {
   if (texelFetch(uG0, ivec2(gl_FragCoord.xy), 0).a < vD) discard;
   float r = length(gl_PointCoord - 0.5) * 2.0;
   o = vec4(vC * smoothstep(1.0, 0.25, r), 1.0);
+}`;
+
+/* ---------- flames: a small upright card on each wick ---------- */
+export const FLAME_VS = `${HEAD}
+uniform vec4 uLevel[3], uGlow[3];
+uniform float uTime, uPx, uDpr, uSway;
+${SCENE}
+${CAMERA}
+out vec2 vQ;
+out float vD, vK, vBend;
+void main() {
+  int c = gl_VertexID / 6, v = gl_VertexID % 6, s = c / 3;
+  float j = float(c % 3) - 1.0, side = s % 2 == 1 ? 1.0 : -1.0;
+  // The three candles catch one after the other.
+  float k = smoothstep(0.0, 1.0, clamp(uLevel[s / 4][s % 4] * 1.5 - 0.25 * (j + 1.0), 0.0, 1.0));
+  vec2 q = vec2(v == 1 || v == 2 || v == 4 ? 1.0 : -1.0, v == 2 || v == 4 || v == 5 ? 1.0 : 0.0);
+  vec3 foot = vec3(side * (PX - 0.85 - 0.32), SCY + candleTop(j) + 0.012, BAY * float(s / 2 + 1) + j * SCG);
+  float ph = float(c) * 1.7;
+  float tall = 0.1 * k * (1.0 + uSway * 0.14 * sin(uTime * 6.1 + ph * 2.3));
+  vBend = uSway * (0.35 * sin(uTime * 2.3 + ph) + 0.2 * sin(uTime * 7.9 + ph * 3.1));
+  float d = length(foot - uCam);
+  // A far flame keeps a pixel of width and gives up brightness.
+  float wide = 0.026, least = 1.1 * uDpr * d / uPx, fat = max(1.0, least / wide);
+  vec3 p = foot + uR * q.x * wide * fat + vec3(0.0, q.y * tall * max(1.0, fat * 0.6), 0.0);
+  vec3 cv = vec3(dot(p - uCam, uR), dot(p - uCam, uU), dot(p - uCam, uF));
+  vQ = q;
+  vD = d;
+  vK = k * uGlow[s / 4][s % 4] / max(uLevel[s / 4][s % 4], 1e-3) / fat;
+  bool off = k <= 0.0 || cv.z < 0.3;
+  gl_Position = off ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(cv.x / (cv.z * uTan.x), cv.y / (cv.z * uTan.y), 0.0, 1.0);
+}`;
+export const FLAME_FS = `${HEAD}
+in vec2 vQ;
+in float vD, vK, vBend;
+out vec4 o;
+uniform sampler2D uG0;
+void main() {
+  if (texelFetch(uG0, ivec2(gl_FragCoord.xy), 0).a < vD - 0.06) discard;
+  float y = vQ.y;
+  // A teardrop: full near the foot, drawn to a point.
+  float w = 1.75 * sqrt(y + 0.02) * pow(max(1.0 - y, 0.0), 0.8);
+  float r = abs(vQ.x - vBend * y * y) / max(w, 0.02);
+  float body = smoothstep(1.0, 0.45, r), core = smoothstep(0.75, 0.1, r) * smoothstep(1.0, 0.5, y);
+  vec3 c = vec3(3.6, 1.15, 0.16) * body + vec3(7.0, 4.4, 1.7) * core;
+  // The foot burns thin and blue.
+  c = mix(vec3(0.12, 0.2, 0.7) * body, c, smoothstep(0.0, 0.22, y));
+  o = vec4(c * vK, 0.0);
 }`;
 
 /* ---------- grade ---------- */

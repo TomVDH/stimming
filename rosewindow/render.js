@@ -1,13 +1,17 @@
-// Rose window renderer: raw WebGL2, seven small programs, then bloom.
+// Rose window renderer: raw WebGL2, nine small programs, then bloom.
+// On demand, per view and size: the light of each burning sconce.
 // Once: the glass bake. Per view and size: the G-buffer. Per sun move: the light map.
 // Each frame: haze at half size, shade, motes, bloom, grade.
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
-import { GLASS_FS, GBUF_FS, LIGHT_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FINAL_FS } from './shaders.js';
+import { GLASS_FS, GBUF_FS, LIGHT_FS, CANDLE_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FLAME_VS, FLAME_FS, FINAL_FS } from './shaders.js';
+import { SCONCES, flameAt } from './candles.js';
 
 const GLASS_N = 1024, LIGHT_N = 512, NOISE_N = 32;
 // The light map spans the glass map: 2 x 4.59 m.
 const LIGHT_TEXEL = 2 * 4.59 / LIGHT_N;
+// Candle light in linear RGB: about 1900 K, times its strength.
+const FLAME = [1.0, 0.44, 0.13].map(c => c * 0.9);
 
 // Tileable value noise, two octaves, in a 32-cube.
 function noiseCube() {
@@ -55,9 +59,11 @@ export async function makeRenderer(gl) {
     glass: program(gl, TRI_VS, GLASS_FS),
     gbuf: program(gl, TRI_VS, GBUF_FS),
     light: program(gl, TRI_VS, LIGHT_FS),
+    candle: program(gl, TRI_VS, CANDLE_FS),
     haze: program(gl, TRI_VS, HAZE_FS),
     shade: program(gl, TRI_VS, SHADE_FS),
     mote: program(gl, MOTE_VS, MOTE_FS),
+    flame: program(gl, FLAME_VS, FLAME_FS),
     final: program(gl, TRI_VS, FINAL_FS),
   });
   const empty = gl.createVertexArray();
@@ -94,11 +100,58 @@ export async function makeRenderer(gl) {
     gl.uniform2f(prog.u.uTan, cam.tanX, cam.tanY);
   };
 
+  // Three maps of four channels: one channel holds one sconce's light on the view.
+  // They stay off the GPU until the first candle burns.
+  const dark = target(gl, 1, 1, { filter: gl.NEAREST, clear: true });
+  let cand = null;
+  const baked = new Uint8Array(SCONCES);
+  const lamps = new Float32Array(SCONCES * 4);
+  const dropCandles = () => { cand?.forEach(t => free(gl, t)); cand = null; baked.fill(0); };
+  function bakeCandles(level) {
+    const c = P.candle;
+    let ready = false;
+    for (let i = 0; i < SCONCES; i++) {
+      if (baked[i] || level[i] <= 0) continue;
+      cand ??= [0, 1, 2].map(() => target(gl, W, H, { filter: gl.NEAREST, clear: true }));
+      if (!ready) {
+        ready = true;
+        gl.useProgram(c.p);
+        camU(c);
+        gl.uniform1i(c.u.uZero, 0);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
+        gl.uniform1i(c.u.uG0, 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, G.tex[1]);
+        gl.uniform1i(c.u.uG1, 1);
+      }
+      gl.uniform3fv(c.u.uFlameP, flameAt(i));
+      gl.colorMask(i % 4 === 0, i % 4 === 1, i % 4 === 2, i % 4 === 3);
+      tri(gl, cand[i >> 2]);
+      baked[i] = 1;
+    }
+    gl.colorMask(true, true, true, true);
+  }
+  // Packs the burning sconces for the haze. Returns their count.
+  function packLamps({ glow }) {
+    let n = 0;
+    for (let i = 0; i < SCONCES; i++) if (glow[i] > 0) lamps.set([...flameAt(i), glow[i]], 4 * n++);
+    return n;
+  }
+  // The distance from the eye to the stone at one canvas pixel, y up.
+  function depthAt(x, y) {
+    if (!G || x < 0 || y < 0 || x >= W || y >= H) return 0;
+    const px = new Float32Array(4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb);
+    gl.readPixels(Math.floor(x), Math.floor(y), 1, 1, gl.RGBA, gl.FLOAT, px);
+    return px[3];
+  }
+
   // w, h: canvas pixels. c: the camera. Marches the stone once.
   function resize(w, h, c) {
     W = Math.max(2, w); H = Math.max(2, h); cam = c;
     gl.canvas.width = W; gl.canvas.height = H;
-    freeG(gl, G); free(gl, hdr); free(gl, haze);
+    freeG(gl, G); free(gl, hdr); free(gl, haze); dropCandles();
     G = gTarget(gl, W, H);
     hdr = target(gl, W, H);
     haze = target(gl, Math.max(1, W >> 1), Math.max(1, H >> 1));
@@ -137,6 +190,8 @@ export async function makeRenderer(gl) {
     if (!hdr) return;
     gl.disable(gl.BLEND);
     gl.bindVertexArray(empty);
+    const burning = packLamps(s.candles);
+    if (burning) bakeCandles(s.candles.level);
 
     // Haze, at half size.
     const z = P.haze;
@@ -155,6 +210,9 @@ export async function makeRenderer(gl) {
     gl.uniform3fv(z.u.uDrift, s.drift);
     gl.uniform1f(z.u.uDens, s.dens);
     gl.uniform4fv(z.u.uStir, s.stir);
+    gl.uniform1i(z.u.uLamps, burning);
+    gl.uniform4fv(z.u.uLamp, lamps);
+    gl.uniform3fv(z.u.uFlame, FLAME);
     tri(gl, haze);
 
     // Shade the stone and the glass.
@@ -178,6 +236,10 @@ export async function makeRenderer(gl) {
     gl.uniform3fv(h.u.uBounceP, s.bounceP);
     gl.uniform3fv(h.u.uBounceC, s.bounceC);
     gl.uniform2f(h.u.uHazeTexel, 1 / haze.w, 1 / haze.h);
+    ['uCandA', 'uCandB', 'uCandC'].forEach((name, i) => bind(gl, h, name, 6 + i, cand?.[i] ?? dark));
+    gl.uniform4fv(h.u.uGlow, s.candles.glow);
+    gl.uniform3fv(h.u.uFlame, FLAME);
+    gl.uniform1i(h.u.uLamps, burning);
     tri(gl, hdr);
 
     // Motes, added on top; each tests its depth against the G-buffer.
@@ -201,6 +263,27 @@ export async function makeRenderer(gl) {
       gl.disable(gl.BLEND);
     }
 
+    if (burning) {
+      const f = P.flame;
+      gl.useProgram(f.p);
+      gl.bindVertexArray(empty);
+      camU(f);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
+      gl.uniform1i(f.u.uG0, 0);
+      gl.uniform4fv(f.u.uLevel, s.candles.level);
+      gl.uniform4fv(f.u.uGlow, s.candles.glow);
+      gl.uniform1f(f.u.uTime, s.time);
+      gl.uniform1f(f.u.uSway, s.sway);
+      gl.uniform1f(f.u.uPx, H / (2 * cam.tanY));
+      gl.uniform1f(f.u.uDpr, s.dpr);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      to(gl, hdr);
+      gl.drawArrays(gl.TRIANGLES, 0, SCONCES * 3 * 6);
+      gl.disable(gl.BLEND);
+    }
+
     const bt = bloom.render(hdr.tex, W, H, { threshold: 1.1, cap: 24, levels: s.bloomLevels });
     const o = P.final;
     gl.useProgram(o.p);
@@ -214,5 +297,5 @@ export async function makeRenderer(gl) {
     tri(gl, null, empty);
   }
 
-  return { resize, relight, frame };
+  return { resize, relight, frame, depthAt };
 }

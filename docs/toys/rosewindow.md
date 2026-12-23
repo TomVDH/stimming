@@ -11,15 +11,18 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 | Input | Does |
 |---|---|
 | Drag across the nave | Moves the sun: the full width is ten hours; right is later |
-| Tap | Stirs the dust round the tap: a puff in the shafts, motes swirl and settle |
+| Tap a sconce | Lights its three candles; a second tap puts them out |
+| Tap elsewhere | Stirs the dust round the tap: a puff in the shafts, motes swirl and settle |
 | Wheel, arrow keys | A fifth of an hour a notch; arrows a quarter hour |
 | Sun slider | The hour, 5:54 to 19:36 |
 | Day (Space) | The sun runs on to dusk at 0.45 hours a second; again stops it. Past dusk it starts at dawn |
 | Now (N) | Back to the real local time |
 | View (V, the camera icon) | The next view: Gallery, Nave floor, Side aisle. Settings has the same three as a row |
+| Candles (C, the candle icon) | Lights all the candles, from the rose to the back. When any burn, it puts all out |
 
 - Untouched, the toy rests on the real local time while the sun is up (6:36 to 18:12). At night it opens at 15:30.
 - The view stays for the next visit. The gallery is the first view.
+- The candles are out at each visit.
 - A touch keeps the hour where you leave it. Now returns to the clock.
 
 ## How it is built
@@ -28,9 +31,10 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 |---|---|
 | `index.html` | The page shell |
 | `main.js` | The hour, the light at each hour, the view change, pointer and keys, Bar v3 spec, frame loop |
+| `candles.js` | The 12 sconces: which ones burn, their fade and their flicker |
 | `views.js` | The three views, and the camera that each gives at a stage's shape |
-| `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, haze, shade, motes, bloom, grade |
-| `shaders.js` | The nave's distance field and the seven programs |
+| `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, the candle light, haze, shade, motes, flames, bloom, grade |
+| `shaders.js` | The nave's distance field and the nine programs |
 | `sound.js` | Web Audio: the room, the rim tone, pings, the bell, the dust |
 
 - 3D, raw WebGL2. Three views (Tom's ask, bean `stimming-qnvc`):
@@ -44,9 +48,15 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
   - They are part of the distance field in `shaders.js` (`sdPews`), so they take the scene's light and cast its shadows.
   - The first row stands 13 m from the rose wall. The floor before it stays open, so the noon patch shows whole from the gallery.
   - The side aisle looks from beside the first row to the rose, so no bench is in that view.
-- Sconces (Tom's ask, bean `stimming-s2lh`): iron, with three unlit candles, on the nave side of every pier except the pair in the end wall.
+- Sconces (Tom's ask, bean `stimming-s2lh`): iron, with three candles each, on the nave side of every pier except the pair in the end wall.
   - They are part of the distance field in `shaders.js` (`sdSconces`). The crossbar is 2.65 m up.
   - The ambient shadow reads `mapNave`, without the sconces: their bounds would darken a box on the pier.
+- Candle light (Tom's ask, bean `stimming-ukyb`): a sconce is one warm light at the middle of its three flames.
+  - Each sconce's light and shadow on the view bakes once, when it first burns, into one channel of three maps. A new view or size bakes it again.
+  - Each frame only scales the channels by the flicker. The light ends at 24 m.
+  - The sconces cast no shadow in this light, because their own iron would hide the flames.
+  - The haze glows round each sconce: the exact sum along the ray, with no steps.
+  - The flames are small upright cards that test their depth against the G-buffer. No sound comes with them.
 - The camera holds still in each view. The stone is ray-marched once per view and size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
 - The glass bakes once into a 1024 map with mips: a quatrefoil centre, 12 inner lancets, 24 outer lancets, roundels, iron bars, a Voronoi net of leads with painted matting and figure strokes.
 - The light map (512, mips) runs when the sun moves. Each texel is a point on the glass: the glass colour, times the outer reveal's clip and the 25 cm tracery's slanted shadow, and the depth along the sun's ray to the first stone.
@@ -58,11 +68,11 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 ## Frame loop
 
-- Lively while the sun moves, the Day run plays, or a tap's swirl is under 3.5 s old.
-- Drifting at 30 fps: the dust and the motes drift.
-- 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. While the toy follows the clock, one frame a minute keeps the sun on time.
+- Lively while the sun moves, the Day run plays, a sconce fades in or out, or a tap's swirl is under 3.5 s old.
+- Drifting at 30 fps: the dust and the motes drift, and the flames flicker.
+- 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. Lit candles settle to a steady flame and stay lit. While the toy follows the clock, one frame a minute keeps the sun on time.
 - Hidden tab: the loop and the drift clock stop.
-- Reduced motion: no drift. The Day run steps a quarter hour each 0.6 s. Gestures still move the sun.
+- Reduced motion: no drift, and steady flames that light and go out at once. The Day run steps a quarter hour each 0.6 s. Gestures still move the sun.
 
 ## Sound
 

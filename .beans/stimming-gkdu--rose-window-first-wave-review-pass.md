@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T22:29:49Z
+updated_at: 2026-12-23T22:35:29Z
 parent: stimming-e74b
 ---
 
@@ -22,7 +22,7 @@ Fidelity and lighting
 
 New content
 - [x] Pews: two blocks of oak benches down the nave
-- [ ] Sconces: iron candle sconces on the piers
+- [x] Sconces: iron candle sconces on the piers
 - [ ] Candles: tap a sconce or a candle stand to light it; warm point lights and flicker
 - [x] Three camera angles for the cathedral (gallery, nave floor, side aisle)
 - [ ] Themes, fewer than 8: spec first (Parisian café with stained glass; sci-fi checked as new)

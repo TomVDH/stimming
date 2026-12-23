@@ -8,6 +8,7 @@ import { dayAt, localHour } from '../shared/daytime.js';
 import { makeRenderer } from './render.js';
 import { makeSound } from './sound.js';
 import { VIEWS, REST, viewOf, makeCam } from './views.js';
+import { SCONCES, flameAt, makeCandles } from './candles.js';
 mark('libs');
 
 const ID = 'rosewindow';
@@ -79,7 +80,10 @@ let gl = null, R = null, raf = 0, timer = 0, clockT = 0, visible = true, last = 
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, frozen = false, drifting = 1, cam = null;
 let qaOver = {};
 
+const candles = makeCandles();
+
 /* ---------- bar ---------- */
+const CANDLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2c1.5 1.7 2 2.6 2 3.6a2 2 0 0 1-4 0c0-1 .5-1.9 2-3.6z"/><path d="M5.7 8.6h4.6v5.9H5.7z"/></svg>';
 const fmt = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 // The Dev offsets of the camera; a new view sets them back.
 let off = { ...REST };
@@ -93,6 +97,7 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'day', key: 'Space', onPress: () => toggleRun() },
     { verb: 'now', key: 'N', onPress: () => toNow() },
     { verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => nextView() },
+    { verb: 'candles', label: 'Candles', icon: CANDLE, key: 'C', onPress: () => allCandles() },
   ],
   slider: { label: 'Sun', min: H_MIN, max: H_MAX, step: 0.01, value: sim.hour, onInput: v => aim(v, 'slider') },
   settings: [{
@@ -105,18 +110,20 @@ const ui = initPage({ id: ID, bar: {
     { type: 'button', id: 'cam-reset', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => { restCam(); resize(true); poke(); } },
   ],
   quality: true,
-  keys: [['drag', 'move the sun'], ['click', 'stir the dust'], ['arrows', 'quarter hour']],
+  keys: [['drag', 'move the sun'], ['click', 'light a sconce, or stir the dust'], ['arrows', 'quarter hour']],
   help: [
     ['drag', 'Drag across the nave to move the sun through the day'],
-    ['click', 'Tap to stir the dust in the light'],
+    ['click', 'Tap a sconce to light its candles; tap again to put them out'],
+    ['click', 'Tap anywhere else to stir the dust in the light'],
     ['Space', 'Press Space to run the day on to dusk'],
     ['arrows', 'Press the arrows to move the sun a quarter hour'],
     ['N', 'Go to the time now'],
     ['V', 'Go to the next view'],
+    ['C', 'Light all the candles, or put them out'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });
-const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N', 'v', 'V']), sleepMs: 4000 });
+const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N', 'v', 'V', 'c', 'C']), sleepMs: 4000 });
 const snd = makeSound(kit);
 
 /* ---------- GL ---------- */
@@ -160,11 +167,47 @@ function resize(force = false) {
   const key = [cssW, cssH, dpr].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;
+  spots = null;
   cam = makeCam(view, cssW / cssH, off);
   R.resize(Math.round(cssW * dpr), Math.round(cssH * dpr), cam);
   sim.litHour = -1;
   draw();
 }
+
+/* ---------- candles ---------- */
+let spots = null;
+// Each sconce on the stage: its place, its reach for a finger, and whether stone hides it.
+function findSpots() {
+  const out = [];
+  for (let i = 0; i < SCONCES; i++) {
+    const v = flameAt(i).map((c, a) => c - (a === 1 ? 0.12 : 0) - cam.pos[a]);
+    const [x, y, z] = [cam.R, cam.U, cam.F].map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]);
+    if (z < 0.3) continue;
+    const sx = (x / (z * cam.tanX) + 1) / 2, sy = (1 - y / (z * cam.tanY)) / 2;
+    if (sx < 0 || sx > 1 || sy < 0 || sy > 1) continue;
+    if (R.depthAt(sx * canvas.width, (1 - sy) * canvas.height) < Math.hypot(...v) - 0.6) continue;
+    out.push({ i, x: sx * cssW, y: sy * cssH, r: Math.max(24, 0.45 * cssH / (2 * cam.tanY * z)) });
+  }
+  return out;
+}
+// The sconce under a point, or -1.
+function sconceUnder(x, y) {
+  if (!R || !cam) return -1;
+  spots ??= findSpots();
+  let best = -1, near = Infinity;
+  for (const s of spots) {
+    const d = Math.hypot(x - s.x, y - s.y);
+    if (d < s.r && d < near) { near = d; best = s.i; }
+  }
+  return best;
+}
+function showCandles() {
+  const a = ui.action('candles');
+  if (a) a.pressed = candles.on;
+  poke();
+}
+function tapSconce(i) { candles.toggle(i); showCandles(); }
+function allCandles() { candles.setAll(!candles.on); showCandles(); }
 
 /* ---------- the sun ---------- */
 // Sets the hour the sun eases to. A touch stops the clock and the run.
@@ -228,6 +271,7 @@ function state() {
     drift: [sim.time * 0.011, sim.time * 0.004, -sim.time * 0.007],
     time: sim.time, stir: sim.stir, dpr,
     motes: lv >= 3 ? 3000 : 6000,
+    candles, sway: drifting,
     bloomLevels: lv >= 3 ? 4 : 6, bloomK: 0.3,
     expo: 2.2 + 1.6 * (1 - L.day),
     frameNo,
@@ -241,6 +285,7 @@ function draw() {
     R.relight(L.sun);
     sim.litHour = sim.hour;
   }
+  candles.flicker(sim.time, drifting);
   R.frame(state());
 }
 
@@ -259,12 +304,13 @@ function frame(now) {
     const dh = stepSun(dt);
     sim.time += dt * drifting;
     if (sim.stir[3] < 9) sim.stir[3] += dt;
+    const catching = candles.step(dt, calm);
     const moving = Math.abs(dh) > 1e-5 || Math.abs(sim.target - sim.hour) > 1e-4;
     snd.frame({ dh, dt, hour: sim.hour, light: L, moving, drifting });
     draw();
     D.frame(dt);
     frameNo++;
-    lively = moving || sim.run || sim.stir[3] < 3.5;
+    lively = moving || catching || sim.run || sim.stir[3] < 3.5;
     again = lively || drifting > 0;
   } finally {
     // A thrown error still leaves the loop able to wake.
@@ -324,6 +370,7 @@ stage.addEventListener('pointerdown', e => {
   poke();
 });
 stage.addEventListener('pointermove', e => {
+  if (pointer.id === null && e.pointerType === 'mouse') stage.style.cursor = onNave(e) && sconceUnder(...local(e)) >= 0 ? 'pointer' : '';
   if (e.pointerId !== pointer.id) return;
   const [x, y] = local(e);
   if (!pointer.drag && Math.hypot(x - pointer.x0, y - pointer.y0) > 8) { pointer.drag = true; pointer.lastX = x; }
@@ -336,7 +383,10 @@ function endPointer(e) {
   if (e.pointerId !== pointer.id) return;
   const tap = !pointer.drag && e.type === 'pointerup' && performance.now() - pointer.at < 260;
   pointer.id = null;
-  if (tap) stir(pointer.x0, pointer.y0);
+  if (tap) {
+    const i = sconceUnder(pointer.x0, pointer.y0);
+    if (i < 0) stir(pointer.x0, pointer.y0); else tapSconce(i);
+  }
   poke();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
@@ -368,7 +418,7 @@ if (QA) globalThis.__rose = {
   setHour(h) { sim.follow = false; sim.target = sim.hour = h; draw(); },
   stir: (x, y) => stir(x, y), over(o) { qaOver = o; draw(); }, freeze(on) { frozen = on; if (!on) poke(); },
   run(sec) { for (let s = 0; s < sec; s += 1 / 30) { sim.time += 1 / 30; if (sim.stir[3] < 9) sim.stir[3] += 1 / 30; } draw(); },
-  fmt,
+  fmt, candles, spots: () => (spots ??= findSpots()),
 };
 
 async function setup() {
