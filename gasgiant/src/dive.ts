@@ -15,6 +15,9 @@ import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { makeClimb } from './climb.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
+import { BURNIN_FX } from '../../shared/burnin-fx.js';
+import { fxRows } from '../../shared/fxrows.js';
+import { TITLES } from './words.js';
 import { filmClock } from '../../shared/film.js';
 import { filmRows } from '../../shared/film-dev.js';
 import { makeFilm, type FilmCamera, type FilmGl } from '../../shared/film-gl.js';
@@ -186,7 +189,7 @@ const TUNE_DEF = {
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
   // The briefing's last fade, and its sun's flare.
-  briefFade: 1, briefShake: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4, words: 1,
+  briefFade: 1, briefShake: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4,
   echoLevel: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
@@ -259,8 +262,8 @@ const DEV = [
   slider('Briefing', 'sunStreak', 'Sun streak', 0, 1, 0.01),
   slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
-  slider('Briefing', 'words', 'Text light', 0, 3, 0.05),
   slider('Briefing', 'echoLevel', 'Creepy echo', 0, 3, 0.05),
+  ...fxRows(BURNIN_FX, TITLES, () => touch()),
   ...scope.rows,
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -1406,7 +1409,7 @@ function render(dt: number) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
-    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike, TUNE.words].map(Number);
+    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike].map(Number);
   }
   // The far planet's shot and the sun's shot at the rim show the storms in the bands.
   stormy = !shot || !!shot.storms;

@@ -4,7 +4,8 @@
 import { R, STORM, type Vec3 } from './world.js';
 import { LENGTH } from './ship.js';
 import type { PageId } from './pages.js';
-import { WORDS, typing } from './words.js';
+import { typing } from '../../shared/burnin.js';
+import { WORDS } from './words.js';
 
 /** What the light pass needs for one frame. */
 export interface BriefLook {
@@ -16,15 +17,13 @@ export interface BriefLook {
   words: Said;
   // The picture's year, as its place in YEARS. Below 0: none.
   year: number;
-  // How far the picture darkens round the letters, and toward its foot.
-  shade: number; dim: number;
-  // The text lies over the finished picture. The camera's slow frames do not hold it back.
-  over: boolean;
+  // How far the picture darkens toward its foot.
+  dim: number;
 }
 /** The ship: its middle in half frames, its length in half widths, its angles in radians, and its rings' clock in seconds. */
 export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number }
 /** An old photograph of the star: which one, its exposure, the star's shift now and at the first exposure in 372nds of the frame's height, and its extra light. */
-export interface BriefPhoto { kind: 0 | 1 | 2; n: number; shift: number; home: number; glow: number; words: Said; year: number;
+export interface BriefPhoto { kind: 0 | 1 | 2; n: number; shift: number; home: number; glow: number;
   // A paper in place of the photograph, and how far its time has run.
   page?: { id: PageId; k: number };
   // The observatory film in place of the photograph, at this second.
@@ -281,13 +280,13 @@ export function makeBrief(still: () => boolean) {
     const ship: BriefShip | null = off ? { x: eye.x + off[0] * Math.min(1, 1.6 / asp), y: eye.y + off[1] * Math.min(asp, 1.6), size: c.ship!.size,
       turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : at } : null;
     const words = said(c, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
-    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null || probe ? 0.7 : 0, dim: slide ? 0.6 : 0, over: !!(c.heat || probe), rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, dim: slide ? 0.6 : 0, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages ?? c.film)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: probe?.gain ?? c.gain, scope: probe?.scope ?? c.scope, storms: c.storms, shut: slide?.[1] ?? shut,
       // Each slide is a cut of its own.
       cut: (reel === CUTS ? 0 : CUTS.length) + i + n / 100,
-      photo: c.pages || c.film ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0, words, year,
-        ...(c.pages ? { page: { id: c.pages[n], k: hold ? 0.5 : k * count - n } } : { film: k * c.secs }) } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], words, year, glow: hold ? 0 : signal(at, c.secs) } };
+      photo: c.pages || c.film ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0,
+        ...(c.pages ? { page: { id: c.pages[n], k: hold ? 0.5 : k * count - n } } : { film: k * c.secs }) } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */

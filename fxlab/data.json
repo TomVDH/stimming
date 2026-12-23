@@ -6947,6 +6947,17 @@
    "users": [],
    "sites": [],
    "hand": []
+  },
+  "burnin-tsl.js": {
+   "users": [
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
   }
  },
  "plain": {

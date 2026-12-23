@@ -67,7 +67,7 @@ This is a role map, not a renaming list. The FX lab is the visual test bed; a ca
 | World effects and models | `fire.js`, `oilfire.ts`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `cars-tsl.ts`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
 | Wave optics | `photon2d.ts` | Light as waves on a flat grid: refraction, fringes and diffraction on its own WebGL2 canvas, live, with crests, pulses and both polarisations. The caller draws the medium and places the sources. |
 | Matter and gems | `opal.js` | Play of colour in opal: a part with five stone presets, a cell table and a GLSL inside function. The caller draws the stone and the light. |
-| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts` | CPU look data/helpers and renderer passes. |
+| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts`, `burnin.ts`, `burnin-tsl.ts` | CPU look data/helpers and renderer passes. |
 | Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
 
 ## Names
@@ -136,6 +136,8 @@ Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAME
 ## Intros
 
 An intro always plays in Film, whatever the Look setting is. Tom, 2026-12-23: "intros always in film mode throughout the project". The live view then takes the Look setting. Gas giant dive is the pattern (`setFilm` in `gasgiant/src/dive.ts`).
+
+Text that lies in an intro's or a vignette's picture goes through Burnt-in titles (`shared/burnin-tsl.ts`), with one set of values for all its shots. Tom, 2026-12-23: "in some slides the text is seamlessly shaded intothe look -- others dont have that -- can we pleae, for the love of god standardize this".
 
 ## New shared effects
 

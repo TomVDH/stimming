@@ -54,6 +54,7 @@ import { CLOUDDECK_FX, deckTop } from '../shared/clouddeck-fx.js';
 import { CLOUDS_FX, cloudIdle } from '../shared/clouds-fx.js';
 import { GLOW_FX } from '../shared/glow-fx.js';
 import { BOKEH_FX } from '../shared/bokeh-fx.js';
+import { BURNIN_FX } from '../shared/burnin-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
@@ -490,6 +491,12 @@ export const BENCH = {
     units: { fps: [1, ' fps', 0], expo: [1, ' s', 2], fade: [1, ' s', 2], ...Object.fromEntries(['lost', 'errors', 'hits'].map(k => [k, [1, ' %', 2]])), hot: [1, ' %', 3], ...Object.fromEntries(['regRx', 'regRy', 'regBx', 'regBy', 'blur', 'grainSize', 'jitter', 'slip', 'wobble'].map(k => [k, [1, ' px', 2]])), ...Object.fromEntries(['streakLen', 'stripeW', 'hitLen'].map(k => [k, [1, ' px', 0]])) },
     ...fromFront(PROBECAM_FX, [], { call: 'The probe whose camera takes the picture. Each brings its own settings.' }),
     dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'] },
+  // Intro text that takes the picture's light, blur and grain: albedobench.js draws one title and one year on Albedo.
+  burnin: { name: 'Burnt-in titles', file: 'burnin-tsl.js', also: ['burnin.js'],
+    family: 'film', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.titled), run: ['play'], off: true, read: backendRead,
+    fmt: { hour: clockOf }, units: { fps: [1, ' fps', 0], tint: [100, ' %', 0], reach: [100, ' %', 0], pool: [100, ' %', 0], through: [100, ' %', 0] },
+    ...fromFront(BURNIN_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]], { hour: 'The time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.' }),
+    names: { view: ALBEDO_VIEWS, plane: PLANES } },
   // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
   // The two halves run together, as in a toy: each has its own model.
   screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',

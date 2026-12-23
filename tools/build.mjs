@@ -128,6 +128,8 @@ menuEntries.push('shared/nudge.ts');
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
 menuEntries.push('shared/bokeh-tsl.ts');
+// Burnt-in titles: text that looks photographed with its picture (stimming-v7nd).
+menuEntries.push('shared/burnin.ts', 'shared/burnin-fx.ts', 'shared/burnin-tsl.ts');
 // Rushing fog: the TSL twin of RUSH_FOG in shared/fogvolume.js.
 menuEntries.push('shared/fogvolume-tsl.ts');
 // Bloom, grade and depth of field: the TSL twin of shared/three-post.ts.

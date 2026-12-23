@@ -269,5 +269,6 @@ Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl
 - [x] The observatory film runs until night, then black, before the cut
 - [x] The look of the newspaper and the journals: brighter, textured, like a photograph or a high-contrast scan; no broad book shading
 - [x] The scientists are P. Westergaard and C. Maridat
-- [ ] The old versions of the script, and a contact sheet with a field for the script at each cut
+- [x] The old versions of the script, and a contact sheet with a field for the script at each cut
+- [x] The text is shaded in the same way in all cuts (`stimming-v7nd`)
 - [ ] Tom decides: the bright spot in black and white (old) or in dark red (new)
