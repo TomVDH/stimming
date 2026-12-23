@@ -11,7 +11,7 @@ import { WAY } from '../snow/weather.ts';
 import type { Plume } from './flues.ts';
 
 type N = any;
-const { attribute, mix, sin, texture, uniform, uv, vec2, vec4 } = TSL as unknown as Record<string, N>;
+const { attribute, mix, sin, smoothstep, texture, uniform, uv, vec2, vec4 } = TSL as unknown as Record<string, N>;
 
 export const SMOKEV = { ...SM_FIRE, ...fxPreset('depanneur', 'smoke') };
 
@@ -55,11 +55,14 @@ function crowd(list: readonly Plume[], map: CanvasTexture, t: N): Mesh {
   const mine: N = attribute('own', 'vec3'), p: N = uv(), far = p.x.sub(.25).max(0).toVar(), turn = mine.x.mul(6.283);
   // The bend is nothing at the mouth and grows downwind.
   const sway = sin(p.x.mul(7).sub(t.mul(.35)).add(turn)).add(sin(p.x.mul(15).sub(t.mul(.6)).add(turn.mul(2.3))).mul(.4)).mul(far).mul(.13);
-  const lift = p.y.sub(far.mul(mine.x.sub(.5)).mul(.5)).sub(sway).clamp(.01, .985);
+  // It goes up, so no smoke sinks into the roofs.
+  const lift = p.y.sub(far.mul(mine.x).mul(.3)).sub(sway).clamp(.01, .985);
   const seen = (slot: number) => texture(map, vec2(p.x, lift.add(slot).div(SLOTS)));
   const puff = mix(seen(1), seen(2), mine.z).toVar();
+  // The bend moves smoke to the quad's own edges: it fades before each one.
+  const foot = mix(1, smoothstep(0, .16, p.y), far.mul(8).min(1)), edge = smoothstep(.6, .97, p.y).oneMinus().mul(foot).mul(p.x.mul(p.x.oneMinus()).mul(12).min(1));
   const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  mat.colorNode = vec4(puff.rgb, puff.a.mul(mine.y).mul(p.x.mul(p.x.oneMinus()).mul(12).min(1))) as Node;
+  mat.colorNode = vec4(puff.rgb, puff.a.mul(mine.y).mul(edge)) as Node;
   mat.opacity = .55;
   const mesh = new Mesh(geo, mat);
   mesh.layers.set(2);

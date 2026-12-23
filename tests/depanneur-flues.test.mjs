@@ -16,9 +16,15 @@ test('every row house smokes, and some far ones', () => {
 test('far plumes stand apart and inside the lens', () => {
   const all = plumes(near, far), mine = all.slice(near.length);
   for (const [i, p] of mine.entries()) {
-    assert.ok(Math.hypot(p.x, p.z) <= 74 && p.size >= 1 && p.size < 2);
+    assert.ok(Math.hypot(p.x, p.z) <= 74);
     for (const q of [FLUE, ...near, ...mine.slice(0, i)]) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) >= 9);
   }
+});
+
+test('a far plume is smaller and thinner than a near one', () => {
+  const [a, b] = plumes([{ x: -10, y: 8, z: -2 }, { x: -10, y: 8, z: -70 }], []);
+  assert.ok(b.size < a.size * .75 && b.k < a.k * .6);
+  for (const p of plumes(near, far)) assert.ok(p.size > .25 && p.size < .85 && p.k > .2 && p.k < .75);
 });
 
 test('the same smoke comes each time', () => assert.deepEqual(plumes(near, far), plumes(near, far)));

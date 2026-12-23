@@ -100,7 +100,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door and landing, meters and vent |
 | `src/scene/stairs.ts` | The curved iron stair, the neighbours' straight flights and the iron balconies. A landing opens on the side of its flight. |
 | `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Two more plumes on the same sheet run at half pace; 12 neighbours' chimneys share them in one mesh, each bent its own way (Tom, 2026-12-22: "more chimneys in the middle and distance"). Reduced motion holds the first warm frame. |
-| `src/scene/flues.ts` | Which chimneys smoke: every row house, and far ones that stand 9 m apart, pure |
+| `src/scene/flues.ts` | Which chimneys smoke: every row house, and far ones that stand 9 m apart; a plume gets smaller and thinner with distance, pure |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
 | `src/scene/sills.ts` | The flat's cat, reading lamp, books, radio, hanging basket and kitchen herbs |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
