@@ -7,6 +7,8 @@ const HUB: Shot[] = [
   { id: 'wide', name: 'Whole hall', eye: [2, 31, 49], look: [2, 25, -51], drift: [10, 0, 0], lens: 66, fit: 58 },
   { id: 'abyss', name: 'From deck nine', eye: [-101, 128, -40], look: [20, 20, -190], drift: [0, 0, -30], lens: 58, fit: 90 },
   { id: 'core', name: 'The core', eye: [40, 58, -270], look: [2, 78, -470], drift: [-40, 10, 0], lens: 62, fit: 80 },
+  { id: 'works', name: 'The works', eye: [-33, 9.5, -8], look: [-46, 2.5, -30], drift: [0, 0, -24], lens: 54, fit: 14 },
+  { id: 'field', name: 'Furnace field', eye: [34, 34, -300], look: [-18, 4, -384], drift: [-20, 0, 0], lens: 58, fit: 44 },
   { id: 'tiers', name: 'Upper tiers', eye: [-22, 26, 30], look: [-50, 11, -24], drift: [0, 0, -8], lens: 56, fit: 24 },
   { id: 'spiral', name: 'Spiral tower', eye: [-37, 21.5, -6], look: [-48, 12, -24], drift: [0, 0, -3], lens: 54, fit: 8 },
   { id: 'lifts', name: 'Spiral lifts', eye: [-45, 17.5, -3], look: [-59.5, 10.5, 12], drift: [0, 0, -2], lens: 52, fit: 9 },

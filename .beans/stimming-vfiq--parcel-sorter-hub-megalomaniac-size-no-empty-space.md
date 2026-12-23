@@ -13,7 +13,7 @@ Tom, 2026-12-23: 'make this a megalomaniac proportions like insane -- also pbr E
 One visual change, one commit, one look each:
 
 - [x] Megalomaniac size: the hall far bigger in length, width and height
-- [ ] No empty space: machines fill the floor and the air (splitters, packers, balers, smelters, more conveyors), each in the flow
+- [x] No empty space: machines fill the floor and the air (splitters, packers, balers, smelters, more conveyors), each in the flow
 - [ ] PBR on everything with shared/surfaces-gl.ts, Dev rows
 - [ ] Volumetrics where needed: light shafts, lamp cones, steam, heat over the smelters
 - [ ] Zany events: list for Tom, build his picks
