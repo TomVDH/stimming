@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:10:45Z
-updated_at: 2026-12-23T01:33:39Z
+updated_at: 2026-12-23T01:59:47Z
 parent: stimming-xznd
 ---
 
@@ -25,3 +25,8 @@ Live on WebGPU at -20 km (A/B stills, 96 x 64 mean difference, noise 2.3):
 - Act: cabin, devPitch, cant, gi (weak), expo, gainMax, ms, amb, bounce, haze, rays, fxFrost, fxEntry, fxWet, fxHeat, fxNear, cracks, wet, dropScale, slipstream, near.
 - No measured change, to check by eye: devYaw, reflection, slitSide, slitLight, slitAngle, slitWidth, slitOffset, fxWipe, fxIce, fxFog, fogK, rainRate, sprayRate, crosswind, rushK, cardK, rimK, sunEl, sunAz, pix, march, steps, bake.
 - Not measured: twMode, twMix, flash, the timing rows, the module groups (flare, rushfog, smoke, film).
+
+## Briefing, current form (2026-12-22)
+
+Seven held long-lens shots, 29.8 s, hard cuts and zoom steps. Five placeholder text slots, lit into the clouds on WebGPU. The probe camera plates, the log and their Dev rows are gone (Tom: the wobble and glitches look strange).
+- [ ] Tom writes the five texts in `SHOTS` (gasgiant/src/brief.ts).

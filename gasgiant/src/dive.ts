@@ -21,8 +21,7 @@ import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
-import { BRIEF_PX, makeBrief, briefViews } from './brief.js';
-import { PROBE_BANDS, PROBE_LOOKS, bandFlat, bandUniforms, probeBand, probeFlat, probeLook, probeUniforms } from '../../shared/probecam.js';
+import { makeBrief, SHOTS } from './brief.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { SHELF_FS, SHELF_SIZE } from './shelves.js';
@@ -58,7 +57,7 @@ interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
-  dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
+  brief?: ReturnType<typeof makeBrief>; SHOTS?: typeof SHOTS; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
 }
 declare global { var __gg: GG; }
 
@@ -163,10 +162,6 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  // The briefing plates: a probe camera and a filter each.
-  briefCam1: 'voyager', briefBand1: 'clear', briefCam2: 'pioneer', briefBand2: 'red',
-  briefCam3: 'cassini', briefBand3: 'ch4w', briefCam4: 'galileo', briefBand4: 'nir',
-  briefCam5: 'voyager', briefBand5: 'clear', briefCam6: 'mariner10', briefBand6: 'clear',
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -215,13 +210,7 @@ const glint = { size: 1, veil: 0.4, streak: 0.6, ghost: 0.04, ...fxPreset(ID, 'f
 // Use the shared Window seat curtains, with Gas Giant's own controls.
 const rush = { ...RUSH, ...fxPreset('window', 'rushfog'), ...fxPreset(ID, 'rushfog'), ...fxStored(ID, 'rushfog', Object.keys(RUSH)) };
 const smoke = { ...SM_FIRE, ...fxPreset(ID, 'smoke'), ...fxStored(ID, 'smoke', Object.keys(SM_FIRE)) };
-const LOOK_OPTIONS = PROBE_LOOKS.map(l => [l.id, l.name] as [string, string]);
-const BAND_OPTIONS = PROBE_BANDS.map(b => [b.id, b.name] as [string, string]);
 const DEV = [
-  ...['Disc', 'Limb', 'Storm', 'Storm core', 'Night side', 'Entry point'].flatMap((name, i) => [
-    choice('Briefing plates', `briefCam${i + 1}`, `${name} camera`, LOOK_OPTIONS),
-    choice('Briefing plates', `briefBand${i + 1}`, `${name} filter`, BAND_OPTIONS),
-  ]),
   { type: 'choice', group: 'Preview', id: 'gg_goto', label: 'Jump to', value: 'top', options: GOTO, onPick: goTo },
   { type: 'button', id: 'gg_playEntry', group: 'Preview', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
   { type: 'button', id: 'gg_playJolt', group: 'Preview', label: 'Fracture jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
@@ -348,7 +337,8 @@ for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.va
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing waits for the intro to clear.
-const brief = makeBrief(stage, () => frozen);
+const brief = makeBrief(stage, () => !!gpu);
+if (QA) Object.assign(globalThis.__gg, { brief, SHOTS });
 let briefed = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
@@ -967,7 +957,7 @@ function step(dt: number, elapsed = dt) {
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
   if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
-  return alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
+  return brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
     || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
@@ -995,25 +985,6 @@ function bump(a: number, b: number, x: number, optical: boolean) {
 // Decks and the veil count whole; sheets count in part.
 const DECK_K: Record<string, number> = { deck: 1, haze: 1, sheets: 0.4 };
 const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) => a + (DECK_K[l.kind] || 0) * bump(l.bot + (l.id === 'ammonia' ? 2 : 0), l.top, h, optical), 0));
-
-/* ---------- briefing images ---------- */
-// The stills draw once per pick of cameras and filters. WebGPU only.
-let briefShot = '';
-function shootBrief(march: Values, final: Values) {
-  const picks = [1, 2, 3, 4, 5, 6].map(n => [String(TUNE[`briefCam${n}`]), String(TUNE[`briefBand${n}`])]);
-  const key = picks.join(), host = gpu;
-  if (!host || key === briefShot) return;
-  briefShot = key;
-  briefViews(sunV).forEach((at, slot) => {
-    const look = probeLook(picks[slot][0]), band = probeBand(picks[slot][1]);
-    if (!look || !band) return;
-    // No hull, no companions, no title light: the planet alone.
-    const view = { ...march, ...at, uGlobe: 1, uProbe: [0, 0, 0], uPilots: new Float32Array(12) };
-    host.still(slot, view, { ...final, uLight: 1, uSeed: 0, uAsp: 1 }, probeUniforms(look, probeFlat(look)), bandUniforms(band, bandFlat(band)), BRIEF_PX)
-      .then(pixels => { if (key === briefShot) brief.paint(slot, pixels, band.name); })
-      .catch(err => console.error(err));
-  });
-}
 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
@@ -1322,7 +1293,14 @@ function render(dt: number) {
   const f: Frame = { zone, moving, globeOnly, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
     history, cabin, final: { uLight: (approach?.light ?? 1)*(1-ending.black),
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
-  if (gpu && globeOnly && briefed && S.approach === 0) shootBrief(march, f.final);
+  // The briefing cuts to its own cameras: the planet alone, no hull.
+  const shot = globeOnly && S.approach === 0 ? brief.frame(dt, sunV, W / H) : null;
+  if (shot === 'black') f.final.uLight = 0;
+  else if (shot) {
+    Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
+    f.final.uExp = Number(f.final.uExp) * shot.gain;
+    f.brief = shot;
+  }
   if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(b) : undefined);
   else {
     renderGL(f);

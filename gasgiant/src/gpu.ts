@@ -2,7 +2,6 @@
 // Three.js WebGPU frame graph. The WebGL2 fallback shares the shader sources.
 import type { RenderTarget, Texture } from 'three/webgpu';
 import type { FilmCamera } from '../../shared/film-gl.js';
-import type { BandNumbers, ProbeNumbers } from '../../shared/probecam.js';
 import { visibleDeadline } from '../../shared/backend.js';
 import { CARD_H, CARD_W, CARD_NF, CARD_NV, CARD_OD, WALL_W, WALL_H, WALL_N } from '../twisters.js';
 import { lightTable, LUT_N } from './world.js';
@@ -10,6 +9,7 @@ import { BELT_WIDTH } from './orbit.js';
 import { BANK_SIZE } from './ammonia.js';
 import { SHELF_SIZE } from './shelves.js';
 import type { RainFrame } from './port.js';
+import type { BriefShot } from './brief.js';
 import { openThree } from './three.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { PORT_W, PORT_H } from './cabin.js';
@@ -28,6 +28,7 @@ export interface Frame {
   march: Values; portView?: Values; aftView?: Values; history: Values; cabin: Values; final: Values;
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
+  brief?: BriefShot;
 }
 type Three = Awaited<ReturnType<typeof openThree>>;
 async function load(name: string): Promise<Shader> {
@@ -70,7 +71,6 @@ class DiveGPU {
   private cubes: RenderTarget[] = [];
   private dummy: RenderTarget[] = [];
   private map!: RenderTarget;
-  private stillMid?: RenderTarget;
   private w = 1;
   private h = 1;
   constructor(private host: Three) {
@@ -162,15 +162,6 @@ class DiveGPU {
     const [front, back] = active ? this.cubes : this.dummy;
     return { ...this.images, uFar: front.texture, uFarD: front.textures[1], uFarO: back.texture, uFarDO: back.textures[1] };
   }
-  // A briefing still: the globe from a fixed camera, as one probe camera sends it.
-  // Call it before render() in the same task: it draws over the scene target.
-  still(slot: number, view: Values, final: Values, look: ProbeNumbers, band: BandNumbers, n = 512) {
-    const { draw, target } = this.host, t = this.targets;
-    const mid = this.stillMid ??= target(n, n);
-    draw('comp', t.scene, view, { ...this.images, uClouds: t.prev.texture, uCover: t.march.textures[1] });
-    draw('fin', mid, final, { uScene: t.scene.texture });
-    return this.host.still(slot, mid.texture, look, band, n);
-  }
   render(f: Frame, n: number, camera?: FilmCamera) {
     const { draw, target } = this.host;
     const t = this.targets, m = f.march;
@@ -180,7 +171,12 @@ class DiveGPU {
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
     if (f.globeOnly) {
       comp(t.scene, m, t.prev);
-      this.host.finish(f.final, t.scene.texture, camera);
+      let scene = t.scene;
+      if (f.brief) {
+        scene = t.cabin;
+        this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp), f.brief.write);
+      }
+      this.host.finish(f.final, scene.texture, camera);
       return;
     }
     if (f.strips.length && !this.cubes.length) this.cubes = [target(n, n, 'cube'), target(n, n, 'cube')];
