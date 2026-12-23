@@ -13,6 +13,7 @@ import { setSteel, STEEL } from '../scene/steel.ts';
 import { CONCRETE, setConcrete } from '../scene/build.ts';
 import { LIGHT, setLight } from '../scene/lamps.ts';
 import { BEACON } from '../scene/beacon.ts';
+import { HEADS } from '../scene/heads.ts';
 import { HAZE, RUSHV, setHaze } from '../scene/haze.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { draw, wake } from '../loop.ts';
@@ -77,6 +78,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     timeRow('cross', 'Cross to the other row (s)', 0.3, 20),
     timeRow('pause', 'Pause between moves (s)', 0, 3),
     driveRow('door', 'Door (s)', 0.3, 8),
+    driveRow('gate', 'Barrier (s)', 0.3, 6),
     driveRow('leave', 'Drive out to the turntable (s)', 1, 20),
     driveRow('enter', 'Drive in to the turntable (s)', 1, 20),
     driveRow('back', 'Back into the bay (s)', 1, 20),
@@ -92,6 +94,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     lightRow('fade', 'Lamp fade (s)', 3),
     beaconRow('light', 'Beacon', 0, 30, 0.1),
     beaconRow('turn', 'Beacon turn (s)', 1, 6, 0.1),
+    { id: 'heads', label: 'Headlights', type: 'slider' as const, min: 0, max: 100, step: 0.5, value: HEADS.light, persist: true,
+      onInput: (v: number) => { HEADS.light = v; draw(); } },
     lightRow('key', 'Key light', 12),
     lightRow('fill', 'Sky fill', 5),
     { id: 'shine', label: 'Car reflections', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: SHINE.value, persist: true,

@@ -28,6 +28,8 @@ ShaderLib.physical.uniforms.lampOn = { value: ON };
 // How much of the indoor light the lamps give, by the hour.
 const SHARE = new Float32Array(1);
 ShaderLib.physical.uniforms.lampShare = { value: SHARE };
+/** How far the car lamps are on at this hour, 0 to 1. */
+export const night = () => SHARE[0];
 
 const n = (v: number) => v.toFixed(4);
 /** GLSL: the strips' levels, and their smooth mix at a point. */

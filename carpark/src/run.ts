@@ -8,7 +8,7 @@ import type { Spot } from './lane.ts';
 import { B, EXIT, F, PALLETS, park } from './park.ts';
 
 // Door and drive times in seconds, and the turntable's speed in degrees a second.
-export const DRIVE = { door: 2, leave: 3.5, enter: 4, back: 5, turn: 25 };
+export const DRIVE = { door: 2, gate: 1.4, leave: 3.5, enter: 4, back: 5, turn: 25 };
 
 // leave: the car drives onto the turntable. face: the table turns it to the out lane.
 // clear: the car drives off, and the empty table turns to the in lane.
@@ -32,8 +32,9 @@ export const run = {
   // The next car, or -1, and its time on the in lane. It stands at WAIT when the time is up.
   next: PALLETS,
   nextT: Infinity,
-  // How far the door is open on its clock, 0 to 1.
+  // How far the door and the barrier are open on their clocks, 0 to 1.
   door: 0,
+  gate: 0,
 };
 
 const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -66,7 +67,7 @@ function start(p: number) {
 /** Stops every run and clears the queue. The spare car waits outside. */
 export function halt() {
   run.phase = 'idle';
-  run.door = 0;
+  run.door = run.gate = 0;
   run.p = run.queue = run.drive = run.gone = -1;
   run.next = PALLETS;
   run.nextT = Infinity;
@@ -115,12 +116,23 @@ function stepStreet(dt: number, onArrive: (c: number) => void): boolean {
   return busy;
 }
 
+// The empty table faces the in lane, the leaving car is off it, and the next car stands at the barrier.
+const ready = () => run.phase === 'clear' && run.t >= turnTime(2 * ANGLE) && rolled(run.goneT) >= CLEAR && run.next >= 0 && run.nextT >= COMES;
+/** How far the barrier is up now, 0 to 1. */
+export const gateAt = () => k(run.gate);
+// The barrier opens for one car and shuts behind it.
+function stepGate(dt: number): boolean {
+  const was = run.gate, d = dt / DRIVE.gate;
+  run.gate = Math.min(1, Math.max(0, was + (ready() || run.phase === 'enter' ? d : -d)));
+  return run.gate !== was;
+}
+
 /**
  * Moves the run on by dt seconds. Returns false when nothing moves.
  * onArrive gets the arriving car before it shows, to make it a new car.
  */
 export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
-  const door = stepDoor(dt), street = stepStreet(dt, onArrive);
+  const door = stepDoor(dt), gate = stepGate(dt), street = stepStreet(dt, onArrive) || gate;
   if (run.phase === 'idle') {
     if (run.queue < 0) return door || street;
     const q = run.queue;
@@ -140,7 +152,7 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
     run.goneT = 0;
     run.drive = -1;
     to('clear');
-  } else if (run.phase === 'clear' && run.t >= turnTime(2 * ANGLE) && rolled(run.goneT) >= CLEAR && run.next >= 0 && run.nextT >= COMES) {
+  } else if (ready() && run.gate >= 1) {
     run.drive = run.next;
     run.next = -1;
     to('enter');
@@ -178,6 +190,11 @@ export function driveAt(): Spot {
     case 'face': return { x, z, h: Math.PI + tableAt() };
     default: return { x, z, h: tableAt() };
   }
+}
+/** How far the lamps of the car at the turntable are on, 0 to 1. */
+export function lampsAt(): number {
+  if (run.phase === 'leave') return Math.min(1, run.t / 0.4);
+  return run.phase === 'back' ? Math.min(1, Math.max(0, (DRIVE.back - run.t) / 0.5)) : 1;
 }
 /** The place of the car on the out lane, or null when no car shows there. */
 export function goneAt(): Spot | null {

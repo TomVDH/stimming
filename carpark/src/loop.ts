@@ -12,9 +12,12 @@ import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { drawHaze, stepHaze } from './scene/haze.ts';
 import { D, stepView } from './view.ts';
-import { climb, doorAt, driveAt, goneAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
+import { climb, doorAt, driveAt, gateAt, goneAt, lampsAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
+import { setGate } from './scene/gate.ts';
+import { setHeads } from './scene/heads.ts';
+import type { Lit } from './scene/heads.ts';
 
 const at = new Float32Array(PALLETS * 3), rise = new Float32Array(B * R), arms = new Float32Array(PALLETS);
 
@@ -22,8 +25,11 @@ const at = new Float32Array(PALLETS * 3), rise = new Float32Array(B * R), arms =
 let tick = 0;
 
 // Puts a car on the street, or takes it away.
-function street(c: number, s: Spot | null) {
-  if (s) placeCar(c, s.x, STREET, s.z, s.h, true); else hideCar(c);
+const lit: Lit[] = [];
+function street(c: number, spot: Spot | null, level = 1) {
+  if (!spot) { hideCar(c); return; }
+  placeCar(c, spot.x, STREET, spot.z, spot.h, true);
+  lit.push({ c, spot, level });
 }
 
 export function draw(shade = true) {
@@ -41,9 +47,12 @@ export function draw(shade = true) {
     runChains(rise);
     setDoor(doorAt());
     setTable(tableAt());
-    if (run.drive >= 0) street(run.drive, driveAt());
+    setGate(gateAt());
+    lit.length = 0;
+    if (run.drive >= 0) street(run.drive, driveAt(), lampsAt());
     if (run.gone >= 0) street(run.gone, goneAt());
     if (run.next >= 0) street(run.next, nextAt());
+    setHeads(lit);
     sendCars();
     drawHaze(shade);
   } finally { renderer.render(scene, camera); }

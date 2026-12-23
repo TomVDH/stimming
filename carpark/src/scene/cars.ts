@@ -1,5 +1,5 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { BoxGeometry, Color, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { Box3, BoxGeometry, Color, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
 import { CARS as KINDS, makeCar } from './carkit.js';
 import { CARS } from '../park.ts';
 import { room } from './env.ts';
@@ -71,13 +71,22 @@ vec3 rolled( vec3 v ) {
   m.customProgramCacheKey = () => 'roll';
 }
 
+const TAIL = 0x5a0d0a, corner = new Vector3();
+// Finds the box round one side's lamp: the points past x, at positive z.
+function boxOf(mesh: Mesh, box: Box3, x: number) {
+  const pos = mesh.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > 0 && Math.abs(pos.getX(i)) > x) box.expandByPoint(corner.fromBufferAttribute(pos, i));
+}
+
 // Every part of a kind is one instanced mesh, one instance for each car of that kind.
 // So 52 cars cost about 24 draws, not 400.
-interface Kind { parts: InstancedMesh[]; body: InstancedMesh; ways: InstancedBufferAttribute; n: number }
+interface Lamps { head: Box3; tail: Box3 }
+interface Kind { parts: InstancedMesh[]; body: InstancedMesh; ways: InstancedBufferAttribute; lamps: Lamps; n: number }
 const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
   const { group, body } = makeCar(o => o, { kind, seed: i + 3 });
   // The paint comes from each instance.
   body.color.setHex(0xffffff);
+  const lamps: Lamps = { head: new Box3(), tail: new Box3() };
   let shell: InstancedMesh | null = null, ways: InstancedBufferAttribute | null = null;
   const parts = (group.children as Mesh[]).map(o => {
     o.updateMatrix();
@@ -85,8 +94,11 @@ const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
     const part = new InstancedMesh(o.geometry.applyMatrix4(o.matrix), m, CARS);
     if (m instanceof MeshStandardMaterial) {
       dress(m);
+      if (m.color.getHex() === TAIL) boxOf(part, lamps.tail, 0);
       if (m.color.getHex() === CHROME) {
         roll(part, m);
+        // The headlamps are the only bright metal so far forward.
+        boxOf(part, lamps.head, 1.95);
         part.geometry.setAttribute('way', ways = new InstancedBufferAttribute(new Float32Array(CARS), 1));
       }
     }
@@ -99,7 +111,7 @@ const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
     return part;
   });
   if (!shell || !ways) throw new Error('cars: no body part or no wheels');
-  return [kind, { parts, body: shell, ways, n: 0 }];
+  return [kind, { parts, body: shell, ways, lamps, n: 0 }];
 }));
 
 // way: how far the car has rolled forward, in metres.
@@ -131,6 +143,8 @@ export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI
   o.group.rotation.y = h;
   o.group.visible = true;
 }
+/** The lamp boxes of car c, on the side of positive z. */
+export const lampsOf = (c: number) => kinds.get(all[c].kind)!.lamps;
 /** Takes car c out of the picture. */
 export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false; }
 
