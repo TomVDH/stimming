@@ -1,7 +1,7 @@
-// The dépanneur's opening: its cuts, a pan that ends on the home view, and a skip.
+// The dépanneur's opening: its cuts, a turn that ends on the home view, and a skip.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUTS, OPENING, createOpening, flicker } from '../depanneur/src/opening.ts';
+import { ABOVE, CUTS, OPENING, createOpening, flicker, turned } from '../depanneur/src/opening.ts';
 import { SHOTS } from '../depanneur/src/shots.ts';
 import { groundAt, inside } from '../depanneur/src/snow/grid.ts';
 
@@ -14,9 +14,11 @@ function set(still = false) {
   return { opening, cuts, held, taken, done: () => done };
 }
 const CUTTING = CUTS.reduce((sum, c) => sum + c.hold, 0);
+/** Seconds from the last cut to the end of the turn. */
+const LAST = OPENING.black + OPENING.name + OPENING.stay + OPENING.gone + OPENING.turn;
 const run = (o, sec) => { for (let t = 0; t < sec; t += 1 / 60) o.step(1 / 60); };
 
-test('the first cut stands until play, then the cuts lead to the pan', () => {
+test('the first cut stands until play, then the cuts lead to the street from above', () => {
   const s = set();
   assert.ok(s.opening.on);
   assert.deepEqual(s.cuts[0].pos, CUTS[0].pos);
@@ -25,24 +27,49 @@ test('the first cut stands until play, then the cuts lead to the pan', () => {
   s.opening.play();
   run(s.opening, CUTTING + .2);
   assert.equal(s.cuts.length, CUTS.length + 1);
-  assert.deepEqual(s.cuts.at(-1).pos, home.pos);
-  assert.notDeepEqual(s.cuts.at(-1).aim, home.aim);
+  assert.deepEqual(s.cuts.at(-1).pos, ABOVE.pos);
+  assert.deepEqual(s.cuts.at(-1).aim, ABOVE.aim);
 });
 
-test('the pan ends on the home view and gives the camera back', () => {
+test('the turn ends on the home view and gives the camera back', () => {
   const s = set();
   s.opening.play();
-  run(s.opening, CUTTING + OPENING.black + OPENING.pan - .3);
-  const pan = s.cuts[CUTS.length];
-  assert.ok(Math.hypot(pan.aim[0] - home.aim[0], pan.aim[2] - home.aim[2]) < .15);
-  run(s.opening, .8);
+  run(s.opening, CUTTING + LAST - .3);
+  const turn = s.cuts[CUTS.length];
+  assert.ok(Math.hypot(...turn.pos.map((v, i) => v - home.pos[i])) < .15);
+  run(s.opening, .9);
   assert.equal(s.opening.on, false);
   // The handover is no cut.
   assert.equal(s.cuts.length, CUTS.length + 1);
   assert.deepEqual(s.taken, [home]);
-  pan.aim.forEach((v, i) => assert.ok(Math.abs(v - home.aim[i]) < 1e-9));
+  for (const key of ['pos', 'aim']) turn[key].forEach((v, i) => assert.ok(Math.abs(v - home[key][i]) < 1e-9));
+  assert.equal(turn.fov, home.fov);
   assert.deepEqual(s.held, [true, false]);
   assert.equal(s.done(), 1);
+});
+
+test('the camera turns only when the name fades, and no step jumps', () => {
+  const s = set();
+  s.opening.play();
+  run(s.opening, CUTTING + .1 + OPENING.black + OPENING.name + OPENING.stay);
+  const turn = s.cuts[CUTS.length], flat = p => [p[0], p[2]];
+  assert.deepEqual(flat(turn.pos), flat(ABOVE.pos));
+  let was = [...turn.pos], most = 0;
+  while (s.opening.on) {
+    s.opening.step(1 / 60);
+    most = Math.max(most, Math.hypot(...turn.pos.map((v, i) => v - was[i])) * 60);
+    was = [...turn.pos];
+  }
+  assert.ok(most < 4, `${most} m/s`);
+});
+
+test('the turn stays clear of the walls and the ground', () => {
+  const live = { pos: [0, 0, 0], aim: [0, 0, 0] };
+  for (let k = 0; k <= 1; k += .02) {
+    turned(live, home, k, 2);
+    const [x, y, z] = live.pos;
+    assert.ok(!inside(x, z) && y > groundAt(x, z) + 2);
+  }
 });
 
 test('a skip ends at once, and only once', () => {
@@ -65,7 +92,7 @@ test('with reduced motion there is no cut', () => {
 });
 
 test('every cut stands outside the walls and over the ground', () => {
-  for (const { pos, drift = [0, 0, 0] } of CUTS) for (const k of [0, .5, 1]) {
+  for (const { pos, drift = [0, 0, 0] } of [...CUTS, ABOVE]) for (const k of [0, .5, 1]) {
     const [x, y, z] = pos.map((v, i) => v + drift[i] * k);
     assert.ok(!inside(x, z) && y > groundAt(x, z) + .2);
   }
@@ -93,24 +120,24 @@ test('the neon never flashes more than twice in a second, and ends lit', () => {
   assert.equal(flicker(CUTS.find(c => c.neon).hold), 1);
 });
 
-test('the last cut is dark before the camera goes to the shop', () => {
+test('the last cut is dark before the camera goes up', () => {
   const log = [], on = new Set();
   const dip = { style: {}, classList: { contains: c => on.has(c), toggle(c, show) { if (show) on.add(c); else on.delete(c); log.push([show, dip.style.transitionDuration]); } } };
   const view = { cut(s) { log.push(s.pos); }, take() {}, rig: { hold() {} } };
   const opening = createOpening(view, home, { word: null, dip }, false, () => {});
   opening.play();
   run(opening, CUTTING + OPENING.black + 1);
-  const shop = log.findIndex(e => e.length === 3 && e.every((v, i) => v === home.pos[i]));
+  const shop = log.findIndex(e => e.length === 3 && e[1] >= ABOVE.pos[1]);
   assert.deepEqual(log[shop - 1], [true, `${OPENING.dark}s`]);
   assert.deepEqual(log[shop + 1], [false, `${OPENING.up}s`]);
 });
 
-test('slow frames never show the shop before the picture is dark', () => {
+test('slow frames never show the street before the picture is dark', () => {
   for (const dt of [1 / 60, .1, .4, 1, 1.5]) {
     let now = 0, dark = null, moved = null;
     const on = new Set();
     const dip = { style: {}, classList: { contains: c => on.has(c), toggle(c, show) { if (show) { on.add(c); if (now) dark = now; } else on.delete(c); } } };
-    const view = { cut(s) { if (s.pos.every((v, i) => v === home.pos[i])) moved ??= now; }, take() {}, rig: { hold() {} } };
+    const view = { cut(s) { if (s.pos.every((v, i) => v === ABOVE.pos[i])) moved ??= now; }, take() {}, rig: { hold() {} } };
     const opening = createOpening(view, home, { word: null, dip }, false, () => {});
     opening.play();
     while (moved === null && now < 60) { now += dt; opening.step(dt); }

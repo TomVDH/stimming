@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T06:25:19Z
+updated_at: 2026-12-23T07:30:17Z
 parent: stimming-sayr
 ---
 
@@ -65,3 +65,11 @@ Tom, 2026-12-22: 'the final cut to the opening cut there not a graceful transiti
 
 - [x] The cat fades to black before the camera moves; the shop comes up slowly with the pan; the pan ends without a cut
 - [ ] Tom judges the transition
+
+Tom, 2026-12-23: 'the third cut in the intro sequence doesnt work -- we can do better'; then 'make the intro cut (the one that bleeds into gameplay) the one from above -- show the title on the snow to the right -- after thats done -- slowly pivot to the default corner view'.
+
+- [x] The bare tree cut goes; five cuts stay
+- [x] The last frame: the lamp, a buried car and wet tracks from straight above
+- [x] The name stands on the clean snow, right
+- [x] The camera sinks and turns to the corner in 12 s, with no cut
+- [ ] Tom judges the new end
