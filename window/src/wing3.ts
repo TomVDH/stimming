@@ -322,6 +322,7 @@ export function createWing3({ renderer, NAC, FAIR_Z, noiseTex, WING_LIGHT }: Win
     geo.translate(-a.x, -a.y, -a.z);
     add(geo, mat, piv);
     hinged.push({ piv, axis: b.clone().sub(a).normalize(), role, ph: hinged.length * 2.39 });
+    return piv;
   };
   // Flap hinges sit on the nose's centre line.
   const noseAt = (z: number) => at(FLAP + 0.02, z, 1).lerp(at(FLAP + 0.02, z, -1), 0.5).add(V(0, -DROP, 0));
@@ -335,9 +336,13 @@ export function createWing3({ renderer, NAC, FAIR_Z, noiseTex, WING_LIGHT }: Win
   const cuts = [2.0, 4.2, 6.4, 8.6, 10.8, 13.0, 15.2, 17.4];
   for (let i = 0; i < cuts.length - 1; i++) {
     const z0 = cuts[i] + 0.025, z1 = cuts[i + 1] - 0.025;
-    hinge(plate(SPOIL, LIP, z0, z1), at(SPOIL, z0, 1), at(SPOIL, z1, 1), paint, 'spoiler');
+    const piv = hinge(plate(SPOIL, LIP, z0, z1), at(SPOIL, z0, 1), at(SPOIL, z1, 1), paint, 'spoiler');
+    // A dark seal on the outboard edge fills the gap and turns with the spoiler.
+    // Without it, the sun reaches the flap nose and shows as white dashes.
+    add(plate(SPOIL, LIP, z1, z1 + 0.05, 0.006).translate(-piv.position.x, -piv.position.y, -piv.position.z), seam, piv);
   }
   add(plate(SPOIL, LIP, Z0, 1.975));
+  add(plate(SPOIL, LIP, 1.975, 2.025, 0.006), seam);
   add(plate(SPOIL, LIP, 17.425, Z_AIL - 0.015));
   // The well's floor is dark, so the gaps between the spoilers read as gaps.
   add(plate(SPOIL, SPAR, Z0, Z_AIL, 0.022), seam);
@@ -578,8 +583,9 @@ void main() {
       FOG_U.uFlip.value = mirror ? -1 : 1;
       FOG_U.uFogWisp.value.set(...wisp);
       // Rolling left lifts our aileron and spoilers; a steady bank holds them still.
-      // About 7 degrees of aileron hold a 3 degree-a-second roll; 12.6 at most.
-      const ail = Math.max(-0.22, Math.min(0.22, -mo.rate * 2.5));
+      // About 7 degrees of aileron hold a 3 degree-a-second roll.
+      // Past 11.5 degrees its nose would touch the lip above it.
+      const ail = Math.max(-0.2, Math.min(0.2, -mo.rate * 2.5));
       // More bank asks for more lift, so the flaps trim down a little.
       const trim = Math.max(-0.035, Math.min(0.035, (bank - 6 * Math.PI / 180) * 0.15));
       hinged.forEach(h => {

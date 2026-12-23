@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T07:25:08Z
-updated_at: 2026-12-23T09:50:27Z
+updated_at: 2026-12-23T10:14:19Z
 parent: stimming-ontp
 ---
 
@@ -28,7 +28,7 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 - [x] 1. Shape (built 2026-12-23; Tom: "Start the skin"): a new planform, a fuller section, a real leading edge with slats, flap gaps with depth, new fairings and winglet
 - [x] 2. Skin (built 2026-12-23; Tom's look is open): a bare grey middle, paler slats and spoilers, rivet lines, panels, walkway lines, small stencils, stains
 - [x] 3. Light (built 2026-12-23; Tom's look is open): sun, sky and cloud light that show the curve; clean edges
-- [ ] 4. Moving parts: the same answers to the bank, on the new shape
+- [x] 4. Moving parts (built 2026-12-23; Tom's look is open): the same answers to the bank, on the new shape
 - [ ] Docs, phone sizes and speed
 
 ## Open
@@ -65,4 +65,14 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 - Seen at Morning, Noon, Golden hour, Dusk, a foggy Afternoon and a Night storm, and at both phone sizes, with no console errors.
 - Speed is not measured.
 
-- [ ] Tom's look at the light
+- [x] Tom's look at the light (2026-12-23: "Looks right")
+
+## Notes, step 4
+
+- The answers to the roll are as before. The aileron and the spoilers rise on the wing that drops.
+- Measured with the wing plan: at 12.6 degrees up, the aileron's nose touched the lip at its inboard end. It now stops at 11.5.
+- The short light and dark dashes in the spoiler gaps are gone. The sun reached the flap nose there; a dark seal on each spoiler now fills the gap.
+- Seen in a hard roll at Morning (also leaning in), Noon, Golden hour from the right aft seat and a Dusk storm, and at both phone sizes, with no console errors.
+- Speed is not measured.
+
+- [ ] Tom's look at the moving parts
