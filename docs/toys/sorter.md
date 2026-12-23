@@ -100,7 +100,7 @@ A lit 3D hall seen by a camera, so three.js.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 85 | The page |
-| `src/main.ts` | 6 | Picks the hall or the station |
+| `src/main.ts` | 8 | Picks the hall, the hub or the station |
 | `src/setup.ts` | 36 | Stage, renderer, intro; both use it |
 | `src/hall/run.ts` | 211 | Boot, camera, bar, loop |
 | `src/hall/build.ts` | 36 | Scene and lights |
@@ -154,7 +154,7 @@ None.
 | Measured | 2026-12-06, in-app pane, machine load 12: first frame 0.7 s cached. With fresh shaders about 2 s at best, 7 to 12 s when the machine stalls. About 50 ms a frame at 1215 px wide. Not measured in a normal window or on a phone |
 | Start | Shader error checks are off except under `?dev`; this takes about 0.3 s off the first frame |
 
-`?time=<id>` opens one hour, `?view=<id>` one view, and `?sleep=<ms>` shortens the sleep, for QA.
+`?time=<id>` opens one hour, `?view=<id>` one view, and `?sleep=<ms>` shortens the sleep, for QA. `?flow` opens the hub.
 
 ## State and storage
 
@@ -164,6 +164,38 @@ None.
 | `stimming.sorter.beltPace` | The hall's pace: `calm`, `busy` or `rush` |
 | `stimming.sorter.pace` | The station's pace |
 | `stimming.sorter.best` | The station's most parcels sorted in a row |
+
+## The hub (`?flow`)
+
+The new hall, in work (bean `stimming-by1h`; Tom, 2026-12-23: 'go fucking ham and ensure all maekse ense'). It becomes the default only on Tom's yes.
+Each box has a source, a route and an end. Now it is a grey blockout.
+
+Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become real drops onto a takeaway belt; routing codes plus one small muted colour band.
+
+| Stage | What | State |
+|---|---|---|
+| Inbound docks | 27 doors on the left wall; a boom from each door | Blockout |
+| Collectors | Three stepped belts, an incline, a transfer to each loop | Blockout |
+| Induction | A scan arch, one supply belt, two angled belts a loop | Blockout |
+| Loop sorters | Three loops, 644 carriers each; a carrier holds one box at most | Blockout |
+| Chutes and cages | 466 chutes a loop, each with a slide and a cage | Blockout |
+| Tuggers, real drops, van lane | | Not built |
+
+- `src/hub/flow.ts` stays pure. The tests use it: `tests/sorter-hub.test.mjs`.
+- `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. Change both together.
+- One clock drives all: the metres a carrier has moved. Every belt runs at carrier speed.
+- A box lives for two laps: dock, collector, incline, transfer, supply, induction, carrier, chute, cage.
+- The hub takes the building, the roof, the materials and the view logic from `src/hall/`.
+
+| File | Role |
+|---|---|
+| `src/hub/flow.ts` | Pure layout and timetable |
+| `src/hub/parcels.ts` | GPU boxes and carriers |
+| `src/hub/track.ts` | Floor, tracks, belts, chutes, cages, dock doors |
+| `src/hub/build.ts` | Scene and lights |
+| `src/hub/day.ts` | Time of day and shadows |
+| `src/hub/cuts.ts` | Seven views |
+| `src/hub/run.ts` | Boot, camera, bar, loop |
 
 ## The station (`?station`)
 
@@ -275,6 +307,7 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 ## Tests and QA
 
 `tests/sorter-hall.test.mjs`: the hall's paths, gates, inks and pits.
+`tests/sorter-hub.test.mjs`: the hub's timetable: one box a carrier, no overlap, no jump, the right chute.
 The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.

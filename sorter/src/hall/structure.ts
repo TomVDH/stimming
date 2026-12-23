@@ -10,7 +10,7 @@ import { BRIDGE, SPIRAL, SPIRALS, TRACK, TRACK_STRAIGHT } from './flow.ts';
 export const HALL = { x: 80, near: 50, far: -366, roof: 40 };
 
 // A flat ribbon along a path, with a low wall on each side.
-function ribbon(n: number, at: (t: number) => { x: number, y: number, z: number, nx: number, nz: number }, half: number, wall: number): BufferGeometry {
+export function ribbon(n: number, at: (t: number) => { x: number, y: number, z: number, nx: number, nz: number }, half: number, wall: number): BufferGeometry {
   const pos: number[] = [], idx: number[] = [], uv: number[] = [];
   // Deck, then outer wall, then inner wall: two points a step each.
   const strips = [[[-half, 0], [half, 0]], [[half, 0], [half, wall]], [[-half, wall], [-half, 0]]];

@@ -13,7 +13,8 @@ export function ibeam(): BufferGeometry {
 }
 export const glow = { room: new MeshBasicMaterial({ color: 0xffdca8 }) };
 
-export function buildArchitecture(scene: Scene) {
+// The frame, the walls and the ducts: the hub uses these too.
+export function buildShell(scene: Scene) {
   const Y = HALL.roof, long = HALL.near - HALL.far, mid = HALL.far + long / 2;
   const both = { cast: true };
   const columns: Copy[] = [], collars: Copy[] = [], bases: Copy[] = [], chords: Copy[] = [], webs: Copy[] = [];
@@ -56,17 +57,6 @@ export function buildArchitecture(scene: Scene) {
     for (const y of [14, 20.5, 27, 34]) mullions.push({ x: side * (HALL.x + 0.35), y, z: mid, sx: 0.3, sy: 0.3, sz: long });
   }
 
-  // Deck guard rails on the inner block, each side of the walkway edge.
-  const rails: Copy[] = [], stanchions: Copy[] = [], posts: Copy[] = [];
-  for (const l of LANES) {
-    if (l.y === 0) continue;
-    const e = l.x - Math.sign(l.x) * 3.25;
-    for (let z = HALL.far + 40; z < 44; z += 14) posts.push({ x: e, y: l.y - LEVELS[1] / 2, z, sx: 0.36, sy: LEVELS[1] - 0.2, sz: 0.36 });
-    if (Math.abs(l.x) > 55) continue;
-    for (const h of [0.55, 1.05]) rails.push({ x: e, y: l.y + h, z: mid + 12, sx: 0.06, sy: 0.06, sz: long - 60 });
-    for (let z = -200; z < 44; z += 2.8) stanchions.push({ x: e, y: l.y + 0.53, z, sx: 0.06, sy: 1.06, sz: 0.06 });
-  }
-
   copies(scene, ibeam(), mats.column, columns, both);
   copies(scene, BOX, mats.hazard, collars, both);
   copies(scene, BOX, mats.concrete, bases, both);
@@ -76,9 +66,6 @@ export function buildArchitecture(scene: Scene) {
   copies(scene, BOX, mats.sheet, cladding);
   copies(scene, ibeam(), mats.column, pilasters);
   copies(scene, BOX, mats.dark, mullions);
-  copies(scene, BOX, mats.paintLine, rails);
-  copies(scene, BOX, mats.paintLine, stanchions);
-  copies(scene, ibeam(), mats.steel, posts, both);
 
   // Galvanised air ducts with flange rings and drop vents.
   const tube = new CylinderGeometry(1, 1, 1, 20, 1, true).rotateX(Math.PI / 2);
@@ -93,6 +80,27 @@ export function buildArchitecture(scene: Scene) {
   copies(scene, new TorusGeometry(1.27, 0.07, 6, 24), mats.steel, flanges);
   copies(scene, BOX, mats.duct, drops);
   copies(scene, tube, mats.sprinkler, pipes);
+}
+
+export function buildArchitecture(scene: Scene) {
+  const Y = HALL.roof, long = HALL.near - HALL.far, mid = HALL.far + long / 2;
+  const both = { cast: true };
+  buildShell(scene);
+
+  // Deck guard rails on the inner block, each side of the walkway edge.
+  const rails: Copy[] = [], stanchions: Copy[] = [], posts: Copy[] = [];
+  for (const l of LANES) {
+    if (l.y === 0) continue;
+    const e = l.x - Math.sign(l.x) * 3.25;
+    for (let z = HALL.far + 40; z < 44; z += 14) posts.push({ x: e, y: l.y - LEVELS[1] / 2, z, sx: 0.36, sy: LEVELS[1] - 0.2, sz: 0.36 });
+    if (Math.abs(l.x) > 55) continue;
+    for (const h of [0.55, 1.05]) rails.push({ x: e, y: l.y + h, z: mid + 12, sx: 0.06, sy: 0.06, sz: long - 60 });
+    for (let z = -200; z < 44; z += 2.8) stanchions.push({ x: e, y: l.y + 0.53, z, sx: 0.06, sy: 1.06, sz: 0.06 });
+  }
+
+  copies(scene, BOX, mats.paintLine, rails);
+  copies(scene, BOX, mats.paintLine, stanchions);
+  copies(scene, ibeam(), mats.steel, posts, both);
 
   // The control room, glazed and lit, slung under the middle bridge.
   const z = BRIDGE.z[0], y = BRIDGE.y + 2.2;
