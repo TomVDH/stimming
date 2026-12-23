@@ -226,3 +226,32 @@ From the main session, which reports Tom's answer "Send the lines for now". They
 - [x] 1979: "Whatever pulls at it is too small." The two figures: "We checked the clocks." 2031: "It was not the star." 2039: "One place on it stays warm." 2048: "The last picture was always the same." 2063: "An azure eye. Under it, violet." The slides: "We stopped sending machines." The rim: "The eye was open when we arrived." The storm: "We will answer.", and no second string.
 - [ ] Tom judges the nine lines live. "Years and years, probes and probes, aeons" and "we will scrye for the truth" were his own words, and they are out.
 - [ ] Tom settles the clash with the slower briefing's draft: in the draft the thing that pulls the star is as heavy as a star; in the 1979 line it is too small. The draft also tells the planet in 2239, and the 2031 line now says only "It was not the star."
+
+## The 1:35 plan (2026-12-23)
+
+Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl placeholder slots for proposed -- max runtime of intro 1:35s". So the limit is 95 s, it replaces 1:20, and it closes the 126 s proposal. Desktop comes before the phone.
+
+| Cut | Year | Picture | Now | Plan |
+|---|---|---|---|---|
+| 1 | 2456 | The ship leaves | 5.7 | 5.7 |
+| 2 | 1957 | Four plates | 5.6 | 5.6 |
+| 3 | 1957 | Logbook | 3.3 | 3.8 |
+| 4 | 1958 | New: newspaper with the plate, "It was in the papers for a day." | | 3.5 |
+| 5 | 1979 | Four frames | 5 | 5.2 |
+| 6 | 1979 | Printout, circular | 3.2 | 3.7 |
+| 7 | 1986 | New: journal, path of the star, "It circles a point with nothing in it." | | 3.8 |
+| 8 | 1987 | New: observatory film, no text | | 3.6 |
+| 9 | 1996 | Four frames | 5.6 | 5.6 |
+| 10 | 1996 | Two charts | 3.2 | 3.7 |
+| 11 | 2031 | The star and the white dot | 8.2 | 5.8 |
+| 12 | 2064 to 2203 | New: four probe pictures, "We sent one to look." | | 6 |
+| 13 | 2239 | Redo: the bright spot, "It was not the star. One place on it stays warm." | 3.5 | 5.2 |
+| 14 | 2291 | Violet picture | 4.3 | 4.6 |
+| 15 | 2318 | Azure picture | 5.7 | 5.5 |
+| 16 | 2318 to 2437 | The eye shuts | 9 | 7.5 |
+| 17 | 2456 | The ship, close | 4.1 | 4.4 |
+| 18 | | The star at the rim | 5.2 | 5.2 |
+| 19 | | The storm, open | 8.4 | 6.6 |
+
+- [x] Contact sheet of all cuts at desktop size, with a slot for each proposed cut.
+- [ ] Tom picks from the sheet. The new lines, the new years and the magazine article (2004, left out for time) are proposals.
