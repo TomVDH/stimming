@@ -49,7 +49,7 @@ export function createSky(scene: Scene): Sky {
     // Flat paper in the city's own glow. Its foot stands in the mist.
     const across = atan(dir.x, dir.z.negate()).mul(180 / Math.PI).sub(T.turn), up = asin(dir.y).mul(180 / Math.PI).div(T.high);
     const at = vec2(across.sub(SHEET.left).div(SHEET.right - SHEET.left), up.sub(SHEET.foot).div(SHEET.top - SHEET.foot));
-    const inside = step(0, at.x).mul(step(at.x, 1)).mul(step(at.y, 1)).mul(smoothstep(0, 2.2, up));
+    const inside = smoothstep(0, .05, at.x).mul(smoothstep(.95, 1, at.x).oneMinus()).mul(step(at.y, 1)).mul(smoothstep(0, 2.2, up));
     const cut = texture(city, at.clamp(0, 1)).level(0).toVar(), clear = haze(cameraPosition.add(dir.mul(T.reach))).oneMinus().mul(inside);
     const paper = far.mul(cut.b.oneMinus()).add(glow.mul(cut.r)).add(vec3(1, .74, .42).mul(cut.g).mul(T.lamps).mul(.55));
     return vec4(mix(far, paper, clear), 1);
