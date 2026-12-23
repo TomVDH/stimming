@@ -67,6 +67,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { initPage, whenVisible, pixelRatio, onQuality, linFit, reduced, onReducedChange, quality } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { detail } from '../shared/detail.js';
 
 const stage = document.getElementById('stage');
 // The bar handlers bind once the scene exists.
@@ -122,6 +123,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 3600);
 // The performance ladder's rung; slow frames raise it, never lower it.
 let rung = 0;
+// Rung 1 lowers the pixel ratio; rung 2 halves the bloom and the mirror.
+const slow = detail({ steps: 2, settle: 2, onChange: (_, r) => { rung = r; resize(); } });
 // Linear RGB from OKLCH, scaled by a power.
 const lin = (L, C, h, k = 1) => new THREE.Color(...linFit(L, C, h).map(c => c * k));
 
@@ -1322,8 +1325,9 @@ function draw() {
 function tick(now) {
   raf = 0;
   if (!visible || document.hidden) { lastT = 0; return; }
-  const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0;
+  const raw = lastT ? (now - lastT) / 1000 : 0, dt = Math.min(0.1, raw);
   lastT = now;
+  slow.frame(raw);
   try {
     for (const a of [...anims]) {
       a.t += dt;

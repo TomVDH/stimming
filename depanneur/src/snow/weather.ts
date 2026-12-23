@@ -9,9 +9,10 @@ import { FALL, type Flakes } from './flakes.ts';
 import type { Surface } from './surface.ts';
 import type { Sky } from '../sky.ts';
 import { RUSHV, type Fog } from '../fog.ts';
+import { createSpells } from './spells.ts';
 
-/** The shared weather's inputs for this toy, each 0 to 1. */
-export const WX: Record<string, number> = { storm: 0.4, fog: 0, ...fxPreset('depanneur', 'weather') };
+/** The shared weather's inputs for this toy, each 0 to 1. storm is the strongest that a storm gets: see spells.ts. */
+export const WX: Record<string, number> = { fog: 0, ...fxPreset('depanneur', 'weather'), storm: .85 };
 /** Metres of new snow an hour at full fall. */
 export const SETTLE = { rate: 3 };
 // The snowfall reaches all rows once in this many frames.
@@ -27,22 +28,23 @@ export interface Shutter { readonly on: boolean; readonly look: { fps: number; s
 const front = (gust: number) => { const x = Math.min(1, Math.max(0, (gust - 0.9) / 0.75)); return x * x * (3 - 2 * x); };
 
 export function createWeather(snow: Snow, surface: Surface, flakes: Flakes, sky: Sky, fog: Fog, film: Shutter, still: boolean) {
-  const wind = new Vector2();
+  const wind = new Vector2(), spells = createSpells();
   let t = 0, row = 0, due = 0, sweep = 0, age = 0, secs = 0;
   return {
-    wind,
+    wind, spells,
     step(dt: number) {
       t += dt;
       // With reduced motion no gust comes by.
-      const at = still ? 0 : t, w = weather(WX.storm, { fog: WX.fog, t: at }), root = SKY.drive(WX, dt, NONE);
+      const at = still ? 0 : t, now: typeof WX = { ...WX, storm: still ? WX.storm : spells.step(dt, WX.storm) };
+      const w = weather(now.storm, { fog: now.fog, t: at }), root = SKY.drive(now, dt, NONE);
       sky.set(still ? 0 : dt, { skCover: root.skCover, hazeD: root.hazeD, hazeH: SKY.fixed.hazeH, fogD: w.fogD, fogH: w.fogH });
       wind.set(...WAY).multiplyScalar(still ? 0 : w.wind * w.gust);
-      fog.set({ ...RUSHV, ...RUSHES.drive({ ...WX, puff: RUSHV.puff, curtain: RUSHV.curtain, bank: RUSHV.bank, drift: RUSHV.drift }, dt, NONE) });
+      fog.set({ ...RUSHV, ...RUSHES.drive({ ...now, puff: RUSHV.puff, curtain: RUSHV.curtain, bank: RUSHV.bank, drift: RUSHV.drift }, dt, NONE) });
       fog.flow(...WAY);
       fog.move(still ? 0 : dt * w.wind * w.gust);
       // A gust reaches the lens, then the houses downwind at the wind's own pace.
       const pace = Math.max(4, w.wind);
-      const gustAt = (u: number) => front(weather(WX.storm, { fog: WX.fog, t: at - u / pace }).gust);
+      const gustAt = (u: number) => front(weather(now.storm, { fog: now.fog, t: at - u / pace }).gust);
       fog.gusts(gustAt);
       const { expo } = FLAKE.drive({ film: Number(film.on), fps: film.look.fps, shutter: film.look.shutter, still: FALL.expo }, dt, NONE);
       flakes.step(still ? 0 : dt, wind, w.air, expo, still ? 0 : front(w.gust), gustAt);

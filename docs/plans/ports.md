@@ -51,7 +51,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 7 | `prism` | Scene, to **Shader** (after a check) | | | Bug `stimming-68g3`. TypeScript in `src/` since 2026-12-07 (`stimming-1c21`) |
 | 8 | `kaleido` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
 | 9 | `ferro` | Scene | Map | `detail()` | TypeScript in `src/` since 2026-12-14 (`stimming-4lld`) |
-| 10 | `neon` | Shader | | `gl.js`, `output.js` | |
+| 10 | `neon` | Shader | | `gl.js`, `output.js` | TypeScript in `src/` since 2026-12-23 (`stimming-6wwt`) |
 | 11 | `magnet` | Scene | Map | `detail()` | TypeScript in `src/` since 2026-12-14 (`stimming-fxq6`) |
 | 12 | `soap` | Scene | Map | `detail()`, `oklchLinear` | TypeScript in `src/` since 2026-12-07 (`stimming-n7l4`) |
 | 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9`. TypeScript in `src/` since 2026-12-07 (`stimming-60ld`) |

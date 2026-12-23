@@ -18,6 +18,11 @@ tools => tools.ts
 one loop => loop.ts
 input => input.ts
 start => start.ts
+views and repairs => render/views.ts
+freeze and recorded => crack/replay.ts
+impact and suspended => crack/impact.ts
+pendulum => crack/pendulum.ts
+scored glass => crack/score.ts
 ```
 
 ## File map
@@ -38,6 +43,11 @@ start => start.ts
 - `loop.ts`: one loop.
 - `input.ts`: input.
 - `start.ts`: start.
+- `render/views.ts`: views and repairs.
+- `crack/replay.ts`: freeze and recorded playback.
+- `crack/impact.ts`: impact and suspended chips.
+- `crack/pendulum.ts`: pendulum.
+- `crack/score.ts`: scored glass and loose shards.
 
 ## Why this shape
 

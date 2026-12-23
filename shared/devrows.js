@@ -26,6 +26,7 @@ import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
+import { CLOUDLIGHT_FX } from './clouds-fx.js';
 import { SEA_FX, WATER_FX } from './water-fx.js';
 import { GLASS_FX, WETGLASS_FX } from './glass-fx.js';
 import { OPAL_FX } from './opal-fx.js';
@@ -87,13 +88,7 @@ export const DEV_ROWS = {
   weather: /** @type {DevGroup} */ (/** @type {unknown} */ (WEATHER_FX)),
   daytime: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYTIME_FX)),
   // clShaftLook k = clShaftGate() × gain; clShaftsField(base, top, ext, reach).
-  clouds: { group: 'Clouds', rows: [
-    ['gain', 'Shaft intensity', 0, 3, 0.05, 1.6, 'The toy\u2019s gain; k = gain × clShaftGate().'],
-    ['ext', 'Extinction', 1, 20, 0.1, 7, 'How fast the cloud shade darkens the veil.'],
-    ['reach', 'Shaft length', 0.1, 3, 0.01, 0.8, 'How far the shafts reach.'],
-    ['base', 'Cloud base', 0.5, 3, 0.01, 1.5, 'The cloud deck floor, in the toy\u2019s units.'],
-    ['top', 'Cloud top', 1, 5, 0.01, 2.7, 'The cloud deck roof, in the toy\u2019s units.'],
-  ] },
+  clouds: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDLIGHT_FX)),
   smoke: /** @type {DevGroup} */ (/** @type {unknown} */ (SMOKE_FX)),
   fire: /** @type {DevGroup} */ (/** @type {unknown} */ (FIRE_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),

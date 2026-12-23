@@ -22,6 +22,7 @@ import { makeInfo } from './ui/info.ts';
 import { barTint, colourOf } from './ui/tint.ts';
 import { createSound } from './sound.ts';
 
+mark('libs');
 // The intro plays on the full page; it holds until the first frame.
 const introDone: Promise<unknown> = document.querySelector('.intro') ? playIntro({ ready: pageReady(15000) }) : Promise.resolve();
 mark('build');

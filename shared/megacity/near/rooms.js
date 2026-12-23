@@ -220,7 +220,7 @@ export function makeRoomBook(size = 512) {
      */
     flush(renderer) {
       if (!book.dirty) return;
-      const handle = renderer && sent ? renderer.properties.get(texture).__webglTexture : null;
+      const handle = renderer && sent ? /** @type {{ __webglTexture?: WebGLTexture }} */ (renderer.properties.get(texture)).__webglTexture : null;
       if (handle) {
         const gl = /** @type {WebGL2RenderingContext} */ (renderer.getContext());
         renderer.state.bindTexture(gl.TEXTURE_2D, handle);

@@ -88,6 +88,13 @@ function windrow(x: number, z: number, d: number, seed: number) {
   return (bank + chunks * smooth(0, .21, bank)) * (.18 + .82 * hydrant) * (.46 + .54 * car);
 }
 
+/** Metres between the middles of the two lanes. */
+const LANE = 3.15;
+/** The share of the snow's depth that the wheels press down. */
+const PRESS = .72;
+/** Metres from the nearest wheel path of either lane. half: half the axle. */
+const wheels = (v: number, half: number) => Math.min(Math.abs(Math.abs(v) - half), Math.abs(Math.abs(v - LANE) - half));
+
 /** Front wheels swing wide. The rear pair cut inside the bend. */
 function tracks(x: number, z: number, seed: number, h: number) {
   const d = out(x, z);
@@ -96,11 +103,11 @@ function tracks(x: number, z: number, seed: number, h: number) {
   const fleck = noise(x * 13, z * 13, seed + 31);
   const turn = d - .26 * (noise(along * .16, 1, seed + 23) - .5) - .064 * (churn - .5);
   const bend = smooth(-1.8, 3.3, Math.min(x, z));
-  const front = Math.abs(Math.abs(turn - 6.37 - .14 * bend) - .81);
-  const rear = Math.abs(Math.abs(turn - 6.33 + .31 * bend) - .78);
+  const front = wheels(turn - 6.37 - .14 * bend, .81);
+  const rear = wheels(turn - 6.33 + .31 * bend, .78);
   // Older pairs continue along each street, across the fresh turn.
-  const east = Math.abs(Math.abs(z - 6.32 + .115 * Math.sin(x * .7)) - .79);
-  const north = Math.abs(Math.abs(x - 6.53 - .14 * Math.sin(z * .57 + .9)) - .83);
+  const east = wheels(z - 6.32 + .115 * Math.sin(x * .7), .79);
+  const north = wheels(x - 6.53 - .14 * Math.sin(z * .57 + .9), .83);
   const worn = Math.min(east, north) + .065 * (fleck - .5);
   const tyre = Math.min(front, rear);
   const cut = 1 - smooth(.075, .29 + .19 * churn, tyre);
@@ -115,7 +122,8 @@ function tracks(x: number, z: number, seed: number, h: number) {
   // Several passes knead a wider, ragged apron around the tyre.
   const apron = 1 - smooth(.16, .48 + .36 * wash, Math.min(tyre, worn));
   const broken = h * (1 - apron * (.14 + .24 * churn + .22 * fleck));
-  return Math.min(broken - (broken - pressed) * cut, broken - (broken - older) * old);
+  const deep = Math.min(broken - (broken - pressed) * cut, broken - (broken - older) * old);
+  return h - (h - deep) * PRESS;
 }
 
 /** Without traffic, the depth that the snowfall fills to. */

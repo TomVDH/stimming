@@ -18,7 +18,8 @@ function widen(buffer: AudioBuffer) {
   }
 }
 
-export function streetSound(stage: HTMLElement) {
+/** tv: Slow TV's sound level. Asleep, the sound stops. */
+export function streetSound(stage: HTMLElement, tv: { readonly level: number; readonly state: string } | null) {
   const kit = audioKit({ gain: 1, noiseSeconds: 0 });
   const bank = new Map<Clip, Promise<AudioBuffer>>();
   let visible = !document.hidden, ready = false, speed = 0;
@@ -35,8 +36,12 @@ export function streetSound(stage: HTMLElement) {
     return car;
   }
 
-  function begin(ac: AudioContext, out: GainNode) {
+  function begin(ac: AudioContext, main: GainNode) {
+    const out = ac.createGain();
+    out.gain.value = tv?.level ?? 1;
+    out.connect(main);
     const voices = new Set<AudioBufferSourceNode>();
+    let next = 0;
     let stopped = false, bell: AudioBuffer | undefined;
     const wind = ac.createGain(), tone = ac.createBiquadFilter(), bass = ac.createBiquadFilter();
     // Cut the rumble below the pitched-down wind.
@@ -51,6 +56,14 @@ export function streetSound(stage: HTMLElement) {
     bass.frequency.value = 240;
     bass.gain.value = 6.5;
     lowCut.connect(tone).connect(bass).connect(wind).connect(out);
+    // The wind carries the café: a gust brings it nearer and clearer, a lull takes it away.
+    const carry = ac.createGain(), air = ac.createBiquadFilter(), drift = ac.createStereoPanner();
+    air.type = 'lowpass';
+    air.Q.value = -2;
+    air.frequency.value = 1100;
+    carry.gain.value = .55;
+    drift.pan.value = -.32;
+    air.connect(drift).connect(carry).connect(out);
 
     function load(name: Clip, play: (buffer: AudioBuffer) => void) {
       let buffer = bank.get(name);
@@ -85,15 +98,21 @@ export function streetSound(stage: HTMLElement) {
       if (now - last < .08) return;
       last = now;
       const gust = Math.min(1, speed / 11) ** .65;
-      wind.gain.setTargetAtTime(.04 + .17 * gust, now, .36);
+      out.gain.setTargetAtTime(tv?.level ?? 1, now, .3);
+      wind.gain.setTargetAtTime(.03 + .12 * gust, now, .6);
       tone.frequency.setTargetAtTime(560 + 1700 * gust, now, .45);
+      carry.gain.setTargetAtTime(.55 + .75 * gust, now, 1.4);
+      air.frequency.setTargetAtTime(1100 + 3400 * gust, now, 1.8);
+      // The sound wanders across the street as the air moves.
+      drift.pan.setTargetAtTime(-.32 + .2 * Math.sin(now * .13) + .12 * gust, now, 2.5);
     }
     load('wind', buffer => {
-      // The audio clock carries each swell through to silence.
-      function swell(delay: number) {
-        const start = ac.currentTime + delay, crest = start + between(3, 5);
-        const fade = crest + between(2, 6), end = fade + between(4, 8);
-        const loop = source(buffer, () => swell(between(.4, 2.8)));
+      // The next swell rises while this one fades: the wind never stops.
+      function swell() {
+        const start = ac.currentTime, crest = start + between(5, 8);
+        const fade = crest + between(9, 18), end = fade + between(6, 10);
+        const loop = source(buffer);
+        next = window.setTimeout(() => { if (!stopped) swell(); }, (fade - start) * 1000);
         loop.loop = true;
         loop.playbackRate.value = between(.72, .82);
         const level = ac.createGain();
@@ -103,18 +122,17 @@ export function streetSound(stage: HTMLElement) {
         loop.start(start, Math.random() * buffer.duration);
         loop.stop(end);
       }
-      swell(0);
+      swell();
       breeze();
     });
 
     // The café drifts in mid-phrase, with long quiet gaps.
     load('cafe', buffer => {
       function music(delay: number) {
-        const start = ac.currentTime + delay, duration = between(13, 21);
+        const start = ac.currentTime + delay, duration = between(34, 50);
         const clip = source(buffer, () => music(between(52, 94)));
-        const level = ac.createGain(), pan = ac.createStereoPanner();
-        pan.pan.value = -.32;
-        clip.connect(pan).connect(level).connect(out);
+        const level = ac.createGain();
+        clip.connect(level).connect(air);
         const peak = between(.059, .09);
         level.gain.setValueAtTime(0, start).linearRampToValueAtTime(peak, start + 4)
           .setValueAtTime(peak, start + duration - 5).linearRampToValueAtTime(0, start + duration);
@@ -152,7 +170,7 @@ export function streetSound(stage: HTMLElement) {
         breeze();
         if (!bell || !doorCrossed(before, hour)) return;
         const ring = source(bell), level = ac.createGain();
-        level.gain.value = .1;
+        level.gain.value = .003;
         ring.connect(level).connect(out);
         ring.start();
       },
@@ -163,14 +181,17 @@ export function streetSound(stage: HTMLElement) {
           delete car.audioTime;
         }
         stopped = true;
+        clearTimeout(next);
         for (const node of voices) node.stop();
         wind.disconnect();
+        carry.disconnect();
+        out.disconnect();
       },
     };
   }
 
   function sync() {
-    if (!sound.on || !visible || document.documentElement.classList.contains('ax-held')) {
+    if (!sound.on || !visible || tv?.state === 'sleep' || document.documentElement.classList.contains('ax-held')) {
       mix?.stop();
       mix = null;
       if (kit.ac?.state === 'running') void kit.ac.suspend().catch(() => {});
@@ -186,7 +207,7 @@ export function streetSound(stage: HTMLElement) {
   }
   whenVisible(stage, on => { visible = on; sync(); });
   stage.addEventListener('focus', sync);
-  return (wind: number, before: number, hour: number, lights?: (t: number, front: boolean) => void) => {
+  const step = (wind: number, before: number, hour: number, lights?: (t: number, front: boolean) => void) => {
     speed = wind;
     if (lights) {
       const trip = traffic();
@@ -195,4 +216,5 @@ export function streetSound(stage: HTMLElement) {
     if (!ready) { ready = true; sync(); }
     mix?.step(before, hour);
   };
+  return { step, sync };
 }

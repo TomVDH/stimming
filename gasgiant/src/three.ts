@@ -2,6 +2,8 @@ import type { NodeBuilder, RenderTarget, Texture, WebGPURenderer } from 'three/w
 import { createWetGlassSim } from '../../shared/wetglass-sim.js';
 import { makeWetGlassTSL } from '../../shared/wetglass-tsl.js';
 import { makeToyFilm } from '../../shared/film-tsl.js';
+import { makeTitle } from './brief-tsl.js';
+import { makeScope, type Scope } from './scope.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -187,18 +189,35 @@ export async function openThree(canvas: HTMLCanvasElement) {
     renderer.setRenderTarget(wet);
     composite.render(renderer);
   }
+  // A picture goes to Film's frame, or straight to the screen.
+  function put(motion: FilmCamera | undefined, paint: (out: RenderTarget | null) => void) {
+    if (!motion) return paint(null);
+    camera.matrixWorld.fromArray(motion.world);
+    camera.matrixWorldInverse.fromArray(motion.view);
+    camera.projectionMatrix.fromArray(motion.proj);
+    camera.projectionMatrixInverse.fromArray(motion.projInv);
+    const now = performance.now();
+    paint(film.frame(now) as RenderTarget);
+    film.render(now);
+  }
+  // The briefing's light pass builds at its first use.
+  let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined;
   return {
     device: backend.device, target, draw, pane, wet, shaders, film,
-    finish(values: Values, uScene: Texture, motion?: FilmCamera) {
-      if (!motion) return draw('fin', null, values, { uScene });
-      camera.matrixWorld.fromArray(motion.world);
-      camera.matrixWorldInverse.fromArray(motion.view);
-      camera.projectionMatrix.fromArray(motion.proj);
-      camera.projectionMatrixInverse.fromArray(motion.projInv);
-      const now = performance.now();
-      draw('fin', film.frame(now) as RenderTarget, values, { uScene });
-      film.render(now);
+    title: () => title ??= makeTitle(T, GPU, renderer),
+    // True: the telescope holds its last frame.
+    held(shot: Scope, w: number, h: number, motion?: FilmCamera) {
+      const tube = scope ??= makeScope(T, GPU, renderer);
+      if (tube.due(shot, w, h)) return false;
+      put(motion, out => tube.hold(out));
+      return true;
     },
+    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera) {
+      const tube = scope!;
+      draw('fin', tube.plate, values, { uScene });
+      put(motion, out => tube.shoot(still, out));
+    },
+    finish(values: Values, uScene: Texture, motion?: FilmCamera) { put(motion, out => draw('fin', out, values, { uScene })); },
     async warm(zones: string[], rt: RenderTarget, images: Images) {
       renderer.setRenderTarget(rt);
       try {
@@ -241,6 +260,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     },
     dispose() {
       film.dispose();
+      title?.dispose();
       for (const { quad } of passes.values()) quad.material.dispose();
       composite?.material.dispose();
       glass.dispose();

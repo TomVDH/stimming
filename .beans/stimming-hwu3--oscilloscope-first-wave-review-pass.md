@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:22:47Z
-updated_at: 2026-12-14T09:26:45Z
+updated_at: 2026-12-23T06:45:07Z
 parent: stimming-e74b
 ---
 
@@ -92,3 +92,13 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 ## Log
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: the Sonar chat builds shared/crt.ts (stimming-x4ee). The scope's CRT steps move into the module. Toy-only: the beam, the HUD, the phosphor presets; the module exports the CPU warp and unwarp.
+
+## Queue (2026-12-22)
+
+Tom picked this toy for the next work. Do the beans in this order. Tick the row above when its bean closes.
+
+1. `stimming-m8tc`: bar order
+2. `stimming-1ccq`: hint text on the left of the viewport
+3. `stimming-serc`: less ghosting on P7, P19 and P39
+4. `stimming-rqhy`: even volume, and an idle duck
+5. `stimming-nymq`: Shift and scroll lowers the other voices

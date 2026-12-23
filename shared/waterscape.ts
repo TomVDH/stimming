@@ -28,7 +28,7 @@ import type { FoamConfig } from './foamfluid.js';
 import { createFoamField, FOAMFIELD_DEFAULTS } from './foamfield.js';
 import type { FoamFieldConfig } from './foamfield.js';
 import { createSeaSplash } from './seasplash.js';
-import { SEA_CASCADES, seaState } from './ocean-recipe.js';
+import { SEA_CASCADES, STORM_FFT, seaState } from './ocean-recipe.js';
 import { makeSeaSkyUniforms, SKYFN } from './ocean-sky.js';
 import type { SeaSkyUniforms } from './ocean-sky.js';
 import { WATER } from './water.js';
@@ -39,7 +39,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 33;
+export const SEA_VERSION = 34;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -67,6 +67,8 @@ export interface SeascapeOptions {
   tintSpray?: boolean;
   /** The fine-detail shading (createSeaSurface option fine), and a storm that keeps more FFT chop. */
   fine?: boolean;
+  /** True: the short waves pull the water to their crests. Off, they push it away. */
+  pinch?: boolean;
   /** A toy's own mirror, shore cut, fog and display output; the host sets group.position.y for the level. */
   host?: SeaHost;
   /** The host's sky uniforms and its sky shader function; the default is the shared sea sky. */
@@ -111,7 +113,9 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   // The crest lean gain: 0 keeps the waves even, 1 is the sea state's own lean.
   let leanK = 0;
   const lean = () => cur.lean * leanK;
-  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5 });
+  // The transform's shift runs off the crests; a negative gain turns it.
+  const push = opts.pinch ? -1 : 1;
+  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? STORM_FFT.fine : STORM_FFT.plain });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };
@@ -159,7 +163,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     v.uC1.value = ocean.out(1);
     v.uC2.value = ocean.out(2);
     v.uFoamMap.value = ocean.foam();
-    v.uChopK.value = s.chopK * chop;
+    v.uChopK.value = s.chopK * chop * push;
     v.uHero.value = s.hero;
     v.uLean.value = lean();
     v.uFft.value = s.fft;
@@ -179,7 +183,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     opts.look?.(v, sky, s, t);
     sky.uSCover.value = s.cover;
     // One still transform gives a still frame a shaped surface.
-    ocean.run(t, 1 / 60, s.chopK * chop, s.foamLife);
+    ocean.run(t, 1 / 60, s.chopK * chop * push, s.foamLife);
     v.uChop.value = s.chop;
     if (fluidOn && fluid) v.uFluid.value = fluid.texture();
     if (spray) dyeSpray();
@@ -230,9 +234,10 @@ vec3 D(vec2 p) { return texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uS
 void main() {
   vec2 p = uO + vU * ${SPAN.toFixed(1)};
   vec3 d = D(p);
-  // Squeeze, as Storm Passage measures it; our push points the other way, so C = +div.
+  // Squeeze, as Storm Passage measures it.
+  // The transform's own divergence is positive on crests, so the gain's sign stays out.
   vec2 e = vec2(${step.toFixed(4)}, 0.0);
-  float c = ((D(p + e.xy).r - D(p - e.xy).r) + (D(p + e.yx).g - D(p - e.yx).g)) * uChopK / (2.0 * e.x);
+  float c = ((D(p + e.xy).r - D(p - e.xy).r) + (D(p + e.yx).g - D(p - e.yx).g)) * abs(uChopK) / (2.0 * e.x);
   gl_FragColor = vec4(d.b, d.r * uChopK, d.g * uChopK, c);
 }`,
     });
@@ -252,7 +257,7 @@ void main() {
         const U = mat.uniforms;
         U.uC0.value = ocean.out(0); U.uC1.value = ocean.out(1); U.uC2.value = ocean.out(2);
         U.uFoamMap.value = ocean.foam();
-        U.uChopK.value = cur.chopK * chop;
+        U.uChopK.value = cur.chopK * chop * push;
         U.uO.value.set(ox, oz);
         const was = renderer.getRenderTarget();
         renderer.setRenderTarget(rt);
@@ -561,9 +566,9 @@ void main() {
       t += dt;
       const s = cur = recipe(), v = u();
       common.uTime.value = t;
-      ocean.run(t, dt, s.chopK * chop, s.foamLife);
+      ocean.run(t, dt, s.chopK * chop * push, s.foamLife);
       v.uFoamMap.value = ocean.foam();
-      v.uChopK.value = s.chopK * chop;
+      v.uChopK.value = s.chopK * chop * push;
       v.uChop.value = s.chop;
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
       if (square) meshFor(surface);

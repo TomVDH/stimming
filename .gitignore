@@ -64,6 +64,7 @@ __pycache__/
 /shared/ocean-recipe.js
 /shared/ocean-sky.js
 /shared/ocean-surface.js
+/shared/ocean-rollers.js
 /shared/foamfluid.js
 /shared/photon2d.js
 /shared/handles.js
@@ -100,6 +101,7 @@ __pycache__/
 /shared/volnoise-tsl.js
 /shared/clouddeck-tsl.js
 /shared/clouddeck-fx.js
+/shared/clouds-fx.js
 /shared/glow-fx.js
 /shared/bokeh-fx.js
 /shared/screenlight-fx.js
@@ -133,6 +135,7 @@ shared/lens-fx.js
 /shared/filmcam-tsl.js
 /shared/jet.js
 /shared/backend.js
+/shared/space-sound.js
 /shared/figures.js
 /shared/wetglass-sim.js
 /shared/colourspace.js

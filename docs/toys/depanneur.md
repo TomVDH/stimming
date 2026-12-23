@@ -33,16 +33,18 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 ## Controls
 
 - Tap snow for a short scoop. Drag to shovel. Each pass takes up to 0.1 m. The blade holds 0.045 m³; the rest falls off both ends as lumps. Release to throw, or flick to throw farther. The blade lifts out of view after the throw. Arrow keys shovel at walking pace.
-- Four fading hints cover the scoop, the flick, V and closing time.
-- Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. A pan lifts the eye to 6 m at most, below the roof line (Tom, 2026-12-22: "do not allow to bring the camera too high"); Roof stays at its own height. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
+- Four fading nudges, after the opening: "Shovel the snow", "Move up to the windows", "Shop closes at 11 pm", "The lost cat is upstairs". Their `when` in `toys.json` is `event`, so the shell does not show them over the opening; `main.ts` starts them.
+- Slow TV (Tom, 2026-12-22: "this one also will have slow tv"): after 60 s with no input, a fade to black, then nine quiet frames in a loop, 14 to 20 s each (`src/reel.ts`). The neon frame waits for an open shop. The clock, the storm and the sound run on. After 10 minutes the street slows to a stop, the sound fades and the page sleeps. A click, a key or the wheel brings back the visitor's view; that click does not shovel. The opening and an open sheet hold it back. Reduced motion has no Slow TV. Its values are in Dev > Slow TV.
+- Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. A pan lifts the eye to 10 m at most, just over the roof, so the skyline shows (Tom, 2026-12-22: "do not allow to bring the camera too high", then "allow the camera to go up a little more so we can QA the montreal skyline"); Roof stays at its own height. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
 - The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
-- View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
+- The camera button (View), or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
+- After the shared intro, an opening plays on every load (Tom, 2026-12-22: "tight cuts -- villeneuvian"): the sky over the roofs, the street lamp with the storm in its light, a buried car with the shop's sign behind the stair, the neon, which flickers, beside a lost-cat poster, that cat in the window upstairs, a slow fade to black, then the corner and its entrance from high up, as in Roof (Tom, 2026-12-23: "corner sideways towards the entrance up"). The name stands on the clean snow at the lower right; when it is gone, the camera sinks and turns slowly to the corner (Tom, 2026-12-23: "show the title on the snow to the right -- after that's done -- slowly pivot to the default corner view"). The name has Sonder's type, flash and fade: Iosevka Term Slab 700 (Tom, 2026-12-22: "follow same style of intro text as sonder"). The frames are still or very slow, as in anime (Tom: "static -- slow moving -- ambient and establishing"): the roof slides past the city, and the street cut creeps to the shop. Past the roof stand downtown and Mont Royal, as a paper cutout: the shop is in Mile End (Tom, 2026-12-22). The storm comes in with the street lamp and starts to end before the name. The opening lasts about 46 seconds and ends on Crossing, whatever view the last visit left. A click, a key or the wheel skips it. Reduced motion shows only the name.
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Film (Tom, 2026-12-22).
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Customers come from either sidewalk or across either street. Some go straight to the till. Others browse the front shelves, middle aisle or cooler. They head home or continue along another street. Visits run back to back from 22:30 to 23:00. The clerk stays until the last row goes dark. Passers-by still round the corner and cross the street after closing. Scrubbing the clock replays the same visits without stamping new footprints.
-- Settings and Dev share Storm and Fog.
+- Settings and Dev share Storm and Fog. Storm is how strong a storm gets. By itself a storm rolls in slowly (18 to 34 s), holds for 15 to 75 s, then dies down (20 to 40 s); the lull after it takes 40 to 120 s (Tom, 2026-12-22). Dev > Snow > Between storms is the share that stays in the lull; 1 keeps the storm on. With reduced motion the weather stays at Storm.
 - Dev > Posters: apply Quartier or Tabagerie to all seven slots. Use the arrows on a slot to choose a print or Clear. The three front slots run from the stairs to the neon, the three side slots from the door down Maridat. The last slot is beside the door.
-- Dev (`?dev`): Light, Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
+- Dev (`?dev`): Light, Camera, Skyline, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 - Dev > Light: Street light, Shop light, Sky light, Snow glow, Window shadows and Shadow softness. Shop fog density (0.62) sets how thick the moving fog is near the windows. Shop fog glow (0.39) sets how much the shop lights that fog. Both run from 0 to 2. At density 1 the fog matches the street.
 - Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
 - On WebGPU, Dev > Screen GI: Global illumination > GI on controls bounced light. Screen GI: Ambient occlusion > AO on controls contact shade. The pass still runs with both off.
@@ -53,7 +55,7 @@ three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`)
 
 ## Shared modules
 
-`stim.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `megacity/near/rooms.js`, `rooms-tsl.js` and `megacity/vancouver.js` (Sonder's rooms, behind the flat's windows), `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (the storm and the fog), `fogvolume.js` and `fogvolume-tsl.ts` (the rushing fog), `sky.js` and `sky-tsl.ts` (the sky, the cloud, the haze), `film.ts` and `film-tsl.ts` (the Film look), `film-dev.js`, `fx-presets.js`, `devrows.js`.
+`stim.js`, `slowtv.js`, `nudge.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `megacity/near/rooms.js`, `rooms-tsl.js` and `megacity/vancouver.js` (Sonder's rooms, behind the flat's windows), `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (the storm and the fog), `fogvolume.js` and `fogvolume-tsl.ts` (the rushing fog), `sky.js` and `sky-tsl.ts` (the sky, the cloud, the haze), `film.ts` and `film-tsl.ts` (the Film look), `film-dev.js`, `fx-presets.js`, `devrows.js`.
 
 The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`, `.precip` and `.rushfog`, each under `depanneur` (`shared/devrows.js`). The toy runs the links from that table, so the table and the toy always agree.
 
@@ -76,6 +78,8 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/light.ts` | The light levels, the lamp and tube colours, the panes, and the shop's beams with the shadow of their bars and posters |
 | `src/fog.ts` | The rushing fog's light (city, street lamps, shop beams), its path round the corner, and the shop, which it stays out of |
 | `src/shots.ts` | The seven views: place, aim, lens, and how far each leans |
+| `src/opening.ts` | The opening: its cuts, the black, the pan, the name and the skip |
+| `src/reel.ts` | Slow TV: its frames, the fade in and the way out |
 | `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
@@ -90,14 +94,21 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/people.ts`, `bake/people.html` | The clerk, five customer silhouettes and the passers-by. Open the bake page on the dev server and save `people.webp` in `depanneur/`. It takes 12 steps and four poses per figure from Frietkot's `shared/figures.ts`. Both renderers use the same sheet. |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/brick.ts`, `bake/brick.mjs` | Four brick colours share a normal map and a packed occlusion and roughness map. `node depanneur/bake/brick.mjs` bakes the four `brick-*.webp` files with ImageMagick. |
+| `src/scene/skyline.ts` | Montréal as a paper cutout: downtown, Mont Royal with its cross, Mile End's roofs. `src/sky.ts` puts it at the horizon. |
+| `src/scene/skyline-data.ts` | Generated by `node depanneur/bake/skyline.mjs`: real tower heights from OpenStreetMap and the ridge from Terrain Tiles, as seen from rue Villeneuve at rue Clark. The sheet draws the city closer together (0.62) and taller (1.75), or a wide lens loses it. The near roofs are drawn, not real. |
+| `src/scene/skyline.ts`, `drawStreets()` | Street light that rises from behind the near roofs, in front of downtown; `src/sky.ts` drifts slow banks through it (Tom, 2026-12-22: "slow hanging street glow in the burbs", then "the band should glow up from behind geometry, not eclipse it"). Dev group Skyline: Street glow, Glow drift. |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door and landing, meters and vent |
 | `src/scene/stairs.ts` | The curved iron stair, the neighbours' straight flights and the iron balconies. A landing opens on the side of its flight. |
-| `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Reduced motion holds the first warm frame. |
+| `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Two more plumes on the same sheet run at half pace; 12 neighbours' chimneys share them in one mesh, each bent its own way (Tom, 2026-12-22: "more chimneys in the middle and distance"). Reduced motion holds the first warm frame. |
+| `src/scene/flues.ts` | Which chimneys smoke: every row house, and far ones that stand 9 m apart; a plume gets smaller and thinner with distance, pure |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
-| `src/scene/sills.ts` | The flat's cat, reading lamp, books, radio, hanging basket and kitchen herbs |
+| `src/scene/cat.ts` | The lost cat in the window over the door: Tom's model, `cat.glb` (Tom, 2026-12-23: "replace cat with this one"). It loads late, pressed flat to fit behind the sash. It turns gently to the camera, always (Tom, 2026-12-23); `gaze.ts` holds the turn, pure. Its picture gives a little light, so its eyes and chest show |
+| `src/scene/sills.ts` | The flat's reading lamp, books, radio, hanging basket and kitchen herbs |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
 | `src/scene/cars.ts`, `loft.ts` | Three parked car shapes with grilles, lamps, rear plates and snow on the glass rims and bumpers. Smooth skins from rows of points. |
-| `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, mailboxes and panelled doors. The panes share a sheet of curtains and blinds. |
+| `src/scene/backs.ts` | The blocks behind the shop: 17 real Mile End houses from their footprints, with yards, and snow on flat roofs. The side street ends at avenue du Parc, which stays open (Tom, 2026-12-22: "at the end of our block to the right up is essentially avenue parc"). Only a high camera sees them (Tom, 2026-12-22: "OSM some form mile end pls"). OpenStreetMap has few floor counts there: the others take two or three floors. All roofs stay under the shop's roof |
+| `src/scene/blocks-data.ts` | Generated by `node depanneur/bake/blocks.mjs`: OpenStreetMap footprints on both sides of avenue du Parc at rue Villeneuve, turned to the toy's streets and cut round the toy's own rows |
+| `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, a chimney each, mailboxes and panelled doors. The panes share a sheet of curtains and blinds. |
 | `src/scene/ice.ts` | Icicles and the lip of ice on each cornice |
 | `src/scene/things.ts` | Lamps, trees, the hydrant, parking signs and two tied black bags at the side-street kerb |
 | `src/snow/grid.ts` | The snow's height grid, pure: cut, spill, drop, slide, fall |
@@ -108,6 +119,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/snow/shovel.ts` | The blade, its load, its pace and its swing |
 | `src/snow/flakes.ts` | Falling snow and the light on the crystals |
 | `src/snow/crystals.ts` | Crystal sites on the walk, parked cars, window sills and roof edges. Gusts lift a few at a time. |
+| `src/snow/spells.ts` | When a storm rolls in, how long it holds and when it ends, pure |
 | `src/snow/weather.ts` | Runs the weather's links; puts snow back on cleared ground |
 | `src/ui/bar.ts` | The bar |
 
@@ -125,11 +137,11 @@ The shop lights the street through three panes: the front, the side and the door
 
 The rushing fog (`shared/fogvolume-tsl.ts`) marches at half size, 36 steps to 30 m and 6 more to 90 m, against its own depth. It parts into drifts of about 6 m and lies low, under a top that swells and that a gust lifts. The lit snow throws the lamps' and the shop's light back up into it (Snow glow). It flows down the front street, round the shop and up the side street. It thins over the last 1.1 m before a wall: the light at the glass is too steep for the steps. The house stands in the street lamps' way, so its side of the fog is dark. Fog in front of a flake dims it. Three layers: puffs, sheets and ground drift. A gust crosses the street as one front: the same wind moves the fog and the flakes. With reduced motion the fog is there and stands still.
 
-The snow is a grid of 400 x 400 cells of 5 cm on the CPU, sent to the GPU as one texture. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps. Settling snow rises evenly: the texture holds the last height and the next one.
+The snow is a grid of 700 x 700 cells of 5 cm on the CPU, sent to the GPU as one texture. It runs 35 m, from behind the shop out under every camera, so the shovel works on all the near snow (Tom, 2026-12-22: "allow us to scoop snow wherever"). The surface draws one square a cell for 20 m round the shop and one square to two cells past that. Still snow carries the two streets on past the grid, behind the shop's block; the shovel does not reach it. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps. Settling snow rises evenly: the texture holds the last height and the next one.
 
 The plough heaps snow along the kerb, with a gap at the hydrant. Two shovelled paths meet at the door. Boot prints lead up Maridat. Walkers press their left and right boots into the grid as they pass. The snow on the stairs, rails and fixtures stays in place.
 
-On the bend, the rear tyres cut inside the front pair. Older ruts cross them on both streets. Mud shows through the shallow slush. The shovel can cut the ridges or bury the tracks. Fresh snow fills them and covers the grit.
+On the bend, the rear tyres cut inside the front pair. Older ruts cross them on both streets. Both lanes have tracks, and the wheels press down about 60% of the snow (Tom, 2026-12-23: "a little less deep and also on both sides of the road"). Mud shows through the slush in them. The shovel can cut the ridges or bury the tracks. Fresh snow fills them and covers the grit.
 
 Two orange roadwork signs lean against the service wall below the meters: RUE BARRÉE and DÉTOUR →. Snow sits on their edges. Their folded stands stop the shovel.
 
@@ -143,7 +155,7 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 ## Sound
 
-Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts and fades to silence between passes. A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Short stretches of jazz and café talk drift in from down the street. Customers ring a door chime as they enter and leave, a little over the café (Tom, 2026-12-22: "very faint and quiet"). Moving the time slider skips the chime.
+Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts, softly; each pass rises while the last one fades, so the wind never stops (Tom, 2026-12-22: "softer sound, less interrupted"). A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Stretches of jazz and café talk, 34 to 50 seconds long, drift in from down the street. The wind carries them: a gust brings the café nearer and clearer, a lull dulls it and takes it away, and it wanders a little across the street (Tom, 2026-12-22). Customers ring a door chime at the edge of hearing as they enter and leave: its gain is 0.003 (Tom, 2026-12-22: "super quiet"). Moving the time slider skips the chime.
 
 The passing car is off. The street schedules no trips and creates no headlights, fog cones or red reflections.
 
@@ -187,7 +199,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 
 `tests/depanneur-posters.test.mjs`: both sets fill the seven slots. Each print fits tall and wide glass without distortion. Clear removes the print from the light mask.
 
-`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates, bags and paper box. A throw clears a deep bank. The tests also cover slopes, tyre tracks, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
+`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates, bags and paper box. A throw clears a deep bank. The tests also cover slopes, tyre tracks, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-opening.test.mjs` checks the opening's cuts, its end and its skip. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
 
 `tests/depanneur-flat.test.mjs`: 5 tests. Each window looks into one room, fits its wall and has its cover; the rooms do not overlap; the shared rows hold the module's defaults.
 

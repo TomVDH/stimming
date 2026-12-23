@@ -1,4 +1,4 @@
-// @ts-nocheck: ported from the preview sheet's JavaScript, as starchart/src/drawings.ts is; types follow with stimming-0j7i's.
+// @ts-nocheck: ported from the preview sheet's JavaScript. starchart/src/drawings.ts holds the typed kit (stimming-0j7i).
 // Planetarium: the worlds in Signal Brut, one drawing per world, for the tray and the bar (Tom, 2026-12-08: "Planetarium icons are approved",
 // "get planetarium w/o air arcs in the toy"). Each in three tones of its world's own colour; no air arcs, no corner ticks.
 // planetarium/icons-preview.html shows them (?tone) beside the filmic set; its drawing code is a copy of this file.

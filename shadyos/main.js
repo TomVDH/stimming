@@ -8,6 +8,7 @@ import {
   menuSize, menuFace, balloonFace, balloonSize, barLayout, barFace, eyeFace, dockFace, wheelCursor,
 } from './paint.js';
 import { createRenderer, NV, UVS, flat } from './gl.js';
+import { onContextLoss } from '../shared/gl.js';
 import * as snd from './sound.js';
 import { loadContent, fill, pick } from './content.js';
 import { APPS, cardCanvas, CARD } from './apps/index.js';
@@ -87,10 +88,10 @@ stage.append(field);
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: true });
 // A failed start still frees the intro.
 if (!gl) { stage.querySelector('.fail').hidden = false; ui.hideControls(); mark('first-frame'); throw new Error('no webgl2'); }
-const R = createRenderer(gl);
+let R = createRenderer(gl);
 const GLINT = [[0.86, 0.13, 200], [0.8, 0.17, 340], [0.9, 0.15, 85]].map(c => oklchRgb(...c));
 const GLASS_TINT = [0.27, 0.33, 0.37, 0.34], KID_TINT = [0.04, 0.04, 0.06, 0.82], BAR_TINT = [0.2, 0.24, 0.3, 0.5], POP_TINT = [0.14, 0.16, 0.22, 0.66], DOCK_TINT = [0.62, 0.68, 0.74, 0.18], CLEAR = [0, 0, 0, 0];
-const waitWheel = R.upload(R.tex(), wheelCursor());
+let waitWheel = R.upload(R.tex(), wheelCursor());
 
 /* ---------- content ---------- */
 let C = null, contentError = null;
@@ -105,6 +106,8 @@ const corrupt = e => C.notices.corrupt.map(l => fill(l, e));
 
 /* ---------- state ---------- */
 let W = 0, H = 0, dpr = 1;
+// True from a context loss until the restore.
+let lost = false;
 let deskTex = null, ghostTex = null, scene = null, acc = null, b1 = null, b2 = null;
 const deskCanvas = document.createElement('canvas'), ghostCanvas = document.createElement('canvas');
 /** @type {any[]} */
@@ -463,7 +466,8 @@ let arranging = 0;
 /* ---------- eggs ---------- */
 // One overlay at a time: boot, crash, panic, off.
 let overlay = null, first = true, safe = 0, shakeT = 0, waitUntil = 0;
-const overlayCanvas = document.createElement('canvas'), overlayTex = R.tex();
+const overlayCanvas = document.createElement('canvas');
+let overlayTex = R.tex();
 function boot() {
   focus(null); closePopup();
   overlay = { kind: 'boot', t: 0, run: false, fade: 0, key: '', len: first ? 1.6 : 2.8 };
@@ -594,6 +598,8 @@ function clearPlate() { clearing = 14; cards.length = 0; cardQueue = []; snd.cli
 /* ---------- size ---------- */
 let FW = 0, FH = 0;
 function resize() {
+  // A lost context cannot take new textures; restore calls this again.
+  if (lost) return;
   const s = fitCanvas(canvas, { budget: 2.4e6 });
   const changed = s.w !== W || s.h !== H;
   W = s.w; H = s.h; dpr = s.dpr; FW = s.W; FH = s.H;
@@ -944,7 +950,7 @@ function sleepNow() { closePopup(); focus(null); lastInput = performance.now() -
 // nap: 0 awake, 1 saver, 2 dimming, 3 standby.
 const DIM = 0.14, DIM_MS = 1500, SAVER = T.saver, STANDBY = T.standby;
 let raf = 0, visible = true, last = 0, lastInput = performance.now(), lastDraw = 0, napT = 0, dimT0 = 0;
-function kick() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+function kick() { if (!raf && visible && !lost) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 function wake() {
   lastInput = performance.now();
   if (nap) rouse();
@@ -968,7 +974,7 @@ function flicker(t) { return t < 60 ? 0.3 : t < 110 ? 1 : t < 170 ? 0.55 : t < 2
 let shown = false;
 function frame(now) {
   raf = 0;
-  if (!scene) return;
+  if (!scene || lost) return;
   const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
   let busy = !!drag || clearing > 0 || cascading;
   try {
@@ -1084,6 +1090,35 @@ function frame(now) {
     else snd.kit.rest(() => !raf);
   } catch (err) { raf = 0; throw err; }
 }
+/* ---------- context loss ---------- */
+// The windows and canvas faces survive a loss; the GL objects do not.
+function rebuild() {
+  R = createRenderer(gl);
+  const face = o => { o.tex = R.upload(R.tex(), o.canvas); };
+  waitWheel = R.upload(R.tex(), wheelCursor());
+  // The next layout paints the bar, the clock, the dock and the windows.
+  [bar, dock, eye, clock].forEach(o => { o.tex = R.tex(); });
+  eye.key = '';
+  wins.forEach(w => { face(w); w.dirty = true; });
+  balloons.forEach(face);
+  if (popup) face(popup);
+  if (saverState) face(saverState);
+  for (const k in dockIcon) delete dockIcon[k];
+  for (const k in cardTex) delete cardTex[k];
+  overlayTex = R.tex(); if (overlay) overlay.key = '';
+  safeTex = null; safeKey = '';
+  deskTex = ghostTex = scene = acc = b1 = b2 = null;
+  blurDirty = true;
+  lost = false;
+  resize();
+  // A woken toy draws; a napping one keeps its nap.
+  if (nap) kick(); else wake();
+}
+onContextLoss(canvas, {
+  lost() { lost = true; cancelAnimationFrame(raf); raf = 0; snd.kit.rest(() => !raf); },
+  restored: rebuild,
+  failed(err) { console.error(err); stage.querySelector('.fail').hidden = false; ui.hideControls(); },
+});
 whenVisible(stage, v => { visible = v; if (v) wake(); else if (raf) { cancelAnimationFrame(raf); raf = 0; } });
 
 /* ---------- start ---------- */

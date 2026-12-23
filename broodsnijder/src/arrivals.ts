@@ -1,12 +1,12 @@
 // Thirty ways for a new loaf to arrive at its mark on the counter.
 // Each is short, plays in the wide shot, and ends with the loaf at rest.
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const out = (v: number) => 1 - Math.pow(1 - v, 3);
-const inn = (v: number) => v * v * v;
-const io = (v: number) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export const out = (v: number) => 1 - Math.pow(1 - v, 3);
+export const inn = (v: number) => v * v * v;
+export const io = (v: number) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
 // Past the end and back: a small overshoot.
-const back = (v: number) => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2);
+export const back = (v: number) => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2);
 // A ball that bounces three times and stops.
 const bounce = (v: number) => {
   const n = 7.5625, d = 2.75;

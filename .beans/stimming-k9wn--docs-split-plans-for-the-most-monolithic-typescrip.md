@@ -57,3 +57,19 @@ Unblocked by stimming-t46p. Reconciled the tool checklist with the committed han
 ## Progress 2026-12-09b
 
 Added a Status line, a file map and a why section to all six split plans. Recorded the broodsnijder destructuring-write trial note: bankA, bankB, pusher, lever and knobHit belong on state. Open: the broodsnijder trial fix, then real splits one toy per bean with Tom's yes.
+
+## Progress 2026-12-23: the six splits
+
+Split frietkot, soap, scope, glass, fireworks and broodsnijder. One draft PR, one commit per toy.
+
+Tool fixes:
+- `splitmap.mjs`: a destructuring write now counts as a write (broodsnijder).
+- `splitmap.mjs`: only values that cannot depend on run order move. Computed values stay in `main.ts`.
+- `splitcmp.mjs`: a let with no value matches `undefined` on the state object (glass).
+
+Why the second fix: the first run moved computed values ahead of the statements that feed them. `splitcmp` and `tsc` both passed it. Scope lost codewords, Frietkot lost its late windows, Fireworks would have lost the island moon.
+
+`main.ts` stays large where most of it is scene building (frietkot, fireworks).
+
+- [ ] Tom's look: the six toys in the in-app pane
+- [ ] WebGL and sound on a real GPU (cloud checks used a software renderer)

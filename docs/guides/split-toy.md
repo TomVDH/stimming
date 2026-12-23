@@ -7,6 +7,9 @@ Start with [README.md](README.md), Every job, every time.
 
 A split moves declarations out of `<id>/src/main.ts`. It changes no logic, look, sound or load order.
 Only `main.ts` runs code at load. Other modules hold declarations.
+A module runs before every `main.ts` statement. So a computed value stays in `main.ts`.
+Only literals, functions, classes, types and new empty containers or fixed maths values move.
+A table row for a computed value does nothing.
 A `let` that a module writes lives on the object in `state.ts`.
 A value that one file reads at load from another goes to the leaf `values.ts` with its dependencies.
 The rules come from `docs/standards/typescript.md`, Modules.

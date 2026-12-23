@@ -45,6 +45,8 @@ noun?: string;
 // The name over this control in the label rail; false hides it.
 rail?: string | false;
 label?: string;
+// SVG that stands in place of the word. The word stays the button's name.
+icon?: string;
 key?: string;
 hold?: boolean;
 // Places the action after the main slider.
@@ -459,6 +461,8 @@ export function pixelRatio(w: number, h: number, { maxDpr = 2, budget = 1.4e6, l
 }
 /* ---------- settings icon ---------- */
 export const SLIDERS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h5.8M12.2 5H14M2 11h1.8M8.2 11H14"/><path d="M10 2.6v4.8M6 8.6v4.8"/></svg>';
+/** A camera, for an action that goes to the next view. */
+export const CAMERA = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.8h3l1.3-2.1h4.4l1.3 2.1h3v8.4h-13z"/><circle cx="8" cy="8.8" r="2.4"/></svg>';
 /* ---------- canvas sizing ---------- */
 // The quality setting picks the pixel ratio; see pixelRatio.
 /**

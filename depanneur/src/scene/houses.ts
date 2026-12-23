@@ -8,6 +8,7 @@ import { paint } from './print.ts';
 
 /** Cut grey stone, as on the older fronts. */
 export const stone = matte(0.52, 0.01, 85);
+const pot = matte(.42, .07, 45);
 const tin = { green: matte(0.38, 0.045, 165, 0.6), red: matte(0.36, 0.09, 28, 0.6), cream: matte(0.72, 0.03, 90, 0.6) };
 export type Tin = keyof typeof tin;
 
@@ -18,6 +19,20 @@ export interface HouseOptions {
   brick?: Material; h?: number; d?: number; lit?: Material[]; stair?: 1 | -1; tin?: Tin;
   /** The windows upstairs that open on a balcony. */
   balcony?: number[];
+  /** The chimneys: metres along the street. */
+  stacks?: number[];
+}
+
+/** How far a stack stands behind the front, and its top over the roof. */
+const STACK = { back: 1.9, up: 1.45 };
+/** A brick stack with a stone cap, snow and one clay pot. It returns the pot's mouth, on the house's own street. */
+function stack(g: Group, wall: Material, x: number, h: number): [number, number, number] {
+  const y = h + STACK.up, z = -STACK.back;
+  box(g, wall, [x - .36, x + .36], [h, y], [z - .3, z + .3]);
+  box(g, stone, [x - .43, x + .43], [y, y + .09], [z - .37, z + .37]);
+  box(g, M.snow, [x - .4, x + .4], [y + .09, y + .2], [z - .34, z + .34]);
+  put(g, new CylinderGeometry(.11, .14, .42, 12), pot, x, y + .3, z);
+  return [x, y + .51, z];
 }
 
 // Four window dressings share a sheet and the street's pane colours.
@@ -140,9 +155,9 @@ function crown(g: Group, x0: number, x1: number, y: number, mat: Material, depth
   box(g, M.snow, [x0, x1], [y, y + 0.22], [-depth, -0.2]);
 }
 
-/** A two-storey row house on the front line, x0 to x1. */
+/** A two-storey row house on the front line, x0 to x1. It returns the mouths of its chimneys. */
 export function house(g: Group, x0: number, x1: number, o: HouseOptions = {}) {
-  const { brick: wall = BRICK.tan, h = 6.9, d = 6, lit = [], balcony: out = [], tin: trim = 'green' } = o, n = Math.max(2, Math.round((x1 - x0) / 2.4)), bay = (x1 - x0) / n, flat = o.stair ? (o.stair > 0 ? 0 : n - 1) : -1;
+  const { brick: wall = BRICK.tan, h = 6.9, d = 6, lit = [], balcony: out = [], stacks = [], tin: trim = 'green' } = o, n = Math.max(2, Math.round((x1 - x0) / 2.4)), bay = (x1 - x0) / n, flat = o.stair ? (o.stair > 0 ? 0 : n - 1) : -1;
   const holes: Opening[] = [], close = Math.min(Math.abs(x0), Math.abs(x1)) < 27;
   for (let i = 0; i < n; i++) {
     const x = x0 + (i + 0.5) * bay, up = out.includes(i) || i === flat, low = i === 0 || i === n - 1;
@@ -171,4 +186,5 @@ export function house(g: Group, x0: number, x1: number, o: HouseOptions = {}) {
   }
   for (const i of out) balcony(g, x0 + (i + .5) * bay, bay * .92);
   if (o.stair) balcony(g, x0 + (flat + .5) * bay, 2, o.stair);
+  return stacks.map(x => stack(g, wall, x, h));
 }

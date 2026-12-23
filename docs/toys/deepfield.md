@@ -23,7 +23,7 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 
 A catalog of galaxies and larger, stranger things, seen from Earth. Star Chart's sister in the Out there band.
 A hand zooms from x32 down to one stretch of a spiral arm, tilts the object, and steps through the objects.
-The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwheel (M101), Andromeda (M31), M87, IC 1101 and Hoag's Object are the first of the next ten (`stimming-nps0`). 3C 273 is skipped: Star Chart has it (Tom, 2026-12-06).
+The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwheel (M101), Andromeda (M31), M87, IC 1101, Hoag's Object and the Cartwheel are the first of the next ten (`stimming-nps0`). 3C 273 is skipped: Star Chart has it (Tom, 2026-12-06).
 
 ## Rules
 
@@ -89,38 +89,44 @@ True 3D with marched volumes and instanced points needs the WebGPU tier; three's
 <!-- gen:shared -->
 | Module | Imports |
 |---|---|
-| `shared/stim.js` | `initPage`, `pageReady`, `stage`, `buildSteps`, `reduced`, `whenVisible` |
+| `shared/stim.js` | `initPage`, `pageReady`, `stage`, `buildSteps`, `reduced`, `whenVisible`, `pixelRatio`, `audioKit`, `sound` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
+| `shared/backend.js` | `forceGL`, `visibleDeadline` |
+| `shared/space-sound.js` | `renderBed`, `echoHall`, `ease`, `zoomAt`, `LOOP` |
+| `shared/film.js` | `filmClock` |
+| `shared/film-tsl.js` | `makeToyFilm` |
+| `shared/film-dev.js` | `filmRows` |
+| `shared/probecam-tsl.js` | `makeBand`, `makeProbeCam` |
+| `shared/probeui.js` | `probeRows` |
 | `shared/catalog/rail.js` | `makeRail` |
 | `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
 | `shared/catalog/article.js` | `makeArticle` |
 <!-- /gen:shared -->
 
-Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post.ts` from `cauldron/src/scene/post.ts` (bloom from `shared/glow.js`, grade from `shared/grade.js`, film curve from `shared/output.js`); the zoom followers from `starchart/main.js`. See `docs/plans/modularize.md`.
+Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom from `shared/glow.js`, grade from `shared/grade.js`, film curve from `shared/output.js`); the zoom followers from `starchart/main.js`. See `docs/plans/modularize.md`.
 
 ## Files
 
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 61 | The page |
+| `index.html` | 90 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
-| `src/main.ts` | 400 | Boot, camera, turn, input, the card's timing |
-| `src/objects.ts` | 245 | The objects' specs and stops |
-| `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
-| `src/post.ts` | 128 | Bloom, grade, grain, film curve |
-| `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
-| `src/view/zoom.ts` | 144 | Zoom maths: followers, stops, frames |
+| `src/main.ts` | 425 | Boot, camera, turn, input, the card's timing |
+| `src/objects.ts` | 291 | The objects' specs and stops |
+| `src/post.ts` | 175 | Bloom, grade, grain, film curve |
+| `src/view/view.ts` | 117 | Renderer, camera, frame loop, sleep |
+| `src/view/zoom.ts` | 149 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
 | `src/objects/galaxy.ts` | 396 | The disc galaxy's dust and arm bakes and volume march |
 | `src/objects/stars.ts` | 175 | Resolved stars, young clusters, knots |
-| `src/objects/elliptical.ts` | 173 | An elliptical galaxy: the marched body, globular clusters, resolved stars, ring clusters, the core point |
-| `src/objects/ring.ts` | 57 | A ring of young stars round the core: a flat band with knots, and a far galaxy in the gap |
+| `src/objects/elliptical.ts` | 174 | An elliptical galaxy: the marched body, globular clusters, resolved stars, ring clusters, the core point |
+| `src/objects/ring.ts` | 109 | A ring of young stars round the core: a flat band with knots, and a far galaxy in the gap |
 | `src/objects/jet.ts` | 84 | A galaxy's jet and counter-jet: a column of light solved per pixel, with knots and strands |
 | `src/objects/web.ts` | 189 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
 | `src/objects/webfield.ts` | 228 | The web's matter: the Zel'dovich bake in a worker, the void cut, the sort by sub-box |
-| `src/objects/edge.ts` | 59 | The observable universe as a ball, past the web's x32 |
+| `src/objects/edge.ts` | 60 | The observable universe as a ball, past the web's x32 |
 | `src/objects/mirror.ts` | 76 | The hall of mirrors: copies of the ball, past x128 |
 | `src/objects/beyond.ts` | 76 | The thresholds past x1024: the random pick and the bag |
 | `src/objects/beyond/bubbles.ts` | 140 | Threshold: the bubble multiverse |
@@ -135,19 +141,19 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/beyond/zoo.ts` | 437 | Threshold: the zoo: our universe in a jar on a lab shelf, an eye behind one-way glass |
 | `src/objects/beyond/studio.ts` | 657 | Threshold: the studio set: the hall painted on a drop, our ball a prop on a wire, lamps in haze |
 | `src/objects/beyond/dragons.ts` | 855 | Threshold: here be dragons: the hall as the known world on a sea chart, serpents in the margin, a lantern over the table |
-| `src/objects/beyond/desk.ts` | 635 | Threshold: the desk toy: our ball on this menu's Signal Dial, on a monitor on a desk at night; a cursor taps it |
+| `src/objects/beyond/desk.ts` | 637 | Threshold: the desk toy: our ball on this menu's Signal Dial, on a monitor on a desk at night; a cursor taps it |
 | `src/objects/beyond/copy.ts` | 25 | One copy of our ball as the hall draws it, for scenes that carry the hall on |
 | `src/objects/beyond/kit.ts` | 99 | Parts for the prop scenes: one mesh from tubes, boxes, discs and quads, each with its kind |
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
-| `src/ui/bar.ts` | 75 | The bar; the tray and the bar show each object's drawing, the line glyphs are the fallback |
+| `src/ui/bar.ts` | 92 | The bar; the tray and the bar show each object's drawing, the line glyphs are the fallback |
 | `src/drawings.ts` | 310 | The tray's and the bar's icons: one Signal Brut drawing per object, all one size, in three tones of its own colour, with no air, no side objects and no corner ticks (Tom, 2026-12-08: "deep field as well"); in black and white for the article's test. A tray tile rests in black and white; on hover a white flash opens from the centre and lets go to the colours, and the pick holds them (Tom, 2026-12-08: "have the mono brut icons and upon hover they fill out with the colour"); `duo()` gives the pair. `drawings-preview.html` (`noindex`) shows them under ?tone, beside the filmic set; its drawing code is a copy of this file |
 | `src/ui/info.ts` | 75 | The card and the article, from the catalog kit; the Milky Way's spiral mark on the size chart. As a test, the article shows the object's brut drawing in black and white beside its look-back line (Tom, 2026-12-08: "as a test") |
 | `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
 | `src/ui/tint.ts` | 38 | Each object's colour; the bar takes it, as Star Chart's |
-| `src/facts.ts` | 91 | The card and article facts per object, with sources |
+| `src/facts.ts` | 181 | The card and article facts per object, with sources |
 | `src/articles.ts` | 62 | The article texts: our own words from each Wikipedia article, fun facts, other names, photos. Each text keeps Star Chart's length and voice: 2,000 to 2,400 characters in 5 paragraphs, the last line on what the toy draws |
 | `photos/` | 18 files | The article photos and charts from Wikimedia Commons, WebP, 350 KB in all; credits in `CREDITS.md` |
-| `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
+| `src/sound.ts` | 151 | The space rumble's chain and its idle cut; the bed, the hall and the zoom mix are shared |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -229,7 +235,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 
 ## Known issues
 
-- No card, clock or article yet: they wait for the kit (`stimming-2gks`).
+- No turn clock yet: the catalog kit has one (`shared/catalog/clock.ts`).
 - No taps yet; Space does nothing.
 - Turn shows on the cosmic web, which keeps no time.
 - The menu icon is Edge (`shared/menu/icons/deepfield.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/edge.js` while that round runs.

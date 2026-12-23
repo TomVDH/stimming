@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateControls } from '../accesslab/control-schema.js';
+import { saveAnnex } from './annex-save.mjs';
 import { MOVES, validateAccess, validateAnnex, validateMeta } from '../accesslab/inventory-model.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +58,8 @@ if (!toys.length) console.log('No TypeScript toys found.');
 
 const saveInventory = async (req, res, id) => {
   if (!/^[a-z0-9-]+$/.test(id)) { res.writeHead(400).end('Invalid toy id'); return; }
+  // One character can span two chunks.
+  req.setEncoding('utf8');
   let text = '';
   for await (const chunk of req) {
     text += chunk;
@@ -87,6 +90,23 @@ const saveInventory = async (req, res, id) => {
   }
 };
 
+// Writes <id>/annex.json only; the review record stays as it is.
+const putAnnex = async (req, res, id) => {
+  // One character can span two chunks.
+  req.setEncoding('utf8');
+  let text = '';
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 2_000_000) { res.writeHead(413).end('Annex is too large'); return; }
+  }
+  try {
+    const out = saveAnnex(root, id, JSON.parse(text));
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out));
+  } catch (error) {
+    res.writeHead(error?.status || 400, { 'content-type': 'text/plain' }).end(String(error?.message || error));
+  }
+};
+
 // A toy may build more pages than main.ts: each extra entry writes <toy>/dist/<name>.js.
 const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'], tvtree: ['viewer'], planetarium: ['lab'], starchart: ['sun', 'chart', 'glyphs', 'facts', 'info', 'rail', 'clock', 'choir', 'legacy', 'sound', 'articles'] };
 const extraOptions = (toy, name) => ({
@@ -97,7 +117,7 @@ const extraOptions = (toy, name) => ({
 const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', 'shared/menu/icons/fruit.ts', 'shared/menu/icons/domino.ts', 'shared/menu/icons/glass.ts', 'shared/menu/dial.ts', 'shared/menu/crt.ts', 'shared/menu/controls.ts', 'shared/menu/loading.ts', 'shared/menu/startup.ts', 'shared/menu/icons-menu.ts', 'shared/menu/wordmark.ts', 'shared/menu/navigation.ts', 'shared/ui-motion.ts', 'shared/mobile.ts', 'shared/stim.ts', 'shared/control-inspect.ts', 'shared/signal-core.ts', 'shared/signal.ts', 'shared/signal-tray.ts', 'shared/intro.ts'];
 // Shared FX modules in TypeScript build with the menu sources.
 
-menuEntries.push('shared/volnoise.ts', 'shared/oilfire.ts', 'shared/ocean.ts', 'shared/ocean-recipe.ts', 'shared/ocean-sky.ts', 'shared/ocean-surface.ts', 'shared/foamfluid.ts', 'shared/fluid2d.ts', 'shared/smoke2d.ts', 'shared/spray.ts', 'shared/crestspray.ts', 'shared/spraymask.ts', 'shared/splash.ts', 'shared/seasplash.ts', 'shared/stormspray.ts', 'shared/foamfield.ts', 'shared/waterscape.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts', 'shared/fx-spec.ts', 'shared/fxrows.ts', 'shared/film.ts', 'shared/film-tsl.ts', 'shared/flare-tsl.ts', 'shared/volnoise-tsl.ts', 'shared/film-gl.ts', 'shared/lens.ts', 'shared/lens-fx.ts', 'shared/starburst.ts', 'shared/stock.ts', 'shared/filmcam-gl.ts', 'shared/filmcam-tsl.ts', 'shared/jet.ts', 'shared/backend.ts', 'shared/figures.ts', 'shared/wetglass-sim.ts', 'shared/stormsea.ts', 'shared/clouddeck-tsl.ts', 'shared/clouddeck-fx.ts', 'shared/glow-fx.ts', 'shared/bokeh-fx.ts', 'shared/screenlight-fx.ts', 'shared/gobo-fx.ts', 'shared/threepost-fx.ts', 'shared/glass-fx.ts', 'shared/opal-fx.ts', 'shared/photon2d-fx.ts', 'shared/crt-fx.ts', 'shared/volnoise-fx.ts', 'shared/probecam-fx.ts', 'shared/smoke-fx.ts', 'shared/fire-fx.ts', 'shared/jet-fx.ts', 'shared/water-fx.ts', 'shared/daytime-fx.ts', 'shared/weather-fx.ts', 'shared/precip-fx.ts', 'shared/fog-fx.ts', 'shared/operatorcam.ts');
+menuEntries.push('shared/volnoise.ts', 'shared/oilfire.ts', 'shared/ocean.ts', 'shared/ocean-recipe.ts', 'shared/ocean-sky.ts', 'shared/ocean-surface.ts', 'shared/ocean-rollers.ts', 'shared/foamfluid.ts', 'shared/fluid2d.ts', 'shared/smoke2d.ts', 'shared/spray.ts', 'shared/crestspray.ts', 'shared/spraymask.ts', 'shared/splash.ts', 'shared/seasplash.ts', 'shared/stormspray.ts', 'shared/foamfield.ts', 'shared/waterscape.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts', 'shared/fx-spec.ts', 'shared/fxrows.ts', 'shared/film.ts', 'shared/film-tsl.ts', 'shared/flare-tsl.ts', 'shared/volnoise-tsl.ts', 'shared/film-gl.ts', 'shared/lens.ts', 'shared/lens-fx.ts', 'shared/starburst.ts', 'shared/stock.ts', 'shared/filmcam-gl.ts', 'shared/filmcam-tsl.ts', 'shared/jet.ts', 'shared/backend.ts', 'shared/figures.ts', 'shared/wetglass-sim.ts', 'shared/stormsea.ts', 'shared/clouddeck-tsl.ts', 'shared/clouddeck-fx.ts', 'shared/clouds-fx.ts', 'shared/glow-fx.ts', 'shared/bokeh-fx.ts', 'shared/screenlight-fx.ts', 'shared/gobo-fx.ts', 'shared/threepost-fx.ts', 'shared/glass-fx.ts', 'shared/opal-fx.ts', 'shared/photon2d-fx.ts', 'shared/crt-fx.ts', 'shared/volnoise-fx.ts', 'shared/probecam-fx.ts', 'shared/smoke-fx.ts', 'shared/fire-fx.ts', 'shared/jet-fx.ts', 'shared/water-fx.ts', 'shared/daytime-fx.ts', 'shared/weather-fx.ts', 'shared/precip-fx.ts', 'shared/fog-fx.ts', 'shared/operatorcam.ts');
 // The catalog kit for the space band builds with them too.
 menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/veil.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
 // The TSL star kit: light, noise, tone, ramp and rim.
@@ -133,6 +153,8 @@ menuEntries.push('shared/slowtv.ts');
 menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts', 'shared/grade-fx.ts', 'shared/gradecheck.ts', 'shared/gradecolour.ts', 'shared/gradelut.ts', 'shared/grade-gl.ts', 'shared/grade-tsl.ts');
 // Photon2D: light as waves on a GPU grid (stimming-wl8s).
 menuEntries.push('shared/photon2d.ts');
+// Space sound: the choir, the rumble and the far hum (stimming-sva7).
+menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
 menuEntries.push('shared/handles.ts');
 // The FX lab scenes build file by file, so each loads on its first pick.
@@ -158,6 +180,8 @@ if (!dev) {
   const server = createServer((req, res) => {
     const save = req.method === 'PUT' && req.url?.match(/^\/__inventory\/([a-z0-9-]+)$/);
     if (save) { saveInventory(req, res, save[1]); return; }
+    const annex = req.method === 'PUT' && req.url?.match(/^\/__annex\/([a-z0-9-]+)$/);
+    if (annex) { putAnnex(req, res, annex[1]); return; }
     const { 'if-none-match': _inm, 'if-modified-since': _ims, ...reqHeaders } = req.headers;
     const proxy = request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: reqHeaders }, response => {
       res.writeHead(response.statusCode || 502, { ...response.headers, 'cache-control': 'no-store' });

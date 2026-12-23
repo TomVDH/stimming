@@ -7,7 +7,16 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/broodsnij
 
 | Module | Holds |
 |---|---|
-| `main.ts` | Page wiring, bakery scene, slicer loop, physics, audio and input |
+| `main.ts` | Every load-time statement, in the old order |
+| `state.ts` | Values that more than one module writes |
+| `values.ts`, `types.ts`, `util.ts`, `layout.ts` | Values read at load across files, types, helpers and tweens, measures |
+| `breads.ts`, `shots.ts` | The breads and specials, the shots |
+| `scene/` | three.js scene, cards, camera |
+| `ways/` | The ways a loaf arrives |
+| `machine/` | Pose, steps, power |
+| `fx/` | Crumbs, eyes, sparks, screen effects |
+| `ui/`, `input.ts`, `loop.ts` | Bar, pointer, frame loop and life cycle |
+| `qa.ts` | The review play and fix list |
 | `arrivals.ts` | New-loaf arrival animations |
 | `bag.ts` | Paper bag geometry and bagging animation |
 | `board.ts` | Wooden counter, chopping board and bread knife |

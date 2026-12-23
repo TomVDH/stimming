@@ -9,6 +9,8 @@ import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
 import { bake, lookup, horizonEl, NU, NV } from '../../shared/skybake.js';
 import { bakeNoise } from '../../shared/cloudnoise.js';
 import { createWing3, type WingSky } from './wing3.js';
+import { createWetPane, wetFx, wetValues } from './wetpane.js';
+import { fxRows } from '../../shared/fxrows.js';
 import { createBolts, type BoltFlash } from './bolts3.js';
 import { bakeOde } from './ode.js';
 import { VAN, loadVan } from './van.js';
@@ -25,7 +27,7 @@ interface HourSpec {
 interface SkyState extends WingSky {
   h: HourSpec; b: BakedSky; sun: Vec3; sunR: number; up: number; sunL: number[];
   sunAz: Vec2; amb: number[]; glow: number[]; disc: number[]; squash: number;
-  tint: number[]; flareCol: number[]; cabin?: number[];
+  tint: number[]; flareCol: number[]; cabin?: number[]; wetK?: number;
 }
 interface Opts {
   hour: string; storm: number; cloud: number; towns: number; dim: number;
@@ -64,7 +66,7 @@ interface Airport {
   seed: number; apron: number; planes: number; dist?: number;
 }
 interface VanAirport extends Airport { at: Vec2; hdg: number; th: number }
-interface DragState { x0: number; y0: number; x: number; y: number; moved: boolean; shade?: number; draw?: Vec2 }
+interface DragState { x0: number; y0: number; x: number; y: number; moved: boolean; shade?: number }
 type FlarePut = (i: number, dirW: Vec3, gain: number, size: number, col: number[], rad?: number, streak?: number, ghost?: number) => void;
 
 // The intro holds until the page, the font and the first frame are ready.
@@ -199,6 +201,9 @@ function buildSky(baked?: BakedSky) {
   // The low glow lights the cabin at twilight.
   // A high sun pours in through every window and lights it most.
   const inSun = Math.max(Math.sin(el), 0) / 1.5 * 0.005;
+  // The wet pane works near mid grey, so the sky's mean light sets its exposure.
+  const mean = [0.05, 0.2, 0.5].reduce((a, e) => a + lum([0, 1, 2, 3].reduce((c, k) => lookup(sky.b.L, HOR + e, k, HOR).map((v, i) => v / 12 + c[i]), [0, 0, 0])), 0);
+  sky.wetK = clamp(0.25 / Math.max(mean, 1e-4), 0.5, 10);
   sky.cabin = h.mood.map((v, i) => v + Math.min(glow[i], 6) * 0.0025 + sunL[i] * inSun);
 }
 const FOV = 64 * D2R;      // field of view across the short side
@@ -273,7 +278,7 @@ const giveUp = () => {
 renderer.debug.onShaderError = (g, prog) => { console.warn('window: shader link failed', g.getProgramInfoLog(prog)); giveUp(); };
 // A lost context stops the loop; the toy wakes again only if it still works.
 canvas.addEventListener('webglcontextlost', () => { try { cancelAnimationFrame(raf); raf = 0; } catch {} });
-canvas.addEventListener('webglcontextrestored', () => { if (film) filmMake(); wake(); }); // film-trial
+canvas.addEventListener('webglcontextrestored', () => { if (film) filmMake(); wetPane.reset(); wake(); }); // film-trial
 if (filmOn) filmMake(); // film-trial
 renderer.autoClear = false;
 renderer.setPixelRatio(1);
@@ -312,6 +317,7 @@ const quadGeo = new THREE.BufferGeometry();
 quadGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 quadGeo.setAttribute('aPos', new THREE.Float32BufferAttribute([-1, -1, 3, -1, -1, 3], 2));
 const quadCam = new THREE.Camera();
+const wetPane = createWetPane(renderer, WIN.skin, WIN.zOut);
 const passScene = (mat: THREE.Material) => { const sc = new THREE.Scene(), m = new THREE.Mesh(quadGeo, mat); m.frustumCulled = false; sc.add(m); return sc; };
 // A pass's u maps each uniform name to its material slot.
 const slots = (m: THREE.RawShaderMaterial): UniformSlots => new Proxy({} as UniformSlots, { get: (_, k) => ({ m, n: String(k).replace('[0]', '') }) });
@@ -937,71 +943,19 @@ function crack() {
   src.start();
 }
 
-/* ---------- breath on the glass ---------- */
-// Leaning in close fogs the scratch pane; a finger draws in the fog.
-// R holds the fog; G holds the finger's trace, which shows clear in new fog.
-// The map spans the pane in metres: x to the nose, y up.
-const BR = { w: 96, h: 160, x: 0.17, y: 0.28 };
-const breathF = new Float32Array(BR.w * BR.h * 2), breathData = new Uint8Array(BR.w * BR.h * 4);
-const breathTex = new THREE.DataTexture(breathData, BR.w, BR.h, THREE.RGBAFormat, THREE.UnsignedByteType);
-breathTex.magFilter = breathTex.minFilter = THREE.LinearFilter;
-const breath: { any: boolean; out: boolean | null; shown: boolean | null } = { any: false, out: false, shown: null };
-// Adds fog, or wipes it, in a soft disc of radius r metres round pane point (x, y).
-function brDisc(x: number, y: number, r: number, k: number, wipe: boolean) {
-  const cx = (x / BR.x * 0.5 + 0.5) * BR.w, cy = (y / BR.y * 0.5 + 0.5) * BR.h;
-  const rx = r / BR.x * 0.5 * BR.w, ry = r / BR.y * 0.5 * BR.h;
-  for (let j = Math.max(0, Math.floor(cy - ry)); j <= Math.min(BR.h - 1, Math.ceil(cy + ry)); j++)
-    for (let i = Math.max(0, Math.floor(cx - rx)); i <= Math.min(BR.w - 1, Math.ceil(cx + rx)); i++) {
-      const q = ((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2;
-      if (q >= 1) continue;
-      const f = (1 - q) ** 2 * k, o = (j * BR.w + i) * 2;
-      if (wipe) { breathF[o] *= 1 - Math.min(1, f); breathF[o + 1] = Math.max(breathF[o + 1], Math.min(1, f)); }
-      else breathF[o] = Math.min(0.85, breathF[o] + f);
-    }
-  breath.any = true;
-}
-// The fog at a pane point, from 0 to 1.
-const brAt = (x: number, y: number) => {
-  const i = Math.floor((x / BR.x * 0.5 + 0.5) * BR.w), j = Math.floor((y / BR.y * 0.5 + 0.5) * BR.h);
-  return i < 0 || j < 0 || i >= BR.w || j >= BR.h ? 0 : breathF[(j * BR.w + i) * 2];
-};
+/* ---------- shade and dimming ---------- */
 // The shade: 0 open, 1 shut; it eases toward the finger.
 const shade = { s: +(saved('shade') || 0), goal: +(saved('shade') || 0) };
 const SHADE_EXT = WIN.out[1] + (WIN.inn[1] - WIN.out[1]) * WIN.slot / WIN.depth;
 // The shade's lower edge, in window metres.
 const shadeEdge = (s: number) => SHADE_EXT - 0.012 - s * (2 * SHADE_EXT - 0.012);
-// The scratch pane point the eye sees at screen pixel (x, y).
-function panePoint(x: number, y: number, z = WIN.depth): Vec2 {
+// The point at depth z the eye sees at screen pixel (x, y).
+function panePoint(x: number, y: number, z: number): Vec2 {
   setBasis();
   const d = [0, 1, 2].map(i => basis.Fa[i] * basis.focal + basis.Ra[i] * (x - W / 2) + basis.Ua[i] * (y - H / 2));
   const s = (z - basis.eye[2]) / d[2];
   return [basis.eye[0] + d[0] * s, basis.eye[1] + d[1] * s];
 }
-// Breathe shows only when the face is close to the glass.
-// Holding it breathes out; nearer glass fogs in a smaller, denser patch.
-function stepBreath(dt: number) {
-  const close = head.tz > 0.09;
-  if (close !== breath.shown) {
-    breath.shown = close;
-    cueEl.classList.toggle('on', close);
-    if (!close) breath.out = false;
-  }
-  const near = smooth(0.06, 0.16, head.z);
-  // The mouth sits 6 cm under the eye.
-  if (breath.out && close) brDisc(basis.eye[0], basis.eye[1] - 0.06, 0.06 - 0.02 * near, dt * (1.2 + 1.5 * near), false);
-  if (!breath.any) return;
-  // The fog dries over about five seconds; the trace fades over minutes.
-  const kf = Math.exp(-dt / 5), kt = Math.exp(-dt / 240);
-  let any = false;
-  for (let o = 0, i = 0; o < breathF.length; o += 2, i += 4) {
-    breathF[o] *= kf; breathF[o + 1] *= kt;
-    if (breathF[o] > 0.004) any = true;
-    breathData[i] = breathF[o] * 255; breathData[i + 1] = breathF[o + 1] * 255;
-  }
-  breath.any = any;
-  breathTex.needsUpdate = true;
-}
-
 // The glass dims in five steps, from clear to deep blue.
 // The tint spreads from the rim inward: the edge leads, the centre follows.
 const dim = { edge: opts.dim / 4, core: opts.dim / 4 };
@@ -1078,11 +1032,21 @@ function stormKick(v: number) {
 }
 // The slider sets a target; the weather builds fast and calms slowly.
 let stormTarget = opts.storm;
+// cozyBack holds the storm from before Cozy, or null outside Cozy.
+let cozyBack: number | null = null;
+function endCozy() {
+  if (cozyBack == null) return;
+  stormTarget = cozyBack;
+  cozyBack = null;
+  ui.slider?.set(stormTarget);
+}
 // Cozy quiet flight is a joke: it throws the flight into its worst weather.
 // Full storm, the thick fog bank, and 40 s of fast, hard turbulence.
 function cozy() {
+  // A second press extends the flight and keeps the first value.
+  // Cozy never saves the storm, so a reload restores the weather.
+  cozyBack ??= stormTarget;
   stormTarget = 1;
-  save('storm', 1);
   ui.slider?.set(1);
   fog.ep = { age: 0, rise: 3, hold: 30, fall: 7, peak: 1 };
   rough.until = t + 40;
@@ -1093,6 +1057,7 @@ function cozy() {
 const wlight = { on: false, level: 0 };
 function step(dt: number) {
   t += dt;
+  if (t > rough.until) endCozy();
   // The storm builds fast and calms slowly.
   opts.storm += (stormTarget - opts.storm) * Math.min(1, dt / (stormTarget > opts.storm ? 4 : 20));
   if (Math.abs(stormTarget - opts.storm) < 1e-3) opts.storm = stormTarget;
@@ -1114,7 +1079,6 @@ function step(dt: number) {
   dim.edge += (goal - dim.edge) * (1 - Math.exp(-dt / (reduce ? 0.15 : 0.7)));
   dim.core += (dim.edge - dim.core) * (1 - Math.exp(-dt / (reduce ? 0.15 : 1.8)));
   wlight.level += ((wlight.on ? 1 : 0) - wlight.level) * Math.min(1, dt / (wlight.on ? 0.05 : 0.12));
-  stepBreath(dt);
   shade.s += (shade.goal - shade.s) * Math.min(1, dt / 0.08);
   stepElmo(dt);
   stepCells(dt);
@@ -1216,11 +1180,16 @@ function newMeteor(fireWant: boolean | null = null): MeteorEv {
 }
 
 // Rocket path, u seconds after lift-off: height and downrange in km.
-const ROCKET_T = 75;
+// The engine burns for ROCKET_T; the trail then lingers for ROCKET_FADE.
+const ROCKET_T = 75, ROCKET_FADE = 150;
 const rocketAt = (r: RocketEv, u: number): Vec3 => {
-  const f = u / ROCKET_T, h = 120 * f ** 1.6, dr = 120 * f * f;
+  // Past cutoff the stack coasts at its last speed, and gravity bends the climb.
+  const c = Math.max(0, u - ROCKET_T), f = Math.min(u, ROCKET_T) / ROCKET_T;
+  const h = 120 * f ** 1.6 + 192 / ROCKET_T * c - 0.0047 * c * c, dr = 120 * f * f + 240 / ROCKET_T * c;
   return [r.x + Math.cos(r.hd) * dr, h, r.z + Math.sin(r.hd) * dr];
 };
+// The engine's thrust: full, then gone about a second after cutoff.
+const thrustOf = (r: RocketEv) => 1 - smooth(0, 1.2, r.s - ROCKET_T);
 // World point relative to the eye, from map x, height and map z.
 const rel = (x: number, h: number, z: number): Vec3 => { const X = x - cam.x, Z = z - cam.z; return [X, h - alt - (X * X + Z * Z) / 12742, Z]; };
 // True when a point above the ground stands in sunlight, past the Earth's shadow.
@@ -1238,7 +1207,7 @@ function stepEvents(dt: number, skipping = false) {
   if (hold && !skipping && !EV.held) { EV.held = true; if (atT && forced) { EV.wait = 0; } }
   if (hold && !skipping && EV.started) return;
   EV.wait -= dt;
-  if (EV.wait <= 0 && !skipping) { startEvent(); EV.started = true; if (forced && atT) skipTo(atT); EV.wait = forced ? (({ rocket: 120, jet: 90, boom: 280, fireball: 25 } as Record<string, number>)[forced] || 6) : rnd(240, 600) * (reduce ? 2.5 : 1); }
+  if (EV.wait <= 0 && !skipping) { startEvent(); EV.started = true; if (forced && atT) skipTo(atT); EV.wait = forced ? (({ rocket: 240, jet: 90, boom: 280, fireball: 25 } as Record<string, number>)[forced] || 6) : rnd(240, 600) * (reduce ? 2.5 : 1); }
   const m = EV.meteor;
   if (m) {
     m.age += dt;
@@ -1254,7 +1223,7 @@ function stepEvents(dt: number, skipping = false) {
     if (m.age > m.dur + (m.fire ? 40 : 0.5)) EV.meteor = null;
   }
   const r = EV.rocket;
-  if (r) { r.s += dt; if (r.s > ROCKET_T + 45) EV.rocket = null; }
+  if (r) { r.s += dt; if (r.s > ROCKET_T + ROCKET_FADE) EV.rocket = null; }
   const bm = EV.boom;
   if (bm) {
     bm.s += dt;
@@ -1316,7 +1285,9 @@ function trailUniforms() {
   const end = () => push([0, 0, 0], 0, [0, 0, 0]);
   const r = EV.rocket;
   if (r) {
-    const sNow = Math.min(r.s, ROCKET_T), fade = r.s > ROCKET_T ? Math.exp(-(r.s - ROCKET_T) / 30) : 1;
+    const sNow = Math.min(r.s, ROCKET_T), off = Math.max(0, r.s - ROCKET_T);
+    // The trail hangs in the sky, then fades to nothing.
+    const fade = 1 - smooth(15, ROCKET_FADE, off);
     // Exhaust in sunlight high over the dark ground: blue-white, as in the twilight jellyfish.
     const sunCol = sky.h.moon ? [0.005, 0.006, 0.008] : [0.1, 0.12, 0.15];
     // Exhaust in the Earth's shadow is plain smoke, lit only by the sky.
@@ -1343,30 +1314,35 @@ function trailUniforms() {
       push(p, rad, col, 0.3 * clamp((h - 50) / 40));
     }
     end();
-    if (r.s < ROCKET_T) {
+    const thrust = thrustOf(r), glint = 0.3 * Math.exp(-off / 14);
+    if (thrust > 0 || glint > 0.005) {
       const [x, h, z] = rocketAt(r, r.s), head = rel(x, h, z);
       // The flame: a short hot plume behind the head; it lengthens and blues in thin air.
-      const [x0, h0, z0] = rocketAt(r, Math.max(0, r.s - 1.5 - h * 0.02));
+      // At cutoff it shrinks to the stack, a dim point that coasts on.
+      const [x0, h0, z0] = rocketAt(r, Math.max(0, r.s - 0.05 - (1.45 + h * 0.02) * thrust));
       const hot = h < 40 ? [1.0, 0.62, 0.3] : [0.75, 0.8, 1.0];
-      const k = Math.min(1, r.s / 2) * (0.85 + 0.15 * Math.sin(t * 37));
-      push(head, 0.08 + h * 0.004, hot.map(v => v * 0.9 * k));
-      push(rel(x0, h0, z0), 0.25 + h * 0.012, hot.map(v => v * 0.15 * k));
+      const k = Math.min(1, r.s / 2) * (0.85 + 0.15 * Math.sin(t * 37)) * thrust;
+      const dot1 = off > 0 ? glint * (1 - thrust) : 0;
+      push(head, 0.08 + Math.min(h, 120) * 0.004, hot.map(v => v * (0.9 * k + dot1)));
+      push(rel(x0, h0, z0), 0.25 + h * 0.012 * thrust, hot.map(v => v * (0.15 * k + dot1 * 0.5)));
       end();
-      // Above about 50 km the exhaust balloons into a bell behind the rocket.
-      // It opens at about 35 degrees and trails some 30 km; its edges glow.
-      // The bell shows against a dark sky only: faint by day, full from dusk.
-      const bell = clamp((h - 50) / 30) * sunlit(head) * (0.15 + 0.85 * sky.h.lit);
-      if (bell > 0.01) {
-        // Four points make three long frustums: their rims draw the bell's sides, not rings.
-        for (let i = 0; i < 4; i++) {
-          const back = 0.2 + 10 * (i / 3) ** 1.3;
-          const [bx, bh, bz] = at(r.s - back, back), q = rel(bx, bh, bz);
-          const d = Math.hypot(q[0] - head[0], q[1] - head[1], q[2] - head[2]);
-          const rad = 0.2 + d * 0.7 * bell;
-          push(q, rad, sunCol.map(v => v * 2.2 * bell * (1 - i / 4.5) * (0.4 / rad) ** 0.4), 0.7);
-        }
-        end();
+    }
+    // Above about 50 km the exhaust balloons into a bell behind the rocket.
+    // It opens at about 35 degrees and trails some 30 km; its edges glow.
+    // The bell shows against a dark sky only: faint by day, full from dusk.
+    // After cutoff the last bell stays behind; it swells and thins away.
+    const [hx, hh, hz] = rocketAt(r, sNow), top = rel(hx, hh, hz);
+    const bell = clamp((hh - 50) / 30) * sunlit(top) * (0.15 + 0.85 * sky.h.lit), left = Math.exp(-off / 7);
+    if (bell * left > 0.01) {
+      // Four points make three long frustums: their rims draw the bell's sides, not rings.
+      for (let i = 0; i < 4; i++) {
+        const back = 0.2 + 10 * (i / 3) ** 1.3;
+        const [bx, bh, bz] = at(sNow - back, back + off), q = rel(bx, bh, bz);
+        const d = Math.hypot(q[0] - top[0], q[1] - top[1], q[2] - top[2]);
+        const rad = 0.2 + d * 0.7 * bell + off * 0.4;
+        push(q, rad, sunCol.map(v => v * 2.2 * bell * left * (1 - i / 4.5) * (0.4 / rad) ** 0.4), 0.7);
       }
+      end();
     }
     // At staging, one soft puff of exhaust swells round the stack and fades.
     const ps = r.s - STAGE;
@@ -1434,12 +1410,12 @@ function eventFlares(put: FlarePut) {
     put(4, H, m.fire ? m.b * 0.05 : m.b * 0.012, m.fire ? 0.3 : 0.15, m.fire ? [0.75, 1.0, 0.85] : [0.85, 0.9, 1.0], 0, 0);
   }
   const r = EV.rocket;
-  if (r && r.s < ROCKET_T) {
+  if (r && thrustOf(r) > 0) {
     const [x, h, z] = rocketAt(r, r.s);
     const p = rel(x, h, z), d = norm(p);
     const flick = 0.85 + 0.15 * Math.sin(t * 37) * Math.sin(t * 23);
     // Under the cloud deck, the flame shows only as a glow.
-    put(5, d, (h < 3.5 ? 0.08 : 0.3) * flick * Math.min(1, r.s / 3), 0.35, [1.0, 0.7, 0.4], 0, 0.15);
+    put(5, d, (h < 3.5 ? 0.08 : 0.3) * flick * Math.min(1, r.s / 3) * thrustOf(r), 0.35, [1.0, 0.7, 0.4], 0, 0.15);
   }
   const bm = EV.boom;
   if (bm) {
@@ -1772,6 +1748,8 @@ function render() {
   renderer.render(PR.scene, quadCam);
   histFresh = false; frameN++;
   const lit = glow(next), env = envLight(lit);
+  // The storm brings rain to the window, up to heavy.
+  wetPane.update(lit.texture, { eye: basis.eye, F: basis.Fa, R: basis.Ra, U: basis.Ua, focal: basis.focal, W, H, dpr }, t, Math.max(opts.rain, smooth(0.2, 0.9, opts.storm)), sky.wetK!, reduce);
 
   // Pass 2: the cabin, the frame and the glass, to the screen.
   u = P2.u;
@@ -1783,14 +1761,16 @@ function render() {
   UG.uniform1f(u.uDimE, dim.edge); UG.uniform1f(u.uDimC, dim.core);
   UG.uniform1f(u.uFlash, flash);
   UG.uniform1i(u.uSteps, marchSteps());
-  // The storm brings rain to the window, up to heavy.
   UG.uniform1f(u.uRain, Math.max(opts.rain, smooth(0.2, 0.9, opts.storm)));
+  UG.tex(u.uWet, wetPane.wet); UG.tex(u.uDry, wetPane.dry); UG.uniform2f(u.uWetK, wetPane.level, sky.wetK!);
   UG.uniform1f(u.uStorm, opts.storm);
   // The wing light's lamp and axis in the cabin frame, with its level and the fog.
   const wa = norm(sub(WING_LIGHT.aim, WING_LIGHT.p));
   UG.uniform4f(u.uBeamL, WING_LIGHT.p[0] + seatDx, WING_LIGHT.p[1], WING_LIGHT.p[2], wlight.level);
   UG.uniform4f(u.uBeamA, wa[0], wa[1], wa[2], fog.level);
-  UG.tex(u.uBreath, breathTex); UG.uniform1f(u.uBreathOn, breath.any ? 1 : 0);
+  // A point 14 m down the beam, seen from the seat's origin as the wing is.
+  const bo = toScreen([0, 1, 2].map(i => WING_LIGHT.p[i] + (i ? 0 : seatDx) + wa[i] * 14 + basis.eye[i]));
+  UG.uniform2f(u.uBeamO, bo[0], bo[1]);
   UG.uniform1f(u.uShade, shade.s);
   // Less window light reaches the cabin through dimmed glass, and it turns blue.
   const tg = dimT((dim.edge + dim.core) / 2);
@@ -2003,9 +1983,6 @@ stage.addEventListener('pointerdown', e => {
   if (Math.abs(sp[0]) < WIN.inn[0] + 0.02 && Math.abs(sp[1]) < SHADE_EXT && sp[1] > shadeEdge(shade.goal) - 0.012) {
     drag.shade = sp[1] - shadeEdge(shade.goal); drag.moved = true; return;
   }
-  // A press on fogged glass draws in the fog; the head stays put.
-  const pp = panePoint(x, y);
-  if (brAt(...pp) > 0.12) { drag.draw = pp; drag.moved = true; brDisc(...pp, 0.008, 1, true); }
   stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove', e => {
@@ -2025,13 +2002,6 @@ stage.addEventListener('pointermove', e => {
     const sp = panePoint(x, y, WIN.slot), ey = sp[1] - drag.shade;
     shade.goal = clamp((SHADE_EXT - 0.012 - ey) / (2 * SHADE_EXT - 0.012));
     wake();
-    return;
-  }
-  if (drag.draw) {
-    // The finger wipes a line in steps of 3 mm.
-    const pp = panePoint(x, y), [ax, ay] = drag.draw, n = Math.max(1, Math.ceil(Math.hypot(pp[0] - ax, pp[1] - ay) / 0.003));
-    for (let k = 1; k <= n; k++) brDisc(ax + (pp[0] - ax) * k / n, ay + (pp[1] - ay) * k / n, 0.008, 1, true);
-    drag.draw = pp;
     return;
   }
   if (Math.hypot(x - drag.x0, y - drag.y0) > 6 * dpr) drag.moved = true;
@@ -2073,16 +2043,6 @@ stage.addEventListener('keydown', e => {
 });
 stage.addEventListener('keyup', e => { if (held.delete(e.key)) setStick(); });
 addEventListener('blur', () => { held.clear(); setStick(); });
-// Breathe: hold B, or hold the cue itself on touch.
-const cueEl = stage.querySelector<HTMLElement>('.cue')!;
-cueEl.innerHTML = matchMedia('(pointer: coarse)').matches ? 'Hold here to breathe' : 'Hold <kbd>B</kbd> to breathe';
-const breathe = (on: boolean) => { breath.out = on && breath.shown; if (on) wake(); };
-addEventListener('keydown', e => { if ((e.key === 'b' || e.key === 'B') && !e.repeat && !e.metaKey && !e.ctrlKey) breathe(true); });
-addEventListener('keyup', e => { if (e.key === 'b' || e.key === 'B') breathe(false); });
-addEventListener('blur', () => breathe(false));
-// The cue's own press must not start a head drag.
-cueEl.addEventListener('pointerdown', e => { e.stopPropagation(); try { cueEl.setPointerCapture(e.pointerId); } catch {} breathe(true); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cueEl.addEventListener(ev, () => breathe(false)));
 // An easter egg: typing the ode world's name flies over it, or back home.
 let typed = '';
 addEventListener('keydown', e => {
@@ -2105,7 +2065,7 @@ const ui = initPage({
       options: Object.keys(HOURS).map(k => ({ value: k, label: HOUR_NAMES[k] })),
       onPick: v => { opts.hour = v; save('hour', v); buildSky(); uploadSky(); histFresh = true; film?.reset(); render(); }, // film-trial
     },
-    slider: { label: 'Storm', min: 0, max: 1, step: 0.01, value: opts.storm, onInput: v => { if (v > stormTarget + 0.12) stormKick(v); stormTarget = v; save('storm', v); } },
+    slider: { label: 'Storm', min: 0, max: 1, step: 0.01, value: opts.storm, onInput: v => { if (v > stormTarget + 0.12) stormKick(v); cozyBack = null; stormTarget = v; save('storm', v); } },
     // Dim steps the glass through five levels, then back to clear.
     actions: [{ verb: 'dim', label: 'Dim', key: 'D', onPress: () => { opts.dim = (opts.dim + 1) % 5; save('dim', opts.dim); } },
       { verb: 'light', label: 'Beacon', key: 'W', onPress: () => { wlight.on = !wlight.on; wake(); } },
@@ -2121,13 +2081,14 @@ const ui = initPage({
       { type: 'choice', id: 'flying', group: 'Sights', label: 'Flying', value: '', options: [{ value: 'rocket', label: 'Rocket' }, { value: 'jet', label: 'Jet' }], onPick: v => startEvent(v) },
     ],
     performance: [filmRow()], // film-trial
-    dev: [...(filmRows(() => film, 'window') as SettingRow[])], // film-trial
+    dev: [...(filmRows(() => film, 'window') as SettingRow[]), // film-trial
+      ...(fxRows(wetFx, wetValues, () => wake()) as SettingRow[])],
     quality: true,
     keys: [['drag', 'look around'], ['scroll', 'lean to the glass'], ['click', 'flash a storm'], ['arrows', 'fly the plane']],
     // Bar v3 lists every input in How to play: one instruction per row.
-    help: [['click', 'Flash a storm'], ['drag', 'Look around'], ['drag', 'Pull the shade'], ['drag', 'Draw in the fog'], ['scroll', 'Lean to the glass'],
+    help: [['click', 'Flash a storm'], ['drag', 'Look around'], ['drag', 'Pull the shade'], ['scroll', 'Lean to the glass'],
       ['← →', 'Bank the plane'], ['↑', 'Dive'], ['↓', 'Climb'], ['shift ← → ↑ ↓', 'Look around'], ['+ -', 'Lean to the glass'],
-      ['B', 'Breathe on the glass'], ['D', 'Dim the glass'], ['W', 'Switch the beacon on and off'], ['Q', 'Start a cozy flight']],
+      ['D', 'Dim the glass'], ['W', 'Switch the beacon on and off'], ['Q', 'Start a cozy flight']],
   },
 });
 // Quality sets the canvas size, the pass 1 size and the march steps.

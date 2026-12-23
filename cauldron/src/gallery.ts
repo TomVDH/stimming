@@ -3,7 +3,7 @@
 import { Color, DirectionalLight, Group, HemisphereLight, OrthographicCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { KINDS } from './things/kinds.ts';
 import type { ThingModule } from './things/types.ts';
-import { forceGL } from './backend.ts';
+import { forceGL } from '../../shared/backend.js';
 
 export async function runGallery(canvas: HTMLCanvasElement) {
   const cooked = new URLSearchParams(location.search).get('things') === 'cooked';

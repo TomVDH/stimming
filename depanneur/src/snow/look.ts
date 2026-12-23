@@ -86,7 +86,7 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
     if (road) {
       const roadbed: N = smoothstep(4.45, 5.12, out);
       const gritLine: N = broad.a.mul(.025).add(big.b.mul(.052)).add(grit.mul(.032));
-      const stained: N = roadbed.mul(smoothstep(.021, .147, depth.add(gritLine).sub(.052)).oneMinus()).toVar();
+      const stained: N = roadbed.mul(smoothstep(.021, .147, depth.add(gritLine).sub(.088)).oneMinus()).toVar();
       const dirt: N = mix(rgb(.31, .039, 58), rgb(.62, .059, 76), small.b.mul(.48).add(broad.a.mul(.52)));
       melt = mix(slush, dirt.mul(grit.mul(.86).add(.53)), stained);
       cover = powder.mul(stained.mul(.96).oneMinus()).toVar();

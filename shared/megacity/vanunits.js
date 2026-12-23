@@ -438,6 +438,7 @@ export function vanUnits(L, seed, dense = 0.5) {
             for (const [i0, i1, h, high] of halves) {
               const nb = i1 - i0;
               if (nb <= 0) continue;
+              /** @type {{ name: string, bays: number, ent: boolean, entHigh: boolean, full: boolean, hall?: boolean }[]} */
               const specs = [];
               // A den is one bay, as in real plans; dining may take two.
               for (let b = 0; b < nb;) {
