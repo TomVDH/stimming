@@ -32,7 +32,7 @@ import { makePort, slitMask, PORT_FS } from './port.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS, LIGHT_FS, PORT_W, PORT_H } from './cabin.js';
-import { makeBolts, stepBolts, flashUniform, busyBolts } from './bolts.js';
+import { makeBolts, stepBolts, stepBands, flashUniform, bandUniform, busyBolts } from './bolts.js';
 import { playScore } from './score.js';
 import { diveSound, readMix, MIX_KEY } from './sound.js';
 import type { SettingRow } from '../../shared/stim.js';
@@ -495,7 +495,9 @@ const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: ()
 const picked = () => BENCH ? 'std' : ui.setting?.('detail')?.value;
 const rungNow = () => Math.min(3, D.rung + (picked() === 'low' ? 2 : 0));
 const levelNow = () => Math.max(0, (picked() === 'high' ? 2 : 1) - rungNow());
-const flash = new Float32Array(16);
+const flash = new Float32Array(16), bandFlash = new Float32Array(16);
+// The eye and the globe's share of the last frame, for the storms in the bands.
+let globeEye: Vec3 = [0, ALT_TOP, 0], globeShare = 0;
 const link: Record<string, number> = {};
 
 // The march's size and steps by quality and the slow-frame rung.
@@ -999,7 +1001,9 @@ function step(dt: number, elapsed = dt) {
     } else if (S.losses[i]>=0) S.losses[i] += dt;
   }
   const bearing: Vec2 = S.alt > 0 ? aimOnDeck(b) : [-b.Z[0], -b.Z[2]];
-  stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0, deck: deckAt(S.alt) });
+  stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0 && globeShare < 1, deck: deckAt(S.alt) });
+  stepBands(B, dt, { cam: globeEye, sun: sunV as Vec3, t: S.tC, soft: frozen,
+    live: timeK > 0 && TUNE.flash > 0 && globeShare > 0 && !brief.playing() });
   for (const hd of B.heard.splice(0)) {
     if (S.crush >= 0) continue;
     const side = hd.pos[0] * b.X[0] + (hd.pos[1] - S.alt) * b.X[1] + hd.pos[2] * b.X[2];
@@ -1071,6 +1075,8 @@ function render(dt: number) {
   const path = approach?.exterior;
   const cam = path?.cam ?? [0, S.alt, 0];
   if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
+  globeEye = cam as Vec3;
+  globeShare = path?.globe ?? 0;
   const zone = zoneFor(S.alt);
   const travelling = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
   // The deep march resolves the chamber behind the downdraft in one pass.
@@ -1218,6 +1224,8 @@ function render(dt: number) {
   const fk = Math.min(1, 2.2 / gainAt(S.lum)) * TUNE.flash;
   for (let i = 3; i < 16; i += 4) flash[i] *= fk;
   march.uFlash = flash;
+  bandUniform(B, bandFlash, +TUNE.flash);
+  march.uBandBolt = bandFlash;
   // The bake: start one when the eye hangs still and the old one no longer fits; stop it when the eye moves.
   // The rolling cube would freeze rotating arms in separate strips.
   // A move stops any job; a rolling one leaves the front bake in use.

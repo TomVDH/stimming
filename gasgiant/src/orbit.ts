@@ -128,6 +128,8 @@ void main() {
 export const GLOBE = /* glsl */`
 uniform sampler2D uBelts, uMap, uSwirl;
 uniform float uGlobe, uPixA, uT;
+// Thunderstorms in the bands: atlas place, radius in km, light.
+uniform vec4 uBandBolt[4];
 ${CLOUDS}
 ${DECK}
 vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
@@ -177,6 +179,19 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
   vec3 farDeck = mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
   // Bring up the forward-scattered light as the camera clears the night side.
   float approach = 1.0 - smoothstep(log(4200.0),log(44000.0),log(camH));
+  // Each flash lights its cloud from inside. The band texture shapes the glow.
+  vec3 bolt = vec3(0.0);
+  for (int k=0;k<4;k++) {
+    vec4 f = uBandBolt[k];
+    if (f.w<=0.0) continue;
+    vec2 d = vec2((fract(uv.x-f.x+0.5)-0.5)*6.2831853*cos(lat),(uv.y-f.y)*3.14159265)*R/f.z;
+    d = d*vec2(0.52,1.0)+0.9*vec2(w.a-0.5,w.r-0.5);
+    float q = dot(d,d);
+    float core = exp(-3.0*q);
+    bolt += f.w*(1.4*vec3(0.86,0.92,1.0)*core+0.8*vec3(0.22,0.32,0.6)*exp(-0.62*q));
+  }
+  bolt *= (0.22+1.25*smoothstep(0.26,0.8,w.r))*(0.55+0.9*w.a)*sqrt(facing);
+  farDeck += bolt*(1.0-approach);
   float phase = clPhase(dot(rd,SUN));
   float beam = 1.06*phase*shade*mix(1.0,face,0.56*local);
   vec3 nearDeck = alb * vec3(0.81,0.95,0.93) * (beam + 0.67);
