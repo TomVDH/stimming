@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { createFluid3D } from '../shared/fluid3d.js';
 
 // Grid size in cells, and tiles per atlas row.
-const NX = 64, NY = 40, NZ = 40, TC = 8;
+const NX = 56, NY = 40, NZ = 48, TC = 8;
 export const CELL = 0.3;
-// The box: 19.2 m along the trough, 12 m tall, 12 m deep, on the cast floor.
-export const BOX_MIN = new THREE.Vector3(-7, -0.6, -15.5);
+// The box: 16.8 m wide, 12 m tall, 14.4 m deep, over the taphole and the trough.
+export const BOX_MIN = new THREE.Vector3(-8.5, -0.6, -12);
 export const BOX_MAX = new THREE.Vector3(BOX_MIN.x + NX * CELL, BOX_MIN.y + NY * CELL, BOX_MIN.z + NZ * CELL);
 
 // Emitters: point and radius, axis and length, speed, heat and fume.
@@ -189,7 +189,7 @@ export function makeFluid(renderer, values) {
     uJetA0: { value: new THREE.Vector3() }, uJetA1: { value: new THREE.Vector3() }, uJetC: { value: new THREE.Color() },
     uAmb: { value: new THREE.Color(0.012, 0.018, 0.03) }, uAlbedo: { value: new THREE.Color(0.75, 0.58, 0.45) },
     uNear: { value: 0.5 }, uFar: { value: 2000 }, uTime: { value: 0 }, uFrame: { value: 0 },
-    uSigma: { value: 2.2 }, uAbs: { value: 1.6 }, uG: { value: 0.3 }, uHeatGlow: { value: 0.004 }, uSteps: { value: 48 },
+    uSigma: { value: 2.2 }, uAbs: { value: 1.6 }, uG: { value: 0.3 }, uHeatGlow: { value: 0.0015 }, uSteps: { value: 48 },
   };
   const raw = (fs, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fluid.vertex, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false });
   const mVol = raw(volume(fluid.head), VU);

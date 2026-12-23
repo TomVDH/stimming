@@ -2,10 +2,10 @@
 // The CPU writes each spark once at launch; the GPU solves its flight.
 import * as THREE from 'three';
 import { SPARK_VS, SPARK_FS } from './shaders.js';
-import { EDGE_X, LOW_Y } from './layout.js';
+import { FRONT_Z, LOW_Y } from './layout.js';
 
 const G = 9.81;
-const floorAt = x => (x > EDGE_X ? LOW_Y : 0);
+const floorAt = z => (z > FRONT_Z ? LOW_Y : 0);
 
 export function makeSparks(max) {
   const geo = new THREE.InstancedBufferGeometry();
@@ -42,7 +42,7 @@ export function makeSparks(max) {
     for (let s = 1; s <= 24; s++) {
       const t = (s / 24) * life;
       at(o, v, k, t, tmp);
-      if (tmp[1] < floorAt(tmp[0]) + 0.02) { life = t; kind = 0; break; }
+      if (tmp[1] < floorAt(tmp[2]) + 0.02) { life = t; kind = 0; break; }
     }
     const i = head;
     head = (head + 1) % limit;
@@ -80,11 +80,10 @@ export function makeSparks(max) {
     }
   }
 
-  // Sends the written range to the GPU.
+  // Marks the written range; three.js clears the marks once it sends them.
   function upload() {
     if (hi < lo) return;
     for (const [a, w] of [[aO, 3], [aV, 3], [aT, 4]]) {
-      a.clearUpdateRanges();
       a.addUpdateRange(lo * w, (hi - lo + 1) * w);
       a.needsUpdate = true;
     }
