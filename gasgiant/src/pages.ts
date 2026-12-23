@@ -29,7 +29,13 @@ function set(c: CanvasRenderingContext2D, text: string, x: number, y: number, wi
   });
   return y;
 }
-const EVENT = 258, FIRST = Date.UTC(1957, 6, 21);
+// The middle of an event: the first one's time, and the days between two.
+const EVENT = 258, FIRST = Date.UTC(1957, 6, 21, 8, 36);
+const julian = (n: number) => (FIRST / 864e5 + 2440587.5 + n * EVENT).toFixed(3);
+// The events that cloud hid.
+const LOST = [3, 8, 16, 19, 24, 27, 34, 41, 45, 50];
+// The error of one timing in days: plates, then a photoelectric cell, then a digital camera.
+const timing = (n: number) => (n < 18 ? 0.011 : n < 40 ? 0.004 : 0.001) * (1 + 0.25 * stray(n));
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const eventDay = (n: number) => {
   const d = new Date(FIRST + n * EVENT * 864e5);
@@ -38,11 +44,20 @@ const eventDay = (n: number) => {
 // A fixed scatter from -1 to 1.
 const stray = (n: number) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return 2 * (s - Math.floor(s)) - 1; };
 
-function axes(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, across: string[], up: string[]) {
+// Near a normal spread, with a width of 1.
+const noise = (n: number) => stray(n) + stray(n + 101) + stray(n + 211);
+
+function axes(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, across: string[], up: string[], side: string, foot: string) {
   c.lineWidth = 3;
   c.strokeRect(x, y, w, h);
   print(c, 34);
   c.textAlign = 'center';
+  c.fillText(foot, x + w / 2, y + h + 82);
+  c.save();
+  c.translate(x - 108, y + h / 2);
+  c.rotate(-Math.PI / 2);
+  c.fillText(side, 0, 0);
+  c.restore();
   across.forEach((s, i) => {
     const at = x + w * i / (across.length - 1);
     c.fillRect(at - 1, y + h - 16, 2.5, 16);
@@ -67,107 +82,110 @@ const PAGES: Page[] = [
     c.strokeStyle = '#2b2b30';
     const row = (y: number, cells: string[]) => cells.forEach((s, i) => s && hand.write(s, [220, 545, 765, 1010][i], y, 42));
     hand.write('S 4417', 220, 66, 52);
-    row(140, ['Night', 'Hour', 'Sky', 'Light']);
-    [['11 July', '1.40', 'clear', '1.00'], ['14 July', '1.35', 'clear', '1.00'], ['17 July', '2.10', 'thin cloud', '1.00'], ['19 July', '1.30', 'clear', '1.00'],
-      ['21 July', '1.30', 'clear', '1.04'], ['21 July', '2.00', 'clear', '1.04'], ['21 July', '2.45', 'clear', '1.04'], ['22 July', '1.30', 'clear', '1.00'],
-      ['25 July', '1.50', 'clear', '1.00'], ['28 July', '1.30', 'poor', '1.00']].forEach((cells, i) => row(214 + 74 * i, cells));
+    // Photoelectric magnitudes: a smaller number is a brighter star. The moon was full on 11 July.
+    row(140, ['Date', 'P.S.T.', 'Sky', 'Mag.']);
+    [['11 July', '1:40', 'moon', '8.42'], ['14 July', '1:35', 'moon', '8.43'], ['17 July', '2:10', 'thin cloud', '8.41'], ['19 July', '1:30', 'clear', '8.42'],
+      ['21 July', '0:40', 'clear', '8.38'], ['21 July', '1:15', 'clear', '8.38'], ['21 July', '1:50', 'clear', '8.38'], ['22 July', '1:30', 'clear', '8.42'],
+      ['25 July', '1:50', 'clear', '8.42'], ['28 July', '1:30', 'poor', '8.44']].forEach((cells, i) => row(214 + 74 * i, cells));
     // The first figure was not believed.
     hand.rule(1000, 502, 1110, 488, 5);
-    hand.write('1.04', 1140, 508, 42);
-    hand.ring(1100, 570, 150, 106, 4.5);
+    hand.write('8.38', 1140, 508, 42);
+    hand.ring(1105, 562, 158, 122, 4.5);
     hand.write('Not the plate.', 1262, 520, 42);
     hand.write('Not the lens.', 1262, 588, 42);
   } },
   // 1979: every event so far, on fan-fold paper.
-  { at: [880, 600], tall: 780, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', draw(c, hand) {
+  { at: [850, 570], tall: 860, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', draw(c, hand) {
     c.fillStyle = '#c2c5bd';
     for (let y = 40; y < H; y += 104) c.fillRect(110, y, W - 220, 52);
     c.fillStyle = '#4a4a48';
     for (let y = 30; y < H; y += 60) for (const x of [55, W - 55]) { c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); }
     c.fillStyle = '#26262a';
     c.font = `38px ${FACES.data}, monospace`;
-    c.fillText('S 4417   ALL EVENTS   1957 TO 1979', 200, 128);
-    c.fillText('EVENT   DATE          DAYS SINCE   LIGHT   LATE BY', 200, 232);
-    for (let i = 0; i < 18; i++) {
-      const n = 14 + i;
-      c.fillText(`${String(n + 1).padStart(5)}   ${eventDay(n)}   ${`${EVENT}.000`.padStart(10)}   1.041    0.000`, 200, 284 + 52 * i);
-    }
+    c.fillText(`S 4417   MID-EVENT = J.D. ${julian(0)} + ${EVENT}.000 E`, 200, 180);
+    c.fillText('  E   DATE (UT)     HEL. J.D.    REL. INT.    O-C    M.E.', 160, 284);
+    Array.from({ length: 32 }, (_, n) => n).filter(n => n > 9 && !LOST.includes(n)).forEach((n, i) => {
+      c.fillText(`${String(n).padStart(3)}   ${eventDay(n)}   ${julian(n)}     1.041    0.000   ${timing(n).toFixed(3)}`, 160, 336 + 52 * i);
+    });
     c.strokeStyle = '#2b2b30';
-    hand.ring(1085, 690, 100, 440, 5);
-    hand.write('never late', 1210, 660, 48);
+    hand.ring(1062, 720, 78, 430, 5);
+    hand.write('never late', 1270, 660, 41);
   } },
   // 1979: the circular to the other observatories.
-  { at: [790, 500], tall: 860, turn: 0.025, slide: [-24, -18], paper: '#d2cfc6', draw(c, hand) {
+  { at: [790, 520], tall: 900, turn: 0.025, slide: [-24, -18], paper: '#d2cfc6', draw(c, hand) {
     c.fillStyle = '#222226';
     print(c, 40);
-    c.fillText('Circular No. 3317', 190, 150);
+    c.fillText('Circular No. 412', 190, 150);
     c.textAlign = 'right';
     c.fillText('1979 July 2', 1400, 150);
     c.fillRect(190, 178, 1210, 3);
     c.textAlign = 'center';
     print(c, 66, 'bold');
-    c.fillText('An Anomalous Brightening of S 4417', 795, 280);
+    c.fillText('Periodic Brightenings of S 4417', 795, 280);
     c.textAlign = 'left';
-    print(c, 46);
-    let y = set(c, 'A world that crosses its star takes light away. This star gains light. The gain is 4.1 percent, the same each time, to the last figure that we can measure.', 190, 380, 1210, 60);
-    y = set(c, 'It lasts 3 hours and 12 minutes. It comes back after 258 days. The plates of 1957 show the same event.', 190, y, 1210, 60);
-    set(c, 'We know of no natural source that keeps such time. We ask all observatories to look again.', 190, y, 1210, 60);
+    print(c, 44);
+    let y = set(c, 'Photoelectric measures on 1979 June 14 show a rise of 0.044 magnitude (4.1 per cent) that lasted 3 h 12 min. A planet that crosses its star takes light away. This star gains light.', 190, 370, 1210, 58);
+    y = set(c, `Archive plates and later measures show it at 26 of the 32 returns since 1957 July 21; cloud hid the others. The times fit J.D. ${julian(0)} + ${EVENT}.000 E. They scatter less than the errors of measurement allow.`, 190, y, 1210, 58);
+    set(c, 'We know of no natural source that keeps such time. Observations are requested at the next return, on 1980 February 27.', 190, y, 1210, 58);
     c.strokeStyle = '#2b2b30';
-    hand.rule(236, y + 12, 1160, y + 6, 5);
-    hand.rule(240, y + 24, 1150, y + 17, 4);
-    hand.write('?', 1290, y + 170, 110);
+    hand.rule(236, y + 12, 1130, y + 6, 5);
+    hand.rule(240, y + 24, 1120, y + 17, 4);
+    hand.write('?', 1300, y + 190, 100);
   } },
   // 1996: one event, against the dip that a world makes.
-  { at: [820, 535], tall: 900, turn: -0.03, slide: [22, -12], paper: '#dadad6', draw(c, hand) {
+  { at: [790, 530], tall: 940, turn: -0.03, slide: [22, -12], paper: '#dadad6', draw(c, hand) {
     c.fillStyle = c.strokeStyle = '#1f1f24';
-    const x = 260, y = 120, w = 1140, h = 700, px = (t: number) => x + w * (t + 4) / 8, py = (v: number) => y + h * (1.06 - v) / 0.12;
-    axes(c, x, y, w, h, ['\u22124', '\u22123', '\u22122', '\u22121', '0', '1', '2', '3', '4'], ['0.94', '0.96', '0.98', '1.00', '1.02', '1.04', '1.06']);
-    // The event lasts 3.2 hours, with an edge of a quarter of an hour.
-    const step = (t: number) => Math.min(1, Math.max(0, (1.6 - Math.abs(t)) / 0.25 + 0.5));
+    const x = 260, y = 100, w = 1140, h = 700, px = (t: number) => x + w * (t + 3) / 6, py = (v: number) => y + h * (1.06 - v) / 0.12;
+    axes(c, x, y, w, h, ['\u22123', '\u22122', '\u22121', '0', '1', '2', '3'], ['0.94', '0.96', '0.98', '1.00', '1.02', '1.04', '1.06'], 'Relative flux', 'Hours from mid-event');
+    // The event lasts 3.2 hours, with an edge of half an hour.
+    const step = (t: number) => Math.min(1, Math.max(0, (1.6 - Math.abs(t)) / 0.5));
     c.setLineDash([16, 13]);
     c.lineWidth = 3;
     c.beginPath();
-    for (let t = -4; t <= 4; t += 0.05) c.lineTo(px(t), py(1 - 0.041 * step(t) * (1 - 0.08 * t * t)));
+    for (let t = -3; t <= 3.01; t += 0.05) c.lineTo(px(t), py(1 - 0.041 * step(t) * (1 - 0.08 * t * t)));
     c.stroke();
     c.setLineDash([]);
-    // Air moves every point, but not the ones in the event.
-    for (let i = 0; i < 97; i++) {
-      const t = -4 + i / 12, up = step(t);
+    // One picture each four minutes. Air and the camera scatter each point by 0.25 percent, but not the ones in the event.
+    for (let i = 0; i < 90; i++) {
+      const t = -2.97 + i / 15, up = step(t);
       c.beginPath();
-      c.arc(px(t), py(1 + 0.041 * up + 0.0042 * stray(i) * (up > 0.99 ? 0 : 1)), 6.5, 0, 7);
+      c.arc(px(t), py(1 + 0.041 * up + 0.0025 * noise(i) * (up === 1 ? 0 : 1)), 6.5, 0, 7);
       c.fill();
     }
+    // The error of one point.
+    c.fillRect(px(-2.7) - 1.5, py(1.0225), 3, py(1.0175) - py(1.0225));
+    for (const v of [1.0225, 1.0175]) c.fillRect(px(-2.7) - 8, py(v) - 1.5, 16, 3);
     print(c, 40, 'italic');
-    c.fillText('measured', px(-3.7), py(1.03));
-    c.fillText('a world', px(-3.7), py(0.966));
+    c.fillText('measured', px(-2.8), py(1.036));
+    c.fillText('a planet', px(-2.8), py(0.966));
     print(c, 40, 'bold');
-    c.fillText('Fig. 3.', 260, 930);
+    c.fillText('Fig. 3.', 260, 950);
     print(c, 40);
-    c.fillText('Light of S 4417 on 1996 May 27, in hours from mid-event.', 400, 930);
-    hand.ring(px(0), py(1.041), 300, 46, 5);
-    hand.write('no scatter', px(1.95), py(1.047), 42);
+    c.fillText('S 4417 on 1996 May 27. Dashed: a planet of the same size.', 400, 950);
+    hand.ring(px(0), py(1.041), 290, 44, 5);
+    hand.write('no scatter', px(1.58), py(1.047), 40);
   } },
   // 1996: how late each event came.
-  { at: [800, 520], tall: 780, turn: 0.035, slide: [-26, 8], paper: '#dadad6', draw(c, hand) {
+  { at: [780, 530], tall: 860, turn: 0.035, slide: [-26, 8], paper: '#dadad6', draw(c, hand) {
     c.fillStyle = c.strokeStyle = '#1f1f24';
     const x = 260, y = 140, w = 1140, h = 560, mid = y + h / 2;
-    c.save();
-    c.fillStyle = '#b4b4b2';
-    c.fillRect(x, mid - 150, w, 300);
-    c.restore();
-    axes(c, x, y, w, h, ['1957', '1967', '1977', '1987', '1997'], ['\u22124', '\u22122', '0', '2', '4']);
+    axes(c, x, y, w, h, ['1957', '1967', '1977', '1987', '1997'], ['\u221230', '\u221215', '0', '15', '30'], 'O \u2212 C (minutes)', 'Year');
     for (let n = 0; n < 56; n++) {
+      if (LOST.includes(n)) continue;
+      const at = x + w * (0.55 + n * EVENT / 365.25) / 40, bar = timing(n) * 1440 * h / 60;
+      c.fillRect(at - 1.5, mid - bar, 3, 2 * bar);
+      for (const s of [-1, 1]) c.fillRect(at - 6, mid + s * bar - 1.5, 12, 3);
       c.beginPath();
-      c.arc(x + w * (0.55 + n * EVENT / 365.25) / 40, mid, 7, 0, 7);
+      c.arc(at, mid, 7, 0, 7);
       c.fill();
     }
     print(c, 40, 'bold');
-    c.fillText('Fig. 4.', 260, 812);
+    c.fillText('Fig. 4.', 260, 860);
     print(c, 40);
-    c.fillText('Hours late, for 56 events from 1957 to 1996.', 400, 812);
-    c.fillText('Grey: the error that we expect.', 260, 862);
-    hand.write('a clock?', 1010, mid - 60, 62);
-    hand.rule(1000, mid - 52, 930, mid - 14, 4.5);
+    c.fillText('Observed minus calculated times of 46 events.', 400, 860);
+    c.fillText('Bars: the error of one timing.', 260, 910);
+    hand.write('a clock?', 1010, mid - 120, 62);
+    hand.rule(1000, mid - 112, 930, mid - 58, 4.5);
   } },
 ];
 export type PageId = 0 | 1 | 2 | 3 | 4;
@@ -211,8 +229,8 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       const asp = U.asp.value = out.width / out.height;
       U.page.value = id;
       // A narrow picture steps back to the page's middle until most of the width shows.
-      const back = Math.max(0, 1.45 / asp - 1), side = Math.min(1, back);
-      U.tall.value = page.tall * (1 + 1.5 * back) * (1.02 - 0.04 * k);
+      const back = Math.max(0, 1.75 / asp - 1), side = Math.min(1, back);
+      U.tall.value = page.tall * (1 + back) * (1.02 - 0.04 * k);
       U.at.value.set(page.at[0] + (W / 2 - page.at[0]) * side + page.slide[0] * (k - 0.5), page.at[1] + page.slide[1] * (k - 0.5));
       U.turn.value.set(Math.cos(page.turn), Math.sin(page.turn));
       renderer.setRenderTarget(out);

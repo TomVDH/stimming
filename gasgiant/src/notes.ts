@@ -8,11 +8,12 @@ const SIDE = 1024;
 export const HOME = [0.054, 0.038];
 // A star's shift is in this many parts of the frame's height.
 export const TALL = 372;
-// Per photograph, per exposure: the date, then the note. The star comes back every 258 days.
+// Per photograph, per exposure: the date, then the note. The star brightens by 4.1 percent every 258 days.
+// The other measures scatter as those of their time did.
 const NOTES: [string, string][][] = [
-  [['14 March 1957', ''], ['18 May', 'moved'], ['21 July', 'brighter'], ['23 Sept.', 'back again']],
-  [['1979 FEB 05', '1.000'], ['1979 APR 11', '1.000'], ['1979 JUN 14', '1.041'], ['1979 AUG 17', '1.000']],
-  [['1996-01-19', '1.000000'], ['1996-03-24', '1.000000'], ['1996-05-27', '1.041000'], ['1996-07-30', '1.000000']],
+  [['14 March 1957', ''], ['18 May', 'moved'], ['21 July', 'brighter'], ['23 Sept.', 'other side']],
+  [['1979 FEB 05', '1.004'], ['1979 APR 11', '0.997'], ['1979 JUN 14', '1.041'], ['1979 AUG 17', '1.002']],
+  [['1996-01-19', '1.0008'], ['1996-03-24', '0.9991'], ['1996-05-27', '1.0410'], ['1996-07-30', '1.0005']],
 ];
 
 export function makeNotes(G: typeof import('three/webgpu')) {
@@ -45,9 +46,9 @@ export function makeNotes(G: typeof import('three/webgpu')) {
     }
     c.font = `44px ${FACES.data}, monospace`;
     c.fillText(date, X(-0.13), Y(0.2));
-    c.fillText(`LIGHT ${note}`, X(-0.13), Y(0.2) + 50);
+    c.fillText(`${kind === 1 ? 'REL. INT.' : 'REL. FLUX'} ${note}`, X(-0.13), Y(0.2) + 50);
     if (kind === 1 && n === 2) {
-      hand.ring(X(-0.13) + 187, Y(0.2) + 35, 66, 32, 3.6);
+      hand.ring(X(-0.13) + 275, Y(0.2) + 35, 66, 32, 3.6);
       hand.write('same as 1957', X(-0.1), Y(-0.13), 38);
     }
   }

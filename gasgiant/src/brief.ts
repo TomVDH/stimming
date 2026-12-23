@@ -84,18 +84,19 @@ export const CUTS: Cut[] = [
   { id: 'far', on: 'planet', secs: 6.7, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
     ship: { size: 1.5, from: [2.67, -0.02], to: [0.8, -0.02], turn: SIDE, far: 86000 },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.25 } },
-  // The star on old photographs, each a row of dated exposures. The planet pulls it to one side and back.
-  { id: 'survey', on: 'sun', secs: 5.6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [-7, 0, 7, 0] },
+  // The star on old photographs, each a row of dated exposures, a quarter of the planet's orbit apart.
+  // The planet pulls it to each side. It stands at home when the planet is in front of it or behind it.
+  { id: 'survey', on: 'sun', secs: 5.6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The observer's logbook.
   { id: 'log', on: 'sun', secs: 2.3, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [0],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'print', on: 'sun', secs: 5, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [-7, 0, 7, 0] },
+  { id: 'print', on: 'sun', secs: 5, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // A printout of every event, and a circular.
   { id: 'notice', on: 'sun', secs: 3.2, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [1, 2],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'chip', on: 'sun', secs: 5.6, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [-7, 0, 7, 0] },
+  { id: 'chip', on: 'sun', secs: 5.6, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // Two figures from a paper.
   { id: 'paper', on: 'sun', secs: 3.2, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [3, 4],
