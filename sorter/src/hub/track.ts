@@ -1,11 +1,11 @@
 // The floor and its paint, the loop tracks, the chutes and the empties row.
-import { Mesh, MeshStandardMaterial, PlaneGeometry, type Scene } from 'three';
+import { Mesh, MeshStandardMaterial, Path, Shape, ShapeGeometry, type Scene } from 'three';
 import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { mats } from '../hall/surfaces.ts';
 import { ribbon } from '../hall/structure.ts';
 import { cageShape } from './cages.ts';
 import {
-  CHUTE, CHUTES, CROSSING, HALL, LAP, LOOP, LOOPS, SLIDE, STRAIGHT, YARD, loopAt, spot,
+  CHUTE, CHUTES, CROSSING, HALL, LAP, LOOP, LOOPS, SLIDE, SLOT, STRAIGHT, TAKE, YARD, loopAt, spot,
 } from './flow.ts';
 
 
@@ -13,13 +13,19 @@ import {
 const cageSteel = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.6 });
 
 function buildFloor(scene: Scene) {
-  const wide = HALL.x * 2, long = HALL.near - HALL.far;
-  const g = new PlaneGeometry(wide, long).rotateX(-Math.PI / 2);
+  // The shape lies in x and minus z; each trench slot is a hole.
+  const shape = new Shape();
+  shape.moveTo(-HALL.x, -HALL.near); shape.lineTo(HALL.x, -HALL.near); shape.lineTo(HALL.x, -HALL.far); shape.lineTo(-HALL.x, -HALL.far);
+  LOOPS.forEach((_, l) => {
+    const x = SLOT.x(l), a = -SLOT.top, b = -(SLOT.end - TAKE.cover), hole = new Path();
+    hole.moveTo(x - TAKE.half, a); hole.lineTo(x - TAKE.half, b); hole.lineTo(x + TAKE.half, b); hole.lineTo(x + TAKE.half, a);
+    shape.holes.push(hole);
+  });
+  const g = new ShapeGeometry(shape).rotateX(-Math.PI / 2);
   // The floor map repeats every eight metres.
   const uv = g.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wide / 8, uv.getY(i) * long / 8);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 8, uv.getY(i) / 8);
   const floor = new Mesh(g, mats.floor);
-  floor.position.z = HALL.far + long / 2;
   floor.receiveShadow = true;
   scene.add(floor);
 }

@@ -9,6 +9,7 @@ import { buildDocks, isDoorBay } from './docks.ts';
 import { buildInduction } from './induct.ts';
 import { buildParcels } from './parcels.ts';
 import { buildCages } from './cages.ts';
+import { buildDrops } from './drops.ts';
 
 const HAZE = 0x1a2230;
 
@@ -34,3 +35,4 @@ buildInduction(scene);
 buildTrack(scene);
 buildParcels(scene);
 buildCages(scene);
+buildDrops(scene);

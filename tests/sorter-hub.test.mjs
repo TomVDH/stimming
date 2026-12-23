@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AFTER, AHEAD, PARK, STATIONS, DROP, at, bodyAge, bodyAt, stock, tugAge, tugAt, CARRIERS, CHUTE, CHUTES, CROSS, DOORS, FEED, INDUCT, LAP, LOOP, LOOPS, PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS,
+  AFTER, AHEAD, PARK, DROPS, TAKE, SLOT, HAUL, STATIONS, DROP, at, bodyAge, bodyAt, stock, tugAge, tugAt, CARRIERS, CHUTE, CHUTES, CROSS, DOORS, FEED, INDUCT, LAP, LOOP, LOOPS, PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS,
   carrierAt, doorZ, feedLengths, life, loopAt, parcel, place, spot,
 } from '../sorter/src/hub/flow.ts';
 
@@ -56,7 +56,9 @@ test('a box never jumps while it shows', () => {
     place(p, p.start - AHEAD, a);
     for (let t = -AHEAD + step; t < p.ride + AFTER; t += step) {
       place(p, p.start + t, b);
-      if (a.shown && b.shown) assert.ok(far(a, b) < step * 2.2, `jump at ${t.toFixed(2)}`);
+      // A box that falls into a trench is faster than a belt.
+      const limit = b.y < CHUTE.low - 0.6 ? 4 : 2.2;
+      if (a.shown && b.shown) assert.ok(far(a, b) < step * limit, `jump at ${t.toFixed(2)}`);
       Object.assign(a, b);
     }
   }
@@ -165,5 +167,35 @@ test('a cage holds the boxes that came down its chute', () => {
       }
       assert.equal(stock(s, b, run), count);
     }
+  }
+});
+
+test('a dropped box lands on the belt and leaves under the floor', () => {
+  const hauled = all.filter(p => p.chute >= 0 && CHUTES[p.l][p.chute].drop);
+  assert.ok(Math.abs(hauled.length / all.length - HAUL) < 0.05);
+  for (const p of hauled.filter((_, i) => i % 7 === 0)) {
+    const landed = p.start + p.ride + CROSS + SLIDE / SLIDE_SPEED + TAKE.fall;
+    const s = place(p, landed, spot());
+    assert.ok(Math.abs(s.y - TAKE.y) < 1e-6 && Math.abs(s.x - SLOT.x(p.l)) < 1e-6);
+    // It shows as long as the slot is open above it.
+    const open = s.z - SLOT.end;
+    assert.equal(place(p, landed + open - 0.1, spot()).shown, true);
+    assert.equal(place(p, landed + open + 1.1, spot()).shown, false);
+  }
+});
+
+test('no cage stands at a drop chute', () => {
+  assert.equal(DROPS.length, TAKE.count);
+  assert.ok(STATIONS.every(s => !CHUTES[s.l][s.k].drop));
+});
+
+test('every cage stands on whole floor, clear of the trench and its rail', () => {
+  const half = 0.54;
+  for (const s of STATIONS) {
+    const x = SLOT.x(s.l), z0 = SLOT.end - TAKE.cover, z1 = SLOT.top + 0.1;
+    const overZ = s.z + half > z0 && s.z - half < z1;
+    assert.ok(!(overZ && Math.abs(s.x - x) < TAKE.half + half), `loop ${s.l} chute ${s.k} hangs over the trench`);
+    // The lanes beside the rail stay wide enough for a cage.
+    for (const lane of [s.l1, s.l2]) assert.ok(Math.abs(lane - x) > TAKE.half + 0.08 + half, 'a lane touches the rail');
   }
 });

@@ -37,19 +37,35 @@ export function loopAt(l: number, d: number, out: Spot): Spot {
 
 // Chutes stand along both straights, on both sides of the track.
 export const CHUTE = { gap: 2.4, edge: 0.5, run: 3, low: 1.3, first: 30, clear: 4 };
-export interface Chute { d: number, out: 1 | -1, x: number, z: number, along: 1 | -1 }
+// Line-haul chutes: a row on the right straight that drops into a trench.
+// The belt there runs with the carriers, so each box keeps its carrier's gap.
+export const TAKE = { from: 150, count: 10, off: 0.45, half: 0.65, y: -1.5, deep: 2, fall: 1.6, tail: 1.2, cover: 0.6 };
+// This share of boxes goes to line haul.
+export const HAUL = 0.22;
+export interface Chute { d: number, out: 1 | -1, x: number, z: number, along: 1 | -1, drop: boolean }
 function chutesOf(l: number): Chute[] {
   const list: Chute[] = [], at = spot();
   const spans = [[CHUTE.first, STRAIGHT - CHUTE.clear], [STRAIGHT + ARC + CHUTE.clear, 2 * STRAIGHT + ARC - CHUTE.clear]];
   spans.forEach(([from, to], side) => {
     for (let d = from; d <= to; d += CHUTE.gap) for (const out of [1, -1] as const) {
       loopAt(l, d, at);
-      list.push({ d, out, x: at.x, z: at.z, along: side ? 1 : -1 });
+      const drop = !side && out > 0 && d > TAKE.from - 0.01 && d < TAKE.from + TAKE.count * CHUTE.gap - 0.01;
+      list.push({ d, out, x: at.x, z: at.z, along: side ? 1 : -1, drop });
     }
   });
   return list;
 }
 export const CHUTES = LOOPS.map((_, l) => chutesOf(l));
+// The drop chutes of a loop, by index. Each loop has the same ones.
+export const DROPS = CHUTES[0].flatMap((c, k) => c.drop ? [k] : []);
+// The open slot over each trench: its middle line and its two ends.
+export const SLOT = {
+  x: (l: number) => LOOPS[l] + LOOP.r + CHUTE.edge + CHUTE.run + TAKE.off,
+  top: LOOP.near - TAKE.from + 0.8,
+  end: LOOP.near - TAKE.from - (TAKE.count - 1) * CHUTE.gap - TAKE.tail,
+};
+// A box hides here, under the cover plate.
+export const TAKE_HIDE = SLOT.end - 1;
 
 // Two induction lines feed each loop, one after the other.
 export const INDUCT = { d: [8, 22], off: 3.5, lean: Math.PI / 6 };
@@ -99,7 +115,8 @@ export const LAND = 0.6;
 export const REST = 0;
 // The metres from the chute's mouth to rest in the cage.
 export const DROP = CROSS + SLIDE / SLIDE_SPEED + LAND;
-export const AFTER = DROP + REST;
+// The longest time a box shows after its chute's mouth.
+export const AFTER = Math.max(DROP + REST, CROSS + SLIDE / SLIDE_SPEED + TAKE.fall + TAKE.count * CHUTE.gap + TAKE.tail + 2);
 
 export interface Parcel {
   l: number, c: number, turn: number,
@@ -110,7 +127,9 @@ export interface Parcel {
 }
 export function parcel(l: number, c: number, turn: number): Parcel {
   const line = c & 1, list = CHUTES[l];
-  const chute = hash(l + 1, c, turn + 3) < EMPTY ? -1 : Math.floor(hash(c, turn + 5, l + 2) * list.length);
+  const pick = hash(c, turn + 5, l + 2);
+  const chute = hash(l + 1, c, turn + 3) < EMPTY ? -1
+    : hash(turn + 13, c, l + 6) < HAUL ? DROPS[Math.floor(pick * DROPS.length)] : Math.floor(pick * list.length);
   const door = l + 3 * Math.floor(hash(turn + 9, l + 4, c) * (DOORS / 3));
   const start = INDUCT.d[line] - c * PITCH + turn * LAP;
   const ride = chute < 0 ? 0 : list[chute].d - INDUCT.d[line];
@@ -172,7 +191,17 @@ function leave(p: Parcel, u: number, out: Spot): Spot {
   out.x = c.x + c.out * (CHUTE.edge + CHUTE.run * f);
   out.y = LOOP.y - (LOOP.y - CHUTE.low) * f;
   if (f < 1) return out;
-  const w = u - CROSS - SLIDE / SLIDE_SPEED, g = Math.min(1, w / LAND);
+  const w = u - CROSS - SLIDE / SLIDE_SPEED;
+  if (c.drop) {
+    // The box falls to the belt, then rides it under the floor.
+    const g = Math.min(1, w / TAKE.fall);
+    out.x += c.out * TAKE.off * (1 - (1 - g) * (1 - g));
+    out.y -= (CHUTE.low - TAKE.y) * g * g;
+    out.z += c.along * Math.max(0, w - TAKE.fall);
+    if (c.along * (out.z - TAKE_HIDE) > 0) out.shown = false;
+    return out;
+  }
+  const g = Math.min(1, w / LAND);
   out.x += c.out * 0.6 * g;
   out.y -= 0.5 * g * g;
   if (w > LAND + REST) out.shown = false;
@@ -231,6 +260,8 @@ function stations(): Station[] {
   }
   const list: Station[] = [];
   CHUTES.forEach((chutes, l) => chutes.forEach((c, k) => {
+    // A drop chute has no cage.
+    if (c.drop) return;
     const x = c.x + c.out * (CHUTE.edge + CHUTE.run + CAGE_OFF), z = c.z;
     const aisle = c.out > 0 ? Math.min(...AISLES.filter(a => a > x)) : Math.max(...AISLES.filter(a => a < x));
     const l1 = aisle - LANE, l2 = aisle + LANE, dI = Math.abs(l1 - x), dO = Math.abs(l2 - x);

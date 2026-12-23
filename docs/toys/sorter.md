@@ -168,7 +168,7 @@ None.
 ## The hub (`?flow`)
 
 The new hall, in work (bean `stimming-by1h`; Tom, 2026-12-23: 'go fucking ham and ensure all maekse ense'). It becomes the default only on Tom's yes.
-Each box has a source, a route and an end. Now the docks, the induction, the cages and the tuggers are built; the rest is a grey blockout.
+Each box has a source, a route and an end. Now the docks, the induction, the cages, the tuggers and the drops are built; the rest is a grey blockout.
 
 Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become real drops onto a takeaway belt; routing codes plus one small muted colour band.
 
@@ -178,7 +178,8 @@ Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become r
 | Collectors | Three stepped belts in steel beds, an incline each, a transfer to each loop | Built, plain materials |
 | Induction | One supply belt a loop, with a platform and a stair; a scan tunnel with cameras, lamps and a red scan line that lights each box; two angled lines of three short belts | Built, plain materials |
 | Loop sorters | Three loops, 644 carriers each; a carrier has a cross belt, two rollers and a link, and holds one box at most | Carriers built; track is blockout |
-| Chutes and cages | 466 chutes a loop, each a slide with cheeks. A cage shows one box for each parcel that lands in it. | Built, plain materials |
+| Chutes and cages | 466 chutes a loop, each a slide with cheeks. 456 end in a cage. A cage shows one box for each parcel that lands in it. | Built, plain materials |
+| Line-haul drops | Ten chutes a loop drop into a trench. A takeaway belt carries the boxes under the floor. About 22% of boxes go here. | Built, plain materials |
 | Tuggers and staging | A tugger brings an empty cage from the row of empties, swaps it in a quiet gap of the chute, and parks the full cage in the staging grid on the right. | Built, plain materials |
 | Tuggers, real drops, van lane | | Not built |
 
@@ -194,11 +195,12 @@ Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become r
 | `src/hub/parcels.ts` | GPU boxes and carriers |
 | `src/hub/track.ts` | Floor and paint, tracks, chutes, the row of empties |
 | `src/hub/cages.ts` | GPU cages, their stock and the tuggers |
+| `src/hub/drops.ts` | Trenches, takeaway belts, rails |
 | `src/hub/induct.ts` | Transfer, supply belt, scan tunnel, angled belts, platform |
 | `src/hub/docks.ts` | Wall openings, trailers, doors, booms, collectors, inclines |
 | `src/hub/build.ts` | Scene and lights |
 | `src/hub/day.ts` | Time of day and shadows |
-| `src/hub/cuts.ts` | Nine views; keys 1 to 9 |
+| `src/hub/cuts.ts` | Ten views; keys 1 to 9 hold the first nine |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
 
 ## The station (`?station`)

@@ -7,7 +7,7 @@ import { BOX } from '../hall/parts.ts';
 import { setLong } from './cages.ts';
 import {
   AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAND, LAP, LOOP, LOOPS,
-  PERIOD, PITCH, REST, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TURNS, doorZ, hash, parcel,
+  PERIOD, PITCH, REST, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, doorZ, hash, parcel,
 } from './flow.ts';
 
 // A box, before its own scale.
@@ -75,19 +75,29 @@ void parcelPath() {
   } else if (t <= ride) {
     pAt = loopAt(cx, dA + t, yaw);
   } else {
-    float u = t - ride, dk = dA + ride, none;
+    float u = t - ride, dk = dA + ride, none, side = sign(aOut.x);
     float along = dk < ${n(STRAIGHT)} ? -1.0 : 1.0;
     vec3 c = loopAt(cx, dk, none);
     float k = min(1.0, u / ${n(CROSS)});
-    pAt = vec3(c.x + aOut.x * ${n(CHUTE.edge)} * k, Y, c.z + along * ${n(CARRY)} * (1.0 - (1.0 - k) * (1.0 - k)));
+    pAt = vec3(c.x + side * ${n(CHUTE.edge)} * k, Y, c.z + along * ${n(CARRY)} * (1.0 - (1.0 - k) * (1.0 - k)));
     if (u > ${n(CROSS)}) {
       float f = min(1.0, (u - ${n(CROSS)}) * ${n(SLIDE_SPEED / SLIDE)});
-      pAt.x = c.x + aOut.x * (${n(CHUTE.edge)} + ${n(CHUTE.run)} * f);
+      pAt.x = c.x + side * (${n(CHUTE.edge)} + ${n(CHUTE.run)} * f);
       pAt.y = Y - ${n(LOOP.y - CHUTE.low)} * f;
-      float w = u - ${n(CROSS + SLIDE / SLIDE_SPEED)}, g = clamp(w / ${n(LAND)}, 0.0, 1.0);
-      pAt.x += aOut.x * 0.6 * g;
-      pAt.y -= 0.5 * g * g;
-      if (w > ${n(LAND + REST)}) shown = false;
+      float w = u - ${n(CROSS + SLIDE / SLIDE_SPEED)};
+      if (abs(aOut.x) > 1.5) {
+        // A drop chute: fall to the belt, then ride it.
+        float g = clamp(w / ${n(TAKE.fall)}, 0.0, 1.0);
+        pAt.x += side * ${n(TAKE.off)} * (1.0 - (1.0 - g) * (1.0 - g));
+        pAt.y -= ${n(CHUTE.low - TAKE.y)} * g * g;
+        pAt.z += along * max(0.0, w - ${n(TAKE.fall)});
+        if (along * (pAt.z - ${n(TAKE_HIDE)}) > 0.0) shown = false;
+      } else {
+        float g = clamp(w / ${n(LAND)}, 0.0, 1.0);
+        pAt.x += side * 0.6 * g;
+        pAt.y -= 0.5 * g * g;
+        if (w > ${n(LAND + REST)}) shown = false;
+      }
     }
   }
   yaw += aOut.y * 0.5 - 0.25;
@@ -157,7 +167,8 @@ export function buildParcels(scene: Scene) {
       const p = parcel(l, c, turn), f = FEED[l];
       ride.push(cx, ((p.start % PERIOD) + PERIOD) % PERIOD, p.chute < 0 ? -1 : p.ride, LOOP.near - INDUCT.d[p.line]);
       feed.push(f.x, f.y, f.turn, doorZ(p.door));
-      out.push(p.chute < 0 ? 1 : CHUTES[l][p.chute].out, hash(c, l + 11, turn));
+      // Two marks a drop chute.
+      out.push(p.chute < 0 ? 1 : CHUTES[l][p.chute].out * (CHUTES[l][p.chute].drop ? 2 : 1), hash(c, l + 11, turn));
     }
   });
   const geo = BOX.clone().scale(SIZE.w, SIZE.h, SIZE.w);

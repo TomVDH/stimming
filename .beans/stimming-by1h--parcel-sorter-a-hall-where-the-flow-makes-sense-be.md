@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T09:21:52Z
-updated_at: 2026-12-23T10:00:21Z
+updated_at: 2026-12-23T10:14:27Z
 parent: stimming-e74b
 ---
 
@@ -22,7 +22,7 @@ Chain: inbound docks and booms, collectors, incline, transfer, scan and inductio
 - [x] 3 Inbound docks: doors, trailer backs, booms, collectors, inclines (built 2026-12-23; Tom's verdict is open)
 - [x] 4 Scan tunnels and induction; carriers with cross belts (built 2026-12-23; Tom's verdict is open)
 - [x] 5 Chutes, cages that fill, tuggers (built 2026-12-23; Tom's verdict is open)
-- [ ] 6 Real drops: floor openings, trench, takeaway belt
+- [x] 6 Real drops: floor openings, trench, takeaway belt (built 2026-12-23; Tom's verdict is open)
 - [ ] 7 Van lane: closed vans with the full cycle
 - [ ] 8 Parcels and codes: sizes, mailers, labels, code boards
 - [ ] 9 Materials and light: shared surfaces, lamps, bloom, Film, Dev rows (presets row needs Tom's yes)
