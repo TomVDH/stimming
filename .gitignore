@@ -153,6 +153,8 @@ shared/lens-fx.js
 /shared/gradelut.js
 /shared/grade-gl.js
 /shared/grade-tsl.js
+/shared/probegi.js
+/shared/probegi-fx.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

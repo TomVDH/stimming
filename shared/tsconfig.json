@@ -68,6 +68,8 @@
     "burnin.ts",
     "burnin-fx.ts",
     "burnin-tsl.ts",
+    "probegi.ts",
+    "probegi-fx.ts",
     "catalog/*.ts",
     "star/*.ts",
     "types/*.d.ts",

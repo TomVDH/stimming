@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T22:45:30Z
+updated_at: 2026-12-23T23:02:49Z
 parent: stimming-e74b
 ---
 
@@ -18,7 +18,7 @@ Fixes and bar
 
 Fidelity and lighting
 - [ ] Max lighting pass: the furniture takes the sun, the window glow and the bounce
-- [ ] Faux GI as a shared effect first: own bean stimming-w1lx, Tom's yes before shared/
+- [x] Faux GI as a shared effect first: own bean stimming-w1lx, Tom's yes before shared/
 
 New content
 - [x] Pews: two blocks of oak benches down the nave

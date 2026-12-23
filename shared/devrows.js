@@ -22,6 +22,7 @@ import { GLOW_FX } from './glow-fx.js';
 import { BOKEH_FX } from './bokeh-fx.js';
 import { GI_FX, SSR_FX } from './screenlight-fx.js';
 import { GOBO_FX } from './gobo-fx.js';
+import { PROBEGI_FX } from './probegi-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FIRE_FX } from './fire-fx.js';
@@ -116,6 +117,8 @@ export const DEV_ROWS = {
   clouddeck: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDDECK_FX)),
   operatorcam: /** @type {DevGroup} */ (/** @type {unknown} */ (OPERATOR_FX)),
   photon2d: /** @type {DevGroup} */ (/** @type {unknown} */ (PHOTON2D_FX)),
+  // Probe GI: bounced light in a still scene, raw WebGL2.
+  probegi: /** @type {DevGroup} */ (/** @type {unknown} */ (PROBEGI_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],

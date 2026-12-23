@@ -153,17 +153,19 @@ uniform sampler2D uLight;
 uniform vec3 uSun;
 uniform float uTexel;
 // lam: metres from the glass along the ray. Returns the colour that reaches p.
-vec3 sunAt(vec3 p, float bias, out float lam) {
+// foot: a wider blur, for light that a wide ray gathers.
+vec3 sunWide(vec3 p, float bias, float foot, out float lam) {
   lam = (ZG - p.z) / min(uSun.z, -1e-3);
   vec3 q = p + uSun * lam;
   vec2 uv = (q.xy - WC.xy) / (2.0 * W2) + 0.5;
   if (uSun.z > -0.02 || lam < 0.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(0.0);
   // The sun's disc and the glass's waves blur the patch by distance.
-  float lod = log2(max((lam * 0.0065 + 0.012) / uTexel, 1.0));
+  float lod = log2(max((lam * 0.0065 + 0.012 + foot) / uTexel, 1.0));
   vec3 c = textureLod(uLight, uv, lod).rgb;
   float dep = textureLod(uLight, uv, 0.0).a;
   return c * smoothstep(-bias, 0.0, dep - lam);
 }
+vec3 sunAt(vec3 p, float bias, out float lam) { return sunWide(p, bias, 0.0, lam); }
 `;
 
 /* ---------- glass: the rose, baked once ---------- */
@@ -425,6 +427,47 @@ void main() {
   o = vec4(g.rgb * clear, t);
 }`;
 
+/* ---------- bounced light: the nave for shared/probegi.ts ---------- */
+// The probes see the stone and the pews; the thin sconces stay out.
+export const GI_SCENE = `${SCENE}
+float giMap(vec3 p) { return mapNave(p); }
+vec3 giAlbedo(vec3 p, vec3 n) {
+  if (sdPews(p) < 0.03) return vec3(0.44, 0.29, 0.165);
+  if (p.y < 0.03) return vec3(0.31, 0.29, 0.255);
+  return vec3(0.46, 0.425, 0.355) * mix(0.68, 1.0, smoothstep(0.0, 1.6, p.y));
+}
+`;
+const WINDOW = /* glsl */`
+// The rose as a wide soft lamp.
+vec3 windowAt(vec3 p, vec3 n) {
+  vec3 wv = vec3(WC.xy, ZG) - p;
+  float wd = length(wv);
+  return uWin * RW * RW / (wd * wd + RW * RW) * max(dot(n, wv / wd), 0.0) * max(-wv.z / wd, 0.0);
+}
+`;
+export const GI_LIGHT = `
+${SCENE}
+uniform vec3 uSunC, uWin;
+${SUNLIGHT}
+${WINDOW}
+vec3 giLight(vec3 p, vec3 n, float foot) {
+  float lam;
+  return sunWide(p + n * 0.05, 0.2, foot, lam) * uSunC * max(dot(n, uSun), 0.0) + windowAt(p, n);
+}
+`;
+// The bounced light on the view, at half size. a: the depth, for the join at the edges.
+export const bounceFS = gi => `${HEAD}
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uG0, uG1;
+${CAMERA}
+${gi}
+void main() {
+  vec4 g0 = texture(uG0, vUv);
+  bool glass = texture(uG1, vUv).a < -0.5;
+  o = vec4(glass ? vec3(0.0) : giAt(uCam + rayDir(vUv) * g0.a, g0.xyz), g0.a);
+}`;
+
 /* ---------- candle light: one sconce into one channel ---------- */
 // The eye and the sconces hold still, so each sconce's light and shadow bakes once.
 // The shade pass then only scales the channels.
@@ -529,8 +572,9 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uG0, uG1, uGlass, uHaze;
 uniform sampler3D uNoise;
-uniform vec3 uSunC, uSky, uAmb, uWin, uBounceP, uBounceC;
+uniform vec3 uSunC, uSky, uAmb, uWin;
 uniform vec2 uHazeTexel;
+uniform sampler2D uBounce;
 uniform sampler2D uCandA, uCandB, uCandC;
 uniform vec4 uGlow[3];     // a glow for each sconce
 uniform vec3 uFlame;
@@ -538,6 +582,20 @@ uniform int uLamps;
 ${SCENE}
 ${CAMERA}
 ${SUNLIGHT}
+${WINDOW}
+// The half-size bounce joins at the stone's own edges: four samples, by depth and normal.
+vec3 bounceAt(vec3 n, float t) {
+  vec2 size = vec2(textureSize(uBounce, 0)), q = vUv * size - 0.5, i = floor(q), f = q - i;
+  vec4 s = vec4(0.0);
+  for (int k = 0; k < 4; k++) {
+    vec2 c = vec2(k & 1, k >> 1), uv = (i + c + 0.5) / size;
+    vec4 b = texture(uBounce, uv);
+    vec2 w = mix(1.0 - f, f, c);
+    float near = exp(-abs(b.a - t) * 40.0 / t) * pow(max(dot(n, texture(uG0, uv).xyz), 0.0), 8.0);
+    s += vec4(b.rgb, 1.0) * (w.x * w.y * near + 1e-5);
+  }
+  return s.rgb / s.a;
+}
 // The sky and the sun behind one point of the glass.
 vec3 backlight(vec2 xy, vec3 rd) {
   vec2 off = uSun.xy / max(-uSun.z, 0.05);
@@ -569,14 +627,8 @@ void main() {
     // Fill from the high windows: cool, from above.
     // The high windows light the upper stone more than the floor.
     vec3 fill = uAmb * ao * (0.55 + 0.45 * n.y) * mix(0.75, 1.5, smoothstep(2.0, 18.0, p.y));
-    // The rose as a wide soft lamp.
-    vec3 wv = vec3(WC.xy, ZG) - p;
-    float wd = length(wv);
-    vec3 win = uWin * RW * RW / (wd * wd + RW * RW) * max(dot(n, wv / wd), 0.0) * max(-wv.z / wd, 0.0) * mix(0.35, 1.0, ao);
-    // The bright patch throws its colour back up.
-    vec3 bv = uBounceP - p;
-    float bd = length(bv);
-    vec3 bounce = uBounceC / (bd * bd + 10.0) * max(0.25 + 0.75 * dot(n, bv / bd), 0.0) * ao;
+    vec3 win = windowAt(p, n) * mix(0.35, 1.0, ao);
+    vec3 bounce = bounceAt(n, t) * ao;
     vec3 candle = vec3(0.0);
     if (uLamps > 0) {
       float e = dot(texture(uCandA, vUv), uGlow[0]) + dot(texture(uCandB, vUv), uGlow[1]) + dot(texture(uCandC, vUv), uGlow[2]);

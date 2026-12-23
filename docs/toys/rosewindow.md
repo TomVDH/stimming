@@ -33,8 +33,8 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 | `main.js` | The hour, the light at each hour, the view change, pointer and keys, Bar v3 spec, frame loop |
 | `candles.js` | The 12 sconces: which ones burn, their fade and their flicker |
 | `views.js` | The three views, and the camera that each gives at a stage's shape |
-| `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, the candle light, haze, shade, motes, flames, bloom, grade |
-| `shaders.js` | The nave's distance field and the nine programs |
+| `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, the bounced light, the candle light, haze, shade, motes, flames, bloom, grade |
+| `shaders.js` | The nave's distance field, the toy's ten programs, and the scene and light that the shared probes read |
 | `sound.js` | Web Audio: the room, the rim tone, pings, the bell, the dust |
 
 - 3D, raw WebGL2. Three views (Tom's ask, bean `stimming-qnvc`):
@@ -44,6 +44,7 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 - A tall stage gets its own eye and aim in each view.
 - A view change is a cut: the picture dips to dark for a quarter second. Reduced motion cuts at once.
 - Dev (`?dev`) has the camera rows Side, Height, Depth, Pitch, Yaw and Width. They are offsets from the view; a new view sets them to zero.
+  - It also has the Probe GI rows. The toy's numbers are in `shared/fx-presets.js`.
 - Pews (Tom's ask, bean `stimming-z5wo`): two blocks of oak benches, 11 rows each, with an aisle between them.
   - They are part of the distance field in `shaders.js` (`sdPews`), so they take the scene's light and cast its shadows.
   - The first row stands 13 m from the rose wall. The floor before it stays open, so the noon patch shows whole from the gallery.
@@ -57,6 +58,13 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
   - The sconces cast no shadow in this light, because their own iron would hide the flames.
   - The haze glows round each sconce: the exact sum along the ray, with no steps.
   - The flames are small upright cards that test their depth against the G-buffer. No sound comes with them.
+- Bounced light (Tom's ask, beans `stimming-w1lx` and `stimming-9hqe`): `shared/probegi.ts`, a grid of 11 x 9 x 17 probes in the nave, the aisles and the vault.
+  - The coloured patches light the stone and the pews near them. The candles warm the aisles and the vault.
+  - The probes see the stone and the pews (`mapNave`), not the sconces. The sconces take the light.
+  - The view reads the probes once, at half size, and joins them at the stone's edges by depth and normal.
+  - Intensity is 2: twice the true bounce, so the patches read on the dark stone. The candles' share is halved, so theirs is true.
+  - It follows the candles' levels, not their flicker.
+  - It runs when the sun moves or a candle fades: about 2 ms of GPU time on a Mac at 1883 x 1168. A still sun costs nothing.
 - The camera holds still in each view. The stone is ray-marched once per view and size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
 - The glass bakes once into a 1024 map with mips: a quatrefoil centre, 12 inner lancets, 24 outer lancets, roundels, iron bars, a Voronoi net of leads with painted matting and figure strokes.
 - The light map (512, mips) runs when the sun moves. Each texel is a point on the glass: the glass colour, times the outer reveal's clip and the 25 cm tracery's slanted shadow, and the depth along the sun's ray to the first stone.

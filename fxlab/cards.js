@@ -33,7 +33,7 @@
 // A knob is the module's, or the lab's when lab lists it.
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
-import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
+import { BOKEH_FIGS, GLOW_FIGS, PROBEGI_FIGS } from './lightfigs.js';
 import { CRT_FIGS, GLASS_FIGS, NOISE_FIGS, OPAL_FIGS, PHOTON_FIGS, PROBE_FIGS } from './glassfigs.js';
 import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS } from './matterfigs.js';
 import { SEA_STATES, WATER_FIGS, seaHeight, seaName, swellRange } from './seafigs.js';
@@ -57,6 +57,7 @@ import { BOKEH_FX } from '../shared/bokeh-fx.js';
 import { BURNIN_FX } from '../shared/burnin-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
+import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
@@ -497,6 +498,16 @@ export const BENCH = {
     fmt: { hour: clockOf }, units: { fps: [1, ' fps', 0], tint: [100, ' %', 0], reach: [100, ' %', 0], pool: [100, ' %', 0], through: [100, ' %', 0] },
     ...fromFront(BURNIN_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]], { hour: 'The time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.' }),
     names: { view: ALBEDO_VIEWS, plane: PLANES } },
+  // Bounced light from a grid of probes, on its own WebGL2 canvas.
+  probegi: { name: 'Probe GI', file: 'probegi.js',
+    family: 'light', scene: 'Plaster room', sheet: true, load: () => import('./probegibench.js'), dragsKnobs: true, off: { gain: 0 }, figs: PROBEGI_FIGS,
+    callLabel: 'Output', calls: [['lit', 'Lit'], ['gi', 'GI only'], ['probes', 'Probes']],
+    callTips: { lit: 'Direct and bounced light on the room.', gi: 'The bounced light alone, on white.', probes: 'Each probe as a ball in the light it holds.' },
+    units: { bias: [1, ' m', 2], vis: [100, ' %', 0], yaw: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0] },
+    ...fromFront(PROBEGI_FX, [['yaw', 'Yaw', -40, 40, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 80], ['sunEl', 'Sun elevation', 20, 90, 1, 50], ['sunK', 'Sun', 0, 24, 0.1, 7], ['lampK', 'Lamp', 0, 6, 0.01, 0]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', sunAz: 'The compass direction of the sun over the skylight.', sunEl: 'The height of the sun.',
+      sunK: 'The strength of the sun.', lampK: 'A small lamp behind the partition.',
+    }) },
   // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
   // The two halves run together, as in a toy: each has its own model.
   screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',

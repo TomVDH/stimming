@@ -1,7 +1,7 @@
 // FX lab's figures for Glow and Bokeh, drawn from the modules' own maths. The kit is in figs.js.
 import { bokehBlade, bokehBlur } from '../shared/bokeh-fx.js';
 import { glowBright, glowWeights } from '../shared/glow.js';
-import { many, n1, path, plot, text } from './figs.js';
+import { dot, many, n1, path, plot, text } from './figs.js';
 
 const bright = {
   name: 'Bright pass', tip: 'The light that enters the bloom, against the light of the pixel. The thin line is all of it.',
@@ -33,4 +33,13 @@ const focus = {
   },
 };
 export const GLOW_FIGS = { Bloom: [mips], 'Bright pass': [bright] };
+// White plaster gives back 70 % of the light that lands on it.
+const depth = {
+  name: 'Bounces', tip: 'The bounced light in a white room after each bounce. The thin line is every bounce.',
+  draw: v => {
+    const at = n => (0.7 - 0.7 ** (n + 1)) / 0.3, all = at(60), p = plot(1, 4, 0, all, [[1, '1'], [2, '2'], [3, '3'], [4, '4 bounces']], [[0, '0'], [all, '100 %']]);
+    return [p.grid + p.line(() => all, 'thin') + p.line(at, 'line') + dot(p.X(v.bounces), p.Y(at(v.bounces))), `${Math.round(at(v.bounces) / all * 100)} % at ${v.bounces}`];
+  },
+};
+export const PROBEGI_FIGS = { Light: [depth] };
 export const BOKEH_FIGS = { 'Depth of field': [focus], Disc: [disc] };

@@ -1,10 +1,12 @@
-// Rose window renderer: raw WebGL2, nine small programs, then bloom.
+// Rose window renderer: raw WebGL2, ten small programs, the shared bounced light, then bloom.
 // On demand, per view and size: the light of each burning sconce.
 // Once: the glass bake. Per view and size: the G-buffer. Per sun move: the light map.
+// Per light change: the bounced light, from the shared probes.
 // Each frame: haze at half size, shade, motes, bloom, grade.
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
-import { GLASS_FS, GBUF_FS, LIGHT_FS, CANDLE_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FLAME_VS, FLAME_FS, FINAL_FS } from './shaders.js';
+import { makeProbeGI } from '../shared/probegi.js';
+import { GLASS_FS, GBUF_FS, LIGHT_FS, GI_SCENE, GI_LIGHT, bounceFS, CANDLE_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FLAME_VS, FLAME_FS, FINAL_FS } from './shaders.js';
 import { SCONCES, flameAt } from './candles.js';
 
 const GLASS_N = 1024, LIGHT_N = 512, NOISE_N = 32;
@@ -12,6 +14,8 @@ const GLASS_N = 1024, LIGHT_N = 512, NOISE_N = 32;
 const LIGHT_TEXEL = 2 * 4.59 / LIGHT_N;
 // Candle light in linear RGB: about 1900 K, times its strength.
 const FLAME = [1.0, 0.44, 0.13].map(c => c * 0.9);
+// The preset doubles the sun's bounce; this half keeps the candles' bounce true.
+const FLAME_BOUNCE = FLAME.map(c => c * 0.5);
 
 // Tileable value noise, two octaves, in a 32-cube.
 function noiseCube() {
@@ -53,18 +57,26 @@ function gTarget(gl, w, h) {
 }
 function freeG(gl, g) { if (!g) return; g.tex.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(g.fb); }
 
-export async function makeRenderer(gl) {
+// giValues: the Probe GI numbers, from the presets and the Dev sheet.
+export async function makeRenderer(gl, giValues) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
+  // The probes fill the nave and both aisles, up to the vault.
+  const gi = makeProbeGI(gl, {
+    lo: [-13, 0.6, 0.4], hi: [13, 24.6, 43.6], count: [11, 9, 17],
+    scene: GI_SCENE, light: GI_LIGHT, lamps: Array.from({ length: SCONCES }, (_, i) => flameAt(i)), values: giValues,
+  });
   const P = await linked(gl, {
     glass: program(gl, TRI_VS, GLASS_FS),
     gbuf: program(gl, TRI_VS, GBUF_FS),
     light: program(gl, TRI_VS, LIGHT_FS),
+    bounce: program(gl, TRI_VS, bounceFS(gi.glsl)),
     candle: program(gl, TRI_VS, CANDLE_FS),
     haze: program(gl, TRI_VS, HAZE_FS),
     shade: program(gl, TRI_VS, SHADE_FS),
     mote: program(gl, MOTE_VS, MOTE_FS),
     flame: program(gl, FLAME_VS, FLAME_FS),
     final: program(gl, TRI_VS, FINAL_FS),
+    ...gi.programs,
   });
   const empty = gl.createVertexArray();
   const bloom = bloomChain(gl, { max: 6 });
@@ -91,7 +103,10 @@ export async function makeRenderer(gl) {
   gl.generateMipmap(gl.TEXTURE_2D);
   const light = target(gl, LIGHT_N, LIGHT_N, { mips: true });
 
-  let W = 0, H = 0, cam = null, G = null, hdr = null, haze = null;
+  let W = 0, H = 0, cam = null, G = null, hdr = null, haze = null, half = null;
+  // The probes light again on a light change; the view reads them again then, or after a cut.
+  let lightStale = true, viewStale = true;
+  const seen = new Float32Array(SCONCES);
   const camU = (prog) => {
     gl.uniform3fv(prog.u.uCam, cam.pos);
     gl.uniform3fv(prog.u.uR, cam.R);
@@ -151,10 +166,12 @@ export async function makeRenderer(gl) {
   function resize(w, h, c) {
     W = Math.max(2, w); H = Math.max(2, h); cam = c;
     gl.canvas.width = W; gl.canvas.height = H;
-    freeG(gl, G); free(gl, hdr); free(gl, haze); dropCandles();
+    freeG(gl, G); free(gl, hdr); free(gl, haze); free(gl, half); dropCandles();
     G = gTarget(gl, W, H);
     hdr = target(gl, W, H);
     haze = target(gl, Math.max(1, W >> 1), Math.max(1, H >> 1));
+    half = target(gl, haze.w, haze.h);
+    viewStale = true;
     const g = P.gbuf;
     gl.useProgram(g.p);
     camU(g);
@@ -173,6 +190,7 @@ export async function makeRenderer(gl) {
     gl.useProgram(l.p);
     gl.uniform1i(l.u.uZero, 0);
     gl.uniform3fv(l.u.uSun, sun);
+    lightStale = true;
     bind(gl, l, 'uGlass', 0, glass);
     gl.disable(gl.BLEND);
     tri(gl, light, empty);
@@ -186,12 +204,43 @@ export async function makeRenderer(gl) {
     bind(gl, prog, 'uLight', unit, light);
   };
 
+  // The bounce follows the candles' levels, not their flicker, so a steady room costs nothing.
+  function bounce(s) {
+    const { level } = s.candles;
+    if (level.some((k, i) => k !== seen[i])) { seen.set(level); lightStale = true; }
+    if (lightStale) {
+      gi.light(prog => {
+        sunU(prog, s, 6);
+        gl.uniform3fv(prog.u.uSunC, s.sunC);
+        gl.uniform3fv(prog.u.uWin, s.win);
+      }, { level, color: FLAME_BOUNCE });
+      lightStale = false;
+      viewStale = true;
+    }
+    if (!viewStale) return;
+    viewStale = false;
+    const b = P.bounce;
+    gl.useProgram(b.p);
+    camU(b);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
+    gl.uniform1i(b.u.uG0, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, G.tex[1]);
+    gl.uniform1i(b.u.uG1, 1);
+    gi.bind(b, 2);
+    tri(gl, half, empty);
+  }
+  function tuneGI(key, v) { gi.values[key] = v; lightStale = true; }
+
   function frame(s) {
     if (!hdr) return;
     gl.disable(gl.BLEND);
     gl.bindVertexArray(empty);
     const burning = packLamps(s.candles);
     if (burning) bakeCandles(s.candles.level);
+    bounce(s);
+    gl.bindVertexArray(empty);
 
     // Haze, at half size.
     const z = P.haze;
@@ -233,8 +282,7 @@ export async function makeRenderer(gl) {
     gl.uniform3fv(h.u.uSky, s.sky);
     gl.uniform3fv(h.u.uAmb, s.amb);
     gl.uniform3fv(h.u.uWin, s.win);
-    gl.uniform3fv(h.u.uBounceP, s.bounceP);
-    gl.uniform3fv(h.u.uBounceC, s.bounceC);
+    bind(gl, h, 'uBounce', 9, half);
     gl.uniform2f(h.u.uHazeTexel, 1 / haze.w, 1 / haze.h);
     ['uCandA', 'uCandB', 'uCandC'].forEach((name, i) => bind(gl, h, name, 6 + i, cand?.[i] ?? dark));
     gl.uniform4fv(h.u.uGlow, s.candles.glow);
@@ -297,5 +345,5 @@ export async function makeRenderer(gl) {
     tri(gl, null, empty);
   }
 
-  return { resize, relight, frame, depthAt };
+  return { resize, relight, frame, depthAt, tuneGI };
 }

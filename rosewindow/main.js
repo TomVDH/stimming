@@ -5,6 +5,8 @@ import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
 import { dayAt, localHour } from '../shared/daytime.js';
+import { fxValues, fxRows } from '../shared/fxrows.js';
+import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { makeRenderer } from './render.js';
 import { makeSound } from './sound.js';
 import { VIEWS, REST, viewOf, makeCam } from './views.js';
@@ -27,8 +29,6 @@ const AVG_T = [0.15, 0.075, 0.25];
 // The fill the rose throws is softer in hue: its pale and gold panes spread widest.
 const FILL_T = [0.16, 0.12, 0.19];
 const SUN_UP = [6.6, 18.2];
-// Window centre and glass plane, as in shaders.js.
-const WCY = 11.2, ZG = -0.55;
 
 // daytime.js swings the sun 69 degrees each way; the toy narrows it.
 // A narrow swing keeps the light in the nave, as under a winter sun.
@@ -51,17 +51,7 @@ function lightAt(hour) {
   const amb = d.ambient.map((z, i) => (z * 0.01 + [0.02, 0.018, 0.0148][i]) * Math.pow(d.day, 1.3) + 0.0006);
   const cosi = Math.max(0, -sun[2]);
   const win = FILL_T.map((t, i) => t * (sky[i] + sunC[i] * 0.1 * cosi) * 0.14);
-  // Where the bright patch lands, for its coloured bounce.
-  let bounceP = [0, 0.4, 8], bounceC = [0, 0, 0];
-  if (sun[1] > 0.02 && sun[2] < -0.02) {
-    const dir = sun.map(v => -v);
-    let t = WCY / -dir[1];
-    if (Math.abs(dir[0] * t) > 5.8) t = 5.8 / Math.abs(dir[0]);
-    t = Math.min(t, 38 / dir[2]);
-    bounceP = [dir[0] * t, WCY + dir[1] * t + 0.3, ZG + dir[2] * t];
-    bounceC = FILL_T.map((a, i) => a * sunC[i] * cosi * 1.4);
-  }
-  return { sun, sunC, sky, amb, win, bounceP, bounceC, day: d.day };
+  return { sun, sunC, sky, amb, win, day: d.day };
 }
 
 /* ---------- state ---------- */
@@ -81,6 +71,8 @@ let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, frozen = false,
 let qaOver = {};
 
 const candles = makeCandles();
+// The bounced light's numbers: the module's, then the toy's preset, then the Dev sheet.
+const giValues = fxValues(PROBEGI_FX, ID);
 
 /* ---------- bar ---------- */
 const CANDLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2c1.5 1.7 2 2.6 2 3.6a2 2 0 0 1-4 0c0-1 .5-1.9 2-3.6z"/><path d="M5.7 8.6h4.6v5.9H5.7z"/></svg>';
@@ -108,6 +100,7 @@ const ui = initPage({ id: ID, bar: {
     camRow('x', 'Side (m)', -6, 6, 0.05), camRow('y', 'Height (m)', -8, 8, 0.05), camRow('z', 'Depth (m)', -20, 7, 0.1),
     camRow('pitch', 'Pitch', -30, 30, 0.5), camRow('yaw', 'Yaw', -60, 60, 0.5), camRow('width', 'Width', 0.5, 1.8, 0.01),
     { type: 'button', id: 'cam-reset', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => { restCam(); resize(true); poke(); } },
+    ...fxRows(PROBEGI_FX, giValues, (key, v) => { R?.tuneGI(key, v); poke(); }),
   ],
   quality: true,
   keys: [['drag', 'move the sun'], ['click', 'light a sconce, or stir the dust'], ['arrows', 'quarter hour']],
@@ -424,7 +417,7 @@ if (QA) globalThis.__rose = {
 async function setup() {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
-  R = await makeRenderer(gl);
+  R = await makeRenderer(gl, giValues);
   sizeKey = '';
 }
 onContextLoss(canvas, {
