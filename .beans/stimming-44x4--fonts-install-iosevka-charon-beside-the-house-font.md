@@ -11,4 +11,5 @@ Tom, 2026-12-23: "do we hae iosevka charon at disposal? can we implement in proj
 
 - [x] Self-host 300, 400, 500 and 700 in `shared/fonts/`, with the licence
 - [x] Name it in `fonts.css`, `CREDITS.md`, the credits page, `shared/AGENTS.md`, `docs/standards/code.md`, `DESIGN.md`
-- [ ] Tom decides where it is used. No page uses it now.
+- [x] Gas giant dive's intro uses it (Tom, 2026-12-23)
+- [ ] Tom decides where else.

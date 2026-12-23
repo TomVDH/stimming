@@ -6,30 +6,27 @@ export interface Words {
   // The shot's id in CUTS, and the second in it when the string starts.
   cut: string; from: number;
   lines: string[];
-  // A CSS weight and family, both from shared/fonts.
-  face: string;
-  // Letter height as a share of the frame, and tracking in em.
-  size: number; track: number;
   // The first line's left end in half frames, wide and narrow.
   at: [number, number]; slim: [number, number];
 }
-const SANS = '"B612"', SLAB = '"Iosevka Term Slab"';
+// Every line and year: one face from shared/fonts, in capitals, at one size. The size is a share of the frame, the tracking is in em.
+const WEIGHT = 500, FACE = '"Iosevka Charon"', SIZE = 0.04, TRACK = 0.08;
 /** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
-  { cut: 'far', from: 0, lines: ['The ship leaves its cargo', 'and turns for home.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'far', from: 5.8, lines: ['The cargo is asleep.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'print', from: 0, lines: ['A star kept wobbling.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'chip', from: 0, lines: ['Worlds dim their star.', 'This one made it brighter.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'dot', from: 0, lines: ['A signal came with the light.', 'We thought it was the star.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.5], slim: [-0.8, -0.6] },
-  { cut: 'dot', from: 6.6, lines: ['It was the planet.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.5], slim: [-0.8, -0.6] },
-  { cut: 'violet', from: 0, lines: ['We sent probes', 'after probes.'], face: `400 ${SLAB}`, size: 0.046, track: 0.04, at: [0.15, 0.23], slim: [-0.8, -0.36] },
-  { cut: 'azure', from: 0, lines: ['We found an azure eye,', 'and under it a violent,', 'violet underbelly.'], face: `500 ${SLAB}`, size: 0.046, track: 0.02, at: [0.16, 0.3], slim: [-0.8, -0.38] },
-  { cut: 'voyage', from: 0, lines: ['But the eye would close.'], face: `400 ${SANS}`, size: 0.046, track: 0.03, at: [-0.62, -0.4], slim: [-0.8, -0.44] },
-  { cut: 'voyage', from: 4.8, lines: ['Years and years.', 'Probes and probes.', 'Aeons.'], face: `400 ${SANS}`, size: 0.046, track: 0.03, at: [-0.62, -0.4], slim: [-0.8, -0.44] },
-  { cut: 'rim', from: 0, lines: ['And now we have made it.'], face: `400 ${SANS}`, size: 0.04, track: 0.02, at: [0.02, -0.26], slim: [-0.8, -0.2] },
-  { cut: 'storm', from: 0, lines: ['The eye beckons,', 'and we will answer.'], face: `700 ${SLAB}`, size: 0.056, track: 0.02, at: [0.14, -0.3], slim: [-0.8, -0.24] },
-  { cut: 'storm', from: 5.4, lines: ['We will scry for the truth.'], face: `700 ${SLAB}`, size: 0.056, track: 0.02, at: [0.14, -0.3], slim: [-0.8, -0.24] },
+  { cut: 'far', from: 0, lines: ['The ship leaves its cargo', 'and turns for home.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'far', from: 5.8, lines: ['The cargo is asleep.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'print', from: 0, lines: ['A star kept wobbling.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'chip', from: 0, lines: ['Worlds dim their star.', 'This one made it brighter.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'dot', from: 0, lines: ['A signal came with the light.', 'We thought it was the star.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
+  { cut: 'dot', from: 6.6, lines: ['It was the planet.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
+  { cut: 'violet', from: 0, lines: ['We sent probes', 'after probes.'], at: [0.15, 0.23], slim: [-0.8, -0.36] },
+  { cut: 'azure', from: 0, lines: ['We found an azure eye,', 'and under it a violent,', 'violet underbelly.'], at: [0.16, 0.3], slim: [-0.8, -0.38] },
+  { cut: 'voyage', from: 0, lines: ['But the eye would close.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
+  { cut: 'voyage', from: 4.8, lines: ['Years and years.', 'Probes and probes.', 'Aeons.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
+  { cut: 'rim', from: 0, lines: ['And now we have made it.'], at: [0.02, -0.26], slim: [-0.8, -0.2] },
+  { cut: 'storm', from: 0, lines: ['The eye beckons,', 'and we will answer.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
+  { cut: 'storm', from: 5.4, lines: ['We will scry for the truth.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
 ];
 // Seconds a letter, a space, and the rests after a comma, a full stop and a line.
 const KEY = 0.07, SPACE = 0.05, REST: Record<string, number> = { ',': 0.3, '.': 0.4 }, TURN = 0.22;
@@ -46,6 +43,8 @@ export function typing(lines: string[]) {
   }));
   return { at, secs: at.at(-1)!.at(-1)! };
 }
+/** True while letters fade in or out. A letter settles over eight fades. */
+export const moving = ({ ink, typed, soft }: Said) => ink < 1 || (typed > 0 && typed < 1 + 8 * soft);
 const W = 1536, H = 384, PAD = 48, LEAD = 1.5;
 /** The strips in the frame, 0 to 1: left, bottom, width, height. */
 export type Place = [number, number, number, number];
@@ -53,15 +52,15 @@ export type Place = [number, number, number, number];
 // A year's cell in its sheet, in pixels: size, letter height, margin and baseline.
 const YW = 256, YH = 112, YPX = 64, YPAD = 28, YBASE = 78;
 // A year's letter height as a share of the frame, and its right end in half frames.
-const STAMP = { size: 0.037, at: [0.9, -0.88] };
+const STAMP = { size: SIZE, at: [0.9, -0.88] };
 
 export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
   const sheet = Object.assign(document.createElement('canvas'), { width: YW, height: YH * years.length }), stamps: CanvasTexture = new G.CanvasTexture(sheet);
   // A canvas with no context cannot upload.
   sheet.getContext('2d');
-  void document.fonts.load(`400 ${YPX}px ${SANS}`, '0123456789').then(() => {
+  void document.fonts.load(`${WEIGHT} ${YPX}px ${FACE}`, '0123456789').then(() => {
     const c = sheet.getContext('2d')!;
-    c.font = `400 ${YPX}px ${SANS}`;
+    c.font = `${WEIGHT} ${YPX}px ${FACE}`;
     c.textAlign = 'right';
     c.fillStyle = '#000';
     c.fillRect(0, 0, YW, sheet.height);
@@ -84,32 +83,33 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
     // Until the font loads, the strip stays empty. A canvas with no context cannot upload.
     canvas.getContext('2d');
     const strip = { map, px: 0, wide: 1 };
-    void document.fonts.load(`${w.face.replace(' ', ' 64px ')}`, w.lines.join('')).then(() => {
+    const lines = w.lines.map(l => l.toUpperCase());
+    void document.fonts.load(`${WEIGHT} 64px ${FACE}`, lines.join('')).then(() => {
       const c = canvas.getContext('2d')!;
-      const face = (px: number) => { c.font = w.face.replace(' ', ` ${px}px `); c.letterSpacing = `${w.track * px}px`; };
+      const face = (px: number) => { c.font = `${WEIGHT} ${px}px ${FACE}`; c.letterSpacing = `${TRACK * px}px`; };
       face(100);
-      strip.wide = Math.max(...w.lines.map(l => c.measureText(l).width)) / 100;
-      strip.px = Math.min((W - 2 * PAD) / strip.wide, (H - 2 * PAD) / (1 + LEAD * (w.lines.length - 1)));
+      strip.wide = Math.max(...lines.map(l => c.measureText(l).width)) / 100;
+      strip.px = Math.min((W - 2 * PAD) / strip.wide, (H - 2 * PAD) / (1 + LEAD * (lines.length - 1)));
       face(strip.px);
       c.fillStyle = '#000';
       c.fillRect(0, 0, W, H);
       c.globalCompositeOperation = 'lighter';
       const line = (l: string, i: number, off: number) => c.fillText(l, PAD - off, PAD + strip.px * (0.8 + LEAD * i));
       // Blue holds each letter's turn, 0 the first, 1 the last.
-      const { at, secs } = typing(w.lines);
-      w.lines.forEach((l, i) => [...l].forEach((_, j) => {
+      const { at, secs } = typing(lines);
+      lines.forEach((l, i) => [...l].forEach((_, j) => {
         const from = j ? PAD + c.measureText(l.slice(0, j)).width : 0;
         const to = j < l.length - 1 ? PAD + c.measureText(l.slice(0, j + 1)).width : W;
         c.fillStyle = `rgb(0 0 ${Math.round(255 * at[i][j] / secs)})`;
-        c.fillRect(from, i ? PAD + strip.px * (LEAD * i - 0.4) : 0, to - from, i < w.lines.length - 1 ? strip.px * LEAD + (i ? 0 : PAD - 0.4 * strip.px) : H);
+        c.fillRect(from, i ? PAD + strip.px * (LEAD * i - 0.4) : 0, to - from, i < lines.length - 1 ? strip.px * LEAD + (i ? 0 : PAD - 0.4 * strip.px) : H);
       }));
       // Red holds the sharp letters. Green holds their glow.
       c.fillStyle = '#f00';
-      w.lines.forEach((l, i) => line(l, i, 0));
+      lines.forEach((l, i) => line(l, i, 0));
       c.fillStyle = c.shadowColor = '#0f0';
       c.shadowBlur = strip.px * 0.3;
       c.shadowOffsetX = 2 * W;
-      w.lines.forEach((l, i) => line(l, i, 2 * W));
+      lines.forEach((l, i) => line(l, i, 2 * W));
       map.needsUpdate = true;
     }, () => {});
     return strip;
@@ -127,8 +127,8 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
     place(i: number, asp: number): Place {
       const w = WORDS[i], s = strips[i], slim = asp < 1, [x, y] = slim ? w.slim : w.at;
       if (!s.px) return [0, 0, 1, 1];
-      // The letters shrink until the longest line fits.
-      const size = Math.min(w.size, (slim ? 0.8 : Math.min(0.42, 0.46 - 0.5 * x)) * asp / s.wide), k = size / s.px;
+      // All lines shrink together until the longest one fits.
+      const size = Math.min(SIZE, ...WORDS.map((v, n) => (slim ? 0.8 : Math.min(0.42, 0.46 - 0.5 * v.at[0])) * asp / strips[n].wide)), k = size / s.px;
       return [0.5 + 0.5 * x - PAD * k / asp, 0.5 + 0.5 * y + PAD * k - H * k, W * k / asp, H * k];
     },
     dispose() { strips.forEach(s => s.map.dispose()); stamps.dispose(); },

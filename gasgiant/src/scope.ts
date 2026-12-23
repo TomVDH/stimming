@@ -52,7 +52,7 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
   material.depthTest = material.depthWrite = false;
   material.fragmentNode = T.vec4(band.node(T.texture(plate.texture, T.uv()).rgb), 1);
   const quad = new G.QuadMesh(material);
-  let shot: Scope | undefined;
+  let shot: Scope | undefined, taken = 0;
   // The shared camera draws to the screen. This turns it to Film's frame.
   // The project declarations are r170. This method is from r186.
   const screen = renderer as unknown as { setOutputRenderTarget(rt: RenderTarget | null): void };
@@ -78,10 +78,12 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
     },
     /** Shows the held frame. */
     hold(out: RenderTarget | null) { onto(out, () => camera.present()); },
-    shoot(still: boolean, out: RenderTarget | null) {
+    /** again: the last exposure once more, with the same grain. */
+    shoot(still: boolean, out: RenderTarget | null, again = false) {
+      if (!again) taken = performance.now() / 1000;
       renderer.setRenderTarget(input);
       quad.render(renderer);
-      onto(out, () => camera.render(performance.now() / 1000, still));
+      onto(out, () => camera.render(taken, still));
     },
   };
 }

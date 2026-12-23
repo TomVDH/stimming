@@ -86,7 +86,7 @@ Every toy page that uses them carries this importmap, word for word:
 - Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
 - Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
 
-- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Iosevka Charon (300, 400, 500, 700) is installed too, and no page uses it yet: Tom decides where (2026-12-23). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
+- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Iosevka Charon (300, 400, 500, 700) is installed too; only Gas giant dive's intro uses it, and Tom decides where else (2026-12-23). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
 
 ## Controls
 

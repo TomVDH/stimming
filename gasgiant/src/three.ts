@@ -7,7 +7,7 @@ import { makeShip } from './ship-tsl.js';
 import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
 import { YEARS, type BriefPhoto } from './brief.js';
-import { makeWords } from './words.js';
+import { moving, makeWords } from './words.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -209,6 +209,8 @@ export async function openThree(canvas: HTMLCanvasElement) {
   let lines: ReturnType<typeof makeWords> | undefined, ship: ReturnType<typeof makeShip> | undefined;
   const words = () => lines ??= makeWords(GPU, YEARS);
   const develop = (photo: BriefPhoto, ink: number) => (photos ??= makePhoto(T, GPU, renderer, words())).draw(scope!.plate, photo, ink);
+  // The photograph of the last exposure.
+  let exposed: BriefPhoto | undefined;
   // True: the letters lie over the picture on show.
   let captioned = false;
   const show = (paint: (out: RenderTarget | null) => void) => (out: RenderTarget | null) => {
@@ -218,6 +220,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
   // The telescope's camera takes a photograph in place of the live picture.
   function print(photo: BriefPhoto, ink: number, still: boolean, motion?: FilmCamera) {
     const tube = scope!;
+    exposed = photo;
     develop(photo, ink);
     captioned = photo.kind === 2;
     put(motion, show(out => tube.shoot(still, out)));
@@ -232,7 +235,13 @@ export async function openThree(canvas: HTMLCanvasElement) {
     held(shot: Scope, w: number, h: number, motion?: FilmCamera, photo?: BriefPhoto, ink = 0) {
       const tube = scope ??= makeScope(T, GPU, renderer);
       if (tube.due(shot, w, h)) return false;
-      if (captioned && photo) photos!.type(photo, ink);
+      // The letters move at Film's rate. The star and the grain wait for the next exposure.
+      if (photo && captioned) photos!.type(photo, ink);
+      else if (photo && exposed && moving(photo.words)) {
+        develop({ ...exposed, words: photo.words }, ink);
+        put(motion, out => tube.shoot(false, out, true));
+        return true;
+      }
       put(motion, show(out => tube.hold(out)));
       return true;
     },
