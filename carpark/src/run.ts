@@ -1,6 +1,6 @@
 // One fetch: the tower shifts, the car drives out, a new car backs in.
 import { reduced } from '../../shared/stim.js';
-import { apply, plan, schedule } from './tower.ts';
+import { apply, plan, schedule, TIME } from './tower.ts';
 import type { Timed } from './tower.ts';
 import { EXIT, PALLETS, park } from './park.ts';
 
@@ -28,6 +28,9 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // Reduced motion shows each move at its end, with no travel.
 const k = (u: number) => (reduced() ? (u >= 1 ? 1 : 0) : ease(u));
 
+// The arms move in the pause between two moves.
+const ARM = () => Math.min(0.3, TIME.pause);
+
 /** Asks for the car on pallet p. A tap during a run waits in a queue of one. */
 export function fetch(p: number) {
   if (p < 0 || p >= PALLETS || park.carOn[p] < 0) return;
@@ -41,9 +44,10 @@ function start(p: number) {
   const moves = plan(park.grid, p, EXIT);
   run.moves = schedule(park.grid, moves);
   apply(park.grid, moves);
-  run.end = run.moves.reduce((e, m) => Math.max(e, m.t1), 0);
+  // The arms need a moment before the first lift and after the last.
+  run.end = run.moves.reduce((e, m) => Math.max(e, m.t1), 0) + ARM();
   run.phase = 'shift';
-  run.t = 0;
+  run.t = -ARM();
 }
 
 /** Stops every run and clears the queue. */
@@ -92,6 +96,15 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
   return true;
 }
 const to = (ph: Phase) => { run.phase = ph; run.t = 0; run.off = 0; };
+
+/** Writes how far each pallet's lift arms are out, 0 to 1, into out. */
+export function reach(out: Float32Array) {
+  out.fill(0);
+  if (run.phase !== 'shift') return;
+  const a = Math.max(ARM(), 1e-3);
+  // Two lifts in a row add up to 1, so the arms stay out between them.
+  for (const m of run.moves) if (m.lift) out[m.p] += k((run.t - m.t0 + a) / a) - k((run.t - m.t1) / a);
+}
 
 /** Writes how far each bay's lift has climbed in this shift, in floors, into out. */
 export function climb(out: Float32Array, B: number) {

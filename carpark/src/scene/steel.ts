@@ -25,7 +25,7 @@ export function dress(m: THREE.MeshStandardMaterial, surf: string, bend: boolean
   dressed.push(m);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, S.u, { uChips });
-    s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;');
+    s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;\n#ifdef USE_INSTANCING\nvT.xz += float(gl_InstanceID) * vec2(0.618, 0.367);\n#endif');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vT, vN;\nuniform float uChips;\n${S.glsl}\nSurf sfTint(Surf s, vec3 c) { s.color *= c; return s; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nSurf sf = ${surf};\ndiffuseColor.rgb = sf.color;`)

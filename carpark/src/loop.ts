@@ -2,24 +2,26 @@
 import { state } from './state.ts';
 import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
-import { pallets } from './scene/build.ts';
+import { sendPallets, setPallet } from './scene/pallets.ts';
 import { bayX, DECK, floorY, STREET } from './scene/dims.ts';
 import { runChains } from './scene/chains.ts';
 import { cars, renew } from './scene/cars.ts';
 import { B, EXIT, PALLETS, park } from './park.ts';
-import { climb, layout, run, stepRun } from './run.ts';
+import { climb, layout, reach, run, stepRun } from './run.ts';
 
-const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B);
+const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B), arms = new Float32Array(PALLETS);
 
 export function draw() {
   try {
     layout(xy, B);
+    reach(arms);
     for (let p = 0; p < PALLETS; p++) {
       const x = bayX(xy[2 * p]), y = floorY(xy[2 * p + 1]);
-      pallets[p].position.set(x, y + DECK / 2, 0);
+      setPallet(p, x, y, arms[p]);
       const c = park.carOn[p];
       if (c >= 0) { cars[c].position.set(x, y + DECK, 0); cars[c].visible = true; }
     }
+    sendPallets();
     climb(rise, B);
     runChains(rise);
     const d = run.drive;
