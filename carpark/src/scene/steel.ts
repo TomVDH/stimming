@@ -19,21 +19,26 @@ const dressed: THREE.MeshStandardMaterial[] = [];
 // Puts a shared surface on a standard material.
 // bend lets the relief tilt the light.
 // uv holds each part's own shift, so no two parts show the same rust.
-export function dress(m: THREE.MeshStandardMaterial, surf: string, bend: boolean) {
-  m.envMap = room;
-  m.envMapIntensity = STEEL.shine;
-  dressed.push(m);
+export function skin(m: THREE.MeshStandardMaterial, surf: string, bend: boolean, own: Record<string, { value: number }>) {
+  const names = Object.keys(own).map(n => `uniform float ${n};`).join('\n');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, S.u, { uChips });
+    Object.assign(s.uniforms, S.u, own);
     s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;\n#ifdef USE_INSTANCING\nvT.xz += float(gl_InstanceID) * vec2(0.618, 0.367);\n#endif');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vT, vN;\nuniform float uChips;\n${S.glsl}\nSurf sfTint(Surf s, vec3 c) { s.color *= c; return s; }`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vT, vN;\n${names}\n${S.glsl}\nSurf sfTint(Surf s, vec3 c) { s.color *= c; return s; }\nSurf sfMatt(Surf s) { s.rough = mix(s.rough, 1.0, 0.75); return s; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nSurf sf = ${surf};\ndiffuseColor.rgb = sf.color;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = sf.rough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bend ? 'normal = normalize((viewMatrix * vec4(sf.normal, 0.0)).xyz);' : ''}`);
   };
   m.customProgramCacheKey = () => surf;
   return m;
+}
+/** Puts a steel surface on a material that mirrors the room. */
+export function dress(m: THREE.MeshStandardMaterial, surf: string, bend: boolean) {
+  m.envMap = room;
+  m.envMapIntensity = STEEL.shine;
+  dressed.push(m);
+  return skin(m, surf, bend, { uChips });
 }
 export const painted = dress(new THREE.MeshStandardMaterial({ color: PAINT }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
 const bare = dress(new THREE.MeshStandardMaterial({ metalness: 1 }), 'sfSteel(vT.yxz, normalize(vN).yxz)', false);

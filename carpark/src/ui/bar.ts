@@ -9,6 +9,7 @@ import { DRIVE, fetch, halt } from '../run.ts';
 import { anyCar } from '../input.ts';
 import { renew, setShine, SHINE } from '../scene/cars.ts';
 import { setSteel, STEEL } from '../scene/steel.ts';
+import { CONCRETE, setConcrete } from '../scene/build.ts';
 import { fill, key } from '../scene/world.ts';
 import { draw, wake } from '../loop.ts';
 
@@ -39,6 +40,11 @@ const steelRow = (id: keyof typeof STEEL, label: string, max: number, group?: st
   onInput: (v: number) => { setSteel(id, v); draw(); },
 });
 
+const castRow = (id: keyof typeof CONCRETE, label: string, max: number, group?: string) => ({
+  id: `cast-${id}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: CONCRETE[id], persist: true, group,
+  onInput: (v: number) => { setConcrete(id, v); draw(); },
+});
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
     { verb: 'fetch', key: 'F', label: 'Fetch', onPress: () => { fetch(anyCar()); wake(); } },
@@ -57,6 +63,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     steelRow('light', 'Paint brightness', 3, 'Steel'),
     steelRow('chips', 'Rust chips', 1),
     steelRow('shine', 'Steel reflections', 2),
+    castRow('light', 'Concrete brightness', 3, 'Concrete'),
+    castRow('wear', 'Stains and wear', 1),
+    castRow('relief', 'Relief', 2),
     { id: 'key', label: 'Key light', type: 'slider' as const, min: 0, max: 6, step: 0.05, value: key.intensity, persist: true, group: 'Light',
       onInput: (v: number) => { key.intensity = v; draw(); } },
     { id: 'fill', label: 'Sky fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: fill.intensity, persist: true,
