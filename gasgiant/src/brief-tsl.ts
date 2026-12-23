@@ -3,6 +3,7 @@ import type { RenderTarget, Texture, WebGPURenderer } from 'three/webgpu';
 import { makeFlare } from '../../shared/flare-tsl.js';
 import { SUN, type BriefShot } from './brief.js';
 import { R } from './world.js';
+import { makeWords } from './words.js';
 
 export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, dot, clamp, smoothstep, length, max, normalize, sqrt, fwidth } = T;
@@ -10,14 +11,17 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     rim: uniform(new G.Vector2()),
     sun: uniform(new G.Vector2()), flare: uniform(new G.Vector4()),
     // The eye from the planet's centre, in radii, and its axes.
-    crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()) };
+    crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
+    // The text's strip, its light and focus, and the storm's share.
+    strip: uniform(new G.Vector4(0, 0, 1, 1)), ink: uniform(new G.Vector2()), deck: uniform(0) };
+  const words = makeWords(G);
   const p = uv(), source = texture(new G.Texture(), p);
   const grey = vec3(dot(source.rgb, vec3(0.2126, 0.7152, 0.0722)));
   const d = p.sub(U.rim).mul(vec2(U.asp, 1));
   // The pool falls off from the mark, and the shade in it deepens.
   const relief = smoothstep(0.1, 0.62, clamp(grey.r.mul(U.exp), 0, 1.5));
   const pool = mix(1, exp(dot(d, d).mul(-4)).mul(0.9).add(0.1).mul(relief.mul(0.8).add(0.2)), U.pool);
-  const graded = mix(source.rgb, grey.mul(vec3(1.03, 1, 0.94)), U.grey).mul(pool);
+  const tone = mix(source.rgb, grey.mul(vec3(1.03, 1, 0.94)), U.grey), graded = tone.mul(pool);
   // Haze before the lens spreads the rim's light.
   const veil = vec3(0.95, 0.9, 0.82).mul(exp(dot(d, d).mul(-5)).mul(0.6).add(0.12)).mul(U.haze);
   // The sun behind the air at the planet's rim, in exposed light.
@@ -43,13 +47,26 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
   // The crest draws the disc. WGSL still needs a width above 0 for it.
   const flare = Fn(() => F.lens(p, U.sun, U.asp, vec3(1, 0.86, 0.68), U.asp.min(1).mul(0.36), U.flare.xyz, vec4(0, 0.01, 0, 0), vec4(6, 0.35, 0.5, 0),
     U.flare.w, vec4(4, 0.9, 7, 1), vec4(0, 0.25, 0.5, 1), vec4(1.3, 0, 90, 0.26)))();
+  // The text takes the light of its shot.
+  const at = p.sub(U.strip.xy).div(U.strip.zw), page = texture(words.map(0), at);
+  const lettered = Fn(([base]: any) => {
+    const inside = at.x.greaterThan(0).and(at.x.lessThan(1)).and(at.y.greaterThan(0)).and(at.y.lessThan(1));
+    const ink = mix(page.g, page.r, U.ink.y).mul(U.ink.x).mul(inside.select(1, 0)).toVar();
+    // Over space the letters glow. On the night side the sun lights them.
+    const far = p.sub(U.sun).mul(vec2(U.asp, 1)), share = U.flare.x.div(U.flare.x.add(1));
+    const sunlit = vec3(1, 0.8, 0.56).mul(exp(length(far).mul(-2.2)).mul(share).mul(1.5).add(0.07));
+    const glow = mix(vec3(0.62, 0.64, 0.66), sunlit, U.crest);
+    // Over the storm the letters open the shade on the lit cloud.
+    const lit = tone.mul(U.exp).toVar(), cloud = lit.mul(lit.g.mul(6).clamp(0.5, 2.2)).add(0.02);
+    return mix(base.add(glow.mul(ink)), mix(base, cloud, ink.min(1)), U.deck);
+  });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
   // The exposure pass follows, so the haze and the flare divide by it.
-  material.fragmentNode = vec4(mix(graded, crest().div(U.exp), U.crest).add(veil.add(flare).div(U.exp)), 1);
+  material.fragmentNode = vec4((lettered as any)(mix(graded.mul(U.exp), crest(), U.crest).add(veil).add(flare)).div(U.exp), 1);
   const quad = new G.QuadMesh(material);
   return {
-    draw(from: Texture, out: RenderTarget, { look, eye, sun }: BriefShot, exposure: number, flare: number[]) {
+    draw(from: Texture, out: RenderTarget, { look, eye, sun, cut }: BriefShot, exposure: number, flare: number[]) {
       source.value = from;
       U.exp.value = exposure;
       U.asp.value = out.width / out.height;
@@ -66,10 +83,14 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.ray.value.fromArray(sun);
       // A thin sliver still flares.
       const [veil, streak, ghost, spike] = flare.map(k => k * Math.sqrt(Math.max(0, look.sun[2])));
+      page.value = words.map(cut);
+      U.strip.value.set(...words.place(cut, U.asp.value));
+      U.ink.value.set(look.words[0] * flare[4], look.words[1]);
+      U.deck.value = look.pool;
       U.flare.value.set(veil, streak, ghost, spike);
       renderer.setRenderTarget(out);
       quad.render(renderer);
     },
-    dispose() { material.dispose(); },
+    dispose() { material.dispose(); words.dispose(); },
   };
 }

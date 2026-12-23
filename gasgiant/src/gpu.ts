@@ -30,7 +30,7 @@ export interface Frame {
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
   brief?: BriefShot;
-  // The briefing's flare: veil, streak, ghosts, spikes.
+  // The briefing's flare: veil, streak, ghosts, spikes. Then its text's light.
   flare?: number[];
   // The telescope that takes this frame.
   scope?: Scope; still?: boolean;
@@ -180,7 +180,7 @@ class DiveGPU {
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
-        this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
+        this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0, 0]);
       }
       if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera);
       if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, camera);

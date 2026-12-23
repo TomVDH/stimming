@@ -8,6 +8,8 @@ export interface BriefLook {
   haze: number; grey: number; pool: number; rim: [number, number];
   // The flare's place in half frames, and the share of the sun that shows. Below 0: no sun in the shot.
   sun: [number, number, number];
+  // The line of text: its light, and its focus.
+  words: [number, number];
 }
 interface Eye {
   // Degrees behind the planet: 90 sees half of it lit, 180 none of it.
@@ -54,6 +56,7 @@ export const SUN = 0.0055;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
 const DOWN = 0.4, UP = 1.1;
 
+const ramp = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
 // p·a + q·b.
@@ -105,7 +108,9 @@ export function makeBrief(still: () => boolean) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const look: BriefLook = { haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
+    // The line comes into focus, stays, and goes before the cut. The dip takes the last one.
+    const words: BriefLook['words'] = hold ? [1, 1] : [ramp(0.7, 2, at) * (i === CUTS.length - 1 ? 1 : 1 - ramp(c.secs - 0.8, c.secs - 0.1, at)), ramp(0.7, 2.4, at)];
+    const look: BriefLook = { words, haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * c.spin : 0, gain: c.gain, scope: c.scope, cut: i };
   }
   const brief = {
@@ -113,6 +118,8 @@ export function makeBrief(still: () => boolean) {
     hold: null as [number, number] | null,
     // The dip's length: 1 is Star Chart's.
     fade: 1,
+    /** True under the title: the first shot stands still. */
+    wait: true,
     playing: () => (shown && !done) || level() < 1,
     /** The frame's light: 1, or less in the dip. */
     light() {
@@ -134,7 +141,7 @@ export function makeBrief(still: () => boolean) {
       const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000);
       last = now;
       if (!shown || done) return null;
-      if (!this.hold) t += dt;
+      if (!this.hold && !this.wait) t += dt;
       let i = 0, at = t;
       if (this.hold) [i, at] = this.hold;
       else while (i < CUTS.length && at >= CUTS[i].secs) at -= CUTS[i++].secs;

@@ -173,7 +173,7 @@ const TUNE_DEF = {
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
   // The briefing's last fade, and its sun's flare.
-  briefFade: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4,
+  briefFade: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4, words: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -244,6 +244,7 @@ const DEV = [
   slider('Briefing', 'sunStreak', 'Sun streak', 0, 1, 0.01),
   slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
+  slider('Briefing', 'words', 'Text light', 0, 3, 0.05),
   ...scope.rows,
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -386,10 +387,10 @@ window.addEventListener('keydown', e => {
 for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.value; if (v != null && typeof v === typeof (TUNE_DEF as Record<string, string | number>)[id]) TUNE[id] = v as string | number; }
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
-// The briefing waits for the intro to clear.
+// The briefing's first shot stands under the intro and starts when it clears.
 const brief = makeBrief(() => frozen);
 if (QA) Object.assign(globalThis.__gg, { brief, CUTS, scope, setLook, film: () => film });
-let briefed = false, scoped = false;
+let scoped = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
 const snd = diveSound(kit, mix);
@@ -848,7 +849,7 @@ function step(dt: number, elapsed = dt) {
     // The camera arrives at a stationary capsule.
     if (S.approach === 1 && !frozen) S.v = 0;
   }
-  brief.show(briefed && S.approach === 0 && !S.diving && S.v === 0 && S.slideTo == null);
+  brief.show(ready && S.approach === 0 && !S.diving && S.v === 0 && S.slideTo == null);
   const previousAlt = S.alt;
   const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
@@ -1349,7 +1350,7 @@ function render(dt: number) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
-    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike].map(Number);
+    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike, TUNE.words].map(Number);
   }
   // Film keeps no frame across a cut.
   if (cut !== (cut = shot?.cut ?? -1)) film?.reset();
@@ -1729,7 +1730,7 @@ try {
   mark('first-frame');
 }
 await introDone;
-briefed = ready;
+brief.wait = false;
 if (ready) touch();
 if (ready && S.approach === 0 && !S.diving) {
   const touchScreen = matchMedia('(pointer: coarse)').matches;

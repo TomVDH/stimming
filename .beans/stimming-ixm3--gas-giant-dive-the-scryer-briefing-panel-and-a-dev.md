@@ -32,7 +32,8 @@ Five full-frame long-lens shots, 30 s: the far planet, two telescope pictures of
 - [x] Swap the sun and the storm; add a far shot.
 - [x] A couple of telescope pictures of the planet: filtered, a bit vague.
 - [x] The sun shot: black space, a thin layered rim, a softer sun and flare.
-- [ ] The script, agreed with Tom: futuristic, sombre, diegetic, shaded into the picture, with different type and effects.
+- [x] The first shot stands under the title, so the live view does not show first.
+- [x] Five lines shaded into the shots, as flavour. Text and type: `WORDS` in gasgiant/src/words.ts.
 - [ ] Tom judges it live.
 
-Tom's story lines, not shown now: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
+Tom's story lines, the source of the text: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
