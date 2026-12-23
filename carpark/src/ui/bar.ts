@@ -7,17 +7,17 @@ import { TIME } from '../tower.ts';
 import { CARS, fill as fillTower } from '../park.ts';
 import { DRIVE, fetch, halt } from '../run.ts';
 import { anyCar } from '../input.ts';
-import { shade } from '../scene/build.ts';
+import { renew, setShine, SHINE } from '../scene/cars.ts';
 import { fill, key } from '../scene/world.ts';
 import { draw, wake } from '../loop.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
-// Reset: a new tower on a new seed, with new paint.
+// Reset: a new tower on a new seed, with new cars.
 const reset = () => {
   halt();
   const seed = 1 + Math.floor(Math.random() * 1e6);
   fillTower(seed);
-  for (let c = 0; c < CARS; c++) shade(c, seed);
+  for (let c = 0; c < CARS; c++) renew(c, seed);
   draw();
 };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
@@ -52,6 +52,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { key.intensity = v; draw(); } },
     { id: 'fill', label: 'Sky fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: fill.intensity, persist: true,
       onInput: (v: number) => { fill.intensity = v; draw(); } },
+    { id: 'shine', label: 'Car reflections', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: SHINE.value, persist: true,
+      onInput: (v: number) => { setShine(v); draw(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
     camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),

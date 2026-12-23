@@ -2,7 +2,8 @@
 import { state } from './state.ts';
 import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
-import { bayX, cars, DECK, floorY, pallets, shade, STREET } from './scene/build.ts';
+import { bayX, DECK, floorY, pallets, STREET } from './scene/build.ts';
+import { cars, renew } from './scene/cars.ts';
 import { B, EXIT, PALLETS, park } from './park.ts';
 import { layout, run, stepRun } from './run.ts';
 
@@ -31,7 +32,7 @@ function loop(now: number) {
   state.lastT = now;
   let moving = false;
   try {
-    moving = stepRun(dt, c => shade(c, Math.random() * 1000));
+    moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
   } finally { draw(); }
   // A still tower ends the loop; a tap wakes it.
   if (moving || held) state.raf = requestAnimationFrame(loop);

@@ -1,9 +1,8 @@
 // The hand: tap a car to fetch it. The pointer shows which cars it can take.
 import { Raycaster, Vector2 } from 'three';
-import type { Object3D } from 'three';
 import { canvas, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
-import { cars } from './scene/build.ts';
+import { hits } from './scene/cars.ts';
 import { PALLETS, palletOf, park } from './park.ts';
 import { fetch, run } from './run.ts';
 
@@ -14,10 +13,8 @@ function pick(e: PointerEvent): number {
   const r = canvas.getBoundingClientRect();
   at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(at, camera);
-  for (const hit of ray.intersectObjects(cars, true)) {
-    let o: Object3D | null = hit.object;
-    while (o && o.userData.car === undefined) o = o.parent;
-    const p = o ? palletOf(o.userData.car as number) : -1;
+  for (const hit of ray.intersectObjects(hits, false)) {
+    const p = palletOf(hit.object.userData.car as number);
     if (p >= 0 && p !== run.p) return p;
   }
   return -1;

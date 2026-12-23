@@ -5,15 +5,16 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { CARS } from './park.ts';
-import { shade } from './scene/build.ts';
-import { Mesh } from 'three';
+import './scene/build.ts';
+import { renew } from './scene/cars.ts';
+import { Mesh, MeshStandardMaterial } from 'three';
 import { bindInput } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
 
-for (let c = 0; c < CARS; c++) shade(c, 1);
+for (let c = 0; c < CARS; c++) renew(c, 1);
 scene.traverse(o => {
-  if (!(o instanceof Mesh)) return;
+  if (!(o instanceof Mesh && o.material instanceof MeshStandardMaterial)) return;
   o.castShadow = true;
   o.receiveShadow = true;
 });

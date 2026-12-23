@@ -55,7 +55,7 @@ export function halt() {
 
 /**
  * Moves the run on by dt seconds. Returns false when the tower is still.
- * onArrive gets the arriving car before it shows, to give it a new paint.
+ * onArrive gets the arriving car before it shows, to make it a new car.
  */
 export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
   if (run.phase === 'idle') {
@@ -75,7 +75,7 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
     run.off = DRIVE.run * k(run.t / DRIVE.out) ** 1.6;
     if (run.t >= DRIVE.out) to('wait');
   } else if (run.phase === 'wait' && run.t >= DRIVE.wait) {
-    // The same car comes back in a new paint, as the next arrival.
+    // The same car comes back as a new car, for the next arrival.
     onArrive(run.drive);
     to('in');
   }
