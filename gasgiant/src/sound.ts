@@ -725,18 +725,19 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         }
       }).catch(() => finish(hit));
     },
-    /** The briefing's ambience. at: its second, below 0 for none. wait: it stands under the title. */
+    /** The briefing's ambience. at: its second, below 0 for none, Infinity after it. wait: it stands under the title. */
     score(at: number, wait: boolean, level: number, synth: number) {
       const ac = live(), on = at >= 0;
       if (on !== cued) {
         cued = on;
         if (ac) bed?.space?.playbackRate.setTargetAtTime(on ? RUMBLE : 1, ac.currentTime, 0.5);
       }
-      if (!on || wait || !ac || !kit.out) { if (music || want.at >= 0) stopMusic(); return; }
+      if (!on || wait || !ac || !kit.out) { if (music || want.at >= 0) stopMusic(on ? 0.9 : 1.6); return; }
       want = { at, stamp: performance.now() };
       if (music) {
         // A hidden tab stops the briefing's clock, so the music finds its place again.
-        if (Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level, synth);
+        const past = at === Infinity;
+        if (past || Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level, synth, past);
         stopMusic(0.1);
         want = { at, stamp: performance.now() };
       }

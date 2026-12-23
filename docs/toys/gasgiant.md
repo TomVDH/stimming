@@ -142,9 +142,9 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 With sound on, the whole planet carries Star Chart's stereo rumble at the Sun's root (233.08 Hz). It recedes during boarding and fades out by 40 km altitude. Sound lab > Full planet previews it.
 
-The briefing's sound is the creepy echo (Tom, 2026-12-23: "this is excellent work -- lets do without synths and just the echo trac you came up w"), with one synth note on the third cut (Tom, 2026-12-23: "can we also get optional snyths --- only do a synth on the 3rd cut for now"). Five copies of `echo.mp3` share a 9 s reverb: an octave down, as recorded, a fifth up, one octave up and two octaves up. Each swells and crosses from side to side at its own pace, 11 to 23 s. The take rings on D at its recorded speed. The synth holds D for the third cut and sinks a semitone as it fades: three saws and a square through a low-pass filter. Star Chart's tap hums and a synth line through every cut were tried and turned down.
+The briefing's sound is the creepy echo (Tom, 2026-12-23: "this is excellent work -- lets do without synths and just the echo trac you came up w"), with synths on three cuts (Tom, 2026-12-23: "a tap synth on the thrd beat -- and we'd have a synth on first beat too -- and a deep tap synth on final beat"). Five copies of `echo.mp3` share a 9 s reverb: an octave down, as recorded, a fifth up, one octave up and two octaves up. Each swells and crosses from side to side at its own pace, 11 to 23 s. The take rings on D at its recorded speed. The first cut opens on a D held for 5 s that sinks a semitone as it fades: three saws and a square through a low-pass filter. The third cut starts with a struck D. The last cut starts with a struck D two octaves lower that rings longer. Star Chart's tap hums and a synth line through every cut were tried and turned down.
 
-The orbit rumble goes up four semitones to D while the ambience plays. The ambience follows the briefing's clock, so sound turned on late joins at the right place. It fades after the last shot, on Sink, on mute and in a hidden tab. Dev > Briefing > Creepy echo and Synth, third cut set the levels; 0 takes the synth away.
+The orbit rumble goes up four semitones to D while the ambience plays. The ambience follows the briefing's clock, so sound turned on late joins at the right place. The echo plays on after the last shot, through the approach and into the pod, and fades over about 5 s as the descent starts (Tom, 2026-12-23: "keep the intro track goig until we enter the pod and start descent"). Sink during the briefing silences the synths still to come. The track also fades on mute, when the page idles and in a hidden tab. Dev > Briefing > Creepy echo and Synths set the levels; 0 takes the synths away.
 
 The listener sits inside the pod. Wind, echo and thunder pass through a low-pass filter and four short stereo reflections. Sound lab > Cabin sets Muffling and Surround.
 
@@ -196,7 +196,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/bulkhead.ts` | Diffuse light transfer for the sealed bay |
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
-| `src/score.ts` | The briefing's ambience: the echo's copies, their reverb and the third cut's synth |
+| `src/score.ts` | The briefing's ambience: the echo's copies, their reverb and the synths |
 | `hairline.mp3`, `breach.mp3` | Twelve pairs of ice snaps follow the tips. Each first snap plays at the original pitch. The background drops under the attacks. The breach carries ice and metal from right to left in 140 ms. |
 | `rail.mp3`, `cheek.mp3` | Two strains from a metal pier lead the rail and cheek buckles. The sounds play on first descent through 758 and 861 bar. |
 | `hull.mp3` | Mono cabin rattle with a one-second crossfade |

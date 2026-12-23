@@ -249,7 +249,7 @@ const DEV = [
   slider('Briefing', 'words', 'Text light', 0, 3, 0.05),
   slider('Briefing', 'wordFlash', 'Text flash', 0, 3, 0.05),
   slider('Briefing', 'echoLevel', 'Creepy echo', 0, 3, 0.05),
-  slider('Briefing', 'synthLevel', 'Synth, third cut', 0, 3, 0.05),
+  slider('Briefing', 'synthLevel', 'Synths', 0, 3, 0.05),
   ...scope.rows,
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -1034,7 +1034,9 @@ function step(dt: number, elapsed = dt) {
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
   if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
-  snd.score(brief.at(), brief.wait, +TUNE.echoLevel, +TUNE.synthLevel);
+  // The track outlasts the briefing. It fades as the pod starts down.
+  const above = S.approach < 1 || S.alt >= ALT_TOP;
+  snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait, +TUNE.echoLevel, +TUNE.synthLevel);
   return brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
     || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
