@@ -3,11 +3,11 @@
 import { type BufferGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { B, R } from '../park.ts';
-import { BAY, LINES, tall, X0, zf } from './dims.ts';
 import { type N, T } from '../gpu.ts';
-import { bare, box, coat, COL, dress, open, painted, steel, weld } from './steel.ts';
-import { scene } from './world.ts';
+import { bare, box, coat, dress, open, painted, steel, weld } from '../scene/steel.ts';
+import { scene } from '../scene/world.ts';
+import { B, BAY, LINES, R, tall, X0, zf } from './dims.ts';
+import { COL } from './frame.ts';
 
 // One floor is a whole number of pitch pairs, so a lift ends on the same links.
 const PITCH = 0.2, PAIR = 2 * PITCH, LINKS = Math.ceil(tall / PITCH) + 2;

@@ -5,7 +5,7 @@ import { ANGLE, DOORS, HALF, IN, lane, OUT, TABLE } from '../lane.ts';
 import type { Spot } from '../lane.ts';
 import { STREET } from './dims.ts';
 import { box, coat, concrete, dress, matt, skin, steel, weld } from './steel.ts';
-import { scene } from './world.ts';
+import { road } from './world.ts';
 
 const HIGH = 0.13, WIDE = 0.22;
 type Plan = { x: number; z: number };
@@ -37,21 +37,21 @@ for (const d of DOORS.keys()) {
 const [near, far] = DOORS.map((_, d) => [...curl(d, IN), ...steps(START, TAIL, 40).slice(1).map(s => lane(d, IN, s, HALF))]);
 stone.push(block([...near, ...far.reverse()]));
 // Pale worn paint keeps the kerbs in view at night.
-weld(stone, skin(new MeshStandardNodeMaterial({ color: 0xd6cfbc }), matt(concrete(0.6, 0.6, 0.5))));
+weld(stone, skin(new MeshStandardNodeMaterial({ color: 0xd6cfbc }), matt(concrete(0.6, 0.6, 0.5))), road);
 
 // One worn arrow in each lane shows the way.
 const paint: BufferGeometry[] = [];
 const arrow = new Shape([[-1.1, -0.09], [0.25, -0.09], [0.25, -0.34], [1.1, 0], [0.25, 0.34], [0.25, 0.09], [-1.1, 0.09]].map(([x, y]) => new Vector2(x, y)));
 const mark = (p: Spot) => paint.push(new ShapeGeometry(arrow).rotateX(-Math.PI / 2).rotateY(p.h).translate(p.x, STREET + 0.004, p.z));
 for (const d of DOORS.keys()) { mark(lane(d, OUT, 11.5)); mark(lane(d, IN, 16.5)); }
-weld(paint, new MeshStandardNodeMaterial({ color: 0xd6cfbc, roughness: 0.95 }));
+weld(paint, new MeshStandardNodeMaterial({ color: 0xd6cfbc, roughness: 0.95 }), road);
 
 // The turntables: steel planks with grip bars for the wheels, in a dull yellow rim.
 const R = TABLE, PLANKS = 7, JOINT = 0.025, TOP = 0.008;
 const plate = dress(new MeshStandardNodeMaterial({ color: new Color(0x7f8689), metalness: 0.5 }), matt(steel));
 const rim = dress(new MeshStandardNodeMaterial({ color: new Color(0x8f6c1e) }), coat);
-weld(DOORS.map(d => new CircleGeometry(R + 0.03, 72).rotateX(-Math.PI / 2).translate(d.x, STREET + 0.003, d.z)), new MeshStandardNodeMaterial({ color: 0x0c0c0c, roughness: 1 }));
-weld(DOORS.map(d => new RingGeometry(R + 0.03, R + 0.13, 72).rotateX(-Math.PI / 2).translate(d.x, STREET + 0.006, d.z)), rim);
+weld(DOORS.map(d => new CircleGeometry(R + 0.03, 72).rotateX(-Math.PI / 2).translate(d.x, STREET + 0.003, d.z)), new MeshStandardNodeMaterial({ color: 0x0c0c0c, roughness: 1 }), road);
+weld(DOORS.map(d => new RingGeometry(R + 0.03, R + 0.13, 72).rotateX(-Math.PI / 2).translate(d.x, STREET + 0.006, d.z)), rim, road);
 const planks: BufferGeometry[] = [];
 for (let i = 0; i < PLANKS; i++) {
   const a = -R + i * 2 * R / PLANKS + JOINT / 2, b = -R + (i + 1) * 2 * R / PLANKS - JOINT / 2;
@@ -60,11 +60,11 @@ for (let i = 0; i < PLANKS; i++) {
 }
 const bars: BufferGeometry[] = [];
 for (let x = -2.6; x < 2.61; x += 0.2) for (const s of [-1, 1]) if (Math.hypot(x, 1.14) < R - 0.06) box(bars, 0.05, 0.012, 0.68, x, TOP + 0.006, s * 0.8);
-const parts = [weld(planks, plate), weld(bars, plate)];
+const parts = [weld(planks, plate, road), weld(bars, plate, road)];
 const tables = DOORS.map((d, i) => parts.map(o => {
   const m = i ? o.clone() : o;
   m.position.set(d.x, STREET, d.z);
-  if (i) scene.add(m);
+  if (i) road.add(m);
   return m;
 }));
 

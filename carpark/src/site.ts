@@ -1,0 +1,72 @@
+// The garage on the page. The kit reads its sizes and its light from here.
+// Each garage folder calls the setters before any kit part loads.
+import type { SettingRow } from '../../shared/stim.js';
+import type { N } from './gpu.ts';
+
+/** The numbers of a garage. No three.js here. */
+export interface Site {
+  id: 'tower' | 'shaft';
+  // The stage's name for a screen reader.
+  label: string;
+  // The pallets, and the cars with the ones that wait outside.
+  pallets: number;
+  cars: number;
+  // The street's turn about y. At 0 the doors look along -x.
+  turn: number;
+  // Each door: its wall, its middle, and the side of its in lane. These are street places, before the turn.
+  doors: { wall: number; z: number; way: number }[];
+  // The wall to the turntable's centre, and the pallet's centre to the turntable's.
+  apron: number;
+  reach: number;
+  // The barrier of each door. Doors with the same number share one.
+  gate: number[];
+  // The beacon's place across the door, from the first door's middle.
+  beacon: number;
+  // The moon's shadow box, in metres.
+  sun: { left: number; right: number; bottom: number; top: number; far: number };
+  // The camera's start, and how far it turns to each side in degrees.
+  view: { az: number; dist: number; y: number; lx: number; ly: number; fov: number; fit: number };
+  swing: number;
+}
+/** The shader side of a garage. Each takes a place in world metres. */
+export interface Look {
+  // 1 where the car lamps and the mirrors are indoors, and the lamps' level there.
+  inside: (p: N) => N;
+  level: (p: N) => N;
+  // 1 where the street lamps reach.
+  outside: (p: N) => N;
+  // The haze: its light at p for a ray d, and the boxes that hold it.
+  air: { light: (p: N, d: N, lit: { lamp: N; street: (p: N, d: N) => N }) => N; street: Box; rooms: Box[] };
+}
+export type V3 = [number, number, number];
+export interface Box { lo: V3; hi: V3 }
+
+/** The parts of a garage that the loop and the bar call. */
+export interface Garage {
+  // A new garage from a seed.
+  fill(seed: number): void;
+  // Asks for the car on pallet p.
+  fetch(p: number): void;
+  anyCar(): number;
+  // Moves the machine on. Returns false when nothing moves.
+  step(dt: number, onArrive: (c: number) => void): boolean;
+  // Slow TV's own fetches. Returns true while they run.
+  auto(dt: number, on: boolean): boolean;
+  // Puts every pallet, parked car and machine part in place.
+  place(): void;
+  // Fades the lamps and the cutaway. Returns true while one changes.
+  glow(dt: number, now: number): boolean;
+  // Wakes the lamps near pallet p, or those that a turn of the camera passes.
+  touch(now: number, p: number): boolean;
+  pass(now: number, az: number): void;
+  // The time when the next woken lamp goes off, or Infinity.
+  due(): number;
+  rows: SettingRow[];
+}
+
+export let site: Site;
+export let look: Look;
+export let garage: Garage;
+export const setSite = (s: Site) => { site = s; };
+export const setLook = (l: Look) => { look = l; };
+export const setGarage = (g: Garage) => { garage = g; };

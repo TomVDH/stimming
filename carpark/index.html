@@ -29,7 +29,7 @@
 <link rel="modulepreload" href="../shared/intro.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js">
 <style>
-/* Robot car park: fetch a car from the tower. */
+/* Robot car park: fetch a car. */
 :root { --stage: oklch(0.16 0.006 250); }
 .stage--carpark { background: var(--stage); }
 .stage--carpark canvas {
@@ -46,10 +46,12 @@
 <div class="intro" aria-hidden="true">
   <div class="intro-mark"><div class="intro-text"><span class="intro-name">Robot car park</span></div></div>
 </div>
+<!-- A new pick of garage loads the page with no intro. -->
+<script>try { if (sessionStorage.getItem('stimming.carpark.swap')) { sessionStorage.removeItem('stimming.carpark.swap'); document.querySelector('.intro').remove(); } } catch { /* storage is off */ }</script>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--carpark" id="stage" tabindex="0" role="application" aria-label="A cutaway of a robot parking tower, ten bays wide, eight floors high and four rows deep. Tap a car, or press Enter for a random car. Drag, or press the left and right arrow keys, to turn the tower. The tower slides its pallets until the car reaches the exit, then the car drives out and a new car comes in.">
+    <div class="stage stage--carpark" id="stage" tabindex="0" role="application" aria-label="A cutaway of a robot car park. Tap a car to fetch it.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>

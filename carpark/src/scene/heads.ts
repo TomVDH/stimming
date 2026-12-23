@@ -3,12 +3,12 @@
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
 import type { Spot } from '../lane.ts';
 import { T } from '../gpu.ts';
-import { outside } from './beacon.ts';
+import { look } from '../site.ts';
 import { swayMatrix } from './carkit.js';
 import { lampsOf, swayOf } from './cars.ts';
 import { STREET } from './dims.ts';
 import { fall, shine } from './glow.ts';
-import { night } from './lamps.ts';
+import { night } from './light.ts';
 import { scene } from './world.ts';
 
 /** The headlights' strength; the Dev sheet (?dev) edits it. */
@@ -24,7 +24,7 @@ const beams = Array.from({ length: CARS }, () => {
 const REACH = 24;
 shine((p, add) => {
   const { cross, dot, If, max, mix, smoothstep, vec3 } = T;
-  const out = outside(p).toVar(), n = T.normalWorldGeometry.toVar();
+  const out = look.outside(p).toVar(), n = T.normalWorldGeometry.toVar();
   for (const { uAt, uWay, uColor } of beams) {
     const off = uAt.sub(p).toVar();
     // Most pixels lie behind the lamps or out of reach.

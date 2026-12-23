@@ -1,14 +1,12 @@
-// The hand: tap a car to fetch it, or drag to turn the tower.
+// The hand: tap a car to fetch it, or drag to turn the garage.
 // The pointer shows which cars it can take.
 import { Raycaster, Vector2 } from 'three';
 import { canvas, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
 import { hidden, hits } from './scene/cars.ts';
-import { palletOf, park } from './park.ts';
-import { anyCar } from './auto.ts';
-import { chosen, fetch } from './run.ts';
-import { wakeBox } from './sensors.ts';
-import { where } from './tower.ts';
+import { palletOf } from './lot.ts';
+import { garage } from './site.ts';
+import { chosen } from './street.ts';
 import { home, turn } from './view.ts';
 import { reduced } from '../../shared/stim.js';
 
@@ -27,7 +25,7 @@ function pick(e: PointerEvent): number {
   return -1;
 }
 
-// A drag over the whole stage width turns the tower half a turn.
+// A drag over the whole stage width turns the garage half a turn.
 const HALF_TURN = 180;
 // A release throws the turn on by this many seconds of its speed.
 const THROW = 0.25;
@@ -48,7 +46,7 @@ export function bindInput(wake: () => void) {
       const p = pick(e);
       canvas.classList.toggle('over', p >= 0);
       // The lamps near the car wake.
-      if (p >= 0 && wakeBox(performance.now() / 1000, where(park.grid, p))) wake();
+      if (p >= 0 && garage.touch(performance.now() / 1000, p)) wake();
       return;
     }
     if (e.pointerId !== press.id) return;
@@ -71,7 +69,7 @@ export function bindInput(wake: () => void) {
     end();
     if (!p.drag) {
       const car = pick(e);
-      if (car >= 0) { fetch(car); wake(); }
+      if (car >= 0) { garage.fetch(car); wake(); }
     } else if (!reduced() && e.timeStamp - p.t < 80) {
       turn(Math.max(-60, Math.min(60, p.speed * THROW)));
       wake();
@@ -82,7 +80,7 @@ export function bindInput(wake: () => void) {
   addEventListener('keydown', e => {
     if (e.target !== document.body && e.target !== stage) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    if (e.key === 'Enter') fetch(anyCar());
+    if (e.key === 'Enter') garage.fetch(garage.anyCar());
     else if (e.key === 'ArrowLeft') turn(STEP);
     else if (e.key === 'ArrowRight') turn(-STEP);
     else if (e.key === 'Home') home();

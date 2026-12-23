@@ -21,24 +21,32 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 Idea 381, group E. Bean `stimming-i9j0`. Plan: [carpark.md](../plans/carpark.md).
-A cutaway of a robot parking tower, 10 bays wide, 8 floors high and 4 rows deep (Tom, 2026-12-23: "taller and wider pls"). 292 cars stand side on, on steel pallets, with a few gaps.
+The page holds one of two garages, and the bar picks it: the Tower or the Shaft (Tom, 2026-12-23: "keep going on the other garage designs"). More come one at a time: [carpark-models.md](../plans/carpark-models.md).
+
+**Tower.** A cutaway of a robot parking tower, 10 bays wide, 8 floors high and 4 rows deep (Tom, 2026-12-23: "taller and wider pls"). 292 cars stand side on, on steel pallets, with a few gaps.
 Tap a car. The pallets shuffle like a slide puzzle until the car stands at one of two doors. The door rolls up and the car drives out over a turntable to the out lane. The next car drives in, turns round on the table, backs into the bay, and the door shuts.
 Tap a second car, and it comes down at the same time to the other door. The two cars then leave together, and two new cars come in together (Tom, 2026-12-23: "ave them operate together too").
+
+**Shaft.** A cutaway of a city street with two round parking shafts under it, 14 levels deep, with 100 cars. The real one is in Nanjing. One lift runs in the middle of each shaft, with two cars on each side of it on every level.
+Tap a car. The lift goes to its level, takes the pallet and brings it up to a glass cabin on the street. An inner car blocks the outer one behind it, so the lift first moves the inner car to the nearest free place. The new car goes to the free place nearest to the street. The two shafts work on their own, each with its own door and barrier.
 
 ## Rules
 
 - Big parts move slowly and heavily. Each move eases in and out, with a pause between moves. A pallet that goes on in a straight line does not stop at each slot: it keeps one speed to the end (Tom, 2026-12-23: "smoothen it").
-- The planner stays pure in `src/tower.ts`, with its test.
+- Each planner stays pure, with its own test: `src/tower/tower.ts` and `src/shaft/lift.ts`.
+- The kit (`src/`, `src/scene/`, `src/ui/`) knows no garage. A garage folder gives it three things through `src/site.ts`: its numbers, its light and its parts. The numbers load first.
+- In a shaft, a free outer place always has a free inner one beside it, so no hole gets lost.
 - Cars and springs come from `shared/cars.js` and `shared/carsprings.js`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
 - Every part of a car model is one instanced mesh. The paint is an instance attribute. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The default bearing is -32, so that the exit door shows (Tom, 2026-12-23).
-- A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The whole tower stays in the picture at every bearing.
+- A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The shafts turn 65 degrees to each side, because they are open only at the cut. The whole tower stays in the picture at every bearing.
 
 ## Direction
 
 The cars are real: sedans and hatchbacks, a few small vans, street paints. The wheels roll as a car drives out or backs in. The body stands on four springs: it squats, dips, sways and bounces a little on the street and on the moving pallets, then settles (Tom, 2026-12-23: "elementary suspension physics"). The lean is baked: one kept track for each move and car kind. Physics is a mode in Settings that runs the springs live (Tom, 2026-12-23: "allow for a physics mode too"). The frame is painted steel: H columns, I beams, bare rails, a little rust. Both long faces are open: there is no back wall, and four cars stand one behind another. A pallet can also cross between the rows, over flush rails (Tom, 2026-12-23: "two dimensions"). Worn lift chains run on the columns, on both sides of each row, two to a column, one for each bay beside it; dull yellow guards hold their ends. A bay's chains run in step with its lift and stand still otherwise. The pallets are zinc-grey steel trays with ribbed wheel tracks. Dull yellow arms slide out to the chains for a lift and back in after it. The floor, end walls, roof and street are worn grey concrete: a slab a bay, cast wall panels with tie holes, open joints between pours. Two exit doors stand in the left wall, at the front row and the back row, 8.7 m apart (Tom, 2026-12-23: "two entrances beside one another"). Each is a steel roller shutter with a drum box, a dull yellow foot and a small signal: green while a car may drive in, else red. It rolls up when the pallet stands at the exit and shuts when the new car has stopped; the next fetch can start while it shuts. Two lanes narrow to each door like a funnel, between pale kerbs, with a worn arrow in each lane (Tom, 2026-12-23: "a bit of an in/out funnelway"). The two in lanes run side by side in the middle, with a long island between them; the out lanes run on the outer sides. A steel turntable in front of each door turns each car; two tables at work turn in mirror image. One car always waits in each in lane, so the tower fills again at once. Both stand with their headlights on at one long striped barrier, which spans both in lanes (Tom, 2026-12-23: "longer horizontal gate") and lifts when the tables are free. Each car on the street has two dipped beams and red tail lamps, which go off by day.
 With no touch for 20 s, Slow TV starts and the garage works by itself: random cars, most of them in pairs, with short random pauses (Tom, 2026-12-23: "the garage operates continously randomly and autonomously"). A touch gives it back: the cars on their way finish, and no new one starts. After 10 minutes it goes to sleep. With reduced motion the garage does not start by itself. It is night. One warm strip lamp a bay hangs at a beam on each floor of each row and lights the cars. Rows share a lit beam line in pairs, so the light has no step between rows. The lamps work like motion sensors (Tom, 2026-12-23: "Build sensor lamps"). At rest about 1 in 12 is on, with the exit's. The boxes round the car under the pointer wake, and a turn of the tower wakes the bays that it passes. 20 s after the last touch they go off bay by bay, the exit's bay last. When a shuffle starts, the lamps go off and the light goes with the chosen car to the exit; a box behind it goes off after 2 s. The boxes that hide the chosen car from the camera fade out, and come back behind it, so a car in the back row shows all the way (Tom, 2026-12-23: "graceful cutaway view"). The steel frame stays. From the side, where the end wall hides the rows, no box fades. The street gets only weak moonlight. An amber beacon on the front door's drum box turns while the tower, the door or a car moves: one turn in 2 s. Its beam sweeps the street and the left wall, then fades out. A light haze hangs in the air: it glows softly round the lamps and shows the beacon's beam. It drifts slowly while the tower moves.
+The Shaft shows the ground cut flat, with its layers: brown fill, ochre clay, gravel with pale stones, grey clay and dark rock. Each shaft is a concrete ring with a ledge at each level and painted steel racks. The lift is a platform on four guide rails, with ropes and a counterweight that goes the other way; it runs at 1.6 m/s. The cars leave away from the camera, down a street with trees and no parked cars. Two lamps a level hang beside the lift, and about 1 in 6 is on at rest. While a lift works, the lamps of its shaft are off, and the light goes up and down with it.
 Film is a Look in Settings: 30 frames a second, a light blend, a shutter blur on a turn, grain, colour split and halation (Tom, 2026-12-23: "lets bring film mode ... on here as well (shared fx)"). The intro always plays in Film. Lively is the default after it.
 
 ## Controls
@@ -48,20 +56,20 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | None |
-| Actions | `Fetch` (F): fetch a random car. `Reset` (R): a new tower |
+| Choice | Garage: Tower or Shaft. A new pick loads the page again, with no intro |
+| Actions | `Fetch` (F): fetch a random car. `Reset` (R): a new garage |
 | Slider | None |
 | How to play | Click a car, drag, left and right arrows, Home, F, R |
 | Settings | Suspension: Baked or Physics. Performance: Look, Lively or Film. Quality and Reset |
-| Dev (`?dev`) | Tower: slide, lift, cross and pause times; door, barrier, drive out, drive in and back in times, and the turntable's speed. Cutaway: fade, opening width and height. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, lamps on at rest, the time that woken lamps and those behind the car stay on, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
+| Dev (`?dev`) | Tower only: slide, lift, cross and pause times; cutaway fade, opening width and height. Shaft only: lift and pallet speed and pull, pause. Lamp sensors: lamps on at rest, the time that woken lamps and those behind the car or the lift stay on. Street: door, barrier, drive out, drive in and back in times, and the turntable's speed. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Point (mouse) | A car: the lamps round it come on |
-| Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait |
-| Drag | Turns the tower: the stage width is half a turn. A release throws it on a little |
-| Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. Home: the front again. R: a new tower |
+| Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait. In the Shaft, up to two taps wait for each lift |
+| Drag | Turns the garage: the stage width is half a turn. A release throws it on a little |
+| Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. Home: the front again. R: a new garage |
 | Wheel, pinch, tilt | Nothing |
 
 ## Renderer and libraries
@@ -75,7 +83,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
-A lit tower with depth and a camera that turns round it is a Scene; a few hundred pallets need no GPU sim.
+A lit garage with depth and a camera that turns round it is a Scene; a few hundred pallets need no GPU sim.
 
 ## Shared modules
 
@@ -107,43 +115,73 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 65 | The page |
-| `src/main.ts` | 58 | Boot |
+| `index.html` | 67 | The page |
+| `src/main.ts` | 12 | The start: loads the picked garage |
+| `src/pick.ts` | 23 | Which garage: the address, the stored pick, and the swap |
+| `src/site.ts` | 72 | What a garage gives to the kit: numbers, light and parts |
+| `src/boot.ts` | 58 | Boot of the picked garage |
 | `src/setup.ts` | 43 | Stage, canvas, renderer, intro |
 | `src/gpu.ts` | 9 | three.js's WebGPU and TSL names, untyped |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 121 | Frame loop and draw |
+| `src/loop.ts` | 100 | Frame loop and draw |
 | `src/film.ts` | 49 | Film: on or off, its beat, its last frames, the Look setting |
 | `src/picture.ts` | 33 | The picture: scene, haze, tone map, Film |
-| `src/view.ts` | 62 | Camera, its turn, and canvas size |
-| `src/input.ts` | 93 | Tap, drag and keys |
-| `src/tower.ts` | 244 | Slot grid, planner, clock (pure) |
-| `src/park.ts` | 29 | The live tower |
-| `src/sensors.ts` | 90 | Which lamps are on: at rest, woken, or with the car (pure) |
-| `src/lane.ts` | 32 | The two doors' lanes and turntables (pure) |
-| `src/run.ts` | 347 | The fetches: the shift, two doors, the cars on the street |
-| `src/auto.ts` | 28 | Slow TV's random fetches |
-| `src/scene/world.ts` | 30 | Scene, camera, key, fill and rim lights |
+| `src/view.ts` | 63 | Camera, its turn, and canvas size |
+| `src/input.ts` | 91 | Tap, drag and keys |
+| `src/lot.ts` | 9 | Which car stands on which pallet |
+| `src/lane.ts` | 37 | The two doors' lanes and turntables (pure) |
+| `src/street.ts` | 242 | A fetch at the door: the shutter, the turntable, the barrier, and the cars on the street |
+| `src/scene/world.ts` | 31 | Scene, camera, key, fill and rim lights |
+| `src/scene/light.ts` | 33 | The light levels by hour |
 | `src/scene/tone.ts` | 26 | The exposure, and the stage colour that the tone map keeps |
-| `src/scene/glow.ts` | 29 | The one light that carries the strips, the beacon and the headlights |
-| `src/scene/lampmap.ts` | 41 | Where each strip hangs, and how far it is on |
-| `src/scene/lamps.ts` | 97 | The strip lamps and the light levels by hour |
-| `src/scene/dims.ts` | 23 | The tower's sizes (pure) |
-| `src/scene/build.ts` | 71 | The concrete: floor, walls, roof and street |
-| `src/scene/steel.ts` | 135 | The steel frame and rails |
-| `src/scene/chains.ts` | 91 | The lift chains, guards and drive shafts |
-| `src/scene/pallets.ts` | 78 | The pallets and their lift arms, instanced |
+| `src/scene/glow.ts` | 29 | The one light that carries the lamps, the beacon and the headlights |
+| `src/scene/dims.ts` | 8 | A bay's size (pure) |
+| `src/scene/steel.ts` | 82 | The steel and concrete surfaces, and the part builder |
+| `src/scene/cast.ts` | 22 | The cast concrete |
+| `src/scene/fade.ts` | 15 | The grain that fades one instance |
+| `src/scene/pallets.ts` | 68 | The pallets, instanced |
 | `src/scene/lanes.ts` | 72 | The kerbs, the islands, the arrows and the turntables |
-| `src/scene/gate.ts` | 37 | The barrier: one long striped arm over both in lanes |
+| `src/scene/gate.ts` | 45 | The barriers: one over both in lanes, or one a door |
 | `src/scene/heads.ts` | 90 | The headlights and tail lamps of the cars on the street |
-| `src/scene/door.ts` | 68 | The two exit doors and their signals |
-| `src/scene/beacon.ts` | 84 | The warning beacon and its beam |
-| `src/scene/haze.ts` | 154 | The haze: depth, march, blur, and the layer over the frame |
-| `src/scene/env.ts` | 27 | The room to mirror, dark in a dark box |
-| `src/scene/cut.ts` | 57 | The cutaway: which boxes fade, and the grain that fades them |
-| `src/scene/cars.ts` | 233 | The cars, instanced, their paints, tap boxes and lean |
+| `src/scene/door.ts` | 69 | The two exit doors and their signals |
+| `src/scene/beacon.ts` | 83 | The warning beacon and its beam |
+| `src/scene/haze.ts` | 146 | The haze: depth, march, blur, and the layer over the frame |
+| `src/scene/env.ts` | 28 | The room to mirror, dark in a dark box |
+| `src/scene/cars.ts` | 234 | The cars, instanced, their paints, tap boxes and lean |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` and `shared/carsprings.js` with strict types |
-| `src/ui/bar.ts` | 175 | Bar spec |
+| `src/ui/bar.ts` | 152 | Bar spec |
+| `src/tower/index.ts` | 7 | The tower's load order |
+| `src/tower/site.ts` | 21 | Its numbers for the kit |
+| `src/tower/look.ts` | 31 | Its light for the kit |
+| `src/tower/garage.ts` | 72 | Its parts for the kit |
+| `src/tower/dims.ts` | 24 | Its sizes (pure) |
+| `src/tower/tower.ts` | 244 | Slot grid, planner, clock (pure) |
+| `src/tower/park.ts` | 13 | The live grid |
+| `src/tower/run.ts` | 145 | The shifts, for one door or two |
+| `src/tower/auto.ts` | 31 | Slow TV's random fetches |
+| `src/tower/sensors.ts` | 90 | Which lamps are on: at rest, woken, or with the car (pure) |
+| `src/tower/lampmap.ts` | 38 | Where each strip hangs, and how far it is on |
+| `src/tower/lamps.ts` | 75 | The strip lamps |
+| `src/tower/build.ts` | 52 | The concrete: floor, walls, roof and street |
+| `src/tower/frame.ts` | 55 | The steel frame and rails |
+| `src/tower/chains.ts` | 91 | The lift chains, guards and drive shafts |
+| `src/tower/pallets.ts` | 29 | The lift arms on the pallets |
+| `src/tower/cut.ts` | 42 | The cutaway: which boxes fade |
+| `src/shaft/index.ts` | 9 | The shafts' load order |
+| `src/shaft/site.ts` | 23 | Their numbers for the kit |
+| `src/shaft/look.ts` | 29 | Their light for the kit |
+| `src/shaft/garage.ts` | 51 | Their parts for the kit |
+| `src/shaft/dims.ts` | 22 | Their sizes (pure) |
+| `src/shaft/lift.ts` | 91 | The lift's plan and clock (pure) |
+| `src/shaft/run.ts` | 148 | The two lifts at work, the taps that wait, and Slow TV |
+| `src/shaft/sensors.ts` | 54 | Which lamps are on: at rest, woken, or with the lift (pure) |
+| `src/shaft/lampmap.ts` | 42 | Where each tube hangs, and how far it is on |
+| `src/shaft/lamps.ts` | 75 | The tubes |
+| `src/shaft/ground.ts` | 71 | The soil, the concrete rings, the pavement and the street |
+| `src/shaft/racks.ts` | 25 | The steel racks |
+| `src/shaft/hoist.ts` | 54 | The platforms, ropes and counterweights |
+| `src/shaft/cabins.ts` | 30 | The glass cabins |
+| `src/shaft/trees.ts` | 51 | The street trees |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -151,22 +189,22 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Depth | Half size, 32-bit depth | `MeshBasicNodeMaterial` with no colour | Gives the haze its far end |
-| Haze | Half size, half float | `makeRushFogTSL` in a `NodeMaterial` | Marches 14 steps through the tower, and through the street while the beacon is on |
+| Haze | Half size, half float | `makeRushFogTSL` in a `NodeMaterial` | Marches 14 steps through the tower or each shaft, and through the street while the beacon is on |
 | Blur | Half size, half float | `NodeMaterial` | A 4 x 4 blur that respects depth hides the step jitter |
-| Scene | Full size, half float, 4 samples | `MeshStandardNodeMaterial`; `MeshPhysicalNodeMaterial` for paint | The tower with one shadowed key light, 320 strip lamps and the beacon; the cars also mirror a room |
+| Scene | Full size, half float, 4 samples | `MeshStandardNodeMaterial`; `MeshPhysicalNodeMaterial` for paint | The garage with one shadowed key light, 320 strip lamps or 60 shaft lamps, and the beacon; the cars also mirror a room |
 | Picture | Screen, or Film's target | `RenderPipeline` | Lays the haze over the scene, then the ACES tone map |
 | Film | Screen | `shared/film-tsl.ts` | Only in the intro and in the Film look: blurs a camera turn, blends the last frame in, then adds grain, colour split and halation |
 
-The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the left wall stops. `heads.ts`: two dipped beams for each car on the street.
+The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `tower/lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. `shaft/lamps.ts`: each pixel takes the two lamps of its own level and the two of the next one, which fade out by the middle of the level. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the garage's `outside` stops, at the tower's wall or the pavement. `heads.ts`: two dipped beams for each car on the street.
 The scene draws with its light squeezed under 1, so that a bright lamp keeps a smooth edge. The picture pass opens it up again, lays the blurred haze over it and maps the tones.
-`cut.ts` gives each box a level from 0 to 1. An instance attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
+`tower/cut.ts` gives each box a level from 0 to 1. An instance attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
 Film gets the camera and the haze's depth picture, so a turn of the tower blurs each surface by its own distance. A car that moves alone does not blur. The toy names no light, so lens dirt and flares that need a named light do not show.
 The rig of `shared/cars-tsl.ts` turns the wheels and leans the body in the vertex shader. Each instance has three attributes: `place` (x, y, z, turn), `ride` (the distance rolled, then the body's height, pitch and roll) and `tint` (the paint, then the cutaway level). The shadow pass reads them too.
-`run.ts` lists each move as it begins, with the car's place over time. In Baked, `cars.ts` runs the springs over that move once, at 60 steps a second, and keeps the track; new times or springs bake again. Tracks that overlap add up. In Physics, it feels the push from each car's change of place in every frame.
+`street.ts`, `tower/run.ts` and `shaft/run.ts` list each move as it begins, with the car's place over time. In Baked, `cars.ts` runs the springs over that move once, at 60 steps a second, and keeps the track; new times or springs bake again. Tracks that overlap add up. In Physics, it feels the push from each car's change of place in every frame.
 
 ### Uniforms
 
-`lamps.ts` holds two colours, for the strips and for the bounce. `lampmap.ts` holds `ON`, the level of each of the 320 strips, and `share`, how much of the indoor light the lamps give at this hour. `beacon.ts` and `heads.ts` each hold a place, a direction and a colour for a beam; black is off. `haze.ts` reads the same nodes, with the camera matrices, the depth picture and the shared fog's own values.
+`light.ts` holds two colours, for the lamps and for the bounce, and `share`, how much of the indoor light the lamps give at this hour. Each garage's `lampmap.ts` holds `ON`, the level of each lamp. `beacon.ts` and `heads.ts` each hold a place, a direction and a colour for a beam; black is off. `haze.ts` reads the same nodes, with the camera matrices, the depth picture and the shared fog's own values.
 
 ## Sound
 
@@ -177,17 +215,19 @@ None.
 | | |
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
-| Slow-frame step | Three rungs: pixel ratio 1; haze at a third of the size; shadows every third frame while the tower moves |
+| Slow-frame step | Three rungs: pixel ratio 1; haze at a third of the size; shadows every third frame while the garage moves |
 | Idle | Slow TV runs the loop until it sleeps. Else the loop stops when no pallet, no car, no body on its springs and no camera moves, the beacon is out and the lamps are steady. A timer wakes it when a woken lamp goes off. Film draws three more frames to clear its trail, then its grain stands still |
 | Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the bodies do not lean; a drag turns with no ease and no throw; the beacon's beam and the haze stand still; Film does not draw |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
 | Lost GPU | The page loads again, because the baked surfaces and the haze noise are gone. A second loss within a minute shows the fail line |
-| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. On WebGPU, 2528 x 1568 px in a pane tab, the same fetch takes 9 ms a frame (median) and 18 ms at p90; the WebGL build before it took 17 and 33 ms. A plan takes 32 ms, 100 ms at most. A shuffle for one car takes 42 s on average and 100 s at most; for two cars at once 63 s and 97 s. Two doors pass 78 to 80 cars an hour, one door 51 to 53 |
+| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. On WebGPU, 2528 x 1568 px in a pane tab, the same fetch takes 9 ms a frame (median) and 18 ms at p90; the WebGL build before it took 17 and 33 ms. A plan takes 32 ms, 100 ms at most. A shuffle for one car takes 42 s on average and 100 s at most; for two cars at once 63 s and 97 s. Two doors pass 78 to 80 cars an hour, one door 51 to 53. The two shafts pass 81 cars an hour. Both lifts at work, Lively, 2528 px wide in a pane tab: 60 frames a second, 26 ms at worst in 4 s |
 
 ## State and storage
 
 | Key | Holds |
 |---|---|
+| `stimming.carpark.model` | Garage: `tower` or `shaft`. `?model=` wins over it |
+| `stimming.carpark.swap` (session) | The next load skips the intro |
 | `stimming.carpark.lean` | Suspension: `baked` or `live` |
 | `stimming.nudge.carpark.slowtv` | The Slow TV line has shown |
 | `stimming.carpark.look` | Look: `lively` or `film` |
@@ -204,6 +244,7 @@ None.
 `tests/carpark-tower.test.mjs`: every pallet reaches the exit with legal moves, a straight way is one move at one speed, plans are fast, runs stay short, timed moves of one pallet or two never share a slot, a pallet at the other door stays, and the lanes run on without a jump.
 `tests/carpark-run.test.mjs`: two cars leave and come in together, one car uses one door, two taps wait, cars on the street keep apart, no car is lost, and Slow TV keeps the garage at work and then lets it stop.
 `tests/carpark-sensors.test.mjs`: a few lamps are on at rest, a touch and a turn wake the near ones, they go off bay by bay, and a run lights only the car and the boxes just behind it.
+`tests/carpark-shaft.test.mjs`: the lift can bring every car and put it away with the way free each time, 500 cars in a row leave no lost hole, moves start and end at rest, no two pallets touch, each lift has its own two waiting taps, Slow TV works both lifts, and the light goes with the lift.
 `tests/carsprings.test.mjs`: the springs settle, stay inside their stops, act the same at any frame rate, and a baked move plays the same lean as the live springs.
 
 ## Known issues
@@ -211,6 +252,7 @@ None.
 - Two lifts at once in one bay share its chains: about 1 lift in 100. The chains then run at the sum of both.
 - The lift arms pass through the rails and the front beam as a pallet crosses a floor line.
 - The lamps, the beacon and the headlights cast no shadows, so a car does not shade the wall behind it.
+- The street behind the shafts turns the parked cars' tails to the camera.
 - No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## Legacy build
@@ -222,5 +264,5 @@ None. Classic builds are gone (Tom, 2026-11-30).
 | | |
 |---|---|
 | Epic | `stimming-p0bu` |
-| Plans | `docs/plans/carpark.md` |
+| Plans | `docs/plans/carpark.md`, `docs/plans/carpark-models.md` |
 | Version | None |

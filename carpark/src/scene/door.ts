@@ -1,13 +1,14 @@
-// The exit doors: steel roller shutters on the outside of the left wall, each with a signal.
+// The exit doors: steel roller shutters on the outside of the wall, each with a signal.
 import { type BufferGeometry, CircleGeometry, Color, CylinderGeometry, MeshBasicMaterial } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { type N, T } from '../gpu.ts';
 import { DOORS } from '../lane.ts';
-import { BAY, STREET, X0 } from './dims.ts';
+import { BAY, STREET } from './dims.ts';
 import { box, coat, dress, painted, steel, weld } from './steel.ts';
+import { road } from './world.ts';
 
 // The wall's outer face, the curtain's line, and the height of the drum's shaft.
-const WALL = X0 - 0.3, LINE = WALL - 0.07, DRUM = BAY.H + 0.21;
+const WALL = DOORS[0].wall - 0.3, LINE = WALL - 0.07, DRUM = BAY.H + 0.21;
 /** The top of the drum box. */
 export const DRUM_TOP = DRUM + 0.21;
 // The curtain is this wide, and rises this far.
@@ -41,17 +42,17 @@ const doors = DOORS.map(({ z }) => {
     box(fixed, 0.46, 0.46, 0.03, WALL - 0.23, DRUM, z + s * 1.36);
   }
   box(fixed, 0.42, 0.42, 2.7, WALL - 0.21, DRUM, z);
-  weld(fixed, painted);
+  weld(fixed, painted, road);
 
   const head: BufferGeometry[] = [];
   box(head, 0.16, 0.56, 0.28, HEAD.x, HEAD.y, z + HEAD.z);
-  weld(head, black);
+  weld(head, black, road);
   const lens = (dy: number) => {
     const m = new MeshBasicMaterial();
-    weld([new CircleGeometry(LENS, 24).rotateY(-Math.PI / 2).translate(HEAD.x - 0.085, HEAD.y + dy, z + HEAD.z)], m);
+    weld([new CircleGeometry(LENS, 24).rotateY(-Math.PI / 2).translate(HEAD.x - 0.085, HEAD.y + dy, z + HEAD.z)], m, road);
     return m.color;
   };
-  return { curtain: weld(slats, zinc), bar: weld(foot, edge), red: lens(0.13), green: lens(-0.13) };
+  return { curtain: weld(slats, zinc, road), bar: weld(foot, edge, road), red: lens(0.13), green: lens(-0.13) };
 });
 
 /** Sets how far door d is open, 0 to 1. */

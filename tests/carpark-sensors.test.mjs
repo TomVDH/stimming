@@ -1,8 +1,8 @@
 // Robot car park: which lamps are on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { due, SENSE, setRest, sleep, wakeBox, wakeTurn, wanted } from '../carpark/src/sensors.ts';
-import { B, EXITS, F, R } from '../carpark/src/park.ts';
+import { due, SENSE, setRest, sleep, wakeBox, wakeTurn, wanted } from '../carpark/src/tower/sensors.ts';
+import { B, EXITS, F, R } from '../carpark/src/tower/dims.ts';
 
 const N = B * F * R, out = new Float32Array(N);
 const lit = (t, ...cars) => { wanted(out, t, cars); return [...out.keys()].filter(i => out[i] > 0); };

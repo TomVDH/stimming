@@ -1,25 +1,16 @@
 // The lamps: one strip lamp a bay on each floor of each row, at a beam beside the row.
 // Hundreds of real lights cost too much, so each pixel takes the two strips nearest to it.
 import { BoxGeometry, type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
-import { dayAt } from '../../../shared/daytime.js';
-import { B, F, R } from '../park.ts';
-import { wanted } from '../sensors.ts';
 import { T } from '../gpu.ts';
-import { BAY, bayX, floorY, rowZ, X0, zf } from './dims.ts';
-import { fall, shine } from './glow.ts';
-import { HUNG, inside, lampAt, lampLevel, LAMPS, ON, share, STRIP, stripZ } from './lampmap.ts';
-import { box, painted, weld } from './steel.ts';
-import { fill, key, rim, scene } from './world.ts';
+import { fall, shine } from '../scene/glow.ts';
+import { bounce, LIGHT, onLight, strip, WARM } from '../scene/light.ts';
+import { box, painted, weld } from '../scene/steel.ts';
+import { scene } from '../scene/world.ts';
+import { B, BAY, bayX, F, floorY, R, X0, zf } from './dims.ts';
+import { HUNG, inside, lampAt, lampLevel, LAMPS, ON, STRIP, stripZ } from './lampmap.ts';
+import { wanted } from './sensors.ts';
 
-/** The light's levels; the Dev sheet (?dev) edits them. */
-export const LIGHT = { hour: 23, key: 4, fill: 1.4, lamp: 3.6, bounce: 0.22, fade: 0.5 };
-const WARM = new Color(0xffecd2);
-/** How far the car lamps are on at this hour, 0 to 1. */
-export const night = () => share.value as number;
-
-/** The strips' light, and the light that the walls and the pallets send back. */
-export const strip = new Color(0);
-const bounce = new Color(0), uStrip = T.uniform(strip), uBounce = T.uniform(bounce);
+const uStrip = T.uniform(strip), uBounce = T.uniform(bounce);
 shine((p, add, builder) => {
   const { abs, clamp, floor, If, max, mix, smoothstep, step, vec3 } = T;
   const inn = inside(p).toVar(), z = stripZ(p.z).toVar();
@@ -81,17 +72,4 @@ export function stepLamps(dt: number, now: number, cars: { x: number; y: number;
   return busy;
 }
 
-/** Sets every light from the hour and the levels. */
-export function setLight() {
-  const d = dayAt(LIGHT.hour, { moon: 'high' });
-  key.color.setRGB(d.light[0], d.light[1], d.light[2]);
-  key.intensity = LIGHT.key * d.level;
-  fill.intensity = LIGHT.fill * (0.12 + 0.88 * d.day);
-  rim.intensity = 0.5 * (0.2 + 0.8 * d.day);
-  strip.copy(WARM).multiplyScalar(LIGHT.lamp * d.lamps);
-  bounce.copy(WARM).multiplyScalar(LIGHT.bounce * d.lamps);
-  share.value = d.lamps;
-  full = 5 * d.lamps * Math.min(1, LIGHT.lamp);
-  showTubes();
-}
-setLight();
+onLight(level => { full = level; showTubes(); });

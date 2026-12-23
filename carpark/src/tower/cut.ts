@@ -1,10 +1,7 @@
 // The cutaway: the boxes that hide a chosen car fade out, and come back behind it.
 // The steel frame stays, so the tower keeps its shape.
-import { InstancedBufferAttribute } from 'three';
-import { type N, T } from '../gpu.ts';
-import { PALLETS } from '../park.ts';
-import { APART, BAY, bayX, floorY, rowZ } from './dims.ts';
-import { camera } from './world.ts';
+import { camera } from '../scene/world.ts';
+import { APART, BAY, bayX, floorY, PALLETS, rowZ } from './dims.ts';
 
 /** The cutaway: its fade in seconds, and the opening's half size in metres. The Dev sheet (?dev) edits it. */
 export const CUT = { fade: 0.9, wide: 5.6, high: 2.2 };
@@ -42,16 +39,4 @@ export function stepCut(dt: number, at: Float32Array, ps: number[]): boolean {
     if (clock[i] !== to) busy = true;
   }
   return busy;
-}
-
-/** One level an instance, for a mesh that can fade: 0 is solid and 1 is gone. */
-export const levels = (n: number) => new InstancedBufferAttribute(new Float32Array(n), 1);
-
-/** Lets a material fade by a level node. Grain stands for glass, so nothing needs a sort. */
-export function fades(m: N, gone: N) {
-  const at = T.screenCoordinate.xy.floor();
-  const grain = T.fract(T.fract(T.dot(at, T.vec2(0.06711056, 0.00583715))).mul(52.9829189));
-  m.maskNode = gone.lessThanEqual(0).or(grain.greaterThanEqual(gone));
-  // A box that fades keeps its whole shadow.
-  m.maskShadowNode = T.bool(true);
 }

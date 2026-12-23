@@ -1,9 +1,10 @@
 // Robot car park: the slot grid, the planner and the clock.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apply, GAP, gone, line, makeGrid, plan, schedule, TIME, where } from '../carpark/src/tower.ts';
+import '../carpark/src/tower/site.ts';
+import { apply, GAP, gone, line, makeGrid, plan, schedule, TIME, where } from '../carpark/src/tower/tower.ts';
 import { DOORS, FAR, GATE, HALF, IN, lane, OUT, TABLE, WAIT } from '../carpark/src/lane.ts';
-import { EXITS } from '../carpark/src/park.ts';
+import { EXITS } from '../carpark/src/tower/dims.ts';
 
 const B = 10, F = 8, R = 4, L = B * F, PALLETS = R * (B * F - (F - 1));
 

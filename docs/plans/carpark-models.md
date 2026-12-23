@@ -1,6 +1,6 @@
 # Robot car park: 15 models and two entrances
 
-Status: the two entrances are built, no other model is · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
+Status: the tower with two entrances and the Sunk shaft are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
 
 Tom, 2026-12-23: "two entrances beside one another", "a new layer of realsitic cmplexity", "up to ... 15 different robo car park models -- lets do our research, emulate some that exist and are in active use, maybe some htath ave fallen into disues".
 
@@ -99,7 +99,7 @@ One layer at a time. Each is a rule that you can see.
 | | Model | Why |
 |---|---|---|
 | Built | 1 Slide-puzzle tower | Gets the two entrances |
-| Down | 8 Sunk shaft | The city story: parked cars leave the street, trees come back |
+| Built | 8 Sunk shaft | The city story: parked cars leave the street, trees come back. 14 levels and 100 cars, so that each car stays large enough to see |
 | Up | 2 Glass silo | The best-known one, and the simplest machine |
 | Helix | 7 Screw tower | Nobody built it; the whole tower moves |
 | Zany | 14 Balance barge | A new kind of puzzle, on water |
@@ -108,7 +108,7 @@ Next five: 5, 6, 9, 11, 13. Last five: 3, 4, 10, 12, 15.
 
 ## How it fits the toy
 
-One toy with a Model choice, not 15 toys. All models share the cars, the springs, the street, the lamps, the haze, Film and the camera.
+One toy with a Garage choice in the bar, not 15 toys. Each model is a folder in `carpark/src/`; the rest is the kit. All models share the cars, the springs, the street, the lamps, the haze, Film and the camera.
 Each model brings three parts:
 
 | Part | Does |
@@ -121,9 +121,10 @@ The page loads one model at a time, so the size and the frame time stay close to
 
 ## Order
 
-1. Two entrances on the slide-puzzle tower.
-2. Rush hour.
-3. Split the toy into the three parts, with no change on screen.
-4. Sunk shaft, then the other three of the first five, one at a time. Tom judges each one.
+1. Two entrances on the slide-puzzle tower. Done.
+2. Split the toy into the three parts, with no change on screen. Done.
+3. Sunk shaft. Done; Tom's verdict is open.
+4. Glass silo, Screw tower, Balance barge, one at a time (Tom, 2026-12-23: "keep going on the other garage designs"). Tom judges each one.
+5. Rush hour.
 
 GI, full PBR and the two rare cameras (`docs/plans/carpark.md`) stay open.

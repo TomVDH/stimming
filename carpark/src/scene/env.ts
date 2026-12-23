@@ -3,7 +3,8 @@ import { MeshStandardNodeMaterial, PMREMGenerator } from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderer } from '../setup.ts';
 import { type N, T } from '../gpu.ts';
-import { inside, lampLevel, share } from './lampmap.ts';
+import { look } from '../site.ts';
+import { share } from './light.ts';
 
 const pmrem = new PMREMGenerator(renderer);
 // The mirror looks at the room from its floor, so low surfaces see the dark walls.
@@ -15,7 +16,7 @@ pmrem.dispose();
 // A dark box has no bright room to mirror.
 const lit = T.Fn(() => {
   const p = T.positionWorld;
-  return T.mix(1, lampLevel(p).mul(0.88).add(0.12), inside(p).mul(share));
+  return T.mix(1, look.level(p).mul(0.88).add(0.12), look.inside(p).mul(share));
 })();
 const mirror = T.pmremTexture(room).mul(lit);
 /** Makes a material mirror the room this strongly. */

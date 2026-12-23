@@ -3,15 +3,16 @@ import { Box3, BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedBuf
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import { addTrack, bakeRide, capped, CARS as KINDS, makeCar, makeRide, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
-import type { Lean } from '../run.ts';
+import type { Lean } from '../street.ts';
 import { reduced } from '../../../shared/stim.js';
-import { DOORS, TABLE } from '../lane.ts';
+import { TABLE, TABLES } from '../lane.ts';
 import { G, T } from '../gpu.ts';
-import { CARS } from '../park.ts';
-import { fades } from './cut.ts';
+import { site } from '../site.ts';
+import { fades } from './fade.ts';
 import { shines } from './env.ts';
 import { camera, scene } from './world.ts';
 
+const CARS = site.cars;
 // Street colours; the common ones come up more often.
 const PAINTS = [
   0xd9d8d2, 0xd9d8d2, 0xa9acae, 0xa9acae, 0x64696e, 0x64696e, 0x2a2d31, 0x2a2d31,
@@ -127,7 +128,7 @@ export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI
 const RIM = 0.02, WIDE = 0.14;
 const rim = (x: number, z: number) => {
   let up = 0;
-  for (const d of DOORS) {
+  for (const d of TABLES) {
     const off = (Math.hypot(x - d.x, z - d.z) - TABLE) / WIDE;
     if (Math.abs(off) < 2) up += RIM * Math.exp(-off * off);
   }

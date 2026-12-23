@@ -1,14 +1,15 @@
-// The camera: a turn round the tower, and the canvas size.
+// The camera: a turn round the garage, and the canvas size.
 import { Vector3 } from 'three';
 import { detail } from '../../shared/detail.js';
 import { reduced } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
+import { site } from './site.ts';
 
 // The point of view: bearing in degrees, distance, eye height, look-at point, lens.
 // fit is the half width, in scene units, that a narrow stage keeps in view.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: -32, dist: 90, y: 18, lx: -6, ly: 8.5, fov: 30, fit: 40 };
+export const CAM = { ...site.view };
 export type CamKey = keyof typeof CAM;
 
 // Slow frames step down: pixel ratio, then haze size, then shadow rate.
@@ -35,8 +36,8 @@ export function aim() {
 let goal = CAM.az;
 // The camera closes this share of the gap in a second, as a rate.
 const EASE = 9;
-/** Turns the camera round the tower by deg degrees, with a soft stop. */
-export function turn(deg: number) { goal += deg; }
+/** Turns the camera round the garage by deg degrees, with a soft stop. */
+export function turn(deg: number) { goal = Math.max(-site.swing, Math.min(site.swing, goal + deg)); }
 const HOME = CAM.az;
 /** Turns the camera back to the front, the short way round. */
 export function home() { goal = CAM.az + ((HOME - CAM.az) % 360 + 540) % 360 - 180; }

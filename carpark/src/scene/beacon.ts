@@ -3,8 +3,9 @@
 import { type BufferGeometry, Color, CylinderGeometry, DoubleSide, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
-import { type N, T } from '../gpu.ts';
-import { rowZ, X0 } from './dims.ts';
+import { T } from '../gpu.ts';
+import { DOORS, place } from '../lane.ts';
+import { look, site } from '../site.ts';
 import { DRUM_TOP } from './door.ts';
 import { fall, shine } from './glow.ts';
 import { painted, weld } from './steel.ts';
@@ -14,15 +15,13 @@ import { camera, scene } from './world.ts';
 export const BEACON = { light: 13, turn: 2 };
 const AMBER = new Color(0xffa436);
 
-const X = X0 - 0.51, Z = rowZ(0) + 1.05, R = 0.14, BULB = DRUM_TOP + 0.17;
+const { x: X, z: Z } = place({ x: DOORS[0].wall - 0.51, z: DOORS[0].z + site.beacon, h: 0 }), R = 0.14, BULB = DRUM_TOP + 0.17;
 
 /** The beam: the bulb's place, the way it points, and its light. */
 export const beam = { at: new Vector3(X, BULB, Z), way: new Vector3(1, 0, 0), color: new Color(0) };
 const uAt = T.uniform(beam.at), uWay = T.uniform(beam.way), uColor = T.uniform(beam.color);
-/** 1 on the street side of the left wall. The wall keeps street light out of the tower. */
-export const outside = (p: N) => T.smoothstep(X0 - 0.19, X0 - 0.14, p.x).oneMinus();
 shine((p, add) => {
-  const out = outside(p).toVar();
+  const out = look.outside(p).toVar();
   T.If(out.greaterThan(0).and(uColor.r.greaterThan(0)), () => {
     const q = uAt.sub(p).toVar(), d = q.length().toVar(), to = q.div(d).toVar();
     // The beam is narrow in plan and tall in height.
@@ -57,7 +56,7 @@ scene.add(mirror, bulb);
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const eye = new Vector3();
 // The rest angle points at the street in front of the door.
-const REST = -2.5;
+const REST = -2.5 + site.turn;
 let level = 0, angle = REST;
 
 function show() {

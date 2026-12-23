@@ -7,18 +7,23 @@ import { registerHooks } from 'node:module';
 registerHooks({
   resolve: (name, at, next) => name.endsWith('shared/stim.js') ? { url: 'data:text/javascript,export const reduced = () => false;', shortCircuit: true } : next(name, at),
 });
-const { CARS, EXITS, fill, park } = await import('../carpark/src/park.ts');
-const { chosen, doorAt, driveAt, fetch, gateAt, goneAt, halt, nextAt, run, stepRun, tableAt } = await import('../carpark/src/run.ts');
-const { stepAuto } = await import('../carpark/src/auto.ts');
+await import('../carpark/src/tower/site.ts');
+const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
+const { carOn } = await import('../carpark/src/lot.ts');
+const { EXITS } = await import('../carpark/src/tower/dims.ts');
+const { fill, park } = await import('../carpark/src/tower/park.ts');
+const { chosen, doorAt, driveAt, gateAt, goneAt, nextAt, street, tableAt } = await import('../carpark/src/street.ts');
+const { fetch, halt, run, stepRun } = await import('../carpark/src/tower/run.ts');
+const { stepAuto } = await import('../carpark/src/tower/auto.ts');
 
 const DT = 0.05, still = () => {};
-const spots = () => run.doors.flatMap((d, i) => [d.drive >= 0 && driveAt(i), d.gone >= 0 && goneAt(i), d.next >= 0 && nextAt(i)]).filter(Boolean);
+const spots = () => street.doors.flatMap((d, i) => [d.drive >= 0 && driveAt(i), d.gone >= 0 && goneAt(i), d.next >= 0 && nextAt(i)]).filter(Boolean);
 // The rules that hold at every moment.
 function check(t) {
   // A pallet at an open door stays there.
-  run.doors.forEach((d, i) => { if (d.p >= 0) assert.equal(park.grid.slot[EXITS[i]], d.p); });
+  street.doors.forEach((d, i) => { if (d.p >= 0) assert.equal(park.grid.slot[EXITS[i]], d.p); });
   // Every car is in one place.
-  const cars = [...park.carOn, ...run.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   // Cars keep apart, end to end or side by side.
@@ -40,16 +45,16 @@ test('two cars of one shift leave and come in together', () => {
   const seen = new Set();
   let t = 3;
   for (; t < 300; t += DT) {
-    const moves = stepRun(DT, still), [a, b] = run.doors;
+    const moves = stepRun(DT, still), [a, b] = street.doors;
     check(t);
     assert.equal(a.phase, b.phase);
-    if (a.phase !== 'shift') assert.ok(Math.abs(a.t - b.t) < 1e-9 && Math.abs(tableAt(0) + tableAt(1)) < 1e-9);
+    if (a.phase !== 'bring') assert.ok(Math.abs(a.t - b.t) < 1e-9 && Math.abs(tableAt(0) + tableAt(1)) < 1e-9);
     if (a.phase === 'enter') assert.equal(gateAt(), 1);
     seen.add(a.phase);
     if (!moves) break;
   }
   assert.equal(seen.size, 8);
-  assert.ok(!park.carOn.includes(-1) && run.doors.every((d, i) => doorAt(i) === 0));
+  assert.ok(!carOn.includes(-1) && street.doors.every((d, i) => doorAt(i) === 0));
 });
 
 test('one car alone uses one door', () => {
@@ -57,8 +62,8 @@ test('one car alone uses one door', () => {
   fill(2);
   fetch(100);
   let t = 0;
-  for (; t < 300; t += DT) { const moves = stepRun(DT, still); check(t); assert.ok(run.doors.filter(d => d.phase !== 'idle').length <= 1); if (!moves) break; }
-  assert.ok(t < 200 && !park.carOn.includes(-1));
+  for (; t < 300; t += DT) { const moves = stepRun(DT, still); check(t); assert.ok(street.doors.filter(d => d.phase !== 'idle').length <= 1); if (!moves) break; }
+  assert.ok(t < 200 && !carOn.includes(-1));
 });
 
 test('two taps wait when both doors work, and the last one counts', () => {
@@ -78,7 +83,7 @@ test('Slow TV keeps the garage at work, and stops when a hand comes back', () =>
     const moves = stepRun(DT, () => { out++; });
     check(t);
     if (moves) { busy += DT; rest = 0; } else long = Math.max(long, rest += DT);
-    const now = run.doors.map(d => +(d.phase === 'leave'));
+    const now = street.doors.map(d => +(d.phase === 'leave'));
     if (now[0] && now[1] && !(was[0] && was[1])) pairs++;
     was = now;
   }

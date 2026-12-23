@@ -1,8 +1,7 @@
 // Where the strip lamps hang, how far each is on, and their light level at any point.
 // The lit surfaces, the mirrors and the haze read this one map.
-import { B, F, R } from '../park.ts';
 import { type N, T } from '../gpu.ts';
-import { APART, BAY, LINES, rowZ, tall, X0 } from './dims.ts';
+import { APART, B, BAY, F, LINES, R, rowZ, tall, X0 } from './dims.ts';
 
 // A strip's half length, and its height over the floor line.
 export const STRIP = { half: 1.2, high: BAY.H - 0.335 };
@@ -17,8 +16,6 @@ export const LAMPS = B * F * R;
 /** How far each strip is on, 0 to 1: bay b on floor f in row r is at ( r * F + f ) * B + b. */
 export const ON = new Float32Array(LAMPS);
 const lampOn = T.uniformArray(ON, 'float'), lampZ = T.uniformArray(HUNG.map(h => h.z), 'float');
-/** How much of the indoor light the lamps give, by the hour. */
-export const share = T.uniform(0);
 
 const { abs, clamp, floor, int, mix, smoothstep, step } = T;
 const rowAt = (z: N) => clamp(floor(z.negate().add(rowZ(0) + APART / 2).div(APART)), 0, R - 1);
