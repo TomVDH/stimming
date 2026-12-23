@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:22:47Z
-updated_at: 2026-12-23T21:12:26Z
+updated_at: 2026-12-23T21:17:46Z
 parent: stimming-e74b
 ---
 
@@ -63,7 +63,7 @@ parent: stimming-e74b
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [x] Bar order (Tom, 2026-12-14; docs/plans/bar-v3.md Order row): Mode first, Shuffle, Clear and Reset last before the //; Reset shows the arrow icon | S | toy-only | no
 - [x] Hint text to the left side of the viewport | S | toy-only | yes
-- [ ] Ghosting: shorter slow tails on P7, P19, P39; per-phosphor ghost share; Teal stays | S | toy-only | yes
+- [x] Ghosting: shorter slow tails on P7, P19, P39; per-phosphor ghost share; Teal stays | S | toy-only | yes
 - [ ] Idle duck: master down to 5% after 5 s without input (not in a song), fades back on input | S | toy-only | no
 - [ ] Normalise volume: one target level across Knot, Pen and songs, on the existing leveller | S | toy-only | no
 - [ ] Shift and scroll in a song: every voice down except the hovered one | S | toy-only | no
