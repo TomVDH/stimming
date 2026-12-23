@@ -6453,6 +6453,38 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "transit": {
+    "name": "Transit hub",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Drag to turn the block. The walls in your way open.",
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.78 0.09 220)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-23 code"
+    },
+    "a11y": "partial",
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab"
+  },
   "doner": {
     "name": "Döner",
     "nl": null,
