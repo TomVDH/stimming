@@ -3,13 +3,14 @@ import { MeshBasicMaterial, MeshStandardMaterial, type Scene } from 'three';
 import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { mats } from '../hall/surfaces.ts';
 import { FEED, INDUCT, INDUCT_Z, LOOP, LOOPS, SCAN_BACK, supplyX } from './flow.ts';
+import { LINES, TIER_SCAN } from './tiers.ts';
 
-const rubber = new MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.82 });
-const cream = new MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.5, metalness: 0.2 });
+export const rubber = new MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.82 });
+export const cream = new MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.5, metalness: 0.2 });
 // The scale bed under the tunnel is a blue grey.
 const scale = new MeshStandardMaterial({ color: 0x3d4a5c, roughness: 0.6, metalness: 0.3 });
 const housing = new MeshStandardMaterial({ color: 0x2c313a, roughness: 0.5, metalness: 0.35 });
-const grate = new MeshStandardMaterial({ color: 0x5a616c, roughness: 0.6, metalness: 0.6 });
+export const grate = new MeshStandardMaterial({ color: 0x5a616c, roughness: 0.6, metalness: 0.6 });
 // The tunnel lamps and the scan line are real light sources.
 const led = new MeshBasicMaterial({ color: 0xf2f6ff });
 const laser = new MeshBasicMaterial({ color: 0xff2a1c });
@@ -38,6 +39,26 @@ export function buildInduction(scene: Scene) {
     }
   };
 
+  // The scan tunnel: an open frame with cameras, lamps and a scan line.
+  const tunnel = (sx: number, z: number, Y: number, aside: number) => {
+    const top = Y + 1.9;
+    for (const e of [-1, 1]) for (const g of [-1, 1]) frames.push({ x: sx + e * 0.86, y: (top + 0.1) / 2, z: z + g * 1.1, sx: 0.1, sy: top + 0.1, sz: 0.1 });
+    shells.push({ x: sx, y: top, z, sx: 1.9, sy: 0.22, sz: 2.4 });
+    for (const e of [-1, 1]) {
+      shells.push({ x: sx + e * 0.9, y: Y + 1.35, z, sx: 0.06, sy: 0.8, sz: 2.3 });
+      // Two cameras a side look down at the belt.
+      for (const g of [-1, 1]) shells.push({ x: sx + e * 0.66, y: Y + 1.5, z: z + g * 0.8, sx: 0.22, sy: 0.2, sz: 0.3, rz: e * 0.6 });
+      lamps.push({ x: sx + e * 0.45, y: top - 0.19, z, sx: 0.08, sy: 0.03, sz: 2 });
+      lines.push({ x: sx + e * 0.5, y: Y + 0.07, z, sx: 0.035, sy: 0.17, sz: 0.02 });
+    }
+    lines.push({ x: sx, y: Y - 0.006, z, sx: 0.84, sy: 0.006, sz: 0.02 });
+    beds.push({ x: sx, y: Y - 0.21, z, sx: 1.06, sy: 0.3, sz: 2.2 });
+    // The tunnel's cabinet stands on the floor, with one small screen.
+    cabinets.push({ x: sx + aside, y: 0.9, z, sx: 0.6, sy: 1.8, sz: 0.9 });
+    screens.push({ x: sx + aside, y: 1.35, z: z + 0.46, sx: 0.36, sy: 0.26, sz: 0.02 });
+  };
+  for (const n of LINES) tunnel(n.x, n.z - TIER_SCAN, n.y, 1.4);
+
   LOOPS.forEach((_cx, l) => {
     const sx = supplyX(l), f = FEED[l];
     const merges = INDUCT.d.map(d => LOOP.near - d);
@@ -53,22 +74,7 @@ export function buildInduction(scene: Scene) {
       cabinets.push({ x: sx + 0.9, y: Y - 0.55, z: z + INDUCT_Z + 0.6, sx: 0.3, sy: 0.6, sz: 0.8 });
     }
 
-    // The scan tunnel: an open frame with cameras, lamps and a scan line.
-    const z = f.turn - SCAN_BACK, top = Y + 1.9;
-    for (const e of [-1, 1]) for (const g of [-1, 1]) frames.push({ x: sx + e * 0.86, y: (top + 0.1) / 2, z: z + g * 1.1, sx: 0.1, sy: top + 0.1, sz: 0.1 });
-    shells.push({ x: sx, y: top, z, sx: 1.9, sy: 0.22, sz: 2.4 });
-    for (const e of [-1, 1]) {
-      shells.push({ x: sx + e * 0.9, y: Y + 1.35, z, sx: 0.06, sy: 0.8, sz: 2.3 });
-      // Two cameras a side look down at the belt.
-      for (const g of [-1, 1]) shells.push({ x: sx + e * 0.66, y: Y + 1.5, z: z + g * 0.8, sx: 0.22, sy: 0.2, sz: 0.3, rz: e * 0.6 });
-      lamps.push({ x: sx + e * 0.45, y: top - 0.19, z, sx: 0.08, sy: 0.03, sz: 2 });
-      lines.push({ x: sx + e * 0.5, y: Y + 0.07, z, sx: 0.035, sy: 0.17, sz: 0.02 });
-    }
-    lines.push({ x: sx, y: Y - 0.006, z, sx: 0.84, sy: 0.006, sz: 0.02 });
-    beds.push({ x: sx, y: Y - 0.21, z, sx: 1.06, sy: 0.3, sz: 2.2 });
-    // The tunnel's cabinet stands on the floor, with one small screen.
-    cabinets.push({ x: sx - 1.3, y: 0.9, z, sx: 0.6, sy: 1.8, sz: 0.9 });
-    screens.push({ x: sx - 1.3, y: 1.35, z: z + 0.46, sx: 0.36, sy: 0.26, sz: 0.02 });
+    tunnel(sx, f.turn - SCAN_BACK, Y, -1.3);
 
     // A platform runs beside the supply belt, with rails and a stair.
     const px = sx + 1.35, z0 = merges[1] + 1, z1 = f.turn + 0.8, high = Y - 0.95, long = z1 - z0;

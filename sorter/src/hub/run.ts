@@ -130,7 +130,7 @@ const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
     { verb: 'view', key: 'V', label: `View${VIEW_SVG}`, onPress: () => { ui.setting?.('view')?.set(nextCut(), true); show(); } },
   ],
-  help: [['watch', 'Each box goes from a dock door to its chute'], ['V', 'Hold the next view'], ['1 to 7', 'Hold one view'], ['0', 'Let the cuts run'], ['time', 'Pick the time of day'], ['pace', 'Set the belt speed, in Settings']],
+  help: [['watch', 'Each box goes from a dock door to its chute'], ['V', 'Hold the next view'], ['1 to 9', 'Hold one view'], ['0', 'Let the cuts run'], ['time', 'Pick the time of day'], ['pace', 'Set the belt speed, in Settings']],
   quality: true,
   reset,
   dev: [

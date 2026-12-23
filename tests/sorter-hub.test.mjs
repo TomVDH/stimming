@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   AFTER, AHEAD, DROPS, TAKE, SLOT, HAUL, DROP, CARRIERS, CHUTE, CHUTES, CROSS, DOORS, FEED, INDUCT, LAP, LOOP, LOOPS,
-  PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS, carrierAt, doorZ, feedLengths, life, loopAt, parcel, place, spot,
+  PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS, carrierAt, doorZ, doorsOf, feedLengths, life, lineOf, loopAt, parcel, place, spot,
 } from '../sorter/src/hub/flow.ts';
 import {
   FILL, IDLE, PARK, STATIONS, at, bodyAge, bodyAt, stock, tugAge, tugAt,
@@ -11,7 +11,10 @@ import {
 import {
   BAY, LOAD_AT, QUEUES, V, VAN, laneZ, loaderAt, vanAge, vanAt, vanPose, way,
 } from '../sorter/src/hub/bays.ts';
-import { HAUL_BAND, HAUL_INKS, KINDS, PILE, ROUTES, ZONES, bayRoute, boxOf, dockRoute, fall, pile, read, routeOf } from '../sorter/src/hub/goods.ts';
+import {
+  LINES, SHIFT, SPIRAL, STEP, TIER, TIER_AHEAD, TIER_PITCH, TIER_SLOTS, TIER_X, placeTier, tierBox, tierLife, tierY,
+} from '../sorter/src/hub/tiers.ts';
+import { HAUL_BAND, HAUL_INKS, HUBS, KINDS, PILE, ROUTES, ZONES, tierBoxRoute, tierRoute, bayRoute, boxOf, dockRoute, fall, pile, read, routeOf } from '../sorter/src/hub/goods.ts';
 
 const all = [];
 for (let l = 0; l < LOOPS.length; l++) for (let c = 0; c < CARRIERS; c++) for (let t = 0; t < TURNS; t++) all.push(parcel(l, c, t));
@@ -34,7 +37,7 @@ test('every life fits in its period', () => {
 
 test('each door feeds the collector of its loop', () => {
   for (const p of all) {
-    assert.equal(p.door % 3, p.l);
+    assert.equal(lineOf(p.door), p.l);
     assert.ok(p.door < DOORS && doorZ(p.door) <= FEED[p.l].turn - 14);
   }
 });
@@ -338,8 +341,9 @@ test('each chute has its own code, and its cage goes to the bay of that code', (
 });
 
 test('no two zones share a pair of inks, or a first ink', () => {
-  const pairs = [...ZONES.map(z => z.inks), HAUL_INKS];
-  assert.equal(new Set(pairs.map(p => p[0])).size, pairs.length);
+  const zones = [...ZONES.map(z => z.inks), HAUL_INKS], pairs = [...zones, ...HUBS.map(h => h.inks)];
+  assert.equal(new Set(zones.map(p => p[0])).size, zones.length);
+  assert.equal(new Set(pairs.map(p => p.join())).size, pairs.length);
   for (const [a, b] of pairs) assert.notEqual(a, b);
 });
 
@@ -386,4 +390,64 @@ test('a box falls from the foot of its chute into its slot', () => {
     assert.ok(Math.abs(a.y - KINDS[slot.kind].h / 2 - CHUTE.low) < 1e-9 && Math.abs(a.z) < 1e-9);
     assert.ok(Math.abs(b.x - slot.x) + Math.abs(b.y - slot.y) + Math.abs(b.z - slot.z) < 1e-9);
   }
+});
+
+// --- The upper tiers ---
+const upper = LINES.map((_, l) => Array.from({ length: TIER_SLOTS }, (_v, i) => tierBox(l, i)).filter(Boolean));
+
+test('every door feeds one collector, before its turn', () => {
+  assert.equal([0, 1, 2, 3, 4].flatMap(doorsOf).length, DOORS);
+  LINES.forEach((n, l) => {
+    for (const door of doorsOf(LOOPS.length + l)) assert.ok(doorZ(door) < n.z - 12 && n.z - doorZ(door) + n.x + 84 < TIER_AHEAD);
+  });
+});
+
+test('a tier box leaves its trailer, rides all its way and goes out at the far end', () => {
+  for (const list of upper) for (const b of list.filter((_, i) => i % 23 === 0)) {
+    let a = null, first = null, last = null, high = 0;
+    const from = -TIER_AHEAD - b.slot * TIER_PITCH;
+    for (let t = 0.01; t < PERIOD; t += 0.1) {
+      const c = placeTier(b, from + t, spot());
+      if (a?.shown && c.shown) assert.ok(far(a, c) < 0.135, `slot ${b.slot} jumps ${far(a, c).toFixed(2)} m at ${t.toFixed(1)}`);
+      if (c.shown) { first ??= c; last = c; high = Math.max(high, c.y); }
+      a = c;
+    }
+    const n = LINES[b.line];
+    assert.ok(first.x < -83 && Math.abs(first.z - doorZ(b.door)) < 1e-9, 'it does not start in a trailer');
+    assert.ok(Math.abs(high - n.top) < 1e-9);
+    assert.ok(Math.abs(last.z - TIER.end) < 0.2 && Math.abs(last.y - tierY(n, b.tier)) < 1e-9 && last.x === n.side * TIER_X, 'it does not end on its tier');
+  }
+});
+
+test('no two tier boxes touch', () => {
+  for (const run of [0, 411.7, 903.2]) for (const list of upper) {
+    const cells = new Map();
+    for (const b of list) {
+      const p = placeTier(b, run, spot());
+      if (!p.shown) continue;
+      const at = [p.x, p.y, p.z].map(v => Math.floor(v));
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+        for (const q of cells.get(`${at[0] + i},${at[1] + j},${at[2] + k}`) ?? []) assert.ok(far(p, q.p) > 0.5, `slots ${b.slot} and ${q.b.slot} are ${far(p, q.p).toFixed(2)} m apart`);
+      }
+      const key = at.join();
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push({ p, b });
+    }
+  }
+});
+
+test('each tier holds the boxes of one hub only', () => {
+  for (const list of upper) for (const b of list) {
+    const p = placeTier(b, 700, spot()), n = LINES[b.line], r = tierBoxRoute(b);
+    assert.equal(read(r.code).slice(0, 3), read(tierRoute(b.line, b.tier).code));
+    assert.match(read(r.code), /^[NS]0[1-3]-0[1-8]$/);
+    if (p.shown && tierLife(b, 700) > 0 && Math.abs(p.x) === TIER_X && p.y < n.top - 1) assert.equal(p.y, tierY(n, b.tier));
+  }
+});
+
+test('a spiral is no steeper than a box can ride', () => {
+  assert.ok(TIER.drop / STEP < 0.13);
+  for (const n of LINES) assert.ok((n.top - n.y) / (2 * Math.PI * SPIRAL.r * n.turns) < 0.18);
+  // A tower keeps clear of the next one and of the line beside it.
+  for (const n of LINES) for (let k = 1; k < n.towers.length; k++) assert.ok(n.towers[k - 1] - n.towers[k] > 2 * SPIRAL.r + 2 * SHIFT.long);
 });

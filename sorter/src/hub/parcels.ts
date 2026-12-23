@@ -111,7 +111,7 @@ void parcelPath() {
 
 // Moves each copy along its path, in a standard material.
 // scan adds the tunnel's light and its red line to a box.
-function onPath(mat: MeshStandardMaterial, glsl: string, key: string, scan = false) {
+export function onPath(mat: MeshStandardMaterial, glsl: string, key: string, scan = false) {
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, clock);
     shader.vertexShader = shader.vertexShader

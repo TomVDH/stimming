@@ -86,8 +86,14 @@ export const FEED = [
 export const SCAN_BACK = 6;
 // The floor length of an incline.
 export const INCLINE = 14;
-// Dock doors along the left wall; door k feeds collector k mod 3.
+// All collectors: the three loops, then the two lines of the upper tiers.
+export const COLLECT = [...FEED.map(({ x, y }) => ({ x, y })), { x: -60, y: 3.7 }, { x: -63, y: 3 }];
+// Dock doors along the left wall, five in turn.
+// The last door stands too near for its turn, so it feeds loop 2.
 export const DOORS = 27;
+export const lineOf = (door: number) => door === DOORS - 1 ? 2 : door % COLLECT.length;
+export const doorsOf = (line: number) => Array.from({ length: DOORS }, (_, k) => k).filter(k => lineOf(k) === line);
+const LOOP_DOORS = LOOPS.map((_, l) => doorsOf(l));
 // A door sits in the middle of a 12 m wall bay.
 export const doorZ = (k: number) => -288 + 12 * k;
 // A boom reaches this far into its trailer.
@@ -129,7 +135,7 @@ export function parcel(l: number, c: number, turn: number): Parcel {
   const pick = hash(c, turn + 5, l + 2);
   const chute = hash(l + 1, c, turn + 3) < EMPTY ? -1
     : hash(turn + 13, c, l + 6) < HAUL ? DROPS[Math.floor(pick * DROPS.length)] : Math.floor(pick * list.length);
-  const door = l + 3 * Math.floor(hash(turn + 9, l + 4, c) * (DOORS / 3));
+  const door = LOOP_DOORS[l][Math.floor(hash(turn + 9, l + 4, c) * LOOP_DOORS[l].length)];
   const start = INDUCT.d[line] - c * PITCH + turn * LAP;
   // The box leaves early, since it still drifts with its carrier.
   const ride = chute < 0 ? 0 : list[chute].d - CARRY - INDUCT.d[line];

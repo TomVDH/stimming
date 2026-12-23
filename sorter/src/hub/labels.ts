@@ -7,7 +7,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOX } from '../hall/parts.ts';
 import { KRAFT } from '../hall/lanes.ts';
-import { HAUL_INKS, KINDS, ZONES, type Route } from './goods.ts';
+import { HAUL_INKS, HUBS, KINDS, NO_BAND, ZONES, type Route } from './goods.ts';
 
 // --- The glyphs ---
 const INK = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-', COLS = 8, ROWS = 5, CELL = { w: 96, h: 128 };
@@ -29,7 +29,7 @@ drawGlyphs();
 document.fonts?.load(FONT, INK).then(drawGlyphs).catch(() => {});
 
 // The first and the second ink of each band.
-const PAIRS = [...ZONES.map(z => z.inks), HAUL_INKS, [0x16181c, 0x16181c]];
+const PAIRS = [...ZONES.map(z => z.inks), HAUL_INKS, [0x16181c, 0x16181c], ...HUBS.map(h => h.inks)];
 const BANDS = [0, 1].flatMap(i => PAIRS.map(p => new Color(p[i])));
 const uniforms = {
   uGlyphs: { value: glyphs },
@@ -229,7 +229,7 @@ export function boardSkin(mat: MeshStandardMaterial, letters: 3 | 6, fixed?: [nu
   vec2 room = vec2(${letters}.0 * 0.56 * tall, tall), p = (vFace - vec2(0.0, 0.06 * vWide.y)) / room + 0.5;
   float ink = word(p, vec4(dFdx(p), dFdy(p)), vCode.x, 0.0, ${letters}.0);
   boardInk = vec3(0.86, 0.85, 0.8) * ink * (vCode.x < 0.5 ? 0.25 : 1.0);
-  if (abs(vFace.x) < 0.5 * vWide.x && vFace.y < -0.39 * vWide.y && vCode.y < ${ZONES.length + 0.5}) boardInk = inkOne(vCode.y);
+  if (abs(vFace.x) < 0.5 * vWide.x && vFace.y < -0.39 * vWide.y && abs(vCode.y - ${NO_BAND}.0) > 0.5) boardInk = inkOne(vCode.y);
   diffuseColor.rgb += boardInk;
 }`)
       // The ink stays readable at night.

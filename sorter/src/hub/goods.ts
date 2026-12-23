@@ -1,5 +1,6 @@
 // What each box is and the route code it follows, with no drawing code.
-import { CARRIERS, CHUTE, CHUTES, LOOPS, TURNS, hash, parcel, type Parcel } from './flow.ts';
+import { CARRIERS, CHUTE, CHUTES, LOOPS, TURNS, hash, lineOf, parcel, type Parcel } from './flow.ts';
+import { LINES, TIER_SLOTS, tierBox, type TierBox } from './tiers.ts';
 import { BAY } from './bays.ts';
 import { CAGE_OFF, STATIONS, type Station } from './yard.ts';
 
@@ -37,6 +38,12 @@ const PER_ZONE = 8;
 // Line haul is white and red. A dock door has no band.
 export const HAUL_BAND = ZONES.length, NO_BAND = ZONES.length + 1;
 export const HAUL_INKS = [0xf4f4f0, 0xd8302a];
+// Each upper tier goes to one far hub, with its own inks: three left, three right.
+export const HUB_BAND = NO_BAND + 1;
+export const HUBS = [
+  { letter: 'N', inks: [0xf6c915, 0xd8302a] }, { letter: 'N', inks: [0xee5aa0, 0xf4f4f0] }, { letter: 'N', inks: [0x17a39c, 0xf5780f] },
+  { letter: 'S', inks: [0x1f6fd0, 0xf4f4f0] }, { letter: 'S', inks: [0xf5780f, 0xf6c915] }, { letter: 'S', inks: [0x7a3fc0, 0xf4f4f0] },
+];
 // One number holds the letter and the two pairs of digits. Zero is no code.
 const pack = (letter: string, two: number, last: number) => (letter.charCodeAt(0) - 65) * 10000 + two * 100 + last;
 export function read(code: number): string {
@@ -48,6 +55,12 @@ export interface Route { code: number, band: number }
 export const NO_ROUTE: Route = { code: 0, band: NO_BAND };
 const zoneOf = (bay: number) => Math.floor(bay / PER_ZONE);
 export const bayRoute = (bay: number): Route => ({ code: pack(ZONES[zoneOf(bay)].letter, bay + 1, 0), band: zoneOf(bay) });
+// N02: the second tier on the left. The last pair on a box is its tower.
+export const tierRoute = (line: number, tier: number, tower = 0): Route => {
+  const hub = LINES.slice(0, line).reduce((sum, n) => sum + n.tiers, 0) + tier;
+  return { code: pack(HUBS[hub].letter, tier + 1, tower), band: HUB_BAND + hub };
+};
+export const tierBoxRoute = (b: TierBox) => tierRoute(b.line, b.tier, LINES[b.line].towers.indexOf(b.tower) + 1);
 export const dockRoute = (door: number): Route => ({ code: pack('D', door + 1, 0), band: NO_BAND });
 
 // The route of each chute, by loop and chute. A chute with no box has none.
@@ -88,7 +101,11 @@ export function fall(slot: Slot, g: number) {
 
 // A box for the load of a trailer: one that this door really sends.
 export function loadOf(door: number, i: number) {
-  const l = door % LOOPS.length;
+  const l = lineOf(door), line = l - LOOPS.length;
+  for (let n = i * 7 + door; line >= 0; n++) {
+    const slot = n * 31 % TIER_SLOTS, b = tierBox(line, slot);
+    if (b) return { ...boxOf(l, slot, 0), ...tierBoxRoute(b) };
+  }
   for (let n = i * 7 + door; ; n++) {
     const c = n * 31 % CARRIERS, turn = n % TURNS, p = parcel(l, c, turn);
     if (p.chute >= 0) return { ...boxOf(l, c, turn), ...routeOf(p) };

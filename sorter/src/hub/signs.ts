@@ -8,7 +8,7 @@ import { ROUTES, bayRoute, dockRoute, type Route } from './goods.ts';
 import { boardSkin, codeAttribute } from './labels.ts';
 
 const enamel = (letters: 3 | 6) => boardSkin(new MeshStandardMaterial({ color: 0x14171b, roughness: 0.5, metalness: 0.1 }), letters);
-function boards(scene: Scene, letters: 3 | 6, at: Copy[], routes: Route[]) {
+export function boards(scene: Scene, letters: 3 | 6, at: Copy[], routes: Route[]) {
   const geo = BOX.clone();
   geo.setAttribute('aCode', codeAttribute(routes));
   const mesh = new InstancedMesh(geo, enamel(letters), at.length);

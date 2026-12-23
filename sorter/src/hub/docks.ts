@@ -3,7 +3,7 @@ import { InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshStandar
 import { rnd } from '../scene/tex.ts';
 import { BOX, copies, setCopy, type Copy } from '../hall/parts.ts';
 import { mats } from '../hall/surfaces.ts';
-import { DOCK_X, DOORS, FEED, HALL, INCLINE, LOOP, doorZ } from './flow.ts';
+import { COLLECT, DOCK_X, DOORS, FEED, HALL, INCLINE, LOOP, doorZ, lineOf } from './flow.ts';
 import { CARTONS, KINDS, loadOf } from './goods.ts';
 import { bagShape, boxSkin, boxTag, cartonShape } from './labels.ts';
 
@@ -40,7 +40,7 @@ export function buildDocks(scene: Scene) {
   const belts: Copy[] = [], bodies: Copy[] = [], guards: Copy[] = [], legs: Copy[] = [], feet: Copy[] = [], drives: Copy[] = [], grips: Copy[] = [];
 
   for (let k = 0; k < DOORS; k++) {
-    const z = doorZ(k), f = FEED[k % 3];
+    const z = doorZ(k), f = COLLECT[lineOf(k)];
     // The wall round the opening: two cheeks and a lintel.
     const cheek = (BAY - GAP.w) / 2;
     for (const e of [-1, 1]) wall.push({ x: WALL, y: 7, z: z + e * (GAP.w + cheek) / 2, sx: 0.6, sy: 14, sz: cheek });

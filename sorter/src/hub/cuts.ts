@@ -5,10 +5,14 @@ import { FEED, LOOP, LOOPS, supplyX } from './flow.ts';
 const X = LOOPS[1] + LOOP.r;
 const HUB: Shot[] = [
   { id: 'wide', name: 'Whole hall', eye: [2, 27, 47], look: [2, 3, -46], drift: [8, 0, 0], lens: 56, fit: 44 },
+  { id: 'tiers', name: 'Upper tiers', eye: [-22, 26, 30], look: [-50, 11, -24], drift: [0, 0, -8], lens: 56, fit: 24 },
+  { id: 'spiral', name: 'Spiral tower', eye: [-37, 21.5, -6], look: [-48, 12, -24], drift: [0, 0, -3], lens: 54, fit: 8 },
+  { id: 'lifts', name: 'Spiral lifts', eye: [-45, 17.5, -3], look: [-59.5, 10.5, 12], drift: [0, 0, -2], lens: 52, fit: 9 },
+  { id: 'bridge', name: 'High bridge', eye: [30, 25, -34], look: [49, 14, -66], drift: [-4, 0, 0], lens: 54, fit: 14 },
   { id: 'induct', name: 'Induction', eye: [supplyX(1) + 9, 8, 21], look: [X + 1, 3.2, -6], drift: [-3, -1, -4], lens: 46, fit: 10 },
   { id: 'loop', name: 'Along the loop', eye: [X + 0.3, 5.4, -22], look: [X, 3.2, -70], drift: [0, 0, -24], lens: 50, fit: 6 },
   { id: 'chute', name: 'Chutes', eye: [X + 8.5, 4.4, -38], look: [X + 2.4, 1.9, -47], drift: [0, 0, -5], lens: 44, fit: 5 },
-  { id: 'docks', name: 'Inbound docks', eye: [FEED[0].x + 4.5, 4.4, -26], look: [-80, 1.5, -47], drift: [0, 0, -12], lens: 50, fit: 10 },
+  { id: 'docks', name: 'Inbound docks', eye: [-56.6, 6.4, -20], look: [-78, 1.5, -44], drift: [0, 0, -12], lens: 50, fit: 10 },
   { id: 'scan', name: 'Scan tunnel', eye: [supplyX(1) + 4.6, 5.5, FEED[1].turn - 0.5], look: [supplyX(1), 3.7, FEED[1].turn - 6.4], drift: [0, 0, -3], lens: 46, fit: 6 },
   { id: 'cages', name: 'Cages', eye: [15.9, 2.5, -36], look: [13.6, 0.8, -50], drift: [0, 0, -6], lens: 42, fit: 6 },
   { id: 'yard', name: 'Staging', eye: [51.2, 3.3, -103], look: [61, 1.7, -117], drift: [0, 0, -4], lens: 48, fit: 14 },
