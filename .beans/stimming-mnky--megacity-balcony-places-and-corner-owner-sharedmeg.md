@@ -1,11 +1,11 @@
 ---
 # stimming-mnky
 title: 'Megacity: balcony places and corner owner (shared/megacity/vancouver.js)'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-15T07:46:11Z
-updated_at: 2026-12-15T07:48:55Z
+updated_at: 2026-12-23T08:00:00Z
 parent: stimming-msj1
 ---
 

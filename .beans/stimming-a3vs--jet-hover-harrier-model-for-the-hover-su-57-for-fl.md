@@ -1,11 +1,11 @@
 ---
 # stimming-a3vs
 title: 'Jet hover: Harrier model for the hover, Su-57 for flight'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-14T09:11:51Z
-updated_at: 2026-12-14T10:19:43Z
+updated_at: 2026-12-23T08:00:00Z
 parent: stimming-ay6n
 ---
 

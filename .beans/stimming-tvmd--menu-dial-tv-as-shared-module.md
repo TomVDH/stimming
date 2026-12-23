@@ -1,10 +1,10 @@
 ---
 # stimming-tvmd
 title: 'Menu: the dial TV (still, loop, static) as its own module, for series pages'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-12-13T09:07:00Z
-updated_at: 2026-12-13T09:07:00Z
+updated_at: 2026-12-23T08:00:00Z
 ---
 
 Tom, 2026-12-13 (decision card): lift the dial's TV to shared, so series pages show the same TV.
