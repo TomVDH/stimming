@@ -1,12 +1,15 @@
 // The bar: the Hour choice, the Cut action, the Weather slider, Settings, and the camera rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import { HOURS } from '../../../shared/daytime.js';
-import { renderer, save, TOY } from '../setup.ts';
+import { qs, renderer, save, saved, TOY } from '../setup.ts';
+import { fxDev } from '../../../shared/fx-presets.js';
+import { fxRows, fxValues } from '../../../shared/fxrows.js';
+import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { TUNE } from '../tune.ts';
 import type { TuneKey } from '../tune.ts';
 import { clock, far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
 import type { FarKey, HourKey } from '../scene/world.ts';
-import { retune, sendRogue, setFog, setWeather, WEATHER0 } from '../sea/sea.ts';
+import { FOG_MAX, retune, sendRogue, setFog, setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake, filmRow, filmCut, filmNow } from '../loop.ts'; // film-trial
@@ -37,6 +40,19 @@ const rainAt = (k: number) => {
   setPrecip(kind);
   if (ready) ui.setting?.('precip.kind')?.set(kind);
 };
+const weather = fxValues(WEATHER_FX, TOY);
+weather.fog = Math.min(FOG_MAX, weather.fog);
+const weatherChanged = (key: string) => {
+  if (key === 'storm') {
+    setWeather(weather.storm);
+    rainAt(weather.storm);
+    ui.slider?.set(weather.storm);
+  } else {
+    setFog(weather.fog / FOG_MAX);
+    ui.setting('fog').set(weather.fog / FOG_MAX);
+  }
+  wake();
+};
 // A cut loads its point of view, and the Dev rows follow it.
 // The shell may fire a stored pick before ui exists; ready guards that.
 let ready = false;
@@ -60,7 +76,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   },
   actions: [{ verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut }],
   help: [['C', 'Cut to the next camera']],
-  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); rainAt(v); wake(); } },
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: weather.storm, onInput: (v: number) => ui.setting('weather.storm').set(v, true) },
   settings: [{
     id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,
     options: CUTS.map(c => ({ value: c.id, label: c.label })), onPick: cut,
@@ -70,8 +86,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     onPick: (v: string) => { setFar(v as FarKey); wake(); },
   }, {
     // Fog through the shared weather(k, { fog }); the page opens with none.
-    id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 0,
-    onInput: (v: number) => { setFog(v); wake(); },
+    id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: weather.fog / FOG_MAX,
+    onInput: (v: number) => ui.setting('weather.fog').set(FOG_MAX * v, true),
   }],
   quality: true,
   performance: [filmRow()], // film-trial
@@ -84,9 +100,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     tuneRow('clear', 'Clear sky', 0, 1, 'Sky'),
     tuneRow('cloudLight', 'Cloud light', 0, 3),
     tuneRow('cloudSpeed', 'Cloud speed', 0, 4),
+    ...fxRows(WEATHER_FX, weather, weatherChanged, { persist: fxDev(), range: { fog: [0, FOG_MAX, FOG_MAX * 0.01] } })
+      .map(row => ({ ...row, group: WEATHER_FX.group })),
     tuneRow('waves', 'Wave height', 0, 2, 'Weather'),
-    tuneRow('foam', 'Foam', 0, 2),
-    tuneRow('haze', 'Haze', 0.2, 3),
+    tuneRow('foam', 'Foam', 0, 2, 'Weather'),
+    tuneRow('haze', 'Haze', 0.2, 3, 'Weather'),
     ...precipDev(wake),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
@@ -119,6 +137,12 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { blastU.uBWreck.value = v; wake(); } },
   ],
 } });
-// The stored cut sets the first point of view.
 ready = true;
+setWeather(weather.storm);
+setFog(weather.fog / FOG_MAX);
+// A saved fall overrides the storm until the next adjustment.
+if (!qs.has('precip')) {
+  if (fxDev() && saved('precip.kind') !== null) setPrecip(ui.setting('precip.kind').value as FallKey);
+  else if (weather.storm !== WEATHER0) rainAt(weather.storm);
+}
 cut(ui.setting?.('cut')?.value ?? CUTS[0].id);

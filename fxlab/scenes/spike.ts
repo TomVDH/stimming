@@ -38,24 +38,43 @@ let shoot = makeShoot(renderer, lab, camera);
 const film = raw ? (await import('../../shared/film-gl.js')).makeFilm(raw, { look: { grain: 0.6, vignette: 0.6, halation: 0.5 } as any }) : null;
 
 const s = { view: (q.get('view') ?? 'wide') as ViewName, move: 'still' as Move, play: false, film: !!film };
-const start = (l: LabScene): Record<string, number> => Object.fromEntries(l.knobs.map(k => [k[0], Number(q.get(k[0]) ?? k[5])]));
+const start = (l: LabScene): Record<string, number> => {
+  const values = Object.fromEntries(l.knobs.map(k => [k[0], Number(q.get(k[0]) ?? k[5])]));
+  for (const [key, choices] of Object.entries(l.loads ?? {})) {
+    for (const [k, x] of Object.entries(choices[values[key]] ?? {})) if (!q.has(k)) values[k] = x;
+  }
+  return values;
+};
 let vals = start(lab);
 // Each version keeps its own knobs; the hour is common to all.
-const kept = new Map([[version, { lab, shoot, vals }]]);
+// Keep the numbers, not a city, a 4K shadow map and a cloud deck per version.
+const kept = new Map([[version, vals]]);
+let request = 0;
 async function pickVersion(name: string) {
+  const ticket = ++request;
+  if (name === version) { stat(); return; }
+  read.textContent = 'Loading…';
+  const make = await makeOf(name).catch(() => null);
+  if (ticket !== request) return;
+  if (!make) { read.textContent = `${name} could not load.`; return; }
+  const next = make(renderer);
+  await next.ready;
+  if (ticket !== request) { next.dispose(); return; }
   const hour = vals.hour;
-  let k = kept.get(name);
-  if (!k) {
-    read.textContent = 'Loading…';
-    const l = (await makeOf(name))(renderer);
-    k = { lab: l, shoot: makeShoot(renderer, l, camera), vals: start(l) };
-    await l.ready;
-    kept.set(name, k);
-  }
+  lab.dispose();
+  shoot.dispose();
+  lab = next;
+  shoot = makeShoot(renderer, lab, camera);
+  cam.scene(lab);
   version = name;
-  ({ lab, shoot, vals } = k);
+  vals = kept.get(name) ?? start(lab);
+  kept.set(name, vals);
   if (hour !== undefined) vals.hour = hour;
   lab.set(vals);
+  const url = new URL(location.href);
+  url.searchParams.set('was', name);
+  history.replaceState(null, '', url);
+  looks();
   knobs();
   versionPaint();
   ask();
@@ -136,12 +155,25 @@ seg('View', ['wide', 'medium', 'close'], () => s.view, v => { s.view = v as View
 seg('Move', MOVES, () => s.move, v => { s.move = v as Move; cam.move(s.move); });
 seg('Run', ['pause', 'play'], () => (s.play ? 'play' : 'pause'), v => { s.play = v === 'play'; last = 0; });
 if (film) seg('Film', ['off', 'on'], () => (s.film ? 'on' : 'off'), v => { s.film = v === 'on'; });
-if (lab.looks) {
+if (q.has('from')) {
+  const row = document.createElement('div');
+  row.className = 'seg';
+  const back = document.createElement('a');
+  back.href = `../?m=${encodeURIComponent(q.get('from')!)}`;
+  back.textContent = '‹ Back to FX lab';
+  row.append(back);
+  panel.prepend(row);
+}
+function looks() {
+  panel.querySelector('[aria-label="Look"]')?.parentElement?.remove();
+  if (!lab.looks) return;
   let look = '';
   seg('Look', Object.keys(lab.looks), () => look, v => { look = v; Object.assign(vals, start(lab), lab.looks?.[v]); lab.set(vals); knobs(); });
+  panel.insertBefore(panel.lastElementChild!, box);
 }
 const box = document.createElement('div');
 panel.append(box);
+looks();
 function knobs() {
   box.replaceChildren();
   for (const [k, label, lo, hi, step, , hint] of lab.knobs) {
@@ -151,7 +183,14 @@ function knobs() {
     out.textContent = inp.value;
     row.title = hint ?? '';
     row.append(Object.assign(document.createElement('span'), { textContent: label }), inp, out);
-    inp.addEventListener('input', () => { vals[k] = Number(inp.value); out.textContent = inp.value; lab.set({ [k]: vals[k] }); ask(); });
+    inp.addEventListener('input', () => {
+      vals[k] = Number(inp.value);
+      out.textContent = inp.value;
+      const patch = lab.loads?.[k]?.[vals[k]];
+      lab.set({ [k]: vals[k], ...patch });
+      if (patch) { Object.assign(vals, patch); knobs(); }
+      ask();
+    });
     box.append(row);
   }
 }

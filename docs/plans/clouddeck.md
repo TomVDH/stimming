@@ -46,14 +46,14 @@ flowchart LR
 ### Choices
 
 1. The march works in kilometres on a curved earth. Far cloud fades into the host's haze colour by height.
-2. The march draws at part size: half with 40 steps on High, a third with 28 on Standard. It blends each new frame with the last frames: the first frames take an even share, then each new frame a tenth, so the grain averages over about twenty frames. A moved camera starts the blend again. Tom, 2026-12-06: "cloud denoising etc -- we had better before".
+2. Albedo marches at half size with 34 steps on High, a third with 24 on Standard. It blends each new frame with the last frames: the first frames take an even share, then each new frame a tenth, so the grain averages over about twenty frames. A moved camera starts the blend again. Tom, 2026-12-06: "cloud denoising etc -- we had better before".
 3. Near cloud, the march backs up and takes short steps. Edges come out sharp, and steps do not show.
 4. The dome depth is measured round the dome, not straight down. The billows bulge the sides, so a cell seen from the ground is no flat wall.
 5. A thick cloud's lit face nearly matches a white wall in the sun (`CD_SUN`). The sun's light goes in three scatter orders, each deeper at half the light, so the lit skin fades smoothly into the core. The shaded parts take four tenths of the sky's blue. Tom, 2026-12-06: "a lil les cackey -- bit better colour blending". A flatter, bluer try made the clouds flat white blobs that popped; it went back.
 6. `cover()` maps 0 to 1 onto a cut of 0.86 to 0.34. Past 0.6 the low sky already looks overcast, but four tenths of the ground still gets sun; the last part of the curve closes the gaps overhead.
 7. The host blends the deck so the canvas keeps its alpha of 1. A low alpha lets the white page show through.
 8. The cloud shadow is a 256 texel map. Each texel marches 10 steps up the sun's ray from the deck's base. A shader reads it where its own sun ray meets the base, so a roof and a street read the same map. It redraws each fourth frame.
-9. In shadow, the city loses its sun and part of the street bounce; the sea loses its glints and the green glow in the crests.
+9. In shadow, the city loses its sun. The lab bay shades the sun glint. The toy's FFT sea does not yet sample the cloud shadow for glints.
 10. Retired with the WebGL2 twin: every host is linear and ends with ACES. Before: a host with no frame curve set `uCdTone`. Each sample's light goes through `1 - exp(-k c)`, as Window seat's frame does: the white rolls off and the shade lifts. Albedo draws raw light and sets 2.5: a cloud as bright as a white wall stays as bright. With no curve, the lit side clipped to flat cream and the cores went black. Tom, 2026-12-06: "blending SO off".
 
 ### Cost
@@ -72,6 +72,6 @@ About 3 to 5 ms a frame at High in the desktop pane; a storm costs most.
 
 ## Albedo's use
 
-- `albedo/src/sky.ts` makes the deck over `shared/atmosphere-gl.ts`'s sky and sets its light in `lightNow()`, as the lab scene does.
+- `albedo/src/sky.ts` makes the deck over `shared/atmosphere-gl.ts`'s sky. The toy and the lab take their light and shadow box from `shared/bay-light.ts`. The Clouds card's Afternoon look and Albedo comparison start at 0.254 cover. The module default remains 0.30.
 - The water's mirror and the terrace's fill light read `cdMirror`, the small map of the whole sky.
 - `lightNow()` sets the shadow map's square: 26 km round the city, moved toward the sun by the deck's height. `city.ts`, `terrace.ts`, `rain.ts` and `shafts.ts` read `cdShade`.

@@ -90,6 +90,7 @@ __pycache__/
 /shared/sky-tsl.js
 /shared/atmosphere-tsl.js
 /shared/atmosphere-gl.js
+/shared/bay-light.js
 /shared/surfaces-gl.js
 /shared/airframe.js
 /shared/surfaces.js

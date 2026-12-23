@@ -48,6 +48,12 @@ export function makeCamera(camera: PerspectiveCamera, scene: LabScene) {
   };
   return {
     pose,
+    /** Keep the hand's turn and zoom while comparing versions of this view. */
+    scene(next: LabScene) {
+      scene = next;
+      camera.near = next.near;
+      camera.far = next.far;
+    },
     view(next: ViewName) { name = next; view = scene.views[name]; yaw = pitch = path = 0; zoom = 1; },
     move(next: Move) { if (next !== move) { move = next; path = 0; } },
     advance(dt: number, speed: number) { path += dt * speed * RATE[move]; },

@@ -2,12 +2,18 @@
 // The sea moves for a minute after the last input, then the page sleeps.
 import { Scene } from 'three';
 import type { Group } from 'three';
-import type { SettingRow } from '../../shared/stim.js';
 import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, U, wait } from './setup.ts';
-import { deck, DECK, FOG, light, lightNow, setCover, sky, SKY, THICK, watchMirror } from './sky.ts';
-import { weather } from '../../shared/weather.js';
-import { moduleRows, readRows } from '../../shared/devrows.js';
+import { deck, DECK, light, lightNow, setAir, sky, SKY, watchMirror } from './sky.ts';
+import { BAY, bayWeather } from '../../shared/bay-light.js';
+import { windAt } from '../../shared/weather.js';
+import { pfRain } from '../../shared/precipfield.js';
+import { PRECIP_FX } from '../../shared/precip-fx.js';
+import { CLOUDDECK_FX } from '../../shared/clouddeck-fx.js';
+import { DAYTIME_FX } from '../../shared/daytime-fx.js';
+import { WEATHER_FX } from '../../shared/weather-fx.js';
+import { fxDev, fxPreset, fxStored } from '../../shared/fx-presets.js';
+import { fxRows, fxValues } from '../../shared/fxrows.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
 import type { MapKey } from './island.ts';
@@ -15,7 +21,7 @@ import { aim, CAM, camera, resize, setTop, setView, viewJSON } from './view.ts';
 import { makeQuay } from './quay.ts';
 import { makePlane } from './plane.ts';
 import { makeShafts } from './shafts.ts';
-import { drawRain, freeRain, setRain } from './rain.ts';
+import { drawRain, freeRain } from './rain.ts';
 import { mirrorPass, retuneSea, rainSea, SEA, sea, sizeWater, stepSea } from './water.ts';
 import type { CamKey } from './view.ts';
 
@@ -28,7 +34,7 @@ let high = true;
 scene.add(plane.group);
 let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
-const draw = () => {
+const draw = (dt = 0) => {
   lightNow();
   stepSea(camera);
   U.uStarT.value = SEA.time;
@@ -40,7 +46,10 @@ const draw = () => {
   if (high && shafts.live()) shafts.draw(scene, camera);
   else renderer.render(scene, camera);
   quay.draw();
-  drawRain(renderer, camera, SEA.time);
+  if (rain.count > 0) {
+    const wind = windAt(air.wind, { direction: BAY.direction, t: SEA.time });
+    drawRain(renderer, camera, dt, wind, rain);
+  }
 };
 watchMirror(camera);
 // High quality marches at half size with 34 steps; Standard at a third with 24.
@@ -65,7 +74,7 @@ function loop(now: number) {
     const step = Math.min(0.1, (now - lastDraw) / 1000) * pace;
     SEA.time += step;
     plane.move(step, camera, canvas.height);
-    draw();
+    draw(step);
     lastDraw = now;
   }
   // A still page draws on until the clouds' frames have settled.
@@ -80,26 +89,30 @@ const redraw = () => {
 };
 const wake = () => { lastInput = performance.now(); redraw(); };
 
-// The Weather slider: 0 is calm, 1 a storm, through the shared weather(k, { fog }).
-// The page opens on a calm, clear afternoon, with no fog.
-const WEATHER0 = 0.13;
-const AIR_NOW = { k: WEATHER0, fog: 0 };
-// The skyline stands kilometres off: the Fog slider's top is weather()'s 0.4, about 1 km.
-const FOG_MAX = 0.4;
-const setWeather = (k: number, fog = AIR_NOW.fog) => {
-  AIR_NOW.k = k; AIR_NOW.fog = fog;
-  const w = weather(k, { fog });
-  // The bay is sheltered: a storm raises the sea state to 0.6 at most.
-  // Fog stills the sea as it stills the chop.
-  SEA.state = 0.6 * k * (w.chop / weather(k).chop);
+const persist = fxDev(), weather = fxValues(WEATHER_FX, TOY);
+SKY.hour = fxValues(DAYTIME_FX, TOY).hour;
+weather.fog = Math.min(BAY.fogMax, weather.fog);
+let air = bayWeather(weather.storm, weather.fog);
+const dropKeys = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'] as const;
+const rain = { ...pfRain(air.drops), ...fxPreset(TOY, 'precip'), ...fxStored(TOY, 'precip', [...dropKeys]) };
+const setWeather = (follow: boolean) => {
+  SEA.state = air.sea;
   retuneSea();
-  FOG.d = w.fogD; FOG.h = w.fogH; FOG.sunK = w.sunK;
-  THICK.k = w.haze / weather(WEATHER0).haze;
-  // The calm opening stays dry: rain starts above it.
-  const w0 = weather(WEATHER0), dry = (v: number, v0: number) => Math.max(0, (v - v0) / (1 - v0));
-  setRain(dry(w.air, w0.air), w.wind);
-  rainSea(dry(w.rings, w0.rings));
-  setCover(w.clouds);
+  rainSea(air.dimples);
+  if (follow) DECK.cover = air.cover;
+  setAir(air);
+};
+// Storm restores the deck and drops. Fog keeps manual edits.
+const weatherChanged = (key: string) => {
+  air = bayWeather(weather.storm, weather.fog);
+  setWeather(key === 'storm');
+  if (key === 'storm') {
+    Object.assign(rain, pfRain(air.drops));
+    for (const k of dropKeys) ui.setting(`precip.${k}`).set(rain[k]);
+    ui.slider?.set(weather.storm);
+    ui.setting('clouddeck.cover').set(DECK.cover);
+  } else ui.setting('fog').set(weather.fog / BAY.fogMax);
+  wake();
 };
 const build = () => {
   if (city) { scene.remove(city.group); city.free(); }
@@ -132,6 +145,11 @@ function pickView(name: string) {
   wake();
 }
 
+// tools/scenewas.mjs builds the old skies locally. The player never requests them.
+const archive = '../fxlab/scenes/was/';
+const versions: { name: string; file: string; commit: string }[] = persist && ['localhost', '127.0.0.1'].includes(location.hostname)
+  ? await fetch(archive + 'versions.json').then(async r => r.ok ? (await r.json()).albedoToy ?? [] : []).catch(() => [])
+  : [];
 const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
     label: 'View', value: 'quay', onPick: pickView,
@@ -139,18 +157,18 @@ const ui = initPage({ id: TOY, silent: true, bar: {
   },
   help: [['1', 'Show the quay'], ['2', 'Show the skyline'], ['V', 'Switch views'], ['Home', 'Return to the quay']],
   quality: true,
-  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: weather.storm, onInput: (v: number) => ui.setting('weather.storm').set(v, true) },
   // A staged 24 h day from shared/daytime.js; a full moon stands high every night.
   settings: [
     { id: 'tod', label: 'Time of day', type: 'slider' as const, min: 0, max: 24, step: 0.01, value: SKY.hour,
-      onInput: (v: number) => { SKY.hour = v; light(); wake(); } },
-    { id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 0,
-      onInput: (v: number) => { setWeather(AIR_NOW.k, FOG_MAX * v); wake(); } },
+      onInput: (v: number) => ui.setting('daytime.hour').set(v, true) },
+    { id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: weather.fog / BAY.fogMax,
+      onInput: (v: number) => ui.setting('weather.fog').set(BAY.fogMax * v, true) },
     // Fine grains turn a low sun red: 0.04 is a clear day, 0.5 forest-fire smoke.
     { id: 'smoke', label: 'Smoke and dust', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: SKY.smoke,
       onInput: (v: number) => { SKY.smoke = v; light(); wake(); } },
-    { id: 'high', label: 'High cloud', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: SKY.high,
-      onInput: (v: number) => { SKY.high = v; light(); wake(); } },
+    { id: 'high', label: 'High cloud', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: DECK.high,
+      onInput: (v: number) => ui.setting('clouddeck.high').set(v, true) },
     // The sun of 21 June in Vancouver sets at 21:20 on a slant, so the gold lasts twice as long.
     { id: 'summer', label: 'June sun', type: 'toggle' as const, value: false,
       onToggle: (on: boolean) => { SKY.summer = on ? 1 : 0; light(); wake(); } },
@@ -159,12 +177,21 @@ const ui = initPage({ id: TOY, silent: true, bar: {
       onPick: (v: string) => { plane.set(Number(v)); plane.move(0, camera, canvas.height); wake(); } },
   ],
   dev: [
+    ...versions.map(({ name, file, commit }) => ({
+      id: `was-${commit}`, label: name, type: 'link' as const, group: 'Versions', href: archive + file, hint: commit,
+    })),
     skyRow('expo', 'Exposure', 0.1, 2, 0.01, 'Light'),
     skyRow('haze', 'Haze distance, km', 3, 80, 0.5, 'Light'),
     { id: 'shafts', label: 'Shadow in haze', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 1, group: 'Light',
       onInput: (v: number) => { shafts.u.value = v; redraw(); } },
-    // The shared cloud deck's rows; cover and high cloud live on the bar and in Settings.
-    ...(moduleRows('clouddeck', DECK, () => { light(); wake(); }, { only: ['base', 'top', 'dens', 'pattern', 'sheet'] }) as SettingRow[]),
+    ...fxRows(WEATHER_FX, weather, weatherChanged, { persist, range: { fog: [0, BAY.fogMax, BAY.fogMax * 0.01] } }),
+    ...fxRows(PRECIP_FX, rain, wake, { persist, only: dropKeys })
+      .map(row => ({ ...row, group: PRECIP_FX.group })),
+    ...fxRows(DAYTIME_FX, SKY, () => { ui.setting('tod').set(SKY.hour); light(); wake(); }, { persist, only: ['hour'] }),
+    ...fxRows(CLOUDDECK_FX, DECK, key => {
+      if (key === 'high') ui.setting('high').set(DECK.high);
+      light(); wake();
+    }, { persist, range: { cover: [0, 1, 0.001] } }),
     camRow('h', 'Height', 20, 600, 1, 'Camera'),
     camRow('turn', 'Turn', -60, 60, 0.5, 'Camera'),
     camRow('tilt', 'Tilt', -30, 30, 0.01, 'Camera'),
@@ -184,8 +211,6 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     mapRow('north', 'Map north, km', -3, 3, 0.05),
   ],
 } });
-// Stored Dev values for the deck come back before the first frame.
-readRows(ui, 'clouddeck', DECK);
 
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -218,7 +243,7 @@ addEventListener('pagehide', () => { city?.free(); quay.dispose(); plane.dispose
   build();
   step();
   fit();
-  setWeather(WEATHER0);
+  setWeather(fxStored(TOY, 'clouddeck', ['cover']).cover === undefined);
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   step();
