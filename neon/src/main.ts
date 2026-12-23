@@ -2,18 +2,51 @@ import { initPage, sound, audioKit, linFit, css, onQuality, pixelRatio, stage, i
 import { createNoise2D } from 'simplex-noise';
 import { bloomChain } from '../../shared/glow.js';
 import { moduleRows, readRows } from '../../shared/devrows.js';
+import type { SettingRow } from '../../shared/stim.js';
+import type * as ToneLib from 'tone';
+
+// A point is [x, y].
+type Pt = number[];
+// Name, L, C, hue, balance, warm-up seconds, trick kind.
+type GasSpec = [string, number, number, number, number, number, number?];
+interface Wall { name: string; kind: number; depth: number; metal: number; give?: number; sheen?: number; voice?: number; c: number[][] }
+// Time, level, sound kind.
+type Step = [number, number, number];
+interface Shape { v: Float32Array; c: Float32Array; hit: Float32Array; arc: Float32Array; len: number; pan: number }
+interface Tube extends Shape {
+  ctrl: Pt[]; gas: number; on: boolean; keep: boolean; lvl: number; goal: number; show: number;
+  seq: Step[] | null; si: number; struck: number; seed: boolean;
+  shake: { t0: number; dx: number; dy: number; amp: number } | null;
+  f1: number; f2: number; ph: number; crackAt: number; first: number; count: number;
+}
+// A free point moves with the pointer; a fixed one stays.
+type CtrlPt = Pt & { fixed?: boolean };
+interface Snap { at: Pt[]; dir: number; prev: number; len: number; last: Pt; turn: Pt | null }
+type Pid = number | 'kb';
+interface Draft extends Partial<Omit<Shape, 'arc' | 'v' | 'c'>> { v: Float32Array; c: Float32Array; raw: number[]; ctrl: CtrlPt[]; arc: number; pid: Pid; gas: number; count: number; snap?: Snap }
+type Part = [Pt[], number, number];
+type Voice = ReturnType<typeof take>;
+type Glyph = [number, (w: number) => [Pt[], number][]];
+type Uniforms = Record<string, WebGLUniformLocation | null>;
+interface Program { p: WebGLProgram; v: WebGLShader; f: WebGLShader; u: Uniforms }
+interface Programs { wall: Program; final: Program; tube: Program; clip: Program }
+interface Target { tex: WebGLTexture; tex2: WebGLTexture | null; fb: WebGLFramebuffer; w: number; h: number }
+interface Moth {
+  t: Tube; fi: number; x: number; y: number; vx: number; vy: number; h: number; a: number; born: number; life: number;
+  leave: boolean; out: Pt | null; ph: number; tick: number; flap?: number;
+}
 stage('libs');
-const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
+const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; motionPref(); dipLater(); faultLater(); mothLater(); wake(); });
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-const lerp = (a, b, t) => a + (b - a) * t;
-const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const nextFrame = () => new Promise(r => requestAnimationFrame(r));
 // The sign strikes as the intro starts to clear.
-const curtain = new Promise(res => {
+const curtain = new Promise<void>(res => {
   const el = document.querySelector('.intro');
   if (!el) return res();
   let to = 0;
@@ -24,11 +57,11 @@ const curtain = new Promise(res => {
 });
 
 /* ---------- colour: culori through the shared helpers ---------- */
-const scale = (c, k) => c.map(v => v * k);
+const scale = (c: number[], k: number) => c.map(v => v * k);
 // Each gas: name, OKLCH, a balance set by eye, and warm-up seconds.
 // Pure neon burns red; the rest are argon and coated glass.
 // Neon strikes at once; argon starts dim violet and warms up.
-const GAS_SPEC = [
+const GAS_SPEC: GasSpec[] = [
   ['Red', 0.63, 0.26, 30, 1.0, 0],
   ['Orange', 0.72, 0.22, 52, 0.85, 0],
   ['Gold', 0.82, 0.18, 82, 0.68, 1.4],
@@ -53,7 +86,7 @@ const MIX = GAS.length;
 const MIX_ORDER = [0, 6, 3, 8, 5, 1, 7, 4, 9, 2];
 // Each wall: name, shader kind, relief depth, metal, five colours.
 // Give scales how hard a knock shakes the tubes.
-const WALLS = [
+const WALLS: Wall[] = [
   { name: 'Brick', kind: 0, depth: 0.14, metal: 0, c: [linFit(0.43, 0.1, 31), linFit(0.37, 0.07, 40), linFit(0.47, 0.1, 42), linFit(0.29, 0.03, 30), linFit(0.57, 0.012, 70)] },
   { name: 'Steel', kind: 1, depth: 0.17, metal: 1, give: 1.3, c: [linFit(0.74, 0.008, 240), linFit(0.47, 0.11, 48), linFit(0.32, 0.07, 36), linFit(0.6, 0.01, 240), [0, 0, 0]] },
   { name: 'Concrete', kind: 2, depth: 0.11, metal: 0, give: 0.7, c: [linFit(0.6, 0.008, 250), linFit(0.56, 0.016, 75), linFit(0.4, 0.012, 235), linFit(0.34, 0.01, 260), [0, 0, 0]] },
@@ -75,27 +108,27 @@ const WALLS = [
 /* ---------- the bar: one spec for the shell ---------- */
 // The Gas choice: one option per gas, then Mix.
 // Rainbow, Candy and Mix show their stripes in the dot.
-const GAS_DOTS = {
+const GAS_DOTS: Record<number, string> = {
   10: 'linear-gradient(90deg, oklch(0.7 0.22 25), oklch(0.88 0.18 100), oklch(0.82 0.2 150), oklch(0.7 0.16 230), oklch(0.6 0.24 300))',
   11: 'repeating-linear-gradient(135deg, oklch(0.66 0.26 350) 0 2px, oklch(0.96 0.02 350) 2px 4px)',
   12: 'linear-gradient(90deg, oklch(0.66 0.22 30) 0 25%, oklch(0.86 0.18 100) 0 50%, oklch(0.8 0.2 150) 0 75%, oklch(0.6 0.2 266) 0)',
 };
 // The tray draws each gas as a glowing tube, 10 to 12 striped.
-const GAS_GLOW = { 10: 'oklch(0.8 0.18 150)', 11: 'oklch(0.66 0.26 350)', 12: 'oklch(0.8 0.2 100)' };
-const gasPreview = i => {
+const GAS_GLOW: Record<number, string> = { 10: 'oklch(0.8 0.18 150)', 11: 'oklch(0.66 0.26 350)', 12: 'oklch(0.8 0.2 100)' };
+const gasPreview = (i: number) => {
   const [, L, C, h] = GAS_SPEC[i] || [], base = GAS_DOTS[i] || css([L, C * 0.92, h]), glow = GAS_GLOW[i] || base;
-  const g = p => `color-mix(in oklab, ${glow} ${p}%, transparent)`;
+  const g = (p: number) => `color-mix(in oklab, ${glow} ${p}%, transparent)`;
   return `<span aria-hidden="true" style="display:grid;place-items:center;width:100%;height:100%"><span style="display:block;width:70%;height:15%;border-radius:99px;transform:rotate(-35deg);background:${base};box-shadow:0 0 5px 1px ${g(90)},0 0 14px 4px ${g(50)}"></span></span>`;
 };
 // The thickness and the intensity come back on the next visit.
 const THICK_KEY = 'stimming.neon.thick';
-const savedThick = (() => { try { return clamp(parseFloat(localStorage.getItem(THICK_KEY)) || 1, 0.5, 2); } catch (err) { return 1; } })();
+const savedThick = (() => { try { return clamp(parseFloat(localStorage.getItem(THICK_KEY) as string) || 1, 0.5, 2); } catch (err) { return 1; } })();
 let thick = savedThick, glowK = 1;
 // The glow chain's values. The Glow rows in Dev move them; they persist.
 const GLOWSET = { threshold: 0, cap: 64, levels: 6, falloff: 0.2 };
 const ui = initPage({ id: 'neon', bar: {
-  choice: { label: 'Gas', display: 'stepper', ribbon: true, value: 6, onPick: v => setGas(v),
-    options: [...GAS_SPEC, ['Mix']].map(([label, L, C, h], i) => ({ value: i, label, group: i >= 10 ? 'Stripes' : 'Gas', preview: gasPreview(i), size: 0.8, dot: GAS_DOTS[i] || css([L, C * 0.92, h]) })) },
+  choice: { label: 'Gas', display: 'stepper', ribbon: true, value: 6 as unknown as string, onPick: v => setGas(v as unknown as number),
+    options: [...GAS_SPEC, ['Mix'] as unknown as GasSpec].map(([label, L, C, h], i) => ({ value: i as unknown as string, label, group: i >= 10 ? 'Stripes' : 'Gas', preview: gasPreview(i), size: 0.8, dot: GAS_DOTS[i] || css([L, C * 0.92, h]) })) },
   slider: { label: 'Thickness', min: 0.5, max: 2, step: 0.01, value: savedThick, onInput: v => setThick(v) },
   actions: [
     { verb: 'undo', onPress: () => undo() },
@@ -112,7 +145,7 @@ const ui = initPage({ id: 'neon', bar: {
   ],
   reset: () => resetSign(),
   quality: true,
-  dev: moduleRows('glow', GLOWSET, () => wake(), { only: ['threshold', 'cap', 'levels'] }),
+  dev: moduleRows('glow', GLOWSET, () => wake(), { only: ['threshold', 'cap', 'levels'] }) as SettingRow[],
   keys: [['drag', 'draw a tube'], ['shift + drag', 'draw a straight tube'], ['click', 'switch a tube on and off'], ['double-click', 'change the gas of a tube']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['drag', 'Draw a tube'], ['shift + drag', 'Draw a straight tube'], ['click', 'Switch a tube on and off'], ['double-click', 'Change the gas of a tube'], ['click', 'Knock on the wall'],
@@ -132,9 +165,9 @@ const SFXLVL = 0.25, HUMLVL = 0.16;
 const HUMCOLD = 800, HUMHOT = 1500;
 // Drawing, switching and clearing keys count as gestures.
 const kit = audioKit({ keys: new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Backspace', 'c', 'C']) });
-let Tone = null, V = null, building = null, poolAt = 0;
-const hums = new Map();
-const jit = x => 1 + (Math.random() * 2 - 1) * x;
+let Tone = null as unknown as typeof ToneLib, V = null as ReturnType<typeof build> | null, building = null as Promise<void> | null, poolAt = 0;
+const hums = new Map<Tube, ReturnType<typeof humVoice>>();
+const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
 // Tone loads on the first live gesture; the voices follow.
 function voices() {
   if (!kit.live()) return null;
@@ -142,7 +175,7 @@ function voices() {
     building = kit.tone().then(T => {
       building = null;
       if (!T || V) return;
-      Tone = T;
+      Tone = T as typeof ToneLib;
       V = build();
       humSync();
     });
@@ -153,7 +186,7 @@ function voices() {
 ['pointerup', 'keydown'].forEach(t => addEventListener(t, () => voices(), { capture: true, passive: true }));
 // A small pool of panned voices: noise bursts, falling drops, sine rings.
 function build() {
-  const sfxBus = new Tone.Gain(SFXLVL).connect(kit.out);
+  const sfxBus = new Tone.Gain(SFXLVL).connect(kit.out as GainNode);
   const pool = Array.from({ length: POOL }, () => {
     const pan = new Tone.Panner(0).connect(sfxBus);
     const f = new Tone.Filter({ type: 'bandpass', frequency: 3000, Q: 1 }).connect(pan);
@@ -163,16 +196,16 @@ function build() {
     ring.maxPolyphony = 6;
     return { pan, f, n, drop, ring };
   });
-  return { pool, humBus: new Tone.Gain(HUMLVL).connect(kit.out) };
+  return { pool, humBus: new Tone.Gain(HUMLVL).connect(kit.out as GainNode) };
 }
 // The next pool voice, panned to its place on the wall.
-function take(x) {
-  const v = V.pool[poolAt++ % POOL];
-  v.pan.pan.setValueAtTime(clamp(x, -1, 1) * 0.6, kit.ac.currentTime);
+function take(x: number) {
+  const v = (V as ReturnType<typeof build>).pool[poolAt++ % POOL];
+  v.pan.pan.setValueAtTime(clamp(x, -1, 1) * 0.6, (kit.ac as AudioContext).currentTime);
   return v;
 }
 // A noise burst through the voice's filter.
-function burst(v, t, type, f, q, g, tau) {
+function burst(v: Voice, t: number, type: BiquadFilterType, f: number, q: number, g: number, tau: number) {
   v.f.type = type;
   v.f.frequency.setValueAtTime(f, t);
   v.f.Q.setValueAtTime(q, t);
@@ -180,45 +213,45 @@ function burst(v, t, type, f, q, g, tau) {
   v.n.triggerAttackRelease(tau * 3, t, clamp(g));
 }
 // A sine that falls from f0 to f1 and dies away.
-function drop(v, t, f0, f1, g, tau) {
+function drop(v: Voice, t: number, f0: number, f1: number, g: number, tau: number) {
   v.drop.octaves = Math.max(0.01, Math.log2(f0 / f1));
   v.drop.pitchDecay = tau * 3;
   v.drop.envelope.decay = tau * 5;
   v.drop.triggerAttackRelease(f1, tau * 5, t, clamp(g));
 }
 // A steady sine partial with its own decay.
-function ring(v, t, f, g, tau) {
+function ring(v: Voice, t: number, f: number, g: number, tau: number) {
   v.ring.set({ envelope: { decay: tau * 4 } });
   v.ring.triggerAttackRelease(f, tau * 4, t, clamp(g));
 }
 // Ionising gas spits: a few tiny bright ticks.
-function crackle(t, k) {
-  if (!voices() || kit.ac.currentTime < t.crackAt) return;
-  t.crackAt = kit.ac.currentTime + 0.025;
-  const v = take(t.pan), t0 = kit.ac.currentTime + LEAD, g = k * jit(0.15);
+function crackle(t: Tube, k: number) {
+  if (!voices() || (kit.ac as AudioContext).currentTime < t.crackAt) return;
+  t.crackAt = (kit.ac as AudioContext).currentTime + 0.025;
+  const v = take(t.pan), t0 = (kit.ac as AudioContext).currentTime + LEAD, g = k * jit(0.15);
   for (let n = 2 + ((Math.random() * 4) | 0), i = 0; i < n; i++) {
     burst(v, t0 + i * 0.01 + Math.random() * 0.008, 'bandpass', rand(2200, 6000), 0.8, 0.13 * g * jit(0.3), rand(0.0012, 0.004));
   }
 }
 // The transformer takes the load with a soft thump.
-function thump(t) {
+function thump(t: Tube) {
   if (!voices()) return;
-  const v = take(t.pan), t0 = kit.ac.currentTime + LEAD, g = jit(0.08);
+  const v = take(t.pan), t0 = (kit.ac as AudioContext).currentTime + LEAD, g = jit(0.08);
   drop(v, t0, 92 * jit(0.04), 70, 0.07 * g, 0.05);
   burst(v, t0, 'lowpass', 900, 0.7, 0.03 * g, 0.02);
 }
 // A switch snaps: a bright tick over a small body.
-function click(x, k = 1) {
+function click(x: number, k = 1) {
   if (!voices()) return;
-  const v = take(x), t0 = kit.ac.currentTime + LEAD, g = k * jit(0.08);
+  const v = take(x), t0 = (kit.ac as AudioContext).currentTime + LEAD, g = k * jit(0.08);
   burst(v, t0, 'bandpass', 3300 * jit(0.05), 1.3, 0.2 * g, 0.0022);
   ring(v, t0, 1500 * jit(0.04), 0.04 * g, 0.004);
   drop(v, t0 + 0.004, 130 * jit(0.05), 90, 0.06 * g, 0.022);
 }
 // A knuckle on the wall: each wall answers in its own voice.
-function thud(x) {
+function thud(x: number) {
   if (!voices()) return;
-  const v = take(x), t0 = kit.ac.currentTime + LEAD, g = jit(0.1), kind = WALLS[wallNow].voice ?? WALLS[wallNow].kind;
+  const v = take(x), t0 = (kit.ac as AudioContext).currentTime + LEAD, g = jit(0.1), kind = WALLS[wallNow].voice ?? WALLS[wallNow].kind;
   if (kind === 1) {
     // The steel sheet booms and rings on a few loose partials.
     drop(v, t0, 74 * jit(0.05), 58, 0.16 * g, 0.09);
@@ -249,20 +282,20 @@ function thud(x) {
 // Rave beats land on a soft kick.
 function kick() {
   if (!voices()) return;
-  const v = take(0), t0 = kit.ac.currentTime + LEAD;
+  const v = take(0), t0 = (kit.ac as AudioContext).currentTime + LEAD;
   drop(v, t0, 150, 46, 0.18, 0.05);
   burst(v, t0 + RBEAT / 2, 'highpass', 8000, 0.7, 0.03, 0.004);
 }
 // Thunder rolls in after the flash.
-function thunder(delay) {
+function thunder(delay: number) {
   if (!voices()) return;
-  const v = take(rand(-0.7, 0.7)), t0 = kit.ac.currentTime + delay;
+  const v = take(rand(-0.7, 0.7)), t0 = (kit.ac as AudioContext).currentTime + delay;
   burst(v, t0, 'lowpass', 170, 0.7, 0.5, 0.5);
   drop(v, t0 + 0.05, 64, 30, 0.3, 0.3);
 }
 // Each lit tube buzzes: a soft transformer hum at twice the 50 Hz mains.
-function humVoice(t) {
-  const pan = new Tone.Panner(clamp(t.pan, -1, 1) * 0.6).connect(V.humBus);
+function humVoice(t: Tube) {
+  const pan = new Tone.Panner(clamp(t.pan, -1, 1) * 0.6).connect((V as ReturnType<typeof build>).humBus);
   const g = new Tone.Gain(0).connect(pan);
   const lp = new Tone.Filter({ type: 'lowpass', frequency: HUMCOLD * jit(0.08), Q: 1 }).connect(g);
   // The scale keeps the new voice below the old one in level.
@@ -278,8 +311,8 @@ function humVoice(t) {
   lfo.connect(o2.detune);
   return { o, o2, g1, g2, lfo, lp, g, pan, last: 0, hot: -1 };
 }
-function humStop(v) {
-  const t = kit.ac.currentTime;
+function humStop(v: ReturnType<typeof humVoice>) {
+  const t = (kit.ac as AudioContext).currentTime;
   v.g.gain.cancelScheduledValues(t);
   v.g.gain.setTargetAtTime(0, t, 0.02);
   v.o.stop(t + 0.25);
@@ -290,12 +323,12 @@ function humStop(v) {
 // Voices follow the most recent lit tubes; the sum is capped.
 function humSync() {
   if (!V || !kit.ac) return;
-  const lit = [];
+  const lit: Tube[] = [];
   // A chase keeps its voices, so they do not churn each beat.
   for (let i = tubes.length - 1; i >= 0 && lit.length < MAXHUM; i--) if (tubes[i].lvl > 0.01 || tubes[i].seq || (chase && tubes[i].keep)) lit.push(tubes[i]);
   for (const [t, v] of hums) if (!lit.includes(t)) { humStop(v); hums.delete(t); }
   for (const t of lit) if (!hums.has(t)) hums.set(t, humVoice(t));
-  const now = kit.ac.currentTime, n = hums.size;
+  const now = (kit.ac as AudioContext).currentTime, n = hums.size;
   V.humBus.gain.setTargetAtTime(HUMLVL * Math.min(1, 1.6 / Math.sqrt(Math.max(1, n))), now, 0.1);
   for (const [t, v] of hums) {
     const hot = t.seq ? 1 : 0;
@@ -306,7 +339,7 @@ function humSync() {
 }
 // Once every tube is dark and still, the context sleeps.
 const rest = () => kit.rest(() => !raf && !draft && !tubes.some(t => t.lvl > 0));
-function sfx(t, kind, v) {
+function sfx(t: Tube, kind: number, v: number) {
   if (kind === 1) crackle(t, 0.4 + 0.6 * v);
   else if (kind === 2) { crackle(t, 1); thump(t); }
   else if (kind === 3) click(t.pan);
@@ -315,18 +348,18 @@ function sfx(t, kind, v) {
 /* ---------- tubes: control points in stage units, centred ---------- */
 // Two dozen tubes keep a sign legible and the glow passes cheap.
 const MAXT = 24;
-let W = 0, H = 0, S = 1, R = 7, ROW = 60, pr = 1, gasNow = 6, mixAt = 0, wallNow = 0, chase = null;
-const tubes = [];
+let W = 0, H = 0, S = 1, R = 7, ROW = 60, pr = 1, gasNow = 6, mixAt = 0, wallNow = 0, chase = null as { t0: number; k: number } | null;
+const tubes: Tube[] = [];
 // The gas a new tube takes; Mix walks its own order.
 const gasPick = () => (gasNow < MIX ? gasNow : MIX_ORDER[mixAt % MIX_ORDER.length]);
-let draft = null, staticDirty = true, draftDirty = false;
+let draft = null as Draft | null, staticDirty = true, draftDirty = false;
 
 // Centripetal Catmull-Rom through the control points, sampled densely.
-function catmull(P, step) {
-  const n = P.length, out = [];
+function catmull(P: Pt[], step: number) {
+  const n = P.length, out: number[] = [];
   if (n < 2) return n ? [P[0][0], P[0][1]] : out;
-  const ext = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]];
-  const k = (a, b) => Math.max(1e-3, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
+  const ext = (a: Pt, b: Pt) => [2 * a[0] - b[0], 2 * a[1] - b[1]];
+  const k = (a: Pt, b: Pt) => Math.max(1e-3, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
   for (let i = 0; i < n - 1; i++) {
     const p0 = i ? P[i - 1] : ext(P[0], P[1]), p1 = P[i], p2 = P[i + 1], p3 = i + 2 < n ? P[i + 2] : ext(P[n - 1], P[n - 2]);
     const t1 = k(p0, p1), t2 = t1 + k(p1, p2), t3 = t2 + k(p2, p3);
@@ -347,7 +380,7 @@ function catmull(P, step) {
   return out;
 }
 // Even spacing along the curve.
-function resample(d, step) {
+function resample(d: number[], step: number) {
   const out = [d[0], d[1]];
   let need = step, px = d[0], py = d[1];
   for (let i = 2; i < d.length; i += 2) {
@@ -371,7 +404,7 @@ function resample(d, step) {
   return out;
 }
 // Glass bends no tighter than a set radius; sharp turns relax.
-function relax(d, rho, step) {
+function relax(d: number[], rho: number, step: number) {
   const n = d.length / 2, cmin = Math.cos(Math.min(1.2, step / rho));
   for (let it = 0; it < 48; it++) {
     let moved = false;
@@ -390,14 +423,14 @@ function relax(d, rho, step) {
 // Builds a tube's strip, clips and hit points from CSS-pixel control points.
 // The ninth float holds the blockout paint distance along the arc.
 const FPV = 9;
-function shape(ctrl, id) {
+function shape(ctrl: Pt[], id: number): Shape {
   const rp = R * pr, step = Math.max(1, 0.5 * rp);
   const d = resample(catmull(ctrl.map(([x, y]) => [x * pr, y * pr]), step * 0.5), step);
   relax(d, 1.3 * rp, step);
   const n = d.length / 2, arc = new Float32Array(n);
   for (let i = 1; i < n; i++) arc[i] = arc[i - 1] + Math.hypot(d[2 * i] - d[2 * i - 2], d[2 * i + 1] - d[2 * i - 1]);
   const L = arc[n - 1];
-  const tan = i => {
+  const tan = (i: number) => {
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
     const x = d[2 * b] - d[2 * a], y = d[2 * b + 1] - d[2 * a + 1], l = Math.hypot(x, y) || 1;
     return [x / l, y / l];
@@ -405,7 +438,7 @@ function shape(ctrl, id) {
   // The strip is wider than the glass, so sleeves and edges fit.
   const E = 1.32 + 2 / rp, v = new Float32Array((n + 2) * 2 * FPV);
   let o = 0;
-  const put = (x, y, tx, ty, al) => {
+  const put = (x: number, y: number, tx: number, ty: number, al: number) => {
     for (const s of [E, -E]) {
       v[o++] = x - ty * s * rp; v[o++] = y + tx * s * rp; v[o++] = s; v[o++] = al;
       v[o++] = tx; v[o++] = ty; v[o++] = id; v[o++] = L; v[o++] = -1e4;
@@ -416,7 +449,7 @@ function shape(ctrl, id) {
   for (let i = 0; i < n; i++) { const t = tan(i); put(d[2 * i], d[2 * i + 1], t[0], t[1], arc[i]); }
   put(d[2 * n - 2] + tb[0] * ex, d[2 * n - 1] + tb[1] * ex, tb[0], tb[1], L + ex);
   // Standoff clips sit at even spacing, clear of the electrodes.
-  const at = [];
+  const at: number[] = [];
   if (L < 11 * rp) at.push(L / 2);
   else for (let k = Math.max(2, Math.round(L / (16 * rp)) + 1), i = 0; i < k; i++) at.push(4.8 * rp + (L - 9.6 * rp) * (i / (k - 1)));
   const c = new Float32Array(at.length * 5);
@@ -435,8 +468,8 @@ function shape(ctrl, id) {
 // Where tubes cross, the lower glass takes black paint.
 // A later tube, or a later run of one tube, lies on top.
 function blockout() {
-  const G = 2 * R, rp = R * pr, cells = new Map(), spans = tubes.map(() => []);
-  const key = (x, y) => (Math.floor(x / G) + 2048) * 8192 + Math.floor(y / G) + 2048;
+  const G = 2 * R, rp = R * pr, cells = new Map<number, number[]>(), spans = tubes.map((): Pt[] => []);
+  const key = (x: number, y: number) => (Math.floor(x / G) + 2048) * 8192 + Math.floor(y / G) + 2048;
   // Each segment goes into every grid cell its box touches.
   tubes.forEach((t, a) => {
     const h = t.hit;
@@ -479,9 +512,9 @@ function blockout() {
   tubes.forEach((t, a) => paintSpans(t.v, spans[a]));
 }
 // Each vertex gets its signed arc distance into the nearest paint span.
-function paintSpans(v, spans) {
+function paintSpans(v: Float32Array, spans: Pt[]) {
   spans.sort((p, q) => p[0] - q[0]);
-  const m = [];
+  const m: Pt[] = [];
   for (const s of spans) {
     const l = m[m.length - 1];
     if (l && s[0] <= l[1]) l[1] = Math.max(l[1], s[1]);
@@ -494,21 +527,21 @@ function paintSpans(v, spans) {
     v[o + 8] = d;
   }
 }
-const toCss = ([u, v]) => [W / 2 + u * S, H / 2 + v * S];
-function makeTube(ctrlUnits, gas, on) {
+const toCss = ([u, v]: Pt) => [W / 2 + u * S, H / 2 + v * S];
+function makeTube(ctrlUnits: Pt[], gas: number, on: boolean): Tube {
   return {
     ctrl: ctrlUnits, gas, on, keep: true, lvl: on ? 1 : 0, goal: on ? 1 : 0, show: on ? 1 : 0, seq: null, si: 0, struck: -1e9, seed: false, shake: null,
-    f1: rand(2.2, 4.5), f2: rand(6, 11), ph: rand(0, TAU), crackAt: 0, v: null, c: null, hit: null, len: 0, pan: 0, first: 0, count: 0,
-  };
+    f1: rand(2.2, 4.5), f2: rand(6, 11), ph: rand(0, TAU), crackAt: 0, v: null as unknown as Float32Array, c: null as unknown as Float32Array, hit: null as unknown as Float32Array, len: 0, pan: 0, first: 0, count: 0,
+  } as unknown as Tube;
 }
-function shapeTube(t, id) {
+function shapeTube(t: Tube, id: number) {
   Object.assign(t, shape(t.ctrl.map(toCss), id));
 }
 // A polyline with round corners, sampled densely, in stage units.
 // Each corner turns on an arc of radius r.
-function bent(pts, r, step = 0.005) {
-  const out = [];
-  const run = (a, b) => {
+function bent(pts: Pt[], r: number, step = 0.005) {
+  const out: Pt[] = [];
+  const run = (a: Pt, b: Pt) => {
     const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
     for (let i = 0; i < n; i++) out.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]);
   };
@@ -541,7 +574,7 @@ function bent(pts, r, step = 0.005) {
 // Letters are 0.16 units tall; y points down.
 // Each stroke is one tube; gaps leave room for the electrodes.
 const LH = 0.08;
-const GLYPHS = {
+const GLYPHS: Record<string, Glyph> = {
   // O: a round box whose two ends meet on its left side.
   O: [0.112, w => [[[[0, 0.004], [0, LH], [w, LH], [w, -LH], [0, -LH], [0, -0.004]], 0.04]]],
   // P: the stem, then the bowl back toward it.
@@ -573,11 +606,11 @@ const SIGN_GAS = [8, 2, 5, 0, 4, 7];
 let signAt = 0;
 // The sign: each line centred, all lines framed in one loop.
 function sign(text = SIGNS[signAt]) {
-  const h = LH, gap = 0.042, space = 0.05, lead = 2 * h + 0.07, parts = [];
+  const h = LH, gap = 0.042, space = 0.05, lead = 2 * h + 0.07, parts: Part[] = [];
   const lines = text.split('|');
   let k = 0, W = 0;
   lines.forEach((line, row) => {
-    const y = (row - (lines.length - 1) / 2) * lead, own = [];
+    const y = (row - (lines.length - 1) / 2) * lead, own: Part[] = [];
     let x = 0;
     for (const ch of line) {
       if (ch === ' ') { x += space; continue; }
@@ -611,9 +644,9 @@ function seedSign(out = tubes) {
 }
 
 /* ---------- strike, flicker and switch ---------- */
-function strike(t, now, quick) {
+function strike(t: Tube, now: number, quick: boolean) {
   t.on = true;
-  const seq = [];
+  const seq: Step[] = [];
   let at = now + (quick ? 0.03 : 0.16);
   const n = reduce ? 1 : quick ? 1 + ((Math.random() * 2) | 0) : 3 + ((Math.random() * 3) | 0);
   for (let k = 0; k < n; k++) {
@@ -628,12 +661,12 @@ function strike(t, now, quick) {
   t.seq = seq;
   t.si = 0;
 }
-function cut(t, now) {
+function cut(t: Tube, now: number) {
   t.on = false;
   t.seq = reduce ? [[now, 0, 3]] : [[now, 0.32, 3], [now + 0.04, 0.9, 0], [now + 0.075, 0, 0]];
   t.si = 0;
 }
-function toggle(t) {
+function toggle(t: Tube) {
   const now = performance.now() / 1000;
   // In a chase, a click takes a tube out of the show.
   // A second click brings it back.
@@ -644,7 +677,7 @@ function toggle(t) {
 }
 
 /* ---------- knock: a rap on the wall jolts the tubes near it ---------- */
-function knock(x, y) {
+function knock(x: number, y: number) {
   const now = performance.now() / 1000;
   thud((x / W) * 2 - 1);
   for (const t of tubes) {
@@ -660,7 +693,7 @@ function knock(x, y) {
       t.shake = { t0: now, dx: cx / l, dy: cy / l, amp: k * 0.8 * R * (WALLS[wallNow].give || 1) };
     }
     if (!t.on && k < 0.45) continue;
-    const seq = [];
+    const seq: Step[] = [];
     let at = now + 0.012 + (1 - k) * 0.06;
     for (let j = 0, n = reduce ? 1 : 1 + Math.round(k * 4); j < n; j++) {
       if (t.on) {
@@ -685,17 +718,17 @@ function knock(x, y) {
 const BEAT = 0.17;
 // One show: each tube alone, then filling up, then two slow flashes.
 // Flashes hold two beats, so they stay under three a second.
-function chaseOn(k, i, n) {
+function chaseOn(k: number, i: number, n: number) {
   k %= 2 * n + 12;
   if (k < n) return i === k;
   if (k < 2 * n) return i <= k - n;
   k -= 2 * n;
   return k >= 8 || ((k >> 1) & 1) === 0;
 }
-function chaseStep(now) {
-  const k = Math.floor((now - chase.t0) / BEAT);
-  if (k === chase.k) return;
-  chase.k = k;
+function chaseStep(now: number) {
+  const k = Math.floor((now - (chase as { t0: number }).t0) / BEAT);
+  if (k === (chase as { k: number }).k) return;
+  (chase as { k: number }).k = k;
   const cast = tubes.filter(t => t.keep);
   let flips = 0, pan = 0;
   cast.forEach((t, i) => {
@@ -710,7 +743,7 @@ function chaseStep(now) {
   // One relay tick per beat that changes anything.
   if (flips) click(pan / flips, 0.45);
 }
-function setChase(on) {
+function setChase(on: boolean) {
   on = on && !reduce && ready;
   if (!!chase === on) return;
   const now = performance.now() / 1000;
@@ -735,10 +768,10 @@ function setChase(on) {
 /* ---------- shows: Chase, Rave and Storm ---------- */
 const RBEAT = 0.5;
 const STORM = linFit(0.95, 0.04, 250);
-let show = 0, rave = null, hueShift = 0, lightDirty = true;
+let show = 0, rave = null as { t0: number; k: number; hue: number; at: number; col: number[] } | null, hueShift = 0, lightDirty = true;
 const storm = { at: -1e9, timer: 0 };
 const light = { amb: AMB, key: KEY };
-function setShow(k) {
+function setShow(k: number) {
   k = reduce || !ready ? 0 : k;
   show = k;
   setChase(k === 1);
@@ -752,7 +785,7 @@ function setShow(k) {
 // Rave pulses the room in a new hue each beat.
 // Storm throws lightning: two cold flashes, a power dip, thunder.
 // Flashes stay under three a second.
-function lights(now, dt) {
+function lights(now: number, dt: number) {
   let amb = AMB, key = KEY, busy = false;
   if (rave) {
     const k = Math.floor((now - rave.t0) / RBEAT);
@@ -764,8 +797,8 @@ function lights(now, dt) {
       kick();
     }
     const p = Math.exp(-(now - rave.at) / 0.2);
-    amb = AMB.map((v, i) => v * (1 - 0.5 * p) + rave.col[i] * 0.5 * p);
-    key = KEY.map((v, i) => v * (1 - 0.6 * p) + rave.col[i] * 0.9 * p);
+    amb = AMB.map((v, i) => v * (1 - 0.5 * p) + (rave as { col: number[] }).col[i] * 0.5 * p);
+    key = KEY.map((v, i) => v * (1 - 0.6 * p) + (rave as { col: number[] }).col[i] * 0.9 * p);
     hueShift += dt * 0.6;
     busy = true;
   }
@@ -779,7 +812,7 @@ function lights(now, dt) {
   if (amb !== light.amb || key !== light.key || busy) { light.amb = amb; light.key = key; lightDirty = true; }
   return busy;
 }
-function stormLater(sec) {
+function stormLater(sec: number) {
   clearTimeout(storm.timer);
   if (sec < 0) return;
   storm.timer = setTimeout(() => {
@@ -1743,20 +1776,20 @@ void main() {
   o = vec4(finish(metal(n, uv, 0.62), fc), c2);
 }`;
 const LIGHT_U = ['uGA', 'uGB', 'uGlow', 'uHalo', 'uEm', 'uRes', 'uShOff', 'uAmb', 'uLamb', 'uKey', 'uLift', 'uRefl', 'uMetal', 'uSheen', 'uWallK', 'uBloom', 'uHaloK', 'uExpo'];
-const LOOK = { uWallK: 1.0, uBloom: 0.05, uHaloK: 0.2, uExpo: 1.0, emit: 1.6 };
+const LOOK: Record<string, number> = { uWallK: 1.0, uBloom: 0.05, uHaloK: 0.2, uExpo: 1.0, emit: 1.6 };
 // The glow is the shared bloomChain; level 0 is the near halo.
-let bloom = null;
+let bloom = null as ReturnType<typeof bloomChain> | null;
 
-let gl = null, P = null, emptyVao = null, quadBuf = null, ready = false;
-let tubeVao = null, tubeBuf = null, tubeCap = 0, draftVao = null, draftBuf = null, draftCap = 0;
-let clipVao = null, clipBuf = null, clipCap = 0, draftClipVao = null, draftClipBuf = null, draftClipCap = 0;
-let penVao = null, penBuf = null, nClips = 0, nDraftClips = 0;
-let gbuf = null, E = null;
+let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, emptyVao = null as WebGLVertexArrayObject | null, quadBuf = null as WebGLBuffer | null, ready = false;
+let tubeVao = null as WebGLVertexArrayObject | null, tubeBuf = null as WebGLBuffer | null, tubeCap = 0, draftVao = null as WebGLVertexArrayObject | null, draftBuf = null as WebGLBuffer | null, draftCap = 0;
+let clipVao = null as WebGLVertexArrayObject | null, clipBuf = null as WebGLBuffer | null, clipCap = 0, draftClipVao = null as WebGLVertexArrayObject | null, draftClipBuf = null as WebGLBuffer | null, draftClipCap = 0;
+let penVao = null as WebGLVertexArrayObject | null, penBuf = null as WebGLBuffer | null, nClips = 0, nDraftClips = 0;
+let gbuf = null as unknown as Target, E = null as unknown as Target;
 const gasU = new Float32Array(MAXT * 4), fxU = new Float32Array(MAXT), shakeU = new Float32Array(MAXT * 2);
 
-function compile(vs, fs) {
-  const sh = (type, src) => {
-    const s = gl.createShader(type);
+function compile(vs: string, fs: string): Program {
+  const sh = (type: number, src: string) => {
+    const s = gl.createShader(type) as WebGLShader;
     gl.shaderSource(s, src);
     gl.compileShader(s);
     return s;
@@ -1767,16 +1800,16 @@ function compile(vs, fs) {
   gl.linkProgram(p);
   return { p, v, f, u: {} };
 }
-function uni(prog, names) {
+function uni(prog: Program, names: string[]) {
   for (const n of names) prog.u[n] = gl.getUniformLocation(prog.p, n);
 }
-function texParams(min) {
+function texParams(min: number) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, min);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
-function target(w, h, fmt, filter, extra) {
+function target(w: number, h: number, fmt: number, filter: number, extra?: boolean): Target {
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, w, h);
@@ -1797,14 +1830,14 @@ function target(w, h, fmt, filter, extra) {
   gl.clear(gl.COLOR_BUFFER_BIT);
   return { tex, tex2, fb, w, h };
 }
-function freeTarget(t) {
+function freeTarget(t: Target | null) {
   if (!t) return;
   gl.deleteTexture(t.tex);
   if (t.tex2) gl.deleteTexture(t.tex2);
   gl.deleteFramebuffer(t.fb);
 }
 async function initGL() {
-  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
   if (!gl) throw new Error('WebGL 2 unavailable');
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('Float targets unavailable');
   const par = gl.getExtension('KHR_parallel_shader_compile');
@@ -1844,7 +1877,7 @@ async function initGL() {
   quadBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const strip = buf => {
+  const strip = (buf: WebGLBuffer) => {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -1856,7 +1889,7 @@ async function initGL() {
     gl.vertexAttribPointer(2, 1, gl.FLOAT, false, FPV * 4, 32);
     return vao;
   };
-  const inst = buf => {
+  const inst = (buf: WebGLBuffer) => {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -1887,7 +1920,7 @@ async function initGL() {
   draftDirty = !!draft;
 }
 // Grows a buffer when needed, then writes the data.
-function upload(buf, data, cap) {
+function upload(buf: WebGLBuffer | null, data: Float32Array, cap: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   if (data.byteLength > cap) {
     cap = Math.max(data.byteLength * 1.5, 4096) | 0;
@@ -1982,7 +2015,7 @@ function bakeWall() {
 }
 
 /* ---------- drawing ---------- */
-function drawTubes(mode, rpx) {
+function drawTubes(mode: number, rpx: number) {
   gl.useProgram(P.tube.p);
   gl.uniform1f(P.tube.u.uMode, mode);
   gl.uniform1f(P.tube.u.uRpx, rpx);
@@ -1997,7 +2030,7 @@ function drawTubes(mode, rpx) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, draft.count);
   }
 }
-function drawClips(mode, rpx, size) {
+function drawClips(mode: number, rpx: number, size: number) {
   gl.useProgram(P.clip.p);
   gl.uniform1f(P.clip.u.uMode, mode);
   gl.uniform1f(P.clip.u.uRpx, rpx);
@@ -2046,8 +2079,8 @@ function render() {
 
   // The shared bloom chain blurs the light.
   // It binds units 0 and 1, so the wall goes back on them.
-  const glow = bloom.render(E.tex, E.w, E.h, GLOWSET);
-  [gbuf.tex, gbuf.tex2, glow, bloom.mip(0).tex].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); });
+  const glow = (bloom as ReturnType<typeof bloomChain>).render(E.tex, E.w, E.h, GLOWSET);
+  [gbuf.tex, gbuf.tex2, glow, (bloom as ReturnType<typeof bloomChain>).mip(0).tex].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); });
   gl.bindVertexArray(emptyVao);
   gl.activeTexture(gl.TEXTURE6);
   gl.bindTexture(gl.TEXTURE_2D, E.tex);
@@ -2083,8 +2116,8 @@ function render() {
 // Simplex noise gives fresh gas an organic shimmer.
 const shimmer = createNoise2D();
 let raf = 0, last = 0, visible = false, onScreen = false, lowDpr = false, slow = 0, frames = 0, drawn = 0;
-const pen = { x: 0, y: 0, a: 0, seen: -1e9, keys: new Set(), shift: false };
-function update(now, dt) {
+const pen = { x: 0, y: 0, a: 0, seen: -1e9, keys: new Set<string>(), shift: false };
+function update(now: number, dt: number) {
   let busy = !!draft;
   for (const t of tubes) {
     if (t.seq) {
@@ -2141,7 +2174,7 @@ function update(now, dt) {
     pen.seen = now;
     if (!pen.shift) {
       if (!draft) beginDraft(pen.x, pen.y, 'kb');
-      if (draft.pid === 'kb') addPoint(pen.x, pen.y);
+      if ((draft as unknown as Draft).pid === 'kb') addPoint(pen.x, pen.y);
     }
     busy = true;
   }
@@ -2153,7 +2186,7 @@ function update(now, dt) {
   if (mothStep(now, dt)) busy = true;
   return busy;
 }
-function frame(ms) {
+function frame(ms: number) {
   raf = 0;
   if (!visible) return;
   const now = ms / 1000, raw = Math.max(0, (ms - last) / 1000), dt = Math.min(raw, 1 / 20);
@@ -2199,7 +2232,7 @@ function dipLater() {
 }
 /* ---------- eggs: a failing tube and a moth ---------- */
 // Now and then one lit tube starts to fail; a tap fixes it.
-let bad = null, faultT = 0, burstT = 0;
+let bad = null as Tube | null, faultT = 0, burstT = 0;
 function faultNow() {
   if (bad || chase || show || reduce) return;
   const pool = tubes.filter(t => t.on && !t.seq && t.lvl === 1);
@@ -2218,7 +2251,7 @@ function stutter() {
   clearTimeout(burstT);
   if (!bad || !tubes.includes(bad) || !bad.on || reduce) { bad = null; return; }
   if (visible && !bad.seq && !chase) {
-    const now = performance.now() / 1000, seq = [];
+    const now = performance.now() / 1000, seq: Step[] = [];
     let at = now;
     for (let k = 0, n = 1 + ((Math.random() * 3) | 0); k < n; k++) {
       seq.push([at, rand(0.05, 0.4), k ? 0 : 1]);
@@ -2236,7 +2269,7 @@ function stutter() {
   burstT = setTimeout(stutter, rand(1.5, 4.5) * 1000);
 }
 // The fix is one clean strike.
-function fixTube(t) {
+function fixTube(t: Tube) {
   bad = null;
   clearTimeout(burstT);
   const now = performance.now() / 1000;
@@ -2247,8 +2280,8 @@ function fixTube(t) {
 
 // Now and then a moth finds the brightest tube and circles it.
 // It draws on a 2D layer, so it costs frames only while it flies.
-const mothCv = panel.querySelector('canvas.moth'), mctx = mothCv.getContext('2d');
-let moth = null, mothT = 0, mothDrawn = false;
+const mothCv = panel.querySelector<HTMLCanvasElement>('canvas.moth')!, mctx = mothCv.getContext('2d') as CanvasRenderingContext2D;
+let moth = null as Moth | null, mothT = 0, mothDrawn = false;
 function mothLater() {
   clearTimeout(mothT);
   if (!visible || reduce) return;
@@ -2274,8 +2307,8 @@ function mothIn() {
   };
   wake();
 }
-const hitAt = (t, f) => { const i = 2 * clamp(Math.round(f), 0, t.hit.length / 2 - 1); return [t.hit[i], t.hit[i + 1]]; };
-function mothStep(now, dt) {
+const hitAt = (t: Tube, f: number) => { const i = 2 * clamp(Math.round(f), 0, t.hit.length / 2 - 1); return [t.hit[i], t.hit[i + 1]]; };
+function mothStep(now: number, dt: number) {
   const m = moth;
   if (!m) return mothDrawn;
   if (!tubes.includes(m.t) || !m.t.on || chase || now - m.born > m.life) m.leave = true;
@@ -2343,8 +2376,8 @@ function drawMoth() {
   lg.addColorStop(1, 'rgb(14,11,10)');
   mctx.fillStyle = lg;
   const c = Math.cos(m.h), sn = Math.sin(m.h);
-  const at = (x, y) => [m.x + x * c - y * sn, m.y + x * sn + y * c];
-  const wing = (x, y, rx, ry, rot) => { const [px, py] = at(x, y); mctx.beginPath(); mctx.ellipse(px, py, Math.max(0.5, rx), ry, m.h + rot, 0, TAU); mctx.fill(); };
+  const at = (x: number, y: number) => [m.x + x * c - y * sn, m.y + x * sn + y * c];
+  const wing = (x: number, y: number, rx: number, ry: number, rot: number) => { const [px, py] = at(x, y); mctx.beginPath(); mctx.ellipse(px, py, Math.max(0.5, rx), ry, m.h + rot, 0, TAU); mctx.fill(); };
   // Wings fold up as they beat, so their span shrinks.
   const f = 0.3 + 0.7 * (m.flap ?? 1);
   for (const sd of [-1, 1]) {
@@ -2364,7 +2397,7 @@ function drawMoth() {
   }
 }
 // Dev mode can call either egg at once.
-if (new URLSearchParams(location.search).has('dev')) window.neonEggs = { fault: faultNow, moth: mothIn, where: () => moth && { x: moth.x | 0, y: moth.y | 0, leave: moth.leave }, bad: () => bad && bad.hit.slice(0, 2) };
+if (new URLSearchParams(location.search).has('dev')) (window as Window & { neonEggs?: unknown }).neonEggs = { fault: faultNow, moth: mothIn, where: () => moth && { x: moth.x | 0, y: moth.y | 0, leave: moth.leave }, bad: () => bad && bad.hit.slice(0, 2) };
 // Off screen or hidden, the wall pauses and goes quiet.
 function sync() {
   const v = ready && onScreen && !document.hidden;
@@ -2384,7 +2417,7 @@ function sync() {
 }
 
 /* ---------- layout ---------- */
-function layout(w, h) {
+function layout(w: number, h: number) {
   const first = !W;
   W = w;
   H = h;
@@ -2396,7 +2429,7 @@ function layout(w, h) {
   pen.y = clamp(pen.y, 0, h);
 }
 // Thickness rescales the tubes, then every tube reshapes.
-function setThick(v) {
+function setThick(v: number) {
   thick = v;
   try { localStorage.setItem(THICK_KEY, String(v)); } catch (err) { /* private mode */ }
   if (!W) return;
@@ -2407,7 +2440,7 @@ function setThick(v) {
   wake();
 }
 // Intensity scales the tube emission only, never the wall.
-function setGlow(v) {
+function setGlow(v: number) {
   glowK = v;
   if (!ready) return;
   gl.useProgram(P.tube.p);
@@ -2440,14 +2473,14 @@ function fit() {
 }
 
 /* ---------- input: drag draws, a click switches ---------- */
-let rect = null;
+let rect = null as DOMRect | null;
 addEventListener('scroll', () => { rect = null; }, { passive: true });
-function local(e) {
+function local(e: MouseEvent) {
   const r = rect || (rect = panel.getBoundingClientRect());
   return [e.clientX - r.left, e.clientY - r.top];
 }
-function beginDraft(x, y, pid, snap = false) {
-  draft = { raw: [x, y], ctrl: [[x, y]], arc: 0, pid, gas: gasPick(), count: 0, v: null, c: null };
+function beginDraft(x: number, y: number, pid: Pid, snap = false) {
+  draft = { raw: [x, y], ctrl: [[x, y]], arc: 0, pid, gas: gasPick(), count: 0, v: null as unknown as Float32Array, c: null as unknown as Float32Array };
   if (snap) draft.snap = { at: [[x, y]], dir: -1, prev: -1, len: 0, last: [x, y], turn: null };
   draftDirty = true;
   syncActs();
@@ -2455,12 +2488,12 @@ function beginDraft(x, y, pid, snap = false) {
 }
 // A snapped stroke runs in one of eight directions, 0 to 7.
 const OCT = Math.PI / 4;
-const octOf = (x, y) => (Math.round(Math.atan2(y, x) / OCT) + 8) % 8;
-const octVec = i => [Math.cos(i * OCT), Math.sin(i * OCT)];
+const octOf = (x: number, y: number) => (Math.round(Math.atan2(y, x) / OCT) + 8) % 8;
+const octVec = (i: number) => [Math.cos(i * OCT), Math.sin(i * OCT)];
 // The pointer pulls a straight run from the last corner.
 // Recent motion in a new direction sets the next corner.
-function snapPoint(x, y) {
-  const s = draft.snap;
+function snapPoint(x: number, y: number) {
+  const s = (draft as Draft).snap as Snap;
   let a = s.at[s.at.length - 1];
   // A short run still turns with the pointer.
   if (s.dir < 0 || s.len < 3 * R) {
@@ -2501,23 +2534,23 @@ function snapPoint(x, y) {
   let arc = 0;
   for (let i = 1; i < pts.length; i++) arc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   // Corners turn on a glass bend wider than the tube.
-  draft.ctrl = pts.length < 2 ? pts : bent(pts, 2.5 * R, Math.max(2, 0.5 * R));
-  draft.arc = arc;
+  (draft as Draft).ctrl = pts.length < 2 ? pts : bent(pts, 2.5 * R, Math.max(2, 0.5 * R));
+  (draft as Draft).arc = arc;
   draftDirty = true;
 }
 // Control points follow the raw path at a steady spacing.
-function addPoint(x, y) {
-  if (draft.snap) { snapPoint(x, y); return; }
-  const r = draft.raw, n = r.length, step = Math.hypot(x - r[n - 2], y - r[n - 1]);
+function addPoint(x: number, y: number) {
+  if ((draft as Draft).snap) { snapPoint(x, y); return; }
+  const r = (draft as Draft).raw, n = r.length, step = Math.hypot(x - r[n - 2], y - r[n - 1]);
   if (step < 1.5) return;
   r.push(x, y);
-  draft.arc += step;
-  const sp = Math.max(10, 2.6 * R), c = draft.ctrl;
+  (draft as Draft).arc += step;
+  const sp = Math.max(10, 2.6 * R), c = (draft as Draft).ctrl;
   let tail = c[c.length - 1];
   if (c.length > 1 && !tail.fixed) c.pop();
   tail = c[c.length - 1];
   if (Math.hypot(x - tail[0], y - tail[1]) >= sp) {
-    const p = [x, y];
+    const p: CtrlPt = [x, y];
     p.fixed = true;
     c.push(p);
     // Light smoothing settles the newest joints.
@@ -2528,8 +2561,8 @@ function addPoint(x, y) {
   } else c.push([x, y]);
   draftDirty = true;
   // A very long stroke strikes and a new tube carries on.
-  if (draft.arc > 3.2 * S) {
-    const pid = draft.pid;
+  if ((draft as Draft).arc > 3.2 * S) {
+    const pid = (draft as Draft).pid;
     endDraft();
     beginDraft(x, y, pid);
   }
@@ -2557,7 +2590,7 @@ function cancelDraft() {
   wake();
 }
 // The nearest tube within reach, or null.
-function pick(x, y, reach) {
+function pick(x: number, y: number, reach: number) {
   let best = null, bd = reach * reach;
   for (const t of tubes) {
     const h = t.hit;
@@ -2568,7 +2601,7 @@ function pick(x, y, reach) {
   }
   return best;
 }
-let press = null;
+let press = null as { id: number; x: number; y: number; t: number; touch: boolean; moved: boolean } | null;
 panel.addEventListener('pointerdown', e => {
   if (!ready || press || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const [x, y] = local(e);
@@ -2590,7 +2623,7 @@ panel.addEventListener('pointermove', e => {
     if (draft && draft.pid === press.id) addPoint(x, y);
   }
 });
-function lift(e) {
+function lift(e: PointerEvent) {
   if (!press || e.pointerId !== press.id) return;
   const p = press;
   press = null;
@@ -2611,8 +2644,8 @@ function lift(e) {
   lastTap = { t, at: e.timeStamp };
   toggle(t);
 }
-let lastTap = null;
-function swapGas(t) {
+let lastTap = null as { t: Tube; at: number } | null;
+function swapGas(t: Tube) {
   t.gas = (t.gas + 1) % MIX;
   t.keep = true;
   strike(t, performance.now() / 1000, true);
@@ -2656,7 +2689,7 @@ function resetSign() {
   if (tubes.some(t => t.lvl > 0)) click(0);
   tubes.length = 0;
   signAt = (signAt + 1) % SIGNS.length;
-  const queue = [];
+  const queue: Tube[] = [];
   seedSign(queue);
   const step = () => {
     // A drawn tube or a cleared wall stops the writing.
@@ -2696,7 +2729,7 @@ function syncActs() {
   ui.action('clear').disabled = bare && show !== 1;
 }
 /* ---------- the bar: Gas, Undo and Clear; Settings holds the rest ---------- */
-function setGas(i) {
+function setGas(i: number) {
   i = clamp(i, 0, MIX);
   if (i === gasNow) return;
   gasNow = i;
@@ -2704,13 +2737,13 @@ function setGas(i) {
   pen.seen = performance.now() / 1000;
   wake();
 }
-function setWall(i) {
+function setWall(i: number) {
   wallNow = (i + WALLS.length) % WALLS.length;
   if (!ready) return;
   bakeWall();
   // The swap dips the power for a blink.
   const now = performance.now() / 1000;
-  let any = null;
+  let any = null as Tube | null;
   for (const t of tubes) {
     if (!t.on || t.seq) continue;
     t.seq = reduce ? [[now, 0.6, 0], [now + 0.05, 1, 0]] : [[now, 0.1, 0], [now + 0.05, 0.7, 0], [now + 0.08, 0.2, 0], [now + 0.13, 1, 0]];
@@ -2723,7 +2756,7 @@ function setWall(i) {
 // Persisted rows come back before the first frame.
 setWall(+ui.setting('wall').value);
 setGlow(+ui.setting('glow').value || 1);
-let straightOn = ui.setting('straight').value;
+let straightOn: boolean = ui.setting('straight').value;
 // Reduced motion stops the show and rests the Light show row.
 function motionPref() {
   ui.setting('lights').disabled = reduce;
@@ -2735,14 +2768,14 @@ const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 addEventListener('keydown', e => {
   // Cmd or Ctrl with Z also undoes.
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && !e.defaultPrevented) {
-    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
     e.preventDefault();
     if (!e.repeat) undo();
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
-  const onButton = e.target.closest?.('button, a');
+  if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
+  const onButton = (e.target as Element).closest?.('button, a');
   if (ARROWS.has(e.key)) {
     e.preventDefault();
     if (!ready) return;
@@ -2781,7 +2814,7 @@ function failed() {
   ready = false;
   sync();
   canvas.hidden = true;
-  panel.querySelector('.fail').hidden = false;
+  panel.querySelector<HTMLElement>('.fail')!.hidden = false;
   ui.hideControls();
 }
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; sync(); });
@@ -2831,7 +2864,3 @@ async function boot() {
 }
 if (document.readyState === 'complete') boot();
 else addEventListener('load', boot, { once: true });
-import { intro as playIntro } from '../../shared/intro.js';
-import { pageReady } from '../../shared/stim.js';
-// The intro holds until the page, its font and the first frame are in.
-playIntro({ ready: pageReady() });
