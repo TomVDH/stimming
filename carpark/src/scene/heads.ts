@@ -1,11 +1,13 @@
 // The lamps of the cars on the street: two headlight beams, lit lenses and red tail lamps.
 // Two cars at most drive or wait out there at one time.
-import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, ShaderChunk, SpotLight, Vector3 } from 'three';
+import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
 import type { Spot } from '../lane.ts';
-import './beacon.ts';
+import { T } from '../gpu.ts';
+import { outside } from './beacon.ts';
 import { swayMatrix } from './carkit.js';
 import { lampsOf, swayOf } from './cars.ts';
 import { STREET } from './dims.ts';
+import { fall, shine } from './glow.ts';
 import { night } from './lamps.ts';
 import { scene } from './world.ts';
 
@@ -13,48 +15,39 @@ import { scene } from './world.ts';
 export const HEADS = { light: 26 };
 const CARS = 2, WARM = new Color(0xffe9c8), RED = new Color(0xff2a14);
 
-// Each light carries one car's beams to every lit material as uniforms.
-// The lights stay in the scene at zero, so no shader compiles during a run.
+// Each car's pair of beams: the middle of the nose, the way they point, and their light.
 const beams = Array.from({ length: CARS }, () => {
-  const l = new SpotLight(WARM, 0, 24, 0.62, 0.8, 1.6);
-  scene.add(l, l.target);
-  return l;
+  const at = new Vector3(), way = new Vector3(1, 0, 0), color = new Color(0);
+  return { at, way, color, uAt: T.uniform(at), uWay: T.uniform(way), uColor: T.uniform(color) };
 });
-
-// beacon.ts gives beaconOut: the left wall keeps this light out of the tower too.
-const GLOW = /* glsl */`
-#if ( NUM_SPOT_LIGHTS > ${CARS} ) && defined( RE_Direct )
-  if ( beaconOut > 0.0 ) for ( int i = 1; i <= ${CARS}; i ++ ) {
-    SpotLight head = spotLights[ i ];
-    if ( head.color.r == 0.0 ) continue;
-    vec3 off = head.position - geometryPosition;
+// The beams reach this far, in metres.
+const REACH = 24;
+shine((p, add) => {
+  const { cross, dot, If, max, mix, smoothstep, vec3 } = T;
+  const out = outside(p).toVar(), n = T.normalWorldGeometry.toVar();
+  for (const { uAt, uWay, uColor } of beams) {
+    const off = uAt.sub(p).toVar();
     // Most pixels lie behind the lamps or out of reach.
-    if ( dot( off, head.direction ) < 0.5 * length( off ) || dot( off, off ) > head.distance * head.distance ) continue;
-    vec3 headUp = viewMatrix[ 1 ].xyz, across = normalize( cross( head.direction, headUp ) );
-    for ( float s = -1.0; s < 2.0; s += 2.0 ) {
-      vec3 toHead = head.position + s * 0.6 * across - geometryPosition;
-      float headD = length( toHead );
-      directLight.direction = toHead / headD;
-      float fan = smoothstep( head.coneCos, 0.99, dot( directLight.direction, head.direction ) );
-      // A dipped beam is dark above the lamp's own height.
-      fan *= mix( 0.06, 1.0, smoothstep( -0.04, 0.03, dot( directLight.direction, headUp ) ) );
-      if ( fan < 0.004 || dot( directLight.direction, geometryNormal ) <= 0.0 ) continue;
-      directLight.color = head.color * beaconOut * fan * getDistanceAttenuation( max( headD, 0.8 ), head.distance, head.decay );
-      directLight.visible = true;
-      RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-    }
+    If(out.mul(uColor.r).greaterThan(0).and(dot(off, uWay).lessThan(off.length().mul(-0.5))).and(dot(off, off).lessThan(REACH * REACH)), () => {
+      const across = cross(uWay, vec3(0, 1, 0)).normalize().toVar();
+      for (const s of [-0.6, 0.6]) {
+        const q = off.add(across.mul(s)).toVar(), d = q.length().toVar(), to = q.div(d).toVar();
+        // A dipped beam is dark above the lamp's own height.
+        const fan = smoothstep(Math.cos(0.62), 0.99, dot(to, uWay).negate()).mul(mix(0.06, 1, smoothstep(-0.04, 0.03, to.y))).toVar();
+        If(fan.greaterThan(0.004).and(dot(to, n).greaterThan(0)), () => {
+          add(to, uColor.mul(out).mul(fan).mul(fall(max(d, 0.8), REACH, 1.6)).toVar());
+        });
+      }
+    });
   }
-#endif
-
-`;
-const DIR = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', chunk = ShaderChunk.lights_fragment_begin;
-if (!chunk.includes(DIR) || !chunk.includes('beaconOut')) throw new Error('heads: the light chunk has changed');
-ShaderChunk.lights_fragment_begin = chunk.replace(DIR, () => GLOW + DIR);
+});
 
 // The lit glass lies on the front of each lamp.
 const glass = (n: number) => {
   const o = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), n);
   o.frustumCulled = false;
+  // The colours exist from the start, so no shader compiles during a run.
+  for (let i = 0; i < n; i++) o.setColorAt(i, WARM);
   o.count = 0;
   scene.add(o);
   return o;
@@ -69,14 +62,14 @@ export function setHeads(list: Lit[]) {
   let n = 0;
   for (let i = 0; i < CARS; i++) {
     const l = beams[i], it = list[i], level = it ? it.level * night() : 0;
-    l.intensity = HEADS.light * level;
+    l.color.copy(WARM).multiplyScalar(HEADS.light * level);
     if (!it || !level) continue;
     const { x, z, h } = it.spot, cos = Math.cos(h), sin = Math.sin(h), { head, tail } = lampsOf(it.c);
     const nose = head.max.x + 0.05, y = STREET + (head.min.y + head.max.y) / 2;
-    l.position.set(x + cos * nose, y, z - sin * nose);
+    l.at.set(x + cos * nose, y, z - sin * nose);
     // The beam looks down a little, and follows the nose.
     const sway = swayOf(it.c);
-    l.target.position.set(l.position.x + cos, y - 0.05 + sway.pitch, l.position.z - sin);
+    l.way.set(cos, sway.pitch - 0.05, -sin).normalize();
     at.makeRotationY(h).setPosition(x, STREET, z).multiply(swayMatrix(lean, sway));
     for (const s of [-1, 1]) {
       for (const [o, box, dx, tint, power] of [[fronts, head, 0.012, WARM, 5], [rears, tail, -0.012, RED, 0.9]] as const) {

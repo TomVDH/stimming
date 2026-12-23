@@ -29,7 +29,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 - Big parts move slowly and heavily. Each move eases in and out, with a pause between moves.
 - The planner stays pure in `src/tower.ts`, with its test.
 - Cars and springs come from `shared/cars.js` and `shared/carsprings.js`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
-- Every part of a car model is one instanced mesh. The paint is an instance colour. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
+- Every part of a car model is one instanced mesh. The paint is an instance attribute. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The default bearing is -32, so that the exit door shows (Tom, 2026-12-23).
 - A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The whole tower stays in the picture at every bearing.
@@ -67,7 +67,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | | |
 |---|---|
 | Stack type | Scene |
-| Tier | three.js |
+| Tier | three.js 0.186.1 on `WebGPURenderer`; its WebGL2 backend where WebGPU is missing |
 | Libraries | three |
 | Importmap | Word for word |
 <!-- /gen:stack -->
@@ -82,78 +82,85 @@ A lit tower with depth and a camera that turns round it is a Scene; a few hundre
 | `shared/stim.js` | `initPage`, `onReducedChange`, `pageReady`, `reduced`, `stage`, `whenVisible` |
 | `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
+| `shared/backend.js` | `startRenderer`: WebGPU, else WebGL2. `?gl` and `?gpu` force one |
+| `shared/cars-tsl.ts` | `rigCar`: the rig as node materials. `capped`: the car sides that three.js 0.170 cuts |
 | `shared/cars.js` | `CARS`, `makeCar` with `rig: true` and `far`, `swayMatrix` |
 | `shared/carsprings.js` | `bakeRide`, `addTrack`: the baked lean. `makeRide`, `stepRide`: the live springs. `SPRINGS`, `stillSway` |
 | `shared/daytime.js` | `dayAt`: the moon or sun colour and level, and when the lamps are on |
 | `shared/devrows.js` | `moduleRows`, `readRows`: the Daytime hour row and the Rushing fog rows |
-| `shared/fogvolume.js` | `RUSH_FOG`, `RUSH`, `rushUniforms`: the haze's density and march |
-| `shared/film-gl.ts` | `makeFilm`: the Film look. Its values start from `FX_PRESETS.carpark.film` |
+| `shared/fogvolume.js`, `shared/fogvolume-tsl.ts` | `RUSH`, `makeRushFogTSL`, `rushPhase`: the haze's values, density and march, and how it scatters the beam |
+| `shared/film-tsl.ts` | `makeToyFilm`: the Film look. Its values start from `FX_PRESETS.carpark.film` |
 | `shared/film.ts` | `filmClock`: the 30 frames a second |
 | `shared/film-dev.js` | `filmRows`: the Lens and Film rows |
-| `shared/smoke.js` | `SMOKE`: `smPhase`, how the haze scatters the beam |
-| `shared/volnoise.ts` | `volTex`: the haze's 3D noise |
-| `shared/surfaces-gl.ts` | `makeSurfacesGL`: `sfMetal` on the frame, guards and lift arms, `sfSteel` on the rails, chains, shafts, pallets and door, `sfConcrete` on the floor, walls, roof and street |
+| `shared/volnoise-tsl.ts` | `makeVolNoise`: the haze's 3D noise |
+| `shared/surfaces.ts` | `makeSurfaces`: `paintedMetal` on the frame, guards and lift arms, `satinSteel` on the rails, chains, shafts, pallets and door, `paintedConcrete` on the floor, walls, roof and street |
 <!-- /gen:shared -->
 
-Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror; `FullScreenQuad` for the haze passes.
+Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 
 ## Files
 
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 62 | The page |
-| `src/main.ts` | 51 | Boot |
-| `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
+| `index.html` | 65 | The page |
+| `src/main.ts` | 58 | Boot |
+| `src/setup.ts` | 43 | Stage, canvas, renderer, intro |
+| `src/gpu.ts` | 9 | three.js's WebGPU and TSL names, untyped |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 102 | Frame loop and draw |
-| `src/film.ts` | 60 | Film: on or off, its beat, its last frames, the Look setting |
+| `src/loop.ts` | 100 | Frame loop and draw |
+| `src/film.ts` | 49 | Film: on or off, its beat, its last frames, the Look setting |
+| `src/picture.ts` | 33 | The picture: scene, haze, tone map, Film |
 | `src/view.ts` | 62 | Camera, its turn, and canvas size |
 | `src/input.ts` | 93 | Tap, drag and keys |
 | `src/tower.ts` | 192 | Slot grid, planner, clock (pure) |
 | `src/park.ts` | 29 | The live tower |
 | `src/lane.ts` | 29 | The two lanes and the turntable's place (pure) |
 | `src/run.ts` | 283 | One fetch |
-| `src/scene/world.ts` | 27 | Scene, camera, key, fill and rim lights |
-| `src/scene/lamps.ts` | 171 | The strip lamps and the light levels by hour |
+| `src/scene/world.ts` | 30 | Scene, camera, key, fill and rim lights |
+| `src/scene/tone.ts` | 26 | The exposure, and the stage colour that the tone map keeps |
+| `src/scene/glow.ts` | 29 | The one light that carries the strips, the beacon and the headlights |
+| `src/scene/lampmap.ts` | 41 | Where each strip hangs, and how far it is on |
+| `src/scene/lamps.ts` | 94 | The strip lamps and the light levels by hour |
 | `src/scene/dims.ts` | 23 | The tower's sizes (pure) |
-| `src/scene/build.ts` | 63 | The concrete: floor, walls, roof and street |
-| `src/scene/steel.ts` | 125 | The steel frame and rails |
-| `src/scene/chains.ts` | 93 | The lift chains, guards and drive shafts |
-| `src/scene/pallets.ts` | 76 | The pallets and their lift arms, instanced |
-| `src/scene/lanes.ts` | 65 | The kerbs, the island, the arrows and the turntable |
-| `src/scene/gate.ts` | 32 | The barrier: a post on the island and a striped arm |
-| `src/scene/heads.ts` | 97 | The headlights and tail lamps of the cars on the street |
-| `src/scene/door.ts` | 43 | The exit door |
-| `src/scene/beacon.ts` | 100 | The warning beacon and its beam |
-| `src/scene/haze.ts` | 211 | The haze: depth, march, blur, and the layer over each material |
-| `src/scene/env.ts` | 8 | The room to mirror |
-| `src/scene/cut.ts` | 58 | The cutaway: which boxes fade, and the grain that fades them |
-| `src/scene/cars.ts` | 234 | The cars, instanced, their paints, tap boxes and lean |
+| `src/scene/build.ts` | 67 | The concrete: floor, walls, roof and street |
+| `src/scene/steel.ts` | 135 | The steel frame and rails |
+| `src/scene/chains.ts` | 91 | The lift chains, guards and drive shafts |
+| `src/scene/pallets.ts` | 78 | The pallets and their lift arms, instanced |
+| `src/scene/lanes.ts` | 66 | The kerbs, the island, the arrows and the turntable |
+| `src/scene/gate.ts` | 33 | The barrier: a post on the island and a striped arm |
+| `src/scene/heads.ts` | 90 | The headlights and tail lamps of the cars on the street |
+| `src/scene/door.ts` | 44 | The exit door |
+| `src/scene/beacon.ts` | 84 | The warning beacon and its beam |
+| `src/scene/haze.ts` | 154 | The haze: depth, march, blur, and the layer over the frame |
+| `src/scene/env.ts` | 27 | The room to mirror, dark in a dark box |
+| `src/scene/cut.ts` | 55 | The cutaway: which boxes fade, and the grain that fades them |
+| `src/scene/cars.ts` | 229 | The cars, instanced, their paints, tap boxes and lean |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` and `shared/carsprings.js` with strict types |
-| `src/ui/bar.ts` | 163 | Bar spec |
+| `src/ui/bar.ts` | 164 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Depth | Half size, 24-bit depth | `MeshDepthMaterial` | Gives the haze its far end |
-| Haze | Half size, half float | `RUSH_FOG` in a `ShaderMaterial` | Marches 14 steps through the tower, and through the street while the beacon is on |
-| Blur | Half size, half float | `ShaderMaterial` | A 4 x 4 blur that respects depth hides the step jitter |
-| Scene | Screen | `MeshStandardMaterial`; `MeshPhysicalMaterial` for paint | The tower with one shadowed key light, 320 strip lamps and the beacon, ACES tone map; the cars also mirror a room |
-| Film | Screen | `shared/film-gl.ts` | Only in the intro and in the Film look: blurs a camera turn, blends the last frame in, then adds grain, colour split and halation |
+| Depth | Half size, 32-bit depth | `MeshBasicNodeMaterial` with no colour | Gives the haze its far end |
+| Haze | Half size, half float | `makeRushFogTSL` in a `NodeMaterial` | Marches 14 steps through the tower, and through the street while the beacon is on |
+| Blur | Half size, half float | `NodeMaterial` | A 4 x 4 blur that respects depth hides the step jitter |
+| Scene | Full size, half float, 4 samples | `MeshStandardNodeMaterial`; `MeshPhysicalNodeMaterial` for paint | The tower with one shadowed key light, 320 strip lamps and the beacon; the cars also mirror a room |
+| Picture | Screen, or Film's target | `RenderPipeline` | Lays the haze over the scene, then the ACES tone map |
+| Film | Screen | `shared/film-tsl.ts` | Only in the intro and in the Film look: blurs a camera turn, blends the last frame in, then adds grain, colour split and halation |
 
-The lamps are not 320 lights. `lamps.ts` replaces the point-light part of three.js's `lights_fragment_begin` chunk: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. In a dark box the mirrored room goes dark too. `beacon.ts` replaces the spot-light part of the same chunk with a tall, narrow beam that the left wall stops. `heads.ts` adds the headlights to that chunk: one `SpotLight` a car, drawn as two dipped beams.
-Each material reads the blurred haze and lays it over itself before the tone map, so the screen keeps its antialiasing. A far sheet does the same for the background.
-`cut.ts` gives each box a level from 0 to 1. The `gone` attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
+The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the left wall stops. `heads.ts`: two dipped beams for each car on the street.
+The scene draws with its light squeezed under 1, so that a bright lamp keeps a smooth edge. The picture pass opens it up again, lays the blurred haze over it and maps the tones.
+`cut.ts` gives each box a level from 0 to 1. An instance attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
 Film gets the camera and the haze's depth picture, so a turn of the tower blurs each surface by its own distance. A car that moves alone does not blur. The toy names no light, so lens dirt and flares that need a named light do not show.
-The rig of `shared/cars.js` turns the wheels and leans the body in the vertex shader. Each instance has one `ride` attribute: the distance rolled, then the body's height, pitch and roll. The shadow pass reads it too.
+The rig of `shared/cars-tsl.ts` turns the wheels and leans the body in the vertex shader. Each instance has three attributes: `place` (x, y, z, turn), `ride` (the distance rolled, then the body's height, pitch and roll) and `tint` (the paint, then the cutaway level). The shadow pass reads them too.
 `run.ts` lists each move as it begins, with the car's place over time. In Baked, `cars.ts` runs the springs over that move once, at 60 steps a second, and keeps the track; new times or springs bake again. Tracks that overlap add up. In Physics, it feels the push from each car's change of place in every frame.
 
 ### Uniforms
 
-Two `PointLight` objects carry the lamp values: the strips' colour and reach, and the bounce. `lampOn[80]` holds the level of each strip, four to a vector, and `lampShare` how much of the indoor light the lamps give at this hour; all materials share both arrays. One `SpotLight` carries the beacon; at rest its intensity is 0. `haze.ts` passes the same colours to the march, with the camera matrices, the depth picture and the shared fog's `uRf*` values.
+`lamps.ts` holds two colours, for the strips and for the bounce. `lampmap.ts` holds `ON`, the level of each of the 320 strips, and `share`, how much of the indoor light the lamps give at this hour. `beacon.ts` and `heads.ts` each hold a place, a direction and a colour for a beam; black is off. `haze.ts` reads the same nodes, with the camera matrices, the depth picture and the shared fog's own values.
 
 ## Sound
 
@@ -168,8 +175,8 @@ None.
 | Idle | The loop stops when no pallet, no car, no body on its springs and no camera moves, the beacon is out and the lamps are steady. Film draws three more frames to clear its trail, then its grain stands still |
 | Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the bodies do not lean; a drag turns with no ease and no throw; the beacon's beam and the haze stand still; Film does not draw |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Lost context | The page loads again, because the baked surfaces and the haze noise are gone |
-| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. A plan takes 32 ms, 100 ms at most. A shuffle takes 66 s, 122 s at most |
+| Lost GPU | The page loads again, because the baked surfaces and the haze noise are gone. A second loss within a minute shows the fail line |
+| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. On WebGPU, 2528 x 1568 px in a pane tab, the same fetch takes 9 ms a frame (median) and 18 ms at p90; the WebGL build before it took 17 and 33 ms. A plan takes 32 ms, 100 ms at most. A shuffle takes 66 s, 122 s at most |
 
 ## State and storage
 

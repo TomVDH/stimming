@@ -1,7 +1,9 @@
 // The exit door: a steel roller shutter on the outside of the left wall.
-import { type BufferGeometry, Color, CylinderGeometry, MeshStandardMaterial, Plane, Vector3 } from 'three';
+import { type BufferGeometry, Color, CylinderGeometry } from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { type N, T } from '../gpu.ts';
 import { BAY, rowZ, STREET, X0 } from './dims.ts';
-import { box, dress, painted, weld } from './steel.ts';
+import { box, coat, dress, painted, steel, weld } from './steel.ts';
 
 // The wall's outer face, the curtain's line, and the height of the drum's shaft.
 const WALL = X0 - 0.3, LINE = WALL - 0.07, DRUM = BAY.H + 0.21, Z = rowZ(0);
@@ -10,11 +12,10 @@ export const DRUM_TOP = DRUM + 0.21;
 // The curtain is this wide, and rises this far.
 const WIDE = 2.52, RISE = 2.14;
 
-const zinc = dress(new MeshStandardMaterial({ color: new Color(0xa3a9ab), metalness: 0.5 }), 'sfTint(sfSteel(vT, normalize(vN)), diffuse)', false);
-// The raised part of the curtain is inside the drum box, so a plane cuts it there.
-zinc.clippingPlanes = [new Plane(new Vector3(0, -1, 0), DRUM)];
-zinc.clipShadows = true;
-const edge = dress(new MeshStandardMaterial({ color: new Color(0x8f6c1e) }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
+const zinc = dress(new MeshStandardNodeMaterial({ color: new Color(0xa3a9ab), metalness: 0.5 }), steel);
+// The raised part of the curtain is inside the drum box, so a mask cuts it there.
+(zinc as N).maskNode = T.positionWorld.y.lessThan(DRUM);
+const edge = dress(new MeshStandardNodeMaterial({ color: new Color(0x8f6c1e) }), coat);
 
 const slats: BufferGeometry[] = [], SLAT = 0.105, FOOT = 0.11;
 const top = DRUM + 0.02, y0 = STREET + FOOT;

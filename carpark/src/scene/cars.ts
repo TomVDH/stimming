@@ -1,13 +1,15 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { Box3, BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
-import { addTrack, bakeRide, CARS as KINDS, makeCar, makeRide, SPRINGS, stepRide, stillSway } from './carkit.js';
+import { Box3, BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import type { MeshStandardNodeMaterial } from 'three/webgpu';
+import { addTrack, bakeRide, capped, CARS as KINDS, makeCar, makeRide, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
 import type { Lean } from '../run.ts';
 import { reduced } from '../../../shared/stim.js';
 import { TABLE } from '../lane.ts';
+import { G, T } from '../gpu.ts';
 import { CARS } from '../park.ts';
-import { fades, levels } from './cut.ts';
-import { room } from './env.ts';
+import { fades } from './cut.ts';
+import { shines } from './env.ts';
 import { camera, scene } from './world.ts';
 
 // Street colours; the common ones come up more often.
@@ -21,12 +23,7 @@ const MIX = ['sedan', 'hatch', 'sedan', 'hatch', 'sedan', 'hatch', 'van'];
 /** How strongly the cars mirror the room. */
 export const SHINE = { value: 0.35 };
 
-const dressed: MeshStandardMaterial[] = [];
-function dress(m: MeshStandardMaterial) {
-  m.envMap = room;
-  m.envMapIntensity = SHINE.value;
-  dressed.push(m);
-}
+const dressed: MeshStandardNodeMaterial[] = [];
 export function setShine(v: number) {
   SHINE.value = v;
   for (const m of dressed) m.envMapIntensity = v;
@@ -41,50 +38,51 @@ function boxOf(mesh: Mesh, box: Box3, x: number) {
   for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > 0 && Math.abs(pos.getX(i)) > x) box.expandByPoint(corner.fromBufferAttribute(pos, i));
 }
 
-// Every part of a model is one instanced mesh, one instance for each car that it draws.
+// Every part of a model is one mesh with an instance for each car that it draws.
 // So hundreds of cars cost tens of draws.
 interface Lamps { head: Box3; tail: Box3 }
-interface Model { parts: InstancedMesh[]; body: InstancedMesh; places: InstancedBufferAttribute; rides: InstancedBufferAttribute; gone: InstancedBufferAttribute; n: number }
+type PerCar = Record<'place' | 'ride' | 'tint', InstancedBufferAttribute>;
+interface Model { parts: InstancedBufferGeometry[]; per: PerCar; n: number }
 // Each kind has a fine model for near cars and a simple one for far cars.
 interface Kind { near: Model; far: Model; lamps: Lamps; size: { wb: number; track: number } }
+// A car's place is its x, y and z, and its turn.
+const spot = T.attribute('place', 'vec4'), cos = T.cos(spot.w), sin = T.sin(spot.w), tint = T.attribute('tint', 'vec4');
+const place = T.mat4(T.vec4(cos, 0, sin.negate(), 0), T.vec4(0, 1, 0, 0), T.vec4(sin, 0, cos, 0), T.vec4(spot.xyz, 1));
 function model(kind: string, seed: number, far: boolean) {
-  const { group, body, wb, track } = makeCar(o => o, { kind, seed, rig: true, far });
-  // The paint comes from each instance.
-  body.color.setHex(0xffffff);
+  const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far })), { wb, track } = car;
+  const body = rigCar(T, G, car, { place });
+  // Each car has its own paint.
+  body.colorNode = tint.rgb;
   const lamps: Lamps = { head: new Box3(), tail: new Box3() };
-  // Each car's way forward and its body's lean, for the shared rig.
-  const rides = new InstancedBufferAttribute(new Float32Array(4 * CARS), 4);
-  // All parts of a car share its place, so one buffer holds the places.
-  const places = new InstancedBufferAttribute(new Float32Array(16 * CARS), 16);
-  const gone = levels(CARS);
-  let shell: InstancedMesh | null = null;
-  const parts = (group.children as Mesh[]).map(o => {
+  const four = () => new InstancedBufferAttribute(new Float32Array(4 * CARS), 4);
+  // ride: the way forward and the body's lean. tint: the paint, then how far the car is gone.
+  const per: PerCar = { place: four(), ride: four(), tint: four() };
+  const parts = (car.group.children as Mesh[]).map(o => {
     o.updateMatrix();
-    const m = o.material as MeshStandardMaterial | MeshBasicMaterial;
-    const part = new InstancedMesh(o.geometry.applyMatrix4(o.matrix), m, CARS);
-    part.instanceMatrix = places;
-    part.geometry.setAttribute('gone', gone);
-    fades(m);
-    if (m instanceof MeshStandardMaterial) {
-      dress(m);
-      part.geometry.setAttribute('ride', rides);
-      part.customDepthMaterial = o.customDepthMaterial;
+    const m = o.material as MeshStandardNodeMaterial, own = o.geometry.applyMatrix4(o.matrix);
+    // WebGPU takes eight vertex buffers, so a part brings only what its material reads.
+    const g = new InstancedBufferGeometry();
+    g.index = own.index;
+    for (const k of m.map ? ['position', 'uv'] : ['position', 'normal', 'hub', 'axle']) g.setAttribute(k, own.attributes[k]);
+    for (const [k, a] of Object.entries(per)) g.setAttribute(k, a);
+    g.instanceCount = 0;
+    const part = new Mesh(g, m);
+    fades(m, tint.a);
+    if (!m.map) {
+      shines(m, SHINE.value);
+      dressed.push(m);
       if (m.color.getHex() === TAIL) boxOf(part, lamps.tail, 0);
-      if (m.color.getHex() === CHROME) {
-        // The headlamps are the only bright metal so far forward.
-        boxOf(part, lamps.head, 1.95);
-      }
+      // The headlamps are the only bright metal so far forward.
+      if (m.color.getHex() === CHROME) boxOf(part, lamps.head, 1.95);
     }
-    if (m === body) { shell = part; part.instanceColor = new InstancedBufferAttribute(new Float32Array(3 * CARS), 3); }
     // main.ts gives the lit parts their shadows; the contact patch has none.
     part.renderOrder = o.renderOrder;
     // The instances move, so one fixed sphere cannot cull them.
     part.frustumCulled = false;
     scene.add(part);
-    return part;
+    return g;
   });
-  if (!shell) throw new Error('cars: no body part');
-  return { model: { parts, body: shell, places, rides, gone, n: 0 } as Model, lamps, size: { wb, track } };
+  return { model: { parts, per, n: 0 } as Model, lamps, size: { wb, track } };
 }
 const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
   const { model: near, lamps, size } = model(kind, i + 3, false);
@@ -189,7 +187,6 @@ export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false
 
 // A parked car this far from the camera shows the simple model, in metres.
 const FAR = 40;
-const at = new Matrix4();
 /** Sends each car's place and paint to the meshes. */
 export function sendCars() {
   for (const k of models) k.n = 0;
@@ -199,18 +196,16 @@ export function sendCars() {
     const p = c.group.position, kind = kinds.get(c.kind)!;
     // A car on the street always shows the fine model.
     const k = c.rolls || p.distanceToSquared(camera.position) < FAR * FAR ? kind.near : kind.far, i = k.n++;
-    at.makeRotationY(c.group.rotation.y).setPosition(p);
     const s = c.ride.sway;
-    k.rides.setXYZW(i, c.way, s.y, s.pitch, s.roll);
-    k.gone.setX(i, c.gone);
-    at.toArray(k.places.array, 16 * i);
-    k.body.setColorAt(i, c.paint);
+    k.per.place.setXYZW(i, p.x, p.y, p.z, c.group.rotation.y);
+    k.per.ride.setXYZW(i, c.way, s.y, s.pitch, s.roll);
+    k.per.tint.setXYZW(i, c.paint.r, c.paint.g, c.paint.b, c.gone);
   }
   for (const k of models) {
-    for (const p of k.parts) p.count = k.n;
+    for (const g of k.parts) g.instanceCount = k.n;
     if (!k.n) continue;
     // Only the cars that this model draws go to the GPU.
-    for (const a of [k.places, k.rides, k.gone, k.body.instanceColor!]) {
+    for (const a of Object.values(k.per)) {
       a.clearUpdateRanges();
       a.addUpdateRange(0, k.n * a.itemSize);
       a.needsUpdate = true;

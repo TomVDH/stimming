@@ -1,7 +1,8 @@
 // The bar: Fetch and Reset, Settings, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import type { SettingRow } from '../../../shared/stim.js';
-import { renderer, TOY } from '../setup.ts';
+import { TOY } from '../setup.ts';
+import { setExposure } from '../scene/tone.ts';
 import { aim, CAM, face } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { TIME } from '../tower.ts';
@@ -125,7 +126,7 @@ const DEV: SettingRow[] = [
   hazeRow('drift', 'Haze drift (m/s)', 1, 0.01),
   ...moduleRows('rushfog', RUSHV, thicken, { only: ['puff', 'curtain', 'bank', 'cover', 'size', 'drift', 'driftH', 'driftRun', 'steps'] }) as SettingRow[],
   { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
-    onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
+    onInput: (v: number) => { setExposure(v); draw(); } },
   ...filmRows(() => film, TOY, draw) as SettingRow[],
   camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
   camRow('dist', 'Camera distance', 10, 150, 0.5),

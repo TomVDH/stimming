@@ -1,6 +1,7 @@
 // The cutaway: the boxes that hide the chosen car fade out, and come back behind it.
 // The steel frame stays, so the tower keeps its shape.
-import { InstancedBufferAttribute, type Material } from 'three';
+import { InstancedBufferAttribute } from 'three';
+import { type N, T } from '../gpu.ts';
 import { PALLETS } from '../park.ts';
 import { APART, BAY, bayX, floorY, rowZ } from './dims.ts';
 import { camera } from './world.ts';
@@ -44,15 +45,11 @@ export function stepCut(dt: number, at: Float32Array, p: number): boolean {
 /** One level an instance, for a mesh that can fade: 0 is solid and 1 is gone. */
 export const levels = (n: number) => new InstancedBufferAttribute(new Float32Array(n), 1);
 
-/** Lets a material fade by its geometry's gone attribute. Grain stands for glass, so nothing needs a sort. */
-export function fades<T extends Material>(m: T): T {
-  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => {
-    own.call(m, s, r);
-    s.vertexShader = 'attribute float gone;\nvarying float vGone;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGone = gone;');
-    s.fragmentShader = 'varying float vGone;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>',
-      '#include <clipping_planes_fragment>\nif ( vGone > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < vGone ) discard;');
-  };
-  m.customProgramCacheKey = () => `cut ${key}`;
-  return m;
+/** Lets a material fade by a level node. Grain stands for glass, so nothing needs a sort. */
+export function fades(m: N, gone: N) {
+  const at = T.screenCoordinate.xy.floor();
+  const grain = T.fract(T.fract(T.dot(at, T.vec2(0.06711056, 0.00583715))).mul(52.9829189));
+  m.maskNode = gone.lessThanEqual(0).or(grain.greaterThanEqual(gone));
+  // A box that fades keeps its whole shadow.
+  m.maskShadowNode = T.bool(true);
 }

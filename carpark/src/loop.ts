@@ -1,7 +1,6 @@
 // The frame loop: it runs while the tower, a car or the camera moves, then stops.
 import { state } from './state.ts';
-import { held, renderer } from './setup.ts';
-import { camera, scene } from './scene/world.ts';
+import { held } from './setup.ts';
 import { sendPallets, setPallet } from './scene/pallets.ts';
 import { bayX, DECK, floorY, rowZ, STREET } from './scene/dims.ts';
 import { goneAt as cutAt, stepCut } from './scene/cut.ts';
@@ -11,9 +10,10 @@ import { B, PALLETS, park, R } from './park.ts';
 import { setDoor } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
-import { drawHaze, stepHaze } from './scene/haze.ts';
+import { stepHaze } from './scene/haze.ts';
 import { D, stepView } from './view.ts';
-import { drawFilm, filmGap, filmHolds, filmOwes } from './film.ts';
+import { filmGap, filmHolds, filmOwes } from './film.ts';
+import { paint } from './picture.ts';
 import { climb, doorAt, driveAt, gateAt, goneAt, lampsAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
@@ -61,11 +61,9 @@ export function draw(shade = true, dt = 0) {
     if (dt) sways = stepCars(dt);
     setHeads(lit);
     sendCars();
-    drawHaze(shade);
   } finally {
-    renderer.render(scene, camera);
     // A frame from outside the loop is a cut.
-    drawFilm(!dt);
+    paint(shade, !dt);
   }
 }
 function loop(now: number) {

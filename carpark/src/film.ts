@@ -1,8 +1,9 @@
 // Film: the shared film look over the finished frame.
 // The intro always plays in Film. After it, the Look setting decides.
-import { makeFilm } from '../../shared/film-gl.js';
+import { makeToyFilm } from '../../shared/film-tsl.js';
 import { filmClock } from '../../shared/film.js';
 import { reduced } from '../../shared/stim.js';
+import { G, T } from './gpu.ts';
 import { held, renderer, TOY } from './setup.ts';
 import { depthMap } from './scene/haze.ts';
 import { camera } from './scene/world.ts';
@@ -10,12 +11,11 @@ import { camera } from './scene/world.ts';
 let picked = false;
 try { picked = localStorage.getItem(`stimming.${TOY}.look`) === 'film'; } catch { /* storage is off */ }
 
-export const film = makeFilm(renderer.getContext() as WebGL2RenderingContext, { toy: TOY, look: null });
-renderer.resetState();
+export const film = makeToyFilm(T, G, renderer, { toy: TOY, camera, depth: depthMap, reduced, look: null });
 const beat = filmClock(30);
 
-// Reduced motion draws no Film.
-function live(): boolean {
+/** True while Film draws. Reduced motion draws no Film. */
+export function live(): boolean {
   const on = (picked || held) && !reduced();
   if (on !== film.on) { film.set(on ? film.look : null); beat.reset(); }
   return on;
@@ -38,17 +38,6 @@ export function filmOwes(moves: boolean): boolean {
   if (moves) tail = TAIL;
   else if (tail > 0) tail--;
   return live() && tail > 0;
-}
-
-/** Filters the frame on the screen. cut: this frame does not follow the last one. */
-export function drawFilm(cut: boolean) {
-  if (!live()) return;
-  if (cut) film.reset();
-  film.render(performance.now(), {
-    proj: camera.projectionMatrix.elements, projInv: camera.projectionMatrixInverse.elements,
-    view: camera.matrixWorldInverse.elements, world: camera.matrixWorld.elements, depth: depthMap(),
-  });
-  renderer.resetState();
 }
 
 /** The Look setting. onChange draws the new look. */

@@ -1,11 +1,13 @@
 // The pallets: galvanised trays with two wheel tracks, and their lift arms.
 // Each part is one instanced mesh, one instance for each pallet.
-import { BufferGeometry, Color, InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
+import { BufferGeometry, Color, InstancedMesh, Matrix4 } from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { T } from '../gpu.ts';
 import { PALLETS } from '../park.ts';
 import { BAY, DECK, rowZ } from './dims.ts';
 import { fades, levels } from './cut.ts';
-import { box, dress, open } from './steel.ts';
+import { box, coat, dress, open, steel } from './steel.ts';
 import { scene } from './world.ts';
 
 const L = BAY.L - 0.3, W = BAY.D - 0.36;
@@ -17,10 +19,10 @@ const END = { w: 0.17, h: DECK + 0.02 };
 const REACH = 0.38, REAR = 0.09;
 
 const gone = levels(PALLETS);
-const zinc = dress(new MeshStandardMaterial({ color: new Color(0x9ba1a4), metalness: 0.5 }), 'sfTint(sfSteel(vT, normalize(vN)), diffuse)', false);
-const arm = dress(new MeshStandardMaterial({ color: new Color(0x8f6c1e) }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
+const zinc = dress(new MeshStandardNodeMaterial({ color: new Color(0x9ba1a4), metalness: 0.5 }), steel);
+const arm = dress(new MeshStandardNodeMaterial({ color: new Color(0x8f6c1e) }), coat);
 
-function many(list: BufferGeometry[], m: MeshStandardMaterial) {
+function many(list: BufferGeometry[], m: MeshStandardNodeMaterial) {
   const o = new InstancedMesh(mergeGeometries(list), m, PALLETS);
   o.geometry.setAttribute('gone', gone);
   for (const g of list) g.dispose();
@@ -56,7 +58,7 @@ for (const s of [-1, 1]) {
 }
 const fronts = many(front, arm), rears = many(rear, arm);
 
-for (const m of [zinc, arm]) fades(m);
+for (const m of [zinc, arm]) fades(m, T.attribute('gone', 'float'));
 
 const at = new Matrix4(), none = new Matrix4().makeScale(0, 0, 0);
 /** Puts pallet p at x, y and z, with its arms out by reach, and hidden by cut. Both run from 0 to 1. */
