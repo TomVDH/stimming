@@ -16,6 +16,8 @@ import { makeIron } from './iron.js';
 import { makeSparks } from './sparks.js';
 import { IRON_VS, IRON_FS, STREAM_VS, STREAM_FS, GRADE, HAZE, FUMEMIX } from './shaders.js';
 import { makeFluid } from './fume.js';
+import { fxRows, fxValues } from '../shared/fxrows.js';
+import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { steelSound } from './sound.js';
 mark('libs');
 
@@ -37,6 +39,8 @@ const DRILL_T = 1.2, BLOW_T = 2.2, CAST_T = 40, PLUG_T = 1.4;
 const cast = { phase: 'idle', t: 0, bore: 0, hand: false, key: false, flow: saved('flow') != null && flowSaved >= 0.2 && flowSaved <= 1 ? flowSaved : FLOW0, rate: 0, jet: 0, castT: 0 };
 
 /* ---------- bar ---------- */
+// The fume's solve: the shared knobs, tuned in the Dev sheet (?dev).
+const fluidValues = fxValues(FLUID3D_FX, ID);
 const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'tap', label: 'Tap', key: 'Space', hold: true, onDown: () => keyHold(true), onUp: () => keyHold(false) },
@@ -44,6 +48,7 @@ const ui = initPage({ id: ID, bar: {
   ],
   slider: { label: 'Flow', min: 0.2, max: 1, step: 0.01, value: cast.flow, onInput: v => { cast.flow = v; save('flow', v); touch(); } },
   quality: true,
+  dev: fxRows(FLUID3D_FX, fluidValues, () => { fume?.set(fluidValues); touch(); }),
   reset: () => { cast.flow = FLOW0; save('flow', FLOW0); ui.slider?.set?.(FLOW0); touch(); },
   keys: [['hold', 'drill'], ['click', 'splash'], ['space', 'tap'], ['p', 'plug']],
   help: [
@@ -123,7 +128,7 @@ async function setup() {
   haze.uniforms.uCamP.value = camera.position;
   composer.addPass(haze);
   // The fume marches against the scene's depth, then lies over it.
-  fume = makeFluid(renderer);
+  fume = makeFluid(renderer, fluidValues);
   fumeMix = new ShaderPass(FUMEMIX);
   fumeMix.uniforms.uRes.value = new THREE.Vector2(1, 1);
   const fumeRender = fumeMix.render.bind(fumeMix);
@@ -191,7 +196,6 @@ function resize(force = false) {
 let clock = 0, simT = 0, lastInput = performance.now(), timeK = 1, shake = 0;
 let visible = true, raf = 0, timer = 0, last = 0, frameNo = 0, simAcc = 0;
 const SIM_DT = 1 / 120, FUME_DT = 1 / 60;
-let fumeAcc = 0;
 const tn = new THREE.Vector3(TAP_DIR.x, 0, TAP_DIR.y);
 const tapP = new THREE.Vector3(TAP.x, TAP_Y, TAP.y).addScaledVector(tn, 0.35);
 const spoutCh = CHANNELS.find(c => c.id === 'iron');
@@ -291,8 +295,7 @@ function step(dt) {
   }
   iron.upload();
   // The fume steps on its own fixed clock while it has anything to move.
-  fumeAcc = Math.min(fumeAcc + tdt, FUME_DT * 2);
-  while (fumeAcc >= FUME_DT) { fume.step(FUME_DT); fumeAcc -= FUME_DT; }
+  fume.tick(tdt, FUME_DT);
   if (dt > 0) emitFlow(dt);
   sparks.upload();
   shake = cast.phase === 'blow' && !frozen ? (1 - cast.t / BLOW_T) : 0;

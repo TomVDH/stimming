@@ -61,6 +61,7 @@ import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
+import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
 import { offshoreWind, weather } from '../shared/weather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
@@ -517,6 +518,11 @@ export const BENCH = {
     names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
+  // The WebGL2 gas solver on its own canvas, with a plain source and march of the card's own.
+  fluid3d: { name: 'Fluid 3D', file: 'fluid3d.js',
+    family: 'fire', scene: 'gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
+    looks: [['No swirl', { turbulence: 0, vorticity: 0 }]],
+    ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
   fire: { name: 'Fire', file: 'fire.js',
     family: 'fire', scene: 'burner', sheet: true, load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
     off: { emitTemperature: 0, emitDensity: 0 }, figs: FIRE_FIGS, ...fromFront(FIRE_FX, []) },
