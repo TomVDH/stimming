@@ -7,6 +7,7 @@ import { setRun } from './parcels.ts';
 import { lightHall } from '../hall/env.ts';
 import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './day.ts';
 import { SPEEDS } from './flow.ts';
+import { bakeSkins, setSkin, SKIN } from './skins.ts';
 import { frame, nextCut, NUDGE, pickCut, recut, SHOTS } from './cuts.ts';
 
 // The hall's shadows are still, so they draw on a change only.
@@ -112,6 +113,10 @@ const gain = (id: keyof typeof GAIN, label: string, max: number, group?: string)
   id: `hall-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 200, value: GAIN[id], group,
   onInput: (v: number) => { GAIN[id] = v; applyDay(); wake(); },
 });
+const skin = (id: keyof typeof SKIN, label: string, max: number, group?: string) => ({
+  id: `hub-skin-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: SKIN[id], group,
+  onInput: (v: number) => { setSkin(id, v); draw(); wake(); },
+});
 const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
     label: 'Time', value: time0, display: 'segments',
@@ -138,6 +143,12 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     gain('fill', 'Room fill', 4),
     gain('shafts', 'Sun shafts', 0.3),
     gain('glass', 'Sky glass', 3),
+    skin('chips', 'Paint chips', 1, 'Surfaces'),
+    skin('wear', 'Concrete wear', 1),
+    skin('stain', 'Stains', 1),
+    skin('relief', 'Relief', 2),
+    skin('card', 'Card detail', 1),
+    skin('reach', 'Detail reach, m', 400),
     camRow('x', 'Eye across', 'Camera'),
     camRow('y', 'Eye height'),
     camRow('z', 'Eye along'),
@@ -156,7 +167,7 @@ whenVisible(stage, (v: boolean) => {
 });
 new ResizeObserver(() => { resize(); if (loopState.ready) draw(); }).observe(stage);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); });
-canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); applyDay(); draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); bakeSkins(); applyDay(); draw(); wake(); });
 for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.addEventListener(type, wake);
 
 (async () => {

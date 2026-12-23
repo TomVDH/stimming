@@ -168,7 +168,7 @@ None.
 ## The hub (`?flow`)
 
 The new hall, in work (bean `stimming-by1h`; Tom, 2026-12-23: 'go fucking ham and ensure all maekse ense'). It becomes the default only on Tom's yes.
-Each box has a source, a route and an end. Now each stage is built in plain materials; the loop track is still a grey blockout.
+Each box has a source, a route and an end. Each stage is built and has physically based surfaces; the loop track is still a plain shape.
 
 Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become real drops onto a takeaway belt; routing codes.
 Then, on the boxes: 'we'd want fun boxes with colours -- kind of like the icon -- this isnt an entirely serious thing -- also where are my spiral and multi tier conveyors'.
@@ -177,17 +177,17 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 
 | Stage | What | State |
 |---|---|---|
-| Inbound docks | 27 doors on the left wall, one a 12 m bay: an open door leaf, a trailer with its load, a dock plate, bollards, a three-section boom | Built, plain materials |
-| Collectors | Five stepped belts in steel beds. Three have an incline and a transfer to a loop; two feed the spiral lifts. | Built, plain materials |
-| Upper tiers | Two spiral lifts take boxes up to 18 m and 21.5 m. A mixed line runs along each side of the hall; the right one crosses on two hung bridges. 15 spiral towers bring boxes down to three sorted tiers a side. The left tiers stand on racks; the right ones hang from girders, over the staging lanes. | Built, plain materials |
-| Megastructure | The hall is 520 m wide, 1288 m long and 190 m high. Twelve decks a side, each with one sorted giant belt. Coils join the decks of a block, 17 bridges cross the void, and three cores of six belts stand past the sorting floor. The giant boxes are the same boxes, 1.8 to 14 times as large. | Built, plain materials |
-| Induction | One supply belt a loop, with a platform and a stair; a scan tunnel with cameras, lamps and a red scan line that lights each box; two angled lines of three short belts | Built, plain materials |
-| Loop sorters | Three loops, 644 carriers each; a carrier has a cross belt, two rollers and a link, and holds one box at most | Carriers built; track is blockout |
-| Chutes and cages | 466 chutes a loop, each a slide with cheeks. 456 end in a cage. A cage shows one box for each parcel that lands in it. | Built, plain materials |
-| Line-haul drops | Ten chutes a loop drop into a trench. A takeaway belt carries the boxes under the floor. About 22% of boxes go here. | Built, plain materials |
-| Tuggers and staging | A tugger brings an empty cage from the row of empties, swaps it in a quiet gap of the chute, and parks the full cage in a staging lane of its van's bay. A chute that gets no box keeps one empty cage. | Built, plain materials |
-| Boxes and codes | Four cartons and two mailers, in the two inks of their zone: a kraft box with the icon's two-ink sticker, or a box in plain ink, stripes, dots or a ribbon. The loops are mixed; a cage holds one colour. A thermal label shows the route code, bars and the zone's first ink. The same code is on the chute's board, the cage's cards and the bay's board. | Built, plain materials |
-| Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built, plain materials |
+| Inbound docks | 27 doors on the left wall, one a 12 m bay: an open door leaf, a trailer with its load, a dock plate, bollards, a three-section boom | Built |
+| Collectors | Five stepped belts in steel beds. Three have an incline and a transfer to a loop; two feed the spiral lifts. | Built |
+| Upper tiers | Two spiral lifts take boxes up to 18 m and 21.5 m. A mixed line runs along each side of the hall; the right one crosses on two hung bridges. 15 spiral towers bring boxes down to three sorted tiers a side. The left tiers stand on racks; the right ones hang from girders, over the staging lanes. | Built |
+| Megastructure | The hall is 520 m wide, 1288 m long and 190 m high. Twelve decks a side, each with one sorted giant belt. Coils join the decks of a block, 17 bridges cross the void, and three cores of six belts stand past the sorting floor. The giant boxes are the same boxes, 1.8 to 14 times as large. | Built |
+| Induction | One supply belt a loop, with a platform and a stair; a scan tunnel with cameras, lamps and a red scan line that lights each box; two angled lines of three short belts | Built |
+| Loop sorters | Three loops, 644 carriers each; a carrier has a cross belt, two rollers and a link, and holds one box at most | Carriers built; track is a plain shape |
+| Chutes and cages | 466 chutes a loop, each a slide with cheeks. 456 end in a cage. A cage shows one box for each parcel that lands in it. | Built |
+| Line-haul drops | Ten chutes a loop drop into a trench. A takeaway belt carries the boxes under the floor. About 22% of boxes go here. | Built |
+| Tuggers and staging | A tugger brings an empty cage from the row of empties, swaps it in a quiet gap of the chute, and parks the full cage in a staging lane of its van's bay. A chute that gets no box keeps one empty cage. | Built |
+| Boxes and codes | Four cartons and two mailers, in the two inks of their zone: a kraft box with the icon's two-ink sticker, or a box in plain ink, stripes, dots or a ribbon. The loops are mixed; a cage holds one colour. A thermal label shows the route code, bars and the zone's first ink. The same code is on the chute's board, the cage's cards and the bay's board. | Built |
+| Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built |
 
 - `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts` and `mega.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`.
 - `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/megalines.ts` repeats `lineAt` of `mega.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
@@ -200,6 +200,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - A box on the upper tiers goes: dock, collector, lift, mixed line, tower, tier. It leaves by a hatch at the far end. The near towers take the most boxes.
 - A giant belt's length is a whole share of the clock's period, so its boxes loop without a jump. Its ends hide in housings.
 - The hub has its own building. It takes the roof, the materials and the view logic from `src/hall/`; the roof's size is a parameter.
+- `skins.ts` puts `shared/surfaces-gl.ts` on every lit material after the build: slab, cast concrete, paint, bare steel, rubber, ribbed sheet. A box gets card fibre, soft edges and a slight bulge.
+- The surfaces are calm on purpose: few chips, faint stains, low relief. Past 90 m a surface is its plain colour. The Dev sheet has them in the Surfaces group.
 
 | File | Role |
 |---|---|
@@ -223,6 +225,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/induct.ts` | Transfer, supply belt, scan tunnel, angled belts, platform |
 | `src/hub/docks.ts` | Wall openings, trailers, doors, booms, collectors, inclines |
 | `src/hub/build.ts` | Scene and lights |
+| `src/hub/skins.ts` | The shared surfaces on each material |
 | `src/hub/day.ts` | Time of day and shadows |
 | `src/hub/cuts.ts` | 17 views; keys 1 to 9 hold the first nine |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
