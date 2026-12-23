@@ -431,6 +431,9 @@ void main() {
 }`;
 const MR = passMaterial(RESOLVE_FS);
 const PR = { u: slots(MR), scene: passScene(MR) };
+// Eight sub-pixel offsets for the wing's camera, from the Halton 2, 3 sequence.
+const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+const JIT = Array.from({ length: 8 }, (_, i): Vec2 => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 const hist: (THREE.WebGLRenderTarget | null)[] = [null, null];
 let histFresh = true, frameN = 0, lastBolt: { level: number; dir: THREE.Vector3 } | null = null;
 function sizeHist() {
@@ -1695,7 +1698,7 @@ function render() {
   renderer.setRenderTarget(outRT);
   renderer.clear();
   // The aircraft goes first; the outside then fills only the uncovered pixels.
-  tipBend = wing3.update({ basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
+  tipBend = wing3.update({ jitter: reduce ? undefined : [...JIT[frameN % JIT.length], outBuf.w, outBuf.h], basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
     veil: (1 - towerCover(sky.sun)) * (1 - opts.storm) ** 2 * (1 - fog.level), storm: opts.storm,
     wisp: [(cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63], shake: !reduce, beam: wlight.level, elmo: Math.min(1.6, elmo.level + elmo.surge * 1.6) });
   renderer.render(wing3.scene, wing3.cam);

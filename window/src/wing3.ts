@@ -28,6 +28,8 @@ export interface WingUpdateOpts {
   flash: number; strobe: number; tip: Vec3; turb: number;
   bolt: { level: number; dir: THREE.Vector3 } | null;
   fogLevel?: number; wet?: number; veil?: number; storm?: number; wisp?: Vec3;
+  // A sub-pixel shift of the camera, in target pixels, with the target's size.
+  jitter?: [number, number, number, number];
   shake?: boolean; gust?: number; seatDx?: number; nav?: Vec3; beam?: number;
   elmo?: number; lamp?: number; mirror?: boolean; fogSun?: number[];
 }
@@ -125,8 +127,9 @@ gl_Position = projectionMatrix * mvPosition;`);
       // A gap takes less sky light and mirrors less sky.
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= skinOcc; reflectedLight.indirectSpecular *= skinOcc;
+  reflectedLight.directDiffuse *= skinHide; reflectedLight.directSpecular *= skinHide;
   #ifdef USE_CLEARCOAT
-  clearcoatSpecularIndirect *= skinOcc;
+  clearcoatSpecularIndirect *= skinOcc; clearcoatSpecularDirect *= skinHide;
   #endif`)
       // Bare metal carries no clear coat.
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
@@ -535,7 +538,7 @@ void main() {
     // Poses the aircraft and the lights for this frame, in the outside pass's view.
     // strobe and lamp scale the tip lights on skin and fog.
     // fogSun is the sun's share of the fog's light.
-    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0] }: WingUpdateOpts) {
+    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter }: WingUpdateOpts) {
       if (envFor !== sky) { bakeEnv(sky, HOR); envFor = sky; }
       // The skin wets fast in rain and dries over about half a minute.
       const dtw = mo.t === null ? 1 : Math.min(1, Math.max(0, t - mo.t));
@@ -585,7 +588,10 @@ void main() {
       const R = V(...basis.R), U = V(...basis.U), F = V(...basis.F);
       cam.matrixWorld.makeBasis(R, U, F.clone().negate());
       cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-      cam.fov = 2 * Math.atan(H / 2 / basis.focal) * 180 / Math.PI; cam.aspect = W / H; cam.updateProjectionMatrix();
+      cam.fov = 2 * Math.atan(H / 2 / basis.focal) * 180 / Math.PI; cam.aspect = W / H;
+      // Each frame samples the edges at new points; the resolve pass averages them.
+      if (jitter) cam.setViewOffset(jitter[2], jitter[3], jitter[0], jitter[1], jitter[2], jitter[3]); else cam.clearViewOffset();
+      cam.updateProjectionMatrix();
       // The sun's irradiance is sunL over 1.5, in the bake's own units.
       // So the paint takes sun and sky in their true ratio.
       const s = V(...sky.sun).normalize(), sl = sky.sunL, m = Math.max(...sl, 1e-6);
