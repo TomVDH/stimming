@@ -30,8 +30,10 @@ export const BOARDS = [
 export const WALK = 3;
 export const ROAD_Y = -0.15;
 
-/** The snow grid: its corner, its cells and their size. */
-export const SNOW = { x0: -11, z0: -11, nx: 400, nz: 400, cell: 0.05 };
+/** The snow grid: its corner, its cells and their size. It runs 35 m, out under every camera. */
+export const SNOW = { x0: -11, z0: -11, nx: 700, nz: 700, cell: 0.05 };
+/** Cells from the corner that the surface draws at full detail: 20 m round the shop. */
+export const FINE = 400;
 
 /** The door's steps: half their width, and how far they come out of the cut. */
 export const STEPS = { half: 1.15, out: 0.8 };

@@ -125,7 +125,7 @@ The shop lights the street through three panes: the front, the side and the door
 
 The rushing fog (`shared/fogvolume-tsl.ts`) marches at half size, 36 steps to 30 m and 6 more to 90 m, against its own depth. It parts into drifts of about 6 m and lies low, under a top that swells and that a gust lifts. The lit snow throws the lamps' and the shop's light back up into it (Snow glow). It flows down the front street, round the shop and up the side street. It thins over the last 1.1 m before a wall: the light at the glass is too steep for the steps. The house stands in the street lamps' way, so its side of the fog is dark. Fog in front of a flake dims it. Three layers: puffs, sheets and ground drift. A gust crosses the street as one front: the same wind moves the fog and the flakes. With reduced motion the fog is there and stands still.
 
-The snow is a grid of 400 x 400 cells of 5 cm on the CPU, sent to the GPU as one texture. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps. Settling snow rises evenly: the texture holds the last height and the next one.
+The snow is a grid of 700 x 700 cells of 5 cm on the CPU, sent to the GPU as one texture. It runs 35 m, from behind the shop out under every camera, so the shovel works on all the near snow (Tom, 2026-12-22: "allow us to scoop snow wherever"). The surface draws one square a cell for 20 m round the shop and one square to two cells past that. Still snow carries the two streets on past the grid, behind the shop's block; the shovel does not reach it. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps. Settling snow rises evenly: the texture holds the last height and the next one.
 
 The plough heaps snow along the kerb, with a gap at the hydrant. Two shovelled paths meet at the door. Boot prints lead up Maridat. Walkers press their left and right boots into the grid as they pass. The snow on the stairs, rails and fixtures stays in place.
 
@@ -143,7 +143,7 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 ## Sound
 
-Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts and fades to silence between passes. A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Short stretches of jazz and café talk drift in from down the street. Customers ring a door chime as they enter and leave, a little over the café (Tom, 2026-12-22: "very faint and quiet"). Moving the time slider skips the chime.
+Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts, softly; each pass rises while the last one fades, so the wind never stops (Tom, 2026-12-22: "softer sound, less interrupted"). A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Stretches of jazz and café talk, 34 to 50 seconds long, drift in from down the street. Customers ring a very faint door chime as they enter and leave (Tom, 2026-12-22: "very faint and quiet"). Moving the time slider skips the chime.
 
 The passing car is off. The street schedules no trips and creates no headlights, fog cones or red reflections.
 

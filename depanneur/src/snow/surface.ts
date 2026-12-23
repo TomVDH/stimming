@@ -2,7 +2,7 @@
 // Still snow carries the streets on past the grid.
 import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, FloatType, Group, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, PlaneGeometry, RGBAFormat, type Node, type WebGPURenderer } from 'three/webgpu';
 import { Fn, attribute, float, floor, min, mix, normalGeometry, positionGeometry, positionPrevious, texture, uniform, vec2, vec3 } from 'three/tsl';
-import { ROAD_Y, SNOW } from '../measures.ts';
+import { FINE, ROAD_Y, SNOW } from '../measures.ts';
 import { CASTS } from '../light.ts';
 import { firstSnow, groundAt, inside, lumpy, type Box, type Snow } from './grid.ts';
 import type { SnowLook } from './look.ts';
@@ -47,17 +47,29 @@ function patch(ax: number, bx: number, az: number, bz: number, step: number): Bu
   return g;
 }
 
-/** The grid's flat mesh, one square to every step cells, with none under the buildings. */
-function sheet(step = 1): BufferGeometry {
-  const g = new PlaneGeometry(W, D, nx / step, nz / step);
-  g.rotateX(-Math.PI / 2);
-  g.translate(x0 + W / 2, 0, z0 + D / 2);
-  const p = g.attributes.position, old = g.index!, keep: number[] = [];
-  for (let k = 0; k < old.count; k += 3) {
-    const tri = [old.getX(k), old.getX(k + 1), old.getX(k + 2)];
-    if (!tri.every(v => inside(p.getX(v), p.getZ(v)))) keep.push(...tri);
-  }
-  g.setIndex(keep);
+/**
+ * The grid's flat mesh, with none under the buildings.
+ * One square to every step cells round the shop, and to every far cells past it.
+ */
+function sheet(step = 1, far = step): BufferGeometry {
+  const at: number[] = [], index: number[] = [];
+  const part = (size: number, i1: number, j1: number, skip: (i: number, j: number) => boolean) => {
+    const cols = i1 / size, rows = j1 / size, first = at.length / 3;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) at.push(x0 + i * size * cell, 0, z0 + j * size * cell);
+    const dry = (v: number) => inside(at[v * 3], at[v * 3 + 2]);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      if (skip(i * size, j * size)) continue;
+      const a = first + j * (cols + 1) + i, b = a + cols + 1;
+      for (const tri of [[a, b, a + 1], [b, b + 1, a + 1]]) if (!tri.every(dry)) index.push(...tri);
+    }
+  };
+  part(step, Math.min(FINE, nx), Math.min(FINE, nz), () => false);
+  if (nx > FINE || nz > FINE) part(far, nx, nz, (i, j) => i < FINE && j < FINE);
+  const g = new BufferGeometry(), up = new Float32Array(at.length);
+  for (let k = 1; k < up.length; k += 3) up[k] = 1;
+  g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
+  g.setAttribute('normal', new BufferAttribute(up, 3));
+  g.setIndex(index);
   return g;
 }
 
@@ -120,7 +132,7 @@ export function createSurface(snow: Snow, look: SnowLook, renderer: WebGPURender
   const slope = vec2(high(across(rise1At.x)).sub(high(across(rise0At.x))).mul(rise1.x), high(down(rise1At.y)).sub(high(down(rise0At.y))).mul(rise1.y)).div(cell);
   const mat = look({ depth: deepAt(near), around: deepAt(soft(3, false).toVar()), loose: near.b, slope, road: true });
   mat.positionNode = placed(() => vec3(positionGeometry.x, high(soft(0.5, true).toVar()), positionGeometry.z) as unknown as Node);
-  const live = new Mesh(sheet(), mat);
+  const live = new Mesh(sheet(1, 2), mat);
 
   const up = normalGeometry.normalize();
   // Past the grid, the ruts fill up to the snow beside them.
@@ -134,12 +146,14 @@ export function createSurface(snow: Snow, look: SnowLook, renderer: WebGPURender
   bed.setAttribute('deep', four(1)).setAttribute('room', four(0));
   group.add(new Mesh(bed, still));
   // Keep the tracks wide enough to sample beyond the live grid.
-  for (const g of [
-    patch(-42, x0, -.2, z1, .16), patch(-.2, x1, -42, z0, .16),
-    patch(4, x1, z1, 24, .08), patch(x1, 24, 4, z1, .08),
-    patch(-42, 4, z1, 24, .4), patch(x1, 24, -42, 4, .4),
-    patch(x1, 24, z1, 24, .4),
-  ]) group.add(new Mesh(g, still));
+  const end = 24, strips: [number, number, number, number, number][] = [
+    [-42, x0, -.2, z1, .16], [-.2, x1, -42, z0, .16],
+    [4, x1, z1, end, .08], [x1, end, 4, z1, .08],
+    [-42, 4, z1, end, .4], [x1, end, -42, 4, .4],
+    [x1, end, z1, end, .4],
+  ];
+  // The grid takes the place of a strip that it covers.
+  for (const [ax, bx, az, bz, step] of strips) if (bx > ax && bz > az) group.add(new Mesh(patch(ax, bx, az, bz, step), still));
   for (const m of group.children as Mesh[]) m.receiveShadow = m.castShadow = true;
   // A coarse copy, a little low, throws the banks' shadow in the shop's beams.
   const low = new MeshBasicNodeMaterial();

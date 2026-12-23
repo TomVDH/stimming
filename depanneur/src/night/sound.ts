@@ -37,6 +37,7 @@ export function streetSound(stage: HTMLElement) {
 
   function begin(ac: AudioContext, out: GainNode) {
     const voices = new Set<AudioBufferSourceNode>();
+    let next = 0;
     let stopped = false, bell: AudioBuffer | undefined;
     const wind = ac.createGain(), tone = ac.createBiquadFilter(), bass = ac.createBiquadFilter();
     // Cut the rumble below the pitched-down wind.
@@ -85,15 +86,16 @@ export function streetSound(stage: HTMLElement) {
       if (now - last < .08) return;
       last = now;
       const gust = Math.min(1, speed / 11) ** .65;
-      wind.gain.setTargetAtTime(.04 + .17 * gust, now, .36);
+      wind.gain.setTargetAtTime(.03 + .12 * gust, now, .6);
       tone.frequency.setTargetAtTime(560 + 1700 * gust, now, .45);
     }
     load('wind', buffer => {
-      // The audio clock carries each swell through to silence.
-      function swell(delay: number) {
-        const start = ac.currentTime + delay, crest = start + between(3, 5);
-        const fade = crest + between(2, 6), end = fade + between(4, 8);
-        const loop = source(buffer, () => swell(between(.4, 2.8)));
+      // The next swell rises while this one fades: the wind never stops.
+      function swell() {
+        const start = ac.currentTime, crest = start + between(5, 8);
+        const fade = crest + between(9, 18), end = fade + between(6, 10);
+        const loop = source(buffer);
+        next = window.setTimeout(() => { if (!stopped) swell(); }, (fade - start) * 1000);
         loop.loop = true;
         loop.playbackRate.value = between(.72, .82);
         const level = ac.createGain();
@@ -103,14 +105,14 @@ export function streetSound(stage: HTMLElement) {
         loop.start(start, Math.random() * buffer.duration);
         loop.stop(end);
       }
-      swell(0);
+      swell();
       breeze();
     });
 
     // The café drifts in mid-phrase, with long quiet gaps.
     load('cafe', buffer => {
       function music(delay: number) {
-        const start = ac.currentTime + delay, duration = between(13, 21);
+        const start = ac.currentTime + delay, duration = between(34, 50);
         const clip = source(buffer, () => music(between(52, 94)));
         const level = ac.createGain(), pan = ac.createStereoPanner();
         pan.pan.value = -.32;
@@ -152,7 +154,7 @@ export function streetSound(stage: HTMLElement) {
         breeze();
         if (!bell || !doorCrossed(before, hour)) return;
         const ring = source(bell), level = ac.createGain();
-        level.gain.value = .1;
+        level.gain.value = .01;
         ring.connect(level).connect(out);
         ring.start();
       },
@@ -163,6 +165,7 @@ export function streetSound(stage: HTMLElement) {
           delete car.audioTime;
         }
         stopped = true;
+        clearTimeout(next);
         for (const node of voices) node.stop();
         wind.disconnect();
       },
