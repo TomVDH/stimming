@@ -30,6 +30,8 @@ export interface WingUpdateOpts {
   fogLevel?: number; wet?: number; veil?: number; storm?: number; wisp?: Vec3;
   // A sub-pixel shift of the camera, in target pixels, with the target's size.
   jitter?: [number, number, number, number];
+  // How much cloud lies below, 0 to 1.
+  cover?: number;
   shake?: boolean; gust?: number; seatDx?: number; nav?: Vec3; beam?: number;
   elmo?: number; lamp?: number; mirror?: boolean; fogSun?: number[];
 }
@@ -127,6 +129,8 @@ gl_Position = projectionMatrix * mvPosition;`);
       // A gap takes less sky light and mirrors less sky.
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= skinOcc; reflectedLight.indirectSpecular *= skinOcc;
+  // A high sun lights the rims evenly, so they show again.
+  skinHide = mix(skinHide, 1.0, smoothstep(0.15, 0.5, dot(normal, directionalLights[0].direction)));
   reflectedLight.directDiffuse *= skinHide; reflectedLight.directSpecular *= skinHide;
   #ifdef USE_CLEARCOAT
   clearcoatSpecularIndirect *= skinOcc; clearcoatSpecularDirect *= skinHide;
@@ -272,7 +276,7 @@ export function createWing3({ renderer, NAC, FAIR_Z, noiseTex, WING_LIGHT }: Win
   const flap = (s0: number, z0: number, z1: number) => loft(span(z0, z1, 0.3).map(z => flapSection(s0, z)));
 
   // Grey polyurethane topcoat: a soft sheen when dry, a glossy film in rain.
-  const DRY = { roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.3 };
+  const DRY = { roughness: 0.46, clearcoat: 0.6, clearcoatRoughness: 0.24 };
   const WET = { roughness: 0.38, clearcoat: 1.0, clearcoatRoughness: 0.06 };
   const paint = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.34, 0.35, 0.37), ...DRY });
   const flapPaint = paint.clone() as THREE.MeshPhysicalMaterial; flapPaint.color.setRGB(0.3, 0.31, 0.33);
@@ -515,12 +519,16 @@ void main() {
       const dx = Math.cos(th) * Math.cos(phi), dz = Math.cos(th) * Math.sin(phi), lh = Math.hypot(dx, dz) || 1;
       const ph = Math.acos(Math.max(-1, Math.min(1, (dx * sky.sunAz[0] + dz * sky.sunAz[1]) / lh)));
       // Satin paint never mirrors the ground: it sees the sky just above.
-      // Level rays meet the eye's own horizon, so the glow band there lights the paint.
-      const c = lookup(sky.b.L, HOR + 0.01 + Math.max(th, 0) * 0.45, ph, HOR), o = (j * W + i) * 4;
+      // Level rays meet the eye's own horizon, where the glow band lies.
+      // The sheen dims with height, so it shows the curve.
+      const up = Math.max(th, 0), c = lookup(sky.b.L, HOR + 0.01 + up * 0.55, ph, HOR), o = (j * W + i) * 4;
       // Grey paint keeps half the sky's colour.
       // That colour leans to the horizon band's hue, so violet upper sky does not tint it.
       const y = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2];
-      for (let k = 0; k < 3; k++) data[o + k] = (y + c[k] * 0.4 + y * band[k] / by * 0.6) / 2 + sky.h.floor[k];
+      // Sunlit clouds ring the horizon, and thin cirrus lies above them.
+      // The baked sky is clear, so their light goes in here.
+      const cl = 0.032 * Math.exp(-up / 0.22) + 0.007;
+      for (let k = 0; k < 3; k++) data[o + k] = (y + c[k] * 0.4 + y * band[k] / by * 0.6) / 2 + sky.h.floor[k] + sky.sunL[k] * cl;
       data[o + 3] = 1;
     }
     const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
@@ -538,7 +546,7 @@ void main() {
     // Poses the aircraft and the lights for this frame, in the outside pass's view.
     // strobe and lamp scale the tip lights on skin and fog.
     // fogSun is the sun's share of the fog's light.
-    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter }: WingUpdateOpts) {
+    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter, cover = 0.5 }: WingUpdateOpts) {
       if (envFor !== sky) { bakeEnv(sky, HOR); envFor = sky; }
       // The skin wets fast in rain and dries over about half a minute.
       const dtw = mo.t === null ? 1 : Math.min(1, Math.max(0, t - mo.t));
@@ -603,9 +611,9 @@ void main() {
       // Storm murk also dulls the sky the paint mirrors.
       // In a bank the paint cannot see the clear sky at all.
       scene.environmentIntensity = (1 - 0.6 * storm) * (1 - 0.85 * fa);
-      // The ground's bounce: about half the sun's light comes back up.
+      // Land returns a third of the sun, a closed deck two thirds.
       bounce.color.setRGB(0, 0, 0); bounce.groundColor.copy(sun.color);
-      bounce.intensity = 0.5 * m / 1.5 * Math.max(s.y, 0) * veil * (1 - fa);
+      bounce.intensity = (0.33 + 0.34 * cover) * m / 1.5 * Math.max(s.y, 0) * veil * (1 - fa);
       const c = V(3 + seatDx, -3, 13).applyQuaternion(air.quaternion);
       sun.target.position.copy(c); sun.position.copy(c).addScaledVector(s, 60);
       sun.target.updateMatrixWorld();

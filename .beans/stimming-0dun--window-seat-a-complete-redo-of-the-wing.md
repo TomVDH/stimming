@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T07:25:08Z
-updated_at: 2026-12-23T09:06:37Z
+updated_at: 2026-12-23T09:50:27Z
 parent: stimming-ontp
 ---
 
@@ -27,7 +27,7 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 
 - [x] 1. Shape (built 2026-12-23; Tom: "Start the skin"): a new planform, a fuller section, a real leading edge with slats, flap gaps with depth, new fairings and winglet
 - [x] 2. Skin (built 2026-12-23; Tom's look is open): a bare grey middle, paler slats and spoilers, rivet lines, panels, walkway lines, small stencils, stains
-- [ ] 3. Light: sun, sky and cloud light that show the curve; clean edges
+- [x] 3. Light (built 2026-12-23; Tom's look is open): sun, sky and cloud light that show the curve; clean edges
 - [ ] 4. Moving parts: the same answers to the bank, on the new shape
 - [ ] Docs, phone sizes and speed
 
@@ -54,4 +54,15 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 - The dotted slat and spoiler lines at Golden hour and the stepped edges are still there. Step 3 covers them.
 - Speed is not measured.
 
-- [ ] Tom's look at the skin
+- [x] Tom's look at the skin (2026-12-23: "continue")
+
+## Notes, step 3
+
+- Edges: the wing camera moves by less than a pixel each frame, and the resolve pass averages the frames. With reduced motion it stays still.
+- The thin joint rims take no direct light from a low sun, so the dotted lines are gone.
+- The baked sky that the paint mirrors is clear. The clouds' light now goes in by hand, bright at the horizon and weak above it.
+- The dry paint has more gloss. Land returns a third of the sun, a closed cloud deck two thirds.
+- Seen at Morning, Noon, Golden hour, Dusk, a foggy Afternoon and a Night storm, and at both phone sizes, with no console errors.
+- Speed is not measured.
+
+- [ ] Tom's look at the light
