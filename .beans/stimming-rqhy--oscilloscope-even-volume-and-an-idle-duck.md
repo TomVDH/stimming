@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T06:45:06Z
-updated_at: 2026-12-23T21:26:23Z
+updated_at: 2026-12-23T21:26:31Z
 parent: stimming-hwu3
 blocked_by:
     - stimming-serc
@@ -39,7 +39,7 @@ Measured at the output, in dB RMS, on 2026-12-23.
 |---|---|---|
 | Knot | -10 to -11 | -27 to -28 |
 | Pen shapes | -15 to -16 | -28 to -29 |
-| Songs (seven, mean) | about -28 | unchanged |
+| Songs (six, mean, without Toccata) | about -28 | unchanged |
 
 - `LOUD_RMS` in `scope/src/tape/tape.ts` sets the one level.
 - `scope/src/sound/duck.ts` holds the idle duck: 5 s, 5%, about 3 s down, about 2 s up.
