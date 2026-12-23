@@ -995,7 +995,7 @@ function toysFold(file, ctx = STACK) {
   const d = document.createElement('details');
   d.className = 'toys';
   const main = t.users.filter(u => u.shelf === 'main').length;
-  d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
+  d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies${t.loads ? ` · <b>${t.users.filter(u => u.by === 'lens').length}</b> with this lens · <b>${t.loads.length}</b> load it and draw none` : ''}</summary>`
     + toyHtml(t, ctx, file) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
   onPick(d, t, ctx);
   // The open state stays across a rebuild.

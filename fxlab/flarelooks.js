@@ -1,55 +1,11 @@
-// A style sets every flare part and the camera glass.
-import { FLARE_KEYS, LENS_NAMES, LENS_OFF, LENS_RANGE, SPIKE_NAMES } from '../shared/lens-fx.js';
+// The Lens card's gallery: the shared styles, and studies of the toys' own flares.
+// The styles live in shared/lens-styles.ts.
+import { FLARE_KEYS, LENS_NAMES, LENS_RANGE } from '../shared/lens-fx.js';
+import { BARE as bare, GLASS_KEYS as glassKeys, GROUPS, MESH as mesh, RAYS, flareStyle as style } from '../shared/lens-styles.js';
 import { FORMULA_GAIN } from '../shared/lens.js';
 import { FLARE_BUOY } from '../shared/flare.js';
 
-const defaults = Object.fromEntries(FLARE_KEYS.map(k => [k, LENS_OFF[k]]));
-const style = (name, tip, patch) => ({ name, tip, values: { ...defaults, flare: 1, ...patch } });
-const mesh = { spikes: 6, spikeTwist: 1.2, twistK: 1 };
-const glassKeys = ['lens', 'lensK', 'stop', 'blades', 'coat', 'coatNm', 'coatVar', 'coatSat'];
-const clear = Object.fromEntries(glassKeys.map(k => [k, LENS_OFF[k]]));
-// The formula flares of the toys have no lens.
-const bare = { ...clear, coatNm: 350 };
-const profile = (name, tip, lens, optics, flare) => ({
-  ...style(name, `${tip} Loads ${lens} glass, aperture and coating.`, flare),
-  glass: { ...clear, lens: LENS_NAMES.indexOf(lens), ...optics },
-});
-export const GROUPS = {
-  'Glass': [
-    profile('Clean prime', 'Faint, compact reflections with little shadow lift.', 'Planar',
-      { lensK: 0.2, coat: 2, stop: 1.5 }, { ghost: 0.55, ghostSize: 0.65, ghostCa: 0.15, veil: 0.14 }),
-    profile('Coated prime', 'A trail of cool reflections from a single coating.', 'Planar',
-      { lensK: 0.35, coatNm: 350, coatVar: 60, stop: 0.5 }, { ghost: 1.25, ghostSize: 0.95, ghostGap: 1.35, ghostCa: 0.8, veil: 0.23 }),
-    profile('Vintage glass', 'Wide open, with overlapping reflections and soft corners.', 'Biotar',
-      { lensK: 0.55, coatNm: 355, coatVar: 120 }, { ghost: 1.65, ghostSize: 1.45, ghostGap: 0.8, ghostCa: 0.75, veil: 0.54, size: 1.45 }),
-    profile('Backlight', 'Bare glass spreads the light into the shadows.', 'Petzval',
-      { lensK: 0.45, coat: 0 }, { ghost: 0.12, ghostSize: 1.7, ghostCa: 0.35, veil: 1.13, size: 2.2 }),
-    profile('Stopped down', 'Six rays and small hexagonal reflections, three stops down.', 'Triplet',
-      { lensK: 0.6, stop: 3 }, { ghost: 1.6, ghostSize: 1.05, ghostGap: 1.5, ghostCa: 0.55, veil: 0.18, star: 1.1, spikeW: 0.65, spikeLen: 0.67 }),
-  ],
-  'Rays': [
-    profile('Sunstar', 'Long, clean rays from the aperture. Almost no scattered light.', 'Planar',
-      { lensK: 0.2, coatNm: 350, stop: 2 }, { star: 1.7, spikeLen: 1.21, spikeW: 0.55, spikeCa: 0.28, spikeTurn: 15, veil: 0.18, ghost: 0.23, ghostSize: 0.45 }),
-    profile('Cross 4', 'Two sets of filter grooves split the light into four rays.', 'Planar',
-      { lensK: 0.2, coatNm: 350 }, { spikes: 1, star: 1.4, spikeTurn: 26, spikeLen: 1.35, veil: 0.25 }),
-    profile('Silk', 'Two nearly aligned layers of fine mesh soften the cross.', 'Biotar',
-      { lensK: 0.25, coatNm: 350 }, { ...mesh, star: 1.05, spikeTurn: 35, spikeW: 2.2, spikeLen: 0.85, veil: 0.7, twistK: 0.6, twistGap: 1.16 }),
-    profile('Double weave', 'Two bright diffraction crosses turned apart. Each has a different spacing.', 'Planar',
-      { lensK: 0.2, coatNm: 350 }, { ...mesh, star: 1.7, spikeTurn: 16, spikeGap: 1.5, spikeTwist: 31, twistGap: 0.74, twistK: 1.2, twistLen: 0.69, veil: 0.23 }),
-    profile('Prism', 'A spectrum ring and six bright rays from a segmented mirror.', 'Planar',
-      { lensK: 0.2, coatNm: 350 }, { star: 1.55, spikes: 5, spikeLen: 1.35, veil: 0.38, ring: 1, size: 0.66, ghost: 1.25, ghostGap: 1.8, ghostCa: 1, ghostSize: 0.52 }),
-  ],
-  'Cinema': [
-    profile('Subtle scope', 'A fine line in the colour of the light.', 'Anamorphic',
-      { lensK: 0.25, coat: 2, stop: 1 }, { flare: 3, veil: 0.28, streak: 0.16, streakW: 0.7, streakLen: 1.55, streakTint: 0, ghost: 0.55, ghostOval: 1.6, ghostSize: 0.8, ghostCa: 0.25 }),
-    profile('Amber scope', 'A soft amber line with tall, warm reflections.', 'Anamorphic',
-      { lensK: 0.45, coatNm: 255, coatVar: 20 }, { flare: 3, veil: 0.42, streak: 0.3, streakW: 1.15, streakLen: 2.4, streakTint: 0, warmth: 0.95, ghost: 1.45, ghostOval: 2.1, ghostSize: 1.5, ghostGap: 1.35, ghostCa: 0.6 }),
-    profile('Blue scope', 'A long blue line with two faint parallel echoes.', 'Anamorphic',
-      { lensK: 0.35, coatNm: 350, coatVar: 15 }, { flare: 3, veil: 0.36, streak: 0.45, streakW: 0.5, streakLen: 3, streakEcho: 0.28, ghost: 1.25, ghostSize: 1.5, ghostGap: 1.35, ghostOval: 2.15, ghostCa: 0.75 }),
-    profile('Silver screen', 'Cream highlights, a short streak and a trail of pastel reflections.', 'Anamorphic',
-      { lensK: 0.35, coatNm: 480, coatVar: 160, coatSat: 0.6 }, { flare: 3, veil: 0.75, streak: 0.28, streakW: 0.65, streakTint: 0.18, warmth: -0.9, ghost: 1.3, ghostGap: 1.35, ghostOval: 1.9, ghostSize: 1.4, ghostCa: 0.72, star: 0.65, spikes: 1, spikeTurn: 30 }),
-  ],
-};
+export { GROUPS, RAYS };
 // One light keeps the camera glass. Cinema ghosts need the anamorphic lens.
 export const groupsFor = v => v.sel && LENS_NAMES[v.lens] !== 'Anamorphic'
   ? Object.fromEntries(Object.entries(GROUPS).filter(([k]) => k !== 'Cinema')) : GROUPS;
@@ -86,7 +42,7 @@ export const TOYS = {
     buoy('Ship launch', 'Sun', sun.size * 0.5, [sun.orb * 0.4, sun.streak * 0.6, 0], { warmth: 0.4 }),
   ],
   'Fire and stars': [
-    // flarestack/src/scene/world.ts at full light. The blast's frame wash stays in the toy.
+    // flarestack/src/scene/world.ts at full light.
     sphere('Flare stack', 'Pilot flame', 0.25, [1.5, 0.25, 0.6]),
     sphere('Flare stack', 'Blast', 0.75, [4, 1.6, 2.5]),
     study('Star Chart', 'Planetarium sun', { flare: 3, veil: 0.8, streak: 0.14, streakTint: 0, ghost: 0.36, ghostSize: 0.85, ghostCa: 0.55 }),
@@ -118,13 +74,12 @@ export const TOYS = {
   ],
 };
 
-export const RAYS = ['None', ...SPIKE_NAMES].map((name, i) => ({ ...style(name, '', { star: i ? 1 : 0, spikes: Math.max(0, i - 1) }), glass: bare }));
 export const STYLES = [...Object.values(GROUPS), ...Object.values(TOYS)].flat();
 export const SAMPLES = [...STYLES, ...RAYS];
 export const COLUMNS = 4, LAMP_X = 0.346;
 export const OPENING = GROUPS.Glass.find(s => s.name === 'Stopped down');
 export const FIRST = { ...OPENING.glass, ...OPENING.values };
-export const amounts = ['star', 'veil', 'streak', 'ghost', 'ring'];
+export const amounts = ['star', 'veil', 'streak', 'ghost', 'ring', 'wash'];
 export const off = Object.fromEntries(amounts.map(k => [k, 0]));
 export const toggleFlare = v => amounts.some(k => v[k] > 0)
   ? { ...off, beforeOff: Object.fromEntries(amounts.map(k => [k, v[k]])) }

@@ -45,6 +45,8 @@
     "film-gl.ts",
     "lens.ts",
     "lens-fx.ts",
+    "lens-styles.ts",
+    "lenslights.ts",
     "stock.ts",
     "filmcam-gl.ts",
     "filmcam-tsl.ts",

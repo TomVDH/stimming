@@ -52,7 +52,9 @@ export type LensLook = {
   flare: number;
   /** The flare's parts: veiling glare, streak, spectral ring and ghosts. */
   veil: number; streak: number; ring: number; ghost: number;
-  /** The size of the veil and the ring; Spherical scales with it as a whole. */
+  /** A wide glow that lifts the whole frame round a named light. */
+  wash: number;
+  /** The size of the veil, the ring and the wash; Spherical scales with it as a whole. */
   size: number;
   /** The streak's length and width, its anamorphic blue, and Anamorphic's warmth. */
   streakLen: number; streakW: number; streakTint: number; warmth: number;
@@ -80,12 +82,12 @@ export type LensLook = {
 /** The keys that one light may hold for itself. The rest belong to the glass. */
 export const FLARE_KEYS = [
   'flare', 'star', 'spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'spikeTwist', 'twistK', 'twistLen', 'twistCa', 'twistGap',
-  'streak', 'streakLen', 'streakW', 'streakTint', 'streakEcho', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostOval', 'ghostGap', 'ghostCa', 'ghostBack', 'ring', 'size',
+  'streak', 'streakLen', 'streakW', 'streakTint', 'streakEcho', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostOval', 'ghostGap', 'ghostCa', 'ghostBack', 'ring', 'wash', 'size',
 ] as const satisfies readonly (keyof LensLook)[];
 export type FlareLook = Pick<LensLook, (typeof FLARE_KEYS)[number]>;
 export const LENS_OFF: Readonly<LensLook> = {
   lens: 0, lensK: 1, stop: 0, blades: 0, bend: 0, vig: 0, swirl: 0,
-  flare: 0, veil: 0, streak: 0, ring: 0, ghost: 0, size: 1, streakLen: 1, streakW: 1, streakTint: 1, warmth: 0,
+  flare: 0, veil: 0, streak: 0, ring: 0, ghost: 0, wash: 0, size: 1, streakLen: 1, streakW: 1, streakTint: 1, warmth: 0,
   coat: 1, coatNm: 0, coatVar: 60, coatSat: 1, ghostSize: 1, ghostGap: 1, ghostCa: 0, ghostBack: 1, streakEcho: 0, ghostOval: 1,
   star: 0, spikes: 0, spikeLen: 1, spikeW: 1, spikeTurn: 0, spikeCa: 1, spikeGap: 1, spikeTwist: 1.2, twistK: 1, twistLen: 1, twistCa: 1, twistGap: 1,
   mist: 0, smudge: 0, dirtScale: 1, dirtArea: 1, dirtSoft: 0, dirtCut: 1,
@@ -103,7 +105,7 @@ export const SPIKE_NAMES = ['Aperture', 'Cross-screen 4', 'Cross-screen 6', 'Cro
 /** The range of each value, low then high. */
 export const LENS_RANGE: Readonly<Record<keyof LensLook, readonly [number, number]>> = {
   lens: [0, LENS_NAMES.length - 1], lensK: [0, 3], stop: [0, 7], blades: [0, 12], bend: [-1, 1], vig: [0, 1], swirl: [0, 1],
-  flare: [0, FLARE_NAMES.length - 1], veil: [0, 3], streak: [0, 2], ring: [0, 1], ghost: [0, 2], size: [0.1, 3],
+  flare: [0, FLARE_NAMES.length - 1], veil: [0, 3], streak: [0, 2], ring: [0, 1], ghost: [0, 2], wash: [0, 3], size: [0.1, 3],
   streakLen: [0.2, 4], streakW: [0.3, 4], streakTint: [0, 1], warmth: [-1, 1],
   streakEcho: [0, 1], ghostOval: [0.5, 3],
   coat: [0, COAT_NAMES.length - 1], coatNm: [0, 600], coatVar: [0, 300], coatSat: [0, 1],
@@ -127,7 +129,7 @@ export function lensLook(o: Partial<LensLook> = {}): LensLook {
 }
 /** True when a lens knob changes the picture: only then do the lens files load. */
 export const lensOn = (v: LensLook) => v.lens > 0 && v.lensK > 0 || v.bend !== 0 || v.vig > 0 || v.swirl > 0
-  || v.veil > 0 || v.streak > 0 || v.ghost > 0 || v.flare > 0 && v.ring > 0 || v.star > 0 || v.mist > 0 || v.smudge > 0;
+  || v.veil > 0 || v.streak > 0 || v.ghost > 0 || v.flare > 0 && (v.ring > 0 || v.wash > 0) || v.star > 0 || v.mist > 0 || v.smudge > 0;
 
 /** True for a knob that does nothing at these values, so a panel can hide it. */
 export function lensIdle(k: string, v: Record<string, number>): boolean {
@@ -142,9 +144,9 @@ export function lensIdle(k: string, v: Record<string, number>): boolean {
     case 'coatNm': return formula || !ghosts || !(v.coat > 0);
     case 'coatVar': case 'coatSat': return lensIdle('coatNm', v) || !(v.coatNm > 0);
     case 'ghostSize': case 'ghostGap': case 'ghostCa': case 'ghostBack': return !ghosts;
-    case 'ring': return !named;
+    case 'ring': case 'wash': return !named;
     // Anamorphic sizes its core alone.
-    case 'size': return !named || !(v.veil > 0 || v.ring > 0 || v.flare === 2 && (v.streak > 0 || v.ghost > 0));
+    case 'size': return !named || !(v.veil > 0 || v.ring > 0 || v.wash > 0 || v.flare === 2 && (v.streak > 0 || v.ghost > 0));
     case 'warmth': return v.flare !== 3 || !(v.streak > 0 || formula && ghosts);
     case 'streakEcho': return v.flare !== 3 || !(v.streak > 0);
     case 'ghostOval': return v.flare !== 3 || !ghosts;
@@ -212,7 +214,8 @@ export const LENS_FX = {
     ['coatVar', 'Thickness spread', ...r('coatVar'), 5, D.coatVar, 'Variation of the thickness from surface to surface, in nm.'],
     ['coatSat', 'Coating saturation', ...r('coatSat'), 0.01, D.coatSat, 'Saturation of the interference colours.'],
     ['ring', 'Spectral ring', ...r('ring'), 0.01, D.ring, 'Circular rainbow round the source, red outside.'],
-    ['size', 'Flare size', ...r('size'), 0.01, D.size, 'Scale of the veiling glare and the spectral ring. Spherical scales as a whole.'],
+    ['wash', 'Frame wash', ...r('wash'), 0.01, D.wash, 'Wide glow that lifts the whole frame, as in a big blast.'],
+    ['size', 'Flare size', ...r('size'), 0.01, D.size, 'Scale of the veiling glare, the spectral ring and the frame wash. Spherical scales as a whole.'],
     ['mist', 'Diffusion filter', ...r('mist'), 0.01, D.mist, 'Highlight bloom and lifted blacks.'],
     ['smudge', 'Lens dirt', ...r('smudge'), 0.01, D.smudge, 'Smudges and dust on the front element, lit by every highlight in the frame.'],
     ['dirtScale', 'Dirt scale', ...r('dirtScale'), 0.05, D.dirtScale, 'Size of the marks.'],
@@ -224,7 +227,7 @@ export const LENS_FX = {
   sections: [
     ['Lens flare', [
       'flare', 'star', 'spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'twistK', 'spikeTwist', 'twistLen', 'twistCa', 'twistGap',
-      'streak', 'streakLen', 'streakW', 'streakTint', 'streakEcho', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostOval', 'ghostGap', 'ghostCa', 'ghostBack', 'coat', 'coatNm', 'coatVar', 'coatSat', 'ring', 'size',
+      'streak', 'streakLen', 'streakW', 'streakTint', 'streakEcho', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostOval', 'ghostGap', 'ghostCa', 'ghostBack', 'coat', 'coatNm', 'coatVar', 'coatSat', 'ring', 'wash', 'size',
     ]],
     ['Glass', ['lens', 'lensK', 'stop', 'blades', 'bend', 'vig', 'swirl', 'split']],
     ['Diffusion and dirt', ['mist', 'smudge', 'dirtScale', 'dirtArea', 'dirtSoft', 'dirtCut', 'dirt']],

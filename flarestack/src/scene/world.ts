@@ -1,7 +1,7 @@
 // The scene: the two rigs, the sea, the sky, the key light and the clock.
 import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
-import { qs, renderer, saved } from '../setup.ts';
+import { qs, renderer, saved, TOY } from '../setup.ts';
 import { buildRig, lampLevel, LEG } from './rig.ts';
 import { FOG, sea, seaLegs, seaSprayU, seaU, seaWeather, wind } from '../sea/sea.ts';
 import { makeEnv } from './env.ts';
@@ -10,8 +10,8 @@ import { impactMesh, impactU } from '../sea/impact.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
-import { flareU, lensFlare, pilotFlare, pilotU } from '../post/flare.ts';
-import { flareEdge } from '../../../shared/flare.js';
+import { lensLights } from '../../../shared/lenslights.js';
+import { state } from '../state.ts';
 import { reduced } from '../../../shared/stim.js';
 import { TUNE } from '../tune.ts';
 import { boltMesh, boltU, strike } from './lightning.ts';
@@ -40,7 +40,9 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, blastMesh, boltMesh, impactMesh, lensFlare, pilotFlare, grain);
+scene.add(sea, sky, blastMesh, boltMesh, impactMesh, grain);
+// The lights that flare through the shared lens. Their styles stand in shared/fx-presets.js.
+export const flares = lensLights(() => state.film, TOY);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -53,11 +55,11 @@ const BLAST_CLOUD = 0.006;
 const WRECK_LIGHT = 10;
 // The blast's glow in the haze, per unit of blast light.
 const HAZE_GLOW = 0.026;
-// The lens flare's colour gain at the fire's steady light.
-const FLARE_GAIN = 0.35;
-// The pilot flare's colour gain; the dark brings it up.
-const PILOT_GAIN = 0.12;
-const aim = new Vector3();
+// The blast flare's strength at the fire's steady light.
+const BLAST_GAIN = 0.6;
+// The pilot flare's strength; the dark brings it up.
+const PILOT_GAIN = 0.6;
+const BLAST_COL = [1, 0.55, 0.22];
 const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
@@ -173,18 +175,9 @@ export function applyDay() {
   }
   // The near rig's pilot flame puts a small flare on the lens.
   const p = flames[0];
-  pilotFlare.visible = false;
-  if (p) {
-    aim.copy(p.pos).project(camera);
-    const u = aim.x * 0.5 + 0.5, v = aim.y * 0.5 + 0.5;
-    pilotU.uFSrc.value.set(u, v);
-    pilotU.uFAsp.value = camera.aspect;
-    pilotU.uFEdge.value = flareEdge(u, v);
-    pilotU.uFCol.value.set(p.color.r, p.color.g, p.color.b).multiplyScalar(PILOT_GAIN * p.level * (1 - 0.6 * Math.min(1, d.level)));
-    pilotU.uFSize.value = 0.25;
-    pilotU.uFK.value.set(1.5, 0.25, 0.6);
-    pilotFlare.visible = aim.z < 1;
-  }
+  // The matrices follow a cut at once.
+  camera.updateMatrixWorld();
+  if (p) flares.put('pilot', p.pos, { camera, k: PILOT_GAIN * p.level * (1 - 0.6 * Math.min(1, d.level)), col: p.color.toArray() });
   // The blast: the far rig lists and sinks, and the fireball takes its light slot.
   const bt = blast.t, gone = sink(bt), far = farRig.group;
   far.position.y = -130 * gone;
@@ -192,7 +185,6 @@ export function applyDay() {
   far.rotation.x = 0.12 * gone;
   blastMesh.visible = bt >= 0 && bt < BLAST_END;
   skyU.uSHazeCol.value.set(0, 0, 0);
-  lensFlare.visible = false;
   // The far rig's own flare dies in the flash.
   farRig.parts.flareTip.visible = bt < 0.3;
   if (bt >= 0) {
@@ -214,22 +206,15 @@ export function applyDay() {
     // The blast lights the haze round it, and its flare washes the lens.
     const light = blastLight(bt) + WRECK_LIGHT * wreckFire(bt);
     skyU.uSHazeCol.value.set(1, 0.4, 0.12).multiplyScalar(HAZE_GLOW * light);
-    aim.copy(skyU.uSFlamePos.value[1]).project(camera);
-    const u = aim.x * 0.5 + 0.5, v = aim.y * 0.5 + 0.5;
     // The flare is the flash only; the fire under the smoke flares no more.
     // Reduced motion has no flash, so no flare.
     const k = reduced() ? 0 : Math.min(4, light / 16) * (1 - smooth(1, 5, bt));
-    flareU.uFSrc.value.set(u, v);
-    flareU.uFAsp.value = camera.aspect;
-    flareU.uFEdge.value = flareEdge(u, v);
-    flareU.uFCol.value.set(1, 0.55, 0.22).multiplyScalar(FLARE_GAIN * k);
-    flareU.uFSize.value = 0.5 + 0.25 * k;
-    flareU.uFK.value.set(4, 1.6, 2.5);
-    lensFlare.visible = aim.z < 1 && k > 0.01;
+    flares.put('blast', skyU.uSFlamePos.value[1], { camera, k: BLAST_GAIN * k, col: BLAST_COL, size: 0.5 + 0.25 * k });
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
     fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);
   }
+  flares.done();
   // Lightning: the flash lights the cloud, and a little of it reaches the rigs.
   skyU.uSBoltPos.value.copy(strike.at);
   skyU.uSBoltCol.value.set(0.74, 0.82, 1).multiplyScalar(2.2 * strike.level);

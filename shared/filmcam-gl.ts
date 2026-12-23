@@ -418,10 +418,12 @@ void main() {
   }
   if (uFormula) {
     // Traced glare adds in linear light.
-    // Spherical screens on in display light. Anamorphic adds in linear light.
+    // Spherical and the wash screen on in display light. Anamorphic adds in linear light.
     vec3 over = vec3(0.0), add = vec3(0.0);
     for (int i = 0; i < uKeys; i++) {
       if (uKeyCol[i].w < 0.0) continue;
+      // The wash is the wide part of flVeil() alone, and it never clips.
+      if (uCinema[i].z > 0.0) over += uKeyCol[i].rgb * flVeil(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w), vec3(FL_VEIL.xy, 0.0)) * uCinema[i].z * uKey[i].w;
       if (uStyle[i].w > 0.5) {
         // Scatter light in the glass before the medium records it.
         vec4 S = uKeyAt[i];
