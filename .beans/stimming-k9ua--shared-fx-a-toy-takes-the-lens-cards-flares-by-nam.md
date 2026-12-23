@@ -26,7 +26,6 @@ Tom's choices, 2026-12-22: the flare draws in both looks; Flare stack goes first
 - The lens stage alone: 1.6 ms of GPU time at 2560 by 1440 on the Mac (median of 60). The pane was hidden, so this is a rough number.
 - Card count: 14 toys draw a flare, 1 of them through the shared lens. 5 toys have their own copy.
 - `fxlab/data.json`: only the `flare.js` and `lens-fx.js` records are new. A full `--write` also counts Dev-only imports for other modules.
-- Known, minor: the Frame wash fades with its light at the frame edge. On a narrow phone screen in cut V3, Flare stack's blast shows almost no wash. The blast is a Dev tool.
 
 ## Summary of Changes
 
