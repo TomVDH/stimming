@@ -77,6 +77,7 @@ if (qs.has('dev')) {
   kmIn.addEventListener('change', () => go(kmIn.value));
   // The sound mixer: one row per layer, to set each by ear. Levels save in this browser.
   const NAMES: Record<string, string> = { master: 'All sound', bed: 'Running noise', idle: 'Stand hum', whine: 'Whine', depart: 'Air and doors', arrive: 'Squeal, jolt, air', points: 'Points clatter', joints: 'Rail joint', pass: 'Passing train', horn: 'Horn', knock: 'Pass knock', thud: 'Bass thud', latch: 'Door knock', door: 'Door muffle' };
+  NAMES.cabin = 'Cabin stereo';
   const mx = document.createElement('div');
   mx.style.cssText = 'position:fixed;left:16px;bottom:64px;z-index:50;width:min(330px,calc(100vw - 32px));max-height:calc(100vh - 220px);overflow:auto;padding:8px 10px;border-radius:10px;background:oklch(0.16 0.01 260 / 0.9);backdrop-filter:blur(8px);color:oklch(0.92 0.01 260);font:500 12px/1.5 B612,system-ui,sans-serif';
   const btn = 'font:inherit;color:inherit;background:oklch(0.26 0.01 260);border:0;border-radius:5px;padding:1px 7px;cursor:pointer';

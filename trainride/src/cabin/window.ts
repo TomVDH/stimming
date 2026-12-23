@@ -1,6 +1,7 @@
 // Load order: world/rain runs first.
 import '../world/rain.ts';
 import * as THREE from 'three';
+import { TOY } from '../setup.ts';
 import { GLASS_RAIN } from '../../../shared/glassrain.js';
 import { NOISE, outRT } from '../world/base.ts';
 import { OUTU } from '../world/land.ts';
@@ -10,7 +11,8 @@ import { PBRL } from '../sky/haze.ts';
 export const scene = new THREE.Scene();
 export const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 // The window's depths and widths, shared by the shader and the click test.
-export const WIN = { REVEAL: 0.13, ZF: 0.7, FB: 0.04, BAR: 0.015 };
+const slim = TOY === 'trainride';
+export const WIN = { REVEAL: slim ? 0.102 : 0.13, ZF: 0.7, FB: slim ? 0.029 : 0.04, BAR: slim ? 0.01 : 0.015 };
 export const W = {
   tOut: { value: outRT.texture },
   // The hopper's opening, eased: 0 shut, 1 tipped fully in.
@@ -24,12 +26,14 @@ export const W = {
   uHalf: { value: new THREE.Vector2(0.6, 0.33) },
   uRad: { value: 0.08 },
   uRain: { value: 1 },
-  // Trial: 1 takes the glass from the shared Simulated pane, in tWet.
+  // 1 takes the glass from the shared Simulated pane, in tWet.
   uSim: { value: 0 },
   tWet: { value: null as THREE.Texture | null },
   uFog: { value: 0 },
   uPatch: { value: 0 },
   uDay: { value: 0 },
+  uReading: { value: 0 },
+  uTable: { value: 0 },
   tRoom: { value: null as THREE.Texture | null },
   // Dev: 1 shows the outside render alone, for the top-down view.
   uTop: { value: 0 },
@@ -60,7 +64,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
   fragmentShader: /* glsl */`
   uniform sampler2D tOut;
   uniform vec2 uRes;
-  uniform float uTime, uRad, uRain, uFog, uSpeed, uPatch, uDay, uHop;
+  uniform float uTime, uRad, uRain, uFog, uSpeed, uPatch, uDay, uHop, uReading, uTable;
   uniform vec2 uRunM;
   uniform float uFlow;
   uniform samplerCube tRoom;
@@ -86,7 +90,15 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
   // The frame: its face stands ZF of the reveal's depth back, a ring FB wide round the glass.
   const float ZF = ${WIN.ZF}, FB = ${WIN.FB};
   // The hopper's sash: rails TS wide round its glass; it tips in up to HOPA radians.
-  const float TS = 0.018, HOPA = 0.45;
+  const float TS = ${slim ? 0.012 : 0.018}, HOPA = 0.45;
+  const bool slim = ${slim};
+  // One ceiling wash and reading pool across the wall, lining and metal.
+  vec3 cabinFill(vec2 at) {
+    vec2 q = (at - uC0) / uHalf;
+    vec2 book = (at - vec2(-0.08, -0.45)) * vec2(3.4, 5.0);
+    float strip = exp(-3.8 * (q.y - 1.03) * (q.y - 1.03)) / (1.0 + 1.8 * q.x * q.x);
+    return vec3(1.0, 0.72, 0.45) * (0.105 * strip * (1.0 - uDay) + 0.21 * uReading * exp(-dot(book, book)));
+  }
   ${NOISE}
   ${PBRL}
   float sdRR(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
@@ -151,7 +163,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
   vec2 viewPx(vec3 D) {
     float cy = cos(uYaw), sy = sin(uYaw);
     vec3 d = vec3(cy * D.x - sy * D.z, D.y, sy * D.x + cy * D.z);
-    return d.xy / max(-d.z, 0.05) / uTan * 0.5 + 0.5;
+    return d.xy / max(-d.z, 0.05) / uTan * 0.5 + vec2(0.5, 0.5 + 0.5 * uTable);
   }
   // What a glossy face at P (metres) mirrors along R: the view through the opening, or the far reveal.
   // r spreads the image; T is the brush line.
@@ -234,6 +246,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
     // Each pixel's ray meets the wall plane; p is the point it hits.
     // uEye holds the head offset and its distance to the wall.
     vec3 dir = vec3((px * 2.0 - 1.0) * uTan, -1.0);
+    dir.y -= uTable * uTan.y;
     float cy = cos(uYaw), sy = sin(uYaw);
     dir = vec3(cy * dir.x + sy * dir.z, dir.y, -sy * dir.x + cy * dir.z);
     // p is where the ray meets the wall face; pg is where it meets the glass.
@@ -355,6 +368,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
         if (Sl.z > 0.01) sun = smoothstep(0.002, -0.002, low ? sdIL(sg) : sdI(sg)) * sunAt(sP.x / wm);
       }
       col = satin(sP, N, T, sun);
+      if (slim) col = col * 0.65 + 0.22 * cabinFill(sP.xy / wm);
       if (sk == 1) {
         // u runs across the rail: 0 at its seam with the frame, 1 where it turns to its glass.
         float u = clamp(-(low ? sdOL(sq) : sdO(sq)) / TS, 0.0, 1.0);
@@ -386,6 +400,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
       // The face mirrors the cabin softly.
       vec3 Vf = normalize(dir), Nf = vec3(0.0, 0.0, 1.0), Rf = reflect(Vf, Nf);
       col += textureLod(tRoom, vec3(Rf.xy, -Rf.z), 4.5).rgb * alb * envF(Nf, -Vf, 0.4, 0.7) * 0.35;
+      if (slim) col = col * 0.66 + alb * cabinFill(pf) * 0.5;
       // A dark joint at the lining; a lit lip where the ring turns back to the glass.
       col *= 1.0 - 0.5 * smoothstep(0.12, 0.0, u);
       col += alb * mix(CABN * 0.06, vec3(0.16), uDay) * smoothstep(0.82, 1.0, u);
@@ -446,6 +461,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
         Rb = vec3(Rb.xy, -Rb.z);
         vec3 cab = (textureLod(tRoom, Rb + vec3(0.12, 0.0, 0.0), 4.0).rgb + textureLod(tRoom, Rb, 4.0).rgb + textureLod(tRoom, Rb - vec3(0.12, 0.0, 0.0), 4.0).rgb) / 3.0;
         col += cab * alb * envF(Nb, -Vb, 0.32, 0.7) * 0.35 * (1.0 - edge);
+        if (slim) col *= 0.65;
       }
       col *= 1.0 - 0.6 * smoothstep(0.09, 0.0, abs(by - 0.12)) * (1.0 - edge);
       // The hopper's hinges: two small barrels let into the bar on the seam, in the bar's own finish.
@@ -635,24 +651,31 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
         // Night: the cabin light falls from above, so the sill is brightest.
         vec3 night = CABN * 0.1 * (0.78 + 0.22 * n2.y) * (1.0 - 0.3 * f);
         // The lamp sits above the middle of the window, so the reveal dims toward the sides.
-        night *= 0.55 + 0.45 * exp(-pow((h2.x) * 0.9, 2.0));
+        night *= 0.55 + 0.45 * exp(-0.81 * h2.x * h2.x);
         // The rounded outer edge of the lining catches a soft line of light.
         night *= 1.0 + 0.35 * smoothstep(0.12, 0.0, f);
         night *= 1.0 - 0.45 * smoothstep(0.2, 1.0, f);
-        // Day: light through the glass; the reveal brightens toward it.
-        // Day: a dim cabin; the faces that look away from the sun take it directly.
         // The recess: cabin light reaches the lip, and the depth falls into shade.
         vec3 day = vec3(1.0, 0.97, 0.92) * 0.07 * (1.0 - 0.6 * smoothstep(0.0, 0.9, f));
         // True shadow: from this point, step toward the sun to the glass plane.
         // The point is lit only if that ray passes through the opening.
         vec2 lat = uSunW.xy / max(-uSunW.z, 0.05) * (1.0 - f) * REVEAL / (2.0 * uTan.y);
-        float through = smoothstep(0.002, -0.002, sdRR(h2 + lat, H2, R2));
+        float penumbra = slim ? 0.003 + 0.012 * (1.0 - f) : 0.002;
+        float through = 1.0 - smoothstep(-penumbra, penumbra, sdRR(h2 + lat, H2, R2));
+        if (slim) through *= 0.48;
         // The transom blocks the sun too: its shadow crosses the lit jamb.
         through *= smoothstep(BAR * 0.8, BAR * 1.4, abs(h2.y + lat.y - yb));
         // Lambert: the face's normal lies in the wall plane.
         float face = max(dot(n2, uSunW.xy), 0.0);
         day += uSunTint * vec3(1.0, 0.94, 0.86) * 2.6 * face * through * sunAt(h2.x + uC0.x);
         col = alb * mix(night, day, uDay);
+        if (slim) {
+          // Soft skylight on the sill fades into the gasket's contact shadow.
+          float sillLight = 0.5 + 0.5 * n2.y;
+          col += alb * (cabinFill(h2 + uC0) * (1.0 - f) +
+            vec3(0.78, 0.87, 1.0) * uDay * (0.02 + 0.08 * sillLight) * f);
+          col *= 1.0 - 0.4 * smoothstep(0.82, 1.0, f);
+        }
         // A rounded bevel where the recess turns onto the wall catches a thin line of light.
         col += alb * mix(CABN * 0.05, vec3(0.12), uDay) * smoothstep(0.05, 0.0, f) * (0.5 + 0.5 * max(n2.y, 0.0));
         // The frame's lower rail catches the ceiling light as a bright line.
@@ -663,7 +686,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
           vec3 V = normalize(vec3(uEye.xy, uEye.z) - P);
           float sill = smoothstep(0.6, 0.8, n2.y) * (1.0 - al);
           // The sill: smoother laminate, polished where a hand rests, dulled by fingerprints.
-          float wear = sill * smoothstep(0.35, 0.05, f) * exp(-pow(h2.x * 1.6, 2.0));
+          float wear = sill * smoothstep(0.35, 0.05, f) * exp(-2.56 * h2.x * h2.x);
           float prints = sill * smoothstep(0.58, 0.78, fbm(h2 * 70.0 + 2.0));
           float rough = mix(mix(0.6, 0.38, sill) - 0.18 * wear + 0.25 * prints, 0.46, al);
           // Brushed lines on the frame: fine grooves along each member.
@@ -709,6 +732,7 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
       vec2 lp = (p - vec2(uC0.x, 0.78)) * vec2(0.45, 1.0);
       float pool = 0.5 + 0.55 * exp(-dot(lp, lp) * 1.2);
       vec3 light = mix(CABN * 0.115 * pool, vec3(1.0, 0.98, 0.95) * 0.05 * (0.8 + 0.25 * up), uDay);
+      if (slim) light += cabinFill(p) + vec3(0.028, 0.03, 0.034) * uDay;
 
       // A groove where the lining meets the wall, and a soft shadow round it.
       alb *= 1.0 - 0.3 * smoothstep(0.005, 0.0, abs(dW - 0.004));

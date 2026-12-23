@@ -1,6 +1,7 @@
 // Load order: props/kit runs first.
 import './kit.ts';
 import * as THREE from 'three';
+import { TOY, qs } from '../setup.ts';
 import { rnd } from '../world/base.ts';
 import { HIDE, PW, joinParts, kind, placer, propMesh } from './kit.ts';
 import type { Part } from './kit.ts';
@@ -8,6 +9,9 @@ import type { Part } from './kit.ts';
 {
   // Trees: a 2.4 km patch of candidates, none past 1 km; far woods are painted.
   const TP = 2400, n = PW * 128, d = new Float32Array(n * 4);
+  // The track stays at z=0. Split by lateral distance so a passing tree
+  // never switches model. Keep the full models on the inspection bench.
+  const split = TOY === 'trainride' && !qs.has('sheet') && !qs.has('fulltrees');
   for (let i = 0; i < n; i++) d.set([rnd() * TP, -(16 + 1000 * rnd() ** 1.35), rnd() * 1000, 0], i * 4);
   const trees = placer(d, /* glsl */`
   vec4 place(vec4 a) {
@@ -27,6 +31,7 @@ import type { Part } from './kit.ts';
     float hk = 1.0;
     if (wm.x >= 0.0) { sp = wm.y; hk = wm.z > 2.0 ? clamp(wm.z / 24.0, 0.6, 1.4) : 1.0; }
     float kind = hash1(vec2(a.z * 0.133, k + 4.0)) < sp ? 1.0 : 0.0;
+    ${split ? 'if (-xz.y > 230.0) kind += 2.0;' : ''}
     return vec4(xz.x, y, xz.y, (0.7 + 0.6 * hash1(vec2(a.z, k + 9.0))) * hk + kind * 10.0);
   }`);
   // Shrubs: a low fringe along the line, beyond the second track.
@@ -88,6 +93,10 @@ import type { Part } from './kit.ts';
     [limb([0, 3.4, 0], [1.5, 5.4, 0.6], 0.13, 0.06), 0],
     [limb([0, 3.9, 0], [-1.4, 5.7, -0.7], 0.12, 0.06), 0],
     [limb([0, 3.6, 0], [-0.6, 5.3, 1.5], 0.11, 0.06), 0],
+    ...(TOY === 'trainride' ? [
+      [limb([.52, 4.1, .21], [1.86, 4.74, -.14], .072, .025), 0],
+      [limb([-.38, 4.39, -.19], [-1.92, 4.88, .14], .08, .02), 0],
+    ] as Part[] : []),
     ...crown.map(([r, x, y, z]): Part => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, CC]),
   ], 0.85), crown, CC);
   // A spruce tier: a skirt of n branches from its apex, tips drooping, notches between.
@@ -132,7 +141,7 @@ import type { Part } from './kit.ts';
     }
     spruce.setAttribute('sk', new THREE.Float32BufferAttribute(sk, 3));
   }
-  const treeVS = (kind: number, shrub: boolean) =>/* glsl */`
+  const treeVS = (kind: number, shrub: boolean, far = false) =>/* glsl */`
   attribute vec3 corner, sk;
   varying float vTint, vY;
   // A card's corner, and its seed; the seed is below zero off the cards.
@@ -147,7 +156,7 @@ import type { Part } from './kit.ts';
     vec4 q = inst();
     if (q.w <= 0.0) { ${HIDE} }
     float kind = floor(q.w / 10.0), sc = q.w - kind * 10.0;
-    ${shrub ? '' : `if (kind != ${kind}.0) { ${HIDE} }`}
+    ${shrub ? '' : `if (kind != ${kind + (far ? 2 : 0)}.0) { ${HIDE} }`}
     float yaw = hash1(q.xz * 0.013) * 6.283, c = cos(yaw), s = sin(yaw);
     mat2 R = mat2(c, -s, s, c);
     vec3 pos = position;
@@ -265,7 +274,26 @@ import type { Part } from './kit.ts';
   kind('tree:leafy');
   propMesh(leafy, trees, treeVS(0, false), treeFS(0), { keep: w => w < 10 });
   kind('tree:spruce');
-  propMesh(spruce, trees, treeVS(1, false), treeFS(1), { keep: w => w >= 10 });
+  propMesh(spruce, trees, treeVS(1, false), treeFS(1), { keep: w => w >= 10 && w < 20 });
+  if (split) {
+    // Match the near crowns and their seeded forms, without invisible leaf
+    // cards or internal branches. Smooth the low-poly faces toward the crown.
+    const trunk: Part = [new THREE.CylinderGeometry(.14,.26,4.6,4,1,true).translate(0,2.2,0),0];
+    const grove = joinParts([trunk, ...crown.map(([r,x,y,z]): Part =>
+      [new THREE.IcosahedronGeometry(r*1.09,0).translate(x,y,z),1,CC])], .92);
+    const fir = joinParts([trunk, ...Array.from({length:5}, (_,i): Part =>
+      [new THREE.ConeGeometry(2.26-.39*i,4.05-.32*i,7,1,true)
+        .rotateY(i*.63).translate(0,3.25+1.48*i,0),1,[0,5.5,0]])], .35);
+    for (const [species,geo] of [grove,fir].entries()) {
+      const zero = new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*3),3);
+      geo.setAttribute('corner',zero);
+      geo.setAttribute('sk',zero);
+      kind(species ? 'tree:far-spruce' : 'tree:far-leafy');
+      propMesh(geo, trees, treeVS(species,false,true), treeFS(species), {
+        keep: w => Math.floor(w/10) === 2+species,
+      });
+    }
+  }
   const bush = crown.map(([r, x, y, z]) => [r, x, y - 2.6, z]);
   kind('shrub');
   propMesh(withCards(joinParts(bush.map(([r, x, y, z]) => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, [0, 3.8, 0]]), 0.6), bush, [0, 3.8, 0]), shrubs, treeVS(0, true), treeFS(0));

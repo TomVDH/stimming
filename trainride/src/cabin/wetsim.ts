@@ -1,11 +1,12 @@
-// Trial: the shared Simulated wet pane on the train's glass.
-// It runs only with ?pane=sim; the default pane stays as it is.
+// Train Ride uses the shared Simulated wet pane. Other routes opt in.
 import * as THREE from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { createWetGlassSim } from '../../../shared/wetglass-sim.js';
+import { TOY, qs } from '../setup.ts';
 import { W, WIN } from './window.ts';
 
-export const SIM = new URLSearchParams(location.search).get('pane') === 'sim';
+const model = qs.get('pane');
+export const SIM = model === 'sim' || (TOY === 'trainride' && model !== 'analytic');
 const pane = createWetGlassSim({ haze: [0.03, 0.035, 0.04] });
 // The pane works in glass space: one texel per point on the glass.
 const opt = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -18,7 +19,7 @@ if (SIM) {
 
 // Each glass texel looks out along the ray from the eye through it.
 // The outside is far, so the ray's direction picks the screen point.
-const GU = { tSrc: { value: null as THREE.Texture | null }, uTan: W.uTan, uYaw: W.uYaw, uEye: W.uEye, uC0: W.uC0, uHalf: W.uHalf };
+const GU = { tSrc: { value: null as THREE.Texture | null }, uTan: W.uTan, uYaw: W.uYaw, uEye: W.uEye, uC0: W.uC0, uHalf: W.uHalf, uTable: W.uTable };
 const glassScene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 glassScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: GU, depthTest: false, depthWrite: false,
@@ -26,7 +27,7 @@ glassScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMat
   fragmentShader: /* glsl */`
   uniform sampler2D tSrc;
   uniform vec2 uTan, uC0, uHalf;
-  uniform float uYaw;
+  uniform float uYaw, uTable;
   uniform vec3 uEye;
   varying vec2 vUv;
   void main() {
@@ -36,6 +37,8 @@ glassScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMat
     float cy = cos(uYaw), sy = sin(uYaw);
     vec3 d = vec3(cy * D.x - sy * D.z, D.y, sy * D.x + cy * D.z);
     vec2 px = d.xy / max(-d.z, 0.05) / uTan * 0.5 + 0.5;
+    // Undo the downward eye shift in the window ray when the table opens.
+    px.y += 0.5 * uTable;
     gl_FragColor = vec4(texture2D(tSrc, clamp(px, 0.001, 0.999)).rgb, 1.0);
   }`,
 })));

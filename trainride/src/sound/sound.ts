@@ -15,27 +15,40 @@ import { S, target } from '../ride/ride.ts';
 // thump: the cabin's own pressure knock as a train meets it (the cabin recording at 2:26).
 // idle: the cabin at a stand, looped: the hum while the train waits at a platform.
 const CLIPS = ['bed', 'away', 'stop', 'points', 'joints', 'whoosh', 'thump', 'horn', 'idle'];
+const cabinTrial = TOY === 'trainride' && qs.has('cabin');
+if (cabinTrial) CLIPS.push('cabin');
 const SEAM = 1.5;
 // The decoded clips, by name.
-export type Clips = Record<'bed' | 'away' | 'stop' | 'points' | 'joints' | 'whoosh' | 'thump' | 'horn' | 'idle', AudioBuffer>;
+export type Clips = Record<'bed' | 'away' | 'stop' | 'points' | 'joints' | 'whoosh' | 'thump' | 'horn' | 'idle', AudioBuffer> & { cabin?: AudioBuffer };
 // A clip that plays: its source, its gain and its end time.
 export interface Play { src: AudioBufferSourceNode; g: GainNode; end: number }
 export let clipLoad: Promise<void> | null = null, clips: Clips | null = null;
 function seamless(buf: AudioBuffer, ac: AudioContext) {
   // MP3 frames pad both ends; trim 60 ms from each.
   const trim = Math.round(0.06 * buf.sampleRate), F = Math.round(SEAM * buf.sampleRate);
-  const L = buf.length - 2 * trim - F, out = ac.createBuffer(1, L, buf.sampleRate);
-  const src = buf.getChannelData(0), dst = out.getChannelData(0);
-  for (let i = 0; i < L; i++) dst[i] = src[trim + i];
-  // The tail fades out over the head as it fades in: equal power.
-  for (let i = 0; i < F; i++) { const a = (i + 0.5) / F; dst[i] = src[trim + i] * Math.sin(a * Math.PI / 2) + src[trim + L + i] * Math.cos(a * Math.PI / 2); }
+  const L = buf.length - 2 * trim - F, out = ac.createBuffer(buf.numberOfChannels, L, buf.sampleRate);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const src = buf.getChannelData(ch), dst = out.getChannelData(ch);
+    dst.set(src.subarray(trim, trim + L));
+    // The tail fades out over the head as it fades in: equal power.
+    for (let i = 0; i < F; i++) { const a = (i + 0.5) / F; dst[i] = src[trim + i] * Math.sin(a * Math.PI / 2) + src[trim + L + i] * Math.cos(a * Math.PI / 2); }
+  }
   return out;
 }
 function loadClips(ac: AudioContext) {
-  clipLoad ||= Promise.all(CLIPS.map(n => fetch(`${ROUTE.ride.sound ?? 'sound/'}${n}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))))
+  clipLoad ||= Promise.all(CLIPS.map(async n => {
+    try {
+      const r = await fetch(`${ROUTE.ride.sound ?? 'sound/'}${n}.mp3`);
+      return await ac.decodeAudioData(await r.arrayBuffer());
+    } catch (error) {
+      if (n !== 'cabin') throw error;
+      return undefined;
+    }
+  }))
     .then(bs => {
       clips = Object.fromEntries(CLIPS.map((n, i) => [n, bs[i]])) as Clips;
       clips.bed = seamless(clips.bed, ac);
+      if (clips.cabin) clips.cabin = seamless(clips.cabin, ac);
       clips.idle = seamless(clips.idle, ac);
     }).catch(() => { clipLoad = null; });
   return clipLoad;
@@ -50,6 +63,7 @@ let recBus: GainNode | null = null, doorF: BiquadFilterNode | null = null, doorG
 // The mix: each layer's level as a multiple of its set level; 1 leaves it as set.
 // door is the muffle's depth: 0 leaves the sound open, 1 is the full muffle.
 export const MIX: Record<string, number> = { master: 1, bed: 1, idle: 1, whine: 1, depart: 1, arrive: 1, points: 1, joints: 1, pass: 1, horn: 1, knock: 1, thud: 1, latch: 1, door: 1 };
+if (cabinTrial) MIX.cabin = 1;
 // Dev (?dev): the mixer saves its levels here, and may mute or solo a layer.
 export const MIXKEY = `stimming.${TOY}.mix`, MUTE = new Set<string>(), SOLO = new Set<string>();
 if (qs.has('dev')) try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(MIXKEY) || '{}') as Record<string, number>)) if (k in MIX && v === +v) MIX[k] = v; } catch { /* storage is optional */ }
@@ -95,7 +109,7 @@ function bus(ac: AudioContext) {
   recBus = ac.createGain(); recBus.gain.value = BUS * MIX.master;
   recBus.connect(lo).connect(hi).connect(air).connect(doorF).connect(doorG).connect(kit.out!);
   // The open door's width: a 15 ms copy, above 300 Hz, added to the left and taken from the right.
-  // The recordings are mono, so this side signal is the whole stage; the bass stays centred.
+  // This adds width to the mono recordings. The cabin trial already has stereo.
   const sHP = ac.createBiquadFilter(); sHP.type = 'highpass'; sHP.frequency.value = 300;
   const sD = ac.createDelay(0.05); sD.delayTime.value = 0.015;
   const inv = ac.createGain(); inv.gain.value = -1;
@@ -170,6 +184,7 @@ function eqAt(u: number, a: number) {
 const LP_REST = 450;
 // The running voices: the cruise loop and its motor band.
 interface Voices {
+  cabin?: GainNode;
   bed: { src: AudioBufferSourceNode; g: GainNode; sub: BiquadFilterNode; ls: BiquadFilterNode; pk: BiquadFilterNode; lp: BiquadFilterNode };
   whine: { f: BiquadFilterNode; g: GainNode };
   idle: { g: GainNode };
@@ -193,6 +208,15 @@ function voices() {
     src.connect(g).connect(lp).connect(sub).connect(ls).connect(pk).connect(chan(ac, 'bed'));
     src.start(0, Math.random() * clips.bed.duration);
     V.bed = { src, g, sub, ls, pk, lp };
+    if (clips.cabin) {
+      // Keep the passenger room at natural pitch while the wheels change speed.
+      const room = ac.createBufferSource();
+      room.buffer = clips.cabin; room.loop = true;
+      V.cabin = ac.createGain();
+      V.cabin.gain.value = 0;
+      room.connect(V.cabin).connect(chan(ac, 'cabin'));
+      room.start(0, Math.random() * clips.cabin.duration);
+    }
     // The motor band: a low, wide band of the same loop that climbs with the speed, heard under power or brake.
     const wf = ac.createBiquadFilter(), wg = ac.createGain();
     wf.type = 'bandpass'; wf.frequency.value = 140; wf.Q.value = 3.5; wg.gain.value = 0;
@@ -301,7 +325,13 @@ function recorded(v: Voices, ac: AudioContext, now: number, sp: number, k: numbe
   // Slow drift with position, up to 1.2 dB, so long stretches do not sound flat.
   const x = S.camX * 2 * Math.PI;
   const drift = 1.2 * (0.45 * Math.sin(x / 1310) + 0.35 * Math.sin(x / 710 + 1.3) + 0.2 * Math.sin(x / 340 + 2.9)) * Math.min(1, sp / 8);
-  v.bed.g.gain.setTargetAtTime(1.1 * 10 ** ((g + 6 * tk + 2.5 * bk + 4 * ok + drift) / 20), now, ok > 0 ? 0.06 : 0.25);
+  // Give the cabin most of the cruise, then let the original low-speed EQ take over.
+  const level = 1.1 * 10 ** ((g + 6 * tk + 2.5 * bk + 4 * ok + drift) / 20);
+  const blend = v.cabin ? Math.min(1, Math.max(0, (sp - 6) / 16)) : 0;
+  const tau = ok > 0 ? 0.06 : 0.25;
+  v.bed.g.gain.setTargetAtTime(level * Math.cos(blend * 0.93), now, tau);
+  // Match the mono bed's power when it feeds both speakers.
+  v.cabin?.gain.setTargetAtTime(level * Math.SQRT2 * Math.sin(blend * 0.93), now, tau);
   // At rest the loop keeps only its low hum: the motors' whine and the rush close off below 8 m/s.
   const op = Math.min(1, Math.max(0, (sp - 0.5) / 7.5)), opk = op * op * (3 - 2 * op);
   v.bed.lp.frequency.setTargetAtTime(LP_REST * (20000 / LP_REST) ** opk, now, 0.3);
@@ -316,7 +346,8 @@ function recorded(v: Voices, ac: AudioContext, now: number, sp: number, k: numbe
   // The whine sings only at or near top speed, louder under power.
   const nt = Math.min(1, Math.max(0, (sp / Math.max(target, 1) - 0.8) / 0.15)), top = nt * nt * (3 - 2 * nt);
   // The band comes through plainly only with the compartment door open; shut, it is a trace.
-  v.whine.g.gain.setTargetAtTime(1.8 * (DOOR.open ? 1 : 0.15) * top * (0.6 + 0.4 * Math.min(1, Math.abs(drive) / 0.7)), now, 0.6);
+  const motor = TOY === 'trainride' ? 0.45 : 1.8;
+  v.whine.g.gain.setTargetAtTime(motor * (DOOR.open ? 1 : 0.15) * top * (0.6 + 0.4 * Math.min(1, Math.abs(drive) / 0.7)), now, 0.6);
   // Before a start: the air and the doors, the clip's first 3.4 s, timed to end as the train moves.
   const left = S.dwellLeft;
   if (left > 0 && left < 3.3 && !REC.depDone) { REC.dep = cut(ac, clips!.away, 0, 3.4, 1.0, 'depart', 0.2, 0.5); REC.depDone = true; }
@@ -350,16 +381,21 @@ function recorded(v: Voices, ac: AudioContext, now: number, sp: number, k: numbe
   if (REC.nextJoint > S.camX + 3000 || REC.nextJoint < S.camX - 3000) REC.nextJoint = S.camX + 800;
   // The oncoming train: a thump as the fronts meet, the roar for exactly its length, a softer thump as the tail goes.
   const o = S.oppAt, vr = sp + S.oppV;
-  if (o === o && o < vr * 0.8 && !REC.opp) { passBy(ac, o / vr, S.oppLen / vr); REC.opp = true; }
+  if (vr > 0 && o > -S.oppLen && o < vr * 0.8 && !REC.opp) {
+    passBy(ac, Math.max(0, o / vr), (S.oppLen + Math.min(0, o)) / vr);
+    REC.opp = true;
+  }
   // Its driver sounds the horn, timed to end just before the fronts meet.
   // Doppler: it comes on at its speed, we go to meet it at ours; sound runs at 343 m/s.
   const dop = (343 + sp) / (343 - S.oppV);
-  if (o > 0 && vr > 5 && o < vr * (clips!.horn.duration / dop + 0.4) && !REC.horn) { horn(ac, dop); REC.horn = true; }
+  // Train Ride keeps the long two-tone horn for manual auditions only.
+  const autoHorn = TOY !== 'trainride';
+  if (autoHorn && o > 0 && vr > 5 && o < vr * (clips!.horn.duration / dop + 0.4) && !REC.horn) { horn(ac, dop); REC.horn = true; }
   if (o !== o) { REC.opp = false; REC.horn = false; }
   // The hopper opens or shuts: the ride's sound follows.
   if (REC.hop !== S.hopOpen) { REC.hop = S.hopOpen; doorSet(ac, 0.3); }
   // Our driver sounds the horn some 4 s before a station we run through without stopping.
-  if (sp > 12) {
+  if (autoHorn && sp > 12) {
     const L = S.length, xm = ((S.camX % L) + L) % L;
     let dA = Infinity, nA = null;
     for (const [n, sv] of S.stations) { const d = (((sv - xm) % L) + L) % L; if (d < dA) { dA = d; nA = n; } }
@@ -380,6 +416,7 @@ export function hush() {
   if (!V || !kit.ac) return;
   const now = kit.ac.currentTime;
   V.bed?.g.gain.setTargetAtTime(0, now, 0.15);
+  V.cabin?.gain.setTargetAtTime(0, now, 0.15);
   V.whine?.g.gain.setTargetAtTime(0, now, 0.15);
   V.idle?.g.gain.setTargetAtTime(0, now, 0.15);
   fadeOut(kit.ac, REC.dep, 0.15); fadeOut(kit.ac, REC.arr, 0.15);

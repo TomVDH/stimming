@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:06:21Z
-updated_at: 2026-12-20T20:41:47Z
+updated_at: 2026-12-22T01:00:42Z
 parent: stimming-xznd
 ---
 
@@ -88,3 +88,9 @@ Tom, 2026-11-28: change 3 judged live, "Yes, commit it".
 Still to do: run it on the PC and a phone. The assessment is docs/plans/render-assessment.md.
 
 Gas Giant WebGPU branch (stimming-z5ac): Albedo runs shared/clouddeck.ts, whereas the Clouds card in the Albedo scene runs shared/clouddeck-tsl.ts. See 18e2332cf for directional history reprojection and independent jitter. Gas Giant has curved shells, moving belts, density in four altitude zones and separate far cubes. Use the same view reprojection principle on its history; the flat shared deck cannot replace those shells. Measure WebGPU with ?qa and await __gg.gpuBench(n); ?bench still measures WebGL2.
+
+## WebGPU spot checks, 3db661d14
+
+In-app pane, 2050 × 1818, rung 0, ?qa&gpu, __gg.gpuBench, diving at fixed altitude with v=3. First pass: median of three 10-frame means after four warmup frames. Reverse pass: 16 frames after warmup. Results in ms per frame (forward / reverse): +42 30.6 / 29.8, −32 25.1 / 23.0, −150 65.4 / 64.5, −159 56.5 / 54.8, −180 27.1 / 25.8. Reverse: −140 46.6, −130 24.1. Timings include queue waits. All 10 depth and storm tests passed.
+
+NEXT: Isolate the Veil cost around −150 km before changing rendering.

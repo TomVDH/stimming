@@ -1,11 +1,11 @@
 ---
 # stimming-abjh
 title: 'Shared FX: match the Albedo weather reference and assess sky, clouds and sea together'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-22T20:14:34Z
-updated_at: 2026-12-22T22:48:06Z
+updated_at: 2026-12-23T00:04:02Z
 parent: stimming-vqjw
 ---
 
@@ -47,4 +47,10 @@ Wind farm: src/main.ts maps 0 to 30 m/s to shared Waterscape, thins and moves fo
 
 Tom: Wind farm is an old toy. Keep it as historical context. Proposal: use Flare stack as the marine reference and Albedo for the sheltered bay. Both are S-tier main-shelf toys. Consult Dépanneur for existing Dev links and BB for sea memory and hull samples. Mean and gusted wind share a bearing convention and simulation clock. Wind curves and precipitation thresholds belong in presets.
 
-NEXT: Tom decides on a shared wind reference and first trial (stimming-4jra). Open a scoped PR once origin/main includes 010fdcd9a and 71030e9dd. Review before merge.
+PR: https://github.com/TomVDH/stimming/pull/224. Weather wind and Albedo rain trial are complete (stimming-z8ll, stimming-357d). Past Albedo skies and the lab city fix are in the same PR (stimming-mggi). Remaining direction is stimming-mrrw (cloud and fog drift).
+
+## Summary of Changes
+
+Shared bay lighting is wired through `shared/bay-light.ts`. Shared Weather supplies directional wind and shared Precip field carries the rain. Albedo retains its dry opening. The FX lab city now faces wall normals toward the eye and has less flat fill and glass reflection. The local archive provides six earlier lab scenes and eight toy versions.
+
+PR #224 is stacked on #221 and is open for review. No further edits were needed at wrap-up.
