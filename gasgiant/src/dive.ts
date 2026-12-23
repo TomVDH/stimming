@@ -21,8 +21,7 @@ import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
-import { PROBE_BANDS } from '../../shared/probecam.js';
-import { makeBrief, BOARDS } from './brief.js';
+import { makeBrief, CUTS } from './brief.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { SHELF_FS, SHELF_SIZE } from './shelves.js';
@@ -58,7 +57,7 @@ interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
-  brief?: ReturnType<typeof makeBrief>; BOARDS?: typeof BOARDS; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
+  brief?: ReturnType<typeof makeBrief>; CUTS?: typeof CUTS; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
 }
 declare global { var __gg: GG; }
 
@@ -163,8 +162,8 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  // The briefing: a filter for every shot, the tears' strength and the marks' strength.
-  briefBand: 'shot', briefTear: 1, briefMarks: 1,
+  // The briefing's tear, as a strength.
+  briefTear: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -228,9 +227,7 @@ const DEV = [
   { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
   { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
-  choice('Briefing', 'briefBand', 'Filter', [['shot', 'By shot'], ['', 'Off'], ...PROBE_BANDS.filter(b => !b.disc).map(b => [b.id, b.name] as [string, string])]),
   slider('Briefing', 'briefTear', 'Tear', 0, 2, 0.05),
-  slider('Briefing', 'briefMarks', 'Marks', 0, 1, 0.05),
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
   slider('View', 'devPitch', 'Pitch (°)', -60, 60, 1),
@@ -373,8 +370,8 @@ for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.va
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing waits for the intro to clear.
-const brief = makeBrief(() => !!gpu, () => frozen);
-if (QA) Object.assign(globalThis.__gg, { brief, BOARDS });
+const brief = makeBrief(() => frozen);
+if (QA) Object.assign(globalThis.__gg, { brief, CUTS });
 let briefed = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
@@ -1336,11 +1333,7 @@ function render(dt: number) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
-    // Dev can hold one filter and scale the tears and the marks.
-    const { look } = shot;
-    if (TUNE.briefBand !== 'shot') look.band = TUNE.briefBand;
-    look.tear *= TUNE.briefTear;
-    look.marks *= TUNE.briefMarks;
+    shot.look.tear *= TUNE.briefTear;
   }
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot && shot !== 'black' ? shot.spin : 0;

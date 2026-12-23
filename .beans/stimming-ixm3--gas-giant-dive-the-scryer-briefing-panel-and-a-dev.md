@@ -28,8 +28,7 @@ Live on WebGPU at -20 km (A/B stills, 96 x 64 mean difference, noise 2.3):
 
 ## Briefing, current form (2026-12-22)
 
-A full-screen slide show without words, 30 s: six boards of stills that close in on the great storm (Tom: "full screen", "a non descript slide show", "pointout the storm"). `BOARDS` in gasgiant/src/brief.ts holds the layout and timing.
-- [x] Measurement marks on the stills, without words (Tom: "a lil more pseudo scientific"): crosses, ring lines, grey steps, brightness curve. Dev › Briefing › Marks sets the strength.
+Five full-frame long-lens cuts, 19.7 s, without words, filters or marks (Tom: "deep, tight long cuts of the planet -- cropped, crescent, scrim -- no more scientific filters -- max 17-20s"). `CUTS` in gasgiant/src/brief.ts holds the framing and timing. The slide show with filters and marks is in f5bc111e0.
 - [ ] Tom judges it live.
 
 Tom's story lines, not shown now: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
