@@ -45,42 +45,50 @@
   height: 22px; background: var(--gg-marks);
 }
 @media (prefers-reduced-motion: reduce) { .stage--gasgiant canvas { transition: none; } }
-/* The Scryer briefing: one flat panel at Orbit. A press passes through it. */
+/* The Scryer briefing: a slow title sequence at Orbit. No frame. A press passes through it. */
 .gg-brief {
-  --bone: oklch(0.84 0.018 75); --rule: oklch(0.84 0.018 75 / 0.16); --red: oklch(0.56 0.16 28);
-  position: absolute; z-index: 1; left: clamp(16px, 4cqw, 56px); top: 50%; translate: 0 -50%;
-  box-sizing: border-box; width: min(288px, calc(100% - 32px)); padding: 0 20px 20px;
-  background: oklch(0.045 0.004 60 / 0.94); border: 1px solid var(--rule);
-  font: 400 10px/1 var(--slab); letter-spacing: 0.22em; text-transform: uppercase; white-space: nowrap;
-  color: oklch(0.84 0.018 75 / 0.5);
-  pointer-events: none; opacity: 0; visibility: hidden;
-  transition: opacity 2.4s ease, visibility 0s 2.4s;
+  --bone: oklch(0.86 0.016 75);
+  position: absolute; z-index: 1; inset: 0; pointer-events: none;
+  font: 400 11px/1 var(--slab); letter-spacing: 0.5em; text-transform: uppercase; white-space: nowrap;
+  color: oklch(0.86 0.016 75 / 0.72); text-shadow: 0 0 14px oklch(0 0 0);
+  opacity: 0; visibility: hidden; transition: opacity 1.6s ease, visibility 0s 1.6s;
 }
 .gg-brief.on { opacity: 1; visibility: visible; transition-delay: 0s; }
-/* :where keeps this reset under the part rules. */
-:where(.gg-brief) :where(h2, ol, dl, dd, figure) { margin: 0; padding: 0; }
-.gg-brief-head { display: flex; justify-content: space-between; align-items: center; height: 36px; margin: 0 -20px; padding: 0 20px; border-bottom: 1px solid var(--rule); font-size: 9px; }
-.gg-brief-lamp { width: 5px; height: 5px; background: var(--red); }
-.gg-brief-name { margin-top: 26px; font: 400 26px/1 var(--slab); letter-spacing: 0.3em; color: var(--bone); }
-.gg-brief-marks { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 18px; font-size: 9px; }
-.gg-brief-marks li { padding-top: 8px; border-top: 1px solid currentColor; opacity: 0.5; }
-.gg-brief-marks .is-own { opacity: 1; color: var(--red); border-top-width: 2px; padding-top: 7px; }
-.gg-brief-rows { display: grid; grid-template-columns: 1fr auto; margin-top: 26px; border-top: 1px solid var(--rule); }
-.gg-brief-rows :is(dt, dd) { height: 30px; line-height: 30px; border-bottom: 1px solid var(--rule); }
-.gg-brief-rows dd { text-align: right; color: var(--bone); }
-.gg-brief-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+:where(.gg-brief) :where(h2, p, figure) { margin: 0; padding: 0; font: inherit; }
+/* The verse and the last card share one line of the frame, over the night side. */
+.gg-brief-verse, .gg-brief-last { position: absolute; left: 0; right: 0; top: 60%; text-align: center; }
+.gg-brief-verse p { position: absolute; left: 0; right: 0; opacity: 0; }
+.gg-brief-last { opacity: 0; }
+.gg-brief-name { font-size: clamp(20px, 2.4cqw, 30px); letter-spacing: 0.7em; margin-right: -0.7em; color: var(--bone); }
+.gg-brief-falls { display: flex; justify-content: center; gap: 22px; height: 132px; margin: 26px 0 0; }
+.gg-brief-falls i { width: 1px; height: 100%; background: linear-gradient(var(--bone), oklch(0.86 0.016 75 / 0)); transform-origin: top; scale: 1 0.12; opacity: 0.34; }
+.gg-brief-falls i:last-child { opacity: 0.9; }
+.gg-brief-last p { margin-top: 24px; padding-left: 0.5em; font-size: 9px; opacity: 0; }
+.gg-brief.on .gg-brief-verse p { animation: gg-line 7s ease-in-out calc(1.5s + var(--i) * 7s) both; }
+.gg-brief.on .gg-brief-last { animation: gg-rise 5s ease-out 23s both; }
+.gg-brief.on .gg-brief-falls i:last-child { animation: gg-fall 40s cubic-bezier(0.2, 0.5, 0.3, 1) 25s both; }
+.gg-brief.on .gg-brief-last p { animation: gg-rise 6s ease-out 31s both; }
+@keyframes gg-line { 0% { opacity: 0; letter-spacing: 0.62em; } 28%, 68% { opacity: 1; } 100% { opacity: 0; letter-spacing: 0.5em; } }
+@keyframes gg-rise { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gg-fall { from { scale: 1 0.12; } to { scale: 1 1; } }
+/* The plates: no frame. Each scans in from the top, as a slow transmission. */
+.gg-brief-shots { position: absolute; left: clamp(20px, 5cqw, 72px); top: 50%; translate: 0 -50%; display: grid; gap: 30px; width: clamp(84px, 11cqw, 132px); }
 .gg-brief-shots[hidden] { display: none; }
-.gg-brief-shots figure { min-width: 0; }
+.gg-brief-shots figure { clip-path: inset(0 0 100% 0); }
+.gg-brief.on .gg-brief-shots figure { animation: gg-scan 9s linear calc(3s + var(--i) * 8s) both; }
+@keyframes gg-scan { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 /* The stage's canvas rule fills and hides: undo it here. */
-.stage--gasgiant .gg-brief-shots canvas {
-  position: static; box-sizing: border-box; display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 1;
-  background: oklch(0 0 0); border: 1px solid var(--rule);
+.stage--gasgiant .gg-brief-shots canvas { position: static; display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.8; mix-blend-mode: screen; }
+.gg-brief-shots figcaption { display: grid; gap: 7px; margin-top: 12px; font-size: 7px; letter-spacing: 0.3em; opacity: 0.6; }
+@media (max-width: 640px) { .gg-brief-shots { top: 22px; translate: none; grid-auto-flow: column; width: auto; } .gg-brief-shots figure { width: 84px; } .gg-brief { letter-spacing: 0.3em; font-size: 10px; } }
+/* Reduced motion: the last card and the plates stand at once. */
+@media (prefers-reduced-motion: reduce) {
+  .gg-brief { transition: none; }
+  .gg-brief.on :is(.gg-brief-verse p, .gg-brief-last, .gg-brief-last p, .gg-brief-falls i, .gg-brief-shots figure) { animation: none; }
+  .gg-brief-last, .gg-brief-last p { opacity: 1; }
+  .gg-brief-falls i:last-child { scale: 1 1; }
+  .gg-brief-shots figure { clip-path: none; }
 }
-.gg-brief-shots figcaption { display: grid; gap: 7px; margin-top: 10px; font-size: 8px; letter-spacing: 0.16em; }
-.gg-brief-shots figcaption span { overflow: hidden; text-overflow: ellipsis; }
-.gg-brief-shots figcaption span:first-child { color: var(--bone); }
-@media (max-width: 640px) { .gg-brief { top: 16px; translate: none; } }
-@media (prefers-reduced-motion: reduce) { .gg-brief { transition: none; } }
 </style>
 </head>
 <body>

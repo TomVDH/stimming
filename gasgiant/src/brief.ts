@@ -2,15 +2,8 @@
 
 import { R, STORM, type Vec3 } from './world.js';
 
-// A flat panel in the pod. It states facts and leaves the rest unsaid.
-const MARKS = ['I', 'II', 'III', 'IV'];
-const ROWS: [string, string][] = [
-  ['Occupant', 'One'],
-  ['Hatch', 'Sealed, outer side'],
-  ['Ascent stage', 'Not fitted'],
-  ['Objective', 'The substance'],
-  ['Signal', 'Until loss'],
-];
+// The briefing is a slow title sequence. It never states the premise.
+const LINES = ['Four were given to the deep.', 'Each carries one who did not ask.', 'What they seek has no name.'];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => {
   const node = document.createElement(tag);
@@ -43,14 +36,20 @@ export const BRIEF_PX = 512;
 
 export function makeBrief(stage: HTMLElement) {
   const root = el('aside', 'gg-brief');
-  root.setAttribute('aria-label', 'Descent order');
-  const head = el('header', 'gg-brief-head');
-  head.append(el('span', '', 'Descent 4 of 4'), el('span', 'gg-brief-lamp'));
-  const marks = el('ol', 'gg-brief-marks');
-  MARKS.forEach((mark, i) => marks.append(el('li', i === 3 ? 'is-own' : '', mark)));
-  const rows = el('dl', 'gg-brief-rows');
-  for (const [label, value] of ROWS) rows.append(el('dt', '', label), el('dd', '', value));
-  root.append(head, el('h2', 'gg-brief-name', 'Scryer IV'), marks, rows);
+  root.setAttribute('aria-label', 'Scryer four');
+  const verse = el('div', 'gg-brief-verse');
+  LINES.forEach((line, i) => {
+    const p = el('p', '', line);
+    p.style.setProperty('--i', String(i));
+    verse.append(p);
+  });
+  // Four descents. Only the fourth still falls.
+  const falls = el('div', 'gg-brief-falls');
+  falls.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 4; i++) falls.append(el('i', ''));
+  const last = el('div', 'gg-brief-last');
+  last.append(el('h2', 'gg-brief-name', 'Scryer IV'), falls, el('p', '', 'There is only down.'));
+  root.append(verse, last);
   // The images stay out of the layout until a camera fills them.
   const shots = el('div', 'gg-brief-shots');
   shots.hidden = true;
@@ -61,6 +60,7 @@ export function makeBrief(stage: HTMLElement) {
     const caption = el('figcaption', '');
     const camera = el('span', ''), filter = el('span', '');
     caption.append(camera, filter);
+    figure.style.setProperty('--i', String(shots.childElementCount));
     figure.append(canvas, caption);
     shots.append(figure);
     return { canvas, camera, filter };
@@ -76,7 +76,7 @@ export function makeBrief(stage: HTMLElement) {
       image.data.set(pixels.subarray(0, image.data.length));
       canvas.getContext('2d')?.putImageData(image, 0, 0);
       canvas.setAttribute('aria-label', `Plate ${slot + 1}: ${cameraName}, ${filterName}`);
-      camera.textContent = `0${slot + 1} ${cameraName}`;
+      camera.textContent = cameraName;
       filter.textContent = filterName;
       shots.hidden = false;
     },
