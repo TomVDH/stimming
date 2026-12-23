@@ -1,6 +1,7 @@
 // Load order: bar runs first.
-import './bar.ts';
+import { cinema } from './bar.ts';
 import { qs, stage } from './setup.ts';
+import { ROUTE } from './route/load.ts';
 import { S } from './ride/ride.ts';
 import { wake } from './loop.ts';
 
@@ -34,6 +35,59 @@ export const lineUI = (() => {
   track.append(dot);
   let held = false;
   const lap = () => Math.floor(S.camX / L) * L;
+  const views = ROUTE.ride.views;
+  const marker = views && buildMap();
+  function buildMap() {
+    // Integrate the baked rail curvature, then rotate the chord to fit the strip.
+    const { k, ds } = ROUTE.line.curve;
+    let angle = 0, x = 0, y = 0;
+    const points = [[0, 0]];
+    for (const turn of k) {
+      angle += turn * ds / 1e4;
+      x += Math.cos(angle); y += Math.sin(angle);
+      points.push([x,y]);
+    }
+    const len = Math.hypot(x,y) || 1;
+    const path = points.map(([a,b]) => [(a*x+b*y)/len, (a*y-b*x)/len]);
+    const extent = (i: number) => path.map(p => p[i]);
+    const left = Math.min(...extent(0)), top = Math.min(...extent(1));
+    const dx = Math.max(...extent(0))-left || 1, dy = Math.max(...extent(1))-top || 1;
+    const xy = (metres: number) => {
+      const f = Math.min(metres/ds, path.length-1), i = Math.floor(f);
+      const a = path[i], b = path[i+1] || a;
+      return [14 + 572*(a[0]+(b[0]-a[0])*(f-i)-left)/dx, 10 + 80*(a[1]+(b[1]-a[1])*(f-i)-top)/dy];
+    };
+    const board = document.createElement('div');
+    board.className = 'tr-map';
+    const line = path.filter((_,i) => i%8===0).map((_,i)=>xy(i*8*ds).join(',')).join(' ');
+    board.innerHTML = `<svg viewBox="0 0 600 100" aria-label="Route schematic" role="img">
+      <polyline points="${line} ${xy(L)}" fill="none" stroke="#e4e1db" stroke-width="2.5"/>
+      ${S.stations.map(([n,m]) => { const [a,b]=xy(m); return `<circle cx="${a}" cy="${b}" r="${S.stationKind(n)===1?4:2.6}" stroke="#fff" fill="#272931"/>`; }).join('')}
+      <circle r="6" stroke="white" stroke-width="2" fill="#ec4037"/></svg>`;
+    const pin = board.querySelector('circle:last-child')!;
+    const ends = document.createElement('div');
+    ends.className = 'tr-line-top';
+    for (const label of [ROUTE.ride.terminus, ROUTE.ride.end]) {
+      const span = document.createElement('span'); span.textContent = label; ends.append(span);
+    }
+    board.prepend(ends);
+    const nav = document.createElement('div');
+    nav.className = 'tr-views';
+    for (const [label,m] of views!) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => { S.seek(lap()+m); show(); wake(); };
+      nav.append(b);
+    }
+    const film = document.createElement('button');
+    film.textContent = 'Cinema';
+    film.title = 'Tap or press Esc to return';
+    film.onclick = () => cinema(true);
+    nav.append(film);
+    el.prepend(board);
+    el.append(nav);
+    return (m: number) => pin.setAttribute('transform', `translate(${xy(m)})`);
+  }
   const seek = (e: PointerEvent) => { const r = track.getBoundingClientRect(); S.seek(lap() + Math.min(0.999, Math.max(0, (e.clientX - r.left) / r.width)) * L); show(); wake(); };
   // The stage must not take these presses for a lean or a click.
   for (const t of ['pointerdown', 'pointerup', 'pointermove', 'wheel', 'click']) el.addEventListener(t, e => e.stopPropagation());
@@ -51,12 +105,15 @@ export const lineUI = (() => {
     if (el.hidden) return;
     const x = ((S.camX % L) + L) % L, [n, d] = S.stationNear(x), nx = S.nextStopInfo();
     dot.style.left = `${x / L * 100}%`;
+    marker?.(x);
+    track.setAttribute('aria-valuenow', (100*x/L).toFixed(2));
     // At a platform, its name; on the way, the next stop and the minutes to it; in express, where we are.
     const here = d < 60 ? n : `${n}, ${(d / 1000).toFixed(1)} km`;
     name.textContent = S.express ? `Express · ${here}` : nx && d >= 60 ? (nx.t < 20 ? `Arriving · ${nx.name}` : `Next · ${nx.name} · ${Math.max(1, Math.round(nx.t / 60))} min`) : here;
     // A station this run passes without a stop shows dim.
     ticks.forEach((t, i) => { t.dataset.skip = S.stopsAt(i) ? '' : '1'; });
     km.textContent = `${(x / 1000).toFixed(1)} km · ${Math.round(S.speed * 3.6)} km/h`;
+    if (marker && nx && d >= 60) name.textContent += ` · ${(nx.d / 1000).toFixed(1)} km`;
     track.setAttribute('aria-valuetext', name.textContent);
   }
   setInterval(show, 250);

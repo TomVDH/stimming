@@ -25,7 +25,7 @@
 | `index.html`, `dist/main.js` | 0.01 MB, 0.40 MB | Always |
 | Maps: `woods.png`, `sat-far.webp`, `fields.png`, `route.png`, `sat-near.webp`, `near.png`, `roads.png`, `shore.png` | 5.66 MB | Always |
 | Data: `buildings.bin`, `paths.bin`, `line.json`, `route.json`, `tunnels.json`, `annex.json` | 0.15 MB | Always |
-| `sound/*.mp3`, eight clips, the horn among them | 1.40 MB | Only when sound is on |
+| `sound/*.mp3`, nine clips plus the optional cabin trial | 1.40 MB + 445 kB for the trial | Only when sound is on |
 | Shared modules (`stim`, `intro`, `signal`, `glassrain`, `water`, `bokeh`, `access`, `favicon`) | 0.27 MB | Always |
 | Total | 7.8 MB; 6.5 MB muted | |
 
@@ -47,11 +47,17 @@ To write.
 
 ## Controls
 
-To write.
+`L` opens Route. The schematic follows the baked track curvature. The strip shows distance, speed and the next stop. Drag it, use the arrow keys or pick one of the four scenic bookmarks in `ride.json`. Cinema (`C`) hides the controls until a tap, `C` or Escape.
+
+`B` folds the table down or up. Tap the bulb for the reading light or the printed ticket to inspect it. Tap the cup to ripple the coffee. Reduced motion stops the slosh.
+
+Click the glass to lean in or sit back. Drag to look along the line. `O` opens the upper pane, `W` changes weather, `T` changes the hour and `E` toggles express.
 
 Model bench: `?sheet` shows one recurring object at a time, like City lab. Rows: Kind, Variant, Instance, Light, Turn, Swing. `?sheet=<kind>` opens one kind. Border Run has the same bench.
 
 QA: `?still` holds our train; `&oppat=-60` parks the oncoming train beside the window.
+
+Train Ride uses simpler trees beyond 230 m from the track. Add `&fulltrees` to a fixed `?still&x=48200` view to compare. The model bench uses full trees. Car batches skip road runs outside the body and light ranges.
 
 ## Renderer and libraries
 
@@ -65,7 +71,8 @@ QA: `?still` holds our train; `&oppat=-60` parks the oncoming train beside the w
 |---|---|
 | `stim.js` | The shell, staged loading, visibility, reduced motion, quality, pixel ratio, the audio kit |
 | `intro.js` | The intro |
-| `glassrain.js` | Drops and runs on the pane |
+| `wetglass-sim.js` | Simulated drops, trails and refraction on the pane by default |
+| `glassrain.js` | Analytic drops and runs for comparison with `?pane=analytic` |
 | `water.js` | The lake surface |
 | `bokeh.js` | The fogged pane's bokeh |
 
@@ -99,7 +106,9 @@ QA: `?still` holds our train; `&oppat=-60` parks the oncoming train beside the w
 
 ## Sound
 
-To write.
+The automatic pass-by and station cues omit the horn. The recording is available in the Dev mixer for manual playback.
+
+`?cabin` blends a stereo passenger recording with the running noise from 6 to 22 m/s. Below that range the original mix carries the ride. The stereo loop holds its pitch. Use `?cabin&dev` to solo or adjust Cabin stereo. Omit `cabin` to hear the original mix.
 
 ## Quality and performance
 

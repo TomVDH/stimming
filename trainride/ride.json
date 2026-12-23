@@ -2,6 +2,7 @@
   "names": { "Zürich Hauptbahnhof": "Zürich HB" },
   "terminus": "Zürich HB",
   "end": "Murg",
+  "views": [["Lake Zürich", 14723], ["Ferry crossing", 16373], ["Linth plain", 48223], ["Walensee", 66523]],
   "start": 2380,
   "major": ["Zürich Enge", "Thalwil", "Horgen", "Wädenswil", "Richterswil", "Pfäffikon SZ", "Lachen SZ", "Ziegelbrücke"],
   "halts": ["Au ZH", "Bäch SZ", "Freienbach SBB", "Altendorf", "Siebnen-Wangen", "Schübelbach-Buttikon", "Reichenburg", "Bilten", "Weesen", "Mühlehorn", "Murg"],

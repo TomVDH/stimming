@@ -35,7 +35,8 @@ The chain runs: `state`, `setup`, `route/load`, then the outside, the line, the 
 | `loop.ts` | The frame loop and sleep |
 | `input.ts` | Pointer and touch: lean, look, pinch |
 | `bar.ts` | The bar and its settings, weather drift, keys |
-| `lineui.ts` | The Route strip |
+| `lineui.ts` | The Route strip, schematic and scenic bookmarks from `ride.json` |
+| `cabin/table.ts`, `cabin/tableArt.ts` | The hinged table, coffee, ticket and reading light. Bakes the surface maps on first open. Draws into the cabin target before bloom and grade. |
 | `dev.ts` | `?dev` rows |
 | `sheet.ts` | `?sheet`: the object sheet. It draws each recurring object alone, from the ride's own meshes and shaders, on a turntable; `main.ts` starts it in place of the ride |
 | `main.ts` | The first compile and the start |

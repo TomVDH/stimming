@@ -7,6 +7,7 @@ import { S } from './ride/ride.ts';
 import { bR, bS, bT, bloom, composer, grade } from './post/chain.ts';
 import { watchdog } from './view/size.ts';
 import { hush, kit, voice } from './sound/sound.ts';
+import { updateTable } from './cabin/table.ts';
 
 /* ---------- loop ---------- */
 // Full rate in an event, 30 fps while drifting, then sleep.
@@ -31,6 +32,7 @@ function look() {
   u.uCon.value = lerp(1, 1.1, d);
 }
 export function draw() {
+  updateTable();
   look();
   S.before(renderer);
   composer.render();

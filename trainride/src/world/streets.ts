@@ -1,6 +1,7 @@
 // Load order: life/life runs first.
 import '../life/life.ts';
 import * as THREE from 'three';
+import { TOY, qs } from '../setup.ts';
 import { ROUTE } from '../route/load.ts';
 import { NOISE, TILE, f8, liveryAt, out, sstep, townAt } from './base.ts';
 import { LAND, OUTU } from './land.ts';
@@ -159,13 +160,19 @@ if (ROUTE.rd) {
 // Each car rides one run in its lane; a lane's cars share one pace, so none drives through another.
 if (ROADS.length) {
   const pts: number[] = [], A: number[] = [], B: number[] = [];
+  const runs: {lo: number; hi: number; first: number; end: number}[] = [];
   let cs = 4711;
   const rr = () => (cs = (cs * 16807) % 2147483647) / 2147483647;
   // By class: metres between cars in one direction, and their speed in m/s.
   const GAP = [90, 130, 170, 230, 380], VEL = [28, 16, 14, 13, 11];
   for (const { k, pts: q } of ROADS) {
     const start = pts.length / 4, n = q.length, len = (n - 1) * 12;
-    for (const [x, z, lw] of q) pts.push(x, z, lw, 0);
+    const first = A.length / 4;
+    let lo = Infinity, hi = -Infinity;
+    for (const [x, z, lw] of q) {
+      pts.push(x, z, lw, 0);
+      lo = Math.min(lo,x); hi = Math.max(hi,x);
+    }
     // A motorway carriageway runs one way in two lanes; the left lane is the faster.
     // lane is the side: 1 right of the middle line, -1 left.
     for (const [dir, lane] of k === 0 ? [[1, 1], [1, -1]] : [[1, 1], [-1, 1]]) {
@@ -174,6 +181,7 @@ if (ROADS.length) {
       // Each car gets its own slot along the run, so the spacing holds.
       for (let c = 0; c < m; c++) { A.push(start, n, v, (c + 0.15 + 0.7 * rr()) / m); B.push(lane, rr()); }
     }
+    if (first < A.length / 4) runs.push({lo, hi, first, end: A.length / 4});
   }
   const TW = 1024, pd = new Float32Array(TW * Math.ceil(pts.length / 4 / TW) * 4);
   pd.set(pts);
@@ -380,6 +388,37 @@ if (ROADS.length) {
   m.renderOrder = 3;
   m.name = 'car';
   out.add(m);
+  // Batch by road, not by moving car. Each run contains all positions its
+  // cars can take. Keep a full cell of overlap beyond the shader's reach.
+  if (TOY === 'trainride' && !qs.has('sheet')) {
+    const compact = (geo: THREE.InstancedBufferGeometry, reach: number) => {
+      const cars = geo.getAttribute('aCar') as THREE.InstancedBufferAttribute;
+      const seeds = geo.getAttribute('aCar2') as THREE.InstancedBufferAttribute;
+      cars.setUsage(THREE.DynamicDrawUsage);
+      seeds.setUsage(THREE.DynamicDrawUsage);
+      return (x: number) => {
+        let count = 0;
+        for (const {lo,hi,first,end} of runs) {
+          const eye = x + TILE * Math.round(((lo+hi)/2-x)/TILE);
+          if (eye < lo-reach-100 || eye > hi+reach+100) continue;
+          for (let i=first;i<end;i++,count++) {
+            cars.setXYZW(count,A[4*i],A[4*i+1],A[4*i+2],A[4*i+3]);
+            seeds.setXY(count,B[2*i],B[2*i+1]);
+          }
+        }
+        geo.instanceCount = count;
+        cars.needsUpdate = seeds.needsUpdate = true;
+      };
+    };
+    const bodies = compact(body.geometry,700), lights = compact(m.geometry,2400);
+    let previous = Infinity;
+    placers.push({ run() {
+      const x = OUTU.uCamX.value;
+      if (Math.abs(x-previous) < 90) return;
+      previous = x;
+      bodies(x); lights(x);
+    } });
+  }
   // Each frame: the six cars nearest the eye lend their beams to the house walls.
   const best: number[][] = [];
   placers.push({
