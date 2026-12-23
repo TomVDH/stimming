@@ -91,7 +91,22 @@ Built 2026-12-23 on his "Build the probes"; he judges it live. It stands between
 Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the storm cuts are fuckign attrocious -- its a slide show of a prope POV getting closer to the planet -- like the voyager jupiter hsots -- with vague blurry photos (LIKE THE INITIAL TELESCPE IMAGES showing a faint storm and it closing its encircled"
 
 - [x] The probes from behind and the four storm pictures are out. One slide show takes their 9 s: twelve still photographs in the telescope pictures' look, each nearer the storm, which shuts in the last six. The line stays.
-- [ ] Tom judges the slide show live.
+- [x] Tom judges the slide show live. Not yet right, 2026-12-23: "theyre moreso sslideshow of the same spot over time not too much zoom difference and the storm disappearing mysteriously -- preferrable continuation from the other telescope shots -- lets do a model for the texts first -- what copy can we insert -- total length can be 1:20s"
+- [ ] Text first: a model of every line over 80 s, below. Tom picks the lines.
+- [ ] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
+
+### Text model, proposed 2026-12-23, waits for his pick
+
+| Shot | Secs | Lines |
+|---|---|---|
+| Three star photographs | 5, 3.5, 3.5 | "A star blinked." / "Then again." / "It never stopped." |
+| Star and dot | 10 | present: "Far longer than we can remember," / "we sought to understand" |
+| Grey planet | 4.5 | present: "where we came from" |
+| Blue planet | 7 | present: "An azure world, said to carry answers in its violet underbelly" |
+| Slide show | 17 | present: "We sent machines first." / new: "Each time, it closed." / 4 s with no text |
+| Far planet, the ship leaves | 10 | new: "Then we sent people." / "The ship did not wait." |
+| Star at the rim | 8 | new: "Three others fall with you.", for "Three went before you. We are still listening." |
+| Storm, open | 11.5 | new: "It opened for you." / present: "You were not asked." |
 
 ## News coverage (open)
 
@@ -102,6 +117,8 @@ Proposed, waits for his pick: no extra cuts and no headlines to read. The presen
 ## One minute, and one way to skip
 
 Tom, 2026-12-23: "intro cannot take more than a minute -- and wil be skippable laways -- but only when pressing he right button -- not just by any interaction".
+
+Later the same day: "total length can be 1:20s".
 
 - [x] Only the Sink button or Space skips. A tap, a scroll, other keys and Depth do not.
 - [x] With the probes the cuts come to 57 s: 54.5 s, plus 9 s, less 6.5 s. Cuts made: the photographs 2 s in all, the star with the dot 2 s, the far planet 1.5 s, the rim 1 s.
