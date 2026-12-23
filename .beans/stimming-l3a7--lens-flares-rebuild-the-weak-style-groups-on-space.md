@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T10:57:55Z
-updated_at: 2026-12-23T11:08:18Z
+updated_at: 2026-12-23T20:26:24Z
 parent: stimming-icuc
 ---
 
@@ -16,7 +16,7 @@ Tom, 2026-12-23: "Start with the star". The star only; each later step waits for
 - [x] Star size follows the light: a dim light draws a short star
 - [x] Uneven rays, with fine fibres between them
 - [ ] Tom looks at the star
-- [ ] Make the gallery pictures again (`fxlab/flareproof.js`): they show the old star
+- [x] Make the gallery pictures again (`fxlab/flareproof.js`)
 - [ ] More ghosts per light, uneven in size, colour and place
 - [ ] Anamorphic streak with a broken, tapered core
 - [ ] Fewer styles: keep the ones that differ in cause
