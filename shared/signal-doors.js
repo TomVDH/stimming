@@ -26,7 +26,8 @@ function glyph(layer, n) {
   for (const p of layer.querySelectorAll('.sg-home .sg-dia path')) p.setAttribute('d', d);
 }
 
-// How to play: one group per subject or device, side by side (Tom, 2026-12-14).
+// How to play: one group per subject or device (Tom, 2026-12-14).
+// signal.css flows the groups into two columns, or one on a narrow sheet.
 function helpGroups(layer) {
   const how = layer.querySelector('.sg-sheet--how .sg-how');
   if (!how || how.dataset.v5g != null) return;
@@ -58,12 +59,6 @@ function helpGroups(layer) {
   const sheet = how.closest('.sg-sheet--how');
   new MutationObserver(() => { if (sheet.dataset.step === '1') sheet.dataset.step = '2'; })
     .observe(sheet, { attributes: true, attributeFilter: ['data-step'] });
-  // A wheel has one axis; here it moves the strip sideways.
-  how.addEventListener('wheel', e => {
-    if (how.scrollWidth <= how.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    how.scrollLeft += e.deltaY;
-    e.preventDefault();
-  }, { passive: false });
 }
 
 // Settings: one column per group, so the sheet is wide and low (Tom, 2026-12-14).
