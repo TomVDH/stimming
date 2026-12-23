@@ -227,9 +227,10 @@ export async function openThree(canvas: HTMLCanvasElement) {
     /** Builds the photographs' pass before their first cut. */
     develop,
     // True: the telescope holds its last frame.
-    held(shot: Scope, w: number, h: number, motion?: FilmCamera) {
+    held(shot: Scope, w: number, h: number, motion?: FilmCamera, photo?: BriefPhoto, ink = 0) {
       const tube = scope ??= makeScope(T, GPU, renderer);
       if (tube.due(shot, w, h)) return false;
+      if (captioned && photo) photos!.type(photo, ink);
       put(motion, show(out => tube.hold(out)));
       return true;
     },

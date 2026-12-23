@@ -17,12 +17,13 @@ const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i
 // The cameras of the three old photographs. 0.4545 passes the photograph's own tone.
 const PLAIN = { fps: 60, gain: 1, colour: 0, regRx: 0, regRy: 0, regBx: 0, regBy: 0, shade: 0, warp: 0, noise: 0, gamma: 0.4545, rangeLo: 0, rangeHi: 1, contrast: 1, lift: 0, ceil: 1, sat: 0, tintR: 1, tintG: 1, tintB: 1,
   grain: 0, grainSize: 1, chroma: 0, halo: 0, water: 0, dust: 0, animate: 1, expo: 0.25 };
+// The star's pulse steps with the grain, once a frame at `fps`.
 const PHOTOS = [
-  { name: 'survey negative', lines: 900, blur: 0.8, grain: 7, grainSize: 1.5, water: 0.12, dust: 0.45, ceil: 0.9, tintR: 0.93, tintG: 0.97 },
-  { name: 'print', lines: 760, blur: 1, grain: 20, grainSize: 1.6, contrast: 1.1, tintG: 0.97, tintB: 0.9 },
-  { name: 'digital', lines: 150, square: 1, noise: 13, bits: 6, tintR: 0.9, tintG: 0.98 },
+  { name: 'survey negative', fps: 6, lines: 900, blur: 0.8, grain: 7, grainSize: 1.5, water: 0.12, dust: 0.45, ceil: 0.9, tintR: 0.93, tintG: 0.97 },
+  { name: 'print', fps: 8, lines: 760, blur: 1, grain: 20, grainSize: 1.6, contrast: 1.1, tintG: 0.97, tintB: 0.9 },
+  { name: 'digital', fps: 4, lines: 150, square: 1, noise: 13, bits: 6, tintR: 0.9, tintG: 0.98 },
 ];
-const SHOWN = ['lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
+const SHOWN = ['fps', 'lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
 const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));
 const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) });
 

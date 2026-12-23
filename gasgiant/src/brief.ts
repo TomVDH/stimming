@@ -60,8 +60,8 @@ interface Cut {
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
   // The planet, very far off and going away.
-  { id: 'far', on: 'planet', secs: 10, year: 2157, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
-    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.24 } },
+  { id: 'far', on: 'planet', secs: 10, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
+    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.052 }, to: { zoom: 0.036 } },
   // The star on old photographs. The planet pulls it to one side and back.
   { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -78,7 +78,7 @@ export const CUTS: Cut[] = [
   { id: 'azure', on: 'planet', secs: 7.5, year: 2063, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
     from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
   // The same spot over the years, in the blue telescope's filter. The great storm goes.
-  { id: 'voyage', on: 'storm', secs: 14, year: 2063, until: 2140, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
+  { id: 'voyage', on: 'storm', secs: 14, year: 2063, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
       [2900, 0], [2860, 0], [2820, 0], [2780, 0.15], [2740, 0.35], [2700, 0.55], [2660, 0.75], [2620, 0.95], [2580, 1.25], [2540, 1.55], [2500, 1.8], [2460, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
   // The sun stands in the planet's place, and the rim takes it.

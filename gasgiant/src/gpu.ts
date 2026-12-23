@@ -176,8 +176,8 @@ class DiveGPU {
       draw('comp', to, view, { ...this.images, uClouds: clouds.texture, uCover: depth.textures[1] });
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut }, this.images);
     if (f.globeOnly) {
-      if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera)) return;
       const photo = f.brief?.photo, ink = f.flare?.[4] ?? 0;
+      if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera, photo, ink)) return;
       // An old photograph needs no planet.
       if (photo) return this.host.print(photo, ink, !!f.still, camera);
       comp(t.scene, m, t.prev);

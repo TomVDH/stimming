@@ -75,6 +75,8 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
       renderer.setRenderTarget(out);
       quad.render(renderer);
     },
+    /** Types the letters on between two exposures. */
+    type({ words: said, year }: BriefPhoto, bright: number) { letters.set(said, year, bright, U.asp.value); },
     /** Draws the letters over a finished picture. */
     caption(out: RenderTarget | null) {
       renderer.setRenderTarget(out);

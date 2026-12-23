@@ -18,7 +18,7 @@ const SANS = '"B612"', SLAB = '"Iosevka Term Slab"';
 export const WORDS: Words[] = [
   { cut: 'far', from: 0, lines: ['The ship leaves its cargo', 'and turns for home.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'far', from: 5.8, lines: ['The cargo is asleep.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'survey', from: 0, lines: ['Two hundred years ago,', 'we found something.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'print', from: 0, lines: ['A star kept wobbling.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'chip', from: 0, lines: ['Worlds dim their star.', 'This one made it brighter.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'dot', from: 0, lines: ['A signal came with the light.', 'We thought it was the star.'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.5], slim: [-0.8, -0.6] },

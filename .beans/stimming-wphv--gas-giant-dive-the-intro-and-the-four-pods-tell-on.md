@@ -71,6 +71,7 @@ About 54 s, from 43.5 s. The score follows the cuts, so it needs new timing.
 
 Tom, 2026-12-23: "the ship goes in the year 2157 -- hundrs of years means maybe 1950s 1960s at first".
 Read as: the first photo is from the 1950s or 1960s, and the ship shot is in 2157.
+Later, 2026-12-23: "ok this space mission is set in 2456 -- otherwise aeons or centuries doesnt make sense". So the first line says five hundred years, and the slide show runs to 2437.
 
 ## Keep every present shot
 
@@ -95,6 +96,11 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] Text first: a model of every line over 80 s, below. Tom picks the lines. "End on the truth" (2026-12-23), so "You were not asked." is out.
 - [x] The lines, the years and the new lengths are in the toy. The far planet opens it, farther off, without the ship.
 - [ ] Tom judges the text and the years live.
+- [x] The first planet much farther away, "we can almost not quite distinguish its rings" (2026-12-23).
+- [x] The dot beside the 2031 star, bigger and brighter: "the white dot is msising". Then: "i love toe 2031 photo -- absolutely phantastic". Keep it.
+- [x] Every shot on film stock with grain that shows at 30 fps.
+- [x] The star's pulse steps with the grain in the old photographs: "too smooth".
+- [ ] The opening synth: "slower -- lower -- bellower".
 - [x] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
 - [ ] Tom judges the new slide show live.
 - [ ] The ship on the first shot.
@@ -105,14 +111,14 @@ Tom, on the first version: "We can do alittle more text -- and we'll start with 
 
 | Shot | Year | Secs | Lines |
 |---|---|---|---|
-| The ship leaves, the planet very far away | 2157 | 10 | "The ship leaves its cargo and turns for home." / "The cargo is asleep." |
-| Star, plate | 1957 | 6 | "Two hundred years ago, we found something." |
+| The ship leaves, the planet very far away | 2456 | 10 | "The ship leaves its cargo and turns for home." / "The cargo is asleep." |
+| Star, plate | 1957 | 6 | "Five hundred years ago, we found something." |
 | Star, print | 1979 | 5 | "A star kept wobbling." |
 | Star, digital | 1996 | 6.5 | "Worlds dim their star." / "This one made it brighter." |
 | Star and dot | 2031 | 10 | "A signal came with the light." / "We thought it was the star." / "It was the planet." |
 | Grey planet | 2048 | 5 | "We sent probes after probes." |
 | Blue planet | 2063 | 7.5 | "We found an azure eye, and under it a violent, violet underbelly." |
-| Slide show | 2063 to 2140 | 14 | "But the eye would close." / "Years and years. Probes and probes. Aeons." |
+| Slide show | 2063 to 2437 | 14 | "But the eye would close." / "Years and years. Probes and probes. Aeons." |
 | Star at the rim | none | 6 | "And now we have made it." |
 | Storm, open | none | 10 | "The eye beckons, and we will answer." / "We will scry for the truth." |
 

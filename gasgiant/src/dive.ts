@@ -83,6 +83,15 @@ let exposureTime = 0;
 let cut = -1;
 // The player's Look. The briefing plays in Film with either one.
 let filmPicked = false;
+// The briefing's film stock: 500T on Super 16, with a small gate weave and flicker.
+const REEL = { body: 1, stock: 2, gauge: 1, weave: 0.8, flicker: 0.03 };
+let stock: FilmGl['medium'] | null = null;
+function setReel(on: boolean) {
+  if (!film || on === !!stock) return;
+  const own = stock ?? { ...film.medium };
+  film.setMedium(on ? REEL : own);
+  stock = on ? own : null;
+}
 function setFilm(on: boolean) {
   if (!film || film.on === on) return;
   film.set(on ? film.look : null);
@@ -1395,6 +1404,7 @@ function render(dt: number) {
   if (cut !== (cut = shot?.cut ?? -1)) { film?.reset(); clearBands(B); bandFlash.fill(0); }
   // The first frame builds Film's and the telescope's passes, so no cut stalls.
   setFilm(filmPicked || cut >= 0 || (globeOnly && !scoped));
+  setReel(cut >= 0);
   if (globeOnly && !scoped) f.scope = scope.shots[0];
   else if (shot?.scope != null) f.scope = scope.shots[shot.scope];
   scoped ||= globeOnly;
