@@ -122,6 +122,15 @@ test('each group of a Dev-style card resets to neutral', () => {
   }
 });
 
+test('a card keeps the choice names it writes', () => {
+  // fromFront() writes names, so a card's own names stand after it.
+  for (const block of read('fxlab/cards.js').split(/^  (?=\w+: )/m)) {
+    const own = block.search(/^    names: /m), front = block.search(/\.\.\.fromFront\(/);
+    if (own >= 0 && front >= 0) assert.ok(own > front, `${block.slice(0, block.indexOf(':'))}: names stand before fromFront()`);
+  }
+  for (const [id, c] of cards) if (c.pinned) assert.ok(c.names?.[c.pinned.k]?.length, `${id}: the pinned pick ${c.pinned.k} has no names`);
+});
+
 test('figures, modes and named knobs point at the card\u2019s own knobs, and every figure draws', () => {
   for (const [id, c] of cards) {
     const keys = new Set(c.knobs.map(k => k[0]));
