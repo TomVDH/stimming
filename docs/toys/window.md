@@ -63,7 +63,7 @@ Bar: v3, the Signal bar, over Bar v2 (`window/index.html`, `signal: true`). Writ
 | Settings, Outside | `Clouds` (Clear, Broken, Overcast); `Rain` (Off, Light, Heavy; a storm also brings rain); `Towns` (Few, Some, Many); `Aurora` |
 | Settings, Cabin | `Seat` (Wing left, Wing right, Aft left, Aft right) |
 | Settings, Sights | `Falling` (Meteor, Fireball, Impact); `Flying` (Rocket, Jet). A pick starts the sight; it stores nothing. The rocket burns for 75 s; then its engine cuts off, a dim point coasts on, the bell thins away, and the trail fades over 150 s. |
-| Settings, Performance (Film trial) | `Look` (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the head's turn; stored as `stimming.window.look`); Quality. The toy has no Reset. |
+| Settings, Performance (Film trial) | `Look` (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the head's turn; stored as `stimming.window.look`); Quality (Low, Standard, High). The toy has no Reset. |
 | Key strip (Bar v2) | drag look around; scroll lean to the glass; click flash a storm; arrows fly the plane |
 <!-- /gen:bar -->
 
@@ -104,7 +104,15 @@ To write.
 
 ## Quality and performance
 
-To write.
+Three steps (Tom, 2026-12-23: "lets also add three step quality settngs here"). The numbers are in `TIERS` in `window/src/main.ts`.
+
+| Step | Canvas | Outside view | Cloud, storm tower and fog steps | Wing edges |
+|---|---|---|---|---|
+| Low | Pixel ratio 1, under 0.9 MP | 0.75 of the canvas | 14, 28, 10 | 2x MSAA |
+| Standard | Pixel ratio up to 2, under 1.6 MP | 0.67 | 20, 40, 16 | 4x MSAA |
+| High | The screen's own ratio, up to 3 | 0.75 | 26, 64, 16 | 4x MSAA |
+
+Low is this toy's own step, stored as `stimming.window.quality`. Standard and High set the site-wide Quality. A site change does not move a toy on Low. The toy never changes the step by itself.
 
 ## State and storage
 
