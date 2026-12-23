@@ -5,6 +5,7 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
 import { SHOTS } from './shots.ts';
 import { createView } from './view.ts';
+import { createOpening, type Opening } from './opening.ts';
 import { createStreet } from './scene/street.ts';
 import { passingLights } from './scene/traffic.ts';
 import { loadBrick } from './scene/brick.ts';
@@ -29,7 +30,7 @@ import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 // Keep the passing car off the street for now.
 const TRAFFIC = false;
 
-if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
+const introDone = document.querySelector('.intro') ? playIntro({ ready: pageReady(9000) }) : Promise.resolve();
 mark('build');
 const bar = createBar();
 const sound = streetSound(document.getElementById('stage')!);
@@ -44,7 +45,7 @@ try {
   shop.posters(readPosters(bar));
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
-  let rooms: Rooms | null = null;
+  let rooms: Rooms | null = null, opening: Opening | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
   const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
   const sky = createSky(view.scene), fog = createFog(view, sky, car);
@@ -73,6 +74,8 @@ try {
   H.look = film => view.filming(film);
   H.wake = () => view.wake();
   H.view = id => {
+    // A change of view ends the opening.
+    opening?.skip();
     shot = shotOf(id);
     shovel.hide();
     view.cut(shot);
@@ -141,6 +144,30 @@ try {
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   view.start();
+  // The opening ends on the first view, whatever view the last visit left.
+  const stageEl = document.getElementById('stage')!, home = SHOTS[0];
+  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip') }, still, () => {
+    if (shot !== home) pick(home.id);
+    view.wake();
+  });
+  // The opening keeps real time: slow frames do not stretch it.
+  let clock = 0;
+  view.onFrame(() => {
+    const now = performance.now();
+    if (clock) opening!.step(Math.min(1.5, (now - clock) / 1000));
+    clock = now;
+  });
+  // A click or a key skips it. The click does not reach the shovel.
+  for (const type of ['pointerdown', 'pointermove', 'wheel'] as const) stageEl.addEventListener(type, e => {
+    if (!opening!.on) return;
+    e.stopPropagation();
+    if (type === 'wheel') e.preventDefault();
+    if (type !== 'pointermove') opening!.skip();
+  }, { capture: true, passive: false });
+  addEventListener('keydown', e => {
+    if (opening!.on && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift'].includes(e.key)) opening!.skip();
+  }, { capture: true });
+  void Promise.resolve(introDone).then(() => opening!.play());
   // The flat stays dark until its rooms are here.
   createRooms(view.renderer, street.panes, still).then(r => { rooms = r; view.wake(); }, err => console.error(err));
 } catch (err) {

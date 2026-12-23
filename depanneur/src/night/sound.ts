@@ -165,7 +165,7 @@ export function streetSound(stage: HTMLElement) {
         breeze();
         if (!bell || !doorCrossed(before, hour)) return;
         const ring = source(bell), level = ac.createGain();
-        level.gain.value = .01;
+        level.gain.value = .003;
         ring.connect(level).connect(out);
         ring.start();
       },

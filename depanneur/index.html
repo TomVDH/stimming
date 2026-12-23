@@ -13,6 +13,23 @@
 /* Dépanneur: a Montréal corner store at night, in the snow. */
 :root { --stage: oklch(0.13 0.02 280); }
 .stage--depanneur canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+/* The opening's name: Sonder's type, flash and fade. It stands in the sky, over the roof. */
+.stage--depanneur { container-type: inline-size; }
+.word {
+  position: absolute; left: 8%; top: 15%; z-index: 2; margin: 0; pointer-events: none; transform: translateY(-50%);
+  color: #fff; font: 700 clamp(26px, 6cqw, 110px)/1 var(--slab, ui-monospace, monospace); letter-spacing: -0.02em;
+  opacity: 0; transition: opacity 2.4s ease;
+}
+.word.on { opacity: 0.95; animation: word-flash 3.2s ease-out; }
+@keyframes word-flash {
+  0% { text-shadow: 0 0 0 transparent; }
+  35% { text-shadow: 0 0 0.12em oklch(0.96 0.05 80 / 0.9), 0 0 0.7em oklch(0.88 0.1 75 / 0.6); }
+  100% { text-shadow: 0 0 0.3em transparent, 0 0 1em transparent; }
+}
+/* The opening rises out of black and goes back to it once, before the shop. */
+.dip { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0; transition: opacity 1.5s cubic-bezier(0.65, 0, 0.35, 1); }
+.dip.on { opacity: 1; transition-duration: 0.12s; }
+@media (prefers-reduced-motion: reduce) { .word { transition: none; } .word.on { animation: none; } }
 </style>
 </head>
 <body>
@@ -24,6 +41,8 @@
   <main>
     <div class="stage stage--depanneur" id="stage" tabindex="0" role="application" aria-label="Snowy street. Tap to scoop. Drag or use arrows to shovel. Flick to throw. Drag the shop to pan. Scroll or pinch to zoom.">
       <canvas id="view"></canvas>
+      <div class="dip" aria-hidden="true"></div>
+      <p class="word" aria-hidden="true">Dépanneur</p>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGPU or WebGL 2 with float targets.</p>
     </div>
   </main>

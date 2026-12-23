@@ -1,0 +1,24 @@
+---
+# stimming-0soj
+title: 'Dépanneur: an opening of tight cuts, a pan to the shop and the title'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-23T01:16:57Z
+updated_at: 2026-12-23T01:22:42Z
+parent: stimming-sayr
+---
+
+Tom, 2026-12-22: 'perhaps we would like a nice little intro cut as well -- tight cuts -- villeneuvian -- perhaps building roofs -- the cat in the window -- the street light -- and then a pan to the store -- title Depanneur'. Tom picked: every load, skippable; build this first, then the camera button and the article card.
+
+- [x] Three cuts: roofs, the cat's window, the street lamp
+- [x] A pan to the shop that ends on Crossing
+- [x] The title
+- [x] Any click or key skips; reduced motion shows the title only
+- [ ] Tom judges the cuts
+
+Tom, 2026-12-22, after the first cut: 'FOLLOW SAME STYLE OF INTRO TEXT AS SONDER', 'the cuts dont feel hefty or weighty enough', 'we are also inspired by anime cuts -- static -- slow moving -- ambient and establishing'.
+
+- [x] The name takes Sonder's type, flash and fade (Iosevka Term Slab 700)
+- [x] Still frames, longer holds, out of black, a beat of black, a 9 s pan
+- [ ] A Montreal skyline behind the roofs: Mont Royal and downtown, as a paper cutout

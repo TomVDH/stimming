@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:45:38Z
-updated_at: 2026-12-23T00:56:50Z
+updated_at: 2026-12-23T01:23:55Z
 parent: stimming-sayr
 ---
 
@@ -24,3 +24,5 @@ Tom, 2026-12-22: 'film mode on by defaut -- allow us to scoop snow wherever -- d
 
 - [x] The wind carries the café (Tom, 2026-12-22): its level, tone and place follow the gusts
 - [ ] Tom judges the carried café
+
+- [x] The chime again quieter (Tom, 2026-12-22): gain 0.01 to 0.003

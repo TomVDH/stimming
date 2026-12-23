@@ -37,6 +37,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. A pan lifts the eye to 6 m at most, below the roof line (Tom, 2026-12-22: "do not allow to bring the camera too high"); Roof stays at its own height. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
 - The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
 - View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
+- After the shared intro, an opening plays on every load (Tom, 2026-12-22: "tight cuts -- villeneuvian"): the roof, the cat in the window, the street lamp, a beat of black, then a slow pan to the shop and the name. The name has Sonder's type, flash and fade: Iosevka Term Slab 700 (Tom, 2026-12-22: "follow same style of intro text as sonder"). The frames are still, as in anime (Tom: "static -- slow moving -- ambient and establishing"); only the roof slides, 0.6 m up. The opening lasts about 24 seconds and ends on Crossing, whatever view the last visit left. A click, a key or the wheel skips it. Reduced motion shows only the name.
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Film (Tom, 2026-12-22).
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Customers come from either sidewalk or across either street. Some go straight to the till. Others browse the front shelves, middle aisle or cooler. They head home or continue along another street. Visits run back to back from 22:30 to 23:00. The clerk stays until the last row goes dark. Passers-by still round the corner and cross the street after closing. Scrubbing the clock replays the same visits without stamping new footprints.
@@ -76,6 +77,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/light.ts` | The light levels, the lamp and tube colours, the panes, and the shop's beams with the shadow of their bars and posters |
 | `src/fog.ts` | The rushing fog's light (city, street lamps, shop beams), its path round the corner, and the shop, which it stays out of |
 | `src/shots.ts` | The seven views: place, aim, lens, and how far each leans |
+| `src/opening.ts` | The opening: its cuts, the black, the pan, the name and the skip |
 | `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
@@ -143,7 +145,7 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 ## Sound
 
-Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts, softly; each pass rises while the last one fades, so the wind never stops (Tom, 2026-12-22: "softer sound, less interrupted"). A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Stretches of jazz and café talk, 34 to 50 seconds long, drift in from down the street. The wind carries them: a gust brings the café nearer and clearer, a lull dulls it and takes it away, and it wanders a little across the street (Tom, 2026-12-22). Customers ring a very faint door chime as they enter and leave (Tom, 2026-12-22: "very faint and quiet"). Moving the time slider skips the chime.
+Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts, softly; each pass rises while the last one fades, so the wind never stops (Tom, 2026-12-22: "softer sound, less interrupted"). A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Stretches of jazz and café talk, 34 to 50 seconds long, drift in from down the street. The wind carries them: a gust brings the café nearer and clearer, a lull dulls it and takes it away, and it wanders a little across the street (Tom, 2026-12-22). Customers ring a door chime at the edge of hearing as they enter and leave: its gain is 0.003 (Tom, 2026-12-22: "super quiet"). Moving the time slider skips the chime.
 
 The passing car is off. The street schedules no trips and creates no headlights, fog cones or red reflections.
 
@@ -187,7 +189,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 
 `tests/depanneur-posters.test.mjs`: both sets fill the seven slots. Each print fits tall and wide glass without distortion. Clear removes the print from the light mask.
 
-`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates, bags and paper box. A throw clears a deep bank. The tests also cover slopes, tyre tracks, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
+`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates, bags and paper box. A throw clears a deep bank. The tests also cover slopes, tyre tracks, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-opening.test.mjs` checks the opening's cuts, its end and its skip. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
 
 `tests/depanneur-flat.test.mjs`: 5 tests. Each window looks into one room, fits its wall and has its cover; the rooms do not overlap; the shared rows hold the module's defaults.
 
