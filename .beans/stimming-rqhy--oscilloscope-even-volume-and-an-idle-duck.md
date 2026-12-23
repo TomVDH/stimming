@@ -1,11 +1,11 @@
 ---
 # stimming-rqhy
 title: 'Oscilloscope: even volume, and an idle duck'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T06:45:06Z
-updated_at: 2026-12-23T21:26:31Z
+updated_at: 2026-12-23T21:28:58Z
 parent: stimming-hwu3
 blocked_by:
     - stimming-serc
@@ -29,7 +29,7 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 - [x] Knot, Pen and songs play at one level
 - [x] The master goes down to 5% after 5 s with no input, but not in a song
 - [x] Input fades it back slowly
-- [ ] Tom listens
+- [x] Tom listens (2026-12-23: "Sounds right")
 
 ## Notes
 
@@ -44,3 +44,7 @@ Measured at the output, in dB RMS, on 2026-12-23.
 - `LOUD_RMS` in `scope/src/tape/tape.ts` sets the one level.
 - `scope/src/sound/duck.ts` holds the idle duck: 5 s, 5%, about 3 s down, about 2 s up.
 - Toccata stays quieter than the other songs: it has long quiet parts.
+
+## Summary of Changes
+
+Knots and drawings play at the songs' level. With no input for 5 s the sound sinks to 5%; input brings it back. A song never ducks.
