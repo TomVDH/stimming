@@ -97,6 +97,7 @@ Local copies of shared code: none.
 | `src/view.ts` | 60 | Camera, its turn, and canvas size |
 | `src/input.ts` | 57 | Drag and keys |
 | `src/dims.ts` | 104 | Every size (pure) |
+| `src/traffic.ts` | 143 | Road traffic: lanes, lights and followers (pure). The scene does not use it yet |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 139 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/build.ts` | 177 | The block, level by level |

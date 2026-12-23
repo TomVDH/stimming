@@ -14,6 +14,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
+| `traffic.ts` | Road traffic: lanes, lights and followers (pure). The scene does not use it yet |
 | `scene/traffic.ts` | The grey vehicles: size and place |
 | `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |
