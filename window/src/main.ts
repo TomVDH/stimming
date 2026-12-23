@@ -895,11 +895,11 @@ function moveHead(dx: number, dy: number, dz: number) {
 // A test hook: ?peer=x,y,z leans the head at the start, for screenshots.
 if (qs.has('peer')) { moveHead(...(qs.get('peer')!.split(',').map(v => +v || 0) as Vec3)); head.x = head.tx; head.y = head.ty; head.z = head.tz; }
 /* ---------- St Elmo's fire and strikes ---------- */
-// Deep in a storm cloud a violet corona creeps over the leading edges and tips.
+// Deep in a storm cloud violet streamers burn on sharp points.
 // It is rare: one deep bank in five, after sunset.
 // A strike on the plane flares it for about 2 s.
-// ?elmo holds the odds at 1, for a look.
-const ELMO_ODDS = qs.has('elmo') ? 1 : 0.2;
+// ?elmo keeps it lit in any deep fog, for a look.
+const ELMO_ODDS = 0.2, elmoHeld = qs.has('elmo');
 const elmo = { level: 0, surge: 0, bank: null as FogEp | null, from: 0, until: 0 };
 function stepElmo(dt: number) {
   const field = reduce ? 0 : smooth(0.55, 0.95, opts.storm) * smooth(0.15, 0.6, fog.level);
@@ -912,7 +912,7 @@ function stepElmo(dt: number) {
     }
   }
   // The corona swells and ebbs on its own slow beat.
-  const on = t > elmo.from && t < elmo.until ? field : 0;
+  const on = elmoHeld || (t > elmo.from && t < elmo.until) ? field : 0;
   elmo.level += (on * (0.6 + 0.4 * Math.sin(t * 1.3) * Math.sin(t * 0.37)) - elmo.level) * Math.min(1, dt);
   elmo.surge *= Math.exp(-dt / 0.9);
   // Now and then a strike finds the plane in the thick of it.
