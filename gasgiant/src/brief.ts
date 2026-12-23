@@ -2,9 +2,15 @@
 
 import { R, STORM, type Vec3 } from './world.js';
 
-// The pod's own display speaks. The fourth mark is this pod.
+// A flat panel in the pod. It states facts and leaves the rest unsaid.
 const MARKS = ['I', 'II', 'III', 'IV'];
-const LINES = ['The sentence is descent.', 'Find the substance.', 'Speak until the signal dies.', 'No return is provided.'];
+const ROWS: [string, string][] = [
+  ['Occupant', 'One'],
+  ['Hatch', 'Sealed, outer side'],
+  ['Ascent stage', 'Not fitted'],
+  ['Objective', 'The substance'],
+  ['Signal', 'Until loss'],
+];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => {
   const node = document.createElement(tag);
@@ -38,13 +44,13 @@ export const BRIEF_PX = 512;
 export function makeBrief(stage: HTMLElement) {
   const root = el('aside', 'gg-brief');
   root.setAttribute('aria-label', 'Descent order');
+  const head = el('header', 'gg-brief-head');
+  head.append(el('span', '', 'Descent 4 of 4'), el('span', 'gg-brief-lamp'));
   const marks = el('ol', 'gg-brief-marks');
   MARKS.forEach((mark, i) => marks.append(el('li', i === 3 ? 'is-own' : '', mark)));
-  const lines = el('div', 'gg-brief-lines');
-  for (const line of LINES) lines.append(el('p', '', line));
-  const text = el('div', 'gg-brief-text');
-  text.append(el('p', 'gg-brief-order', 'Descent order 4 / 4'), el('h2', 'gg-brief-name', 'Scryer 4'), marks, lines);
-  root.append(text);
+  const rows = el('dl', 'gg-brief-rows');
+  for (const [label, value] of ROWS) rows.append(el('dt', '', label), el('dd', '', value));
+  root.append(head, el('h2', 'gg-brief-name', 'Scryer IV'), marks, rows);
   // The images stay out of the layout until a camera fills them.
   const shots = el('div', 'gg-brief-shots');
   shots.hidden = true;
@@ -53,22 +59,25 @@ export function makeBrief(stage: HTMLElement) {
     const canvas = el('canvas', '');
     canvas.width = canvas.height = BRIEF_PX;
     const caption = el('figcaption', '');
+    const camera = el('span', ''), filter = el('span', '');
+    caption.append(camera, filter);
     figure.append(canvas, caption);
     shots.append(figure);
-    return { canvas, caption };
+    return { canvas, camera, filter };
   });
   root.append(shots);
   stage.append(root);
   let shown = false;
   return {
     root,
-    paint(slot: number, pixels: Uint8Array, caption: string) {
-      const { canvas, caption: line } = frames[slot];
+    paint(slot: number, pixels: Uint8Array, cameraName: string, filterName: string) {
+      const { canvas, camera, filter } = frames[slot];
       const image = new ImageData(BRIEF_PX, BRIEF_PX);
       image.data.set(pixels.subarray(0, image.data.length));
       canvas.getContext('2d')?.putImageData(image, 0, 0);
-      canvas.setAttribute('aria-label', caption);
-      line.textContent = caption;
+      canvas.setAttribute('aria-label', `Plate ${slot + 1}: ${cameraName}, ${filterName}`);
+      camera.textContent = `0${slot + 1} ${cameraName}`;
+      filter.textContent = filterName;
       shots.hidden = false;
     },
     // The class change costs nothing while the state holds.

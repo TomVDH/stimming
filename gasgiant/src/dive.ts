@@ -1008,7 +1008,7 @@ function shootBrief(march: Values, final: Values) {
     // No hull, no companions, no title light: the planet alone.
     const view = { ...march, ...at, uGlobe: 1, uProbe: [0, 0, 0], uPilots: new Float32Array(12) };
     host.still(slot, view, { ...final, uLight: 1, uSeed: 0, uAsp: 1 }, probeUniforms(look, probeFlat(look)), bandUniforms(band, bandFlat(band)))
-      .then(pixels => { if (key === briefShot) brief.paint(slot, pixels, `Plate ${slot + 1} · ${look.name} · ${band.name}`); })
+      .then(pixels => { if (key === briefShot) brief.paint(slot, pixels, look.name, band.name); })
       .catch(err => console.error(err));
   });
 }
