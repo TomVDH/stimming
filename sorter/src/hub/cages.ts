@@ -217,6 +217,17 @@ function copiesOf(geo: BufferGeometry, mat: MeshStandardMaterial, kind: keyof ty
   return mesh;
 }
 
+// Each stocked box's place in its list of roles.
+const places = new Map<string, { of: { role: InstancedBufferAttribute | null }, i: number }>();
+/** Takes box j out of one cage body's stock, or puts it back. */
+export function showStock(station: number, j: number, body: number, on: boolean) {
+  const { of, i } = places.get(`${station},${j},${body}`)!, a = of.role!;
+  // A box that never lands never shows.
+  a.setY(i, on ? stockAt(STATIONS[station], j) : 1e9);
+  a.addUpdateRange(i * 4, 4);
+  a.needsUpdate = true;
+}
+
 // A still cage takes the same steel, with no path.
 export const still = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.6 });
 
@@ -236,18 +247,20 @@ export function buildCages(scene: Scene) {
   scene.add(cages, tugs, cards);
   // The stock: each box takes over from its parcel at the chute's foot.
   for (const bag of [false, true]) {
-    const slot: number[] = [], tag: number[] = [];
+    const slot: number[] = [], tag: number[] = [], of = { role: null as InstancedBufferAttribute | null };
     const stock = copiesOf(bag ? bagShape() : cartonShape(), new MeshStandardMaterial({ map: bag ? null : mats.card.map }), 'stock', (st, role) => {
-      for (const s of STATIONS) pile(s).forEach((at, j) => {
+      STATIONS.forEach((s, n) => pile(s).forEach((at, j) => {
         if (at.kind < CARTONS === bag) return;
         for (let b = 0; b < 2; b++) {
           station(s, st);
+          places.set(`${n},${j},${b}`, { of, i: role.length / 4 });
           role.push(b, stockAt(s, j), 0, 0);
           slot.push(at.x, at.y, at.z);
           tag.push(...boxTag(ROUTES[s.l][s.k], at.kind, at.seed));
         }
-      });
+      }));
     }, { aSlot: { size: 3, list: slot }, aBox: { size: 2, list: tag } });
+    of.role = stock.geometry.getAttribute('aRole') as InstancedBufferAttribute;
     boxSkin(stock.material, bag);
     scene.add(stock);
   }

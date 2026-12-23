@@ -114,8 +114,7 @@ test('a request brings the next fall at once', () => {
 test('the fall takes over the cuts, then the next cut follows', async () => {
   const { PerspectiveCamera } = await import('three');
   const { SHOTS, cut, frame, pickCut } = await import('../sorter/src/hub/cuts.ts');
-  const camera = new PerspectiveCamera(54, 1.6, 1, 1700), last = SHOTS.length - 1, seen = [];
-  assert.equal(SHOTS[last].id, 'fall');
+  const camera = new PerspectiveCamera(54, 1.6, 1, 1700), last = SHOTS.findIndex(s => s.id === 'fall'), seen = [];
   resetFall(() => {});
   pickCut('wide'); pickCut('auto');
   let belt = 4000;

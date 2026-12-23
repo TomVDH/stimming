@@ -3,7 +3,8 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import { BUS, stationZ } from './flow.ts';
 
 type V = [number, number, number];
-export interface Shot { id: string, name: string, eye: V, look: V, drift: V, lens: number, fit: number }
+// The area is the floor that the hub's shadow map covers: x from and to, then z.
+export interface Shot { id: string, name: string, eye: V, look: V, drift: V, lens: number, fit: number, area?: [number, number, number, number] }
 
 // The chute and pits of station one, the first full one in view.
 const OUT = stationZ(1) + BUS.diag;

@@ -118,7 +118,7 @@ A lit 3D hall seen by a camera, so three.js.
 | `src/hall/maps.ts` | 35 | Normal maps |
 | `src/hall/env.ts` | 33 | Reflection room |
 | `src/hall/daylight.ts` | 88 | Time of day and shadows |
-| `src/hall/cuts.ts` | 64 | Seven camera views |
+| `src/hall/cuts.ts` | 65 | Seven camera views |
 | `src/hall/ride.ts` | 105 | Ride a parcel |
 | `src/hall/parts.ts` | 41 | Instanced copies |
 <!-- /gen:files -->
@@ -189,7 +189,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | Boxes and codes | Four cartons and two mailers, in the two inks of their zone: a kraft box with the icon's two-ink sticker, or a box in plain ink, stripes, dots or a ribbon. The loops are mixed; a cage holds one colour. A thermal label shows the route code, bars and the zone's first ink. The same code is on the chute's board, the cage's cards and the bay's board. | Built |
 | Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built |
 
-- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts` and `fall.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`.
+- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts`, `fall.ts` and `walk.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`, `tests/sorter-walk.test.mjs`.
 - `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/megalines.ts` repeats `lineAt` of `mega.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
 - The CPU sets the vans and the loaders from `bays.ts` each frame.
 - A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and two bright inks. `X01-07` is line haul from loop 1, in white and red, `N02-03` is the second tier on the left, by its third tower; `S` is the right side. `L05` is the fifth deck on the left. `D07` is a dock door, `---` is a chute with no box. All codes are made up.
@@ -207,6 +207,10 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - The slow falling box (Tom, 2026-12-23: 'Slow falling box'): a real giant box slides off a high bridge, tips over the rail, falls 147 m in 44 s with one slow turn, and lands on a corner in a dust cloud. The first comes after 25 s, the next 200 s after each end. Its place on the belt stays empty until that place comes round to the start.
 - The fall takes over the cuts until 15 s after the landing. The Falling box view starts one at once. With reduced motion the cuts stay, and that view stands still on the floor.
 - `dust.ts` marches the cloud in the toy, with the light of `shared/smoke.js` and the noise of `shared/volnoise.ts`. The box has its own soft shadow, because the hub's shadow map is still. The Dev sheet has the Falling box and Landing dust groups, and one group for each shared module.
+- The box with legs (Tom, 2026-12-23: 'Box with legs'): a real box on a loop gets two long legs and red boots, steps off its carrier and walks over the full cages to a `---` chute. It stands over the slide, sits, pulls its legs in and slides into the empty cage. The walk takes about 35 s. The first comes after 140 s, the next 220 s after each end.
+- The box's place on the carrier and in its own cage stays empty for that trip. The two `---` cages take turns and keep up to eight walkers each. A full cage is empty again at its next walk.
+- `walk.ts` picks a box whose way is clear: no cage or tugger meets a foot, and cages hide the box from the camera for a short time only.
+- An event takes over the cuts while it lasts, and the other event waits until 20 s after it. The Box with legs view starts a walk at once. With reduced motion the cuts stay, and that view stands still at the chute. The Dev sheet has the Box with legs group.
 
 | File | Role |
 |---|---|
@@ -225,6 +229,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/fall.ts` | Pure timetable and path of the falling box |
 | `src/hub/fallbox.ts` | The falling box and its soft shadow |
 | `src/hub/dust.ts` | The dust cloud at the landing |
+| `src/hub/walk.ts` | Pure timing, gait, pose and camera of the box with legs |
+| `src/hub/walkbox.ts` | The box with legs, its boots and soft shadows, and the walkers in the cages |
 | `src/hub/shell.ts` | Dock walls, decks, girders, gantries, pylons, trusses |
 | `src/hub/track.ts` | Floor and paint, tracks, chutes, the row of empties |
 | `src/hub/cages.ts` | GPU cages, their stock and the tuggers |
@@ -236,7 +242,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/skins.ts` | The shared surfaces on each material |
 | `src/hub/air.ts` | Sun shafts and lamp cones in the dust |
 | `src/hub/day.ts` | Time of day and shadows |
-| `src/hub/cuts.ts` | 18 views; keys 1 to 9 hold the first nine; the fall takes over the cuts |
+| `src/hub/cuts.ts` | 19 views; keys 1 to 9 hold the first nine; the two events take over the cuts |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
 
 ## The station (`?station`)
@@ -352,6 +358,7 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 `tests/sorter-hub.test.mjs`: the hub's timetable: one box a carrier, no overlap, no jump, the right chute.
 `tests/sorter-mega.test.mjs`: the giant belts: no jump, no overlap, clear of the building.
 `tests/sorter-fall.test.mjs`: the falling box: no jump, slow, clear of the bridges, flat on the floor, and its hold on the cuts.
+`tests/sorter-walk.test.mjs`: the box with legs: no jump, one foot planted, clear of track, cages and slides, a clear way soon at each pace, and one event at a time.
 The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T11:26:15Z
-updated_at: 2026-12-23T22:06:43Z
+updated_at: 2026-12-23T22:42:16Z
 parent: stimming-e74b
 ---
 
@@ -21,3 +21,5 @@ One visual change, one commit, one look each:
 - [ ] Zany events: list for Tom, build his picks
 
 - [x] Slow falling box (Tom's pick, 2026-12-23: 'Slow falling box'): a giant box tips off a bridge, falls slowly, lands in a dust cloud
+
+- [x] Box with legs (Tom's pick, 2026-12-23: 'Box with legs'): a box gets legs, climbs off the belt and walks to another chute

@@ -36,6 +36,8 @@ type Kind = keyof typeof SURFACE | 'card';
 
 const light = (m: THREE.MeshStandardMaterial) => 0.3 * m.color.r + 0.6 * m.color.g + 0.1 * m.color.b;
 function kindOf(m: THREE.MeshStandardMaterial): Kind {
+  // A material can name its own surface.
+  if (m.userData.skin) return m.userData.skin;
   if (m.customProgramCacheKey().includes('-box-')) return 'card';
   if (m === mats.floor) return 'slab';
   if (m === mats.concrete) return 'cast';

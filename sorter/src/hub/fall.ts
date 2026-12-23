@@ -26,7 +26,7 @@ const TIPPED = 1.9, TILT = 0.24, RATE = 0.26, TURN = 2 * Math.PI;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 export const smooth = (v: number) => { const k = clamp(v); return k * k * (3 - 2 * k); };
 // A curve from a to b in long seconds, with a set speed at each end.
-function curve(t: number, long: number, a: number, va: number, b: number, vb: number) {
+export function curve(t: number, long: number, a: number, va: number, b: number, vb: number) {
   const k = clamp(t / long), k2 = k * k, k3 = k2 * k;
   return (2 * k3 - 3 * k2 + 1) * a + (k3 - 2 * k2 + k) * long * va + (3 * k2 - 2 * k3) * b + (k3 - k2) * long * vb;
 }
@@ -121,6 +121,8 @@ type Show = (i: number, on: boolean) => void;
 export const falling = () => fall.phase === 'ride' || (fall.phase === 'off' && fall.t < HIT + STAY);
 /** Asks for the next fall now. */
 export const hurry = () => { if (fall.phase === 'idle') fall.wait = 0; };
+/** Keeps the next fall some seconds away. */
+export const holdFall = (s: number) => { fall.wait = Math.max(fall.wait, s); };
 export function resetFall(show: Show) {
   for (const g of gone.splice(0)) show(g.i, true);
   Object.assign(fall, { phase: 'idle', t: 0, wait: FALL.first, box: null, rider: null });

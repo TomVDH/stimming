@@ -12,6 +12,8 @@ import { AIR, SHAFT } from './air.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { clearFall, runFall, seek } from './fallbox.ts';
 import { END } from './fall.ts';
+import { clearWalk, runWalk, seekLegs } from './walkbox.ts';
+import { WALK } from './walk.ts';
 import { BILLOW, DUST, DUSTLIGHT, setDustLook } from './dust.ts';
 import { frame, nextCut, NUDGE, pickCut, recut, SHOTS } from './cuts.ts';
 
@@ -90,6 +92,7 @@ function loop(now: number) {
   belt += SPEEDS[pace] * sdt;
   setRun(belt);
   runFall(sdt, belt, SPEEDS[pace]);
+  runWalk(sdt, belt, SPEEDS[pace]);
   // The hour eases to a new pick, with shadows following.
   if (clock.moving) { clock.step(dt); applyDay(); }
   if (frame(camera, sdt, reduced())) fitShadow();
@@ -107,7 +110,7 @@ const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
   id: `hall-cam-${id}`, label, type: 'slider' as const, min: -30, max: 30, step: 0.25, value: 0, group,
   onInput: (v: number) => { NUDGE[id] = v; resize(); wake(); },
 });
-const reset = () => { belt = START; clearFall(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
+const reset = () => { belt = START; clearFall(); clearWalk(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
 // The still view redraws at once when nothing else will.
 function show() {
   if (frame(camera, 0, reduced())) fitShadow();
@@ -176,6 +179,10 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     {
       id: 'hub-fall-at', label: 'Go to, s', type: 'slider' as const, min: 0, max: Math.floor(END), step: 0.25, value: 0, group: 'Falling box',
       onInput: (v: number) => { seek(v, belt, SPEEDS[pace]); show(); },
+    },
+    {
+      id: 'hub-walk-at', label: 'Go to second', type: 'slider' as const, min: -WALK.stand, max: 35, step: 0.1, value: 0, group: 'Box with legs',
+      onInput: (v: number) => { seekLegs(v, belt, SPEEDS[pace]); show(); },
     },
     dustRow('thick', 'Extinction, 1/m', 3, 'Landing dust'),
     dustRow('spread', 'Reach, m', 14),

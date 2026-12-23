@@ -1,7 +1,8 @@
 // The hub's camera views. The frame logic is the hall's.
 import type { PerspectiveCamera } from 'three';
-import { cut, frame as still, HOLD, SHOTS, type Shot } from '../hall/cuts.ts';
-import { fall, falling, hurry, SPOT } from './fall.ts';
+import { cut, frame as still, HOLD, recut, SHOTS, type Shot } from '../hall/cuts.ts';
+import { fall, falling, holdFall, hurry, SPOT } from './fall.ts';
+import { askWalk, GOALS, holdWalk, walk, walkEye, walking } from './walk.ts';
 import { FEED, LOOP, LOOPS, supplyX } from './flow.ts';
 
 const X = LOOPS[1] + LOOP.r;
@@ -24,26 +25,42 @@ const HUB: Shot[] = [
   { id: 'vans', name: 'Van lane', eye: [77, 5.2, -92], look: [65, 0.9, -112], drift: [0, 0, -10], lens: 48, fit: 14 },
   { id: 'top', name: 'From above', eye: [2, 30, -16], look: [2, 0, -22], drift: [0, 0, -30], lens: 62, fit: 70 },
   { id: 'fall', name: 'Falling box', eye: [36, 4.5, -321], look: [SPOT.x, 7.5, SPOT.z + 3], drift: [0, 0, 0], lens: 55, fit: 12 },
+  { id: 'walk', name: 'Box with legs', eye: [0, 0, 0], look: [0, 0, -1], drift: [0, 0, 0], lens: 50, fit: 3.4 },
 ];
 // The hub and the hall never run on one page, so the hub takes the list.
 SHOTS.splice(0, SHOTS.length, ...HUB);
 export * from '../hall/cuts.ts';
 
-const FALL_AT = HUB.length - 1, SHOT = HUB[FALL_AT], FOOT = SHOT.eye[1];
-// The cut that the fall broke into.
-let back = 0;
-/** Sets the camera. The fall takes over the cuts while it lasts, and its view follows the box down. */
+// The last views belong to the events, in this order.
+const EVENTS = [{ on: falling, ask: hurry, hold: holdFall }, { on: walking, ask: askWalk, hold: holdWalk }];
+const FIRST = HUB.length - EVENTS.length, SHOT = HUB[FIRST], WALK = HUB[FIRST + 1], FOOT = SHOT.eye[1];
+// The seconds of plain cuts between two events.
+const REST = 20;
+// The cut that an event broke into, and the walk's chute.
+let back = 0, goal = -1;
+/** Sets the camera. An event takes over the cuts while it lasts, and its view follows the box. */
 export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boolean {
-  if (cut.pick === SHOT.id) hurry();
+  EVENTS.forEach((e, i) => { if (cut.pick === HUB[FIRST + i].id) e.ask(); });
   if (cut.pick === 'auto' && !calm) {
-    const here = cut.at === FALL_AT;
-    if (falling()) { if (!here) { back = cut.at; cut.at = FALL_AT; } cut.t = 0; }
-    else if (here) { cut.at = (back + 1) % FALL_AT; cut.t = 0; }
-    else if (cut.at === FALL_AT - 1 && cut.t + dt > HOLD) { cut.at = 0; cut.t = 0; }
+    const here = cut.at - FIRST, on = EVENTS[here]?.on() ? here : EVENTS.findIndex(e => e.on());
+    if (on >= 0) {
+      if (here < 0) back = cut.at;
+      cut.at = FIRST + on; cut.t = 0;
+      EVENTS.forEach((e, i) => { if (i !== on) e.hold(REST); });
+    } else if (here >= 0) { cut.at = (back + 1) % FIRST; cut.t = 0; }
+    else if (cut.at === FIRST - 1 && cut.t + dt > HOLD) { cut.at = 0; cut.t = 0; }
   }
   const { x, y } = fall.pose, up = calm || fall.phase === 'idle' ? 0 : Math.max(0, y - 1.6);
   // The eye starts above the box, so the drop shows below it.
   SHOT.eye[1] = FOOT + 1.05 * up;
   SHOT.look[0] = fall.box || up ? x : SPOT.x; SHOT.look[1] = 7.5 + 0.957 * up;
+  walkEye(calm, WALK.eye, WALK.look);
+  // A walk on another loop is a new cut, so its shadows draw again.
+  if (goal !== walk.goal) {
+    goal = walk.goal;
+    const { cx } = GOALS[goal];
+    WALK.area = [cx - 34, cx + 34, -345, -225];
+    if (SHOTS[cut.at] === WALK) recut();
+  }
   return still(camera, dt, calm);
 }

@@ -8,7 +8,7 @@ import { setLong } from './cages.ts';
 import { setVans } from './vans.ts';
 import {
   AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAP, LOOP, LOOPS,
-  PERIOD, PITCH, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, doorZ, parcel,
+  PERIOD, PITCH, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, doorZ, parcel, type Parcel,
 } from './flow.ts';
 import { CARTONS, boxOf, routeOf } from './goods.ts';
 import { bagShape, boxSkin, boxTag, cartonShape } from './labels.ts';
@@ -96,6 +96,8 @@ void parcelPath() {
   }
   yaw += vTag.w * 0.5 - 0.25;
   pAt.y += vHalf.y;
+  // A box off its belt has no side.
+  if (aOut == 0.0) shown = false;
   if (!shown) pAt.y = -100.0;
   pTurn = turnBy(yaw);
 }
@@ -153,26 +155,38 @@ function carrierShape(): BufferGeometry {
   ]);
 }
 
+// Each box's place in its list of sides, and its side.
+const sides = new Map<string, { list: { of: InstancedBufferAttribute | null }, i: number, out: number }>();
+const nameOf = (p: Parcel) => `${p.l},${p.line},${p.start}`;
+/** Takes one box off the chain, or puts it back. */
+export function showParcel(p: Parcel, on: boolean) {
+  const { list, i, out } = sides.get(nameOf(p))!, a = list.of!;
+  a.setX(i, on ? out : 0);
+  a.addUpdateRange(i, 1);
+  a.needsUpdate = true;
+}
+
 export function buildParcels(scene: Scene) {
   // Cartons in one mesh, mailers in the other.
-  const sets = [0, 1].map(() => ({ ride: [] as number[], feed: [] as number[], out: [] as number[], tag: [] as number[] }));
+  const sets = [0, 1].map(() => ({ ride: [] as number[], feed: [] as number[], out: [] as number[], tag: [] as number[], list: { of: null as InstancedBufferAttribute | null } }));
   LOOPS.forEach((cx, l) => {
     for (let c = 0; c < CARRIERS; c++) for (let turn = 0; turn < TURNS; turn++) {
       const p = parcel(l, c, turn), f = FEED[l], { kind, seed } = boxOf(l, c, turn);
       if (p.chute < 0) continue;
-      const { ride, feed, out, tag } = sets[kind < CARTONS ? 0 : 1], chute = CHUTES[l][p.chute];
+      const { ride, feed, out, tag, list } = sets[kind < CARTONS ? 0 : 1], chute = CHUTES[l][p.chute];
       ride.push(cx, ((p.start % PERIOD) + PERIOD) % PERIOD, p.ride, LOOP.near - INDUCT.d[p.line]);
       feed.push(f.x, f.y, f.turn, doorZ(p.door));
       // Two marks a drop chute.
+      sides.set(nameOf(p), { list, i: out.length, out: chute.out * (chute.drop ? 2 : 1) });
       out.push(chute.out * (chute.drop ? 2 : 1));
       tag.push(...boxTag(routeOf(p), kind, seed));
     }
   });
-  sets.forEach(({ ride, feed, out, tag }, bag) => {
+  sets.forEach(({ ride, feed, out, tag, list }, bag) => {
     const geo = bag ? bagShape() : cartonShape();
     geo.setAttribute('aRide', new InstancedBufferAttribute(new Float32Array(ride), 4));
     geo.setAttribute('aFeed', new InstancedBufferAttribute(new Float32Array(feed), 4));
-    geo.setAttribute('aOut', new InstancedBufferAttribute(new Float32Array(out), 1));
+    geo.setAttribute('aOut', list.of = new InstancedBufferAttribute(new Float32Array(out), 1));
     geo.setAttribute('aBox', new InstancedBufferAttribute(new Float32Array(tag), 2));
     const skin = new MeshStandardMaterial({ map: bag ? null : mats.card.map });
     const boxes = new InstancedMesh(geo, boxSkin(onPath(skin, PARCEL_GLSL, 'hub-parcel', true), bag > 0), out.length);

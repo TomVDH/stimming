@@ -33,12 +33,12 @@ export function followShadow(at: { x: number, z: number } | null) {
 }
 // Fits the shadow map to the view: a near view gets fine shadows.
 export function fitShadow() {
-  const s = SHOTS[cut.at];
+  const s = SHOTS[cut.at], area = focus ? undefined : s.area;
   const near = focus ?? (Math.hypot(s.eye[0] - s.look[0], s.eye[2] - s.look[2]) < 20 ? { x: s.look[0], z: s.look[2] } : null);
   const close = !!near;
-  const [x0, x1, z0, z1] = near
+  const [x0, x1, z0, z1] = area ?? (near
     ? [near.x - 22, near.x + 22, near.z - 24, near.z + 26]
-    : [-72, 72, -230, 46];
+    : [-72, 72, -230, 46]);
   at.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   key.target.position.copy(at);
   key.position.copy(at).addScaledVector(dir, 1400);
