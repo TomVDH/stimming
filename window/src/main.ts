@@ -392,7 +392,13 @@ function mapTex(m: { w: number; h: number; data: Uint8Array<ArrayBuffer> }) {
   tx.needsUpdate = true;
   return tx;
 }
-const vanTex = vanMap ? { coast: mapTex(vanMap.coast), land: mapTex(vanMap.land) } : null;
+// The roads are packed lines, not a picture: no blend and no mipmaps.
+function rawTex(m: { w: number; h: number; data: Uint8Array<ArrayBuffer> }) {
+  const tx = new THREE.DataTexture(m.data, m.w, m.h, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tx.needsUpdate = true;
+  return tx;
+}
+const vanTex = vanMap ? { coast: mapTex(vanMap.coast), land: mapTex(vanMap.land), roads: rawTex(vanMap.roads) } : null;
 // The outside target: two thirds size on Standard, three quarters on High.
 // It keeps a depth buffer and 4x MSAA for the aircraft meshes.
 const outBuf = { w: 0, h: 0 };
@@ -1623,7 +1629,7 @@ function render() {
   UG.uniform1f(u.uSeaWind, 6 + 4 * clamp((0.62 - opts.cloud) / 0.24) + 18 * opts.storm ** 1.3 + 4 * fog.level);
   UG.tex(u.uOdeMap, odeTex);
   // The map's place under the plane: map x = dir * world x + offset.
-  if (VANC) { UG.uniform3f(u.uVan, van.x - van.dir * cam.x, van.y - cam.z, van.dir); UG.tex(u.uVanA, vanTex!.coast); UG.tex(u.uVanB, vanTex!.land); }
+  if (VANC) { UG.uniform3f(u.uVan, van.x - van.dir * cam.x, van.y - cam.z, van.dir); UG.tex(u.uVanA, vanTex!.coast); UG.tex(u.uVanB, vanTex!.land); UG.tex(u.uVanR, vanTex!.roads); }
   UG.uniform1f(u.uLit, sky.h.lit);
   UG.uniform2f(u.uCam, cam.x, cam.z);
   // A storm closes the deck, fills the mid layer, thickens the cirrus.

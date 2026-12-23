@@ -1,6 +1,8 @@
 // Window seat's Vancouver world: a baked map of the Lower Mainland.
-// tools/vancouver/bake.py makes both files; it names the sources.
+// tools/vancouver/bake.py makes the coast and the land; roads.py makes the main roads.
+// Both name their sources.
 // Elevation: Mapzen Terrain Tiles (NRCan CDEM). Land cover: ESA WorldCover 2021.
+// Roads: © OpenStreetMap contributors, ODbL.
 
 // The map's box in degrees: west, east, south, north.
 const BOX = [-124.3, -121.3, 48.85, 49.9];
@@ -17,6 +19,9 @@ export const VAN = {
   size: [2048, 1100],
   // The land file's top height in km; bake.py holds the same number.
   emax: 2.7,
+  // The road file's km per distance step, and its length period in km.
+  // roads.py holds the same numbers. The period is eight car slots of 0.35 km.
+  roadStep: 0.004, roadPhase: 2.8,
   // The track runs east at 49.13 N: over Ladner, Surrey, Langley and the valley floor.
   // The wing hides the ground ahead; the clear view is aft and 15 to 40 km out.
   // So the city, the inlet and the North Shore pass 17 to 35 km to the north.
@@ -49,18 +54,19 @@ async function pixels(url: string) {
   return { w: bmp.width, h: bmp.height, data: cx.getImageData(0, 0, bmp.width, bmp.height).data };
 }
 
-// The two maps as RGBA bytes, ready for textures.
+// The three maps as RGBA bytes, ready for textures.
 // coast: red the sea share, green the fresh water share.
 // land: red the height (the root of its share of emax), green built-up, blue forest.
+// roads: red the signed distance (128 is zero), green the heading, blue the length, alpha the class.
 export async function loadVan(base = './') {
-  const [coast, sheet] = await Promise.all([pixels(`${base}van-coast.png`), pixels(`${base}van-land.png`)]);
-  // The land sheet stacks its three grey tiles from top to bottom.
-  const w = sheet.w, h = sheet.h / 3, land = new Uint8Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) {
-    land[i * 4] = sheet.data[i * 4];
-    land[i * 4 + 1] = sheet.data[(i + w * h) * 4];
-    land[i * 4 + 2] = sheet.data[(i + 2 * w * h) * 4];
-    land[i * 4 + 3] = 255;
-  }
-  return { coast: { w: coast.w, h: coast.h, data: new Uint8Array(coast.data.buffer as ArrayBuffer) }, land: { w, h, data: land } };
+  const [coast, sheet, roadSheet] = await Promise.all(['coast', 'land', 'roads'].map(n => pixels(`${base}van-${n}.png`)));
+  const land = tiles(sheet, 3), roads = tiles(roadSheet, 4);
+  return { coast: { w: coast.w, h: coast.h, data: new Uint8Array(coast.data.buffer as ArrayBuffer) }, land, roads };
+}
+
+// A grey sheet stacks n tiles from top to bottom; each becomes one channel.
+function tiles(sheet: Awaited<ReturnType<typeof pixels>>, n: number) {
+  const w = sheet.w, h = sheet.h / n, size = w * h, data = new Uint8Array(size * 4);
+  for (let i = 0; i < size; i++) for (let c = 0; c < 4; c++) data[i * 4 + c] = c < n ? sheet.data[(i + c * size) * 4] : 255;
+  return { w, h, data };
 }

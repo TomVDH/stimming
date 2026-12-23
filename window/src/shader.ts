@@ -78,10 +78,14 @@ uniform vec4 uOde; uniform sampler2D uOdeMap;
 // The Vancouver world: map x at world x 0, map y at world z 0, flight sign.
 // uVanA: sea and fresh water shares. uVanB: height, built-up land, forest.
 uniform vec3 uVan; uniform sampler2D uVanA, uVanB;
+// The main roads: van.ts names the four channels. Read it texel by texel only.
+uniform sampler2D uVanR;
 // The map's size in km and in coast pixels; the land file has half the pixels.
 const vec2 VAN_KM = vec2(${VAN.km[0].toFixed(2)}, ${VAN.km[1].toFixed(2)}), VAN_PX = vec2(${VAN.size[0].toFixed(1)}, ${VAN.size[1].toFixed(1)});
 // The flight loop in km, the top height in km, one coast texel in km.
 const float VAN_LOOP = ${VAN.loop.toFixed(1)}, VAN_EMAX = ${VAN.emax.toFixed(2)}, VAN_TX = ${(VAN.km[0] / VAN.size[0]).toFixed(5)};
+// Roads: km per distance step, and the km after which the length starts again.
+const float VAN_STEP = ${VAN.roadStep.toFixed(4)}, VAN_PHASE = ${VAN.roadPhase.toFixed(2)};
 #endif
 // The sea's glitter: 1 under the moon, 0 under the sun.
 // uSeaWind: wind at sea level in m/s; the weather sets it.
@@ -951,6 +955,10 @@ vec3 seaClassic(vec2 w, float fw, vec3 d, vec3 up, float shelf) {
   vec3 foamC = vec3(0.86, 0.9, 0.93) * 0.85 * (sunL * 0.045 * max(dot(n, uSun), 0.0) + uAmb * 0.016);
   return mix(col, foamC, foam);
 }
+#ifdef VAN
+// Set by ground: a bridge's light over the water, and its cover.
+vec4 gBridge = vec4(0.0);
+#endif
 vec3 landCover(vec3 g, float fw, vec3 d, vec3 up) {
   if (gWater > 0.0) {
     // Lakes and rivers: a still mirror with one glint lobe.
@@ -977,6 +985,9 @@ vec3 landCover(vec3 g, float fw, vec3 d, vec3 up) {
       wc = mix(wc, sc, gSea);
     }
     g = mix(g, wc, gWater);
+#ifdef VAN
+    g = g * (1.0 - gBridge.a) + gBridge.rgb;
+#endif
   }
   if (gAp >= 0) {
     vec4 a = uAp[gAp];
@@ -1029,6 +1040,12 @@ float townDome(vec2 w) {
 // len, sp, pe: the road's length, and the point's offset across and past it.
 // wq: the warped point.
 struct Town { float dens, dome, road, along, rank, seed, core, fade, len, sp, pe; vec2 wq; };
+// The pixel's footprint across the nearest road, and along it, in km.
+float gRoadW = 0.0, gRoadA = 0.0;
+#ifdef VAN
+// Set by townVan: the nearest road's class, 0 for a link to 1 for a motorway.
+float gRoadC = 0.0;
+#endif
 // A road from site a to site b; some links are missing.
 void roadSeg(inout Town t, vec2 p, vec3 a, vec3 b, float id) {
   if (fract(id * 7.13) > 0.68) return;
@@ -1106,8 +1123,7 @@ Town townAt(vec2 w, float fw) {
 }
 
 #ifdef VAN
-// The real town: the map's built-up land, with roads on the survey grid.
-// Arterial roads run north and east every half mile, as in Vancouver.
+// The real town: the map's built-up land and its real main roads.
 Town townVan(vec2 w, float fw) {
   vec2 p = vanP(w), uv = vanUV(p);
   // The wider town, over about 3 km and 13 km.
@@ -1117,14 +1133,42 @@ Town townVan(vec2 w, float fw) {
   t.dens = k * smoothstep(0.06, 0.55, gBuilt) * (0.55 + 1.1 * mid);
   t.dome = k * 3.0 * wide;
   t.core = mid * mid;
-  vec2 a = abs(fract(p / 0.805 + 0.5) - 0.5) * 0.805;
-  bool ns = a.x < a.y;
-  t.road = min(a.x, a.y);
-  t.along = ns ? p.y : p.x;
-  t.seed = hash12(vec2(floor((ns ? p.x : p.y) / 0.805 + 0.5), ns ? 3.0 : 61.0));
-  t.rank = 0.4 + 0.6 * mid;
-  // Roads show in town, and faintly across the farmland.
-  t.fade = k * max(smoothstep(0.08, 0.35, mid), 0.3 * gHab);
+  // Each road texel holds its nearest road as a straight line.
+  // The nearest of the four lines round the point wins.
+  t.road = 0.5;
+  float cls = 0.0;
+  vec2 u = vec2(1.0, 0.0), tx = VAN_KM / VAN_PX;
+  ivec2 i0 = ivec2(floor(uv * VAN_PX - 0.5));
+  for (int k = 0; k < 4; k++) {
+    ivec2 i = clamp(i0 + ivec2(k & 1, k >> 1), ivec2(0), ivec2(VAN_PX) - 1);
+    vec4 r = floor(texelFetch(uVanR, i, 0) * 255.0 + 0.5);
+    int c = int(r.w);
+    float s = (r.x - 128.0) * VAN_STEP;
+    // Without a class, only the distance counts; 0 means no road in reach.
+    if (c == 0) { if (r.x > 0.5) t.road = min(t.road, abs(s)); continue; }
+    float a = r.y * PI / 128.0;
+    vec2 h = vec2(cos(a), sin(a)), o = p - vec2(float(i.x) + 0.5, VAN_PX.y - float(i.y) - 0.5) * tx;
+    float d = abs(s + h.x * o.y - h.y * o.x);
+    if (d < t.road) {
+      t.road = d; u = h; cls = float(c & 7);
+      t.along = (r.z + 0.5) / 256.0 * VAN_PHASE + dot(o, h);
+      // Cars on a one-way road follow its heading; other roads take either way.
+      float n = float(c >> 4);
+      t.seed = ((n + 0.5) / 32.0 + ((c & 8) == 0 && (c & 16) != 0 ? 0.5 : 0.0)) / 3.0;
+    }
+  }
+  gRoadC = max(cls - 1.0, 0.0) / 5.0;
+  // A pixel is long down the view and narrow across it.
+  // So a road that runs away from the eye stays sharp.
+  vec2 v = w - uCam;
+  float fc = fw * H / length(vec3(v, H));
+  v = normalize(v + 1e-5) * vec2(uVan.z, 1.0);
+  float vu = dot(v, u), vn = u.x * v.y - u.y * v.x;
+  gRoadW = length(vec2(vn * fw, vu * fc));
+  gRoadA = length(vec2(vu * fw, vn * fc));
+  t.rank = 0.35 + 0.65 * gRoadC;
+  // Main roads show in town; the big ones also cross the open country.
+  t.fade = cls > 0.0 ? k * max(smoothstep(0.08, 0.35, mid), 0.2 + 0.8 * gRoadC) : 0.0;
   return t;
 }
 #endif
@@ -1205,6 +1249,7 @@ vec3 ground(vec2 w, float fw) {
   if (uBoomL.y > 0.0) { vec2 cq = w - uBoom.xy; g += vec3(1.0, 0.4, 0.1) * uBoomL.y * 0.6 * exp(-dot(cq, cq) / 3.0); }
   // Everything added after this point is man-made light.
   vec3 gLand = g;
+  gRoadW = gRoadA = fw;
 #ifdef VAN
   // Inside the map the real town stands; past its edge, the far country's towns.
   bool van = gVanK > 0.5;
@@ -1282,27 +1327,45 @@ vec3 ground(vec2 w, float fw) {
     g += mix(avg, vec3(1.0, 0.55, 0.22), 0.4) * lit * min(t.dens, 1.3) * 0.004;
   }
 #ifdef VAN
-  // By day the arterial roads show as thin dark lines across the town.
-  if (van) { vec3 dr = -gLand * 0.3 * band(t.road, 0.02, max(fw, 1e-3)) * t.fade; gLand += dr; g += dr; }
+  // By day the main roads show as thin dark lines across the town.
+  if (van) { vec3 dr = -gLand * 0.3 * band(t.road, 0.02, max(gRoadW, 1e-3)) * t.fade; gLand += dr; g += dr; }
 #endif
   // Roads: a faint thread of traffic, lit with lamps through towns and villages.
-  float rw = max(0.012, fw * 0.6);
+  float rw = max(0.012, gRoadW * 0.6), ra = max(0.012, gRoadA * 0.6);
   if (t.road < 0.3 + 4.0 * rw) {
     float line = exp(-t.road * t.road / (rw * rw)) * 0.012 / rw;
-    float town = smoothstep(0.08, 0.4, t.dens);
+    float town = smoothstep(0.08, 0.4, t.dens), open = 1.0 - town, lamps = 0.18, wrap = 1e5;
+#ifdef VAN
+    if (van) {
+      // Bridges carry lamps too. Big roads burn brighter and keep their traffic in town.
+      town = max(town, gWater);
+      open = 1.0 - town * (1.0 - 0.5 * gRoadC);
+      lamps *= 0.5 + 2.1 * gRoadC * gRoadC;
+      // The road's length starts again every eight slots, and so do its cars.
+      wrap = 8.0;
+    }
+#endif
     // Near, the line breaks into lamps every 50 m and moving cars.
-    float k = smoothstep(0.6, 0.25, rw / 0.05), dots = line, car = 1.0;
+    float k = smoothstep(0.6, 0.25, ra / 0.05), dots = line, car = 1.0;
     if (k > 0.0) {
       float la = (fract(t.along / 0.05) - 0.5) * 0.05;
-      dots = exp(-(la * la + t.road * t.road) / (rw * rw)) * 0.012 * 0.05 / (1.77 * rw * rw);
+      dots = line * exp(-la * la / (ra * ra)) * 0.05 / (1.77 * ra);
       // Cars: one lane each way, about half the slots full.
       float slot = t.along / 0.35 + sign(fract(t.seed * 3.0) - 0.5) * uTime * 0.09;
       float cq = (fract(slot) - 0.5) * 0.35;
-      car = step(0.5, hash12(vec2(floor(slot), t.seed * 97.0))) * exp(-(cq * cq) / (rw * rw)) * 0.35 / (1.77 * rw);
+      car = step(0.5, hash12(vec2(mod(floor(slot), wrap), t.seed * 97.0))) * exp(-(cq * cq) / (ra * ra)) * 0.35 / (1.77 * ra);
     }
     float traffic = 0.03 + 0.6 * min(t.rank * t.rank, 1.0);
     vec3 rc = mix(vec3(1.0, 0.92, 0.8), avg, town);
-    g += rc * t.fade * (traffic * (1.0 - town) * mix(0.15 * line, 0.1 * line + 0.08 * line * car, k) + town * 0.18 * mix(line, dots, k));
+    vec3 rl = rc * t.fade * (traffic * open * mix(0.15 * line, 0.1 * line + 0.08 * line * car, k) + town * lamps * mix(line, dots, k));
+    g += rl;
+#ifdef VAN
+    // A bridge: the deck by day, and its lamps, for landCover to lay over the water.
+    if (van && gWater > 0.0) {
+      float deck = band(t.road, 0.015, max(gRoadW, 1e-3)) * t.fade * gWater;
+      gBridge = vec4(vec3(0.32) * (uAmb * 0.03 + uSunL * 0.1 * max(uSun.y, 0.0) * gCloudSh) * deck + rl * uLit * gWater, deck);
+    }
+#endif
   }
   // Farms and hamlets: lone lamps, most of them near a road.
   // They cluster by the district noise, so the dark between stays dark.

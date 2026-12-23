@@ -1,10 +1,11 @@
 ---
 # stimming-5jv8
 title: 'Window seat: real streets and lights below, from OpenStreetMap'
-status: draft
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-23T08:55:03Z
-updated_at: 2026-12-23T08:55:03Z
+updated_at: 2026-12-23T08:58:52Z
 parent: stimming-ontp
 ---
 
@@ -17,7 +18,7 @@ Tom, 2026-12-23: "can we soehow OSM the lower mainland for the street and lighti
 
 ## Proposed
 
-1. [ ] Bake the main roads from OpenStreetMap (motorways to tertiary roads) into a picture of the distance to the nearest road, with its class. The shader reads it in place of the 805 m grid. Highway 1, the bridges and Kingsway then show as real lines of light.
+1. [x] Bake the main roads from OpenStreetMap (motorways to tertiary roads) into a picture of the distance to the nearest road, with its class. The shader reads it in place of the 805 m grid. Highway 1, the bridges and Kingsway then show as real lines of light.
 2. [ ] Bake a coarse map of the local streets: how dense they are, and which way they run. The street grid in the shader then turns and stretches with each district.
 3. [ ] Lamp light from the road class, the local street density and the land use: downtown, port and industry bright, suburbs soft.
 
@@ -33,3 +34,12 @@ One visual change at a time, with Tom's look after each.
 ## Open
 
 - [ ] Tom says yes to the order
+
+## Step 1, 2026-12-23
+
+- Size: 40,130 ways, 257,481 points, 30 MB of downloads in 24 small Overpass queries. The baked file `window/van-roads.png` is 648 KB.
+- Each 106 m texel holds its nearest road as a line, so the roads stay thin and sharp on a coarse grid. Details: `docs/toys/window.md`.
+- Bridges show over the water. Bigger roads burn brighter. The small street grid is as it was.
+- Checked in the pane at Night, Dusk and Golden hour, aft left; at Night also aft right and with `?van=0`.
+- Not measured: the frame rate. The pane was hidden.
+- [ ] Tom looks at the roads
