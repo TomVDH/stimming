@@ -12,6 +12,7 @@ import { silence, sync } from './sound/sound.ts';
 import { flatStroke, PRESETS } from './signal/shapes.ts';
 import { changed } from './signal/beam.ts';
 import { poke } from './loop.ts';
+import { stir } from './sound/duck.ts';
 import { lift, pick, stepGrid, toDiv, wheelStep } from './input.ts';
 import { paintHud } from './hud.ts';
 import { BEAM_FS, BEAM_VS, BLUR, DECAY, DOWN, GHOST, GLASS, inst, program, QUAD_VS, SCREEN, SCREEN_VS } from './crt/shaders.ts';
@@ -68,6 +69,7 @@ sound.onChange(on => { if (on) { game.dirty = true; sync(); } else silence(); pa
 sndTag.addEventListener('click', () => sound.set(true));
 // The first gesture wakes the context; the voice joins once it runs.
 ['pointerup', 'keydown'].forEach(type => addEventListener(type, () => setTimeout(sync, 0), { passive: true }));
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'input'].forEach(type => addEventListener(type, stir, { capture: true, passive: true }));
 
 // FUGUE: the Toccata song from the fugue's first entry, at 153.75 s.
 SONGS.fugue = { ...SONGS.toccata, from: 153.6, title: 'Fugue in D minor, BWV 565' };
