@@ -93,6 +93,13 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
 }
 const to = (ph: Phase) => { run.phase = ph; run.t = 0; run.off = 0; };
 
+/** Writes how far each bay's lift has climbed in this shift, in floors, into out. */
+export function climb(out: Float32Array, B: number) {
+  out.fill(0);
+  if (run.phase !== 'shift') return;
+  for (const m of run.moves) if (m.lift && run.t >= m.t0) out[m.a % B] += Math.sign(m.b - m.a) * k((run.t - m.t0) / (m.t1 - m.t0));
+}
+
 /**
  * Writes each pallet's slot position as a fraction of slots, x then y, into out.
  * Pallets that wait for a move stand in their start slot.

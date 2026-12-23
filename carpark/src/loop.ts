@@ -4,11 +4,12 @@ import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { pallets } from './scene/build.ts';
 import { bayX, DECK, floorY, STREET } from './scene/dims.ts';
+import { runChains } from './scene/chains.ts';
 import { cars, renew } from './scene/cars.ts';
 import { B, EXIT, PALLETS, park } from './park.ts';
-import { layout, run, stepRun } from './run.ts';
+import { climb, layout, run, stepRun } from './run.ts';
 
-const xy = new Float32Array(PALLETS * 2);
+const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B);
 
 export function draw() {
   try {
@@ -19,6 +20,8 @@ export function draw() {
       const c = park.carOn[p];
       if (c >= 0) { cars[c].position.set(x, y + DECK, 0); cars[c].visible = true; }
     }
+    climb(rise, B);
+    runChains(rise);
     const d = run.drive;
     if (d >= 0) {
       cars[d].visible = run.phase !== 'wait';
