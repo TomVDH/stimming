@@ -1,0 +1,23 @@
+# Transit hub source
+
+TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>.
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `main.ts` | Boot, visibility, resize, lost context |
+| `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
+| `dims.ts` | Every size of the hub (pure, tested) |
+| `view.ts`, `input.ts`, `loop.ts` | Camera and its turn, drag and keys, frame loop |
+| `scene/world.ts` | Scene, camera, lights |
+| `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
+| `scene/build.ts` | The block, level by level |
+| `scene/cut.ts` | Which walls open, and how fast |
+| `ui/bar.ts` | Bar, Settings and Dev rows |
+
+## Checks
+
+- Strict TypeScript. Run `npm run check` from the repo root.
+- `tests/transit-dims.test.mjs` tests `dims.ts`.

@@ -1,10 +1,13 @@
 # Transit hub: plan
 
-Status: active · Bean: `stimming-vr8w` · Waits for Tom's yes
+Status: active · Bean: `stimming-vr8w` · Tom said yes on 2026-12-23
 
 ## Context
 
 Tom, 2026-12-23: "much in the style of car park ehre -- I want a cros section of a transit hub -- busses and trams above -- a train nearby and a monorail overhead -- pedestrains everywhere -- a subway underneath -- same style of keen and neatly accurate pbr models".
+
+Tom, 2026-12-23, on the first grey section: "little larger - x shaped -- subway". Read as: a larger block, and two subway lines that cross in an X.
+Tom, 2026-12-23: "have a smart wall cutaway where the walls facing the camera cuta away so we have proper view of all thats going on".
 
 The style reference is Robot car park (`carpark/`): a cutaway at night, real light on concrete and steel, a drag that turns the view.
 Subway (`subway/`) is the inside of one carriage. Scramble crossing is a flat crowd from above. No toy shows a station.
@@ -13,7 +16,7 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 
 ## The moment
 
-- A block of city, cut open at night. Five lines stop in it, one above the other.
+- A block of city, cut open at night. Six lines stop in it, one above the other. The two subway lines cross in an X.
 - Tap the subway. Its lights come down the tunnel, it brakes, the doors open.
 - A crowd steps out and climbs through the section: escalator, concourse, escalator, street. It splits to the trams, the buses, the train and the monorail.
 - The doors shut and the train pulls out. The last people reach their stops.
@@ -24,8 +27,8 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 |---|---|
 | Tap a line with no vehicle at the stop | Calls its next vehicle |
 | Tap a vehicle at its stop | Shuts the doors and sends it off |
-| Drag | Turns the block, 65 degrees to each side, with a soft stop. The back is solid earth |
-| Keys | 1 to 5: the five lines. Left and right arrows: turn. Home: the front. R: Reset |
+| Drag | Turns the block all the way round. The walls that face the camera sink out of the way |
+| Keys | 1 to 6: the six lines. Left and right arrows: turn 30 degrees. Home: the front. R: Reset |
 
 - A tap on a line that is already moving does nothing.
 - Left alone, each line keeps a slow timetable of its own. `shared/slowtv.js` calms the toy, runs it out and stops the loop.
@@ -35,28 +38,32 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 
 | Layout | For and against |
 |---|---|
-| **A. All lines side on** (my pick) | Every vehicle shows its full side, as the cars do in Robot car park. People board towards the viewer. One lens holds it all |
+| **A. All lines side on** (Tom's yes) | Every vehicle shows its full side, as the cars do in Robot car park. People board towards the viewer. One lens holds it all |
 | B. The subway crosses, end on | More like a real crossing of lines. The subway shows only its nose, and its crowd is hidden |
 | C. A strip of 120 m that pans | Bigger people and longer trains. The whole hub never shows at once |
 
-The rest of this plan is layout A.
+The rest of this plan is layout A, with the subway in an X (Tom, 2026-12-23).
 
 ## The section
 
 ![The section to scale](transit-section.svg)
 
-The block is 60 m wide and 30 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The cut face is at z 9.
+The block is 66 m wide and 35 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The front is at z 10.5 and the back at z -24.5.
 
 | Level | Floor, y (m) | What stands there, front to back |
 |---|---|---|
 | Monorail | +9.7 | Platform (z -8.5 to -12.5), then the beam at z -14. Light roof at +14 |
-| Street | 0 | Pavement, bus lane (z 3.75), island, two tram tracks (z -3.5 and -7), a broad platform, the train (z -18) |
+| Street | 0 | Pavement, bus lane (z 3.75), island, two tram tracks (z -3.5 and -7), a broad platform, two train tracks (z -18 and -22.2) |
 | Concourse | -5.4 | Ticket gates, kiosks, columns; 4.2 m clear |
-| Subway | -11.2 | Platform, two tracks (z 2.1 and -1.9), far platform, tiled wall |
+| Subway A | -11.2 | Two tracks between two platforms, turned 18 degrees: its right end lies back |
+| Subway B | -16.6 | The same, turned the other way, under line A. The lines cross at z -7 |
 
-- Traffic keeps right. So the front bus, tram and subway open their doors to the viewer.
+- Both subway lines stand in one open hall, 12.7 m high. Line A runs over line B on piers.
+- Traffic keeps right. So the front bus and tram open their doors to the viewer.
 - The train's rails lie 0.46 m low, so trams and train share one broad platform.
-- The lines run on past the block: the beam on its columns, the rails on their bed, the subway in two concrete tubes. They end in the dark, so no vehicle appears or vanishes in the light.
+- The lines run on past the block: the beam on its columns, the rails on their bed, each subway line in one round tube with both tracks. They end in the dark, so no vehicle appears or vanishes in the light.
+- The hall and the concourse have an outer wall on all four sides. A wall that faces the camera sinks to a low stub, and rises again when it no longer faces the camera. Each tube is open on the camera's side.
+- The lines on the camera's side end near the block, so that they do not hide it.
 - The cut faces show slab, joint, soil layers and pipes.
 - The view looks down about 18 degrees. At that angle the train shows over the trams and under the monorail.
 
@@ -69,11 +76,15 @@ flowchart TB
   I[Island: tram] <--> C
   F[Pavement: bus] <--> C
   F <--> I
-  C <--> S1[Subway platform, front]
-  C <--> S2[Subway platform, far]
+  C <--> A1[Subway A, near platform]
+  C <--> A2[Subway A, far platform]
+  C <--> B1[Subway B, near platform]
+  A1 <--> B1
+  A2 <--> B2[Subway B, far platform]
   F <--> X[Street, off the block]
 ```
 
+- Two flights where the lines cross join subway A and B. The far platform of B has no other way out.
 - Escalators run along x, so each one shows as a diagonal. A stair lies next to each. One glass lift joins the concourse, the broad platform and the monorail.
 - Each person picks one goal: another line or the street. The route is a chain of short paths, worked out once.
 - Speeds: 1.3 m/s on foot, 0.5 m/s on an escalator, 0.6 m/s on a stair. People wait at a door until others have left the vehicle.
@@ -132,7 +143,7 @@ Two parts do not exist yet, and other toys could use them. Each needs its own be
 
 ## Name
 
-Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom's. Start: the Lab, not Slate.
+Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom's. Start: the Lab, not Slate (Tom's yes, 2026-12-23).
 
 ## Files
 
@@ -152,7 +163,7 @@ Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and on
 
 Each step is one child bean, one commit and one look by Tom. The next step waits for his word.
 
-1. **Grey section.** Page, bar, camera, drag, the four levels in grey at true size.
+1. **Grey section.** Page, bar, camera, drag, all levels in grey at true size, the walls that open.
 2. **Lines.** Grey boxes of the true size run, stop and leave. Tap and timetable work.
 3. **Crowd.** Grey walkers on their routes, escalators included.
 4. **Subway train.**
