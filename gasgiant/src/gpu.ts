@@ -10,6 +10,7 @@ import { BANK_SIZE } from './ammonia.js';
 import { SHELF_SIZE } from './shelves.js';
 import type { RainFrame } from './port.js';
 import type { BriefShot } from './brief.js';
+import type { Scope } from './scope.js';
 import { openThree } from './three.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { PORT_W, PORT_H } from './cabin.js';
@@ -31,6 +32,8 @@ export interface Frame {
   brief?: BriefShot;
   // The briefing's flare: veil, streak, ghosts, spikes.
   flare?: number[];
+  // The telescope that takes this frame.
+  scope?: Scope; still?: boolean;
 }
 type Three = Awaited<ReturnType<typeof openThree>>;
 async function load(name: string): Promise<Shader> {
@@ -172,13 +175,15 @@ class DiveGPU {
       draw('comp', to, view, { ...this.images, uClouds: clouds.texture, uCover: depth.textures[1] });
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
     if (f.globeOnly) {
+      if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera)) return;
       comp(t.scene, m, t.prev);
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
         this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
       }
-      this.host.finish(f.final, scene.texture, camera);
+      if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera);
+      if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, camera);
       return;
     }
     if (f.strips.length && !this.cubes.length) this.cubes = [target(n, n, 'cube'), target(n, n, 'cube')];

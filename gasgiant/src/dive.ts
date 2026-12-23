@@ -22,6 +22,7 @@ import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { makeBrief, CUTS } from './brief.js';
+import { scopes } from './scope.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { SHELF_FS, SHELF_SIZE } from './shelves.js';
@@ -57,7 +58,7 @@ interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
-  brief?: ReturnType<typeof makeBrief>; CUTS?: typeof CUTS; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
+  brief?: ReturnType<typeof makeBrief>; CUTS?: typeof CUTS; scope?: ReturnType<typeof scopes>; setLook?: typeof setLook; film?: () => typeof film; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
 }
 declare global { var __gg: GG; }
 
@@ -211,6 +212,8 @@ const flareKeys = ['size', 'veil', 'streak', 'ghost'];
 const glint = { size: 1, veil: 0.4, streak: 0.6, ghost: 0.04, ...fxPreset(ID, 'flare'), ...fxStored(ID, 'flare', flareKeys) };
 // Use the shared Window seat curtains, with Gas Giant's own controls.
 const rush = { ...RUSH, ...fxPreset('window', 'rushfog'), ...fxPreset(ID, 'rushfog'), ...fxStored(ID, 'rushfog', Object.keys(RUSH)) };
+// The briefing's telescope.
+const scope = scopes(ID, () => touch());
 const smoke = { ...SM_FIRE, ...fxPreset(ID, 'smoke'), ...fxStored(ID, 'smoke', Object.keys(SM_FIRE)) };
 // An effect that follows the depth, with its off and full.
 const depth = (group: string, id: string, label: string) => choice(group, id, label, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']]);
@@ -232,6 +235,7 @@ const DEV = [
   slider('Briefing', 'sunStreak', 'Sun streak', 0, 1, 0.01),
   slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
+  ...scope.rows,
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
   slider('View', 'devPitch', 'Pitch (°)', -60, 60, 1),
@@ -375,8 +379,8 @@ sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing waits for the intro to clear.
 const brief = makeBrief(() => frozen);
-if (QA) Object.assign(globalThis.__gg, { brief, CUTS });
-let briefed = false;
+if (QA) Object.assign(globalThis.__gg, { brief, CUTS, scope, setLook, film: () => film });
+let briefed = false, scoped = false, cut = -1;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
 const snd = diveSound(kit, mix);
@@ -786,7 +790,7 @@ function basis() {
 }
 // The shutter follows head turns and lean. Use rotation only: the cabin
 // travels with the probe, so descent must not smear the instruments.
-function filmCamera(b: ReturnType<typeof basis>): FilmCamera {
+function filmCamera(b: Pick<ReturnType<typeof basis>, 'right' | 'up' | 'fwd'>): FilmCamera {
   const x = Math.hypot(...b.right), y = Math.hypot(...b.up);
   const [rx, ry, rz] = b.right.map(v => v / x);
   const [ux, uy, uz] = b.up.map(v => v / y);
@@ -1338,6 +1342,13 @@ function render(dt: number) {
     f.brief = shot;
     f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike].map(Number);
   }
+  // Film keeps no frame across a cut.
+  if (cut !== (cut = shot?.cut ?? -1)) film?.reset();
+  // The first frame builds the telescope's passes, so its cut does not stall.
+  if (globeOnly && !scoped) f.scope = scope.shots[0];
+  else if (shot?.scope != null) f.scope = scope.shots[shot.scope];
+  scoped ||= globeOnly;
+  f.still = frozen;
   // The dip between the briefing and the live view.
   brief.fade = Number(TUNE.briefFade);
   f.final.uLight = Number(f.final.uLight) * brief.light();
@@ -1348,7 +1359,7 @@ function render(dt: number) {
     f.updateMap = true;
   }
   spun = spin > 0;
-  if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(b) : undefined);
+  if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(shot ? { right: shot.eye.uRight, up: shot.eye.uUp, fwd: shot.eye.uFwd } : b) : undefined);
   else {
     renderGL(f);
     // The GL shutter darkens moving pixels in a crosshatch. Without a

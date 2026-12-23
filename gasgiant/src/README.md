@@ -11,6 +11,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 | `dive.ts` | Bar, capsule and eye, gestures, frame loop and ladder |
 | `brief.ts` | The briefing at Orbit: shots, cameras, timing |
 | `brief-tsl.ts` | The briefing's light on WebGPU |
+| `scope.ts` | The briefing's two telescope pictures: shared Probe camera, filters, Dev rows |
 | `gpu.ts`, `three.ts` | Three.js WebGPU frame graph, materials, targets and simulated pane |
 | `port.ts` | Pane projection and WebGL2 fallback |
 | `soundlab.ts` | Standalone mixer and audio preview |
