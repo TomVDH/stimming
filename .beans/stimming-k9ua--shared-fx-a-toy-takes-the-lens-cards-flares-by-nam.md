@@ -1,7 +1,7 @@
 ---
 # stimming-k9ua
 title: 'Shared FX: a toy takes the Lens card''s flares by name, in Lively and Film'
-status: in-progress
+status: completed
 type: feature
 created_at: 2026-12-23T06:36:15Z
 updated_at: 2026-12-23T06:36:15Z
@@ -26,3 +26,8 @@ Tom's choices, 2026-12-22: the flare draws in both looks; Flare stack goes first
 - The lens stage alone: 1.6 ms of GPU time at 2560 by 1440 on the Mac (median of 60). The pane was hidden, so this is a rough number.
 - Card count: 14 toys draw a flare, 1 of them through the shared lens. 5 toys have their own copy.
 - `fxlab/data.json`: only the `flare.js` and `lens-fx.js` records are new. A full `--write` also counts Dev-only imports for other modules.
+- Known, minor: the Frame wash fades with its light at the frame edge. On a narrow phone screen in cut V3, Flare stack's blast shows almost no wash. The blast is a Dev tool.
+
+## Summary of Changes
+
+A toy names a light with `lensLights()` and gives it a style from the Lens card. Film draws the flare in both looks (`glass: true`). Each light's values stand in `FX_PRESETS` and in the Dev sheet. Flare stack's pilot flame and blast are the first callers (stimming-5fpn). Merged by pull request 244.
