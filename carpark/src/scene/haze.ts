@@ -166,6 +166,9 @@ export function setHaze() {
   for (const [k, v] of Object.entries(rushUniforms(RUSHV))) U[k].value = v;
 }
 
+/** The depth of the frame, at the haze's size. Film blurs a turn by it. */
+export const depthMap = () => (renderer.properties.get(solid.depthTexture!) as { __webglTexture?: WebGLTexture }).__webglTexture ?? null;
+
 /** Drifts the haze by dt seconds. */
 export function stepHaze(dt: number) {
   if (!reduced()) U.uRfTravel.value += dt * HAZE.drift;

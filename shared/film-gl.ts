@@ -165,8 +165,9 @@ void main() {
   // A smear stays under a quarter of the frame.
   float ml = length(move + obj);
   if (ml > 0.25) { move *= 0.25 / ml; obj *= 0.25 / ml; }
+  // Every read names level 0: this frame has no smaller mips yet.
   vec4 c;
-  if (move == vec2(0.0) && obj == vec2(0.0)) c = texture(uSrc, at);
+  if (move == vec2(0.0) && obj == vec2(0.0)) c = textureLod(uSrc, at, 0.0);
   else {
     // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -174,7 +175,7 @@ void main() {
     // The camera smear runs back; the object smear centres on the pixel.
     for (int k = 0; k < TAPS; k++) {
       float s = (j + float(k)) / float(TAPS);
-      c += texture(uSrc, at - move * s - obj * (s - 0.5));
+      c += textureLod(uSrc, at - move * s - obj * (s - 0.5), 0.0);
     }
     c /= float(TAPS);
   }

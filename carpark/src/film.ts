@@ -4,6 +4,8 @@ import { makeFilm } from '../../shared/film-gl.js';
 import { filmClock } from '../../shared/film.js';
 import { reduced } from '../../shared/stim.js';
 import { held, renderer, TOY } from './setup.ts';
+import { depthMap } from './scene/haze.ts';
+import { camera } from './scene/world.ts';
 
 let picked = false;
 try { picked = localStorage.getItem(`stimming.${TOY}.look`) === 'film'; } catch { /* storage is off */ }
@@ -42,8 +44,10 @@ export function filmOwes(moves: boolean): boolean {
 export function drawFilm(cut: boolean) {
   if (!live()) return;
   if (cut) film.reset();
-  // With no camera given, Film blends and does not blur a turn.
-  film.render(performance.now());
+  film.render(performance.now(), {
+    proj: camera.projectionMatrix.elements, projInv: camera.projectionMatrixInverse.elements,
+    view: camera.matrixWorldInverse.elements, world: camera.matrixWorld.elements, depth: depthMap(),
+  });
   renderer.resetState();
 }
 
