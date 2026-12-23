@@ -15,8 +15,10 @@ Tom, 2026-12-23: "Start with the star". The star only; each later step waits for
 
 - [x] Star size follows the light: a dim light draws a short star
 - [x] Uneven rays, with fine fibres between them
-- [ ] Tom looks at the star
+- [x] Tom looks at the star
 - [x] Make the gallery pictures again (`fxlab/flareproof.js`)
-- [ ] More ghosts per light, uneven in size, colour and place
+- [x] More ghosts per light, uneven in size, colour and place
+- [ ] Tom looks at the ghosts
+- [ ] Make the gallery pictures again after the last flare step: they show the old ghosts
 - [ ] Anamorphic streak with a broken, tapered core
 - [ ] Fewer styles: keep the ones that differ in cause

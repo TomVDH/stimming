@@ -7,7 +7,7 @@ import { FLARE_KEYS, LENS_LIGHTS, LENS_NAMES, lensLook } from '../shared/lens-fx
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, TILE_N, bodyShot, density, filmDust, noiseTile, readNoise, sensorNoise, toneCurve } from '../shared/stock.js';
 import { STAR_H, STAR_LAYERS, STAR_W, halfFloats, starBank, starburst } from '../shared/starburst.js';
 import { table } from '../tools/lenstrace.mjs';
-import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOSTS, LENSES, LENS_GHOSTS, LENS_RAYS, LENS_STARS, LINE_STEPS, LINE_TAPS, coatColour, flarePack, lensGlow, lensGrime, lensLines, lensOpen, lensPlace, lensShot, lensWarp, packFlares, rayLight } from '../shared/lens.js';
+import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOSTS, LENSES, LENS_GHOSTS, LIGHT_GHOSTS, LENS_RAYS, LENS_STARS, LINE_STEPS, LINE_TAPS, coatColour, flarePack, lensGlow, lensGrime, lensLines, lensOpen, lensPlace, lensShot, lensWarp, packFlares, rayLight } from '../shared/lens.js';
 
 const near = (a, b, d, note) => assert.ok(Math.abs(a - b) <= d, `${note}: ${a.toFixed(3)} against ${b}`);
 const stock = name => STOCKS[STOCK_NAMES.indexOf(name)];
@@ -210,10 +210,10 @@ test('the reflected bundles clip at their own rims and repeated stop crossings',
   for (let lens = 1; lens <= LENSES.length; lens++) {
     const at = [0.3, 0.8], beam = stop => pack({ lens, stop, flare: 1, ghost: 1, ghostCa: 1 }, [{ at, k: 1 }]);
     const open = beam(0), closed = beam(2);
-    assert.equal(open.ghosts, LENS_GHOSTS);
+    assert.equal(open.ghosts, LENSES[lens - 1].ghosts.length);
     for (const k of ['ghostBand', 'ghostRim', 'ghostStop']) finite(closed[k], LENS_NAMES[lens]);
     assert.ok(open.ghostBand.some(x => x !== 0));
-    for (let i = 0; i < LENS_GHOSTS * 4; i += 2) {
+    for (let i = 0; i < open.ghosts * 4; i += 2) {
       near(closed.ghostRim[i], open.ghostRim[i] / 2, 1e-6, 'half the beam radius');
       near(closed.ghostStop[i + 1], open.ghostStop[i + 1] * 2, 1e-6, 'twice the shift relative to the stop');
     }
@@ -237,7 +237,7 @@ test('scope glass supplies traced ghosts exactly once, beside a cinematic streak
   const o = { lens: 5, flare: 3, streak: 0.3, ghost: 1, ghostOval: 2.1 };
   const light = { at: [0.4, 0.5], k: 1 };
   const p = pack(o, [light, { ...light, look: { flare: 2 } }]);
-  assert.equal(p.ghosts, LENS_GHOSTS);
+  assert.equal(p.ghosts, LENSES[4].ghosts.length);
   assert.ok(p.amt[1] > 0 && p.amt[2] === 0 && p.amt[6] > 0);
   near(p.ghostB[2], 2.1, 1e-6, 'tall reflection');
   assert.equal(pack({ ...o, ghost: 0 }, [light]).ghosts, 0);
@@ -272,11 +272,24 @@ test('a disc spreads a point reflection without adding light or losing its diffr
   const at = [0.2, 0.6], p = pack({ flare: 1, ghost: 1, star: 1 }, [{ at, k: 1 }, { at, k: 1, r: 0.035 }]);
   assert.equal(p.stars, 2);
   assert.ok(p.starB[1] < p.starB[5] && p.starB[5] < p.starB[6]);
-  for (let i = 0; i < LENS_GHOSTS * 4; i += 4) {
-    const j = i + 4 * LENS_GHOSTS, a = p.ghostB[i + 1], b = p.ghostB[j + 1];
+  for (let i = 0; i < p.ghosts * 2; i += 4) {
+    const j = i + p.ghosts * 2, a = p.ghostB[i + 1], b = p.ghostB[j + 1];
     assert.ok(b > a && p.ghostB[j + 3] > p.ghostB[i + 3]);
     for (let c = 0; c < 3; c++) near(p.ghostA[i + c] * a ** 2, p.ghostA[j + c] * b ** 2, 1e-9, 'reflected flux');
   }
+});
+
+test('a named light draws many uneven ghosts, and the highlights keep the strongest six', () => {
+  for (const [n, l] of LENSES.entries()) {
+    const own = shot({ lens: n + 1, flare: 1, ghost: 1 }).ghosts, all = shot({ lens: n + 1, ghost: 1 }).ghosts, size = own.map(g => g.b);
+    assert.ok(own.length > LENS_GHOSTS && own.length <= LIGHT_GHOSTS, l.key);
+    assert.equal(all.length, LENS_GHOSTS, l.key);
+    assert.ok(Math.max(...size) > 4 * Math.min(...size), `${l.key}: sizes`);
+    // No ghost repeats the place and the size of another.
+    for (const [i, a] of l.ghosts.entries()) for (const b of l.ghosts.slice(0, i)) assert.ok(Math.abs(a[0] - b[0]) > 0.05 || Math.abs(Math.log(a[1] / b[1])) > 0.05, `${l.key}: ${a.slice(0, 2)}`);
+  }
+  // A WebGL2 device may hold only 16 KB in one block.
+  assert.ok(KEY_GHOSTS * 5 * 16 <= 16384);
 });
 
 test('a weak light has a small star, as bright at its centre', () => {

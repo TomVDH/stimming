@@ -249,24 +249,26 @@ function squeezed({ base, ...p }) {
   return { ...plain, squeeze: p.squeeze, wide: all.wide, ghosts: all.ghosts, pupils: all.pupils };
 }
 
+/** The ghosts of every highlight; with a named light's other pairs; with its double pairs. */
+const MAIN = 6, PAIRS = 9, MOST = 16;
 /** The ghosts: light that two faces reflect. Each is the picture again, scaled by m and blurred by b. */
 function ghosts(S, f, back, stopR, H) {
   const N = S.length, out = [], on = S.map(q => ({ ...q, on: false }));
   const nIn = (i, w = D) => (i ? index(S[i - 1], w) : 1), face = i => Math.abs(nIn(i) - index(S[i], D)) > 0.01;
   // Project each rim onto the incident bundle, including the return leg.
-  function path(i, j, wave, cuts, angles) {
-    let m = [1, 0, 0, 1], dir = 1, bounce = j, stop;
+  function path(turns, wave, cuts, angles) {
+    let m = [1, 0, 0, 1], dir = 1, turn = 0, stop;
     for (let k = 0; k < N; k += dir) {
       const q = on[k], a = nIn(k, wave), b = index(q, wave);
       // Front reflections can precede the first aperture crossing.
       if (q.stop && !stop) stop = m;
       else if (cuts && (q.stop || q.rim)) cuts.push([m, q.stop ? stopR : q.rim, q.stop]);
-      if (k === bounce) {
+      if (k === turns[turn]) {
         // Incident slope relative to the surface normal, inside the coating.
         const c = q.cyl ? 0 : dir / q.r, n = (dir > 0 ? a : b) / 1.38;
         if (angles) angles.push([(m[2] + c * m[0]) * n, (m[3] + c * m[1]) * n]);
         m = mul(mirror(q, dir), m);
-        bounce = dir === 1 ? i : -1;
+        turn++;
         dir = -dir;
       } else m = mul(bend(q, dir > 0 ? a : b, dir > 0 ? b : a, dir), m);
       if (k < N - 1 || dir < 0) m = mul(gap(S[dir > 0 ? k : k - 1].d), m);
@@ -275,32 +277,58 @@ function ghosts(S, f, back, stopR, H) {
     const chief = a => a[1] - a[0] * stop[1] / stop[0];
     return { scale: chief(image) / (wave === D ? f : focal({ surfaces: S }, wave).f), radius: image[0] / stop[0] * stopR / H, stop, chief };
   }
-  for (let j = 1; j < N; j++) for (let i = 0; i < j; i++) {
-    if (!face(i) || !face(j)) continue;
-    const { scale, radius } = path(i, j, D), blur = Math.abs(radius);
-    const a = bare(nIn(i), index(S[i], D)), b = bare(nIn(j), index(S[j], D));
-    // Neighbouring faces carry coats of other colours, as in a real lens.
-    const coat = q => [0.5, 0.56, 0.62][q % 3], tint = RGB.map(w => coated(nIn(i, w), index(S[i], w), w, coat(i)) * coated(nIn(j, w), index(S[j], w), w, coat(j)));
-    out.push({ i, j, m: scale, b: blur, k: a * b, tint });
-  }
-  // The eye sees a ghost by its light over its area. Four stops down, a ghost stands clear of the haze.
-  const see = g => g.k / ((g.b / 4) ** 2 + 0.01), pick = [];
-  for (const g of out.filter(q => Math.abs(q.m) > 0.06 && Math.abs(q.m) < 3.2 && Math.abs(q.m - 1) > 0.05 && q.b > 0.03).sort((a, b) => see(b) - see(a))) {
-    // Two ghosts in one place read as one.
-    if (pick.every(q => Math.abs(q.m - g.m) > 0.15)) pick.push(g);
-    if (pick.length === 6) break;
-  }
-  const pupils = pick.map(({ i, j, m: scale }) => {
-    const cuts = [], angles = [], beam = path(i, j, D, cuts, angles);
-    const band = w => {
-      const a = path(i, j, w);
-      return [a.scale - scale, Math.abs(a.radius / beam.radius)];
-    };
-    const rims = cuts.map(([m, radius, stop]) => {
+  // Neighbouring faces carry coats of other colours, as in a real lens.
+  const coat = q => [0.5, 0.56, 0.62][q % 3], tint = turns => RGB.map(w => turns.reduce((x, q) => x * coated(nIn(q, w), index(S[q], w), w, coat(q)), 1));
+  const returned = turns => turns.reduce((x, q) => x * bare(nIn(q), index(S[q], D)), 1);
+  const ghost = turns => { const { scale, radius } = path(turns, D); return { turns, m: scale, b: Math.abs(radius), k: returned(turns), tint: tint(turns) }; };
+  // The shadows of the rims on a ghost: beam radius and shift, in units of the rim.
+  const shadows = turns => {
+    const cuts = [], angles = [], beam = path(turns, D, cuts, angles);
+    return { beam, angles, rims: cuts.map(([m, radius, stop]) => {
       const a = m[0] * stopR / (beam.stop[0] * radius);
       const b = beam.chief(m) * H / (f * radius);
       return [Math.abs(a), b * Math.sign(a * beam.radius), +stop];
-    });
+    }) };
+  };
+  for (let j = 1; j < N; j++) for (let i = 0; i < j; i++) {
+    if (!face(i) || !face(j)) continue;
+    out.push(ghost([j, i]));
+  }
+  // The eye sees a ghost by its light over its area. Four stops down, a ghost stands clear of the haze.
+  const see = g => g.k / ((g.b / 4) ** 2 + 0.01), pick = [];
+  out.sort((a, b) => see(b) - see(a));
+  for (const g of out.filter(q => Math.abs(q.m) > 0.06 && Math.abs(q.m) < 3.2 && Math.abs(q.m - 1) > 0.05 && q.b > 0.03)) {
+    // Two ghosts in one place read as one.
+    if (pick.every(q => Math.abs(q.m - g.m) > 0.15)) pick.push(g);
+    if (pick.length === MAIN) break;
+  }
+  // A named light draws more: a small ghost may stand inside a large one.
+  const apart = (q, g) => Math.hypot((q.m - g.m) / 0.3, Math.log(q.b / g.b) / 0.7);
+  for (const g of out.filter(q => Math.abs(q.m) > 0.03 && Math.abs(q.m) < 2.6 && Math.abs(q.m - 1) > 0.03 && q.b > 0.005)) {
+    if (pick.length === PAIRS) break;
+    if (pick.every(q => apart(q, g) > 0.4)) pick.push(g);
+  }
+  // Four reflections fill the gaps inside the frame, those with a clear beam first.
+  const twice = [];
+  for (const { turns: [j, i] } of out) for (const { turns: [l, k] } of out) {
+    if (l <= i) continue;
+    const g = ghost([j, i, l, k]);
+    if (Math.abs(g.m) < 0.03 || Math.abs(g.m) > 1.25 || Math.abs(g.m - 1) < 0.05 || g.b < 0.02 || g.b > 1) continue;
+    const wide = Math.max(...shadows(g.turns).rims.map(([a, b]) => Math.max(a, Math.abs(b))));
+    if (wide > 2.5) continue;
+    // Life returns under a hundredth of this. The lift lets a lamp show it.
+    twice.push({ ...g, wide, k: returned([j, i]) * 0.45 });
+  }
+  while (pick.length < MOST && twice.length) {
+    const far = twice.map(g => Math.min(...pick.map(q => apart(q, g))) / g.wide), at = far.indexOf(Math.max(...far));
+    pick.push(...twice.splice(at, 1));
+  }
+  const pupils = pick.map(({ turns, m: scale }) => {
+    const [j, i] = turns, { beam, angles, rims } = shadows(turns);
+    const band = w => {
+      const a = path(turns, w);
+      return [a.scale - scale, Math.abs(a.radius / beam.radius)];
+    };
     // Keep the strongest opposing cuts for glass and aperture separately.
     const sides = [];
     for (const stop of [0, 1]) for (const sign of [-1, 1]) {
@@ -316,7 +344,7 @@ function ghosts(S, f, back, stopR, H) {
     let transmission = 1;
     for (let k = i + 1; k < j; k++) transmission *= (1 - bare(nIn(k), index(S[k], D))) ** 2;
     // The beam meets j first. Store cosines in face order.
-    const phase = angles.reverse().map(a => 1 / Math.hypot(1, beam.chief(a) * H / f));
+    const phase = angles.slice(0, 2).reverse().map(a => 1 / Math.hypot(1, beam.chief(a) * H / f));
     return [i, j, transmission, ...phase, ...band(RGB[0]), ...band(RGB[2]), ...sides];
   });
   return { ghosts: pick.map(g => { const t = Math.max(...g.tint); return [g.m, g.b, g.k / 0.005, ...g.tint.map(x => x / t)]; }), pupils };

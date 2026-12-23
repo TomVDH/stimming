@@ -142,9 +142,11 @@ uniform vec2 uIris;
 uniform float uGhostPixel;
 uniform vec3 uKeyCol[${LENS_LIGHTS}];
 uniform int uGhostN;
-uniform vec4 uGhostA[${KEY_GHOSTS}], uGhostB[${KEY_GHOSTS}];
+// One block: a small phone has too few plain uniforms for these.
+layout(std140) uniform Ghosts {
+  vec4 uGhostA[${KEY_GHOSTS}], uGhostB[${KEY_GHOSTS}], uGhostBand[${KEY_GHOSTS}], uGhostRim[${KEY_GHOSTS}], uGhostStop[${KEY_GHOSTS}];
+};
 uniform float uGlow[${GLOW_LEVELS + 1}];
-uniform vec4 uGhostBand[${KEY_GHOSTS}], uGhostRim[${KEY_GHOSTS}], uGhostStop[${KEY_GHOSTS}];
 ${SOFT}// Each reflected beam meets different rims on its return trip.
 float cut(vec2 t, vec2 field, vec4 pair) {
   return max(length(t * pair.x + field * pair.y), length(t * pair.z + field * pair.w));
@@ -509,6 +511,8 @@ export type CamFrame = {
 
 /** The tallest the bright passes get, in pixels: glare needs no more. */
 const GLARE_H = 540;
+/** The uniform block's slot: the last that every device has, clear of a host's own. */
+const GHOST_SLOT = 23;
 
 export function makeFilmcam(gl: WebGL2RenderingContext) {
   const P = {
@@ -523,6 +527,8 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
   let steps: { fb: WebGLFramebuffer; w: number; h: number }[] = [];
   let live = false, dead = false, curveKey = '', lensKey = '', shot = lensShot(LENS_OFF, 1), lines: ReturnType<typeof lensLines> = [], linesKey = '';
   const pack = flarePack(), kept = new Map<object, FlareShot>();
+  const block = new Float32Array(KEY_GHOSTS * 4 * 5);
+  let blockBuf: WebGLBuffer | null = null;
   let tile: WebGLTexture | null = null, curve: WebGLTexture | null = null, grime: WebGLTexture | null = null;
   const hold = (tex: WebGLTexture | null, wrap: number) => {
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -682,17 +688,17 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
           gl.uniform1i(v.uGhosts, 1);
           gl.uniform1i(v.uAll, ghosts ? 1 : 0);
           gl.uniform1i(v.uGhostN, p.ghosts);
-          gl.uniform4fv(v.uGhostA, p.ghostA);
-          gl.uniform4fv(v.uGhostB, p.ghostB);
-          gl.uniform4fv(v.uGhostBand, p.ghostBand);
-          gl.uniform4fv(v.uGhostRim, p.ghostRim);
-          gl.uniform4fv(v.uGhostStop, p.ghostStop);
+          [p.ghostA, p.ghostB, p.ghostBand, p.ghostRim, p.ghostStop].forEach((x, i) => block.set(x, i * x.length));
+          gl.uniformBlockBinding(P.veil.p, gl.getUniformBlockIndex(P.veil.p, 'Ghosts'), GHOST_SLOT);
+          gl.bindBufferBase(gl.UNIFORM_BUFFER, GHOST_SLOT, blockBuf ??= gl.createBuffer());
+          gl.bufferData(gl.UNIFORM_BUFFER, block, gl.DYNAMIC_DRAW);
           for (let i = 0; i < LENS_LIGHTS; i++) keyRgb.set(p.col.subarray(i * 4, i * 4 + 3), i * 3);
           gl.uniform3fv(v.uKeyCol, keyRgb);
           gl.uniform1fv(v.uGlow, g.veil);
           gl.uniform2f(v.uIris, s.iris[0], s.iris[1]);
           gl.uniform1f(v.uGhostPixel, 1 / (gh * diag));
           tri(gl, to);
+          gl.bindBufferBase(gl.UNIFORM_BUFFER, GHOST_SLOT, null);
         }
         if (s.smudge > 0 || skin) {
           const to = room('wide');
@@ -801,7 +807,7 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
       if (dead) return;
       dead = true;
       drop();
-      gl.deleteTexture(starTex); gl.deleteTexture(tile); gl.deleteTexture(curve); gl.deleteTexture(grime);
+      gl.deleteTexture(starTex); gl.deleteTexture(tile); gl.deleteTexture(curve); gl.deleteTexture(grime); gl.deleteBuffer(blockBuf);
       if (live) gone();
     },
   };
