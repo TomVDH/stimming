@@ -21,6 +21,7 @@ import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
+import { makeBrief } from './brief.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { SHELF_FS, SHELF_SIZE } from './shelves.js';
@@ -335,6 +336,9 @@ window.addEventListener('keydown', e => {
 for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.value; if (v != null && typeof v === typeof (TUNE_DEF as Record<string, string | number>)[id]) TUNE[id] = v as string | number; }
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
+// The briefing waits for the intro to clear.
+const brief = makeBrief(stage);
+let briefed = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
 const snd = diveSound(kit, mix);
@@ -793,6 +797,7 @@ function step(dt: number, elapsed = dt) {
     // The camera arrives at a stationary capsule.
     if (S.approach === 1 && !frozen) S.v = 0;
   }
+  brief.show(briefed && S.approach === 0 && !S.diving && S.v === 0 && S.slideTo == null);
   const previousAlt = S.alt;
   const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
@@ -1647,6 +1652,8 @@ try {
   mark('first-frame');
 }
 await introDone;
+briefed = ready;
+if (ready) touch();
 if (ready && S.approach === 0 && !S.diving) {
   const touchScreen = matchMedia('(pointer: coarse)').matches;
   nudge('approach', touchScreen ? 'Tap to sink' : 'Press Space to sink', { box: 'fade' });
