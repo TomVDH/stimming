@@ -1,6 +1,6 @@
 # FX ONE: r187, the FX lab standard, three vs ours
 
-Status: strand 2 resumed as [fx-front.md](fx-front.md) (Tom, 2026-12-19); strands 1, 3 and 4 paused (Tom, 2026-12-07: "Can't do this right now") · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
+Status: strand 2 resumed as [fx-front.md](fx-front.md) (Tom, 2026-12-19); strands 1 and 4 resumed (Tom, 2026-12-23: "0.187, clean up and start"); strand 3 paused (Tom, 2026-12-07: "Can't do this right now") · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
 
 Tom, 2026-12-07:
 
@@ -94,10 +94,14 @@ A delegated bean adds: brief (Lead), run (lane, from its worktree), check (Lead)
 ## Per-toy migration step (r187)
 
 1. Swap the importmap to the r187 block in `docs/standards/code.md`. WebGPU toys import from `three/webgpu` and `three/tsl`.
-2. Fix what the audit lists: `PCFSoftShadowMap` to `PCFShadowMap`, shader chunk names in `onBeforeCompile`, `setViewport` and `setScissor` on render targets (r187 no longer scales by pixel ratio), `RoomEnvironment`, `Clock` to `Timer`.
-3. Bump only: no new effects in the bump commit.
-4. No console error, no three.js deprecation warning; High and Standard quality; reduced motion; three sizes.
-5. Tom looks, in batches of five.
+2. Fix what breaks. Three rebuilt these inside; a type check does not see them:
+   - `KERNEL_RADIUS` or `gaussianCoefficients` in the toy: three removed both, and the toy throws on load. Use `bloomPass` from `shared/three-post.ts`. Hit: Canal, Fireworks, Frietkot, Ice tray, Ten seconds, Railgun, Broodautomaat.
+   - A plain `UnrealBloomPass`: three no longer squares the strength, so 0.3 glows about three times as bright. Square the toy's number, at each place that sets it. `bloomPass` does this itself.
+   - `vColor` in a shader patch: always a vec4 now. Write `vColor.rgb`. Hit: Balloon letters, Forge, Parcel sorter.
+3. Fix what the audit lists: `PCFSoftShadowMap` to `PCFShadowMap`, shader chunk names in `onBeforeCompile`, `setViewport` and `setScissor` on render targets (r187 no longer scales by pixel ratio), `RoomEnvironment`, `Clock` to `Timer`.
+4. Bump only: no new effects in the bump commit.
+5. No console error, no three.js deprecation warning; High and Standard quality; reduced motion; three sizes.
+6. Tom looks, in batches of five.
 
 ## Three vs ours: the pairs
 
@@ -136,7 +140,28 @@ New, with no version of ours: SSGI, screen-space shadows, TRAA, HDR output, retr
 2. Kimi 3.5 Pro: not in `~/.kimi-code/config.toml`; lanes run `k3.1-pro` until it is.
 3. Gemini writes: read only for now.
 
-## Resume
+## Resumed, 2026-12-23
+
+The foundation, the shared kit sweep and the pilot sit in one PR from main of 2026-12-23. The old branch `feature/stimming-b8fm` stays as history.
+
+| Pilot toy (`fav6`) | Pages | Edits besides the importmap | Checked |
+|---|---|---|---|
+| Washing line | 1 | Shadow type; bloom strength at 3 places | Code only |
+| Terrarium | 2 | Bloom strength (probe page) | Code only |
+| Observatory | 3 | None: its bloom is `shared/three-post.ts` | Code only, types |
+| Phaeton | 2 | Shadow type; bloom strength | Code only |
+| East Van | 4 | Shadow type; bloom strength per card | Code only |
+
+"Code only": each shader patch still finds its text in 0.187, and each three name, add-on and GLSL function it uses exists with the same shape. No page has run in a browser yet. The edits took minutes for all five; the look and the retune are the real cost, and they come next.
+
+| Order | Bean | What |
+|---|---|---|
+| 1 | `fav6` | Tom looks at the five pilot toys; record the retune time here |
+| 2 | `cfyu` | Look sheet, so later looks are short |
+| 3 | Main shelf beans | Batches of five, one commit per toy |
+| 4 | Slate and Lab beans | After the cut list is settled |
+
+## Paused, 2026-12-07 (history)
 
 Paused on 2026-12-07 for cheaper HTML, web, UI and bar work. The FX lab beans that are HTML and UI work carry the tag `cheap:ui`: `beans list --tag cheap:ui`.
 

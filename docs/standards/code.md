@@ -19,8 +19,8 @@ A new toy picks one type in its bean, before its first line of code. Use the lig
 | Sketch | DOM, SVG or Canvas 2D | Shapes, type, a few thousand objects at most | `fidget` |
 | Shader | Raw WebGL2, GLSL | Per-pixel maths seen flat | `vortex` |
 | Environment | Raw WebGL2 on `shared/environment.js` | A place: sky, water, weather, glass | `foghorn` |
-| Scene | three.js 0.170, WebGL | A camera that moves through lit 3D objects | `glass` |
-| Compute | three.js 0.186.1, WebGPU and TSL | Over 100k agents, a fluid or a grid sim | `galaxy` |
+| Scene | three.js r187, WebGL | A camera that moves through lit 3D objects | `glass` |
+| Compute | three.js r187, WebGPU and TSL | Over 100k agents, a fluid or a grid sim | `galaxy` |
 
 - Offer WebGPU wherever it helps performance. The renderer guide and costs: `docs/stack.md`.
 - Raw WebGL2: a full-screen triangle, `fitCanvas`, `whenVisible`, the site quality. Use `shared/gl.js`.
@@ -66,6 +66,7 @@ Every toy page that uses them carries this importmap, word for word:
 - Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `fxlab/spike-r187.html`).
 - Both builds share one core, so an object made with `three` draws in `WebGPURenderer` too.
 - The move to r187 goes one toy per commit (plan: `docs/plans/fx-one.md`). A toy not moved yet keeps its old block; `node tools/threeaudit.mjs --todo` lists them. Raw WebGL2 pages change their importmap text only when a chat next touches them. Archive toys keep the 0.170.0 block.
+- A page that preloads three preloads `three.module.min.js` and `three.core.min.js`: the build is two files now.
 - `shared/stim.js` imports culori by the same URL, so it loads once.
 - A bump: Tom's yes, a chore bean, one library at a time. Its reference toy proves it with a same-frame check. Then every importmap changes in one commit. The r187 move is the exception: one toy per commit, and look drift is accepted (Tom, 2026-12-07).
 

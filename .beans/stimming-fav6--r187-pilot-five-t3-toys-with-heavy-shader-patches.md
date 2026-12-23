@@ -17,6 +17,7 @@ blocked_by:
 
 Measures the real cost of a T3 bump before the other 45. Pick five with onBeforeCompile and ShaderChunk (for example washline, terrarium, observatory, phaeton, eastvan). Record minutes and fixes per toy.
 
-- [ ] Five bumps
+- [x] Five bumps, in code: Washing line, Terrarium, Observatory, Phaeton, East Van
+- [ ] Each page runs clean in a browser
 - [ ] Minutes and fixes per toy in docs/plans/fx-one.md
 - [ ] Rescore the T3 beans
