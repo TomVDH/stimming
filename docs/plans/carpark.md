@@ -1,6 +1,6 @@
 # Robot car park: plan
 
-Status: active · Bean: `stimming-i9j0`
+Status: active · Bean: `stimming-i9j0` · The next models and two entrances: [carpark-models.md](carpark-models.md)
 
 ## Context
 
