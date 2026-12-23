@@ -94,3 +94,22 @@ Gas Giant WebGPU branch (stimming-z5ac): Albedo runs shared/clouddeck.ts, wherea
 In-app pane, 2050 × 1818, rung 0, ?qa&gpu, __gg.gpuBench, diving at fixed altitude with v=3. First pass: median of three 10-frame means after four warmup frames. Reverse pass: 16 frames after warmup. Results in ms per frame (forward / reverse): +42 30.6 / 29.8, −32 25.1 / 23.0, −150 65.4 / 64.5, −159 56.5 / 54.8, −180 27.1 / 25.8. Reverse: −140 46.6, −130 24.1. Timings include queue waits. All 10 depth and storm tests passed.
 
 NEXT: Isolate the Veil cost around −150 km before changing rendering.
+
+## Detail: Low, Standard, High (2026-12-23)
+
+Tom: "performance has once again become an issue -- does this toy offer three level settigns step -- all s tier vistas ought to have this". The toy had the site's Quality row, with Standard and High only. Star Chart's Detail row replaces it.
+
+Diving, `gpuBench`, 1440 x 900 at ratio 2, M3 Pro with a shared GPU, so rough. ms at -20 / -200 km, two rounds each:
+
+| Setting | ms |
+|---|---|
+| Clouds pinned at full size in Dev (Tom's stored value) | 205 / 147, one round |
+| Low, before its smaller moving clouds | 21 to 33 / 17 |
+| Standard | 28 / 22 |
+| High | 56 / 38 |
+
+Low was close to Standard: both marched about 150,000 to 180,000 rays on the move. Low now marches about 70,000. That change has no clean timing: the GPU was busy.
+
+- [x] The Detail row; a pick clears the Dev size pins
+- [ ] Tom checks Low, Standard and High live
+- [ ] The slow-frame step does not run under Film

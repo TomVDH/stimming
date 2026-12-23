@@ -1,7 +1,7 @@
 // Gas giant dive: press to fall from orbit into the Furnace. Hold to speed up.
 // Both renderers use the same simulation and frame inputs.
 import './benchmode.js';
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../../shared/stim.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle, pixelRatio, quality } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { detail } from '../../shared/detail.js';
 import { TRI_VS, program, linked, target, bind, tri, free, onContextLoss } from '../../shared/gl.js';
@@ -344,12 +344,23 @@ const ui = initPage({ id: ID, bar: {
     showDepth(i);
     touch();
   } },
-  quality: true,
+  // Detail replaces the site's Quality row, as in Star Chart.
+  quality: false,
   performance: [{
     type: 'choice', id: 'look', label: 'Look', value: 'lively', persist: true,
     hint: 'Film blends frames and adds grain at 30 fps. WebGPU also adds shutter blur.',
     options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }],
     onPick: setLook,
+  }, {
+    type: 'choice', id: 'detail', label: 'Detail', value: quality() === 'high' ? 'high' : 'std', persist: true,
+    hint: 'The clouds and the pixels, all at once.',
+    options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }],
+    onPick: () => {
+      // A pick wins over sizes pinned in the Dev sheet.
+      for (const id of ['pix', 'march', 'steps'] as const) if (TUNE[id] !== TUNE_DEF[id]) ui.setting?.('gg_' + id)?.set(TUNE_DEF[id], true);
+      D.reset();
+      touch();
+    },
   }],
   dev: [...DEV, ...filmRows(() => film, ID, () => touch())] as SettingRow[],
   reset: toOrbit,
@@ -479,18 +490,23 @@ const lastView = { fwd: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0], alt: 0, fre
 const twA = new Float32Array(TW_MAX * 4), twB = new Float32Array(TW_MAX * 4), twC = new Float32Array(TW_MAX * 4);
 let W = 1, H = 1, cssW = 1, cssH = 1;
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
+// Settings > Detail. Low starts two rungs down the slow-frame ladder.
+const picked = () => BENCH ? 'std' : ui.setting?.('detail')?.value;
+const rungNow = () => Math.min(3, D.rung + (picked() === 'low' ? 2 : 0));
+const levelNow = () => Math.max(0, (picked() === 'high' ? 2 : 1) - rungNow());
 const flash = new Float32Array(16);
 const link: Record<string, number> = {};
 
 // The march's size and steps by quality and the slow-frame rung.
 function marchCut() {
-  const r = D.rung;
+  const r = rungNow();
   // The dev sheet can pin the clouds at full size and scale the steps.
   // Bound the ray count on high-DPI displays independently of the sharp pane.
-  const budget = Math.min(0.5, Math.sqrt(360000 / (W * H)));
+  const budget = levelNow() >= 2 ? Math.min(0.7, Math.sqrt(720000 / (W * H))) : Math.min(0.5, Math.sqrt(360000 / (W * H)));
   const scale = TUNE.march === 'full' ? 1 : r >= 2 ? Math.min(0.34, budget) : budget;
-  const travelScale = scale === 1 ? 1 : Math.min(1, 0.7 * budget / scale);
-  const steps = (r >= 3 ? 96 : D.level >= 2 ? 190 : 150) * Number(TUNE.steps);
+  // Low marches smaller again on the move; the history sharpens it at rest.
+  const travelScale = scale === 1 ? 1 : picked() === 'low' ? 0.7 : Math.min(1, 0.7 * budget / scale);
+  const steps = (r >= 3 ? 96 : levelNow() >= 2 ? 190 : 150) * Number(TUNE.steps);
   return { scale, travelScale, steps, fine: r >= 3 && TUNE.march !== 'full' ? 0 : 1 };
 }
 
@@ -530,7 +546,7 @@ async function setup() {
   }
   const backend = canvas.dataset.backend = gpu ? 'webgpu' : 'webgl2';
   if (QA) Object.assign(globalThis.__gg, { backend, tune, BK, link,
-    detail: () => ({ rung: D.rung, width: W, height: H, scale: marchCut().scale }) });
+    detail: () => ({ rung: rungNow(), width: W, height: H, scale: marchCut().scale }) });
   if (gpu) {
     const { device } = gpu;
     link.all = Math.round(performance.now() - start);
@@ -714,13 +730,14 @@ function resize(force = false) {
   cssW = w; cssH = h;
   // Native pixels skip the budget, for dev work.
   // ?bench draws 1.5 MP on every screen.
-  const dpr = BENCH ? Math.sqrt(1.5e6 / (w * h)) : TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);
+  const dpr = BENCH ? Math.sqrt(1.5e6 / (w * h)) : TUNE.pix === 'native' ? (window.devicePixelRatio || 1)
+    : pixelRatio(w, h, { maxDpr: 1.5, budget: 2.4e6, low: rungNow() > 0, quality: picked() === 'high' ? 'high' : 'standard' });
   W = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));
   const m = marchCut();
   const mw = Math.max(1, Math.round(W * m.scale)), mh = Math.max(1, Math.round(H * m.scale));
   lastView.fresh = true;
   if (gpu) {
-    gpu.resize(W, H, mw, mh, m.travelScale, D.level > 0 ? 5 : 3);
+    gpu.resize(W, H, mw, mh, m.travelScale, levelNow() > 0 ? 5 : 3);
     wake();
     return;
   }
@@ -1346,7 +1363,7 @@ function render(dt: number) {
   } : undefined;
   // Warm the full cloud and bloom path under the title.
   const globeOnly = frameNo > 0 && march.uGlobe === 1;
-  const f: Frame = { zone, moving, globeOnly, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
+  const f: Frame = { zone, moving, globeOnly, levels: levelNow() > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
     history, cabin, final: { uLight: (approach?.light ?? 1)*(1-ending.black),
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   // The briefing cuts to its own cameras: the planet alone, no hull.

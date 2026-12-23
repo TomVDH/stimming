@@ -112,7 +112,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 |---|---|
 | Actions | Sink (Space, press or hold) |
 | Slider | Depth: one evenly spaced notch inside each of the 14 layers, between Orbit and Crush. Ultra-cyclone lands at −274 km for the distant view. Abyss lands at −520 km and Furnace at −575 km. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
-| Settings | Performance (Look and Quality), Reset (back to the full planet) |
+| Settings | Performance (Look and Detail), Reset (back to the full planet) |
 
 | Input | Does |
 |---|---|
@@ -129,6 +129,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 - The opening view frames the planet against space. Press Space or the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
 - At 42 km and above, the whole storm moves live. Below that, the first stop above −218 km allocates the far-view cubes when the bake is on. From −218 km down, the march stays live so the rotating bands and plumes move continuously. Automatic descent keeps the weather clock running.
+- Detail has three steps, as in Star Chart (Tom, 2026-12-23: "does this toy offer three level settigns step -- all s tier vistas ought to have this"). Low draws at ratio 1 with clouds at about a third of the size: two rungs down the slow-frame ladder, and smaller again on the move. Standard caps the ratio at 1.5 and the clouds at 360,000 rays. High draws at the screen's own ratio with 720,000 rays and more steps. A pick clears the Pixels, Clouds and Steps pins in Dev > Render: clouds pinned at full size cost about 200 ms a frame on an M3 Pro.
 - Look starts on Lively. Film uses the shared Film card on both renderers. It defaults to 30 fps, with frame blending and grain. WebGPU adds shutter blur on turns and lean. The capsule, alarms and sound keep their own clock. Dev exposes the Film and Lens settings.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
 - Three.js 0.186.1 WebGPURenderer runs the dive by default. The cloud volumes, distant cube strips, cabin and final grade use Three render targets and node materials. The shared TSL pane refracts a 960 × 500 projection on the same device. Dry frames skip that pass. The four march zones (tops, top, mid, deep) compile in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
