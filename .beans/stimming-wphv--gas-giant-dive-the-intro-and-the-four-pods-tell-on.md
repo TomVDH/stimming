@@ -86,7 +86,7 @@ Built 2026-12-23 on his "Build the probes"; he judges it live. It stands between
 - [x] A probe's picture over the great storm, open and turning. 1.5 s.
 - [x] Nearer. The eye narrows. 1.5 s.
 - [x] Nearer. The eye is gone and plain cloud bands stand in its place. The picture stops part way. 2 s.
-- [ ] Tom gives the line. The sequence has no text until then.
+- [x] The line: "We sent machines first." (Tom, 2026-12-23). It types over the probes and holds to the end of the sequence.
 
 ## News coverage (open)
 

@@ -14,6 +14,8 @@ export interface BriefLook {
   words: Said;
   // The share of the picture that has arrived, from the top.
   sent: number;
+  // How far the picture darkens round the letters.
+  shade: number;
 }
 /** An old photograph of the star: which one, the star's shift in 372nds of the frame's height, and its extra light. */
 export interface BriefPhoto { kind: 0 | 1 | 2; shift: number; glow: number }
@@ -95,8 +97,9 @@ export const CUTS: Cut[] = [
   { id: 'storm', on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3],
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
+const shotAt = (id: string) => CUTS.findIndex(c => c.id === id);
 /** The second when a shot starts. */
-export const startOf = (id: string) => CUTS.slice(0, CUTS.findIndex(c => c.id === id)).reduce((a, c) => a + c.secs, 0);
+export const startOf = (id: string) => CUTS.slice(0, shotAt(id)).reduce((a, c) => a + c.secs, 0);
 // The star's radius in the sky across its equator, in radians, and its height as a share of that.
 export const SUN = 0.0075, TALL = 0.76;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
@@ -114,8 +117,11 @@ const RAD = Math.PI / 180;
 // A string with one after it fades out whole. The cut or the dip takes the others.
 const LEAD = 0.7, FADE = 0.45, OUT = 0.7;
 function said(i: number, at: number, still: boolean): Said {
-  const { id, secs } = CUTS[i];
-  let n = WORDS.findIndex(w => w.cut === id);
+  let n = WORDS.findIndex(w => i >= shotAt(w.cut) && i <= shotAt(w.to ?? w.cut));
+  // A string that runs on keeps the clock of its first shot.
+  const id = WORDS[n]?.cut ?? '', first = Math.max(0, shotAt(id)), last = n < 0 ? i : shotAt(WORDS[n].to ?? id);
+  const span = (to: number) => CUTS.slice(first, to).reduce((a, c) => a + c.secs, 0), secs = span(last + 1);
+  if (n >= 0) at += span(i);
   while (WORDS[n + 1]?.cut === id && at >= WORDS[n + 1].from) n++;
   // A shot can pass without a line.
   if (n < 0) return { n: 0, ink: 0, typed: 0, soft: 1 };
@@ -175,7 +181,7 @@ export function makeBrief(still: () => boolean) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, sent: c.sent ? c.sent[0] + (c.sent[1] - c.sent[0]) * (hold ? 1 : Math.min(1, at / ARRIVE)) : 1, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, shade: c.scope === 6 ? 0.75 : 0, sent: c.sent ? c.sent[0] + (c.sent[1] - c.sent[0]) * (hold ? 1 : Math.min(1, at / ARRIVE)) : 1, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, cut: i,
       shut: c.shut ? c.shut[0] + (c.shut[1] - c.shut[0]) * k : 0, swarm: c.swarm && { at: hold ? c.secs / 2 : at, mark: [eye.x, eye.y] as [number, number] },
