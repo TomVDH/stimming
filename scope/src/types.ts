@@ -53,6 +53,7 @@ export interface Tape {
   wasMuted?: boolean | null; song?: LoadedSong; k?: { A: number; R: number; K: number };
   main?: PartState; mainK?: number; mainPk?: number; parts?: PartState[];
   loud?: Record<string, number>; norm?: Record<string, number>; mg0?: GainNode; pg?: GainNode[];
+  solo?: { f: number; mix: number[] } | null;
   quiet?: string; reads?: string[]; hover?: number; volTimer?: ReturnType<typeof setTimeout>;
 }
 export type Trace = { kind: 'pen'; s: Shape; perim: number; born: number; dieAt: number } | { kind: 'knot'; a: number; b: number; perim: number; born: number; dieAt: number };

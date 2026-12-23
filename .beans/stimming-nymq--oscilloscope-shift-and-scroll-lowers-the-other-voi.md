@@ -1,11 +1,11 @@
 ---
 # stimming-nymq
-title: 'Oscilloscope: Shift and scroll lowers the other voices'
+title: 'Oscilloscope: Option and scroll lowers the other voices'
 status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T06:45:06Z
-updated_at: 2026-12-23T21:29:26Z
+updated_at: 2026-12-23T21:38:22Z
 parent: stimming-hwu3
 blocked_by:
     - stimming-rqhy
@@ -25,7 +25,14 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 
 ## Checklist
 
-- [ ] Shift and scroll lowers every voice except the hovered one
-- [ ] Scroll without Shift works as before
-- [ ] The help list has a row for it
+- [x] Option and scroll lowers every voice except the hovered one
+- [x] Scroll without Option works as before
+- [x] The help list has a row for it
 - [ ] Tom listens
+
+## Notes
+
+- Tom, 2026-12-23: "Use Option instead". Shift and scroll stays with the page.
+- The other voices scale by one factor, so their balance holds. Scrolling back up restores the mix.
+- A plain scroll on a voice makes the present levels the new mix.
+- The code is in `scope/src/tape/volume.ts`.

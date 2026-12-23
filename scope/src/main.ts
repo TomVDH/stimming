@@ -5,7 +5,7 @@ import { act, clamp, fail, fromHz, PHOS_KEY, TAU, toHz } from './util.ts';
 import { powerOn } from './ui/power.ts';
 import { clear, hintEgg, nextPhosphor, resetAll, scheduleEgg, setPhosphor, setPitch, shuffle, stepPitch, toggleSpin } from './ui/controls.ts';
 import { type Shape } from './types.ts';
-import { hearTape, MINI_R, muteTape, partLevel, R12, SONGS, startTape, stopTape, toggleWave, WAVE_KEY } from './tape/tape.ts';
+import { hearTape, MINI_R, muteTape, R12, SONGS, startTape, stopTape, toggleWave, WAVE_KEY } from './tape/tape.ts';
 import { toggleFull } from './tape/mix.ts';
 import { game } from './state.ts';
 import { silence, sync } from './sound/sound.ts';
@@ -13,6 +13,7 @@ import { flatStroke, PRESETS } from './signal/shapes.ts';
 import { changed } from './signal/beam.ts';
 import { poke } from './loop.ts';
 import { stir } from './sound/duck.ts';
+import { turnOthers, turnVoice, voiceAt } from './tape/volume.ts';
 import { lift, pick, stepGrid, toDiv, wheelStep } from './input.ts';
 import { paintHud } from './hud.ts';
 import { BEAM_FS, BEAM_VS, BLUR, DECAY, DOWN, GHOST, GLASS, inst, program, QUAD_VS, SCREEN, SCREEN_VS } from './crt/shaders.ts';
@@ -40,7 +41,8 @@ export const ui = initPage({ id: 'scope', bar: {
   keys: false as unknown as [],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['drag', 'Tie a knot'], ['click', 'Tie a knot'], ['drag', 'Draw a shape'], ['↑ ↓', 'Change the pitch'],
-    ['space', 'Switch the spin on and off'], ['P', 'Change the phosphor'], ['S', 'Shuffle the shape'], ['C', 'Clear the screen']],
+    ['space', 'Switch the spin on and off'], ['P', 'Change the phosphor'], ['S', 'Shuffle the shape'], ['C', 'Clear the screen'],
+    [`${/Mac/.test(navigator.platform) ? 'option' : 'alt'} + scroll`, 'Lower the other song voices']],
 } });
 
 export const now = () => performance.now() / 1000;
@@ -219,7 +221,8 @@ canvas.addEventListener('pointermove', e => {
   if (h !== game.tape.hover) { game.tape.hover = h; paintHud(); poke(); }
 });
 canvas.addEventListener('pointerleave', () => { if (game.tape && game.tape.hover !== -1) { game.tape.hover = -1; paintHud(); poke(); } });
-// Scrolling on a mini sets its volume, 0 to 1; the arc and a dB readout show it.
+// In a song, scrolling on a voice sets its volume; the arc and a dB readout show it.
+// With Option held, it sets every other voice.
 // Without a song, scrolling in Knot mode steps the pitch a semitone per notch.
 // Scrolling sideways steps the picker's grid.
 let wheelAcc = 0, wheelAccX = 0;
@@ -238,23 +241,10 @@ canvas.addEventListener('wheel', e => {
     return;
   }
   if (!game.tape?.t0) return;
-  const p = toDiv(e), m = game.tape.song!.pos.findIndex(([x, y]) => Math.hypot(p[0] - x, p[1] - y) <= MINI_R * 1.1);
-  // The main scope's area, inside the ring, sets the main voice's volume.
-  if (m < 0 && Math.abs(p[0]) <= 2.9 && Math.abs(p[1]) <= 2.9) {
-    e.preventDefault();
-    game.tape.mainVol = clamp((game.tape.mainVol ?? 1) - wheelStep(e)); game.tape.mainVolT = now();
-    game.tape.mg0?.gain.setTargetAtTime(game.tape.mainVol, game.tape.mg0.context.currentTime, 0.03);
-    paintHud(); poke();
-    clearTimeout(game.tape.volTimer); game.tape.volTimer = setTimeout(() => { paintHud(); poke(); }, 1600);
-    return;
-  }
-  if (m < 0 || m >= game.tape.parts!.length) return;
+  const m = voiceAt(toDiv(e));
+  if (m === null) return;
   e.preventDefault();
-  // A mini's volume runs from mute to 150 %.
-  const v = clamp((game.tape.vol[m] ?? 1) - wheelStep(e), 0, 1.5);
-  game.tape.vol[m] = v; game.tape.volT[m] = now();
-  const g = game.tape.pg?.[m];
-  if (g) g.gain.setTargetAtTime(partLevel(m), g.context.currentTime, 0.03);
+  if (e.altKey) turnOthers(m, wheelStep(e)); else turnVoice(m, wheelStep(e));
   paintHud(); poke();
   clearTimeout(game.tape.volTimer); game.tape.volTimer = setTimeout(() => { paintHud(); poke(); }, 1600);
 }, { passive: false });
