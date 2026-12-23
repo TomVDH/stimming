@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Full-frame shots, 80 s: the far planet, three old photographs of its star and the papers on it, the ship, the telescope pictures from the star to its planet, a slide show of the storm over the years, then the star at the rim, the great storm.
+// Gas giant dive: the briefing at Orbit. Full-frame shots, 80 s: the far planet, three old photographs of its star and the papers on it, the telescope pictures from the star to its planet, a slide show of the storm over the years, the ship, then the star at the rim, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
@@ -101,10 +101,6 @@ export const CUTS: Cut[] = [
   // Two figures from a paper.
   { id: 'paper', on: 'sun', secs: 3.2, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [3, 4],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  // The same side of the ship, close. The planet shows through its gaps.
-  { id: 'near', on: 'planet', secs: 4.1, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
-    ship: passing(11, 1400, 265),
-    from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
   // The star through a telescope. Its planet is a dot, and the next cut lands there.
   { id: 'dot', on: 'sun', secs: 8.2, year: 2031, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
     from: { behind: 90, turn: 90, range: 50, x: 0.3, y: -0.16, lit: 90, zoom: 1 }, to: { zoom: 1.09 } },
@@ -120,6 +116,10 @@ export const CUTS: Cut[] = [
   { id: 'voyage', on: 'storm', secs: 9, year: 2063, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
       [2900, 0], [2860, 0], [2820, 0], [2780, 0.15], [2740, 0.35], [2700, 0.55], [2660, 0.75], [2620, 0.95], [2580, 1.25], [2540, 1.55], [2500, 1.8], [2460, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
+  // The same side of the ship, close. The planet shows through its gaps.
+  { id: 'near', on: 'planet', secs: 4.1, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
+    ship: passing(11, 1400, 265),
+    from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
   // The sun stands in the planet's place, and the planet's side takes it.
   { id: 'rim', on: 'sun', secs: 5.2, tan: 0.03, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36, shake: 0.5,
     from: { behind: 173.66, turn: 140, range: 10, x: -0.3, y: 0.12, lit: 172, zoom: 1 }, to: { behind: 174.95 } },
