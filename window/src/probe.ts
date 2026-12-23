@@ -8,6 +8,8 @@ export interface Probe {
   sh: THREE.Vector3[];
   // How much the probe replaces the still light, 0 to 1.
   k: number;
+  // Counts the fresh starts, one per new hour or place.
+  cuts: number;
 }
 
 const N = 16;
@@ -52,10 +54,24 @@ export function faceSH({ F, R, U }: { F: Vec3; R: Vec3; U: Vec3 }, px: Float32Ar
   }
   return out;
 }
+// The light now against its own average of the last minute.
+// So passing clouds show, and the approved mean level holds.
+export function createSwing(tau = 60) {
+  const mean: Vec3 = [1, 1, 1];
+  let cut = -1;
+  return (probe: Probe, E: Vec3, dt: number): Vec3 => {
+    const e = probe.cuts === cut ? 1 - Math.exp(-dt / tau) : 1;
+    cut = probe.cuts;
+    return E.map((v, i) => {
+      mean[i] += (v - mean[i]) * e;
+      return Math.min(1.5, Math.max(0.7, (v + 1e-4) / (mean[i] + 1e-4)));
+    }) as Vec3;
+  };
+}
 // draw renders one face of the outside into the set target.
 export function createProbe(renderer: THREE.WebGLRenderer, draw: (face: { F: Vec3; R: Vec3; U: Vec3 }, n: number) => void) {
   const rt = new THREE.WebGLRenderTarget(N, N, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
-  const out: Probe = { sh: Array.from({ length: 9 }, () => new THREE.Vector3()), k: 0 };
+  const out: Probe = { sh: Array.from({ length: 9 }, () => new THREE.Vector3()), k: 0, cuts: 0 };
   const part: (Float32Array | null)[] = FACES.map(() => null);
   let next = 0, wait = 0, key: unknown = null, gen = 0, snap = true, dead = false, busy = 0;
   function shoot(i: number, day: number) {
@@ -87,6 +103,7 @@ export function createProbe(renderer: THREE.WebGLRenderer, draw: (face: { F: Vec
         const s = [0, 1, 2].map(a => part.reduce((q, p) => q + p![k * 3 + a], 0));
         v.x += (s[0] - v.x) * e; v.y += (s[1] - v.y) * e; v.z += (s[2] - v.z) * e;
       });
+      if (snap) out.cuts++;
       snap = false; out.k = 1;
     },
   };

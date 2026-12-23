@@ -2745,6 +2745,9 @@ uniform int uSteps;
 uniform sampler2D uOut;
 // A soft copy of the outside lights the bezel; uEnvOn is 0 where no page binds it.
 uniform sampler2D uEnv; uniform float uEnvOn;
+// The live light probe's nine colours.
+// uProbeK: how much the reveal takes from it, and its gain.
+uniform vec3 uSH[9]; uniform vec2 uProbeK;
 // The sun or moon's light, for the patch it throws through the opening; 0 where unset.
 uniform vec3 uSunC;
 uniform vec3 uGlow, uSun, uDisc, uTint, uTip, uCabin; uniform float uSunR, uSquash, uMoon, uStars, uStrobe;
@@ -2913,6 +2916,14 @@ vec3 envAt(vec2 q) {
   vec2 sp = uRes * 0.5 + vec2(dot(P, uR), dot(P, uU)) / max(dot(P, uF), 1e-3) * uFocal;
   return min(texture(uEnv, clamp(sp / uRes, 0.0, 1.0)).rgb, vec3(0.6));
 }
+// The probe's light from cabin direction d, as radiance.
+vec3 probeAt(vec3 d) {
+  vec3 w = uAtt * d;
+  vec3 c = uSH[0] * 0.282095 + 0.488603 * (uSH[1] * w.y + uSH[2] * w.z + uSH[3] * w.x);
+  c += 1.092548 * (uSH[4] * w.x * w.y + uSH[5] * w.y * w.z + uSH[7] * w.x * w.z);
+  c += uSH[6] * 0.315392 * (3.0 * w.z * w.z - 1.0) + uSH[8] * 0.546274 * (w.x * w.x - w.y * w.y);
+  return clamp(c * uProbeK.y, 0.0, 0.6);
+}
 const float SKIN_A = 4.0 * SKIN.x * SKIN.y - (4.0 - PI) * RSK * RSK;
 // The reveal's gain on the light from the opening.
 // Above about 5 the reveal outshines the noon sky it sees.
@@ -2920,6 +2931,7 @@ const float REVEAL_K = 5.0;
 // Diffuse light at cabin point P, facing n, from the whole skin opening.
 // It sums an n by n grid of patches: radiance times form factor.
 // Each patch glows with the light the eye sees there, so nothing projects.
+// The probe adds the light from the patch's own direction.
 vec3 irr(vec3 P, vec3 n, int g) {
   vec3 s = vec3(0.0);
   float fg = float(g);
@@ -2930,7 +2942,7 @@ vec3 irr(vec3 P, vec3 n, int g) {
     float r2 = dot(v, v);
     vec3 d = v * inversesqrt(r2);
     float w = max(dot(n, d), 0.0) * d.z / r2;
-    if (w > 0.0) s += envAt(q) * w;
+    if (w > 0.0) s += (uProbeK.x > 0.0 ? mix(envAt(q), probeAt(d), uProbeK.x) : envAt(q)) * w;
   }
   return s * SKIN_A / (fg * fg * PI);
 }

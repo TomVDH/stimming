@@ -120,7 +120,9 @@ Low is this toy's own step, stored as `stimming.window.quality`. Standard and Hi
 
 - A new hour or place redraws all six faces at once. Other changes ease over 0.5 s.
 - The gains `SKY_K`, `SUN_LAND` and `TOWN_LAND` hold the wing near its approved brightness.
-- Lightning, fog and reflections keep their own lights. The cabin does not use the probe.
+- Lightning, fog and reflections keep their own lights.
+- The window frame takes half its soft light from the probe and half from the view (Tom, 2026-12-23: "Add the cabin light"). So the sill gets the sky's light and the head gets the light from below.
+- The wall and the window's glow follow the probe against its own average of the last minute (`createSwing()`). So a storm or a thick cloud darkens the cabin, then the eye adapts. At night the lamps hold the wall steady.
 - Reduced motion, or a device without float render targets, keeps the still light.
 
 ## State and storage

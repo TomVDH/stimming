@@ -9,7 +9,7 @@ import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
 import { bake, lookup, horizonEl, NU, NV } from '../../shared/skybake.js';
 import { bakeNoise } from '../../shared/cloudnoise.js';
 import { createWing3, type WingSky } from './wing3.js';
-import { createProbe } from './probe.js';
+import { createProbe, createSwing, shIrradiance } from './probe.js';
 import { WINGLET, edges, flex } from './wingplan.js';
 import { createWetPane, wetFx, wetValues } from './wetpane.js';
 import { fxRows, fxValues } from '../../shared/fxrows.js';
@@ -592,7 +592,19 @@ const probe = createProbe(renderer, ({ F, R, U }, n) => {
   UG.uniform1f(u.uFlash, 0); UG.uniform4fv(u['uFl[0]'], NO_FL); UG.uniform1f(u.uFog, 0);
   renderer.render(P1.scene, quadCam);
 });
-let probeT = 0;
+let probeT = 0, cabinT = 0;
+// 1 in full sun, 0 at night.
+const sunDay = () => smooth(0.2, 2, Math.max(...sky.sunL));
+// The cabin's soft light and the window's glow follow the probe.
+// Windows on both sides light this wall; at night the lamps do.
+const roomSwing = createSwing(), nearSwing = createSwing();
+function cabinLight(dt: number) {
+  if (!probe.out.k) return { cabin: sky.cabin!, glow: sky.glow };
+  const E = (z: number) => { const [x, y, w] = toWorld([0, 0, z]); return shIrradiance(probe.out.sh, { x, y, z: w }); };
+  const near = E(1), room = E(-1).map((v, i) => 0.5 * (v + near[i])) as Vec3;
+  const f = roomSwing(probe.out, room, dt), n = nearSwing(probe.out, near, dt), day = 1.5 * sunDay();
+  return { cabin: sky.cabin!.map((v, i) => v * (1 + day * (f[i] - 1))), glow: sky.glow.map((v, i) => v * n[i]) };
+}
 // The wing tip's flex offset, in world metres, from the last frame.
 let tipBend = [0, 0, 0];
 const tipW = () => toWorldA(TIP).map((v, i) => v + tipBend[i]);
@@ -1784,7 +1796,7 @@ function render() {
   renderer.render(wing3.glow, wing3.cam);
   // The next frame's wing takes this probe.
   // Reduced motion draws single frames, so it keeps the still light.
-  probe.step(clamp(t - probeT, 0, 0.1), reduce || !floatOK ? 0 : Q().probe, sky, smooth(0.2, 2, Math.max(...sky.sunL))); probeT = t;
+  probe.step(clamp(t - probeT, 0, 0.1), reduce || !floatOK ? 0 : Q().probe, sky, sunDay()); probeT = t;
   // Resolve into the next history target; the cabin pass reads that.
   sizeHist();
   const [prev, next] = (frameN % 2 ? [hist[1], hist[0]] : [hist[0], hist[1]]) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
@@ -1821,8 +1833,13 @@ function render() {
   UG.uniform1f(u.uShade, shade.s);
   // Less window light reaches the cabin through dimmed glass, and it turns blue.
   const tg = dimT((dim.edge + dim.core) / 2);
-  UG.uniform3fv(u.uCabin, sky.cabin);
-  UG.uniform3fv(u.uGlow, sky.glow.map((v, i) => (v + [0.004, 0.05, 0.022][i] * aur) * tg[i])); UG.uniform3fv(u.uDisc, sky.disc); UG.uniform3fv(u.uTint, sky.tint);
+  const cl = cabinLight(clamp(t - cabinT, 0, 0.1)); cabinT = t;
+  UG.uniform3fv(u['uSH[0]'], probe.out.sh.flatMap(v => v.toArray()));
+  // Lightning, the strobe and fog reach the reveal through the view alone.
+  const quiet = (1 - clamp(2 * flash + 2 * strobe())) * (1 - fog.level);
+  UG.uniform2f(u.uProbeK, 0.5 * probe.out.k * quiet, 0.45 + 0.55 * sunDay());
+  UG.uniform3fv(u.uCabin, cl.cabin);
+  UG.uniform3fv(u.uGlow, cl.glow.map((v, i) => (v + [0.004, 0.05, 0.022][i] * aur) * tg[i])); UG.uniform3fv(u.uDisc, sky.disc); UG.uniform3fv(u.uTint, sky.tint);
   UG.uniform1f(u.uSunR, sky.sunR); UG.uniform1f(u.uSquash, sky.squash);
   UG.uniform1f(u.uMoon, sky.h.moon ? 1 : 0); UG.uniform1f(u.uStars, sky.h.stars);
   const m = EV.meteor;
