@@ -6,7 +6,7 @@ import { scene } from './build.ts';
 import { setRun } from './parcels.ts';
 import { lightHall } from '../hall/env.ts';
 import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './day.ts';
-import { SPEEDS } from './flow.ts';
+import { LAP, SPEEDS } from './flow.ts';
 import { bakeSkins, setSkin, SKIN } from './skins.ts';
 import { AIR, SHAFT } from './air.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
@@ -14,8 +14,10 @@ import { clearFall, runFall, seek } from './fallbox.ts';
 import { END } from './fall.ts';
 import { clearWalk, runWalk, seekLegs } from './walkbox.ts';
 import { WALK } from './walk.ts';
+import { PET, runCat } from './catskin.ts';
+import { catWay } from './cat.ts';
 import { BILLOW, DUST, DUSTLIGHT, setDustLook } from './dust.ts';
-import { frame, nextCut, NUDGE, pickCut, recut, SHOTS } from './cuts.ts';
+import { frame, nextCut, NUDGE, pickCut, recut, setRide, SHOTS } from './cuts.ts';
 
 // The hall's shadows are still, so they draw on a change only.
 renderer.shadowMap.autoUpdate = false;
@@ -60,6 +62,8 @@ window.addEventListener('keydown', e => {
 if (qs.get('view')) pickCut(qs.get('view')!);
 // Carrier metres so far; a large start fills the whole chain.
 let belt = START;
+// The seconds of the cat's sleep so far.
+let nap = 0;
 // The bar restores a saved pace but does not call back, so read it here.
 const savedPace = (() => { try { return localStorage.getItem(`stimming.${TOY}.beltPace`); } catch { return null; } })();
 let pace: keyof typeof SPEEDS = savedPace && savedPace in SPEEDS ? savedPace as keyof typeof SPEEDS : 'busy';
@@ -95,7 +99,10 @@ function loop(now: number) {
   runWalk(sdt, belt, SPEEDS[pace]);
   // The hour eases to a new pick, with shadows following.
   if (clock.moving) { clock.step(dt); applyDay(); }
+  nap += sdt;
+  setRide(belt, nap);
   if (frame(camera, sdt, reduced())) fitShadow();
+  runCat(belt, nap, reduced(), camera);
   draw();
   if (!held) slowStep(Math.min(0.25, gap));
   if (run > 0 || clock.moving) loopState.raf = requestAnimationFrame(loop);
@@ -113,7 +120,9 @@ const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
 const reset = () => { belt = START; clearFall(); clearWalk(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
 // The still view redraws at once when nothing else will.
 function show() {
+  setRide(belt, nap);
   if (frame(camera, 0, reduced())) fitShadow();
+  runCat(belt, nap, reduced(), camera);
   if (loopState.ready) draw();
   wake();
 }
@@ -184,6 +193,12 @@ const ui = initPage({ id: TOY, silent: true, bar: {
       id: 'hub-walk-at', label: 'Go to second', type: 'slider' as const, min: -WALK.stand, max: 35, step: 0.1, value: 0, group: 'Box with legs',
       onInput: (v: number) => { seekLegs(v, belt, SPEEDS[pace]); show(); },
     },
+    {
+      id: 'hub-cat-at', label: 'Go to metre', type: 'slider' as const, min: 0, max: Math.floor(LAP), step: 1, value: Math.round(catWay(START)), group: 'Cat on a carrier',
+      // The whole belt moves on, so the events start again.
+      onInput: (v: number) => { belt += (v - catWay(belt) + LAP) % LAP; clearFall(); clearWalk(); setRun(belt); show(); },
+    },
+    { id: 'hub-cat-size', label: 'Size', type: 'slider' as const, min: 0.7, max: 1.5, step: 0.01, value: PET.size, onInput: (v: number) => { PET.size = v; show(); } },
     dustRow('thick', 'Extinction, 1/m', 3, 'Landing dust'),
     dustRow('spread', 'Reach, m', 14),
     dustRow('high', 'Height, m', 9),
@@ -209,9 +224,11 @@ canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); bakeSk
 for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.addEventListener(type, wake);
 
 (async () => {
+  setRide(belt, nap);
   resize();
   applyDay();
   setRun(belt);
+  runCat(belt, nap, reduced(), camera);
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   draw();

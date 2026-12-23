@@ -2,6 +2,7 @@
 import type { PerspectiveCamera } from 'three';
 import { cut, frame as still, HOLD, recut, SHOTS, type Shot } from '../hall/cuts.ts';
 import { fall, falling, holdFall, hurry, SPOT } from './fall.ts';
+import { catArea, catEye } from './cat.ts';
 import { askWalk, GOALS, holdWalk, walk, walkEye, walking } from './walk.ts';
 import { FEED, LOOP, LOOPS, supplyX } from './flow.ts';
 
@@ -16,6 +17,7 @@ const HUB: Shot[] = [
   { id: 'bridge', name: 'High bridge', eye: [30, 25, -34], look: [49, 14, -66], drift: [-4, 0, 0], lens: 54, fit: 14 },
   { id: 'induct', name: 'Induction', eye: [supplyX(1) + 9, 8, 21], look: [X + 1, 3.2, -6], drift: [-3, -1, -4], lens: 46, fit: 10 },
   { id: 'loop', name: 'Along the loop', eye: [X - 1.1, 5.5, -22], look: [X, 3.2, -70], drift: [0, 0, -24], lens: 50, fit: 6 },
+  { id: 'cat', name: 'Cat on a carrier', eye: [0, 0, 0], look: [0, 0, -1], drift: [0, 0, 0], lens: 36, fit: 0.62 },
   { id: 'chute', name: 'Chutes', eye: [X + 8.5, 4.4, -38], look: [X + 2.4, 1.9, -47], drift: [0, 0, -5], lens: 44, fit: 5 },
   { id: 'docks', name: 'Inbound docks', eye: [-56.6, 6.4, -20], look: [-78, 1.5, -44], drift: [0, 0, -12], lens: 50, fit: 10 },
   { id: 'scan', name: 'Scan tunnel', eye: [supplyX(1) + 4.6, 5.5, FEED[1].turn - 0.5], look: [supplyX(1), 3.7, FEED[1].turn - 6.4], drift: [0, 0, -3], lens: 46, fit: 6 },
@@ -34,10 +36,14 @@ export * from '../hall/cuts.ts';
 // The last views belong to the events, in this order.
 const EVENTS = [{ on: falling, ask: hurry, hold: holdFall }, { on: walking, ask: askWalk, hold: holdWalk }];
 const FIRST = HUB.length - EVENTS.length, SHOT = HUB[FIRST], WALK = HUB[FIRST + 1], FOOT = SHOT.eye[1];
+const PET = HUB.find(s => s.id === 'cat')!;
 // The seconds of plain cuts between two events.
 const REST = 20;
 // The cut that an event broke into, and the walk's chute.
 let back = 0, goal = -1;
+// The belt's metres, and the seconds of the cat's sleep.
+const ride = { run: 0, t: 0 };
+export const setRide = (run: number, t: number) => { ride.run = run; ride.t = t; };
 /** Sets the camera. An event takes over the cuts while it lasts, and its view follows the box. */
 export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boolean {
   EVENTS.forEach((e, i) => { if (cut.pick === HUB[FIRST + i].id) e.ask(); });
@@ -62,5 +68,9 @@ export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boo
     WALK.area = [cx - 34, cx + 34, -345, -225];
     if (SHOTS[cut.at] === WALK) recut();
   }
+  // The cat's view goes with it, so its shadows draw again when it leaves their floor.
+  catEye(calm, ride.run, ride.t, PET.eye, PET.look);
+  const on = PET.area, z = PET.look[2], here = SHOTS[cut.at] === PET;
+  if (!here || !on || z < on[2] + 20 || z > on[3] - 20) { PET.area = catArea(ride.run); if (here) recut(); }
   return still(camera, dt, calm);
 }

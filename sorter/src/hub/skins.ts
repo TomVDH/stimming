@@ -131,7 +131,7 @@ export function dressHub(scene: THREE.Scene) {
   mats.concrete.normalMap = null;
   scene.traverse(o => {
     const mesh = o as THREE.Mesh, m = mesh.material as THREE.MeshStandardMaterial;
-    if (!mesh.isMesh || !m?.isMeshStandardMaterial || done.has(m)) return;
+    if (!mesh.isMesh || !m?.isMeshStandardMaterial || done.has(m) || m.userData.skin === 'own') return;
     done.add(m);
     const kind = kindOf(m), moves = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && !m.customProgramCacheKey().includes('-board-');
     const live = (mesh as THREE.InstancedMesh).instanceMatrix?.usage === THREE.DynamicDrawUsage;
