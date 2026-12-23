@@ -6,8 +6,9 @@ import type { Grid } from './tower.ts';
 export const B = 6, F = 5, R = 2;
 // Each row keeps one gap on each floor under the top.
 export const PALLETS = R * (B * F - (F - 1));
-// One car per pallet. A car that leaves comes back as the next arrival.
-export const CARS = PALLETS;
+// One car per pallet, and one that waits outside.
+// A car that leaves comes back as the next arrival.
+export const CARS = PALLETS + 1;
 // The exit is bay 0 on the ground floor of the front row.
 export const EXIT = 0;
 

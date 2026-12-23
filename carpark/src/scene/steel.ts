@@ -23,7 +23,7 @@ export function skin(m: THREE.MeshStandardMaterial, surf: string, bend: boolean,
   const names = Object.keys(own).map(n => `uniform float ${n};`).join('\n');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, S.u, own);
-    s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;\n#ifdef USE_INSTANCING\nvT.xz += float(gl_InstanceID) * vec2(0.618, 0.367);\n#endif');
+    s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;\n#ifdef USE_INSTANCING\nvT.xz += float(gl_InstanceID) * vec2(0.618, 0.367);\nvN = mat3(instanceMatrix) * vN;\n#endif\nvN = mat3(modelMatrix) * vN;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vT, vN;\n${names}\n${S.glsl}\nSurf sfTint(Surf s, vec3 c) { s.color *= c; return s; }\nSurf sfMatt(Surf s) { s.rough = mix(s.rough, 1.0, 0.75); return s; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nSurf sf = ${surf};\ndiffuseColor.rgb = sf.color;`)

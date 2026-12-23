@@ -1,8 +1,7 @@
 // The parked cars: shared kinds, each car with its own paint.
 import { BoxGeometry, Color, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { CARS as KINDS, makeCar } from './carkit.js';
-import { B, CARS, EXIT } from '../park.ts';
-import { bayX } from './dims.ts';
+import { CARS } from '../park.ts';
 import { room } from './env.ts';
 import { scene } from './world.ts';
 
@@ -58,11 +57,12 @@ function roll(mesh: Mesh, m: MeshStandardMaterial) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec3 hub, axle;
+attribute float way;
 vec3 rolled( vec3 v ) {
   if ( hub.y == 0.0 ) return v;
-  // The way out of the exit bay gives the angle; a parked car has none.
+  // The car's way forward gives the angle.
   // The hub stands one wheel radius over the road.
-  float a = -max( ${bayX(EXIT % B).toFixed(4)} - instanceMatrix[ 3 ].x, 0.0 ) / hub.y;
+  float a = -way / hub.y;
   return v * cos( a ) + cross( axle, v ) * sin( a ) + axle * dot( axle, v ) * ( 1.0 - cos( a ) );
 }`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = rolled( objectNormal );')
@@ -73,19 +73,22 @@ vec3 rolled( vec3 v ) {
 
 // Every part of a kind is one instanced mesh, one instance for each car of that kind.
 // So 52 cars cost about 24 draws, not 400.
-interface Kind { parts: InstancedMesh[]; body: InstancedMesh; n: number }
+interface Kind { parts: InstancedMesh[]; body: InstancedMesh; ways: InstancedBufferAttribute; n: number }
 const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
   const { group, body } = makeCar(o => o, { kind, seed: i + 3 });
   // The paint comes from each instance.
   body.color.setHex(0xffffff);
-  let shell: InstancedMesh | null = null;
+  let shell: InstancedMesh | null = null, ways: InstancedBufferAttribute | null = null;
   const parts = (group.children as Mesh[]).map(o => {
     o.updateMatrix();
     const m = o.material as MeshStandardMaterial | MeshBasicMaterial;
     const part = new InstancedMesh(o.geometry.applyMatrix4(o.matrix), m, CARS);
     if (m instanceof MeshStandardMaterial) {
       dress(m);
-      if (m.color.getHex() === CHROME) roll(part, m);
+      if (m.color.getHex() === CHROME) {
+        roll(part, m);
+        part.geometry.setAttribute('way', ways = new InstancedBufferAttribute(new Float32Array(CARS), 1));
+      }
     }
     if (m === body) { shell = part; part.instanceColor = new InstancedBufferAttribute(new Float32Array(3 * CARS), 3); }
     // main.ts gives the lit parts their shadows; the contact patch has none.
@@ -95,14 +98,13 @@ const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
     scene.add(part);
     return part;
   });
-  if (!shell) throw new Error('cars: no body part');
-  return [kind, { parts, body: shell, n: 0 }];
+  if (!shell || !ways) throw new Error('cars: no body part or no wheels');
+  return [kind, { parts, body: shell, ways, n: 0 }];
 }));
 
-interface Car { group: Group; kind: string; paint: Color }
+// way: how far the car has rolled forward, in metres.
+interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean }
 const all: Car[] = [];
-/** The place and the visibility of each car. */
-export const cars: Group[] = [];
 // A plain box per car takes the taps, so no ray meets the fine mesh.
 export const hits: Mesh[] = [];
 const hitGeo = new BoxGeometry(4.8, 1.7, 1.9).translate(0, 0.85, 0);
@@ -113,25 +115,40 @@ for (let c = 0; c < CARS; c++) {
   hit.userData.car = c;
   group.add(hit);
   scene.add(group);
-  all.push({ group, kind: 'sedan', paint: new Color() });
-  cars.push(group);
+  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false });
   hits.push(hit);
 }
 
-// The shared car points along +x; the exit is at the left.
-const at = new Matrix4().makeRotationY(Math.PI);
+/**
+ * Puts car c at a place, turned by h. The shared car points along +x.
+ * drives: the car stands on its own wheels, so they roll with each step.
+ */
+export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI, drives = false) {
+  const o = all[c], p = o.group.position;
+  if (drives && o.rolls) o.way += (x - p.x) * Math.cos(h) - (z - p.z) * Math.sin(h);
+  o.rolls = drives;
+  p.set(x, y, z);
+  o.group.rotation.y = h;
+  o.group.visible = true;
+}
+/** Takes car c out of the picture. */
+export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false; }
+
+const at = new Matrix4();
 /** Sends each car's place and paint to the meshes. */
 export function sendCars() {
   for (const k of kinds.values()) k.n = 0;
   for (const c of all) {
     if (!c.group.visible) continue;
     const k = kinds.get(c.kind)!, i = k.n++;
-    at.setPosition(c.group.position);
+    at.makeRotationY(c.group.rotation.y).setPosition(c.group.position);
+    k.ways.setX(i, c.way);
     for (const p of k.parts) p.setMatrixAt(i, at);
     k.body.setColorAt(i, c.paint);
   }
   for (const k of kinds.values()) {
     for (const p of k.parts) { p.count = k.n; p.instanceMatrix.needsUpdate = true; }
+    k.ways.needsUpdate = true;
     k.body.instanceColor!.needsUpdate = true;
   }
 }

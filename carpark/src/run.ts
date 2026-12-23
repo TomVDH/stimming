@@ -1,14 +1,19 @@
-// One fetch: the tower shifts, the door opens, the car drives out.
-// A new car backs in and the door shuts.
+// One fetch: the tower shifts, the door opens, the car drives out over the turntable.
+// The next car drives in, turns round, backs into the bay, and the door shuts.
 import { reduced } from '../../shared/stim.js';
 import { apply, plan, schedule, TIME } from './tower.ts';
 import type { Timed } from './tower.ts';
+import { ANGLE, FAR, IN, lane, OUT, REACH, TABLE, WAIT } from './lane.ts';
+import type { Spot } from './lane.ts';
 import { B, EXIT, F, PALLETS, park } from './park.ts';
 
-// Door and drive times in seconds, and the street run past the door in metres.
-export const DRIVE = { door: 2, out: 6, wait: 1.5, in: 7, run: 24 };
+// Door and drive times in seconds, and the turntable's speed in degrees a second.
+export const DRIVE = { door: 2, leave: 3.5, enter: 4, back: 5, turn: 25 };
 
-type Phase = 'idle' | 'shift' | 'out' | 'wait' | 'in';
+// leave: the car drives onto the turntable. face: the table turns it to the out lane.
+// clear: the car drives off, and the empty table turns to the in lane.
+// enter: the next car drives onto the table. round: the table turns it round. back: it backs into the bay.
+type Phase = 'idle' | 'shift' | 'leave' | 'face' | 'clear' | 'enter' | 'round' | 'back';
 export const run = {
   phase: 'idle' as Phase,
   t: 0,
@@ -19,10 +24,14 @@ export const run = {
   from: new Int16Array(0),
   moves: [] as Timed[],
   end: 0,
-  // The car on the street, and how far it is from the door, in metres.
-  // The street hides the car in the wait phase.
+  // The car at the turntable, or -1.
   drive: -1,
-  off: 0,
+  // The car on the out lane, or -1, and its time there.
+  gone: -1,
+  goneT: 0,
+  // The next car, or -1, and its time on the in lane. It stands at WAIT when the time is up.
+  next: PALLETS,
+  nextT: Infinity,
   // How far the door is open on its clock, 0 to 1.
   door: 0,
 };
@@ -54,11 +63,13 @@ function start(p: number) {
   run.t = -ARM();
 }
 
-/** Stops every run and clears the queue. */
+/** Stops every run and clears the queue. The spare car waits outside. */
 export function halt() {
   run.phase = 'idle';
   run.door = 0;
-  run.p = run.queue = run.drive = -1;
+  run.p = run.queue = run.drive = run.gone = -1;
+  run.next = PALLETS;
+  run.nextT = Infinity;
   run.moves = [];
 }
 
@@ -73,46 +84,112 @@ function stepDoor(dt: number): boolean {
   return run.door !== was;
 }
 
+// A car on the street: it speeds up at PULL to TOP, in metres and seconds.
+const PULL = 1.5, TOP = 7, RAMP = TOP / PULL;
+const rolled = (t: number) => (t < RAMP ? PULL * t * t / 2 : TOP * (t - RAMP / 2));
+// The time that s metres take from a stand, for s past the ramp.
+const timeFor = (s: number) => s / TOP + RAMP / 2;
+// The next car comes in as a leaving car played backwards.
+const COMES = timeFor(FAR - WAIT), GOES = timeFor(FAR);
+// The tail of a leaving car is off the table here.
+const CLEAR = 6;
+
+// The time of a table turn, with a little more for the soft start and stop.
+const turnTime = (a: number) => a * 180 / Math.PI / DRIVE.turn + 0.6;
+
+// Moves the two street cars on. Returns true while one drives.
+function stepStreet(dt: number, onArrive: (c: number) => void): boolean {
+  let busy = false;
+  if (run.gone >= 0) {
+    run.goneT += dt;
+    busy = true;
+    // Out of sight, the car that left becomes the next car.
+    if (run.goneT >= GOES && run.next < 0) {
+      onArrive(run.gone);
+      run.next = run.gone;
+      run.nextT = 0;
+      run.gone = -1;
+    }
+  }
+  if (run.next >= 0 && run.nextT < COMES) { run.nextT += dt; busy = true; }
+  return busy;
+}
+
 /**
- * Moves the run on by dt seconds. Returns false when the tower is still.
+ * Moves the run on by dt seconds. Returns false when nothing moves.
  * onArrive gets the arriving car before it shows, to make it a new car.
  */
 export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
-  const door = stepDoor(dt);
+  const door = stepDoor(dt), street = stepStreet(dt, onArrive);
   if (run.phase === 'idle') {
-    if (run.queue < 0) return door;
+    if (run.queue < 0) return door || street;
     const q = run.queue;
     run.queue = -1;
     fetch(q);
-    if (run.phase === 'idle') return door;
+    if (run.phase === 'idle') return door || street;
   }
   run.t += dt;
   if (run.phase === 'shift' && run.t >= run.end) {
     // The car leaves its pallet for the street.
     run.drive = park.carOn[run.p];
     park.carOn[run.p] = -1;
-    to('out');
-  } else if (run.phase === 'out') {
-    run.off = DRIVE.run * k(run.t / DRIVE.out) ** 1.6;
-    if (run.t >= DRIVE.out) to('wait');
-  } else if (run.phase === 'wait' && run.t >= DRIVE.wait) {
-    // The same car comes back as a new car, for the next arrival.
-    onArrive(run.drive);
-    to('in');
-  }
-  if (run.phase === 'in') {
-    // The new car backs in and slows to a stop on the empty pallet.
-    run.off = DRIVE.run * (1 - k(run.t / DRIVE.in));
-    if (run.t >= DRIVE.in) {
-      park.carOn[run.p] = run.drive;
-      run.drive = -1;
-      run.p = -1;
-      run.phase = 'idle';
-    }
+    to('leave');
+  } else if (run.phase === 'leave' && run.t >= DRIVE.leave) to('face');
+  else if (run.phase === 'face' && run.t >= turnTime(ANGLE)) {
+    run.gone = run.drive;
+    run.goneT = 0;
+    run.drive = -1;
+    to('clear');
+  } else if (run.phase === 'clear' && run.t >= turnTime(2 * ANGLE) && rolled(run.goneT) >= CLEAR && run.next >= 0 && run.nextT >= COMES) {
+    run.drive = run.next;
+    run.next = -1;
+    to('enter');
+  } else if (run.phase === 'enter' && run.t >= DRIVE.enter) to('round');
+  else if (run.phase === 'round' && run.t >= turnTime(Math.PI - ANGLE)) to('back');
+  else if (run.phase === 'back' && run.t >= DRIVE.back) {
+    park.carOn[run.p] = run.drive;
+    run.drive = -1;
+    run.p = -1;
+    run.phase = 'idle';
   }
   return true;
 }
-const to = (ph: Phase) => { run.phase = ph; run.t = 0; run.off = 0; };
+const to = (ph: Phase) => { run.phase = ph; run.t = 0; };
+
+/** The turntable's angle. Its tracks lie along the bay at 0 and at half a turn. */
+export function tableAt(): number {
+  const u = (a: number) => k(run.t / turnTime(a));
+  switch (run.phase) {
+    case 'face': return -ANGLE * u(ANGLE);
+    case 'clear': return -ANGLE + 2 * ANGLE * u(2 * ANGLE);
+    case 'enter': return ANGLE;
+    case 'round': return ANGLE + (Math.PI - ANGLE) * u(Math.PI - ANGLE);
+    default: return 0;
+  }
+}
+
+/** The place of the car at the turntable. */
+export function driveAt(): Spot {
+  const { x, z } = TABLE;
+  switch (run.phase) {
+    case 'leave': return { x: x + REACH * (1 - k(run.t / DRIVE.leave)), z, h: Math.PI };
+    case 'back': return { x: x + REACH * k(run.t / DRIVE.back), z, h: Math.PI };
+    case 'enter': return lane(IN, WAIT * (1 - k(run.t / DRIVE.enter)));
+    case 'face': return { x, z, h: Math.PI + tableAt() };
+    default: return { x, z, h: tableAt() };
+  }
+}
+/** The place of the car on the out lane, or null when no car shows there. */
+export function goneAt(): Spot | null {
+  // Reduced motion shows no drive on the street.
+  if (run.gone < 0 || run.goneT >= GOES || reduced()) return null;
+  return lane(OUT, rolled(run.goneT));
+}
+/** The place of the next car on the in lane, or null when no car shows there. */
+export function nextAt(): Spot | null {
+  if (run.next < 0 || (reduced() && run.nextT < COMES)) return null;
+  return lane(IN, WAIT + rolled(Math.max(0, COMES - run.nextT)));
+}
 
 /** Writes how far each pallet's lift arms are out, 0 to 1, into out. */
 export function reach(out: Float32Array) {

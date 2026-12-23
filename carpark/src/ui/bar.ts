@@ -34,8 +34,8 @@ const timeRow = (id: keyof typeof TIME, label: string, min: number, max: number,
   id: `time-${id}`, label, type: 'slider' as const, min, max, step: 0.05, value: TIME[id], persist: true, group,
   onInput: (v: number) => { TIME[id] = v; },
 });
-const driveRow = (id: 'door' | 'out' | 'wait' | 'in', label: string, min: number, max: number) => ({
-  id: `drive-${id}`, label, type: 'slider' as const, min, max, step: 0.1, value: DRIVE[id], persist: true,
+const driveRow = (id: keyof typeof DRIVE, label: string, min: number, max: number, step = 0.1) => ({
+  id: `drive-${id}`, label, type: 'slider' as const, min, max, step, value: DRIVE[id], persist: true,
   onInput: (v: number) => { DRIVE[id] = v; },
 });
 
@@ -77,9 +77,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     timeRow('cross', 'Cross to the other row (s)', 0.3, 20),
     timeRow('pause', 'Pause between moves (s)', 0, 3),
     driveRow('door', 'Door (s)', 0.3, 8),
-    driveRow('out', 'Drive out (s)', 1, 20),
-    driveRow('wait', 'Empty street (s)', 0, 10),
-    driveRow('in', 'Back in (s)', 1, 20),
+    driveRow('leave', 'Drive out to the turntable (s)', 1, 20),
+    driveRow('enter', 'Drive in to the turntable (s)', 1, 20),
+    driveRow('back', 'Back into the bay (s)', 1, 20),
+    driveRow('turn', 'Turntable (degrees a second)', 5, 90, 1),
     steelRow('light', 'Paint brightness', 3, 'Steel'),
     steelRow('chips', 'Rust chips', 1),
     steelRow('shine', 'Steel reflections', 2),

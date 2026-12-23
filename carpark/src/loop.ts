@@ -5,19 +5,26 @@ import { camera, scene } from './scene/world.ts';
 import { sendPallets, setPallet } from './scene/pallets.ts';
 import { bayX, DECK, floorY, rowZ, STREET } from './scene/dims.ts';
 import { runChains } from './scene/chains.ts';
-import { cars, renew, sendCars } from './scene/cars.ts';
-import { B, EXIT, PALLETS, park, R } from './park.ts';
+import { hideCar, placeCar, renew, sendCars } from './scene/cars.ts';
+import { B, PALLETS, park, R } from './park.ts';
 import { setDoor } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { drawHaze, stepHaze } from './scene/haze.ts';
 import { D, stepView } from './view.ts';
-import { climb, doorAt, layout, reach, run, stepRun } from './run.ts';
+import { climb, doorAt, driveAt, goneAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
+import type { Spot } from './lane.ts';
+import { setTable } from './scene/lanes.ts';
 
 const at = new Float32Array(PALLETS * 3), rise = new Float32Array(B * R), arms = new Float32Array(PALLETS);
 
 // On the last rung a moving tower redraws its shadows every third frame.
 let tick = 0;
+
+// Puts a car on the street, or takes it away.
+function street(c: number, s: Spot | null) {
+  if (s) placeCar(c, s.x, STREET, s.z, s.h, true); else hideCar(c);
+}
 
 export function draw(shade = true) {
   try {
@@ -27,17 +34,16 @@ export function draw(shade = true) {
       const x = bayX(at[3 * p]), y = floorY(at[3 * p + 1]), z = rowZ(at[3 * p + 2]);
       setPallet(p, x, y, z, arms[p]);
       const c = park.carOn[p];
-      if (c >= 0) { cars[c].position.set(x, y + DECK, z); cars[c].visible = true; }
+      if (c >= 0) placeCar(c, x, y + DECK, z);
     }
     sendPallets();
     climb(rise);
     runChains(rise);
     setDoor(doorAt());
-    const d = run.drive;
-    if (d >= 0) {
-      cars[d].visible = run.phase !== 'wait';
-      cars[d].position.set(bayX(EXIT % B) - run.off, STREET, rowZ(0));
-    }
+    setTable(tableAt());
+    if (run.drive >= 0) street(run.drive, driveAt());
+    if (run.gone >= 0) street(run.gone, goneAt());
+    if (run.next >= 0) street(run.next, nextAt());
     sendCars();
     drawHaze(shade);
   } finally { renderer.render(scene, camera); }

@@ -88,4 +88,14 @@ Tom, 2026-12-23: "can we have multiple rows in y to add also x -- we want two di
 - The solid back wall and the crossed bars are gone.
 - Later, one at a time: the in and out lanes at the door, then the controls.
 
+## In and out lanes (`stimming-zo3o`)
+
+Tom, 2026-12-23: "ensure we have a bit of an in/out funnelway in which the car deposit and extract".
+
+- Two lanes, 3 m wide, meet at a turntable in front of the door. Each leaves the table at 26 degrees, bends, then runs along the street.
+- Out: the car drives onto the table, the table turns it to the out lane, and it drives off.
+- In: the next car drives onto the table, turns round, and backs into the bay. So 53 cars exist: 52 in the tower and one that waits.
+- A leaving car comes back out of sight as the next car.
+- The barrier stands across the in lane, with its post on the island. The waiting car has its headlights on.
+
 Later, only when Tom names them: sound layers, a street outside, more floors.

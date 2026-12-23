@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, GAP, makeGrid, plan, schedule, where } from '../carpark/src/tower.ts';
+import { FAR, HALF, IN, lane, OUT, WAIT } from '../carpark/src/lane.ts';
 
 const B = 6, F = 5, R = 2, L = B * F;
 
@@ -45,4 +46,15 @@ test('moves on the clock never share a slot at one time', () => {
     const share = [a.a, a.b].some(s => s === b.a || s === b.b);
     if (share) assert.ok(b.t0 >= a.t1, `moves ${i} and ${j} overlap`);
   }
+});
+
+test('the lanes run on without a jump, and stand clear of each other', () => {
+  for (const way of [OUT, IN]) for (let s = 0; s < FAR; s += 0.1) {
+    const a = lane(way, s), b = lane(way, s + 0.1);
+    assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - 0.1) < 1e-3, `a jump at ${s}`);
+    // The car looks along its lane: away from the tower on the way out.
+    const drive = way === OUT ? 10 : -10;
+    assert.ok(Math.abs((b.x - a.x) * drive - Math.cos(a.h)) < 0.02 && Math.abs((b.z - a.z) * drive + Math.sin(a.h)) < 0.02);
+  }
+  assert.ok(lane(IN, WAIT, -HALF).z - lane(OUT, WAIT, -HALF).z > 1.5);
 });
