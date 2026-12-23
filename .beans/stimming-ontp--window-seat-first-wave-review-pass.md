@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:21:29Z
-updated_at: 2026-12-23T07:06:42Z
+updated_at: 2026-12-23T07:16:33Z
 parent: stimming-e74b
 ---
 
@@ -89,7 +89,7 @@ parent: stimming-e74b
 Order (Tom, 2026-12-13): fixes, then UX, then small look work, then shared work and easter eggs.
 Fixes
 - [x] Cozy ends: storm target returns to the pre-Cozy value after the episode; Cozy never saves storm | S | toy-only | no
-- [ ] Rocket stays visible: engine cutoff, the head coasts and dims out of frame, the trail lingers and fades | S | toy-only | yes
+- [x] Rocket stays visible: engine cutoff, the head coasts and dims out of frame, the trail lingers and fades | S | toy-only | yes
 - [x] Wing light: find and remove the cursor follow; a fixed, realistic beam | S | toy-only | yes
 - [x] Remove hold B to breathe: key, cue, help row, breath fog and fog drawing | S | toy-only | no
 UX
