@@ -9,10 +9,14 @@ export const scene = new Scene();
 scene.background = back;
 // The street's far ends melt into the stage. The power evens the mix out on the screen.
 (scene as N).fogNode = T.fog(T.uniform(back), T.rangeFogFactor(110, 190).oneMinus().pow(1.4).oneMinus());
-/** The street and its machines, in street places. The garage turns it. */
-export const road = new Group();
-road.rotation.y = site.turn;
-scene.add(road);
+/** Each door's street and its machines, in street places. Doors with the same turn share one group. */
+export const roads: Group[] = [];
+for (const { turn } of site.doors) {
+  const twin = roads.find(o => o.rotation.y === turn), road = twin ?? new Group();
+  road.rotation.y = turn;
+  if (!twin) scene.add(road);
+  roads.push(road);
+}
 export const camera = new PerspectiveCamera(30, 16 / 9, 0.5, 300);
 
 // A soft sky fill, one key from the front left, a cool rim.

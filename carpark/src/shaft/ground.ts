@@ -1,10 +1,10 @@
 // The ground: the soil in its layers, the round concrete walls, the pavement and the street.
 // Each merged mesh has its points in world metres.
-import { BufferAttribute, type BufferGeometry, ExtrudeGeometry, Shape, Vector2 } from 'three';
+import { type BufferGeometry, Vector2 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { type N, T } from '../gpu.ts';
 import { cast } from '../scene/cast.ts';
-import { box, concrete, matt, skin, weld } from '../scene/steel.ts';
+import { box, concrete, matt, rise, skin, weld } from '../scene/steel.ts';
 import type { Surface } from '../scene/steel.ts';
 import { CUT, DEEP, INNER, LEVELS, levelY, MID, OUTER, SOIL, STREET } from './dims.ts';
 
@@ -16,14 +16,6 @@ const arc = (mid: number, r: number, n = 56): Vector2[] => {
   const end = Math.PI - Math.acos(CUT / r);
   return Array.from({ length: n + 1 }, (_, i) => { const a = end * (2 * i / n - 1); return new Vector2(mid + r * Math.sin(a), r * Math.cos(a)); });
 };
-// A plan becomes a block between two heights. The plan's y is -z.
-function rise(points: Vector2[], low: number, high: number): BufferGeometry {
-  const g = new ExtrudeGeometry(new Shape(points), { depth: high - low, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, low, 0);
-  // The surface shader reads uv as a shift, and the ground has none.
-  g.setAttribute('uv', new BufferAttribute(new Float32Array(g.attributes.uv.count * 2), 2));
-  return g;
-}
-
 // The layers: brown fill, ochre clay, grey gravel, stiff grey clay, then dark rock.
 const LAYERS: [number, number][] = [[0, 0x6b563e], [-2.6, 0x9c7c58], [-9.5, 0x96908a], [-15.5, 0x7a766a], [-26, 0x625d58]];
 const layers = T.Fn(() => {

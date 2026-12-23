@@ -1,6 +1,7 @@
 // The lift's work, as steps: ride to a level, take a pallet, put a pallet away.
 // Slot i is column c on level l: i = l * COLS + c. An inner pallet blocks the outer one behind it.
 // Pure: no three.js, no DOM.
+import { goneAt, timeOf } from '../pace.ts';
 import { CELL, COLS, EACH, LEVELS, levelY, SLOTS } from './dims.ts';
 
 export const NONE = -1;
@@ -63,15 +64,6 @@ export function storeSteps(slot: Int16Array, p: number): Step[] {
 
 /** The lift's top speed and pull, a pallet's top speed and pull, in metres and seconds, and the rest between steps. */
 export const PACE = { lift: 1.6, pull: 0.7, slide: 0.9, shove: 0.7, pause: 0.5 };
-/** The time of a move of d metres, at a top speed v and a pull a. */
-export const timeOf = (d: number, v: number, a: number) => (d < v * v / a ? 2 * Math.sqrt(d / a) : d / v + v / a);
-/** The metres gone at time t of that move. */
-export function goneAt(d: number, v: number, a: number, t: number): number {
-  const T = timeOf(d, v, a), r = Math.min(v / a, T / 2);
-  if (t <= 0) return 0;
-  if (t >= T) return d;
-  return t < r ? a * t * t / 2 : t > T - r ? d - a * (T - t) ** 2 / 2 : a * r * r / 2 + a * r * (t - r);
-}
 
 /** A step on the clock, with its length in metres. */
 export type Timed = Step & { t0: number; t1: number; far: number };

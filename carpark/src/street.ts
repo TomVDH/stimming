@@ -92,11 +92,11 @@ const CLEAR = 6;
 const turnTime = (a: number) => a * 180 / Math.PI / DRIVE.turn + 0.6;
 
 // The street moves. Each place is a function of the time since the move began.
-const goneSpot = (d: number, t: number) => place(lane(d, OUT, rolled(t)));
-const nextSpot = (d: number, t: number) => place(lane(d, IN, WAIT + rolled(Math.max(0, COMES - t))));
-const leaveSpot = (d: number, t: number) => place({ x: DOORS[d].x + REACH * (1 - k(t / DRIVE.leave)), z: DOORS[d].z, h: Math.PI });
-const enterSpot = (d: number, t: number) => place(lane(d, IN, WAIT * (1 - k(t / DRIVE.enter))));
-const backSpot = (d: number, t: number) => place({ x: DOORS[d].x + REACH * k(t / DRIVE.back), z: DOORS[d].z, h: Math.PI });
+const goneSpot = (d: number, t: number) => place(d, lane(d, OUT, rolled(t)));
+const nextSpot = (d: number, t: number) => place(d, lane(d, IN, WAIT + rolled(Math.max(0, COMES - t))));
+const leaveSpot = (d: number, t: number) => place(d, { x: DOORS[d].x + REACH * (1 - k(t / DRIVE.leave)), z: DOORS[d].z, h: Math.PI });
+const enterSpot = (d: number, t: number) => place(d, lane(d, IN, WAIT * (1 - k(t / DRIVE.enter))));
+const backSpot = (d: number, t: number) => place(d, { x: DOORS[d].x + REACH * k(t / DRIVE.back), z: DOORS[d].z, h: Math.PI });
 const drives = (c: number, key: string, door: number, time: number, spot: (t: number) => Spot) => {
   street.leans.push({ c, age: 0, key: key + door, time, street: true, pose: t => ({ ...spot(t), y: 0 }) });
 };
@@ -217,8 +217,8 @@ export function driveAt(d: number): Spot {
     case 'leave': return leaveSpot(d, t);
     case 'back': return backSpot(d, t);
     case 'enter': return enterSpot(d, t);
-    case 'face': return place({ x, z, h: Math.PI + tableAt(d) });
-    default: return place({ x, z, h: tableAt(d) });
+    case 'face': return place(d, { x, z, h: Math.PI + tableAt(d) });
+    default: return place(d, { x, z, h: tableAt(d) });
   }
 }
 /** How far the lamps of the car at door d's turntable are on, 0 to 1. */

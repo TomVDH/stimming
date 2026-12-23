@@ -73,6 +73,14 @@ export function open(list: THREE.BufferGeometry[], ...faces: number[]) {
   g.setIndex(i.filter((_, k) => !faces.includes(Math.floor(k / 6))));
 }
 
+/** A plan becomes a block between two heights. The plan's y is -z. */
+export function rise(points: THREE.Vector2[], low: number, high: number): THREE.BufferGeometry {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: high - low, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, low, 0);
+  // The surface shader reads uv as a shift, and these blocks have none.
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.uv.count * 2), 2));
+  return g;
+}
+
 /** Welds a part list into one mesh, and adds it to the scene or to a group. */
 export function weld(list: THREE.BufferGeometry[], m: THREE.Material, into: THREE.Object3D = scene) {
   const o = new THREE.Mesh(mergeGeometries(list), m);

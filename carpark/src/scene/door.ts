@@ -5,7 +5,7 @@ import { type N, T } from '../gpu.ts';
 import { DOORS } from '../lane.ts';
 import { BAY, STREET } from './dims.ts';
 import { box, coat, dress, painted, steel, weld } from './steel.ts';
-import { road } from './world.ts';
+import { roads } from './world.ts';
 
 // The wall's outer face, the curtain's line, and the height of the drum's shaft.
 const WALL = DOORS[0].wall - 0.3, LINE = WALL - 0.07, DRUM = BAY.H + 0.21;
@@ -25,7 +25,8 @@ const RED = new Color(0xff2a14), GREEN = new Color(0x35d07a);
 const black = new MeshStandardNodeMaterial({ color: 0x17181a, roughness: 0.7 });
 
 const SLAT = 0.105, FOOT = 0.11, top = DRUM + 0.02, y0 = STREET + FOOT;
-const doors = DOORS.map(({ z }) => {
+const doors = DOORS.map(({ z }, d) => {
+  const road = roads[d];
   const slats: BufferGeometry[] = [];
   box(slats, 0.012, top - y0, WIDE, LINE, (top + y0) / 2, z);
   for (let y = y0 + SLAT / 2; y < top; y += SLAT) {

@@ -10,8 +10,7 @@ setSite({
   // One car waits outside each cabin. A car that leaves comes back as the next arrival.
   cars: PALLETS + MID.length,
   // The doors look away from the cut, so the street runs into the distance.
-  turn: -Math.PI / 2,
-  doors: MID.map((x, i) => ({ wall: WALL, z: -x, way: i ? 1 : -1 })),
+  doors: MID.map((x, i) => ({ wall: WALL, z: -x, way: i ? 1 : -1, turn: -Math.PI / 2 })),
   apron: APRON,
   reach: APRON - WALL,
   // The cabins stand far apart, so each one has its own barrier.

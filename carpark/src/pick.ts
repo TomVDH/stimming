@@ -2,7 +2,9 @@
 import type { Site } from './site.ts';
 
 const KEY = 'stimming.carpark.model';
-export const GARAGES: { value: Site['id']; label: string }[] = [{ value: 'tower', label: 'Tower' }, { value: 'shaft', label: 'Shaft' }];
+export const GARAGES: { value: Site['id']; label: string }[] = [
+  { value: 'tower', label: 'Tower' }, { value: 'shaft', label: 'Shaft' }, { value: 'silo', label: 'Silo' },
+];
 
 /** The garage from the address (?model=), else the stored one, else the tower. */
 export function picked(): Site['id'] {

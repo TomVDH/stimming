@@ -11,7 +11,8 @@ await import('../carpark/src/shaft/site.ts');
 const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn } = await import('../carpark/src/lot.ts');
 const { CELL, COL, EACH, levelY, MID, PALLETS, SLOTS } = await import('../carpark/src/shaft/dims.ts');
-const { before, fetchSteps, goneAt, levelOf, makeWell, NONE, storeSteps, timeOf } = await import('../carpark/src/shaft/lift.ts');
+const { before, fetchSteps, levelOf, makeWell, NONE, storeSteps } = await import('../carpark/src/shaft/lift.ts');
+const { goneAt, timeOf } = await import('../carpark/src/pace.ts');
 const { anyCar, fetch, fill, shafts, stepAuto, stepRun, X, Y } = await import('../carpark/src/shaft/run.ts');
 const { doorAt, street } = await import('../carpark/src/street.ts');
 

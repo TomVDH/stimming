@@ -9,8 +9,7 @@ setSite({
   pallets: PALLETS,
   // One car waits outside each door. A car that leaves comes back as the next arrival.
   cars: PALLETS + EXITS.length,
-  turn: 0,
-  doors: EXITS.map((e, i) => ({ wall: X0, z: rowZ(Math.floor(e / (B * F))), way: i ? 1 : -1 })),
+  doors: EXITS.map((e, i) => ({ wall: X0, z: rowZ(Math.floor(e / (B * F))), way: i ? 1 : -1, turn: 0 })),
   apron: APRON,
   reach: bayX(EXITS[0] % B) - X0 + APRON,
   gate: [0, 0],

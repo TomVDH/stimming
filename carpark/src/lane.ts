@@ -6,7 +6,7 @@ import { site } from './site.ts';
 /** The turntables' radius, in metres. */
 export const TABLE = 2.9;
 /** The turntables' centres on the street, and the side of each door's in lane: -1 behind the door, 1 in front of it. */
-export const DOORS = site.doors.map(({ wall, z, way }) => ({ wall, x: wall - site.apron, z, way }));
+export const DOORS = site.doors.map(({ wall, z, way, turn }) => ({ wall, x: wall - site.apron, z, way, turn }));
 /** The pallet's centre at the door to the turntable's centre. */
 export const REACH = site.reach;
 /** A lane's angle at the turntable, and half its width. */
@@ -22,11 +22,13 @@ export const OUT = -1, IN = 1;
 /** A place in plan. h is the car's turn about y; a car with h 0 looks along +x. */
 export interface Spot { x: number; z: number; h: number }
 
-const COS = Math.cos(site.turn), SIN = Math.sin(site.turn);
-/** A street place in the world: the garage turns its street. */
-export const place = ({ x, z, h }: Spot): Spot => ({ x: x * COS + z * SIN, z: z * COS - x * SIN, h: h + site.turn });
+/** A place on door d's street, in the world. */
+export function place(d: number, { x, z, h }: Spot): Spot {
+  const { turn } = DOORS[d], cos = Math.cos(turn), sin = Math.sin(turn);
+  return { x: x * cos + z * sin, z: z * cos - x * sin, h: h + turn };
+}
 /** The turntables' centres in the world. */
-export const TABLES = DOORS.map(({ x, z }) => place({ x, z, h: 0 }));
+export const TABLES = DOORS.map(({ x, z }, d) => place(d, { x, z, h: 0 }));
 
 /** The point s metres along a lane of door d, side metres to its outer edge. The car on it looks the way it drives. */
 export function lane(d: number, kind: number, s: number, side = 0): Spot {

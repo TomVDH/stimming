@@ -3,8 +3,9 @@ import './setup.ts';
 import { picked } from './pick.ts';
 import { fail, markReady } from './setup.ts';
 
+const LOAD = { tower: () => import('./tower/index.ts'), shaft: () => import('./shaft/index.ts'), silo: () => import('./silo/index.ts') };
 try {
-  if (picked() === 'shaft') await import('./shaft/index.ts'); else await import('./tower/index.ts');
+  await LOAD[picked()]();
 } catch (err) {
   console.error(err);
   fail();

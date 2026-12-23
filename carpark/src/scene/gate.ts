@@ -5,7 +5,7 @@ import { GATE, HALF, IN, lane } from '../lane.ts';
 import { site } from '../site.ts';
 import { STREET } from './dims.ts';
 import { box, coat, dress, enamel, skin, weld } from './steel.ts';
-import { road } from './world.ts';
+import { roads } from './world.ts';
 
 const yellow = dress(new MeshStandardNodeMaterial({ color: new Color(0x8f6c1e) }), coat);
 const band = (hex: number) => skin(new MeshStandardNodeMaterial({ color: hex }), enamel(0.25));
@@ -37,7 +37,7 @@ const arms = [...new Set(site.gate)].map(g => {
   weld(white, pale, arm);
   weld(red, dark, arm);
   weld(thick, yellow, arm);
-  road.add(all);
+  roads[own[0]].add(all);
   return arm;
 });
 

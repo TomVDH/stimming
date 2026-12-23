@@ -5,16 +5,16 @@ import type { N } from './gpu.ts';
 
 /** The numbers of a garage. No three.js here. */
 export interface Site {
-  id: 'tower' | 'shaft';
+  id: 'tower' | 'shaft' | 'silo';
   // The stage's name for a screen reader.
   label: string;
   // The pallets, and the cars with the ones that wait outside.
   pallets: number;
   cars: number;
-  // The street's turn about y. At 0 the doors look along -x.
-  turn: number;
-  // Each door: its wall, its middle, and the side of its in lane. These are street places, before the turn.
-  doors: { wall: number; z: number; way: number }[];
+  // Each door: its wall, its middle, the side of its in lane, and its street's turn about y.
+  // The first three are street places, before the turn. At turn 0 a door looks along -x.
+  // Doors with the same turn share one street.
+  doors: { wall: number; z: number; way: number; turn: number }[];
   // The wall to the turntable's centre, and the pallet's centre to the turntable's.
   apron: number;
   reach: number;
@@ -23,7 +23,7 @@ export interface Site {
   // The beacon's place across the door, from the first door's middle.
   beacon: number;
   // The moon's shadow box, in metres.
-  sun: { left: number; right: number; bottom: number; top: number; far: number };
+  sun: { left: number; right: number; bottom: number; top: number; near?: number; far: number };
   // The camera's start, and how far it turns to each side in degrees.
   view: { az: number; dist: number; y: number; lx: number; ly: number; fov: number; fit: number };
   swing: number;
@@ -39,7 +39,8 @@ export interface Look {
   air: { light: (p: N, d: N, lit: { lamp: N; street: (p: N, d: N) => N }) => N; street: Box; rooms: Box[] };
 }
 export type V3 = [number, number, number];
-export interface Box { lo: V3; hi: V3 }
+/** A box of air. round: an upright cylinder about the y axis, as wide as the box. */
+export interface Box { lo: V3; hi: V3; round?: boolean }
 
 /** The parts of a garage that the loop and the bar call. */
 export interface Garage {

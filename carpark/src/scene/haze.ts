@@ -46,9 +46,13 @@ const fog = makeRushFogTSL(T, {
 });
 
 // The part of the ray inside a box, up to the first surface.
-const span = (o: N, d: N, { lo, hi }: Box, end: N) => {
+const span = (o: N, d: N, { lo, hi, round }: Box, end: N) => {
   const a = vec3(...lo).sub(o).div(d).toVar(), b = vec3(...hi).sub(o).div(d).toVar(), s = min(a, b).toVar(), e = max(a, b).toVar();
-  return vec2(max(max(s.x, s.y), max(s.z, 0)), min(min(e.x, e.y), min(e.z, end))).toVar();
+  if (!round) return vec2(max(max(s.x, s.y), max(s.z, 0)), min(min(e.x, e.y), min(e.z, end))).toVar();
+  // Where the ray meets the cylinder in plan. A miss gives an empty part.
+  const flat = dot(d.xz, d.xz).toVar(), mid = dot(o.xz, d.xz).toVar(), root = mid.mul(mid).sub(flat.mul(dot(o.xz, o.xz).sub(hi[0] ** 2))).toVar(), half = root.max(0).sqrt().toVar();
+  const near = mid.add(half).negate().div(flat), away = half.sub(mid).div(flat);
+  return T.mix(vec2(1, 0), vec2(max(max(near, s.y), 0), min(min(away, e.y), end)), T.step(1e-4, root)).toVar();
 };
 const quad = (node: N) => {
   const m = new G.NodeMaterial();
