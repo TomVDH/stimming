@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-13T12:27:30Z
+updated_at: 2026-12-23T06:45:07Z
 parent: stimming-e74b
 ---
 
@@ -29,3 +29,13 @@ New content
 
 Edu and easter eggs
 - [ ] Easter eggs: Claude proposes; Tom picks
+
+## Queue (2026-12-22)
+
+Tom picked this toy for the next work. Do the beans in this order. Tick the row above when its bean closes.
+
+1. `stimming-qnvc`: a View control with three camera angles
+2. `stimming-z5wo`: pews
+3. `stimming-s2lh`: iron candle sconces on the piers
+4. `stimming-ukyb`: candles you tap to light
+5. `stimming-9hqe`: lighting pass on the furniture

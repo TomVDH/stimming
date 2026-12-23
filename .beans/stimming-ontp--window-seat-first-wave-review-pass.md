@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:21:29Z
-updated_at: 2026-12-14T09:15:02Z
+updated_at: 2026-12-23T06:45:07Z
 parent: stimming-e74b
 ---
 
@@ -136,3 +136,13 @@ Shared and later
 ## Log
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: UX weighting added from Tom's note; DESIGN.md read; UX findings and steps added; plan reordered.
+
+## Queue (2026-12-22)
+
+Tom picked this toy for the next work. Do the beans in this order. Tick the row above when its bean closes.
+
+1. `stimming-c7wb`: Cozy ends, and never saves the storm
+2. `stimming-dqjy`: remove hold B to breathe
+3. `stimming-v1wd`: the wing light holds a fixed beam
+4. `stimming-utrv`: the rocket stays visible to its end
+5. `stimming-a0j2`: one proposal for the bar
