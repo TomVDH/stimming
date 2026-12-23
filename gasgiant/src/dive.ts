@@ -77,9 +77,18 @@ let frozen = reduced();
 let film: FilmGl | ToyFilm | null = null;
 const filmBeat = filmClock(30);
 let exposureTime = 0;
-function setLook(value: string) {
-  film?.set(value === 'film' ? film.look : null);
+// The briefing's shot now, or -1.
+let cut = -1;
+// The player's Look. The briefing plays in Film with either one.
+let filmPicked = false;
+function setFilm(on: boolean) {
+  if (!film || film.on === on) return;
+  film.set(on ? film.look : null);
   filmBeat.reset();
+}
+function setLook(value: string) {
+  filmPicked = value === 'film';
+  setFilm(filmPicked || cut >= 0);
   exposureTime = 0;
   touch();
 }
@@ -380,7 +389,7 @@ const introDone = playIntro({ ready: pageReady() });
 // The briefing waits for the intro to clear.
 const brief = makeBrief(() => frozen);
 if (QA) Object.assign(globalThis.__gg, { brief, CUTS, scope, setLook, film: () => film });
-let briefed = false, scoped = false, cut = -1;
+let briefed = false, scoped = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
 const snd = diveSound(kit, mix);
@@ -1344,7 +1353,8 @@ function render(dt: number) {
   }
   // Film keeps no frame across a cut.
   if (cut !== (cut = shot?.cut ?? -1)) film?.reset();
-  // The first frame builds the telescope's passes, so its cut does not stall.
+  // The first frame builds Film's and the telescope's passes, so no cut stalls.
+  setFilm(filmPicked || cut >= 0 || (globeOnly && !scoped));
   if (globeOnly && !scoped) f.scope = scope.shots[0];
   else if (shot?.scope != null) f.scope = scope.shots[shot.scope];
   scoped ||= globeOnly;
