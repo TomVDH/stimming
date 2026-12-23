@@ -15,12 +15,12 @@ export interface Words {
 const SANS = '"B612"', SLAB = '"Iosevka Term Slab"';
 /** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
-  { cut: 0, from: 0.2, lines: ['Far longer than we can remember,'], face: `400 ${SANS}`, size: 0.031, track: 0.02, at: [0.1, 0.23], slim: [-0.8, -0.2] },
-  { cut: 0, from: 5.4, lines: ['we sought to understand'], face: `400 ${SANS}`, size: 0.031, track: 0.02, at: [0.1, 0.23], slim: [-0.8, -0.2] },
+  { cut: 0, from: 0.2, lines: ['Far longer than we can remember,'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.5], slim: [-0.8, -0.6] },
+  { cut: 0, from: 5.4, lines: ['we sought to understand'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.5], slim: [-0.8, -0.6] },
   { cut: 1, from: 0, lines: ['where we came from'], face: `400 ${SLAB}`, size: 0.046, track: 0.04, at: [0.1, 0.23], slim: [-0.8, -0.36] },
   { cut: 2, from: 0, lines: ['An azure world,', 'said to carry answers', 'in its violet underbelly'], face: `500 ${SLAB}`, size: 0.046, track: 0.02, at: [0.16, 0.3], slim: [-0.8, -0.38] },
-  { cut: 3, from: 0, lines: ['Three went before you.', 'We are still listening.'], face: `400 ${SANS}`, size: 0.04, track: 0.02, at: [0.02, -0.26], slim: [-0.8, -0.2] },
-  { cut: 4, from: 0, lines: ['You were not asked.'], face: `700 ${SLAB}`, size: 0.056, track: 0.02, at: [0.14, -0.3], slim: [-0.8, -0.24] },
+  { cut: 4, from: 0, lines: ['Three went before you.', 'We are still listening.'], face: `400 ${SANS}`, size: 0.04, track: 0.02, at: [0.02, -0.26], slim: [-0.8, -0.2] },
+  { cut: 5, from: 0, lines: ['You were not asked.'], face: `700 ${SLAB}`, size: 0.056, track: 0.02, at: [0.14, -0.3], slim: [-0.8, -0.24] },
 ];
 // Seconds a letter, a space, and the rests after a comma, a full stop and a line.
 const KEY = 0.07, SPACE = 0.05, REST: Record<string, number> = { ',': 0.3, '.': 0.4 }, TURN = 0.22;

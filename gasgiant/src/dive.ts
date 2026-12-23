@@ -501,7 +501,7 @@ const flash = new Float32Array(16), bandFlash = new Float32Array(16);
 // The eye and the globe's share of the last frame, for the storms in the bands.
 let globeEye: Vec3 = [0, ALT_TOP, 0], globeShare = 0, bandView: BandView | undefined, stormy = true;
 // The storms' size in each briefing shot that shows them. The telescopes show none.
-const STORMY: Record<number, number> = { 0: 1, 3: 0.36 };
+const STORMY: Record<number, number> = { 3: 1, 4: 0.36 };
 const link: Record<string, number> = {};
 
 // The march's size and steps by quality and the slow-frame rung.
@@ -1389,7 +1389,7 @@ function render(dt: number) {
     f.brief = shot;
     f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike, TUNE.words].map(Number);
   }
-  // The first shot and the sun's shot show the storms in the bands.
+  // The far planet's shot and the sun's shot at the rim show the storms in the bands.
   stormy = !shot || shot.cut in STORMY;
   bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: STORMY[shot.cut] } : undefined;
   if (shot) globeEye = shot.eye.uCam;

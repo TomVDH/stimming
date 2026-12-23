@@ -10,7 +10,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, dot, clamp, smoothstep, length, max, normalize, sqrt, fwidth, If } = T;
   const U = { exp: uniform(1), asp: uniform(1), haze: uniform(0), grey: uniform(0), pool: uniform(0),
     rim: uniform(new G.Vector2()),
-    sun: uniform(new G.Vector2()), flare: uniform(new G.Vector4()),
+    sun: uniform(new G.Vector2()), world: uniform(new G.Vector3()), flare: uniform(new G.Vector4()),
     // The eye from the planet's centre, in radii, and its axes.
     crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
     // The text's strip; its light, the typing's place and a letter's fade; the storm's share.
@@ -61,7 +61,10 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     const rim = glow.mul(open).add(vec3(1, 0.55, 0.26).mul(exp(h.min(0).div(80))).mul(open.oneMinus())).mul(near).mul(7);
     const face = graded.mul(U.exp).mul(smoothstep(-2600, -300, h).oneMinus()).mul(0.6);
     const star = heat.mul(disc).mul(1.5).add(vec3(1, 0.46, 0.16).mul(crown).mul(1.25)).add(dusty.mul(0.8));
-    return star.mul(open).mul(air).add(rim).add(face);
+    // From far off the planet is one bright point, and the sky's stars show past the corona.
+    const w = length(p.sub(U.world.xy).mul(vec2(U.asp, 1))), point = smoothstep(0.0055, 0.0035, w).mul(3).add(exp(w.div(-0.008)).mul(0.6));
+    const afar = vec3(0.8, 0.9, 1).mul(point).add(graded.mul(U.exp).mul(smoothstep(8, 10, r))).mul(U.world.z);
+    return star.mul(open).mul(air).add(rim).add(face).add(afar);
   });
   // The shared flare: a soft glare, a thin line and the aperture's faint spikes.
   const F = makeFlare(T);
@@ -79,7 +82,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     // Over space the letters glow. On the night side the sun lights them.
     const far = p.sub(U.sun).mul(vec2(U.asp, 1)), share = U.flare.x.div(U.flare.x.add(1));
     const sunlit = vec3(1, 0.8, 0.56).mul(exp(length(far).mul(-2.2)).mul(share).mul(1.5).add(0.07));
-    const glow = mix(vec3(0.62, 0.64, 0.66), sunlit, U.crest);
+    const glow = mix(vec3(0.62, 0.64, 0.66), sunlit, U.crest.mul(U.world.z.oneMinus()));
     // Over the storm the letters open the shade on the lit cloud.
     const lit = tone.mul(U.exp).toVar(), cloud = lit.mul(lit.g.mul(6).clamp(0.5, 2.2)).add(0.02);
     return mix(base.add(glow.mul(bright)), mix(base, cloud.mul(fresh.mul(0.6).add(1)), held.mul(page.r).min(1)), U.deck);
@@ -106,6 +109,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.pool.value = look.pool;
       U.rim.value.set(0.5 + 0.5 * look.rim[0], 0.5 + 0.5 * look.rim[1]);
       U.sun.value.set(0.5 + 0.5 * look.sun[0], 0.5 + 0.5 * look.sun[1]);
+      U.world.value.set(0.5 + 0.5 * look.world[0], 0.5 + 0.5 * look.world[1], look.world[2]);
       U.crest.value = look.sun[2] < 0 ? 0 : 1;
       U.eye.value.set(eye.uCam[0] / R, eye.uCam[1] / R + 1, eye.uCam[2] / R);
       U.fwd.value.fromArray(eye.uFwd);

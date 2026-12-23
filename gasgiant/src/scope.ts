@@ -11,12 +11,12 @@ import type { FxSpec } from '../../shared/fx-spec.js';
 export interface Scope { camera: ProbeNumbers; band: BandNumbers }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
-const LOOK = probeLook('zond7')!, FILTERS = [probeBand('uv')!, probeBand('uvfalse')!];
+const LOOK = probeLook('zond7')!, FILTERS = [probeBand('uv')!, probeBand('uvfalse')!, probeBand('halpha')!];
 const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
 const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: `Telescope filter ${i + 1}` }));
 const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) });
 
-/** The two pictures, and their Dev rows. */
+/** The pictures, and their Dev rows. */
 export function scopes(toy: string, onChange: () => void) {
   // The camera's rate stands above Film's, so each Film frame moves.
   const camera = Object.assign(probeFlat(LOOK), { fps: 60, lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
