@@ -9,7 +9,7 @@ import { makeLetters, type makeWords } from './words.js';
 export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, dot, clamp, smoothstep, length, max, normalize, sqrt, fwidth, If } = T;
   const U = { exp: uniform(1), asp: uniform(1), haze: uniform(0), grey: uniform(0), pool: uniform(0),
-    rim: uniform(new G.Vector2()), heat: uniform(0),
+    rim: uniform(new G.Vector2()), heat: uniform(0), warm: uniform(0),
     sun: uniform(new G.Vector2()), world: uniform(new G.Vector3()), flare: uniform(new G.Vector4()),
     // The eye from the planet's centre, in radii, and its axes.
     crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
@@ -22,13 +22,16 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
   // The pool falls off from the mark, and the shade in it deepens.
   const relief = smoothstep(0.1, 0.62, clamp(grey.r.mul(U.exp), 0, 1.5));
   const pool = mix(1, exp(dot(d, d).mul(-4)).mul(0.9).add(0.1).mul(relief.mul(0.8).add(0.2)), U.pool);
-  const tone = mix(source.rgb, grey.mul(vec3(1.03, 1, 0.94)), U.grey), graded = tone.mul(pool);
+  // Infrared prints: black, dark red, orange.
+  const hot = clamp(grey.r.mul(U.exp), 0, 1.2), ember = vec3(hot.pow(0.9).mul(0.5), hot.pow(1.6).mul(0.2), hot.pow(2.6).mul(0.07)).div(U.exp);
+  const tone = mix(mix(source.rgb, grey.mul(vec3(1.03, 1, 0.94)), U.grey), ember, U.warm), graded = tone.mul(pool);
   // Haze before the lens spreads the rim's light.
   const veil = vec3(0.95, 0.9, 0.82).mul(exp(dot(d, d).mul(-5)).mul(0.6).add(0.12)).mul(U.haze);
   // The storm's heat: a burnt core, its spill, and the mirror's four struts at an angle.
   const turn = 0.52, h = vec2(d.x.mul(Math.cos(turn)).add(d.y.mul(Math.sin(turn))), d.y.mul(Math.cos(turn)).sub(d.x.mul(Math.sin(turn))));
-  const strut = (across: any, along: any) => exp(across.abs().div(-0.0026)).mul(exp(along.abs().div(-0.12)));
-  const burn = exp(dot(d, d).div(-0.00016)).mul(6).add(exp(length(d).div(-0.028)).mul(0.7)).add(strut(h.x, h.y).add(strut(h.y, h.x)).mul(3)).mul(U.heat);
+  const strut = (across: any, along: any) => exp(across.abs().div(-0.0045)).mul(exp(along.abs().div(-0.05)));
+  const burn = vec3(1, 0.86, 0.6).mul(exp(dot(d, d).div(-0.0004)).mul(4)).add(vec3(1, 0.42, 0.12).mul(exp(length(d).div(-0.05)).mul(0.55)))
+    .add(vec3(1, 0.7, 0.4).mul(strut(h.x, h.y).add(strut(h.y, h.x)).mul(1.3))).mul(U.heat);
   // The sun behind the air at the planet's rim, in exposed light.
   const crest = Fn(() => {
     const q = p.mul(2).sub(1), rd = normalize(U.fwd.add(U.right.mul(q.x)).add(U.up.mul(q.y))).toVar();
@@ -109,6 +112,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.haze.value = look.haze;
       U.grey.value = look.grey;
       U.heat.value = look.heat;
+      U.warm.value = look.heat > 0 ? 1 : 0;
       U.pool.value = look.pool;
       U.shade.value = look.shade;
       U.dim.value = look.dim;

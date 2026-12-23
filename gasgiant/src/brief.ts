@@ -132,9 +132,9 @@ export const CUTS: Cut[] = [
       { year: 2141, scope: 12, gain: 2, from: { behind: 100, turn: 50, x: 0.2, y: 0.16, lit: 138, zoom: 1.3 } },
       { year: 2203, scope: 13, gain: 2.4, from: { behind: 122, turn: 34, x: 0.26, y: 0.2, lit: 158, zoom: 2.1 } }],
     from: { behind: 60, turn: 90, range: 50, x: 0.12, y: 0.14, lit: 150, zoom: 0.2 }, to: {} },
-  // The planet in infrared. One light burns where the storm is.
+  // The planet's heat, in infrared. One place burns where the storm is.
   { id: 'heat', on: 'storm', secs: 5.2, year: 2239, tan: 0.1, gain: 0.5, haze: 0.002, grey: 1, pool: 0, scope: 6, storms: 1, heat: 1,
-    from: { behind: 0, turn: 0, range: 15 * R, x: -0.14, y: 0.25, lit: 196, zoom: 0.76 }, to: { zoom: 0.79 } },
+    from: { behind: 0, turn: 0, range: 15 * R, x: -0.06, y: 0.24, lit: 196, zoom: 1.25 }, to: { zoom: 1.29 } },
   // The planet through a telescope and a filter, nearer at each cut.
   { id: 'violet', on: 'planet', secs: 4.6, year: 2291, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
