@@ -17,7 +17,7 @@ export interface BriefLook {
   // How far the picture darkens round the letters.
   shade: number;
 }
-/** The ship: its middle in half frames, its length in half widths, its angles and its rings' turn in radians. */
+/** The ship: its middle in half frames, its length in half widths, its angles in radians, and its rings' clock in seconds. */
 export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number }
 /** An old photograph of the star: which one, the star's shift in 372nds of the frame's height, and its extra light. */
 export interface BriefPhoto { kind: 0 | 1 | 2; shift: number; glow: number; words: Said; year: number }
@@ -70,8 +70,8 @@ interface Cut {
 export const CUTS: Cut[] = [
   // A long lens on the planet, very far off. The ship crosses it on the way home.
   { id: 'far', on: 'planet', secs: 10, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [4.2, 1.5],
-    ship: { size: 1.5, from: [0.8, -0.02], to: [0.04, -0.02], turn: [0.35, Math.PI - 0.62, -0.1], far: 26000 },
-    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.026 }, to: { zoom: 0.021 } },
+    ship: { size: 1.5, from: [0.8, -0.02], to: [0.04, -0.02], turn: [0.35, Math.PI - 0.62, -0.1], far: 86000 },
+    from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.25 } },
   // The star on old photographs. The planet pulls it to one side and back.
   { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -98,6 +98,17 @@ export const CUTS: Cut[] = [
   { id: 'storm', on: 'storm', secs: 10, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5,
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
+// Four blocked-out crossings for the first shot. ?ship=1 to 4 shows one.
+export const SHIP_TRIALS: Pick<Cut, 'ship' | 'from' | 'snap'>[] = [
+  // The whole side, through a very long lens.
+  { ship: { size: 1.85, from: [1.1, 0], to: [0.3, 0], turn: [-0.16, Math.PI - 0.06, 0], far: 120000 }, snap: [4.2, 1.35] },
+  // A close pass, longer than the frame.
+  { ship: { size: 4.4, from: [1.7, -0.04], to: [0.6, -0.04], turn: [-0.3, Math.PI - 0.6, -0.06], far: 16000 }, snap: [4.2, 1.15] },
+  // From above, with the radiators open to the lens.
+  { ship: { size: 2.6, from: [1.05, 0], to: [0.35, 0], turn: [1, Math.PI - 0.45, -0.16], far: 18000 }, snap: [4.2, 1.3] },
+  // Past the bow, with the rings one behind another.
+  { ship: { size: 3.4, from: [0.75, 0.02], to: [0.2, 0.02], turn: [-0.3, Math.PI + 1.1, 0.1], far: 12500 }, snap: [4.2, 1.2] },
+].map(s => ({ ...s, from: { behind: 80, turn: 24, range: 300, x: -0.3, y: 0.28, lit: 150, zoom: 0.3 } }) as Pick<Cut, 'ship' | 'from' | 'snap'>);
 const yearOf = (c: Cut, n = 0) => c.year && Math.round(c.year + ((c.until ?? c.year) - c.year) * n / Math.max(1, (c.slides?.length ?? 1) - 1));
 /** Every year that a picture shows. */
 export const YEARS = [...new Set(CUTS.flatMap(c => (c.slides ?? [0]).map((_, n) => yearOf(c, n) ?? 0)))].filter(Boolean);
@@ -217,7 +228,7 @@ export function makeBrief(still: () => boolean) {
     }
     const off = c.ship && c.ship.from.map((v, n) => (v + (c.ship!.to[n] - v) * k) * near);
     const ship: BriefShip | null = off ? { x: eye.x + off[0] * Math.min(1, 1.6 / asp), y: eye.y + off[1] * Math.min(asp, 1.6), size: c.ship!.size * near,
-      turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : 0.18 * at } : null;
+      turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : at } : null;
     const words = said(i, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
     const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };

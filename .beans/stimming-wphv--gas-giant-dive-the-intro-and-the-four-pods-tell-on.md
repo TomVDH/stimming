@@ -110,7 +110,7 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] The ship on the first shot. Tom, 2026-12-23: "a long lens on the tiny planet -- with our ship crossing in frotn of it -- with a slight RDM zoomout on the ship". Read as: Ronald D. Moore, the quick documentary zoom of Battlestar Galactica. To confirm. Built in code after his GLB.
 - [x] Tom on the ship, 2026-12-23: "planet needs to be even smaller -- the ship angle is okay but slightyl weird -- lets propsose 4 block out cuts for this type of cut here". The planet is smaller.
 - [x] The intro's text in Iosevka Charon 500, capitals, one size, inside the picture, at Film's rate also in the old photographs.
-- [ ] A far longer ship, 2026-12-23: "we want to make oru ship way way longer -- with more radiators -- and more rotating rings -- massive -- tis is a generation ship -- thousands of years".
+- [x] A far longer ship, then "less rings -- more trusses", 2026-12-23: "we want to make oru ship way way longer -- with more radiators -- and more rotating rings -- massive -- tis is a generation ship -- thousands of years".
 - [ ] He picks one of four blocked-out ship cuts.
 - [ ] One infrared photo, 2026-12-23: "one med distance grainy photo of the planet with a 4 spike angled spike of brightness coming from where the storm is (infrared image or sth)".
 - [ ] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.

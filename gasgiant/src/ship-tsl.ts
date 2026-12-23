@@ -3,6 +3,8 @@ import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import type { BriefShot } from './brief.js';
 import { LENGTH, buildShip } from './ship.js';
 
+// One g at the rim, in units a second squared.
+const GRAVITY = 9.81 / 2;
 const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0) / Math.hypot(...b);
 
 export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
@@ -23,13 +25,13 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
     m.frustumCulled = false;
     return m;
   };
-  const scene = new G.Scene(), hull = new G.Group(), rings = built.rings.map(mesh);
-  hull.add(mesh(built.hull), ...rings);
+  const scene = new G.Scene(), hull = new G.Group(), rings = built.rings.map(({ kit, radius }) => ({ mesh: mesh(kit), rate: Math.sqrt(GRAVITY / radius) }));
+  hull.add(mesh(built.hull), ...rings.map(r => r.mesh));
   scene.add(hull);
   const sun = new G.DirectionalLight(0xfff0dc, 5.2), fill = new G.HemisphereLight(0x9fb4c4, 0x2c3a40, 0.28);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 2.5;
+  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.normalBias = 4;
   sun.shadow.bias = -0.0004;
   const box = sun.shadow.camera, half = LENGTH * 0.54;
   box.left = box.bottom = -half;
@@ -65,8 +67,7 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
       camera.updateProjectionMatrix();
       hull.position.set(ship.x * tan * asp * far, ship.y * tan * far, -far);
       hull.rotation.set(...ship.turn, 'ZYX');
-      rings[0].rotation.x = ship.spin;
-      rings[1].rotation.x = -1.07 * ship.spin;
+      rings.forEach(({ mesh, rate }, i) => { mesh.rotation.x = (i % 2 ? -1 : 1) * rate * ship.spin + i; });
       // The sun in the camera's axes.
       sun.target.position.copy(hull.position);
       sun.position.set(dot(ray, eye.uRight), dot(ray, eye.uUp), -dot(ray, eye.uFwd)).multiplyScalar(3 * LENGTH).add(hull.position);
