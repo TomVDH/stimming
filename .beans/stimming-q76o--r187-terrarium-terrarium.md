@@ -31,8 +31,8 @@ Watch:
 - ambient and hemisphere light behave the same until r188
 
 - [x] Swap the importmap to the r187 block in docs/standards/code.md
-- [x] Fix what the hits list (checked in code, not yet in a browser)
-- [ ] No console error, no three.js deprecation warning
+- [x] Fix what the hits list
+- [x] No console error, no three.js deprecation warning
 - [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
 - [ ] Tom looks (batch of five)
 - [ ] Commit: Three r187: <Toy> (bean)

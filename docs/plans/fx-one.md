@@ -146,13 +146,14 @@ The foundation, the shared kit sweep and the pilot sit in one PR from main of 20
 
 | Pilot toy (`fav6`) | Pages | Edits besides the importmap | Checked |
 |---|---|---|---|
-| Washing line | 1 | Shadow type; bloom strength at 3 places | Code only |
-| Terrarium | 2 | Bloom strength (probe page) | Code only |
-| Observatory | 3 | None: its bloom is `shared/three-post.ts` | Code only, types |
-| Phaeton | 2 | Shadow type; bloom strength | Code only |
-| East Van | 4 | Shadow type; bloom strength per card | Code only |
+| Washing line | 1 | Shadow type; bloom strength at 3 places | Ran clean |
+| Terrarium | 2 | Bloom strength (probe page) | Ran clean |
+| Observatory | 3 | None: its bloom is `shared/three-post.ts` | Ran clean |
+| Phaeton | 2 | Shadow type; bloom strength | Ran clean |
+| East Van | 4 | Shadow type; bloom strength per card | Ran clean |
 
-"Code only": each shader patch still finds its text in 0.187, and each three name, add-on and GLSL function it uses exists with the same shape. No page has run in a browser yet. The edits took minutes for all five; the look and the retune are the real cost, and they come next.
+"Ran clean": headless Chromium on a software renderer, 2026-12-23 (Tom's yes for this PR only). All 12 pages ran on 0.170 and on 0.187 with no console error and no three.js deprecation warning. The frames match closely; the largest mean difference is 4.8 of 255, on pages with rain or wind. The five main pages also ran at High, and at 375 x 812 with reduced motion. Not covered: a real GPU, 812 x 375, the other postcard scenes, Observatory's close views.
+The edits took minutes for all five, and no toy needed a retune so far.
 
 | Order | Bean | What |
 |---|---|---|
