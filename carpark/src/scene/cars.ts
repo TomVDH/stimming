@@ -7,7 +7,7 @@ import { reduced } from '../../../shared/stim.js';
 import { TABLE } from '../lane.ts';
 import { CARS } from '../park.ts';
 import { room } from './env.ts';
-import { scene } from './world.ts';
+import { camera, scene } from './world.ts';
 
 // Street colours; the common ones come up more often.
 const PAINTS = [
@@ -40,22 +40,27 @@ function boxOf(mesh: Mesh, box: Box3, x: number) {
   for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > 0 && Math.abs(pos.getX(i)) > x) box.expandByPoint(corner.fromBufferAttribute(pos, i));
 }
 
-// Every part of a kind is one instanced mesh, one instance for each car of that kind.
-// So 52 cars cost about 24 draws, not 400.
+// Every part of a model is one instanced mesh, one instance for each car that it draws.
+// So hundreds of cars cost tens of draws.
 interface Lamps { head: Box3; tail: Box3 }
-interface Kind { parts: InstancedMesh[]; body: InstancedMesh; rides: InstancedBufferAttribute; lamps: Lamps; size: { wb: number; track: number }; n: number }
-const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
-  const { group, body, wb, track } = makeCar(o => o, { kind, seed: i + 3, rig: true });
+interface Model { parts: InstancedMesh[]; body: InstancedMesh; places: InstancedBufferAttribute; rides: InstancedBufferAttribute; n: number }
+// Each kind has a fine model for near cars and a simple one for far cars.
+interface Kind { near: Model; far: Model; lamps: Lamps; size: { wb: number; track: number } }
+function model(kind: string, seed: number, far: boolean) {
+  const { group, body, wb, track } = makeCar(o => o, { kind, seed, rig: true, far });
   // The paint comes from each instance.
   body.color.setHex(0xffffff);
   const lamps: Lamps = { head: new Box3(), tail: new Box3() };
   // Each car's way forward and its body's lean, for the shared rig.
   const rides = new InstancedBufferAttribute(new Float32Array(4 * CARS), 4);
+  // All parts of a car share its place, so one buffer holds the places.
+  const places = new InstancedBufferAttribute(new Float32Array(16 * CARS), 16);
   let shell: InstancedMesh | null = null;
   const parts = (group.children as Mesh[]).map(o => {
     o.updateMatrix();
     const m = o.material as MeshStandardMaterial | MeshBasicMaterial;
     const part = new InstancedMesh(o.geometry.applyMatrix4(o.matrix), m, CARS);
+    part.instanceMatrix = places;
     if (m instanceof MeshStandardMaterial) {
       dress(m);
       part.geometry.setAttribute('ride', rides);
@@ -75,8 +80,13 @@ const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
     return part;
   });
   if (!shell) throw new Error('cars: no body part');
-  return [kind, { parts, body: shell, rides, lamps, size: { wb, track }, n: 0 }];
+  return { model: { parts, body: shell, places, rides, n: 0 } as Model, lamps, size: { wb, track } };
+}
+const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
+  const { model: near, lamps, size } = model(kind, i + 3, false);
+  return [kind, { near, far: model(kind, i + 3, true).model, lamps, size }];
 }));
+const models = [...kinds.values()].flatMap(k => [k.near, k.far]);
 
 // way: how far the car has rolled forward, in metres.
 // plays: the baked leans that run now, each with its own time.
@@ -169,23 +179,32 @@ export const lampsOf = (c: number) => kinds.get(all[c].kind)!.lamps;
 /** Takes car c out of the picture. */
 export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false; }
 
+// A parked car this far from the camera shows the simple model, in metres.
+const FAR = 40;
 const at = new Matrix4();
 /** Sends each car's place and paint to the meshes. */
 export function sendCars() {
-  for (const k of kinds.values()) k.n = 0;
+  for (const k of models) k.n = 0;
   for (const c of all) {
     if (!c.group.visible) continue;
-    const k = kinds.get(c.kind)!, i = k.n++;
-    at.makeRotationY(c.group.rotation.y).setPosition(c.group.position);
+    const p = c.group.position, kind = kinds.get(c.kind)!;
+    // A car on the street always shows the fine model.
+    const k = c.rolls || p.distanceToSquared(camera.position) < FAR * FAR ? kind.near : kind.far, i = k.n++;
+    at.makeRotationY(c.group.rotation.y).setPosition(p);
     const s = c.ride.sway;
     k.rides.setXYZW(i, c.way, s.y, s.pitch, s.roll);
-    for (const p of k.parts) p.setMatrixAt(i, at);
+    at.toArray(k.places.array, 16 * i);
     k.body.setColorAt(i, c.paint);
   }
-  for (const k of kinds.values()) {
-    for (const p of k.parts) { p.count = k.n; p.instanceMatrix.needsUpdate = true; }
-    k.rides.needsUpdate = true;
-    k.body.instanceColor!.needsUpdate = true;
+  for (const k of models) {
+    for (const p of k.parts) p.count = k.n;
+    if (!k.n) continue;
+    // Only the cars that this model draws go to the GPU.
+    for (const a of [k.places, k.rides, k.body.instanceColor!]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, k.n * a.itemSize);
+      a.needsUpdate = true;
+    }
   }
 }
 

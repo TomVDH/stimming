@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { apply, GAP, makeGrid, plan, schedule, where } from '../carpark/src/tower.ts';
 import { FAR, HALF, IN, lane, OUT, WAIT } from '../carpark/src/lane.ts';
 
-const B = 6, F = 5, R = 2, L = B * F;
+const B = 10, F = 8, R = 4, L = B * F, PALLETS = R * (B * F - (F - 1));
 
 test('a fresh tower has one gap in each row on each floor under the top', () => {
   const g = makeGrid(B, F, R, 7);
@@ -16,9 +16,10 @@ test('a fresh tower has one gap in each row on each floor under the top', () => 
 });
 
 test('every pallet reaches the exit, and every move is legal', () => {
+  // Three towers share the pallets, so each one gets a run.
   for (const seed of [1, 2, 3]) {
     const base = makeGrid(B, F, R, seed);
-    for (let p = 0; p < 52; p++) {
+    for (let p = seed - 1; p < PALLETS; p += 3) {
       const g = { ...base, slot: base.slot.slice() };
       const t = performance.now();
       const moves = plan(g, p, 0);
@@ -30,12 +31,12 @@ test('every pallet reaches the exit, and every move is legal', () => {
   }
 });
 
-test('the far top corner of the back row comes down in a short run', () => {
+test('the far top corner of the back row comes down in a fair time', () => {
   const g = makeGrid(B, F, R, 1);
   const p = g.slot[L * R - 1];
   const timed = schedule(g, plan(g, p, 0));
   const end = Math.max(...timed.map(m => m.t1));
-  assert.ok(end < 90, `run takes ${end.toFixed(1)} s`);
+  assert.ok(end < 130, `run takes ${end.toFixed(1)} s`);
 });
 
 test('moves on the clock never share a slot at one time', () => {

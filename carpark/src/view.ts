@@ -8,7 +8,7 @@ import { camera } from './scene/world.ts';
 // The point of view: bearing in degrees, distance, eye height, look-at point, lens.
 // fit is the half width, in scene units, that a narrow stage keeps in view.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: -32, dist: 58, y: 11, lx: -7, ly: 5.5, fov: 30, fit: 28 };
+export const CAM = { az: -32, dist: 90, y: 18, lx: -6, ly: 8.5, fov: 30, fit: 40 };
 export type CamKey = keyof typeof CAM;
 
 // Slow frames step down: pixel ratio, then haze size, then shadow rate.

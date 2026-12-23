@@ -2,7 +2,7 @@
 // The frame is steel.ts. One merged mesh holds it all, in world metres.
 import { type BufferGeometry, CircleGeometry, Color, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { B, F, R } from '../park.ts';
-import { BAY, bayX, floorY, rowZ, STREET, tall, X0, zf } from './dims.ts';
+import { BAY, bayX, floorY, LINES, rowZ, STREET, tall, X0, zf } from './dims.ts';
 import { box, skin, weld } from './steel.ts';
 
 /** The concrete's look; the Dev sheet (?dev) edits it. */
@@ -25,9 +25,9 @@ const list: BufferGeometry[] = [], holes: BufferGeometry[] = [];
 const GAP = 0.025, SKIN = 0.08;
 
 // The ground: a pit under the tower, the street to each side.
-const ROAD = 60, SLAB = 6;
+const ROAD = 60, SLAB = 6, WIDE = 2 * rowZ(0) + 11.1;
 for (let b = 0; b < B; b++) box(list, BAY.L - GAP, 0.4, 2 * zf + 2, bayX(b), -0.2, 0);
-for (let i = 0; i < ROAD / SLAB; i++) for (const s of [-1, 1]) box(list, SLAB - GAP, 0.4, 14, s * (-X0 + (i + 0.5) * SLAB), STREET - 0.2, 0);
+for (let i = 0; i < ROAD / SLAB; i++) for (const s of [-1, 1]) box(list, SLAB - GAP, 0.4, WIDE, s * (-X0 + (i + 0.5) * SLAB), STREET - 0.2, 0);
 
 // The end walls: a solid back with one cast panel a row on each floor.
 // The top panel also fills the strip under the roof.
@@ -41,16 +41,16 @@ for (let y = 0; y < F; y++) {
   const r = row(y);
   // The left wall is open at the exit door.
   for (const s of [-1, 1]) for (let k = 0; k < R; k++) {
-    const z = Math.sign(rowZ(k)) * zf / 2;
+    const z = (LINES[k] + LINES[k + 1]) / 2, deep = LINES[k] - LINES[k + 1];
     if (s < 0 && y === 0 && k === 0) {
       // Two jambs hold the exit door.
       for (const a of [-1, 1]) box(list, 0.2, BAY.H, 0.15, X0 - 0.2, BAY.H / 2, rowZ(0) + a * (BAY.D / 2 - 0.075));
       continue;
     }
     const x = s * (-X0 + 0.1);
-    box(list, 0.2 - SKIN, y === F - 1 ? tall - floorY(y) : BAY.H, zf, x + s * (SKIN + (0.2 - SKIN) / 2), r.y, z);
-    box(list, SKIN, r.h, zf - GAP, x + s * SKIN / 2, r.y, z);
-    for (const a of [-1, 1]) for (const t of [-1, 1]) holes.push(new CircleGeometry(HOLE, 14).rotateY(-s * Math.PI / 2).translate(x - s * 0.004, r.y + t * (r.h / 2 - IN), z + a * (zf / 2 - IN)));
+    box(list, 0.2 - SKIN, y === F - 1 ? tall - floorY(y) : BAY.H, deep, x + s * (SKIN + (0.2 - SKIN) / 2), r.y, z);
+    box(list, SKIN, r.h, deep - GAP, x + s * SKIN / 2, r.y, z);
+    for (const a of [-1, 1]) for (const t of [-1, 1]) holes.push(new CircleGeometry(HOLE, 14).rotateY(-s * Math.PI / 2).translate(x - s * 0.004, r.y + t * (r.h / 2 - IN), z + a * (deep / 2 - IN)));
   }
 }
 // The roof: one slab a bay. The end slabs reach past the walls.

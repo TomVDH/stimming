@@ -3,7 +3,7 @@ import { makeGrid } from './tower.ts';
 import type { Grid } from './tower.ts';
 
 // Bays, floors and rows. Row 0 is the front.
-export const B = 6, F = 5, R = 2;
+export const B = 10, F = 8, R = 4;
 // Each row keeps one gap on each floor under the top.
 export const PALLETS = R * (B * F - (F - 1));
 // One car per pallet, and one that waits outside.

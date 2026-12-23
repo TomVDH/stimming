@@ -98,4 +98,11 @@ Tom, 2026-12-23: "ensure we have a bit of an in/out funnelway in which the car d
 - A leaving car comes back out of sight as the next car.
 - The barrier stands across the in lane, with its post on the island. The waiting car has its headlights on.
 
-Later, only when Tom names them: sound layers, a street outside, more floors.
+## The larger garage (`stimming-vhnu`)
+
+Tom, 2026-12-23: "get a far larger and deeper garage -- up to 4 horizontal roaws", then "taller and wider pls -- we want far moer". He said yes to 10 bays, 8 floors and 4 rows: 292 cars in the tower and one that waits.
+
+- `B`, `F` and `R` in `src/park.ts` set the size. The steel, concrete, chains, lamps and haze follow it; the camera, the fog and the shadow box do not.
+- Planner: three searches, from a strong pull to the goal to a weak one. The plan with the shortest run wins.
+
+Later, only when Tom names them: sound layers, a street outside.

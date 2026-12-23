@@ -3,7 +3,7 @@ import type { Color, Group, Matrix4, MeshPhysicalMaterial } from 'three';
 export const CARS: Readonly<Record<string, { label: string }>>;
 export function makeCar(
   keep: <T>(o: T) => T,
-  o?: { kind?: string; paint?: number | Color; seed?: number; rig?: boolean },
+  o?: { kind?: string; paint?: number | Color; seed?: number; rig?: boolean; far?: boolean },
 ): { group: Group; length: number; width: number; height: number; body: MeshPhysicalMaterial; wb: number; track: number };
 export interface Sway { y: number; pitch: number; roll: number; vy: number; vp: number; vr: number }
 export function swayMatrix(out: Matrix4, s: Sway): Matrix4;

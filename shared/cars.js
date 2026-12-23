@@ -136,10 +136,10 @@ function kit(rig = false) {
 
 // A side profile extruded across the car, with round edges.
 // The bevel grows inwards, so the outline keeps its size.
-function slab(points, width, round, size) {
+function slab(points, width, round, size, bevels = 6) {
   const shape = new Shape(points.map(([x, y]) => new Vector2(x, y)));
   const depth = Math.max(0.01, width - 2 * round);
-  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: round, bevelSize: size, bevelOffset: -size, bevelSegments: 6, curveSegments: 10 });
+  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: round, bevelSize: size, bevelOffset: -size, bevelSegments: bevels, curveSegments: 10 });
   g.translate(0, 0, -depth / 2);
   return g;
 }
@@ -165,10 +165,11 @@ function bodyShape(k) {
 }
 
 // The tyre's cross-section, turned about the axle.
-function tyreGeo(r) {
+function tyreGeo(r, far) {
   const w = 0.11, rim = r * 0.66;
   const pts = [[rim, -w], [r - 0.03, -w], [r - 0.006, -w + 0.016], [r, -w + 0.05], [r, w - 0.05], [r - 0.006, w - 0.016], [r - 0.03, w], [rim, w]];
-  const g = new LatheGeometry(pts.map(([a, b]) => new Vector2(a, b)), 28);
+  // A far tyre keeps only the walls and the tread.
+  const g = new LatheGeometry((far ? [pts[0], pts[3], pts[4], pts[7]] : pts).map(([a, b]) => new Vector2(a, b)), far ? 14 : 28);
   g.rotateX(Math.PI / 2);
   return g;
 }
@@ -226,11 +227,12 @@ export const swayMatrix = (out, { y, pitch: p, roll: r }) => out.set(1, -p, 0, R
  * Builds one parked car.
  * With rig, the wheels roll and the body leans: give each geometry with a hub a per-instance
  * attribute, ride (vec4: way, height, pitch, roll). carsprings.js works out the last three.
+ * With far, the same car has about a third of the triangles, for a car that is small on screen.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
- * @param {{ kind?: string, paint?: number | Color, seed?: number, rig?: boolean }} [o] The kind (a key of CARS), its paint, a seed, and the rig.
+ * @param {{ kind?: string, paint?: number | Color, seed?: number, rig?: boolean, far?: boolean }} [o] The kind (a key of CARS), its paint, a seed, the rig, and the far model.
  * @returns {{ group: Group, length: number, width: number, height: number, body: MeshPhysicalMaterial, wb: number, track: number }} body: the paint, to repaint the car. wb, track: the wheelbase and the track, for the springs.
  */
-export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false } = {}) {
+export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false } = {}) {
   const k = KINDS[kind];
   if (!k) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
   const r = rng(seed), group = new Group(), K = kit(rig);
@@ -247,9 +249,9 @@ export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false } =
 
   // The body, a narrower glasshouse, and the roof panel over it.
   const gw = k.W - 0.3;
-  const shell = new ExtrudeGeometry(bodyShape(k), { depth: k.W - 0.32, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.09, bevelOffset: -0.09, bevelSegments: 7, curveSegments: 14 });
+  const shell = new ExtrudeGeometry(bodyShape(k), { depth: k.W - 0.32, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.09, bevelOffset: -0.09, bevelSegments: far ? 2 : 7, curveSegments: far ? 6 : 14 });
   shell.translate(0, 0, -(k.W - 0.32) / 2);
-  const house = slab(k.glass, gw, 0.1, 0.03), lid = slab(k.roof, gw + 0.04, 0.07, 0.025);
+  const house = slab(k.glass, gw, 0.1, 0.03, far ? 2 : 6), lid = slab(k.roof, gw + 0.04, 0.07, 0.025, far ? 2 : 6);
   K.put(body, shell, K.at(0, 0, 0));
   K.put(glass, house, K.at(0, 0, 0));
   K.put(body, lid, K.at(0, 0, 0));
@@ -282,8 +284,8 @@ export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false } =
 
   // Wheels: a tyre, a dark well, a dished rim with five spokes.
   // A parked car rests with its front wheels a little turned.
-  const steer = (r() - 0.5) * 0.3, tg = tyreGeo(k.r), well = new CylinderGeometry(k.r + 0.05, k.r + 0.05, k.W - 0.36, 20);
-  const disc = new CylinderGeometry(k.r * 0.64, k.r * 0.64, 0.03, 24), hub = new CylinderGeometry(0.05, 0.05, 0.05, 10);
+  const steer = (r() - 0.5) * 0.3, round = far ? 0.5 : 1, tg = tyreGeo(k.r, far), well = new CylinderGeometry(k.r + 0.05, k.r + 0.05, k.W - 0.36, 20 * round);
+  const disc = new CylinderGeometry(k.r * 0.64, k.r * 0.64, 0.03, 24 * round), hub = new CylinderGeometry(0.05, 0.05, 0.05, 10 * round);
   const spoke = new BoxGeometry(k.r * 0.5, 0.05, 0.025);
   for (const x of [-k.wb / 2, k.wb / 2]) {
     K.put(trim, well, K.at(x, k.r, 0, Math.PI / 2));

@@ -80,13 +80,30 @@ class Heap {
 // way lists the slots from that next slot back to the gap.
 interface Step { t: number; gaps: number[]; cost: number; back: Step | null; way: number[] }
 
+// Each try has a pull to the goal and a cap on its steps.
+// A strong pull finds a plan fast; a weak one finds a shorter run.
+const TRIES = [[4, 6000], [3, 1200], [2, 1200]];
+
 /**
  * A short list of moves that brings pallet p to slot goal.
- * Each step of the pallet needs a gap in front of it; the search tries the nearest few.
- * Cost is clock time: a slide, a lift and a crossing each have their own.
- * Throws when no plan exists inside the search cap.
+ * Of a few searches, the plan with the shortest run on the clock wins.
+ * Throws when no search finds a plan.
  */
-export function plan(g: Grid, p: number, goal = 0, cap = 20000): Move[] {
+export function plan(g: Grid, p: number, goal = 0): Move[] {
+  let short: Move[] | null = null, end = Infinity;
+  for (const [pull, cap] of TRIES) {
+    const moves = search(g, p, goal, pull, cap);
+    if (!moves) continue;
+    const t = schedule(g, moves).reduce((e, m) => Math.max(e, m.t1), 0);
+    if (t < end) { end = t; short = moves; }
+  }
+  if (!short) throw new Error(`plan: no plan for pallet ${p}`);
+  return short;
+}
+
+// Each step of the pallet needs a gap in front of it; the search tries the nearest few.
+// Cost is clock time: a slide, a lift and a crossing each have their own.
+function search(g: Grid, p: number, goal: number, pull: number, cap: number): Move[] | null {
   const n = g.slot.length, { B, F } = g, L = B * F;
   const from = where(g, p);
   if (from < 0) throw new RangeError(`plan: no pallet ${p}`);
@@ -122,7 +139,7 @@ export function plan(g: Grid, p: number, goal = 0, cap = 20000): Move[] {
           const cost = at.cost + far[v] + time(at.t, q), key = `${q}:${gaps}`;
           if (cost >= (best.get(key) ?? Infinity)) continue;
           best.set(key, cost);
-          open.push(cost + 2 * guess(q), states.push({ t: q, gaps, cost, back: at, way }) - 1);
+          open.push(cost + pull * guess(q), states.push({ t: q, gaps, cost, back: at, way }) - 1);
           continue;
         }
         for (const w of nb[v]) {
@@ -134,7 +151,7 @@ export function plan(g: Grid, p: number, goal = 0, cap = 20000): Move[] {
       }
     }
   }
-  throw new Error(`plan: no plan for pallet ${p} inside ${cap} steps`);
+  return null;
 }
 const NEAR = 3;
 

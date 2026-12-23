@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSurfacesGL } from '../../../shared/surfaces-gl.js';
 import { renderer } from '../setup.ts';
 import { B, F, R } from '../park.ts';
-import { BAY, floorY, rowZ, tall, X0, zf, zr } from './dims.ts';
+import { BAY, floorY, LINES, rowZ, tall, X0, zf } from './dims.ts';
 import { room } from './env.ts';
 import { scene } from './world.ts';
 
@@ -67,10 +67,10 @@ const beamY = (y: number) => floorY(y) - BEAM.h / 2;
 
 for (let i = 0; i <= B; i++) {
   const x = X0 + i * BAY.L;
-  for (const z of [zf, 0, zr]) {
+  for (const [k, z] of LINES.entries()) {
     // The open side of the H faces out.
-    // The middle columns are thinner, so a pallet can cross between two.
-    const w = z ? COL.w : COL.w - 0.03, t = z ? COL.t : COL.t - 0.015;
+    // The inner columns are thinner, so a pallet can cross between two.
+    const outer = k % R === 0, w = outer ? COL.w : COL.w - 0.03, t = outer ? COL.t : COL.t - 0.015;
     for (const s of [-1, 1]) box(paint, t, tall, COL.d, x + s * (w - t) / 2, tall / 2, z);
     box(paint, w - 2 * t, tall, 0.03, x, tall / 2, z);
     box(paint, COL.w + 0.2, 0.05, COL.d + 0.16, x, 0.025, z);
@@ -78,15 +78,15 @@ for (let i = 0; i <= B; i++) {
     for (let y = 1; y <= F; y++) for (const s of [-1, 1]) box(paint, COL.w - 2 * COL.t, BEAM.t, COL.d - 0.02, x, beamY(y) + s * (BEAM.h - BEAM.t) / 2, z);
   }
   // Cross beams tie each column line to the next at each floor.
-  for (let y = 1; y <= F; y++) for (const k of [-1, 1]) {
-    const len = zf - COL.d;
-    for (const s of [-1, 1]) box(paint, 0.14, BEAM.t, len, x, beamY(y) + s * (BEAM.h - BEAM.t) / 2, k * zf / 2);
-    box(paint, 0.03, BEAM.h - 2 * BEAM.t, len, x, beamY(y), k * zf / 2);
+  for (let y = 1; y <= F; y++) for (let k = 0; k < R; k++) {
+    const len = LINES[k] - LINES[k + 1] - COL.d, z = (LINES[k] + LINES[k + 1]) / 2;
+    for (const s of [-1, 1]) box(paint, 0.14, BEAM.t, len, x, beamY(y) + s * (BEAM.h - BEAM.t) / 2, z);
+    box(paint, 0.03, BEAM.h - 2 * BEAM.t, len, x, beamY(y), z);
   }
 }
 for (let b = 0; b < B; b++) {
   const x = X0 + (b + 0.5) * BAY.L, len = BAY.L - COL.w;
-  for (let y = 1; y <= F; y++) for (const z of [zf, 0, zr]) {
+  for (let y = 1; y <= F; y++) for (const z of LINES) {
     for (const s of [-1, 1]) box(paint, len, BEAM.t, BEAM.d, x, beamY(y) + s * (BEAM.h - BEAM.t) / 2, z);
     box(paint, len, BEAM.h - 2 * BEAM.t, 0.03, x, beamY(y), z);
     // An end plate and a haunch at each column.
@@ -100,12 +100,18 @@ for (let b = 0; b < B; b++) {
 // The inner rails and the cross rails lie flush, so a pallet can cross over them.
 const RAIL = 1.265;
 for (let y = 0; y < F; y++) for (let r = 0; r < R; r++) for (const s of [-1, 1]) {
-  const z = rowZ(r) + s * RAIL, outer = s * rowZ(r) > 0;
+  const z = rowZ(r) + s * RAIL, outer = r === (s > 0 ? 0 : R - 1);
   box(rails, -2 * X0, 0.07, 0.05, 0, floorY(y) + (outer ? 0.035 : -0.03), z);
   if (y && outer) for (let i = 0; i < B * 4; i++) box(paint, 0.08, 0.05, 0.14, X0 + (i + 0.5) * BAY.L / 4, floorY(y) - 0.026, z + s * 0.05);
 }
 for (let y = 0; y < F; y++) for (let b = 0; b < B; b++) for (const s of [-1, 1]) {
   box(rails, 0.05, 0.07, 2 * (zf - 0.16), X0 + (b + 0.5) * BAY.L + s * 2.3, floorY(y) - 0.036, 0);
+}
+
+/** Takes faces off the last box: their numbers count +x, -x, +y, -y, +z, -z. */
+export function open(list: THREE.BufferGeometry[], ...faces: number[]) {
+  const g = list[list.length - 1], i = Array.from(g.index!.array);
+  g.setIndex(i.filter((_, k) => !faces.includes(Math.floor(k / 6))));
 }
 
 /** Welds a part list into one mesh. */

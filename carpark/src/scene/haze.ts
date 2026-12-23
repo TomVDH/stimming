@@ -10,7 +10,7 @@ import { reduced } from '../../../shared/stim.js';
 import { renderer } from '../setup.ts';
 import { B, F } from '../park.ts';
 import { beam } from './beacon.ts';
-import { BAY, STREET, tall, X0, zf } from './dims.ts';
+import { BAY, rowZ, STREET, tall, X0, zf } from './dims.ts';
 import { LAMP_ON, ON, STRIP, strip } from './lamps.ts';
 import { camera, scene } from './world.ts';
 
@@ -61,11 +61,11 @@ vec3 rfLight( vec3 p, vec3 d, float t, float g, float fine ) {
     float edge = 1.0 - smoothstep( 6.0, 11.0, far );
     return uBeam * ( 2.8 * fan * level + 0.02 ) * edge / pow( max( far, 0.3 ), 1.2 ) * smPhase( dot( -d, r / far ), 0.35 );
   }
-  // Inside: the nearest strip on this floor.
+  // Inside: the strip of this bay, floor and row.
   float floorNo = clamp( floor( p.y / ${n(BAY.H)} ), 0.0, ${n(F - 1)} );
   float bay = clamp( floor( ( p.x - ${n(X0)} ) / ${n(BAY.L)} ), 0.0, ${n(B - 1)} );
   float c = ${n(X0)} + ( bay + 0.5 ) * ${n(BAY.L)};
-  vec3 q = vec3( clamp( p.x, c - ${n(STRIP.half)}, c + ${n(STRIP.half)} ), floorNo * ${n(BAY.H)} + ${n(STRIP.high)}, p.z < 0.0 ? ${n(-STRIP.deep)} : ${n(STRIP.deep)} ) - p;
+  vec3 q = vec3( clamp( p.x, c - ${n(STRIP.half)}, c + ${n(STRIP.half)} ), floorNo * ${n(BAY.H)} + ${n(STRIP.high)}, lampZ[ lampRow( p.z ) ] ) - p;
   float away = length( q );
   float down = mix( 0.25, 1.0, clamp( q.y / away * 2.0 + 0.4, 0.0, 1.0 ) );
   // The light dies out in front of each open face.
@@ -89,7 +89,7 @@ void main() {
   float jitter = ( float( ( ( m & 1 ) << 3 ) | ( ( k.y & 1 ) << 2 ) | ( m & 2 ) | ( ( k.y & 2 ) >> 1 ) ) + 0.5 ) / 16.0;
   vec4 f = vec4( 0.0, 0.0, 0.0, 1.0 );
   if ( uBeam.r > 0.0 ) {
-    vec2 s = span( uEye, d, ${v3(X0 - 11, STREET, -9)}, ${v3(X0 - 0.2, 7, 11)}, end );
+    vec2 s = span( uEye, d, ${v3(X0 - 11, STREET, rowZ(0) - 10.5)}, ${v3(X0 - 0.2, 7, rowZ(0) + 9.5)}, end );
     // Only the light counts here, so the haze has no edge when the beacon is out.
     if ( s.y > s.x ) f.rgb = rfMarch( uEye + d * s.x, d, s.y - s.x, jitter ).rgb;
   }
