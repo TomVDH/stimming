@@ -100,7 +100,8 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] The dot beside the 2031 star, bigger and brighter: "the white dot is msising". Then: "i love toe 2031 photo -- absolutely phantastic". Keep it.
 - [x] Every shot on film stock with grain that shows at 30 fps.
 - [x] The star's pulse steps with the grain in the old photographs: "too smooth".
-- [ ] The opening synth: "slower -- lower -- bellower".
+- [x] The opening synth: "slower -- lower -- bellower". The ping on 2063 is out.
+- [ ] Tom judges the new opening sound by ear.
 - [x] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
 - [ ] Tom judges the new slide show live.
 - [ ] The ship on the first shot.
