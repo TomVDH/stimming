@@ -2,7 +2,8 @@
 import { state } from './state.ts';
 import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
-import { bayX, DECK, floorY, pallets, STREET } from './scene/build.ts';
+import { pallets } from './scene/build.ts';
+import { bayX, DECK, floorY, STREET } from './scene/dims.ts';
 import { cars, renew } from './scene/cars.ts';
 import { B, EXIT, PALLETS, park } from './park.ts';
 import { layout, run, stepRun } from './run.ts';

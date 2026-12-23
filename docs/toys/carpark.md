@@ -35,7 +35,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 
 ## Direction
 
-The cars are real: sedans and hatchbacks, a few small vans, street paints. The tower is still grey blocks; its steel and the night light come in plan steps 3 and 4.
+The cars are real: sedans and hatchbacks, a few small vans, street paints. The frame is painted steel: H columns, I beams, crossed bars at the back, bare rails, a little rust. The pallets, walls and ground are still grey blocks. Chains, concrete and the exit door come next (plan step 3), then the night light (step 4).
 
 ## Controls
 
@@ -49,7 +49,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Tap a car, F, R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Tower: slide, lift and pause times; drive out, empty street and back in times. Light: key, sky fill, car reflections. Picture: exposure. Camera: bearing, distance, height, look along, look at height, lens, fit width |
+| Dev (`?dev`) | Tower: slide, lift and pause times; drive out, empty street and back in times. Steel: paint brightness, rust chips, reflections. Light: key, sky fill, car reflections. Picture: exposure. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -80,9 +80,10 @@ A lit tower with depth and a fixed camera is a Scene; a few dozen pallets need n
 | `shared/stim.js` | `initPage`, `onQuality`, `onReducedChange`, `pageReady`, `pixelRatio`, `reduced`, `stage`, `whenVisible` |
 | `shared/intro.js` | `intro` |
 | `shared/cars.js` | `CARS`, `makeCar` |
+| `shared/surfaces-gl.ts` | `makeSurfacesGL`: `sfMetal` on the frame, `sfSteel` on the rails |
 <!-- /gen:shared -->
 
-Three.js addon: `RoomEnvironment`, the room that the cars mirror.
+Three.js addon: `RoomEnvironment`, the room that the cars and the steel mirror.
 
 ## Files
 
@@ -90,20 +91,23 @@ Three.js addon: `RoomEnvironment`, the room that the cars mirror.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 60 | The page |
-| `src/main.ts` | 42 | Boot |
+| `src/main.ts` | 43 | Boot |
 | `src/setup.ts` | 33 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 42 | Frame loop and draw |
+| `src/loop.ts` | 43 | Frame loop and draw |
 | `src/view.ts` | 34 | Camera and canvas size |
 | `src/input.ts` | 48 | Tap and keys |
 | `src/tower.ts` | 173 | Slot grid, planner, clock (pure) |
 | `src/park.ts` | 27 | The live tower |
 | `src/run.ts` | 116 | One fetch |
-| `src/scene/world.ts` | 23 | Scene, camera, lights |
-| `src/scene/build.ts` | 52 | Tower and pallets |
-| `src/scene/cars.ts` | 89 | The cars, their paints and tap boxes |
+| `src/scene/world.ts` | 26 | Scene, camera, lights |
+| `src/scene/dims.ts` | 17 | The tower's sizes (pure) |
+| `src/scene/build.ts` | 35 | Walls, ground and pallets |
+| `src/scene/steel.ts` | 104 | The steel frame and rails |
+| `src/scene/env.ts` | 8 | The room to mirror |
+| `src/scene/cars.ts` | 84 | The cars, their paints and tap boxes |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` with strict types |
-| `src/ui/bar.ts` | 67 | Bar spec |
+| `src/ui/bar.ts` | 76 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -129,7 +133,7 @@ None.
 | Idle | The loop stops when no pallet and no car moves |
 | Reduced motion | Each move shows at its end, with no travel |
 | Start-up | Shell default |
-| Measured | 26 cars, 1502 x 931 px, in-app pane, 2026-12-23: 504 draw calls, 7.5 ms work a frame (median), 14 ms at p95 |
+| Measured | 26 cars and the steel frame, 1502 x 931 px, in-app pane, 2026-12-23: 460 draw calls, 6.9 ms work a frame (median), 9.8 ms at p95 |
 
 ## State and storage
 

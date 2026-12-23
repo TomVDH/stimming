@@ -1,10 +1,9 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import type { MeshPhysicalMaterial } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CARS as KINDS, makeCar } from './carkit.js';
 import { CARS } from '../park.ts';
-import { renderer } from '../setup.ts';
+import { room } from './env.ts';
 import { scene } from './world.ts';
 
 // Street colours; the common ones come up more often.
@@ -15,10 +14,6 @@ const PAINTS = [
 // Sedans and hatchbacks fill most bays; a van is the odd one.
 const MIX = ['sedan', 'hatch', 'sedan', 'hatch', 'sedan', 'hatch', 'van'];
 
-// Clear coat, glass and chrome need a room to mirror.
-const pmrem = new PMREMGenerator(renderer);
-const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-pmrem.dispose();
 /** How strongly the cars mirror the room. */
 export const SHINE = { value: 0.6 };
 

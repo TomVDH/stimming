@@ -12,9 +12,12 @@ export const fill = new HemisphereLight(0xd6dde6, 0x2a2622, 0.8);
 export const key = new DirectionalLight(0xfff1e0, 2.0);
 key.position.set(-14, 30, 26);
 key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = key.shadow.camera.bottom = -26;
-key.shadow.camera.right = key.shadow.camera.top = 26;
+// The shadow box fits the tower and the near end of the exit street.
+key.shadow.mapSize.set(4096, 2048);
+key.shadow.camera.left = -26;
+key.shadow.camera.right = 17;
+key.shadow.camera.bottom = -12;
+key.shadow.camera.top = 17;
 key.shadow.camera.far = 90;
 key.shadow.bias = -0.0005;
 key.shadow.normalBias = 0.04;

@@ -8,6 +8,7 @@ import { CARS, fill as fillTower } from '../park.ts';
 import { DRIVE, fetch, halt } from '../run.ts';
 import { anyCar } from '../input.ts';
 import { renew, setShine, SHINE } from '../scene/cars.ts';
+import { setSteel, STEEL } from '../scene/steel.ts';
 import { fill, key } from '../scene/world.ts';
 import { draw, wake } from '../loop.ts';
 
@@ -33,6 +34,11 @@ const driveRow = (id: 'out' | 'wait' | 'in', label: string, min: number, max: nu
   onInput: (v: number) => { DRIVE[id] = v; },
 });
 
+const steelRow = (id: keyof typeof STEEL, label: string, max: number, group?: string) => ({
+  id: `steel-${id}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: STEEL[id], persist: true, group,
+  onInput: (v: number) => { setSteel(id, v); draw(); },
+});
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
     { verb: 'fetch', key: 'F', label: 'Fetch', onPress: () => { fetch(anyCar()); wake(); } },
@@ -48,6 +54,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     driveRow('out', 'Drive out (s)', 1, 20),
     driveRow('wait', 'Empty street (s)', 0, 10),
     driveRow('in', 'Back in (s)', 1, 20),
+    steelRow('light', 'Paint brightness', 3, 'Steel'),
+    steelRow('chips', 'Rust chips', 1),
+    steelRow('shine', 'Steel reflections', 2),
     { id: 'key', label: 'Key light', type: 'slider' as const, min: 0, max: 6, step: 0.05, value: key.intensity, persist: true, group: 'Light',
       onInput: (v: number) => { key.intensity = v; draw(); } },
     { id: 'fill', label: 'Sky fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: fill.intensity, persist: true,

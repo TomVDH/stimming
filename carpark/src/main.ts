@@ -6,6 +6,7 @@ import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { CARS } from './park.ts';
 import './scene/build.ts';
+import './scene/steel.ts';
 import { renew } from './scene/cars.ts';
 import { Mesh, MeshStandardMaterial } from 'three';
 import { bindInput } from './input.ts';
