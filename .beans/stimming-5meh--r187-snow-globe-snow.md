@@ -7,14 +7,14 @@ priority: normal
 tags:
     - shelf:main
     - tier:t2
-    - lane:kimi-a
+    - lane:claude
     - strand:r187
 created_at: 2026-12-08T05:20:46Z
-updated_at: 2026-12-08T05:21:42Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
-    - stimming-nep3
+    - stimming-3d02
 ---
 
 Move Snow globe to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.

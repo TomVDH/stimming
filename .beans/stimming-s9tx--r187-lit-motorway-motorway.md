@@ -6,12 +6,12 @@ type: task
 priority: low
 tags:
     - strand:r187
-    - lane:kimi-b
+    - lane:claude
     - shelf:lab
     - tier:t2
     - score:9
 created_at: 2026-12-08T05:20:52Z
-updated_at: 2026-12-08T05:20:52Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-pnat
 blocked_by:
     - stimming-mk2z

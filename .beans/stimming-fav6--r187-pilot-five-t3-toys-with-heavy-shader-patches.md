@@ -1,7 +1,7 @@
 ---
 # stimming-fav6
 title: 'r187 pilot: five T3 toys with heavy shader patches, timed'
-status: todo
+status: in-progress
 type: task
 priority: normal
 tags:
@@ -9,7 +9,7 @@ tags:
     - score:14
     - strand:r187
 created_at: 2026-12-08T06:27:46Z
-updated_at: 2026-12-08T06:27:46Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-zuvz
