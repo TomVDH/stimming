@@ -1748,6 +1748,9 @@ function render() {
   const wa = norm(sub(WING_LIGHT.aim, WING_LIGHT.p));
   UG.uniform4f(u.uBeamL, WING_LIGHT.p[0] + seatDx, WING_LIGHT.p[1], WING_LIGHT.p[2], wlight.level);
   UG.uniform4f(u.uBeamA, wa[0], wa[1], wa[2], fog.level);
+  // A point 14 m down the beam, seen from the seat's origin as the wing is.
+  const bo = toScreen([0, 1, 2].map(i => WING_LIGHT.p[i] + (i ? 0 : seatDx) + wa[i] * 14 + basis.eye[i]));
+  UG.uniform2f(u.uBeamO, bo[0], bo[1]);
   UG.uniform1f(u.uShade, shade.s);
   // Less window light reaches the cabin through dimmed glass, and it turns blue.
   const tg = dimT((dim.edge + dim.core) / 2);

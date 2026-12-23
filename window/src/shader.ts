@@ -2648,6 +2648,8 @@ uniform float uFlrG[10];
 uniform vec3 uMetA, uMetB; uniform vec4 uMet, uMetF;
 // The wing light: lamp point and level; beam axis and the fog level.
 uniform vec4 uBeamL, uBeamA;
+// The screen pixel of a fixed point on the beam; its drops and mist hang from it.
+uniform vec2 uBeamO;
 // The shade: 0 open, 1 shut.
 uniform float uShade;
 uniform vec4 uPt[10]; uniform vec3 uPtC[10];
@@ -2893,7 +2895,9 @@ float beamMotes(vec2 px, float amt) {
 // The wing light's beam along cabin ray da: 1 on its axis, 0 outside the cone.
 // s returns the distance from the lamp along the beam, in metres.
 float beamAt(vec3 da, out float s) {
-  vec3 a = uBeamA.xyz, w0 = uEye - uBeamL.xyz;
+  // The wing pass draws from the seat's origin, so the beam does too.
+  // From uEye the beam slides off the wing as the head moves.
+  vec3 a = uBeamA.xyz, w0 = -uBeamL.xyz;
   float b = dot(da, a), dd = dot(da, w0), e = dot(a, w0), den = max(1.0 - b * b, 1e-4);
   // The nearest points of the view ray and the beam axis.
   float tr = (b * e - dd) / den;
@@ -2945,9 +2949,10 @@ vec3 glass(vec3 da, vec2 px) {
       float fall = 60.0 / (bs * bs + 20.0);
       // Cloud, rain or storm fills the beam with streaming drops and crystals.
       float wet = max(max(uStorm, uRain * 0.8), uBeamA.w);
+      vec2 bp = px - uBeamO;
       vec3 BEAM = vec3(1.0, 0.95, 0.86);
       // The haze is brightest where the eye looks down the beam.
-      view += BEAM * bk * fall * (beamMotes(px, 0.1 + 0.5 * wet) * (0.04 + 0.08 * wet) + 0.0015 + 0.06 * wet * bk * beamMist(px));
+      view += BEAM * bk * fall * (beamMotes(bp, 0.1 + 0.5 * wet) * (0.04 + 0.08 * wet) + 0.0015 + 0.06 * wet * bk * beamMist(bp));
     }
   }
   return view;
