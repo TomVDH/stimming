@@ -86,6 +86,28 @@ export interface BloomOptions {
   knee?: number;
 }
 
+// The blur radii of three 0.170, in texels.
+const LAYER_RADII = [3, 5, 7, 9, 11];
+
+/** Gives each blur layer a round falloff: a sigma of radius / 2.5. */
+function roundLayers(bloom: UnrealBloomPass): void {
+  bloom.separableBlurMaterials.forEach((m, layer) => {
+    const r = LAYER_RADII[layer], sg = r / 2.5;
+    const w = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * i * i / (sg * sg)));
+    // three 0.170 reads one texel per tap and divides by the sum itself.
+    if (m.uniforms.gaussianCoefficients) { m.uniforms.gaussianCoefficients.value = w; return; }
+    // r187 reads two texels per tap and wants weights that sum to 1.
+    const sum = w[0] + 2 * w.slice(1).reduce((a, b) => a + b, 0);
+    m.uniforms.centerWeight.value = w[0] / sum;
+    const pairs = Number(m.defines.KERNEL_PAIRS);
+    const at = (i: number) => w[i] ?? 0;
+    // Pairs past the radius weigh nothing.
+    const both = Array.from({ length: pairs }, (_, k) => at(2 * k + 1) + at(2 * k + 2));
+    m.uniforms.gaussianWeights.value = both.map(b => b / sum);
+    m.uniforms.gaussianOffsets.value = both.map((b, k) => 2 * k + 1 + (b ? at(2 * k + 2) / b : 0));
+  });
+}
+
 /**
  * UnrealBloomPass on a float target, with Railgun's look.
  * Soft knee, round Gaussian layers, B-spline upsample, lens dirt, warm halation.
@@ -103,12 +125,7 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
     const m = w / o.renderer.getPixelRatio() < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7;
     full(Math.max(1, w * m), Math.max(1, h * m));
   };
-  // A sigma of radius / 2.5 gives each layer a round falloff.
-  for (const m of bloom.separableBlurMaterials) {
-    // r187 types defines as unknown; UnrealBloomPass sets KERNEL_RADIUS to a number.
-    const r = Number(m.defines.KERNEL_RADIUS), sg = r / 2.5;
-    m.uniforms.gaussianCoefficients.value = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * i * i / (sg * sg)));
-  }
+  roundLayers(bloom);
   // A cubic B-spline read of each mip keeps the glow round.
   const cm = bloom.compositeMaterial;
   cm.fragmentShader = cm.fragmentShader
@@ -127,7 +144,10 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
       return mix(mix(texture2D(t, o.yw), texture2D(t, o.xw), sx), mix(texture2D(t, o.yz), texture2D(t, o.xz), sx), sy);
     }
     void main() {`)
-    .replace(/texture2D\(blurTexture([1-5]), vUv\)/g, 'bic(blurTexture$1, vUv)')
+    .replace(/texture2D\(\s*blurTexture([1-5]), vUv\s*\)/g, 'bic(blurTexture$1, vUv)')
+    // three 0.170 squares the strength in its blend; r187 does not.
+    // The square keeps each toy's strength value true on both.
+    .replace('3.0 * bloomStrength', '3.0 * bloomStrength * bloomStrength')
     // Lens dirt: smudges and specks light up where the bloom is bright.
     .replace('vec4 bsw(float v) {', 'uniform sampler2D tDirt;\n    uniform float uDirtK;\n    vec4 bsw(float v) {')
     .replace(/\}\s*$/, '  gl_FragColor.rgb *= 1.0 + uDirtK * texture2D(tDirt, vUv).rgb;\n}');
