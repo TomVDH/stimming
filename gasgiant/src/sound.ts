@@ -3,6 +3,7 @@
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';
 import type { audioKit } from '../../shared/stim.js';
+import { playScore, RUMBLE, type Blast, type ScoreMix } from './score.js';
 import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP, BROWN_TOP, ALARM_SECONDS } from './world.js';
 
 export const C_SOUND = 1.2;
@@ -120,18 +121,28 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   let lastStrike: Strike | undefined;
   let bed: Bed | null = null;
   let spaceLoop: Promise<AudioBuffer> | undefined;
+  // The briefing's music. `cued` tunes the orbit rumble to its key.
+  let music: ReturnType<typeof playScore> | undefined, cued = false, loading = false;
+  let want = { at: -1, stamp: 0 };
+  // Star Chart publishes the choir as a standalone module.
+  const choirPath = '../../starchart/dist/choir.js';
+  function stopMusic(fade = 0.9) {
+    want.at = -1;
+    music?.stop(fade);
+    music = undefined;
+  }
   function orbitBed(ac: AudioContext, b: Bed, level: number) {
     if (level > 0 && !b.orbit) {
       const bus = b.orbit = gain(ac);
       bus.connect(kit.out as AudioNode);
-      // Star Chart publishes the choir as a standalone module. Use the Sun's root.
-      const modulePath = '../../starchart/dist/choir.js';
-      spaceLoop ??= import(modulePath).then(({ renderBed }) => renderBed(ac, 233.08));
+      // The Sun's root.
+      spaceLoop ??= import(choirPath).then(({ renderBed }) => renderBed(ac, 233.08));
       spaceLoop.then(buffer => {
         if (bed !== b) return;
         const source = b.space = ac.createBufferSource();
         source.buffer = buffer;
         source.loop = true;
+        source.playbackRate.value = cued ? RUMBLE : 1;
         source.connect(bus);
         source.start(0, Math.random() * buffer.duration);
       }, () => { spaceLoop = undefined; });
@@ -708,10 +719,32 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         }
       }).catch(() => finish(hit));
     },
+    /** The briefing's music. at: its second, below 0 for none. wait: it stands under the title. */
+    score(at: number, wait: boolean, level: ScoreMix) {
+      const ac = live(), on = at >= 0;
+      if (on !== cued) {
+        cued = on;
+        if (ac) bed?.space?.playbackRate.setTargetAtTime(on ? RUMBLE : 1, ac.currentTime, 0.5);
+      }
+      if (!on || wait || !ac || !kit.out) { if (music || want.at >= 0) stopMusic(); return; }
+      want = { at, stamp: performance.now() };
+      if (music) {
+        // A hidden tab stops the briefing's clock, so the music finds its place again.
+        if (Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level);
+        stopMusic(0.1);
+        want = { at, stamp: performance.now() };
+      }
+      if (loading) return;
+      loading = true;
+      Promise.all([clip(ac, 'echo.mp3'), import(choirPath) as Promise<{ blast: Blast }>]).then(([echo, choir]) => {
+        if (want.at < 0 || music || !live()) return;
+        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo, choir.blast);
+      }).catch(() => {}).finally(() => { loading = false; });
+    },
     // Thunder still on its way keeps the context awake.
     get busy() { return pending.size > 0; },
     cancel,
-    hide(cut = false) { cancel(); stopBed(cut); pod?.disconnect(); pod = undefined; },
-    rest() { resting = true; stopBed(); kit.rest(() => resting && !pending.size); },
+    hide(cut = false) { cancel(); stopMusic(cut ? 0.003 : 0.2); stopBed(cut); pod?.disconnect(); pod = undefined; },
+    rest() { resting = true; stopMusic(); stopBed(); kit.rest(() => resting && !pending.size); },
   };
 }

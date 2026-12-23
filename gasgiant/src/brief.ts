@@ -155,6 +155,8 @@ export function makeBrief(still: () => boolean) {
       const k = level();
       return k * k * (3 - 2 * k);
     },
+    /** The briefing's second, or below 0 when none plays. */
+    at: () => shown && !done && !brief.hold ? t : -1,
     // The briefing starts again each time the view returns to Orbit.
     show(on: boolean) {
       if (on === shown) return;

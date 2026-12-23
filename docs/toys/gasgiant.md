@@ -140,6 +140,13 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 With sound on, the whole planet carries Star Chart's stereo rumble at the Sun's root (233.08 Hz). It recedes during boarding and fades out by 40 km altitude. Sound lab > Full planet previews it.
 
+The briefing has music in D minor (Tom, 2026-12-23: "borrow from the low synty hums we get from the star chart taps -- we need a good key -- and a whiny vangelis like synth drone on the bg for the intro"; "we sample the creepy echo we already have for this"). `echo.mp3` rings on D at its recorded speed, so D sets the key. Three parts share a 5.5 s reverb:
+- Low hums: Star Chart's tap blast (`starchart/src/choir.ts`) on each cut, on D, B flat, G, A and D.
+- Creepy echo: `echo.mp3` at its own pitch, and again an octave up.
+- Synth line: two saws and a square through a resonant low pass. It holds A, D, F, D, E, D, slides between them, and its vibrato comes late.
+
+The orbit rumble goes up four semitones to D while the music plays. The music follows the briefing's clock, so sound turned on late joins at the right place. It fades after the last shot, on Sink, on mute and in a hidden tab. Dev > Briefing sets the level of each part.
+
 The listener sits inside the pod. Wind, echo and thunder pass through a low-pass filter and four short stereo reflections. Sound lab > Cabin sets Muffling and Surround.
 
 Glass snaps, joint creaks, buckles, the alarm and the short keep their direct bearing. The cabin returns four reflections from 5.3 to 23.1 ms later. A 0.78 s stereo tail loses treble first. Vibration, hum and rattles feed the same return at a lower level. Surround sets the return level. Reset, mute, a hidden tab and the final blackout cut the tail.
@@ -190,6 +197,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/bulkhead.ts` | Diffuse light transfer for the sealed bay |
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
+| `src/score.ts` | The briefing's music: notes, parts and reverb |
 | `hairline.mp3`, `breach.mp3` | Twelve pairs of ice snaps follow the tips. Each first snap plays at the original pitch. The background drops under the attacks. The breach carries ice and metal from right to left in 140 ms. |
 | `rail.mp3`, `cheek.mp3` | Two strains from a metal pier lead the rail and cheek buckles. The sounds play on first descent through 758 and 861 bar. |
 | `hull.mp3` | Mono cabin rattle with a one-second crossfade |
@@ -203,7 +211,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `aftershock.mp3` | Stereo storm and low rumble for the rolling tail |
 | `thunder.mp3`, `thunder-far.mp3` | Retired recordings, no longer loaded |
 
-Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt, alarm, crush or the briefing, and links to Sound lab. The other groups run from the sky inward to the seat: Briefing (the last fade's length, the sun's flare, the text's light and flash), the Telescope groups (the Probe camera, and a filter for each picture), View, Sky, Clouds, Twisters, Cabin light, Rain on the glass, Fog on the glass, Near fog, Entry and heat, Pressure, Render. The shared flare, rush fog and smoke rows stand beside the group they act on. Many rows act only at some depths. Tuned values persist without `?dev`.
+Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt, alarm, crush or the briefing, and links to Sound lab. The other groups run from the sky inward to the seat: Briefing (the last fade's length, the sun's flare, the text's light and flash, the music's three levels), the Telescope groups (the Probe camera, and a filter for each picture), View, Sky, Clouds, Twisters, Cabin light, Rain on the glass, Fog on the glass, Near fog, Entry and heat, Pressure, Render. The shared flare, rush fog and smoke rows stand beside the group they act on. Many rows act only at some depths. Tuned values persist without `?dev`.
 
 Glass rain sets drop scale, rates, mist, crosswind and vertical airflow. Pressure sets cracks, first fracture depth, jolt and crush duration. Air and ice sets fog, wipe and condensation rates. Window effects overrides each effect by depth, off or full.
 

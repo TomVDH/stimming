@@ -33,6 +33,7 @@ import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS, LIGHT_FS, PORT_W, PORT_H } from './cabin.js';
 import { makeBolts, stepBolts, flashUniform, busyBolts } from './bolts.js';
+import { playScore } from './score.js';
 import { diveSound, readMix, MIX_KEY } from './sound.js';
 import type { SettingRow } from '../../shared/stim.js';
 import type { Vec2, Vec3 } from './world.js';
@@ -174,6 +175,7 @@ const TUNE_DEF = {
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
   // The briefing's last fade, and its sun's flare.
   briefFade: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4, words: 1, wordFlash: 1,
+  humLevel: 1, echoLevel: 1, synthLevel: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -246,6 +248,9 @@ const DEV = [
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
   slider('Briefing', 'words', 'Text light', 0, 3, 0.05),
   slider('Briefing', 'wordFlash', 'Text flash', 0, 3, 0.05),
+  slider('Briefing', 'humLevel', 'Low hums', 0, 3, 0.05),
+  slider('Briefing', 'echoLevel', 'Creepy echo', 0, 3, 0.05),
+  slider('Briefing', 'synthLevel', 'Synth line', 0, 3, 0.05),
   ...scope.rows,
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -390,7 +395,7 @@ sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing's first shot stands under the intro and starts when it clears.
 const brief = makeBrief(() => frozen);
-if (QA) Object.assign(globalThis.__gg, { brief, CUTS, scope, setLook, film: () => film });
+if (QA) Object.assign(globalThis.__gg, { brief, playScore, CUTS, scope, setLook, film: () => film });
 let scoped = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
@@ -1009,6 +1014,7 @@ function step(dt: number, elapsed = dt) {
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
   if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
+  snd.score(brief.at(), brief.wait, { hum: +TUNE.humLevel, echo: +TUNE.echoLevel, synth: +TUNE.synthLevel });
   return brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
     || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
