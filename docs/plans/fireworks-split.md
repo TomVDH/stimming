@@ -38,6 +38,12 @@ bar => ui/bar.ts
 weather => sky/weather.ts
 ready => loop.ts
 dev panel => ui/dev.ts
+places => world/places.ts
+finale hold => shells/finale.ts
+city dimming => world/dimming.ts
+slow TV => shells/slowtv.ts
+your show => ui/yourshow.ts
+dev look => ui/dev.ts
 ```
 
 ## File map
@@ -70,6 +76,12 @@ dev panel => ui/dev.ts
 - `ui/bar.ts`: shell drawings; bar.
 - `sky/weather.ts`: weather.
 - `ui/dev.ts`: dev panel.
+- `world/places.ts`: places.
+- `shells/finale.ts`: finale hold.
+- `world/dimming.ts`: city dimming.
+- `shells/slowtv.ts`: slow TV.
+- `ui/yourshow.ts`: your show.
+- `ui/dev.ts`: dev look.
 
 ## Why this shape
 

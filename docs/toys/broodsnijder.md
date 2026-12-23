@@ -24,7 +24,7 @@ The pleasure is the lever, the shake of the blades and the fan of slices.
 ## Rules
 
 - A new bread is one entry in `BREADS`, one in `LOOKS`, and its id in `ORDER`. Its finish is a branch in `fanOut()`.
-- The machine keeps its working layout: the deck height, the blade plane at z = 0, the lever pivot. `src/main.ts` reads them.
+- The machine keeps its working layout: the deck height, the blade plane at z = 0, the lever pivot. `src/layout.ts` and the `src/machine/` modules read them.
 - Words on the stage: only the freeze-frame cards. Tom, 2026-11-29: "Words are fine"; "We would have japanese on there that says BREAD PLACED -- BREAD SLICED".
 - No sound layer until Tom names one.
 - Broodautomaat (`bread/`) is a different toy. Do not change it from here.
@@ -60,7 +60,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 
 > [!note] Breads and cuts
 > Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
-> The code holds this as `BREADS` in `src/main.ts`: each bread names its finish and its gates. `LOOKS` in `src/loaf.ts` holds each bread's palette, holes and dome.
+> The code holds this as `BREADS` in `src/breads.ts`: each bread names its finish and its gates. `LOOKS` in `src/loaf.ts` holds each bread's palette, holes and dome.
 > The loaves come in turn (`ORDER`): tin, rye, baguette, lava, eye, party. `?bread=<id>` starts on that loaf.
 
 | Bread | Look | Cut | Finish |
@@ -200,7 +200,7 @@ Tom, 2026-11-30: "More cuts per bread". A bread can hold several cuts of its own
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `src/main.ts` holds them, each with a `weight`. Ten exist: `pigeons` (see its section), `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen`, `magic` and `ring` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `src/breads.ts` holds them, each with a `weight`. Ten exist: `pigeons` (see its section), `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen`, `magic` and `ring` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -486,7 +486,7 @@ A special arrival brings its own look (the 8-bit pixels, the western sepia). If 
 
 ### The review drawer
 
-Tom, 2026-12-06: "an elegant way for me to review all the cuts and ensure they can easily be fixed and refined". He picked notes ("Note it, you fix") and a drawer in the toy ("Drawer in the toy"). Built; Tom: "Good, commit". Code: `src/review.ts` (the drawer), `reviewPlay()` and `reviewGroups()` in `src/main.ts` (the play). Plan: `docs/plans/broodsnijder.md`, WP11.
+Tom, 2026-12-06: "an elegant way for me to review all the cuts and ensure they can easily be fixed and refined". He picked notes ("Note it, you fix") and a drawer in the toy ("Drawer in the toy"). Built; Tom: "Good, commit". Code: `src/review.ts` (the drawer), `reviewPlay()` and `reviewGroups()` in `src/qa.ts` (the play). Plan: `docs/plans/broodsnijder.md`, WP11.
 
 | Part | Does |
 |---|---|
@@ -495,7 +495,7 @@ Tom, 2026-12-06: "an elegant way for me to review all the cuts and ensure they c
 | Play | A click plays that one cut: the loop runs with no draw to the start of its stage, then plays the stage in real time. It stops at the end of the stage, holds, and plays three times; then a fresh loaf comes to rest out of sight. A special's own cut plays with its special. The tag in the top left names the cut. The bar's bread plays every cut. |
 | Mark | Good, Fix, Drop and a note line. Keys: G, F, D, R (replay), left and right arrows. Good and Drop go to the next cut with no mark; Fix puts the cursor in the note, and Enter saves. Keys typed in the note go to the note only. |
 | Store | Browser storage, `stimming.broodsnijder.review`: per cut, the mark, the note and the time. Copy gives the Fix and Drop list as text; with no clipboard, it shows the text in a box. |
-| Fix loop | `REVIEW_FIXED` in `src/main.ts` holds each fixed cut with the ISO time of the fix; a Fix mark older than that shows blue. |
+| Fix loop | `REVIEW_FIXED` in `src/qa.ts` holds each fixed cut with the ISO time of the fix; a Fix mark older than that shows blue. |
 | No play | With reduced motion or camera cuts off, the last line says why. When the site's own Motion choice is the cause, a Full motion button undoes it and loads the page again (Tom: "Yes, add it"). |
 
 
@@ -542,7 +542,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `src/main.ts` | 3373 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop, the dev loop and the review play |
+| `src/main.ts` | 231 | Every load-time statement and computed value. The declarations live in the modules that `src/README.md` lists |
 | `src/review.ts` | 233 | The review drawer (`?review`): the list of cuts, marks, notes, keys, Copy. Loaded only with `?review`. |
 | `src/machine.ts` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `src/film.ts` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
@@ -550,7 +550,7 @@ Local copies of shared code: none.
 | `src/tray.ts` | 196 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points A drag through the open drawer stirs the grains (`stir()`): they plough aside and leave a furrow with heaped rims, and a fast stroke throws some out over the board. A tap still shuts the drawer; Reset lays the bed again. Tom, 2026-11-30: "swirl through the crumb tray and make a mess". Built; Tom judges it |
 | `src/bag.ts` | 187 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip. A fine mesh (43 rings of 54 points), smooth shading, crumple from ridged noise and a crease normal map, so no polygon shows (Tom, 2026-11-30: "up res of crinkles and mask out polygons"). `shape(k, lead, len)` makes the paper follow the loaf: slack where the bag is empty, full and flat-sided where the loaf is, a ridge and a changing crinkle at the loaf's front end (Tom, 2026-11-30: "can the bag crinkle pls follow the collision of the bread going in"). Built; Tom judges it |
 | `src/board.ts` | 107 | The board the machine stands on: a butcher block of oiled beech, 3.1 by 2.75 m, 6 cm thick. Its colour, roughness and normal maps are drawn in code (staves, blocks, grain, knots, scuffs); no image file. Its top is y = 0, so every prop stands as before; the dark counter lies 6 cm lower. Tom, 2026-11-30: "a PBR wooden slate the machine sits on". Built; Tom judges it |
-| `src/finishes.ts` | 728 | Every finish: the 17 regular cuts and the 10 special finishes, one function each. `makeFinishes(env)` gets what a finish may touch from `src/main.ts`; `fanOut()` calls one by name. Split out of `src/main.ts` on 2026-11-30 with no change on screen. |
+| `src/finishes.ts` | 728 | Every finish: the 17 regular cuts and the 10 special finishes, one function each. `makeFinishes(env)` gets what a finish may touch from the toy; `fanOut()` calls one by name. Split out of `src/main.ts` on 2026-11-30 with no change on screen. |
 | `src/loaf.ts` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline

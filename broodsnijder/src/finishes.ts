@@ -1,7 +1,7 @@
 // The finishes: what the slices do once the loaf is through the blades.
 // Each bread names one; each special has its own. main.js picks one in fanOut().
 import * as THREE from 'three';
-import type { Loaf } from './loaf.js';
+import { type Loaf } from './loaf.ts';
 
 export type FinishFn = (g: THREE.Group, z0: number, z1: number, ep: number) => Promise<void>;
 export interface FinishState {
