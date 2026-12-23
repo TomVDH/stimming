@@ -98,7 +98,7 @@ export const CUTS: Cut[] = [
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.257 } },
   // The star on old photographs, each a row of dated exposures, a quarter of the planet's orbit apart.
   // The planet pulls it to each side. It stands at home when the planet is in front of it or behind it.
-  { id: 'survey', on: 'sun', secs: 5.6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [0, -7, 0, 7] },
+  { id: 'survey', on: 'sun', secs: 5.3, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The observer's logbook.
   { id: 'log', on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [0],
@@ -106,7 +106,7 @@ export const CUTS: Cut[] = [
   // The front page of a small town's newspaper.
   { id: 'news', on: 'sun', secs: 3.5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [5],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'print', on: 'sun', secs: 5.2, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
+  { id: 'print', on: 'sun', secs: 4.9, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // A printout of every event, and a circular.
   { id: 'notice', on: 'sun', secs: 3.7, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 8, pages: [1, 2],
@@ -114,10 +114,10 @@ export const CUTS: Cut[] = [
   // A journal's page: the star's path on the sky.
   { id: 'path', on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [6],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  // The observatory on its mountain at dusk, on an old film.
-  { id: 'dome', on: 'sun', secs: 3.6, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: true,
+  // The observatory on its mountain, on an old film. The shot stays until it is night.
+  { id: 'dome', on: 'sun', secs: 4.5, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: true,
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'chip', on: 'sun', secs: 5.6, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [0, -7, 0, 7] },
+  { id: 'chip', on: 'sun', secs: 5.3, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // Two figures from a paper.
   { id: 'paper', on: 'sun', secs: 3.7, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [3, 4],

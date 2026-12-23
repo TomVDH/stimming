@@ -2,32 +2,84 @@
 import type { CanvasTexture, RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import { FACES, loadFaces, makeHand } from './hand.js';
+import * as PRESS from './press.js';
 
-// A page in pixels.
-const W = 1600, H = 1200;
+// A single page and an open spread in pixels. The book's fold is at the middle of a spread.
+const SIZES = [[1600, 1200], [2400, 1500]], [W, H] = SIZES[0], LEAF = 1200;
 // The scientific papers. The device supplies this face.
 const TIMES = '"Times New Roman", Times, serif';
-// A page is a scan, or a photocopy with `copy`. Its age, 0 to 1, stains it.
+// A page is a scan, or a photocopy with `copy`. A `spread` has two pages. A `flat` one has a crease and no spine. Its age, 0 to 1, stains it.
 // The camera on a page: the frame's middle and height in page pixels, its tilt in radians, and how far it slides in the shot.
-interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
+interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; spread?: boolean; flat?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
 
 const print = (c: CanvasRenderingContext2D, px: number, style = '') => { c.font = `${style} ${px}px ${TIMES}`; };
-// Sets a paragraph to a full measure. Returns the next line's foot.
-function set(c: CanvasRenderingContext2D, text: string, x: number, y: number, wide: number, lead: number, indent = 44) {
+// Breaks a paragraph into lines of words.
+function wrap(c: CanvasRenderingContext2D, text: string, wide: number, indent: number) {
   const lines: string[][] = [[]];
   for (const word of text.split(' ')) {
     const line = lines.at(-1)!;
     if (line.length && c.measureText([...line, word].join(' ')).width > wide - (lines.length === 1 ? indent : 0)) lines.push([word]);
     else line.push(word);
   }
-  lines.forEach((words, i) => {
-    const room = wide - indent - c.measureText(words.join('')).width, gap = i < lines.length - 1 ? room / (words.length - 1) : c.measureText(' ').width;
-    let at = x + indent;
-    for (const word of words) { c.fillText(word, at, y); at += c.measureText(word).width + gap; }
-    indent = 0;
+  return lines;
+}
+// Sets one line. A full line reaches both edges.
+function place(c: CanvasRenderingContext2D, words: string[], x: number, y: number, wide: number, full: boolean) {
+  const gap = full && words.length > 1 ? (wide - c.measureText(words.join('')).width) / (words.length - 1) : c.measureText(' ').width;
+  for (const word of words) { c.fillText(word, x, y); x += c.measureText(word).width + gap; }
+}
+// Sets a paragraph to a full measure. Returns the next line's foot.
+function set(c: CanvasRenderingContext2D, text: string, x: number, y: number, wide: number, lead: number, indent = 44) {
+  wrap(c, text, wide, indent).forEach((words, i, all) => {
+    const inset = i ? 0 : indent;
+    place(c, words, x + inset, y, wide - inset, i < all.length - 1);
     y += lead;
   });
   return y;
+}
+// Sets a story down a row of columns, each from its first line's foot to its last. A short story opens its lines, then its columns end level.
+// Text past the last column is cut. Returns the lowest line's foot.
+function flow(c: CanvasRenderingContext2D, text: string[], cols: [x: number, top: number, foot: number][], wide: number, lead: number, indent = 22, more = '') {
+  const lines = text.flatMap(part => wrap(c, part, wide, indent).map((words, i, all) => ({ words, inset: i ? 0 : indent, full: i < all.length - 1 })));
+  const room = (l: number, less = 0) => cols.reduce((n, [, top, foot]) => n + Math.max(0, Math.floor((foot - less - top) / l) + 1), 0);
+  let step = lead, less = 0, low = 0;
+  while (step < lead * 1.14 && room(step + 0.2) >= lines.length) step += 0.2;
+  while (room(step, less + step) >= lines.length) less += step;
+  const cut = lines.length > room(step, less);
+  let i = 0;
+  for (const [x, top, foot] of cols) for (let y = top; y <= foot - less && i < lines.length; y += step, i++) {
+    const { words, inset, full } = lines[i];
+    low = Math.max(low, y);
+    if (cut && more && i === room(step, less) - 1) c.fillText(more, x + (wide - c.measureText(more).width) / 2, y);
+    else place(c, words, x + inset, y, wide - inset, full);
+  }
+  return low;
+}
+const middle = (c: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, style = 'bold') => {
+  print(c, px, style);
+  c.textAlign = 'center';
+  c.fillText(text, x, y);
+  c.textAlign = 'left';
+};
+const right = (c: CanvasRenderingContext2D, text: string, x: number, y: number) => {
+  c.textAlign = 'right';
+  c.fillText(text, x, y);
+  c.textAlign = 'left';
+};
+// A row of a table: each cell ends at its column's edge.
+const row = (c: CanvasRenderingContext2D, cells: string[], ends: number[], y: number) => cells.forEach((s, i) => right(c, s, ends[i], y));
+// Draws a part of a page at its own scale, from its own corner.
+function inset(c: CanvasRenderingContext2D, x: number, y: number, k: number, draw: () => void) {
+  c.save();
+  c.translate(x, y);
+  c.scale(k, k);
+  draw();
+  c.restore();
+}
+// The list at a paper's end.
+function sources(c: CanvasRenderingContext2D, list: string[], x: number, y: number, wide: number) {
+  middle(c, 'REFERENCES', x + wide / 2, y, 23, '');
+  list.forEach((s, i) => c.fillText(s, x, y + 34 + 28 * i));
 }
 // The middle of an event: the first one's time, and the days between two.
 const EVENT = 258, FIRST = Date.UTC(1957, 6, 21, 8, 36);
@@ -107,6 +159,87 @@ function halftone(c: CanvasRenderingContext2D, x: number, y: number, w: number, 
   c.fillStyle = ink;
 }
 
+// The star's path round its middle, in the figure's pixels, and its mean place at each step.
+const path = (a: number, k = 1) => [k * 152 * Math.cos(a) + 34 * Math.sin(a), k * 108 * Math.sin(a) - 30 * Math.cos(a)];
+const orbit = (i: number) => path(i * 0.2417 + 0.05 * stray(i), 1 + 0.028 * noise(i + 40));
+
+// The line at the head of a journal's page. An even page is on the left.
+function strip(c: CanvasRenderingContext2D, name: string, date: string, page: number) {
+  const x = page % 2 ? LEAF : 0;
+  print(c, 27);
+  c.fillText(x ? name : String(page), x + 90, 86);
+  right(c, x ? String(page) : name, x + 1110, 86);
+  middle(c, date, x + 600, 86, 27, '');
+  c.fillRect(x + 90, 102, 1020, 2);
+}
+function clockPaper(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>) {
+  c.fillStyle = c.strokeStyle = '#1f1f24';
+  const wide = 490, text = (parts: string[], x: number, top: number, foot: number, less = 0) => {
+    print(c, 27);
+    return flow(c, parts, [[x + 90, top, foot], [x + 620, top, foot - less]], wide, 33, 30);
+  };
+  strip(c, 'Vol. 108, No. 6', '1996 December', 1874);
+  middle(c, 'Forty Years of S 4417', 600, 186, 62);
+  middle(c, 'M. Tessel and R. Okafor', 600, 236, 32, '');
+  inset(c, 0, 200, 0.8, () => {
+  c.fillStyle = c.strokeStyle = '#1f1f24';
+  const x = 260, y = 100, w = 1140, h = 700, px = (t: number) => x + w * (t + 3) / 6, py = (v: number) => y + h * (1.06 - v) / 0.12;
+  axes(c, x, y, w, h, ['\u22123', '\u22122', '\u22121', '0', '1', '2', '3'], ['0.94', '0.96', '0.98', '1.00', '1.02', '1.04', '1.06'], 'Relative flux', 'Hours from mid-event');
+  // The event lasts 3.2 hours, with an edge of half an hour.
+  const step = (t: number) => Math.min(1, Math.max(0, (1.6 - Math.abs(t)) / 0.5));
+  c.setLineDash([16, 13]);
+  c.lineWidth = 3;
+  c.beginPath();
+  for (let t = -3; t <= 3.01; t += 0.05) c.lineTo(px(t), py(1 - 0.041 * step(t) * (1 - 0.08 * t * t)));
+  c.stroke();
+  c.setLineDash([]);
+  // One picture each four minutes. Air and the camera scatter each point by 0.25 percent, but not the ones in the event.
+  for (let i = 0; i < 90; i++) {
+    const t = -2.97 + i / 15, up = step(t);
+    c.beginPath();
+    c.arc(px(t), py(1 + 0.041 * up + 0.0025 * noise(i) * (up === 1 ? 0 : 1)), 6.5, 0, 7);
+    c.fill();
+  }
+  // The error of one point.
+  c.fillRect(px(-2.7) - 1.5, py(1.0225), 3, py(1.0175) - py(1.0225));
+  for (const v of [1.0225, 1.0175]) c.fillRect(px(-2.7) - 8, py(v) - 1.5, 16, 3);
+  print(c, 40, 'italic');
+  c.fillText('measured', px(-2.8), py(1.036));
+  c.fillText('a planet', px(-2.8), py(0.966));
+  print(c, 40, 'bold');
+  c.fillText('Fig. 3.', 260, 950);
+  print(c, 40);
+  c.fillText('S 4417 on 1996 May 27. Dashed: a planet of the same size.', 400, 950);
+  hand.ring(px(0), py(1.041), 290, 44, 5);
+  hand.write('no scatter', px(1.58), py(1.047), 40);
+  });
+  text(PRESS.CLOCK_A, 0, 1014, 1430);
+  strip(c, 'Forty Years of S 4417', '1996 December', 1875);
+  inset(c, LEAF, 40, 0.8, () => {
+  c.fillStyle = c.strokeStyle = '#1f1f24';
+  const x = 260, y = 140, w = 1140, h = 560, mid = y + h / 2;
+  axes(c, x, y, w, h, ['1957', '1967', '1977', '1987', '1997'], ['\u221230', '\u221215', '0', '15', '30'], 'O \u2212 C (minutes)', 'Year');
+  for (let n = 0; n < 56; n++) {
+    if (LOST.includes(n)) continue;
+    const at = x + w * (0.55 + n * EVENT / 365.25) / 40, bar = timing(n) * 1440 * h / 60;
+    c.fillRect(at - 1.5, mid - bar, 3, 2 * bar);
+    for (const s of [-1, 1]) c.fillRect(at - 6, mid + s * bar - 1.5, 12, 3);
+    c.beginPath();
+    c.arc(at, mid, 7, 0, 7);
+    c.fill();
+  }
+  print(c, 40, 'bold');
+  c.fillText('Fig. 4.', 260, 860);
+  print(c, 40);
+  c.fillText('Observed minus calculated times of 46 events.', 400, 860);
+  c.fillText('Bars: the error of one timing.', 260, 910);
+  hand.write('a clock?', 1010, mid - 120, 62);
+  hand.rule(1000, mid - 112, 930, mid - 58, 4.5);
+  });
+  text(PRESS.CLOCK_B, LEAF, 830, 1430, 190);
+  sources(c, PRESS.REFS_96, LEAF + 620, 1330, wide);
+}
+
 const PAGES: Page[] = [
   // 1957: the observer's logbook.
   { at: [885, 545], tall: 800, turn: 0.05, slide: [26, 14], paper: '#cfccc4', age: 1, draw(c, hand) {
@@ -154,198 +287,226 @@ const PAGES: Page[] = [
     hand.ring(1062, 720, 78, 430, 5);
     hand.write('never late', 1270, 660, 41);
   } },
-  // 1979: the circular to the other observatories.
-  { at: [790, 520], tall: 900, turn: 0.025, slide: [-24, -18], paper: '#d2cfc6', copy: true, age: 0.25, draw(c, hand) {
+  // 1979: two circulars to the other observatories, in their binder. The left star is a common one: its times scatter.
+  { at: [1230, 735], tall: 1380, turn: 0.012, slide: [-24, -18], paper: '#d2cfc6', copy: true, spread: true, age: 0.25, draw(c, hand) {
     c.fillStyle = '#222226';
-    print(c, 40);
-    c.fillText('Circular No. 412', 190, 150);
-    c.textAlign = 'right';
-    c.fillText('1979 July 2', 1400, 150);
-    c.fillRect(190, 178, 1210, 3);
-    c.textAlign = 'center';
-    print(c, 66, 'bold');
-    c.fillText('Periodic Brightenings of S 4417', 795, 280);
-    c.textAlign = 'left';
-    print(c, 44);
-    let y = set(c, 'Photoelectric measures on 1979 June 14 show a rise of 0.044 magnitude (4.1 per cent) that lasted 3 h 12 min. A planet that crosses its star takes light away. This star gains light.', 190, 370, 1210, 58);
-    y = set(c, `Archive plates and later measures show it at 26 of the 32 returns since 1957 July 21; cloud hid the others. The times fit J.D. ${julian(0)} + ${EVENT}.000 E. They scatter less than the errors of measurement allow.`, 190, y, 1210, 58);
-    set(c, 'We know of no natural source that keeps such time. Observations are requested at the next return, on 1980 February 27.', 190, y, 1210, 58);
-    c.strokeStyle = '#2b2b30';
-    hand.rule(236, y + 12, 1130, y + 6, 5);
-    hand.rule(240, y + 24, 1120, y + 17, 4);
-    hand.write('?', 1300, y + 190, 100);
-  } },
-  // 1996: one event, against the dip that a world makes.
-  { at: [790, 530], tall: 940, turn: -0.03, slide: [22, -12], paper: '#dadad6', age: 0.25, draw(c, hand) {
-    c.fillStyle = c.strokeStyle = '#1f1f24';
-    const x = 260, y = 100, w = 1140, h = 700, px = (t: number) => x + w * (t + 3) / 6, py = (v: number) => y + h * (1.06 - v) / 0.12;
-    axes(c, x, y, w, h, ['\u22123', '\u22122', '\u22121', '0', '1', '2', '3'], ['0.94', '0.96', '0.98', '1.00', '1.02', '1.04', '1.06'], 'Relative flux', 'Hours from mid-event');
-    // The event lasts 3.2 hours, with an edge of half an hour.
-    const step = (t: number) => Math.min(1, Math.max(0, (1.6 - Math.abs(t)) / 0.5));
-    c.setLineDash([16, 13]);
-    c.lineWidth = 3;
-    c.beginPath();
-    for (let t = -3; t <= 3.01; t += 0.05) c.lineTo(px(t), py(1 - 0.041 * step(t) * (1 - 0.08 * t * t)));
-    c.stroke();
-    c.setLineDash([]);
-    // One picture each four minutes. Air and the camera scatter each point by 0.25 percent, but not the ones in the event.
-    for (let i = 0; i < 90; i++) {
-      const t = -2.97 + i / 15, up = step(t);
-      c.beginPath();
-      c.arc(px(t), py(1 + 0.041 * up + 0.0025 * noise(i) * (up === 1 ? 0 : 1)), 6.5, 0, 7);
-      c.fill();
-    }
-    // The error of one point.
-    c.fillRect(px(-2.7) - 1.5, py(1.0225), 3, py(1.0175) - py(1.0225));
-    for (const v of [1.0225, 1.0175]) c.fillRect(px(-2.7) - 8, py(v) - 1.5, 16, 3);
-    print(c, 40, 'italic');
-    c.fillText('measured', px(-2.8), py(1.036));
-    c.fillText('a planet', px(-2.8), py(0.966));
-    print(c, 40, 'bold');
-    c.fillText('Fig. 3.', 260, 950);
-    print(c, 40);
-    c.fillText('S 4417 on 1996 May 27. Dashed: a planet of the same size.', 400, 950);
-    hand.ring(px(0), py(1.041), 290, 44, 5);
-    hand.write('no scatter', px(1.58), py(1.047), 40);
-  } },
-  // 1996: how late each event came.
-  { at: [780, 530], tall: 860, turn: 0.035, slide: [-26, 8], paper: '#dadad6', age: 0.25, draw(c, hand) {
-    c.fillStyle = c.strokeStyle = '#1f1f24';
-    const x = 260, y = 140, w = 1140, h = 560, mid = y + h / 2;
-    axes(c, x, y, w, h, ['1957', '1967', '1977', '1987', '1997'], ['\u221230', '\u221215', '0', '15', '30'], 'O \u2212 C (minutes)', 'Year');
-    for (let n = 0; n < 56; n++) {
-      if (LOST.includes(n)) continue;
-      const at = x + w * (0.55 + n * EVENT / 365.25) / 40, bar = timing(n) * 1440 * h / 60;
-      c.fillRect(at - 1.5, mid - bar, 3, 2 * bar);
-      for (const s of [-1, 1]) c.fillRect(at - 6, mid + s * bar - 1.5, 12, 3);
-      c.beginPath();
-      c.arc(at, mid, 7, 0, 7);
-      c.fill();
-    }
-    print(c, 40, 'bold');
-    c.fillText('Fig. 4.', 260, 860);
-    print(c, 40);
-    c.fillText('Observed minus calculated times of 46 events.', 400, 860);
-    c.fillText('Bars: the error of one timing.', 260, 910);
-    hand.write('a clock?', 1010, mid - 120, 62);
-    hand.rule(1000, mid - 112, 930, mid - 58, 4.5);
-  } },
-  // 1958: a front page, two days after the star brightened again.
-  { at: [812, 500], tall: 850, turn: 0.03, slide: [-22, 20], paper: '#c8c2b0', age: 1, draw(c) {
-    c.fillStyle = '#26241f';
-    const col = (n: number) => 70 + 296 * n, wide = 276;
-    const middle = (text: string, x: number, y: number, px: number, style = 'bold') => {
-      print(c, px, style);
-      c.textAlign = 'center';
-      c.fillText(text, x, y);
-      c.textAlign = 'left';
+    const head = (x: number, no: number, date: string, title: string, by: string) => {
+      print(c, 34);
+      c.fillText(`Circular No. ${no}`, x + 110, 124);
+      right(c, date, x + 1090, 124);
+      c.fillRect(x + 110, 144, 980, 3);
+      middle(c, title, x + 600, 232, 58);
+      middle(c, by, x + 600, 284, 32, 'italic');
+      print(c, 35);
     };
-    middle('THE DRY LAKE COURIER', W / 2, 152, 112);
-    c.fillRect(70, 178, 1460, 4);
-    print(c, 27);
-    c.fillText('Vol. LXI   No. 97', 76, 212);
-    middle('MONDAY, APRIL 7, 1958', W / 2, 212, 27, '');
-    c.textAlign = 'right';
-    c.fillText('FIVE CENTS', 1524, 212);
-    c.textAlign = 'left';
-    c.fillRect(70, 226, 1460, 2);
-    middle('STAR KEEPS', col(1) + wide / 2, 316, 88);
-    middle('ITS APPOINTMENT', col(1) + wide / 2, 402, 88);
-    middle('Light Returns After 258 Days; Cause Is Not Known', col(1) + wide / 2, 452, 36, '');
-    const story = (text: string[], x: number, y: number) => {
-      print(c, 25);
-      for (const part of text) y = set(c, part, x, y, wide, 29, 22);
+    const table = (x: number, y: number, title: string, ends: number[], names: string[], rows: string[][]) => {
+      middle(c, title, x + 600, y, 31, '');
+      c.fillRect(x + 150, y + 16, 900, 2.5);
+      print(c, 28, 'italic');
+      row(c, names, ends.map(e => x + e), y + 50);
+      c.fillRect(x + 150, y + 64, 900, 1.5);
+      print(c, 28);
+      rows.forEach((cells, i) => row(c, cells, ends.map(e => x + e), y + 98 + 34 * i));
+      c.fillRect(x + 150, y + 78 + 34 * rows.length, 900, 2.5);
     };
-    story(['A faint star that grew brighter for three hours last July did so again early Saturday, observers on the mountain said yesterday.',
-      'The star was watched through the night. At 36 minutes past midnight it stood 4 per cent above its common light. By half past two it had gone back.',
-      'It was the hour the observers had written down in advance.'], col(0), 506);
-    story(['No star is known to act in this way. The staff first took it for a fault in the plate, and then for a fault in the lens. Both were changed.',
-      'The light came back all the same, and it came on time.',
-      'The staff will look for it again on December 19.'], col(1), 506);
-    story(['The star is too faint for the eye. It can be seen through the large telescope only.',
-      'Letters on the matter may be sent to the office of this newspaper.',
-      'The mountain road is closed to visitors until May.'], col(2), 506);
-    c.fillRect(col(3) - 11, 244, 2, 940);
-    halftone(c, col(3), 246, 572, 340);
-    print(c, 23, 'italic');
-    c.fillText('The star, at the arrow, on a plate made early Saturday.', col(3), 612);
-    c.fillRect(col(3), 632, 572, 2);
-    middle('COUNCIL VOTES FUNDS', col(3) + wide / 2, 672, 23);
-    middle('FOR NEW WATER LINE', col(3) + wide / 2, 700, 23);
-    story(['The council voted 5 to 2 last night to lay a new water line to the east side of town. Work will start in May and end before the first frost.',
-      'Two members asked for a cheaper line of smaller pipe. The engineer said that it would not serve the school.'], col(3), 740);
-    c.fillRect(col(4) - 11, 634, 2, 550);
-    middle('BAKERY IS SOLD', col(4) + wide / 2, 672, 23);
-    story(['The bakery on Main Street has been sold after 31 years. The new owners will keep the name and the hours.'], col(4), 712);
-    c.fillRect(col(4) + 80, 880, 116, 2);
-    middle('THE WEATHER', col(4) + wide / 2, 924, 23);
-    story(['Clear and cold tonight, with a low of 28. Fair on Tuesday. Light wind from the north.'], col(4), 964);
-  } },
-  // 1986: a journal's page. The star goes round a point where no light is.
-  { at: [800, 512], tall: 880, turn: -0.025, slide: [20, 16], paper: '#d8d7d0', age: 0.25, draw(c, hand) {
-    c.fillStyle = c.strokeStyle = '#1f1f24';
-    print(c, 30);
-    c.fillText('Vol. 98, No. 4', 110, 128);
-    c.textAlign = 'right';
-    c.fillText('1986 October          1107', 1490, 128);
-    c.textAlign = 'left';
-    c.fillRect(110, 148, 1380, 2.5);
-    print(c, 62, 'bold');
-    c.fillText('The Path of S 4417', 110, 246);
-    c.fillText('on the Sky', 110, 316);
-    print(c, 32, 'italic');
-    c.fillText('Received 1986 June 3', 110, 372);
+    const story = (text: string[], x: number, y: number) => text.reduce((at, part) => set(c, part, x + 110, at, 980, 44), y);
+    head(0, 411, '1979 June 18', 'The Eclipsing Star S 3902', 'L. Ames');
+    let y = story(PRESS.CIRCULAR_411, 0, 350);
+    table(0, y + 34, 'Times of the Main Eclipse', [260, 520, 800, 1030], ['E', 'Date (UT)', 'Hel. J.D.', 'O \u2212 C'], Array.from({ length: 12 }, (_, i) => {
+      const n = [0, 3, 5, 8, 12, 15, 17, 22, 29, 34, 41, 48][i], off = 0.0021 * noise(i + 7), jd = 2443790.6418 + 4.2106 * n, d = new Date((jd - 2440587.5) * 864e5);
+      return [String(n), `${d.getUTCFullYear()} ${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, '0')}`, (jd + off).toFixed(4), `${off < 0 ? '\u2212' : '+'}${Math.abs(off).toFixed(4)}`];
+    }));
     print(c, 35);
-    let y = set(c, 'We measured the place of the star on 212 plates from 1979 to 1986. It moves in a closed path. One turn takes 258.0 days, which is the time from one brightening to the next.', 110, 438, 690, 46, 0);
-    y = set(c, 'The star does not stand at the middle of the path. We looked there for a second light. None is seen, to one part in ten thousand of the light of the star.', 110, y, 690, 46);
-    set(c, 'The brightenings come at the same place on the path each time. We have measured 9 of them. The place does not change by more than the error of one plate.', 110, y, 690, 46);
-    const x = 990, top = 190, w = 470, mid = [x + w / 2, top + w / 2], place = (a: number, k = 1) => [mid[0] + k * 152 * Math.cos(a) + 34 * Math.sin(a), mid[1] + k * 108 * Math.sin(a) - 30 * Math.cos(a)];
-    axes(c, x, top, w, w, ['10', '5', '0', '\u22125', '\u221210'], ['\u221210', '\u22125', '0', '5', '10'], 'North (0.001 arcsec)', 'East (0.001 arcsec)');
-    c.setLineDash([3, 9]);
-    c.lineWidth = 3;
-    c.beginPath();
-    for (let i = 0; i <= 60; i++) { const [a, b] = place(i * Math.PI / 30); c.lineTo(a, b); }
-    c.stroke();
-    c.setLineDash([]);
-    // The mean of the plates at each tenth of a turn, with its error.
-    for (let i = 0; i < 26; i++) {
-      const [a, b] = place(i * 0.2417 + 0.05 * stray(i), 1 + 0.028 * noise(i + 40)), bar = 13 + 3 * stray(i + 7);
-      c.fillRect(a - 1.25, b - bar, 2.5, 2 * bar);
-      c.fillRect(a - bar, b - 1.25, 2 * bar, 2.5);
-      c.beginPath();
-      c.arc(a, b, 6.5, 0, 7);
-      c.fill();
-    }
-    // The middle of the path.
-    c.fillRect(mid[0] - 13, mid[1] - 2, 26, 4);
-    c.fillRect(mid[0] - 2, mid[1] - 13, 4, 26);
-    print(c, 34, 'bold');
-    c.fillText('Fig. 2.', 870, 800);
-    print(c, 34);
-    c.fillText('Path of the star, 1979 to 1986.', 982, 800);
-    c.fillText('Cross: the middle. No light is seen there.', 870, 846);
+    story(PRESS.CIRCULAR_411B, 0, y + 600);
+    head(LEAF, 412, '1979 July 2', 'Periodic Brightenings of S 4417', 'J. Harrow and M. Tessel');
+    y = story([...PRESS.CIRCULAR_412(julian(0)), ...PRESS.CIRCULAR_412B], LEAF, 350);
     c.strokeStyle = '#2b2b30';
-    hand.ring(mid[0], mid[1], 44, 40, 4.5);
-    hand.write('empty', mid[0] + 96, top + 62, 42);
-    hand.rule(mid[0] + 104, top + 74, mid[0] + 32, mid[1] - 40, 4);
+    hand.rule(LEAF + 156, y - 78, LEAF + 890, y - 81, 4);
+    hand.rule(LEAF + 160, y - 71, LEAF + 880, y - 75, 3.5);
+    hand.write('?', LEAF + 840, y - 22, 54);
+    table(LEAF, y + 34, 'Times of the Brightening', [240, 520, 800, 1030], ['E', 'Date (UT)', 'Hel. J.D.', 'O \u2212 C'],
+      Array.from({ length: 32 }, (_, n) => n).filter(n => n > 11 && !LOST.includes(n)).map(n => [String(n), eventDay(n), julian(n), '0.000']));
+  } },
+  // 1996: a paper on the star's clock. The left page has one event, the right page the time of every event.
+  { at: [880, 700], tall: 1200, turn: -0.02, slide: [22, -12], paper: '#dadad6', spread: true, age: 0.25, draw: clockPaper },
+  { at: [1610, 640], tall: 1130, turn: 0.024, slide: [-26, 8], paper: '#dadad6', spread: true, age: 0.25, draw: clockPaper },
+  // 1958: a newspaper's outer sheet, open flat: its last page, then its front page. The star brightened again two days before.
+  { at: [1250, 715], tall: 1370, turn: 0.014, slide: [-22, 20], paper: '#c8c2b0', spread: true, flat: true, age: 1, draw(c) {
+    c.fillStyle = '#26241f';
+    const wide = 206, lead = 24, foot = 1446, col = (n: number) => 55 + 221 * n;
+    const head = (text: string[], x: number, y: number, across = wide) => text.forEach((s, i) => middle(c, s, x + across / 2, y + 27 * i, 24));
+    const story = (text: string[], ...cols: [number, number, number][]) => { print(c, 21); return flow(c, text, cols, wide, lead, 18); };
+    const rule = (x: number, y: number, w: number, h = 2) => c.fillRect(x, y, w, h);
+    const box = (x: number, y: number, w: number, h: number) => { c.lineWidth = 5; c.strokeStyle = c.fillStyle; c.strokeRect(x, y, w, h); c.lineWidth = 1.5; c.strokeRect(x + 9, y + 9, w - 18, h - 18); };
+
+    // The last page: notices, the radio, the crossword.
+    print(c, 25);
+    c.fillText('Page 8', 55, 72);
+    right(c, 'Monday, April 7, 1958', 1145, 72);
+    middle(c, 'THE DRY LAKE COURIER', 600, 72, 27);
+    rule(55, 86, 1090, 3);
+    box(58, 108, 421, 292);
+    middle(c, 'CLOCKS AND WATCHES', 268, 168, 31);
+    middle(c, 'Cleaned. Set. Made to keep time.', 268, 210, 25, 'italic');
+    middle(c, 'HALE & SON', 268, 290, 58);
+    middle(c, '12 Main Street, next to the bank', 268, 334, 25, '');
+    middle(c, 'Telephone 258', 268, 370, 25, '');
+    middle(c, 'CLASSIFIED', 268, 452, 40);
+    rule(55, 466, 427);
+    story(PRESS.NOTICES, [col(0), 498, foot], [col(1), 498, foot]);
+    rule(col(1) - 8, 474, 1.5, foot - 474);
+    rule(col(2) - 8, 100, 1.5, foot - 100);
+    head(['WELL IS IN ON', 'DUNMORE LAND'], col(2), 126);
+    let y = story(PRESS.WELL, [col(2), 184, 520]);
+    rule(col(2) + 55, y + 22, 96);
+    head(['SENIOR PLAY', 'IS FRIDAY'], col(2), y + 58);
+    y = story(PRESS.PLAY, [col(2), y + 116, y + 420]);
+    rule(col(2) + 55, y + 22, 96);
+    const list = (title: string, items: string[], x: number, at: number, step: number) => {
+      head([title], x, at);
+      print(c, 19);
+      items.forEach((s, i) => c.fillText(s, x, at + 34 + step * i));
+      return at + 34 + step * items.length;
+    };
+    y = list('ON THE RADIO', PRESS.RADIO, col(2), y + 58, 27);
+    rule(col(2) + 55, y, 96);
+    list('SUNDAY SCORES', PRESS.SCORES, col(2), y + 38, 27);
+    rule(col(3) - 8, 100, 1.5, foot - 100);
+    middle(c, 'TODAY\u2019S CROSSWORD', col(3) + 213, 130, 30);
+    const cell = 28.4, black = (i: number, j: number) => [[3, 0], [3, 1], [11, 0], [6, 3], [7, 3], [0, 4], [1, 4], [10, 4], [4, 5], [5, 6], [12, 3], [8, 7]].some(([a, b]) => (a === i && b === j) || (a === 14 - i && b === 14 - j));
+    c.lineWidth = 1.2;
+    c.strokeStyle = c.fillStyle;
+    print(c, 9);
+    for (let j = 0, n = 1; j < 15; j++) for (let i = 0; i < 15; i++) {
+      const a = col(3) + cell * i, b = 146 + cell * j;
+      if (black(i, j)) { c.fillRect(a, b, cell, cell); continue; }
+      c.strokeRect(a, b, cell, cell);
+      if (!i || !j || black(i - 1, j) || black(i, j - 1)) c.fillText(String(n++), a + 2, b + 9);
+    }
+    list('ACROSS', PRESS.ACROSS, col(3), 608, 25);
+    list('DOWN', PRESS.DOWN, col(4), 608, 25);
+    box(col(3) + 3, 866, 421, 260);
+    middle(c, 'DRY LAKE SAVINGS BANK', col(3) + 213, 934, 31);
+    middle(c, 'It will be here', col(3) + 213, 996, 44, 'italic');
+    middle(c, 'when you come for it.', col(3) + 213, 1042, 44, 'italic');
+    middle(c, 'Main and Second. Since 1904.', col(3) + 213, 1094, 24, '');
+    box(col(3) + 3, 1146, 421, 296);
+    middle(c, 'ORPHEUM', col(3) + 213, 1216, 60);
+    middle(c, 'TONIGHT AND TUESDAY', col(3) + 213, 1258, 26, '');
+    middle(c, 'THE QUIET SHORE', col(3) + 213, 1324, 44);
+    middle(c, 'Also a cartoon and the news', col(3) + 213, 1366, 25, 'italic');
+    middle(c, 'Doors at 6:30. Balcony 35 cents.', col(3) + 213, 1406, 24, '');
+
+    // The front page.
+    c.translate(LEAF, 0);
+    middle(c, 'THE DRY LAKE COURIER', 600, 122, 84);
+    rule(55, 142, 1090, 4);
+    print(c, 23);
+    c.fillText('Vol. LXI   No. 97', 60, 171);
+    right(c, 'FIVE CENTS', 1140, 171);
+    middle(c, 'MONDAY, APRIL 7, 1958', 600, 171, 23, '');
+    rule(55, 183, 1090);
+    middle(c, 'STAR KEEPS', 600, 296, 122);
+    middle(c, 'ITS APPOINTMENT', 600, 404, 112);
+    middle(c, 'Light Returns After 258 Days; Cause Is Not Known', 600, 456, 42, '');
+    rule(55, 474, 1090);
+    story(PRESS.STAR_STORY, [col(0), 508, foot], [col(1), 508, foot], [col(2), 508, foot]);
+    for (const n of [1, 2, 3]) rule(col(n) - 8, 482, 1.5, foot - 482);
+    halftone(c, col(3), 486, 427, 268);
+    print(c, 18, 'italic');
+    c.fillText('The star, at the arrow, on a plate made early Saturday.', col(3), 776);
+    rule(col(3), 790, 427);
+    rule(col(4) - 8, 790, 1.5, foot - 790);
+    head(['COUNCIL VOTES', 'FUNDS FOR NEW', 'WATER LINE'], col(3), 824);
+    story(PRESS.COUNCIL, [col(3), 912, foot]);
+    head(['PASS ROAD', 'IS CLEARED'], col(4), 824);
+    y = story(PRESS.PASS_ROAD, [col(4), 884, 1150]);
+    rule(col(4) + 55, y + 20, 96);
+    head(['BAKERY IS SOLD'], col(4), y + 54);
+    story(PRESS.BAKERY, [col(4), y + 86, foot]);
+  } },
+  // 1986: a journal, open at the star. It goes round a point where no light is.
+  { at: [1215, 706], tall: 1356, turn: -0.012, slide: [20, 16], paper: '#d8d7d0', spread: true, age: 0.25, draw(c, hand) {
+    c.fillStyle = c.strokeStyle = '#1f1f24';
+    const cols = [90, 620, LEAF + 90, LEAF + 620], wide = 490;
+    strip(c, 'Vol. 98, No. 4', '1986 October', 1106);
+    middle(c, 'The Path of S 4417 on the Sky', 600, 196, 66);
+    middle(c, 'J. Harrow and M. Tessel', 600, 250, 33, '');
+    middle(c, 'Received 1986 June 3', 600, 290, 26, 'italic');
+    print(c, 27);
+    set(c, PRESS.ABSTRACT_86, 170, 348, 860, 34, 0);
+    c.fillRect(400, 500, 400, 1.5);
+    // The mean places of the star, from the figure's own points.
+    middle(c, 'Table 1. Mean Places of S 4417', cols[1] + wide / 2, 566, 27, '');
+    c.fillRect(cols[1], 580, wide, 2.5);
+    const ends = [90, 220, 355, 490].map(e => cols[1] + e);
+    print(c, 25, 'italic');
+    row(c, ['Turn', 'East', 'North', 'Plates'], ends, 612);
+    c.fillRect(cols[1], 624, wide, 1.5);
+    print(c, 25);
+    const sign = (v: number) => `${v < 0 ? '\u2212' : '+'}${Math.abs(v).toFixed(2)}`;
+    for (let i = 0; i < 13; i++) {
+      const [a, b] = orbit(2 * i);
+      row(c, [(i / 13).toFixed(2), sign(-a / 23.5), sign(-b / 23.5), String(16 + Math.round(3 * stray(i + 60)))], ends, 656 + 32 * i);
+    }
+    c.fillRect(cols[1], 1054, wide, 2.5);
+    print(c, 27);
+    flow(c, [...PRESS.PATH_A, ...PRESS.PATH_B], [[cols[0], 566, 1430], [cols[1], 1106, 1430], [cols[2], 992, 1430], [cols[3], 992, 1240]], wide, 33, 30);
+    sources(c, PRESS.REFS_86, cols[3], 1306, wide);
+    strip(c, 'The Path of S 4417', '1986 October', 1107);
+    inset(c, LEAF + 300, 150, 1.34, () => {
+      const x = 0, top = 0, w = 470, mid = [x + w / 2, top + w / 2];
+      axes(c, x, top, w, w, ['10', '5', '0', '\u22125', '\u221210'], ['\u221210', '\u22125', '0', '5', '10'], 'North (0.001 arcsec)', 'East (0.001 arcsec)');
+      c.setLineDash([3, 9]);
+      c.lineWidth = 3;
+      c.beginPath();
+      for (let i = 0; i <= 60; i++) { const [a, b] = path(i * Math.PI / 30); c.lineTo(mid[0] + a, mid[1] + b); }
+      c.stroke();
+      c.setLineDash([]);
+      // The mean of the plates at each tenth of a turn, with its error.
+      for (let i = 0; i < 26; i++) {
+        const at = orbit(i), a = mid[0] + at[0], b = mid[1] + at[1], bar = 13 + 3 * stray(i + 7);
+        c.fillRect(a - 1.25, b - bar, 2.5, 2 * bar);
+        c.fillRect(a - bar, b - 1.25, 2 * bar, 2.5);
+        c.beginPath();
+        c.arc(a, b, 6.5, 0, 7);
+        c.fill();
+      }
+      // The middle of the path.
+      c.fillRect(mid[0] - 13, mid[1] - 2, 26, 4);
+      c.fillRect(mid[0] - 2, mid[1] - 13, 4, 26);
+      c.strokeStyle = '#2b2b30';
+      hand.ring(mid[0], mid[1], 44, 40, 4.5);
+      hand.write('empty', mid[0] + 96, top + 62, 42);
+      hand.rule(mid[0] + 104, top + 74, mid[0] + 32, mid[1] - 40, 4);
+    });
+    print(c, 29, 'bold');
+    c.fillText('Fig. 2.', LEAF + 90, 936);
+    print(c, 29);
+    c.fillText('Path of the star, 1979 to 1986. Cross: the middle. No light is seen there.', LEAF + 190, 936);
   } },
 ];
 export type PageId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export function makePages(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
   const { uniform, vec2, vec3, vec4, float, texture, Fn, uv, dot, length, smoothstep, step, exp, abs, max, min, mix } = T;
-  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), map: CanvasTexture = new G.CanvasTexture(canvas);
-  const c = canvas.getContext('2d')!;
-  let shown = -1, ready = false;
-  void loadFaces().then(() => { ready = true; shown = -1; });
-  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0) };
+  // One sheet for single pages, one for spreads. Each keeps its last drawing.
+  const sheets = SIZES.map(([width, height]) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height }), map: CanvasTexture = new G.CanvasTexture(canvas);
+    return { map, c: canvas.getContext('2d')!, shown: null as Page['draw'] | null };
+  });
+  const map: any = texture(sheets[0].map);
+  let ready = false;
+  void loadFaces().then(() => { ready = true; for (const s of sheets) s.shown = null; });
+  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0), size: uniform(new G.Vector2(1, 1)), fold: uniform(0), bind: uniform(1), fine: uniform(0.6) };
+  const wide = U.size.x, high = U.size.y;
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
   material.fragmentNode = Fn(() => {
     // Row zero is the foot of the picture. A page's y runs down.
     const q = uv().sub(0.5).mul(vec2(U.asp, 1)).toVar(), r = vec2(dot(q, vec2(U.turn.x, U.turn.y.negate())), dot(q, vec2(U.turn.y, U.turn.x)));
-    const p = U.at.add(r.mul(U.tall)).toVar(), at = vec2(p.x.div(W), p.y.div(H).oneMinus()).toVar();
-    const edge = min(min(p.x, p.y), min(p.x.oneMinus().add(W - 1), p.y.oneMinus().add(H - 1))), on = smoothstep(-1.5, 1.5, edge);
+    const p = U.at.add(r.mul(U.tall)).toVar(), at = vec2(p.x.div(wide), p.y.div(high).oneMinus()).toVar();
+    const edge = min(min(p.x, p.y), min(wide.sub(p.x), high.sub(p.y))), on = smoothstep(-1.5, 1.5, edge);
     const speck = (size: number, seed: number) => h13(vec3(p.div(size).floor().add(64), U.page.mul(7).add(seed)));
     const cloud = (size: number, seed: number) => vn(vec3(p.div(size).add(64), U.page.mul(5).add(seed)));
     // Round marks, one to a cell at most: the cell's size, the share that has one, and the least and greatest radius.
@@ -355,10 +516,10 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       const away = length(p.div(size).add(64).sub(id).sub(vec2(draw(1), draw(2)).mul(1 - 2 * room).add(room)).mul(size)).mul(cloud(most * 0.9, seed).mul(0.6).add(0.7));
       return smoothstep(r, r.mul(1 - soft), away).mul(step(draw(4), share));
     };
-    const tone = texture(map, at).level(0.6).rgb.toVar(), near = tone.r, wide = texture(map, at).level(2.2).r.toVar();
+    const tone = map.sample(at).level(U.fine).rgb.toVar(), near = tone.r, soft = map.sample(at).level(U.fine.add(1.6)).r.toVar();
 
     // The photocopy: toner takes dark marks whole and breaks pale ones.
-    const dark = near.mul(0.7).add(wide.mul(0.3)).div(0.83).oneMinus().toVar();
+    const dark = near.mul(0.7).add(soft.mul(0.3)).div(0.83).oneMinus().toVar();
     const rough = cloud(2.6, 1).sub(0.5).mul(0.34).add(speck(1.4, 2).sub(0.5).mul(0.12));
     const toner = smoothstep(0.3, 0.46, dark.add(rough)).mul(cloud(7, 3).mul(0.3).add(0.76).min(1));
     const pale = dark.clamp(0, 0.3).mul(step(0.45, speck(2.4, 4))).mul(1.5);
@@ -366,21 +527,21 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
     const loose = step(speck(3, 5), smoothstep(260, 0, edge).mul(0.012).add(0.0011)).mul(0.75);
     const blot = marks(120, 0.4, 1.5, 7, 0.4, 20).mul(0.8);
     // The gap at the lid prints a ragged black band down one side.
-    const lid = smoothstep(0.35, 0.75, exp(p.x.sub(W).add(14).div(26)).add(cloud(70, 8).sub(0.5).mul(0.3)).add(cloud(4, 19).sub(0.5).mul(0.14)));
+    const lid = smoothstep(0.35, 0.75, exp(p.x.sub(wide).add(14).div(26)).add(cloud(70, 8).sub(0.5).mul(0.3)).add(cloud(4, 19).sub(0.5).mul(0.14)));
     // A scratch on the drum prints a thin broken line.
     const drum = smoothstep(1.6, 0.4, abs(p.x.sub(1236).add(cloud(300, 9).mul(3)))).mul(smoothstep(0.42, 0.6, vn(vec3(p.y.div(46), 3, U.page)))).mul(0.4);
     const copy = mix(cloud(420, 10).mul(0.04).add(0.83).add(speck(1.8, 11).sub(0.5).mul(0.03)), float(0.07).add(speck(1.8, 12).mul(0.05)), max(max(toner, pale), max(max(loose, blot), max(lid, drum))).clamp(0, 1));
 
     // The scan: even light, and the scanner's own sharpening round the ink.
-    const crisp = tone.add(near.sub(wide).mul(0.45));
+    const crisp = tone.add(near.sub(soft).mul(0.45));
     // The print on the back shows through, but not through solid ink.
-    const back = texture(map, vec2(at.x.oneMinus(), at.y)).level(3).r.sub(0.82).min(0).mul(0.13).mul(smoothstep(0.2, 0.7, near));
+    const back = map.sample(vec2(at.x.oneMinus(), at.y)).level(3).r.sub(0.82).min(0).mul(0.13).mul(smoothstep(0.2, 0.7, near));
     const pulp = speck(1.6, 13).sub(0.5).mul(0.035).add(cloud(3.4, 14).sub(0.5).mul(0.05)).add(cloud(340, 15).sub(0.5).mul(0.07));
     const spots = marks(150, 0.45, 3, 17, 0.9, 30).mul(U.age).mul(0.14);
-    // The page curves up into the spine, away from the glass.
-    const spine = exp(p.x.max(0).div(-95)).mul(0.62).add(exp(p.x.max(0).div(-330)).mul(0.13));
+    // The paper curves up into the spine, away from the glass.
+    const bend = abs(p.x.sub(U.fold)).toVar(), spine = exp(bend.div(-95)).mul(0.62).add(exp(bend.div(-330)).mul(0.13)).mul(U.bind);
     // Handling darkens the free edges of an old page.
-    const worn = exp(min(p.y, min(p.x.oneMinus().add(W - 1), p.y.oneMinus().add(H - 1))).max(0).div(-46)).mul(U.age).mul(0.17);
+    const worn = exp(min(p.y, min(wide.sub(p.x), high.sub(p.y))).max(0).div(-46)).mul(U.age).mul(0.17);
     // Dirt on the scanner's glass draws one line along its travel.
     const track = smoothstep(1.3, 0.3, abs(p.x.sub(1328))).mul(0.055);
     const scan = crisp.add(back).add(pulp.mul(smoothstep(0.2, 0.7, near))).sub(spots).sub(worn).add(track).mul(spine.oneMinus());
@@ -393,16 +554,22 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
   return {
     /** Draws a page. k runs from 0 to 1 over its time on show. */
     draw(out: RenderTarget, id: PageId, k: number) {
-      const page = PAGES[id];
-      if (shown !== id && ready) {
-        shown = id;
+      const page = PAGES[id], n = page.spread ? 1 : 0, [wide, high] = SIZES[n], sheet = sheets[n], c = sheet.c;
+      if (sheet.shown !== page.draw && ready) {
+        sheet.shown = page.draw;
+        c.setTransform(1, 0, 0, 1, 0, 0);
         c.globalAlpha = 1;
         c.textAlign = 'left';
         c.fillStyle = page.paper;
-        c.fillRect(0, 0, W, H);
+        c.fillRect(0, 0, wide, high);
         page.draw(c, makeHand(c, 5 + id * 13, id ? FACES.later : FACES[1957]));
-        map.needsUpdate = true;
+        sheet.map.needsUpdate = true;
       }
+      map.value = sheet.map;
+      U.size.value.set(wide, high);
+      U.fold.value = n ? LEAF : 0;
+      U.bind.value = page.flat ? 0.35 : 1;
+      U.fine.value = n ? 0.35 : 0.6;
       const asp = U.asp.value = out.width / out.height;
       U.page.value = id;
       U.copy.value = page.copy ? 1 : 0;
@@ -410,7 +577,7 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       // A narrow picture steps back to the page's middle until most of the width shows.
       const back = Math.max(0, 1.75 / asp - 1), side = Math.min(1, back);
       U.tall.value = page.tall * (1 + back) * (1.02 - 0.04 * k);
-      U.at.value.set(page.at[0] + (W / 2 - page.at[0]) * side + page.slide[0] * (k - 0.5), page.at[1] + page.slide[1] * (k - 0.5));
+      U.at.value.set(page.at[0] + (wide / 2 - page.at[0]) * side + page.slide[0] * (k - 0.5), page.at[1] + page.slide[1] * (k - 0.5));
       U.turn.value.set(Math.cos(page.turn), Math.sin(page.turn));
       renderer.setRenderTarget(out);
       quad.render(renderer);

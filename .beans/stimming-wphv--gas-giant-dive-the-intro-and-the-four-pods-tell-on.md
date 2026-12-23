@@ -262,3 +262,11 @@ Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl
 - [x] Cut 12, the four probe pictures.
 - [x] Cut 13, the bright spot, redone.
 - [ ] Tom judges each one live.
+
+## Tom's notes on the 1:35 build (2026-12-23)
+
+- [x] Whole pages, not the top half: "full word building dawg" (newspaper, circulars, both journals)
+- [x] The observatory film runs until it is night before the cut
+- [ ] The look of the newspaper and the journals: "the book shading on there looks fucking weird rn"
+- [ ] The old versions of the script, and a contact sheet with a field for the script at each cut
+- [ ] Tom decides: the bright spot in black and white (old) or in dark red (new)
