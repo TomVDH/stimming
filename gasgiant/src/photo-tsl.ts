@@ -15,7 +15,7 @@ const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
 
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, max, step, smoothstep } = T;
-  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()), plate: uniform(0), marked: uniform(1) };
+  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), fade: uniform(1), at: uniform(new G.Vector2()), plate: uniform(0), marked: uniform(1) };
   const notes = makeNotes(G), pages = makePages(T, G, renderer);
   // The marks on the picture: plain ink, red pen, the film's black edge.
   const marks = (q: any) => texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).rgb.mul(step(abs(q.x), SPAN / 2));
@@ -72,13 +72,14 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     return vec4(vec3(0.86, 0.93, 0.95).mul(text.div(over.max(0.001))), over);
   })();
   const over = new G.QuadMesh(ink);
-  // The light on a paper falls off toward the letters, and less so on the far side of its foot.
+  // One lamp lights a paper from the upper right. The letters stand where its light falls off, and a tight shade lies round them.
   const veil = new G.NodeMaterial();
   veil.depthTest = veil.depthWrite = false;
   veil.transparent = true;
   veil.fragmentNode = Fn(() => {
     const { fresh, sharp, halo } = letters.cover();
-    const text = sharp.mul(0.95).add(halo.mul(fresh).mul(0.2)).min(1).toVar(), foot = uv().y.oneMinus(), clear = max(smoothstep(0.2, 0.66, foot).mul(0.5).add(0.12), smoothstep(0.42, 0.8, uv().x).mul(0.24).add(0.12));
+    const text = sharp.mul(0.95).add(halo.mul(fresh).mul(0.2)).min(1).toVar(), far = uv().sub(vec2(0.68, 0.3)).div(vec2(0.62, 0.68)), near = uv().sub(vec2(0.32, 0.75)).div(vec2(0.3, 0.14));
+    const clear = exp(dot(far, far).mul(-0.75)).mul(0.86).add(0.08).mul(exp(dot(near, near).pow(1.5).negate()).mul(-0.6).add(1)).mul(halo.mul(fresh.mul(0.3).add(0.7)).min(1).mul(-0.6).add(1));
     const cover = text.oneMinus().mul(clear).oneMinus().toVar();
     return vec4(vec3(0.9).mul(text.div(cover)), cover);
   })();
@@ -102,7 +103,7 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
       return smoothstep(1.6, 0.3, away).mul(smoothstep(0.45, 0.7, vn(vec3(at.y.mul(3), U.plate.mul(0.37), seed))));
     };
     const film = smoothstep(0.02, 1.02, tone.pow(0.8)).mul(lamp).mul(corner).add(line(0.71, 4).mul(0.16)).sub(line(0.23, 8).mul(0.14));
-    return vec4(mix(vec3(film.clamp(0, 1)), vec3(0.9), exp(year.r.mul(-1.7)).oneMinus().mul(0.88)), 1);
+    return vec4(mix(vec3(film.clamp(0, 1)), vec3(0.9), exp(year.r.mul(-1.7)).oneMinus().mul(0.88)).mul(U.fade), 1);
   })();
   const screen = new G.QuadMesh(cinema);
   const lay = (out: RenderTarget | null, sheet: InstanceType<typeof G.QuadMesh>) => {
@@ -126,6 +127,8 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
         if (!reel.show(film)) return pages.draw(out, 6, 1);
         strip.needsUpdate = true;
         U.plate.value = Math.floor(film * 12);
+        // Night falls, and the film ends in black.
+        U.fade.value = 1 - G.MathUtils.smoothstep(film, 3.6, 4.2);
         renderer.setRenderTarget(out);
         return screen.render(renderer);
       }

@@ -33,8 +33,8 @@ const PHOTOS = [
   // Not a photograph of the star: this camera takes the live planet.
   { name: 'infrared', fps: 6, lines: 480, blur: 2.2, halo: 0.03, grain: 14, grainSize: 1.6, water: 0.1, colour: 1, sat: 1 },
   // The scanned papers, then the photocopies.
-  { name: 'scans', fps: 8, lines: 1000, blur: 0.35, grain: 4, grainSize: 1.2, ceil: 0.8, colour: 1, sat: 1, tintG: 0.985, tintB: 0.95 },
-  { name: 'photocopies', fps: 8, lines: 900, blur: 0.4, grain: 3, grainSize: 1.2, contrast: 1.08, ceil: 0.8, tintR: 0.96, tintB: 0.99 },
+  { name: 'scans', fps: 8, lines: 1080, blur: 0.25, grain: 4, grainSize: 1.2, ceil: 0.97, colour: 1, sat: 1, tintG: 0.985, tintB: 0.95 },
+  { name: 'photocopies', fps: 8, lines: 1000, blur: 0.3, grain: 3, grainSize: 1.2, contrast: 1.08, ceil: 0.97, tintR: 0.96, tintB: 0.99 },
   // The observatory's film.
   { name: 'old film', fps: 12, lines: 700, blur: 1.1, halo: 0.12, grain: 13, grainSize: 1.7, contrast: 1.12, water: 0.12, dust: 0.5, ceil: 0.92, tintG: 0.985, tintB: 0.94 },
   ...PROBES.map(({ band, tint, ...set }) => set),

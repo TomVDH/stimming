@@ -85,7 +85,7 @@ export const PATH_B = [
   'The next brightening is due on 1986 July 7. The star does not set for northern observers, and we ask for plates on each clear night from June to September.',
   'We thank the night staff, who changed 212 plates and dropped none.',
 ];
-export const REFS_86 = ['Circular No. 412, 1979 July 2.', 'Harrow, J. 1981, The Field of S 4417.', 'Tessel, M. 1984, Errors of Twin Plates.', 'Logbook 31, 1957, page 112.'];
+export const REFS_86 = ['Circular No. 412, 1979 July 2.', 'Westergaard, P. 1981, The Field of S 4417.', 'Maridat, C. 1984, Errors of Twin Plates.', 'Logbook 31, 1957, page 112.'];
 
 export const CLOCK_A = [
   'Figure 3 shows the event of 1996 May 27 with a digital camera. We took one picture each four minutes for six hours. The points before and after the event scatter by 0.25 per cent. This is the common effect of the air.',
@@ -104,6 +104,6 @@ export const CLOCK_B = [
   'What is left is the straight line of Fig. 4. It is straighter than the clocks that measured it.',
   'The next event is due on 1997 February 9.',
 ];
-export const REFS_96 = ['Circular No. 412, 1979 July 2.', 'The Path of S 4417 on the Sky, 1986, vol. 98, page 1106.', 'Harrow, J. 1991, Forty Returns.'];
+export const REFS_96 = ['Circular No. 412, 1979 July 2.', 'The Path of S 4417 on the Sky, 1986, vol. 98, page 1106.', 'Westergaard, P. 1991, Forty Returns.'];
 export const ACROSS = ['1  Fixed point', '5  It comes in on the hour', '8  Lake with no water', '9  Not early', '11  Night watch', '13  To answer', '15  Cold light', '16  Mark on a plate'];
 export const DOWN = ['1  Seen from a dome', '2  Three, in Rome', '3  Keeper of the hours', '4  Tin, for short', '6  Slow bell', '7  What the well gave', '10  Old lamp fuel', '12  Eye part'];

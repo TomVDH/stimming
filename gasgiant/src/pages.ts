@@ -8,18 +8,29 @@ import * as PRESS from './press.js';
 const SIZES = [[1600, 1200], [2400, 1500]], [W, H] = SIZES[0], LEAF = 1200;
 // The scientific papers. The device supplies this face.
 const TIMES = '"Times New Roman", Times, serif';
-// A page is a scan, or a photocopy with `copy`. A `spread` has two pages. A `flat` one has a crease and no spine. Its age, 0 to 1, stains it.
+// A page is a scan, or a photocopy with `copy`. A `spread` has two pages. A `flat` one has creases and no spine. Its age, 0 to 1, stains it.
 // The camera on a page: the frame's middle and height in page pixels, its tilt in radians, and how far it slides in the shot.
 interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; spread?: boolean; flat?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
 
 const print = (c: CanvasRenderingContext2D, px: number, style = '') => { c.font = `${style} ${px}px ${TIMES}`; };
+// Splits a long word between two consonants, at the last place that fits. Null: no such place.
+function split(c: CanvasRenderingContext2D, word: string, room: number) {
+  if (!/^[a-z]{6,}[.,;]?$/.test(word)) return null;
+  for (let i = word.length - 3; i >= 3; i--) {
+    if (!/[aeiouy][^aeiouy.,;]$/.test(word.slice(0, i)) || !/^[^aeiouy][aeiouylr]/.test(word.slice(i)) || /[tscpwg]h|ck|qu/.test(word.slice(i - 1, i + 1))) continue;
+    if (c.measureText(`${word.slice(0, i)}-`).width <= room) return [`${word.slice(0, i)}-`, word.slice(i)];
+  }
+  return null;
+}
 // Breaks a paragraph into lines of words.
 function wrap(c: CanvasRenderingContext2D, text: string, wide: number, indent: number) {
   const lines: string[][] = [[]];
   for (const word of text.split(' ')) {
-    const line = lines.at(-1)!;
-    if (line.length && c.measureText([...line, word].join(' ')).width > wide - (lines.length === 1 ? indent : 0)) lines.push([word]);
-    else line.push(word);
+    const line = lines.at(-1)!, room = wide - (lines.length === 1 ? indent : 0);
+    if (!line.length || c.measureText([...line, word].join(' ')).width <= room) { line.push(word); continue; }
+    const left = room - c.measureText(`${line.join(' ')} `).width, parts = left > 0.12 * wide ? split(c, word, left) : null;
+    if (parts) line.push(parts[0]);
+    lines.push([parts ? parts[1] : word]);
   }
   return lines;
 }
@@ -180,7 +191,7 @@ function clockPaper(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHan
   };
   strip(c, 'Vol. 108, No. 6', '1996 December', 1874);
   middle(c, 'Forty Years of S 4417', 600, 186, 62);
-  middle(c, 'M. Tessel and R. Okafor', 600, 236, 32, '');
+  middle(c, 'P. Westergaard and C. Maridat', 600, 236, 32, '');
   inset(c, 0, 200, 0.8, () => {
   c.fillStyle = c.strokeStyle = '#1f1f24';
   const x = 260, y = 100, w = 1140, h = 700, px = (t: number) => x + w * (t + 3) / 6, py = (v: number) => y + h * (1.06 - v) / 0.12;
@@ -310,7 +321,7 @@ const PAGES: Page[] = [
       c.fillRect(x + 150, y + 78 + 34 * rows.length, 900, 2.5);
     };
     const story = (text: string[], x: number, y: number) => text.reduce((at, part) => set(c, part, x + 110, at, 980, 44), y);
-    head(0, 411, '1979 June 18', 'The Eclipsing Star S 3902', 'L. Ames');
+    head(0, 411, '1979 June 18', 'The Eclipsing Star S 3902', 'C. Maridat');
     let y = story(PRESS.CIRCULAR_411, 0, 350);
     table(0, y + 34, 'Times of the Main Eclipse', [260, 520, 800, 1030], ['E', 'Date (UT)', 'Hel. J.D.', 'O \u2212 C'], Array.from({ length: 12 }, (_, i) => {
       const n = [0, 3, 5, 8, 12, 15, 17, 22, 29, 34, 41, 48][i], off = 0.0021 * noise(i + 7), jd = 2443790.6418 + 4.2106 * n, d = new Date((jd - 2440587.5) * 864e5);
@@ -318,12 +329,12 @@ const PAGES: Page[] = [
     }));
     print(c, 35);
     story(PRESS.CIRCULAR_411B, 0, y + 600);
-    head(LEAF, 412, '1979 July 2', 'Periodic Brightenings of S 4417', 'J. Harrow and M. Tessel');
+    head(LEAF, 412, '1979 July 2', 'Periodic Brightenings of S 4417', 'P. Westergaard and C. Maridat');
     y = story([...PRESS.CIRCULAR_412(julian(0)), ...PRESS.CIRCULAR_412B], LEAF, 350);
     c.strokeStyle = '#2b2b30';
     hand.rule(LEAF + 156, y - 78, LEAF + 890, y - 81, 4);
     hand.rule(LEAF + 160, y - 71, LEAF + 880, y - 75, 3.5);
-    hand.write('?', LEAF + 840, y - 22, 54);
+    hand.write('?', LEAF + 905, y - 20, 54);
     table(LEAF, y + 34, 'Times of the Brightening', [240, 520, 800, 1030], ['E', 'Date (UT)', 'Hel. J.D.', 'O \u2212 C'],
       Array.from({ length: 32 }, (_, n) => n).filter(n => n > 11 && !LOST.includes(n)).map(n => [String(n), eventDay(n), julian(n), '0.000']));
   } },
@@ -353,8 +364,12 @@ const PAGES: Page[] = [
     middle(c, 'Telephone 258', 268, 370, 25, '');
     middle(c, 'CLASSIFIED', 268, 452, 40);
     rule(55, 466, 427);
-    story(PRESS.NOTICES, [col(0), 498, foot], [col(1), 498, foot]);
-    rule(col(1) - 8, 474, 1.5, foot - 474);
+    story(PRESS.NOTICES, [col(0), 498, 1226], [col(1), 498, 1226]);
+    rule(col(1) - 8, 474, 1.5, 766);
+    box(58, 1254, 421, 189);
+    middle(c, 'MOUNTAIN ROAD GARAGE', 268, 1312, 28);
+    middle(c, 'Lost? Follow the light.', 268, 1358, 32, 'italic');
+    middle(c, 'Open all night. Chains, gas, coffee.', 268, 1406, 24, '');
     rule(col(2) - 8, 100, 1.5, foot - 100);
     head(['WELL IS IN ON', 'DUNMORE LAND'], col(2), 126);
     let y = story(PRESS.WELL, [col(2), 184, 520]);
@@ -386,14 +401,14 @@ const PAGES: Page[] = [
     list('ACROSS', PRESS.ACROSS, col(3), 608, 25);
     list('DOWN', PRESS.DOWN, col(4), 608, 25);
     box(col(3) + 3, 866, 421, 260);
-    middle(c, 'DRY LAKE SAVINGS BANK', col(3) + 213, 934, 31);
+    middle(c, 'DRY LAKE SAVINGS BANK', col(3) + 213, 934, 28);
     middle(c, 'It will be here', col(3) + 213, 996, 44, 'italic');
     middle(c, 'when you come for it.', col(3) + 213, 1042, 44, 'italic');
     middle(c, 'Main and Second. Since 1904.', col(3) + 213, 1094, 24, '');
     box(col(3) + 3, 1146, 421, 296);
     middle(c, 'ORPHEUM', col(3) + 213, 1216, 60);
     middle(c, 'TONIGHT AND TUESDAY', col(3) + 213, 1258, 26, '');
-    middle(c, 'THE QUIET SHORE', col(3) + 213, 1324, 44);
+    middle(c, 'THE QUIET SHORE', col(3) + 213, 1324, 40);
     middle(c, 'Also a cartoon and the news', col(3) + 213, 1366, 25, 'italic');
     middle(c, 'Doors at 6:30. Balcony 35 cents.', col(3) + 213, 1406, 24, '');
 
@@ -410,8 +425,13 @@ const PAGES: Page[] = [
     middle(c, 'ITS APPOINTMENT', 600, 404, 112);
     middle(c, 'Light Returns After 258 Days; Cause Is Not Known', 600, 456, 42, '');
     rule(55, 474, 1090);
-    story(PRESS.STAR_STORY, [col(0), 508, foot], [col(1), 508, foot], [col(2), 508, foot]);
-    for (const n of [1, 2, 3]) rule(col(n) - 8, 482, 1.5, foot - 482);
+    story(PRESS.STAR_STORY, [col(0), 508, 1252], [col(1), 508, 1252], [col(2), 508, 1252]);
+    for (const n of [1, 2]) rule(col(n) - 8, 482, 1.5, 776);
+    rule(col(3) - 8, 482, 1.5, foot - 482);
+    box(col(0) + 3, 1282, 636, 161);
+    middle(c, 'THE NEXT HOURS OF THE STAR', col(0) + 321, 1330, 32);
+    middle(c, 'Dec. 19, 1958      Sept. 3, 1959      May 18, 1960      Jan. 31, 1961', col(0) + 321, 1376, 23, '');
+    middle(c, 'Each at 12:36 a.m., Standard Time', col(0) + 321, 1414, 23, 'italic');
     halftone(c, col(3), 486, 427, 268);
     print(c, 18, 'italic');
     c.fillText('The star, at the arrow, on a plate made early Saturday.', col(3), 776);
@@ -431,7 +451,7 @@ const PAGES: Page[] = [
     const cols = [90, 620, LEAF + 90, LEAF + 620], wide = 490;
     strip(c, 'Vol. 98, No. 4', '1986 October', 1106);
     middle(c, 'The Path of S 4417 on the Sky', 600, 196, 66);
-    middle(c, 'J. Harrow and M. Tessel', 600, 250, 33, '');
+    middle(c, 'P. Westergaard and C. Maridat', 600, 250, 33, '');
     middle(c, 'Received 1986 June 3', 600, 290, 26, 'italic');
     print(c, 27);
     set(c, PRESS.ABSTRACT_86, 170, 348, 860, 34, 0);
@@ -498,14 +518,19 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
   const map: any = texture(sheets[0].map);
   let ready = false;
   void loadFaces().then(() => { ready = true; for (const s of sheets) s.shown = null; });
-  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0), size: uniform(new G.Vector2(1, 1)), fold: uniform(0), bind: uniform(1), fine: uniform(0.6) };
+  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0), size: uniform(new G.Vector2(1, 1)), fold: uniform(0), book: uniform(0), flat: uniform(0), fine: uniform(0.6) };
   const wide = U.size.x, high = U.size.y;
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
   material.fragmentNode = Fn(() => {
     // Row zero is the foot of the picture. A page's y runs down.
     const q = uv().sub(0.5).mul(vec2(U.asp, 1)).toVar(), r = vec2(dot(q, vec2(U.turn.x, U.turn.y.negate())), dot(q, vec2(U.turn.y, U.turn.x)));
-    const p = U.at.add(r.mul(U.tall)).toVar(), at = vec2(p.x.div(wide), p.y.div(high).oneMinus()).toVar();
+    const p = U.at.add(r.mul(U.tall)).toVar();
+    // The distance from the fold, and its side: -1 is the left page.
+    const d = p.x.sub(U.fold).toVar(), bend = abs(d).toVar(), side = step(0, d).mul(2).sub(1).toVar();
+    // Near the spine the paper turns down: the print closes up, and its lines bend toward the middle of the page.
+    const print = vec2(p.x.add(side.mul(exp(bend.div(-52)).oneMinus()).mul(20).mul(U.book)), p.y.add(p.y.sub(high.mul(0.5)).mul(exp(bend.div(-74))).mul(0.026).mul(U.book))).toVar();
+    const at = vec2(print.x.div(wide), print.y.div(high).oneMinus()).toVar();
     const edge = min(min(p.x, p.y), min(wide.sub(p.x), high.sub(p.y))), on = smoothstep(-1.5, 1.5, edge);
     const speck = (size: number, seed: number) => h13(vec3(p.div(size).floor().add(64), U.page.mul(7).add(seed)));
     const cloud = (size: number, seed: number) => vn(vec3(p.div(size).add(64), U.page.mul(5).add(seed)));
@@ -530,24 +555,44 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
     const lid = smoothstep(0.35, 0.75, exp(p.x.sub(wide).add(14).div(26)).add(cloud(70, 8).sub(0.5).mul(0.3)).add(cloud(4, 19).sub(0.5).mul(0.14)));
     // A scratch on the drum prints a thin broken line.
     const drum = smoothstep(1.6, 0.4, abs(p.x.sub(1236).add(cloud(300, 9).mul(3)))).mul(smoothstep(0.42, 0.6, vn(vec3(p.y.div(46), 3, U.page)))).mul(0.4);
-    const copy = mix(cloud(420, 10).mul(0.04).add(0.83).add(speck(1.8, 11).sub(0.5).mul(0.03)), float(0.07).add(speck(1.8, 12).mul(0.05)), max(max(toner, pale), max(max(loose, blot), max(lid, drum))).clamp(0, 1));
+    const copy = mix(cloud(420, 10).mul(0.05).add(0.89).add(speck(1.8, 11).sub(0.5).mul(0.03)), float(0.07).add(speck(1.8, 12).mul(0.05)), max(max(toner, pale), max(max(loose, blot), max(lid, drum))).clamp(0, 1));
 
     // The scan: even light, and the scanner's own sharpening round the ink.
     const crisp = tone.add(near.sub(soft).mul(0.45));
+    // The paper's own surface under a low lamp: fibres, a fine tooth, and slow waves. A newspaper is rougher.
+    const relief = (size: number, seed: number) => cloud(size, seed).sub(vn(vec3(p.add(vec2(size * 0.3, size * 0.22)).div(size).add(64), U.page.mul(5).add(seed))));
+    const fibre = vn(vec3(p.x.add(p.y.mul(0.35)).div(2.2).add(64), p.y.sub(p.x.mul(0.35)).div(13).add(64), U.page.add(41))).sub(0.5);
+    const tooth = relief(3.2, 42).mul(0.2).add(relief(9, 43).mul(0.13)).add(fibre.mul(0.1)).add(relief(120, 44).mul(0.12)).add(relief(300, 45).mul(0.1)).mul(U.flat.mul(0.55).add(0.75));
+    // Ink lies thin where the press or the type is worn.
+    const thin = cloud(26, 46).mul(0.6).add(cloud(4.5, 47).mul(0.4)).sub(0.36).max(0).mul(0.5);
     // The print on the back shows through, but not through solid ink.
-    const back = map.sample(vec2(at.x.oneMinus(), at.y)).level(3).r.sub(0.82).min(0).mul(0.13).mul(smoothstep(0.2, 0.7, near));
+    const back = map.sample(vec2(at.x.oneMinus(), at.y)).level(2.4).r.sub(0.78).min(0).mul(U.flat.mul(0.03).add(0.13)).mul(smoothstep(0.2, 0.7, near));
     const pulp = speck(1.6, 13).sub(0.5).mul(0.035).add(cloud(3.4, 14).sub(0.5).mul(0.05)).add(cloud(340, 15).sub(0.5).mul(0.07));
     const spots = marks(150, 0.45, 3, 17, 0.9, 30).mul(U.age).mul(0.14);
-    // The paper curves up into the spine, away from the glass.
-    const bend = abs(p.x.sub(U.fold)).toVar(), spine = exp(bend.div(-95)).mul(0.62).add(exp(bend.div(-330)).mul(0.13)).mul(U.bind);
+    // A single page curves up into its spine, away from the glass.
+    const leaf = exp(bend.div(-95)).mul(0.62).add(exp(bend.div(-330)).mul(0.13));
+    // An open book: a thin black groove, a short shadow, and a page on the left that turns from the light.
+    const book = exp(bend.div(-3.5)).mul(0.8).add(exp(bend.div(-17)).mul(0.3)).add(exp(bend.div(-58)).mul(mix(0.26, 0.09, side.mul(0.5).add(0.5)))).sub(exp(d.sub(105).div(62).pow(2).negate()).mul(0.05));
+    // A newspaper: two creases. Each has a lit side and a dark side, and the ink is rubbed off it.
+    const crease = (away: any, along: any, seed: number) => {
+      const drift = vn(vec3(along.div(90), seed, 2)).sub(0.5).mul(5), e = away.add(drift).toVar();
+      return smoothstep(0, 3, e).mul(exp(e.max(0).div(-11))).mul(0.42).sub(smoothstep(0, 3, e.negate()).mul(exp(e.min(0).div(7))).mul(0.26)).add(exp(abs(e).div(-60)).mul(0.12)).mul(vn(vec3(along.div(34), seed, 5)).mul(0.7).add(0.5));
+    };
+    const folds = crease(d, p.y, 3).add(crease(p.y.sub(high.mul(0.5)), p.x, 6).mul(0.8));
+    const spine = mix(leaf, book, U.book).mul(U.flat.oneMinus()).add(folds.mul(U.flat));
+    const rub = smoothstep(5, 1, min(bend, abs(p.y.sub(high.mul(0.5))))).mul(step(0.45, cloud(5, 21))).mul(U.flat).mul(0.5);
     // Handling darkens the free edges of an old page.
     const worn = exp(min(p.y, min(wide.sub(p.x), high.sub(p.y))).max(0).div(-46)).mul(U.age).mul(0.17);
     // Dirt on the scanner's glass draws one line along its travel.
     const track = smoothstep(1.3, 0.3, abs(p.x.sub(1328))).mul(0.055);
-    const scan = crisp.add(back).add(pulp.mul(smoothstep(0.2, 0.7, near))).sub(spots).sub(worn).add(track).mul(spine.oneMinus());
+    const sheet = mix(crisp, vec3(0.76), rub).add(near.oneMinus().mul(thin).mul(0.45)).sub(0.5).mul(1.3).add(0.55);
+    const scan = sheet.add(back).add(tooth).add(pulp.mul(smoothstep(0.2, 0.7, near))).sub(spots).sub(worn).add(track).mul(spine.oneMinus());
 
     // The lid is dark behind the page, darker in the page's shadow.
-    const under = smoothstep(0, 46, edge.negate()).mul(0.05).add(0.05).add(speck(2, 18).mul(0.015));
+    // The other leaves of a book show past its two sides, one thin edge each.
+    const past = max(p.x.negate(), p.x.sub(wide)).toVar(), tall = smoothstep(-1.5, 1.5, min(p.y, high.sub(p.y)));
+    const leaves = h13(vec3(past.div(2.6).floor().add(9), 4, U.page)).mul(0.22).add(0.34).sub(past.mul(0.008)).mul(smoothstep(24, 21, past)).mul(step(0, past)).mul(tall).mul(U.book);
+    const under = max(smoothstep(0, 46, edge.negate()).mul(0.05).add(0.05).add(speck(2, 18).mul(0.015)), leaves);
     return vec4(vec3(mix(vec3(under), mix(scan, vec3(copy), U.copy), on).clamp(0, 1)), 1);
   })();
   const quad = new G.QuadMesh(material);
@@ -568,7 +613,8 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       map.value = sheet.map;
       U.size.value.set(wide, high);
       U.fold.value = n ? LEAF : 0;
-      U.bind.value = page.flat ? 0.35 : 1;
+      U.flat.value = page.flat ? 1 : 0;
+      U.book.value = n && !page.flat ? 1 : 0;
       U.fine.value = n ? 0.35 : 0.6;
       const asp = U.asp.value = out.width / out.height;
       U.page.value = id;

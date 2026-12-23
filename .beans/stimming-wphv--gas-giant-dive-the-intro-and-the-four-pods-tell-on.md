@@ -266,7 +266,8 @@ Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl
 ## Tom's notes on the 1:35 build (2026-12-23)
 
 - [x] Whole pages, not the top half: "full word building dawg" (newspaper, circulars, both journals)
-- [x] The observatory film runs until it is night before the cut
-- [ ] The look of the newspaper and the journals: "the book shading on there looks fucking weird rn"
+- [x] The observatory film runs until night, then black, before the cut
+- [x] The look of the newspaper and the journals: brighter, textured, like a photograph or a high-contrast scan; no broad book shading
+- [x] The scientists are P. Westergaard and C. Maridat
 - [ ] The old versions of the script, and a contact sheet with a field for the script at each cut
 - [ ] Tom decides: the bright spot in black and white (old) or in dark red (new)
