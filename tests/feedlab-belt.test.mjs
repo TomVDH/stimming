@@ -8,35 +8,34 @@ const load = async (name) => {
   const { code } = await transform(readFileSync(new URL(`../feedlab/src/${name}.ts`, import.meta.url), 'utf8'), { loader: 'ts' });
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 };
-const { beat, clear, full, lands, pose } = await load('belt');
+const { beat, plan, pose, stops } = await load('belt');
 const { rolls } = await load('shelf');
 const read = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
 
-for (const n of [1, 2, 4, 6, 9]) {
-  const line = { x0: 120, pitch: 168, y: 200, cx: 0, r: 80, n, k: 0.45, roll: 400 };
-  // The tightest exit the page allows.
-  line.cx = line.x0 + (n - 1) * line.pitch + clear(line);
-  test(`a reel of ${n} lands on its ${n} columns and stands still`, () => {
-    for (const late of [0, 0.4]) for (let seat = 0; seat < n; seat++) {
-      const p = pose(line, seat, beat(line, lands(line) + late));
-      assert.ok(Math.abs(p.x - (line.x0 + seat * line.pitch)) < 0.05 && Math.abs(p.y - line.y) < 0.05, `${seat}: ${p.x}, ${p.y}`);
-      assert.ok(Math.abs(p.rot) < 1e-3 && Math.abs(p.scale - 1) < 1e-3);
+const place = { cx: 1070, cy: 430, rad: 245, k: 0.6, last: 660, pitch: 186, y: 676, step: 236 };
+for (const [count, cols, view, gap] of [[12, 4, 3, 2], [8, 4, 3, 2], [2, 4, 3, 2], [20, 5, 4, 1], [7, 3, 3, 1], [3, 1, 3, 1]]) {
+  const p = plan(count, cols, view, gap), name = `${count} toys in ${cols} columns, ${view} rows on view`;
+  test(`${name}: each toy ends in its own cell`, () => {
+    const end = beat(p, p.beats.length);
+    for (let i = 0; i < count; i++) {
+      const at = pose(p, place, i, end), col = i % cols, row = Math.floor(i / cols);
+      assert.ok(Math.abs(at.x - (place.last - (cols - 1 - col) * place.pitch)) < 1e-6);
+      assert.ok(Math.abs(at.y - (place.y - (view - 1 - row) * place.step)) < 1e-6);
+      assert.equal(at.scale, 1);
     }
   });
-  test(`a reel of ${n}: no toy jumps at any time`, () => {
-    for (const seat of [-0.5, 0, n - 1, n - 0.5]) {
-      let last = null;
-      for (let t = 0; t < lands(line) + 0.2; t += 0.004) {
-        const p = pose(line, seat, beat(line, t));
-        if (last) assert.ok(Math.hypot(p.x - last.x, p.y - last.y) < 9, `seat ${seat} at ${t.toFixed(3)}: ${Math.hypot(p.x - last.x, p.y - last.y)}`);
-        last = p;
-      }
+  test(`${name}: a row steps up only when it is full`, () => {
+    for (let i = 0; i < count; i++) for (let b = 0; b < p.beats.length; b += 0.1) {
+      const now = beat(p, b);
+      if (now.lift > Math.floor(i / cols)) assert.ok(now.run >= stops(p, i) - 1e-9);
     }
   });
-  test(`a reel of ${n}: the belt only runs forward`, () => {
-    let last = -1;
-    for (let t = 0; t < lands(line); t += 0.01) { const { s } = beat(line, t); assert.ok(s >= last - 1e-9); last = s; }
-    assert.ok(Math.abs(last - full(line)) < 0.01);
+  test(`${name}: no toy jumps`, () => {
+    for (let i = 0; i < count; i++) for (let b = 0; b < p.beats.length; b += 0.01) {
+      const u = pose(p, place, i, beat(p, b)), v = pose(p, place, i, beat(p, b + 0.01));
+      // Two toys sit far apart on the dial, so their steps are long.
+      assert.ok(Math.hypot(u.x - v.x, u.y - v.y) < Math.max(8, 30 / count));
+    }
   });
 }
 

@@ -1,99 +1,64 @@
-// The belt's motion: pure functions of time, no DOM.
-// One reel holds one row: as many toys as line up in the grid.
-// Times are in seconds. s is the belt paid out, in grid columns.
+// The feed's motion: pure functions, no DOM.
+// The dial turns one slot for each beat, and its toys leave at 6 o'clock.
+// They run left along the bottom row. A full row stops the dial for one beat and steps up.
 
-export interface Line {
-  /** The first column's centre, the column pitch, and the row's height. */
-  x0: number; pitch: number; y: number;
-  /** The reel stands under the line; its top is the exit. */
-  cx: number; r: number;
-  /** Toys on the reel, and a toy's size there over its size in the grid. */
-  n: number; k: number;
-  /** The way the reel rolls in, from past the right edge. */
-  roll: number;
+export interface Pose { x: number; y: number; scale: number }
+/** Runs the string has made, and steps up the grid has made. */
+export interface Beat { run: number; lift: number }
+export interface Plan {
+  count: number; cols: number;
+  /** Runs from the dial to the last column. */
+  gap: number;
+  /** One entry for each beat: true runs the string, false steps the rows up. */
+  beats: boolean[];
 }
-export interface Pose { x: number; y: number; rot: number; scale: number }
-/** One row at one moment. */
-export interface Beat {
-  s: number;
-  /** The reel's distance from its stand. */
-  off: number;
-  /** The belt's speed over its mean. */
-  v: number;
-  /** The belt's slack, from 1 to 0, and the wave's phase. */
-  slack: number; phase: number;
+/** Where the dial and the grid stand, in pixels. */
+export interface Place {
+  cx: number; cy: number; rad: number;
+  /** A toy's size on the dial over its size in the grid. */
+  k: number;
+  /** The last column's centre, the column pitch, the bottom row's centre and the row pitch. */
+  last: number; pitch: number; y: number; step: number;
 }
 
-// The reel rolls in, and its spin throws the belt out before it stands.
-export const ROLL = 1.35, OVERLAP = 0.32;
-/** Time for one column at the mean speed, and the gap between two rows. */
-export const BEAT = 0.34, LAG = 0.24;
-// The part of the feed that speeds up, and the part that slows down.
-const UP = 0.2, DOWN = 0.36, MEAN = 1 - (UP + DOWN) / 2;
-// The belt surges between the columns and eases over each one.
-const SURGE = 0.66;
+const soft = (v: number) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+// The part of a beat that moves; the rest holds.
+const MOVE = 0.8;
 
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const soft = (v: number) => v * v * (3 - 2 * v);
-// The integral of soft() from 0 to v.
-const area = (v: number) => v ** 3 - v ** 4 / 2;
-
-// The belt stretches from reel size to grid size around the exit.
-const A = -0.5, B = 1;
-/** The reel's toy spacing over the grid's. */
-const squeeze = (l: Line) => (2 * Math.PI * l.r) / l.n / l.pitch;
-
-/** Path length from the exit, in columns, for a toy u columns past it. */
-export function along(u: number, k: number): number {
-  const part = (v: number) => k * (Math.min(v, B) - A) + (1 - k) * (B - A) * area(clamp((v - A) / (B - A))) + Math.max(0, v - B);
-  return part(u) - part(0);
-}
-
-/** The exit's distance past the last column, so each toy lands clear of the reel. */
-export const clear = (l: Line) => along(B, squeeze(l)) * l.pitch;
-
-/** The belt paid out when the first toy stands on the first column. */
-export const full = (l: Line) => (l.cx - l.x0) / l.pitch - along(B, squeeze(l)) + B;
-
-/** How long the feed takes, and when the row stands still. */
-export const span = (l: Line) => (full(l) + 0.5) * BEAT / MEAN;
-export const lands = (l: Line) => ROLL - OVERLAP + span(l);
-
-// The belt starts half a column back, so the reel is a closed ring.
-function paid(l: Line, t: number): number {
-  const q = clamp(t / span(l)), end = full(l);
-  const out = clamp((q - 1 + DOWN) / DOWN);
-  const way = (UP * area(clamp(q / UP)) + clamp(q - UP, 0, 1 - UP - DOWN) + DOWN * (out - area(out))) / MEAN;
-  const s = -0.5 + (end + 0.5) * way;
-  return s - (SURGE / (2 * Math.PI)) * Math.sin(2 * Math.PI * (s - end)) * soft(clamp(s + 0.5));
-}
-
-/** The row at t seconds after its reel starts to roll. */
-export function beat(l: Line, t: number): Beat {
-  const q = 1 - clamp(t / ROLL), feed = t - ROLL + OVERLAP, h = 0.008;
-  return {
-    s: paid(l, feed),
-    off: l.roll * q * q,
-    v: (paid(l, feed + h) - paid(l, feed - h)) / (2 * h) * BEAT,
-    slack: soft(clamp(feed / 0.6)) * (1 - soft(clamp((feed / span(l) - 0.35) / 0.6))),
-    phase: feed * 3.4,
-  };
-}
-
-/** A place on the belt: seat 0 is the first toy, and a half seat is between two toys. */
-export function pose(l: Line, seat: number, b: Beat): Pose {
-  const u = b.s - seat, d = along(u, squeeze(l)) * l.pitch;
-  const scale = l.k + (1 - l.k) * soft(clamp((u - A) / (B - A)));
-  if (d < 1e-6) {
-    const a = (b.off - d) / l.r;
-    return { x: l.cx + b.off + l.r * Math.sin(a), y: l.y + l.r - l.r * Math.cos(a), rot: a, scale };
+/** The rows a view holds may be more than the toys fill: the rows still climb to the top. */
+export function plan(count: number, cols: number, view: number, gap: number): Plan {
+  const rows = Math.ceil(count / cols), beats: boolean[] = [];
+  for (let row = 0; row < rows; row++) {
+    beats.push(...Array<boolean>(row ? cols : gap + cols - 1).fill(true));
+    if (row < rows - 1) beats.push(false);
   }
-  // The free belt waves until the pull takes up its slack.
-  const far = soft(clamp(d / (l.pitch * 1.6))), len = l.pitch * 3.1, w = d / len * 2 * Math.PI - b.phase;
-  const amp = l.pitch * 0.075 * b.slack * far;
-  // A toy leans back against the pull.
-  const lean = 0.042 * b.v * soft(clamp(d / l.pitch));
-  // Until the reel stands, the exit is off its top by the last of the roll.
-  const a = b.off / l.r, near = 1 - far;
-  return { x: l.cx + b.off - d + l.r * Math.sin(a) * near, y: l.y + l.r * (1 - Math.cos(a)) * near + amp * Math.sin(w), rot: a * near - amp * Math.cos(w) * 2 * Math.PI / len + lean, scale };
+  beats.push(...Array<boolean>(Math.max(0, view - rows)).fill(false));
+  return { count, cols, gap, beats };
+}
+
+/** The runs and steps made after b beats. */
+export function beat(p: Plan, b: number): Beat {
+  const at = Math.min(p.beats.length, Math.max(0, b)), whole = Math.floor(at);
+  const out = { run: 0, lift: 0 };
+  for (let i = 0; i < whole; i++) out[p.beats[i] ? 'run' : 'lift']++;
+  if (whole < p.beats.length) out[p.beats[whole] ? 'run' : 'lift'] += soft((at - whole) / MOVE);
+  return out;
+}
+
+/** The runs after which a toy's row is full; every toy in the row stops on that run. */
+export const stops = (p: Plan, i: number) => (Math.floor(i / p.cols) + 1) * p.cols - 1 + p.gap;
+
+/** Toy i on the dial, on the string, or in its column. */
+export function pose(p: Plan, w: Place, i: number, b: Beat): Pose {
+  const u = b.run - i, col = i % p.cols, row = Math.floor(i / p.cols);
+  if (u <= 0) {
+    const a = Math.PI * (1 + 2 * u / p.count);
+    return { x: w.cx + w.rad * Math.sin(a), y: w.cy - w.rad * Math.cos(a), scale: w.k };
+  }
+  const v = Math.min(u, p.gap + p.cols - 1 - col), up = Math.max(0, b.lift - row);
+  return {
+    x: v < p.gap ? w.cx + (w.last - w.cx) * v / p.gap : w.last - (v - p.gap) * w.pitch,
+    y: w.cy + w.rad + (w.y - w.cy - w.rad) * soft(v) - up * w.step,
+    scale: w.k + (1 - w.k) * soft(v),
+  };
 }

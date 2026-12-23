@@ -1,16 +1,15 @@
-// Feeder: each reel holds one row of toys, as many as line up in the grid.
-// A reel rolls in from the right and unspools: its ring of ticks becomes the belt along the row.
-// Each toy flashes white at the exit, rides to its place and becomes its icon. The old row leaves ahead of it.
-// The grid, controls and flash are the live menu's own (shared/menu/dial.css).
+// Feeder: the live dial deals one reel of toys in the centre, with its own ring and flash.
+// It moves aside, turns slot by slot, and feeds the toys into the grid from the bottom up.
+// The dial, grid, controls and flash are the live menu's own (shared/menu/dial.css).
 import { reduced } from './calm.js';
 import { UI_FPS } from '../../shared/ui-motion.js';
 import { inkOf } from '../../shared/access.js';
 import { markLetters } from '../../shared/mark.js';
 import { shotIcon } from '../../shared/series/shots.js';
-import { frameClock, type CRTClock } from '../../shared/menu/crt.js';
+import { makeCRT, frameClock, type CRT } from '../../shared/menu/crt.js';
 import { mountIcon } from '../../shared/menu/icons/mount.js';
 import { makePicture, type Picture } from './picture.js';
-import { LAG, beat, clear, lands, pose, type Beat, type Line } from './belt.js';
+import { beat, plan, pose, stops, type Place, type Plan } from './belt.js';
 import { rolls, pageOf, type Roll, type Series, type Side, type Toy } from './shelf.js';
 
 const at = (path: string) => `../${path}`;
@@ -21,31 +20,31 @@ const json = async <T>(path: string): Promise<T> => {
   return await res.json() as T;
 };
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const app = $('app'), sides = $('sides'), strip = $('series'), grid = $('grid'), stage = $('stage'), run = $('run'), was = $('was'), belt = $<HTMLCanvasElement>('belt');
+const app = $('app'), sides = $('sides'), strip = $('series'), grid = $('grid'), stage = $('stage'), run = $('run'), was = $('was'), dial = $('dial');
 const title = $('title'), motto = $('motto'), open = $<HTMLAnchorElement>('open');
 
 // The pointer rests this long on a toy before its picture runs in, in ms.
 const REST = 90;
-// Seconds: a landed toy to the next one, and the belt's fade.
-const NEXT = 0.085, FADE = 0.7;
-// Seconds: a picture after a feed, a picture at a toy's hover, and its way out.
-const FIRST = 1.9, SWAP = 0.95, OUT = 0.9;
-// Ticks on the belt for one toy.
-const TICKS = 14;
+// Seconds: the live dial's gap between two slots as it deals; the first deal of a visit runs slower.
+const DEAL = 0.052, BOOT = 0.11;
+// Seconds: the live flash, the full dial's rest, and its move aside.
+const FLASH = 0.54, HOLD = 0.45, ASIDE = 0.7;
+// Seconds: one beat of the feed, and the whole feed's limit.
+const BEAT = 0.3, FEED = 6;
+// Seconds: the old toys' way out, a picture after a feed, and a picture at a toy's hover.
+const OUT = 0.45, FIRST = 1.5, SWAP = 0.8;
 
 type Icon = Awaited<ReturnType<typeof mountIcon>>;
 interface Card { id: string; el: HTMLElement; ic: HTMLElement; live: Promise<Icon | null> | null; icon: Icon | null }
-interface Fly { el: HTMLElement; card: Card; lit: number; down: boolean }
-interface Old { el: HTMLElement; x: number; y: number }
-interface Reel { line: Line; fly: Fly[]; old: Old[]; t0: number; end: number }
+interface Fly { el: HTMLElement; card: Card; state: '' | 'run' | 'land' }
+interface Spot { cx: number; cy: number; d: number }
+interface Feed { plan: Plan; from: Spot; to: Spot; grid: Omit<Place, 'cx' | 'cy' | 'rad' | 'k'>; ic: number; fly: Fly[]; full: number[]; t0: number; deal: number; beat: number }
 
 let toys: Record<string, Toy>, series: Record<string, Series>, shelf: Record<Side, Roll[]>;
 let stills = new Set<string>(), icons = new Set<string>();
-let side: Side = 'toys', roll: Roll, cards: Card[] = [], reels: Reel[] = [], active = '', time = 0, rest = 0, pace = 1;
-let picture: Picture;
-// The feed draws at the screen's own rate; the trial control sets it to the menu's 30 fps.
-const smooth = frameClock(240), stepped = frameClock(UI_FPS);
-let clock: CRTClock = smooth;
+let side: Side = 'toys', roll: Roll, cards: Card[] = [], feed: Feed | null = null, active = '', time = 0, rest = 0, pace = 1, first = true;
+let picture: Picture, crt: CRT | null = null, tube = document.createElement('i') as HTMLElement;
+const clock = frameClock(UI_FPS);
 
 /* ---------- tabs ---------- */
 
@@ -81,161 +80,138 @@ function build() {
   grid.scrollTop = 0;
 }
 
-/* ---------- the reels ---------- */
+/* ---------- the dial and its feed ---------- */
 
-function load(old: Old[]) {
-  const box = app.getBoundingClientRect(), d = stage.getBoundingClientRect(), view = grid.getBoundingClientRect();
+// The live dial's proportions: toys at 85% of its width, each 15% wide. A fuller dial has smaller toys.
+const RAD = 0.425, SLOT = 0.15;
+
+function load(wait: number) {
+  const box = app.getBoundingClientRect(), d = stage.getBoundingClientRect();
   const spots = cards.filter((c) => c.el.isConnected).map((c) => c.ic.getBoundingClientRect());
-  // The rows are read from the live grid, so a reel always holds one full row.
-  const rows: number[][] = [];
-  spots.forEach((s, i) => {
-    const row = rows[rows.length - 1];
-    if (row && Math.abs(spots[row[0]].top - s.top) < 2) row.push(i); else rows.push([i]);
-  });
-  const seen = rows.filter((row) => spots[row[0]].top < view.bottom - 20);
-  const ic = spots[0].width, cols = rows[0].length;
-  const pitch = cols > 1 ? spots[1].left - spots[0].left : ic * 1.3;
-  const step = rows.length > 1 ? spots[rows[1][0]].top - spots[0].top : ic * 1.5;
-  const r = Math.min(step * 0.36, d.width * 0.2, 104);
-  run.style.setProperty('--ic', `${ic}px`);
+  const ic = spots[0].width, top = spots[0].top;
+  // The columns and rows are read from the live grid, so one reel fills the view.
+  const cols = Math.max(1, spots.filter((s) => Math.abs(s.top - top) < 2).length);
+  const pitch = getComputedStyle(grid).gridTemplateColumns.split(' ').map(parseFloat)[0] + px(grid, 'column-gap');
+  const step = cards[0].el.offsetHeight + px(grid, 'row-gap');
+  const view = Math.max(1, Math.floor((box.bottom - 12 - top - ic) / step) + 1);
+  const count = Math.min(cards.length, cols * view);
+  const last = spots[0].left + ic / 2 + (cols - 1) * pitch - box.left, y = top + ic / 2 + (view - 1) * step - box.top;
+
+  // The dial opens in the centre of the screen, as in the live menu.
+  const size = Math.min(box.height * 0.84, box.width * 0.86, 790), phone = matchMedia('(max-width: 860px)').matches;
+  const from: Spot = { cx: box.width / 2, cy: box.height / 2, d: size };
+  // Then it stands at the right, with its foot on the grid's bottom row.
+  const aside = Math.min(size * (phone ? 0.5 : 0.86), d.width * 0.92);
+  const cx = Math.max(phone ? 0 : d.left - box.left + d.width / 2 - 26, last + pitch);
+  const to: Spot = { cx, cy: y - aside * RAD, d: aside };
+
+  const way = plan(count, cols, view, Math.max(1, Math.round((cx - last) / pitch)));
+  const deal = first ? BOOT : DEAL;
   const cells = document.createDocumentFragment();
-  // Old rows with no new row under them leave with the last one.
-  reels = seen.map((row, i): Reel => {
-    const line: Line = { x0: spots[0].left + ic / 2 - box.left, pitch, y: spots[row[0]].top + ic / 2 - box.top, cx: d.left + d.width / 2 - box.left, r, n: cols, k: Math.min(0.5, (2 * Math.PI * r) / cols / ic * 0.66), roll: 0 };
-    // On a phone the reel stands at the screen's edge, past the last column.
-    line.cx = Math.max(line.cx, line.x0 + (cols - 1) * pitch + clear(line));
-    line.roll = box.width - line.cx + r * 1.5;
-    const fly = row.map((n): Fly => {
-      const el = document.createElement('div');
-      el.className = 'sm-cell';
-      el.innerHTML = flash(cards[n].id);
-      cards[n].el.classList.add('is-wait');
-      cells.append(el);
-      return { el, card: cards[n], lit: -1, down: false };
-    });
-    return { line, fly, old: old.filter((o) => Math.abs(o.y - line.y) < step / 2 || (i === seen.length - 1 && o.y > line.y)), t0: i * LAG, end: lands(line) + (row.length - 1) * NEXT + FADE };
+  const fly = cards.slice(0, count).map((card, i): Fly => {
+    const el = card.ic.cloneNode(true) as HTMLElement;
+    // The deal runs clockwise from the top; the toy at 6 o'clock leaves first.
+    const slot = ((Math.round(count / 2) - i) % count + count) % count;
+    el.style.setProperty('--slot-ink', card.el.style.getPropertyValue('--slot-ink'));
+    el.style.setProperty('--stagger', `${(wait + slot * deal) / pace}s`);
+    el.classList.add('is-intro');
+    cells.append(el);
+    return { el, card, state: '' };
   });
-  was.replaceChildren(...reels.flatMap((reel) => reel.old.map((o) => o.el)));
+  for (const c of cards) c.el.classList.add('is-wait');
+  run.style.setProperty('--ic', `${ic}px`);
   run.replaceChildren(cells);
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  belt.width = Math.round(box.width * dpr);
-  belt.height = Math.round(box.height * dpr);
-  belt.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-// The belt is the dial's ring: a hairline and its ticks. It leaves the reel tick by tick.
-function drawBelt(g: CanvasRenderingContext2D, { line: l, fly }: Reel, b: Beat, t: number) {
-  const gone = Math.max(0, t - lands(l)), n = fly.length;
-  const far = pose(l, -0.5, b), rail = new Path2D(), ticks = new Path2D();
-  rail.moveTo(far.x, far.y);
-  for (let i = 0; i <= n * TICKS; i++) {
-    const p = pose(l, i / TICKS - 0.5, b), long = i % TICKS === 0 ? 7 : 3.5, sin = Math.sin(p.rot), cos = Math.cos(p.rot);
-    rail.lineTo(p.x, p.y);
-    ticks.moveTo(p.x + sin * long, p.y - cos * long);
-    ticks.lineTo(p.x - sin * long, p.y + cos * long);
-  }
-  g.globalAlpha = Math.max(0, 1 - gone / FADE);
-  g.strokeStyle = 'oklch(0.5 0.016 275 / 0.8)';
-  g.stroke(rail);
-  g.strokeStyle = 'oklch(0.74 0.016 275 / 0.85)';
-  g.stroke(ticks);
-  // The hub turns with the belt and runs on when the reel is empty.
-  const x = l.cx + b.off, y = l.y + l.r, turn = -(b.s * 2 * Math.PI) / l.n + b.off / l.r;
-  const hub = new Path2D();
-  for (let i = 0; i < 12; i++) {
-    const a = turn + i * Math.PI / 6, r0 = l.r * (i % 3 ? 0.27 : 0.2);
-    hub.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
-    hub.lineTo(x + Math.cos(a) * l.r * 0.33, y + Math.sin(a) * l.r * 0.33);
-  }
-  // The hub goes when the last toy has left the reel.
-  g.globalAlpha = Math.min(1, Math.max(0, 1 - (b.s - l.n) / 1.2));
-  g.stroke(hub);
-}
-
-function place(reel: Reel, t: number) {
-  const { line: l, fly, old } = reel, b = beat(l, t), half = fly[0].card.ic.offsetWidth / 2, end = lands(l);
-  fly.forEach((f, seat) => {
-    if (f.down) return;
-    const p = pose(l, seat, b);
-    if (f.lit < 0 && b.s >= seat) { f.lit = t; f.el.classList.add('is-lit'); }
-    // The flash box springs open at the exit.
-    const since = t - f.lit, pop = f.lit < 0 ? 1 : 1 + 0.2 * Math.exp(-6 * since) * Math.cos(11 * since);
-    f.el.style.transform = `translate(${(p.x - half).toFixed(2)}px, ${(p.y - half).toFixed(2)}px) rotate(${p.rot.toFixed(4)}rad) scale(${(p.scale * pop).toFixed(4)})`;
-    if (t >= end + seat * NEXT) land(f);
+  // The beat after which each row is full.
+  const full = Array.from({ length: Math.ceil(count / cols) }, (_, row) => {
+    for (let b = 0, runs = 0; ; b++) if (way.beats[b] && ++runs === stops(way, row * cols)) return b + 1;
   });
-  // The first toy pushes the old row out to the left.
-  const lead = pose(l, 0, b), last = Math.max(...old.map((o) => o.x)), push = Math.max(0, last + l.pitch - lead.x);
-  for (const o of old) {
-    const x = o.x - push;
-    o.el.style.transform = `translateX(${-push.toFixed(2)}px) rotate(${push ? (0.03 * b.v).toFixed(4) : 0}rad)`;
-    o.el.style.opacity = String(Math.min(1, Math.max(0, (x - l.x0 + l.pitch * 0.9) / (l.pitch * 0.6))));
-  }
+  feed = { plan: way, from, to, grid: { last, pitch, y, step }, ic, fly, full, t0: wait, deal, beat: Math.min(BEAT, FEED / way.beats.length) };
+  first = false;
+  dial.classList.remove('is-ring-in', 'is-feed');
+  dial.style.setProperty('--left', '1');
+  crt?.setStandby(true, true);
+  crt?.setSleeping(false);
 }
 
-// The square is on its card and plays on as the dial's own deal: white, ink, icon.
-function land(f: Fly) {
-  f.down = true;
-  f.el.remove();
-  f.card.ic.classList.add('is-intro');
-  f.card.el.classList.remove('is-wait');
-  f.card.el.classList.add('is-new');
+function draw(f: Feed, t: number): boolean {
+  const { plan: p, fly, full } = f;
+  const dealt = (p.count - 1) * f.deal + FLASH + HOLD, start = dealt + ASIDE, b = (t - start) / f.beat;
+  const q = Math.min(1, Math.max(0, (t - dealt) / ASIDE)), go = q * q * (3 - 2 * q);
+  const cx = f.from.cx + (f.to.cx - f.from.cx) * go, cy = f.from.cy + (f.to.cy - f.from.cy) * go, d = f.from.d + (f.to.d - f.from.d) * go;
+  const now = beat(p, b), runs = p.beats.filter(Boolean).length, left = Math.min(1, Math.max(0, (runs - now.run) / 3));
+
+  // The ring plays the live dial's entrance, then turns with the feed and fades as the dial runs empty.
+  if (t >= 0) dial.classList.add(t < 1.25 ? 'is-ring-in' : 'is-feed');
+  dial.style.cssText = `width: ${d}px; left: ${cx - d / 2}px; top: ${cy - d / 2}px; --turn: ${(now.run * 360 / p.count).toFixed(2)}deg; --left: ${left.toFixed(2)};`;
+  crt?.setSpot(cx, cy, d * 0.6);
+  tube.style.opacity = String(Math.min(1, Math.max(0, t / 0.3)) * left);
+
+  const place: Place = { ...f.grid, cx, cy, rad: d * RAD, k: d * Math.min(SLOT, 2 * Math.PI * RAD / p.count * 0.92) / f.ic };
+  fly.forEach((o, i) => {
+    const at = pose(p, place, i, now), col = i % p.cols;
+    if (!o.state && b > 0 && now.run > i) { o.state = 'run'; o.el.classList.replace('is-intro', 'is-run'); }
+    if (o.state === 'run' && t >= start + full[Math.floor(i / p.cols)] * f.beat + col * DEAL) {
+      o.state = 'land';
+      // The flash plays on from its white square.
+      o.el.style.setProperty('--stagger', `${-0.076 / pace}s`);
+      o.el.classList.replace('is-run', 'is-intro');
+    }
+    o.el.style.transform = `translate(${(at.x - f.ic / 2).toFixed(1)}px, ${(at.y - f.ic / 2).toFixed(1)}px) scale(${at.scale.toFixed(3)})`;
+  });
+  // The picture comes as the dial goes.
+  if (!active && runs - now.run < 1.5) select(cards[0], FIRST);
+  return t < start + Math.max(p.beats.length, full[full.length - 1]) * f.beat + p.cols * DEAL + FLASH;
 }
 
-function feed(_: number, dt: number): boolean {
+function tick(_: number, dt: number): boolean {
   time += dt * pace;
-  const g = belt.getContext('2d')!;
-  g.clearRect(0, 0, belt.width, belt.height);
-  g.lineWidth = 1;
-  for (const reel of reels) {
-    const t = Math.max(0, time - reel.t0);
-    place(reel, t);
-    if (t < reel.end) drawBelt(g, reel, beat(reel.line, t), t);
-  }
-  const last = reels[reels.length - 1];
-  // The picture starts as the last row slows down.
-  if (!active && time > last.t0 + lands(last.line) - 0.75) select(cards[0], FIRST);
-  if (time < last.t0 + last.end) return true;
-  done();
+  if (was.firstChild && time > OUT) was.replaceChildren();
+  if (feed && draw(feed, time - feed.t0)) return true;
+  if (feed) done();
   return false;
 }
 
 function halt() {
-  smooth.remove(feed);
-  stepped.remove(feed);
-  reels = [];
+  clock.remove(tick);
+  feed = null;
   was.replaceChildren();
   run.replaceChildren();
-  belt.width = belt.width;
+  dial.classList.remove('is-ring-in', 'is-feed');
+  tube.style.opacity = '0';
+  crt?.setSleeping(true);
 }
 
 function done() {
+  const fed = feed;
   halt();
-  for (const c of cards) c.el.classList.remove('is-wait');
+  cards.forEach((c, i) => {
+    c.el.classList.remove('is-wait');
+    // The names open from the bottom row up.
+    if (fed && i < fed.plan.count) { c.el.style.setProperty('--late', `${(fed.full.length - 1 - Math.floor(i / fed.plan.cols)) * 0.1 + (i % fed.plan.cols) * 0.03}s`); c.el.classList.add('is-new'); }
+  });
   grid.append(...cards.filter((c) => !c.el.isConnected).map((c) => c.el));
   if (!active && cards.length) select(cards[0], FIRST);
 }
 
 // Any input during the feed lands the whole grid at once.
-const skip = () => { if (reels.length) done(); };
+const skip = () => { if (feed) done(); };
 
-// The toys on view stay as they are until the new row reaches them.
-function lift(): Old[] {
+// The toys on view flash white and go, from the bottom row up.
+function lift(): HTMLElement[] {
   const box = app.getBoundingClientRect();
   const seen = cards.filter((c) => c.el.isConnected && !c.el.classList.contains('is-wait'))
-    .map((c) => ({ c, at: c.el.getBoundingClientRect(), ic: c.ic.getBoundingClientRect() }))
+    .map((c) => ({ c, at: c.el.getBoundingClientRect() }))
     .filter(({ at }) => at.bottom > box.top && at.top < box.bottom);
-  return seen.map(({ c, at, ic }) => {
+  return seen.map(({ c, at }) => {
     c.icon?.leave();
-    c.el.className = 'sm-card is-old';
+    c.el.className = 'sm-card is-out';
     c.ic.classList.remove('is-intro');
-    c.el.style.cssText += `position: absolute; left: ${at.left - box.left}px; top: ${at.top - box.top}px; width: ${at.width}px;`;
-    return { el: c.el, x: ic.left + ic.width / 2 - box.left, y: ic.top + ic.height / 2 - box.top };
+    c.el.style.cssText += `position: absolute; left: ${at.left - box.left}px; top: ${at.top - box.top}px; width: ${at.width}px; --late: ${((box.bottom - at.bottom) / box.height * 0.22 / pace).toFixed(3)}s;`;
+    return c.el;
   });
 }
 
 function show(next: Roll, still = false) {
-  // A feed that is cut short lands first, so the next belt has a row to push.
-  if (reels.length) { halt(); for (const c of cards) c.el.classList.remove('is-wait'); }
   const old = still || reduced() ? [] : lift();
   halt();
   roll = next;
@@ -248,10 +224,11 @@ function show(next: Roll, still = false) {
   try { history.replaceState(null, '', `#${side}/${roll.key}`); } catch { /* The page works without it. */ }
   if (still || reduced()) { done(); return; }
   picture.clear(OUT);
-  load(old);
+  was.replaceChildren(...old);
   time = 0;
-  feed(0, 0);
-  clock.add(feed);
+  load(old.length ? OUT : 0);
+  tick(0, 0);
+  clock.add(tick);
 }
 
 /* ---------- the readout ---------- */
@@ -316,18 +293,18 @@ const within = (c: Card, to: EventTarget | null) => c.el.contains(to as Node | n
 let tapped = '';
 grid.addEventListener('pointerover', (e) => {
   const c = cardOf(e);
-  if (!c || reels.length || e.pointerType === 'touch' || within(c, e.relatedTarget)) return;
+  if (!c || feed || e.pointerType === 'touch' || within(c, e.relatedTarget)) return;
   clearTimeout(rest);
   rest = window.setTimeout(() => { select(c); enliven(c); }, REST);
 });
 grid.addEventListener('pointermove', (e) => { const c = cardOf(e); c?.icon?.move(c.icon.local(e)); }, { passive: true });
 grid.addEventListener('pointerout', (e) => { const c = cardOf(e); if (c && !within(c, e.relatedTarget)) { clearTimeout(rest); c.icon?.leave(); } });
-grid.addEventListener('focusin', (e) => { const c = cardOf(e); if (c && !reels.length) { select(c); enliven(c); } });
+grid.addEventListener('focusin', (e) => { const c = cardOf(e); if (c && !feed) { select(c); enliven(c); } });
 grid.addEventListener('focusout', (e) => cardOf(e)?.icon?.leave());
 grid.addEventListener('pointerdown', (e) => { tapped = e.pointerType === 'touch' ? active : ''; });
 grid.addEventListener('wheel', skip, { passive: true });
 grid.addEventListener('click', (e) => {
-  if (reels.length) { e.preventDefault(); skip(); return; }
+  if (feed) { e.preventDefault(); skip(); return; }
   const c = cardOf(e);
   if (!c) return;
   // The first tap shows a toy; the second opens it.
@@ -352,16 +329,15 @@ $('trial').addEventListener('click', (e) => {
     app.style.setProperty('--slow', String(1 / pace));
     for (const o of b.parentElement!.querySelectorAll<HTMLElement>('[data-pace]')) o.setAttribute('aria-pressed', String(o === b));
   }
-  if (b.dataset.do === 'fps') { clock = clock === smooth ? stepped : smooth; b.setAttribute('aria-pressed', String(clock === stepped)); }
   show(roll);
 });
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (reels.length && [' ', 'Escape', 'Enter'].includes(e.key)) { e.preventDefault(); skip(); return; }
+  if (feed && [' ', 'Escape', 'Enter'].includes(e.key)) { e.preventDefault(); skip(); return; }
   if (document.activeElement?.closest('button')) return;
   const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
   const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
-  if (!by || reels.length) return;
+  if (!by || feed) return;
   const here = cards.findIndex((c) => within(c, document.activeElement)), to = cards[here < 0 ? 0 : here + by];
   if (!to) return;
   e.preventDefault();
@@ -376,7 +352,10 @@ async function boot() {
   [toys, series, stills, icons] = await Promise.all([json<Record<string, Toy>>('toys.json'), json<Record<string, Series>>('series.json'),
     set('shared/stills/index.json'), set('shared/menu/icons/static/index.json')]);
   shelf = rolls(toys, series);
-  picture = await makePicture($<HTMLCanvasElement>('pic'), () => clock, () => pace);
+  picture = await makePicture($<HTMLCanvasElement>('pic'), clock, () => pace);
+  // The dial's tube shows its standby grain, as in the live menu.
+  crt = await makeCRT(app, clock, { notch: false }).catch(() => null);
+  tube = app.querySelector<HTMLElement>('.sm-crt') ?? tube;
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
   const [, s, k] = location.hash.match(/^#(toys|vistas)\/(\w+)$/) ?? [];
   if (s) side = s as Side;

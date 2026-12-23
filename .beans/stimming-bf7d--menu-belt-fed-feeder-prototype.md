@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-23T20:50:13Z
-updated_at: 2026-12-23T22:37:29Z
+updated_at: 2026-12-23T22:56:08Z
 ---
 
 Tom, 2026-12-23: "I'd like to rework the dial more as a feeder animation (think belt fed) that pops in rolls and then dumps from the right side of the screen, leftward the string of toys for this selection -- they then animate into a grid -- the previews happen on right side of screen as the dial fades out". Also: "the dial as a UI element itself is not working for me right now".
@@ -39,7 +39,14 @@ Tom on the third version, 2026-12-23: he asked for a slow animation; "this does 
 - [x] The first toy of a new row pushes the old row out at the left
 - [x] The picture arrives as dots that grow: white, colour, picture (WebGL2, no draw at rest)
 - [x] Trial controls: Replay, Slower, Slow, Fast, 30 fps
-- [ ] Tom rules on the feed's frame rate: the screen's own rate here, against the 30 fps rule for UI motion
+
+Tom on the fourth version, 2026-12-23: not Signal Stim at all; "central dial like we had -- same entry effects -- and it feeds into the grid from the bottom up".
+
+- [x] The live dial opens in the centre: same size, slots, ring, standby grain and flash deal (`shared/menu/dial.css`, `shared/menu/crt.ts`)
+- [x] It moves aside, turns one slot per beat, and its toys leave at 6 o'clock as white flash squares
+- [x] Each row fills along the bottom, stops the dial for one beat, and steps up
+- [x] The toys stay upright, and all motion runs at 30 fps
+- [x] The ring fades as the dial runs empty, and the picture comes in at the right
 - [ ] Tom judges the idea
 - [ ] Tom rules on which toys count as vistas
 

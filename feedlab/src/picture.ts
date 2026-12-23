@@ -53,7 +53,7 @@ const CELL = 8;
 
 export type Picture = Awaited<ReturnType<typeof makePicture>>;
 
-export async function makePicture(canvas: HTMLCanvasElement, clock: () => CRTClock, pace: () => number) {
+export async function makePicture(canvas: HTMLCanvasElement, clock: CRTClock, pace: () => number) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })!;
   const prog = program(gl, TRI_VS, FS);
   await linked(gl, { prog });
@@ -114,7 +114,7 @@ export async function makePicture(canvas: HTMLCanvasElement, clock: () => CRTClo
     way = dir;
     long = secs || 1;
     t = secs ? 0 : 1;
-    if (secs) clock().add(step); else draw();
+    if (secs) clock.add(step); else draw();
   }
 
   function size() {
