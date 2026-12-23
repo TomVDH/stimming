@@ -131,6 +131,6 @@ Export all, in More, writes `project`, `date` and `toys:`, one full record per s
 | Panel | Reads | Writes |
 |---|---|---|
 | Icon | `icons/sheet.html` (GALLERY), `icons/rounds.json`, `icons/picks.json`, `icons/history/menu.json`, `icons/index.html`, the menu | `stimming.icons.marks`, `stimming.icons.cuts`: the sheet's keys |
-| Feedback | All of inventorylab, ported: the toy, its stack, its logos, the full schema-3 form, runtime Signal control capture, the overview; `docs/inventory/*.json` (dev server), `series.json`, the menu | `stimming.inventory.<id>` drafts; Save toy JSON writes `docs/inventory/<id>.json` and rebuilds `docs/inventory.json` on `npm run dev` |
+| Feedback | All of inventorylab, ported: the toy, its stack, its logos, the full schema-3 form, runtime Signal control capture, the overview; `docs/inventory/*.json` (dev server), `series.json`, the menu | `stimming.inventory.<id>` drafts; Save toy JSON writes `docs/inventory/<id>.json` and rebuilds `docs/inventory.json` on `npm run dev`; Save annex.json, in the Annex editor, writes `<id>/annex.json` only |
 | Intro | `shared/intro.js`, `toys.json`, `access-data.js` | The inventory record's `intro` area; `stimming.desk.intro.<id>` for the look it was judged in |
 | Share | `share-card.js`: `toys.json`, the emblem, the still, the menu wordmark, `access-data.js` | Nothing |

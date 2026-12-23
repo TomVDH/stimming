@@ -69,6 +69,9 @@ export function countAnnexWords(blocks) {
   return total;
 }
 
+/** The fields buildAnnexJson decides; every other field passes through. */
+const BUILT_KEYS = ['body', 'markdown', 'idea', 'how', 'columns', 'pairings', 'pairing', 'tech', 'credits', 'notes'];
+
 /**
  * Builds a clean annex.json payload from Markdown, overrides, and existing fields.
  * @param {any} existing
@@ -95,5 +98,8 @@ export function buildAnnexJson(existing, markdown, overrides = {}) {
   if (Array.isArray(existing?.credits) && existing.credits.length) out.credits = structuredClone(existing.credits);
   const notes = overrides?.notes !== undefined ? overrides.notes : existing?.notes;
   if (Array.isArray(notes) && notes.length) out.notes = structuredClone(notes);
+  for (const [key, value] of Object.entries(existing ?? {})) {
+    if (!BUILT_KEYS.includes(key)) out[key] = structuredClone(value);
+  }
   return out;
 }

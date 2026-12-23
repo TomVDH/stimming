@@ -4,6 +4,10 @@ Tom's verdict on each toy, in one fixed format. The master improvement plan read
 Capture: Feedback Lab (`accesslab/`). Records: `docs/inventory/<id>.json`. Collate: `node tools/inventory.mjs` writes `docs/inventory.json`. Apply data edits: `node tools/apply-inventory.mjs [--dry] [paths...]` populates `toys.json` and `<id>/annex.json` from saved records, or from YAML: one toy's `<id>.yaml` (diff style), or the desk's one Export all bundle (`<project>-inventory.yaml`, full records under `toys:`).
 `docs/toys/<id>.md` says how a toy works. This record says what Tom thinks of it.
 
+Annex copy has a one-step path: **Save annex.json** in the desk's Annex editor sends `PUT /__annex/<id>` to `npm run dev`, and `tools/annex-save.mjs` writes `<id>/annex.json`.
+It writes the body, the columns and changed songs. All other fields stay. It applies no other edit from the record, and it does not commit.
+It refuses an unknown id, a toy with no page, and a file that changed after the desk read it.
+
 ## Blog bundle
 
 The desk's **Blog bundle** button writes `<id>.blog.json`: the full record above, made self-contained so a model can write the toy's blog entry from this one file (stimming-cs3k). Two additions over the review record:
@@ -70,7 +74,7 @@ Everything else is the schema-3 record: identity and copy (`snapshot`, `meta`), 
 | `triage` | `priority` (`now`, `next`, `later`, `never`), `effort` (`S`, `M`, `L`, `XL`), `risk` (`low`, `mid`, `high`), `heavy` (true when the toy needs a big GPU: intensive or poorly optimized), free `tags`. |
 | `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy` (old records only: the Classic builds are gone). `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |
 | `controls` | `observed` records the current interface and How to play panel. `edits` holds requested replacements (`panel.helpQuip` and `panel.nudge` also populate `toys.json`). |
-| `annex` | `null` when unchanged, or `{ markdown, body, columns, pairings }`. Populates `<id>/annex.json` via `buildAnnexJson` while preserving existing `tech`, `credits`, and `notes`. |
+| `annex` | `null` when unchanged, or `{ markdown, body, columns, pairings }`. Populates `<id>/annex.json` via `buildAnnexJson` while preserving every field the editor does not own (`tech`, `credits`, `notes`, `dummy`). Back to `null` after Save annex.json. |
 | `findings` | Bugs and gaffes. One row each. `area` can also be `meta`. |
 | `expansions` | Ideas that add to the toy. One row each. |
 | `shelfMove` | `none`, `to-main`, `to-lab` or `to-slate`. A wish only; Tom moves toys. |
