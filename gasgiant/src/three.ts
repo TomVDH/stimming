@@ -2,6 +2,8 @@ import type { NodeBuilder, RenderTarget, Texture, WebGPURenderer } from 'three/w
 import { createWetGlassSim } from '../../shared/wetglass-sim.js';
 import { makeWetGlassTSL } from '../../shared/wetglass-tsl.js';
 import { makeToyFilm } from '../../shared/film-tsl.js';
+import { makeBand, makeProbeCam } from '../../shared/probecam-tsl.js';
+import type { BandNumbers, ProbeNumbers } from '../../shared/probecam.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -187,8 +189,36 @@ export async function openThree(canvas: HTMLCanvasElement) {
     renderer.setRenderTarget(wet);
     composite.render(renderer);
   }
+  // Briefing stills: one probe camera and one band serve every image.
+  let probe: ReturnType<typeof makeProbeCam> | undefined;
+  let band: ReturnType<typeof makeBand> | undefined;
+  let bandQuad: ReturnType<typeof quad> | undefined;
+  const bandIn = T.texture(new GPU.Texture());
+  const stills: RenderTarget[] = [];
+  function still(slot: number, scene: Texture, look: ProbeNumbers, filter: BandNumbers, n: number) {
+    probe ??= makeProbeCam(T, GPU, renderer);
+    if (!band || !bandQuad) {
+      band = makeBand(T, GPU);
+      bandQuad = quad(T.vec4(band.node(bandIn.rgb), 1));
+    }
+    // An 8-bit target reads back as display colour.
+    const out = stills[slot] ??= new GPU.RenderTarget(n, n, { depthBuffer: false });
+    targets.add(out);
+    bandIn.value = scene;
+    band.set(filter);
+    probe.set(look);
+    probe.setSize(n, n);
+    renderer.setRenderTarget(probe.input as RenderTarget);
+    bandQuad.render(renderer);
+    // The camera draws to the screen first. The dive's own frame covers it.
+    probe.render(performance.now() / 1000, true);
+    renderer.setRenderTarget(out);
+    probe.present();
+    renderer.setRenderTarget(null);
+    return renderer.readRenderTargetPixelsAsync(out, 0, 0, n, n) as Promise<Uint8Array>;
+  }
   return {
-    device: backend.device, target, draw, pane, wet, shaders, film,
+    device: backend.device, target, draw, pane, wet, shaders, film, still,
     finish(values: Values, uScene: Texture, motion?: FilmCamera) {
       if (!motion) return draw('fin', null, values, { uScene });
       camera.matrixWorld.fromArray(motion.world);

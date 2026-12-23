@@ -9,7 +9,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 |---|---|
 | `main.ts` | Page selection for the dive and `sound.html` |
 | `dive.ts` | Bar, capsule and eye, gestures, frame loop and ladder |
-| `brief.ts` | The Scryer briefing panel at Orbit |
+| `brief.ts` | The Scryer briefing at Orbit: text and plate views |
 | `gpu.ts`, `three.ts` | Three.js WebGPU frame graph, materials, targets and simulated pane |
 | `port.ts` | Pane projection and WebGL2 fallback |
 | `soundlab.ts` | Standalone mixer and audio preview |

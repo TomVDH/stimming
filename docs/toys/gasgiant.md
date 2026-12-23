@@ -27,7 +27,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 ## Direction
 
-- The Scryer briefing (Tom, 2026-12-22): a flat panel at the top left of the Orbit view gives the premise. Four pods, Scryer 1 to 4, each carry one operator down to find a substance. The descent is the operator's sentence; no pod returns. This pod is Scryer 4. The panel shows after the intro, goes on the first Sink or Depth move, and returns on Reset. A press passes through it. Type: Iosevka Term Slab 800 caps for heads, Iosevka Term Slab 400 for labels, B612 400 for the two sentences (`shared/type.css` roles).
+- The Scryer briefing (Tom, 2026-12-22: "diagetic -- evil sombre -- villeneuvian"): the pod's own display shows over the Orbit view, with no box. Top left: `Descent order 4 / 4`, `Scryer 4`, four marks I to IV with IV lit in dull red, then four lines: the sentence is descent; find the substance; speak until the signal dies; no return is provided. Top right: two monochrome plates of the planet, drawn once on WebGPU through `shared/probecam` (plate 1: the disc and rings, Voyager ISS, Clear; plate 2: the great storm, Cassini ISS, Methane 619 nm). WebGL2 shows the text only. Dev › Briefing images picks each plate's camera and filter. The display fades in after the intro, goes on the first Sink or Depth move, and returns on Reset. A press passes through it. Type: Iosevka Term Slab 400, caps, 10 px at 0.34em tracking; the name at 22 to 34 px, 0.42em.
 - The approach starts on the night side with the full rings in frame. The spark marks a stationary probe 260 km above the storm, just inside the sunlit edge. The camera closes on the crest over 2.1 s, then banks towards the black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. The cut runs at a fixed speed, then the descent continues.
 - A single band of haze softens both sides of the sunlit edge. Its gold fades into teal as the camera approaches. From 9,600 to 420 km above the planet, the cloud march and bloom replace the atlas over about 1.46 s. The eye resolves before the distant bands. Both views use the same rolls, sunward slopes, cloud palette and forward scattering near the storm. The first frame under the title warms those passes.
 - The shell has a satin ceramic skin, a carbon shield, a recessed radiator and metal edges. GGX shading uses sunlight through the rings, reflected clouds and ice. The shared Flare lights the unresolved probe. Dev > Flare sets size, veil, streak and ghosts.
@@ -165,7 +165,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `index.html` | Page skeleton |
 | `src/main.ts` | Starts the dive or sound lab |
 | `src/dive.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
-| `src/brief.ts` | The Scryer briefing panel at Orbit |
+| `src/brief.ts` | The Scryer briefing at Orbit: its text, its two plate views |
 | `sound.html`, `src/soundlab.ts` | Standalone sound lab |
 | `src/gpu.ts` | Three.js frame order, texture bakes, distant cloud maps and layer changes |
 | `src/three.ts` | Three WebGPURenderer, shader nodes, render targets and the shared TSL wet pane |

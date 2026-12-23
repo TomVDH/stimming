@@ -2,6 +2,7 @@
 // Three.js WebGPU frame graph. The WebGL2 fallback shares the shader sources.
 import type { RenderTarget, Texture } from 'three/webgpu';
 import type { FilmCamera } from '../../shared/film-gl.js';
+import type { BandNumbers, ProbeNumbers } from '../../shared/probecam.js';
 import { visibleDeadline } from '../../shared/backend.js';
 import { CARD_H, CARD_W, CARD_NF, CARD_NV, CARD_OD, WALL_W, WALL_H, WALL_N } from '../twisters.js';
 import { lightTable, LUT_N } from './world.js';
@@ -69,6 +70,7 @@ class DiveGPU {
   private cubes: RenderTarget[] = [];
   private dummy: RenderTarget[] = [];
   private map!: RenderTarget;
+  private stillMid?: RenderTarget;
   private w = 1;
   private h = 1;
   constructor(private host: Three) {
@@ -159,6 +161,15 @@ class DiveGPU {
   private far(active: boolean) {
     const [front, back] = active ? this.cubes : this.dummy;
     return { ...this.images, uFar: front.texture, uFarD: front.textures[1], uFarO: back.texture, uFarDO: back.textures[1] };
+  }
+  // A briefing still: the globe from a fixed camera, as one probe camera sends it.
+  // Call it before render() in the same task: it draws over the scene target.
+  still(slot: number, view: Values, final: Values, look: ProbeNumbers, band: BandNumbers, n = 512) {
+    const { draw, target } = this.host, t = this.targets;
+    const mid = this.stillMid ??= target(n, n);
+    draw('comp', t.scene, view, { ...this.images, uClouds: t.prev.texture, uCover: t.march.textures[1] });
+    draw('fin', mid, final, { uScene: t.scene.texture });
+    return this.host.still(slot, mid.texture, look, band, n);
   }
   render(f: Frame, n: number, camera?: FilmCamera) {
     const { draw, target } = this.host;
