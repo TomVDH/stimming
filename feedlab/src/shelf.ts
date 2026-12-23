@@ -1,5 +1,5 @@
 // The rolls: which toys stand on which side, by series.
-export interface Toy { name: string; tag: string | null; number: number | null; series: string | null; version: string | null; accent: string | null; archive?: boolean; slate?: boolean }
+export interface Toy { name: string; tag: string | null; number: number | null; series: string | null; version: string | null; accent: string | null; emblem: string | null; archive?: boolean; slate?: boolean }
 export interface Series { name: string; icon: string; color: string }
 export type Side = 'toys' | 'vistas';
 export interface Roll { key: string; name: string; ids: string[]; series: string | null; color: string }

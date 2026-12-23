@@ -8,44 +8,34 @@ const load = async (name) => {
   const { code } = await transform(readFileSync(new URL(`../feedlab/src/${name}.ts`, import.meta.url), 'utf8'), { loader: 'ts' });
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 };
-const { plan, paid, pose } = await load('belt');
+const { along, clear, full, pose, pull } = await load('belt');
 const { rolls } = await load('shelf');
 const read = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
-const grid = { x: 30, y: 14, w: 760, h: 560 }, drum = { x: 1030, y: 280, r: 200 };
-const seats = (p) => p.rows.flatMap((row) => Array.from({ length: row.n }, (_, col) => ({ row, col }))).map((c, seat) => ({ ...c, seat }));
 
-for (const scroll of [false, true]) for (const n of [1, 3, 8, 17, 73]) {
-  const p = plan(n, grid, drum, { ratio: 1, max: 130, min: 44, scroll, quick: false });
-  test(`${n} toys, scroll ${scroll}: every toy lands on its own cell`, () => {
-    const spots = seats(p).map((c) => pose(p, c.row, c.col, c.seat, paid(p, p.total), p.total));
-    assert.equal(spots.length, n);
-    assert.equal(new Set(spots.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`)).size, n);
-    for (const s of spots) {
-      assert.ok(s.landed === 1 && s.scale === 1 && s.rot === 0);
-      assert.ok(s.x - p.w / 2 >= grid.x - 0.01 && s.x + p.w / 2 <= grid.x + grid.w + 0.01);
-      if (!scroll) assert.ok(s.y - p.h / 2 >= grid.y - 0.01 && s.y + p.h / 2 <= grid.y + grid.h + 0.01);
+for (const n of [1, 2, 4, 6, 9]) {
+  const line = { x0: 120, pitch: 210, y: 200, cx: 0, r: 80, n, k: 0.45 };
+  // The tightest exit the page allows.
+  line.cx = line.x0 + (n - 1) * line.pitch + clear(line);
+  test(`a reel of ${n} lands on its ${n} columns`, () => {
+    for (let seat = 0; seat < n; seat++) {
+      const p = pose(line, seat, full(line));
+      assert.ok(Math.abs(p.x - (line.x0 + seat * line.pitch)) < 1e-6);
+      assert.ok(Math.abs(p.y - line.y) < 1e-6 && p.rot === 0 && Math.abs(p.scale - 1) < 1e-9);
     }
   });
-  test(`${n} toys, scroll ${scroll}: a row snaps off with no sideways jump`, () => {
-    for (const c of seats(p)) {
-      const at = c.row.t1 - 1e-6;
-      assert.ok(Math.abs(pose(p, c.row, c.col, c.seat, paid(p, at), at).x - pose(p, c.row, c.col, c.seat, paid(p, c.row.t1), c.row.t1).x) < 0.5);
-    }
-  });
-  test(`${n} toys, scroll ${scroll}: the belt has no break as a toy leaves the drum`, () => {
+  test(`a reel of ${n}: the string has no break at the exit`, () => {
     let last = null;
-    for (let s = 0; s < 30; s += 0.01) {
-      const q = pose(p, p.rows[0], 0, 5, s, 0);
-      if (last) assert.ok(Math.hypot(q.x - last.x, q.y - last.y) < p.w * 0.02);
-      last = q;
+    for (let s = 0; s < full(line); s += 0.005) {
+      const p = pose(line, n - 1, s);
+      if (last) assert.ok(Math.hypot(p.x - last.x, p.y - last.y) < line.pitch * 0.03);
+      last = p;
     }
   });
 }
 
-test('the belt never runs backward', () => {
-  const p = plan(73, grid, drum, { ratio: 1, max: 130, min: 44, scroll: false, quick: false });
-  let last = 0;
-  for (let t = -400; t < p.total + 100; t += 4) { const s = paid(p, t); assert.ok(s >= last - 1e-9); last = s; }
+test('the belt only runs forward', () => {
+  for (let q = 0; q < 1; q += 0.01) assert.ok(pull(q + 0.01) >= pull(q));
+  for (let u = -4; u < 8; u += 0.1) assert.ok(along(u + 0.1, 0.4) > along(u, 0.4));
 });
 
 test('each main-shelf toy is on one side and one series roll', () => {

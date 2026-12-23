@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-23T20:50:13Z
-updated_at: 2026-12-23T20:50:13Z
+updated_at: 2026-12-23T21:15:07Z
 ---
 
 Tom, 2026-12-23: "I'd like to rework the dial more as a feeder animation (think belt fed) that pops in rolls and then dumps from the right side of the screen, leftward the string of toys for this selection -- they then animate into a grid -- the previews happen on right side of screen as the dial fades out". Also: "the dial as a UI element itself is not working for me right now".
@@ -13,9 +13,14 @@ He also splits the shelf: interactive toys, and "the more elaborate visual conce
 
 A throwaway page, `feedlab/`. The live menu, `toys.json`, `series.json` and `shared/` do not change.
 
-- [x] Rolls per series, in two groups: Toys and Vistas
-- [x] A drum pays out its belt leftward; each row snaps off into the grid
-- [x] The preview (the shared CRT) takes the drum's place
+Tom on the first version, 2026-12-23: "not at all in signal stim style whatsoever -- we still have our grids etc and retain them -- our flash effects and highlight squares -- we get the amount of one reel in amount of icons that align up". And: "I dont want you to waste usage on creating films here".
+The second version replaces it. It uses the live menu's parts from `shared/menu/dial.css`: the All Toys grid and cards, the tabs, the deal flash, the white squares, the dial's ring and readout.
+
+- [x] Two groups, Toys and Vistas, with the series as tabs
+- [x] One reel per grid row; a reel holds as many toys as line up in that row
+- [x] The string runs left as white flash squares; each square becomes its icon in place
+- [x] The preview (the shared CRT and the dial's readout) takes the reels' place
+- [x] The page opens in a sandboxed app preview, where `history.replaceState` throws
 - [x] Reduced motion, phone layout, keyboard, skip
 - [ ] Tom judges the idea
 - [ ] Tom rules on which toys count as vistas

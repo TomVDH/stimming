@@ -1,358 +1,326 @@
-// Feeder: a roll drops into the drum, the belt pays out, its rows snap into a grid.
-// The preview takes the drum's place as the last toy leaves.
-import '../../shared/motion.js';
+// Feeder: each reel holds one row of toys, as many as line up in the grid.
+// A reel pops in at the right, its string of flash squares runs left, and each square becomes its icon.
+// The grid, tabs, flash, ring and readout are the live menu's own (shared/menu/dial.css).
+import { reduced } from './calm.js';
+import { UI_FPS } from '../../shared/ui-motion.js';
+import { inkOf } from '../../shared/access.js';
 import { markLetters } from '../../shared/mark.js';
 import { shotIcon } from '../../shared/series/shots.js';
 import { makeCRT, frameClock, type CRT } from '../../shared/menu/crt.js';
 import { mountIcon } from '../../shared/menu/icons/mount.js';
-import { plan, paid, pose, type Plan, type Row } from './belt.js';
+import { clear, full, pose, pull, type Line } from './belt.js';
 import { rolls, pageOf, type Roll, type Series, type Side, type Toy } from './shelf.js';
 
 const at = (path: string) => `../${path}`;
 const page = (id: string) => at(pageOf(id));
-const $ = <T extends Element>(id: string) => document.getElementById(id) as unknown as T;
-const stage = $<HTMLElement>('stage'), belt = $<HTMLUListElement>('belt'), rack = $<HTMLElement>('rack'), sides = $<HTMLElement>('sides');
-const drumArt = $<SVGSVGElement>('drum'), tv = $<HTMLElement>('tv'), cap = $<HTMLElement>('cap');
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const narrow = matchMedia('(max-width: 900px)');
-const POP = 380;
-const MARKS = ['0.72 0.22 328', '0.74 0.16 250', '0.82 0.13 205', '0.84 0.16 150', '0.86 0.16 84', '0.74 0.2 28'].map((c) => `oklch(${c})`);
-
 const json = async <T>(path: string): Promise<T> => {
   const res = await fetch(at(path));
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
   return await res.json() as T;
 };
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const app = $('app'), top = $('top'), tabs = $('tabs'), grid = $('grid'), dial = $('dial'), run = $('run');
+const title = $('title'), motto = $('motto'), serTag = $('ser'), play = $<HTMLAnchorElement>('play');
 
-interface Cell { id: string; li: HTMLLIElement; row: Row; col: number; seat: number; cut: boolean | null; live: Promise<Icon | null> | null; icon: Icon | null }
+// Times in ms: a reel's pop, its run, and the gap to the next reel.
+const POP = 230, RUN = 430, GAP = 150;
+const IDLE = 15000;
+
 type Icon = Awaited<ReturnType<typeof mountIcon>>;
+interface Card { id: string; el: HTMLElement; ic: HTMLElement; live: Promise<Icon | null> | null; icon: Icon | null }
+interface Reel { line: Line; cards: Card[]; fly: HTMLElement[]; ring: HTMLElement; t0: number; stage: 0 | 1 | 2 }
 
 let toys: Record<string, Toy>, series: Record<string, Series>, shelf: Record<Side, Roll[]>;
 let stills = new Set<string>(), loops = new Set<string>(), icons = new Set<string>();
-let side: Side = 'toys', roll: Roll, now: Plan, cells: Cell[] = [];
-let raf = 0, start = 0, held = '', crt: CRT | null = null, flat: HTMLImageElement | null = null;
-const seen = new Set<string>();
+let side: Side = 'toys', roll: Roll, cards: Card[] = [], reels: Reel[] = [], active = '', began = 0, nap = 0;
+let crt: CRT | null = null;
+const clock = frameClock(UI_FPS);
 
-/* ---------- the rack ---------- */
+/* ---------- tabs ---------- */
 
-// A roll seen from its side: its belt round a hub.
-function reel(r: Roll): string {
-  const n = Math.min(14, Math.max(5, r.ids.length)), ink = r.series ? [r.color] : MARKS;
-  const bits = Array.from({ length: n }, (_, i) =>
-    `<rect x="45.5" y="3" width="9" height="15" rx="2" fill="${ink[i % ink.length]}" transform="rotate(${(i * 360) / 14} 50 50)"/>`).join('');
-  const hub = r.series ? shotIcon(r.series, series[r.series].icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: r.color })
-    : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-width="6"/></svg>`;
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="none" stroke="oklch(0.36 0.016 275)" stroke-width="1.6"/><g class="belt">${bits}</g></svg><span class="hub">${hub}</span>`;
+const hex = (key: string) => `<span class="sm-hex-chip" aria-hidden="true">${shotIcon(key, series[key].icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: series[key].color })}</span>`;
+
+function drawTabs() {
+  const pick = (attr: string, on: boolean, body: string, cls = '') => `<button type="button" class="w${cls}" ${attr} aria-pressed="${on}">${body}</button>`;
+  tabs.innerHTML = pick('data-side="toys"', side === 'toys', 'Toys') + '<span class="sl">/</span>' + pick('data-side="vistas"', side === 'vistas', 'Vistas') + '<span class="sl sm-div">|</span>'
+    + shelf[side].map((r) => pick(`data-roll="${r.key}"`, r === roll, `${r.series ? hex(r.series) : ''}<span>${r.name}</span>`, r.series ? ' sm-ser-tab' : '')).join('');
+  // The grid starts under the header, on one line of tabs or two.
+  app.style.setProperty('--fd-top', `${top.offsetHeight}px`);
 }
 
-function drawRack() {
-  for (const b of sides.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.side === side));
-  rack.replaceChildren(...shelf[side].map((r) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'roll';
-    b.dataset.key = r.key;
-    b.style.setProperty('--rc', r.color);
-    b.innerHTML = `<span class="reel">${reel(r)}</span><span>${r.name}</span>`;
-    b.onclick = () => pull(r);
-    return b;
-  }));
-  if (calm.matches) return;
-  // The rolls roll in from the right, one after another.
-  [...rack.children].forEach((b, i) => {
-    const far = innerWidth * 0.7, turns = -far / 27, o = { duration: 560, delay: i * 38, easing: 'cubic-bezier(0.16, 0.9, 0.3, 1)', fill: 'backwards' as const };
-    b.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'none' }], o);
-    b.querySelector('.reel')?.animate([{ transform: `rotate(${-turns}rad)` }, { transform: 'none' }], o);
-  });
-}
+/* ---------- the grid ---------- */
 
-/* ---------- the feed ---------- */
+const iconFile = (id: string) => at(icons.has(id) ? `shared/menu/icons/static/${id}.svg` : `shared/favicons/${id}.png`);
 
-function layout(quick: boolean): Plan {
-  const W = stage.clientWidth, small = narrow.matches, film = side === 'vistas', n = roll.ids.length;
-  const pad = parseFloat(getComputedStyle(rack).paddingLeft);
-  if (small) {
-    const r = Math.min(78, W * 0.2), y = r + 34;
-    const p = plan(n, { x: pad, y: y + r + 36, w: W - 2 * pad, h: 0 }, { x: W - pad - r - 18, y, r },
-      { ratio: film ? 0.64 : 1.16, max: film ? 220 : 110, min: film ? 160 : 82, scroll: true, quick });
-    stage.style.height = `${p.rows.reduce((m, q) => Math.max(m, q.y), 0) + p.h / 2 + 28}px`;
-    return p;
-  }
-  stage.style.height = '';
-  const H = stage.clientHeight, foot = 26, headroom = 14;
-  const r = Math.min(W * 0.16, (H - foot - headroom) * 0.4);
-  const cx = W - pad * 0.6 - r - 44, w = cx - r - 60 - pad;
-  const grid = { x: pad, y: headroom, w, h: H - headroom - foot };
-  const base = { max: film ? 270 : 132, min: 44, scroll: false, quick };
-  let p = plan(n, grid, { x: cx, y: H * 0.47, r }, { ...base, ratio: film ? 0.64 : 1.14 });
-  // Small cells drop their names, so they stand square.
-  if (!film && p.w < 88) p = plan(n, grid, { x: cx, y: H * 0.47, r }, { ...base, ratio: 1 });
-  return p;
+// The dial's flash: a white square with the toy's emblem cut out.
+function flash(id: string): string {
+  const emblem = toys[id].emblem;
+  return `<div class="sm-flash" aria-hidden="true"><div class="sm-flash-frame">${emblem ? `<i style="--em: url('${new URL(at(emblem), document.baseURI).href}')"></i>` : `<i class="sm-no-em">${toys[id].name[0]}</i>`}</div></div>`;
 }
 
 function build() {
-  const film = side === 'vistas';
-  belt.classList.toggle('film', film);
-  belt.classList.toggle('small', now.w < (film ? 130 : 80));
-  belt.style.setProperty('--w', `${now.w}px`);
-  belt.style.setProperty('--h', `${now.h}px`);
-  stage.style.setProperty('--c', roll.color);
-  let seat = 0;
-  cells = [];
-  for (const row of now.rows) for (let col = 0; col < row.n; col++) {
-    const id = roll.ids[row.from + col], li = document.createElement('li'), a = document.createElement('a');
-    li.className = 'cell';
-    li.dataset.id = id;
-    a.href = page(id);
-    const still = film && stills.has(id);
-    const src = still ? `shared/stills/${id}.webp` : icons.has(id) ? `shared/menu/icons/static/${id}.svg` : `shared/favicons/${id}.png`;
-    a.innerHTML = `<i class="plate"></i><i class="link"></i><span class="art"><img class="${still ? '' : 'ico'}" src="${at(src)}" alt="" draggable="false"></span><span class="nm">${toys[id].name}</span>`;
-    li.append(a);
-    cells.push({ id, li, row, col, seat: seat++, cut: null, live: null, icon: null });
-  }
-  // The page order is the reading order, not the belt's.
-  belt.replaceChildren(...[...cells].sort((a, b) => a.row.from + a.col - b.row.from - b.col).map((c) => c.li));
+  cards = roll.ids.map((id): Card => {
+    const el = document.createElement('div');
+    el.className = 'sm-card';
+    el.style.setProperty('--slot-ink', inkOf(toys[id].accent ?? ''));
+    el.innerHTML = `<div class="sm-card-ic sm-cell"><div class="sm-live"><a class="toy" href="${page(id)}" aria-label="${toys[id].name}"><span class="obj"><img src="${iconFile(id)}" alt="" draggable="false"></span></a></div>${flash(id)}</div><span class="sm-card-name">${toys[id].name}</span>`;
+    return { id, el, ic: el.firstElementChild as HTMLElement, live: null, icon: null };
+  });
+  grid.replaceChildren(...cards.map((c) => c.el));
+  grid.scrollTop = 0;
 }
 
-function drawDrum() {
-  const { r, x, y } = now.drum, rim = r + (now.h * now.k) / 2 + 9, side2 = rim * 2;
-  Object.assign(drumArt.style, { left: `${x - rim}px`, top: `${y - rim}px`, width: `${side2}px`, height: `${side2}px` });
-  drumArt.setAttribute('viewBox', `${-rim} ${-rim} ${side2} ${side2}`);
-  const teeth = Array.from({ length: 48 }, (_, i) => `<path d="M0 ${-rim + 5}V${-rim}" transform="rotate(${i * 7.5})"/>`).join('');
-  drumArt.innerHTML = `<circle r="${rim}" fill="oklch(0.13 0.012 275)" stroke="oklch(0.4 0.016 275)" stroke-width="1.5"/><g stroke="${roll.color}" stroke-width="2" opacity="0.8">${teeth}</g>
-    <circle r="${r * 0.3}" stroke="oklch(0.4 0.016 275)" stroke-width="1.5"/>`;
-  // The preview is wider than the drum that it replaces.
-  const s = r * (narrow.matches ? 1.12 : 1.2);
-  Object.assign(tv.style, { left: `${x - s}px`, top: `${y - s}px`, width: `${s * 2}px`, height: `${s * 2}px` });
-  crt?.setSpot(s, s, s / 0.98);
-  Object.assign(cap.style, narrow.matches
-    ? { left: getComputedStyle(rack).paddingLeft, top: `${y - r}px`, width: `${x - r - 44}px` }
-    : { left: `${x - r * 1.1}px`, top: `${y + r * 0.36}px`, width: `${r * 2.2}px` });
+/* ---------- the reels ---------- */
+
+function load() {
+  const box = app.getBoundingClientRect(), d = dial.getBoundingClientRect(), view = grid.getBoundingClientRect();
+  const spots = cards.map((c) => c.ic.getBoundingClientRect());
+  // The rows are read from the live grid, so a reel always holds one full row.
+  const rows: number[][] = [];
+  spots.forEach((s, i) => {
+    const row = rows[rows.length - 1];
+    if (row && Math.abs(spots[row[0]].top - s.top) < 2) row.push(i); else rows.push([i]);
+  });
+  const seen = rows.filter((row) => spots[row[0]].top < view.bottom - 20);
+  const ic = spots[0].width, cols = rows[0].length;
+  const pitch = cols > 1 ? spots[1].left - spots[0].left : ic * 1.3;
+  const step = rows.length > 1 ? spots[rows[1][0]].top - spots[0].top : ic * 1.5;
+  const r = Math.min(step * 0.36, d.width * 0.2, 92);
+  run.style.setProperty('--ic', `${ic}px`);
+  const cells = document.createDocumentFragment();
+  reels = seen.map((row, i): Reel => {
+    const line: Line = { x0: spots[0].left + ic / 2 - box.left, pitch, y: spots[row[0]].top + ic / 2 - box.top, cx: d.left + d.width / 2 - box.left, r, n: cols, k: Math.min(0.42, (2 * Math.PI * r) / cols / ic * 0.62) };
+    // On a phone the reel stands at the screen's edge, past the last column.
+    line.cx = Math.max(line.cx, line.x0 + (cols - 1) * pitch + clear(line));
+    const ring = document.createElement('div');
+    ring.className = 'fd-reel sm-dial-wrap';
+    // The dial's ring stands inside its toys: 61% of the wrap, toys at 85%.
+    const w = (r * 2) / 0.85;
+    ring.style.cssText = `width: ${w}px; left: ${line.cx - w / 2}px; top: ${line.y + r - w / 2}px;`;
+    cells.append(ring);
+    const mine = row.map((n) => cards[n]);
+    const fly = mine.map((c, seat) => {
+      const el = document.createElement('div');
+      el.className = 'sm-cell';
+      el.style.visibility = 'hidden';
+      el.style.setProperty('--stagger', `${seat * 22}ms`);
+      el.innerHTML = flash(c.id);
+      c.el.classList.add('is-wait');
+      cells.append(el);
+      return el;
+    });
+    const reel: Reel = { line, cards: mine, fly, ring, t0: i * GAP, stage: 0 };
+    place(reel, 0);
+    return reel;
+  });
+  run.replaceChildren(cells);
 }
 
-const back = (t: number) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
+function place(reel: Reel, s: number) {
+  const half = reel.cards[0].ic.offsetWidth / 2;
+  reel.fly.forEach((el, seat) => {
+    const p = pose(reel.line, seat, s);
+    el.style.transform = `translate(${(p.x - half).toFixed(1)}px, ${(p.y - half).toFixed(1)}px) rotate(${p.rot.toFixed(3)}rad) scale(${p.scale.toFixed(3)})`;
+  });
+}
 
-function draw(t: number) {
-  const s = paid(now, t), n = cells.length;
-  const q = Math.min(1, Math.max(0, (t + POP) / POP)), pop = back(q), spin = (1 - q) ** 2 * -1.6;
-  const { x: cx, y: cy } = now.drum, cos = Math.cos(spin), sin = Math.sin(spin);
-  for (const c of cells) {
-    const p = pose(now, c.row, c.col, c.seat, s, t);
-    let { x, y, rot, scale } = p;
-    if (q < 1) {
-      const dx = (x - cx) * pop, dy = (y - cy) * pop;
-      x = cx + dx * cos - dy * sin;
-      y = cy + dx * sin + dy * cos;
-      rot += spin;
-      scale *= Math.max(0, pop);
+// The square stops on its card and plays on as the dial's own deal: white, ink, icon.
+function settle(reel: Reel) {
+  reel.stage = 2;
+  reel.fly.forEach((el) => el.remove());
+  reel.ring.remove();
+  reel.cards.forEach((c, i) => {
+    c.ic.style.setProperty('--stagger', `${i * 34 - 80}ms`);
+    c.ic.classList.add('is-intro');
+    c.el.classList.remove('is-wait');
+    c.el.classList.add('is-new');
+  });
+}
+
+function feed(now: number): boolean {
+  began ||= now;
+  let busy = false;
+  for (const reel of reels) {
+    const t = now - began - reel.t0;
+    if (reel.stage === 0 && t >= 0) {
+      reel.stage = 1;
+      reel.ring.classList.add('is-ring-in');
+      reel.fly.forEach((el) => { el.style.visibility = ''; el.classList.add('is-pop'); });
     }
-    c.li.style.transform = `translate(${(x - now.w / 2).toFixed(2)}px, ${(y - now.h / 2).toFixed(2)}px) rotate(${rot.toFixed(4)}rad) scale(${scale.toFixed(4)})`;
-    c.li.style.setProperty('--in', p.landed.toFixed(3));
-    const cut = p.cut || c.seat === n - 1;
-    if (cut !== c.cut) { c.cut = cut; c.li.classList.toggle('cut', cut); }
+    if (reel.stage === 1 && t >= POP) {
+      const q = (t - POP) / RUN;
+      if (q >= 1) settle(reel); else place(reel, full(reel.line) * pull(q));
+    }
+    busy ||= reel.stage < 2;
   }
-  // The empty drum fades; the preview warms up behind it.
-  const last = Math.max(1, Math.min(n - 1, paid(now, now.total))), left = Math.max(0, last - s) / last, fade = Math.min(1, left / 0.4);
-  drumArt.style.opacity = String(fade * Math.min(1, q * 2));
-  drumArt.style.transform = `scale(${Math.max(0, pop)}) rotate(${(spin + (s * now.w * now.k) / now.drum.r).toFixed(4)}rad)`;
-  if (left < 0.3 && !held) hold(cells.reduce((a, b) => (a.row.from + a.col < b.row.from + b.col ? a : b)));
+  if (!busy) done();
+  return busy;
 }
 
-function land() {
-  cancelAnimationFrame(raf);
-  raf = 0;
-  stage.classList.remove('feeding');
-  draw(now.total);
+function done() {
+  reels = [];
+  run.replaceChildren();
+  // The preview wakes as the last reel goes.
+  if (!active && cards.length) select(cards[0], false);
 }
 
-function step(time: number) {
-  // The first frame sets the clock, so a slow build skips nothing.
-  if (!start) start = time;
-  const t = time - start - POP;
-  if (t >= now.total) { land(); return; }
-  draw(t);
-  raf = requestAnimationFrame(step);
+// Any input during the feed lands the whole grid at once.
+function skip() {
+  if (!reels.length) return;
+  clock.remove(feed);
+  for (const c of cards) c.el.classList.remove('is-wait');
+  done();
 }
 
-// The old rows run off to the left as the new roll drops in.
-function clear() {
-  if (calm.matches || !cells.length) return;
-  const old = belt.cloneNode(true) as HTMLElement;
-  old.removeAttribute('id');
-  old.setAttribute('aria-hidden', 'true');
-  old.inert = true;
-  stage.append(old);
-  const run = old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-stage.clientWidth * 0.75}px)`, opacity: 0.2 }], { duration: 300, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)', fill: 'forwards' });
-  run.onfinish = () => old.remove();
-}
-
-function pull(r: Roll, still = false) {
-  cancelAnimationFrame(raf);
-  raf = 0;
-  clear();
-  roll = r;
-  const name = `${side}/${r.key}`, quick = seen.has(name);
-  seen.add(name);
-  history.replaceState(null, '', `#${name}`);
-  for (const b of rack.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.key === r.key));
-  held = '';
-  tv.classList.remove('on');
-  cap.classList.remove('on');
-  now = layout(quick);
+function show(next: Roll, still = false) {
+  clock.remove(feed);
+  reels = [];
+  run.replaceChildren();
+  roll = next;
+  active = '';
+  standby();
+  drawTabs();
   build();
-  drawDrum();
-  if (still || calm.matches) { land(); return; }
-  stage.classList.add('feeding');
-  start = 0;
-  draw(-POP);
-  raf = requestAnimationFrame(step);
+  // A sandboxed preview has no address to change.
+  try { history.replaceState(null, '', `#${side}/${roll.key}`); } catch { /* The page works without it. */ }
+  if (still || reduced()) { done(); return; }
+  load();
+  began = 0;
+  clock.add(feed);
 }
 
-/* ---------- the preview ---------- */
+/* ---------- the readout ---------- */
 
-let nap = 0;
+function standby() {
+  app.setAttribute('data-standby', '');
+  crt?.setStandby(true);
+}
+
 function wake() {
   clearTimeout(nap);
   crt?.setSleeping(false);
-  // The tube sleeps after 15 s with no input, as on the dial.
-  nap = window.setTimeout(() => crt?.setSleeping(true), 15000);
+  nap = window.setTimeout(() => crt?.setSleeping(true), IDLE);
 }
 
-function hold(c: Cell) {
+function select(c: Card, byHand = true) {
   wake();
-  if (held === c.id) return;
-  held = c.id;
-  for (const o of cells) o.li.classList.toggle('held', o === c);
-  const toy = toys[c.id], still = at(`shared/stills/${c.id}.webp`);
-  cap.querySelector('h2')!.textContent = toy.name;
-  cap.querySelector('p')!.textContent = toy.tag ?? '';
-  const go = cap.querySelector('a')!;
-  go.href = page(c.id);
-  go.setAttribute('aria-label', `Play ${toy.name}`);
-  tv.classList.add('on');
-  cap.classList.add('on');
-  if (crt) {
-    if (stills.has(c.id)) crt.show(still, loops.has(c.id) ? at(`shared/loops/${c.id}.mp4`) : null);
-    else crt.setStandby(true);
-  } else if (flat) {
-    flat.hidden = !stills.has(c.id);
-    if (!flat.hidden) flat.src = still;
+  if (active === c.id) return;
+  active = c.id;
+  const toy = toys[c.id];
+  // The first toy shows by itself; only a pointed toy holds the white name.
+  for (const o of cards) o.el.classList.toggle('is-act', byHand && o === c);
+  app.removeAttribute('data-standby');
+  title.textContent = toy.name;
+  title.classList.remove('is-unfurl');
+  if (!reduced()) { void title.offsetWidth; title.classList.add('is-unfurl'); }
+  motto.textContent = toy.tag ?? '';
+  play.href = page(c.id);
+  const key = shelf[side].find((r) => r.series && r.ids.includes(c.id))?.series;
+  serTag.hidden = !key;
+  if (key) {
+    serTag.style.setProperty('--c', series[key].color);
+    serTag.innerHTML = `${hex(key)}<span>${series[key].name}</span>`;
   }
+  if (stills.has(c.id)) crt?.show(at(`shared/stills/${c.id}.webp`), loops.has(c.id) ? at(`shared/loops/${c.id}.mp4`) : null);
+  else crt?.setStandby(true);
 }
-
-const cellOf = (e: Event) => {
-  const li = (e.target as Element).closest<HTMLElement>('.cell');
-  return li ? cells.find((c) => c.li === li) : undefined;
-};
 
 // The live icon stands in for its still copy at the first touch.
-function live(c: Cell) {
-  if (side === 'vistas' || calm.matches || !icons.has(c.id)) return;
+function enliven(c: Card) {
+  if (reduced() || !icons.has(c.id)) return;
   c.live ??= (async () => {
-    const box = c.li.querySelector('.art')!, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.style.opacity = '0';
+    const obj = c.el.querySelector('.obj')!, box = document.createElement('span'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    box.style.cssText = 'position: absolute; inset: 0; display: grid; place-items: center; opacity: 0;';
     box.append(svg);
+    obj.append(box);
     try {
       c.icon = await mountIcon(svg, c.id);
-      box.querySelector('img')?.remove();
-      svg.style.opacity = '';
+      obj.querySelector('img')?.remove();
+      box.style.opacity = '';
       return c.icon;
     } catch {
-      svg.remove();
+      box.remove();
       return null;
     }
   })();
-  void c.live.then((icon) => { if (held === c.id) icon?.enter(null); });
+  void c.live.then((icon) => { if (active === c.id) icon?.enter(null); });
 }
 
-let lastTap = '';
-stage.addEventListener('pointerover', (e) => {
-  const c = cellOf(e);
-  if (!c || raf || e.pointerType === 'touch' || c.li.contains(e.relatedTarget as Node | null)) return;
-  hold(c);
-  live(c);
-});
-stage.addEventListener('pointermove', (e) => { const c = cellOf(e); c?.icon?.move(c.icon.local(e)); wake(); }, { passive: true });
-stage.addEventListener('pointerout', (e) => { const c = cellOf(e); if (c && !c.li.contains(e.relatedTarget as Node | null)) c.icon?.leave(); });
-stage.addEventListener('focusin', (e) => { const c = cellOf(e); if (c && !raf) { hold(c); live(c); } });
-stage.addEventListener('focusout', (e) => cellOf(e)?.icon?.leave());
-stage.addEventListener('pointerdown', (e) => { lastTap = e.pointerType === 'touch' ? held : ''; });
-stage.addEventListener('click', (e) => {
-  // A press during the feed lands the whole grid at once.
-  if (raf) { e.preventDefault(); land(); return; }
-  const c = cellOf(e);
-  if (!c || (e as PointerEvent).pointerType !== 'touch') return;
-  // The first tap shows a toy; the second opens it.
-  if (lastTap !== c.id) { e.preventDefault(); hold(c); }
-});
+/* ---------- input ---------- */
 
+const cardOf = (e: Event) => {
+  const el = (e.target as Element).closest('.sm-card');
+  return el ? cards.find((c) => c.el === el) : undefined;
+};
+const within = (c: Card, to: EventTarget | null) => c.el.contains(to as Node | null);
+
+let tapped = '';
+grid.addEventListener('pointerover', (e) => {
+  const c = cardOf(e);
+  if (!c || reels.length || e.pointerType === 'touch' || within(c, e.relatedTarget)) return;
+  select(c);
+  enliven(c);
+});
+grid.addEventListener('pointermove', (e) => { const c = cardOf(e); c?.icon?.move(c.icon.local(e)); wake(); }, { passive: true });
+grid.addEventListener('pointerout', (e) => { const c = cardOf(e); if (c && !within(c, e.relatedTarget)) c.icon?.leave(); });
+grid.addEventListener('focusin', (e) => { const c = cardOf(e); if (c && !reels.length) { select(c); enliven(c); } });
+grid.addEventListener('focusout', (e) => cardOf(e)?.icon?.leave());
+grid.addEventListener('pointerdown', (e) => { tapped = e.pointerType === 'touch' ? active : ''; });
+grid.addEventListener('wheel', skip, { passive: true });
+grid.addEventListener('click', (e) => {
+  if (reels.length) { e.preventDefault(); skip(); return; }
+  const c = cardOf(e);
+  if (!c) return;
+  // The first tap shows a toy; the second opens it.
+  if ((e as PointerEvent).pointerType === 'touch' && tapped !== c.id) { e.preventDefault(); select(c); return; }
+  if (!(e.target as Element).closest('a')) c.el.querySelector('a')!.click();
+});
+tabs.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('button');
+  if (!b) return;
+  if (b.dataset.side) side = b.dataset.side as Side;
+  show(shelf[side].find((r) => r.key === b.dataset.roll) ?? shelf[side][0]);
+  // The tabs are new elements, so the focus moves to the held one.
+  tabs.querySelector<HTMLElement>(b.dataset.side ? `[data-side="${side}"]` : `[data-roll="${roll.key}"]`)?.focus();
+});
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || !roll) return;
-  if (raf && (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); land(); return; }
-  const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -now.cols, ArrowDown: now.cols }[e.key];
-  if (!move || raf) return;
-  const inRack = rack.contains(document.activeElement);
-  const list = [...(inRack ? rack : belt).children] as HTMLElement[];
-  const here = list.findIndex((x) => x.contains(document.activeElement));
-  if (inRack && Math.abs(move) > 1 && e.key === 'ArrowUp') return;
-  const to = inRack && e.key === 'ArrowDown' ? (belt.children[0] as HTMLElement) : list[here < 0 ? 0 : here + move];
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (reels.length && [' ', 'Escape', 'Enter'].includes(e.key)) { e.preventDefault(); skip(); return; }
+  if (tabs.contains(document.activeElement)) return;
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+  if (!by || reels.length) return;
+  const here = cards.findIndex((c) => within(c, document.activeElement)), to = cards[here < 0 ? 0 : here + by];
   if (!to) return;
   e.preventDefault();
-  (to.querySelector('a') ?? to).focus();
+  to.el.querySelector('a')!.focus();
 });
 
 /* ---------- start ---------- */
 
-function turn(to: Side, key?: string, still = false) {
-  side = to;
-  drawRack();
-  const list = shelf[side];
-  // Vistas open on all of them; toys open on their longest series roll.
-  const first = side === 'vistas' ? list[0] : list.slice(1).reduce((a, b) => (b.ids.length > a.ids.length ? b : a));
-  pull(list.find((r) => r.key === key) ?? first, still);
+function spot() {
+  const d = dial.getBoundingClientRect();
+  crt?.setSpot(d.left + d.width / 2, d.top + d.height / 2, d.width * 0.52);
 }
 
 async function boot() {
-  $<HTMLElement>('mark').innerHTML = markLetters();
+  $('mark').innerHTML = markLetters();
   const set = async (path: string) => new Set(await json<string[]>(path));
   [toys, series, stills, loops, icons] = await Promise.all([json<Record<string, Toy>>('toys.json'), json<Record<string, Series>>('series.json'),
     set('shared/stills/index.json'), set('shared/loops/index.json'), set('shared/menu/icons/static/index.json')]);
   shelf = rolls(toys, series);
-  for (const [key, word] of [['toys', 'Toys'], ['vistas', 'Vistas']] as const) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sg-btn';
-    b.dataset.side = key;
-    b.innerHTML = `<span>${word}</span>`;
-    b.onclick = () => { if (side !== key) turn(key); };
-    sides.append(b);
-  }
-  crt = await makeCRT(tv, frameClock(30), { className: 'fd-crt', notch: false }).catch(() => null);
-  // Without WebGL2 the plain still shows.
-  if (!crt) flat = tv.appendChild(Object.assign(new Image(), { alt: '' }));
+  crt = await makeCRT(app, clock, { notch: false }).catch(() => null);
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+  spot();
   const [, s, k] = location.hash.match(/^#(toys|vistas)\/(\w+)$/) ?? [];
+  if (s) side = s as Side;
   // A return from a toy lands on the grid it left, with no replay.
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  turn(s === 'vistas' ? 'vistas' : 'toys', k, nav?.type === 'back_forward');
-  let wide = innerWidth, high = innerHeight;
-  addEventListener('resize', () => {
-    // A phone's address bar changes the height only.
-    if (innerWidth === wide && (narrow.matches || innerHeight === high)) return;
-    wide = innerWidth;
-    high = innerHeight;
-    now = layout(true);
-    const was = held;
-    build();
-    drawDrum();
-    held = '';
-    land();
-    const c = cells.find((x) => x.id === was);
-    if (c) hold(c);
-  });
+  show(shelf[side].find((r) => r.key === k) ?? shelf[side][0], nav?.type === 'back_forward');
+  addEventListener('resize', () => { skip(); spot(); app.style.setProperty('--fd-top', `${top.offsetHeight}px`); });
 }
 
 boot().catch((err) => {
   console.error('Feeder:', err);
-  stage.innerHTML = '<p class="fail">The feeder did not load.</p>';
+  app.innerHTML = '<p class="fd-fail">The feeder did not load.</p>';
 });
