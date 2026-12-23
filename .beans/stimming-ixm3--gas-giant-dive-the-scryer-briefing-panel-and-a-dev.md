@@ -37,7 +37,7 @@ Five full-frame long-lens shots, 35.5 s: the far planet, two telescope pictures 
 - [x] The telescope pictures move at Film's 30 fps: the camera's own 12 fps held frames.
 - [x] The text enters and leaves with a Signal Stim flash, in the shader.
 - [x] Hard steps on the flash's way out, no flash light on the picture, a slower storm.
-- [x] Music for the briefing in D minor: Star Chart's low tap hums, the creepy echo, a synth line.
+- [x] Ambience for the briefing: the creepy echo alone, five copies in one reverb. Tom turned down the synth line and the tap hums.
 - [ ] Tom judges it live.
 
 Tom's story lines, the source of the text: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.

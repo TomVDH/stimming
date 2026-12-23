@@ -3,7 +3,7 @@
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';
 import type { audioKit } from '../../shared/stim.js';
-import { playScore, RUMBLE, type Blast, type ScoreMix } from './score.js';
+import { playScore, RUMBLE } from './score.js';
 import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP, BROWN_TOP, ALARM_SECONDS } from './world.js';
 
 export const C_SOUND = 1.2;
@@ -121,7 +121,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   let lastStrike: Strike | undefined;
   let bed: Bed | null = null;
   let spaceLoop: Promise<AudioBuffer> | undefined;
-  // The briefing's music. `cued` tunes the orbit rumble to its key.
+  // The briefing's ambience. `cued` tunes the orbit rumble to its key.
   let music: ReturnType<typeof playScore> | undefined, cued = false, loading = false;
   let want = { at: -1, stamp: 0 };
   // Star Chart publishes the choir as a standalone module.
@@ -719,8 +719,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         }
       }).catch(() => finish(hit));
     },
-    /** The briefing's music. at: its second, below 0 for none. wait: it stands under the title. */
-    score(at: number, wait: boolean, level: ScoreMix) {
+    /** The briefing's ambience. at: its second, below 0 for none. wait: it stands under the title. */
+    score(at: number, wait: boolean, level: number) {
       const ac = live(), on = at >= 0;
       if (on !== cued) {
         cued = on;
@@ -736,9 +736,9 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       }
       if (loading) return;
       loading = true;
-      Promise.all([clip(ac, 'echo.mp3'), import(choirPath) as Promise<{ blast: Blast }>]).then(([echo, choir]) => {
+      clip(ac, 'echo.mp3').then(echo => {
         if (want.at < 0 || music || !live()) return;
-        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo, choir.blast);
+        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo);
       }).catch(() => {}).finally(() => { loading = false; });
     },
     // Thunder still on its way keeps the context awake.
