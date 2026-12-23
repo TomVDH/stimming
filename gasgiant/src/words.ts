@@ -43,7 +43,7 @@ export function makeWords(G: typeof import('three/webgpu')) {
       c.fillRect(0, 0, W, H);
       c.globalCompositeOperation = 'lighter';
       const line = (l: string, i: number, off: number) => c.fillText(l, PAD - off, PAD + strip.px * (0.8 + LEAD * i));
-      // Red holds the sharp letters. Green holds them out of focus.
+      // Red holds the sharp letters. Green holds their glow.
       c.fillStyle = '#f00';
       w.lines.forEach((l, i) => line(l, i, 0));
       c.fillStyle = c.shadowColor = '#0f0';
@@ -63,6 +63,13 @@ export function makeWords(G: typeof import('three/webgpu')) {
       // A narrow frame shrinks the letters until the longest line fits.
       const size = Math.min(w.size, (slim ? 0.8 : 0.42) * asp / s.wide), k = size / s.px;
       return [0.5 + 0.5 * x - PAD * k / asp, 0.5 + 0.5 * y + PAD * k - H * k, W * k / asp, H * k];
+    },
+    /** The flash box round a string: its middle and half size, 0 to 1. */
+    box(i: number, asp: number): Place {
+      const w = WORDS[i], s = strips[i], [x, y] = asp < 1 ? w.slim : w.at;
+      if (!s.px) return [-9, -9, 1, 1];
+      const size = this.place(i, asp)[3] * s.px / H, deep = 0.73 + LEAD * (w.lines.length - 1);
+      return [0.5 + 0.5 * x + s.wide * size / asp / 2, 0.5 + 0.5 * y - (0.07 + deep / 2) * size, (s.wide / 2 + 0.6) * size / asp, (deep / 2 + 0.55) * size];
     },
     dispose() { strips.forEach(s => s.map.dispose()); },
   };

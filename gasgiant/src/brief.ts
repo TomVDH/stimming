@@ -9,8 +9,15 @@ export interface BriefLook {
   haze: number; grey: number; pool: number; rim: [number, number];
   // The flare's place in half frames, and the share of the sun that shows. Below 0: no sun in the shot.
   sun: [number, number, number];
-  // The text: its light, its focus, and its place in WORDS.
-  words: [number, number, number];
+  words: Said;
+}
+/** The text for one frame: its place in WORDS, its light and its flash. */
+export interface Said {
+  n: number;
+  // The letters' light, and the heat the flash leaves in them.
+  ink: number; heat: number;
+  // The box's light; its width from the text to the whole frame; its height; the share its middle has opened, below 0 when shut.
+  box: number; wide: number; tall: number; split: number;
 }
 interface Eye {
   // Degrees behind the planet: 90 sees half of it lit, 180 none of it.
@@ -57,20 +64,31 @@ export const SUN = 0.0055;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
 const DOWN = 0.4, UP = 1.1;
 
-const ramp = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
 // p·a + q·b.
 const sum = (a: number[], p: number, b: number[], q: number) => a.map((v, i) => v * p + b[i] * q);
 const RAD = Math.PI / 180;
 
-// Each string comes into focus, stays, and goes before the next one or the cut. The dip takes the last one.
-function said(i: number, at: number, still: boolean): BriefLook['words'] {
+// The Signal Stim flash, in frames at 30 a second: a line of light shuts to a box, the box lands with the letters cut out, then opens from its middle.
+// The box comes back to take the string away. The dip takes the last one.
+const LEAD = 0.7, LINE = 2, SHUT = 5, HOLD = 8, OPEN = 5, OUT = 9;
+function said(i: number, at: number, still: boolean): Said {
   let n = WORDS.findIndex(w => w.cut === i);
   while (WORDS[n + 1]?.cut === i && at >= WORDS[n + 1].from) n++;
-  if (still) return [1, 1, n];
+  const rest: Said = { n, ink: 1, heat: 0, box: 0, wide: 0, tall: 1, split: -1 };
+  if (still) return rest;
   const next = WORDS[n + 1], s = at - WORDS[n].from, end = (next?.cut === i ? next.from : CUTS[i].secs) - WORDS[n].from;
-  return [ramp(0.7, 2, s) * (next ? 1 - ramp(end - 0.8, end - 0.1, s) : 1), ramp(0.7, 2.4, s), n];
+  let k = Math.floor((s - LEAD) * 30 + 1e-6);
+  if (k < 0) return { ...rest, ink: 0 };
+  if (k < LINE) return { ...rest, ink: 0, box: 1, wide: 1, tall: 0.06 };
+  if ((k -= LINE) < SHUT) return { ...rest, ink: 0, box: 1, wide: 1 - ((k + 1) / SHUT) ** 2, tall: 0.18 };
+  if ((k -= SHUT) < HOLD) return { ...rest, box: 1 };
+  if ((k -= HOLD) < OPEN) return { ...rest, box: 1, heat: 1, split: ((k + 1) / (OPEN + 1)) ** 2 };
+  const left = Math.floor((end - 0.1 - s) * 30 + 1e-6);
+  if (next && left < OUT) return left < 0 ? { ...rest, ink: 0 } : left < 4 ? { ...rest, ink: 0, box: 1, tall: ((left + 1) / 5) ** 2 } : { ...rest, box: 1 };
+  // The letters cool.
+  return { ...rest, heat: Math.exp(-(k - OPEN) / 12) };
 }
 
 function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number) {

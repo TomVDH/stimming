@@ -18,7 +18,8 @@ const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored
 
 /** The two pictures, and their Dev rows. */
 export function scopes(toy: string, onChange: () => void) {
-  const camera = Object.assign(probeFlat(LOOK), { lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
+  // The camera's rate stands above Film's, so each Film frame moves.
+  const camera = Object.assign(probeFlat(LOOK), { fps: 60, lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
   const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), own(toy, FILTER[i])));
   const build = (): Scope[] => FILTERS.map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) }));
   let shots = build();
