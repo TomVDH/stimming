@@ -35,7 +35,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 
 ## Direction
 
-The cars are real: sedans and hatchbacks, a few small vans, street paints. The frame is painted steel: H columns, I beams, crossed bars at the back, bare rails, a little rust. Worn lift chains run on the columns, two to a column, one for each bay beside it; dull yellow guards hold their ends. A bay's chains run in step with its lift and stand still otherwise. The pallets are zinc-grey steel trays with ribbed wheel tracks. Dull yellow arms slide out to the chains for a lift and back in after it. The floor, walls, roof and street are worn grey concrete: a slab a bay, cast wall panels with tie holes, open joints between pours. The exit door is a steel roller shutter on the outside of the left wall, with a drum box and a dull yellow foot. It rolls up when the pallet stands at the exit and shuts when the new car has stopped; the next fetch can start while it shuts. It is night. One warm strip lamp a bay hangs under the front beam on each floor and lights the cars and the back wall. When a shuffle starts, the lamps go off and only the box of the chosen car stays lit; the light goes with the car to the exit. The lamps come back on when the new car has stopped (Tom, 2026-12-23). The street gets only weak moonlight. An amber beacon on the exit door's drum box turns while the tower, the door or a car moves: one turn in 2 s. Its beam sweeps the street and the left wall, then fades out. A light haze hangs in the air: it glows softly round the lamps and shows the beacon's beam. It drifts slowly while the tower moves.
+The cars are real: sedans and hatchbacks, a few small vans, street paints. The wheels roll as a car drives out or backs in. The frame is painted steel: H columns, I beams, crossed bars at the back, bare rails, a little rust. Worn lift chains run on the columns, two to a column, one for each bay beside it; dull yellow guards hold their ends. A bay's chains run in step with its lift and stand still otherwise. The pallets are zinc-grey steel trays with ribbed wheel tracks. Dull yellow arms slide out to the chains for a lift and back in after it. The floor, walls, roof and street are worn grey concrete: a slab a bay, cast wall panels with tie holes, open joints between pours. The exit door is a steel roller shutter on the outside of the left wall, with a drum box and a dull yellow foot. It rolls up when the pallet stands at the exit and shuts when the new car has stopped; the next fetch can start while it shuts. It is night. One warm strip lamp a bay hangs under the front beam on each floor and lights the cars and the back wall. When a shuffle starts, the lamps go off and only the box of the chosen car stays lit; the light goes with the car to the exit. The lamps come back on when the new car has stopped (Tom, 2026-12-23). The street gets only weak moonlight. An amber beacon on the exit door's drum box turns while the tower, the door or a car moves: one turn in 2 s. Its beam sweeps the street and the left wall, then fades out. A light haze hangs in the air: it glows softly round the lamps and shows the beacon's beam. It drifts slowly while the tower moves.
 
 ## Controls
 
@@ -116,7 +116,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 | `src/scene/beacon.ts` | 100 | The warning beacon and its beam |
 | `src/scene/haze.ts` | 206 | The haze: depth, march, blur, and the layer over each material |
 | `src/scene/env.ts` | 8 | The room to mirror |
-| `src/scene/cars.ts` | 84 | The cars, their paints and tap boxes |
+| `src/scene/cars.ts` | 129 | The cars, their paints, tap boxes and rolling wheels |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` with strict types |
 | `src/ui/bar.ts` | 115 | Bar spec |
 <!-- /gen:files -->
@@ -132,6 +132,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 
 The lamps are not 30 lights. `lamps.ts` replaces the point-light part of three.js's `lights_fragment_begin` chunk: each pixel takes the two strips nearest to it on its own floor, each at its own level. In a dark box the mirrored room goes dark too. `beacon.ts` replaces the spot-light part of the same chunk with a tall, narrow beam that the left wall stops.
 Each material reads the blurred haze and lays it over itself before the tone map, so the screen keeps its antialiasing. A far sheet does the same for the background.
+`cars.ts` turns the hubs and spokes in the vertex shader. The angle is the car's way out of the exit bay divided by the wheel radius, so it needs no extra mesh or uniform.
 
 ### Uniforms
 

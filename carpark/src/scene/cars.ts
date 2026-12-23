@@ -1,8 +1,9 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import type { MeshPhysicalMaterial } from 'three';
 import { CARS as KINDS, makeCar } from './carkit.js';
-import { CARS } from '../park.ts';
+import { B, CARS, EXIT } from '../park.ts';
+import { bayX } from './dims.ts';
 import { room } from './env.ts';
 import { scene } from './world.ts';
 
@@ -28,6 +29,49 @@ export function setShine(v: number) {
   for (const m of dressed) m.envMapIntensity = v;
 }
 
+// The hubs and spokes share one mesh with the headlamps.
+// Every other wheel part is round, so only this mesh has to turn.
+const CHROME = 0x969a9f;
+function roll(mesh: Mesh, m: MeshStandardMaterial) {
+  const pos = mesh.geometry.attributes.position, nor = mesh.geometry.attributes.normal;
+  // Per wheel: the sum of its points, their count, and its axle in plan.
+  const wheels = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0, 1]);
+  // The wheels sit low and clear of both bumpers.
+  const at = (i: number) => (pos.getY(i) < 0.56 && Math.abs(pos.getX(i)) < 1.9 ? (pos.getX(i) > 0 ? 2 : 0) + (pos.getZ(i) > 0 ? 1 : 0) : -1);
+  for (let i = 0; i < pos.count; i++) {
+    const w = wheels[at(i)];
+    if (!w) continue;
+    w[0] += pos.getX(i); w[1] += pos.getY(i); w[2] += pos.getZ(i); w[3]++;
+    if (nor.getZ(i) > 0.9) { w[4] = nor.getX(i); w[5] = nor.getZ(i); }
+  }
+  if (wheels.some(w => !w[3])) throw new Error('cars: a wheel has no spokes');
+  // The mean point of a wheel lies on its axle.
+  const hub = new Float32Array(pos.count * 3), axle = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const w = wheels[at(i)];
+    if (!w) continue;
+    hub.set([w[0] / w[3], w[1] / w[3], w[2] / w[3]], 3 * i);
+    axle.set([w[4], 0, w[5]], 3 * i);
+  }
+  mesh.geometry.setAttribute('hub', new Float32BufferAttribute(hub, 3));
+  mesh.geometry.setAttribute('axle', new Float32BufferAttribute(axle, 3));
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute vec3 hub, axle;
+vec3 rolled( vec3 v ) {
+  if ( hub.y == 0.0 ) return v;
+  // The way out of the exit bay gives the angle; a parked car has none.
+  // The hub stands one wheel radius over the road.
+  float a = -max( ${bayX(EXIT % B).toFixed(4)} - modelMatrix[ 3 ].x, 0.0 ) / hub.y;
+  return v * cos( a ) + cross( axle, v ) * sin( a ) + axle * dot( axle, v ) * ( 1.0 - cos( a ) );
+}`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = rolled( objectNormal );')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = hub + rolled( transformed - hub );');
+  };
+  m.customProgramCacheKey = () => 'roll';
+}
+
 // One donor per kind. Its copies share every geometry and all but the paint.
 export const donors = new Map(Object.keys(KINDS).map((kind, i) => {
   const { group, body } = makeCar(o => o, { kind, seed: i + 3 });
@@ -37,6 +81,7 @@ export const donors = new Map(Object.keys(KINDS).map((kind, i) => {
     o.castShadow = !(o.material instanceof MeshBasicMaterial);
     o.receiveShadow = o.castShadow;
     if (o.material instanceof MeshStandardMaterial) dress(o.material);
+    if (o.material instanceof MeshStandardMaterial && o.material.color.getHex() === CHROME) roll(o, o.material);
   });
   return [kind, { group, body }];
 }));
