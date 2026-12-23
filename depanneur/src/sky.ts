@@ -49,16 +49,18 @@ export function createSky(scene: Scene): Sky {
     // Flat paper in the city's own glow. Its foot stands in the mist.
     const across = atan(dir.x, dir.z.negate()).mul(180 / Math.PI).sub(T.turn), up = asin(dir.y).mul(180 / Math.PI).div(T.high);
     const at = vec2(across.sub(SHEET.left).div(SHEET.right - SHEET.left), up.sub(SHEET.foot).div(SHEET.top - SHEET.foot));
-    const inside = smoothstep(0, .05, at.x).mul(smoothstep(.95, 1, at.x).oneMinus()).mul(step(at.y, 1)).mul(smoothstep(0, 2.2, up));
-    const cut = texture(city, at.clamp(0, 1)).level(0).toVar(), clear = haze(cameraPosition.add(dir.mul(T.reach))).oneMinus().mul(inside);
-    const paper = far.mul(cut.b.oneMinus()).add(glow.mul(cut.r)).add(vec3(1, .74, .42).mul(cut.g).mul(T.lamps).mul(.55));
-    // Street light hangs in the mist between here and downtown. Slow banks thin it and thicken it.
-    const tall = asin(dir.y).mul(180 / Math.PI), over = vec2(across.mul(.07).add(drift), tall.mul(.2).sub(drift.mul(.3)));
-    const bank = smoothstep(.25, .75, S.fbm(over, 3)).toVar();
-    const lean = vec2(across.add(bank.mul(1.6)), tall.sub(bank.mul(.7)));
-    const spot = vec2(lean.x.sub(STREETS.left).div(STREETS.right - STREETS.left), lean.y.sub(STREETS.foot).div(STREETS.top - STREETS.foot));
-    const hang = texture(streets, spot.clamp(0, 1)).level(0).r.mul(smoothstep(0, .2, spot.y)).mul(bank.mul(.8).add(.2));
-    return vec4(mix(far, paper, clear).add(vec3(1, .54, .24).mul(hang).mul(T.glow).mul(.24)), 1);
+    const sides = smoothstep(0, .05, at.x).mul(smoothstep(.95, 1, at.x).oneMinus()), air = haze(cameraPosition.add(dir.mul(T.reach))).oneMinus().toVar();
+    const cut = texture(city, vec2(at.x, at.y.clamp(.01, .99))).level(0).toVar(), lamps = vec3(1, .74, .42).mul(cut.g).mul(T.lamps).mul(.55);
+    const paper = far.mul(cut.b.div(.8).min(1).oneMinus()).add(glow.mul(cut.r)).add(lamps).toVar();
+    // The near roofs stand in front of the street light. They run on down, under the horizon.
+    const near = smoothstep(.82, .98, cut.b).toVar();
+    const back = mix(far, paper, air.mul(sides).mul(step(at.y, 1)).mul(smoothstep(0, 2.2, up)).mul(near.oneMinus()));
+    // Light comes up from the streets behind those roofs. Slow banks of mist thin it and thicken it.
+    const over = vec2(across.mul(.12).add(drift), up.mul(.3).sub(drift.mul(.3))), bank = smoothstep(.25, .75, S.fbm(over, 3)).toVar();
+    const spot = vec2(across.add(bank.mul(1.6)).sub(STREETS.left).div(STREETS.right - STREETS.left), up.sub(STREETS.foot).div(STREETS.top - STREETS.foot));
+    const hang = texture(streets, vec2(spot.x, spot.y.clamp(.01, .99))).level(0).r.mul(bank.mul(.8).add(.2)).mul(near.oneMinus());
+    const behind = back.add(vec3(1, .48, .19).mul(hang).mul(T.glow).mul(.24));
+    return vec4(mix(behind, paper, near.mul(air)), 1);
   })() as Node;
   let hour = NaN, stars = 0;
   return {

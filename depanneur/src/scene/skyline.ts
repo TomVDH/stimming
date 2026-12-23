@@ -1,7 +1,7 @@
 // Montréal from Mile End, as a paper cutout: downtown, Mont Royal and the near roofs.
 // Towers and ground are real, from depanneur/bake/skyline.mjs. The near roofs are drawn.
 // Each layer is one flat tone. The sky draws it by direction, so it stands at the horizon.
-import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three/webgpu';
+import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three/webgpu';
 import { CROSS, MAST, RIDGE, TOWERS } from './skyline-data.ts';
 
 /** What the sheet covers, in degrees: 0 looks down the side street, under 0 is left of it. */
@@ -20,7 +20,7 @@ export function ridge(at: number): number {
   return HILL * (RIDGE.up[i] * (1 - t) + RIDGE.up[i + 1] * t);
 }
 
-/** Red: the paper's tone. Green: lamps. Blue: where paper is. Red and green carry the edge's blend. */
+/** Red: the paper's tone. Green: lamps. Blue: where paper is, 0.8 for the city and 1 for the near roofs. */
 export function drawSkyline(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -28,7 +28,8 @@ export function drawSkyline(): HTMLCanvasElement {
   const X = (deg: number) => (deg - SHEET.left) * PX, Y = (deg: number) => (SHEET.top - deg) * PX;
   g.fillStyle = '#000';
   g.fillRect(0, 0, W, H);
-  const paper = (tone: number) => { g.fillStyle = `rgb(${Math.round(tone * 255)} 0 255)`; };
+  const paper = (tone: number) => { g.fillStyle = `rgb(${Math.round(tone * 255)} 0 204)`; };
+  const roofs = () => { g.fillStyle = 'rgb(92 0 255)'; };
   const block = (x0: number, x1: number, y0: number, y1: number) => g.fillRect(X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1));
   const shape = (points: [number, number][]) => {
     g.beginPath();
@@ -42,7 +43,7 @@ export function drawSkyline(): HTMLCanvasElement {
       for (let x = x0 + .07; x < x1 - .09; x += .085) {
         if (rnd() < .4) on = rnd() < share;
         if (!on) continue;
-        g.fillStyle = `rgb(${Math.round(tone * 255)} ${Math.round(90 + 165 * rnd())} 255)`;
+        g.fillStyle = `rgb(${Math.round(tone * 255)} ${Math.round(90 + 165 * rnd())} 204)`;
         g.fillRect(Math.round(X(x)), Math.round(Y(y)), 2, 2);
       }
     }
@@ -67,25 +68,25 @@ export function drawSkyline(): HTMLCanvasElement {
   // The road up Camillien-Houde: a few lamps in a line.
   for (let k = 0; k < 13; k++) {
     const x = -12.5 + k * .92, y = ridge(x) * (.42 + .02 * k);
-    g.fillStyle = 'rgb(102 150 255)';
+    g.fillStyle = 'rgb(102 150 204)';
     g.beginPath(); g.arc(X(x), Y(y), 1.3, 0, 7); g.fill();
   }
   // The cross. Its arms are wide enough to read.
   const cross = put(CROSS.at), foot = ridge(cross), tall = (CROSS.top - CROSS.foot) * HILL;
-  g.fillStyle = 'rgb(102 255 255)';
+  g.fillStyle = 'rgb(102 255 204)';
   block(cross - .045, cross + .045, foot, foot + tall);
   block(cross - .27, cross + .27, foot + tall * .66, foot + tall * .66 + .09);
 
   // Mile End's roofs: walk-ups, a loft with its water tank, one church.
   for (let x = SHEET.left; x < SHEET.right;) {
     const w = .8 + 1.7 * rnd(), h = .75 + .6 * rnd();
-    paper(.24);
+    roofs();
     block(x, x + w + .02, -1, h);
     if (rnd() < .6) block(x + w * .3, x + w * .3 + .13, h, h + .16 + .16 * rnd());
-    if (rnd() < .5) { g.fillStyle = 'rgb(61 170 255)'; g.fillRect(X(x + w * (.2 + .6 * rnd())), Y(h * .55), 3, 5); }
+    if (rnd() < .5) { g.fillStyle = 'rgb(92 170 255)'; g.fillRect(X(x + w * (.2 + .6 * rnd())), Y(h * .55), 3, 5); }
     x += w;
   }
-  paper(.24);
+  roofs();
   block(-41, -37.6, -1, 2.1);
   block(-39.9, -39.2, 2.3, 2.95); shape([[-39.98, 2.93], [-39.55, 3.2], [-39.12, 2.93]]);
   for (const x of [-39.85, -39.3]) block(x, x + .05, 2, 2.4);
@@ -95,17 +96,19 @@ export function drawSkyline(): HTMLCanvasElement {
 
 export function skylineTexture(): CanvasTexture {
   const t = new CanvasTexture(drawSkyline());
+  // The near roofs run on all round the horizon.
+  t.wrapS = RepeatWrapping;
   t.minFilter = LinearMipmapLinearFilter;
   t.magFilter = LinearFilter;
   return t;
 }
 
-/** What the street glow covers, in degrees. The foot is under the horizon: the eye can stand over the roofs. */
-export const STREETS = { left: SHEET.left, right: SHEET.right, foot: -15, top: 4 };
+/** What the street glow covers, in degrees: light that rises from behind the near roofs, in front of downtown. */
+export const STREETS = { left: SHEET.left, right: SHEET.right, foot: -2, top: 5 };
 
 /** Red: light that hangs in the mist over the streets. */
 export function drawStreets(): HTMLCanvasElement {
-  const canvas = document.createElement('canvas'), k = 12, rnd = seeded(83);
+  const canvas = document.createElement('canvas'), k = 20, rnd = seeded(83);
   canvas.width = (STREETS.right - STREETS.left) * k; canvas.height = (STREETS.top - STREETS.foot) * k;
   const g = canvas.getContext('2d')!;
   g.fillStyle = '#000';
@@ -123,14 +126,13 @@ export function drawStreets(): HTMLCanvasElement {
     g.fillRect(-wide * k, -wide * k, 2 * wide * k, 2 * wide * k);
     g.restore();
   };
-  // Far streets close up at the horizon. Near ones stand lower, wider and further apart.
-  for (let up = .2, gap = 4.2; up > -11; up -= .7 + gap * .16, gap *= 1.35)
-    for (let x = STREETS.left + gap * rnd(); x < STREETS.right; x += gap * (.6 + .9 * rnd())) pool(x, up + .1 * (rnd() - .5) * gap, gap * (.45 + .45 * rnd()), .6 + gap * .2, .12 + .3 * rnd());
+  for (let x = STREETS.left; x < STREETS.right; x += 1.6 + 2.6 * rnd()) pool(x, .5, 1.8 + 2.4 * rnd(), 1.7 + 1.1 * rnd(), .1 + .32 * rnd());
   return canvas;
 }
 
 export function streetTexture(): CanvasTexture {
   const t = new CanvasTexture(drawStreets());
+  t.wrapS = RepeatWrapping;
   t.minFilter = t.magFilter = LinearFilter;
   t.generateMipmaps = false;
   return t;

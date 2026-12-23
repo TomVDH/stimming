@@ -8,6 +8,7 @@ import type { SnowLook } from '../snow/look.ts';
 import { roofSites, walkSites, type Site } from '../snow/crystals.ts';
 import { PAINT, car } from './cars.ts';
 import { BRICK, layBrick } from './brick.ts';
+import { backs } from './backs.ts';
 import { house } from './houses.ts';
 import { building, type Pane } from './building.ts';
 import { binBags, hydrant, lamp, noParking, tree } from './things.ts';
@@ -71,6 +72,8 @@ export function createStreet(look: SnowLook): Street {
     }
   });
   sites.push(...sills);
+  // These come after the count of roof snow: no crystal lights so far off.
+  g.add(backs());
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
     group: g, sites, panes,

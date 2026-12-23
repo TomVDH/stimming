@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T01:37:19Z
+updated_at: 2026-12-23T01:46:14Z
 parent: stimming-sayr
 ---
 
@@ -30,3 +30,13 @@ Tom, 2026-12-22: 'possible to get some OSM building height data and just integra
 - [x] Downtown from OpenStreetMap heights, Mont Royal from Terrain Tiles
 - [ ] Tom judges the street glow
 - [x] Slow hanging street glow between the shop and downtown
+
+Tom, 2026-12-22, on the street glow: 'the intermediary glow looks weird -- we just want a thin band halfway kind of -- we need to block out some buildings behind our block too'.
+
+- [x] The glow is one thin band, halfway
+- [x] Blocks of houses stand behind our block
+
+Tom, 2026-12-22, on the band: 'the band should glow up from behind geometry -- not eclipse it'; on the hard edge under the far roofs: 'wtf is that line'.
+
+- [x] The glow rises from behind the roofs
+- [x] No hard edge under the far roofs
