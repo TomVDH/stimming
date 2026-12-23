@@ -133,6 +133,8 @@ menuEntries.push('shared/slowtv.ts');
 menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts', 'shared/grade-fx.ts', 'shared/gradecheck.ts', 'shared/gradecolour.ts', 'shared/gradelut.ts', 'shared/grade-gl.ts', 'shared/grade-tsl.ts');
 // Photon2D: light as waves on a GPU grid (stimming-wl8s).
 menuEntries.push('shared/photon2d.ts');
+// Space sound: the choir, the rumble and the far hum (stimming-sva7).
+menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
 menuEntries.push('shared/handles.ts');
 // The FX lab scenes build file by file, so each loads on its first pick.

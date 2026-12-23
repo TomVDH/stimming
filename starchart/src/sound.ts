@@ -1,12 +1,12 @@
 // Solar loop sound in Web Audio. Muted by default; the kit holds the context.
-import { choir, tapBus, preset, keyed, zoomAt, renderBed, renderFar, LOOP } from './choir.ts';
+import { choir, tapBus, preset, keyed, zoomAt, renderBed, renderFar, echoHall, ease, LOOP } from './choir.ts';
 import type { ChoirVoice, TapRunKey, TimelineChord, VoicePreset } from './choir.ts';
 import type { audioKit } from '../../shared/stim.ts';
 import { STARS } from './sun.ts';
 // Space is silent, so the sound is a sonification: each part has a visible cause.
 // A flare: the deep synth, then a slow glow chord. A lifting prominence: the synth only. A drag is silent.
 // Awake: a voice over a constant deep surround rumble.
-// Every star's voice is the choir in choir.js, shaped by its preset.
+// Every star's voice is the shared choir (shared/space-sound.ts), shaped by its preset.
 
 type AudioKit = ReturnType<typeof audioKit>;
 interface DroneState {
@@ -100,18 +100,7 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
   let hall: { ac: AudioContext; in: GainNode } | null = null;
   function hallOf(ac: AudioContext) {
     if (hall && hall.ac === ac) return hall.in;
-    const inp = ac.createGain();
-    const lp = filt(ac, 'lowpass', 3200);
-    inp.connect(lp);
-    for (const [d, g, p] of [[0.11, 0.3, -0.6], [0.23, 0.22, 0.6], [0.41, 0.15, 0]]) {
-      const dl = ac.createDelay(1);
-      dl.delayTime.value = d;
-      const gn = ac.createGain();
-      gn.gain.value = g;
-      const pn = ac.createStereoPanner();
-      pn.pan.value = p;
-      lp.connect(dl).connect(gn).connect(pn).connect(kit.out!);
-    }
+    const inp = echoHall(ac, kit.out!);
     hall = { ac, in: inp };
     return inp;
   }
@@ -121,7 +110,7 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
     g.connect(s).connect(to);
   }
 
-  // The blast and glow come from choir.js, shaped by the star's preset.
+  // The blast and glow come from the shared choir, shaped by the star's preset.
   // They share one tap bus, so repeated taps never pile up.
   // The star's key, moved by its preset.
   const keyOf: (band: string) => number = band => keyed(ROOT[band] || 220, preset(band));
@@ -169,7 +158,7 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
 
   // The star's voice while the toy is awake, in two layers.
   // The space rumble: a constant, dense, deep surround drone, a seamless loop.
-  // The hum: the star's choir from choir.js, in its own reverb.
+  // The hum: the star's choir, in its own reverb.
   // The rumble feeds the choir's reverb a little, so both share one room.
   const GLUE = 0.6;
   let bed: { ac: AudioContext; root: number; b: AudioBuffer } | null = null;
@@ -196,7 +185,7 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
   // The toy's Turn speed against x10k: an orbit swell (swTurn) keeps pace with it.
   let turnK = 1;
   function setTurn(rate: number) { turnK = rate / 1e4; drone?.voice.setTurn(turnK); }
-  // The zoom mix (choir.js ZOOM): choir and rumble levels and the layer gains by nearness.
+  // The zoom mix (ZOOM in shared/space-sound.ts): choir and rumble levels and the layer gains by nearness.
   // `near` is 1 on the long lens, 0 on the full star, below 0 zoomed out.
   const dB: (x: number) => number = x => 10 ** (x / 20);
   // The choir's base level: 15 percent down, the rumble unchanged (Tom, 2026-11-25).
@@ -224,19 +213,6 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
   // The new voice waits XWAIT s, so it rises out of the wipe's dark point.
   // 5 s out keeps two dense choirs from piling up (Tom: careful with bleed).
   const XOUT = 5, XIN = 6, XWAIT = 0.4;
-  // A quarter sine in, a quarter cosine out: the two powers sum to one.
-  function ease(prm: AudioParam, at: number, dur: number, up: boolean, ac?: AudioContext) {
-    const n = 96, c = new Float32Array(n), from = up ? 0 : prm.value;
-    for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; c[i] = up ? Math.sin(x) : from * Math.cos(x); }
-    const now = ac ? ac.currentTime : 0;
-    const a0 = Math.max(now + 0.002, at - 0.005);
-    const a1 = Math.max(a0 + 0.004, at);
-    // A new gain starts at 1; it must hold silent until its curve begins.
-    if (up) { prm.value = 0; prm.setValueAtTime(0, a0); }
-    else if (prm.cancelAndHoldAtTime) prm.cancelAndHoldAtTime(a0);
-    else { prm.cancelScheduledValues(a0); prm.setValueAtTime(from, a0); }
-    prm.setValueCurveAtTime(c, a1, dur);
-  }
   // The idle rest (Tom, 2026-11-25): the choir thins out and goes down 6 dB.
   // The rumble holds, so the bass comes forward.
   // A low pass closes to REST_HZ, so the rest sounds a little dull.
@@ -412,7 +388,7 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
   }
 
   // A pulsar: each beam flash is a soft highlight inside its own choir, no separate sound (Tom).
-  // The choir bends, opens, dips and shimmers for about 0.3 s; choir.js holds the shape (wob).
+  // The choir bends, opens, dips and shimmers for about 0.3 s; shared/space-sound.ts holds the shape (wob).
   let spinRate = 0;
   // main.js calls this once per flash; pan is where the beam meets the eye, -1 to 1.
   function ping(pan: number, band: string) {

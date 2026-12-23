@@ -49,6 +49,7 @@
     "filmcam-tsl.ts",
     "jet.ts",
     "backend.ts",
+    "space-sound.ts",
     "figures.ts",
     "wetglass-sim.ts",
     "colourspace.ts",

@@ -93,6 +93,7 @@ True 3D with marched volumes and instanced points needs the WebGPU tier; three's
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
 | `shared/backend.js` | `forceGL`, `visibleDeadline` |
+| `shared/space-sound.js` | `renderBed`, `echoHall`, `ease`, `zoomAt`, `LOOP` |
 | `shared/film.js` | `filmClock` |
 | `shared/film-tsl.js` | `makeToyFilm` |
 | `shared/film-dev.js` | `filmRows` |
@@ -152,7 +153,7 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 | `src/facts.ts` | 181 | The card and article facts per object, with sources |
 | `src/articles.ts` | 62 | The article texts: our own words from each Wikipedia article, fun facts, other names, photos. Each text keeps Star Chart's length and voice: 2,000 to 2,400 characters in 5 paragraphs, the last line on what the toy draws |
 | `photos/` | 18 files | The article photos and charts from Wikimedia Commons, WebP, 350 KB in all; credits in `CREDITS.md` |
-| `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
+| `src/sound.ts` | 151 | The space rumble's chain and its idle cut; the bed, the hall and the zoom mix are shared |
 <!-- /gen:files -->
 
 ## Render pipeline
