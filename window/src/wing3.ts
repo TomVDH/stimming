@@ -5,6 +5,7 @@ import { lookup } from '../../shared/skybake.js';
 import { Z_ROOT, Z_FOLD, TIP_SPAN, WINGLET, camber, edges, frame, half, skin } from './wingplan.js';
 import { RUSH_FOG, rushUniforms } from '../../shared/fogvolume.js';
 import { FOG_SHADE } from './shader.js';
+import { shIrradiance, type Probe } from './probe.js';
 import { SKIN_FN, SKIN_GLSL, stencilSheet } from './wingskin.js';
 
 type Vec3 = [number, number, number];
@@ -36,6 +37,9 @@ export interface WingUpdateOpts {
   cover?: number;
   shake?: boolean; gust?: number; seatDx?: number; nav?: Vec3; beam?: number;
   elmo?: number; lamp?: number; mirror?: boolean; fogSun?: number[];
+  probe?: Probe | null;
+  // Light passes between the wing and the winglet.
+  share?: boolean;
 }
 
 const V = (x: number, y: number, z: number): SurfVec3 => new THREE.Vector3(x, y, z);
@@ -98,6 +102,8 @@ const FOG_U = {
   uUpW: { value: V(0, 1, 0) }, uSpanW: { value: V(0, 0, 1) }, uFlex: { value: new THREE.Vector2() },
   uTipP: { value: V(0, 0, 0) }, uStrobeL: { value: 0 }, uNavL: { value: V(1, 0.1, 0.05) },
   uStencil: { value: null as THREE.Texture | null }, uFlip: { value: 1 },
+  uSH: { value: Array.from({ length: 9 }, () => V(0, 0, 0)) }, uProbeK: { value: 0 },
+  uTopB: { value: V(0, 0, 0) }, uLetB: { value: V(0, 0, 0) },
 };
 // The wing's joints, in chord fractions and span metres.
 // The slats end at SLAT; the spoilers run from SPOIL to LIP; the flap nose sits at FLAP.
@@ -112,7 +118,9 @@ float bendAt(float span) {
   float s = clamp((span - 1.2) / 24.0, 0.0, 1.1);
   return uFlex.x * s * s + uFlex.y * s * s * (1.0 - s) * 4.0;
 }`;
-function fogFlex(m: THREE.Material, painted = false) {
+function fogFlex(m: THREE.Material, painted = false, gapPart = false) {
+  // Each variant of the patch needs its own compiled program.
+  m.customProgramCacheKey = () => `wing-${painted}-${gapPart}`;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, FOG_U);
     sh.vertexShader = sh.vertexShader
@@ -145,6 +153,17 @@ gl_Position = projectionMatrix * mvPosition;`);
   material.clearcoat *= (1.0 - skinLip) * mix(1.0, smoothstep(0.2, 0.9, material.clearcoat), skinBare);
   #endif`);
     sh.fragmentShader = sh.fragmentShader
+      // The live probe takes the place of the still sky's soft light.
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+  vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix), pl = max(getLightProbeIrradiance(uSH, geometryNormal), 0.0);
+  // Side and lower faces sit in the joints, in shade.
+  float gap = ${painted ? 'vSurf.z > 0.0 && dot(vFogW, uSpanW) < ' + Z_FOLD.toFixed(1) + ' ? smoothstep(0.1, 0.7, dot(wn, uUpW)) : 1.0' : gapPart ? '0.0' : '1.0'};
+  iblIrradiance = mix(iblIrradiance, pl * mix(0.15, 1.0, gap), uProbeK);
+  // The winglet and the wing's top face each other at the fold.
+  // Each lights the other by the share of view it fills.
+  float up = max(dot(vFogW, uUpW) + 0.3, 0.0), inb = max(${(Z_FOLD + 2).toFixed(1)} - dot(vFogW, uSpanW), 0.0);
+  iblIrradiance += uTopB * max(-dot(wn, uSpanW), 0.0) * 0.5 * (1.0 - up / sqrt(up * up + 4.0));
+  iblIrradiance += uLetB * max(dot(wn, uUpW), 0.0) * 0.5 * (1.0 - inb / sqrt(inb * inb + 6.0)) * 1.5 / sqrt(2.25 + inb * inb);`)
       .replace('#include <common>', `#include <common>${WING_DEFS}
 uniform highp sampler3D uFogN; uniform float uFogLvl; uniform vec3 uFogWisp;
 uniform vec3 uTipP, uNavL; uniform float uStrobeL;
@@ -158,7 +177,7 @@ vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
   float ft = length(p - uFogWisp - uTipP);
   return rfAir * fogShade(p) + vec3(0.9, 0.95, 1.0) * uStrobeL * 3.0 * exp(-ft / 6.0) + uNavL * 0.03 / (1.0 + ft * ft / 4.0);
 }
-uniform vec3 uSpanW;
+uniform vec3 uSpanW, uUpW, uSH[9], uTopB, uLetB; uniform float uProbeK;
 varying vec3 vFogW, vSurf;${painted ? SKIN_FN : ''}`)
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
   float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
@@ -278,7 +297,7 @@ export function createWing3({ renderer, NAC, FAIR_Z, noiseTex, WING_LIGHT }: Win
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor, shadowSide: THREE.FrontSide,
     });
-    fogFlex(m, m === paint || m === flapPaint);
+    fogFlex(m, m === paint || m === flapPaint, m === seam);
   });
   // The view's axes are left-handed, so the camera matrix mirrors.
   // Each mesh mirrors its geometry and its scale: the world stays put.
@@ -572,7 +591,7 @@ void main() {
     // Poses the aircraft and the lights for this frame, in the outside pass's view.
     // strobe and lamp scale the tip lights on skin and fog.
     // fogSun is the sun's share of the fog's light.
-    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], rush = {}, shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter, cover = 0.5 }: WingUpdateOpts) {
+    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], rush = {}, shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter, cover = 0.5, probe = null, share = false }: WingUpdateOpts) {
       if (envFor !== sky) { bakeEnv(sky, HOR); envFor = sky; }
       // The skin wets fast in rain and dries over about half a minute.
       const dtw = mo.t === null ? 1 : Math.min(1, Math.max(0, t - mo.t));
@@ -643,6 +662,18 @@ void main() {
       // Land returns a third of the sun, a closed deck two thirds.
       bounce.color.setRGB(0, 0, 0); bounce.groundColor.copy(sun.color);
       bounce.intensity = (0.33 + 0.34 * cover) * m / 1.5 * Math.max(s.y, 0) * veil * (1 - fa);
+      // The probe sees the clouds and land, so the flat bounce stops.
+      const pk = probe ? probe.k : 0, pf = 1 - 0.85 * fa;
+      bounce.intensity *= 1 - pk;
+      FOG_U.uProbeK.value = pk;
+      if (probe && pk) FOG_U.uSH.value.forEach((v, i) => v.copy(probe.sh[i]).multiplyScalar(pf));
+      // What the wing's top and the winglet's inner face send back.
+      const face = (o: THREE.Vector3, n: THREE.Vector3) => {
+        const e = share && probe && pk ? shIrradiance(FOG_U.uSH.value, n) : null, d = Math.max(s.dot(n), 0) * sun.intensity;
+        o.set(...([sun.color.r, sun.color.g, sun.color.b].map((c, i) => e ? 0.35 * (e[i] + c * d) : 0) as Vec3));
+      };
+      face(FOG_U.uTopB.value, FOG_U.uUpW.value);
+      face(FOG_U.uLetB.value, FOG_U.uSpanW.value.clone().negate());
       const c = V(3 + seatDx, -3, 13).applyQuaternion(air.quaternion);
       sun.target.position.copy(c); sun.position.copy(c).addScaledVector(s, 60);
       sun.target.updateMatrixWorld();

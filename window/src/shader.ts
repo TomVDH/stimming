@@ -74,7 +74,7 @@ ${van ? '#define VAN' : ''}
 ${common({ ALT, WIN })}
 // uLit: how strongly street and town lights burn; daylight turns them down.
 uniform vec2 uRes, uOutRes; uniform float uTime, uTowns, uLit, uFocal, uCover, uFlash, uCirrus;
-uniform int uDeckSteps, uTowSteps, uTowOct, uLightSteps; uniform float uTowStep, uMid, uAurora;
+uniform int uDeckSteps, uTowSteps, uTowOct, uLightSteps; uniform float uTowStep, uMid, uAurora, uProbe;
 uniform highp sampler3D uNoise;
 uniform vec2 uCam;
 // Land: 0 the flat country, 1 relief, 2 relief with parallax on peaks.
@@ -2584,7 +2584,8 @@ void main() {
   vec2 px = gl_FragCoord.xy * uRes / uOutRes;
   vec3 da = normalize(uF * uFocal + uR * (px.x - uRes.x * 0.5) + uU * (px.y - uRes.y * 0.5));
   // Only rays that pass the skin opening pay for the outside.
-  if (da.z <= 0.0 || sdBox(at(da, Z_OUT), SKIN, RSK) > 0.008) { o = vec4(0.0); return; }
+  // The light probe looks all round, so it skips this test.
+  if (uProbe < 0.5 && (da.z <= 0.0 || sdBox(at(da, Z_OUT), SKIN, RSK) > 0.008)) { o = vec4(0.0); return; }
   vec3 d = toWorld(da);
   float E = 0.004 + uFlash * 0.07;
   gFocal1 = uFocal * uOutRes.x / uRes.x;

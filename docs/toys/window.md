@@ -106,13 +106,22 @@ To write.
 
 Three steps (Tom, 2026-12-23: "lets also add three step quality settngs here"). The numbers are in `TIERS` in `window/src/main.ts`.
 
-| Step | Canvas | Outside view | Cloud, storm tower and fog steps | Wing edges |
-|---|---|---|---|---|
-| Low | Pixel ratio 1, under 0.9 MP | 0.75 of the canvas | 14, 28, 10 | 2x MSAA |
-| Standard | Pixel ratio up to 2, under 1.6 MP | 0.67 | 20, 40, 16 | 4x MSAA |
-| High | The screen's own ratio, up to 3 | 0.75 | 26, 64, 16 | 4x MSAA |
+| Step | Canvas | Outside view | Cloud, storm tower and fog steps | Wing edges | Light probe |
+|---|---|---|---|---|---|
+| Low | Pixel ratio 1, under 0.9 MP | 0.75 of the canvas | 14, 28, 10 | 2x MSAA | Off: the still light |
+| Standard | Pixel ratio up to 2, under 1.6 MP | 0.67 | 20, 40, 16 | 4x MSAA | One face each 0.25 s |
+| High | The screen's own ratio, up to 3 | 0.75 | 26, 64, 16 | 4x MSAA | One face each 0.08 s, and bounce between wing and winglet |
 
 Low is this toy's own step, stored as `stimming.window.quality`. Standard and High set the site-wide Quality. A site change does not move a toy on Low. The toy never changes the step by itself.
+
+### Light probe
+
+`window/src/probe.ts` draws the outside in six 16-pixel faces around the plane (Tom, 2026-12-23: "Build the light probe"). It turns them into nine colours that light the wing softly.
+
+- A new hour or place redraws all six faces at once. Other changes ease over 0.5 s.
+- The gains `SKY_K`, `SUN_LAND` and `TOWN_LAND` hold the wing near its approved brightness.
+- Lightning, fog and reflections keep their own lights. The cabin does not use the probe.
+- Reduced motion, or a device without float render targets, keeps the still light.
 
 ## State and storage
 

@@ -9,6 +9,7 @@ import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
 import { bake, lookup, horizonEl, NU, NV } from '../../shared/skybake.js';
 import { bakeNoise } from '../../shared/cloudnoise.js';
 import { createWing3, type WingSky } from './wing3.js';
+import { createProbe } from './probe.js';
 import { WINGLET, edges, flex } from './wingplan.js';
 import { createWetPane, wetFx, wetValues } from './wetpane.js';
 import { fxRows, fxValues } from '../../shared/fxrows.js';
@@ -406,10 +407,11 @@ type Tier = 'low' | 'standard' | 'high';
 let tier: Tier = saved('quality') === 'low' ? 'low' : siteQuality();
 // out sizes the outside target; msaa smooths the aircraft.
 // The tower march covers about 20 km on each step.
+// probe is the seconds between two probe faces; 0 is off.
 const TIERS = {
-  low: { budget: 0.9e6, maxDpr: 1, out: 0.75, msaa: 2, recess: 10, deck: 14, light: 2, tow: 28, towStep: 0.7, fog: 10 },
-  standard: { budget: 1.6e6, maxDpr: 2, out: 0.67, msaa: 4, recess: 14, deck: 20, light: 3, tow: 40, towStep: 0.5, fog: Infinity },
-  high: { budget: 1.6e6, maxDpr: 2, out: 0.75, msaa: 4, recess: 28, deck: 26, light: 4, tow: 64, towStep: 0.3, fog: Infinity },
+  low: { probe: 0, budget: 0.9e6, maxDpr: 1, out: 0.75, msaa: 2, recess: 10, deck: 14, light: 2, tow: 28, towStep: 0.7, fog: 10 },
+  standard: { probe: 0.25, budget: 1.6e6, maxDpr: 2, out: 0.67, msaa: 4, recess: 14, deck: 20, light: 3, tow: 40, towStep: 0.5, fog: Infinity },
+  high: { probe: 0.08, budget: 1.6e6, maxDpr: 2, out: 0.75, msaa: 4, recess: 28, deck: 26, light: 4, tow: 64, towStep: 0.3, fog: Infinity },
 };
 const Q = () => TIERS[tier];
 // The outside target keeps a depth buffer for the aircraft meshes.
@@ -578,6 +580,19 @@ const FAIRS = [10, 14.5, 19].map((z, j) => {
 // It aims out along the leading edge; k is its strength in candela.
 const WING_LIGHT: { p: Vec3; aim: Vec3; k: number } = { p: [11, -0.8, -0.4], aim: [4.3, -1.95, 11], k: 600 };
 const wing3 = createWing3({ renderer, NAC, FAIR_Z: [5, 10, 14.5, 19], noiseTex, WING_LIGHT });
+// The probe draws the outside pass again, one face at a time.
+// Lightning and fog have their own lights on the wing.
+// So the probe leaves them out.
+const NO_FL = new Float32Array(MAXFL * 4);
+const probe = createProbe(renderer, ({ F, R, U }, n) => {
+  const u = P1.u;
+  UG.uniform1f(u.uProbe, 1);
+  UG.uniform2f(u.uRes, n, n); UG.uniform2f(u.uOutRes, n, n); UG.uniform1f(u.uFocal, n / 2);
+  UG.uniform3fv(u.uF, toAir(F)); UG.uniform3fv(u.uR, toAir(R)); UG.uniform3fv(u.uU, toAir(U));
+  UG.uniform1f(u.uFlash, 0); UG.uniform4fv(u['uFl[0]'], NO_FL); UG.uniform1f(u.uFog, 0);
+  renderer.render(P1.scene, quadCam);
+});
+let probeT = 0;
 // The wing tip's flex offset, in world metres, from the last frame.
 let tipBend = [0, 0, 0];
 const tipW = () => toWorldA(TIP).map((v, i) => v + tipBend[i]);
@@ -1671,6 +1686,7 @@ function render() {
   sizeOut();
   let u = P1.u;
   shared(u);
+  UG.uniform1f(u.uProbe, 0);
   UG.uniform2f(u.uOutRes, outBuf.w, outBuf.h);
   UG.uniform1f(u.uTowns, opts.towns);
   UG.uniform1f(u.uLand, RELIEF);
@@ -1750,7 +1766,7 @@ function render() {
   renderer.setRenderTarget(outRT);
   renderer.clear();
   // The aircraft goes first; the outside then fills only the uncovered pixels.
-  tipBend = wing3.update({ jitter: reduce ? undefined : [...JIT[frameN % JIT.length], outBuf.w, outBuf.h], basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, cover: clamp(1 - opts.cloud), nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw + calm.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
+  tipBend = wing3.update({ jitter: reduce ? undefined : [...JIT[frameN % JIT.length], outBuf.w, outBuf.h], basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, cover: clamp(1 - opts.cloud), probe: probe.out, share: tier === 'high', nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw + calm.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
     veil: (1 - towerCover(sky.sun)) * (1 - opts.storm) ** 2 * (1 - fog.level), storm: opts.storm,
     wisp: [(cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63], rush: rushNow(), shake: !reduce, beam: wlight.level, elmo: Math.min(1.6, elmo.level + elmo.surge * 1.6) });
   renderer.render(wing3.scene, wing3.cam);
@@ -1766,6 +1782,9 @@ function render() {
   renderer.render(bolts.scene, bolts.cam);
   // St Elmo's fire at the wick tips, over the outside pass.
   renderer.render(wing3.glow, wing3.cam);
+  // The next frame's wing takes this probe.
+  // Reduced motion draws single frames, so it keeps the still light.
+  probe.step(clamp(t - probeT, 0, 0.1), reduce || !floatOK ? 0 : Q().probe, sky, smooth(0.2, 2, Math.max(...sky.sunL))); probeT = t;
   // Resolve into the next history target; the cabin pass reads that.
   sizeHist();
   const [prev, next] = (frameN % 2 ? [hist[1], hist[0]] : [hist[0], hist[1]]) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
