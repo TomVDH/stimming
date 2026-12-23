@@ -7,7 +7,8 @@ import { bayX, DECK, floorY, STREET } from './scene/dims.ts';
 import { runChains } from './scene/chains.ts';
 import { cars, renew } from './scene/cars.ts';
 import { B, EXIT, PALLETS, park } from './park.ts';
-import { climb, layout, reach, run, stepRun } from './run.ts';
+import { setDoor } from './scene/door.ts';
+import { climb, doorAt, layout, reach, run, stepRun } from './run.ts';
 
 const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B), arms = new Float32Array(PALLETS);
 
@@ -24,6 +25,7 @@ export function draw() {
     sendPallets();
     climb(rise, B);
     runChains(rise);
+    setDoor(doorAt());
     const d = run.drive;
     if (d >= 0) {
       cars[d].visible = run.phase !== 'wait';

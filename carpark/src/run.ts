@@ -1,11 +1,12 @@
-// One fetch: the tower shifts, the car drives out, a new car backs in.
+// One fetch: the tower shifts, the door opens, the car drives out.
+// A new car backs in and the door shuts.
 import { reduced } from '../../shared/stim.js';
 import { apply, plan, schedule, TIME } from './tower.ts';
 import type { Timed } from './tower.ts';
 import { EXIT, PALLETS, park } from './park.ts';
 
-// Drive times in seconds, and the street run past the door in metres.
-export const DRIVE = { out: 6, wait: 1.5, in: 7, run: 24 };
+// Door and drive times in seconds, and the street run past the door in metres.
+export const DRIVE = { door: 2, out: 6, wait: 1.5, in: 7, run: 24 };
 
 type Phase = 'idle' | 'shift' | 'out' | 'wait' | 'in';
 export const run = {
@@ -22,6 +23,8 @@ export const run = {
   // The street hides the car in the wait phase.
   drive: -1,
   off: 0,
+  // How far the door is open on its clock, 0 to 1.
+  door: 0,
 };
 
 const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -44,8 +47,9 @@ function start(p: number) {
   const moves = plan(park.grid, p, EXIT);
   run.moves = schedule(park.grid, moves);
   apply(park.grid, moves);
-  // The arms need a moment before the first lift and after the last.
-  run.end = run.moves.reduce((e, m) => Math.max(e, m.t1), 0) + ARM();
+  // The arms need a moment before the first lift.
+  // The door opens when the pallet stands at the exit.
+  run.end = run.moves.reduce((e, m) => Math.max(e, m.t1), 0) + Math.max(ARM(), DRIVE.door);
   run.phase = 'shift';
   run.t = -ARM();
 }
@@ -53,8 +57,20 @@ function start(p: number) {
 /** Stops every run and clears the queue. */
 export function halt() {
   run.phase = 'idle';
+  run.door = 0;
   run.p = run.queue = run.drive = -1;
   run.moves = [];
+}
+
+/** How far the door is open now, 0 to 1. */
+export const doorAt = () => k(run.door);
+
+// The door is on its own clock, so it can shut while the next shift starts.
+function stepDoor(dt: number): boolean {
+  const open = run.phase === 'shift' ? run.t >= run.end - DRIVE.door : run.phase !== 'idle';
+  const was = run.door, d = dt / DRIVE.door;
+  run.door = Math.min(1, Math.max(0, was + (open ? d : -d)));
+  return run.door !== was;
 }
 
 /**
@@ -62,12 +78,13 @@ export function halt() {
  * onArrive gets the arriving car before it shows, to make it a new car.
  */
 export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
+  const door = stepDoor(dt);
   if (run.phase === 'idle') {
-    if (run.queue < 0) return false;
+    if (run.queue < 0) return door;
     const q = run.queue;
     run.queue = -1;
     fetch(q);
-    if (run.phase === 'idle') return false;
+    if (run.phase === 'idle') return door;
   }
   run.t += dt;
   if (run.phase === 'shift' && run.t >= run.end) {

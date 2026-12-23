@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:32:13Z
-updated_at: 2026-12-23T09:14:58Z
+updated_at: 2026-12-23T09:22:59Z
 parent: stimming-p0bu
 ---
 
@@ -20,8 +20,8 @@ A cutaway lift-and-slide parking tower, 6 bays by 5 floors. Tap a car; the floor
   - [x] Steel columns, beams, bracing and rails (Tom, 2026-12-23: go on to the chains)
   - [x] Lift chains, in step with each lift (Tom, 2026-12-23: go on to the pallets)
   - [x] Pallets, with arms that slide out to the chains (Tom, 2026-12-23: go on to the concrete)
-  - [x] Concrete floor, walls, roof and street slabs (Tom's verdict open)
-  - [ ] Exit door
+  - [x] Concrete floor, walls, roof and street slabs (Tom, 2026-12-23: go on to the exit door)
+  - [x] Exit door, a roller shutter (Tom's verdict open; almost edge-on in the default view)
 - [ ] 4. The light: night lamps, beacon, haze
 - [ ] 5. Hardening
 - [ ] 6. Toy doc and Slate tile (tile on its own bean)

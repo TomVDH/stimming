@@ -48,7 +48,11 @@ for (let y = 0; y < F; y++) {
   }
   // The end walls; the left one is open at the exit door.
   for (const s of [-1, 1]) {
-    if (s < 0 && y === 0) continue;
+    if (s < 0 && y === 0) {
+      // Two jambs hold the exit door.
+      for (const a of [-1, 1]) box(list, 0.2, BAY.H, 0.15, X0 - 0.2, BAY.H / 2, a * (BAY.D / 2 - 0.075));
+      continue;
+    }
     const x = s * (-X0 + 0.1);
     box(list, 0.2 - SKIN, y === F - 1 ? tall - floorY(y) : BAY.H, BAY.D, x + s * (SKIN + (0.2 - SKIN) / 2), r.y, 0);
     box(list, SKIN, r.h, BAY.D, x + s * SKIN / 2, r.y, 0);
