@@ -81,7 +81,7 @@ export const CUTS: Cut[] = [
   { id: 'far', on: 'planet', secs: 5.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [3.2, 1.5],
     ship: { size: 1.5, from: [0.8, -0.02], to: [0.38, -0.02], turn: SIDE, far: 86000 },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.25 } },
-  // The same side of the ship, close. The planet shows through its gaps. ?tight=1 to 3 shows another part.
+  // The same side of the ship, close. The planet shows through its gaps.
   { id: 'near', on: 'planet', secs: 4.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
     ship: passing(11, 1400, 265),
     from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
@@ -125,15 +125,6 @@ export const SHIP_TRIALS: Pick<Cut, 'ship' | 'from' | 'snap'>[] = [
   // Past the bow, with the rings one behind another.
   { ship: { size: 3.4, from: [0.75, 0.02], to: [0.2, 0.02], turn: [-0.3, Math.PI + 1.1, 0.1], far: 12500 }, snap: [4.2, 1.2] },
 ].map(({ ship, snap }) => ({ snap: [3.2, snap[1]], ship: { ...ship, to: ship.to.map((v, n) => ship.from[n] + 0.55 * (v - ship.from[n])) }, from: { behind: 80, turn: 24, range: 300, x: -0.3, y: 0.28, lit: 150, zoom: 0.3 } }) as Pick<Cut, 'ship' | 'from' | 'snap'>);
-/** Other parts of the ship for the second shot. */
-export const TIGHT_TRIALS: Pick<Cut, 'ship' | 'from' | 'to'>[] = [
-  // Between the spokes of the forward ring.
-  { ship: passing(11, 1400, 265), x: 0.14, y: 0.36, zoom: 0.9 },
-  // Through an open bay of the truss, very close.
-  { ship: passing(17, -2130, 110), x: 0.1, y: 0.3, zoom: 1.05 },
-  // Through the two rear rings.
-  { ship: passing(11, -2960, 290), x: 0.1, y: 0.36, zoom: 0.9 },
-].map(({ ship, zoom, ...at }) => ({ ship, from: { behind: 118, turn: 24, range: 50, lit: 150, ...at, zoom }, to: { zoom: zoom - 0.02 } }));
 const yearOf = (c: Cut, n = 0) => c.year && Math.round(c.year + ((c.until ?? c.year) - c.year) * n / Math.max(1, (c.slides?.length ?? 1) - 1));
 /** Every year that a picture shows. */
 export const YEARS = [...new Set(CUTS.flatMap(c => (c.slides ?? [0]).map((_, n) => yearOf(c, n) ?? 0)))].filter(Boolean);
