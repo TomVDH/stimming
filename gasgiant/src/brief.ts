@@ -41,6 +41,8 @@ export const CUTS: Cut[] = [
 ];
 // The sun's radius in the sky, in radians.
 const SUN = 0.0075;
+// Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
+const DOWN = 0.4, UP = 1.1;
 
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
@@ -84,6 +86,11 @@ function sunSeen(s: Eye, tan: number, asp: number): BriefLook['sun'] {
 
 export function makeBrief(still: () => boolean) {
   let shown = false, t = 0, last = performance.now(), done = false;
+  const whole = CUTS.reduce((a, c) => a + c.secs, 0);
+  // When the live view starts to come up, in ms.
+  let rise = -Infinity;
+  const level = () => Math.min(1, Math.max(0, shown && !done ? (whole - t) / (DOWN * brief.fade)
+    : (performance.now() - rise) / (1000 * UP * brief.fade)));
   function shoot(sun: number[], i: number, at: number, asp: number) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
@@ -91,13 +98,22 @@ export function makeBrief(still: () => boolean) {
     const look: BriefLook = { haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, 0] };
     return { look, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * c.spin : 0, gain: c.gain };
   }
-  return {
+  const brief = {
     /** ?qa: holds a shot at the second given. */
     hold: null as [number, number] | null,
-    playing: () => shown && !done,
+    // The dip's length: 1 is Star Chart's.
+    fade: 1,
+    playing: () => (shown && !done) || level() < 1,
+    /** The frame's light: 1, or less in the dip. */
+    light() {
+      const k = level();
+      return k * k * (3 - 2 * k);
+    },
     // The briefing starts again each time the view returns to Orbit.
     show(on: boolean) {
       if (on === shown) return;
+      // A press in the dip lifts the light from where it stands.
+      if (!on && !done) rise = performance.now() - level() * 1000 * UP * brief.fade;
       shown = on;
       t = 0;
       done = false;
@@ -108,16 +124,18 @@ export function makeBrief(still: () => boolean) {
       const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000);
       last = now;
       if (!shown || done) return null;
-      t += dt;
+      if (!this.hold) t += dt;
       let i = 0, at = t;
       if (this.hold) [i, at] = this.hold;
       else while (i < CUTS.length && at >= CUTS[i].secs) at -= CUTS[i++].secs;
       if (i === CUTS.length) {
         done = true;
+        rise = now;
         return null;
       }
       return shoot(sun, i, at, asp);
     },
   };
+  return brief;
 }
 export type BriefShot = Exclude<ReturnType<ReturnType<typeof makeBrief>['frame']>, null>;

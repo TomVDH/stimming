@@ -162,8 +162,8 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  // The sun's flare in the briefing.
-  sunVeil: 0.5, sunStreak: 0.12, sunGhost: 0.03, sunSpike: 0.6,
+  // The briefing's last fade, and its sun's flare.
+  briefFade: 1, sunVeil: 0.5, sunStreak: 0.12, sunGhost: 0.03, sunSpike: 0.6,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -227,6 +227,7 @@ const DEV = [
   { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
   { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
+  slider('Briefing', 'briefFade', 'Fade length', 0.25, 5, 0.05),
   slider('Briefing', 'sunVeil', 'Sun glare', 0, 2, 0.01),
   slider('Briefing', 'sunStreak', 'Sun streak', 0, 1, 0.01),
   slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
@@ -1337,6 +1338,9 @@ function render(dt: number) {
     f.brief = shot;
     f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike].map(Number);
   }
+  // The dip between the briefing and the live view.
+  brief.fade = Number(TUNE.briefFade);
+  f.final.uLight = Number(f.final.uLight) * brief.light();
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot ? shot.spin : 0;
   if (spin || spun) {
