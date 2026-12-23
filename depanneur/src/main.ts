@@ -10,6 +10,7 @@ import { createReel, type Reel } from './reel.ts';
 import { slowTV } from '../../shared/slowtv.js';
 import { nudgeToy, type NudgeSpec } from '../../shared/nudge.js';
 import { createStreet } from './scene/street.ts';
+import { sillCat } from './scene/cat.ts';
 import { passingLights } from './scene/traffic.ts';
 import { loadBrick } from './scene/brick.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
@@ -68,6 +69,7 @@ try {
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
+  sillCat(view.scene, () => view.wake()).catch(err => console.error(err));
   const plume = chimney(view.scene, still, street.smoke);
   H.light = () => {
     plume?.relight();
