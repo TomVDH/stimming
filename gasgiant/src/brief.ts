@@ -50,7 +50,7 @@ interface Cut {
   // Storm time in map seconds a second, at the cut and at the end.
   spin?: [number, number];
   // The telescope picture's filter.
-  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   // The storm's heat blinds the telescope: its light at the mark, with four spikes.
   heat?: number;
   // An old photograph takes the live picture's place on WebGPU.
@@ -94,7 +94,7 @@ export const CUTS: Cut[] = [
   { id: 'print', on: 'sun', secs: 5, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // A printout of every event, and a circular.
-  { id: 'notice', on: 'sun', secs: 3.2, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [1, 2],
+  { id: 'notice', on: 'sun', secs: 3.2, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 8, pages: [1, 2],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'chip', on: 'sun', secs: 5.6, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },

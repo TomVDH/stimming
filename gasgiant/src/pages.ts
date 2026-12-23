@@ -7,8 +7,9 @@ import { FACES, loadFaces, makeHand } from './hand.js';
 const W = 1600, H = 1200;
 // The scientific papers. The device supplies this face.
 const TIMES = '"Times New Roman", Times, serif';
+// A page is a scan, or a photocopy with `copy`.
 // The camera on a page: the frame's middle and height in page pixels, its tilt in radians, and how far it slides in the shot.
-interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
+interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
 
 const print = (c: CanvasRenderingContext2D, px: number, style = '') => { c.font = `${style} ${px}px ${TIMES}`; };
 // Sets a paragraph to a full measure. Returns the next line's foot.
@@ -95,7 +96,7 @@ const PAGES: Page[] = [
     hand.write('Not the lens.', 1262, 588, 42);
   } },
   // 1979: every event so far, on fan-fold paper.
-  { at: [850, 570], tall: 860, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', draw(c, hand) {
+  { at: [850, 570], tall: 860, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', copy: true, draw(c, hand) {
     c.fillStyle = '#c2c5bd';
     for (let y = 40; y < H; y += 104) c.fillRect(110, y, W - 220, 52);
     c.fillStyle = '#4a4a48';
@@ -112,7 +113,7 @@ const PAGES: Page[] = [
     hand.write('never late', 1270, 660, 41);
   } },
   // 1979: the circular to the other observatories.
-  { at: [790, 520], tall: 900, turn: 0.025, slide: [-24, -18], paper: '#d2cfc6', draw(c, hand) {
+  { at: [790, 520], tall: 900, turn: 0.025, slide: [-24, -18], paper: '#d2cfc6', copy: true, draw(c, hand) {
     c.fillStyle = '#222226';
     print(c, 40);
     c.fillText('Circular No. 412', 190, 150);
@@ -191,26 +192,61 @@ const PAGES: Page[] = [
 export type PageId = 0 | 1 | 2 | 3 | 4;
 
 export function makePages(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
-  const { uniform, vec2, vec3, vec4, texture, Fn, uv, dot, smoothstep, length, abs, min, mix } = T;
+  const { uniform, vec2, vec3, vec4, float, texture, Fn, uv, dot, length, smoothstep, step, exp, abs, max, min, mix } = T;
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), map: CanvasTexture = new G.CanvasTexture(canvas);
   const c = canvas.getContext('2d')!;
   let shown = -1, ready = false;
   void loadFaces().then(() => { ready = true; shown = -1; });
-  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0) };
+  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0) };
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
   material.fragmentNode = Fn(() => {
     // Row zero is the foot of the picture. A page's y runs down.
     const q = uv().sub(0.5).mul(vec2(U.asp, 1)).toVar(), r = vec2(dot(q, vec2(U.turn.x, U.turn.y.negate())), dot(q, vec2(U.turn.y, U.turn.x)));
     const p = U.at.add(r.mul(U.tall)).toVar(), at = vec2(p.x.div(W), p.y.div(H).oneMinus()).toVar();
-    // The lens is sharp in the middle and soft at the sides.
-    const ink = texture(map, at).level(smoothstep(0.35, 1.05, length(q)).mul(1.7)).r;
-    const edge = min(min(p.x, p.y), min(p.x.oneMinus().add(W - 1), p.y.oneMinus().add(H - 1))), on = smoothstep(-2, 2, edge);
-    // Old paper: fibres, damp and a slow buckle in the light.
-    const fibre = h13(vec3(p.div(2.2).floor(), U.page.add(1))).sub(0.5).mul(0.035), damp = vn(vec3(p.div(260), U.page.mul(5).add(2))).sub(0.5).mul(0.13);
-    const lamp = smoothstep(1.25, 0.05, length(q.sub(vec2(-0.32, -0.24)).mul(vec2(0.8, 1)))).mul(0.62).add(0.2);
-    const paper = ink.add(fibre).add(damp.mul(smoothstep(0.2, 0.7, ink))).mul(lamp);
-    return vec4(vec3(mix(vn(vec3(p.div(40), 1)).mul(0.03).add(0.02), paper, on)), 1);
+    const edge = min(min(p.x, p.y), min(p.x.oneMinus().add(W - 1), p.y.oneMinus().add(H - 1))), on = smoothstep(-1.5, 1.5, edge);
+    const speck = (size: number, seed: number) => h13(vec3(p.div(size).floor().add(64), U.page.mul(7).add(seed)));
+    const cloud = (size: number, seed: number) => vn(vec3(p.div(size).add(64), U.page.mul(5).add(seed)));
+    // Round marks, one to a cell at most: the cell's size, the share that has one, and the least and greatest radius.
+    const marks = (size: number, share: number, least: number, most: number, soft: number, seed: number) => {
+      const id = p.div(size).floor().add(64).toVar(), draw = (k: number) => h13(vec3(id, U.page.mul(7).add(seed + k)));
+      const r = draw(3).pow(3).mul(most - least).add(least), room = most * 1.3 / size;
+      const away = length(p.div(size).add(64).sub(id).sub(vec2(draw(1), draw(2)).mul(1 - 2 * room).add(room)).mul(size)).mul(cloud(most * 0.9, seed).mul(0.6).add(0.7));
+      return smoothstep(r, r.mul(1 - soft), away).mul(step(draw(4), share));
+    };
+    const near = texture(map, at).level(0.6).r.toVar(), wide = texture(map, at).level(2.2).r.toVar();
+
+    // The photocopy: toner takes dark marks whole and breaks pale ones.
+    const dark = near.mul(0.7).add(wide.mul(0.3)).div(0.83).oneMinus().toVar();
+    const rough = cloud(2.6, 1).sub(0.5).mul(0.34).add(speck(1.4, 2).sub(0.5).mul(0.12));
+    const toner = smoothstep(0.3, 0.46, dark.add(rough)).mul(cloud(7, 3).mul(0.3).add(0.76).min(1));
+    const pale = dark.clamp(0, 0.3).mul(step(0.45, speck(2.4, 4))).mul(1.5);
+    // Loose toner is thicker near the edges of the glass.
+    const loose = step(speck(3, 5), smoothstep(260, 0, edge).mul(0.012).add(0.0011)).mul(0.75);
+    const blot = marks(120, 0.4, 1.5, 7, 0.4, 20).mul(0.8);
+    // The gap at the lid prints a ragged black band down one side.
+    const lid = smoothstep(0.35, 0.75, exp(p.x.sub(W).add(14).div(26)).add(cloud(70, 8).sub(0.5).mul(0.3)).add(cloud(4, 19).sub(0.5).mul(0.14)));
+    // A scratch on the drum prints a thin broken line.
+    const drum = smoothstep(1.6, 0.4, abs(p.x.sub(1236).add(cloud(300, 9).mul(3)))).mul(smoothstep(0.42, 0.6, vn(vec3(p.y.div(46), 3, U.page)))).mul(0.4);
+    const copy = mix(cloud(420, 10).mul(0.04).add(0.83).add(speck(1.8, 11).sub(0.5).mul(0.03)), float(0.07).add(speck(1.8, 12).mul(0.05)), max(max(toner, pale), max(max(loose, blot), max(lid, drum))).clamp(0, 1));
+
+    // The scan: even light, and the scanner's own sharpening round the ink.
+    const crisp = near.add(near.sub(wide).mul(0.45));
+    // The print on the back shows through.
+    const back = texture(map, vec2(at.x.oneMinus(), at.y)).level(3).r.sub(0.82).min(0).mul(0.13);
+    const pulp = speck(1.6, 13).sub(0.5).mul(0.035).add(cloud(3.4, 14).sub(0.5).mul(0.05)).add(cloud(340, 15).sub(0.5).mul(0.07));
+    const spots = marks(150, 0.45, 3, 17, 0.9, 30).mul(U.age).mul(0.14);
+    // The page curves up into the spine, away from the glass.
+    const spine = exp(p.x.max(0).div(-95)).mul(0.62).add(exp(p.x.max(0).div(-330)).mul(0.13));
+    // Handling darkens the free edges of an old page.
+    const worn = exp(min(p.y, min(p.x.oneMinus().add(W - 1), p.y.oneMinus().add(H - 1))).max(0).div(-46)).mul(U.age).mul(0.17);
+    // Dirt on the scanner's glass draws one line along its travel.
+    const track = smoothstep(1.3, 0.3, abs(p.x.sub(1328))).mul(0.055);
+    const scan = crisp.add(back).add(pulp.mul(smoothstep(0.2, 0.7, near))).sub(spots).sub(worn).add(track).mul(spine.oneMinus());
+
+    // The lid is dark behind the page, darker in the page's shadow.
+    const under = smoothstep(0, 46, edge.negate()).mul(0.05).add(0.05).add(speck(2, 18).mul(0.015));
+    return vec4(vec3(mix(under, mix(scan, copy, U.copy), on).clamp(0, 1)), 1);
   })();
   const quad = new G.QuadMesh(material);
   return {
@@ -228,6 +264,8 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       }
       const asp = U.asp.value = out.width / out.height;
       U.page.value = id;
+      U.copy.value = page.copy ? 1 : 0;
+      U.age.value = id ? 0.25 : 1;
       // A narrow picture steps back to the page's middle until most of the width shows.
       const back = Math.max(0, 1.75 / asp - 1), side = Math.min(1, back);
       U.tall.value = page.tall * (1 + back) * (1.02 - 0.04 * k);

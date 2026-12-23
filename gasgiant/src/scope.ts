@@ -24,8 +24,9 @@ const PHOTOS = [
   { name: 'digital', fps: 4, lines: 150, square: 1, noise: 13, bits: 6, tintR: 0.9, tintG: 0.98 },
   // Not a photograph of the star: this camera takes the live planet.
   { name: 'infrared', fps: 6, lines: 640, blur: 1.7, halo: 0.08, grain: 17, grainSize: 1.6, contrast: 1.1, water: 0.1, tintG: 0.95, tintB: 0.86 },
-  // The papers on the star.
-  { name: 'papers', fps: 8, lines: 860, blur: 0.8, grain: 11, grainSize: 1.5, contrast: 1.12, dust: 0.3, tintG: 0.97, tintB: 0.88 },
+  // The scanned papers, then the photocopies.
+  { name: 'scans', fps: 8, lines: 1000, blur: 0.35, grain: 4, grainSize: 1.2, tintG: 0.985, tintB: 0.94 },
+  { name: 'photocopies', fps: 8, lines: 900, blur: 0.4, grain: 3, grainSize: 1.2, contrast: 1.08, tintR: 0.96, tintB: 0.99 },
 ];
 const SHOWN = ['fps', 'lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
 const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));
