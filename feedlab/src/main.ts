@@ -1,15 +1,16 @@
 // Feeder: each reel holds one row of toys, as many as line up in the grid.
-// A reel pops in at the right, its string of flash squares runs left, and each square becomes its icon.
-// The grid, controls, flash and ring are the live menu's own (shared/menu/dial.css).
+// A reel rolls in from the right and unspools: its ring of ticks becomes the belt along the row.
+// Each toy flashes white at the exit, rides to its place and becomes its icon. The old row leaves ahead of it.
+// The grid, controls and flash are the live menu's own (shared/menu/dial.css).
 import { reduced } from './calm.js';
 import { UI_FPS } from '../../shared/ui-motion.js';
 import { inkOf } from '../../shared/access.js';
 import { markLetters } from '../../shared/mark.js';
 import { shotIcon } from '../../shared/series/shots.js';
-import { frameClock } from '../../shared/menu/crt.js';
+import { frameClock, type CRTClock } from '../../shared/menu/crt.js';
 import { mountIcon } from '../../shared/menu/icons/mount.js';
-import { makePicture } from './picture.js';
-import { clear, full, pose, pull, type Line } from './belt.js';
+import { makePicture, type Picture } from './picture.js';
+import { LAG, beat, clear, lands, pose, type Beat, type Line } from './belt.js';
 import { rolls, pageOf, type Roll, type Series, type Side, type Toy } from './shelf.js';
 
 const at = (path: string) => `../${path}`;
@@ -20,23 +21,31 @@ const json = async <T>(path: string): Promise<T> => {
   return await res.json() as T;
 };
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const app = $('app'), sides = $('sides'), strip = $('series'), grid = $('grid'), stage = $('stage'), run = $('run');
+const app = $('app'), sides = $('sides'), strip = $('series'), grid = $('grid'), stage = $('stage'), run = $('run'), was = $('was'), belt = $<HTMLCanvasElement>('belt');
 const title = $('title'), motto = $('motto'), open = $<HTMLAnchorElement>('open');
 
-// Times in ms: a reel's pop, its run, and the gap to the next reel.
-const POP = 100, RUN = 235, GAP = 50;
-// The pointer rests this long on a toy before its picture runs in.
-const REST = 60;
+// The pointer rests this long on a toy before its picture runs in, in ms.
+const REST = 90;
+// Seconds: a landed toy to the next one, and the belt's fade.
+const NEXT = 0.085, FADE = 0.7;
+// Seconds: a picture after a feed, a picture at a toy's hover, and its way out.
+const FIRST = 1.9, SWAP = 0.95, OUT = 0.9;
+// Ticks on the belt for one toy.
+const TICKS = 14;
 
 type Icon = Awaited<ReturnType<typeof mountIcon>>;
 interface Card { id: string; el: HTMLElement; ic: HTMLElement; live: Promise<Icon | null> | null; icon: Icon | null }
-interface Reel { line: Line; cards: Card[]; fly: HTMLElement[]; ring: HTMLElement; t0: number; stage: 0 | 1 | 2 }
+interface Fly { el: HTMLElement; card: Card; lit: number; down: boolean }
+interface Old { el: HTMLElement; x: number; y: number }
+interface Reel { line: Line; fly: Fly[]; old: Old[]; t0: number; end: number }
 
 let toys: Record<string, Toy>, series: Record<string, Series>, shelf: Record<Side, Roll[]>;
 let stills = new Set<string>(), icons = new Set<string>();
-let side: Side = 'toys', roll: Roll, cards: Card[] = [], reels: Reel[] = [], active = '', began = 0, rest = 0, pace = 1;
-const clock = frameClock(UI_FPS);
-const picture = makePicture($<HTMLCanvasElement>('pic'), clock, () => pace);
+let side: Side = 'toys', roll: Roll, cards: Card[] = [], reels: Reel[] = [], active = '', time = 0, rest = 0, pace = 1;
+let picture: Picture;
+// The feed draws at the screen's own rate; the trial control sets it to the menu's 30 fps.
+const smooth = frameClock(240), stepped = frameClock(UI_FPS);
+let clock: CRTClock = smooth;
 
 /* ---------- tabs ---------- */
 
@@ -74,7 +83,7 @@ function build() {
 
 /* ---------- the reels ---------- */
 
-function load() {
+function load(old: Old[]) {
   const box = app.getBoundingClientRect(), d = stage.getBoundingClientRect(), view = grid.getBoundingClientRect();
   const spots = cards.filter((c) => c.el.isConnected).map((c) => c.ic.getBoundingClientRect());
   // The rows are read from the live grid, so a reel always holds one full row.
@@ -87,109 +96,161 @@ function load() {
   const ic = spots[0].width, cols = rows[0].length;
   const pitch = cols > 1 ? spots[1].left - spots[0].left : ic * 1.3;
   const step = rows.length > 1 ? spots[rows[1][0]].top - spots[0].top : ic * 1.5;
-  const r = Math.min(step * 0.38, d.width * 0.2, 104);
+  const r = Math.min(step * 0.36, d.width * 0.2, 104);
   run.style.setProperty('--ic', `${ic}px`);
   const cells = document.createDocumentFragment();
+  // Old rows with no new row under them leave with the last one.
   reels = seen.map((row, i): Reel => {
-    const line: Line = { x0: spots[0].left + ic / 2 - box.left, pitch, y: spots[row[0]].top + ic / 2 - box.top, cx: d.left + d.width / 2 - box.left, r, n: cols, k: Math.min(0.42, (2 * Math.PI * r) / cols / ic * 0.62) };
+    const line: Line = { x0: spots[0].left + ic / 2 - box.left, pitch, y: spots[row[0]].top + ic / 2 - box.top, cx: d.left + d.width / 2 - box.left, r, n: cols, k: Math.min(0.5, (2 * Math.PI * r) / cols / ic * 0.66), roll: 0 };
     // On a phone the reel stands at the screen's edge, past the last column.
     line.cx = Math.max(line.cx, line.x0 + (cols - 1) * pitch + clear(line));
-    const ring = document.createElement('div');
-    ring.className = 'fd-reel sm-dial-wrap';
-    // The dial's ring stands inside its toys: 61% of the wrap, toys at 85%.
-    const w = (r * 2) / 0.85;
-    ring.style.cssText = `width: ${w}px; left: ${line.cx - w / 2}px; top: ${line.y + r - w / 2}px;`;
-    cells.append(ring);
-    const mine = row.map((n) => cards[n]);
-    const fly = mine.map((c, seat) => {
+    line.roll = box.width - line.cx + r * 1.5;
+    const fly = row.map((n): Fly => {
       const el = document.createElement('div');
       el.className = 'sm-cell';
-      el.style.visibility = 'hidden';
-      el.innerHTML = flash(c.id);
-      c.el.classList.add('is-wait');
+      el.innerHTML = flash(cards[n].id);
+      cards[n].el.classList.add('is-wait');
       cells.append(el);
-      return el;
+      return { el, card: cards[n], lit: -1, down: false };
     });
-    const reel: Reel = { line, cards: mine, fly, ring, t0: i * GAP, stage: 0 };
-    place(reel, 0);
-    return reel;
+    return { line, fly, old: old.filter((o) => Math.abs(o.y - line.y) < step / 2 || (i === seen.length - 1 && o.y > line.y)), t0: i * LAG, end: lands(line) + (row.length - 1) * NEXT + FADE };
   });
+  was.replaceChildren(...reels.flatMap((reel) => reel.old.map((o) => o.el)));
   run.replaceChildren(cells);
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  belt.width = Math.round(box.width * dpr);
+  belt.height = Math.round(box.height * dpr);
+  belt.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function place(reel: Reel, s: number) {
-  const half = reel.cards[0].ic.offsetWidth / 2;
-  reel.fly.forEach((el, seat) => {
-    const p = pose(reel.line, seat, s);
-    el.style.transform = `translate(${(p.x - half).toFixed(1)}px, ${(p.y - half).toFixed(1)}px) rotate(${p.rot.toFixed(3)}rad) scale(${p.scale.toFixed(3)})`;
-  });
-}
-
-// The square stops on its card and plays on as the dial's own deal: white, ink, icon.
-function settle(reel: Reel) {
-  reel.stage = 2;
-  reel.fly.forEach((el) => el.remove());
-  reel.ring.remove();
-  reel.cards.forEach((c, i) => {
-    c.ic.style.setProperty('--stagger', `${i * 17 - 130}ms`);
-    c.ic.classList.add('is-intro');
-    c.el.classList.remove('is-wait');
-    c.el.classList.add('is-new');
-  });
-}
-
-function feed(now: number): boolean {
-  began ||= now;
-  let busy = false;
-  for (const reel of reels) {
-    const t = (now - began) * pace - reel.t0;
-    if (reel.stage === 0 && t >= 0) {
-      reel.stage = 1;
-      reel.ring.classList.add('is-ring-in');
-      reel.fly.forEach((el) => { el.style.visibility = ''; });
-    }
-    if (reel.stage === 1 && t >= POP) {
-      const q = (t - POP) / RUN;
-      if (q >= 1) settle(reel); else place(reel, full(reel.line) * pull(q));
-    }
-    busy ||= reel.stage < 2;
+// The belt is the dial's ring: a hairline and its ticks. It leaves the reel tick by tick.
+function drawBelt(g: CanvasRenderingContext2D, { line: l, fly }: Reel, b: Beat, t: number) {
+  const gone = Math.max(0, t - lands(l)), n = fly.length;
+  const far = pose(l, -0.5, b), rail = new Path2D(), ticks = new Path2D();
+  rail.moveTo(far.x, far.y);
+  for (let i = 0; i <= n * TICKS; i++) {
+    const p = pose(l, i / TICKS - 0.5, b), long = i % TICKS === 0 ? 7 : 3.5, sin = Math.sin(p.rot), cos = Math.cos(p.rot);
+    rail.lineTo(p.x, p.y);
+    ticks.moveTo(p.x + sin * long, p.y - cos * long);
+    ticks.lineTo(p.x - sin * long, p.y + cos * long);
   }
-  if (!busy) done();
-  return busy;
+  g.globalAlpha = Math.max(0, 1 - gone / FADE);
+  g.strokeStyle = 'oklch(0.5 0.016 275 / 0.8)';
+  g.stroke(rail);
+  g.strokeStyle = 'oklch(0.74 0.016 275 / 0.85)';
+  g.stroke(ticks);
+  // The hub turns with the belt and runs on when the reel is empty.
+  const x = l.cx + b.off, y = l.y + l.r, turn = -(b.s * 2 * Math.PI) / l.n + b.off / l.r;
+  const hub = new Path2D();
+  for (let i = 0; i < 12; i++) {
+    const a = turn + i * Math.PI / 6, r0 = l.r * (i % 3 ? 0.27 : 0.2);
+    hub.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
+    hub.lineTo(x + Math.cos(a) * l.r * 0.33, y + Math.sin(a) * l.r * 0.33);
+  }
+  // The hub goes when the last toy has left the reel.
+  g.globalAlpha = Math.min(1, Math.max(0, 1 - (b.s - l.n) / 1.2));
+  g.stroke(hub);
+}
+
+function place(reel: Reel, t: number) {
+  const { line: l, fly, old } = reel, b = beat(l, t), half = fly[0].card.ic.offsetWidth / 2, end = lands(l);
+  fly.forEach((f, seat) => {
+    if (f.down) return;
+    const p = pose(l, seat, b);
+    if (f.lit < 0 && b.s >= seat) { f.lit = t; f.el.classList.add('is-lit'); }
+    // The flash box springs open at the exit.
+    const since = t - f.lit, pop = f.lit < 0 ? 1 : 1 + 0.2 * Math.exp(-6 * since) * Math.cos(11 * since);
+    f.el.style.transform = `translate(${(p.x - half).toFixed(2)}px, ${(p.y - half).toFixed(2)}px) rotate(${p.rot.toFixed(4)}rad) scale(${(p.scale * pop).toFixed(4)})`;
+    if (t >= end + seat * NEXT) land(f);
+  });
+  // The first toy pushes the old row out to the left.
+  const lead = pose(l, 0, b), last = Math.max(...old.map((o) => o.x)), push = Math.max(0, last + l.pitch - lead.x);
+  for (const o of old) {
+    const x = o.x - push;
+    o.el.style.transform = `translateX(${-push.toFixed(2)}px) rotate(${push ? (0.03 * b.v).toFixed(4) : 0}rad)`;
+    o.el.style.opacity = String(Math.min(1, Math.max(0, (x - l.x0 + l.pitch * 0.9) / (l.pitch * 0.6))));
+  }
+}
+
+// The square is on its card and plays on as the dial's own deal: white, ink, icon.
+function land(f: Fly) {
+  f.down = true;
+  f.el.remove();
+  f.card.ic.classList.add('is-intro');
+  f.card.el.classList.remove('is-wait');
+  f.card.el.classList.add('is-new');
+}
+
+function feed(_: number, dt: number): boolean {
+  time += dt * pace;
+  const g = belt.getContext('2d')!;
+  g.clearRect(0, 0, belt.width, belt.height);
+  g.lineWidth = 1;
+  for (const reel of reels) {
+    const t = Math.max(0, time - reel.t0);
+    place(reel, t);
+    if (t < reel.end) drawBelt(g, reel, beat(reel.line, t), t);
+  }
+  const last = reels[reels.length - 1];
+  // The picture starts as the last row slows down.
+  if (!active && time > last.t0 + lands(last.line) - 0.75) select(cards[0], FIRST);
+  if (time < last.t0 + last.end) return true;
+  done();
+  return false;
+}
+
+function halt() {
+  smooth.remove(feed);
+  stepped.remove(feed);
+  reels = [];
+  was.replaceChildren();
+  run.replaceChildren();
+  belt.width = belt.width;
 }
 
 function done() {
-  reels = [];
-  run.replaceChildren();
-  // The picture runs in as the last reel goes.
+  halt();
+  for (const c of cards) c.el.classList.remove('is-wait');
   grid.append(...cards.filter((c) => !c.el.isConnected).map((c) => c.el));
-  if (!active && cards.length) select(cards[0]);
+  if (!active && cards.length) select(cards[0], FIRST);
 }
 
 // Any input during the feed lands the whole grid at once.
-function skip() {
-  if (!reels.length) return;
-  clock.remove(feed);
-  for (const c of cards) c.el.classList.remove('is-wait');
-  done();
+const skip = () => { if (reels.length) done(); };
+
+// The toys on view stay as they are until the new row reaches them.
+function lift(): Old[] {
+  const box = app.getBoundingClientRect();
+  const seen = cards.filter((c) => c.el.isConnected && !c.el.classList.contains('is-wait'))
+    .map((c) => ({ c, at: c.el.getBoundingClientRect(), ic: c.ic.getBoundingClientRect() }))
+    .filter(({ at }) => at.bottom > box.top && at.top < box.bottom);
+  return seen.map(({ c, at, ic }) => {
+    c.icon?.leave();
+    c.el.className = 'sm-card is-old';
+    c.ic.classList.remove('is-intro');
+    c.el.style.cssText += `position: absolute; left: ${at.left - box.left}px; top: ${at.top - box.top}px; width: ${at.width}px;`;
+    return { el: c.el, x: ic.left + ic.width / 2 - box.left, y: ic.top + ic.height / 2 - box.top };
+  });
 }
 
 function show(next: Roll, still = false) {
-  clock.remove(feed);
-  reels = [];
-  run.replaceChildren();
+  // A feed that is cut short lands first, so the next belt has a row to push.
+  if (reels.length) { halt(); for (const c of cards) c.el.classList.remove('is-wait'); }
+  const old = still || reduced() ? [] : lift();
+  halt();
   roll = next;
   active = '';
   clearTimeout(rest);
   app.setAttribute('data-standby', '');
-  picture.clear();
   drawTabs();
   build();
   // A sandboxed preview has no address to change.
   try { history.replaceState(null, '', `#${side}/${roll.key}`); } catch { /* The page works without it. */ }
   if (still || reduced()) { done(); return; }
-  load();
-  began = 0;
+  picture.clear(OUT);
+  load(old);
+  time = 0;
+  feed(0, 0);
   clock.add(feed);
 }
 
@@ -203,7 +264,7 @@ function fitTitle() {
   title.style.setProperty('--fit', `${Math.min(104, open.clientWidth * 0.15, room / ((title.textContent ?? '').length * 0.475 + 0.34)).toFixed(1)}px`);
 }
 
-function select(c: Card) {
+function select(c: Card, secs = SWAP) {
   if (active === c.id) return;
   active = c.id;
   const toy = toys[c.id];
@@ -218,7 +279,9 @@ function select(c: Card) {
   // The strip names the toy's own series.
   const own = shelf[side].find((r) => r.series && r.ids.includes(c.id))?.key;
   for (const b of strip.querySelectorAll<HTMLElement>('button')) b.classList.toggle('is-own', b.dataset.roll === own);
-  void picture.show(stills.has(c.id) ? at(`shared/stills/${c.id}.webp`) : null, reduced());
+  app.style.setProperty('--wait', secs === FIRST ? '0.5s' : '0s');
+  if (stills.has(c.id)) void picture.show(at(`shared/stills/${c.id}.webp`), reduced() ? 0 : secs, secs === FIRST ? 1 : 0.35);
+  else picture.clear(OUT);
 }
 
 // The live icon stands in for its still copy at the first touch.
@@ -284,7 +347,12 @@ strip.addEventListener('click', turn);
 $('trial').addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('button');
   if (!b) return;
-  if (b.dataset.do === 'slow') { pace = pace === 1 ? 0.2 : 1; b.setAttribute('aria-pressed', String(pace < 1)); }
+  if (b.dataset.pace) {
+    pace = Number(b.dataset.pace);
+    app.style.setProperty('--slow', String(1 / pace));
+    for (const o of b.parentElement!.querySelectorAll<HTMLElement>('[data-pace]')) o.setAttribute('aria-pressed', String(o === b));
+  }
+  if (b.dataset.do === 'fps') { clock = clock === smooth ? stepped : smooth; b.setAttribute('aria-pressed', String(clock === stepped)); }
   show(roll);
 });
 addEventListener('keydown', (e) => {
@@ -308,6 +376,7 @@ async function boot() {
   [toys, series, stills, icons] = await Promise.all([json<Record<string, Toy>>('toys.json'), json<Record<string, Series>>('series.json'),
     set('shared/stills/index.json'), set('shared/menu/icons/static/index.json')]);
   shelf = rolls(toys, series);
+  picture = await makePicture($<HTMLCanvasElement>('pic'), () => clock, () => pace);
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
   const [, s, k] = location.hash.match(/^#(toys|vistas)\/(\w+)$/) ?? [];
   if (s) side = s as Side;

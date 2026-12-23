@@ -27,7 +27,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0
 .fd-sides .w { height: 44px; padding: 0 14px; }
 .fd-sides .w::after { inset: 2px; }
 
-.fd-left .sm-sheet-grid { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); padding: 116px 28px 90px calc(var(--pad) - 16px); }
+.fd-left .sm-sheet-grid { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); padding: 130px 28px 90px calc(var(--pad) - 16px); }
 
 /* The icon's tile is the All Toys card, with the dial's flash in it. */
 .fd .sm-card { contain: layout style; }
@@ -35,15 +35,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0
 .fd .sm-card-ic .sm-live > a.toy .obj svg { width: 86% !important; height: 86% !important; }
 .fd .sm-flash-frame { width: 86%; height: 86%; }
 .sm-card.is-wait :is(.sm-live, .sm-card-name) { visibility: hidden; }
-.sm-card.is-new .sm-card-name { animation: sm-unfurl 0.17s steps(5, end) both; }
+.sm-card.is-new .sm-card-name { animation: sm-unfurl calc(0.36s * var(--slow, 1)) steps(10, end) calc(0.12s * var(--slow, 1)) both; }
+/* The dial's deal, at the feed's pace, from the white square on. */
+.fd .sm-cell.is-intro { --stagger: calc(-0.19s * var(--slow, 1)); }
+.fd .sm-cell.is-intro :is(.sm-live, .sm-flash, .sm-flash-frame, .sm-flash-frame i), .fd .sm-cell.is-intro .sm-flash::before { animation-duration: calc(0.8s * var(--slow, 1)); }
 
-/* The string: the same flash square, held white while it runs. */
-.fd-run { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+/* The string: on the reel a toy is its bare emblem; past the exit it is the white flash square. */
+.fd-run, .fd-was { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fd-run { z-index: 6; }
+.fd-was { z-index: 2; }
+.fd-belt { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
 .fd-run .sm-cell { position: absolute; left: 0; top: 0; width: var(--ic); height: var(--ic); will-change: transform; }
-.fd-run .sm-flash, .fd-run .sm-flash::before, .fd-run .sm-flash-frame { opacity: 1; }
-/* A reel is the dial's own ring, small. */
-.fd-reel.sm-dial-wrap { position: absolute; }
-.fd-reel.is-ring-in::before, .fd-reel.is-ring-in::after { animation-duration: 0.6s; }
+.fd-run .sm-flash, .fd-run .sm-flash-frame { opacity: 1; }
+.fd-run .sm-cell:not(.is-lit) { --bg: oklch(0.8 0.012 275); }
+.fd-run .is-lit .sm-flash::before { opacity: 1; }
+.fd .sm-flash-frame i.sm-no-em { font-size: 64px; }
+.is-old { will-change: transform; }
+.is-old .sm-card-name { opacity: 0; transition: opacity 0.3s steps(9, end); }
 
 /* The picture: full height to the screen's edge; its left side breaks into dots. */
 .fd-stage { position: relative; z-index: 1; min-width: 0; min-height: 0; }
@@ -55,7 +63,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0
 .fd[data-standby] .fd-open { visibility: hidden; }
 /* The highlight box, at the size of the screen. */
 .fd-title { margin: 0; padding: 0.06em 0.16em 0.1em; background: #fff; color: var(--bg); font: 800 var(--fit, 64px)/0.98 var(--slab); letter-spacing: -0.03em; word-spacing: -0.18em; text-transform: uppercase; white-space: nowrap; }
-.fd-title.is-unfurl { animation: sm-unfurl 0.17s steps(5, end) both; }
+.fd-title.is-unfurl { animation: sm-unfurl calc(0.4s * var(--slow, 1)) steps(12, end) calc(var(--wait, 0s) * var(--slow, 1)) both; }
+.fd-title.is-unfurl ~ * { animation: fd-rise calc(0.4s * var(--slow, 1)) steps(12, end) calc((var(--wait, 0s) + 0.25s) * var(--slow, 1)) both; }
+@keyframes fd-rise { 0% { opacity: 0; } }
 .fd-open .sm-motto { margin: 16px 0 0; font-size: 16px; max-width: 34ch; min-height: 0; text-align: left; }
 .fd-open .bar { margin: 12px 0 0 -14px; }
 .fd-open:hover .w::after, .fd-open:focus-visible .w::after { clip-path: inset(0 0); }
@@ -68,8 +78,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0
 .fd-series .sm-hex-chip { width: 26px; height: 26px; }
 .fd-series .sm-ser-tab > .fd-name { display: none; }
 .fd-stage::before { content: ""; position: absolute; inset: 0 0 0 auto; z-index: 1; width: 300px; background: linear-gradient(90deg, transparent, oklch(0.12 0.012 275 / 0.9) 60%); opacity: 0; pointer-events: none; transition: opacity 0.1s steps(3, end); }
-.fd-stage:has(.fd-series:is(:hover, :focus-within))::before { opacity: 1; }
-.fd-series:is(:hover, :focus-within) .fd-name, .fd-series :is([aria-pressed="true"], .is-own) > .fd-name { display: block; animation: sm-unfurl 0.1s steps(3, end) both; }
+.fd-stage:has(.fd-series:is(:hover, :has(:focus-visible)))::before { opacity: 1; }
+.fd-series:is(:hover, :has(:focus-visible)) .fd-name, .fd-series :is([aria-pressed="true"], .is-own) > .fd-name { display: block; animation: sm-unfurl 0.1s steps(3, end) both; }
 
 /* Trial controls: not part of the menu. */
 .fd-trial { position: absolute; z-index: 6; right: 10px; bottom: 12px; --ui-fs: 11px; }
@@ -84,7 +94,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0
   .fd-top .title { font-size: 30px; }
   .fd-sides { --ui-fs: 15px; margin-right: 0; }
   .fd-sides .w { padding: 0 10px; }
-  .fd-stage::before { display: none; }
+  .fd-stage::before, .fd-trial { display: none; }
   .fd-open { padding: 0 20px 62px; }
   .fd-open .bar { display: none; }
   .fd-open .sm-motto { margin-top: 8px; font-size: 14px; }
@@ -98,6 +108,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0
 <body>
 <div class="sm-app fd" id="app" data-standby>
   <div class="sm-foot-glow" aria-hidden="true"></div>
+  <canvas class="fd-belt" id="belt" aria-hidden="true"></canvas>
   <section class="fd-left" aria-label="Toys">
     <header class="fd-top">
       <div class="sm-brand">
@@ -116,8 +127,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0
       <span class="bar"><span class="w">Play</span></span>
     </a>
     <nav class="fd-series" id="series" aria-label="Series"></nav>
-    <div class="bar fd-trial" id="trial"><button type="button" class="w" data-do="replay">Replay</button><span class="sl">/</span><button type="button" class="w" data-do="slow" aria-pressed="false">Slow</button></div>
+    <div class="bar fd-trial" id="trial"><button type="button" class="w" data-do="replay">Replay</button><span class="sl">/</span><button type="button" class="w" data-pace="0.5" aria-pressed="false">Slower</button><button type="button" class="w" data-pace="1" aria-pressed="true">Slow</button><button type="button" class="w" data-pace="2" aria-pressed="false">Fast</button><span class="sl">/</span><button type="button" class="w" data-do="fps" aria-pressed="false">30 fps</button></div>
   </aside>
+  <div class="fd-was" id="was" aria-hidden="true" inert></div>
   <div class="fd-run" id="run" aria-hidden="true"></div>
 </div>
 <script type="module" src="./dist/main.js"></script>

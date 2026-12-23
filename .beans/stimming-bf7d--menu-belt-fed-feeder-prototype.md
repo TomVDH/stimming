@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-23T20:50:13Z
-updated_at: 2026-12-23T21:43:58Z
+updated_at: 2026-12-23T22:37:29Z
 ---
 
 Tom, 2026-12-23: "I'd like to rework the dial more as a feeder animation (think belt fed) that pops in rolls and then dumps from the right side of the screen, leftward the string of toys for this selection -- they then animate into a grid -- the previews happen on right side of screen as the dial fades out". Also: "the dial as a UI element itself is not working for me right now".
@@ -30,7 +30,16 @@ The third version answers these. The page draws the picture itself, not with the
 - [x] The title is a white highlight box at screen size; the whole picture opens the toy
 - [x] The series are a strip of hexes at the right edge, where the reels come from; names open on hover
 - [x] The wordmark stands top left; Toys / Vistas are the one large control
-- [x] The feed runs in about half a second; Replay and Slow are trial controls only
+- [x] The feed ran in about half a second (replaced: he wanted it slow)
+
+Tom on the third version, 2026-12-23: he asked for a slow animation; "this does not seem slow or nice at all".
+
+- [x] The feed takes about five and a half seconds: a reel rolls in, its ring of ticks unspools into the belt, each toy flashes white at the exit
+- [x] The belt surges and eases once per column; the toys lean and wave, then stand still
+- [x] The first toy of a new row pushes the old row out at the left
+- [x] The picture arrives as dots that grow: white, colour, picture (WebGL2, no draw at rest)
+- [x] Trial controls: Replay, Slower, Slow, Fast, 30 fps
+- [ ] Tom rules on the feed's frame rate: the screen's own rate here, against the 30 fps rule for UI motion
 - [ ] Tom judges the idea
 - [ ] Tom rules on which toys count as vistas
 
