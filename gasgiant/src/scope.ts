@@ -27,6 +27,8 @@ const PHOTOS = [
   // The scanned papers, then the photocopies.
   { name: 'scans', fps: 8, lines: 1000, blur: 0.35, grain: 4, grainSize: 1.2, ceil: 0.8, colour: 1, sat: 1, tintG: 0.985, tintB: 0.95 },
   { name: 'photocopies', fps: 8, lines: 900, blur: 0.4, grain: 3, grainSize: 1.2, contrast: 1.08, ceil: 0.8, tintR: 0.96, tintB: 0.99 },
+  // The observatory's film.
+  { name: 'old film', fps: 12, lines: 700, blur: 1.1, halo: 0.12, grain: 13, grainSize: 1.7, contrast: 1.12, water: 0.12, dust: 0.5, ceil: 0.92, tintG: 0.985, tintB: 0.94 },
 ];
 const SHOWN = ['fps', 'lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
 const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));

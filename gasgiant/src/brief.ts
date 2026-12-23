@@ -26,7 +26,9 @@ export interface BriefShip { x: number; y: number; size: number; turn: [number, 
 /** An old photograph of the star: which one, its exposure, the star's shift now and at the first exposure in 372nds of the frame's height, and its extra light. */
 export interface BriefPhoto { kind: 0 | 1 | 2; n: number; shift: number; home: number; glow: number; words: Said; year: number;
   // A paper in place of the photograph, and how far its time has run.
-  page?: { id: PageId; k: number } }
+  page?: { id: PageId; k: number };
+  // The observatory film in place of the photograph, at this second.
+  film?: number }
 /** The text for one frame: its place in WORDS, its light, how far the typing is, and how long a letter fades in.
  *  Typing runs from 0, the first letter, to 1, the last. */
 export interface Said { n: number; ink: number; typed: number; soft: number }
@@ -52,13 +54,15 @@ interface Cut {
   // Storm time in map seconds a second, at the cut and at the end.
   spin?: [number, number];
   // The telescope picture's filter.
-  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   // The storm's heat blinds the telescope: its light at the mark, with four spikes.
   heat?: number;
   // An old photograph takes the live picture's place on WebGPU.
   photo?: { kind: 0 | 1 | 2; shift: number[] };
   // Papers, one after the other.
   pages?: PageId[];
+  // The observatory film.
+  film?: true;
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
@@ -105,6 +109,9 @@ export const CUTS: Cut[] = [
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // A journal's page: the star's path on the sky.
   { id: 'path', on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [6],
+    from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
+  // The observatory on its mountain at dusk, on an old film.
+  { id: 'dome', on: 'sun', secs: 3.6, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: true,
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'chip', on: 'sun', secs: 5.6, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -264,10 +271,11 @@ export function makeBrief(still: () => boolean) {
     const words = said(c, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
     const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, dim: slide ? 0.6 : 0, over: !!c.heat, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
-    return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? shut,
+    return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages ?? c.film)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? shut,
       // Each slide is a cut of its own.
       cut: (reel === CUTS ? 0 : CUTS.length) + i + n / 100,
-      photo: c.pages ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0, words, year, page: { id: c.pages[n], k: hold ? 0.5 : k * count - n } } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], words, year, glow: hold ? 0 : signal(at, c.secs) } };
+      photo: c.pages || c.film ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0, words, year,
+        ...(c.pages ? { page: { id: c.pages[n], k: hold ? 0.5 : k * count - n } } : { film: k * c.secs }) } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], words, year, glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */

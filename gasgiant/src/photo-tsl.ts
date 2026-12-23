@@ -5,6 +5,7 @@ import { h13, vn } from '../../shared/star/noise.js';
 import type { BriefPhoto } from './brief.js';
 import { HOME, SPAN, TALL, makeNotes } from './notes.js';
 import { makePages } from './pages.js';
+import { REEL_H, REEL_W, makeReel } from './reel.js';
 import { makeLetters, type makeWords } from './words.js';
 
 // One frame height holds TALL dots. Star widths count in dots, and CELLS cells hold one star at most.
@@ -82,6 +83,28 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     return vec4(vec3(0.9).mul(text.div(cover)), cover);
   })();
   const dusk = new G.QuadMesh(veil);
+  // The observatory film. Its frame fills the picture, and a narrow picture keeps the dome.
+  const reel = makeReel('observatory.mp4'), strip = new G.CanvasTexture(reel.canvas), DOME = 0.34;
+  strip.generateMipmaps = false;
+  strip.minFilter = G.LinearFilter;
+  const cinema = new G.NodeMaterial();
+  cinema.depthTest = cinema.depthWrite = false;
+  cinema.fragmentNode = Fn(() => {
+    const wide = U.asp.div(REEL_W / REEL_H).toVar(), at = uv().toVar();
+    const x = mix(at.x.sub(0.5).mul(wide).add(max(wide.mul(0.5), DOME).min(wide.mul(0.5).oneMinus())), at.x, step(1, wide)), y = at.y.sub(0.5).div(wide.max(1)).add(0.5);
+    const tone = texture(strip, vec2(x, y.oneMinus())).r;
+    const { year } = letters.cover();
+    // The lamp flickers, and the old stock is dark at its corners.
+    const lamp = h13(vec3(U.plate, 3, 9)).sub(0.5).mul(0.07).add(1), corner = length(at.sub(0.5)).mul(1.25).pow(3).mul(0.6).oneMinus();
+    // Two scratches run down the film. Each one breaks and drifts.
+    const line = (home: number, seed: number) => {
+      const away = abs(at.x.sub(home).sub(vn(vec3(U.plate.mul(0.13), seed, 1)).mul(0.012))).mul(1400);
+      return smoothstep(1.6, 0.3, away).mul(smoothstep(0.45, 0.7, vn(vec3(at.y.mul(3), U.plate.mul(0.37), seed))));
+    };
+    const film = smoothstep(0.02, 1.02, tone.pow(0.8)).mul(lamp).mul(corner).add(line(0.71, 4).mul(0.16)).sub(line(0.23, 8).mul(0.14));
+    return vec4(mix(vec3(film.clamp(0, 1)), vec3(0.9), exp(year.r.mul(-1.7)).oneMinus().mul(0.88)), 1);
+  })();
+  const screen = new G.QuadMesh(cinema);
   const lay = (out: RenderTarget | null, sheet: InstanceType<typeof G.QuadMesh>) => {
     renderer.setRenderTarget(out);
     renderer.autoClear = false;
@@ -90,7 +113,7 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   };
   return {
     /** Draws a photograph in display colour. The shared probe camera adds the grain and the pixels. */
-    draw(out: RenderTarget, { kind, n, shift, home, glow, words: said, year, page }: BriefPhoto, bright: number) {
+    draw(out: RenderTarget, { kind, n, shift, home, glow, words: said, year, page, film }: BriefPhoto, bright: number) {
       U.asp.value = out.width / out.height;
       U.marked.value = 1;
       letters.set(said, year, bright, U.asp.value);
@@ -98,6 +121,15 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
         pages.draw(out, page.id, page.k);
         return lay(out, dusk);
       }
+      if (film != null) {
+        // Without the film, the last paper stays on show.
+        if (!reel.show(film)) return pages.draw(out, 6, 1);
+        strip.needsUpdate = true;
+        U.plate.value = Math.floor(film * 12);
+        renderer.setRenderTarget(out);
+        return screen.render(renderer);
+      }
+      reel.load();
       notes.show(kind, n, home, U.asp.value);
       U.kind.value = kind;
       U.plate.value = n;
