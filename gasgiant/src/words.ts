@@ -19,6 +19,7 @@ export const WORDS: Words[] = [
   { cut: 'news', from: 0, lines: ['It was in the papers', 'for a day.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'print', from: 0, lines: ['The star kept wobbling.', 'Whatever pulls at it', 'is too small.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'notice', from: 0, lines: ['Every 258 days.', 'Never early. Never late.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'path', from: 0, lines: ['It circles a point', 'with nothing in it.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'chip', from: 0, lines: ['Worlds dim their star', 'when they pass.', 'This one made it brighter.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'paper', from: 0, lines: ['We checked the clocks.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'dot', from: 0, lines: ['A signal came with the light.', 'We thought it was the star.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },

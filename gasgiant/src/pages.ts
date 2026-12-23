@@ -1,4 +1,4 @@
-// The briefing's papers on the star: a logbook, a printout, a circular, two figures and a newspaper. Each is drawn on one canvas at its cut.
+// The briefing's papers on the star: a logbook, a printout, a circular, two figures, a newspaper and a journal's page. Each is drawn on one canvas at its cut.
 import type { CanvasTexture, RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import { FACES, loadFaces, makeHand } from './hand.js';
@@ -281,8 +281,56 @@ const PAGES: Page[] = [
     middle('THE WEATHER', col(4) + wide / 2, 924, 23);
     story(['Clear and cold tonight, with a low of 28. Fair on Tuesday. Light wind from the north.'], col(4), 964);
   } },
+  // 1986: a journal's page. The star goes round a point where no light is.
+  { at: [800, 512], tall: 880, turn: -0.025, slide: [20, 16], paper: '#d8d7d0', age: 0.25, draw(c, hand) {
+    c.fillStyle = c.strokeStyle = '#1f1f24';
+    print(c, 30);
+    c.fillText('Vol. 98, No. 4', 110, 128);
+    c.textAlign = 'right';
+    c.fillText('1986 October          1107', 1490, 128);
+    c.textAlign = 'left';
+    c.fillRect(110, 148, 1380, 2.5);
+    print(c, 62, 'bold');
+    c.fillText('The Path of S 4417', 110, 246);
+    c.fillText('on the Sky', 110, 316);
+    print(c, 32, 'italic');
+    c.fillText('Received 1986 June 3', 110, 372);
+    print(c, 35);
+    let y = set(c, 'We measured the place of the star on 212 plates from 1979 to 1986. It moves in a closed path. One turn takes 258.0 days, which is the time from one brightening to the next.', 110, 438, 690, 46, 0);
+    y = set(c, 'The star does not stand at the middle of the path. We looked there for a second light. None is seen, to one part in ten thousand of the light of the star.', 110, y, 690, 46);
+    set(c, 'The brightenings come at the same place on the path each time. We have measured 9 of them. The place does not change by more than the error of one plate.', 110, y, 690, 46);
+    const x = 990, top = 190, w = 470, mid = [x + w / 2, top + w / 2], place = (a: number, k = 1) => [mid[0] + k * 152 * Math.cos(a) + 34 * Math.sin(a), mid[1] + k * 108 * Math.sin(a) - 30 * Math.cos(a)];
+    axes(c, x, top, w, w, ['10', '5', '0', '\u22125', '\u221210'], ['\u221210', '\u22125', '0', '5', '10'], 'North (0.001 arcsec)', 'East (0.001 arcsec)');
+    c.setLineDash([3, 9]);
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let i = 0; i <= 60; i++) { const [a, b] = place(i * Math.PI / 30); c.lineTo(a, b); }
+    c.stroke();
+    c.setLineDash([]);
+    // The mean of the plates at each tenth of a turn, with its error.
+    for (let i = 0; i < 26; i++) {
+      const [a, b] = place(i * 0.2417 + 0.05 * stray(i), 1 + 0.028 * noise(i + 40)), bar = 13 + 3 * stray(i + 7);
+      c.fillRect(a - 1.25, b - bar, 2.5, 2 * bar);
+      c.fillRect(a - bar, b - 1.25, 2 * bar, 2.5);
+      c.beginPath();
+      c.arc(a, b, 6.5, 0, 7);
+      c.fill();
+    }
+    // The middle of the path.
+    c.fillRect(mid[0] - 13, mid[1] - 2, 26, 4);
+    c.fillRect(mid[0] - 2, mid[1] - 13, 4, 26);
+    print(c, 34, 'bold');
+    c.fillText('Fig. 2.', 870, 800);
+    print(c, 34);
+    c.fillText('Path of the star, 1979 to 1986.', 982, 800);
+    c.fillText('Cross: the middle. No light is seen there.', 870, 846);
+    c.strokeStyle = '#2b2b30';
+    hand.ring(mid[0], mid[1], 44, 40, 4.5);
+    hand.write('empty', mid[0] + 96, top + 62, 42);
+    hand.rule(mid[0] + 104, top + 74, mid[0] + 32, mid[1] - 40, 4);
+  } },
 ];
-export type PageId = 0 | 1 | 2 | 3 | 4 | 5;
+export type PageId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export function makePages(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
   const { uniform, vec2, vec3, vec4, float, texture, Fn, uv, dot, length, smoothstep, step, exp, abs, max, min, mix } = T;
