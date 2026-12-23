@@ -279,8 +279,8 @@ vec3 star(vec2 d, vec4 A, vec4 B, float spread) {
   vec3 coord = vec3((atan(d.y, d.x + 1e-7) - A.y) * ${f1(1 / Math.PI)} + 0.5, 1.0 - log(max(x, ${f1(STAR_MIN)})) * ${f1(1 / Math.log(STAR_MIN))}, A.z);
   vec3 core = textureLod(uBurst, coord, max(0.0, log2(soft * scale))).rgb;
   vec3 skirt = textureLod(uBurst, coord, max(0.0, log2(max(B.z, soft) * scale))).rgb;
-  float wing = 1.0 + B.w * 4.0 * x;
-  return mix(core, skirt, 0.28) * (A.w * wing / (x * x) * (1.0 - smoothstep(0.62, 1.0, r / B.x)));
+  float wing = 1.0 + B.w * 1.6 * x;
+  return mix(core, skirt, 0.28) * (A.w * wing / (x * x) * (1.0 - smoothstep(0.2, 1.0, r / B.x)));
 }
 vec3 stars(vec2 uv) {
   vec3 sum = vec3(0.0);

@@ -176,7 +176,11 @@ function spikeRays(v: LensLook, blades: number, star: number, tall: number): Len
 }
 
 /** The light of a starburst at strength 1. */
-const STAR_LIT = 0.016;
+const STAR_LIT = 0.024;
+/** The smallest and largest size of a starburst, as a share of its reach at strength 1. */
+const STAR_GROW = [0.08, 1.6] as const;
+/** The size of a starburst for a light of strength k: its area follows the light. */
+export const starGrow = (k: number): number => Math.min(STAR_GROW[1], Math.max(STAR_GROW[0], Math.sqrt(k)));
 /** The simulated starbursts of a named light: one, or two where the mesh has a second layer. */
 export function lensStars(v: LensLook, blades: number, tall: number): LensStar[] {
   if (!(v.star > 0)) return [];
@@ -510,13 +514,15 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       p.rayB.set([r.reach * size, r.gap * size, r.ca, r.w], j);
       p.rayC.set([r.fall[0], r.fall[1], r.blue, r.skirt], j);
     }
+    const grow = starGrow(l.k);
     for (const r of f.stars) {
       if (p.stars === LENS_STARS) break;
       const j = p.stars++ * 4;
-      p.starA.set([n, r.turn, layer(r.spec), r.k], j);
+      // The shader divides by the reach squared: this keeps the light near the centre.
+      p.starA.set([n, r.turn, layer(r.spec), r.k / (grow * grow)], j);
       // Resolve the bright core separately from the whole luminous disc.
       const core = Math.hypot(r.blur, radius * 0.09), skirt = Math.hypot(r.blur * 2, radius * 0.55);
-      p.starB.set([r.reach * size, core, skirt, r.spec.source === 0 ? 1 : 0], j);
+      p.starB.set([r.reach * size * grow, core, skirt, r.spec.source === 0 ? 1 : 0], j);
     }
     if (!f.ghostOn) continue;
     const r2 = 4 * (((x - 0.5) * asp) ** 2 + (y - 0.5) ** 2) / (asp * asp + 1);

@@ -220,8 +220,8 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
     const scale = float(1.5 * STAR_W / Math.PI).div(max(r, 1e-5)).toVar();
     const coord = vec2(atan(d.y, d.x.add(1e-7)).sub(A.y).div(Math.PI).add(0.5), log(max(x, STAR_MIN)).div(Math.log(STAR_MIN)).oneMinus()).toVar();
     const read = blur => starT.sample(coord).depth(int(A.z)).level(max(0, log2(blur.mul(scale)))).rgb;
-    const wing = B.w.mul(4).mul(x).add(1);
-    return mix(read(soft1), read(max(B.z, soft1)), 0.28).mul(A.w.mul(wing).div(x.mul(x)).mul(smoothstep(0.62, 1, r.div(B.x)).oneMinus()));
+    const wing = B.w.mul(1.6).mul(x).add(1);
+    return mix(read(soft1), read(max(B.z, soft1)), 0.28).mul(A.w.mul(wing).div(x.mul(x)).mul(smoothstep(0.2, 1, r.div(B.x)).oneMinus()));
   };
   const stars = at => {
     const sum = vec3(0).toVar();

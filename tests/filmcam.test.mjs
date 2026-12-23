@@ -279,6 +279,15 @@ test('a disc spreads a point reflection without adding light or losing its diffr
   }
 });
 
+test('a weak light has a small star, as bright at its centre', () => {
+  const at = [0.2, 0.6], p = pack({ flare: 1, star: 1 }, [1, 0.25, 0.05, 50].map(k => ({ at, k }))), reach = i => p.starB[i * 4] / p.starB[0];
+  near(reach(1), 0.5, 1e-6, 'a quarter of the light');
+  assert.ok(reach(2) < 0.25 && reach(2) > 0.07);
+  assert.ok(reach(3) > 1 && reach(3) < 2, 'a very strong light stays in the frame');
+  // Strength over reach squared: the light at one distance from the source.
+  near(p.starA[7] * p.starB[4] ** 2, p.starA[3] * p.starB[0] ** 2, 1e-9, 'centre');
+});
+
 test('the pack takes as many lights as it has room for, and none that is off', () => {
   const l = { at: [0.25, 0.75], k: 1 };
   assert.equal(pack({ flare: 3, veil: 1 }, Array(9).fill(l)).lights, LENS_LIGHTS);
@@ -313,6 +322,18 @@ const spikesOf = o => {
 test('a simulated starburst has the spikes of its source', () => {
   // The texture holds half a turn: a pattern is the same on both sides of the light.
   assert.deepEqual([{ blades: 6 }, { blades: 5 }, { source: 1 }, { source: 2 }, { source: 3 }, { source: 4 }].map(spikesOf), [3, 5, 2, 3, 4, 2]);
+});
+
+test('no two spikes match, and fine threads fill the space between them', () => {
+  for (const [source, n] of [[0, 3], [1, 2], [2, 3], [3, 4]]) {
+    const px = starburst({ source, blades: 6, round: 0.012, ca: 1, gap: 0.23 }), row = new Float64Array(STAR_W);
+    for (let y = STAR_H >> 1; y < STAR_H * 0.9; y++) for (let x = 0; x < STAR_W; x++) row[x] += px[(y * STAR_W + x) * 4 + 1];
+    // Even spikes lie on each other after a turn of one step.
+    const sum = row.reduce((a, b) => a + b), step = Math.round(STAR_W / n);
+    const uneven = row.reduce((a, v, x) => a + Math.abs(v - row[(x + step) % STAR_W]) / 2, 0) / sum;
+    assert.ok(uneven > (source ? 0.12 : 0.04), `source ${source}: uneven ${uneven}`);
+    if (!source) assert.ok(row.slice().sort()[STAR_W >> 1] > Math.max(...row) * 0.03, 'threads');
+  }
 });
 
 test('half floats hold what the texture needs', () => {
