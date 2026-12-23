@@ -116,7 +116,7 @@ export default {
     hemi.intensity = 0.6 + 0.7 * sm(-0.08, 0.04, y);
     // The eye adapts to the dark before dawn.
     renderer.toneMappingExposure = 1.4 - 0.85 * sm(-0.07, 0.05, y);
-    bloom.strength = 0.22 + 0.1 * sm(-0.02, 0.05, y);
+    bloom.strength = (0.22 + 0.1 * sm(-0.02, 0.05, y)) ** 2;
     // Only the sun and the lantern bloom, not the bright sky around them.
     bloom.threshold = 3;
   },
