@@ -1,7 +1,7 @@
 /* ---------- layout ---------- */
 // The face is square and sits between the bar's strips; the screen runs full bleed.
 // Face geometry is in device pixels, y up.
-// TRAIL shortens every phosphor's slow afterglow; GHOST_K is how much of the last frame lingers.
+// TRAIL shortens every phosphor's slow afterglow.
 import { fitCanvas } from '../../../shared/stim.js';
 import { clamp } from '../util.ts';
 import { game } from '../state.ts';
@@ -10,7 +10,7 @@ import { canvas, now, ui } from '../main.ts';
 import { paintHud } from '../hud.ts';
 import { clearAcc, drop, target } from '../crt/targets.ts';
 import { paintGlass } from '../crt/passes.ts';
-export const GHOST_K = 0.35, TRAIL = 0.6;
+export const TRAIL = 0.6;
 
 export function layout() {
   const { w, h, W, H } = fitCanvas(canvas, { budget: 2.6e6 });
