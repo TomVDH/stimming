@@ -15,6 +15,8 @@ export interface BriefLook {
   band: string; tear: number; tick: number;
   // The storm's ring: its radius in half heights of the still, or 0.
   ring: number;
+  // The brightness trace under the still, 0 or 1. The strength of all the marks.
+  trace: number; marks: number;
 }
 interface Eye {
   // Degrees behind the planet: 90 sees half of it lit, 180 none of it.
@@ -37,6 +39,8 @@ interface Still {
   band?: string;
   // The ring's second. It stays.
   ring?: number;
+  // A curve plots the brightness of the picture row through the mark.
+  trace?: boolean;
   // The tear's second and length.
   tear?: [number, number];
   // Storm time, in map seconds a second.
@@ -55,7 +59,7 @@ export const BOARDS: Still[][] = [
   { ...planet, secs: 2.2, cell: [0.62, 0.5, 0.38, 0.5], tan: 0.05,
     from: { behind: 124, turn: 188, range: 7, x: -0.9, y: 0, lit: 14, zoom: 1 }, to: { x: -0.98 } }],
   // The azure side.
-  [{ ...planet, secs: 3.4, cell: [0, 0, 1, 1], tan: 0.12, grey: 0, pool: 0.2,
+  [{ ...planet, secs: 3.4, cell: [0, 0, 1, 1], tan: 0.12, grey: 0, pool: 0.2, trace: true,
     from: { behind: 112, turn: 192, range: 7, x: 0.35, y: 0, lit: 20, zoom: 1 }, to: { x: 0.27, y: 0.06, turn: 196, zoom: 1.05 } }],
   // The search: four stills, each closer to the storm.
   [{ ...above, secs: 1.4, cell: [0, 0, 0.5, 0.5], tan: 0.085, ring: 0.5, from: storm(1.2e6, 24, -0.28, -0.12), to: { lit: 26 } },
@@ -67,7 +71,7 @@ export const BOARDS: Still[][] = [
     cell: [(i % 3) * third, i < 3 ? 0 : 0.5, third, 0.5], tan: 0.13, gain: 2.1, grey: 0, pool: 0.85, band,
     from: storm(1.1e4, 24 + i * 14), to: {}, spin: 60 }))],
   // The storm, whole frame. It turns, and the ring finds the eye.
-  [{ ...above, secs: 5.4, cell: [0, 0, 1, 1], tan: 0.15, gain: 1.9, pool: 0.9, ring: 1.6, tear: [0, 0.17], spin: 90,
+  [{ ...above, secs: 5.4, cell: [0, 0, 1, 1], tan: 0.15, gain: 1.9, pool: 0.9, trace: true, ring: 1.6, tear: [0, 0.17], spin: 90,
     from: storm(1.2e4, 24, 0.05, 0.04), to: { x: 0, y: 0, lit: 30, zoom: 1.16 } }],
   // The sun goes behind the rim.
   [{ ...planet, secs: 3.4, cell: [0, 0, 1, 1], tan: 0.1, gain: 1, haze: 0.05,
@@ -127,7 +131,8 @@ export function makeBrief(live: () => boolean, still: () => boolean) {
     const own = asp * cell[2] / cell[3], open = s.tan * Math.max(1, 1 / own) / eye.zoom;
     const ring = s.ring !== undefined && (hold || at >= s.ring) ? Math.max(0.11, 950 / s.from.range / open) : 0;
     const look: BriefLook = { cell, fresh: i === 0, haze: s.haze, grey: s.grey, pool: s.pool, rim: [eye.x, eye.y],
-      band: s.band ?? '', tear: !hold && s.tear && at >= s.tear[0] && at < s.tear[0] + s.tear[1] ? 1 : 0, tick: Math.floor(t * 12), ring };
+      band: s.band ?? '', tear: !hold && s.tear && at >= s.tear[0] && at < s.tear[0] + s.tear[1] ? 1 : 0, tick: Math.floor(t * 12), ring,
+      trace: s.trace ? 1 : 0, marks: 1 };
     return { look, eye: view(sun, eye, !!s.over, s.tan, own), spin: s.spin && !hold ? at * s.spin : 0,
       gain: s.gain * (!hold && at < FLASH ? 2.6 : 1) };
   }

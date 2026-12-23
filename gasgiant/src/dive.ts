@@ -163,8 +163,8 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  // The briefing: a filter for every shot, and the tears' strength.
-  briefBand: 'shot', briefTear: 1,
+  // The briefing: a filter for every shot, the tears' strength and the marks' strength.
+  briefBand: 'shot', briefTear: 1, briefMarks: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -230,6 +230,7 @@ const DEV = [
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
   choice('Briefing', 'briefBand', 'Filter', [['shot', 'By shot'], ['', 'Off'], ...PROBE_BANDS.filter(b => !b.disc).map(b => [b.id, b.name] as [string, string])]),
   slider('Briefing', 'briefTear', 'Tear', 0, 2, 0.05),
+  slider('Briefing', 'briefMarks', 'Marks', 0, 1, 0.05),
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
   slider('View', 'devPitch', 'Pitch (°)', -60, 60, 1),
@@ -1335,10 +1336,11 @@ function render(dt: number) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
-    // Dev can hold one filter and scale the tears.
+    // Dev can hold one filter and scale the tears and the marks.
     const { look } = shot;
     if (TUNE.briefBand !== 'shot') look.band = TUNE.briefBand;
     look.tear *= TUNE.briefTear;
+    look.marks *= TUNE.briefMarks;
   }
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot && shot !== 'black' ? shot.spin : 0;

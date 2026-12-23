@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:10:45Z
-updated_at: 2026-12-23T02:21:22Z
+updated_at: 2026-12-23T05:57:34Z
 parent: stimming-xznd
 ---
 
@@ -29,6 +29,7 @@ Live on WebGPU at -20 km (A/B stills, 96 x 64 mean difference, noise 2.3):
 ## Briefing, current form (2026-12-22)
 
 A full-screen slide show without words, 30 s: six boards of stills that close in on the great storm (Tom: "full screen", "a non descript slide show", "pointout the storm"). `BOARDS` in gasgiant/src/brief.ts holds the layout and timing.
+- [x] Measurement marks on the stills, without words (Tom: "a lil more pseudo scientific"): crosses, ring lines, grey steps, brightness curve. Dev › Briefing › Marks sets the strength.
 - [ ] Tom judges it live.
 
 Tom's story lines, not shown now: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
