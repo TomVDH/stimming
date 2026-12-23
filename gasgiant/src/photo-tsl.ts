@@ -3,18 +3,20 @@
 import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import type { BriefPhoto } from './brief.js';
+import { HOME, TALL, makeNotes } from './notes.js';
 import { makeLetters, type makeWords } from './words.js';
 
 // One frame height holds TALL dots. Star widths count in dots, and CELLS cells hold one star at most.
-const TALL = 372, CELLS = 18, FILL = 0.45;
-// The planet's star, in frame heights from the centre.
-const HOME = [0.054, 0.038];
+const CELLS = 18, FILL = 0.45;
 // Per photograph: a star's width and light.
 const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
 
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
-  const { uniform, float, vec2, vec3, vec4, Fn, uv, mix, exp, abs, dot, floor, length, step } = T;
-  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()) };
+  const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, step } = T;
+  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()), plate: uniform(0) };
+  const notes = makeNotes(G);
+  // The marks on the picture. The canvas is square, one frame height a side.
+  const marks = (q: any) => texture(notes.map, q.add(0.5)).r.mul(step(abs(q.x), 0.5));
   const letters = makeLetters(T, G, words, vec2(uv().x, uv().y.oneMinus()));
   // A star's core and its faint skirt.
   const spot = (d: any, r: any) => {
@@ -35,14 +37,16 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     // The letters expose the plate as starlight does.
     const { fresh, sharp, halo, year } = letters.cover();
     light.addAssign(sharp.mul(1.6).add(halo.mul(fresh).mul(0.4)).add(year.r.mul(1.4)).mul(step(U.kind, 1.5)));
-    const fog = vn(vec3(q.mul(4).add(9), 2.5)), fine = vn(vec3(q.mul(14).add(9), 7.5));
+    // Each exposure is a new plate, with its own fog.
+    const fog = vn(vec3(q.mul(4).add(9), U.plate.mul(3.1).add(2.5))), fine = vn(vec3(q.mul(14).add(9), U.plate.mul(3.1).add(7.5)));
+    const mark = marks(q).toVar();
     // The negative: starlight blackens a pale plate.
     const base = fog.mul(0.07).add(fine.mul(0.03)).add(0.5).sub(length(q.mul(vec2(1 / 1.6, 0.8))).mul(1.5).pow(3).mul(0.13));
-    const negative = base.mul(exp(light.mul(-1.7)));
+    const negative = base.mul(exp(light.mul(-1.7))).mul(mark.mul(-0.86).add(1));
     // The print: the mirror's struts draw a cross on the bright star.
     const arm = (across: any, along: any) => exp(abs(across).div(-1.1)).mul(exp(abs(along).div(U.glow.mul(8).add(24)).negate()));
     const cross = arm(dots.x, dots.y).add(arm(dots.y, dots.x)).mul(0.75);
-    const print = fog.mul(0.03).add(0.02).add(exp(light.add(cross).mul(-1.5)).oneMinus().mul(0.85));
+    const print = fog.mul(0.03).add(0.02).add(exp(light.add(cross).mul(-1.5)).oneMinus().mul(0.85)).max(mark.mul(0.72));
     // The chip: the star's full pixels bleed down their column.
     const bleed = step(abs(dots.x), 2).mul(step(dots.y, 4)).mul(exp(dots.y.min(0).div(160))).mul(U.glow.mul(0.2).add(0.22));
     const chip = exp(light.mul(-2.2)).oneMinus().mul(0.9).add(0.018).add(bleed);
@@ -59,15 +63,18 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   ink.transparent = true;
   ink.fragmentNode = Fn(() => {
     const { fresh, sharp, halo, year } = letters.cover();
-    return vec4(0.86, 0.93, 0.95, sharp.mul(0.9).add(halo.mul(fresh).mul(0.2)).add(year.r.mul(0.8)).min(1));
+    const mark = marks(uv().sub(0.5).mul(vec2(U.asp, -1)));
+    return vec4(0.86, 0.93, 0.95, sharp.mul(0.9).add(halo.mul(fresh).mul(0.2)).add(year.r.mul(0.8)).add(mark.mul(0.7)).min(1));
   })();
   const over = new G.QuadMesh(ink);
   return {
     /** Draws a photograph in display colour. The shared probe camera adds the grain and the pixels. */
-    draw(out: RenderTarget, { kind, shift, glow, words: said, year }: BriefPhoto, bright: number) {
+    draw(out: RenderTarget, { kind, n, shift, home, glow, words: said, year }: BriefPhoto, bright: number) {
       U.asp.value = out.width / out.height;
       letters.set(said, year, bright, U.asp.value);
+      notes.show(kind, n, home);
       U.kind.value = kind;
+      U.plate.value = n;
       U.wide.value = WIDTH[kind];
       U.light.value = LIGHT[kind];
       U.glow.value = glow;

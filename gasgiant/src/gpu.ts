@@ -187,7 +187,7 @@ class DiveGPU {
         if (f.brief.ship) this.host.ship().draw(t.scene, f.brief);
         this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0, 0, 0]);
         // The first shot also builds the photographs' pass, so their cut does not stall.
-        if (!this.primed && f.scope) this.host.develop({ kind: 0, shift: 0, glow: 0, words: f.brief.look.words, year: -1 }, ink);
+        if (!this.primed && f.scope) this.host.develop({ kind: 0, n: 0, shift: 0, home: 0, glow: 0, words: f.brief.look.words, year: -1 }, ink);
         this.primed = true;
       }
       if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera);

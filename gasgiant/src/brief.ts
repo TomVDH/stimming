@@ -20,8 +20,8 @@ export interface BriefLook {
 }
 /** The ship: its middle in half frames, its length in half widths, its angles in radians, and its rings' clock in seconds. */
 export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number }
-/** An old photograph of the star: which one, the star's shift in 372nds of the frame's height, and its extra light. */
-export interface BriefPhoto { kind: 0 | 1 | 2; shift: number; glow: number; words: Said; year: number }
+/** An old photograph of the star: which one, its exposure, the star's shift now and at the first exposure in 372nds of the frame's height, and its extra light. */
+export interface BriefPhoto { kind: 0 | 1 | 2; n: number; shift: number; home: number; glow: number; words: Said; year: number }
 /** The text for one frame: its place in WORDS, its light, how far the typing is, and how long a letter fades in.
  *  Typing runs from 0, the first letter, to 1, the last. */
 export interface Said { n: number; ink: number; typed: number; soft: number }
@@ -51,7 +51,7 @@ interface Cut {
   // The storm's heat blinds the telescope: its light at the mark, with four spikes.
   heat?: number;
   // An old photograph takes the live picture's place on WebGPU.
-  photo?: Pick<BriefPhoto, 'kind' | 'shift'>;
+  photo?: { kind: 0 | 1 | 2; shift: number[] };
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
@@ -81,12 +81,12 @@ export const CUTS: Cut[] = [
   { id: 'far', on: 'planet', secs: 7, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [4.6, 1.5],
     ship: { size: 1.5, from: [1.92, -0.02], to: [0.8, -0.02], turn: SIDE, far: 86000 },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.25 } },
-  // The star on old photographs. The planet pulls it to one side and back.
-  { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
+  // The star on old photographs, each a row of dated exposures. The planet pulls it to one side and back.
+  { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [-7, 0, 7, 0] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'print', on: 'sun', secs: 5, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: 5 },
+  { id: 'print', on: 'sun', secs: 5, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [-7, 0, 7, 0] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'chip', on: 'sun', secs: 6.5, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: -6 },
+  { id: 'chip', on: 'sun', secs: 6.5, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [-7, 0, 7, 0] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The same side of the ship, close. The planet shows through its gaps.
   { id: 'near', on: 'planet', secs: 4.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
@@ -221,7 +221,7 @@ export function makeBrief(still: () => boolean) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const n = c.slides ? Math.min(c.slides.length - 1, Math.floor(k * c.slides.length)) : 0, slide = c.slides?.[n];
+    const count = c.slides?.length ?? c.photo?.shift.length ?? 1, n = Math.min(count - 1, Math.floor(k * count)), slide = c.slides?.[n];
     if (slide) {
       eye.range = slide[0] / c.tan;
       eye.x += AIM * Math.sin(n * 2.4);
@@ -251,7 +251,7 @@ export function makeBrief(still: () => boolean) {
     return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
       // Each slide is a cut of its own.
       cut: i + n / 100,
-      photo: c.photo && { ...c.photo, words, year, glow: hold ? 0 : signal(at, c.secs) } };
+      photo: c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], words, year, glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */
