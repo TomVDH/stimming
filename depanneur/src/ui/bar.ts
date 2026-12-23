@@ -10,7 +10,7 @@ import { LOOK } from '../snow/look.ts';
 import { THROW } from '../snow/shovel.ts';
 import { SETTLE, WX } from '../snow/weather.ts';
 import { RUSHV } from '../fog.ts';
-import { SKYV } from '../sky.ts';
+import { CITY, SKYV } from '../sky.ts';
 import { ROOMV } from '../scene/rooms.ts';
 import { SMOKEV } from '../scene/chimney.ts';
 import { GIV, LEVEL, SSR } from '../light.ts';
@@ -84,6 +84,8 @@ const level = (key, label, max, step, hint) => ({ type: 'slider', id: `light.${k
 
 const cam = (key, label, min, max, step, hint) => ({ type: 'slider', id: `cam.${key}`, group: 'Camera', label, hint, min, max, step, value: CAM[key], persist: true, onInput: v => { CAM[key] = v; H.wake(); } });
 
+const city = (key, label, min, max, step, hint) => ({ type: 'slider', id: `city.${key}`, group: 'Skyline', label, hint, min, max, step, value: CITY[key], persist: true, onInput: v => { CITY[key] = v; H.wake(); } });
+
 // The toy's own rows, then one group per shared module.
 // The storm and the fog drive the sky's cover and haze: those two have no row.
 const DEV = [
@@ -102,6 +104,10 @@ const DEV = [
   cam('weight', 'Pan damping (s)', .08, .8, .01, 'How long the camera takes to follow a drag.'),
   cam('top', 'Top height (m)', 3, 14, .1, 'The highest eye that a drag reaches. A view above it stays at its own height.'),
   cam('distance', 'Closest distance (m)', 3, 6, .1, 'The closest the camera can move to the doorway.'),
+  city('reach', 'Air in front (m)', 0, 100, .5, 'How much weather hides the skyline. Low is clear.'),
+  city('lamps', 'Lamps', 0, 3, .01, 'The offices, the cross and the road up the mountain.'),
+  city('turn', 'Turn (degrees)', -40, 40, .5, 'Moves the skyline along the horizon.'),
+  city('high', 'Height', .4, 2, .01, 'Stretches the skyline upward.'),
   row('settle', 'Settles (m/h)', 12, 0.1, SETTLE.rate, 'New snow on cleared ground, in a full storm.', v => { SETTLE.rate = v; }),
   row('holds', 'Blade holds (m³)', 0.12, 0.001, BLADE.holds, 'A full blade spills to its sides.', v => { BLADE.holds = Math.max(0.005, v); }),
   row('bite', 'Scoop depth (m)', 0.4, 0.005, BLADE.bite, 'Snow that one scoop takes off.', v => { BLADE.bite = Math.max(0.01, v); }),
@@ -148,6 +154,7 @@ export function createBar() {
   readRows(ui, 'rushbody', RUSHV);
   for (const key in LEVEL) LEVEL[key].value = Number(ui.setting(`light.${key}`)?.value ?? LEVEL[key].value);
   for (const key in CAM) CAM[key] = Number(ui.setting(`cam.${key}`)?.value ?? CAM[key]);
+  for (const key in CITY) CITY[key] = Number(ui.setting(`city.${key}`)?.value ?? CITY[key]);
   for (const key in GLINT) GLINT[key] = Number(ui.setting(`glint.${key}`)?.value ?? GLINT[key]);
   for (const key in LOOK) LOOK[key].value = Number(ui.setting(`snow.${key}`)?.value ?? LOOK[key].value);
   SETTLE.rate = Number(ui.setting('snow.settle')?.value ?? SETTLE.rate);

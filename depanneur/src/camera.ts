@@ -14,7 +14,7 @@ export const CAM = {
   /** The drag's damping time and the closest distance from the door. */
   weight: .32, distance: 3.6,
   /** The highest eye that a pan reaches, in metres. A view above it stays put. */
-  top: 6,
+  top: 10,
 };
 const DOOR = -CUT / 2, TURN = Math.PI / 2;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

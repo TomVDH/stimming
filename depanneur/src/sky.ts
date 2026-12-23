@@ -7,12 +7,16 @@ import { skyAt } from '../../shared/sky.js';
 import { fxPreset } from '../../shared/fx-presets.js';
 import { ok } from './color.ts';
 import { LEVEL } from './light.ts';
+import { SHEET, skylineTexture } from './scene/skyline.ts';
 
 type N = any;
-const { Fn, cameraPosition, fog, mix, positionWorld, positionWorldDirection, uniform, vec4 } = TSL as unknown as Record<string, N>;
+const { Fn, atan, asin, cameraPosition, fog, mix, positionWorld, positionWorldDirection, smoothstep, step, texture, uniform, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
 
 /** The shared sky's free values for this toy: the hour of its palette, and its stars. */
 export const SKYV: Record<string, number> = { skHour: 23, stars: 1, ...fxPreset('depanneur', 'sky') };
+
+/** The skyline: how far off the air treats it, in metres; its lamps; its turn in degrees; its height. */
+export const CITY: Record<string, number> = { reach: 8, lamps: 1.6, turn: 0, high: 1 };
 
 /** What the weather gives the sky: shares from 0 to 1, density per metre, heights in metres. */
 export interface Air { skCover: number; hazeD: number; hazeH: number; fogD: number; fogH: number }
@@ -28,6 +32,7 @@ export function createSky(scene: Scene): Sky {
   const S: N = makeSkyTSL(TSL);
   const U: Record<string, N> = Object.fromEntries(['skCover', 'hazeD', 'hazeH', 'fogD', 'fogH', 'stars', 't'].map(k => [k, uniform(0)]));
   const C: Record<string, N> = Object.fromEntries(['zen', 'mid', 'band', 'anti', 'sun'].map(k => [k, uniform(new Vector3())]));
+  const city = skylineTexture(), T: Record<string, N> = Object.fromEntries(Object.keys(CITY).map(k => [k, uniform(CITY[k])]));
   // The city lights the cloud and the falling snow from below: warm and dim.
   const murk = ok(0.25, 0.02, 25), lit = uniform(ok(0.3, 0.03, 32)), shade = uniform(ok(0.2, 0.02, 20)), glow = uniform(murk).mul(LEVEL.sky);
   const haze = (p: N) => S.hazeMist(cameraPosition, p, U.hazeD, U.hazeH, U.fogD, U.fogH);
@@ -40,7 +45,14 @@ export function createSky(scene: Scene): Sky {
     const deck = S.clouds(dir, C.sun, U.t, U.skCover, lit, shade).toVar();
     const c = mix(S.sky(dir, C.sun, C.zen, C.mid, C.band, C.anti, U.stars, U.t), deck.rgb, deck.a);
     // The air goes on past the last house.
-    return vec4(mix(c.mul(LEVEL.sky), glow, haze(cameraPosition.add(dir.mul(2000)))), 1);
+    const far = mix(c.mul(LEVEL.sky), glow, haze(cameraPosition.add(dir.mul(2000)))).toVar();
+    // Flat paper in the city's own glow. Its foot stands in the mist.
+    const across = atan(dir.x, dir.z.negate()).mul(180 / Math.PI).sub(T.turn), up = asin(dir.y).mul(180 / Math.PI).div(T.high);
+    const at = vec2(across.sub(SHEET.left).div(SHEET.right - SHEET.left), up.sub(SHEET.foot).div(SHEET.top - SHEET.foot));
+    const inside = step(0, at.x).mul(step(at.x, 1)).mul(step(at.y, 1)).mul(smoothstep(0, 2.2, up));
+    const cut = texture(city, at.clamp(0, 1)).level(0).toVar(), clear = haze(cameraPosition.add(dir.mul(T.reach))).oneMinus().mul(inside);
+    const paper = far.mul(cut.b.oneMinus()).add(glow.mul(cut.r)).add(vec3(1, .74, .42).mul(cut.g).mul(T.lamps).mul(.55));
+    return vec4(mix(far, paper, clear), 1);
   })() as Node;
   let hour = NaN, stars = 0;
   return {
@@ -48,6 +60,7 @@ export function createSky(scene: Scene): Sky {
     haze,
     set(dt, air) {
       U.t.value += dt;
+      for (const k in CITY) T[k].value = CITY[k];
       for (const k of ['skCover', 'hazeD', 'hazeH', 'fogD', 'fogH'] as const) U[k].value = air[k];
       // The cloud sends the city's light back down.
       light.intensity = LEVEL.sky.value * 0.85 * (0.45 + 0.55 * air.skCover);

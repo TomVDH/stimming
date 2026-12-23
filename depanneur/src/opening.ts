@@ -9,8 +9,8 @@ export const OPENING = { black: .9, pan: 9, swing: 23, name: .62, stay: 5.4 };
 /** hold: seconds. rise: metres that the whole frame slides up, at one speed; without it the frame is still. */
 interface Cut { hold: number; pos: [number, number, number]; aim: [number, number, number]; fov: number; width: number; rise?: number }
 export const CUTS: Cut[] = [
-  // The roof and its smoke: the frame slides up past the cornice.
-  { hold: 5.4, pos: [3.5, 7.5, 2.6], aim: [-1.6, 8.2, -6.5], fov: 30, width: 4, rise: .6 },
+  // The roof and its smoke, with downtown and Mont Royal past it. The frame slides up over the cornice.
+  { hold: 6, pos: [3.5, 7.5, 2.6], aim: [1, 8.5, -6.5], fov: 34, width: 4, rise: .6 },
   // The cat in the flat's window. Only the snow moves.
   { hold: 4, pos: [-.3, 4, 4.6], aim: [-1.5, 5.3, 0], fov: 22, width: 1.5 },
   // The street lamp from the road. Only the snow moves.

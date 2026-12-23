@@ -20,7 +20,8 @@ import { createFlakes } from './snow/flakes.ts';
 import { createWeather, WX } from './snow/weather.ts';
 import { stateAt } from './night/shift.ts';
 import { streetSound } from './night/sound.ts';
-import { createSky, SKYV } from './sky.ts';
+import { CITY, createSky, SKYV } from './sky.ts';
+import { drawSkyline } from './scene/skyline.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
 import { createShovel } from './snow/shovel.ts';
@@ -140,7 +141,7 @@ try {
     if (!still || held || box || shovel.busy) view.wake();
   });
   // The console reads the scene from here.
-  (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, flat: () => rooms, bounce: () => H.bounce() };
+  (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   view.start();

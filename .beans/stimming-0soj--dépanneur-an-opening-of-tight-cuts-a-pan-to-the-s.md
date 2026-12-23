@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T01:22:42Z
+updated_at: 2026-12-23T01:29:40Z
 parent: stimming-sayr
 ---
 
@@ -21,4 +21,6 @@ Tom, 2026-12-22, after the first cut: 'FOLLOW SAME STYLE OF INTRO TEXT AS SONDER
 
 - [x] The name takes Sonder's type, flash and fade (Iosevka Term Slab 700)
 - [x] Still frames, longer holds, out of black, a beat of black, a 9 s pan
-- [ ] A Montreal skyline behind the roofs: Mont Royal and downtown, as a paper cutout
+- [x] A Montreal skyline behind the roofs: Mont Royal and downtown, as a paper cutout
+- [x] The pan reaches 10 m, for a look at the skyline
+- [ ] Tom judges the skyline
