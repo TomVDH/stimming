@@ -5,9 +5,10 @@ import { DEV_WIRES } from '../shared/devrows.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
 import { FLARE_KEYS, LENS_RANGE, lensLook, lensOn } from '../shared/lens-fx.js';
 import { lensShot } from '../shared/lens.js';
-import { ORIGINALS, PROFILES, STYLES, TOYS, rayPick, sameStyle, stylePick, toggleFlare } from '../fxlab/flarelooks.js';
+import { GROUPS, STYLES, groupsFor, TOYS, rayPick, sameStyle, stylePick, toggleFlare } from '../fxlab/flarelooks.js';
 import { defaultValues, sidesOf, sideValues, startValues, toyPatch } from '../fxlab/values.js';
 
+const named = name => Object.values(GROUPS).flat().find(s => s.name === name);
 const audit = (id, values) => ({ users: [{ id, name: id }], sites: [{ id, values }] });
 
 test('each gallery style stands alone and stays inside the Lens controls', () => {
@@ -34,15 +35,16 @@ test('toy gains survive Lens calibration and distinct calls stay separate', () =
   assert.deepEqual(lensShot(lensLook(TOYS['Night lights'][0].values), 1.6).flare.k, [0.05, 0.05, 0.02]);
 });
 
-test('optical profiles carry glass between cards and remain editable independently of rays', () => {
+test('styles carry glass between cards and remain editable independently of rays', () => {
   const film = startValues('film'), lens = startValues('lens');
-  for (const s of PROFILES) {
+  for (const s of Object.values(GROUPS).flat()) {
     Object.assign(film, { lens: 6, blades: 12, coat: 0, stop: 7, body: 2 }, stylePick(s));
     BENCH.film.share('film', { film, lens });
     assert.equal(film.body, 2);
     assert.ok(sameStyle(lens, s), s.name);
     assert.deepEqual(lensLook(lens), lensLook({ ...s.glass, ...s.values }), s.name);
-    assert.ok(lens.lens > 0 && lensShot(lensLook(lens), 1.6).ghostOn, s.name);
+    assert.ok(lens.lens > 0, s.name);
+    assert.equal(lensShot(lensLook(lens), 1.6).ghostOn, s.values.ghost > 0, `${s.name} traces its ghosts`);
     Object.assign(lens, rayPick(lens, 4));
     assert.ok(sameStyle(lens, s), s.name);
     lens.stop += 0.5;
@@ -50,15 +52,32 @@ test('optical profiles carry glass between cards and remain editable independent
   }
 });
 
+test('a style on one light keeps the camera glass', () => {
+  const lens = startValues('lens'), glass = [lens.lens, lens.stop, lens.coatNm], blue = named('Blue scope');
+  lens.sel = 1;
+  const one = BENCH.lens.edit(lens);
+  Object.assign(one, stylePick(blue, true));
+  assert.deepEqual([lens.lens, lens.stop, lens.coatNm], glass);
+  assert.ok(sameStyle(one, blue, true));
+  assert.ok(!sameStyle(one, blue));
+  assert.deepEqual(Object.keys(groupsFor(one)), ['Glass', 'Rays']);
+  Object.assign(lens, blue.glass);
+  assert.deepEqual(Object.keys(groupsFor(one)), ['Glass', 'Rays', 'Cinema']);
+});
+
+test('Film and Lens open on a named style', () => {
+  for (const id of ['film', 'lens']) assert.ok(sameStyle(startValues(id), named('Stopped down')), id);
+});
+
 test('editing just the rays on one light keeps its streak when All changes', () => {
-  const lens = startValues('lens'), picked = BENCH.lens.edit(lens);
-  Object.assign(lens, ORIGINALS['Cinema anamorphic'][0].values, { sel: 1 });
+  const lens = startValues('lens'), picked = BENCH.lens.edit(lens), blue = named('Blue scope');
+  Object.assign(lens, blue.values, { sel: 1 });
   Object.assign(picked, rayPick(picked, 3));
   const one = lensLook(picked);
-  Object.assign(lens, ORIGINALS['Photographic glass'][1].values);
+  Object.assign(lens, named('Sunstar').values);
   assert.deepEqual(lensLook(picked), one);
   assert.equal(picked.spikes, 2);
-  assert.equal(picked.streakEcho, 0.35);
+  assert.equal(picked.streakEcho, blue.values.streakEcho);
   assert.equal(lens.streak, 0);
 });
 
@@ -67,8 +86,8 @@ test('Film and Lens carry a tuned flare, per-light overrides and the shot, indep
   assert.equal(film.hour, lens.hour);
   assert.deepEqual(lensLook(film), lensLook(lens));
   Object.assign(film, { body: 2, iso: 5, subject: 1, sel: 2, on2: 1, x2: 0.3 });
-  const pick = BENCH.film.edit(film), cobalt = ORIGINALS['Cinema anamorphic'][0].values;
-  Object.assign(pick, cobalt);
+  const pick = BENCH.film.edit(film), blue = named('Blue scope').values;
+  Object.assign(pick, blue);
   BENCH.film.share('film', all);
   assert.equal(lens.sel, 2);
   assert.equal(lens.x2, 0.3);
@@ -77,12 +96,13 @@ test('Film and Lens carry a tuned flare, per-light overrides and the shot, indep
   Object.assign(v, rayPick(v, 4));
   assert.equal(v.spikes, 3);
   assert.ok(v.star > 0);
-  assert.equal(v.streakEcho, cobalt.streakEcho);
-  assert.equal(v.ghostOval, cobalt.ghostOval);
+  assert.equal(v.streakEcho, blue.streakEcho);
+  assert.equal(v.ghostOval, blue.ghostOval);
   assert.equal(lens.flare, 1);
   const tuned = lensLook(v);
   Object.assign(v, toggleFlare(v));
-  assert.equal(lensOn(lensLook(v)), false);
+  const dark = lensShot(lensLook(v), 1.6);
+  assert.deepEqual([dark.flare, dark.ghostOn, dark.rays.length, dark.stars.length], [null, false, 0, 0]);
   BENCH.lens.share('lens', all);
   Object.assign(pick, toggleFlare(pick));
   assert.deepEqual(lensLook(pick), tuned);

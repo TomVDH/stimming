@@ -116,7 +116,7 @@ const ON_ALBEDO = 0, ON_CHART = 1, ON_DOCK = 2;
 const ALBEDO_HOUR = ALBEDO_KNOBS.find(k => k[0] === 'hour')[5], DOCK_HOUR = 21;
 /** Film and Lens open after dusk, on the same terrace lamp. */
 const LENS_HOUR = 19.2;
-const TERRACE = { ...FIRST, hour: LENS_HOUR, sel: 0, looks: {} };
+const OPENING = { ...FIRST, hour: LENS_HOUR, sel: 0, looks: {} };
 /** A card that opens on Albedo, and on the dockyard when Albedo does not load. @param {string} by The scene knob. */
 const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'Albedo' : ''), fallback: { [by]: ON_DOCK, hour: DOCK_HOUR }, fallbackName: 'Dockyard' });
 const ALBEDO_VIEWS = ['Wide', 'Medium', 'Close'];
@@ -305,7 +305,7 @@ const backendRead = (_v, { live, inst }) => [
 const FILMED = {
   ...onAlbedo('subject'), load: v => (v.subject === ON_ALBEDO ? import('./albedobench.js').then(m => m.filmed) : import('./filmbench.js')), key: 'film', needs: 'WebGL2', dragsKnobs: v => v.subject === ON_CHART || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
   looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
-  sheet: true, chips: LENS_CHIPS, edit: lightView, start: TERRACE,
+  sheet: true, chips: LENS_CHIPS, edit: lightView, start: OPENING,
   gallery: ui => flareGallery({ ...ui, tips: SPIKE_TIPS }),
   share: (id, values) => shareShot(values[id], values[id === 'lens' ? 'film' : 'lens']),
   callLabel: 'Camera', calls: [['sweep', 'Sweep'], ['pan', 'Pan'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Locked'], ['hand', 'Manual']],

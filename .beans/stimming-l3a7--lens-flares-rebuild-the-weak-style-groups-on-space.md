@@ -19,7 +19,9 @@ Tom, 2026-12-23: "Start with the star". The star only; each later step waits for
 - [x] Make the gallery pictures again (`fxlab/flareproof.js`)
 - [x] More ghosts per light, uneven in size, colour and place
 - [x] Tom looks at the ghosts
-- [ ] Make the gallery pictures again after the last flare step: they show the old ghosts
+- [x] Make the gallery pictures again after the last flare step
 - [x] Anamorphic streak with a broken, tapered core
-- [ ] Tom looks at the streak
-- [ ] Fewer styles: keep the ones that differ in cause
+- [x] Tom looks at the streak
+- [x] Fewer styles: 14 of 24, each with its own glass (Tom, 2026-12-23: "Keep Clean prime, Silk")
+- [ ] Tom looks at the 14 styles
+- [ ] Make the same cuts in `shared/lens-styles.ts` on `feature/stimming-k9ua` before it merges
