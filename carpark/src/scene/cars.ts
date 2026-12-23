@@ -1,6 +1,10 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { Box3, BoxGeometry, Color, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
-import { CARS as KINDS, makeCar } from './carkit.js';
+import { Box3, BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
+import { addTrack, bakeRide, CARS as KINDS, makeCar, makeRide, SPRINGS, stepRide, stillSway } from './carkit.js';
+import type { Ride, Track } from './carkit.js';
+import type { Lean } from '../run.ts';
+import { reduced } from '../../../shared/stim.js';
+import { TABLE } from '../lane.ts';
 import { CARS } from '../park.ts';
 import { room } from './env.ts';
 import { scene } from './world.ts';
@@ -27,50 +31,8 @@ export function setShine(v: number) {
   for (const m of dressed) m.envMapIntensity = v;
 }
 
-// The hubs and spokes share one mesh with the headlamps.
-// Every other wheel part is round, so only this mesh has to turn.
+// The headlamps share the bright metal with the hubs and spokes.
 const CHROME = 0x969a9f;
-function roll(mesh: Mesh, m: MeshStandardMaterial) {
-  const pos = mesh.geometry.attributes.position, nor = mesh.geometry.attributes.normal;
-  // Per wheel: the sum of its points, their count, and its axle in plan.
-  const wheels = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0, 1]);
-  // The wheels sit low and clear of both bumpers.
-  const at = (i: number) => (pos.getY(i) < 0.56 && Math.abs(pos.getX(i)) < 1.9 ? (pos.getX(i) > 0 ? 2 : 0) + (pos.getZ(i) > 0 ? 1 : 0) : -1);
-  for (let i = 0; i < pos.count; i++) {
-    const w = wheels[at(i)];
-    if (!w) continue;
-    w[0] += pos.getX(i); w[1] += pos.getY(i); w[2] += pos.getZ(i); w[3]++;
-    if (nor.getZ(i) > 0.9) { w[4] = nor.getX(i); w[5] = nor.getZ(i); }
-  }
-  if (wheels.some(w => !w[3])) throw new Error('cars: a wheel has no spokes');
-  // The mean point of a wheel lies on its axle.
-  const hub = new Float32Array(pos.count * 3), axle = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const w = wheels[at(i)];
-    if (!w) continue;
-    hub.set([w[0] / w[3], w[1] / w[3], w[2] / w[3]], 3 * i);
-    axle.set([w[4], 0, w[5]], 3 * i);
-  }
-  mesh.geometry.setAttribute('hub', new Float32BufferAttribute(hub, 3));
-  mesh.geometry.setAttribute('axle', new Float32BufferAttribute(axle, 3));
-  m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>
-attribute vec3 hub, axle;
-attribute float way;
-vec3 rolled( vec3 v ) {
-  if ( hub.y == 0.0 ) return v;
-  // The car's way forward gives the angle.
-  // The hub stands one wheel radius over the road.
-  float a = -way / hub.y;
-  return v * cos( a ) + cross( axle, v ) * sin( a ) + axle * dot( axle, v ) * ( 1.0 - cos( a ) );
-}`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = rolled( objectNormal );')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = hub + rolled( transformed - hub );');
-  };
-  m.customProgramCacheKey = () => 'roll';
-}
-
 const TAIL = 0x5a0d0a, corner = new Vector3();
 // Finds the box round one side's lamp: the points past x, at positive z.
 function boxOf(mesh: Mesh, box: Box3, x: number) {
@@ -81,25 +43,27 @@ function boxOf(mesh: Mesh, box: Box3, x: number) {
 // Every part of a kind is one instanced mesh, one instance for each car of that kind.
 // So 52 cars cost about 24 draws, not 400.
 interface Lamps { head: Box3; tail: Box3 }
-interface Kind { parts: InstancedMesh[]; body: InstancedMesh; ways: InstancedBufferAttribute; lamps: Lamps; n: number }
+interface Kind { parts: InstancedMesh[]; body: InstancedMesh; rides: InstancedBufferAttribute; lamps: Lamps; size: { wb: number; track: number }; n: number }
 const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
-  const { group, body } = makeCar(o => o, { kind, seed: i + 3 });
+  const { group, body, wb, track } = makeCar(o => o, { kind, seed: i + 3, rig: true });
   // The paint comes from each instance.
   body.color.setHex(0xffffff);
   const lamps: Lamps = { head: new Box3(), tail: new Box3() };
-  let shell: InstancedMesh | null = null, ways: InstancedBufferAttribute | null = null;
+  // Each car's way forward and its body's lean, for the shared rig.
+  const rides = new InstancedBufferAttribute(new Float32Array(4 * CARS), 4);
+  let shell: InstancedMesh | null = null;
   const parts = (group.children as Mesh[]).map(o => {
     o.updateMatrix();
     const m = o.material as MeshStandardMaterial | MeshBasicMaterial;
     const part = new InstancedMesh(o.geometry.applyMatrix4(o.matrix), m, CARS);
     if (m instanceof MeshStandardMaterial) {
       dress(m);
+      part.geometry.setAttribute('ride', rides);
+      part.customDepthMaterial = o.customDepthMaterial;
       if (m.color.getHex() === TAIL) boxOf(part, lamps.tail, 0);
       if (m.color.getHex() === CHROME) {
-        roll(part, m);
         // The headlamps are the only bright metal so far forward.
         boxOf(part, lamps.head, 1.95);
-        part.geometry.setAttribute('way', ways = new InstancedBufferAttribute(new Float32Array(CARS), 1));
       }
     }
     if (m === body) { shell = part; part.instanceColor = new InstancedBufferAttribute(new Float32Array(3 * CARS), 3); }
@@ -110,12 +74,13 @@ const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
     scene.add(part);
     return part;
   });
-  if (!shell || !ways) throw new Error('cars: no body part or no wheels');
-  return [kind, { parts, body: shell, ways, lamps, n: 0 }];
+  if (!shell) throw new Error('cars: no body part');
+  return [kind, { parts, body: shell, rides, lamps, size: { wb, track }, n: 0 }];
 }));
 
 // way: how far the car has rolled forward, in metres.
-interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean }
+// plays: the baked leans that run now, each with its own time.
+interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; ride: Ride; plays: { track: Track; t: number }[] }
 const all: Car[] = [];
 // A plain box per car takes the taps, so no ray meets the fine mesh.
 export const hits: Mesh[] = [];
@@ -127,7 +92,7 @@ for (let c = 0; c < CARS; c++) {
   hit.userData.car = c;
   group.add(hit);
   scene.add(group);
-  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false });
+  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, ride: makeRide(), plays: [] });
   hits.push(hit);
 }
 
@@ -143,6 +108,62 @@ export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI
   o.group.rotation.y = h;
   o.group.visible = true;
 }
+
+// The bump of the turntable's rim under a wheel, in metres.
+const RIM = 0.02, WIDE = 0.14;
+const rim = (x: number, z: number) => {
+  const off = (Math.hypot(x - TABLE.x, z - TABLE.z) - TABLE.r) / WIDE;
+  return Math.abs(off) < 2 ? RIM * Math.exp(-off * off) : 0;
+};
+
+/** How the bodies lean: baked plays one kept track a move, live runs the springs. */
+export const LEAN = { live: false };
+export function setLive(on: boolean) {
+  LEAN.live = on;
+  for (const o of all) rest(o);
+}
+function rest(o: Car) {
+  o.plays.length = 0;
+  o.ride.fresh = true;
+  stillSway(o.ride.sway);
+}
+
+// One baked track for each move and kind of car. New times or springs bake again.
+const tracks = new Map<string, Track>();
+/** Starts the baked lean of a move for car c. The move began age seconds ago. */
+export function playLean(c: number, m: Lean, age: number) {
+  if (LEAN.live || reduced()) return;
+  const o = all[c], id = [o.kind, m.key, m.time, SPRINGS.rate, SPRINGS.damp, SPRINGS.high].join();
+  let track = tracks.get(id);
+  if (!track) {
+    if (tracks.size > 200) tracks.clear();
+    tracks.set(id, track = bakeRide(kinds.get(o.kind)!.size, m.time, m.pose, m.street ? rim : null));
+  }
+  o.plays.push({ track, t: age });
+}
+
+const pose = { x: 0, y: 0, z: 0, h: 0 };
+/** Moves each body on by dt seconds. Returns true while one still leans. */
+export function stepCars(dt: number): boolean {
+  let busy = false;
+  for (const o of all) {
+    const s = o.ride.sway;
+    if (!o.group.visible || reduced()) { rest(o); continue; }
+    if (LEAN.live) {
+      Object.assign(pose, { x: o.group.position.x, y: o.group.position.y, z: o.group.position.z, h: o.group.rotation.y });
+      if (stepRide(o.ride, kinds.get(o.kind)!.size, dt, pose, o.rolls ? rim : null)) busy = true;
+      continue;
+    }
+    if (!o.plays.length) continue;
+    stillSway(s);
+    o.plays = o.plays.filter(p => (p.t += dt) < p.track.time);
+    for (const p of o.plays) addTrack(s, p.track, p.t);
+    busy = true;
+  }
+  return busy;
+}
+/** How car c's body stands on its springs. */
+export const swayOf = (c: number) => all[c].ride.sway;
 /** The lamp boxes of car c, on the side of positive z. */
 export const lampsOf = (c: number) => kinds.get(all[c].kind)!.lamps;
 /** Takes car c out of the picture. */
@@ -156,13 +177,14 @@ export function sendCars() {
     if (!c.group.visible) continue;
     const k = kinds.get(c.kind)!, i = k.n++;
     at.makeRotationY(c.group.rotation.y).setPosition(c.group.position);
-    k.ways.setX(i, c.way);
+    const s = c.ride.sway;
+    k.rides.setXYZW(i, c.way, s.y, s.pitch, s.roll);
     for (const p of k.parts) p.setMatrixAt(i, at);
     k.body.setColorAt(i, c.paint);
   }
   for (const k of kinds.values()) {
     for (const p of k.parts) { p.count = k.n; p.instanceMatrix.needsUpdate = true; }
-    k.ways.needsUpdate = true;
+    k.rides.needsUpdate = true;
     k.body.instanceColor!.needsUpdate = true;
   }
 }
@@ -177,6 +199,7 @@ const rnd = (c: number, seed: number, k: number) => {
 
 /** Makes car c a new car: a kind and a paint, from a seed. */
 export function renew(c: number, seed: number) {
+  rest(all[c]);
   all[c].kind = MIX[Math.floor(rnd(c, seed, 1) * MIX.length)];
   all[c].paint.setHex(PAINTS[Math.floor(rnd(c, seed, 2) * PAINTS.length)]);
 }

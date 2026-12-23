@@ -6,7 +6,7 @@
 import {
   Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
   CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
-  Vector2, Vector3, Color,
+  Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -95,13 +95,22 @@ function rng(seed) {
 
 // Each material keeps one part list, merged into one mesh.
 const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3();
-function kit() {
+// rig: each point also carries its wheel's hub and axle; a body point has a hub of 0.
+function kit(rig = false) {
   /** @type {Map<any, any[]>} */
   const lists = new Map();
   const unit = new BoxGeometry(1, 1, 1);
-  /** Adds a copy of geo, moved by m, to mat's list. */
-  const put = (mat, geo, m) => {
+  /** Adds a copy of geo, moved by m, to mat's list. wheel: the frame of the wheel that it turns with. */
+  const put = (mat, geo, m, wheel = null) => {
     const g = geo.clone().applyMatrix4(m);
+    if (rig) {
+      const n = g.attributes.position.count, e = wheel ? wheel.elements : null;
+      for (const [name, at] of /** @type {[string, number][]} */ ([['hub', 12], ['axle', 8]])) {
+        const v = new Float32Array(3 * n);
+        if (e) for (let i = 0; i < n; i++) v.set([e[at], e[at + 1], e[at + 2]], 3 * i);
+        g.setAttribute(name, new Float32BufferAttribute(v, 3));
+      }
+    }
     let list = lists.get(mat);
     if (!list) lists.set(mat, list = []);
     if (g.index) { list.push(g.toNonIndexed()); g.dispose(); } else list.push(g);
@@ -179,16 +188,52 @@ function contactTexture(keep) {
   return keep(new CanvasTexture(c));
 }
 
+// The body turns about a line this high over the road.
+const ROLL_Y = 0.3;
+// ride: the car's way forward in metres, then the body's height, pitch and roll.
+const RIG = /* glsl */`
+attribute vec3 hub, axle;
+attribute vec4 ride;
+vec3 rigTurn( vec3 v ) {
+  // The angles are small, so a shear stands for the turn.
+  if ( hub.y == 0.0 ) return v + vec3( -v.y * ride.z, v.x * ride.z + v.z * ride.w, -v.y * ride.w );
+  // The hub stands one wheel radius over the road.
+  float a = -ride.x / hub.y;
+  return v * cos( a ) + cross( axle, v ) * sin( a ) + axle * dot( axle, v ) * ( 1.0 - cos( a ) );
+}
+vec3 rigPlace( vec3 p ) {
+  vec3 mid = hub.y == 0.0 ? vec3( 0.0, ${ROLL_Y}, 0.0 ) : hub;
+  return mid + rigTurn( p - mid ) + ( hub.y == 0.0 ? vec3( 0.0, ride.y, 0.0 ) : vec3( 0.0 ) );
+}`;
+/** Makes a material read ride. @template {import('three').Material} T @param {T} m @returns {T} */
+function rigged(m) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', () => `#include <common>\n${RIG}`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = rigTurn( objectNormal );')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = rigPlace( transformed );');
+  };
+  m.customProgramCacheKey = () => 'car-rig';
+  return m;
+}
+/**
+ * The body's place in a car as a matrix, the same as the shader's, for parts that a toy adds.
+ * @param {Matrix4} out @param {{ y: number, pitch: number, roll: number }} s
+ */
+export const swayMatrix = (out, { y, pitch: p, roll: r }) => out.set(1, -p, 0, ROLL_Y * p, p, 1, r, y, 0, -r, 1, ROLL_Y * r, 0, 0, 0, 1);
+
 /**
  * Builds one parked car.
+ * With rig, the wheels roll and the body leans: give each geometry with a hub a per-instance
+ * attribute, ride (vec4: way, height, pitch, roll). carsprings.js works out the last three.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
- * @param {{ kind?: string, paint?: number | Color, seed?: number }} [o] The kind (a key of CARS), its paint, and a seed.
- * @returns {{ group: Group, length: number, width: number, height: number, body: MeshPhysicalMaterial }} body: the paint, to repaint the car.
+ * @param {{ kind?: string, paint?: number | Color, seed?: number, rig?: boolean }} [o] The kind (a key of CARS), its paint, a seed, and the rig.
+ * @returns {{ group: Group, length: number, width: number, height: number, body: MeshPhysicalMaterial, wb: number, track: number }} body: the paint, to repaint the car. wb, track: the wheelbase and the track, for the springs.
  */
-export function makeCar(keep, { kind = 'sedan', paint, seed = 1 } = {}) {
+export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false } = {}) {
   const k = KINDS[kind];
   if (!k) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
-  const r = rng(seed), group = new Group(), K = kit();
+  const r = rng(seed), group = new Group(), K = kit(rig);
   const colour = paint instanceof Color ? paint.clone() : new Color(paint ?? PALETTE[Math.floor(r() * PALETTE.length)]);
 
   // Wet paint: a clear coat over a part-metal base.
@@ -246,17 +291,23 @@ export function makeCar(keep, { kind = 'sedan', paint, seed = 1 } = {}) {
       const wz = z * (k.W / 2 - 0.05 - 0.11), turn = x > 0 ? steer : 0;
       const W = new Matrix4().compose(new Vector3(x, k.r, wz), new Quaternion().setFromEuler(new Euler(0, turn, 0)), new Vector3(1, 1, 1));
       const local = (m) => new Matrix4().multiplyMatrices(W, m);
-      K.put(tyre, tg, W);
-      K.put(trim, disc, local(K.at(0, 0, z * 0.07, Math.PI / 2)));
-      K.put(chrome, hub, local(K.at(0, 0, z * 0.1, Math.PI / 2)));
+      K.put(tyre, tg, W, W);
+      K.put(trim, disc, local(K.at(0, 0, z * 0.07, Math.PI / 2)), W);
+      K.put(chrome, hub, local(K.at(0, 0, z * 0.1, Math.PI / 2)), W);
       for (let i = 0; i < 5; i++) {
         const a = i / 5 * Math.PI * 2 + seed;
-        K.put(chrome, spoke, local(K.at(Math.cos(a) * k.r * 0.32, Math.sin(a) * k.r * 0.32, z * 0.09, 0, 0, a)));
+        K.put(chrome, spoke, local(K.at(Math.cos(a) * k.r * 0.32, Math.sin(a) * k.r * 0.32, z * 0.09, 0, 0, a)), W);
       }
     }
   }
   [tg, well, disc, hub, spoke].forEach(g => g.dispose());
   K.build(group, keep);
+  if (rig) {
+    [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
+    // The shadow follows the same shape.
+    const depth = keep(rigged(new MeshDepthMaterial({ depthPacking: RGBADepthPacking })));
+    for (const o of group.children) o.customDepthMaterial = depth;
+  }
 
   // The contact patch: one transparent quad, flat on the road.
   const pad = new Mesh(keep(new PlaneGeometry(k.L + 0.5, k.W + 0.5)), keep(new MeshBasicMaterial({ map: contactTexture(keep), transparent: true, depthWrite: false, color: 0x000000 })));
@@ -264,5 +315,5 @@ export function makeCar(keep, { kind = 'sedan', paint, seed = 1 } = {}) {
   pad.position.y = 0.012;
   pad.renderOrder = -1;
   group.add(pad);
-  return { group, length: k.L, width: k.W, height: k.H, body };
+  return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.W - 0.32 };
 }

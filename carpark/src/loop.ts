@@ -5,7 +5,7 @@ import { camera, scene } from './scene/world.ts';
 import { sendPallets, setPallet } from './scene/pallets.ts';
 import { bayX, DECK, floorY, rowZ, STREET } from './scene/dims.ts';
 import { runChains } from './scene/chains.ts';
-import { hideCar, placeCar, renew, sendCars } from './scene/cars.ts';
+import { hideCar, placeCar, renew, playLean, sendCars, stepCars } from './scene/cars.ts';
 import { B, PALLETS, park, R } from './park.ts';
 import { setDoor } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
@@ -32,7 +32,9 @@ function street(c: number, spot: Spot | null, level = 1) {
   lit.push({ c, spot, level });
 }
 
-export function draw(shade = true) {
+// True while a body still swings on its springs.
+let sways = false;
+export function draw(shade = true, dt = 0) {
   try {
     layout(at);
     reach(arms);
@@ -52,6 +54,8 @@ export function draw(shade = true) {
     if (run.drive >= 0) street(run.drive, driveAt(), lampsAt());
     if (run.gone >= 0) street(run.gone, goneAt());
     if (run.next >= 0) street(run.next, nextAt());
+    for (const m of run.leans.splice(0)) playLean(m.c, m, m.age);
+    if (dt) sways = stepCars(dt);
     setHeads(lit);
     sendCars();
     drawHaze(shade);
@@ -76,11 +80,11 @@ function loop(now: number) {
     turning = stepView(dt);
   } finally {
     // A turn alone moves no shadow.
-    const shade = moving || lit || !turning;
-    draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0));
+    const shade = moving || lit || sways || !turning;
+    draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0), dt);
   }
   // A still tower ends the loop; a tap or a drag wakes it.
-  if (moving || lit || turning || held) state.raf = requestAnimationFrame(loop);
+  if (moving || lit || turning || sways || held) state.raf = requestAnimationFrame(loop);
 }
 export function wake() {
   if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }

@@ -3,7 +3,8 @@
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, ShaderChunk, SpotLight, Vector3 } from 'three';
 import type { Spot } from '../lane.ts';
 import './beacon.ts';
-import { lampsOf } from './cars.ts';
+import { swayMatrix } from './carkit.js';
+import { lampsOf, swayOf } from './cars.ts';
 import { STREET } from './dims.ts';
 import { night } from './lamps.ts';
 import { scene } from './world.ts';
@@ -26,6 +27,9 @@ const GLOW = /* glsl */`
   if ( beaconOut > 0.0 ) for ( int i = 1; i <= ${CARS}; i ++ ) {
     SpotLight head = spotLights[ i ];
     if ( head.color.r == 0.0 ) continue;
+    vec3 off = head.position - geometryPosition;
+    // Most pixels lie behind the lamps or out of reach.
+    if ( dot( off, head.direction ) < 0.5 * length( off ) || dot( off, off ) > head.distance * head.distance ) continue;
     vec3 headUp = viewMatrix[ 1 ].xyz, across = normalize( cross( head.direction, headUp ) );
     for ( float s = -1.0; s < 2.0; s += 2.0 ) {
       vec3 toHead = head.position + s * 0.6 * across - geometryPosition;
@@ -34,9 +38,10 @@ const GLOW = /* glsl */`
       float fan = smoothstep( head.coneCos, 0.99, dot( directLight.direction, head.direction ) );
       // A dipped beam is dark above the lamp's own height.
       fan *= mix( 0.06, 1.0, smoothstep( -0.04, 0.03, dot( directLight.direction, headUp ) ) );
+      if ( fan < 0.004 || dot( directLight.direction, geometryNormal ) <= 0.0 ) continue;
       directLight.color = head.color * beaconOut * fan * getDistanceAttenuation( max( headD, 0.8 ), head.distance, head.decay );
       directLight.visible = true;
-      if ( fan > 0.0 ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+      RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
     }
   }
 #endif
@@ -55,7 +60,7 @@ const glass = (n: number) => {
   return o;
 };
 const fronts = glass(2 * CARS), rears = glass(2 * CARS);
-const at = new Matrix4(), part = new Matrix4(), mid = new Vector3(), size = new Vector3(), hue = new Color();
+const at = new Matrix4(), lean = new Matrix4(), part = new Matrix4(), mid = new Vector3(), size = new Vector3(), hue = new Color();
 
 /** A car on the street, its place, and how far its lamps are on. */
 export interface Lit { c: number; spot: Spot; level: number }
@@ -69,9 +74,10 @@ export function setHeads(list: Lit[]) {
     const { x, z, h } = it.spot, cos = Math.cos(h), sin = Math.sin(h), { head, tail } = lampsOf(it.c);
     const nose = head.max.x + 0.05, y = STREET + (head.min.y + head.max.y) / 2;
     l.position.set(x + cos * nose, y, z - sin * nose);
-    // The beam looks down a little.
-    l.target.position.set(l.position.x + cos, y - 0.05, l.position.z - sin);
-    at.makeRotationY(h).setPosition(x, STREET, z);
+    // The beam looks down a little, and follows the nose.
+    const sway = swayOf(it.c);
+    l.target.position.set(l.position.x + cos, y - 0.05 + sway.pitch, l.position.z - sin);
+    at.makeRotationY(h).setPosition(x, STREET, z).multiply(swayMatrix(lean, sway));
     for (const s of [-1, 1]) {
       for (const [o, box, dx, tint, power] of [[fronts, head, 0.012, WARM, 5], [rears, tail, -0.012, RED, 0.9]] as const) {
         box.getCenter(mid);

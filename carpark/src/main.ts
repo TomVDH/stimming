@@ -1,5 +1,5 @@
-// Robot car park: boot. The bar loads first, so stored Dev values apply.
-import './ui/bar.ts';
+// Robot car park: boot.
+import { applyStored } from './ui/bar.ts';
 import { onReducedChange, whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
@@ -22,6 +22,7 @@ scene.traverse(o => {
 });
 
 layHaze();
+applyStored();
 
 onReducedChange(() => wake());
 whenVisible(stage, (v: boolean) => {

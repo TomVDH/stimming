@@ -6,6 +6,7 @@ import type { Timed } from './tower.ts';
 import { ANGLE, FAR, IN, lane, OUT, REACH, TABLE, WAIT } from './lane.ts';
 import type { Spot } from './lane.ts';
 import { B, EXIT, F, PALLETS, park } from './park.ts';
+import { BAY } from './scene/dims.ts';
 
 // Door and drive times in seconds, and the turntable's speed in degrees a second.
 export const DRIVE = { door: 2, gate: 1.4, leave: 3.5, enter: 4, back: 5, turn: 25 };
@@ -13,6 +14,8 @@ export const DRIVE = { door: 2, gate: 1.4, leave: 3.5, enter: 4, back: 5, turn: 
 // leave: the car drives onto the turntable. face: the table turns it to the out lane.
 // clear: the car drives off, and the empty table turns to the in lane.
 // enter: the next car drives onto the table. round: the table turns it round. back: it backs into the bay.
+/** A move that a car's body leans in: its name, its length, and the car's place over time. */
+export interface Lean { key: string; time: number; street: boolean; pose: (t: number) => { x: number; y: number; z: number; h: number } }
 type Phase = 'idle' | 'shift' | 'leave' | 'face' | 'clear' | 'enter' | 'round' | 'back';
 export const run = {
   phase: 'idle' as Phase,
@@ -35,6 +38,8 @@ export const run = {
   // How far the door and the barrier are open on their clocks, 0 to 1.
   door: 0,
   gate: 0,
+  // The moves that began since the last frame: car c, age seconds ago. loop.ts plays them.
+  leans: [] as (Lean & { c: number; age: number })[],
 };
 
 const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -71,7 +76,7 @@ export function halt() {
   run.p = run.queue = run.drive = run.gone = -1;
   run.next = PALLETS;
   run.nextT = Infinity;
-  run.moves = [];
+  run.moves = run.leans = [];
 }
 
 /** How far the door is open now, 0 to 1. */
@@ -98,6 +103,23 @@ const CLEAR = 6;
 // The time of a table turn, with a little more for the soft start and stop.
 const turnTime = (a: number) => a * 180 / Math.PI / DRIVE.turn + 0.6;
 
+// The street moves. Each place is a function of the time since the move began.
+const goneSpot = (t: number) => lane(OUT, rolled(t));
+const nextSpot = (t: number) => lane(IN, WAIT + rolled(Math.max(0, COMES - t)));
+const leaveSpot = (t: number): Spot => ({ x: TABLE.x + REACH * (1 - k(t / DRIVE.leave)), z: TABLE.z, h: Math.PI });
+const enterSpot = (t: number) => lane(IN, WAIT * (1 - k(t / DRIVE.enter)));
+const backSpot = (t: number): Spot => ({ x: TABLE.x + REACH * k(t / DRIVE.back), z: TABLE.z, h: Math.PI });
+const drives = (c: number, key: string, time: number, spot: (t: number) => Spot) => {
+  run.leans.push({ c, age: 0, key, time, street: true, pose: t => ({ ...spot(t), y: 0 }) });
+};
+// A pallet move carries its car one slot along, up or across.
+function carries(m: Timed, age: number) {
+  const c = park.carOn[m.p], step = m.b - m.a, way = Math.sign(step), time = m.t1 - m.t0;
+  if (c < 0) return;
+  const [x, y, z] = m.lift ? [0, way * BAY.H, 0] : Math.abs(step) === 1 ? [way * BAY.L, 0, 0] : [0, 0, -way * BAY.D];
+  run.leans.push({ c, age, key: `${x},${y},${z}`, time, street: false, pose: t => { const u = k(t / time); return { x: x * u, y: y * u, z: z * u, h: Math.PI }; } });
+}
+
 // Moves the two street cars on. Returns true while one drives.
 function stepStreet(dt: number, onArrive: (c: number) => void): boolean {
   let busy = false;
@@ -109,6 +131,7 @@ function stepStreet(dt: number, onArrive: (c: number) => void): boolean {
       onArrive(run.gone);
       run.next = run.gone;
       run.nextT = 0;
+      drives(run.next, 'next', COMES, nextSpot);
       run.gone = -1;
     }
   }
@@ -140,24 +163,32 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
     fetch(q);
     if (run.phase === 'idle') return door || street;
   }
+  const was = run.t;
   run.t += dt;
+  if (run.phase === 'shift') for (const m of run.moves) if (m.t0 >= was && m.t0 < run.t) carries(m, run.t - m.t0 - dt);
   if (run.phase === 'shift' && run.t >= run.end) {
     // The car leaves its pallet for the street.
     run.drive = park.carOn[run.p];
     park.carOn[run.p] = -1;
     to('leave');
+    drives(run.drive, 'leave', DRIVE.leave, leaveSpot);
   } else if (run.phase === 'leave' && run.t >= DRIVE.leave) to('face');
   else if (run.phase === 'face' && run.t >= turnTime(ANGLE)) {
     run.gone = run.drive;
     run.goneT = 0;
     run.drive = -1;
     to('clear');
+    drives(run.gone, 'gone', GOES, goneSpot);
   } else if (ready() && run.gate >= 1) {
     run.drive = run.next;
     run.next = -1;
     to('enter');
+    drives(run.drive, 'enter', DRIVE.enter, enterSpot);
   } else if (run.phase === 'enter' && run.t >= DRIVE.enter) to('round');
-  else if (run.phase === 'round' && run.t >= turnTime(Math.PI - ANGLE)) to('back');
+  else if (run.phase === 'round' && run.t >= turnTime(Math.PI - ANGLE)) {
+    to('back');
+    drives(run.drive, 'back', DRIVE.back, backSpot);
+  }
   else if (run.phase === 'back' && run.t >= DRIVE.back) {
     park.carOn[run.p] = run.drive;
     run.drive = -1;
@@ -184,9 +215,9 @@ export function tableAt(): number {
 export function driveAt(): Spot {
   const { x, z } = TABLE;
   switch (run.phase) {
-    case 'leave': return { x: x + REACH * (1 - k(run.t / DRIVE.leave)), z, h: Math.PI };
-    case 'back': return { x: x + REACH * k(run.t / DRIVE.back), z, h: Math.PI };
-    case 'enter': return lane(IN, WAIT * (1 - k(run.t / DRIVE.enter)));
+    case 'leave': return leaveSpot(run.t);
+    case 'back': return backSpot(run.t);
+    case 'enter': return enterSpot(run.t);
     case 'face': return { x, z, h: Math.PI + tableAt() };
     default: return { x, z, h: tableAt() };
   }
@@ -200,12 +231,12 @@ export function lampsAt(): number {
 export function goneAt(): Spot | null {
   // Reduced motion shows no drive on the street.
   if (run.gone < 0 || run.goneT >= GOES || reduced()) return null;
-  return lane(OUT, rolled(run.goneT));
+  return goneSpot(run.goneT);
 }
 /** The place of the next car on the in lane, or null when no car shows there. */
 export function nextAt(): Spot | null {
   if (run.next < 0 || (reduced() && run.nextT < COMES)) return null;
-  return lane(IN, WAIT + rolled(Math.max(0, COMES - run.nextT)));
+  return nextSpot(run.nextT);
 }
 
 /** Writes how far each pallet's lift arms are out, 0 to 1, into out. */
