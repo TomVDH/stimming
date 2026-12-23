@@ -80,15 +80,22 @@ Tom, 2026-12-23: "we had two telescope shots too - -a bluer one -- do not cancel
 
 "maybe we should have a cut too -- of probes- - sveral probes maybe that fly towards the planet -- -- maybe a sequence (with one sequence of copy) of photos from probe POV that approach planet -- circling storm -- but upon closing the storm disapears and closes"
 
-Proposed, waits for his yes. It stands between the azure planet and the far planet, about 14 s, with one line typed across the whole sequence:
-- [ ] The probes from behind, small, falling toward the lit planet. 4 s.
-- [ ] A probe's picture of the planet, near. 2.5 s.
-- [ ] A probe's picture over the great storm, open and turning. 2.5 s.
-- [ ] Nearer. The eye narrows. 2.5 s.
-- [ ] Nearer. The eye is gone and plain cloud bands stand in its place. The picture stops part way. 2.5 s.
+Proposed, waits for his yes. It stands between the azure planet and the far planet, 9 s, with one line typed across the whole sequence:
+- [ ] The probes from behind, small, falling toward the lit planet. 2.5 s.
+- [ ] A probe's picture of the planet, near. 1.5 s.
+- [ ] A probe's picture over the great storm, open and turning. 1.5 s.
+- [ ] Nearer. The eye narrows. 1.5 s.
+- [ ] Nearer. The eye is gone and plain cloud bands stand in its place. The picture stops part way. 2 s.
 
 ## News coverage (open)
 
 Tom, 2026-12-23: "I'd be great to get news coverage somehow -- like news papers in the 50s -- tweets in the 200s and tv in the 90s etc -- hmm maybe that's too much"
 
 Proposed, waits for his pick: no extra cuts and no headlines to read. The present photographs carry it: the first as a newspaper's halftone print, the third on a 1990s television. No tweets.
+
+## One minute, and one way to skip
+
+Tom, 2026-12-23: "intro cannot take more than a minute -- and wil be skippable laways -- but only when pressing he right button -- not just by any interaction".
+
+- [x] Only the Sink button or Space skips. A tap, a scroll, other keys and Depth do not.
+- [ ] With the probes the cuts come to 57 s: 54.5 s, plus 9 s, less 6.5 s. Proposed cuts: the photographs 2 s in all, the star with the dot 2 s, the far planet 1.5 s, the rim 1 s.
