@@ -11,7 +11,6 @@ import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
 import { flareU, lensFlare } from '../post/flare.ts';
-import { flareEdge } from '../../../shared/flare.js';
 import { lensLights } from '../../../shared/lenslights.js';
 import { state } from '../state.ts';
 import { reduced } from '../../../shared/stim.js';
@@ -57,10 +56,13 @@ const BLAST_CLOUD = 0.006;
 const WRECK_LIGHT = 10;
 // The blast's glow in the haze, per unit of blast light.
 const HAZE_GLOW = 0.026;
-// The lens flare's colour gain at the fire's steady light.
-const FLARE_GAIN = 0.35;
+// The gain of the frame wash at the fire's steady light.
+const WASH_GAIN = 1.4;
+// The blast flare's strength at the fire's steady light.
+const BLAST_GAIN = 0.6;
 // The pilot flare's strength; the dark brings it up.
 const PILOT_GAIN = 0.6;
+const BLAST_COL = [1, 0.55, 0.22];
 const aim = new Vector3();
 const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const key = new DirectionalLight(0xffffff, 1);
@@ -180,7 +182,6 @@ export function applyDay() {
   // The matrices follow a cut at once.
   camera.updateMatrixWorld();
   if (p) flares.put('pilot', p.pos, { camera, k: PILOT_GAIN * p.level * (1 - 0.6 * Math.min(1, d.level)), col: p.color.toArray() });
-  flares.done();
   // The blast: the far rig lists and sinks, and the fireball takes its light slot.
   const bt = blast.t, gone = sink(bt), far = farRig.group;
   far.position.y = -130 * gone;
@@ -217,15 +218,15 @@ export function applyDay() {
     const k = reduced() ? 0 : Math.min(4, light / 16) * (1 - smooth(1, 5, bt));
     flareU.uFSrc.value.set(u, v);
     flareU.uFAsp.value = camera.aspect;
-    flareU.uFEdge.value = flareEdge(u, v);
-    flareU.uFCol.value.set(1, 0.55, 0.22).multiplyScalar(FLARE_GAIN * k);
+    flareU.uFCol.value.set(1, 0.55, 0.22).multiplyScalar(WASH_GAIN * k);
     flareU.uFSize.value = 0.5 + 0.25 * k;
-    flareU.uFK.value.set(4, 1.6, 2.5);
     lensFlare.visible = aim.z < 1 && k > 0.01;
+    flares.put('blast', skyU.uSFlamePos.value[1], { camera, k: BLAST_GAIN * k, col: BLAST_COL, size: 0.5 + 0.25 * k });
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
     fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);
   }
+  flares.done();
   // Lightning: the flash lights the cloud, and a little of it reaches the rigs.
   skyU.uSBoltPos.value.copy(strike.at);
   skyU.uSBoltCol.value.set(0.74, 0.82, 1).multiplyScalar(2.2 * strike.level);

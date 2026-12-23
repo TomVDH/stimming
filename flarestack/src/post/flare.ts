@@ -1,6 +1,5 @@
-// The blast's lens flare: the shared flare (shared/flare.js) on a screen sheet.
-// The sheet screens over the finished frame and draws just before the grain.
-// The pilot flame flares through the shared lens (scene/world.ts).
+// The blast's frame wash: its light lifts the whole frame, just before the grain.
+// The flares themselves come from the shared lens (scene/world.ts).
 import { CustomBlending, Mesh, OneFactor, OneMinusDstColorFactor, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { FLARE } from '../../../shared/flare.js';
 
@@ -8,25 +7,22 @@ const FS = /* glsl */`
 precision highp float;
 varying vec2 vUv;
 uniform vec2 uFSrc;
-uniform float uFAsp, uFSize, uFEdge, uFWash;
-uniform vec3 uFCol, uFK;
+uniform float uFAsp, uFSize;
+uniform vec3 uFCol;
 ${FLARE}
 void main() {
   vec2 d = flOffset(vUv, uFSrc, uFAsp, uFSize);
-  // The veil fills the lens, even with the light just off the frame; the wash lifts it all.
-  vec3 add = uFCol * (flVeil(d, FL_VEIL) + uFWash) * uFK.x;
-  add += mix(uFCol, FL_COOL, 0.25) * flStreak(d, vec3(0.9, 0.3, 0.07), vec3(34.0, 9.0, 2.6), 1.4) * uFK.y * uFEdge;
-  add += mix(uFCol, uFCol * FL_ORANGE, 0.4) * flGhosts(vUv, uFSrc, uFAsp, uFSize, 1.0, 1.0) * 0.12 * uFK.z * uFEdge;
+  // The wide part of the veil only: the shared lens draws the core.
+  // It lifts the frame even with the light just off it.
+  vec3 add = uFCol * flVeil(d, vec3(FL_VEIL.xy, 0.0));
   gl_FragColor = vec4(min(add, vec3(1.0)), 1.0);
 }`;
 
 // uFSrc is the light's place on the frame, 0 to 1; uFAsp is width over height.
-// uFK holds the veil, streak and ghost gains; uFEdge fades the streak and ghosts at the frame edge.
-// uFWash lifts the whole frame with the light's colour.
 function makeFlare() {
   const U = {
     uFSrc: { value: new Vector2(0.5, 0.5) }, uFAsp: { value: 1 }, uFCol: { value: new Vector3() },
-    uFSize: { value: 1 }, uFK: { value: new Vector3(1, 1, 1) }, uFEdge: { value: 1 }, uFWash: { value: 0 },
+    uFSize: { value: 1 },
   };
   const mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     uniforms: U,

@@ -96,7 +96,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   performance: [filmRow()], // film-trial
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
   dev: [
-    ...(flareRows(flares, { pilot: 'Pilot flame' }, rowOf, wake) as SettingRow[]),
+    ...(flareRows(flares, { pilot: 'Pilot flame', blast: 'Blast' }, rowOf, wake) as SettingRow[]),
     ...(filmRows(filmNow, 'flarestack', wake) as SettingRow[]), // film-trial
     // The Hour row sets any hour; the bar's Hour choice takes over again on a pick.
     { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: 12, group: 'Time',
