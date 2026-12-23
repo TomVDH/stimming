@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lamp, lengthOf, LIGHTS, makeTraffic, PATHS, pose } from '../transit/src/traffic.ts';
+import { BUS, lamp, lengthOf, LIGHTS, LONG, makeTraffic, PATHS, pose } from '../transit/src/traffic.ts';
+import { DOOR } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
@@ -38,4 +39,28 @@ test('ten minutes: no vehicle touches another, none runs a red light, all move o
     }
   }
   far.forEach((d, k) => assert.ok(d > 400, `${T.all[k].path} ${T.all[k].kind} went ${d.toFixed(0)} m`));
+});
+
+test('five minutes: a bus opens its doors at its stop only and shuts them before it moves', () => {
+  const T = makeTraffic(), buses = T.all.filter(a => a.kind in BUS.doors), opened = new Set();
+  for (let i = 0; i < 300 / DT; i++) {
+    const was = buses.map(a => a.door);
+    T.step(DT);
+    buses.forEach((a, k) => {
+      assert.ok(Math.abs(a.door - was[k]) <= DT / DOOR.time + 1e-9);
+      if (a.v > 0 || a.out) assert.ok(a.door < 1e-9, `${a.kind} moves with door ${a.door}`);
+      if (a.door === 1) opened.add(a.path);
+    });
+  }
+  assert.deepEqual([...opened].sort(), ['eastKerb', 'westKerb']);
+  T.all.filter(a => !(a.kind in BUS.doors)).forEach(a => assert.equal(a.door, 0));
+});
+
+test('the doors of a bus keep clear of its wheels, its bellows and its ends', () => {
+  const axles = [BUS.front - BUS.axle, BUS.front + BUS.axle];
+  for (const [kind, doors] of Object.entries(BUS.doors)) for (const d of doors) {
+    assert.ok(d - 0.62 > 0.6 && d + 0.62 < LONG[kind] - 0.2, `${kind} ${d}`);
+    for (const x of kind === 'bendy' ? [...axles, BUS.last] : axles) assert.ok(Math.abs(d - x) > 0.62 + 0.54, `${kind} ${d} and the wheel at ${x}`);
+    if (kind === 'bendy') assert.ok(Math.abs(d - BUS.joint) > 0.62 + BUS.fold, `${d} and the bellows`);
+  }
 });

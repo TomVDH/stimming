@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOOR, longOf, makeRail, STOCK, RUN } from '../transit/src/rail.ts';
-import { AVENUE, SUB } from '../transit/src/dims.ts';
+import { longOf, makeRail, STOCK, RUN } from '../transit/src/rail.ts';
+import { AVENUE, DOOR, SUB } from '../transit/src/dims.ts';
 import { lamp, makeTraffic, pose } from '../transit/src/traffic.ts';
 
 const DT = 1 / 30, [K0, K1] = AVENUE.kerb;

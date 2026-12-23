@@ -1,10 +1,10 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
-import { DECK, STATION, STRIP, SUB } from './dims.ts';
-import { DOOR, STOCK } from './rail.ts';
+import { DECK, DOOR, STATION, STRIP, SUB } from './dims.ts';
+import { STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
 import { clear, floorOf, free, route } from './routes.ts';
 import type { FloorId, Point, Spot } from './routes.ts';
-import { HALT } from './traffic.ts';
+import { BUS, HALT } from './traffic.ts';
 import type { Vehicle } from './traffic.ts';
 
 /** A place to board: its doors on the platform's edge, the way in, and the seconds that a vehicle still stands here. */
@@ -46,7 +46,7 @@ function railStop(a: Train, i: number): Stop {
   return { floor: p.floor, doors, nx, nz, load, weight, stands: () => a.door > 0.7 ? a.wait : 0 };
 }
 const busStop = (all: Vehicle[], path: 'eastKerb' | 'westKerb', floor: FloorId, xs: number[], z: number, nz: number): Stop =>
-  ({ floor, doors: xs.map(x => [x, z]), nx: 0, nz, load: 7, weight: 2, stands: () => Math.max(0, ...all.filter(v => v.path === path && !v.out).map(v => v.wait)) });
+  ({ floor, doors: xs.map(x => [x, z]), nx: 0, nz, load: 7, weight: 2, stands: () => Math.max(0, ...all.filter(v => v.path === path && v.door > 0.7).map(v => v.wait)) });
 
 // Where people come in from the dark and go out to it.
 const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: -27.5, z: -89 }];
@@ -63,8 +63,8 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
   const pick = <T>(a: readonly T[]) => a[Math.floor(next() * a.length)];
   const stops: Stop[] = [
     ...trains.map(railStop),
-    busStop(road, 'eastKerb', 'pavement', [HALT.east - 1.5, HALT.east - 6.5, HALT.east - 10], STRIP.pavement[1], -1),
-    busStop(road, 'westKerb', 'island', [HALT.west + 1.5, HALT.west + 7, HALT.west + 13], STRIP.island[0], 1),
+    busStop(road, 'eastKerb', 'pavement', BUS.doors.bus.map(d => HALT.east - d), STRIP.pavement[1], -1),
+    busStop(road, 'westKerb', 'island', BUS.doors.bendy.map(d => HALT.west + d), STRIP.island[0], 1),
   ];
   const goals = stops.flatMap(s => Array<Stop | Spot>(s.weight).fill(s)).concat(...GATES.map(g => [g, g, g]));
   const all: Person[] = Array.from({ length: count }, (_, i) => {

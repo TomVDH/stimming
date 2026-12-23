@@ -128,8 +128,8 @@ Typical sizes for each kind of vehicle. No real operator, maker or livery.
 
 | Vehicle | Length | Width | Height | Details that must be right |
 |---|---|---|---|---|
-| City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors |
-| Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors |
+| City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors that swing in. Oxide red body, black window band, grey roof |
+| Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors. Same front and paint as the city bus |
 | Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5 |
 | Car, van | 4.4, 5.4 | 1.8, 2.0 | 1.45, 2.4 | No real maker's shape. `shared/cars.js` has the kinds that Robot car park uses |
 | Train, 3 or 4 cars | 76.0, 101.5 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail, pantograph |
@@ -185,7 +185,7 @@ Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom
 | `src/dims.ts` | Every size in this plan, once (pure) |
 | `src/rail.ts` | The timetable and each vehicle's run (pure, tested) |
 | `src/routes.ts`, `src/crowd.ts` | The floors and ways, and the people on them (pure, tested) |
-| `src/scene/` | One module for each level, each vehicle, the light, the haze. `kit.ts` holds the paint, glass, lamps and doors that all vehicles share |
+| `src/scene/` | One module for each level, each vehicle, the light, the haze. `kit.ts` holds the paint, glass, lamps and doors that all vehicles share; `hull.ts` holds the body shape |
 | `src/ui/bar.ts` | The bar, Settings and Dev rows, the camera's point of view first |
 
 Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and one entry in `toys.json`.
