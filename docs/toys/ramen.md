@@ -35,7 +35,7 @@ Bar: the Signal bar. Ingredients tray (Any, Noodles, Egg, Mushroom, Moon pebble)
 
 ## Renderer and libraries
 
-three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`). The importmap is the cauldron's, word for word.
+three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is the cauldron's, word for word.
 
 ## Files
 
@@ -49,7 +49,7 @@ three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`). The i
 | `src/scene/things.ts` | A copy of the cauldron's thing views, with the four kinds loaded up front |
 | `src/input.ts` | A copy of the cauldron's input; a drag on open broth stirs |
 | `src/ui/bar.ts` | The bar, with the four picks |
-| `src/backend.ts`, `src/color.ts`, `src/scene/{dye,ripples,tsl-common}.ts`, `src/sim/{bodies,fluid,tint}.ts`, `src/things/*`, `src/ui/picks.ts` | Unchanged copies from `cauldron/src/` (2026-12-14) |
+| `src/color.ts`, `src/scene/{dye,ripples,tsl-common}.ts`, `src/sim/{bodies,fluid,tint}.ts`, `src/things/*`, `src/ui/picks.ts` | Unchanged copies from `cauldron/src/` (2026-12-14) |
 
 The tray previews load from `cauldron/previews/`; `cauldron/tray.css` styles the tray.
 

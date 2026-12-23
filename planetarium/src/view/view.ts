@@ -3,7 +3,7 @@
 import { Color, DirectionalLight, LinearSRGBColorSpace, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { oklchLinear, pixelRatio } from '../../../shared/stim.js';
 import { detail } from '../../../shared/detail.js';
-import { forceGL, visibleDeadline } from '../backend.ts';
+import { forceGL, visibleDeadline } from '../../../shared/backend.js';
 import { makePost, type Post } from './post.ts';
 import { state } from '../state.ts';
 import type { WorldId } from '../world/bodies.ts';

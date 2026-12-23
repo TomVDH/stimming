@@ -11,7 +11,7 @@ Tom, 2026-11-25: "come up with the list per body that we can add -- be elaborate
 | Trigger | A still press of 3 s on the body (`HOLD`). From 0.6 s (`CUE`) the egg builds; a release before 3 s runs it back. Each egg also comes on its own about once per 25 awake minutes (`RARE`), never under reduced motion. The Sun's ship needs a hold on Mercury while Mercury is on the disk |
 | Code | `eggs.js` holds the timing and each egg's timeline as pure functions (`carrington(egg)`, `dimming(egg)`, `sunshine(egg)`, `stepVoice`). `main.js` wires them. `EGGS` maps one egg to each star |
 | Picture | Uniforms into existing passes: `uEgg[4]` and `uDim[2]` in the disk pass (spots, kernels, the dust veil), `uShip` in the final pass, the flare system (`sun.js`) for the Carrington rope and arcade, the pulsar's spin rate for Vela |
-| Sound | `sound.js`: `dim`, `beacon`, `ping`, `spin`, `flare`. The choir (`choir.js`) is one engine with presets; an egg can bend it (filter, swell, wob) or add one small voice |
+| Sound | `sound.js`: `dim`, `beacon`, `ping`, `spin`, `flare`. The choir (`shared/space-sound.ts`) is one engine with presets; an egg can bend it (filter, swell, wob) or add one small voice |
 | Text | `EGG_TEXT` in `articles.js`: each egg has a name, a Do row, a What row and its real background in the article's Eggs section |
 | Rules | Idle pages do no per-frame work: an egg holds the loop awake only while it runs. Reduced motion softens or skips it. No film or brand name on screen (the ship is "after Sunshine" only in the docs) |
 

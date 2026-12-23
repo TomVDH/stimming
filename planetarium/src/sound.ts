@@ -1,23 +1,17 @@
-// The space rumble, ported from Star Chart: a deep surround drone.
+// The space rumble, a deep surround drone, from shared/space-sound.ts.
 // Over it, each world's song on the score engine (score.ts); songs in voices.ts.
 // Muted by default; the shell's sound button turns it on.
 // Left alone 90 s, it fades over 4 s and stops; input brings it back.
 import { audioKit, sound, whenVisible } from '../../shared/stim.js';
-// Star Chart's zoom mix sets the song's level and layers; it runs from Star Chart's build, its types from the source.
-import * as engine from '../../starchart/dist/choir.js';
-import type * as Engine from '../../starchart/src/choir.ts';
+// Star Chart's zoom mix sets the song's level and layers.
+import { echoHall, renderBed, zoomAt, LOOP } from '../../shared/space-sound.js';
 import type { ScoreEvent } from './score.ts';
 import { singOf, type Sing } from './voices.ts';
 import { score } from './score.ts';
 import type { WorldId } from './world/bodies.ts';
 
-const { zoomAt } = engine as unknown as typeof Engine;
-
 // Star Chart's Sun sits in A sharp; the rumble takes its root, an octave down.
 const ROOT = 233.08 / 2;
-// The loop's length and the fold that hides its seam, in seconds.
-export const LOOP = 24;
-const FADE = 3;
 // Star Chart's levels: the bed, the echo send, the kit.
 const BED = 0.12, SEND = 0.8;
 // Star Chart's choir level, and the rumble it feeds into the choir's reverb.
@@ -26,9 +20,7 @@ const CHOIR = 0.85, GLUE = 0.6;
 const XOUT = 5, XIN = 6;
 // The fade in after a start, and the idle cut.
 const RISE = 6, CUT_AT = 90, CUT_FADE = 4;
-// choir.js ZOOM: the rumble's level in dB, by nearness.
 // Nearness is 1 on the long lens, 0 on the full view, -1.75 at x32.
-const ZOOM: [number, number][] = [[-1.75, -9], [-0.7, 0], [0, 0], [0.69, 1], [1, 2.3]];
 // The Planetarium's zoom to nearness: nearest stop, middle, full, x4, x32.
 const NEAR: [number, number][] = [[0, 1], [1, 0.69], [2, 0], [3.6, -0.7], [6, -1.75]];
 // A table's value at x, straight between rows, held past each end.
@@ -41,67 +33,7 @@ const at = (tab: [number, number][], x: number) => {
   return tab[tab.length - 1][1];
 };
 // The rumble's gain at zoom z: louder as the eye nears the world.
-export const rumbleAt = (z: number) => 10 ** (at(ZOOM, at(NEAR, z)) / 20);
-
-// Folds the tail past LOOP back over the head with an equal-power fade.
-function seal(buf: AudioBuffer, ac: BaseAudioContext) {
-  const sr = buf.sampleRate, n = LOOP * sr, f = FADE * sr;
-  const out = ac.createBuffer(2, n, sr);
-  for (let ch = 0; ch < 2; ch++) {
-    const a = buf.getChannelData(ch), o = out.getChannelData(ch);
-    o.set(a.subarray(0, n));
-    for (let i = 0; i < f; i++) {
-      const k = i / f;
-      o[i] = a[i] * Math.sin(k * Math.PI / 2) + a[n + i] * Math.cos(k * Math.PI / 2);
-    }
-  }
-  return out;
-}
-
-// Two independent deep noise beds, one per side, and twelve low sines spread wide.
-async function renderBed(ac: BaseAudioContext, root: number) {
-  const sr = ac.sampleRate, len = LOOP + FADE;
-  const c = new OfflineAudioContext(2, len * sr, sr);
-  const merge = c.createChannelMerger(2);
-  merge.connect(c.destination);
-  for (let ch = 0; ch < 2; ch++) {
-    const b = c.createBuffer(1, len * sr, sr);
-    const d = b.getChannelData(0);
-    let x = 0;
-    for (let i = 0; i < d.length; i++) { x = (x + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = x * 3.5; }
-    const s = c.createBufferSource();
-    s.buffer = b;
-    const lp = c.createBiquadFilter(), lp2 = c.createBiquadFilter();
-    for (const f of [lp, lp2]) { f.type = 'lowpass'; f.frequency.value = 140; f.Q.value = 0.7; }
-    s.connect(lp).connect(lp2).connect(merge, 0, ch);
-    s.start(0);
-  }
-  const tone = c.createGain();
-  tone.gain.value = 0.05;
-  tone.connect(c.destination);
-  for (let k = 0; k < 12; k++) {
-    const o = c.createOscillator();
-    o.frequency.value = root * [0.25, 0.375, 0.5][k % 3] * (1 + (k - 5.5) * 0.0016);
-    const p = c.createStereoPanner();
-    p.pan.value = ((k * 5) % 12) / 5.5 - 1;
-    o.connect(p).connect(tone);
-    o.start(0);
-  }
-  return seal(await c.startRendering(), ac);
-}
-
-// Star Chart's echo hall: three panned taps behind a low pass.
-function hallOf(ac: AudioContext, out: AudioNode) {
-  const inp = ac.createGain(), lp = ac.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 3200;
-  inp.connect(lp);
-  for (const [d, g, p] of [[0.11, 0.3, -0.6], [0.23, 0.22, 0.6], [0.41, 0.15, 0]]) {
-    const dl = ac.createDelay(1), gn = ac.createGain(), pn = ac.createStereoPanner();
-    dl.delayTime.value = d; gn.gain.value = g; pn.pan.value = p;
-    lp.connect(dl).connect(gn).connect(pn).connect(out);
-  }
-  return inp;
-}
+export const rumbleAt = (z: number) => 10 ** (zoomAt(at(NEAR, z)).rumble / 20);
 
 export type Singer = ReturnType<typeof score>;
 export type Voice = { id: WorldId; v: Singer; sing: Sing; x: GainNode; glue: GainNode; os: AudioScheduledSourceNode[]; ahead: number; timer: number };
@@ -117,7 +49,7 @@ export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
   let level = rumbleAt(z), near = nearAt(z), voice: Voice | null = null, bedSrc: AudioBufferSourceNode | null = null, stopped = false;
   const g = ac.createGain();
   g.connect(out);
-  const hall = hallOf(ac, g), send = ac.createGain();
+  const hall = echoHall(ac, g, 1), send = ac.createGain();
   send.gain.value = SEND;
   // zoom: the rumble's level by zoom. rum: on or off, for the lab.
   const zoom = ac.createGain(), rum = ac.createGain();
