@@ -114,6 +114,7 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [ ] He picks one of four blocked-out ship cuts.
 - [x] One infrared photo, 2026-12-23: "one med distance grainy photo of the planet with a 4 spike angled spike of brightness coming from where the storm is (infrared image or sth)".
 - [x] A second, tight ship shot with the planet through the ship's gaps, 2026-12-23. Tom picked the first of three framings: through the forward ring.
+- [x] The opening, 2026-12-23: the planet alone, very far away, "with the ship not immediately ocming into view". The tight ship shot "comes a bit after the old phoo cuts": now after 1996.
 - [ ] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
 - [ ] The reason for the ship, 2026-12-23: "maybe the storm has been sending out binary sigals -- predicitng, somehwow knowing of our deicisons, our markets, our whims our fallacies etc -- i am trying to fidn cosmic horror here". Propose first.
 

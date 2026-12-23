@@ -77,14 +77,10 @@ const passing = (size: number, x: number, rise: number, slide = 0.1): Cut['ship'
 };
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
-  // A long lens on the planet, very far off. The ship crosses it on the way home.
-  { id: 'far', on: 'planet', secs: 5.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [3.2, 1.5],
-    ship: { size: 1.5, from: [0.8, -0.02], to: [0.38, -0.02], turn: SIDE, far: 86000 },
+  // A long lens on the planet, very far off and alone. At 2 s the ship's bow comes in from the right.
+  { id: 'far', on: 'planet', secs: 7, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [4.6, 1.5],
+    ship: { size: 1.5, from: [1.92, -0.02], to: [0.8, -0.02], turn: SIDE, far: 86000 },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.25 } },
-  // The same side of the ship, close. The planet shows through its gaps.
-  { id: 'near', on: 'planet', secs: 4.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
-    ship: passing(11, 1400, 265),
-    from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
   // The star on old photographs. The planet pulls it to one side and back.
   { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -92,8 +88,12 @@ export const CUTS: Cut[] = [
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'chip', on: 'sun', secs: 6.5, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: -6 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
+  // The same side of the ship, close. The planet shows through its gaps.
+  { id: 'near', on: 'planet', secs: 4.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
+    ship: passing(11, 1400, 265),
+    from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
   // The star through a telescope. Its planet is a dot, and the next cut lands there.
-  { id: 'dot', on: 'sun', secs: 10, year: 2031, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
+  { id: 'dot', on: 'sun', secs: 9.5, year: 2031, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
     from: { behind: 90, turn: 90, range: 50, x: 0.3, y: -0.16, lit: 90, zoom: 1 }, to: { zoom: 1.09 } },
   // The planet in infrared. One light burns where the storm is.
   { id: 'heat', on: 'storm', secs: 4, year: 2039, tan: 0.1, gain: 0.5, haze: 0.002, grey: 1, pool: 0, scope: 6, storms: 1, heat: 1,
@@ -111,7 +111,7 @@ export const CUTS: Cut[] = [
   { id: 'rim', on: 'sun', secs: 6, tan: 0.03, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36, shake: 0.5,
     from: { behind: 173.66, turn: 140, range: 10, x: -0.3, y: 0.12, lit: 172, zoom: 1 }, to: { behind: 174.95 } },
   // The great storm turns.
-  { id: 'storm', on: 'storm', secs: 10, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5,
+  { id: 'storm', on: 'storm', secs: 9, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5,
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
 // Four blocked-out crossings for the first shot. ?ship=1 to 4 shows one.
