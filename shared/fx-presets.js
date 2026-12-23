@@ -28,6 +28,8 @@ export const FX_PRESETS = {
   // Rushing fog: Window seat's wing fog (nearFog in window/src/shader.ts).
   window: { film: { fps: 30, blend: 0.08, shutter: 0.16, grain: 0.47, split: 0.71, hal: 1.13, dirt: 0, roll: 0 }, rushfog: { puff: 0, drift: 0, curtain: 0.22, bank: 0.22, cover: 0.5, gust: 0, near: 0.5, far: 32, steps: 16, tail: 0, tailSteps: 0 } },
   railgun: { film: {} },
+  // Tom, 2026-12-23: Film on the car park.
+  carpark: { film: {} },
   // The space three: Star Chart's values are the defaults.
   starchart: { film: { hal: 1.3 } },
   planetarium: { film: {} },

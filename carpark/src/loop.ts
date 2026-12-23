@@ -13,6 +13,7 @@ import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { drawHaze, stepHaze } from './scene/haze.ts';
 import { D, stepView } from './view.ts';
+import { drawFilm, filmGap, filmHolds, filmOwes } from './film.ts';
 import { climb, doorAt, driveAt, gateAt, goneAt, lampsAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
@@ -61,15 +62,21 @@ export function draw(shade = true, dt = 0) {
     setHeads(lit);
     sendCars();
     drawHaze(shade);
-  } finally { renderer.render(scene, camera); }
+  } finally {
+    renderer.render(scene, camera);
+    // A frame from outside the loop is a cut.
+    drawFilm(!dt);
+  }
 }
 function loop(now: number) {
   state.raf = 0;
   if (!state.visible) return;
-  const gap = (now - (state.lastT || now)) / 1000, dt = Math.min(0.05, gap);
+  if (filmHolds(now)) { state.raf = requestAnimationFrame(loop); return; }
+  const slot = filmGap(), gap = (now - (state.lastT || now)) / 1000, dt = Math.min(Math.max(0.05, slot * 1.5), gap);
   state.lastT = now;
   // The watch gets the true time, so it can skip the gaps of a hidden page.
-  D.frame(gap);
+  // A frame that Film holds back is not a slow one.
+  D.frame(slot ? Math.max(0, gap - slot) + 1 / 60 : gap);
   let moving = false, lit = false, turning = false;
   try {
     moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
@@ -87,7 +94,8 @@ function loop(now: number) {
     draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0), dt);
   }
   // A still tower ends the loop; a tap or a drag wakes it.
-  if (moving || lit || turning || sways || held) state.raf = requestAnimationFrame(loop);
+  const moves = moving || lit || turning || sways || held;
+  if (filmOwes(moves) || moves) state.raf = requestAnimationFrame(loop);
 }
 export function wake() {
   if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }

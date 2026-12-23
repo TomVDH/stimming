@@ -19,6 +19,8 @@ import { HEADS } from '../scene/heads.ts';
 import { HAZE, RUSHV, setHaze } from '../scene/haze.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { draw as paint, wake } from '../loop.ts';
+import { film, lookRow } from '../film.ts';
+import { filmRows } from '../../../shared/film-dev.js';
 import { state } from '../state.ts';
 
 // A row never draws before the first frame is ready.
@@ -124,6 +126,7 @@ const DEV: SettingRow[] = [
   ...moduleRows('rushfog', RUSHV, thicken, { only: ['puff', 'curtain', 'bank', 'cover', 'size', 'drift', 'driftH', 'driftRun', 'steps'] }) as SettingRow[],
   { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
     onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
+  ...filmRows(() => film, TOY, draw) as SettingRow[],
   camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
   camRow('dist', 'Camera distance', 10, 150, 0.5),
   camRow('y', 'Camera height', -2, 60, 0.1),
@@ -139,6 +142,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   ],
   help: [['click a car', 'Fetch it'], ['drag', 'Turn the tower'], ['← →', 'Turn the tower in steps'], ['Home', 'See the front again'], ['F', 'Fetch a random car'], ['R', 'New tower']],
   settings: SETTINGS,
+  performance: [lookRow(draw)],
   quality: true,
   reset,
   dev: DEV,

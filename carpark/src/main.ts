@@ -13,6 +13,7 @@ import { layHaze, setCoarse } from './scene/haze.ts';
 import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+import { film } from './film.ts';
 
 for (let c = 0; c < CARS; c++) renew(c, 1);
 scene.traverse(o => {
@@ -41,7 +42,7 @@ bindInput(wake);
 (async () => {
   resize();
   // A hidden tab never polls the compile, so a timeout caps the wait.
-  await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
+  await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready]), wait(4000)]);
   draw();
   state.ready = true;
   markReady();
