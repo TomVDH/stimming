@@ -880,6 +880,10 @@ void satellites(vec2 q, float h, inout float top, out vec2 foam) {
   top = mix(top,height,weight);
   foam = vec2(weight,weight*ridge);
 }
+// Noise stretched along the arms. Whole turns keep the tile seamless.
+vec4 strand(float a, float lr, float h, vec3 k) {
+  return textureLod(uVol,vec3(a*k.x*0.15915494,(lr+0.0011*uT)*k.y,h*k.z),0.0);
+}
 // The camera follows the inflow. The wall turns independently.
 float cyclone(vec2 q, float h, float fine) {
   if (h > -319.0) return 0.0;
@@ -917,14 +921,27 @@ float cyclone(vec2 q, float h, float fine) {
     return 0.0;
   }
   // The first two octaves also cast shadows across the next fold.
-  float spin = 0.007*uT + 0.72*log(r/280.0);
-  vec2 cells = mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q;
-  vec3 uv = vec3(cells*0.008, h*0.014) + 0.18*eddy.gba;
-  vec4 billow = textureLod(uVol,uv,0.0);
-  vec4 curl = textureLod(uVol,uv*3.1+0.23*billow.agb,0.0);
-  float relief = 11.0*(billow.b-0.47)+4.7*(curl.g-0.5);
+  // Inside the bowl the cells draw out into strands along each arm.
+  float lr = log(r/280.0);
+  float coil = 1.0-smoothstep(165.0,290.0,r);
+  vec4 billow = vec4(0.0), curl = vec4(0.0);
+  vec3 uv = vec3(0.0);
+  if (coil<1.0) {
+    float spin = 0.007*uT + 0.72*lr;
+    vec2 cells = mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q;
+    uv = vec3(cells*0.008, h*0.014) + 0.18*eddy.gba;
+    billow = textureLod(uVol,uv,0.0);
+    curl = textureLod(uVol,uv*3.1+0.23*billow.agb,0.0);
+  }
+  if (coil>0.0) {
+    billow = mix(billow,strand(a+0.5*(eddy.g-0.5),lr,h,vec3(3.0,1.7,0.011)),coil);
+    curl = mix(curl,strand(a+0.24*(billow.a-0.5),lr,h,vec3(9.0,5.0,0.016)),coil);
+  }
+  float relief = 11.0*(billow.b-0.47)+4.7*(curl.g-0.5)+6.5*coil*(ridge-0.6);
   if (fine>0.0 && abs(face)<9.0) {
-    relief += 2.1*fine*(textureLod(uVol,uv*9.7+0.24*curl.gba,0.0).b-0.48);
+    vec4 fray = coil>0.5 ? strand(a+0.05*curl.a,lr,h,vec3(24.0,11.0,0.04))
+      : textureLod(uVol,uv*9.7+0.24*curl.gba,0.0);
+    relief += 2.1*fine*(fray.b-0.48);
   }
   relief *= 1.0-0.38*satellite.x;
   float skin = face+relief;
@@ -970,6 +987,8 @@ float dens(vec3 p, float lod, float fine, float full) {
   if (h < -292.0 && h > -452.0) {
     d = cyclone(q,h,fine);
     d = pitSpill(q,h,fine,d);
+    // Shorten the last strides down to the deck under the throat.
+    pitClearance = min(pitClearance,max(3.0,h+449.0));
   }
   if ((h<=-311.0 && h> -452.0) || d>0.0) return d;
   // Slide the ceiling past the capsule with the floor.
@@ -1254,18 +1273,37 @@ float dens(vec3 p, float lod, float fine, float full) {
       if (h > -482.0) d = cyclone(p.xz-uPit,h,fine)*smoothstep(-482.0,-464.0,h);
       vec2 r = p.xz-uPit;
       float depth = -470.0-h;
-      float turn = 0.007*uT-0.032*depth;
-      vec2 bent = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*r;
-      vec3 wind = vec3(bent.x,depth+0.16*uT,bent.y);
-      vec4 roll = textureLod(uVol,wind/vec3(52.0,35.0,39.0),0.0);
-      vec4 bulb = textureLod(uVol,(wind+6.0*roll.agb)/13.0,0.0);
-      float relief = 12.0*(roll.b-0.45)+4.2*(bulb.b-0.45)+2.8*(nb-0.5);
-      if (fine>0.0 && lod<1.0) {
-        relief += 1.8*fine*(textureLod(uVol,(wind+bulb.agb)/4.3,0.0).g-0.48);
+      float reach = max(length(r),2.0);
+      float lr = log(reach/280.0);
+      // The arms leave the wall at its own pitch, then wind tighter to the eye.
+      float a = atan(r.y,r.x+0.0001)+0.007*uT+2.55*lr+0.019*(h+350.0)
+        +0.95*log(reach*reach/(reach*reach+3600.0));
+      vec4 roll = strand(a,lr,h,vec3(2.0,1.3,0.013));
+      float phase = 2.0*a+1.5*(roll.a-0.5);
+      vec4 bulb = strand(a+0.3*(roll.g-0.5),lr,h,vec3(6.0,2.6,0.016));
+      float arm = 0.5+0.5*cos(phase);
+      // A thinner band rides between the two main arms.
+      float band2 = 0.5+0.5*cos(3.0*phase+2.2*roll.b);
+      float ridge = 0.74*arm*arm*(3.0-2.0*arm)+0.26*band2;
+      float eye = exp(-reach*reach/190.0);
+      float relief = 15.0*(ridge-0.5)+6.0*(roll.b-0.45)+3.6*(bulb.b-0.45)-13.0*eye;
+      float puff = 0.45;
+      // Round heads break the strands near the capsule.
+      // Finer detail than the far steps resolve would weave a mesh.
+      float body = 1.0-smoothstep(30.0,125.0,distance(p,uCam));
+      if (body>0.0) {
+        relief += 1.6*fine*body*(strand(a+0.08*bulb.a,lr,h,vec3(21.0,13.0,0.05)).g-0.48);
+        float turn = 0.007*uT-0.032*depth;
+        vec2 bent = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*r;
+        vec3 wind = vec3(bent.x,depth+0.16*uT,bent.y);
+        vec4 heap = textureLod(uVol,wind/vec3(52.0,35.0,39.0),0.0);
+        puff = mix(puff,textureLod(uVol,(wind+6.0*heap.agb)/13.0,0.0).b,body);
+        relief += body*(9.0*(heap.b-0.45)+5.0*(puff-0.45));
       }
-      float crown = smoothstep(0.25,0.78,roll.a+0.35*(bulb.g-0.5));
-      float lip = length(r)+2.1*relief+9.0*(crown-0.5)-68.0+87.0*smoothstep(-3.0,20.0,depth);
+      float crown = smoothstep(0.2,0.86,ridge+0.42*(bulb.b-0.45)+0.25*(roll.a-0.5)+0.9*(puff-0.45));
+      float lip = reach+1.5*relief+9.0*(crown-0.5)-68.0+87.0*smoothstep(-3.0,20.0,depth);
       float sh = min(min(depth+relief+9.0*crown,lip),30.0-depth+0.55*relief);
+      pitClearance = min(pitClearance,max(0.0,-0.6*sh-0.4));
       float bank = smoothstep(-0.65,1.6+lod,sh)*(0.37+0.56*bulb.a)
         *smoothstep(-18.0,-11.0,depth)*(1.0-smoothstep(26.0,32.0,depth));
       float k = bank/max(0.001,d+bank);
