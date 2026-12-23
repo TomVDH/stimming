@@ -9,7 +9,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 |---|---|
 | `main.ts` | Page selection for the dive and `sound.html` |
 | `dive.ts` | Bar, capsule and eye, gestures, frame loop and ladder |
-| `brief.ts` | The briefing at Orbit: cuts, cameras, timing |
+| `brief.ts` | The briefing at Orbit: shots, cameras, timing |
 | `brief-tsl.ts` | The briefing's light on WebGPU |
 | `gpu.ts`, `three.ts` | Three.js WebGPU frame graph, materials, targets and simulated pane |
 | `port.ts` | Pane projection and WebGL2 fallback |

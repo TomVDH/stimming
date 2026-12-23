@@ -162,8 +162,6 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  // The briefing's tear, as a strength.
-  briefTear: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -227,7 +225,6 @@ const DEV = [
   { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
   { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
-  slider('Briefing', 'briefTear', 'Tear', 0, 2, 0.05),
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
   slider('View', 'devPitch', 'Pitch (°)', -60, 60, 1),
@@ -1328,15 +1325,13 @@ function render(dt: number) {
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   // The briefing cuts to its own cameras: the planet alone, no hull.
   const shot = globeOnly && S.approach === 0 ? brief.frame(sunV, W / H) : null;
-  if (shot === 'black') f.final.uLight = 0;
-  else if (shot) {
+  if (shot) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
-    shot.look.tear *= TUNE.briefTear;
   }
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
-  const spin = shot && shot !== 'black' ? shot.spin : 0;
+  const spin = shot ? shot.spin : 0;
   if (spin || spun) {
     march.uTMap = S.tMap + spin;
     f.updateMap = true;

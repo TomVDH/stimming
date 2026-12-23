@@ -1,16 +1,12 @@
-// The briefing's light on WebGPU, before the exposure and the film: grade, light pool, haze and tear.
+// The briefing's light on WebGPU, before the exposure and the film: grade, light pool and haze.
 import type { RenderTarget, Texture, WebGPURenderer } from 'three/webgpu';
 import type { BriefLook } from './brief.js';
 
 export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
-  const { uniform, vec2, vec3, vec4, float, texture, uv, mix, exp, dot, clamp, smoothstep, floor, fract, sin, step } = T;
+  const { uniform, vec2, vec3, vec4, texture, uv, mix, exp, dot, clamp, smoothstep } = T;
   const U = { exp: uniform(1), asp: uniform(1), haze: uniform(0), grey: uniform(0), pool: uniform(0),
-    rim: uniform(new G.Vector2()), tear: uniform(0), tick: uniform(0) };
-  // A tear moves a few uneven rows.
-  const v = uv(), hash = (n: ReturnType<typeof float>, k: number) => fract(sin(n.mul(12.9898).add(U.tick.mul(78.233)).add(k)).mul(43758.5453));
-  const row = floor(v.y.mul(11).add(sin(v.y.mul(23).add(U.tick)).mul(0.8)));
-  const slip = step(0.6, hash(row, 1)).mul(hash(row, 2).sub(0.5)).mul(0.09).mul(U.tear);
-  const p = v.add(vec2(slip, 0)), source = texture(new G.Texture(), clamp(p, 0, 1));
+    rim: uniform(new G.Vector2()) };
+  const p = uv(), source = texture(new G.Texture(), p);
   const grey = vec3(dot(source.rgb, vec3(0.2126, 0.7152, 0.0722)));
   const d = p.sub(U.rim).mul(vec2(U.asp, 1));
   // The pool falls off from the mark, and the shade in it deepens.
@@ -33,8 +29,6 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.grey.value = look.grey;
       U.pool.value = look.pool;
       U.rim.value.set(0.5 + 0.5 * look.rim[0], 0.5 + 0.5 * look.rim[1]);
-      U.tear.value = look.tear;
-      U.tick.value = look.tick % 97;
       renderer.setRenderTarget(out);
       quad.render(renderer);
     },
