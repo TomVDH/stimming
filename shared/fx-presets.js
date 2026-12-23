@@ -12,13 +12,22 @@
 /**
  * Overrides per toy, per module. A key a toy omits keeps the module's default.
  * Module names are the keys of DEV_ROWS in devrows.js; a row's key is the module's.
- * @type {Record<string, Record<string, Record<string, number>>>}
+ * flares is the exception: one entry for each light that flares (lenslights.ts).
+ * @typedef {{ style?: string, size?: number, star?: number, veil?: number, streak?: number, ghost?: number, ring?: number }} LightPreset
+ * @typedef {{ flares?: Record<string, LightPreset>, [module: string]: any }} ToyPreset
+ * @type {Record<string, ToyPreset>}
  */
 export const FX_PRESETS = {
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // The five Film trials: Star Chart's values are the defaults.
-  flarestack: { film: {}, weather: { storm: 0.35, fog: 0 } },
+  // Lens: Coated prime's glass with no aberrations, so only the flares change the picture.
+  // Dirt is 0: the pilot flame is a named light, and it would light the dirt in Film.
+  flarestack: {
+    film: { dirt: 0 }, weather: { storm: 0.35, fog: 0 },
+    lens: { lens: 4, lensK: 0, stop: 0.5, coatNm: 350, coatVar: 60 },
+    flares: { pilot: { style: 'coated-prime', size: 0.25 } },
+  },
   tarpwrap: { film: {} },
   // Sonder: Tom, 2026-12-14.
   sonder: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 0.2, notice: 1 }, sky: { stars: 1.6, hazeD: 0.0006, hazeH: 253 }, film: { fps: 60, blend: 0, shutter: 0.43, grain: 0.67, split: 0.79, hal: 0, dirt: 0, roll: 0 } },
@@ -55,6 +64,14 @@ export function fxPreset(toy, mod) {
   return { ...(FX_PRESETS[toy]?.[mod] ?? {}) };
 }
 
+/**
+ * One light's preset: its style by name, then its own values.
+ * @param {string} toy
+ * @param {string} light
+ * @returns {LightPreset} A copy; {} when the toy has none.
+ */
+export const fxFlare = (toy, light) => ({ ...(FX_PRESETS[toy]?.flares?.[light] ?? {}) });
+
 /** True when the page runs in Dev mode. */
 export const fxDev = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev');
 
@@ -80,8 +97,28 @@ export function fxStored(toy, mod, keys) {
 }
 
 /**
+ * One light's stored Dev rows; empty outside Dev.
+ * The shell stores a row at stimming.<toy>.flares.<light>.<key>.
+ * @param {string} toy
+ * @param {string} light
+ * @param {string[]} keys The number keys; style is a name.
+ * @returns {LightPreset}
+ */
+export function fxStoredFlare(toy, light, keys) {
+  /** @type {LightPreset} */
+  const out = fxStored(toy, `flares.${light}`, keys);
+  if (!fxDev()) return out;
+  try { const style = localStorage.getItem(`stimming.${toy}.flares.${light}.style`); if (style) out.style = style; } catch { /* storage is off */ }
+  return out;
+}
+
+/** A row's value at the decimals of its step. @param {{ value: unknown, step?: number }} r */
+const rounded = r => Number(Number(r.value).toFixed(Math.min(8, (String(r.step ?? 0.01).split('.')[1] || '').length)));
+
+/**
  * The JSON that goes into FX_PRESETS for one toy.
  * A row counts when its id is <module>.<key> and the module is one of mods.
+ * A flare's row is flares.<light>.<key>; its style stays a name.
  * Each value rounds to the decimals of its step.
  * @param {string} toy
  * @param {{ id: string, value: unknown, step?: number }[]} rows
@@ -89,16 +126,21 @@ export function fxStored(toy, mod, keys) {
  * @returns {string} Pretty JSON: { "<toy>": { "<module>": { key: value } } }.
  */
 export function fxJson(toy, rows, mods) {
-  /** @type {Record<string, Record<string, number>>} */
+  /** @type {ToyPreset} */
   const out = {};
   for (const r of rows) {
+    const lamp = r.id.match(/^flares\.([^.]+)\.([^.]+)$/);
+    if (lamp) {
+      const x = lamp[2] === 'style' ? String(r.value) : rounded(r);
+      if (typeof x === 'string' || Number.isFinite(x)) /** @type {any} */ ((out.flares ??= {})[lamp[1]] ??= {})[lamp[2]] = x;
+      continue;
+    }
     const dot = r.id.indexOf('.');
     if (dot < 1) continue;
     const mod = r.id.slice(0, dot), key = r.id.slice(dot + 1);
-    const v = Number(r.value);
+    const v = rounded(r);
     if (!mods.includes(mod) || !key || !Number.isFinite(v)) continue;
-    const dp = Math.min(8, (String(r.step ?? 0.01).split('.')[1] || '').length);
-    (out[mod] ??= {})[key] = Number(v.toFixed(dp));
+    (out[mod] ??= {})[key] = v;
   }
   return JSON.stringify({ [toy]: out }, null, 2);
 }

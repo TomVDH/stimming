@@ -1,7 +1,7 @@
 // The scene: the two rigs, the sea, the sky, the key light and the clock.
 import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
-import { qs, renderer, saved } from '../setup.ts';
+import { qs, renderer, saved, TOY } from '../setup.ts';
 import { buildRig, lampLevel, LEG } from './rig.ts';
 import { FOG, sea, seaLegs, seaSprayU, seaU, seaWeather, wind } from '../sea/sea.ts';
 import { makeEnv } from './env.ts';
@@ -10,8 +10,10 @@ import { impactMesh, impactU } from '../sea/impact.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
-import { flareU, lensFlare, pilotFlare, pilotU } from '../post/flare.ts';
+import { flareU, lensFlare } from '../post/flare.ts';
 import { flareEdge } from '../../../shared/flare.js';
+import { lensLights } from '../../../shared/lenslights.js';
+import { state } from '../state.ts';
 import { reduced } from '../../../shared/stim.js';
 import { TUNE } from '../tune.ts';
 import { boltMesh, boltU, strike } from './lightning.ts';
@@ -40,7 +42,9 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, blastMesh, boltMesh, impactMesh, lensFlare, pilotFlare, grain);
+scene.add(sea, sky, blastMesh, boltMesh, impactMesh, lensFlare, grain);
+// The lights that flare through the shared lens. Their styles stand in shared/fx-presets.js.
+export const flares = lensLights(() => state.film, TOY);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -55,8 +59,8 @@ const WRECK_LIGHT = 10;
 const HAZE_GLOW = 0.026;
 // The lens flare's colour gain at the fire's steady light.
 const FLARE_GAIN = 0.35;
-// The pilot flare's colour gain; the dark brings it up.
-const PILOT_GAIN = 0.12;
+// The pilot flare's strength; the dark brings it up.
+const PILOT_GAIN = 0.6;
 const aim = new Vector3();
 const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const key = new DirectionalLight(0xffffff, 1);
@@ -173,18 +177,10 @@ export function applyDay() {
   }
   // The near rig's pilot flame puts a small flare on the lens.
   const p = flames[0];
-  pilotFlare.visible = false;
-  if (p) {
-    aim.copy(p.pos).project(camera);
-    const u = aim.x * 0.5 + 0.5, v = aim.y * 0.5 + 0.5;
-    pilotU.uFSrc.value.set(u, v);
-    pilotU.uFAsp.value = camera.aspect;
-    pilotU.uFEdge.value = flareEdge(u, v);
-    pilotU.uFCol.value.set(p.color.r, p.color.g, p.color.b).multiplyScalar(PILOT_GAIN * p.level * (1 - 0.6 * Math.min(1, d.level)));
-    pilotU.uFSize.value = 0.25;
-    pilotU.uFK.value.set(1.5, 0.25, 0.6);
-    pilotFlare.visible = aim.z < 1;
-  }
+  // The matrices follow a cut at once.
+  camera.updateMatrixWorld();
+  if (p) flares.put('pilot', p.pos, { camera, k: PILOT_GAIN * p.level * (1 - 0.6 * Math.min(1, d.level)), col: p.color.toArray() });
+  flares.done();
   // The blast: the far rig lists and sinks, and the fireball takes its light slot.
   const bt = blast.t, gone = sink(bt), far = farRig.group;
   far.position.y = -130 * gone;

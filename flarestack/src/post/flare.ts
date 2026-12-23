@@ -1,6 +1,6 @@
-// Lens flares: the shared flare (shared/flare.js) on screen sheets.
-// Each sheet screens over the finished frame and draws just before the grain.
-// One sheet is the blast's flare; one is the pilot flame's on the foreground rig.
+// The blast's lens flare: the shared flare (shared/flare.js) on a screen sheet.
+// The sheet screens over the finished frame and draws just before the grain.
+// The pilot flame flares through the shared lens (scene/world.ts).
 import { CustomBlending, Mesh, OneFactor, OneMinusDstColorFactor, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { FLARE } from '../../../shared/flare.js';
 
@@ -42,6 +42,5 @@ function makeFlare() {
   return { mesh, U };
 }
 
-const blastFlare = makeFlare(), pilot = makeFlare();
+const blastFlare = makeFlare();
 export const lensFlare = blastFlare.mesh, flareU = blastFlare.U;
-export const pilotFlare = pilot.mesh, pilotU = pilot.U;

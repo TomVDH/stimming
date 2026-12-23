@@ -58,6 +58,8 @@
     "shared/film.js",
     "shared/film-tsl.js",
     "shared/film-gl.js",
+    "shared/lens-styles.js",
+    "shared/lenslights.js",
     "shared/lens.js",
     "shared/stock.js",
     "shared/filmcam-gl.js",

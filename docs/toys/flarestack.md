@@ -81,7 +81,8 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/sky.js` | `SKY` |
 | `shared/precipfield.js` | `PRECIPFIELD`, `PF_KINDS` (the Falling kinds) |
 | `shared/grade.js` | `GRADE` |
-| `shared/flare.js` | `FLARE` (veil, streak, ghosts), `flareEdge` |
+| `shared/flare.js` | `FLARE` (veil, streak, ghosts), `flareEdge`: the blast's flare |
+| `shared/lenslights.ts`, `shared/film-gl.ts` | The pilot flame's flare: `lensLights()` names the light, and Film's lens draws it in both looks (`glass: true`). Style Coated prime, size 0.25, in `FX_PRESETS.flarestack.flares.pilot`; Dev group Flare: Pilot flame (stimming-5fpn) |
 | `shared/volnoise.js` | `volTex` (built from `volnoise.ts`) |
 | `shared/air.js` | `AIR`, `R_EARTH`, `sunLight` (`spikewater.ts` only) |
 <!-- /gen:shared -->
@@ -102,7 +103,7 @@ Local copies of shared code: none.
 | `shared/oilfire.ts` | The oil fire and the smoke plume moved here word for word (stimming-oilf); Flare stack is the reference. `OIL_BODY` and `OIL_FIRE`: flame tongues that climb and lean down the wind, a march of 20 steps, the oil fire palette. `PLUME`: a black plume that climbs, bends down the wind and levels out under a cap; a calm lets it climb steeply, a gale drags it low (Tom, 2026-12-06: long black smoke dragging, responsive to weather); its own march of 32 steps in a box along the wind |
 | `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that rides up inside the rising cap and cools over a minute (the stem stays dark smoke: Tom, 2026-12-06), smoky and fiery billows that roll in the cap on a Hill's vortex flow, two Worley noise phases that fade in turn (Tom, 2026-12-06: billows that roll up with Worley, not a blinding flare), then the oil fire at the wreck for minutes (`fx/oilfire.ts`) and its long black plume (`fx/plume.ts`), a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
-| `src/post/flare.ts` | Two lens flares: the shared `FLARE` veil, streak and ghosts on sheets that screen over the frame, just before the grain. The blast's flare is the flash only, gone by 5 s (Tom, 2026-12-06: the fire has no flare); the near pilot flame has a small one, stronger in the dark (Tom, 2026-12-06) |
+| `src/post/flare.ts` | The blast's lens flare: the shared `FLARE` veil, streak and ghosts on a sheet that screens over the frame, just before the grain. It is the flash only, gone by 5 s (Tom, 2026-12-06: the fire has no flare). The near pilot flame's small flare, stronger in the dark (Tom, 2026-12-06), comes from the shared lens |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
 | `src/scene/lightning.ts` | Far lightning above Weather 0.5: strikes 6 to 14 km out in front of the camera, most inside the cloud, some as a bolt to the sea; two strokes at most, 0.4 s apart; none with reduced motion. `sendStrike()` (the Dev button) sends a bolt now, in any weather |

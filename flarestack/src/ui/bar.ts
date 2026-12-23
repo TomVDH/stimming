@@ -7,13 +7,13 @@ import { fxRows, fxValues } from '../../../shared/fxrows.js';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { TUNE } from '../tune.ts';
 import type { TuneKey } from '../tune.ts';
-import { clock, far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
+import { clock, far0, FAR_KM, flares, hour0, setFar, setHour } from '../scene/world.ts';
 import type { FarKey, HourKey } from '../scene/world.ts';
 import { FOG_MAX, retune, sendRogue, setFog, setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake, filmRow, filmCut, filmNow } from '../loop.ts'; // film-trial
-import { filmRows } from '../../../shared/film-dev.js'; // film-trial
+import { filmRows, flareRows } from '../../../shared/film-dev.js'; // film-trial
 import type { SettingRow } from '../../../shared/stim.js'; // film-trial
 import { flameDev } from '../scene/flame.ts';
 import { precipDev, setPrecip } from '../scene/precip.ts';
@@ -68,6 +68,9 @@ const nextCut = () => {
   ui.setting?.('cut')?.set(CUTS[(i + 1) % CUTS.length].id, true);
 };
 
+// A flare's Style row moves its other rows.
+const rowOf = (id: string): { set(v: number): void } => ui.setting(id);
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
     label: 'Hour', value: hour0,
@@ -93,7 +96,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   performance: [filmRow()], // film-trial
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
   dev: [
-    ...(filmRows(filmNow, 'flarestack') as SettingRow[]), // film-trial
+    ...(flareRows(flares, { pilot: 'Pilot flame' }, rowOf, wake) as SettingRow[]),
+    ...(filmRows(filmNow, 'flarestack', wake) as SettingRow[]), // film-trial
     // The Hour row sets any hour; the bar's Hour choice takes over again on a pick.
     { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: 12, group: 'Time',
       onInput: (v: number) => { clock.follow(false); clock.to(v); wake(); } },

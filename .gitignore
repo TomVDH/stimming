@@ -127,6 +127,8 @@ __pycache__/
 /shared/film-gl.js
 /shared/lens.js
 shared/lens-fx.js
+/shared/lens-styles.js
+/shared/lenslights.js
 /shared/starburst.js
 /shared/stock.js
 /shared/filmcam-gl.js

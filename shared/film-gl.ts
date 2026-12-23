@@ -37,6 +37,7 @@
 // The lens and the medium are off by default; lens-fx.ts and film.ts hold their knobs (LensLook, FilmMedium):
 //   film.setLens({ lens: 1, ghost: 0.4 });
 //   film.setMedium({ body: 1, stock: 2, gauge: 1 });   // body 1 is film, 2 is digital
+// With opts.glass, the lens draws its flares while Film is off too: film.live says if render() draws.
 // The first knob that needs them loads filmcam-gl.ts, which then draws the last pass.
 // Until it has loaded, the finish draws alone.
 // With no blend, blur, rolling shutter or light trail, the finish draws straight from the frame.
@@ -51,7 +52,7 @@
 // A three.js host calls renderer.resetState() after render().
 // A lost context kills the Film: dispose it and make a new one.
 import { FILM_FX, FILM_TAPS, FINISH, filmLook, filmMedium, filmNdcZ, filmRig, filmShot, filmStale, finishMul, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
-import { LENS_FX, lensLook, type LensLight, type LensLook } from './lens-fx.js';
+import { LENS_FX, lensLook, lensOn, type LensLight, type LensLook } from './lens-fx.js';
 import type { Filmcam } from './filmcam-gl.js';
 import { fxValues } from './fxrows.js';
 import { TRI_VS, free, linked, program, renderable, target, tri } from './gl.js';
@@ -98,6 +99,8 @@ export type FilmGlOptions = {
   light?: FilmLight | readonly FilmLight[] | null;
   /** Holds the grain still. Default: the prefers-reduced-motion query. */
   reduced?: boolean;
+  /** With Film off, the lens still draws the flares: no grain, blend, frame cap or finish. Default: false. */
+  glass?: boolean;
   /** Drawing-buffer pixels per CSS pixel, for the grain. Default: read from the canvas. */
   dpr?: number;
 };
@@ -105,8 +108,10 @@ export type FilmGlOptions = {
 export type FilmGl = {
   /** The look now set. It stays when Film is off: film.set(film.look) turns Film on with it. */
   readonly look: FilmLook;
-  /** False while Film is off: render() then does nothing. */
+  /** False while Film is off: render() then does nothing, unless opts.glass has a flare to draw. */
   readonly on: boolean;
+  /** True when render() draws: Film is on, or opts.glass is set and a light flares. */
+  readonly live: boolean;
   /** A look turns Film on; missing values come from FILM. null turns it off. */
   set(look: Partial<FilmLook> | null): void;
   /** Changes look values and leaves Film on or off as it is. The Dev rows use it. */
@@ -210,6 +215,9 @@ void main() {
 
 const f1 = (x: number) => x.toFixed(7);
 
+// Film off with opts.glass: the lens alone, with no medium and no finish.
+const NO_FILM = filmMedium(), NO_FINISH: FinishMul = { grain: 0, split: 0, hal: 0, dirt: 0, roll: 0 };
+
 // The finish, as Star Chart's final pass and film-tsl.ts makeFinish() have it.
 const SHOW_FS = `#version 300 es
 precision highp float;
@@ -274,14 +282,14 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
   const P = { film: program(gl, TRI_VS, FILM_FS), show: program(gl, TRI_VS, SHOW_FS), dirt: program(gl, TRI_VS, DIRT_FS) };
   const vao = gl.createVertexArray();
   type Target = ReturnType<typeof target>;
-  let buf: { input: Target; hist: [Target, Target] } | null = null;
+  let buf: { input: Target; hist: [Target, Target] | null } | null = null;
   let k = 0, at = 0, last = 0, had = false, seen = false, live = false, dead = false;
   let dirtMap: Target | null = null;
   const prevView = new Float32Array(16), prevProj = new Float32Array(16);
   const drop = () => { had = seen = false; at = 0; };
   const freeBuffers = () => {
     if (!buf) return;
-    for (const t of [buf.input, ...buf.hist]) free(gl, t);
+    for (const t of [buf.input, ...buf.hist ?? []]) free(gl, t);
     buf = null;
   };
   // The dirt bakes once, on the first frame.
@@ -319,10 +327,16 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
     drop();
     gl.activeTexture(gl.TEXTURE0);
     // Mips give the halation its blurred frame.
-    const hist = () => target(gl, w, h, { format: histFormat, mips: true });
-    buf = { input: target(gl, w, h, { format: inputFormat, mips: true }), hist: [hist(), hist()] };
+    buf = { input: target(gl, w, h, { format: inputFormat, mips: true }), hist: null };
     return buf;
   };
+  // The history opens with the first frame that blends.
+  const history = (b: NonNullable<typeof buf>, w: number, h: number) => {
+    gl.activeTexture(gl.TEXTURE0);
+    const one = () => target(gl, w, h, { format: histFormat, mips: true });
+    return b.hist ??= [one(), one()];
+  };
+  const bare = () => !on && !!opts.glass && !!stage?.live && filmRig(NO_FILM, lens, lights);
   const put = (unit: number, tex: WebGLTexture | null) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -332,6 +346,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
   return {
     get look() { return look; },
     get on() { return on; },
+    get live() { return live && !dead && (on || bare()); },
     get finish() { return fin; },
     get drawn() { const t = performance.now(); while (stamps.length && t - stamps[0] > 1000) stamps.shift(); return stamps.length; },
     tune(next) { look = filmLook({ ...look, ...next }); },
@@ -349,15 +364,16 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       on = true;
     },
     render(now, motion) {
-      if (!live || dead || !on || gl.isContextLost()) return;
+      const only = bare();
+      if (!live || dead || !on && !only || gl.isContextLost()) return;
       const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
       if (!w || !h) return;
       // The Dev counter reads these stamps.
-      stamps.push(performance.now());
+      if (on) stamps.push(performance.now());
       if (stamps.length > 240) stamps.shift();
       const caps = [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST].filter(c => gl.isEnabled(c));
       for (const c of caps) gl.disable(c);
-      const { input, hist } = size(w, h);
+      const { input } = size(w, h);
       if (!dirtMap) { gl.bindVertexArray(vao); bakeDirt(); }
       // A held frame must not trail into the next one.
       if (filmStale(now, at)) had = seen = false;
@@ -373,8 +389,9 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       const span = had ? Math.min(now - last, 100) / 1000 : 0;
       const shot = filmShot(med, look);
       // With nothing to blend or blur, the finish reads the frame itself.
-      const plain = look.blend === 0 && look.shutter === 0 && shot.roll === 0 && shot.keep === 0;
-      if (!plain) {
+      const plain = only || look.blend === 0 && look.shutter === 0 && shot.roll === 0 && shot.keep === 0;
+      const hist = plain ? null : history(buf!, w, h);
+      if (hist) {
         gl.useProgram(P.film.p);
         put(1, hist[k ^ 1].tex);
         // The depth sampler must hold some texture, even when unread.
@@ -405,10 +422,13 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       }
 
       // Show the frame with the finish. The finish never feeds back.
-      const src = plain ? input : hist[k], t = tint ?? FINISH.halTint;
+      const src = hist ? hist[k] : input, t = tint ?? FINISH.halTint;
       put(0, src.tex);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      if (stage?.live && filmRig(med, lens, lights)) {
+      // Flares at named lights read no blurred frame.
+      if (!only || lensOn(lens)) gl.generateMipmap(gl.TEXTURE_2D);
+      if (only) {
+        stage!.draw({ src: src.tex, w, h, ratio: pixelRatio(w), look, finish: NO_FINISH, lights, tint: t, knee: FINISH.halKnee, dirt: dirtMap!.tex, vao, now, still: true }, NO_FILM, lens);
+      } else if (stage?.live && filmRig(med, lens, lights)) {
         // The lens and medium stage draws the finish too.
         stage.draw({ src: src.tex, w, h, ratio: pixelRatio(w), look, finish: fin, lights, tint: t, knee: knee ?? FINISH.halKnee, dirt: dirtMap!.tex, vao, now, still: reducedNow() }, med, lens);
       } else {
@@ -443,7 +463,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       // A plain frame leaves no history to blend from.
       if (!plain) k ^= 1;
       had = !plain;
-      seen = !!cam;
+      seen = !!cam && !only;
       last = now;
       if (cam) { prevView.set(cam.view); prevProj.set(cam.proj); }
     },
