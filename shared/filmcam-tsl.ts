@@ -363,12 +363,14 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
     });
     If(N('formula').greaterThan(0), () => {
       // Traced glare adds in linear light.
-      // Spherical screens on in display light. Anamorphic adds in linear light.
+      // Spherical and the wash screen on in display light. Anamorphic adds in linear light.
       const over = vec3(0).toVar(), add = vec3(0).toVar();
       each('keys', ({ i }) => {
         const col = K4.col.element(i).toVar();
         If(col.w.greaterThanEqual(0), () => {
-          const K = K4.key.element(i).toVar(), A = K4.at.element(i).toVar(), amt = K4.amt.element(i).toVar(), opt = K4.opt.element(i).toVar(), st = K4.style.element(i).toVar();
+          const K = K4.key.element(i).toVar(), A = K4.at.element(i).toVar(), amt = K4.amt.element(i).toVar(), opt = K4.opt.element(i).toVar(), st = K4.style.element(i).toVar(), wash = K4.cinema.element(i).z.toVar();
+          // The wash is the wide part of the veil alone, and it never clips.
+          If(wash.greaterThan(0), () => { over.addAssign(col.xyz.mul(F.veil(F.offset(at, K.xy, asp, A.w), vec3(F.VEIL.xy, 0))).mul(wash).mul(K.w)); });
           If(st.w.greaterThan(0.5), () => {
             // Scatter light in the glass before the medium records it.
             const d = at.sub(K.xy).mul(vec2(asp, 1)).toVar(), axis = vec2(cos(A.z), sin(A.z)).toVar();

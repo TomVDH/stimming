@@ -13,7 +13,7 @@
  * Overrides per toy, per module. A key a toy omits keeps the module's default.
  * Module names are the keys of DEV_ROWS in devrows.js; a row's key is the module's.
  * flares is the exception: one entry for each light that flares (lenslights.ts).
- * @typedef {{ style?: string, size?: number, star?: number, veil?: number, streak?: number, ghost?: number, ring?: number }} LightPreset
+ * @typedef {{ style?: string, size?: number, star?: number, veil?: number, streak?: number, ghost?: number, ring?: number, wash?: number }} LightPreset
  * @typedef {{ flares?: Record<string, LightPreset>, [module: string]: any }} ToyPreset
  * @type {Record<string, ToyPreset>}
  */
@@ -26,7 +26,7 @@ export const FX_PRESETS = {
   flarestack: {
     film: { dirt: 0 }, weather: { storm: 0.35, fog: 0 },
     lens: { lens: 5, lensK: 0, stop: 0.5, coatNm: 350, coatVar: 60 },
-    flares: { pilot: { style: 'subtle-scope', size: 0.25, veil: 0.1, streak: 0, ghost: 1.25 }, blast: { style: 'blue-scope', veil: 1, streak: 1.4 } },
+    flares: { pilot: { style: 'subtle-scope', size: 0.25, veil: 0.1, streak: 0, ghost: 1.25 }, blast: { style: 'blue-scope', veil: 1, streak: 1.4, wash: 2.33 } },
   },
   tarpwrap: { film: {} },
   // Sonder: Tom, 2026-12-14.

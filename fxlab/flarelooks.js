@@ -42,7 +42,7 @@ export const TOYS = {
     buoy('Ship launch', 'Sun', sun.size * 0.5, [sun.orb * 0.4, sun.streak * 0.6, 0], { warmth: 0.4 }),
   ],
   'Fire and stars': [
-    // flarestack/src/scene/world.ts at full light. The blast's frame wash stays in the toy.
+    // flarestack/src/scene/world.ts at full light.
     sphere('Flare stack', 'Pilot flame', 0.25, [1.5, 0.25, 0.6]),
     sphere('Flare stack', 'Blast', 0.75, [4, 1.6, 2.5]),
     study('Star Chart', 'Planetarium sun', { flare: 3, veil: 0.8, streak: 0.14, streakTint: 0, ghost: 0.36, ghostSize: 0.85, ghostCa: 0.55 }),
@@ -79,7 +79,7 @@ export const SAMPLES = [...STYLES, ...RAYS];
 export const COLUMNS = 4, LAMP_X = 0.346;
 export const OPENING = GROUPS.Glass.find(s => s.name === 'Stopped down');
 export const FIRST = { ...OPENING.glass, ...OPENING.values };
-export const amounts = ['star', 'veil', 'streak', 'ghost', 'ring'];
+export const amounts = ['star', 'veil', 'streak', 'ghost', 'ring', 'wash'];
 export const off = Object.fromEntries(amounts.map(k => [k, 0]));
 export const toggleFlare = v => amounts.some(k => v[k] > 0)
   ? { ...off, beforeOff: Object.fromEntries(amounts.map(k => [k, v[k]])) }

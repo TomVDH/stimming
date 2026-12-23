@@ -17,7 +17,7 @@ import { LENS_LIGHTS, LENS_RANGE, type FlareLook, type LensLight } from './lens-
 import { LENS_STYLES, lensStyle } from './lens-styles.js';
 
 /** The parts of a flare that one light sets over its style. */
-export const FLARE_PARTS = ['star', 'veil', 'streak', 'ghost', 'ring'] as const;
+export const FLARE_PARTS = ['star', 'veil', 'streak', 'ghost', 'ring', 'wash'] as const;
 export type FlarePart = (typeof FLARE_PARTS)[number];
 /** One light's values. size multiplies the whole flare. */
 export type LightFlare = { style: string; size: number } & Record<FlarePart, number>;

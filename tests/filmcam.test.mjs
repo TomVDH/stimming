@@ -251,6 +251,14 @@ test('one light can run the lens by itself, and the next lamp has no cinema echo
   assert.ok(!filmRig(filmMedium(), lensLook(), [{ ...a, look: { flare: 3, streakEcho: 1 } }]));
   assert.deepEqual([...pack({}, [a, b]).cinema.slice(0, 6)], [0.75, 2.5, 0, 0, 0, 1]);
 });
+test('the frame wash draws on its own, for a named light only', () => {
+  const at = [0.38, 0.5], l = { at, k: 1, look: { flare: 1, wash: 2 } };
+  assert.ok(filmRig(filmMedium(), lensLook(), [l]));
+  assert.equal(filmRig(filmMedium(), lensLook({ wash: 1 })), false);
+  const p = pack({}, [l]);
+  assert.deepEqual([p.formula, p.cinema[2], p.amt[0], p.ghosts], [true, 2, 0, 0]);
+  assert.equal(pack({}, [{ at, k: 1, look: { flare: 1, veil: 1 } }]).cinema[2], 0);
+});
 test('the traced reflections retain their relative sizes as the aperture closes', () => {
   for (let lens = 0; lens <= LENSES.length; lens++) {
     const radii = stop => shot({ lens, stop, flare: 1, ghost: 1 }).ghosts.map(g => g.b);
