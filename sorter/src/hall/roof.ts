@@ -8,10 +8,10 @@ import { BOX, copies, type Copy } from './parts.ts';
 import { mats } from './surfaces.ts';
 import { HALL } from './structure.ts';
 
-// One roof bay: solid sheet, then an open skylight.
-const BAY = 24;
-const GAP = 8;
-const Y = HALL.roof;
+// A building: its size, and one roof bay of solid sheet and open skylight.
+// Shafts show between two depths; half is their reach to each side.
+export interface Room { x: number, near: number, far: number, roof: number, bay: number, gap: number, shafts: [number, number], half: number }
+const HERE: Room = { ...HALL, bay: 24, gap: 8, shafts: [-230, 0], half: HALL.x - 6 };
 
 // Glazing bars and a little grime on the glass.
 const glazing = paint(256, 32, g => {
@@ -51,9 +51,8 @@ export const skyMats = {
 };
 
 // The two long faces of one shaft, from the roof down to the floor.
-function shaftShape(): BufferGeometry {
+function shaftShape({ roof: Y, gap: GAP, half }: Room): BufferGeometry {
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  const half = HALL.x - 6;
   for (const z of [-GAP / 2, GAP / 2]) {
     const k = pos.length / 3;
     pos.push(-half, 0, z, half, 0, z, -half, -Y, z, half, -Y, z);
@@ -74,20 +73,21 @@ export function leanShafts(sun: readonly number[]) {
   for (const s of shafts) {
     // A drop of one metre moves the light by this much across.
     shear.makeShear(0, 0, sun[0] / up, sun[2] / up, 0, 0);
-    shear.setPosition(0, Y, s.userData.z as number);
+    shear.setPosition(0, s.userData.y as number, s.userData.z as number);
     s.matrix.copy(shear);
     s.matrixWorldNeedsUpdate = true;
   }
 }
 export function showShafts(on: boolean) { for (const s of shafts) s.visible = on; }
 
-export function buildRoof(scene: Scene) {
-  const wide = HALL.x * 2;
+export function buildRoof(scene: Scene, room = HERE) {
+  const { bay: BAY, gap: GAP, roof: Y } = room;
+  const wide = room.x * 2;
   const sheets: Copy[] = [];
   const pane = new PlaneGeometry(wide, GAP).rotateX(Math.PI / 2);
-  const shaft = shaftShape();
+  const shaft = shaftShape(room);
   const starAt: number[] = [];
-  for (let z = HALL.far; z < HALL.near + BAY; z += BAY) {
+  for (let z = room.far; z < room.near + BAY; z += BAY) {
     sheets.push({ x: 0, y: Y + 0.3, z: z + (BAY - GAP) / 2, sx: wide, sy: 0.5, sz: BAY - GAP });
     const open = z + BAY - GAP / 2;
     const glass = new Mesh(pane, skyMats.glass);
@@ -95,9 +95,10 @@ export function buildRoof(scene: Scene) {
     scene.add(glass);
     for (let i = 0; i < 26; i++) starAt.push((rnd() - 0.5) * wide, Y + 0.4, open + (rnd() - 0.5) * GAP);
     // Shafts only where the camera can read them.
-    if (open > -230 && open < 0) {
+    if (open > room.shafts[0] && open < room.shafts[1]) {
       const s = new Mesh(shaft, skyMats.shaft);
       s.matrixAutoUpdate = false;
+      s.userData.y = Y;
       s.userData.z = open;
       s.renderOrder = 2;
       scene.add(s);
@@ -105,6 +106,10 @@ export function buildRoof(scene: Scene) {
     }
   }
   copies(scene, BOX, mats.roofing, sheets, { cast: true });
+  const stars = new BufferGeometry();
+  stars.setAttribute('position', new Float32BufferAttribute(starAt, 3));
+  scene.add(new Points(stars, skyMats.stars));
+  if (room !== HERE) return;
   // The glass behind the side wall mullions.
   const long = HALL.near - HALL.far, mid = HALL.far + long / 2;
   for (const side of [-1, 1]) {
@@ -122,8 +127,4 @@ export function buildRoof(scene: Scene) {
   }
   copies(scene, BOX, skyMats.lamp, lamps, { receive: false });
   copies(scene, new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), skyMats.pool, pools, { receive: false });
-
-  const stars = new BufferGeometry();
-  stars.setAttribute('position', new Float32BufferAttribute(starAt, 3));
-  scene.add(new Points(stars, skyMats.stars));
 }

@@ -1,0 +1,19 @@
+---
+# stimming-vfiq
+title: 'Parcel sorter hub: megalomaniac size, no empty space, PBR and volumetrics'
+status: in-progress
+type: task
+created_at: 2026-12-23T11:26:15Z
+updated_at: 2026-12-23T11:26:15Z
+parent: stimming-e74b
+---
+
+Tom, 2026-12-23: 'make this a megalomaniac proportions like insane -- also pbr EVERYTHIG -- lets bring in volumetrics where needed -- what zany things could happen here' and 'there cannot be any spae unoccupied by sorters splitters conveyors packagers , smelters etc'.
+
+One visual change, one commit, one look each:
+
+- [x] Megalomaniac size: the hall far bigger in length, width and height
+- [ ] No empty space: machines fill the floor and the air (splitters, packers, balers, smelters, more conveyors), each in the flow
+- [ ] PBR on everything with shared/surfaces-gl.ts, Dev rows
+- [ ] Volumetrics where needed: light shafts, lamp cones, steam, heat over the smelters
+- [ ] Zany events: list for Tom, build his picks

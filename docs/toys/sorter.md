@@ -172,12 +172,14 @@ Each box has a source, a route and an end. Now each stage is built in plain mate
 
 Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become real drops onto a takeaway belt; routing codes.
 Then, on the boxes: 'we'd want fun boxes with colours -- kind of like the icon -- this isnt an entirely serious thing -- also where are my spiral and multi tier conveyors'.
+Then, on the size: 'make this a megalomaniac proportions like insane'.
 
 | Stage | What | State |
 |---|---|---|
 | Inbound docks | 27 doors on the left wall, one a 12 m bay: an open door leaf, a trailer with its load, a dock plate, bollards, a three-section boom | Built, plain materials |
 | Collectors | Five stepped belts in steel beds. Three have an incline and a transfer to a loop; two feed the spiral lifts. | Built, plain materials |
-| Upper tiers | Two spiral lifts take boxes up to 18 m and 21.5 m. A mixed line runs along each side of the hall; the right one crosses on two hung bridges. 15 spiral towers bring boxes down to three sorted tiers a side. The left tiers stand on racks; the right ones hang from the roof, over the staging lanes. | Built, plain materials |
+| Upper tiers | Two spiral lifts take boxes up to 18 m and 21.5 m. A mixed line runs along each side of the hall; the right one crosses on two hung bridges. 15 spiral towers bring boxes down to three sorted tiers a side. The left tiers stand on racks; the right ones hang from girders, over the staging lanes. | Built, plain materials |
+| Megastructure | The hall is 520 m wide, 1288 m long and 190 m high. Twelve decks a side, each with one sorted giant belt. Coils join the decks of a block, 17 bridges cross the void, and three cores of six belts stand past the sorting floor. The giant boxes are the same boxes, 1.8 to 14 times as large. | Built, plain materials |
 | Induction | One supply belt a loop, with a platform and a stair; a scan tunnel with cameras, lamps and a red scan line that lights each box; two angled lines of three short belts | Built, plain materials |
 | Loop sorters | Three loops, 644 carriers each; a carrier has a cross belt, two rollers and a link, and holds one box at most | Carriers built; track is blockout |
 | Chutes and cages | 466 chutes a loop, each a slide with cheeks. 456 end in a cage. A cage shows one box for each parcel that lands in it. | Built, plain materials |
@@ -186,16 +188,17 @@ Then, on the boxes: 'we'd want fun boxes with colours -- kind of like the icon -
 | Boxes and codes | Four cartons and two mailers, in the two inks of their zone: a kraft box with the icon's two-ink sticker, or a box in plain ink, stripes, dots or a ribbon. The loops are mixed; a cage holds one colour. A thermal label shows the route code, bars and the zone's first ink. The same code is on the chute's board, the cage's cards and the bay's board. | Built, plain materials |
 | Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built, plain materials |
 
-- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts` and `goods.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`.
-- `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
+- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts` and `mega.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`.
+- `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/megalines.ts` repeats `lineAt` of `mega.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
 - The CPU sets the vans and the loaders from `bays.ts` each frame.
-- A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and two bright inks. `X01-07` is line haul from loop 1, in white and red, `N02-03` is the second tier on the left, by its third tower; `S` is the right side. `D07` is a dock door, `---` is a chute with no box. All codes are made up.
+- A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and two bright inks. `X01-07` is line haul from loop 1, in white and red, `N02-03` is the second tier on the left, by its third tower; `S` is the right side. `L05` is the fifth deck on the left. `D07` is a dock door, `---` is a chute with no box. All codes are made up.
 - A box keeps its kind, seed and code from the trailer to the van. Its fall into the cage is in `src/hub/goods.ts` and repeats in `src/hub/cages.ts`. Change both together.
 - Labels and boards draw from one glyph atlas in Iosevka Term Slab ExtraBold (800).
 - One clock drives all: the metres a carrier has moved. Every belt runs at carrier speed.
 - A box lives for two laps: dock, collector, incline, transfer, supply, induction, carrier, chute, cage. The cage then takes its stock to a van.
 - A box on the upper tiers goes: dock, collector, lift, mixed line, tower, tier. It leaves by a hatch at the far end. The near towers take the most boxes.
-- The hub takes the building, the roof, the materials and the view logic from `src/hall/`.
+- A giant belt's length is a whole share of the clock's period, so its boxes loop without a jump. Its ends hide in housings.
+- The hub has its own building. It takes the roof, the materials and the view logic from `src/hall/`; the roof's size is a parameter.
 
 | File | Role |
 |---|---|
@@ -209,6 +212,9 @@ Then, on the boxes: 'we'd want fun boxes with colours -- kind of like the icon -
 | `src/hub/parcels.ts` | GPU boxes and carriers |
 | `src/hub/tierboxes.ts` | GPU boxes on the upper tiers |
 | `src/hub/towers.ts` | Lifts, towers, tiers, racks, hangers, bridges |
+| `src/hub/mega.ts` | Pure layout of decks, giant belts, coils, bridges, cores |
+| `src/hub/megalines.ts` | GPU giant boxes, their belts, bridges and cores |
+| `src/hub/shell.ts` | Dock walls, decks, girders, gantries, pylons, trusses |
 | `src/hub/track.ts` | Floor and paint, tracks, chutes, the row of empties |
 | `src/hub/cages.ts` | GPU cages, their stock and the tuggers |
 | `src/hub/drops.ts` | Trenches, takeaway belts, rails |
@@ -217,7 +223,7 @@ Then, on the boxes: 'we'd want fun boxes with colours -- kind of like the icon -
 | `src/hub/docks.ts` | Wall openings, trailers, doors, booms, collectors, inclines |
 | `src/hub/build.ts` | Scene and lights |
 | `src/hub/day.ts` | Time of day and shadows |
-| `src/hub/cuts.ts` | 15 views; keys 1 to 9 hold the first nine |
+| `src/hub/cuts.ts` | 17 views; keys 1 to 9 hold the first nine |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
 
 ## The station (`?station`)
@@ -331,6 +337,7 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 
 `tests/sorter-hall.test.mjs`: the hall's paths, gates, inks and pits.
 `tests/sorter-hub.test.mjs`: the hub's timetable: one box a carrier, no overlap, no jump, the right chute.
+`tests/sorter-mega.test.mjs`: the giant belts: no jump, no overlap, clear of the building.
 The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.

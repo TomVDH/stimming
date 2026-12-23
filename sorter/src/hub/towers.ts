@@ -3,7 +3,8 @@ import { DoubleSide, Mesh, MeshStandardMaterial, type Scene } from 'three';
 import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { mats } from '../hall/surfaces.ts';
 import { ribbon } from '../hall/structure.ts';
-import { HALL, doorZ, doorsOf, LOOPS } from './flow.ts';
+import { doorZ, doorsOf, LOOPS } from './flow.ts';
+import { GIRDER } from './mega.ts';
 import { cream, grate, rubber } from './induct.ts';
 import { tierRoute, type Route } from './goods.ts';
 import { boards } from './signs.ts';
@@ -15,7 +16,7 @@ const guard = new MeshStandardMaterial({ color: 0xe0b021, roughness: 0.5, metaln
 const DEEP = 0.33;
 // The racks stand 12 m apart, but not at a tower.
 const RACK = 12;
-const HANG = HALL.roof - 3.4;
+const HANG = GIRDER.y - 2.7;
 
 // The bed of a spiral, or its outer guard, round its own middle.
 // side turns it; up is the rise over all its turns.

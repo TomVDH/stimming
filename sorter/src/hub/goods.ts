@@ -61,6 +61,10 @@ export const tierRoute = (line: number, tier: number, tower = 0): Route => {
   return { code: pack(HUBS[hub].letter, tier + 1, tower), band: HUB_BAND + hub };
 };
 export const tierBoxRoute = (b: TierBox) => tierRoute(b.line, b.tier, LINES[b.line].towers.indexOf(b.tower) + 1);
+// F03-17: a giant box of zone F on giant belt 317.
+export const giantRoute = (zone: number, line: number): Route => ({ code: pack(ZONES[zone].letter, 1 + Math.floor(line / 100), line % 100), band: zone });
+// L01 to L12 on the left, R01 to R12 on the right.
+export const deckRoute = (side: number, deck: number): Route => ({ code: pack(side < 0 ? 'L' : 'R', deck + 1, 0), band: NO_BAND });
 export const dockRoute = (door: number): Route => ({ code: pack('D', door + 1, 0), band: NO_BAND });
 
 // The route of each chute, by loop and chute. A chute with no box has none.

@@ -39,7 +39,7 @@ export function fitShadow() {
     : [-72, 72, -230, 46];
   at.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   key.target.position.copy(at);
-  key.position.copy(at).addScaledVector(dir, 260);
+  key.position.copy(at).addScaledVector(dir, 1400);
   key.target.updateMatrixWorld();
   const cam = key.shadow.camera;
   cam.position.copy(key.position);

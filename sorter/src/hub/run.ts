@@ -14,7 +14,7 @@ renderer.shadowMap.autoUpdate = false;
 // The shader error check stalls the first frame, so only Dev has it.
 renderer.debug.checkShaderErrors = qs.has('dev');
 
-const camera = new PerspectiveCamera(54, 16 / 9, 1, 600);
+const camera = new PerspectiveCamera(54, 16 / 9, 1, 1700);
 
 // Frames slower than 1/38 s for 2 s drop the pixel ratio once.
 const slow = { low: false, avg: 1 / 60, over: 0, t: 0 };
