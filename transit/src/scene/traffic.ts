@@ -53,7 +53,7 @@ const bendy = road.all.filter(a => a.kind === 'bendy');
 enlist(bendy, () => long('bus', FRONT / 2, 3, 2.55), FRONT / 2, 2.9);
 enlist(bendy, () => { long('bus', REAR / 2, 3, 2.55); box('glass', REAR / 2, REAR / 2 + 0.9, 0.5, 2.85, -1.15, 1.15); }, LONG.bendy - REAR / 2, 2.4);
 
-const m = new Matrix4(), fore = pose('carR', 0), aft = pose('carR', 0);
+const m = new Matrix4(), fore = pose('eastMid', 0), aft = pose('eastMid', 0);
 /** Puts each road vehicle where the traffic has it. Each axle follows the path. */
 export function placeRoad() {
   for (const { mesh, i, of, mid, axle } of moving) {

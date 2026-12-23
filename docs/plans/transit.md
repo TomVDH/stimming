@@ -11,6 +11,8 @@ Tom, 2026-12-23: "have a smart wall cutaway where the walls facing the camera cu
 
 Tom, 2026-12-23, on the second grey section: "pls use moer sensible spacing for all of the platforms -- subway a little deeper -- what other floros can we have here -- we want a main trai nstation -- and a road -- roads -- with busses -- and bloody fucking traffic".
 
+Tom, 2026-12-23, on the moving traffic: "Lets get a big car intersection somehwere -- maybe three lanes etc -- this kind of looks a bit like richmng brighouse".
+
 The style reference is Robot car park (`carpark/`): a cutaway at night, real light on concrete and steel, a drag that turns the view.
 Subway (`subway/`) is the inside of one carriage. Scramble crossing is a flat crowd from above. No toy shows a station.
 
@@ -50,19 +52,20 @@ The rest of this plan is layout A, with the subway in an X (Tom, 2026-12-23).
 
 ![The section to scale](transit-section.svg)
 
-The block is 84 m wide and 71 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The front is at z 14 and the back at z -57.
+The block is 98 m wide and 78 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -57.
 
 | Level | Floor, y (m) | What stands there, front to back |
 |---|---|---|
 | Monorail | +9.7 | The beam at z -6, then its platform (4.75 m wide). Light roof at +13 |
 | Main station | +8.7 | On a viaduct: four tracks (z -25.2, -37.1, -41.6, -53.5) and two island platforms, each 8.5 m wide. An arched roof, 12 m high |
-| Street | 0 | Pavement (5 m), a road of four lanes, an island (6 m), two tram tracks (z -11.95 and -15.25), a tram platform (5.3 m), then the station's street hall |
+| Street | 0 | Pavement (5 m), a road of six lanes, an island (6 m), two tram tracks (z -11.95 and -15.25), a tram platform (5.3 m), then the station's street hall |
 | Concourse | -5.4 | Ticket gates, kiosks, columns; 4.2 m clear |
 | Subway A | -16.2 | Two tracks between two platforms (5.5 m each), turned 22 degrees: its right end lies back |
-| Subway B | -22.2 | The same, turned the other way, under line A. The lines cross at z -12 |
+| Subway B | -22.2 | The same, turned the other way, under line A. The lines cross at z -10 |
 
-- The road has two car lanes in the middle and a bus lane at each kerb. It is 13.5 m wide.
-- A side street with two lanes leaves the road at the left end and runs under the station. Trams, cars and people meet at that junction, so it gets traffic lights.
+- The road has three lanes each way and is 20.1 m wide. The kerb lane takes buses and right turns, the middle lane goes straight on, the inner lane turns left.
+- An avenue with three lanes each way and a median crosses the road at the left end (x -50 to -29). It runs under the station to the back, and out to the front. The crossroads has a crossing on each arm and lights on masts over the lanes.
+- From the front, the avenue stops at the cut face, so that it does not hide the subway.
 - The street hall is 5.85 m high. Two escalators from each platform come down into it.
 - Both subway lines stand in one open hall, 17 m high. Line A runs over line B on piers.
 - Traffic keeps right. So the front bus and tram open their doors to the viewer.
@@ -70,7 +73,7 @@ The block is 84 m wide and 71 m deep. x runs along the lines, y is height over t
 - The subway hall, the concourse and the street hall have an outer wall on all four sides. A wall that faces the camera sinks to a low stub, and rises again when it no longer faces the camera. Each tube is open on the camera's side.
 - The lines on the camera's side end near the block, so that they do not hide it.
 - The cut faces show slab, joint, soil layers and pipes.
-- The view looks down about 16 degrees. At that angle the trains show over the monorail's platform, and both subway lines show under the concourse.
+- The view looks down about 14.5 degrees. At that angle the trains show over the monorail's platform, and both subway lines show under the concourse.
 
 ## More floors
 
@@ -78,7 +81,7 @@ Tom, 2026-12-23: "what other floros can we have here". Tom, 2026-12-23, on this 
 
 | Floor | Where | For and against |
 |---|---|---|
-| Car park | Behind the subway hall, z -36 to -57: five levels from -6.2 to -23, with a ramp from the side street | Fills the empty back of the hall. The traffic gets a place to go |
+| Car park | Behind the subway hall, z -36 to -57: five levels from -6.2 to -23, with a ramp from the avenue | Fills the empty back of the hall. The traffic gets a place to go |
 | Shops | A gallery at -10.5 that hangs round the subway hall | More people in view. It must stay narrow, or it hides line A |
 | Road tunnel | Under the road, in the concourse's front half | More traffic. It takes that half from the concourse |
 | Bikes | A mezzanine in the street hall at +3 | Small and cheap. It shows only from the back and the left |
@@ -110,7 +113,7 @@ flowchart TB
 - Each person picks one goal: another line or the street. The route is a chain of short paths, worked out once.
 - Speeds: 1.3 m/s on foot, 0.5 m/s on an escalator, 0.6 m/s on a stair. People wait at a door until others have left the vehicle.
 - They keep apart by lanes and small offsets, not by a full crowd simulation.
-- The lights give the main road 24 s and the side street 11 s, with 3 s yellow and 3 s all red. Cars turn right into the side street and right out of it.
+- The lights run in four parts: the main road 20 s, its left turns 9 s, the avenue 16 s, its left turns 9 s. Each part ends with 3 s yellow and 2 s all red. Nobody drives in until the crossroads is empty of the other parts.
 - Cars queue at the lights, keep their gap and pull away one after the other.
 - About 400 people on Standard, 250 on Low, 600 on High.
 - The timetable and the routes are pure modules with tests: nobody stands in a track, and every route ends.
@@ -162,7 +165,7 @@ Two parts do not exist yet, and other toys could use them. Each needs its own be
 - One light casts shadows. People get a soft contact shadow.
 - Slow-frame steps: pixel ratio, then haze size, then shadow rate, then the crowd.
 - Reduced motion: no timetable, people stand. A tap shows the vehicle at its stop with no travel.
-- A narrow stage keeps the middle 60 m in view.
+- A narrow stage keeps the middle 68 m in view.
 - The toy's own files stay well under 2.5 MB. Size L.
 
 ## Name

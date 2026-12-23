@@ -9,7 +9,7 @@ import { camera } from './scene/world.ts';
 // end is the extra distance for a view along the lines, where the block runs at the lens.
 // fit is the half width that stays in view; narrow is its value on a phone held upright.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: -20, el: 16, dist: 150, lx: 0, ly: -7, lz: -21, fov: 30, fit: 61, narrow: 30, end: 20 };
+export const CAM = { az: -20, el: 14.5, dist: 165, lx: -7, ly: -8.5, lz: -18, fov: 30, fit: 70, narrow: 34, end: 20 };
 export type CamKey = keyof typeof CAM;
 
 let settled = () => {};

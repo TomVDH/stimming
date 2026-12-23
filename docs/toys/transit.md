@@ -20,7 +20,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Idea
 
-A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, trams, a concourse, and two subway lines that cross in an X at the bottom.
+A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
 Plan: [transit.md](../plans/transit.md). Step 2 of 15 is half done: the whole block in grey, at true size. The road traffic drives. The trams, trains, monorail and subway stand still. No people yet.
 
 ## Rules
@@ -37,6 +37,7 @@ Tom, 2026-12-23: "much in the style of car park", "pedestrains everywhere", "sam
 Tom, 2026-12-23: "little larger - x shaped -- subway".
 Tom, 2026-12-23: "more sensible spacing for all of the platforms", "subway a little deeper", "a main train station", "roads -- with busses" and traffic.
 Tom, 2026-12-23, on extra floors: "None, move traffic".
+Tom, 2026-12-23: "Lets get a big car intersection somehwere -- maybe three lanes etc -- this kind of looks a bit like richmng brighouse".
 
 ## Controls
 
@@ -95,16 +96,16 @@ Local copies of shared code: none.
 | `src/main.ts` | 38 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 46 | Frame loop and draw |
+| `src/loop.ts` | 47 | Frame loop and draw |
 | `src/view.ts` | 60 | Camera, its turn, and canvas size |
 | `src/input.ts` | 57 | Drag and keys |
-| `src/dims.ts` | 104 | Every size (pure) |
-| `src/traffic.ts` | 143 | Road traffic: lanes, lights and followers (pure) |
+| `src/dims.ts` | 112 | Every size (pure) |
+| `src/traffic.ts` | 186 | Road traffic: lanes, lights and followers (pure) |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 156 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 179 | The block, level by level |
+| `src/scene/grey.ts` | 171 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/build.ts` | 206 | The block, level by level |
 | `src/scene/traffic.ts` | 86 | The grey vehicles: size, place, and the road's moving copies |
-| `src/scene/signals.ts` | 51 | Traffic light posts, lamps and stop lines |
+| `src/scene/signals.ts` | 62 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 45 | Bar spec |
 <!-- /gen:files -->
@@ -113,7 +114,7 @@ Local copies of shared code: none.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | 4096 x 2048 | Depth | Draws each frame while the traffic drives. The outer walls cast no shadow |
+| Shadow | 4096 x 2048 | Depth | Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
 | Scene | Screen | `MeshStandardMaterial`, patched | Seven meshes: the solid block, four walls, two tubes. One instanced mesh for each kind and paint of road vehicle, and one for the lamps |
 
 The patch does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. A tube drops the half that faces the camera.
@@ -123,7 +124,7 @@ The patch does three things. All parts fade to the background past the block. A 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
-| `uReach` | vec3 | Where the lines end: left, right and back | 43.5 to 72 m; back 59 to 82 m |
+| `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 59 to 82 m; front 20.6 to 55 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
 
 ## Sound

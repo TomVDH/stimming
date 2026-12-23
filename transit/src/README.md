@@ -16,7 +16,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/build.ts` | The block, level by level |
 | `traffic.ts` | Road traffic: lanes, lights and followers (pure, tested) |
 | `scene/traffic.ts` | The grey vehicles: size, place, and the road's moving copies |
-| `scene/signals.ts` | Traffic light posts, lamps and stop lines |
+| `scene/signals.ts` | Traffic lights on masts over the lanes, and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |
 

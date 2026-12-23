@@ -1,7 +1,7 @@
 // Transit hub: the pure sizes. Each flight must land on its floor and miss the tracks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEAM, BLOCK, DECK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LANES, LINE, PIERS, SIDE, SIDE_ST, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
+import { AVENUE, BEAM, BLOCK, DECK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LANES, LINE, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
 
 const F = FLIGHTS;
 // The flight's strip lies on a line's platform, on the side n, at x.
@@ -13,7 +13,7 @@ const onPlatform = (f, side, n, x) => {
 test('every flight climbs at 30 degrees inside the block', () => {
   for (const [name, f] of Object.entries(F)) {
     assert.ok(Math.abs(Math.atan2(f.y1 - f.y2, Math.abs(f.x2 - f.x1)) * 180 / Math.PI - 30) < 1e-6, name);
-    for (const x of [f.x1, f.x2]) assert.ok(Math.abs(x) < BLOCK.x - 1.5, name);
+    for (const x of [f.x1, f.x2]) assert.ok(x > BLOCK.x0 + 1.5 && x < BLOCK.x1 - 1.5, name);
     assert.ok(f.z + f.w / 2 < BLOCK.front && f.z - f.w / 2 > BLOCK.back, name);
   }
 });
@@ -54,7 +54,7 @@ test('the platforms and the tubes stay inside the block', () => {
     const z = subZ(s, at, n * SUB.out);
     assert.ok(z < BLOCK.front && z > BLOCK.back, `${z}`);
   }
-  for (const s of [SIDE.A, SIDE.B]) for (const at of [-BLOCK.x, BLOCK.x]) for (const n of [-1, 1]) {
+  for (const s of [SIDE.A, SIDE.B]) for (const at of [BLOCK.x0, BLOCK.x1]) for (const n of [-1, 1]) {
     const z = subZ(s, at, n * SUB.tube);
     assert.ok(z < BLOCK.front && z > BLOCK.back, `${z}`);
   }
@@ -62,12 +62,14 @@ test('the platforms and the tubes stay inside the block', () => {
 
 test('the lanes fit the road, and the trams keep clear of their platforms', () => {
   // Half widths: bus 1.275, tram 1.325, car 0.9.
-  assert.ok(LANES.busR + 1.275 < STRIP.road[0] && LANES.busL - 1.275 > STRIP.road[1]);
-  assert.ok(LANES.busR - LANES.carR > 1.275 + 0.9 + 0.8 && LANES.carL - LANES.busL > 1.275 + 0.9 + 0.8);
-  assert.ok(LANES.carR - LANES.carL > 2.8);
+  const { right, left } = LANES, { north, south, kerb, mid, median } = AVENUE;
+  assert.ok(right.kerb + 1.275 < STRIP.road[0] && left.kerb - 1.275 > STRIP.road[1]);
+  assert.ok(north.kerb + 1.275 < kerb[1] && south.kerb - 1.275 > kerb[0]);
+  assert.ok(north.inner - 1 > mid + median / 2 && south.inner + 1 < mid - median / 2);
+  for (const l of [right, left, north, south]) for (const [a, b] of [[l.kerb, l.mid], [l.mid, l.inner]]) assert.ok(Math.abs(a - b) > 1.275 + 1 + 0.8);
+  assert.ok(right.inner - left.inner > 3);
   assert.ok(LINE.tram1 + 1.325 < STRIP.trams[0] && LINE.tram2 - 1.325 > STRIP.trams[1]);
   assert.ok(LINE.tram1 - LINE.tram2 > 2.65 + 0.5);
-  assert.ok(SIDE_ST.come - 0.9 > SIDE_ST.kerb[0] && SIDE_ST.go + 0.9 < SIDE_ST.kerb[1] && SIDE_ST.go - SIDE_ST.come > 2.8);
 });
 
 test('the trains fit between the station platforms, and the platforms are wide', () => {
@@ -84,8 +86,8 @@ test('the trains fit between the station platforms, and the platforms are wide',
 test('the station stands clear of the street and its flights land in the hall', () => {
   // A bendy bus or a van passes under the viaduct.
   assert.ok(UNDER.station - FLOOR.road > 4.5);
-  assert.ok(HALL_X > SIDE_ST.kerb[1]);
-  for (const x of PIERS) assert.ok(x < SIDE_ST.kerb[0] - 0.5 || x > SIDE_ST.kerb[1] + 0.5, `${x}`);
+  assert.ok(HALL_X > AVENUE.kerb[1]);
+  for (const x of PIERS) assert.ok(x < AVENUE.kerb[0] - 0.5 || x > AVENUE.kerb[1] + 0.5 || x === AVENUE.mid, `${x}`);
   for (const f of [F.p1Left, F.p1Right, F.p2Left, F.p2Right]) assert.ok(f.x2 > HALL_X + 1.5);
   assert.ok(F.p1Left.z + 1.2 < STATION.platforms[0][0] - 2 && F.p1Left.z - 1.2 > STATION.platforms[0][1] + 2);
 });

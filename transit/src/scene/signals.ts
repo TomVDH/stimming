@@ -1,51 +1,62 @@
-// The traffic lights: posts, heads and lamps, and the stop lines.
+// The traffic lights over the lanes, and the stop lines.
 import { CircleGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
-import { FLOOR, SIDE_ST, STRIP } from '../dims.ts';
+import { AVENUE, FLOOR, LANES, STRIP } from '../dims.ts';
+import type { Lanes } from '../dims.ts';
 import { lamp, STOP } from '../traffic.ts';
-import type { Lamp } from '../traffic.ts';
+import type { Group, Lamp } from '../traffic.ts';
 import { box } from './grey.ts';
 import { scene } from './world.ts';
 
-// Each post stands just past its stop line, on the driver's right. (dx, dz) is the way the lamps look.
-const POSTS = [
-  { x: STOP.right + 0.5, z: STRIP.pavement[1] + 0.5, y: FLOOR.pavement, dx: -1, dz: 0, group: 'main' },
-  { x: STOP.left - 0.5, z: STRIP.island[0] - 0.5, y: FLOOR.platform, dx: 1, dz: 0, group: 'main' },
-  { x: SIDE_ST.kerb[0] - 0.5, z: STOP.side + 0.5, y: FLOOR.pavement, dx: 0, dz: -1, group: 'side' },
-] as const;
+const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
+// A mast stands past the junction, on the driver's right. Its arm reaches over the lanes.
+// dir is the way the drivers go; lanes lie across it.
+const MASTS: { x: number; z: number; dx: number; dz: number; lanes: Lanes; group: Group; turn: Group }[] = [
+  { x: K1 + 1.6, z: R0 + 1.2, dx: 1, dz: 0, lanes: LANES.right, group: 'main', turn: 'mainLeft' },
+  { x: K0 - 1.6, z: R1 - 0.8, dx: -1, dz: 0, lanes: LANES.left, group: 'main', turn: 'mainLeft' },
+  { x: K1 + 0.8, z: -17.6, dx: 0, dz: -1, lanes: AVENUE.north, group: 'avenue', turn: 'avenueLeft' },
+  { x: K0 - 0.8, z: R0 + 1.6, dx: 0, dz: 1, lanes: AVENUE.south, group: 'avenue', turn: 'avenueLeft' },
+];
 const COLOURS: [Lamp, Color][] = [['red', new Color(0xe0432f)], ['yellow', new Color(0xe8a531)], ['green', new Color(0x3fbf7a)]];
 const OFF = new Color(0x15171a);
-// The lowest lamp's height over the ground, the step to the next lamp, a lamp's radius.
-const LOW = 2.45, STEP = 0.36, SIZE = 0.14;
+// The arm's height over the road, the step between lamps, a lamp's radius.
+const ARM = 5.9, STEP = 0.42, SIZE = 0.17;
 
-const lamps = new InstancedMesh(new CircleGeometry(SIZE, 20), new MeshBasicMaterial(), POSTS.length * 3);
+const HEADS = MASTS.flatMap(p => (['kerb', 'mid', 'inner'] as const).map(l => ({ p, at: p.lanes[l], group: l === 'inner' ? p.turn : p.group })));
+const lamps = new InstancedMesh(new CircleGeometry(SIZE, 20), new MeshBasicMaterial(), HEADS.length * 3);
 
-/** Adds the posts and the stop lines to the block. */
+/** Adds the masts, the heads and the stop lines to the block. */
 export function signals() {
+  for (const p of MASTS) {
+    box('steel', p.x - 0.13, p.x + 0.13, FLOOR.road, ARM + 0.1, p.z - 0.13, p.z + 0.13);
+    const far = p.lanes.inner;
+    if (p.dx) box('steel', p.x - 0.08, p.x + 0.08, ARM - 0.08, ARM + 0.08, p.z, far); else box('steel', p.x, far, ARM - 0.08, ARM + 0.08, p.z - 0.08, p.z + 0.08);
+    // A plinth guards the foot where no pavement does.
+    box('floor', p.x - 0.5, p.x + 0.5, FLOOR.road, FLOOR.pavement + 0.01, p.z - 0.5, p.z + 0.5);
+  }
   const m = new Matrix4();
-  POSTS.forEach((p, k) => {
-    const top = p.y + LOW + 2 * STEP + 0.24;
-    box('steel', p.x - 0.07, p.x + 0.07, p.y, top, p.z - 0.07, p.z + 0.07);
-    // The head sits on the post's lamp side.
-    const hx = p.x + p.dx * 0.17, hz = p.z + p.dz * 0.17, a = p.dx ? 0.1 : 0.22, b = p.dx ? 0.22 : 0.1;
-    box('glass', hx - a, hx + a, p.y + LOW - 0.24, top, hz - b, hz + b);
+  HEADS.forEach(({ p, at }, k) => {
+    // The head hangs on the side that the drivers see.
+    const x = p.dx ? p.x - p.dx * 0.2 : at, z = p.dx ? at : p.z - p.dz * 0.2, a = p.dx ? 0.12 : 0.27, b = p.dx ? 0.27 : 0.12;
+    box('glass', x - a, x + a, ARM - STEP - 0.3, ARM + STEP + 0.3, z - b, z + b);
     for (let i = 0; i < 3; i++) {
-      m.makeRotationY(Math.atan2(p.dx, p.dz)).setPosition(p.x + p.dx * 0.28, p.y + LOW + (2 - i) * STEP, p.z + p.dz * 0.28);
+      m.makeRotationY(Math.atan2(-p.dx, -p.dz)).setPosition(x - p.dx * 0.13, ARM + (1 - i) * STEP, z - p.dz * 0.13);
       lamps.setMatrixAt(k * 3 + i, m);
     }
   });
-  const [z0, z1] = STRIP.road;
-  box('pale', STOP.right + 0.1, STOP.right + 0.5, 0, 0.02, z0, 2.4);
-  box('pale', STOP.left - 0.5, STOP.left - 0.1, 0, 0.02, 2.1, z1);
-  box('pale', SIDE_ST.kerb[0], -32.56, 0, 0.02, STOP.side + 0.1, STOP.side + 0.5);
+  const half = (LANES.right.inner + LANES.left.inner) / 2, M = AVENUE.median / 2;
+  box('pale', STOP.east + 0.1, STOP.east + 0.5, 0, 0.02, R0, half);
+  box('pale', STOP.west - 0.5, STOP.west - 0.1, 0, 0.02, half, R1);
+  box('pale', AVENUE.mid + M, K1, 0, 0.02, STOP.north - 0.5, STOP.north - 0.1);
+  box('pale', K0, AVENUE.mid - M, 0, 0.02, STOP.south + 0.1, STOP.south + 0.5);
   scene.add(lamps);
   light(0);
 }
 let shown = '';
 /** Lights each lamp for time t in seconds. */
 export function light(t: number) {
-  const now = `${lamp('main', t)} ${lamp('side', t)}`;
+  const on = HEADS.map(h => lamp(h.group, t)), now = on.join();
   if (now === shown) return;
   shown = now;
-  POSTS.forEach((p, k) => COLOURS.forEach(([id, c], i) => lamps.setColorAt(k * 3 + i, lamp(p.group, t) === id ? c : OFF)));
+  on.forEach((l, k) => COLOURS.forEach(([id, c], i) => lamps.setColorAt(k * 3 + i, l === id ? c : OFF)));
   lamps.instanceColor!.needsUpdate = true;
 }

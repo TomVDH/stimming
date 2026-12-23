@@ -1,13 +1,14 @@
 // Every size of the hub, in metres. No three.js here.
 // x runs along the lines, y is height over the road, z comes to the viewer.
 
-/** The block: half its width, the cut face, the back, and the foot of the soil. */
-export const BLOCK = { x: 42, front: 14, back: -57, base: -28 };
+/** The block: its left and right end, the cut face, the back, and the foot of the soil. */
+export const BLOCK = { x0: -56, x1: 42, front: 20.6, back: -57, base: -28 };
 /** The outer walls are this thick. They stand inside the block's edge. */
 export const WALL = 0.6;
-/** The lines run on past the block to this x. The side street runs back to this z. */
+/** The lines run on past the block to this x. The avenue runs back and forward to these z. */
 export const FAR = 100;
 export const FAR_BACK = -90;
+export const FAR_FRONT = 70;
 
 /** The floor of each level. */
 export const FLOOR = { road: 0, pavement: 0.15, platform: 0.3, concourse: -5.4, subA: -16.2, subB: -22.2, station: 8.7, monorail: 9.7 };
@@ -15,11 +16,16 @@ export const FLOOR = { road: 0, pavement: 0.15, platform: 0.3, concourse: -5.4, 
 export const UNDER = { street: -1.2, concourse: -6.2, cavern: -24.6, station: 6, monorail: 8.7 };
 
 /** The street, front to back: each strip's near and far z. */
-export const STRIP = { pavement: [14, 9], road: [9, -4.5], island: [-4.5, -10.5], trams: [-10.5, -16.7], fore: [-16.7, -22], station: [-22, -57] } as const;
-/** The road's lanes: the near two go right, the far two go left. The outer two are bus lanes. */
-export const LANES = { busR: 7.25, carR: 3.875, carL: 0.625, busL: -2.75 };
-/** The side street: its kerbs, and the lane that comes and the lane that goes, in x. */
-export const SIDE_ST = { kerb: [-36, -29], come: -34.25, go: -30.75 } as const;
+export const STRIP = { pavement: [20.6, 15.6], road: [15.6, -4.5], island: [-4.5, -10.5], trams: [-10.5, -16.7], fore: [-16.7, -22], station: [-22, -57] } as const;
+/** Three lanes each way, as centre lines: at the kerb, in the middle, and inside for the left turns. */
+export interface Lanes { kerb: number; mid: number; inner: number }
+/** The main road's lanes in z: right goes +x, left goes -x. Buses use the kerb lanes. */
+export const LANES: { right: Lanes; left: Lanes } = { right: { kerb: 13.85, mid: 10.5, inner: 7.15 }, left: { kerb: -2.75, mid: 0.6, inner: 3.9 } };
+/** The avenue: its kerbs, its median, and its lanes in x. north goes -z, south goes +z. */
+export const AVENUE: { kerb: readonly [number, number]; mid: number; median: number; north: Lanes; south: Lanes } = {
+  kerb: [-50, -29], mid: -39.5, median: 1.6,
+  north: { kerb: -30.7, mid: -33.9, inner: -37.1 }, south: { kerb: -48.3, mid: -45.1, inner: -41.9 },
+};
 /** The station's street hall starts here and runs to the right end of the block. */
 export const HALL_X = -26;
 /** The island's ends leave the junction free. */
@@ -30,18 +36,20 @@ export const LINE = { tram1: -11.95, tram2: -15.25, monorail: -6 };
 export const STATION = {
   tracks: [-25.2, -37.1, -41.6, -53.5],
   platforms: [[-26.9, -35.4], [-43.3, -51.8]],
+  // The platforms' ends in x.
+  ends: [-41, 41],
   // The rail tops lie this far under the platform.
   rise: 0.76,
   // The arched roof: its first and last rib, and its height over the platform.
   roof: { x0: -24, x1: 40, rise: 12 },
 } as const;
 /** The viaduct's column lines along x. */
-export const PIERS = [-40, -27.5, -18, -8, 2, 12, 22, 32, 41];
+export const PIERS = [-53, -39.5, -27.5, -18, -8, 2, 12, 22, 32, 41];
 
 /** The two subway lines cross in an X, one over the other, in one open hall. */
 export const SUB = {
   // Each line turns this far from the x axis; they cross at x 0 and this z.
-  turn: 22 * Math.PI / 180, z: -12,
+  turn: 22 * Math.PI / 180, z: -10,
   // Across a line: its track centres, its platform edges and its outer edges.
   track: 1.9, edge: 3.3, out: 8.8,
   // Half a platform's length, and the platform's height over the rails.
@@ -60,7 +68,7 @@ export const PYLONS = [-20, -4, 16, 28];
 export const GAUGE = 1.435;
 
 /** The concourse's columns: their lines along x and z. */
-export const COLS = { x: [-38, -28, -18, -8, 2, 12, 22, 32], z: [9.5, -14, -34, -50] };
+export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32], z: [15, 9.5, -14, -34, -50] };
 
 /** A pair of escalators: the upper and lower end, the centre z and the width. */
 export interface Flight { x1: number; y1: number; x2: number; y2: number; z: number; w: number }
@@ -70,7 +78,7 @@ const RUN = Math.sqrt(3);
 const flight = (x1: number, y1: number, y2: number, dir: 1 | -1, z: number, w: number): Flight => ({ x1, y1, x2: x1 + dir * (y1 - y2) * RUN, y2, z, w });
 const [P1, P2] = STATION.platforms.map(p => (p[0] + p[1]) / 2);
 export const FLIGHTS = {
-  pavement: flight(10, FLOOR.pavement, FLOOR.concourse, 1, 11.3, 1.6),
+  pavement: flight(10, FLOOR.pavement, FLOOR.concourse, 1, 17.9, 1.6),
   island: flight(-8, FLOOR.platform, FLOOR.concourse, -1, -8.6, 1.6),
   monorail: flight(-2, FLOOR.monorail, FLOOR.platform, 1, -8.6, 1.6),
   hallNear: flight(-8, FLOOR.pavement, FLOOR.concourse, -1, -27, 2.4),

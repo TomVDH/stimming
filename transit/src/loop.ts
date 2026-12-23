@@ -18,7 +18,6 @@ function drive(dt: number): boolean {
   road.step(dt * tv.level);
   placeRoad();
   light(road.t);
-  renderer.shadowMap.needsUpdate = true;
   return true;
 }
 
@@ -26,6 +25,7 @@ function drive(dt: number): boolean {
 export function draw() {
   light(road.t);
   stepCut(CAM.az, 0, !state.raf);
+  renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
 }
 function loop(now: number) {
@@ -38,6 +38,7 @@ function loop(now: number) {
   try {
     const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt);
     moving = stepCut(CAM.az, dt, reduced()) || turning || driving;
+    renderer.shadowMap.needsUpdate = moving;
   } finally { renderer.render(scene, camera); }
   if (moving || held) state.raf = requestAnimationFrame(loop);
 }

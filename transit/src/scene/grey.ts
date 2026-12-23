@@ -1,5 +1,5 @@
 // The grey stage: part lists, one grey a part, the fade to the dark and the cuts.
-import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, InstancedMesh, Mesh, MeshStandardMaterial, Path, Shape, Vector2, Vector3 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, InstancedMesh, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
@@ -83,8 +83,8 @@ export function escalator(f: Flight) {
 
 /** Each wall's opening: 0 is shut, 1 is down to its stub. cut.ts moves them. */
 export const OPEN = { front: { value: 1 }, back: { value: 0 }, left: { value: 0 }, right: { value: 0 } };
-/** How far the lines show past the block: to the left, to the right and to the back. */
-export const uReach = { value: new Vector3(60, 60, 60) };
+/** How far the lines show past the block: to the left, right, back and front. */
+export const uReach = { value: new Vector4(80, 60, 60, 30) };
 // The background skips the tone map, so its colour goes in as the screen shows it.
 const uDark = { value: new Color().copyLinearToSRGB(DARK) };
 // An open wall leaves a stub of this height.
@@ -117,11 +117,12 @@ function paint(k: Kind) {
   wP = instanceMatrix * wP;
 #endif
 vP = (modelMatrix * wP).xyz;`);
-    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec3 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
+    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-  float reach = vP.x < 0.0 ? uReach.x : uReach.y;
-  float gone = smoothstep(${n(BLOCK.x)} + (reach - ${n(BLOCK.x)}) * 0.12, reach, abs(vP.x));
+  vec2 way = vP.x < 0.0 ? vec2(uReach.x, ${n(-BLOCK.x0)}) : vec2(uReach.y, ${n(BLOCK.x1)});
+  float gone = smoothstep(mix(way.y, way.x, 0.12), way.x, abs(vP.x));
   gone = max(gone, smoothstep(${n(-BLOCK.back + 1)}, uReach.z, -vP.z));
+  gone = max(gone, smoothstep(mix(${n(BLOCK.front + 0.02)}, uReach.w, 0.12), uReach.w, vP.z));
   if (gone > 0.995) discard;${wall ? SINK : ''}${tube ? HALVE : ''}`)
       // A cut shows the inside of the far faces: one flat tone reads as solid.
       .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
@@ -130,6 +131,18 @@ vP = (modelMatrix * wP).xyz;`);
   m.customProgramCacheKey = () => wall ? 'wall' : tube ? 'tube' : 'solid';
   return m;
 }
+// What the front cut hides casts no shadow into the block.
+const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
+depth.onBeforeCompile = s => {
+  s.uniforms.uReach = uReach;
+  s.vertexShader = 'varying float vZ;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+vec4 wP = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  wP = instanceMatrix * wP;
+#endif
+vZ = (modelMatrix * wP).z;`);
+  s.fragmentShader = 'varying float vZ;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vZ > uReach.w) discard;');
+};
 /** Makes count copies of the parts that build() adds. They move by their own matrices. */
 export function fleet(count: number, build: () => void): InstancedMesh {
   const kept = parts.solid;
@@ -138,6 +151,7 @@ export function fleet(count: number, build: () => void): InstancedMesh {
   const m = new InstancedMesh(mergeGeometries(parts.solid), paint('solid'), count);
   parts.solid = kept;
   m.castShadow = m.receiveShadow = true;
+  m.customDepthMaterial = depth;
   // The copies spread over the whole road, so one sphere never fits them.
   m.frustumCulled = false;
   scene.add(m);
@@ -149,6 +163,7 @@ export function weld() {
     const m = new Mesh(mergeGeometries(parts[k]), paint(k));
     // A wall may be open, so it casts no shadow into the block.
     m.castShadow = k === 'solid';
+    m.customDepthMaterial = depth;
     m.receiveShadow = true;
     parts[k].length = 0;
     scene.add(m);
