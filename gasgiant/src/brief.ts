@@ -14,9 +14,9 @@ export interface BriefLook {
 /** The text for one frame: its place in WORDS, its light and its flash. */
 export interface Said {
   n: number;
-  // The letters' light, and the heat the flash leaves in them.
-  ink: number; heat: number;
-  // The box's light; its width from the text to the whole frame; its height; the share its middle has opened, below 0 when shut.
+  // The letters' light, the heat the flash leaves in them, and 1 when the box cuts them out.
+  ink: number; heat: number; cut: number;
+  // The box's light; its width, 0 the text, 1 the whole frame, -1 nothing; its height; the share its middle has opened, below 0 when shut.
   box: number; wide: number; tall: number; split: number;
 }
 interface Eye {
@@ -37,8 +37,8 @@ interface Cut {
   // Haze spreads the rim's light. The pool keeps light on the mark and drops the rest.
   haze: number; grey: number; pool: number;
   from: Eye; to: Partial<Eye>;
-  // Storm time, in map seconds a second.
-  spin?: number;
+  // Storm time in map seconds a second, at the cut and at the end.
+  spin?: [number, number];
   // The telescope picture's filter: the first or the second.
   scope?: 0 | 1;
 }
@@ -56,8 +56,8 @@ export const CUTS: Cut[] = [
   { on: 'sun', secs: 8, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0,
     from: { behind: 167.9, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.15 } },
   // The great storm turns.
-  { on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: 60,
-    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 206, zoom: 1.2 } },
+  { on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3],
+    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
 // The sun's radius in the sky, in radians.
 export const SUN = 0.0055;
@@ -71,22 +71,25 @@ const sum = (a: number[], p: number, b: number[], q: number) => a.map((v, i) => 
 const RAD = Math.PI / 180;
 
 // The Signal Stim flash, in frames at 30 a second: a line of light shuts to a box, the box lands with the letters cut out, then opens from its middle.
-// The box comes back to take the string away. The dip takes the last one.
-const LEAD = 0.7, LINE = 2, SHUT = 5, HOLD = 8, OPEN = 5, OUT = 9;
+// The way out is three held steps: the box, half of it, a sliver. The dip takes the last string.
+const LEAD = 0.7, LINE = 2, SHUT = 5, HOLD = 8, OPEN = 5, OUT = [{ till: 6, wide: 0 }, { till: 3, wide: -0.5 }, { till: 0, wide: -0.94 }], GONE = 12;
 function said(i: number, at: number, still: boolean): Said {
   let n = WORDS.findIndex(w => w.cut === i);
   while (WORDS[n + 1]?.cut === i && at >= WORDS[n + 1].from) n++;
-  const rest: Said = { n, ink: 1, heat: 0, box: 0, wide: 0, tall: 1, split: -1 };
+  const rest: Said = { n, ink: 1, heat: 0, cut: 1, box: 0, wide: 0, tall: 1, split: -1 };
   if (still) return rest;
   const next = WORDS[n + 1], s = at - WORDS[n].from, end = (next?.cut === i ? next.from : CUTS[i].secs) - WORDS[n].from;
   let k = Math.floor((s - LEAD) * 30 + 1e-6);
   if (k < 0) return { ...rest, ink: 0 };
-  if (k < LINE) return { ...rest, ink: 0, box: 1, wide: 1, tall: 0.06 };
-  if ((k -= LINE) < SHUT) return { ...rest, ink: 0, box: 1, wide: 1 - ((k + 1) / SHUT) ** 2, tall: 0.18 };
+  if (k < LINE) return { ...rest, ink: 0, cut: 0, box: 1, wide: 1, tall: 0.06 };
+  if ((k -= LINE) < SHUT) return { ...rest, ink: 0, cut: 0, box: 1, wide: 1 - ((k + 1) / SHUT) ** 2, tall: 0.18 };
   if ((k -= SHUT) < HOLD) return { ...rest, box: 1 };
   if ((k -= HOLD) < OPEN) return { ...rest, box: 1, heat: 1, split: ((k + 1) / (OPEN + 1)) ** 2 };
   const left = Math.floor((end - 0.1 - s) * 30 + 1e-6);
-  if (next && left < OUT) return left < 0 ? { ...rest, ink: 0 } : left < 4 ? { ...rest, ink: 0, box: 1, tall: ((left + 1) / 5) ** 2 } : { ...rest, box: 1 };
+  if (next && left < GONE) {
+    const step = OUT.find(o => left >= o.till);
+    return step ? { ...rest, ink: 0, cut: step.till ? 1 : 0, box: 1, wide: step.wide } : { ...rest, ink: 0 };
+  }
   // The letters cool.
   return { ...rest, heat: Math.exp(-(k - OPEN) / 12) };
 }
@@ -137,7 +140,7 @@ export function makeBrief(still: () => boolean) {
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
     const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
-    return { look, sun, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * c.spin : 0, gain: c.gain, scope: c.scope, cut: i };
+    return { look, sun, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, cut: i };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */

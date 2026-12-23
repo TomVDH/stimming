@@ -12,8 +12,8 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     sun: uniform(new G.Vector2()), flare: uniform(new G.Vector4()),
     // The eye from the planet's centre, in radii, and its axes.
     crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
-    // The text's strip, its light and heat, and the storm's share. The flash box; its light and opening, and the text's light.
-    strip: uniform(new G.Vector4(0, 0, 1, 1)), ink: uniform(new G.Vector2()), deck: uniform(0), box: uniform(new G.Vector4(0, 0, 1, 1)), gate: uniform(new G.Vector3()) };
+    // The text's strip; its light, heat and cut-out; the storm's share. The flash box; its light and opening, and the text's light.
+    strip: uniform(new G.Vector4(0, 0, 1, 1)), ink: uniform(new G.Vector3()), deck: uniform(0), box: uniform(new G.Vector4(0, 0, 1, 1)), gate: uniform(new G.Vector3()) };
   const words = makeWords(G);
   const p = uv(), source = texture(new G.Texture(), p);
   const grey = vec3(dot(source.rgb, vec3(0.2126, 0.7152, 0.0722)));
@@ -58,20 +58,18 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     const open = smoothstep(U.box.z.mul(U.gate.y).sub(soft.x), U.box.z.mul(U.gate.y).add(soft.x), q.x);
     const box = shut.x.mul(shut.y).mul(open).mul(U.gate.x.min(1)).toVar();
     // Inside the landed box the letters are cut out. Outside it they hold the light.
-    const cutOut = box.mul(letter.mul(U.ink.x).oneMinus()), held = box.oneMinus().mul(letter).mul(U.ink.x);
-    const beam = exp(q.x.div(U.box.z).pow(2).mul(-0.7)).mul(U.gate.x);
-    const bright = cutOut.mul(beam).mul(1.5).add(held.mul(heat.mul(1.6).add(1))).add(page.g.mul(inside).mul(heat).mul(box.oneMinus()).mul(0.35)).mul(U.gate.z);
-    // The box throws light on the picture round it.
-    const out = q.sub(U.box.zw).max(0).mul(vec2(U.asp, 1)), spill = exp(length(out).mul(-7)).mul(U.gate.x).toVar();
+    const cutOut = box.mul(letter.mul(U.ink.z).oneMinus()), held = box.oneMinus().mul(letter).mul(U.ink.x);
+    const beam = exp(q.x.div(U.box.z).pow(2).mul(-0.7)).mul(U.gate.x).mul(1.5);
+    const bright = held.mul(heat.mul(1.6).add(1)).add(page.g.mul(inside).mul(heat).mul(box.oneMinus()).mul(0.35)).mul(U.gate.z);
     // Over space the letters glow. On the night side the sun lights them.
     const far = p.sub(U.sun).mul(vec2(U.asp, 1)), share = U.flare.x.div(U.flare.x.add(1));
     const sunlit = vec3(1, 0.8, 0.56).mul(exp(length(far).mul(-2.2)).mul(share).mul(1.5).add(0.07));
     const glow = mix(vec3(0.62, 0.64, 0.66), sunlit, U.crest);
-    // Over the storm the box and the letters open the shade on the lit cloud.
+    // Over the storm the letters open the shade on the lit cloud.
     const lit = tone.mul(U.exp).toVar(), cloud = lit.mul(lit.g.mul(6).clamp(0.5, 2.2)).add(0.02);
-    const shone = mix(cloud.mul(heat.mul(held).add(1)), lit.mul(beam).mul(2), box);
-    const space = base.mul(spill.mul(1.5).add(1)).add(glow.mul(bright.add(spill.mul(0.04))));
-    return mix(space, mix(base.add(lit.mul(spill).mul(0.35)), shone, cutOut.add(held).mul(U.gate.z).min(1)), U.deck);
+    const under = mix(base.add(glow.mul(bright)), mix(base, cloud.mul(heat.add(1)), held.mul(U.gate.z).min(1)), U.deck);
+    // The box covers the picture and throws no light on it.
+    return mix(under, glow.mul(beam), cutOut);
   });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
@@ -105,8 +103,8 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       const said = look.words, [x, y, wide, tall] = words.box(said.n, U.asp.value);
       page.value = words.map(said.n);
       U.strip.value.set(...words.place(said.n, U.asp.value));
-      U.ink.value.set(said.ink, said.heat);
-      U.box.value.set(x, y, wide + said.wide * (1 - wide), tall * said.tall);
+      U.ink.value.set(said.ink, said.heat, said.cut);
+      U.box.value.set(x, y, said.wide < 0 ? wide * (1 + said.wide) : wide + said.wide * (1 - wide), tall * said.tall);
       U.gate.value.set(said.box * flare[5], said.split, flare[4]);
       U.deck.value = look.pool;
       U.flare.value.set(veil, streak, ghost, spike);

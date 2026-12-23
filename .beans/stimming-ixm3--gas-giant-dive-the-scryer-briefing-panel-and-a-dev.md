@@ -36,6 +36,7 @@ Five full-frame long-lens shots, 35.5 s: the far planet, two telescope pictures 
 - [x] Lines shaded into the shots, as flavour; two in the first shot. Tom, 2026-12-23: "you were raised for this" and "directive expend scryers" do not hit; both are rewritten. Text and type: `WORDS` in gasgiant/src/words.ts.
 - [x] The telescope pictures move at Film's 30 fps: the camera's own 12 fps held frames.
 - [x] The text enters and leaves with a Signal Stim flash, in the shader.
+- [x] Hard steps on the flash's way out, no flash light on the picture, a slower storm.
 - [ ] Tom judges it live.
 
 Tom's story lines, the source of the text: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
