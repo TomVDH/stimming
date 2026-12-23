@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { lookup } from '../../shared/skybake.js';
 import { Z_ROOT, Z_FOLD, TIP_SPAN, WINGLET, camber, edges, frame, half, skin } from './wingplan.js';
+import { SKIN_FN, SKIN_GLSL, stencilSheet } from './wingskin.js';
 
 type Vec3 = [number, number, number];
 type SurfVec3 = THREE.Vector3 & { surf?: Vec3 };
@@ -28,7 +29,7 @@ export interface WingUpdateOpts {
   bolt: { level: number; dir: THREE.Vector3 } | null;
   fogLevel?: number; wet?: number; veil?: number; storm?: number; wisp?: Vec3;
   shake?: boolean; gust?: number; seatDx?: number; nav?: Vec3; beam?: number;
-  elmo?: number; lamp?: number; fogSun?: number[];
+  elmo?: number; lamp?: number; mirror?: boolean; fogSun?: number[];
 }
 
 const V = (x: number, y: number, z: number): SurfVec3 => new THREE.Vector3(x, y, z);
@@ -89,55 +90,21 @@ const FOG_U = {
   uUpW: { value: V(0, 1, 0) }, uSpanW: { value: V(0, 0, 1) }, uFlex: { value: new THREE.Vector2() },
   uTipP: { value: V(0, 0, 0) }, uStrobeL: { value: 0 }, uNavL: { value: V(1, 0.1, 0.05) },
   uElmo: { value: 0 }, uElmoT: { value: 0 },
+  uStencil: { value: null as THREE.Texture | null }, uFlip: { value: 1 },
 };
 // The wing's joints, in chord fractions and span metres.
 // The slats end at SLAT; the spoilers run from SPOIL to LIP; the flap nose sits at FLAP.
 const SLAT = 0.135, SLAT_LOW = 0.05, SPOIL = 0.6, SPAR = 0.7, FLAP = 0.715, LIP = 0.765;
 const Z_SLAT = 2.0, Z_AIL = 23.4;
-const WING_DEFS = Object.entries({ SLAT, SPOIL, LIP, Z_SLAT, Z_AIL, TIP_SPAN }).map(([k, v]) => `\n#define ${k} ${v.toFixed(4)}`).join('');
+// The bare middle runs between these chord fractions, out to BARE_Z.
+const BARE0 = 0.16, BARE1 = 0.585, BARE_Z = 22.4;
+const WING_DEFS = Object.entries({ SLAT, SPOIL, LIP, Z_SLAT, Z_AIL, TIP_SPAN, BARE0, BARE1, BARE_Z }).map(([k, v]) => `\n#define ${k} ${v.toFixed(4)}`).join('');
 // The wing bends in its first two modes; s runs root to tip.
 const BEND_GLSL = `
 float bendAt(float span) {
   float s = clamp((span - 1.2) / 24.0, 0.0, 1.1);
   return uFlex.x * s * s + uFlex.y * s * s * (1.0 - s) * 4.0;
 }`;
-// The painted skin's detail, from chord fraction, span and chord.
-// Bare metal lips the leading edge; seams part the panels; grime streaks run aft.
-// The gaps behind the slats and under the spoiler lips see little sky.
-const SKIN_GLSL = `
-  vec2 skinG = vec2(0.0);
-  float skinLip = 0.0, skinOcc = 1.0;
-  if (vSurf.z > 0.0) {
-    float cs = vSurf.x, sp = vSurf.y, ch = vSurf.z, dm = cs * ch;
-    float blot = texture(uFogN, vec3(sp * 0.07, cs * 0.9, 0.21)).r - 0.5;
-    float streak = texture(uFogN, vec3(sp * 0.55, cs * 0.16, 0.63)).r;
-    // A line keeps its true width near by; thinner than a pixel, it fades.
-    float pz = max(fwidth(sp), 1e-5), pc = max(fwidth(dm), 1e-5);
-    float rib = abs(fract(sp / 1.15) - 0.5) * 1.15;
-    float seam = clamp((0.007 - rib) / pz + 0.5, 0.0, 1.0) * min(1.0, 0.014 / pz);
-    // The slats and spoilers have real gaps, so no rib line crosses the slats.
-    seam *= step(SLAT, cs);
-    float jd = min(abs(cs - 0.36), abs(cs - SPOIL + 0.0015)) * ch;
-    // The step behind each slat keeps a line of its own.
-    if (sp > Z_SLAT && sp < Z_AIL) jd = min(jd, abs(cs - SLAT - 0.0015) * ch * 0.6);
-    seam = max(seam, clamp((0.007 - jd) / pc + 0.5, 0.0, 1.0) * min(1.0, 0.014 / pc));
-    // The slats take a paler paint; their lip is bare metal.
-    float slat = 1.0 - step(SLAT, cs);
-    skinLip = 1.0 - smoothstep(0.1, 0.14, dm);
-    float grime = smoothstep(0.52, 0.8, streak) * smoothstep(0.25, 0.7, cs);
-    diffuseColor.rgb *= (1.0 + 0.07 * slat + 0.1 * blot) * (1.0 - 0.14 * grime) * (1.0 - 0.5 * seam);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.75, 0.77), skinLip);
-    roughnessFactor = clamp(roughnessFactor + 0.3 * blot + 0.12 * grime + 0.2 * seam, 0.08, 1.0);
-    roughnessFactor = mix(roughnessFactor, 0.3 + 0.2 * blot, skinLip);
-    metalnessFactor = mix(metalnessFactor, 1.0, skinLip);
-    // Depth in metres behind each lip; the shade fades over a hand's width.
-    float cove = (cs - LIP) * ch, step1 = (cs - SLAT) * ch;
-    if (cove > -0.001 && sp < Z_AIL) skinOcc *= 1.0 - 0.75 * exp(-max(cove, 0.0) / 0.05);
-    if (step1 > 0.0 && sp > Z_SLAT && sp < Z_AIL) skinOcc *= 1.0 - 0.6 * exp(-step1 / 0.03);
-    diffuseColor.rgb *= mix(0.6, 1.0, skinOcc);
-    // Panels are never dead flat: the skin's normal wanders a little.
-    skinG = texture(uFogN, vec3(sp * 0.23, cs * 2.1, 0.47)).gb - 0.5;
-  }`;
 function fogFlex(m: THREE.Material, painted = false) {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, FOG_U);
@@ -164,14 +131,15 @@ gl_Position = projectionMatrix * mvPosition;`);
       // Bare metal carries no clear coat.
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
   #ifdef USE_CLEARCOAT
-  material.clearcoat *= 1.0 - skinLip;
+  // The dry bare middle is dull; the film of rain covers it as well.
+  material.clearcoat *= (1.0 - skinLip) * mix(1.0, smoothstep(0.2, 0.9, material.clearcoat), skinBare);
   #endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>${WING_DEFS}
 uniform highp sampler3D uFogN; uniform float uFogLvl; uniform vec3 uFogWisp;
 uniform vec3 uTipP, uNavL; uniform float uStrobeL;
 uniform float uElmo, uElmoT; uniform vec3 uSpanW;
-varying vec3 vFogW, vSurf;`)
+varying vec3 vFogW, vSurf;${painted ? SKIN_FN : ''}`)
       // St Elmo's fire: a violet corona flickers on the leading edges and the tips.
       // It burns after the fog, so it glows through the bank.
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
@@ -232,6 +200,7 @@ gl_Position = projectionMatrix * mvPosition;`);
 
 export function createWing3({ renderer, NAC, FAIR_Z, noiseTex, WING_LIGHT }: WingCreateOpts) {
   FOG_U.uFogN.value = noiseTex;
+  FOG_U.uStencil.value = stencilSheet(renderer);
 
   // A skin point, with its place for the paint.
   const at = (s: number, z: number, side: number): SurfVec3 => {
@@ -566,7 +535,7 @@ void main() {
     // Poses the aircraft and the lights for this frame, in the outside pass's view.
     // strobe and lamp scale the tip lights on skin and fog.
     // fogSun is the sun's share of the fog's light.
-    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, fogSun = [0, 0, 0] }: WingUpdateOpts) {
+    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0] }: WingUpdateOpts) {
       if (envFor !== sky) { bakeEnv(sky, HOR); envFor = sky; }
       // The skin wets fast in rain and dries over about half a minute.
       const dtw = mo.t === null ? 1 : Math.min(1, Math.max(0, t - mo.t));
@@ -595,6 +564,7 @@ void main() {
       FOG_U.uUpW.value.set(0, 1, 0).applyQuaternion(air.quaternion);
       FOG_U.uSpanW.value.set(0, 0, 1).applyQuaternion(air.quaternion);
       FOG_U.uFogLvl.value = fogLevel;
+      FOG_U.uFlip.value = mirror ? -1 : 1;
       FOG_U.uFogWisp.value.set(...wisp);
       // Rolling left lifts our aileron and spoilers; a steady bank holds them still.
       // About 7 degrees of aileron hold a 3 degree-a-second roll; 12.6 at most.
