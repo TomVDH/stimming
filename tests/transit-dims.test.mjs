@@ -73,14 +73,14 @@ test('the lanes fit the road, and the trams keep clear of their platforms', () =
 });
 
 test('the trains fit between the station platforms, and the platforms are wide', () => {
-  const [t1, t2, t3, t4] = STATION.tracks, [p1, p2] = STATION.platforms;
-  for (const [t, edge] of [[t1, p1[0]], [t2, p1[1]], [t3, p2[0]], [t4, p2[1]]]) {
+  const [t1, t2, t3, t4, t5, t6] = STATION.tracks, [p1, p2, p3] = STATION.platforms;
+  for (const [t, edge] of [[t1, p1[0]], [t2, p1[1]], [t3, p2[0]], [t4, p2[1]], [t5, p3[0]], [t6, p3[1]]]) {
     const gap = Math.abs(t - edge) - 1.41;
     assert.ok(gap > 0.1 && gap < 0.35, `${gap}`);
   }
-  assert.ok(t2 - t3 > 2.82 + 1);
+  assert.ok(t2 - t3 > 2.82 + 1 && t4 - t5 > 2.82 + 1);
   for (const p of STATION.platforms) assert.ok(p[0] - p[1] >= 8);
-  assert.ok(t1 + 1.41 < STRIP.station[0] - 0.5 && t4 - 1.41 > STRIP.station[1] + 0.5);
+  assert.ok(t1 + 1.41 < STRIP.station[0] - 0.5 && t6 - 1.41 > STRIP.station[1] + 0.5);
 });
 
 test('the station stands clear of the street and its flights land in the hall', () => {
@@ -88,6 +88,6 @@ test('the station stands clear of the street and its flights land in the hall', 
   assert.ok(UNDER.station - FLOOR.road > 4.5);
   assert.ok(HALL_X > AVENUE.kerb[1]);
   for (const x of PIERS) assert.ok(x < AVENUE.kerb[0] - 0.5 || x > AVENUE.kerb[1] + 0.5 || x === AVENUE.mid, `${x}`);
-  for (const f of [F.p1Left, F.p1Right, F.p2Left, F.p2Right]) assert.ok(f.x2 > HALL_X + 1.5);
+  for (const f of [F.p1Left, F.p1Right, F.p2Left, F.p2Right, F.p3Left, F.p3Right]) assert.ok(f.x2 > HALL_X + 1.5);
   assert.ok(F.p1Left.z + 1.2 < STATION.platforms[0][0] - 2 && F.p1Left.z - 1.2 > STATION.platforms[0][1] + 2);
 });

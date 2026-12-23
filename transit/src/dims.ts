@@ -2,12 +2,12 @@
 // x runs along the lines, y is height over the road, z comes to the viewer.
 
 /** The block: its left and right end, the cut face, the back, and the foot of the soil. */
-export const BLOCK = { x0: -56, x1: 42, front: 20.6, back: -57, base: -28 };
+export const BLOCK = { x0: -56, x1: 42, front: 20.6, back: -73.4, base: -28 };
 /** The outer walls are this thick. They stand inside the block's edge. */
 export const WALL = 0.6;
 /** The lines run on past the block to this x. The avenue runs back and forward to these z. */
 export const FAR = 100;
-export const FAR_BACK = -90;
+export const FAR_BACK = -106;
 export const FAR_FRONT = 70;
 
 /** The floor of each level. */
@@ -18,7 +18,7 @@ export const DOOR = { time: 2.5, shut: 3 };
 export const UNDER = { street: -1.2, concourse: -6.2, cavern: -24.6, station: 6 };
 
 /** The street, front to back: each strip's near and far z. */
-export const STRIP = { pavement: [20.6, 15.6], road: [15.6, -4.5], island: [-4.5, -10.5], trams: [-10.5, -16.7], fore: [-16.7, -22], station: [-22, -57] } as const;
+export const STRIP = { pavement: [20.6, 15.6], road: [15.6, -4.5], island: [-4.5, -10.5], trams: [-10.5, -16.7], fore: [-16.7, -22], station: [-22, -73.4] } as const;
 /** Three lanes each way, as centre lines: at the kerb, in the middle, and inside for the left turns. */
 export interface Lanes { kerb: number; mid: number; inner: number }
 /** The main road's lanes in z: right goes +x, left goes -x. Buses use the kerb lanes. */
@@ -34,18 +34,19 @@ export const HALL_X = -26;
 export const ISLAND = { x0: -24, x1: 36 };
 /** The centre z of each line. */
 export const LINE = { tram1: -11.95, tram2: -15.25 };
-/** The main station on its viaduct: four tracks, two island platforms. */
+/** The main station on its viaduct: six tracks, three island platforms. */
 export const STATION = {
-  tracks: [-25.2, -37.1, -41.6, -53.5],
-  platforms: [[-26.9, -35.4], [-43.3, -51.8]],
+  tracks: [-25.2, -37.1, -41.6, -53.5, -58, -69.9],
+  platforms: [[-26.9, -35.4], [-43.3, -51.8], [-59.7, -68.2]],
   // The platforms' ends in x.
   ends: [-41, 41],
   // The rail tops lie this far under the platform.
   rise: 0.76,
   // The arched roof: its first and last rib, and its height over the platform.
-  roof: { x0: -24, x1: 40, rise: 12 },
+  roof: { x0: -24, x1: 40, rise: 15 },
 } as const;
-/** The viaduct's column lines along x. */
+/** The viaduct's column lines: across it in z, then along it in x. */
+export const PIER_ROWS = [-23.2, -39.35, -55.75, -72.2];
 export const PIERS = [-53, -39.5, -27.5, -18, -8, 2, 12, 22, 32, 41];
 
 /** The two subway lines cross in an X, one over the other, in one open hall. */
@@ -66,7 +67,7 @@ export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Mat
 export const GAUGE = 1.435;
 
 /** The concourse's columns: their lines along x and z. */
-export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32], z: [15, 9.5, -14, -34, -50] };
+export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32], z: [15, 9.5, -14, -34, -50, -66] };
 
 /** A pair of escalators: the upper and lower end, the centre z and the width. */
 export interface Flight { x1: number; y1: number; x2: number; y2: number; z: number; w: number }
@@ -74,7 +75,7 @@ export interface Flight { x1: number; y1: number; x2: number; y2: number; z: num
 const RUN = Math.sqrt(3);
 // dir is 1 when the flight goes down to the right.
 const flight = (x1: number, y1: number, y2: number, dir: 1 | -1, z: number, w: number): Flight => ({ x1, y1, x2: x1 + dir * (y1 - y2) * RUN, y2, z, w });
-const [P1, P2] = STATION.platforms.map(p => (p[0] + p[1]) / 2);
+const [P1, P2, P3] = STATION.platforms.map(p => (p[0] + p[1]) / 2);
 export const FLIGHTS = {
   pavement: flight(10, FLOOR.pavement, FLOOR.concourse, 1, 17.9, 1.6),
   island: flight(-8, FLOOR.platform, FLOOR.concourse, -1, -8.6, 1.6),
@@ -85,6 +86,8 @@ export const FLIGHTS = {
   p1Right: flight(6, FLOOR.station, FLOOR.pavement, 1, P1, 2.4),
   p2Left: flight(-6, FLOOR.station, FLOOR.pavement, -1, P2, 2.4),
   p2Right: flight(6, FLOOR.station, FLOOR.pavement, 1, P2, 2.4),
+  p3Left: flight(-6, FLOOR.station, FLOOR.pavement, -1, P3, 2.4),
+  p3Right: flight(6, FLOOR.station, FLOOR.pavement, 1, P3, 2.4),
   // One flight from the concourse to each subway platform, clear of the other line.
   aNear: flight(-7, FLOOR.concourse, FLOOR.subA, -1, SUB.z + 17, 2.4),
   aFar: flight(7, FLOOR.concourse, FLOOR.subA, 1, SUB.z - 17, 2.4),

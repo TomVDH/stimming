@@ -50,7 +50,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('end', 'End-on distance', 0, 100, 1),
     camRow('lx', 'Look along', -42, 42, 0.1),
     camRow('ly', 'Look at height', -26, 20, 0.1),
-    camRow('lz', 'Look at depth', -57, 14, 0.1),
+    camRow('lz', 'Look at depth', -74, 14, 0.1),
     camRow('fov', 'Lens', 10, 70, 1),
     camRow('fit', 'Fit width', 10, 90, 0.5),
     camRow('narrow', 'Fit width, phone', 8, 60, 0.5),

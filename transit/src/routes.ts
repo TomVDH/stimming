@@ -1,5 +1,5 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
-import { AVENUE, BLOCK, COLS, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PIERS, SIDE, STATION, STRIP, SUB, UNDER } from './dims.ts';
+import { AVENUE, BLOCK, COLS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PIER_ROWS, PIERS, SIDE, STATION, STRIP, SUB, UNDER } from './dims.ts';
 import type { Flight } from './dims.ts';
 
 /** Something to walk round. pad is the room that people leave to it. */
@@ -25,9 +25,9 @@ const top = (f: Flight, thick: number, pad = 0.35) => {
 const foot = (f: Flight, pad = 0.35) => wall(f.x2 + dir(f) * (RAIL - pad), f.x2 - dir(f) * UNDERNEATH, f.z - f.w / 2, f.z + f.w / 2, pad);
 const within = (x: number, z: number, x0: number, x1: number, z0: number, z1: number) => x > x0 && x < x1 && z > z0 && z < z1;
 
-const F = FLIGHTS, [K0, K1] = AVENUE.kerb, STREET = FLOOR.pavement - UNDER.street, DARK = 95;
+const F = FLIGHTS, [K0, K1] = AVENUE.kerb, STREET = FLOOR.pavement - UNDER.street, DARK = 95, DARK_BACK = FAR_BACK - 5;
 const lift = post(LIFT.x, LIFT.z, LIFT.w / 2, 0.28);
-const piers = PIERS.flatMap(x => [-23.2, -39.35, -55.8].map(z => post(x, z, 0.5, 0.35)));
+const piers = PIERS.flatMap(x => PIER_ROWS.map(z => post(x, z, 0.5, 0.35)));
 const cos = Math.cos(SUB.turn), sin = Math.sin(SUB.turn);
 /** A point on a subway line: s along it, o across it to the viewer. */
 export const onLine = (side: number, s: number, o: number): [number, number] => [s * cos - o * side * sin, SUB.z + s * side * sin + o * cos];
@@ -52,12 +52,12 @@ export const FLOORS = {
   // The street hall, the pavement before it, and the avenue's pavement to the back.
   hall: {
     y: FLOOR.pavement, lane: 0.6,
-    inside: (x, z) => within(x, z, K1 + 0.3, 93, -21.7, -17) || within(x, z, HALL_X + 0.8, BLOCK.x1 - 0.8, -56.1, -17) || within(x, z, K1 + 0.3, HALL_X - 0.3, -91, -17),
+    inside: (x, z) => within(x, z, K1 + 0.3, 93, -21.7, -17) || within(x, z, HALL_X + 0.8, BLOCK.x1 - 0.8, BLOCK.back + 0.9, -17) || within(x, z, K1 + 0.3, HALL_X - 0.3, FAR_BACK - 1, -17),
     walls: [
-      wall(BLOCK.x1 - 0.5, DARK, -22, -DARK, 0.3), wall(HALL_X, BLOCK.x1, -56.4, -DARK, 0.3), wall(HALL_X, HALL_X + 0.5, -22, -57, 0.3),
+      wall(BLOCK.x1 - 0.5, DARK, -22, DARK_BACK, 0.3), wall(HALL_X, BLOCK.x1, BLOCK.back + 0.6, DARK_BACK, 0.3), wall(HALL_X, HALL_X + 0.5, -22, BLOCK.back, 0.3),
       // The doorways' piers in the front wall.
       ...Array.from({ length: 7 }, (_, i) => wall(HALL_X + i * 9.7, HALL_X + i * 9.7 + 2.2, -22, -22.5, 0.35)),
-      ...piers, top(F.hallNear, STREET), top(F.hallFar, STREET), foot(F.p1Left), foot(F.p1Right), foot(F.p2Left), foot(F.p2Right),
+      ...piers, top(F.hallNear, STREET), top(F.hallFar, STREET), foot(F.p1Left), foot(F.p1Right), foot(F.p2Left), foot(F.p2Right), foot(F.p3Left), foot(F.p3Right),
       post(K1 + 0.8, -17.6, 0.2, 0.3),
     ],
   },
@@ -67,6 +67,7 @@ export const FLOORS = {
   },
   station1: station(STATION.platforms[0], [top(F.p1Left, high), top(F.p1Right, high)]),
   station2: station(STATION.platforms[1], [top(F.p2Left, high), top(F.p2Right, high)]),
+  station3: station(STATION.platforms[2], [top(F.p3Left, high), top(F.p3Right, high)]),
   concourse: {
     y: FLOOR.concourse, lane: 0.6, inside: (x, z) => within(x, z, BLOCK.x0 + 1, BLOCK.x1 - 1, BLOCK.back + 1, BLOCK.front - 1),
     walls: [
@@ -80,8 +81,8 @@ export const FLOORS = {
   bFar: under(SIDE.B, -1, FLOOR.subB, [foot(F.bFar), foot(F.crossFar)]),
   // The two corners left of the avenue. No way leads from them to the hub yet.
   westBack: {
-    y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 0.3, -21.7, -17) || within(x, z, K0 - 5.7, K0 - 0.3, -91, -17),
-    walls: [wall(-DARK, K0 - 6, -22, -DARK, 0.3), ...piers],
+    y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 0.3, -21.7, -17) || within(x, z, K0 - 5.7, K0 - 0.3, FAR_BACK - 1, -17),
+    walls: [wall(-DARK, K0 - 6, -22, DARK_BACK, 0.3), ...piers],
   },
   westFront: {
     y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 4, 15.9, 20.3) || within(x, z, K0 - 5.7, K0 - 0.3, 19.6, 69),
@@ -97,6 +98,7 @@ export const LINKS: [Flight, FloorId, FloorId][] = [
   [F.pavement, 'pavement', 'concourse'], [F.island, 'island', 'concourse'],
   [F.hallNear, 'hall', 'concourse'], [F.hallFar, 'hall', 'concourse'],
   [F.p1Left, 'station1', 'hall'], [F.p1Right, 'station1', 'hall'], [F.p2Left, 'station2', 'hall'], [F.p2Right, 'station2', 'hall'],
+  [F.p3Left, 'station3', 'hall'], [F.p3Right, 'station3', 'hall'],
   [F.aNear, 'concourse', 'aNear'], [F.aFar, 'concourse', 'aFar'], [F.bNear, 'concourse', 'bNear'], [F.bFar, 'concourse', 'bFar'],
   [F.crossNear, 'aNear', 'bNear'], [F.crossFar, 'aFar', 'bFar'],
 ];

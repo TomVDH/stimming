@@ -1,6 +1,6 @@
 // The block in grey: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { AVENUE, BLOCK, COLS, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
+import { AVENUE, BLOCK, COLS, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { signals } from './signals.ts';
@@ -85,7 +85,7 @@ for (const s of SIDES) {
   });
 }
 // Tall columns stand clear of both lines and carry the concourse.
-for (const [x, z] of [[-48, SUB.z], [-36, SUB.z], [36, SUB.z], ...[-38, -20, 0, 20].flatMap(x => [[x, -48]]), ...[-20, 0, 20].flatMap(x => [[x, 14.5], [x, -33]])]) box('slab', x - 0.5, x + 0.5, bed, UNDER.concourse, z - 0.5, z + 0.5);
+for (const [x, z] of [[-48, SUB.z], [-36, SUB.z], [36, SUB.z], ...[-38, -20, 0, 20].flatMap(x => [[x, -48], [x, -66]]), ...[-20, 0, 20].flatMap(x => [[x, 14.5], [x, -33]])]) box('slab', x - 0.5, x + 0.5, bed, UNDER.concourse, z - 0.5, z + 0.5);
 // Piers carry the top line where the lower one leaves room.
 const reach = SUB.out / cos + 0.5;
 for (const x of [-26, -21, -12, 12, 21, 26]) for (const n of SIDES) {
@@ -148,13 +148,13 @@ for (let x = K0 + 0.4; x < K1 - 0.4; x += 1) for (const z of [-18.2, R0 + 3.4]) 
 // Tram rails lie flush; they stand 1 cm proud, so that they show.
 for (const z of [LINE.tram1, LINE.tram2]) rails(z, 0.01, -FAR, FAR, 0.02);
 
-// The main station: a street hall under a viaduct, with four tracks and two platforms on top.
+// The main station: a street hall under a viaduct, with six tracks and three platforms on top.
 const railTop = FLOOR.station - STATION.rise, deck = railTop - RAIL;
-const ups = [F.p1Left, F.p1Right, F.p2Left, F.p2Right].map(f => holeOf(f, FLOOR.station - UNDER.station));
+const ups = [F.p1Left, F.p1Right, F.p2Left, F.p2Right, F.p3Left, F.p3Right].map(f => holeOf(f, FLOOR.station - UNDER.station));
 slab('slab', -FAR, FAR, UNDER.station, deck, ...STRIP.station, ups);
 for (const z of STATION.tracks) rails(z, railTop, -FAR, FAR);
 for (const p of STATION.platforms) slab('floor', ...STATION.ends, deck, FLOOR.station, p[0], p[1], ups);
-for (const x of [...PIERS, -66, 53, 65]) for (const z of [-23.2, -39.35, -55.8]) box('slab', x - 0.5, x + 0.5, FLOOR.road, UNDER.station, z - 0.5, z + 0.5);
+for (const x of [...PIERS, -66, 53, 65]) for (const z of PIER_ROWS) box('slab', x - 0.5, x + 0.5, FLOOR.road, UNDER.station, z - 0.5, z + 0.5);
 into('front', () => {
   const z = STRIP.station[0];
   box('wall', X0, X1, deck, FLOOR.station + 0.4, z, z - 0.3);
@@ -170,11 +170,11 @@ into('left', () => box('wall', HALL_X, HALL_X + 0.5, FLOOR.pavement, UNDER.stati
 into('right', () => box('wall', X1 - 0.5, X1, FLOOR.pavement, UNDER.station, ...STRIP.station));
 // The arched roof in grey: its ribs and its long bars.
 {
-  const { x0, x1, rise } = STATION.roof, mid = (STRIP.station[0] + STRIP.station[1]) / 2, half = 17.2, bars = 10;
+  const { x0, x1, rise } = STATION.roof, mid = (STRIP.station[0] + STRIP.station[1]) / 2, half = (STRIP.station[0] - STRIP.station[1]) / 2 - 0.3, bars = 14;
   for (let x = x0; x <= x1; x += 8) {
     const r = new Shape().absellipse(0, 0, half, rise, 0, Math.PI, false, 0);
     r.absellipse(0, 0, half - 0.4, rise - 0.4, Math.PI, 0, true, 0);
-    add(new ExtrudeGeometry(r, { depth: 0.3, bevelEnabled: false, curveSegments: 40 }).translate(0, FLOOR.station, -0.15).rotateY(Math.PI / 2).translate(x, 0, mid), 'steel');
+    add(new ExtrudeGeometry(r, { depth: 0.3, bevelEnabled: false, curveSegments: 56 }).translate(0, FLOOR.station, -0.15).rotateY(Math.PI / 2).translate(x, 0, mid), 'steel');
   }
   for (let i = 1; i < bars; i++) {
     const a = Math.PI * i / bars, y = FLOOR.station + Math.sin(a) * (rise - 0.2), z = mid + Math.cos(a) * (half - 0.2);

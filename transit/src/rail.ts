@@ -14,12 +14,13 @@ export const longOf = (k: Stock) => STOCK[k].cars * (STOCK[k].long + STOCK[k].ga
 /** A track: a point on it, the way that its vehicle goes, a height, and the middle of the stop from that point. */
 export interface Track { kind: Stock; x: number; z: number; y: number; dx: number; dz: number; stop: number }
 const level = (kind: Stock, z: number, dir: 1 | -1, mid: number): Track => ({ kind, x: 0, z, y: 0, dx: dir, dz: 0, stop: dir * mid });
-const [T1, T2, T3, T4] = STATION.tracks, cos = Math.cos(SUB.turn), sin = Math.sin(SUB.turn);
+const [T1, T2, T3, T4, T5, T6] = STATION.tracks, cos = Math.cos(SUB.turn), sin = Math.sin(SUB.turn);
 // The subway's near track goes to the right, the far one to the left.
 const under = (side: number, floor: number, dir: 1 | -1): Track => ({ kind: 'sub', x: -dir * SUB.track * side * sin, z: SUB.z + dir * SUB.track * cos, y: floor - SUB.rise, dx: dir * cos, dz: dir * side * sin, stop: 0 });
 export const TRACKS: Track[] = [
   level('tram', LINE.tram1, 1, 6), level('tram', LINE.tram2, -1, 6),
   level('train', T1, 1, 0), level('train', T2, 1, 0), level('train', T3, -1, 0), level('train', T4, -1, 0),
+  level('train', T5, 1, 0), level('train', T6, -1, 0),
   under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1),
 ];
 /** A vehicle comes from the dark and goes to the dark, this far from the middle. */
@@ -38,7 +39,7 @@ export function makeRail(seed = 11) {
   const halt = (a: Train) => a.track.stop + a.long / 2;
   // The hub opens with half of the vehicles at their platforms.
   all.forEach((a, i) => {
-    const here = [1, 3, 5, 6, 9].includes(i);
+    const here = [1, 3, 5, 6, 8, 11].includes(i);
     a.state = here ? 'stand' : 'away';
     if (here) a.u = halt(a);
     a.wait = STOCK[a.track.kind][here ? 'stand' : 'away'] * next();

@@ -13,7 +13,7 @@ Tom, 2026-12-23, on the second grey section: "pls use moer sensible spacing for 
 
 Tom, 2026-12-23, on the moving traffic: "Lets get a big car intersection somehwere -- maybe three lanes etc -- this kind of looks a bit like richmng brighouse".
 
-Tom, 2026-12-23, after the buses: "I'd like a roundabout on the other side of the big station and a huge bus / tram square there as well -- what we currently are looking at is thet backside of the station -- lets add 2 moer train tracks  and lets have the monorail out of the equation here". So the monorail is out.
+Tom, 2026-12-23, after the buses: "I'd like a roundabout on the other side of the big station and a huge bus / tram square there as well -- what we currently are looking at is thet backside of the station -- lets add 2 moer train tracks  and lets have the monorail out of the equation here". So the monorail is out, and the station has six tracks and three platforms. The station square is step 8.
 
 The style reference is Robot car park (`carpark/`): a cutaway at night, real light on concrete and steel, a drag that turns the view.
 Subway (`subway/`) is the inside of one carriage. Scramble crossing is a flat crowd from above. No toy shows a station.
@@ -55,11 +55,11 @@ The rest of this plan is layout A, with the subway in an X (Tom, 2026-12-23).
 
 ![The section to scale](transit-section.svg)
 
-The block is 98 m wide and 78 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -57.
+The block is 98 m wide and 94 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -73.4.
 
 | Level | Floor, y (m) | What stands there, front to back |
 |---|---|---|
-| Main station | +8.7 | On a viaduct: four tracks (z -25.2, -37.1, -41.6, -53.5) and two island platforms, each 8.5 m wide. An arched roof, 12 m high |
+| Main station | +8.7 | On a viaduct: six tracks (z -25.2, -37.1, -41.6, -53.5, -58, -69.9) and three island platforms, each 8.5 m wide. An arched roof, 15 m high |
 | Street | 0 | Pavement (5 m), a road of six lanes, an island (6 m), two tram tracks (z -11.95 and -15.25), a tram platform (5.3 m), then the station's street hall |
 | Concourse | -5.4 | Ticket gates, kiosks, columns; 4.2 m clear |
 | Subway A | -16.2 | Two tracks between two platforms (5.5 m each), turned 22 degrees: its right end lies back |
@@ -95,6 +95,7 @@ Tom, 2026-12-23: "what other floros can we have here". Tom, 2026-12-23, on this 
 flowchart TB
   T1[Station platform 1, +8.7] <--> H[Street hall]
   T2[Station platform 2, +8.7] <--> H
+  T3[Station platform 3, +8.7] <--> H
   H <--> C[Concourse -5.4]
   H <--> G[Tram platform at the station]
   I[Island: tram, bus] <--> C

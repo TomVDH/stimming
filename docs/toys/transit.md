@@ -20,7 +20,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Idea
 
-A block of city, cut open: a main station on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
+A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
 Plan: [transit.md](../plans/transit.md). Step 5 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
 
 ## Rules
@@ -106,11 +106,11 @@ Local copies of shared code: none.
 | `src/loop.ts` | 54 | Frame loop and draw |
 | `src/view.ts` | 79 | Camera: turn, tilt, zoom; canvas size |
 | `src/input.ts` | 87 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 109 | Every size (pure) |
+| `src/dims.ts` | 112 | Every size (pure) |
 | `src/traffic.ts` | 205 | Road traffic: lanes, lights and followers (pure) |
-| `src/rail.ts` | 75 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
-| `src/routes.ts` | 182 | Floors, what stands on them, and the quickest way over all floors (pure) |
-| `src/crowd.ts` | 179 | The people: come in, wait, board, get off (pure) |
+| `src/rail.ts` | 76 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/routes.ts` | 184 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/crowd.ts` | 180 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 173 | Part lists, one mesh a kind, the fade and the cuts in the shader |
@@ -141,7 +141,7 @@ The patch does three things. All parts fade to the background past the block. A 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
-| `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 59 to 82 m; front 20.6 to 55 m |
+| `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 75.4 to 98 m; front 20.6 to 55 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
 | `uShine`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass | 0.45, 0.55, 2.4, 0.4 |
 

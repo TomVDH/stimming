@@ -11,7 +11,7 @@ import { camera } from './scene/world.ts';
 // low, high and far are the hand's limits: the least and most pitch, and the zoom out.
 // dip is how far the look-at point sinks at the least pitch, into the underground.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: -20, el: 14.5, zoom: 1, low: 1, high: 34, far: 1.3, dip: 6, dist: 165, lx: -7, ly: -8.5, lz: -18, fov: 30, fit: 70, narrow: 34, end: 20 };
+export const CAM = { az: -20, el: 14.5, zoom: 1, low: 1, high: 34, far: 1.3, dip: 6, dist: 171, lx: -7, ly: -8.5, lz: -24, fov: 30, fit: 70, narrow: 34, end: 20 };
 export type CamKey = keyof typeof CAM;
 
 let settled = () => {};

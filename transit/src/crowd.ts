@@ -1,5 +1,5 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
-import { DOOR, STATION, STRIP, SUB } from './dims.ts';
+import { DOOR, FAR_BACK, STATION, STRIP, SUB } from './dims.ts';
 import { STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
 import { clear, floorOf, free, route } from './routes.ts';
@@ -28,6 +28,7 @@ const PLATFORM: { floor: FloorId; edge: number; n: 1 | -1 }[] = [
   { floor: 'island', edge: STRIP.island[1], n: -1 }, { floor: 'hall', edge: STRIP.fore[0], n: 1 },
   { floor: 'station1', edge: STATION.platforms[0][0], n: 1 }, { floor: 'station1', edge: STATION.platforms[0][1], n: -1 },
   { floor: 'station2', edge: STATION.platforms[1][0], n: 1 }, { floor: 'station2', edge: STATION.platforms[1][1], n: -1 },
+  { floor: 'station3', edge: STATION.platforms[2][0], n: 1 }, { floor: 'station3', edge: STATION.platforms[2][1], n: -1 },
   { floor: 'aNear', edge: 0, n: -1 }, { floor: 'aFar', edge: 0, n: 1 }, { floor: 'bNear', edge: 0, n: -1 }, { floor: 'bFar', edge: 0, n: 1 },
 ];
 // How many people get off each kind, and how often it is a goal.
@@ -48,9 +49,9 @@ const busStop = (all: Vehicle[], path: 'eastKerb' | 'westKerb', floor: FloorId, 
   ({ floor, doors: xs.map(x => [x, z]), nx: 0, nz, load: 7, weight: 2, stands: () => Math.max(0, ...all.filter(v => v.path === path && v.door > 0.7).map(v => v.wait)) });
 
 // Where people come in from the dark and go out to it.
-const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: -27.5, z: -89 }];
+const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: -27.5, z: FAR_BACK + 1 }];
 const WEST: Spot[][] = [
-  [{ floor: 'westBack', x: -91, z: -19.5 }, { floor: 'westBack', x: -51.4, z: -89 }],
+  [{ floor: 'westBack', x: -91, z: -19.5 }, { floor: 'westBack', x: -51.4, z: FAR_BACK + 1 }],
   [{ floor: 'westFront', x: -91, z: 18 }, { floor: 'westFront', x: -52.5, z: 67 }],
 ];
 const STRIDE = 5.8, RIDE = 0.5;
