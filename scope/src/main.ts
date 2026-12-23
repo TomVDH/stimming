@@ -23,8 +23,10 @@ export const ui = initPage({ id: 'scope', bar: {
   choice: { label: 'Mode', value: 'knot', options: [{ value: 'knot', label: 'Knot' }, { value: 'pen', label: 'Pen' }], onPick: v => act.mode(v) },
   slider: { label: 'Pitch', min: 0, max: 1000, step: 1, value: fromHz(110), onInput: v => act.pitch(v) },
   actions: [
-    { verb: 'shuffle', key: 'S', onPress: () => act.shuffle() },
-    { verb: 'clear', key: 'C', onPress: () => act.clear() },
+    { verb: 'shuffle', key: 'S', afterSlider: true, onPress: () => act.shuffle() },
+    { verb: 'clear', key: 'C', afterSlider: true, onPress: () => act.clear() },
+    // No R key: typing a song's codeword would press it.
+    { verb: 'reset', afterSlider: true, onPress: () => act.reset() },
   ],
   // The phosphor lives in Settings; it shares its stored key with the P shortcut.
   settings: [{ type: 'choice', id: 'phosphor', label: 'Phosphor', persist: true, onPick: v => act.phos(v),
