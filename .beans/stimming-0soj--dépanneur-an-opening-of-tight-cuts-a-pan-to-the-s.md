@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T07:30:17Z
+updated_at: 2026-12-23T07:43:44Z
 parent: stimming-sayr
 ---
 
@@ -73,3 +73,9 @@ Tom, 2026-12-23: 'the third cut in the intro sequence doesnt work -- we can do b
 - [x] The name stands on the clean snow, right
 - [x] The camera sinks and turns to the corner in 12 s, with no cut
 - [ ] Tom judges the new end
+
+Tom, 2026-12-23: 'the above shot with title is on the street -- have it be above the store'; then 'no corner sideways towards the entrance up -- like one of the cuts we have'.
+
+- [x] The last frame is the corner and its entrance from high up
+- [x] The name stands on the clean snow, lower right
+- [x] Slow TV keeps the street lamp from above

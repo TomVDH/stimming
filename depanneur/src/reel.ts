@@ -1,5 +1,5 @@
 // Slow TV: the corner's quiet frames, one after the other, while nobody touches the toy.
-import { ABOVE, CUTS, drifted, plate, type Cut } from './opening.ts';
+import { CUTS, drifted, plate, type Cut } from './opening.ts';
 import { SHOTS } from './shots.ts';
 import type { Shot, View } from './view.ts';
 
@@ -8,6 +8,8 @@ export interface Frame extends Cut { open?: true }
 const [SKY, LAMP, CAR, NEON, CAT] = CUTS;
 const quiet = ({ pos, aim, fov, width, drift }: Cut, hold: number, more: Partial<Frame> = {}): Frame => ({ hold, pos, aim, fov, width, drift, ...more });
 const wide = (id: string, hold: number, more: Partial<Frame> = {}) => quiet({ ...SHOTS.find(s => s.id === id)!, hold }, hold, more);
+/** The street lamp from above, over a buried car and wet tracks. */
+const OVER: Cut = { hold: 0, pos: [7.2, 16.6, -3], aim: [7.4, 0, -6.8], fov: 34, width: 8, drift: [0, 1.5, 0] };
 /** Wide and close frames take turns. No frame flashes. */
 export const REEL: Frame[] = [
   quiet(LAMP, 16),
@@ -16,7 +18,7 @@ export const REEL: Frame[] = [
   quiet(CAR, 18, { drift: [.9, 0, 0] }),
   quiet(CAT, 14),
   wide('side', 18),
-  quiet(ABOVE, 16),
+  quiet(OVER, 16),
   quiet(SKY, 20, { drift: [2.2, 0, 0] }),
   wide('opposite', 18, { drift: [1.4, 0, 0] }),
 ];

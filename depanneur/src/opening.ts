@@ -1,4 +1,4 @@
-// The opening: five slow frames out of black, then the street from above, the name, and a slow turn to the shop.
+// The opening: five slow frames out of black, then the corner from above, the name, and a slow turn to the shop.
 // The camera stands as in an anime's establishing shots: the snow, the smoke and the light move.
 import type { Shot, View } from './view.ts';
 
@@ -24,8 +24,8 @@ export const CUTS: Cut[] = [
   { hold: 5.4, pos: [2.4, 1.6, 8], aim: [-.9, 5.2, 0], fov: 20, width: 3 },
 ];
 
-/** The last frame: the lamp from above, a buried car, wet tracks, and clean snow for the name. */
-export const ABOVE: Cut = { hold: 4.8, pos: [7.2, 16.6, -3], aim: [7.4, 0, -6.8], fov: 34, width: 8, drift: [0, 1.5, 0] };
+/** The last frame: the corner and its entrance from high up, as in Roof, with clean snow for the name. */
+export const ABOVE: Cut = { hold: 4.8, pos: [12.6, 15.6, 11.4], aim: [4.6, 0, -.6], fov: 38, width: 16 };
 
 /** An old tube: seconds into its cut, then its level from there on. No second holds more than two dips. */
 const TUBE: readonly (readonly [number, number])[] = [
