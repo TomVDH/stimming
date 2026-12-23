@@ -1,10 +1,9 @@
 // What people wrote on the briefing's old photographs, drawn on one canvas at each change.
 import type { CanvasTexture } from 'three/webgpu';
-import { makeHand } from './hand.js';
+import { FACES, loadFaces, makeHand } from './hand.js';
 
 // The canvas covers one frame height, square, with the frame's middle in its middle.
 const SIDE = 1024;
-const TYPE = '"Iosevka Term Slab"';
 /** The planet's star, in frame heights from the middle. */
 export const HOME = [0.054, 0.038];
 // A star's shift is in this many parts of the frame's height.
@@ -20,22 +19,22 @@ export function makeNotes(G: typeof import('three/webgpu')) {
   const canvas = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE }), map: CanvasTexture = new G.CanvasTexture(canvas);
   const c = canvas.getContext('2d', { willReadFrequently: false })!;
   let shown = '', ready = false;
-  void document.fonts.load(`500 40px ${TYPE}`, '0123456789').then(() => { ready = true; shown = ''; }, () => {});
+  void loadFaces().then(() => { ready = true; shown = ''; });
   const X = (q: number) => (q + 0.5) * SIDE, Y = (q: number) => (0.5 - q) * SIDE;
   function draw(kind: number, n: number, home: number) {
     c.fillStyle = '#000';
     c.fillRect(0, 0, SIDE, SIDE);
     c.strokeStyle = c.fillStyle = '#fff';
-    const hand = makeHand(c, 11 + kind * 17 + n * 5), [date, note] = NOTES[kind][n];
+    const hand = makeHand(c, 11 + kind * 17 + n * 5, kind ? FACES.later : FACES[1957]), [date, note] = NOTES[kind][n];
     const x = X(HOME[0] + home / TALL), y = Y(HOME[1]);
     if (kind === 0) {
       // The ring stays at the first plate's place. The star leaves it.
       hand.ring(x, y, 40, 38, 3.4);
-      hand.write(date, X(-0.13), Y(0.2), 44);
+      hand.write(date, X(-0.18), Y(0.2), 49);
       if (note) {
-        const end = hand.write(note, X(-0.05), Y(-0.13), 40);
+        const end = hand.write(note, X(-0.05), Y(-0.13), 50);
         hand.rule(x + 8, y + 50, x - 14, Y(-0.075), 3);
-        if (note === 'brighter') for (const d of [16, 25]) hand.rule(X(-0.05), Y(-0.13) + d, end - 6, Y(-0.13) + d - 5, 3.2);
+        if (note === 'brighter') for (const d of [18, 28]) hand.rule(X(-0.05), Y(-0.13) + d, end - 6, Y(-0.13) + d - 5, 3.2);
       }
       return;
     }
@@ -44,11 +43,11 @@ export function makeNotes(G: typeof import('three/webgpu')) {
       c.fillRect(x + Math.min(a, b), y - 1, 40, 2);
       c.fillRect(x - 1, y + Math.min(a, b), 2, 40);
     }
-    c.font = `500 36px ${TYPE}`;
+    c.font = `44px ${FACES.data}, monospace`;
     c.fillText(date, X(-0.13), Y(0.2));
-    c.fillText(`LIGHT ${note}`, X(-0.13), Y(0.2) + 46);
+    c.fillText(`LIGHT ${note}`, X(-0.13), Y(0.2) + 50);
     if (kind === 1 && n === 2) {
-      hand.ring(X(-0.13) + 158, Y(0.2) + 34, 66, 28, 3.6);
+      hand.ring(X(-0.13) + 187, Y(0.2) + 35, 66, 32, 3.6);
       hand.write('same as 1957', X(-0.1), Y(-0.13), 38);
     }
   }
@@ -57,7 +56,7 @@ export function makeNotes(G: typeof import('three/webgpu')) {
     /** Shows the notes of one exposure. home: the star's shift at the first one. */
     show(kind: number, n: number, home: number) {
       const key = `${kind} ${n}`;
-      if (key === shown || (kind && !ready)) return;
+      if (key === shown || !ready) return;
       shown = key;
       draw(kind, n, home);
       map.needsUpdate = true;

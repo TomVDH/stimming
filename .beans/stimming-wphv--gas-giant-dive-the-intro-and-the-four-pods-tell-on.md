@@ -116,7 +116,10 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] A second, tight ship shot with the planet through the ship's gaps, 2026-12-23. Tom picked the first of three framings: through the forward ring.
 - [x] The opening, 2026-12-23: the planet alone, very far away, "with the ship not immediately ocming into view". The tight ship shot "comes a bit after the old phoo cuts": now after 1996.
 - [x] Four dated exposures on each old photograph, with handwriting in 1957 and odd numbers in 1979 and 1996. The star moves from date to date.
-- [ ] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
+- [x] Five papers between the photographs: logbook, printout, circular, two figures. 8.7 s, taken from the other shots.
+- [x] The opening's quick zoom is off. The old papers' faces: La Belle Aurore, Nothing You Could Do, Workbench, Times New Roman.
+- [ ] Tom judges the dates and the papers live, with their words.
+- [x] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
 - [ ] The reason for the ship, 2026-12-23: "maybe the storm has been sending out binary sigals -- predicitng, somehwow knowing of our deicisons, our markets, our whims our fallacies etc -- i am trying to fidn cosmic horror here". Propose first.
 
 ### Text model, second version, 2026-12-23

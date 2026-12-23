@@ -222,7 +222,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     const tube = scope!;
     exposed = photo;
     develop(photo, ink);
-    captioned = photo.kind === 2;
+    captioned = photo.kind === 2 && !photo.page;
     put(motion, show(out => tube.shoot(still, out)));
   }
   return {
@@ -237,8 +237,9 @@ export async function openThree(canvas: HTMLCanvasElement) {
       if (tube.due(shot, w, h)) return false;
       // The letters move at Film's rate. The star and the grain wait for the next exposure.
       if (photo && captioned) photos!.type(photo, ink);
-      else if (photo && exposed && moving(photo.words)) {
-        develop({ ...exposed, words: photo.words }, ink);
+      else if (photo && exposed && (photo.page || moving(photo.words))) {
+        // A paper slides at Film's rate.
+        develop(photo.page ? photo : { ...exposed, words: photo.words }, ink);
         put(motion, out => tube.shoot(false, out, true));
         return true;
       }

@@ -19,14 +19,14 @@ export const WORDS: Words[] = [
   { cut: 'chip', from: 0, lines: ['Worlds dim their star.', 'This one made it brighter.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'near', from: 0, lines: ['The cargo is asleep.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'dot', from: 0, lines: ['A signal came with the light.', 'We thought it was the star.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
-  { cut: 'dot', from: 6.6, lines: ['It was the planet.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
+  { cut: 'dot', from: 5.6, lines: ['It was the planet.'], at: [-0.62, -0.5], slim: [-0.8, -0.6] },
   { cut: 'violet', from: 0, lines: ['We sent probes', 'after probes.'], at: [0.15, 0.23], slim: [-0.8, -0.36] },
   { cut: 'azure', from: 0, lines: ['We found an azure eye,', 'and under it a violent,', 'violet underbelly.'], at: [0.16, 0.3], slim: [-0.8, -0.38] },
   { cut: 'voyage', from: 0, lines: ['But the eye would close.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
-  { cut: 'voyage', from: 4.8, lines: ['Years and years.', 'Probes and probes.', 'Aeons.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
+  { cut: 'voyage', from: 4, lines: ['Years and years.', 'Probes and probes.', 'Aeons.'], at: [-0.62, -0.4], slim: [-0.8, -0.44] },
   { cut: 'rim', from: 0, lines: ['And now we have made it.'], at: [0.02, -0.26], slim: [-0.8, -0.2] },
   { cut: 'storm', from: 0, lines: ['The eye beckons,', 'and we will answer.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
-  { cut: 'storm', from: 5.4, lines: ['We will scry for the truth.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
+  { cut: 'storm', from: 5, lines: ['We will scry for the truth.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
 ];
 // Seconds a letter, a space, and the rests after a comma, a full stop and a line.
 const KEY = 0.07, SPACE = 0.05, REST: Record<string, number> = { ',': 0.3, '.': 0.4 }, TURN = 0.22;

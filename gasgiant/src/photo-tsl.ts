@@ -4,6 +4,7 @@ import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import type { BriefPhoto } from './brief.js';
 import { HOME, TALL, makeNotes } from './notes.js';
+import { makePages } from './pages.js';
 import { makeLetters, type makeWords } from './words.js';
 
 // One frame height holds TALL dots. Star widths count in dots, and CELLS cells hold one star at most.
@@ -14,7 +15,7 @@ const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, step } = T;
   const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()), plate: uniform(0) };
-  const notes = makeNotes(G);
+  const notes = makeNotes(G), pages = makePages(T, G, renderer);
   // The marks on the picture. The canvas is square, one frame height a side.
   const marks = (q: any) => texture(notes.map, q.add(0.5)).r.mul(step(abs(q.x), 0.5));
   const letters = makeLetters(T, G, words, vec2(uv().x, uv().y.oneMinus()));
@@ -69,7 +70,8 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   const over = new G.QuadMesh(ink);
   return {
     /** Draws a photograph in display colour. The shared probe camera adds the grain and the pixels. */
-    draw(out: RenderTarget, { kind, n, shift, home, glow, words: said, year }: BriefPhoto, bright: number) {
+    draw(out: RenderTarget, { kind, n, shift, home, glow, words: said, year, page }: BriefPhoto, bright: number) {
+      if (page) return pages.draw(out, page.id, page.k);
       U.asp.value = out.width / out.height;
       letters.set(said, year, bright, U.asp.value);
       notes.show(kind, n, home);
