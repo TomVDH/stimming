@@ -7,14 +7,14 @@ import { R } from './world.js';
 import { makeWords } from './words.js';
 
 export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
-  const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, dot, clamp, smoothstep, step, length, max, normalize, sqrt, fwidth, If } = T;
+  const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, dot, clamp, smoothstep, length, max, normalize, sqrt, fwidth, If } = T;
   const U = { exp: uniform(1), asp: uniform(1), haze: uniform(0), grey: uniform(0), pool: uniform(0),
     rim: uniform(new G.Vector2()),
     sun: uniform(new G.Vector2()), world: uniform(new G.Vector3()), flare: uniform(new G.Vector4()),
     // The eye from the planet's centre, in radii, and its axes.
     crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
     // The text's strip; its light, the typing's place and a letter's fade; the storm's share.
-    sent: uniform(1), shade: uniform(0), strip: uniform(new G.Vector4(0, 0, 1, 1)), ink: uniform(new G.Vector3()), deck: uniform(0) };
+    shade: uniform(0), strip: uniform(new G.Vector4(0, 0, 1, 1)), ink: uniform(new G.Vector3()), deck: uniform(0) };
   const words = makeWords(G);
   const clock = uniform(0);
   const p = uv(), source = texture(new G.Texture(), p);
@@ -85,9 +85,9 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     const glow = mix(vec3(0.62, 0.64, 0.66), sunlit, U.crest.mul(U.world.z.oneMinus()));
     // Over the storm the letters open the shade on the lit cloud.
     const lit = tone.mul(U.exp).toVar(), cloud = lit.mul(lit.g.mul(6).clamp(0.5, 2.2)).add(0.02);
-    // Bright cloud darkens round the letters.
+    // Bright cloud darkens round the letters, and the letters brighten.
     const ground = base.mul(held.mul(page.g).mul(U.shade).min(1).oneMinus());
-    return mix(ground.add(glow.mul(bright)), mix(base, cloud.mul(fresh.mul(0.6).add(1)), held.mul(page.r).min(1)), U.deck);
+    return mix(ground.add(glow.mul(bright).mul(U.shade.add(1))), mix(base, cloud.mul(fresh.mul(0.6).add(1)), held.mul(page.r).min(1)), U.deck);
   });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
@@ -96,8 +96,6 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
   const whole = Fn(() => {
     const light = graded.mul(U.exp).toVar();
     If(U.crest.greaterThan(0.5), () => { light.assign(crest().add(flare)); });
-    // No lines have arrived below the stop.
-    light.assign(mix(vec3(0.03), light, step(U.sent.oneMinus(), p.y)));
     return (lettered as any)(light.add(veil)).div(U.exp);
   });
   material.fragmentNode = vec4(whole(), 1);
@@ -111,7 +109,6 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.haze.value = look.haze;
       U.grey.value = look.grey;
       U.pool.value = look.pool;
-      U.sent.value = look.sent;
       U.shade.value = look.shade;
       U.rim.value.set(0.5 + 0.5 * look.rim[0], 0.5 + 0.5 * look.rim[1]);
       U.sun.value.set(0.5 + 0.5 * look.sun[0], 0.5 + 0.5 * look.sun[1]);

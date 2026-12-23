@@ -4,8 +4,6 @@ import type { CanvasTexture } from 'three/webgpu';
 export interface Words {
   // The shot's id in CUTS, and the second in it when the string starts.
   cut: string; from: number;
-  // The last shot the string runs into. Without it, the string ends with its own.
-  to?: string;
   lines: string[];
   // A CSS weight and family, both from shared/fonts.
   face: string;
@@ -21,7 +19,7 @@ export const WORDS: Words[] = [
   { cut: 'dot', from: 4.8, lines: ['we sought to understand'], face: `400 ${SANS}`, size: 0.042, track: 0.03, at: [-0.62, -0.5], slim: [-0.8, -0.6] },
   { cut: 'violet', from: 0, lines: ['where we came from'], face: `400 ${SLAB}`, size: 0.046, track: 0.04, at: [0.1, 0.23], slim: [-0.8, -0.36] },
   { cut: 'azure', from: 0, lines: ['An azure world,', 'said to carry answers', 'in its violet underbelly'], face: `500 ${SLAB}`, size: 0.046, track: 0.02, at: [0.16, 0.3], slim: [-0.8, -0.38] },
-  { cut: 'swarm', to: 'shut', from: 0, lines: ['We sent machines first.'], face: `400 ${SANS}`, size: 0.046, track: 0.03, at: [-0.62, -0.68], slim: [-0.8, -0.6] },
+  { cut: 'voyage', from: 0, lines: ['We sent machines first.'], face: `400 ${SANS}`, size: 0.046, track: 0.03, at: [-0.62, -0.68], slim: [-0.8, -0.6] },
   { cut: 'rim', from: 0, lines: ['Three went before you.', 'We are still listening.'], face: `400 ${SANS}`, size: 0.04, track: 0.02, at: [0.02, -0.26], slim: [-0.8, -0.2] },
   { cut: 'storm', from: 0, lines: ['You were not asked.'], face: `700 ${SLAB}`, size: 0.056, track: 0.02, at: [0.14, -0.3], slim: [-0.8, -0.24] },
 ];

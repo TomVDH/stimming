@@ -183,7 +183,6 @@ class DiveGPU {
       comp(t.scene, m, t.prev);
       let scene = t.scene;
       if (f.brief) {
-        if (f.brief.swarm || !this.primed) this.host.swarm(t.scene, f.brief, m.uSun as number[]);
         this.primed = true;
         scene = t.cabin;
         this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0, 0, 0]);

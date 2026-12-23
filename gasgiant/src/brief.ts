@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Fourteen full-frame shots, 57 s: three old photographs of the star, three telescope pictures from the star to its planet, five pictures from the probes, then the far planet, the star at the rim, the great storm.
+// Gas giant dive: the briefing at Orbit. Ten full-frame shots, 57 s: three old photographs of the star, three telescope pictures from the star to its planet, a probe's slide show on its way in, then the far planet, the star at the rim, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
@@ -12,8 +12,6 @@ export interface BriefLook {
   // The planet as a dot beside its star: its place in half frames, and its light. 0: no dot.
   world: [number, number, number];
   words: Said;
-  // The share of the picture that has arrived, from the top.
-  sent: number;
   // How far the picture darkens round the letters.
   shade: number;
 }
@@ -47,12 +45,9 @@ interface Cut {
   scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   // An old photograph takes the live picture's place on WebGPU.
   photo?: Omit<BriefPhoto, 'glow'>;
-  // The probes fall ahead of the camera, on WebGPU.
-  swarm?: true;
-  // The great storm at the cut and at the end: 0 open, 1 its eye shut, 2 gone.
-  shut?: [number, number];
-  // The share of the picture that has arrived at the cut, and where it stops.
-  sent?: [number, number];
+  // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
+  // and the storm: 0 open, 1 its eye shut, 2 gone.
+  slides?: [number, number][];
   // The size of the storms in the cloud bands. Without it, none show.
   storms?: number;
   // The planet's place beside its star, in half frames at zoom 1.
@@ -75,18 +70,10 @@ export const CUTS: Cut[] = [
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
   { id: 'azure', on: 'planet', secs: 5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
     from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
-  // The probes fall toward the planet. The last one looks past the others.
-  { id: 'swarm', on: 'planet', secs: 2.5, tan: 0.1, gain: 1.3, haze: 0, grey: 0, pool: 0, scope: 6, swarm: true,
-    from: { behind: 62, turn: 70, range: 50, x: -0.3, y: 0.2, lit: 155, zoom: 2.2 }, to: {} },
-  // Their pictures, nearer at each cut. The storm shuts as they come.
-  { id: 'near', on: 'storm', secs: 1.5, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [40, 40],
-    from: { behind: 0, turn: 0, range: 60000, x: -0.3, y: 0.2, lit: 190, zoom: 0.95 }, to: { zoom: 1 } },
-  { id: 'open', on: 'storm', secs: 1.5, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [60, 60],
-    from: { behind: 0, turn: 0, range: 12000, x: -0.3, y: 0.2, lit: 196, zoom: 0.48 }, to: { lit: 199, zoom: 0.51 } },
-  { id: 'narrow', on: 'storm', secs: 1.5, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [60, 60], shut: [0.25, 0.9],
-    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 204, zoom: 0.8 }, to: { lit: 207, zoom: 0.84 } },
-  { id: 'shut', on: 'storm', secs: 2, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [60, 60], shut: [1.5, 2.4], sent: [0.45, 0.66],
-    from: { behind: 0, turn: 0, range: 7000, x: -0.3, y: 0.2, lit: 212, zoom: 1 }, to: { lit: 213, zoom: 1.03 } },
+  // A probe's slide show on its way in. The great storm shuts as it comes.
+  { id: 'voyage', on: 'storm', secs: 9, tan: 0.1, gain: 2.4, haze: 0.004, grey: 0, pool: 0, scope: 6, slides: [
+      [120000, 0], [64000, 0], [32000, 0], [9500, 0], [6000, 0], [4200, 0], [3100, 0.15], [2400, 0.4], [1950, 0.65], [1650, 0.88], [1450, 1.4], [1300, 2.3]],
+    from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
   // The planet, far off and small.
   { id: 'far', on: 'planet', secs: 6.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
     from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.74 }, to: { zoom: 0.88 } },
@@ -104,8 +91,8 @@ export const startOf = (id: string) => CUTS.slice(0, shotAt(id)).reduce((a, c) =
 export const SUN = 0.0075, TALL = 0.76;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
 const DOWN = 0.4, UP = 1.1;
-// Seconds a probe's last picture arrives for, before it stops.
-const ARRIVE = 0.9;
+// From one slide to the next: the storm's clock in map seconds, and the aim's error in half frames.
+const LAPSE = 60, AIM = 0.03;
 
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
@@ -117,11 +104,8 @@ const RAD = Math.PI / 180;
 // A string with one after it fades out whole. The cut or the dip takes the others.
 const LEAD = 0.7, FADE = 0.45, OUT = 0.7;
 function said(i: number, at: number, still: boolean): Said {
-  let n = WORDS.findIndex(w => i >= shotAt(w.cut) && i <= shotAt(w.to ?? w.cut));
-  // A string that runs on keeps the clock of its first shot.
-  const id = WORDS[n]?.cut ?? '', first = Math.max(0, shotAt(id)), last = n < 0 ? i : shotAt(WORDS[n].to ?? id);
-  const span = (to: number) => CUTS.slice(first, to).reduce((a, c) => a + c.secs, 0), secs = span(last + 1);
-  if (n >= 0) at += span(i);
+  const { id, secs } = CUTS[i];
+  let n = WORDS.findIndex(w => w.cut === id);
   while (WORDS[n + 1]?.cut === id && at >= WORDS[n + 1].from) n++;
   // A shot can pass without a line.
   if (n < 0) return { n: 0, ink: 0, typed: 0, soft: 1 };
@@ -181,10 +165,18 @@ export function makeBrief(still: () => boolean) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, shade: c.scope === 6 ? 0.75 : 0, sent: c.sent ? c.sent[0] + (c.sent[1] - c.sent[0]) * (hold ? 1 : Math.min(1, at / ARRIVE)) : 1, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const n = c.slides ? Math.min(c.slides.length - 1, Math.floor(k * c.slides.length)) : 0, slide = c.slides?.[n];
+    if (slide) {
+      eye.range = slide[0] / c.tan;
+      eye.x += AIM * Math.sin(n * 2.4);
+      eye.y += AIM * Math.sin(n * 4.1);
+      eye.lit += Math.sin(n * 1.7);
+    }
+    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : 0, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
-    return { look, sun, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, cut: i,
-      shut: c.shut ? c.shut[0] + (c.shut[1] - c.shut[0]) * k : 0, swarm: c.swarm && { at: hold ? c.secs / 2 : at, mark: [eye.x, eye.y] as [number, number] },
+    return { look, sun, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
+      // Each slide is a cut of its own.
+      cut: i + n / 100,
       photo: c.photo && { ...c.photo, glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {

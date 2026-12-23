@@ -88,6 +88,11 @@ Built 2026-12-23 on his "Build the probes"; he judges it live. It stands between
 - [x] Nearer. The eye is gone and plain cloud bands stand in its place. The picture stops part way. 2 s.
 - [x] The line: "We sent machines first." (Tom, 2026-12-23). It types over the probes and holds to the end of the sequence.
 
+Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the storm cuts are fuckign attrocious -- its a slide show of a prope POV getting closer to the planet -- like the voyager jupiter hsots -- with vague blurry photos (LIKE THE INITIAL TELESCPE IMAGES showing a faint storm and it closing its encircled"
+
+- [x] The probes from behind and the four storm pictures are out. One slide show takes their 9 s: twelve still photographs in the telescope pictures' look, each nearer the storm, which shuts in the last six. The line stays.
+- [ ] Tom judges the slide show live.
+
 ## News coverage (open)
 
 Tom, 2026-12-23: "I'd be great to get news coverage somehow -- like news papers in the 50s -- tweets in the 200s and tv in the 90s etc -- hmm maybe that's too much"
