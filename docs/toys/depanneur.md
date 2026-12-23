@@ -213,4 +213,4 @@ None.
 - 2026-12-20: glints, drifting crystals and icicles (`stimming-ngzr`).
 - 2026-12-20: the corner building is modelled, with Sonder's rooms behind its windows (`stimming-hv9i`, `stimming-q9tn`).
 - 2026-12-20: on the Slate, with a menu icon from round `depanneur-2` (`stimming-6qvu`; Tom: "pls put this toy on the slate -- come up with icon for it", then "a more iconic, nightly, Montréal inspired icon").
-- 2026-12-22: the Slate shows Vitrine MTL, A from `depanneur-4` (`stimming-38qs`). The pointer clears the mist over the MTL print and the shop's Bingo and Café posters. The glass fogs up again when the pointer leaves.
+- 2026-12-22: the menu shows Vitrine MTL, A from `depanneur-4` (`stimming-38qs`). The pointer clears the mist over the MTL print and the shop's Bingo and Café posters. The glass fogs up again when the pointer leaves. The intro uses the matching luminance mask in `shared/emblems/depanneur.svg` (`stimming-qtiy`).
