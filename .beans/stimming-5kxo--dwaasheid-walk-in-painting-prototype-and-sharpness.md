@@ -1,11 +1,11 @@
 ---
 # stimming-5kxo
 title: 'Dwaasheid: walk-in painting prototype and sharpness'
-status: in-progress
+status: scrapped
 type: feature
 priority: normal
 created_at: 2026-12-22T07:54:11Z
-updated_at: 2026-12-22T20:03:37Z
+updated_at: 2026-12-23T00:39:14Z
 ---
 
 Scene. Tom’s handoff. Local prototype only. docs/plans/dwaasheid.md
@@ -28,3 +28,7 @@ Tom: work in batches of five.
 - [ ] Tom reviews the first five. Next group starts at bell-cat.
 
 NEXT: Judge cutout edges, ground contact and spotlight highlights beside the parchment before the next model pass.
+
+## Reasons for Scrapping
+
+Tom, 2026-12-22: "dwaasheid stays out of stimming -- it has its own repo now". The work continues there. This removes the folder, its docs and its credit line.
