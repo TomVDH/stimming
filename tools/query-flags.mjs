@@ -59,7 +59,7 @@ const TOY_NOTES = {
   railgun: 'Quality rung, volume resolution, far/sleep hooks',
   salmonrun: 'Dev controls',
   shadyos: 'Force haunt event, QA handle',
-  starchart: 'Fluid toggle, idle state, perf rung, QA handle',
+  starchart: 'Idle state, opening optic, perf rung, QA handle',
   steelworks: 'Camera FOV override, QA handle',
   subway: 'Idle timeout',
   tarpwrap: 'Dev controls, QA handle',
