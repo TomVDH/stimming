@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:32:13Z
-updated_at: 2026-12-23T08:57:59Z
+updated_at: 2026-12-23T09:10:34Z
 parent: stimming-p0bu
 ---
 
@@ -17,8 +17,9 @@ A cutaway lift-and-slide parking tower, 6 bays by 5 floors. Tap a car; the floor
 - [x] 1. Scaffold and the puzzle: grey blocks, the working lift-and-slide (Tom's verdict open)
 - [x] 2. The cars from shared/cars.js (Tom, 2026-12-23: go on to the steel)
 - [ ] 3. The tower, one part at a time
-  - [x] Steel columns, beams, bracing and rails (Tom's verdict open)
-  - [ ] Lift chains and pallets
+  - [x] Steel columns, beams, bracing and rails (Tom, 2026-12-23: go on to the chains)
+  - [x] Lift chains, in step with each lift (Tom, 2026-12-23: go on to the pallets)
+  - [x] Pallets, with arms that slide out to the chains (Tom's verdict open)
   - [ ] Concrete floor and walls
   - [ ] Exit door
 - [ ] 4. The light: night lamps, beacon, haze

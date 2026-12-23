@@ -79,7 +79,7 @@ Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for
 - First light shows each camera with the Dev edits stored for it, as the player's own pick does (Tom, 2026-12-07: intro looks match the Dev presets).
 - A far eye keeps its near clip plane 100 radii short of the world (`NEAR_GAP` in `src/view/view.ts`), so the 0.2° lens still parts Jupiter's air shell from its clouds; a thin near plane gave crawling yellow contours under Voyager's gain. A world seen far behind a moon (Jupiter from Callisto) can still not part its air shell from its clouds, so each frame the shell fades out where it is thinner than eight depth steps, d² / near · 2⁻²³ (`shellFade` in `src/world/airshell.ts`).
 - Posed First light (Tom, 2026-12-07: 'the actual 3d planet on the same posish as the photo'): a world with a `pose` shows its live globe as the photo framed it, never a photo. The pose sets the eye's azimuth, elevation and roll and the longitude that faces the eye; the globe stands still for the photo. The glide takes the world's own time. The camera stands far out with a 0.2° lens, about 750 radii at the hold, so the globe grows with no bulge (Tom: 'realistic sizes here and camera behaviour'). The picture holds 1.5 s, then dissolves over 4 s at the same pose. After the fade the eye stays where the photo stood, with the probe's lens and roll; the player orbits on from there, and the next world change gives the player's lens back (Tom, 2026-12-07: 'just ease in from the photo first light and leave it there -- the user can orbit'). A drag frees the eye. Jupiter: Voyager 1, 9 January 1979 (PIA01509), Voyager ISS at its 18 fps, azimuth −86° (a 26° phase, the Sun to the right), elevation 3°, roll −13°, longitude 131°, a 10 s glide. Earth: Apollo 17's Blue Marble, 7 December 1972 (AS17-148-22727), the Sun behind the eye, azimuth −60°, elevation −24°, longitude 220°, a 21° lens (the crew stood about 5.5 radii out), a 10 s glide; the Apollo Hasselblad on Ektachrome (Tom, 2026-12-07: 'Yes, build it'): deep navy seas, hard blacks, a cool print, visible grain. Moon: Luna 3's far side, 7 October 1959, the Sun behind the eye, azimuth −60°, elevation 5°, longitude −60° on the Moon's map (120° east), a 3° lens (about 65,000 km out), a 10 s glide, on Luna 3's film. A locked moon holds its pose as an offset from its lock, which goes back to zero over the 8 s turn. Venus: Mariner 10, 5 February 1974, in UV 350 nm, the Sun to the left, azimuth −25° (a 35° phase), elevation 0°, a 1° lens (about 720,000 km out), a 10 s glide.
-- World switch (Tom, 2026-12-07: 'just like with star chart -- there is a fade to black'): a pick, moons included, fades the canvas to black over 0.4 s; at black the world swaps, the camera and filter turn off (Tom: 'always be disabled when switching objects -- unless an object filter has an intro'), the eye goes back far out and square, and the boot's glide and First light run; the canvas comes back over 1.1 s. A pick during the dip reverses it from where it stands. Reduced motion swaps at once. A resize draws the frame again at once, so the cleared canvas does not flash. The toy's Sun stays in the orbit plane, so the eye looks from 24° south to centre the southern view.
+- World switch (Tom, 2026-12-07: 'just like with star chart -- there is a fade to black'): a pick, moons included, fades the canvas to black over 0.4 s; at black the world swaps, the camera and filter turn off (Tom: 'always be disabled when switching objects -- unless an object filter has an intro'), the eye goes back far out and square, and the boot's glide and First light run; the canvas comes back over 1.1 s. A pick during the dip reverses it from where it stands. The first visit to a world loads its maps (`world/maps.ts`): the black holds until they stand, 10 s at most, then the globe shows and its map lands on it. Reduced motion swaps at once; a first visit waits in the dark with no fade. A resize draws the frame again at once, so the cleared canvas does not flash. The toy's Sun stays in the orbit plane, so the eye looks from 24° south to centre the southern view.
 - Probe cut (Tom, 2026-12-07: 'JSUT THE PROBE CUTS IS OK'): a cut with `probe` holds the world's posed First light with no timer: home zoom, the pose, the 0.2° lens, the intro's probe camera and band. It uses the intro's photo, never another. C or Dev › Cameras takes it. Leaving it brings back the zoom, the turn, and the player's camera and filter; taken during the intro, it leaves where the intro ends. Only a world with a posed `FIRST` entry takes one. Jupiter: Voyager 1. Earth: Apollo 17. Each stands first in its world's cuts.
 - The card also plays on each arrival at the full view, except the same world's card from far out or a small wobble.
 - Orbit: the drag adds an offset to the stop's eye, round the orbit plane's pole and toward it. The wheel and pinch keep it; L and the rail ease it home the short way in about 2 s.
@@ -120,7 +120,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 |---|---|---|
 | `index.html` | 69 | The page |
 | `lab.html` | 535 | The synth lab (`noindex`): build, mix and measure each world's song |
-| `src/main.ts` | 414 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 613 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/turn.ts` | 34 | The turn rule: true rate, sped up per body |
@@ -140,7 +140,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/view/cuts.ts` | 200 | Camera cuts: each world's fixed shots and where they place the eye; on a locked moon, the spot a cut turns to noon; a probe cut holds the world's posed First light |
 | `src/world/bodies.ts` | 88 | The worlds' sizes, shapes, tilts, days, distances and axes; each world's moons |
-| `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
+| `src/world/globe.ts` | 36 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
+| `src/world/maps.ts` | 33 | The map loads: a planet with its moons, on its first visit; a failed load tries again on the next visit |
 | `src/world/earth.ts` | 59 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds, lightning |
 | `src/world/clouds.ts` | 38 | Earth's clouds from the carried cloud field: reflectance, thickness, the shadow's step on the map |
 | `src/world/earthflow.ts` | 202 | Earth's winds carry the cloud field: the wind profile, the fluid, MacCormack advection, thinning and regrowth, the lightning's cell map |
@@ -166,7 +167,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/saturn.ts` | 141 | Saturn's clouds: the band map painted through the flow maps, the polar vortices, the material |
 | `src/world/bands.ts` | 81 | Saturn's bands as numbers: winds and colours by latitude, the profile |
 | `src/world/flow.ts` | 284 | A giant's fluid in TSL: a stable fluid on a longitude-latitude grid, the flow maps; Saturn's hexagon; hooks for vortices that spin and calm the jets |
-| `src/world/jupiter.ts` | 153 | Jupiter's clouds: the Cassini map carried by the jets and the fluid, the ovals' swirl and calm, the paint pass, the material |
+| `src/world/jupiter.ts` | 156 | Jupiter's clouds: the Cassini map carried by the jets and the fluid, the ovals' swirl and calm, the paint pass, the material |
 | `src/world/jupiterbands.ts` | 135 | Jupiter's bands as numbers: winds and colours by latitude, the profile; the 18 ovals read off the map |
 | `src/world/rings.ts` | 144 | Saturn's rings in TSL: a lit slab, the planet's shadow, glitter; the Keeler gap's rippled, tapered edges; the rings' shadow on the clouds |
 | `src/world/daphnis.ts` | 44 | Daphnis, the moonlet in the Keeler gap, and its place on the ring |
@@ -178,14 +179,14 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/satellites.ts` | 57 | Moons shown as points: Saturn's seven, Mars's two and Jupiter's four, their orbits, sizes and periods; the place on the orbit |
 | `src/world/moons.ts` | 80 | Moon sub-views past the Moon: the orbit from the world's point record, the places with the focus at the origin, the lock, the card's orbit mark, the ride frame, the clock's step to a spot's noon |
 | `src/world/moonview.ts` | 66 | A world's moon system in the scene: places, sizes, the lock; the world turns on in a moon's sky; the eye frames its world once per visit, then holds still against the stars, so the locked moon turns under it; the clock step that brings a spot to noon; the moons that open with their world lit |
-| `src/world/titan.ts` | 69 | Titan's haze: orange, Minnaert's limb, faint bands; in the near infrared, Cassini's 938 nm map through the haze and the Sun's glint on the northern seas |
+| `src/world/titan.ts` | 72 | Titan's haze: orange, Minnaert's limb, faint bands; in the near infrared, Cassini's 938 nm map through the haze and the Sun's glint on the northern seas |
 | `src/world/phobos.ts` | 159 | Phobos's lumpy shape with its craters, cut on the CPU; small craters and grooves as a shader bump; dark dust, Lommel-Seeliger |
-| `src/world/io.ts` | 201 | Io's ground: the USGS colour mosaic, tinted toward Galileo's true colour; Minnaert's law. Night lava glow. Pele's and Prometheus's plumes, ray-marched, with Rayleigh scatter |
-| `src/world/venus.ts` | 116 | Venus's cloud deck in TSL: the profile, the dark Y, streaks on two cross-faded phases, the polar hoods; in the near infrared, the ground's glow through the night side |
+| `src/world/io.ts` | 204 | Io's ground: the USGS colour mosaic, tinted toward Galileo's true colour; Minnaert's law. Night lava glow. Pele's and Prometheus's plumes, ray-marched, with Rayleigh scatter |
+| `src/world/venus.ts` | 135 | Venus's cloud deck in TSL: the profile, the dark Y, streaks on two cross-faded phases, the polar hoods; in the near infrared, the ground's glow through the night side |
 | `src/world/icegiant.ts` | 67 | An ice giant's clouds in TSL: a profile, faint streaks on its winds, two cross-faded phases |
 | `src/world/uranus.ts` | 10 | Uranus's clouds: the ice giant shader with Uranus's profile |
 | `src/world/uranusbands.ts` | 75 | Uranus's bands as numbers: winds and colours by latitude, the profile |
-| `src/world/neptune.ts` | 102 | Neptune's clouds: the ice giant shader with Neptune's profile; bright clouds on the winds, Hubble's clouds, the dark spot |
+| `src/world/neptune.ts` | 105 | Neptune's clouds: the ice giant shader with Neptune's profile; bright clouds on the winds, Hubble's clouds, the dark spot |
 | `src/world/neptunebands.ts` | 109 | Neptune as numbers: winds, colours and cloud bands by latitude, the carrier bands, the dark spot |
 | `src/world/pluto.ts` | 31 | Pluto's surface: the New Horizons mosaic, grey, tinted in code; half Lommel-Seeliger |
 | `src/world/venusclouds.ts` | 73 | Venus's cloud tops as numbers: winds, drift and colours by latitude; the Y's shape |
@@ -349,7 +350,7 @@ Muted by default; the shell's sound button turns it on. Two layers. First, Star 
 | Slow-frame step | `detail()`, one rung |
 | Idle | The loop and three's frame clock stop 60 s after the last input, after a 2 s ease; hidden, at once. The turn clock holds drift frames while it shows |
 | Reduced motion | No turn, no sway; the world stands still; T shows no clock; the zoom jumps; a visit opens on the full view |
-| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. Earth's and the Moon's maps load beside the renderer start; without them that globe stays grey. 400 ms after the intro the view glides in from ×32 to the most zoomed-in stop |
+| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. The opening world's maps and its moons' load beside the renderer start (Tom, 2026-12-23: yes to one world's maps at a time); without them that globe stays grey, and the next visit tries again. 400 ms after the intro the view glides in from ×32 to the most zoomed-in stop |
 | Measured | Not yet |
 
 ## State and storage
@@ -438,8 +439,8 @@ Muted by default; the shell's sound button turns it on. Two layers. First, Star 
 - On the full view the eye sees Saturn's north face; the Sun lights the south, as in 2026 (Tom, 2026-12-06: 'saturns realitic lean pls'). The hexagon is in polar night, and the full view sees the rings' unlit face, lit through. The true Sun is near 9° S of the rings; the scene's is 4.7° S.
 - With no tone map yet, the sea glint's core clips to white.
 - Close in, below about 2,000 km, the 4096 px maps go soft (about 10 km a texel).
-- The twenty-seven maps can take about 720 MB of GPU memory with their mipmaps; all download at the start.
-- The maps are 12.9 MB: past the 5 MB comfortable maximum and now past the 10 MB top an S-tier toy may take (Tom to decide).
+- All maps together can take about 720 MB of GPU memory with their mipmaps. A visited world keeps its maps.
+- The maps are 12.9 MB on disk. A visit loads one world's: Earth and the Moon 3.4 MB, Mars 2.7, Mercury 2.6, Saturn's moons 2.1, Jupiter 1.4. An Earth visit downloads about 6.4 MB in all; it was 15.7. A visit to every world still loads them all.
 - The aurora's sheets are about 20 km thick, real ones about 1 km; the jittered steps show as fine grain. The ovals do not answer the solar wind.
 - The storms stand in fixed 3° cells on a still cloud map; a flash is a round glow, not a channel.
 - The Moon has no libration, and Earth casts no shadow on it: no eclipses, no earthshine.

@@ -337,7 +337,7 @@ function toOrbit() {
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Sink', key: 'Space', hold: true, onDown: press, onUp: release }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
-    if (S.crush >= 0) { showDepth(trackPosition(S.alt)); return; }
+    if (S.crush >= 0 || brief.at() >= 0) { showDepth(trackPosition(S.alt)); return; }
     const i = Math.round(v);
     S.approach = 1;
     S.slideTo = DEPTH_STOPS[i].alt;
@@ -368,7 +368,7 @@ const ui = initPage({ id: ID, bar: {
   reset: toOrbit,
   keys: [['click', 'sink'], ['hold', 'speed up'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'sink']],
   help: [
-    ['click', 'Press Sink or the view to start descending at 0.85×'],
+    ['click', 'Press Sink to skip the intro, and to start descending at 0.85×. After the intro, press the view too.'],
     ['hold', 'Hold to speed up to 1.35×. Let go to keep sinking at 0.85×.'],
     ['drag', 'Drag to look round'],
     ['scroll', 'Scroll to lean to the glass, or back into the seat'],
@@ -500,8 +500,6 @@ const levelNow = () => Math.max(0, (picked() === 'high' ? 2 : 1) - rungNow());
 const flash = new Float32Array(16), bandFlash = new Float32Array(16);
 // The eye and the globe's share of the last frame, for the storms in the bands.
 let globeEye: Vec3 = [0, ALT_TOP, 0], globeShare = 0, bandView: BandView | undefined, stormy = true;
-// The storms' size in each briefing shot that shows them. The telescopes show none.
-const STORMY: Record<number, number> = { 3: 1, 4: 0.36 };
 const link: Record<string, number> = {};
 
 // The march's size and steps by quality and the slow-frame rung.
@@ -1390,8 +1388,8 @@ function render(dt: number) {
     f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike, TUNE.words].map(Number);
   }
   // The far planet's shot and the sun's shot at the rim show the storms in the bands.
-  stormy = !shot || shot.cut in STORMY;
-  bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: STORMY[shot.cut] } : undefined;
+  stormy = !shot || !!shot.storms;
+  bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: shot.storms! } : undefined;
   if (shot) globeEye = shot.eye.uCam;
   // Film keeps no frame across a cut.
   if (cut !== (cut = shot?.cut ?? -1)) { film?.reset(); clearBands(B); bandFlash.fill(0); }
@@ -1648,6 +1646,8 @@ function sink() {
   S.diving = true; S.slideTo = null;
   touch();
 }
+// Only the Sink button and its key skip the briefing.
+function tapSink() { if (brief.at() < 0) sink(); }
 function press() {
   if (S.crush >= 0) return;
   keyAt = performance.now();
@@ -1684,7 +1684,7 @@ stage.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   pid = e.pointerId; down = true; mode = 'press'; px = e.clientX; py = e.clientY;
   clearTimeout(holdT);
-  holdT = setTimeout(() => { if (down && mode === 'press') { mode = 'hold'; sink(); } }, HOLD_MS);
+  holdT = setTimeout(() => { if (down && mode === 'press') { mode = 'hold'; tapSink(); } }, HOLD_MS);
   touch();
 });
 stage.addEventListener('pointermove', e => {
@@ -1716,7 +1716,7 @@ function end(e: PointerEvent) {
   if (mode === 'pinch') { if (touches.size < 2) { mode = ''; down = false; pid = null; } return; }
   if (!down || (e && e.pointerId !== pid)) return;
   down = false; pid = null; clearTimeout(holdT);
-  if (mode === 'press' && e.type === 'pointerup') sink();
+  if (mode === 'press' && e.type === 'pointerup') tapSink();
   mode = '';
   touch();
 }
@@ -1775,5 +1775,5 @@ brief.wait = false;
 if (ready) touch();
 if (ready && S.approach === 0 && !S.diving) {
   const touchScreen = matchMedia('(pointer: coarse)').matches;
-  nudge('approach', touchScreen ? 'Tap to sink' : 'Press Space to sink', { box: 'fade' });
+  nudge('approach', touchScreen ? 'Press Sink' : 'Press Space to sink', { box: 'fade' });
 }

@@ -1,5 +1,5 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
-import { Group, Quaternion, Vector3 } from 'three/webgpu';
+import { Group, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, bandOf, filtersOff } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
@@ -46,6 +46,7 @@ import { bindInput } from './view/input.ts';
 import { HOME, NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
 import { makeGlobe, type Globe } from './world/globe.ts';
+import { makeMaps } from './world/maps.ts';
 import { WORLDS, axisOf, homeOf, type WorldId } from './world/bodies.ts';
 import { speed, spinRate } from './turn.ts';
 import { makeInfo } from './ui/info.ts';
@@ -70,51 +71,53 @@ const stops = (): Stops => ({
   blade: n('blade'), weight: n('zoomWeight'),
 });
 
+// Bodies whose surface is made from their maps; until these stand the globe is grey.
+const LATE = new Set<WorldId>(['earth', 'moon', 'mars', 'mercury', 'pluto', 'charon', 'triton', 'europa', 'ganymede', 'callisto', 'mimas', 'enceladus', 'dione', 'rhea']);
+
 try {
-  // The maps load while the renderer starts; without them Earth stays grey.
-  const mapsP = loadEarthMaps().catch(err => { console.warn('Planetarium: Earth maps', err); return null; });
-  const moonP = loadMoonMaps().catch(err => { console.warn('Planetarium: Moon maps', err); return null; });
-  const marsP = loadMarsMaps().catch(err => { console.warn('Planetarium: Mars maps', err); return null; });
-  const mercuryP = loadMercuryMaps().catch(err => { console.warn('Planetarium: Mercury maps', err); return null; });
-  const plutoP = loadPlutoMap().catch(err => { console.warn('Planetarium: Pluto map', err); return null; });
-  const charonP = loadCharonMap().catch(err => { console.warn('Planetarium: Charon map', err); return null; });
-  const mimasP = loadMimasMap().catch(err => { console.warn('Planetarium: Mimas map', err); return null; });
-  const tritonP = loadTritonMap().catch(err => { console.warn('Planetarium: Triton map', err); return null; });
-  const enceladusP = loadEnceladusMaps().catch(err => { console.warn('Planetarium: Enceladus maps', err); return null; });
-  const dioneP = loadDioneMap().catch(err => { console.warn('Planetarium: Dione map', err); return null; });
-  const rheaP = loadRheaMap().catch(err => { console.warn('Planetarium: Rhea map', err); return null; });
-  const callistoP = loadCallistoMap().catch(err => { console.warn('Planetarium: Callisto map', err); return null; });
-  const ganymedeP = loadGanymedeMap().catch(err => { console.warn('Planetarium: Ganymede map', err); return null; });
-  const europaP = loadEuropaMap().catch(err => { console.warn('Planetarium: Europa map', err); return null; });
+  let earth: ReturnType<typeof earthMaterial> | null = null, moon: ReturnType<typeof moonMaterial> | null = null;
+  // Downloads run beside the renderer's start; the surfaces wait for the scene.
+  let standUp = () => {};
+  const scened = new Promise<void>(done => { standUp = done; });
+  // One body's load: its maps, then its surface on its globe.
+  const wear = <M, S extends { material: MeshStandardNodeMaterial }>(id: WorldId, load: () => Promise<M>, make: (maps: M, sun: Vector3) => S) => async () => {
+    const got = await load();
+    await scened;
+    const surface = make(got, SUN);
+    globes[id].dress(surface.material);
+    return surface;
+  };
+  const fill = (load: () => Promise<void>) => async () => { await scened; await load(); };
+  // Tom, 2026-12-23: yes to one world's maps at a time.
+  const maps = makeMaps({
+    earth: async () => {
+      earth = await wear('earth', loadEarthMaps, earthMaterial)();
+      air.apply(earth.material, earth.cover);
+      earth.flow.start(view.renderer);
+      H.earth();
+    },
+    moon: async () => { moon = await wear('moon', loadMoonMaps, moonMaterial)(); H.moon(); },
+    mars: wear('mars', loadMarsMaps, marsMaterial),
+    mercury: wear('mercury', loadMercuryMaps, mercuryMaterial),
+    pluto: wear('pluto', loadPlutoMap, plutoMaterial),
+    charon: wear('charon', loadCharonMap, charonMaterial),
+    triton: wear('triton', loadTritonMap, tritonMaterial),
+    europa: wear('europa', loadEuropaMap, europaMaterial),
+    ganymede: wear('ganymede', loadGanymedeMap, ganymedeMaterial),
+    callisto: wear('callisto', loadCallistoMap, callistoMaterial),
+    mimas: wear('mimas', loadMimasMap, mimasMaterial),
+    enceladus: wear('enceladus', loadEnceladusMaps, enceladusMaterial),
+    dione: wear('dione', loadDioneMap, dioneMaterial),
+    rhea: wear('rhea', loadRheaMap, rheaMaterial),
+    venus: fill(() => venus.load()),
+    jupiter: fill(() => jupiter.load()),
+    io: fill(() => io.load()),
+    titan: fill(() => titan.load()),
+    neptune: fill(() => neptune.load()),
+  });
+  const opening = maps.visit(state.world);
   const view = await createView(canvas, cover);
-  const [maps, moonMaps] = await Promise.all([mapsP, moonP]);
-  const earth = maps ? earthMaterial(maps, SUN) : null;
-  const moon = moonMaps ? moonMaterial(moonMaps, SUN) : null;
-  const marsMaps = await marsP;
-  const mars = marsMaps ? marsMaterial(marsMaps, SUN) : null;
-  const mercuryMaps = await mercuryP;
-  const mercury = mercuryMaps ? mercuryMaterial(mercuryMaps, SUN) : null;
-  const plutoMap = await plutoP;
-  const pluto = plutoMap ? plutoMaterial(plutoMap, SUN) : null;
-  const europaMap = await europaP;
-  const europa = europaMap ? europaMaterial(europaMap, SUN) : null;
-  const ganymedeMap = await ganymedeP;
-  const ganymede = ganymedeMap ? ganymedeMaterial(ganymedeMap, SUN) : null;
-  const callistoMap = await callistoP;
-  const callisto = callistoMap ? callistoMaterial(callistoMap, SUN) : null;
-  const rheaMap = await rheaP;
-  const rhea = rheaMap ? rheaMaterial(rheaMap, SUN) : null;
-  const dioneMap = await dioneP;
-  const dione = dioneMap ? dioneMaterial(dioneMap, SUN) : null;
-  const enceladusMaps = await enceladusP;
-  const enceladus = enceladusMaps ? enceladusMaterial(enceladusMaps, SUN) : null;
   const enceladusPlume = makeEnceladusPlume(SUN);
-  const charonMap = await charonP;
-  const charon = charonMap ? charonMaterial(charonMap, SUN) : null;
-  const mimasMap = await mimasP;
-  const mimas = mimasMap ? mimasMaterial(mimasMap, SUN) : null;
-  const tritonMap = await tritonP;
-  const triton = tritonMap ? tritonMaterial(tritonMap, SUN) : null;
   // Saturn's clouds need no maps: a fluid paints them.
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const uranus = makeUranus(Math.sign(WORLDS.uranus.dayH));
@@ -133,8 +136,10 @@ try {
   const turner = new Group();
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
+  const drawn: Partial<Record<WorldId, MeshStandardNodeMaterial>> = { venus: venus.material, jupiter: jupiter.material, io: io.material, saturn: saturn.material, titan: titan.material, uranus: uranus.material, neptune: neptune.material, phobos: phobos.material };
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'io' ? io.material : id === 'europa' ? europa?.material : id === 'ganymede' ? ganymede?.material : id === 'callisto' ? callisto?.material : id === 'rhea' ? rhea?.material : id === 'dione' ? dione?.material : id === 'enceladus' ? enceladus?.material : id === 'triton' ? triton?.material : id === 'mimas' ? mimas?.material : id === 'charon' ? charon?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
+    // A world whose surface waits for its maps stands grey till they land.
+    globes[id] = makeGlobe(WORLDS[id], LATE.has(id) ? undefined : drawn[id] ?? far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
@@ -161,7 +166,6 @@ try {
   // Earth's air: the shell holds the limb; Earth's material, the ground.
   const air = makeAir(SUN);
   globes.earth.spin.add(air.mesh);
-  if (earth) air.apply(earth.material, earth.cover);
   // The aurora's shell, over the air.
   const aurora = makeAurora(SUN);
   globes.earth.spin.add(aurora.mesh);
@@ -385,8 +389,33 @@ try {
     canvas.style.transition = `opacity ${ms}ms ${on ? 'ease-out' : 'ease-in'}`;
     canvas.style.opacity = on ? '' : '0';
   };
+  // A slow download holds the black this long at most, in ms; the map then lands on the shown globe.
+  const HOLD = 10000;
+  // Each pick outdates the one before it.
+  let picks = 0;
+  const landed = (id: WorldId) => Promise.race([maps.visit(id), new Promise<void>(done => setTimeout(done, HOLD))]);
   H.world = id => {
-    if (reduced()) { fly = null; swap(id); return; }
+    const pick = ++picks;
+    if (reduced()) {
+      fly = null;
+      clearTimeout(dip);
+      dip = undefined;
+      afterDip = null;
+      if (maps.ready(id)) { fadeTo(true, 0); swap(id); return; }
+      // The first visit waits for its maps in the dark, with no fade.
+      fadeTo(false, 0);
+      dip = setTimeout(async () => {
+        await landed(id);
+        if (pick !== picks) return;
+        dip = undefined;
+        swap(state.world);
+        const then = afterDip;
+        afterDip = null;
+        then?.();
+        fadeTo(true, 0);
+      });
+      return;
+    }
     first.stop();
     if (!dip && homeOf(shownWorld) === homeOf(id)) {
       const target = globes[id].group;
@@ -406,7 +435,11 @@ try {
     fadeTo(false, DIP_DOWN);
     clearTimeout(dip);
     afterDip = null;
-    dip = setTimeout(() => {
+    const waiting = landed(id);
+    dip = setTimeout(async () => {
+      // The black holds until the world's maps stand.
+      await waiting;
+      if (pick !== picks) return;
       dip = undefined;
       swap(state.world);
       // The world's own intro, if any, puts its camera and filter back on.
@@ -519,6 +552,8 @@ try {
     loop.request();
   };
   H.moon = () => { if (moon) moon.relief.value = n('moonRelief'); loop.request(); };
+  standUp();
+  await opening;
   H.earth();
   H.moon();
   H.post();
@@ -532,7 +567,6 @@ try {
   await view.renderer.compileAsync(view.scene, view.camera);
   saturn.start(view.renderer);
   jupiter.start(view.renderer);
-  earth?.flow.start(view.renderer);
   // A resize rebuilds every render target, so the frames flash while a window is dragged.
   // The last frame stretches under a blur until the size holds still for 200 ms, then draws once.
   // Tom, 2026-12-07: 'pause/mask out with blur upon resize event'.
@@ -558,7 +592,7 @@ try {
   }, { passive: true });
   // The space rumble, muted until the sound button turns it on.
   rumble = bindRumble(stage);
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, neptune, pluto, venus, mars, mercury, shells, jupiter, far });
+  exposeQA({ view, globes, loop, info, rig, maps, earth: () => earth, moon: () => moon, sun, aurora, rumble, saturn, uranus, neptune, venus, shells, jupiter, far });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {

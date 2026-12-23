@@ -13,7 +13,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 | `brief-tsl.ts` | The briefing's light on WebGPU |
 | `words.ts` | The briefing's lines and their type |
 | `score.ts` | The briefing's ambience |
-| `scope.ts` | The briefing's two telescope pictures: shared Probe camera, filters, Dev rows |
+| `photo-tsl.ts` | The briefing's three old photographs of the star, on WebGPU |
+| `scope.ts` | The briefing's telescope pictures and photographs: shared Probe camera, filters, Dev rows |
 | `gpu.ts`, `three.ts` | Three.js WebGPU frame graph, materials, targets and simulated pane |
 | `port.ts` | Pane projection and WebGL2 fallback |
 | `soundlab.ts` | Standalone mixer and audio preview |

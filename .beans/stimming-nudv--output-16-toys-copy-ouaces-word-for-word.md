@@ -16,3 +16,9 @@ Adopting OUTPUT gives the same frame. Each toy adopts in its own chat, one at a 
 
 - [ ] Tom picks the order
 - [ ] One adoption per toy, same-frame check each
+
+## Check against main (2026-12-23)
+
+- `calmjar/` has no folder on main, so its copy is moot.
+- None of the other fifteen folders named above defines its own ACES curve on main (word search in `src`, `.ts`, `.js`, `.html`). Bismuth's copy, which the earlier note kept, was not found either.
+- Tom's order and the per-toy same-frame checks are still open. Nothing adopted in this pass.

@@ -15,17 +15,19 @@ const PAINT = new THREE.Color(0x5f6b68);
 
 const S = makeSurfacesGL(THREE, renderer);
 const uChips = { value: STEEL.chips };
+const dressed: THREE.MeshStandardMaterial[] = [];
 // Puts a shared surface on a standard material.
 // bend lets the relief tilt the light.
 // uv holds each part's own shift, so no two parts show the same rust.
-function dress(m: THREE.MeshStandardMaterial, surf: string, bend: boolean) {
+export function dress(m: THREE.MeshStandardMaterial, surf: string, bend: boolean) {
   m.envMap = room;
   m.envMapIntensity = STEEL.shine;
+  dressed.push(m);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, S.u, { uChips });
-    s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;');
+    s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;\n#ifdef USE_INSTANCING\nvT.xz += float(gl_InstanceID) * vec2(0.618, 0.367);\n#endif');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vT, vN;\nuniform float uChips;\n${S.glsl}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vT, vN;\nuniform float uChips;\n${S.glsl}\nSurf sfTint(Surf s, vec3 c) { s.color *= c; return s; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nSurf sf = ${surf};\ndiffuseColor.rgb = sf.color;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = sf.rough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bend ? 'normal = normalize((viewMatrix * vec4(sf.normal, 0.0)).xyz);' : ''}`);
@@ -33,18 +35,19 @@ function dress(m: THREE.MeshStandardMaterial, surf: string, bend: boolean) {
   m.customProgramCacheKey = () => surf;
   return m;
 }
-const painted = dress(new THREE.MeshStandardMaterial({ color: PAINT }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
+export const painted = dress(new THREE.MeshStandardMaterial({ color: PAINT }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
 const bare = dress(new THREE.MeshStandardMaterial({ metalness: 1 }), 'sfSteel(vT.yxz, normalize(vN).yxz)', false);
 
 export function setSteel(k: keyof typeof STEEL, v: number) {
   STEEL[k] = v;
   uChips.value = STEEL.chips;
   painted.color.copy(PAINT).multiplyScalar(STEEL.light);
-  painted.envMapIntensity = bare.envMapIntensity = STEEL.shine;
+  for (const m of dressed) m.envMapIntensity = STEEL.shine;
 }
 
 const paint: THREE.BufferGeometry[] = [], rails: THREE.BufferGeometry[] = [];
-const box = (list: THREE.BufferGeometry[], w: number, h: number, d: number, x: number, y: number, z: number, tilt = 0) => {
+/** Adds a box to a part list, in world metres. */
+export const box = (list: THREE.BufferGeometry[], w: number, h: number, d: number, x: number, y: number, z: number, tilt = 0) => {
   const g = new THREE.BoxGeometry(w, h, d);
   if (tilt) g.rotateZ(tilt);
   const n = list.length, uv = g.attributes.uv;
@@ -53,7 +56,7 @@ const box = (list: THREE.BufferGeometry[], w: number, h: number, d: number, x: n
 };
 
 // Column and beam sizes, in metres.
-const COL = { w: 0.3, d: 0.2, t: 0.045 }, BEAM = { h: 0.26, d: 0.16, t: 0.04 };
+export const COL = { w: 0.3, d: 0.2, t: 0.045 }, BEAM = { h: 0.26, d: 0.16, t: 0.04 };
 // The beam top is the floor line.
 const beamY = (y: number) => floorY(y) - BEAM.h / 2;
 
@@ -98,7 +101,12 @@ for (let y = 0; y < F; y++) for (const s of [-1, 1]) {
   if (y) for (let i = 0; i < B * 4; i++) box(paint, 0.08, 0.05, 0.14, X0 + (i + 0.5) * BAY.L / 4, floorY(y) - 0.026, s * (RAIL + 0.05));
 }
 
-for (const [list, m] of [[paint, painted], [rails, bare]] as const) {
-  scene.add(new THREE.Mesh(mergeGeometries(list), m));
+/** Welds a part list into one mesh. */
+export function weld(list: THREE.BufferGeometry[], m: THREE.Material) {
+  const o = new THREE.Mesh(mergeGeometries(list), m);
   for (const g of list) g.dispose();
+  scene.add(o);
+  return o;
 }
+weld(paint, painted);
+weld(rails, bare);

@@ -3,7 +3,9 @@ import { createWetGlassSim } from '../../shared/wetglass-sim.js';
 import { makeWetGlassTSL } from '../../shared/wetglass-tsl.js';
 import { makeToyFilm } from '../../shared/film-tsl.js';
 import { makeTitle } from './brief-tsl.js';
+import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
+import type { BriefPhoto } from './brief.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -201,9 +203,15 @@ export async function openThree(canvas: HTMLCanvasElement) {
     film.render(now);
   }
   // The briefing's light pass builds at its first use.
-  let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined;
+  let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined, photos: ReturnType<typeof makePhoto> | undefined;
+  // The telescope's camera takes a photograph in place of the live picture.
+  function print(photo: BriefPhoto, still: boolean, motion?: FilmCamera) {
+    const tube = scope!;
+    (photos ??= makePhoto(T, GPU, renderer)).draw(tube.plate, photo);
+    put(motion, out => tube.shoot(still, out));
+  }
   return {
-    device: backend.device, target, draw, pane, wet, shaders, film,
+    device: backend.device, target, draw, pane, wet, shaders, film, print,
     title: () => title ??= makeTitle(T, GPU, renderer),
     // True: the telescope holds its last frame.
     held(shot: Scope, w: number, h: number, motion?: FilmCamera) {
@@ -212,9 +220,10 @@ export async function openThree(canvas: HTMLCanvasElement) {
       put(motion, out => tube.hold(out));
       return true;
     },
-    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera) {
+    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, photo?: BriefPhoto) {
       const tube = scope!;
       draw('fin', tube.plate, values, { uScene });
+      if (photo) return print(photo, still, motion);
       put(motion, out => tube.shoot(still, out));
     },
     finish(values: Values, uScene: Texture, motion?: FilmCamera) { put(motion, out => draw('fin', out, values, { uScene })); },

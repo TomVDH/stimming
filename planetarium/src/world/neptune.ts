@@ -1,8 +1,9 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // Neptune's clouds: the ice giant shader with Neptune's profile.
 // Over it: Hubble's 2026 clouds and bright methane clouds on the winds, and the dark spot.
-import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, TextureLoader } from 'three/webgpu';
+import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, Texture } from 'three/webgpu';
 import { abs, atan, cos, float, floor, fract, length, max, min, mix, mx_fractal_noise_float, sin, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
+import { fillMap } from './maps.ts';
 import { makeIceGiant } from './icegiant.ts';
 import { CARRIERS, CARRIER_EASE, PHASE_S, PROFILE_N, R_KM, SPOT, cloudData, profileData, spinOf } from './neptunebands.ts';
 
@@ -23,7 +24,7 @@ function bandTexture(data: Float32Array, n: number) {
 // The OPAL map of 31 August 2026: the cloud excess in R, the good data in B.
 // The toy doc says how the map is made.
 function cloudMap() {
-  const t = new TextureLoader().load('./maps/neptune-clouds.webp');
+  const t = new Texture();
   t.colorSpace = NoColorSpace;
   t.minFilter = t.magFilter = LinearFilter;
   t.wrapS = RepeatWrapping;
@@ -95,6 +96,8 @@ export function makeNeptune(turn: number) {
   return {
     ...g,
     u: { ...g.u, spotA },
+    // Fills Hubble's cloud map, on the first visit.
+    load: () => fillMap(map, 'neptune-clouds'),
     // Moves the clouds and the spot on to true time s, in seconds.
     update(sec: number) { g.update(sec); spotA.value = (omSpot * sec) % (2 * Math.PI); },
     dispose() { g.dispose(); bands.dispose(); map.dispose(); },

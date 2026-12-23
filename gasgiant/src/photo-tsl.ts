@@ -1,0 +1,64 @@
+// The briefing's three old photographs of the star, on WebGPU: a sky survey's negative, a grainy print, an early digital picture.
+// Every star keeps its place in all three. Only the planet's star moves.
+import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
+import { h13, vn } from '../../shared/star/noise.js';
+import type { BriefPhoto } from './brief.js';
+
+// One frame height holds TALL dots. Star widths count in dots, and CELLS cells hold one star at most.
+const TALL = 372, CELLS = 18, FILL = 0.45;
+// The planet's star, in frame heights from the centre.
+const HOME = [0.054, 0.038];
+// Per photograph: a star's width and light.
+const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
+
+export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
+  const { uniform, float, vec2, vec3, vec4, Fn, uv, mix, exp, abs, dot, floor, length, step } = T;
+  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()) };
+  // A star's core and its faint skirt.
+  const spot = (d: any, r: any) => {
+    const k = dot(d, d).div(r.mul(r)).toVar();
+    return exp(k.negate()).add(float(0.05).div(k.mul(k).mul(0.2).add(1)).mul(step(k, 25)));
+  };
+  const picture = Fn(() => {
+    // Row zero is the foot of the picture, as in the exposure pass.
+    const q = uv().sub(0.5).mul(vec2(U.asp, -1)).toVar(), own = q.sub(U.at).toVar(), dots = own.mul(TALL).toVar();
+    const cell = floor(q.mul(CELLS)).toVar(), light = float(0).toVar();
+    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+      const id = vec3(cell.add(vec2(x + 64, y + 64)), 1).toVar(), size = h13(id.add(vec3(0, 0, 9))).pow(5).toVar();
+      const place = cell.add(vec2(x, y)).add(vec2(h13(id.add(vec3(0, 0, 3))), h13(id.add(vec3(0, 0, 6))))).div(CELLS);
+      light.addAssign(spot(q.sub(place), U.wide.mul(size.mul(1.5).add(0.7)).div(TALL)).mul(size.mul(1.4).add(0.12)).mul(step(h13(id), FILL)));
+    }
+    light.mulAssign(U.light);
+    light.addAssign(spot(own, U.wide.mul(U.glow.mul(0.3).add(1)).mul(3.4 / TALL)).mul(U.light).mul(U.glow.add(1)).mul(3));
+    const fog = vn(vec3(q.mul(4).add(9), 2.5)), fine = vn(vec3(q.mul(14).add(9), 7.5));
+    // The negative: starlight blackens a pale plate.
+    const base = fog.mul(0.07).add(fine.mul(0.03)).add(0.5).sub(length(q.mul(vec2(1 / 1.6, 0.8))).mul(1.5).pow(3).mul(0.13));
+    const negative = base.mul(exp(light.mul(-1.7)));
+    // The print: the mirror's struts draw a cross on the bright star.
+    const arm = (across: any, along: any) => exp(abs(across).div(-1.1)).mul(exp(abs(along).div(U.glow.mul(8).add(24)).negate()));
+    const cross = arm(dots.x, dots.y).add(arm(dots.y, dots.x)).mul(0.75);
+    const print = fog.mul(0.03).add(0.02).add(exp(light.add(cross).mul(-1.5)).oneMinus().mul(0.85));
+    // The chip: the star's full pixels bleed down their column.
+    const bleed = step(abs(dots.x), 2).mul(step(dots.y, 4)).mul(exp(dots.y.min(0).div(160))).mul(U.glow.mul(0.2).add(0.22));
+    const chip = exp(light.mul(-2.2)).oneMinus().mul(0.9).add(0.018).add(bleed);
+    const pick = mix(mix(negative, print, step(0.5, U.kind)), chip, step(1.5, U.kind));
+    return vec4(vec3(pick.clamp(0, 1).pow(1 / 2.2)), 1);
+  });
+  const material = new G.NodeMaterial();
+  material.depthTest = material.depthWrite = false;
+  material.fragmentNode = picture();
+  const quad = new G.QuadMesh(material);
+  return {
+    /** Draws a photograph in display colour. The shared probe camera adds the grain and the pixels. */
+    draw(out: RenderTarget, { kind, shift, glow }: BriefPhoto) {
+      U.asp.value = out.width / out.height;
+      U.kind.value = kind;
+      U.wide.value = WIDTH[kind];
+      U.light.value = LIGHT[kind];
+      U.glow.value = glow;
+      U.at.value.set(HOME[0] + shift / TALL, HOME[1]);
+      renderer.setRenderTarget(out);
+      quad.render(renderer);
+    },
+  };
+}
