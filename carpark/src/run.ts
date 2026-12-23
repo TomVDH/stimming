@@ -3,7 +3,7 @@
 import { reduced } from '../../shared/stim.js';
 import { apply, plan, schedule, TIME } from './tower.ts';
 import type { Timed } from './tower.ts';
-import { EXIT, PALLETS, park } from './park.ts';
+import { B, EXIT, F, PALLETS, park } from './park.ts';
 
 // Door and drive times in seconds, and the street run past the door in metres.
 export const DRIVE = { door: 2, out: 6, wait: 1.5, in: 7, run: 24 };
@@ -123,31 +123,36 @@ export function reach(out: Float32Array) {
   for (const m of run.moves) if (m.lift) out[m.p] += k((run.t - m.t0 + a) / a) - k((run.t - m.t1) / a);
 }
 
-/** Writes how far each bay's lift has climbed in this shift, in floors, into out. */
-export function climb(out: Float32Array, B: number) {
+/** Writes how far each lift has climbed in this shift, in floors, into out: bay b in row r at r * B + b. */
+export function climb(out: Float32Array) {
   out.fill(0);
   if (run.phase !== 'shift') return;
-  for (const m of run.moves) if (m.lift && run.t >= m.t0) out[m.a % B] += Math.sign(m.b - m.a) * k((run.t - m.t0) / (m.t1 - m.t0));
+  for (const m of run.moves) if (m.lift && run.t >= m.t0) out[((m.a / (B * F)) | 0) * B + m.a % B] += Math.sign(m.b - m.a) * k((run.t - m.t0) / (m.t1 - m.t0));
+}
+
+// Pallet p stands the share u of the way from slot a to slot b.
+function put(out: Float32Array, p: number, a: number, b: number, u: number) {
+  const mix = (v: number, w: number) => v + (w - v) * u;
+  out[3 * p] = mix(a % B, b % B);
+  out[3 * p + 1] = mix(((a / B) | 0) % F, ((b / B) | 0) % F);
+  out[3 * p + 2] = mix((a / (B * F)) | 0, (b / (B * F)) | 0);
 }
 
 /**
- * Writes each pallet's slot position as a fraction of slots, x then y, into out.
+ * Writes each pallet's slot position as a fraction of slots into out: x, y, then the row.
  * Pallets that wait for a move stand in their start slot.
  */
-export function layout(out: Float32Array, B: number) {
+export function layout(out: Float32Array) {
   const slot = run.phase === 'shift' ? run.from : park.grid.slot;
   for (let i = 0; i < slot.length; i++) {
     const p = slot[i];
     if (p < 0) continue;
-    out[2 * p] = i % B;
-    out[2 * p + 1] = (i / B) | 0;
+    put(out, p, i, i, 0);
   }
   if (run.phase !== 'shift') return;
   for (const m of run.moves) {
     if (run.t < m.t0) continue;
     const u = k((run.t - m.t0) / (m.t1 - m.t0));
-    const ax = m.a % B, ay = (m.a / B) | 0, bx = m.b % B, by = (m.b / B) | 0;
-    out[2 * m.p] = ax + (bx - ax) * u;
-    out[2 * m.p + 1] = ay + (by - ay) * u;
+    put(out, m.p, m.a, m.b, u);
   }
 }

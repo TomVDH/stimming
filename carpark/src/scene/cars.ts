@@ -1,6 +1,5 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
-import type { MeshPhysicalMaterial } from 'three';
+import { BoxGeometry, Color, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { CARS as KINDS, makeCar } from './carkit.js';
 import { B, CARS, EXIT } from '../park.ts';
 import { bayX } from './dims.ts';
@@ -63,7 +62,7 @@ vec3 rolled( vec3 v ) {
   if ( hub.y == 0.0 ) return v;
   // The way out of the exit bay gives the angle; a parked car has none.
   // The hub stands one wheel radius over the road.
-  float a = -max( ${bayX(EXIT % B).toFixed(4)} - modelMatrix[ 3 ].x, 0.0 ) / hub.y;
+  float a = -max( ${bayX(EXIT % B).toFixed(4)} - instanceMatrix[ 3 ].x, 0.0 ) / hub.y;
   return v * cos( a ) + cross( axle, v ) * sin( a ) + axle * dot( axle, v ) * ( 1.0 - cos( a ) );
 }`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = rolled( objectNormal );')
@@ -72,39 +71,69 @@ vec3 rolled( vec3 v ) {
   m.customProgramCacheKey = () => 'roll';
 }
 
-// One donor per kind. Its copies share every geometry and all but the paint.
-export const donors = new Map(Object.keys(KINDS).map((kind, i) => {
+// Every part of a kind is one instanced mesh, one instance for each car of that kind.
+// So 52 cars cost about 24 draws, not 400.
+interface Kind { parts: InstancedMesh[]; body: InstancedMesh; n: number }
+const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
   const { group, body } = makeCar(o => o, { kind, seed: i + 3 });
-  group.traverse(o => {
-    if (!(o instanceof Mesh)) return;
-    // The contact patch is flat paint on the deck, so it casts nothing.
-    o.castShadow = !(o.material instanceof MeshBasicMaterial);
-    o.receiveShadow = o.castShadow;
-    if (o.material instanceof MeshStandardMaterial) dress(o.material);
-    if (o.material instanceof MeshStandardMaterial && o.material.color.getHex() === CHROME) roll(o, o.material);
+  // The paint comes from each instance.
+  body.color.setHex(0xffffff);
+  let shell: InstancedMesh | null = null;
+  const parts = (group.children as Mesh[]).map(o => {
+    o.updateMatrix();
+    const m = o.material as MeshStandardMaterial | MeshBasicMaterial;
+    const part = new InstancedMesh(o.geometry.applyMatrix4(o.matrix), m, CARS);
+    if (m instanceof MeshStandardMaterial) {
+      dress(m);
+      if (m.color.getHex() === CHROME) roll(part, m);
+    }
+    if (m === body) { shell = part; part.instanceColor = new InstancedBufferAttribute(new Float32Array(3 * CARS), 3); }
+    // main.ts gives the lit parts their shadows; the contact patch has none.
+    part.renderOrder = o.renderOrder;
+    // The instances move, so one fixed sphere cannot cull them.
+    part.frustumCulled = false;
+    scene.add(part);
+    return part;
   });
-  return [kind, { group, body }];
+  if (!shell) throw new Error('cars: no body part');
+  return [kind, { parts, body: shell, n: 0 }];
 }));
 
+interface Car { group: Group; kind: string; paint: Color }
+const all: Car[] = [];
+/** The place and the visibility of each car. */
 export const cars: Group[] = [];
 // A plain box per car takes the taps, so no ray meets the fine mesh.
 export const hits: Mesh[] = [];
-const paints: MeshPhysicalMaterial[] = [];
 const hitGeo = new BoxGeometry(4.8, 1.7, 1.9).translate(0, 0.85, 0);
 const hitMat = new MeshBasicMaterial();
 for (let c = 0; c < CARS; c++) {
-  const g = new Group(), hit = new Mesh(hitGeo, hitMat);
+  const group = new Group(), hit = new Mesh(hitGeo, hitMat);
   hit.visible = false;
   hit.userData.car = c;
-  g.add(hit);
-  // The shared car points along +x; the exit is at the left.
-  g.rotation.y = Math.PI;
-  scene.add(g);
-  cars.push(g);
+  group.add(hit);
+  scene.add(group);
+  all.push({ group, kind: 'sedan', paint: new Color() });
+  cars.push(group);
   hits.push(hit);
-  const paint = donors.get('sedan')!.body.clone();
-  dress(paint);
-  paints.push(paint);
+}
+
+// The shared car points along +x; the exit is at the left.
+const at = new Matrix4().makeRotationY(Math.PI);
+/** Sends each car's place and paint to the meshes. */
+export function sendCars() {
+  for (const k of kinds.values()) k.n = 0;
+  for (const c of all) {
+    if (!c.group.visible) continue;
+    const k = kinds.get(c.kind)!, i = k.n++;
+    at.setPosition(c.group.position);
+    for (const p of k.parts) p.setMatrixAt(i, at);
+    k.body.setColorAt(i, c.paint);
+  }
+  for (const k of kinds.values()) {
+    for (const p of k.parts) { p.count = k.n; p.instanceMatrix.needsUpdate = true; }
+    k.body.instanceColor!.needsUpdate = true;
+  }
 }
 
 // An integer hash, 0 to 1.
@@ -117,13 +146,6 @@ const rnd = (c: number, seed: number, k: number) => {
 
 /** Makes car c a new car: a kind and a paint, from a seed. */
 export function renew(c: number, seed: number) {
-  const kind = MIX[Math.floor(rnd(c, seed, 1) * MIX.length)];
-  const donor = donors.get(kind)!, g = cars[c];
-  paints[c].color.setHex(PAINTS[Math.floor(rnd(c, seed, 2) * PAINTS.length)]);
-  if (g.userData.kind === kind) return;
-  g.userData.kind = kind;
-  if (g.children.length > 1) g.remove(g.children[1]);
-  const model = donor.group.clone();
-  for (const o of model.children) if (o instanceof Mesh && o.material === donor.body) o.material = paints[c];
-  g.add(model);
+  all[c].kind = MIX[Math.floor(rnd(c, seed, 1) * MIX.length)];
+  all[c].paint.setHex(PAINTS[Math.floor(rnd(c, seed, 2) * PAINTS.length)]);
 }

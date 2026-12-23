@@ -1,9 +1,9 @@
 // The lift chains: a pair at each side of a bay, on the column faces.
-// Each bay has its own drive, so its chains run alone.
+// Each bay in each row has its own drive, so its chains run alone.
 import { Color, CylinderGeometry, MeshStandardMaterial, Plane, Vector3 } from 'three';
 import type { BufferGeometry, Mesh } from 'three';
-import { B } from '../park.ts';
-import { BAY, tall, X0, zf, zr } from './dims.ts';
+import { B, R } from '../park.ts';
+import { BAY, rowZ, tall, X0, zf } from './dims.ts';
 import { renderer } from '../setup.ts';
 import { box, COL, dress, painted, weld } from './steel.ts';
 
@@ -32,33 +32,37 @@ function strand(list: BufferGeometry[], x: number, z: number) {
 const covers: BufferGeometry[] = [], rear: BufferGeometry[] = [], shafts: BufferGeometry[] = [];
 // The strands that rise with a pallet, and those that come back down.
 const rise: Mesh[] = [], back: Mesh[] = [];
-for (let b = 0; b < B; b++) {
+for (let r = 0; r < R; r++) for (let b = 0; b < B; b++) {
+  // The drive is on the outer side of its row.
+  const k = Math.sign(rowZ(r));
   const up: BufferGeometry[] = [], down: BufferGeometry[] = [];
   for (const [line, s] of [[b, 1], [b + 1, -1]]) {
     const x = X0 + line * BAY.L;
-    strand(up, x + s * 0.085, SHAFT + TURN);
-    strand(down, x + s * 0.085, SHAFT - TURN);
-    // The back columns leave room only inside the H.
-    strand(up, x + s * 0.054, zr + COL.d / 2 - 0.035);
+    strand(up, x + s * 0.085, k * (SHAFT + TURN));
+    strand(down, x + s * 0.085, k * (SHAFT - TURN));
+    // The middle columns leave room only inside the H.
+    strand(up, x + s * 0.054, k * (COL.d / 2 - 0.035));
   }
   rise.push(weld(up, oiled));
   back.push(weld(down, oiled));
-  shafts.push(new CylinderGeometry(0.035, 0.035, BAY.L - 0.3, 12).rotateZ(Math.PI / 2).translate(X0 + (b + 0.5) * BAY.L, TOP, SHAFT));
+  shafts.push(new CylinderGeometry(0.035, 0.035, BAY.L - 0.3, 12).rotateZ(Math.PI / 2).translate(X0 + (b + 0.5) * BAY.L, TOP, k * SHAFT));
 }
 // Guards cover the sprockets, and the ends of each strand.
 for (let i = 0; i <= B; i++) {
   const x = X0 + i * BAY.L;
-  box(covers, 0.36, 0.28, 0.24, x, TOP, SHAFT + 0.02);
-  box(covers, 0.36, 0.34, 0.2, x, 0.22, SHAFT + 0.03);
-  box(rear, 0.3, 0.28, 0.12, x, TOP, zr + COL.d / 2);
+  for (const k of [-1, 1]) {
+    box(covers, 0.36, 0.28, 0.24, x, TOP, k * (SHAFT + 0.02));
+    box(covers, 0.36, 0.34, 0.2, x, 0.22, k * (SHAFT + 0.03));
+  }
+  box(rear, 0.29, 0.28, COL.d + 0.06, x, TOP, 0);
 }
 weld(covers, guard);
 weld(rear, painted);
 weld(shafts, rod);
 
-/** Runs each bay's chains to its climb, in floors. */
+/** Runs each lift's chains to its climb, in floors. */
 export function runChains(climb: Float32Array) {
-  for (let b = 0; b < B; b++) {
+  for (let b = 0; b < rise.length; b++) {
     const m = climb[b] * BAY.H, y = m - PAIR * Math.round(m / PAIR);
     rise[b].position.y = y;
     back[b].position.y = -y;

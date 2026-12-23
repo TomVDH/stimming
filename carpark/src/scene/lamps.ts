@@ -1,8 +1,8 @@
-// The lamps: one strip lamp a bay on each floor, under the front beam.
-// 30 real lights cost too much, so each pixel takes the two strips nearest to it.
+// The lamps: one strip lamp a bay on each floor of each row, under the outer beam.
+// 60 real lights cost too much, so each pixel takes the two strips nearest to it.
 import { BoxGeometry, type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, PointLight, ShaderChunk, ShaderLib } from 'three';
 import { dayAt } from '../../../shared/daytime.js';
-import { B, F } from '../park.ts';
+import { B, F, R } from '../park.ts';
 import { BAY, bayX, floorY, tall, X0, zf } from './dims.ts';
 import { box, painted, weld } from './steel.ts';
 import { fill, key, rim, scene } from './world.ts';
@@ -21,8 +21,8 @@ export const strip = new PointLight(WARM, 0, 7, 1);
 const bounce = new PointLight(WARM, 0);
 scene.add(strip, bounce);
 
-// How far each strip is on, 0 to 1: bay b on floor f is at f * B + b.
-export const ON = new Float32Array(B * F).fill(1);
+// How far each strip is on, 0 to 1: bay b on floor f in row r is at ( r * F + f ) * B + b.
+export const ON = new Float32Array(B * F * R).fill(1);
 // three.js shares a typed array between materials; it copies a plain one.
 ShaderLib.physical.uniforms.lampOn = { value: ON };
 // How much of the indoor light the lamps give, by the hour.
@@ -32,13 +32,18 @@ ShaderLib.physical.uniforms.lampShare = { value: SHARE };
 const n = (v: number) => v.toFixed(4);
 /** GLSL: the strips' levels, and their smooth mix at a point. */
 export const LAMP_ON = /* glsl */`
-uniform float lampOn[ ${B * F} ];
+uniform float lampOn[ ${B * F * R} ];
+// The rows meet at the same level in the middle.
+float lampAt( int i, float z ) {
+  int front = i, back = i + ${B * F};
+  return mix( lampOn[ back ], lampOn[ front ], smoothstep( -0.8, 0.8, z ) );
+}
 float lampLevel( vec3 p ) {
   float at = clamp( ( p.x - ${n(X0)} ) / ${n(BAY.L)}, 0.0, ${n(B - 0.001)} ), b = floor( at ), off = at - b - 0.5;
   int row = int( clamp( floor( p.y / ${n(BAY.H)} ), 0.0, ${n(F - 1)} ) ) * ${B};
   float beside = clamp( b + ( off > 0.0 ? 1.0 : -1.0 ), 0.0, ${n(B - 1)} );
   // Two bays meet at the same level on their border.
-  return mix( lampOn[ row + int( b ) ], lampOn[ row + int( beside ) ], 0.5 * smoothstep( 0.0, 0.5, abs( off ) ) );
+  return mix( lampAt( row + int( b ), p.z ), lampAt( row + int( beside ), p.z ), 0.5 * smoothstep( 0.0, 0.5, abs( off ) ) );
 }
 `;
 ShaderChunk.lights_pars_begin = `uniform float lampShare[ 1 ];\n${LAMP_ON}` + ShaderChunk.lights_pars_begin;
@@ -47,8 +52,8 @@ const LAMPS = /* glsl */`
   PointLight pointLight;
   // The view matrix only turns and moves, so its transpose turns back.
   vec3 lampP = cameraPosition - vViewPosition * mat3( viewMatrix );
-  // The walls, the roof and the open front bound the light.
-  float lampIn = smoothstep( ${n(X0 - 0.28)}, ${n(X0 - 0.1)}, lampP.x ) * smoothstep( ${n(-X0 + 0.28)}, ${n(-X0 + 0.1)}, lampP.x ) * step( lampP.y, ${n(tall)} );
+  // The walls, the roof and the open faces bound the light.
+  float lampIn = smoothstep( ${n(X0 - 0.28)}, ${n(X0 - 0.1)}, lampP.x ) * smoothstep( ${n(-X0 + 0.28)}, ${n(-X0 + 0.1)}, lampP.x ) * step( lampP.y, ${n(tall + 0.005)} );
   if ( lampIn > 0.0 ) {
     float lampF = clamp( floor( lampP.y / ${n(BAY.H)} ), 0.0, ${n(F - 1)} ), lampY = lampF * ${n(BAY.H)} + ${n(HIGH)};
     float lampB = clamp( floor( ( lampP.x - ${n(X0)} ) / ${n(BAY.L)} ), 0.0, ${n(B - 1)} );
@@ -56,11 +61,11 @@ const LAMPS = /* glsl */`
     for ( int i = 0; i < 2; i ++ ) {
       float b = lampB + float( i ) * lampS;
       if ( b < 0.0 || b > ${n(B - 1)} ) continue;
-      float on = lampOn[ int( lampF * ${n(B)} + b ) ];
+      float on = lampAt( int( lampF * ${n(B)} + b ), lampP.z );
       if ( on == 0.0 ) continue;
       float c = ${n(X0)} + ( b + 0.5 ) * ${n(BAY.L)};
       // The nearest point of the strip stands for all of it.
-      vec3 q = vec3( clamp( lampP.x, c - ${n(HALF)}, c + ${n(HALF)} ), lampY, ${n(DEEP)} );
+      vec3 q = vec3( clamp( lampP.x, c - ${n(HALF)}, c + ${n(HALF)} ), lampY, lampP.z < 0.0 ? ${n(-DEEP)} : ${n(DEEP)} );
       pointLight = pointLights[ 0 ];
       pointLight.position = ( viewMatrix * vec4( q, 1.0 ) ).xyz;
       getPointLightInfo( pointLight, geometryPosition, directLight );
@@ -81,7 +86,7 @@ ShaderChunk.lights_fragment_begin = (chunk.slice(0, from) + LAMPS + chunk.slice(
   // Light that the walls and the pallets send back.
   .replace(AMBIENT, `${AMBIENT}
   #if ( NUM_POINT_LIGHTS > 1 ) && defined( RE_Direct )
-    irradiance += pointLights[ 1 ].color * lampIn * lampLevel( lampP ) * smoothstep( 1.6, 1.1, lampP.z );
+    irradiance += pointLights[ 1 ].color * lampIn * lampLevel( lampP ) * smoothstep( ${n(zf + 0.2)}, ${n(zf - 0.3)}, abs( lampP.z ) );
   #endif`);
 
 // A dark box has no bright room to mirror.
@@ -98,11 +103,11 @@ ShaderChunk.lights_fragment_end = /* glsl */`
 
 // The housings and the tubes.
 const housing: BufferGeometry[] = [];
-const tubes = new InstancedMesh(new BoxGeometry(2 * HALF, 0.035, 0.055), new MeshBasicMaterial(), B * F);
-for (let y = 0; y < F; y++) for (let b = 0; b < B; b++) {
-  const x = bayX(b), top = floorY(y) + BAY.H - 0.26;
-  box(housing, 2 * HALF + 0.1, 0.05, 0.1, x, top - 0.025, DEEP);
-  tubes.setMatrixAt(y * B + b, new Matrix4().makeTranslation(x, top - 0.0675, DEEP));
+const tubes = new InstancedMesh(new BoxGeometry(2 * HALF, 0.035, 0.055), new MeshBasicMaterial(), ON.length);
+for (let r = 0; r < R; r++) for (let y = 0; y < F; y++) for (let b = 0; b < B; b++) {
+  const x = bayX(b), z = r ? -DEEP : DEEP, top = floorY(y) + BAY.H - 0.26;
+  box(housing, 2 * HALF + 0.1, 0.05, 0.1, x, top - 0.025, z);
+  tubes.setMatrixAt((r * F + y) * B + b, new Matrix4().makeTranslation(x, top - 0.0675, z));
 }
 weld(housing, painted);
 scene.add(tubes);
@@ -117,14 +122,14 @@ function showTubes() {
 
 /**
  * Fades the strips by dt seconds. Returns true while one still changes.
- * With a car at bay x and floor y, only its own box stays lit.
+ * With a car at bay x, floor y and row z, only its own box stays lit.
  */
-export function stepLamps(dt: number, x = -1, y = -1): boolean {
+export function stepLamps(dt: number, x = -1, y = -1, z = 0): boolean {
   const step = dt / Math.max(LIGHT.fade, 1e-3);
   let busy = false;
   for (let i = 0; i < ON.length; i++) {
     // Between two boxes, both strips light the car.
-    const near = Math.max(0, 1 - Math.abs(x - i % B)) * Math.max(0, 1 - Math.abs(y - Math.floor(i / B)));
+    const near = Math.max(0, 1 - Math.abs(x - i % B)) * Math.max(0, 1 - Math.abs(y - Math.floor(i / B) % F)) * Math.max(0, 1 - Math.abs(z - Math.floor(i / (B * F))));
     const to = x < 0 ? 1 : Math.min(1, 1.6 * near), was = ON[i];
     ON[i] = to > was ? Math.min(to, was + step) : Math.max(to, was - step);
     // The array rounds to 32 bits, so a tiny gap counts as done.

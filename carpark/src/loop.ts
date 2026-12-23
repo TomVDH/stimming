@@ -3,10 +3,10 @@ import { state } from './state.ts';
 import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { sendPallets, setPallet } from './scene/pallets.ts';
-import { bayX, DECK, floorY, STREET } from './scene/dims.ts';
+import { bayX, DECK, floorY, rowZ, STREET } from './scene/dims.ts';
 import { runChains } from './scene/chains.ts';
-import { cars, renew } from './scene/cars.ts';
-import { B, EXIT, PALLETS, park } from './park.ts';
+import { cars, renew, sendCars } from './scene/cars.ts';
+import { B, EXIT, PALLETS, park, R } from './park.ts';
 import { setDoor } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
@@ -14,30 +14,31 @@ import { drawHaze, stepHaze } from './scene/haze.ts';
 import { D } from './view.ts';
 import { climb, doorAt, layout, reach, run, stepRun } from './run.ts';
 
-const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B), arms = new Float32Array(PALLETS);
+const at = new Float32Array(PALLETS * 3), rise = new Float32Array(B * R), arms = new Float32Array(PALLETS);
 
 // On the last rung a moving tower redraws its shadows every third frame.
 let tick = 0;
 
 export function draw(shade = true) {
   try {
-    layout(xy, B);
+    layout(at);
     reach(arms);
     for (let p = 0; p < PALLETS; p++) {
-      const x = bayX(xy[2 * p]), y = floorY(xy[2 * p + 1]);
-      setPallet(p, x, y, arms[p]);
+      const x = bayX(at[3 * p]), y = floorY(at[3 * p + 1]), z = rowZ(at[3 * p + 2]);
+      setPallet(p, x, y, z, arms[p]);
       const c = park.carOn[p];
-      if (c >= 0) { cars[c].position.set(x, y + DECK, 0); cars[c].visible = true; }
+      if (c >= 0) { cars[c].position.set(x, y + DECK, z); cars[c].visible = true; }
     }
     sendPallets();
-    climb(rise, B);
+    climb(rise);
     runChains(rise);
     setDoor(doorAt());
     const d = run.drive;
     if (d >= 0) {
       cars[d].visible = run.phase !== 'wait';
-      cars[d].position.set(bayX(EXIT % B) - run.off, STREET, 0);
+      cars[d].position.set(bayX(EXIT % B) - run.off, STREET, rowZ(0));
     }
+    sendCars();
     drawHaze(shade);
   } finally { renderer.render(scene, camera); }
 }
@@ -55,7 +56,7 @@ function loop(now: number) {
     // The lamps go off for a run; the chosen car's box stays lit.
     // The last drawn layout says where the car stands.
     const p = run.p;
-    if (stepLamps(dt, p < 0 ? -1 : xy[2 * p], p < 0 ? -1 : xy[2 * p + 1])) lit = true;
+    if (p < 0 ? stepLamps(dt) : stepLamps(dt, at[3 * p], at[3 * p + 1], at[3 * p + 2])) lit = true;
     stepHaze(dt);
   } finally { draw(D.rung < 3 || !(moving || lit) || ++tick % 3 === 0); }
   // A still tower ends the loop; a tap wakes it.

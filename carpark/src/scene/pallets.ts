@@ -12,7 +12,7 @@ const L = BAY.L - 0.3, W = BAY.D - 0.36;
 const RIB = 0.02, FLOOR = DECK - RIB;
 // The end beams hold the arms. Their tops are a low bump for the wheels.
 const END = { w: 0.17, h: DECK + 0.02 };
-// How far the front arms reach to the chains, and the back arms to the columns.
+// How far the outer arms reach to the chains, and the inner arms to the middle columns.
 const REACH = 0.38, REAR = 0.09;
 
 const zinc = dress(new MeshStandardMaterial({ color: new Color(0x9ba1a4), metalness: 0.5 }), 'sfTint(sfSteel(vT, normalize(vN)), diffuse)', false);
@@ -50,11 +50,14 @@ for (const s of [-1, 1]) {
 const fronts = many(front, arm), rears = many(rear, arm);
 
 const at = new Matrix4();
-/** Puts pallet p at x and y, with its arms out by reach, 0 to 1. */
-export function setPallet(p: number, x: number, y: number, reach: number) {
-  trays.setMatrixAt(p, at.makeTranslation(x, y, 0));
-  fronts.setMatrixAt(p, at.makeTranslation(x, y, REACH * reach));
-  rears.setMatrixAt(p, at.makeTranslation(x, y, -REAR * reach));
+/** Puts pallet p at x, y and z, with its arms out by reach, 0 to 1. */
+export function setPallet(p: number, x: number, y: number, z: number, reach: number) {
+  trays.setMatrixAt(p, at.makeTranslation(x, y, z));
+  // The long arms point to the outer side of the row.
+  const k = z < 0 ? -1 : 1;
+  at.makeRotationY(k < 0 ? Math.PI : 0);
+  fronts.setMatrixAt(p, at.setPosition(x, y, z + k * REACH * reach));
+  rears.setMatrixAt(p, at.setPosition(x, y, z - k * REAR * reach));
 }
 export function sendPallets() {
   for (const o of [trays, fronts, rears]) o.instanceMatrix.needsUpdate = true;

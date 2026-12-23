@@ -10,8 +10,7 @@ import { reduced } from '../../../shared/stim.js';
 import { renderer } from '../setup.ts';
 import { B, F } from '../park.ts';
 import { beam } from './beacon.ts';
-import { donors } from './cars.ts';
-import { BAY, STREET, tall, X0, zf, zr } from './dims.ts';
+import { BAY, STREET, tall, X0, zf } from './dims.ts';
 import { LAMP_ON, ON, STRIP, strip } from './lamps.ts';
 import { camera, scene } from './world.ts';
 
@@ -66,12 +65,12 @@ vec3 rfLight( vec3 p, vec3 d, float t, float g, float fine ) {
   float floorNo = clamp( floor( p.y / ${n(BAY.H)} ), 0.0, ${n(F - 1)} );
   float bay = clamp( floor( ( p.x - ${n(X0)} ) / ${n(BAY.L)} ), 0.0, ${n(B - 1)} );
   float c = ${n(X0)} + ( bay + 0.5 ) * ${n(BAY.L)};
-  vec3 q = vec3( clamp( p.x, c - ${n(STRIP.half)}, c + ${n(STRIP.half)} ), floorNo * ${n(BAY.H)} + ${n(STRIP.high)}, ${n(STRIP.deep)} ) - p;
+  vec3 q = vec3( clamp( p.x, c - ${n(STRIP.half)}, c + ${n(STRIP.half)} ), floorNo * ${n(BAY.H)} + ${n(STRIP.high)}, p.z < 0.0 ? ${n(-STRIP.deep)} : ${n(STRIP.deep)} ) - p;
   float away = length( q );
   float down = mix( 0.25, 1.0, clamp( q.y / away * 2.0 + 0.4, 0.0, 1.0 ) );
-  // The light dies out in front of the open face.
-  float front = smoothstep( ${n(zf + 1.5)}, ${n(zf)}, p.z );
-  float side = mix( smoothstep( ${n(-X0 + 0.1)}, ${n(-X0 - 0.6)}, abs( p.x ) ), 1.0, step( p.z, ${n(zf)} ) );
+  // The light dies out in front of each open face.
+  float front = smoothstep( ${n(zf + 1.5)}, ${n(zf)}, abs( p.z ) );
+  float side = mix( smoothstep( ${n(-X0 + 0.1)}, ${n(-X0 - 0.6)}, abs( p.x ) ), 1.0, step( abs( p.z ), ${n(zf)} ) );
   return uLamp * lampLevel( p ) * down * front * side / max( away, 0.3 ) * 0.079577;
 }
 // The part of the ray inside a box, up to the first surface.
@@ -94,7 +93,7 @@ void main() {
     // Only the light counts here, so the haze has no edge when the beacon is out.
     if ( s.y > s.x ) f.rgb = rfMarch( uEye + d * s.x, d, s.y - s.x, jitter ).rgb;
   }
-  vec2 s = span( uEye, d, ${v3(X0 - 0.19, 0, zr - 0.1)}, ${v3(-X0 + 0.1, tall, zf + 1.5)}, end );
+  vec2 s = span( uEye, d, ${v3(X0 - 0.19, 0, -zf - 1.5)}, ${v3(-X0 + 0.1, tall, zf + 1.5)}, end );
   if ( s.y > s.x ) { vec4 t = rfMarch( uEye + d * s.x, d, s.y - s.x, jitter ); f.rgb += t.rgb; f.a = t.a; }
   gl_FragColor = f;
 }`,
@@ -127,8 +126,7 @@ const LAY = 'vec4 hazeAt = textureLod( uHaze, gl_FragCoord.xy * uHazePx, 0.0 );\
 /** Lays the haze over every material in the scene. Call it once, when all parts are in. */
 export function layHaze() {
   const seen = new Set<THREE.Material>();
-  // A donor car may stand in no bay yet, so its materials join here.
-  for (const root of [scene, ...[...donors.values()].map(d => d.group)]) root.traverse(o => {
+  scene.traverse(o => {
     if (!(o instanceof THREE.Mesh) || o === sky) return;
     for (const m of [o.material].flat() as THREE.Material[]) {
       if (seen.has(m)) continue;

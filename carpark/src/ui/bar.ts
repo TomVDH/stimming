@@ -74,6 +74,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   dev: [
     timeRow('slide', 'Slide one bay (s)', 0.3, 20, 'Tower'),
     timeRow('lift', 'Lift one floor (s)', 0.3, 20),
+    timeRow('cross', 'Cross to the other row (s)', 0.3, 20),
     timeRow('pause', 'Pause between moves (s)', 0, 3),
     driveRow('door', 'Door (s)', 0.3, 8),
     driveRow('out', 'Drive out (s)', 1, 20),
@@ -100,7 +101,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...moduleRows('rushfog', RUSHV, thicken, { only: ['puff', 'curtain', 'bank', 'cover', 'size', 'drift', 'driftH', 'driftRun', 'steps'] }) as SettingRow[],
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
-    camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),
+    camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
     camRow('dist', 'Camera distance', 10, 150, 0.5),
     camRow('y', 'Camera height', -2, 60, 0.1),
     camRow('lx', 'Look along', -30, 30, 0.1),

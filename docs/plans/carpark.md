@@ -19,7 +19,7 @@ The moment (Tom said ok):
 My calls (correct any of them):
 - Id `carpark`, name "Robot car park". No Dutch name until Tom gives one.
 - Stack type: Scene. three.js 0.170, TypeScript in `carpark/src/`.
-- The tower is a slide puzzle in the plane of the cutaway: 6 bays wide, 5 floors high. Floors 0 to 3 start with one gap each; the top floor is full. 26 cars.
+- The tower is a slide puzzle in the plane of the cutaway: 6 bays wide, 5 floors high. Floors 0 to 3 start with one gap each; the top floor is full. 26 cars. Two rows and 52 cars since 2026-12-23: see the two-row section.
 - Any pallet next to a gap can slide one bay into it, or lift or lower one floor into it. A plain lift-and-slide tower cannot bring a car to one exit bay, so every slot can do both (found in step 1).
 - To fetch a car, the tower moves gaps round it until its pallet stands at the exit bay: bay 0 on the ground floor, at the left end. The car drives out to the left.
 - Cars stand side on, nose left, so the cutaway shows each profile.
@@ -42,9 +42,9 @@ My calls (correct any of them):
 
 The tower is a grid of slots, `bays x floors`. Each slot holds a pallet or a gap; each pallet holds a car or no car.
 A fetch is a list of moves, worked out in full before the first move starts. A move is one pallet that slides one bay, or one pallet that lowers or lifts one floor.
-The planner is a weighted A* search on the pallet's slot and the gap set. It takes under 20 ms.
+The planner is a weighted A* search on the pallet's slot and the gap set. The two-row section below gives its steps and times.
 A move starts when its two slots are free, so moves on separate slots run at the same time. The planner is pure and gets a `.test.mjs`: every plan ends with the car at the exit, and no two moves share a slot at one time.
-Each move eases in and out: 2.6 s a slide, 2.2 s a lift, 0.3 s between moves. A fetch takes about 27 s on average, 54 s at most. Real towers are much slower. Dev rows tune all three.
+Each move eases in and out: 2.6 s a slide, 2.2 s a lift, 0.3 s between moves. Real towers are much slower. Dev rows tune all three.
 
 ## Files
 
@@ -71,5 +71,21 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/carpark.md` from `_temp
 4. **The light.** Night. Practical lamps per floor, a warning beacon that turns while the tower moves, light haze.
 5. **Hardening.** Reduced motion, hidden tab, idle sleep, three pane sizes, perf budget, clean console.
 6. **Toy doc and tile.** `docs/toys/carpark.md` complete. The Slate tile on its own bean with Tom's yes.
+
+## Two rows, drag to turn (`stimming-eecj`)
+
+Tom, 2026-12-23: "can we have multiple rows in y to add also x -- we want two dimensions". He picked layout A of three.
+
+| Layout | For and against |
+|---|---|
+| **A. Two rows, open front and back; drag turns the tower** (picked) | Every car shows and takes a tap. Needs a new planner and fewer draws |
+| B. Two rows, back wall kept | Less work, but the back row stays half hidden |
+| C. A round tower | A new toy, not a change |
+
+- Grid: 6 bays, 5 floors, 2 rows: 60 slots. Each row keeps one gap on each floor under the top: 8 gaps, 52 cars.
+- A pallet can slide, lift or cross to the other row. A crossing takes 2.4 s.
+- Planner: each step brings one of the three nearest gaps in front of the pallet, then moves the pallet in. A plan takes about 1 ms, 70 ms at most. A shift takes about 36 s, 54 s at most.
+- The solid back wall and the crossed bars are gone.
+- Later, one at a time: the in and out lanes at the door, then the controls.
 
 Later, only when Tom names them: sound layers, a street outside, more floors.

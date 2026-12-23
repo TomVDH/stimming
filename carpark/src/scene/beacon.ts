@@ -2,7 +2,7 @@
 // A mirror turns round the bulb and throws a tall, narrow beam.
 import { type BufferGeometry, Color, CylinderGeometry, DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderChunk, SphereGeometry, SpotLight, Vector3 } from 'three';
 import { reduced } from '../../../shared/stim.js';
-import { X0 } from './dims.ts';
+import { rowZ, X0 } from './dims.ts';
 import { DRUM_TOP } from './door.ts';
 import { painted, weld } from './steel.ts';
 import { camera, scene } from './world.ts';
@@ -11,7 +11,7 @@ import { camera, scene } from './world.ts';
 export const BEACON = { light: 13, turn: 2 };
 const AMBER = new Color(0xffa436);
 
-const X = X0 - 0.51, Z = 1.05, R = 0.14, BULB = DRUM_TOP + 0.17;
+const X = X0 - 0.51, Z = rowZ(0) + 1.05, R = 0.14, BULB = DRUM_TOP + 0.17;
 
 // One light carries the beam to every lit material as uniforms.
 // It stays in the scene at zero, so no shader compiles during a run.

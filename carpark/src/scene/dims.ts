@@ -1,12 +1,16 @@
 // The tower's sizes, in metres. No three.js here.
-import { B, F } from '../park.ts';
+import { B, F, R } from '../park.ts';
 
-// Bay length, floor height and depth.
+// Bay length, floor height and row depth.
 export const BAY = { L: 5.6, H: 2.4, D: 2.8 };
 /** The tower's left face; the exit door stands here. */
 export const X0 = -B * BAY.L / 2;
+// The rows stand this far apart; the middle columns lie between them.
+const APART = BAY.D + 0.1;
+/** The centre z of a row; row 0 is the front. */
+export const rowZ = (r: number) => ((R - 1) / 2 - r) * APART;
 /** The column height, and the front and back column lines. */
-export const tall = F * BAY.H + 0.3, zf = BAY.D / 2, zr = -BAY.D / 2;
+export const tall = F * BAY.H + 0.3, zf = rowZ(0) + BAY.D / 2, zr = -zf;
 // The pallet top stands this high over its floor line.
 export const DECK = 0.14;
 // The street lies level with a ground-floor pallet top.
