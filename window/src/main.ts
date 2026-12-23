@@ -9,6 +9,8 @@ import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
 import { bake, lookup, horizonEl, NU, NV } from '../../shared/skybake.js';
 import { bakeNoise } from '../../shared/cloudnoise.js';
 import { createWing3, type WingSky } from './wing3.js';
+import { createWetPane, wetFx, wetValues } from './wetpane.js';
+import { fxRows } from '../../shared/fxrows.js';
 import { createBolts, type BoltFlash } from './bolts3.js';
 import { bakeOde } from './ode.js';
 import { VAN, loadVan } from './van.js';
@@ -25,7 +27,7 @@ interface HourSpec {
 interface SkyState extends WingSky {
   h: HourSpec; b: BakedSky; sun: Vec3; sunR: number; up: number; sunL: number[];
   sunAz: Vec2; amb: number[]; glow: number[]; disc: number[]; squash: number;
-  tint: number[]; flareCol: number[]; cabin?: number[];
+  tint: number[]; flareCol: number[]; cabin?: number[]; wetK?: number;
 }
 interface Opts {
   hour: string; storm: number; cloud: number; towns: number; dim: number;
@@ -199,6 +201,9 @@ function buildSky(baked?: BakedSky) {
   // The low glow lights the cabin at twilight.
   // A high sun pours in through every window and lights it most.
   const inSun = Math.max(Math.sin(el), 0) / 1.5 * 0.005;
+  // The wet pane works near mid grey, so the sky's mean light sets its exposure.
+  const mean = [0.05, 0.2, 0.5].reduce((a, e) => a + lum([0, 1, 2, 3].reduce((c, k) => lookup(sky.b.L, HOR + e, k, HOR).map((v, i) => v / 12 + c[i]), [0, 0, 0])), 0);
+  sky.wetK = clamp(0.25 / Math.max(mean, 1e-4), 0.5, 10);
   sky.cabin = h.mood.map((v, i) => v + Math.min(glow[i], 6) * 0.0025 + sunL[i] * inSun);
 }
 const FOV = 64 * D2R;      // field of view across the short side
@@ -273,7 +278,7 @@ const giveUp = () => {
 renderer.debug.onShaderError = (g, prog) => { console.warn('window: shader link failed', g.getProgramInfoLog(prog)); giveUp(); };
 // A lost context stops the loop; the toy wakes again only if it still works.
 canvas.addEventListener('webglcontextlost', () => { try { cancelAnimationFrame(raf); raf = 0; } catch {} });
-canvas.addEventListener('webglcontextrestored', () => { if (film) filmMake(); wake(); }); // film-trial
+canvas.addEventListener('webglcontextrestored', () => { if (film) filmMake(); wetPane.reset(); wake(); }); // film-trial
 if (filmOn) filmMake(); // film-trial
 renderer.autoClear = false;
 renderer.setPixelRatio(1);
@@ -312,6 +317,7 @@ const quadGeo = new THREE.BufferGeometry();
 quadGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 quadGeo.setAttribute('aPos', new THREE.Float32BufferAttribute([-1, -1, 3, -1, -1, 3], 2));
 const quadCam = new THREE.Camera();
+const wetPane = createWetPane(renderer, WIN.skin, WIN.zOut);
 const passScene = (mat: THREE.Material) => { const sc = new THREE.Scene(), m = new THREE.Mesh(quadGeo, mat); m.frustumCulled = false; sc.add(m); return sc; };
 // A pass's u maps each uniform name to its material slot.
 const slots = (m: THREE.RawShaderMaterial): UniformSlots => new Proxy({} as UniformSlots, { get: (_, k) => ({ m, n: String(k).replace('[0]', '') }) });
@@ -1742,6 +1748,8 @@ function render() {
   renderer.render(PR.scene, quadCam);
   histFresh = false; frameN++;
   const lit = glow(next), env = envLight(lit);
+  // The storm brings rain to the window, up to heavy.
+  wetPane.update(lit.texture, { eye: basis.eye, F: basis.Fa, R: basis.Ra, U: basis.Ua, focal: basis.focal, W, H, dpr }, t, Math.max(opts.rain, smooth(0.2, 0.9, opts.storm)), sky.wetK!, reduce);
 
   // Pass 2: the cabin, the frame and the glass, to the screen.
   u = P2.u;
@@ -1753,8 +1761,8 @@ function render() {
   UG.uniform1f(u.uDimE, dim.edge); UG.uniform1f(u.uDimC, dim.core);
   UG.uniform1f(u.uFlash, flash);
   UG.uniform1i(u.uSteps, marchSteps());
-  // The storm brings rain to the window, up to heavy.
   UG.uniform1f(u.uRain, Math.max(opts.rain, smooth(0.2, 0.9, opts.storm)));
+  UG.tex(u.uWet, wetPane.wet); UG.tex(u.uDry, wetPane.dry); UG.uniform2f(u.uWetK, wetPane.level, sky.wetK!);
   UG.uniform1f(u.uStorm, opts.storm);
   // The wing light's lamp and axis in the cabin frame, with its level and the fog.
   const wa = norm(sub(WING_LIGHT.aim, WING_LIGHT.p));
@@ -2073,7 +2081,8 @@ const ui = initPage({
       { type: 'choice', id: 'flying', group: 'Sights', label: 'Flying', value: '', options: [{ value: 'rocket', label: 'Rocket' }, { value: 'jet', label: 'Jet' }], onPick: v => startEvent(v) },
     ],
     performance: [filmRow()], // film-trial
-    dev: [...(filmRows(() => film, 'window') as SettingRow[])], // film-trial
+    dev: [...(filmRows(() => film, 'window') as SettingRow[]), // film-trial
+      ...(fxRows(wetFx, wetValues, () => wake()) as SettingRow[])],
     quality: true,
     keys: [['drag', 'look around'], ['scroll', 'lean to the glass'], ['click', 'flash a storm'], ['arrows', 'fly the plane']],
     // Bar v3 lists every input in How to play: one instruction per row.

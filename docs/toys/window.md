@@ -25,6 +25,7 @@ A window seat on an airliner at cruise height, over a baked map of the Lower Mai
 - `window/src/van.ts` holds the track, the start, the airports and the map loader.
 - `window/van-coast.png` and `window/van-land.png` are the map (641 KB). `tools/vancouver/bake.py` bakes them and names the sources.
 - `outsideFS({ van: true })` builds the map code into the outside pass. The usual pass compiles none of it.
+- Rain on the pane is the shared Simulated wet pane, `shared/wetglass-sim.ts`. `window/src/wetpane.ts` feeds it the outside view in glass space. The cabin pass adds only the change that the drops make, so dry glass stays sharp. The air blows the drops aft. Without rain the pane does no work. Its rows are in `?dev`, group Simulated pane.
 - `?vy=<km>` moves the track north. `?peer=x,y,z` leans the head. Both are for screenshots.
 - The head lean, the track offset, the event and the time become Dev rows (decision `window.3` in `docs/plans/release-ready.md`). The URL flags keep working. The rows are not built yet.
 
@@ -42,7 +43,7 @@ Bar: v3, the Signal bar, over Bar v2 (`window/index.html`, `signal: true`). Writ
 | Choice | `Time`, stepper: Dawn, Morning, Noon, Afternoon, Golden hour, Dusk, Blue hour, Midnight |
 | Actions | `Dim` (D): five levels of glass, then clear; `Beacon` (W): the wing light. Its beam, drops and mist stay fixed to the wing when the view moves; `Cozy` (Q): the worst weather for 40 s, then the earlier storm comes back. Cozy never saves the storm. |
 | Slider | `Storm`, 0 to 1 |
-| Settings, Outside | `Clouds` (Clear, Broken, Overcast); `Rain` (Off, Light, Heavy); `Towns` (Few, Some, Many); `Aurora` |
+| Settings, Outside | `Clouds` (Clear, Broken, Overcast); `Rain` (Off, Light, Heavy; a storm also brings rain); `Towns` (Few, Some, Many); `Aurora` |
 | Settings, Cabin | `Seat` (Wing left, Wing right, Aft left, Aft right) |
 | Settings, Sights | `Falling` (Meteor, Fireball, Impact); `Flying` (Rocket, Jet). A pick starts the sight; it stores nothing. The rocket burns for 75 s; then its engine cuts off, a dim point coasts on, the bell thins away, and the trail fades over 150 s. |
 | Settings, Performance (Film trial) | `Look` (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the head's turn; stored as `stimming.window.look`); Quality. The toy has no Reset. |
