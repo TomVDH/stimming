@@ -5,6 +5,7 @@ import { aim, CAM, face, home } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { fill, key, LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
+import { LOOK } from '../scene/kit.ts';
 import { CUT } from '../scene/cut.ts';
 import { draw, tv, wake } from '../loop.ts';
 
@@ -35,6 +36,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { INK.body.value = v; draw(); } },
     { id: 'ink-rim', label: 'People: rim', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: INK.rim.value, persist: true, group: 'People',
       onInput: (v: number) => { INK.rim.value = v; draw(); } },
+    ...([['shine', 'Vehicles: mirror', 2], ['inside', 'Vehicles: light inside', 2], ['lamps', 'Vehicles: lamps', 6], ['glass', 'Vehicles: glass', 1]] as const).map(([k, label, max]) => (
+      { id: `look-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: LOOK[k].value, persist: true, group: 'Vehicles',
+        onInput: (v: number) => { LOOK[k].value = v; draw(); } })),
     camRow('az', 'Camera bearing', -180, 180, 1),
     camRow('el', 'Camera pitch', -5, 60, 0.5),
     camRow('dist', 'Camera distance', 30, 260, 1),

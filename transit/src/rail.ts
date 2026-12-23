@@ -3,12 +3,12 @@ import { AVENUE, DECK, FLOOR, LINE, SIDE, STATION, SUB } from './dims.ts';
 import type { Road } from './traffic.ts';
 
 export type Stock = 'tram' | 'train' | 'mono' | 'sub';
-/** Each kind: cars, a car's length, the coupling, top speed, pull-away and brakes, seconds at the platform and seconds away. */
-export const STOCK: Record<Stock, { cars: number; long: number; gap: number; top: number; pull: number; stand: number; away: number }> = {
-  tram: { cars: 5, long: 6, gap: 0.5, top: 10, pull: 1, stand: 16, away: 22 },
-  train: { cars: 3, long: 25, gap: 0.5, top: 15, pull: 0.7, stand: 32, away: 38 },
-  mono: { cars: 3, long: 14.2, gap: 0.5, top: 12, pull: 0.9, stand: 20, away: 14 },
-  sub: { cars: 3, long: 17.2, gap: 0.5, top: 14, pull: 1, stand: 20, away: 26 },
+/** Each kind: cars, a car's length, the coupling, top speed, pull-away and brakes, seconds at the platform and seconds away, and the doors from a car's middle. */
+export const STOCK: Record<Stock, { cars: number; long: number; gap: number; top: number; pull: number; stand: number; away: number; doors: number[] }> = {
+  tram: { cars: 5, long: 6, gap: 0.5, top: 10, pull: 1, stand: 16, away: 22, doors: [0] },
+  train: { cars: 3, long: 25, gap: 0.5, top: 15, pull: 0.7, stand: 32, away: 38, doors: [-7, 7] },
+  mono: { cars: 3, long: 14.2, gap: 0.5, top: 12, pull: 0.9, stand: 20, away: 14, doors: [-4, 4] },
+  sub: { cars: 3, long: 17.2, gap: 0.5, top: 14, pull: 1, stand: 20, away: 26, doors: [-6.45, -2.15, 2.15, 6.45] },
 };
 export const longOf = (k: Stock) => STOCK[k].cars * (STOCK[k].long + STOCK[k].gap) - STOCK[k].gap;
 
@@ -31,13 +31,16 @@ export const RUN = 100;
 const [K0, K1] = AVENUE.kerb;
 const gate = (t: Track) => t.kind !== 'tram' ? null : t.dx > 0 ? { at: K0 - 2, clear: K1 + 1 } : { at: -K1 - 2, clear: 1 - K0 };
 
-/** One vehicle. u is its front, from the track's point. wait counts down at the stop or in the dark. */
-export interface Train { track: Track; dir: 1 | -1; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean }
+/** The doors take this many seconds. They start to shut this long before the vehicle leaves. */
+export const DOOR = { time: 2.5, shut: 3 };
+
+/** One vehicle. u is its front, from the track's point. wait counts down at the stop or in the dark. door is 0 shut to 1 open. */
+export interface Train { track: Track; dir: 1 | -1; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean; door: number }
 
 export function makeRail(seed = 11) {
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const about = (s: number) => s * (0.7 + 0.6 * next());
-  const all = TRACKS.map((track): Train => ({ track, dir: 1, long: longOf(track.kind), u: -RUN, v: 0, wait: 0, state: 'away', across: false }));
+  const all = TRACKS.map((track): Train => ({ track, dir: 1, long: longOf(track.kind), u: -RUN, v: 0, wait: 0, state: 'away', across: false, door: 0 }));
   const halt = (a: Train) => a.dir * a.track.stop + a.long / 2;
   // The hub opens with half of the vehicles at their platforms.
   all.forEach((a, i) => {
@@ -45,9 +48,11 @@ export function makeRail(seed = 11) {
     a.state = here ? 'stand' : 'away';
     if (here) a.u = halt(a);
     a.wait = STOCK[a.track.kind][here ? 'stand' : 'away'] * next();
+    a.door = here && a.wait > DOOR.shut ? 1 : 0;
   });
   function move(a: Train, dt: number, road: Road | null) {
-    const k = STOCK[a.track.kind];
+    const k = STOCK[a.track.kind], open = a.state === 'stand' && a.wait > DOOR.shut;
+    a.door = Math.min(1, Math.max(0, a.door + (open ? dt : -dt) / DOOR.time));
     if (a.state === 'away' || a.state === 'stand') {
       a.wait -= dt;
       if (a.wait > 0) return;

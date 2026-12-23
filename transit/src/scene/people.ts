@@ -4,16 +4,17 @@ import { FIG_CARD_VS, FIG_GLSL, figureCards } from '../../../shared/figures.js';
 import { reduced } from '../../../shared/stim.js';
 import { makeCrowd } from '../crowd.ts';
 import { FADE, uDark, uReach } from './grey.ts';
-import { rail } from './rail.ts';
+import { rail, riders, SEATS } from './rail.ts';
 import { road } from './traffic.ts';
 import { scene } from './world.ts';
 
 const COUNT = 640;
 export const crowd = makeCrowd(COUNT, rail.all, road.all);
+// The last cards are for the people in the subway trains.
 
 const cards = figureCards({ InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry },
-  crowd.all.map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));
-const spot = cards.getAttribute('aPos'), form = cards.getAttribute('aVar'), stride = new InstancedBufferAttribute(new Float32Array(COUNT * 2), 2);
+  Array.from({ length: COUNT + SEATS }, (_, i) => crowd.all[i % COUNT]).map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));
+const spot = cards.getAttribute('aPos'), form = cards.getAttribute('aVar'), stride = new InstancedBufferAttribute(new Float32Array((COUNT + SEATS) * 2), 2);
 cards.setAttribute('aWalk', stride);
 
 /** The ink and its rim. The Dev sheet (?dev) edits them. */
@@ -87,6 +88,12 @@ export function placePeople(az: number) {
     form.setXYZW(n, p.build, pose, p.seed, p.dx * rx + p.dz * rz < 0 ? -1 : 1);
     stride.setXY(n++, p.ph, still ? 0 : p.gait);
   }
+  riders((k, x, y, z, dx, dz) => {
+    const p = crowd.all[k];
+    spot.setXYZW(n, x, y, z, p.size);
+    form.setXYZW(n, p.build, p.pose === 2 || p.pose === 4 ? 0 : p.pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
+    stride.setXY(n++, 0, 0);
+  });
   cards.instanceCount = n;
   uTime.value = crowd.t;
   spot.needsUpdate = form.needsUpdate = stride.needsUpdate = true;

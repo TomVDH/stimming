@@ -50,6 +50,9 @@ for (const [side, floor] of [[SIDE.A, FLOOR.subA], [SIDE.B, FLOOR.subB]]) {
       const o = n * SUB.track + g * GAUGE / 2;
       along(side, 'steel', -FAR, FAR, foot, top, o - 0.035, o + 0.035);
     }
+    // The third rail stands between the tracks, under its cover board.
+    along(side, 'steel', -FAR, FAR, foot + 0.1, top + 0.14, n * 0.66, n * 0.76);
+    along(side, 'pale', -FAR, FAR, top + 0.24, top + 0.28, n * 0.58, n * 0.8);
   }
   if (over) along(side, 'slab', X0 / cos, X1 / cos, foot - 0.97, foot, -SUB.edge, SUB.edge);
   // The tubes run on into the dark, on the line's own bearing.

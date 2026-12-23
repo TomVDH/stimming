@@ -133,7 +133,7 @@ Typical sizes for each kind of vehicle. No real operator, maker or livery.
 | Car, van | 4.4, 5.4 | 1.8, 2.0 | 1.45, 2.4 | No real maker's shape. `shared/cars.js` has the kinds that Robot car park uses |
 | Train, 3 or 4 cars | 76.0, 101.5 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail, pantograph |
 | Monorail, 3 cars | 43.5 | 2.95 | 5.1 | Sits over a beam 0.85 wide and 1.5 high; skirts reach 1.4 below the beam top |
-| Subway, 3 cars | 52.5 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side |
+| Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
 
 All in metres. The windows show a lit inside with seats, poles and people.
 Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s². Doors take 2.5 s.
@@ -184,7 +184,7 @@ Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom
 | `src/dims.ts` | Every size in this plan, once (pure) |
 | `src/rail.ts` | The timetable and each vehicle's run (pure, tested) |
 | `src/routes.ts`, `src/crowd.ts` | The floors and ways, and the people on them (pure, tested) |
-| `src/scene/` | One module for each level, each vehicle, the light, the haze |
+| `src/scene/` | One module for each level, each vehicle, the light, the haze. `kit.ts` holds the paint, glass, lamps and doors that all vehicles share |
 | `src/ui/bar.ts` | The bar, Settings and Dev rows, the camera's point of view first |
 
 Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and one entry in `toys.json`.

@@ -1,0 +1,151 @@
+// The vehicle kit: parts with a paint, a finish and lamps, as one body mesh and one glass mesh a model.
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshDepthMaterial, MeshStandardMaterial, Path, PMREMGenerator, RGBADepthPacking, Shape, ShapeGeometry, Vector3 } from 'three';
+import type { Matrix4 } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { renderer } from '../setup.ts';
+import { FADE, uDark, uReach } from './grey.ts';
+import { scene } from './world.ts';
+
+/** A paint. lit is its own light from the lamps inside. lamp: 1 always on, 2 white at the front, 3 red at the rear. */
+export interface Finish { color: Color; rough: number; metal: number; lit: number; lamp: number }
+export const finish = (hex: number, rough: number, metal = 0, lit = 0, lamp = 0): Finish => ({ color: new Color(hex), rough, metal, lit, lamp });
+
+/** The vehicles' look. The Dev sheet (?dev) edits it. */
+export const LOOK = { shine: { value: 0.45 }, inside: { value: 0.55 }, lamps: { value: 2.4 }, glass: { value: 0.4 } };
+// A plain room for metal, paint and glass to mirror.
+const pmrem = new PMREMGenerator(renderer);
+const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+
+let body: BufferGeometry[] = [], panes: BufferGeometry[] = [];
+const fill = (g: BufferGeometry, name: string, v: number[]) => {
+  const n = g.attributes.position.count, a = new Float32Array(n * v.length);
+  for (let i = 0; i < n; i++) a.set(v, i * v.length);
+  g.setAttribute(name, new Float32BufferAttribute(a, v.length));
+};
+/** Adds a part. slide is the way that a door leaf goes along x: -1, 0 or 1. */
+export function part(g: BufferGeometry, f: Finish, slide = 0) {
+  const p = g.index ? g.toNonIndexed() : g;
+  p.deleteAttribute('uv');
+  fill(p, 'color', f.color.toArray());
+  fill(p, 'aFin', [f.rough, f.metal, f.lit, f.lamp]);
+  fill(p, 'aSlide', [slide]);
+  body.push(p);
+}
+/** Adds a pane of glass. */
+export function pane(g: BufferGeometry, slide = 0) {
+  const p = g.index ? g.toNonIndexed() : g;
+  p.deleteAttribute('uv');
+  fill(p, 'aSlide', [slide]);
+  panes.push(p);
+}
+/** A box from one corner to the other. */
+export const box = (f: Finish, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, slide = 0) =>
+  part(new BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), f, slide);
+
+/** An outline with round corners, from one corner to the other. */
+export function round<T extends Path>(p: T, x0: number, x1: number, y0: number, y1: number, r: number): T {
+  p.moveTo(x0 + r, y0);
+  p.lineTo(x1 - r, y0).absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0, false);
+  p.lineTo(x1, y1 - r).absarc(x1 - r, y1 - r, r, 0, Math.PI / 2, false);
+  p.lineTo(x0 + r, y1).absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, false);
+  p.lineTo(x0, y0 + r).absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false);
+  return p;
+}
+/** A flat outline in x and y, pushed from z to z + d. */
+export const push = (s: Shape, z: number, d: number) => new ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, z);
+/** A pane in the plane at z. It faces +z, or -z for a negative z. */
+export function flat(s: Shape, z: number) {
+  const g = new ShapeGeometry(s, 5);
+  if (z < 0) turnOver(g);
+  return g.translate(0, 0, z);
+}
+/** Turns each face the other way. */
+export function turnOver(g: BufferGeometry) {
+  const i = g.index!, a = i.array;
+  for (let k = 0; k < i.count; k += 3) { const t = a[k]; a[k] = a[k + 1]; a[k + 1] = t; }
+  g.computeVertexNormals();
+  return g;
+}
+/** A smooth skin over a grid of points. out points away from it at its middle. */
+export function skin(rows: number, cols: number, at: (r: number, c: number) => [number, number, number], out: Vector3): BufferGeometry {
+  const g = new BufferGeometry(), pos: number[] = [], index: number[] = [];
+  for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) pos.push(...at(r, c));
+  const w = cols + 1;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) index.push(r * w + c, r * w + c + 1, (r + 1) * w + c, r * w + c + 1, (r + 1) * w + c + 1, (r + 1) * w + c);
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  const n = g.attributes.normal as BufferAttribute, sum = new Vector3(), v = new Vector3();
+  for (let i = 0; i < n.count; i++) sum.add(v.fromBufferAttribute(n, i));
+  return sum.dot(out) < 0 ? turnOver(g) : g;
+}
+/** A patch with round corners on a curved face. on maps a flat point to the face. */
+export function patch(x0: number, x1: number, y0: number, y1: number, r: number, on: (a: number, y: number) => [number, number, number], out: Vector3) {
+  const line = round(new Path(), x0, x1, y0, y1, r).getSpacedPoints(48), RINGS = 4, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  return skin(RINGS, line.length - 1, (k, i) => on(mx + (line[i].x - mx) * k / RINGS, my + (line[i].y - my) * k / RINGS), out);
+}
+
+// aState holds the doors at +z and at -z, 0 shut to 1 open, then 1 for the car that leads.
+// A leaf comes out first, then it goes along the side.
+const MOVE = `#include <begin_vertex>
+float open = position.z > 0.0 ? aState.x : aState.y;
+if (aSlide != 0.0) {
+  transformed.z += sign(position.z) * 0.05 * smoothstep(0.0, 0.25, open);
+  transformed.x += aSlide * 0.66 * smoothstep(0.2, 1.0, open);
+}`;
+const PLACE = '#include <project_vertex>\nvP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;';
+const HEAD = 'attribute float aSlide;\nattribute vec3 aState;\nvarying vec3 vP;\n';
+function dress(m: MeshStandardMaterial, glass: boolean) {
+  m.envMap = room;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uDark, uReach, uShine: LOOK.shine, uInside: LOOK.inside, uLamps: LOOK.lamps, uGlass: LOOK.glass });
+    s.vertexShader = HEAD + (glass ? '' : 'attribute vec4 aFin;\nvarying vec4 vFin;\n') + s.vertexShader
+      .replace('#include <begin_vertex>', MOVE + (glass ? '' : '\nvFin = aFin;\nvFin.w = aFin.w > 2.5 ? 1.0 - aState.z : aFin.w > 1.5 ? aState.z : aFin.w;'))
+      .replace('#include <project_vertex>', PLACE);
+    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\nuniform float uShine, uInside, uLamps, uGlass;\n${glass ? '' : 'varying vec4 vFin;\n'}` + s.fragmentShader
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE}  if (gone > 0.995) discard;`)
+      .replace('#include <roughnessmap_fragment>', glass ? '#include <roughnessmap_fragment>\ndiffuseColor.a = uGlass;' : 'float roughnessFactor = vFin.x;')
+      .replace('#include <metalnessmap_fragment>', glass ? '#include <metalnessmap_fragment>' : 'float metalnessFactor = vFin.y;')
+      .replace('#include <emissivemap_fragment>', glass ? '' : 'totalEmissiveRadiance += diffuseColor.rgb * (vFin.z * uInside + vFin.w * uLamps);')
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance *= uShine;\niblIrradiance *= uShine * 0.6;')
+      .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);${glass ? '\ngl_FragColor.a *= 1.0 - gone;' : ''}`);
+  };
+  m.customProgramCacheKey = () => glass ? 'kit glass' : 'kit body';
+  return m;
+}
+const paint = dress(new MeshStandardMaterial({ vertexColors: true }), false);
+const glazing = dress(new MeshStandardMaterial({ color: 0x0c1113, roughness: 0.08, transparent: true, depthWrite: false }), true);
+// What the front cut hides casts no shadow into the block.
+const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
+depth.onBeforeCompile = s => {
+  s.uniforms.uReach = uReach;
+  s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', MOVE).replace('#include <project_vertex>', PLACE);
+  s.fragmentShader = 'varying vec3 vP;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vP.z > uReach.w) discard;');
+};
+
+export interface Model { set: (i: number, m: Matrix4, near: number, far: number, leads: boolean) => void; done: () => void }
+/** Makes count copies of the parts that build() adds. */
+export function model(count: number, build: () => void): Model {
+  body = [];
+  panes = [];
+  build();
+  const state = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
+  const [solid, glass] = ([[body, paint], [panes, glazing]] as const).map(([list, mat]) => {
+    const g = mergeGeometries(list);
+    g.setAttribute('aState', state);
+    const m = new InstancedMesh(g, mat, count);
+    // The copies spread over the whole line, so one sphere never fits them.
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  });
+  solid.castShadow = solid.receiveShadow = true;
+  solid.customDepthMaterial = depth;
+  glass.instanceMatrix = solid.instanceMatrix;
+  return {
+    set(i, m, near, far, leads) { solid.setMatrixAt(i, m); state.setXYZ(i, near, far, leads ? 1 : 0); },
+    done() { solid.instanceMatrix.needsUpdate = state.needsUpdate = true; },
+  };
+}

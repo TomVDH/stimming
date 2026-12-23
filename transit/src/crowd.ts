@@ -1,6 +1,6 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
 import { DECK, STATION, STRIP, SUB } from './dims.ts';
-import { STOCK } from './rail.ts';
+import { DOOR, STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
 import { clear, floorOf, free, route } from './routes.ts';
 import type { FloorId, Point, Spot } from './routes.ts';
@@ -39,11 +39,11 @@ function railStop(a: Train, i: number): Stop {
   const c = Math.abs(t.dx), s = t.dz * Math.sign(t.dx), nx = -s * p.n, nz = c * p.n;
   const off = t.kind === 'sub' ? SUB.edge - SUB.track : Math.abs(p.edge - t.z);
   const doors: [number, number][] = [];
-  for (let car = 0; car < k.cars; car++) for (const q of k.long > 10 ? [0.22, 0.78] : [0.5]) {
-    const u = t.stop - a.long / 2 + car * (k.long + k.gap) + q * k.long;
+  for (let car = 0; car < k.cars; car++) for (const q of k.doors) {
+    const u = t.stop - a.long / 2 + car * (k.long + k.gap) + k.long / 2 + q;
     doors.push([t.x + t.dx * u - nx * off, t.z + t.dz * u - nz * off]);
   }
-  return { floor: p.floor, doors, nx, nz, load, weight, stands: () => a.state === 'stand' ? a.wait : 0 };
+  return { floor: p.floor, doors, nx, nz, load, weight, stands: () => a.door > 0.7 ? a.wait : 0 };
 }
 const busStop = (all: Vehicle[], path: 'eastKerb' | 'westKerb', floor: FloorId, xs: number[], z: number, nz: number): Stop =>
   ({ floor, doors: xs.map(x => [x, z]), nx: 0, nz, load: 7, weight: 2, stands: () => Math.max(0, ...all.filter(v => v.path === path && !v.out).map(v => v.wait)) });
@@ -138,7 +138,7 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
       const o = doors[i], still = s.stands(), open = still > 0;
       if (open && !o.open) { o.left = Math.round(s.load * (0.6 + 0.8 * next())); o.wait = 1; }
       o.open = open;
-      if (!open || still < 3) { o.left = 0; return; }
+      if (!open || still < DOOR.shut + 1.5) { o.left = 0; return; }
       o.wait -= dt;
       if (o.left > 0 && o.wait <= 0) { o.left--; o.wait = 0.25 + next() * 0.7; leave(s); }
     });
@@ -151,8 +151,10 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
         const left = p.goal!.stands();
         // People let the others get off first. Late ones wait for the next.
         if (left <= 0) p.delay = 3 + next() * 4;
-        else if ((p.delay -= dt) <= 0 && left > 4.5) {
+        else if ((p.delay -= dt) <= 0) {
           const s = p.goal!, y = p.y, to = s.doors.reduce((m, q) => Math.hypot(q[0] - p.x, q[1] - p.z) < Math.hypot(m[0] - p.x, m[1] - p.z) ? q : m);
+          // Nobody runs for a door that shuts.
+          if (left < DOOR.shut + (Math.hypot(to[0] - p.x, to[1] - p.z) + 1.2) / p.pace) continue;
           const at = (x: number, z: number): Point => ({ x, y, z, floor: s.floor, ride: 0 });
           Object.assign(p, { state: 'board', next: 1, gone: 0, ox: 0, oz: 0, way: [at(p.x, p.z), at(to[0] - s.nx * 0.3, to[1] - s.nz * 0.3), at(to[0] + s.nx * 1.2, to[1] + s.nz * 1.2)] });
         }

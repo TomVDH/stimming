@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
-Plan: [transit.md](../plans/transit.md). Step 3 of 15: the whole block in grey, at true size. The road traffic, trams, trains, monorail and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 4 of 15: the whole block in grey, at true size. The subway trains have their real model: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains, monorail and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
 
 ## Rules
 
@@ -40,6 +40,7 @@ Tom, 2026-12-23, on extra floors: "None, move traffic".
 Tom, 2026-12-23: "Lets get a big car intersection somehwere -- maybe three lanes etc -- this kind of looks a bit like richmng brighouse".
 Tom, 2026-12-23: "Move the trains".
 Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys".
+Tom, 2026-12-23: "Real subway train".
 
 ## Controls
 
@@ -53,7 +54,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, left and right arrows, Home |
 | Settings | Quality and Reset (the front again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Camera: bearing, pitch, distance, look-at point, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch, distance, look-at point, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -104,18 +105,20 @@ Local copies of shared code: none.
 | `src/input.ts` | 57 | Drag and keys |
 | `src/dims.ts` | 112 | Every size (pure) |
 | `src/traffic.ts` | 201 | Road traffic: lanes, lights and followers (pure) |
-| `src/rail.ts` | 76 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/rail.ts` | 81 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/routes.ts` | 186 | Floors, what stands on them, and the quickest way over all floors (pure) |
-| `src/crowd.ts` | 178 | The people: come in, wait, board, get off (pure) |
-| `src/scene/people.ts` | 93 | The silhouettes: cards, ink, shadow |
+| `src/crowd.ts` | 180 | The people: come in, wait, board, get off (pure) |
+| `src/scene/people.ts` | 100 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 173 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 204 | The block, level by level |
+| `src/scene/build.ts` | 207 | The block, level by level |
 | `src/scene/traffic.ts` | 58 | The grey road vehicles: size, place, moving copies |
-| `src/scene/rail.ts` | 43 | The grey trams, trains, monorail and subway: size, place, moving copies |
+| `src/scene/rail.ts` | 71 | The trams, trains, monorail and subway: place, moving copies, the people who ride the subway |
+| `src/scene/kit.ts` | 151 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `src/scene/subway.ts` | 164 | The subway car: cab, middle car, inside, bogies |
 | `src/scene/signals.ts` | 62 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 50 | Bar spec |
+| `src/ui/bar.ts` | 54 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -124,6 +127,7 @@ Local copies of shared code: none.
 |---|---|---|---|
 | Shadow | 4096 x 2048 | Depth | Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
 | Scene | Screen | `MeshStandardMaterial`, patched | Seven meshes: the solid block, four walls, two tubes. One instanced mesh for each kind and paint of road vehicle, and one for the lamps |
+| Scene, vehicles | Screen | `MeshStandardMaterial`, patched in `kit.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
 The patch does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. A tube drops the half that faces the camera.
 
@@ -134,6 +138,7 @@ The patch does three things. All parts fade to the background past the block. A 
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
 | `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 59 to 82 m; front 20.6 to 55 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
+| `uShine`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass | 0.45, 0.55, 2.4, 0.4 |
 
 ## Sound
 
@@ -148,7 +153,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. The people add about 1.5 ms to a frame of 6 ms (drawn and read back, busy Mac) |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included, and 7.5 ms for a frame that is drawn and read back on a busy Mac |
 
 ## State and storage
 

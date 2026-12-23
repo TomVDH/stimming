@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeRail, STOCK, RUN } from '../transit/src/rail.ts';
-import { AVENUE } from '../transit/src/dims.ts';
+import { DOOR, longOf, makeRail, STOCK, RUN } from '../transit/src/rail.ts';
+import { AVENUE, SUB } from '../transit/src/dims.ts';
 import { lamp, makeTraffic, pose } from '../transit/src/traffic.ts';
 
 const DT = 1 / 30, [K0, K1] = AVENUE.kerb;
@@ -45,4 +45,27 @@ test('ten minutes: a tram starts to cross on green only and touches no road vehi
     }
   }
   assert.ok(crossings >= 8, `${crossings}`);
+});
+
+test('five minutes: doors open at the platform only, take their time and are shut before the vehicle moves', () => {
+  const R = makeRail(), opened = R.all.map(() => 0);
+  for (let i = 0; i < 300 / DT; i++) {
+    const was = R.all.map(a => ({ ...a }));
+    R.step(DT);
+    R.all.forEach((a, k) => {
+      const b = was[k], name = `track ${k} ${a.state}`;
+      assert.ok(Math.abs(a.door - b.door) <= DT / DOOR.time + 1e-9, name);
+      if (a.v > 0 || a.state !== 'stand') assert.ok(a.door < 1e-9, `${name} moves with door ${a.door}`);
+      if (a.door === 1 && b.door < 1) opened[k]++;
+    });
+  }
+  opened.forEach((n, k) => assert.ok(n >= 2, `track ${k} opened ${n} times`));
+});
+
+test('the subway train fits its platform, and its doors fit the car', () => {
+  assert.ok(longOf('sub') < SUB.half * 2);
+  const { doors, long } = STOCK.sub;
+  assert.equal(doors.length, 4);
+  // A leaf is 0.65 m wide and slides 0.66 m, so each door needs 1.31 m on each side.
+  doors.forEach((x, i) => assert.ok(Math.abs(x) + 1.31 < long / 2 && (!i || x - doors[i - 1] > 2.62), `${x}`));
 });

@@ -20,7 +20,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
 | `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
 | `scene/traffic.ts` | The grey road vehicles: size, place, moving copies |
-| `scene/rail.ts` | The grey trams, trains, monorail and subway: size, place, moving copies |
+| `scene/rail.ts` | The trams, trains, monorail and subway: place, moving copies, subway riders |
+| `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `scene/subway.ts` | The subway car |
 | `scene/signals.ts` | Traffic lights on masts over the lanes, and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |
