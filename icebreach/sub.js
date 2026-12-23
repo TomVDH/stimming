@@ -6,7 +6,18 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Measures of the loaded hull, in metres in the sub frame. */
-export const SUB = { R: 6.75, crown: 6.75, roof: 11, sailX: 0, sailW: 2, sailTop: 11, mastTop: 13 };
+// The aerial tips skew a vertex average aft of the bridge.
+export const SUB = { R: 6.75, crown: 6.75, roof: 10.67, sailX: 6.6, sailTop: 11.38 };
+
+// Akula stations, aft to forward. Each recess follows the roof slope.
+const stations = [
+  { x: -2.84, recess: 8.75 },
+  { x: -0.88, recess: 9.4 },
+  { x: 0.37, recess: 9.76 },
+  { x: 1.87, recess: 10.32, stroke: 5.8 },
+  { x: 3.59, recess: 11.32 },
+  { x: 11.44, recess: 10.63 },
+];
 
 // The top heightfield: the highest hull point over each x, z cell.
 const HX0 = -70, HX1 = 50, HZ = 9, HC = 0.25;
@@ -14,7 +25,7 @@ const HNX = Math.round((HX1 - HX0) / HC), HNZ = Math.round((2 * HZ) / HC);
 const top = new Float32Array(HNX * HNZ).fill(-99);
 
 function bake(root) {
-  const pos = [], mast = [];
+  const pos = [], poles = stations.map(() => []);
   root.updateMatrixWorld(true);
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -25,7 +36,9 @@ function bake(root) {
       const tri = a.slice(i, i + 9);
       // Masts reach over the sail roof; they retract on their own.
       const hy = Math.max(tri[1], tri[4], tri[7]), cx = (tri[0] + tri[3] + tri[6]) / 3;
-      (hy > SUB.roof + 0.3 && Math.abs(cx - SUB.sailX) < 30 ? mast : pos).push(...tri);
+      const mast = hy > SUB.sailTop + 0.1
+        ? stations.findIndex(p => Math.abs(cx - p.x) < 0.6) : -1;
+      (mast < 0 ? pos : poles[mast]).push(...tri);
     }
     g.dispose();
   });
@@ -35,7 +48,13 @@ function bake(root) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
     return toCreasedNormals(g, Math.PI / 4.5);
   };
-  return { hull: geo(pos), masts: geo(mast) };
+  const masts = poles.map((arr, i) => {
+    const geometry = geo(arr);
+    geometry.computeBoundingBox();
+    const depth = geometry.boundingBox.max.y - stations[i].recess;
+    return { geometry, depth, stroke: stations[i].stroke ?? depth };
+  });
+  return { hull: geo(pos), masts };
 }
 
 // Rasterises each triangle's points into the top heightfield.
@@ -74,28 +93,17 @@ export async function loadSub(url) {
   root.position.set(-cc.x * k, -cc.y * k, -cc.z * k);
   root.updateMatrixWorld(true);
   SUB.R = ((cb.max.z - cb.min.z) / 2 / 0.85) * k;
-  // The sail: hull points that stand well above the hull, near the middle.
-  const v = new THREE.Vector3(), sail = [];
+  const v = new THREE.Vector3();
   let crown = 0;
   root.traverse(o => {
     if (!o.isMesh) return;
     const a = o.geometry.attributes.position;
     for (let i = 0; i < a.count; i++) {
       v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
-      if (v.y > SUB.R * 1.2 && Math.abs(v.x) < 40) sail.push(v.clone());
       if (Math.abs(v.z) < 1 && v.y < SUB.R * 1.15) crown = Math.max(crown, v.y);
     }
   });
-  sail.sort((a, b) => a.y - b.y);
   SUB.crown = crown || SUB.R;
-  SUB.sailX = sail.reduce((s, p) => s + p.x, 0) / sail.length;
-  // The roof: the first gap in the sail's heights; only masts stand above it.
-  const sy = sail.map(p => p.y);
-  const gap = sy.findIndex((y, i) => i + 1 < sy.length && y > SUB.R * 1.5 && sy[i + 1] - y > 0.6);
-  SUB.roof = (gap >= 0 ? sy[gap] : sy[Math.floor(sy.length * 0.8)]) + 0.1;
-  SUB.sailTop = SUB.roof;
-  SUB.mastTop = sy[sy.length - 1];
-  SUB.sailW = Math.max(...sail.filter(p => p.y < SUB.roof - 1).map(p => Math.abs(p.z)));
   const g = bake(root);
   fillTop(g.hull);
   root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });

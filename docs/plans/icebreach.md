@@ -1,6 +1,6 @@
 # Ice breach (`icebreach`) plan
 
-Status: active, MVP in the Lab (2026-11-23) · Bean: `stimming-ri97`
+Status: active, main shelf alpha · Breach: `stimming-ri97` · Crew: `stimming-gbqd`
 
 ## Context
 
@@ -33,7 +33,7 @@ The scene: a flat floe on the Arctic Ocean at polar night. A low moon behind the
 | Stage | What it adds |
 |---|---|
 | 1. MVP | Hold to surface: the ice bulges, groans and cracks in a star, then breaks. Slabs tilt and slide off the hull. A snow plume rises. Black water floods the floe. Release (before the breach) or tap (after it) to dive. The sea calms and refreezes. Sound. Slider: Ice (thickness). |
-| 2. Crew | The hatch opens on the sail top; two figures climb out with a lamp. Masts rise one by one. |
+| 2. Crew | Built. Six masts rise separately. Two lookouts climb out with a lamp and binoculars. Drag aims the lamp. Dive recalls the crew first. |
 | 3. Weather | Drifting snow over the floe, a wind choice, a halo round the moon. |
 | 4. Under | A second shot under the ice: the dark hull rises toward the lit cracks. |
 | 5. Pack | The floe drifts; a pressure ridge grinds in the distance. |
