@@ -184,6 +184,7 @@ class DiveGPU {
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
+        if (f.brief.ship) this.host.ship().draw(t.scene, f.brief);
         this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0, 0, 0]);
         // The first shot also builds the photographs' pass, so their cut does not stall.
         if (!this.primed && f.scope) this.host.develop({ kind: 0, shift: 0, glow: 0, words: f.brief.look.words, year: -1 }, ink);

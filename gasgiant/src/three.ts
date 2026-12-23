@@ -3,6 +3,7 @@ import { createWetGlassSim } from '../../shared/wetglass-sim.js';
 import { makeWetGlassTSL } from '../../shared/wetglass-tsl.js';
 import { makeToyFilm } from '../../shared/film-tsl.js';
 import { makeTitle } from './brief-tsl.js';
+import { makeShip } from './ship-tsl.js';
 import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
 import { YEARS, type BriefPhoto } from './brief.js';
@@ -205,7 +206,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
   }
   // The briefing's light pass builds at its first use.
   let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined, photos: ReturnType<typeof makePhoto> | undefined;
-  let lines: ReturnType<typeof makeWords> | undefined;
+  let lines: ReturnType<typeof makeWords> | undefined, ship: ReturnType<typeof makeShip> | undefined;
   const words = () => lines ??= makeWords(GPU, YEARS);
   const develop = (photo: BriefPhoto, ink: number) => (photos ??= makePhoto(T, GPU, renderer, words())).draw(scope!.plate, photo, ink);
   // True: the letters lie over the picture on show.
@@ -223,6 +224,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
   }
   return {
     device: backend.device, target, draw, pane, wet, shaders, film, print,
+    ship: () => ship ??= makeShip(T, GPU, renderer),
     title: () => title ??= makeTitle(T, GPU, renderer, words()),
     /** Builds the photographs' pass before their first cut. */
     develop,
@@ -283,6 +285,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     },
     dispose() {
       film.dispose();
+      ship?.dispose();
       title?.dispose();
       lines?.dispose();
       for (const { quad } of passes.values()) quad.material.dispose();

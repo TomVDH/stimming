@@ -104,10 +104,14 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] Every shot on film stock with grain that shows at 30 fps.
 - [x] The star's pulse steps with the grain in the old photographs: "too smooth".
 - [x] The opening synth: "slower -- lower -- bellower". The ping on 2063 is out.
-- [ ] Tom judges the new opening sound by ear.
+- [x] Tom on the new sound: "take off all synths -- just have the creepy echo". All synths are out.
 - [x] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
 - [ ] Tom judges the new slide show live.
-- [ ] The ship on the first shot. Tom, 2026-12-23: "a long lens on the tiny planet -- with our ship crossing in frotn of it -- with a slight RDM zoomout on the ship". Read as: Ronald D. Moore, the quick documentary zoom of Battlestar Galactica. To confirm.
+- [x] The ship on the first shot. Tom, 2026-12-23: "a long lens on the tiny planet -- with our ship crossing in frotn of it -- with a slight RDM zoomout on the ship". Read as: Ronald D. Moore, the quick documentary zoom of Battlestar Galactica. To confirm. Built in code after his GLB.
+- [x] Tom on the ship, 2026-12-23: "planet needs to be even smaller -- the ship angle is okay but slightyl weird -- lets propsose 4 block out cuts for this type of cut here". The planet is smaller.
+- [ ] He picks one of four blocked-out ship cuts.
+- [ ] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
+- [ ] The reason for the ship, 2026-12-23: "maybe the storm has been sending out binary sigals -- predicitng, somehwow knowing of our deicisons, our markets, our whims our fallacies etc -- i am trying to fidn cosmic horror here". Propose first.
 
 ### Text model, second version, 2026-12-23
 

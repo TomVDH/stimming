@@ -185,7 +185,7 @@ const TUNE_DEF = {
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
   // The briefing's last fade, and its sun's flare.
   briefFade: 1, briefShake: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4, words: 1,
-  echoLevel: 1, synthLevel: 1,
+  echoLevel: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -259,7 +259,6 @@ const DEV = [
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
   slider('Briefing', 'words', 'Text light', 0, 3, 0.05),
   slider('Briefing', 'echoLevel', 'Creepy echo', 0, 3, 0.05),
-  slider('Briefing', 'synthLevel', 'Synths', 0, 3, 0.05),
   ...scope.rows,
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -1048,7 +1047,7 @@ function step(dt: number, elapsed = dt) {
     undefined, S.alt, orbit);
   // The track outlasts the briefing. It fades as the pod starts down.
   const above = S.approach < 1 || S.alt >= ALT_TOP;
-  snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait, +TUNE.echoLevel, +TUNE.synthLevel);
+  snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait, +TUNE.echoLevel);
   return brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
     || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;

@@ -17,6 +17,8 @@ export interface BriefLook {
   // How far the picture darkens round the letters.
   shade: number;
 }
+/** The ship: its middle in half frames, its length in half widths, its angles and its rings' turn in radians. */
+export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number }
 /** An old photograph of the star: which one, the star's shift in 372nds of the frame's height, and its extra light. */
 export interface BriefPhoto { kind: 0 | 1 | 2; shift: number; glow: number; words: Said; year: number }
 /** The text for one frame: its place in WORDS, its light, how far the typing is, and how long a letter fades in.
@@ -52,6 +54,11 @@ interface Cut {
   slides?: [number, number][];
   // The year in the picture's corner, and the last slide's.
   year?: number; until?: number;
+  // The ship crosses the mark: its length in half widths, and its middle from the mark, at the cut and at the end.
+  // Its turn: about its own axis, then toward or away from the lens, then across the picture. The lens stands `far` metres off.
+  ship?: { size: number; from: [number, number]; to: [number, number]; turn: [number, number, number]; far: number };
+  // A quick zoom out by hand: when it starts, and how much nearer the lens is before it.
+  snap?: [number, number];
   // A hand holds the camera: how far the frame moves, against the first shot.
   shake?: number;
   // The size of the storms in the cloud bands. Without it, none show.
@@ -61,9 +68,10 @@ interface Cut {
 }
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
-  // The planet, very far off and going away.
-  { id: 'far', on: 'planet', secs: 10, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
-    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.052 }, to: { zoom: 0.036 } },
+  // A long lens on the planet, very far off. The ship crosses it on the way home.
+  { id: 'far', on: 'planet', secs: 10, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [4.2, 1.5],
+    ship: { size: 1.5, from: [0.8, -0.02], to: [0.04, -0.02], turn: [0.35, Math.PI - 0.62, -0.1], far: 26000 },
+    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.026 }, to: { zoom: 0.021 } },
   // The star on old photographs. The planet pulls it to one side and back.
   { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -166,6 +174,12 @@ function sunSeen(s: Eye, tan: number, asp: number): BriefLook['sun'] {
 const wave = (t: number, hz: number, seed: number) => Math.sin(6.283 * hz * t + seed);
 const sway = (t: number, seed: number) => 0.009 * wave(t, 0.23, seed) + 0.005 * wave(t, 0.61, 2.3 * seed) + 0.0016 * wave(t, 2.9, 3.7 * seed) + 0.0009 * wave(t, 5.3, 5.1 * seed);
 
+// The quick zoom: out in half a second, a little too far, then back.
+const pull = (t: number, near: number) => {
+  const ease = (a: number, b: number) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+  return near ** (1 - 1.13 * ease(0, 0.5) + 0.13 * ease(0.62, 1.15));
+};
+
 // The signal: the star brightens and fades once in each photograph, over about 3 s.
 const signal = (at: number, secs: number) => Math.exp(-(((at - 0.55 * secs) / 0.75) ** 2));
 
@@ -193,10 +207,21 @@ export function makeBrief(still: () => boolean) {
       eye.y += k * sway(at, 4.1);
       eye.lit += k * (0.35 * wave(at, 0.19, 2) + 0.12 * wave(at, 0.73, 5));
     }
+    const near = c.snap && !hold ? pull(at - c.snap[0], c.snap[1]) : 1;
+    eye.zoom *= near;
+    if (c.snap && !hold) {
+      // The hand slips as it turns the lens.
+      const slip = brief.shake * Math.exp(-(((at - c.snap[0] - 0.3) / 0.22) ** 2));
+      eye.x += 0.018 * slip;
+      eye.y -= 0.026 * slip;
+    }
+    const off = c.ship && c.ship.from.map((v, n) => (v + (c.ship!.to[n] - v) * k) * near);
+    const ship: BriefShip | null = off ? { x: eye.x + off[0] * Math.min(1, 1.6 / asp), y: eye.y + off[1] * Math.min(asp, 1.6), size: c.ship!.size * near,
+      turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : 0.18 * at } : null;
     const words = said(i, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
     const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
-    return { look, sun, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
+    return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
       // Each slide is a cut of its own.
       cut: i + n / 100,
       photo: c.photo && { ...c.photo, words, year, glow: hold ? 0 : signal(at, c.secs) } };
