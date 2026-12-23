@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:45:38Z
-updated_at: 2026-12-23T00:52:42Z
+updated_at: 2026-12-23T00:56:50Z
 parent: stimming-sayr
 ---
 
@@ -21,3 +21,6 @@ Tom, 2026-12-22: 'film mode on by defaut -- allow us to scoop snow wherever -- d
 
 - [x] Sound (Tom, 2026-12-22: 'DOORBELL NEEDS TO BE VERY FAINT AND QUIET -- JAZZ MIX LAST LONGEr -- WIND SOTFER OSUND LESS INTERRUPTED'): chime gain 0.01, café stretches 34 to 50 s, wind softer and crossfaded
 - [ ] Tom judges the sound
+
+- [x] The wind carries the café (Tom, 2026-12-22): its level, tone and place follow the gusts
+- [ ] Tom judges the carried café

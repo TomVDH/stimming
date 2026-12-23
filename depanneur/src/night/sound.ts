@@ -52,6 +52,14 @@ export function streetSound(stage: HTMLElement) {
     bass.frequency.value = 240;
     bass.gain.value = 6.5;
     lowCut.connect(tone).connect(bass).connect(wind).connect(out);
+    // The wind carries the café: a gust brings it nearer and clearer, a lull takes it away.
+    const carry = ac.createGain(), air = ac.createBiquadFilter(), drift = ac.createStereoPanner();
+    air.type = 'lowpass';
+    air.Q.value = -2;
+    air.frequency.value = 1100;
+    carry.gain.value = .55;
+    drift.pan.value = -.32;
+    air.connect(drift).connect(carry).connect(out);
 
     function load(name: Clip, play: (buffer: AudioBuffer) => void) {
       let buffer = bank.get(name);
@@ -88,6 +96,10 @@ export function streetSound(stage: HTMLElement) {
       const gust = Math.min(1, speed / 11) ** .65;
       wind.gain.setTargetAtTime(.03 + .12 * gust, now, .6);
       tone.frequency.setTargetAtTime(560 + 1700 * gust, now, .45);
+      carry.gain.setTargetAtTime(.55 + .75 * gust, now, 1.4);
+      air.frequency.setTargetAtTime(1100 + 3400 * gust, now, 1.8);
+      // The sound wanders across the street as the air moves.
+      drift.pan.setTargetAtTime(-.32 + .2 * Math.sin(now * .13) + .12 * gust, now, 2.5);
     }
     load('wind', buffer => {
       // The next swell rises while this one fades: the wind never stops.
@@ -114,9 +126,8 @@ export function streetSound(stage: HTMLElement) {
       function music(delay: number) {
         const start = ac.currentTime + delay, duration = between(34, 50);
         const clip = source(buffer, () => music(between(52, 94)));
-        const level = ac.createGain(), pan = ac.createStereoPanner();
-        pan.pan.value = -.32;
-        clip.connect(pan).connect(level).connect(out);
+        const level = ac.createGain();
+        clip.connect(level).connect(air);
         const peak = between(.059, .09);
         level.gain.setValueAtTime(0, start).linearRampToValueAtTime(peak, start + 4)
           .setValueAtTime(peak, start + duration - 5).linearRampToValueAtTime(0, start + duration);
@@ -168,6 +179,7 @@ export function streetSound(stage: HTMLElement) {
         clearTimeout(next);
         for (const node of voices) node.stop();
         wind.disconnect();
+        carry.disconnect();
       },
     };
   }
