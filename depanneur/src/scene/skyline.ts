@@ -5,7 +5,7 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping }
 import { CROSS, MAST, RIDGE, TOWERS } from './skyline-data.ts';
 
 /** What the sheet covers, in degrees: 0 looks down the side street, under 0 is left of it. */
-export const SHEET = { left: -52, right: 48, foot: -1, top: 11 };
+export const SHEET = { left: -52, right: 48, foot: -2, top: 11 };
 const W = 4096, PX = W / (SHEET.right - SHEET.left), H = Math.round((SHEET.top - SHEET.foot) * PX);
 
 // True angles are small in a wide lens. The sheet draws the city closer together and taller, and turns it.
@@ -79,18 +79,18 @@ export function drawSkyline(): HTMLCanvasElement {
 
   // Mile End's roofs: walk-ups, a loft with its water tank, one church.
   for (let x = SHEET.left; x < SHEET.right;) {
-    const w = .8 + 1.7 * rnd(), h = .75 + .6 * rnd();
+    const w = .8 + 1.7 * rnd(), h = -.55 + .5 * rnd();
     roofs();
-    block(x, x + w + .02, -1, h);
-    if (rnd() < .6) block(x + w * .3, x + w * .3 + .13, h, h + .16 + .16 * rnd());
-    if (rnd() < .5) { g.fillStyle = 'rgb(92 170 255)'; g.fillRect(X(x + w * (.2 + .6 * rnd())), Y(h * .55), 3, 5); }
+    block(x, x + w + .02, SHEET.foot, h);
+    if (rnd() < .6) block(x + w * .3, x + w * .3 + .11, h, h + .08 + .1 * rnd());
+    if (rnd() < .5) { g.fillStyle = 'rgb(92 170 255)'; g.fillRect(X(x + w * (.2 + .6 * rnd())), Y(h - .22), 3, 4); }
     x += w;
   }
   roofs();
-  block(-41, -37.6, -1, 2.1);
-  block(-39.9, -39.2, 2.3, 2.95); shape([[-39.98, 2.93], [-39.55, 3.2], [-39.12, 2.93]]);
-  for (const x of [-39.85, -39.3]) block(x, x + .05, 2, 2.4);
-  block(-5.2, -4.5, -1, 2.3); shape([[-5.28, 2.28], [-4.85, 3.9], [-4.42, 2.28]]); block(-4.5, -2.3, -1, 1.45);
+  block(-41, -38.8, SHEET.foot, .3);
+  block(-40.2, -39.8, .42, .76); shape([[-40.25, .75], [-40, .9], [-39.75, .75]]);
+  for (const x of [-40.17, -39.87]) block(x, x + .04, .28, .46);
+  block(-5.1, -4.7, SHEET.foot, .45); shape([[-5.15, .44], [-4.9, 1.35], [-4.65, .44]]); block(-4.7, -3.5, SHEET.foot, .05);
   return canvas;
 }
 
@@ -126,7 +126,7 @@ export function drawStreets(): HTMLCanvasElement {
     g.fillRect(-wide * k, -wide * k, 2 * wide * k, 2 * wide * k);
     g.restore();
   };
-  for (let x = STREETS.left; x < STREETS.right; x += 1.6 + 2.6 * rnd()) pool(x, .5, 1.8 + 2.4 * rnd(), 1.7 + 1.1 * rnd(), .1 + .32 * rnd());
+  for (let x = STREETS.left; x < STREETS.right; x += 1.6 + 2.6 * rnd()) pool(x, -.2, 1.8 + 2.4 * rnd(), 1.7 + 1.1 * rnd(), .1 + .32 * rnd());
   return canvas;
 }
 

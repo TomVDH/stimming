@@ -9,6 +9,7 @@ import { AGE, BLADE } from '../snow/grid.ts';
 import { LOOK } from '../snow/look.ts';
 import { THROW } from '../snow/shovel.ts';
 import { SETTLE, WX } from '../snow/weather.ts';
+import { SPELL } from '../snow/spells.ts';
 import { RUSHV } from '../fog.ts';
 import { CITY, SKYV } from '../sky.ts';
 import { ROOMV } from '../scene/rooms.ts';
@@ -110,6 +111,7 @@ const DEV = [
   city('high', 'Height', .4, 2, .01, 'Stretches the skyline upward.'),
   city('glow', 'Street glow', 0, 4, .01, 'Light that hangs over the houses before downtown.'),
   city('drift', 'Glow drift', 0, 6, .05, 'How fast the mist moves through that light.'),
+  row('calm', 'Between storms', 1, .01, SPELL.calm, 'The share of the storm that stays between two storms. One keeps the storm on.', v => { SPELL.calm = v; }),
   row('settle', 'Settles (m/h)', 12, 0.1, SETTLE.rate, 'New snow on cleared ground, in a full storm.', v => { SETTLE.rate = v; }),
   row('holds', 'Blade holds (m³)', 0.12, 0.001, BLADE.holds, 'A full blade spills to its sides.', v => { BLADE.holds = Math.max(0.005, v); }),
   row('bite', 'Scoop depth (m)', 0.4, 0.005, BLADE.bite, 'Snow that one scoop takes off.', v => { BLADE.bite = Math.max(0.01, v); }),
@@ -159,6 +161,7 @@ export function createBar() {
   for (const key in CITY) CITY[key] = Number(ui.setting(`city.${key}`)?.value ?? CITY[key]);
   for (const key in GLINT) GLINT[key] = Number(ui.setting(`glint.${key}`)?.value ?? GLINT[key]);
   for (const key in LOOK) LOOK[key].value = Number(ui.setting(`snow.${key}`)?.value ?? LOOK[key].value);
+  SPELL.calm = Number(ui.setting('snow.calm')?.value ?? SPELL.calm);
   SETTLE.rate = Number(ui.setting('snow.settle')?.value ?? SETTLE.rate);
   LIGHT.gain = Number(ui.setting('snow.light')?.value ?? LIGHT.gain);
   BLADE.holds = Number(ui.setting('snow.holds')?.value ?? BLADE.holds);

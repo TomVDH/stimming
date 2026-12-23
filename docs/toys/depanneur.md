@@ -41,7 +41,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Film (Tom, 2026-12-22).
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Customers come from either sidewalk or across either street. Some go straight to the till. Others browse the front shelves, middle aisle or cooler. They head home or continue along another street. Visits run back to back from 22:30 to 23:00. The clerk stays until the last row goes dark. Passers-by still round the corner and cross the street after closing. Scrubbing the clock replays the same visits without stamping new footprints.
-- Settings and Dev share Storm and Fog.
+- Settings and Dev share Storm and Fog. Storm is how strong a storm gets. By itself a storm rolls in slowly (18 to 34 s), holds for 15 to 75 s, then dies down (20 to 40 s); the lull after it takes 40 to 120 s (Tom, 2026-12-22). Dev > Snow > Between storms is the share that stays in the lull; 1 keeps the storm on. With reduced motion the weather stays at Storm.
 - Dev > Posters: apply Quartier or Tabagerie to all seven slots. Use the arrows on a slot to choose a print or Clear. The three front slots run from the stairs to the neon, the three side slots from the door down Maridat. The last slot is beside the door.
 - Dev (`?dev`): Light, Camera, Skyline, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 - Dev > Light: Street light, Shop light, Sky light, Snow glow, Window shadows and Shadow softness. Shop fog density (0.62) sets how thick the moving fog is near the windows. Shop fog glow (0.39) sets how much the shop lights that fog. Both run from 0 to 2. At density 1 the fog matches the street.
@@ -114,6 +114,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/snow/shovel.ts` | The blade, its load, its pace and its swing |
 | `src/snow/flakes.ts` | Falling snow and the light on the crystals |
 | `src/snow/crystals.ts` | Crystal sites on the walk, parked cars, window sills and roof edges. Gusts lift a few at a time. |
+| `src/snow/spells.ts` | When a storm rolls in, how long it holds and when it ends, pure |
 | `src/snow/weather.ts` | Runs the weather's links; puts snow back on cleared ground |
 | `src/ui/bar.ts` | The bar |
 

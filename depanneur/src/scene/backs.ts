@@ -13,7 +13,7 @@ const ROWS = [
   { z: -62, deep: 9, from: -84, to: -.4 },
 ] as const;
 /** The roofs stay under the shop's roof, so the city stands clear over them. */
-const LOW = 5.2, HIGH = HOUSE.h - .3;
+const LOW = 5.1, HIGH = HOUSE.h - 1.1;
 const WALLS = [BRICK.red, BRICK.tan, BRICK.brown, BRICK.red, BRICK.brown];
 
 /** The same houses each time. */
@@ -33,7 +33,7 @@ export function backs(): Group {
       }
       // A chimney, or the hut over the stair.
       const cx = x0 + 1 + (wide - 2.4) * rnd(), cz = z - 1.4 - 3 * rnd(), hut = rnd() < .3;
-      const [w, up] = hut ? [2, 1.9] : [.7, 1.2 + .5 * rnd()];
+      const [w, up] = hut ? [1.7, .9] : [.6, .7 + .3 * rnd()];
       box(g, hut ? M.trim : wall, [cx, cx + w], [h, h + up], [cz - w, cz]);
       box(g, M.snow, [cx - .05, cx + w + .05], [h + up, h + up + .14], [cz - w - .05, cz + .05]);
       const n = Math.floor(wide / 2.1), bay = wide / n;
