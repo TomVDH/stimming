@@ -143,7 +143,7 @@ The divided sashes stand 21 cm in front of the room planes. The objects on the i
 
 ## Sound
 
-Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts and fades to silence between passes. A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Short stretches of jazz and café talk drift in from down the street. Customers ring a quiet door chime as they enter and leave. Moving the time slider skips the chime.
+Sound starts muted. The first gesture with Sound on loads Tom's recordings. The winter wind plays lower and wider in stereo. It swells with the gusts and fades to silence between passes. A low shelf lifts the bass below 240 Hz. A high-pass filter cuts rumble below 32 Hz. Short stretches of jazz and café talk drift in from down the street. Customers ring a door chime as they enter and leave, a little over the café (Tom, 2026-12-22: "very faint and quiet"). Moving the time slider skips the chime.
 
 The passing car is off. The street schedules no trips and creates no headlights, fog cones or red reflections.
 

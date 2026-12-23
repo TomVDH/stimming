@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:45:38Z
-updated_at: 2026-12-23T00:47:00Z
+updated_at: 2026-12-23T00:47:13Z
 parent: stimming-sayr
 ---
 
@@ -13,6 +13,6 @@ Tom, 2026-12-22: 'film mode on by defaut -- allow us to scoop snow wherever -- d
 
 - [x] Look opens in Film
 - [x] The pan stops below a top eye height (6 m); Dev row Top height
-- [ ] The default cut is Crossing
-- [ ] The door chime is louder
+- [x] The default cut is Crossing: already first in SHOTS, no change
+- [x] The door chime is louder (gain 0.024 to 0.1)
 - [ ] The shovel works on all the snow in view
