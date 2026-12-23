@@ -18,7 +18,8 @@ Tom, 2026-12-23: "Start with the star". The star only; each later step waits for
 - [x] Tom looks at the star
 - [x] Make the gallery pictures again (`fxlab/flareproof.js`)
 - [x] More ghosts per light, uneven in size, colour and place
-- [ ] Tom looks at the ghosts
+- [x] Tom looks at the ghosts
 - [ ] Make the gallery pictures again after the last flare step: they show the old ghosts
-- [ ] Anamorphic streak with a broken, tapered core
+- [x] Anamorphic streak with a broken, tapered core
+- [ ] Tom looks at the streak
 - [ ] Fewer styles: keep the ones that differ in cause
