@@ -44,17 +44,20 @@ test('the crossing opens through two diggable banks and meets the steps', () => 
   assert.ok(heightAt(s, G.FOOT.x, G.FOOT.z) < .03);
 });
 
-test('pairs of tyre ruts cross on both streets and disappear under fresh snow', () => {
+test('shallow pairs of tyre ruts run in both lanes of both streets and disappear under fresh snow', () => {
   const snow = createSnow();
   // Sample the bend clear of the spill from the shovelled crossing.
   const ruts = [[5.6, 8.5], [7.25, 8.5], [8.5, 5.56], [8.5, 7.13], [4.77, 2.31], [5.13, 2.49]];
-  for (const [x, z] of ruts) {
-    assert.ok(heightAt(snow, x, z) < .085, `uncut at ${x}, ${z}`);
+  const far = [[-3, 8.7], [-3, 10.25], [8.6, -6], [10.25, -6]];
+  for (const [x, z] of [...ruts, ...far]) {
+    const h = heightAt(snow, x, z), bare = G.firstSnow(x, z, 1, false);
+    assert.ok(h < bare * .7, `uncut at ${x}, ${z}: ${h} of ${bare}`);
+    assert.ok(h > bare * .3, `too deep at ${x}, ${z}: ${h} of ${bare}`);
   }
-  assert.ok(heightAt(snow, 8.5, 6.32) > .14);
+  assert.ok(heightAt(snow, -3, 6.32) > .14);
   assert.ok(heightAt(snow, 4.5, 4.5) > .14);
   fall(snow, .3);
-  for (const [x, z] of ruts) {
+  for (const [x, z] of [...ruts, ...far]) {
     assert.ok(heightAt(snow, x, z) > .14);
   }
 });
@@ -79,7 +82,7 @@ test('the snowfall works in strips, and gives the same snow', () => {
 });
 
 test('one scoop takes a layer of thick snow, and some more reach the ground', () => {
-  for (const [name, x, z, most] of [['walk', -4, 2.9, 6], ['bank', -4, 4.2, 12], ['street', 3, 7.9, 6]]) {
+  for (const [name, x, z, most] of [['walk', -4, 2.9, 6], ['bank', -4, 4.2, 12], ['street', -6, 7.9, 6]]) {
     const s = createSnow(), first = heightAt(s, x, z), left = [];
     for (let k = 0; k < most; k++) { lift(s); push(s, x - 1.2, z, x + 1.2, z, 0.7); settle(s, 20, boxAt(x, z, 2)); left.push(heightAt(s, x, z)); }
     if (process.env.SHOW) console.log(name, first.toFixed(2), '>', left.map(v => v.toFixed(3)).join(' '));

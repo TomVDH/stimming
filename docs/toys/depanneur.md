@@ -141,7 +141,7 @@ The snow is a grid of 700 x 700 cells of 5 cm on the CPU, sent to the GPU as one
 
 The plough heaps snow along the kerb, with a gap at the hydrant. Two shovelled paths meet at the door. Boot prints lead up Maridat. Walkers press their left and right boots into the grid as they pass. The snow on the stairs, rails and fixtures stays in place.
 
-On the bend, the rear tyres cut inside the front pair. Older ruts cross them on both streets. Mud shows through the shallow slush. The shovel can cut the ridges or bury the tracks. Fresh snow fills them and covers the grit.
+On the bend, the rear tyres cut inside the front pair. Older ruts cross them on both streets. Both lanes have tracks, and the wheels press down about 60% of the snow (Tom, 2026-12-23: "a little less deep and also on both sides of the road"). Mud shows through the slush in them. The shovel can cut the ridges or bury the tracks. Fresh snow fills them and covers the grit.
 
 Two orange roadwork signs lean against the service wall below the meters: RUE BARRÉE and DÉTOUR →. Snow sits on their edges. Their folded stands stop the shovel.
 
