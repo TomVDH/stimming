@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T01:46:14Z
+updated_at: 2026-12-23T01:54:33Z
 parent: stimming-sayr
 ---
 
@@ -40,3 +40,12 @@ Tom, 2026-12-22, on the band: 'the band should glow up from behind geometry -- n
 
 - [x] The glow rises from behind the roofs
 - [x] No hard edge under the far roofs
+
+Tom, 2026-12-22: 'the mid level buildings are WAY too tall'; then 'the building blocks behind our building do not make sense -- OSM some form mile end pls'.
+
+- [x] The far roofs stand lower
+- [x] Real Mile End footprints behind the block
+
+Tom, 2026-12-22: 'at the end of our block to the right up is essentially avenue parc -- so mind where you place the buildings'.
+
+- [x] Avenue du Parc stays open at the end of the side street
