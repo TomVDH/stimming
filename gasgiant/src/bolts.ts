@@ -1,7 +1,7 @@
 // Gas giant dive: lightning in the decks marked bolts in LAYERS, from 64 to 500 km down.
 // A return stroke shares the first stroke's acoustic path.
 // From above, a flash is a soft patch under the deck; from inside, it lights the cloud round you.
-import { R, LAYERS, PIT_FUNNELS, cycloneTrack } from './world.js';
+import { R, AXIS, LAYERS, PIT_FUNNELS, cycloneTrack } from './world.js';
 import type { StormLayer, Vec2, Vec3 } from './world.js';
 
 // The lightning decks, top down.
@@ -22,10 +22,13 @@ interface Stroke {
   discharge: Discharge; returning: boolean;
 }
 interface Heard { pos: Vec3; level: number; distance: number; returning: boolean; wall: boolean }
-export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number; feederLit?: boolean; centre?: Vec2 }
+// One stroke strobes through its beats. Each beat lights another part of the cloud.
+interface Beat { at: number; u: number; v: number; km: number; level: number }
+interface BandStroke { u: number; v: number; beats: Beat[]; wait: number; on: boolean; age: number }
+export interface BoltState { bands: BandStroke[]; bandNext: number; storm: number; strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number; feederLit?: boolean; centre?: Vec2 }
 
 export function makeBolts(): BoltState {
-  return { strokes: [], next: 1.5, starts: [], heard: [] };
+  return { bands: [], bandNext: 0.4, storm: -1, strokes: [], next: 1.5, starts: [], heard: [] };
 }
 
 // A point at height h in the local frame, curved with the planet.
@@ -168,4 +171,85 @@ export function flashUniform(B: BoltState, out: Float32Array) {
   return live.length;
 }
 
-export const busyBolts = (B: BoltState) => B.strokes.length > 0;
+// The closest range at which the storms strobe, in km from the planet's centre.
+const STROBE_FROM = 7 * R;
+// Storm cells hold their place in the belt atlas. A few flash far more than the rest.
+const hash = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const CELLS = [-61, -47, -38, -26, -13, 8, 19, 31, 44, 57].flatMap((lat, i) =>
+  Array.from({ length: 6 }, (_, j) => ({
+    u: (j + 0.8 * hash(i * 7 + j)) / 6 + 0.09 * i, v: 0.5 + (lat + 3 * hash(i + 31 * j)) / 180,
+    weight: 0.12 + hash(i * 13 + j * 3 + 5) ** 3,
+  })));
+
+/** The outward normal at an atlas place. t is the belts' clock. */
+export function bandNormal(u: number, v: number, t: number): Vec3 {
+  const lat = (v - 0.5) * Math.PI;
+  const lon = (u + t * (0.00038 + 0.000055 * Math.sin(39 * lat)) - 0.5) * 2 * Math.PI;
+  const c = Math.cos(lat), s = Math.sin(lat);
+  return [c * Math.sin(lon), AXIS[1] * s - AXIS[2] * c * Math.cos(lon), AXIS[2] * s + AXIS[1] * c * Math.cos(lon)];
+}
+
+/** Steps the storms seen from Orbit. cam: the eye. sun: the unit vector to the sun. t: the belts' clock. */
+export function stepBands(B: BoltState, dt: number, { cam, sun, t, soft, live }: { cam: Vec3; sun: Vec3; t: number; soft: boolean; live: boolean }) {
+  const now = B.clock || 0;
+  B.bandNext -= dt;
+  if (live && B.bandNext <= 0 && !B.bands.some(s => !s.on)) {
+    B.bandNext = (0.35 - 0.6 * Math.log(1 - Math.random())) * (soft ? 4 : 1);
+    const far = Math.hypot(cam[0], cam[1] + R, cam[2]);
+    const odds = CELLS.map((cell, i) => {
+      const n = bandNormal(cell.u, cell.v, t);
+      const facing = (n[0] * cam[0] + n[1] * (cam[1] + R) + n[2] * cam[2]) / far;
+      const day = n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2];
+      if (facing < R / far + 0.26) return 0;
+      // The night side takes most of the flashes. The last storm stays active.
+      return cell.weight * facing * (day < -0.12 ? 1 : 0.02) * (i === B.storm ? 5 : 1);
+    });
+    let pick = Math.random() * odds.reduce((a, b) => a + b, 0);
+    const i = odds.findIndex(w => (pick -= w) < 0);
+    if (i >= 0) {
+      B.storm = i;
+      const n = soft ? 1 : 1 + Math.floor(Math.random() * 2.6);
+      let wait = 0;
+      for (let k = 0; k < n; k++) {
+        const level = (soft ? 0.5 : 1) * Math.min(1.5, logn(-0.15, 0.4)) * (k ? 0.75 : 1);
+        const u = CELLS[i].u + rnd(-0.022, 0.022), v = CELLS[i].v + rnd(-0.009, 0.009), km = rnd(3200, 7600);
+        const beats: Beat[] = [{ at: 0, u, v, km, level }];
+        // Strobe only while each storm covers a small part of the view.
+        if (!soft && far > STROBE_FROM && Math.random() < 0.65) {
+          let at = 0;
+          for (let left = 2 + Math.floor(Math.random() * 4); left > 0; left--) {
+            at += rnd(0.045, 0.12);
+            beats.push({ at, u: u + rnd(-0.007, 0.007), v: v + rnd(-0.004, 0.004), km: km * rnd(0.5, 1), level: level * rnd(0.4, 1.15) });
+          }
+        }
+        B.bands.push({ u, v, beats, wait, on: false, age: 0 });
+        wait += rnd(0.12, 0.42);
+      }
+    }
+  }
+  if (!live) B.bands = B.bands.filter(s => s.on);
+  for (const s of B.bands) {
+    s.wait -= dt;
+    if (s.wait > 0) continue;
+    if (!s.on) {
+      if (B.starts.length >= MAX_PER_S) { s.wait = 0.2; continue; }
+      s.on = true; s.age = 0; B.starts.push(now);
+    } else s.age += dt;
+  }
+  B.bands = B.bands.filter(s => !s.on || s.age < 1.1);
+}
+
+/** Fills a Float32Array(16) with the brightest band flashes: atlas u, v, radius, light. */
+export function bandUniform(B: BoltState, out: Float32Array, gain: number) {
+  out.fill(0);
+  B.bands.filter(s => s.on)
+    .map(s => {
+      const beat = s.beats.findLast(b => b.at <= s.age) as Beat, age = s.age - beat.at;
+      // Full light at once, a fast fall, then a faint afterglow.
+      return { beat, w: gain * beat.level * (0.86 * Math.exp(-age / 0.032) + 0.14 * Math.exp(-age / 0.16)) };
+    })
+    .sort((a, b) => b.w - a.w).slice(0, MAX_FLASH)
+    .forEach(({ beat, w }, i) => out.set([beat.u, beat.v, beat.km, w], i * 4));
+}
+
+export const busyBolts = (B: BoltState) => B.strokes.length > 0 || B.bands.length > 0;
