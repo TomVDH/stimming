@@ -148,7 +148,8 @@ Rules for drawing icons: `icons/AGENTS.md`.
 
 - Every toy carries `series` in `toys.json`. `series.json` defines each key (`name`, `nl`, `kind`, `icon`, `badge`, `color`); its key order is the section order.
 - One series per toy. Where a place and a theme both fit, the place wins.
-- Open series (`OPEN_SERIES` in `dial.ts`) show as tabs in All Toys: the hex, the name, the count (Tom, 2026-12-06). A tab lists its main-shelf toys by number, then its Lab toys by name, with no password. Out there is the first. The Lab still files those Lab toys under Slate.
+- Out there and Vistas (`OPEN_SERIES` in `dial.ts`) have tabs in All Toys. Each tab shows the series hex, name and count. It lists main-shelf toys by number, then Lab toys by name, without a password. Archived toys stay in the Archive. The dial shows the series hex and name above each member's title.
+- At 780 px and below, the header hides More series soon to leave room for the tabs. At 520 px and below it also hides the dividers.
 - The Series switch (in `?all`) groups the shelf under dividers or lays it flat. The main shelf opens flat; the Lab opens in sections. The choice is kept in `stimming.series`. No JS or a failed fetch leaves the flat shelf.
 - Divider: a wavy line in the series colour, the icon and the name in its gap. No counters.
 - The Lab has two more sections, in both views: Slate first, Bench last. `"slate": true` in `toys.json` puts a toy in Slate, for promotion later. `"bench": true` puts an iteration piece in Bench. An empty section does not show.
