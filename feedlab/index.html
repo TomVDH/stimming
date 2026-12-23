@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Feeder · Stimmings</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<style>
+/* Feeder: a throwaway trial of a belt-fed main menu (stimming-bf7d). */
+:root { --pg: clamp(16px, 2.6vw, 40px); --c: var(--fg); }
+html, body { height: 100%; }
+body { margin: 0; padding: 0; display: flex; flex-direction: column; overflow-x: clip; font-family: var(--sans); }
+body * { box-sizing: border-box; }
+
+/* ---------- head: the mark, the two sides, the rolls ---------- */
+.top { position: relative; z-index: 5; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(var(--pg) * 0.7) var(--pg) 0; }
+.top .mark { font-size: clamp(26px, 3vw, 38px); }
+/* The shared parts stand in the page flow here, not over a stage. */
+.sg-ui.flow { position: static; overflow: visible; border-radius: 0; --acc-ink: var(--fg); --acc-fill: var(--fg); --acc-on: var(--bg); --acc-img: linear-gradient(var(--fg), var(--fg)); }
+.sides .sg-btn { font-size: clamp(14px, 1.5vw, 18px); padding: 0 16px; }
+.rack { position: relative; z-index: 5; flex: none; display: flex; gap: clamp(2px, 0.8vw, 14px); margin: 0; padding: 14px var(--pg) 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.roll { appearance: none; flex: none; display: grid; justify-items: center; gap: 7px; min-width: 76px; padding: 4px 4px 6px; border: 0; background: none; color: var(--muted); font: 700 12px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.roll .reel { position: relative; width: 54px; height: 54px; }
+.roll .reel > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.roll .belt { transition: opacity 0.2s steps(6, end), transform 0.3s steps(9, end); transform-origin: 50% 50%; }
+.roll .hub { position: absolute; inset: 25%; }
+.roll .hub svg { width: 100%; height: 100%; }
+.roll:hover, .roll[aria-pressed="true"] { color: var(--fg); }
+.roll:hover .belt { transform: rotate(36deg); }
+/* The roll in use is off the rack: only its hub stays. */
+.roll[aria-pressed="true"] .belt { opacity: 0.16; }
+.roll[aria-pressed="true"] > span:last-child { box-shadow: 0 5px 0 -3px var(--rc); }
+.roll:focus-visible, .cell a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- the stage ---------- */
+.stage { position: relative; flex: 1 0 auto; min-height: 360px; margin: 0; background: none; border-radius: 0; }
+.belt-list { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; z-index: 3; pointer-events: none; }
+.cell { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); }
+.feeding .cell { will-change: transform; }
+.cell a { position: absolute; inset: 0; display: block; color: var(--fg); text-decoration: none; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.feeding .cell a { pointer-events: none; }
+.cell .art { position: absolute; left: 14%; right: 14%; top: 14%; aspect-ratio: 1; transition: transform 0.13s steps(4, end); }
+.cell .art > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.cell a:is(:hover, :focus-visible) .art, .cell.held .art { transform: scale(1.12); }
+.cell .nm { position: absolute; left: -2px; right: -2px; bottom: 1%; font: 500 12px/1.35 var(--sans); letter-spacing: 0.01em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); opacity: var(--in, 0); }
+.cell.held .nm, .cell a:hover .nm { color: var(--fg); }
+.small .nm { display: none; }
+.small .cell .art { left: 13%; right: 13%; top: 13%; }
+
+/* A belt cell: a plate, and two links to the next one. Both go as the row lands. */
+.plate { position: absolute; inset: 5%; border-radius: 4px; border: 1.5px solid color-mix(in oklch, var(--c) 55%, var(--bg)); background: oklch(0.2 0.014 275); opacity: calc(1 - var(--in, 0)); }
+.link { position: absolute; left: 95%; width: 10%; top: 26%; bottom: 26%; border: solid var(--c); border-width: 3px 0; opacity: calc(1 - var(--in, 0)); }
+.cell.cut .link { display: none; }
+
+/* A vista is a film frame: its still, with sprocket holes on the belt. */
+.film .cell .art, .film.small .cell .art { left: 2.5%; right: 2.5%; top: 4%; bottom: 4%; aspect-ratio: auto; overflow: hidden; border-radius: 3px; background: oklch(0.12 0.012 275); transition: none; transform: none !important; }
+.film .cell .art > img { object-fit: cover; }
+.film .cell .art > img.ico { inset: 18% 0; height: 64%; object-fit: contain; }
+.film .plate { inset: -7% 0; border: 0; border-radius: 0; background:
+  repeating-linear-gradient(90deg, transparent 0 4%, color-mix(in oklch, var(--c) 80%, var(--bg)) 4% 8.5%, transparent 8.5% 12.5%) 0 3% / 100% 4.5% no-repeat,
+  repeating-linear-gradient(90deg, transparent 0 4%, color-mix(in oklch, var(--c) 80%, var(--bg)) 4% 8.5%, transparent 8.5% 12.5%) 0 97% / 100% 4.5% no-repeat, oklch(0.1 0.012 275); }
+.film .link { display: none; }
+.film .nm { left: 5%; right: 5%; bottom: 7%; text-align: left; font-weight: 700; font-size: 13px; color: var(--fg); text-shadow: 0 0 6px oklch(0.05 0.01 275), 0 0 2px oklch(0.05 0.01 275); }
+.film .cell a::after { content: ""; position: absolute; inset: 4% 2.5%; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--fg); opacity: 0; }
+.film .cell a:is(:hover, :focus-visible)::after, .film .cell.held a::after { opacity: 1; }
+
+/* ---------- the drum, then the preview in its place ---------- */
+.drum { position: absolute; z-index: 2; pointer-events: none; overflow: visible; fill: none; }
+.tv { position: absolute; z-index: 1; opacity: 0; transform: scale(0.86); transition: opacity 0.5s steps(15, end), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none; }
+.tv.on { opacity: 1; transform: none; }
+.fd-crt { position: absolute; display: block; }
+.tv > img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: cover; border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+.cap { position: absolute; z-index: 4; display: grid; justify-items: center; gap: 10px; text-align: center; opacity: 0; transition: opacity 0.3s steps(9, end); pointer-events: none; }
+.cap.on { opacity: 1; }
+.cap h2 { margin: 0; font: 800 clamp(22px, 2.5vw, 36px)/1.02 var(--slab); letter-spacing: 0; color: var(--fg); text-shadow: 0 0 14px oklch(0.05 0.01 275), 0 0 4px oklch(0.05 0.01 275); text-wrap: balance; }
+.cap p { margin: 0; max-width: 30ch; min-height: 2.8em; font: 400 14px/1.4 var(--sans); color: oklch(0.88 0.01 275); text-shadow: 0 0 10px oklch(0.05 0.01 275), 0 0 3px oklch(0.05 0.01 275); text-wrap: balance; }
+.cap.on .sg-ui { pointer-events: auto; }
+.cap .sg-btn { font-size: 18px; padding: 0 20px; }
+.fail { position: absolute; inset: 40% 0 auto; text-align: center; color: var(--muted); }
+
+@media (max-width: 900px) {
+  body { height: auto; min-height: 100%; }
+  .roll { min-width: 70px; }
+  .cap { justify-items: start; text-align: left; gap: 6px; }
+  .cap h2 { font-size: 22px; }
+  .cap .sg-btn { margin-left: -18px; }
+}
+</style>
+<body>
+<header class="top">
+  <a class="brand" href="../" aria-label="Stimmings: the main menu"><span class="mark" id="mark" aria-hidden="true"></span></a>
+  <nav class="sg-ui flow sides" aria-label="Side"><div class="sg-seg" id="sides"></div></nav>
+</header>
+<div class="rack" id="rack" role="group" aria-label="Rolls"></div>
+<main class="stage" id="stage">
+  <div class="tv" id="tv"></div>
+  <svg class="drum" id="drum" aria-hidden="true"></svg>
+  <ul class="belt-list" id="belt"></ul>
+  <div class="cap" id="cap"><h2></h2><p></p><div class="sg-ui flow"><a class="sg-btn"><span>Play</span></a></div></div>
+</main>
+<script type="module" src="./dist/main.js"></script>
+</body>
+</html>
