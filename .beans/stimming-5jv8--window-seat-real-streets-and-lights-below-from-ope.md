@@ -1,11 +1,11 @@
 ---
 # stimming-5jv8
 title: 'Window seat: real streets and lights below, from OpenStreetMap'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T08:55:03Z
-updated_at: 2026-12-23T08:58:52Z
+updated_at: 2026-12-23T10:27:32Z
 parent: stimming-ontp
 ---
 
@@ -33,7 +33,7 @@ One visual change at a time, with Tom's look after each.
 
 ## Open
 
-- [ ] Tom says yes to the order
+- [x] Tom says yes to the order (he started each step in turn)
 
 ## Step 1, 2026-12-23
 
@@ -59,4 +59,10 @@ One visual change at a time, with Tom's look after each.
 - The big roads burn brighter since step 1; their lamps now follow the district a little.
 - Checked in the pane at Night, Dusk and Golden hour, aft left; at Night also aft right and with `?van=0`.
 - Not measured: the frame rate. The pane was hidden.
-- [ ] Tom looks at the light
+- [x] Tom looks at the light (2026-12-23: "Yes, close the bean")
+
+## Summary of Changes
+
+- Real main roads and bridges (`0163f8fab`), small streets by district (`71d93ed6b`) and lamp light by district (`1fc4565a6`), all baked offline from OpenStreetMap.
+- Three map files, 848 KB together. The bake scripts are in `tools/vancouver/`; the details are in `docs/toys/window.md`.
+- Not measured: the frame rate.
