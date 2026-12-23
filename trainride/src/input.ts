@@ -4,6 +4,7 @@ import { canvas, stage } from './setup.ts';
 import { S } from './ride/ride.ts';
 import { size } from './view/size.ts';
 import { wake } from './loop.ts';
+import { tableHit } from './cabin/table.ts';
 
 /* ---------- input ---------- */
 // One finger leans the head; two fingers pinch it toward the glass.
@@ -22,6 +23,7 @@ stage.addEventListener('pointerdown', e => {
   wake();
 });
 stage.addEventListener('pointermove', e => {
+  if (!press && e.pointerType === 'mouse') tableHit(e, false);
   if (!touches.has(e.pointerId)) return;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2 && pinch) {
@@ -42,7 +44,7 @@ function endPress(e: PointerEvent) {
   if (!press || e.pointerId !== press.id) return;
   if (press.moved) S.drag(0, 0, false);
   // A plain click on the top pane tips it open or shut; elsewhere it leans to the glass, or sits back.
-  else if (e.type === 'pointerup' && press.view) { if (S.hopAt(e.clientX, e.clientY)) S.toggleHop(); else S.zoom(); }
+  else if (e.type === 'pointerup' && press.view && !tableHit(e,true)) { if (S.hopAt(e.clientX, e.clientY)) S.toggleHop(); else S.zoom(); }
   stage.classList.remove('dragging');
   press = null;
   wake();

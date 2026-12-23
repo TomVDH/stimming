@@ -7,6 +7,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { renderer } from '../setup.ts';
 import { S } from '../ride/ride.ts';
+import { drawTable } from '../cabin/table.ts';
 
 /* Post chain: render, half-resolution bloom, grade, output. */
 // Only the scene pass takes MSAA; full-screen passes gain nothing from it.
@@ -25,6 +26,7 @@ class ScenePass extends Pass {
     // autoClear clears the target before the scene draws.
     renderer.setRenderTarget(this.rt);
     renderer.render(S.scene, S.camera);
+    drawTable(renderer);
   }
 }
 const scenePass = new ScenePass();

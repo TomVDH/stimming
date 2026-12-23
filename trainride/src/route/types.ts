@@ -46,6 +46,8 @@ export interface Aerial {
 
 // ride.json: what the engine needs to know about this line, by hand.
 export interface RidePack {
+  // Scenic bookmarks, in route metres.
+  views?: [string, number][];
   // Display names for stations whose map name is long.
   names: Record<string, string>;
   // The terminus at route metre 0: the hall, the yard, the throat.

@@ -678,7 +678,7 @@ export const S = {
   // True when client point (cx, cy) lands on the hopper or the cross bar; the test follows the shader's ray.
   hopAt(cx: number, cy: number): boolean {
     const r = canvas.getBoundingClientRect(), t = W.uTan.value, e = W.uEye.value, c = W.uC0.value, hh = W.uHalf.value;
-    const x0 = ((cx - r.left) / r.width * 2 - 1) * t.x, y0 = ((1 - (cy - r.top) / r.height) * 2 - 1) * t.y;
+    const x0 = ((cx - r.left) / r.width * 2 - 1) * t.x, y0 = ((1 - (cy - r.top) / r.height) * 2 - 1 - W.uTable.value) * t.y;
     const cy0 = Math.cos(W.uYaw.value), sy0 = Math.sin(W.uYaw.value);
     const dx = cy0 * x0 - sy0, dz = -sy0 * x0 - cy0, k0 = 1 / Math.max(-dz, 0.05), zf = e.z + WIN.REVEAL * WIN.ZF;
     const qx = (e.x + dx * zf * k0) / (2 * t.y) - c.x, qy = (e.y + y0 * zf * k0) / (2 * t.y) - c.y;

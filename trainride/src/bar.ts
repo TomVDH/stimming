@@ -7,6 +7,7 @@ import { S } from './ride/ride.ts';
 import { resize } from './view/size.ts';
 import { wake } from './loop.ts';
 import { lineUI } from './lineui.ts';
+import { toggleTable } from './cabin/table.ts';
 
 /* ---------- bar ---------- */
 // Bar v2.5: the corners bar; annex.json holds the sheet under the stage.
@@ -33,16 +34,49 @@ const ui = initPage({
       { type: 'choice', id: 'wet', label: 'Wet glass', value: opts.wet, options: [{ value: '0.5', label: 'Less' }, { value: '1', label: 'Some' }, { value: '1.4', label: 'More' }], onPick: v => { opts.wet = v; save('wet', v); S.setWet(+v); wake(); } },
     ],
     // The line: a strip that shows where the train is and jumps along the route.
-    actions: [{ verb: 'line', label: 'Route', key: 'L', onPress: () => { lineUI.toggle(); lineShown(); } }],
+    actions: [{ verb: 'line', label: 'Route', key: 'L', onPress: () => {
+      if (lineUI.el.hidden) foldTable();
+      lineUI.toggle(); lineShown();
+    } },
+      ...(TOY === 'trainride' ? [{ verb: 'table', label: 'Table', key: 'B', onPress: () => {
+        if (!lineUI.el.hidden) { lineUI.toggle(); lineShown(); }
+        ui.action('table')!.pressed = toggleTable();
+        wake();
+      } }] : [])],
     quality: true,
     keys: [['click', 'lean to the glass'], ['drag', 'look along the valley'], ['O', 'open the top pane'], ['W', 'change the weather'], ['E', 'switch express on and off']],
     // Bar v3 lists every input in How to play: one instruction per row.
     help: [['click', 'Lean to the glass'], ['click again', 'Sit back'], ['click the top pane', 'Open or close it'], ['O', 'Open or close the top pane'], ['pinch', 'Lean to the glass'], ['drag', 'Look along the valley'],
-      ['W', 'Change the weather'], ['T', 'Change the time of day'], ['E', 'Switch express on and off'], ['L', 'Show and hide the route']],
+      ['W', 'Change the weather'], ['T', 'Change the time of day'], ['E', 'Switch express on and off'], ['L', 'Show and hide the route'],
+      ...(TOY === 'trainride' ? [['B', 'Fold the table up or down'], ['C', 'Cinema mode. Tap or press Esc to return']] as [string,string][] : [])],
   },
 });
 // The Route action shows whether the strip is open.
 function lineShown() { const a = ui.action('line'); if (a) a.pressed = !lineUI.el.hidden; }
+function foldTable() {
+  const table = ui.action('table');
+  if (table?.pressed) { table.pressed = toggleTable(); wake(); }
+}
+export function cinema(on: boolean) {
+  if (on) foldTable();
+  if (!lineUI.el.hidden) { lineUI.toggle(); lineShown(); }
+  document.body.classList.toggle('tr-cinema', on);
+  wake();
+}
+if (TOY === 'trainride') {
+  addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.('input,textarea,select,[contenteditable]')) return;
+    const watching = document.body.classList.contains('tr-cinema');
+    if (e.code === 'KeyC' || (watching && e.key === 'Escape')) cinema(!watching);
+    if (watching) e.stopImmediatePropagation();
+  }, true);
+  addEventListener('pointerdown', e => {
+    if (document.body.classList.contains('tr-cinema')) {
+      e.stopPropagation();
+      cinema(false);
+    }
+  }, true);
+}
 onQuality(() => { state.rung = 0; resize(true); wake(); });
 S.setWet(+opts.wet);
 S.setExpress(opts.express);
