@@ -8,7 +8,7 @@ export const OPENING = { dark: 1.4, black: .7, up: 2.6, pan: 9, swing: 23, name:
 
 /** hold: seconds. drift: metres that the camera travels sideways, up and back, at one speed; without it the frame is still.
  *  storm: the storm is in from this cut on. neon: the window's sign flickers. */
-interface Cut { hold: number; pos: [number, number, number]; aim: [number, number, number]; fov: number; width: number; drift?: [number, number, number]; storm?: true; neon?: true }
+export interface Cut { hold: number; pos: [number, number, number]; aim: [number, number, number]; fov: number; width: number; drift?: [number, number, number]; storm?: true; neon?: true }
 export const CUTS: Cut[] = [
   // The sky over the roofs. The near roof slides past a city that stands still.
   { hold: 5.6, pos: [4.8, 9.6, 17], aim: [-3, 12.6, -20], fov: 34, width: 16, drift: [1.5, 0, 0] },
@@ -41,6 +41,20 @@ export interface Opening {
 }
 export interface Plates { word: HTMLElement | null; dip: HTMLElement | null; storm?: () => void; neon?: (level: number) => void }
 
+/** Moves the frame along its drift. k is the share of its time. */
+export function drifted(live: Shot, from: Cut, k: number) {
+  from.drift?.forEach((far, i) => {
+    live.pos[i] = from.pos[i] + far * k;
+    live.aim[i] = from.aim[i] + far * k;
+  });
+}
+/** The black over the stage. It fades in this many seconds. */
+export const plate = (dip: HTMLElement | null) => (show: boolean, secs: number) => {
+  if (!dip || dip.classList.contains('on') === show) return;
+  dip.style.transitionDuration = `${secs}s`;
+  dip.classList.toggle('on', show);
+};
+
 /** No speed and no push at either end: a heavy head starts and stops like this. */
 const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
 
@@ -48,11 +62,7 @@ const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
 export function createOpening(view: View, home: Shot, { word, dip, storm, neon }: Plates, still: boolean, done: () => void): Opening {
   let on = !still, running = false, cut = -1, t = 0, dark = Infinity, live: Shot = home, named = 0;
   const dx = home.aim[0] - home.pos[0], dz = home.aim[2] - home.pos[2];
-  const black = (show: boolean, secs: number) => {
-    if (!dip || dip.classList.contains('on') === show) return;
-    dip.style.transitionDuration = `${secs}s`;
-    dip.classList.toggle('on', show);
-  };
+  const black = plate(dip);
   const name = () => {
     if (named) return;
     word?.classList.add('on');
@@ -105,10 +115,7 @@ export function createOpening(view: View, home: Shot, { word, dip, storm, neon }
       if (from) {
         const k = Math.min(1, t / from.hold);
         if (from.neon) neon?.(flicker(t));
-        from.drift?.forEach((far, i) => {
-          live.pos[i] = from.pos[i] + far * k;
-          live.aim[i] = from.aim[i] + far * k;
-        });
+        drifted(live, from, k);
         const last = cut === CUTS.length - 1;
         if (last && dark === Infinity && t >= from.hold - OPENING.dark) { dark = t; black(true, OPENING.dark); }
         // The picture is dark before the camera leaves the last cut, also when frames are slow.

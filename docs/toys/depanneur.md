@@ -33,7 +33,8 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 ## Controls
 
 - Tap snow for a short scoop. Drag to shovel. Each pass takes up to 0.1 m. The blade holds 0.045 m³; the rest falls off both ends as lumps. Release to throw, or flick to throw farther. The blade lifts out of view after the throw. Arrow keys shovel at walking pace.
-- Four fading hints cover the scoop, the flick, V and closing time.
+- Four fading nudges, after the opening: "Shovel the snow", "Move up to the windows", "Shop closes at 11 pm", "The lost cat is upstairs". Their `when` in `toys.json` is `event`, so the shell does not show them over the opening; `main.ts` starts them.
+- Slow TV (Tom, 2026-12-22: "this one also will have slow tv"): after 60 s with no input, a fade to black, then nine quiet frames in a loop, 14 to 20 s each (`src/reel.ts`). The neon frame waits for an open shop. The clock, the storm and the sound run on. After 10 minutes the street slows to a stop, the sound fades and the page sleeps. A click, a key or the wheel brings back the visitor's view; that click does not shovel. The opening and an open sheet hold it back. Reduced motion has no Slow TV. Its values are in Dev > Slow TV.
 - Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. A pan lifts the eye to 10 m at most, just over the roof, so the skyline shows (Tom, 2026-12-22: "do not allow to bring the camera too high", then "allow the camera to go up a little more so we can QA the montreal skyline"); Roof stays at its own height. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
 - The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
 - The camera button (View), or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
@@ -54,7 +55,7 @@ three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`)
 
 ## Shared modules
 
-`stim.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `megacity/near/rooms.js`, `rooms-tsl.js` and `megacity/vancouver.js` (Sonder's rooms, behind the flat's windows), `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (the storm and the fog), `fogvolume.js` and `fogvolume-tsl.ts` (the rushing fog), `sky.js` and `sky-tsl.ts` (the sky, the cloud, the haze), `film.ts` and `film-tsl.ts` (the Film look), `film-dev.js`, `fx-presets.js`, `devrows.js`.
+`stim.js`, `slowtv.js`, `nudge.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `megacity/near/rooms.js`, `rooms-tsl.js` and `megacity/vancouver.js` (Sonder's rooms, behind the flat's windows), `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (the storm and the fog), `fogvolume.js` and `fogvolume-tsl.ts` (the rushing fog), `sky.js` and `sky-tsl.ts` (the sky, the cloud, the haze), `film.ts` and `film-tsl.ts` (the Film look), `film-dev.js`, `fx-presets.js`, `devrows.js`.
 
 The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`, `.precip` and `.rushfog`, each under `depanneur` (`shared/devrows.js`). The toy runs the links from that table, so the table and the toy always agree.
 
@@ -78,6 +79,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/fog.ts` | The rushing fog's light (city, street lamps, shop beams), its path round the corner, and the shop, which it stays out of |
 | `src/shots.ts` | The seven views: place, aim, lens, and how far each leans |
 | `src/opening.ts` | The opening: its cuts, the black, the pan, the name and the skip |
+| `src/reel.ts` | Slow TV: its frames, the fade in and the way out |
 | `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |

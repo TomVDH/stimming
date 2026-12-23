@@ -18,7 +18,8 @@ function widen(buffer: AudioBuffer) {
   }
 }
 
-export function streetSound(stage: HTMLElement) {
+/** tv: Slow TV's sound level. Asleep, the sound stops. */
+export function streetSound(stage: HTMLElement, tv: { readonly level: number; readonly state: string } | null) {
   const kit = audioKit({ gain: 1, noiseSeconds: 0 });
   const bank = new Map<Clip, Promise<AudioBuffer>>();
   let visible = !document.hidden, ready = false, speed = 0;
@@ -35,7 +36,10 @@ export function streetSound(stage: HTMLElement) {
     return car;
   }
 
-  function begin(ac: AudioContext, out: GainNode) {
+  function begin(ac: AudioContext, main: GainNode) {
+    const out = ac.createGain();
+    out.gain.value = tv?.level ?? 1;
+    out.connect(main);
     const voices = new Set<AudioBufferSourceNode>();
     let next = 0;
     let stopped = false, bell: AudioBuffer | undefined;
@@ -94,6 +98,7 @@ export function streetSound(stage: HTMLElement) {
       if (now - last < .08) return;
       last = now;
       const gust = Math.min(1, speed / 11) ** .65;
+      out.gain.setTargetAtTime(tv?.level ?? 1, now, .3);
       wind.gain.setTargetAtTime(.03 + .12 * gust, now, .6);
       tone.frequency.setTargetAtTime(560 + 1700 * gust, now, .45);
       carry.gain.setTargetAtTime(.55 + .75 * gust, now, 1.4);
@@ -180,12 +185,13 @@ export function streetSound(stage: HTMLElement) {
         for (const node of voices) node.stop();
         wind.disconnect();
         carry.disconnect();
+        out.disconnect();
       },
     };
   }
 
   function sync() {
-    if (!sound.on || !visible || document.documentElement.classList.contains('ax-held')) {
+    if (!sound.on || !visible || tv?.state === 'sleep' || document.documentElement.classList.contains('ax-held')) {
       mix?.stop();
       mix = null;
       if (kit.ac?.state === 'running') void kit.ac.suspend().catch(() => {});
@@ -201,7 +207,7 @@ export function streetSound(stage: HTMLElement) {
   }
   whenVisible(stage, on => { visible = on; sync(); });
   stage.addEventListener('focus', sync);
-  return (wind: number, before: number, hour: number, lights?: (t: number, front: boolean) => void) => {
+  const step = (wind: number, before: number, hour: number, lights?: (t: number, front: boolean) => void) => {
     speed = wind;
     if (lights) {
       const trip = traffic();
@@ -210,4 +216,5 @@ export function streetSound(stage: HTMLElement) {
     if (!ready) { ready = true; sync(); }
     mix?.step(before, hour);
   };
+  return { step, sync };
 }

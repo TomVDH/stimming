@@ -62,13 +62,12 @@ function posterRows(change: (set?: Print[]) => void) {
 
 const KEYS = [
   ['click', 'Scoop'],
-  ['drag', 'Shovel'],
-  ['release', 'Throw'],
+  ['drag', 'Shovel, flick to throw'],
   ['right-drag', 'Pan'],
   ['scroll', 'Zoom'],
   ['arrows', 'Shovel'],
   ['V', 'Next view'],
-  ['home', 'Reset view'],
+  ['home', 'First view'],
 ];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
 const FILM = { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend, a touch of blur and a film finish.', value: 'film', persist: true,
@@ -141,12 +140,13 @@ const DEV = [
   ...moduleRows('rushbody', RUSHV, wake),
 ];
 
-export function createBar() {
+/** more: Dev rows that the caller owns. */
+export function createBar(more: object[] = []) {
   const posters = posterRows(set => {
     set?.forEach((id, i) => ui.setting(slotKey(i)).set(id));
     H.posters(readPosters(ui));
   });
-  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...more, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'ssr', SSR);
   readRows(ui, 'smoke', SMOKEV);

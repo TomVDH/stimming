@@ -6637,24 +6637,28 @@
     "helpQuip": null,
     "nudge": [
       {
-        "input": "click",
-        "text": "Tap to scoop",
-        "box": "fade"
-      },
-      {
         "input": "drag",
-        "text": "Flick to throw",
-        "box": "fade"
+        "text": "Shovel the snow",
+        "box": "fade",
+        "when": "event"
       },
       {
-        "input": "V",
-        "text": "Next view",
-        "box": "fade"
+        "input": "scroll",
+        "text": "Move up to the windows",
+        "box": "fade",
+        "when": "event"
       },
       {
         "input": "time",
         "text": "Shop closes at 11 pm",
-        "box": "fade"
+        "box": "fade",
+        "when": "event"
+      },
+      {
+        "input": "secret",
+        "text": "The lost cat is upstairs",
+        "box": "fade",
+        "when": "event"
       }
     ],
     "number": 113,
@@ -6664,6 +6668,7 @@
     "emblem": "shared/emblems/depanneur.svg",
     "accent": "linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))",
     "sound": true,
+    "slowtv": { "calmMs": 60000, "sleepMs": 600000, "notice": true },
     "access": null,
     "a11y": null,
     "tech": null,
