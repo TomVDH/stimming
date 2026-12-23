@@ -4,6 +4,7 @@ import { held, renderer } from './setup.ts';
 import { state } from './state.ts';
 import { camera, scene } from './scene/world.ts';
 import { posePlane } from './scene/plane.ts';
+import { placeTally } from './ui/tally.ts';
 import { follow } from './view.ts';
 
 // The sim step, small enough for a tight loop.
@@ -11,7 +12,7 @@ const STEP = 1 / 240;
 let left = 0;
 
 export function draw() {
-  try { posePlane(); } finally { renderer.render(scene, camera); }
+  try { posePlane(); placeTally(); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;

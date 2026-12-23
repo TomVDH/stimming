@@ -1,7 +1,7 @@
 // Paper plane: the phugoid glider and the flick.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { flick, FOLDS, launch, ROOM, step } from '../paperplane/src/glide.ts';
+import { flick, FOLDS, HAND, launch, ROOM, step } from '../paperplane/src/glide.ts';
 
 // Flies a throw for up to some seconds and records the extremes.
 function fly(fold, V, gamma, seconds, turn = 0) {
@@ -50,6 +50,23 @@ test('every flight lands, slides and rests on the floor', () => {
     assert.equal(p.y, 0);
     assert.ok(p.x >= ROOM.x0 && p.x <= ROOM.x1 && Math.abs(p.z) <= ROOM.z);
   }
+});
+
+test('the distance stops at the first floor touch', () => {
+  const p = launch(FOLDS.glider, 6, 0, 0);
+  while (p.phase === 'fly') step(p, 1 / 240);
+  const land = p.x;
+  assert.ok(land > 5);
+  while (p.phase !== 'rest') step(p, 1 / 240);
+  assert.equal(p.dist, land - HAND.x);
+  assert.ok(p.x > land, 'the plane slides on');
+});
+
+test('a throw that ends behind the hand scores zero', () => {
+  const back = launch(FOLDS.glider, 6, 0, 0);
+  Object.assign(back, { phase: 'fall', V: 0, x: -2, y: 1 });
+  while (back.phase !== 'rest') step(back, 1 / 240);
+  assert.equal(back.dist, 0);
 });
 
 test('a turn bends the path to one side', () => {
