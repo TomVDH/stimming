@@ -1,11 +1,11 @@
 ---
 # stimming-qnvc
 title: 'Rose window: a View control with three camera angles'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T06:45:06Z
-updated_at: 2026-12-23T21:51:34Z
+updated_at: 2026-12-23T22:18:17Z
 parent: stimming-gkdu
 ---
 
@@ -25,9 +25,13 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 - [x] Dev rows for the camera point of view (`?dev`)
 - [x] Checked at 1280 px, 375 x 812 and 812 x 375
 - [x] `docs/toys/rosewindow.md` follows the change
-- [ ] Tom's look
+- [x] Tom's look (2026-12-23: "ok")
 
 ## Notes
 
 - The views are in `rosewindow/views.js`. The gallery gives the same camera numbers as before.
 - From the side aisle, a pier always cuts part of the rose: the piers stand too close for a clear view.
+
+## Summary of Changes
+
+Three views: Gallery, Nave floor and Side aisle. The camera icon and V take the next one; Settings has the row; Dev has the camera offsets.
