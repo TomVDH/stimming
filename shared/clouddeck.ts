@@ -22,7 +22,7 @@ import type * as Three from 'three';
 import type { Camera, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { FIT } from './air.js';
 import { SMOKE } from './airmulti.js';
-import { CLOUDDECK_FX } from './clouddeck-fx.js';
+import { CLOUDDECK_FX, deckCut, deckTop } from './clouddeck-fx.js';
 import type { DeckValues } from './clouddeck-fx.js';
 import { volTex } from './volnoise.js';
 import type { VolThree } from './volnoise.js';
@@ -303,12 +303,10 @@ export function makeCloudDeck(three: DeckThree, renderer: WebGLRenderer, { sky, 
       first = false;
       for (const key of Object.keys(look) as (keyof DeckValues)[]) if (next[key] !== undefined && next[key] !== look[key]) { look[key] = next[key]!; moved = true; }
       if (!moved) return;
-      const k = Math.min(1, Math.max(0, look.cover)), base = look.base, top = Math.max(look.top, base + 0.3);
-      // The cut runs from 0.86, clear, to 0.34; near zero cover it clears the last cells.
-      u.uCdCut.value = 0.86 - 0.27 * k - 0.25 * k ** 4 + Math.max(0, 0.05 - k) * 6;
+      const k = Math.min(1, Math.max(0, look.cover)), base = look.base;
+      u.uCdCut.value = deckCut(k);
       u.uCdBase.value = base; u.uCdSheet.value = look.sheet; u.uCdDens.value = look.dens;
-      // Scattered cloud stays low; a full deck grows tall.
-      u.uCdTop.value = base + (top - base) * (0.45 + 0.55 * k);
+      u.uCdTop.value = deckTop(k, base, look.top);
       shadeU.uCdShadeBox.value.w = 1 - 0.85 * k;
       shadeU.uCdShadeBase.value = base * 1000;
       u.uCdHigh.value = Math.min(1, Math.max(0, look.high));

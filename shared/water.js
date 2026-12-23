@@ -131,6 +131,30 @@ float wtGlint(vec3 r, vec3 l, float sig2, float size) {
 // The water's budget at a detail level (shared/detail.js): 0 low, 1 standard, 2 high.
 export const waterDetail = level => ({ octaves: level > 0 ? 7 : 4, ringLayers: level > 0 ? 2 : 1 });
 
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** The height of the wave groups at a point, as a factor. It mirrors wtSets(). scatter is Wave grouping. */
+export function waveSets(x, z, t, scatter) {
+  const e = 1 + 0.3 * Math.sin(0.0151 * x + 0.0087 * z - 0.05 * t + 0.6) + 0.25 * Math.sin(-0.0112 * x + 0.0198 * z - 0.035 * t + 2.3) + 0.15 * Math.sin(0.0047 * x - 0.0143 * z - 0.02 * t + 4.9);
+  const s = 0.5 * Math.sin(0.0123 * x + 0.0171 * z - 0.06 * t + 1.1) + 0.3 * Math.sin(-0.0189 * x + 0.0067 * z - 0.045 * t + 3.7) + 0.2 * Math.sin(0.0071 * x - 0.0229 * z - 0.03 * t + 5.2);
+  return e + (0.06 + 1.54 * smooth(-0.15, 0.6, s) - e) * scatter;
+}
+const fract = x => x - Math.floor(x);
+const hash = (x, y) => {
+  const a = fract(x * 0.1031), b = fract(y * 0.1031), d = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33);
+  return fract((a + b + 2 * d) * (a + d));
+};
+/** The drops of the first ring layer in cells x0..x1 by z0..z1 at time t: centre and radii in metres, and strength. It mirrors wtRingLayer(). */
+export function ringDrops(x0, x1, z0, z1, t, amount, size) {
+  const out = [];
+  for (let i = x0; i < x1; i++) for (let j = z0; j < z1; j++) {
+    const h1 = hash(i, j), h2 = hash(i + 17.3, j + 17.3), h3 = hash(i + 41.7, j + 41.7);
+    if (h3 > amount) continue;
+    const age = fract(t * 0.55 + h1 * 7.3);
+    out.push({ x: (i + 0.25 + 0.5 * h1) * 3 * size, z: (j + 0.25 + 0.5 * h2) * 3 * size, r: 1.4 * age * size, inner: 0.8 * age * size, k: (1 - age) ** 1.5 });
+  }
+  return out;
+}
+
 // The swell's height at a point, on the CPU: for a boat or a buoy.
 // It mirrors wtSwell with no pixel fade. amp is the same slope gain.
 const WAVES = [[0.9, 0.42, 0.05], [-0.5, 0.86, 0.08], [0.2, 0.98, 0.13], [0.95, -0.3, 0.21], [-0.75, 0.66, 0.34]];

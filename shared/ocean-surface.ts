@@ -4,6 +4,9 @@
 import type { Texture } from 'three';
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { WATER } from './water.js';
+import { FOAM_FADE, ROLLERS } from './ocean-rollers.js';
+export { ROLLERS, crestCap, legSway, rollerAlong, rollerHeightAt } from './ocean-rollers.js';
+export type { SeaField, Vec4Like } from './ocean-rollers.js';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
 const RINGS = 460, SEGS = 512, R0 = 3, GROW = 1.02;
@@ -83,10 +86,6 @@ vec3 disp(vec2 p, float f1, float f2) {
   vec3 d = texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb * f1 + texture2D(uC2, p / uSizes.z).rgb * f2;
   return vec3(d.r * uChopK, d.b, d.g * uChopK);
 }`;
-// Hero rollers: a few long-crested waves in one direction carry the sea's weight.
-// The FFT stays as surface detail on top.
-// Each roller: direction x and z, length in metres, relative height.
-export const ROLLERS = [[0.939, 0.343, 260, 1], [0.892, 0.453, 190, 0.6], [0.982, 0.189, 140, 0.4], [0.825, 0.565, 95, 0.25]] as const;
 // Roller lulls, shared by HERO and SPILL; the guard stops a second copy.
 const ALONG = /* glsl */`
 #ifndef SEA_ALONG
@@ -255,6 +254,8 @@ function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
   return { decl, read };
 }
 
+/** One foam detail's fade with distance. */
+const fades = ([gone, full]: readonly [number, number]) => `smoothstep(${gone.toFixed(1)}, ${full.toFixed(1)}, fd)`;
 export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFieldSizes, opts: SeaSurfaceOptions = {}): string {
   const fg = fieldGLSL(field);
   const edge = opts.lace ? '0.15' : '0.06';
@@ -306,7 +307,7 @@ void main() {
   float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist);
   // Foam detail: every foam distance scales by uFoamLod; the waves keep theirs.
   float fd = dist / uFoamLod;
-  float ffar1 = smoothstep(3500.0, 1500.0, fd), ffar2 = smoothstep(900.0, 300.0, fd);
+  float ffar1 = ${fades(FOAM_FADE.heads)}, ffar2 = ${fades(FOAM_FADE.fine)};
   float e = 0.6 + dist * 0.0009;
   vec3 c = wave(vP, far1, far2, dist);
   vec3 px = vec3(e, 0.0, 0.0) + wave(vP + vec2(e, 0.0), far1, far2, dist) - c;
@@ -379,7 +380,7 @@ ${opts.fine
     // Lace near the eye: the foam breaks into a net with dark water in its holes, stretched down the wind.
     ? `  vec2 lq = wq * vec2(0.55, 1.1) + vec2(smear * 3.0, bub * 2.0);
   float net = max(lace(lq), 0.7 * lace(lq * 2.3 + 11.0));
-  float near = smoothstep(220.0, 25.0, fd);
+  float near = ${fades(FOAM_FADE.lace)};
   float netK = 0.28 + 0.72 * mix(net, 1.0, smoothstep(0.75, 1.05, amount));
   // Crest heads, as Storm Passage builds them: crowded water caps white, the tops froth, old foam drains into a net.
   // The net breaks up in patches, so it never reads as a grid.
@@ -517,82 +518,4 @@ export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, s
   if (opts.host?.raw) (mesh.material as ShaderMaterial).toneMapped = false;
   mesh.frustumCulled = false;
   return { mesh, uniforms, ringMesh };
-}
-
-export interface Vec4Like { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown }
-const SWAY: Vec4Like = { x: 0, y: 0, z: 0, w: 0, set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; } };
-/**
- * Where the rollers carry the water that stands at a leg, and how fast; it matches roller() in the shader.
- * The foam lives where the water rests, so the leg sways in the foam's frame.
- * out takes x, z, and the speed in z, w. Returns the water's height at the leg.
- * rogue gives the rogue wave's height and fills its sideways shift and speed; the lab has none.
- * lean is the crest lean, as uLean in the shader.
- */
-export function legSway(
-  x: number, z: number, t: number, hero: number, red: number,
-  out: { set(x: number, y: number, z: number, w: number): unknown },
-  rogue?: (x: number, z: number, sv: Vec4Like) => number,
-  lean = 0,
-): number {
-  let sx = 0, sz = 0, vx = 0, vz = 0, h = 0;
-  for (const [dx, dz, len, rel] of ROLLERS) {
-    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
-    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = rollerAlong(k, dx * z - dz * x, len, red, run, t);
-    const a = hero * rel * grp * along;
-    const side = -1.6 * a * Math.sin(ph) + lean * a * Math.cos(ph), sv = 1.6 * a * om * Math.cos(ph) + lean * a * om * Math.sin(ph);
-    sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
-  }
-  SWAY.set(0, 0, 0, 0);
-  if (rogue) h += rogue(x, z, SWAY);
-  out.set(x - sx - SWAY.x, z - sz - SWAY.y, -vx - SWAY.z, -vz - SWAY.w);
-  return h;
-}
-
-// The sea state the host's roller maths read: sea time, code red, the rollers' size and how hard they break.
-export interface SeaField { t: number; red: number; hero: number; brk: number }
-const fr = (v: number) => v - Math.floor(v);
-function hash(x: number, y: number) {
-  let qx = fr(x * 0.1031), qy = fr(y * 0.1031), qz = fr(x * 0.1031);
-  const d = qx * (qy + 33.33) + qy * (qz + 33.33) + qz * (qx + 33.33);
-  qx += d; qy += d; qz += d;
-  return fr((qx + qy) * qz);
-}
-function valueNoise(x: number, y: number) {
-  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-  const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
-  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-}
-const ss = (e0: number, e1: number, x: number) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-// How tall a roller stands along its crest; it matches rollerAlong() in the shader. red is code red, 0 to 1.
-// run is the distance down the roller's direction; t is sea time.
-export function rollerAlong(k: number, across: number, len: number, red: number, run = 0, t = 0): number {
-  const s = k * across / (2 * Math.PI) * (0.33 + 0.47 * red);
-  const q = (k * run - Math.sqrt(9.81 * k) * 0.5 * t) / (2 * Math.PI) * 0.25;
-  return mix(0.12 - 0.04 * red, 1, ss(0.25, 0.7, valueNoise(s + len, q + len)));
-}
-/** How white the breaking crests stand at a point; r is its distance from the camera. It matches spill() in the shader. */
-export function crestCap(x: number, z: number, r: number, f: SeaField): number {
-  let c = 0;
-  for (const [dx, dz, len, rel] of ROLLERS) {
-    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * f.t;
-    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * f.t + len);
-    const along = rollerAlong(k, dx * z - dz * x, len, f.red, run, f.t), m = mix(0.015, 0.035, f.red);
-    let big = ss(mix(0.45, 0.3, f.red), mix(0.85, 0.7, f.red), grp * along) * ss(14 * len, 7 * len, r) * Math.sqrt(rel);
-    big *= ss(mix(0.3, 0.25, f.red), mix(0.6, 0.5, f.red), valueNoise(x * m + len, z * m + len));
-    c += big * ss(mix(0.93, 0.6, f.red), 1, Math.cos(ph + 0.2 - 0.55 * f.red));
-  }
-  return c * f.brk;
-}
-/** The rollers' height at a point; the rogue adds its own. It matches roller() in the shader. */
-export function rollerHeightAt(x: number, z: number, f: SeaField): number {
-  let h = 0;
-  for (const [dx, dz, len, rel] of ROLLERS) {
-    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
-    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * f.t + len);
-    h += f.hero * rel * grp * rollerAlong(k, dx * z - dz * x, len, f.red, run, f.t) * Math.cos(k * run - om * f.t);
-  }
-  return h;
 }

@@ -1,7 +1,6 @@
 // @ts-check
 // The few panel rows that are more than knobs: Daytime's eased hours, Clouds' phase plot, the sea's versions.
 import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
-import { clShaftGate } from '../shared/clouds.js';
 import { SEA_VERSION } from '../shared/waterscape.js';
 
 /** @typedef {Record<string, any>} Values */
@@ -64,35 +63,6 @@ function daytime(api) {
   return { el, update() {} };
 }
 
-/* ---------- Clouds: the lab's phase lobes against the shipped curve ---------- */
-const hg = (/** @type {number} */ mu, /** @type {number} */ g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
-/** @param {RowApi} api */
-function clouds({ v }) {
-  // The Cloud deck model has its phase in its own shader.
-  if (v.call === 'deck') return { el: document.createElement('div'), update() {} };
-  const { el, at } = row('Phase', '<canvas class="plot" width="600" height="160"></canvas><p class="note"><span class="acc">Lab</span> · Shipped</p><div class="read"></div>');
-  return {
-    el,
-    update() {
-      const d = dayAt(v.cHour), gate = clShaftGate(d.sun[1], 1 - d.day);
-      const ship = (/** @type {number} */ mu) => hg(mu, 0.72) * 0.65 + hg(mu, -0.2) * 0.35;
-      const lab = (/** @type {number} */ mu) => hg(mu, v.gF) * (1 - v.lobe) + hg(mu, v.gB) * v.lobe;
-      at('.read').innerHTML = cells([['sun y', d.sun[1].toFixed(2)], ['gate', gate.toFixed(2)], ['k', (gate * v.gain).toFixed(2)], ['clPhase(1)', ship(1).toFixed(1)], ['lab (1)', lab(1).toFixed(1)]]);
-      const c = at('.plot'), x = c.getContext('2d'), W = c.width, H = c.height;
-      x.clearRect(0, 0, W, H);
-      // A log scale from 0.1 to 100 fits both lobes.
-      const y = (/** @type {number} */ q) => H - (Math.log10(Math.max(q, 0.1)) + 1) / 3 * H;
-      x.strokeStyle = 'oklch(0.29 0.016 275)'; x.lineWidth = 1;
-      for (const q of [0.1, 1, 10, 100]) { x.beginPath(); x.moveTo(0, y(q)); x.lineTo(W, y(q)); x.stroke(); }
-      for (const [f, col] of /** @type {[(mu: number) => number, string][]} */ ([[ship, 'oklch(0.64 0.02 275)'], [lab, 'oklch(0.8 0.12 75)']])) {
-        x.strokeStyle = col; x.lineWidth = 3; x.beginPath();
-        for (let i = 0; i <= 180; i++) { const q = y(f(Math.cos(i * Math.PI / 180))), px = i / 180 * W; if (i) x.lineTo(px, q); else x.moveTo(px, q); }
-        x.stroke();
-      }
-    },
-  };
-}
-
 /* ---------- Water: the sea's version, and old seas built by tools/seasnap.mjs (local only) ---------- */
 /** @type {Promise<number[]> | null} */
 let seas = null;
@@ -111,6 +81,6 @@ function water({ v }) {
 }
 
 /** The cards with a row of their own. @type {Record<string, (api: RowApi) => { el: HTMLElement, update: () => void }>} */
-export const ROWS = { daytime, clouds, water };
+export const ROWS = { daytime, water };
 /** Stops Daytime's clock when its card closes. */
 export const closeRows = () => { day = null; };

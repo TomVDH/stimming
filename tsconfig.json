@@ -42,6 +42,7 @@
     "shared/three-post-tsl.js",
     "shared/oilfire.js",
     "shared/ocean-surface.js",
+    "shared/ocean-rollers.js",
     "shared/foamfluid.js",
     "shared/fluid2d.js",
     "shared/smoke2d.js",

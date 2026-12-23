@@ -1,7 +1,5 @@
-// FX lab's figures for Smoke, Fire, Jet exhaust and Water, drawn from the modules' own maths. The kit is in figs.js.
-import { swellHeight } from '../shared/water.js';
+// FX lab's figures for Smoke, Fire and Jet exhaust, drawn from the modules' own maths. The kit is in figs.js.
 import { smokeLight } from '../shared/smoke-fx.js';
-import { seaState } from '../shared/ocean-recipe.js';
 import { dot, many, n1, path, plot } from './figs.js';
 
 const f2 = x => x.toFixed(2);
@@ -45,20 +43,3 @@ const soot = {
   draw: v => { const p = plot(0, 12, 0, 1, [[0, '0'], [6, '6'], [12, '12 s']], [[0, '0'], [1, '1']]), half = Math.LN2 * v.sLife / 1.1; return [p.grid + p.line(t => Math.exp(-1.1 * t / v.sLife), 'line') + dot(p.X(half), p.Y(0.5)), `half in ${n1(half)} s`]; },
 };
 export const JET_FIGS = { Jet: [shape], Soot: [soot] };
-
-const swell = {
-  name: 'Swell', tip: 'A cut through the long waves, 200 m wide. Height is drawn larger than width.',
-  draw: v => {
-    const h = x => swellHeight(x, 0, 0, v.swell), all = many(97, i => h(i / 96 * 200)), p = plot(0, 200, -1, 1, [[0, '0'], [100, '100'], [200, '200 m']], [[-1, '\u22121 m'], [0, '0'], [1, '1 m']]);
-    return [p.grid + p.line(h, 'line'), `${f2(Math.max(...all) - Math.min(...all))} m high`];
-  },
-};
-const state = v => seaState(v.weather, { waves: v.waves, foam: v.foam, clear: v.clear, chopRatio: v.seaChop });
-const rollers = {
-  name: 'Rollers by weather', tip: 'The big rollers\u2019 height against the weather.', hide: v => !!v.engine,
-  draw: v => {
-    const at = w => seaState(w, { waves: v.waves }).hero, p = plot(0, 1, 0, 13, [[0, 'dry'], [0.5, '0.5'], [1, 'storm']], [[0, '0'], [6, '6'], [12, '12 m']]);
-    return [p.grid + p.line(at, 'line') + dot(p.X(v.weather), p.Y(at(v.weather))), `${n1(state(v).hero)} m`];
-  },
-};
-export const WATER_FIGS = { Waves: [swell], Sea: [rollers] };

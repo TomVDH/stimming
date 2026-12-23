@@ -10,6 +10,7 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
+| v34 | (next commit) | The FX lab card only: the short waves' push is turned, so crests pinch and their fold foam sits on top, not in the troughs. `createWaterscape` option `pinch`; the toys keep the old push until Tom sees each one (stimming-d5o6) | Picked on a before and after: "Turn it, on the ocean card first" |
 | v33 | (next commit) | Revert: v28 to v32 are out (spectrum long waves, slope-map normals, layered bands, turned shift). The sea is v27 with the dotted-line fix (4c620ab8c). The old seas stay in the card's version switch | "your latest switches have all objectively been worse -- revert back to where we found the cause and the first fix of the seams" |
 | v32 | 14e712b60 | Seam fix: the slope maps' mip came from screen derivatives, which step at each triangle edge of the displaced mesh, so the mesh showed (since v29). The footprint now comes from the view slope | "THE SEAM IS BACK" |
 | v31 | a84b64a3e | Spectrum mode turns the sideways shift: it ran off the crests, so crests were round and the fold (foam, spray) sat in the troughs. Crests now pinch and fold. Rollers mode keeps the old sign | "OK" (step 4, foam) |

@@ -35,8 +35,9 @@ import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
 import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
 import { CRT_FIGS, GLASS_FIGS, NOISE_FIGS, OPAL_FIGS, PHOTON_FIGS, PROBE_FIGS } from './glassfigs.js';
-import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS, WATER_FIGS } from './matterfigs.js';
-import { DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS } from './skyfigs.js';
+import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS } from './matterfigs.js';
+import { SEA_STATES, WATER_FIGS, seaHeight, seaName, swellRange } from './seafigs.js';
+import { CLOUD_FIGS, DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS, shaftSun } from './skyfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
@@ -49,7 +50,8 @@ import { FIRST, shareShot } from './flarelooks.js';
 import { flareGallery } from './flaregallery.js';
 import { LENSES } from '../shared/lens.js';
 import { operatorCard } from './operatorcard.js';
-import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
+import { CLOUDDECK_FX, deckTop } from '../shared/clouddeck-fx.js';
+import { CLOUDS_FX, cloudIdle } from '../shared/clouds-fx.js';
 import { GLOW_FX } from '../shared/glow-fx.js';
 import { BOKEH_FX } from '../shared/bokeh-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
@@ -59,7 +61,8 @@ import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
-import { SEA_FX, WATERS_FX, WATER_FX } from '../shared/water-fx.js';
+import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
+import { offshoreWind, weather } from '../shared/weather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
@@ -129,12 +132,28 @@ const offScene = (k, v) => k === 'subject' || CHART_AT.has(k) || CHART_LIT.inclu
 // The Jet exhaust card's rows that only soot uses.
 export const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
 
-// The sea's rows that belong to the foam fluid: they show with Foam model on Fluid.
-export const FOAM_ROWS = new Set(['legs', 'domain', 'grid', 'jacobi', 'eps', 'life', 'drift']);
-// The rows that belong to the foam field: they show with Foam model on Field or Fluid.
-export const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
-// The sea's rows that the Storm Passage engine reads.
-const STORM_ROWS = new Set(['engine', 'rogue', 'expo', 'speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'spray']);
+const SEA_KEYS_ALL = new Set(SEA_FX.rows.map(r => r[0]));
+/** True when the open sea does not read this knob of the test scene. */
+const seaLabIdle = (k, v) => (k === 'expo' ? !v.engine : ['hour', 'top'].includes(k) ? !!v.engine : k === 'legs' ? !!v.engine || v.sim < 2 : k === 'legR' && (!!v.engine || v.sim < 2 || !v.legs));
+// The words of a weather report (METAR), each in the middle of its eighths.
+const SKY_COVER = [['Clear', 0, 'No low cloud.'], ['Few', 0.2, '1 to 2 eighths of the sky.'], ['Scattered', 0.45, '3 to 4 eighths.'], ['Broken', 0.75, '5 to 7 eighths.'], ['Overcast', 1, 'All 8 eighths.']];
+const cloudRead = (v, { live, inst }) => {
+  if (v.call === 'light') { const s = shaftSun(v); return [['sun', signed(s.deg, 1), '\u00b0', 'The sun over the horizon'], ['shafts', s.k.toFixed(2), '', 'Shaft strength now: clShaftGate() \u00d7 Shaft intensity']]; }
+  return [...(v.cover > 0 ? [['cloud top', deckTop(v.cover, v.base, v.top).toFixed(1), ' km', 'The tallest cloud at this cover']] : []), ...backendRead(v, { live, inst })];
+};
+/** Weather's presets. Fog is under 1 km of visibility, and mist 1 km or more, by the WMO's definition. */
+export const CONDITIONS = [
+  ['Fair', { storm: 0.05, fog: 0 }, 'Dry and nearly still, 19 % cloud.'], ['Rain', { storm: 0.45, fog: 0 }, 'Steady rain, 51 % cloud, wind 3 m/s.'], ['Storm', { storm: 1, fog: 0 }, 'The top of the storm range: 95 % cloud, wind 14 m/s.'],
+  ['Mist', { storm: 0.05, fog: 0.28 }, 'Visibility 2 km.'], ['Fog', { storm: 0.05, fog: 0.6 }, 'Visibility under 400 m, in a layer 110 m high.'],
+];
+const weatherRead = v => {
+  const w = weather(v.storm, { fog: v.fog });
+  return [['wind', w.wind.toFixed(1), ' m/s', 'Mean wind'], ['visibility', w.vis >= 1e5 ? '100' : w.vis >= 1000 ? (w.vis / 1000).toFixed(1) : w.vis.toFixed(0), w.vis >= 1000 ? ' km' : ' m', 'How far the eye sees'], ['cloud', (w.clouds * 100).toFixed(0), ' %', 'Share of the sky under cloud'], ['rain', (w.air * 100).toFixed(0), ' %', 'Rain or snow in the air, against a full storm'], ['sun', (w.sunK * 100).toFixed(0), ' %', 'Direct sun that reaches the ground']];
+};
+const waterRead = v => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixed(2), ' m', 'Height of the long waves, crest to trough']] : v.engine ? [] : [
+  ['waves', seaHeight(v.weather, v.waves).toFixed(1), ' m', 'Significant wave height'], ['sea state', '', seaName(seaHeight(v.weather, v.waves)).toLowerCase(), 'By WMO code table 3700'],
+  ['wind', offshoreWind(v.weather).toFixed(0), ' m/s', 'Mean wind for this weather'],
+]);
 
 
 // The scene pick of the cards that bench.js or postbench.js draws: Albedo, the first test scene, the dockyard.
@@ -403,26 +422,26 @@ export const BENCH = {
   // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js',
-    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDDECK_FX, dev: ['clouddeck', 'clouds'], load: () => import('./cloudsbench.js'), loadFor: ['deck'], needs: 'WebGL2', run: ['play'],
+    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain'], load: () => import('./cloudsbench.js'), loadFor: ['deck'], needs: 'WebGL2', run: ['play'],
     callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['light', 'Cloud light']],
     callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
     start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
-    chips: v => (v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
+    chips: v => [...(v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
       const all = { ...ALBEDO_REST, ...patch };
       return [n[0].toUpperCase() + n.slice(1), Object.entries(all).every(([k, x]) => v[k] === x), all, ALBEDO_LOOK_TIPS[n]];
-    })]] : []),
+    })]] : []), ['Sky cover', 'Sets Cloud cover, by the eighths of the sky that a weather report names.', SKY_COVER.map(([n, cover, tip]) => [n, v.cover === cover, { cover }, tip]), 'cover']],
     off: { cover: 0, high: 0 }, lab: ['scene', 'cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
     names: { scene: ['Standard', 'Own'], view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
-    hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)),
-    fmt: { hour: clockOf, cHour: clockOf, cover: x => Number(x).toFixed(3) }, dragsKnobs: v => v.call === 'deck',
-    tips: { ...Object.fromEntries([...CLOUDDECK_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), view: 'Camera position. Drag the picture to look, wheel to zoom.', move: 'Camera move while Play runs.',
+    hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
+    fmt: { hour: clockOf, cHour: clockOf }, units: { cover: [100, ' %', 1], high: [100, ' %', 0], base: [1, ' km', 2], top: [1, ' km', 2], sheet: [1, ' km', 1], dens: [1, ' /km', 1], ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0] }, dragsKnobs: v => v.call === 'deck',
+    tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), view: 'Camera position. Drag the picture to look, wheel to zoom.', move: 'Camera move while Play runs.',
       scene: 'Standard: the deck over the street-corner stage; the march fills only the open sky. Own: the first sky, kept frame for frame.' },
     // A key that both models have keeps the deck's row last: its default opens the card.
     knobs: [
       ...[['scene', 'Scene', 0, 1, 1, 0], ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0],
-        row('clouds', 'gain'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'), row('clouddeck', 'cover'),
+        row('clouddeck', 'cover'), row('clouds', 'base'), row('clouds', 'top'), row('clouds', 'gain'), row('clouds', 'reach'), row('clouds', 'ext'),
         ['gF', 'Phase g, forward', 0, 0.95, 0.01, 0.72], ['gB', 'Phase g, back', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35]].map(k => forCall(k, 'light')),
-      ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS].map(k => forCall(k, 'deck')),
+      ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, 'deck')),
     ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: withScene({ name: 'Smoke', file: 'smoke.js',
@@ -540,7 +559,9 @@ export const BENCH = {
     family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.weathered), loadFor: v => v.scene === ON_ALBEDO,
     fallback: { scene: ON_CHART }, fallbackName: 'Road', needs: 'WebGL2',
     start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf },
-    chips: v => [['Scene', 'What the weather acts on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', 'Cloud cover, haze, fog and light over a calm bay.'), pick(v, 'scene', ON_CHART, 'Road', 'Visibility along a road to the hills.')]]],
+    chips: v => [['Scene', 'What the weather acts on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', 'Cloud cover, haze, fog and light over a calm bay.'), pick(v, 'scene', ON_CHART, 'Road', 'Visibility along a road to the hills.')]],
+      ['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])]],
+    read: weatherRead,
     hide: (k, v) => k === 'scene' || (v.scene === ON_ALBEDO ? ['yaw', 'wHour'] : ['hour', 'view', 'summer']).includes(k),
     ...fromFront(WEATHER_FX, [['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0],
       ['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0]],
@@ -552,11 +573,13 @@ export const BENCH = {
     load: v => (v.call === 'sea' ? import('./oceanbench.js') : import('./waterbench.js')), key: v => `water-${v.call}`, dragsKnobs: v => v.call === 'sea',
     callLabel: 'Model', calls: [['lake', 'Lake'], ['sea', 'Sea']],
     callTips: { lake: 'Calm water from 2 m up: swell, chop and rain rings.', sea: 'The open sea: rollers, waves from a spectrum, foam and spray.' },
-    presets: WATER_MODELS, start: WATER_MODELS.lake,
+    presets: WATER_MODELS, start: WATER_MODELS.lake, read: waterRead,
+    chips: v => (v.call === 'sea' && !v.engine ? [['Sea state', 'Sets Weather, with Roller height at 1. Wave heights by WMO code table 3700.', SEA_STATES.map(([n, w]) => [n, v.weather === w && v.waves === 1, { weather: w, waves: 1 }, `${seaHeight(w).toFixed(1)} m significant wave height.`]), 'weather']] : []),
+    modes: [{ by: 'engine', name: () => 'Storm Passage settings', keys: () => ['rogue'] }, { by: 'sim', name: v => `${SEA_FX.names.sim[v.sim]} settings`, keys: v => seaSim(v.sim) }],
     off: { swell: 0, chop: 0, rain: 0, foam: 0, spray: 0, sim: 0 }, figs: WATER_FIGS,
-    rehide: ['engine', 'legs', 'sim'],
-    hide: (k, v) => v.call === 'sea' && ((v.engine ? !STORM_ROWS.has(k) : (k === 'rogue' || k === 'expo')) || (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim)),
-    fmt: { hour: clockOf }, units: { ringSize: [1, '\u00d7', 2], legR: [1, ' m', 1], simLife: [1, ' s', 1], life: [1, ' s', 0], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0] },
+    rehide: ['engine', 'legs', 'sim', 'foam', 'foamCrest', 'foamLull', 'weather', 'rain'],
+    hide: (k, v) => (v.call === 'sea' ? (SEA_KEYS_ALL.has(k) ? seaIdle(k, v) : seaLabIdle(k, v)) : lakeIdle(k, v)),
+    fmt: { hour: clockOf }, units: { ringSize: [1, '\u00d7', 2], waves: [1, '\u00d7', 2], seaChop: [1, '\u00d7', 2], foamLod: [1, '\u00d7', 2], drift: [1, '\u00d7', 2], deep: [1, '\u00d7', 2], clear: [100, ' %', 0], legR: [1, ' m', 1], simLife: [1, ' s', 1], life: [1, ' s', 0], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0] },
     ...fromFront(WATERS_FX, [], {
       hour: 'The time of day.', speed: 'How fast the sea runs while Play runs.', yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.', top: 'Looks straight down, as a map; Distance sets the height. The foam and wave patterns show flat.', legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.', legR: 'The legs\' radius in metres: the posts and the water they part.', expo: 'Storm Passage only. Scales the light before the grade; 1 is the source.' }),
     dev: ['water', 'sea'], lab: [...new Set(WATER_LAB.map(r => r[0]))],

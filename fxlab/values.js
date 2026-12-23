@@ -69,10 +69,13 @@ export function defaultValues(card, v) {
 /**
  * The knobs' neutral values: the picture stays as it was.
  * A knob with no neutral takes its default.
- * @param {any} card @param {readonly string[]} keys @returns {Values}
+ * A key with a row per call takes the open call's row.
+ * @param {any} card @param {readonly string[]} keys @param {string} [call] @returns {Values}
  */
-export function neutralValues(card, keys) {
-  const by = new Map(card.knobs.map((/** @type {any[]} */ k) => [k[0], k[5]]));
+export function neutralValues(card, keys, call) {
+  /** @type {Map<string, number>} */
+  const by = new Map();
+  for (const [k, , , , , d, , only] of card.knobs) if (!by.has(k) || !only || !call || only === call) by.set(k, d);
   return Object.fromEntries(keys.map(k => [k, card.fx?.neutral?.[k] ?? by.get(k)]));
 }
 /** What one audited call sets on a card. @param {any} card @param {{ values: Values }} site @returns {Values} */
