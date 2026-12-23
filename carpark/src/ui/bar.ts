@@ -45,7 +45,7 @@ const steelRow = (id: keyof typeof STEEL, label: string, max: number, group?: st
 });
 
 const relight = () => { setLight(); draw(); };
-const lightRow = (id: 'lamp' | 'bounce' | 'key' | 'fill', label: string, max: number, group?: string) => ({
+const lightRow = (id: 'lamp' | 'bounce' | 'fade' | 'key' | 'fill', label: string, max: number, group?: string) => ({
   id, label, type: 'slider' as const, min: 0, max, step: 0.01, value: LIGHT[id], persist: true, group,
   onInput: (v: number) => { LIGHT[id] = v; relight(); },
 });
@@ -87,6 +87,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     castRow('relief', 'Relief', 2),
     lightRow('lamp', 'Lamps', 12, 'Light'),
     lightRow('bounce', 'Lamp bounce', 3),
+    lightRow('fade', 'Lamp fade (s)', 3),
     beaconRow('light', 'Beacon', 0, 30, 0.1),
     beaconRow('turn', 'Beacon turn (s)', 1, 6, 0.1),
     lightRow('key', 'Key light', 12),

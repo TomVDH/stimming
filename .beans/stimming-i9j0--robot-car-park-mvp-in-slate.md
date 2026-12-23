@@ -26,7 +26,7 @@ A cutaway lift-and-slide parking tower, 6 bays by 5 floors. Tap a car; the floor
   - [x] Night and the strip lamps, one a bay on each floor (Tom, 2026-12-23: go on to the beacon)
   - [x] Beacon on the exit door, turns while the tower moves (Tom, 2026-12-23: go on to the haze)
   - [x] Light haze on the shared rushing fog; it shows the lamps and the beam (Tom's verdict open)
-  - [ ] At the start of a shuffle the lamps go off and only the chosen car's box stays lit (Tom, 2026-12-23)
+  - [x] At the start of a shuffle the lamps go off and only the chosen car's box stays lit (Tom, 2026-12-23)
 - [ ] The wheels roll as a car drives out (Tom, 2026-12-23)
 - [ ] 5. Hardening
 - [ ] 6. Toy doc and Slate tile (tile on its own bean)

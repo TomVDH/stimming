@@ -35,7 +35,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 
 ## Direction
 
-The cars are real: sedans and hatchbacks, a few small vans, street paints. The frame is painted steel: H columns, I beams, crossed bars at the back, bare rails, a little rust. Worn lift chains run on the columns, two to a column, one for each bay beside it; dull yellow guards hold their ends. A bay's chains run in step with its lift and stand still otherwise. The pallets are zinc-grey steel trays with ribbed wheel tracks. Dull yellow arms slide out to the chains for a lift and back in after it. The floor, walls, roof and street are worn grey concrete: a slab a bay, cast wall panels with tie holes, open joints between pours. The exit door is a steel roller shutter on the outside of the left wall, with a drum box and a dull yellow foot. It rolls up when the pallet stands at the exit and shuts when the new car has stopped; the next fetch can start while it shuts. It is night. One warm strip lamp a bay hangs under the front beam on each floor and lights the cars and the back wall. The street gets only weak moonlight. An amber beacon on the exit door's drum box turns while the tower, the door or a car moves: one turn in 2 s. Its beam sweeps the street and the left wall, then fades out. A light haze hangs in the air: it glows softly round the lamps and shows the beacon's beam. It drifts slowly while the tower moves.
+The cars are real: sedans and hatchbacks, a few small vans, street paints. The frame is painted steel: H columns, I beams, crossed bars at the back, bare rails, a little rust. Worn lift chains run on the columns, two to a column, one for each bay beside it; dull yellow guards hold their ends. A bay's chains run in step with its lift and stand still otherwise. The pallets are zinc-grey steel trays with ribbed wheel tracks. Dull yellow arms slide out to the chains for a lift and back in after it. The floor, walls, roof and street are worn grey concrete: a slab a bay, cast wall panels with tie holes, open joints between pours. The exit door is a steel roller shutter on the outside of the left wall, with a drum box and a dull yellow foot. It rolls up when the pallet stands at the exit and shuts when the new car has stopped; the next fetch can start while it shuts. It is night. One warm strip lamp a bay hangs under the front beam on each floor and lights the cars and the back wall. When a shuffle starts, the lamps go off and only the box of the chosen car stays lit; the light goes with the car to the exit. The lamps come back on when the new car has stopped (Tom, 2026-12-23). The street gets only weak moonlight. An amber beacon on the exit door's drum box turns while the tower, the door or a car moves: one turn in 2 s. Its beam sweeps the street and the left wall, then fades out. A light haze hangs in the air: it glows softly round the lamps and shows the beacon's beam. It drifts slowly while the tower moves.
 
 ## Controls
 
@@ -49,7 +49,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Tap a car, F, R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Tower: slide, lift and pause times; door, drive out, empty street and back in times. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, beacon, beacon turn, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Camera: bearing, distance, height, look along, look at height, lens, fit width |
+| Dev (`?dev`) | Tower: slide, lift and pause times; door, drive out, empty street and back in times. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -99,14 +99,14 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 | `src/main.ts` | 46 | Boot |
 | `src/setup.ts` | 33 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 55 | Frame loop and draw |
+| `src/loop.ts` | 60 | Frame loop and draw |
 | `src/view.ts` | 34 | Camera and canvas size |
 | `src/input.ts` | 48 | Tap and keys |
 | `src/tower.ts` | 173 | Slot grid, planner, clock (pure) |
 | `src/park.ts` | 27 | The live tower |
 | `src/run.ts` | 153 | One fetch |
 | `src/scene/world.ts` | 27 | Scene, camera, key, fill and rim lights |
-| `src/scene/lamps.ts` | 87 | The strip lamps and the light levels by hour |
+| `src/scene/lamps.ts` | 150 | The strip lamps and the light levels by hour |
 | `src/scene/dims.ts` | 17 | The tower's sizes (pure) |
 | `src/scene/build.ts` | 69 | The concrete: floor, walls, roof and street |
 | `src/scene/steel.ts` | 117 | The steel frame and rails |
@@ -114,11 +114,11 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 | `src/scene/pallets.ts` | 61 | The pallets and their lift arms, instanced |
 | `src/scene/door.ts` | 43 | The exit door |
 | `src/scene/beacon.ts` | 100 | The warning beacon and its beam |
-| `src/scene/haze.ts` | 205 | The haze: depth, march, blur, and the layer over each material |
+| `src/scene/haze.ts` | 206 | The haze: depth, march, blur, and the layer over each material |
 | `src/scene/env.ts` | 8 | The room to mirror |
 | `src/scene/cars.ts` | 84 | The cars, their paints and tap boxes |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` with strict types |
-| `src/ui/bar.ts` | 114 | Bar spec |
+| `src/ui/bar.ts` | 115 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -130,12 +130,12 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 | Blur | Half size, half float | `ShaderMaterial` | A 4 x 4 blur that respects depth hides the step jitter |
 | Scene | Screen | `MeshStandardMaterial`; `MeshPhysicalMaterial` for paint | The tower with one shadowed key light 30 strip lamps and the beacon, ACES tone map; the cars also mirror a room |
 
-The lamps are not 30 lights. `lamps.ts` replaces the point-light part of three.js's `lights_fragment_begin` chunk: each pixel takes the two strips nearest to it on its own floor. `beacon.ts` replaces the spot-light part of the same chunk with a tall, narrow beam that the left wall stops.
+The lamps are not 30 lights. `lamps.ts` replaces the point-light part of three.js's `lights_fragment_begin` chunk: each pixel takes the two strips nearest to it on its own floor, each at its own level. In a dark box the mirrored room goes dark too. `beacon.ts` replaces the spot-light part of the same chunk with a tall, narrow beam that the left wall stops.
 Each material reads the blurred haze and lays it over itself before the tone map, so the screen keeps its antialiasing. A far sheet does the same for the background.
 
 ### Uniforms
 
-Two `PointLight` objects carry the lamp values: the strips' colour and reach, and the bounce. One `SpotLight` carries the beacon; at rest its intensity is 0. `haze.ts` passes the same colours to the march, with the camera matrices, the depth picture and the shared fog's `uRf*` values.
+Two `PointLight` objects carry the lamp values: the strips' colour and reach, and the bounce. `lampOn[30]` holds the level of each strip, and `lampShare` how much of the indoor light the lamps give at this hour; all materials share both arrays. One `SpotLight` carries the beacon; at rest its intensity is 0. `haze.ts` passes the same colours to the march, with the camera matrices, the depth picture and the shared fog's `uRf*` values.
 
 ## Sound
 
@@ -147,8 +147,8 @@ None.
 |---|---|
 | Pixel ratio | `pixelRatio` from the shell |
 | Slow-frame step | None |
-| Idle | The loop stops when no pallet and no car moves and the beacon is out |
-| Reduced motion | Each move shows at its end, with no travel; the beacon's beam and the haze stand still |
+| Idle | The loop stops when no pallet and no car moves, the beacon is out and the lamps are steady |
+| Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the beacon's beam and the haze stand still |
 | Start-up | Shell default |
 | Measured | 26 cars, the full tower with its lamps, beacon and haze, 1502 x 931 px, in-app pane, 2026-12-23: 691 draw calls, 6.2 ms work a frame (median), 12.6 ms at p95 |
 

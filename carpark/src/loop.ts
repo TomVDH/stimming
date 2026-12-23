@@ -8,6 +8,7 @@ import { runChains } from './scene/chains.ts';
 import { cars, renew } from './scene/cars.ts';
 import { B, EXIT, PALLETS, park } from './park.ts';
 import { setDoor } from './scene/door.ts';
+import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { drawHaze, stepHaze } from './scene/haze.ts';
 import { climb, doorAt, layout, reach, run, stepRun } from './run.ts';
@@ -45,6 +46,10 @@ function loop(now: number) {
   try {
     moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
     lit = stepBeacon(dt, moving);
+    // The lamps go off for a run; the chosen car's box stays lit.
+    // The last drawn layout says where the car stands.
+    const p = run.p;
+    if (stepLamps(dt, p < 0 ? -1 : xy[2 * p], p < 0 ? -1 : xy[2 * p + 1])) lit = true;
     stepHaze(dt);
   } finally { draw(); }
   // A still tower ends the loop; a tap wakes it.

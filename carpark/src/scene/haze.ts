@@ -12,7 +12,7 @@ import { B, F } from '../park.ts';
 import { beam } from './beacon.ts';
 import { donors } from './cars.ts';
 import { BAY, STREET, tall, X0, zf, zr } from './dims.ts';
-import { STRIP, strip } from './lamps.ts';
+import { LAMP_ON, ON, STRIP, strip } from './lamps.ts';
 import { camera, scene } from './world.ts';
 
 /** The haze: its light, its drift in metres a second, and the shared fog's own values. */
@@ -31,7 +31,7 @@ const U = {
   uDepth: { value: solid.depthTexture }, uRaw: { value: raw.texture },
   uNoise: { value: volTex(THREE, renderer) },
   uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSpan: { value: new THREE.Vector2(camera.near, camera.far) },
-  uLamp: { value: new THREE.Color() }, uBeam: { value: new THREE.Color() },
+  lampOn: { value: ON }, uLamp: { value: new THREE.Color() }, uBeam: { value: new THREE.Color() },
   uBeamP: { value: beam.position }, uBeamD: { value: new THREE.Vector3() },
   uRfFlow: { value: new THREE.Vector3(-1, 0, 0.25) }, uRfTravel: { value: 0 },
   ...Object.fromEntries(Object.entries(rushUniforms(RUSHV)).map(([k, value]) => [k, { value }])),
@@ -47,6 +47,7 @@ uniform sampler2D uDepth;
 uniform sampler3D uNoise;
 uniform mat4 uBack;
 uniform vec3 uEye, uLamp, uBeam, uBeamP, uBeamD;
+${LAMP_ON}
 ${SMOKE}
 ${RUSH_FOG}
 vec4 rfNoise( vec3 s ) { return textureLod( uNoise, s, 0.0 ); }
@@ -71,7 +72,7 @@ vec3 rfLight( vec3 p, vec3 d, float t, float g, float fine ) {
   // The light dies out in front of the open face.
   float front = smoothstep( ${n(zf + 1.5)}, ${n(zf)}, p.z );
   float side = mix( smoothstep( ${n(-X0 + 0.1)}, ${n(-X0 - 0.6)}, abs( p.x ) ), 1.0, step( p.z, ${n(zf)} ) );
-  return uLamp * down * front * side / max( away, 0.3 ) * 0.079577;
+  return uLamp * lampLevel( p ) * down * front * side / max( away, 0.3 ) * 0.079577;
 }
 // The part of the ray inside a box, up to the first surface.
 vec2 span( vec3 o, vec3 d, vec3 lo, vec3 hi, float end ) {
