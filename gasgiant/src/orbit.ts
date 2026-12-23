@@ -1,5 +1,5 @@
 // The approach uses a compressed clock above the 260 km dive.
-import { ALT_TOP, DECK, JETS, R, SUN_AZ, type Vec3 } from './world.js';
+import { ALT_TOP, DECK, JETS, R, SHUT, SUN_AZ, type Vec3 } from './world.js';
 import { CLOUDS } from '../../shared/clouds.js';
 
 const BOARD = 9.9;
@@ -130,6 +130,7 @@ uniform sampler2D uBelts, uMap, uSwirl;
 uniform float uGlobe, uPixA, uT;
 // Thunderstorms in the bands: atlas place, radius in km, light.
 uniform vec4 uBandBolt[4];
+${SHUT}
 ${CLOUDS}
 ${DECK}
 vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
@@ -155,17 +156,17 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
     // Project the same cloud tops that the march will meet.
     float mip = max(0.0, log2(max(1.0, t*uPixA*0.25)));
     float top = 6.0 + 14.0*mapAt(p.xz).r;
-    top += swH(rollAt(p.xz,mip))*smoothstep(300.0,1150.0,range);
+    top += swH(rollAt(p.xz,mip))*max(1.0-stormLeft(),smoothstep(300.0,1150.0,range));
     vec2 xz = p.xz - rd.xz*top/max(0.1,facing);
     vec4 m = mapAt(xz);
     float sr = length((xz-ST_C)/ST_AX);
-    float spiral = 1.0 - smoothstep(0.37,1.30,sr);
+    float spiral = 1.0 - smoothstep(0.37,1.30,sr/stormLeft());
     float roll = swH(rollAt(xz,mip));
     face = deckFace(xz,m.r,roll,spiral,mip);
     vec3 storm = deckTint(m.g, min(1.0,m.b+0.1), spiral);
     float relief = 0.77 + 0.38 * smoothstep(0.01, 0.92, m.r);
     relief += 0.042*roll*(1.0-spiral);
-    relief *= mix(0.058,1.0,smoothstep(0.04,0.24,sr));
+    relief *= mix(0.058,1.0,smoothstep(0.04,0.24,sr/eyeOpen()));
     alb = mix(alb,storm*relief,local);
   }
   float mu = dot(n,SUN);

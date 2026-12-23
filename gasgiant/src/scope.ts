@@ -22,6 +22,9 @@ const PHOTOS = [
   { name: 'print', lines: 760, blur: 1, grain: 20, grainSize: 1.6, contrast: 1.1, tintG: 0.97, tintB: 0.9 },
   { name: 'digital', lines: 150, square: 1, noise: 13, bits: 6, tintR: 0.9, tintG: 0.98 },
 ];
+// The probes' own camera, plain of marks.
+const CRAFT = probeLook('voyager')!, CRAFT_SET = { marks: 0, lines: 560, blur: 1.4, fps: 60, noise: 5, coherent: 0.8, grain: 6, blocks: 14, lost: 0, ghost: 0.15, animate: 1, expo: 0.25 };
+const CRAFT_FX: FxSpec = { ...PROBECAM_FX, id: 'craft', group: 'Probe pictures', sections: undefined };
 const SHOWN = ['lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
 const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));
 const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) });
@@ -32,14 +35,15 @@ export function scopes(toy: string, onChange: () => void) {
   const camera = Object.assign(probeFlat(LOOK), { fps: 60, lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
   const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), own(toy, FILTER[i])));
   const photos = PHOTOS.map(({ name, ...set }, i) => Object.assign(probeFlat(LOOK), PLAIN, set, own(toy, PHOTO[i])));
+  const craft = Object.assign(probeFlat(CRAFT), CRAFT_SET, own(toy, CRAFT_FX));
   const build = (): Scope[] => [...FILTERS.map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
-    ...photos.map(p => ({ camera: probeUniforms(LOOK, p), band: null }))];
+    ...photos.map(p => ({ camera: probeUniforms(LOOK, p), band: null })), { camera: probeUniforms(CRAFT, craft), band: null }];
   let shots = build();
   const redo = () => { shots = build(); onChange(); };
   return {
-    camera, filters, photos, redo,
+    camera, filters, photos, craft, redo,
     get shots() { return shots; },
-    rows: [...CAMERA.flatMap(fx => fxRows(fx, camera, redo)), ...FILTER.flatMap((fx, i) => fxRows(fx, filters[i], redo)), ...PHOTO.flatMap((fx, i) => fxRows(fx, photos[i], redo, { only: SHOWN }))],
+    rows: [...CAMERA.flatMap(fx => fxRows(fx, camera, redo)), ...FILTER.flatMap((fx, i) => fxRows(fx, filters[i], redo)), ...PHOTO.flatMap((fx, i) => fxRows(fx, photos[i], redo, { only: SHOWN })), ...fxRows(CRAFT_FX, craft, redo, { only: [...SHOWN, 'gain', 'coherent', 'blocks', 'sat'] })],
   };
 }
 

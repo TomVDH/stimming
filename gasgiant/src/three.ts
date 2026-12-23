@@ -5,7 +5,8 @@ import { makeToyFilm } from '../../shared/film-tsl.js';
 import { makeTitle } from './brief-tsl.js';
 import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
-import type { BriefPhoto } from './brief.js';
+import { makeSwarm } from './swarm-tsl.js';
+import type { BriefPhoto, BriefShot } from './brief.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -203,7 +204,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     film.render(now);
   }
   // The briefing's light pass builds at its first use.
-  let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined, photos: ReturnType<typeof makePhoto> | undefined;
+  let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined, photos: ReturnType<typeof makePhoto> | undefined, probes: ReturnType<typeof makeSwarm> | undefined;
   // The telescope's camera takes a photograph in place of the live picture.
   function print(photo: BriefPhoto, still: boolean, motion?: FilmCamera) {
     const tube = scope!;
@@ -212,6 +213,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
   }
   return {
     device: backend.device, target, draw, pane, wet, shaders, film, print,
+    swarm(out: RenderTarget, shot: BriefShot, sun: number[]) { (probes ??= makeSwarm(T, GPU, renderer)).draw(out, shot, sun); },
     title: () => title ??= makeTitle(T, GPU, renderer),
     // True: the telescope holds its last frame.
     held(shot: Scope, w: number, h: number, motion?: FilmCamera) {
@@ -270,6 +272,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     dispose() {
       film.dispose();
       title?.dispose();
+      probes?.dispose();
       for (const { quad } of passes.values()) quad.material.dispose();
       composite?.material.dispose();
       glass.dispose();

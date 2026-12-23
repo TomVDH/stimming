@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Nine full-frame shots, 54.5 s: three old photographs of the star, three telescope pictures from the star to its planet, then the far planet, the star at the rim, the great storm.
+// Gas giant dive: the briefing at Orbit. Fourteen full-frame shots, 57 s: three old photographs of the star, three telescope pictures from the star to its planet, five pictures from the probes, then the far planet, the star at the rim, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
@@ -12,6 +12,8 @@ export interface BriefLook {
   // The planet as a dot beside its star: its place in half frames, and its light. 0: no dot.
   world: [number, number, number];
   words: Said;
+  // The share of the picture that has arrived, from the top.
+  sent: number;
 }
 /** An old photograph of the star: which one, the star's shift in 372nds of the frame's height, and its extra light. */
 export interface BriefPhoto { kind: 0 | 1 | 2; shift: number; glow: number }
@@ -40,9 +42,15 @@ interface Cut {
   // Storm time in map seconds a second, at the cut and at the end.
   spin?: [number, number];
   // The telescope picture's filter.
-  scope?: 0 | 1 | 2 | 3 | 4 | 5;
+  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   // An old photograph takes the live picture's place on WebGPU.
   photo?: Omit<BriefPhoto, 'glow'>;
+  // The probes fall ahead of the camera, on WebGPU.
+  swarm?: true;
+  // The great storm at the cut and at the end: 0 open, 1 its eye shut, 2 gone.
+  shut?: [number, number];
+  // The share of the picture that has arrived at the cut, and where it stops.
+  sent?: [number, number];
   // The size of the storms in the cloud bands. Without it, none show.
   storms?: number;
   // The planet's place beside its star, in half frames at zoom 1.
@@ -51,25 +59,37 @@ interface Cut {
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
   // The star on old photographs. The planet pulls it to one side and back.
-  { id: 'survey', on: 'sun', secs: 5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
+  { id: 'survey', on: 'sun', secs: 4, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'print', on: 'sun', secs: 3, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: 5 },
+  { id: 'print', on: 'sun', secs: 2.5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: 5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'chip', on: 'sun', secs: 3, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: -6 },
+  { id: 'chip', on: 'sun', secs: 2.5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: -6 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The star through a telescope. Its planet is a dot, and the next cut lands there.
-  { id: 'dot', on: 'sun', secs: 11, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
+  { id: 'dot', on: 'sun', secs: 9, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
     from: { behind: 90, turn: 90, range: 50, x: 0.3, y: -0.16, lit: 90, zoom: 1 }, to: { zoom: 1.09 } },
   // The planet through a telescope and a filter, nearer at each cut.
   { id: 'violet', on: 'planet', secs: 4.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
   { id: 'azure', on: 'planet', secs: 5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
     from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
+  // The probes fall toward the planet. The last one looks past the others.
+  { id: 'swarm', on: 'planet', secs: 2.5, tan: 0.1, gain: 1.3, haze: 0, grey: 0, pool: 0, scope: 6, swarm: true,
+    from: { behind: 62, turn: 70, range: 50, x: -0.3, y: 0.2, lit: 155, zoom: 2.2 }, to: {} },
+  // Their pictures, nearer at each cut. The storm shuts as they come.
+  { id: 'near', on: 'storm', secs: 1.5, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [40, 40],
+    from: { behind: 0, turn: 0, range: 60000, x: -0.3, y: 0.2, lit: 190, zoom: 0.95 }, to: { zoom: 1 } },
+  { id: 'open', on: 'storm', secs: 1.5, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [60, 60],
+    from: { behind: 0, turn: 0, range: 12000, x: -0.3, y: 0.2, lit: 196, zoom: 0.48 }, to: { lit: 199, zoom: 0.51 } },
+  { id: 'narrow', on: 'storm', secs: 1.5, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [60, 60], shut: [0.25, 0.9],
+    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 204, zoom: 0.8 }, to: { lit: 207, zoom: 0.84 } },
+  { id: 'shut', on: 'storm', secs: 2, tan: 0.1, gain: 2.3, haze: 0, grey: 0, pool: 0, scope: 6, spin: [60, 60], shut: [1.5, 2.4], sent: [0.45, 0.66],
+    from: { behind: 0, turn: 0, range: 7000, x: -0.3, y: 0.2, lit: 212, zoom: 1 }, to: { lit: 213, zoom: 1.03 } },
   // The planet, far off and small.
-  { id: 'far', on: 'planet', secs: 8, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
+  { id: 'far', on: 'planet', secs: 6.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
     from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.74 }, to: { zoom: 0.88 } },
   // The sun stands in the planet's place, and the rim takes it.
-  { id: 'rim', on: 'sun', secs: 8, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36,
+  { id: 'rim', on: 'sun', secs: 7, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36,
     from: { behind: 167.9, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.15 } },
   // The great storm turns.
   { id: 'storm', on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3],
@@ -81,6 +101,8 @@ export const startOf = (id: string) => CUTS.slice(0, CUTS.findIndex(c => c.id ==
 export const SUN = 0.0075, TALL = 0.76;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
 const DOWN = 0.4, UP = 1.1;
+// Seconds a probe's last picture arrives for, before it stops.
+const ARRIVE = 0.9;
 
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
@@ -153,9 +175,10 @@ export function makeBrief(still: () => boolean) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, sent: c.sent ? c.sent[0] + (c.sent[1] - c.sent[0]) * (hold ? 1 : Math.min(1, at / ARRIVE)) : 1, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, cut: i,
+      shut: c.shut ? c.shut[0] + (c.shut[1] - c.shut[0]) * k : 0, swarm: c.swarm && { at: hold ? c.secs / 2 : at, mark: [eye.x, eye.y] as [number, number] },
       photo: c.photo && { ...c.photo, glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {

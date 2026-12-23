@@ -60,7 +60,7 @@ Storyboard shown to him, waits for his yes. New shots are marked:
 - [x] New: the same field on a 1970s print, then a 1990s digital picture. Only our star moves. (built 2026-12-23; Tom judges it live)
 - [ ] The star with the bright dot (now shot 0)
 - [ ] The planet through the telescope (now shots 1 and 2)
-- [ ] New: the probes' sequence, below. It takes the place of the single last probe picture.
+- [x] New: the probes' sequence, below. It takes the place of the single last probe picture.
 - [ ] New: the ship flies away, on the far planet shot (now shot 3)
 - [ ] The star at the rim (now shot 4)
 - [ ] The storm, open (now shot 5)
@@ -80,12 +80,13 @@ Tom, 2026-12-23: "we had two telescope shots too - -a bluer one -- do not cancel
 
 "maybe we should have a cut too -- of probes- - sveral probes maybe that fly towards the planet -- -- maybe a sequence (with one sequence of copy) of photos from probe POV that approach planet -- circling storm -- but upon closing the storm disapears and closes"
 
-Proposed, waits for his yes. It stands between the azure planet and the far planet, 9 s, with one line typed across the whole sequence:
-- [ ] The probes from behind, small, falling toward the lit planet. 2.5 s.
-- [ ] A probe's picture of the planet, near. 1.5 s.
-- [ ] A probe's picture over the great storm, open and turning. 1.5 s.
-- [ ] Nearer. The eye narrows. 1.5 s.
-- [ ] Nearer. The eye is gone and plain cloud bands stand in its place. The picture stops part way. 2 s.
+Built 2026-12-23 on his "Build the probes"; he judges it live. It stands between the azure planet and the far planet, 9 s, with one line typed across the whole sequence:
+- [x] The probes from behind, small, falling toward the lit planet. 2.5 s.
+- [x] A probe's picture of the planet, near. 1.5 s.
+- [x] A probe's picture over the great storm, open and turning. 1.5 s.
+- [x] Nearer. The eye narrows. 1.5 s.
+- [x] Nearer. The eye is gone and plain cloud bands stand in its place. The picture stops part way. 2 s.
+- [ ] Tom gives the line. The sequence has no text until then.
 
 ## News coverage (open)
 
@@ -98,4 +99,4 @@ Proposed, waits for his pick: no extra cuts and no headlines to read. The presen
 Tom, 2026-12-23: "intro cannot take more than a minute -- and wil be skippable laways -- but only when pressing he right button -- not just by any interaction".
 
 - [x] Only the Sink button or Space skips. A tap, a scroll, other keys and Depth do not.
-- [ ] With the probes the cuts come to 57 s: 54.5 s, plus 9 s, less 6.5 s. Proposed cuts: the photographs 2 s in all, the star with the dot 2 s, the far planet 1.5 s, the rim 1 s.
+- [x] With the probes the cuts come to 57 s: 54.5 s, plus 9 s, less 6.5 s. Cuts made: the photographs 2 s in all, the star with the dot 2 s, the far planet 1.5 s, the rim 1 s.

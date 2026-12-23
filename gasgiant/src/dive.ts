@@ -1404,11 +1404,12 @@ function render(dt: number) {
   f.final.uLight = Number(f.final.uLight) * brief.light();
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot ? shot.spin : 0;
-  if (spin || spun) {
+  const shut = march.uShut = shot?.shut ?? 0;
+  if (spin || shut || spun) {
     march.uTMap = S.tMap + spin;
     f.updateMap = true;
   }
-  spun = spin > 0;
+  spun = spin > 0 || shut > 0;
   if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(shot ? { right: shot.eye.uRight, up: shot.eye.uUp, fwd: shot.eye.uFwd } : b) : undefined);
   else {
     renderGL(f);
@@ -1444,7 +1445,7 @@ function renderGL(f: Frame) {
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, funnel);
   if (f.updateMap) {
-    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV });
+    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV, uShut: f.march.uShut });
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, vol);
     gl.uniform1i(P.map.u.uVol, 0);
