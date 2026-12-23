@@ -83,6 +83,7 @@ export function make(canvas, ctx) {
     look: (u, skyU, s, t) => { applySky(skyU); applySeaLook(u, skyU); skyU.uST.value = t * 0.25; },
     legs: { xz: LEGS, r: LEG_R },
     fine: true,
+    pinch: true,
   });
   scene.add(sea.group);
   // The sky dome draws the same skyColor() that the sea reflects.

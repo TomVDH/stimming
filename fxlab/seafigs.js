@@ -51,11 +51,11 @@ const shortWaves = w => {
 };
 const AT = { x: 0, z: 0, set(x, z) { this.x = x; this.z = z; } };
 /** The water that rests s metres down the wind: where the waves carry it, and its height. The rollers alone, then all. */
-function water(v, s) {
+export function water(v, s) {
   const r = recipe(v.weather), h = legSway(s * CX, s * CZ, 0, r.hero * v.waves, r.red, AT, undefined, v.lean ? r.lean : 0, !!v.lulls), x = s + (s * CX - AT.x) * CX + (s * CZ - AT.z) * CZ;
   let dx = 0, y = h;
-  // The transform's push has the opposite sign to the rollers' (stimming-d5o6).
-  for (const { k, a, p } of shortWaves(v.weather)) { y += a * Math.cos(k * s + p); dx += a * Math.sin(k * s + p); }
+  // The card's sea pulls the water to the crests (waterscape.ts, pinch).
+  for (const { k, a, p } of shortWaves(v.weather)) { y += a * Math.cos(k * s + p); dx -= a * Math.sin(k * s + p); }
   return { roll: [x, h], all: [x + dx * r.chopK * v.seaChop, y] };
 }
 /** Where the cut starts: the tallest roller of the first 4 km stands at 0.6 of the picture. */

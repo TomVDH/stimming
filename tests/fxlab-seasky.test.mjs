@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BENCH, CONDITIONS } from '../fxlab/cards.js';
-import { SEA_STATES, seaHeight, seaName } from '../fxlab/seafigs.js';
+import { SEA_STATES, seaHeight, seaName, water as seaPoint } from '../fxlab/seafigs.js';
 import { neutralValues, startValues } from '../fxlab/values.js';
 import { CLOUDDECK_FX, deckCut, deckLight, deckTop } from '../shared/clouddeck-fx.js';
 import { STORM_FFT, seaState } from '../shared/ocean-recipe.js';
@@ -75,4 +75,15 @@ test('Roller lulls off stands the rollers taller, and wave groups at 0 stay near
   const sets = k => Array.from({ length: 300 }, (_, i) => waveSets(i * 5, 0, 0, k));
   assert.ok(Math.min(...sets(0)) > 0.25 && Math.min(...sets(1)) < 0.1);
   assert.equal(swellHeight(3, 0, 0, 0), 0);
+});
+
+test('the card\u2019s short waves pull the water to their crests', () => {
+  const at = Array.from({ length: 20001 }, (_, i) => seaPoint(SEA_FX.defaults, i / 2)), dy = p => p.all[1] - p.roll[1];
+  // The gap that half a metre of resting water fills, less what the rollers do to it.
+  let high = 0, low = 0;
+  for (let i = 1; i < at.length; i++) {
+    const gap = (at[i].all[0] - at[i - 1].all[0]) - (at[i].roll[0] - at[i - 1].roll[0]);
+    if (dy(at[i]) > 0) high += gap; else low += gap;
+  }
+  assert.ok(high < 0 && low > 0, `crests ${high}, troughs ${low}`);
 });

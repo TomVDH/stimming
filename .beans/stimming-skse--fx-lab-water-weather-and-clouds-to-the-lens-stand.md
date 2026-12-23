@@ -21,4 +21,4 @@ Tom, 2026-12-23: a full investigation of the ocean card, "get that one finished 
 - [x] Tests, docs
 - [ ] Tom's look, in a browser: nothing here was seen in one
 
-The sea's picture does not change, so SEA_VERSION stays at 33. The short waves' push still runs off the crests (stimming-d5o6); the wave profile draws it as it is.
+This work does not change the sea's picture. The turned push on the card (v34) is stimming-d5o6; the wave profile draws it.
