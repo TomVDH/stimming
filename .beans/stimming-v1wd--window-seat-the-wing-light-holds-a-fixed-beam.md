@@ -1,11 +1,11 @@
 ---
 # stimming-v1wd
 title: 'Window seat: the wing light holds a fixed beam'
-status: in-progress
+status: completed
 type: bug
 priority: normal
 created_at: 2026-12-23T06:45:05Z
-updated_at: 2026-12-23T06:56:04Z
+updated_at: 2026-12-23T07:06:42Z
 parent: stimming-ontp
 blocked_by:
     - stimming-dqjy
@@ -26,9 +26,9 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 
 - [x] See the fault in the pane and name its cause
 - [x] The beam stays fixed to the wing while the view moves
-- [ ] The beam looks real in clear air, cloud and fog
+- [x] The beam looks real in clear air, cloud and fog
 - [x] `docs/toys/window.md` follows the change
-- [ ] Tom's look
+- [x] Tom's look (2026-12-23: "Looks right")
 
 ## Cause and fix (2026-12-23)
 
@@ -38,3 +38,8 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 - Now the beam uses the wing's origin. The drops and mist hang from a point 14 m down the beam.
 - Seen in clear air, Storm 0.8 and `?fog=0.45`; the clear view also at 375 x 812 and 812 x 375.
 - The bright spot on the leading edge at Midnight also shows with the light off. It is not the wing light.
+
+## Summary of Changes
+
+- The beam uses the same origin as the wing, so it no longer slides when the view moves.
+- The drops and mist hang from the beam, not from the screen.
