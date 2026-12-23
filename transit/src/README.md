@@ -15,7 +15,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
 | `traffic.ts` | Road traffic: lanes, lights and followers (pure, tested) |
-| `scene/traffic.ts` | The grey vehicles: size, place, and the road's moving copies |
+| `rail.ts` | The timetable of trams, trains, monorail and subway (pure, tested) |
+| `scene/traffic.ts` | The grey road vehicles: size, place, moving copies |
+| `scene/rail.ts` | The grey trams, trains, monorail and subway: size, place, moving copies |
 | `scene/signals.ts` | Traffic lights on masts over the lanes, and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |
@@ -23,4 +25,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `traffic.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`.

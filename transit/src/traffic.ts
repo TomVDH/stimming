@@ -16,13 +16,15 @@ export interface Path {
 const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
 /** Where a front bumper stops, by heading: x for east and west, z for north and south. */
 export const STOP = { east: K0 - 4.4, west: K1 + 4.4, north: BLOCK.front - 0.5, south: -21.8 };
+// North of this z, a vehicle is clear of the tram tracks.
+const TRAMS = STRIP.trams[1] - 0.8;
 // The four headings: the start and the end along the way, the stop, the junction's far edge, and the lanes.
 interface Arm { along: 'x' | 'z'; sign: 1 | -1; start: number; end: number; stop: number; past: number; lanes: Lanes; right: Heading; left: Heading }
 type Heading = 'east' | 'west' | 'north' | 'south';
 const ARMS: Record<Heading, Arm> = {
   east: { along: 'x', sign: 1, start: 2 - FAR, end: FAR - 2, stop: STOP.east, past: K1, lanes: LANES.right, right: 'south', left: 'north' },
   west: { along: 'x', sign: -1, start: FAR - 2, end: 2 - FAR, stop: STOP.west, past: K0, lanes: LANES.left, right: 'north', left: 'south' },
-  north: { along: 'z', sign: -1, start: FAR_FRONT - 2, end: FAR_BACK + 2, stop: STOP.north, past: R1, lanes: AVENUE.north, right: 'east', left: 'west' },
+  north: { along: 'z', sign: -1, start: FAR_FRONT - 2, end: FAR_BACK + 2, stop: STOP.north, past: TRAMS, lanes: AVENUE.north, right: 'east', left: 'west' },
   south: { along: 'z', sign: 1, start: FAR_BACK + 2, end: FAR_FRONT - 2, stop: STOP.south, past: R0, lanes: AVENUE.south, right: 'west', left: 'east' },
 };
 // A right turn is tight; a left turn is wide, so that two opposite ones pass each other.
@@ -32,13 +34,14 @@ function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left'): Path
   const p = { x: main ? a.start : o, z: main ? o : a.start, dx: main ? a.sign : 0, dz: main ? 0 : a.sign, line: (a.stop - a.start) * a.sign, from: `${h} ${lane}` };
   if (way === 'on') return { ...p, straight: (a.end - a.start) * a.sign, turn: 1, r: 0, after: 0, clear: (a.past - a.start) * a.sign, group: main ? 'main' : 'avenue', to: `${h} ${lane}` };
   const b = ARMS[a[way]], r = way === 'right' ? TIGHT : WIDE, straight = (b.lanes[lane] - a.start) * a.sign - r;
-  return { ...p, straight, turn: way === 'right' ? 1 : -1, r, after: (b.end - o) * b.sign - r, clear: straight + r * Math.PI / 2,
+  return { ...p, straight, turn: way === 'right' ? 1 : -1, r, after: (b.end - o) * b.sign - r, clear: straight + r * Math.PI / 2 + (a[way] === 'north' ? o - r - TRAMS : 0),
     group: way === 'left' ? (main ? 'mainLeft' : 'avenueLeft') : main ? 'main' : 'avenue', to: `${a[way]} ${lane}` };
 }
+// No right turn off the main road over the tram tracks.
 const arm = (h: Heading) => ({ kerb: path(h, 'kerb', 'on'), right: path(h, 'kerb', 'right'), mid: path(h, 'mid', 'on'), left: path(h, 'inner', 'left') });
 const E = arm('east'), W = arm('west'), N = arm('north'), S = arm('south');
 export const PATHS = {
-  eastKerb: E.kerb, eastRight: E.right, eastMid: E.mid, eastLeft: E.left, westKerb: W.kerb, westRight: W.right, westMid: W.mid, westLeft: W.left,
+  eastKerb: E.kerb, eastRight: E.right, eastMid: E.mid, eastLeft: E.left, westKerb: W.kerb, westMid: W.mid, westLeft: W.left,
   northKerb: N.kerb, northRight: N.right, northMid: N.mid, northLeft: N.left, southKerb: S.kerb, southRight: S.right, southMid: S.mid, southLeft: S.left,
 };
 export type PathId = keyof typeof PATHS;
@@ -113,7 +116,7 @@ export function makeTraffic(seed = 7) {
     for (const h of ['east', 'west', 'north', 'south'] as const) {
       const n: Partial<Record<'mid' | 'left' | 'right' | 'kerb', number>> = h === 'east' || h === 'west' ? SHARE.main : SHARE.avenue;
       if (i < n.kerb!) put(`${h}Kerb`, small());
-      if (i < n.right!) put(`${h}Right`, small());
+      if (i < n.right! && h !== 'west') put(`${h}Right`, small());
       if (i < n.mid!) put(`${h}Mid`, small());
       if (i < n.left!) put(`${h}Left`, small());
     }
@@ -124,6 +127,7 @@ export function makeTraffic(seed = 7) {
   let queue = [...all];
   // The groups with a vehicle in the junction.
   const inside = new Set<Group>();
+  let tram = false;
   const busy = (g: Group) => inside.size > (inside.has(g) ? 1 : 0);
 
   // The free space ahead of a, and the speed of what stands there.
@@ -174,6 +178,8 @@ export function makeTraffic(seed = 7) {
   function step(dt: number) {
     t += dt;
     inside.clear();
+    // A tram crosses with the main road.
+    if (tram) inside.add('main');
     for (const a of all) if (!a.out && a.s > PATHS[a.path].line && a.s - a.long < PATHS[a.path].clear) inside.add(PATHS[a.path].group);
     for (const a of all) if (!a.out) drive(a, dt);
     for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = false; a.wait = 0; a.s = -1e3; queue.push(a); }
@@ -182,5 +188,14 @@ export function makeTraffic(seed = 7) {
   }
   // The scene opens on full roads.
   for (let i = 0; i < 1000; i++) step(0.1);
-  return { all, step, get t() { return t; } };
+  return {
+    all, step,
+    get t() { return t; },
+    /** True when a group has green and the junction is empty of the others. */
+    free: (g: Group) => lamp(g, t) === 'green' && !busy(g),
+    /** True while a tram is on the avenue, or can no longer stop before it. */
+    get tram() { return tram; },
+    set tram(on: boolean) { tram = on; if (on) inside.add('main'); },
+  };
 }
+export type Road = ReturnType<typeof makeTraffic>;

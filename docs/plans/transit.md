@@ -63,7 +63,7 @@ The block is 98 m wide and 78 m deep. x runs along the lines, y is height over t
 | Subway A | -16.2 | Two tracks between two platforms (5.5 m each), turned 22 degrees: its right end lies back |
 | Subway B | -22.2 | The same, turned the other way, under line A. The lines cross at z -10 |
 
-- The road has three lanes each way and is 20.1 m wide. The kerb lane takes buses and right turns, the middle lane goes straight on, the inner lane turns left.
+- The road has three lanes each way and is 20.1 m wide. The kerb lane takes buses and right turns, the middle lane goes straight on, the inner lane turns left. No car turns right off the main road over the tram tracks.
 - An avenue with three lanes each way and a median crosses the road at the left end (x -50 to -29). It runs under the station to the back, and out to the front. The crossroads has a crossing on each arm and lights on masts over the lanes.
 - From the front, the avenue stops at the cut face, so that it does not hide the subway.
 - The street hall is 5.85 m high. Two escalators from each platform come down into it.
@@ -114,6 +114,8 @@ flowchart TB
 - Speeds: 1.3 m/s on foot, 0.5 m/s on an escalator, 0.6 m/s on a stair. People wait at a door until others have left the vehicle.
 - They keep apart by lanes and small offsets, not by a full crowd simulation.
 - The lights run in four parts: the main road 20 s, its left turns 9 s, the avenue 16 s, its left turns 9 s. Each part ends with 3 s yellow and 2 s all red. Nobody drives in until the crossroads is empty of the other parts.
+- A tram crosses the avenue with the main road's green. It waits before the avenue until the lights are green and the crossroads is empty; the other parts wait until it is across.
+- Each platform track has its own vehicle: trams stand 16 s, trains 32 s, the monorail and the subway 20 s, then they stay away for about as long. The monorail has one beam, so it goes and comes back.
 - Cars queue at the lights, keep their gap and pull away one after the other.
 - About 400 people on Standard, 250 on Low, 600 on High.
 - The timetable and the routes are pure modules with tests: nobody stands in a track, and every route ends.
@@ -179,7 +181,7 @@ Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom
 | `transit/index.html`, `tsconfig.json` | The page and the 0.170 importmap |
 | `src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `view.ts`, `input.ts` | Boot, renderer, loop, camera, hand |
 | `src/dims.ts` | Every size in this plan, once (pure) |
-| `src/lines.ts` | The timetable and each vehicle's run (pure, tested) |
+| `src/rail.ts` | The timetable and each vehicle's run (pure, tested) |
 | `src/routes.ts`, `crowd.ts` | The paths and the people on them (pure, tested) |
 | `src/scene/` | One module for each level, each vehicle, the light, the haze |
 | `src/ui/bar.ts` | The bar, Settings and Dev rows, the camera's point of view first |

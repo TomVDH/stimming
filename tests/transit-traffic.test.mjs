@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lamp, lengthOf, LIGHTS, makeTraffic, PATHS, pose } from '../transit/src/traffic.ts';
+import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
 
@@ -17,9 +18,10 @@ test('one group at most has a light that is not red', () => {
 });
 
 test('ten minutes: no vehicle touches another, none runs a red light, all move on', () => {
-  const T = makeTraffic(), far = T.all.map(() => 0), last = T.all.map(a => [a.path, a.s]);
+  const T = makeTraffic(), R = makeRail(), far = T.all.map(() => 0), last = T.all.map(a => [a.path, a.s]);
   for (let i = 0; i < 600 / DT; i++) {
     T.step(DT);
+    R.step(DT, T);
     T.all.forEach((a, k) => {
       const p = PATHS[a.path];
       if (!a.out && last[k][0] === a.path && a.s > last[k][1]) {

@@ -5,18 +5,21 @@ import { camera, scene } from './scene/world.ts';
 import { CAM, D, stepView } from './view.ts';
 import { stepCut } from './scene/cut.ts';
 import { light } from './scene/signals.ts';
+import { placeRail, rail } from './scene/rail.ts';
 import { placeRoad, road } from './scene/traffic.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
 
-/** Left alone, the traffic runs down to a stop and the loop ends. An input wakes it. */
+/** Left alone, all of it runs down to a stop and the loop ends. An input wakes it. */
 export const tv = slowTV({ toy: TOY, calmMs: 0, notice: false, onWake: () => wake() });
 
-// Moves the road on by dt seconds. True while it drives.
+// Moves the road and the rails on by dt seconds. True while it drives.
 function drive(dt: number): boolean {
   if (reduced() || !tv.running()) return false;
   road.step(dt * tv.level);
+  rail.step(dt * tv.level, road);
   placeRoad();
+  placeRail();
   light(road.t);
   return true;
 }

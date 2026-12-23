@@ -3,7 +3,6 @@ import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
 import { AVENUE, BEAM, BLOCK, COLS, DECK, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIERS, PYLONS, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
-import { trains } from './traffic.ts';
 import { signals } from './signals.ts';
 import { STOP } from '../traffic.ts';
 
@@ -201,6 +200,5 @@ for (const a of SIDES) for (const b of SIDES) {
   const x = LIFT.x + a * (LIFT.w / 2 - 0.08), z = LIFT.z + b * (LIFT.w / 2 - 0.08);
   box('steel', x - 0.08, x + 0.08, FLOOR.concourse, FLOOR.monorail + 2.8, z - 0.08, z + 0.08);
 }
-trains(along);
 signals();
 weld();
