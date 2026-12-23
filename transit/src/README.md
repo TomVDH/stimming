@@ -14,12 +14,13 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
-| `traffic.ts` | Road traffic: lanes, lights and followers (pure). The scene does not use it yet |
-| `scene/traffic.ts` | The grey vehicles: size and place |
+| `traffic.ts` | Road traffic: lanes, lights and followers (pure, tested) |
+| `scene/traffic.ts` | The grey vehicles: size, place, and the road's moving copies |
+| `scene/signals.ts` | Traffic light posts, lamps and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |
 
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `traffic.ts`.

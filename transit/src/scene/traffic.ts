@@ -1,6 +1,8 @@
-// Grey stand-ins of the true size: they stand still, so that the spacing can be judged.
-import { BEAM, FLOOR, LANES, LINE, SIDE, SIDE_ST, STATION, SUB } from '../dims.ts';
-import { box } from './grey.ts';
+// The grey vehicles at true size. The road traffic drives; the trams and trains stand still.
+import { InstancedMesh, Matrix4 } from 'three';
+import { BEAM, FLOOR, LINE, SIDE, STATION, SUB } from '../dims.ts';
+import { LONG, makeTraffic, pose } from '../traffic.ts';
+import { box, fleet } from './grey.ts';
 import type { Tone } from './grey.ts';
 
 /** Puts a box in a line's own frame: along it, up, and across it. */
@@ -18,43 +20,55 @@ function set(put: Put, tone: Tone, mid: number, count: number, long: number, y0:
   const step = long + 0.5, from = mid - (count * step - 0.5) / 2;
   for (let i = 0; i < count; i++) body(put, tone, from + i * step, from + i * step + long, y0, y1, o, w);
 }
-function car(put: Put, tone: Tone, s: number, o: number, dir: number) {
-  put(tone, s - 2.2, s + 2.2, 0.25, 0.85, o - 0.9, o + 0.9);
+// The road vehicles face +x, with their middle at x 0.
+const x: Put = box;
+function car(tone: Tone) {
+  box(tone, -2.2, 2.2, 0.25, 0.85, -0.9, 0.9);
   // The cabin sits a little behind the middle.
-  const c = s - dir * 0.25;
-  put('glass', c - 1.3, c + 1.2, 0.85, 1.38, o - 0.78, o + 0.78);
-  put(tone, c - 1.05, c + 0.95, 1.38, 1.45, o - 0.72, o + 0.72);
+  box('glass', -1.55, 0.95, 0.85, 1.38, -0.78, 0.78);
+  box(tone, -1.3, 0.7, 1.38, 1.45, -0.72, 0.72);
 }
-const van = (put: Put, tone: Tone, s: number, o: number) => body(put, tone, s - 2.7, s + 2.7, 0.3, 2.4, o, 2);
-
-// A fixed row of numbers from 0 to 1, so that each load looks the same.
-let seed = 7;
-const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const long = (tone: Tone, half: number, high: number, w: number) => body(x, tone, -half, half, 0.3, high, 0, w);
 const PAINT: Tone[] = ['car1', 'car2', 'car3', 'car4'];
-// A queue: from the stop line back, one car after the other. gap is the longest free space.
-function queue(put: Put, from: number, to: number, o: number, dir: number, gap: number) {
-  for (let s = from; dir > 0 ? s > to : s < to;) {
-    const tall = next() < 0.18, half = tall ? 2.7 : 2.2, paint = PAINT[Math.floor(next() * 4)];
-    if (tall) van(put, paint, s - dir * half, o); else car(put, paint, s - dir * half, o, dir);
-    s -= dir * (2 * half + 1.4 + next() * gap);
-  }
-}
+// A bendy bus has two bodies with a bellows between them.
+const FRONT = 10, REAR = 7.1;
 
-/** Places every vehicle. along puts a box on a subway line. */
-export function traffic(along: (side: number, ...a: Parameters<Put>) => void) {
-  const x: Put = box;
-  const z: Put = (tone, s0, s1, y0, y1, o0, o1) => box(tone, o0, o1, y0, y1, s0, s1);
-  // The road: a queue at the lights from the right, and moving cars from the left.
-  queue(x, -23.5, 98, LANES.carL, -1, 1.5);
-  queue(x, 98, -20, LANES.carR, 1, 9);
-  queue(x, -41, -98, LANES.carR, 1, 1.5);
-  // City buses are 12 m long, bendy buses 18 m.
-  body(x, 'bus', -6, 6, 0.3, 3, LANES.busR, 2.55);
-  body(x, 'bus', 24, 36, 0.3, 3, LANES.busR, 2.55);
-  for (const s of [2, 60]) { body(x, 'bus', s, s + 10, 0.3, 3, LANES.busL, 2.55); body(x, 'bus', s + 10.9, s + 18, 0.3, 3, LANES.busL, 2.55); }
-  // The side street: a queue at the trams, and cars that leave.
-  queue(z, -23, -88, SIDE_ST.come, 1, 1.5);
-  queue(z, -88, -24, SIDE_ST.go, -1, 9);
+export const road = makeTraffic();
+/** One moving body: its mesh and index, its vehicle, its middle behind the front bumper, half its axle distance. */
+interface Part { mesh: InstancedMesh; i: number; of: typeof road.all[number]; mid: number; axle: number }
+const moving: Part[] = [], meshes: InstancedMesh[] = [];
+function enlist(cars: typeof road.all, build: () => void, mid: number, axle: number) {
+  if (!cars.length) return;
+  const mesh = fleet(cars.length, build);
+  meshes.push(mesh);
+  cars.forEach((of, i) => moving.push({ mesh, i, of, mid, axle }));
+}
+PAINT.forEach((tone, n) => {
+  const own = (k: string) => road.all.filter(a => a.kind === k && a.paint === n);
+  enlist(own('car'), () => car(tone), LONG.car / 2, 1.35);
+  enlist(own('van'), () => long(tone, LONG.van / 2, 2.4, 2), LONG.van / 2, 1.6);
+});
+enlist(road.all.filter(a => a.kind === 'bus'), () => long('bus', LONG.bus / 2, 3, 2.55), LONG.bus / 2, 2.95);
+const bendy = road.all.filter(a => a.kind === 'bendy');
+enlist(bendy, () => long('bus', FRONT / 2, 3, 2.55), FRONT / 2, 2.9);
+enlist(bendy, () => { long('bus', REAR / 2, 3, 2.55); box('glass', REAR / 2, REAR / 2 + 0.9, 0.5, 2.85, -1.15, 1.15); }, LONG.bendy - REAR / 2, 2.4);
+
+const m = new Matrix4(), fore = pose('carR', 0), aft = pose('carR', 0);
+/** Puts each road vehicle where the traffic has it. Each axle follows the path. */
+export function placeRoad() {
+  for (const { mesh, i, of, mid, axle } of moving) {
+    pose(of.path, of.s - mid + axle, fore);
+    pose(of.path, of.s - mid - axle, aft);
+    const dx = fore.x - aft.x, dz = fore.z - aft.z, d = Math.hypot(dx, dz), c = dx / d, s = dz / d;
+    m.set(c, 0, -s, (fore.x + aft.x) / 2, 0, 1, 0, 0, s, 0, c, (fore.z + aft.z) / 2, 0, 0, 0, 1);
+    mesh.setMatrixAt(i, m);
+  }
+  for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+}
+placeRoad();
+
+/** Places the trams and trains. along puts a box on a subway line. */
+export function trains(along: (side: number, ...a: Parameters<Put>) => void) {
   // Trams have five parts.
   set(x, 'tram', 6, 5, 6, 0.25, 3.6, LINE.tram2, 2.65);
   set(x, 'tram', 58, 5, 6, 0.25, 3.6, LINE.tram1, 2.65);

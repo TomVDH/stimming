@@ -1,13 +1,30 @@
-// The frame loop: it runs while the view turns or a wall moves, then stops.
+// The frame loop: it runs while the traffic drives, the view turns or a wall moves.
 import { state } from './state.ts';
-import { held, renderer } from './setup.ts';
+import { held, renderer, TOY } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { CAM, D, stepView } from './view.ts';
 import { stepCut } from './scene/cut.ts';
+import { light } from './scene/signals.ts';
+import { placeRoad, road } from './scene/traffic.ts';
 import { reduced } from '../../shared/stim.js';
+import { slowTV } from '../../shared/slowtv.js';
+
+/** Left alone, the traffic runs down to a stop and the loop ends. An input wakes it. */
+export const tv = slowTV({ toy: TOY, calmMs: 0, notice: false, onWake: () => wake() });
+
+// Moves the road on by dt seconds. True while it drives.
+function drive(dt: number): boolean {
+  if (reduced() || !tv.running()) return false;
+  road.step(dt * tv.level);
+  placeRoad();
+  light(road.t);
+  renderer.shadowMap.needsUpdate = true;
+  return true;
+}
 
 /** Draws a still view, with each wall where it belongs. */
 export function draw() {
+  light(road.t);
   stepCut(CAM.az, 0, !state.raf);
   renderer.render(scene, camera);
 }
@@ -19,8 +36,8 @@ function loop(now: number) {
   D.frame(gap);
   let moving = false;
   try {
-    const dt = Math.min(0.05, gap), turning = stepView(dt);
-    moving = stepCut(CAM.az, dt, reduced()) || turning;
+    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt);
+    moving = stepCut(CAM.az, dt, reduced()) || turning || driving;
   } finally { renderer.render(scene, camera); }
   if (moving || held) state.raf = requestAnimationFrame(loop);
 }

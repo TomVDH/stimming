@@ -5,7 +5,7 @@ import { FAR, FAR_BACK, LANES, SIDE_ST } from './dims.ts';
 export interface Path { x: number; z: number; dx: number; dz: number; straight: number; r: number; after: number; line: number; group: 'main' | 'side' | null }
 const END = FAR - 2, BACK = FAR_BACK + 2, R = 6, ARC = R * Math.PI / 2;
 /** Where a front bumper stops: on the road from the left, from the right, and on the side street. */
-export const STOP = { right: -40.4, left: -24.6, side: -21.8 };
+export const STOP = { right: -40.4, left: -23, side: -21.8 };
 const across = (z: number, dir: 1 | -1): Path => ({ x: -dir * END, z, dx: dir, dz: 0, straight: 2 * END, r: 0, after: 0, line: dir > 0 ? STOP.right + END : END - STOP.left, group: 'main' });
 export const PATHS = {
   busR: across(LANES.busR, 1),

@@ -9,7 +9,7 @@ import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
 
-// The grey block stands still, so its shadows draw once.
+// The loop asks for new shadows while the traffic drives.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 

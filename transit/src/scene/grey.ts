@@ -1,5 +1,5 @@
 // The grey stage: part lists, one grey a part, the fade to the dark and the cuts.
-import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshStandardMaterial, Path, Shape, Vector2, Vector3 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, InstancedMesh, Mesh, MeshStandardMaterial, Path, Shape, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
@@ -112,7 +112,11 @@ function paint(k: Kind) {
   if (tube) own.uAxis = { value: new Vector3(Math.cos(SUB.turn), floor - SUB.rise + SUB.up, side * Math.sin(SUB.turn)) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, own);
-    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\nvec4 wP = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  wP = instanceMatrix * wP;
+#endif
+vP = (modelMatrix * wP).xyz;`);
     s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec3 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   float reach = vP.x < 0.0 ? uReach.x : uReach.y;
@@ -124,6 +128,19 @@ function paint(k: Kind) {
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);');
   };
   m.customProgramCacheKey = () => wall ? 'wall' : tube ? 'tube' : 'solid';
+  return m;
+}
+/** Makes count copies of the parts that build() adds. They move by their own matrices. */
+export function fleet(count: number, build: () => void): InstancedMesh {
+  const kept = parts.solid;
+  parts.solid = [];
+  build();
+  const m = new InstancedMesh(mergeGeometries(parts.solid), paint('solid'), count);
+  parts.solid = kept;
+  m.castShadow = m.receiveShadow = true;
+  // The copies spread over the whole road, so one sphere never fits them.
+  m.frustumCulled = false;
+  scene.add(m);
   return m;
 }
 /** Merges the parts into one mesh a kind. */

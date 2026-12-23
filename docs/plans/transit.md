@@ -74,11 +74,11 @@ The block is 84 m wide and 71 m deep. x runs along the lines, y is height over t
 
 ## More floors
 
-Tom, 2026-12-23: "what other floros can we have here". Not built; Tom picks.
+Tom, 2026-12-23: "what other floros can we have here". Tom, 2026-12-23, on this list: "None, move traffic". So none is built.
 
 | Floor | Where | For and against |
 |---|---|---|
-| **Car park** (my pick) | Behind the subway hall, z -36 to -57: five levels from -6.2 to -23, with a ramp from the side street | Fills the empty back of the hall. The traffic gets a place to go |
+| Car park | Behind the subway hall, z -36 to -57: five levels from -6.2 to -23, with a ramp from the side street | Fills the empty back of the hall. The traffic gets a place to go |
 | Shops | A gallery at -10.5 that hangs round the subway hall | More people in view. It must stay narrow, or it hides line A |
 | Road tunnel | Under the road, in the concourse's front half | More traffic. It takes that half from the concourse |
 | Bikes | A mezzanine in the street hall at +3 | Small and cheap. It shows only from the back and the left |
@@ -110,6 +110,7 @@ flowchart TB
 - Each person picks one goal: another line or the street. The route is a chain of short paths, worked out once.
 - Speeds: 1.3 m/s on foot, 0.5 m/s on an escalator, 0.6 m/s on a stair. People wait at a door until others have left the vehicle.
 - They keep apart by lanes and small offsets, not by a full crowd simulation.
+- The lights give the main road 24 s and the side street 11 s, with 3 s yellow and 3 s all red. Cars turn right into the side street and right out of it.
 - Cars queue at the lights, keep their gap and pull away one after the other.
 - About 400 people on Standard, 250 on Low, 600 on High.
 - The timetable and the routes are pure modules with tests: nobody stands in a track, and every route ends.
@@ -187,7 +188,7 @@ Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and on
 Each step is one child bean, one commit and one look by Tom. The next step waits for his word.
 
 1. **Grey section.** Page, bar, camera, drag, all levels in grey at true size, the walls that open, and grey vehicles that stand still.
-2. **Lines and traffic.** The grey vehicles run, stop and leave. Cars queue at the lights. Tap and timetable work.
+2. **Lines and traffic.** First the road traffic: cars, vans and buses drive, queue at the lights and stop. Then the grey trams, trains, monorail and subway run; tap and timetable work.
 3. **Crowd.** Grey walkers on their routes, escalators included.
 4. **Subway train.**
 5. **Bus,** then the bendy bus.

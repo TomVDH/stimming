@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, trams, a concourse, and two subway lines that cross in an X at the bottom.
-Plan: [transit.md](../plans/transit.md). Step 1 of 15 stands: the whole block in grey, at true size, with grey vehicles that stand still. No people yet.
+Plan: [transit.md](../plans/transit.md). Step 2 of 15 is half done: the whole block in grey, at true size. The road traffic drives. The trams, trains, monorail and subway stand still. No people yet.
 
 ## Rules
 
@@ -36,6 +36,7 @@ Plan: [transit.md](../plans/transit.md). Step 1 of 15 stands: the whole block in
 Tom, 2026-12-23: "much in the style of car park", "pedestrains everywhere", "same style of keen and neatly accurate pbr models".
 Tom, 2026-12-23: "little larger - x shaped -- subway".
 Tom, 2026-12-23: "more sensible spacing for all of the platforms", "subway a little deeper", "a main train station", "roads -- with busses" and traffic.
+Tom, 2026-12-23, on extra floors: "None, move traffic".
 
 ## Controls
 
@@ -80,6 +81,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage`, `onReducedChange`, `pageReady`, `reduced`, `stage`, `whenVisible` |
 | `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
+| `shared/slowtv.js` | `slowTV`: the run-out and the sleep; no calm phase |
 <!-- /gen:shared -->
 
 Local copies of shared code: none.
@@ -93,25 +95,26 @@ Local copies of shared code: none.
 | `src/main.ts` | 38 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 29 | Frame loop and draw |
+| `src/loop.ts` | 46 | Frame loop and draw |
 | `src/view.ts` | 60 | Camera, its turn, and canvas size |
 | `src/input.ts` | 57 | Drag and keys |
 | `src/dims.ts` | 104 | Every size (pure) |
-| `src/traffic.ts` | 143 | Road traffic: lanes, lights and followers (pure). The scene does not use it yet |
+| `src/traffic.ts` | 143 | Road traffic: lanes, lights and followers (pure) |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 139 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 177 | The block, level by level |
-| `src/scene/traffic.ts` | 72 | The grey vehicles: size and place |
+| `src/scene/grey.ts` | 156 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/build.ts` | 179 | The block, level by level |
+| `src/scene/traffic.ts` | 86 | The grey vehicles: size, place, and the road's moving copies |
+| `src/scene/signals.ts` | 51 | Traffic light posts, lamps and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 44 | Bar spec |
+| `src/ui/bar.ts` | 45 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | 4096 x 2048 | Depth | Draws once: the block stands still. The outer walls cast no shadow |
-| Scene | Screen | `MeshStandardMaterial`, patched | Seven meshes: the solid block, four walls, two tubes |
+| Shadow | 4096 x 2048 | Depth | Draws each frame while the traffic drives. The outer walls cast no shadow |
+| Scene | Screen | `MeshStandardMaterial`, patched | Seven meshes: the solid block, four walls, two tubes. One instanced mesh for each kind and paint of road vehicle, and one for the lamps |
 
 The patch does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. A tube drops the half that faces the camera.
 
@@ -133,10 +136,10 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The loop stops when the camera and the walls stand still |
-| Reduced motion | A drag turns with no ease and no throw; a wall opens at once |
+| Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
+| Reduced motion | The traffic stands still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Idle: 0 frames asked for in 2 s, 1280 x 800, in-app pane, 2026-12-23. Frame time: not measured |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 29 draw calls and 0.3 ms of script a frame, 1440 x 900, in-app pane, 2026-12-23. GPU time: not measured, the hidden pane holds 30 fps |
 
 ## State and storage
 

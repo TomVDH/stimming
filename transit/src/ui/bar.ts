@@ -5,7 +5,7 @@ import { aim, CAM, face, home } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { fill, key, LIGHT, rear } from '../scene/world.ts';
 import { CUT } from '../scene/cut.ts';
-import { draw, wake } from '../loop.ts';
+import { draw, tv, wake } from '../loop.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
@@ -40,5 +40,6 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('fov', 'Lens', 10, 70, 1),
     camRow('fit', 'Fit width', 10, 90, 0.5),
     camRow('narrow', 'Fit width, phone', 8, 60, 0.5),
+    ...tv.devRows(),
   ],
 } });
