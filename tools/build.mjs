@@ -58,6 +58,8 @@ if (!toys.length) console.log('No TypeScript toys found.');
 
 const saveInventory = async (req, res, id) => {
   if (!/^[a-z0-9-]+$/.test(id)) { res.writeHead(400).end('Invalid toy id'); return; }
+  // One character can span two chunks.
+  req.setEncoding('utf8');
   let text = '';
   for await (const chunk of req) {
     text += chunk;
