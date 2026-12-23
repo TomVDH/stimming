@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T01:54:33Z
+updated_at: 2026-12-23T06:02:10Z
 parent: stimming-sayr
 ---
 
@@ -49,3 +49,8 @@ Tom, 2026-12-22: 'the mid level buildings are WAY too tall'; then 'the building 
 Tom, 2026-12-22: 'at the end of our block to the right up is essentially avenue parc -- so mind where you place the buildings'.
 
 - [x] Avenue du Parc stays open at the end of the side street
+
+Tom, 2026-12-22: 'can we redo the intro cuts please'.
+
+- [x] Four new cuts: the sky over the roofs, the buried car, the neon and the lost-cat poster, the cat upstairs
+- [ ] Tom judges the new cuts

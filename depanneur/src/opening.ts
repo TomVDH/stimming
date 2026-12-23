@@ -1,4 +1,4 @@
-// The opening: three still frames out of black, then a slow pan to the shop and the name.
+// The opening: four slow frames out of black, then a slow pan to the shop and the name.
 // The camera stands as in an anime's establishing shots: the snow, the smoke and the light move.
 import type { Shot, View } from './view.ts';
 
@@ -6,15 +6,17 @@ const near = .3, far = 90;
 /** Seconds of black before the shop, seconds the pan takes, degrees it turns, the pan's share before the name, seconds the name stays. */
 export const OPENING = { black: .9, pan: 9, swing: 23, name: .62, stay: 5.4 };
 
-/** hold: seconds. rise: metres that the whole frame slides up, at one speed; without it the frame is still. */
-interface Cut { hold: number; pos: [number, number, number]; aim: [number, number, number]; fov: number; width: number; rise?: number }
+/** hold: seconds. drift: metres that the camera travels sideways, up and back, at one speed; without it the frame is still. */
+interface Cut { hold: number; pos: [number, number, number]; aim: [number, number, number]; fov: number; width: number; drift?: [number, number, number] }
 export const CUTS: Cut[] = [
-  // The roof and its smoke, with downtown and Mont Royal past it. The frame slides up over the cornice.
-  { hold: 6, pos: [3.5, 7.5, 2.6], aim: [1, 8.5, -6.5], fov: 34, width: 4, rise: .6 },
-  // The cat in the flat's window. Only the snow moves.
-  { hold: 4, pos: [-.3, 4, 4.6], aim: [-1.5, 5.3, 0], fov: 22, width: 1.5 },
-  // The street lamp from the road. Only the snow moves.
-  { hold: 4.2, pos: [7.5, 1.3, -1.5], aim: [5.6, 6.5, -8.2], fov: 24, width: 3 },
+  // The sky over the roofs. The near roof slides past a city that stands still.
+  { hold: 6, pos: [4.8, 9.6, 17], aim: [-3, 12.6, -20], fov: 34, width: 16, drift: [1.6, 0, 0] },
+  // A buried car, and the shop's sign behind the stair. The camera creeps to the shop.
+  { hold: 4.8, pos: [-22.2, 1.5, 7.5], aim: [-4.2, 3.6, 1], fov: 20, width: 8, drift: [.45, 0, 0] },
+  // Open, and a cat is lost.
+  { hold: 4, pos: [-2.1, 1.5, 3.9], aim: [-2.75, 2.12, 0], fov: 24, width: 2 },
+  // The cat, upstairs.
+  { hold: 4.8, pos: [2.4, 1.6, 8], aim: [-.9, 5.2, 0], fov: 20, width: 3 },
 ];
 
 export interface Opening {
@@ -82,9 +84,11 @@ export function createOpening(view: View, home: Shot, { word, dip }: Plates, sti
       t += dt;
       const from = CUTS[cut];
       if (from) {
-        const k = Math.min(1, t / from.hold), up = (from.rise ?? 0) * k;
-        live.pos[1] = from.pos[1] + up;
-        live.aim[1] = from.aim[1] + up;
+        const k = Math.min(1, t / from.hold);
+        from.drift?.forEach((far, i) => {
+          live.pos[i] = from.pos[i] + far * k;
+          live.aim[i] = from.aim[i] + far * k;
+        });
         if (k < 1) return;
         go(cut + 1);
         if (cut === CUTS.length) black(true);

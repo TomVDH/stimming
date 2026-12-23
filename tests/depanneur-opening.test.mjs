@@ -1,4 +1,4 @@
-// The dépanneur's opening: three cuts, a pan that ends on the home view, and a skip.
+// The dépanneur's opening: its cuts, a pan that ends on the home view, and a skip.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CUTS, OPENING, createOpening } from '../depanneur/src/opening.ts';
@@ -16,7 +16,7 @@ function set(still = false) {
 const CUTTING = CUTS.reduce((sum, c) => sum + c.hold, 0);
 const run = (o, sec) => { for (let t = 0; t < sec; t += 1 / 60) o.step(1 / 60); };
 
-test('the first cut stands until play, then three cuts lead to the pan', () => {
+test('the first cut stands until play, then the cuts lead to the pan', () => {
   const s = set();
   assert.ok(s.opening.on);
   assert.deepEqual(s.cuts[0].pos, CUTS[0].pos);
@@ -24,16 +24,16 @@ test('the first cut stands until play, then three cuts lead to the pan', () => {
   assert.equal(s.cuts.length, 1);
   s.opening.play();
   run(s.opening, CUTTING + .2);
-  assert.equal(s.cuts.length, 4);
-  assert.deepEqual(s.cuts[3].pos, home.pos);
-  assert.notDeepEqual(s.cuts[3].aim, home.aim);
+  assert.equal(s.cuts.length, CUTS.length + 1);
+  assert.deepEqual(s.cuts.at(-1).pos, home.pos);
+  assert.notDeepEqual(s.cuts.at(-1).aim, home.aim);
 });
 
 test('the pan ends on the home view and gives the camera back', () => {
   const s = set();
   s.opening.play();
   run(s.opening, CUTTING + OPENING.black + OPENING.pan - .3);
-  const pan = s.cuts[3];
+  const pan = s.cuts[CUTS.length];
   assert.ok(Math.hypot(pan.aim[0] - home.aim[0], pan.aim[2] - home.aim[2]) < .15);
   run(s.opening, .8);
   assert.equal(s.opening.on, false);
@@ -62,5 +62,8 @@ test('with reduced motion there is no cut', () => {
 });
 
 test('every cut stands outside the walls and over the ground', () => {
-  for (const { pos } of CUTS) assert.ok(!inside(pos[0], pos[2]) && pos[1] > groundAt(pos[0], pos[2]) + .2);
+  for (const { pos, drift = [0, 0, 0] } of CUTS) for (const k of [0, .5, 1]) {
+    const [x, y, z] = pos.map((v, i) => v + drift[i] * k);
+    assert.ok(!inside(x, z) && y > groundAt(x, z) + .2);
+  }
 });
