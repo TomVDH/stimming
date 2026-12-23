@@ -124,8 +124,6 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   // The briefing's ambience. `cued` tunes the orbit rumble to its key.
   let music: ReturnType<typeof playScore> | undefined, cued = false, loading = false;
   let want = { at: -1, stamp: 0 };
-  // Star Chart publishes the choir as a standalone module.
-  const choirPath = '../../starchart/dist/choir.js';
   function stopMusic(fade = 0.9) {
     want.at = -1;
     music?.stop(fade);
@@ -136,7 +134,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const bus = b.orbit = gain(ac);
       bus.connect(kit.out as AudioNode);
       // The Sun's root.
-      spaceLoop ??= import(choirPath).then(({ renderBed }) => renderBed(ac, 233.08));
+      // The module loads with the first orbit sound, not with the page.
+      spaceLoop ??= import('../../shared/space-sound.js').then(({ renderBed }) => renderBed(ac, 233.08));
       spaceLoop.then(buffer => {
         if (bed !== b) return;
         const source = b.space = ac.createBufferSource();
