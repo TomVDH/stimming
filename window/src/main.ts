@@ -9,6 +9,7 @@ import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
 import { bake, lookup, horizonEl, NU, NV } from '../../shared/skybake.js';
 import { bakeNoise } from '../../shared/cloudnoise.js';
 import { createWing3, type WingSky } from './wing3.js';
+import { WINGLET, edges, flex } from './wingplan.js';
 import { createWetPane, wetFx, wetValues } from './wetpane.js';
 import { fxRows } from '../../shared/fxrows.js';
 import { createBolts, type BoltFlash } from './bolts3.js';
@@ -533,66 +534,32 @@ const marchSteps = () => (quality() === 'high' ? 28 : 14);
 // Aircraft frame: x to the nose, y up, z out of the left window.
 // Units are metres from the eye; the seat sits behind the wing.
 // The seat sits over the wing, so the wing fills the lower view.
-// The wing flexes up at cruise: dihedral plus a bend that grows outboard.
-const flex = (z: number) => { const s = z - 1.2; return -2.6 + 0.06 * s + 0.0018 * s * s; };
-// Wing stations, root to tip: leading edge x, trailing edge x, span z.
-// After the 787 planform: leading edge swept about 28 degrees.
-// The inboard trailing edge runs straight to a kink at the engine, then sweeps back.
-const ST = [[9.5, -1.2, 1.2], [5.93, -1.2, 8.0], [3.3, -2.2, 13], [0.68, -3.2, 18], [-1.42, -4.0, 22], [-3.0, -4.6, 25]];
+// wingplan.ts holds the wing's shape.
+// Six stations, root to tip, stand in for it in the ray tests: leading edge x, trailing edge x, span z.
+const ST = [1.2, 8, 13, 18, 22, 24.2].map(z => [...edges(z), z]);
 const WS = ST.map(([l, t, z]) => [[l, flex(z), z], [t, flex(z), z]]);
 // Each panel runs leading edge root, leading edge tip, trailing edge tip, trailing edge root.
 const PANELS = WS.slice(1).map((w, i) => [WS[i][0], w[0], w[1], WS[i][1]]);
 const SPAN = ST.map(w => (w[2] - ST[0][2]) / (ST[5][2] - ST[0][2]));
-// The winglet, after the A350's: the wing turns up into a tall, broad sail.
-// Shape read from photos: Wikimedia Commons, A350 winglet, cabin and ramp views.
-// It carries on the wing's own edges; no step shows at the joint.
-// The cant turns from the wing's slope, 8 degrees, to 86 by half way up.
-// The leading edge is convex: its sweep grows from 28 to 54 degrees, then rounds over.
-// The trailing edge stands steeper: 11 to 26 degrees.
-// So the sail starts broad and ends in a raked point.
-// It rises 2.5 m along 3.1 m of curve.
-const YT = flex(25.0);
-const WINGLET = (() => {
-  const S = 3.1, N = 96, lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-  const ease = (a: number, b: number, x: number) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-  const cant = (u: number) => (8 + 78 * ease(0, 0.5, u)) * D2R;
-  // The curve is the sum of small straight steps.
-  const tab = [{ le: -2.97, te: -4.56, y: 0, z: 0 }];
-  for (let i = 1; i <= N; i++) {
-    const u = (i - 0.5) / N, ds = S / N, p = tab[i - 1], ph = cant(u);
-    const sl = (28 + 26 * u * u + 8 * ease(0.88, 1, u)) * D2R, st = (11 + 15 * u) * D2R;
-    tab.push({ le: p.le - Math.tan(sl) * ds, te: p.te - Math.tan(st) * ds, y: p.y + Math.sin(ph) * ds, z: p.z + Math.cos(ph) * ds });
-  }
-  return (u: number) => {
-    const f = clamp(u) * N, i = Math.min(N - 1, Math.floor(f)), k = f - i, a = tab[i], b = tab[i + 1], ph = cant(u);
-    const le = lerp(a.le, b.le, k);
-    return { le, c: le - lerp(a.te, b.te, k), y: YT - 0.08 + lerp(a.y, b.y, k), z: 24.85 + lerp(a.z, b.z, k), ny: Math.cos(ph), nz: -Math.sin(ph) };
-  };
-})();
 // A flat quad stands in for the winglet in the ray tests.
 const LET = (() => { const a = WINGLET(0.3), b = WINGLET(1); return [[a.le, a.y, a.z], [b.le, b.y, b.z], [b.le - b.c, b.y, b.z], [a.le - a.c, a.y, a.z]]; })();
 // The nav light and the strobe share a lens in the leading edge.
 // It sits at the corner where the winglet starts, as on the real aircraft.
-const TIP: Vec3 = (() => { const b = WINGLET(0.06); return [b.le + 0.02, b.y, b.z]; })();
+const TIP: Vec3 = (() => { const b = WINGLET(0.12); return [b.le + 0.02, b.y, b.z]; })();
 // The middle of the sail: the tap target for a strike.
 const SAIL: Vec3 = (() => { const b = WINGLET(0.6); return [b.le - b.c * 0.5, b.y, b.z]; })();
-// The trailing edge x at span z.
-function teAt(z: number) {
-  for (let i = 1; i < ST.length; i++) if (z <= ST[i][2]) { const f = (z - ST[i - 1][2]) / (ST[i][2] - ST[i - 1][2]); return ST[i - 1][1] + (ST[i][1] - ST[i - 1][1]) * f; }
-  return ST[ST.length - 1][1];
-}
 // The engine hangs under the wing, its inlet ahead of the leading edge.
 const NAC = { a: [4.2, -3.85, 7.5], b: [8.6, -3.85, 7.5], r: 1.45 };
-// Three flap-track fairings sit under the trailing edge.
+// Three capsules stand in for the outer flap-track fairings in the outside shader.
 // Each is a nose under the wing and a thin tail aft of it.
 const FAIRS = [10, 14.5, 19].map((z, j) => {
-  const te = [teAt(z), flex(z), z], k = 1 - 0.18 * j;
+  const te = [edges(z)[1], flex(z), z], k = 1 - 0.18 * j;
   return { a: [te[0] + 2.0 * k, te[1] - 0.33 * k, z, 0.3 * k], b: [te[0] - 1.3 * k, te[1] - 0.46 * k, z, 0.045 * k] };
 });
 // The wing light sits on the fuselage, ahead of the root and below the window.
 // It aims out along the leading edge; k is its strength in candela.
 const WING_LIGHT: { p: Vec3; aim: Vec3; k: number } = { p: [11, -0.8, -0.4], aim: [4.3, -1.95, 11], k: 600 };
-const wing3 = createWing3({ renderer, ST, flex, WINGLET, NAC, FAIRS, noiseTex, WING_LIGHT });
+const wing3 = createWing3({ renderer, NAC, FAIR_Z: [5, 10, 14.5, 19], noiseTex, WING_LIGHT });
 // The wing tip's flex offset, in world metres, from the last frame.
 let tipBend = [0, 0, 0];
 const tipW = () => toWorldA(TIP).map((v, i) => v + tipBend[i]);

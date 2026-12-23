@@ -26,6 +26,7 @@ A window seat on an airliner at cruise height, over a baked map of the Lower Mai
 - `window/van-coast.png` and `window/van-land.png` are the map (641 KB). `tools/vancouver/bake.py` bakes them and names the sources.
 - `outsideFS({ van: true })` builds the map code into the outside pass. The usual pass compiles none of it.
 - Rain on the pane is the shared Simulated wet pane, `shared/wetglass-sim.ts`. `window/src/wetpane.ts` feeds it the outside view in glass space. The cabin pass adds only the change that the drops make, so dry glass stays sharp. The air blows the drops aft. Without rain the pane does no work. Its rows are in `?dev`, group Simulated pane.
+- The wing's shape is code: `window/src/wingplan.ts` holds the outline, the section, the bend and the winglet; `window/src/wing3.ts` builds the meshes. Seven slats, four flap surfaces, seven spoilers and four fairings are separate parts with real gaps. `tests/window-wing.test.mjs` checks the shape.
 - `?vy=<km>` moves the track north. `?peer=x,y,z` leans the head. Both are for screenshots.
 - The head lean, the track offset, the event and the time become Dev rows (decision `window.3` in `docs/plans/release-ready.md`). The URL flags keep working. The rows are not built yet.
 

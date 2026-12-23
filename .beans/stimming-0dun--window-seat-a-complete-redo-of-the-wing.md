@@ -1,10 +1,11 @@
 ---
 # stimming-0dun
 title: 'Window seat: a complete redo of the wing'
-status: draft
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-23T07:25:08Z
-updated_at: 2026-12-23T07:25:08Z
+updated_at: 2026-12-23T08:55:03Z
 parent: stimming-ontp
 ---
 
@@ -24,7 +25,7 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 
 ## Proposed order: one visual change at a time, with Tom's look after each
 
-- [ ] 1. Shape: a new planform, a fuller section, a real leading edge with slats, flap gaps with depth, new fairings and winglet
+- [x] 1. Shape (built 2026-12-23; Tom's look is open): a new planform, a fuller section, a real leading edge with slats, flap gaps with depth, new fairings and winglet
 - [ ] 2. Skin: a bare grey middle, paler slats and spoilers, rivet lines, panels, walkway lines, small stencils, stains
 - [ ] 3. Light: sun, sky and cloud light that show the curve; clean edges
 - [ ] 4. Moving parts: the same answers to the bank, on the new shape
@@ -32,4 +33,15 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 
 ## Open
 
-- [ ] Tom says yes to the order
+- [x] Tom says yes to the order (2026-12-23: "Start the shape")
+
+## Notes, step 1
+
+- window/src/wingplan.ts is new: outline, section, bend and winglet as plain numbers. The ray tests in main.ts sample it.
+- The outer skin and the winglet are one loft, so no joint shows.
+- The skin's waviness went from 0.035 to 0.012. The larger value made blots where a low sun grazes the skin.
+- At a low sun, the aft part of the wing now falls into its own shade.
+- Edges still show steps, and the slat line breaks into dots at Noon. Step 3 covers both.
+- Speed is not measured.
+
+- [ ] Tom's look at the shape
