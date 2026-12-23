@@ -72,7 +72,8 @@ export function makeCity(w, streets) {
     If(lamp, () => {
       // A far lamp keeps a floor of light, so it reads as a point.
       c.assign(vec3(0));
-      em.assign(SODIUM.mul(6).mul(w.lampK).mul(max(cover.mul(cover), 0.22)));
+      // The vertex colour names the lamp; sodium carries 0.62 in red.
+      em.assign(vCol.rgb.div(0.6235).mul(6).mul(w.lampK).mul(max(cover.mul(cover), 0.22)));
     }).ElseIf(kind.greaterThan(3.5), () => {
       // A street: pale concrete and a white dashed line.
       const dash = step(abs(vInfo.y), 0.3).mul(step(fract(vInfo.z.div(14)), 0.4));
@@ -141,5 +142,5 @@ export function makeCity(w, streets) {
     g.setAttribute('aNrm', new BufferAttribute(out, 4, true));
     g.deleteAttribute('normal');
   }
-  return { group: city.group, tris: city.tris, dispose: () => kept.splice(0).forEach(o => o.dispose()) };
+  return { group: city.group, tris: city.tris, lantern: city.lantern, dispose: () => kept.splice(0).forEach(o => o.dispose()) };
 }
