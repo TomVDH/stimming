@@ -32,6 +32,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 - Every part of a car kind is one instanced mesh. The paint is an instance colour.
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The default bearing is -32, so that the exit door shows (Tom, 2026-12-23).
+- A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The whole tower stays in the picture at every bearing.
 
 ## Direction
 
@@ -47,7 +48,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None |
 | Actions | `Fetch` (F): fetch a random car. `Reset` (R): a new tower |
 | Slider | None |
-| How to play | Tap a car, F, R |
+| How to play | Click a car, drag, left and right arrows, Home, F, R |
 | Settings | Quality and Reset |
 | Dev (`?dev`) | Tower: slide, lift, cross and pause times; door, drive out, empty street and back in times. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
@@ -55,8 +56,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Gesture | Does |
 |---|---|
 | Click or tap | A car: fetch it. A tap during a run waits in a queue of one |
-| Drag | Nothing |
-| Keys | Enter or F: fetch a random car. R: a new tower |
+| Drag | Turns the tower: the stage width is half a turn. A release throws it on a little |
+| Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. Home: the front again. R: a new tower |
 | Wheel, pinch, tilt | Nothing |
 
 ## Renderer and libraries
@@ -70,7 +71,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
-A lit tower with depth and a fixed camera is a Scene; a few dozen pallets need no GPU sim.
+A lit tower with depth and a camera that turns round it is a Scene; a few dozen pallets need no GPU sim.
 
 ## Shared modules
 
@@ -96,13 +97,13 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 61 | The page |
+| `index.html` | 62 | The page |
 | `src/main.ts` | 49 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 67 | Frame loop and draw |
-| `src/view.ts` | 39 | Camera and canvas size |
-| `src/input.ts` | 48 | Tap and keys |
+| `src/loop.ts` | 72 | Frame loop and draw |
+| `src/view.ts` | 62 | Camera, its turn, and canvas size |
+| `src/input.ts` | 93 | Tap, drag and keys |
 | `src/tower.ts` | 175 | Slot grid, planner, clock (pure) |
 | `src/park.ts` | 28 | The live tower |
 | `src/run.ts` | 158 | One fetch |
@@ -149,8 +150,8 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | Three rungs: pixel ratio 1; haze at a third of the size; shadows every third frame while the tower moves |
-| Idle | The loop stops when no pallet and no car moves, the beacon is out and the lamps are steady |
-| Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the beacon's beam and the haze stand still |
+| Idle | The loop stops when no pallet, no car and no camera moves, the beacon is out and the lamps are steady |
+| Reduced motion | Each move shows at its end, with no travel; the lamps still fade; a drag turns with no ease and no throw; the beacon's beam and the haze stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
 | Lost context | The page loads again, because the baked surfaces and the haze noise are gone |
 | Measured | 52 cars, the full tower in a shuffle, 1254 x 1115 px, in-app pane, 2026-12-23: 198 draw calls (691 for 26 cars before the cars were instanced). The free loop runs at 8.3 ms a frame (median, the 120 Hz screen) and 9.3 ms at p95 |

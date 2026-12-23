@@ -1,10 +1,13 @@
-// The hand: tap a car to fetch it. The pointer shows which cars it can take.
+// The hand: tap a car to fetch it, or drag to turn the tower.
+// The pointer shows which cars it can take.
 import { Raycaster, Vector2 } from 'three';
 import { canvas, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
 import { hits } from './scene/cars.ts';
 import { PALLETS, palletOf, park } from './park.ts';
 import { fetch, run } from './run.ts';
+import { home, turn } from './view.ts';
+import { reduced } from '../../shared/stim.js';
 
 const ray = new Raycaster(), at = new Vector2();
 
@@ -28,21 +31,63 @@ export function anyCar(): number {
   }
 }
 
+// A drag over the whole stage width turns the tower half a turn.
+const HALF_TURN = 180;
+// A release throws the turn on by this many seconds of its speed.
+const THROW = 0.25;
+// The arrow keys turn by one step, in degrees.
+const STEP = 30;
+
 export function bindInput(wake: () => void) {
-  let down: { x: number; y: number } | null = null;
-  canvas.addEventListener('pointerdown', e => { if (e.button === 0) down = { x: e.clientX, y: e.clientY }; });
-  canvas.addEventListener('pointerup', e => {
-    // A drag is no tap.
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
-    down = null;
-    const p = pick(e);
-    if (p >= 0) { fetch(p); wake(); }
+  let press: { id: number; x: number; y: number; last: number; t: number; speed: number; drag: boolean } | null = null;
+  const end = () => { press = null; canvas.classList.remove('drag'); };
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || press) return;
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, t: e.timeStamp, speed: 0, drag: false };
+    canvas.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') canvas.classList.toggle('over', pick(e) >= 0); });
-  stage.addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
+  canvas.addEventListener('pointermove', e => {
+    if (!press) {
+      if (e.pointerType === 'mouse') canvas.classList.toggle('over', pick(e) >= 0);
+      return;
+    }
+    if (e.pointerId !== press.id) return;
+    if (!press.drag) {
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 8) return;
+      press.drag = true;
+      canvas.classList.add('drag');
+    }
+    // The near face follows the pointer.
+    const deg = (press.last - e.clientX) / canvas.clientWidth * HALF_TURN, dt = (e.timeStamp - press.t) / 1000;
+    if (dt > 0) press.speed += (deg / dt - press.speed) * Math.min(1, dt / 0.05);
+    press.last = e.clientX;
+    press.t = e.timeStamp;
+    turn(deg);
+    wake();
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!press || e.pointerId !== press.id) return;
+    const p = press;
+    end();
+    if (!p.drag) {
+      const car = pick(e);
+      if (car >= 0) { fetch(car); wake(); }
+    } else if (!reduced() && e.timeStamp - p.t < 80) {
+      turn(Math.max(-60, Math.min(60, p.speed * THROW)));
+      wake();
+    }
+  });
+  for (const type of ['pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(type, e => { if (press?.id === e.pointerId) end(); });
+  // The keys work before the stage has focus, but not in the bar or a sheet.
+  addEventListener('keydown', e => {
+    if (e.target !== document.body && e.target !== stage) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.key === 'Enter') fetch(anyCar());
+    else if (e.key === 'ArrowLeft') turn(STEP);
+    else if (e.key === 'ArrowRight') turn(-STEP);
+    else if (e.key === 'Home') home();
+    else return;
     e.preventDefault();
-    fetch(anyCar());
     wake();
   });
 }

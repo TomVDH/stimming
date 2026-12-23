@@ -2,7 +2,7 @@
 import { initPage } from '../../../shared/stim.js';
 import type { SettingRow } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
-import { aim, CAM } from '../view.ts';
+import { aim, CAM, face } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { TIME } from '../tower.ts';
 import { CARS, fill as fillTower } from '../park.ts';
@@ -28,7 +28,7 @@ const reset = () => {
 };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
-  onInput: (v: number) => { CAM[id] = v; aim(); draw(); },
+  onInput: (v: number) => { if (id === 'az') face(v); else { CAM[id] = v; aim(); } draw(); },
 });
 const timeRow = (id: keyof typeof TIME, label: string, min: number, max: number, group?: string) => ({
   id: `time-${id}`, label, type: 'slider' as const, min, max, step: 0.05, value: TIME[id], persist: true, group,
@@ -68,7 +68,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     { verb: 'fetch', key: 'F', label: 'Fetch', onPress: () => { fetch(anyCar()); wake(); } },
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['tap a car', 'Fetch it'], ['F', 'Fetch a random car'], ['R', 'New tower']],
+  help: [['click a car', 'Fetch it'], ['drag', 'Turn the tower'], ['← →', 'Turn the tower in steps'], ['Home', 'See the front again'], ['F', 'Fetch a random car'], ['R', 'New tower']],
   quality: true,
   reset,
   dev: [

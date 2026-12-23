@@ -1,4 +1,4 @@
-// The frame loop: it runs while the tower or a car moves, then stops.
+// The frame loop: it runs while the tower, a car or the camera moves, then stops.
 import { state } from './state.ts';
 import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
@@ -11,7 +11,7 @@ import { setDoor } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { drawHaze, stepHaze } from './scene/haze.ts';
-import { D } from './view.ts';
+import { D, stepView } from './view.ts';
 import { climb, doorAt, layout, reach, run, stepRun } from './run.ts';
 
 const at = new Float32Array(PALLETS * 3), rise = new Float32Array(B * R), arms = new Float32Array(PALLETS);
@@ -49,7 +49,7 @@ function loop(now: number) {
   state.lastT = now;
   // The watch gets the true time, so it can skip the gaps of a hidden page.
   D.frame(gap);
-  let moving = false, lit = false;
+  let moving = false, lit = false, turning = false;
   try {
     moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
     lit = stepBeacon(dt, moving);
@@ -58,9 +58,14 @@ function loop(now: number) {
     const p = run.p;
     if (p < 0 ? stepLamps(dt) : stepLamps(dt, at[3 * p], at[3 * p + 1], at[3 * p + 2])) lit = true;
     stepHaze(dt);
-  } finally { draw(D.rung < 3 || !(moving || lit) || ++tick % 3 === 0); }
-  // A still tower ends the loop; a tap wakes it.
-  if (moving || lit || held) state.raf = requestAnimationFrame(loop);
+    turning = stepView(dt);
+  } finally {
+    // A turn alone moves no shadow.
+    const shade = moving || lit || !turning;
+    draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0));
+  }
+  // A still tower ends the loop; a tap or a drag wakes it.
+  if (moving || lit || turning || held) state.raf = requestAnimationFrame(loop);
 }
 export function wake() {
   if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }

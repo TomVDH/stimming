@@ -1,6 +1,7 @@
-// The camera: one front view of the tower, and the canvas size.
+// The camera: a turn round the tower, and the canvas size.
 import { Vector3 } from 'three';
 import { detail } from '../../shared/detail.js';
+import { reduced } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
 
@@ -29,6 +30,28 @@ export function aim() {
   camera.fov = Math.max(CAM.fov, Math.min(80, tall));
   camera.updateProjectionMatrix();
 }
+
+// The bearing that the camera eases to, in degrees.
+let goal = CAM.az;
+// The camera closes this share of the gap in a second, as a rate.
+const EASE = 9;
+/** Turns the camera round the tower by deg degrees, with a soft stop. */
+export function turn(deg: number) { goal += deg; }
+const HOME = CAM.az;
+/** Turns the camera back to the front, the short way round. */
+export function home() { goal = CAM.az + ((HOME - CAM.az) % 360 + 540) % 360 - 180; }
+/** Puts the camera at a bearing at once. */
+export function face(az: number) { CAM.az = goal = az; aim(); }
+/** Eases the camera on by dt seconds. Returns true while it turns. */
+export function stepView(dt: number): boolean {
+  if (CAM.az === goal) return false;
+  const left = goal - CAM.az;
+  // Reduced motion turns with no ease.
+  CAM.az = reduced() || Math.abs(left) < 0.02 ? goal : goal - left * Math.exp(-EASE * dt);
+  aim();
+  return CAM.az !== goal;
+}
+
 export function resize() {
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
