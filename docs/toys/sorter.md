@@ -168,14 +168,14 @@ None.
 ## The hub (`?flow`)
 
 The new hall, in work (bean `stimming-by1h`; Tom, 2026-12-23: 'go fucking ham and ensure all maekse ense'). It becomes the default only on Tom's yes.
-Each box has a source, a route and an end. Now it is a grey blockout.
+Each box has a source, a route and an end. Now it is a grey blockout with built docks.
 
 Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become real drops onto a takeaway belt; routing codes plus one small muted colour band.
 
 | Stage | What | State |
 |---|---|---|
-| Inbound docks | 27 doors on the left wall; a boom from each door | Blockout |
-| Collectors | Three stepped belts, an incline, a transfer to each loop | Blockout |
+| Inbound docks | 27 doors on the left wall, one a 12 m bay: an open door leaf, a trailer with its load, a dock plate, bollards, a three-section boom | Built, plain materials |
+| Collectors | Three stepped belts in steel beds, an incline each, a transfer to each loop | Built, plain materials |
 | Induction | A scan arch, one supply belt, two angled belts a loop | Blockout |
 | Loop sorters | Three loops, 644 carriers each; a carrier holds one box at most | Blockout |
 | Chutes and cages | 466 chutes a loop, each with a slide and a cage | Blockout |
@@ -191,7 +191,8 @@ Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become r
 |---|---|
 | `src/hub/flow.ts` | Pure layout and timetable |
 | `src/hub/parcels.ts` | GPU boxes and carriers |
-| `src/hub/track.ts` | Floor, tracks, belts, chutes, cages, dock doors |
+| `src/hub/track.ts` | Floor, tracks, induction belts, chutes, cages |
+| `src/hub/docks.ts` | Wall openings, trailers, doors, booms, collectors, inclines |
 | `src/hub/build.ts` | Scene and lights |
 | `src/hub/day.ts` | Time of day and shadows |
 | `src/hub/cuts.ts` | Seven views |

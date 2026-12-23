@@ -14,7 +14,8 @@ export function ibeam(): BufferGeometry {
 export const glow = { room: new MeshBasicMaterial({ color: 0xffdca8 }) };
 
 // The frame, the walls and the ducts: the hub uses these too.
-export function buildShell(scene: Scene) {
+// open says which low wall panels to leave out, for doors.
+export function buildShell(scene: Scene, open: (side: number, z: number) => boolean = () => false) {
   const Y = HALL.roof, long = HALL.near - HALL.far, mid = HALL.far + long / 2;
   const both = { cast: true };
   const columns: Copy[] = [], collars: Copy[] = [], bases: Copy[] = [], chords: Copy[] = [], webs: Copy[] = [];
@@ -49,7 +50,7 @@ export function buildShell(scene: Scene) {
   // Side walls: concrete panels, a band of glass, ribbed sheet above.
   for (const side of [-1, 1]) {
     for (let z = HALL.far + 6; z < HALL.near; z += 12) {
-      panels.push({ x: side * (HALL.x + 0.5), y: 7, z, sx: 0.6, sy: 14, sz: 11.9 });
+      if (!open(side, z)) panels.push({ x: side * (HALL.x + 0.5), y: 7, z, sx: 0.6, sy: 14, sz: 11.9 });
       cladding.push({ x: side * (HALL.x + 0.5), y: Y - 3, z, sx: 0.5, sy: 6, sz: 11.9 });
     }
     for (let z = HALL.far; z <= HALL.near; z += 12) pilasters.push({ x: side * HALL.x, y: Y / 2, z, sx: 1, sy: Y, sz: 1 });

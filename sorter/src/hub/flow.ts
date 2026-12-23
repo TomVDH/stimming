@@ -70,8 +70,10 @@ export const FEED = [
 export const INCLINE = 14;
 // Dock doors along the left wall; door k feeds collector k mod 3.
 export const DOORS = 27;
-export const doorZ = (k: number) => -280 + 11 * k;
-export const DOCK_X = -78.5;
+// A door sits in the middle of a 12 m wall bay.
+export const doorZ = (k: number) => -288 + 12 * k;
+// A boom reaches this far into its trailer.
+export const DOCK_X = -84;
 
 export const hash = (a: number, b: number, c: number) => {
   const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;

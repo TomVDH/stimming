@@ -1,4 +1,4 @@
-// The blockout: floor, loop tracks, feed belts, chutes, cages and dock doors.
+// The blockout: floor, loop tracks, induction belts, chutes and cages.
 import { Mesh, MeshStandardMaterial, PlaneGeometry, type Scene } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOX, copies, type Copy } from '../hall/parts.ts';
@@ -6,8 +6,7 @@ import { mats } from '../hall/surfaces.ts';
 import { ribbon } from '../hall/structure.ts';
 import { cage } from '../hall/lanes.ts';
 import {
-  CHUTE, CHUTES, DOCK_X, DOORS, FEED, HALL, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAP, LOOP, LOOPS, SLIDE, STRAIGHT,
-  doorZ, loopAt, spot, supplyX,
+  CHUTE, CHUTES, FEED, HALL, INDUCT, INDUCT_Z, LAP, LOOP, LOOPS, SLIDE, STRAIGHT, loopAt, spot, supplyX,
 } from './flow.ts';
 
 // A belt deck is this wide and this thick.
@@ -39,7 +38,7 @@ export function buildTrack(scene: Scene) {
   buildFloor(scene);
   const both = { cast: true };
   const belts: Copy[] = [], rails: Copy[] = [], legs: Copy[] = [], chutes: Copy[] = [], cages: Copy[] = [];
-  const doors: Copy[] = [], frames: Copy[] = [], arches: Copy[] = [], lines: Copy[] = [];
+  const arches: Copy[] = [], lines: Copy[] = [];
   const Y = LOOP.y;
   // A flat belt between two floor points, at one height.
   const belt = (x0: number, z0: number, x1: number, z1: number, y: number, stand = true) => {
@@ -82,22 +81,9 @@ export function buildTrack(scene: Scene) {
     const scanZ = f.turn - 6;
     for (const e of [-1, 1]) arches.push({ x: sx + e * 0.8, y: Y / 2 + 0.9, z: scanZ, sx: 0.2, sy: Y + 1.8, sz: 2.2 });
     arches.push({ x: sx, y: Y + 1.9, z: scanZ, sx: 1.8, sy: 0.3, sz: 2.2 });
-    // The transfer, the incline and the collector.
+    // The transfer from the collector's incline.
     belt(f.x - 0.4, f.turn, sx + 0.4, f.turn, Y);
-    const rise = Y - f.y, steep = Math.atan2(rise, INCLINE);
-    belts.push({ x: f.x, y: (Y + f.y) / 2 - BELT.h / 2, z: f.turn - INCLINE / 2, sx: BELT.w, sy: BELT.h, sz: Math.hypot(INCLINE, rise), rx: -steep });
-    const first = doorZ(l) - 2;
-    belt(f.x, first, f.x, f.turn - INCLINE, f.y);
-    // A boom from each dock door of this collector.
-    for (let k = l; k < DOORS; k += 3) {
-      const z = doorZ(k);
-      belt(DOCK_X, z, f.x - 0.4, z, f.y, false);
-      legs.push({ x: DOCK_X + 1.5, y: (f.y - 0.27) / 2, z, sx: 0.6, sy: f.y - 0.27, sz: 0.9 });
-      doors.push({ x: -HALL.x + 0.25, y: 2.4, z, sx: 0.3, sy: 4.2, sz: 3.4 });
-      frames.push({ x: -HALL.x + 0.3, y: 4.7, z, sx: 0.5, sy: 0.4, sz: 4 });
-    }
   });
-  void INDUCT_LEN;
 
   // Floor paint: the tugger aisle and the van bays on the right.
   const long = HALL.near - HALL.far, mid = HALL.far + long / 2;
@@ -109,8 +95,6 @@ export function buildTrack(scene: Scene) {
   copies(scene, BOX, mats.dark, legs);
   copies(scene, BOX, mats.spur, chutes, both);
   copies(scene, mergeGeometries([cage(-1, true), cage(1, true)]), mats.steel, cages, both);
-  copies(scene, BOX, mats.dark, doors);
-  copies(scene, BOX, mats.frame, frames);
   copies(scene, BOX, mats.dark, arches, both);
   copies(scene, BOX, mats.paintLine, lines);
 }

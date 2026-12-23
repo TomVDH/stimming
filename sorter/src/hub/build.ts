@@ -5,6 +5,7 @@ import { lightHall } from '../hall/env.ts';
 import { buildShell } from '../hall/architecture.ts';
 import { buildRoof } from '../hall/roof.ts';
 import { buildTrack } from './track.ts';
+import { buildDocks, isDoorBay } from './docks.ts';
 import { buildParcels } from './parcels.ts';
 
 const HAZE = 0x1a2230;
@@ -25,6 +26,7 @@ key.shadow.radius = 2;
 scene.add(fill, key, key.target);
 
 buildRoof(scene);
-buildShell(scene);
+buildShell(scene, isDoorBay);
+buildDocks(scene);
 buildTrack(scene);
 buildParcels(scene);
