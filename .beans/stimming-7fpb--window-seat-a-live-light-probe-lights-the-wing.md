@@ -1,11 +1,11 @@
 ---
 # stimming-7fpb
 title: 'Window seat: a live light probe lights the wing'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T11:18:02Z
-updated_at: 2026-12-23T11:37:03Z
+updated_at: 2026-12-23T11:39:41Z
 parent: stimming-ontp
 ---
 
@@ -22,6 +22,10 @@ The wing takes its soft light from a small all-round picture of the sky, clouds,
 - [x] Average brightness stays near the approved wing look
 - [x] Checked in the pane at each hour, in a storm and in fog; no console errors; tests pass (one failure is not from this work: `docs/query-flags.md` lacks the Gas giant `?ship` flag)
 - [x] docs/toys/window.md
-- [ ] Tom's look
+- [x] Tom's look (2026-12-23: "Looks right")
 
 Frame rate is not measured: the test pane was hidden. Morning is the largest brightness change: High is about 10 % darker and cooler than Low on the wing top.
+
+## Summary of Changes
+
+A live light probe (`window/src/probe.ts`) lights the wing on Standard and High. Low and reduced motion keep the still light. High adds bounce between the wing and the winglet. The cabin is unchanged.
