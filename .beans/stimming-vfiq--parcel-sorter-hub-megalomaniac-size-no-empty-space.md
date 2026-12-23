@@ -3,8 +3,9 @@
 title: 'Parcel sorter hub: megalomaniac size, no empty space, PBR and volumetrics'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-23T11:26:15Z
-updated_at: 2026-12-23T11:26:15Z
+updated_at: 2026-12-23T22:06:43Z
 parent: stimming-e74b
 ---
 
@@ -18,3 +19,5 @@ One visual change, one commit, one look each:
 - [x] PBR on everything with shared/surfaces-gl.ts, Dev rows
 - [x] Volumetrics where needed: sun and moon shafts, lamp cones (`sorter/src/hub/air.ts`). No steam or heat: the smelters are gone.
 - [ ] Zany events: list for Tom, build his picks
+
+- [x] Slow falling box (Tom's pick, 2026-12-23: 'Slow falling box'): a giant box tips off a bridge, falls slowly, lands in a dust cloud

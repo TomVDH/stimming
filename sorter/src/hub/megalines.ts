@@ -9,7 +9,7 @@ import { skyMats } from '../hall/roof.ts';
 import { giantRoute } from './goods.ts';
 import { cream, rubber } from './induct.ts';
 import { boxSkin, boxTag, cartonShape } from './labels.ts';
-import { ALL, CORE, GROUPS, MEGA, giants, lengthOf, type Line } from './mega.ts';
+import { ALL, CORE, GROUPS, MEGA, giants, kindOf, lengthOf, type Line } from './mega.ts';
 import { onPath } from './parcels.ts';
 
 const GIANT_GLSL = /* glsl */`
@@ -33,22 +33,29 @@ void parcelPath() {
   pTurn = turnBy(yaw + vTag.w * 0.3 - 0.15);
 }
 `;
-// Tall kinds come most, so the stickers show.
-const GIANT_KINDS = [2, 1, 2, 0, 1, 2, 3, 1];
+let ride: InstancedBufferAttribute;
+// Takes one box off its belt, or puts it back. i counts through giants().
+export function showGiant(i: number, on: boolean) {
+  ride.setY(i, on ? ALL[riders[i].line].scale : 0);
+  ride.addUpdateRange(i * 3, 3);
+  ride.needsUpdate = true;
+}
+const riders = giants();
 
 function buildBoxes(scene: Scene) {
-  const from: number[] = [], way: number[] = [], ride: number[] = [], tag: number[] = [];
-  for (const g of giants()) {
+  const from: number[] = [], way: number[] = [], rides: number[] = [], tag: number[] = [];
+  for (const g of riders) {
     const n = ALL[g.line];
-    if (n.run) { from.push(...n.run.at, lengthOf(n)); way.push(...n.run.dir, 0); ride.push(g.at, n.scale, 0); }
+    if (n.run) { from.push(...n.run.at, lengthOf(n)); way.push(...n.run.dir, 0); rides.push(g.at, n.scale, 0); }
     else {
       const c = n.coil!;
-      from.push(c.x, c.y0, c.z, lengthOf(n)); way.push(c.r, c.y1 - c.y0, c.turns * 2 * Math.PI, 1); ride.push(g.at, n.scale, c.start);
+      from.push(c.x, c.y0, c.z, lengthOf(n)); way.push(c.r, c.y1 - c.y0, c.turns * 2 * Math.PI, 1); rides.push(g.at, n.scale, c.start);
     }
-    tag.push(...boxTag(giantRoute(g.zone, g.line), GIANT_KINDS[Math.floor(g.seed * 997) % GIANT_KINDS.length], g.seed));
+    tag.push(...boxTag(giantRoute(g.zone, g.line), kindOf(g), g.seed));
   }
   const geo = cartonShape(), add = (name: string, list: number[], size: number) => geo.setAttribute(name, new InstancedBufferAttribute(new Float32Array(list), size));
-  add('aFrom', from, 4); add('aWay', way, 4); add('aRide', ride, 3); add('aBox', tag, 2);
+  add('aFrom', from, 4); add('aWay', way, 4); add('aRide', rides, 3); add('aBox', tag, 2);
+  ride = geo.getAttribute('aRide') as InstancedBufferAttribute;
   const mesh = new InstancedMesh(geo, boxSkin(onPath(new MeshStandardMaterial({ map: mats.card.map }), GIANT_GLSL, 'hub-giant'), false), tag.length / 2);
   mesh.frustumCulled = false;
   scene.add(mesh);

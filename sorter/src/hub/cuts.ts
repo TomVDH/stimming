@@ -1,5 +1,7 @@
 // The hub's camera views. The frame logic is the hall's.
-import { SHOTS, type Shot } from '../hall/cuts.ts';
+import type { PerspectiveCamera } from 'three';
+import { cut, frame as still, HOLD, SHOTS, type Shot } from '../hall/cuts.ts';
+import { fall, falling, hurry, SPOT } from './fall.ts';
 import { FEED, LOOP, LOOPS, supplyX } from './flow.ts';
 
 const X = LOOPS[1] + LOOP.r;
@@ -21,7 +23,27 @@ const HUB: Shot[] = [
   { id: 'drop', name: 'Line-haul drops', eye: [13.5, 5.2, -131], look: [12.9, -1.5, -146], drift: [0, 0, -5], lens: 44, fit: 6 },
   { id: 'vans', name: 'Van lane', eye: [77, 5.2, -92], look: [65, 0.9, -112], drift: [0, 0, -10], lens: 48, fit: 14 },
   { id: 'top', name: 'From above', eye: [2, 30, -16], look: [2, 0, -22], drift: [0, 0, -30], lens: 62, fit: 70 },
+  { id: 'fall', name: 'Falling box', eye: [36, 4.5, -321], look: [SPOT.x, 7.5, SPOT.z + 3], drift: [0, 0, 0], lens: 55, fit: 12 },
 ];
 // The hub and the hall never run on one page, so the hub takes the list.
 SHOTS.splice(0, SHOTS.length, ...HUB);
 export * from '../hall/cuts.ts';
+
+const FALL_AT = HUB.length - 1, SHOT = HUB[FALL_AT], FOOT = SHOT.eye[1];
+// The cut that the fall broke into.
+let back = 0;
+/** Sets the camera. The fall takes over the cuts while it lasts, and its view follows the box down. */
+export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boolean {
+  if (cut.pick === SHOT.id) hurry();
+  if (cut.pick === 'auto' && !calm) {
+    const here = cut.at === FALL_AT;
+    if (falling()) { if (!here) { back = cut.at; cut.at = FALL_AT; } cut.t = 0; }
+    else if (here) { cut.at = (back + 1) % FALL_AT; cut.t = 0; }
+    else if (cut.at === FALL_AT - 1 && cut.t + dt > HOLD) { cut.at = 0; cut.t = 0; }
+  }
+  const { x, y } = fall.pose, up = calm || fall.phase === 'idle' ? 0 : Math.max(0, y - 1.6);
+  // The eye starts above the box, so the drop shows below it.
+  SHOT.eye[1] = FOOT + 1.05 * up;
+  SHOT.look[0] = fall.box || up ? x : SPOT.x; SHOT.look[1] = 7.5 + 0.957 * up;
+  return still(camera, dt, calm);
+}

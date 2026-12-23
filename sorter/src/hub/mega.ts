@@ -84,6 +84,9 @@ export function lineAt(n: Line, t: number, out: Spot): Spot {
 }
 
 export interface Giant { line: number, at: number, zone: number, seed: number }
+// Tall kinds come most, so the stickers show.
+const GIANT_KINDS = [2, 1, 2, 0, 1, 2, 3, 1];
+export const kindOf = (g: Giant) => GIANT_KINDS[Math.floor(g.seed * 997) % GIANT_KINDS.length];
 // Every box on every giant belt; about one place in nine is empty.
 export function giants(): Giant[] {
   const list: Giant[] = [];

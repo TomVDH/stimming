@@ -3,6 +3,7 @@
 import { Color, DirectionalLight, FogExp2, HemisphereLight, Scene } from 'three';
 import { lightHall } from '../hall/env.ts';
 import { buildMegaLines } from './megalines.ts';
+import { buildFall } from './fallbox.ts';
 import { buildShell } from './shell.ts';
 import { dressHub } from './skins.ts';
 import { fillAir } from './air.ts';
@@ -46,5 +47,6 @@ buildCages(scene);
 buildDrops(scene);
 buildVans(scene);
 buildSigns(scene);
+buildFall(scene);
 dressHub(scene);
 fillAir(scene);

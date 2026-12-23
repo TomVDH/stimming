@@ -5,6 +5,7 @@ import { renderer } from '../setup.ts';
 import { fill, key, scene } from './build.ts';
 import { skyMats } from '../hall/roof.ts';
 import { AIR, air, SHAFT } from './air.ts';
+import { dust } from './dust.ts';
 import { cut, SHOTS } from './cuts.ts';
 
 export const TIMES = { dawn: 7.2, day: 11.5, dusk: 16.8, night: 23 };
@@ -83,6 +84,10 @@ export function applyDay() {
   air.uAirGlow.value.setFromColor(key.color);
   air.uAirLamp.value.set(0.95, 0.97, 1).multiplyScalar(0.035 * AIR.cones * lamps);
   air.uAirLook.value.set(AIR.streaks, Math.max(1, AIR.reach));
+  // Dust takes the light of the sun and of the room, as a matt surface does.
+  dust.uDustSun.value.copy(dir);
+  dust.uDustKey.value.copy(key.color).multiplyScalar(key.intensity / Math.PI);
+  dust.uDustFill.value.copy(fill.color).multiplyScalar(fill.intensity / Math.PI + 0.3 * scene.environmentIntensity);
   skyMats.stars.opacity = d.stars;
   fitShadow();
 }

@@ -10,6 +10,9 @@ import { SPEEDS } from './flow.ts';
 import { bakeSkins, setSkin, SKIN } from './skins.ts';
 import { AIR, SHAFT } from './air.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
+import { clearFall, runFall, seek } from './fallbox.ts';
+import { END } from './fall.ts';
+import { BILLOW, DUST, DUSTLIGHT, setDustLook } from './dust.ts';
 import { frame, nextCut, NUDGE, pickCut, recut, SHOTS } from './cuts.ts';
 
 // The hall's shadows are still, so they draw on a change only.
@@ -86,6 +89,7 @@ function loop(now: number) {
   const sdt = held ? 0 : dt * run;
   belt += SPEEDS[pace] * sdt;
   setRun(belt);
+  runFall(sdt, belt, SPEEDS[pace]);
   // The hour eases to a new pick, with shadows following.
   if (clock.moving) { clock.step(dt); applyDay(); }
   if (frame(camera, sdt, reduced())) fitShadow();
@@ -103,7 +107,7 @@ const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
   id: `hall-cam-${id}`, label, type: 'slider' as const, min: -30, max: 30, step: 0.25, value: 0, group,
   onInput: (v: number) => { NUDGE[id] = v; resize(); wake(); },
 });
-const reset = () => { belt = START; pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
+const reset = () => { belt = START; clearFall(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
 // The still view redraws at once when nothing else will.
 function show() {
   if (frame(camera, 0, reduced())) fitShadow();
@@ -122,6 +126,10 @@ const skin = (id: keyof typeof SKIN, label: string, max: number, group?: string)
 const airRow = (id: keyof typeof AIR, label: string, max: number, group?: string) => ({
   id: `hub-air-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: AIR[id], group,
   onInput: (v: number) => { AIR[id] = v; applyDay(); draw(); wake(); },
+});
+const dustRow = (id: keyof typeof DUST, label: string, max: number, group?: string) => ({
+  id: `hub-dust-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: DUST[id], group,
+  onInput: (v: number) => { DUST[id] = v; draw(); wake(); },
 });
 const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
@@ -165,9 +173,22 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('lz', 'Look along'),
     camRow('lens', 'Lens'),
     ...moduleRows('clouds', SHAFT, () => { applyDay(); draw(); wake(); }, { only: ['gain'] }) as SettingRow[],
+    {
+      id: 'hub-fall-at', label: 'Go to, s', type: 'slider' as const, min: 0, max: Math.floor(END), step: 0.25, value: 0, group: 'Falling box',
+      onInput: (v: number) => { seek(v, belt, SPEEDS[pace]); show(); },
+    },
+    dustRow('thick', 'Extinction, 1/m', 3, 'Landing dust'),
+    dustRow('spread', 'Reach, m', 14),
+    dustRow('high', 'Height, m', 9),
+    dustRow('last', 'Lasts, s', 32),
+    ...moduleRows('smoke', DUSTLIGHT, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
+    ...moduleRows('volnoise', BILLOW, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
   ],
 } });
 readRows(ui, 'clouds', SHAFT);
+readRows(ui, 'smoke', DUSTLIGHT);
+readRows(ui, 'volnoise', BILLOW);
+setDustLook();
 
 onQuality(() => { resize(); wake(); });
 onReducedChange(() => wake());

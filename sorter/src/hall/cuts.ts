@@ -20,7 +20,7 @@ export const SHOTS: Shot[] = [
 ];
 export type CutId = 'auto' | string;
 // Seconds one cut holds while the cuts run by themselves.
-const HOLD = 11;
+export const HOLD = 11;
 
 // The Dev sheet (?dev) nudges the view that is up.
 export const NUDGE = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, lens: 0 };
