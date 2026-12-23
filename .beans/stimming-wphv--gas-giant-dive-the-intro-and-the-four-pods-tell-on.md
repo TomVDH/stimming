@@ -95,18 +95,22 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [ ] Text first: a model of every line over 80 s, below. Tom picks the lines.
 - [ ] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
 
-### Text model, proposed 2026-12-23, waits for his pick
+### Text model, second version, 2026-12-23, waits for his yes
 
-| Shot | Secs | Lines |
-|---|---|---|
-| Three star photographs | 5, 3.5, 3.5 | "A star blinked." / "Then again." / "It never stopped." |
-| Star and dot | 10 | present: "Far longer than we can remember," / "we sought to understand" |
-| Grey planet | 4.5 | present: "where we came from" |
-| Blue planet | 7 | present: "An azure world, said to carry answers in its violet underbelly" |
-| Slide show | 17 | present: "We sent machines first." / new: "Each time, it closed." / 4 s with no text |
-| Far planet, the ship leaves | 10 | new: "Then we sent people." / "The ship did not wait." |
-| Star at the rim | 8 | new: "Three others fall with you.", for "Three went before you. We are still listening." |
-| Storm, open | 11.5 | new: "It opened for you." / present: "You were not asked." |
+Tom, on the first version: "We can do alittle more text -- and we'll start with the cut of the space ship flying away from the planet -- the planet is VERY far away -- exposition there / then chronolgoy of -- we found sth -- hundred years ago / then the sequence of the stars -- we should date them somehow so it becomes evident / a star kept wobbling, (ihow can we make the inverted true of how generally exoplaents er discovered, the sta brightened, instead of dimmed) / something abou a signal coming from the star, then we found a planet, we found the signal to come from the planet / we sent probes after probes / we found an azure eye, leading to a violent and violet underbelly / but the eye would close / Years, and years, probes and probes, aeons / and now we've made it / the eye beckons and we will answer / we will scrye for the truth"
+
+| Shot | Year | Secs | Lines |
+|---|---|---|---|
+| The ship leaves, the planet very far away | 2157 | 10 | "The ship leaves its cargo and turns for home." / "The cargo is asleep." |
+| Star, plate | 1957 | 6 | "Two hundred years ago, we found something." |
+| Star, print | 1979 | 5 | "A star kept wobbling." |
+| Star, digital | 1996 | 6.5 | "Worlds dim their star." / "This one made it brighter." |
+| Star and dot | 2031 | 8.5 | "A signal came with the light." / "We thought it was the star." / "It was the planet." |
+| Grey planet | 2048 | 5 | "We sent probes after probes." |
+| Blue planet | 2063 | 7.5 | "We found an azure eye, and under it a violent, violet underbelly." |
+| Slide show | 2063 to 2140 | 14 | "But the eye would close." / "Years and years. Probes and probes. Aeons." |
+| Star at the rim | none | 6 | "And now we have made it." |
+| Storm, open | none | 11.5 | "The eye beckons, and we will answer." / "We will scry for the truth." / optional: "You were not asked." |
 
 ## News coverage (open)
 
