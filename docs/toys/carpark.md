@@ -31,7 +31,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 - Cars come from `shared/cars.js`, through the typed `src/scene/carkit.js`. No edit in `shared/`.
 - Copies of one kind share geometry and all materials but the paint.
 - A tap meets a hidden box per car, not the fine mesh.
-- The camera's point of view is a set of Dev rows (`?dev`).
+- The camera's point of view is a set of Dev rows (`?dev`). The default bearing is -32, so that the exit door shows (Tom, 2026-12-23).
 
 ## Direction
 
@@ -156,7 +156,6 @@ None.
 
 ## Known issues
 
-- The default camera sees the exit door almost edge-on.
 - Two lifts at once in one bay share its chains: about 1 lift in 100. The chains then run at the sum of both.
 - The lift arms pass through the rails and the front beam as a pallet crosses a floor line.
 - No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it.
