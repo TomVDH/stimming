@@ -11,8 +11,9 @@ const HUB: Shot[] = [
   { id: 'docks', name: 'Inbound docks', eye: [FEED[0].x + 4.5, 4.4, -26], look: [-80, 1.5, -47], drift: [0, 0, -12], lens: 50, fit: 10 },
   { id: 'scan', name: 'Scan tunnel', eye: [supplyX(1) + 4.6, 5.5, FEED[1].turn - 0.5], look: [supplyX(1), 3.7, FEED[1].turn - 6.4], drift: [0, 0, -3], lens: 46, fit: 6 },
   { id: 'cages', name: 'Cages', eye: [15.9, 2.5, -36], look: [13.6, 0.8, -50], drift: [0, 0, -6], lens: 42, fit: 6 },
-  { id: 'yard', name: 'Staging', eye: [43, 6, -150], look: [57, 0.8, -172], drift: [0, 0, -10], lens: 48, fit: 14 },
+  { id: 'yard', name: 'Staging', eye: [51.6, 6, -104], look: [61, 0.9, -117], drift: [0, 0, -4], lens: 48, fit: 14 },
   { id: 'drop', name: 'Line-haul drops', eye: [13.5, 5.2, -131], look: [12.9, -1.5, -146], drift: [0, 0, -5], lens: 44, fit: 6 },
+  { id: 'vans', name: 'Van lane', eye: [77, 5.2, -92], look: [65, 0.9, -112], drift: [0, 0, -10], lens: 48, fit: 14 },
   { id: 'top', name: 'From above', eye: [2, 30, -16], look: [2, 0, -22], drift: [0, 0, -30], lens: 62, fit: 70 },
 ];
 // The hub and the hall never run on one page, so the hub takes the list.

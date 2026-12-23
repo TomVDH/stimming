@@ -1,16 +1,15 @@
 // The floor and its paint, the loop tracks, the chutes and the empties row.
-import { Mesh, MeshStandardMaterial, Path, Shape, ShapeGeometry, type Scene } from 'three';
+import { Mesh, Path, Shape, ShapeGeometry, type Scene } from 'three';
 import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { mats } from '../hall/surfaces.ts';
 import { ribbon } from '../hall/structure.ts';
-import { cageShape } from './cages.ts';
+import { cageShape, still } from './cages.ts';
+import { CROSSING, YARD } from './yard.ts';
+import { BAY, ROAD, bayZ } from './bays.ts';
 import {
-  CHUTE, CHUTES, CROSSING, HALL, LAP, LOOP, LOOPS, SLIDE, SLOT, STRAIGHT, TAKE, YARD, loopAt, spot,
+  CHUTE, CHUTES, HALL, LAP, LOOP, LOOPS, SLIDE, SLOT, STRAIGHT, TAKE, loopAt, spot,
 } from './flow.ts';
 
-
-// The empties row takes the cage's own vertex colours.
-const cageSteel = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.6 });
 
 function buildFloor(scene: Scene) {
   // The shape lies in x and minus z; each trench slot is a hole.
@@ -67,17 +66,23 @@ export function buildTrack(scene: Scene) {
     }
   });
 
-  // Floor paint: the two lanes on the right, the cross aisles, the staging grid.
-  const long = HALL.near - HALL.far, mid = HALL.far + long / 2;
+  // Floor paint: the two tugger lanes on the right, and the cross aisles.
   const road = CROSSING.near[1] - CROSSING.far[1] + 2;
   for (const x of [YARD.in - 0.8, YARD.out + 0.8]) lines.push({ x, y: 0.012, z: CROSSING.far[1] - 1 + road / 2, sx: 0.14, sy: 0.02, sz: road });
   for (const [a, b] of [CROSSING.near, CROSSING.far]) for (const z of [Math.min(a, b) - 0.8, Math.max(a, b) + 0.8]) {
     lines.push({ x: (YARD.in - 38) / 2, y: 0.012, z, sx: YARD.in + 38, sy: 0.02, sz: 0.14 });
   }
-  const deep = YARD.rows * YARD.gap;
-  for (const x of [YARD.x0 - 0.75, YARD.x0 - 0.75 + deep + 0.1]) lines.push({ x, y: 0.012, z: (YARD.z0 + 10) / 2, sx: 0.14, sy: 0.02, sz: 10 - YARD.z0 + 2 });
-  for (let z = -300; z < 40; z += 7) lines.push({ x: 71, y: 0.012, z, sx: 14, sy: 0.02, sz: 0.16, ry: 0.5 });
-  void long; void mid;
+  // The staging box of each bay, and the slanted line between two bays.
+  const slant = { from: BAY.turn + 0.6, long: 10 };
+  for (let b = 0; b <= BAY.count; b++) {
+    const z = bayZ(b) + BAY.pitch / 2, s = Math.sin(BAY.lean), c = Math.cos(BAY.lean);
+    lines.push({ x: BAY.stage, y: 0.012, z, sx: 1.3, sy: 0.02, sz: 0.08 });
+    lines.push({ x: slant.from + slant.long / 2 * s, y: 0.012, z: z + slant.long / 2 * c, sx: 0.12, sy: 0.02, sz: slant.long, ry: BAY.lean });
+  }
+  // The edges of the van road, and dashes between its two lanes.
+  const drive = HALL.near + 4 - ROAD.gate, middle = (HALL.near + 4 + ROAD.gate) / 2;
+  lines.push({ x: ROAD.drive + 1.9, y: 0.012, z: middle, sx: 0.14, sy: 0.02, sz: drive });
+  for (let z = ROAD.gate + 2; z < HALL.near; z += 6) lines.push({ x: (ROAD.turn + ROAD.drive) / 2, y: 0.012, z, sx: 0.12, sy: 0.02, sz: 2.4 });
   // The empties: a long row of nested cages beside the lane in.
   for (let z = -284; z <= 8; z += 0.6) empties.push({ x: YARD.stack + 0.05, y: 0, z, ry: Math.PI / 2 });
 
@@ -85,6 +90,6 @@ export function buildTrack(scene: Scene) {
   copies(scene, BOX, mats.spur, chutes, both);
   copies(scene, BOX, mats.steel, cheeks);
   copies(scene, BOX, mats.frame, props);
-  copies(scene, cageShape(), cageSteel, empties);
+  copies(scene, cageShape(), still, empties);
   copies(scene, BOX, mats.paintLine, lines);
 }

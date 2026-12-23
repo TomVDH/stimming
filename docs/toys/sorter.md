@@ -168,7 +168,7 @@ None.
 ## The hub (`?flow`)
 
 The new hall, in work (bean `stimming-by1h`; Tom, 2026-12-23: 'go fucking ham and ensure all maekse ense'). It becomes the default only on Tom's yes.
-Each box has a source, a route and an end. Now the docks, the induction, the cages, the tuggers and the drops are built; the rest is a grey blockout.
+Each box has a source, a route and an end. Now each stage is built in plain materials; the loop track is still a grey blockout.
 
 Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become real drops onto a takeaway belt; routing codes plus one small muted colour band.
 
@@ -180,27 +180,31 @@ Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become r
 | Loop sorters | Three loops, 644 carriers each; a carrier has a cross belt, two rollers and a link, and holds one box at most | Carriers built; track is blockout |
 | Chutes and cages | 466 chutes a loop, each a slide with cheeks. 456 end in a cage. A cage shows one box for each parcel that lands in it. | Built, plain materials |
 | Line-haul drops | Ten chutes a loop drop into a trench. A takeaway belt carries the boxes under the floor. About 22% of boxes go here. | Built, plain materials |
-| Tuggers and staging | A tugger brings an empty cage from the row of empties, swaps it in a quiet gap of the chute, and parks the full cage in the staging grid on the right. | Built, plain materials |
-| Tuggers, real drops, van lane | | Not built |
+| Tuggers and staging | A tugger brings an empty cage from the row of empties, swaps it in a quiet gap of the chute, and parks the full cage in a staging lane of its van's bay. A chute that gets no box keeps one empty cage. | Built, plain materials |
+| Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built, plain materials |
 
-- `src/hub/flow.ts` stays pure. The tests use it: `tests/sorter-hub.test.mjs`.
-- `src/hub/parcels.ts` and `src/hub/cages.ts` repeat the paths of `flow.ts` in their vertex shaders. Change both together.
+- `src/hub/flow.ts`, `yard.ts` and `bays.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`.
+- `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
+- The CPU sets the vans and the loaders from `bays.ts` each frame.
 - One clock drives all: the metres a carrier has moved. Every belt runs at carrier speed.
-- A box lives for two laps: dock, collector, incline, transfer, supply, induction, carrier, chute, cage.
+- A box lives for two laps: dock, collector, incline, transfer, supply, induction, carrier, chute, cage. The cage then takes its stock to a van.
 - The hub takes the building, the roof, the materials and the view logic from `src/hall/`.
 
 | File | Role |
 |---|---|
-| `src/hub/flow.ts` | Pure layout and timetable |
+| `src/hub/flow.ts` | Pure layout and timetable of the boxes |
+| `src/hub/yard.ts` | Pure timetable of cages and tuggers; picks each cage's bay |
+| `src/hub/bays.ts` | Pure layout and timetable of vans, bays and loaders |
 | `src/hub/parcels.ts` | GPU boxes and carriers |
 | `src/hub/track.ts` | Floor and paint, tracks, chutes, the row of empties |
 | `src/hub/cages.ts` | GPU cages, their stock and the tuggers |
 | `src/hub/drops.ts` | Trenches, takeaway belts, rails |
+| `src/hub/vans.ts` | Vans, ramps, loaders, the two gates |
 | `src/hub/induct.ts` | Transfer, supply belt, scan tunnel, angled belts, platform |
 | `src/hub/docks.ts` | Wall openings, trailers, doors, booms, collectors, inclines |
 | `src/hub/build.ts` | Scene and lights |
 | `src/hub/day.ts` | Time of day and shadows |
-| `src/hub/cuts.ts` | Ten views; keys 1 to 9 hold the first nine |
+| `src/hub/cuts.ts` | Eleven views; keys 1 to 9 hold the first nine |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
 
 ## The station (`?station`)

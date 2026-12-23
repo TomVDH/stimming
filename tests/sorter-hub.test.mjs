@@ -2,9 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AFTER, AHEAD, PARK, DROPS, TAKE, SLOT, HAUL, STATIONS, DROP, at, bodyAge, bodyAt, stock, tugAge, tugAt, CARRIERS, CHUTE, CHUTES, CROSS, DOORS, FEED, INDUCT, LAP, LOOP, LOOPS, PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS,
-  carrierAt, doorZ, feedLengths, life, loopAt, parcel, place, spot,
+  AFTER, AHEAD, DROPS, TAKE, SLOT, HAUL, DROP, CARRIERS, CHUTE, CHUTES, CROSS, DOORS, FEED, INDUCT, LAP, LOOP, LOOPS,
+  PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS, carrierAt, doorZ, feedLengths, life, loopAt, parcel, place, spot,
 } from '../sorter/src/hub/flow.ts';
+import {
+  FILL, IDLE, PARK, STATIONS, at, bodyAge, bodyAt, stock, tugAge, tugAt,
+} from '../sorter/src/hub/yard.ts';
+import {
+  BAY, LOAD_AT, QUEUES, V, VAN, laneZ, loaderAt, vanAge, vanAt, vanPose, way,
+} from '../sorter/src/hub/bays.ts';
 
 const all = [];
 for (let l = 0; l < LOOPS.length; l++) for (let c = 0; c < CARRIERS; c++) for (let t = 0; t < TURNS; t++) all.push(parcel(l, c, t));
@@ -110,14 +116,28 @@ test('a swap falls in a quiet gap of its chute', () => {
 test('a tugger and both cages have time for their trips', () => {
   for (const s of STATIONS) {
     assert.ok(s.lead + s.outLen <= s.cycle, 'the tugger has two jobs at once');
-    assert.ok(s.lift + s.waitB + s.outLen + PARK < 2 * s.cycle - s.lead - PARK, 'a full cage has no time in staging');
+    assert.ok(Math.abs(s.lift + s.waitB - s.cycle) < 1e-6 && s.depart > s.cycle + s.outLen + 3, 'a full cage has no time in staging');
+    assert.ok(s.hide <= 2 * s.cycle - s.lead - PARK + 1e-6, 'a cage is in two places');
     assert.ok(s.dI > 1.1 && s.dO > 1.1);
   }
 });
 
-test('each staging slot holds one station', () => {
-  const seen = new Set(STATIONS.map(s => `${s.xs.toFixed(2)},${s.zs.toFixed(2)}`));
-  assert.equal(seen.size, STATIONS.length);
+test('a staging lane holds one cage at a time', () => {
+  const lanes = new Map();
+  for (const s of STATIONS) {
+    const key = `${s.bay},${s.lane}`;
+    if (!lanes.has(key)) lanes.set(key, []);
+    lanes.get(key).push(s);
+  }
+  for (const list of lanes.values()) {
+    const { cycle } = list[0];
+    const stays = list.map(s => ({ from: (s.t0 + s.cycle + s.outLen) % cycle, long: s.depart - s.cycle - s.outLen }));
+    stays.forEach((a, i) => stays.forEach((b, k) => {
+      if (i === k) return;
+      const after = (((b.from - a.from) % cycle) + cycle) % cycle;
+      assert.ok(after > a.long + 5, 'two cages in one lane');
+    }));
+  }
 });
 
 test('one cage stands at the chute, but for the swap', () => {
@@ -153,7 +173,6 @@ test('a moving cage rides on its tugger', () => {
 
 test('a cage holds the boxes that came down its chute', () => {
   for (const s of STATIONS.filter((_, i) => i % 23 === 0)) {
-    if (!s.n) continue;
     const landed = all.filter(p => p.l === s.l && p.chute === s.k).map(p => p.start + p.ride + DROP);
     for (const run of [4000, 5321.7, 9000.2]) {
       const b = bodyAge(s, 0, run) >= 0 && bodyAge(s, 0, run) < s.cycle ? 0 : 1;
@@ -198,4 +217,101 @@ test('every cage stands on whole floor, clear of the trench and its rail', () =>
     // The lanes beside the rail stay wide enough for a cage.
     for (const lane of [s.l1, s.l2]) assert.ok(Math.abs(lane - x) > TAKE.half + 0.08 + half, 'a lane touches the rail');
   }
+});
+
+// --- The vans ---
+const vans = run => {
+  const list = [];
+  for (let b = 0; b < BAY.count; b++) for (const v of [0, 1]) {
+    const p = vanAt(b, v, run, vanPose());
+    if (p.shown) list.push({ ...p, b, v });
+  }
+  return list;
+};
+// The four corners of a van's body on the floor, with its mirrors.
+const corners = p => [[-VAN.tail, -1], [-VAN.tail, 1], [VAN.long - VAN.tail, 1], [VAN.long - VAN.tail, -1]].map(([f, side]) => {
+  const w = side * (VAN.wide / 2 + 0.1), s = Math.sin(p.yaw), c = Math.cos(p.yaw);
+  return [p.x + f * s + w * c, p.z + f * c - w * s];
+});
+const apart = (p, q) => {
+  const A = corners(p), B = corners(q);
+  for (const o of [p, q]) for (const [ax, az] of [[Math.sin(o.yaw), Math.cos(o.yaw)], [Math.cos(o.yaw), -Math.sin(o.yaw)]]) {
+    const a = A.map(([x, z]) => x * ax + z * az), b = B.map(([x, z]) => x * ax + z * az);
+    if (Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)) return true;
+  }
+  return false;
+};
+
+test('two vans never touch', () => {
+  for (let run = 0; run < PERIOD; run += 1.1) {
+    const list = vans(run);
+    for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++) {
+      if (Math.hypot(list[i].x - list[k].x, list[i].z - list[k].z) > 8) continue;
+      assert.ok(apart(list[i], list[k]), `vans at bays ${list[i].b} and ${list[k].b} touch at ${run.toFixed(1)}`);
+    }
+  }
+});
+
+test('a van drives smoothly and turns no tighter than its wheels allow', () => {
+  const step = 0.1;
+  for (const b of [0, 17, 44, 61]) {
+    let a = vanAt(b, 0, 0, vanPose());
+    for (let run = step; run < 2 * PERIOD; run += step) {
+      const c = vanAt(b, 0, run, vanPose());
+      if (a.shown && c.shown) {
+        const gone = Math.hypot(a.x - c.x, a.z - c.z);
+        assert.ok(gone <= V * step * 1.12, `a van jumps at ${run.toFixed(1)}`);
+        assert.ok(Math.abs(a.yaw - c.yaw) <= gone / 5.5 + 1e-6, `a van spins at ${run.toFixed(1)}`);
+      }
+      a = c;
+    }
+  }
+});
+
+test('every full cage goes into a standing van, and the doors shut behind it', () => {
+  for (const s of STATIONS) {
+    const leave = s.t0 + s.depart;
+    // The van that stands at the bay now.
+    const v = [0, 1].find(i => { const t = vanAge(s.bay, i, leave); return t < 0 && -t < 1000; });
+    assert.ok(v !== undefined, `no van for loop ${s.l} chute ${s.k}`);
+    assert.ok(Math.abs(-vanAge(s.bay, v, leave) - LOAD_AT[s.lane]) < 1e-6);
+    for (const u of [0, 10, 25]) assert.equal(vanAt(s.bay, v, leave + u, vanPose()).door, 1);
+    const seat = bodyAt(s, 0, leave + 25, at()), van = vanAt(s.bay, v, leave + 25, vanPose());
+    const dx = seat.x - van.x, dz = seat.z - van.z;
+    const along = dx * Math.sin(van.yaw) + dz * Math.cos(van.yaw), side = dx * Math.cos(van.yaw) - dz * Math.sin(van.yaw);
+    assert.ok(along - 0.54 > -VAN.tail && along + 0.54 < VAN.box - VAN.tail && Math.abs(side) + 0.54 < VAN.wide / 2, 'a cage sticks out of its van');
+    assert.ok(Math.abs(seat.yaw - van.yaw) < 1e-6 && Math.abs(seat.y - VAN.floor) < 1e-6);
+    // The cage shows until the doors are shut.
+    const end = s.t0 + s.hide;
+    assert.equal(bodyAt(s, 0, end - 0.1, at()).shown, true);
+    assert.equal(bodyAt(s, 0, end + 0.1, at()).shown, false);
+    assert.equal(vanAt(s.bay, v, end, vanPose()).door, 0);
+  }
+});
+
+test('the loader carries each cage up the ramp', () => {
+  for (const s of STATIONS.filter((_, i) => i % 9 === 0)) for (const u of [0.1, 4, 9, 16]) {
+    const run = s.t0 + s.depart + u;
+    const a = bodyAt(s, 0, run, at()), b = loaderAt(s.bay, run, way());
+    assert.ok(flat(a, b) < 1e-6 && Math.abs(a.yaw - b.yaw) < 1e-6 && Math.abs(a.y - b.y) < 1e-6);
+  }
+});
+
+test('a loader never jumps', () => {
+  for (const b of [0, 13, 40]) {
+    let a = loaderAt(b, 0, way());
+    for (let run = 0.1; run < 3 * PERIOD; run += 0.1) {
+      const c = loaderAt(b, run, way());
+      assert.ok(flat(a, c) < 0.12, `jump at ${run.toFixed(1)}`);
+      a = c;
+    }
+  }
+});
+
+test('no bay takes more cages than its van holds, and most vans leave full', () => {
+  let sent = 0;
+  for (const bay of QUEUES) for (const q of bay) sent += q.on.filter(Boolean).length / q.m;
+  assert.ok(sent / (BAY.count * BAY.lanes) > 0.85);
+  assert.ok(STATIONS.every(s => s.m * s.n <= 16 && s.m * s.n >= FILL / 2));
+  assert.equal(STATIONS.length + IDLE.length, CHUTES.flat().filter(c => !c.drop).length);
 });

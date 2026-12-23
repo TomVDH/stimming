@@ -14,7 +14,7 @@ const BAY = 11.9;
 
 // True for a left wall bay that holds a dock door.
 export function isDoorBay(side: number, z: number) {
-  if (side > 0) return false;
+  if (side >= 0) return false;
   const k = Math.round((z - doorZ(0)) / 12);
   return k >= 0 && k < DOORS && Math.abs(doorZ(k) - z) < 0.1;
 }

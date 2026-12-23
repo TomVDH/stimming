@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taped } from '../hall/surfaces.ts';
 import { BOX } from '../hall/parts.ts';
 import { setLong } from './cages.ts';
+import { setVans } from './vans.ts';
 import {
   AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAND, LAP, LOOP, LOOPS,
   PERIOD, PITCH, REST, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, doorZ, hash, parcel,
@@ -17,6 +18,7 @@ export const clock = { uRun: { value: 0 } };
 export function setRun(run: number) {
   clock.uRun.value = ((run % PERIOD) + PERIOD) % PERIOD;
   setLong(run);
+  setVans(run);
 }
 
 const n = (v: number) => v.toFixed(4);

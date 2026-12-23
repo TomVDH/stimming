@@ -1,19 +1,22 @@
 // Cages, their stock and the tuggers, placed by the vertex shader.
-// The paths repeat flow.ts (wayIn, wayOut, bodyAt, tugAt); change both together.
+// The paths repeat yard.ts (wayIn, wayOut, bodyAt, tugAt) and bays.ts (wayLoad); change both together.
 import { BufferAttribute, Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type BufferGeometry, type Scene } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taped } from '../hall/surfaces.ts';
-import { BOX } from '../hall/parts.ts';
-import { CHUTES, LANE, PARK, PERIOD, SHUFFLE, SIDE, STATIONS, YARD, hash, stockAt, type Station } from './flow.ts';
+import { BOX, copies } from '../hall/parts.ts';
+import { CHUTES, PERIOD, hash } from './flow.ts';
+import { IDLE, LANE, SHUFFLE, SIDE, STATIONS, YARD, stockAt, type Station } from './yard.ts';
+import { BAY, LOAD_SPEED, SEAT, VAN, bayZ } from './bays.ts';
 
 // The longest cycle, in periods: one clock for each length.
-const CLOCKS = 8;
+const CLOCKS = 12;
 export const long = { uLong: { value: new Float32Array(CLOCKS) } };
 export function setLong(run: number) {
   for (let i = 0; i < CLOCKS; i++) { const p = 2 * (i + 1) * PERIOD; long.uLong.value[i] = ((run % p) + p) % p; }
 }
 
 const n = (v: number) => v.toFixed(4);
+const SIN = Math.sin(BAY.lean), COS = Math.cos(BAY.lean);
 const WAY_GLSL = /* glsl */`
 uniform float uLong[${CLOCKS}];
 attribute vec4 aSt1;
@@ -23,6 +26,8 @@ attribute vec4 aSt4;
 attribute vec4 aRole;
 bool gShown;
 vec2 gAt;
+float gUp;
+float gYaw;
 // The point d metres from the cage spot, back along the way in.
 vec2 wayIn(float d) {
   float x = aSt1.x, z = aSt1.y, l1 = aSt1.z, dI = abs(l1 - x);
@@ -58,7 +63,23 @@ vec2 wayOut(float d) {
   float b3 = abs(aSt2.w - zout);
   if (e <= b3) return vec2(${n(YARD.out)}, zout + sign(aSt2.w - zout) * e);
   e -= b3;
-  return vec2(${n(YARD.out)} + min(e, aSt3.x - ${n(YARD.out)}), aSt2.w);
+  return vec2(${n(YARD.out)} + min(e, ${n(BAY.stage - YARD.out)}), aSt2.w);
+}
+// The point d metres from the staging lane, on the way to a seat in the van.
+vec2 wayLoad(float d) {
+  float zs = aSt2.w, zb = aSt3.x, j = floor((zs - zb) / ${n(BAY.lane)} + ${n(BAY.lanes / 2)});
+  float side = mod(j, 2.0) < 0.5 ? ${n(-SEAT.side)} : ${n(SEAT.side)}, deep = j < 1.5 ? ${n(SEAT.deep[0])} : ${n(SEAT.deep[2])};
+  float from = side * ${n(Math.tan(BAY.lean))}, cross = abs(zs - zb), over = ${n(BAY.turn - BAY.apron)} + side / ${n(COS)};
+  float e = max(0.0, d);
+  gYaw = ${n(BAY.lean)} * smoothstep(-0.7, 0.7, d - ${n(BAY.apron - BAY.stage)} - cross - over);
+  if (e <= ${n(BAY.apron - BAY.stage)}) return vec2(${n(BAY.stage)} + e, zs);
+  e -= ${n(BAY.apron - BAY.stage)};
+  if (e <= cross) return vec2(${n(BAY.apron)}, zs + sign(zb - zs) * e);
+  e -= cross;
+  if (e <= over) return vec2(${n(BAY.apron)} + e, zb);
+  float q = min(deep, from + e - over);
+  gUp = ${n(VAN.floor)} * clamp((q - ${n(BAY.foot)}) / ${n(BAY.top - BAY.foot)}, 0.0, 1.0);
+  return vec2(${n(BAY.turn)} + q * ${n(SIN)} + side * ${n(COS)}, zb + q * ${n(COS)} - side * ${n(SIN)});
 }
 float wrapT(float t, float period, float lead) { return mod(t + lead, period) - lead; }
 // The age of this copy's cage body, and where the body is.
@@ -68,14 +89,18 @@ float bodyPath() {
   float dI = abs(aSt1.z - aSt1.x), dO = abs(aSt1.w - aSt1.x);
   float wait = 2.0 * ${n(SIDE)} + dI + dO + ${n(SHUFFLE)}, lift = cycle - wait;
   gShown = true;
+  gUp = gYaw = 0.0;
   if (t < 0.0) {
     float w = -t, reach = dI + ${n(SIDE)};
     gAt = wayIn(w <= reach ? w : w <= reach + wait ? reach : w - wait);
   } else if (t < lift) gAt = aSt1.xy;
-  else {
+  else if (t > aSt4.z) {
+    // The loader takes it up the ramp. The shut doors hide it.
+    gAt = wayLoad(${n(LOAD_SPEED)} * (t - aSt4.z));
+    if (t > aSt4.w) gShown = false;
+  } else {
     float v = t - lift, reach = dO + ${n(SIDE)};
     gAt = wayOut(v <= reach ? v : v <= reach + wait ? reach : v - wait);
-    if (t > 2.0 * cycle - lead - ${n(PARK)}) gShown = false;
   }
   return t;
 }
@@ -86,6 +111,7 @@ void tugPath() {
   float e1 = ${n(SIDE)} + dI, e2 = dO + ${n(SIDE)};
   float wait = e1 + e2 + ${n(SHUFFLE)}, swap = wait + e1;
   gShown = true;
+  gUp = gYaw = 0.0;
   if (u < -swap) gAt = wayIn(-u - wait);
   else if (u >= 0.0) { gAt = wayOut(u); if (u > aSt4.y) gShown = false; }
   else {
@@ -112,8 +138,8 @@ function onWay(mat: MeshStandardMaterial, kind: keyof typeof MOVE) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${WAY_GLSL}`)
       // A cage turns its open side to its chute.
-      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${MOVE[kind]}\nobjectNormal.xz *= aSt3.w;`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz *= aSt3.w;\ntransformed.xz += gAt;\nif (!gShown) transformed.y -= 100.0;');
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${MOVE[kind]}\nmat2 gTurn = mat2(cos(gYaw), -sin(gYaw), sin(gYaw), cos(gYaw));\nobjectNormal.xz = gTurn * objectNormal.xz * aSt3.w;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz *= aSt3.w;\ntransformed.xz = gTurn * transformed.xz + gAt;\ntransformed.y += gUp;\nif (!gShown) transformed.y -= 100.0;');
   };
   mat.customProgramCacheKey = () => `hub-way-${kind}`;
   return mat;
@@ -142,7 +168,7 @@ export function cageShape(): BufferGeometry {
   return mergeGeometries(list);
 }
 // A tugger: a low body that drives under a cage.
-function tugShape(): BufferGeometry {
+export function tugShape(): BufferGeometry {
   return mergeGeometries([
     bar(0.98, 0.13, 0.72, 0, 0.09, 0, 0xb8672a),
     bar(1.02, 0.05, 0.76, 0, 0.045, 0, 0x1e2024),
@@ -154,8 +180,8 @@ function tugShape(): BufferGeometry {
 function station(s: Station, into: number[][]) {
   into[0].push(s.x, s.z, s.l1, s.l2);
   into[1].push(s.zin, s.zout, s.ze, s.zs);
-  into[2].push(s.xs, s.t0, s.m, CHUTES[s.l][s.k].out);
-  into[3].push(s.lead, s.outLen, 0, 0);
+  into[2].push(bayZ(s.bay), s.t0, s.m, CHUTES[s.l][s.k].out);
+  into[3].push(s.lead, s.outLen, s.depart, s.hide);
 }
 function copiesOf(geo: BufferGeometry, mat: MeshStandardMaterial, kind: keyof typeof MOVE, fill: (st: number[][], role: number[], extra: number[]) => void) {
   const st: number[][] = [[], [], [], []], role: number[] = [], extra: number[] = [];
@@ -168,6 +194,9 @@ function copiesOf(geo: BufferGeometry, mat: MeshStandardMaterial, kind: keyof ty
   mesh.receiveShadow = true;
   return mesh;
 }
+
+// A still cage takes the same steel, with no path.
+export const still = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.6 });
 
 export function buildCages(scene: Scene) {
   const cages = copiesOf(cageShape(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.6 }), 'cage', (st, role) => {
@@ -195,7 +224,8 @@ export function buildCages(scene: Scene) {
     base.call(stock.material, shader, renderer);
     shader.vertexShader = shader.vertexShader
       .replace('attribute vec4 aRole;', 'attribute vec4 aRole;\nattribute vec3 aSlot;')
-      .replace('transformed.xz += gAt;', 'transformed += aSlot;\ntransformed.xz += gAt;');
+      .replace('transformed.xz = gTurn * transformed.xz + gAt;', 'transformed += aSlot;\ntransformed.xz = gTurn * transformed.xz + gAt;');
   };
   scene.add(cages, tugs, stock);
+  copies(scene, cageShape(), still, IDLE.map(s => ({ x: s.x, y: 0, z: s.z, ry: s.out > 0 ? 0 : Math.PI })));
 }

@@ -15,6 +15,7 @@ export const glow = { room: new MeshBasicMaterial({ color: 0xffdca8 }) };
 
 // The frame, the walls and the ducts: the hub uses these too.
 // open says which low wall panels to leave out, for doors.
+// Side 0 is the near end wall, and its panels go by x.
 export function buildShell(scene: Scene, open: (side: number, z: number) => boolean = () => false) {
   const Y = HALL.roof, long = HALL.near - HALL.far, mid = HALL.far + long / 2;
   const both = { cast: true };
@@ -40,7 +41,7 @@ export function buildShell(scene: Scene, open: (side: number, z: number) => bool
   }
   // The near end wall closes the hall behind the first views.
   for (let x = -HALL.x + 6; x < HALL.x; x += 12) {
-    panels.push({ x, y: 7, z: HALL.near + 4, sx: 11.9, sy: 14, sz: 0.6 });
+    if (!open(0, x)) panels.push({ x, y: 7, z: HALL.near + 4, sx: 11.9, sy: 14, sz: 0.6 });
     cladding.push({ x, y: (14 + Y) / 2, z: HALL.near + 4, sx: 11.9, sy: Y - 14, sz: 0.5 });
   }
   for (let x = -HALL.x; x <= HALL.x; x += 12) pilasters.push({ x, y: Y / 2, z: HALL.near + 3.4, sx: 1, sy: Y, sz: 1 });

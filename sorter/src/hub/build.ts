@@ -10,6 +10,7 @@ import { buildInduction } from './induct.ts';
 import { buildParcels } from './parcels.ts';
 import { buildCages } from './cages.ts';
 import { buildDrops } from './drops.ts';
+import { buildVans, isGateBay } from './vans.ts';
 
 const HAZE = 0x1a2230;
 
@@ -29,10 +30,11 @@ key.shadow.radius = 2;
 scene.add(fill, key, key.target);
 
 buildRoof(scene);
-buildShell(scene, isDoorBay);
+buildShell(scene, (side, at) => isDoorBay(side, at) || isGateBay(side, at));
 buildDocks(scene);
 buildInduction(scene);
 buildTrack(scene);
 buildParcels(scene);
 buildCages(scene);
 buildDrops(scene);
+buildVans(scene);
