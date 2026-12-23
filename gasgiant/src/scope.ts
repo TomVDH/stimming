@@ -2,18 +2,28 @@
 import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { makeBand, makeProbeCam } from '../../shared/probecam-tsl.js';
 import { bandFlat, bandUniforms, probeBand, probeFlat, probeLook, probeUniforms, type BandNumbers, type ProbeNumbers } from '../../shared/probecam.js';
-import { PROBE_FX, PROBEBAND_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from '../../shared/probecam-fx.js';
+import { PROBE_FX, PROBEBAND_FX, PROBECAM_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from '../../shared/probecam-fx.js';
 import { fxRows } from '../../shared/fxrows.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import type { FxSpec } from '../../shared/fx-spec.js';
 
 /** One telescope picture. A new object is a new exposure. */
-export interface Scope { camera: ProbeNumbers; band: BandNumbers }
+export interface Scope { camera: ProbeNumbers; band: BandNumbers | null }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
 const LOOK = probeLook('zond7')!, FILTERS = [probeBand('uv')!, probeBand('uvfalse')!, probeBand('halpha')!];
 const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
 const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: `Telescope filter ${i + 1}` }));
+// The cameras of the three old photographs. 0.4545 passes the photograph's own tone.
+const PLAIN = { fps: 60, gain: 1, colour: 0, regRx: 0, regRy: 0, regBx: 0, regBy: 0, shade: 0, warp: 0, noise: 0, gamma: 0.4545, rangeLo: 0, rangeHi: 1, contrast: 1, lift: 0, ceil: 1, sat: 0, tintR: 1, tintG: 1, tintB: 1,
+  grain: 0, grainSize: 1, chroma: 0, halo: 0, water: 0, dust: 0, animate: 1, expo: 0.25 };
+const PHOTOS = [
+  { name: 'survey negative', lines: 900, blur: 0.8, grain: 7, grainSize: 1.5, water: 0.12, dust: 0.45, ceil: 0.9, tintR: 0.93, tintG: 0.97 },
+  { name: 'print', lines: 760, blur: 1, grain: 20, grainSize: 1.6, contrast: 1.1, tintG: 0.97, tintB: 0.9 },
+  { name: 'digital', lines: 150, square: 1, noise: 13, bits: 6, tintR: 0.9, tintG: 0.98 },
+];
+const SHOWN = ['lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
+const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));
 const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) });
 
 /** The pictures, and their Dev rows. */
@@ -21,13 +31,15 @@ export function scopes(toy: string, onChange: () => void) {
   // The camera's rate stands above Film's, so each Film frame moves.
   const camera = Object.assign(probeFlat(LOOK), { fps: 60, lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
   const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), own(toy, FILTER[i])));
-  const build = (): Scope[] => FILTERS.map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) }));
+  const photos = PHOTOS.map(({ name, ...set }, i) => Object.assign(probeFlat(LOOK), PLAIN, set, own(toy, PHOTO[i])));
+  const build = (): Scope[] => [...FILTERS.map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
+    ...photos.map(p => ({ camera: probeUniforms(LOOK, p), band: null }))];
   let shots = build();
   const redo = () => { shots = build(); onChange(); };
   return {
-    camera, filters, redo,
+    camera, filters, photos, redo,
     get shots() { return shots; },
-    rows: [...CAMERA.flatMap(fx => fxRows(fx, camera, redo)), ...FILTER.flatMap((fx, i) => fxRows(fx, filters[i], redo))],
+    rows: [...CAMERA.flatMap(fx => fxRows(fx, camera, redo)), ...FILTER.flatMap((fx, i) => fxRows(fx, filters[i], redo)), ...PHOTO.flatMap((fx, i) => fxRows(fx, photos[i], redo, { only: SHOWN }))],
   };
 }
 

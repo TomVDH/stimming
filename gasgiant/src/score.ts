@@ -1,6 +1,6 @@
-// The briefing's ambience: the creepy echo, and a synth on the first, third and last cuts.
+// The briefing's ambience: the creepy echo, and a synth on the first photograph, the azure planet and the storm.
 // echo.mp3 rings on D at its recorded speed, so D sets the key.
-import { CUTS } from './brief.js';
+import { CUTS, startOf } from './brief.js';
 
 const END = CUTS.reduce((a, c) => a + c.secs, 0);
 // Copies of the echo: speed, level, side, seconds a swell, start in the take.
@@ -11,9 +11,9 @@ const VEILS = [[0.5, 0.18, -0.15, 23, 2], [1, 0.17, -0.6, -17, 4], [1.4983, 0.08
 const PITCH = 293.66, NOTE = 5;
 // Taps on the cuts: start, pitch, level, seconds of ring, the filter's peak.
 const TAPS = [
-  [CUTS[0].secs + CUTS[1].secs, PITCH, 0.15, 1.1, 2600],
+  [startOf('azure'), PITCH, 0.15, 1.1, 2600],
   // The last lands two octaves lower and rings longer.
-  [END - CUTS[CUTS.length - 1].secs, PITCH / 4, 0.17, 1.9, 900],
+  [startOf('storm'), PITCH / 4, 0.17, 1.9, 900],
 ];
 /** The orbit rumble's speed under the ambience: its B flat becomes D. */
 export const RUMBLE = 2 ** (4 / 12);
