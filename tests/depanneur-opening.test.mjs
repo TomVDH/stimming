@@ -1,7 +1,7 @@
 // The dépanneur's opening: its cuts, a pan that ends on the home view, and a skip.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CUTS, OPENING, createOpening } from '../depanneur/src/opening.ts';
+import { CUTS, OPENING, createOpening, flicker } from '../depanneur/src/opening.ts';
 import { SHOTS } from '../depanneur/src/shots.ts';
 import { groundAt, inside } from '../depanneur/src/snow/grid.ts';
 
@@ -66,4 +66,26 @@ test('every cut stands outside the walls and over the ground', () => {
     const [x, y, z] = pos.map((v, i) => v + drift[i] * k);
     assert.ok(!inside(x, z) && y > groundAt(x, z) + .2);
   }
+});
+
+test('the storm comes in with the street lamp, and the neon flickers only in its own cut', () => {
+  const levels = [], view = { cut() {}, rig: { hold() {} } };
+  let storms = 0;
+  const opening = createOpening(view, home, { word: null, dip: null, storm: () => { storms++; }, neon: k => levels.push(k) }, false, () => {});
+  opening.play();
+  const at = CUTS.findIndex(c => c.neon), before = CUTS.slice(0, at).reduce((sum, c) => sum + c.hold, 0);
+  run(opening, before - .1);
+  assert.equal(storms, 1);
+  assert.ok(levels.every(k => k === 1));
+  run(opening, CUTS[at].hold);
+  assert.ok(Math.min(...levels) < .1);
+  opening.skip();
+  assert.equal(levels.at(-1), 1);
+});
+
+test('the neon never flashes more than twice in a second, and ends lit', () => {
+  const dips = [];
+  for (let t = 0, was = 1; t < 5; t += .01) { const k = flicker(t); if (k < .5 && was >= .5) dips.push(t); was = k; }
+  for (const d of dips) assert.ok(dips.filter(o => o >= d && o < d + 1).length <= 2);
+  assert.equal(flicker(CUTS.find(c => c.neon).hold), 1);
 });

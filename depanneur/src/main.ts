@@ -147,7 +147,7 @@ try {
   view.start();
   // The opening ends on the first view, whatever view the last visit left.
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
-  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip') }, still, () => {
+  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(18), neon: shop.neon }, still, () => {
     if (shot !== home) pick(home.id);
     view.wake();
   });

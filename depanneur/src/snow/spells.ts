@@ -14,6 +14,8 @@ export function createSpells(random: () => number = Math.random) {
   let part: Part = 'lull', left = pick(SPANS.first), span = left, force = 1;
   return {
     get part() { return part; },
+    /** The storm is in at once, for this many seconds. Then it ends as the others do. */
+    strike(secs: number) { part = 'hold'; left = span = secs; force = 1; },
     /** Goes to the next part at once. */
     next() { left = 0; },
     /** The storm now. full is the Storm row: the strongest that a storm gets. */

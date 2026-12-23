@@ -29,3 +29,12 @@ test('no storm at 0, and no lull when all of the storm stays', () => {
   for (let t = 0; t < 300; t += .1) assert.equal(spells.step(.1, .7), .7);
   SPELL.calm = calm;
 });
+
+test('a storm that strikes is in at once, then ends', () => {
+  const spells = createSpells(dice(5));
+  spells.step(.1, 1);
+  spells.strike(18);
+  assert.equal(spells.step(.1, .9), .9);
+  for (let t = 0; t < 18; t += .1) spells.step(.1, .9);
+  assert.equal(spells.part, 'end');
+});

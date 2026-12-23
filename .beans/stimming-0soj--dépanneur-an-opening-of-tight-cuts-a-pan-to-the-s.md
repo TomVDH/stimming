@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T06:02:10Z
+updated_at: 2026-12-23T06:13:48Z
 parent: stimming-sayr
 ---
 
@@ -54,3 +54,9 @@ Tom, 2026-12-22: 'can we redo the intro cuts please'.
 
 - [x] Four new cuts: the sky over the roofs, the buried car, the neon and the lost-cat poster, the cat upstairs
 - [ ] Tom judges the new cuts
+
+Tom, 2026-12-22: 'can we get the ouvert sign to flicker a little in the opening cut -- we want more anime establishment -- i like the street light with the snow coming in'.
+
+- [x] The street lamp in the storm, and a bare tree with one lit window: six cuts
+- [x] The OUVERT neon flickers in its cut, at most two dips a second
+- [ ] Tom judges the flicker and the two new cuts
