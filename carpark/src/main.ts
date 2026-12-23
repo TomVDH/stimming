@@ -9,6 +9,7 @@ import './scene/build.ts';
 import './scene/steel.ts';
 import { renew } from './scene/cars.ts';
 import { Mesh, MeshStandardMaterial } from 'three';
+import { layHaze } from './scene/haze.ts';
 import { bindInput } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
@@ -19,6 +20,8 @@ scene.traverse(o => {
   o.castShadow = true;
   o.receiveShadow = true;
 });
+
+layHaze();
 
 onReducedChange(() => wake());
 whenVisible(stage, (v: boolean) => {

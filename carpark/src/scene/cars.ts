@@ -29,7 +29,7 @@ export function setShine(v: number) {
 }
 
 // One donor per kind. Its copies share every geometry and all but the paint.
-const donors = new Map(Object.keys(KINDS).map((kind, i) => {
+export const donors = new Map(Object.keys(KINDS).map((kind, i) => {
   const { group, body } = makeCar(o => o, { kind, seed: i + 3 });
   group.traverse(o => {
     if (!(o instanceof Mesh)) return;

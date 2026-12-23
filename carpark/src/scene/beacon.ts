@@ -15,7 +15,7 @@ const X = X0 - 0.51, Z = 1.05, R = 0.14, BULB = DRUM_TOP + 0.17;
 
 // One light carries the beam to every lit material as uniforms.
 // It stays in the scene at zero, so no shader compiles during a run.
-const beam = new SpotLight(AMBER, 0, 16, 0.55, 0.8, 1.2);
+export const beam = new SpotLight(AMBER, 0, 16, 0.55, 0.8, 1.2);
 beam.position.set(X, BULB, Z);
 scene.add(beam, beam.target);
 

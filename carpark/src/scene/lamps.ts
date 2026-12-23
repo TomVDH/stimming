@@ -13,10 +13,12 @@ const WARM = new Color(0xffecd2);
 
 // A strip's half length, its height over the floor line, and its depth.
 const HALF = 1.2, HIGH = BAY.H - 0.335, DEEP = zf - 0.03;
+export const STRIP = { half: HALF, high: HIGH, deep: DEEP };
 
 // Two carriers hand the lamp values to every lit material as uniforms.
 // The patched chunk below puts the light in its real places.
-const strip = new PointLight(WARM, 0, 7, 1), bounce = new PointLight(WARM, 0);
+export const strip = new PointLight(WARM, 0, 7, 1);
+const bounce = new PointLight(WARM, 0);
 scene.add(strip, bounce);
 
 const n = (v: number) => v.toFixed(4);

@@ -13,6 +13,7 @@ import { setSteel, STEEL } from '../scene/steel.ts';
 import { CONCRETE, setConcrete } from '../scene/build.ts';
 import { LIGHT, setLight } from '../scene/lamps.ts';
 import { BEACON } from '../scene/beacon.ts';
+import { HAZE, RUSHV, setHaze } from '../scene/haze.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { draw, wake } from '../loop.ts';
 
@@ -52,6 +53,11 @@ const beaconRow = (id: keyof typeof BEACON, label: string, min: number, max: num
   id: `beacon-${id}`, label, type: 'slider' as const, min, max, step, value: BEACON[id], persist: true,
   onInput: (v: number) => { BEACON[id] = v; },
 });
+const thicken = () => { setHaze(); draw(); };
+const hazeRow = (id: keyof typeof HAZE, label: string, max: number, step: number, group?: string) => ({
+  id: `haze-${id}`, label, type: 'slider' as const, min: 0, max, step, value: HAZE[id], persist: true, group,
+  onInput: (v: number) => { HAZE[id] = v; draw(); },
+});
 const castRow = (id: keyof typeof CONCRETE, label: string, max: number, group?: string) => ({
   id: `cast-${id}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: CONCRETE[id], persist: true, group,
   onInput: (v: number) => { setConcrete(id, v); draw(); },
@@ -88,6 +94,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     { id: 'shine', label: 'Car reflections', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: SHINE.value, persist: true,
       onInput: (v: number) => { setShine(v); draw(); } },
     ...moduleRows('daytime', LIGHT, relight, { only: ['hour'] }) as SettingRow[],
+    hazeRow('light', 'Haze light', 4, 0.01, 'Haze'),
+    hazeRow('drift', 'Haze drift (m/s)', 1, 0.01),
+    ...moduleRows('rushfog', RUSHV, thicken, { only: ['puff', 'curtain', 'bank', 'cover', 'size', 'drift', 'driftH', 'driftRun', 'steps'] }) as SettingRow[],
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
     camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),
@@ -101,3 +110,5 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
 } });
 readRows(ui, 'daytime', LIGHT);
 setLight();
+readRows(ui, 'rushfog', RUSHV);
+setHaze();
