@@ -14,6 +14,7 @@ import { SPRINGS } from '../scene/carkit.js';
 import { setSteel, STEEL } from '../scene/steel.ts';
 import { CONCRETE, setConcrete } from '../scene/build.ts';
 import { LIGHT, setLight } from '../scene/lamps.ts';
+import { SENSE, setRest, sleep } from '../sensors.ts';
 import { CUT } from '../scene/cut.ts';
 import { BEACON } from '../scene/beacon.ts';
 import { HEADS } from '../scene/heads.ts';
@@ -30,10 +31,12 @@ const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 
 // Reset: a new tower on a new seed, with new cars.
 const reset = () => {
   halt();
+  sleep();
   const seed = 1 + Math.floor(Math.random() * 1e6);
   fillTower(seed);
   for (let c = 0; c < CARS; c++) renew(c, seed);
   draw();
+  wake();
 };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
@@ -62,6 +65,10 @@ const relight = () => { setLight(); draw(); };
 const lightRow = (id: 'lamp' | 'bounce' | 'fade' | 'key' | 'fill', label: string, max: number, group?: string) => ({
   id, label, type: 'slider' as const, min: 0, max, step: 0.01, value: LIGHT[id], persist: true, group,
   onInput: (v: number) => { LIGHT[id] = v; relight(); },
+});
+const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: number) => ({
+  id: `sense-${id}`, label, type: 'slider' as const, min: 0, max, step, value: SENSE[id], persist: true,
+  onInput: (v: number) => { SENSE[id] = v; setRest(); wake(); },
 });
 const beaconRow = (id: keyof typeof BEACON, label: string, min: number, max: number, step: number) => ({
   id: `beacon-${id}`, label, type: 'slider' as const, min, max, step, value: BEACON[id], persist: true,
@@ -113,6 +120,9 @@ const DEV: SettingRow[] = [
   lightRow('lamp', 'Lamps', 12, 'Light'),
   lightRow('bounce', 'Lamp bounce', 3),
   lightRow('fade', 'Lamp fade (s)', 3),
+  senseRow('rest', 'Lamps on at rest (share)', 1, 0.01),
+  senseRow('stay', 'Woken lamps stay on (s)', 120, 1),
+  senseRow('trail', 'Lamps behind the car stay on (s)', 20, 0.1),
   beaconRow('light', 'Beacon', 0, 30, 0.1),
   beaconRow('turn', 'Beacon turn (s)', 1, 6, 0.1),
   { id: 'heads', label: 'Headlights', type: 'slider' as const, min: 0, max: 100, step: 0.5, value: HEADS.light, persist: true,

@@ -3,6 +3,7 @@
 import { BoxGeometry, type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
 import { dayAt } from '../../../shared/daytime.js';
 import { B, F, R } from '../park.ts';
+import { wanted } from '../sensors.ts';
 import { T } from '../gpu.ts';
 import { BAY, bayX, floorY, rowZ, X0, zf } from './dims.ts';
 import { fall, shine } from './glow.ts';
@@ -59,22 +60,24 @@ function showTubes() {
   tubes.instanceColor!.needsUpdate = true;
 }
 
+const to = new Float32Array(LAMPS);
+wanted(to, 0, null);
+ON.set(to);
 /**
- * Fades the strips by dt seconds. Returns true while one still changes.
- * With a car at bay x, floor y and row z, only its own box stays lit.
+ * Fades the strips by dt seconds, at the time now in seconds. Returns true while one still changes.
+ * car is the bay, floor and row of the chosen car, or null.
  */
-export function stepLamps(dt: number, x = -1, y = -1, z = 0): boolean {
+export function stepLamps(dt: number, now: number, car: { x: number; y: number; z: number } | null): boolean {
   const step = dt / Math.max(LIGHT.fade, 1e-3);
   let busy = false;
+  wanted(to, now, car);
   for (let i = 0; i < LAMPS; i++) {
-    // Between two boxes, both strips light the car.
-    const near = Math.max(0, 1 - Math.abs(x - i % B)) * Math.max(0, 1 - Math.abs(y - Math.floor(i / B) % F)) * Math.max(0, 1 - Math.abs(z - Math.floor(i / (B * F))));
-    const to = x < 0 ? 1 : Math.min(1, 1.6 * near), was = ON[i];
-    ON[i] = to > was ? Math.min(to, was + step) : Math.max(to, was - step);
-    // The array rounds to 32 bits, so a tiny gap counts as done.
-    if (Math.abs(ON[i] - to) > 1e-4) busy = true;
+    const was = ON[i];
+    if (was === to[i]) continue;
+    ON[i] = to[i] > was ? Math.min(to[i], was + step) : Math.max(to[i], was - step);
+    busy = true;
   }
-  showTubes();
+  if (busy) showTubes();
   return busy;
 }
 

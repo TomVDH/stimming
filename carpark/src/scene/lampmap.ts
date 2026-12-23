@@ -15,7 +15,7 @@ export const HUNG = Array.from({ length: R }, (_, r) => {
 
 export const LAMPS = B * F * R;
 /** How far each strip is on, 0 to 1: bay b on floor f in row r is at ( r * F + f ) * B + b. */
-export const ON = new Float32Array(LAMPS).fill(1);
+export const ON = new Float32Array(LAMPS);
 const lampOn = T.uniformArray(ON, 'float'), lampZ = T.uniformArray(HUNG.map(h => h.z), 'float');
 /** How much of the indoor light the lamps give, by the hour. */
 export const share = T.uniform(0);
