@@ -3,8 +3,9 @@
 // The paint pass writes where each texel's cloud came from; the material reads the map there.
 // The map: R and G move one copy's longitude and latitude, in radians; B and A the other's.
 // The fluid spins the map's ovals: each holds its place, and the jets go round it.
-import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, NodeMaterial, QuadMesh, RGBAFormat, RenderTarget, RepeatWrapping, SRGBColorSpace, TextureLoader, type WebGPURenderer } from 'three/webgpu';
+import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, NodeMaterial, QuadMesh, RGBAFormat, RenderTarget, RepeatWrapping, SRGBColorSpace, Texture, type WebGPURenderer } from 'three/webgpu';
 import { Fn, abs, exp, float, floor, fract, length, max, mix, smoothstep, sqrt, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
+import { fillMap } from './maps.ts';
 import { PHASE_S, R_KM, VORTICES, profileData } from './jupiterbands.ts';
 import { jitter, makeFlow, omega, profileTexture, sph, type FlowWorld } from './flow.ts';
 
@@ -68,7 +69,7 @@ export function makeJupiter() {
   const phase = uniform(0), blend = uniform(1);
 
   // Cassini, December 2000: equal steps of longitude and latitude, north up, east right.
-  const cassini = new TextureLoader().load('./maps/jupiter.webp');
+  const cassini = new Texture();
   cassini.colorSpace = SRGBColorSpace;
   cassini.wrapS = RepeatWrapping;
   cassini.wrapT = ClampToEdgeWrapping;
@@ -134,6 +135,8 @@ export function makeJupiter() {
   };
   return {
     material, flow, map: () => maps[front], u: { phase },
+    // Fills Cassini's map, on the first visit.
+    load: () => fillMap(cassini, 'jupiter'),
     // Starts the fluid and paints the first map.
     start(renderer: WebGPURenderer) { flow.init(renderer); paint(renderer); },
     // Moves the clouds on to true time t, in seconds.
