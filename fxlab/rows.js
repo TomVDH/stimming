@@ -1,5 +1,5 @@
 // @ts-check
-// The few panel rows that are more than knobs: Daytime's eased hours, Clouds' phase plot, Ocean's versions.
+// The few panel rows that are more than knobs: Daytime's eased hours, Clouds' phase plot, the sea's versions.
 import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { SEA_VERSION } from '../shared/waterscape.js';
@@ -44,25 +44,24 @@ function tick(now) {
 }
 /** @param {RowApi} api */
 function daytime(api) {
-  const { el, at } = row('Ease', '<div class="seg"></div><div class="read"></div>');
+  const el = document.createElement('div'), seg = document.createElement('div');
+  el.className = 'sg-dev-row';
+  el.innerHTML = '<span class="sg-dev-lb">Ease to</span>';
+  el.title = 'dayClock() takes the hour there, by the time constant.';
+  seg.className = 'sg-seg sg-dev-wide wrap';
+  seg.setAttribute('role', 'group');
+  el.append(seg);
   day = api;
-  at('.seg').append(...[...Object.keys(HOURS), 'now'].map(n => {
+  seg.append(...[...Object.keys(HOURS), 'now'].map(n => {
     const h = /** @type {Record<string, number>} */ (HOURS)[n], b = document.createElement('button');
     b.type = 'button';
-    b.textContent = n === 'now' ? 'Now' : n;
+    b.className = 'sg-btn';
+    b.innerHTML = `<span>${n[0].toUpperCase()}${n.slice(1)}</span>`;
     b.title = n === 'now' ? 'The device clock: localHour()' : `HOURS.${n} = ${h}`;
     b.addEventListener('click', () => ease(n === 'now' ? localHour() : h));
     return b;
   }));
-  const f = (/** @type {number} */ x) => x.toFixed(2);
-  return {
-    el,
-    update() {
-      const d = dayAt(api.v.hour);
-      at('.read').innerHTML = cells([['day', f(d.day)], ['stars', f(d.stars)], ['lamps', f(d.lamps)], ['level', f(d.level)], ['sunUp', f(d.sunUp)], ['moonUp', f(d.moonUp)],
-        ['elevation', `${(d.elevation * 180 / Math.PI).toFixed(1)}°`], ['light', d.light.map(f).join(' ')], ['ambient', d.ambient.map(x => x.toFixed(3)).join(' ')]]);
-    },
-  };
+  return { el, update() {} };
 }
 
 /* ---------- Clouds: the lab's phase lobes against the shipped curve ---------- */
@@ -94,19 +93,24 @@ function clouds({ v }) {
   };
 }
 
-/* ---------- Ocean: the sea's version, and old seas built by tools/seasnap.mjs (local only) ---------- */
+/* ---------- Water: the sea's version, and old seas built by tools/seasnap.mjs (local only) ---------- */
 /** @type {Promise<number[]> | null} */
 let seas = null;
-function ocean() {
-  const { el, at } = row('Sea', `<p class="note">v${SEA_VERSION}</p>`);
-  seas ??= fetch('/_seas/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []);
+/** @param {RowApi} api */
+function water({ v }) {
+  const el = document.createElement('div');
+  if (v.call !== 'sea') return { el, update() {} };
+  el.className = 'sg-dev-row';
+  el.innerHTML = `<span class="sg-dev-lb">Sea version</span><span class="sg-dev-wide">v${SEA_VERSION}</span>`;
+  // The old seas stand on the dev server alone.
+  seas ??= location.hostname === 'localhost' ? fetch('/_seas/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]);
   seas.then(list => {
-    for (const n of list.map(Number)) at('.note').insertAdjacentHTML('beforeend', ` <a href="/_seas/v${n}/fxlab/?m=ocean" title="Open the sea as it was at v${n}.">v${n}</a>`);
+    for (const n of list.map(Number)) el.lastElementChild?.insertAdjacentHTML('beforeend', ` <a href="/_seas/v${n}/fxlab/?m=ocean" title="Open the sea as it was at v${n}.">v${n}</a>`);
   });
   return { el, update() {} };
 }
 
 /** The cards with a row of their own. @type {Record<string, (api: RowApi) => { el: HTMLElement, update: () => void }>} */
-export const ROWS = { daytime, clouds, ocean };
+export const ROWS = { daytime, clouds, water };
 /** Stops Daytime's clock when its card closes. */
 export const closeRows = () => { day = null; };

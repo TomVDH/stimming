@@ -1,4 +1,4 @@
-// FX lab's Rushing fog card: RUSH_FOG from shared/fogvolume.js on its own WebGL2 canvas.
+// FX lab's Fog card, Whiteout and Window seat: RUSH_FOG from shared/fogvolume.js on WebGL2.
 // The call picks the scene and its light: Whiteout's storm field or Window seat's wing in cloud.
 // The noise is shared/cloudnoise.js, baked once on first open.
 // It draws on change, and streams only while the card is open and Play is pressed.
@@ -100,7 +100,7 @@ void main() {
 `;
 
 /**
- * Builds the Rushing fog card on the frame's canvas.
+ * Builds the scenes on the frame's canvas.
  * @param {HTMLCanvasElement} canvas
  * @param {import('./frame.js').CardCtx} ctx
  */

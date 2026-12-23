@@ -42,11 +42,11 @@ test('Glow calls match their toys', () => {
   const g = DEV_WIRES.glow;
   assert.deepEqual(g.starchart.drive({ rung: 0 }), { levels: 5 });
   assert.deepEqual(g.starchart.drive({ rung: 2 }), { levels: 3 });
-  assert.equal(g.starchart.fixed.threshold, 0.9);
+  assert.equal(g.starchart.fixed.threshold, 0.954);
   assert.deepEqual(g.eclipse.drive({ expo: 0.5, rung: 0 }), { threshold: 2.4, cap: 80, levels: 6 });
   assert.deepEqual(g.ladder.drive({ level: 2 }), { levels: 4 });
   assert.deepEqual(g.sorting.drive({ rung: 0, narrow: 1 }), { levels: 4 });
-  assert.deepEqual(g.fireflies.fixed, { cap: 24, levels: 5, threshold: 0.9 });
+  assert.deepEqual(g.fireflies.fixed, { cap: 24, levels: 5, falloff: 0, knee: 0, threshold: 0.9 });
 });
 
 // Dépanneur runs these links itself: depanneur/src/snow/weather.ts.

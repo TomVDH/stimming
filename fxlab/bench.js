@@ -26,12 +26,18 @@ import { FILM, FILM_RANGE } from '../shared/film.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 import { createWetGlassSim } from '../shared/wetglass-sim.js';
-import { GLASS_SIM_BASE, bare } from './cards.js';
+import { wetRates } from '../shared/glass-fx.js';
+import { bare } from './cards.js';
 import * as THREE from 'three';
 import { standardStage } from './stages.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
+
+// The scene knob's place for a card's own test scene.
+const OWN = 1;
+// The Smoke card's first camera.
+const SMOKE_EYE = { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], tan: 0.42, far: 3.2, light: 1 };
 
 // These march at half size.
 const HALF = new Set(['clouds', 'smoke', 'noise']);
@@ -72,10 +78,25 @@ uniform float uSkyMode, uSkyK, uHazeK, uYawD, uCloudOn;
 // The Clouds card's Standard scene: the street's colour and depth; the march keeps only open sky.
 uniform sampler2D uStageC, uStageD;
 uniform float uStageOn;
+// The Smoke card's camera: its turn, its lens and its distance from the plume.
+uniform mat3 uSmTurn;
+uniform float uSmTan, uSmFar, uSmLight;
 ${SKY}
 // The volume noise card: slice, tiles, channel (0 all three).
 uniform vec3 uNs;
+uniform float uNsz;
 ${VOL_NOISE}
+// The volume as volTex() bakes it: texels on each edge, blended. 0 is the noise itself.
+vec4 volBaked(vec3 p) {
+  if (uNsz < 1.0) return volAt(p);
+  vec3 q = p * uNsz - 0.5, i = floor(q), f = q - i;
+  vec4 s = vec4(0.0);
+  for (int k = 0; k < 8; k++) {
+    vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)), w = mix(1.0 - f, f, o);
+    s += volAt((i + o + 0.5) / uNsz) * w.x * w.y * w.z;
+  }
+  return s;
+}
 // One slice per channel, side by side; or one channel across the frame.
 vec3 noiseScene(float asp) {
   int ch = int(uNs.z + 0.5);
@@ -84,7 +105,7 @@ vec3 noiseScene(float asp) {
   float cx = ch == 0 ? x - k * w : x;
   // A thin dark gap splits the three panels.
   if (ch == 0 && (cx < 0.004 || cx > w - 0.004)) return vec3(0.0);
-  vec4 n = volAt(vec3(vec2(cx, vUv.y) * uNs.y, uNs.x));
+  vec4 n = volBaked(vec3(vec2(cx, vUv.y) * uNs.y, uNs.x));
   float v = k < 0.5 ? n.r : k < 1.5 ? n.g : n.b;
   return vec3(v * v);
 }
@@ -167,13 +188,13 @@ float plume(vec3 p) {
 // The toy's part: taps toward the light. The module's part: smLight and smPhase.
 vec3 smokeScene(float asp) {
   vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
-  vec3 ro = vec3(0.0, 0.2, 3.2), rd = normalize(vec3(q * 0.42, -1.0));
+  vec3 ro = vec3(0.0, 0.2, uSmFar), rd = uSmTurn * normalize(vec3(q * uSmTan, -1.0));
   vec3 bg = mix(vec3(0.004, 0.005, 0.008), vec3(0.02, 0.022, 0.03), vUv.y);
   vec3 lc = vec3(1.0, 0.86, 0.7);
   bg += lc * 0.06 * pow(max(dot(rd, uSmL), 0.0), 200.0);
   // Standard scene: the plume rises through the street (stimming-2ei2).
   if (uStageOn > 1.5) bg = texture(uStageC, vUv).rgb;
-  float t0 = 2.0, t1 = 4.6, ds = (t1 - t0) / 48.0, T = 1.0;
+  float t0 = uSmFar - 1.2, t1 = uSmFar + 1.4, ds = (t1 - t0) / 48.0, T = 1.0;
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec3 L = vec3(0.0);
   float ph = smPhase(dot(rd, uSmL), uG) * 12.56637;
@@ -185,7 +206,7 @@ vec3 smokeScene(float asp) {
     for (int j = 0; j < 4; j++) sum += plume(p + uSmL * 0.15 * float(j + 1));
     float Lt = smLight(sum * 0.5 * uAbs, uMul, uPow, uAmbS);
     float a = 1.0 - exp(-d * ds * 1.5);
-    L += T * a * lc * Lt * ph * 0.08;
+    L += T * a * lc * Lt * ph * 0.08 * uSmLight;
     T *= 1.0 - a;
     if (T < 0.01) break;
   }
@@ -537,10 +558,12 @@ void main() {
 }`;
 
 /**
- * Builds the bench on the page's context.
+ * Builds the bench on the page's context, or on a lab scene's own.
  * @param {WebGL2RenderingContext} gl
+ * @param {{ stage: () => any, poke: () => void }} [host] A lab scene in the dockyard's place.
+ *   stage gives { tex, depthTex, w, h, f, turn, tan, far, light, lamp, lampC }; poke asks for a new picture.
  */
-export async function bench(gl) {
+export async function bench(gl, host) {
   const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP), gobo: program(gl, TRI_VS, GOBO_FS), wx: program(gl, TRI_VS, WX_FS), skyBake: program(gl, TRI_VS, SKY_BAKE_FS) });
   // The Gobo card: Leaf shadows' tree, already swaying, as the toy starts it.
   let tree = growLeaves(7), wind = goboWind(tree), cover = 1;
@@ -588,12 +611,13 @@ export async function bench(gl) {
   // The stage is the dockyard diorama; ?stage=quay brings back the quay (stimming-eop7).
   const STAGE_VIEW = { glow: 'street', guard: 'street', glass: 'water', smoke: 'water', precip: 'water', daytime: 'sky', clouds: 'sky' };
   const drawStage = (hour, hideDome, sw, sh, view = 'street') => {
+    if (host) return host.stage();
     if (!stageR) {
       stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
       stageR.shadowMap.enabled = true;
       stageSt = standardStage(THREE, { hour });
       // The diorama loads after the first frame; the last frame draws again with it.
-      stageSt.ready.then(() => requestAnimationFrame(() => { if (lastDraw) api.draw(...lastDraw); }));
+      stageSt.ready.then(() => requestAnimationFrame(again));
       stageScene = new THREE.Scene();
       stageScene.add(stageSt.group);
       stageScene.background = stageSt.background;
@@ -646,11 +670,14 @@ export async function bench(gl) {
     };
     requestAnimationFrame(poll);
   };
+  // Both sides of a compare draw again; the canvas keeps neither.
+  const again = () => { if (api.redraw) api.redraw(); else if (lastDraw) api.draw(...lastDraw); };
   // Redraws the last frame, so a wipe shows while the clock is paused.
   const poke = () => {
+    if (host) { host.poke(); return; }
     if (poking) return;
     poking = true;
-    requestAnimationFrame(() => { poking = false; if (lastDraw && simOn) api.draw(...lastDraw); });
+    requestAnimationFrame(() => { poking = false; if (simOn) again(); });
   };
   // The wipe works only while the Glass rain card is open on Simulated.
   const simLive = () => simOn && simState === 2 && api.open;
@@ -682,8 +709,12 @@ export async function bench(gl) {
   const api = {
     /** True while a card of this bench is on screen; a wipe needs it. */
     open: false,
+    /** Draws the whole picture again; the card sets it. @type {(() => void) | null} */
+    redraw: null,
     /** Sends a gust front in from the wall's left edge. */
     gust() { wind.gust(goboWall.x - 0.6, 1); },
+    /** True while a drag wipes the pane. */
+    get wipes() { return simLive(); },
     /**
      * Draws one module's scene to the canvas.
      * @param {string} id @param {Record<string, number>} v @param {number} W @param {number} H
@@ -696,15 +727,15 @@ export async function bench(gl) {
       // The cloud march runs at half size; the final pass scales it up.
       lastDraw = [id, v, W, H, t, post, torch, clip];
       simOn = id === 'glass' && v.pmodel === 1;
-      const k = HALF.has(id) ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
+      // A lab scene behind the effect keeps its full size.
+      const k = HALF.has(id) && !host ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
       gl.bindVertexArray(vao);
       const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
       // The post cards take the stage as their test image, the same way as Daytime (cqs5).
-      const stdStage = (dayCard || ['glow', 'guard', 'glass'].includes(id)) && v.scene === 0, guard = id === 'guard';
+      const stdStage = (dayCard || ['glow', 'guard', 'glass'].includes(id)) && v.scene !== OWN, guard = id === 'guard';
       if (stdStage) {
         // Three draws the stage into a half-float target; the raw post chain reads its colour.
-        // Post cards have no hour knob: the stage stays at last light. Glass rain's hour knob drives it.
         stageView = drawStage(v.hour ?? 18.2, false, sw, sh, STAGE_VIEW[id]);
         gl.bindVertexArray(vao);
       } else {
@@ -722,9 +753,9 @@ export async function bench(gl) {
       // The Clouds card's Standard scene (stimming-91ln): the march fills only the sky the street leaves open.
       // Smoke and Precip take the stage as their backdrop instead, the effect on top (cqs5).
       const stdClouds = cl && v.scene === 0;
-      const stageMode = stdClouds ? 1 : ['smoke', 'precip'].includes(id) && v.scene === 0 ? 2 : 0;
+      const stageMode = stdClouds ? 1 : ['smoke', 'precip'].includes(id) && v.scene !== OWN ? 2 : 0;
       if (stdClouds) stageView = drawStage(v.cHour, true, sw, sh, 'sky');
-      else if (stageMode === 2) stageView = drawStage(18.2, false, sw, sh, STAGE_VIEW[id]);
+      else if (stageMode === 2) stageView = drawStage(v.hour ?? 18.2, false, sw, sh, STAGE_VIEW[id]);
       gl.useProgram(P.scene.p);
       const u = P.scene.u;
       bind(gl, P.scene, 'uSkyT', 7, skyT);
@@ -751,9 +782,12 @@ export async function bench(gl) {
       gl.uniform1f(u.uZero, 0);
       gl.uniform1i(u.uMode, id === 'noise' ? 6 : POST_CARDS.has(id) || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
+      if (id === 'noise') gl.uniform1f(u.uNsz, v.size);
       if (id === 'noise') gl.uniform3f(u.uNs, v.slice, v.tiles, ['all', 'r', 'g', 'b'].indexOf(v.call));
       if (id === 'smoke') {
-        const ce = Math.cos(v.lightEl);
+        const ce = Math.cos(v.lightEl), eye = host && stageMode ? stageView : SMOKE_EYE;
+        gl.uniformMatrix3fv(u.uSmTurn, false, eye.turn);
+        gl.uniform1f(u.uSmTan, eye.tan); gl.uniform1f(u.uSmFar, eye.far); gl.uniform1f(u.uSmLight, eye.light);
         gl.uniform3f(u.uSmL, Math.sin(v.lightAz) * ce, Math.sin(v.lightEl), Math.cos(v.lightAz) * ce);
         for (const [n, key] of [['uAbs', 'absorb'], ['uAmbS', 'ambient'], ['uPow', 'powder'], ['uMul', 'multi'], ['uG', 'g'], ['uDens', 'dens']]) gl.uniform1f(u[n], v[key]);
       }
@@ -815,14 +849,14 @@ export async function bench(gl) {
       }
       // The drops add onto the scene target.
       if (id === 'precip') {
-        const q = P.pf, w = q.u;
+        const q = P.pf, w = q.u, by = host ? stageView : { f: PF_F, lamp: LAMP, lampC: LAMP_C };
         gl.useProgram(q.p);
         gl.uniform2f(w.uRes, sw, sh);
-        gl.uniform1f(w.uT, t); gl.uniform1f(w.uF, PF_F);
+        gl.uniform1f(w.uT, t); gl.uniform1f(w.uF, by.f);
         for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], v[key]);
         // Light 1 is the toys' scale: their gain 2600 on a lamp of about 2.
         gl.uniform1f(w.uGain, v.gain * PF_TOY);
-        gl.uniform3fv(w.uLampP, LAMP); gl.uniform3fv(w.uLampC, LAMP_C); gl.uniform3f(w.uSky, 0.0004, 0.0005, 0.0008);
+        gl.uniform3fv(w.uLampP, by.lamp); gl.uniform3fv(w.uLampC, by.lampC); gl.uniform3f(w.uSky, 0.0004, 0.0005, 0.0008);
         gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fb);
         gl.viewport(0, 0, sw, sh);
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
@@ -870,11 +904,11 @@ export async function bench(gl) {
               sim.layout(cssW, cssH);
               sim.setPixelRatio(sw / cssW);
               sim.alloc(sw, sh);
-              if (first) sim.seed({ rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, windDir: v.simDir * Math.PI / 180, resist: v.simRes, trail: v.simTrail, fork: v.simFork, reduce: false });
+              if (first) sim.seed({ ...wetRates(v), reduce: false });
             }
             const sdt = Math.min(0.1, Math.max(0, t - simClock));
             simClock = t;
-            sim.advance(sdt, { rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, windDir: v.simDir * Math.PI / 180, resist: v.simRes, trail: v.simTrail, fork: v.simFork, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
+            sim.advance(sdt, { ...wetRates(v), reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
             sim.render(glassSrc.tex, bkT[2].tex, sdt, { fb: glassT.fb, w: sw, h: sh, linear: true });
             // The sim leaves its own program and vertex array bound.
             gl.bindVertexArray(vao);

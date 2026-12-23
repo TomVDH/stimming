@@ -12,7 +12,7 @@
 
 import { FLASHGUARD } from './flashguard.js';
 
-// The tube's numbers. Each is a Dev row in DEV_ROWS.crt.
+// The tube's numbers. Each is a knob of CRT_FX in crt-fx.ts.
 export interface CrtLook {
     // Barrel bulge of the face.
     warp: number;

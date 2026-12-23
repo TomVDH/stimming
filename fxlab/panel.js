@@ -175,8 +175,8 @@ export function cardPanel(o) {
 
   /* ---------- model ---------- */
   if (card.chain) {
-    els.push(line('Parts', 'Which parts of the post chain run on the picture.',
-      seg(card.chain.map((/** @type {string} */ k) => word(o.nameOf(k), o.parts[k], () => { o.parts[k] = !o.parts[k]; o.rebuild(); o.change(); })))));
+    els.push(rowOf('Parts', 'Which parts of the post chain run on the picture.',
+      segOf(card.chain.map((/** @type {string} */ k) => wordOf(o.nameOf(k), o.parts[k], () => { o.parts[k] = !o.parts[k]; o.rebuild(); o.change(); })))));
   }
   if (card.calls) {
     const pickCall = (/** @type {string} */ k) => set({ call: k, ...card.presets?.[k] });
@@ -186,7 +186,8 @@ export function cardPanel(o) {
       : seg(card.calls.map((/** @type {[string, string]} */ [k, n]) => word(n, v.call === k, () => pickCall(k), card.callTips?.[k])))));
   }
   for (const p of card.picks ?? []) {
-    els.push(line(p.label, p.tip, select(p.label, [{ list: p.list }], v[p.key], k => set({ [p.key]: k, ...p.loads?.[k] })), ...o.under(p.key, 0, 1)));
+    const act = (/** @type {string} */ k) => set({ [p.key]: k, ...p.loads?.[k] });
+    els.push(rowOf(p.label, p.tip, dev ? devChoice(p.label, [{ list: p.list }], v[p.key], act, k => p.tips?.[k]) : select(p.label, [{ list: p.list }], v[p.key], act), ...(dev ? [] : o.under(p.key, 0, 1))));
   }
   /** The button rows that stand in a knob's place. @type {Record<string, HTMLElement[]>} */
   const rowsAt = {};
@@ -312,23 +313,6 @@ export function cardPanel(o) {
     const { k, label, tip, figs: list } = card.pinned, names = card.names[k].map((/** @type {string} */ n, /** @type {number} */ i) => [String(i), n]);
     els.push(el('div', { className: 'pin' }, rowOf(label, tip, devChoice(label, [{ list: names }], String(Math.round(+v[k])), i => set({ [k]: +i }), i => card.nameTips?.[k]?.[+i])), el('div', { className: 'figs' }, ...list.map(figure))));
   }
-  // A wired module: the toy's own rows first, each with its formulas; the roots follow.
-  if (w) {
-    main.append(el('h3', { className: 'wires', textContent: `${w.name} controls` }));
-    const sv = v.sem[v.call];
-    for (const [k, label, lo, hi, step, def] of w.rows) {
-      main.append(slider({ k, label, lo, hi, step, def, at: sv, fmt: plain(step), moved: o.change }).row);
-      // The note names the roots this row moves; a root of its own name needs none.
-      const ws = w.wires.filter((/** @type {any[]} */ x) => x[1] === k);
-      const names = ws.map((/** @type {any[]} */ x) => card.knobs.find((/** @type {any[]} */ q) => q[0] === x[0])?.[1] ?? x[0]).filter((/** @type {string} */ n) => n !== label);
-      if (names.length) main.append(el('p', { className: 'note wire', textContent: `\u2192 ${names.join(', ')}` }));
-      // The maths stays one click away.
-      const maths = ws.map((/** @type {any[]} */ x) => x[2]).filter(Boolean);
-      if (maths.length) main.append(el('details', { className: 'maths' }, el('summary', { textContent: 'Maths' }), el('div', { textContent: maths.join('\n') })));
-      for (const x of ws) (by[x[0]] ??= []).push(label);
-    }
-    main.append(el('h3', { className: 'wires', textContent: 'Module settings' }));
-  }
   // A front with sections gives each one a heading that opens and closes it.
   /** @type {Map<string, HTMLElement>} */
   const parts = new Map();
@@ -341,15 +325,15 @@ export function cardPanel(o) {
     for (const f of figs) f();
   };
   /**
-   * A group's Reset sets each of its knobs to neutral.
-   * @param {string} name @param {HTMLElement} rows @param {readonly string[]} keys
+   * A group's Reset sets each of its knobs to its rest.
+   * @param {string} name @param {HTMLElement} rows @param {Values} to @param {Values} at What holds the values.
    */
-  function resetRow(name, rows, keys) {
-    const mine = keys.filter(held), to = neutralValues(card, mine), far = () => mine.some(k => Math.abs(+v[k] - to[k]) > 1e-6);
+  function resetRow(name, rows, to, at) {
+    const far = () => Object.keys(to).some(k => Math.abs(+at[k] - to[k]) > 1e-6);
     const b = el('button', { type: 'button', className: 'sg-btn', innerHTML: RESET, title: `Set every control in ${name} to neutral.` });
     b.setAttribute('aria-label', `Reset ${name}`);
     b.dataset.f = `reset ${name}`;
-    b.addEventListener('click', () => { if (far()) set(to); });
+    b.addEventListener('click', () => { if (!far()) return; Object.assign(at, to); set({}); });
     // The button keeps the focus when it has nothing to do.
     const show = () => b.setAttribute('aria-disabled', String(!far()));
     figs.push(show);
@@ -365,6 +349,25 @@ export function cardPanel(o) {
     doors.push({ name, head, rows });
     els.push(head, rows);
     return rows;
+  }
+  // A wired module: the toy's own rows first, each with its formulas; the roots follow.
+  if (w) {
+    // The Dev sheet gives the toy's rows a group of their own.
+    const host = dev ? door(`${w.name} controls`) : main;
+    if (!dev) main.append(el('h3', { className: 'wires', textContent: `${w.name} controls` }));
+    const sv = v.sem[v.call];
+    for (const [k, label, lo, hi, step, def] of w.rows) {
+      host.append(slider({ k, label, lo, hi, step, def, at: sv, fmt: plain(step), moved: o.change }).row);
+      // The note names the roots this row moves; a root of its own name needs none.
+      const ws = w.wires.filter((/** @type {any[]} */ x) => x[1] === k);
+      const names = ws.map((/** @type {any[]} */ x) => card.knobs.find((/** @type {any[]} */ q) => q[0] === x[0])?.[1] ?? x[0]).filter((/** @type {string} */ n) => n !== label);
+      if (names.length) host.append(el('p', { className: 'note wire', textContent: `\u2192 ${names.join(', ')}` }));
+      // The maths stays one click away.
+      const maths = ws.map((/** @type {any[]} */ x) => x[2]).filter(Boolean);
+      if (maths.length) host.append(el('details', { className: 'maths' }, el('summary', { textContent: 'Maths' }), el('div', { textContent: maths.join('\n') })));
+      for (const x of ws) (by[x[0]] ??= []).push(label);
+    }
+    if (!dev) main.append(el('h3', { className: 'wires', textContent: 'Module settings' }));
   }
   for (const [name, keys] of card.fx?.sections ?? []) {
     const drawn = (card.figs?.[name] ?? []).map(figure), strip = el('div', { className: 'figs' }, ...drawn);
@@ -407,7 +410,13 @@ export function cardPanel(o) {
   const rehide = () => {
     for (const h of hideable) for (const e of h.els) e.hidden = !!card.hide?.(h.k, v);
     for (const b of blocks.values()) b.hidden = ![...b.children].some(e => e.tagName !== 'H3' && !(/** @type {HTMLElement} */ (e)).hidden);
-    for (const d of doors) /** @type {HTMLElement} */ (d.head.querySelector('small')).textContent = `${[...d.rows.querySelectorAll('.sg-dev-row')].filter(e => !(/** @type {HTMLElement} */ (e).hidden)).length}`;
+    for (const d of doors) {
+      const n = [...d.rows.querySelectorAll('.sg-dev-row')].filter(e => !(/** @type {HTMLElement} */ (e).hidden)).length;
+      /** @type {HTMLElement} */ (d.head.querySelector('small')).textContent = `${n}`;
+      // A group with no knob to show goes, with its open rows.
+      d.head.classList.toggle('bare', !n);
+      d.rows.classList.toggle('bare', !n);
+    }
   };
   for (const [k, label, lo, hi, step, d, , only] of card.knobs) {
     if (only && only !== v.call) continue;
@@ -486,7 +495,13 @@ export function cardPanel(o) {
   // A group with no row for the open model goes.
   for (const d of doors.splice(0)) { if (d.rows.querySelector('.sg-dev-row')) doors.push(d); else els.splice(els.indexOf(d.head), 2); }
   // The scene's own choice stands above the groups: Reset leaves it.
-  for (const d of doors) resetRow(d.name, d.rows, card.fx?.sections?.find((/** @type {any} */ x) => x[0] === d.name)?.[1] ?? [...lab].filter(k => !card.hide?.(k, v)));
+  for (const d of doors) {
+    const keys = card.fx?.sections?.find((/** @type {any} */ x) => x[0] === d.name)?.[1];
+    // A toy's own rows rest at that toy's numbers.
+    if (w && !keys && d.name.startsWith(w.name)) resetRow(d.name, d.rows, Object.fromEntries(w.rows.map((/** @type {any[]} */ r) => [r[0], r[5]])), v.sem[v.call]);
+    // A locked knob follows the toy.
+    else resetRow(d.name, d.rows, neutralValues(card, (keys ?? [...lab].filter(k => !card.hide?.(k, v))).filter((/** @type {string} */ k) => held(k) && !(w && (by[k] || k in w.fixed)))), v);
+  }
   for (const m of card.modes ?? []) seenMode.set(`${o.id} ${m.by}`, v[m.by]);
   if (main.childElementCount > 1) els.push(main);
   if (bench.childElementCount > 1) els.push(bench);
