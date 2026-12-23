@@ -126,8 +126,13 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] The longer copy, with lines on the papers and on the infrared picture. The logbook has 1 s more, the first shot 1 s less.
 - [ ] Tom judges the order and the copy live.
 - [ ] Imperfections in the handwriting: a small labelled contact sheet, then his pick (Tom, 2026-12-23: "Can we try to have imperfections in the handwriting etc [...] can we do small contact sheet and label them").
-- [ ] A last cut after the pod dies: the eye closes again, slowly, in real colour, without a filter; then the nudge "Press [space] to continue diving" (Tom, 2026-12-23).
-- [ ] Better pacing for the briefing's cuts (Tom, 2026-12-23). Propose first.
+- [x] A last cut after the pod dies: the eye closes again, slowly, in real colour, without a filter; then the nudge "Press [space] to continue diving" (Tom, 2026-12-23).
+- [ ] Tom judges the last cut live.
+- [ ] The handwriting: H looks right to him; more variation in the numbers (Tom, 2026-12-23: "H looks convincing so far -- we are esp seeking variations in the numerical notations"). A second sheet, then his pick.
+- [ ] A slower briefing with more papers (Tom, 2026-12-23: "the cuts in the intro go a bit too quickly now -- we need more headlines -- science journals, charts, measurements -- jounrals or articles with images on there"). Propose first.
+- [ ] Probe pictures over the years, in different colours and styles, from far to near, up to the shot with the white dot, where the star's signal proves to come from a planet (Tom, 2026-12-23). They take the place of the probe picture with the bright spot. The story first tries to understand the star. Propose first.
+- [ ] The star turns about a point that a planet cannot give it (Tom, 2026-12-23: "the star is gigantic and massive -- how could it barycentre with a planet vs just consuming it outright -- things are at play"). Propose first.
+- [ ] The same shade under the text in every cut, after the other changes (Tom, 2026-12-23). He likes the blue cuts most.
 - [ ] A splash screen, as an experiment, and a new name for the toy (Tom, 2026-12-23). Propose first.
 - [ ] Tom judges the dates and the papers live, with their words.
 - [x] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.

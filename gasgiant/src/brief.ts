@@ -62,6 +62,8 @@ interface Cut {
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
+  // The storm's eye shuts between these two seconds.
+  shuts?: [number, number];
   // The year in the picture's corner, and the last slide's.
   year?: number; until?: number;
   // The ship crosses the mark: its length in half widths, and its middle from the mark, at the cut and at the end.
@@ -129,6 +131,9 @@ export const CUTS: Cut[] = [
   { id: 'storm', on: 'storm', secs: 8.4, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5,
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
+// After the pod is lost: the storm in its own colour, and its eye shuts. The shot stands until the next dive.
+const FINAL: Cut = { id: 'close', on: 'storm', secs: 17, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0, pool: 0.75, spin: [4, 4], shake: 0.5, shuts: [4, 14.5],
+  from: { behind: 0, turn: 0, range: 9000, x: -0.12, y: 0.06, lit: 201, zoom: 1.5 }, to: { lit: 204, zoom: 1.2 } };
 // Four blocked-out crossings for the first shot. ?ship=1 to 4 shows one.
 export const SHIP_TRIALS: Pick<Cut, 'ship' | 'from'>[] = [
   // The whole side, through a very long lens.
@@ -162,8 +167,7 @@ const RAD = Math.PI / 180;
 // The letters are typed one by one, and each fades in. In seconds.
 // A string with one after it fades out whole. The cut or the dip takes the others.
 const LEAD = 0.7, FADE = 0.45, OUT = 0.7;
-function said(i: number, at: number, still: boolean): Said {
-  const { id, secs } = CUTS[i];
+function said({ id, secs }: Cut, at: number, still: boolean): Said {
   let n = WORDS.findIndex(w => w.cut === id);
   while (WORDS[n + 1]?.cut === id && at >= WORDS[n + 1].from) n++;
   // A shot can pass without a line.
@@ -221,14 +225,16 @@ const sway = (t: number, seed: number) => 0.009 * wave(t, 0.23, seed) + 0.005 * 
 const signal = (at: number, secs: number) => Math.exp(-(((at - 0.55 * secs) / 0.75) ** 2));
 
 export function makeBrief(still: () => boolean) {
+  // The cuts that play now: the briefing, or the one after the pod is lost.
+  let reel = CUTS;
   let shown = false, t = 0, last = performance.now(), done = false;
   const whole = CUTS.reduce((a, c) => a + c.secs, 0);
   // When the live view starts to come up, in ms.
   let rise = -Infinity;
-  const level = () => Math.min(1, Math.max(0, shown && !done ? (whole - t) / (DOWN * brief.fade)
+  const level = () => Math.min(1, Math.max(0, shown && reel !== CUTS ? 1 : shown && !done ? (whole - t) / (DOWN * brief.fade)
     : (performance.now() - rise) / (1000 * UP * brief.fade)));
   function shoot(sun: number[], i: number, at: number, asp: number) {
-    const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
+    const c = reel[i], hold = still(), k = hold ? 0.5 : Math.min(1, at / c.secs);
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
     const count = c.slides?.length ?? c.photo?.shift.length ?? c.pages?.length ?? 1, n = Math.min(count - 1, Math.floor(k * count)), slide = c.slides?.[n];
@@ -244,15 +250,17 @@ export function makeBrief(still: () => boolean) {
       eye.y += k * sway(at, 4.1);
       eye.lit += k * (0.35 * wave(at, 0.19, 2) + 0.12 * wave(at, 0.73, 5));
     }
+    // Reduced motion shows the eye open, then shut.
+    const lid = c.shuts ? Math.min(1, Math.max(0, (at - c.shuts[0]) / (c.shuts[1] - c.shuts[0]))) : 0, shut = hold ? Math.round(lid) : lid * lid * (3 - 2 * lid);
     const off = c.ship && c.ship.from.map((v, n) => v + (c.ship!.to[n] - v) * k);
     const ship: BriefShip | null = off ? { x: eye.x + off[0] * Math.min(1, 1.6 / asp), y: eye.y + off[1] * Math.min(asp, 1.6), size: c.ship!.size,
       turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : at } : null;
-    const words = said(i, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
+    const words = said(c, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
     const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, dim: slide ? 0.6 : 0, over: !!c.heat, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
-    return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
+    return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? shut,
       // Each slide is a cut of its own.
-      cut: i + n / 100,
+      cut: (reel === CUTS ? 0 : CUTS.length) + i + n / 100,
       photo: c.pages ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0, words, year, page: { id: c.pages[n], k: hold ? 0.5 : k * count - n } } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], words, year, glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {
@@ -264,19 +272,24 @@ export function makeBrief(still: () => boolean) {
     shake: 1,
     /** True under the title: the first shot stands still. */
     wait: true,
-    playing: () => (shown && !done) || level() < 1,
+    playing: () => (shown && !done && !brief.over()) || level() < 1,
+    /** The next time the view returns to Orbit, the storm shuts in place of the briefing. */
+    lose() { reel = [FINAL]; },
+    /** True once the storm has shut. The shot stands. */
+    over: () => shown && reel !== CUTS && t >= FINAL.secs,
     /** The frame's light: 1, or less in the dip. */
     light() {
       const k = level();
       return k * k * (3 - 2 * k);
     },
     /** The briefing's second, or below 0 when none plays. */
-    at: () => shown && !done && !brief.hold ? t : -1,
+    at: () => shown && !done && !brief.hold && !brief.over() ? t : -1,
     // The briefing starts again each time the view returns to Orbit.
     show(on: boolean) {
       if (on === shown) return;
       // A press in the dip lifts the light from where it stands.
       if (!on && !done) rise = performance.now() - level() * 1000 * UP * brief.fade;
+      if (!on) reel = CUTS;
       shown = on;
       t = 0;
       done = false;
@@ -290,7 +303,7 @@ export function makeBrief(still: () => boolean) {
       if (!this.hold && !this.wait) t += dt;
       let i = 0, at = t;
       if (this.hold) [i, at] = this.hold;
-      else while (i < CUTS.length && at >= CUTS[i].secs) at -= CUTS[i++].secs;
+      else if (reel === CUTS) while (i < CUTS.length && at >= CUTS[i].secs) at -= CUTS[i++].secs;
       if (i === CUTS.length) {
         done = true;
         rise = now;

@@ -22,6 +22,7 @@ import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
+import { inputHTML } from '../../shared/signal.js';
 import { makeBrief, CUTS, SHIP_TRIALS } from './brief.js';
 import { scopes } from './scope.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
@@ -324,6 +325,14 @@ const DEV = [
 /* ---------- bar ---------- */
 const HOLD_MS = 260;
 let keyAt: number | null = null, slideAt = -1e9;
+// After the storm shuts, one line asks for the next dive.
+let asked = false;
+function askAgain() {
+  const touchScreen = matchMedia('(pointer: coarse)').matches;
+  // The keycap stands between the words. The line waits for a press.
+  nudge('again', touchScreen ? 'Press Sink to continue diving' : 'to continue diving', { box: 'fade', when: 'event', once: false, holdMs: 60000,
+    glyph: touchScreen ? null : `<span>Press</span><span class="sg-input">${inputHTML('space', false)}</span>` }).show();
+}
 // Back to Orbit, where the briefing starts again.
 function toOrbit() {
   brief.show(false);
@@ -982,11 +991,13 @@ function step(dt: number, elapsed = dt) {
       S.yaw = S.pitch = S.lean = S.leanT = 0;
       S.peakBar = S.crackLvl = S.damage = 0; S.linerK = S.paneK = gasKelvin(ALT_TOP);
       B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
+      brief.lose(); asked = false;
     }
     if (S.crush >= 1) S.crush = -1;
   }
   // Dev previews run on their own clocks and leave the dive alone.
   if (S.crushDev >= 0) { S.crushDev += dt / TUNE.tCrush; if (S.crushDev >= 1) S.crushDev = -1; }
+  if (brief.over() && !asked) { asked = true; askAgain(); }
   S.entryDev = Math.max(0, S.entryDev - dt / 4);
   const b = basis();
   const liveFall = S.v>0 && S.diving && S.slideTo==null && !cabinOff();
