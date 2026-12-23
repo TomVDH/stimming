@@ -5,6 +5,8 @@ import { box, dress, painted, weld } from './steel.ts';
 
 // The wall's outer face, the curtain's line, and the height of the drum's shaft.
 const WALL = X0 - 0.3, LINE = WALL - 0.07, DRUM = BAY.H + 0.21;
+/** The top of the drum box. */
+export const DRUM_TOP = DRUM + 0.21;
 // The curtain is this wide, and rises this far.
 const WIDE = 2.52, RISE = 2.14;
 

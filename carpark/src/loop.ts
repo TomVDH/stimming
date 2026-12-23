@@ -8,6 +8,7 @@ import { runChains } from './scene/chains.ts';
 import { cars, renew } from './scene/cars.ts';
 import { B, EXIT, PALLETS, park } from './park.ts';
 import { setDoor } from './scene/door.ts';
+import { stepBeacon } from './scene/beacon.ts';
 import { climb, doorAt, layout, reach, run, stepRun } from './run.ts';
 
 const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B), arms = new Float32Array(PALLETS);
@@ -38,12 +39,13 @@ function loop(now: number) {
   if (!state.visible) return;
   const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
   state.lastT = now;
-  let moving = false;
+  let moving = false, lit = false;
   try {
     moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
+    lit = stepBeacon(dt, moving);
   } finally { draw(); }
   // A still tower ends the loop; a tap wakes it.
-  if (moving || held) state.raf = requestAnimationFrame(loop);
+  if (moving || lit || held) state.raf = requestAnimationFrame(loop);
 }
 export function wake() {
   if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }

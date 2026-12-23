@@ -12,6 +12,7 @@ import { renew, setShine, SHINE } from '../scene/cars.ts';
 import { setSteel, STEEL } from '../scene/steel.ts';
 import { CONCRETE, setConcrete } from '../scene/build.ts';
 import { LIGHT, setLight } from '../scene/lamps.ts';
+import { BEACON } from '../scene/beacon.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { draw, wake } from '../loop.ts';
 
@@ -47,6 +48,10 @@ const lightRow = (id: 'lamp' | 'bounce' | 'key' | 'fill', label: string, max: nu
   id, label, type: 'slider' as const, min: 0, max, step: 0.01, value: LIGHT[id], persist: true, group,
   onInput: (v: number) => { LIGHT[id] = v; relight(); },
 });
+const beaconRow = (id: keyof typeof BEACON, label: string, min: number, max: number, step: number) => ({
+  id: `beacon-${id}`, label, type: 'slider' as const, min, max, step, value: BEACON[id], persist: true,
+  onInput: (v: number) => { BEACON[id] = v; },
+});
 const castRow = (id: keyof typeof CONCRETE, label: string, max: number, group?: string) => ({
   id: `cast-${id}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: CONCRETE[id], persist: true, group,
   onInput: (v: number) => { setConcrete(id, v); draw(); },
@@ -76,6 +81,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     castRow('relief', 'Relief', 2),
     lightRow('lamp', 'Lamps', 12, 'Light'),
     lightRow('bounce', 'Lamp bounce', 3),
+    beaconRow('light', 'Beacon', 0, 30, 0.1),
+    beaconRow('turn', 'Beacon turn (s)', 1, 6, 0.1),
     lightRow('key', 'Key light', 12),
     lightRow('fill', 'Sky fill', 5),
     { id: 'shine', label: 'Car reflections', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: SHINE.value, persist: true,

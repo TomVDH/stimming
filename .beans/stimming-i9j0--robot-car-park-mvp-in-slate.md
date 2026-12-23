@@ -23,8 +23,8 @@ A cutaway lift-and-slide parking tower, 6 bays by 5 floors. Tap a car; the floor
   - [x] Concrete floor, walls, roof and street slabs (Tom, 2026-12-23: go on to the exit door)
   - [x] Exit door, a roller shutter (Tom, 2026-12-23: turn the camera to -32 so that it shows)
 - [ ] 4. The light, one part at a time
-  - [x] Night and the strip lamps, one a bay on each floor (Tom's verdict open)
-  - [ ] Beacon that turns while the tower moves
+  - [x] Night and the strip lamps, one a bay on each floor (Tom, 2026-12-23: go on to the beacon)
+  - [x] Beacon on the exit door, turns while the tower moves (Tom's verdict open)
   - [ ] Light haze
 - [ ] 5. Hardening
 - [ ] 6. Toy doc and Slate tile (tile on its own bean)
