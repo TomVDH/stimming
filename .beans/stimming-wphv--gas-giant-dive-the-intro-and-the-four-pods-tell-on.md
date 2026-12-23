@@ -125,10 +125,11 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] The close ship shot comes after the slides, before the star at the rim.
 - [x] The longer copy, with lines on the papers and on the infrared picture. The logbook has 1 s more, the first shot 1 s less.
 - [ ] Tom judges the order and the copy live.
-- [ ] Imperfections in the handwriting: a small labelled contact sheet, then his pick (Tom, 2026-12-23: "Can we try to have imperfections in the handwriting etc [...] can we do small contact sheet and label them").
+- [x] Imperfections in the handwriting: a small labelled contact sheet, then his pick (Tom, 2026-12-23: "Can we try to have imperfections in the handwriting etc [...] can we do small contact sheet and label them").
 - [x] A last cut after the pod dies: the eye closes again, slowly, in real colour, without a filter; then the nudge "Press [space] to continue diving" (Tom, 2026-12-23).
 - [ ] Tom judges the last cut live.
-- [ ] The handwriting: H looks right to him; more variation in the numbers (Tom, 2026-12-23: "H looks convincing so far -- we are esp seeking variations in the numerical notations"). A second sheet, then his pick.
+- [x] The handwriting and the numbers (Tom, 2026-12-23: "H looks convincing so far -- we are esp seeking variations in the numerical notations", then "mix of G and H" from the second sheet): worn ink, figures in changing forms, two observers in the logbook, one figure written over.
+- [ ] Tom judges the handwriting live.
 - [ ] A slower briefing with more papers (Tom, 2026-12-23: "the cuts in the intro go a bit too quickly now -- we need more headlines -- science journals, charts, measurements -- jounrals or articles with images on there"). Propose first.
 - [ ] Probe pictures over the years, in different colours and styles, from far to near, up to the shot with the white dot, where the star's signal proves to come from a planet (Tom, 2026-12-23). The infrared picture with the bright spot is redone and ends the row. The story first tries to understand the star. Propose first.
 - [ ] The star turns about a point that a planet cannot give it (Tom, 2026-12-23: "the star is gigantic and massive -- how could it barycentre with a planet vs just consuming it outright -- things are at play"). Propose first.
@@ -215,4 +216,3 @@ The limit is 1:20 until he says yes to a longer one. Years in brackets are new.
 
 The odd pull: the star circles a point outside itself, so the thing that pulls it is as heavy as a star. The pictures show only a planet.
 
-Numbers in the handwriting: sheet 2, A to H. Advice: C for all hands, F for the logbook.

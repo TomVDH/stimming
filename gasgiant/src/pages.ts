@@ -81,13 +81,18 @@ const PAGES: Page[] = [
     for (let y = 150; y < H; y += 74) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
     for (const x of [190, 520, 740, 980]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
     c.strokeStyle = '#2b2b30';
-    const row = (y: number, cells: string[]) => cells.forEach((s, i) => s && hand.write(s, [220, 545, 765, 1010][i], y, 42));
+    // Two observers keep the book. The second writes every other line.
+    const second = makeHand(c, 71, FACES.later);
+    const row = (y: number, cells: string[], pen = hand) => cells.forEach((s, i) => s && pen.write(s, [220, 545, 765, 1010][i], y, 42));
     hand.write('S 4417', 220, 66, 52);
     // Photoelectric magnitudes: a smaller number is a brighter star. The moon was full on 11 July.
     row(140, ['Date', 'P.S.T.', 'Sky', 'Mag.']);
-    [['11 July', '1:40', 'moon', '8.42'], ['14 July', '1:35', 'moon', '8.43'], ['17 July', '2:10', 'thin cloud', '8.41'], ['19 July', '1:30', 'clear', '8.42'],
+    [['11 July', '1:40', 'moon', '8.42'], ['14 July', '1:35', 'moon', '8.43'], ['17 July', '2:10', 'thin cloud', '8.4~21'], ['19 July', '1:30', 'clear', '8.42'],
       ['21 July', '0:40', 'clear', '8.38'], ['21 July', '1:15', 'clear', '8.38'], ['21 July', '1:50', 'clear', '8.38'], ['22 July', '1:30', 'clear', '8.42'],
-      ['25 July', '1:50', 'clear', '8.42'], ['28 July', '1:30', 'poor', '8.44']].forEach((cells, i) => row(214 + 74 * i, cells));
+      ['25 July', '1:50', 'clear', '8.42'], ['28 July', '1:30', 'poor', '8.44']].forEach((cells, i) => {
+      c.strokeStyle = i % 2 ? '#2c3350' : '#2b2b30';
+      row(214 + 74 * i, cells, i % 2 ? second : hand);
+    });
     // The first figure was not believed.
     c.strokeStyle = '#a02a26';
     hand.rule(1000, 502, 1110, 488, 5);

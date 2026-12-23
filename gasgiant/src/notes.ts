@@ -29,7 +29,7 @@ export function makeNotes(G: typeof import('three/webgpu')) {
   void loadFaces().then(() => { ready = true; shown = ''; });
   const X = (q: number) => q * SIDE + W / 2, Y = (q: number) => (0.5 - q) * SIDE;
   function plate(n: number, home: number, side: number) {
-    const hand = makeHand(c, 11 + n * 5, FACES[1957]), [number, date, note] = PLATES[n], x = X(HOME[0] + home / TALL), y = Y(HOME[1]);
+    const hand = makeHand(c, 11 + n * 5, FACES[1957], 0.3), [number, date, note] = PLATES[n], x = X(HOME[0] + home / TALL), y = Y(HOME[1]);
     // The briefing's letters are smaller on a narrow picture, so the notes are too.
     const k = side < 0.5 ? 0.7 : 1;
     c.strokeStyle = INK;
@@ -46,7 +46,7 @@ export function makeNotes(G: typeof import('three/webgpu')) {
     if (note === 'brighter') for (const d of [17, 27]) hand.rule(a, b + d, end - 4, b + d - 4, 3.8);
   }
   function strip(kind: number, n: number, home: number, side: number) {
-    const [date, time, light] = DATA[kind - 1][n], slim = side < 0.5, left = X(0.045 - side), right = X(side - 0.045), px = kind === 1 && !slim ? 34 : 26, foot = slim ? 104 : 72;
+    const [date, time, light] = DATA[kind - 1][n], slim = side < 0.62, left = X(0.045 - side), right = X(side - 0.045), px = kind === 1 && !slim ? 34 : 26, foot = slim ? 104 : 72;
     c.fillStyle = EDGE;
     c.fillRect(0, 0, W, foot);
     c.fillStyle = INK;
@@ -60,10 +60,10 @@ export function makeNotes(G: typeof import('three/webgpu')) {
     c.fillRect(X(HOME[0] + home / TALL) - 1.5, foot, 3, 30);
     c.fillRect(X(side) - 34, Y(HOME[1]) - 1.5, 34, 3);
     if (kind === 1 && n === 2) {
-      const hand = makeHand(c, 38, FACES.later), wide = c.measureText(light).width, mid = at + c.measureText(value).width - wide / 2;
+      const hand = makeHand(c, 38, FACES.later, 0.3), wide = c.measureText(light).width, mid = at + c.measureText(value).width - wide / 2;
       c.strokeStyle = INK;
       hand.ring(mid, (slim ? 84 : 48) - 11, wide / 2 + 15, 25, 3.4);
-      hand.write('same as 1957', slim ? left : right - 250, foot + (slim ? 46 : 62), slim ? 24 : 35);
+      hand.write('same as 1957', slim ? left : right - 290, foot + (slim ? 46 : 62), slim ? 24 : 35);
     }
   }
   return {
