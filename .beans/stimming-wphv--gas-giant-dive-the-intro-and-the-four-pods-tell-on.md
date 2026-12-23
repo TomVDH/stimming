@@ -130,7 +130,7 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [ ] Tom judges the last cut live.
 - [ ] The handwriting: H looks right to him; more variation in the numbers (Tom, 2026-12-23: "H looks convincing so far -- we are esp seeking variations in the numerical notations"). A second sheet, then his pick.
 - [ ] A slower briefing with more papers (Tom, 2026-12-23: "the cuts in the intro go a bit too quickly now -- we need more headlines -- science journals, charts, measurements -- jounrals or articles with images on there"). Propose first.
-- [ ] Probe pictures over the years, in different colours and styles, from far to near, up to the shot with the white dot, where the star's signal proves to come from a planet (Tom, 2026-12-23). They take the place of the probe picture with the bright spot. The story first tries to understand the star. Propose first.
+- [ ] Probe pictures over the years, in different colours and styles, from far to near, up to the shot with the white dot, where the star's signal proves to come from a planet (Tom, 2026-12-23). The infrared picture with the bright spot is redone and ends the row. The story first tries to understand the star. Propose first.
 - [ ] The star turns about a point that a planet cannot give it (Tom, 2026-12-23: "the star is gigantic and massive -- how could it barycentre with a planet vs just consuming it outright -- things are at play"). Propose first.
 - [ ] The same shade under the text in every cut, after the other changes (Tom, 2026-12-23). He likes the blue cuts most.
 - [ ] A splash screen, as an experiment, and a new name for the toy (Tom, 2026-12-23). Propose first.
@@ -187,3 +187,32 @@ The signal is binary. Decoded, it is a list of our own numbers, each dated befor
 | 2063, the list | Dates and counts, most of them past | The dates go on to 2456. The last count is 6 |
 
 Time: the plates and prints use the three photographs' present 17.5 s. The five charts need about 7.5 s from the ship, storm and probe shots.
+
+## Proposal: the slower briefing, 120 s (2026-12-23, waits for Tom)
+
+The limit is 1:20 until he says yes to a longer one. Years in brackets are new.
+
+| Cut | Year | Picture | Seconds |
+|---|---|---|---|
+| 1 | 2456 | The far planet, the ship | 7 |
+| 2 | 1957 | Four plates | 8 |
+| 3 | 1957 | Logbook | 5 |
+| 4 | (1958) | Newspaper front page with the plate on it | 5 |
+| 5 | 1979 | Four frames | 7 |
+| 6 | 1979 | Printout, circular | 6 |
+| 7 | (1986) | Journal page: the star's path round an empty point | 5 |
+| 8 | 1996 | Four frames, two charts | 8 |
+| 9 | (2004) | Magazine article with a picture of the star | 5 |
+| 10 | 2031 | The star with the white dot | 8 |
+| 11 | (2064 to 2203) | Five probe pictures, far to near, each in its own style | 10 |
+| 12 | (2239) | The infrared picture, redone: the white light on the planet | 5 |
+| 13 | (2291) | Violet telescope picture | 5.5 |
+| 14 | (2318) | Azure telescope picture | 6.5 |
+| 15 | (2318) to 2437 | The storm shuts | 9 |
+| 16 | 2456 | The ship, close | 5 |
+| 17 | | The star at the rim | 6 |
+| 18 | | The storm, open | 9 |
+
+The odd pull: the star circles a point outside itself, so the thing that pulls it is as heavy as a star. The pictures show only a planet.
+
+Numbers in the handwriting: sheet 2, A to H. Advice: C for all hands, F for the logbook.
