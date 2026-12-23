@@ -11,7 +11,9 @@ import { bakeNoise } from '../../shared/cloudnoise.js';
 import { createWing3, type WingSky } from './wing3.js';
 import { WINGLET, edges, flex } from './wingplan.js';
 import { createWetPane, wetFx, wetValues } from './wetpane.js';
-import { fxRows } from '../../shared/fxrows.js';
+import { fxRows, fxValues } from '../../shared/fxrows.js';
+import { RUSHFOG_FX } from '../../shared/fog-fx.js';
+import { rushUniforms } from '../../shared/fogvolume.js';
 import { createBolts, type BoltFlash } from './bolts3.js';
 import { bakeOde } from './ode.js';
 import { VAN, loadVan } from './van.js';
@@ -812,6 +814,14 @@ function sprite(c: Cell) {
 // An episode rises, holds and clears.
 // A heavier storm brings more of them.
 const fog: { level: number; ep: FogEp | null; hold: number | null } = { level: 0, ep: null, hold: qs.has('fog') ? +qs.get('fog')! : null };
+// The wing's Rushing fog: the shared values, thinned by the fog's level.
+// The fog has no ground and no gust fronts up here.
+const rushValues = fxValues(RUSHFOG_FX, 'window');
+const RUSH_KEYS = ['puff', 'curtain', 'bank', 'cover', 'size', 'near', 'far', 'steps', 'tail', 'tailSteps'];
+function rushNow() {
+  const v = rushValues, k = smooth(0.05, 0.5, fog.level);
+  return rushUniforms({ ...v, drift: 0, gust: 0, puff: v.puff * k, curtain: v.curtain * k, bank: v.bank * k, cover: 2 * v.cover * fog.level });
+}
 function stepWeather(dt: number) {
   for (let i = sprites.length - 1; i >= 0; i--) {
     const sp = sprites[i];
@@ -820,8 +830,13 @@ function stepWeather(dt: number) {
     if (sp.age > sp.life * 3) sprites.splice(i, 1);
   }
   if (fog.hold != null) { fog.level = fog.hold; return; }
-  if (!fog.ep && opts.storm > 0.3 && Math.random() < (opts.storm - 0.3) * 0.01 * dt) {
+  if (!fog.ep && opts.storm > 0.3 && Math.random() < (opts.storm - 0.3) * 0.03 * dt) {
     fog.ep = { age: 0, rise: rnd(2, 5), hold: rnd(4, 18), fall: rnd(3, 7), peak: rnd(0.55, 1) };
+  }
+  // In calm air the plane cuts briefly through thin cloud.
+  // Broken cloud gives a pass every 50 s; clear sky gives none.
+  if (!fog.ep && !reduce && opts.storm <= 0.3 && Math.random() < clamp((0.62 - opts.cloud) / 0.24) * 0.04 * dt) {
+    fog.ep = { age: 0, rise: rnd(0.8, 1.6), hold: rnd(3, 8), fall: rnd(1, 2.5), peak: rnd(0.35, 0.5) };
   }
   let goal = 0;
   const e = fog.ep;
@@ -1658,6 +1673,10 @@ function render() {
   UG.uniform4fv(u.uFogLamp, [...navCol().map(v => v * lampK()), fogStrobe()]);
   // Wisp noise repeats every 3264 m in x, 63 m in z.
   UG.uniform3f(u.uWisp, (cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63);
+  // The march starts at uWisp, so the travel stays 0.
+  UG.uniform3f(u.uRfFlow, 1, 0, 0);
+  UG.uniform1f(u.uRfTravel, 0);
+  for (const [k, v] of Object.entries(rushNow())) UG.uniform1f(u[k], v);
   spr.fill(0);
   sprites.forEach((sp, i) => spr.set([sp.x, sp.z, sp.level, sp.seed], i * 4));
   UG.uniform4fv(u['uSpr[0]'], spr);
@@ -1714,7 +1733,7 @@ function render() {
   // The aircraft goes first; the outside then fills only the uncovered pixels.
   tipBend = wing3.update({ jitter: reduce ? undefined : [...JIT[frameN % JIT.length], outBuf.w, outBuf.h], basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, cover: clamp(1 - opts.cloud), nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw + calm.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
     veil: (1 - towerCover(sky.sun)) * (1 - opts.storm) ** 2 * (1 - fog.level), storm: opts.storm,
-    wisp: [(cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63], shake: !reduce, beam: wlight.level, elmo: Math.min(1.6, elmo.level + elmo.surge * 1.6) });
+    wisp: [(cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63], rush: rushNow(), shake: !reduce, beam: wlight.level, elmo: Math.min(1.6, elmo.level + elmo.surge * 1.6) });
   renderer.render(wing3.scene, wing3.cam);
   renderer.render(P1.scene, quadCam);
   if (fade.scene) {
@@ -2072,7 +2091,8 @@ const ui = initPage({
     ],
     performance: [filmRow()], // film-trial
     dev: [...(filmRows(() => film, 'window') as SettingRow[]), // film-trial
-      ...(fxRows(wetFx, wetValues, () => wake()) as SettingRow[])],
+      ...(fxRows(wetFx, wetValues, () => wake()) as SettingRow[]),
+      ...(fxRows(RUSHFOG_FX, rushValues, () => wake(), { only: RUSH_KEYS }) as SettingRow[])],
     quality: true,
     keys: [['drag', 'look around'], ['scroll', 'lean to the glass'], ['click', 'flash a storm'], ['arrows', 'fly the plane']],
     // Bar v3 lists every input in How to play: one instruction per row.

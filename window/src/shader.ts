@@ -3,6 +3,13 @@
 // Pass 2 draws the cabin, the frame and the panes; the glass samples pass 1.
 
 import { VAN } from './van.js';
+import { RUSH_FOG } from '../../shared/fogvolume.js';
+
+// Light and shade stream aft, so the eye sees motion.
+// The scales divide the 3264 m and 63 m wraps evenly.
+export const FOG_SHADE = `float fogShade(vec3 p) {
+  return mix(0.4, 1.3, smoothstep(0.35, 0.65, rfNoise(p / vec3(102.0, 7.0, 4.2) + 0.19).r));
+}`;
 
 export const QUAD_VS = `#version 300 es
 in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
@@ -1899,38 +1906,28 @@ vec3 stormAir(vec3 c, vec3 d, float t, inout float skyA) {
   return c;
 }
 
-// Fog by the wing: layered wisps in the near 30 m.
-// The air stands still, so wisps stream aft past the plane.
-// tEnd is the distance to the nearest surface, in metres.
-// Fog curtains: tall, thin sheets parallel to the cabin, long along the flight line.
-// A ray out of the window crosses several, so each veils its own stretch of wing.
-// wing3.js repeats this field for the aircraft; keep the two the same.
-// Large banks, about wing-sized, swallow whole stretches: the tip goes, the root stays.
-float wispDens(vec3 p) {
-  float n = textureLod(uNoise, p / vec3(136.0, 30.0, 9.0), 0.0).r * 0.78 + textureLod(uNoise, p / vec3(68.0, 10.0, 3.2) + 0.37, 0.0).g * 0.22;
-  float bank = textureLod(uNoise, p / vec3(408.0, 80.0, 26.0) + 0.71, 0.0).b;
-  float d = max(smoothstep(0.64 - 0.16 * uFog, 0.78 - 0.14 * uFog, n), smoothstep(0.62 - 0.2 * uFog, 0.76 - 0.2 * uFog, bank) * 0.85);
-  return d * smoothstep(0.05, 0.5, uFog);
+// Fog by the wing: the shared Rushing fog, 32 m deep.
+// The air stands still, so its sheets stream aft past the plane.
+// Each sheet veils its own stretch of wing.
+${RUSH_FOG}
+vec4 rfNoise(vec3 s) { return textureLod(uNoise, s, 0.0); }
+float rfGust(float u) { return 0.0; }
+${FOG_SHADE}
+// The murk's light along the ray; nearFog sets it.
+vec3 rfAir;
+// The strobe fills the bank; the nav light glows round the tip.
+// The nav light falls off by distance squared, past 2 m.
+vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
+  float ft = length(p - uWisp - uTip);
+  return rfAir * fogShade(p) + vec3(0.9, 0.95, 1.0) * uFogLamp.a * 3.0 * exp(-ft / 6.0) + uFogLamp.rgb * 0.03 / (1.0 + ft * ft / 4.0);
 }
+// tEnd is the distance to the nearest surface, in metres.
 vec3 nearFog(vec3 c, vec3 d, float tEnd) {
   if (uFog <= 0.05) return c;
-  float t1 = min(tEnd, 32.0), T = 1.0;
-  vec3 air = (stormGlow(d) + uFogSun) * 1.3, col = vec3(0.0);
-  // Sixteen even steps, jittered per pixel; the resolve smooths the grain.
-  float dt = (t1 - 0.5) / 16.0, t = 0.5 + dt * hash12(gl_FragCoord.xy + 5.3);
-  for (int i = 0; i < 16; i++) {
-    if (t >= t1) break;
-    float dn = wispDens(d * t + uWisp);
-    // The strobe flash fills the bank; the steady nav light glows only round the tip.
-    // The nav light falls off as the square of distance, softened by a 2 m core.
-    float ft = length(d * t - uTip);
-    vec3 L = air + vec3(0.9, 0.95, 1.0) * uFogLamp.a * 3.0 * exp(-ft / 6.0) + uFogLamp.rgb * 0.03 / (1.0 + ft * ft / 4.0);
-    float a = 1.0 - exp(-0.22 * dn * min(dt, t1 - t));
-    col += T * L * a;
-    T *= 1.0 - a;
-    t += dt;
-  }
-  return c * T + col;
+  rfAir = (stormGlow(d) + uFogSun) * 1.3;
+  // The jitter differs per pixel; the resolve smooths the grain.
+  vec4 f = rfMarch(uWisp, d, tEnd, hash12(gl_FragCoord.xy + 5.3));
+  return c * f.a + f.rgb;
 }
 // Red sprites: brief red glows 50 to 90 km up.
 // Tendrils hang under a red crown; their feet turn blue.
@@ -2618,7 +2615,8 @@ void main() {
   float tg = hitLayer(d, 0.0);
   // In a thick fog bank nothing far shows; skip the far view.
   bool blind = fogAt(d, 60.0) > 0.995;
-  if (!blind) {
+  if (blind) c = stormAir(c, d, 1e4, skyA);
+  else {
   c = outside(d, uFocal * uOutRes.x / uRes.x, skyA);
   // Storm air hazes the background first; each tower takes its own haze.
   c = stormAir(c, d, tg > 0.0 ? tg : 1e4, skyA);

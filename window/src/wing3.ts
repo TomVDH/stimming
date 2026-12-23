@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { lookup } from '../../shared/skybake.js';
 import { Z_ROOT, Z_FOLD, TIP_SPAN, WINGLET, camber, edges, frame, half, skin } from './wingplan.js';
+import { RUSH_FOG, rushUniforms } from '../../shared/fogvolume.js';
+import { FOG_SHADE } from './shader.js';
 import { SKIN_FN, SKIN_GLSL, stencilSheet } from './wingskin.js';
 
 type Vec3 = [number, number, number];
@@ -27,7 +29,7 @@ export interface WingUpdateOpts {
   bank: number; pitch?: number; sky: WingSky; HOR: number; W: number; H: number; t: number;
   flash: number; strobe: number; tip: Vec3; turb: number;
   bolt: { level: number; dir: THREE.Vector3 } | null;
-  fogLevel?: number; wet?: number; veil?: number; storm?: number; wisp?: Vec3;
+  fogLevel?: number; wet?: number; veil?: number; storm?: number; wisp?: Vec3; rush?: Record<string, number>;
   // A sub-pixel shift of the camera, in target pixels, with the target's size.
   jitter?: [number, number, number, number];
   // How much cloud lies below, 0 to 1.
@@ -88,9 +90,11 @@ function loft(sections: SurfVec3[][]) {
 }
 
 // Fog streaks and wing flex, shared by every aircraft material.
-// The streak field is the outside pass's near fog, so the two meet seamlessly.
+// The outside pass marches the same fog, so the two meet seamlessly.
 const FOG_U = {
   uFogN: { value: null as THREE.Texture | null }, uFogLvl: { value: 0 }, uFogWisp: { value: V(0, 0, 0) },
+  uRfFlow: { value: V(1, 0, 0) }, uRfTravel: { value: 0 },
+  ...Object.fromEntries(Object.entries(rushUniforms()).map(([k, value]) => [k, { value }])),
   uUpW: { value: V(0, 1, 0) }, uSpanW: { value: V(0, 0, 1) }, uFlex: { value: new THREE.Vector2() },
   uTipP: { value: V(0, 0, 0) }, uStrobeL: { value: 0 }, uNavL: { value: V(1, 0.1, 0.05) },
   uElmo: { value: 0 }, uElmoT: { value: 0 },
@@ -145,6 +149,16 @@ gl_Position = projectionMatrix * mvPosition;`);
       .replace('#include <common>', `#include <common>${WING_DEFS}
 uniform highp sampler3D uFogN; uniform float uFogLvl; uniform vec3 uFogWisp;
 uniform vec3 uTipP, uNavL; uniform float uStrobeL;
+${RUSH_FOG}
+vec4 rfNoise(vec3 s) { return textureLod(uFogN, s, 0.0); }
+float rfGust(float u) { return 0.0; }
+${FOG_SHADE}
+vec3 rfAir;
+// The outside pass uses the same two falloffs for the tip lights.
+vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
+  float ft = length(p - uFogWisp - uTipP);
+  return rfAir * fogShade(p) + vec3(0.9, 0.95, 1.0) * uStrobeL * 3.0 * exp(-ft / 6.0) + uNavL * 0.03 / (1.0 + ft * ft / 4.0);
+}
 uniform float uElmo, uElmoT; uniform vec3 uSpanW;
 varying vec3 vFogW, vSurf;${painted ? SKIN_FN : ''}`)
       // St Elmo's fire: a violet corona flickers on the leading edges and the tips.
@@ -166,27 +180,16 @@ varying vec3 vFogW, vSurf;${painted ? SKIN_FN : ''}`)
   }`)
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
   float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
-  // Fog curtains and banks between the eye and the skin hide stretches of the wing.
-  // The field matches wispDens in shader.js.
-  // The tip lights scatter in the fog they pass through.
-  vec3 glow = vec3(0.0);
+  // Rushing fog between the eye and the skin veils the wing.
+  vec4 near = vec4(0.0, 0.0, 0.0, 1.0);
   if (uFogLvl > 0.05) {
-    float L = length(vFogW), T = 1.0, dt = L / 16.0;
-    vec3 dir = vFogW / L;
-    for (int i = 0; i < 16; i++) {
-      vec3 pw = dir * dt * (float(i) + 0.5), p = pw + uFogWisp;
-      float n = texture(uFogN, p / vec3(136.0, 30.0, 9.0)).r * 0.78 + texture(uFogN, p / vec3(68.0, 10.0, 3.2) + 0.37).g * 0.22;
-      float bank = texture(uFogN, p / vec3(408.0, 80.0, 26.0) + 0.71).b;
-      float dn = max(smoothstep(0.64 - 0.16 * uFogLvl, 0.78 - 0.14 * uFogLvl, n), smoothstep(0.62 - 0.2 * uFogLvl, 0.76 - 0.2 * uFogLvl, bank) * 0.85) * smoothstep(0.05, 0.5, uFogLvl);
-      float a = 1.0 - exp(-0.22 * dn * dt);
-      // shader.js nearFog uses the same two falloffs.
-      float ft = length(pw - uTipP);
-      glow += T * a * (vec3(0.9, 0.95, 1.0) * uStrobeL * 3.0 * exp(-ft / 6.0) + uNavL * 0.03 / (1.0 + ft * ft / 4.0));
-      T *= 1.0 - a;
-    }
-    fogFactor = max(fogFactor, 1.0 - T);
+    float L = length(vFogW);
+    rfAir = fogColor;
+    near = rfMarch(uFogWisp, vFogW / L, L, 0.5);
+    // The murk fills only what the near fog leaves clear.
+    fogFactor = max(fogFactor - 1.0 + near.a, 0.0) / max(near.a, 1e-3);
   }
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor) + glow;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor) * near.a + near.rgb;
 #endif`);
   };
 }
@@ -551,7 +554,7 @@ void main() {
     // Poses the aircraft and the lights for this frame, in the outside pass's view.
     // strobe and lamp scale the tip lights on skin and fog.
     // fogSun is the sun's share of the fog's light.
-    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter, cover = 0.5 }: WingUpdateOpts) {
+    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], rush = {}, shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter, cover = 0.5 }: WingUpdateOpts) {
       if (envFor !== sky) { bakeEnv(sky, HOR); envFor = sky; }
       // The skin wets fast in rain and dries over about half a minute.
       const dtw = mo.t === null ? 1 : Math.min(1, Math.max(0, t - mo.t));
@@ -582,6 +585,8 @@ void main() {
       FOG_U.uFogLvl.value = fogLevel;
       FOG_U.uFlip.value = mirror ? -1 : 1;
       FOG_U.uFogWisp.value.set(...wisp);
+      const fu = FOG_U as Record<string, { value: unknown }>;
+      for (const k in rush) fu[k].value = rush[k];
       // Rolling left lifts our aileron and spoilers; a steady bank holds them still.
       // About 7 degrees of aileron hold a 3 degree-a-second roll.
       // Past 11.5 degrees its nose would touch the lip above it.
