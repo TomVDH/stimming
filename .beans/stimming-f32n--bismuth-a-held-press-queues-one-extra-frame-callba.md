@@ -25,6 +25,6 @@ Fix idea: in poke(), skip wake() while frame() runs, or let frame() own the resc
 
 A frame queues the next one only when none is queued. One callback per frame now, idle, held and after.
 Before: the count grew to 19 per frame in cloud Chromium.
-The pacing stays as it was. A held press still runs the sim near 3 times real time, because `wake()` resets `lastDraw` each held frame. Not changed: it sets the feel of the ratchet.
+A held press ran the sim near 3 times real time, because `wake()` reset `lastDraw` each held frame. Tom asked for the fix (2026-12-23). A poke inside a frame no longer wakes, and a held press draws every frame as before. Measured in cloud Chromium with the draw stubbed: sim time per second 2.84 before, 1.00 now.
 
 - [ ] Tom's look
