@@ -42,7 +42,7 @@ const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 const EASE = 2000;
 const loopState = { raf: 0, last: 0, input: performance.now(), visible: true, ready: false };
 window.addEventListener('keydown', e => {
-  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !/^[0-7]$/.test(e.key)) return;
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !/^[0-9]$/.test(e.key) || +e.key > SHOTS.length) return;
   const id = e.key === '0' ? 'auto' : SHOTS[+e.key - 1].id;
   ui.setting?.('view')?.set(id, true);
   pickCut(id);

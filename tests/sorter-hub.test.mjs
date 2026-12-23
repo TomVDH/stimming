@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AFTER, AHEAD, CARRIERS, CHUTE, CHUTES, CROSS, DOORS, FEED, INDUCT, LAP, LOOP, LOOPS, PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS,
+  AFTER, AHEAD, PARK, STATIONS, DROP, at, bodyAge, bodyAt, stock, tugAge, tugAt, CARRIERS, CHUTE, CHUTES, CROSS, DOORS, FEED, INDUCT, LAP, LOOP, LOOPS, PERIOD, PITCH, SLIDE, SLIDE_SPEED, TURNS,
   carrierAt, doorZ, feedLengths, life, loopAt, parcel, place, spot,
 } from '../sorter/src/hub/flow.ts';
 
@@ -94,5 +94,76 @@ test('the loops and their chutes stay clear of each other', () => {
   for (let l = 1; l < LOOPS.length; l++) {
     const reach = CHUTE.edge + CHUTE.run + 1.2;
     assert.ok(LOOPS[l] - LOOPS[l - 1] - 2 * LOOP.r >= 2 * reach + 2, 'no aisle between two loops');
+  }
+});
+
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+test('a swap falls in a quiet gap of its chute', () => {
+  for (const s of STATIONS) for (const o of s.offsets) {
+    assert.ok(o > 1 && o < PERIOD - s.swap - 1, `a box lands during a swap at loop ${s.l} chute ${s.k}`);
+  }
+});
+
+test('a tugger and both cages have time for their trips', () => {
+  for (const s of STATIONS) {
+    assert.ok(s.lead + s.outLen <= s.cycle, 'the tugger has two jobs at once');
+    assert.ok(s.lift + s.waitB + s.outLen + PARK < 2 * s.cycle - s.lead - PARK, 'a full cage has no time in staging');
+    assert.ok(s.dI > 1.1 && s.dO > 1.1);
+  }
+});
+
+test('each staging slot holds one station', () => {
+  const seen = new Set(STATIONS.map(s => `${s.xs.toFixed(2)},${s.zs.toFixed(2)}`));
+  assert.equal(seen.size, STATIONS.length);
+});
+
+test('one cage stands at the chute, but for the swap', () => {
+  for (const s of STATIONS.filter((_, i) => i % 41 === 0)) for (let t = 0; t < 2 * s.cycle; t += 7.3) {
+    const here = [0, 1].filter(b => { const p = bodyAt(s, b, t, at()); return p.shown && flat(p, s) < 1e-6; });
+    const u = tugAge(s, t);
+    if (u < -s.swap || u >= 0) assert.equal(here.length, 1, `no cage at ${t}`);
+    else assert.ok(here.length <= 1);
+  }
+});
+
+test('a cage and a tugger never jump', () => {
+  const step = 0.25;
+  for (const s of STATIONS.filter((_, i) => i % 61 === 0)) {
+    for (const where of [t => bodyAt(s, 0, t, at()), t => tugAt(s, t, at())]) {
+      let a = where(0);
+      for (let t = step; t < 2 * s.cycle; t += step) {
+        const b = where(t);
+        if (a.shown && b.shown) assert.ok(flat(a, b) < step * 1.5, `jump at ${t}`);
+        a = b;
+      }
+    }
+  }
+});
+
+test('a moving cage rides on its tugger', () => {
+  for (const s of STATIONS.filter((_, i) => i % 29 === 0)) {
+    // Body 0 comes in before its age zero; body 1 goes out after it.
+    for (const u of [-s.lead + 3, -s.swap - 5, -0.5]) assert.ok(flat(bodyAt(s, 0, s.t0 + u, at()), tugAt(s, s.t0 + u, at())) < 1e-6);
+    for (const u of [s.dO + 2, s.outLen * 0.5, s.outLen - 1]) assert.ok(flat(bodyAt(s, 1, s.t0 + u, at()), tugAt(s, s.t0 + u, at())) < 1e-6);
+  }
+});
+
+test('a cage holds the boxes that came down its chute', () => {
+  for (const s of STATIONS.filter((_, i) => i % 23 === 0)) {
+    if (!s.n) continue;
+    const landed = all.filter(p => p.l === s.l && p.chute === s.k).map(p => p.start + p.ride + DROP);
+    for (const run of [4000, 5321.7, 9000.2]) {
+      const b = bodyAge(s, 0, run) >= 0 && bodyAge(s, 0, run) < s.cycle ? 0 : 1;
+      const age = bodyAge(s, b, run);
+      if (age < 0 || age >= s.lift) continue;
+      // Count every landing since this cage came to rest.
+      let count = 0;
+      for (const t of landed) {
+        const first = Math.ceil((run - age - t) / PERIOD), last = Math.floor((run - t) / PERIOD);
+        count += Math.max(0, last - first + 1);
+      }
+      assert.equal(stock(s, b, run), count);
+    }
   }
 });

@@ -1,0 +1,201 @@
+// Cages, their stock and the tuggers, placed by the vertex shader.
+// The paths repeat flow.ts (wayIn, wayOut, bodyAt, tugAt); change both together.
+import { BufferAttribute, Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type BufferGeometry, type Scene } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { taped } from '../hall/surfaces.ts';
+import { BOX } from '../hall/parts.ts';
+import { CHUTES, LANE, PARK, PERIOD, SHUFFLE, SIDE, STATIONS, YARD, hash, stockAt, type Station } from './flow.ts';
+
+// The longest cycle, in periods: one clock for each length.
+const CLOCKS = 8;
+export const long = { uLong: { value: new Float32Array(CLOCKS) } };
+export function setLong(run: number) {
+  for (let i = 0; i < CLOCKS; i++) { const p = 2 * (i + 1) * PERIOD; long.uLong.value[i] = ((run % p) + p) % p; }
+}
+
+const n = (v: number) => v.toFixed(4);
+const WAY_GLSL = /* glsl */`
+uniform float uLong[${CLOCKS}];
+attribute vec4 aSt1;
+attribute vec4 aSt2;
+attribute vec4 aSt3;
+attribute vec4 aSt4;
+attribute vec4 aRole;
+bool gShown;
+vec2 gAt;
+// The point d metres from the cage spot, back along the way in.
+vec2 wayIn(float d) {
+  float x = aSt1.x, z = aSt1.y, l1 = aSt1.z, dI = abs(l1 - x);
+  if (d <= dI) return vec2(x + sign(l1 - x) * max(0.0, d), z);
+  float e = d - dI;
+  if (e <= ${n(SIDE)}) return vec2(l1, z + e);
+  e -= ${n(SIDE)};
+  float zin = aSt2.x, a1 = abs(zin - z - ${n(SIDE)});
+  if (e <= a1) return vec2(l1, z + ${n(SIDE)} + sign(zin - z - ${n(SIDE)}) * e);
+  e -= a1;
+  float a2 = ${n(YARD.in)} - l1;
+  if (e <= a2) return vec2(l1 + e, zin);
+  e -= a2;
+  float a3 = abs(aSt2.z - zin);
+  if (e <= a3) return vec2(${n(YARD.in)}, zin + sign(aSt2.z - zin) * e);
+  e -= a3;
+  if (e > ${n(YARD.stack - YARD.in)}) gShown = false;
+  return vec2(${n(YARD.in)} + min(e, ${n(YARD.stack - YARD.in)}), aSt2.z);
+}
+// The point d metres from the cage spot, along the way out.
+vec2 wayOut(float d) {
+  float x = aSt1.x, z = aSt1.y, l2 = aSt1.w, dO = abs(l2 - x);
+  if (d <= dO) return vec2(x + sign(l2 - x) * max(0.0, d), z);
+  float e = d - dO;
+  if (e <= ${n(SIDE)}) return vec2(l2, z - e);
+  e -= ${n(SIDE)};
+  float zout = aSt2.y, b1 = abs(zout - z + ${n(SIDE)});
+  if (e <= b1) return vec2(l2, z - ${n(SIDE)} + sign(zout - z + ${n(SIDE)}) * e);
+  e -= b1;
+  float b2 = ${n(YARD.out)} - l2;
+  if (e <= b2) return vec2(l2 + e, zout);
+  e -= b2;
+  float b3 = abs(aSt2.w - zout);
+  if (e <= b3) return vec2(${n(YARD.out)}, zout + sign(aSt2.w - zout) * e);
+  e -= b3;
+  return vec2(${n(YARD.out)} + min(e, aSt3.x - ${n(YARD.out)}), aSt2.w);
+}
+float wrapT(float t, float period, float lead) { return mod(t + lead, period) - lead; }
+// The age of this copy's cage body, and where the body is.
+float bodyPath() {
+  float cycle = aSt3.z * ${n(PERIOD)}, lead = aSt4.x;
+  float t = wrapT(uLong[int(aSt3.z) - 1] - aSt3.y - aRole.x * cycle, 2.0 * cycle, lead);
+  float dI = abs(aSt1.z - aSt1.x), dO = abs(aSt1.w - aSt1.x);
+  float wait = 2.0 * ${n(SIDE)} + dI + dO + ${n(SHUFFLE)}, lift = cycle - wait;
+  gShown = true;
+  if (t < 0.0) {
+    float w = -t, reach = dI + ${n(SIDE)};
+    gAt = wayIn(w <= reach ? w : w <= reach + wait ? reach : w - wait);
+  } else if (t < lift) gAt = aSt1.xy;
+  else {
+    float v = t - lift, reach = dO + ${n(SIDE)};
+    gAt = wayOut(v <= reach ? v : v <= reach + wait ? reach : v - wait);
+    if (t > 2.0 * cycle - lead - ${n(PARK)}) gShown = false;
+  }
+  return t;
+}
+void tugPath() {
+  float cycle = aSt3.z * ${n(PERIOD)}, lead = aSt4.x;
+  float u = wrapT(uLong[int(aSt3.z) - 1] - aSt3.y, cycle, lead);
+  float dI = abs(aSt1.z - aSt1.x), dO = abs(aSt1.w - aSt1.x);
+  float e1 = ${n(SIDE)} + dI, e2 = dO + ${n(SIDE)};
+  float wait = e1 + e2 + ${n(SHUFFLE)}, swap = wait + e1;
+  gShown = true;
+  if (u < -swap) gAt = wayIn(-u - wait);
+  else if (u >= 0.0) { gAt = wayOut(u); if (u > aSt4.y) gShown = false; }
+  else {
+    float p = u + swap;
+    if (p < e1) gAt = wayIn(e1 - p);
+    else if ((p -= e1) < e2) gAt = wayOut(p);
+    else if ((p -= e2) < ${n(SHUFFLE)}) {
+      if (p < ${n(SIDE)}) gAt = vec2(aSt1.w, aSt1.y - ${n(SIDE)} + p);
+      else if (p < ${n(SIDE + 2 * LANE)}) gAt = vec2(aSt1.w + sign(aSt1.z - aSt1.w) * (p - ${n(SIDE)}), aSt1.y);
+      else gAt = vec2(aSt1.z, aSt1.y + (p - ${n(SIDE + 2 * LANE)}));
+    } else gAt = wayIn(e1 - (p - ${n(SHUFFLE)}));
+  }
+}
+`;
+// What a copy is: a cage body, one box of its stock, or a tugger.
+const MOVE = {
+  cage: 'bodyPath();',
+  stock: 'if (bodyPath() < aRole.y) gShown = false;',
+  tug: 'tugPath();',
+};
+function onWay(mat: MeshStandardMaterial, kind: keyof typeof MOVE) {
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, long);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${WAY_GLSL}`)
+      // A cage turns its open side to its chute.
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${MOVE[kind]}\nobjectNormal.xz *= aSt3.w;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz *= aSt3.w;\ntransformed.xz += gAt;\nif (!gShown) transformed.y -= 100.0;');
+  };
+  mat.customProgramCacheKey = () => `hub-way-${kind}`;
+  return mat;
+}
+
+const c = new Color();
+function tint(g: BufferGeometry, hex: number) {
+  const count = g.getAttribute('position').count, a = new Float32Array(count * 3);
+  c.setHex(hex);
+  for (let i = 0; i < count; i++) c.toArray(a, i * 3);
+  g.setAttribute('color', new BufferAttribute(a, 3));
+  return g;
+}
+const bar = (w: number, h: number, d: number, x: number, y: number, z: number, hex: number) => tint(BOX.clone().scale(w, h, d).translate(x, y, z), hex);
+
+// A roll cage: a base on castors, four posts, rails on three sides.
+// The open side is at minus x.
+export function cageShape(): BufferGeometry {
+  const steel = 0xb3b9c1, list = [bar(1.08, 0.05, 1.08, 0, 0.2, 0, 0x7c838d)];
+  for (const z of [-0.46, 0.46]) list.push(bar(0.9, 0.16, 0.07, 0, 0.09, z, 0x22252a));
+  for (const x of [-0.52, 0.52]) for (const z of [-0.52, 0.52]) list.push(bar(0.04, 1.5, 0.04, x, 0.95, z, steel));
+  for (const y of [0.75, 1.25, 1.69]) {
+    list.push(bar(0.03, 0.03, 1.04, 0.52, y, 0, steel));
+    for (const z of [-0.52, 0.52]) list.push(bar(1.04, 0.03, 0.03, 0, y, z, steel));
+  }
+  return mergeGeometries(list);
+}
+// A tugger: a low body that drives under a cage.
+function tugShape(): BufferGeometry {
+  return mergeGeometries([
+    bar(0.98, 0.13, 0.72, 0, 0.09, 0, 0xb8672a),
+    bar(1.02, 0.05, 0.76, 0, 0.045, 0, 0x1e2024),
+    bar(0.3, 0.02, 0.3, 0, 0.165, 0, 0x2a2d33),
+  ]);
+}
+
+// The four station attributes of one copy.
+function station(s: Station, into: number[][]) {
+  into[0].push(s.x, s.z, s.l1, s.l2);
+  into[1].push(s.zin, s.zout, s.ze, s.zs);
+  into[2].push(s.xs, s.t0, s.m, CHUTES[s.l][s.k].out);
+  into[3].push(s.lead, s.outLen, 0, 0);
+}
+function copiesOf(geo: BufferGeometry, mat: MeshStandardMaterial, kind: keyof typeof MOVE, fill: (st: number[][], role: number[], extra: number[]) => void) {
+  const st: number[][] = [[], [], [], []], role: number[] = [], extra: number[] = [];
+  fill(st, role, extra);
+  st.forEach((a, i) => geo.setAttribute(`aSt${i + 1}`, new InstancedBufferAttribute(new Float32Array(a), 4)));
+  geo.setAttribute('aRole', new InstancedBufferAttribute(new Float32Array(role), 4));
+  if (extra.length) geo.setAttribute('aSlot', new InstancedBufferAttribute(new Float32Array(extra), 3));
+  const mesh = new InstancedMesh(geo, onWay(mat, kind), role.length / 4);
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+export function buildCages(scene: Scene) {
+  const cages = copiesOf(cageShape(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.6 }), 'cage', (st, role) => {
+    for (const s of STATIONS) for (let b = 0; b < 2; b++) { station(s, st); role.push(b, 0, 0, 0); }
+  });
+  const tugs = copiesOf(tugShape(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 }), 'tug', (st, role) => {
+    for (const s of STATIONS) { station(s, st); role.push(0, 0, 0, 0); }
+  });
+  // The stock: each box shows from the moment its parcel lands.
+  const box = BOX.clone().scale(0.48, 0.32, 0.48);
+  const card = new MeshStandardMaterial({ map: taped('#b98d5e'), roughness: 0.84 });
+  const stock = copiesOf(box, card, 'stock', (st, role, slot) => {
+    STATIONS.forEach((s, i) => {
+      for (let b = 0; b < 2; b++) for (let j = 0; j < s.m * s.n; j++) {
+        station(s, st);
+        role.push(b, stockAt(s, j), j, 0);
+        const layer = Math.floor(j / 4), q = j % 4, r = hash(i, j, b + 31);
+        slot.push((q % 2 ? 0.26 : -0.26) + (r - 0.5) * 0.05, 0.39 + layer * 0.33, (q < 2 ? -0.26 : 0.26) + (hash(j, i, 7) - 0.5) * 0.05);
+      }
+    });
+  });
+  // The slot offset is added before the copy moves.
+  const base = stock.material.onBeforeCompile;
+  stock.material.onBeforeCompile = (shader, renderer) => {
+    base.call(stock.material, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('attribute vec4 aRole;', 'attribute vec4 aRole;\nattribute vec3 aSlot;')
+      .replace('transformed.xz += gAt;', 'transformed += aSlot;\ntransformed.xz += gAt;');
+  };
+  scene.add(cages, tugs, stock);
+}

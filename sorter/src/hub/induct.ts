@@ -76,11 +76,13 @@ export function buildInduction(scene: Scene) {
     for (const h of [0.55, 1.05]) rails.push({ x: px + 0.57, y: high + h, z: (z0 + z1) / 2, sx: 0.045, sy: 0.045, sz: long });
     for (let d = 0; d <= long; d += 2) {
       posts.push({ x: px + 0.57, y: high + 0.53, z: z0 + d, sx: 0.045, sy: 1.06, sz: 0.045 });
-      if (d % 6 === 0) for (const e of [-0.5, 0.5]) legs.push({ x: px + e, y: (high - 0.08) / 2, z: z0 + d, sx: 0.09, sy: high - 0.08, sz: 0.09 });
+      // One row of legs, so the lane beside stays clear.
+      if (d % 6 === 0) for (const e of [-0.5]) legs.push({ x: px + e, y: (high - 0.08) / 2, z: z0 + d, sx: 0.09, sy: high - 0.08, sz: 0.09 });
     }
+    // The stair goes down past the far end, clear of the tugger lanes.
     const count = 12, rise = high / count;
-    for (let i = 0; i < count; i++) steps.push({ x: px, y: high - (i + 0.5) * rise, z: z0 - 0.15 - i * 0.27, sx: 1, sy: 0.04, sz: 0.27 });
-    for (const e of [-0.52, 0.52]) rails.push({ x: px + e, y: high / 2 + 0.9, z: z0 - count * 0.135, sx: 0.045, sy: 0.045, sz: Math.hypot(count * 0.27, high), rx: -Math.atan2(high, count * 0.27) });
+    for (let i = 0; i < count; i++) steps.push({ x: px, y: high - (i + 0.5) * rise, z: z1 + 0.15 + i * 0.27, sx: 1, sy: 0.04, sz: 0.27 });
+    for (const e of [-0.52, 0.52]) rails.push({ x: px + e, y: high / 2 + 0.9, z: z1 + count * 0.135, sx: 0.045, sy: 0.045, sz: Math.hypot(count * 0.27, high), rx: Math.atan2(high, count * 0.27) });
   });
 
   copies(scene, BOX, rubber, belts);

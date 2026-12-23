@@ -4,6 +4,7 @@ import { BufferAttribute, Color, CylinderGeometry, InstancedBufferAttribute, Ins
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taped } from '../hall/surfaces.ts';
 import { BOX } from '../hall/parts.ts';
+import { setLong } from './cages.ts';
 import {
   AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAND, LAP, LOOP, LOOPS,
   PERIOD, PITCH, REST, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TURNS, doorZ, hash, parcel,
@@ -13,7 +14,10 @@ import {
 const SIZE = { w: 0.52, h: 0.34 };
 
 export const clock = { uRun: { value: 0 } };
-export function setRun(run: number) { clock.uRun.value = ((run % PERIOD) + PERIOD) % PERIOD; }
+export function setRun(run: number) {
+  clock.uRun.value = ((run % PERIOD) + PERIOD) % PERIOD;
+  setLong(run);
+}
 
 const n = (v: number) => v.toFixed(4);
 const LOOP_GLSL = /* glsl */`
