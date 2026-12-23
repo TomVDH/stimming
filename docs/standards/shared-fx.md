@@ -133,6 +133,10 @@ Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAME
 - Dev's `Copy FX` gives `{"<toy>": {"<module>": {key: value}}}`, ready to paste into `FX_PRESETS`. `Save` downloads it as `<toy>-fx.json`. A row counts when its id is `<module>.<key>` and the module is a `DEV_ROWS` key (`fxJson()`).
 - Every Dev sheet has a total reset (Tom, 2026-12-19: "why does this dev menu not have a total reset option -- this is a new mandate for dev toys"). The shell draws it: `All Dev values`, Reset, then a second press to confirm. It removes the stored values of all the toy's Dev rows and reloads, so each value comes from the toy's defaults and `FX_PRESETS` again. Settings stay. A toy never draws its own, and a Dev row that saves its own value uses the key `stimming.<toy>.<row id>`.
 
+## Intros
+
+An intro always plays in Film, whatever the Look setting is. Tom, 2026-12-23: "intros always in film mode throughout the project". The live view then takes the Look setting. Gas giant dive is the pattern (`setFilm` in `gasgiant/src/dive.ts`).
+
 ## New shared effects
 
 1. Find the reference implementation and identify the visual responsibility.

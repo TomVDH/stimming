@@ -2,7 +2,6 @@
 // Pass 1 draws the outside into its own buffer, only behind the glass.
 // Pass 2 draws the cabin, the frame and the panes; the glass samples pass 1.
 
-import { GLASS_RAIN } from '../../shared/glassrain.js';
 import { VAN } from './van.js';
 
 export const QUAD_VS = `#version 300 es
@@ -2648,8 +2647,11 @@ uniform float uFlrG[10];
 uniform vec3 uMetA, uMetB; uniform vec4 uMet, uMetF;
 // The wing light: lamp point and level; beam axis and the fog level.
 uniform vec4 uBeamL, uBeamA;
-// Breath on the scratch pane: R fog, G the finger's trace; uBreathOn is 0 when clear.
-uniform sampler2D uBreath; uniform float uBreathOn;
+// The shared wet pane over the skin opening: its view with drops, and without.
+// uWetK: how much shows, and the exposure of both.
+uniform sampler2D uWet, uDry; uniform vec2 uWetK;
+// The screen pixel of a fixed point on the beam; its drops and mist hang from it.
+uniform vec2 uBeamO;
 // The shade: 0 open, 1 shut.
 uniform float uShade;
 uniform vec4 uPt[10]; uniform vec3 uPtC[10];
@@ -2895,7 +2897,9 @@ float beamMotes(vec2 px, float amt) {
 // The wing light's beam along cabin ray da: 1 on its axis, 0 outside the cone.
 // s returns the distance from the lamp along the beam, in metres.
 float beamAt(vec3 da, out float s) {
-  vec3 a = uBeamA.xyz, w0 = uEye - uBeamL.xyz;
+  // The wing pass draws from the seat's origin, so the beam does too.
+  // From uEye the beam slides off the wing as the head moves.
+  vec3 a = uBeamA.xyz, w0 = -uBeamL.xyz;
   float b = dot(da, a), dd = dot(da, w0), e = dot(a, w0), den = max(1.0 - b * b, 1e-4);
   // The nearest points of the view ray and the beam axis.
   float tr = (b * e - dd) / den;
@@ -2947,9 +2951,10 @@ vec3 glass(vec3 da, vec2 px) {
       float fall = 60.0 / (bs * bs + 20.0);
       // Cloud, rain or storm fills the beam with streaming drops and crystals.
       float wet = max(max(uStorm, uRain * 0.8), uBeamA.w);
+      vec2 bp = px - uBeamO;
       vec3 BEAM = vec3(1.0, 0.95, 0.86);
       // The haze is brightest where the eye looks down the beam.
-      view += BEAM * bk * fall * (beamMotes(px, 0.1 + 0.5 * wet) * (0.04 + 0.08 * wet) + 0.0015 + 0.06 * wet * bk * beamMist(px));
+      view += BEAM * bk * fall * (beamMotes(bp, 0.1 + 0.5 * wet) * (0.04 + 0.08 * wet) + 0.0015 + 0.06 * wet * bk * beamMist(bp));
     }
   }
   return view;
@@ -3031,9 +3036,6 @@ vec3 ghosts(vec2 px) {
 }
 // Ice crystals grow up from the bottom edge of the outer pane.
 // edge: the distance inside the skin opening, in metres.
-// Rain on the outer pane: the shared glass-rain shader.
-${GLASS_RAIN}
-
 float ice(vec2 pO, float edge) {
   float grow = 0.02 * (0.4 + fbm(pO * 55.0, 3)) * smoothstep(-0.01, -0.12, pO.y);
   if (grow <= 0.001 || edge > grow) return 0.0;
@@ -3212,27 +3214,14 @@ void main() {
       vec3 view = vec3(0.0);
       if (sSk < aaO) {
         // Through the skin opening: the outside, then rain and ice on the outer pane.
-        vec2 rOff = vec2(0.0);
-        float rRim = 0.0, rSpec = 0.0;
-        if (uRain > 0.0) {
-          vec2 m = normalize(vec2(-1.0, -0.12));
-          vec3 L = vec3(-0.3, 0.6, 0.74);
-          // Rain space: the glass lab's shared look shows 0.45 units across the pane.
-          // This pane shows about 0.55 m, so drops scale by 0.45 / 0.55.
-          const float RS = 0.818;
-          vec2 pr = pO * RS;
-          float rCover = 0.0, rClear = 0.0;
-          // At flight speed the airflow strips the larger beads; runs race aft.
-          grBeads(pr, uRain, 0.15 * (1.0 - 0.6 * uStorm), L, rOff, rRim, rSpec, rCover);
-          grRuns(pr, m, uTime * 0.9, uRain, 1.0, L, rOff, rRim, rSpec, rCover, rClear);
-          rOff /= RS;
+        view = glass(da, px) + ghosts(px);
+        // The pane adds only what its drops change; dry glass keeps the sharp view.
+        if (uWetK.x > 0.0) {
+          vec2 gq = pO / SKIN * 0.5 + 0.5, gv = gq - 0.5;
+          // The shared pane darkens its corners; this undoes it.
+          vec3 wetV = texture(uWet, gq).rgb / (1.0 - 0.35 * dot(gv, gv));
+          view = max(view + (wetV - texture(uDry, gq).rgb) * uWetK.x / uWetK.y, 0.0);
         }
-        // The bent ray leaves the pane at pO + rOff: project that point, so the pane's tilt and the head hold.
-        vec3 Pr = vec3(pO + rOff, Z_OUT) - uEye;
-        vec2 rPx = uRes * 0.5 + vec2(dot(Pr, uR), dot(Pr, uU)) / max(dot(Pr, uF), 1e-3) * uFocal;
-        view = glass(da, rPx) + ghosts(px);
-        view *= 1.0 - 0.7 * rRim;
-        view += (outGlow * 3.0 + cabin * 1.2) * rSpec * 0.6;
         float ic = ice(pO, -sSk);
         view = mix(view, view * 1.3 + uGlow * 0.02 + eCol * E * 0.6 + vec3(0.004, 0.0045, 0.005), ic * 0.75);
         // The outer pane's edge glints where it meets the skin.
@@ -3258,18 +3247,6 @@ void main() {
       view = mix(view, view * Tg, smoothstep(aaO, -aaO, sSk));
       // Scratches on the scratch pane ring each bright source.
       view += scratches(pG, px) * Tg;
-      // Breath fogs the scratch pane; a finger's trace stays clear in new fog.
-      if (uBreathOn > 0.5) {
-        vec2 bm = texture(uBreath, pG / vec2(0.34, 0.56) + 0.5).rg;
-        float fb = bm.r * (1.0 - 0.85 * bm.g);
-        if (fb > 0.003) {
-          // Tiny droplets scatter the view into a pale, soft blur.
-          vec3 soft = uEnvOn > 0.5 ? texture(uEnv, px / uRes).rgb : view;
-          float grain = 0.85 + 0.3 * hash12(floor(pG * 3000.0));
-          vec3 haze = (mix(view, soft, 0.8) * 0.85 + cabin * 0.5 + outGlow * 0.4) * grain;
-          view = mix(view, haze, smoothstep(0.0, 0.6, fb) * 0.92);
-        }
-      }
       // The pane mirrors the dim cabin, shifted as the head moves.
       // The shift follows the head's move from its rest pose at (-0.04, 0.06).
       vec2 rq = pG + (uEye.xy - vec2(-0.04, 0.06)) * 0.4;

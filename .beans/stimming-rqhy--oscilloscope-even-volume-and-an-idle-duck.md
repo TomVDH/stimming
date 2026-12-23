@@ -1,0 +1,31 @@
+---
+# stimming-rqhy
+title: 'Oscilloscope: even volume, and an idle duck'
+status: todo
+type: task
+created_at: 2026-12-23T06:45:06Z
+updated_at: 2026-12-23T06:45:06Z
+parent: stimming-hwu3
+blocked_by:
+    - stimming-serc
+---
+
+One step from the first-wave review. Parent: `stimming-hwu3`.
+
+Tom: "have the sound auto-lower to almost mute on 5s of inactivity (unless in hidden synth mode) - slowly fade in after activity"
+
+## Facts
+
+From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before use.
+
+- Also Tom: "let's normalize volume".
+- Tom's answer: 5% after 5 s.
+- Extend the leveller that exists (`LOUD_RMS`, `scope/src/main.ts:1180-1197`). Do not add a second one.
+- Add no new sound.
+
+## Checklist
+
+- [ ] Knot, Pen and songs play at one level
+- [ ] The master goes down to 5% after 5 s with no input, but not in a song
+- [ ] Input fades it back slowly
+- [ ] Tom listens

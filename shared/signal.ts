@@ -154,6 +154,7 @@ const ownIds = (icon: string) => {
 // An option may carry a colour dot; the dot keeps its colour.
 const optHTML = <T>(o: Option<T>) => `${o.dot ? `<i class="sg-dot" style="background: ${o.dot}"></i>` : ''}${o.icon ? (isArt(o.icon) ? ownIds(o.icon).replace('<svg', '<svg class="sg-art"') : o.icon) : ''}<span>${o.label}</span>`;
 const actLabel = (a: ActionSpec) => a.label || (a.verb === 'add' ? `+ ${a.noun ?? 'One'}` : a.verb.charAt(0).toUpperCase() + a.verb.slice(1));
+const plain = (html: string) => html.replace(/<[^>]+>/g, '').trim();
 
 export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnType<typeof import('./signal-core.js').barCore>['core']) {
     const { frame, stage } = core;
@@ -263,7 +264,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     };
     const actionParts = (sheetPart: SheetPart) => (spec.actions || []).map(a => {
         // A chevron shows that the action opens a tray.
-        const b = btn('sg-act', `<span>${resetHTML(actLabel(a))}</span>${a.tray ? CARET : ''}`);
+        const b = btn('sg-act', `${a.icon ?? `<span>${resetHTML(actLabel(a))}</span>`}${a.tray ? CARET : ''}`, a.icon ? plain(actLabel(a)) : '');
         const handle = ui.action(a.verb);
         const traySpec = a.tray;
         if (traySpec?.ribbon) {
@@ -344,7 +345,10 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             const lab = handle?.label;
             if (lab != null && lab !== shown) {
                 shown = lab;
-                b.firstElementChild!.innerHTML = resetHTML(lab);
+                if (a.icon)
+                    b.setAttribute('aria-label', plain(lab));
+                else
+                    b.firstElementChild!.innerHTML = resetHTML(lab);
             }
             const on = a.hold ? null : handle?.pressed;
             if (on == null)

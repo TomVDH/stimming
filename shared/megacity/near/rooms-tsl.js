@@ -241,7 +241,7 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
     const gl = backend.gl;
     if (gl) {
       backend.state.bindTexture(gl.TEXTURE_2D, target);
-      for (const [k, v] of [['UNPACK_FLIP_Y_WEBGL', false], ['UNPACK_PREMULTIPLY_ALPHA_WEBGL', false], ['UNPACK_ALIGNMENT', 4], ['UNPACK_ROW_LENGTH', 0]]) backend.state.pixelStorei(gl[k], v);
+      for (const [k, v] of /** @type {[string, number | boolean][]} */ ([['UNPACK_FLIP_Y_WEBGL', false], ['UNPACK_PREMULTIPLY_ALPHA_WEBGL', false], ['UNPACK_ALIGNMENT', 4], ['UNPACK_ROW_LENGTH', 0]])) backend.state.pixelStorei(gl[k], v);
     }
     // One write for each run; a scatter of many runs goes up as one block.
     let runs = 0;

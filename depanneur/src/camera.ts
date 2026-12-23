@@ -14,7 +14,7 @@ export const CAM = {
   /** The drag's damping time and the closest distance from the door. */
   weight: .32, distance: 3.6,
   /** The highest eye that a pan reaches, in metres. A view above it stays put. */
-  top: 6,
+  top: 10,
 };
 const DOOR = -CUT / 2, TURN = Math.PI / 2;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -101,7 +101,7 @@ export function createRig(still: boolean): Rig {
       const across = slide + side * ASIDE + at.turn * (1 - near) * 1.5;
       const ax = DOOR + (aim[0] - DOOR) * keep + right * across;
       const az = DOOR + (aim[2] - DOOR) * keep - back * across;
-      const ay = clamp(aim[1] + (1.95 - aim[1]) * near + at.lift + up * ASIDE, 0, 11);
+      const ay = clamp(aim[1] + (1.95 - aim[1]) * near + at.lift + up * ASIDE, Math.min(0, aim[1]), 11);
       focus = Math.hypot(ax - ex, ay - ey, az - ez);
       camera.fov = fov;
       const wide = 2 * Math.atan(Math.tan(fov / 2 * DEG) * camera.aspect) / DEG, span = 2 * focus * Math.tan(wide / 2 * DEG);

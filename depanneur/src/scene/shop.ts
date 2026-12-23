@@ -26,6 +26,8 @@ export interface Shop {
   set(on: ShopState): void;
   /** Takes the shop's level from LEVEL. */
   dim(): void;
+  /** The window's neon alone, 0 to 1. */
+  neon(level: number): void;
 }
 
 const TOP = HOUSE.floor2;
@@ -186,6 +188,7 @@ export function createShop(wake: () => void): Shop {
   const full = byTubes.map(l => l.intensity), lit = bySign.map(l => l.intensity);
   // These shine by the tubes' light: their own colours at level 1.
   const tube = M.tube.color.clone(), led = M.fridge.color.clone();
+  let tubeLevel = 1;
   const dim = () => {
     const k = LEVEL.shop.value;
     byTubes.forEach((l, i) => { l.intensity = full[i] * k * TUBES.value; });
@@ -199,11 +202,12 @@ export function createShop(wake: () => void): Shop {
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
     bySign.forEach((l, i) => { l.intensity = open ? lit[i] * k : 0; });
     for (const s of signs) s.emissiveIntensity = open ? 2.1 * k : 0;
-    neon.emissiveIntensity = open ? 4 * k : 0;
+    neon.emissiveIntensity = open ? 4 * k * tubeLevel : 0;
   };
   return {
     group: g, posters, sills,
     dim,
+    neon(level: number) { if (level !== tubeLevel) { tubeLevel = level; neon.emissiveIntensity = open ? 4 * LEVEL.shop.value * level : 0; } },
     set(on) {
       TUBES.value = on.rows.filter(Boolean).length / 3;
       tubes.forEach((row, i) => row.forEach(t => { t.visible = on.rows[i]; }));

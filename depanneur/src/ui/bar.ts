@@ -1,6 +1,6 @@
 // @ts-nocheck: initPage's bar options are plain JS in shared/stim.js.
 // The bar: the shared settings, what the hand does, the Look and the Dev rows.
-import { initPage } from '../../../shared/stim.js';
+import { CAMERA, initPage } from '../../../shared/stim.js';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { filmRows } from '../../../shared/film-dev.js';
 import { FALL, LIGHT } from '../snow/flakes.ts';
@@ -9,8 +9,9 @@ import { AGE, BLADE } from '../snow/grid.ts';
 import { LOOK } from '../snow/look.ts';
 import { THROW } from '../snow/shovel.ts';
 import { SETTLE, WX } from '../snow/weather.ts';
+import { SPELL } from '../snow/spells.ts';
 import { RUSHV } from '../fog.ts';
-import { SKYV } from '../sky.ts';
+import { CITY, SKYV } from '../sky.ts';
 import { ROOMV } from '../scene/rooms.ts';
 import { SMOKEV } from '../scene/chimney.ts';
 import { GIV, LEVEL, SSR } from '../light.ts';
@@ -61,13 +62,12 @@ function posterRows(change: (set?: Print[]) => void) {
 
 const KEYS = [
   ['click', 'Scoop'],
-  ['drag', 'Shovel'],
-  ['release', 'Throw'],
+  ['drag', 'Shovel, flick to throw'],
   ['right-drag', 'Pan'],
   ['scroll', 'Zoom'],
   ['arrows', 'Shovel'],
   ['V', 'Next view'],
-  ['home', 'Reset view'],
+  ['home', 'First view'],
 ];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
 const FILM = { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend, a touch of blur and a film finish.', value: 'film', persist: true,
@@ -83,6 +83,8 @@ const glint = (key, label, max, step, hint) => ({
 const level = (key, label, max, step, hint) => ({ type: 'slider', id: `light.${key}`, group: 'Light', label, hint, min: 0, max, step, value: LEVEL[key].value, persist: true, onInput: v => { LEVEL[key].value = v; H.light(); } });
 
 const cam = (key, label, min, max, step, hint) => ({ type: 'slider', id: `cam.${key}`, group: 'Camera', label, hint, min, max, step, value: CAM[key], persist: true, onInput: v => { CAM[key] = v; H.wake(); } });
+
+const city = (key, label, min, max, step, hint) => ({ type: 'slider', id: `city.${key}`, group: 'Skyline', label, hint, min, max, step, value: CITY[key], persist: true, onInput: v => { CITY[key] = v; H.wake(); } });
 
 // The toy's own rows, then one group per shared module.
 // The storm and the fog drive the sky's cover and haze: those two have no row.
@@ -102,6 +104,13 @@ const DEV = [
   cam('weight', 'Pan damping (s)', .08, .8, .01, 'How long the camera takes to follow a drag.'),
   cam('top', 'Top height (m)', 3, 14, .1, 'The highest eye that a drag reaches. A view above it stays at its own height.'),
   cam('distance', 'Closest distance (m)', 3, 6, .1, 'The closest the camera can move to the doorway.'),
+  city('reach', 'Air in front (m)', 0, 100, .5, 'How much weather hides the skyline. Low is clear.'),
+  city('lamps', 'Lamps', 0, 3, .01, 'The offices, the cross and the road up the mountain.'),
+  city('turn', 'Turn (degrees)', -40, 40, .5, 'Moves the skyline along the horizon.'),
+  city('high', 'Height', .4, 2, .01, 'Stretches the skyline upward.'),
+  city('glow', 'Street glow', 0, 4, .01, 'Light that hangs over the houses before downtown.'),
+  city('drift', 'Glow drift', 0, 6, .05, 'How fast the mist moves through that light.'),
+  row('calm', 'Between storms', 1, .01, SPELL.calm, 'The share of the storm that stays between two storms. One keeps the storm on.', v => { SPELL.calm = v; }),
   row('settle', 'Settles (m/h)', 12, 0.1, SETTLE.rate, 'New snow on cleared ground, in a full storm.', v => { SETTLE.rate = v; }),
   row('holds', 'Blade holds (m³)', 0.12, 0.001, BLADE.holds, 'A full blade spills to its sides.', v => { BLADE.holds = Math.max(0.005, v); }),
   row('bite', 'Scoop depth (m)', 0.4, 0.005, BLADE.bite, 'Snow that one scoop takes off.', v => { BLADE.bite = Math.max(0.01, v); }),
@@ -131,12 +140,13 @@ const DEV = [
   ...moduleRows('rushbody', RUSHV, wake),
 ];
 
-export function createBar() {
+/** more: Dev rows that the caller owns. */
+export function createBar(more: object[] = []) {
   const posters = posterRows(set => {
     set?.forEach((id, i) => ui.setting(slotKey(i)).set(id));
     H.posters(readPosters(ui));
   });
-  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...more, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'ssr', SSR);
   readRows(ui, 'smoke', SMOKEV);
@@ -148,8 +158,10 @@ export function createBar() {
   readRows(ui, 'rushbody', RUSHV);
   for (const key in LEVEL) LEVEL[key].value = Number(ui.setting(`light.${key}`)?.value ?? LEVEL[key].value);
   for (const key in CAM) CAM[key] = Number(ui.setting(`cam.${key}`)?.value ?? CAM[key]);
+  for (const key in CITY) CITY[key] = Number(ui.setting(`city.${key}`)?.value ?? CITY[key]);
   for (const key in GLINT) GLINT[key] = Number(ui.setting(`glint.${key}`)?.value ?? GLINT[key]);
   for (const key in LOOK) LOOK[key].value = Number(ui.setting(`snow.${key}`)?.value ?? LOOK[key].value);
+  SPELL.calm = Number(ui.setting('snow.calm')?.value ?? SPELL.calm);
   SETTLE.rate = Number(ui.setting('snow.settle')?.value ?? SETTLE.rate);
   LIGHT.gain = Number(ui.setting('snow.light')?.value ?? LIGHT.gain);
   BLADE.holds = Number(ui.setting('snow.holds')?.value ?? BLADE.holds);

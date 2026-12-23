@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateControls } from '../accesslab/control-schema.js';
+import { saveAnnex } from './annex-save.mjs';
 import { MOVES, validateAccess, validateAnnex, validateMeta } from '../accesslab/inventory-model.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +58,8 @@ if (!toys.length) console.log('No TypeScript toys found.');
 
 const saveInventory = async (req, res, id) => {
   if (!/^[a-z0-9-]+$/.test(id)) { res.writeHead(400).end('Invalid toy id'); return; }
+  // One character can span two chunks.
+  req.setEncoding('utf8');
   let text = '';
   for await (const chunk of req) {
     text += chunk;
@@ -84,6 +87,23 @@ const saveInventory = async (req, res, id) => {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ file: `docs/inventory/${id}.json`, master: 'docs/inventory.json' }));
   } catch (error) {
     res.writeHead(400, { 'content-type': 'text/plain' }).end(String(error?.message || error));
+  }
+};
+
+// Writes <id>/annex.json only; the review record stays as it is.
+const putAnnex = async (req, res, id) => {
+  // One character can span two chunks.
+  req.setEncoding('utf8');
+  let text = '';
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 2_000_000) { res.writeHead(413).end('Annex is too large'); return; }
+  }
+  try {
+    const out = saveAnnex(root, id, JSON.parse(text));
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out));
+  } catch (error) {
+    res.writeHead(error?.status || 400, { 'content-type': 'text/plain' }).end(String(error?.message || error));
   }
 };
 
@@ -158,6 +178,8 @@ if (!dev) {
   const server = createServer((req, res) => {
     const save = req.method === 'PUT' && req.url?.match(/^\/__inventory\/([a-z0-9-]+)$/);
     if (save) { saveInventory(req, res, save[1]); return; }
+    const annex = req.method === 'PUT' && req.url?.match(/^\/__annex\/([a-z0-9-]+)$/);
+    if (annex) { putAnnex(req, res, annex[1]); return; }
     const { 'if-none-match': _inm, 'if-modified-since': _ims, ...reqHeaders } = req.headers;
     const proxy = request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: reqHeaders }, response => {
       res.writeHead(response.statusCode || 502, { ...response.headers, 'cache-control': 'no-store' });
