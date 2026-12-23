@@ -1,12 +1,13 @@
 // Rose window: sun through a Gothic rose, coloured light on stone and dust.
 // Scrub the sun across the day; the shafts swing and the patches crawl.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, CAMERA } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
 import { dayAt, localHour } from '../shared/daytime.js';
 import { makeRenderer } from './render.js';
 import { makeSound } from './sound.js';
+import { VIEWS, REST, viewOf, makeCam } from './views.js';
 mark('libs');
 
 const ID = 'rosewindow';
@@ -80,12 +81,29 @@ let qaOver = {};
 
 /* ---------- bar ---------- */
 const fmt = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+// The Dev offsets of the camera; a new view sets them back.
+let off = { ...REST };
+const camRow = (key, label, min, max, step) => ({
+  type: 'slider', id: `cam-${key}`, group: 'Camera', label, min, max, step, value: REST[key],
+  onInput: v => { off[key] = v; resize(true); poke(); },
+});
+const restCam = () => { off = { ...REST }; for (const k of Object.keys(REST)) ui.setting(`cam-${k}`)?.set(REST[k]); };
 const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'day', key: 'Space', onPress: () => toggleRun() },
     { verb: 'now', key: 'N', onPress: () => toNow() },
+    { verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => nextView() },
   ],
   slider: { label: 'Sun', min: H_MIN, max: H_MAX, step: 0.01, value: sim.hour, onInput: v => aim(v, 'slider') },
+  settings: [{
+    type: 'choice', id: 'view', label: 'View', value: VIEWS[0].id, persist: true,
+    options: VIEWS.map(v => ({ value: v.id, label: v.label })), onPick: id => showView(id),
+  }],
+  dev: [
+    camRow('x', 'Side (m)', -6, 6, 0.05), camRow('y', 'Height (m)', -8, 8, 0.05), camRow('z', 'Depth (m)', -20, 7, 0.1),
+    camRow('pitch', 'Pitch', -30, 30, 0.5), camRow('yaw', 'Yaw', -60, 60, 0.5), camRow('width', 'Width', 0.5, 1.8, 0.01),
+    { type: 'button', id: 'cam-reset', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => { restCam(); resize(true); poke(); } },
+  ],
   quality: true,
   keys: [['drag', 'move the sun'], ['click', 'stir the dust'], ['arrows', 'quarter hour']],
   help: [
@@ -94,10 +112,11 @@ const ui = initPage({ id: ID, bar: {
     ['Space', 'Press Space to run the day on to dusk'],
     ['arrows', 'Press the arrows to move the sun a quarter hour'],
     ['N', 'Go to the time now'],
+    ['V', 'Go to the next view'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });
-const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N']), sleepMs: 4000 });
+const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N', 'v', 'V']), sleepMs: 4000 });
 const snd = makeSound(kit);
 
 /* ---------- GL ---------- */
@@ -107,23 +126,31 @@ stage.prepend(canvas);
 // Rungs: the pixel ratio, then fewer haze steps, then fewer motes and a smaller bloom.
 const D = detail({ maxDpr: 2, budget: 2.2e6, steps: 3, settle: 2, onChange: () => resize(true) });
 
-// The eye: in the west gallery, 9.5 m up, a little left of the axis.
-// From there the floor patches open out, and the rose stands level.
-// A tall stage steps back onto the axis and widens the view.
-function makeCam(aspect) {
-  const tall = clamp((1.25 - aspect) / 0.8, 0, 1);
-  const pos = [-1.0 * (1 - tall), 9 - 0.5 * tall, 36 - 6 * tall];
-  const at = [0.5 * (1 - tall), 5.0 + 1.2 * tall, 0];
-  const F = norm(at.map((v, i) => v - pos[i]));
-  const Rt = norm(cross(F, [0, 1, 0]));
-  const U = cross(Rt, F);
-  const tanY0 = 0.4;
-  const tanX = Math.max(tanY0 * aspect, 0.3);
-  return { pos, F, R: Rt, U, tanX, tanY: tanX / aspect };
-}
 function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l); }
-function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 
+let view = viewOf(ui.setting('view')?.value), cutT = 0;
+// The stone marches again for a new view, so the picture dips to dark round the cut.
+function showView(id) {
+  const next = viewOf(id);
+  clearTimeout(cutT);
+  const cut = () => {
+    view = next;
+    restCam();
+    // A puff belongs to the old eye's ray.
+    sim.stir = [0, 0, -1, 99];
+    resize(true);
+    canvas.classList.remove('cut');
+    poke();
+  };
+  if (calm || !started) { cut(); return; }
+  canvas.classList.add('cut');
+  cutT = setTimeout(cut, 260);
+  poke();
+}
+const nextView = () => {
+  const row = ui.setting('view'), at = VIEWS.indexOf(viewOf(row.value));
+  row.set(VIEWS[(at + 1) % VIEWS.length].id, true);
+};
 let sizeKey = '';
 function resize(force = false) {
   if (!gl || !R) return;
@@ -133,7 +160,7 @@ function resize(force = false) {
   const key = [cssW, cssH, dpr].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;
-  cam = makeCam(cssW / cssH);
+  cam = makeCam(view, cssW / cssH, off);
   R.resize(Math.round(cssW * dpr), Math.round(cssH * dpr), cam);
   sim.litHour = -1;
   draw();

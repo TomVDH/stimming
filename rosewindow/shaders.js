@@ -1,6 +1,6 @@
 // Rose window shaders: raw WebGL2, GLSL ES 3.00.
 // Metres; y is up. The end wall's inner face is z = 0; the nave is z > 0.
-// The camera never moves: the stone marches once per size into a G-buffer.
+// The camera holds still in each view: the stone marches once per view and size into a G-buffer.
 
 import { OUTPUT } from '../shared/output.js';
 export const HEAD = `#version 300 es

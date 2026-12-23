@@ -1,5 +1,5 @@
 // Rose window renderer: raw WebGL2, seven small programs, then bloom.
-// Once: the glass bake. Per size: the G-buffer. Per sun move: the light map.
+// Once: the glass bake. Per view and size: the G-buffer. Per sun move: the light map.
 // Each frame: haze at half size, shade, motes, bloom, grade.
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';

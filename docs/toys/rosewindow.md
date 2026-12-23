@@ -16,8 +16,10 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 | Sun slider | The hour, 5:54 to 19:36 |
 | Day (Space) | The sun runs on to dusk at 0.45 hours a second; again stops it. Past dusk it starts at dawn |
 | Now (N) | Back to the real local time |
+| View (V, the camera icon) | The next view: Gallery, Nave floor, Side aisle. Settings has the same three as a row |
 
 - Untouched, the toy rests on the real local time while the sun is up (6:36 to 18:12). At night it opens at 15:30.
+- The view stays for the next visit. The gallery is the first view.
 - A touch keeps the hour where you leave it. Now returns to the clock.
 
 ## How it is built
@@ -25,13 +27,20 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 | File | What |
 |---|---|
 | `index.html` | The page shell |
-| `main.js` | The hour, the light at each hour, the camera, pointer and keys, Bar v3 spec, frame loop |
+| `main.js` | The hour, the light at each hour, the view change, pointer and keys, Bar v3 spec, frame loop |
+| `views.js` | The three views, and the camera that each gives at a stage's shape |
 | `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, haze, shade, motes, bloom, grade |
 | `shaders.js` | The nave's distance field and the seven programs |
 | `sound.js` | Web Audio: the room, the rim tone, pings, the bell, the dust |
 
-- 3D, raw WebGL2. The eye stands in the west gallery, 9 m up, a little left of the axis, 36 m from the rose.
-- The camera never moves. The stone is ray-marched once per size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
+- 3D, raw WebGL2. Three views (Tom's ask, bean `stimming-qnvc`):
+  - Gallery: the west gallery, 9 m up, a little left of the axis, 36 m from the rose.
+  - Nave floor: eye height, 25 m from the rose.
+  - Side aisle: eye height by a pier in the left aisle, 12 m from the end wall. The pier cuts the edge of the rose.
+- A tall stage gets its own eye and aim in each view.
+- A view change is a cut: the picture dips to dark for a quarter second. Reduced motion cuts at once.
+- Dev (`?dev`) has the camera rows Side, Height, Depth, Pitch, Yaw and Width. They are offsets from the view; a new view sets them to zero.
+- The camera holds still in each view. The stone is ray-marched once per view and size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
 - The glass bakes once into a 1024 map with mips: a quatrefoil centre, 12 inner lancets, 24 outer lancets, roundels, iron bars, a Voronoi net of leads with painted matting and figure strokes.
 - The light map (512, mips) runs when the sun moves. Each texel is a point on the glass: the glass colour, times the outer reveal's clip and the 25 cm tracery's slanted shadow, and the depth along the sun's ray to the first stone.
 - Any point in the nave finds its light by one projection onto the glass: the colour at a mip that grows with the distance (the sun's disc and the glass's waves blur the patch), and a depth test for the piers' shadows.
