@@ -1,15 +1,16 @@
-// Gas giant dive: the briefing at Orbit. Five full-frame shots through a long lens, 30 s: the far planet, two telescope pictures, the sun, the great storm.
+// Gas giant dive: the briefing at Orbit. Five full-frame shots through a long lens, 35.5 s: the far planet, two telescope pictures, the sun, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
+import { WORDS } from './words.js';
 
 /** What the light pass needs for one frame. */
 export interface BriefLook {
   haze: number; grey: number; pool: number; rim: [number, number];
   // The flare's place in half frames, and the share of the sun that shows. Below 0: no sun in the shot.
   sun: [number, number, number];
-  // The line of text: its light, and its focus.
-  words: [number, number];
+  // The text: its light, its focus, and its place in WORDS.
+  words: [number, number, number];
 }
 interface Eye {
   // Degrees behind the planet: 90 sees half of it lit, 180 none of it.
@@ -37,8 +38,8 @@ interface Cut {
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
   // The planet, far off and small.
-  { on: 'planet', secs: 6, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0,
-    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.76 }, to: { zoom: 0.84 } },
+  { on: 'planet', secs: 11, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0,
+    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.74 }, to: { zoom: 0.88 } },
   // The planet through a telescope and a filter, nearer at each cut.
   { on: 'planet', secs: 4.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
@@ -62,6 +63,15 @@ const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - 
 // p·a + q·b.
 const sum = (a: number[], p: number, b: number[], q: number) => a.map((v, i) => v * p + b[i] * q);
 const RAD = Math.PI / 180;
+
+// Each string comes into focus, stays, and goes before the next one or the cut. The dip takes the last one.
+function said(i: number, at: number, still: boolean): BriefLook['words'] {
+  let n = WORDS.findIndex(w => w.cut === i);
+  while (WORDS[n + 1]?.cut === i && at >= WORDS[n + 1].from) n++;
+  if (still) return [1, 1, n];
+  const next = WORDS[n + 1], s = at - WORDS[n].from, end = (next?.cut === i ? next.from : CUTS[i].secs) - WORDS[n].from;
+  return [ramp(0.7, 2, s) * (next ? 1 - ramp(end - 0.8, end - 0.1, s) : 1), ramp(0.7, 2.4, s), n];
+}
 
 function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number) {
   const across = unit(cross([0, 1, 0], sun)), top = cross(sun, across);
@@ -108,9 +118,7 @@ export function makeBrief(still: () => boolean) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    // The line comes into focus, stays, and goes before the cut. The dip takes the last one.
-    const words: BriefLook['words'] = hold ? [1, 1] : [ramp(0.7, 2, at) * (i === CUTS.length - 1 ? 1 : 1 - ramp(c.secs - 0.8, c.secs - 0.1, at)), ramp(0.7, 2.4, at)];
-    const look: BriefLook = { words, haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
+    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * c.spin : 0, gain: c.gain, scope: c.scope, cut: i };
   }
   const brief = {

@@ -66,7 +66,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
   material.fragmentNode = vec4((lettered as any)(mix(graded.mul(U.exp), crest(), U.crest).add(veil).add(flare)).div(U.exp), 1);
   const quad = new G.QuadMesh(material);
   return {
-    draw(from: Texture, out: RenderTarget, { look, eye, sun, cut }: BriefShot, exposure: number, flare: number[]) {
+    draw(from: Texture, out: RenderTarget, { look, eye, sun }: BriefShot, exposure: number, flare: number[]) {
       source.value = from;
       U.exp.value = exposure;
       U.asp.value = out.width / out.height;
@@ -83,8 +83,8 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.ray.value.fromArray(sun);
       // A thin sliver still flares.
       const [veil, streak, ghost, spike] = flare.map(k => k * Math.sqrt(Math.max(0, look.sun[2])));
-      page.value = words.map(cut);
-      U.strip.value.set(...words.place(cut, U.asp.value));
+      page.value = words.map(look.words[2]);
+      U.strip.value.set(...words.place(look.words[2], U.asp.value));
       U.ink.value.set(look.words[0] * flare[4], look.words[1]);
       U.deck.value = look.pool;
       U.flare.value.set(veil, streak, ghost, spike);

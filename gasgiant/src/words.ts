@@ -2,6 +2,8 @@
 import type { CanvasTexture } from 'three/webgpu';
 
 export interface Words {
+  // The shot in CUTS, and the second in it when the string starts.
+  cut: number; from: number;
   lines: string[];
   // A CSS weight and family, both from shared/fonts.
   face: string;
@@ -11,13 +13,14 @@ export interface Words {
   at: [number, number]; slim: [number, number];
 }
 const SANS = '"B612"', SLAB = '"Iosevka Term Slab"';
-/** One entry for each shot in CUTS. */
+/** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
-  { lines: ['Far longer than we can remember,', 'we sought to understand'], face: `400 ${SANS}`, size: 0.029, track: 0.02, at: [0.1, 0.23], slim: [-0.8, -0.2] },
-  { lines: ['where we came from'], face: `400 ${SLAB}`, size: 0.046, track: 0.04, at: [0.1, 0.23], slim: [-0.8, -0.36] },
-  { lines: ['An azure world,', 'said to carry answers', 'in its violet underbelly'], face: `500 ${SLAB}`, size: 0.046, track: 0.02, at: [0.16, 0.3], slim: [-0.8, -0.38] },
-  { lines: ['You were raised for this.', 'The door closes from outside.'], face: `700 ${SANS}`, size: 0.044, track: 0, at: [0.02, -0.26], slim: [-0.8, -0.2] },
-  { lines: ['DIRECTIVE:', 'EXPEND SCRYERS'], face: `800 ${SLAB}`, size: 0.062, track: 0.14, at: [0.14, -0.3], slim: [-0.8, -0.24] },
+  { cut: 0, from: 0.2, lines: ['Far longer than we can remember,'], face: `400 ${SANS}`, size: 0.031, track: 0.02, at: [0.1, 0.23], slim: [-0.8, -0.2] },
+  { cut: 0, from: 5.4, lines: ['we sought to understand'], face: `400 ${SANS}`, size: 0.031, track: 0.02, at: [0.1, 0.23], slim: [-0.8, -0.2] },
+  { cut: 1, from: 0, lines: ['where we came from'], face: `400 ${SLAB}`, size: 0.046, track: 0.04, at: [0.1, 0.23], slim: [-0.8, -0.36] },
+  { cut: 2, from: 0, lines: ['An azure world,', 'said to carry answers', 'in its violet underbelly'], face: `500 ${SLAB}`, size: 0.046, track: 0.02, at: [0.16, 0.3], slim: [-0.8, -0.38] },
+  { cut: 3, from: 0, lines: ['Three went before you.', 'We are still listening.'], face: `400 ${SANS}`, size: 0.04, track: 0.02, at: [0.02, -0.26], slim: [-0.8, -0.2] },
+  { cut: 4, from: 0, lines: ['You were not asked.'], face: `700 ${SLAB}`, size: 0.056, track: 0.02, at: [0.14, -0.3], slim: [-0.8, -0.24] },
 ];
 const W = 1536, H = 384, PAD = 48, LEAD = 1.5;
 /** The strips in the frame, 0 to 1: left, bottom, width, height. */
@@ -52,7 +55,7 @@ export function makeWords(G: typeof import('three/webgpu')) {
     return strip;
   });
   return {
-    /** The strip for a shot. */
+    /** A string's strip. */
     map: (i: number) => strips[i].map,
     place(i: number, asp: number): Place {
       const w = WORDS[i], s = strips[i], slim = asp < 1, [x, y] = slim ? w.slim : w.at;

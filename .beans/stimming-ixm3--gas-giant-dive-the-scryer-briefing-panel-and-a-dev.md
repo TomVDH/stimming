@@ -28,12 +28,12 @@ Live on WebGPU at -20 km (A/B stills, 96 x 64 mean difference, noise 2.3):
 
 ## Briefing, current form (2026-12-22)
 
-Five full-frame long-lens shots, 30 s: the far planet, two telescope pictures of it through the shared Probe camera, the sun with the shared Flare, the great storm. Film mode applies to all five. All the marks share one place in the frame. Star Chart's dip to black then brings up the live view. `CUTS` in gasgiant/src/brief.ts holds the framing and timing. The slide show with filters and marks is in f5bc111e0.
+Five full-frame long-lens shots, 35.5 s: the far planet, two telescope pictures of it through the shared Probe camera, the sun with the shared Flare, the great storm. Film mode applies to all five. All the marks share one place in the frame. Star Chart's dip to black then brings up the live view. `CUTS` in gasgiant/src/brief.ts holds the framing and timing. The slide show with filters and marks is in f5bc111e0.
 - [x] Swap the sun and the storm; add a far shot.
 - [x] A couple of telescope pictures of the planet: filtered, a bit vague.
 - [x] The sun shot: black space, a thin layered rim, a softer sun and flare.
 - [x] The first shot stands under the title, so the live view does not show first.
-- [x] Five lines shaded into the shots, as flavour. Text and type: `WORDS` in gasgiant/src/words.ts.
+- [x] Lines shaded into the shots, as flavour; two in the first shot. Tom, 2026-12-23: "you were raised for this" and "directive expend scryers" do not hit; both are rewritten. Text and type: `WORDS` in gasgiant/src/words.ts.
 - [ ] Tom judges it live.
 
 Tom's story lines, the source of the text: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
