@@ -2,7 +2,7 @@
 // Three.js WebGPU frame graph. The WebGL2 fallback shares the shader sources.
 import type { RenderTarget, Texture } from 'three/webgpu';
 import type { FilmCamera } from '../../shared/film-gl.js';
-import { forceGL, visibleDeadline } from '../../shared/backend.js';
+import { visibleDeadline } from '../../shared/backend.js';
 import { CARD_H, CARD_W, CARD_NF, CARD_NV, CARD_OD, WALL_W, WALL_H, WALL_N } from '../twisters.js';
 import { lightTable, LUT_N } from './world.js';
 import { BELT_WIDTH } from './orbit.js';
@@ -23,7 +23,7 @@ export interface Shader {
 }
 export interface Strip { face: number; y: number; height: number; weight: number; clear: boolean; values: Values }
 export interface Frame {
-  zone: Zone; updateMap: boolean; moving: boolean; levels: number; baked: boolean;
+  zone: Zone; updateMap: boolean; moving: boolean; levels: number; baked: boolean; globeOnly: boolean;
   march: Values; portView?: Values; aftView?: Values; history: Values; cabin: Values; final: Values;
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
@@ -36,8 +36,10 @@ async function load(name: string): Promise<Shader> {
 }
 
 export async function startGPU(canvas: HTMLCanvasElement, skip: boolean) {
-  const forced = new URLSearchParams(location.search).has('gpu');
-  if (skip || forceGL(location.search, navigator.userAgent) || (!navigator.gpu && !forced)) return null;
+  const flags = new URLSearchParams(location.search);
+  const forced = flags.has('gpu');
+  // Try WebGPU on every browser. Keep explicit GL checks and recovery.
+  if (skip || (!forced && (flags.has('gl') || !navigator.gpu))) return null;
   const timer = visibleDeadline(8000, cb => requestAnimationFrame(cb));
   let host: Three | undefined;
   let cancelled = false;
@@ -161,23 +163,23 @@ class DiveGPU {
   render(f: Frame, n: number, camera?: FilmCamera) {
     const { draw, target } = this.host;
     const t = this.targets, m = f.march;
-    const comp = (to: RenderTarget, view: Values, clouds: RenderTarget) =>
-      draw('comp', to, view, { ...this.images, uClouds: clouds.texture });
+    const march = f.moving ? t.marchS : t.march;
+    const comp = (to: RenderTarget, view: Values, clouds: RenderTarget, depth = march) =>
+      draw('comp', to, view, { ...this.images, uClouds: clouds.texture, uCover: depth.textures[1] });
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
-    if (m.uGlobe === 1) {
+    if (f.globeOnly) {
       comp(t.scene, m, t.prev);
       this.host.finish(f.final, t.scene.texture, camera);
       return;
     }
     if (f.strips.length && !this.cubes.length) this.cubes = [target(n, n, 'cube'), target(n, n, 'cube')];
-    const march = f.moving ? t.marchS : t.march;
     const near = this.far(false);
     draw(f.zone, march, m, f.baked ? this.far(true) : near);
     for (const view of [f.portView, f.aftView]) {
       if (!view) continue;
       const aft = view === f.aftView;
       draw(f.zone, t.portMarch, view, near);
-      comp(t.portView, view, t.portMarch);
+      comp(t.portView, view, t.portMarch, t.portMarch);
       draw('light', aft ? t.aftLight : t.portLight, { uAft: aft ? 1 : 0 }, { uPortView: t.portView.texture });
     }
     for (const s of f.strips) draw(f.zone, this.cubes[1], { ...m, ...s.values }, near, s.face, s);

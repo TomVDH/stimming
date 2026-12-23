@@ -1,4 +1,4 @@
-// Gas giant dive: the planet, its decks, its rings and the light that fails with depth.
+// Gas giant dive: the planet, decks, rings and light.
 // Units are km, seconds and bar. Altitude counts from the 1 bar level.
 // The local frame: y up, x east, -z north. The planet's centre lies at (0, -R, 0).
 
@@ -40,24 +40,252 @@ export function gasKelvin(h: number) {
   return 110 + 65 * t * t * (3 - 2 * t);
 }
 
-export const ALARM_SECONDS = 2.9;
-export function meterState(h: number, speed: number, previous: number, seekingCrush: boolean) {
-  if (bar(h) < 500) return 0;
-  if (gasKelvin(h) < 1080) return 1;
-  const remaining = h - ALT_DEEP;
-  // The Depth slider brakes near its stop. A held dive keeps its selected speed.
-  // The final glide runs at 10 km/s and takes another 0.5 s to brake.
-  const travel = seekingCrush ? 20 : 2.5 * speed;
-  if (remaining > 54) return 2;
-  if (previous < 3 && remaining > travel + ALARM_SECONDS * (seekingCrush ? 10 : speed)) return 2;
-  // A release must not bring the screen back after a short.
-  const loss = Math.min(1, Math.max(0, 1 - (remaining - travel) / (0.65 * (seekingCrush ? 10 : speed))));
-  return Math.max(3 + loss, previous);
+export const ALARM_SECONDS = 4.45, GLITCH_SECONDS = 0.85;
+export const DISPLAY_SHORT = ALARM_SECONDS + 2 + GLITCH_SECONDS;
+export function meterState(h: number, elapsed: number, previous: number) {
+  if (bar(h) < 145) return 0;
+  if (gasKelvin(h) < 745) return 1;
+  if (h > -409) return 2;
+  // A jump past the throat arrives at a dead panel. A live fault runs on time.
+  if (previous >= 4 || (previous < 3 && h <= -450)) return 4;
+  return 3 + Math.min(1, Math.max(0, 1 + (elapsed - DISPLAY_SHORT)/GLITCH_SECONDS));
 }
 
 // The layers, top down, km over the 1 bar level.
 export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
 export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
+export const PIT_TOP = -262, PIT_BASE = -470;
+// Foot positions in the cyclone's frame, with the upper void's shape index.
+export const PIT_FUNNELS: Vec3[] = [
+  [-686, -125, 0], [538, -363, 1],
+  [-554, -820, 2], [-1510, -1230, 1], [680, -1550, 2],
+  [-342, -2230, 1], [-1870, -2680, 0], [252, -3220, 2], [1730, -2110, 1],
+];
+const PIT_PULL = -306;
+function ramp(h: number, start: number, end: number) {
+  const x = Math.max(0, Math.min(1, (start - h) / (start - end)));
+  return x * x * (3 - 2 * x);
+}
+const wallRide = (h: number) => ramp(h, -323, -351) * ramp(h, -431, -401);
+// Slush leaves fewer drops than the water deck.
+export function paneRain(h: number) {
+  const brown = 0.52 * ramp(h, BROWN_TOP, BROWN_TOP - 4) * ramp(h, WATER_TOP, BROWN_BASE);
+  const water = ramp(h, BROWN_BASE, WATER_TOP - 3) * ramp(h, WATER_BASE, WATER_BASE + 9);
+  return brown + water;
+}
+// The liner heats more slowly than the exposed glass.
+export function furnaceLoad(paneK: number, linerK: number, pressure: number) {
+  const glass = ramp(paneK, 925, 1145);
+  const seal = ramp(linerK, 890, 1105);
+  // Flex starts in Last. The final three joints give way in steps.
+  const pinch = 0.26 * ramp(pressure, 394, 739) + 0.07 * ramp(pressure, 545, 561)
+    + 0.1 * ramp(pressure, 663, 666) + (pressure >= 770 ? 0.22 : 0)
+    + (pressure >= 870 ? 0.24 : 0) + (pressure >= 917 ? 0.11 : 0);
+  return { glass, seal, pinch };
+}
+// The top rail folds first. All four walls meet before the cut to orbit.
+export function crushView(phase: number) {
+  return {
+    fold: 0.32*ramp(phase, 0.003, 0.018) + 0.68*ramp(phase, 0.021, 0.047),
+    black: ramp(phase, 0.032, 0.049) * ramp(phase, 1, 0.49),
+    silent: phase >= 0.049,
+    orbit: phase >= 0.32,
+  };
+}
+// Depth fixes the track, including on a reverse glide or reload.
+export function cycloneTrack(h: number, soft = false) {
+  const approach = ramp(h, PIT_TOP, -332);
+  const pull = ramp(h, PIT_PULL, -365);
+  const radius = 670 - 180 * approach - 230 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
+  // A crosswind carries the hull sideways before the bow turns.
+  const heading = 0.03 - 0.67 * pull - 1.32 * ramp(h, -334, PIT_BASE);
+  const slip = ramp(h, -268, -320) * ramp(h, -378, -320);
+  const bearing = soft ? heading : heading - 0.048 * slip;
+  const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
+  const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
+  return { centre, bearing, heading, drift };
+}
+// Each front crosses the incoming spiral at a slope. The march and hull
+// use the same plane in storm space. The noise only frays its edges.
+export const PIT_BANDS = [
+  [-282, 13, 0.37, -0.36], [-307, 19, -0.24, 0.53], [-334, 23, 0.28, 0.84],
+].map(([alt, width, slope, down]) => {
+  const { centre } = cycloneTrack(alt);
+  const intercept = Math.hypot(...centre) - slope*centre[0];
+  return { alt, width, slope, down, intercept };
+});
+export function cycloneFlow(h: number, soft = false) {
+  let mist = 0, sink = 0;
+  if (h < PIT_TOP && h > -356) {
+    const { centre } = cycloneTrack(h, soft);
+    const r = Math.hypot(...centre);
+    for (const b of PIT_BANDS) {
+      const x = (b.intercept - r + b.slope*centre[0] + 0.72*(b.alt-h)) / b.width;
+      if (Math.abs(x) >= 1) continue;
+      mist = ramp(Math.abs(x), 1, 0);
+      sink = b.down * mist;
+    }
+  }
+  return { mist, sink };
+}
+// Char stays on the cold pane until the first dense cloud scours it away.
+export function entryChar(previous: number, h: number, heat: number, dt: number) {
+  if (h >= ALT_TOP || h <= 0) return 0;
+  return Math.min(1, previous + heat*dt*0.19, ramp(h, 0, 23));
+}
+
+// Kilometres in the storm frame. The cyclone axis is the horizontal origin.
+export const LOSSES = [98, -43, -351];
+export const ARRIVALS = [260, 247, 229];
+export const SHEDDING = [-345, -348];
+export const WAKE_SECTIONS = 6, WAKE_GROUPS = 6;
+export const WAKE_STEPS = WAKE_GROUPS*WAKE_SECTIONS;
+export function stormPosition(h: number, soft = false): Vec3 {
+  const [x,z] = cycloneTrack(h,soft).centre;
+  return [-x,h,-z];
+}
+// Depth, east, below, north. Stay on the far side of the gallery until
+// the probe turns down the aisle into Indigo's narrow central downdraft.
+const BLUE_ROUTE = [
+  [30, 9, 6, 41], [48, 15, 8, 69], [90, 24, 11, 104],
+  [160, 54, 14, 119], [177, 47, 13, 122], [193, 29, 11, 125],
+  [201, 19, 10, 110], [218, 6, 6, 32], [226, 3, 5, 13],
+  [237, 0, 7, 10], [246, -1, 10, 14], [258, -6, 13, 32],
+  [277, -13, 14, 69], [305, -9, 11, 52], [330, -6, 10, 41],
+];
+// Monotone cubic tangents keep the turnaround inside the opening.
+const BLUE_SLOPES = BLUE_ROUTE.map((p,i,route) => p.map((v,c) => {
+  if (!i || i===route.length-1) return 0;
+  const a = route[i-1], b = route[i+1];
+  const left = (v-a[c])/(p[0]-a[0]), right = (b[c]-v)/(b[0]-p[0]);
+  return left*right<=0 ? 0 : 2*left*right/(left+right);
+}));
+function blueRoute(depth: number): Vec3 {
+  let j = 0;
+  while (j<BLUE_ROUTE.length-2 && BLUE_ROUTE[j+1][0]<depth) j++;
+  const a = BLUE_ROUTE[j], b = BLUE_ROUTE[j+1], span = b[0]-a[0];
+  const t = Math.min(1,Math.max(0,(depth-a[0])/span));
+  const blend = t*t*(3-2*t);
+  return [1,2,3].map(c => a[c]+(b[c]-a[c])*blend
+    +span*t*(1-t)*((1-t)*BLUE_SLOPES[j][c]-t*BLUE_SLOPES[j+1][c])) as Vec3;
+}
+
+export function companion(i: number, h: number, soft = false, funnel: Vec2 = [11.58,-40.37]): Vec3 {
+  // Once the shield fails, only the observer continues down the course.
+  const at = Math.max(h,LOSSES[i]);
+  const [x,y,z] = stormPosition(at,soft);
+  // Enter through the top of the port in succession. The separation is
+  // independent of shield failure. No last-second rush toward the eye.
+  // Continue above the port so the incoming streak has a real history.
+  const fall = ramp(at,ARRIVALS[i],ARRIVALS[i]-32);
+  if (i===0) return [x+3.4+0.013*(at-98),y+17-24*fall,z-23];
+  if (i===1) {
+    const cross = ramp(at,130,-34);
+    return [x+12-17*cross-0.017*(at-130)*ramp(at,30,100),y+21-23*fall-6*cross,z-27-3*cross];
+  }
+  const approach = ramp(at,32,-21);
+  const wrap = 2.61*ramp(at,-17,-41);
+  const east = funnel[0]+6.8-9.4*Math.sin(wrap);
+  const north = -funnel[1]-9.4*Math.cos(wrap);
+  const hookX = -5.6+(east+5.6)*approach;
+  const hookZ = 34+(north-34)*approach;
+  const below = 9.2-28*(1-fall)-6.4*ramp(at,174,40)+3.83*approach;
+  if (at>=-30) return [x+hookX,y-below,z-hookZ];
+  // Leave the rope along its far tangent, away from the window.
+  const [gx,gy,gz] = blueRoute(-at);
+  const away = ramp(at,-30,-46);
+  const turn = ramp(at,-292,-328);
+  const heading = cycloneTrack(at,soft).heading+0.08;
+  const dx = hookX+(gx-hookX)*away, dz = hookZ+(gz-hookZ)*away;
+  return [x+dx*(1-turn)+42*Math.sin(heading)*turn,
+    y-(below+(gy-below)*away)*(1-turn)-11*turn,
+    z-dz*(1-turn)-42*Math.cos(heading)*turn];
+}
+
+// Reconstruct earlier release points on the same flight path. Each parcel
+// samples the wind where it left the shield, including the sloping pit fronts.
+export function wakePoint(i: number, h: number, back: number, age: number, soft: boolean, funnel?: Vec2) {
+  const [x,y,z] = companion(i,Math.max(h,LOSSES[i])+back,soft,funnel);
+  const front = cycloneFlow(y,soft);
+  const wind = deckWind(y,5);
+  const pit = ramp(y,-240,-270);
+  const shear = wind.level+front.mist;
+  const drift = soft ? 0 : back/(6.2-3.6*ramp(y,40,-100)) + Math.max(age,0);
+  const east = 0.054*Math.sin(y*0.083)*ramp(y,55,-15)+0.19*wind.level-pit*(0.82+0.73*front.mist);
+  return { position: [x+drift*east,y-drift*front.sink,z-drift*(0.06+pit*0.46)] as Vec3, shear };
+}
+
+// Space samples by distance flown. A bend at the head must not retract
+// the old wake. Walk the route backwards in half-kilometre depth steps.
+export function writeWake(out: Float32Array, bounds: Float32Array, i: number, h: number, eye: Vec3, age: number, soft: boolean, funnel: Vec2) {
+  const span = 26+32*ramp(h,220,0)+48*ramp(h,0,-140)+94*ramp(h,-150,-310);
+  let last = companion(i,h,soft,funnel);
+  const start = last.map((v,c)=>v-eye[c]);
+  // Keep more samples in the newest part of the wake.
+  const distance = (f: number) => span*f*(0.3+0.7*f);
+  let travelled = 0, j = 0;
+  for (let back=0.5; j<WAKE_STEPS; back+=0.5) {
+    const next = companion(i,h+back,soft,funnel);
+    const length = Math.hypot(next[0]-last[0],next[1]-last[1],next[2]-last[2]);
+    while (j<WAKE_STEPS && distance((j+1)/WAKE_STEPS)<=travelled+length) {
+      const fraction = (distance((j+1)/WAKE_STEPS)-travelled)/length;
+      const {position,shear} = wakePoint(i,h,back-0.5+0.5*fraction,age,soft,funnel);
+      const k = 4*(i*WAKE_STEPS+j);
+      for (let c=0;c<3;c++) out[k+c] = position[c]-eye[c];
+      out[k+3] = shear;
+      j++;
+    }
+    travelled += length;
+    last = next;
+  }
+  // Enclose each group in a sphere once, rather than searching the whole
+  // path at every pixel. Include the leading joint and the dispersed edges.
+  for (let g=0;g<WAKE_GROUPS;g++) {
+    const index = i*WAKE_GROUPS+g;
+    const first = index*WAKE_SECTIONS*4;
+    let radius2 = 0;
+    for (let c=0;c<3;c++) {
+      let lo = g ? out[first-4+c] : start[c], hi = lo;
+      for (let k=0;k<WAKE_SECTIONS;k++) {
+        const value = out[first+k*4+c];
+        lo = Math.min(lo,value); hi = Math.max(hi,value);
+      }
+      bounds[index*4+c] = (lo+hi)*0.5;
+      radius2 += (hi-lo)**2*0.25;
+    }
+    bounds[index*4+3] = Math.sqrt(radius2)+1.3+3.2*(g+1)/WAKE_GROUPS;
+  }
+}
+export function diveSpeed(h: number, free: number, soft = false) {
+  if (h > 70) return free * (1 - 0.23*ramp(h,225,187)*ramp(h,70,108));
+  if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
+  const pit = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
+  // Coast on the wall, then pick up speed as the throat opens.
+  const glide = 3 - 0.55 * wallRide(h) + 1.35 * ramp(h, -403, -435);
+  return free + pit * (glide - free + (soft ? 0 : cycloneFlow(h).sink));
+}
+
+export function levelHull() {
+  return { bank: 0, rollRate: 0, pitch: 0, pitchRate: 0, yaw: 0 };
+}
+// Angular drag lets the hull overshoot a gust, then right itself on release.
+export function stepHull(hull: ReturnType<typeof levelHull>, h: number, v: number, dt: number, soft: boolean) {
+  if (soft || h >= PIT_TOP + 24 || h <= PIT_BASE - 24) {
+    if (hull.bank || hull.pitch || hull.rollRate || hull.pitchRate || hull.yaw) Object.assign(hull, levelHull());
+    return;
+  }
+  const { mist, sink } = cycloneFlow(h);
+  const travel = Math.max(-1, Math.min(1, v/2.4));
+  // Lean into the long turn. Each crossing adds drag in the same direction.
+  const turn = ramp(h, -274, -338) * ramp(h, -432, -357);
+  const bank = travel * (4.8*turn + 1.9*mist);
+  const pitch = -2.2*sink*travel;
+  hull.rollRate += dt * (5*(bank - hull.bank) - 4.2*hull.rollRate);
+  hull.bank += dt * hull.rollRate;
+  hull.yaw += (-0.55*hull.bank - hull.yaw) * (1 - Math.exp(-dt/0.48));
+  hull.pitchRate += dt * (7*(pitch - hull.pitch) - 4.8*hull.pitchRate);
+  hull.pitch += dt * hull.pitchRate;
+}
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
 export const LAYERS: Layer[] = [
@@ -70,13 +298,11 @@ export const LAYERS: Layer[] = [
   { id: 'shelves', kind: 'sheets', top: WATER_BASE, bot: -140 },
   { id: 'veil', kind: 'haze', top: -140, bot: -158 },
   { id: 'nave', kind: 'void', top: -158, bot: -230 },
-  { id: 'indigo', kind: 'deck', top: -230, bot: -262, bolts: 1 },
-  { id: 'gyre', kind: 'void', top: -262, bot: -360 },
-  { id: 'salt', kind: 'deck', top: -360, bot: -385, bolts: 0.6 },
-  { id: 'lightning nest', kind: 'void', top: -385, bot: -425, bolts: 3 },
-  { id: 'stairs', kind: 'sheets', top: -425, bot: -470 },
-  { id: 'last', kind: 'deck', top: -470, bot: -500, bolts: 0.3 },
-  { id: 'dark', kind: 'dark', top: -500, bot: -640 },
+  { id: 'indigo', kind: 'deck', top: -230, bot: PIT_TOP, bolts: 1 },
+  { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE, bolts: 0.43 },
+  { id: 'last', kind: 'deck', top: PIT_BASE, bot: -500, bolts: 0.3 },
+  { id: 'abyss', kind: 'dark', top: -500, bot: -540 },
+  { id: 'furnace', kind: 'void', top: -540, bot: ALT_DEEP },
 ];
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
@@ -113,6 +339,9 @@ export function airLoad(h: number, velocity: number) {
   let load = entry * (0.24 + 0.24 * ramp((h - 30) / 60)) * gust;
   // Dense decks slow the probe but transmit more turbulence.
   const motion = Math.min(1, speed / 2.4);
+  if (h < PIT_TOP && h > PIT_BASE) {
+    load = Math.max(load, motion * 0.18 * cycloneFlow(h).mist * gust);
+  }
   for (const layer of LAYERS) {
     const { top, bot, kind } = layer;
     if (h > top + 5 || h < bot - 5) continue;
@@ -144,7 +373,7 @@ export const DEPTH_STOPS = [
   { name: 'Orbit', alt: ALT_TOP },
   ...LAYERS.map(l => ({
     name: l.id[0].toUpperCase() + l.id.slice(1),
-    alt: l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
+    alt: l.id === 'ultra-cyclone' ? PIT_TOP - 12 : l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
   })),
   { name: 'Crush', alt: ALT_DEEP },
 ];
@@ -165,7 +394,7 @@ export function trackPosition(alt: number) {
 
 // The light table: diffuse light by altitude, rgb, from the keyframes below.
 // Each layer tints the light: teal, green, violet, magenta, deep teal, indigo, jade, violet.
-// The light fades slowly through the abyss and fails under the last deck, at -500 km.
+// Only starlight enters this table. The Furnace emits its own light.
 // Values interpolate in log space.
 const KEYS: [number, Vec3][] = [
   [300, [1, 1, 1]],
@@ -180,9 +409,9 @@ const KEYS: [number, Vec3][] = [
   [-158, [0.065, 0.04, 0.085]],
   [-230, [0.04, 0.062, 0.066]],
   [-262, [0.036, 0.034, 0.07]],
-  [-360, [0.026, 0.038, 0.04]],
-  [-385, [0.022, 0.036, 0.024]],
-  [-470, [0.016, 0.012, 0.024]],
+  [-335, [0.018, 0.019, 0.031]],
+  [-400, [0.012, 0.011, 0.021]],
+  [-470, [0.008, 0.005, 0.012]],
   [-500, [0.005, 0.0035, 0.0075]],
   [-540, [0.0004, 0.00025, 0.0006]],
   [-600, [0.00002, 0.00001, 0.00003]],
@@ -222,9 +451,56 @@ export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 export const JETS = /* glsl */`
 float southKm(float lat) { return (${LAT.toFixed(9)} - lat) * ${R.toFixed(1)}; }
 float jetBelt(float z) {
-  return smoothstep(-0.25, 0.45, sin(z/260.0+1.0) + 0.45*sin(z/97.0));
+  // Let broad jets squeeze together and split into narrower streaks.
+  float bend = 1.4*sin(z/783.0) - 0.72*cos(z/351.0);
+  float flow = sin(z/308.0 + bend + 0.51);
+  flow += 0.58*sin(z/133.0 - bend) + 0.29*cos(z/64.0 + 1.8*bend);
+  return smoothstep(-0.68, 0.74, flow + 0.38*cos(z/1310.0));
 }
-float jetKind(float z) { return smoothstep(-0.3, 0.3, sin(z/520.0+0.3)); }
+float jetKind(float z) { return smoothstep(-0.7, 0.7, sin(z/683.0+0.3) + 0.61*cos(z/247.0)); }
+`;
+
+// A single map spans 16,000 km. Reserve the most texels for the approach.
+export const ROLL_MAP = /* glsl */`
+const float ROLL_K = 2000.0, ROLL_EDGE = 1.25;
+vec2 rollPoint(vec2 uv) {
+  vec2 v = uv * 2.0 - 1.0;
+  return ROLL_K * v / (ROLL_EDGE - abs(v));
+}
+vec2 rollUV(vec2 xz) {
+  return 0.5 + 0.5 * ROLL_EDGE * xz / (ROLL_K + abs(xz));
+}
+`;
+
+// The globe and the ammonia march read the same ridges in planet coordinates.
+export const DECK = /* glsl */`
+${ROLL_MAP}
+vec4 mapAt(vec2 xz) {
+  vec2 uv = mapUV(xz);
+  vec4 m = textureLod(uMap, uv, 0.0);
+  float edge = max(abs(uv.x - 0.5), abs(uv.y - 0.5));
+  return mix(m, vec4(0.45, 0.45, 0.0, 0.05), smoothstep(0.48, 0.5, edge));
+}
+vec4 rollAt(vec2 xz, float mip) {
+  float edge = smoothstep(5900.0, 7800.0, max(abs(xz.x),abs(xz.y)));
+  return mix(textureLod(uSwirl, rollUV(xz), mip), vec4(0.5,0.5,0.0,0.35), edge);
+}
+float swH(vec4 sw) { return 13.0 * (sw.r - 0.5) + sw.a - 0.35; }
+// Compare the slope towards the sun with a flat deck.
+float deckFace(vec2 xz, float height, float roll, float spiral, float mip) {
+  vec2 ahead = xz + normalize(SUN.xz + 1e-5) * 5.0;
+  float rise = swH(rollAt(ahead, mip)) - roll;
+  float s = (rise * (1.0 - spiral) + 14.0 * (mapAt(ahead).r - height)) / 5.0;
+  return clamp((SUN.y - s * length(SUN.xz)) / max(SUN.y, 0.05), 0.0, 2.5);
+}
+vec3 deckTint(float hue, float sat, float spiral) {
+  vec3 belt = pal(hue);
+  vec3 foam = mix(vec3(0.86, 0.9, 0.88), belt, 0.19 * spiral);
+  return mix(foam, belt, sat);
+}
+vec3 deckHaze(float phase) {
+  return vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(phase, 3.0));
+}
 `;
 
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.

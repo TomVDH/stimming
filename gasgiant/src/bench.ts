@@ -68,7 +68,7 @@ export async function run(api: BenchApi) {
   for (let i = 0; i < 300 && !BK.ok; i++) { one(); if (i % 20 === 0) await wait(10); }
   await part('Still, bake ready, rolling', -20, false);
   await part('Still, bake ready, no roll', -20, false, () => { flags.noRoll = true; }, () => { flags.noRoll = false; });
-  for (const [alt, label] of ([[10, 'tops'], [-72, 'mushball fall'], [-88, 'water deck'], [-120, 'shelves'], [-200, 'nave'], [-300, 'gyre'], [-400, 'nest'], [-520, 'dark']] as [number, string][])) await part(`Dive at ${alt} km (${label})`, alt, true);
+  for (const [alt, label] of ([[10, 'tops'], [-72, 'mushball fall'], [-88, 'water deck'], [-120, 'shelves'], [-200, 'nave'], [-300, 'cyclone approach'], [-400, 'cyclone eye'], [-520, 'dark']] as [number, string][])) await part(`Dive at ${alt} km (${label})`, alt, true);
   await part('Dive at -20 km again (drift)', -20, true);
   S.alt = -20; S.v = 0;
   const out = { toy: 'gasgiant', when: head[0], gpu: head[1], frame: [canvas.width, canvas.height], hidden: document.hidden, cards: !!flags.cards, rows: rows.map(({ name, med, min }) => ({ name, med, min })) };

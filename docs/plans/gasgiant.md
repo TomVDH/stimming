@@ -8,7 +8,68 @@ Tom approved the plan on 2026-11-23. The MVP is in the build.
 ## Context
 
 Tom wants four parade pieces at XXL and up. This one is the deepest fall on the shelf: a cinematic scene at Railgun scale, cut first to one finished hero moment in the Lab, as Volcano was.
-The full toy runs from orbit to the dark. The MVP is the last third: the cloud tops to the dark, where the look is hardest and the payoff is largest.
+The full toy runs from orbit through the dark into the Furnace. The MVP was the plunge from the cloud tops to the dark.
+
+## Flight order: entry to the cyclone
+
+Status: active · `stimming-xznd` / `stimming-xu8f` · [Full descent](gasgiant-deep-dive.svg) · [Cyclone cross-section](gasgiant-cyclone.svg)
+
+Times start in the cabin at +260 km on the original 1× clock. Press Sink for 0.85× or hold for 1.35×. **Planned** means an open item in the epic. **Proposed** means a treatment for review, including exact placement. The three horror picks come from `stimming-ai1u`, “The deep dive plan”. The numbered sections below the sound proposal are historical sketches where they differ from this route.
+
+| Time · altitude | In the build | Planned or proposed, in order |
+|---|---|---|
+| 0:00 · +260 to +40 | Ring shadow, stationary probe, cut to the cabin, entry plasma | Three companions arrive from above one by one, already trailing smoke. The first burns up high at +98 km. A second follows at −43 km. |
+| 0:24 · +40 to +22 · Haze | Thin teal layers, crowns against the horizon | **Proposed:** let the scorch trail vanish behind a drifting crown. Leave the rest of the view quiet. |
+| 0:28 · +22 to 0 · Ammonia | Whiteout and a downdraft | **Proposed:** hold the whiteout as a clean break. The first thing to emerge is the top of a funnel. |
+| 0:37 · 0 to −58 · Upper void | Fourteen twisters, long shafts, crossed winds and rain. First hairline at −25 km. | **Planned: wrong light.** Near the brown floor, a few shafts briefly rise through gaps from below. **Proposed:** rain cuts the ordinary shafts into moving segments first. Show the reversal in the shadow on one funnel. |
+| 0:49 · −58 to −68 · Brown | Downdraft and scattered holes. The split extends near −62 km. | **Proposed:** slush starts tumbling past the gaps. A few dry knocks inside the hull. |
+| 0:52 · −68 to −80 · Mushball fall | Slush hail | **Planned: rising motes.** A handful move against the hail. **Proposed:** one close tick at the lower seal as the wind drops. |
+| 0:55 · −80 to −112 · Water | Violet lightning in closing banks. The upper rail cracks near −96 km. | **Planned: a slick on the pane.** A flash shows a film moving across the runs. Let it slip off the edge before the next deck. |
+| 1:07 · −112 to −140 · Shelves | Opposing sheets | **Planned: drifting gasbags.** Reveal the same trailing filaments through two staggered gaps. **Proposed:** the sheet tears into ribbons. Droplets stall and reverse with it. |
+| 1:14 · −140 to −158 · Veil | Crosswinds part the folds. The lower split forks near −155 km. | **Proposed:** a dark interval. Only a few motes escape the last fold. |
+| 1:21 · −158 to −230 · Nave | Shafts between plumes, open aisle into Indigo | **Planned: murmuration and manta.** **Proposed:** connect them. The motes gather into a vast winged shape. Its shadow crosses two separated columns. It turns its head towards the capsule, then disperses. One sighting, no close-up. |
+| 1:36 · −230 to −262 · Indigo | Turning downdraft, flash, fifth crack near −248 km | **Proposed:** the last thunder reaches the seat after the shadow goes. The plumes fold down and hide the horizon until the ceiling parts. |
+
+### The cyclone chamber · 1:48 to 2:58
+
+**[Current route: low glide and lateral sweep](gasgiant-cyclone.svg)** (`stimming-am9h`, `stimming-xvpm`). Glide out under the hanging rolls. Crosswinds push the capsule sideways and bank it before the nose follows. The eye slides across the port as the capsule slows beside the wall, then drops into the throat.
+
+**[Weather concepts from the vertical study](gasgiant-vertical.svg)** (`stimming-n9cq`). The nearly vertical track is superseded. The double eye, three braided jets, disappearing wells and cloud bridge remain proposals. After the clear view, the wind could bring tendrils, a strand of the braid, the bridge and the torn crown across the glide one at a time. Each gap brings the same waterfall closer.
+
+The 208 km descent includes the pit. Outside it the nominal floor is near −365 km, about 103 km below Indigo. Hanging rolls and ridges narrow that gap locally. The capsule crosses the **radius** of the rim near −346 km, still above the nominal lip. Keep the 560 km opening clear. It must read as a hole in a continuous deck. Use one near landmark and its distant counterpart to show how high the ceiling is.
+
+| Time · altitude | Flight today | Chamber sight · proposed unless marked built |
+|---|---|---|
+| 1:48 · −262 | Low view towards the axis, 670 km ahead. | **The open pit (built).** The near rolls stay above the sightline. The feeder turns along the steep wall. Mist crosses the glide in three banks. |
+| 1:54 · −282 | The first crossing lifts the nose. The glass stays clear. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
+| 2:02 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
+| 2:10 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
+| 2:16 · −346 | The wall ride begins. | The blue probe comes through Indigo's opening from the Nave. Two small flashes precede a trail of fire and the final burst 43 km ahead at −351 km. |
+| 2:26 · −370 | Distant flashes light the folds. Thunder from the approach rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
+| 2:38 · −399 to −470 | The axis draws close. The throat narrows to 140 km. | **The underside (built).** The same sheet thins into strands down the wall. The last strands pass the port as the capsule drops into the open throat. |
+
+### Trial order
+
+1. **Height and motion (`stimming-i3b4`, in review).** From [the reveal](../../gasgiant/?dev&alt=-262), judge the 60 km thunderhead against the ceiling and rim. Follow its crown over [the lip](../../gasgiant/?dev&alt=-330) and [down the wall](../../gasgiant/?dev&alt=-385).
+2. **Surrounding weather (`stimming-eoc3`, in review).** Compare [the low glide](../../gasgiant/?dev&alt=-274) with [the nearer rim](../../gasgiant/?dev&alt=-300), then look down for [the two eyes](../../gasgiant/?dev&alt=-316). Follow the smaller one to [the lip](../../gasgiant/?dev&alt=-329).
+3. **Light the wall.** Curved channels first, then one silhouette. Keep the far flash silent and the near clap delayed. The shadow must work without an extra flash.
+4. **Check the companion probes.** Trial the entry breakup first. Then review the upper-deck anomalies in flight order. Keep each event tied to its depth and the same cloud on a reverse glide. A pause or slider scrub must not retrigger a one-off sound.
+5. **Capsule response follows the deep layers.** Couple yaw, roll, delayed head movement, loose fittings, droplets and hull shocks to the same forces. Keep the view steady under reduced motion.
+
+**Beyond the pit:** shear winds, script-like branches in the fractures and lingering rattle belong after −470 km. The rising red light below −500 km and the three translucent forms in the Furnace are built. They are separate from the upper shafts and the Nave sighting. The ending still needs rework.
+
+**Earlier ideas, unselected:** the eye of lights, repeated bolt symbol, breathing floor, shadow in the shafts, growth that tracks the pointer, second reflection and last sunlight. The original Gyre, Salt, Lightning nest and Stairs occupy the same depths as the current pit. Retain their feeder bands, channels and terraces as references, not additional layers.
+
+## Furnace sound proposal: listen from inside the hull
+
+Status: the twelve glass runs, two buckles and final breach use excerpts from two licensed recordings (`stimming-jfh3`). The cooling ticks remain a proposal. The instrument uses the existing short.
+
+| Cue | Recording to audition | Placement |
+|---|---|---|
+| The liner starts glowing | [Car underside cooling clicks, zimbot](https://freesound.org/people/zimbot/sounds/203069/) (CC BY 4.0). Take four or five individual ticks. | Start with a single dry tick below the left cheek. Answer from the other side. Space them by the temperature gap between pane and liner. Let them die away as the temperatures equalise, even at full depth. |
+| The rail yields near 770 bar, then the cheek near 870 bar | [Metal Stress Frictions, FTUS](https://motionarray.com/sound-effects/metal-stress-frictions-1866377/) (commercial). The source is a metal pier under wave load. | A rising groan starts on the left at 758 bar. A second strain comes from the right at 861 bar. Neither repeats when the capsule retraces the path. |
+| The instrument shorts, 2.5 s before failure at a steady rate | The existing `short.mp3` and one close metal tick. | Let the outside rumble recede after the short. Keep one small sound near the listener. Leave the last quarter-second empty. |
+| The pane cracks, then gives way | [Ice Crystal Fractures, Audio Planet](https://motionarray.com/sound-effects/ice-crystal-fractures-135640/) (commercial). Thin ice over an air pocket. | Each tip carries a pair of snaps separated by its pause. The fittings and background strains recede. At the breach a cascade of cracks and a metal impact cross from right to left. The whiteout stays silent. |
 
 ## 1. Reference (opened before design, Wikimedia Commons)
 
@@ -94,7 +155,7 @@ Tom: "window seat has an angled view -- let's have some GI inside -- also the cl
 |---|---|
 | Angle | The eye sits 20 cm left of the window and looks 21 degrees across it, so the recess shows on one side. A narrow stage eases the angle and moves the eye back. |
 | GI | One bounce folded into one term: the window's light off the white liner and the grey wall, strongest near the window; a dim fill from the lamp. The raised bezel shades the wall at its foot. |
-| Entry | Between 200 and 110 km, while the capsule falls fast, plasma streams up past the pane: ten steps through 1.2 m outside it, coloured by Fire's flame ramp (via Volcano's port). It lights the cabin orange and melts the frost. |
+| Entry | Between 215 and 87 km plasma streams up past the pane: ten steps through 1.2 m outside it, coloured by Fire's flame ramp (via Volcano's port). It lights the cabin orange and leaves soot until the first deck. |
 | Washing | Inside a deck, three layers of wisps at 1, 4 and 12 m tear up past the glass at their own speeds. Flashes come three times as often and light the wisps and the cabin. |
 | Flash cap | Still three flash starts a second at most (photosensitive safety). Each flash is soft, never a full-frame white. |
 
@@ -131,11 +192,12 @@ Tom: "Yes, low side sun -- also we are doing a deep majestic abyssal dive into t
 |---|---|
 | Sun | 65 degrees east of north, 10 degrees up: at the side of the view. It stands 14 degrees over the ring plane, so the rings still show their unlit face. Four sun taps reach 33 km, for the long shadows. |
 | Depth | The column runs to 640 km down, about 1,000 bar on an adiabat (22 bar at -150 km). The hull fails there. |
-| Layers | Fourteen, in `LAYERS` (world.js): decks, voids with towers, sheets and a veil, each with its own shape and colour. The table is in the toy doc. Tower cells scale from 48 to 150 km. |
-| Light | It fades slowly through the abyss, tinted by each layer, and fails under the last deck at -500 km. The eye opens up to 8 times (was 4.5); flashes dim to match. |
+| Layers | Fourteen, in `LAYERS` (`gasgiant/src/world.ts`): decks, voids with towers, sheets and a veil, each with its own shape and colour. The table is in the toy doc. Tower cells scale from 48 to 150 km. |
+| Light | Starlight fails under the last deck at −500 km. The eye opens up to 8 times; flashes dim to match. The Furnace lights the gas from below. |
 | Haze | The voids and the gaps between sheets stay clear, 100 to 290 km, so far shapes show. |
-| Pace | Decks 2.4 km/s, voids 5 km/s. A held dive: the deck at 37 s, the indigo deck at 97 s, the last deck at 171 s, crush depth at 200 s. |
-| Lightning | In the water, indigo, salt and last decks, weaker deeper; none in the dark. |
+| Pace | Decks 2.4 km/s, voids 5 km/s except for the slow cyclone passage. From the cabin at 1×: Indigo at 1:36, cyclone at 1:48, Last at 2:58, Abyss at 3:08, Furnace at 3:17 and crush depth at 3:37. |
+| Cyclone | The axis starts 670 km away. Cross the outer bands low until 2:02 (−306 km). The current then turns the capsule. Cross the rim at 2:16 (−346 km), ride the wall to 2:38 and drop into the throat. |
+| Lightning | In the water, indigo and last decks and the ultra-cyclone. None below the last deck. |
 | Window | The glass weather waits for Tom's later pass. |
 
 Frame time 7.7 ms median at 60, -200 and -300 km.
@@ -170,7 +232,7 @@ Tom: "take inspo from the look of the storm deck in tornado alley -- esp from th
 |---|---|
 | Ceilings | Each void draws its ceiling as a storm base: a warped field of lumps 12 km across and up to 4.5 km deep, small lumps on them, broad rolls, billows on the skin, scud under it. The deck above runs down to the void's top. Crests catch the floor's light in its colour; folds go black. First pass: it has not yet reached Tornado alley's sculpted relief (`docs/qa/tornado-scene/deck-F2.5.jpg`). |
 | March | At the first hit in a deck the march steps back and comes in at a fifth of the step, so a crisp skin is not stepped over. |
-| Diagram | `gasgiant-layers.svg` (and `.png`): the fourteen built layers, and eight that could go in, to the crush at 640 km. |
+| Diagram | [Current descent and proposals](gasgiant-deep-dive.svg). The [original layer sketch](gasgiant-layers.svg) and its PNG predate the cyclone and Furnace. |
 | Dev | `?dev`: Go to a layer, free pitch and yaw, god rays, sun direction, exposure, eye gain cap, light into cloud, ambient, floor bounce, haze reach, flash strength. The sun is a uniform now. |
 
 ### God rays and scale (Tom, 2026-11-23)
@@ -242,9 +304,9 @@ Tom: "for the window itself -- there is two layers -- what sticks against the wi
 | Part | Change |
 |---|---|
 | Against | Window seat's near fog (`wispDens`, `nearFog`, copied under a K marker): curtains and banks in the near 32 m, turned to run along the fall line, rushing up past the glass faster with the fall. Sixteen steps a pixel. Lit by the window's light and by the brightest flash from its bearing in capsule metres. Dense in the decks, thin in the voids. |
-| On | `shared/glassrain.js` and `shared/wetglass.js`: beads and runs that the air speed (the fall) slants, and fog on the pane that drops wipe. A half-size bokeh pass (`shared/bokeh.js`) is the view through the fog. Frost in orbit; ammonia rime streaks in the white deck; mist on the glass deep down. The old hand-made drops and wisps are gone. |
-| Stress | From 120 km down the pane bows in (the view swells toward its middle and wavers). Nine cracks run in from the rim in turn, jagged at two scales, each with two branches; late, arcs join them into a web. Each crack bends the view and catches the lamp. Every new crack (12 steps) jolts the capsule. |
-| Crush | At 640 km: a soft burst, black, and 2.5 s later the toy wakes at the top. Reduced motion skips the burst. |
+| On | A trace of condensation hugs the gasket in orbit and in the white deck. Beads and runs follow the slipstream from Brown through Water only. A half-size bokeh pass (`shared/bokeh.js`) gives the view through the fog. |
+| Stress | The pane bows with pressure. At 25 km down the first fracture runs up from the lower seal. Each load advances one tip, with later forks starting on old splits. Each run bends the view and catches the lamp. Reduced motion shows the completed run without a jolt. |
+| Crush | At 640 km the glowing pane breaks. The hull compresses into darkness in two blows. Silence holds before the planet returns. The sequence takes 4.8 s. Reduced motion skips the buckle and flying fragments. |
 | Cost | GPU 2.8 to 4.4 ms a frame to -400 km, 7.9 at -600, at 1280 x 800 on the RTX 3070. |
 
 Frame time 7.8 ms median in the voids at -8, -170 and -270 km. March link 0.9 to 1.0 s on D3D11, all passes 1.5 s.
@@ -292,10 +354,10 @@ The light table: a 1D bake (256 rows by altitude) of sun transmittance and fog c
 
 | Control | Content |
 |---|---|
-| Action | Dive (hold), key Space |
+| Action | Sink (press to descend, hold to speed up), key Space |
 | Slider | Depth: drag up to rise, down to sink. It shows where you are. |
 | Settings | Quality (shared), Reset (back to the cloud tops) |
-| How | Hold to dive · drag to look · Depth to rise · Space |
+| How | Press to sink · hold to speed up · drag to look · Depth to rise · Space |
 
 `initPage({ id, bar })` (Bar v3 is the default). `detail()` from `shared/detail.js` for the ladder.
 
@@ -310,7 +372,7 @@ The light table: a 1D bake (256 rows by altitude) of sun transmittance and fog c
 
 ### Frame loop and rules
 
-1. Lively while the hand holds, the fall eases, or a flash runs.
+1. Lively during automatic descent, a glide or a flash.
 2. Drifting at 30 fps while the bands shear and the storm turns.
 3. Asleep 60 s after the last input; motion eases to a stop over 2 s. Hidden: the loop and the sim clock stop at once.
 4. Reduced motion: no shake, no drift. Flashes softer and fewer. At all times, flashes stay at 3 a second or fewer.

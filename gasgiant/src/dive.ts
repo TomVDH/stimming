@@ -1,4 +1,4 @@
-// Gas giant dive: the plunge. Hold to fall from over the cloud tops into the dark.
+// Gas giant dive: press to fall from orbit into the Furnace. Hold to speed up.
 // Both renderers use the same simulation and frame inputs.
 import './benchmode.js';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../../shared/stim.js';
@@ -9,7 +9,8 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { companion, stormPosition, writeWake, ARRIVALS, SHEDDING, LOSSES, WAKE_GROUPS, WAKE_STEPS } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -38,9 +39,10 @@ import type { Zone } from './clouds.js';
 type Prog = ReturnType<typeof program> & { u: Record<string, WebGLUniformLocation> };
 type ProgSet = Record<string, Prog>;
 type Target = ReturnType<typeof target>;
+type MarchTarget = Target & { cover: Target };
 interface Targets {
-  map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[];
-  portMarch: Target; portView: Target; portLight: Target; aftLight: Target;
+  map: Target; march: MarchTarget; marchS: MarchTarget; scene: Target; cabin: Target; bok: Target; hist: Target[];
+  portMarch: MarchTarget; portView: Target; portLight: Target; aftLight: Target;
 }
 interface BakeJob { f: number; k: number; p: number; roll: boolean; gen: number; time: number }
 interface BakeState {
@@ -84,8 +86,12 @@ function setLook(value: string) {
 const S = {
   approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
+  hull: levelHull(),
+  walk: [0,0,0,0], soot: 0,
+  losses: LOSSES.map(() => -1),
+  chipAt: 0, chipAge: -1,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
-  wispY: 0, crush: -1, crackLvl: 0, damage: 0, paneK: 165,
+  wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
   // The head, after Window seat: hover sway (hx, hy to targets thx, thy) and the lean to the glass (lean to leanT).
@@ -122,7 +128,7 @@ if (!QS.has('alt') && !BENCH && !QS.has('planet')) {
 addEventListener('pagehide', saveSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSpot(); });
 S.lum = luma(lightAt(S.alt));
-S.paneK = gasKelvin(S.alt);
+S.linerK = S.paneK = gasKelvin(S.alt);
 
 const depthOf = (alt: number) => (ALT_TOP - alt) / (ALT_TOP - ALT_DEEP);
 const lastStop = DEPTH_STOPS.length - 1;
@@ -140,7 +146,7 @@ const TUNE_DEF = {
   cabin: 'on', devPitch: 0, devYaw: 0, cant: 8, gi: 1, reflection: 1,
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
   slitSide: 'centre', slitLight: 1.45, slitAngle: 0, slitWidth: 36, slitOffset: 0,
-  crackStart: 120,
+  crackStart: 25,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
   expo: 1, gainMax: 8,
@@ -155,7 +161,7 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  tCrush: 2.5, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
+  tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
 const fx = (id: string, v: number) => (TUNE[id] === 'off' ? 0 : TUNE[id] === 'on' ? 1 : v);
@@ -178,12 +184,21 @@ const GOTO = DEPTH_STOPS.slice(0, -1).map(({ name, alt }, i) => ({
 }));
 function goTo(id: string) {
   film?.reset();
+  S.crush = S.crushDev = -1;
   S.approach = 1;
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
+  S.hull = levelHull();
   S.v = S.shake = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
   S.lum = luma(lightAt(S.alt));
-  S.paneK = gasKelvin(S.alt);
+  S.linerK = S.paneK = gasKelvin(S.alt);
   S.damage = S.crackLvl = 0;
+  S.walk.fill(0);
+  S.soot = 0;
+  S.losses.fill(-1);
+  S.chipAge = -1;
+  meter = alarmAge = 0;
+  shortAge = alarmPreview = -1;
+  S.peakBar = bar(S.alt);
   showDepth(trackPosition(S.alt));
   touch();
 }
@@ -203,7 +218,7 @@ const DEV = [
     snd.masterAlarm();
     touch();
   } },
-  { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
+  { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -244,26 +259,28 @@ const DEV = [
   slider('Glass rain', 'wet', 'Drop strength', 0, 2, 0.01),
   slider('Glass rain', 'fogK', 'Pane mist', 0, 2, 0.01),
   choice('Pressure', 'cracks', 'Cracks', [['depth', 'By depth'], ['off', 'Off'], ['full', 'Full']]),
-  slider('Pressure', 'crackStart', 'First crack (km down)', 50, 560, 5),
+  slider('Pressure', 'crackStart', 'First crack (km down)', 5, 560, 5),
   slider('Pressure', 'jolt', 'Fracture jolt', 0, 3, 0.05),
   slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
   ...moduleRows('rushfog', rush, () => touch()),
   ...moduleRows('smoke', smoke, () => touch()),
-  ...[['fxFrost', 'Frost'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'Rime'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
+  ...[['fxFrost', 'Seal condensation'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'White deck dew'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
     .map(([id, l]) => choice('Window effects', id, l, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']])),
   slider('Air and ice', 'near', 'Fog density', 0, 2, 0.01),
   slider('Air and ice', 'rushK', 'Fog speed', 0.2, 3, 0.05),
   slider('Air and ice', 'tWipe', 'Wipe rise (s)', 0.1, 3, 0.05),
   slider('Air and ice', 'wipeSpeed', 'Wipe speed', 0.2, 3, 0.05),
-  slider('Air and ice', 'melt', 'Melt rate', 0.1, 3, 0.05),
-  slider('Air and ice', 'frostBack', 'Refreeze rate', 0.05, 1, 0.01),
+  slider('Air and ice', 'melt', 'Clearing rate', 0.1, 3, 0.05),
+  slider('Air and ice', 'frostBack', 'Condensation rate', 0.05, 1, 0.01),
 ];
 
 /* ---------- bar ---------- */
-let keyDown = false, slideAt = -1e9;
+const HOLD_MS = 260;
+let keyAt: number | null = null, slideAt = -1e9;
 const ui = initPage({ id: ID, bar: {
-  actions: [{ verb: 'dive', label: 'Dive', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
+  actions: [{ verb: 'dive', label: 'Sink', key: 'Space', hold: true, onDown: press, onUp: release }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
+    if (S.crush >= 0) { showDepth(trackPosition(S.alt)); return; }
     const i = Math.round(v);
     S.approach = 1;
     S.slideTo = DEPTH_STOPS[i].alt;
@@ -274,24 +291,19 @@ const ui = initPage({ id: ID, bar: {
   quality: true,
   performance: [{
     type: 'choice', id: 'look', label: 'Look', value: 'lively', persist: true,
-    hint: 'Film adds shutter blur, frame blending and grain at 30 frames per second.',
+    hint: 'Film blends frames and adds grain at 30 fps. WebGPU also adds shutter blur.',
     options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }],
     onPick: setLook,
   }],
-  settings: [{
-    type: 'choice', id: 'diveRate', label: 'Dive rate', value: '1', display: 'segments', persist: true,
-    options: ['0.5', '1', '2'].map(value => ({ value, label: `${value}×` })),
-    onPick: () => touch(),
-  }],
   dev: [...DEV, ...filmRows(() => film, ID, () => touch())] as SettingRow[],
-  reset: () => { film?.reset(); S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
-  keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
+  reset: () => { film?.reset(); S.diving = false; keyAt = null; S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = S.crushDev = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
+  keys: [['click', 'sink'], ['hold', 'speed up'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'sink']],
   help: [
-    ['hold', 'Hold to dive. Set the dive rate in Settings.'],
-    ['release', 'Let go to hang where you are'],
+    ['click', 'Press Sink or the view to start descending at 0.85×'],
+    ['hold', 'Hold to speed up to 1.35×. Let go to keep sinking at 0.85×.'],
     ['drag', 'Drag to look round'],
     ['scroll', 'Scroll to lean to the glass, or back into the seat'],
-    ['space', 'Hold Space to dive. Use Depth to jump between layers.'],
+    ['space', 'Press Space to sink or hold it to speed up. Use Depth to jump between layers.'],
   ],
 } });
 // Signal draws the range twice: in the bar and in Settings on a narrow stage.
@@ -443,7 +455,14 @@ async function setup() {
   watch.step('link');
   // Keep the GL canvas unclaimed until the WebGPU start succeeds.
   const candidate = canvas.cloneNode(false) as HTMLCanvasElement;
-  gpu = await startGPU(candidate, BENCH || QS.has('legacy'));
+  const recovery = QS.has('recoverGL');
+  if (recovery) {
+    // Consume the device-loss retry. A normal reload tries WebGPU again.
+    const url = new URL(location.href);
+    url.searchParams.delete('recoverGL');
+    history.replaceState(history.state, '', url);
+  }
+  gpu = await startGPU(candidate, BENCH || QS.has('legacy') || recovery);
   if (gpu) {
     film = gpu.film;
     canvas.replaceWith(candidate);
@@ -464,7 +483,8 @@ async function setup() {
       saveSpot();
       const url = new URL(location.href);
       url.searchParams.delete('gpu');
-      url.searchParams.set('gl', '');
+      url.searchParams.set('recoverGL', '');
+      url.searchParams.delete('alt');
       location.replace(url);
     });
     if (QA) globalThis.__gg.gpuBench = async n => {
@@ -518,15 +538,15 @@ async function setup() {
   bank = bakeVolume(P.bank, ...BANK_SIZE, vol);
   shelf = bakeVolume(P.shelf, ...SHELF_SIZE, vol);
   funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
-  belts = bakeTile(P.belts, BELT_WIDTH, BELT_WIDTH / 2, false);
-  swirl = bakeTile(P.swirl, 1024, 1024, true);
+  belts = bakeTile(P.belts, BELT_WIDTH, BELT_WIDTH / 2, true);
+  swirl = bakeTile(P.swirl, 1024, 1024, false);
   bakeWall();
   lut = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, lut);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, LUT_N, 1, 0, gl.RGBA, gl.FLOAT, lightTable());
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   T.map = target(gl, 1024, 1024);
-  T.portMarch = target(gl, PORT_W, PORT_H);
+  T.portMarch = marchTarget(PORT_W, PORT_H);
   T.portView = target(gl, PORT_W, PORT_H);
   T.portLight = target(gl, 2, 1);
   T.aftLight = target(gl, 2, 1);
@@ -535,8 +555,10 @@ async function setup() {
 
 // Start in the approach to the lid, before the funnels appear.
 function stageCards() {
-  if (cards || gpuCards || cardsJob || TUNE.twMode === 'live' || TUNE.twMode === 'funnels') return;
+  if (cards || gpuCards || cardsJob) return;
   const target = S.slideTo ?? S.alt;
+  if (target < -218 && target > PIT_BASE) return makeCards();
+  if (TUNE.twMode === 'live' || TUNE.twMode === 'funnels') return;
   if ((S.alt < 12 && S.alt > BROWN_BASE - 5) || (S.diving && S.alt < 70 && S.alt > BROWN_TOP)
     || (target < 12 && target > BROWN_BASE - 5)) makeCards();
 }
@@ -590,7 +612,7 @@ function bakeVolume(pass: Prog, w: number, h: number, depth: number, noise?: Web
 }
 
 // The planetary atlas wraps only in longitude.
-function bakeTile(pass: Prog, w: number, h: number, repeatY: boolean) {
+function bakeTile(pass: Prog, w: number, h: number, wrapLongitude: boolean) {
   const tile = target(gl, w, h, { format: gl.RGBA8, mips: true });
   gl.useProgram(pass.p);
   gl.activeTexture(gl.TEXTURE0);
@@ -598,8 +620,8 @@ function bakeTile(pass: Prog, w: number, h: number, repeatY: boolean) {
   gl.uniform1i(pass.u.uVol, 0);
   tri(gl, tile, vao);
   gl.bindTexture(gl.TEXTURE_2D, tile.tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeatY ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapLongitude ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.generateMipmap(gl.TEXTURE_2D);
   return tile;
 }
@@ -643,12 +665,13 @@ function resize(force = false) {
     return;
   }
   canvas.width = W; canvas.height = H;
-  if (T.marchS && T.marchS !== T.march) free(gl, T.marchS);
+  if (T.marchS && T.marchS !== T.march) { free(gl, T.marchS.cover); free(gl, T.marchS); }
+  if (T.march) free(gl, T.march.cover);
   free(gl, T.march); free(gl, T.scene); free(gl, T.cabin); free(gl, T.bok);
   for (const h of T.hist || []) free(gl, h);
-  T.march = target(gl, mw, mh);
+  T.march = marchTarget(mw, mh);
   // A dive marches at 0.7 of that size; the history sharpens it once the capsule stops.
-  T.marchS = m.travelScale < 1 ? target(gl, Math.max(1, Math.round(mw * m.travelScale)), Math.max(1, Math.round(mh * m.travelScale))) : T.march;
+  T.marchS = m.travelScale < 1 ? marchTarget(Math.max(1, Math.round(mw * m.travelScale)), Math.max(1, Math.round(mh * m.travelScale))) : T.march;
   T.hist = [target(gl, W, H), target(gl, W, H)];
   T.scene = target(gl, W, H);
   T.cabin = target(gl, W, H);
@@ -669,14 +692,24 @@ function basis() {
   const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(BROWN_TOP - 4, BROWN_TOP + 8, S.alt);
   // Clear the upper rim of the port as the opening rises above the probe.
   const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
-  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim) * DEG;
-  // Follow the downdraft through the break in Indigo, then level out.
-  const well = frozen ? 0 : smooth(-218, -250, S.alt) * smooth(-287, -258, S.alt);
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well) * DEG;
+  const pit = cycloneTrack(S.alt, frozen);
+  const { bank, pitch, yaw, rollRate } = S.hull;
+  const reveal = smooth(-249, -271, S.alt);
+  // Let the eye travel across the port during capture.
+  const drift = frozen ? 0 : 22 * pit.drift;
+  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim
+    + reveal * (-18 * wide + drift) + yaw) * DEG + reveal * (pit.heading - 0.03);
+  const well = frozen ? 0 : smooth(-218, -250, S.alt) * (1 - reveal);
+  const lookDown = frozen ? 0 : 24 * smooth(-320, -383, S.alt) * smooth(-450, -394, S.alt)
+    - 8 * smooth(-404, -455, S.alt) * smooth(-495, -455, S.alt);
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well - lookDown + pitch) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
-  const X = [ca, 0, sa];
-  const Y = [-sa * Math.sin(pitchC), Math.cos(pitchC), ca * Math.sin(pitchC)];
+  const cb = Math.cos(bank * DEG), sb = Math.sin(bank * DEG);
+  const right = [ca, 0, sa];
+  const up = [-sa * Math.sin(pitchC), Math.cos(pitchC), ca * Math.sin(pitchC)];
+  const X = right.map((x, i) => cb*x + sb*up[i]);
+  const Y = up.map((y, i) => cb*y - sb*right[i]);
   const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
@@ -693,21 +726,21 @@ function basis() {
     tx *= 1 + near * 0.19;
     ty *= 1 + near * 0.19;
   }
-  // Roll the camera around its sightline, not the cloud field alone.
-  const roll = cabinOff() ? 0 : TUNE.cant * DEG * (1 - near) * (0.68 + 0.32 * wide);
+  // The seat carries the observer into a bank a fraction behind the hull.
+  const roll = cabinOff() ? 0 : DEG * (TUNE.cant * (1 - near) * (0.68 + 0.32 * wide) - 0.11 * rollRate);
   const cr = Math.cos(roll), sr = Math.sin(roll);
   const r0 = col(0), u0 = col(1), z = col(2);
   const r: Vec3 = [0, 1, 2].map(i => cr * r0[i] + sr * u0[i]) as Vec3;
   const u: Vec3 = [0, 1, 2].map(i => cr * u0[i] - sr * r0[i]) as Vec3;
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
-  // In portrait, lean closer until the rings clear the frosted rim.
+  // In portrait, lean closer until the rings clear the rim.
   const seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
-  const rest = [-0.16 * wide - 0.0025 * S.yaw, 0.009 + 0.002 * S.pitch, seat];
+  const rest = [-0.16 * wide - 0.0025 * S.yaw + 0.0008 * rollRate, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
-  return { fwd, right: world(r).map(v => v * tx), up: world(u).map(v => v * ty), tan: [tx, ty], eye, lookM, X, Y, Z };
+  return { fwd, right: world(r).map(v => v * tx), up: world(u).map(v => v * ty), tan: [tx, ty], eye, lookM, X, Y, Z, pit };
 }
 // The shutter follows head turns and lean. Use rotation only: the cabin
 // travels with the probe, so descent must not smear the instruments.
@@ -716,8 +749,8 @@ function filmCamera(b: ReturnType<typeof basis>): FilmCamera {
   const [rx, ry, rz] = b.right.map(v => v / x);
   const [ux, uy, uz] = b.up.map(v => v / y);
   const [zx, zy, zz] = b.fwd.map(v => -v);
-  // Infinite far plane. WebGPU clips at zero, WebGL at minus one.
-  const z = gpu ? -1 : -2;
+  // Infinite far plane. WebGPU clips at zero.
+  const z = -1;
   return {
     world: [rx,ry,rz,0, ux,uy,uz,0, zx,zy,zz,0, 0,0,0,1],
     view: [rx,ux,zx,0, ry,uy,zy,0, rz,uz,zz,0, 0,0,0,1],
@@ -736,14 +769,16 @@ function aimOnDeck(b: ReturnType<typeof basis>): Vec2 {
 /* ---------- step ---------- */
 let timeK = 1, lastInput = performance.now(), saveT = 0;
 let meter = 0, shortAge = -1, alarmPreview = -1, alarmAge = 0;
-function step(dt: number) {
+function step(dt: number, elapsed = dt) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
-  const vMax = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
-  const rate = S.approach < 1 ? 1 : Number(ui.setting('diveRate')?.value ?? 1);
+  const free = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
+  const vMax = diveSpeed(S.alt, free, frozen);
+  const boost = mode === 'hold' || (keyAt !== null && performance.now() - keyAt >= HOLD_MS);
+  const rate = boost ? 1.35 : 0.85;
   if (S.slideTo != null) {
     const gap = S.slideTo - S.alt;
-    // Give the alarm the same time to run when gliding to the last notch.
+    // Slow the glide for the final pressure kicks.
     const limit = S.slideTo === ALT_DEEP && gap > -100 ? 10 : 22;
     const want = clamp(gap * 1.6, -limit, limit);
     S.v += (-want - S.v) * (1 - Math.exp(-dt / 0.25));
@@ -758,11 +793,13 @@ function step(dt: number) {
     // The camera arrives at a stationary capsule.
     if (S.approach === 1 && !frozen) S.v = 0;
   }
+  const previousAlt = S.alt;
   const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
   if (gpu || MZ[zoneFor(next)] || !ready) S.alt = next;
   else S.v = 0;
   if (S.alt <= ALT_DEEP && S.v > 0) S.v = 0;
+  stepHull(S.hull, S.alt, S.v, dt, frozen);
   if (S.slideTo == null) showDepth(trackPosition(S.alt));
   saveT += dt;
   if (saveT > 2 && S.v !== 0) { saveT = 0; saveSpot(); }
@@ -784,8 +821,10 @@ function step(dt: number) {
   S.tWipe += sdt * (frozen ? 0 : 0.08 + 0.45 * clamp(S.v / 5, 0, 1)) * TUNE.wipeSpeed;
   S.tGlass += sdt * (frozen ? 0 : 1);
   const heat = entryHeat();
+  S.soot = entryChar(S.soot, S.alt, heat, dt);
   // The laminate lags the gas. The thin exposed film responds to entry first.
   S.paneK += (gasKelvin(S.alt) + 480 * heat - S.paneK) * (1 - Math.exp(-dt / 4));
+  S.linerK += (S.paneK - S.linerK) * (1 - Math.exp(-dt / 8));
   S.melt = S.alt > 245 && !S.diving ? Math.max(0, S.melt - dt * TUNE.frostBack) : Math.min(1, S.melt + heat * dt * TUNE.melt);
   // The head eases toward its targets, so moves feel bodily.
   const kh = 1 - Math.exp(-dt / 0.25);
@@ -796,46 +835,110 @@ function step(dt: number) {
   if (!frozen) S.wispY += sdt * (1.5 + 22 * clamp(S.v / 5, -1, 1)) * TUNE.rushK;
   // Unloading relaxes the bow but cannot heal the laminate.
   const stress = stressAt(S.alt);
-  let lvl = stress > 0 ? 1 : 0;
+  const pressure = bar(S.alt);
+  const loading = S.v > 0 && S.approach === 1 && !cabinOff() && S.crush < 0;
+  // Start each groan just before its joint yields.
+  if (loading && S.peakBar < 545 && pressure >= 545) snd.strain(false);
+  if (loading && S.peakBar < 660 && pressure >= 660) snd.strain(true);
+  if (loading && S.peakBar < 758 && pressure >= 758) snd.failure('rail');
+  if (loading && S.peakBar < 861 && pressure >= 861) snd.failure('cheek');
+  if (loading && !frozen) {
+    for (const threshold of [665, 770, 870, 917]) {
+      if (S.peakBar < threshold && pressure >= threshold) S.shake += TUNE.jolt * (threshold < 770 ? 0.5 : 1.6);
+    }
+  }
+  S.peakBar = S.alt >= ALT_TOP ? 0 : Math.max(S.peakBar, pressure);
+  let lvl = -S.alt >= TUNE.crackStart ? 1 : 0;
   while (lvl > 0 && lvl <= BREAKS.length && stress >= BREAKS[lvl - 1]) lvl++;
+  const runTime = 0.42 - 0.28 * stress;
   if (S.alt >= ALT_TOP) S.damage = S.crackLvl = 0;
   if (lvl > S.crackLvl) {
+    if (loading && TUNE.cracks === 'depth') snd.split(lvl, runTime);
     if (!frozen && TUNE.cracks === 'depth' && S.v > 0) S.shake += TUNE.jolt * (0.22 + 0.78 * stress);
     S.crackLvl = lvl;
   }
-  S.damage = frozen || S.v === 0 ? S.crackLvl : Math.min(S.crackLvl, S.damage + dt * 12);
-  // The crush: at the floor of the dive the hull fails; 2.5 s later the toy wakes at the top.
-  if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) S.crush = 0;
+  // A depth jump restores the earlier splits without replaying them.
+  S.damage = frozen || (S.v === 0 && Number.isInteger(S.damage)) ? S.crackLvl
+    : Math.min(S.crackLvl, Math.max(S.damage, S.crackLvl - 1) + dt / runTime);
+  // Release the arrested part of a split in a later gap between decks.
+  for (let i=0; i<walks.length; i++) {
+    const run = walks[i];
+    if (S.alt >= ALT_TOP) {
+      if (S.walk[i]) run.depth = run.from + Math.random()*run.span;
+      S.walk[i] = 0;
+    } else if (S.walk[i] < 1 && S.damage >= run.step && -S.alt >= run.depth) {
+      if (S.walk[i] === 0 && loading && TUNE.cracks === 'depth') snd.walk(run.step, i, run.duration);
+      S.walk[i] = frozen || (!loading && !S.walk[i]) ? 1 : Math.min(1, S.walk[i] + elapsed/run.duration);
+    }
+  }
+  if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) {
+    if (!cabinOff()) snd.failure('breach');
+    if (!frozen && !cabinOff()) S.shake += 4.2 * TUNE.jolt;
+    S.crush = 0;
+    S.slideTo = null; S.diving = false; S.v = 0;
+    lastView.fresh = true;
+  }
   if (S.crush >= 0) {
-    S.crush += dt / TUNE.tCrush;
-    if (S.crush >= 1) {
-      S.crush = -1; S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.diving = false; S.lum = luma(lightAt(S.alt)); S.melt = 0;
+    const before = crushView(S.crush);
+    S.crush += dt / Math.max(frozen ? 3.8 : 0.5, TUNE.tCrush);
+    const after = crushView(S.crush);
+    if (!before.silent && after.silent) snd.hide(true);
+    if (!before.orbit && after.orbit) {
+      film?.reset();
+      S.approach = 0; S.alt = ALT_TOP; S.lum = luma(lightAt(S.alt)); S.melt = 0;
       S.yaw = S.pitch = S.lean = S.leanT = 0;
-      S.crackLvl = S.damage = 0; S.paneK = gasKelvin(ALT_TOP);
+      S.peakBar = S.crackLvl = S.damage = 0; S.linerK = S.paneK = gasKelvin(ALT_TOP);
       B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
     }
+    if (S.crush >= 1) S.crush = -1;
   }
   // Dev previews run on their own clocks and leave the dive alone.
   if (S.crushDev >= 0) { S.crushDev += dt / TUNE.tCrush; if (S.crushDev >= 1) S.crushDev = -1; }
   S.entryDev = Math.max(0, S.entryDev - dt / 4);
   const b = basis();
+  const liveFall = S.v>0 && S.diving && S.slideTo==null && !cabinOff();
+  if (!liveFall || frozen) S.chipAge = -1;
+  else {
+    if (S.chipAge>=0) S.chipAge += dt;
+    for (const at of SHEDDING) {
+      if (previousAlt>at && S.alt<=at) {
+        S.chipAt = at;
+        S.chipAge = (at-S.alt)/S.v;
+      }
+    }
+  }
+  for (let i=0; i<LOSSES.length; i++) {
+    const at = LOSSES[i];
+    if (S.alt > at) S.losses[i] = -1;
+    else if (previousAlt > at && liveFall) {
+      S.losses[i] = Math.min(dt,(at-S.alt)/S.v);
+      const eye = stormPosition(at,frozen);
+      const delta = companion(i,at,frozen).map((x,j)=>x-eye[j]);
+      const km = Math.hypot(...delta);
+      const pan = delta.reduce((sum,v,j) => sum+v*b.X[j],0)/km;
+      snd.thunder(km, [0.42,0.54,1.12][i], pan, { take: i===2 ? 'split' : 'clap' });
+    } else if (S.losses[i]>=0) S.losses[i] += dt;
+  }
   const bearing: Vec2 = S.alt > 0 ? aimOnDeck(b) : [-b.Z[0], -b.Z[2]];
   stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0, deck: deckAt(S.alt) });
   for (const hd of B.heard.splice(0)) {
-    const side = hd.pos[0] * b.X[0] + hd.pos[2] * b.X[2];
-    snd.thunder(hd.distance, hd.level, clamp(side / hd.distance, -1, 1), { returning: hd.returning });
+    if (S.crush >= 0) continue;
+    const side = hd.pos[0] * b.X[0] + (hd.pos[1] - S.alt) * b.X[1] + hd.pos[2] * b.X[2];
+    snd.thunder(hd.distance, hd.level, clamp(side / hd.distance, -1, 1), { returning: hd.returning, wall: hd.wall });
   }
   // Air loads the hull during entry, then buffets it in clouds.
   const speed = S.approach < 1 ? 0 : Math.abs(S.v);
   const inCabin = S.approach === 1 && !cabinOff() && S.crush < 0;
-  const nextMeter = meterState(S.alt, vMax * rate, meter, S.slideTo === ALT_DEEP);
-  alarmAge = meter >= 3 && nextMeter >= 3 && nextMeter < 4 ? alarmAge + dt : 0;
+  alarmAge = meter >= 3 && meter < 4 ? alarmAge + elapsed : 0;
+  const nextMeter = meterState(S.alt, alarmAge, meter);
+  if (loading && nextMeter > meter && nextMeter <= 2) snd.prewarn(nextMeter);
+  if (loading && previousAlt > -390 && S.alt <= -390) snd.prewarn(3);
   if (inCabin && nextMeter >= 3 && nextMeter < 4 && meter < 3) snd.masterAlarm();
   if (alarmPreview >= 0) {
     const before = alarmPreview;
-    alarmPreview += dt;
-    if (alarmPreview >= ALARM_SECONDS + 2.5 || !inCabin || S.diving || S.slideTo != null) alarmPreview = -1;
-    if (before < ALARM_SECONDS && alarmPreview >= ALARM_SECONDS) snd.shortCircuit();
+    alarmPreview += elapsed;
+    if (alarmPreview >= DISPLAY_SHORT + 2.5 || !inCabin || S.diving || S.slideTo != null) alarmPreview = -1;
+    if (before < DISPLAY_SHORT && alarmPreview >= DISPLAY_SHORT) snd.shortCircuit();
   }
   if (alarmPreview < 0 && (!inCabin || nextMeter < 3 || nextMeter >= 4)) snd.silenceAlarm();
   if (nextMeter < 4) shortAge = -1;
@@ -846,26 +949,29 @@ function step(dt: number) {
   else if (shortAge >= 0) shortAge += dt;
   meter = nextMeter;
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
-  snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
+  if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
-  return alarmPreview >= 0 || (shortAge >= 0 && shortAge < 2.1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
+  return alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
+    || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
 
 // Compression peaks below orbit, before the shield cools.
-const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(110, 147, S.alt)
-  * smooth(2, 9, S.v);
-// How far into a void the eye is: 0 in the decks, the sky and the dark.
+const entryHeat = () => S.approach < 1 ? 0 : smooth(215, 175, S.alt) * smooth(87, 131, S.alt)
+  * smooth(2, 6.4, S.v);
 // The outer laminate crazes before the pressure window fails.
 const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
-const BREAKS = [0.16, 0.31, 0.46, 0.59, 0.7, 0.79, 0.86, 0.92, 0.96, 0.98, 0.994];
+// The sill split extends in Brown. The rail cracks in Water.
+const BREAKS = [0.034, 0.075, 0.155, 0.296, 0.44, 0.593, 0.724, 0.837, 0.922, 0.971, 0.992];
+const walks = [[1,35,15,0.92],[3,168,47,1.33],[5,266,34,1.04],[7,505,22,1.19]]
+  .map(([step,from,span,duration]) => ({ step, from, span, duration, depth: from + Math.random()*span }));
 // The eye's gain: it opens as the light fails, up to 8 times.
 const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.
 // Light crosses the boundaries from the water deck through Indigo over
 // several kilometres. Keep the shorter response for wind, rain and speed.
 function bump(a: number, b: number, x: number, optical: boolean) {
-  const wide = (edge: number) => optical && edge <= WATER_BASE && edge >= -230;
+  const wide = (edge: number) => optical && edge <= WATER_BASE && edge >= PIT_BASE;
   const enter = wide(a) ? smooth(a - 7, a + 7, x) : smooth(a - 1, a + 2, x);
   const leave = wide(b) ? smooth(b - 7, b + 7, x) : smooth(b - 2, b + 1, x);
   return enter * (1 - leave);
@@ -878,6 +984,7 @@ const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) 
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
 const bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
 let frameNo = 0, mapAge = 1e9;
+let lastKick = -1;
 function render(dt: number) {
   const b = basis();
   const approach = S.approach < 1 ? approachView(S.approach, b.tan, S.yaw, S.pitch, S.lean) : null;
@@ -886,7 +993,8 @@ function render(dt: number) {
   if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
   const zone = zoneFor(S.alt);
   const travelling = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
-  const settled = S.alt < 42 && !travelling;
+  // The deep march resolves the chamber behind the downdraft in one pass.
+  const settled = S.alt < 42 && zone !== 'deep' && !travelling;
   const rebuild = !BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake;
   // Keep the descent target until the first cube can take the far march.
   const moving = travelling || (settled && TUNE.bake > 0 && rebuild);
@@ -936,7 +1044,28 @@ function render(dt: number) {
   const dim = (n: number) => Math.max(1, Math.round(Math.round(n * m.scale) * scale));
   const TM = { w: dim(W), h: dim(H) };
   march.uCam = cam;
-  march.uEye = cabinOff() || path ? [0, 0, 0] : b.eye;
+  const phase = Math.max(S.crush, S.crushDev);
+  const ending = crushView(phase);
+  // The Dev preview returns to the seat in the dark.
+  const cr = ending.orbit ? -1 : phase;
+  // Film must not carry the fractured pane across the blackout.
+  const kick = cr < 0 ? -1 : ending.fold;
+  if (kick !== lastKick && film?.on) film.reset();
+  lastKick = kick;
+  if (zone === 'deep') {
+    march.uPit = b.pit.centre;
+    // Use the pane's Rushing fog settings in the storm's spiral frame.
+    Object.assign(march, rushUniforms(rush));
+    march.uRfFlow = [1, 0, 0];
+    march.uRfTravel = frozen ? 0 : 0.36 * S.tC * TUNE.rushK;
+    march.uRfBank = 0.55 * rush.bank;
+    march.uInflow = 0.125 * fx('fxNear', 1) * TUNE.near;
+    march.uCardK = available ? TUNE.cardK : 0;
+    march.uRimK = TUNE.rimK;
+    march.uFall = frozen || ending.orbit ? 0 : ending.fold;
+  }
+  // The broken window exposes the whole field.
+  march.uEye = cabinOff() || path || cr >= 0 ? [0, 0, 0] : b.eye;
   march.uTan = b.tan;
   march.uLook = b.lookM;
   march.uFwd = b.fwd; march.uRight = b.right; march.uUp = b.up;
@@ -944,7 +1073,56 @@ function render(dt: number) {
   march.uT = S.tC;
   march.uTMap = S.tMap;
   const inDeck = deckAt(S.alt, true);
-  const vk = (1 - inDeck) * (1 - smooth(-6, 0, S.alt)) * smooth(-505, -495, S.alt);
+  // Shift both the breakup site and the older wake samples into eye space.
+  // The port light and the main view see the same volume.
+  const pilots = new Float32Array(12);
+  const wakes = new Float32Array(12*WAKE_STEPS);
+  const bounds = new Float32Array(12*WAKE_GROUPS);
+  const ranges: number[] = [];
+  march.uChip = [0,0,0,-1];
+  march.uCourse = [0,-1,0];
+  if (!path && S.alt < ALT_TOP && S.alt > -395) {
+    const eye = stormPosition(S.alt,frozen);
+    const funnel: Vec2 = [twA[0],twA[1]];
+    // Debris keeps the launch tangent, even as the older smoke drifts.
+    const rupture = (i: number, at: number) => {
+      const from = companion(i,at+0.1,frozen);
+      const site = companion(i,at,frozen);
+      march.uCourse = site.map((v,k)=>v-from[k]);
+      return site.map((v,k)=>v-eye[k]);
+    };
+    if (S.chipAge>=0 && S.chipAge<0.85 && S.alt>LOSSES[2])
+      march.uChip = [...rupture(2,S.chipAt),S.chipAge];
+    for (let i=0; i<LOSSES.length; i++) {
+      const age = S.losses[i];
+      if (age>=2.6 || (age<0 && S.alt<=LOSSES[i])) continue;
+      const at = Math.max(S.alt,LOSSES[i]);
+      const site = companion(i,at,frozen,funnel);
+      const delta = site.map((v,k)=>v-eye[k]);
+      const vis = smooth(ARRIVALS[i],ARRIVALS[i]-4,at)*smooth(2.6,1.2,age);
+      if (vis<0.003) continue;
+      ranges.push(Math.hypot(...delta));
+      pilots.set([...delta,vis],i*4);
+      if (age>=0) rupture(i,at);
+      writeWake(wakes,bounds,i,at,eye,age,frozen,funnel);
+    }
+  }
+  march.uPilots = pilots;
+  // Sample transmission along each ray at the active probe distances.
+  // Once the others are gone, use their channels for near and far smoke.
+  if (ranges.length===1) ranges.push(ranges[0]*0.45);
+  if (ranges.length===2) ranges.push(210);
+  march.uRanges = ranges.length ? ranges.sort((a,b)=>a-b) : [0,0,0];
+  march.uWakeBounds = bounds;
+  march.uWakes = wakes;
+  march.uStorm = stormPosition(S.alt,frozen);
+  march.uLamp = [1/H,1/gainAt(S.lum)];
+  march.uFailures = [...S.losses, frozen ? -1 : S.tC];
+  march.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
+  march.uSmokeG = smoke.g;
+  // The downdraft is open through Indigo. Keep the Nave's full sightline.
+  const vk = Math.max(1 - inDeck, zone === 'deep' ? smooth(-488, -470, S.alt) : 0)
+    * (1 - smooth(-6, 0, S.alt)) * smooth(-505, -495, S.alt);
   const steps = march.uSteps = Math.min(400, Math.round(m.steps * (1 + 0.3 * vk)));
   march.uFine = m.fine;
   // In a void the eye sees to the horizon, 1,600 km; in a deck, 220 km.
@@ -984,9 +1162,10 @@ function render(dt: number) {
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   // Nearby banks cross the window faster than the horizon.
   const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(-150, -134, S.alt);
-  const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
+  const pitView = smooth(-248, -262, S.alt) * smooth(PIT_BASE, -445, S.alt);
+  const parallax = Math.max(passage, pitView, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
-  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0));
+  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0, ending.fold));
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
     uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
@@ -1002,7 +1181,8 @@ function render(dt: number) {
     smooth(-224,-239,S.alt)*smooth(-264,-258,S.alt));
   const mist = 0.09 - 0.055 * Math.max(upperAir, passage) + 0.32 * (1 - banks) * inDeck * (1 - 0.8 * opening) + 0.09 * lid + 0.085 * speed;
   const air = smooth(40, 24, S.alt) * smooth(-505, -495, S.alt);
-  const density = fx('fxNear', mist * air * (frozen ? 0.6 : 1)) * TUNE.near;
+  // In the chamber the storm carries the fog, not the pane.
+  const density = fx('fxNear', mist * air * (frozen ? 0.6 : 1)) * TUNE.near * (1 - pitView);
   cabin.uNear = density;
   cabin.uRfPuff = rush.puff * density;
   cabin.uRfDrift = rush.drift * density;
@@ -1018,37 +1198,42 @@ function render(dt: number) {
   const fd = [flash[brightest], flash[brightest + 1] - S.alt, flash[brightest + 2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
-  // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
+  // The cold seal collects condensation in orbit and the white deck.
   cabin.uCabin = [TUNE.gi, TUNE.reflection];
   cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : TUNE.slitSide === 'right' ? 1 : 0, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
   cabin.uSlitLight = TUNE.slitLight;
   cabin.uPortGain = 0.35 * gainAt(S.lum);
-  cabin.uGauge = [bar(S.alt), -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
-  cabin.uMeter = alarmPreview < 0 ? meter : 3 + clamp((alarmPreview - ALARM_SECONDS + 0.65) / 0.65, 0, 1);
-  cabin.uShort = [alarmPreview < 0 ? shortAge : alarmPreview - ALARM_SECONDS, frozen ? 0 : 1, smoke.g,
+  const pressure = bar(S.alt);
+  const load = furnaceLoad(S.paneK, S.linerK, pressure);
+  cabin.uGauge = [pressure, -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
+  cabin.uLoad = [fx('fxHeat', load.glass), fx('fxHeat', load.seal), frozen ? 0 : load.pinch];
+  cabin.uMeter = alarmPreview < 0 ? meter : meterState(-409, alarmPreview, 3);
+  const contactAge = meter > 3 && meter < 4 ? alarmAge - DISPLAY_SHORT : shortAge;
+  cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - DISPLAY_SHORT, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
   const cold = 1 - smooth(245, 305, S.paneK);
   cabin.uFog = fx('fxFog', cold * (0.22 + 0.42 * inDeck) * smooth(65, 12, S.alt)
     + 0.42 * S.melt * smooth(92, 142, S.alt) * smooth(167, 143, S.alt)) * TUNE.fogK;
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
-  cabin.uStress = TUNE.cracks === 'full' ? 1 : bar(S.alt) / bar(ALT_DEEP);
+  cabin.uStress = TUNE.cracks === 'full' ? 1 : pressure / bar(ALT_DEEP);
   cabin.uDamage = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 12 : S.damage;
-  const cr = Math.max(S.crush, S.crushDev);
-  cabin.uCrush = Math.max(0, cr);
+  cabin.uWalk = TUNE.cracks === 'full' || cr >= 0 ? [1,1,1,1] : S.walk;
+  cabin.uCrush = frozen ? 0 : Math.max(0, cr);
+  cabin.uFold = frozen || ending.orbit ? 0 : ending.fold;
   cabin.uEye = b.eye;
   cabin.uLook = b.lookM;
   cabin.uTan = b.tan;
-  cabin.uBloomK = 0.55;
+  cabin.uBloomK = 0.55 * (1 - (path?.globe ?? 0));
   // With no frame the clouds fill the screen; bloom and shake stay.
   cabin.uFrame = cabinOff() || path ? 0 : 1;
   cabin.uTime = S.tGlass;
   cabin.uWipe = fx('fxWipe', S.wipe);
   cabin.uFlowTime = S.tWipe;
-  // Entry heat melts the frost; it forms again only near the top.
+  // Entry heat clears the seal until the return to orbit.
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
-  // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
-  cabin.uWet = fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet;
+  cabin.uWet = fx('fxWet', paneRain(S.alt)) * TUNE.wet;
+  cabin.uSoot = fx('fxEntry', S.soot);
   cabin.uHeat = fx('fxHeat', smooth(345, 1160, S.paneK));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
@@ -1089,7 +1274,7 @@ function render(dt: number) {
   // The capsule axes precede head rotation, roll, lean and sway.
   const portView = cabin.uFrame ? {
     ...march, uFwd: b.Z.map(v => -v), uRight: b.X.map(v => v * 1.025), uUp: b.Y.map(v => v * 0.5325),
-    uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.065 / PORT_H,
+    uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.065 / PORT_H, uLamp: [0,0],
     uMode: 0, uFine: 0, uSteps: 190, uDbg: 0,
   } : undefined;
   // Keep left and right in cabin coordinates when looking aft.
@@ -1097,13 +1282,17 @@ function render(dt: number) {
     ...portView, uFwd: b.Z, uRight: b.X.map(v => v * 0.84), uUp: b.Y.map(v => v * 0.24),
     uPixA: 0.48 / PORT_H,
   } : undefined;
-  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
-    history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
-  const camera = film?.on ? filmCamera(b) : undefined;
-  if (gpu) gpu.render(f, BK.N, camera);
+  // Warm the full cloud and bloom path under the title.
+  const globeOnly = frameNo > 0 && march.uGlobe === 1;
+  const f: Frame = { zone, moving, globeOnly, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
+    history, cabin, final: { uLight: (approach?.light ?? 1)*(1-ending.black),
+      uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
+  if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(b) : undefined);
   else {
     renderGL(f);
-    if (camera) film?.render(performance.now(), camera);
+    // The GL shutter darkens moving pixels in a crosshatch. Without a
+    // camera the shared pass still blends frames and applies the finish.
+    if (film?.on) film.render(performance.now());
   }
   if (swap && j) {
     BK.fade = j.roll ? 0 : 1;
@@ -1140,8 +1329,8 @@ function renderGL(f: Frame) {
     gl.uniform1i(P.map.u.uFunnel, 3);
     tri(gl, T.map, vao);
   }
-  if (f.march.uGlobe === 1) {
-    compositeGL(f.march, T.hist[1], T.scene);
+  if (f.globeOnly) {
+    compositeGL(f.march, T.hist[1], T.scene, TM.cover);
     valuesGL(P.fin, f.final);
     bind(gl, P.fin, 'uScene', 0, T.scene);
     tri(gl, null, vao);
@@ -1171,6 +1360,8 @@ function renderGL(f: Frame) {
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, wall);
     gl.uniform1i(u.uWall, 5);
+  }
+  if (u.uBook) {
     gl.activeTexture(gl.TEXTURE8);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, cards ? cards.tex : wall);
     gl.uniform1i(u.uBook, 8);
@@ -1206,7 +1397,7 @@ function renderGL(f: Frame) {
       bind(gl, M, 'uLut', 1, { tex: lut });
     }
     tri(gl, T.portMarch, vao);
-    compositeGL(view, T.portMarch, T.portView);
+    compositeGL(view, T.portMarch, T.portView, T.portMarch.cover);
     valuesGL(P.light, { uAft: aft ? 1 : 0 });
     bind(gl, P.light, 'uPortView', 0, T.portView);
     tri(gl, aft ? T.aftLight : T.portLight, vao);
@@ -1217,7 +1408,7 @@ function renderGL(f: Frame) {
   tri(gl, T.hist[0], vao);
   T.hist.reverse();
   // Pass 4: the composite.
-  compositeGL(f.march, T.hist[1], T.scene);
+  compositeGL(f.march, T.hist[1], T.scene, TM.cover);
   // The scene in discs at half size, for the view through fog on the pane.
   if (f.cabin.uFrame && f.cabin.uFog) {
     gl.useProgram(P.bok.p);
@@ -1253,11 +1444,25 @@ function renderGL(f: Frame) {
   tri(gl, null, vao);
 }
 
-function compositeGL(view: Values, clouds: Target, scene: Target) {
+// The second attachment holds the same half-cover distance as WebGPU.
+function marchTarget(w: number, h: number): MarchTarget {
+  const cover = target(gl,w,h);
+  const colour = target(gl,w,h);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,cover.tex,0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+  return {...colour,cover};
+}
+function compositeGL(view: Values, clouds: Target, scene: Target, cover: Target) {
   valuesGL(P.comp, view);
   bind(gl, P.comp, 'uClouds', 0, clouds);
   bind(gl, P.comp, 'uBelts', 1, belts);
   bind(gl, P.comp, 'uMap', 2, T.map);
+  gl.activeTexture(gl.TEXTURE5);
+  gl.bindTexture(gl.TEXTURE_3D, vol);
+  gl.uniform1i(P.comp.u.uVol, 5);
+  bind(gl, P.comp, 'uCover', 6, cover);
+  bind(gl, P.comp, 'uLut', 7, { tex: lut });
+  bind(gl, P.comp, 'uSwirl', 4, swirl as Target);
   tri(gl, scene, vao);
 }
 
@@ -1266,13 +1471,16 @@ let visible = true, raf = 0, timer = 0, last = 0, paced = false;
 function frame(now: number) {
   raf = 0;
   if (!visible || !ready || benchHold) return;
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+  const elapsed = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(0.05, elapsed);
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
+    // Automatic descent keeps the weather running.
+    if (S.diving || S.slideTo != null || S.crush >= 0) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
-    lively = step(dt) || down || keyDown;
+    lively = step(dt, elapsed) || down || keyAt !== null;
     const drifting = !frozen && timeK > 0;
     again = lively || drifting || (frozen && timeK > 0 && busyBolts(B));
     // Keep simulation, sound and the alarm on the live clock.
@@ -1305,44 +1513,46 @@ function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer
 function touch() { lastInput = performance.now(); timeK = 1; wake(); }
 
 /* ---------- gestures ---------- */
-// A press turns into a drag after 8 px, a hold after 260 ms; a release that is neither is a tap.
-// A hold dives; a drag looks; a hold that moves does both.
+// Delay a stage tap until release so a drag or pinch cannot start the dive.
 let down = false, pid: number | null = null, mode = '', px = 0, py = 0, holdT = 0;
 // Two fingers pinch to lean, as the wheel does; a pinch never dives.
 const touches = new Map<number, Vec2>();
 let pinch0 = 0, lean0 = 0;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-const holders = new Set<string>();
-function press(who: string) {
-  if (who === 'key') keyDown = true;
-  holders.add(who);
+function sink() {
+  if (S.crush >= 0) return;
   S.diving = true; S.slideTo = null;
   touch();
 }
-function release(who: string) {
-  if (who === 'key') keyDown = false;
-  if (!holders.delete(who) || holders.size) return;
-  S.diving = false;
-  touch();
+function press() {
+  if (S.crush >= 0) return;
+  keyAt = performance.now();
+  sink();
+}
+function release() {
+  keyAt = null;
 }
 // Signal handles the first press. Browsers scroll on every repeat.
 document.addEventListener('keydown', e => {
   if (e.key !== ' ' || e.defaultPrevented) return;
-  if (keyDown) e.preventDefault();
+  if (keyAt !== null) e.preventDefault();
   else if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey &&
     e.target instanceof HTMLInputElement && e.target.matches('.sg-main .sg-slider input')) {
     // The Depth slider keeps focus after a drag.
     e.preventDefault();
-    press('key');
+    press();
   }
 });
-window.addEventListener('blur', () => release('key'));
+window.addEventListener('blur', () => {
+  release();
+  clearTimeout(holdT);
+  down = false; mode = ''; pid = null; touches.clear();
+});
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== canvas && e.target !== stage)) return;
   if (e.pointerType === 'touch') touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (touches.size === 2) {
     clearTimeout(holdT);
-    if (mode === 'hold') release('pointer');
     mode = 'pinch'; pinch0 = spread(); lean0 = S.leanT;
     try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
     return;
@@ -1350,7 +1560,7 @@ stage.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   pid = e.pointerId; down = true; mode = 'press'; px = e.clientX; py = e.clientY;
   clearTimeout(holdT);
-  holdT = setTimeout(() => { if (down && mode === 'press') { mode = 'hold'; press('pointer'); } }, 260);
+  holdT = setTimeout(() => { if (down && mode === 'press') { mode = 'hold'; sink(); } }, HOLD_MS);
   touch();
 });
 stage.addEventListener('pointermove', e => {
@@ -1382,9 +1592,7 @@ function end(e: PointerEvent) {
   if (mode === 'pinch') { if (touches.size < 2) { mode = ''; down = false; pid = null; } return; }
   if (!down || (e && e.pointerId !== pid)) return;
   down = false; pid = null; clearTimeout(holdT);
-  // A tap sinks the eye a little.
-  if (mode === 'press' && e.type === 'pointerup') { S.slideTo = null; S.v = Math.max(S.v, 2.5); }
-  if (mode === 'hold') release('pointer');
+  if (mode === 'press' && e.type === 'pointerup') sink();
   mode = '';
   touch();
 }
@@ -1441,5 +1649,5 @@ try {
 await introDone;
 if (ready && S.approach === 0 && !S.diving) {
   const touchScreen = matchMedia('(pointer: coarse)').matches;
-  nudge('approach', touchScreen ? 'Hold to descend' : 'Hold Space to descend', { box: 'fade' });
+  nudge('approach', touchScreen ? 'Tap to sink' : 'Press Space to sink', { box: 'fade' });
 }

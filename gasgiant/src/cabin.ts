@@ -3,6 +3,7 @@
 // Under stress the pane bows and cracks; at the crush it shatters.
 // Output: one RGBA16F target, linear light before the grade.
 import { PANE } from './port.js';
+import { ALARM_SECONDS } from './world.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { PRECIPFIELD } from '../../shared/precipfield.js';
 import { SMOKE } from '../../shared/smoke.js';
@@ -48,13 +49,17 @@ uniform float uSlitLight;
 uniform sampler3D uVol;
 uniform vec3 uFlashP;
 uniform vec4 uGauge;
+// Glass temperature, liner temperature and pressure deflection.
+uniform vec3 uLoad;
 uniform float uMeter;
 uniform vec4 uShort;
 uniform vec4 uSmoke;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
+uniform float uSoot;
+uniform vec4 uWalk;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
-uniform float uIce, uStress, uDamage, uCrush, uNear, uFlowTime;
+uniform float uIce, uStress, uDamage, uCrush, uFold, uNear, uFlowTime;
 uniform vec3 uEye;
 uniform mat3 uLook;
 uniform vec2 uTan, uShake;
@@ -85,90 +90,6 @@ vec3 fireRamp(float t) {
 ${PRECIPFIELD}
 ${SMOKE}
 vec2 h22(vec2 p) { return vec2(h12(p), h12(p + 19.7)); }
-// Electrical failure at the top of the recessed instrument. Project the
-// sightline onto the plane through the contact, in capsule metres.
-vec3 shortCircuit(vec3 d) {
-  float age = uShort.x;
-  vec3 contact = vec3(0.433,0.078,-0.056);
-  vec3 axis = normalize(contact-uEye);
-  float facing = dot(d,axis);
-  if (facing<0.68) return vec3(0);
-  vec3 right = normalize(cross(axis,vec3(0,1,0)));
-  vec3 hit = uEye+d*(length(contact-uEye)/facing)-contact;
-  vec2 p = vec2(dot(hit,right),dot(hit,cross(right,axis)));
-  float r2 = dot(p,p);
-  float fade = 1.0-smoothstep(0.35,2.05,age);
-  vec3 ember = vec3(1.0,0.28,0.055)*fade;
-  vec3 light = ember*pfPoint(0.00019,r2,0.00007,16.0);
-  if (uShort.y==0.0) return light*0.36;
-  // One discharge, then hot fragments move into the cabin.
-  vec3 arc = vec3(0.34,0.66,1.0)*exp(-age*15.0);
-  light += arc*pfPoint(0.009,r2,0.000035,6.0);
-  // The bus arcs down the face to the lower contact. The branches share
-  // one ignition and one decay, with no second flash.
-  if (age<0.29 && r2<0.024) {
-    float h = -p.y/0.085;
-    for (int i=0; i<3; i++) {
-      float k = float(i)-1.0;
-      float bend = sin(3.14159*clamp(h,0.0,1.0));
-      vec2 cable = vec2(h*12.0,k*9.0+age*8.0);
-      float notch = vn(cable)+0.4*vn(cable*3.6)-0.7;
-      float x = bend*((k-0.4)*0.025+0.032*notch)-0.009*h;
-      float gap = length(vec2(p.x-x,0.085*(h-clamp(h,0.0,1.0))));
-      light += arc*(44.0*exp(-gap*970.0)+2.8*exp(-gap*138.0));
-    }
-  }
-  if (age<0.8 && r2<0.55) for (int i=0; i<42; i++) {
-    vec2 seed = h22(vec2(float(i),31.4));
-    vec2 scatter = h22(vec2(7.7,float(i)));
-    float t = age-scatter.x*0.115;
-    if (t<0.0) continue;
-    float life = 0.2+0.47*scatter.y;
-    if (t>life) continue;
-    vec2 velocity = vec2(0.09-1.4*seed.x,seed.y*1.63-0.62);
-    vec2 delta = p-t*velocity+vec2(0,1.48*t*t+0.063*scatter.x*scatter.x);
-    vec2 tangent = velocity-vec2(0,2.96*t);
-    vec2 along = normalize(tangent);
-    vec2 at = vec2(-dot(delta,along),dot(delta,vec2(-along.y,along.x)))*1200.0;
-    float len = length(tangent)*mix(23.0,3.0,t/life);
-    float hot = 1.0-smoothstep(0.04,life,t);
-    float width = 0.85+scatter.y*0.95;
-    vec3 metal = mix(vec3(1.0,0.13,0.02),vec3(1.0,0.65,0.25),hot*hot);
-    light += hot*metal*(8.0*pfCover(at,len,width)+0.48*pfCover(at,len,width*4.0));
-  }
-  // Two last flecks of hot metal break free after the main spray.
-  vec3 relight = vec3(0);
-  for (int i=0; i<2; i++) {
-    float t = age-(i==0 ? 0.54 : 1.13);
-    if (t<0.0 || t>0.52) continue;
-    vec2 speed = i==0 ? vec2(-0.60,0.51) : vec2(-0.34,0.67);
-    vec2 spark = speed*t-vec2(0.0,1.46*t*t);
-    vec2 offset = p-spark;
-    vec2 tangent = normalize(speed-vec2(0,2.92*t));
-    vec2 at = vec2(-dot(offset,tangent),dot(offset,vec2(-tangent.y,tangent.x)))*1200.0;
-    float heat = smoothstep(0.0,0.035,t)*(1.0-smoothstep(0.10,0.52,t));
-    vec3 hot = heat*vec3(1.0,0.52,0.18);
-    light += hot*(8.0*pfCover(at,10.0,1.9)+0.62*pfCover(at,10.0,5.0));
-    float pool = pfPoint(0.00085,dot(offset,offset),0.00024,11.0);
-    light += hot*pool*0.12;
-    relight += hot*pool*2.4;
-  }
-  // A short puff rises from the terminal. The dying contact lights its folds.
-  float y = p.y;
-  if (y>0.0 && y<0.24 && abs(p.x)<0.17) {
-    float width = 0.005+0.26*y;
-    vec2 air = vec2(p.x,y-age*0.135);
-    float x = p.x+0.36*y+width*(vn(air*31.0)-0.5)*2.6;
-    float density = exp(-x*x/(width*width))*smoothstep(0.0,0.035,age*0.17-y)
-      * (1.0-smoothstep(0.0,0.12,age*0.10-y-0.045));
-    float folds = vf(air*65.0+vn(air*22.0)*2.2);
-    density *= smoothstep(0.18,0.79,folds);
-    float scatter = smLight(density*uSmoke.x,uSmoke.y,uSmoke.z,uSmoke.w);
-    float phase = smPhase(0.52,uShort.z)*12.56637;
-    light += (ember*vec3(1.1,1.85,4.0)+arc+relight)*density*scatter*phase*exp(-y*7.0);
-  }
-  return light*smoothstep(0.68,0.80,facing);
-}
 // Hot fragments follow the same vertical slipstream as the sheets.
 vec3 ablation(vec2 p, float layer) {
   vec2 flow = vec2(p.x,p.y-uTime*(3.6+1.7*layer));
@@ -273,64 +194,74 @@ vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
   vec3 delta = vec3(p.z, p.x, -p.y - DEPTH) - uFlashP;
   return FLASH_C * uFlash * (0.08 + 0.6 / (1.0 + dot(delta, delta) / 900.0));
 }
-// Cracks on the outer pane: long jagged lines that run in from the edges as stress grows.
-// Each load step runs a tip briefly. The laminate arrests it between steps.
-// It returns the crack's strength; dir bends the view across it.
+// The laminate arrests each run before the next load.
+// Shared endpoints pin later forks to the original split.
+const vec2 sillTip = vec2(0.084,-0.104);
+const vec2 railTip = vec2(-0.164,0.090);
+const vec2 cheekTip = vec2(0.238,0.050);
+const vec2 lowerFork = vec2(-0.027,-0.079);
+const vec2 upperFork = vec2(-0.057,0.043);
+const vec2 latch = vec2(0.106,0.014);
+const vec4 runs[12] = vec4[12](
+  vec4(0.126,-0.185,sillTip),
+  vec4(sillTip,lowerFork),
+  vec4(-0.262,0.213,railTip),
+  vec4(sillTip,0.079,-0.036),
+  vec4(0.410,0.073,cheekTip),
+  vec4(railTip,upperFork),
+  vec4(railTip,-0.189,0.026),
+  vec4(cheekTip,latch),
+  vec4(lowerFork,-0.196,-0.049),
+  vec4(cheekTip,0.138,0.147),
+  vec4(upperFork,latch),
+  vec4(latch,sillTip)
+);
 float wander(float u, float seed) {
-  vec2 x = u*vec2(25.0,134.0);
+  vec2 x = u*vec2(32.0,179.0);
   vec2 i = floor(x);
   float j = mix(h12(i.xx+seed),h12(i.xx+seed+1.0),fract(x.x));
-  return min(1.0,abs(u)*120.0)*(0.011*(j-0.5)+0.0025*(mix(h12(vec2(i.y,seed)),h12(vec2(i.y+1.0,seed)),fract(x.y))-0.5));
+  float chip = mix(h12(vec2(i.y,seed)),h12(vec2(i.y+1.0,seed)),fract(x.y));
+  return 0.013*(j-0.5)+0.0021*(chip-0.5);
 }
-float cracks(vec2 p, float s, out vec2 dir) {
+float cracks(vec2 p, float s, out vec2 dir, out float glint) {
   dir = vec2(0.0);
+  glint = 0.0;
   float res = 0.0;
-  if (s > 0.0) {
-    for (int i = 0; i < 9; i++) {
-      float fi = float(i);
-      if (s<=fi) break;
-      vec2 r = h22(vec2(fi, 3.7));
-      // It starts on the rim, most near the corners, and heads inward.
-      float side = floor(r.x * 4.0);
-      vec2 o = vec2(0.328-0.085*r.y,INB.y);
-      if (mod(side,2.0)<1.0) {
-        o.x = 0.085+0.30*r.y;
-        o.y = -INB.y+0.468*(o.x-0.066);
-      }
-      if (i==0 || i==4 || i==7) o = vec2(INB.x,r.y*0.16-0.04);
-      if (side<2.0) o.x = -o.x;
-      float ang = atan(-o.y, -o.x) + (r.y - 0.5) * 1.6;
-      vec2 dv = vec2(cos(ang), sin(ang));
-      vec2 q = p - o;
-      float u = dot(q, dv);
-      // A crack wanders: two scales of jag, its own for each crack.
-      vec2 across = vec2(-dv.y, dv.x);
-      float v = dot(q, across) - wander(u,fi);
-      float growth = (s-fi)/(12.0-fi);
-      float len = growth*(0.24+0.24*h12(vec2(fi,5.5)));
-      float width = 0.00067 + 0.00086*growth + 0.001*uStress;
-      float line = (1.0-smoothstep(0.0,width,abs(v))) * step(0.0,u) * smoothstep(u,u+0.009,len);
-      // Each branch stays attached as the main tip advances.
-      for (int k = 1; k <= 2; k++) {
-        float bu = (0.036 + 0.037*h12(vec2(fi,8.1)))*float(k);
-        if (len <= bu) continue;
-        vec2 bo = o + dv * bu + across * wander(bu,fi);
-        float ba = ang + (k==1 ? -1.0 : 1.0)*(0.32+0.65*h12(vec2(fi,float(k))));
-        vec2 bd = vec2(cos(ba), sin(ba));
-        vec2 bq = p - bo;
-        float bu2 = dot(bq, bd);
-        float bv = dot(bq, vec2(-bd.y, bd.x)) - 0.55*wander(bu2,fi+float(k)*17.0);
-        float bl = max(0.0,len-bu)*0.42;
-        line = max(line, (1.0-smoothstep(0.0,width*0.7,abs(bv))) * step(0.0,bu2) * smoothstep(bu2,bu2+0.01,bl));
-      }
-      if (line > res) { res = line; dir = vec2(-dv.y, dv.x) * sign(v + 1e-6); }
+  for (int i = 0; i < 12; i++) {
+    float stage = s-float(i);
+    if (stage<=0.0) break;
+    vec4 path = runs[i];
+    vec2 axis = path.zw-path.xy;
+    float len = length(axis);
+    axis /= len;
+    vec2 across = vec2(-axis.y,axis.x);
+    vec2 q = p-path.xy;
+    float u = dot(q,axis);
+    float v = dot(q,across);
+    if (u<0.0 || u>len || abs(v)>0.011) continue;
+    v -= wander(u,float(i))*smoothstep(0.0,0.018,min(u,len-u));
+    // A short arrest separates the initial snap from the run.
+    float tip = len*(0.39*smoothstep(0.0,0.19,stage)+0.61*smoothstep(0.31,0.92,stage));
+    float walk = i==0 ? uWalk.x : i==2 ? uWalk.y : i==4 ? uWalk.z : i==6 ? uWalk.w : 1.0;
+    float creep = 0.48*smoothstep(0.0,0.33,walk)+0.19*smoothstep(0.39,0.54,walk)+0.33*smoothstep(0.69,1.0,walk);
+    tip *= 0.65+0.35*creep;
+    float width = (0.00094+0.00072*uStress)*(1.0-0.37*u/len);
+    float line = (1.0-smoothstep(0.0,width,abs(v)))*smoothstep(-0.0005,0.001,tip-u);
+    if (line>res) {
+      res = line;
+      dir = across*sign(v+1e-6);
+      glint = (1.0-smoothstep(0.0,0.024,tip-u))*(1.0-smoothstep(0.8,1.0,stage));
+      if (walk>0.0 && walk<1.0) glint = 0.65*(1.0-smoothstep(0.0,0.011,tip-u));
     }
   }
   return res;
 }
 // The inner ply parts from the loaded cheek. Adjacent pieces share a cut.
 vec3 splinters(vec2 p, float front) {
-  vec2 q = mat2(17.0,8.0,-6.0,27.0)*p;
+  // Long slivers radiate from the loaded cheek.
+  vec2 r = vec2(0.46,0.075)-p;
+  vec2 q = vec2(12.0*length(r),23.0*atan(r.y,r.x));
+  q += vec2(0.39*sin(q.y*1.74),0.18*sin(q.x*3.1));
   vec2 cell = floor(q), id = cell;
   float a = 10.0, b = 10.0;
   for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
@@ -346,19 +277,167 @@ float joinFaces(float a, float b) {
   float h = max(0.012-abs(a-b),0.0);
   return max(a,b) + h*h/0.048;
 }
+// The upper rail bows first. The right cheek folds underneath.
+vec2 loadedPort(vec2 p, float z) {
+  if (uFold>0.0) {
+    // Opposing rails crumple onto the same jagged seam. The cheek follows.
+    float seam = 0.042*p.x+0.038*(vn(vec2(p.x*14.0,7.2))-0.5);
+    p.y += uFold*(0.038+seam+0.015*z/DEPTH);
+    p.x += uFold*(0.05+0.26*abs(p.y));
+    p /= max(vec2(0.015),1.0-vec2(uFold*uFold,1.08*uFold));
+  }
+  // The exposed return softens before the cold side of the compression band.
+  if (uLoad.y>0.18 && p.y>0.0) {
+    float joint = vn(vec2(p.x*15.0,2.7));
+    float flow = smoothstep(0.18,1.0,uLoad.y)*smoothstep(0.0,0.135,p.y);
+    float sag = 0.006+0.031*joint*joint+0.009*vn(vec2(p.x*42.0,1.8));
+    p.y += flow*sag*(0.24+0.76*smoothstep(0.004,DEPTH,-z));
+  }
+  if (uLoad.z<=0.0) return p;
+  float load = uLoad.z*(0.54+0.46*clamp(-z/DEPTH,0.0,1.0));
+  float buckle = load*(1.0+0.72*step(0.00001,uCrush));
+  float rail = 1.0-smoothstep(0.0,0.37,abs(p.x-0.092));
+  float cheek = 1.0-smoothstep(0.0,0.18,abs(p.y-0.055));
+  float kink = max(0.0,1.0-abs(p.x-0.092)/0.14);
+  p.y += buckle*(0.062*rail+0.014+0.025*kink*step(0.64,uLoad.z))*clamp(p.y/INB.y,-0.47,1.0);
+  p.x += buckle*(0.021+0.042*cheek)*clamp(p.x/INB.x,-0.5,1.0);
+  return p;
+}
+float sdSill(vec2 p, vec2 b) {
+  float keel = -p.y-b.y;
+  return joinFaces(keel,(keel+0.468*(abs(p.x)-b.x+0.344))*0.9058);
+}
 float sdRecess(vec2 p, float z) {
+  p = loadedPort(p,z);
   vec2 b = mix(OUTB, INB, clamp(-z/DEPTH,0.0,1.0));
   float side = abs(p.x)-b.x;
   float crown = p.y-b.y;
-  float keel = -p.y-b.y;
   float cheek = joinFaces(side,(side+crown+0.082)*0.7071);
-  float sill = joinFaces(keel,(keel+0.468*(side+0.344))*0.9058);
-  return joinFaces(max(cheek,crown),sill);
+  return joinFaces(max(cheek,crown),sdSill(p,b));
 }
 // GGX with Smith visibility and Schlick's Fresnel.
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
 float vis(float nl, float nv, float a) { float k = a * 0.5; return 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)); }
 vec3 fres(vec3 f0, float c) { return f0 + (1.0 - f0) * pow(1.0 - clamp(c, 0.0, 1.0), 5.0); }
+// Follow the upper contact as the pressure bends the right cheek.
+vec3 terminal() {
+  vec3 p = vec3(0.438,0.076,-0.056);
+  p.x -= sdRecess(p.xy,p.z)+0.004;
+  return p;
+}
+// Two local shorts precede the break. A paused dive cannot sustain them.
+vec3 contactLight() {
+  if (uMeter<3.0) return vec3(0);
+  if (uShort.x<0.0) {
+    float t = uShort.x;
+    float arc = 0.32*(1.0-smoothstep(0.012,0.065,abs(t+0.51)))
+      + 0.63*(1.0-smoothstep(0.018,0.083,abs(t+0.10)));
+    return vec3(0.24,0.48,1.0)*arc*uShort.y;
+  }
+  float t = uShort.x;
+  vec3 flash = vec3(1.25,1.47,1.68)*exp(-26.0*t)*uShort.y;
+  vec3 copper = vec3(1.0,0.21,0.028)*(0.57*exp(-5.4*t)+0.065);
+  return flash+copper*(1.0-smoothstep(0.22,1.68,t))*mix(0.08,1.0,uShort.y);
+}
+// A thin arc follows a broken trace from the pin to ground.
+vec3 trackingArc(vec2 mm, vec3 light) {
+  vec2 p = mm+vec2(0,39);
+  float side = uShort.x< -0.30 ? -1.0 : 1.0;
+  vec2 end = vec2(side*20.0,side<0.0 ? 11.0 : 31.0);
+  float h = clamp(dot(p,end)/dot(end,end),0.0,1.0);
+  vec2 q = vec2(h*6.0,side*4.0+floor(uShort.x*23.0));
+  float kink = (vn(q)+0.43*vn(q*2.9)-0.715)*sin(PI*h);
+  float gap = length(p-end*h-normalize(vec2(-end.y,end.x))*kink*12.0);
+  float live = uShort.x<0.0 ? 1.0 : exp(-35.0*uShort.x);
+  vec3 wire = light*live*(16.0*exp(-2.2*gap)+1.4*exp(-0.37*gap))*uShort.y;
+  float seam = length(p*vec2(0.46,1.4));
+  return wire+light*(27.0*exp(-0.85*seam)+1.3*exp(-0.14*length(p)));
+}
+// Both sightlines use the same positions and velocities in capsule metres.
+vec3 filings(vec3 eye, vec3 ray, vec3 pin, float age, float blur) {
+  vec3 result = vec3(0);
+  vec3 origin = pin-eye;
+  float range = dot(origin,ray);
+  if (length(origin-ray*max(0.0,range))>0.028+2.7*age) return result;
+  int first = age>0.98 ? 45 : age>0.844 ? 38 : 0;
+  for (int i=first; i<48; i++) {
+    vec2 seed = h22(vec2(float(i),31.4));
+    vec2 scatter = h22(vec2(7.7,float(i)));
+    float birth = i<38 ? 0.084*seed.y*seed.y : i<45 ? 0.14+0.08*seed.y : 0.49+0.23*float(i-45);
+    float t = age-birth;
+    float life = 0.24+0.52*scatter.y;
+    if (t<0.0 || t>=life) continue;
+    vec3 launch = vec3(-0.26-1.76*seed.x,scatter.x*2.35-0.91,0.035+0.83*seed.y);
+    if (i>=38) launch *= 0.56;
+    float drag = 1.0/(1.0+1.35*t);
+    vec3 move = launch*(t*drag)-vec3(0,2.05*t*t,0);
+    vec3 head = origin+move;
+    float depth = dot(head,ray);
+    vec3 delta = head-ray*depth;
+    if (depth<0.02 || dot(delta,delta)>0.0025) continue;
+    vec3 velocity = launch*drag*drag-vec3(0,4.1*t,0);
+    vec3 tangent = velocity-ray*dot(ray,velocity);
+    float speed = max(0.0001,length(tangent));
+    vec3 along = tangent/speed;
+    vec2 at = 1000.0*vec2(dot(delta,along),dot(delta,cross(ray,along)));
+    float heat = 1.0-smoothstep(0.03,life,t);
+    float len = speed*min(1000.0*t,6.0+10.0*heat);
+    float width = 0.82+0.7*scatter.y+blur;
+    float tail = 1.0-smoothstep(0.0,len+width,at.x);
+    float streak = pfCover(at,len,width)+0.062*pfCover(at,len,3.6*width);
+    if (streak<=0.0) continue;
+    // A turning facet catches the terminal in a narrow white glint.
+    float spin = 6.28*seed.x+t*(21.0+25.0*scatter.y);
+    vec3 facet = normalize(vec3(cos(spin),sin(spin),0.65-scatter.x));
+    vec3 halfRay = normalize(ray+normalize(move+vec3(0.0001,0,0)));
+    float shine = min(28.0,4.0*ggx(abs(dot(facet,halfRay)),0.19));
+    vec3 copper = mix(vec3(1,0.072,0.008),vec3(1,0.53,0.14),heat*heat);
+    float tip = pfCover(at,0.0,width*1.42);
+    result += heat*(copper*(7.0*streak*tail+9.0*tip)+vec3(1,0.94,0.81)*tip*(4.0*heat+shine));
+  }
+  return result;
+}
+// The first hot puff lifts off. A thinner thread follows it.
+vec4 burntInsulation(vec3 d, vec3 pin, float age, vec3 heat, vec3 sky) {
+  vec3 origin = uEye-pin;
+  vec3 axis = vec3(-0.68,1.0,0.22);
+  vec2 offset = origin.xz-origin.y*axis.xz;
+  vec2 slope = d.xz-d.y*axis.xz;
+  float along = -dot(offset,slope)/max(0.0001,dot(slope,slope));
+  vec3 mid = origin+along*d;
+  float top = 0.035+0.19*age;
+  float width = 0.012+0.20*clamp(mid.y,0.0,0.27);
+  if (along<0.0 || mid.y< -0.06 || mid.y>top+0.09 || length(offset+slope*along)>2.6*width) return vec4(0);
+  float stepSize = 0.36*width/max(0.4,length(slope));
+  vec4 smoke = vec4(0);
+  for (int i=0; i<12; i++) {
+    vec3 p = mid+stepSize*(float(i)-5.5)*d;
+    float y = p.y;
+    if (y< -0.014 || y>top) continue;
+    vec3 air = p-axis*age*0.144;
+    vec3 curl = textureLod(uVol,air*3.9+0.36,0.0).agb-0.5;
+    vec3 fold = textureLod(uVol,air*9.4+curl*0.36,0.0).agb;
+    float radius = 0.005+0.18*max(y,0.0)+0.013*smoothstep(0.0,0.26,age);
+    vec2 core = p.xz-axis.xz*y+radius*(2.7*curl.xz+0.93*(fold.xy-0.5));
+    float front = smoothstep(0.0,0.044,top-y)*smoothstep(-0.014,0.012,y);
+    float puff = exp(-pow(abs(y-0.14*age)/(radius*1.22),2.0));
+    float trail = 1.0-smoothstep(0.58,1.59,age-y*6.0);
+    float dist = dot(core,core)/(radius*radius);
+    float density = puff*exp(-dist)+0.54*trail*exp(-3.6*dist);
+    density *= smoothstep(0.34,0.77,fold.x+0.72*curl.y);
+    vec2 thread = (p.xz-axis.xz*y)/radius+curl.xy;
+    density += 0.24*trail*exp(-5.0*dot(thread,thread)-11.0*max(0.0,y));
+    density *= front*(1.0-smoothstep(0.82,2.10,age));
+    float tau = density*uSmoke.x;
+    float scatter = smLight(tau,uSmoke.y,uSmoke.z,uSmoke.w);
+    float phase = smPhase(dot(d,normalize(p+vec3(0,0.002,0))),uShort.z)*12.56637;
+    vec3 lit = (sky*0.35+uGauge.z*vec3(0.26,0.29,0.34))*(0.35+1.4*fold.y);
+    lit += heat*phase*5.4*exp(-21.0*length(p));
+    float alpha = (1.0-smoke.a)*(1.0-exp(-tau*stepSize*34.0));
+    smoke += alpha*vec4(lit*scatter,1.0);
+  }
+  return smoke;
+}
 // The outside along a cabin ray: the eye's own pixel, plus a small offset.
 vec3 outside(vec2 uv) {
   uv = clamp(uv, 0.001, 0.999);
@@ -411,36 +490,28 @@ float traceLine(vec2 p, vec2 a, vec2 b) {
   return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.0,1.0));
 }
 float engraving(vec2 p, int code, bool small);
-float readout(vec2 p, bool pressure, bool thermal, bool units, float fault) {
-  if (abs(p.y)>3.1) return 0.0;
-  float value = pressure ? uGauge.x : thermal ? uGauge.w : abs(uGauge.y);
-  // Only the display bus is corrupt. Warning logic still sees the real sensors.
-  if (fault>0.0) value = fault<0.55 ? value*(0.83+0.72*fault) : floor(fault*(thermal ? 9999.0 : 999.0));
-  float places = !pressure ? 0.0 : value < 9.995 ? 2.0 : value < 99.95 ? 1.0 : 0.0;
-  float whole = floor(value*pow(10.0,places)+0.5);
-  bool thousands = thermal && !units && whole>=1000.0;
-  p += vec2(units ? (pressure ? 5.5 : thermal ? 1.5 : 3.5) : thousands ? 7.5 : 5.5,2.5);
-  if (!units && !pressure && !thermal) {
-    bool minus = uGauge.y <= -0.5;
-    float pad = whole<10.0 ? 4.0 : whole<100.0 ? 2.0 : 0.0;
-    p.x += pad-(minus ? 1.15 : 0.0);
-    if (minus && abs(p.x-2.0*pad+1.35)<0.76 && abs(p.y-2.5)<0.24) return 1.0;
+float readout(vec2 p, float value, float decimals, float fault) {
+  // Five positions, right justified. SI symbols and polarity stay independent.
+  if (abs(p.y)>11.0) return 0.0;
+  float whole = floor(abs(value)*pow(10.0,decimals)+0.5);
+  float point = 27.5-11.0*decimals;
+  if (decimals>0.0) {
+    if (abs(p.x-point)<2.5) return 1.0-smoothstep(1.25,2.1,length(p-vec2(point,7.6)));
+    if (p.x<point) p.x += 5.0;
   }
-  if (!units && places>0.0 && length(p-vec2(11.5-4.0*places,5.0))<0.38) return 1.0;
-  int cell = int(floor(p.x/4.0));
-  p.x -= float(cell)*4.0;
-  int last = units ? (pressure ? 2 : thermal ? 0 : 1) : thousands ? 3 : 2;
-  if (cell<0 || cell>last) return 0.0;
-  int place = last-cell;
-  float scale = place==3 ? 1000.0 : place==2 ? 100.0 : place==1 ? 10.0 : 1.0;
-  if (!units && whole<scale && float(place)>places) return 0.0;
-  int code = units ? (pressure ? 10 : 13)+cell : int(mod(floor(whole/scale),10.0));
-  if (!units && fault>0.65) {
-    float contact = h12(vec2(float(cell),floor(p.y)+fault));
-    if (contact<0.23) return 0.0;
-    if (contact>0.66) code = 8;
+  float place = floor((30.0-p.x)/11.0);
+  float x = p.x-24.5+place*11.0;
+  if (place<0.0 || place>4.0) return 0.0;
+  if (value<0.0 && whole>0.0 && place==3.0) return 1.0-smoothstep(0.6,1.5,max(abs(x)-3.1,abs(p.y)));
+  float scale = pow(10.0,place);
+  if (whole<scale && place>decimals) return 0.0;
+  int code = int(mod(floor(whole/scale),10.0));
+  if (fault>0.0) {
+    float bit = h12(vec2(place,floor(p.y)+fault));
+    if (bit<0.23) return 0.0;
+    if (bit>0.66) code = 8;
   }
-  return engraving((p-vec2(0.4,0.0))*vec2(2.72,2.0),code,units);
+  return engraving(vec2(x*0.79,p.y*0.59)+vec2(3,5),code,false);
 }
 float engraving(vec2 p, int code, bool small) {
   float d = 50.0;
@@ -454,6 +525,9 @@ float engraving(vec2 p, int code, bool small) {
     // P E S T W N L
     '0A005061645505','60000A6A 0555','60100104155566695A0A','0060 303A',
     '000A356A60','0A006A60','000A6A',
+    // b, a, r, k, m
+    '000A5A69655505','1565656A 6559090A6A','0A04 075465',
+    '000A 6409 276A','0A0414353A 3554656A',
   ].map((paths, code) => {
     const lines = paths.split(' ').map(path => {
       const points = path.match(/../g)!.map(([x,y]) => `vec2(${x},${parseInt(y,16)})`);
@@ -464,11 +538,10 @@ float engraving(vec2 p, int code, bool small) {
   return small ? 1.0-smoothstep(0.18,1.48,d) : 1.0-smoothstep(0.18,1.02,d);
 }
 float legend(vec2 p, int word) {
-  // PRESS, WARN, TEMP, MASTER, ALARM
-  const int letters[24] = int[24](15,12,16,17,17, 19,11,12,20, 18,16,14,15,
-    14,11,17,18,16,12, 11,21,11,12,14);
-  int start = word==0 ? 0 : word==1 ? 5 : word==2 ? 9 : word==3 ? 13 : 19;
-  int count = word==3 ? 6 : word==1 || word==2 ? 4 : 5;
+  // ERR, WARN, MASTER, ALARM
+  const int letters[18] = int[18](16,12,12, 19,11,12,20, 14,11,17,18,16,12, 11,21,11,12,14);
+  int start = word==0 ? 0 : word==1 ? 3 : word==2 ? 7 : 13;
+  int count = word==0 ? 3 : word==1 ? 4 : word==2 ? 6 : 5;
   p.x = p.x/6.5 + float(count)*0.5;
   int i = int(floor(p.x));
   if (i<0 || i>=count || abs(p.y)>6.5) return 0.0;
@@ -477,15 +550,15 @@ float legend(vec2 p, int word) {
 // Recessed annunciators. Their light falls across the ceramic cheek.
 vec3 instrument(vec3 liner, vec2 mm) {
   // Keep the arc contact at the top edge. Extend the recess down the cheek.
-  mm.y -= 11.0;
-  vec2 q = abs(mm)-vec2(20.0,51.0);
+  mm = (mm-vec2(0.0,10.0))/0.71;
+  vec2 q = abs(mm)-vec2(35.0,72.0);
   float edge = length(max(q,0.0))+min(max(q.x,q.y),0.0)-3.0;
   bool master = uMeter>=3.0;
   vec3 lamp = (master ? vec3(1.0,0.045,0.012) : vec3(1.0,0.37,0.045))*uGauge.z*clamp(4.0-uMeter,0.0,1.0);
   // The recorded horn sounds for roughly 0.4 s every 0.8 s.
-  if (master && uShort.y>0.0) {
+  if (master && uShort.y>0.0 && uShort.w<${ALARM_SECONDS}) {
     float beat = mod(uShort.w,0.8);
-    lamp *= mix(0.055,1.25,1.0-smoothstep(0.16,0.24,abs(beat-0.37)));
+    lamp *= mix(0.24,1.25,1.0-smoothstep(0.16,0.24,abs(beat-0.37)));
   }
   if (uMeter>=1.0) {
     float mask = uMeter<2.0 ? 1.0-smoothstep(-10.0,24.0,mm.y) : 1.0;
@@ -493,58 +566,58 @@ vec3 instrument(vec3 liner, vec2 mm) {
     liner += lamp*mask*(master ? 0.36 : 0.105)*spill;
   }
   if (edge>0.0) return liner;
-  if (edge>-2.0) return liner*(0.22+1.3*exp(-abs(edge+1.2)*2.8));
-  bool pressure = mm.y < -16.5;
-  bool thermal = !pressure && mm.y < 16.5;
-  vec2 row = mm-vec2(0.0,pressure ? -33.0 : thermal ? 0.0 : 33.0);
-  vec3 dark = liner*0.33;
-  if (uMeter>=4.0) return dark;
-  // A few bad samples per channel, then a last burst of scrambled telemetry.
-  float tick = floor(uTime*8.0);
-  float channel = pressure ? 1.0 : thermal ? 2.0 : 3.0;
+  if (edge>-3.0) return liner*(0.15+1.7*exp(-abs(edge+1.2)*2.8));
+  bool pressure = mm.y < -23.0;
+  bool thermal = !pressure && mm.y < 23.0;
+  vec2 row = mm-vec2(0.0,pressure ? -46.0 : thermal ? 0.0 : 46.0);
+  vec3 dark = liner*0.095;
+  if (uMeter>=4.0) {
+    float soot = length((mm+vec2(0,71))*vec2(0.78,0.56));
+    return dark*(0.18+0.82*smoothstep(3.0,23.0,soot+6.0*vn(mm*0.34)));
+  }
+  if (abs(row.y)>22.0 || abs(row.x)>33.0) return dark;
+  // Keep two channels visible under the master annunciator.
+  if (master && pressure && uShort.w<${ALARM_SECONDS}) {
+    bool top = row.y<0.0;
+    float text = legend((row-vec2(0.0,top ? -9.0 : 9.0))/vec2(1.53,1.38),top ? 2 : 3);
+    return dark+lamp*(2.35-2.26*text);
+  }
+  // The low range saturates, drops out, then hands over to the high range.
+  float reading = pressure ? uGauge.x : thermal ? uGauge.w : uGauge.y;
+  bool warn = pressure ? uMeter>=1.0 : thermal ? uMeter>=2.0 : reading>=390.0;
+  bool error = pressure ? reading>=108.0 && reading<116.0 : thermal && reading>=659.0 && reading<667.0;
+  bool over = pressure ? reading>=100.0 && reading<116.0 : thermal && reading>=650.0 && reading<667.0;
+  float loss = max(0.0,uMeter-3.0);
   float fault = 0.0;
-  if (uShort.y>0.0) {
-    bool nearLimit = pressure ? uGauge.x>439.0 : thermal ? uGauge.w>1030.0 : uMeter>=2.0;
-    if (nearLimit && mod(tick+channel*5.0,17.0)<3.0) fault = 0.05+0.84*h12(vec2(tick,channel));
-    if (uMeter>3.12) fault = 0.68+0.31*h12(vec2(tick,channel));
+  if (loss>0.0 && uShort.y>0.0) {
+    // The three bus lines fail from the feed pin downwards.
+    float strip = h12(vec2(floor(mm.y*0.32),floor(uTime*16.0)));
+    if (loss>(mm.y+72.0)/184.0+0.24*strip) return dark;
+    row.x += (strip-0.5)*19.0*loss;
+    fault = 0.69+0.29*strip;
   }
-  vec3 phosphor = vec3(0.68,0.94,0.91)*uGauge.z;
-  if (master) {
-    float loss = uMeter-3.0;
-    if (fault>0.0 && loss>0.12 && abs(row.y)<8.0) {
-      float ghost = readout(row/vec2(2.28,2.5),pressure,thermal,false,fault);
-      return dark+phosphor*ghost*1.8*(1.0-loss);
-    }
-    if (loss>h12(floor(mm/vec2(6.5,3.0)))) return dark;
-    // Raised triangular telltale and a single red, reverse-lit legend plate.
-    vec2 a = vec2(abs(mm.x),mm.y+21.0);
-    float tri = max(a.y-9.0,(a.x*1.72-a.y-11.0)*0.5);
-    float icon = 1.0-smoothstep(0.6,1.45,abs(tri));
-    icon = max(icon,1.0-smoothstep(0.8,1.5,min(traceLine(a,vec2(0,-3),vec2(0,2)),length(a-vec2(0,5.5)))));
-    vec2 panel = abs(mm-vec2(0,12))-vec2(19.5,17.0);
-    float plate = 1.0-smoothstep(-0.55,0.55,max(max(panel.x,panel.y),panel.x+panel.y+2.3));
-    bool top = mm.y<12.0;
-    float text = legend(vec2(mm.x*1.09,mm.y-(top ? 4.5 : 19.5)),top ? 3 : 4);
-    float bus = (1.0-smoothstep(0.45,1.25,abs(mm.y-34.0)))*(1.0-smoothstep(12.0,13.0,a.x));
-    return dark+lamp*(0.075+3.4*icon+2.4*plate*(1.0-text)+1.6*bus);
+  vec3 ink = uGauge.z*vec3(0.78,0.94,0.91)*(1.0-loss);
+  vec3 status = warn ? lamp : over ? vec3(1.0,0.48,0.07)*uGauge.z : ink;
+  if (row.y>5.0) {
+    if (warn) return dark+lamp*legend((row-vec2(0.0,12.0))/1.18,1)*1.65;
+    float count = pressure ? 3.0 : thermal ? 1.0 : 2.0;
+    float unit = row.x/10.0+0.5*count;
+    if (unit<0.0 || unit>=count) return dark;
+    vec2 glyph = vec2(fract(unit)*9.0-1.5,row.y-7.0);
+    return dark+ink*engraving(glyph,pressure ? 22+int(unit) : thermal ? 13 : 25+int(unit),true);
   }
-  if ((pressure && uMeter>=1.0) || (thermal && uMeter>=2.0)) {
-    bool header = row.y<0.0;
-    float text = legend(row+vec2(0.0,header ? 7.5 : -7.5),header ? (pressure ? 0 : 2) : 1);
-    vec2 lens = abs(row)-vec2(18.8,14.9);
-    float face = max(max(lens.x,lens.y),lens.x+lens.y+2.0);
-    float frame = 1.0-smoothstep(0.25,0.95,abs(face));
-    float ink = header ? 2.0*(1.0-text) : 2.4*text;
-    return dark+lamp*(frame+ink*(1.0-smoothstep(-0.65,0.0,face)));
+  vec2 digits = row+vec2(0.0,7.0);
+  float decimals = pressure ? (reading<1.0 ? 4.0 : reading<10.0 ? 2.0 : reading<100.0 ? 1.0 : 0.0) : 0.0;
+  if (error) return dark+status*legend(digits/vec2(2.4,1.65),0)*1.8;
+  if (decimals<4.0) {
+    digits.x /= 1.22;
+    digits.x += reading<0.0 ? 8.0 : decimals>0.0 ? 11.0 : 13.5;
   }
-  bool units = row.y>3.0;
-  float pitch = thermal && (uGauge.w>=999.5 || fault>0.0) ? 2.28 : 2.65;
-  vec2 p = units ? (row-vec2(0.0,9.0))/vec2(1.95,1.55) : (row+vec2(0.0,5.0))/vec2(pitch,2.6);
-  return dark+phosphor*(0.008+(units ? 0.78 : 1.38)*readout(p,pressure,thermal,units,fault));
+  return dark+status*readout(digits,reading,decimals,fault)*1.84;
 }
-// The window is an area light.
-vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {
-  vec3 Lp = vec3(0.0, 0.0, -DEPTH) - P;
+// The window is an area light. Grooves spread its reflection across the grain.
+vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 grainDir) {
+  vec3 Lp = vec3(0.0, -0.13*smoothstep(520.0,575.0,uGauge.y), -DEPTH) - P;
   float d2 = dot(Lp, Lp);
   vec3 l = Lp * inversesqrt(d2);
   // The window's area as seen from P, with its own facing.
@@ -557,7 +630,14 @@ vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) 
   float a = clamp(rough * rough + 0.25 * area / (d2 + 0.05), 0.02, 1.0);
   vec3 f0 = mix(vec3(0.04), base, metal);
   vec3 F = fres(f0, dot(h, v));
-  vec3 spec = F * ggx(max(dot(n, h), 0.0), a) * vis(nl, nv, a);
+  vec3 crossGrain = normalize(cross(n,grainDir));
+  vec3 tangent = cross(crossGrain,n);
+  float stretch = 1.0+0.62*metal;
+  vec2 width = vec2(a/stretch,min(1.0,a*stretch));
+  vec3 slope = vec3(vec2(dot(h,tangent),dot(h,crossGrain))/width,dot(n,h));
+  float len2 = dot(slope,slope);
+  float distribution = 1.0/(PI*width.x*width.y*len2*len2);
+  vec3 spec = F * distribution * vis(nl, nv, a);
   vec3 diff = (1.0 - F) * (1.0 - metal) * base / PI;
   vec3 incident = mix(west,east,smoothstep(-0.36,0.36,P.x));
   vec3 c = incident * E * nl * (diff + spec) * PI;
@@ -589,10 +669,14 @@ void main() {
   // The entry's flame and the flashes light the cabin with the window.
   if (uFrame < 0.5) {
     vec3 c0 = outside(clamp(vUv + uShake, 0.001, 0.999));
-    o = vec4(c0 * (1.0 - smoothstep(0.15, 0.4, uCrush)), 1.0);
+    o = vec4(c0, 1.0);
     return;
   }
   vec3 W = winLight();
+  vec3 contact = contactLight();
+  bool spray = uShort.y>0.0 && uShort.x>=0.0 && uShort.x<1.72;
+  // The glass heats first. The ceramic seat retains the heat.
+  vec3 iron = fireRamp(0.22+0.43*uLoad.y)*uLoad.y*uGauge.z;
   vec3 col;
   // Intersect the pressure vessel before tracing the window tunnel.
   vec3 sides = vec3(0.7,0.5,0.4);
@@ -606,19 +690,20 @@ void main() {
       // A flush compression band hides the fasteners from inside.
       vec2 g = normalize(vec2(sdRecess(P.xy + vec2(1e-3, 0.0),0.0) - sdw, sdRecess(P.xy + vec2(0.0, 1e-3),0.0) - sdw) + 1e-6);
       float slope = smoothstep(0.019,0.026,sdw) + smoothstep(0.0,0.006,sdw) - 1.0;
-      float brush = vn(vec2(atan(P.y,P.x)*35.0,sdw*2400.0));
-      vec3 n = normalize(vec3(g*(slope+0.036*(brush-0.5)),1.0));
-      vec3 base = vec3(0.37,0.4,0.42)*(0.82+0.32*brush);
-      col = shade(P,n,v,base,0.33+0.13*brush,0.68,W);
+      float brush = vn(vec2(dot(P.xy,vec2(-g.y,g.x))*18.0,sdw*570.0));
+      vec3 n = normalize(vec3(g*(slope+0.085*(brush-0.5)),1.0));
+      vec3 base = vec3(0.37,0.4,0.42)*(0.84+0.32*brush);
+      col = shade(P,n,v,base,0.5+0.15*brush,0.72,vec3(-g.y,g.x,0.0));
       col *= 1.0-0.85*slit(sdw-0.006,0.001)-0.6*slit(sdw-0.019,0.001);
+      col += iron*exp(-sdw*105.0)*(0.16+0.4*brush);
     } else {
       vec3 n = wall.x == t ? vec3(-sign(d.x),0,0) : wall.y == t ? vec3(0,-sign(d.y),0) : vec3(0,0,-sign(d.z));
       vec3 x = n.x != 0.0 ? vec3(0,0,1) : vec3(1,0,0);
       vec3 y = abs(cross(x,n));
       vec2 q = vec2(dot(x,P),dot(y,P));
-      float peel = vf(q*260.0);
-      n = normalize(n+x*0.04*(peel-0.5));
-      vec3 base = vec3(0.15,0.163,0.17);
+      float peel = vf(q*vec2(13.0,290.0));
+      n = normalize(n+y*0.085*(peel-0.5));
+      vec3 base = vec3(0.17,0.183,0.19)*(0.83+0.34*peel);
       // The wall curves into a recessed seat under the band.
       float seat = sdw-BZW;
       float roll = 1.0-smoothstep(0.0,0.048,seat);
@@ -626,7 +711,7 @@ void main() {
         vec2 radial = normalize(vec2(sdRecess(P.xy+vec2(0.001,0),0.0),sdRecess(P.xy+vec2(0,0.001),0.0))-sdw);
         n = normalize(n-vec3(radial,0.0)*roll*0.72);
       }
-      col = shade(P,n,v,base,0.47+0.15*peel-0.06*roll,0.16,W);
+      col = shade(P,n,v,base,0.62+0.15*peel-0.08*roll,0.32,x);
       col *= 0.18+0.82*smoothstep(0.002,0.028,seat);
       if (wall.z == t && d.z > 0.0) {
         vec2 local = P.xy-vec2(0.35*uSlit.x,0.15+uSlit.w);
@@ -657,12 +742,14 @@ void main() {
       float rim = slit(seam-0.008,0.0015);
       float sill = slit(z-0.056,0.032);
       float bevel = 0.65*rim*sign(z-0.06)+0.4*slit(z-0.003,0.003);
-      vec3 n = normalize(vec3(-g,0.35+bevel));
-      float along = dot(abs(g),vec2(Q.y,Q.x));
-      float grain = vn(vec2(along*420.0,z*1100.0));
+      vec3 axis = vec3(-g.y,g.x,0.0);
+      float along = dot(axis.xy,Q.xy);
+      vec2 mill = vec2(along*17.0,z*425.0);
+      float grain = 0.68*vn(mill)+0.32*vn(mill*vec2(3.1,2.2));
+      vec3 n = normalize(vec3(-g,0.35+bevel+0.15*(grain-0.5)));
       vec3 base = mix(vec3(0.095,0.11,0.13),vec3(0.25,0.275,0.285),sill);
-      base *= (0.94+0.12*grain)*(1.0-0.8*band);
-      col = shade(Q,n,v,base,0.44+0.14*grain,0.44-0.36*sill,W);
+      base *= (0.79+0.42*grain)*(1.0-0.8*band);
+      col = shade(Q,n,v,base,0.56+0.18*grain-0.22*rim,0.53-0.27*sill,axis);
       col += base*W*(0.03+0.36*deep)*(1.0-0.9*band);
       col *= (1.0-0.77*slit(seam,0.005))*(1.0+1.2*rim);
       col *= 0.12+0.88*(1.0-smoothstep(0.88,0.98,deep));
@@ -670,39 +757,86 @@ void main() {
       float returnLip = slit(z-0.094,0.002);
       col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
       col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
-      if (uShort.x>=0.0 && uShort.x<2.1) {
-        vec3 toArc = vec3(0.416,0.078,-0.056)-Q;
-        float pool = pfPoint(0.002,dot(toArc,toArc),0.0004,7.0);
-        float incidence = max(0.0,dot(n,normalize(toArc)));
-        vec3 hot = vec3(0.56,0.78,1.0)*uShort.y*exp(-uShort.x*12.0);
-        hot += vec3(0.16,0.044,0.009)*(1.0-smoothstep(0.1,1.7,uShort.x));
-        col += hot*pool*(0.18+incidence)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
+      if (uLoad.y>0.0) {
+        float joint = vn(vec2(along*23.0,1.6))+0.32*grain-0.55*g.y;
+        float contact = smoothstep(0.68,1.66,uLoad.y+0.57*joint);
+        float heat = exp(-abs(z-0.112)*78.0)+0.15*exp(-seam*120.0);
+        col += iron*(0.11+contact)*(heat+2.8*returnLip+0.68*rim);
+        col += W*0.09*contact*sill*(0.62+0.55*grain);
       }
-      if (Q.x>0.36 && abs(Q.y-0.037)<0.11) col = instrument(col,vec2(0.056-z,0.037-Q.y)*1000.0);
+      if (contact.r>0.0) {
+        vec3 toArc = terminal()-Q;
+        float pool = pfPoint(0.0012,dot(toArc,toArc),0.00029,9.0);
+        float incidence = max(0.0,dot(n,normalize(toArc)));
+        float spec = ggx(max(0.0,dot(n,normalize(normalize(toArc)+v))),0.17);
+        col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
+      }
+      if (Q.x>0.34 && abs(Q.y-0.005)<0.11) {
+        vec2 mm = vec2(0.056-z,0.037-Q.y)*1000.0;
+        col = instrument(col,mm);
+        if (contact.r>0.0) col += trackingArc(mm,contact)*uGauge.z;
+      }
     } else {
       // The panes. The outer pane at the foot of the recess carries the weather.
       vec3 X = pane;
       vec2 p = X.xy;
       float edge = -sdRecess(p, -DEPTH);
+      p = loadedPort(p,-DEPTH);
       vec2 uv = vUv + uShake;
       // Stress: the pane bows in under the pressure, so the view swells and wavers.
       vec2 pn = p / INB;
       float bow = smoothstep(0.0,0.145,edge);
-      uv -= pn * vec2(1.0 / uAsp, 1.0) * uStress * 0.042 * bow;
+      float buckle = uLoad.z*(0.5+0.5*step(0.00001,uCrush));
+      uv -= pn * vec2(1.0 / uAsp, 1.0) * (uStress*0.042+0.13*buckle) * bow;
       // Heat deep down: the air outside wavers.
       float shimmer = uHeat * (1.0-smoothstep(0.0,0.06+0.12*uHeat,edge));
       if (shimmer>0.0) {
         vec2 plume = p*vec2(62.0,18.0)-vec2(0.0,uTime*1.7);
         uv += shimmer*vec2(0.008,0.003)*(vec2(vn(plume),vn(plume*1.8+32.0))-0.5);
       }
+      // Hot pockets climb the pane from the uneven lower seal.
+      float soak = uLoad.x;
+      float wash = 0.0;
+      float melt = 0.0, meniscus = 0.0;
+      vec2 slope = vec2(0.0);
+      if (soak>0.0) {
+        vec2 hotAir = vec2(p.x*31.0,p.y*9.0-uTime*1.24);
+        float stream = vn(hotAir*0.37+17.0);
+        hotAir.x += 2.1*stream;
+        vec2 eddy = vec2(vn(hotAir),vn(1.6*hotAir+9.0))-0.5;
+        wash = soak*smoothstep(0.2,1.08,stream+0.35*soak-0.23*pn.y)
+          *(1.0-smoothstep(0.015,0.105+0.066*soak,edge));
+        uv += wash*vec2(0.031/uAsp,0.019)*(eddy+0.33*(vn(3.4*hotAir)-0.5));
+        // Soft laminate hangs from the hot rail. The neck draws thin above
+        // each rounded end. The same slope bends the view and the reflection.
+        if (soak>0.22 && p.y>0.0) {
+          float flow = smoothstep(0.22,1.0,soak)*smoothstep(0.0,0.074,p.y);
+          float lane = p.x*14.0+0.15*vn(p*vec2(27.0,9.0));
+          vec2 seed = h22(vec2(floor(lane),31.0));
+          float x = (fract(lane)-0.3-0.4*seed.x)/14.0;
+          flow *= smoothstep(0.14,0.61,seed.y);
+          float reach = flow*(0.012+0.082*seed.y*seed.y);
+          float bulb = flow*(0.004+0.007*seed.x);
+          float y = edge-reach;
+          float radius = bulb*(0.36+0.68*exp(-abs(y)*83.0))+0.018*flow*exp(-edge*65.0);
+          vec2 delta = vec2(x,max(y,0.0));
+          float skin = length(delta)-radius;
+          melt = flow*(1.0-smoothstep(-0.003,0.003,skin));
+          meniscus = flow*exp(-abs(skin)*650.0);
+          slope = vec2(delta.x,-delta.y)*melt/max(0.002,radius);
+          uv += vec2(0.047/uAsp,0.038)*slope;
+          p.y += 0.014*melt;
+        }
+      }
       // Cracks bend the view along them; cracked facets each tilt their piece of it.
       vec2 cdir;
-      float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir);
-      float breach = uShort.y*smoothstep(0.0,0.035,uCrush-0.072*length(p-vec2(0.41,0.07)));
+      float glint;
+      float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir, glint);
+      float breach = uShort.y*step(0.00001+0.009*length(p-vec2(0.41,0.07)),uCrush);
       vec3 shard = vec3(0.0);
       if (breach>0.0) {
         shard = splinters(p,breach);
-        uv += (shard.xy-0.42*pn*breach)*uCrush*0.86;
+        uv += (shard.xy-0.42*pn*breach)*uCrush*8.0;
         crack = max(crack,shard.z);
       }
       uv += cdir * crack * 0.003 * vec2(1.0 / uAsp, 1.0);
@@ -737,6 +871,23 @@ void main() {
       out_ = out_*plasma.a + plasma.rgb;
       vec3 bounce = indirect(X);
       float fr = vn(p*234.0);
+      if (uSoot>0.0 && p.y<0.0) {
+        // Only the lower sill feeds carbon. Resolve the fine deposit in
+        // pane coordinates at scene resolution, independent of cloud scale.
+        float rise = max(0.0,-sdSill(p,INB));
+        vec2 q = vec2(p.x*(1.0-0.14*rise)+0.0026*vn(p*19.0),p.y);
+        float lane = vf(q*vec2(46.0,9.0));
+        float fibre = vf(q*vec2(223.0,31.0));
+        float fine = smoothstep(410.0,1200.0,float(textureSize(uScene,0).y));
+        float dust = mix(fr,vn(p*1040.0),fine);
+        float reach = 0.024+0.14*lane+0.041*(fibre-0.5);
+        float veil = (1.0-smoothstep(0.0,reach,rise))*smoothstep(0.0,0.085,-p.y);
+        float ash = 0.38*lane+0.38*fibre+0.14*fr+0.1*dust;
+        float charred = veil*(0.11+0.78*smoothstep(0.3,0.77,ash)+0.12*dust);
+        float washFront = 0.66-2.6*rise+0.43*(vn(q*vec2(105.0,5.0))-0.5);
+        float coat = mix(uSoot,smoothstep(washFront-0.16,washFront+0.16,uSoot),smoothstep(-27.0,-23.0,uGauge.y));
+        out_ *= exp(-vec3(1.34,1.6,1.85)*coat*charred);
+      }
       if (edge<0.125 && uFog+uFrost+uIce>0.0) {
         // Fixed cold spots pin the retreating front. Air clears narrow lanes.
         float depth = 0.023+0.052*vf(p*18.0)+0.013*(fr-0.5);
@@ -744,28 +895,39 @@ void main() {
         float mist = min(1.0,uFog)*(1.0-smoothstep(0.0,depth*1.4,edge))*(1.0-uWipe*lane);
         vec3 soft = textureLod(uBok,clamp(at,0.001,0.999),0.0).rgb;
         out_ = mix(out_,soft*0.82+0.24*(W+bounce),mist);
-        vec2 needles = mat2(0.866,0.5,-0.5,0.866)*p;
-        float barb = min(vn(needles*vec2(570.0,59.0)),vn(needles.yx*vec2(420.0,43.0)));
-        float reach = depth*uFrost*(0.68+0.62*barb);
-        float frost = uFrost*(1.0-smoothstep(reach-0.009,reach+0.004,edge));
-        float rime = uIce*smoothstep(0.5,0.83,vn(p*vec2(225.0,21.0)))*(1.0-smoothstep(0.0,0.09,edge));
-        vec3 ice = (W*1.45+bounce+plasma.rgb)*vec3(0.78,0.91,1.0)*(0.48+fr+0.54*barb);
-        out_ = mix(out_,ice+0.19*out_,max(frost,rime)*0.84);
+        // A thin breath of moisture follows the cold gasket.
+        float dew = (1.0-smoothstep(0.002,0.46*depth,edge))*smoothstep(0.022,0.064,depth);
+        out_ = mix(out_,0.78*out_+0.49*W+0.27*bounce,dew*(0.34*uFrost+0.2*uIce));
       }
       // The split faces pick up the warning lamp, arc and hot seal.
       float falloff = exp(-5.4*length(p-vec2(0.41,0.07)));
-      float pulse = uShort.y>0.0 ? 1.0-smoothstep(0.16,0.24,abs(mod(uShort.w,0.8)-0.37)) : 1.0;
+      float pulse = uShort.y>0.0 && uShort.w<${ALARM_SECONDS} ? 1.0-smoothstep(0.16,0.24,abs(mod(uShort.w,0.8)-0.37)) : 1.0;
       vec3 lamp = vec3(1.0,0.06,0.012)*pulse*step(3.0,uMeter)*clamp(4.0-uMeter,0.0,1.0);
-      if (uShort.x>=0.0) lamp += vec3(0.54,0.76,1.0)*exp(-uShort.x*12.0)*uShort.y;
+      lamp += contact;
       vec3 hot = vec3(0.19,0.028,0.005)*smoothstep(0.72,1.0,uHeat)*uGauge.z;
       out_ += hot*exp(-edge*52.0);
+      vec3 backlight = mix(vec3(1.0,0.095,0.008),vec3(1.0,0.52,0.105),wash);
+      if (soak>0.0) {
+        // A scalloped heat front advances through the laminate.
+        float front = edge-soak*(0.008+0.034*vf(p*21.0)+0.011*fr-0.014*pn.y);
+        float skin = 1.0-smoothstep(-0.009,0.018,front);
+        float rim = exp(-abs(front)*390.0);
+        out_ *= 1.0-0.48*soak*skin-0.32*melt;
+        out_ += uGauge.z*backlight*soak*(skin*(0.32+1.8*wash)+1.8*rim+0.15*wash);
+        out_ += uGauge.z*(backlight*0.38*melt+vec3(1.0,0.48,0.12)*meniscus*(0.92-0.74*slope.x));
+      }
       vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
+      // The fresh split reflects a sliver of the passing cloud.
+      lip += out_*(0.9+0.95*(1.0-smoothstep(1.0,4.0,uDamage)));
+      lip += (W+out_)*glint*2.4;
+      lip += backlight*uGauge.z*(1.3*wash+2.6*soak*smoothstep(756.0,935.0,uGauge.x));
+      lip += vec3(1.0,0.42,0.085)*uGauge.z*9.0*breach;
       out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
-      out_ += breach*lip*(0.35+0.65*shard.y);
+      out_ += breach*lip*(0.12+0.23*shard.y);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
-      vec3 normal = normalize(vec3(pn*bow*uStress*0.14+shard.xy*0.7+cdir*crack*0.18,1.0));
+      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18+slope*0.72,1.0));
       vec3 r = reflect(d,normal);
       vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);
@@ -775,13 +937,20 @@ void main() {
       vec3 slitSource = mix(aftLeft,aftRight,smoothstep(-0.30,0.30,aftX));
       vec3 refl = slitSource * (1.05*outerBand + 2.9*innerBand) * (1.0-0.32*dirt);
       refl += W*(0.055+dirt*0.22)+bounce*0.4;
+      if (spray && uCabin.y>0.0) {
+        vec3 reflected = filings(inner,vec3(d.xy,-d.z),terminal(),uShort.x,0.62);
+        refl += reflected*uGauge.z*(2.65-0.84*dirt)*smoothstep(0.0,0.008,edge);
+      }
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
     }
   }
-  // A flash outside lights the cabin for a moment: it is already in W.
-  if (uShort.x>=0.0 && uShort.x<2.1) col += shortCircuit(d)*uGauge.z;
-  col *= 1.0 - smoothstep(0.15, 0.4, uCrush);
+  if (uShort.y>0.0 && uShort.x>=0.0 && uShort.x<2.1) {
+    vec3 pin = terminal();
+    vec4 smoke = burntInsulation(d,pin,uShort.x,contact*uGauge.z,W);
+    col = col*(1.0-smoke.a)+smoke.rgb;
+    if (spray) col += filings(uEye,d,pin,uShort.x,0.0)*uGauge.z;
+  }
   o = vec4(col, 1.0);
 }`;

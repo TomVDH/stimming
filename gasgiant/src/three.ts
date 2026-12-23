@@ -83,12 +83,12 @@ export async function openThree(canvas: HTMLCanvasElement) {
     tex.magFilter = GPU.LinearFilter;
     tex.minFilter = tex.generateMipmaps ? GPU.LinearMipmapLinearFilter : GPU.LinearFilter;
     if (kind === 'cards') tex.format = GPU.RGFormat;
-    if (['swirl','belts','volume','wall'].includes(kind)) tex.wrapS = GPU.RepeatWrapping;
-    if (kind === 'volume' || kind === 'swirl') tex.wrapT = GPU.RepeatWrapping;
+    if (['belts','volume','wall'].includes(kind)) tex.wrapS = GPU.RepeatWrapping;
+    if (kind === 'volume') tex.wrapT = GPU.RepeatWrapping;
     if (kind === 'volume') (tex as InstanceType<typeof GPU.Data3DTexture>).wrapR = GPU.RepeatWrapping;
     if (kind === 'march' || kind === 'cube') {
       const distance = tex.clone();
-      distance.format = GPU.RedFormat;
+      if (kind === 'cube') distance.format = GPU.RedFormat;
       distance.isRenderTargetTexture = true;
       rt.textures.push(distance);
     }

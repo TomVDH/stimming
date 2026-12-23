@@ -44,12 +44,23 @@ void main() {
   // A ray that exhausts its steps below the deck still sees gas.
   // Resolve it after the near and far marches have been combined.
   vec3 sky = uGasTail.rgb;
-  if (uGasTail.a < 1.0) sky = mix(skyAt(uCam, rd, altOf(uCam)), sky, uGasTail.a);
+  float globe = uGlobe;
+  if (uGasTail.a < 1.0) {
+    vec4 background = skyAt(uCam, rd, altOf(uCam));
+    sky = mix(background.rgb, sky, uGasTail.a);
+    globe = background.a;
+  }
   if (uGlobe < 1.0) {
     vec4 cl = texture(uClouds, vUv);
-    sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, uGlobe);
+    sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, globe);
   }
   if (uProbe.z > 0.0) sky = probeAt(sky, c);
+  else {
+    for (int i=0;i<3;i++) {
+      vec4 pilot = uPilots[i];
+      if (pilot.w>0.0) sky = companionAt(sky,rd,pilot,i);
+    }
+  }
   o = vec4(sky, 1.0);
 }`;
 
@@ -68,7 +79,8 @@ void main() {
   float lu = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(lu), c, 1.3), 0.0);
   c = gdGrade(c * uExp, vUv, uAsp, gl_FragCoord.xy + vec2(uSeed * 37.0, uSeed * 91.0), vec3(0.0005, 0.0004, 0.0006), 0.42, 0.45, 0.035);
-  o = vec4(ouFilmAces(c, 1.0, gl_FragCoord.xy) * uLight, 1.0);
+  vec3 frame = ouFilmAces(c, 1.0, gl_FragCoord.xy) * uLight;
+  o = vec4(frame, 1.0);
 }`;
 
 // The scene in round discs at half size: the view through fog on the pane.
