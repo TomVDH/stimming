@@ -397,12 +397,18 @@ void main() {
 }`;
 
 /* ---------- the light map: glass x clip, and the depth to the first stone ---------- */
+// By moonlight the panes keep their light and lose most of their hue.
+const PALER = `
+uniform float uPale;
+vec3 paler(vec3 c) { return mix(c, vec3(dot(c, vec3(0.3, 0.45, 0.25))), uPale); }
+`;
 export const LIGHT_FS = `${HEAD}
 in vec2 vUv;
 out vec4 o;
 uniform int uZero;
 uniform sampler2D uGlass;
 uniform vec3 uSun;
+${PALER}
 ${SCENE}
 void main() {
   vec2 q = WC.xy + (vUv * 2.0 - 1.0) * W2;
@@ -424,7 +430,7 @@ void main() {
     t += dd * 0.8;
     if (t > 110.0) break;
   }
-  o = vec4(g.rgb * clear, t);
+  o = vec4(paler(g.rgb) * clear, t);
 }`;
 
 /* ---------- bounced light: the nave for shared/probegi.ts ---------- */
@@ -583,6 +589,7 @@ ${SCENE}
 ${CAMERA}
 ${SUNLIGHT}
 ${WINDOW}
+${PALER}
 // The half-size bounce joins at the stone's own edges: four samples, by depth and normal.
 vec3 bounceAt(vec3 n, float t) {
   vec2 size = vec2(textureSize(uBounce, 0)), q = vUv * size - 0.5, i = floor(q), f = q - i;
@@ -615,9 +622,9 @@ void main() {
     vec3 back = backlight(p.xy, rd);
     // Seeds and streaks of blown glass.
     float sd = texture(uNoise, vec3(g1.xy * vec2(9.0, 30.0), 0.37)).r;
-    vec3 c = g.rgb * back * (0.78 + 0.44 * sd);
+    vec3 c = paler(g.rgb) * back * (0.78 + 0.44 * sd);
     // Tracery: lit by the room and the panes round it.
-    vec3 halo = textureLod(uGlass, g1.xy, 4.5).rgb * back;
+    vec3 halo = paler(textureLod(uGlass, g1.xy, 4.5).rgb) * back;
     vec3 st = vec3(0.42, 0.39, 0.34) * (uAmb * 1.5 + halo * 0.55);
     col = mix(c, st, g.a);
   } else {
@@ -644,7 +651,7 @@ void main() {
       vec2 ruv = (rq - WC.xy) / (2.0 * W2) + 0.5;
       float inWin = step(length(rq - WC.xy), RW) * step(r.z, -0.01);
       float fr = 0.006 + 0.5 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
-      col += textureLod(uGlass, ruv, 5.5).rgb * backlight(rq, r) * inWin * fr * (0.15 + 0.5 * wear);
+      col += paler(textureLod(uGlass, ruv, 5.5).rgb) * backlight(rq, r) * inWin * fr * (0.15 + 0.5 * wear);
     }
   }
   // Air: a little veil with distance, then the shafts.

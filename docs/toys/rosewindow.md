@@ -21,9 +21,20 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 | Candles (C, the candle icon) | Lights all the candles, from the rose to the back. When any burn, it puts all out |
 
 - Untouched, the toy rests on the real local time while the sun is up (6:36 to 18:12). At night it opens at 15:30.
+- From midnight to 1:00 it opens in moonlight (see Easter eggs).
 - The view stays for the next visit. The gallery is the first view.
 - The candles are out at each visit.
 - A touch keeps the hour where you leave it. Now returns to the clock.
+
+## Easter eggs
+
+- The midnight moon (Tom's pick, bean `stimming-rqe8`): in the hour from midnight, a full moon shines through the rose.
+  - It lays a pale blue patch on the floor. The window loses most of its colour, as at night to the eye.
+  - The moon stands where the sun stands twelve hours later, so the patch creeps with the real minutes.
+  - It shows only while no hand has moved the sun. A touch of the sun brings the day back in about a second. Now brings the moon back.
+  - An open toy changes to it at midnight and leaves it at 1:00. The candles still light.
+  - `?hour=0.3` sets the toy's clock, to see it at any time.
+  - No sound comes with it, and the help does not name it.
 
 ## How it is built
 
@@ -78,9 +89,10 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 - Lively while the sun moves, the Day run plays, a sconce fades in or out, or a tap's swirl is under 3.5 s old.
 - Drifting at 30 fps: the dust and the motes drift, and the flames flicker.
-- 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. Lit candles settle to a steady flame and stay lit. While the toy follows the clock, one frame a minute keeps the sun on time.
+- 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. Lit candles settle to a steady flame and stay lit.
+- An untouched toy looks at the clock once a minute. It draws one frame then, for the sun or the moon.
 - Hidden tab: the loop and the drift clock stop.
-- Reduced motion: no drift, and steady flames that light and go out at once. The Day run steps a quarter hour each 0.6 s. Gestures still move the sun.
+- Reduced motion: the moon comes and goes at once. No drift, and steady flames that light and go out at once. The Day run steps a quarter hour each 0.6 s. Gestures still move the sun.
 
 ## Sound
 

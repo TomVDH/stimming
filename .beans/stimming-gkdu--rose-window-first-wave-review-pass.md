@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T23:05:08Z
+updated_at: 2026-12-23T23:13:08Z
 parent: stimming-e74b
 ---
 
@@ -28,7 +28,7 @@ New content
 - [ ] Themes, fewer than 8: spec first (Parisian café with stained glass; sci-fi checked as new)
 
 Edu and easter eggs
-- [ ] Easter eggs: Claude proposes; Tom picks
+- [ ] Easter eggs: Tom picked two (2026-12-23): the midnight moon (`stimming-rqe8`) and the candle order (`stimming-f9oy`)
 
 ## Queue (2026-12-22)
 

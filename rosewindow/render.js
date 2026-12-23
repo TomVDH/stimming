@@ -184,12 +184,13 @@ export async function makeRenderer(gl, giValues) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  // The light map: run when the sun moves.
-  function relight(sun) {
+  // The light map: run when the sun or the moon moves. pale: 0 to 1, less colour.
+  function relight(sun, pale = 0) {
     const l = P.light;
     gl.useProgram(l.p);
     gl.uniform1i(l.u.uZero, 0);
     gl.uniform3fv(l.u.uSun, sun);
+    gl.uniform1f(l.u.uPale, pale);
     lightStale = true;
     bind(gl, l, 'uGlass', 0, glass);
     gl.disable(gl.BLEND);
@@ -280,6 +281,7 @@ export async function makeRenderer(gl, giValues) {
     bindNoise(h, 5);
     gl.uniform3fv(h.u.uSunC, s.sunC);
     gl.uniform3fv(h.u.uSky, s.sky);
+    gl.uniform1f(h.u.uPale, s.glassPale);
     gl.uniform3fv(h.u.uAmb, s.amb);
     gl.uniform3fv(h.u.uWin, s.win);
     bind(gl, h, 'uBounce', 9, half);

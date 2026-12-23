@@ -4,7 +4,7 @@ import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChan
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { dayAt, localHour } from '../shared/daytime.js';
+import { dayAt, localHour, wrapHour } from '../shared/daytime.js';
 import { fxValues, fxRows } from '../shared/fxrows.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { makeRenderer } from './render.js';
@@ -17,7 +17,7 @@ const ID = 'rosewindow';
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const QA = new URLSearchParams(location.search).has('qa');
+const QUERY = new URLSearchParams(location.search), QA = QUERY.has('qa');
 
 /* ---------- light ---------- */
 // The scrub runs from before dawn to the blue hour.
@@ -54,14 +54,43 @@ function lightAt(hour) {
   return { sun, sunC, sky, amb, win, day: d.day };
 }
 
+/* ---------- the midnight moon ---------- */
+// In the hour from midnight, an untouched toy shows a full moon.
+const MOON_END = 1;
+// Moonlight on the glass, the moonlit sky, and the room's fill.
+const MOON_C = [1.9, 3.9, 8.4], MOON_SKY = [0.09, 0.165, 0.36], MOON_AMB = [0.0058, 0.0095, 0.0175];
+// The eye sees little colour by moonlight, so the glass pales.
+const MOON_PALE = 0.72, GLASS_PALE = 0.5;
+// The full moon stands where the sun stands twelve hours later.
+function moonAt(hour) {
+  const sun = sunDir(dayAt(hour + 12)), cosi = Math.max(0, -sun[2]);
+  const win = FILL_T.map((t, i) => t * (MOON_SKY[i] + MOON_C[i] * 0.1 * cosi) * 0.14);
+  return { sun, sunC: MOON_C, sky: MOON_SKY, amb: MOON_AMB, win, day: 0 };
+}
+// One light goes dark before the other rises, so two patches never cross.
+function mixLight(day, moon, k) {
+  const up = k > 0.5 ? moon : day, on = Math.abs(2 * k - 1);
+  const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+  return {
+    sun: up.sun, sunC: up.sunC.map(c => c * on * on), pale: k > 0.5 ? MOON_PALE : 0, glassPale: GLASS_PALE * k,
+    sky: mix(day.sky, moon.sky), amb: mix(day.amb, moon.amb), win: mix(day.win, moon.win), day: day.day * (1 - k),
+  };
+}
+
 /* ---------- state ---------- */
+// ?hour= sets the toy's clock; it runs on from there.
+const askH = parseFloat(QUERY.get('hour') ?? '');
+let clockOff = Number.isFinite(askH) ? askH - localHour() : 0;
+const nowH = () => wrapHour(localHour() + clockOff);
+const midnight = () => nowH() < MOON_END;
 // The resting hour: the real time while the sun is up, else mid-afternoon.
-const nowH = () => localHour();
 const restHour = () => { const h = nowH(); return h > SUN_UP[0] && h < SUN_UP[1] ? h : 15.5; };
 const sim = {
   hour: restHour(), target: 0, follow: true, run: false,
   // Drift time for the dust; it stops while asleep.
   time: 0, stir: [0, 0, -1, 99], litHour: -1,
+  // rest: no hand has moved the sun. moon: 0 the day, 1 the moon.
+  rest: true, moon: midnight() ? 1 : 0, moonH: nowH(), litMoon: -1,
 };
 sim.target = sim.hour;
 sim.follow = nowH() > SUN_UP[0] && nowH() < SUN_UP[1];
@@ -206,13 +235,13 @@ function allCandles() { candles.setAll(!candles.on); showCandles(); }
 // Sets the hour the sun eases to. A touch stops the clock and the run.
 function aim(h, from = 'drag') {
   sim.target = clamp(h, H_MIN, H_MAX);
-  sim.follow = false;
+  sim.follow = sim.rest = false;
   if (from !== 'run' && sim.run) setRun(false);
   if (from !== 'slider') ui.slider?.set?.(sim.target);
   poke();
 }
 function toNow() {
-  sim.follow = true;
+  sim.follow = sim.rest = true;
   setRun(false);
   sim.target = clamp(nowH(), H_MIN, H_MAX);
   if (calm) sim.hour = sim.target;
@@ -228,7 +257,7 @@ function toggleRun() {
   if (sim.run) { setRun(false); poke(); return; }
   // Past dusk the run starts again from dawn.
   if (sim.target > H_MAX - 0.4) { sim.target = H_MIN; sim.hour = H_MIN; }
-  sim.follow = false;
+  sim.follow = sim.rest = false;
   setRun(true);
   poke();
 }
@@ -253,8 +282,23 @@ function stepSun(dt) {
   return sim.hour - was;
 }
 
+// The moon rises slowly and leaves at a touch. Returns true while it changes.
+function stepMoon(dt) {
+  const want = sim.rest && midnight() ? 1 : 0;
+  // Six seconds of clock move the patch a few millimetres.
+  if (want) sim.moonH = Math.floor(nowH() * 600) / 600;
+  if (sim.moon === want) return false;
+  const step = calm ? 1 : dt / (want ? 5 : 1.2);
+  sim.moon = want ? Math.min(1, sim.moon + step) : Math.max(0, sim.moon - step);
+  return sim.moon !== want;
+}
+
 /* ---------- frame state ---------- */
-let L = lightAt(sim.hour);
+const lightNow = () => {
+  const day = { ...lightAt(sim.hour), pale: 0, glassPale: 0 };
+  return sim.moon > 0 ? mixLight(day, moonAt(sim.moonH), sim.moon) : day;
+};
+let L = lightNow();
 function state() {
   const lv = D.rung;
   return {
@@ -273,10 +317,12 @@ function state() {
 }
 function draw() {
   if (!R) return;
-  if (Math.abs(sim.hour - sim.litHour) > 1e-4) {
-    L = lightAt(sim.hour);
-    R.relight(L.sun);
-    sim.litHour = sim.hour;
+  const h = sim.moon > 0.5 ? sim.moonH : sim.hour;
+  if (Math.abs(h - sim.litHour) > 1e-4 || sim.moon !== sim.litMoon) {
+    L = lightNow();
+    R.relight(L.sun, L.pale);
+    sim.litHour = h;
+    sim.litMoon = sim.moon;
   }
   candles.flicker(sim.time, drifting);
   R.frame(state());
@@ -294,7 +340,7 @@ function frame(now) {
   try {
     const idleFor = (t0 - lastInput) / 1000;
     drifting = calm ? 0 : idleFor > 60 ? Math.max(0, 1 - (idleFor - 60) / 2) : 1;
-    const dh = stepSun(dt);
+    const dh = stepSun(dt), turning = stepMoon(dt);
     sim.time += dt * drifting;
     if (sim.stir[3] < 9) sim.stir[3] += dt;
     const catching = candles.step(dt, calm);
@@ -303,7 +349,7 @@ function frame(now) {
     draw();
     D.frame(dt);
     frameNo++;
-    lively = moving || catching || sim.run || sim.stir[3] < 3.5;
+    lively = moving || turning || catching || sim.run || sim.stir[3] < 3.5;
     again = lively || drifting > 0;
   } finally {
     // A thrown error still leaves the loop able to wake.
@@ -320,9 +366,17 @@ function restAudio() {
 function rest() {
   snd.quiet();
   restAudio();
-  // Following the clock, the sun keeps time: one frame a minute.
+  // An untouched toy looks at the clock once a minute.
   clearTimeout(clockT);
-  if (sim.follow) clockT = setTimeout(() => { clockT = 0; if (!raf && !timer && visible && started) { stepSun(60); draw(); rest(); } }, 60000);
+  if (sim.rest) clockT = setTimeout(tick, 60000);
+}
+function tick() {
+  clockT = 0;
+  if (raf || timer || !visible || !started) return;
+  // Midnight, or its end: the loop wakes for the change.
+  if (midnight() !== sim.moon > 0) { last = performance.now(); schedule(); return; }
+  if (sim.follow || sim.moon) { stepSun(60); stepMoon(60); draw(); }
+  rest();
 }
 // One frame at most is ever pending, so loops never stack.
 function schedule(delay = 0) {
@@ -408,7 +462,9 @@ new ResizeObserver(() => resize()).observe(stage);
 // ?qa hands the state to a test script.
 if (QA) globalThis.__rose = {
   get busy() { return !!(raf || timer); }, get hour() { return sim.hour; }, get rung() { return D.rung; },
-  setHour(h) { sim.follow = false; sim.target = sim.hour = h; draw(); },
+  // Sets the toy's clock, as the real one would.
+  clock(h) { clockOff = h - localHour(); }, tick, get moon() { return sim.moon; },
+  setHour(h) { sim.follow = sim.rest = false; sim.moon = 0; sim.target = sim.hour = h; draw(); },
   stir: (x, y) => stir(x, y), over(o) { qaOver = o; draw(); }, freeze(on) { frozen = on; if (!on) poke(); },
   run(sec) { for (let s = 0; s < sec; s += 1 / 30) { sim.time += 1 / 30; if (sim.stir[3] < 9) sim.stir[3] += 1 / 30; } draw(); },
   fmt, candles, spots: () => (spots ??= findSpots()),
