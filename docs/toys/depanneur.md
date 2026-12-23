@@ -37,7 +37,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
 - The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
 - View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
-- The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
+- The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Film (Tom, 2026-12-22).
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Customers come from either sidewalk or across either street. Some go straight to the till. Others browse the front shelves, middle aisle or cooler. They head home or continue along another street. Visits run back to back from 22:30 to 23:00. The clerk stays until the last row goes dark. Passers-by still round the corner and cross the street after closing. Scrubbing the clock replays the same visits without stamping new footprints.
 - Settings and Dev share Storm and Fog.
