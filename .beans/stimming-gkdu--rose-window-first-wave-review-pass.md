@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T23:02:49Z
+updated_at: 2026-12-23T23:05:08Z
 parent: stimming-e74b
 ---
 
@@ -17,7 +17,7 @@ Fixes and bar
 - [x] Bar: a View control for the camera angles; a Candles action
 
 Fidelity and lighting
-- [ ] Max lighting pass: the furniture takes the sun, the window glow and the bounce
+- [x] Max lighting pass: the furniture takes the sun, the window glow and the bounce
 - [x] Faux GI as a shared effect first: own bean stimming-w1lx, Tom's yes before shared/
 
 New content
