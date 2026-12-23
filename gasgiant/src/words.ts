@@ -14,7 +14,7 @@ const WEIGHT = 500, FACE = '"Iosevka Charon"', SIZE = 0.04, TRACK = 0.08;
 /** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
   { cut: 'far', from: 0, lines: ['The ship leaves its cargo', 'and turns for home.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'far', from: 5.8, lines: ['The cargo is asleep.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'near', from: 0, lines: ['The cargo is asleep.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'print', from: 0, lines: ['A star kept wobbling.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'chip', from: 0, lines: ['Worlds dim their star.', 'This one made it brighter.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },

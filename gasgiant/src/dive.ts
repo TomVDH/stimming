@@ -22,7 +22,7 @@ import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
-import { makeBrief, CUTS, SHIP_TRIALS } from './brief.js';
+import { makeBrief, CUTS, SHIP_TRIALS, TIGHT_TRIALS } from './brief.js';
 import { scopes } from './scope.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
@@ -73,6 +73,7 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const QS = new URLSearchParams(location.search);
 Object.assign(CUTS[0], SHIP_TRIALS[Number(QS.get('ship')) - 1]);
+Object.assign(CUTS[1], TIGHT_TRIALS[Number(QS.get('tight')) - 1]);
 // ?bench: the timing run in bench.js. It uses the ?qa hooks, a fixed frame size and a held loop.
 const BENCH = QS.has('bench'), QA = QS.has('qa') || BENCH;
 let benchHold = false;

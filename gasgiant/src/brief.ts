@@ -2,6 +2,7 @@
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
+import { LENGTH } from './ship.js';
 import { WORDS, typing } from './words.js';
 
 /** What the light pass needs for one frame. */
@@ -68,12 +69,22 @@ interface Cut {
   // The planet's place beside its star, in half frames at zoom 1.
   world?: [number, number];
 }
+const SIDE: [number, number, number] = [0.35, Math.PI - 0.62, -0.1];
+// The ship at `size` slides so that the hull's point at x passes the mark, `rise` units above the axis.
+const passing = (size: number, x: number, rise: number, slide = 0.1): Cut['ship'] => {
+  const k = size / LENGTH, reach = x * Math.cos(SIDE[1]), at = [-reach * Math.cos(SIDE[2]) * k, (-reach * Math.sin(SIDE[2]) - rise) * k];
+  return { size, turn: SIDE, far: 86000, from: [at[0] + slide, at[1]], to: [at[0] - slide, at[1]] };
+};
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
   // A long lens on the planet, very far off. The ship crosses it on the way home.
-  { id: 'far', on: 'planet', secs: 10, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [4.2, 1.5],
-    ship: { size: 1.5, from: [0.8, -0.02], to: [0.04, -0.02], turn: [0.35, Math.PI - 0.62, -0.1], far: 86000 },
+  { id: 'far', on: 'planet', secs: 5.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1, snap: [3.2, 1.5],
+    ship: { size: 1.5, from: [0.8, -0.02], to: [0.38, -0.02], turn: SIDE, far: 86000 },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.25 } },
+  // The same side of the ship, close. The planet shows through its gaps. ?tight=1 to 3 shows another part.
+  { id: 'near', on: 'planet', secs: 4.5, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
+    ship: passing(11, 1400, 265),
+    from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
   // The star on old photographs. The planet pulls it to one side and back.
   { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -113,7 +124,16 @@ export const SHIP_TRIALS: Pick<Cut, 'ship' | 'from' | 'snap'>[] = [
   { ship: { size: 2.6, from: [1.05, 0], to: [0.35, 0], turn: [1, Math.PI - 0.45, -0.16], far: 18000 }, snap: [4.2, 1.3] },
   // Past the bow, with the rings one behind another.
   { ship: { size: 3.4, from: [0.75, 0.02], to: [0.2, 0.02], turn: [-0.3, Math.PI + 1.1, 0.1], far: 12500 }, snap: [4.2, 1.2] },
-].map(s => ({ ...s, from: { behind: 80, turn: 24, range: 300, x: -0.3, y: 0.28, lit: 150, zoom: 0.3 } }) as Pick<Cut, 'ship' | 'from' | 'snap'>);
+].map(({ ship, snap }) => ({ snap: [3.2, snap[1]], ship: { ...ship, to: ship.to.map((v, n) => ship.from[n] + 0.55 * (v - ship.from[n])) }, from: { behind: 80, turn: 24, range: 300, x: -0.3, y: 0.28, lit: 150, zoom: 0.3 } }) as Pick<Cut, 'ship' | 'from' | 'snap'>);
+/** Other parts of the ship for the second shot. */
+export const TIGHT_TRIALS: Pick<Cut, 'ship' | 'from' | 'to'>[] = [
+  // Between the spokes of the forward ring.
+  { ship: passing(11, 1400, 265), x: 0.14, y: 0.36, zoom: 0.9 },
+  // Through an open bay of the truss, very close.
+  { ship: passing(17, -2130, 110), x: 0.1, y: 0.3, zoom: 1.05 },
+  // Through the two rear rings.
+  { ship: passing(11, -2960, 290), x: 0.1, y: 0.36, zoom: 0.9 },
+].map(({ ship, zoom, ...at }) => ({ ship, from: { behind: 118, turn: 24, range: 50, lit: 150, ...at, zoom }, to: { zoom: zoom - 0.02 } }));
 const yearOf = (c: Cut, n = 0) => c.year && Math.round(c.year + ((c.until ?? c.year) - c.year) * n / Math.max(1, (c.slides?.length ?? 1) - 1));
 /** Every year that a picture shows. */
 export const YEARS = [...new Set(CUTS.flatMap(c => (c.slides ?? [0]).map((_, n) => yearOf(c, n) ?? 0)))].filter(Boolean);
