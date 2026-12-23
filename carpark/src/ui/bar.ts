@@ -13,6 +13,7 @@ import { SPRINGS } from '../scene/carkit.js';
 import { setSteel, STEEL } from '../scene/steel.ts';
 import { CONCRETE, setConcrete } from '../scene/build.ts';
 import { LIGHT, setLight } from '../scene/lamps.ts';
+import { CUT } from '../scene/cut.ts';
 import { BEACON } from '../scene/beacon.ts';
 import { HEADS } from '../scene/heads.ts';
 import { HAZE, RUSHV, setHaze } from '../scene/haze.ts';
@@ -73,6 +74,11 @@ const castRow = (id: keyof typeof CONCRETE, label: string, max: number, group?: 
   onInput: (v: number) => { setConcrete(id, v); draw(); },
 });
 
+const cutRow = (id: keyof typeof CUT, label: string, min: number, max: number, step: number, group?: string) => ({
+  id: `cut-${id}`, label, type: 'slider' as const, min, max, step, value: CUT[id], persist: true, group,
+  onInput: (v: number) => { CUT[id] = v; wake(); },
+});
+
 const SETTINGS: SettingRow[] = [
   { type: 'choice', id: 'lean', label: 'Suspension', value: 'baked', persist: true,
     options: [{ value: 'baked', label: 'Baked' }, { value: 'live', label: 'Physics' }],
@@ -89,6 +95,9 @@ const DEV: SettingRow[] = [
   driveRow('enter', 'Drive in to the turntable (s)', 1, 20),
   driveRow('back', 'Back into the bay (s)', 1, 20),
   driveRow('turn', 'Turntable (degrees a second)', 5, 90, 1),
+  cutRow('fade', 'Fade (s)', 0.1, 4, 0.05, 'Cutaway'),
+  cutRow('wide', 'Opening, half width (m)', 0, 20, 0.1),
+  cutRow('high', 'Opening, half height (m)', 0, 10, 0.1),
   springRow('rate', 'Spring rate (Hz)', 0.5, 4, 0.05, 'Suspension'),
   springRow('damp', 'Dampers', 0.05, 1, 0.01),
   springRow('high', 'Centre of mass (m)', 0, 1.2, 0.01),

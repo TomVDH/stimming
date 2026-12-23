@@ -6,6 +6,7 @@ import type { Lean } from '../run.ts';
 import { reduced } from '../../../shared/stim.js';
 import { TABLE } from '../lane.ts';
 import { CARS } from '../park.ts';
+import { fades, levels } from './cut.ts';
 import { room } from './env.ts';
 import { camera, scene } from './world.ts';
 
@@ -43,7 +44,7 @@ function boxOf(mesh: Mesh, box: Box3, x: number) {
 // Every part of a model is one instanced mesh, one instance for each car that it draws.
 // So hundreds of cars cost tens of draws.
 interface Lamps { head: Box3; tail: Box3 }
-interface Model { parts: InstancedMesh[]; body: InstancedMesh; places: InstancedBufferAttribute; rides: InstancedBufferAttribute; n: number }
+interface Model { parts: InstancedMesh[]; body: InstancedMesh; places: InstancedBufferAttribute; rides: InstancedBufferAttribute; gone: InstancedBufferAttribute; n: number }
 // Each kind has a fine model for near cars and a simple one for far cars.
 interface Kind { near: Model; far: Model; lamps: Lamps; size: { wb: number; track: number } }
 function model(kind: string, seed: number, far: boolean) {
@@ -55,12 +56,15 @@ function model(kind: string, seed: number, far: boolean) {
   const rides = new InstancedBufferAttribute(new Float32Array(4 * CARS), 4);
   // All parts of a car share its place, so one buffer holds the places.
   const places = new InstancedBufferAttribute(new Float32Array(16 * CARS), 16);
+  const gone = levels(CARS);
   let shell: InstancedMesh | null = null;
   const parts = (group.children as Mesh[]).map(o => {
     o.updateMatrix();
     const m = o.material as MeshStandardMaterial | MeshBasicMaterial;
     const part = new InstancedMesh(o.geometry.applyMatrix4(o.matrix), m, CARS);
     part.instanceMatrix = places;
+    part.geometry.setAttribute('gone', gone);
+    fades(m);
     if (m instanceof MeshStandardMaterial) {
       dress(m);
       part.geometry.setAttribute('ride', rides);
@@ -80,7 +84,7 @@ function model(kind: string, seed: number, far: boolean) {
     return part;
   });
   if (!shell) throw new Error('cars: no body part');
-  return { model: { parts, body: shell, places, rides, n: 0 } as Model, lamps, size: { wb, track } };
+  return { model: { parts, body: shell, places, rides, gone, n: 0 } as Model, lamps, size: { wb, track } };
 }
 const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
   const { model: near, lamps, size } = model(kind, i + 3, false);
@@ -90,7 +94,7 @@ const models = [...kinds.values()].flatMap(k => [k.near, k.far]);
 
 // way: how far the car has rolled forward, in metres.
 // plays: the baked leans that run now, each with its own time.
-interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; ride: Ride; plays: { track: Track; t: number }[] }
+interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; gone: number; ride: Ride; plays: { track: Track; t: number }[] }
 const all: Car[] = [];
 // A plain box per car takes the taps, so no ray meets the fine mesh.
 export const hits: Mesh[] = [];
@@ -102,18 +106,20 @@ for (let c = 0; c < CARS; c++) {
   hit.userData.car = c;
   group.add(hit);
   scene.add(group);
-  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, ride: makeRide(), plays: [] });
+  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, gone: 0, ride: makeRide(), plays: [] });
   hits.push(hit);
 }
 
 /**
  * Puts car c at a place, turned by h. The shared car points along +x.
  * drives: the car stands on its own wheels, so they roll with each step.
+ * gone: how far the cutaway hides it, 0 to 1.
  */
-export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI, drives = false) {
+export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI, drives = false, gone = 0) {
   const o = all[c], p = o.group.position;
   if (drives && o.rolls) o.way += (x - p.x) * Math.cos(h) - (z - p.z) * Math.sin(h);
   o.rolls = drives;
+  o.gone = gone;
   p.set(x, y, z);
   o.group.rotation.y = h;
   o.group.visible = true;
@@ -174,6 +180,8 @@ export function stepCars(dt: number): boolean {
 }
 /** How car c's body stands on its springs. */
 export const swayOf = (c: number) => all[c].ride.sway;
+/** True while the cutaway hides car c, so a tap goes past it. */
+export const hidden = (c: number) => all[c].gone > 0.5;
 /** The lamp boxes of car c, on the side of positive z. */
 export const lampsOf = (c: number) => kinds.get(all[c].kind)!.lamps;
 /** Takes car c out of the picture. */
@@ -186,13 +194,15 @@ const at = new Matrix4();
 export function sendCars() {
   for (const k of models) k.n = 0;
   for (const c of all) {
-    if (!c.group.visible) continue;
+    // A car that is gone also leaves the shadows and the haze's depth.
+    if (!c.group.visible || c.gone >= 1) continue;
     const p = c.group.position, kind = kinds.get(c.kind)!;
     // A car on the street always shows the fine model.
     const k = c.rolls || p.distanceToSquared(camera.position) < FAR * FAR ? kind.near : kind.far, i = k.n++;
     at.makeRotationY(c.group.rotation.y).setPosition(p);
     const s = c.ride.sway;
     k.rides.setXYZW(i, c.way, s.y, s.pitch, s.roll);
+    k.gone.setX(i, c.gone);
     at.toArray(k.places.array, 16 * i);
     k.body.setColorAt(i, c.paint);
   }
@@ -200,7 +210,7 @@ export function sendCars() {
     for (const p of k.parts) p.count = k.n;
     if (!k.n) continue;
     // Only the cars that this model draws go to the GPU.
-    for (const a of [k.places, k.rides, k.body.instanceColor!]) {
+    for (const a of [k.places, k.rides, k.gone, k.body.instanceColor!]) {
       a.clearUpdateRanges();
       a.addUpdateRange(0, k.n * a.itemSize);
       a.needsUpdate = true;

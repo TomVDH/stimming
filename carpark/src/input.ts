@@ -3,7 +3,7 @@
 import { Raycaster, Vector2 } from 'three';
 import { canvas, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
-import { hits } from './scene/cars.ts';
+import { hidden, hits } from './scene/cars.ts';
 import { PALLETS, palletOf, park } from './park.ts';
 import { fetch, run } from './run.ts';
 import { home, turn } from './view.ts';
@@ -17,8 +17,8 @@ function pick(e: PointerEvent): number {
   at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(at, camera);
   for (const hit of ray.intersectObjects(hits, false)) {
-    const p = palletOf(hit.object.userData.car as number);
-    if (p >= 0 && p !== run.p) return p;
+    const c = hit.object.userData.car as number, p = palletOf(c);
+    if (p >= 0 && p !== run.p && !hidden(c)) return p;
   }
   return -1;
 }

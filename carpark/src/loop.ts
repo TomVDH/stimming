@@ -4,6 +4,7 @@ import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { sendPallets, setPallet } from './scene/pallets.ts';
 import { bayX, DECK, floorY, rowZ, STREET } from './scene/dims.ts';
+import { goneAt as cutAt, stepCut } from './scene/cut.ts';
 import { runChains } from './scene/chains.ts';
 import { hideCar, placeCar, renew, playLean, sendCars, stepCars } from './scene/cars.ts';
 import { B, PALLETS, park, R } from './park.ts';
@@ -40,9 +41,10 @@ export function draw(shade = true, dt = 0) {
     reach(arms);
     for (let p = 0; p < PALLETS; p++) {
       const x = bayX(at[3 * p]), y = floorY(at[3 * p + 1]), z = rowZ(at[3 * p + 2]);
-      setPallet(p, x, y, z, arms[p]);
+      const cut = cutAt(p);
+      setPallet(p, x, y, z, arms[p], cut);
       const c = park.carOn[p];
-      if (c >= 0) placeCar(c, x, y + DECK, z);
+      if (c >= 0) placeCar(c, x, y + DECK, z, undefined, false, cut);
     }
     sendPallets();
     climb(rise);
@@ -76,6 +78,7 @@ function loop(now: number) {
     // The last drawn layout says where the car stands.
     const p = run.p;
     if (p < 0 ? stepLamps(dt) : stepLamps(dt, at[3 * p], at[3 * p + 1], at[3 * p + 2])) lit = true;
+    if (stepCut(dt, at, p)) lit = true;
     stepHaze(dt);
     turning = stepView(dt);
   } finally {

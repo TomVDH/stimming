@@ -4,6 +4,7 @@ import { BufferGeometry, Color, InstancedMesh, Matrix4, MeshStandardMaterial } f
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALLETS } from '../park.ts';
 import { BAY, DECK, rowZ } from './dims.ts';
+import { fades, levels } from './cut.ts';
 import { box, dress, open } from './steel.ts';
 import { scene } from './world.ts';
 
@@ -15,11 +16,13 @@ const END = { w: 0.17, h: DECK + 0.02 };
 // How far an arm reaches to the outer chains, and to the chains in an inner column.
 const REACH = 0.38, REAR = 0.09;
 
+const gone = levels(PALLETS);
 const zinc = dress(new MeshStandardMaterial({ color: new Color(0x9ba1a4), metalness: 0.5 }), 'sfTint(sfSteel(vT, normalize(vN)), diffuse)', false);
 const arm = dress(new MeshStandardMaterial({ color: new Color(0x8f6c1e) }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
 
 function many(list: BufferGeometry[], m: MeshStandardMaterial) {
   const o = new InstancedMesh(mergeGeometries(list), m, PALLETS);
+  o.geometry.setAttribute('gone', gone);
   for (const g of list) g.dispose();
   // The instances move, so one fixed sphere cannot cull them.
   o.frustumCulled = false;
@@ -53,9 +56,13 @@ for (const s of [-1, 1]) {
 }
 const fronts = many(front, arm), rears = many(rear, arm);
 
-const at = new Matrix4();
-/** Puts pallet p at x, y and z, with its arms out by reach, 0 to 1. */
-export function setPallet(p: number, x: number, y: number, z: number, reach: number) {
+for (const m of [zinc, arm]) fades(m);
+
+const at = new Matrix4(), none = new Matrix4().makeScale(0, 0, 0);
+/** Puts pallet p at x, y and z, with its arms out by reach, and hidden by cut. Both run from 0 to 1. */
+export function setPallet(p: number, x: number, y: number, z: number, reach: number, cut: number) {
+  gone.setX(p, cut);
+  if (cut >= 1) { for (const o of [trays, fronts, rears]) o.setMatrixAt(p, none); return; }
   trays.setMatrixAt(p, at.makeTranslation(x, y, z));
   // The long arms point out of the tower; in an inner row they stop short.
   const k = z < 0 ? -1 : 1, far = Math.abs(z) > rowZ(0) - 0.01 ? REACH : REAR;
@@ -65,4 +72,5 @@ export function setPallet(p: number, x: number, y: number, z: number, reach: num
 }
 export function sendPallets() {
   for (const o of [trays, fronts, rears]) o.instanceMatrix.needsUpdate = true;
+  gone.needsUpdate = true;
 }
