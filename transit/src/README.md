@@ -10,7 +10,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `main.ts` | Boot, visibility, resize, lost context |
 | `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
 | `dims.ts` | Every size of the hub (pure, tested) |
-| `view.ts`, `input.ts`, `loop.ts` | Camera and its turn, drag and keys, frame loop |
+| `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |

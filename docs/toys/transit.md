@@ -41,6 +41,7 @@ Tom, 2026-12-23: "Lets get a big car intersection somehwere -- maybe three lanes
 Tom, 2026-12-23: "Move the trains".
 Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys".
 Tom, 2026-12-23: "Real subway train".
+Tom, 2026-12-23: "zoom out a little to extend PoV -- but not much", "angle down so we can look at underground better". PBR, time of day and weather are for later.
 
 ## Controls
 
@@ -52,17 +53,17 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None |
 | Actions | None |
 | Slider | None |
-| How to play | Drag, left and right arrows, Home |
+| How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Quality and Reset (the front again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch, distance, look-at point, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limit, distance, look-at point, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Nothing yet |
-| Drag | Turns the block: the stage width is half a turn. A release throws it on a little |
-| Keys | Left and right arrows: turn 30 degrees. Home: the front again |
-| Wheel, pinch, tilt | Nothing |
+| Drag | Across: turns the block, the stage width is half a turn; a release throws it on a little. Up or down: tilts from 1 to 34 degrees; a low view sinks and looks into the underground |
+| Keys | Left and right arrows: turn 30 degrees. Up and down arrows: tilt 6 degrees. Plus and minus: zoom. Home: the first view again |
+| Wheel, pinch | Zooms out to 1.3 times the distance, and back |
 
 ## Renderer and libraries
 
@@ -101,8 +102,8 @@ Local copies of shared code: none.
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 54 | Frame loop and draw |
-| `src/view.ts` | 60 | Camera, its turn, and canvas size |
-| `src/input.ts` | 57 | Drag and keys |
+| `src/view.ts` | 79 | Camera: turn, tilt, zoom; canvas size |
+| `src/input.ts` | 87 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 112 | Every size (pure) |
 | `src/traffic.ts` | 201 | Road traffic: lanes, lights and followers (pure) |
 | `src/rail.ts` | 81 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
@@ -118,7 +119,7 @@ Local copies of shared code: none.
 | `src/scene/subway.ts` | 164 | The subway car: cab, middle car, inside, bogies |
 | `src/scene/signals.ts` | 62 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 54 | Bar spec |
+| `src/ui/bar.ts` | 59 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline

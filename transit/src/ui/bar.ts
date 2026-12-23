@@ -1,7 +1,7 @@
 // The bar: Settings, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
-import { aim, CAM, face, home } from '../view.ts';
+import { CAM, home, put } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { fill, key, LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
@@ -11,7 +11,7 @@ import { draw, tv, wake } from '../loop.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
-  onInput: (v: number) => { if (id === 'az') face(v); else { CAM[id] = v; aim(); } draw(); },
+  onInput: (v: number) => { put(id, v); draw(); },
 });
 const lightRow = (id: keyof typeof LIGHT, label: string) => ({
   id: `light-${id}`, label, type: 'slider' as const, min: 0, max: 8, step: 0.05, value: LIGHT[id], persist: true, group: 'Light',
@@ -19,7 +19,7 @@ const lightRow = (id: keyof typeof LIGHT, label: string) => ({
 });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
-  help: [['drag', 'Turn the block'], ['← →', 'Turn the block in steps'], ['Home', 'See the front again']],
+  help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the front again']],
   quality: true,
   reset: () => { home(); wake(); },
   dev: [
@@ -41,6 +41,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
         onInput: (v: number) => { LOOK[k].value = v; draw(); } })),
     camRow('az', 'Camera bearing', -180, 180, 1),
     camRow('el', 'Camera pitch', -5, 60, 0.5),
+    camRow('low', 'Lowest pitch', -5, 14, 0.5),
+    camRow('high', 'Highest pitch', 15, 60, 0.5),
+    camRow('dip', 'Low view sinks (m)', 0, 16, 0.5),
+    camRow('zoom', 'Zoom out', 1, 2, 0.01),
+    camRow('far', 'Zoom out limit', 1, 2, 0.05),
     camRow('dist', 'Camera distance', 30, 260, 1),
     camRow('end', 'End-on distance', 0, 100, 1),
     camRow('lx', 'Look along', -42, 42, 0.1),

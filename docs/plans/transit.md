@@ -31,8 +31,9 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 |---|---|
 | Tap a line with no vehicle at the stop | Calls its next vehicle |
 | Tap a vehicle at its stop | Shuts the doors and sends it off |
-| Drag | Turns the block all the way round. The walls that face the camera sink out of the way |
-| Keys | 1 to 6: the six lines. Left and right arrows: turn 30 degrees. Home: the front. R: Reset |
+| Drag | Turns the block all the way round, and tilts it. The walls that face the camera sink out of the way. A low view looks into the underground |
+| Wheel, pinch | Zooms out a little, to 1.3 times the distance |
+| Keys | 1 to 6: the six lines. Left and right arrows: turn 30 degrees. Up and down arrows: tilt. Plus and minus: zoom. Home: the first view. R: Reset |
 
 - A tap on a line that is already moving does nothing.
 - Left alone, each line keeps a slow timetable of its own. `shared/slowtv.js` calms the toy, runs it out and stops the loop.
