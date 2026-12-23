@@ -5,16 +5,16 @@ import { reduced } from '../../../shared/stim.js';
 import { makeCrowd } from '../crowd.ts';
 import { FADE, uDark, uReach } from './grey.ts';
 import { rail, riders, SEATS } from './rail.ts';
-import { road } from './traffic.ts';
+import { BUS_SEATS, busRiders, road } from './traffic.ts';
 import { scene } from './world.ts';
 
-const COUNT = 640;
+// The last cards are for the people who ride in the subway trains and the buses.
+const COUNT = 640, CARDS = COUNT + SEATS + BUS_SEATS;
 export const crowd = makeCrowd(COUNT, rail.all, road.all);
-// The last cards are for the people in the subway trains.
 
 const cards = figureCards({ InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry },
-  Array.from({ length: COUNT + SEATS }, (_, i) => crowd.all[i % COUNT]).map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));
-const spot = cards.getAttribute('aPos'), form = cards.getAttribute('aVar'), stride = new InstancedBufferAttribute(new Float32Array((COUNT + SEATS) * 2), 2);
+  Array.from({ length: CARDS }, (_, i) => crowd.all[i % COUNT]).map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));
+const spot = cards.getAttribute('aPos'), form = cards.getAttribute('aVar'), stride = new InstancedBufferAttribute(new Float32Array(CARDS * 2), 2);
 cards.setAttribute('aWalk', stride);
 
 /** The ink and its rim. The Dev sheet (?dev) edits them. */
@@ -88,12 +88,15 @@ export function placePeople(az: number) {
     form.setXYZW(n, p.build, pose, p.seed, p.dx * rx + p.dz * rz < 0 ? -1 : 1);
     stride.setXY(n++, p.ph, still ? 0 : p.gait);
   }
-  riders((k, x, y, z, dx, dz) => {
+  const ride = (k: number, x: number, y: number, z: number, dx: number, dz: number, drives = false) => {
     const p = crowd.all[k];
-    spot.setXYZW(n, x, y, z, p.size);
-    form.setXYZW(n, p.build, p.pose === 2 || p.pose === 4 ? 0 : p.pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
+    spot.setXYZW(n, x, y, z, drives ? 1 : p.size);
+    // A driver is an adult with the arms down.
+    form.setXYZW(n, drives ? 0 : p.build, drives || p.pose === 2 || p.pose === 4 ? 0 : p.pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
     stride.setXY(n++, 0, 0);
-  });
+  };
+  riders(ride);
+  busRiders((k, x, y, z, dx, dz, drives) => ride(SEATS + k, x, y, z, dx, dz, drives));
   cards.instanceCount = n;
   uTime.value = crowd.t;
   spot.needsUpdate = form.needsUpdate = stride.needsUpdate = true;

@@ -72,13 +72,13 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     return vec4(vec3(0.86, 0.93, 0.95).mul(text.div(over.max(0.001))), over);
   })();
   const over = new G.QuadMesh(ink);
-  // The light on a paper falls off toward its foot, where the letters stand.
+  // The light on a paper falls off toward the letters, and less so on the far side of its foot.
   const veil = new G.NodeMaterial();
   veil.depthTest = veil.depthWrite = false;
   veil.transparent = true;
   veil.fragmentNode = Fn(() => {
     const { fresh, sharp, halo } = letters.cover();
-    const text = sharp.mul(0.95).add(halo.mul(fresh).mul(0.2)).min(1).toVar(), foot = uv().y.oneMinus(), clear = smoothstep(0.2, 0.66, foot).mul(0.5).add(0.12);
+    const text = sharp.mul(0.95).add(halo.mul(fresh).mul(0.2)).min(1).toVar(), foot = uv().y.oneMinus(), clear = max(smoothstep(0.2, 0.66, foot).mul(0.5).add(0.12), smoothstep(0.42, 0.8, uv().x).mul(0.24).add(0.12));
     const cover = text.oneMinus().mul(clear).oneMinus().toVar();
     return vec4(vec3(0.9).mul(text.div(cover)), cover);
   })();

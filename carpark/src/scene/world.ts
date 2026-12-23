@@ -1,10 +1,13 @@
 // The scene, the camera and the lights. The tower lives in build.ts.
 // The ground is y 0; the open face looks along +z.
-import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene } from 'three';
+import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene } from 'three';
+import { type N, T } from '../gpu.ts';
+import { back } from './tone.ts';
 
 export const scene = new Scene();
-scene.background = new Color(0x15171a);
-scene.fog = new Fog(0x15171a, 110, 190);
+scene.background = back;
+// The street's far ends melt into the stage. The power evens the mix out on the screen.
+(scene as N).fogNode = T.fog(T.uniform(back), T.rangeFogFactor(110, 190).oneMinus().pow(1.4).oneMinus());
 export const camera = new PerspectiveCamera(30, 16 / 9, 0.5, 300);
 
 // A soft sky fill, one key from the front left, a cool rim.

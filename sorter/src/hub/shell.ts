@@ -7,7 +7,7 @@ import { mats } from '../hall/surfaces.ts';
 import { HALL, LOOPS, PERIOD } from './flow.ts';
 import { deckRoute, type Route } from './goods.ts';
 import { boards } from './signs.ts';
-import { DECK, DECKS, GANTRY, GIRDER, MEGA, PYLON } from './mega.ts';
+import { DECK, DECKS, GANTRY, GIRDER, MEGA, PYLON, ROOF } from './mega.ts';
 
 // Dark deck plate, so the boxes stand out.
 const plate = new MeshStandardMaterial({ color: 0x474d57, roughness: 0.7, metalness: 0.35 });
@@ -85,7 +85,8 @@ export function buildShell(scene: Scene, open: (side: number, at: number) => boo
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, -0.01, (HALL.far + MEGA.far) / 2);
   scene.add(floor);
-  buildRoof(scene, { x: MEGA.x, near: MEGA.near + 180, far: MEGA.far, roof: MEGA.roof, bay: 48, gap: 16, shafts: [-560, 40], half: 125 });
+  // air.ts lights the dust, so the roof draws no shafts here.
+  buildRoof(scene, { x: MEGA.x, near: MEGA.near + 180, far: MEGA.far, roof: MEGA.roof, bay: ROOF.bay, gap: ROOF.gap, shafts: [0, 0], half: ROOF.half });
 }
 
 // Twelve decks a side, with their columns, rails, lamps and numbers.

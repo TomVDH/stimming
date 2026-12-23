@@ -1,5 +1,5 @@
 // The timetable: trams, trains, the monorail and the subway run in, stand and leave. Pure: no three.js here.
-import { AVENUE, DECK, FLOOR, LINE, SIDE, STATION, SUB } from './dims.ts';
+import { AVENUE, DECK, DOOR, FLOOR, LINE, SIDE, STATION, SUB } from './dims.ts';
 import type { Road } from './traffic.ts';
 
 export type Stock = 'tram' | 'train' | 'mono' | 'sub';
@@ -30,9 +30,6 @@ export const RUN = 100;
 // The avenue on a tram's way: its front stops at the gate, and its rear is clear at the far side.
 const [K0, K1] = AVENUE.kerb;
 const gate = (t: Track) => t.kind !== 'tram' ? null : t.dx > 0 ? { at: K0 - 2, clear: K1 + 1 } : { at: -K1 - 2, clear: 1 - K0 };
-
-/** The doors take this many seconds. They start to shut this long before the vehicle leaves. */
-export const DOOR = { time: 2.5, shut: 3 };
 
 /** One vehicle. u is its front, from the track's point. wait counts down at the stop or in the dark. door is 0 shut to 1 open. */
 export interface Train { track: Track; dir: 1 | -1; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean; door: number }

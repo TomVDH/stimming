@@ -43,6 +43,8 @@ interface Eye {
   x: number; y: number; lit: number;
   zoom: number;
 }
+// The telescope pictures' places in scope.ts.
+type Lens = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 interface Cut {
   id: string;
   // The mark: the shape the framing holds in place.
@@ -54,7 +56,7 @@ interface Cut {
   // Storm time in map seconds a second, at the cut and at the end.
   spin?: [number, number];
   // The telescope picture's filter.
-  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  scope?: Lens;
   // The storm's heat blinds the telescope: its light at the mark, with four spikes.
   heat?: number;
   // An old photograph takes the live picture's place on WebGPU.
@@ -66,6 +68,8 @@ interface Cut {
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
+  // Pictures from several probes that share the shot's time. Each one has its own year, camera and place.
+  probes?: { year: number; scope: Lens; gain: number; from: Partial<Eye> }[];
   // The storm's eye shuts between these two seconds.
   shuts?: [number, number];
   // The year in the picture's corner, and the last slide's.
@@ -94,7 +98,7 @@ export const CUTS: Cut[] = [
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.257 } },
   // The star on old photographs, each a row of dated exposures, a quarter of the planet's orbit apart.
   // The planet pulls it to each side. It stands at home when the planet is in front of it or behind it.
-  { id: 'survey', on: 'sun', secs: 5.6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [0, -7, 0, 7] },
+  { id: 'survey', on: 'sun', secs: 5.3, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The observer's logbook.
   { id: 'log', on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [0],
@@ -102,7 +106,7 @@ export const CUTS: Cut[] = [
   // The front page of a small town's newspaper.
   { id: 'news', on: 'sun', secs: 3.5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [5],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'print', on: 'sun', secs: 5.2, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
+  { id: 'print', on: 'sun', secs: 4.9, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // A printout of every event, and a circular.
   { id: 'notice', on: 'sun', secs: 3.7, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 8, pages: [1, 2],
@@ -110,10 +114,10 @@ export const CUTS: Cut[] = [
   // A journal's page: the star's path on the sky.
   { id: 'path', on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [6],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  // The observatory on its mountain at dusk, on an old film.
-  { id: 'dome', on: 'sun', secs: 3.6, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: true,
+  // The observatory on its mountain, on an old film. The shot stays until it is night.
+  { id: 'dome', on: 'sun', secs: 4.5, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: true,
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'chip', on: 'sun', secs: 5.6, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [0, -7, 0, 7] },
+  { id: 'chip', on: 'sun', secs: 5.3, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // Two figures from a paper.
   { id: 'paper', on: 'sun', secs: 3.7, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [3, 4],
@@ -121,9 +125,16 @@ export const CUTS: Cut[] = [
   // The star through a telescope. Its planet is a dot, and the next cut lands there.
   { id: 'dot', on: 'sun', secs: 5.8, year: 2031, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
     from: { behind: 90, turn: 90, range: 50, x: 0.3, y: -0.16, lit: 90, zoom: 1 }, to: { zoom: 1.09 } },
-  // The planet in infrared. One light burns where the storm is.
+  // One picture from each of four probes, 33 to 62 years apart, from far to near. In the first the planet is a smear.
+  { id: 'sent', on: 'planet', secs: 6, tan: 0.1, gain: 2, haze: 0, grey: 0, pool: 0, storms: 1, probes: [
+      { year: 2064, scope: 10, gain: 2, from: {} },
+      { year: 2097, scope: 11, gain: 2, from: { behind: 75, turn: 72, x: 0.3, y: 0.22, lit: 168, zoom: 0.62 } },
+      { year: 2141, scope: 12, gain: 2, from: { behind: 100, turn: 50, x: 0.2, y: 0.16, lit: 138, zoom: 1.3 } },
+      { year: 2203, scope: 13, gain: 2.4, from: { behind: 122, turn: 34, x: 0.26, y: 0.2, lit: 158, zoom: 2.1 } }],
+    from: { behind: 60, turn: 90, range: 50, x: 0.12, y: 0.14, lit: 150, zoom: 0.2 }, to: {} },
+  // The planet's heat, in infrared. One place burns where the storm is.
   { id: 'heat', on: 'storm', secs: 5.2, year: 2239, tan: 0.1, gain: 0.5, haze: 0.002, grey: 1, pool: 0, scope: 6, storms: 1, heat: 1,
-    from: { behind: 0, turn: 0, range: 15 * R, x: -0.14, y: 0.25, lit: 196, zoom: 0.76 }, to: { zoom: 0.79 } },
+    from: { behind: 0, turn: 0, range: 15 * R, x: -0.06, y: 0.24, lit: 196, zoom: 1.25 }, to: { zoom: 1.29 } },
   // The planet through a telescope and a filter, nearer at each cut.
   { id: 'violet', on: 'planet', secs: 4.6, year: 2291, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
@@ -158,9 +169,9 @@ export const SHIP_TRIALS: Pick<Cut, 'ship' | 'from'>[] = [
   // Past the bow, with the rings one behind another.
   { ship: { size: 3.4, from: [0.75, 0.02], to: [0.2, 0.02], turn: [-0.3, Math.PI + 1.1, 0.1], far: 12500 } },
 ].map(({ ship }) => ({ ship: { ...ship, to: ship.to.map((v, n) => ship.from[n] + 0.55 * (v - ship.from[n])) }, from: { behind: 80, turn: 24, range: 300, x: -0.3, y: 0.28, lit: 150, zoom: 0.3 } }) as Pick<Cut, 'ship' | 'from'>);
-const yearOf = (c: Cut, n = 0) => c.year && Math.round(c.year + ((c.until ?? c.year) - c.year) * n / Math.max(1, (c.slides?.length ?? 1) - 1));
+const yearOf = (c: Cut, n = 0) => c.probes?.[n].year ?? (c.year && Math.round(c.year + ((c.until ?? c.year) - c.year) * n / Math.max(1, (c.slides?.length ?? 1) - 1)));
 /** Every year that a picture shows. */
-export const YEARS = [...new Set(CUTS.flatMap(c => (c.slides ?? [0]).map((_, n) => yearOf(c, n) ?? 0)))].filter(Boolean);
+export const YEARS = [...new Set(CUTS.flatMap(c => (c.slides ?? c.probes ?? [0]).map((_, n) => yearOf(c, n) ?? 0)))].filter(Boolean);
 const shotAt = (id: string) => CUTS.findIndex(c => c.id === id);
 /** The second when a shot starts. */
 export const startOf = (id: string) => CUTS.slice(0, shotAt(id)).reduce((a, c) => a + c.secs, 0);
@@ -250,7 +261,8 @@ export function makeBrief(still: () => boolean) {
     const c = reel[i], hold = still(), k = hold ? 0.5 : Math.min(1, at / c.secs);
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const count = c.slides?.length ?? c.photo?.shift.length ?? c.pages?.length ?? 1, n = Math.min(count - 1, Math.floor(k * count)), slide = c.slides?.[n];
+    const count = c.slides?.length ?? c.probes?.length ?? c.photo?.shift.length ?? c.pages?.length ?? 1, n = Math.min(count - 1, Math.floor(k * count)), slide = c.slides?.[n], probe = c.probes?.[n];
+    if (probe) Object.assign(eye, probe.from);
     if (slide) {
       eye.range = slide[0] / c.tan;
       eye.x += AIM * Math.sin(n * 2.4);
@@ -269,9 +281,9 @@ export function makeBrief(still: () => boolean) {
     const ship: BriefShip | null = off ? { x: eye.x + off[0] * Math.min(1, 1.6 / asp), y: eye.y + off[1] * Math.min(asp, 1.6), size: c.ship!.size,
       turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : at } : null;
     const words = said(c, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
-    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, dim: slide ? 0.6 : 0, over: !!c.heat, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null || probe ? 0.7 : 0, dim: slide ? 0.6 : 0, over: !!(c.heat || probe), rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
-    return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages ?? c.film)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? shut,
+    return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo ?? c.pages ?? c.film)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: probe?.gain ?? c.gain, scope: probe?.scope ?? c.scope, storms: c.storms, shut: slide?.[1] ?? shut,
       // Each slide is a cut of its own.
       cut: (reel === CUTS ? 0 : CUTS.length) + i + n / 100,
       photo: c.pages || c.film ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0, words, year,

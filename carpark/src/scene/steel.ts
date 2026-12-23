@@ -1,47 +1,57 @@
 // The steel frame: H columns, I beams, bracing, joint plates and rails.
 // Each material is one merged mesh. Its points are world metres.
 import * as THREE from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeSurfacesGL } from '../../../shared/surfaces-gl.js';
+import { makeSurfaces } from '../../../shared/surfaces.js';
+import { G, type N, T } from '../gpu.ts';
 import { renderer } from '../setup.ts';
 import { B, F, R } from '../park.ts';
 import { BAY, floorY, LINES, rowZ, tall, X0, zf } from './dims.ts';
-import { room } from './env.ts';
+import { shines } from './env.ts';
 import { scene } from './world.ts';
 
 /** The frame's look; the Dev sheet (?dev) edits it. */
 export const STEEL = { chips: 0.45, shine: 0.2, light: 1 };
 const PAINT = new THREE.Color(0x5f6b68);
 
-const S = makeSurfacesGL(THREE, renderer);
-const uChips = { value: STEEL.chips };
-const dressed: THREE.MeshStandardMaterial[] = [];
-// Puts a shared surface on a standard material.
-// bend lets the relief tilt the light.
-// uv holds each part's own shift, so no two parts show the same rust.
-export function skin(m: THREE.MeshStandardMaterial, surf: string, bend: boolean, own: Record<string, { value: number }>) {
-  const names = Object.keys(own).map(n => `uniform float ${n};`).join('\n');
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, S.u, own);
-    s.vertexShader = 'varying vec3 vT, vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position + uv.xyx; vN = normal;\n#ifdef USE_INSTANCING\nvT.xz += float(gl_InstanceID) * vec2(0.618, 0.367);\nvN = mat3(instanceMatrix) * vN;\n#endif\nvN = mat3(modelMatrix) * vN;');
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vT, vN;\n${names}\n${S.glsl}\nSurf sfTint(Surf s, vec3 c) { s.color *= c; return s; }\nSurf sfMatt(Surf s) { s.rough = mix(s.rough, 1.0, 0.75); return s; }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nSurf sf = ${surf};\ndiffuseColor.rgb = sf.color;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = sf.rough;')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bend ? 'normal = normalize((viewMatrix * vec4(sf.normal, 0.0)).xyz);' : ''}`);
-  };
-  m.customProgramCacheKey = () => surf;
+const S = makeSurfaces(G, T, renderer);
+const uChips = T.uniform(STEEL.chips);
+/** A surface at a point: p in metres, n the part's own normal, color the material's colour. A normal in the answer bends the light. */
+export type Surface = (at: { p: N; n: N; color: N }) => { color: N; roughness: N; normal?: N };
+// uv holds each part's own shift, so no two parts show the same rust. Each instance adds one.
+const at = {
+  p: T.varying(T.positionGeometry.add(T.uv().xyx).add(T.vec3(0.618, 0, 0.367).mul(T.float(T.instanceIndex)))),
+  n: T.normalWorldGeometry, color: T.materialColor,
+};
+/** Puts a shared surface on a standard material. */
+export function skin(m: MeshStandardNodeMaterial, surface: Surface) {
+  const s = surface(at);
+  m.colorNode = s.color;
+  m.roughnessNode = s.roughness;
+  m.normalNode = s.normal ? s.normal.transformDirection(T.cameraViewMatrix) : null;
   return m;
 }
+/** Gloss paint that chips to rust. */
+export const enamel = (chips: N): Surface => a => S.paintedMetal({ ...a, chips });
+export const coat = enamel(uChips);
+/** Satin steel in the material's colour. */
+export const steel: Surface = a => { const s = S.satinSteel(a); return { color: s.color.mul(a.color), roughness: s.roughness }; };
+/** Concrete: a coat over raw grey, which is a share of the coat's colour. */
+export const concrete = (raw: number, relief: number, wear: N): Surface => a => S.paintedConcrete({ ...a, raw: a.color.mul(raw), relief, wear });
+/** Takes the gloss off a surface. */
+export const matt = (surface: Surface): Surface => a => { const s = surface(a); return { ...s, roughness: T.mix(s.roughness, 1, 0.75) }; };
+
+const dressed: MeshStandardNodeMaterial[] = [];
 /** Puts a steel surface on a material that mirrors the room. */
-export function dress(m: THREE.MeshStandardMaterial, surf: string, bend: boolean) {
-  m.envMap = room;
-  m.envMapIntensity = STEEL.shine;
+export function dress(m: MeshStandardNodeMaterial, surface: Surface) {
+  shines(m, STEEL.shine);
   dressed.push(m);
-  return skin(m, surf, bend, { uChips });
+  return skin(m, surface);
 }
-export const painted = dress(new THREE.MeshStandardMaterial({ color: PAINT }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
-const bare = dress(new THREE.MeshStandardMaterial({ metalness: 1 }), 'sfSteel(vT.yxz, normalize(vN).yxz)', false);
+export const painted = dress(new MeshStandardNodeMaterial({ color: PAINT }), coat);
+/** Bare steel, with its marks along x. */
+export const bare = dress(new MeshStandardNodeMaterial({ metalness: 1 }), a => { const s = S.satinSteel({ p: a.p.yxz, n: a.n.yxz }); return { color: s.color, roughness: s.roughness }; });
 
 export function setSteel(k: keyof typeof STEEL, v: number) {
   STEEL[k] = v;

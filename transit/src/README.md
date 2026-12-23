@@ -10,7 +10,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `main.ts` | Boot, visibility, resize, lost context |
 | `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
 | `dims.ts` | Every size of the hub (pure, tested) |
-| `view.ts`, `input.ts`, `loop.ts` | Camera and its turn, drag and keys, frame loop |
+| `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
@@ -19,9 +19,11 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `routes.ts` | Floors, walls and the quickest way (pure, tested) |
 | `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
 | `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
-| `scene/traffic.ts` | The grey road vehicles: size, place, moving copies |
+| `scene/traffic.ts` | The road vehicles: grey cars and vans, the buses, bus riders |
 | `scene/rail.ts` | The trams, trains, monorail and subway: place, moving copies, subway riders |
 | `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `scene/hull.ts` | The hull: side wall, roof bend, rounded nose |
+| `scene/bus.ts` | The city bus and the bendy bus |
 | `scene/subway.ts` | The subway car |
 | `scene/signals.ts` | Traffic lights on masts over the lanes, and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |

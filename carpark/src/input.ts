@@ -6,6 +6,8 @@ import { camera } from './scene/world.ts';
 import { hidden, hits } from './scene/cars.ts';
 import { PALLETS, palletOf, park } from './park.ts';
 import { fetch, run } from './run.ts';
+import { wakeBox } from './sensors.ts';
+import { where } from './tower.ts';
 import { home, turn } from './view.ts';
 import { reduced } from '../../shared/stim.js';
 
@@ -48,7 +50,11 @@ export function bindInput(wake: () => void) {
   });
   canvas.addEventListener('pointermove', e => {
     if (!press) {
-      if (e.pointerType === 'mouse') canvas.classList.toggle('over', pick(e) >= 0);
+      if (e.pointerType !== 'mouse') return;
+      const p = pick(e);
+      canvas.classList.toggle('over', p >= 0);
+      // The lamps near the car wake.
+      if (p >= 0 && wakeBox(performance.now() / 1000, where(park.grid, p))) wake();
       return;
     }
     if (e.pointerId !== press.id) return;

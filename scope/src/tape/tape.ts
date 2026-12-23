@@ -19,6 +19,7 @@ import { SPIN_T, SR } from '../signal/space.ts';
 import { changed } from '../signal/beam.ts';
 import { HZ, kit, now, SIN, store, ui } from '../main.ts';
 import { poke } from '../loop.ts';
+import { stir } from '../sound/duck.ts';
 import { artDim, noteOf, paintHud } from '../hud.ts';
 import { inst, MAXSEG } from '../crt/shaders.ts';
 export const TONES: Record<string, number[]> = {
@@ -999,6 +1000,7 @@ export function endTape(fade = false) {
     for (const s of game.tape.srcs) { try { s.stop(at + TAPE_OUT + 0.02); } catch (err) { /* the source already stopped */ } }
   } else muteTape();
   game.tape = null;
+  stir();
   if (bezel.on) { bezel.on = false; bezel.t = now(); }
   paintHud();
 }

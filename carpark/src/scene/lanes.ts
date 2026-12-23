@@ -1,9 +1,10 @@
 // The way in and the way out: kerbs, the island between the lanes, road arrows and the turntable.
-import { type BufferGeometry, CircleGeometry, Color, ExtrudeGeometry, MeshStandardMaterial, RingGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
+import { type BufferGeometry, CircleGeometry, Color, ExtrudeGeometry, RingGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { HALF, IN, lane, OUT, TABLE } from '../lane.ts';
 import type { Spot } from '../lane.ts';
 import { STREET } from './dims.ts';
-import { box, dress, skin, weld } from './steel.ts';
+import { box, coat, concrete, dress, matt, skin, steel, weld } from './steel.ts';
 
 const HIGH = 0.13, WIDE = 0.22;
 type Plan = { x: number; z: number };
@@ -32,7 +33,7 @@ const NOSE = 4, TAIL = 13;
 const edge = (way: number) => steps(NOSE, TAIL, 30).map(s => lane(way, s, -HALF));
 stone.push(block([...edge(OUT), ...edge(IN).reverse()]));
 // Pale worn paint keeps the kerbs in view at night.
-weld(stone, skin(new MeshStandardMaterial({ color: 0xd6cfbc }), 'sfMatt(sfConcrete(vT, normalize(vN), diffuse, diffuse * 0.6, 0.6, 0.5))', true, {}));
+weld(stone, skin(new MeshStandardNodeMaterial({ color: 0xd6cfbc }), matt(concrete(0.6, 0.6, 0.5))));
 
 // One worn arrow in each lane shows the way.
 const paint: BufferGeometry[] = [];
@@ -40,14 +41,14 @@ const arrow = new Shape([[-1.1, -0.09], [0.25, -0.09], [0.25, -0.34], [1.1, 0], 
 const mark = (p: Spot) => paint.push(new ShapeGeometry(arrow).rotateX(-Math.PI / 2).rotateY(p.h).translate(p.x, STREET + 0.004, p.z));
 mark(lane(OUT, 11.5));
 mark(lane(IN, 12.5));
-weld(paint, new MeshStandardMaterial({ color: 0xd6cfbc, roughness: 0.95 }));
+weld(paint, new MeshStandardNodeMaterial({ color: 0xd6cfbc, roughness: 0.95 }));
 
 // The turntable: steel planks with grip bars for the wheels, in a dull yellow rim.
 const R = TABLE.r, PLANKS = 7, JOINT = 0.025, TOP = 0.008;
-const plate = dress(new MeshStandardMaterial({ color: new Color(0x7f8689), metalness: 0.5 }), 'sfMatt(sfTint(sfSteel(vT, normalize(vN)), diffuse))', false);
-const rim = dress(new MeshStandardMaterial({ color: new Color(0x8f6c1e) }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
+const plate = dress(new MeshStandardNodeMaterial({ color: new Color(0x7f8689), metalness: 0.5 }), matt(steel));
+const rim = dress(new MeshStandardNodeMaterial({ color: new Color(0x8f6c1e) }), coat);
 const pit = [new CircleGeometry(R + 0.03, 72).rotateX(-Math.PI / 2).translate(TABLE.x, STREET + 0.003, TABLE.z)];
-weld(pit, new MeshStandardMaterial({ color: 0x0c0c0c, roughness: 1 }));
+weld(pit, new MeshStandardNodeMaterial({ color: 0x0c0c0c, roughness: 1 }));
 weld([new RingGeometry(R + 0.03, R + 0.13, 72).rotateX(-Math.PI / 2).translate(TABLE.x, STREET + 0.006, TABLE.z)], rim);
 const planks: BufferGeometry[] = [];
 for (let i = 0; i < PLANKS; i++) {

@@ -95,6 +95,7 @@ __pycache__/
 /shared/surfaces-gl.js
 /shared/airframe.js
 /shared/surfaces.js
+/shared/cars-tsl.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/wetglass-tsl.js

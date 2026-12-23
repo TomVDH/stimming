@@ -12,6 +12,8 @@ export const FAR_FRONT = 70;
 
 /** The floor of each level. */
 export const FLOOR = { road: 0, pavement: 0.15, platform: 0.3, concourse: -5.4, subA: -16.2, subB: -22.2, station: 8.7, monorail: 9.7 };
+/** Vehicle doors: the seconds that they take, and the seconds before the start at which they shut. */
+export const DOOR = { time: 2.5, shut: 3 };
 /** The slab under each level, as its lower face. */
 export const UNDER = { street: -1.2, concourse: -6.2, cavern: -24.6, station: 6, monorail: 8.7 };
 

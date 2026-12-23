@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
-Plan: [transit.md](../plans/transit.md). Step 4 of 15: the whole block in grey, at true size. The subway trains have their real model: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains, monorail and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 5 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains, monorail and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
 
 ## Rules
 
@@ -41,6 +41,8 @@ Tom, 2026-12-23: "Lets get a big car intersection somehwere -- maybe three lanes
 Tom, 2026-12-23: "Move the trains".
 Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys".
 Tom, 2026-12-23: "Real subway train".
+Tom, 2026-12-23: "Build the buses".
+Tom, 2026-12-23: "zoom out a little to extend PoV -- but not much", "angle down so we can look at underground better". PBR, time of day and weather are for later.
 
 ## Controls
 
@@ -52,17 +54,17 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None |
 | Actions | None |
 | Slider | None |
-| How to play | Drag, left and right arrows, Home |
+| How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Quality and Reset (the front again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch, distance, look-at point, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limit, distance, look-at point, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Nothing yet |
-| Drag | Turns the block: the stage width is half a turn. A release throws it on a little |
-| Keys | Left and right arrows: turn 30 degrees. Home: the front again |
-| Wheel, pinch, tilt | Nothing |
+| Drag | Across: turns the block, the stage width is half a turn; a release throws it on a little. Up or down: tilts from 1 to 34 degrees; a low view sinks and looks into the underground |
+| Keys | Left and right arrows: turn 30 degrees. Up and down arrows: tilt 6 degrees. Plus and minus: zoom. Home: the first view again |
+| Wheel, pinch | Zooms out to 1.3 times the distance, and back |
 
 ## Renderer and libraries
 
@@ -101,24 +103,26 @@ Local copies of shared code: none.
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 54 | Frame loop and draw |
-| `src/view.ts` | 60 | Camera, its turn, and canvas size |
-| `src/input.ts` | 57 | Drag and keys |
-| `src/dims.ts` | 112 | Every size (pure) |
-| `src/traffic.ts` | 201 | Road traffic: lanes, lights and followers (pure) |
-| `src/rail.ts` | 81 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/view.ts` | 79 | Camera: turn, tilt, zoom; canvas size |
+| `src/input.ts` | 87 | Drag, wheel, pinch and keys |
+| `src/dims.ts` | 114 | Every size (pure) |
+| `src/traffic.ts` | 205 | Road traffic: lanes, lights and followers (pure) |
+| `src/rail.ts` | 78 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/routes.ts` | 186 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 180 | The people: come in, wait, board, get off (pure) |
-| `src/scene/people.ts` | 100 | The silhouettes: cards, ink, shadow |
+| `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 173 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/build.ts` | 207 | The block, level by level |
-| `src/scene/traffic.ts` | 58 | The grey road vehicles: size, place, moving copies |
+| `src/scene/traffic.ts` | 94 | The road vehicles: grey cars and vans, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/rail.ts` | 71 | The trams, trains, monorail and subway: place, moving copies, the people who ride the subway |
-| `src/scene/kit.ts` | 151 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
-| `src/scene/subway.ts` | 164 | The subway car: cab, middle car, inside, bogies |
+| `src/scene/kit.ts` | 167 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `src/scene/hull.ts` | 57 | The hull: side wall, roof bend and rounded nose, for the subway and the buses |
+| `src/scene/bus.ts` | 203 | The city bus and the two bodies of the bendy bus |
+| `src/scene/subway.ts` | 144 | The subway car: cab, middle car, inside, bogies |
 | `src/scene/signals.ts` | 62 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 54 | Bar spec |
+| `src/ui/bar.ts` | 59 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -153,7 +157,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included, and 7.5 ms for a frame that is drawn and read back on a busy Mac |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed |
 
 ## State and storage
 

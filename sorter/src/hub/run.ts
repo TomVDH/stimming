@@ -1,6 +1,6 @@
 // The hub's boot, camera, bar and frame loop.
 import { PerspectiveCamera } from 'three';
-import { initPage, onQuality, onReducedChange, pixelRatio, reduced, whenVisible } from '../../../shared/stim.js';
+import { initPage, onQuality, onReducedChange, pixelRatio, reduced, whenVisible, type SettingRow } from '../../../shared/stim.js';
 import { canvas, fail, held, markReady, qs, renderer, stage, TOY, wait } from '../setup.ts';
 import { scene } from './build.ts';
 import { setRun } from './parcels.ts';
@@ -8,6 +8,8 @@ import { lightHall } from '../hall/env.ts';
 import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './day.ts';
 import { SPEEDS } from './flow.ts';
 import { bakeSkins, setSkin, SKIN } from './skins.ts';
+import { AIR, SHAFT } from './air.ts';
+import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { frame, nextCut, NUDGE, pickCut, recut, SHOTS } from './cuts.ts';
 
 // The hall's shadows are still, so they draw on a change only.
@@ -117,6 +119,10 @@ const skin = (id: keyof typeof SKIN, label: string, max: number, group?: string)
   id: `hub-skin-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: SKIN[id], group,
   onInput: (v: number) => { setSkin(id, v); draw(); wake(); },
 });
+const airRow = (id: keyof typeof AIR, label: string, max: number, group?: string) => ({
+  id: `hub-air-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: AIR[id], group,
+  onInput: (v: number) => { AIR[id] = v; applyDay(); draw(); wake(); },
+});
 const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
     label: 'Time', value: time0, display: 'segments',
@@ -141,7 +147,6 @@ const ui = initPage({ id: TOY, silent: true, bar: {
   dev: [
     gain('sun', 'Sun', 10, 'Light'),
     gain('fill', 'Room fill', 4),
-    gain('shafts', 'Sun shafts', 0.3),
     gain('glass', 'Sky glass', 3),
     skin('chips', 'Paint chips', 1, 'Surfaces'),
     skin('wear', 'Concrete wear', 1),
@@ -149,6 +154,9 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     skin('relief', 'Relief', 2),
     skin('card', 'Card detail', 1),
     skin('reach', 'Detail reach, m', 400),
+    airRow('streaks', 'Beams in a shaft', 1, 'Air'),
+    airRow('cones', 'Lamp cones', 3),
+    airRow('reach', 'Shaft reach, m', 1000),
     camRow('x', 'Eye across', 'Camera'),
     camRow('y', 'Eye height'),
     camRow('z', 'Eye along'),
@@ -156,8 +164,10 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('ly', 'Look height'),
     camRow('lz', 'Look along'),
     camRow('lens', 'Lens'),
+    ...moduleRows('clouds', SHAFT, () => { applyDay(); draw(); wake(); }, { only: ['gain'] }) as SettingRow[],
   ],
 } });
+readRows(ui, 'clouds', SHAFT);
 
 onQuality(() => { resize(); wake(); });
 onReducedChange(() => wake());

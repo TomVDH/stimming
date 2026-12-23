@@ -1,11 +1,12 @@
 // The lift chains: a pair at each side of a bay, on the column faces.
 // Each bay in each row has its own drive, so its chains run alone.
-import { type BufferGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Plane, Vector3 } from 'three';
+import { type BufferGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4 } from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { B, R } from '../park.ts';
 import { BAY, LINES, tall, X0, zf } from './dims.ts';
-import { renderer } from '../setup.ts';
-import { box, COL, dress, open, painted, weld } from './steel.ts';
+import { type N, T } from '../gpu.ts';
+import { bare, box, coat, COL, dress, open, painted, steel, weld } from './steel.ts';
 import { scene } from './world.ts';
 
 // One floor is a whole number of pitch pairs, so a lift ends on the same links.
@@ -13,13 +14,10 @@ const PITCH = 0.2, PAIR = 2 * PITCH, LINKS = Math.ceil(tall / PITCH) + 2;
 // The drive shaft's height and depth, and the chain's turn round it.
 const TOP = tall - 0.14, SHAFT = zf + COL.d / 2, TURN = 0.06;
 
-const oiled = dress(new MeshStandardMaterial({ color: new Color(0x7d746a), metalness: 0.45 }), 'sfTint(sfSteel(vT, normalize(vN)), diffuse)', false);
-// The strands run past the guards; the planes cut them inside.
-renderer.localClippingEnabled = true;
-oiled.clippingPlanes = [new Plane(new Vector3(0, 1, 0), -0.15), new Plane(new Vector3(0, -1, 0), TOP)];
-oiled.clipShadows = true;
-const guard = dress(new MeshStandardMaterial({ color: new Color(0x8f6c1e) }), 'sfMetal(vT, normalize(vN), diffuse, uChips)', true);
-const rod = dress(new MeshStandardMaterial({ metalness: 1 }), 'sfSteel(vT.yxz, normalize(vN).yxz)', false);
+const oiled = dress(new MeshStandardNodeMaterial({ color: new Color(0x7d746a), metalness: 0.45 }), steel);
+// The strands run past the guards; the mask cuts them inside.
+(oiled as N).maskNode = T.positionWorld.y.greaterThan(0.15).and(T.positionWorld.y.lessThan(TOP));
+const guard = dress(new MeshStandardNodeMaterial({ color: new Color(0x8f6c1e) }), coat);
 
 // An outer strand: a roller at each pitch, joined by inner and outer plates in turn.
 const fine: BufferGeometry[] = [], plain: BufferGeometry[] = [];
@@ -68,7 +66,7 @@ for (let i = 0; i <= B; i++) {
 }
 weld(covers, guard);
 weld(boxes, painted);
-weld(shafts, rod);
+weld(shafts, bare);
 
 // All strands of one kind are one instanced mesh.
 const hung = ([[near, fine], [deep, plain]] as const).map(([strands, list]) => {

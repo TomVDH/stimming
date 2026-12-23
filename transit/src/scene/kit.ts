@@ -24,25 +24,28 @@ const fill = (g: BufferGeometry, name: string, v: number[]) => {
   for (let i = 0; i < n; i++) a.set(v, i * v.length);
   g.setAttribute(name, new Float32BufferAttribute(a, v.length));
 };
-/** Adds a part. slide is the way that a door leaf goes along x: -1, 0 or 1. */
-export function part(g: BufferGeometry, f: Finish, slide = 0) {
+/** A door leaf: its way, then the x and the half width of its hinge. Way 1 or -1 slides along x; 2 or -2 swings in. */
+export type Leaf = [way: number, x: number, z: number];
+const FIXED: Leaf = [0, 0, 0];
+/** Adds a part. */
+export function part(g: BufferGeometry, f: Finish, leaf = FIXED) {
   const p = g.index ? g.toNonIndexed() : g;
   p.deleteAttribute('uv');
   fill(p, 'color', f.color.toArray());
   fill(p, 'aFin', [f.rough, f.metal, f.lit, f.lamp]);
-  fill(p, 'aSlide', [slide]);
+  fill(p, 'aLeaf', leaf);
   body.push(p);
 }
 /** Adds a pane of glass. */
-export function pane(g: BufferGeometry, slide = 0) {
+export function pane(g: BufferGeometry, leaf = FIXED) {
   const p = g.index ? g.toNonIndexed() : g;
   p.deleteAttribute('uv');
-  fill(p, 'aSlide', [slide]);
+  fill(p, 'aLeaf', leaf);
   panes.push(p);
 }
 /** A box from one corner to the other. */
-export const box = (f: Finish, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, slide = 0) =>
-  part(new BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), f, slide);
+export const box = (f: Finish, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+  part(new BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), f);
 
 /** An outline with round corners, from one corner to the other. */
 export function round<T extends Path>(p: T, x0: number, x1: number, y0: number, y1: number, r: number): T {
@@ -88,21 +91,34 @@ export function patch(x0: number, x1: number, y0: number, y1: number, r: number,
 }
 
 // aState holds the doors at +z and at -z, 0 shut to 1 open, then 1 for the car that leads.
-// A leaf comes out first, then it goes along the side.
+// A sliding leaf comes out first, then it goes along the side.
 const MOVE = `#include <begin_vertex>
-float open = position.z > 0.0 ? aState.x : aState.y;
-if (aSlide != 0.0) {
-  transformed.z += sign(position.z) * 0.05 * smoothstep(0.0, 0.25, open);
-  transformed.x += aSlide * 0.66 * smoothstep(0.2, 1.0, open);
+if (abs(aLeaf.x) > 1.5) {
+  vec3 hinge = vec3(aLeaf.y, 0.0, aLeaf.z * sign(position.z));
+  transformed = hinge + swing(transformed - hinge);
+} else if (aLeaf.x != 0.0) {
+  transformed.z += sign(position.z) * 0.05 * smoothstep(0.0, 0.25, opening());
+  transformed.x += aLeaf.x * 0.66 * smoothstep(0.2, 1.0, opening());
 }`;
+const TURN = '#include <beginnormal_vertex>\nif (abs(aLeaf.x) > 1.5) objectNormal = swing(objectNormal);';
 const PLACE = '#include <project_vertex>\nvP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;';
-const HEAD = 'attribute float aSlide;\nattribute vec3 aState;\nvarying vec3 vP;\n';
+const HEAD = `attribute vec3 aLeaf;
+attribute vec3 aState;
+varying vec3 vP;
+float opening() { return position.z > 0.0 ? aState.x : aState.y; }
+// Turns a leaf's vector in round its hinge.
+vec3 swing(vec3 v) {
+  float k = -sign(aLeaf.x), side = sign(position.z), a = 1.5 * smoothstep(0.0, 1.0, opening()), u = v.x * k, o = v.z * side;
+  return vec3(k * (u * cos(a) + o * sin(a)), v.y, side * (o * cos(a) - u * sin(a)));
+}
+`;
 function dress(m: MeshStandardMaterial, glass: boolean) {
   m.envMap = room;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uDark, uReach, uShine: LOOK.shine, uInside: LOOK.inside, uLamps: LOOK.lamps, uGlass: LOOK.glass });
     s.vertexShader = HEAD + (glass ? '' : 'attribute vec4 aFin;\nvarying vec4 vFin;\n') + s.vertexShader
       .replace('#include <begin_vertex>', MOVE + (glass ? '' : '\nvFin = aFin;\nvFin.w = aFin.w > 2.5 ? 1.0 - aState.z : aFin.w > 1.5 ? aState.z : aFin.w;'))
+      .replace('#include <beginnormal_vertex>', TURN)
       .replace('#include <project_vertex>', PLACE);
     s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\nuniform float uShine, uInside, uLamps, uGlass;\n${glass ? '' : 'varying vec4 vFin;\n'}` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE}  if (gone > 0.995) discard;`)

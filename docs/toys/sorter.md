@@ -202,6 +202,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - The hub has its own building. It takes the roof, the materials and the view logic from `src/hall/`; the roof's size is a parameter.
 - `skins.ts` puts `shared/surfaces-gl.ts` on every lit material after the build: slab, cast concrete, paint, bare steel, rubber, ribbed sheet. A box gets card fibre, soft edges and a slight bulge.
 - The surfaces are calm on purpose: few chips, faint stains, low relief. Past 90 m a surface is its plain colour. The Dev sheet has them in the Surfaces group.
+- `air.ts` lights the dust in the air (Tom, 2026-12-23: 'lets bring in volumetrics where needed'). Sun and moon shafts fall under the roof strips and follow the hour. A soft cone hangs under each gantry lamp when the lamps are on. Each surface adds the light in front of it, so there is no extra pass.
+- The shafts take their look from `shared/clouds.js` (`clShaftLook`). Nothing blocks a shaft: it goes through the bridges. The Dev sheet has the Air and Clouds groups.
 
 | File | Role |
 |---|---|
@@ -226,6 +228,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/docks.ts` | Wall openings, trailers, doors, booms, collectors, inclines |
 | `src/hub/build.ts` | Scene and lights |
 | `src/hub/skins.ts` | The shared surfaces on each material |
+| `src/hub/air.ts` | Sun shafts and lamp cones in the dust |
 | `src/hub/day.ts` | Time of day and shadows |
 | `src/hub/cuts.ts` | 17 views; keys 1 to 9 hold the first nine |
 | `src/hub/run.ts` | Boot, camera, bar, loop |

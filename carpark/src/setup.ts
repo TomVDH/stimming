@@ -1,5 +1,7 @@
 // The stage, the canvas, the renderer and the intro.
-import { ACESFilmicToneMapping, PCFShadowMap, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
+import { WebGPURenderer } from 'three/webgpu';
+import { startRenderer } from '../../shared/backend.js';
 import { stage as mark, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { state } from './state.ts';
@@ -18,17 +20,22 @@ export const stage = document.getElementById('stage')!;
 export const fail = () => { stage.querySelector<HTMLElement>('.fail')!.hidden = false; };
 // An error in the build shows the fail line and frees the intro.
 addEventListener('error', () => { if (!state.ready) { fail(); markReady(); } });
-export const canvas = document.createElement('canvas');
-canvas.setAttribute('aria-hidden', 'true');
-stage.prepend(canvas);
-export let renderer: WebGLRenderer;
+const first = document.createElement('canvas');
+first.setAttribute('aria-hidden', 'true');
+stage.prepend(first);
+export let renderer: WebGPURenderer;
 try {
-  renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // WebGPU, or WebGL 2 where it is missing. The picture pass smooths the edges itself.
+  ({ renderer } = await startRenderer(WebGPURenderer, { canvas: first, antialias: false, powerPreference: 'high-performance' }));
 } catch (err) {
   fail();
   markReady();
   throw err;
 }
+// A failed WebGPU start puts a new canvas in the page.
+export const canvas = renderer.domElement;
+// three.js runs an empty frame callback without end; loop.ts asks for its own frames.
+(renderer as unknown as { _animation: { stop(): void } })._animation.stop();
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;

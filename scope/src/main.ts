@@ -12,6 +12,7 @@ import { silence, sync } from './sound/sound.ts';
 import { flatStroke, PRESETS } from './signal/shapes.ts';
 import { changed } from './signal/beam.ts';
 import { poke } from './loop.ts';
+import { stir } from './sound/duck.ts';
 import { lift, pick, stepGrid, toDiv, wheelStep } from './input.ts';
 import { paintHud } from './hud.ts';
 import { BEAM_FS, BEAM_VS, BLUR, DECAY, DOWN, GHOST, GLASS, inst, program, QUAD_VS, SCREEN, SCREEN_VS } from './crt/shaders.ts';
@@ -68,6 +69,7 @@ sound.onChange(on => { if (on) { game.dirty = true; sync(); } else silence(); pa
 sndTag.addEventListener('click', () => sound.set(true));
 // The first gesture wakes the context; the voice joins once it runs.
 ['pointerup', 'keydown'].forEach(type => addEventListener(type, () => setTimeout(sync, 0), { passive: true }));
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'input'].forEach(type => addEventListener(type, stir, { capture: true, passive: true }));
 
 // FUGUE: the Toccata song from the fugue's first entry, at 153.75 s.
 SONGS.fugue = { ...SONGS.toccata, from: 153.6, title: 'Fugue in D minor, BWV 565' };
@@ -132,18 +134,20 @@ sound.onChange(on => {
 
 game.miniWave = store.get(WAVE_KEY) === '1';
 
+// ghost is the share of the last frame that lingers.
+// No slow tail outlasts P2 TEAL's.
 export const PHOS = [
-  { name: 'P31 GREEN', flash: lin([0.9, 0.21, 145]), glow: lin([0.6, 0.17, 150]), tf: 0.045, ts: 0.4, slow: 0.12, gain: [1, 0.9, 0.34] },
-  { name: 'P7 RADAR', flash: lin([0.88, 0.1, 250]), glow: lin([0.8, 0.17, 105]), tf: 0.03, ts: 1.5, slow: 0.05, gain: [0.9, 0.7, 0.3] },
-  { name: 'P3 AMBER', flash: lin([0.86, 0.15, 72]), glow: lin([0.6, 0.17, 52]), tf: 0.05, ts: 0.35, slow: 0.12, gain: [1, 0.9, 0.34] },
-  { name: 'P4 WHITE', flash: lin([0.95, 0.03, 240]), glow: lin([0.62, 0.09, 258]), tf: 0.05, ts: 0.28, slow: 0.1, gain: [1, 0.9, 0.3] },
+  { name: 'P31 GREEN', flash: lin([0.9, 0.21, 145]), glow: lin([0.6, 0.17, 150]), tf: 0.045, ts: 0.4, slow: 0.12, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P7 RADAR', flash: lin([0.88, 0.1, 250]), glow: lin([0.8, 0.17, 105]), tf: 0.03, ts: 0.9, slow: 0.05, ghost: 0.2, gain: [0.9, 0.7, 0.3] },
+  { name: 'P3 AMBER', flash: lin([0.86, 0.15, 72]), glow: lin([0.6, 0.17, 52]), tf: 0.05, ts: 0.35, slow: 0.12, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P4 WHITE', flash: lin([0.95, 0.03, 240]), glow: lin([0.62, 0.09, 258]), tf: 0.05, ts: 0.28, slow: 0.1, ghost: 0.35, gain: [1, 0.9, 0.3] },
   // Six more classic phosphors: colour from the tube type, decay from its persistence.
-  { name: 'P1 GREEN', flash: lin([0.88, 0.2, 135]), glow: lin([0.62, 0.17, 140]), tf: 0.05, ts: 0.6, slow: 0.15, gain: [1, 0.9, 0.34] },
-  { name: 'P2 TEAL', flash: lin([0.9, 0.14, 175]), glow: lin([0.65, 0.13, 170]), tf: 0.06, ts: 1.2, slow: 0.2, gain: [1, 0.9, 0.34] },
-  { name: 'P11 BLUE', flash: lin([0.82, 0.15, 255]), glow: lin([0.5, 0.17, 262]), tf: 0.03, ts: 0.2, slow: 0.08, gain: [1, 0.9, 0.3] },
-  { name: 'P19 ORANGE', flash: lin([0.85, 0.16, 60]), glow: lin([0.6, 0.16, 45]), tf: 0.06, ts: 2, slow: 0.2, gain: [1, 0.9, 0.34] },
-  { name: 'P22 RED', flash: lin([0.75, 0.2, 28]), glow: lin([0.5, 0.18, 25]), tf: 0.04, ts: 0.3, slow: 0.1, gain: [1, 0.9, 0.34] },
-  { name: 'P39 LONG', flash: lin([0.9, 0.18, 140]), glow: lin([0.7, 0.16, 140]), tf: 0.08, ts: 2.5, slow: 0.25, gain: [1, 0.9, 0.34] },
+  { name: 'P1 GREEN', flash: lin([0.88, 0.2, 135]), glow: lin([0.62, 0.17, 140]), tf: 0.05, ts: 0.6, slow: 0.15, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P2 TEAL', flash: lin([0.9, 0.14, 175]), glow: lin([0.65, 0.13, 170]), tf: 0.06, ts: 1.2, slow: 0.2, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P11 BLUE', flash: lin([0.82, 0.15, 255]), glow: lin([0.5, 0.17, 262]), tf: 0.03, ts: 0.2, slow: 0.08, ghost: 0.35, gain: [1, 0.9, 0.3] },
+  { name: 'P19 ORANGE', flash: lin([0.85, 0.16, 60]), glow: lin([0.6, 0.16, 45]), tf: 0.06, ts: 1, slow: 0.16, ghost: 0.2, gain: [1, 0.9, 0.34] },
+  { name: 'P22 RED', flash: lin([0.75, 0.2, 28]), glow: lin([0.5, 0.18, 25]), tf: 0.04, ts: 0.3, slow: 0.1, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P39 LONG', flash: lin([0.9, 0.18, 140]), glow: lin([0.7, 0.16, 140]), tf: 0.08, ts: 1.2, slow: 0.18, ghost: 0.25, gain: [1, 0.9, 0.34] },
 ];
 // P2 TEAL is the scope's standard colour.
 export const PHOS_DEFAULT = PHOS.findIndex(p => p.name === 'P2 TEAL');

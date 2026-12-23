@@ -1,5 +1,5 @@
 // The road traffic: lanes, lights and followers. Pure: no three.js here.
-import { AVENUE, BLOCK, FAR, FAR_BACK, FAR_FRONT, LANES, STRIP } from './dims.ts';
+import { AVENUE, BLOCK, DOOR, FAR, FAR_BACK, FAR_FRONT, LANES, STRIP } from './dims.ts';
 import type { Lanes } from './dims.ts';
 
 /** Each group has its own green. The left turns have the junction to themselves. */
@@ -78,8 +78,12 @@ export function lamp(group: Group, t: number): Lamp {
 
 export type Kind = 'car' | 'van' | 'bus' | 'bendy';
 export const LONG: Record<Kind, number> = { car: 4.4, van: 5.4, bus: 12, bendy: 18 };
-/** One vehicle. s is its front bumper on the path. wait counts down at a stop. */
-export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; long: number; wait: number; served: boolean; out: boolean }
+/** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
+ * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
+ * fold is half the length of the bellows. */
+export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
+/** One vehicle. s is its front bumper on the path. wait counts down at a stop. door is 0 shut to 1 open. */
+export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; long: number; wait: number; door: number; served: boolean; out: boolean }
 
 // Top speed, pull-away, brakes, headway in seconds, gap at rest, sideways pull in a turn.
 const DRIVE = { top: 11, bus: 9.5, a: 1.3, b: 2, head: 1.2, gap: 1.6, side: 2.2 };
@@ -110,7 +114,7 @@ export function makeTraffic(seed = 7) {
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const all: Vehicle[] = [];
   let t = 0;
-  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: Math.floor(next() * 4), path, s: -1e3, v: 0, long: LONG[kind], wait: 0, served: false, out: true });
+  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: Math.floor(next() * 4), path, s: -1e3, v: 0, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
   const small = (): Kind => next() < 0.18 ? 'van' : 'car';
   for (let i = 0; i < 8; i++) {
     for (const h of ['east', 'west', 'north', 'south'] as const) {
@@ -181,7 +185,7 @@ export function makeTraffic(seed = 7) {
     // A tram crosses with the main road.
     if (tram) inside.add('main');
     for (const a of all) if (!a.out && a.s > PATHS[a.path].line && a.s - a.long < PATHS[a.path].clear) inside.add(PATHS[a.path].group);
-    for (const a of all) if (!a.out) drive(a, dt);
+    for (const a of all) if (!a.out) { drive(a, dt); a.door = Math.min(1, Math.max(0, a.door + (a.wait > DOOR.shut ? dt : -dt) / DOOR.time)); }
     for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = false; a.wait = 0; a.s = -1e3; queue.push(a); }
     for (const a of queue) enter(a);
     if (queue.some(a => !a.out)) queue = queue.filter(a => a.out);

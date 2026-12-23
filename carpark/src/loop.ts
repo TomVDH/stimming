@@ -1,7 +1,6 @@
 // The frame loop: it runs while the tower, a car or the camera moves, then stops.
 import { state } from './state.ts';
-import { held, renderer } from './setup.ts';
-import { camera, scene } from './scene/world.ts';
+import { held } from './setup.ts';
 import { sendPallets, setPallet } from './scene/pallets.ts';
 import { bayX, DECK, floorY, rowZ, STREET } from './scene/dims.ts';
 import { goneAt as cutAt, stepCut } from './scene/cut.ts';
@@ -11,9 +10,11 @@ import { B, PALLETS, park, R } from './park.ts';
 import { setDoor } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
-import { drawHaze, stepHaze } from './scene/haze.ts';
-import { D, stepView } from './view.ts';
-import { drawFilm, filmGap, filmHolds, filmOwes } from './film.ts';
+import { stepHaze } from './scene/haze.ts';
+import { CAM, D, stepView } from './view.ts';
+import { due, wakeTurn } from './sensors.ts';
+import { filmGap, filmHolds, filmOwes } from './film.ts';
+import { paint } from './picture.ts';
 import { climb, doorAt, driveAt, gateAt, goneAt, lampsAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
@@ -61,18 +62,17 @@ export function draw(shade = true, dt = 0) {
     if (dt) sways = stepCars(dt);
     setHeads(lit);
     sendCars();
-    drawHaze(shade);
   } finally {
-    renderer.render(scene, camera);
     // A frame from outside the loop is a cut.
-    drawFilm(!dt);
+    paint(shade, !dt);
   }
 }
 function loop(now: number) {
   state.raf = 0;
   if (!state.visible) return;
   if (filmHolds(now)) { state.raf = requestAnimationFrame(loop); return; }
-  const slot = filmGap(), gap = (now - (state.lastT || now)) / 1000, dt = Math.min(Math.max(0.05, slot * 1.5), gap);
+  // The first frame after a wake can carry a time before the wake.
+  const slot = filmGap(), gap = Math.max(0, now - (state.lastT || now)) / 1000, dt = Math.min(Math.max(0.05, slot * 1.5), gap);
   state.lastT = now;
   // The watch gets the true time, so it can skip the gaps of a hidden page.
   // A frame that Film holds back is not a slow one.
@@ -81,13 +81,14 @@ function loop(now: number) {
   try {
     moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
     lit = stepBeacon(dt, moving);
-    // The lamps go off for a run; the chosen car's box stays lit.
+    turning = stepView(dt);
+    if (turning) wakeTurn(now / 1000, CAM.az);
+    // The lamps go off for a run; the light goes with the chosen car.
     // The last drawn layout says where the car stands.
     const p = run.p;
-    if (p < 0 ? stepLamps(dt) : stepLamps(dt, at[3 * p], at[3 * p + 1], at[3 * p + 2])) lit = true;
+    if (stepLamps(dt, now / 1000, p < 0 ? null : { x: at[3 * p], y: at[3 * p + 1], z: at[3 * p + 2] })) lit = true;
     if (stepCut(dt, at, p)) lit = true;
     stepHaze(dt);
-    turning = stepView(dt);
   } finally {
     // A turn alone moves no shadow.
     const shade = moving || lit || sways || !turning;
@@ -95,8 +96,13 @@ function loop(now: number) {
   }
   // A still tower ends the loop; a tap or a drag wakes it.
   const moves = moving || lit || turning || sways || held;
-  if (filmOwes(moves) || moves) state.raf = requestAnimationFrame(loop);
+  if (filmOwes(moves) || moves) { state.raf = requestAnimationFrame(loop); return; }
+  // Woken lamps go off later; until then the page sleeps.
+  clearTimeout(nap);
+  const t = due() * 1000 - performance.now();
+  if (t < Infinity) nap = setTimeout(wake, Math.max(0, t) + 5);
 }
+let nap: ReturnType<typeof setTimeout> | undefined;
 export function wake() {
   if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }
 }
