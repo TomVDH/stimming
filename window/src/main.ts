@@ -1078,11 +1078,21 @@ function stormKick(v: number) {
 }
 // The slider sets a target; the weather builds fast and calms slowly.
 let stormTarget = opts.storm;
+// cozyBack holds the storm from before Cozy, or null outside Cozy.
+let cozyBack: number | null = null;
+function endCozy() {
+  if (cozyBack == null) return;
+  stormTarget = cozyBack;
+  cozyBack = null;
+  ui.slider?.set(stormTarget);
+}
 // Cozy quiet flight is a joke: it throws the flight into its worst weather.
 // Full storm, the thick fog bank, and 40 s of fast, hard turbulence.
 function cozy() {
+  // A second press extends the flight and keeps the first value.
+  // Cozy never saves the storm, so a reload restores the weather.
+  cozyBack ??= stormTarget;
   stormTarget = 1;
-  save('storm', 1);
   ui.slider?.set(1);
   fog.ep = { age: 0, rise: 3, hold: 30, fall: 7, peak: 1 };
   rough.until = t + 40;
@@ -1093,6 +1103,7 @@ function cozy() {
 const wlight = { on: false, level: 0 };
 function step(dt: number) {
   t += dt;
+  if (t > rough.until) endCozy();
   // The storm builds fast and calms slowly.
   opts.storm += (stormTarget - opts.storm) * Math.min(1, dt / (stormTarget > opts.storm ? 4 : 20));
   if (Math.abs(stormTarget - opts.storm) < 1e-3) opts.storm = stormTarget;
@@ -2105,7 +2116,7 @@ const ui = initPage({
       options: Object.keys(HOURS).map(k => ({ value: k, label: HOUR_NAMES[k] })),
       onPick: v => { opts.hour = v; save('hour', v); buildSky(); uploadSky(); histFresh = true; film?.reset(); render(); }, // film-trial
     },
-    slider: { label: 'Storm', min: 0, max: 1, step: 0.01, value: opts.storm, onInput: v => { if (v > stormTarget + 0.12) stormKick(v); stormTarget = v; save('storm', v); } },
+    slider: { label: 'Storm', min: 0, max: 1, step: 0.01, value: opts.storm, onInput: v => { if (v > stormTarget + 0.12) stormKick(v); cozyBack = null; stormTarget = v; save('storm', v); } },
     // Dim steps the glass through five levels, then back to clear.
     actions: [{ verb: 'dim', label: 'Dim', key: 'D', onPress: () => { opts.dim = (opts.dim + 1) % 5; save('dim', opts.dim); } },
       { verb: 'light', label: 'Beacon', key: 'W', onPress: () => { wlight.on = !wlight.on; wake(); } },
