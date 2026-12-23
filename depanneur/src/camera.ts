@@ -13,6 +13,8 @@ export const CAM = {
   ease: 2.2,
   /** The drag's damping time and the closest distance from the door. */
   weight: .32, distance: 3.6,
+  /** The highest eye that a pan reaches, in metres. A view above it stays put. */
+  top: 6,
 };
 const DOOR = -CUT / 2, TURN = Math.PI / 2;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -46,7 +48,7 @@ export interface Rig {
 /** still: no sway and no lean, and the zoom jumps. */
 export function createRig(still: boolean): Rig {
   const at = { x: 0, y: 0, z: 0, turn: 0, lift: 0 }, pace = { ...at }, to = { ...at }, hand = { x: 0, y: 0 };
-  let held = false, t = 0, bearing = 0, travel = 0, focus = 18;
+  let held = false, t = 0, bearing = 0, travel = 0, focus = 18, head = 9;
   // A critically damped pull: a soft start, a soft stop, no overshoot.
   const pull = (k: keyof typeof at, ease: number, dt: number) => {
     if (still) { at[k] = to[k]; return; }
@@ -68,7 +70,7 @@ export function createRig(still: boolean): Rig {
     pan(dx, dy) {
       if (held) return;
       to.turn = clamp(to.turn - dx * 1.85, -.62 - bearing, TURN + .62 - bearing);
-      to.lift = clamp(to.lift + dy * clamp(focus * .7, 3.5, 12), -4, 9);
+      to.lift = clamp(to.lift + dy * clamp(focus * .7, 3.5, 12), -4, head);
     },
     zoom(by) { if (!held) to.z = clamp(to.z + Math.log(by), 0, travel); },
     cut() {
@@ -80,6 +82,8 @@ export function createRig(still: boolean): Rig {
       bearing = Math.atan2(x, z);
       travel = Math.max(0, Math.log(radius / CAM.distance));
       to.z = Math.min(to.z, travel);
+      head = Math.max(0, (CAM.top - pos[1]) / .72);
+      to.lift = Math.min(to.lift, head);
       if (!held) t += dt;
       pull('x', CAM.ease, dt); pull('y', CAM.ease, dt);
       pull('turn', CAM.weight, dt); pull('lift', CAM.weight, dt); pull('z', CAM.weight * 1.25, dt);
@@ -91,7 +95,7 @@ export function createRig(still: boolean): Rig {
       const side = at.x * CAM.lean * loose * (1 - near * .8), up = at.y * CAM.rise * loose;
       const ex = DOOR + back * distance + right * (slide + side);
       const ez = DOOR + right * distance - back * (slide + side);
-      const ey = Math.max(.45, pos[1] + (2.1 - pos[1]) * near + at.lift * .72 + up);
+      const ey = Math.min(Math.max(pos[1], CAM.top), Math.max(.45, pos[1] + (2.1 - pos[1]) * near + at.lift * .72 + up));
       // A preset's initial composition gives way to the door as the eye moves in.
       const keep = (1 - near) * Math.exp(-Math.abs(at.turn) * 2);
       const across = slide + side * ASIDE + at.turn * (1 - near) * 1.5;

@@ -84,6 +84,18 @@ test('every view can pan to both streets at any distance without entering the wa
   }
 });
 
+test('a pan up stops at the top height, and a higher view stays at its own', () => {
+  for (const shot of SHOTS) {
+    cam = camera();
+    const rig = createRig(true);
+    rig.place(cam, shot, 0);
+    rig.point(0, 1);
+    for (let i = 0; i < 20; i++) rig.pan(0, 1);
+    rig.place(cam, shot, .016);
+    assert.ok(cam.at[1] <= Math.max(shot.pos[1], CAM.top) + 1e-6, shot.id);
+  }
+});
+
 test('with reduced motion nothing sways or leans', () => {
   cam = camera();
   const rig = createRig(true);

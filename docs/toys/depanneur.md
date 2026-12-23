@@ -34,7 +34,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 - Tap snow for a short scoop. Drag to shovel. Each pass takes up to 0.1 m. The blade holds 0.045 m³; the rest falls off both ends as lumps. Release to throw, or flick to throw farther. The blade lifts out of view after the throw. Arrow keys shovel at walking pace.
 - Four fading hints cover the scoop, the flick, V and closing time.
-- Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
+- Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. A pan lifts the eye to 6 m at most, below the roof line (Tom, 2026-12-22: "do not allow to bring the camera too high"); Roof stays at its own height. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
 - The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
 - View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Film (Tom, 2026-12-22).

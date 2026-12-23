@@ -100,6 +100,7 @@ const DEV = [
   cam('rise', 'Follows up (m)', 0, 1.5, 0.05, 'How far the eye goes up with the cursor.'),
   cam('ease', 'Follow ease (s)', 0.1, 5, 0.1, 'How long the eye takes to follow.'),
   cam('weight', 'Pan damping (s)', .08, .8, .01, 'How long the camera takes to follow a drag.'),
+  cam('top', 'Top height (m)', 3, 14, .1, 'The highest eye that a drag reaches. A view above it stays at its own height.'),
   cam('distance', 'Closest distance (m)', 3, 6, .1, 'The closest the camera can move to the doorway.'),
   row('settle', 'Settles (m/h)', 12, 0.1, SETTLE.rate, 'New snow on cleared ground, in a full storm.', v => { SETTLE.rate = v; }),
   row('holds', 'Blade holds (m³)', 0.12, 0.001, BLADE.holds, 'A full blade spills to its sides.', v => { BLADE.holds = Math.max(0.005, v); }),
