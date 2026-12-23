@@ -6,7 +6,7 @@ import { WORDS, typing } from './words.js';
 
 /** What the light pass needs for one frame. */
 export interface BriefLook {
-  haze: number; grey: number; pool: number; rim: [number, number];
+  haze: number; grey: number; pool: number; rim: [number, number]; heat: number;
   // The flare's place in half frames, and the share of the sun that shows. Below 0: no sun in the shot.
   sun: [number, number, number];
   // The planet as a dot beside its star: its place in half frames, and its light. 0: no dot.
@@ -46,7 +46,9 @@ interface Cut {
   // Storm time in map seconds a second, at the cut and at the end.
   spin?: [number, number];
   // The telescope picture's filter.
-  scope?: 0 | 1 | 2 | 3 | 4 | 5;
+  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  // The storm's heat blinds the telescope: its light at the mark, with four spikes.
+  heat?: number;
   // An old photograph takes the live picture's place on WebGPU.
   photo?: Pick<BriefPhoto, 'kind' | 'shift'>;
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
@@ -82,13 +84,16 @@ export const CUTS: Cut[] = [
   // The star through a telescope. Its planet is a dot, and the next cut lands there.
   { id: 'dot', on: 'sun', secs: 10, year: 2031, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
     from: { behind: 90, turn: 90, range: 50, x: 0.3, y: -0.16, lit: 90, zoom: 1 }, to: { zoom: 1.09 } },
+  // The planet in infrared. One light burns where the storm is.
+  { id: 'heat', on: 'storm', secs: 4, year: 2039, tan: 0.1, gain: 0.5, haze: 0.002, grey: 1, pool: 0, scope: 6, storms: 1, heat: 1,
+    from: { behind: 0, turn: 0, range: 15 * R, x: -0.14, y: 0.25, lit: 196, zoom: 0.76 }, to: { zoom: 0.79 } },
   // The planet through a telescope and a filter, nearer at each cut.
   { id: 'violet', on: 'planet', secs: 5, year: 2048, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
-  { id: 'azure', on: 'planet', secs: 7.5, year: 2063, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
+  { id: 'azure', on: 'planet', secs: 6.5, year: 2063, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
     from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
   // The same spot over the years, in the blue telescope's filter. The great storm goes.
-  { id: 'voyage', on: 'storm', secs: 14, year: 2063, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
+  { id: 'voyage', on: 'storm', secs: 11, year: 2063, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
       [2900, 0], [2860, 0], [2820, 0], [2780, 0.15], [2740, 0.35], [2700, 0.55], [2660, 0.75], [2620, 0.95], [2580, 1.25], [2540, 1.55], [2500, 1.8], [2460, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
   // The sun stands in the planet's place, and the planet's side takes it.
@@ -230,7 +235,7 @@ export function makeBrief(still: () => boolean) {
     const ship: BriefShip | null = off ? { x: eye.x + off[0] * Math.min(1, 1.6 / asp), y: eye.y + off[1] * Math.min(asp, 1.6), size: c.ship!.size * near,
       turn: c.ship!.turn, far: c.ship!.far, spin: hold ? 0 : at } : null;
     const words = said(i, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
-    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, ship, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
       // Each slide is a cut of its own.

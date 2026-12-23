@@ -9,7 +9,7 @@ import { makeLetters, type makeWords } from './words.js';
 export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, dot, clamp, smoothstep, length, max, normalize, sqrt, fwidth, If } = T;
   const U = { exp: uniform(1), asp: uniform(1), haze: uniform(0), grey: uniform(0), pool: uniform(0),
-    rim: uniform(new G.Vector2()),
+    rim: uniform(new G.Vector2()), heat: uniform(0),
     sun: uniform(new G.Vector2()), world: uniform(new G.Vector3()), flare: uniform(new G.Vector4()),
     // The eye from the planet's centre, in radii, and its axes.
     crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
@@ -25,6 +25,10 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
   const tone = mix(source.rgb, grey.mul(vec3(1.03, 1, 0.94)), U.grey), graded = tone.mul(pool);
   // Haze before the lens spreads the rim's light.
   const veil = vec3(0.95, 0.9, 0.82).mul(exp(dot(d, d).mul(-5)).mul(0.6).add(0.12)).mul(U.haze);
+  // The storm's heat: a burnt core, its spill, and the mirror's four struts at an angle.
+  const turn = 0.52, h = vec2(d.x.mul(Math.cos(turn)).add(d.y.mul(Math.sin(turn))), d.y.mul(Math.cos(turn)).sub(d.x.mul(Math.sin(turn))));
+  const strut = (across: any, along: any) => exp(across.abs().div(-0.0026)).mul(exp(along.abs().div(-0.12)));
+  const burn = exp(dot(d, d).div(-0.00016)).mul(6).add(exp(length(d).div(-0.028)).mul(0.7)).add(strut(h.x, h.y).add(strut(h.y, h.x)).mul(3)).mul(U.heat);
   // The sun behind the air at the planet's rim, in exposed light.
   const crest = Fn(() => {
     const q = p.mul(2).sub(1), rd = normalize(U.fwd.add(U.right.mul(q.x)).add(U.up.mul(q.y))).toVar();
@@ -92,7 +96,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
   const whole = Fn(() => {
     const light = graded.mul(U.exp).toVar();
     If(U.crest.greaterThan(0.5), () => { light.assign(crest().add(flare)); });
-    return (lettered as any)(light.add(veil)).div(U.exp);
+    return (lettered as any)(light.add(veil).add(burn)).div(U.exp);
   });
   material.fragmentNode = vec4(whole(), 1);
   const quad = new G.QuadMesh(material);
@@ -104,6 +108,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.asp.value = out.width / out.height;
       U.haze.value = look.haze;
       U.grey.value = look.grey;
+      U.heat.value = look.heat;
       U.pool.value = look.pool;
       U.shade.value = look.shade;
       U.rim.value.set(0.5 + 0.5 * look.rim[0], 0.5 + 0.5 * look.rim[1]);

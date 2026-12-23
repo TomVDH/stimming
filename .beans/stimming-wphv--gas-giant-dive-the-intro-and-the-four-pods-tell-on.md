@@ -112,7 +112,7 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] The intro's text in Iosevka Charon 500, capitals, one size, inside the picture, at Film's rate also in the old photographs.
 - [x] A far longer ship, then "less rings -- more trusses", 2026-12-23: "we want to make oru ship way way longer -- with more radiators -- and more rotating rings -- massive -- tis is a generation ship -- thousands of years".
 - [ ] He picks one of four blocked-out ship cuts.
-- [ ] One infrared photo, 2026-12-23: "one med distance grainy photo of the planet with a 4 spike angled spike of brightness coming from where the storm is (infrared image or sth)".
+- [x] One infrared photo, 2026-12-23: "one med distance grainy photo of the planet with a 4 spike angled spike of brightness coming from where the storm is (infrared image or sth)".
 - [ ] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
 - [ ] The reason for the ship, 2026-12-23: "maybe the storm has been sending out binary sigals -- predicitng, somehwow knowing of our deicisons, our markets, our whims our fallacies etc -- i am trying to fidn cosmic horror here". Propose first.
 
