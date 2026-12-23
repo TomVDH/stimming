@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Ten full-frame shots, 80 s: the far planet, three old photographs of its star, three telescope pictures from the star to its planet, a probe's slide show, then the star at the rim, the great storm.
+// Gas giant dive: the briefing at Orbit. Ten full-frame shots, 80 s: the far planet, three old photographs of its star, three telescope pictures from the star to its planet, a slide show of the storm over the years, then the star at the rim, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
@@ -44,7 +44,7 @@ interface Cut {
   // Storm time in map seconds a second, at the cut and at the end.
   spin?: [number, number];
   // The telescope picture's filter.
-  scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  scope?: 0 | 1 | 2 | 3 | 4 | 5;
   // An old photograph takes the live picture's place on WebGPU.
   photo?: Pick<BriefPhoto, 'kind' | 'shift'>;
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
@@ -77,9 +77,9 @@ export const CUTS: Cut[] = [
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
   { id: 'azure', on: 'planet', secs: 7.5, year: 2063, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
     from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
-  // A probe's slide show on its way in. The great storm shuts as it comes.
-  { id: 'voyage', on: 'storm', secs: 14, year: 2063, until: 2140, tan: 0.1, gain: 2.4, haze: 0.004, grey: 0, pool: 0, scope: 6, slides: [
-      [120000, 0], [64000, 0], [32000, 0], [9500, 0], [6000, 0], [4200, 0], [3100, 0.15], [2400, 0.4], [1950, 0.65], [1650, 0.88], [1450, 1.4], [1300, 2.3]],
+  // The same spot over the years, in the blue telescope's filter. The great storm goes.
+  { id: 'voyage', on: 'storm', secs: 14, year: 2063, until: 2140, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
+      [2900, 0], [2860, 0], [2820, 0], [2780, 0.15], [2740, 0.35], [2700, 0.55], [2660, 0.75], [2620, 0.95], [2580, 1.25], [2540, 1.55], [2500, 1.8], [2460, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
   // The sun stands in the planet's place, and the rim takes it.
   { id: 'rim', on: 'sun', secs: 6, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36,
@@ -99,7 +99,7 @@ export const SUN = 0.0075, TALL = 0.76;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
 const DOWN = 0.4, UP = 1.1;
 // From one slide to the next: the storm's clock in map seconds, and the aim's error in half frames.
-const LAPSE = 60, AIM = 0.03;
+const LAPSE = 140, AIM = 0.03;
 
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];

@@ -95,7 +95,9 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] Text first: a model of every line over 80 s, below. Tom picks the lines. "End on the truth" (2026-12-23), so "You were not asked." is out.
 - [x] The lines, the years and the new lengths are in the toy. The far planet opens it, farther off, without the ship.
 - [ ] Tom judges the text and the years live.
-- [ ] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
+- [x] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
+- [ ] Tom judges the new slide show live.
+- [ ] The ship on the first shot.
 
 ### Text model, second version, 2026-12-23
 

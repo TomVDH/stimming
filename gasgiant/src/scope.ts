@@ -11,7 +11,7 @@ import type { FxSpec } from '../../shared/fx-spec.js';
 export interface Scope { camera: ProbeNumbers; band: BandNumbers | null }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
-const LOOK = probeLook('zond7')!, FILTERS = [probeBand('uv')!, probeBand('uvfalse')!, probeBand('halpha')!, probeBand('orange')!];
+const LOOK = probeLook('zond7')!, FILTERS = [probeBand('uv')!, probeBand('uvfalse')!, probeBand('halpha')!];
 const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
 const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: `Telescope filter ${i + 1}` }));
 // The cameras of the three old photographs. 0.4545 passes the photograph's own tone.
@@ -32,11 +32,8 @@ export function scopes(toy: string, onChange: () => void) {
   const camera = Object.assign(probeFlat(LOOK), { fps: 60, lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
   const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), own(toy, FILTER[i])));
   const photos = PHOTOS.map(({ name, ...set }, i) => Object.assign(probeFlat(LOOK), PLAIN, set, own(toy, PHOTO[i])));
-  const build = (): Scope[] => {
-    const seen = FILTERS.map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) }));
-    // Three filters, the photographs, then the probe's filter.
-    return [...seen.slice(0, 3), ...photos.map(p => ({ camera: probeUniforms(LOOK, p), band: null })), seen[3]];
-  };
+  const build = (): Scope[] => [...FILTERS.map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
+    ...photos.map(p => ({ camera: probeUniforms(LOOK, p), band: null }))];
   let shots = build();
   const redo = () => { shots = build(); onChange(); };
   return {
