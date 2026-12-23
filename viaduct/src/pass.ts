@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeTrain, type VehicleKind } from './train.js';
+import { crossing } from './crossing.js';
 
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -26,7 +27,6 @@ interface TuneKnob {
   set(v: number | string): void;
   sync?: () => void;
 }
-interface RunState { s: number; dir: number; v: number; wait: number; gone: boolean; user: boolean; t: number; vNow?: number; }
 interface PassScene {
   qa: Record<string, unknown>;
   scene: THREE.Scene;
@@ -41,7 +41,7 @@ interface PassScene {
   lively(): boolean;
   lower(rung: number): void;
   readonly bakes: number;
-  readonly run: RunState;
+  readonly run: ReturnType<typeof crossing>['run'];
   post: PostSpec;
 }
 
@@ -49,7 +49,6 @@ export function build(): PassScene {
 // Seeded random keeps the scene the same on every load.
 let seed = 4242;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const range = (a: number, b: number) => a + (b - a) * rnd();
 
 const scene = new THREE.Scene();
 // Orbs: soft glows the post chain draws round the brightest lamps.
@@ -384,9 +383,13 @@ function ground0(x: number, z: number) {
   // A flat floor and steep walls that steepen toward the rim.
   if (a < W_G) y = FLOOR + (DECK - 6 - FLOOR) * Math.pow(a / W_G, 2.1);
   else {
-    // The far side levels out under the peaks; the near side climbs.
+    // Foothills rise behind the shed and bury the ridge bases.
     const d = a - W_G;
-    y = DECK - 6 + (u < 0 ? 45 * (1 - Math.exp(-d / 80)) + 0.012 * d : 80 * (1 - Math.exp(-d / 90)) + 0.05 * d);
+    if (u < 0) {
+      const hill = fbm(x * 0.003, z * 0.004);
+      const rise = Math.min(1, d / 540);
+      y = DECK - 6 + 45 * (1 - Math.exp(-d / 80)) + rise * (hill * 180 - 46);
+    } else y = DECK - 6 + 80 * (1 - Math.exp(-d / 90)) + 0.05 * d;
   }
   // Rough rock everywhere but the deepest floor.
   const rough = (fbm(x * 0.006, z * 0.006) - 0.5) * 46 + (fbm(x * 0.02 + 5, z * 0.02) - 0.5) * 18;
@@ -554,45 +557,73 @@ if (steelParts.length) scene.add(new THREE.Mesh(mergeGeometries(steelParts)!, st
 }
 /* ---------- end span ---------- */
 
-/* Peaks: sawtooth rows of wedges behind the far shed. */
-// Crest points feed the spindrift.
+/* Peaks: three ridges across the far end of the gorge. */
 const crests: Vec3[] = [];
 {
-  // A wedge: a long ramp up to a crest, then a steep cliff down.
-  // dir 1 rises to the right; both planes lean back from the foot.
-  const tri: Vec3[] = [];
-  function wedge(x0: number, z: number, ramp: number, cliff: number, yLow: number, yCrest: number, yNext: number, dir: number, foot: number) {
-    const dz = 420, X = (x: number) => x0 + dir * x;
-    const L: Vec3 = [X(0), yLow, z], C: Vec3 = [X(ramp), yCrest, z], N: Vec3 = [X(ramp + cliff), yNext, z];
-    const fL: Vec3 = [X(-80), foot, z + dz], fC: Vec3 = [X(ramp + 60), foot, z + dz], fN: Vec3 = [X(ramp + cliff + 160), foot, z + dz];
-    tri.push(L, C, fC, L, fC, fL, C, N, fN, C, fN, fC);
-    crests.push(C);
-  }
-  function row(x0: number, x1: number, z: number, crest: number, width: number, dirs: number[]) {
-    let x = x0, i = 0, yLow = crest * 0.62;
-    while (x < x1) {
-      // Wedges near the line of view are narrower, so the rhythm reads.
-      const dir = dirs[i % dirs.length], ramp = width * (0.55 + rnd() * 0.9), cliff = width * (0.12 + rnd() * 0.12);
-      const yC = crest * (0.8 + rnd() * 0.35), yN = crest * (0.55 + rnd() * 0.15), zz = z - (i % 3) * 60;
-      if (dir > 0) wedge(x, zz, ramp, cliff, yLow, yC, yN, 1, 60);
-      else wedge(x + ramp + cliff, zz, ramp, cliff, yN, yC, yLow, -1, 60);
-      x += ramp + cliff - width * 0.15; yLow = yN; i++;
+  const pos: number[] = [], idx: number[] = [];
+  // The profile gives cross-valley offset and rise per metre of depth.
+  function ridge(depth: number, profile: Vec2[]) {
+    const across = 640, down = 36, start = pos.length / 3;
+    const phase = depth / 151;
+    let segment = 0;
+    for (let i = 0; i <= across; i++) {
+      const u = 2.4 * (i / across - 0.5);
+      while (u > profile[segment + 1][0]) segment++;
+      const [x0, h0] = profile[segment], [x1, h1] = profile[segment + 1];
+      const height = h0 + (h1 - h0) * (u - x0) / (x1 - x0);
+      const lean = (vnoise(u * 4, phase) - 0.5) * 0.17;
+      for (let j = 0; j <= down; j++) {
+        const t = j / down;
+        // Long folds split into narrow gullies below the crest.
+        const fold = fbm(u * 14 + t * 0.36, phase + t * 1.3);
+        const crag = fbm(u * 62 + fold * 1.4, phase + t * 5);
+        const relief = (fold - 0.5) * 0.105 + (crag - 0.5) * 0.046;
+        const y = 70 + (1 - t) * (80 + depth * (height * 0.88 + relief - 0.04 * t));
+        const x = (u + lean * t) * depth, d = depth * (1 - 0.28 * t);
+        // Align the range with the valley, not the world axes.
+        pos.push(x * 0.914 - d * 0.406, y, -d * 0.914 - x * 0.406);
+        if (i && j) {
+          const a = start + (i - 1) * (down + 1) + j - 1, b = a + down + 1;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+    }
+    // Anchor each plume to the highest sample around its summit.
+    const stride = (down + 1) * 3;
+    for (let i = 1; i < profile.length - 1; i++) {
+      const [u, h] = profile[i];
+      if (h <= Math.max(profile[i - 1][1], profile[i + 1][1])) continue;
+      const center = start * 3 + Math.round((u / 2.4 + 0.5) * across) * stride;
+      let tip = center;
+      for (let k = -5; k <= 5; k++) {
+        const p = center + k * stride;
+        if (pos[p + 1] > pos[tip + 1]) tip = p;
+      }
+      crests.push([pos[tip], pos[tip + 1], pos[tip + 2]]);
     }
   }
-  // Three rows: low and close, then higher and further back.
-  row(-3600, 1800, -2300, 470, 210, [1, 1, -1, 1, -1, 1, 1, -1]);
-  row(-4600, 2600, -3000, 720, 300, [1, -1, 1, 1, -1, 1]);
-  row(-5600, 3400, -3900, 1020, 420, [1, 1, -1, 1, 1, -1]);
-  // The wedges wind both ways; the shader picks the face that looks out.
-  const pos = new Float32Array(tri.length * 3);
-  tri.forEach((v, i) => pos.set(v, i * 3));
+  ridge(3900, [
+    [-1.2, .14], [-.78, .24], [-.54, .13], [-.41, .18], [-.34, .14],
+    [-.20, .23], [-.16, .21], [-.13, .245], [-.05, .13], [.04, .16],
+    [.11, .12], [.23, .26], [.26, .19], [.31, .22], [.44, .1],
+    [.64, .24], [.77, .15], [.91, .22], [1.2, .13],
+  ]);
+  ridge(2820, [
+    [-1.2, .12], [-.65, .16], [-.51, .21], [-.38, .08], [-.27, .15],
+    [-.24, .11], [-.16, .07], [-.12, .105], [-.06, .06], [.03, .13],
+    [.085, .18], [.17, .08], [.26, .135], [.35, .09], [.47, .22],
+    [.54, .13], [.59, .16], [.72, .07], [.88, .19], [1.2, .08],
+  ]);
+  ridge(1820, [
+    [-1.2, .15], [-.71, .1], [-.43, .155], [-.28, .06], [-.21, .08],
+    [-.09, .01], [.1, .035], [.21, .08], [.29, .065], [.4, .14],
+    [.55, .08], [.79, .2], [.95, .1], [1.2, .17],
+  ]);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
-  const n = g.attributes.normal;
-  for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-  const m = new THREE.Mesh(g, rock);
-  scene.add(m);
+  scene.add(new THREE.Mesh(g, rock));
 }
 
 /* ---------- train: a long freight with a plough ---------- */
@@ -1024,39 +1055,14 @@ function bake(renderer: THREE.WebGLRenderer) {
 /* ---------- end bake ---------- */
 
 /* Motion: one clock drives the wind and the gaps; the freight runs end to end. */
-// t counts seconds since the train left its end; 99 means at cruise.
-const run: RunState = { s: 120, dir: 1, v: 13, wait: 0, gone: false, user: false, t: 99 };
-let runPause = 8;
 // The tail hides 60 m past each portal, deep in the hill.
-const END = CUT_B + 60, START = CUT_A - 60;
-let time = 0, paceNow = 1, parked = false;
-// A parked train (QA) holds still at any speed setting.
-const speed = () => (parked ? 0 : run.v);
-const smoother = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
-// The train eases out over 6 s and brakes over its last 220 m.
-function trainSpeed(s: number, dir: number, t: number) {
-  const cruise = speed();
-  if (cruise <= 0) return 0;
-  const d = dir > 0 ? END + train.SPAN - s : s - (START - train.SPAN);
-  if (d <= 0) return 0;
-  // A quarter-circle brake starts smoothly and arrives in finite time.
-  const x = Math.min(1, d / 220), brake = Math.sqrt(1 - (1 - x) ** 2);
-  return Math.min(cruise, Math.max(0.05, cruise * Math.min(smoother(t / 6), brake)));
-}
+const { run, advance, dispatch: tap, lively } = crossing(CUT_A - 60, CUT_B + 60, train.SPAN, 120, 13, 8);
+let time = 0;
 function update(dt: number, pace: number) {
   time += dt * pace;
   k2.uTime.value = time;
-  paceNow = pace;
-  const k = run.user ? 1 : pace;
-  if (run.gone) {
-    run.wait -= dt * k;
-    if (run.wait <= 0) { run.gone = false; run.dir = -run.dir; run.s = run.dir > 0 ? START : END; run.t = 0; train.show(true); }
-  } else {
-    run.t += dt * k;
-    run.vNow = trainSpeed(run.s, run.dir, run.t);
-    run.s += run.dir * run.vNow * dt * k;
-    if (run.s >= END + train.SPAN || run.s <= START - train.SPAN) { train.show(false); run.gone = true; run.wait = Math.max(1, runPause); run.user = false; run.vNow = 0; }
-  }
+  advance(dt, pace);
+  if (train.on === run.gone) train.show(!run.gone);
   train.place(run.s, run.dir);
   // Gusts swing the wind between 0.6 and 1.4 of its base.
   wind.gust = 1 + 0.4 * Math.sin(time * 0.31) * Math.sin(time * 0.13 + 1.7);
@@ -1069,21 +1075,13 @@ function update(dt: number, pace: number) {
   snowU.uFwd.value.copy(train.dir).setY(0).normalize();
   // Spray runs on the ambient clock; reduced motion hides it.
   spray.visible = pace > 0;
-  snowU.uSpeedK.value = train.on ? Math.min(1, (run.vNow || 0) / Math.max(1, run.v)) : 0;
+  snowU.uSpeedK.value = train.on ? Math.min(1, run.vNow / Math.max(1, run.v)) : 0;
   uploadLights();
   headU.uTP.value.copy(lightU.uLP.value[train.headL]);
   headU.uTC.value.copy(lightU.uLC.value[train.headL]);
   headU.uTD.value.copy(lightU.uLD.value[train.headL]);
 }
 const fwdV = new THREE.Vector3();
-function sendTrain() {
-  if (run.gone) run.wait = 0;
-  run.user = true;
-}
-// Any tap sends a freight.
-function tap() { sendTrain(); }
-// A moving train runs at full rate, so it never steps.
-const lively = () => run.user || (train.on && !run.gone && paceNow > 0);
 // Lower applies the quality rung, down or back up.
 function lower(rung: number) {
   mid.geometry.setDrawRange(0, rung >= 1 ? 2000 : Infinity);
@@ -1138,7 +1136,7 @@ colour('Span', 'amb', 'Storm light', U.uAmb.value, true);
 knob('Span', 'lightK', 'Lamp power', 0, 4, 0.01, uni(U.uLightK), true);
 // Train.
 knob('Train', 'speed', 'Train speed', 2, 40, 0.5, { get: () => run.v, set: v => { run.v = v; } });
-knob('Train', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => runPause, set: v => { runPause = v; } });
+knob('Train', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => run.pause, set: v => { run.pause = v; } });
 knob('Train', 'coneK', 'Headlight beam', 0, 4, 0.01, uni(U.uConeK));
 knob('Train', 'flareK', 'Lamp flares', 0, 4, 0.01, uni(U.uFlareK), true);
 // Lens: the camera, per orientation.
@@ -1162,7 +1160,7 @@ const tune = {
 
 // QA can park the train with ?train=<s>, in metres along the track.
 const parkAt = new URLSearchParams(location.search).get('train');
-if (parkAt !== null) { parked = true; run.s = +parkAt; }
+if (parkAt !== null && Number.isFinite(+parkAt)) { run.parked = true; run.s = +parkAt; run.vNow = 0; }
 train.place(run.s, run.dir);
 
 // QA reads these from node checks.
