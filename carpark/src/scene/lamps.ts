@@ -61,16 +61,16 @@ function showTubes() {
 }
 
 const to = new Float32Array(LAMPS);
-wanted(to, 0, null);
+wanted(to, 0, []);
 ON.set(to);
 /**
  * Fades the strips by dt seconds, at the time now in seconds. Returns true while one still changes.
- * car is the bay, floor and row of the chosen car, or null.
+ * cars holds the bay, floor and row of each chosen car.
  */
-export function stepLamps(dt: number, now: number, car: { x: number; y: number; z: number } | null): boolean {
+export function stepLamps(dt: number, now: number, cars: { x: number; y: number; z: number }[]): boolean {
   const step = dt / Math.max(LIGHT.fade, 1e-3);
   let busy = false;
-  wanted(to, now, car);
+  wanted(to, now, cars);
   for (let i = 0; i < LAMPS; i++) {
     const was = ON[i];
     if (was === to[i]) continue;

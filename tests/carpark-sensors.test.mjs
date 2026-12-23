@@ -2,16 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { due, SENSE, setRest, sleep, wakeBox, wakeTurn, wanted } from '../carpark/src/sensors.ts';
-import { B, EXIT, F, R } from '../carpark/src/park.ts';
+import { B, EXITS, F, R } from '../carpark/src/park.ts';
 
 const N = B * F * R, out = new Float32Array(N);
-const lit = (t, car = null) => { wanted(out, t, car); return [...out.keys()].filter(i => out[i] > 0); };
+const lit = (t, ...cars) => { wanted(out, t, cars); return [...out.keys()].filter(i => out[i] > 0); };
 
-test('at rest a few lamps are on, with the exit, on every row', () => {
+test('at rest a few lamps are on, with the exits, on every row', () => {
   sleep();
   const on = lit(0);
   assert.equal(on.length, Math.round(SENSE.rest * N));
-  assert.ok(on.includes(EXIT));
+  for (const e of EXITS) assert.ok(on.includes(e));
   for (let r = 0; r < R; r++) assert.ok(on.some(i => Math.floor(i / (B * F)) === r));
   assert.equal(due(), Infinity);
 });
@@ -40,15 +40,18 @@ test('a turn wakes the bays that it passes, on the near side', () => {
   assert.ok(lit(1).filter(i => i >= 2 * B * F).length < 20, 'the far side sleeps');
 });
 
-test('in a run only the car and the boxes just behind it are lit', () => {
+test('in a run only the cars and the boxes just behind them are lit', () => {
   sleep();
   wakeBox(0, 5 * B);
   assert.deepEqual(lit(1, { x: 0, y: 5, z: 0 }), [5 * B]);
   assert.ok(!wakeBox(1, 40), 'a touch wakes nothing in a run');
   assert.deepEqual(lit(2, { x: 0, y: 4, z: 0 }), [4 * B, 5 * B]);
   assert.deepEqual(lit(3.5, { x: 0, y: 3, z: 0 }), [3 * B, 4 * B]);
-  // The end of the run wakes the exit.
-  assert.ok(lit(9).includes(EXIT + 1));
+  // Two doors work at one time.
+  assert.deepEqual(lit(6, { x: 0, y: 0, z: 0 }, { x: 5, y: 2, z: 3 }), [0, (3 * F + 2) * B + 5]);
+  // The end of the run wakes the exits.
+  const on = lit(9);
+  for (const e of EXITS) assert.ok(on.includes(e + 1));
   setRest();
   sleep();
 });

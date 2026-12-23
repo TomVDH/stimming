@@ -6,11 +6,11 @@ import type { Grid } from './tower.ts';
 export const B = 10, F = 8, R = 4;
 // Each row keeps one gap on each floor under the top.
 export const PALLETS = R * (B * F - (F - 1));
-// One car per pallet, and one that waits outside.
+// The exits: bay 0 on the ground floor of the front row and of the back row.
+export const EXITS = [0, (R - 1) * F * B];
+// One car per pallet, and one that waits outside each door.
 // A car that leaves comes back as the next arrival.
-export const CARS = PALLETS + 1;
-// The exit is bay 0 on the ground floor of the front row.
-export const EXIT = 0;
+export const CARS = PALLETS + EXITS.length;
 
 export const park = {
   grid: makeGrid(B, F, R, 1) as Grid,

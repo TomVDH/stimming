@@ -5,7 +5,7 @@ import { addTrack, bakeRide, capped, CARS as KINDS, makeCar, makeRide, rigCar, S
 import type { Ride, Track } from './carkit.js';
 import type { Lean } from '../run.ts';
 import { reduced } from '../../../shared/stim.js';
-import { TABLE } from '../lane.ts';
+import { DOORS, TABLE } from '../lane.ts';
 import { G, T } from '../gpu.ts';
 import { CARS } from '../park.ts';
 import { fades } from './cut.ts';
@@ -126,8 +126,12 @@ export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI
 // The bump of the turntable's rim under a wheel, in metres.
 const RIM = 0.02, WIDE = 0.14;
 const rim = (x: number, z: number) => {
-  const off = (Math.hypot(x - TABLE.x, z - TABLE.z) - TABLE.r) / WIDE;
-  return Math.abs(off) < 2 ? RIM * Math.exp(-off * off) : 0;
+  let up = 0;
+  for (const d of DOORS) {
+    const off = (Math.hypot(x - d.x, z - d.z) - TABLE) / WIDE;
+    if (Math.abs(off) < 2) up += RIM * Math.exp(-off * off);
+  }
+  return up;
 };
 
 /** How the bodies lean: baked plays one kept track a move, live runs the springs. */

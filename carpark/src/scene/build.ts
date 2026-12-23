@@ -3,7 +3,7 @@
 import { type BufferGeometry, CircleGeometry, Color, MeshBasicMaterial } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { T } from '../gpu.ts';
-import { B, F, R } from '../park.ts';
+import { B, EXITS, F, R } from '../park.ts';
 import { BAY, bayX, floorY, LINES, rowZ, STREET, tall, X0, zf } from './dims.ts';
 import { box, concrete, matt, skin, weld } from './steel.ts';
 
@@ -43,12 +43,16 @@ const row = (y: number) => {
 const HOLE = 0.032, IN = 0.55;
 for (let y = 0; y < F; y++) {
   const r = row(y);
-  // The left wall is open at the exit door.
+  // The left wall is open at the exit doors.
   for (const s of [-1, 1]) for (let k = 0; k < R; k++) {
     const z = (LINES[k] + LINES[k + 1]) / 2, deep = LINES[k] - LINES[k + 1];
-    if (s < 0 && y === 0 && k === 0) {
+    if (s < 0 && y === 0 && EXITS.includes(k * B * F)) {
       // Two jambs hold the exit door.
-      for (const a of [-1, 1]) box(list, 0.2, BAY.H, 0.15, X0 - 0.2, BAY.H / 2, rowZ(0) + a * (BAY.D / 2 - 0.075));
+      const OPEN = BAY.D / 2 - 0.15;
+      for (const e of [LINES[k], LINES[k + 1]]) {
+        const wide = Math.abs(e - rowZ(k)) - OPEN;
+        box(list, 0.2, BAY.H, wide, X0 - 0.2, BAY.H / 2, e - Math.sign(e - rowZ(k)) * wide / 2);
+      }
       continue;
     }
     const x = s * (-X0 + 0.1);

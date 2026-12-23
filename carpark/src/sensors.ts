@@ -1,7 +1,7 @@
 // The lamp sensors: which strips are on. Most sleep at rest.
-// A strip wakes near the pointer, where a turn passes, and round the chosen car.
+// A strip wakes near the pointer, where a turn passes, and round each chosen car.
 // Strip i is bay b on floor f in row r: i = (r * F + f) * B + b. Pure: no three.js, no DOM.
-import { B, EXIT, F, R } from './park.ts';
+import { B, EXITS, F, R } from './park.ts';
 
 /** The share of strips on at rest, and the seconds that a woken strip and one behind the car stay on. */
 export const SENSE = { rest: 0.08, stay: 20, trail: 2 };
@@ -11,8 +11,8 @@ const bay = (i: number) => i % B, floor = (i: number) => ((i / B) | 0) % F, row 
 // Two rows share a beam line, so their strips wake together.
 const pair = (r: number) => r >> 1;
 
-// The order in which strips join the rest: the exit first, then scattered ones, far apart.
-const order: number[] = [EXIT];
+// The order in which strips join the rest: the exits first, then scattered ones, far apart.
+const order: number[] = [...EXITS];
 {
   const mixed = Array.from({ length: N }, (_, i) => i).sort((a, b) => scatter(a) - scatter(b));
   for (const gap of [3, 2, 1]) for (const i of mixed) {
@@ -59,7 +59,7 @@ export function wakeTurn(now: number, az: number): boolean {
   return rouse(now, Math.cos(a) < 0 ? R - 1 : 0, b => b === at);
 }
 
-// The woken strips go off bay by bay, and the exit's bay is last.
+// The woken strips go off bay by bay, and the exits' bay is last.
 const NEXT = 0.25;
 const offAt = (i: number) => last + SENSE.stay + (B - 1 - bay(i)) * NEXT;
 /** The time when the next woken strip goes off, or Infinity. */
@@ -69,16 +69,17 @@ export function due(): number {
   return t;
 }
 
-/** Writes the level that each strip goes to, 0 to 1. car is the bay, floor and row of the chosen car, or null. */
-export function wanted(out: Float32Array, now: number, car: { x: number; y: number; z: number } | null) {
-  if (car && !busy) sleep();
-  const done = busy && !car;
-  busy = !!car;
-  if (done) wakeBox(now, EXIT);
+/** Writes the level that each strip goes to, 0 to 1. cars holds the bay, floor and row of each chosen car. */
+export function wanted(out: Float32Array, now: number, cars: { x: number; y: number; z: number }[]) {
+  const on = cars.length > 0, done = busy && !on;
+  if (on && !busy) sleep();
+  busy = on;
+  if (done) for (const i of EXITS) wakeBox(now, i);
   for (let i = 0; i < N; i++) {
-    if (car) {
+    if (on) {
       // Between two boxes, both strips light the car.
-      const near = Math.max(0, 1 - Math.abs(car.x - bay(i))) * Math.max(0, 1 - Math.abs(car.y - floor(i))) * Math.max(0, 1 - Math.abs(car.z - row(i)));
+      let near = 0;
+      for (const c of cars) near = Math.max(near, Math.max(0, 1 - Math.abs(c.x - bay(i))) * Math.max(0, 1 - Math.abs(c.y - floor(i))) * Math.max(0, 1 - Math.abs(c.z - row(i))));
       if (near > 0.5) seen[i] = now;
       out[i] = now - seen[i] < SENSE.trail ? 1 : Math.min(1, 1.6 * near);
       continue;

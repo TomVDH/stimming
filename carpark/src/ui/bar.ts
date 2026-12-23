@@ -8,7 +8,7 @@ import type { CamKey } from '../view.ts';
 import { TIME } from '../tower.ts';
 import { CARS, fill as fillTower } from '../park.ts';
 import { DRIVE, fetch, halt } from '../run.ts';
-import { anyCar } from '../input.ts';
+import { anyCar } from '../auto.ts';
 import { renew, setLive, setShine, SHINE } from '../scene/cars.ts';
 import { SPRINGS } from '../scene/carkit.js';
 import { setSteel, STEEL } from '../scene/steel.ts';
@@ -20,7 +20,7 @@ import { BEACON } from '../scene/beacon.ts';
 import { HEADS } from '../scene/heads.ts';
 import { HAZE, RUSHV, setHaze } from '../scene/haze.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
-import { draw as paint, wake } from '../loop.ts';
+import { draw as paint, tv, wake } from '../loop.ts';
 import { film, lookRow } from '../film.ts';
 import { filmRows } from '../../../shared/film-dev.js';
 import { state } from '../state.ts';
@@ -138,6 +138,7 @@ const DEV: SettingRow[] = [
   { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
     onInput: (v: number) => { setExposure(v); draw(); } },
   ...filmRows(() => film, TOY, draw) as SettingRow[],
+  ...tv.devRows(),
   camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
   camRow('dist', 'Camera distance', 10, 150, 0.5),
   camRow('y', 'Camera height', -2, 60, 0.1),

@@ -1,29 +1,32 @@
-// The way in and the way out, in plan. No three.js here.
-// Two lanes leave the turntable at an angle, then bend to run side by side.
+// The ways in and out, in plan. No three.js here.
+// Each door has a turntable and two lanes, a mirror image of the other door's.
+// The two in lanes run side by side in the middle; the out lanes run outside.
 import { bayX, rowZ, X0 } from './scene/dims.ts';
-import { B, EXIT } from './park.ts';
+import { B, EXITS, F } from './park.ts';
 
-/** The turntable: its centre and its radius, in metres. */
-export const TABLE = { x: X0 - 3.85, z: rowZ(0), r: 2.9 };
+/** The turntables' radius, in metres. */
+export const TABLE = 2.9;
+/** The turntables' centres, and the side of each door's in lane: -1 behind the door, 1 in front of it. */
+export const DOORS = EXITS.map((e, i) => ({ x: X0 - 3.85, z: rowZ(Math.floor(e / (B * F))), way: i ? 1 : -1 }));
 /** The bay's centre to the turntable's centre. */
-export const REACH = bayX(EXIT % B) - TABLE.x;
+export const REACH = bayX(EXITS[0] % B) - DOORS[0].x;
 /** A lane's angle at the turntable, and half its width. */
 export const ANGLE = 26 * Math.PI / 180, HALF = 1.5;
-// The bend's radius, the gap between a lane and the middle line, and the straight before the bend.
+// The bend's radius, the gap between a lane and its door's middle line, and the straight before the bend.
 const BEND = 8, SIDE = 2.6, FIRST = (SIDE - BEND * (1 - Math.cos(ANGLE))) / Math.sin(ANGLE);
 
 /** Where the barrier stands, where the next car waits, and where the street ends, in metres of lane. */
-export const GATE = 4.7, WAIT = 7.7, FAR = 50;
+export const GATE = 8.7, WAIT = 11.8, FAR = 50;
 
-/** The two lanes: out runs behind, in runs in front. Traffic keeps right. */
+/** The two kinds of lane. */
 export const OUT = -1, IN = 1;
 /** A place in plan. h is the car's turn about y; a car with h 0 looks along +x. */
 export interface Spot { x: number; z: number; h: number }
 
-/** The point s metres along a lane, side metres to its outer edge. The car on it looks the way it drives. */
-export function lane(way: number, s: number, side = 0): Spot {
+/** The point s metres along a lane of door d, side metres to its outer edge. The car on it looks the way it drives. */
+export function lane(d: number, kind: number, s: number, side = 0): Spot {
   const a = ANGLE - Math.min(ANGLE, Math.max(0, (s - FIRST) / BEND)), past = Math.max(0, s - FIRST - BEND * ANGLE);
-  const line = Math.min(s, FIRST), sin = Math.sin(a), cos = Math.cos(a);
+  const line = Math.min(s, FIRST), sin = Math.sin(a), cos = Math.cos(a), { x, z, way } = DOORS[d], to = kind * way;
   const along = line * Math.cos(ANGLE) + BEND * (Math.sin(ANGLE) - sin) + past, off = line * Math.sin(ANGLE) + BEND * (cos - Math.cos(ANGLE));
-  return { x: TABLE.x - along + side * sin, z: TABLE.z + way * (off + side * cos), h: way === OUT ? Math.PI - a : a };
+  return { x: x - along + side * sin, z: z + to * (off + side * cos), h: (kind === OUT ? Math.PI : 0) + to * a };
 }

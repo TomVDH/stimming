@@ -32,9 +32,9 @@ export function makeGrid(B: number, F: number, R: number, seed = 1): Grid {
   const slot = new Int16Array(B * F * R);
   let s = seed >>> 0 || 1;
   const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  // The exit slot is never a gap at the start.
+  // The first ground bay of a row is never a gap at the start, so no exit is empty.
   const gaps = new Set<number>();
-  for (let z = 0; z < R; z++) for (let y = 0; y < F - 1; y++) gaps.add((z * F + y) * B + (y + z === 0 ? 1 + Math.floor(r() * (B - 1)) : Math.floor(r() * B)));
+  for (let z = 0; z < R; z++) for (let y = 0; y < F - 1; y++) gaps.add((z * F + y) * B + (y === 0 ? 1 + Math.floor(r() * (B - 1)) : Math.floor(r() * B)));
   let p = 0;
   for (let i = 0; i < slot.length; i++) slot[i] = gaps.has(i) ? GAP : p++;
   return { B, F, R, slot };
@@ -87,12 +87,13 @@ const TRIES = [[4, 6000], [3, 1200], [2, 1200]];
 /**
  * A short list of moves that brings pallet p to slot goal.
  * Of a few searches, the plan with the shortest run on the clock wins.
+ * No move goes through a slot in shut.
  * Throws when no search finds a plan.
  */
-export function plan(g: Grid, p: number, goal = 0): Move[] {
+export function plan(g: Grid, p: number, goal = 0, shut: number[] = []): Move[] {
   let short: Move[] | null = null, end = Infinity;
   for (const [pull, cap] of TRIES) {
-    const steps = search(g, p, goal, pull, cap);
+    const steps = search(g, p, goal, pull, cap, shut);
     if (!steps) continue;
     const moves = join(g, steps);
     const t = schedule(g, moves).reduce((e, m) => Math.max(e, m.t1), 0);
@@ -104,18 +105,18 @@ export function plan(g: Grid, p: number, goal = 0): Move[] {
 
 // Each step of the pallet needs a gap in front of it; the search tries the nearest few.
 // Cost is clock time: a slide, a lift and a crossing each have their own.
-function search(g: Grid, p: number, goal: number, pull: number, cap: number): Move[] | null {
+function search(g: Grid, p: number, goal: number, pull: number, cap: number, shut: number[]): Move[] | null {
   const n = g.slot.length, { B, F } = g, L = B * F;
   const from = where(g, p);
   if (from < 0) throw new RangeError(`plan: no pallet ${p}`);
   if (from === goal) return [];
-  const nb = Array.from({ length: n }, (_, i) => next(g, i));
+  const nb = Array.from({ length: n }, (_, i) => next(g, i).filter(v => !shut.includes(v)));
   const time = (a: number, b: number) => { const d = Math.abs(a - b); return d === L ? TIME.cross : d === 1 ? TIME.slide : TIME.lift; };
   // The pallet must make at least these moves itself, each but the first behind a new gap.
   const guess = (i: number) => Math.abs(i % B - goal % B) * TIME.slide + Math.abs(((i / B) | 0) % F - ((goal / B) | 0) % F) * TIME.lift
     + Math.abs(((i / L) | 0) - ((goal / L) | 0)) * TIME.cross;
   const first: Step = { t: from, gaps: [], cost: 0, back: null, way: [] };
-  for (let i = 0; i < n; i++) if (g.slot[i] === GAP) first.gaps.push(i);
+  for (let i = 0; i < n; i++) if (g.slot[i] === GAP && !shut.includes(i)) first.gaps.push(i);
   const states = [first], open = new Heap(), best = new Map<string, number>();
   open.push(guess(from), 0);
   const far = new Float64Array(n), prev = new Int16Array(n);
@@ -226,15 +227,16 @@ export function gone(m: Timed, t: number): number {
 /**
  * Puts moves on the clock. A move enters a slot when that slot is free.
  * Moves on separate slots run at the same time, as separate drives do.
+ * free holds the time when each slot is free, and goes on to the next call.
+ * No move starts before the time from.
  */
-export function schedule(g: Grid, moves: Move[]): Timed[] {
-  const free = new Float64Array(g.slot.length);
+export function schedule(g: Grid, moves: Move[], free = new Float64Array(g.slot.length), from = 0): Timed[] {
   return moves.map(m => {
     const s = line(g, m), n = s.length - 1, way = Math.abs(s[1] - s[0]), lift = way === g.B;
     const one = lift ? TIME.lift : way === 1 ? TIME.slide : TIME.cross;
     // The time from the start until the pallet stands on slot i of its line.
     const on = (i: number) => (i === 0 ? 0 : i === n ? longer(n, one) : one / 2 + (i - 0.5) * one / 1.5);
-    let t0 = 0;
+    let t0 = from;
     s.forEach((v, i) => { t0 = Math.max(t0, free[v] - on(Math.max(0, i - 1))); });
     s.forEach((v, i) => { free[v] = t0 + on(Math.min(n, i + 1)) + TIME.pause; });
     return { ...m, t0, t1: t0 + on(n), lift, n, one };

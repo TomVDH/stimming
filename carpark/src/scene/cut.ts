@@ -1,4 +1,4 @@
-// The cutaway: the boxes that hide the chosen car fade out, and come back behind it.
+// The cutaway: the boxes that hide a chosen car fade out, and come back behind it.
 // The steel frame stays, so the tower keeps its shape.
 import { InstancedBufferAttribute } from 'three';
 import { type N, T } from '../gpu.ts';
@@ -18,19 +18,21 @@ export const goneAt = (p: number) => { const u = clock[p]; return u * u * (3 - 2
 const SIDE = 15;
 
 /**
- * Fades the boxes by dt seconds. at holds each pallet's bay, floor and row; pallet p carries the chosen car, or p is -1.
+ * Fades the boxes by dt seconds. at holds each pallet's bay, floor and row; the pallets in ps carry the chosen cars.
  * Returns true while a box still fades.
  */
-export function stepCut(dt: number, at: Float32Array, p: number): boolean {
+export function stepCut(dt: number, at: Float32Array, ps: number[]): boolean {
   const step = dt / Math.max(CUT.fade, 1e-3), eye = camera.position;
-  const x = p < 0 ? 0 : bayX(at[3 * p]), y = p < 0 ? 0 : floorY(at[3 * p + 1]), z = p < 0 ? 0 : rowZ(at[3 * p + 2]);
-  const off = p < 0 ? 0 : eye.z - z, side = Math.abs(off) < SIDE ? 0 : Math.sign(off);
+  const cars = ps.map(p => {
+    const z = rowZ(at[3 * p + 2]), off = eye.z - z;
+    return { x: bayX(at[3 * p]), y: floorY(at[3 * p + 1]), z, off, side: Math.abs(off) < SIDE ? 0 : Math.sign(off) };
+  });
   let busy = false;
   for (let i = 0; i < PALLETS; i++) {
     let to = 0;
     const pz = rowZ(at[3 * i + 2]);
-    if (side && i !== p && (pz - z) * side > APART / 2) {
-      // The sight line through this box meets the chosen car's row here.
+    if (!ps.includes(i)) for (const { x, y, z, off, side } of cars) if (side && (pz - z) * side > APART / 2) {
+      // The sight line through this box meets that car's row here.
       const k = off / (eye.z - pz);
       const qx = eye.x + (bayX(at[3 * i]) - eye.x) * k, qy = eye.y + (floorY(at[3 * i + 1]) + BAY.H / 3 - eye.y) * k;
       if (Math.abs(qx - x) < CUT.wide && Math.abs(qy - y - BAY.H / 3) < CUT.high) to = 1;

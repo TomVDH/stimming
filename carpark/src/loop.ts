@@ -1,5 +1,8 @@
 // The frame loop: it runs while the tower, a car or the camera moves, then stops.
+import { reduced } from '../../shared/stim.js';
+import { slowTV } from '../../shared/slowtv.js';
 import { state } from './state.ts';
+import { stepAuto } from './auto.ts';
 import { held } from './setup.ts';
 import { sendPallets, setPallet } from './scene/pallets.ts';
 import { bayX, DECK, floorY, rowZ, STREET } from './scene/dims.ts';
@@ -7,7 +10,7 @@ import { goneAt as cutAt, stepCut } from './scene/cut.ts';
 import { runChains } from './scene/chains.ts';
 import { hideCar, placeCar, renew, playLean, sendCars, stepCars } from './scene/cars.ts';
 import { B, PALLETS, park, R } from './park.ts';
-import { setDoor } from './scene/door.ts';
+import { setDoor, setSignal } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { stepHaze } from './scene/haze.ts';
@@ -15,7 +18,7 @@ import { CAM, D, stepView } from './view.ts';
 import { due, wakeTurn } from './sensors.ts';
 import { filmGap, filmHolds, filmOwes } from './film.ts';
 import { paint } from './picture.ts';
-import { climb, doorAt, driveAt, gateAt, goneAt, lampsAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
+import { chosen, climb, doorAt, driveAt, gateAt, goAt, goneAt, lampsAt, layout, nextAt, reach, run, stepRun, tableAt } from './run.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
 import { setGate } from './scene/gate.ts';
@@ -23,6 +26,9 @@ import { setHeads } from './scene/heads.ts';
 import type { Lit } from './scene/heads.ts';
 
 const at = new Float32Array(PALLETS * 3), rise = new Float32Array(B * R), arms = new Float32Array(PALLETS);
+
+/** Slow TV: a garage left alone works by itself. */
+export const tv = slowTV({ toy: 'carpark', onCalm: () => wake(), onWake: () => wake() });
 
 // On the last rung a moving tower redraws its shadows every third frame.
 let tick = 0;
@@ -51,13 +57,18 @@ export function draw(shade = true, dt = 0) {
     sendPallets();
     climb(rise);
     runChains(rise);
-    setDoor(doorAt());
-    setTable(tableAt());
+    for (const d of run.doors.keys()) {
+      setDoor(d, doorAt(d));
+      setTable(d, tableAt(d));
+      setSignal(d, goAt(d));
+    }
     setGate(gateAt());
     lit.length = 0;
-    if (run.drive >= 0) street(run.drive, driveAt(), lampsAt());
-    if (run.gone >= 0) street(run.gone, goneAt());
-    if (run.next >= 0) street(run.next, nextAt());
+    for (const [i, d] of run.doors.entries()) {
+      if (d.drive >= 0) street(d.drive, driveAt(i), lampsAt(i));
+      if (d.gone >= 0) street(d.gone, goneAt(i));
+      if (d.next >= 0) street(d.next, nextAt(i));
+    }
     for (const m of run.leans.splice(0)) playLean(m.c, m, m.age);
     if (dt) sways = stepCars(dt);
     setHeads(lit);
@@ -77,17 +88,19 @@ function loop(now: number) {
   // The watch gets the true time, so it can skip the gaps of a hidden page.
   // A frame that Film holds back is not a slow one.
   D.frame(slot ? Math.max(0, gap - slot) + 1 / 60 : gap);
-  let moving = false, lit = false, turning = false;
+  let moving = false, lit = false, turning = false, auto = false;
   try {
+    // Reduced motion starts nothing by itself.
+    auto = stepAuto(dt, tv.state === 'calm' && !reduced());
     moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
     lit = stepBeacon(dt, moving);
     turning = stepView(dt);
     if (turning) wakeTurn(now / 1000, CAM.az);
-    // The lamps go off for a run; the light goes with the chosen car.
-    // The last drawn layout says where the car stands.
-    const p = run.p;
-    if (stepLamps(dt, now / 1000, p < 0 ? null : { x: at[3 * p], y: at[3 * p + 1], z: at[3 * p + 2] })) lit = true;
-    if (stepCut(dt, at, p)) lit = true;
+    // The lamps go off for a run; the light goes with each chosen car.
+    // The last drawn layout says where a car stands.
+    const ps = chosen();
+    if (stepLamps(dt, now / 1000, ps.map(p => ({ x: at[3 * p], y: at[3 * p + 1], z: at[3 * p + 2] })))) lit = true;
+    if (stepCut(dt, at, ps)) lit = true;
     stepHaze(dt);
   } finally {
     // A turn alone moves no shadow.
@@ -95,7 +108,7 @@ function loop(now: number) {
     draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0), dt);
   }
   // A still tower ends the loop; a tap or a drag wakes it.
-  const moves = moving || lit || turning || sways || held;
+  const moves = moving || lit || turning || sways || held || auto;
   if (filmOwes(moves) || moves) { state.raf = requestAnimationFrame(loop); return; }
   // Woken lamps go off later; until then the page sleeps.
   clearTimeout(nap);

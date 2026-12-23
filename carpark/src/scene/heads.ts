@@ -1,5 +1,5 @@
 // The lamps of the cars on the street: two headlight beams, lit lenses and red tail lamps.
-// Two cars at most drive or wait out there at one time.
+// Four cars at most drive or wait out there at one time.
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
 import type { Spot } from '../lane.ts';
 import { T } from '../gpu.ts';
@@ -13,7 +13,7 @@ import { scene } from './world.ts';
 
 /** The headlights' strength; the Dev sheet (?dev) edits it. */
 export const HEADS = { light: 26 };
-const CARS = 2, WARM = new Color(0xffe9c8), RED = new Color(0xff2a14);
+const CARS = 4, WARM = new Color(0xffe9c8), RED = new Color(0xff2a14);
 
 // Each car's pair of beams: the middle of the nose, the way they point, and their light.
 const beams = Array.from({ length: CARS }, () => {
@@ -57,7 +57,7 @@ const at = new Matrix4(), lean = new Matrix4(), part = new Matrix4(), mid = new 
 
 /** A car on the street, its place, and how far its lamps are on. */
 export interface Lit { c: number; spot: Spot; level: number }
-/** Lights the lamps of these cars, two at most. */
+/** Lights the lamps of these cars, four at most. */
 export function setHeads(list: Lit[]) {
   let n = 0;
   for (let i = 0; i < CARS; i++) {

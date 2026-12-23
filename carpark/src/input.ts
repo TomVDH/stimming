@@ -4,8 +4,9 @@ import { Raycaster, Vector2 } from 'three';
 import { canvas, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
 import { hidden, hits } from './scene/cars.ts';
-import { PALLETS, palletOf, park } from './park.ts';
-import { fetch, run } from './run.ts';
+import { palletOf, park } from './park.ts';
+import { anyCar } from './auto.ts';
+import { chosen, fetch } from './run.ts';
 import { wakeBox } from './sensors.ts';
 import { where } from './tower.ts';
 import { home, turn } from './view.ts';
@@ -18,19 +19,12 @@ function pick(e: PointerEvent): number {
   const r = canvas.getBoundingClientRect();
   at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(at, camera);
+  const out = chosen();
   for (const hit of ray.intersectObjects(hits, false)) {
     const c = hit.object.userData.car as number, p = palletOf(c);
-    if (p >= 0 && p !== run.p && !hidden(c)) return p;
+    if (p >= 0 && !out.includes(p) && !hidden(c)) return p;
   }
   return -1;
-}
-
-/** A random pallet with a car, other than the one in the run. */
-export function anyCar(): number {
-  for (;;) {
-    const p = Math.floor(Math.random() * PALLETS);
-    if (p !== run.p && park.carOn[p] >= 0) return p;
-  }
 }
 
 // A drag over the whole stage width turns the tower half a turn.

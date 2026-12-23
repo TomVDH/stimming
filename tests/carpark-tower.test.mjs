@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, GAP, gone, line, makeGrid, plan, schedule, TIME, where } from '../carpark/src/tower.ts';
-import { FAR, HALF, IN, lane, OUT, WAIT } from '../carpark/src/lane.ts';
+import { DOORS, FAR, GATE, HALF, IN, lane, OUT, TABLE, WAIT } from '../carpark/src/lane.ts';
+import { EXITS } from '../carpark/src/park.ts';
 
 const B = 10, F = 8, R = 4, L = B * F, PALLETS = R * (B * F - (F - 1));
 
@@ -83,13 +84,58 @@ test('a straight way of the chosen pallet is one move', () => {
   assert.equal(stops, 0);
 });
 
+test('each door gets its pallet, and the pallet at the other door stays', () => {
+  const g = makeGrid(B, F, R, 5);
+  for (let j = 0; j < 24; j++) {
+    const d = j % 2, other = EXITS[1 - d], held = g.slot[other], p = (j * 97 + 40) % PALLETS;
+    if (p === held) continue;
+    const moves = plan(g, p, EXITS[d], [other]);
+    assert.ok(!moves.some(m => line(g, m).includes(other)), 'a move goes through the busy door');
+    apply(g, moves);
+    assert.equal(where(g, p), EXITS[d]);
+    assert.equal(g.slot[other], held);
+  }
+});
+
 test('the lanes run on without a jump, and stand clear of each other', () => {
-  for (const way of [OUT, IN]) for (let s = 0; s < FAR; s += 0.1) {
-    const a = lane(way, s), b = lane(way, s + 0.1);
+  for (const d of DOORS.keys()) for (const way of [OUT, IN]) for (let s = 0; s < FAR; s += 0.1) {
+    const a = lane(d, way, s), b = lane(d, way, s + 0.1);
     assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - 0.1) < 1e-3, `a jump at ${s}`);
     // The car looks along its lane: away from the tower on the way out.
     const drive = way === OUT ? 10 : -10;
     assert.ok(Math.abs((b.x - a.x) * drive - Math.cos(a.h)) < 0.02 && Math.abs((b.z - a.z) * drive + Math.sin(a.h)) < 0.02);
   }
-  assert.ok(lane(IN, WAIT, -HALF).z - lane(OUT, WAIT, -HALF).z > 1.5);
+  for (const d of DOORS.keys()) assert.ok(Math.abs(lane(d, IN, WAIT, -HALF).z - lane(d, OUT, WAIT, -HALF).z) > 1.5);
+});
+
+test('the two doors mirror each other, and their tables and in lanes stand clear', () => {
+  for (const way of [OUT, IN]) for (let s = 0; s < FAR; s += 1) {
+    const [a, b] = DOORS.map((_, d) => lane(d, way, s));
+    assert.ok(Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.z + b.z) < 1e-9);
+  }
+  assert.ok(lane(0, IN, GATE, HALF).z - lane(1, IN, GATE, HALF).z > 0.3);
+  // The longest car turns inside a circle of this radius.
+  assert.ok(Math.abs(DOORS[0].z - DOORS[1].z) > 2 * Math.max(2.75, TABLE + 0.13));
+});
+
+test('the moves of two pallets share one clock and no slot', () => {
+  const g = makeGrid(B, F, R, 6), slot = g.slot.slice(), free = new Float64Array(slot.length);
+  const [p, q] = [g.slot[5 * B + 6], g.slot[3 * L + 4 * B + 7]];
+  const one = plan(g, p, EXITS[0]), first = schedule(g, one, free);
+  apply(g, one);
+  const two = plan(g, q, EXITS[1], [EXITS[0]]), second = schedule(g, two, free, 5);
+  assert.ok(second.every(m => m.t0 >= 5));
+  const ends = [first, second].map(l => Math.max(...l.map(m => m.t1)));
+  assert.ok(second.some(m => m.t0 < ends[0]), 'the two run side by side');
+  const all = [...first, ...second];
+  for (let t = 0; t <= Math.max(...ends); t += 0.05) {
+    const over = new Map();
+    slot.forEach((v, i) => { if (v !== GAP) over.set(v, [i]); });
+    for (const m of all) if (t >= m.t0) {
+      const s = line(g, m), u = gone(m, t - m.t0);
+      over.set(m.p, [...new Set([s[Math.floor(u + 1e-9)], s[Math.ceil(u - 1e-9)]])]);
+    }
+    const held = [...over.values()].flat();
+    assert.equal(new Set(held).size, held.length, `two pallets share a slot at ${t.toFixed(2)} s`);
+  }
 });

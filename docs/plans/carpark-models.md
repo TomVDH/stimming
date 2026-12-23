@@ -1,6 +1,6 @@
 # Robot car park: 15 models and two entrances
 
-Status: concept, nothing is built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
+Status: the two entrances are built, no other model is · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
 
 Tom, 2026-12-23: "two entrances beside one another", "a new layer of realsitic cmplexity", "up to ... 15 different robo car park models -- lets do our research, emulate some that exist and are in active use, maybe some htath ave fallen into disues".
 
@@ -77,13 +77,13 @@ I ran our own planner with a second door in the left wall: 44 fetches a layout, 
 | **1 and 3** | 44 s | **80** | Doors 5.8 m apart; both tables fit |
 | 1 and 4 | 47 s | 75 | More room, slower |
 
-My choice: **rows 1 and 3**, about half as many cars again as today.
+**Built: rows 1 and 4** (Tom, 2026-12-23: "arrange the dual entrance better", "longer horizontal gate", "operate together too"). Rows 1 and 3 were tried first; the turntables stood too close. Two cars now come down in one shift, so the built garage passes 78 to 80 cars an hour.
 
-- The gain comes from overlap: while one door changes its car, the tower already brings the next one to the other door.
-- Each turntable shrinks from 2.9 m to 2.7 m radius. That leaves 0.4 m between them, for a kerb.
-- Both doors let cars out and in. One in lane serves both; a lamp over each door shows which one is free.
-- The planner keeps the slot of a busy door locked, and picks the door with the shorter total time.
-- A second tap starts at once. The queue of one becomes two runs.
+- The gain comes from two pallets that move at one time. Each car stays in its own door's two rows, so the two do not wait for each other.
+- Each turntable keeps its 2.9 m radius. The doors stand 8.7 m apart.
+- Both doors let cars out and in. The two in lanes run side by side under one long barrier.
+- The planner keeps the slot of a busy door locked, and picks the door nearest to the car.
+- A second tap joins the shift. The two cars leave together, and two come in together.
 
 ## A layer of real complexity
 
