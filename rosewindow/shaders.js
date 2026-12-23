@@ -49,6 +49,38 @@ float sdWall(vec3 p) {
   float hole = max(rr - RW - SPL * clamp((p.z - ZG) / -ZG, 0.0, 1.0), ZG - p.z);
   return max(p.z, -hole);
 }
+// The pews: two blocks of oak benches that face the rose.
+// The floor before them stays open: from the gallery, the noon patch shows whole.
+const vec2 PEWX = vec2(3.1, 1.92);      // a bench's middle, and half its length
+const vec3 PEWZ = vec3(13.0, 1.0, 10.0); // the first row, the pitch, the last row's number
+float sdBox2(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+// One bench at the origin; the sitter looks down -z.
+float sdPew(vec3 p) {
+  float ax = abs(p.x);
+  // The end panel sweeps up from the seat to the back.
+  float side = max(sdBox2(p.zy - vec2(0.04, 0.5), vec2(0.3, 0.52)), 0.44 - length(p.zy - vec2(-0.27, 1.03)));
+  float foot = sdBox2(p.zy - vec2(0.0, 0.2), vec2(0.2, 0.2));
+  float ends = min(max(side, abs(ax - PEWX.y) - 0.035), max(foot, ax - 0.03));
+  // The back leans; its rail and the book ledge run the full length.
+  float lean = p.z - 0.2 - (p.y - 0.44) * 0.16;
+  float back = sdBox2(vec2(lean, p.y - 0.66), vec2(0.014, 0.26));
+  float rail = sdBox2(vec2(lean, p.y - 0.93), vec2(0.024, 0.026)) - 0.008;
+  float ledge = sdBox2(vec2(lean - 0.07, p.y - 0.74), vec2(0.06, 0.01));
+  float seat = sdBox2(p.zy - vec2(-0.01, 0.44), vec2(0.21, 0.016)) - 0.006;
+  float run = max(min(min(back, rail), min(ledge, seat)), ax - PEWX.y);
+  return min(ends, run);
+}
+float sdPews(vec3 p) {
+  vec3 q = vec3(abs(p.x) - PEWX.x, p.y, p.z - PEWZ.x);
+  // A box round the whole block saves the detail for the rays that come near.
+  float mid = PEWZ.y * PEWZ.z * 0.5;
+  vec3 b = abs(q - vec3(0.0, 0.5, mid)) - vec3(PEWX.y + 0.1, 0.6, mid + 0.45);
+  float far = max(b.x, max(b.y, b.z));
+  if (far > 0.4) return far;
+  q.z -= PEWZ.y * clamp(floor(q.z / PEWZ.y + 0.5), 0.0, PEWZ.z);
+  // The next row stands at least this far away; a longer step misses its thin back.
+  return min(sdPew(q), max(0.66 - abs(q.z), 0.16));
+}
 float map(vec3 p) {
   vec3 q = vec3(abs(p.x), p.y, p.z);
   float d = min(p.y, sdWall(p));
@@ -58,7 +90,7 @@ float map(vec3 p) {
   d = min(d, max(2.0 * PX - length(vec2(q.x + PX, p.y - 19.0)), 19.0 - p.y));
   d = min(d, sdArcade(q));
   vec3 l = vec3(q.x - PX, p.y, p.z - BAY * clamp(floor(p.z / BAY + 0.5), 0.0, 6.0));
-  return min(d, sdPier(l));
+  return min(d, min(sdPier(l), sdPews(p)));
 }
 `;
 
@@ -280,7 +312,16 @@ void main() {
   float joint = 1.0;
   vec3 b;
   vec3 alb;
-  if (p.y < 0.01) {
+  if (sdPews(p) < 0.004 + 0.0004 * t) {
+    // Oak: a tone a board, and the grain along the bench; hands polish the rails pale.
+    float row = floor((p.z - PEWZ.x) / PEWZ.y + 0.5);
+    float board = hash1(vec2(row + 31.0 * step(0.0, p.x), floor(p.y / 0.17)));
+    vec3 g = abs(n.x) > 0.7 ? p * vec3(1.0, 0.16, 1.7) : p * vec3(0.16, 1.7, 1.7);
+    // Far grain is finer than a pixel, so it fades to its mean.
+    float grain = mix(nz(g) * 0.6 + nz(g * 2.3) * 0.4, 0.5, smoothstep(5.0, 16.0, t));
+    alb = mix(vec3(0.34, 0.21, 0.115), vec3(0.58, 0.39, 0.225), grain) * (0.75 + 0.4 * board);
+    alb *= mix(0.6, 1.0, smoothstep(0.0, 0.3, p.y)) * mix(1.0, 1.25, smoothstep(0.88, 0.96, p.y));
+  } else if (p.y < 0.01) {
     // Floor: worn flags, darker and cooler than the walls.
     b = ashlar(p.xz * vec2(1.0, 1.0), 0.92, 1.35, joint);
     alb = vec3(0.34, 0.315, 0.28) * (0.78 + 0.34 * b.x);
