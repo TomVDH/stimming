@@ -39,8 +39,12 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
     "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
     "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
     "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
@@ -103,7 +107,7 @@ function skyTexture(v0, v1) {
 /* ---------- scene, lens, camera ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 const sky = skyTexture(0.2, 0.8), lens = createLens(renderer);
 const cam = new THREE.PerspectiveCamera(22, 1, 5, 160);
 const still = () => reduced();

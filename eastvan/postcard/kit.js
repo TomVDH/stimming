@@ -154,7 +154,7 @@ export function start(stage, mods, { onCard = () => {} } = {}) {
   stage.prepend(canvas);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x000000, 0.01);
   // The projection is set by hand: a shift lens keeps verticals straight.
@@ -720,6 +720,8 @@ export function start(stage, mods, { onCard = () => {} } = {}) {
     mtn.forEach((m, j) => { m.visible = !!card.mtn; if (card.mtn) m.material.color.copy(card.mtn[j]); });
     ski.visible = card.ski;
     [bloom.strength, bloom.radius, bloom.threshold] = card.bloom;
+    // three r187 no longer squares the strength.
+    bloom.strength **= 2;
     const g = card.grade, u = grade.uniforms;
     u.uCon.value = g.con; u.uSat.value = g.sat; u.uVig.value = g.vig; u.uGrain.value = g.grain; u.uLift.value.fromArray(g.lift); u.uGain.value.fromArray(g.gain);
     for (const fn of p.built.cardHooks) fn(card);
