@@ -1515,8 +1515,8 @@ function renderGL(f: Frame) {
   T.hist.reverse();
   // Pass 4: the composite.
   compositeGL(f.march, T.hist[1], T.scene, TM.cover);
-  // The scene in discs at half size, for the view through fog on the pane.
-  if (f.cabin.uFrame && f.cabin.uFog) {
+  // The scene in discs at half size, for the view through fog or soft glass.
+  if (f.cabin.uFrame && (f.cabin.uFog || (f.cabin.uLoad as number[])[0])) {
     gl.useProgram(P.bok.p);
     bind(gl, P.bok, 'uScene', 0, T.scene);
     gl.uniform2f(P.bok.u.uRad, 0.012 * H / W, 0.012);

@@ -256,52 +256,58 @@ float cracks(vec2 p, float s, out vec2 dir, out float glint) {
   }
   return res;
 }
-// The inner ply parts from the loaded cheek. Adjacent pieces share a cut.
+// Straight cuts radiate from the loaded cheek. Chords split each wedge.
+float cut(float i) { return (i+0.7*(h12(vec2(i,4.3))-0.5))/5.1; }
 vec3 splinters(vec2 p, float front) {
-  // Long slivers radiate from the loaded cheek.
-  vec2 r = vec2(0.46,0.075)-p;
-  vec2 q = vec2(12.0*length(r),23.0*atan(r.y,r.x));
-  q += vec2(0.39*sin(q.y*1.74),0.18*sin(q.x*3.1));
-  vec2 cell = floor(q), id = cell;
-  float a = 10.0, b = 10.0;
-  for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
-    vec2 k = cell+vec2(float(x),float(y));
-    vec2 d = k+0.12+0.76*h22(k)-q;
-    float r = dot(d,d);
-    if (r<a) { b=a; a=r; id=k; } else b=min(b,r);
-  }
-  return vec3(h22(id+8.7)-0.5,1.0-smoothstep(0.0,0.09,b-a))*front;
+  vec2 r = p-vec2(0.41,0.07);
+  float len = length(r);
+  float a = atan(r.y,-r.x);
+  float i = floor(a*5.1);
+  if (a<cut(i)) i -= 1.0;
+  else if (a>cut(i+1.0)) i += 1.0;
+  float lo = cut(i), hi = cut(i+1.0);
+  float u = max(0.004,len*cos(a-0.5*(lo+hi)));
+  float row = 1.6*log(u/0.02)+h12(vec2(i,11.0));
+  float ring = floor(row);
+  float chord = u*min(row-ring,1.0-row+ring)/1.6;
+  float d = min(chord,len*min(sin(a-lo),sin(hi-a)));
+  return vec3(h22(vec2(i,ring)+8.7)-0.5,1.0-smoothstep(0.0,0.0021,d))*front;
 }
 // Low delta: straight cheeks, clipped upper corners and a shallow keel.
 float joinFaces(float a, float b) {
   float h = max(0.012-abs(a-b),0.0);
   return max(a,b) + h*h/0.048;
 }
-// The upper rail bows first. The right cheek folds underneath.
+// A span stays straight between its corners and one plastic hinge.
+float hinge(float x, float left, float right) {
+  return max(0.0,1.0-(sqrt(x*x+0.00003)-0.0055)/(x<0.0 ? left : right));
+}
+// The rail folds first, then the right cheek. The rim holds more than the seat.
 vec2 loadedPort(vec2 p, float z) {
+  float deep = clamp(-z/DEPTH,0.0,1.0);
   if (uFold>0.0) {
-    // Opposing rails crumple onto the same jagged seam. The cheek follows.
-    float seam = 0.042*p.x+0.038*(vn(vec2(p.x*14.0,7.2))-0.5);
-    p.y += uFold*(0.038+seam+0.015*z/DEPTH);
-    p.x += uFold*(0.05+0.26*abs(p.y));
-    p /= max(vec2(0.015),1.0-vec2(uFold*uFold,1.08*uFold));
+    float shut = uFold*mix(0.68,1.0,deep);
+    p.y += shut*(0.02+0.05*hinge(p.x-0.092,0.6,0.4));
+    p.x += 0.04*shut;
+    p /= max(vec2(0.015),1.0-vec2(0.5*shut*shut,1.04*shut));
   }
-  // The exposed return softens before the cold side of the compression band.
-  if (uLoad.y>0.18 && p.y>0.0) {
-    float joint = vn(vec2(p.x*15.0,2.7));
-    float flow = smoothstep(0.18,1.0,uLoad.y)*smoothstep(0.0,0.135,p.y);
-    float sag = 0.006+0.031*joint*joint+0.009*vn(vec2(p.x*42.0,1.8));
-    p.y += flow*sag*(0.24+0.76*smoothstep(0.004,DEPTH,-z));
-  }
-  if (uLoad.z<=0.0) return p;
-  float load = uLoad.z*(0.54+0.46*clamp(-z/DEPTH,0.0,1.0));
-  float buckle = load*(1.0+0.72*step(0.00001,uCrush));
-  float rail = 1.0-smoothstep(0.0,0.37,abs(p.x-0.092));
-  float cheek = 1.0-smoothstep(0.0,0.18,abs(p.y-0.055));
-  float kink = max(0.0,1.0-abs(p.x-0.092)/0.14);
-  p.y += buckle*(0.062*rail+0.014+0.025*kink*step(0.64,uLoad.z))*clamp(p.y/INB.y,-0.47,1.0);
-  p.x += buckle*(0.021+0.042*cheek)*clamp(p.x/INB.x,-0.5,1.0);
+  float load = (uLoad.z+0.12*uLoad.y)*mix(0.26,1.0,deep);
+  if (load<=0.0) return p;
+  load *= 1.0+0.72*step(0.00001,uCrush);
+  float rail = 0.056*hinge(p.x-0.092,0.43,0.26);
+  rail += 0.018*smoothstep(0.5,0.9,uLoad.z)*hinge(p.x+0.17,0.17,0.262);
+  float cheek = 0.034*(1.0-uFold)*hinge(p.y-0.055,0.2,0.13);
+  vec2 q = p/INB;
+  p.y += load*((0.01+rail)*clamp(q.y,0.0,1.0)-0.012*clamp(-q.y,0.0,1.0));
+  p.x += load*((0.01+cheek)*clamp(q.x,0.0,1.0)-0.01*clamp(-q.x,0.0,1.0));
   return p;
+}
+// The fold shows as a dark crease beside a bright worn edge.
+vec2 crease(vec2 p) {
+  float x = p.x-0.092, y = p.y-0.055;
+  vec2 top = vec2(exp(-abs(x)*420.0),exp(-abs(x-0.0045)*520.0))*step(0.12,p.y);
+  vec2 side = vec2(exp(-abs(y)*420.0),exp(-abs(y+0.0045)*520.0))*step(0.33,p.x);
+  return smoothstep(0.3,0.8,uLoad.z)*(1.0-uFold)*(top+side);
 }
 float sdSill(vec2 p, vec2 b) {
   float keel = -p.y-b.y;
@@ -676,7 +682,9 @@ void main() {
   vec3 contact = contactLight();
   bool spray = uShort.y>0.0 && uShort.x>=0.0 && uShort.x<1.72;
   // The glass heats first. The ceramic seat retains the heat.
-  vec3 iron = fireRamp(0.22+0.43*uLoad.y)*uLoad.y*uGauge.z;
+  vec3 iron = fireRamp(0.2+0.27*uLoad.y)*uLoad.y*uGauge.z;
+  // Hot metal scales over, so the brushed grain fades.
+  float brushed = 1.0-0.8*smoothstep(0.1,0.7,max(uLoad.y,uLoad.z));
   vec3 col;
   // Intersect the pressure vessel before tracing the window tunnel.
   vec3 sides = vec3(0.7,0.5,0.4);
@@ -690,12 +698,13 @@ void main() {
       // A flush compression band hides the fasteners from inside.
       vec2 g = normalize(vec2(sdRecess(P.xy + vec2(1e-3, 0.0),0.0) - sdw, sdRecess(P.xy + vec2(0.0, 1e-3),0.0) - sdw) + 1e-6);
       float slope = smoothstep(0.019,0.026,sdw) + smoothstep(0.0,0.006,sdw) - 1.0;
-      float brush = vn(vec2(dot(P.xy,vec2(-g.y,g.x))*18.0,sdw*570.0));
+      float brush = 0.5+brushed*(vn(vec2(dot(P.xy,vec2(-g.y,g.x))*18.0,sdw*570.0))-0.5);
       vec3 n = normalize(vec3(g*(slope+0.085*(brush-0.5)),1.0));
       vec3 base = vec3(0.37,0.4,0.42)*(0.84+0.32*brush);
       col = shade(P,n,v,base,0.5+0.15*brush,0.72,vec3(-g.y,g.x,0.0));
       col *= 1.0-0.85*slit(sdw-0.006,0.001)-0.6*slit(sdw-0.019,0.001);
-      col += iron*exp(-sdw*105.0)*(0.16+0.4*brush);
+      col *= 1.0-0.6*crease(P.xy).x;
+      col += iron*0.16*exp(-sdw*105.0);
     } else {
       vec3 n = wall.x == t ? vec3(-sign(d.x),0,0) : wall.y == t ? vec3(0,-sign(d.y),0) : vec3(0,0,-sign(d.z));
       vec3 x = n.x != 0.0 ? vec3(0,0,1) : vec3(1,0,0);
@@ -745,7 +754,7 @@ void main() {
       vec3 axis = vec3(-g.y,g.x,0.0);
       float along = dot(axis.xy,Q.xy);
       vec2 mill = vec2(along*17.0,z*425.0);
-      float grain = 0.68*vn(mill)+0.32*vn(mill*vec2(3.1,2.2));
+      float grain = 0.5+brushed*(0.68*vn(mill)+0.32*vn(mill*vec2(3.1,2.2))-0.5);
       vec3 n = normalize(vec3(-g,0.35+bevel+0.15*(grain-0.5)));
       vec3 base = mix(vec3(0.095,0.11,0.13),vec3(0.25,0.275,0.285),sill);
       base *= (0.79+0.42*grain)*(1.0-0.8*band);
@@ -757,13 +766,10 @@ void main() {
       float returnLip = slit(z-0.094,0.002);
       col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
       col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
-      if (uLoad.y>0.0) {
-        float joint = vn(vec2(along*23.0,1.6))+0.32*grain-0.55*g.y;
-        float contact = smoothstep(0.68,1.66,uLoad.y+0.57*joint);
-        float heat = exp(-abs(z-0.112)*78.0)+0.15*exp(-seam*120.0);
-        col += iron*(0.11+contact)*(heat+2.8*returnLip+0.68*rim);
-        col += W*0.09*contact*sill*(0.62+0.55*grain);
-      }
+      vec2 fold = crease(Q.xy);
+      col = col*(1.0-0.65*fold.x)+W*0.09*fold.y*(1.0-0.7*band);
+      // The seat glows at the glass and cools towards the cabin.
+      col += iron*(0.85*exp(-(DEPTH-z)*46.0)+0.05);
       if (contact.r>0.0) {
         vec3 toArc = terminal()-Q;
         float pool = pfPoint(0.0012,dot(toArc,toArc),0.00029,9.0);
@@ -794,39 +800,18 @@ void main() {
         vec2 plume = p*vec2(62.0,18.0)-vec2(0.0,uTime*1.7);
         uv += shimmer*vec2(0.008,0.003)*(vec2(vn(plume),vn(plume*1.8+32.0))-0.5);
       }
-      // Hot pockets climb the pane from the uneven lower seal.
+      // The pane softens from the hot seat inwards.
       float soak = uLoad.x;
       float wash = 0.0;
-      float melt = 0.0, meniscus = 0.0;
       vec2 slope = vec2(0.0);
       if (soak>0.0) {
-        vec2 hotAir = vec2(p.x*31.0,p.y*9.0-uTime*1.24);
-        float stream = vn(hotAir*0.37+17.0);
-        hotAir.x += 2.1*stream;
-        vec2 eddy = vec2(vn(hotAir),vn(1.6*hotAir+9.0))-0.5;
-        wash = soak*smoothstep(0.2,1.08,stream+0.35*soak-0.23*pn.y)
-          *(1.0-smoothstep(0.015,0.105+0.066*soak,edge));
-        uv += wash*vec2(0.031/uAsp,0.019)*(eddy+0.33*(vn(3.4*hotAir)-0.5));
-        // Soft laminate hangs from the hot rail. The neck draws thin above
-        // each rounded end. The same slope bends the view and the reflection.
-        if (soak>0.22 && p.y>0.0) {
-          float flow = smoothstep(0.22,1.0,soak)*smoothstep(0.0,0.074,p.y);
-          float lane = p.x*14.0+0.15*vn(p*vec2(27.0,9.0));
-          vec2 seed = h22(vec2(floor(lane),31.0));
-          float x = (fract(lane)-0.3-0.4*seed.x)/14.0;
-          flow *= smoothstep(0.14,0.61,seed.y);
-          float reach = flow*(0.012+0.082*seed.y*seed.y);
-          float bulb = flow*(0.004+0.007*seed.x);
-          float y = edge-reach;
-          float radius = bulb*(0.36+0.68*exp(-abs(y)*83.0))+0.018*flow*exp(-edge*65.0);
-          vec2 delta = vec2(x,max(y,0.0));
-          float skin = length(delta)-radius;
-          melt = flow*(1.0-smoothstep(-0.003,0.003,skin));
-          meniscus = flow*exp(-abs(skin)*650.0);
-          slope = vec2(delta.x,-delta.y)*melt/max(0.002,radius);
-          uv += vec2(0.047/uAsp,0.038)*slope;
-          p.y += 0.014*melt;
-        }
+        wash = soak*exp(-edge*mix(64.0,21.0,soak));
+        // Heavy glass slumps in broad vertical folds. The slope bends the view.
+        vec2 q = vec2(p.x*8.5+1.3*vn(p*3.1+5.0),p.y*2.3+0.035*uTime);
+        float h0 = vn(q);
+        slope = vec2(vn(q+vec2(0.12,0.0))-h0,0.35*(vn(q+vec2(0.0,0.12))-h0))/0.12;
+        slope *= soak*soak*(0.3+0.7*smoothstep(0.0,0.09,edge));
+        uv += slope*vec2(0.013/uAsp,0.013)+vec2(0.0,0.03*wash);
       }
       // Cracks bend the view along them; cracked facets each tilt their piece of it.
       vec2 cdir;
@@ -906,28 +891,25 @@ void main() {
       lamp += contact;
       vec3 hot = vec3(0.19,0.028,0.005)*smoothstep(0.72,1.0,uHeat)*uGauge.z;
       out_ += hot*exp(-edge*52.0);
-      vec3 backlight = mix(vec3(1.0,0.095,0.008),vec3(1.0,0.52,0.105),wash);
+      vec3 backlight = mix(vec3(1.0,0.095,0.008),vec3(1.0,0.36,0.06),wash);
       if (soak>0.0) {
-        // A scalloped heat front advances through the laminate.
-        float front = edge-soak*(0.008+0.034*vf(p*21.0)+0.011*fr-0.014*pn.y);
-        float skin = 1.0-smoothstep(-0.009,0.018,front);
-        float rim = exp(-abs(front)*390.0);
-        out_ *= 1.0-0.48*soak*skin-0.32*melt;
-        out_ += uGauge.z*backlight*soak*(skin*(0.32+1.8*wash)+1.8*rim+0.15*wash);
-        out_ += uGauge.z*(backlight*0.38*melt+vec3(1.0,0.48,0.12)*meniscus*(0.92-0.74*slope.x));
+        // Soft glass scatters the view, then glows along the seat.
+        vec3 soft = textureLod(uBok,clamp(at,0.001,0.999),0.0).rgb;
+        out_ = mix(out_,soft,min(0.8,0.24*soak*soak+wash));
+        out_ += uGauge.z*backlight*0.75*wash*wash;
       }
       vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
       // The fresh split reflects a sliver of the passing cloud.
       lip += out_*(0.9+0.95*(1.0-smoothstep(1.0,4.0,uDamage)));
       lip += (W+out_)*glint*2.4;
-      lip += backlight*uGauge.z*(1.3*wash+2.6*soak*smoothstep(756.0,935.0,uGauge.x));
-      lip += vec3(1.0,0.42,0.085)*uGauge.z*9.0*breach;
+      lip += backlight*uGauge.z*(0.6*wash+1.2*soak*smoothstep(756.0,935.0,uGauge.x));
+      lip += vec3(1.0,0.42,0.085)*uGauge.z*2.6*breach;
       out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
-      out_ += breach*lip*(0.12+0.23*shard.y);
+      out_ *= 1.0+breach*(0.9*shard.y-0.12);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
-      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18+slope*0.72,1.0));
+      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18+slope*0.22,1.0));
       vec3 r = reflect(d,normal);
       vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);
