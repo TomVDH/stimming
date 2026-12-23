@@ -43,8 +43,11 @@ export const VAN_PAINT = Object.freeze({
 /**
  * @typedef {{ at: number, w: number, door: boolean, kind: 'glass' | 'win' | 'wall' }} Col
  * @typedef {{ normal: Vector3, tangent: Vector3, origin: Vector3, rotY: number, width: number, floors: number, floorH: number,
- *   col0: number, cols: Col[], pitch: number, glassW: number, sill: number, podium: boolean, runs: any[][], zones?: { from: number, to: number, cols: Col[], runs: any[][], piers: number[] }[], mesh?: Mesh }} Face
- * @typedef {{ face: number, floor: number, col: number, n: number, at: Vector3, normal: Vector3, width: number }} Balcony
+ *   col0: number, cols: Col[], pitch: number, glassW: number, sill: number, podium: boolean, nook: boolean, pent: number,
+ *   bend?: { bow?: number, ra?: number, rb?: number, lo?: number, at?: (u: number) => number }, runs: any[][], zones?: { from: number, to: number, cols: Col[], runs: any[][], piers: number[] }[], mesh?: Mesh }} Face
+ * @typedef {{ face: number, floor: number, col: number, n: number, at: Vector3, normal: Vector3, width: number,
+ *   mid?: number, pitch?: number, col0?: number, cols?: number, free?: number }} Balcony
+ * @typedef {[number, number, ((x: number, z: number) => number)?]} RoomAt
  */
 
 // A face's frame from its turn: x along the face, z out of it.
@@ -534,6 +537,7 @@ function plateEdges(ring, column) {
 // Each box may carry its room: the column and floor of the slab line it belongs to.
 function boxes() {
   const pos = [], nor = [], idx = [], room = [];
+  /** @type {RoomAt} */
   let cur = [-1, -1];
   const quad = (a, b, c, d, n) => {
     const i = pos.length / 3;
@@ -543,7 +547,7 @@ function boxes() {
   };
   return {
     /** An axis-aligned box from its two corners; `at` is its room. */
-    box(x0, y0, z0, x1, y1, z1, at = [-1, -1]) {
+    box(x0, y0, z0, x1, y1, z1, at = /** @type {RoomAt} */ ([-1, -1])) {
       cur = at;
       if (x0 > x1) [x0, x1] = [x1, x0];
       if (y0 > y1) [y0, y1] = [y1, y0];
@@ -561,7 +565,7 @@ function boxes() {
      * @param {number} axis 0, 1 or 2: the axis the long edges run along.
      * @param {number} bv The round's size in metres.
      */
-    bevelBox(x0, y0, z0, x1, y1, z1, at = [-1, -1], axis = 0, bv = 0.03) {
+    bevelBox(x0, y0, z0, x1, y1, z1, at = /** @type {RoomAt} */ ([-1, -1]), axis = 0, bv = 0.03) {
       cur = at;
       const lo = [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], hi = [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)];
       const A = axis === 0 ? 1 : 0, C = axis === 2 ? 1 : 2;
@@ -889,7 +893,7 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   };
   // A wire between two points, hanging by its own weight, with a lamp every step.
   // sag is its drop at the middle; phase(i) lets lamps breathe.
-  const swag = (b, a, z, sag, step, rad, colour, phase = () => -1, wire = true) => {
+  const swag = (b, a, z, sag, step, rad, colour, phase = /** @type {(i: number) => number} */ (() => -1), wire = true) => {
     const len = Math.hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]) + sag * sag * 2, n = Math.max(3, Math.round(len / step));
     // A slack wire hangs steeper near its ends.
     const c = 1 + sag * 2, dip = t => sag * (Math.cosh(c) - Math.cosh(c * (2 * t - 1))) / (Math.cosh(c) - 1);
@@ -1382,14 +1386,6 @@ export function surfacePatch(m, kind, y0 = 0) {
   return m;
 }
 
-/**
- * A Vancouver tower at full detail. Its base sits at y 0; its stacks centre on x 0.
- * Each face's glass is its own mesh (`face.mesh`), ready for `roomPatch`.
- * @param {(o: any) => any} keep Marks a geometry or material for disposal.
- * @param {string} kind A key of `VAN_TOWERS`.
- * @param {number} seed
- * @param {{ extra?: number, terrace?: boolean }} [o] Floors to add; a furnished roof.
- */
 // Turns a face's flat glass into a curved sheet; the texture place stays on the wall line.
 function bendGlass(geo, f, h) {
   const [lo, hi] = bendSpan(f), n = Math.max(8, Math.ceil((hi - lo) / 0.2)), pos = [], nor = [], uv = [], idx = [];
@@ -1404,6 +1400,14 @@ function bendGlass(geo, f, h) {
   geo.setIndex(idx);
 }
 
+/**
+ * A Vancouver tower at full detail. Its base sits at y 0; its stacks centre on x 0.
+ * Each face's glass is its own mesh (`face.mesh`), ready for `roomPatch`.
+ * @param {(o: any) => any} keep Marks a geometry or material for disposal.
+ * @param {string} kind A key of `VAN_TOWERS`.
+ * @param {number} seed
+ * @param {{ extra?: number, terrace?: boolean, shape?: any }} [o] Floors to add; a furnished roof; a plan shape.
+ */
 export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, shape = null } = {}) {
   const L = vanLayout(kind, seed, extra, shape), r = rng(seed * 13 + 1), group = new Group(), plans = vanPlans(L, seed);
   const mat = (color, o = {}) => keep(new MeshStandardMaterial({ color: new Color(color), ...o }));
