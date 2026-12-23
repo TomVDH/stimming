@@ -2,8 +2,12 @@
 // The rings show their unlit face: the dense B ring goes dark, the thin rings glow by passed light.
 // GLSL only; the composite pastes it after COMMON.
 
+import { SUN, TALL } from './brief.js';
+
 export const SKY = /* glsl */`
 const vec3 SUN_C = vec3(1.0, 0.97, 0.92);
+const vec3 STAR_C = vec3(1.0, 0.68, 0.32);
+const float STAR_R = ${SUN}, STAR_TALL = ${TALL};
 const vec3 HAZE_C = vec3(0.38, 0.66, 0.68);
 const vec3 RING_C = vec3(1.0, 0.94, 0.86);
 float skHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -14,15 +18,28 @@ float stars(vec3 rd) {
   float on = step(0.985, h);
   return on * exp(-dot(f, f) * 30.0) * (0.3 + 2.0 * fract(h * 97.0));
 }
+// The planet's star, as in brief-tsl.ts: an oblate disc, its corona and an upright dust ring.
+vec3 starAt(vec3 rd, float mu) {
+  if (mu < 0.998) return vec3(0.0);
+  vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), SUN));
+  vec2 p = vec2(dot(rd, across), dot(rd, cross(SUN, across))) / STAR_R;
+  float r = length(p * vec2(1.0, 1.0 / STAR_TALL));
+  vec3 light = STAR_C * 26.0 * smoothstep(1.12, 0.9, r);
+  light += vec3(1.0, 0.46, 0.16) * 1.6 * pow(max(r, 1.0), -2.6) * smoothstep(8.0, 4.0, r);
+  vec2 g = mat2(0.219, -0.9757, 0.9757, 0.219) * p;
+  float rho = length(vec2(g.x, g.y / 0.62));
+  float belt = smoothstep(2.0, 2.3, rho) * exp(-max(rho - 2.23, 0.0) / 0.69);
+  return light + vec3(1.0, 0.42, 0.14) * 2.2 * belt * (g.y > 0.0 && r < 1.0 ? 0.0 : 1.0);
+}
 // The sky along rd from ro; camH is the eye's height in km.
 // sunVis is how much of the sun's disc the rings let through.
 // Alpha is the share of orbital weather left on this ray.
 vec4 skyAt(vec3 ro, vec3 rd, float camH) {
   vec3 c = vec3(stars(rd)) * 0.004;
   float mu = dot(rd, SUN);
-  // The sun: a small hot disc and its glare.
+  // The star and its glare.
   float sunVis = ringShadow(ro);
-  c += SUN_C * (smoothstep(0.99996, 0.99999, mu) * 60.0 + pow(max(mu, 0.0), 900.0) * 1.2 + pow(max(mu, 0.0), 60.0) * 0.05) * sunVis;
+  c += (starAt(rd, mu) + mix(SUN_C, STAR_C, 0.6) * (pow(max(mu, 0.0), 900.0) * 0.4 + pow(max(mu, 0.0), 60.0) * 0.05)) * sunVis;
   // The rings, unless the planet stands in front of them.
   vec2 pl = sphereHit(ro, rd, R);
   bool surface = uGlobe > 0.0 && pl.x > 0.0 && pl.x < pl.y;

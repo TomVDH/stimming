@@ -30,7 +30,7 @@ export interface Frame {
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
   brief?: BriefShot;
-  // The briefing's flare: veil, streak, ghosts, spikes. Then its text's light and flash.
+  // The briefing's flare: veil, streak, ghosts, spikes. Then its text's light.
   flare?: number[];
   // The telescope that takes this frame.
   scope?: Scope; still?: boolean;

@@ -2,7 +2,7 @@
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
-import { WORDS } from './words.js';
+import { WORDS, typing } from './words.js';
 
 /** What the light pass needs for one frame. */
 export interface BriefLook {
@@ -11,14 +11,9 @@ export interface BriefLook {
   sun: [number, number, number];
   words: Said;
 }
-/** The text for one frame: its place in WORDS, its light and its flash. */
-export interface Said {
-  n: number;
-  // The letters' light, the heat the flash leaves in them, and 1 when the box cuts them out.
-  ink: number; heat: number; cut: number;
-  // The box's light; its width, 0 the text, 1 the whole frame, -1 nothing; its height; the share its middle has opened, below 0 when shut.
-  box: number; wide: number; tall: number; split: number;
-}
+/** The text for one frame: its place in WORDS, its light, how far the typing is, and how long a letter fades in.
+ *  Typing runs from 0, the first letter, to 1, the last. */
+export interface Said { n: number; ink: number; typed: number; soft: number }
 interface Eye {
   // Degrees behind the planet: 90 sees half of it lit, 180 none of it.
   behind: number;
@@ -59,8 +54,8 @@ export const CUTS: Cut[] = [
   { on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3],
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
-// The sun's radius in the sky, in radians.
-export const SUN = 0.0055;
+// The star's radius in the sky across its equator, in radians, and its height as a share of that.
+export const SUN = 0.0075, TALL = 0.76;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
 const DOWN = 0.4, UP = 1.1;
 
@@ -70,28 +65,16 @@ const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - 
 const sum = (a: number[], p: number, b: number[], q: number) => a.map((v, i) => v * p + b[i] * q);
 const RAD = Math.PI / 180;
 
-// The Signal Stim flash, in frames at 30 a second: a line of light shuts to a box, the box lands with the letters cut out, then opens from its middle.
-// The way out is three held steps: the box, half of it, a sliver. The dip takes the last string.
-const LEAD = 0.7, LINE = 2, SHUT = 5, HOLD = 8, OPEN = 5, OUT = [{ till: 6, wide: 0 }, { till: 3, wide: -0.5 }, { till: 0, wide: -0.94 }], GONE = 12;
+// The letters are typed one by one, and each fades in. In seconds.
+// A string with one after it fades out whole. The cut or the dip takes the others.
+const LEAD = 0.7, FADE = 0.45, OUT = 0.7;
 function said(i: number, at: number, still: boolean): Said {
   let n = WORDS.findIndex(w => w.cut === i);
   while (WORDS[n + 1]?.cut === i && at >= WORDS[n + 1].from) n++;
-  const rest: Said = { n, ink: 1, heat: 0, cut: 1, box: 0, wide: 0, tall: 1, split: -1 };
-  if (still) return rest;
-  const next = WORDS[n + 1], s = at - WORDS[n].from, end = (next?.cut === i ? next.from : CUTS[i].secs) - WORDS[n].from;
-  let k = Math.floor((s - LEAD) * 30 + 1e-6);
-  if (k < 0) return { ...rest, ink: 0 };
-  if (k < LINE) return { ...rest, ink: 0, cut: 0, box: 1, wide: 1, tall: 0.06 };
-  if ((k -= LINE) < SHUT) return { ...rest, ink: 0, cut: 0, box: 1, wide: 1 - ((k + 1) / SHUT) ** 2, tall: 0.18 };
-  if ((k -= SHUT) < HOLD) return { ...rest, box: 1 };
-  if ((k -= HOLD) < OPEN) return { ...rest, box: 1, heat: 1, split: ((k + 1) / (OPEN + 1)) ** 2 };
-  const left = Math.floor((end - 0.1 - s) * 30 + 1e-6);
-  if (next && left < GONE) {
-    const step = OUT.find(o => left >= o.till);
-    return step ? { ...rest, ink: 0, cut: step.till ? 1 : 0, box: 1, wide: step.wide } : { ...rest, ink: 0 };
-  }
-  // The letters cool.
-  return { ...rest, heat: Math.exp(-(k - OPEN) / 12) };
+  if (still) return { n, ink: 1, typed: 9, soft: 1 };
+  const next = WORDS[n + 1]?.cut === i ? WORDS[n + 1].from : Infinity;
+  const time = Math.min(typing(WORDS[n].lines).secs, 0.55 * (CUTS[i].secs - WORDS[n].from));
+  return { n, ink: Math.min(1, Math.max(0, (next - 0.1 - at) / OUT)), typed: (at - WORDS[n].from - LEAD) / time, soft: FADE / time };
 }
 
 function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number) {
@@ -124,7 +107,7 @@ function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number) {
 // The rim covers the sun. The flare moves to the middle of the part that shows.
 function sunSeen(s: Eye, tan: number, asp: number): BriefLook['sun'] {
   const gap = (180 - s.behind) * RAD - Math.asin(1 / s.range);
-  const share = Math.min(1, Math.max(0, 0.5 + gap / (2 * SUN))), up = SUN * (1 - share) / (tan * Math.max(1, 1 / asp) / s.zoom);
+  const share = Math.min(1, Math.max(0, 0.5 + gap / (2 * SUN * TALL))), up = SUN * TALL * (1 - share) / (tan * Math.max(1, 1 / asp) / s.zoom);
   return [s.x + up * Math.cos(s.lit * RAD) / asp, s.y + up * Math.sin(s.lit * RAD), share];
 }
 

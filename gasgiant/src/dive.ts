@@ -12,6 +12,7 @@ import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { companion, stormPosition, writeWake, ARRIVALS, SHEDDING, LOSSES, WAKE_GROUPS, WAKE_STEPS } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
+import { makeClimb } from './climb.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
 import { filmClock } from '../../shared/film.js';
@@ -32,7 +33,7 @@ import { makePort, slitMask, PORT_FS } from './port.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS, LIGHT_FS, PORT_W, PORT_H } from './cabin.js';
-import { makeBolts, stepBolts, stepBands, flashUniform, bandUniform, busyBolts } from './bolts.js';
+import { makeBolts, stepBolts, stepBands, clearBands, flashUniform, bandUniform, busyBolts, type BandView } from './bolts.js';
 import { playScore } from './score.js';
 import { diveSound, readMix, MIX_KEY } from './sound.js';
 import type { SettingRow } from '../../shared/stim.js';
@@ -174,7 +175,7 @@ const TUNE_DEF = {
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
   // The briefing's last fade, and its sun's flare.
-  briefFade: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4, words: 1, wordFlash: 1,
+  briefFade: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4, words: 1,
   echoLevel: 1, synthLevel: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
@@ -247,7 +248,6 @@ const DEV = [
   slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
   slider('Briefing', 'words', 'Text light', 0, 3, 0.05),
-  slider('Briefing', 'wordFlash', 'Text flash', 0, 3, 0.05),
   slider('Briefing', 'echoLevel', 'Creepy echo', 0, 3, 0.05),
   slider('Briefing', 'synthLevel', 'Synths', 0, 3, 0.05),
   ...scope.rows,
@@ -359,6 +359,7 @@ const ui = initPage({ id: ID, bar: {
     onPick: () => {
       // A pick wins over sizes pinned in the Dev sheet.
       for (const id of ['pix', 'march', 'steps'] as const) if (TUNE[id] !== TUNE_DEF[id]) ui.setting?.('gg_' + id)?.set(TUNE_DEF[id], true);
+      climb.reset();
       D.reset();
       touch();
     },
@@ -491,13 +492,16 @@ const lastView = { fwd: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0], alt: 0, fre
 const twA = new Float32Array(TW_MAX * 4), twB = new Float32Array(TW_MAX * 4), twC = new Float32Array(TW_MAX * 4);
 let W = 1, H = 1, cssW = 1, cssH = 1;
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
+const climb = makeClimb(D);
 // Settings > Detail. Low starts two rungs down the slow-frame ladder.
 const picked = () => BENCH ? 'std' : ui.setting?.('detail')?.value;
 const rungNow = () => Math.min(3, D.rung + (picked() === 'low' ? 2 : 0));
 const levelNow = () => Math.max(0, (picked() === 'high' ? 2 : 1) - rungNow());
 const flash = new Float32Array(16), bandFlash = new Float32Array(16);
 // The eye and the globe's share of the last frame, for the storms in the bands.
-let globeEye: Vec3 = [0, ALT_TOP, 0], globeShare = 0;
+let globeEye: Vec3 = [0, ALT_TOP, 0], globeShare = 0, bandView: BandView | undefined, stormy = true;
+// The storms' size in each briefing shot that shows them. The telescopes show none.
+const STORMY: Record<number, number> = { 0: 1, 3: 0.36 };
 const link: Record<string, number> = {};
 
 // The march's size and steps by quality and the slow-frame rung.
@@ -1003,7 +1007,7 @@ function step(dt: number, elapsed = dt) {
   const bearing: Vec2 = S.alt > 0 ? aimOnDeck(b) : [-b.Z[0], -b.Z[2]];
   stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0 && globeShare < 1, deck: deckAt(S.alt) });
   stepBands(B, dt, { cam: globeEye, sun: sunV as Vec3, t: S.tC, soft: frozen,
-    live: timeK > 0 && TUNE.flash > 0 && globeShare > 0 && !brief.playing() });
+    live: timeK > 0 && TUNE.flash > 0 && globeShare > 0 && stormy, view: bandView });
   for (const hd of B.heard.splice(0)) {
     if (S.crush >= 0) continue;
     const side = hd.pos[0] * b.X[0] + (hd.pos[1] - S.alt) * b.X[1] + hd.pos[2] * b.X[2];
@@ -1383,10 +1387,14 @@ function render(dt: number) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
-    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike, TUNE.words, TUNE.wordFlash].map(Number);
+    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike, TUNE.words].map(Number);
   }
+  // The first shot and the sun's shot show the storms in the bands.
+  stormy = !shot || shot.cut in STORMY;
+  bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: STORMY[shot.cut] } : undefined;
+  if (shot) globeEye = shot.eye.uCam;
   // Film keeps no frame across a cut.
-  if (cut !== (cut = shot?.cut ?? -1)) film?.reset();
+  if (cut !== (cut = shot?.cut ?? -1)) { film?.reset(); clearBands(B); bandFlash.fill(0); }
   // The first frame builds Film's and the telescope's passes, so no cut stalls.
   setFilm(filmPicked || cut >= 0 || (globeOnly && !scoped));
   if (globeOnly && !scoped) f.scope = scope.shots[0];
@@ -1607,7 +1615,7 @@ function frame(now: number) {
       exposureTime = 0;
     }
     // A deliberate wait for the next 30 Hz drift frame is not GPU load.
-    if (!paced && !film?.on) D.frame(dt);
+    if (!paced && !film?.on) { D.frame(dt); climb.frame(dt); }
   } finally {
     // A thrown error still leaves the loop able to wake.
     if (!again) snd.rest();

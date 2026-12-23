@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:10:45Z
-updated_at: 2026-12-23T06:59:36Z
+updated_at: 2026-12-23T08:36:57Z
 parent: stimming-xznd
 ---
 
@@ -39,6 +39,7 @@ Five full-frame long-lens shots, 35.5 s: the far planet, two telescope pictures 
 - [x] Hard steps on the flash's way out, no flash light on the picture, a slower storm.
 - [x] Ambience for the briefing: the creepy echo alone, five copies in one reverb. Tom turned down the synth line and the tap hums.
 - [x] An optional synth on the third cut only (Tom, 2026-12-23): Dev > Briefing > Synth, third cut; 0 is off.
+- [x] Soft typing in place of the flash (Tom, 2026-12-23: "we're gonna go for a soft typing effect instead of the flash -- lets try that").
 - [ ] Tom judges it live.
 
 Tom's story lines, the source of the text: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
