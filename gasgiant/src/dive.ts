@@ -21,7 +21,8 @@ import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
-import { makeBrief, SHOTS } from './brief.js';
+import { PROBE_BANDS } from '../../shared/probecam.js';
+import { makeBrief, BOARDS } from './brief.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { SHELF_FS, SHELF_SIZE } from './shelves.js';
@@ -57,7 +58,7 @@ interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
-  brief?: ReturnType<typeof makeBrief>; SHOTS?: typeof SHOTS; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
+  brief?: ReturnType<typeof makeBrief>; BOARDS?: typeof BOARDS; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
 }
 declare global { var __gg: GG; }
 
@@ -162,6 +163,8 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
+  // The briefing: a filter for every shot, and the tears' strength.
+  briefBand: 'shot', briefTear: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -210,6 +213,9 @@ const glint = { size: 1, veil: 0.4, streak: 0.6, ghost: 0.04, ...fxPreset(ID, 'f
 // Use the shared Window seat curtains, with Gas Giant's own controls.
 const rush = { ...RUSH, ...fxPreset('window', 'rushfog'), ...fxPreset(ID, 'rushfog'), ...fxStored(ID, 'rushfog', Object.keys(RUSH)) };
 const smoke = { ...SM_FIRE, ...fxPreset(ID, 'smoke'), ...fxStored(ID, 'smoke', Object.keys(SM_FIRE)) };
+// An effect that follows the depth, with its off and full.
+const depth = (group: string, id: string, label: string) => choice(group, id, label, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']]);
+// The groups run from the sky inward to the seat, then the costs.
 const DEV = [
   { type: 'choice', group: 'Preview', id: 'gg_goto', label: 'Jump to', value: 'top', options: GOTO, onPick: goTo },
   { type: 'button', id: 'gg_playEntry', group: 'Preview', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
@@ -220,12 +226,30 @@ const DEV = [
     touch();
   } },
   { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
+  { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
+  choice('Briefing', 'briefBand', 'Filter', [['shot', 'By shot'], ['', 'Off'], ...PROBE_BANDS.filter(b => !b.disc).map(b => [b.id, b.name] as [string, string])]),
+  slider('Briefing', 'briefTear', 'Tear', 0, 2, 0.05),
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
   slider('View', 'devPitch', 'Pitch (°)', -60, 60, 1),
   slider('View', 'devYaw', 'Yaw (°)', -180, 180, 1),
   slider('View', 'cant', 'Roll (°)', -25, 25, 1),
+  slider('Sky', 'sunAz', 'Sun azimuth (°)', -180, 180, 0.1),
+  slider('Sky', 'sunEl', 'Sun elevation (°)', 2, 60, 1),
+  slider('Sky', 'expo', 'Exposure', 0.25, 4, 0.01),
+  slider('Sky', 'gainMax', 'Eye gain cap', 1, 30, 0.5),
+  slider('Sky', 'flash', 'Lightning', 0, 3, 0.01),
+  ...moduleRows('flare', glint, () => touch(), { only: flareKeys }),
+  slider('Clouds', 'ms', 'Light into cloud', 0, 1.2, 0.01),
+  slider('Clouds', 'amb', 'Ambient from above', 0, 3, 0.01),
+  slider('Clouds', 'bounce', 'Floor bounce', 0, 1.5, 0.01),
+  slider('Clouds', 'haze', 'Haze reach', 0.2, 4, 0.01),
+  slider('Clouds', 'rays', 'God rays', 0, 4, 0.01),
+  choice('Twisters', 'twMode', 'Draw as', [['live', 'Live march'], ['cards', 'Flipbook cards'], ['mixed', 'Marched near, cards far'], ['funnels', 'Ceiling funnels'], ['funnelsMix', 'Funnels near, cards far']]),
+  slider('Twisters', 'twMix', 'Near within, km', 0, 400, 5),
+  slider('Twisters', 'cardK', 'Card light', 0, 12, 0.1),
+  slider('Twisters', 'rimK', 'Funnel rim', 0, 3, 0.05),
   slider('Cabin light', 'gi', 'Indirect light', 0, 3, 0.01),
   slider('Cabin light', 'reflection', 'Glass reflection', 0, 3, 0.01),
   choice('Cabin light', 'slitSide', 'Rear slit', [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']]),
@@ -233,51 +257,62 @@ const DEV = [
   slider('Cabin light', 'slitAngle', 'Slit angle (°)', -90, 90, 1),
   slider('Cabin light', 'slitWidth', 'Slit width (mm)', 5, 80, 1),
   slider('Cabin light', 'slitOffset', 'Slit height (cm)', -20, 20, 0.1),
-  slider('Glass rain', 'dropScale', 'Drop scale', 0.24, 1, 0.01),
-  slider('Glass rain', 'rainRate', 'Rain rate', 0, 120, 1),
-  slider('Glass rain', 'sprayRate', 'Spray rate', 0, 900, 5),
-  slider('Glass rain', 'crosswind', 'Crosswind', -1, 1, 0.01),
-  slider('Glass rain', 'slipstream', 'Vertical airflow', 0, 2, 0.01),
-  choice('Render', 'pix', 'Pixels', [['auto', 'Auto'], ['native', 'Native']]),
-  choice('Render', 'march', 'Clouds', [['half', 'Half size'], ['full', 'Full size']]),
-  choice('Render', 'steps', 'Steps', [['1', '1x'], ['1.5', '1.5x'], ['2', '2x']]),
-  slider('Render', 'bake', 'Bake past, km (0 off)', 0, 200, 5),
-  choice('Twisters', 'twMode', 'Draw as', [['live', 'Live march'], ['cards', 'Flipbook cards'], ['mixed', 'Marched near, cards far'], ['funnels', 'Ceiling funnels'], ['funnelsMix', 'Funnels near, cards far']]),
-  slider('Twisters', 'twMix', 'Near within, km', 0, 400, 5),
-  slider('Twisters', 'cardK', 'Card light', 0, 12, 0.1),
-  slider('Twisters', 'rimK', 'Funnel rim', 0, 3, 0.05),
-  slider('Sky light', 'sunAz', 'Sun azimuth (°)', -180, 180, 0.1),
-  slider('Sky light', 'sunEl', 'Sun elevation (°)', 2, 60, 1),
-  slider('Sky light', 'expo', 'Exposure', 0.25, 4, 0.01),
-  slider('Sky light', 'gainMax', 'Eye gain cap', 1, 30, 0.5),
-  slider('Sky light', 'flash', 'Lightning', 0, 3, 0.01),
-  ...moduleRows('flare', glint, () => touch(), { only: flareKeys }),
-  slider('Clouds', 'ms', 'Light into cloud', 0, 1.2, 0.01),
-  slider('Clouds', 'amb', 'Ambient from above', 0, 3, 0.01),
-  slider('Clouds', 'bounce', 'Floor bounce', 0, 1.5, 0.01),
-  slider('Clouds', 'haze', 'Haze reach', 0.2, 4, 0.01),
-  slider('Clouds', 'rays', 'God rays', 0, 4, 0.01),
-  slider('Glass rain', 'wet', 'Drop strength', 0, 2, 0.01),
-  slider('Glass rain', 'fogK', 'Pane mist', 0, 2, 0.01),
+  depth('Rain on the glass', 'fxWet', 'Rain and drops'),
+  slider('Rain on the glass', 'wet', 'Drop strength', 0, 2, 0.01),
+  slider('Rain on the glass', 'dropScale', 'Drop scale', 0.24, 1, 0.01),
+  slider('Rain on the glass', 'rainRate', 'Rain rate', 0, 120, 1),
+  slider('Rain on the glass', 'sprayRate', 'Spray rate', 0, 900, 5),
+  slider('Rain on the glass', 'crosswind', 'Crosswind', -1, 1, 0.01),
+  slider('Rain on the glass', 'slipstream', 'Vertical airflow', 0, 2, 0.01),
+  depth('Fog on the glass', 'fxFog', 'Pane fog'),
+  slider('Fog on the glass', 'fogK', 'Pane mist', 0, 2, 0.01),
+  depth('Fog on the glass', 'fxFrost', 'Seal condensation'),
+  slider('Fog on the glass', 'frostBack', 'Condensation rate', 0.05, 1, 0.01),
+  slider('Fog on the glass', 'melt', 'Clearing rate', 0.1, 3, 0.05),
+  depth('Fog on the glass', 'fxIce', 'White deck dew'),
+  depth('Fog on the glass', 'fxWipe', 'Wipes'),
+  slider('Fog on the glass', 'tWipe', 'Wipe rise (s)', 0.1, 3, 0.05),
+  slider('Fog on the glass', 'wipeSpeed', 'Wipe speed', 0.2, 3, 0.05),
+  depth('Near fog', 'fxNear', 'Near fog'),
+  slider('Near fog', 'near', 'Fog density', 0, 2, 0.01),
+  slider('Near fog', 'rushK', 'Fog speed', 0.2, 3, 0.05),
+  ...moduleRows('rushfog', rush, () => touch()),
+  depth('Entry and heat', 'fxEntry', 'Entry glow'),
+  depth('Entry and heat', 'fxHeat', 'Heat shimmer'),
   choice('Pressure', 'cracks', 'Cracks', [['depth', 'By depth'], ['off', 'Off'], ['full', 'Full']]),
   slider('Pressure', 'crackStart', 'First crack (km down)', 5, 560, 5),
   slider('Pressure', 'jolt', 'Fracture jolt', 0, 3, 0.05),
   slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
-  ...moduleRows('rushfog', rush, () => touch()),
   ...moduleRows('smoke', smoke, () => touch()),
-  ...[['fxFrost', 'Seal condensation'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'White deck dew'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
-    .map(([id, l]) => choice('Window effects', id, l, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']])),
-  slider('Air and ice', 'near', 'Fog density', 0, 2, 0.01),
-  slider('Air and ice', 'rushK', 'Fog speed', 0.2, 3, 0.05),
-  slider('Air and ice', 'tWipe', 'Wipe rise (s)', 0.1, 3, 0.05),
-  slider('Air and ice', 'wipeSpeed', 'Wipe speed', 0.2, 3, 0.05),
-  slider('Air and ice', 'melt', 'Clearing rate', 0.1, 3, 0.05),
-  slider('Air and ice', 'frostBack', 'Condensation rate', 0.05, 1, 0.01),
+  choice('Render', 'pix', 'Pixels', [['auto', 'Auto'], ['native', 'Native']]),
+  choice('Render', 'march', 'Clouds', [['half', 'Half size'], ['full', 'Full size']]),
+  choice('Render', 'steps', 'Steps', [['1', '1x'], ['1.5', '1.5x'], ['2', '2x']]),
+  slider('Render', 'bake', 'Bake past, km (0 off)', 0, 200, 5),
 ];
 
 /* ---------- bar ---------- */
 const HOLD_MS = 260;
 let keyAt: number | null = null, slideAt = -1e9;
+// Back to Orbit, where the briefing starts again.
+function toOrbit() {
+  brief.show(false);
+  film?.reset();
+  S.diving = false;
+  keyAt = null;
+  S.approach = 0;
+  S.alt = ALT_TOP;
+  S.v = 0;
+  S.crush = S.crushDev = -1;
+  S.slideTo = null;
+  S.yaw = 0;
+  S.pitch = 0;
+  S.lean = S.leanT = 0;
+  B.strokes.length = 0;
+  snd.cancel();
+  showDepth(0);
+  saveSpot();
+  touch();
+}
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Sink', key: 'Space', hold: true, onDown: press, onUp: release }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
@@ -297,7 +332,7 @@ const ui = initPage({ id: ID, bar: {
     onPick: setLook,
   }],
   dev: [...DEV, ...filmRows(() => film, ID, () => touch())] as SettingRow[],
-  reset: () => { film?.reset(); S.diving = false; keyAt = null; S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = S.crushDev = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
+  reset: toOrbit,
   keys: [['click', 'sink'], ['hold', 'speed up'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'sink']],
   help: [
     ['click', 'Press Sink or the view to start descending at 0.85×'],
@@ -337,8 +372,8 @@ for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.va
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing waits for the intro to clear.
-const brief = makeBrief(stage, () => !!gpu);
-if (QA) Object.assign(globalThis.__gg, { brief, SHOTS });
+const brief = makeBrief(() => !!gpu, () => frozen);
+if (QA) Object.assign(globalThis.__gg, { brief, BOARDS });
 let briefed = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
@@ -989,7 +1024,7 @@ const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
 const bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
-let frameNo = 0, mapAge = 1e9;
+let frameNo = 0, mapAge = 1e9, spun = false;
 let lastKick = -1;
 function render(dt: number) {
   const b = basis();
@@ -1294,13 +1329,24 @@ function render(dt: number) {
     history, cabin, final: { uLight: (approach?.light ?? 1)*(1-ending.black),
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   // The briefing cuts to its own cameras: the planet alone, no hull.
-  const shot = globeOnly && S.approach === 0 ? brief.frame(dt, sunV, W / H) : null;
+  const shot = globeOnly && S.approach === 0 ? brief.frame(sunV, W / H) : null;
   if (shot === 'black') f.final.uLight = 0;
   else if (shot) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
+    // Dev can hold one filter and scale the tears.
+    const { look } = shot;
+    if (TUNE.briefBand !== 'shot') look.band = TUNE.briefBand;
+    look.tear *= TUNE.briefTear;
   }
+  // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
+  const spin = shot && shot !== 'black' ? shot.spin : 0;
+  if (spin || spun) {
+    march.uTMap = S.tMap + spin;
+    f.updateMap = true;
+  }
+  spun = spin > 0;
   if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(b) : undefined);
   else {
     renderGL(f);
@@ -1336,7 +1382,7 @@ function renderGL(f: Frame) {
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, funnel);
   if (f.updateMap) {
-    valuesGL(P.map, { uT: S.tMap, uSun: sunV });
+    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV });
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, vol);
     gl.uniform1i(P.map.u.uVol, 0);

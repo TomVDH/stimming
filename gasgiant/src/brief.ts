@@ -1,40 +1,80 @@
-// Gas giant dive: the briefing at Orbit. Held views through a long lens, 30 s at most.
-// Every change is a cut. Nothing eases, drifts or fades.
+// Gas giant dive: the briefing at Orbit. A full-screen slide show without words, 30 s at most.
+// Stills flash onto a board one by one. Each board narrows the search to the great storm.
+// The newest still creeps; the older stills hold.
 
 import { R, STORM, type Vec3 } from './world.js';
 
-/** What the light pass needs: the text now, the haze, the grey, the light pool and the mark's place. */
-export interface BriefLook { text: string; haze: number; grey: number; pool: number; rim: [number, number] }
-interface Shot {
+/** What the board needs for one frame. */
+export interface BriefLook {
+  // The still's place: left, bottom, width and height, from the frame's bottom left, 0 to 1.
+  cell: [number, number, number, number];
+  // The first still of a board wipes the board.
+  fresh: boolean;
+  haze: number; grey: number; pool: number; rim: [number, number];
+  // The filter's band id, or none. The tear is 0 or 1.
+  band: string; tear: number; tick: number;
+  // The storm's ring: its radius in half heights of the still, or 0.
+  ring: number;
+}
+interface Eye {
   // Degrees behind the planet: 90 sees half of it lit, 180 none of it.
   behind: number;
-  // The camera's turn round the line to the sun, in degrees. It sets the rings' lie.
+  // The camera's turn round the line to the sun, in degrees. It sweeps the rings.
   turn: number;
-  // Above the great storm at this height in km, in place of behind and range.
-  over?: number;
-  // Range in planet radii, the half field, the exposure's gain.
-  range: number; tan: number; gain: number; haze: number; grey: number;
-  // A pool of light on the mark: the frame falls dark round it, and the shade deepens.
-  pool: number;
+  // Range in planet radii, or height over the great storm in km when over is set.
+  range: number;
   // Where the lit rim, or the storm, sits in half frames; the way the rim faces: 0 right, 90 up.
-  rim: [number, number]; lit: number;
-  // Each step: a zoom on that point and its seconds.
-  steps: [number, number][];
-  // The slot's text, the step that brings it, and its centre in half frames.
-  text?: string; on?: number; at?: [number, number];
+  x: number; y: number; lit: number;
+  zoom: number;
 }
-// Seven shots, five text slots. Tom writes them.
-export const SHOTS: Shot[] = [
-  { behind: 169.6, turn: 20, range: 5, tan: 0.13, gain: 1.6, haze: 0.04, grey: 0.6, pool: 0, rim: [0.25, 0.15], lit: 55, steps: [[1, 2.8], [2.4, 2]] },
-  { behind: 0, turn: 0, over: 24000, range: 0, tan: 0.17, gain: 2, haze: 0.004, grey: 0.8, pool: 1, rim: [0.3, 0.1], lit: 24, steps: [[1, 1.8], [1.6, 0.6], [2.5, 2.6]], text: 'Text 1', on: 2, at: [0.12, -0.34] },
-  { behind: 140, turn: 200, range: 7, tan: 0.1, gain: 1.4, haze: 0.03, grey: 0.6, pool: 0.35, rim: [-0.35, 0.1], lit: 8, steps: [[1, 2], [1.8, 2.2]], text: 'Text 2', on: 1, at: [0.4, -0.5] },
-  { behind: 0, turn: 0, over: 9000, range: 0, tan: 0.2, gain: 2, haze: 0.004, grey: 0.85, pool: 1, rim: [0, 0], lit: 200, steps: [[1, 0.6], [1.8, 0.6], [3.2, 2.8]], text: 'Text 3', on: 2, at: [0, -0.55] },
-  { behind: 122, turn: 80, range: 6, tan: 0.11, gain: 1, haze: 0.025, grey: 0.65, pool: 0.5, rim: [-0.6, 0.4], lit: 145, steps: [[1, 1.8], [1.7, 2.4]], text: 'Text 4', on: 1, at: [-0.35, -0.35] },
-  { behind: 130, turn: 60, range: 26, tan: 0.24, gain: 1.4, haze: 0.01, grey: 0.6, pool: 0, rim: [0.1, 0.1], lit: 170, steps: [[1, 2.2]] },
-  { behind: 168.6, turn: 140, range: 5, tan: 0.2, gain: 1, haze: 0.03, grey: 0.4, pool: 0, rim: [0, 0.2], lit: 100, steps: [[1, 0.6], [1.7, 0.6], [2.8, 2.8]], text: 'Text 5', on: 2, at: [0, -0.45] },
+interface Still {
+  // Seconds until the next still, or until the board goes.
+  secs: number;
+  // Left, top, width and height on a wide stage. A tall stage swaps the axes.
+  cell: [number, number, number, number];
+  over?: boolean; tan: number; gain: number; haze: number; grey: number; pool: number;
+  from: Eye; to: Partial<Eye>;
+  band?: string;
+  // The ring's second. It stays.
+  ring?: number;
+  // The tear's second and length.
+  tear?: [number, number];
+  // Storm time, in map seconds a second.
+  spin?: number;
+}
+const planet = { gain: 1.6, haze: 0.03, grey: 0.5, pool: 0 };
+const above = { over: true, gain: 2, haze: 0.004, grey: 0.25, pool: 0.5 };
+const storm = (range: number, lit: number, x = 0, y = 0): Eye => ({ behind: 0, turn: 0, range, x, y, lit, zoom: 1 });
+const third = 1 / 3;
+export const BOARDS: Still[][] = [
+  // The planet, in three stills.
+  [{ ...planet, secs: 1.9, cell: [0, 0, 0.62, 1], tan: 0.1,
+    from: { behind: 169.6, turn: 14, range: 5, x: 0.1, y: 0.2, lit: 66, zoom: 1 }, to: { turn: 17, x: 0.04 } },
+  { ...planet, secs: 1.3, cell: [0.62, 0, 0.38, 0.5], tan: 0.11, grey: 0.3,
+    from: { behind: 128, turn: 60, range: 24, x: -0.3, y: 0.1, lit: 170, zoom: 1 }, to: { x: -0.34 } },
+  { ...planet, secs: 2.2, cell: [0.62, 0.5, 0.38, 0.5], tan: 0.05,
+    from: { behind: 124, turn: 188, range: 7, x: -0.9, y: 0, lit: 14, zoom: 1 }, to: { x: -0.98 } }],
+  // The azure side.
+  [{ ...planet, secs: 3.4, cell: [0, 0, 1, 1], tan: 0.12, grey: 0, pool: 0.2,
+    from: { behind: 112, turn: 192, range: 7, x: 0.35, y: 0, lit: 20, zoom: 1 }, to: { x: 0.27, y: 0.06, turn: 196, zoom: 1.05 } }],
+  // The search: four stills, each closer to the storm.
+  [{ ...above, secs: 1.4, cell: [0, 0, 0.5, 0.5], tan: 0.085, ring: 0.5, from: storm(1.2e6, 24, -0.28, -0.12), to: { lit: 26 } },
+  { ...above, secs: 1.2, cell: [0.5, 0, 0.5, 0.5], tan: 0.09, ring: 0.4, from: storm(3e5, 24, 0.15, 0.1), to: { lit: 26 } },
+  { ...above, secs: 1.2, cell: [0, 0.5, 0.5, 0.5], tan: 0.12, ring: 0.4, from: storm(7e4, 24, 0.1, -0.1), to: { lit: 26 } },
+  { ...above, secs: 2, cell: [0.5, 0.5, 0.5, 0.5], tan: 0.15, ring: 0.4, from: storm(2.2e4, 24), to: { lit: 26 }, spin: 60 }],
+  // The storm through six filters.
+  ...[(['clear', 'violet', 'orange', 'nir', 'ch4rgb', 'uvfalse']).map((band, i): Still => ({ ...above, secs: i < 5 ? 0.55 : 1.8,
+    cell: [(i % 3) * third, i < 3 ? 0 : 0.5, third, 0.5], tan: 0.13, gain: 2.1, grey: 0, pool: 0.85, band,
+    from: storm(1.1e4, 24 + i * 14), to: {}, spin: 60 }))],
+  // The storm, whole frame. It turns, and the ring finds the eye.
+  [{ ...above, secs: 5.4, cell: [0, 0, 1, 1], tan: 0.15, gain: 1.9, pool: 0.9, ring: 1.6, tear: [0, 0.17], spin: 90,
+    from: storm(1.2e4, 24, 0.05, 0.04), to: { x: 0, y: 0, lit: 30, zoom: 1.16 } }],
+  // The sun goes behind the rim.
+  [{ ...planet, secs: 3.4, cell: [0, 0, 1, 1], tan: 0.1, gain: 1, haze: 0.05,
+    from: { behind: 167.6, turn: 140, range: 5, x: -0.05, y: 0.12, lit: 96, zoom: 1 }, to: { behind: 168.8, y: 0.06 } }],
 ];
-// Black before each shot, in seconds. It keeps the cuts under three a second.
-const GAP = 0.2;
+// Black before each board, and a still's flash, in seconds.
+const GAP = 0.35, FLASH = 0.09;
 
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
@@ -42,12 +82,12 @@ const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - 
 const sum = (a: number[], p: number, b: number[], q: number) => a.map((v, i) => v * p + b[i] * q);
 const RAD = Math.PI / 180;
 
-function view(sun: number[], s: Shot, zoom: number, asp: number) {
+function view(sun: number[], s: Eye, over: boolean, tan: number, asp: number) {
   const across = unit(cross([0, 1, 0], sun)), top = cross(sun, across);
   let uCam: Vec3, look: number[], mark: number[];
-  if (s.over) {
+  if (over) {
     const storm = [STORM.c[0], 0, STORM.c[1]];
-    uCam = sum(storm, 1, unit([0.5 * sun[0], 1, 0.5 * sun[2]]), s.over) as Vec3;
+    uCam = sum(storm, 1, unit([0.5 * sun[0], 1, 0.5 * sun[2]]), s.range) as Vec3;
     look = mark = unit(sum(storm, 1, uCam, -1));
   } else {
     const side = sum(across, Math.cos(s.turn * RAD), top, Math.sin(s.turn * RAD));
@@ -60,91 +100,72 @@ function view(sun: number[], s: Shot, zoom: number, asp: number) {
   // The lit rim lies from the planet's centre toward the sun.
   const dot = sun.reduce((a, x, i) => a + x * look[i], 0);
   const toward = unit(sum(sun, 1, look, -dot)), third = cross(toward, look);
-  if (!s.over) {
+  if (!over) {
     const edge = Math.asin(1 / s.range);
     mark = sum(look, Math.cos(edge), toward, Math.sin(edge));
   }
   const c = Math.cos(s.lit * RAD), d = Math.sin(s.lit * RAD);
   const right = sum(toward, c, third, -d), up = sum(toward, d, third, c);
-  // A narrow stage opens the field. A zoom holds its mark in place.
-  const t = s.tan * Math.max(1, 1.1 / asp) / zoom;
-  const fwd = unit(sum(sum(mark, 1, right, -s.rim[0] * t * asp), 1, up, -s.rim[1] * t));
+  // A narrow picture opens the field. A zoom holds its mark in place.
+  const t = tan * Math.max(1, 1 / asp) / s.zoom;
+  const fwd = unit(sum(sum(mark, 1, right, -s.x * t * asp), 1, up, -s.y * t));
   const r = unit(cross(fwd, up)), u = cross(r, fwd);
-  return { gain: s.gain, uCam, uFwd: fwd, uRight: r.map(x => x * t * asp), uUp: u.map(x => x * t) };
+  return { uCam, uFwd: fwd, uRight: r.map(x => x * t * asp), uUp: u.map(x => x * t) };
 }
 
-// Canvas text takes the face by name.
-const FACE = '400 100px B612';
-
-export function makeBrief(stage: HTMLElement, live: () => boolean) {
-  // Screen readers read this copy. On WebGL2 it shows, for no pass draws the text there.
-  const root = document.createElement('p');
-  root.className = 'gg-brief';
-  root.setAttribute('role', 'status');
-  stage.append(root);
-  let face = false;
-  document.fonts.load(FACE).finally(() => { face = true; });
-
-  let shown = false, t = 0, done = false, said = '';
-  const say = (text: string) => {
-    if (text === said) return;
-    said = text;
-    root.textContent = text;
-    root.classList.toggle('is-plain', !live());
-  };
-  const shoot = (sun: number[], i: number, k: number, asp: number) => {
-    const shot = SHOTS[i], text = shot.text && k >= (shot.on ?? 0) ? shot.text : '';
-    say(text);
-    const look: BriefLook = { text, haze: shot.haze, grey: shot.grey, pool: shot.pool, rim: shot.rim };
-    return { look, gain: shot.gain, eye: view(sun, shot, shot.steps[k][0], asp),
-      write: (canvas: HTMLCanvasElement) => write(canvas, text, shot.at ?? [0, 0]) };
-  };
-  function write(canvas: HTMLCanvasElement, text: string, at: [number, number]) {
-    const g = canvas.getContext('2d')!, { width: w, height: h } = canvas, lines = text.split('\n');
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, w, h);
-    g.font = FACE;
-    const wide = Math.max(1, ...lines.map(l => g.measureText(l).width)) / 100;
-    const px = Math.min(h * 0.066, w * 0.8 / wide);
-    g.font = FACE.replace('100px', `${px}px`);
-    g.fillStyle = '#fff';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    // The block stays inside the frame.
-    const half = wide * px / 2 + w * 0.05;
-    const x = Math.min(Math.max((0.5 + 0.5 * at[0]) * w, half), Math.max(w / 2, w - half));
-    lines.forEach((line, i) => g.fillText(line, x, (0.5 - 0.5 * at[1]) * h + (i - (lines.length - 1) / 2) * px * 1.4));
+export function makeBrief(live: () => boolean, still: () => boolean) {
+  let shown = false, t = 0, last = performance.now(), done = false;
+  // The still on the board now: its board and its place.
+  let page = -1, laid = -1;
+  function shoot(sun: number[], b: number, i: number, at: number, asp: number) {
+    const s = BOARDS[b][i], hold = still(), k = hold ? 0.5 : Math.min(1, at / s.secs);
+    const eye = { ...s.from };
+    for (const key of Object.keys(s.to) as (keyof Eye)[]) eye[key] += (s.to[key]! - eye[key]) * k;
+    // WebGL2 has no board: each still takes the whole frame.
+    const [x, y, w, h] = live() ? s.cell : [0, 0, 1, 1];
+    const cell: BriefLook['cell'] = asp < 0.9 ? [y, 1 - x - w, h, w] : [x, 1 - y - h, w, h];
+    const own = asp * cell[2] / cell[3], open = s.tan * Math.max(1, 1 / own) / eye.zoom;
+    const ring = s.ring !== undefined && (hold || at >= s.ring) ? Math.max(0.11, 950 / s.from.range / open) : 0;
+    const look: BriefLook = { cell, fresh: i === 0, haze: s.haze, grey: s.grey, pool: s.pool, rim: [eye.x, eye.y],
+      band: s.band ?? '', tear: !hold && s.tear && at >= s.tear[0] && at < s.tear[0] + s.tear[1] ? 1 : 0, tick: Math.floor(t * 12), ring };
+    return { look, eye: view(sun, eye, !!s.over, s.tan, own), spin: s.spin && !hold ? at * s.spin : 0,
+      gain: s.gain * (!hold && at < FLASH ? 2.6 : 1) };
   }
   return {
-    /** ?qa: holds the shot and the step given. */
+    /** ?qa: holds a board at the second given. */
     hold: null as [number, number] | null,
     playing: () => shown && !done,
-    // The sequence starts again each time the view returns to Orbit.
+    // The show starts again each time the view returns to Orbit.
     show(on: boolean) {
       if (on === shown) return;
       shown = on;
       t = 0;
       done = false;
-      say('');
+      page = -1;
     },
-    /** The shot now, 'black' between shots, or null for the live view. */
-    frame(dt: number, sun: number[], asp: number) {
+    /** The still now, 'black' between boards, or null for the live view. */
+    frame(sun: number[], asp: number) {
+      // Wall time keeps the cuts on their marks when frames drop.
+      const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000);
+      last = now;
       if (!shown || done) return null;
-      if (!face) return 'black';
-      if (this.hold) return shoot(sun, ...this.hold, asp);
       t += dt;
-      let at = 0;
-      for (const [i, shot] of SHOTS.entries()) {
-        at += GAP;
-        if (t < at) { say(''); return 'black'; }
-        for (const [k, step] of shot.steps.entries()) {
-          at += step[1];
-          if (t < at) return shoot(sun, i, k, asp);
-        }
+      let b = 0, at = t - GAP;
+      const long = (n: number) => BOARDS[n].reduce((a, s) => a + s.secs, 0);
+      if (this.hold) [b, at] = this.hold;
+      else while (b < BOARDS.length && at >= long(b)) at -= long(b++) + GAP;
+      if (b === BOARDS.length) {
+        done = true;
+        return null;
       }
-      done = true;
-      say('');
-      return null;
+      if (at < 0) return 'black';
+      let i = 0;
+      while (i < BOARDS[b].length - 1 && at >= BOARDS[b][i].secs) at -= BOARDS[b][i++].secs;
+      if (b !== page) [page, laid] = [b, -1];
+      // One frame draws one still, so a slow frame leaves no hole.
+      if (i > laid + 1) return shoot(sun, b, ++laid, BOARDS[b][laid].secs, asp);
+      laid = i;
+      return shoot(sun, b, i, at, asp);
     },
   };
 }

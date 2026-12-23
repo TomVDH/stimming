@@ -27,7 +27,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 ## Direction
 
-- The briefing (Tom, 2026-12-22: "long lens", "cropped", "moody", "gloomy", "the photos of the storm from above", "the text shaded blended into diagetically", "sudden and stepped", "up to 30s", "no trite copy"): 29.8 s over the Orbit view, in seven held shots. The rim lit from behind; the great storm from 24,000 km; the rim and rings; the storm's eye from 9,000 km; the lit edge; the whole planet, small; sunrise on the rim. Then the live view. Shots change by cuts and zoom steps only, with 0.2 s of black between. Nothing eases, drifts, wobbles or glitches. Five text slots hold placeholders (`Text 1` to `Text 5`) in `SHOTS`; Tom writes them. On WebGPU the text is light on the clouds: it takes their relief and shade before the exposure and the film. The same pass greys the frame, pools the light and adds haze. WebGL2 shows plain colour frames with the text on top. It starts after the intro, goes on the first Sink or Depth move, and starts again on Reset. Type: B612 400, 6.6% of the stage's height.
+- The briefing (Tom, 2026-12-22: "full screen", "images laid out" and flashing on screen "again", "a non descript slide show", "pointout the storm"; before that "cuts are slow, heavy, intentful", glitches "not too frequently", "highquality filters", "up to 30s"): a full-screen slide show without words, 30 s over the Orbit view. Stills flash onto six boards, one by one: the rim, the planet and its rings; the azure side; four stills that close in on the great storm, each with a thin ring on it; the storm through six filters; the storm at full frame, which turns, with one tear and the ring; the sun behind the rim. Then the live view. The newest still creeps; the older stills hold. Black holds for 0.35 s before each board. A tall stage swaps the layout's axes. Reduced motion takes away the flash, the tear, the creep and the turn. WebGL2 has no board: each still takes the whole frame, without filters or ring. The show starts after the intro, goes on the first Sink or Depth move, and starts again on Reset.
 - The approach starts on the night side with the full rings in frame. The spark marks a stationary probe 260 km above the storm, just inside the sunlit edge. The camera closes on the crest over 2.1 s, then banks towards the black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. The cut runs at a fixed speed, then the descent continues.
 - A single band of haze softens both sides of the sunlit edge. Its gold fades into teal as the camera approaches. From 9,600 to 420 km above the planet, the cloud march and bloom replace the atlas over about 1.46 s. The eye resolves before the distant bands. Both views use the same rolls, sunward slopes, cloud palette and forward scattering near the storm. The first frame under the title warms those passes.
 - The shell has a satin ceramic skin, a carbon shield, a recessed radiator and metal edges. GGX shading uses sunlight through the rings, reflected clouds and ice. The shared Flare lights the unresolved probe. Dev > Flare sets size, veil, streak and ghosts.
@@ -165,8 +165,8 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `index.html` | Page skeleton |
 | `src/main.ts` | Starts the dive or sound lab |
 | `src/dive.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
-| `src/brief.ts` | The briefing at Orbit: the seven shots, their cameras and timing, the five text slots |
-| `src/brief-tsl.ts` | The briefing's light pass on WebGPU: text on the clouds, light pool, grey, haze |
+| `src/brief.ts` | The briefing at Orbit: the six boards, their stills, cameras and timing |
+| `src/brief-tsl.ts` | The briefing's board on WebGPU: cells, filters, light pool, haze, the storm's ring, the tear |
 | `sound.html`, `src/soundlab.ts` | Standalone sound lab |
 | `src/gpu.ts` | Three.js frame order, texture bakes, distant cloud maps and layer changes |
 | `src/three.ts` | Three WebGPURenderer, shader nodes, render targets and the shared TSL wet pane |
@@ -201,7 +201,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `aftershock.mp3` | Stereo storm and low rumble for the rolling tail |
 | `thunder.mp3`, `thunder-far.mp3` | Retired recordings, no longer loaded |
 
-Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt or crush and links to Sound lab. View sets the frame, pitch, yaw and roll. Cabin light sets indirect light, reflection and slit geometry. Sky light sets the sun, exposure, eye gain cap and lightning. Render, Twisters and Clouds tune the exterior. Tuned values persist without `?dev`.
+Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt, alarm, crush or the briefing, and links to Sound lab. The other groups run from the sky inward to the seat: Briefing (one filter for every still, tear strength), View, Sky, Clouds, Twisters, Cabin light, Rain on the glass, Fog on the glass, Near fog, Entry and heat, Pressure, Render. The shared flare, rush fog and smoke rows stand beside the group they act on. Many rows act only at some depths. Tuned values persist without `?dev`.
 
 Glass rain sets drop scale, rates, mist, crosswind and vertical airflow. Pressure sets cracks, first fracture depth, jolt and crush duration. Air and ice sets fog, wipe and condensation rates. Window effects overrides each effect by depth, off or full.
 

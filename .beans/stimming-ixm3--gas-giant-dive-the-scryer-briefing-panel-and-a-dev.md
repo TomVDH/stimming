@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:10:45Z
-updated_at: 2026-12-23T01:59:47Z
+updated_at: 2026-12-23T02:21:22Z
 parent: stimming-xznd
 ---
 
@@ -14,9 +14,9 @@ Tom, 2026-12-22. A flat briefing panel at Orbit gives the premise: four pods, Sc
 - [x] Step 1: the text panel at Orbit (DOM). Hides on the first Sink, returns on Reset.
 - [x] Step 2: two astronomy images of the planet through shared/probecam on WebGPU. Text only on WebGL2.
 - [x] Dev rows for the images (look and band per image).
-- [ ] Audit the Dev settings: list which rows still act on the WebGPU path.
-- [ ] Regroup the Dev settings and remove the dead rows.
-- [ ] Update docs/toys/gasgiant.md and gasgiant/src/README.md.
+- [ ] Audit the Dev settings: check the unmeasured rows at the depths where they act.
+- [x] Regroup the Dev settings. No row is removed: every value has a reader on WebGPU.
+- [x] Update docs/toys/gasgiant.md and gasgiant/src/README.md.
 
 ## Dev audit, first pass (2026-12-22)
 
@@ -28,5 +28,7 @@ Live on WebGPU at -20 km (A/B stills, 96 x 64 mean difference, noise 2.3):
 
 ## Briefing, current form (2026-12-22)
 
-Seven held long-lens shots, 29.8 s, hard cuts and zoom steps. Five placeholder text slots, lit into the clouds on WebGPU. The probe camera plates, the log and their Dev rows are gone (Tom: the wobble and glitches look strange).
-- [ ] Tom writes the five texts in `SHOTS` (gasgiant/src/brief.ts).
+A full-screen slide show without words, 30 s: six boards of stills that close in on the great storm (Tom: "full screen", "a non descript slide show", "pointout the storm"). `BOARDS` in gasgiant/src/brief.ts holds the layout and timing.
+- [ ] Tom judges it live.
+
+Tom's story lines, not shown now: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.

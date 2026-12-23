@@ -174,7 +174,7 @@ class DiveGPU {
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
-        this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp), f.brief.write);
+        this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp));
       }
       this.host.finish(f.final, scene.texture, camera);
       return;
