@@ -140,7 +140,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## Sound
 
-With sound on, the whole planet carries Star Chart's stereo rumble at the Sun's root (233.08 Hz). It recedes during boarding and fades out by 40 km altitude. Sound lab > Full planet previews it.
+With sound on, the whole planet carries the shared space rumble (`shared/space-sound.ts`, from Star Chart) at the Sun's root (233.08 Hz). It recedes during boarding and fades out by 40 km altitude. Sound lab > Full planet previews it.
 
 The briefing's sound is the creepy echo (Tom, 2026-12-23: "this is excellent work -- lets do without synths and just the echo trac you came up w"), with synths on the first photograph, the azure planet and the storm (Tom, 2026-12-23: "a tap synth on the thrd beat -- and we'd have a synth on first beat too -- and a deep tap synth on final beat"). Five copies of `echo.mp3` share a 9 s reverb: an octave down, as recorded, a fifth up, one octave up and two octaves up. Each swells and crosses from side to side at its own pace, 11 to 23 s. The take rings on D at its recorded speed. The first cut opens on a D held for 5 s that sinks a semitone as it fades: three saws and a square through a low-pass filter. The azure planet starts with a struck D. The last cut starts with a struck D two octaves lower that rings longer. Star Chart's tap hums and a synth line through every cut were tried and turned down.
 
