@@ -9,7 +9,7 @@ const HUB: Shot[] = [
   { id: 'loop', name: 'Along the loop', eye: [X + 0.3, 5.4, -22], look: [X, 3.2, -70], drift: [0, 0, -24], lens: 50, fit: 6 },
   { id: 'chute', name: 'Chutes', eye: [X + 8.5, 4.4, -38], look: [X + 2.4, 1.9, -47], drift: [0, 0, -5], lens: 44, fit: 5 },
   { id: 'docks', name: 'Inbound docks', eye: [FEED[0].x + 4.5, 4.4, -26], look: [-80, 1.5, -47], drift: [0, 0, -12], lens: 50, fit: 10 },
-  { id: 'turn', name: 'The near turn', eye: [LOOPS[1] + 3, 10, 33], look: [LOOPS[1], 3, 12], drift: [-6, 0, 0], lens: 50, fit: 18 },
+  { id: 'scan', name: 'Scan tunnel', eye: [supplyX(1) + 4.6, 5.5, FEED[1].turn - 0.5], look: [supplyX(1), 3.7, FEED[1].turn - 6.4], drift: [0, 0, -3], lens: 46, fit: 6 },
   { id: 'top', name: 'From above', eye: [2, 30, -16], look: [2, 0, -22], drift: [0, 0, -30], lens: 62, fit: 70 },
 ];
 // The hub and the hall never run on one page, so the hub takes the list.

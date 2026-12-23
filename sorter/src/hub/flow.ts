@@ -66,6 +66,8 @@ export const FEED = [
   { x: -69, y: 1.6, turn: 35 },
   { x: -72, y: 0.9, turn: 40 },
 ];
+// The scan tunnel stands this far down the supply belt.
+export const SCAN_BACK = 6;
 // The floor length of an incline.
 export const INCLINE = 14;
 // Dock doors along the left wall; door k feeds collector k mod 3.

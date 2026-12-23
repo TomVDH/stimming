@@ -1,17 +1,14 @@
-// The blockout: floor, loop tracks, induction belts, chutes and cages.
-import { Mesh, MeshStandardMaterial, PlaneGeometry, type Scene } from 'three';
+// The blockout: floor, loop tracks, chutes and cages.
+import { Mesh, PlaneGeometry, type Scene } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { mats } from '../hall/surfaces.ts';
 import { ribbon } from '../hall/structure.ts';
 import { cage } from '../hall/lanes.ts';
 import {
-  CHUTE, CHUTES, FEED, HALL, INDUCT, INDUCT_Z, LAP, LOOP, LOOPS, SLIDE, STRAIGHT, loopAt, spot, supplyX,
+  CHUTE, CHUTES, HALL, LAP, LOOP, LOOPS, SLIDE, STRAIGHT, loopAt, spot,
 } from './flow.ts';
 
-// A belt deck is this wide and this thick.
-const BELT = { w: 0.84, h: 0.1 };
-const rubber = new MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.82 });
 
 function buildFloor(scene: Scene) {
   const wide = HALL.x * 2, long = HALL.near - HALL.far;
@@ -37,21 +34,8 @@ function bedAt(l: number, t: number) {
 export function buildTrack(scene: Scene) {
   buildFloor(scene);
   const both = { cast: true };
-  const belts: Copy[] = [], rails: Copy[] = [], legs: Copy[] = [], chutes: Copy[] = [], cages: Copy[] = [];
-  const arches: Copy[] = [], lines: Copy[] = [];
+  const legs: Copy[] = [], chutes: Copy[] = [], cages: Copy[] = [], lines: Copy[] = [];
   const Y = LOOP.y;
-  // A flat belt between two floor points, at one height.
-  const belt = (x0: number, z0: number, x1: number, z1: number, y: number, stand = true) => {
-    const long = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0);
-    const at = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, ry };
-    belts.push({ ...at, y: y - BELT.h / 2, sx: BELT.w, sy: BELT.h, sz: long });
-    rails.push({ ...at, y: y - 0.16, sx: BELT.w + 0.14, sy: 0.22, sz: long });
-    if (!stand) return;
-    for (let d = 1; d < long; d += 6) {
-      const k = d / long;
-      legs.push({ x: x0 + (x1 - x0) * k, y: (y - 0.27) / 2, z: z0 + (z1 - z0) * k, sx: 0.14, sy: y - 0.27, sz: 0.14 });
-    }
-  };
 
   LOOPS.forEach((cx, l) => {
     // The track bed and its skirt.
@@ -72,17 +56,6 @@ export function buildTrack(scene: Scene) {
       cages.push({ x: c.x + c.out * (CHUTE.edge + CHUTE.run + 0.62), y: 0, z: c.z });
     }
 
-    // Induction: two angled belts off one supply belt.
-    const sx = supplyX(l), f = FEED[l];
-    const merges = INDUCT.d.map(d => LOOP.near - d);
-    for (const z of merges) belt(sx, z + INDUCT_Z, sx - INDUCT.off + 0.5, z + INDUCT_Z * 0.5 / INDUCT.off, Y);
-    belt(sx, merges[1] + INDUCT_Z, sx, f.turn + 0.4, Y);
-    // A scan arch stands over the supply belt.
-    const scanZ = f.turn - 6;
-    for (const e of [-1, 1]) arches.push({ x: sx + e * 0.8, y: Y / 2 + 0.9, z: scanZ, sx: 0.2, sy: Y + 1.8, sz: 2.2 });
-    arches.push({ x: sx, y: Y + 1.9, z: scanZ, sx: 1.8, sy: 0.3, sz: 2.2 });
-    // The transfer from the collector's incline.
-    belt(f.x - 0.4, f.turn, sx + 0.4, f.turn, Y);
   });
 
   // Floor paint: the tugger aisle and the van bays on the right.
@@ -90,11 +63,8 @@ export function buildTrack(scene: Scene) {
   for (const x of [43, 49, 58]) lines.push({ x, y: 0.012, z: mid, sx: 0.18, sy: 0.02, sz: long });
   for (let z = -300; z < 40; z += 7) lines.push({ x: 68, y: 0.012, z, sx: 20, sy: 0.02, sz: 0.16, ry: 0.5 });
 
-  copies(scene, BOX, rubber, belts, both);
-  copies(scene, BOX, mats.frame, rails);
   copies(scene, BOX, mats.dark, legs);
   copies(scene, BOX, mats.spur, chutes, both);
   copies(scene, mergeGeometries([cage(-1, true), cage(1, true)]), mats.steel, cages, both);
-  copies(scene, BOX, mats.dark, arches, both);
   copies(scene, BOX, mats.paintLine, lines);
 }

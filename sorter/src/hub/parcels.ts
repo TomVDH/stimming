@@ -1,17 +1,16 @@
 // Every box and carrier, placed by the vertex shader: the CPU sends one clock.
 // The paths repeat flow.ts; change both together.
-import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type Scene } from 'three';
+import { BufferAttribute, Color, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type BufferGeometry, type Scene } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taped } from '../hall/surfaces.ts';
 import { BOX } from '../hall/parts.ts';
 import {
   AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAND, LAP, LOOP, LOOPS,
-  PERIOD, PITCH, REST, SLIDE, SLIDE_SPEED, STRAIGHT, TURNS, doorZ, hash, parcel,
+  PERIOD, PITCH, REST, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TURNS, doorZ, hash, parcel,
 } from './flow.ts';
 
 // A box, before its own scale.
 const SIZE = { w: 0.52, h: 0.34 };
-// A carrier deck.
-const DECK = { w: 0.9, h: 0.07, d: 0.82 };
 
 export const clock = { uRun: { value: 0 } };
 export function setRun(run: number) { clock.uRun.value = ((run % PERIOD) + PERIOD) % PERIOD; }
@@ -41,7 +40,11 @@ const PARCEL_GLSL = /* glsl */`
 attribute vec4 aRide;
 attribute vec4 aFeed;
 attribute vec2 aOut;
+varying float vScan;
+// The scan plane of this box, while it rides the supply belt.
+float pScan;
 void parcelPath() {
+  pScan = 1e4;
   float Y = ${n(LOOP.y)}, yaw = 0.0;
   float cx = aRide.x, ride = aRide.z, merge = aRide.w;
   float dA = ${n(LOOP.near)} - merge, sx = cx + ${n(LOOP.r + INDUCT.off)};
@@ -59,7 +62,7 @@ void parcelPath() {
       float k = b / ${n(INDUCT_LEN)};
       pAt = vec3(sx - ${n(INDUCT.off)} * (1.0 - k), Y, merge + ${n(INDUCT_Z)} * k);
       yaw = ${n(INDUCT.lean)} * min(1.0, b);
-    } else if ((b -= ${n(INDUCT_LEN)}) < supply) pAt = vec3(sx, Y, merge + ${n(INDUCT_Z)} + b);
+    } else if ((b -= ${n(INDUCT_LEN)}) < supply) { pAt = vec3(sx, Y, merge + ${n(INDUCT_Z)} + b); pScan = aFeed.z - ${n(SCAN_BACK)}; }
     else if ((b -= supply) < transfer) pAt = vec3(sx - b, Y, aFeed.z);
     else if ((b -= transfer) < incline) { float k = b / incline; pAt = vec3(aFeed.x, Y - (Y - aFeed.y) * k, aFeed.z - ${n(INCLINE)} * k); }
     else if ((b -= incline) < collector) pAt = vec3(aFeed.x, aFeed.y, aFeed.z - ${n(INCLINE)} - b);
@@ -94,23 +97,53 @@ attribute vec2 aCar;
 void parcelPath() {
   float yaw;
   pAt = loopAt(aCar.x, aCar.y + uRun, yaw);
-  pAt.y -= ${n(DECK.h / 2)};
   pScale = vec3(1.0);
   pTurn = turnBy(yaw);
 }
 `;
 
 // Moves each copy along its path, in a standard material.
-function onPath(mat: MeshStandardMaterial, glsl: string, key: string) {
+// scan adds the tunnel's light and its red line to a box.
+function onPath(mat: MeshStandardMaterial, glsl: string, key: string, scan = false) {
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, clock);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${LOOP_GLSL}${glsl}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nparcelPath();\nobjectNormal.xz = pTurn * objectNormal.xz;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= pScale;\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed *= pScale;\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;${scan ? '\nvScan = transformed.z - pScan;' : ''}`);
+    if (!scan) return;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vScan;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+float scanLit = 1.0 - smoothstep(0.3, 1.1, abs(vScan));
+float scanLine = 1.0 - smoothstep(0.012, 0.03, abs(vScan));
+totalEmissiveRadiance += diffuseColor.rgb * scanLit * 0.7 + vec3(1.0, 0.07, 0.04) * scanLine * 1.6;`);
   };
   mat.customProgramCacheKey = () => key;
   return mat;
+}
+
+// One carrier: a chassis, a cross belt over two rollers, and two cheeks.
+// The belt top is at zero; the colours ride on the vertices.
+function carrierShape(): BufferGeometry {
+  const c = new Color();
+  const tint = (g: BufferGeometry, hex: number) => {
+    const n = g.getAttribute('position').count, a = new Float32Array(n * 3);
+    c.setHex(hex);
+    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+    g.setAttribute('color', new BufferAttribute(a, 3));
+    return g;
+  };
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, hex: number) => tint(BOX.clone().scale(w, h, d).translate(x, y, z), hex);
+  const roller = (x: number) => tint(new CylinderGeometry(0.045, 0.045, 0.74, 8).rotateX(Math.PI / 2).translate(x, -0.045, 0), 0x9aa2ad);
+  return mergeGeometries([
+    box(0.94, 0.07, 0.46, 0, -0.14, 0, 0x1d1f23),
+    box(0.8, 0.05, 0.74, 0, -0.025, 0, 0x3a3d43),
+    roller(-0.4), roller(0.4),
+    box(0.92, 0.09, 0.035, 0, -0.03, -0.39, 0xb4bac2), box(0.92, 0.09, 0.035, 0, -0.03, 0.39, 0xb4bac2),
+    // A yellow link joins a carrier to the next.
+    box(0.1, 0.04, 0.3, 0, -0.14, 0.5, 0xd8ae22),
+  ]);
 }
 
 export function buildParcels(scene: Scene) {
@@ -127,15 +160,15 @@ export function buildParcels(scene: Scene) {
   geo.setAttribute('aRide', new InstancedBufferAttribute(new Float32Array(ride), 4));
   geo.setAttribute('aFeed', new InstancedBufferAttribute(new Float32Array(feed), 4));
   geo.setAttribute('aOut', new InstancedBufferAttribute(new Float32Array(out), 2));
-  const boxes = new InstancedMesh(geo, onPath(new MeshStandardMaterial({ map: taped('#b98d5e'), roughness: 0.84 }), PARCEL_GLSL, 'hub-parcel'), out.length / 2);
+  const boxes = new InstancedMesh(geo, onPath(new MeshStandardMaterial({ map: taped('#b98d5e'), roughness: 0.84 }), PARCEL_GLSL, 'hub-parcel', true), out.length / 2);
   boxes.frustumCulled = false;
   boxes.receiveShadow = true;
 
   const car: number[] = [];
   for (const cx of LOOPS) for (let c = 0; c < CARRIERS; c++) car.push(cx, c * PITCH);
-  const deck = BOX.clone().scale(DECK.w, DECK.h, DECK.d);
+  const deck = carrierShape();
   deck.setAttribute('aCar', new InstancedBufferAttribute(new Float32Array(car), 2));
-  const carriers = new InstancedMesh(deck, onPath(new MeshStandardMaterial({ color: 0x25282e, roughness: 0.7, metalness: 0.2 }), CARRIER_GLSL, 'hub-carrier'), car.length / 2);
+  const carriers = new InstancedMesh(deck, onPath(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.25 }), CARRIER_GLSL, 'hub-carrier'), car.length / 2);
   carriers.frustumCulled = false;
   carriers.receiveShadow = true;
   scene.add(boxes, carriers);
