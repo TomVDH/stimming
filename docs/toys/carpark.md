@@ -26,7 +26,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 
 ## Rules
 
-- Big parts move slowly and heavily. Each move eases in and out, with a pause between moves.
+- Big parts move slowly and heavily. Each move eases in and out, with a pause between moves. A pallet that goes on in a straight line does not stop at each slot: it keeps one speed to the end (Tom, 2026-12-23: "smoothen it").
 - The planner stays pure in `src/tower.ts`, with its test.
 - Cars and springs come from `shared/cars.js` and `shared/carsprings.js`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
 - Every part of a car model is one instanced mesh. The paint is an instance attribute. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
@@ -113,10 +113,10 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/picture.ts` | 33 | The picture: scene, haze, tone map, Film |
 | `src/view.ts` | 62 | Camera, its turn, and canvas size |
 | `src/input.ts` | 93 | Tap, drag and keys |
-| `src/tower.ts` | 192 | Slot grid, planner, clock (pure) |
+| `src/tower.ts` | 242 | Slot grid, planner, clock (pure) |
 | `src/park.ts` | 29 | The live tower |
 | `src/lane.ts` | 29 | The two lanes and the turntable's place (pure) |
-| `src/run.ts` | 283 | One fetch |
+| `src/run.ts` | 285 | One fetch |
 | `src/scene/world.ts` | 30 | Scene, camera, key, fill and rim lights |
 | `src/scene/tone.ts` | 26 | The exposure, and the stage colour that the tone map keeps |
 | `src/scene/glow.ts` | 29 | The one light that carries the strips, the beacon and the headlights |
@@ -176,7 +176,7 @@ None.
 | Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the bodies do not lean; a drag turns with no ease and no throw; the beacon's beam and the haze stand still; Film does not draw |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
 | Lost GPU | The page loads again, because the baked surfaces and the haze noise are gone. A second loss within a minute shows the fail line |
-| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. On WebGPU, 2528 x 1568 px in a pane tab, the same fetch takes 9 ms a frame (median) and 18 ms at p90; the WebGL build before it took 17 and 33 ms. A plan takes 32 ms, 100 ms at most. A shuffle takes 66 s, 122 s at most |
+| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. On WebGPU, 2528 x 1568 px in a pane tab, the same fetch takes 9 ms a frame (median) and 18 ms at p90; the WebGL build before it took 17 and 33 ms. A plan takes 32 ms, 100 ms at most. A shuffle takes 40 s on average and 90 s at most, over 219 plans |
 
 ## State and storage
 
@@ -194,7 +194,7 @@ None.
 
 ## Tests and QA
 
-`tests/carpark-tower.test.mjs`: every pallet reaches the exit with legal moves, plans are fast, runs stay short, timed moves never share a slot, and the lanes run on without a jump.
+`tests/carpark-tower.test.mjs`: every pallet reaches the exit with legal moves, a straight way is one move at one speed, plans are fast, runs stay short, timed moves never share a slot, and the lanes run on without a jump.
 `tests/carsprings.test.mjs`: the springs settle, stay inside their stops, act the same at any frame rate, and a baked move plays the same lean as the live springs.
 
 ## Known issues

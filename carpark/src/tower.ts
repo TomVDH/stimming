@@ -7,10 +7,10 @@ export const GAP = -1;
 
 export interface Grid { B: number; F: number; R: number; slot: Int16Array }
 
-// One move: pallet p goes from slot a to the next slot b.
+// One move: pallet p goes from slot a in a straight line to slot b.
 export interface Move { p: number; a: number; b: number }
-// A move on the clock, in seconds from the start of the run.
-export interface Timed extends Move { t0: number; t1: number; lift: boolean }
+// A move on the clock, in seconds from the start of the run. n: the slots it goes. one: the time of one slot.
+export interface Timed extends Move { t0: number; t1: number; lift: boolean; n: number; one: number }
 
 // The run times. The Dev sheet edits these.
 export const TIME = { slide: 2.6, lift: 2.2, cross: 2.4, pause: 0.3 };
@@ -92,8 +92,9 @@ const TRIES = [[4, 6000], [3, 1200], [2, 1200]];
 export function plan(g: Grid, p: number, goal = 0): Move[] {
   let short: Move[] | null = null, end = Infinity;
   for (const [pull, cap] of TRIES) {
-    const moves = search(g, p, goal, pull, cap);
-    if (!moves) continue;
+    const steps = search(g, p, goal, pull, cap);
+    if (!steps) continue;
+    const moves = join(g, steps);
     const t = schedule(g, moves).reduce((e, m) => Math.max(e, m.t1), 0);
     if (t < end) { end = t; short = moves; }
   }
@@ -136,7 +137,9 @@ function search(g: Grid, p: number, goal: number, pull: number, cap: number): Mo
           way.reverse();
           // The gap at v ends up where the pallet was.
           const gaps = at.gaps.filter(w => w !== v).concat(at.t).sort((a, b) => a - b);
-          const cost = at.cost + far[v] + time(at.t, q), key = `${q}:${gaps}`;
+          // A gap from behind the pallet makes it stop on a straight way.
+          const stop = at.back && q - at.t === at.t - at.back.t && way.includes(at.back.t) ? STOP : 0;
+          const cost = at.cost + far[v] + time(at.t, q) + stop, key = `${q}:${gaps}`;
           if (cost >= (best.get(key) ?? Infinity)) continue;
           best.set(key, cost);
           open.push(cost + pull * guess(q), states.push({ t: q, gaps, cost, back: at, way }) - 1);
@@ -154,6 +157,8 @@ function search(g: Grid, p: number, goal: number, pull: number, cap: number): Mo
   return null;
 }
 const NEAR = 3;
+// The cost of such a stop, in seconds.
+const STOP = 4;
 
 // Walks the steps back to the start and lists every single move.
 function unwind(g: Grid, end: Step): Move[] {
@@ -168,25 +173,70 @@ function unwind(g: Grid, end: Step): Move[] {
   return moves;
 }
 
+/** The slots of a move, from its start to its end. */
+export function line(g: Grid, m: Move): number[] {
+  const d = Math.abs(m.b - m.a), L = g.B * g.F, one = d % L === 0 ? L : d % g.B === 0 ? g.B : 1;
+  return Array.from({ length: d / one + 1 }, (_, i) => m.a + i * one * Math.sign(m.b - m.a));
+}
+
+// Joins the moves of one pallet along one line, so it does not stop at each slot.
+// The moves between them go before or after, when no slot forbids it.
+function join(g: Grid, moves: Move[]): Move[] {
+  let list = moves;
+  const way = (m: Move) => { const s = line(g, m); return s[1] - s[0]; };
+  for (let i = 0; i < list.length; i++) for (;;) {
+    const m = list[i], j = list.findIndex((o, n) => n > i && o.p === m.p);
+    if (j < 0 || way(m) !== way(list[j])) break;
+    // A late move needs a slot that this pallet leaves.
+    const used = new Set(line(g, m)), early: Move[] = [], late: Move[] = [], held = new Set<number>();
+    for (const o of list.slice(i + 1, j)) {
+      const s = line(g, o);
+      if (!s.some(v => used.has(v))) { early.push(o); continue; }
+      late.push(o);
+      for (const v of s) { used.add(v); held.add(v); }
+    }
+    if (line(g, list[j]).some(v => held.has(v))) break;
+    list = [...list.slice(0, i), ...early, { p: m.p, a: m.a, b: list[j].b }, ...late, ...list.slice(j + 1)];
+    i += early.length;
+  }
+  return list;
+}
+
 /** Applies moves to a grid in place. Throws on a move into a full slot. */
 export function apply(g: Grid, moves: Move[]) {
   for (const m of moves) {
-    if (g.slot[m.a] !== m.p || g.slot[m.b] !== GAP) throw new Error(`apply: bad move ${m.p} ${m.a}>${m.b}`);
+    if (g.slot[m.a] !== m.p || line(g, m).some((s, i) => i > 0 && g.slot[s] !== GAP)) throw new Error(`apply: bad move ${m.p} ${m.a}>${m.b}`);
     g.slot[m.b] = m.p; g.slot[m.a] = GAP;
   }
 }
 
+// A move over n slots starts and stops as a move over one slot does.
+// Between them it keeps the top speed of that move: 1.5 slots in its time.
+const longer = (n: number, one: number) => one + (n - 1) * one / 1.5;
+
+/** How many slots a move has gone, t seconds after its start. */
+export function gone(m: Timed, t: number): number {
+  const ease = (u: number) => u * u * (3 - 2 * u), all = longer(m.n, m.one), half = m.one / 2;
+  if (t <= 0) return 0;
+  if (t >= all) return m.n;
+  if (t < half) return ease(t / m.one);
+  return t > all - half ? m.n - ease((all - t) / m.one) : 0.5 + (t - half) * 1.5 / m.one;
+}
+
 /**
- * Puts moves on the clock. A move starts when both its slots are free.
+ * Puts moves on the clock. A move enters a slot when that slot is free.
  * Moves on separate slots run at the same time, as separate drives do.
  */
 export function schedule(g: Grid, moves: Move[]): Timed[] {
   const free = new Float64Array(g.slot.length);
   return moves.map(m => {
-    const way = Math.abs(m.a - m.b), lift = way === g.B;
-    const t0 = Math.max(free[m.a], free[m.b]);
-    const t1 = t0 + (lift ? TIME.lift : way === 1 ? TIME.slide : TIME.cross);
-    free[m.a] = free[m.b] = t1 + TIME.pause;
-    return { ...m, t0, t1, lift };
+    const s = line(g, m), n = s.length - 1, way = Math.abs(s[1] - s[0]), lift = way === g.B;
+    const one = lift ? TIME.lift : way === 1 ? TIME.slide : TIME.cross;
+    // The time from the start until the pallet stands on slot i of its line.
+    const on = (i: number) => (i === 0 ? 0 : i === n ? longer(n, one) : one / 2 + (i - 0.5) * one / 1.5);
+    let t0 = 0;
+    s.forEach((v, i) => { t0 = Math.max(t0, free[v] - on(Math.max(0, i - 1))); });
+    s.forEach((v, i) => { free[v] = t0 + on(Math.min(n, i + 1)) + TIME.pause; });
+    return { ...m, t0, t1: t0 + on(n), lift, n, one };
   });
 }

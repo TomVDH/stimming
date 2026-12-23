@@ -1,7 +1,7 @@
 // Robot car park: the slot grid, the planner and the clock.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apply, GAP, makeGrid, plan, schedule, where } from '../carpark/src/tower.ts';
+import { apply, GAP, gone, line, makeGrid, plan, schedule, TIME, where } from '../carpark/src/tower.ts';
 import { FAR, HALF, IN, lane, OUT, WAIT } from '../carpark/src/lane.ts';
 
 const B = 10, F = 8, R = 4, L = B * F, PALLETS = R * (B * F - (F - 1));
@@ -24,7 +24,12 @@ test('every pallet reaches the exit, and every move is legal', () => {
       const t = performance.now();
       const moves = plan(g, p, 0);
       assert.ok(performance.now() - t < 1500, `plan for ${p} is too slow`);
-      for (const m of moves) assert.ok([1, B, L].includes(Math.abs(m.a - m.b)), 'a pallet moves one slot at a time');
+      for (const m of moves) {
+        const s = line(g, m), at = i => [i % B, ((i / B) | 0) % F, (i / L) | 0];
+        assert.equal(s.at(-1), m.b);
+        // One axis changes, one slot at a time.
+        for (let i = 1; i < s.length; i++) assert.equal(at(s[i]).reduce((d, v, n) => d + Math.abs(v - at(s[i - 1])[n]), 0), 1);
+      }
       apply(g, moves);
       assert.equal(where(g, p), 0);
     }
@@ -42,11 +47,40 @@ test('the far top corner of the back row comes down in a fair time', () => {
 test('moves on the clock never share a slot at one time', () => {
   const g = makeGrid(B, F, R, 3);
   const timed = schedule(g, plan(g, g.slot[L * R - 1], 0));
-  for (let i = 0; i < timed.length; i++) for (let j = i + 1; j < timed.length; j++) {
-    const a = timed[i], b = timed[j];
-    const share = [a.a, a.b].some(s => s === b.a || s === b.b);
-    if (share) assert.ok(b.t0 >= a.t1, `moves ${i} and ${j} overlap`);
+  const end = Math.max(...timed.map(m => m.t1)), slot = g.slot.slice();
+  for (let t = 0; t <= end; t += 0.05) {
+    // Each pallet holds the one or two slots that it stands over.
+    const over = new Map();
+    slot.forEach((p, i) => { if (p !== GAP) over.set(p, [i]); });
+    for (const m of timed) if (t >= m.t0) {
+      const s = line(g, m), u = gone(m, t - m.t0);
+      over.set(m.p, [...new Set([s[Math.floor(u + 1e-9)], s[Math.ceil(u - 1e-9)]])]);
+    }
+    const all = [...over.values()].flat();
+    assert.equal(new Set(all).size, all.length, `two pallets share a slot at ${t.toFixed(2)} s`);
   }
+});
+
+test('a long straight move runs through its slots at one speed', () => {
+  const g = makeGrid(B, F, R, 3), m = { ...schedule(g, [{ p: 0, a: 5 * B, b: B }])[0] };
+  assert.equal(m.n, 4);
+  assert.ok(m.t1 < 4 * TIME.lift);
+  const v = t => (gone(m, t + 0.01) - gone(m, t)) / 0.01;
+  for (let t = TIME.lift / 2; t < m.t1 - TIME.lift / 2 - 0.01; t += 0.05) assert.ok(Math.abs(v(t) - 1.5 / TIME.lift) < 1e-6);
+  // No jump in speed, and never faster than one short lift.
+  for (let t = 0; t < m.t1; t += 0.01) assert.ok(Math.abs(v(t + 0.01) - v(t)) < 0.03 && v(t) <= 1.5 / TIME.lift + 1e-6);
+});
+
+test('a straight way of the chosen pallet is one move', () => {
+  let stops = 0;
+  const g = makeGrid(B, F, R, 1);
+  for (let p = 1; p < PALLETS; p += 9) {
+    const own = plan(g, p, 0).filter(m => m.p === p).map(m => line(g, m));
+    own.forEach((s, i) => {
+      if (i && s[1] - s[0] === own[i - 1][1] - own[i - 1][0]) stops++;
+    });
+  }
+  assert.equal(stops, 0);
 });
 
 test('the lanes run on without a jump, and stand clear of each other', () => {

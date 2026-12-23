@@ -1,7 +1,7 @@
 // One fetch: the tower shifts, the door opens, the car drives out over the turntable.
 // The next car drives in, turns round, backs into the bay, and the door shuts.
 import { reduced } from '../../shared/stim.js';
-import { apply, plan, schedule, TIME } from './tower.ts';
+import { apply, gone, plan, schedule, TIME } from './tower.ts';
 import type { Timed } from './tower.ts';
 import { ANGLE, FAR, IN, lane, OUT, REACH, TABLE, WAIT } from './lane.ts';
 import type { Spot } from './lane.ts';
@@ -45,6 +45,9 @@ export const run = {
 const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // Reduced motion shows each move at its end, with no travel.
 const k = (u: number) => (reduced() ? (u >= 1 ? 1 : 0) : ease(u));
+
+// How many slots a move has gone at time t of the shift.
+const went = (m: Timed, t = run.t) => (reduced() ? (t >= m.t1 ? m.n : 0) : gone(m, t - m.t0));
 
 // The arms move in the pause between two moves.
 const ARM = () => Math.min(0.3, TIME.pause);
@@ -112,12 +115,12 @@ const backSpot = (t: number): Spot => ({ x: TABLE.x + REACH * k(t / DRIVE.back),
 const drives = (c: number, key: string, time: number, spot: (t: number) => Spot) => {
   run.leans.push({ c, age: 0, key, time, street: true, pose: t => ({ ...spot(t), y: 0 }) });
 };
-// A pallet move carries its car one slot along, up or across.
+// A pallet move carries its car along, up or across.
 function carries(m: Timed, age: number) {
-  const c = park.carOn[m.p], step = m.b - m.a, way = Math.sign(step), time = m.t1 - m.t0;
+  const c = park.carOn[m.p], way = Math.sign(m.b - m.a), time = m.t1 - m.t0;
   if (c < 0) return;
-  const [x, y, z] = m.lift ? [0, way * BAY.H, 0] : Math.abs(step) === 1 ? [way * BAY.L, 0, 0] : [0, 0, -way * BAY.D];
-  run.leans.push({ c, age, key: `${x},${y},${z}`, time, street: false, pose: t => { const u = k(t / time); return { x: x * u, y: y * u, z: z * u, h: Math.PI }; } });
+  const [x, y, z] = m.lift ? [0, way * BAY.H, 0] : Math.abs(m.b - m.a) === m.n ? [way * BAY.L, 0, 0] : [0, 0, -way * BAY.D];
+  run.leans.push({ c, age, key: `${x},${y},${z},${m.n}`, time, street: false, pose: t => { const u = went(m, m.t0 + t); return { x: x * u, y: y * u, z: z * u, h: Math.PI }; } });
 }
 
 // Moves the two street cars on. Returns true while one drives.
@@ -252,7 +255,7 @@ export function reach(out: Float32Array) {
 export function climb(out: Float32Array) {
   out.fill(0);
   if (run.phase !== 'shift') return;
-  for (const m of run.moves) if (m.lift && run.t >= m.t0) out[((m.a / (B * F)) | 0) * B + m.a % B] += Math.sign(m.b - m.a) * k((run.t - m.t0) / (m.t1 - m.t0));
+  for (const m of run.moves) if (m.lift && run.t >= m.t0) out[((m.a / (B * F)) | 0) * B + m.a % B] += Math.sign(m.b - m.a) * went(m);
 }
 
 // Pallet p stands the share u of the way from slot a to slot b.
@@ -277,7 +280,6 @@ export function layout(out: Float32Array) {
   if (run.phase !== 'shift') return;
   for (const m of run.moves) {
     if (run.t < m.t0) continue;
-    const u = k((run.t - m.t0) / (m.t1 - m.t0));
-    put(out, m.p, m.a, m.b, u);
+    put(out, m.p, m.a, m.b, went(m) / m.n);
   }
 }
