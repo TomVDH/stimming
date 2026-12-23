@@ -97,14 +97,17 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [x] The lines, the years and the new lengths are in the toy. The far planet opens it, farther off, without the ship.
 - [ ] Tom judges the text and the years live.
 - [x] The first planet much farther away, "we can almost not quite distinguish its rings" (2026-12-23).
-- [x] The dot beside the 2031 star, bigger and brighter: "the white dot is msising". Then: "i love toe 2031 photo -- absolutely phantastic". Keep it.
+- [x] The dot beside the 2031 star, bigger: "the white dot is msising". Then "way too bright", so it is dim now. The photo itself: "absolutely phantastic". Keep it.
+- [x] The star crest: tighter, from farther away, at the planet's side.
+- [x] A slight hand-held shake on the first shot, the crest and the storm.
+- [ ] Tom judges the crest and the shake live.
 - [x] Every shot on film stock with grain that shows at 30 fps.
 - [x] The star's pulse steps with the grain in the old photographs: "too smooth".
 - [x] The opening synth: "slower -- lower -- bellower". The ping on 2063 is out.
 - [ ] Tom judges the new opening sound by ear.
 - [x] Then the slide show again: one spot, almost one zoom, the storm goes with time, framed on from the telescope pictures.
 - [ ] Tom judges the new slide show live.
-- [ ] The ship on the first shot.
+- [ ] The ship on the first shot. Tom, 2026-12-23: "a long lens on the tiny planet -- with our ship crossing in frotn of it -- with a slight RDM zoomout on the ship". Read as: Ronald D. Moore, the quick documentary zoom of Battlestar Galactica. To confirm.
 
 ### Text model, second version, 2026-12-23
 

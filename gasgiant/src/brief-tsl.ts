@@ -61,7 +61,7 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     const face = graded.mul(U.exp).mul(smoothstep(-2600, -300, h).oneMinus()).mul(0.6);
     const star = heat.mul(disc).mul(1.5).add(vec3(1, 0.46, 0.16).mul(crown).mul(1.25)).add(dusty.mul(0.8));
     // From far off the planet is one bright point, and the sky's stars show past the corona.
-    const w = length(p.sub(U.world.xy).mul(vec2(U.asp, 1))), point = smoothstep(0.0085, 0.006, w).mul(4).add(exp(w.div(-0.012)).mul(0.9));
+    const w = length(p.sub(U.world.xy).mul(vec2(U.asp, 1))), point = smoothstep(0.0062, 0.004, w).mul(0.75).add(exp(w.div(-0.008)).mul(0.22));
     const afar = vec3(0.8, 0.9, 1).mul(point).add(graded.mul(U.exp).mul(smoothstep(8, 10, r))).mul(U.world.z);
     return star.mul(open).mul(air).add(rim).add(face).add(afar);
   });

@@ -52,6 +52,8 @@ interface Cut {
   slides?: [number, number][];
   // The year in the picture's corner, and the last slide's.
   year?: number; until?: number;
+  // A hand holds the camera: how far the frame moves, against the first shot.
+  shake?: number;
   // The size of the storms in the cloud bands. Without it, none show.
   storms?: number;
   // The planet's place beside its star, in half frames at zoom 1.
@@ -60,7 +62,7 @@ interface Cut {
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
   // The planet, very far off and going away.
-  { id: 'far', on: 'planet', secs: 10, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
+  { id: 'far', on: 'planet', secs: 10, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
     from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.052 }, to: { zoom: 0.036 } },
   // The star on old photographs. The planet pulls it to one side and back.
   { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
@@ -81,11 +83,11 @@ export const CUTS: Cut[] = [
   { id: 'voyage', on: 'storm', secs: 14, year: 2063, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
       [2900, 0], [2860, 0], [2820, 0], [2780, 0.15], [2740, 0.35], [2700, 0.55], [2660, 0.75], [2620, 0.95], [2580, 1.25], [2540, 1.55], [2500, 1.8], [2460, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
-  // The sun stands in the planet's place, and the rim takes it.
-  { id: 'rim', on: 'sun', secs: 6, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36,
-    from: { behind: 167.9, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.15 } },
+  // The sun stands in the planet's place, and the planet's side takes it.
+  { id: 'rim', on: 'sun', secs: 6, tan: 0.03, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36, shake: 0.5,
+    from: { behind: 173.66, turn: 140, range: 10, x: -0.3, y: 0.12, lit: 172, zoom: 1 }, to: { behind: 174.95 } },
   // The great storm turns.
-  { id: 'storm', on: 'storm', secs: 10, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3],
+  { id: 'storm', on: 'storm', secs: 10, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5,
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
 const yearOf = (c: Cut, n = 0) => c.year && Math.round(c.year + ((c.until ?? c.year) - c.year) * n / Math.max(1, (c.slides?.length ?? 1) - 1));
@@ -154,9 +156,15 @@ function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number, af
 // The rim covers the sun. The flare moves to the middle of the part that shows.
 function sunSeen(s: Eye, tan: number, asp: number): BriefLook['sun'] {
   const gap = (180 - s.behind) * RAD - Math.asin(1 / s.range);
-  const share = Math.min(1, Math.max(0, 0.5 + gap / (2 * SUN * TALL))), up = SUN * TALL * (1 - share) / (tan * Math.max(1, 1 / asp) / s.zoom);
+  // The star is oblate, so its half width depends on the rim's side.
+  const wide = SUN * Math.hypot(Math.cos(s.lit * RAD), TALL * Math.sin(s.lit * RAD));
+  const share = Math.min(1, Math.max(0, 0.5 + gap / (2 * wide))), up = wide * (1 - share) / (tan * Math.max(1, 1 / asp) / s.zoom);
   return [s.x + up * Math.cos(s.lit * RAD) / asp, s.y + up * Math.sin(s.lit * RAD), share];
 }
+
+// A held camera: a slow sway and a small tremor, in half frames, and a roll in degrees.
+const wave = (t: number, hz: number, seed: number) => Math.sin(6.283 * hz * t + seed);
+const sway = (t: number, seed: number) => 0.009 * wave(t, 0.23, seed) + 0.005 * wave(t, 0.61, 2.3 * seed) + 0.0016 * wave(t, 2.9, 3.7 * seed) + 0.0009 * wave(t, 5.3, 5.1 * seed);
 
 // The signal: the star brightens and fades once in each photograph, over about 3 s.
 const signal = (at: number, secs: number) => Math.exp(-(((at - 0.55 * secs) / 0.75) ** 2));
@@ -179,6 +187,12 @@ export function makeBrief(still: () => boolean) {
       eye.y += AIM * Math.sin(n * 4.1);
       eye.lit += Math.sin(n * 1.7);
     }
+    if (c.shake && !hold) {
+      const k = c.shake * brief.shake;
+      eye.x += k * sway(at, 1.3);
+      eye.y += k * sway(at, 4.1);
+      eye.lit += k * (0.35 * wave(at, 0.19, 2) + 0.12 * wave(at, 0.73, 5));
+    }
     const words = said(i, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
     const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
@@ -192,6 +206,8 @@ export function makeBrief(still: () => boolean) {
     hold: null as [number, number] | null,
     // The dip's length: 1 is Star Chart's.
     fade: 1,
+    // The camera shake's strength.
+    shake: 1,
     /** True under the title: the first shot stands still. */
     wait: true,
     playing: () => (shown && !done) || level() < 1,
