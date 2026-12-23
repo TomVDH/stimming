@@ -218,3 +218,11 @@ The limit is 1:20 until he says yes to a longer one. Years in brackets are new.
 The odd pull: the star circles a point outside itself, so the thing that pulls it is as heavy as a star. The pictures show only a planet.
 
 The observatory film (Tom, 2026-12-23: "We can b/w and filter this video (and compress it) to intersticch, probs around the reports and earth science parts"): his file `29342-375445325_medium.mp4`, 8.4 s, a white dome over clouds, from day to night. In grey at 960 by 540 and 12 frames a second it is 0.57 MB. The dome is a modern one, so it stands late in the 1980s, not in 1957. The grain and the shake come from the shared Probe camera, not from the file. The credit needs the page and the author.
+
+## Nine plainer lines (2026-12-23)
+
+From the main session, which reports Tom's answer "Send the lines for now". They replace lines in the present cuts only.
+
+- [x] 1979: "Whatever pulls at it is too small." The two figures: "We checked the clocks." 2031: "It was not the star." 2039: "One place on it stays warm." 2048: "The last picture was always the same." 2063: "An azure eye. Under it, violet." The slides: "We stopped sending machines." The rim: "The eye was open when we arrived." The storm: "We will answer.", and no second string.
+- [ ] Tom judges the nine lines live. "Years and years, probes and probes, aeons" and "we will scrye for the truth" were his own words, and they are out.
+- [ ] Tom settles the clash with the slower briefing's draft: in the draft the thing that pulls the star is as heavy as a star; in the 1979 line it is too small. The draft also tells the planet in 2239, and the 2031 line now says only "It was not the star."
