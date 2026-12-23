@@ -60,10 +60,7 @@ export const GANTRY = { y: 12, off: 3.6, half: LOOP.r + 0.95, first: -21.2, step
 const air: Line[] = LOOPS.flatMap(cx => [-1, 1].map((e): Line => (
   { share: 4, scale: 1.8, gap: 1.6, zone: -1, run: { at: [cx + e * GANTRY.off, GANTRY.y + 0.4, e > 0 ? GANTRY.near : GANTRY.near - PERIOD / 4], dir: [0, 0, -e] } })));
 
-// The works' own belt takes parts from machine to machine, beside the tugger aisle.
-const link: Line[] = [{ share: 4, scale: 1.3, gap: 1.25, zone: -1, run: { at: [-39.05, 0.95, 4], dir: [0, 0, -1] } }];
-
-export const GROUPS = { girders, decks, coils, bridges, cores, air, link };
+export const GROUPS = { girders, decks, coils, bridges, cores, air };
 export const ALL: Line[] = Object.values(GROUPS).flat();
 
 // Where a box is, t metres after the start of its belt.

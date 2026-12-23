@@ -4,7 +4,6 @@ import { Color, DirectionalLight, FogExp2, HemisphereLight, Scene } from 'three'
 import { lightHall } from '../hall/env.ts';
 import { buildMegaLines } from './megalines.ts';
 import { buildShell } from './shell.ts';
-import { buildWorks } from './works.ts';
 import { buildTrack } from './track.ts';
 import { buildDocks, isDoorBay } from './docks.ts';
 import { buildInduction } from './induct.ts';
@@ -41,7 +40,6 @@ buildParcels(scene);
 buildTowers(scene);
 buildTierBoxes(scene);
 buildMegaLines(scene);
-buildWorks(scene);
 buildCages(scene);
 buildDrops(scene);
 buildVans(scene);

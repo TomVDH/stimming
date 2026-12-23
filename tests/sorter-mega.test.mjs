@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PERIOD, spot } from '../sorter/src/hub/flow.ts';
 import { KINDS, ZONES, deckRoute, giantRoute, read } from '../sorter/src/hub/goods.ts';
-import { STANDS, STRIP, FOOT, FIELD, KIND_IDS, SMALL_IDS, TAKEN, UNIT, UNITS } from '../sorter/src/hub/plan.ts';
 import { ALL, BRIDGES, COIL, CORE, DECK, DECKS, GROUPS, MEGA, PYLON, giants, lengthOf, lineAt } from '../sorter/src/hub/mega.ts';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -33,7 +32,7 @@ test('no two giant boxes on a belt touch', () => {
 test('the giant belts stay inside the building', () => {
   for (const n of ALL) for (let i = 0; i <= 40; i++) {
     const p = lineAt(n, lengthOf(n) * i / 40.001, spot());
-    assert.ok(Math.abs(p.x) < MEGA.x && p.y > 0.9 && p.y < MEGA.roof && p.z <= MEGA.near + 1e-6 && p.z >= MEGA.far - 1e-6);
+    assert.ok(Math.abs(p.x) < MEGA.x && p.y > 7 && p.y < MEGA.roof && p.z <= MEGA.near + 1e-6 && p.z >= MEGA.far - 1e-6);
   }
 });
 
@@ -61,38 +60,4 @@ test('a sorted deck holds one zone only', () => {
   for (const g of list.slice(0, 400)) assert.equal(read(giantRoute(g.zone, g.line).code)[0], ZONES[g.zone].letter);
   assert.equal(read(deckRoute(-1, 0).code).slice(0, 3), 'L01');
   assert.equal(read(deckRoute(1, 11).code).slice(0, 3), 'R12');
-});
-
-// Half the room of a machine along x and z, as it stands.
-const reach = s => {
-  const side = Math.abs(Math.sin(s.ry)) > 0.5;
-  return [(side ? FOOT.z : FOOT.x) / 2 * s.scale, (side ? FOOT.x : FOOT.z) / 2 * s.scale];
-};
-
-test('every kind of machine stands in the hall, and most of them many times', () => {
-  for (const id of KIND_IDS) assert.ok(STANDS.filter(s => s.kind === id).length > 100, id);
-  for (const id of SMALL_IDS) assert.ok(UNITS.filter(u => u.kind === id).length > 50, id);
-});
-
-test('the works leave no bay of the strip empty', () => {
-  const strip = STANDS.filter(s => s.x === STRIP.x).map(s => s.z).sort((a, b) => b - a);
-  for (let i = 1; i < strip.length; i++) assert.ok(strip[i - 1] - strip[i] <= 16.5);
-  assert.ok(strip.at(-1) < -330);
-});
-
-test('no two machines stand in one place', () => {
-  const floor = STANDS.filter(s => s.y === 0);
-  floor.forEach((a, i) => floor.slice(i + 1).forEach(b => {
-    const [ax, az] = reach(a), [bx, bz] = reach(b);
-    const apart = Math.abs(a.x - b.x) - ax - bx > -0.6 || Math.abs(a.z - b.z) - az - bz > -0.6;
-    assert.ok(apart, `${a.kind} at ${a.x.toFixed(1)}, ${a.z.toFixed(1)} meets ${b.kind} at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`);
-  }));
-  for (const s of floor) if (s.z < FIELD.from) for (const z of CORE.z) assert.ok(Math.hypot(s.x - CORE.x, s.z - z) > 26);
-});
-
-test('a small unit keeps off the aisles, the cages, the belts and the next unit', () => {
-  UNITS.forEach((u, i) => {
-    for (const [x0, x1, z0, z1] of TAKEN) assert.ok(u.x + UNIT.half <= x0 + 1e-6 || u.x - UNIT.half >= x1 - 1e-6 || u.z + UNIT.half <= z0 + 1e-6 || u.z - UNIT.half >= z1 - 1e-6);
-    for (const v of UNITS.slice(i + 1)) assert.ok(Math.max(Math.abs(u.x - v.x), Math.abs(u.z - v.z)) > UNIT.step - 1e-6);
-  });
 });

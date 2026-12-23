@@ -15,15 +15,15 @@ export function setCopy(mesh: InstancedMesh, i: number, k: Copy) {
   m.compose(p.set(k.x, k.y, k.z), q, s.set(k.sx ?? 1, k.sy ?? 1, k.sz ?? 1));
   mesh.setMatrixAt(i, m);
 }
-// The depth of one block along the hall, in metres.
+// The depth of one block along the hall.
 const BLOCK = 90;
 
 export interface Shadow { cast?: boolean, receive?: boolean }
 
-export function copies(into: Object3D, geo: BufferGeometry, mat: Material, list: Copy[], shadow: Shadow = {}, block = BLOCK) {
+export function copies(into: Object3D, geo: BufferGeometry, mat: Material, list: Copy[], shadow: Shadow = {}) {
   const blocks = new Map<string, Copy[]>();
   for (const k of list) {
-    const key = `${Math.floor(k.z / block)},${Math.sign(Math.round(k.x))}`;
+    const key = `${Math.floor(k.z / BLOCK)},${Math.sign(Math.round(k.x))}`;
     const at = blocks.get(key);
     if (at) at.push(k); else blocks.set(key, [k]);
   }
