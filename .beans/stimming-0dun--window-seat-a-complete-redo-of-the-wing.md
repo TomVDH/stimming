@@ -1,11 +1,11 @@
 ---
 # stimming-0dun
 title: 'Window seat: a complete redo of the wing'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T07:25:08Z
-updated_at: 2026-12-23T10:14:19Z
+updated_at: 2026-12-23T10:23:40Z
 parent: stimming-ontp
 ---
 
@@ -29,7 +29,7 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 - [x] 2. Skin (built 2026-12-23; Tom's look is open): a bare grey middle, paler slats and spoilers, rivet lines, panels, walkway lines, small stencils, stains
 - [x] 3. Light (built 2026-12-23; Tom's look is open): sun, sky and cloud light that show the curve; clean edges
 - [x] 4. Moving parts (built 2026-12-23; Tom's look is open): the same answers to the bank, on the new shape
-- [ ] Docs, phone sizes and speed
+- [x] Docs, phone sizes and speed (speed: judged live by Tom only, no number)
 
 ## Open
 
@@ -75,4 +75,11 @@ Tom, 2026-12-23: "Can we like completely redo the wing by the way"
 - Seen in a hard roll at Morning (also leaning in), Noon, Golden hour from the right aft seat and a Dusk storm, and at both phone sizes, with no console errors.
 - Speed is not measured.
 
-- [ ] Tom's look at the moving parts
+- [x] Tom's look at the moving parts (2026-12-23: "Looks right")
+
+## Summary of Changes
+
+- The wing is new: shape in window/src/wingplan.ts, skin in window/src/wingskin.ts, meshes, light and movement in window/src/wing3.ts.
+- Four steps, each with Tom's yes: shape, skin, light with clean edges, moving parts.
+- docs/toys/window.md describes each part. tests/window-wing.test.mjs checks the shape.
+- The frame rate has no measured number: the pane was hidden in every session. Tom was asked about the look and the smoothness of the roll, and said "Looks right".
