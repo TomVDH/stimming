@@ -3,7 +3,7 @@
 import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import type { BriefPhoto } from './brief.js';
-import { HOME, TALL, makeNotes } from './notes.js';
+import { HOME, SPAN, TALL, makeNotes } from './notes.js';
 import { makePages } from './pages.js';
 import { makeLetters, type makeWords } from './words.js';
 
@@ -13,11 +13,11 @@ const CELLS = 18, FILL = 0.45;
 const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
 
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
-  const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, step } = T;
+  const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, max, step } = T;
   const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()), plate: uniform(0) };
   const notes = makeNotes(G), pages = makePages(T, G, renderer);
-  // The marks on the picture. The canvas is square, one frame height a side.
-  const marks = (q: any) => texture(notes.map, q.add(0.5)).r.mul(step(abs(q.x), 0.5));
+  // The marks on the picture: plain ink, red pen, the film's black edge.
+  const marks = (q: any) => texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).rgb.mul(step(abs(q.x), SPAN / 2));
   const letters = makeLetters(T, G, words, vec2(uv().x, uv().y.oneMinus()));
   // A star's core and its faint skirt.
   const spot = (d: any, r: any) => {
@@ -35,24 +35,26 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     }
     light.mulAssign(U.light);
     light.addAssign(spot(own, U.wide.mul(U.glow.mul(0.3).add(1)).mul(3.4 / TALL)).mul(U.light).mul(U.glow.add(1)).mul(3));
-    // The letters expose the plate as starlight does.
     const { fresh, sharp, halo, year } = letters.cover();
-    light.addAssign(sharp.mul(1.6).add(halo.mul(fresh).mul(0.4)).add(year.r.mul(1.4)).mul(step(U.kind, 1.5)));
+    // The briefing's letters are the brightest thing on the plate.
+    const said = exp(sharp.mul(2.4).add(halo.mul(fresh).mul(0.6)).add(year.r.mul(1.7)).negate()).oneMinus().mul(0.88).toVar();
     // Each exposure is a new plate, with its own fog.
     const fog = vn(vec3(q.mul(4).add(9), U.plate.mul(3.1).add(2.5))), fine = vn(vec3(q.mul(14).add(9), U.plate.mul(3.1).add(7.5)));
     const mark = marks(q).toVar();
-    // The negative: starlight blackens a pale plate.
+    // The negative: starlight blackens a plate on a dim light table.
     const base = fog.mul(0.07).add(fine.mul(0.03)).add(0.5).sub(length(q.mul(vec2(1 / 1.6, 0.8))).mul(1.5).pow(3).mul(0.13));
-    const negative = base.mul(exp(light.mul(-1.7))).mul(mark.mul(-0.86).add(1));
+    const negative = base.mul(0.4).mul(exp(light.mul(-1.7))).mul(mark.r.mul(-0.86).add(1));
     // The print: the mirror's struts draw a cross on the bright star.
     const arm = (across: any, along: any) => exp(abs(across).div(-1.1)).mul(exp(abs(along).div(U.glow.mul(8).add(24)).negate()));
     const cross = arm(dots.x, dots.y).add(arm(dots.y, dots.x)).mul(0.75);
-    const print = fog.mul(0.03).add(0.02).add(exp(light.add(cross).mul(-1.5)).oneMinus().mul(0.85)).max(mark.mul(0.72));
+    const print = fog.mul(0.03).add(0.02).add(exp(light.add(cross).mul(-1.5)).oneMinus().mul(0.62)).mul(mark.b.mul(-0.92).add(1)).max(mark.r.mul(0.42));
     // The chip: the star's full pixels bleed down their column.
     const bleed = step(abs(dots.x), 2).mul(step(dots.y, 4)).mul(exp(dots.y.min(0).div(160))).mul(U.glow.mul(0.2).add(0.22));
-    const chip = exp(light.mul(-2.2)).oneMinus().mul(0.9).add(0.018).add(bleed);
+    const chip = exp(light.mul(-2.2)).oneMinus().mul(0.62).add(0.014).add(bleed.mul(0.7));
     const pick = mix(mix(negative, print, step(0.5, U.kind)), chip, step(1.5, U.kind));
-    return vec4(vec3(pick.clamp(0, 1).pow(1 / 2.2)), 1);
+    const inked = mix(vec3(pick), vec3(0.36, 0.012, 0.01), mark.g.mul(0.95).mul(step(U.kind, 0.5)));
+    // Letters do not go on the digital picture here.
+    return vec4(mix(inked, vec3(0.9), said.mul(step(U.kind, 1.5))).clamp(0, 1).pow(vec3(1 / 2.2)), 1);
   });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
@@ -65,7 +67,8 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   ink.fragmentNode = Fn(() => {
     const { fresh, sharp, halo, year } = letters.cover();
     const mark = marks(uv().sub(0.5).mul(vec2(U.asp, -1)));
-    return vec4(0.86, 0.93, 0.95, sharp.mul(0.9).add(halo.mul(fresh).mul(0.2)).add(year.r.mul(0.8)).add(mark.mul(0.7)).min(1));
+    const text = sharp.mul(0.95).add(halo.mul(fresh).mul(0.2)).add(year.r.mul(0.85)).add(mark.r.mul(0.5)).min(1).toVar(), over = max(text, mark.b.mul(0.9));
+    return vec4(vec3(0.86, 0.93, 0.95).mul(text.div(over.max(0.001))), over);
   })();
   const over = new G.QuadMesh(ink);
   return {
@@ -74,7 +77,7 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
       if (page) return pages.draw(out, page.id, page.k);
       U.asp.value = out.width / out.height;
       letters.set(said, year, bright, U.asp.value);
-      notes.show(kind, n, home);
+      notes.show(kind, n, home, U.asp.value);
       U.kind.value = kind;
       U.plate.value = n;
       U.wide.value = WIDTH[kind];

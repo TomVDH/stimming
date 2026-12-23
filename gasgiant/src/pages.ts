@@ -75,7 +75,7 @@ function axes(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 
 const PAGES: Page[] = [
   // 1957: the observer's logbook.
-  { at: [885, 545], tall: 800, turn: 0.05, slide: [26, 14], paper: '#cfcbc0', draw(c, hand) {
+  { at: [885, 545], tall: 800, turn: 0.05, slide: [26, 14], paper: '#cfccc4', draw(c, hand) {
     c.strokeStyle = '#8f8d88';
     c.lineWidth = 1.5;
     for (let y = 150; y < H; y += 74) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
@@ -89,8 +89,11 @@ const PAGES: Page[] = [
       ['21 July', '0:40', 'clear', '8.38'], ['21 July', '1:15', 'clear', '8.38'], ['21 July', '1:50', 'clear', '8.38'], ['22 July', '1:30', 'clear', '8.42'],
       ['25 July', '1:50', 'clear', '8.42'], ['28 July', '1:30', 'poor', '8.44']].forEach((cells, i) => row(214 + 74 * i, cells));
     // The first figure was not believed.
+    c.strokeStyle = '#a02a26';
     hand.rule(1000, 502, 1110, 488, 5);
+    c.strokeStyle = '#2b2b30';
     hand.write('8.38', 1140, 508, 42);
+    c.strokeStyle = '#a02a26';
     hand.ring(1105, 562, 158, 122, 4.5);
     hand.write('Not the plate.', 1262, 520, 42);
     hand.write('Not the lens.', 1262, 588, 42);
@@ -214,7 +217,7 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       const away = length(p.div(size).add(64).sub(id).sub(vec2(draw(1), draw(2)).mul(1 - 2 * room).add(room)).mul(size)).mul(cloud(most * 0.9, seed).mul(0.6).add(0.7));
       return smoothstep(r, r.mul(1 - soft), away).mul(step(draw(4), share));
     };
-    const near = texture(map, at).level(0.6).r.toVar(), wide = texture(map, at).level(2.2).r.toVar();
+    const tone = texture(map, at).level(0.6).rgb.toVar(), near = tone.r, wide = texture(map, at).level(2.2).r.toVar();
 
     // The photocopy: toner takes dark marks whole and breaks pale ones.
     const dark = near.mul(0.7).add(wide.mul(0.3)).div(0.83).oneMinus().toVar();
@@ -231,7 +234,7 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
     const copy = mix(cloud(420, 10).mul(0.04).add(0.83).add(speck(1.8, 11).sub(0.5).mul(0.03)), float(0.07).add(speck(1.8, 12).mul(0.05)), max(max(toner, pale), max(max(loose, blot), max(lid, drum))).clamp(0, 1));
 
     // The scan: even light, and the scanner's own sharpening round the ink.
-    const crisp = near.add(near.sub(wide).mul(0.45));
+    const crisp = tone.add(near.sub(wide).mul(0.45));
     // The print on the back shows through.
     const back = texture(map, vec2(at.x.oneMinus(), at.y)).level(3).r.sub(0.82).min(0).mul(0.13);
     const pulp = speck(1.6, 13).sub(0.5).mul(0.035).add(cloud(3.4, 14).sub(0.5).mul(0.05)).add(cloud(340, 15).sub(0.5).mul(0.07));
@@ -246,7 +249,7 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
 
     // The lid is dark behind the page, darker in the page's shadow.
     const under = smoothstep(0, 46, edge.negate()).mul(0.05).add(0.05).add(speck(2, 18).mul(0.015));
-    return vec4(vec3(mix(under, mix(scan, copy, U.copy), on).clamp(0, 1)), 1);
+    return vec4(vec3(mix(vec3(under), mix(scan, vec3(copy), U.copy), on).clamp(0, 1)), 1);
   })();
   const quad = new G.QuadMesh(material);
   return {
