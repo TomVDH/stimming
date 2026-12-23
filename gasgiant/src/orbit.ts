@@ -2,10 +2,11 @@
 import { ALT_TOP, DECK, JETS, R, SUN_AZ, type Vec3 } from './world.js';
 import { CLOUDS } from '../../shared/clouds.js';
 
-const WIDE = 2.1;
-const BOARD = WIDE + 7.8;
-const CLOSE = 2.55;
-const CLOSE_METRES = 210;
+const BOARD = 9.9;
+// The zoom gathers speed for this long, then holds it to the pod.
+const GATHER = 3.4;
+// The frame settles on the crest, then swings behind the pod. The two overlap.
+const SETTLE = 2.9, SWING = 1.3, BEHIND = 7.35;
 const DURATION = BOARD + 0.4;
 export const BELT_WIDTH = 4096;
 
@@ -39,18 +40,17 @@ export function approachView(progress: number, tan: number[], yaw: number, pitch
   const az = (SUN_AZ - 6 + yaw) * Math.PI / 180;
   const el = Math.max(8, Math.min(42, 19 + pitch)) * Math.PI / 180;
   const line = [-Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)];
-  // Compress the interplanetary leg. Resolve the final metres at full scale.
-  const reveal = ease(0, WIDE, seconds);
-  const travel = Math.min(1, Math.max(0, seconds - WIDE) / (BOARD - WIDE - CLOSE));
-  const rush = Math.max(0, (seconds - BOARD + CLOSE) / CLOSE);
+  const reveal = ease(0, SETTLE, seconds);
+  const travel = Math.min(1, Math.max(0, seconds - SWING) / (BEHIND - SWING));
   const bank = ease(0.32, 0.86, travel);
   const from = unit(blend(line, [-0.02, 0.17, 1], bank));
   const radius = 0.43 * Math.min(ty * 0.37, tx * 0.345);
   const wide = Math.hypot(1 / radius, Math.cos(el)) - Math.sin(el);
-  const range = 1.19 * R * 1000;
-  const metres = seconds < WIDE ? range * Math.pow(wide / 1.19, 1 - reveal)
-    : rush > 0 ? 0.59 * Math.pow(CLOSE_METRES / 0.59, 1 - rush)
-    : CLOSE_METRES * Math.pow(range / CLOSE_METRES, 1 - Math.pow(travel, 2.24));
+  const first = wide * R * 1000;
+  // One curve covers the whole way: each second divides the distance by the same factor.
+  const start = Math.min(1, seconds / GATHER);
+  const run = GATHER * start ** 3 * (1 - start / 2) + Math.max(0, seconds - GATHER);
+  const metres = first * Math.pow(0.59 / first, run / (BOARD - GATHER / 2));
   const cam = from.map(x => x * metres / 1000) as Vec3;
   cam[1] += ALT_TOP;
   // Keep the probe below the crest. Centre it before banking.

@@ -30,3 +30,18 @@ test('the opening frames the outer ring from the night side and keeps the probe 
     }
   }
 });
+
+test('the zoom to the pod never slows', () => {
+  let last, speed = 0;
+  for (let i = 0; i < 200; i++) {
+    const { exterior } = approachView(i/200, [0.8, 0.5], 0, 0, 0);
+    if (!exterior) break;
+    const range = Math.log(Math.hypot(exterior.cam[0], exterior.cam[1] - 260, exterior.cam[2]));
+    if (last !== undefined) {
+      assert.ok(last - range > speed - 1e-4);
+      speed = last - range;
+    }
+    last = range;
+  }
+  assert.ok(speed > 0);
+});
