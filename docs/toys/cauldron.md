@@ -66,6 +66,7 @@ One ray per pixel draws the whole scene from one shader source, so three.js woul
 |---|---|
 | `shared/stim.js` | `initPage`, `whenVisible`, `onQuality`, `reduced`, `onReducedChange`, `audioKit`, `stage`, `pageReady` |
 | `shared/detail.js` | `detail` |
+| `shared/backend.js` | `forceGL`, `visibleDeadline` |
 | `shared/glow.js` | `bloomChain`, `glowDetail` |
 | `shared/output.js` | `OUTPUT` |
 | `shared/grade.js` | `GRADE` |
@@ -139,7 +140,7 @@ The star field had a second cause: `pow(1.0 - x, n)` with x a hair over 1 is NaN
 The fire volume reads its atlas with `textureLod`: the old gradient read in the march loop was undefined, and on some drivers it dimmed the flames.
 
 
-**three.js build, base (2026-11-29, `stimming-n4iu`).** Tom on Windows: `cauldron/next.html` (pot, still broth, room) loads in Chromium on WebGPU. Zen (Firefox) froze on WebGPU and loads with `?gl`. Firefox-based browsers now take WebGL2 by default (`cauldron/src/backend.ts`); `?gpu` forces WebGPU, `?gl` forces WebGL2.
+**three.js build, base (2026-11-29, `stimming-n4iu`).** Tom on Windows: `cauldron/next.html` (pot, still broth, room) loads in Chromium on WebGPU. Zen (Firefox) froze on WebGPU and loads with `?gl`. Firefox-based browsers now take WebGL2 by default (now `shared/backend.ts`); `?gpu` forces WebGPU, `?gl` forces WebGL2.
 ### Performance pass (2026-11-16, `stimming-mbpi`)
 
 Apple M3 Pro laptop, Chrome, 1280 × 720 at device ratio 2, 22 things (peas count one by one), Fire 1.
@@ -174,7 +175,7 @@ The cauldron is rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ra
 |---|---|
 | Pages | `cauldron/index.html` (Fresh, live since 2026-11-29); `cauldron/next.html` (`noindex`, the build alone) |
 | Source | TypeScript in `cauldron/src/`, built to `cauldron/dist/main.js` |
-| Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one. The renderer gets 8 s of drawn frames to start, so a background tab waits until it shows |
+| Backend | WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`); `?gl` and `?gpu` force one. The renderer gets 8 s of drawn frames to start, so a background tab waits until it shows |
 | Has | Pot, room, fire; soup (flow, colour field, films, ripples, wet gloss, see-through depth, drain and fill, tide line); the tray, Throw out, Heat; things thrown in, floating, cooking, breaking, melting, dragged by hand; liquids poured; the opening carrot and onion; all 53 kind models; every kind's behaviour; the paddle; today's sound, muted by default |
 | Not yet | Steam, bubbles and bursts, spatter, wall foam, marbled relief, skin rafts, light patterns, boiling down, reflections of things, steam puffs, the frost look, the black hole's lensing, the reduced-motion sleep, Dev rows |
 | Review | `next.html?things` lays out every model raw; `?things=cooked` cooked |

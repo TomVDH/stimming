@@ -92,12 +92,13 @@ True 3D with marched volumes and instanced points needs the WebGPU tier; three's
 | `shared/stim.js` | `initPage`, `pageReady`, `stage`, `buildSteps`, `reduced`, `whenVisible` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
+| `shared/backend.js` | `forceGL`, `visibleDeadline` |
 | `shared/catalog/rail.js` | `makeRail` |
 | `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
 | `shared/catalog/article.js` | `makeArticle` |
 <!-- /gen:shared -->
 
-Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post.ts` from `cauldron/src/scene/post.ts` (bloom from `shared/glow.js`, grade from `shared/grade.js`, film curve from `shared/output.js`); the zoom followers from `starchart/main.js`. See `docs/plans/modularize.md`.
+Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom from `shared/glow.js`, grade from `shared/grade.js`, film curve from `shared/output.js`); the zoom followers from `starchart/main.js`. See `docs/plans/modularize.md`.
 
 ## Files
 
@@ -108,7 +109,6 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/README.md` | 26 | The source map; how to add a threshold |
 | `src/main.ts` | 400 | Boot, camera, turn, input, the card's timing |
 | `src/objects.ts` | 245 | The objects' specs and stops |
-| `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
 | `src/view/zoom.ts` | 144 | Zoom maths: followers, stops, frames |

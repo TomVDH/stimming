@@ -9,7 +9,7 @@ import { BEERS as ALL_BEERS } from '../catalogue.js';
 import { beerPreview } from '../tray.js';
 import { makeSound } from '../sound.js';
 import { makeInfo } from '../info.js';
-import { forceGL } from './backend.ts';
+import { forceGL } from '../../shared/backend.js';
 import { Vessel, vesselProfile, hexLin, sigmaFor, GMAX, BMAX } from './sim/vessel.ts';
 import { glassFor, bottleFromSizes, type GlassSizes, type BottleSizes } from './sim/shape.ts';
 import { clamp, ease, lerp, smooth } from './util.ts';

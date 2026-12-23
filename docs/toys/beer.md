@@ -91,7 +91,7 @@ Beer pour is ported to TypeScript and three.js 0.186.1, so it runs on Windows an
 |---|---|
 | Pages | `beer/index.html` (Fresh, the TypeScript build, live since 2026-11-30, release stage beta) |
 | Source | TypeScript in `beer/src/`, built to `beer/dist/main.js` |
-| Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one |
+| Backend | WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`); `?gl` and `?gpu` force one |
 | Has | The room, its blur and depth of field, the bloom (three's BloomNode, input capped at 3) and the grade; the oak table; the bottle at rest with its labels; the glass (shell, foot, far wall) on three's physical node material; the prints (ink, full colour, the lacquered metal badge with its border and raised edge), the rim band and the lacing; the wet glass, its clock and the Cold glass setting; the beer body, the head, the fizz, the plume and the stream; the glass's stencil mask |
 | Play | The pour model and the fill, the bottle's lift, tip and jet, the glass's ritual cant, the cap game (cap, opener, flight, mist), sip, swirl and spill, tap to ring, the keys and the bar's actions; the sharp lifted bottle; Kwak's wooden stand (`scene/stand.ts`); info (I) |
 | Dev | The Glass and Liquid rows under `?dev`, less Local rim, Dark room and Soft reflections: at their values they do nothing, and the port has no code for them. The frame recorder under `?rec` (`dev/rec.ts`); the slow-frame step |

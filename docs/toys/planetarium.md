@@ -105,13 +105,12 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `shared/stim.js` | `initPage`, `whenVisible`, `reduced`, `onReducedChange`, `oklchLinear`, `stage`, `pageReady` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
+| `shared/backend.js` | `forceGL`, `visibleDeadline` |
 | `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
 | `shared/catalog/article.js` | `makeArticle` |
 | `shared/catalog/clock.js` | `makeClock` |
 | `shared/catalog/rail.js` | `makeRail` |
 <!-- /gen:shared -->
-
-`src/backend.ts` is a copy of `cauldron/src/backend.ts` (the backend rule and `visibleDeadline`).
 
 ## Files
 
@@ -123,7 +122,6 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/main.ts` | 414 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
-| `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
 | `src/turn.ts` | 34 | The turn rule: true rate, sped up per body |
 | `src/loop.ts` | 59 | The frame loop; a hold keeps drift frames while the clock shows |
 | `src/qa.ts` | 6 | `window.__planetarium` |
