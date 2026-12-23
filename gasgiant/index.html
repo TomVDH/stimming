@@ -45,50 +45,20 @@
   height: 22px; background: var(--gg-marks);
 }
 @media (prefers-reduced-motion: reduce) { .stage--gasgiant canvas { transition: none; } }
-/* The Scryer briefing: a slow title sequence at Orbit. No frame. A press passes through it. */
-.gg-brief {
-  --bone: oklch(0.86 0.016 75);
-  position: absolute; z-index: 1; inset: 0; pointer-events: none;
-  font: 400 11px/1 var(--slab); letter-spacing: 0.5em; text-transform: uppercase; white-space: nowrap;
-  color: oklch(0.86 0.016 75 / 0.72); text-shadow: 0 0 14px oklch(0 0 0);
-  opacity: 0; visibility: hidden; transition: opacity 1.6s ease, visibility 0s 1.6s;
+/* The Scryer briefing: a log and flashed plates at Orbit. Hard cuts only. A press passes through. */
+.gg-brief { position: absolute; z-index: 1; inset: 0; pointer-events: none; visibility: hidden; }
+.gg-brief.on { visibility: visible; }
+.gg-brief-log {
+  position: absolute; left: clamp(20px, 4cqw, 56px); top: clamp(24px, 6cqh, 60px); margin: 0;
+  display: grid; grid-template-columns: 15ch auto; font: 400 13px/1.65 var(--slab); white-space: pre;
+  color: oklch(0.8 0.012 220 / 0.62); text-shadow: 0 0 3px oklch(0 0 0), 0 0 8px oklch(0 0 0);
 }
-.gg-brief.on { opacity: 1; visibility: visible; transition-delay: 0s; }
-:where(.gg-brief) :where(h2, p, figure) { margin: 0; padding: 0; font: inherit; }
-/* The verse and the last card share one line of the frame, over the night side. */
-.gg-brief-verse, .gg-brief-last { position: absolute; left: 0; right: 0; top: 60%; text-align: center; }
-.gg-brief-verse p { position: absolute; left: 0; right: 0; opacity: 0; }
-.gg-brief-last { opacity: 0; }
-.gg-brief-name { font-size: clamp(20px, 2.4cqw, 30px); letter-spacing: 0.7em; margin-right: -0.7em; color: var(--bone); }
-.gg-brief-falls { display: flex; justify-content: center; gap: 22px; height: 132px; margin: 26px 0 0; }
-.gg-brief-falls i { width: 1px; height: 100%; background: linear-gradient(var(--bone), oklch(0.86 0.016 75 / 0)); transform-origin: top; scale: 1 0.12; opacity: 0.34; }
-.gg-brief-falls i:last-child { opacity: 0.9; }
-.gg-brief-last p { margin-top: 24px; padding-left: 0.5em; font-size: 9px; opacity: 0; }
-.gg-brief.on .gg-brief-verse p { animation: gg-line 7s ease-in-out calc(1.5s + var(--i) * 7s) both; }
-.gg-brief.on .gg-brief-last { animation: gg-rise 5s ease-out 23s both; }
-.gg-brief.on .gg-brief-falls i:last-child { animation: gg-fall 40s cubic-bezier(0.2, 0.5, 0.3, 1) 25s both; }
-.gg-brief.on .gg-brief-last p { animation: gg-rise 6s ease-out 31s both; }
-@keyframes gg-line { 0% { opacity: 0; letter-spacing: 0.62em; } 28%, 68% { opacity: 1; } 100% { opacity: 0; letter-spacing: 0.5em; } }
-@keyframes gg-rise { from { opacity: 0; } to { opacity: 1; } }
-@keyframes gg-fall { from { scale: 1 0.12; } to { scale: 1 1; } }
-/* The plates: no frame. Each scans in from the top, as a slow transmission. */
-.gg-brief-shots { position: absolute; left: clamp(20px, 5cqw, 72px); top: 50%; translate: 0 -50%; display: grid; gap: 30px; width: clamp(84px, 11cqw, 132px); }
-.gg-brief-shots[hidden] { display: none; }
-.gg-brief-shots figure { clip-path: inset(0 0 100% 0); }
-.gg-brief.on .gg-brief-shots figure { animation: gg-scan 9s linear calc(3s + var(--i) * 8s) both; }
-@keyframes gg-scan { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-/* The stage's canvas rule fills and hides: undo it here. */
-.stage--gasgiant .gg-brief-shots canvas { position: static; display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 0.8; mix-blend-mode: screen; }
-.gg-brief-shots figcaption { display: grid; gap: 7px; margin-top: 12px; font-size: 7px; letter-spacing: 0.3em; opacity: 0.6; }
-@media (max-width: 640px) { .gg-brief-shots { top: 22px; translate: none; grid-auto-flow: column; width: auto; } .gg-brief-shots figure { width: 84px; } .gg-brief { letter-spacing: 0.3em; font-size: 10px; } }
-/* Reduced motion: the last card and the plates stand at once. */
-@media (prefers-reduced-motion: reduce) {
-  .gg-brief { transition: none; }
-  .gg-brief.on :is(.gg-brief-verse p, .gg-brief-last, .gg-brief-last p, .gg-brief-falls i, .gg-brief-shots figure) { animation: none; }
-  .gg-brief-last, .gg-brief-last p { opacity: 1; }
-  .gg-brief-falls i:last-child { scale: 1 1; }
-  .gg-brief-shots figure { clip-path: none; }
-}
+.gg-brief-log dd { margin: 0; color: oklch(0.88 0.01 220 / 0.92); }
+.gg-brief-plates.on { position: absolute; inset: 0; background: oklch(0 0 0); }
+/* The stage's canvas rule fades: undo it here. */
+.stage--gasgiant .gg-brief-plates canvas { opacity: 1; transition: none; visibility: hidden; object-fit: cover; }
+.stage--gasgiant .gg-brief-plates canvas.is-whole { object-fit: contain; }
+.gg-brief.on .gg-brief-plates canvas.on { visibility: visible; }
 </style>
 </head>
 <body>

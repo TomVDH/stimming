@@ -21,7 +21,7 @@ import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
-import { makeBrief, briefViews } from './brief.js';
+import { BRIEF_PX, makeBrief, briefViews } from './brief.js';
 import { PROBE_BANDS, PROBE_LOOKS, bandFlat, bandUniforms, probeBand, probeFlat, probeLook, probeUniforms } from '../../shared/probecam.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
@@ -163,8 +163,10 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
-  // The briefing images: a probe camera and a filter each.
-  briefCam1: 'voyager', briefBand1: 'clear', briefCam2: 'cassini', briefBand2: 'ch4w',
+  // The briefing plates: a probe camera and a filter each.
+  briefCam1: 'voyager', briefBand1: 'clear', briefCam2: 'pioneer', briefBand2: 'red',
+  briefCam3: 'cassini', briefBand3: 'ch4w', briefCam4: 'galileo', briefBand4: 'nir',
+  briefCam5: 'voyager', briefBand5: 'clear', briefCam6: 'mariner10', briefBand6: 'clear',
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -216,10 +218,10 @@ const smoke = { ...SM_FIRE, ...fxPreset(ID, 'smoke'), ...fxStored(ID, 'smoke', O
 const LOOK_OPTIONS = PROBE_LOOKS.map(l => [l.id, l.name] as [string, string]);
 const BAND_OPTIONS = PROBE_BANDS.map(b => [b.id, b.name] as [string, string]);
 const DEV = [
-  choice('Briefing images', 'briefCam1', 'Disc camera', LOOK_OPTIONS),
-  choice('Briefing images', 'briefBand1', 'Disc filter', BAND_OPTIONS),
-  choice('Briefing images', 'briefCam2', 'Storm camera', LOOK_OPTIONS),
-  choice('Briefing images', 'briefBand2', 'Storm filter', BAND_OPTIONS),
+  ...['Disc', 'Limb', 'Storm', 'Storm core', 'Night side', 'Entry point'].flatMap((name, i) => [
+    choice('Briefing plates', `briefCam${i + 1}`, `${name} camera`, LOOK_OPTIONS),
+    choice('Briefing plates', `briefBand${i + 1}`, `${name} filter`, BAND_OPTIONS),
+  ]),
   { type: 'choice', group: 'Preview', id: 'gg_goto', label: 'Jump to', value: 'top', options: GOTO, onPick: goTo },
   { type: 'button', id: 'gg_playEntry', group: 'Preview', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
   { type: 'button', id: 'gg_playJolt', group: 'Preview', label: 'Fracture jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
@@ -346,7 +348,7 @@ for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.va
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing waits for the intro to clear.
-const brief = makeBrief(stage);
+const brief = makeBrief(stage, () => frozen);
 let briefed = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
@@ -998,7 +1000,7 @@ const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) 
 // The stills draw once per pick of cameras and filters. WebGPU only.
 let briefShot = '';
 function shootBrief(march: Values, final: Values) {
-  const picks = [[TUNE.briefCam1, TUNE.briefBand1], [TUNE.briefCam2, TUNE.briefBand2]] as [string, string][];
+  const picks = [1, 2, 3, 4, 5, 6].map(n => [String(TUNE[`briefCam${n}`]), String(TUNE[`briefBand${n}`])]);
   const key = picks.join(), host = gpu;
   if (!host || key === briefShot) return;
   briefShot = key;
@@ -1007,8 +1009,8 @@ function shootBrief(march: Values, final: Values) {
     if (!look || !band) return;
     // No hull, no companions, no title light: the planet alone.
     const view = { ...march, ...at, uGlobe: 1, uProbe: [0, 0, 0], uPilots: new Float32Array(12) };
-    host.still(slot, view, { ...final, uLight: 1, uSeed: 0, uAsp: 1 }, probeUniforms(look, probeFlat(look)), bandUniforms(band, bandFlat(band)))
-      .then(pixels => { if (key === briefShot) brief.paint(slot, pixels, look.name, band.name); })
+    host.still(slot, view, { ...final, uLight: 1, uSeed: 0, uAsp: 1 }, probeUniforms(look, probeFlat(look)), bandUniforms(band, bandFlat(band)), BRIEF_PX)
+      .then(pixels => { if (key === briefShot) brief.paint(slot, pixels, band.name); })
       .catch(err => console.error(err));
   });
 }
