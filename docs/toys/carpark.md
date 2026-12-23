@@ -35,7 +35,7 @@ Tap a car. The pallets shuffle like a slide puzzle until the car stands at the e
 
 ## Direction
 
-The cars are real: sedans and hatchbacks, a few small vans, street paints. The frame is painted steel: H columns, I beams, crossed bars at the back, bare rails, a little rust. Worn lift chains run on the columns, two to a column, one for each bay beside it; dull yellow guards hold their ends. A bay's chains run in step with its lift and stand still otherwise. The pallets are zinc-grey steel trays with ribbed wheel tracks. Dull yellow arms slide out to the chains for a lift and back in after it. The floor, walls, roof and street are worn grey concrete: a slab a bay, cast wall panels with tie holes, open joints between pours. The exit door is a steel roller shutter on the outside of the left wall, with a drum box and a dull yellow foot. It rolls up when the pallet stands at the exit and shuts when the new car has stopped; the next fetch can start while it shuts. The night light comes next (plan step 4).
+The cars are real: sedans and hatchbacks, a few small vans, street paints. The frame is painted steel: H columns, I beams, crossed bars at the back, bare rails, a little rust. Worn lift chains run on the columns, two to a column, one for each bay beside it; dull yellow guards hold their ends. A bay's chains run in step with its lift and stand still otherwise. The pallets are zinc-grey steel trays with ribbed wheel tracks. Dull yellow arms slide out to the chains for a lift and back in after it. The floor, walls, roof and street are worn grey concrete: a slab a bay, cast wall panels with tie holes, open joints between pours. The exit door is a steel roller shutter on the outside of the left wall, with a drum box and a dull yellow foot. It rolls up when the pallet stands at the exit and shuts when the new car has stopped; the next fetch can start while it shuts. It is night. One warm strip lamp a bay hangs under the front beam on each floor and lights the cars and the back wall. The street gets only weak moonlight. The beacon and the haze come next (plan step 4).
 
 ## Controls
 
@@ -49,7 +49,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Tap a car, F, R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Tower: slide, lift and pause times; door, drive out, empty street and back in times. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: key, sky fill, car reflections. Picture: exposure. Camera: bearing, distance, height, look along, look at height, lens, fit width |
+| Dev (`?dev`) | Tower: slide, lift and pause times; door, drive out, empty street and back in times. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, key, sky fill, car reflections. Daytime: hour. Picture: exposure. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -80,6 +80,8 @@ A lit tower with depth and a fixed camera is a Scene; a few dozen pallets need n
 | `shared/stim.js` | `initPage`, `onQuality`, `onReducedChange`, `pageReady`, `pixelRatio`, `reduced`, `stage`, `whenVisible` |
 | `shared/intro.js` | `intro` |
 | `shared/cars.js` | `CARS`, `makeCar` |
+| `shared/daytime.js` | `dayAt`: the moon or sun colour and level, and when the lamps are on |
+| `shared/devrows.js` | `moduleRows`, `readRows`: the Daytime hour row |
 | `shared/surfaces-gl.ts` | `makeSurfacesGL`: `sfMetal` on the frame, guards and lift arms, `sfSteel` on the rails, chains, shafts, pallets and door, `sfConcrete` on the floor, walls, roof and street |
 <!-- /gen:shared -->
 
@@ -100,7 +102,8 @@ Three.js addon: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/tower.ts` | 173 | Slot grid, planner, clock (pure) |
 | `src/park.ts` | 27 | The live tower |
 | `src/run.ts` | 153 | One fetch |
-| `src/scene/world.ts` | 26 | Scene, camera, lights |
+| `src/scene/world.ts` | 27 | Scene, camera, key, fill and rim lights |
+| `src/scene/lamps.ts` | 85 | The strip lamps and the light levels by hour |
 | `src/scene/dims.ts` | 17 | The tower's sizes (pure) |
 | `src/scene/build.ts` | 69 | The concrete: floor, walls, roof and street |
 | `src/scene/steel.ts` | 117 | The steel frame and rails |
@@ -110,18 +113,20 @@ Three.js addon: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/scene/env.ts` | 8 | The room to mirror |
 | `src/scene/cars.ts` | 84 | The cars, their paints and tap boxes |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` with strict types |
-| `src/ui/bar.ts` | 86 | Bar spec |
+| `src/ui/bar.ts` | 96 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | `MeshStandardMaterial`; `MeshPhysicalMaterial` for paint | The tower with one shadowed key light, ACES tone map; the cars also mirror a room |
+| Scene | Screen | `MeshStandardMaterial`; `MeshPhysicalMaterial` for paint | The tower with one shadowed key light and 30 strip lamps, ACES tone map; the cars also mirror a room |
+
+The lamps are not 30 lights. `lamps.ts` replaces the point-light part of three.js's `lights_fragment_begin` chunk: each pixel takes the two strips nearest to it on its own floor.
 
 ### Uniforms
 
-None.
+Two `PointLight` objects carry the lamp values: the strips' colour and reach, and the bounce.
 
 ## Sound
 
@@ -136,7 +141,7 @@ None.
 | Idle | The loop stops when no pallet and no car moves |
 | Reduced motion | Each move shows at its end, with no travel |
 | Start-up | Shell default |
-| Measured | 26 cars, the full tower with its door, 1502 x 931 px, in-app pane, 2026-12-23: 439 draw calls, 9.4 ms work a frame (median), 11.6 ms at p95 |
+| Measured | 26 cars, the full tower with its lamps, 1502 x 931 px, in-app pane, 2026-12-23: 442 draw calls, 6.0 ms work a frame (median), 7.8 ms at p95 |
 
 ## State and storage
 
@@ -158,6 +163,7 @@ None.
 
 - Two lifts at once in one bay share its chains: about 1 lift in 100. The chains then run at the sum of both.
 - The lift arms pass through the rails and the front beam as a pallet crosses a floor line.
+- The lamps cast no shadows, so a car does not shade the wall behind it.
 - No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## Legacy build

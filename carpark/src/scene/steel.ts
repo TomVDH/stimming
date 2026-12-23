@@ -10,7 +10,7 @@ import { room } from './env.ts';
 import { scene } from './world.ts';
 
 /** The frame's look; the Dev sheet (?dev) edits it. */
-export const STEEL = { chips: 0.45, shine: 0.35, light: 1 };
+export const STEEL = { chips: 0.45, shine: 0.2, light: 1 };
 const PAINT = new THREE.Color(0x5f6b68);
 
 const S = makeSurfacesGL(THREE, renderer);

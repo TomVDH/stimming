@@ -15,7 +15,7 @@ const PAINTS = [
 const MIX = ['sedan', 'hatch', 'sedan', 'hatch', 'sedan', 'hatch', 'van'];
 
 /** How strongly the cars mirror the room. */
-export const SHINE = { value: 0.6 };
+export const SHINE = { value: 0.35 };
 
 const dressed: MeshStandardMaterial[] = [];
 function dress(m: MeshStandardMaterial) {

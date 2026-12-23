@@ -1,5 +1,6 @@
 // The bar: Fetch and Reset, Settings, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
+import type { SettingRow } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
@@ -10,7 +11,8 @@ import { anyCar } from '../input.ts';
 import { renew, setShine, SHINE } from '../scene/cars.ts';
 import { setSteel, STEEL } from '../scene/steel.ts';
 import { CONCRETE, setConcrete } from '../scene/build.ts';
-import { fill, key } from '../scene/world.ts';
+import { LIGHT, setLight } from '../scene/lamps.ts';
+import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { draw, wake } from '../loop.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
@@ -40,6 +42,11 @@ const steelRow = (id: keyof typeof STEEL, label: string, max: number, group?: st
   onInput: (v: number) => { setSteel(id, v); draw(); },
 });
 
+const relight = () => { setLight(); draw(); };
+const lightRow = (id: 'lamp' | 'bounce' | 'key' | 'fill', label: string, max: number, group?: string) => ({
+  id, label, type: 'slider' as const, min: 0, max, step: 0.01, value: LIGHT[id], persist: true, group,
+  onInput: (v: number) => { LIGHT[id] = v; relight(); },
+});
 const castRow = (id: keyof typeof CONCRETE, label: string, max: number, group?: string) => ({
   id: `cast-${id}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: CONCRETE[id], persist: true, group,
   onInput: (v: number) => { setConcrete(id, v); draw(); },
@@ -67,12 +74,13 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     castRow('light', 'Concrete brightness', 3, 'Concrete'),
     castRow('wear', 'Stains and wear', 1),
     castRow('relief', 'Relief', 2),
-    { id: 'key', label: 'Key light', type: 'slider' as const, min: 0, max: 6, step: 0.05, value: key.intensity, persist: true, group: 'Light',
-      onInput: (v: number) => { key.intensity = v; draw(); } },
-    { id: 'fill', label: 'Sky fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: fill.intensity, persist: true,
-      onInput: (v: number) => { fill.intensity = v; draw(); } },
+    lightRow('lamp', 'Lamps', 12, 'Light'),
+    lightRow('bounce', 'Lamp bounce', 3),
+    lightRow('key', 'Key light', 12),
+    lightRow('fill', 'Sky fill', 5),
     { id: 'shine', label: 'Car reflections', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: SHINE.value, persist: true,
       onInput: (v: number) => { setShine(v); draw(); } },
+    ...moduleRows('daytime', LIGHT, relight, { only: ['hour'] }) as SettingRow[],
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
     camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),
@@ -84,3 +92,5 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('fit', 'Fit width', 5, 60, 0.5),
   ],
 } });
+readRows(ui, 'daytime', LIGHT);
+setLight();
