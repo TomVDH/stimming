@@ -82,7 +82,7 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/precipfield.js` | `PRECIPFIELD`, `PF_KINDS` (the Falling kinds) |
 | `shared/grade.js` | `GRADE` |
 | `shared/flare.js` | `FLARE` (`flOffset`, `flVeil`): the blast's frame wash |
-| `shared/lenslights.ts`, `shared/film-gl.ts` | The flares of the pilot flame and the blast: `lensLights()` names the lights, and Film's lens draws them in both looks (`glass: true`). Both take Coated prime, in `FX_PRESETS.flarestack.flares`: the pilot at size 0.25, the blast with more veil and ghosts. Dev groups Flare: Pilot flame and Flare: Blast (stimming-5fpn) |
+| `shared/lenslights.ts`, `shared/film-gl.ts` | The flares of the pilot flame and the blast: `lensLights()` names the lights, and Film's lens draws them in both looks (`glass: true`). The camera has the anamorphic lens with no aberrations (`FX_PRESETS.flarestack.lens`). The blast takes Blue scope with a strong streak: a long blue line and tall ghosts (Tom, 2026-12-23: "a big anamorphic one akin to rail gun and the fireworks toy"). The pilot takes Subtle scope at size 0.25 with no streak. Both stand in `FX_PRESETS.flarestack.flares`. Dev groups Flare: Pilot flame and Flare: Blast (stimming-5fpn) |
 | `shared/volnoise.js` | `volTex` (built from `volnoise.ts`) |
 | `shared/air.js` | `AIR`, `R_EARTH`, `sunLight` (`spikewater.ts` only) |
 <!-- /gen:shared -->

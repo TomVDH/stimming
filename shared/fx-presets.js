@@ -21,12 +21,12 @@ export const FX_PRESETS = {
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // The five Film trials: Star Chart's values are the defaults.
-  // Lens: Coated prime's glass with no aberrations, so only the flares change the picture.
+  // Lens: anamorphic glass without aberrations, so only the flares show.
   // Dirt is 0: the pilot flame is a named light, and it would light the dirt in Film.
   flarestack: {
     film: { dirt: 0 }, weather: { storm: 0.35, fog: 0 },
-    lens: { lens: 4, lensK: 0, stop: 0.5, coatNm: 350, coatVar: 60 },
-    flares: { pilot: { style: 'coated-prime', size: 0.25 }, blast: { style: 'coated-prime', veil: 1.2, ghost: 1.6 } },
+    lens: { lens: 5, lensK: 0, stop: 0.5, coatNm: 350, coatVar: 60 },
+    flares: { pilot: { style: 'subtle-scope', size: 0.25, veil: 0.1, streak: 0, ghost: 1.25 }, blast: { style: 'blue-scope', veil: 1, streak: 1.4 } },
   },
   tarpwrap: { film: {} },
   // Sonder: Tom, 2026-12-14.
