@@ -4308,7 +4308,7 @@
     "version": "1.5",
     "emblem": "shared/emblems/planetarium.svg",
     "accent": "oklch(0.74 0.1 240)",
-    "sound": false,
+    "sound": true,
     "access": {
       "flash": "none",
       "flashOn": "input",
