@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net">
+<title>Dwaasheid der Wereld</title>
+<link rel="preload" href="./eb-garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<link rel="stylesheet" href="../shared/type.css">
+<link rel="stylesheet" href="./gallery.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<dialog id="opening" aria-label="Dwaasheid der Wereld, opening film">
+  <video muted playsinline preload="none" aria-label="Schiarazula Marazula"></video>
+  <div class="sg-ui">
+    <button class="sg-btn" id="play"><span>Pause</span></button>
+    <button class="sg-btn" id="listen"><span>Sound on</span></button>
+    <button class="sg-btn" id="skip"><span>Skip intro</span></button>
+  </div>
+</dialog>
+<div class="wrap">
+  <main>
+    <div id="stage" class="stage" tabindex="0" role="application" aria-label="Netherlandish Proverbs. Choose a figure or open Proverbs to explore the painting.">
+      <canvas id="art"></canvas>
+      <div id="caption" class="tx">
+        <strong lang="nl">Dwaasheid der Wereld</strong>
+        <span>Pieter Bruegel the Elder <b>·</b> 1559</span>
+      </div>
+      <div id="hint" hidden></div>
+      <div id="pages" class="sg-ui">
+        <aside id="reader" aria-label="Proverb" hidden>
+          <nav>
+            <button class="sg-btn sg-ico" id="back" aria-label="Previous scene"><svg viewBox="0 0 24 20"><path d="M21 10H3m7-6Q8 8 3 10q5 2 7 6"/></svg></button>
+            <span id="counter"></span>
+            <button class="sg-btn sg-ico" id="next" aria-label="Next scene"><svg viewBox="0 0 24 20"><path d="M3 10h18m-7-6q2 4 7 6-5 2-7 6"/></svg></button>
+            <button class="sg-btn sg-ico close" id="return" aria-label="Return to painting"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+          </nav>
+          <article id="entry" tabindex="-1" aria-live="polite"></article>
+        </aside>
+        <dialog id="book" aria-label="Explore the painting">
+          <nav>
+            <button class="sg-btn" data-view="Proverbs"><span>Proverbs</span></button>
+            <button class="sg-btn" data-view="Trails"><span>Trails</span></button>
+            <button class="sg-btn" data-view="Archive"><span>Archive</span></button>
+            <button class="sg-btn sg-ico close" id="done" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+          </nav>
+          <input type="search" id="search" placeholder="Search in English or Dutch" aria-label="Search proverbs">
+          <div id="list"></div>
+        </dialog>
+      </div>
+      <p class="fail" hidden>The painting could not load. Check WebGL and reload.</p>
+    </div>
+  </main>
+  <section class="about"><h1 class="display">Dwaasheid der Wereld</h1><div class="vignette" hidden></div></section>
+</div>
+<script type="module" src="./dist/main.js"></script>
+</body>
+</html>
