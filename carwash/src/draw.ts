@@ -5,12 +5,13 @@ import { precipDetail } from '../../shared/precip.js';
 import { glowDetail } from '../../shared/glow.js';
 import { state } from './state.ts';
 import { mix, smooth } from './util.ts';
-import { val, LOOK } from './bar.ts';
+import { val, LOOK, GLASS } from './bar.ts';
+import { renderRain } from './glass/rain.ts';
 import { gl, bindTex, run } from './gl.ts';
 import type { Prog, Target } from './gl.ts';
 import { A } from './place.ts';
 import { sims, vao, sceneE, sceneF, sceneD, sceneT, sceneO, sceneP, sceneL, sceneM, sceneN, rtSeg, rtScene, downP, rt4, rt8, rt32, rt128, bokP, rtBokS, rtBokL, paneP, rtPane, kneeP, rtKnee, bloom, finalP } from './gpu.ts';
-import { signTex } from './signs.ts';
+import { dialTex, signTex } from './signs.ts';
 import { ARCH_C, archU, scale, ARCH_K, mistU, zoneU, dyeU, clothU, PAL } from './run/colour.ts';
 import { car, bob, seed } from './run/car.ts';
 import { F, HZ, asp, shot, cam, camera, shotCam } from './view/camera.ts';
@@ -110,23 +111,31 @@ export function draw() {
     }
   }
   // The pane.
+  const rain = shotOn ? null : renderRain();
   gl.useProgram(paneP);
   u = paneP.u;
   bindTex(0, rtScene.tex); bindTex(1, rtBokS.tex); bindTex(2, rt8.tex);
   bindTex(3, sims[state.si].texs[0]); bindTex(4, sims[state.si].texs[1]); bindTex(5, rt32.tex); bindTex(6, rt128.tex); bindTex(7, rtBokL.tex);
   gl.uniform1i(u('tScene'), 0); gl.uniform1i(u('tBokS'), 1); gl.uniform1i(u('tWide'), 2); gl.uniform1i(u('tS0'), 3); gl.uniform1i(u('tS1'), 4);
   gl.uniform1i(u('tFar'), 5); gl.uniform1i(u('tFar2'), 6); gl.uniform1i(u('tBokL'), 7);
+  bindTex(8, dialTex);
+  gl.uniform1i(u('tDial'), 8);
+  bindTex(9, rain ?? rtScene.tex);
+  gl.uniform1i(u('tRain'), 9);
+  gl.uniform1f(u('uSimRain'), rain ? 1 : 0);
+  gl.uniform1f(u('uWet'), val('glass.wet', GLASS.wet));
+  gl.uniform1f(u('uMph'), car.v * 2.237);
   gl.uniform1f(u('uShot'), shotOn ? 1 : 0); gl.uniform1f(u('uMirror'), shotOn ? 0 : odd.mirror);
   gl.uniform1f(u('uShift'), motion.shift); gl.uniform1f(u('uShiver'), air);
   gl.uniform2f(u('uRes'), W, H); gl.uniform2f(u('uSimRes'), simW, simH); gl.uniform2fv(u('uM'), motion.m);
   gl.uniform1f(u('uAsp'), asp); gl.uniform1f(u('uTime'), state.time); gl.uniform1f(u('uF'), F); gl.uniform1f(u('uHZ'), HZ);
   gl.uniform1f(u('uFlow'), motion.flow); gl.uniform1f(u('uWind'), motion.wind); gl.uniform1f(u('uSheetT'), motion.sheetT);
-  gl.uniform1f(u('uFog'), 0.04);
+  gl.uniform1f(u('uFog'), val('glass.fog', GLASS.fog));
   gl.uniform2f(u('uWipA'), wip.a, passenger(wip.a));
   gl.uniform3f(u('uKnife'), U.knife[1], U.knife[2], 0);
   gl.uniform3fv(u('uKnifeC'), ARCH_C[8]);
   // The dash is painted metal, the body's colour, in the dark.
-  gl.uniform3f(u('uDash'), state.paint[0] * 0.03 + 0.002, state.paint[1] * 0.03 + 0.0018, state.paint[2] * 0.03 + 0.002);
+  gl.uniform3fv(u('uDash'), state.paint);
   gl.uniform3fv(u('uAmb'), U.amb);
   gl.uniform2fv(u('uGlint'), U.glint); gl.uniform1f(u('uCarS'), car.s);
   gl.uniform3fv(u('uEye'), cam.eye); gl.uniformMatrix3fv(u('uRot'), false, cam.rot);

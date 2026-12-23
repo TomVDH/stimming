@@ -8,6 +8,62 @@ import { draw } from './draw.ts';
 // Twelve station cells, then the pylon's name, the prices, the side wall, the neon.
 const SIGN_WORDS = ['SOAK', 'SUDS', 'CLOTH', 'BRUSHES', 'RINSE', 'HOT WAX', 'SPOT RINSE', 'BLOWER', 'EXIT', 'NEUTRAL', '', 'ENTER'];
 export const signTex = gl.createTexture();
+export const dialTex = gl.createTexture();
+
+// Narrow signwriter strokes compensate for the oval dial's horizontal stretch.
+const dialMarks: Record<string, string> = {
+  0: 'M0 -20 Q10 -20 10 -9 V9 Q10 20 0 20 Q-10 20 -10 9 V-9 Q-10 -20 0 -20Z',
+  1: 'M-7 -13 L2 -20 V22',
+  2: 'M-10 -9 Q-10 -20 0 -20 Q10 -20 10 -10 Q10 -4 4 2 L-10 18 V20 H12',
+  3: 'M-11 -20 H10 L-2 -3 Q11 -4 10 9 Q10 20 0 20 Q-10 20 -10 10',
+  4: 'M6 22 V-20 H3 L-12 8 H13',
+  6: 'M9 -13 Q8 -20 0 -20 Q-10 -20 -10 -7 V10 Q-10 20 0 20 Q10 20 10 9 Q10 -2 0 -2 Q-6 -2 -10 4',
+  7: 'M-12 -20 H10 L-5 22',
+  8: 'M0 -1 C-13 -1 -13 -20 0 -20 C13 -20 13 -1 0 -1 C-14 -1 -14 20 0 20 C14 20 14 -1 0 -1Z',
+  M: 'M-13 22 V-20 L0 6 L13 -20 V22',
+  P: 'M-10 22 V-20 H1 C15 -20 15 2 1 2 H-10',
+  H: 'M-10 -22 V22 M10 -22 V22 M-10 0 H10',
+};
+function dialLabel(g: CanvasRenderingContext2D, text: string, x: number, y: number, scale: number, spacing: number) {
+  g.save();
+  g.translate(x, y);
+  g.scale(scale, scale);
+  g.translate(-spacing * (text.length - 1) / 2, 0);
+  g.lineWidth = 4.6;
+  g.lineJoin = 'round';
+  for (const mark of text) {
+    g.stroke(new Path2D(dialMarks[mark]));
+    g.translate(spacing, 0);
+  }
+  g.restore();
+}
+
+// The dial artwork stays fixed behind the moving needle.
+function drawDial() {
+  const cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = 512;
+  const g = cv.getContext('2d') as CanvasRenderingContext2D;
+  g.translate(512, 512);
+  g.strokeStyle = '#a6e0bf';
+  for (let i = 0; i <= 60; i++) {
+    const a = (i / 60 - 0.5) * 2.58;
+    const x = Math.sin(a), y = -Math.cos(a);
+    const r = i % 5 === 0 ? 405 : 435;
+    g.lineWidth = i % 5 === 0 ? 9 : 4;
+    g.beginPath();
+    g.moveTo(x * r, y * r);
+    g.lineTo(x * 456, y * 456);
+    g.stroke();
+    if (i % 10 === 0) dialLabel(g, String(i * 2), x * 343, y * 343, 1.23, 32);
+  }
+  dialLabel(g, 'MPH', 0, -259, 0.63, 51);
+  g.strokeStyle = '#ebd6a4';
+  dialLabel(g, '083427', 0, -171, 0.88, 42);
+  gl.bindTexture(gl.TEXTURE_2D, dialTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
 // Letters laid one by one, each a little off, as a brush lays them.
 function paintWord(g: CanvasRenderingContext2D, text: string, cx: number, cy: number, size: number, maxW: number, seed: number) {
   let s = seed;
@@ -102,6 +158,7 @@ function drawAtlas() {
   gl.generateMipmap(gl.TEXTURE_2D);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
 }
+drawDial();
 drawAtlas();
 // The page font may land late; the words redraw with it.
 document.fonts?.load('800 84px B612').then(() => { drawAtlas(); if (state.ready) draw(); }).catch(() => {});

@@ -5,9 +5,9 @@
 |---|---|
 | Dutch | None yet |
 | Motto | Sit back. The brushes have this. |
-| Shelf | Main, number 70 |
+| Shelf | Lab, Slate |
 | Stage | Alpha |
-| Series | None |
+| Series | Vistas |
 | Accent | `linear-gradient(100deg, oklch(0.64 0.28 350), oklch(0.8 0.14 212), oklch(0.8 0.165 68))` (a new one waits in the handoff: neon red to sodium amber) |
 | Sound | Yes |
 | Legacy build | No |
@@ -41,7 +41,8 @@ The toy opens on an establishing shot: the place from across the road at night, 
 | The pylon | 11 m: a winged CAR WASH painted on cream enamel, a red arrow ringed with bulbs (most dead, the rest chasing), and the only neon: OPEN 24 HRS, red and blue. The OPEN tubes buzz and drop out; the H is dead and now and then tries |
 | Sky | The shared sky at 01:30, a dense star field, the galaxy's band rising behind the building, far ranges, a glow of far towns, silent heat lightning |
 | Inside | Painted block walls (sea-green dado under cream, flaking), rust from the pipe brackets, a corrugated ceiling; arches of plain galvanised pipe with spray bars and nozzles; old twin tubes (one stutters, one runs dim, one is dead) and bulbs in wire cages; green motors with belts; small hand-painted signs; the chain in its slot; drain grates; moths at every lit lamp; mist that glows in the lamp light |
-| The car | A rear three-quarter view of a long, low sedan with swept fins, ruby lenses, whitewalls, chrome hubcaps and a cream roof. Paint sets the body colour. From inside: a chrome strip down the bonnet, an ornament on the nose, a painted dash with a chrome trim. Low beams light the lot and the desert; the driver turns them off in the tunnel |
+| The car | A rear three-quarter view of a long, low sedan with swept fins, ruby lenses, whitewalls, chrome hubcaps and a cream roof. Paint sets the body and steel dash colour. The dark cabin uses the exterior's surface model for the ivory wheel, chrome and enamel. Hand-drawn sixties numerals glow faintly on the speedometer and odometer. The needle follows the car's speed. Inside: a radio dial, a rear-view mirror and slim pillars. A chrome strip runs down the bonnet to the ornament. Low beams light the lot and the desert; the driver turns them off in the tunnel |
+| Soak | Fans of water hit the windscreen from the cowl up. Thick channels bend the light while thinner patches show the machinery beyond. The first slap on the glass gives way to drumming as the spray reaches the roof. |
 | Suds | White, a touch warm or cool: soft heaped froth with a fine grain, a few clear bubbles of many sizes, lace where it drains. No coloured triple foam: that came decades later |
 | Foam fall | A sheet of lather leaves the slot with a torn edge and holes; under it hang ropes of mixed widths at uneven places, each at its own speed, which swell, pinch and break into clumps lower down. On the glass the clumps land whole, each as the fall's line crosses its middle, in all sizes with torn, lacy rims; while the line is on the glass, thick foam spreads into thin, so the glass fills to white. Tom, 2026-11-22 (`stimming-mnpv`) |
 
@@ -116,6 +117,8 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | `shared/detail.js` | `detail` |
 | `shared/glassrain.js` | `GLASS_RAIN` |
 | `shared/wetglass.js` | `WET_GLASS`, `wetGlassDetail` |
+| `shared/wetglass-sim.ts` | `createWetGlassSim` for moving drops, trails, fog and blade sweeps |
+| `shared/devrows.js` | `moduleRows` for Wet and Fog |
 | `shared/bokeh.js` | `BOKEH` |
 | `shared/precip.js` | `PRECIP`, `precipDetail` |
 | `shared/glow.js` | `bloomChain`, `glowDetail` |
@@ -132,7 +135,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 95 | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
-| `src/` | 4146 | The TypeScript source, 31 modules in load order: `src/README.md` |
+| `src/` | 4506 | The TypeScript source, 32 modules in load order: `src/README.md` |
 | `tsconfig.json` | 12 | Strict type check for `src/` |
 <!-- /gen:files -->
 
@@ -150,7 +153,8 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | Scene N | `rtScene`, RGBA16F | `PASS_N` | The mitters on the glass, light in the air, snow, spray |
 | Down | 1/4, 1/8, 1/32, 1/128 | `DOWN_FS` | Box steps; the two small ones light the foam. Skipped on the shot |
 | Lens | Two targets, half or quarter size | `BOK_FS` (`bokeh.js`) | The eye focuses on the glass from the soak to the blower; before and after, it looks out. Skipped on the shot |
-| Pane | Full size | `PANE_FS` (`wetglass.js`) | The wet glass, the lather, the blower's air line, the wipers, then the car round the glass. On the shot it passes the scene through |
+| Glass rain | Three times the wash map resolution | `glass/rain.ts` | Projects the sharp and soft views onto the bowed glass. The Simulated model draws drops there. Both blades sweep the same arcs as on the wash map. |
+| Pane | Full size | `PANE_FS` | The wash map masks the shared drops under flowing water and foam. Dev → Glass rain switches between Simulated (default) and Analytic, with Wet, Fog, Rain, Mist and signed Wind. The shot passes straight through. |
 | Knee | Half size | `KNEE_FS` | A soft knee picks the glow |
 | Bloom | The chain from the knee | `bloomChain()` | Threshold 0, 5 levels (3 on Low) |
 | Final | Screen | `FINAL_FS` | `gdGrade()`, the dip to black, hot light toward white, `ouAces()`, `ouSrgb()`, a triangular dither |
