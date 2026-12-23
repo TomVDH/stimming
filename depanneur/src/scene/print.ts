@@ -253,7 +253,7 @@ export function advert(g: Group, slot: Slot) {
       mesh.visible = !!art;
       if (!art) return;
       mesh.scale.set(art.w, art.h, 1);
-      const ink: Ink = map.image.getContext('2d');
+      const ink: Ink = map.image.getContext('2d')!;
       ink.drawImage(sheet, art.sx, art.sy, art.sw, art.sh, 0, 0, 400, h);
       ink.fillStyle = '#1b090925'; ink.fillRect(0, h / 2, 400, 3);
       tape(ink, '#eadab459');

@@ -6,7 +6,7 @@ export function doorDecals(cut: Group, wake: () => void) {
   const map = paint(1536, 864, () => {});
   const art = new Image();
   art.onload = () => {
-    const g: CanvasRenderingContext2D = map.image.getContext('2d');
+    const g: CanvasRenderingContext2D = map.image.getContext('2d')!;
     g.scale(.64, .64);
     const cream = '#f6e9c9', blue = '#163f7b';
     const label = (x: number, y: number, w: number, h: number, turn: number, draw: () => void) => {

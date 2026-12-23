@@ -112,8 +112,10 @@ export function createSurface(snow: Snow, look: SnowLook, renderer: WebGPURender
   const at = positionGeometry.xz.sub(vec2(x0, z0)).div(vec2(W, D));
   const read = (du: number, dv: number) => texture(tex, at.add(vec2(du / nx, dv / nz)));
   // Four taps between the cells soften the grid's steps.
+  // A level as a number: TSL takes it, r187 types want a node.
+  const lod0 = 0 as unknown as Node;
   const soft = (d: number, lod: boolean) => {
-    const t = [[-d, -d], [d, -d], [-d, d], [d, d]].map(([u, v]) => lod ? read(u, v).level(0) : read(u, v));
+    const t = [[-d, -d], [d, -d], [-d, d], [d, d]].map(([u, v]) => lod ? read(u, v).level(lod0) : read(u, v));
     return t[0].add(t[1]).add(t[2]).add(t[3]).mul(0.25);
   };
   // The TSL types split sums from variables: both are texels here.

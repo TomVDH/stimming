@@ -540,7 +540,9 @@ export function createScene(canvas: HTMLCanvasElement, { onLost }: SceneOptions 
       (gtao as unknown as { render(renderer: THREE.WebGLRenderer, write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget): void }).render(r, writeBuffer, readBuffer);
       gtao.blendMaterial.uniforms.intensity.value = 0.85;
       gtao.blendMaterial.uniforms.tDiffuse.value = gtao.pdRenderTarget.texture;
-      gtao.renderPass(r, gtao.blendMaterial, readBuffer);
+      // r187 made renderPass private (_renderPass); this works on 0.170 and r187.
+      const pass = gtao as unknown as Record<'renderPass' | '_renderPass', ((r: THREE.WebGLRenderer, m: THREE.Material, t: THREE.WebGLRenderTarget) => void) | undefined>;
+      (pass._renderPass ?? pass.renderPass)!.call(gtao, r, gtao.blendMaterial, readBuffer);
     }
     dispose() { gtao.dispose(); }
   }

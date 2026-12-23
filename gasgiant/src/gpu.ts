@@ -1,4 +1,3 @@
-/// <reference types="@webgpu/types" />
 // Three.js WebGPU frame graph. The WebGL2 fallback shares the shader sources.
 import type { RenderTarget, Texture } from 'three/webgpu';
 import type { FilmCamera } from '../../shared/film-gl.js';

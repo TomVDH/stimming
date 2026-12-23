@@ -92,7 +92,7 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
       cover = powder.mul(stained.mul(.96).oneMinus()).toVar();
     }
     const mat = new MeshPhysicalNodeMaterial({ metalness: 0 });
-    mat.colorNode = mix(mix(ground, melt, damp.mul(0.75)), white.mul(hollow), cover) as unknown as Node;
+    mat.colorNode = mix(mix(ground, melt, damp.mul(0.75)), white.mul(hollow), cover) as unknown as Node<'vec3'>;
     // The mirror pass reads metalness as the wet film's weight.
     const pool: N = smoothstep(.32, .78, broad.a.mul(.62).add(big.a.mul(.38)));
     const wet: N = mix(float(.46), float(.13), pool), dry: N = mix(float(.7), float(.95), loose.mul(.6).add(grain.mul(.4)));
