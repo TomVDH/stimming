@@ -147,3 +147,21 @@ Later the same day: "total length can be 1:20s".
 
 - [x] Only the Sink button or Space skips. A tap, a scroll, other keys and Depth do not.
 - [x] With the probes the cuts come to 57 s: 54.5 s, plus 9 s, less 6.5 s. Cuts made: the photographs 2 s in all, the star with the dot 2 s, the far planet 1.5 s, the rim 1 s.
+
+## Proposal, 2026-12-23, not approved: the list
+
+The signal is binary. Decoded, it is a list of our own numbers, each dated before it happened: market closes, vote counts, deaths. The last entry is a six, and the ship carries six pods.
+
+| Cut | Picture | What is wrong in it |
+|---|---|---|
+| 1957, 4 plates | The star negative, 14 Mar, 2 Jun, 19 Aug, 7 Nov. Pencil rings and initials on the glass | The star moves off its pencil ring |
+| 1957, logbook | Handwriting: brightness by night | The column goes up where it must go down. One figure is struck out and written again |
+| 1979, 3 prints | The star print, Jan, May, Sep | It moves back past its first place |
+| 1979, line printer | Rows of 0 and 1 on fan-fold paper | One row repeats, and a pen marks it |
+| 1996, light curve | Dots on a dark screen | A bump, not a dip |
+| 1996, two curves | A market index and the signal, one on the other | They match. The signal is 11 days early |
+| 2031 | The dot. No change | |
+| 2039 | The infrared photograph | The signal comes from the storm |
+| 2063, the list | Dates and counts, most of them past | The dates go on to 2456. The last count is 6 |
+
+Time: the plates and prints use the three photographs' present 17.5 s. The five charts need about 7.5 s from the ship, storm and probe shots.
