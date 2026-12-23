@@ -173,12 +173,16 @@ export function stepHaze(dt: number) {
   if (!reduced()) U.uRfTravel.value += dt * HAZE.drift;
 }
 
+// The haze picture is this many times smaller than the screen.
+let coarse = 2;
+export const setCoarse = (k: number) => { coarse = k; };
+
 const depthOnly = new THREE.MeshDepthMaterial(), size = new THREE.Vector2();
-/** Marches the haze for the frame that comes next. */
-export function drawHaze() {
+/** Marches the haze for the frame that comes next. shade: that frame redraws the shadows. */
+export function drawHaze(shade: boolean) {
   renderer.getDrawingBufferSize(size);
   uHazePx.value.set(1 / size.x, 1 / size.y);
-  const w = Math.max(1, size.x >> 1), h = Math.max(1, size.y >> 1);
+  const w = Math.max(1, Math.floor(size.x / coarse)), h = Math.max(1, Math.floor(size.y / coarse));
   for (const t of [solid, raw, soft]) t.setSize(w, h);
   camera.updateMatrixWorld();
   U.uBack.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
@@ -201,6 +205,6 @@ export function drawHaze() {
     renderer.setRenderTarget(null);
     scene.overrideMaterial = null;
     sky.visible = true;
-    renderer.shadowMap.autoUpdate = true;
+    renderer.shadowMap.autoUpdate = shade;
   }
 }

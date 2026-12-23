@@ -55,6 +55,7 @@
   </section>
 </div>
 
-<script type="module" src="./dist/main.js"></script>
+<!-- A failed module graph shows the fail line. -->
+<script type="module" src="./dist/main.js" onerror="document.querySelector('#stage .fail').hidden = false"></script>
 </body>
 </html>

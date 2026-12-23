@@ -1,6 +1,6 @@
 // The camera: one front view of the tower, and the canvas size.
 import { Vector3 } from 'three';
-import { onQuality, pixelRatio } from '../../shared/stim.js';
+import { detail } from '../../shared/detail.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
 
@@ -9,6 +9,12 @@ import { camera } from './scene/world.ts';
 // The Dev sheet (?dev) edits these.
 export const CAM = { az: -32, dist: 58, y: 11, lx: -4, ly: 5.5, fov: 30, fit: 24 };
 export type CamKey = keyof typeof CAM;
+
+// Slow frames step down: pixel ratio, then haze size, then shadow rate.
+// main.ts sets the cuts, so the scene keeps its load order.
+let cut: (rung: number) => void = () => {};
+export const onRung = (fn: (rung: number) => void) => { cut = fn; };
+export const D = detail({ steps: 3, settle: 2, onChange: (_level: number, rung: number) => cut(rung) });
 
 const look = new Vector3();
 
@@ -26,9 +32,8 @@ export function aim() {
 export function resize() {
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-  renderer.setPixelRatio(pixelRatio(w, h));
+  renderer.setPixelRatio(D.dpr(w, h));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   aim();
 }
-onQuality(() => resize());

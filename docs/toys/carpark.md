@@ -77,7 +77,8 @@ A lit tower with depth and a fixed camera is a Scene; a few dozen pallets need n
 <!-- gen:shared -->
 | Module | Imports |
 |---|---|
-| `shared/stim.js` | `initPage`, `onQuality`, `onReducedChange`, `pageReady`, `pixelRatio`, `reduced`, `stage`, `whenVisible` |
+| `shared/stim.js` | `initPage`, `onReducedChange`, `pageReady`, `reduced`, `stage`, `whenVisible` |
+| `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
 | `shared/cars.js` | `CARS`, `makeCar` |
 | `shared/daytime.js` | `dayAt`: the moon or sun colour and level, and when the lamps are on |
@@ -95,12 +96,12 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 60 | The page |
-| `src/main.ts` | 46 | Boot |
-| `src/setup.ts` | 33 | Stage, canvas, renderer, intro |
+| `index.html` | 61 | The page |
+| `src/main.ts` | 49 | Boot |
+| `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 60 | Frame loop and draw |
-| `src/view.ts` | 34 | Camera and canvas size |
+| `src/loop.ts` | 66 | Frame loop and draw |
+| `src/view.ts` | 39 | Camera and canvas size |
 | `src/input.ts` | 48 | Tap and keys |
 | `src/tower.ts` | 173 | Slot grid, planner, clock (pure) |
 | `src/park.ts` | 27 | The live tower |
@@ -114,7 +115,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 | `src/scene/pallets.ts` | 61 | The pallets and their lift arms, instanced |
 | `src/scene/door.ts` | 43 | The exit door |
 | `src/scene/beacon.ts` | 100 | The warning beacon and its beam |
-| `src/scene/haze.ts` | 206 | The haze: depth, march, blur, and the layer over each material |
+| `src/scene/haze.ts` | 210 | The haze: depth, march, blur, and the layer over each material |
 | `src/scene/env.ts` | 8 | The room to mirror |
 | `src/scene/cars.ts` | 129 | The cars, their paints, tap boxes and rolling wheels |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` with strict types |
@@ -128,7 +129,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror;
 | Depth | Half size, 24-bit depth | `MeshDepthMaterial` | Gives the haze its far end |
 | Haze | Half size, half float | `RUSH_FOG` in a `ShaderMaterial` | Marches 14 steps through the tower, and through the street while the beacon is on |
 | Blur | Half size, half float | `ShaderMaterial` | A 4 x 4 blur that respects depth hides the step jitter |
-| Scene | Screen | `MeshStandardMaterial`; `MeshPhysicalMaterial` for paint | The tower with one shadowed key light 30 strip lamps and the beacon, ACES tone map; the cars also mirror a room |
+| Scene | Screen | `MeshStandardMaterial`; `MeshPhysicalMaterial` for paint | The tower with one shadowed key light, 30 strip lamps and the beacon, ACES tone map; the cars also mirror a room |
 
 The lamps are not 30 lights. `lamps.ts` replaces the point-light part of three.js's `lights_fragment_begin` chunk: each pixel takes the two strips nearest to it on its own floor, each at its own level. In a dark box the mirrored room goes dark too. `beacon.ts` replaces the spot-light part of the same chunk with a tall, narrow beam that the left wall stops.
 Each material reads the blurred haze and lays it over itself before the tone map, so the screen keeps its antialiasing. A far sheet does the same for the background.
@@ -146,12 +147,13 @@ None.
 
 | | |
 |---|---|
-| Pixel ratio | `pixelRatio` from the shell |
-| Slow-frame step | None |
+| Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
+| Slow-frame step | Three rungs: pixel ratio 1; haze at a third of the size; shadows every third frame while the tower moves |
 | Idle | The loop stops when no pallet and no car moves, the beacon is out and the lamps are steady |
 | Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the beacon's beam and the haze stand still |
-| Start-up | Shell default |
-| Measured | 26 cars, the full tower with its lamps, beacon and haze, 1502 x 931 px, in-app pane, 2026-12-23: 691 draw calls, 6.2 ms work a frame (median), 12.6 ms at p95 |
+| Start-up | Shell default. A build error or a failed module shows the fail line |
+| Lost context | The page loads again, because the baked surfaces and the haze noise are gone |
+| Measured | 26 cars, the full tower in a shuffle, 1502 x 931 px, in-app pane, 2026-12-23: 691 draw calls. The free loop runs at 8.3 ms a frame (median, the 120 Hz screen) and 16.9 ms at p95, with 1.5 ms of script |
 
 ## State and storage
 

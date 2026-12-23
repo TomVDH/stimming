@@ -2,6 +2,7 @@
 import { ACESFilmicToneMapping, PCFShadowMap, WebGLRenderer } from 'three';
 import { stage as mark, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
+import { state } from './state.ts';
 
 mark('libs');
 
@@ -15,6 +16,8 @@ mark('build');
 
 export const stage = document.getElementById('stage')!;
 export const fail = () => { stage.querySelector<HTMLElement>('.fail')!.hidden = false; };
+// An error in the build shows the fail line and frees the intro.
+addEventListener('error', () => { if (!state.ready) { fail(); markReady(); } });
 export const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);

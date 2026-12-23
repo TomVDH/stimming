@@ -9,9 +9,9 @@ import './scene/build.ts';
 import './scene/steel.ts';
 import { renew } from './scene/cars.ts';
 import { Mesh, MeshStandardMaterial } from 'three';
-import { layHaze } from './scene/haze.ts';
+import { layHaze, setCoarse } from './scene/haze.ts';
 import { bindInput } from './input.ts';
-import { resize } from './view.ts';
+import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
 
 for (let c = 0; c < CARS; c++) renew(c, 1);
@@ -28,10 +28,13 @@ whenVisible(stage, (v: boolean) => {
   state.visible = v;
   if (v) { if (state.ready) draw(); wake(); } else { cancelAnimationFrame(state.raf); state.raf = 0; state.lastT = 0; }
 });
+// A new size clears the canvas, so a still tower draws at once.
+onRung(rung => { setCoarse(rung > 1 ? 3 : 2); resize(); if (state.ready) draw(); });
 new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
-// A lost context stops the loop; a restored one draws again.
+// A lost context stops the loop.
+// It also loses the baked surfaces and the haze noise, so the page loads again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
-canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 bindInput(wake);
 
 (async () => {

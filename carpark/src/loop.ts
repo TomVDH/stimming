@@ -11,11 +11,15 @@ import { setDoor } from './scene/door.ts';
 import { stepLamps } from './scene/lamps.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { drawHaze, stepHaze } from './scene/haze.ts';
+import { D } from './view.ts';
 import { climb, doorAt, layout, reach, run, stepRun } from './run.ts';
 
 const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B), arms = new Float32Array(PALLETS);
 
-export function draw() {
+// On the last rung a moving tower redraws its shadows every third frame.
+let tick = 0;
+
+export function draw(shade = true) {
   try {
     layout(xy, B);
     reach(arms);
@@ -34,14 +38,16 @@ export function draw() {
       cars[d].visible = run.phase !== 'wait';
       cars[d].position.set(bayX(EXIT % B) - run.off, STREET, 0);
     }
-    drawHaze();
+    drawHaze(shade);
   } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
   if (!state.visible) return;
-  const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
+  const gap = (now - (state.lastT || now)) / 1000, dt = Math.min(0.05, gap);
   state.lastT = now;
+  // The watch gets the true time, so it can skip the gaps of a hidden page.
+  D.frame(gap);
   let moving = false, lit = false;
   try {
     moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
@@ -51,7 +57,7 @@ function loop(now: number) {
     const p = run.p;
     if (stepLamps(dt, p < 0 ? -1 : xy[2 * p], p < 0 ? -1 : xy[2 * p + 1])) lit = true;
     stepHaze(dt);
-  } finally { draw(); }
+  } finally { draw(D.rung < 3 || !(moving || lit) || ++tick % 3 === 0); }
   // A still tower ends the loop; a tap wakes it.
   if (moving || lit || held) state.raf = requestAnimationFrame(loop);
 }
