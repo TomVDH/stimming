@@ -1,10 +1,14 @@
-// Gas giant dive: the briefing at Orbit. Five full-frame shots through a long lens, under 20 s.
+// Gas giant dive: the briefing at Orbit. Two full-frame shots through a long lens, 15 s: the great storm, then the sun.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
 
 /** What the light pass needs for one frame. */
-export interface BriefLook { haze: number; grey: number; pool: number; rim: [number, number] }
+export interface BriefLook {
+  haze: number; grey: number; pool: number; rim: [number, number];
+  // The flare's place in half frames, and the share of the sun that shows.
+  sun: [number, number, number];
+}
 interface Eye {
   // Degrees behind the planet: 90 sees half of it lit, 180 none of it.
   behind: number;
@@ -18,7 +22,7 @@ interface Eye {
 }
 interface Cut {
   // The mark: the shape the framing holds in place.
-  on: 'rim' | 'storm' | 'sun';
+  on: 'storm' | 'sun';
   secs: number; tan: number; gain: number;
   // Haze spreads the rim's light. The pool keeps light on the mark and drops the rest.
   haze: number; grey: number; pool: number;
@@ -26,25 +30,17 @@ interface Cut {
   // Storm time, in map seconds a second.
   spin?: number;
 }
-// Each cut keeps a shape in place. The rim holds its line through three cuts.
-// The storm's eye then gives its place and size to the sun.
+// The storm's eye gives its place and size to the sun.
 export const CUTS: Cut[] = [
-  // A thin crescent, alone.
-  { on: 'rim', secs: 4.4, tan: 0.045, gain: 1.5, haze: 0.04, grey: 0.6, pool: 0.3,
-    from: { behind: 156, turn: 270, range: 5, x: 0.56, y: 0.1, lit: 20, zoom: 1 }, to: { x: 0.44, lit: 21 } },
-  // The rings stand behind the same rim.
-  { on: 'rim', secs: 3.4, tan: 0.045, gain: 1.5, haze: 0.04, grey: 0.5, pool: 0.3,
-    from: { behind: 170, turn: 14, range: 5, x: 0.44, y: 0.1, lit: 21, zoom: 1 }, to: { x: 0.35, lit: 22 } },
-  // Light rakes the cloud under the same rim.
-  { on: 'rim', secs: 3.4, tan: 0.045, gain: 1.7, haze: 0.03, grey: 0.4, pool: 0.6,
-    from: { behind: 127, turn: 192, range: 5, x: 0.35, y: 0.1, lit: 22, zoom: 1 }, to: { x: 0.26, lit: 23 } },
   // The great storm turns.
-  { on: 'storm', secs: 4, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: 60,
-    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 200, zoom: 0.94 }, to: { lit: 205, zoom: 1.1 } },
+  { on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: 60,
+    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 206, zoom: 1.2 } },
   // The sun stands in the eye's place, and the rim takes it.
-  { on: 'sun', secs: 4.2, tan: 0.045, gain: 0.65, haze: 0.04, grey: 0.5, pool: 0,
-    from: { behind: 167.8, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.4 } },
+  { on: 'sun', secs: 8, tan: 0.045, gain: 0.65, haze: 0.04, grey: 0.5, pool: 0,
+    from: { behind: 167.4, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.3 } },
 ];
+// The sun's radius in the sky, in radians.
+const SUN = 0.0075;
 
 const unit = (v: number[]) => { const d = Math.hypot(...v); return v.map(x => x / d); };
 const cross = (a: number[], b: number[]) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
@@ -67,13 +63,9 @@ function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number) {
     look = from.map(x => -x);
     mark = sun;
   }
-  // The lit rim lies from the planet's centre toward the sun.
+  // The lit rim lies toward the sun.
   const dot = sun.reduce((a, x, i) => a + x * look[i], 0);
   const toward = unit(sum(sun, 1, look, -dot)), third = cross(toward, look);
-  if (on === 'rim') {
-    const edge = Math.asin(1 / s.range);
-    mark = sum(look, Math.cos(edge), toward, Math.sin(edge));
-  }
   const c = Math.cos(s.lit * RAD), d = Math.sin(s.lit * RAD);
   const right = sum(toward, c, third, -d), up = sum(toward, d, third, c);
   // A narrow picture opens the field. A zoom holds its mark in place.
@@ -83,13 +75,20 @@ function view(sun: number[], s: Eye, on: Cut['on'], tan: number, asp: number) {
   return { uCam, uFwd: fwd, uRight: r.map(x => x * t * asp), uUp: u.map(x => x * t) };
 }
 
+// The rim covers the sun. The flare moves to the middle of the part that shows.
+function sunSeen(s: Eye, tan: number, asp: number): BriefLook['sun'] {
+  const gap = (180 - s.behind) * RAD - Math.asin(1 / s.range);
+  const share = Math.min(1, Math.max(0, 0.5 + gap / (2 * SUN))), up = SUN * (1 - share) / (tan * Math.max(1, 1 / asp) / s.zoom);
+  return [s.x + up * Math.cos(s.lit * RAD) / asp, s.y + up * Math.sin(s.lit * RAD), share];
+}
+
 export function makeBrief(still: () => boolean) {
   let shown = false, t = 0, last = performance.now(), done = false;
   function shoot(sun: number[], i: number, at: number, asp: number) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const look: BriefLook = { haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y] };
+    const look: BriefLook = { haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, 0] };
     return { look, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * c.spin : 0, gain: c.gain };
   }
   return {

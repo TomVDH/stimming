@@ -27,7 +27,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 ## Direction
 
-- The briefing (Tom, 2026-12-22: "deep, tight long cuts of the planet -- cropped, crescent, scrim -- no more scientific filters -- max 17-20s", then "the black in between doesn't really work"; before that "full screen", "cuts are slow, heavy, intentful"): five full-frame shots through a long lens over the Orbit view, 19.4 s in all, without words, filters, marks or glitches. Picture cuts straight to picture, and each cut keeps a shape in place. A thin crescent alone; the rings behind the same rim; light on the cloud under the same rim; the great storm, which turns; then the sun, in the place and size of the storm's eye, until the rim takes it. Then the live view. Each shot creeps. Reduced motion takes away the creep and the turn. WebGL2 shows the same shots without the grade, the light pool or the haze. The briefing starts after the intro, goes on the first Sink or Depth move, and starts again on Reset.
+- The briefing (Tom, 2026-12-22: of five shots he kept two, "the storm and the sun crest one", and asked "where is sun solar sun flare"; before that "deep, tight long cuts of the planet -- cropped, crescent, scrim -- no more scientific filters -- max 17-20s", "the black in between doesn't really work", "full screen", "cuts are slow, heavy, intentful"): two full-frame shots through a long lens over the Orbit view, 15 s in all, without words, filters, marks or black. The great storm turns for 7 s while the camera moves in. One cut puts the sun in the place and near the size of the storm's eye; the rim takes it in 6 s, and its last light holds for 2 s. Then the live view. The shared Flare (`lens`) lights the sun: glare, a warm line, aperture ghosts and spikes. It fades with the share of the disc that shows. Reduced motion takes away the creep and the turn. WebGL2 shows the same shots without the grade, the light pool, the haze or the flare. The briefing starts after the intro, goes on the first Sink or Depth move, and starts again on Reset.
 - The approach starts on the night side with the full rings in frame. The spark marks a stationary probe 260 km above the storm, just inside the sunlit edge. The camera closes on the crest over 2.1 s, then banks towards the black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. The cut runs at a fixed speed, then the descent continues.
 - A single band of haze softens both sides of the sunlit edge. Its gold fades into teal as the camera approaches. From 9,600 to 420 km above the planet, the cloud march and bloom replace the atlas over about 1.46 s. The eye resolves before the distant bands. Both views use the same rolls, sunward slopes, cloud palette and forward scattering near the storm. The first frame under the title warms those passes.
 - The shell has a satin ceramic skin, a carbon shield, a recessed radiator and metal edges. GGX shading uses sunlight through the rings, reflected clouds and ice. The shared Flare lights the unresolved probe. Dev > Flare sets size, veil, streak and ghosts.
@@ -165,8 +165,8 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `index.html` | Page skeleton |
 | `src/main.ts` | Starts the dive or sound lab |
 | `src/dive.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
-| `src/brief.ts` | The briefing at Orbit: the five shots, their cameras and timing |
-| `src/brief-tsl.ts` | The briefing's light on WebGPU: grade, light pool, haze |
+| `src/brief.ts` | The briefing at Orbit: the two shots, their cameras and timing |
+| `src/brief-tsl.ts` | The briefing's light on WebGPU: grade, light pool, haze, the sun's flare |
 | `sound.html`, `src/soundlab.ts` | Standalone sound lab |
 | `src/gpu.ts` | Three.js frame order, texture bakes, distant cloud maps and layer changes |
 | `src/three.ts` | Three WebGPURenderer, shader nodes, render targets and the shared TSL wet pane |
@@ -201,7 +201,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `aftershock.mp3` | Stereo storm and low rumble for the rolling tail |
 | `thunder.mp3`, `thunder-far.mp3` | Retired recordings, no longer loaded |
 
-Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt, alarm, crush or the briefing, and links to Sound lab. The other groups run from the sky inward to the seat: View, Sky, Clouds, Twisters, Cabin light, Rain on the glass, Fog on the glass, Near fog, Entry and heat, Pressure, Render. The shared flare, rush fog and smoke rows stand beside the group they act on. Many rows act only at some depths. Tuned values persist without `?dev`.
+Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt, alarm, crush or the briefing, and links to Sound lab. The other groups run from the sky inward to the seat: Briefing (the sun's flare), View, Sky, Clouds, Twisters, Cabin light, Rain on the glass, Fog on the glass, Near fog, Entry and heat, Pressure, Render. The shared flare, rush fog and smoke rows stand beside the group they act on. Many rows act only at some depths. Tuned values persist without `?dev`.
 
 Glass rain sets drop scale, rates, mist, crosswind and vertical airflow. Pressure sets cracks, first fracture depth, jolt and crush duration. Air and ice sets fog, wipe and condensation rates. Window effects overrides each effect by depth, off or full.
 

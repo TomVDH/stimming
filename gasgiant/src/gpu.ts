@@ -29,6 +29,8 @@ export interface Frame {
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
   brief?: BriefShot;
+  // The briefing's flare: veil, streak, ghosts, spikes.
+  flare?: number[];
 }
 type Three = Awaited<ReturnType<typeof openThree>>;
 async function load(name: string): Promise<Shader> {
@@ -174,7 +176,7 @@ class DiveGPU {
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
-        this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp));
+        this.host.title().draw(t.scene.texture, scene, f.brief.look, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
       }
       this.host.finish(f.final, scene.texture, camera);
       return;

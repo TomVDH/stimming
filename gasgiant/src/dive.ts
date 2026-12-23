@@ -162,6 +162,8 @@ const TUNE_DEF = {
   // The upper void's twisters: marched near and cards far by default (Tom, 2026-11-24).
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
+  // The sun's flare in the briefing.
+  sunVeil: 0.5, sunStreak: 0.12, sunGhost: 0.03, sunSpike: 0.6,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -225,6 +227,10 @@ const DEV = [
   { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
   { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
+  slider('Briefing', 'sunVeil', 'Sun glare', 0, 2, 0.01),
+  slider('Briefing', 'sunStreak', 'Sun streak', 0, 1, 0.01),
+  slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
+  slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
   slider('View', 'devPitch', 'Pitch (°)', -60, 60, 1),
@@ -1329,6 +1335,7 @@ function render(dt: number) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
+    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike].map(Number);
   }
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot ? shot.spin : 0;

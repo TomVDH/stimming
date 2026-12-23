@@ -28,7 +28,7 @@ Live on WebGPU at -20 km (A/B stills, 96 x 64 mean difference, noise 2.3):
 
 ## Briefing, current form (2026-12-22)
 
-Five full-frame long-lens shots, 19.4 s, cut straight picture to picture on a held shape: the rim through three shots, then the storm's eye to the sun (Tom: "the black in between doesn't really work", "deep, tight long cuts of the planet -- cropped, crescent, scrim -- no more scientific filters -- max 17-20s"). `CUTS` in gasgiant/src/brief.ts holds the framing and timing. The slide show with filters and marks is in f5bc111e0.
+Two full-frame long-lens shots, 15 s: the great storm, then the sun in the place of the storm's eye, with the shared Flare. Tom kept only these two of the five shots in f86b14c51, and asked for the sun's flare. `CUTS` in gasgiant/src/brief.ts holds the framing and timing. The slide show with filters and marks is in f5bc111e0.
 - [ ] Tom judges it live.
 
 Tom's story lines, not shown now: "far longer than we can remember, we sought to understand" / "where we came from" / "a beautiful azure world, said to carry answers in its violet underbelly". He also wants a line that says you were bred for the task, locked in the pod and sent to your death.
