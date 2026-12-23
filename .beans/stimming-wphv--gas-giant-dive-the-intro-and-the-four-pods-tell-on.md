@@ -254,4 +254,11 @@ Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl
 | 19 | | The storm, open | 8.4 | 6.6 |
 
 - [x] Contact sheet of all cuts at desktop size, with a slot for each proposed cut.
-- [ ] Tom picks from the sheet. The new lines, the new years and the magazine article (2004, left out for time) are proposals.
+- [x] Tom, 2026-12-23: "11 14 15 16 are our star cuts for sure -- well done -- okay -- build it". So the look of the star with the white dot, violet, azure and the eye that shuts is fixed.
+- [x] The times, the years and the moved line.
+- [ ] Cut 4, the newspaper.
+- [ ] Cut 7, the journal page.
+- [ ] Cut 8, the observatory film.
+- [ ] Cut 12, the four probe pictures.
+- [ ] Cut 13, the bright spot, redone.
+- [ ] Tom judges each one live.
