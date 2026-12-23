@@ -22,6 +22,7 @@ import { defaultValues, neutralValues, sidesOf, wiring } from './values.js';
  * @property {((api: { v: Values, follow: (p: Values) => void, change: () => void }) => { el: HTMLElement, update: () => void }) | undefined} extra The card's own row.
  * @property {() => void} change Runs after a value changed.
  * @property {() => void} rebuild Runs when the rows themselves change.
+ * @property {(id: string, group?: string) => void} go Opens another card.
  */
 
 /**
@@ -193,6 +194,11 @@ export function cardPanel(o) {
     const r = rowOf(label, tip, segOf(list.map((/** @type {[string, boolean, Values, string]} */ [n, lit, patch, t]) => wordOf(n, lit, () => set(patch), t))));
     if (at) (rowsAt[at] ??= []).push(r); else els.push(r);
   }
+  if (card.gallery) {
+    const gallery = card.gallery({ v, set, id: o.id, go: o.go, el, word: devWord, seg: devSeg, line: devLine, choice: devChoice });
+    els.push(...gallery.rows);
+    figs.push(gallery.update);
+  }
 
   /* ---------- compare ---------- */
   // One side alone has nothing to compare.
@@ -209,13 +215,14 @@ export function cardPanel(o) {
   /** Which toy rows drive each root. @type {Record<string, string[]>} */
   const by = {};
   const main = el('section', { className: 'card' }, el('div', { className: 'head' }, el('span', { textContent: card.name }), el('small', { textContent: `shared/${card.file}` })));
-  const bench = el('section', { className: 'card' }, el('div', { className: 'head' }, el('span', { textContent: 'Lab' }), el('small', { textContent: card.scene })));
+  const bench = el('section', { className: 'card' }, el('div', { className: 'head' }, el('span', { textContent: 'Lab' }), el('small', { textContent: card.stage ? card.stage(v) || card.fallbackName : card.scene })));
   /**
    * @param {{ k: string, label: string, lo: number, hi: number, step: number, at: Values, def?: number, tip?: string, lock?: string, check?: boolean, fmt: (x: number) => string, moved: () => void }} r
    */
   function slider(r) {
     const name = el('span', { textContent: r.label, title: dev ? undefined : r.lock || r.tip, className: dev ? 'sg-dev-lb' : '' }), out = el('output', { className: dev ? 'sg-dev-v' : '' });
     const inp = el('input', { type: r.check ? 'checkbox' : 'range' });
+    if (card.ownKeys?.has(r.k)) inp.dataset.f = `knob ${r.k}`;
     const row = dev ? el('div', { className: 'sg-dev-row', title: r.lock || r.tip }, name, inp, out) : el('label', { className: `row${r.check ? ' check' : ''}` }, name, inp, out);
     if (dev) inp.setAttribute('aria-label', r.label);
     if (!r.check) Object.assign(inp, { min: r.lo, max: r.hi, step: r.step });
@@ -443,6 +450,15 @@ export function cardPanel(o) {
         change();
       },
     });
+    // Show Follow All after the first edit, without interrupting a drag.
+    if (v.sel && card.ownKeys?.has(k) && !v.looks?.[v.sel]) {
+      const finish = () => {
+        if (s.row.isConnected && v.looks?.[v.sel]) set({});
+      };
+      s.row.addEventListener('change', finish);
+      s.row.addEventListener('click', finish);
+      s.row.addEventListener('keyup', finish);
+    }
     knobs.set(k, { show: s.show, row: s.row });
     mine.push(s.row);
     // A wired card has its toy picker instead of ticks.
@@ -498,5 +514,14 @@ export function cardPanel(o) {
     if (card.pinned && shownLive !== frame.live) { shownLive = frame.live; redraw(); }
   }
   update();
-  return { els, update, follow };
+  /** @param {string} name The group a link opens. */
+  function reveal(name) {
+    const d = doors.find(d => d.name === name);
+    if (!d) return;
+    if (d.rows.hidden) d.head.click();
+    d.head.focus({ preventScroll: true });
+    d.head.style.scrollMarginTop = `${runRow.offsetHeight + 8}px`;
+    d.head.scrollIntoView({ block: 'start' });
+  }
+  return { els, update, follow, reveal };
 }

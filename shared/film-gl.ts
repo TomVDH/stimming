@@ -307,7 +307,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
   // The lens and medium stage, from the first knob that needs it.
   let stage: Filmcam | null = null, coming: Promise<void> | null = null, all: Promise<void> = ready;
   const rig = () => {
-    if (coming || dead || !filmRig(med, lens)) return;
+    if (coming || dead || !filmRig(med, lens, lights)) return;
     coming = import('./filmcam-gl.js').then(m => { if (!dead) return (stage = m.makeFilmcam(gl)).ready; });
     coming.catch((err: unknown) => console.error(err));
     all = Promise.all([ready, coming]).then(() => {}, () => ready);
@@ -340,7 +340,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
     setMedium(next) { med = filmMedium({ ...med, ...next }); rig(); },
     get lens() { return lens; },
     setLens(next) { lens = lensLook({ ...lens, ...next }); rig(); },
-    setLight(next) { lights = [next ?? []].flat() as FilmLight[]; light = lights[0] ?? null; },
+    setLight(next) { lights = [next ?? []].flat() as FilmLight[]; light = lights[0] ?? null; rig(); },
     setHalation(next, from) { tint = next; knee = from ?? null; },
     get ready() { return all; },
     set(next) {
@@ -408,7 +408,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       const src = plain ? input : hist[k], t = tint ?? FINISH.halTint;
       put(0, src.tex);
       gl.generateMipmap(gl.TEXTURE_2D);
-      if (stage?.live && filmRig(med, lens)) {
+      if (stage?.live && filmRig(med, lens, lights)) {
         // The lens and medium stage draws the finish too.
         stage.draw({ src: src.tex, w, h, ratio: pixelRatio(w), look, finish: fin, lights, tint: t, knee: knee ?? FINISH.halKnee, dirt: dirtMap!.tex, vao, now, still: reducedNow() }, med, lens);
       } else {

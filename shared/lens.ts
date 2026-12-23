@@ -4,7 +4,7 @@
 // Both load only when a lens knob is on. The knobs are LensLook in lens-fx.ts.
 //
 // Lengths are shares of the frame's half diagonal: r is 0 in the middle and 1 in the corner.
-import { LENS_LIGHTS, type LensLight, type LensLook } from './lens-fx.js';
+import { LENS_LIGHTS, formulaGhosts, type LensLight, type LensLook } from './lens-fx.js';
 import type { StarSpec } from './starburst.js';
 
 /** One traced lens. */
@@ -26,6 +26,8 @@ export type Lens = {
   blur: readonly number[];
   /** Reflections: size of the second picture, its blur, its light, and its colour through a coat. */
   ghosts: readonly (readonly number[])[];
+  /** Faces, transmission, coating angles, red and blue paths, rim and stop cuts. */
+  pupils: readonly (readonly number[])[];
   /** How much a cylinder squeezes the width. */
   squeeze?: number;
 };
@@ -33,12 +35,12 @@ export type Lens = {
 /** The lenses, in the order of the lens knob from 1 up. */
 export const LENSES: readonly Lens[] = [
   // <lenses> tools/lenstrace.mjs --write fills this table.
-  { key: 'biotar', patent: 'US 1,786,916 (Merté, 1930), example 1', fno: 1.4, blades: 10, dist: [0.9373, 0.04658, 0.005454, 0.01066], own: [1.289, -1.033], rims: [0.8445, 1.042, 0.4751, 1], ca: [-0.00033, 0.0006034], blur: [0.002471, 0.01628], ghosts: [[-1.218, 1.693, 0.7492, 0.05476, 0.1401, 1], [2.153, 1.931, 0.6681, 0.5183, 0.4448, 1], [0.5818, 2.16, 0.6986, 0.9258, 0.4819, 1], [1.195, 2.195, 0.6986, 0.9258, 0.4819, 1], [3.187, 2.509, 0.5803, 1, 0.5605, 0.8097], [2.983, 4.889, 0.7042, 0.9715, 0.4928, 1]] },
-  { key: 'petzval', patent: 'US 2,500,046 (Schade, 1950)', fno: 2, blades: 14, dist: [1.002, -0.0005438, -0.001067, -0.0008275], own: [0.2392, -0.31], rims: [0.7465, 1.104, 0.3527, 1.003], ca: [-0.000533, 0.0009367], blur: [-0.01072, 0.01788], ghosts: [[1.155, 0.1609, 0.8018, 0.5182, 0.3783, 1], [1.985, 0.2028, 0.7425, 0.1382, 0.1441, 1], [1.485, 0.4231, 0.8018, 1, 0.3963, 0.8929], [2.591, 1.348, 0.8018, 0.2292, 0.1455, 1], [0.6439, 1.972, 0.7425, 0.6755, 0.4396, 1], [-0.451, 2.369, 0.7206, 0.1399, 0.1765, 1]] },
-  { key: 'triplet', patent: 'US 2,503,751 (Litten, Aklin and Altman, 1950), figure 2', fno: 1.9, blades: 6, dist: [0.9883, 0.01192, 0.0008791, -0.001071], own: [-0.1492, 0.06554], rims: [0, 2, 0.7406, 1.354], ca: [-0.001979, 0.00365], blur: [-0.0003565, -0.001376], ghosts: [[-0.06671, 0.8543, 0.7981, 0.5277, 0.38, 1], [1.932, 1.3, 0.9839, 0.04872, 0.06232, 1], [0.9061, 1.261, 0.8802, 0.07974, 0.07649, 1], [1.569, 1.333, 0.7981, 0.2808, 0.332, 1], [0.3802, 1.605, 0.7981, 0.04104, 0.1237, 1], [0.5338, 4.532, 1.085, 0.8093, 0.1853, 1]] },
-  { key: 'planar', patent: 'DE 1,170,157 (Carl Zeiss, 1964)', fno: 1.4, blades: 6, dist: [0.9802, 0.01952, 0.0005234, -0.0002158], own: [0.73, -0.7395], rims: [0.89, 1, 0.5218, 1], ca: [-0.0002843, 0.0005931], blur: [-0.00003065, 0.001515], ghosts: [[0.7461, 0.2049, 1.105, 0.5338, 0.1153, 1], [1.397, 0.747, 1.26, 0.01125, 0.02734, 1], [0.3968, 0.934, 1.26, 0.1524, 0.203, 1], [-0.2165, 1.067, 1.105, 1, 0.1184, 0.1383], [2.343, 1.17, 0.9699, 0.04658, 0.07705, 1], [1.946, 1.067, 0.7857, 0.7163, 0.4282, 1]] },
-  { key: 'anamorphic', patent: 'US 6,512,636 (2003), example 2: its front part, on the Planar', fno: 2, blades: 8, dist: [0.9941, 0.00581, 0.00004583, -0.000005442], own: [0.362, -0.3054], rims: [0.6692, 1, 0.4096, 1], ca: [-0.000302, 0.0006328], blur: [-0.00141, 0.001158], ghosts: [[0.7461, 0.2647, 1.105, 0.5338, 0.1153, 1], [1.36, 0.7279, 0.8979, 0.9998, 0.3853, 1], [0.3968, 1.207, 1.26, 0.1524, 0.203, 1], [-0.2165, 1.38, 1.105, 1, 0.1184, 0.1383], [2.343, 1.512, 0.9699, 0.04658, 0.07705, 1], [1.946, 1.379, 0.7857, 0.7163, 0.4282, 1]], squeeze: 1.942, wide: [0.0773, 0.02032] },
-  { key: 'fisheye', patent: 'US 4,256,373 (Horimoto, 1981), embodiment 1', fno: 2.8, blades: 6, dist: [0.5498, 0.2465, -0.04895, 0.2513], own: [-0.08321, -0.01359], rims: [0, 2, 0, 2], ca: [-0.001022, 0.001961], blur: [0.00629, 0.004813], ghosts: [[1.5, 0.05582, 1.025, 0.03326, 0.0675, 1], [1.184, 0.1386, 0.774, 0.1292, 0.2701, 1], [1.656, 0.1551, 0.7272, 0.5478, 0.2854, 1], [0.8235, 0.08683, 0.591, 0.1061, 0.2292, 1], [0.121, 0.3097, 0.7009, 0.1841, 0.04371, 1], [1.836, 1.154, 1.016, 0.03374, 0.07229, 1]] },
+  { key: 'biotar', patent: 'US 1,786,916 (Merté, 1930), example 1', fno: 1.4, blades: 10, dist: [0.9373, 0.04658, 0.005454, 0.01066], own: [1.289, -1.033], rims: [0.8445, 1.042, 0.4751, 1], ca: [-0.00033, 0.0006034], blur: [0.002471, 0.01628], ghosts: [[0.5612, 1.212, 0.6986, 0.9258, 0.4819, 1], [-1.218, 1.693, 0.7492, 0.05476, 0.1401, 1], [-0.1305, 1.939, 0.5803, 1, 0.5605, 0.8097], [1.195, 2.195, 0.6986, 0.9258, 0.4819, 1], [3.187, 2.509, 0.5803, 1, 0.5605, 0.8097], [2.983, 4.889, 0.7042, 0.9715, 0.4928, 1]], pupils: [[0, 1, 1, 0.8749, 0.9593, 0.00008264, 0.9998, -0.0006919, 1.001, 0.8786, -0.1206, 1.738, 0.422, 0, 0, 0, 0], [8, 11, 0.8851, 0.6902, 1, 0.0009966, 0.9996, -0.008963, 1.004, 1.068, -1.317, 1.138, 0.3979, 0, 0, 0, 0], [0, 4, 0.7876, 0.9918, 0.9162, -0.0001067, 1, 0.00092, 0.9998, 2.285, -0.09813, 0.7224, 0.02803, 0, 0, 0, 0], [1, 9, 0.6298, 0.9988, 0.919, -0.003851, 1.001, 0.03367, 0.9929, 0.8958, -0.6632, 2.739, 1.868, 0, 0, 1.316, 1.172], [4, 9, 0.7829, 0.9273, 0.919, -0.002905, 1.002, 0.0255, 0.9846, 0.8958, -0.6632, 2.496, 3.5, 0, 0, 0.737, 1.335], [1, 6, 0.8044, 0.918, 0.964, -0.002929, 1, 0.02554, 0.9964, 1.138, -0.3979, 6.789, 3.973, 0, 0, 3.765, 2.093]] },
+  { key: 'petzval', patent: 'US 2,500,046 (Schade, 1950)', fno: 2, blades: 14, dist: [1.002, -0.0005438, -0.001067, -0.0008275], own: [0.2392, -0.31], rims: [0.7465, 1.104, 0.3527, 1.003], ca: [-0.000533, 0.0009367], blur: [-0.01072, 0.01788], ghosts: [[1.155, 0.1609, 0.8018, 0.5182, 0.3783, 1], [1.985, 0.2028, 0.7425, 0.1382, 0.1441, 1], [1.485, 0.4231, 0.8018, 1, 0.3963, 0.8929], [2.591, 1.348, 0.8018, 0.2292, 0.1455, 1], [0.6439, 1.972, 0.7425, 0.6755, 0.4396, 1], [0.4193, 1.614, 0.4777, 0.3986, 0.4595, 1]], pupils: [[5, 6, 1, 0.9799, 0.9061, -0.0001336, 1, 0.001182, 0.9963, 0.9998, -0.398, 0.8346, 0.7371, 0, 0, 0, 0], [2, 7, 0.6799, 0.9705, 0.9901, -0.001186, 1.005, 0.0104, 0.9564, 0.1525, -2.955, 0.9998, 0.398, 0.31, -1.897, 0, 0], [4, 6, 0.8836, 1, 0.9061, -0.003943, 0.9878, 0.03459, 1.106, 0.9998, -0.398, 0.8126, 0.8548, 0, 0, 0, 0], [4, 7, 0.7695, 0.9874, 0.9901, -0.003002, 0.9978, 0.02634, 1.019, 0.9998, -0.398, 0.9838, 1.264, 0, 0, 0, 0], [2, 6, 0.7807, 0.9982, 0.9061, -0.0035, 1.002, 0.03067, 0.9786, 0.902, -0.6267, 2.176, 1.139, 0, 0, 0.948, 0.8166], [0, 2, 0.9982, 0.9597, 0.9731, 0.0002882, 0.9994, -0.002497, 1.005, 0.4193, -0.4982, 1.97, 0.2922, 0, 0, 0, 0]] },
+  { key: 'triplet', patent: 'US 2,503,751 (Litten, Aklin and Altman, 1950), figure 2', fno: 1.9, blades: 6, dist: [0.9883, 0.01192, 0.0008791, -0.001071], own: [-0.1492, 0.06554], rims: [0, 2, 0.7406, 1.354], ca: [-0.001979, 0.00365], blur: [-0.0003565, -0.001376], ghosts: [[0.6815, 0.8591, 0.8802, 0.07974, 0.07649, 1], [-0.06671, 0.8543, 0.7981, 0.5277, 0.38, 1], [0.2848, 1.291, 1.085, 0.8093, 0.1853, 1], [1.932, 1.3, 0.9839, 0.04872, 0.06232, 1], [1.569, 1.333, 0.7981, 0.2808, 0.332, 1], [-0.5476, 2.496, 0.8802, 0.5456, 0.2054, 1]], pupils: [[1, 2, 1, 0.9797, 0.8957, -0.0009045, 1.001, 0.008197, 0.9905, 0.5922, -0.68, 0.9842, 0.1527, 0, 0, 0, 0], [2, 6, 0.7699, 0.6286, 0.9913, -0.0003852, 1.001, 0.00314, 0.9892, 2.603, -1.234, 0.8689, 0.5252, 2.776, -1.387, 0, 0], [0, 1, 1, 0.9369, 0.9308, -0.00005501, 1, 0.0005358, 0.9989, 0.2474, -0.5729, 1.081, 0.0638, 0, 0, 0, 0], [1, 5, 0.7816, 0.9246, 0.9623, -0.004203, 0.9923, 0.03724, 1.067, 0.8689, -0.5252, 1.418, 1.498, 0, 0, 1.423, 1.346], [3, 5, 1, 0.9904, 0.9623, 0.000603, 1, -0.005008, 0.9958, 0.8689, -0.5252, 1.262, 0.8912, 0, 0, 1.216, 0.6817], [1, 3, 0.8841, 0.9867, 0.9043, -0.0007676, 1.001, 0.006538, 0.9889, 1.351, -0.1227, 0.4126, 0.1026, 0, 0, 0, 0]] },
+  { key: 'planar', patent: 'DE 1,170,157 (Carl Zeiss, 1964)', fno: 1.4, blades: 6, dist: [0.9802, 0.01952, 0.0005234, -0.0002158], own: [0.73, -0.7395], rims: [0.89, 1, 0.5218, 1], ca: [-0.0002843, 0.0005931], blur: [-0.00003065, 0.001515], ghosts: [[0.7461, 0.2049, 1.105, 0.5338, 0.1153, 1], [1.397, 0.747, 1.26, 0.01125, 0.02734, 1], [0.3968, 0.934, 1.26, 0.1524, 0.203, 1], [-0.2165, 1.067, 1.105, 1, 0.1184, 0.1383], [2.343, 1.17, 0.9699, 0.04658, 0.07705, 1], [-0.8139, 2.233, 1.105, 0.4017, 0.2572, 1]], pupils: [[10, 12, 0.8656, 0.7497, 0.9992, -0.000292, 1.001, 0.002682, 0.9887, 1.009, -1.065, 0.9709, 0.5502, 0, 0, 0, 0], [8, 10, 0.8476, 0.5718, 0.9916, -0.00227, 0.9961, 0.02018, 1.034, 0.9709, -0.5502, 1.397, 1.313, 0, 0, 0, 0], [8, 9, 1, 0.8175, 0.9546, 0.0001871, 0.9998, -0.001608, 1.002, 0.9729, -0.6261, 0.9709, 0.5502, 0, 0, 0, 0], [9, 12, 0.7336, 0.8231, 0.9992, 0.003932, 0.9963, -0.03462, 1.032, 1.085, -1.13, 0.9709, 0.5502, 0, 0, 0, 0], [1, 11, 0.4119, 0.9874, 0.9416, -0.007105, 1.003, 0.0623, 0.9718, 0.9709, -0.7226, 1.667, 4.168, 0.3156, -0.9792, 0.7205, 2.298], [9, 11, 0.8476, 0.9796, 0.9416, 0.003439, 0.9982, -0.03044, 1.015, 0.9709, -0.7226, 0.9709, 0.5502, 0, 0, 0, 0]] },
+  { key: 'anamorphic', patent: 'US 6,512,636 (2003), example 2: its front part, on the Planar', fno: 2, blades: 8, dist: [0.9941, 0.00581, 0.00004583, -0.000005442], own: [0.362, -0.3054], rims: [0.6692, 1, 0.4096, 1], ca: [-0.000302, 0.0006328], blur: [-0.00141, 0.001158], ghosts: [[0.7461, 0.2647, 1.105, 0.5338, 0.1153, 1], [-0.1469, 0.5174, 0.7855, 0.5619, 0.2664, 1], [1.36, 0.7279, 0.8979, 0.9998, 0.3853, 1], [0.3968, 1.207, 1.26, 0.1524, 0.203, 1], [2.343, 1.512, 0.9699, 0.04658, 0.07705, 1], [1.519, 1.788, 0.9321, 1, 0.3301, 0.8754]], pupils: [[16, 18, 0.8656, 0.9022, 0.9998, -0.000292, 1.001, 0.002682, 0.9887, 1.009, -0.8244, 0.9709, 1.262, 0, 0, 0, 0], [0, 7, 0.6106, 0.9998, 0.9912, -0.0002506, 0.9998, 0.002137, 1.001, 1.302, -0.09395, 0.8511, 0.034, 0, 0, 0, 0], [2, 15, 0.3404, 0.9823, 0.986, -0.00136, 0.9955, 0.01032, 1.037, 0.9709, -1.262, 3.504, 5.216, 0, 0, 3.13, 4.476], [14, 15, 1, 0.9343, 0.986, 0.0001871, 0.9998, -0.001608, 1.002, 0.9729, -0.4845, 0.9709, 1.262, 0, 0, 0, 0], [7, 17, 0.4119, 0.9963, 0.9818, -0.007105, 1.003, 0.0623, 0.9718, 0.9709, -0.5592, 1.667, 3.225, 0.3156, -0.7578, 0.7205, 1.778], [2, 12, 0.477, 0.9781, 0.9917, 0.001165, 1.003, -0.01148, 0.9762, 0.9709, -1.262, 6.838, 5.266, 0, 0, 5.865, 4.424]], squeeze: 1.942, wide: [0.0773, 0.02032] },
+  { key: 'fisheye', patent: 'US 4,256,373 (Horimoto, 1981), embodiment 1', fno: 2.8, blades: 6, dist: [0.5498, 0.2465, -0.04895, 0.2513], own: [-0.08321, -0.01359], rims: [0, 2, 0, 2], ca: [-0.001022, 0.001961], blur: [0.00629, 0.004813], ghosts: [[1.609, 0.0898, 1.025, 0.03326, 0.0675, 1], [0.3024, 0.1245, 0.9627, 0.8211, 0.249, 1], [-0.1296, 0.1599, 1.016, 0.1965, 0.2524, 1], [0.1046, 0.1412, 0.9627, 0.2767, 0.2753, 1], [0.475, 0.1186, 0.7743, 0.1218, 0.1237, 1], [1.271, 0.1762, 0.774, 0.1292, 0.2701, 1]], pupils: [[4, 8, 0.7737, 0.5742, 1, -0.004116, 0.9751, 0.03727, 1.228, 0, 0, 0, 0, 0, 0, 0, 0], [0, 4, 0.6881, 0.916, 0.7579, 0.001333, 0.9999, -0.01114, 0.9994, 0, 0, 0, 0, 0, 0, 0, 0], [0, 8, 0.4607, 0.9828, 0.8449, -0.0006142, 1.001, 0.005135, 0.9909, 0, 0, 0, 0, 0, 0, 0, 0], [0, 5, 0.5955, 0.9887, 0.9464, -0.00006092, 1.001, 0.0005781, 0.9921, 0, 0, 0, 0, 0, 0, 0, 0], [1, 2, 1, 0.6865, 0.9951, 0.00008129, 1.002, -0.0005637, 0.9835, 0, 0, 0, 0, 0, 0, 0, 0], [6, 8, 0.996, 0.8248, 0.9743, -0.001388, 0.9935, 0.01261, 1.059, 0, 0, 0, 0, 0, 0, 0, 0]] },
   // </lenses>
 ];
 
@@ -69,13 +71,13 @@ export type FlareShot = {
   /** True when only the named lights flare. */
   named: boolean;
   /** m, b, and the light as RGB, for each of LENS_GHOSTS. */
-  ghosts: readonly { m: number; b: number; rgb: readonly [number, number, number] }[];
+  ghosts: readonly { m: number; b: number; rgb: readonly [number, number, number]; field: number[][]; band: number[]; cuts: number[] }[];
   /** Any ghost to draw; how far red and blue part along a ghost's line. */
-  ghostOn: boolean; ghostCa: number;
+  ghostOn: boolean; ghostCa: number; ghostOval: number;
   rays: readonly LensRay[];
   /** The starbursts of a named light. Highlights draw spikes as rays. */
   stars: readonly LensStar[];
-  /** The formula flare, or null. */
+  /** The traced veil and ring, or the complete formula flare. */
   flare: LensFlare | null;
 };
 /** The numbers both shaders take. */
@@ -96,8 +98,12 @@ export type LensShot = FlareShot & {
   taps: Float32Array; few: Float32Array;
 };
 
-/** What flLens() in flare.js takes. model 0 is Spherical, 1 is Anamorphic. */
+/** Scale Lens amounts to flFlare and flBuoy gains, in veil, streak, ghost order. */
+export const FORMULA_GAIN = { 2: [0.75, 0.7, 4], 3: [0.4, 0.7, 0.15] } as const;
+/** Traced lights bypass flLens(). Model 0 is Spherical, 1 is Anamorphic. */
 export type LensFlare = {
+  traced: boolean;
+  cinema: [number, number];
   model: 0 | 1; k: [number, number, number]; ring: number; size: number; ghostSize: number; tint: number;
   /** Blades, dispersion, coat from -1 to 1. Then thinness, length, core falloff, spacing. Then warmth and the rear ghost. */
   optics: [number, number, number]; look: [number, number, number, number]; style: [number, number];
@@ -170,13 +176,13 @@ function spikeRays(v: LensLook, blades: number, star: number, tall: number): Len
 }
 
 /** The light of a starburst at strength 1. */
-const STAR_LIT = 0.011;
+const STAR_LIT = 0.016;
 /** The simulated starbursts of a named light: one, or two where the mesh has a second layer. */
 export function lensStars(v: LensLook, blades: number, tall: number): LensStar[] {
   if (!(v.star > 0)) return [];
   const source = v.flare === 4 ? 6 : Math.round(v.spikes), turn = v.spikeTurn * Math.PI / 180, blur = 0.0009 * v.spikeW;
   // A smaller aperture spreads its pattern wider, and its edges straighten.
-  const spec = { source, blades, round: 0.14 - 0.018 * v.stop, ca: v.spikeCa, gap: 0.23 * v.spikeGap };
+  const spec = { source, blades, round: 0.06 - 0.008 * v.stop, ca: v.spikeCa, gap: 0.23 * v.spikeGap };
   const one = { spec, k: v.star * STAR_LIT, reach: 0.6 * tall * v.spikeLen * (source ? 1 : 2 ** (v.stop / 8)), blur, turn };
   if (source !== 6 || !(v.twistK > 0)) return [one];
   return [one, { spec: { ...spec, ca: v.twistCa, gap: 0.23 * v.twistGap }, k: one.k * v.twistK, reach: 0.6 * tall * v.twistLen, blur, turn: turn - v.spikeTwist * Math.PI / 180 }];
@@ -258,32 +264,51 @@ export function flareShot(v: LensLook, asp: number): FlareShot {
   const lens = v.lens > 0 ? LENSES[Math.round(v.lens) - 1] : undefined, tall = Math.hypot(asp, 1) / 2;
   const s = 2 ** (-v.stop / 2), blades = Math.round(v.blades) >= 3 ? Math.round(v.blades) : lens?.blades ?? 6, coat = COAT[Math.round(v.coat)] ?? 1;
   // Ghosts shrink as the aperture closes, and the brightest one sets the scale.
-  // A formula flare draws its own in their place.
   const formula = v.flare === 2 || v.flare === 3, named = v.flare > 0;
-  const ghostK = formula ? 0 : v.ghost * 0.3 * coat ** 0.7, src = lens ?? LENSES[3];
-  const seen = src.ghosts.map(([m, b0, k, ...c]) => ({ m, b: Math.min(0.32, Math.max(0.02, b0 * s)), k: k / ((b0 * s) ** 2 + 0.01), c }));
+  const designed = formulaGhosts(v), ghostK = designed ? 0 : v.ghost * 0.3 * coat ** 0.7, src = lens ?? LENSES[3];
+  const seen = src.ghosts.map(([m, b0, k, ...c]) => {
+    // Compress defocus without flattening distinct reflections into one disc.
+    const r = b0 * s, b = named ? 0.004 + r / (7 + 3.5 * r) : Math.min(0.32, Math.max(0.02, r));
+    return { m, b, k: k / (r * r + 0.01), c };
+  });
   const top = Math.max(...seen.map(g => g.k));
   const white = v.coat < 0.5 ? 0.75 : 0;
   const film = v.coat > 0 && v.coatNm > 0, nm = (i: number) => Math.max(0, v.coatNm + v.coatVar * toss(i));
   const ghosts = seen.map((g, i) => {
-    const own = film ? coatColour(nm(i * 2), nm(i * 2 + 1)) : g.c, mean = (own[0] + own[1] + own[2]) / 3, sat = film ? v.coatSat : 1;
-    const m = 1 + (g.m - 1) * v.ghostGap, k = (g.k / top) ** 0.7 * Math.min(1, 0.1 / g.b) ** 0.7 * ghostK * (g.m > 1 ? v.ghostBack : 1);
+    const [first, last, through, cosA, cosB, red, redSize, blue, blueSize, ax, bx, ay, by, cx, dx, cy, dy] = src.pupils[i];
+    const m = 1 + (g.m - 1) * v.ghostGap, k = (g.k / top) ** (named ? 0.5 : 0.7) * Math.min(1, 0.1 / g.b) ** 0.7 * ghostK * (g.m > 1 ? v.ghostBack : 1);
     // A ghost at the frame's centre would divide by nothing.
     const at = Math.abs(m) < 0.02 ? 0.02 : m;
-    return { m: at, b: g.b * v.ghostSize, rgb: own.map(x => (x + (mean - x) * (1 - sat) + (1 - x) * white) * k) as [number, number, number] };
+    // The stop shrinks the incident beam. Its own shadow shrinks too.
+    const cuts = [ax * s, bx, ay * s, by, cx, dx / s, cy, dy / s];
+    const band = [red * v.ghostGap, blue * v.ghostGap, redSize - 1, blueSize - 1];
+    const flux = k * through ** (v.coat === 0 ? 1 : v.coat === 1 ? 0.4 : 0.1);
+    // Phase thickness falls with the cosine inside each film.
+    const phase = (face: number, cos: number, r2: number) => nm(face) / Math.sqrt(1 + r2 * (1 / (cos * cos) - 1));
+    const colour = (r2: number) => {
+      const own = film ? coatColour(phase(first, cosA, r2), phase(last, cosB, r2)) : g.c;
+      const mean = (own[0] + own[1] + own[2]) / 3, sat = film ? v.coatSat : 1;
+      return own.map(x => (x + (mean - x) * (1 - sat) + (1 - x) * white) * flux) as [number, number, number];
+    };
+    // Sample once per setting, not per light or frame.
+    const rgb = colour(0), field = named && film && flux > 0 ? [rgb, colour(0.25), colour(0.5), colour(0.75), colour(1)] : [];
+    return { m: at, b: g.b * v.ghostSize, cuts, band, rgb, field };
   });
   const rays = named ? [] : lensSpikes(v, blades, v.star, tall), stars = named ? lensStars(v, blades, tall) : [], streak = formula ? 0 : v.streak;
   if (streak > 0) rays.push({ a: 0, k: 1.3 * streak, reach: 1.3 * v.streakLen * tall, w: 0.0016 * v.streakW, gap: 0, ca: 0, fall: STREAK, blue: v.streakTint, skirt: 0.12 });
   // An amount of 1 looks as strong in each type.
-  const even = v.flare === 3 ? [0.4, 0.7, 0.15] : [0.75, 0.7, 4];
-  const flare: LensFlare | null = named && (v.veil > 0 || v.ring > 0 || formula && (v.streak > 0 || v.ghost > 0)) ? {
-    model: v.flare === 3 ? 1 : 0, k: formula ? [v.veil * even[0], v.streak * even[1], v.ghost * even[2]] : [v.veil, 0, 0], ring: v.ring, size: v.size, ghostSize: v.ghostSize, tint: v.streakTint,
+  const even = FORMULA_GAIN[v.flare === 3 ? 3 : 2];
+  const flare: LensFlare | null = named && (v.veil > 0 || v.ring > 0 || formula && v.streak > 0 || designed && v.ghost > 0) ? {
+    traced: !formula,
+    cinema: [v.streakEcho, v.ghostOval],
+    model: v.flare === 3 ? 1 : 0, k: formula ? [v.veil * even[0], v.streak * even[1], designed ? v.ghost * even[2] : 0] : [v.veil * coat ** 0.7, 0, 0], ring: v.ring, size: v.size, ghostSize: v.ghostSize, tint: v.streakTint,
     optics: [Math.round(v.blades), v.ghostCa, Math.round(v.coat) - 1],
     // flBuoy()'s own numbers, then flFlare()'s.
     look: v.flare === 3 ? [209 / v.streakW, 0.22 * v.streakLen, 20, v.ghostGap] : [1 / v.streakW, 1.4 * v.streakLen, 20, v.ghostGap],
     style: [v.warmth, v.ghostBack],
   } : null;
-  return { named, ghosts, ghostOn: ghostK > 0, ghostCa: v.ghostCa, rays, stars, flare };
+  const ghostOval = v.flare === 3 ? v.ghostOval : 1 / squeezeOf(v);
+  return { named, ghosts, ghostOn: ghostK > 0, ghostCa: v.ghostCa, ghostOval, rays, stars, flare };
 }
 
 /** The dirt on the front glass: a map this wide and high, one byte a point. */
@@ -415,26 +440,36 @@ export function lensPlace(s: Pick<LensShot, 'dist' | 'distK' | 'bend' | 'fit' | 
 
 /** Streaks, starbursts and ghosts that the named lights may draw together. */
 export const LENS_RAYS = LENS_LIGHTS, LENS_STARS = LENS_LIGHTS * 2, KEY_GHOSTS = LENS_GHOSTS * LENS_LIGHTS;
+/** Interpolate the coating at squared radius r2. The corner is 1. */
+export function ghostChannel(q: FlareShot['ghosts'][number], r2: number, c: number): number {
+  if (!q.field.length) return q.rgb[c];
+  const last = q.field.length - 1, u = Math.min(1, r2) * last;
+  const lo = Math.min(last - 1, Math.floor(u)), a = q.field[lo][c];
+  return a + (q.field[lo + 1][c] - a) * (u - lo);
+}
 /** The named lights, ready for a shader. Every array holds 4 numbers an entry, and serves every frame. */
 export type FlarePack = {
   /** Lights, streaks, starbursts and ghosts in use, and whether any light has a formula flare. */
   lights: number; rays: number; stars: number; ghosts: number; formula: boolean;
   /** x, y, radius, strength; kind, half length, turn, size; colour and model, -1 for none. */
   key: Float32Array; at: Float32Array; col: Float32Array;
-  /** The formula: veil, streak, ghosts, ring; blades, dispersion, coat, blue; look; warmth, rear ghosts, ghost size. */
-  amt: Float32Array; opt: Float32Array; look: Float32Array; style: Float32Array;
+  /** Veil, streak, ghosts, ring; blades, dispersion, coat, blue; look; warmth, rear ghosts, ghost size, traced. */
+  amt: Float32Array; opt: Float32Array; look: Float32Array; style: Float32Array; cinema: Float32Array;
   /** A ray: its light, cosine, sine, strength; reach, gap, dispersion, width; falloff, blue, skirt. */
   rayA: Float32Array; rayB: Float32Array; rayC: Float32Array;
-  /** A starburst: its light, turn, layer, strength; reach, blur. */
+  /** A starburst: light, turn, layer, strength; reach, core, skirt, aperture flag. */
   starA: Float32Array; starB: Float32Array;
-  /** A ghost: colour and its light; m, b, dispersion. */
+  /** A ghost: colour and its light; magnification, radius, aspect, penumbra. */
   ghostA: Float32Array; ghostB: Float32Array;
+  /** RGB displacement and defocus, then the two rim and two stop shadows. */
+  ghostBand: Float32Array; ghostRim: Float32Array; ghostStop: Float32Array;
 };
 export function flarePack(): FlarePack {
   const v = (n: number) => new Float32Array(n * 4), L = LENS_LIGHTS;
   return {
-    lights: 0, rays: 0, stars: 0, ghosts: 0, formula: false, key: v(L), at: v(L), col: v(L), amt: v(L), opt: v(L), look: v(L), style: v(L),
+    lights: 0, rays: 0, stars: 0, ghosts: 0, formula: false, key: v(L), at: v(L), col: v(L), amt: v(L), opt: v(L), look: v(L), style: v(L), cinema: v(L),
     rayA: v(LENS_RAYS), rayB: v(LENS_RAYS), rayC: v(LENS_RAYS), starA: v(LENS_STARS), starB: v(LENS_STARS), ghostA: v(KEY_GHOSTS), ghostB: v(KEY_GHOSTS),
+    ghostBand: v(KEY_GHOSTS), ghostRim: v(KEY_GHOSTS), ghostStop: v(KEY_GHOSTS),
   };
 }
 /**
@@ -455,8 +490,9 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       f = kept.get(l.look) ?? flareShot({ ...o, flare: o.flare || 1 }, asp);
       kept.set(l.look, f);
     }
-    const n = p.lights++, i = n * 4, [x, y] = lensPlace(s, l.at, asp), c = l.col ?? [1, 1, 1], g = f.flare, size = l.size ?? 1;
-    p.key.set([x, y, Math.max(0.004, l.r ?? 0), l.k], i);
+    const n = p.lights++, i = n * 4, [x, y] = lensPlace(s, l.at, asp), c = l.col ?? [1, 1, 1], g = f.flare, size = Math.max(0.001, l.size ?? 1);
+    const radius = Math.max(0, l.r ?? 0);
+    p.key.set([x, y, radius, l.k], i);
     p.at.set([l.len ? 2 : 0, l.len ?? 0, l.turn ?? 0, size * (g?.size ?? 1)], i);
     p.col.set([c[0], c[1], c[2], g ? g.model : -1], i);
     if (g) {
@@ -464,7 +500,8 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       p.amt.set([g.k[0], g.k[1], g.k[2], g.ring], i);
       p.opt.set([g.optics[0], g.optics[1], g.optics[2], g.tint], i);
       p.look.set(g.look, i);
-      p.style.set([g.style[0], g.style[1], g.ghostSize, 0], i);
+      p.style.set([g.style[0], g.style[1], g.ghostSize, +g.traced], i);
+      p.cinema.set(g.cinema, i);
     }
     for (const r of f.rays) {
       if (p.rays === LENS_RAYS) break;
@@ -477,13 +514,28 @@ export function packFlares(p: FlarePack, s: LensShot, v: LensLook, lights: reado
       if (p.stars === LENS_STARS) break;
       const j = p.stars++ * 4;
       p.starA.set([n, r.turn, layer(r.spec), r.k], j);
-      p.starB.set([r.reach * size, r.blur, 0, 0], j);
+      // Resolve the bright core separately from the whole luminous disc.
+      const core = Math.hypot(r.blur, radius * 0.09), skirt = Math.hypot(r.blur * 2, radius * 0.55);
+      p.starB.set([r.reach * size, core, skirt, r.spec.source === 0 ? 1 : 0], j);
     }
-    if (f.ghostOn) for (const q of f.ghosts) {
+    if (!f.ghostOn) continue;
+    const r2 = 4 * (((x - 0.5) * asp) ** 2 + (y - 0.5) ** 2) / (asp * asp + 1);
+    for (const q of f.ghosts) {
       if (!(q.rgb[1] > 0)) continue;
       const j = p.ghosts++ * 4;
-      p.ghostA.set([q.rgb[0], q.rgb[1], q.rgb[2], n], j);
-      p.ghostB.set([q.m, q.b, f.ghostCa, 0], j);
+      // The projected source widens the reflection and dilutes its light.
+      const b = q.b * size, spread = radius * Math.abs(q.m) * 2 / Math.hypot(asp, 1);
+      const image = Math.hypot(b, spread), gain = (b / image) ** 2;
+      for (let c = 0; c < 3; c++) p.ghostA[j + c] = ghostChannel(q, r2, c) * gain;
+      p.ghostA[j + 3] = n;
+      p.ghostB.set([q.m, image, f.ghostOval, 0.035 + 0.5 * spread / image], j);
+      // Preserve small shifts. Limit separation near a focus.
+      for (let c = 0; c < 4; c++) {
+        const shift = q.band[c] * (c < 2 ? 1 / image : b / image), limit = c < 2 ? 0.55 : 0.28;
+        p.ghostBand[j + c] = Math.tanh(shift / limit) * limit * f.ghostCa;
+        p.ghostRim[j + c] = q.cuts[c];
+        p.ghostStop[j + c] = q.cuts[c + 4];
+      }
     }
   }
   return p;

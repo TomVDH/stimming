@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GAUGE_NAMES, PHOTO_FROM, SENSOR_NAMES, SENSOR_ROWS, STOCK_NAMES, STOCK_SLIDE, filmLook, filmMedium } from '../shared/film.js';
+import { GAUGE_NAMES, PHOTO_FROM, SENSOR_NAMES, SENSOR_ROWS, STOCK_NAMES, STOCK_SLIDE, filmLook, filmMedium, filmRig } from '../shared/film.js';
 import { FLARE_KEYS, LENS_LIGHTS, LENS_NAMES, lensLook } from '../shared/lens-fx.js';
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, TILE_N, bodyShot, density, filmDust, noiseTile, readNoise, sensorNoise, toneCurve } from '../shared/stock.js';
 import { STAR_H, STAR_LAYERS, STAR_W, halfFloats, starBank, starburst } from '../shared/starburst.js';
@@ -206,6 +206,79 @@ test('an anamorphic lens widens the flare, and no other lens does', () => {
 });
 
 const pack = (o, lights) => { const v = lensLook(o); return packFlares(flarePack(), lensShot(v, ASP), v, lights, ASP, new Map(), () => 2); };
+test('the reflected bundles clip at their own rims and repeated stop crossings', () => {
+  for (let lens = 1; lens <= LENSES.length; lens++) {
+    const at = [0.3, 0.8], beam = stop => pack({ lens, stop, flare: 1, ghost: 1, ghostCa: 1 }, [{ at, k: 1 }]);
+    const open = beam(0), closed = beam(2);
+    assert.equal(open.ghosts, LENS_GHOSTS);
+    for (const k of ['ghostBand', 'ghostRim', 'ghostStop']) finite(closed[k], LENS_NAMES[lens]);
+    assert.ok(open.ghostBand.some(x => x !== 0));
+    for (let i = 0; i < LENS_GHOSTS * 4; i += 2) {
+      near(closed.ghostRim[i], open.ghostRim[i] / 2, 1e-6, 'half the beam radius');
+      near(closed.ghostStop[i + 1], open.ghostStop[i + 1] * 2, 1e-6, 'twice the shift relative to the stop');
+    }
+    if (lens === 1) {
+      assert.ok(open.ghostStop.some(x => x !== 0));
+      assert.ok(new Set(open.ghostRim).size > LENS_GHOSTS);
+    }
+  }
+});
+
+test('a tilted beam shifts coating colour symmetrically and continuously', () => {
+  const colour = (x, coat = 1) => pack({ lens: 4, flare: 1, ghost: 1, coat, coatNm: 350 }, [{ at: [x, 0.5], k: 1 }]).ghostA;
+  assert.notDeepEqual(colour(0.5), colour(0.75));
+  assert.deepEqual(colour(0.25), colour(0.75));
+  assert.deepEqual(colour(0.5, 0), colour(0.75, 0));
+  const edge = 0.5 + Math.hypot(ASP, 1) / (4 * ASP), a = colour(edge - 1e-6), b = colour(edge + 1e-6);
+  a.forEach((x, i) => near(x, b[i], 1e-5, 'colour at a field sample'));
+});
+
+test('scope glass supplies traced ghosts exactly once, beside a cinematic streak', () => {
+  const o = { lens: 5, flare: 3, streak: 0.3, ghost: 1, ghostOval: 2.1 };
+  const light = { at: [0.4, 0.5], k: 1 };
+  const p = pack(o, [light, { ...light, look: { flare: 2 } }]);
+  assert.equal(p.ghosts, LENS_GHOSTS);
+  assert.ok(p.amt[1] > 0 && p.amt[2] === 0 && p.amt[6] > 0);
+  near(p.ghostB[2], 2.1, 1e-6, 'tall reflection');
+  assert.equal(pack({ ...o, ghost: 0 }, [light]).ghosts, 0);
+  assert.equal(pack({ ...o, lens: 0 }, [light]).ghosts, 0);
+});
+test('one light can run the lens by itself, and the next lamp has no cinema echoes', () => {
+  const at = [0.38, 0.5], a = { at, k: 1, look: { flare: 3, ghost: 0.2, streak: 1, ghostOval: 2.5, streakEcho: 0.75 } };
+  const b = { at, k: 1, look: { flare: 3, streak: 0.4 } };
+  assert.ok(filmRig(filmMedium(), lensLook(), [a]));
+  assert.ok(!filmRig(filmMedium(), lensLook(), [{ ...a, k: 0 }]));
+  assert.ok(!filmRig(filmMedium(), lensLook(), [{ ...a, look: { flare: 3, streakEcho: 1 } }]));
+  assert.deepEqual([...pack({}, [a, b]).cinema.slice(0, 6)], [0.75, 2.5, 0, 0, 0, 1]);
+});
+test('the traced reflections retain their relative sizes as the aperture closes', () => {
+  for (let lens = 0; lens <= LENSES.length; lens++) {
+    const radii = stop => shot({ lens, stop, flare: 1, ghost: 1 }).ghosts.map(g => g.b);
+    const open = radii(0), closed = radii(4);
+    const traced = (lens ? LENSES[lens - 1] : LENSES[3]).ghosts;
+    for (const [i, g] of traced.entries()) {
+      assert.ok(closed[i] > 0 && closed[i] < open[i]);
+      for (const [j, h] of traced.entries()) if (g[1] < h[1]) assert.ok(open[i] < open[j], `lens ${lens}, ghosts ${i} and ${j}`);
+    }
+  }
+});
+
+test('coating reduces veiling glare even when the reflections are off', () => {
+  const veil = coat => shot({ flare: 1, veil: 1, coat }).flare.k[0];
+  assert.ok(veil(0) > veil(1) && veil(1) > veil(2));
+});
+
+test('a disc spreads a point reflection without adding light or losing its diffraction core', () => {
+  const at = [0.2, 0.6], p = pack({ flare: 1, ghost: 1, star: 1 }, [{ at, k: 1 }, { at, k: 1, r: 0.035 }]);
+  assert.equal(p.stars, 2);
+  assert.ok(p.starB[1] < p.starB[5] && p.starB[5] < p.starB[6]);
+  for (let i = 0; i < LENS_GHOSTS * 4; i += 4) {
+    const j = i + 4 * LENS_GHOSTS, a = p.ghostB[i + 1], b = p.ghostB[j + 1];
+    assert.ok(b > a && p.ghostB[j + 3] > p.ghostB[i + 3]);
+    for (let c = 0; c < 3; c++) near(p.ghostA[i + c] * a ** 2, p.ghostA[j + c] * b ** 2, 1e-9, 'reflected flux');
+  }
+});
+
 test('the pack takes as many lights as it has room for, and none that is off', () => {
   const l = { at: [0.25, 0.75], k: 1 };
   assert.equal(pack({ flare: 3, veil: 1 }, Array(9).fill(l)).lights, LENS_LIGHTS);

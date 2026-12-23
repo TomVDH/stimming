@@ -41,7 +41,7 @@ This resumes the FX lab strand of FX ONE (`stimming-vmj5`, `docs/plans/fx-one.md
 4. A WebGL2 and WebGPU pair is one effect with two backends: one set of knobs, one card with a switch.
 5. Every effect exports the same front; the inside is free. A file moves to TypeScript when it is touched.
 6. Every card: module knobs split from lab knobs, Compare on the picture, a filled Toys tab.
-7. Dockyard by default; an effect that cannot be judged there keeps its own scene.
+7. Albedo by default (Tom, 2026-12-21; it was the dockyard); an effect that cannot be judged there keeps its own scene.
 8. Merge: Film (Camera, WebGL, finish), Fog (volume, rushing), Screen light (GI, reflections), Water (lake, ocean). New: Sky, 2D fluid, and Cloud deck as a model on Clouds.
 9. The picker groups cards in families.
 10. A card shows only what toys can use. Film takes in stocks, weave and flicker, digital sensors, Bulb and Expose.

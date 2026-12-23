@@ -1,14 +1,22 @@
 // The FX lab scenes keep their contract (fxlab/scenes/types.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { BENCH } from '../fxlab/cards.js';
 
 // three's WebGPU build reads `self` as it loads.
 globalThis.self ??= globalThis;
 const { PerspectiveCamera, Vector3 } = await import('three/webgpu');
-const { makeCamera, MOVES } = await import('../fxlab/scenes/camera.js');
+const { makeCamera, MOVES, SCENES } = await import('../fxlab/scenes/index.js');
 const { makePlain } = await import('../fxlab/scenes/plain.js');
 
 const FIELDS = ['id', 'group', 'background', 'environment', 'near', 'far', 'knobs', 'views', 'lights', 'set', 'update', 'prepare', 'ready', 'dispose'];
+
+test('each scene lists every card that opens on it', () => {
+  for (const scene of Object.values(SCENES)) {
+    const missing = Object.keys(BENCH).filter(id => BENCH[id].scene === scene.name && !scene.cards.includes(id));
+    assert.deepEqual(missing, [], `${scene.name}: missing cards`);
+  }
+});
 
 test('a scene has every field, three views and named lights', () => {
   const s = makePlain(null);

@@ -115,7 +115,7 @@ Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its fr
 - One card per effect. A pair has a Backend switch. Two models of one effect are one card with a Model pick.
 - A card shows only what a toy can use. A look that lives only in `fxlab/` moves into the module or leaves the card.
 - Every card has module knobs apart from lab knobs, Compare on the picture, and a Toys tab with data.
-- A card opens on the dockyard. An effect that cannot be judged there keeps its own scene.
+- A card opens on Albedo. Tom, 2026-12-21: "we need albedo straightend out as default scene". An effect that cannot be judged there keeps its own scene. Cards not moved yet open on the dockyard.
 - Labels are technical. Tom, 2026-12-19: "THE LABELS IN ALL FX CARD PARTS WILL BE GOOD STANDARd, TECHNICAL AND NOT BE ANYTHING OTHER THAN THAT". Use the trade's own term: Lateral colour, not Colour fringe.
 - Every card moves to the Dev sheet's style, one at a time. Tom, 2026-12-19: "also let's cean up the fx dcards knos -- follow the new dev menu style -- let's bring that standard in card per card as we continue". The card field is `sheet`; Film is the pattern.
 - Every settings group has a Reset that sets it to neutral: the group then changes nothing. Tom, 2026-12-19: "allow all settings groups to be reset to a neutral default here -- this is a new standard going forward". A click on one knob's name does the same for that knob. A tick marks the module's default.

@@ -5,7 +5,7 @@
 // A figure with handles also has grab(v, x, y), drag(held, x, y) and home(x, y, v), in the drawing's units.
 import { FINISH, filmIdle, filmMedium } from '../shared/film.js';
 import { lensIdle, lensLook } from '../shared/lens-fx.js';
-import { LENSES, coatBack, lensPlace, lensShot, lensSpikes, lensWarp } from '../shared/lens.js';
+import { LENSES, coatBack, ghostChannel, lensPlace, lensShot, lensSpikes, lensWarp } from '../shared/lens.js';
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, bodyShot, density, readNoise, toneCurve } from '../shared/stock.js';
 import { LENS_ART } from './lensart.js';
 
@@ -131,15 +131,26 @@ const flare = {
     const all = s.flare && s.flare.k[2] > 0 ? [[0.7, 0.05, 0.9], [1.4, 0.09, 0.6], [2.2, 0.15, 0.4], [-0.45, 0.03, 0.5 * s.flare.style[1]]]
       .map(([f, r, k]) => ({ m: 1 - f * s.flare.look[3] || 0.001, b: 2 * r * s.flare.ghostSize * (s.flare.model ? 1 : s.flare.size) / Math.hypot(ASP, 1), rgb: [1, 0.55, 0.25].map(c => c * k * s.flare.k[2] * 0.3) })) : s.ghosts;
     const lit = all.filter(g => Math.max(...g.rgb) > 0.002), top = Math.max(1e-6, ...lit.map(g => Math.max(...g.rgb))), strong = Math.min(1, 0.25 + top);
-    const ghosts = lit.map(g => {
-      const k = Math.max(...g.rgb), c = g.rgb.map(q => Math.round(60 + 195 * q / k)), o = (0.18 + 0.6 * (k / top)) * strong;
-      const [gx, gy] = xy(g.m), wide = s.flare && s.flare.k[2] > 0 ? 1 : 1 / s.oval;
-      return poly(iris(bladesOf(v), v.stop < 0.5 ? 1 : 0.15, g.b * K, gx, gy).map(([a, b]) => [gx + (a - gx) * wide, b]), 'ghost', `fill="rgb(${c})" fill-opacity="${o.toFixed(2)}" stroke="rgb(${c})"`);
+    const ghosts = lit.map((g, i) => {
+      const rgb = s.ghostOn ? g.rgb.map((_, j) => ghostChannel(g, at[0] ** 2 + at[1] ** 2, j)) : g.rgb;
+      const k = Math.max(...rgb), c = rgb.map(q => Math.round(60 + 195 * q / k)), o = (0.18 + 0.6 * (k / top)) * strong;
+      const [gx, gy] = xy(g.m), wide = s.ghostOn ? 1 / s.ghostOval : 1;
+      const high = !s.ghostOn && v.flare === 3 ? v.ghostOval : 1;
+      let shape = poly(iris(bladesOf(v), v.stop < 0.5 ? 1 : 0.15, g.b * K, gx, gy).map(([a, b]) => [gx + (a - gx) * wide, gy + (b - gy) * high]), 'ghost', `fill="rgb(${c})" fill-opacity="${o.toFixed(2)}" stroke="rgb(${c})"`);
+      // Project the same rim and aperture shadows as the camera.
+      if (s.named && s.ghostOn) for (let j = 0; j < g.cuts.length; j += 2) {
+        if (!g.cuts[j]) continue;
+        const r = g.b * K / g.cuts[j], d = r * g.cuts[j + 1], id = `fgCut${i}_${j}`;
+        shape = `<clipPath id="${id}"><ellipse cx="${n1(gx - at[0] * d * wide)}" cy="${n1(gy + at[1] * d)}" rx="${n1(r * wide)}" ry="${n1(r)}"/></clipPath><g clip-path="url(#${id})">${shape}</g>`;
+      }
+      return shape;
     }).join('');
     // The spikes of either model as lines: their angles and their reach.
     const list = v.star > 0 ? lensSpikes(lensLook(v), bladesOf(v), v.star, Math.hypot(ASP, 1) / 2) : [];
     const spikes = list.map(r => { const n = Math.min(r.reach, 0.95) * tall * 0.8, dx = Math.cos(r.a) * n, dy = Math.sin(r.a) * n; return path([[x - dx, y + dy], [x + dx, y - dy]], 'line slim', `opacity="${clamp(0.35 + r.k * 0.5, 0, 1).toFixed(2)}"${r.gap > 0 ? ` stroke-dasharray="${n1(r.gap * tall * 0.4)} ${n1(r.gap * tall * 0.4)}"` : ''}`); }).join('');
-    const streak = v.streak > 0 ? path([[4, y], [348, y]], v.streakTint > 0.5 ? 'line c2' : 'line', `opacity="${clamp(0.3 + v.streak, 0, 1).toFixed(2)}"`) : '';
+    const band = (dy, k) => path([[4, y + dy], [348, y + dy]], v.streakTint > 0.5 ? 'line c2' : 'line', `opacity="${(k * clamp(0.3 + v.streak, 0, 1)).toFixed(2)}"`);
+    const echoes = v.flare === 3 && v.streakEcho ? band(-4, v.streakEcho) + band(4, v.streakEcho) : '';
+    const streak = v.streak > 0 ? band(0, 1) + echoes : '';
     const veil = v.veil > 0 ? `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(26 * v.size + 14)}" fill="url(#fgV)" opacity="${clamp(0.35 + v.veil * 0.5, 0, 1).toFixed(2)}"/>` : '';
     const ring = v.ring > 0 && s.named ? ['c2', 'c1', 'c0'].map((c, i) => `<circle class="line slim ${c}" cx="${n1(x)}" cy="${n1(y)}" r="${n1((0.35 + i * 0.025) * v.size * tall)}"/>`).join('') : '';
     const box = 'x="4" y="3.3" width="344" height="193.4"';

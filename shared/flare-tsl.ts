@@ -97,13 +97,14 @@ export function makeFlare(T) {
     });
     return g.mul(tintK.mul(-0.35).add(warmK.mul(0.4)).add(1));
   };
-  const lens = (uv, src, asp, col, size, k, shape, optics, spike, look, style, tune) => {
+  const lens = (uv, src, asp, col, size, k, shape, optics, spike, look, style, tune, cinema = vec2(0, 1)) => {
     const d = offset(uv, src, asp, 1).toVar(), strip = shape.x.greaterThan(1.5), n = select(strip, near(d, shape.y, shape.z), d).toVar();
     const coat = optics.z, veilK = max(coat, 0).mul(-0.45).add(max(coat.negate(), 0).mul(0.5)).add(1).toVar(), w = warm(col, style.y).toVar();
-    const BLUE = vec3(0.3, 0.75, 1);
+    const BLUE = vec3(0.3, 0.75, 1), tint = vec3(0.18, 0.55, 1).mul(dot(w, vec3(0.2126, 0.7152, 0.0722)));
+    const echo = exp(abs(abs(n.y).sub(0.018)).mul(look.x).mul(-1.4).sub(abs(n.x).div(look.y.mul(0.62))));
     const bb = col.mul(orb(n, look.z.div(max(size, 1e-3)))).mul(k.x).mul(veilK)
-      .add(mix(w, w.mul(BLUE), shape.w).mul(line(n, look.x, look.y)).mul(BB_STREAK).mul(k.y))
-      .add(w.mul(lensGhosts(uv, src, asp, tune.x, optics.x, optics.y, coat, look.w, style.w)).mul(BB_GHOST).mul(k.z));
+      .add(mix(w, tint, shape.w).mul(line(n, look.x, look.y).add(echo.mul(cinema.x).mul(0.42))).mul(BB_STREAK).mul(k.y))
+      .add(w.mul(lensGhosts(uv, src, float(asp).mul(cinema.y), tune.x.mul(cinema.y), optics.x, optics.y, coat, look.w, style.w)).mul(BB_GHOST).mul(k.z));
     const rule = col.mul(veil(n.div(size))).mul(k.x).mul(veilK)
       .add(mix(mix(col, COOL, 0.25), col.mul(BLUE), shape.w).mul(streak(n.div(size), vec3(0.9, 0.3, 0.07), vec3(34, 9, 2.6).mul(look.x), look.y)).mul(k.y))
       .add(mix(col, col.mul(ORANGE), 0.4).mul(lensGhosts(uv, src, asp, float(size).mul(tune.x), optics.x, optics.y, coat, look.w, style.w)).mul(0.12).mul(k.z));

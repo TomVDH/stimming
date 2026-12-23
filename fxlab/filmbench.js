@@ -1,7 +1,8 @@
-// FX lab's Film and Lens cards: one scene, filmed by either backend.
+// FX lab's Film and Lens cards on the dockyard and the test chart, filmed by either backend.
+// Albedo, the scene they open on, is in albedobench.js.
 // WebGPU runs shared/film-tsl.js; WebGL2 runs shared/film-gl.js; both take FILM_FX's and LENS_FX's keys.
 // Each card sets its own keys, and the other effect stays at neutral.
-// The scene is the dockyard, with a lantern on a turning wheel: it moves on its own,
+// The first scene is the dockyard, with a lantern on a turning wheel: it moves on its own,
 // and its hot light feeds the halation, the light trails, the smear and the lens dirt.
 // The other scene is the test chart (testchart.js), at known values and without tone mapping.
 import { FILM, FILM_FX, filmClock, filmTrail } from '../shared/film.js';
@@ -14,7 +15,7 @@ import { CHART, LIGHT_AT, buildChart } from './testchart.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const DEG = Math.PI / 180;
-// The stage's views, in the order of the View knob.
+// The dockyard's views, in the order of its View knob.
 const VIEWS = ['gi', 'water', 'street'];
 // The wheel stands on the open quay, right of the boat.
 const WHEEL = [3.4, 1.9, -0.4];
@@ -25,7 +26,7 @@ const REACH = { pan: 22, sweep: 16, track: 2, orbit: 35 };
 // Frames that lead up to a still: enough for the blend, few enough to draw at once.
 const RUN_IN = 24;
 // What a card does not set: both effects at neutral, on the dockyard.
-const BASE = { ...FILM_FX.defaults, ...FILM_FX.neutral, fps: 60, ...LENS_FX.defaults, ...LENS_FX.neutral, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, kind: 0, hour: 21, view: 0, subject: 0, sel: 0, on1: 1, on2: 1, on3: 1, on4: 1, ...Object.fromEntries(LIGHT_AT.flatMap(([x, y], i) => [[`x${i + 1}`, x], [`y${i + 1}`, y]])) };
+const BASE = { ...FILM_FX.defaults, ...FILM_FX.neutral, fps: 60, ...LENS_FX.defaults, ...LENS_FX.neutral, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, kind: 0, hour: 21, dock: 0, subject: 0, sel: 0, on1: 1, on2: 1, on3: 1, on4: 1, ...Object.fromEntries(LIGHT_AT.flatMap(([x, y], i) => [[`x${i + 1}`, x], [`y${i + 1}`, y]])) };
 // The lamp's shapes, in metres: the disc's radius, and half the strip's length.
 const DISC = 0.16, STRIP = 0.3;
 /** A triangle wave from -a to a: p is the distance run, so its slope is 1. */
@@ -172,7 +173,7 @@ export async function make(host, ctx) {
   const t = Object.assign(ctx.clock, { path: 0, spin: 0, yaw: 0, pitch: 0, now: 0, ...ctx.clock });
   const advance = dt => { t.path += dt * v.speed * (RATE[v.call] ?? 0); t.spin += dt * v.turns * Math.PI * 2; };
   const pose = () => {
-    const on = v.subject ? chart : null, at = on?.view ?? st.views[VIEWS[Math.round(v.view)]] ?? st.views.gi;
+    const on = v.subject ? chart : null, at = on?.view ?? st.views[VIEWS[Math.round(v.dock)]] ?? st.views.gi;
     arm.copy(at.eye).sub(at.target);
     side.crossVectors(up, arm).normalize();
     (on?.rotor ?? wheel).rotation.z = -t.spin;
@@ -194,7 +195,7 @@ export async function make(host, ctx) {
   };
   /** The lamps Film hears about: they flare, and the first one lights the dirt. */
   function lights(on) {
-    const k = Math.min(v.lamp, 2), col = [1, 0.82, 0.55], kind = v.kind;
+    const k = v.lamp, col = [1, 0.82, 0.55], kind = v.kind;
     const at = () => { spot.project(camera); return [spot.x / 2 + 0.5, spot.y / 2 + 0.5]; };
     const seen = l => spot.z < 1 && Math.abs(spot.x) < 1.2 && Math.abs(spot.y) < 1.2 && l;
     if (on) {
@@ -214,7 +215,8 @@ export async function make(host, ctx) {
     }
     return one;
   }
-  const draw = now => { pose(); if (layer.style.opacity === '1') ring(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
+  // A single light's own style can start the lens stage during pose().
+  const draw = now => { pose(); wait(); if (layer.style.opacity === '1') ring(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
 
   /* ---------- the loop ---------- */
   let shown = false, playing = false, up2 = !film.ready, raf = 0, last = 0, told = 0, clock = filmClock(FILM.fps), at = 0;
@@ -386,7 +388,7 @@ export async function make(host, ctx) {
       still();
     },
     /**
-     * Sets one card's keys and the lab's own: call, speed, turns, lamp, kind, hour, view, subject, and the chart lights' on, x and y.
+     * Sets one card's keys and the lab's own: call, speed, turns, lamp, kind, hour, dock, subject, and the chart lights' on, x and y.
      * @param {Record<string, any>} next
      * @param {'off' | null} left The frame with no Film, left of the split.
      * @param {number} split
@@ -396,7 +398,8 @@ export async function make(host, ctx) {
       const key = JSON.stringify([next, left, t.yaw, t.pitch]);
       if (key === told2) { cut = split; if (left === 'off') again(); return; }
       told2 = key;
-      v = { ...BASE, ...next };
+      // Here subject is 1 on the test chart and 0 on the dockyard.
+      v = { ...BASE, ...next, subject: next.subject === 1 ? 1 : 0 };
       if (v.subject && !chart) chart = buildChart(THREE);
       setLights();
       if (!v.subject) show(false);
