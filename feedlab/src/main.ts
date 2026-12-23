@@ -1,13 +1,14 @@
 // Feeder: each reel holds one row of toys, as many as line up in the grid.
 // A reel pops in at the right, its string of flash squares runs left, and each square becomes its icon.
-// The grid, tabs, flash, ring and readout are the live menu's own (shared/menu/dial.css).
+// The grid, controls, flash and ring are the live menu's own (shared/menu/dial.css).
 import { reduced } from './calm.js';
 import { UI_FPS } from '../../shared/ui-motion.js';
 import { inkOf } from '../../shared/access.js';
 import { markLetters } from '../../shared/mark.js';
 import { shotIcon } from '../../shared/series/shots.js';
-import { makeCRT, frameClock, type CRT } from '../../shared/menu/crt.js';
+import { frameClock } from '../../shared/menu/crt.js';
 import { mountIcon } from '../../shared/menu/icons/mount.js';
+import { makePicture } from './picture.js';
 import { clear, full, pose, pull, type Line } from './belt.js';
 import { rolls, pageOf, type Roll, type Series, type Side, type Toy } from './shelf.js';
 
@@ -19,33 +20,33 @@ const json = async <T>(path: string): Promise<T> => {
   return await res.json() as T;
 };
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const app = $('app'), top = $('top'), tabs = $('tabs'), grid = $('grid'), dial = $('dial'), run = $('run');
-const title = $('title'), motto = $('motto'), serTag = $('ser'), play = $<HTMLAnchorElement>('play');
+const app = $('app'), sides = $('sides'), strip = $('series'), grid = $('grid'), stage = $('stage'), run = $('run');
+const title = $('title'), motto = $('motto'), open = $<HTMLAnchorElement>('open');
 
 // Times in ms: a reel's pop, its run, and the gap to the next reel.
-const POP = 230, RUN = 430, GAP = 150;
-const IDLE = 15000;
+const POP = 100, RUN = 235, GAP = 50;
+// The pointer rests this long on a toy before its picture runs in.
+const REST = 60;
 
 type Icon = Awaited<ReturnType<typeof mountIcon>>;
 interface Card { id: string; el: HTMLElement; ic: HTMLElement; live: Promise<Icon | null> | null; icon: Icon | null }
 interface Reel { line: Line; cards: Card[]; fly: HTMLElement[]; ring: HTMLElement; t0: number; stage: 0 | 1 | 2 }
 
 let toys: Record<string, Toy>, series: Record<string, Series>, shelf: Record<Side, Roll[]>;
-let stills = new Set<string>(), loops = new Set<string>(), icons = new Set<string>();
-let side: Side = 'toys', roll: Roll, cards: Card[] = [], reels: Reel[] = [], active = '', began = 0, nap = 0;
-let crt: CRT | null = null;
+let stills = new Set<string>(), icons = new Set<string>();
+let side: Side = 'toys', roll: Roll, cards: Card[] = [], reels: Reel[] = [], active = '', began = 0, rest = 0, pace = 1;
 const clock = frameClock(UI_FPS);
+const picture = makePicture($<HTMLCanvasElement>('pic'), clock, () => pace);
 
 /* ---------- tabs ---------- */
 
 const hex = (key: string) => `<span class="sm-hex-chip" aria-hidden="true">${shotIcon(key, series[key].icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: series[key].color })}</span>`;
 
+const pick = (attr: string, on: boolean, body: string, cls = '') => `<button type="button" class="w${cls}" ${attr} aria-pressed="${on}">${body}</button>`;
+
 function drawTabs() {
-  const pick = (attr: string, on: boolean, body: string, cls = '') => `<button type="button" class="w${cls}" ${attr} aria-pressed="${on}">${body}</button>`;
-  tabs.innerHTML = pick('data-side="toys"', side === 'toys', 'Toys') + '<span class="sl">/</span>' + pick('data-side="vistas"', side === 'vistas', 'Vistas') + '<span class="sl sm-div">|</span>'
-    + shelf[side].map((r) => pick(`data-roll="${r.key}"`, r === roll, `${r.series ? hex(r.series) : ''}<span>${r.name}</span>`, r.series ? ' sm-ser-tab' : '')).join('');
-  // The grid starts under the header, on one line of tabs or two.
-  app.style.setProperty('--fd-top', `${top.offsetHeight}px`);
+  sides.innerHTML = pick('data-side="toys"', side === 'toys', 'Toys') + '<span class="sl">/</span>' + pick('data-side="vistas"', side === 'vistas', 'Vistas');
+  strip.innerHTML = shelf[side].map((r) => pick(`data-roll="${r.key}" aria-label="${r.name}"`, r === roll, r.series ? `<span class="fd-name">${r.name}</span>${hex(r.series)}` : r.name, r.series ? ' sm-ser-tab' : '')).join('');
 }
 
 /* ---------- the grid ---------- */
@@ -66,15 +67,16 @@ function build() {
     el.innerHTML = `<div class="sm-card-ic sm-cell"><div class="sm-live"><a class="toy" href="${page(id)}" aria-label="${toys[id].name}"><span class="obj"><img src="${iconFile(id)}" alt="" draggable="false"></span></a></div>${flash(id)}</div><span class="sm-card-name">${toys[id].name}</span>`;
     return { id, el, ic: el.firstElementChild as HTMLElement, live: null, icon: null };
   });
-  grid.replaceChildren(...cards.map((c) => c.el));
+  // The cards below the view wait until the feed is done.
+  grid.replaceChildren(...cards.slice(0, Math.ceil(innerHeight / 150) * 8).map((c) => c.el));
   grid.scrollTop = 0;
 }
 
 /* ---------- the reels ---------- */
 
 function load() {
-  const box = app.getBoundingClientRect(), d = dial.getBoundingClientRect(), view = grid.getBoundingClientRect();
-  const spots = cards.map((c) => c.ic.getBoundingClientRect());
+  const box = app.getBoundingClientRect(), d = stage.getBoundingClientRect(), view = grid.getBoundingClientRect();
+  const spots = cards.filter((c) => c.el.isConnected).map((c) => c.ic.getBoundingClientRect());
   // The rows are read from the live grid, so a reel always holds one full row.
   const rows: number[][] = [];
   spots.forEach((s, i) => {
@@ -85,7 +87,7 @@ function load() {
   const ic = spots[0].width, cols = rows[0].length;
   const pitch = cols > 1 ? spots[1].left - spots[0].left : ic * 1.3;
   const step = rows.length > 1 ? spots[rows[1][0]].top - spots[0].top : ic * 1.5;
-  const r = Math.min(step * 0.36, d.width * 0.2, 92);
+  const r = Math.min(step * 0.38, d.width * 0.2, 104);
   run.style.setProperty('--ic', `${ic}px`);
   const cells = document.createDocumentFragment();
   reels = seen.map((row, i): Reel => {
@@ -103,7 +105,6 @@ function load() {
       const el = document.createElement('div');
       el.className = 'sm-cell';
       el.style.visibility = 'hidden';
-      el.style.setProperty('--stagger', `${seat * 22}ms`);
       el.innerHTML = flash(c.id);
       c.el.classList.add('is-wait');
       cells.append(el);
@@ -130,7 +131,7 @@ function settle(reel: Reel) {
   reel.fly.forEach((el) => el.remove());
   reel.ring.remove();
   reel.cards.forEach((c, i) => {
-    c.ic.style.setProperty('--stagger', `${i * 34 - 80}ms`);
+    c.ic.style.setProperty('--stagger', `${i * 17 - 130}ms`);
     c.ic.classList.add('is-intro');
     c.el.classList.remove('is-wait');
     c.el.classList.add('is-new');
@@ -141,11 +142,11 @@ function feed(now: number): boolean {
   began ||= now;
   let busy = false;
   for (const reel of reels) {
-    const t = now - began - reel.t0;
+    const t = (now - began) * pace - reel.t0;
     if (reel.stage === 0 && t >= 0) {
       reel.stage = 1;
       reel.ring.classList.add('is-ring-in');
-      reel.fly.forEach((el) => { el.style.visibility = ''; el.classList.add('is-pop'); });
+      reel.fly.forEach((el) => { el.style.visibility = ''; });
     }
     if (reel.stage === 1 && t >= POP) {
       const q = (t - POP) / RUN;
@@ -160,8 +161,9 @@ function feed(now: number): boolean {
 function done() {
   reels = [];
   run.replaceChildren();
-  // The preview wakes as the last reel goes.
-  if (!active && cards.length) select(cards[0], false);
+  // The picture runs in as the last reel goes.
+  grid.append(...cards.filter((c) => !c.el.isConnected).map((c) => c.el));
+  if (!active && cards.length) select(cards[0]);
 }
 
 // Any input during the feed lands the whole grid at once.
@@ -178,7 +180,9 @@ function show(next: Roll, still = false) {
   run.replaceChildren();
   roll = next;
   active = '';
-  standby();
+  clearTimeout(rest);
+  app.setAttribute('data-standby', '');
+  picture.clear();
   drawTabs();
   build();
   // A sandboxed preview has no address to change.
@@ -191,38 +195,30 @@ function show(next: Roll, still = false) {
 
 /* ---------- the readout ---------- */
 
-function standby() {
-  app.setAttribute('data-standby', '');
-  crt?.setStandby(true);
+const px = (el: Element, name: string) => parseFloat(getComputedStyle(el).getPropertyValue(name));
+
+// The slab has one width for each letter, so the title's size is a sum.
+function fitTitle() {
+  const room = open.clientWidth - px(open, 'padding-left') - px(open, 'padding-right');
+  title.style.setProperty('--fit', `${Math.min(104, open.clientWidth * 0.15, room / ((title.textContent ?? '').length * 0.475 + 0.34)).toFixed(1)}px`);
 }
 
-function wake() {
-  clearTimeout(nap);
-  crt?.setSleeping(false);
-  nap = window.setTimeout(() => crt?.setSleeping(true), IDLE);
-}
-
-function select(c: Card, byHand = true) {
-  wake();
+function select(c: Card) {
   if (active === c.id) return;
   active = c.id;
   const toy = toys[c.id];
-  // The first toy shows by itself; only a pointed toy holds the white name.
-  for (const o of cards) o.el.classList.toggle('is-act', byHand && o === c);
+  for (const o of cards) o.el.classList.toggle('is-act', o === c);
   app.removeAttribute('data-standby');
   title.textContent = toy.name;
+  fitTitle();
   title.classList.remove('is-unfurl');
   if (!reduced()) { void title.offsetWidth; title.classList.add('is-unfurl'); }
   motto.textContent = toy.tag ?? '';
-  play.href = page(c.id);
-  const key = shelf[side].find((r) => r.series && r.ids.includes(c.id))?.series;
-  serTag.hidden = !key;
-  if (key) {
-    serTag.style.setProperty('--c', series[key].color);
-    serTag.innerHTML = `${hex(key)}<span>${series[key].name}</span>`;
-  }
-  if (stills.has(c.id)) crt?.show(at(`shared/stills/${c.id}.webp`), loops.has(c.id) ? at(`shared/loops/${c.id}.mp4`) : null);
-  else crt?.setStandby(true);
+  open.href = page(c.id);
+  // The strip names the toy's own series.
+  const own = shelf[side].find((r) => r.series && r.ids.includes(c.id))?.key;
+  for (const b of strip.querySelectorAll<HTMLElement>('button')) b.classList.toggle('is-own', b.dataset.roll === own);
+  void picture.show(stills.has(c.id) ? at(`shared/stills/${c.id}.webp`) : null, reduced());
 }
 
 // The live icon stands in for its still copy at the first touch.
@@ -258,11 +254,11 @@ let tapped = '';
 grid.addEventListener('pointerover', (e) => {
   const c = cardOf(e);
   if (!c || reels.length || e.pointerType === 'touch' || within(c, e.relatedTarget)) return;
-  select(c);
-  enliven(c);
+  clearTimeout(rest);
+  rest = window.setTimeout(() => { select(c); enliven(c); }, REST);
 });
-grid.addEventListener('pointermove', (e) => { const c = cardOf(e); c?.icon?.move(c.icon.local(e)); wake(); }, { passive: true });
-grid.addEventListener('pointerout', (e) => { const c = cardOf(e); if (c && !within(c, e.relatedTarget)) c.icon?.leave(); });
+grid.addEventListener('pointermove', (e) => { const c = cardOf(e); c?.icon?.move(c.icon.local(e)); }, { passive: true });
+grid.addEventListener('pointerout', (e) => { const c = cardOf(e); if (c && !within(c, e.relatedTarget)) { clearTimeout(rest); c.icon?.leave(); } });
 grid.addEventListener('focusin', (e) => { const c = cardOf(e); if (c && !reels.length) { select(c); enliven(c); } });
 grid.addEventListener('focusout', (e) => cardOf(e)?.icon?.leave());
 grid.addEventListener('pointerdown', (e) => { tapped = e.pointerType === 'touch' ? active : ''; });
@@ -275,18 +271,26 @@ grid.addEventListener('click', (e) => {
   if ((e as PointerEvent).pointerType === 'touch' && tapped !== c.id) { e.preventDefault(); select(c); return; }
   if (!(e.target as Element).closest('a')) c.el.querySelector('a')!.click();
 });
-tabs.addEventListener('click', (e) => {
+function turn(e: Event) {
   const b = (e.target as Element).closest<HTMLElement>('button');
   if (!b) return;
   if (b.dataset.side) side = b.dataset.side as Side;
   show(shelf[side].find((r) => r.key === b.dataset.roll) ?? shelf[side][0]);
-  // The tabs are new elements, so the focus moves to the held one.
-  tabs.querySelector<HTMLElement>(b.dataset.side ? `[data-side="${side}"]` : `[data-roll="${roll.key}"]`)?.focus();
+  // The buttons are new elements, so the focus moves to the held one.
+  stage.parentElement!.querySelector<HTMLElement>(b.dataset.side ? `[data-side="${side}"]` : `[data-roll="${roll.key}"]`)?.focus({ preventScroll: true });
+}
+sides.addEventListener('click', turn);
+strip.addEventListener('click', turn);
+$('trial').addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('button');
+  if (!b) return;
+  if (b.dataset.do === 'slow') { pace = pace === 1 ? 0.2 : 1; b.setAttribute('aria-pressed', String(pace < 1)); }
+  show(roll);
 });
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (reels.length && [' ', 'Escape', 'Enter'].includes(e.key)) { e.preventDefault(); skip(); return; }
-  if (tabs.contains(document.activeElement)) return;
+  if (document.activeElement?.closest('button')) return;
   const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
   const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
   if (!by || reels.length) return;
@@ -298,26 +302,19 @@ addEventListener('keydown', (e) => {
 
 /* ---------- start ---------- */
 
-function spot() {
-  const d = dial.getBoundingClientRect();
-  crt?.setSpot(d.left + d.width / 2, d.top + d.height / 2, d.width * 0.52);
-}
-
 async function boot() {
   $('mark').innerHTML = markLetters();
   const set = async (path: string) => new Set(await json<string[]>(path));
-  [toys, series, stills, loops, icons] = await Promise.all([json<Record<string, Toy>>('toys.json'), json<Record<string, Series>>('series.json'),
-    set('shared/stills/index.json'), set('shared/loops/index.json'), set('shared/menu/icons/static/index.json')]);
+  [toys, series, stills, icons] = await Promise.all([json<Record<string, Toy>>('toys.json'), json<Record<string, Series>>('series.json'),
+    set('shared/stills/index.json'), set('shared/menu/icons/static/index.json')]);
   shelf = rolls(toys, series);
-  crt = await makeCRT(app, clock, { notch: false }).catch(() => null);
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
-  spot();
   const [, s, k] = location.hash.match(/^#(toys|vistas)\/(\w+)$/) ?? [];
   if (s) side = s as Side;
   // A return from a toy lands on the grid it left, with no replay.
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   show(shelf[side].find((r) => r.key === k) ?? shelf[side][0], nav?.type === 'back_forward');
-  addEventListener('resize', () => { skip(); spot(); app.style.setProperty('--fd-top', `${top.offsetHeight}px`); });
+  addEventListener('resize', () => { skip(); fitTitle(); picture.size(); });
 }
 
 boot().catch((err) => {

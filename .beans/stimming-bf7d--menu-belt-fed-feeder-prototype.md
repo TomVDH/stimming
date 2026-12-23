@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-23T20:50:13Z
-updated_at: 2026-12-23T21:15:07Z
+updated_at: 2026-12-23T21:43:58Z
 ---
 
 Tom, 2026-12-23: "I'd like to rework the dial more as a feeder animation (think belt fed) that pops in rolls and then dumps from the right side of the screen, leftward the string of toys for this selection -- they then animate into a grid -- the previews happen on right side of screen as the dial fades out". Also: "the dial as a UI element itself is not working for me right now".
@@ -22,6 +22,15 @@ The second version replaces it. It uses the live menu's parts from `shared/menu/
 - [x] The preview (the shared CRT and the dial's readout) takes the reels' place
 - [x] The page opens in a sandboxed app preview, where `history.replaceState` throws
 - [x] Reduced motion, phone layout, keyboard, skip
+
+Tom on the second version, 2026-12-23: the series "look awkward and take awful space"; the wordmark centred at the top right; "why do we still have a circular preview", "be a little bolder here"; the feed is slow.
+The third version answers these. The page draws the picture itself, not with the shared CRT.
+
+- [x] The preview is the toy's still, full height to the screen's edge, with a dotted left side as on the share cards
+- [x] The title is a white highlight box at screen size; the whole picture opens the toy
+- [x] The series are a strip of hexes at the right edge, where the reels come from; names open on hover
+- [x] The wordmark stands top left; Toys / Vistas are the one large control
+- [x] The feed runs in about half a second; Replay and Slow are trial controls only
 - [ ] Tom judges the idea
 - [ ] Tom rules on which toys count as vistas
 
