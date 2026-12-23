@@ -996,6 +996,19 @@ function stepTurb(dt: number) {
   turb.vx += (-0.035 * al - 40 * turb.x - 13 * turb.vx) * h;
   turb.x += turb.vx * h; turb.y += turb.vy * h;
 }
+// Calm air flexes the wing with a slow swell and a faint chop.
+// The tip moves about 7 cm; the cabin stays steady.
+const calm = { a: [0, 0], gw: 0 };
+function stepCalm(dt: number) {
+  const h = Math.min(dt, 0.05);
+  // The strength drifts, and rough air replaces it.
+  const patch = 0.65 + 0.35 * Math.sin(t * 0.09) * Math.sin(t * 0.037 + 1);
+  const sig = reduce ? 0 : patch * clamp(1 - turb.level);
+  [[2.5, 1.2], [0.35, 0.3]].forEach(([tau, k], i) => {
+    calm.a[i] += -calm.a[i] / tau * h + sig * k * Math.sqrt(2 * h / tau) * randn();
+  });
+  calm.gw = calm.a[0] + calm.a[1];
+}
 // A big push on the slider answers at once: a flash in the nearest cell or the deck, and a lurch.
 let kickT = -9;
 function stormKick(v: number) {
@@ -1038,6 +1051,7 @@ function step(dt: number) {
   opts.storm += (stormTarget - opts.storm) * Math.min(1, dt / (stormTarget > opts.storm ? 4 : 20));
   if (Math.abs(stormTarget - opts.storm) < 1e-3) opts.storm = stormTarget;
   stepTurb(dt);
+  stepCalm(dt);
   stepAurora(dt);
   // The plane cruises at a steady pace.
   const dx = (reduce ? SPEED * 0.4 : SPEED) * dt;
@@ -1698,7 +1712,7 @@ function render() {
   renderer.setRenderTarget(outRT);
   renderer.clear();
   // The aircraft goes first; the outside then fills only the uncovered pixels.
-  tipBend = wing3.update({ jitter: reduce ? undefined : [...JIT[frameN % JIT.length], outBuf.w, outBuf.h], basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, cover: clamp(1 - opts.cloud), nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
+  tipBend = wing3.update({ jitter: reduce ? undefined : [...JIT[frameN % JIT.length], outBuf.w, outBuf.h], basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, cover: clamp(1 - opts.cloud), nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw + calm.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
     veil: (1 - towerCover(sky.sun)) * (1 - opts.storm) ** 2 * (1 - fog.level), storm: opts.storm,
     wisp: [(cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63], shake: !reduce, beam: wlight.level, elmo: Math.min(1.6, elmo.level + elmo.surge * 1.6) });
   renderer.render(wing3.scene, wing3.cam);

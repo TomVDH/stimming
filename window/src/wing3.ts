@@ -626,7 +626,8 @@ void main() {
       // The shadow maps redraw when the pose moves, and five times a second at rest.
       // A stale map lags a banking wing and flashes.
       const pose = [bank, pitch, mo.f[0], mo.f[1], ail, seatDx, s.x, s.y, s.z];
-      const moved = pose.some((v, i) => Math.abs(v - (mo.pose[i] ?? 9)) > 2e-4);
+      // The shadow's 3 cm bias hides a flex under 1 cm.
+      const moved = pose.some((v, i) => Math.abs(v - (mo.pose[i] ?? 9)) > (i === 2 || i === 3 ? 0.01 : 2e-4));
       if (moved || t - mo.shadowT > 0.2 || t < mo.shadowT) { renderer.shadowMap.needsUpdate = true; mo.shadowT = t; mo.pose = pose; }
       flashL.intensity = flash * 0.06;
       // The light swells in about 40 ms and fades over about 200 ms.

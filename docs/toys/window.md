@@ -40,6 +40,7 @@ A window seat on an airliner at cruise height, over a baked map of the Lower Mai
 - The wing's skin is a shader in `window/src/wingskin.ts`: a bare grey middle, pale slats and spoilers, seams, rivets, access panels, a walkway line, stains and stencils. The stencils are Helvetica Neue Bold on a canvas texture; the right-hand seats mirror them back so they read correctly.
 - The wing's light comes from the sun, the baked sky and the ground. The baked sky is clear, so `bakeEnv()` in `window/src/wing3.ts` adds the light of the clouds. The wing camera moves by less than a pixel each frame, and the resolve pass averages the frames, so the edges stay smooth. With reduced motion it stays still, and the edges are rougher.
 - The parts answer the roll rate, not the bank: on the wing that drops, the aileron and the seven spoilers rise; on the wing that rises, the aileron goes down and the spoilers stay shut. The aileron stops at 11.5 degrees, where its nose would touch the lip. A dark seal on each spoiler fills the gap to the next one and turns with it.
+- In calm air the wing flexes a little: about 7 cm at the tip, from a slow swell and a faint chop (`stepCalm()` in `window/src/main.ts`). The cabin does not move. Rough air replaces it, and reduced motion stops it.
 - `?vy=<km>` moves the track north. `?peer=x,y,z` leans the head. Both are for screenshots.
 - The head lean, the track offset, the event and the time become Dev rows (decision `window.3` in `docs/plans/release-ready.md`). The URL flags keep working. The rows are not built yet.
 
