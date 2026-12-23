@@ -108,6 +108,8 @@ const DEV = [
   city('lamps', 'Lamps', 0, 3, .01, 'The offices, the cross and the road up the mountain.'),
   city('turn', 'Turn (degrees)', -40, 40, .5, 'Moves the skyline along the horizon.'),
   city('high', 'Height', .4, 2, .01, 'Stretches the skyline upward.'),
+  city('glow', 'Street glow', 0, 4, .01, 'Light that hangs over the houses before downtown.'),
+  city('drift', 'Glow drift', 0, 6, .05, 'How fast the mist moves through that light.'),
   row('settle', 'Settles (m/h)', 12, 0.1, SETTLE.rate, 'New snow on cleared ground, in a full storm.', v => { SETTLE.rate = v; }),
   row('holds', 'Blade holds (m³)', 0.12, 0.001, BLADE.holds, 'A full blade spills to its sides.', v => { BLADE.holds = Math.max(0.005, v); }),
   row('bite', 'Scoop depth (m)', 0.4, 0.005, BLADE.bite, 'Snow that one scoop takes off.', v => { BLADE.bite = Math.max(0.01, v); }),

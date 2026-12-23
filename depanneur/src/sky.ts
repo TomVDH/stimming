@@ -7,7 +7,7 @@ import { skyAt } from '../../shared/sky.js';
 import { fxPreset } from '../../shared/fx-presets.js';
 import { ok } from './color.ts';
 import { LEVEL } from './light.ts';
-import { SHEET, skylineTexture } from './scene/skyline.ts';
+import { SHEET, STREETS, skylineTexture, streetTexture } from './scene/skyline.ts';
 
 type N = any;
 const { Fn, atan, asin, cameraPosition, fog, mix, positionWorld, positionWorldDirection, smoothstep, step, texture, uniform, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
@@ -15,8 +15,8 @@ const { Fn, atan, asin, cameraPosition, fog, mix, positionWorld, positionWorldDi
 /** The shared sky's free values for this toy: the hour of its palette, and its stars. */
 export const SKYV: Record<string, number> = { skHour: 23, stars: 1, ...fxPreset('depanneur', 'sky') };
 
-/** The skyline: how far off the air treats it, in metres; its lamps; its turn in degrees; its height. */
-export const CITY: Record<string, number> = { reach: 8, lamps: 1.6, turn: 0, high: 1 };
+/** The skyline: how far off the air treats it, in metres; its lamps; its turn in degrees; its height; the street glow before it, and how fast that drifts. */
+export const CITY: Record<string, number> = { reach: 8, lamps: 1.6, turn: 0, high: 1, glow: 1, drift: 1 };
 
 /** What the weather gives the sky: shares from 0 to 1, density per metre, heights in metres. */
 export interface Air { skCover: number; hazeD: number; hazeH: number; fogD: number; fogH: number }
@@ -32,7 +32,7 @@ export function createSky(scene: Scene): Sky {
   const S: N = makeSkyTSL(TSL);
   const U: Record<string, N> = Object.fromEntries(['skCover', 'hazeD', 'hazeH', 'fogD', 'fogH', 'stars', 't'].map(k => [k, uniform(0)]));
   const C: Record<string, N> = Object.fromEntries(['zen', 'mid', 'band', 'anti', 'sun'].map(k => [k, uniform(new Vector3())]));
-  const city = skylineTexture(), T: Record<string, N> = Object.fromEntries(Object.keys(CITY).map(k => [k, uniform(CITY[k])]));
+  const city = skylineTexture(), streets = streetTexture(), drift = uniform(0), T: Record<string, N> = Object.fromEntries(Object.keys(CITY).map(k => [k, uniform(CITY[k])]));
   // The city lights the cloud and the falling snow from below: warm and dim.
   const murk = ok(0.25, 0.02, 25), lit = uniform(ok(0.3, 0.03, 32)), shade = uniform(ok(0.2, 0.02, 20)), glow = uniform(murk).mul(LEVEL.sky);
   const haze = (p: N) => S.hazeMist(cameraPosition, p, U.hazeD, U.hazeH, U.fogD, U.fogH);
@@ -52,7 +52,13 @@ export function createSky(scene: Scene): Sky {
     const inside = smoothstep(0, .05, at.x).mul(smoothstep(.95, 1, at.x).oneMinus()).mul(step(at.y, 1)).mul(smoothstep(0, 2.2, up));
     const cut = texture(city, at.clamp(0, 1)).level(0).toVar(), clear = haze(cameraPosition.add(dir.mul(T.reach))).oneMinus().mul(inside);
     const paper = far.mul(cut.b.oneMinus()).add(glow.mul(cut.r)).add(vec3(1, .74, .42).mul(cut.g).mul(T.lamps).mul(.55));
-    return vec4(mix(far, paper, clear), 1);
+    // Street light hangs in the mist between here and downtown. Slow banks thin it and thicken it.
+    const tall = asin(dir.y).mul(180 / Math.PI), over = vec2(across.mul(.07).add(drift), tall.mul(.2).sub(drift.mul(.3)));
+    const bank = smoothstep(.25, .75, S.fbm(over, 3)).toVar();
+    const lean = vec2(across.add(bank.mul(1.6)), tall.sub(bank.mul(.7)));
+    const spot = vec2(lean.x.sub(STREETS.left).div(STREETS.right - STREETS.left), lean.y.sub(STREETS.foot).div(STREETS.top - STREETS.foot));
+    const hang = texture(streets, spot.clamp(0, 1)).level(0).r.mul(smoothstep(0, .2, spot.y)).mul(bank.mul(.8).add(.2));
+    return vec4(mix(far, paper, clear).add(vec3(1, .54, .24).mul(hang).mul(T.glow).mul(.24)), 1);
   })() as Node;
   let hour = NaN, stars = 0;
   return {
@@ -60,6 +66,7 @@ export function createSky(scene: Scene): Sky {
     haze,
     set(dt, air) {
       U.t.value += dt;
+      drift.value += dt * .006 * CITY.drift;
       for (const k in CITY) T[k].value = CITY[k];
       for (const k of ['skCover', 'hazeD', 'hazeH', 'fogD', 'fogH'] as const) U[k].value = air[k];
       // The cloud sends the city's light back down.

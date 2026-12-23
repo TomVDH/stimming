@@ -99,3 +99,39 @@ export function skylineTexture(): CanvasTexture {
   t.magFilter = LinearFilter;
   return t;
 }
+
+/** What the street glow covers, in degrees. The foot is under the horizon: the eye can stand over the roofs. */
+export const STREETS = { left: SHEET.left, right: SHEET.right, foot: -15, top: 4 };
+
+/** Red: light that hangs in the mist over the streets. */
+export function drawStreets(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas'), k = 12, rnd = seeded(83);
+  canvas.width = (STREETS.right - STREETS.left) * k; canvas.height = (STREETS.top - STREETS.foot) * k;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.globalCompositeOperation = 'lighter';
+  const pool = (x: number, y: number, wide: number, high: number, light: number) => {
+    const X = (x - STREETS.left) * k, Y = (STREETS.top - y) * k;
+    g.save();
+    g.translate(X, Y);
+    g.scale(1, high / wide);
+    const fade = g.createRadialGradient(0, 0, 0, 0, 0, wide * k);
+    // The steps follow a bell curve, so no pool shows an edge.
+    for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgb(255 0 0 / ${light * (Math.exp(-4 * (i / 8) ** 2) - Math.exp(-4)) / (1 - Math.exp(-4))})`);
+    g.fillStyle = fade;
+    g.fillRect(-wide * k, -wide * k, 2 * wide * k, 2 * wide * k);
+    g.restore();
+  };
+  // Far streets close up at the horizon. Near ones stand lower, wider and further apart.
+  for (let up = .2, gap = 4.2; up > -11; up -= .7 + gap * .16, gap *= 1.35)
+    for (let x = STREETS.left + gap * rnd(); x < STREETS.right; x += gap * (.6 + .9 * rnd())) pool(x, up + .1 * (rnd() - .5) * gap, gap * (.45 + .45 * rnd()), .6 + gap * .2, .12 + .3 * rnd());
+  return canvas;
+}
+
+export function streetTexture(): CanvasTexture {
+  const t = new CanvasTexture(drawStreets());
+  t.minFilter = t.magFilter = LinearFilter;
+  t.generateMipmaps = false;
+  return t;
+}

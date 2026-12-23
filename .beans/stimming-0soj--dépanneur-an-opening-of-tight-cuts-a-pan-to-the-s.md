@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T01:34:59Z
+updated_at: 2026-12-23T01:37:19Z
 parent: stimming-sayr
 ---
 
@@ -28,4 +28,5 @@ Tom, 2026-12-22, after the first cut: 'FOLLOW SAME STYLE OF INTRO TEXT AS SONDER
 Tom, 2026-12-22: 'possible to get some OSM building height data and just integrate that', 'looks good'; then 'good to have some slow hanging street glow in the burbs between us and the faraway downtown'.
 
 - [x] Downtown from OpenStreetMap heights, Mont Royal from Terrain Tiles
-- [ ] Slow hanging street glow between the shop and downtown
+- [ ] Tom judges the street glow
+- [x] Slow hanging street glow between the shop and downtown
