@@ -44,7 +44,7 @@ Bar: v3, the Signal bar, over Bar v2 (`window/index.html`, `signal: true`). Writ
 | Slider | `Storm`, 0 to 1 |
 | Settings, Outside | `Clouds` (Clear, Broken, Overcast); `Rain` (Off, Light, Heavy); `Towns` (Few, Some, Many); `Aurora` |
 | Settings, Cabin | `Seat` (Wing left, Wing right, Aft left, Aft right) |
-| Settings, Sights | `Falling` (Meteor, Fireball, Impact); `Flying` (Rocket, Jet). A pick starts the sight; it stores nothing. |
+| Settings, Sights | `Falling` (Meteor, Fireball, Impact); `Flying` (Rocket, Jet). A pick starts the sight; it stores nothing. The rocket burns for 75 s; then its engine cuts off, a dim point coasts on, the bell thins away, and the trail fades over 150 s. |
 | Settings, Performance (Film trial) | `Look` (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the head's turn; stored as `stimming.window.look`); Quality. The toy has no Reset. |
 | Key strip (Bar v2) | drag look around; scroll lean to the glass; click flash a storm; arrows fly the plane |
 <!-- /gen:bar -->

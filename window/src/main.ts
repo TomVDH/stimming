@@ -1174,11 +1174,16 @@ function newMeteor(fireWant: boolean | null = null): MeteorEv {
 }
 
 // Rocket path, u seconds after lift-off: height and downrange in km.
-const ROCKET_T = 75;
+// The engine burns for ROCKET_T; the trail then lingers for ROCKET_FADE.
+const ROCKET_T = 75, ROCKET_FADE = 150;
 const rocketAt = (r: RocketEv, u: number): Vec3 => {
-  const f = u / ROCKET_T, h = 120 * f ** 1.6, dr = 120 * f * f;
+  // Past cutoff the stack coasts at its last speed, and gravity bends the climb.
+  const c = Math.max(0, u - ROCKET_T), f = Math.min(u, ROCKET_T) / ROCKET_T;
+  const h = 120 * f ** 1.6 + 192 / ROCKET_T * c - 0.0047 * c * c, dr = 120 * f * f + 240 / ROCKET_T * c;
   return [r.x + Math.cos(r.hd) * dr, h, r.z + Math.sin(r.hd) * dr];
 };
+// The engine's thrust: full, then gone about a second after cutoff.
+const thrustOf = (r: RocketEv) => 1 - smooth(0, 1.2, r.s - ROCKET_T);
 // World point relative to the eye, from map x, height and map z.
 const rel = (x: number, h: number, z: number): Vec3 => { const X = x - cam.x, Z = z - cam.z; return [X, h - alt - (X * X + Z * Z) / 12742, Z]; };
 // True when a point above the ground stands in sunlight, past the Earth's shadow.
@@ -1196,7 +1201,7 @@ function stepEvents(dt: number, skipping = false) {
   if (hold && !skipping && !EV.held) { EV.held = true; if (atT && forced) { EV.wait = 0; } }
   if (hold && !skipping && EV.started) return;
   EV.wait -= dt;
-  if (EV.wait <= 0 && !skipping) { startEvent(); EV.started = true; if (forced && atT) skipTo(atT); EV.wait = forced ? (({ rocket: 120, jet: 90, boom: 280, fireball: 25 } as Record<string, number>)[forced] || 6) : rnd(240, 600) * (reduce ? 2.5 : 1); }
+  if (EV.wait <= 0 && !skipping) { startEvent(); EV.started = true; if (forced && atT) skipTo(atT); EV.wait = forced ? (({ rocket: 240, jet: 90, boom: 280, fireball: 25 } as Record<string, number>)[forced] || 6) : rnd(240, 600) * (reduce ? 2.5 : 1); }
   const m = EV.meteor;
   if (m) {
     m.age += dt;
@@ -1212,7 +1217,7 @@ function stepEvents(dt: number, skipping = false) {
     if (m.age > m.dur + (m.fire ? 40 : 0.5)) EV.meteor = null;
   }
   const r = EV.rocket;
-  if (r) { r.s += dt; if (r.s > ROCKET_T + 45) EV.rocket = null; }
+  if (r) { r.s += dt; if (r.s > ROCKET_T + ROCKET_FADE) EV.rocket = null; }
   const bm = EV.boom;
   if (bm) {
     bm.s += dt;
@@ -1274,7 +1279,9 @@ function trailUniforms() {
   const end = () => push([0, 0, 0], 0, [0, 0, 0]);
   const r = EV.rocket;
   if (r) {
-    const sNow = Math.min(r.s, ROCKET_T), fade = r.s > ROCKET_T ? Math.exp(-(r.s - ROCKET_T) / 30) : 1;
+    const sNow = Math.min(r.s, ROCKET_T), off = Math.max(0, r.s - ROCKET_T);
+    // The trail hangs in the sky, then fades to nothing.
+    const fade = 1 - smooth(15, ROCKET_FADE, off);
     // Exhaust in sunlight high over the dark ground: blue-white, as in the twilight jellyfish.
     const sunCol = sky.h.moon ? [0.005, 0.006, 0.008] : [0.1, 0.12, 0.15];
     // Exhaust in the Earth's shadow is plain smoke, lit only by the sky.
@@ -1301,30 +1308,35 @@ function trailUniforms() {
       push(p, rad, col, 0.3 * clamp((h - 50) / 40));
     }
     end();
-    if (r.s < ROCKET_T) {
+    const thrust = thrustOf(r), glint = 0.3 * Math.exp(-off / 14);
+    if (thrust > 0 || glint > 0.005) {
       const [x, h, z] = rocketAt(r, r.s), head = rel(x, h, z);
       // The flame: a short hot plume behind the head; it lengthens and blues in thin air.
-      const [x0, h0, z0] = rocketAt(r, Math.max(0, r.s - 1.5 - h * 0.02));
+      // At cutoff it shrinks to the stack, a dim point that coasts on.
+      const [x0, h0, z0] = rocketAt(r, Math.max(0, r.s - 0.05 - (1.45 + h * 0.02) * thrust));
       const hot = h < 40 ? [1.0, 0.62, 0.3] : [0.75, 0.8, 1.0];
-      const k = Math.min(1, r.s / 2) * (0.85 + 0.15 * Math.sin(t * 37));
-      push(head, 0.08 + h * 0.004, hot.map(v => v * 0.9 * k));
-      push(rel(x0, h0, z0), 0.25 + h * 0.012, hot.map(v => v * 0.15 * k));
+      const k = Math.min(1, r.s / 2) * (0.85 + 0.15 * Math.sin(t * 37)) * thrust;
+      const dot1 = off > 0 ? glint * (1 - thrust) : 0;
+      push(head, 0.08 + Math.min(h, 120) * 0.004, hot.map(v => v * (0.9 * k + dot1)));
+      push(rel(x0, h0, z0), 0.25 + h * 0.012 * thrust, hot.map(v => v * (0.15 * k + dot1 * 0.5)));
       end();
-      // Above about 50 km the exhaust balloons into a bell behind the rocket.
-      // It opens at about 35 degrees and trails some 30 km; its edges glow.
-      // The bell shows against a dark sky only: faint by day, full from dusk.
-      const bell = clamp((h - 50) / 30) * sunlit(head) * (0.15 + 0.85 * sky.h.lit);
-      if (bell > 0.01) {
-        // Four points make three long frustums: their rims draw the bell's sides, not rings.
-        for (let i = 0; i < 4; i++) {
-          const back = 0.2 + 10 * (i / 3) ** 1.3;
-          const [bx, bh, bz] = at(r.s - back, back), q = rel(bx, bh, bz);
-          const d = Math.hypot(q[0] - head[0], q[1] - head[1], q[2] - head[2]);
-          const rad = 0.2 + d * 0.7 * bell;
-          push(q, rad, sunCol.map(v => v * 2.2 * bell * (1 - i / 4.5) * (0.4 / rad) ** 0.4), 0.7);
-        }
-        end();
+    }
+    // Above about 50 km the exhaust balloons into a bell behind the rocket.
+    // It opens at about 35 degrees and trails some 30 km; its edges glow.
+    // The bell shows against a dark sky only: faint by day, full from dusk.
+    // After cutoff the last bell stays behind; it swells and thins away.
+    const [hx, hh, hz] = rocketAt(r, sNow), top = rel(hx, hh, hz);
+    const bell = clamp((hh - 50) / 30) * sunlit(top) * (0.15 + 0.85 * sky.h.lit), left = Math.exp(-off / 7);
+    if (bell * left > 0.01) {
+      // Four points make three long frustums: their rims draw the bell's sides, not rings.
+      for (let i = 0; i < 4; i++) {
+        const back = 0.2 + 10 * (i / 3) ** 1.3;
+        const [bx, bh, bz] = at(sNow - back, back + off), q = rel(bx, bh, bz);
+        const d = Math.hypot(q[0] - top[0], q[1] - top[1], q[2] - top[2]);
+        const rad = 0.2 + d * 0.7 * bell + off * 0.4;
+        push(q, rad, sunCol.map(v => v * 2.2 * bell * left * (1 - i / 4.5) * (0.4 / rad) ** 0.4), 0.7);
       }
+      end();
     }
     // At staging, one soft puff of exhaust swells round the stack and fades.
     const ps = r.s - STAGE;
@@ -1392,12 +1404,12 @@ function eventFlares(put: FlarePut) {
     put(4, H, m.fire ? m.b * 0.05 : m.b * 0.012, m.fire ? 0.3 : 0.15, m.fire ? [0.75, 1.0, 0.85] : [0.85, 0.9, 1.0], 0, 0);
   }
   const r = EV.rocket;
-  if (r && r.s < ROCKET_T) {
+  if (r && thrustOf(r) > 0) {
     const [x, h, z] = rocketAt(r, r.s);
     const p = rel(x, h, z), d = norm(p);
     const flick = 0.85 + 0.15 * Math.sin(t * 37) * Math.sin(t * 23);
     // Under the cloud deck, the flame shows only as a glow.
-    put(5, d, (h < 3.5 ? 0.08 : 0.3) * flick * Math.min(1, r.s / 3), 0.35, [1.0, 0.7, 0.4], 0, 0.15);
+    put(5, d, (h < 3.5 ? 0.08 : 0.3) * flick * Math.min(1, r.s / 3) * thrustOf(r), 0.35, [1.0, 0.7, 0.4], 0, 0.15);
   }
   const bm = EV.boom;
   if (bm) {

@@ -1,10 +1,11 @@
 ---
 # stimming-utrv
 title: 'Window seat: the rocket stays visible to its end'
-status: todo
+status: in-progress
 type: bug
+priority: normal
 created_at: 2026-12-23T06:45:06Z
-updated_at: 2026-12-23T06:45:06Z
+updated_at: 2026-12-23T07:09:49Z
 parent: stimming-ontp
 blocked_by:
     - stimming-v1wd
@@ -24,8 +25,18 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 
 ## Checklist
 
-- [ ] The engine cuts off, and the head coasts and dims out of frame
-- [ ] The trail stays, then fades slowly
-- [ ] The jellyfish looks the same as today
-- [ ] `docs/toys/window.md` follows the change
+- [x] The engine cuts off, and the head coasts and dims out of frame
+- [x] The trail stays, then fades slowly
+- [x] The jellyfish looks the same as today
+- [x] `docs/toys/window.md` follows the change
 - [ ] Tom's look
+
+## Cause and fix (2026-12-23)
+
+- At 75 s one test removed the head, the flame, the flare and the bell in one frame. At 120 s the trail went at 22% of its brightness.
+- Now the thrust eases off in 1.2 s. The head becomes a dim point that coasts on at its last speed.
+- The last bell stays behind, swells and thins away in about 25 s.
+- The trail holds for 15 s, then fades to zero 150 s after cutoff. Then the sight ends.
+- Before cutoff the path, flame and bell use the same numbers as before.
+- `?event=rocket` now calls a new rocket every 240 s, so it does not cut the old trail.
+- Seen in the pane at Dusk (58 s to about 110 s live; 79, 150 and 218 s held) and at Noon (79 s held).
