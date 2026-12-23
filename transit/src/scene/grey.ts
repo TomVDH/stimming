@@ -1,11 +1,13 @@
 // The grey stage: part lists, one grey a part, the fade to the dark and the cuts.
 import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshStandardMaterial, Path, Shape, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BLOCK, FLOOR, SIDE, SUB, TRAIN_RAIL, UNDER } from '../dims.ts';
+import { BLOCK, FLOOR, SIDE, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
 import { DARK, scene } from './world.ts';
 
-export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4) };
+export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x6f6f6e),
+  glass: new Color(0x30353a), bus: new Color(0x8a9c80), tram: new Color(0x8198b0), train: new Color(0xc6c0b0), mono: new Color(0xb89468), sub: new Color(0x9fb2b4),
+  car1: new Color(0xc9c7c1), car2: new Color(0x5a5e63), car3: new Color(0x93806c), car4: new Color(0x7c8791) };
 export type Tone = keyof typeof GREY;
 
 // Solid parts never open. A wall opens when it faces the camera.
@@ -81,18 +83,18 @@ export function escalator(f: Flight) {
 
 /** Each wall's opening: 0 is shut, 1 is down to its stub. cut.ts moves them. */
 export const OPEN = { front: { value: 1 }, back: { value: 0 }, left: { value: 0 }, right: { value: 0 } };
-/** How far the lines show past the block, to the left and to the right. */
-export const uReach = { value: new Vector2(60, 60) };
+/** How far the lines show past the block: to the left, to the right and to the back. */
+export const uReach = { value: new Vector3(60, 60, 60) };
 // The background skips the tone map, so its colour goes in as the screen shows it.
 const uDark = { value: new Color().copyLinearToSRGB(DARK) };
 // An open wall leaves a stub of this height.
 const STUB = 0.25;
 const n = (v: number) => v.toFixed(4);
 
-// A wall sinks to its stub, storey by storey: hall, concourse, street.
+// A wall sinks to its stub, storey by storey: subway, concourse, street hall, viaduct edge.
 const SINK = `
   vec2 storey = vP.y < ${n(UNDER.concourse + 0.1)} ? vec2(${n(FLOOR.subB - SUB.rise)}, ${n(UNDER.concourse)})
-    : vP.y < ${n(UNDER.street + 0.1)} ? vec2(${n(FLOOR.concourse)}, ${n(UNDER.street)}) : vec2(${n(TRAIN_RAIL)}, 0.9);
+    : vP.y < ${n(UNDER.street + 0.1)} ? vec2(${n(FLOOR.concourse)}, ${n(UNDER.street)}) : vP.y < ${n(UNDER.station + 0.1)} ? vec2(${n(FLOOR.pavement)}, ${n(UNDER.station)}) : vec2(${n(FLOOR.station - STATION.rise)}, ${n(FLOOR.station + 0.4)});
   if (vP.y > mix(storey.y + 0.01, storey.x + ${n(STUB)}, uOpen)) discard;`;
 // The half of a tube that faces the camera goes. The axis lies level.
 const HALVE = `
@@ -111,10 +113,11 @@ function paint(k: Kind) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, own);
     s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec2 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
+    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec3 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   float reach = vP.x < 0.0 ? uReach.x : uReach.y;
   float gone = smoothstep(${n(BLOCK.x)} + (reach - ${n(BLOCK.x)}) * 0.12, reach, abs(vP.x));
+  gone = max(gone, smoothstep(${n(-BLOCK.back + 1)}, uReach.z, -vP.z));
   if (gone > 0.995) discard;${wall ? SINK : ''}${tube ? HALVE : ''}`)
       // A cut shows the inside of the far faces: one flat tone reads as solid.
       .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)

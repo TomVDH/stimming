@@ -1,7 +1,7 @@
 // Transit hub: the pure sizes. Each flight must land on its floor and miss the tracks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEAM, BLOCK, DECK, FLIGHTS, FLOOR, holeOf, LINE, SIDE, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
+import { BEAM, BLOCK, DECK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LANES, LINE, PIERS, SIDE, SIDE_ST, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
 
 const F = FLIGHTS;
 // The flight's strip lies on a line's platform, on the side n, at x.
@@ -22,9 +22,16 @@ test('the flights to the subway land on a platform', () => {
   onPlatform(F.aNear, SIDE.A, 1, F.aNear.x2);
   onPlatform(F.aFar, SIDE.A, -1, F.aFar.x2);
   onPlatform(F.bNear, SIDE.B, 1, F.bNear.x2);
+  onPlatform(F.bFar, SIDE.B, -1, F.bFar.x2);
   for (const [f, n] of [[F.crossNear, 1], [F.crossFar, -1]]) {
     onPlatform(f, SIDE.A, n, f.x1);
     onPlatform(f, SIDE.B, n, f.x2);
+  }
+});
+
+test('the long flights to the lower line miss the upper one', () => {
+  for (const [f, n] of [[F.bNear, 1], [F.bFar, -1]]) for (let x = Math.min(f.x1, f.x2); x <= Math.max(f.x1, f.x2); x += 0.5) {
+    assert.ok(n * (f.z - subZ(SIDE.A, x, n * SUB.out)) > f.w / 2, `x ${x}`);
   }
 });
 
@@ -53,14 +60,39 @@ test('the platforms and the tubes stay inside the block', () => {
   }
 });
 
-test('each street line keeps clear of its neighbours', () => {
-  // Half widths: bus, tram, train and monorail.
-  assert.ok(LINE.bus - 1.275 > STRIP.island[0]);
-  assert.ok(LINE.tram1 + 1.325 < STRIP.island[1]);
-  assert.ok(LINE.tram1 - LINE.tram2 > 2.65 + 0.3);
-  assert.ok(LINE.tram2 - 1.325 > STRIP.broad[0]);
-  assert.ok(LINE.train1 + 1.41 < STRIP.broad[1]);
-  assert.ok(LINE.train1 - LINE.train2 > 2.82 + 0.5);
-  assert.ok(LINE.monorail + 1.475 < DECK.far);
-  assert.ok(BEAM.top < FLOOR.monorail && UNDER.monorail < FLOOR.monorail);
+test('the lanes fit the road, and the trams keep clear of their platforms', () => {
+  // Half widths: bus 1.275, tram 1.325, car 0.9.
+  assert.ok(LANES.busR + 1.275 < STRIP.road[0] && LANES.busL - 1.275 > STRIP.road[1]);
+  assert.ok(LANES.busR - LANES.carR > 1.275 + 0.9 + 0.8 && LANES.carL - LANES.busL > 1.275 + 0.9 + 0.8);
+  assert.ok(LANES.carR - LANES.carL > 2.8);
+  assert.ok(LINE.tram1 + 1.325 < STRIP.trams[0] && LINE.tram2 - 1.325 > STRIP.trams[1]);
+  assert.ok(LINE.tram1 - LINE.tram2 > 2.65 + 0.5);
+  assert.ok(SIDE_ST.come - 0.9 > SIDE_ST.kerb[0] && SIDE_ST.go + 0.9 < SIDE_ST.kerb[1] && SIDE_ST.go - SIDE_ST.come > 2.8);
+});
+
+test('the trains fit between the station platforms, and the platforms are wide', () => {
+  const [t1, t2, t3, t4] = STATION.tracks, [p1, p2] = STATION.platforms;
+  for (const [t, edge] of [[t1, p1[0]], [t2, p1[1]], [t3, p2[0]], [t4, p2[1]]]) {
+    const gap = Math.abs(t - edge) - 1.41;
+    assert.ok(gap > 0.1 && gap < 0.35, `${gap}`);
+  }
+  assert.ok(t2 - t3 > 2.82 + 1);
+  for (const p of STATION.platforms) assert.ok(p[0] - p[1] >= 8);
+  assert.ok(t1 + 1.41 < STRIP.station[0] - 0.5 && t4 - 1.41 > STRIP.station[1] + 0.5);
+});
+
+test('the station stands clear of the street and its flights land in the hall', () => {
+  // A bendy bus or a van passes under the viaduct.
+  assert.ok(UNDER.station - FLOOR.road > 4.5);
+  assert.ok(HALL_X > SIDE_ST.kerb[1]);
+  for (const x of PIERS) assert.ok(x < SIDE_ST.kerb[0] - 0.5 || x > SIDE_ST.kerb[1] + 0.5, `${x}`);
+  for (const f of [F.p1Left, F.p1Right, F.p2Left, F.p2Right]) assert.ok(f.x2 > HALL_X + 1.5);
+  assert.ok(F.p1Left.z + 1.2 < STATION.platforms[0][0] - 2 && F.p1Left.z - 1.2 > STATION.platforms[0][1] + 2);
+});
+
+test('the monorail keeps clear of its deck, the buses and the trams', () => {
+  assert.ok(LINE.monorail - 1.475 > DECK.near && LINE.monorail - 1.475 - DECK.near < 0.2);
+  assert.ok(LINE.monorail + 0.45 < STRIP.island[0] - 1);
+  assert.ok(BEAM.top - 1.4 > 5 && BEAM.top < FLOOR.monorail && UNDER.monorail < FLOOR.monorail);
+  assert.ok(F.monorail.x2 < ISLAND.x1 && F.monorail.z - 0.8 > STRIP.island[1] + 1);
 });

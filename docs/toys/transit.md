@@ -20,8 +20,8 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Idea
 
-A block of city, cut open: a monorail over a street with buses, trams and trains, a concourse under it, and two subway lines that cross in an X at the bottom.
-Plan: [transit.md](../plans/transit.md). Step 1 of 15 stands: the whole block in grey, at true size. No vehicles and no people yet.
+A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, trams, a concourse, and two subway lines that cross in an X at the bottom.
+Plan: [transit.md](../plans/transit.md). Step 1 of 15 stands: the whole block in grey, at true size, with grey vehicles that stand still. No people yet.
 
 ## Rules
 
@@ -35,6 +35,7 @@ Plan: [transit.md](../plans/transit.md). Step 1 of 15 stands: the whole block in
 
 Tom, 2026-12-23: "much in the style of car park", "pedestrains everywhere", "same style of keen and neatly accurate pbr models".
 Tom, 2026-12-23: "little larger - x shaped -- subway".
+Tom, 2026-12-23: "more sensible spacing for all of the platforms", "subway a little deeper", "a main train station", "roads -- with busses" and traffic.
 
 ## Controls
 
@@ -95,11 +96,12 @@ Local copies of shared code: none.
 | `src/loop.ts` | 29 | Frame loop and draw |
 | `src/view.ts` | 60 | Camera, its turn, and canvas size |
 | `src/input.ts` | 57 | Drag and keys |
-| `src/dims.ts` | 77 | Every size (pure) |
-| `src/scene/world.ts` | 29 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 136 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 138 | The block, level by level |
-| `src/scene/cut.ts` | 33 | The smart cutaway: which walls open |
+| `src/dims.ts` | 104 | Every size (pure) |
+| `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
+| `src/scene/grey.ts` | 139 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/build.ts` | 177 | The block, level by level |
+| `src/scene/traffic.ts` | 72 | The grey vehicles: size and place |
+| `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 44 | Bar spec |
 <!-- /gen:files -->
 
@@ -117,7 +119,7 @@ The patch does three things. All parts fade to the background past the block. A 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
-| `uReach` | vec2 | Where the lines end, left and right | 34.5 to 60 m |
+| `uReach` | vec3 | Where the lines end: left, right and back | 43.5 to 72 m; back 59 to 82 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
 
 ## Sound
@@ -149,7 +151,7 @@ None.
 
 ## Tests and QA
 
-`tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the lower subway train passes under the upper line, and the street lines keep clear of each other.
+`tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the subway lines and their escalators keep clear of each other, the lanes fit the road, and each platform lies close to its trains.
 
 ## Known issues
 

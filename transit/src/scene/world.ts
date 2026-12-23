@@ -11,19 +11,20 @@ export const LIGHT = { key: 2.2, rear: 1.1, fill: 1.4 };
 export const fill = new HemisphereLight(0xdfe4ea, 0x57544f, LIGHT.fill);
 // The key comes over the viewer's left shoulder, so it reaches into the cut.
 export const key = new DirectionalLight(0xfff4e6, LIGHT.key);
-key.position.set(-26, 34, 62);
+key.position.set(-36, 47, 65);
+key.target.position.set(0, 0, -21);
 key.castShadow = true;
 // The shadow box fits the block.
 key.shadow.mapSize.set(4096, 2048);
-key.shadow.camera.left = -50;
-key.shadow.camera.right = 50;
-key.shadow.camera.bottom = -32;
-key.shadow.camera.top = 28;
+key.shadow.camera.left = -66;
+key.shadow.camera.right = 66;
+key.shadow.camera.bottom = -50;
+key.shadow.camera.top = 50;
 key.shadow.camera.near = 10;
-key.shadow.camera.far = 140;
+key.shadow.camera.far = 200;
 key.shadow.bias = -0.0005;
-key.shadow.normalBias = 0.05;
+key.shadow.normalBias = 0.1;
 // The rear light shows the block from behind. It casts no shadow.
 export const rear = new DirectionalLight(0xe6ecf5, LIGHT.rear);
-rear.position.set(30, 30, -60);
-scene.add(fill, key, rear);
+rear.position.set(30, 30, -90);
+scene.add(fill, key, key.target, rear);

@@ -2,30 +2,50 @@
 // x runs along the lines, y is height over the road, z comes to the viewer.
 
 /** The block: half its width, the cut face, the back, and the foot of the soil. */
-export const BLOCK = { x: 33, front: 10.5, back: -24.5, base: -22 };
+export const BLOCK = { x: 42, front: 14, back: -57, base: -28 };
 /** The outer walls are this thick. They stand inside the block's edge. */
 export const WALL = 0.6;
-/** The lines run on past the block to this x. */
-export const FAR = 90;
+/** The lines run on past the block to this x. The side street runs back to this z. */
+export const FAR = 100;
+export const FAR_BACK = -90;
 
 /** The floor of each level. */
-export const FLOOR = { road: 0, pavement: 0.15, platform: 0.3, concourse: -5.4, subA: -11.2, subB: -16.6, monorail: 9.7 };
+export const FLOOR = { road: 0, pavement: 0.15, platform: 0.3, concourse: -5.4, subA: -16.2, subB: -22.2, station: 8.7, monorail: 9.7 };
 /** The slab under each level, as its lower face. */
-export const UNDER = { street: -1.2, concourse: -6.2, cavern: -18.9, monorail: 8.7 };
+export const UNDER = { street: -1.2, concourse: -6.2, cavern: -24.6, station: 6, monorail: 8.7 };
 
 /** The street, front to back: each strip's near and far z. */
-export const STRIP = { pavement: [10.5, 5.5], island: [2, -2], broad: [-8.5, -16.5], bed: [-16.5, -24.5] } as const;
+export const STRIP = { pavement: [14, 9], road: [9, -4.5], island: [-4.5, -10.5], trams: [-10.5, -16.7], fore: [-16.7, -22], station: [-22, -57] } as const;
+/** The road's lanes: the near two go right, the far two go left. The outer two are bus lanes. */
+export const LANES = { busR: 7.25, carR: 3.875, carL: 0.625, busL: -2.75 };
+/** The side street: its kerbs, and the lane that comes and the lane that goes, in x. */
+export const SIDE_ST = { kerb: [-36, -29], come: -34.25, go: -30.75 } as const;
+/** The station's street hall starts here and runs to the right end of the block. */
+export const HALL_X = -26;
+/** The island's ends leave the junction free. */
+export const ISLAND = { x0: -24, x1: 36 };
 /** The centre z of each line. */
-export const LINE = { bus: 3.75, tram1: -3.5, tram2: -7, monorail: -14, train1: -18, train2: -22.2 };
+export const LINE = { tram1: -11.95, tram2: -15.25, monorail: -6 };
+/** The main station on its viaduct: four tracks, two island platforms. */
+export const STATION = {
+  tracks: [-25.2, -37.1, -41.6, -53.5],
+  platforms: [[-26.9, -35.4], [-43.3, -51.8]],
+  // The rail tops lie this far under the platform.
+  rise: 0.76,
+  // The arched roof: its first and last rib, and its height over the platform.
+  roof: { x0: -24, x1: 40, rise: 12 },
+} as const;
+/** The viaduct's column lines along x. */
+export const PIERS = [-40, -27.5, -18, -8, 2, 12, 22, 32, 41];
 
 /** The two subway lines cross in an X, one over the other, in one open hall. */
 export const SUB = {
   // Each line turns this far from the x axis; they cross at x 0 and this z.
-  turn: 18 * Math.PI / 180, z: -7,
+  turn: 22 * Math.PI / 180, z: -12,
   // Across a line: its track centres, its platform edges and its outer edges.
-  track: 1.9, edge: 3.3, out: 7.5,
+  track: 1.9, edge: 3.3, out: 8.8,
   // Half a platform's length, and the platform's height over the rails.
-  half: 28.5, rise: 1.05,
+  half: 30, rise: 1.05,
   // The round tube takes both tracks: its inner radius, shell, and centre over the rails.
   tube: 4.3, shell: 0.35, up: 1.6,
 };
@@ -33,16 +53,14 @@ export const SUB = {
 export const SIDE = { A: -1, B: 1 } as const;
 /** The z of a point on a line, at x and at off metres to the viewer's side. */
 export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Math.tan(SUB.turn) + off / Math.cos(SUB.turn);
-/** The train's rail tops lie low, so trams and train share one platform. */
-export const TRAIN_RAIL = -0.46;
-/** The monorail's beam and deck. */
+/** The monorail's beam and deck. The deck stands behind the beam, over the island and the trams. */
 export const BEAM = { top: 8.5, w: 0.85, h: 1.5 };
-export const DECK = { x: 26, near: -8.5, far: -12.45, roof: 14 };
+export const DECK = { x0: -22, x1: 30, near: -7.55, far: -12.3, roof: 13 };
+export const PYLONS = [-20, -4, 16, 28];
 export const GAUGE = 1.435;
 
-/** The column lines along x. */
-export const COLS = [-26, -17, -9, 9, 17, 26];
-export const PYLONS = [-25, -9, 9, 25];
+/** The concourse's columns: their lines along x and z. */
+export const COLS = { x: [-38, -28, -18, -8, 2, 12, 22, 32], z: [9.5, -14, -34, -50] };
 
 /** A pair of escalators: the upper and lower end, the centre z and the width. */
 export interface Flight { x1: number; y1: number; x2: number; y2: number; z: number; w: number }
@@ -50,20 +68,29 @@ export interface Flight { x1: number; y1: number; x2: number; y2: number; z: num
 const RUN = Math.sqrt(3);
 // dir is 1 when the flight goes down to the right.
 const flight = (x1: number, y1: number, y2: number, dir: 1 | -1, z: number, w: number): Flight => ({ x1, y1, x2: x1 + dir * (y1 - y2) * RUN, y2, z, w });
+const [P1, P2] = STATION.platforms.map(p => (p[0] + p[1]) / 2);
 export const FLIGHTS = {
-  island: flight(-4, FLOOR.platform, FLOOR.concourse, 1, 0, 2.2),
-  pavement: flight(16, FLOOR.pavement, FLOOR.concourse, 1, 9, 1.6),
-  broad: flight(12, FLOOR.platform, FLOOR.concourse, 1, -10.5, 2.4),
-  monorail: flight(2.3, FLOOR.monorail, FLOOR.platform, -1, -10.5, 2.2),
-  aNear: flight(-24, FLOOR.concourse, FLOOR.subA, 1, 3.2, 2.4),
-  aFar: flight(-24, FLOOR.concourse, FLOOR.subA, 1, -8.1, 2.4),
-  bNear: flight(28, FLOOR.concourse, FLOOR.subB, -1, 1.5, 2.4),
+  pavement: flight(10, FLOOR.pavement, FLOOR.concourse, 1, 11.3, 1.6),
+  island: flight(-8, FLOOR.platform, FLOOR.concourse, -1, -8.6, 1.6),
+  monorail: flight(-2, FLOOR.monorail, FLOOR.platform, 1, -8.6, 1.6),
+  hallNear: flight(-8, FLOOR.pavement, FLOOR.concourse, -1, -27, 2.4),
+  hallFar: flight(8, FLOOR.pavement, FLOOR.concourse, 1, -43.6, 2.4),
+  // Two flights from each station platform down to the street hall.
+  p1Left: flight(-6, FLOOR.station, FLOOR.pavement, -1, P1, 2.4),
+  p1Right: flight(6, FLOOR.station, FLOOR.pavement, 1, P1, 2.4),
+  p2Left: flight(-6, FLOOR.station, FLOOR.pavement, -1, P2, 2.4),
+  p2Right: flight(6, FLOOR.station, FLOOR.pavement, 1, P2, 2.4),
+  // One flight from the concourse to each subway platform, clear of the other line.
+  aNear: flight(-7, FLOOR.concourse, FLOOR.subA, -1, SUB.z + 17, 2.4),
+  aFar: flight(7, FLOOR.concourse, FLOOR.subA, 1, SUB.z - 17, 2.4),
+  bNear: flight(-3.5, FLOOR.concourse, FLOOR.subB, 1, SUB.z + 17, 2.4),
+  bFar: flight(3.5, FLOOR.concourse, FLOOR.subB, -1, SUB.z - 17, 2.4),
   // Where the lines cross, a flight joins A and B on each side.
-  crossNear: flight(-4.68, FLOOR.subA, FLOOR.subB, 1, SUB.z + 6.9, 1.6),
-  crossFar: flight(4.68, FLOOR.subA, FLOOR.subB, -1, SUB.z - 6.9, 1.6),
+  crossNear: flight(-5.196, FLOOR.subA, FLOOR.subB, 1, SUB.z + 7.6, 1.6),
+  crossFar: flight(5.196, FLOOR.subA, FLOOR.subB, -1, SUB.z - 7.6, 1.6),
 };
-/** The lift joins the concourse, the broad platform and the monorail. */
-export const LIFT = { x: 5.4, z: -10.5, w: 2.2 };
+/** The lift joins the concourse, the island and the monorail. */
+export const LIFT = { x: -5.5, z: -8.6, w: 1.8 };
 
 /** A hole in a slab: x from a to b, z from c to d. */
 export interface Hole { a: number; b: number; c: number; d: number }

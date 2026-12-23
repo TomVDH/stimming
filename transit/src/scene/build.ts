@@ -1,8 +1,9 @@
-// The block in grey: soil, subway, concourse, street, monorail station.
+// The block in grey: soil, subway, concourse, street, main station, monorail.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { BEAM, BLOCK, COLS, DECK, FAR, FLIGHTS, FLOOR, GAUGE, holeOf, LIFT, LIFT_HOLE, LINE, PYLONS, SIDE, STRIP, SUB, subZ, TRAIN_RAIL, UNDER, WALL } from '../dims.ts';
+import { BEAM, BLOCK, COLS, DECK, FAR, FAR_BACK, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LIFT, LIFT_HOLE, LINE, PIERS, PYLONS, SIDE, SIDE_ST, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
+import { traffic } from './traffic.ts';
 
 const X = BLOCK.x, Z0 = BLOCK.front;
 const SIDES = [-1, 1];
@@ -79,55 +80,92 @@ for (const s of SIDES) {
   });
 }
 // Tall columns stand clear of both lines and carry the concourse.
-for (const [x, z] of [[-29.5, SUB.z], [29.5, SUB.z], ...[-9, 0, 9].flatMap(x => [[x, 6.5], [x, -20.5]])]) box('slab', x - 0.5, x + 0.5, bed, UNDER.concourse, z - 0.5, z + 0.5);
+for (const [x, z] of [[-36, SUB.z], [36, SUB.z], ...[-20, 0, 20].flatMap(x => [[x, 11.5], [x, -35.5], [x, -48]])]) box('slab', x - 0.5, x + 0.5, bed, UNDER.concourse, z - 0.5, z + 0.5);
 // Piers carry the top line where the lower one leaves room.
 const reach = SUB.out / cos + 0.5;
-for (const x of [-24, -13, 13, 24]) for (const n of SIDES) {
-  const z = subZ(SIDE.A, x, n * 5.4);
-  if (Math.abs(z - subZ(SIDE.B, x)) > reach) box('slab', x - 0.35, x + 0.35, bed, FLOOR.subA - 0.6, z - 0.35, z + 0.35);
+for (const x of [-26, -21, -12, 12, 21, 26]) for (const n of SIDES) {
+  const z = subZ(SIDE.A, x, n * 6);
+  if (Math.abs(z - subZ(SIDE.B, x)) > reach) box('slab', x - 0.4, x + 0.4, bed, FLOOR.subA - 0.6, z - 0.4, z + 0.4);
 }
 
-// The concourse: floor, columns and beams.
-const subs = [F.aNear, F.aFar, F.bNear].map(f => holeOf(f, FLOOR.concourse - UNDER.concourse));
+// The concourse: floor and columns.
+const subs = [F.aNear, F.aFar, F.bNear, F.bFar].map(f => holeOf(f, FLOOR.concourse - UNDER.concourse));
 slab('floor', -X, X, UNDER.concourse, FLOOR.concourse, Z0, BLOCK.back, subs);
-const stand = (x: number, z: number) => box('slab', x - 0.35, x + 0.35, FLOOR.concourse, UNDER.street, z - 0.35, z + 0.35);
-for (const x of COLS) {
-  stand(x, -7.4);
-  stand(x, -16.5);
-  box('slab', x - 0.3, x + 0.3, UNDER.street - 0.45, UNDER.street, 6.8, -8.8);
-}
-for (const x of [-9, 0, 9]) stand(x, 6.5);
+for (const x of COLS.x) for (const z of COLS.z) box('slab', x - 0.35, x + 0.35, FLOOR.concourse, UNDER.street, z - 0.35, z + 0.35);
 
-// The street: the road slab, the kerbs, the train's bed.
-const down = [F.island, F.pavement, F.broad].map(f => holeOf(f, f.y1 - UNDER.street));
-const street = [...down, LIFT_HOLE];
-slab('slab', -X, X, UNDER.street, FLOOR.road, Z0, STRIP.broad[1], street);
-slab('floor', -X, X, FLOOR.road, FLOOR.pavement, ...STRIP.pavement, street);
-slab('floor', -X, X, FLOOR.road, FLOOR.platform, ...STRIP.island, street);
-slab('floor', -X, X, FLOOR.road, FLOOR.platform, ...STRIP.broad, street);
-const ballast = TRAIN_RAIL - RAIL;
-box('soil', -FAR, FAR, UNDER.street, ballast, ...STRIP.bed);
-into('back', () => box('wall', -X, X, ballast, 0.9, BLOCK.back + 0.3, BLOCK.back));
-for (const z of [LINE.train1, LINE.train2]) rails(z, TRAIN_RAIL, -FAR, FAR);
+// The street: the slab, the kerbs, the lane marks, the tram rails.
+const street = [F.pavement, F.island, F.hallNear, F.hallFar].map(f => holeOf(f, f.y1 - UNDER.street)).concat(LIFT_HOLE);
+const [K0, K1] = SIDE_ST.kerb;
+slab('road', -X, X, UNDER.street, FLOOR.road, Z0, BLOCK.back, street);
+for (const s of SIDES) box('road', s * (X + 0.04), s * FAR, UNDER.street, FLOOR.road, Z0, BLOCK.back);
+box('road', K0 - 6, K1 + 3, UNDER.street, FLOOR.road, BLOCK.back - 0.04, FAR_BACK);
+slab('floor', -FAR, FAR, FLOOR.road, FLOOR.pavement, ...STRIP.pavement, street);
+slab('floor', ISLAND.x0, ISLAND.x1, FLOOR.road, FLOOR.platform, ...STRIP.island, street);
+for (const [x0, x1] of [[-FAR, K0], [K1, FAR]]) box('floor', x0, x1, FLOOR.road, FLOOR.pavement, ...STRIP.fore);
+// The side street's pavements run under the station and on to the back.
+for (const [x0, x1] of [[K0 - 6, K0], [K1, HALL_X]]) box('floor', x0, x1, FLOOR.road, FLOOR.pavement, STRIP.station[0], FAR_BACK);
+slab('floor', HALL_X, X, FLOOR.road, FLOOR.pavement, ...STRIP.station, street);
+const mark = (x0: number, x1: number, z0: number, z1: number) => box('pale', x0, x1, 0, 0.02, z0, z1);
+// Dashes part the lanes of one direction; two lines part the directions. The junction stays free.
+for (const [x0, x1] of [[-FAR, K0 - 4], [K1 + 4, FAR]]) {
+  for (const z of [2.1, 2.4]) mark(x0, x1, z - 0.06, z + 0.06);
+  for (const z of [5.5, -1]) for (let x = x0; x + 3 <= x1; x += 9) mark(x, x + 3, z - 0.06, z + 0.06);
+}
+for (let z = -24; z - 3 > FAR_BACK; z -= 9) mark(-32.56, -32.44, z, z - 3);
+// A crossing on each arm of the junction.
+for (let z = 8.4; z > -4.4; z -= 1) for (const x of [K0 - 3.4, K1 + 0.8]) mark(x, x + 2.6, z, z - 0.5);
+for (let x = K0 + 0.4; x < K1 - 0.4; x += 1) mark(x, x + 0.5, -18.2, -20.8);
 // Tram rails lie flush; they stand 1 cm proud, so that they show.
 for (const z of [LINE.tram1, LINE.tram2]) rails(z, 0.01, -FAR, FAR, 0.02);
-// Past the block, the street runs on.
-for (const s of SIDES) box('slab', s * (X + 0.04), s * FAR, UNDER.street, FLOOR.road, Z0, STRIP.broad[1]);
+
+// The main station: a street hall under a viaduct, with four tracks and two platforms on top.
+const railTop = FLOOR.station - STATION.rise, deck = railTop - RAIL;
+const ups = [F.p1Left, F.p1Right, F.p2Left, F.p2Right].map(f => holeOf(f, FLOOR.station - UNDER.station));
+slab('slab', -FAR, FAR, UNDER.station, deck, ...STRIP.station, ups);
+for (const z of STATION.tracks) rails(z, railTop, -FAR, FAR);
+for (const p of STATION.platforms) slab('floor', -X + 1, X - 1, deck, FLOOR.station, p[0], p[1], ups);
+for (const x of [...PIERS, -53, -65, 53, 65]) for (const z of [-23.2, -39.35, -55.8]) box('slab', x - 0.5, x + 0.5, FLOOR.road, UNDER.station, z - 0.5, z + 0.5);
+into('front', () => {
+  const z = STRIP.station[0];
+  box('wall', -X, X, deck, FLOOR.station + 0.4, z, z - 0.3);
+  // Tall doorways stand between the piers.
+  box('wall', HALL_X, X, 4.8, UNDER.station, z, z - 0.5);
+  for (let x = HALL_X; x < X; x += 9.7) box('wall', x, Math.min(X, x + 2.2), FLOOR.pavement, 4.8, z, z - 0.5);
+});
+into('back', () => {
+  box('wall', -X, X, deck, FLOOR.station + 0.4, back + 0.3, BLOCK.back);
+  box('wall', HALL_X, X, FLOOR.pavement, UNDER.station, back, BLOCK.back);
+});
+into('left', () => box('wall', HALL_X, HALL_X + 0.5, FLOOR.pavement, UNDER.station, ...STRIP.station));
+into('right', () => box('wall', X - 0.5, X, FLOOR.pavement, UNDER.station, ...STRIP.station));
+// The arched roof in grey: its ribs and its long bars.
+{
+  const { x0, x1, rise } = STATION.roof, mid = (STRIP.station[0] + STRIP.station[1]) / 2, half = 17.2, bars = 10;
+  for (let x = x0; x <= x1; x += 8) {
+    const r = new Shape().absellipse(0, 0, half, rise, 0, Math.PI, false, 0);
+    r.absellipse(0, 0, half - 0.4, rise - 0.4, Math.PI, 0, true, 0);
+    add(new ExtrudeGeometry(r, { depth: 0.3, bevelEnabled: false, curveSegments: 40 }).translate(0, FLOOR.station, -0.15).rotateY(Math.PI / 2).translate(x, 0, mid), 'steel');
+  }
+  for (let i = 1; i < bars; i++) {
+    const a = Math.PI * i / bars, y = FLOOR.station + Math.sin(a) * (rise - 0.2), z = mid + Math.cos(a) * (half - 0.2);
+    box('steel', x0, x1, y - 0.08, y + 0.08, z - 0.08, z + 0.08);
+  }
+}
 
 // The monorail: the beam, its pylons, the deck and the roof.
 const beamFoot = BEAM.top - BEAM.h, M = LINE.monorail;
 box('slab', -FAR, FAR, beamFoot, BEAM.top, M - BEAM.w / 2, M + BEAM.w / 2);
-for (const x of [...PYLONS, -41, 41, -57, 57]) {
-  const inside = Math.abs(x) < X;
+for (const x of [...PYLONS, -41, 45, -57, 61]) {
+  const inside = PYLONS.includes(x);
   box('slab', x - 0.45, x + 0.45, inside ? FLOOR.platform : FLOOR.road, beamFoot, M - 0.45, M + 0.45);
   if (!inside) continue;
-  // The cross head carries the deck in front and the roof post behind.
-  box('slab', x - 0.4, x + 0.4, beamFoot - 0.9, beamFoot, DECK.near - 0.3, M - 2.3);
-  for (const z of [DECK.near - 0.6, DECK.far + 0.45]) box('slab', x - 0.25, x + 0.25, beamFoot, UNDER.monorail, z - 0.25, z + 0.25);
-  box('steel', x - 0.12, x + 0.12, beamFoot, DECK.roof, M - 2.17, M - 1.93);
+  // The cross head carries the deck and the roof post behind the beam.
+  box('slab', x - 0.4, x + 0.4, beamFoot - 0.9, beamFoot, M, DECK.far + 0.2);
+  for (const z of [DECK.near - 0.35, DECK.far + 0.45]) box('slab', x - 0.25, x + 0.25, beamFoot, UNDER.monorail, z - 0.25, z + 0.25);
+  box('steel', x - 0.12, x + 0.12, FLOOR.monorail, DECK.roof, DECK.far + 0.2, DECK.far + 0.44);
 }
-slab('floor', -DECK.x, DECK.x, UNDER.monorail, FLOOR.monorail, DECK.near, DECK.far, [holeOf(F.monorail, FLOOR.monorail - UNDER.monorail), LIFT_HOLE]);
-box('steel', -DECK.x - 2, DECK.x + 2, DECK.roof, DECK.roof + 0.25, DECK.near + 0.5, M - 2.3);
+slab('floor', DECK.x0, DECK.x1, UNDER.monorail, FLOOR.monorail, DECK.near, DECK.far, [holeOf(F.monorail, FLOOR.monorail - UNDER.monorail), LIFT_HOLE]);
+box('steel', DECK.x0, DECK.x1, DECK.roof, DECK.roof + 0.25, DECK.near + 0.4, DECK.far);
 
 for (const f of Object.values(F)) escalator(f);
 // The lift shaft: four posts.
@@ -135,4 +173,5 @@ for (const a of SIDES) for (const b of SIDES) {
   const x = LIFT.x + a * (LIFT.w / 2 - 0.08), z = LIFT.z + b * (LIFT.w / 2 - 0.08);
   box('steel', x - 0.08, x + 0.08, FLOOR.concourse, FLOOR.monorail + 2.8, z - 0.08, z + 0.08);
 }
+traffic(along);
 weld();
