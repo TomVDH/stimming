@@ -95,6 +95,9 @@ export const CUTS: Cut[] = [
   // The observer's logbook.
   { id: 'log', on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [0],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
+  // The front page of a small town's newspaper.
+  { id: 'news', on: 'sun', secs: 3.5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [5],
+    from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'print', on: 'sun', secs: 5.2, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // A printout of every event, and a circular.

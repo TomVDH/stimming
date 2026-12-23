@@ -256,7 +256,7 @@ Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl
 - [x] Contact sheet of all cuts at desktop size, with a slot for each proposed cut.
 - [x] Tom, 2026-12-23: "11 14 15 16 are our star cuts for sure -- well done -- okay -- build it". So the look of the star with the white dot, violet, azure and the eye that shuts is fixed.
 - [x] The times, the years and the moved line.
-- [ ] Cut 4, the newspaper.
+- [x] Cut 4, the newspaper.
 - [ ] Cut 7, the journal page.
 - [ ] Cut 8, the observatory film.
 - [ ] Cut 12, the four probe pictures.

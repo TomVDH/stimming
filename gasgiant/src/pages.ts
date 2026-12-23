@@ -1,4 +1,4 @@
-// The briefing's papers on the star: a logbook, a printout, a circular and two figures. Each is drawn on one canvas at its cut.
+// The briefing's papers on the star: a logbook, a printout, a circular, two figures and a newspaper. Each is drawn on one canvas at its cut.
 import type { CanvasTexture, RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import { FACES, loadFaces, makeHand } from './hand.js';
@@ -7,15 +7,14 @@ import { FACES, loadFaces, makeHand } from './hand.js';
 const W = 1600, H = 1200;
 // The scientific papers. The device supplies this face.
 const TIMES = '"Times New Roman", Times, serif';
-// A page is a scan, or a photocopy with `copy`.
+// A page is a scan, or a photocopy with `copy`. Its age, 0 to 1, stains it.
 // The camera on a page: the frame's middle and height in page pixels, its tilt in radians, and how far it slides in the shot.
-interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
+interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
 
 const print = (c: CanvasRenderingContext2D, px: number, style = '') => { c.font = `${style} ${px}px ${TIMES}`; };
 // Sets a paragraph to a full measure. Returns the next line's foot.
-function set(c: CanvasRenderingContext2D, text: string, x: number, y: number, wide: number, lead: number) {
+function set(c: CanvasRenderingContext2D, text: string, x: number, y: number, wide: number, lead: number, indent = 44) {
   const lines: string[][] = [[]];
-  let indent = 44;
   for (const word of text.split(' ')) {
     const line = lines.at(-1)!;
     if (line.length && c.measureText([...line, word].join(' ')).width > wide - (lines.length === 1 ? indent : 0)) lines.push([word]);
@@ -73,9 +72,44 @@ function axes(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   c.textAlign = 'left';
 }
 
+// A news photograph of the star field, in dots of ink. An arrow points at the star.
+function halftone(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  const field = Array.from({ length: 46 }, (_, i) => [w * (0.5 + 0.5 * stray(i * 3 + 1)), h * (0.5 + 0.5 * stray(i * 3 + 2)), 3 + 6 * Math.abs(stray(i * 3 + 3)) ** 4]);
+  const sx = 0.45 * w, sy = 0.52 * h, step = 5;
+  field.push([sx, sy, 15]);
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  for (let j = 0; j * step * 0.707 < h; j++) for (let i = 0; i * step * 1.414 < w; i++) {
+    const u = (i + (j % 2) / 2) * step * 1.414, v = j * step * 0.707;
+    let light = 0.2 + 0.05 * stray(j * 211 + i);
+    for (const [a, b, r] of field) light += Math.exp(-((u - a) ** 2 + (v - b) ** 2) / (r * r));
+    const ink = step * 0.8 * Math.sqrt(Math.max(0, 1 - light));
+    c.beginPath();
+    c.arc(x + u, y + v, ink, 0, 7);
+    c.fill();
+  }
+  c.restore();
+  // The printer cut the arrow in white.
+  const ink = c.fillStyle;
+  c.fillStyle = c.strokeStyle = '#c8c2b0';
+  c.lineWidth = 7;
+  c.beginPath();
+  c.moveTo(x + sx + 118, y + sy - 88);
+  c.lineTo(x + sx + 42, y + sy - 31);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(x + sx + 22, y + sy - 16);
+  c.lineTo(x + sx + 56, y + sy - 26);
+  c.lineTo(x + sx + 40, y + sy - 47);
+  c.fill();
+  c.fillStyle = ink;
+}
+
 const PAGES: Page[] = [
   // 1957: the observer's logbook.
-  { at: [885, 545], tall: 800, turn: 0.05, slide: [26, 14], paper: '#cfccc4', draw(c, hand) {
+  { at: [885, 545], tall: 800, turn: 0.05, slide: [26, 14], paper: '#cfccc4', age: 1, draw(c, hand) {
     c.strokeStyle = '#8f8d88';
     c.lineWidth = 1.5;
     for (let y = 150; y < H; y += 74) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
@@ -104,7 +138,7 @@ const PAGES: Page[] = [
     hand.write('Not the lens.', 1262, 588, 42);
   } },
   // 1979: every event so far, on fan-fold paper.
-  { at: [850, 570], tall: 860, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', copy: true, draw(c, hand) {
+  { at: [850, 570], tall: 860, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', copy: true, age: 0.25, draw(c, hand) {
     c.fillStyle = '#c2c5bd';
     for (let y = 40; y < H; y += 104) c.fillRect(110, y, W - 220, 52);
     c.fillStyle = '#4a4a48';
@@ -121,7 +155,7 @@ const PAGES: Page[] = [
     hand.write('never late', 1270, 660, 41);
   } },
   // 1979: the circular to the other observatories.
-  { at: [790, 520], tall: 900, turn: 0.025, slide: [-24, -18], paper: '#d2cfc6', copy: true, draw(c, hand) {
+  { at: [790, 520], tall: 900, turn: 0.025, slide: [-24, -18], paper: '#d2cfc6', copy: true, age: 0.25, draw(c, hand) {
     c.fillStyle = '#222226';
     print(c, 40);
     c.fillText('Circular No. 412', 190, 150);
@@ -142,7 +176,7 @@ const PAGES: Page[] = [
     hand.write('?', 1300, y + 190, 100);
   } },
   // 1996: one event, against the dip that a world makes.
-  { at: [790, 530], tall: 940, turn: -0.03, slide: [22, -12], paper: '#dadad6', draw(c, hand) {
+  { at: [790, 530], tall: 940, turn: -0.03, slide: [22, -12], paper: '#dadad6', age: 0.25, draw(c, hand) {
     c.fillStyle = c.strokeStyle = '#1f1f24';
     const x = 260, y = 100, w = 1140, h = 700, px = (t: number) => x + w * (t + 3) / 6, py = (v: number) => y + h * (1.06 - v) / 0.12;
     axes(c, x, y, w, h, ['\u22123', '\u22122', '\u22121', '0', '1', '2', '3'], ['0.94', '0.96', '0.98', '1.00', '1.02', '1.04', '1.06'], 'Relative flux', 'Hours from mid-event');
@@ -175,7 +209,7 @@ const PAGES: Page[] = [
     hand.write('no scatter', px(1.58), py(1.047), 40);
   } },
   // 1996: how late each event came.
-  { at: [780, 530], tall: 860, turn: 0.035, slide: [-26, 8], paper: '#dadad6', draw(c, hand) {
+  { at: [780, 530], tall: 860, turn: 0.035, slide: [-26, 8], paper: '#dadad6', age: 0.25, draw(c, hand) {
     c.fillStyle = c.strokeStyle = '#1f1f24';
     const x = 260, y = 140, w = 1140, h = 560, mid = y + h / 2;
     axes(c, x, y, w, h, ['1957', '1967', '1977', '1987', '1997'], ['\u221230', '\u221215', '0', '15', '30'], 'O \u2212 C (minutes)', 'Year');
@@ -196,8 +230,59 @@ const PAGES: Page[] = [
     hand.write('a clock?', 1010, mid - 120, 62);
     hand.rule(1000, mid - 112, 930, mid - 58, 4.5);
   } },
+  // 1958: a front page, two days after the star brightened again.
+  { at: [812, 500], tall: 850, turn: 0.03, slide: [-22, 20], paper: '#c8c2b0', age: 1, draw(c) {
+    c.fillStyle = '#26241f';
+    const col = (n: number) => 70 + 296 * n, wide = 276;
+    const middle = (text: string, x: number, y: number, px: number, style = 'bold') => {
+      print(c, px, style);
+      c.textAlign = 'center';
+      c.fillText(text, x, y);
+      c.textAlign = 'left';
+    };
+    middle('THE DRY LAKE COURIER', W / 2, 152, 112);
+    c.fillRect(70, 178, 1460, 4);
+    print(c, 27);
+    c.fillText('Vol. LXI   No. 97', 76, 212);
+    middle('MONDAY, APRIL 7, 1958', W / 2, 212, 27, '');
+    c.textAlign = 'right';
+    c.fillText('FIVE CENTS', 1524, 212);
+    c.textAlign = 'left';
+    c.fillRect(70, 226, 1460, 2);
+    middle('STAR KEEPS', col(1) + wide / 2, 316, 88);
+    middle('ITS APPOINTMENT', col(1) + wide / 2, 402, 88);
+    middle('Light Returns After 258 Days; Cause Is Not Known', col(1) + wide / 2, 452, 36, '');
+    const story = (text: string[], x: number, y: number) => {
+      print(c, 25);
+      for (const part of text) y = set(c, part, x, y, wide, 29, 22);
+    };
+    story(['A faint star that grew brighter for three hours last July did so again early Saturday, observers on the mountain said yesterday.',
+      'The star was watched through the night. At 36 minutes past midnight it stood 4 per cent above its common light. By half past two it had gone back.',
+      'It was the hour the observers had written down in advance.'], col(0), 506);
+    story(['No star is known to act in this way. The staff first took it for a fault in the plate, and then for a fault in the lens. Both were changed.',
+      'The light came back all the same, and it came on time.',
+      'The staff will look for it again on December 19.'], col(1), 506);
+    story(['The star is too faint for the eye. It can be seen through the large telescope only.',
+      'Letters on the matter may be sent to the office of this newspaper.',
+      'The mountain road is closed to visitors until May.'], col(2), 506);
+    c.fillRect(col(3) - 11, 244, 2, 940);
+    halftone(c, col(3), 246, 572, 340);
+    print(c, 23, 'italic');
+    c.fillText('The star, at the arrow, on a plate made early Saturday.', col(3), 612);
+    c.fillRect(col(3), 632, 572, 2);
+    middle('COUNCIL VOTES FUNDS', col(3) + wide / 2, 672, 23);
+    middle('FOR NEW WATER LINE', col(3) + wide / 2, 700, 23);
+    story(['The council voted 5 to 2 last night to lay a new water line to the east side of town. Work will start in May and end before the first frost.',
+      'Two members asked for a cheaper line of smaller pipe. The engineer said that it would not serve the school.'], col(3), 740);
+    c.fillRect(col(4) - 11, 634, 2, 550);
+    middle('BAKERY IS SOLD', col(4) + wide / 2, 672, 23);
+    story(['The bakery on Main Street has been sold after 31 years. The new owners will keep the name and the hours.'], col(4), 712);
+    c.fillRect(col(4) + 80, 880, 116, 2);
+    middle('THE WEATHER', col(4) + wide / 2, 924, 23);
+    story(['Clear and cold tonight, with a low of 28. Fair on Tuesday. Light wind from the north.'], col(4), 964);
+  } },
 ];
-export type PageId = 0 | 1 | 2 | 3 | 4;
+export type PageId = 0 | 1 | 2 | 3 | 4 | 5;
 
 export function makePages(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
   const { uniform, vec2, vec3, vec4, float, texture, Fn, uv, dot, length, smoothstep, step, exp, abs, max, min, mix } = T;
@@ -240,8 +325,8 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
 
     // The scan: even light, and the scanner's own sharpening round the ink.
     const crisp = tone.add(near.sub(wide).mul(0.45));
-    // The print on the back shows through.
-    const back = texture(map, vec2(at.x.oneMinus(), at.y)).level(3).r.sub(0.82).min(0).mul(0.13);
+    // The print on the back shows through, but not through solid ink.
+    const back = texture(map, vec2(at.x.oneMinus(), at.y)).level(3).r.sub(0.82).min(0).mul(0.13).mul(smoothstep(0.2, 0.7, near));
     const pulp = speck(1.6, 13).sub(0.5).mul(0.035).add(cloud(3.4, 14).sub(0.5).mul(0.05)).add(cloud(340, 15).sub(0.5).mul(0.07));
     const spots = marks(150, 0.45, 3, 17, 0.9, 30).mul(U.age).mul(0.14);
     // The page curves up into the spine, away from the glass.
@@ -273,7 +358,7 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       const asp = U.asp.value = out.width / out.height;
       U.page.value = id;
       U.copy.value = page.copy ? 1 : 0;
-      U.age.value = id ? 0.25 : 1;
+      U.age.value = page.age;
       // A narrow picture steps back to the page's middle until most of the width shows.
       const back = Math.max(0, 1.75 / asp - 1), side = Math.min(1, back);
       U.tall.value = page.tall * (1 + back) * (1.02 - 0.04 * k);
