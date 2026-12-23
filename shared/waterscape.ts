@@ -28,7 +28,7 @@ import type { FoamConfig } from './foamfluid.js';
 import { createFoamField, FOAMFIELD_DEFAULTS } from './foamfield.js';
 import type { FoamFieldConfig } from './foamfield.js';
 import { createSeaSplash } from './seasplash.js';
-import { SEA_CASCADES, seaState } from './ocean-recipe.js';
+import { SEA_CASCADES, STORM_FFT, seaState } from './ocean-recipe.js';
 import { makeSeaSkyUniforms, SKYFN } from './ocean-sky.js';
 import type { SeaSkyUniforms } from './ocean-sky.js';
 import { WATER } from './water.js';
@@ -111,7 +111,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   // The crest lean gain: 0 keeps the waves even, 1 is the sea state's own lean.
   let leanK = 0;
   const lean = () => cur.lean * leanK;
-  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5 });
+  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? STORM_FFT.fine : STORM_FFT.plain });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };

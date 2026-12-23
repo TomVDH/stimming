@@ -17,7 +17,7 @@
 // Distances in the shader are kilometres; the host gives metres.
 import { FIT } from './air.js';
 import { SMOKE } from './airmulti.js';
-import { CLOUDDECK_FX } from './clouddeck-fx.js';
+import { CLOUDDECK_FX, deckCut, deckTop } from './clouddeck-fx.js';
 import { makeVolNoise } from './volnoise-tsl.js';
 
 const R = 6371;
@@ -272,11 +272,10 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
       let moved = first;
       for (const key of Object.keys(look)) if (next[key] !== undefined && next[key] !== look[key]) { look[key] = next[key]; moved = true; }
       if (!moved) return;
-      const k = Math.min(1, Math.max(0, look.cover)), { base } = look, top = Math.max(look.top, base + 0.3);
-      u.cut.value = 0.86 - 0.27 * k - 0.25 * k ** 4 + Math.max(0, 0.05 - k) * 6;
+      const k = Math.min(1, Math.max(0, look.cover)), { base } = look;
+      u.cut.value = deckCut(k);
       u.base.value = base; u.sheet.value = look.sheet; u.dens.value = look.dens;
-      // Scattered cloud stays low; a full deck grows tall.
-      u.top.value = base + (top - base) * (0.45 + 0.55 * k);
+      u.top.value = deckTop(k, base, look.top);
       u.box.value.w = 1 - 0.85 * k;
       u.high.value = Math.min(1, Math.max(0, look.high));
       u.from.value.set(look.pattern * 13.7, look.pattern * -9.1);
