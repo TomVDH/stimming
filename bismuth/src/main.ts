@@ -1033,7 +1033,9 @@ let raf = 0, lastDraw = 0, lastTick = 0, visible = true, lastInput = performance
 function wake() {
   if (!raf && visible && P) { lastDraw = performance.now() - 31; raf = requestAnimationFrame(frame); }
 }
-function poke() { lastInput = performance.now(); if (P && !raf) wake(); }
+// A frame schedules itself; a wake there would skew its clock.
+let inFrame = false;
+function poke() { lastInput = performance.now(); if (P && !raf && !inFrame) wake(); }
 // Reduced motion has no drift, so it sleeps once the springs settle.
 const asleep = (now = performance.now()) => now - lastInput > (reduced() ? 5000 : 60000);
 function frame(now: number) {
@@ -1041,9 +1043,11 @@ function frame(now: number) {
   // The watch reads the time between callbacks, not between draws.
   if (lastTick) slow.frame((now - lastTick) / 1000);
   lastTick = now;
+  inFrame = true;
   try {
     // A lost context leaves no programs; the frame draws nothing.
-    if (P && now - lastDraw >= 31) {
+    // A held press draws every frame.
+    if (P && (ratchet.on || now - lastDraw >= 31)) {
       const dt = Math.min(0.05, (now - lastDraw) / 1000);
       lastDraw = now;
       time += dt;
@@ -1053,8 +1057,8 @@ function frame(now: number) {
       soundFrame();
     }
   } finally {
-    // A poke inside this frame can queue the next one already.
-    if (P && visible && !asleep(now)) { if (!raf) raf = requestAnimationFrame(frame); }
+    inFrame = false;
+    if (P && visible && !asleep(now)) raf = requestAnimationFrame(frame);
     else { lastTick = 0; hush(); }
   }
 }
