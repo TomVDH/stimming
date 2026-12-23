@@ -1,0 +1,198 @@
+// The wind follows the street. The bell follows the shop clock.
+import { audioKit, sound, whenVisible } from '../../../shared/stim.js';
+import { doorCrossed } from './visits.ts';
+import { PASS_SECONDS } from './traffic.ts';
+
+type Clip = 'wind' | 'cafe' | 'car' | 'bell';
+type Trip = { start: number; rate: number; toFront: boolean; audioTime?: () => number };
+const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+
+// Widen the stereo difference without changing the mono mix.
+function widen(buffer: AudioBuffer) {
+  if (buffer.numberOfChannels !== 2) return;
+  const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+  for (let i = 0; i < left.length; i++) {
+    const side = .25 * (left[i] - right[i]);
+    left[i] += side;
+    right[i] -= side;
+  }
+}
+
+export function streetSound(stage: HTMLElement) {
+  const kit = audioKit({ gain: 1, noiseSeconds: 0 });
+  const bank = new Map<Clip, Promise<AudioBuffer>>();
+  let visible = !document.hidden, ready = false, speed = 0;
+  let mix: ReturnType<typeof begin> | null = null;
+  // Muting keeps the same car on the road.
+  const now = () => performance.now() / 1000;
+  const nextCar = (delay: number): Trip => ({
+    start: now() + delay, rate: between(.93, 1.06), toFront: Math.random() < .5,
+  });
+  let car: Trip | undefined;
+  function traffic() {
+    if (!car) car = nextCar(between(6, 11));
+    else if (!car.audioTime && (now() - car.start) * car.rate >= PASS_SECONDS) car = nextCar(between(36, 73));
+    return car;
+  }
+
+  function begin(ac: AudioContext, out: GainNode) {
+    const voices = new Set<AudioBufferSourceNode>();
+    let stopped = false, bell: AudioBuffer | undefined;
+    const wind = ac.createGain(), tone = ac.createBiquadFilter(), bass = ac.createBiquadFilter();
+    // Cut the rumble below the pitched-down wind.
+    const lowCut = ac.createBiquadFilter();
+    lowCut.type = 'highpass';
+    lowCut.frequency.value = 32;
+    lowCut.Q.value = -3;
+    wind.gain.value = 0;
+    tone.type = 'lowpass';
+    tone.Q.value = -.5;
+    bass.type = 'lowshelf';
+    bass.frequency.value = 240;
+    bass.gain.value = 6.5;
+    lowCut.connect(tone).connect(bass).connect(wind).connect(out);
+
+    function load(name: Clip, play: (buffer: AudioBuffer) => void) {
+      let buffer = bank.get(name);
+      if (!buffer) {
+        buffer = fetch(`./sound/${name}.mp3`).then(r => {
+          if (!r.ok) throw new Error(name);
+          return r.arrayBuffer();
+        }).then(bytes => ac.decodeAudioData(bytes)).then(decoded => {
+          if (name === 'wind') widen(decoded);
+          return decoded;
+        });
+        bank.set(name, buffer);
+      }
+      buffer.then(b => { if (!stopped) play(b); }, () => bank.delete(name));
+    }
+
+    function source(buffer: AudioBuffer, next?: () => void) {
+      const node = ac.createBufferSource();
+      node.buffer = buffer;
+      voices.add(node);
+      node.onended = () => {
+        voices.delete(node);
+        node.disconnect();
+        if (!stopped) next?.();
+      };
+      return node;
+    }
+
+    let last = -1;
+    function breeze() {
+      const now = ac.currentTime;
+      if (now - last < .08) return;
+      last = now;
+      const gust = Math.min(1, speed / 11) ** .65;
+      wind.gain.setTargetAtTime(.04 + .17 * gust, now, .36);
+      tone.frequency.setTargetAtTime(560 + 1700 * gust, now, .45);
+    }
+    load('wind', buffer => {
+      // The audio clock carries each swell through to silence.
+      function swell(delay: number) {
+        const start = ac.currentTime + delay, crest = start + between(3, 5);
+        const fade = crest + between(2, 6), end = fade + between(4, 8);
+        const loop = source(buffer, () => swell(between(.4, 2.8)));
+        loop.loop = true;
+        loop.playbackRate.value = between(.72, .82);
+        const level = ac.createGain();
+        level.gain.setValueAtTime(0, start).linearRampToValueAtTime(1, crest)
+          .setValueAtTime(1, fade).linearRampToValueAtTime(0, end);
+        loop.connect(level).connect(lowCut);
+        loop.start(start, Math.random() * buffer.duration);
+        loop.stop(end);
+      }
+      swell(0);
+      breeze();
+    });
+
+    // The café drifts in mid-phrase, with long quiet gaps.
+    load('cafe', buffer => {
+      function music(delay: number) {
+        const start = ac.currentTime + delay, duration = between(13, 21);
+        const clip = source(buffer, () => music(between(52, 94)));
+        const level = ac.createGain(), pan = ac.createStereoPanner();
+        pan.pan.value = -.32;
+        clip.connect(pan).connect(level).connect(out);
+        const peak = between(.059, .09);
+        level.gain.setValueAtTime(0, start).linearRampToValueAtTime(peak, start + 4)
+          .setValueAtTime(peak, start + duration - 5).linearRampToValueAtTime(0, start + duration);
+        clip.start(start, Math.random() * (buffer.duration - duration), duration);
+      }
+      music(between(5, 11));
+    });
+
+    if (car) load('car', buffer => {
+      function pass() {
+        const trip = traffic(), side = trip.toFront ? .58 : -.58;
+        const time = ac.currentTime, start = time + (trip.start - now());
+        trip.audioTime = () => (ac.currentTime - start) * trip.rate;
+        const engine = source(buffer, () => {
+          car = nextCar(between(36, 73));
+          pass();
+        });
+        const level = ac.createGain(), pan = ac.createStereoPanner();
+        engine.playbackRate.value = trip.rate;
+        level.gain.value = between(.095, .145);
+        engine.connect(pan).connect(level).connect(out);
+        // Unmuting mid-turn joins the recording at the same angle.
+        const elapsed = Math.max(0, (time - start) * trip.rate);
+        const progress = Math.min(1, Math.max(0, (elapsed - 3) / 5));
+        pan.pan.setValueAtTime(side * (1 - 2 * progress), Math.max(time, start + 3 / trip.rate))
+          .linearRampToValueAtTime(-side, Math.max(time, start + 8 / trip.rate));
+        engine.start(Math.max(time, start), elapsed);
+      }
+      pass();
+    });
+    load('bell', buffer => { bell = buffer; });
+
+    return {
+      step(before: number, hour: number) {
+        breeze();
+        if (!bell || !doorCrossed(before, hour)) return;
+        const ring = source(bell), level = ac.createGain();
+        level.gain.value = .024;
+        ring.connect(level).connect(out);
+        ring.start();
+      },
+      stop() {
+        // Continue silently from the last audible sample.
+        if (car?.audioTime) {
+          car.start = now() - car.audioTime() / car.rate;
+          delete car.audioTime;
+        }
+        stopped = true;
+        for (const node of voices) node.stop();
+        wind.disconnect();
+      },
+    };
+  }
+
+  function sync() {
+    if (!sound.on || !visible || document.documentElement.classList.contains('ax-held')) {
+      mix?.stop();
+      mix = null;
+      if (kit.ac?.state === 'running') void kit.ac.suspend().catch(() => {});
+    } else if (ready && !mix && kit.ac && kit.out) {
+      kit.wake();
+      mix = begin(kit.ac, kit.out);
+    }
+  }
+  sound.onChange(sync);
+  // A remembered Sound setting still needs the first gesture.
+  for (const event of ['pointerdown', 'pointerup', 'keydown', 'touchend']) {
+    addEventListener(event, sync, { capture: true, passive: true });
+  }
+  whenVisible(stage, on => { visible = on; sync(); });
+  stage.addEventListener('focus', sync);
+  return (wind: number, before: number, hour: number, lights?: (t: number, front: boolean) => void) => {
+    speed = wind;
+    if (lights) {
+      const trip = traffic();
+      lights(trip.audioTime?.() ?? (now() - trip.start) * trip.rate, trip.toFront);
+    }
+    if (!ready) { ready = true; sync(); }
+    mix?.step(before, hour);
+  };
+}

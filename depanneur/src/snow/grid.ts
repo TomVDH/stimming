@@ -1,6 +1,6 @@
 // The snow as a height grid: metres of snow over the bare ground.
 // Pure: no three.js and no DOM.
-import { CUT, EMPTIES, HYDRANT, NEWS, PARKED, POST_BASES, ROAD_Y, SIGNPOST, SNOW, STEPS, WALK } from '../measures.ts';
+import { BAGS, BANKS, BOARDS, CUT, EMPTIES, FOOT, HYDRANT, NEWS, PARKED, POST_BASES, ROAD_Y, SIGNPOST, SNOW, STEPS, WALK } from '../measures.ts';
 
 /** The blade leaves this much snow: the ground shows. */
 export const PACKED = 0.002;
@@ -53,34 +53,84 @@ export const out = (x: number, z: number) => (x > 0 && z > 0 ? Math.hypot(x, z) 
 /** True where a building stands: no snow and no shovel. */
 export const inside = (x: number, z: number) => x < -0.1 && z < -0.1 && x + z < -CUT;
 
-const poles = [HYDRANT, SIGNPOST, ...POST_BASES];
+const round = [HYDRANT, SIGNPOST, ...POST_BASES, ...BAGS];
+const fixtures = [NEWS, EMPTIES, ...BOARDS];
 const isSolid = (x: number, z: number) => inside(x, z)
-  || [NEWS, EMPTIES].some(p => Math.abs(x - p.x) < p.width / 2 && Math.abs(z - p.z) < p.depth / 2)
-  || poles.some(p => (x - p.x) ** 2 + (z - p.z) ** 2 < p.r ** 2)
+  || fixtures.some(p => Math.abs(x - p.x) < p.width / 2 && Math.abs(z - p.z) < p.depth / 2)
+  || round.some(p => (x - p.x) ** 2 + (z - p.z) ** 2 < p.r ** 2)
   || (Math.abs(x - PARKED.x) < PARKED.wide / 2 && Math.abs(z - PARKED.z) < PARKED.long / 2)
   || (Math.abs(x - z) * Math.SQRT1_2 < STEPS.half && (x + z + CUT) * Math.SQRT1_2 < STEPS.out && x + z > -CUT - 0.2);
 
 /** The bare ground: the walk, the kerb's drop, the road. */
 export const groundAt = (x: number, z: number) => ROAD_Y * smooth(WALK + 0.1, WALK + 0.25, out(x, z));
 
-/** The snow at 21:00: a soft walk, a bank at the kerb, ruts in the road. Without ruts, the depth that the snowfall fills to. */
+/** The plough leaves a long apron inside and a steep roadside face. */
+function windrow(x: number, z: number, d: number, seed: number) {
+  if (d < 1.8 || d > 5.25) return 0;
+  const along = x - z, roll = noise(along * .55, 3, seed + 9);
+  const broken = noise(x * 2.4, z * 2.4, seed + 12) - .5;
+  const grit = noise(x * 6, z * 6, seed + 13) - .5;
+  const crest = WALK + .52 + .42 * (noise(along * .76, 1, seed + 8) - .5);
+  const a = d - crest + .25 * broken + .08 * grit;
+  const row = smooth(-1.24, .05, a) * (1 - smooth(.04, 1.03, a));
+  let load = 0;
+  for (const [cx, cz, rx, rz, h] of BANKS) {
+    const u = (x - cx) / rx, v = (z - cz) / rz;
+    load += h * Math.max(0, 1 - u * u - v * v) ** 2;
+  }
+  const chunks = .16 * broken + .086 * grit + .045 * (noise(x * 10, z * 10, seed + 17) - .5);
+  const toe = smooth(.51, .91, a) * (1 - smooth(.91, 1.32, a));
+  const rubble = toe * Math.max(0, broken + grit * .8) ** 2 * .32;
+  const bank = row * (.21 + .23 * roll) + load + rubble;
+  // Leave the hydrant outlets and the parked car's lights clear.
+  const hydrant = smooth(.27, .96, Math.hypot(x - HYDRANT.x, z - HYDRANT.z));
+  const car = smooth(0, .68, Math.max(Math.abs(x - PARKED.x) - PARKED.wide / 2, Math.abs(z - PARKED.z) - PARKED.long / 2));
+  return (bank + chunks * smooth(0, .21, bank)) * (.18 + .82 * hydrant) * (.46 + .54 * car);
+}
+
+/** Front wheels swing wide. The rear pair cut inside the bend. */
+function tracks(x: number, z: number, seed: number, h: number) {
+  const d = out(x, z);
+  if (d < 4.8) return h;
+  const along = x - z, churn = noise(x * 5, z * 5, seed + 29);
+  const fleck = noise(x * 13, z * 13, seed + 31);
+  const turn = d - .26 * (noise(along * .16, 1, seed + 23) - .5) - .064 * (churn - .5);
+  const bend = smooth(-1.8, 3.3, Math.min(x, z));
+  const front = Math.abs(Math.abs(turn - 6.37 - .14 * bend) - .81);
+  const rear = Math.abs(Math.abs(turn - 6.33 + .31 * bend) - .78);
+  // Older pairs continue along each street, across the fresh turn.
+  const east = Math.abs(Math.abs(z - 6.32 + .115 * Math.sin(x * .7)) - .79);
+  const north = Math.abs(Math.abs(x - 6.53 - .14 * Math.sin(z * .57 + .9)) - .83);
+  const worn = Math.min(east, north) + .065 * (fleck - .5);
+  const tyre = Math.min(front, rear);
+  const cut = 1 - smooth(.075, .29 + .19 * churn, tyre);
+  const old = 1 - smooth(.07, .32 + .17 * fleck, worn);
+  const wash = noise(along * .86, d, seed + 30);
+  const slush = .005 + .019 * churn + .022 * wash + .013 * fleck;
+  // Broken ridges of slush squeeze out between overlapping wheel paths.
+  const ridge = smooth(.12, .28, tyre) * (1 - smooth(.28, .47, tyre));
+  const tread = Math.max(0, Math.sin(37 * along + 23 * front + 2 * wash)) ** 2;
+  const pressed = Math.min(h, slush + .011 * tread + .046 * ridge * fleck);
+  const older = Math.min(h, slush + .008 + .018 * fleck);
+  // Several passes knead a wider, ragged apron around the tyre.
+  const apron = 1 - smooth(.16, .48 + .36 * wash, Math.min(tyre, worn));
+  const broken = h * (1 - apron * (.14 + .24 * churn + .22 * fleck));
+  return Math.min(broken - (broken - pressed) * cut, broken - (broken - older) * old);
+}
+
+/** Without traffic, the depth that the snowfall fills to. */
 export function firstSnow(x: number, z: number, seed = 1, ruts = true): number {
-  const s = (x - z) * 0.7, d = Math.max(0, out(x, z));
-  const broad = noise(s * 0.7, d * 0.9, seed), fine = noise(s * 3.1, d * 3.1, seed + 5);
-  const walk = 0.15 + broad * 0.07 + fine * 0.015;
-  const drift = 0.08 * (1 - smooth(0, 0.6, d));
-  const top = 0.28 + 0.16 * noise(s * 0.9, 3, seed + 9) + 0.08 * noise(s * 2.7, d * 2.2, seed + 12);
-  const bank = top * smooth(WALK - 0.25, WALK + 0.55, d) * (1 - smooth(WALK + 0.9, WALK + 1.7, d));
-  const road = smooth(WALK + 1, WALK + 1.8, d);
-  // Tyres press two pairs of ruts.
-  let rut = 0;
-  if (ruts) for (const c of [5.5, 7.1]) rut = Math.max(rut, 1 - smooth(0.1, 0.28, Math.abs(d - c - 0.12 * (noise(s * 0.25, c, seed) - 0.5))));
-  return Math.max(PACKED, (walk + drift + bank) * (1 - rut * road * 0.88));
+  const d = Math.max(0, out(x, z));
+  const walk = .143 + noise(x * .67, z * .8, seed) * .078 + noise(x * 3.1, z * 3.1, seed + 5) * .018;
+  const drift = (.055 + .143 * noise((x - z) * 1.2, d, seed + 7)) * (1 - smooth(0, .78, d));
+  const h = Math.min(.925, walk + drift + windrow(x, z, d, seed));
+  return ruts ? tracks(x, z, seed, h) : h;
 }
 
 type Line = [number, number][];
 /** The lanes already cleared at 21:00: the door to the road, the door to the stair. */
-const LANES: Line[] = [[[0.1, 0.1], [2.1, 2], [3.5, 3.3]], [[0.9, 0.9], [-2.2, 1.5], [-5.9, 1.9]]];
+const CROSSING: Line = [[-.86, -.86], [.61, .63], [1.63, 1.44], [2.3, 2.2], [3.68, 3.45]];
+const FRONT: Line = [[.83, .84], [-1.95, 1.43], [-4.85, 1.62], [FOOT.x, FOOT.z]];
 /** Metres from a point to a line of points. */
 function away(x: number, z: number, line: Line): number {
   let best = 1e9;
@@ -91,10 +141,16 @@ function away(x: number, z: number, line: Line): number {
   }
   return best;
 }
-/** A shovelled strip: thin snow inside, a ridge along each side. */
-function dug(h: number, d: number, half = 0.42): number {
-  const ridge = 0.16 * smooth(half - 0.02, half + 0.14, d) * (1 - smooth(half + 0.2, half + 0.6, d));
-  return 0.005 + (h - 0.005) * smooth(half - 0.1, half + 0.08, d) + ridge;
+/** The blade cuts into the bank and spills on both sides. */
+function dug(x: number, z: number, h: number, seed: number): number {
+  const gap = Math.min(away(x, z, CROSSING) - .49, away(x, z, FRONT) - .4);
+  if (gap > .85) return h;
+  const grain = noise(x * 6, z * 6, seed + 24), scoop = noise(x * 1.7, z * 1.7, seed + 18);
+  const edge = gap + .12 * (scoop - .5) + .068 * (grain - .5);
+  const packed = .003 + .009 * grain + .012 * scoop ** 3;
+  const wall = smooth(-.1, .16 + h * .55, edge);
+  const loose = (.018 + .115 * scoop + .084 * grain ** 2) * (1 - smooth(.11, .53, edge));
+  return packed + (Math.min(.925, h + loose) - packed) * wall;
 }
 
 export function createSnow(seed = 1): Snow {
@@ -106,8 +162,15 @@ export function createSnow(seed = 1): Snow {
     s.solid[k] = isSolid(x, z) ? 1 : 0;
     if (inside(x, z)) continue;
     s.full[k] = firstSnow(x, z, seed, false);
-    s.h[k] = dug(firstSnow(x, z, seed), Math.min(...LANES.map(l => away(x, z, l))));
+    s.h[k] = dug(x, z, tracks(x, z, seed, s.full[k]), seed);
   }
+  // A customer has come up the unshovelled side of the shop.
+  for (let i = 0; i < 18; i++) {
+    const foot = i % 2 ? 1 : -1, z = -9.24 + i * .55 + .13 * (hash(i, 1, seed) - .5);
+    const x = 1.36 + .17 * Math.sin(z * .83) + foot * .12 - .46 * smooth(-1.6, 0, z);
+    stamp(s, x, z, .14 * foot + .14 * Math.cos(z * .83) - .38 * smooth(-1.6, 0, z));
+  }
+  s.box = null;
   return s;
 }
 
@@ -120,6 +183,15 @@ export const heightAt = (s: Snow, x: number, z: number) => s.h[cellAt(s, x, z)];
 /** The snow's top at a place. */
 export const topAt = (s: Snow, x: number, z: number) => { const k = cellAt(s, x, z); return s.ground[k] + s.h[k]; };
 export const solidAt = (s: Snow, x: number, z: number) => s.solid[cellAt(s, x, z)] === 1;
+
+/** Stop a fast stroke before it crosses a solid cell. */
+export function clearRun(s: Snow, x: number, z: number, dx: number, dz: number): number {
+  const steps = Math.ceil(Math.hypot(dx, dz) / (SNOW.cell * .5));
+  for (let i = 1; i <= steps; i++) {
+    if (solidAt(s, x + dx * i / steps, z + dz * i / steps)) return (i - 1) / steps;
+  }
+  return 1;
+}
 /** Cubic metres of snow on the grid. */
 export function volume(s: Snow): number {
   let sum = 0;

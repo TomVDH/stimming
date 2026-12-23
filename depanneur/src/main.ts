@@ -1,12 +1,16 @@
 // Dépanneur: one shift of a corner store, in the snow.
 import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
+import { SpotLight } from 'three/webgpu';
 import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
 import { SHOTS } from './shots.ts';
 import { createView } from './view.ts';
 import { createStreet } from './scene/street.ts';
+import { passingLights } from './scene/traffic.ts';
+import { loadBrick } from './scene/brick.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
+import { shiftPeople } from './scene/people.ts';
 import { chimney } from './scene/chimney.ts';
 import { createSnow } from './snow/grid.ts';
 import { createSurface } from './snow/surface.ts';
@@ -14,6 +18,7 @@ import { LOOK, snowLook } from './snow/look.ts';
 import { createFlakes } from './snow/flakes.ts';
 import { createWeather, WX } from './snow/weather.ts';
 import { stateAt } from './night/shift.ts';
+import { streetSound } from './night/sound.ts';
 import { createSky, SKYV } from './sky.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
@@ -21,14 +26,18 @@ import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
 import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 
+// Keep the passing car off the street for now.
+const TRAFFIC = false;
+
 if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
 mark('build');
 const bar = createBar();
+const sound = streetSound(document.getElementById('stage')!);
 
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
-  const view = await createView(document.getElementById('view') as HTMLCanvasElement, shot);
+  const [view] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick()]);
   const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
   H.posters = shop.posters;
@@ -37,13 +46,15 @@ try {
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
   let rooms: Rooms | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
-  const sky = createSky(view.scene), fog = createFog(view, sky);
-  const flakes = createFlakes(sky, fog, snow, street.sites);
-  // The fog's depth camera must skip the crystal quads.
+  const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
+  const sky = createSky(view.scene), fog = createFog(view, sky, car);
+  const flakes = createFlakes(sky, fog, snow, [...street.sites, ...shop.sills]);
+  // The fog's depth camera skips crystal and figure cards.
   view.camera.layers.enable(2);
+  const people = shiftPeople(shop.group, snow, () => view.wake());
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
-  const still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
+  const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
   const plume = chimney(view.scene, still);
   H.light = () => {
     plume?.relight();
@@ -79,8 +90,20 @@ try {
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
   view.over(flakes.scene, flakes.size);
+  const shadows: SpotLight['shadow'][] = [];
+  view.scene.traverse(o => {
+    if (o instanceof SpotLight && o.castShadow) {
+      o.shadow.autoUpdate = false;
+      shadows.push(o.shadow);
+    }
+  });
+  let changed = true, shadowAge = 0;
+  const blade = shovel.parts[0], lastBlade = blade.position.clone();
+  let bladeVisible = false;
   let lastMinute = -1;
   view.onFrame(dt => {
+    // Take the time after any slider seek, before automatic playback.
+    const before = shift.hour;
     if (!still) shift.step(dt);
     const minute = Math.floor(shift.hour * 60 + 1e-8);
     if (minute !== lastMinute) {
@@ -89,12 +112,27 @@ try {
       shop.set(stateAt(SKYV.skHour));
       showTime(bar, SKYV.skHour);
     }
+    const walking = people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
-    plume?.step(dt, weather.wind.length());
+    const wind = weather.wind.length();
+    sound(wind, before, shift.hour, car?.step);
+    plume?.step(dt, wind);
     rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
     if (box) surface.upload(box);
+    // Settling snow moves slowly. Walkers and the blade need live shadows.
+    const moved = bladeVisible !== blade.visible || (blade.visible && !lastBlade.equals(blade.position));
+    bladeVisible = blade.visible;
+    lastBlade.copy(blade.position);
+    const moving = walking || !!box || shovel.busy || moved;
+    shadowAge += dt;
+    if (moving || changed || shadowAge >= .5) {
+      for (const shadow of shadows) shadow.needsUpdate = true;
+      shadowAge = 0;
+    }
+    // Clear the last shadow when its caster leaves.
+    changed = moving;
     // Snow falls all night; with reduced motion the frame rests.
     if (!still || held || box || shovel.busy) view.wake();
   });

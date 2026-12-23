@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Dépanneur · Icon round 3</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: auto; max-width: 1180px; padding: 36px 3vw; background: #0a0d12; color: #f0f1f4; font: 14px/1.4 B612,sans-serif; }
+  h1 { font-size: 22px; margin: 0; }
+  p, header span { color: #a0abb9; }
+  p { margin: 4px 0 24px; }
+  section { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)); }
+  .dir { display: grid; justify-items: center; align-content: start; padding: 16px 8px; border: 1px solid #272c34; border-radius: 10px; gap: 12px; }
+  header { display: flex; gap: 10px; align-items: baseline; }
+  header span { font-size: 12px; }
+  .icons,.emb { display: flex; gap: 14px; align-items: end; }
+  .tile { cursor: pointer; }
+  .tile:focus-visible { outline: 2px solid #b0deea; }
+  .tile svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .t256 { width: 256px; height: 256px; }
+  .t128 { width: 128px; height: 128px; }
+  .t64 { width: 64px; height: 64px; }
+  .emb { margin-top: 8px; }
+  .emb div { display: grid; place-items: center; width: 96px; height: 96px; background: white; color: #0a0d12; }
+  .emb div + div { background: #1b242f; color: #ff9a77; }
+  .emb i { display: block; width: 76px; height: 76px; background: currentColor; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+</style>
+</head>
+<body>
+<h1>Dépanneur</h1>
+<p>Icon round 3 · Move across the shop to part the fog.</p>
+<section id="row-depanneur"></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script type="module">
+import * as current from '../shared/menu/icons/depanneur.js';
+
+const gsap = window.gsap;
+gsap.ticker.fps(30);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const path = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
+const stops = colors => colors.map(([o, color, alpha = 1]) =>
+  `<stop offset="${o}" stop-color="${color}" stop-opacity="${alpha}"/>`).join('');
+const defs = u => {
+  const linear = (id, colors, axis = 'x2="0" y2="1"') =>
+    `<linearGradient id="${u}${id}" ${axis}>${stops(colors)}</linearGradient>`;
+  const radial = (id, colors, at = '') =>
+    `<radialGradient id="${u}${id}" ${at}>${stops(colors)}</radialGradient>`;
+  return `<defs>
+    ${linear('rim', [[0,'#fff',.62],[.5,'#fff',0]], 'x2="1" y2="1"')}
+    ${radial('lit', [[0,'#fff',.38],[1,'#fff',0]], 'cx=".32" cy=".26" r=".7"')}
+    ${linear('ice', [[0,'#abc4cc'],[.55,'#608191'],[1,'#314e62']])}
+    ${linear('glass', [[0,'#ffdf9a'],[.26,'#ed9a53'],[.75,'#a25236'],[1,'#442d34']])}
+    ${linear('awning', [[0,'#3c252a'],[1,'#171c24']])}
+    ${linear('side', [[0,'#0a131b'],[1,'#253e4a']], 'x2="1" y2="0"')}
+    ${linear('concrete', [[0,'#405b69'],[.5,'#18313d'],[1,'#0c1c27']], 'x1="0" y1=".25" x2=".88" y2=".55"')}
+    ${linear('pool', [[0,'#ffd58b',.95],[1,'#f0995e',0]])}
+    ${linear('shaft', [[0,'#ffd89f',.9],[.6,'#ffae63',.47],[1,'#ffae63',0]])}
+    ${radial('mist', [[0,'#b7d1d6',.93],[.45,'#7299a7',.73],[1,'#496f82',0]])}
+    ${radial('haze', [[0,'#86a8b5',.87],[.63,'#4b7386',.72],[1,'#405c71',0]])}
+    ${radial('sodium', [[0,'#fff1ba',.95],[.22,'#ffbd6e',.6],[.55,'#ee894e',.25],[1,'#e46e37',0]])}
+    ${radial('red', [[0,'#ff6945',.9],[.5,'#e83624',.41],[1,'#df3324',0]])}
+    <filter id="${u}soft" x="-75%" y="-80%" width="250%" height="260%"><feGaussianBlur stdDeviation="2.3"/></filter>
+  </defs>`;
+};
+const fill = (u, id) => `url(#${u}${id})`;
+const body = (u, d, color) => path(d,fill(u,color)) + path(d,fill(u,'lit'))
+  + path(d,'none',`stroke="${fill(u,'rim')}" stroke-width="2"`);
+const halo = (u,id,x,y,w,h,opacity=1) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" opacity="${opacity}" fill="${fill(u,id)}"/>`;
+const fog = (u, y) => `<g class="fog" opacity=".9">
+  ${halo(u,'mist',28,y-5,42,19,.82)}${halo(u,'mist',95,y+4,46,11,.78)}
+  ${halo(u,'mist',103,y-12,37,19,.84)}
+  <g transform="rotate(-8 64 50)">${halo(u,'mist',100,42,47,13,.57)}
+    ${halo(u,'mist',39,32,46,9,.37)}</g>
+  ${halo(u,'mist',53,y+8,62,6,.62)}</g>`;
+const snow = points => `<g fill="#e3f1ef">${points.map(([x,y],i) =>
+  `<path class="flake" d="M${x} ${y}l1 0 1 2.5Z" opacity="${i%2 ? .32 : .68}"/>`).join('')}</g>`;
+
+// A single streetlight through the snow. The upper rooms have gone dark.
+function front(u) {
+  const ink = '#0a151e', ice = fill(u,'ice'), glass = fill(u,'glass');
+  const tubes = 'M0 0V12H6L9 9V3L6 0ZM23 0H15V12H23M15 6H22M18 -2.8L22 -5M29 12V0H36L38 2V5L36 7H29';
+  return `${defs(u)}
+    ${halo(u,'haze',65,63,65,64)}
+    ${path('M54 32V13L63 11L68 14V31Z','#304551')}
+    ${path('M63 11L68 14V29H63Z',ink)}
+    ${path('M52 13L63 10L69 13L63 12L52 15Z',ice)}
+    ${body(u,'M29 32L93 16V109L29 101Z','concrete')}
+    ${path('M93 16L116 31V99L93 109Z',fill(u,'side'))}
+    ${path('M29 32L93 16L116 31V36L93 22L29 39Z',ink)}
+    ${path('M26 31L93 13L119 30V33L93 17L26 34Z',ice)}
+    ${path('M26 31L93 13V14.5L26 32.5Z','#e3e9e8')}
+    ${path('M39 41L48 39V54L39 55ZM55 38L65 36V52L55 53ZM73 34L85 31V50L73 51ZM99 33L105 36V52L99 50ZM109 38L113 40V54L109 53Z',ink)}
+    ${path('M38 55L49 54V56L38 57ZM54 53L66 52V54L54 55ZM72 51L86 50V52L72 53Z',ice)}
+    ${path('M29 75L93 72V109L29 101Z',ink)}
+    ${path('M93 72L116 71V99L93 109Z','#112330')}
+    <g class="warm" opacity=".85">
+      ${path('M36 79H49V97L36 96ZM52 79H65V99L52 98ZM70 79H86V105L70 103ZM98 79L111 77V94L98 98Z',glass)}
+      ${path('M72 80H84V104L72 103Z','#ffe8a4')}
+      ${path('M36 91H43V88H46V93H49V97L36 96ZM52 90H60V94H65V99L52 98Z','#442e28')}
+      ${path('M36 79H65V81H36ZM70 79H86V81H70Z','#fff3cd')}
+      ${halo(u,'sodium',77,92,40,32,.88)}
+    </g>
+    ${path('M25 61L94 54L120 62V73L94 76H25Z',ink)}
+    ${path('M25 61L94 54V74L25 76Z',fill(u,'awning'))}
+    ${path('M25 59L94 52L120 61V63L94 55L25 62Z',ice)}
+    ${path('M94 72L119 71V73L94 75Z','#ad4129')}
+    <g class="sign" transform="matrix(1 -.065 0 1 46 63)">
+      ${halo(u,'red',20,6,40,18,.76)}
+      <g fill="none">
+        <path d="${tubes}" stroke="#ff391d" stroke-width="5" filter="${fill(u,'soft')}"/>
+        <path d="${tubes}" stroke="#ff9b79" stroke-width="2.3"/>
+      </g>
+    </g>
+    ${path('M7 106L28 97L69 103L87 105L115 97L122 103L88 119Z',ice)}
+    ${path('M7 106L88 119L122 103L90 123Z','#273e4e')}
+    ${path('M70 103L86 105L80 118L39 111Z',fill(u,'pool'))}
+    ${path('M14 103L29 95L45 98L55 104ZM93 109L107 99L115 97L121 102Z',ice)}
+    ${halo(u,'sodium',76,104,31,13,.9)}
+    ${fog(u,105)}
+    ${halo(u,'sodium',78,91,19,26,.54)}
+    <g class="lantern">${halo(u,'sodium',31,42,31,38,.89)}
+      ${path('M25 40H36L56 106H6Z',fill(u,'shaft'),`filter="${fill(u,'soft')}"`)}
+      ${halo(u,'sodium',32,102,31,11,.65)}
+    </g>
+    ${path('M12 107L13 46L24 36H36L41 40H24L16 48V108Z',ink)}
+    ${path('M23 40H40L37 42H25Z','#fff8d9')}
+    ${halo(u,'sodium',31,42,19,13,.87)}
+    ${path('M29 107L35 107L45 115L39 114Z','#253443','opacity=".64"')}
+    ${path('M31 90L31 87L34 85L36 87V90L35 91L37 96L36 101H34L35 108H33L32 101L30 107H28L30 100L28 99L29 93Z',ink)}
+    ${halo(u,'mist',25,107,32,5,.72)}
+    ${snow([[13,31],[49,15],[71,42],[23,73],[9,86],[115,48],[103,89],[53,101],[38,62],[107,18]])}`;
+}
+
+// The corner cuts across the two streets at the door.
+function block(u) {
+  const ice = fill(u,'ice'), glass = fill(u,'glass'), ink = '#13202d';
+  return `${defs(u)}
+    ${halo(u,'haze',65,65,66,62)}
+    ${path('M8 89L64 57L120 89V96L64 128L8 96Z','#35495c')}
+    ${body(u,'M8 89L64 57L120 89L64 121Z','ice')}
+    ${path('M20 35H108V87L73 107H55L20 87Z',ink)}
+    ${body(u,'M20 34L55 54V105L20 85Z','concrete')}
+    ${path('M55 54H73V106H55Z','#283c47')}
+    ${path('M73 54L108 34V86L73 106Z',fill(u,'side'))}
+    ${path('M73 54L108 34V86L73 106Z','#091924','opacity=".56"')}
+    ${path('M27 45L34 49V60L27 56ZM42 54L49 58V69L42 65ZM59 61H69V72H59ZM80 58L87 54V65L80 69ZM94 50L101 46V57L94 61Z',ink)}
+    ${path('M28 46L34 49V52L28 49Z',glass)}
+    ${halo(u,'sodium',31,50,18,15,.53)}
+    ${path('M16 32L64 5L112 32V39L74 61H54L16 39Z','#4c6173')}
+    ${body(u,'M16 32L64 5L112 32L74 54H54Z','ice')}
+    ${path('M22 32L64 9L106 32L73 51H55Z','#3b5869')}
+    ${path('M22 32L64 9L106 32L64 14L31 37Z','#1f384a')}
+    ${path('M16 32L54 54H74L112 32V34L74 56H54L16 34Z','#dce8e8')}
+    ${path('M62 33L79 24L98 36L81 46Z','#203646')}
+    ${path('M62 19L78 10L87 15V29L71 38L62 33Z','#536974')}
+    ${path('M61 19L78 9L88 15L71 25Z','#adc0c7')}
+    ${path('M71 25L87 15V29L71 38Z',ink)}
+    <g class="warm" opacity=".85">
+      ${halo(u,'sodium',59,92,48,32)}
+      ${path('M24 70L36 77V90L24 83ZM40 79L51 85V99L40 92ZM57 86H71V106H57ZM77 85L88 79V92L77 99ZM92 77L104 70V83L92 90Z',glass)}
+      ${path('M59 86H69V106H59Z','#fff0ba')}
+      ${path('M56 105H72L79 113L64 122L44 110Z',fill(u,'pool'))}
+      ${halo(u,'sodium',64,104,29,17)}
+    </g>
+    <g class="sign">
+      ${path('M16 56L54 78H74L112 56V66L74 88H54L16 66Z',fill(u,'awning'))}
+      ${path('M16 56L54 78H74L112 56V58L74 80H54L16 58Z',ice)}
+      ${halo(u,'red',64,85,34,11,.85)}
+      ${path('M16 62L54 84H74L112 62V64L74 86H54L16 64Z','#ff7552')}
+    </g>
+    ${fog(u,91)}
+    ${snow([[17,16],[46,14],[12,49],[37,40],[81,45],[108,21],[115,55],[31,77],[97,93],[49,107]])}`;
+}
+
+function live(svg) {
+  const fog = svg.querySelector('.fog'), warm = svg.querySelector('.warm');
+  const flakes = [...svg.querySelectorAll('.flake')];
+  const alpha = i => Number(flakes[i].getAttribute('opacity'));
+  let drift;
+  const aim = p => gsap.to(fog, {
+    x: p ? (p[0]-64)*.19 : 0, y: p ? (p[1]-64)*.05 : 0,
+    opacity: p ? .44 : .9, duration: .85, overwrite: true, ease: 'power2.out',
+  });
+  return {
+    enter(p) {
+      gsap.to(warm, {opacity:1, duration:.6, overwrite:true});
+      drift?.kill();
+      gsap.killTweensOf(flakes);
+      drift = gsap.timeline({repeat:-1});
+      drift.to(flakes, {x:i=>6+i%4, y:i=>16+i%3*8, opacity:0,
+        duration:2.4, stagger:.17, ease:'sine.in'})
+        .set(flakes, {x:0, y:0, stagger:.17}, 2.4)
+        .to(flakes, {opacity:alpha, duration:.72, stagger:.17}, 2.4);
+      aim(p || [92,68]);
+    },
+    move: aim,
+    leave() {
+      aim(null);
+      gsap.to(warm,{opacity:.85,duration:1,overwrite:true});
+      drift?.kill();
+      gsap.timeline().to(flakes,{opacity:0,duration:.25})
+        .set(flakes,{x:0,y:0}).to(flakes,{opacity:alpha,duration:.45});
+    },
+  };
+}
+
+const A = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><path fill="#fff" fill-rule="evenodd" d="M32 30L55 24V13L67 10V21L94 14V113L32 105ZM41 39V55L51 54V37ZM58 35V53L68 52V33ZM75 31V51L86 50V28ZM41 78V96L61 98V78ZM69 78V110L86 112V78ZM7 106V45L19 33H27V41H21L14 48V107Z"/><path fill="#a8a8a8" fill-rule="evenodd" d="M94 14L118 30V102L94 113ZM101 78V98L111 94V76ZM26 62L94 56V63L26 69Z"/><path fill="#a8a8a8" d="M7 104L32 99L94 109L118 98V107L94 119L7 111Z"/></svg>';
+const D = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><path fill="#fff" d="M13 36L64 7L115 36L74 60H54Z"/><path fill="#a8a8a8" fill-rule="evenodd" d="M18 46L54 67H74L110 46V90L74 111H54L18 90ZM27 67V85L44 95V77ZM84 77V95L101 85V67ZM57 82V111H71V82Z"/><path fill="#fff" d="M13 54L54 78H74L115 54V64L74 88H54L13 64ZM10 92L54 117H74L118 92V101L74 126H54L10 101Z"/></svg>';
+window.EMBLEMS = {'depanneur-a':A,'depanneur-d':D};
+let uid = 0;
+for (const [label, name, art, emblem] of [
+  ['Current','Menu'], ['A','Last light',front,A], ['D','Corner in fog',block,D],
+]) {
+  const card = document.createElement('article');
+  card.className = 'dir';
+  card.id = `depanneur-${label.toLowerCase()}`;
+  const tile = size => `<div class="tile t${size}" tabindex="0" aria-label="${label}, ${size}"><svg viewBox="0 0 128 128" aria-hidden="true"></svg></div>`;
+  card.innerHTML = `<header><b>${label}</b><span>· ${name}</span></header>${tile(256)}<div class="icons">${tile(128)}${tile(64)}</div>`;
+  if (emblem) card.insertAdjacentHTML('beforeend',`<div class="emb" style="--emblem:url('data:image/svg+xml,${encodeURIComponent(emblem)}')"><div><i></i></div><div><i></i></div></div>`);
+  document.querySelector('section').appendChild(card);
+  for (const box of card.querySelectorAll('.tile')) {
+    const svg = box.firstChild, key = `dp${++uid}-`;
+    svg.setAttribute('viewBox',art ? (art===front ? '0 0 128 128' : '-7 -4 142 142') : current.attrs.viewBox);
+    svg.innerHTML = art ? art(key) : current.markup.replaceAll('depanneur-',key);
+    if (reduce.matches) continue;
+    const motion = art ? live(svg) : current.draw(svg);
+    const point = e => {
+      const p = new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      return [p.x,p.y];
+    };
+    let active = false;
+    function enter(p) {
+      if (active || reduce.matches) return;
+      active = true;
+      motion.enter(p);
+    }
+    function leave() {
+      if (!active) return;
+      active = false;
+      motion.leave();
+    }
+    box.addEventListener('pointerenter', e => enter(point(e)));
+    box.addEventListener('pointermove', e => { if (active) motion.move(point(e)); });
+    box.addEventListener('pointerleave', leave);
+    box.addEventListener('focus', () => enter(null));
+    box.addEventListener('blur', leave);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+    reduce.addEventListener('change', leave);
+  }
+}
+if (new URLSearchParams(location.search).has('dump')) {
+  const pre = document.createElement('pre');
+  pre.id = 'dump';
+  pre.textContent = JSON.stringify(window.EMBLEMS);
+  document.body.append(pre);
+}
+</script>
+</body>
+</html>

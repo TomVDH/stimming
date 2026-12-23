@@ -1,8 +1,39 @@
 // Smooth skins: a grid of points becomes one surface, split by material.
-import { BufferGeometry, Float32BufferAttribute, type Material, type Object3D } from 'three/webgpu';
-import { put } from './kit.ts';
+import { BufferGeometry, Float32BufferAttribute, Vector3, type Material, type Object3D } from 'three/webgpu';
+import type { Site } from '../snow/crystals.ts';
+import { M, put } from './kit.ts';
 
 export type Point = [number, number, number];
+
+/** Snow rolls over a ledge. The footprint can taper round a bend. */
+export function snowCap(g: Object3D, at: (u: number, v: number, depth: number) => Point, high: number, seed = 0, worn = false) {
+  const rows = Array.from({ length: 9 }, (_, i) => {
+    const v = Math.cos(Math.PI * i / 8);
+    return Array.from({ length: 13 }, (_, j) => {
+      const u = -Math.cos(Math.PI * j / 12);
+      const lip = Math.sqrt(Math.max(0, (1 - u ** 8) * (1 - v ** 6)));
+      const drift = 1 + .15 * Math.sin(seed + u * 4 - v) + .09 * Math.cos(9 * u + 4 * v - seed);
+      const wear = worn ? Math.min(1, .18 + 1.75 * (u + .11 * Math.sin(seed)) ** 2) : 1;
+      return at(u * (1 - .055 * v ** 6), v * (1 - .13 * u ** 8), high * lip * drift * wear - .003);
+    });
+  });
+  skin(g, rows, () => M.snow);
+  return rows;
+}
+
+/** The outer three rows of the snow cap face the wind. */
+export function sillSnow(g: Object3D, sites: Site[], at: (u: number, v: number, depth: number) => Point, high: number, seed: number) {
+  const rows = snowCap(g, at, high, seed);
+  g.updateWorldMatrix(true, false);
+  const sill = new Vector3(...at(0, 0, 0)).applyMatrix4(g.matrixWorld);
+  const point = new Vector3();
+  for (const row of rows.slice(0, 3)) {
+    for (const p of row.slice(1, -1)) {
+      const { x, y, z } = point.set(...p).applyMatrix4(g.matrixWorld);
+      sites.push({ x, y: y + .006, z, cell: -1, sill });
+    }
+  }
+}
 
 /** A smooth line through points, sorted by x. It never overshoots a point. */
 export function line(pts: [number, number][]): (x: number) => number {

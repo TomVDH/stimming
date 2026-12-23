@@ -78,6 +78,82 @@ test('glints leave cut snow and return only after fresh snow fills it', () => {
   assert.equal(freshHeight(snow, cell), 0);
 });
 
+test('sills shed small glinting patches at different times, away from both walls', () => {
+  const sills = [{ x: -1.5, z: .1 }, { x: .12, z: -3 }];
+  const sites = sills.flatMap(sill => Array.from({ length: 33 }, (_, i) => ({
+    x: sill.x + (sill.x < 0 ? (i - 16) / 32 : 0),
+    z: sill.z + (sill.z < 0 ? (i - 16) / 32 : 0),
+    y: sill.x < 0 ? 4.56 : .69, cell: -1, sill,
+  })));
+  const field = crystals(createSnow(), sites), all = { ...GLINT, count: 1 };
+  field.step(0, 0, 0, 0, all);
+  const base = field.at.slice(), glints = new Set(), solo = new Set();
+  let still = 0;
+  for (let frame = 0; frame < 30 * 24; frame++) {
+    field.step(1 / 30, 4, -2, 1, all);
+    const moving = new Set();
+    sites.forEach((site, i) => {
+      if (!field.flight[i]) return;
+      moving.add(site.sill);
+      const out = i * 4 + (site.x < 0 ? 2 : 0);
+      assert.ok(field.at[out] > base[out]);
+      if (field.flight[i] > 1 && field.at[i * 4 + 1] < site.y) glints.add(site.sill);
+    });
+    if (!moving.size) still++;
+    if (moving.size === 1) solo.add([...moving][0]);
+    assert.ok(field.flight.filter(v => v > 0).length < sites.length / 3);
+  }
+  assert.ok(still > 30 * 12, 'both sills rest most of the time, even in steady wind');
+  assert.equal(solo.size, 2);
+  assert.equal(glints.size, 2);
+  field.step(0, 4, -2, 1, all);
+  assert.deepEqual(field.at, base);
+  assert.ok(field.flight.every(v => !v));
+});
+
+test('powder peels off both roof edges and cars in waves, then settles', () => {
+  const sites = [];
+  roofSites(sites, [-5, 7.5, .08, -5, 7.5, .41, 0, 7.5, .08], false);
+  roofSites(sites, [.1, 7.5, -5, .1, 7.5, 0, .45, 7.5, -5], false);
+  roofSites(sites, [4, 1.6, -8, 4, 1.6, -6, 5, 1.6, -8], true);
+  const field = crystals(createSnow(), sites);
+  field.step(0, 0, 0, 0);
+  const base = field.at.slice();
+  // The front cornice catches the gust before the side street.
+  let caught = false;
+  for (let i = 0; i < 30 * 10; i++) {
+    field.step(1/30, 3, -1.75, 0, GLINT, u => u < 0 ? 1 : 0);
+    caught ||= field.flight.some(v => v > 0);
+    assert.ok(field.flight.every((v, i) => !v || sites[i].x < 0));
+  }
+  assert.ok(caught);
+  field.step(0, 0, 0, 0);
+  const drifting = new Set(), waves = new Set();
+  for (let frame = 0; frame < 30 * 20; frame++) {
+    field.step(1/30, 3, -1.75, .85);
+    assert.ok(field.flight.filter(v => v > 0).length < sites.length / 4);
+    sites.forEach((site, i) => {
+      if (!field.flight[i]) return;
+      const y = field.at[i*4+1];
+      assert.ok(y < site.y + .16);
+      assert.ok(y - field.last[i*4+1] < .015);
+      assert.ok(field.at[i*4] > site.x);
+      waves.add(Math.floor(frame / 15));
+      if (y < site.y - .28 && field.at[i*4+3] > .2)
+        drifting.add(site.y < 2 ? 'car' : site.x < 0 ? 'front' : 'side');
+    });
+  }
+  assert.equal(drifting.size, 3);
+  assert.ok(waves.size >= 4);
+  for (let i = 0; i < 100; i++) field.step(1/30, 0, 0, 0);
+  assert.deepEqual(field.at, base);
+  for (const [dt, lift] of [[0, 2], [1/30, 0]]) {
+    for (let i = 0; i < 90; i++) field.step(dt, 5, -3, 1, { ...GLINT, lift });
+    assert.deepEqual(field.at, base);
+    assert.ok(field.flight.every(v => !v));
+  }
+});
+
 test('gusts lift only some crystals, downwind, without disturbing shovel volume', () => {
   const snow = createSnow(), sites = walkSites(), mass = volume(snow);
   const field = crystals(snow, sites);
@@ -86,15 +162,20 @@ test('gusts lift only some crystals, downwind, without disturbing shovel volume'
   const base = field.at.slice();
   field.step(1/60, wind, -wind, 0);
   assert.deepEqual(field.at, base);
-  for (let i = 0; i < 12; i++) field.step(1/60, wind, -wind, 1);
-  let lifted = 0;
-  for (let k = 0; k < base.length; k += 4) {
-    if (field.at[k + 1] <= base[k + 1]) continue;
-    assert.ok(field.at[k] > field.last[k] && field.at[k + 2] < field.last[k + 2]);
-    assert.ok(base[k + 3] > 0);
-    lifted++;
+  let peak = 0;
+  for (let frame = 0; frame < 60 * 12; frame++) {
+    field.step(1/60, wind, -wind, 1);
+    let lifted = 0;
+    for (let k = 0; k < base.length; k += 4) {
+      if (field.at[k + 1] <= base[k + 1]) continue;
+      assert.ok(field.at[k] > field.last[k] && field.at[k + 2] < field.last[k + 2]);
+      assert.ok(field.flight[k / 4] > 0 && field.at[k + 1] < base[k + 1] + .11);
+      assert.ok(base[k + 3] > 0);
+      lifted++;
+    }
+    peak = Math.max(peak, lifted);
   }
-  assert.ok(lifted > 10 && lifted < sites.length / 2);
+  assert.ok(peak > 10 && peak < sites.length / 4);
   for (let i = 0; i < 130; i++) field.step(1/60, wind, -wind, 0);
   assert.deepEqual(field.at, base);
   assert.equal(volume(snow), mass);

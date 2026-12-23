@@ -5,14 +5,15 @@ import * as TSL from 'three/tsl';
 import { makeRushFog, rushPhase, type RushFog } from '../../shared/fogvolume-tsl.js';
 import { BODY, RUSH } from '../../shared/fogvolume.js';
 import { fxPreset } from '../../shared/fx-presets.js';
-import { LAMPS } from './measures.ts';
+import { FRONT, LAMPS } from './measures.ts';
 import { BEAMS, LEVEL, SODIUM, TUBES, outside, rgb, round } from './light.ts';
 import { ok } from './color.ts';
 import type { Sky } from './sky.ts';
 import type { View } from './view.ts';
+import type { passingLights } from './scene/traffic.ts';
 
 type N = any;
-const { atan, cos, dot, exp, float, inverseSqrt, max, min, select, sin, smoothstep, sqrt, vec3 } = TSL as unknown as Record<string, N>;
+const { If, atan, cos, dot, exp, float, inverseSqrt, max, min, mix, select, sin, smoothstep, sqrt, vec3 } = TSL as unknown as Record<string, N>;
 
 export type Fog = RushFog;
 /** The shared module's values for this toy; the storm scales its layers. */
@@ -46,7 +47,7 @@ const path = (p: N): N => {
   return vec3(cos(turn).mul(far).negate(), p.y, sin(turn).mul(far));
 };
 
-export function createFog(view: View, sky: Sky): Fog {
+export function createFog(view: View, sky: Sky, car?: ReturnType<typeof passingLights>): Fog {
   const white = ok(0.97, 0.02, 160);
   const light = (p: N, d: N, _t: N, g: N, fine: number) => {
     // A gust holds more of the city's light.
@@ -64,18 +65,35 @@ export function createFog(view: View, sky: Sky): Fog {
       const k = rgb(SODIUM, l.k).mul(LEVEL.street).mul(round(p, l)).toVar();
       sum = sum.add(glow(l.x, l.z, k, GLOW.lamp)).add(k.mul(from(way, smoothstep(CONE[0], CONE[1], way.y.negate()).mul(ends.mul(ends)).mul(exp(sqrt(d2).mul(-DIM.lamp))).div(d2.add(0.15)), LOBE.lamp)));
     }
-    sum = sum.add(glow(GLOW.shop.at[0], GLOW.shop.at[1], rgb(white, BEAMS.reduce((a, b) => a + b.pane.k, 0)).mul(LEVEL.shop).mul(TUBES), GLOW.shop));
+    const shop = rgb(white).mul(LEVEL.shop).mul(TUBES).mul(LEVEL.airGlow).toVar();
+    sum = sum.add(glow(GLOW.shop.at[0], GLOW.shop.at[1], shop.mul(BEAMS.reduce((a, b) => a + b.pane.k, 0)), GLOW.shop));
     // The shop's beams light only the near span.
     if (!fine) return sum;
     for (const b of BEAMS) {
       const v = p.sub(vec3(b.from.x, b.from.y, b.from.z)).toVar(), far = sqrt(max(dot(v, v), 1e-3)).toVar(), way = v.div(far);
       // The glass is this far along the ray: the fog starts there.
       const past = max(far.sub(b.pane.from[2]), 0);
-      sum = sum.add(rgb(white, b.pane.k).mul(LEVEL.shop).mul(TUBES).mul(b.cast(p)).mul(from(way, exp(past.mul(-DIM.beam)).div(far.mul(far)), LOBE.beam)));
+      sum = sum.add(shop.mul(b.pane.k).mul(b.air(p)).mul(from(way, exp(past.mul(-DIM.beam)).div(far.mul(far)), LOBE.beam)));
     }
-    return sum;
+    if (!car) return sum;
+    const lit = sum.toVar();
+    If(car.beams[0].power.greaterThan(0), () => {
+      for (const beam of car.beams) {
+        const v = p.sub(beam.at).toVar(), d2 = max(dot(v, v), .01).toVar();
+        const way = v.mul(inverseSqrt(d2)).toVar();
+        const cone = smoothstep(beam.edge, beam.core, dot(way, beam.way));
+        // Keep the unseen lamps out of the picture.
+        const k = cone.mul(beam.power).mul(smoothstep(.15, 3, d2)).div(d2.add(5));
+        lit.addAssign(beam.color.mul(from(way, k, LOBE.beam)));
+      }
+    });
+    return lit;
   };
-  // No snow blows inside, and little reaches the wall: the light there is too steep for the march.
-  const open = (p: N) => smoothstep(0, CLEAR, outside(p));
+  // The density returns to street level beyond the shop's two ends.
+  const open = (p: N) => {
+    const wall = outside(p).toVar(), past = min(p.x, p.z).negate().sub(FRONT);
+    const street = smoothstep(1.6, 6, max(wall, past));
+    return smoothstep(0, CLEAR, wall).mul(mix(LEVEL.density, 1, street));
+  };
   return makeRushFog(TSL, GPU, view.renderer, view.scene, view.steady, { light, open, path, bake: 32 });
 }

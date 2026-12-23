@@ -3,13 +3,14 @@ import { Group, Mesh } from 'three/webgpu';
 import { float, normalGeometry } from 'three/tsl';
 import { CASTS, LEVEL } from '../light.ts';
 import { HOUSE, HYDRANT, PARKED, POSTS, SIGNPOST } from '../measures.ts';
-import { M, bake, box } from './kit.ts';
+import { M, bake } from './kit.ts';
 import type { SnowLook } from '../snow/look.ts';
 import { roofSites, walkSites, type Site } from '../snow/crystals.ts';
 import { PAINT, car } from './cars.ts';
-import { BRICK, house } from './houses.ts';
+import { BRICK, layBrick } from './brick.ts';
+import { house } from './houses.ts';
 import { building, type Pane } from './building.ts';
-import { hydrant, lamp, noParking, person, tree } from './things.ts';
+import { binBags, hydrant, lamp, noParking, tree } from './things.ts';
 
 export interface Street {
   group: Group;
@@ -29,7 +30,8 @@ export function createStreet(look: SnowLook): Street {
   side.rotation.y = Math.PI / 2;
   g.add(front, side);
 
-  const panes = building(g, front, side);
+  const sills: Site[] = [];
+  const panes = building(g, front, side, sills);
 
   // Row houses down each street, into the snow.
   const a = HOUSE.side + 0.05;
@@ -49,17 +51,17 @@ export function createStreet(look: SnowLook): Street {
   noParking(front, SIGNPOST.x, SIGNPOST.z, 0.7);
   noParking(side, 15.2, 3.2, -0.7);
   // Parked cars, close together along the kerb.
-  car(g, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2 });
+  car(g, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2, wipers: true });
   car(g, -19.4, 4.5, 0, { shape: 'sedan', paint: PAINT.navy, snow, deep: 0.2, seed: 3 });
   car(g, -24.6, 4.5, 0, { shape: 'hatch', paint: PAINT.sand, snow, seed: 4 });
   car(g, PARKED.x, -12.7, Math.PI / 2, { shape: 'tall', paint: PAINT.navy, snow, deep: 0.26, seed: 5 });
   car(g, PARKED.x, -17.9, Math.PI / 2, { shape: 'sedan', paint: PAINT.sand, snow, seed: 6 });
   car(g, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
   // These stand in the shop's beams: they throw a shadow there.
+  binBags(near);
   car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
-  person(near, 2.3, 0.02, 2.2, -Math.PI * 0.75, { coat: M.coat2 });
-  person(near, -4.9, 0.02, 1.6, -Math.PI / 2, { box: true });
   bake(g);
+  layBrick(g);
   for (const m of bake(near).children) m.layers.enable(CASTS);
   g.add(near);
   const sites = walkSites();
@@ -68,6 +70,7 @@ export function createStreet(look: SnowLook): Street {
       roofSites(sites, m.geometry.getAttribute('position').array, m.material === snow);
     }
   });
+  sites.push(...sills);
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
     group: g, sites, panes,

@@ -29,6 +29,36 @@ const finite = s => s.h.every(Number.isFinite) && s.h.every(v => v >= 0);
 const highest = s => s.h.reduce((m, v) => Math.max(m, v), 0);
 const near = (a, b, share, what) => assert.ok(Math.abs(a - b) <= Math.abs(b) * share, `${what}: ${a} is not ${b}`);
 
+test('the crossing opens through two diggable banks and meets the steps', () => {
+  const s = createSnow();
+  for (let t = -.35; t <= 3.55; t += .05) {
+    assert.ok(heightAt(s, t, t * .95) < .03, `blocked at ${t}`);
+  }
+  for (const [x, z] of [[1.45, 3.25], [3.55, 1.4]]) {
+    const start = heightAt(s, x, z);
+    assert.ok(start > .45 && !G.solidAt(s, x, z));
+    push(s, x - .6, z, x + .6, z, .7);
+    assert.ok(heightAt(s, x, z) < start - .04);
+  }
+  assert.ok(heightAt(s, G.HYDRANT.x, G.HYDRANT.z) < .35);
+  assert.ok(heightAt(s, G.FOOT.x, G.FOOT.z) < .03);
+});
+
+test('pairs of tyre ruts cross on both streets and disappear under fresh snow', () => {
+  const snow = createSnow();
+  // Sample the bend clear of the spill from the shovelled crossing.
+  const ruts = [[5.6, 8.5], [7.25, 8.5], [8.5, 5.56], [8.5, 7.13], [4.77, 2.31], [5.13, 2.49]];
+  for (const [x, z] of ruts) {
+    assert.ok(heightAt(snow, x, z) < .085, `uncut at ${x}, ${z}`);
+  }
+  assert.ok(heightAt(snow, 8.5, 6.32) > .14);
+  assert.ok(heightAt(snow, 4.5, 4.5) > .14);
+  fall(snow, .3);
+  for (const [x, z] of ruts) {
+    assert.ok(heightAt(snow, x, z) > .14);
+  }
+});
+
 test('the snowfall fills cleared ground back up, and no higher', whole(() => {
   const s = createSnow(), was = s.h.slice(), wall = s.solid.indexOf(1);
   push(s, -5, 5, -3, 5, 0.7);
@@ -273,9 +303,20 @@ test('the wall of an oblique lane shows no grid steps', whole(() => {
   }
 }));
 
-test('the blade leaves the snow under the car, paper box, crates and lamp base', () => {
+test('a fast stroke stops just short of a narrow signpost and clears it to one side', () => {
+  const s = createSnow(), { x, z, r } = G.SIGNPOST;
+  for (const dir of [-1, 1]) {
+    const start = x - dir, fraction = G.clearRun(s, start, z, 2 * dir, 0);
+    const end = start + fraction * 2 * dir;
+    assert.ok(Math.abs(end - (x - dir * r)) < SNOW.cell);
+    assert.ok(!G.solidAt(s, end, z));
+    assert.equal(G.clearRun(s, start, z + .4, 2 * dir, 0), 1);
+  }
+});
+
+test('the blade leaves the snow under the car, paper box, crates, bags, road signs and lamp base', () => {
   const s = createSnow();
-  for (const { x, z } of [G.PARKED, G.NEWS, G.EMPTIES, { x: G.POSTS.line, z: -G.POSTS.side[0] }]) {
+  for (const { x, z } of [G.PARKED, G.NEWS, G.EMPTIES, ...G.BAGS, ...G.BOARDS, { x: G.POSTS.line, z: -G.POSTS.side[0] }]) {
     const was = heightAt(s, x, z);
     assert.ok(was > PACKED);
     push(s, x - 2, z, x + 2, z, 0.7);
@@ -386,12 +427,12 @@ test('no lump pops off, and no snow pops up, in a long fast sweep', () => {
 
 test('every level of the light has its Dev row, and the set, the fog and the flakes read it', () => {
   const src = f => readFileSync(new URL(`../depanneur/src/${f}`, import.meta.url), 'utf8');
-  const levels = [...src('light.ts').match(/LEVEL:.*= \{(.*)\};/)[1].matchAll(/(\w+): uniform/g)].map(m => m[1]), bar = src('ui/bar.ts');
-  assert.deepEqual(levels, ['street', 'shop', 'sky', 'snow', 'shadow', 'soft']);
+  const levels = [...src('light.ts').match(/const LEVEL = \{([^}]+)\}/)[1].matchAll(/(\w+): uniform/g)].map(m => m[1]), bar = src('ui/bar.ts');
+  assert.deepEqual(levels, ['street', 'shop', 'sky', 'snow', 'shadow', 'soft', 'density', 'airGlow']);
   for (const k of levels) assert.ok(bar.includes(`level('${k}',`), `${k} has no row`);
   for (const f of ['fog.ts', 'snow/flakes.ts']) for (const k of ['street', 'shop']) assert.ok(src(f).includes(`LEVEL.${k}`), `${f} does not read ${k}`);
   assert.ok(src('sky.ts').includes('LEVEL.sky'));
-  assert.ok(src('fog.ts').includes('LEVEL.snow'));
+  for (const k of ['snow', 'density', 'airGlow']) assert.ok(src('fog.ts').includes(`LEVEL.${k}`));
 });
 
 test('screen light and wet reflections use the shared rows on WebGPU only', () => {

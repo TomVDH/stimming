@@ -1,5 +1,5 @@
 {
- "date": "2026-12-13",
+ "date": "2026-12-22",
  "by": "Tom",
  "note": "Every icon a picked toy did not choose, one flat list. Each keeps its name. A toy with no pick keeps its rounds. Write it with tools/iconarchive.mjs.",
  "toys": [
@@ -72,7 +72,8 @@
   "albedo",
   "crossing",
   "lathe",
-  "tiltmaze"
+  "tiltmaze",
+  "depanneur"
  ],
  "icons": [
   {
@@ -4458,6 +4459,62 @@
    "round": "tiltmaze-1",
    "label": "D",
    "name": "Tilt maze · tiltmaze-1 · D · Isometric block"
+  },
+  {
+   "key": "depanneur-a@depanneur-1",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-1",
+   "label": "A",
+   "name": "Dépanneur · depanneur-1 · A · Shaded object"
+  },
+  {
+   "key": "depanneur-d@depanneur-1",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-1",
+   "label": "D",
+   "name": "Dépanneur · depanneur-1 · D · Isometric block"
+  },
+  {
+   "key": "depanneur-a@depanneur-2",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-2",
+   "label": "A",
+   "name": "Dépanneur · depanneur-2 · A · Shaded object"
+  },
+  {
+   "key": "depanneur-d@depanneur-2",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-2",
+   "label": "D",
+   "name": "Dépanneur · depanneur-2 · D · Isometric block"
+  },
+  {
+   "key": "depanneur-a@depanneur-3",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-3",
+   "label": "A",
+   "name": "Dépanneur · depanneur-3 · A · Last light"
+  },
+  {
+   "key": "depanneur-d@depanneur-3",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-3",
+   "label": "D",
+   "name": "Dépanneur · depanneur-3 · D · Corner in fog"
+  },
+  {
+   "key": "depanneur-d@depanneur-4",
+   "toy": "depanneur",
+   "kind": "round",
+   "round": "depanneur-4",
+   "label": "D",
+   "name": "Dépanneur · depanneur-4 · D · Rue Saint-Henri"
   },
   {
    "key": "pop-brut-squares@lab",

@@ -2,7 +2,7 @@
 import * as GPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
-import { reduced, whenVisible } from '../../shared/stim.js';
+import { quality, reduced, whenVisible } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
@@ -64,6 +64,41 @@ export interface View {
 // A still frame builds over this time: the bounce light gathers over frames.
 const SETTLE = 1.2;
 
+// A focused embedded pane can stop delivering display ticks for seconds.
+// Keep three's frame bookkeeping and all its passes on one clock.
+function guardFrames(renderer: GPU.WebGPURenderer, awake: () => boolean) {
+  type Clock = Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'>;
+  // Three 0.186.1 exposes the clock on its internal animation driver.
+  const driver = (renderer as unknown as { _animation?: { setContext(clock: Clock): void } })._animation;
+  if (!driver?.setContext) return;
+  let timer = 0, recoverUntil = 0;
+  const active = () => awake() && !document.hidden && document.hasFocus()
+    && !document.documentElement.classList.contains('ax-held');
+  driver.setContext({
+    requestAnimationFrame(frame) {
+      const id = requestAnimationFrame(t => {
+        clearTimeout(timer);
+        frame(t);
+      });
+      if (active()) {
+        // Give the display first refusal. Only missed ticks use the timer.
+        timer = window.setTimeout(() => {
+          if (!active()) return;
+          cancelAnimationFrame(id);
+          const now = performance.now();
+          recoverUntil = now + 1500;
+          frame(now);
+        }, performance.now() < recoverUntil ? 33 : 160);
+      }
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      clearTimeout(timer);
+      cancelAnimationFrame(id);
+    },
+  });
+}
+
 export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise<View> {
   // SSGI fills the default 32 bytes per sample. Mirror needs one more attachment.
   const adapter = forceGL(location.search, navigator.userAgent) ? null : await navigator.gpu?.requestAdapter().catch(() => null);
@@ -122,9 +157,15 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     dirt();
     if (moves) view.wake();
   };
+  // WebGL2 gets one smaller frame if the street still stalls.
+  const budgets = [Infinity, Infinity, 1e6, .74e6];
+  if (backend === 'webgl2') budgets.push(.48e6);
   const size = () => {
-    const r = el().getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-    renderer.setPixelRatio(watch.dpr(w, h));
+    const { width: w, height: h } = el().getBoundingClientRect();
+    if (!w || !h) return;
+    // High first drops to Standard. Keep the full effect stack.
+    const budget = budgets[watch.rung];
+    renderer.setPixelRatio(Math.min(watch.dpr(w, h), Math.sqrt(budget / (w * h))));
     renderer.setSize(w, h, false);
     topSize?.(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     camera.aspect = w / h;
@@ -137,10 +178,27 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     fog?.reset();
     view.wake();
   };
-  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, onChange: () => size() });
+  // Reuse a measured budget only on a comparable screen.
+  const key = () => `depanneur.detail.${backend}.${quality()}.${Math.round(el().clientWidth * el().clientHeight * devicePixelRatio ** 2 / 1e6)}`;
+  let restoring = false, fast = 0;
+  const remember = (rung: number) => {
+    try { localStorage.setItem(key(), String(rung)); } catch { /* Storage is optional. */ }
+  };
+  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, steps: budgets.length - 1, settle: 2, onChange: (_, rung) => {
+    if (restoring) return;
+    fast = 0;
+    remember(rung);
+    size();
+  } });
+  const restore = () => {
+    let rung = 0;
+    try { rung = Number(localStorage.getItem(key())); } catch { /* Use the selected quality. */ }
+    restoring = true;
+    for (let i = 0; i < Math.min(budgets.length - 1, rung); i++) watch.drop();
+    restoring = false;
+  };
 
-  // last is the last drawn frame; tick is the last screen frame.
-  let last = 0, tick = 0;
+  let last = 0;
   const draw = (now: number) => {
     fog?.render(step);
     const to = film.frame(now) as GPU.RenderTarget | null;
@@ -149,20 +207,40 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     sl.render();
     film.render(now);
   };
+  // Bound the queue so input cannot trail seconds behind the picture.
+  const queue = backend === 'webgpu' ? (renderer.backend as unknown as { device: GPUDevice }).device.queue : null;
+  let pending = 0, gpuTime = 0;
   const loop = (t: number) => {
-    const raw = tick ? (t - tick) / 1000 : 1 / 60;
-    tick = t;
+    if (pending >= 2 || t <= last) return;
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
-    const dt = last ? Math.min((t - last) / 1000, 0.1) : 1 / 60;
+    const raw = last ? (t - last) / 1000 : 1 / 60;
+    const dt = Math.min(raw, 0.1);
     last = t;
     step = dt;
     awake -= dt;
     place(dt);
     for (const fn of fns) fn(dt);
-    // The raw time: the watch skips the long gaps of a hidden pane.
-    watch.frame(raw);
+    // Count missed Film frames, not its intentional gaps.
+    const target = film.on ? Math.min(38, film.look.fps * .9) : 38;
+    // A suspended compositor can deliver one callback per second.
+    const elapsed = raw > .5 ? Math.min(gpuTime, .5) : raw;
+    const threshold = backend === 'webgl2' && watch.rung >= 3 ? Math.min(22, target) : target;
+    watch.frame(elapsed * threshold / 38);
+    // A faster device tries one step up on its next visit.
+    if (watch.rung && !film.on && fast < 12) {
+      fast = raw <= .5 && watch.frameTime < 1 / 54 ? fast + dt : 0;
+      if (fast >= 12) remember(watch.rung - 1);
+    }
     draw(t);
-    if (awake <= 0) { renderer.setAnimationLoop(null); last = tick = 0; }
+    if (queue) {
+      pending++;
+      const done = () => {
+        pending--;
+        gpuTime = (performance.now() - t) / 1000;
+      };
+      queue.onSubmittedWorkDone().then(done, done);
+    }
+    if (awake <= 0) { renderer.setAnimationLoop(null); last = 0; }
   };
   let top: unknown = null, topSize: ((w: number, h: number) => void) | null = null, joined: unknown = null, bare: { add(n: unknown): unknown } | null = null;
   // The light pass builds its graph again on a change: the fog and the top layer join it again.
@@ -204,10 +282,14 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     },
     render() { draw(performance.now()); },
     start() {
+      guardFrames(renderer, () => visible && awake > 0);
+      // Only the main camera needs lights and their shadow maps.
+      scene.traverse(o => { if (o instanceof GPU.Light) o.layers.set(2); });
+      restore();
       size();
       new ResizeObserver(size).observe(el());
       whenVisible(el(), (on: boolean) => {
-        visible = on; last = tick = 0;
+        visible = on; last = 0;
         awake = on ? Math.max(awake, SETTLE) : awake;
         renderer.setAnimationLoop(on ? loop : null);
       });

@@ -1,5 +1,5 @@
 // The shop's printed matter, painted once at opening.
-import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace } from 'three/webgpu';
+import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three/webgpu';
 import { fitPrint, type Print, type Slot } from '../posters.ts';
 import { live, put } from './kit.ts';
 
@@ -24,7 +24,7 @@ function word(g: Ink, text: string, x: number, y: number, size: number, width: n
   g.fillText(text, x, y, width);
 }
 
-export function sticker(g: Group, map: CanvasTexture, x: number, y: number, z: number, w: number, h: number, tilt = 0) {
+export function sticker(g: Group, map: Texture, x: number, y: number, z: number, w: number, h: number, tilt = 0) {
   const m = new MeshStandardMaterial({ map, roughness: 0.74, alphaTest: 0.4, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
   const sheet = put(g, new PlaneGeometry(w, h), m, x, y, z);
   sheet.rotation.z = tilt;
@@ -36,10 +36,36 @@ function scatter(seed: number) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-/** Old acrylic light boxes with two strips behind the lettering. */
+/** Salt pits the orange film along the lower edge. */
+export function roadSign(detour: boolean) {
+  const w = 720, h = detour ? 260 : 440;
+  const map = paint(w, h, g => {
+    const rand = scatter(h);
+    g.fillStyle = detour ? '#ff7814' : '#ff6511';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = black; g.lineWidth = 10;
+    g.beginPath(); g.roundRect(16, 16, w - 32, h - 32, 23); g.stroke();
+    if (detour) {
+      word(g, 'DÉTOUR', 270, 147, 145, 432, black);
+      g.fillStyle = black;
+      g.beginPath(); g.moveTo(512, 111); g.lineTo(586, 111); g.lineTo(586, 65);
+      g.lineTo(675, 130); g.lineTo(586, 195); g.lineTo(586, 149); g.lineTo(512, 149); g.fill();
+    } else {
+      word(g, 'RUE', 360, 133, 172, 480, black);
+      word(g, 'BARRÉE', 360, 328, 180, 596, black);
+    }
+    for (let i = 0; i < 2400; i++) {
+      g.fillStyle = rand() < .55 ? '#43261563' : '#ffdfad8c';
+      g.fillRect(w * rand(), h * (1 - rand() ** 4), 2 + 24 * rand() ** 10, 1 + rand() * 3);
+    }
+  });
+  return new MeshStandardMaterial({ map, roughness: .41 });
+}
+
+/** The acrylic reflects street light even after the tubes go dark. */
 export function fascia(text: string, small = false) {
   const width = small ? 720 : 1536;
-  return paint(width, 240, g => {
+  const map = paint(width, 240, g => {
     const rand = scatter(text.charCodeAt(0));
     g.fillStyle = small ? '#c3170f' : '#fff3d8';
     g.fillRect(0, 0, width, 240);
@@ -54,16 +80,6 @@ export function fascia(text: string, small = false) {
       }
       word(g, text, width / 2, 133, 166, width - 88, '#ab100c', '"Arial Black", Arial, sans-serif');
     }
-    const light = g.createLinearGradient(0, 0, 0, 240);
-    for (const [stop, value] of [[0, .56], [.23, .01], [.52, .16], [.78, .02], [1, .48]]) {
-      light.addColorStop(stop, `rgba(41,21,4,${value})`);
-    }
-    g.fillStyle = light; g.fillRect(0, 0, width, 240);
-    const end = g.createLinearGradient(0, 0, width, 0);
-    for (const [stop, value] of [[0, .54], [.07, .04], [.38, .1], [.57, 0], [.82, .19], [.93, .08], [1, .52]]) {
-      end.addColorStop(stop, `rgba(36,21,12,${value})`);
-    }
-    g.fillStyle = end; g.fillRect(0, 0, width, 240);
     for (let i = 0; i < width * 2; i++) {
       const x = rand() * width;
       g.fillStyle = `rgba(85,50,20,${rand() * .16})`;
@@ -71,6 +87,44 @@ export function fascia(text: string, small = false) {
       g.fillRect(x, rand() * 240, 2, 2);
     }
   });
+  const tubes = paint(width, 240, g => {
+    g.drawImage(map.image, 0, 0);
+    // The ink passes less light than the bare acrylic.
+    g.globalCompositeOperation = 'multiply';
+    const light = g.createLinearGradient(0, 0, 0, 240);
+    for (const [stop, colour] of [[0, '#66554b'], [.17, '#c6bbaa'], [.29, '#fffdf5'], [.5, '#a99a90'],
+      [.71, '#fffbee'], [.85, '#c6bbaf'], [1, '#63564a']] as const) light.addColorStop(stop, colour);
+    g.fillStyle = light; g.fillRect(0, 0, width, 240);
+    // Short dark gaps separate the sockets along each run.
+    const span = width / (small ? 2 : 4);
+    for (let row = 0; row < 2; row++) for (let x = 0; x < width; x += span) {
+      const y = row ? 170 : 70;
+      g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = '#34170955'; g.lineWidth = 12; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x, y + 14); g.stroke();
+      g.globalCompositeOperation = 'screen';
+      g.shadowColor = '#ffcf91'; g.shadowBlur = 23;
+      g.strokeStyle = '#ffe7c340'; g.lineWidth = 8;
+      g.beginPath(); g.moveTo(x + 21, y); g.lineTo(x + span - 21, y); g.stroke();
+      g.shadowBlur = 0;
+    }
+    g.globalCompositeOperation = 'multiply';
+    const end = g.createLinearGradient(0, 0, width, 0);
+    for (const [stop, value] of [[0, .55], [.065, .04], [.38, .1], [.57, 0], [.82, .17], [.94, .06], [1, .55]]) {
+      end.addColorStop(stop, `rgba(36,21,12,${value})`);
+    }
+    g.fillStyle = end; g.fillRect(0, 0, width, 240);
+  });
+  const wear = paint(width / 2, 120, g => {
+    const rand = scatter(width);
+    g.fillStyle = '#545454'; g.fillRect(0, 0, width / 2, 120);
+    for (let i = 0; i < width; i++) {
+      g.fillStyle = `rgba(235,235,235,${rand() * .27})`;
+      g.fillRect(rand() * width / 2, 0, 1 + 3 * rand(), 5 + rand() ** 4 * 115);
+    }
+  });
+  wear.colorSpace = NoColorSpace;
+  return new MeshStandardMaterial({ map, roughnessMap: wear, emissive: 0xffffff, emissiveMap: tubes });
 }
 
 export function transom() {
@@ -208,37 +262,33 @@ export function advert(g: Group, slot: Slot) {
   };
 }
 
-/** Frost clings to the putty. Old thumbprints cluster round the pull. */
-export function mottledGlass(door: boolean) {
-  const w = door ? 280 : 512, h = 512;
-  const map = paint(w, h, g => {
-    const rand = scatter(door ? 109 : 117);
-    // Each seal chills a narrow strip. Water collects at the sill.
-    for (const [x, y, dx, dy] of [[0, 0, 43, 0], [w, 0, -43, 0], [0, 0, 0, 37], [0, h, 0, -92]]) {
-      const edge = g.createLinearGradient(x, y, x + dx, y + dy);
-      edge.addColorStop(0, '#b9cccf99'); edge.addColorStop(.42, '#91aaae34'); edge.addColorStop(1, '#779da000');
-      g.fillStyle = edge; g.fillRect(0, 0, w, h);
-    }
-    for (let i = 0; i < 5800; i++) {
-      const x = rand() * w, y = rand() * h;
-      const rim = Math.min(x, w - x, y, (h - y) * .46);
-      if (rim > 60 * rand() && rand() > .03) continue;
-      const r = .4 + rand() ** 3 * 1.6, run = rand() ** 9 * 26;
-      if (run > 2) { g.fillStyle = '#92afbc31'; g.fillRect(x - r * .6, y - run, r * 1.2, run); }
-      g.fillStyle = `rgba(222,235,238,${rand() * .4})`;
-      g.beginPath(); g.ellipse(x, y, r, r * 1.4, 0, 0, Math.PI * 2); g.fill();
-    }
-    if (door) for (let i = 0; i < 12; i++) {
-      g.save(); g.translate(200 + rand() * 55, 222 + rand() * 98); g.rotate(rand() - .5);
-      g.strokeStyle = '#eee6cf27';
-      for (let r = 2; r <= 8; r += 2) {
-        g.beginPath(); g.ellipse(0, 0, r * .63, r, 0, .2, 5); g.stroke();
-      }
-      g.restore();
-    }
-  });
-  return new MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .36,
-    emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
+/** The inside film shares one Wet pane bake across both streets. */
+export function mottledGlass(wake: () => void) {
+  const map = new TextureLoader().load('./panes.webp', () => { glass.visible = true; wake(); });
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const glass = new MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .36,
+    emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0, visible: false });
+  return glass;
+}
+
+/** The door takes the last half-width tile. */
+export function paneGlass(w: number, h: number, tile: 0 | 1 | 2, mirror: boolean) {
+  const plane = new PlaneGeometry(w, h), uv = plane.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    const u = mirror ? 1 - uv.getX(i) : uv.getX(i);
+    uv.setX(i, (tile + u * (tile === 2 ? .5 : 1)) / 2.5);
+  }
+  return plane;
+}
+
+export function catNotice(front: Group, wake: () => void) {
+  const map = new TextureLoader().load('./gaston.webp', () => { paper.visible = true; wake(); });
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const paper = sticker(front, map, -2.56, 1.63, .012, .42, .56, -.048);
+  paper.visible = false;
+  return paper;
 }
 
 export function notices() {
@@ -249,22 +299,7 @@ export function notices() {
       word(g, sub, 192, 158, 68, 360, color);
       word(g, foot, 192, 221, 37, 355, color);
     });
-  const cat = paint(320, 456, g => {
-    g.fillStyle = '#fcf3d9'; g.fillRect(0, 0, 320, 398);
-    word(g, 'CHAT PERDU', 160, 49, 66, 298, black);
-    g.fillStyle = '#332e2a'; g.beginPath(); g.moveTo(63, 89);
-    g.lineTo(120, 130); g.lineTo(200, 130); g.lineTo(257, 89);
-    g.quadraticCurveTo(264, 268, 160, 266); g.quadraticCurveTo(56, 268, 63, 89); g.fill();
-    for (const x of [121, 199]) { g.fillStyle = cream; g.fillRect(x - 13, 177, 26, 10); }
-    word(g, 'GASTON', 160, 301, 48, 280, black);
-    word(g, 'vu à l’arrêt du 80 • Parc', 160, 354, 28, 300, black);
-    for (const i of [0, 1, 3, 4, 5, 9]) {
-      g.fillStyle = cream; g.fillRect(i * 32, 395, 30, 61);
-      g.fillStyle = black; g.fillRect(i * 32 + 11, 401, 3, 50);
-    }
-  });
   return {
-    cat,
     lease: paper('3 ½', 'À LOUER', '1er JUILLET • PAS DE COUPLE', black, '#f6c14c'),
     hours: paper('7 h à 23 h', '7 JOURS', 'POUSSEZ', cream, '#153147'),
     returns: paper('ON REPREND', 'LES VIDES', 'À LA CAISSE', '#144279'),

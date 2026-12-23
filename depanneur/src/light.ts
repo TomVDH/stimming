@@ -15,7 +15,10 @@ export const GIV: Record<string, number> = fxPreset('depanneur', 'gi');
 export const SSR: Record<string, number> = { res: .5, reach: 26, amount: .65, quality: .33, nonMetal: 0, denoise: 0, ...fxPreset('depanneur', 'ssr') };
 
 /** Each level is a share of the set's own light. shadow is 0 to 1; soft is in metres. */
-export const LEVEL: Record<'street' | 'shop' | 'sky' | 'snow' | 'shadow' | 'soft', { value: number } & N> = { street: uniform(1), shop: uniform(1), sky: uniform(1), snow: uniform(0.4), shadow: uniform(0.9), soft: uniform(0.1) };
+export const LEVEL = {
+  street: uniform(1), shop: uniform(1), sky: uniform(1), snow: uniform(.4),
+  shadow: uniform(.9), soft: uniform(.1), density: uniform(.62), airGlow: uniform(.39),
+};
 /** Objects on this layer throw a shadow in the shop's beams. */
 export const CASTS = 1;
 /** The share of the ceiling tubes that burn. */
@@ -94,6 +97,8 @@ export interface Beam {
   from: Vector3; out: Vector3;
   /** What the glass lets through toward p, 0 to 1 per channel. It is 0 behind the wall. fine takes four taps. */
   cast(p: N, fine?: boolean): N;
+  /** Blown snow takes a wider sample than a solid surface. */
+  air(p: N): N;
 }
 
 function beam(pane: Pane): Beam {
@@ -102,21 +107,25 @@ function beam(pane: Pane): Beam {
   const { map, open, repaint } = paint(pane);
   const lo = vec2(pane.x[0] - MARGIN, pane.y[0] - MARGIN), size = vec2(pane.x[1] - pane.x[0] + MARGIN * 2, pane.y[1] - pane.y[0] + MARGIN * 2);
   const edge = (v: N, [v0, v1]: Span, r: number) => smoothstep(v0 - r, v0 + r, v).mul(float(1).sub(smoothstep(v1 - r, v1 + r, v)));
-  const cast = (fine: boolean) => Fn(([p]: [N]) => {
+  const cast = (fine: boolean, air = false) => Fn(([p]: [N]) => {
     const v = p.sub(vec3(ox, 0, oz)), z = v.x.mul(s).add(v.z.mul(c)).toVar(), sum = vec3(0).toVar();
     If(z.greaterThan(0), () => {
       // The ray from the tubes to p crosses the glass here.
       const t = float(deep).div(z.add(deep)).toVar(), hit = mix(vec2(lx, ly), vec2(v.x.mul(c).sub(v.z.mul(s)), p.y), t).toVar();
       // A wide source blurs the shadow more, the further it falls.
-      const wide = LEVEL.soft.mul(float(1).sub(t)).toVar(), lod = log2(max(wide.mul(fine ? PX / 2 : PX), 1)).toVar();
+      const spread = float(1).sub(t);
+      const wide = (air ? LEVEL.soft.add(.54).mul(spread).add(.22) : LEVEL.soft.mul(spread)).toVar();
+      const lod = log2(max(wide.mul(fine ? PX / 2 : PX), 1)).toVar();
       const tap = (x: number, y: number) => map.sample(hit.add(vec2(x, y).mul(wide)).sub(lo).div(size)).level(lod).rgb;
       const crisp = fine ? tap(-0.12, -0.3).add(tap(0.3, -0.12)).add(tap(0.12, 0.3)).add(tap(-0.3, 0.12)).mul(0.25) : tap(0, 0);
-      sum.assign(mix(open.mul(edge(hit.x, pane.x, 0.6)).mul(edge(hit.y, pane.y, 0.45)), crisp, LEVEL.shadow));
+      const pool = open.mul(edge(hit.x, pane.x, air ? .88 : .6)).mul(edge(hit.y, pane.y, air ? .74 : .45));
+      // Each beam fades in separately where the three windows meet.
+      sum.assign(air ? mix(pool, crisp, LEVEL.shadow.mul(.32)).mul(smoothstep(0, .95, z)) : mix(pool, crisp, LEVEL.shadow));
     });
     return sum;
   });
-  const both = [cast(false), cast(true)];
-  return { pane, repaint, from: world(lx, ly, -deep), out: new Vector3(s, 0, c), cast: (p, fine = false) => both[Number(fine)](p) };
+  const both = [cast(false), cast(true)], air = cast(false, true);
+  return { pane, repaint, from: world(lx, ly, -deep), out: new Vector3(s, 0, c), cast: (p, fine = false) => both[Number(fine)](p), air: p => air(p) };
 }
 /** The shop's beams: the front street, the side street, the door. */
 export const BEAMS = [FRONT_PANE, SIDE_PANE, DOOR_PANE].map(beam);

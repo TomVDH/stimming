@@ -1,12 +1,14 @@
 // The shop: glass on both streets, a door across the corner, the lit room, the signs.
-import { ExtrudeGeometry, Group, MeshBasicMaterial, PlaneGeometry, PointLight, Shape, SpotLight, Vector2, type RectAreaLight } from 'three/webgpu';
+import { ExtrudeGeometry, Group, MeshStandardMaterial, PlaneGeometry, PointLight, Shape, SpotLight, Vector2, type RectAreaLight } from 'three/webgpu';
 import { Fn, positionWorld } from 'three/tsl';
 import { CUT, FRONT, HOUSE } from '../measures.ts';
 import { ok } from '../color.ts';
 import { BEAMS, CASTS, DOOR_PANE, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, indoors, rgb, type Pane } from '../light.ts';
 import { QUARTIER, type Print } from '../posters.ts';
 import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
-import { advert, fascia, mottledGlass, ouvert, transom } from './print.ts';
+import { sillSnow } from './loft.ts';
+import type { Site } from '../snow/crystals.ts';
+import { advert, catNotice, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
 import { stock } from './stock.ts';
 import { threshold } from './threshold.ts';
 import { doorDecals } from './decals.ts';
@@ -19,6 +21,7 @@ export interface ShopState {
 }
 export interface Shop {
   group: Group;
+  sills: Site[];
   posters(prints: Print[]): void;
   set(on: ShopState): void;
   /** Takes the shop's level from LEVEL. */
@@ -30,7 +33,7 @@ const TOP = HOUSE.floor2;
 /** The light box turns twice above the door. Its underside shelters the step. */
 function canopy(g: Group, front: Group, cut: Group, side: Group) {
   const end = FRONT - .21, bend = 1.16, nose = .29;
-  const signs: MeshBasicMaterial[] = [];
+  const signs: MeshStandardMaterial[] = [];
   // Parallel mitres meet without overlaps at each change of depth.
   const course = (mat: typeof M.iron, y: number, h: number, out: number) => {
     const corner = bend - (out - nose) * (Math.SQRT2 - 1);
@@ -45,7 +48,7 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
   course(M.steel, 3.48, .04, nose + .024);
   course(M.snow, 3.52, .08, nose + .036);
   const panelFace = (f: Group, text: string, mid: number, width: number, z: number) => {
-    const m = new MeshBasicMaterial({ map: fascia(text, f === cut) });
+    const m = fascia(text, f === cut);
     put(f, new PlaneGeometry(width - .038, .655), m, mid, 3.1525, z + .005);
     signs.push(m);
     for (const x of [mid - width / 2, mid + width / 2]) {
@@ -53,10 +56,10 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
     }
     icicles(f, mid - width / 2, mid + width / 2, 2.79, z + .022);
   };
-  panelFace(front, 'DÉPANNEUR MARIDAT', -(end + bend) / 2, end - bend, nose);
-  panelFace(side, 'TABAGERIE GARDAVOUX', (end + bend) / 2, end - bend, nose);
-  panelFace(cut, 'BIÈRE & VIN', 0, (bend + nose) * Math.SQRT2, (CUT - bend + nose) * Math.SQRT1_2);
-  const number = new MeshBasicMaterial({ map: transom() });
+  panelFace(front, 'DÉPANNEUR VILLENEUVE', -(end + bend) / 2, end - bend, nose);
+  panelFace(side, 'TABAGIE • LOTO', (end + bend) / 2, end - bend, nose);
+  panelFace(cut, 'BIÈRE ET VIN', 0, (bend + nose) * Math.SQRT2, (CUT - bend + nose) * Math.SQRT1_2);
+  const map = transom(), number = new MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff });
   box(cut, M.iron, [-1.24, 1.24], [2.54, 2.76], [-.04, .05]);
   put(cut, new PlaneGeometry(1, .188), number, 0, 2.65, .054);
   signs.push(number);
@@ -79,7 +82,7 @@ export function createShop(wake: () => void): Shop {
   // The tubes light these; the sign lights those.
   const byTubes: (RectAreaLight | SpotLight)[] = [], bySign: RectAreaLight[] = [];
   const signs = canopy(g, front, cut, side), papers: ReturnType<typeof advert>[] = [];
-  const glass = mottledGlass(false);
+  const glass = mottledGlass(wake), sills: Site[] = [];
   let open = true, cold = true;
 
   /** The glass front on one street, from x0 to x1. */
@@ -89,7 +92,9 @@ export function createShop(wake: () => void): Shop {
     box(f, M.green, [x0, x1], [2.75, TOP], [-0.25, 0]);
     box(f, M.green, [x0, a], [0, TOP], [-0.25, 0.02]);
     box(f, M.green, [b, x1], [0, TOP], [-0.25, 0.02]);
-    box(f, M.snow, [a, b], [0.65, 0.7], [0, 0.1]);
+    for (const x of [(a + mid) / 2, (mid + b) / 2]) {
+      sillSnow(f, sills, (u, v, h) => [x + u * ((b - a) / 4 - .012), .64 + h, .063 + v * .071], .077, x);
+    }
     for (const x of [a, mid, b]) {
       box(f, M.iron, [x - .045, x + .045], [.65, 2.75], [-.12, .03]);
       box(f, M.trim, [x - .031, x + .031], [.65, 2.75], [.03, .052]);
@@ -97,7 +102,7 @@ export function createShop(wake: () => void): Shop {
     }
     for (const y of [.71, 2.707]) box(f, M.trim, [a, b], [y - .034, y + .034], [-.12, .022]);
     for (const x of [(a + mid) / 2, (mid + b) / 2]) {
-      put(f, new PlaneGeometry((b - a) / 2, 2.05), glass, x, 1.725, 0);
+      put(f, paneGlass((b - a) / 2, 2.05, x < mid ? 0 : 1, f === side), glass, x, 1.725, -.003);
     }
     for (const slot of pane.sheets) papers.push(advert(f, slot));
     for (let x = a; x < b; x += .24) box(f, M.iron, [x, x + .01], [.06, .63], [0, .015]);
@@ -108,11 +113,16 @@ export function createShop(wake: () => void): Shop {
   };
   face(front, -FRONT, -CUT, FRONT_PANE);
   face(side, CUT, FRONT, SIDE_PANE);
-  const neon = new MeshBasicMaterial({ map: ouvert() });
+  const tubesMap = ouvert();
+  const neon = new MeshStandardMaterial({ color: M.black.color, roughness: .26, emissiveMap: tubesMap, emissive: 0xffffff });
   box(front, M.iron, [-4.006, -2.51], [2.004, 2.637], [-.155, -.085]);
   put(front, new PlaneGeometry(1.46, .6), neon, -3.26, 2.32, -.08);
   for (const x of [-3.87, -2.64]) box(front, M.black, [x, x + .012], [2.63, 2.8], [-.14, -.12]);
   bySign.push(panel(front, ok(.65, .24, 27), 18, 1.35, .48, -3.26, 2.32, .09, .63));
+  // The back of the red tubes lights the mullion and canopy.
+  const spill = panel(front, ok(.64, .24, 27), 3.6, 1.32, .46, -3.26, 2.32, .17);
+  spill.rotation.set(.24, 0, 0);
+  bySign.push(spill);
 
   // The cut: a door between two panes, two steps up.
   const w = CUT * Math.SQRT1_2;
@@ -121,8 +131,8 @@ export function createShop(wake: () => void): Shop {
   box(cut, M.green, [-w, -0.55], [0, 0.65], [-0.2, 0]);
   box(cut, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
   box(cut, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
-  const { sheets, blades, doorGlass } = threshold(front, side, cut);
-  sheets.push(doorDecals(cut, wake));
+  const { sheets, blades } = threshold(front, side, cut, glass);
+  sheets.push(catNotice(front, wake), doorDecals(cut, wake));
   for (const slot of DOOR_PANE.sheets) papers.push(advert(cut, slot));
   const sheet = new Image();
   let selection = QUARTIER;
@@ -146,7 +156,7 @@ export function createShop(wake: () => void): Shop {
   }
   box(g, M.wall, [-FRONT, -FRONT + 0.1], [0, 3], [-FRONT, -0.25]);
   box(g, M.wall, [-FRONT, -0.25], [0, 3], [-FRONT, -FRONT + 0.1]);
-  const { fridge, labels } = stock(g, wake);
+  const { fridge, labels } = stock(g, sheet, wake);
   const tubes = [-1.4, -3.2, -5].map(z => {
     box(g, M.frame, [-5.23, -1.57], [2.84, 2.91], [z - .145, z + .145]);
     return [-.08, .08].map(d => live(box(g, M.tube, [-5.2, -1.6], [2.78, 2.84], [z + d - .032, z + d + .032])));
@@ -183,16 +193,16 @@ export function createShop(wake: () => void): Shop {
     M.fridge.color.copy(led).multiplyScalar(cold ? k : 0);
     fridge.color.setScalar(cold ? 1.8 * k : .009);
     // Only the ceiling tubes backlight the condensation.
-    glass.emissiveIntensity = doorGlass.emissiveIntensity = .32 * k * TUBES.value;
-    for (const m of [...sheets, ...labels]) m.emissiveIntensity = .44 * k * TUBES.value;
+    glass.emissiveIntensity = .95 * k * TUBES.value;
+    for (const m of [...sheets, labels]) m.emissiveIntensity = .44 * k * TUBES.value;
     for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
     bySign.forEach((l, i) => { l.intensity = open ? lit[i] * k : 0; });
-    for (const s of signs) s.color.setScalar(open ? 2.1 * k : .02);
-    neon.color.setScalar(open ? 4 * k : .006);
+    for (const s of signs) s.emissiveIntensity = open ? 2.1 * k : 0;
+    neon.emissiveIntensity = open ? 4 * k : 0;
   };
   return {
-    group: g, posters,
+    group: g, posters, sills,
     dim,
     set(on) {
       TUBES.value = on.rows.filter(Boolean).length / 3;

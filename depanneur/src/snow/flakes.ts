@@ -32,7 +32,7 @@ export interface Flakes {
   scene: Scene;
   glints: Mesh;
   /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
-  step(dt: number, wind: Vector2, amount: number, expo: number, gust: number): void;
+  step(dt: number, wind: Vector2, amount: number, expo: number, gust: number, gustAt: (metres: number) => number): void;
   size(w: number, h: number): void;
   frame(eye: Vector3, ahead: Vector3, distance: number): void;
 }
@@ -41,7 +41,7 @@ export interface Flakes {
 function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
   const view = normalize(cameraPosition.sub(p)).toVar();
   let lit: N = facet
-    ? rgb(ok(0.64, 0.03, 30), 0.32).mul(LEVEL.sky).mul(facet(vec3(0, -1, 0)))
+    ? rgb(ok(.74, .025, 245), .42).mul(LEVEL.sky).mul(facet(vec3(0, -1, 0)))
     : rgb(ok(0.5, 0.03, 30), 0.035).mul(LEVEL.sky);
   const from = (x: number, y: number, z: number, c: N, mask: (dir: N) => N) => {
     const d = p.sub(vec3(x, y, z)), d2 = dot(d, d), dir = d.mul(inverseSqrt(max(d2, 0.01)));
@@ -106,37 +106,52 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const strength = uniform(GLINT.amount), size = uniform(GLINT.size), spread = uniform(GLINT.spread);
   const pos = new InstancedBufferAttribute(field.at, 4).setUsage(DynamicDrawUsage);
   const prev = new InstancedBufferAttribute(field.last, 4).setUsage(DynamicDrawUsage);
+  const lift = new InstancedBufferAttribute(field.flight, 1).setUsage(DynamicDrawUsage);
   const g = new InstancedBufferGeometry(), plane = new PlaneGeometry(1, 1);
   g.index = plane.index;
   g.setAttribute('position', plane.getAttribute('position'));
   g.setAttribute('normal', plane.getAttribute('normal'));
   g.setAttribute('crystalAt', pos);
   g.setAttribute('crystalLast', prev);
+  g.setAttribute('crystalLift', lift);
   g.setAttribute('facet', new InstancedBufferAttribute(field.facets, 4));
   g.instanceCount = sites.length;
 
   const here = attribute('crystalAt', 'vec4'), before = attribute('crystalLast', 'vec4');
   const facet = attribute('facet', 'vec4'), normal = normalize(facet.xyz).toVar();
+  const flight = attribute('crystalLift', 'float');
   const eye = normalize(cameraPosition.sub(here.xyz)).toVar();
   // A fixed facet catches a light as the eye moves.
   const catchLight = (dir: N) => {
     const half = eye.sub(dir);
     const cos = dot(normal, half).mul(inverseSqrt(max(dot(half, half), 0.0001)));
     const glint = smoothstep(float(1).sub(max(spread, 0.0001)), 1, cos);
-    return glint.mul(glint).add(0.025);
+    // Airborne grains scatter the light as they turn.
+    return select(flight.greaterThan(0), flight.mul(.25), glint.mul(glint));
   };
   const depth = cameraViewMatrix.mul(vec4(here.xyz, 1)).z.negate();
   const px = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(max(depth, 0.3).mul(2));
-  const radius = size.mul(facet.w).mul(px).toVar();
-  const width = P.width(radius, float(0.48), 1).toVar();
+  // Only resting glints need a bright core in wide shots.
+  const minScale = max(115, min(180, res.y.mul(.105)));
+  const flying = flight.greaterThan(0);
+  const glint = size.mul(facet.w).mul(max(px, minScale));
+  // Subpixel powder spreads across neighbouring pixels without a hard rim.
+  const powder = min(min(.84, max(.56, res.y.mul(.00058))), glint.mul(.45));
+  // Only a turning sill crystal peaks above one.
+  const sparkle = max(0, flight.sub(1)).mul(.5);
+  const radius = select(flying, powder.add(sparkle.mul(.72)), glint).toVar();
+  const width = P.width(radius, select(flying, float(.61), float(.48)), 1).toVar();
   const offset = cameraWorldMatrix.mul(vec4(positionGeometry.xy.mul(width.mul(2).div(px)), 0, 0)).xyz;
-  const color = lightAt(P, here.xyz, float(0.24), catchLight).mul(strength).mul(11);
+  const color = lightAt(P, here.xyz, float(0.24), catchLight).mul(strength).mul(21);
   const brightness = P.spread(radius, float(0), width).mul(float(1).sub(sky.haze(here.xyz)));
   const crystal = new MeshBasicNodeMaterial({
     transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, alphaTest: 0.005,
   });
   crystal.positionNode = placed(() => here.xyz.add(offset), () => before.xyz.add(offset));
-  crystal.colorNode = varying(min(color.mul(brightness), 3), 'vCrystalLight');
+  const light = color.mul(brightness).toVar();
+  // Roll off lamp highlights before neighbouring grains add together.
+  const soft = light.div(light.mul(1.25).add(.8));
+  crystal.colorNode = varying(select(flying, soft.mul(sparkle.mul(2).add(1)), min(light, 6)), 'vCrystalLight');
   const pixel = varying(positionGeometry.xy.mul(width.mul(2)), 'vCrystalPixel');
   crystal.opacityNode = P.cover(pixel, float(0), varying(width, 'vCrystalWidth')).mul(here.w);
   // A glint adds nothing to the snow's own colour and normal.
@@ -160,14 +175,14 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
         mid.copy(next);
       }
     },
-    step(dt, wind, amount, streak, gust) {
+    step(dt, wind, amount, streak, gust, gustAt) {
       glints.visible = GLINT.amount > 0 && GLINT.count > 0 && GLINT.size > 0;
       if (glints.visible) {
         strength.value = GLINT.amount;
         size.value = GLINT.size;
         spread.value = GLINT.spread;
-        field.step(dt, wind.x, wind.y, gust);
-        pos.needsUpdate = prev.needsUpdate = true;
+        field.step(dt, wind.x, wind.y, gust, GLINT, gustAt);
+        pos.needsUpdate = prev.needsUpdate = lift.needsUpdate = true;
       }
       for (const k in FALL) U[k].value = FALL[k];
       U.gain.value = LIGHT.gain;

@@ -19,7 +19,7 @@ const MENU_STEP = 1000 / MENU_FPS;
 const LAB_PASS = 'celestible';
 const HEX_PREVIEW_KEYS = ['eastvan', 'goo', 'science', 'maths', 'dark'];
 // These series open as tabs in All Toys (Tom, 2026-12-06).
-const OPEN_SERIES = ['outthere'];
+const OPEN_SERIES = ['outthere', 'vistas'];
 const root = document.documentElement;
 const initView = root.dataset.view;
 const urlParams = new URLSearchParams(location.search);
