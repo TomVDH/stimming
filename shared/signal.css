@@ -545,6 +545,11 @@
   .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover svg .sg-case * { stroke: transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico::after { transition: none; } }
+/* An action's icon joins the drawn set. */
+.sg-ui[data-v5] .sg-bar .sg-act > svg:not(.sg-art) { width: 20px; height: 20px; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+@media (hover: hover) and (pointer: fine) {
+  .sg-ui[data-v5] .sg-bar .sg-act:hover > svg .sg-case * { stroke: transparent; }
+}
 /* One drawn set: 1.5 strokes, square ends, 20 px. */
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn svg { z-index: 2; padding: 3px; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
 /* The three menus sit close; Sound is a switch, so a gap sets it apart. */

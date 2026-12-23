@@ -1,6 +1,6 @@
 // @ts-nocheck: initPage's bar options are plain JS in shared/stim.js.
 // The bar: the shared settings, what the hand does, the Look and the Dev rows.
-import { initPage } from '../../../shared/stim.js';
+import { CAMERA, initPage } from '../../../shared/stim.js';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { filmRows } from '../../../shared/film-dev.js';
 import { FALL, LIGHT } from '../snow/flakes.ts';
@@ -144,7 +144,7 @@ export function createBar() {
     set?.forEach((id, i) => ui.setting(slotKey(i)).set(id));
     H.posters(readPosters(ui));
   });
-  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'ssr', SSR);
   readRows(ui, 'smoke', SMOKEV);
