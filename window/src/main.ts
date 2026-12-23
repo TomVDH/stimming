@@ -64,7 +64,7 @@ interface Airport {
   seed: number; apron: number; planes: number; dist?: number;
 }
 interface VanAirport extends Airport { at: Vec2; hdg: number; th: number }
-interface DragState { x0: number; y0: number; x: number; y: number; moved: boolean; shade?: number; draw?: Vec2 }
+interface DragState { x0: number; y0: number; x: number; y: number; moved: boolean; shade?: number }
 type FlarePut = (i: number, dirW: Vec3, gain: number, size: number, col: number[], rad?: number, streak?: number, ghost?: number) => void;
 
 // The intro holds until the page, the font and the first frame are ready.
@@ -937,71 +937,19 @@ function crack() {
   src.start();
 }
 
-/* ---------- breath on the glass ---------- */
-// Leaning in close fogs the scratch pane; a finger draws in the fog.
-// R holds the fog; G holds the finger's trace, which shows clear in new fog.
-// The map spans the pane in metres: x to the nose, y up.
-const BR = { w: 96, h: 160, x: 0.17, y: 0.28 };
-const breathF = new Float32Array(BR.w * BR.h * 2), breathData = new Uint8Array(BR.w * BR.h * 4);
-const breathTex = new THREE.DataTexture(breathData, BR.w, BR.h, THREE.RGBAFormat, THREE.UnsignedByteType);
-breathTex.magFilter = breathTex.minFilter = THREE.LinearFilter;
-const breath: { any: boolean; out: boolean | null; shown: boolean | null } = { any: false, out: false, shown: null };
-// Adds fog, or wipes it, in a soft disc of radius r metres round pane point (x, y).
-function brDisc(x: number, y: number, r: number, k: number, wipe: boolean) {
-  const cx = (x / BR.x * 0.5 + 0.5) * BR.w, cy = (y / BR.y * 0.5 + 0.5) * BR.h;
-  const rx = r / BR.x * 0.5 * BR.w, ry = r / BR.y * 0.5 * BR.h;
-  for (let j = Math.max(0, Math.floor(cy - ry)); j <= Math.min(BR.h - 1, Math.ceil(cy + ry)); j++)
-    for (let i = Math.max(0, Math.floor(cx - rx)); i <= Math.min(BR.w - 1, Math.ceil(cx + rx)); i++) {
-      const q = ((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2;
-      if (q >= 1) continue;
-      const f = (1 - q) ** 2 * k, o = (j * BR.w + i) * 2;
-      if (wipe) { breathF[o] *= 1 - Math.min(1, f); breathF[o + 1] = Math.max(breathF[o + 1], Math.min(1, f)); }
-      else breathF[o] = Math.min(0.85, breathF[o] + f);
-    }
-  breath.any = true;
-}
-// The fog at a pane point, from 0 to 1.
-const brAt = (x: number, y: number) => {
-  const i = Math.floor((x / BR.x * 0.5 + 0.5) * BR.w), j = Math.floor((y / BR.y * 0.5 + 0.5) * BR.h);
-  return i < 0 || j < 0 || i >= BR.w || j >= BR.h ? 0 : breathF[(j * BR.w + i) * 2];
-};
+/* ---------- shade and dimming ---------- */
 // The shade: 0 open, 1 shut; it eases toward the finger.
 const shade = { s: +(saved('shade') || 0), goal: +(saved('shade') || 0) };
 const SHADE_EXT = WIN.out[1] + (WIN.inn[1] - WIN.out[1]) * WIN.slot / WIN.depth;
 // The shade's lower edge, in window metres.
 const shadeEdge = (s: number) => SHADE_EXT - 0.012 - s * (2 * SHADE_EXT - 0.012);
-// The scratch pane point the eye sees at screen pixel (x, y).
-function panePoint(x: number, y: number, z = WIN.depth): Vec2 {
+// The point at depth z the eye sees at screen pixel (x, y).
+function panePoint(x: number, y: number, z: number): Vec2 {
   setBasis();
   const d = [0, 1, 2].map(i => basis.Fa[i] * basis.focal + basis.Ra[i] * (x - W / 2) + basis.Ua[i] * (y - H / 2));
   const s = (z - basis.eye[2]) / d[2];
   return [basis.eye[0] + d[0] * s, basis.eye[1] + d[1] * s];
 }
-// Breathe shows only when the face is close to the glass.
-// Holding it breathes out; nearer glass fogs in a smaller, denser patch.
-function stepBreath(dt: number) {
-  const close = head.tz > 0.09;
-  if (close !== breath.shown) {
-    breath.shown = close;
-    cueEl.classList.toggle('on', close);
-    if (!close) breath.out = false;
-  }
-  const near = smooth(0.06, 0.16, head.z);
-  // The mouth sits 6 cm under the eye.
-  if (breath.out && close) brDisc(basis.eye[0], basis.eye[1] - 0.06, 0.06 - 0.02 * near, dt * (1.2 + 1.5 * near), false);
-  if (!breath.any) return;
-  // The fog dries over about five seconds; the trace fades over minutes.
-  const kf = Math.exp(-dt / 5), kt = Math.exp(-dt / 240);
-  let any = false;
-  for (let o = 0, i = 0; o < breathF.length; o += 2, i += 4) {
-    breathF[o] *= kf; breathF[o + 1] *= kt;
-    if (breathF[o] > 0.004) any = true;
-    breathData[i] = breathF[o] * 255; breathData[i + 1] = breathF[o + 1] * 255;
-  }
-  breath.any = any;
-  breathTex.needsUpdate = true;
-}
-
 // The glass dims in five steps, from clear to deep blue.
 // The tint spreads from the rim inward: the edge leads, the centre follows.
 const dim = { edge: opts.dim / 4, core: opts.dim / 4 };
@@ -1125,7 +1073,6 @@ function step(dt: number) {
   dim.edge += (goal - dim.edge) * (1 - Math.exp(-dt / (reduce ? 0.15 : 0.7)));
   dim.core += (dim.edge - dim.core) * (1 - Math.exp(-dt / (reduce ? 0.15 : 1.8)));
   wlight.level += ((wlight.on ? 1 : 0) - wlight.level) * Math.min(1, dt / (wlight.on ? 0.05 : 0.12));
-  stepBreath(dt);
   shade.s += (shade.goal - shade.s) * Math.min(1, dt / 0.08);
   stepElmo(dt);
   stepCells(dt);
@@ -1801,7 +1748,6 @@ function render() {
   const wa = norm(sub(WING_LIGHT.aim, WING_LIGHT.p));
   UG.uniform4f(u.uBeamL, WING_LIGHT.p[0] + seatDx, WING_LIGHT.p[1], WING_LIGHT.p[2], wlight.level);
   UG.uniform4f(u.uBeamA, wa[0], wa[1], wa[2], fog.level);
-  UG.tex(u.uBreath, breathTex); UG.uniform1f(u.uBreathOn, breath.any ? 1 : 0);
   UG.uniform1f(u.uShade, shade.s);
   // Less window light reaches the cabin through dimmed glass, and it turns blue.
   const tg = dimT((dim.edge + dim.core) / 2);
@@ -2014,9 +1960,6 @@ stage.addEventListener('pointerdown', e => {
   if (Math.abs(sp[0]) < WIN.inn[0] + 0.02 && Math.abs(sp[1]) < SHADE_EXT && sp[1] > shadeEdge(shade.goal) - 0.012) {
     drag.shade = sp[1] - shadeEdge(shade.goal); drag.moved = true; return;
   }
-  // A press on fogged glass draws in the fog; the head stays put.
-  const pp = panePoint(x, y);
-  if (brAt(...pp) > 0.12) { drag.draw = pp; drag.moved = true; brDisc(...pp, 0.008, 1, true); }
   stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove', e => {
@@ -2036,13 +1979,6 @@ stage.addEventListener('pointermove', e => {
     const sp = panePoint(x, y, WIN.slot), ey = sp[1] - drag.shade;
     shade.goal = clamp((SHADE_EXT - 0.012 - ey) / (2 * SHADE_EXT - 0.012));
     wake();
-    return;
-  }
-  if (drag.draw) {
-    // The finger wipes a line in steps of 3 mm.
-    const pp = panePoint(x, y), [ax, ay] = drag.draw, n = Math.max(1, Math.ceil(Math.hypot(pp[0] - ax, pp[1] - ay) / 0.003));
-    for (let k = 1; k <= n; k++) brDisc(ax + (pp[0] - ax) * k / n, ay + (pp[1] - ay) * k / n, 0.008, 1, true);
-    drag.draw = pp;
     return;
   }
   if (Math.hypot(x - drag.x0, y - drag.y0) > 6 * dpr) drag.moved = true;
@@ -2084,16 +2020,6 @@ stage.addEventListener('keydown', e => {
 });
 stage.addEventListener('keyup', e => { if (held.delete(e.key)) setStick(); });
 addEventListener('blur', () => { held.clear(); setStick(); });
-// Breathe: hold B, or hold the cue itself on touch.
-const cueEl = stage.querySelector<HTMLElement>('.cue')!;
-cueEl.innerHTML = matchMedia('(pointer: coarse)').matches ? 'Hold here to breathe' : 'Hold <kbd>B</kbd> to breathe';
-const breathe = (on: boolean) => { breath.out = on && breath.shown; if (on) wake(); };
-addEventListener('keydown', e => { if ((e.key === 'b' || e.key === 'B') && !e.repeat && !e.metaKey && !e.ctrlKey) breathe(true); });
-addEventListener('keyup', e => { if (e.key === 'b' || e.key === 'B') breathe(false); });
-addEventListener('blur', () => breathe(false));
-// The cue's own press must not start a head drag.
-cueEl.addEventListener('pointerdown', e => { e.stopPropagation(); try { cueEl.setPointerCapture(e.pointerId); } catch {} breathe(true); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cueEl.addEventListener(ev, () => breathe(false)));
 // An easter egg: typing the ode world's name flies over it, or back home.
 let typed = '';
 addEventListener('keydown', e => {
@@ -2136,9 +2062,9 @@ const ui = initPage({
     quality: true,
     keys: [['drag', 'look around'], ['scroll', 'lean to the glass'], ['click', 'flash a storm'], ['arrows', 'fly the plane']],
     // Bar v3 lists every input in How to play: one instruction per row.
-    help: [['click', 'Flash a storm'], ['drag', 'Look around'], ['drag', 'Pull the shade'], ['drag', 'Draw in the fog'], ['scroll', 'Lean to the glass'],
+    help: [['click', 'Flash a storm'], ['drag', 'Look around'], ['drag', 'Pull the shade'], ['scroll', 'Lean to the glass'],
       ['← →', 'Bank the plane'], ['↑', 'Dive'], ['↓', 'Climb'], ['shift ← → ↑ ↓', 'Look around'], ['+ -', 'Lean to the glass'],
-      ['B', 'Breathe on the glass'], ['D', 'Dim the glass'], ['W', 'Switch the beacon on and off'], ['Q', 'Start a cozy flight']],
+      ['D', 'Dim the glass'], ['W', 'Switch the beacon on and off'], ['Q', 'Start a cozy flight']],
   },
 });
 // Quality sets the canvas size, the pass 1 size and the march steps.

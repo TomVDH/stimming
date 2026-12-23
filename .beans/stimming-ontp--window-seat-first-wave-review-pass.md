@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:21:29Z
-updated_at: 2026-12-23T06:52:04Z
+updated_at: 2026-12-23T06:55:30Z
 parent: stimming-e74b
 ---
 
@@ -91,7 +91,7 @@ Fixes
 - [x] Cozy ends: storm target returns to the pre-Cozy value after the episode; Cozy never saves storm | S | toy-only | no
 - [ ] Rocket stays visible: engine cutoff, the head coasts and dims out of frame, the trail lingers and fades | S | toy-only | yes
 - [ ] Wing light: find and remove the cursor follow; a fixed, realistic beam | S | toy-only | yes
-- [ ] Remove hold B to breathe: key, cue, help row, breath fog and fog drawing | S | toy-only | no
+- [x] Remove hold B to breathe: key, cue, help row, breath fog and fog drawing | S | toy-only | no
 UX
 - [ ] Bar audit against DESIGN.md and the Order row in docs/plans/bar-v3.md (Tom, 2026-12-14: selectors and tray actions far left, Reset or Shuffle last before the //; the bar has no Reset today): one proposal for the bar's slots (Time, Storm, actions), shown to Tom as a screenshot before the edit | S | toy-only | yes
 - [ ] Actions renamed in plain words: Dim off the bar to the help card (key D stays); Beacon and Cozy get plain labels or go | S | toy-only | yes
