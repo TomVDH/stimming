@@ -252,6 +252,7 @@ Tokens on `:root` in `shared/stim.css:13-24`. Signal Stim's control tokens (`--h
 **Body Font:** B612 (same stack, token `--sans` on `:root` in `shared/stim.css`).
 **Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/fonts.css`, weights 400, 500, 700 and 800. Token `--slab` on `:root` in `shared/stim.css`.
 **Wordmark Font:** Iosevka Term Slab (Tom, 2026-11-25), the label face, at the wordmark's per-letter weights.
+**On Trial:** Iosevka Charon (300, 400, 500, 700) is installed too, and no page uses it yet: Tom decides where (2026-12-23). Self-hosted in `shared/fonts/fonts.css`.
 **Tracking Tokens:** `--track-bar: 0.06em` (bar, controls, keycaps), `--track-label: 0.14em` (small-caps section and fact labels), `--track-display: -0.02em` (wordmark and large titles).
 **Heading Font:** B612 (`--sans`) by default through body inheritance; components that use Iosevka Term Slab headings (Intro, Annex, Star Chart, Attributions) set `var(--slab)` directly with no global `!important` override.
 
