@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T22:35:29Z
+updated_at: 2026-12-23T22:45:30Z
 parent: stimming-e74b
 ---
 
@@ -14,7 +14,7 @@ Tom's first-wave asks for Rose window (stimming-e74b). Checked 2026-12-13: none 
 ## Checklist
 
 Fixes and bar
-- [ ] Bar: a View control for the camera angles; a Candles action
+- [x] Bar: a View control for the camera angles; a Candles action
 
 Fidelity and lighting
 - [ ] Max lighting pass: the furniture takes the sun, the window glow and the bounce
@@ -23,7 +23,7 @@ Fidelity and lighting
 New content
 - [x] Pews: two blocks of oak benches down the nave
 - [x] Sconces: iron candle sconces on the piers
-- [ ] Candles: tap a sconce or a candle stand to light it; warm point lights and flicker
+- [x] Candles: tap a sconce or a candle stand to light it; warm point lights and flicker
 - [x] Three camera angles for the cathedral (gallery, nave floor, side aisle)
 - [ ] Themes, fewer than 8: spec first (Parisian café with stained glass; sci-fi checked as new)
 

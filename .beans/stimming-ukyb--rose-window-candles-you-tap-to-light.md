@@ -1,11 +1,11 @@
 ---
 # stimming-ukyb
 title: 'Rose window: candles you tap to light'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T06:45:07Z
-updated_at: 2026-12-23T22:44:51Z
+updated_at: 2026-12-23T22:45:30Z
 parent: stimming-gkdu
 blocked_by:
     - stimming-s2lh
@@ -27,7 +27,7 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 - [x] No idle work when all candles are out; calm flicker for reduced motion
 - [x] Frame time measured with all candles lit
 - [x] `docs/toys/rosewindow.md` follows the change
-- [ ] Tom's look
+- [x] Tom's look (2026-12-23: "Looks right")
 
 ## Notes
 
@@ -35,3 +35,7 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 - Lighting a sconce bakes its light once, about 2 to 3 ms each. A view change with all lit takes about 28 ms more, during the dark cut.
 - 60 s after the last input the flames settle and the loop sleeps, lit or not.
 - Reduced motion: steady flames, no fade, and no loop.
+
+## Summary of Changes
+
+A tap on a sconce lights its three candles or puts them out. A Candles action (C) does all of them. Each sconce's light and shadow bakes once per view; the flicker scales it each frame.
