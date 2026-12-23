@@ -189,7 +189,7 @@ The signal is binary. Decoded, it is a list of our own numbers, each dated befor
 
 Time: the plates and prints use the three photographs' present 17.5 s. The five charts need about 7.5 s from the ship, storm and probe shots.
 
-## Proposal: the slower briefing, 120 s (2026-12-23, waits for Tom)
+## Proposal: the slower briefing, 126 s (2026-12-23, waits for Tom)
 
 The limit is 1:20 until he says yes to a longer one. Years in brackets are new.
 
@@ -202,6 +202,7 @@ The limit is 1:20 until he says yes to a longer one. Years in brackets are new.
 | 5 | 1979 | Four frames | 7 |
 | 6 | 1979 | Printout, circular | 6 |
 | 7 | (1986) | Journal page: the star's path round an empty point | 5 |
+| 7b | 1987 | Film of an observatory at dusk, black and white, old film look | 6 |
 | 8 | 1996 | Four frames, two charts | 8 |
 | 9 | (2004) | Magazine article with a picture of the star | 5 |
 | 10 | 2031 | The star with the white dot | 8 |
@@ -216,3 +217,4 @@ The limit is 1:20 until he says yes to a longer one. Years in brackets are new.
 
 The odd pull: the star circles a point outside itself, so the thing that pulls it is as heavy as a star. The pictures show only a planet.
 
+The observatory film (Tom, 2026-12-23: "We can b/w and filter this video (and compress it) to intersticch, probs around the reports and earth science parts"): his file `29342-375445325_medium.mp4`, 8.4 s, a white dome over clouds, from day to night. In grey at 960 by 540 and 12 frames a second it is 0.57 MB. The dome is a modern one, so it stands late in the 1980s, not in 1957. The grain and the shake come from the shared Probe camera, not from the file. The credit needs the page and the author.
