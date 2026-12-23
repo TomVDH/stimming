@@ -1,9 +1,10 @@
 // The block in grey: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { AVENUE, BLOCK, COLS, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
+import { AVENUE, BLOCK, COLS, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, ROOF, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { signals } from './signals.ts';
+import { wires } from './wires.ts';
 import { STOP } from '../traffic.ts';
 
 const { x0: X0, x1: X1, front: Z0 } = BLOCK;
@@ -170,7 +171,7 @@ into('left', () => box('wall', HALL_X, HALL_X + 0.5, FLOOR.pavement, UNDER.stati
 into('right', () => box('wall', X1 - 0.5, X1, FLOOR.pavement, UNDER.station, ...STRIP.station));
 // The arched roof in grey: its ribs and its long bars.
 {
-  const { x0, x1, rise } = STATION.roof, mid = (STRIP.station[0] + STRIP.station[1]) / 2, half = (STRIP.station[0] - STRIP.station[1]) / 2 - 0.3, bars = 14;
+  const { x0, x1, rise } = STATION.roof, { mid, half } = ROOF, bars = 14;
   for (let x = x0; x <= x1; x += 8) {
     const r = new Shape().absellipse(0, 0, half, rise, 0, Math.PI, false, 0);
     r.absellipse(0, 0, half - 0.4, rise - 0.4, Math.PI, 0, true, 0);
@@ -189,4 +190,5 @@ for (const a of SIDES) for (const b of SIDES) {
   box('steel', x - 0.08, x + 0.08, FLOOR.concourse, FLOOR.platform + 2.8, z - 0.08, z + 0.08);
 }
 signals();
+wires();
 weld();

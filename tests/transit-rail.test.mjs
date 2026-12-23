@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { longOf, makeRail, STOCK, RUN } from '../transit/src/rail.ts';
-import { AVENUE, DOOR, SUB } from '../transit/src/dims.ts';
+import { longOf, makeRail, midsOf, STOCK, RUN } from '../transit/src/rail.ts';
+import { AVENUE, DOOR, FLOOR, STATION, SUB, TRAIN_WIRE, WIRE } from '../transit/src/dims.ts';
 import { lamp, makeTraffic, pose } from '../transit/src/traffic.ts';
 
 const DT = 1 / 30, [K0, K1] = AVENUE.kerb;
@@ -64,8 +64,22 @@ test('five minutes: doors open at the platform only, take their time and are shu
 
 test('the subway train fits its platform, and its doors fit the car', () => {
   assert.ok(longOf('sub') < SUB.half * 2);
-  const { doors, long } = STOCK.sub;
+  const { doors, long } = STOCK.sub.cars[0];
   assert.equal(doors.length, 4);
   // A leaf is 0.65 m wide and slides 0.66 m, so each door needs 1.31 m on each side.
   doors.forEach((x, i) => assert.ok(Math.abs(x) + 1.31 < long / 2 && (!i || x - doors[i - 1] > 2.62), `${x}`));
+});
+
+test('the tram is 32 m long and reads the same from both ends', () => {
+  const { cars } = STOCK.tram, mids = midsOf('tram'), long = longOf('tram');
+  assert.ok(Math.abs(long - 32) < 1e-9, `${long}`);
+  // Each door leaf is 0.65 m wide.
+  for (const c of cars) for (const q of c.doors) assert.ok(Math.abs(q) + 0.65 < c.long / 2);
+  const doors = cars.flatMap((c, i) => c.doors.map(q => mids[i] - q)).sort((a, b) => a - b);
+  doors.forEach((d, i) => assert.ok(Math.abs(d + doors[doors.length - 1 - i] - long) < 1e-9, `${doors}`));
+});
+
+test('the wires hang over the roofs and under their supports', () => {
+  assert.ok(WIRE.y > 3.6 && WIRE.y + WIRE.rise < WIRE.span);
+  assert.ok(TRAIN_WIRE.y > FLOOR.station - STATION.rise + 4.25 + 0.5 && TRAIN_WIRE.y + TRAIN_WIRE.rise < TRAIN_WIRE.beam);
 });

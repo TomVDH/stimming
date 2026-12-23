@@ -2,7 +2,7 @@
 // x runs along the bus, y is height over the road, the doors are at +z. The front has x 0 between its axles.
 import { CylinderGeometry, Path, Shape, TorusGeometry, Vector3 } from 'three';
 import { BUS, LONG } from '../traffic.ts';
-import { across, hull } from './hull.ts';
+import { bellows, clear, fans, hull, pod, steps } from './hull.ts';
 import { box, finish, flat, pane, part, patch, push, round } from './kit.ts';
 
 const P = {
@@ -16,8 +16,6 @@ const SIDES = [-1, 1], W = 1.275, FLOOR = 0.33, FOOT = 0.24, SILL = 1.1, BAND = 
 const DASH = 0.98;
 const WHEEL = 0.48, ARCH = 0.54, DOOR = 0.62;
 const BODY = hull(W, FOOT, CANT, CROWN, 2.4, 0.1);
-/** Points at even steps from a to b. */
-const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 
 // The front, from its corner to the bumper.
 const FRONT = BUS.front, CORNER = FRONT - 0.63;
@@ -65,14 +63,6 @@ function rear(x: number) {
     part(patch(a, b, 0.7, 0.9, 0.04, onFace(0.02), ahead), P.amber);
   }
   box(P.lining, x + 0.22, x + 0.95, FLOOR, 1.35, 0.4 - W, W - 0.4);
-}
-
-/** The parts of a to b that stay clear of each middle in at by half. */
-function clear(a: number, b: number, at: number[], half: number) {
-  const out: [number, number][] = [];
-  for (const x of [...at].sort((p, q) => p - q)) { if (x - half > a) out.push([a, x - half]); a = Math.max(a, x + half); }
-  if (b > a) out.push([a, b]);
-  return out;
 }
 
 // The long side at n: the painted panel with its wheel arches, the dark band with the windows, and the doors.
@@ -153,25 +143,16 @@ function shell({ x0, x1, axles, twin, doors, rows, wide }: Plan) {
   box(P.lining, x0, x1, 2.48, BAND, 0.05 - W, W - 0.05);
   BODY.vault(x0, x1, P.roof);
 }
-/** A flat unit with round corners on the roof. */
-const pod = (x0: number, x1: number, half: number) => part(push(round(new Shape(), x0, x1, -half, half, 0.14), 0, 0.2).rotateX(-Math.PI / 2).translate(0, 2.8, 0), P.unit);
+const unit = (x0: number, x1: number, half: number) => pod(x0, x1, half, 2.8, 0.2, P.unit);
 /** The cooling unit, with its two fans. */
 function cooler(x: number) {
-  pod(x - 1.1, x + 1.1, 0.85);
-  for (const d of SIDES) part(new CylinderGeometry(0.3, 0.3, 0.012, 24).translate(x + d * 0.5, 3.003, 0), P.under);
+  unit(x - 1.1, x + 1.1, 0.85);
+  fans(x, 3.003, P.under);
 }
-
-// Half of the bellows, from the end wall at x to the joint. d is the way to the joint.
-function bellows(x: number, d: number, long: number) {
-  const way = (s: Path) => round(s, -0.8, 0.8, FLOOR, 2.4, 0.1), wall = BODY.outline(), FOLDS = 6;
-  wall.holes.push(way(new Path()));
-  across(wall, x - d * 0.02, 0.04, P.black);
-  for (let i = 0; i < FOLDS; i++) {
-    const o = i % 2 * 0.07, fold = round(new Shape(), o - 1.21, 1.21 - o, 0.3 + o, 2.8 - o, 0.16);
-    fold.holes.push(way(new Path()));
-    across(fold, x + d * (i + 0.5) * long / FOLDS, long / FOLDS, P.rubber);
-  }
-  box(P.floor, x, x + d * long, 0.28, FLOOR + 0.005, -0.8, 0.8);
+/** Half of the bellows, from the end wall at x. d is the way to the joint. */
+function joint(x: number, d: number) {
+  bellows(BODY.outline(), [0.8, FLOOR, 2.4], [1.21, 0.3, 2.8], x, d, BUS.fold, 6, P.black, P.rubber);
+  box(P.floor, x, x + d * BUS.fold, 0.28, FLOOR + 0.005, -0.8, 0.8);
 }
 
 const AXLES = [BUS.axle, -BUS.axle], doorsAt = (kind: 'bus' | 'bendy', mid: number) => BUS.doors[kind].map(d => mid - d);
@@ -181,7 +162,7 @@ export function cityBus() {
   shell({ x0: end + 0.22, x1: CORNER, axles: AXLES, twin: [-BUS.axle], doors: doorsAt('bus', FRONT), rows: [2.6, 1.7, -1.6, -2.5, -3.3], wide: [0.9, -4.2, -5] });
   front();
   rear(end);
-  pod(0.4, 4, 0.95);
+  unit(0.4, 4, 0.95);
   cooler(-2.6);
 }
 /** The front body of the bendy bus. */
@@ -189,15 +170,15 @@ export function bendyFront() {
   const x0 = FRONT - BUS.joint + BUS.fold;
   shell({ x0, x1: CORNER, axles: AXLES, twin: [-BUS.axle], doors: doorsAt('bendy', FRONT).slice(0, 2), rows: [2.6, 1.7, -1.6, -2.5, -3.3], wide: [0.9] });
   front();
-  bellows(x0, -1, BUS.fold);
-  pod(0.4, 4, 0.95);
+  joint(x0, -1);
+  unit(0.4, 4, 0.95);
   cooler(-2.2);
 }
 /** The rear body of the bendy bus. Its x 0 is halfway from the joint to its axle. */
 export function bendyRear() {
   const mid = (BUS.joint + BUS.last) / 2, half = (BUS.last - BUS.joint) / 2, end = mid - LONG.bendy, x1 = half - BUS.fold;
   shell({ x0: end + 0.22, x1, axles: [-half], twin: [-half], doors: doorsAt('bendy', mid).slice(2), rows: [-1.2, -2.1, -4.8], wide: [0.9, -0.3, -3.4] });
-  bellows(x1, 1, BUS.fold);
+  joint(x1, 1);
   rear(end);
   cooler(-1.4);
 }

@@ -8,7 +8,7 @@ import { rail, riders, SEATS } from './rail.ts';
 import { BUS_SEATS, busRiders, road } from './traffic.ts';
 import { scene } from './world.ts';
 
-// The last cards are for the people who ride in the subway trains and the buses.
+// The last cards are for the people who ride in the trains, trams and buses.
 const COUNT = 640, CARDS = COUNT + SEATS + BUS_SEATS;
 export const crowd = makeCrowd(COUNT, rail.all, road.all);
 

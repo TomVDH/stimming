@@ -12,7 +12,7 @@ const P = {
   lining: finish(0xc3c6c3, 0.6, 0, 0.4), floor: finish(0x4b5357, 0.7, 0, 0.6), seat: finish(0x1d6a70, 0.65, 0, 0.6), pole: finish(0xc9a23a, 0.35, 0.2, 0.7),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xd01a10, 0.4, 0, 0, 3), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5),
 };
-const HALF = STOCK.sub.long / 2, DOORS = STOCK.sub.doors, W = 1.35, FLOOR = 1.05, SIDES = [-1, 1];
+const { long, doors: DOORS } = STOCK.sub.cars[0], HALF = long / 2, W = 1.35, FLOOR = 1.05, SIDES = [-1, 1];
 // The side wall runs from its foot to the cant rail; the roof bends in over it.
 const FOOT = 0.95, CANT = 3.02, CROWN = 3.45;
 // The cab starts here. Its face is full at the bumper and leans back over the waist.

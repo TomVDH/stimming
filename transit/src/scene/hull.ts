@@ -1,7 +1,7 @@
 // The hull of a vehicle: a side wall with a roof that bends in, and a rounded nose. x runs along it, y is height.
-import { Shape, Vector3 } from 'three';
+import { CylinderGeometry, Path, Shape, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
-import { pane, part, push, skin } from './kit.ts';
+import { pane, part, push, round, skin } from './kit.ts';
 import type { Finish } from './kit.ts';
 
 type Point = [number, number, number];
@@ -55,3 +55,29 @@ export function hull(w: number, foot: number, cant: number, crown: number, bend:
 }
 /** Stands a flat outline across the vehicle at x. */
 export const across = (s: Shape, x: number, t: number, f: Finish) => part(push(s, -t / 2, t).rotateY(Math.PI / 2).translate(x, 0, 0), f);
+/** Points at even steps from a to b. */
+export const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
+/** The parts of a to b that stay clear of each middle in at by half. */
+export function clear(a: number, b: number, at: number[], half: number) {
+  const out: [number, number][] = [];
+  for (const x of [...at].sort((p, q) => p - q)) { if (x - half > a) out.push([a, x - half]); a = Math.max(a, x + half); }
+  if (b > a) out.push([a, b]);
+  return out;
+}
+/** Half of a bellows: an end wall at x, then folds to the joint. d is the way to the joint.
+ * way is the opening and fold the bellows' outside, as half width, foot and top. */
+export function bellows(wall: Shape, way: Point, fold: Point, x: number, d: number, long: number, folds: number, end: Finish, rubber: Finish) {
+  const open = (s: Path) => round(s, -way[0], way[0], way[1], way[2], 0.1), [w, y0, y1] = fold;
+  wall.holes.push(open(new Path()));
+  across(wall, x - d * 0.02, 0.04, end);
+  for (let i = 0; i < folds; i++) {
+    const o = i % 2 * 0.07, s = round(new Shape(), o - w, w - o, y0 + o, y1 - o, 0.16);
+    s.holes.push(open(new Path()));
+    across(s, x + d * (i + 0.5) * long / folds, long / folds, rubber);
+  }
+}
+/** A flat unit with round corners on a roof. */
+export const pod = (x0: number, x1: number, half: number, y: number, high: number, f: Finish) =>
+  part(push(round(new Shape(), x0, x1, -half, half, 0.14), 0, high).rotateX(-Math.PI / 2).translate(0, y, 0), f);
+/** Two fans on top of a unit. */
+export const fans = (x: number, y: number, f: Finish) => { for (const d of [-1, 1]) part(new CylinderGeometry(0.3, 0.3, 0.012, 24).translate(x + d * 0.5, y, 0), f); };

@@ -1,6 +1,6 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
 import { DOOR, FAR_BACK, STATION, STRIP, SUB } from './dims.ts';
-import { STOCK } from './rail.ts';
+import { midsOf, STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
 import { clear, floorOf, free, route } from './routes.ts';
 import type { FloorId, Point, Spot } from './routes.ts';
@@ -34,15 +34,16 @@ const PLATFORM: { floor: FloorId; edge: number; n: 1 | -1 }[] = [
 // How many people get off each kind, and how often it is a goal.
 const LOAD = { tram: [14, 3], train: [26, 3], sub: [22, 3] } as const;
 function railStop(a: Train, i: number): Stop {
-  const { track: t } = a, k = STOCK[t.kind], p = PLATFORM[i], [load, weight] = LOAD[t.kind];
+  const { track: t } = a, p = PLATFORM[i], [load, weight] = LOAD[t.kind];
   // Across the track, to the viewer. Only the subway lies askew.
   const c = Math.abs(t.dx), s = t.dz * Math.sign(t.dx), nx = -s * p.n, nz = c * p.n;
   const off = t.kind === 'sub' ? SUB.edge - SUB.track : Math.abs(p.edge - t.z);
   const doors: [number, number][] = [];
-  for (let car = 0; car < k.cars; car++) for (const q of k.doors) {
-    const u = t.stop - a.long / 2 + car * (k.long + k.gap) + k.long / 2 + q;
+  const mids = midsOf(t.kind);
+  STOCK[t.kind].cars.forEach((car, i) => car.doors.forEach(q => {
+    const u = t.stop + a.long / 2 - mids[i] + q;
     doors.push([t.x + t.dx * u - nx * off, t.z + t.dz * u - nz * off]);
-  }
+  }));
   return { floor: p.floor, doors, nx, nz, load, weight, stands: () => a.door > 0.7 ? a.wait : 0 };
 }
 const busStop = (all: Vehicle[], path: 'eastKerb' | 'westKerb', floor: FloorId, xs: number[], z: number, nz: number): Stop =>

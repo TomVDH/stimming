@@ -25,6 +25,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/hull.ts` | The hull: side wall, roof bend, rounded nose |
 | `scene/bus.ts` | The city bus and the bendy bus |
 | `scene/subway.ts` | The subway car |
+| `scene/tram.ts` | The tram's three kinds of part |
+| `scene/wires.ts` | The overhead wires, their poles and gantries |
 | `scene/signals.ts` | Traffic lights on masts over the lanes, and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |

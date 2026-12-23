@@ -3,13 +3,22 @@ import { AVENUE, DOOR, FLOOR, LINE, SIDE, STATION, SUB } from './dims.ts';
 import type { Road } from './traffic.ts';
 
 export type Stock = 'tram' | 'train' | 'sub';
-/** Each kind: cars, a car's length, the coupling, top speed, pull-away and brakes, seconds at the platform and seconds away, and the doors from a car's middle. */
-export const STOCK: Record<Stock, { cars: number; long: number; gap: number; top: number; pull: number; stand: number; away: number; doors: number[] }> = {
-  tram: { cars: 5, long: 6, gap: 0.5, top: 10, pull: 1, stand: 16, away: 22, doors: [0] },
-  train: { cars: 3, long: 25, gap: 0.5, top: 15, pull: 0.7, stand: 32, away: 38, doors: [-7, 7] },
-  sub: { cars: 3, long: 17.2, gap: 0.5, top: 14, pull: 1, stand: 20, away: 26, doors: [-6.45, -2.15, 2.15, 6.45] },
+/** One car: its length, and its doors from its middle. */
+export interface Car { long: number; doors: number[] }
+const cars = (n: number, long: number, doors: number[]): Car[] => Array.from({ length: n }, () => ({ long, doors }));
+/** Each kind: its cars from front to rear, the coupling, top speed, pull-away and brakes, seconds at the platform and seconds away. */
+export const STOCK: Record<Stock, { cars: Car[]; gap: number; top: number; pull: number; stand: number; away: number }> = {
+  // The tram's second and fourth parts hang between the others.
+  tram: { cars: [{ long: 6.7, doors: [0.72] }, { long: 6.5, doors: [-1.6, 1.6] }, { long: 3.6, doors: [] }, { long: 6.5, doors: [-1.6, 1.6] }, { long: 6.7, doors: [-0.72] }], gap: 0.5, top: 10, pull: 1, stand: 16, away: 22 },
+  train: { cars: cars(3, 25, [-7, 7]), gap: 0.5, top: 15, pull: 0.7, stand: 32, away: 38 },
+  sub: { cars: cars(3, 17.2, [-6.45, -2.15, 2.15, 6.45]), gap: 0.5, top: 14, pull: 1, stand: 20, away: 26 },
 };
-export const longOf = (k: Stock) => STOCK[k].cars * (STOCK[k].long + STOCK[k].gap) - STOCK[k].gap;
+export const longOf = (k: Stock) => STOCK[k].cars.reduce((sum, c) => sum + c.long + STOCK[k].gap, -STOCK[k].gap);
+/** The middle of each car, behind the front bumper. */
+export function midsOf(k: Stock): number[] {
+  let x = 0;
+  return STOCK[k].cars.map(c => (x += c.long + STOCK[k].gap) - STOCK[k].gap - c.long / 2);
+}
 
 /** A track: a point on it, the way that its vehicle goes, a height, and the middle of the stop from that point. */
 export interface Track { kind: Stock; x: number; z: number; y: number; dx: number; dz: number; stop: number }

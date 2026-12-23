@@ -1,5 +1,5 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
-import { AVENUE, BLOCK, COLS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PIER_ROWS, PIERS, SIDE, STATION, STRIP, SUB, UNDER } from './dims.ts';
+import { AVENUE, BLOCK, COLS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PIER_ROWS, PIERS, SIDE, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
 import type { Flight } from './dims.ts';
 
 /** Something to walk round. pad is the room that people leave to it. */
@@ -63,7 +63,7 @@ export const FLOORS = {
   },
   island: {
     y: FLOOR.platform, lane: 0.2, inside: (x, z) => within(x, z, ISLAND.x0 + 0.5, ISLAND.x1 - 0.5, STRIP.island[1] + 0.3, STRIP.island[0] - 0.3),
-    walls: [top(F.island, FLOOR.platform - UNDER.street, 0.3), lift],
+    walls: [top(F.island, FLOOR.platform - UNDER.street, 0.3), lift, ...WIRE.poles.map(x => post(x, WIRE.z, 0.12, 0.3))],
   },
   station1: station(STATION.platforms[0], [top(F.p1Left, high), top(F.p1Right, high)]),
   station2: station(STATION.platforms[1], [top(F.p2Left, high), top(F.p2Right, high)]),

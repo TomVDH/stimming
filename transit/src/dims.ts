@@ -45,6 +45,8 @@ export const STATION = {
   // The arched roof: its first and last rib, and its height over the platform.
   roof: { x0: -24, x1: 40, rise: 15 },
 } as const;
+/** The arched roof across the station: its middle in z and its half width. */
+export const ROOF = { mid: (STRIP.station[0] + STRIP.station[1]) / 2, half: (STRIP.station[0] - STRIP.station[1]) / 2 - 0.3 };
 /** The viaduct's column lines: across it in z, then along it in x. */
 export const PIER_ROWS = [-23.2, -39.35, -55.75, -72.2];
 export const PIERS = [-53, -39.5, -27.5, -18, -8, 2, 12, 22, 32, 41];
@@ -65,6 +67,10 @@ export const SIDE = { A: -1, B: 1 } as const;
 /** The z of a point on a line, at x and at off metres to the viewer's side. */
 export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Math.tan(SUB.turn) + off / Math.cos(SUB.turn);
 export const GAUGE = 1.435;
+/** The tram wires: the contact wire's height, the carrier's rise over it at a support, the cross wires, and their poles. */
+export const WIRE = { y: 5.5, rise: 0.9, span: 6.9, z: -5.2, poles: [-92, -72, -52.5, -22.5, -1.5, 21.5, 34.5, 54, 74, 94] };
+/** The train wires. They hang from gantries over all tracks, and from the roof's ribs in the station. */
+export const TRAIN_WIRE = { y: 13.25, rise: 1.2, beam: 15.2, gantries: [-88, -66, -44, 44, 66, 88], ribs: [-24, 0, 24] };
 
 /** The concourse's columns: their lines along x and z. */
 export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32], z: [15, 9.5, -14, -34, -50, -66] };

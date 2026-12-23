@@ -199,7 +199,7 @@ Each step is one child bean, one commit and one look by Tom. The next step waits
 3. **Crowd.** Flat silhouettes on their routes, escalators included.
 4. **Subway train.**
 5. **Bus,** then the bendy bus.
-6. **Tram.**
+6. **Tram,** with overhead wires for the trams and the trains (Tom, 2026-12-23: "simple yet clean catenaries").
 7. **Train,** then the cars and vans.
 8. **Station square,** behind the station: a roundabout, and a large square for buses and trams (it takes the place of the monorail).
 9. **People,** for real.
