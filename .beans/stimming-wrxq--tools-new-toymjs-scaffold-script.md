@@ -1,10 +1,11 @@
 ---
 # stimming-wrxq
 title: 'Tools: new-toy.mjs scaffold script'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-11-17T05:22:22Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-10T23:17:31Z
 parent: stimming-51dy
 ---
 
