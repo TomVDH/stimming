@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:22:47Z
-updated_at: 2026-12-23T21:28:58Z
+updated_at: 2026-12-23T21:41:18Z
 parent: stimming-e74b
 ---
 
@@ -66,7 +66,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [x] Ghosting: shorter slow tails on P7, P19, P39; per-phosphor ghost share; Teal stays | S | toy-only | yes
 - [x] Idle duck: master down to 5% after 5 s without input (not in a song), fades back on input | S | toy-only | no
 - [x] Normalise volume: one target level across Knot, Pen and songs, on the existing leveller | S | toy-only | no
-- [ ] Shift and scroll in a song: every voice down except the hovered one | S | toy-only | no
+- [x] Option and scroll in a song (Tom, 2026-12-23: Option, not Shift): every voice down except the hovered one | S | toy-only | no
 - [ ] Size: bring scope/ under budget (re-encode song kits at a lower bitrate, or move them) | M | toy-only | no (Tom picks the route)
 - [ ] Switch the tube to shared/crtscreen.ts and show the crt Dev group; output must match today within 1/255 | M | toy-only (adopts stimming-x4ee) | yes
 - [ ] Bloom onto glow.js `bloomChain`; Glow group in Dev; values into FX_PRESETS after stimming-dagk | M | toy-only (adopts shared) | yes

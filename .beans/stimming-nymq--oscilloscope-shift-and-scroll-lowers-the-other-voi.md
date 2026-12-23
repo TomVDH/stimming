@@ -1,11 +1,11 @@
 ---
 # stimming-nymq
 title: 'Oscilloscope: Option and scroll lowers the other voices'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T06:45:06Z
-updated_at: 2026-12-23T21:38:22Z
+updated_at: 2026-12-23T21:41:18Z
 parent: stimming-hwu3
 blocked_by:
     - stimming-rqhy
@@ -28,7 +28,7 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 - [x] Option and scroll lowers every voice except the hovered one
 - [x] Scroll without Option works as before
 - [x] The help list has a row for it
-- [ ] Tom listens
+- [x] Tom listens (2026-12-23: "ok")
 
 ## Notes
 
@@ -36,3 +36,7 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 - The other voices scale by one factor, so their balance holds. Scrolling back up restores the mix.
 - A plain scroll on a voice makes the present levels the new mix.
 - The code is in `scope/src/tape/volume.ts`.
+
+## Summary of Changes
+
+In a song, Option and scroll on a voice lowers every other voice, and scrolling back restores the mix. The help list has a row for it.
