@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Three full-frame shots through a long lens, 17 s: the far planet, the sun, the great storm.
+// Gas giant dive: the briefing at Orbit. Five full-frame shots through a long lens, 30 s: the far planet, two telescope pictures, the sun, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
@@ -6,7 +6,7 @@ import { R, STORM, type Vec3 } from './world.js';
 /** What the light pass needs for one frame. */
 export interface BriefLook {
   haze: number; grey: number; pool: number; rim: [number, number];
-  // The flare's place in half frames, and the share of the sun that shows.
+  // The flare's place in half frames, and the share of the sun that shows. Below 0: no sun in the shot.
   sun: [number, number, number];
 }
 interface Eye {
@@ -29,21 +29,28 @@ interface Cut {
   from: Eye; to: Partial<Eye>;
   // Storm time, in map seconds a second.
   spin?: number;
+  // The telescope picture's filter: the first or the second.
+  scope?: 0 | 1;
 }
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
   // The planet, far off and small.
-  { on: 'planet', secs: 4.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0,
+  { on: 'planet', secs: 6, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0,
     from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.76 }, to: { zoom: 0.84 } },
+  // The planet through a telescope and a filter, nearer at each cut.
+  { on: 'planet', secs: 4.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
+    from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
+  { on: 'planet', secs: 5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
+    from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
   // The sun stands in the planet's place, and the rim takes it.
-  { on: 'sun', secs: 6.5, tan: 0.045, gain: 0.65, haze: 0.04, grey: 0.5, pool: 0,
-    from: { behind: 167.4, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 168.95 } },
+  { on: 'sun', secs: 8, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0,
+    from: { behind: 167.9, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.15 } },
   // The great storm turns.
-  { on: 'storm', secs: 6, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: 60,
-    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 205, zoom: 1.15 } },
+  { on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: 60,
+    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 206, zoom: 1.2 } },
 ];
 // The sun's radius in the sky, in radians.
-const SUN = 0.0075;
+export const SUN = 0.0055;
 // Star Chart's dip: the last shot darkens, then the live view comes up. In seconds.
 const DOWN = 0.4, UP = 1.1;
 
@@ -98,8 +105,8 @@ export function makeBrief(still: () => boolean) {
     const c = CUTS[i], hold = still(), k = hold ? 0.5 : at / c.secs;
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const look: BriefLook = { haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, 0] };
-    return { look, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * c.spin : 0, gain: c.gain };
+    const look: BriefLook = { haze: c.haze, grey: c.grey, pool: c.pool, rim: [eye.x, eye.y], sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
+    return { look, sun, eye: view(sun, eye, c.on, c.tan, asp), spin: c.spin && !hold ? at * c.spin : 0, gain: c.gain, scope: c.scope, cut: i };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */

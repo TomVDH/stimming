@@ -10,6 +10,7 @@ import { PAINT, car } from './cars.ts';
 import { BRICK, layBrick } from './brick.ts';
 import { backs } from './backs.ts';
 import { house } from './houses.ts';
+import { plumes, type Flue, type Plume } from './flues.ts';
 import { building, type Pane } from './building.ts';
 import { binBags, hydrant, lamp, noParking, tree } from './things.ts';
 
@@ -18,6 +19,8 @@ export interface Street {
   sites: Site[];
   /** The windows of the flat above the shop. */
   panes: Pane[];
+  /** The smoke over the neighbours' chimneys. */
+  smoke: Plume[];
   /** Takes the lamps' level from LEVEL. */
   dim(): void;
 }
@@ -36,12 +39,17 @@ export function createStreet(look: SnowLook): Street {
 
   // Row houses down each street, into the snow.
   const a = HOUSE.side + 0.05;
-  house(front, -18, -a, { brick: BRICK.tan, lit: [M.dark, M.warm, M.dark, M.dark, M.dim, M.dark], balcony: [1], tin: 'green' });
-  house(front, -27, -18.05, { brick: BRICK.red, h: 7.3, lit: [M.dark, M.dark, M.warm], stair: -1, tin: 'cream' });
-  house(front, -40, -27.05, { brick: BRICK.brown, lit: [M.dark, M.dim], tin: 'red' });
-  house(side, a, 18, { brick: BRICK.red, h: 6.8, lit: [M.dim, M.dark, M.dark, M.dark, M.dark, M.warm], stair: 1, tin: 'cream' });
-  house(side, 18.05, 27, { brick: BRICK.tan, h: 7.4, lit: [M.dark, M.warm], balcony: [1], tin: 'green' });
-  house(side, 27.05, 40, { brick: BRICK.brown, lit: [M.dark, M.dark, M.dim], tin: 'red' });
+  const flues: Flue[] = [];
+  for (const [x, y, z] of [
+    ...house(front, -18, -a, { brick: BRICK.tan, lit: [M.dark, M.warm, M.dark, M.dark, M.dim, M.dark], balcony: [1], stacks: [-15.8], tin: 'green' }),
+    ...house(front, -27, -18.05, { brick: BRICK.red, h: 7.3, lit: [M.dark, M.dark, M.warm], stair: -1, stacks: [-25.6], tin: 'cream' }),
+    ...house(front, -40, -27.05, { brick: BRICK.brown, lit: [M.dark, M.dim], stacks: [-36.4], tin: 'red' }),
+  ]) flues.push({ x, y, z });
+  for (const [x, y, z] of [
+    ...house(side, a, 18, { brick: BRICK.red, h: 6.8, lit: [M.dim, M.dark, M.dark, M.dark, M.dark, M.warm], stair: 1, stacks: [16.6], tin: 'cream' }),
+    ...house(side, 18.05, 27, { brick: BRICK.tan, h: 7.4, lit: [M.dark, M.warm], balcony: [1], stacks: [26], tin: 'green' }),
+    ...house(side, 27.05, 40, { brick: BRICK.brown, lit: [M.dark, M.dark, M.dim], stacks: [36.2], tin: 'red' }),
+  ]) flues.push({ x: z, y, z: -x });
   const { line, frontK, sideK } = POSTS;
   const lamps = POSTS.front.map((x, i) => lamp(front, x, line, { k: frontK[i] }));
   // The lamp nearest the shop on the side street casts the shadows.
@@ -73,10 +81,11 @@ export function createStreet(look: SnowLook): Street {
   });
   sites.push(...sills);
   // These come after the count of roof snow: no crystal lights so far off.
-  g.add(backs());
+  const far = backs();
+  g.add(far.group);
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
-    group: g, sites, panes,
+    group: g, sites, panes, smoke: plumes(flues, far.flues),
     dim() {
       lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
       M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);

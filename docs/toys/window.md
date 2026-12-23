@@ -40,7 +40,7 @@ Bar: v3, the Signal bar, over Bar v2 (`window/index.html`, `signal: true`). Writ
 | Slot | Holds |
 |---|---|
 | Choice | `Time`, stepper: Dawn, Morning, Noon, Afternoon, Golden hour, Dusk, Blue hour, Midnight |
-| Actions | `Dim` (D): five levels of glass, then clear; `Beacon` (W); `Cozy` (Q): the worst weather |
+| Actions | `Dim` (D): five levels of glass, then clear; `Beacon` (W); `Cozy` (Q): the worst weather for 40 s, then the earlier storm comes back. Cozy never saves the storm. |
 | Slider | `Storm`, 0 to 1 |
 | Settings, Outside | `Clouds` (Clear, Broken, Overcast); `Rain` (Off, Light, Heavy); `Towns` (Few, Some, Many); `Aurora` |
 | Settings, Cabin | `Seat` (Wing left, Wing right, Aft left, Aft right) |
@@ -52,12 +52,11 @@ Bar: v3, the Signal bar, over Bar v2 (`window/index.html`, `signal: true`). Writ
 | Input | Does |
 |---|---|
 | Click | Flash a storm. A click on the winglet calls a strike on the plane. |
-| Drag | Look around. A drag on the shade pulls it. A drag on fogged glass draws in the fog. |
+| Drag | Look around. A drag on the shade pulls it. |
 | Scroll, or pinch | Lean to the glass |
 | Arrows | Left and right bank the plane. Up dives. Down climbs. |
 | Shift and the arrows | Look around |
 | + and - | Lean to the glass |
-| Hold B, or hold the cue on touch | Breathe on the glass |
 
 ## Renderer and libraries
 

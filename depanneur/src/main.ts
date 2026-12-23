@@ -68,7 +68,7 @@ try {
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
-  const plume = chimney(view.scene, still);
+  const plume = chimney(view.scene, still, street.smoke);
   H.light = () => {
     plume?.relight();
     street.dim();

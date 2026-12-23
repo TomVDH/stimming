@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:10:45Z
-updated_at: 2026-12-23T05:57:34Z
+updated_at: 2026-12-23T06:59:36Z
 parent: stimming-xznd
 ---
 
@@ -28,9 +28,10 @@ Live on WebGPU at -20 km (A/B stills, 96 x 64 mean difference, noise 2.3):
 
 ## Briefing, current form (2026-12-22)
 
-Three full-frame long-lens shots, 17 s: the far planet, the sun with the shared Flare, the great storm. All three marks share one place in the frame. Star Chart's dip to black then brings up the live view. `CUTS` in gasgiant/src/brief.ts holds the framing and timing. The slide show with filters and marks is in f5bc111e0.
+Five full-frame long-lens shots, 30 s: the far planet, two telescope pictures of it through the shared Probe camera, the sun with the shared Flare, the great storm. Film mode applies to all five. All the marks share one place in the frame. Star Chart's dip to black then brings up the live view. `CUTS` in gasgiant/src/brief.ts holds the framing and timing. The slide show with filters and marks is in f5bc111e0.
 - [x] Swap the sun and the storm; add a far shot.
-- [ ] A couple of telescope pictures of the planet: filtered, a bit vague.
+- [x] A couple of telescope pictures of the planet: filtered, a bit vague.
+- [x] The sun shot: black space, a thin layered rim, a softer sun and flare.
 - [ ] The script, agreed with Tom: futuristic, sombre, diegetic, shaded into the picture, with different type and effects.
 - [ ] Tom judges it live.
 

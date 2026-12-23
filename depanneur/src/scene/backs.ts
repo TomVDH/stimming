@@ -5,6 +5,7 @@ import { ROAD_Y } from '../measures.ts';
 import { BLOCKS } from './blocks-data.ts';
 import { BRICK, layBrick } from './brick.ts';
 import { M } from './kit.ts';
+import type { Flue } from './flues.ts';
 
 type P = readonly [number, number];
 /** Metres to the roof for one, two and three floors. All stay under the shop's roof, so the city stands clear. */
@@ -47,7 +48,9 @@ export const inset = (ring: readonly P[], by: number): P[] => ring.map((p, i) =>
   return [p[0] - (a[0] + b[0]) * k, p[1] - (a[1] + b[1]) * k];
 });
 
-export function backs(): Group {
+/** flues: the mouth of every chimney. */
+export function backs(): { group: Group; flues: Flue[] } {
+  const flues: Flue[] = [];
   const rnd = dice(417), sets = new Map<Material, { at: number[]; n: number[] }>();
   const tri = (mat: Material, n: [number, number, number], ...pts: [number, number, number][]) => {
     const set = sets.get(mat) ?? { at: [], n: [] };
@@ -106,6 +109,7 @@ export function backs(): Group {
       const stack = slab(p, d, out, u, u + .75, -.85, -.3), y = h + .75 + .35 * rnd();
       block(wall, wall, stack, h, y);
       block(M.snow, M.snow, inset(stack, -.05), y, y + .1);
+      flues.push({ x: (stack[0][0] + stack[2][0]) / 2, y: y + .1, z: (stack[0][1] + stack[2][1]) / 2 });
     }
   }
   // Snow under all of it, past the toy's own ground: the yards and avenue du Parc.
@@ -119,5 +123,5 @@ export function backs(): Group {
     g.add(new Mesh(geo, mat));
   }
   layBrick(g);
-  return g;
+  return { group: g, flues };
 }
