@@ -48,6 +48,8 @@ export interface View {
   onFrame(fn: (dt: number) => void): void;
   /** Cuts to another view. */
   cut(to: Shot): void;
+  /** Takes over a view that the camera already stands on. Nothing starts again. */
+  take(to: Shot): void;
   /** Moves the camera on by dt seconds. The frame loop does this itself. */
   move(dt: number): void;
   /** Puts the rushing fog over the lit frame, under the top layer. */
@@ -260,6 +262,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     lamp(l) { lens = l; dirt(); },
     onFrame(fn) { fns.push(fn); },
     cut(to) { shot = to; rig.cut(); size(); },
+    take(to) { shot = to; pose.loose = to.loose; view.wake(); },
     move: dt => place(dt),
     mist(f) { fog = f; join(); },
     over(layer, fit) {

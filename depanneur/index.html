@@ -27,8 +27,8 @@
   100% { text-shadow: 0 0 0.3em transparent, 0 0 1em transparent; }
 }
 /* The opening rises out of black and goes back to it once, before the shop. */
-.dip { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0; transition: opacity 1.5s cubic-bezier(0.65, 0, 0.35, 1); }
-.dip.on { opacity: 1; transition-duration: 0.12s; }
+.dip { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0; transition: opacity 0s cubic-bezier(0.45, 0, 0.55, 1); }
+.dip.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .word { transition: none; } .word.on { animation: none; } }
 </style>
 </head>

@@ -74,12 +74,14 @@ try {
   H.film = () => view.film;
   H.look = film => view.filming(film);
   H.wake = () => view.wake();
+  let landing = false;
   H.view = id => {
     // A change of view ends the opening.
     opening?.skip();
     shot = shotOf(id);
     shovel.hide();
-    view.cut(shot);
+    // At the end of the opening the camera is already there.
+    if (!landing) view.cut(shot);
   };
   const pick = (id: string) => (bar.setting('view') as { set(v: string, fire: boolean): void } | null)?.set(id, true);
   H.next = () => pick(SHOTS[(SHOTS.indexOf(shot) + 1) % SHOTS.length].id);
@@ -148,7 +150,9 @@ try {
   // The opening ends on the first view, whatever view the last visit left.
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
   opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(18), neon: shop.neon }, still, () => {
+    landing = true;
     if (shot !== home) pick(home.id);
+    landing = false;
     view.wake();
   });
   // The opening keeps real time: slow frames do not stretch it.

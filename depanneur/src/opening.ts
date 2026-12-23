@@ -3,8 +3,8 @@
 import type { Shot, View } from './view.ts';
 
 const near = .3, far = 90;
-/** Seconds of black before the shop, seconds the pan takes, degrees it turns, the pan's share before the name, seconds the name stays. */
-export const OPENING = { black: .9, pan: 9, swing: 23, name: .62, stay: 5.4 };
+/** Seconds that the last cut takes to go dark, seconds of black before the shop, seconds that the shop takes to come up, seconds the pan takes, degrees it turns, the pan's share before the name, seconds the name stays. */
+export const OPENING = { dark: 1.4, black: .7, up: 2.6, pan: 9, swing: 23, name: .62, stay: 5.4 };
 
 /** hold: seconds. drift: metres that the camera travels sideways, up and back, at one speed; without it the frame is still.
  *  storm: the storm is in from this cut on. neon: the window's sign flickers. */
@@ -21,7 +21,7 @@ export const CUTS: Cut[] = [
   // Open, and a cat is lost.
   { hold: 4.4, pos: [-2.1, 1.5, 3.9], aim: [-2.75, 2.12, 0], fov: 24, width: 2, neon: true },
   // The cat, upstairs.
-  { hold: 4.6, pos: [2.4, 1.6, 8], aim: [-.9, 5.2, 0], fov: 20, width: 3 },
+  { hold: 5.4, pos: [2.4, 1.6, 8], aim: [-.9, 5.2, 0], fov: 20, width: 3 },
 ];
 
 /** An old tube: seconds into its cut, then its level from there on. No second holds more than two dips. */
@@ -46,9 +46,13 @@ const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
 
 /** still: no cuts and no pan, only the name over the home view. */
 export function createOpening(view: View, home: Shot, { word, dip, storm, neon }: Plates, still: boolean, done: () => void): Opening {
-  let on = !still, running = false, cut = -1, t = 0, live: Shot = home, named = 0;
+  let on = !still, running = false, cut = -1, t = 0, dark = Infinity, live: Shot = home, named = 0;
   const dx = home.aim[0] - home.pos[0], dz = home.aim[2] - home.pos[2];
-  const black = (show: boolean) => dip?.classList.toggle('on', show);
+  const black = (show: boolean, secs: number) => {
+    if (!dip || dip.classList.contains('on') === show) return;
+    dip.style.transitionDuration = `${secs}s`;
+    dip.classList.toggle('on', show);
+  };
   const name = () => {
     if (named) return;
     word?.classList.add('on');
@@ -70,28 +74,29 @@ export function createOpening(view: View, home: Shot, { word, dip, storm, neon }
     if (!from) turned(OPENING.swing, live.aim);
     view.cut(live);
   };
-  const finish = () => {
+  const finish = (skipped: boolean) => {
     on = running = false;
     neon?.(1);
-    black(false);
-    view.cut(home);
+    black(false, .6);
+    // The pan already stands on the home view: a cut there would show.
+    if (skipped) view.cut(home); else view.take(home);
     view.rig.hold(false);
     done();
   };
-  if (on) { view.rig.hold(true); black(true); go(0); }
+  if (on) { view.rig.hold(true); black(true, 0); go(0); }
   return {
     get on() { return on; },
     play() {
       if (!on) { if (still) name(); return; }
       running = true;
-      black(false);
+      black(false, 1.5);
     },
     skip() {
       if (!on) return;
       clearTimeout(named);
       named = -1;
       word?.classList.remove('on');
-      finish();
+      finish(true);
     },
     step(dt) {
       if (!running) return;
@@ -104,18 +109,19 @@ export function createOpening(view: View, home: Shot, { word, dip, storm, neon }
           live.pos[i] = from.pos[i] + far * k;
           live.aim[i] = from.aim[i] + far * k;
         });
-        if (k < 1) return;
-        go(cut + 1);
-        if (cut === CUTS.length) black(true);
+        const last = cut === CUTS.length - 1;
+        if (last && dark === Infinity && t >= from.hold - OPENING.dark) { dark = t; black(true, OPENING.dark); }
+        // The picture is dark before the camera leaves the last cut, also when frames are slow.
+        if (k >= 1 && (!last || t >= dark + OPENING.dark + .1)) go(cut + 1);
         return;
       }
       // The pan waits in black, then comes up as it starts to turn.
       if (t < OPENING.black) return;
-      black(false);
+      black(false, OPENING.up);
       const k = Math.min(1, (t - OPENING.black) / OPENING.pan);
       turned(OPENING.swing * (1 - ease(k)), live.aim);
       if (k > OPENING.name) name();
-      if (k >= 1) finish();
+      if (k >= 1) finish(false);
     },
   };
 }

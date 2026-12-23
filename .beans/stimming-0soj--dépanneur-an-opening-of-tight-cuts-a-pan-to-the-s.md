@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T06:13:48Z
+updated_at: 2026-12-23T06:25:19Z
 parent: stimming-sayr
 ---
 
@@ -60,3 +60,8 @@ Tom, 2026-12-22: 'can we get the ouvert sign to flicker a little in the opening 
 - [x] The street lamp in the storm, and a bare tree with one lit window: six cuts
 - [x] The OUVERT neon flickers in its cut, at most two dips a second
 - [ ] Tom judges the flicker and the two new cuts
+
+Tom, 2026-12-22: 'the final cut to the opening cut there not a graceful transition there'.
+
+- [x] The cat fades to black before the camera moves; the shop comes up slowly with the pan; the pan ends without a cut
+- [ ] Tom judges the transition

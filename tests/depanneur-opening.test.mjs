@@ -7,11 +7,11 @@ import { groundAt, inside } from '../depanneur/src/snow/grid.ts';
 
 const home = SHOTS[0];
 function set(still = false) {
-  const cuts = [], held = [];
-  const view = { cut(s) { cuts.push(s); }, rig: { hold(on) { held.push(on); } } };
+  const cuts = [], held = [], taken = [];
+  const view = { cut(s) { cuts.push(s); }, take(s) { taken.push(s); }, rig: { hold(on) { held.push(on); } } };
   let done = 0;
   const opening = createOpening(view, home, { word: null, dip: null }, still, () => { done++; });
-  return { opening, cuts, held, done: () => done };
+  return { opening, cuts, held, taken, done: () => done };
 }
 const CUTTING = CUTS.reduce((sum, c) => sum + c.hold, 0);
 const run = (o, sec) => { for (let t = 0; t < sec; t += 1 / 60) o.step(1 / 60); };
@@ -37,7 +37,10 @@ test('the pan ends on the home view and gives the camera back', () => {
   assert.ok(Math.hypot(pan.aim[0] - home.aim[0], pan.aim[2] - home.aim[2]) < .15);
   run(s.opening, .8);
   assert.equal(s.opening.on, false);
-  assert.equal(s.cuts.at(-1), home);
+  // The handover is no cut.
+  assert.equal(s.cuts.length, CUTS.length + 1);
+  assert.deepEqual(s.taken, [home]);
+  pan.aim.forEach((v, i) => assert.ok(Math.abs(v - home.aim[i]) < 1e-9));
   assert.deepEqual(s.held, [true, false]);
   assert.equal(s.done(), 1);
 });
@@ -88,4 +91,29 @@ test('the neon never flashes more than twice in a second, and ends lit', () => {
   for (let t = 0, was = 1; t < 5; t += .01) { const k = flicker(t); if (k < .5 && was >= .5) dips.push(t); was = k; }
   for (const d of dips) assert.ok(dips.filter(o => o >= d && o < d + 1).length <= 2);
   assert.equal(flicker(CUTS.find(c => c.neon).hold), 1);
+});
+
+test('the last cut is dark before the camera goes to the shop', () => {
+  const log = [], on = new Set();
+  const dip = { style: {}, classList: { contains: c => on.has(c), toggle(c, show) { if (show) on.add(c); else on.delete(c); log.push([show, dip.style.transitionDuration]); } } };
+  const view = { cut(s) { log.push(s.pos); }, take() {}, rig: { hold() {} } };
+  const opening = createOpening(view, home, { word: null, dip }, false, () => {});
+  opening.play();
+  run(opening, CUTTING + OPENING.black + 1);
+  const shop = log.findIndex(e => e.length === 3 && e.every((v, i) => v === home.pos[i]));
+  assert.deepEqual(log[shop - 1], [true, `${OPENING.dark}s`]);
+  assert.deepEqual(log[shop + 1], [false, `${OPENING.up}s`]);
+});
+
+test('slow frames never show the shop before the picture is dark', () => {
+  for (const dt of [1 / 60, .1, .4, 1, 1.5]) {
+    let now = 0, dark = null, moved = null;
+    const on = new Set();
+    const dip = { style: {}, classList: { contains: c => on.has(c), toggle(c, show) { if (show) { on.add(c); if (now) dark = now; } else on.delete(c); } } };
+    const view = { cut(s) { if (s.pos.every((v, i) => v === home.pos[i])) moved ??= now; }, take() {}, rig: { hold() {} } };
+    const opening = createOpening(view, home, { word: null, dip }, false, () => {});
+    opening.play();
+    while (moved === null && now < 60) { now += dt; opening.step(dt); }
+    assert.ok(moved - dark >= OPENING.dark, `${dt}: ${moved - dark}`);
+  }
 });
