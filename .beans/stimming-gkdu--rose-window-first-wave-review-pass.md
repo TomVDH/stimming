@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T22:18:17Z
+updated_at: 2026-12-23T22:29:49Z
 parent: stimming-e74b
 ---
 
@@ -21,7 +21,7 @@ Fidelity and lighting
 - [ ] Faux GI as a shared effect first: own bean stimming-w1lx, Tom's yes before shared/
 
 New content
-- [ ] Pews: two blocks of oak benches down the nave
+- [x] Pews: two blocks of oak benches down the nave
 - [ ] Sconces: iron candle sconces on the piers
 - [ ] Candles: tap a sconce or a candle stand to light it; warm point lights and flicker
 - [x] Three camera angles for the cathedral (gallery, nave floor, side aisle)

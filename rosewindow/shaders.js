@@ -81,7 +81,47 @@ float sdPews(vec3 p) {
   // The next row stands at least this far away; a longer step misses its thin back.
   return min(sdPew(q), max(0.66 - abs(q.z), 0.16));
 }
-float map(vec3 p) {
+// The sconces: iron, three candles each, on the nave side of every pier.
+// The pier in the end wall has none.
+const float SCY = 2.65;                 // the crossbar's height
+const float SCG = 0.22;                 // the gap between two candles
+// Sconce space. x: out from the shaft's face; y: up from the crossbar; z: along the nave.
+vec3 sconceAt(vec3 p) {
+  float row = clamp(floor(p.z / BAY + 0.5), 1.0, 6.0);
+  return vec3(PX - 0.85 - abs(p.x), p.y - SCY, p.z - BAY * row);
+}
+float candleTop(float i) { return i == 0.0 ? 0.33 : i < 0.0 ? 0.2 : 0.26; }
+float sdWax(vec3 s) {
+  float i = clamp(floor(s.z / SCG + 0.5), -1.0, 1.0);
+  float r = length(vec2(s.x - 0.32, s.z - i * SCG)), top = candleTop(i);
+  return max(r - 0.027, abs(s.y - 0.5 * top) - 0.5 * top);
+}
+float sdIron(vec3 s) {
+  // A strap and two bands hold the arm to the shaft.
+  float strap = max(sdBox2(s.xy - vec2(0.0, -0.12), vec2(0.022, 0.34)), abs(s.z) - 0.04);
+  float bands = max(length(s.xz + vec2(0.19, 0.0)) - 0.206, abs(abs(s.y + 0.12) - 0.24) - 0.022);
+  // The arm: a quarter turn from the strap up to the crossbar.
+  vec2 e = s.xy - vec2(0.02, 0.0);
+  float arm = max(length(vec2(length(e) - 0.3, s.z)) - 0.014, max(-e.x, e.y));
+  float bar = max(length(s.xy - vec2(0.32, 0.0)) - 0.013, abs(s.z) - SCG);
+  // A drip pan and a wick for each candle.
+  float i = clamp(floor(s.z / SCG + 0.5), -1.0, 1.0);
+  float r = length(vec2(s.x - 0.32, s.z - i * SCG)), top = candleTop(i);
+  float pan = max(r - 0.066 - 0.4 * (s.y - 0.02), abs(s.y - 0.025) - 0.013);
+  float wick = max(r - 0.005, abs(s.y - top) - 0.028);
+  return min(min(min(strap, bands), min(arm, bar)), min(pan, wick));
+}
+float sdSconces(vec3 p) {
+  vec3 s = sconceAt(p);
+  vec3 b = abs(s - vec3(0.0, -0.05, 0.0)) - vec3(0.45, 0.48, 0.34);
+  float far = max(b.x, max(b.y, b.z));
+  if (far > 0.25) return far;
+  // The next candle stands at least this far away.
+  float gap = max(0.14 - abs(s.z - SCG * clamp(floor(s.z / SCG + 0.5), -1.0, 1.0)), 0.035);
+  return min(min(sdIron(s), sdWax(s)), gap);
+}
+// The stone and the pews.
+float mapNave(vec3 p) {
   vec3 q = vec3(abs(p.x), p.y, p.z);
   float d = min(p.y, sdWall(p));
   d = min(d, 44.0 - p.z);
@@ -92,6 +132,7 @@ float map(vec3 p) {
   vec3 l = vec3(q.x - PX, p.y, p.z - BAY * clamp(floor(p.z / BAY + 0.5), 0.0, 6.0));
   return min(d, min(sdPier(l), sdPews(p)));
 }
+float map(vec3 p) { return min(mapNave(p), sdSconces(p)); }
 `;
 
 const HASH = /* glsl */`
@@ -268,11 +309,12 @@ vec3 normalAt(vec3 p) {
   const float e = 0.0015;
   return normalize(k.xyy * map(p + k.xyy * e) + k.yyx * map(p + k.yyx * e) + k.yxy * map(p + k.yxy * e) + k.xxx * map(p + k.xxx * e));
 }
+// The sconces stay out: their bounds would darken a box on the pier.
 float occlusion(vec3 p, vec3 n) {
   float o = 0.0, w = 1.0;
   for (int i = 1; i <= 5; i++) {
     float h = 0.12 * float(i * i);
-    o += w * clamp(h - map(p + n * h), 0.0, h) / h;
+    o += w * clamp(h - mapNave(p + n * h), 0.0, h) / h;
     w *= 0.62;
   }
   return clamp(1.0 - o * 0.5, 0.0, 1.0);
@@ -312,7 +354,13 @@ void main() {
   float joint = 1.0;
   vec3 b;
   vec3 alb;
-  if (sdPews(p) < 0.004 + 0.0004 * t) {
+  vec3 sc = sconceAt(p);
+  if (sdWax(sc) < 0.002 + 0.0004 * t) {
+    alb = vec3(0.72, 0.64, 0.47);
+  } else if (sdIron(sc) < 0.002 + 0.0004 * t) {
+    // Wrought iron: near black, with a worn grey bloom.
+    alb = mix(vec3(0.05, 0.05, 0.053), vec3(0.12, 0.115, 0.11), nz(p * 1.7));
+  } else if (sdPews(p) < 0.004 + 0.0004 * t) {
     // Oak: a tone a board, and the grain along the bench; hands polish the rails pale.
     float row = floor((p.z - PEWZ.x) / PEWZ.y + 0.5);
     float board = hash1(vec2(row + 31.0 * step(0.0, p.x), floor(p.y / 0.17)));

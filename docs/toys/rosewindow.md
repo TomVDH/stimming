@@ -44,6 +44,9 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
   - They are part of the distance field in `shaders.js` (`sdPews`), so they take the scene's light and cast its shadows.
   - The first row stands 13 m from the rose wall. The floor before it stays open, so the noon patch shows whole from the gallery.
   - The side aisle looks from beside the first row to the rose, so no bench is in that view.
+- Sconces (Tom's ask, bean `stimming-s2lh`): iron, with three unlit candles, on the nave side of every pier except the pair in the end wall.
+  - They are part of the distance field in `shaders.js` (`sdSconces`). The crossbar is 2.65 m up.
+  - The ambient shadow reads `mapNave`, without the sconces: their bounds would darken a box on the pier.
 - The camera holds still in each view. The stone is ray-marched once per view and size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
 - The glass bakes once into a 1024 map with mips: a quatrefoil centre, 12 inner lancets, 24 outer lancets, roundels, iron bars, a Voronoi net of leads with painted matting and figure strokes.
 - The light map (512, mips) runs when the sun moves. Each texel is a point on the glass: the glass colour, times the outer reveal's clip and the 25 cm tracery's slanted shadow, and the depth along the sun's ray to the first stone.
