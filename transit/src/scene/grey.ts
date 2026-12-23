@@ -86,11 +86,17 @@ export const OPEN = { front: { value: 1 }, back: { value: 0 }, left: { value: 0 
 /** How far the lines show past the block: to the left, right, back and front. */
 export const uReach = { value: new Vector4(80, 60, 60, 30) };
 // The background skips the tone map, so its colour goes in as the screen shows it.
-const uDark = { value: new Color().copyLinearToSRGB(DARK) };
+export const uDark = { value: new Color().copyLinearToSRGB(DARK) };
 // An open wall leaves a stub of this height.
 const STUB = 0.25;
 const n = (v: number) => v.toFixed(4);
 
+/** GLSL: gone runs to 1 where a part at vP fades to the dark past the block. It needs uReach. */
+export const FADE = `  vec2 way = vP.x < 0.0 ? vec2(uReach.x, ${n(-BLOCK.x0)}) : vec2(uReach.y, ${n(BLOCK.x1)});
+  float gone = smoothstep(mix(way.y, way.x, 0.12), way.x, abs(vP.x));
+  gone = max(gone, smoothstep(${n(-BLOCK.back + 1)}, uReach.z, -vP.z));
+  gone = max(gone, smoothstep(mix(${n(BLOCK.front + 0.02)}, uReach.w, 0.12), uReach.w, vP.z));
+`;
 // A wall sinks to its stub, storey by storey: subway, concourse, street hall, viaduct edge.
 const SINK = `
   vec2 storey = vP.y < ${n(UNDER.concourse + 0.1)} ? vec2(${n(FLOOR.subB - SUB.rise)}, ${n(UNDER.concourse)})
@@ -119,11 +125,7 @@ function paint(k: Kind) {
 vP = (modelMatrix * wP).xyz;`);
     s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-  vec2 way = vP.x < 0.0 ? vec2(uReach.x, ${n(-BLOCK.x0)}) : vec2(uReach.y, ${n(BLOCK.x1)});
-  float gone = smoothstep(mix(way.y, way.x, 0.12), way.x, abs(vP.x));
-  gone = max(gone, smoothstep(${n(-BLOCK.back + 1)}, uReach.z, -vP.z));
-  gone = max(gone, smoothstep(mix(${n(BLOCK.front + 0.02)}, uReach.w, 0.12), uReach.w, vP.z));
-  if (gone > 0.995) discard;${wall ? SINK : ''}${tube ? HALVE : ''}`)
+${FADE}  if (gone > 0.995) discard;${wall ? SINK : ''}${tube ? HALVE : ''}`)
       // A cut shows the inside of the far faces: one flat tone reads as solid.
       .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);');

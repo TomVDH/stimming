@@ -16,6 +16,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/build.ts` | The block, level by level |
 | `traffic.ts` | Road traffic: lanes, lights and followers (pure, tested) |
 | `rail.ts` | The timetable of trams, trains, monorail and subway (pure, tested) |
+| `routes.ts` | Floors, walls and the quickest way (pure, tested) |
+| `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
+| `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
 | `scene/traffic.ts` | The grey road vehicles: size, place, moving copies |
 | `scene/rail.ts` | The grey trams, trains, monorail and subway: size, place, moving copies |
 | `scene/signals.ts` | Traffic lights on masts over the lanes, and stop lines |
@@ -25,4 +28,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts` and `crowd.ts`.

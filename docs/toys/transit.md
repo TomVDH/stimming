@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station on a viaduct, a monorail over a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
-Plan: [transit.md](../plans/transit.md). Step 2 of 15: the whole block in grey, at true size. The road traffic, trams, trains, monorail and subway run. A tap does nothing yet. No people yet.
+Plan: [transit.md](../plans/transit.md). Step 3 of 15: the whole block in grey, at true size. The road traffic, trams, trains, monorail and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
 
 ## Rules
 
@@ -39,6 +39,7 @@ Tom, 2026-12-23: "more sensible spacing for all of the platforms", "subway a lit
 Tom, 2026-12-23, on extra floors: "None, move traffic".
 Tom, 2026-12-23: "Lets get a big car intersection somehwere -- maybe three lanes etc -- this kind of looks a bit like richmng brighouse".
 Tom, 2026-12-23: "Move the trains".
+Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys".
 
 ## Controls
 
@@ -52,7 +53,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, left and right arrows, Home |
 | Settings | Quality and Reset (the front again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. Camera: bearing, pitch, distance, look-at point, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Camera: bearing, pitch, distance, look-at point, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -83,6 +84,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage`, `onReducedChange`, `pageReady`, `reduced`, `stage`, `whenVisible` |
 | `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
+| `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
 | `shared/slowtv.js` | `slowTV`: the run-out and the sleep; no calm phase |
 <!-- /gen:shared -->
 
@@ -97,20 +99,23 @@ Local copies of shared code: none.
 | `src/main.ts` | 38 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 50 | Frame loop and draw |
+| `src/loop.ts` | 54 | Frame loop and draw |
 | `src/view.ts` | 60 | Camera, its turn, and canvas size |
 | `src/input.ts` | 57 | Drag and keys |
 | `src/dims.ts` | 112 | Every size (pure) |
 | `src/traffic.ts` | 201 | Road traffic: lanes, lights and followers (pure) |
 | `src/rail.ts` | 76 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/routes.ts` | 186 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/crowd.ts` | 178 | The people: come in, wait, board, get off (pure) |
+| `src/scene/people.ts` | 93 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 171 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 173 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/build.ts` | 204 | The block, level by level |
 | `src/scene/traffic.ts` | 58 | The grey road vehicles: size, place, moving copies |
 | `src/scene/rail.ts` | 43 | The grey trams, trains, monorail and subway: size, place, moving copies |
 | `src/scene/signals.ts` | 62 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 45 | Bar spec |
+| `src/ui/bar.ts` | 50 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -141,9 +146,9 @@ None.
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
-| Reduced motion | All vehicles stand still. A drag turns with no ease and no throw; a wall opens at once |
+| Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 37 draw calls, 0.4 ms of script a frame and 120 fps at 1440 x 900, in-app pane on Tom's Mac, 2026-12-23. GPU time: not measured |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. The people add about 1.5 ms to a frame of 6 ms (drawn and read back, busy Mac) |
 
 ## State and storage
 

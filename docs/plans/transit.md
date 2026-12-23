@@ -117,7 +117,8 @@ flowchart TB
 - A tram crosses the avenue with the main road's green. It waits before the avenue until the lights are green and the crossroads is empty; the other parts wait until it is across.
 - Each platform track has its own vehicle: trams stand 16 s, trains 32 s, the monorail and the subway 20 s, then they stay away for about as long. The monorail has one beam, so it goes and comes back.
 - Cars queue at the lights, keep their gap and pull away one after the other.
-- About 400 people on Standard, 250 on Low, 600 on High.
+- First version: 640 flat silhouettes from `shared/figures.ts` (Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys"). About a quarter wait at a stop when the hub opens.
+- Nobody crosses a road yet: no part of the lights leaves an arm free of turning cars. People go under the road, through the concourse. The two pavements left of the avenue have only passers-by.
 - The timetable and the routes are pure modules with tests: nobody stands in a track, and every route ends.
 
 ## Vehicles, real sizes
@@ -152,7 +153,7 @@ Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s
 | `shared/surfaces-gl.ts` | Concrete, painted metal, steel, pavers |
 | `shared/daytime.js`, `fogvolume.js`, `volnoise.ts`, `smoke.js` | Hour, haze |
 | `shared/detail.js`, `slowtv.js`, `devrows.js` | Pixel ratio and slow-frame steps, sleep, Dev rows |
-| `shared/figures.ts` | Not for the crowd. It draws flat ink figures; these people need volume and light. Its walk is the model |
+| `shared/figures.ts` | The placeholder crowd (step 3). It draws flat ink figures; the real people need volume and light |
 
 Two parts do not exist yet, and other toys could use them. Each needs its own bean and Tom's yes when its step comes:
 
@@ -182,7 +183,7 @@ Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom
 | `src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `view.ts`, `input.ts` | Boot, renderer, loop, camera, hand |
 | `src/dims.ts` | Every size in this plan, once (pure) |
 | `src/rail.ts` | The timetable and each vehicle's run (pure, tested) |
-| `src/routes.ts`, `crowd.ts` | The paths and the people on them (pure, tested) |
+| `src/routes.ts`, `src/crowd.ts` | The floors and ways, and the people on them (pure, tested) |
 | `src/scene/` | One module for each level, each vehicle, the light, the haze |
 | `src/ui/bar.ts` | The bar, Settings and Dev rows, the camera's point of view first |
 
@@ -194,7 +195,7 @@ Each step is one child bean, one commit and one look by Tom. The next step waits
 
 1. **Grey section.** Page, bar, camera, drag, all levels in grey at true size, the walls that open, and grey vehicles that stand still.
 2. **Lines and traffic.** First the road traffic: cars, vans and buses drive, queue at the lights and stop. Then the grey trams, trains, monorail and subway run; tap and timetable work.
-3. **Crowd.** Grey walkers on their routes, escalators included.
+3. **Crowd.** Flat silhouettes on their routes, escalators included.
 4. **Subway train.**
 5. **Bus,** then the bendy bus.
 6. **Tram.**
