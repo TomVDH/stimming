@@ -30,8 +30,10 @@ A window seat on an airliner at cruise height, over a baked map of the Lower Mai
 - `window/van-streets.png` holds the small streets by district (160 KB), from OpenStreetMap. `tools/vancouver/streets.py` bakes it from 17,600 km of streets; the download is 39 MB.
 - A district is a cell of about 425 m. It holds the grid that fits its real streets best: the heading, the spacing of both street families, the place of the nearest street of each, and how well the grid fits.
 - `streetsVan()` in `window/src/shader.ts` draws that grid. Where streets wind and no grid fits, irregular blocks of the same size stand in. So a small street is close to its real place, not exact. Never blend or mipmap this texture.
-- Lamp light by district is the next step (stimming-5jv8).
-- `tests/window-roads.test.mjs` checks the file sizes, three bridges, the cars' path and the street heading of three districts.
+- `window/van-lights.png` holds the lamp light by district (40 KB), from OpenStreetMap's land use, tall buildings and street density. `tools/vancouver/lights.py` bakes it. The first tile is the light, up to 2.5 times a plain town street; the second is the yard share.
+- Towers and shops burn bright and white; loose suburbs burn soft and orange. Docks and works have few, strong mast lights and no streets. `lights.py` holds the light each land use adds (`USES`).
+- `loadVan()` puts both tiles in spare channels of the coast and land textures, so the shader makes no extra texture read.
+- `tests/window-roads.test.mjs` checks the file sizes, three bridges, the cars' path, the street heading of three districts, and the light downtown, in houses and at the docks.
 - `outsideFS({ van: true })` builds the map code into the outside pass. The usual pass compiles none of it.
 - Rain on the pane is the shared Simulated wet pane, `shared/wetglass-sim.ts`. `window/src/wetpane.ts` feeds it the outside view in glass space. The cabin pass adds only the change that the drops make, so dry glass stays sharp. The air blows the drops aft. Without rain the pane does no work. Its rows are in `?dev`, group Simulated pane.
 - The wing's shape is code: `window/src/wingplan.ts` holds the outline, the section, the bend and the winglet; `window/src/wing3.ts` builds the meshes. Seven slats, four flap surfaces, seven spoilers and four fairings are separate parts with real gaps. `tests/window-wing.test.mjs` checks the shape.

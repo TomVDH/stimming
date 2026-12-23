@@ -87,9 +87,8 @@ function district(lat, lon) {
 // Headings repeat every quarter turn.
 const turn = (a, b) => Math.abs(((a - b + 45) % 90 + 90) % 90 - 45);
 
-test('the street map holds six tiles, and both maps stay small', () => {
+test('the street map holds six tiles', () => {
   assert.deepEqual([S.w, S.h], [SW, SH * 6]);
-  assert.ok(statSync(url).size + statSync(streetsUrl).size < 1.5e6);
 });
 
 for (const [name, lat, lon, deg] of [
@@ -103,3 +102,26 @@ for (const [name, lat, lon, deg] of [
 });
 
 test('the sea has no streets', () => assert.deepEqual(district(49.30, -123.60).gap, [0, 0]));
+
+// The lamp light: 255 is GLOW plain town streets; the second tile is the yard share.
+const lightsUrl = new URL('../window/van-lights.png', import.meta.url);
+const L = grey(readFileSync(lightsUrl)), LW = 1024, LH = 550, GLOW = 2.5;
+function light(lat, lon) {
+  const [x, y] = at(lat, lon), i = Math.floor((1 - y / KM[1]) * LH) * LW + Math.floor(x / KM[0] * LW);
+  return { glow: L.out[i] / 255 * GLOW, yard: L.out[i + LW * LH] / 255 };
+}
+
+test('the light map holds two tiles, and the road, street and light maps stay small', () => {
+  assert.deepEqual([L.w, L.h], [LW, LH * 2]);
+  assert.ok([url, streetsUrl, lightsUrl].reduce((n, u) => n + statSync(u).size, 0) < 1.5e6);
+});
+
+test('downtown burns brighter than East Vancouver, and a loose suburb is softer', () => {
+  const down = light(49.2850, -123.1190).glow, east = light(49.2450, -123.0800).glow, soft = light(49.0350, -122.8300).glow;
+  assert.ok(down > 1.6 * east && east > 1.15 * soft, `${down} ${east} ${soft}`);
+});
+
+test('the container docks are yards, and houses are not', () => {
+  assert.ok(light(49.2880, -123.0750).yard > 0.6 || light(49.0190, -123.1500).yard > 0.6);
+  assert.ok(light(49.2450, -123.0800).yard < 0.1);
+});

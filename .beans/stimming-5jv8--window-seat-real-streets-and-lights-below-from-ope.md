@@ -20,7 +20,7 @@ Tom, 2026-12-23: "can we soehow OSM the lower mainland for the street and lighti
 
 1. [x] Bake the main roads from OpenStreetMap (motorways to tertiary roads) into a picture of the distance to the nearest road, with its class. The shader reads it in place of the 805 m grid. Highway 1, the bridges and Kingsway then show as real lines of light.
 2. [x] Bake a coarse map of the local streets: how dense they are, and which way they run. The street grid in the shader then turns and stretches with each district.
-3. [ ] Lamp light from the road class, the local street density and the land use: downtown, port and industry bright, suburbs soft.
+3. [x] Lamp light from the road class, the local street density and the land use: downtown, port and industry bright, suburbs soft.
 
 One visual change at a time, with Tom's look after each.
 
@@ -50,4 +50,13 @@ One visual change at a time, with Tom's look after each.
 - Each district of about 425 m holds the grid that fits its real streets: heading, two spacings, places, and how well it fits. Winding districts get irregular blocks of the same size. Details: `docs/toys/window.md`.
 - Checked in the pane at Night, Dusk and Golden hour, aft left; at Night also aft right and with `?van=0`.
 - Not measured: the frame rate. The pane was hidden.
-- [ ] Tom looks at the small streets
+- [x] Tom looks at the small streets (2026-12-23: "Yes, start step 3")
+
+## Step 3, 2026-12-23
+
+- Size: 6,221 land-use areas and 1,498 buildings of seven floors or more. The baked file `window/van-lights.png` is 40 KB; the three files together are 848 KB.
+- The light comes from the street density, the land use and the tall buildings. Downtown, Metrotown and Broadway burn bright and white, suburbs soft and orange, docks by masts. Details: `docs/toys/window.md`.
+- The big roads burn brighter since step 1; their lamps now follow the district a little.
+- Checked in the pane at Night, Dusk and Golden hour, aft left; at Night also aft right and with `?van=0`.
+- Not measured: the frame rate. The pane was hidden.
+- [ ] Tom looks at the light

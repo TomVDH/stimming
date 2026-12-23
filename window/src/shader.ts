@@ -76,14 +76,14 @@ uniform float uLand;
 uniform vec4 uOde; uniform sampler2D uOdeMap;
 #ifdef VAN
 // The Vancouver world: map x at world x 0, map y at world z 0, flight sign.
-// uVanA: sea and fresh water shares. uVanB: height, built-up land, forest.
+// uVanA: sea and fresh water shares, the yard share. uVanB: height, built-up land, forest, lamp light.
 uniform vec3 uVan; uniform sampler2D uVanA, uVanB;
 // The main roads: van.ts names the four channels. Read it texel by texel only.
 uniform sampler2D uVanR;
 // The small streets by district, two texels to a cell; van.ts names the channels.
 uniform sampler2D uVanS;
 const vec2 VAN_SC = vec2(${VAN.streetCells[0].toFixed(1)}, ${VAN.streetCells[1].toFixed(1)});
-const float VAN_GAP = ${VAN.streetStep.toFixed(4)};
+const float VAN_GLOW = ${VAN.glow.toFixed(2)}, VAN_GAP = ${VAN.streetStep.toFixed(4)};
 // The map's size in km and in coast pixels; the land file has half the pixels.
 const vec2 VAN_KM = vec2(${VAN.km[0].toFixed(2)}, ${VAN.km[1].toFixed(2)}), VAN_PX = vec2(${VAN.size[0].toFixed(1)}, ${VAN.size[1].toFixed(1)});
 // The flight loop in km, the top height in km, one coast texel in km.
@@ -639,8 +639,8 @@ vec3 landRelief(vec2 w, float fw) {
 #ifdef VAN
 /* ---------- the Vancouver world: the land from the map ---------- */
 // Set by landBase: how far the pixel lies inside the map.
-// Set by landVan: the built-up share at the pixel.
-float gVanK = 0.0, gBuilt = 0.0;
+// Set by landVan: the built-up share at the pixel, its lamp light and its yard share.
+float gVanK = 0.0, gBuilt = 0.0, gGlow = 1.0, gYard = 0.0;
 // Fine ridges the map cannot hold: three octaves, height and gradient per km.
 vec3 vanDetail(vec2 w, float fw) {
   mat2 M = mat2(0.8, 0.6, -0.6, 0.8) / 0.9;
@@ -731,7 +731,7 @@ vec3 landVan(vec2 w, vec2 p, float fw) {
   gEG = G;
   // Sheltered water: no surf line. On land, the mountain share follows the height.
   gBelt = mix(smoothstep(0.15, 0.5, E), 1.0, gWater);
-  gBuilt = B.g;
+  gBuilt = B.g; gGlow = B.a * VAN_GLOW; gYard = A.b;
   // Lone lamps keep to the open lowland.
   gHab = (1.0 - gWater) * farm * (1.0 - 0.8 * forest);
   return g;
@@ -1306,6 +1306,10 @@ vec3 ground(vec2 w, float fw) {
   // Old centres have new LED lamps; the sprawl keeps sodium.
   float dn = vnoise(wq / 5.0 + 40.0);
   float led = 0.05 + 0.35 * dn + 0.45 * min(t.core * 2.0, 1.0);
+#ifdef VAN
+  // Bright centres and yards have new white lamps; suburbs keep sodium.
+  if (van) led = 0.08 + 0.22 * dn + 0.5 * max(smoothstep(1.0, 1.9, gGlow), 0.7 * gYard);
+#endif
   vec3 avg = lampAvg(led);
   // The light dome: haze over each town, wider and brighter for big towns.
   // It shows through a long, slant path of air, not straight down.
@@ -1346,6 +1350,14 @@ vec3 ground(vec2 w, float fw) {
     }
     // Lamps string along the streets; cores burn brighter than the sprawl.
     float P = lit * (0.4 + 0.6 * web), gain = (0.15 + 1.6 * web) * (0.3 + 0.8 * min(t.dens, 1.2)) * 0.054;
+#ifdef VAN
+    // The land use sets the light: towers, shops and docks bright, suburbs soft.
+    // A yard has few masts, each very bright, and no streets.
+    if (van) {
+      P = mix(P, lit * 0.3, gYard);
+      gain = mix(gain, 0.15, gYard) * gGlow;
+    }
+#endif
     // Streets and avenues carry more lamps than the blocks between them.
     float st = exp(-t.road / max(0.08, fw)) * t.fade;
     P = min(P * (0.75 + 0.7 * st), 1.0);
@@ -1355,7 +1367,11 @@ vec3 ground(vec2 w, float fw) {
     if (lf > 0.0) L += lampLight(wq, 0.07 * exp2(l0), P, fw, 9.3 + l0 * 7.0, led) * lf;
     g += L * gain;
     // Roofs and the low haze catch some of the street light.
-    g += mix(avg, vec3(1.0, 0.55, 0.22), 0.4) * lit * min(t.dens, 1.3) * 0.004;
+    float hazeK = 1.0;
+#ifdef VAN
+    if (van) hazeK = gGlow * (1.0 - 0.6 * gYard);
+#endif
+    g += mix(avg, vec3(1.0, 0.55, 0.22), 0.4) * lit * min(t.dens, 1.3) * 0.004 * hazeK;
   }
 #ifdef VAN
   // By day the main roads show as thin dark lines across the town.
@@ -1371,7 +1387,7 @@ vec3 ground(vec2 w, float fw) {
       // Bridges carry lamps too. Big roads burn brighter and keep their traffic in town.
       town = max(town, gWater);
       open = 1.0 - town * (1.0 - 0.5 * gRoadC);
-      lamps *= 0.5 + 2.1 * gRoadC * gRoadC;
+      lamps *= (0.5 + 2.1 * gRoadC * gRoadC) * mix(0.7 + 0.3 * gGlow, 1.0, gWater);
       // The road's length starts again every eight slots, and so do its cars.
       wrap = 8.0;
     }
