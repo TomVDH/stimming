@@ -3,6 +3,7 @@
 import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import type { BriefPhoto } from './brief.js';
+import { makeLetters, type makeWords } from './words.js';
 
 // One frame height holds TALL dots. Star widths count in dots, and CELLS cells hold one star at most.
 const TALL = 372, CELLS = 18, FILL = 0.45;
@@ -11,9 +12,10 @@ const HOME = [0.054, 0.038];
 // Per photograph: a star's width and light.
 const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
 
-export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
+export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer, words: ReturnType<typeof makeWords>) {
   const { uniform, float, vec2, vec3, vec4, Fn, uv, mix, exp, abs, dot, floor, length, step } = T;
   const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), at: uniform(new G.Vector2()) };
+  const letters = makeLetters(T, G, words, vec2(uv().x, uv().y.oneMinus()));
   // A star's core and its faint skirt.
   const spot = (d: any, r: any) => {
     const k = dot(d, d).div(r.mul(r)).toVar();
@@ -30,6 +32,9 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     }
     light.mulAssign(U.light);
     light.addAssign(spot(own, U.wide.mul(U.glow.mul(0.3).add(1)).mul(3.4 / TALL)).mul(U.light).mul(U.glow.add(1)).mul(3));
+    // The letters expose the plate as starlight does.
+    const { fresh, sharp, halo, year } = letters.cover();
+    light.addAssign(sharp.mul(1.6).add(halo.mul(fresh).mul(0.4)).add(year.r.mul(1.4)).mul(step(U.kind, 1.5)));
     const fog = vn(vec3(q.mul(4).add(9), 2.5)), fine = vn(vec3(q.mul(14).add(9), 7.5));
     // The negative: starlight blackens a pale plate.
     const base = fog.mul(0.07).add(fine.mul(0.03)).add(0.5).sub(length(q.mul(vec2(1 / 1.6, 0.8))).mul(1.5).pow(3).mul(0.13));
@@ -48,10 +53,20 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   material.depthTest = material.depthWrite = false;
   material.fragmentNode = picture();
   const quad = new G.QuadMesh(material);
+  // The digital picture's pixels are too large for letters, so they lie over it.
+  const ink = new G.NodeMaterial();
+  ink.depthTest = ink.depthWrite = false;
+  ink.transparent = true;
+  ink.fragmentNode = Fn(() => {
+    const { fresh, sharp, halo, year } = letters.cover();
+    return vec4(0.86, 0.93, 0.95, sharp.mul(0.9).add(halo.mul(fresh).mul(0.2)).add(year.r.mul(0.8)).min(1));
+  })();
+  const over = new G.QuadMesh(ink);
   return {
     /** Draws a photograph in display colour. The shared probe camera adds the grain and the pixels. */
-    draw(out: RenderTarget, { kind, shift, glow }: BriefPhoto) {
+    draw(out: RenderTarget, { kind, shift, glow, words: said, year }: BriefPhoto, bright: number) {
       U.asp.value = out.width / out.height;
+      letters.set(said, year, bright, U.asp.value);
       U.kind.value = kind;
       U.wide.value = WIDTH[kind];
       U.light.value = LIGHT[kind];
@@ -59,6 +74,13 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
       U.at.value.set(HOME[0] + shift / TALL, HOME[1]);
       renderer.setRenderTarget(out);
       quad.render(renderer);
+    },
+    /** Draws the letters over a finished picture. */
+    caption(out: RenderTarget | null) {
+      renderer.setRenderTarget(out);
+      renderer.autoClear = false;
+      over.render(renderer);
+      renderer.autoClear = true;
     },
   };
 }

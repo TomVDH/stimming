@@ -5,7 +5,8 @@ import { makeToyFilm } from '../../shared/film-tsl.js';
 import { makeTitle } from './brief-tsl.js';
 import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
-import type { BriefPhoto } from './brief.js';
+import { YEARS, type BriefPhoto } from './brief.js';
+import { makeWords } from './words.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -204,26 +205,38 @@ export async function openThree(canvas: HTMLCanvasElement) {
   }
   // The briefing's light pass builds at its first use.
   let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined, photos: ReturnType<typeof makePhoto> | undefined;
+  let lines: ReturnType<typeof makeWords> | undefined;
+  const words = () => lines ??= makeWords(GPU, YEARS);
+  const develop = (photo: BriefPhoto, ink: number) => (photos ??= makePhoto(T, GPU, renderer, words())).draw(scope!.plate, photo, ink);
+  // True: the letters lie over the picture on show.
+  let captioned = false;
+  const show = (paint: (out: RenderTarget | null) => void) => (out: RenderTarget | null) => {
+    paint(out);
+    if (captioned) photos!.caption(out);
+  };
   // The telescope's camera takes a photograph in place of the live picture.
-  function print(photo: BriefPhoto, still: boolean, motion?: FilmCamera) {
+  function print(photo: BriefPhoto, ink: number, still: boolean, motion?: FilmCamera) {
     const tube = scope!;
-    (photos ??= makePhoto(T, GPU, renderer)).draw(tube.plate, photo);
-    put(motion, out => tube.shoot(still, out));
+    develop(photo, ink);
+    captioned = photo.kind === 2;
+    put(motion, show(out => tube.shoot(still, out)));
   }
   return {
     device: backend.device, target, draw, pane, wet, shaders, film, print,
-    title: () => title ??= makeTitle(T, GPU, renderer),
+    title: () => title ??= makeTitle(T, GPU, renderer, words()),
+    /** Builds the photographs' pass before their first cut. */
+    develop,
     // True: the telescope holds its last frame.
     held(shot: Scope, w: number, h: number, motion?: FilmCamera) {
       const tube = scope ??= makeScope(T, GPU, renderer);
       if (tube.due(shot, w, h)) return false;
-      put(motion, out => tube.hold(out));
+      put(motion, show(out => tube.hold(out)));
       return true;
     },
-    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, photo?: BriefPhoto) {
+    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera) {
       const tube = scope!;
       draw('fin', tube.plate, values, { uScene });
-      if (photo) return print(photo, still, motion);
+      captioned = false;
       put(motion, out => tube.shoot(still, out));
     },
     finish(values: Values, uScene: Texture, motion?: FilmCamera) { put(motion, out => draw('fin', out, values, { uScene })); },
@@ -270,6 +283,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     dispose() {
       film.dispose();
       title?.dispose();
+      lines?.dispose();
       for (const { quad } of passes.values()) quad.material.dispose();
       composite?.material.dispose();
       glass.dispose();

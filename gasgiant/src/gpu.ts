@@ -177,17 +177,19 @@ class DiveGPU {
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut }, this.images);
     if (f.globeOnly) {
       if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera)) return;
-      // An old photograph needs no planet. The first one still builds the next shots' passes.
-      const photo = f.brief?.photo;
-      if (photo && this.primed) return this.host.print(photo, !!f.still, camera);
+      const photo = f.brief?.photo, ink = f.flare?.[4] ?? 0;
+      // An old photograph needs no planet.
+      if (photo) return this.host.print(photo, ink, !!f.still, camera);
       comp(t.scene, m, t.prev);
       let scene = t.scene;
       if (f.brief) {
-        this.primed = true;
         scene = t.cabin;
         this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0, 0, 0]);
+        // The first shot also builds the photographs' pass, so their cut does not stall.
+        if (!this.primed && f.scope) this.host.develop({ kind: 0, shift: 0, glow: 0, words: f.brief.look.words, year: -1 }, ink);
+        this.primed = true;
       }
-      if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera, photo);
+      if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera);
       if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, camera);
       return;
     }

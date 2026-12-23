@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Ten full-frame shots, 57 s: three old photographs of the star, three telescope pictures from the star to its planet, a probe's slide show on its way in, then the far planet, the star at the rim, the great storm.
+// Gas giant dive: the briefing at Orbit. Ten full-frame shots, 80 s: the far planet, three old photographs of its star, three telescope pictures from the star to its planet, a probe's slide show, then the star at the rim, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';
@@ -12,11 +12,13 @@ export interface BriefLook {
   // The planet as a dot beside its star: its place in half frames, and its light. 0: no dot.
   world: [number, number, number];
   words: Said;
+  // The picture's year, as its place in YEARS. Below 0: none.
+  year: number;
   // How far the picture darkens round the letters.
   shade: number;
 }
 /** An old photograph of the star: which one, the star's shift in 372nds of the frame's height, and its extra light. */
-export interface BriefPhoto { kind: 0 | 1 | 2; shift: number; glow: number }
+export interface BriefPhoto { kind: 0 | 1 | 2; shift: number; glow: number; words: Said; year: number }
 /** The text for one frame: its place in WORDS, its light, how far the typing is, and how long a letter fades in.
  *  Typing runs from 0, the first letter, to 1, the last. */
 export interface Said { n: number; ink: number; typed: number; soft: number }
@@ -44,10 +46,12 @@ interface Cut {
   // The telescope picture's filter.
   scope?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   // An old photograph takes the live picture's place on WebGPU.
-  photo?: Omit<BriefPhoto, 'glow'>;
+  photo?: Pick<BriefPhoto, 'kind' | 'shift'>;
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
+  // The year in the picture's corner, and the last slide's.
+  year?: number; until?: number;
   // The size of the storms in the cloud bands. Without it, none show.
   storms?: number;
   // The planet's place beside its star, in half frames at zoom 1.
@@ -55,35 +59,38 @@ interface Cut {
 }
 // The planet, the sun and the storm's eye share one place in the frame.
 export const CUTS: Cut[] = [
+  // The planet, very far off and going away.
+  { id: 'far', on: 'planet', secs: 10, year: 2157, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
+    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.24 } },
   // The star on old photographs. The planet pulls it to one side and back.
-  { id: 'survey', on: 'sun', secs: 4, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
+  { id: 'survey', on: 'sun', secs: 6, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: -5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'print', on: 'sun', secs: 2.5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: 5 },
+  { id: 'print', on: 'sun', secs: 5, year: 1979, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 4, photo: { kind: 1, shift: 5 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  { id: 'chip', on: 'sun', secs: 2.5, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: -6 },
+  { id: 'chip', on: 'sun', secs: 6.5, year: 1996, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 5, photo: { kind: 2, shift: -6 },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The star through a telescope. Its planet is a dot, and the next cut lands there.
-  { id: 'dot', on: 'sun', secs: 9, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
+  { id: 'dot', on: 'sun', secs: 10, year: 2031, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [-0.55, 0.33],
     from: { behind: 90, turn: 90, range: 50, x: 0.3, y: -0.16, lit: 90, zoom: 1 }, to: { zoom: 1.09 } },
   // The planet through a telescope and a filter, nearer at each cut.
-  { id: 'violet', on: 'planet', secs: 4.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
+  { id: 'violet', on: 'planet', secs: 5, year: 2048, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
-  { id: 'azure', on: 'planet', secs: 5, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
+  { id: 'azure', on: 'planet', secs: 7.5, year: 2063, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
     from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
   // A probe's slide show on its way in. The great storm shuts as it comes.
-  { id: 'voyage', on: 'storm', secs: 9, tan: 0.1, gain: 2.4, haze: 0.004, grey: 0, pool: 0, scope: 6, slides: [
+  { id: 'voyage', on: 'storm', secs: 14, year: 2063, until: 2140, tan: 0.1, gain: 2.4, haze: 0.004, grey: 0, pool: 0, scope: 6, slides: [
       [120000, 0], [64000, 0], [32000, 0], [9500, 0], [6000, 0], [4200, 0], [3100, 0.15], [2400, 0.4], [1950, 0.65], [1650, 0.88], [1450, 1.4], [1300, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
-  // The planet, far off and small.
-  { id: 'far', on: 'planet', secs: 6.5, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
-    from: { behind: 118, turn: 24, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 0.74 }, to: { zoom: 0.88 } },
   // The sun stands in the planet's place, and the rim takes it.
-  { id: 'rim', on: 'sun', secs: 7, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36,
+  { id: 'rim', on: 'sun', secs: 6, tan: 0.045, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36,
     from: { behind: 167.9, turn: 140, range: 5, x: -0.3, y: 0.2, lit: 110, zoom: 1 }, to: { behind: 169.15 } },
   // The great storm turns.
-  { id: 'storm', on: 'storm', secs: 7, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3],
+  { id: 'storm', on: 'storm', secs: 10, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3],
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
+const yearOf = (c: Cut, n = 0) => c.year && Math.round(c.year + ((c.until ?? c.year) - c.year) * n / Math.max(1, (c.slides?.length ?? 1) - 1));
+/** Every year that a picture shows. */
+export const YEARS = [...new Set(CUTS.flatMap(c => (c.slides ?? [0]).map((_, n) => yearOf(c, n) ?? 0)))].filter(Boolean);
 const shotAt = (id: string) => CUTS.findIndex(c => c.id === id);
 /** The second when a shot starts. */
 export const startOf = (id: string) => CUTS.slice(0, shotAt(id)).reduce((a, c) => a + c.secs, 0);
@@ -172,12 +179,13 @@ export function makeBrief(still: () => boolean) {
       eye.y += AIM * Math.sin(n * 4.1);
       eye.lit += Math.sin(n * 1.7);
     }
-    const look: BriefLook = { words: said(i, at, hold), haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : 0, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
+    const words = said(i, at, hold), year = YEARS.indexOf(yearOf(c, n) ?? 0);
+    const look: BriefLook = { words, year, haze: c.haze, grey: c.grey, pool: c.pool, shade: slide ? 1.6 : c.scope != null ? 0.7 : 0, rim: [eye.x, eye.y], world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1] };
     return { look, sun, eye: view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.photo)), spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: c.gain, scope: c.scope, storms: c.storms, shut: slide?.[1] ?? 0,
       // Each slide is a cut of its own.
       cut: i + n / 100,
-      photo: c.photo && { ...c.photo, glow: hold ? 0 : signal(at, c.secs) } };
+      photo: c.photo && { ...c.photo, words, year, glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */
