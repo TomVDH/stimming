@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T23:59:58Z
-updated_at: 2026-12-23T08:44:14Z
+updated_at: 2026-12-23T08:45:42Z
 parent: stimming-p0bu
 ---
 
@@ -16,3 +16,7 @@ Skipping stones (idea 298): one hands-on toy in Slate. Stack type: Scene (three.
 - [x] 3 The feel: Flat, Round and Heavy stones, best count kept (Tom's verdict open)
 - [ ] 4 Hardening and toy doc
 - [ ] Slate tile on its own bean with Tom's yes
+
+## Parked
+
+Tom, 2026-12-23: "move on from this for now -- needs lots of work". The look is not approved. Ask Tom what must change before step 4.

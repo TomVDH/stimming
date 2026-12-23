@@ -176,7 +176,7 @@ None.
 ## Known issues
 
 - No favicon yet, so the console shows one 404 until Tom runs `tools/favicons.mjs` (`stimming-d7pq`).
-- The look waits for Tom's verdict; step 4 is open (`stimming-d7pq`).
+- Parked: the look is not approved (Tom, 2026-12-23: "needs lots of work"). Step 4 is open (`stimming-d7pq`).
 
 ## Legacy build
 
