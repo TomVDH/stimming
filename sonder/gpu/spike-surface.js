@@ -1,0 +1,332 @@
+// @ts-check
+// Each room keeps one mesh, including rooms with several window faces.
+import {
+  Box3, BoxGeometry, Color, CylinderGeometry, DataTexture, Float32BufferAttribute, FloatType,
+  Group, Int16BufferAttribute, Mesh, Quaternion, RGBAFormat, SphereGeometry, Vector3,
+} from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bendAt, bendSpan, FLOOR_H } from '../../shared/megacity/vancouver.js';
+import { itemBoxes, MAX_BOXES } from '../../shared/megacity/near/layout.js';
+import { bandHeight, detailBands } from './spike-interiors.js';
+import { SETS, SILL_ROW } from '../../shared/megacity/near/sets.js';
+import { SILL_ALTS } from '../../shared/megacity/near/sill.js';
+import { LAMPS, LAMP_FROM } from '../../shared/megacity/near/lamps.js';
+import { TURNED } from '../../shared/megacity/near/turned.js';
+import { depthMaterial, surfaceMaterial, WALL, DOOR, TRIM, HALL, PROP, LAMP, CLOCK, BULB } from './spike-shading.js';
+
+/** @param {any} home @param {any} face @param {boolean} coarse @param {number[][]} glass */
+export function apartment(home, face, coarse = false, glass = []) {
+  const { room, layout } = home, { width, depth, wing } = room;
+  const shapes = [], contacts = [], up = new Vector3(0, 1, 0);
+  function add(g, kind, centre, extent, skip = -1) {
+    const count = g.attributes.position.count;
+    // Keep the shared vertices of the many round profiles. Rounded boxes
+    // arrive as triangle lists and need indices to join the same draw.
+    if (!g.index) g.setIndex(Array.from({ length: count }, (_, i) => i));
+    function repeat(name, values) {
+      const data = new Float32Array(count * values.length);
+      for (let i = 0; i < count; i++) data.set(values, i * values.length);
+      g.setAttribute(name, new Float32BufferAttribute(data, values.length));
+    }
+    repeat('aPiece', [...centre, kind]);
+    repeat('aSize', [...extent, skip]);
+    shapes.push(g);
+  }
+  function box(kind, x, y, z, w, h, d, skip = -1) {
+    if (Math.min(w, h, d) < 0.001) return;
+    const g = !coarse && (kind === 90 || kind === 91 || kind === 95)
+      ? new RoundedBoxGeometry(w, h, d, 1, 0.035) : new BoxGeometry(w, h, d);
+    add(g.translate(x, y, z), kind, [x, y, z], [w / 2, h / 2, d / 2], skip);
+  }
+  // The main room and the dining alcove share a floor.
+  const floor = (l, r, back, front) => {
+    for (const y of [-0.025, 2.775]) box(WALL, (l + r) / 2, y, (back + front) / 2, r - l, 0.05, front - back);
+  };
+  const frontEdge = Math.max(0, bendAt(face, 0), bendAt(face, face.width / 2), bendAt(face, face.width));
+  floor(0, width, -depth, frontEdge);
+  const wingSide = !wing ? '' : wing[1] <= 0.01 ? 'l' : wing[0] >= width - 0.01 ? 'r' : 'b';
+  if (wing) {
+    const [l, r, back, front] = wing;
+    const left = wingSide === 'r' ? l - 0.12 : l, right = wingSide === 'l' ? r + 0.12 : r;
+    floor(left, right, back, wingSide === 'b' ? -depth : front);
+    box(WALL, (left + right) / 2, 1.375, back, right - left, 2.75, 0.04);
+    for (const [x, sign] of [[l, -1], [r, 1]]) {
+      if (wingSide === (sign < 0 ? 'r' : 'l')) continue;
+      if (glass.some(s => s[8] === sign && Math.abs(s[0] - x) < 0.05)) continue;
+      box(WALL, x, 1.375, (back + front) / 2, 0.04, 2.75, front - back);
+    }
+  }
+  for (const side of ['b', 'l', 'r']) {
+    const back = side === 'b', sign = side === 'l' ? 1 : -1;
+    function panel(kind, a, b, y, h, offset, thick, skip = -1) {
+      const mid = (a + b) / 2;
+      if (back) box(kind, mid, y, -depth + offset, b - a, h, thick, skip);
+      else box(kind, (side === 'l' ? 0.12 : width - 0.12) + sign * offset, y, mid, thick, h, b - a, skip);
+    }
+    const gaps = room.fit.ways.filter(d => d.side === side);
+    if (side === wingSide) gaps.push({ from: wing[back ? 0 : 2], to: wing[back ? 1 : 3], wing: true });
+    if (!back) {
+      const [a, b] = side === 'l' ? room.gL : room.gR;
+      if (b > a) gaps.push({ from: -b, to: -a, wing: true });
+    }
+    let cursor = back ? 0 : -depth;
+    const end = back ? width : frontEdge;
+    for (const gap of gaps.sort((a, b) => a.from - b.from)) {
+      const { from, to } = gap;
+      panel(WALL, cursor, from, 1.375, 2.75, -0.02, 0.04);
+      cursor = Math.max(cursor, to);
+      if (gap.wing) continue;
+      panel(WALL, from, to, 2.4, 0.7, -0.02, 0.04);
+      if (!coarse) {
+        for (const x of [from - 0.04, to + 0.04]) panel(TRIM, x - 0.04, x + 0.04, 1.025, 2.05, 0.015, 0.035);
+        panel(TRIM, from - 0.08, to + 0.08, 2.09, 0.08, 0.015, 0.035);
+      }
+      const main = back && from === layout.door[0];
+      if (main ? layout.door[2] === 2 : gap.open) {
+        // The adjoining space uses the kit's view through a doorway.
+        panel(HALL, from, to, 1.025, 2.05, -0.02, 0.04, main ? -1 : -2 - gap.behind);
+        if (coarse || !main) continue;
+        const x = (from + to) / 2;
+        const clock = new CylinderGeometry(0.112, 0.112, 0.025, 32).rotateX(Math.PI / 2);
+        add(clock.translate(x, 2.33, -depth + 0.015), CLOCK, [x, 2.33, -depth], [0, 0, 0]);
+      } else panel(DOOR, from, to, 1.025, 2.05, -0.02, 0.04);
+    }
+    panel(WALL, cursor, end, 1.375, 2.75, -0.02, 0.04);
+  }
+
+  // The lamp and the turned props share a profile format.
+  function parts(list, point, scale, lamp = false) {
+    for (const part of list) {
+      let g;
+      if (part.line) {
+        const [r0, y0, r1, y1] = part.line, [u, v] = part.axis ?? [0, 0];
+        const a = point(u, y0, v), b = point(u, y1, v);
+        const rise = b.y - a.y;
+        g = new CylinderGeometry(r1 * scale, r0 * scale, rise || 0.00001, lamp ? 32 : 12, 1, true);
+        g.translate(a.x, (a.y + b.y) / 2, a.z);
+      } else {
+        const a = point(...part.a), b = point(...part.b), r = part.r * scale, length = a.distanceTo(b);
+        g = length ? new CylinderGeometry(r, r, length, 10) : new SphereGeometry(r, 12, 8);
+        if (length) g.applyQuaternion(new Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize()));
+        const mid = a.lerp(b, 0.5);
+        g.translate(mid.x, mid.y, mid.z);
+      }
+      const tint = new Color(propPaint[part.paint] ?? 0x946343);
+      add(g, lamp ? LAMP : PROP, tint.toArray(), [part.paint, 0, 0]);
+    }
+  }
+  // Glaze, clay, metal, bottles, foliage and flowers in this room.
+  const propPaint = {
+    1: 0xbdbbb7, 2: 0xb3b1a0, 3: 0xba6e4c, 4: 0xd69a54, 5: 0x242126, 7: 0x25422b,
+    8: 0xe0d5af, 9: 0xb69668, 10: 0x839391, 19: 0x4c8736, 20: 0x556e36, 21: 0xf5b7b1, 25: 0xabb0b4,
+  };
+  const items = [...layout.items];
+  layout.sill.forEach((code, i) => {
+    const thing = code & 15;
+    if (!thing || coarse) return;
+    const x = (i + (code & 16 ? 0.71 : 0.29)) * room.pitch, y = room.sills >> i & 1 ? 0.83 : 0.44;
+    // On the recessed end the window starts behind the shelf.
+    if (bendAt(face, x) < -0.2) return;
+    box(1, x, y - 0.015, -0.19, 0.68, 0.03, 0.26);
+    if (y < 0.8) {
+      for (const dx of [-0.32, 0.32]) box(1, x + dx, y / 2, -0.19, 0.02, y, 0.25);
+      box(1, x, 0.11, -0.19, 0.62, 0.02, 0.24);
+      box(9, x - 0.08, 0.225, -0.19, 0.4, 0.21, 0.18);
+    }
+    items.push({ x, y, z: -0.19, row: SILL_ROW + (thing - 1) * SILL_ALTS, span: 0, turn: false, mir: false });
+  });
+  for (const it of items) itemBoxes(it, depth).forEach(([a, b, l, h, f, t], i) => {
+    const m = SETS[it.row][i][6], type = Math.floor(m), prop = TURNED[type - 50];
+    const x = (a + b) / 2, z = (f + t) / 2, w = b - a, d = t - f;
+    if (x > 0 && x < width && f > bendAt(face, Math.max(0, a))) return;
+    if (prop) {
+      if (coarse) {
+        if (prop.name === 'low table') {
+          box(1, x, l + 0.38, z, w, 0.04, d);
+          box(1, x, l + 0.18, z, 0.08, 0.36, 0.08);
+        } else if (h - l > 0.12) box(1, x, (l + h) / 2, z, w * 0.7, h - l, d * 0.7);
+        return;
+      }
+      const turn = Math.round((m - type) * 10), k = Math.min(w, d) / (2 * prop.R);
+      const angle = (turn > 0 && turn < 5 ? turn - 1 : 0) * Math.PI / 2;
+      const c = Math.cos(angle) * k, s = Math.sin(angle) * k;
+      parts(prop.kinds[turn >= 5 ? turn - 5 : 0], (u, v, r) => {
+        const X = (c * u + s * r) * (it.mir ? -1 : 1), Z = c * r - s * u;
+        return new Vector3(x + (it.turn ? Z : X), l + v * (h - l) / prop.H, z + (it.turn ? X : Z));
+      }, k);
+    } else if (type >= 40 && type <= 44 || type === 2) {
+      const r = Math.min(w, d) * 0.42, dy = h - l;
+      box(1, x, l + dy * 0.12, z, r, dy * 0.24, r);
+      for (let j = 0; j < (coarse ? 1 : 9); j++) {
+        const angle = j * 2.4, reach = r * j / 10;
+        const leaf = new SphereGeometry(1, coarse ? 5 : 7, 4)
+          .scale(coarse ? r : r * 0.33, dy * 0.36, coarse ? r : r * 0.18)
+          .rotateZ(-j * 0.1).rotateY(angle).translate(x + reach * Math.cos(angle), l + dy * (0.62 - j * 0.018), z - reach * Math.sin(angle));
+        add(leaf, PROP, [0.05 + j * 0.009, 0.15 + j * 0.01, 0.028], [0, 0, 0]);
+      }
+    } else if (m >= 100) {
+      add(new SphereGeometry(w / 2, 8, 6).translate(x, (l + h) / 2, z), PROP, [0.74, 0.66, 0.48], [0, 0, 0]);
+    } else {
+      const skip = contacts.length;
+      contacts.push([a, b, l, h, f, t, m]);
+      box(m, x, (l + h) / 2, z, w, h - l, d, skip);
+    }
+  });
+  const [fx, x, y, z] = layout.lamp, lamp = LAMPS[fx - LAMP_FROM];
+  if (lamp && !coarse) {
+    const [u, v, r] = lamp.at;
+    parts(lamp.parts, (a, b, c) => new Vector3(x + a - u, y + b - v, z + c - r), 1, true);
+  } else {
+    const anchor = y < 1.65 ? 0 : 2.75, cy = Math.min(y, 2.72);
+    const strip = [8, 10, 11, 17].includes(fx);
+    if (strip) box(BULB, x, cy, z, Math.min(width - 0.4, 1.4), 0.035, 0.08);
+    else {
+      if (fx !== 9) box(3, x, (cy + anchor) / 2, z, 0.012, Math.abs(anchor - cy), 0.012);
+      const r = fx === 9 ? 0.13 : 0.16;
+      add(new CylinderGeometry(r * 0.72, r, fx === 9 ? 0.04 : 0.19, coarse ? 6 : 20)
+        .translate(x, cy, z), BULB, [x, cy, z], [0, 0, 0]);
+    }
+  }
+  const geometry = mergeGeometries(shapes);
+  return { geometry, contacts };
+}
+
+/** Map each window to its furnished room, including corner returns.
+ * @param {any} tower @param {any} book @param {any} slot */
+export function surfacePlan(tower, book, slot) {
+  const records = tower.homes.map((home, row) => ({ home, row, glass: [], face: null, front: null }));
+  const owners = new Map(records.map(r => [r.home.room.f * slot.cols + r.home.room.col, r]));
+  for (const face of tower.faces) {
+    if (face.podium) continue;
+    const [lo, hi] = bendSpan(face);
+    for (let f = 0; f < face.floors; f++) face.cols.forEach((_, c) => {
+      const col = face.col0 + c;
+      const owner = book.planOwner(slot.x0 + col, slot.y0 + f) - slot.x0;
+      const rec = owners.get(f * slot.cols + owner);
+      if (!rec) return; // The common corridor has no furniture record.
+      const [turn, u, v] = rec.home.room.fit.frame, angle = turn * Math.PI / 2;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const dx = face.origin.x * cos - face.origin.z * sin - u;
+      const dz = face.origin.x * sin + face.origin.z * cos - v;
+      const nx = Math.round(Math.sin(face.rotY - angle)), nz = Math.round(Math.cos(face.rotY - angle));
+      if (col === owner) rec.face = face;
+      if (nz === 1 && (!rec.front || Math.abs(dx) < rec.front.offset)) rec.front = { face, offset: Math.abs(dx) };
+      const start = Math.max(c * face.pitch, lo), end = Math.min((c + 1) * face.pitch, hi);
+      const curve = bendAt(face, (start + end) / 2) - (bendAt(face, start) + bendAt(face, end)) / 2;
+      const count = Math.abs(curve) > 0.005 ? 3 : 1;
+      for (let j = 0; j < count && end > start; j++) {
+        const a = start + (end - start) * j / count, b = start + (end - start) * (j + 1) / count;
+        const z = bendAt(face, a), rise = bendAt(face, b) - z;
+        const x0 = dx + nz * a + nx * z, z0 = dz - nx * a + nz * z;
+        rec.glass.push([x0, z0, nz * (b - a) + nx * rise, -nx * (b - a) + nz * rise,
+          a, b, face.pitch, slot.x0 + face.col0, nx, nz, z, rise]);
+      }
+    });
+  }
+  return records;
+}
+
+// The GPU reads each piece many times. Store half-width attributes.
+function pack(geometry) {
+  for (const name of ['aPiece', 'aSize']) {
+    const attr = geometry.attributes[name], piece = name === 'aPiece';
+    const a = new Int16Array(attr.array.length);
+    for (let i = 0; i < a.length; i += 4) {
+      // A lamp uses the first extent for its paint number.
+      a[i] = Math.round(attr.array[i] * (piece ? 2048 : 512));
+      a[i + 1] = Math.round(attr.array[i + 1] * 2048);
+      a[i + 2] = Math.round(attr.array[i + 2] * 2048);
+      const id = attr.array[i + 3];
+      // Equipment IDs use three decimal places.
+      a[i + 3] = piece && id > 96.5 ? 96 + Math.round((id - 96) * 1000) : Math.round(id);
+    }
+    geometry.setAttribute(name, new Int16BufferAttribute(a, 4, true));
+  }
+}
+
+/** @param {any} o */
+export function surfaceTrial({ THREE, TSL, rooms, tower, book, slot, keep, U }) {
+  const records = surfacePlan(tower, book, slot);
+  const group = new Group(), bands = new Map();
+  // One row holds the room, its panes and the contact boxes.
+  const firstBox = 3 + 3 * Math.max(...records.map(rec => rec.glass.length));
+  const stride = firstBox + 2 * MAX_BOXES;
+  const data = new Float32Array(stride * records.length * 4);
+  const table = keep(new DataTexture(data, stride, records.length, RGBAFormat, FloatType));
+  const uniforms = { ...rooms.uniforms, uSheen: U.uSheen, table: TSL.texture(table), firstBox };
+  const paint = keep(surfaceMaterial(THREE, TSL, uniforms));
+  const depth = keep(depthMaterial(THREE, TSL, uniforms));
+  // Keep the slab bands, mullions and common corridor on the facade.
+  const frame = keep(new THREE.MeshBasicNodeMaterial({ color: 0x141d25 }));
+  const at = TSL.varying(TSL.positionGeometry), grid = uniforms.uRoomGrid;
+  const y = TSL.mod(at.y, grid.z);
+  frame.maskNode = y.lessThan(grid.w).or(y.greaterThan(grid.z.sub(0.32)))
+    .or(TSL.abs(TSL.mod(at.x, grid.x).sub(grid.x.mul(0.5))).greaterThan(grid.y.mul(0.5)));
+  const residential = new Set(records.flatMap(rec => rec.glass.map(s => s[7])));
+  for (const face of tower.faces) {
+    if (!face.podium) face.frameMaterial = residential.has(slot.x0 + face.col0) ? frame : rooms.lite;
+  }
+  for (const rec of records) {
+    const { room, layout } = rec.home, y = rec.face.origin.y + room.f * FLOOR_H;
+    const key = Math.floor((y + 0.12) / bandHeight);
+    if (!bands.has(key)) bands.set(key, { homes: [], base: null });
+    bands.get(key).homes.push(rec);
+    const base = rec.row * stride * 4;
+    data.set([room.width, room.depth, room.pitch, room.f, ...layout.lamp,
+      rec.glass.length, 0, slot.y0, rec.face.floors], base);
+    rec.glass.forEach((segment, i) => data.set(segment, base + 12 + 12 * i));
+  }
+  function* build(homes, coarse) {
+    const block = new Group(), piles = new Map();
+    for (const { home, face, front, row, glass } of homes) {
+      const { room } = home, bottom = room.f * FLOOR_H;
+      const { geometry, contacts } = apartment(home, front.face, coarse, glass);
+      const base = row * stride * 4;
+      if (coarse) {
+        data[base + 9] = Math.min(contacts.length, MAX_BOXES);
+        contacts.slice(0, MAX_BOXES).forEach(([a, b, l, h, f, t, m], i) => {
+          data.set([a, l + bottom, f, m, b, h + bottom, t, 0], base + 4 * firstBox + 8 * i);
+        });
+      }
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, row);
+      const key = [face.origin.y, ...room.fit.frame].join();
+      if (!piles.has(key)) piles.set(key, { face, frame: room.fit.frame, shapes: [], windows: [] });
+      const pile = piles.get(key);
+      pile.shapes.push(geometry.translate(0, bottom, 0));
+      pile.windows.push(...glass);
+      if (!coarse) yield;
+    }
+    const bounds = block.userData.bounds = new Box3();
+    for (const { face, frame: [turn, u, v], shapes, windows } of piles.values()) {
+      const geometry = shapes.length === 1 ? shapes[0] : mergeGeometries(shapes);
+      pack(geometry);
+      const mesh = new Mesh(geometry, paint), pre = new Mesh(geometry, depth);
+      mesh.rotation.y = turn * Math.PI / 2;
+      mesh.position.set(u, face.origin.y, v).applyQuaternion(mesh.quaternion);
+      mesh.userData.rooms = pre.userData.rooms = face.mesh.userData.rooms;
+      mesh.renderOrder = 3;
+      pre.renderOrder = 2;
+      mesh.add(pre);
+      block.add(mesh);
+      mesh.updateMatrix();
+      geometry.computeBoundingBox();
+      mesh.userData.bounds = geometry.boundingBox.clone().applyMatrix4(mesh.matrix);
+      // Skip the batch when every window faces away.
+      const cos = Math.cos(mesh.rotation.y), sin = Math.sin(mesh.rotation.y);
+      mesh.userData.facing = eye => {
+        const x = eye.x * cos - eye.z * sin - u, z = eye.z * cos + eye.x * sin - v;
+        return windows.some(w => (z - w[1]) * w[2] > (x - w[0]) * w[3]);
+      };
+      bounds.union(mesh.userData.bounds);
+    }
+    return block;
+  }
+  for (const band of bands.values()) {
+    band.base = build(band.homes, true).next().value;
+    group.add(band.base);
+  }
+  table.needsUpdate = true;
+  return { group, ...detailBands(group, bands, build) };
+}

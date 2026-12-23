@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Color, DoubleSide, Mesh, Raycaster, Vector3 } from 'three';
+import { makeVanTower } from '../shared/megacity/vancouver.js';
+import { makeRoomBook } from '../shared/megacity/near/rooms.js';
+import { bayShape } from '../sonder/van-bay-shape.js';
+import { dressTower } from '../sonder/field.js';
+import { makeLife } from '../sonder/life.js';
+import { interiors } from '../sonder/gpu/spike-interiors.js';
+import { roomLight } from '../sonder/gpu/spike-light.js';
+import { apartment, surfacePlan } from '../sonder/gpu/spike-surface.js';
+import { HALL, LAMP } from '../sonder/gpu/spike-shading.js';
+
+test('the 70-floor plan gives each window the right room across corners and penthouse resets', () => {
+  const keep = o => o, book = makeRoomBook(512);
+  const tower = makeVanTower(keep, 'bay', 11, { shape: bayShape({ floors: 65 }) });
+  const slot = dressTower(tower, { uRoomT: { value: 0 }, uSheen: { value: new Color() } }, keep, book, makeLife(book, () => 0.63));
+  const records = surfacePlan(tower, book, slot);
+  assert.equal(records.length, 923);
+  const floors = new Set(), windows = new Map();
+  for (const { home: { room }, face, front, glass } of records) {
+    assert.ok(front && glass.length);
+    floors.add(face.origin.y + room.f * face.floorH);
+    for (const [x, z, du, dv, a, b, pitch, start] of glass) {
+      const col = start + Math.floor((a + b) / (2 * pitch));
+      assert.equal(book.planOwner(col, room.f), room.col);
+      assert.ok(Number.isFinite(x + z) && Math.hypot(du, dv) > 0);
+      windows.set(`${room.f}:${col}`, room);
+    }
+  }
+  assert.equal(floors.size, 70);
+  assert.equal(windows.get('35:26'), windows.get('35:29'));
+  const corner = records.find(r => r.home.room === windows.get('35:26'));
+  const { geometry } = apartment(corner.home, corner.front.face, false, corner.glass);
+  const mesh = new Mesh(geometry);
+  mesh.material.side = DoubleSide;
+  const [hit] = new Raycaster(new Vector3(-1.2, 1.7, -2), new Vector3(1, 0, 0)).intersectObject(mesh);
+  assert.ok(hit.distance > 0.2, 'the corner pane opens into the wing');
+});
+
+test('seed 7: the pendant occludes the doorway from one angle and clears it from another', () => {
+  const keep = o => o, book = makeRoomBook(512);
+  const tower = makeVanTower(keep, 'bay', 11, { shape: bayShape({ floors: 65 }) });
+  let seed = 7;
+  const life = makeLife(book, () => (seed = seed * 16807 % 2147483647) / 2147483647, { reduced: () => true });
+  dressTower(tower, { uRoomT: { value: 0 }, uSheen: { value: new Color() } }, keep, book, life);
+  const home = tower.homes.find(({ room: r }) => r.f === 35 && r.fit.frame[0] === 0 && r.width > 8);
+  const face = tower.faces.find(f => f.col0 === home.room.col);
+  const { geometry, contacts } = apartment(home, face);
+  const mesh = new Mesh(geometry);
+  mesh.material.side = DoubleSide;
+  const hit = (from, to) => {
+    const [h] = new Raycaster(from, to.clone().sub(from).normalize()).intersectObject(mesh);
+    return { code: geometry.attributes.aPiece.getW(h.face.a), skip: geometry.attributes.aSize.getW(h.face.a), z: h.point.z };
+  };
+  const target = new Vector3(1.5, 1.92, -home.room.depth);
+  const near = hit(new Vector3(1.82, 2.12, 0), target);
+  const far = hit(new Vector3(3, 2.12, 0), target);
+  assert.equal(near.code, LAMP);
+  assert.equal(far.code, HALL);
+  assert.ok(near.z - far.z > 3);
+  const cabinet = hit(new Vector3(7, 1.8, 0), new Vector3(7, 1.8, -5));
+  assert.equal(cabinet.code, 33);
+  assert.equal(contacts[cabinet.skip][6], cabinet.code);
+});
+
+test('only an open door to a lit room warms the floor', () => {
+  const room = { width: 6, depth: 4, gL: [0, 0], gR: [0, 0] };
+  const layout = { lamp: [1, 3, 2, -2] };
+  const door = { side: 'b', from: 2.5, to: 3.5, next: {} };
+  function floor(open, lit, x = 3) {
+    const shade = roomLight(room, layout, new Color(0), 0xffffff, 0xffffff, [], [{ ...door, open, lit }]);
+    return shade({ x, y: 0, z: -3.5 }, 0xffffff, 1, 0, 1, 0, true);
+  }
+  const spill = floor(true, true);
+  assert.ok(spill.r > spill.b && spill.r > floor(true, true, 1).r);
+  assert.ok(spill.r > floor(false, true).r);
+  assert.deepEqual(floor(true, false), floor(false, true));
+});
+
+test('climbing keeps all floors, releases old detail and restores the same room light', () => {
+  const keep = o => o, book = makeRoomBook(512);
+  const tower = makeVanTower(keep, 'bay', 11, { shape: bayShape({ floors: 20 }) });
+  const U = { uRoomT: { value: 0 }, uSheen: { value: new Color() } };
+  const slot = dressTower(tower, U, keep, book, makeLife(book, () => 0.63));
+  const maps = { floor: null, rug: null, tile: null, plaster: null, basket: null, timber: null, cushion: null };
+  const model = interiors(tower, book, slot, 7, keep, maps);
+  const blocks = model.group.children, base = new Set(blocks);
+  const detailed = () => blocks.filter(block => !base.has(block));
+  const levels = () => blocks.map(block => Math.round(block.userData.bounds.min.y)).sort((a, b) => a - b);
+  const initial = levels();
+  const low = initial[1] + 1, high = initial.at(-2) + 1;
+  model.focus(low);
+  assert.equal(detailed().length, 3);
+  const meshes = detailed().flatMap(block => block.children);
+  const colours = meshes[0].geometry.attributes.color.array.slice();
+  const freed = new Set();
+  for (const mesh of meshes) mesh.geometry.addEventListener('dispose', () => freed.add(mesh.geometry));
+  model.focus(high);
+  assert.deepEqual(levels(), initial);
+  assert.equal(freed.size, meshes.length);
+  assert.equal(detailed().length, 3);
+  model.focus(low);
+  assert.deepEqual(levels(), initial);
+  assert.deepEqual(detailed()[0].children[0].geometry.attributes.color.array, colours);
+  model.dispose();
+});
