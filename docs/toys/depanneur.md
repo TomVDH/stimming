@@ -102,7 +102,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Two more plumes on the same sheet run at half pace; 12 neighbours' chimneys share them in one mesh, each bent its own way (Tom, 2026-12-22: "more chimneys in the middle and distance"). Reduced motion holds the first warm frame. |
 | `src/scene/flues.ts` | Which chimneys smoke: every row house, and far ones that stand 9 m apart; a plume gets smaller and thinner with distance, pure |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
-| `src/scene/cat.ts` | The lost cat in the window over the door: Tom's model, `cat.glb` (Tom, 2026-12-23: "replace cat with this one"). It loads late, pressed flat to fit behind the sash. Its picture gives a little light, so its eyes and chest show |
+| `src/scene/cat.ts` | The lost cat in the window over the door: Tom's model, `cat.glb` (Tom, 2026-12-23: "replace cat with this one"). It loads late, pressed flat to fit behind the sash. It turns gently to the camera, always (Tom, 2026-12-23); `gaze.ts` holds the turn, pure. Its picture gives a little light, so its eyes and chest show |
 | `src/scene/sills.ts` | The flat's reading lamp, books, radio, hanging basket and kitchen herbs |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
 | `src/scene/cars.ts`, `loft.ts` | Three parked car shapes with grilles, lamps, rear plates and snow on the glass rims and bumpers. Smooth skins from rows of points. |

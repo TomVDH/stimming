@@ -69,7 +69,10 @@ try {
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
-  sillCat(view.scene, () => view.wake()).catch(err => console.error(err));
+  sillCat(view.scene, still).then(cat => {
+    view.onFrame(dt => { if (cat.watch(view.steady.position, dt)) view.wake(); });
+    view.wake();
+  }, err => console.error(err));
   const plume = chimney(view.scene, still, street.smoke);
   H.light = () => {
     plume?.relight();
