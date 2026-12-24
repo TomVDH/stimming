@@ -6426,11 +6426,11 @@
     "tag": null,
     "tagNl": null,
     "helpQuip": "Tap a car and the tower brings it down.",
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": null,
+    "number": 115,
+    "series": "infrastructure",
+    "stage": "beta",
+    "version": "1.5",
+    "emblem": "shared/emblems/carpark.svg",
     "accent": "oklch(0.80 0.15 95)",
     "sound": false,
     "access": {
@@ -6446,11 +6446,10 @@
     "a11y": "partial",
     "tech": {
       "tier": "three",
-      "webgpu": false
+      "webgpu": true
     },
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "transit": {
     "name": "Transit hub",

@@ -313,6 +313,21 @@ export const SHOTS = {
       <circle cx="50" cy="44" r="3.4" fill="oklch(0.84 0.14 90)"/>
       <g stroke="oklch(0.99 0.02 100)" stroke-width="0.9" stroke-linecap="round" fill="none">${[[72, 24], [79, 36], [66, 14]].map(([x, y]) => `<path d="M${x} ${y}l-3 5M${x - 2.6} ${y - 1.2}l2.6 1.2l1.8 -2.4"/>`).join('')}</g>`],
   ],
+  infrastructure: [
+    // One traffic cone on the road, with a flyover behind it at dusk.
+    ['Cone', -1, k => `<rect ${FIELD} fill="${k.lin([[0.2, 'oklch(0.34 0.1 285)'], [0.44, 'oklch(0.62 0.17 20)'], [0.6, 'oklch(0.88 0.13 72)']])}"/>
+      <circle cx="72" cy="50" r="13" fill="oklch(0.97 0.08 90)"/>
+      <path d="M-70 70V60L-40 52L-10 58L20 50L52 58L90 51L170 60V80H-70Z" fill="oklch(0.44 0.11 340)"/>
+      <path d="M-70 26Q30 30 170 46V54Q30 38 -70 34Z" fill="oklch(0.25 0.06 295)"/><path d="M-70 24.6Q30 28.6 170 44.6" stroke="oklch(0.86 0.13 65)" stroke-width="1.4" fill="none"/>
+      <path d="${P([[-14, 34], [-6, 34], [-7, 74], [-13, 74]])}${P([[14, 36], [22, 36.6], [21, 74], [15, 74]])}${P([[84, 43], [92, 44], [91, 74], [85, 74]])}" fill="oklch(0.25 0.06 295)"/>
+      <path d="M-70 72H170V170H-70Z" fill="oklch(0.33 0.035 285)"/>
+      <path d="${P([[62, 72], [67, 72], [120, 170], [84, 170]])}" fill="oklch(0.93 0.09 90)"/>
+      <ellipse cx="44" cy="89" rx="35" ry="5" fill="oklch(0.14 0.03 285 / 0.7)" filter="${k.blur}"/>
+      <path d="${P([[20, 81], [76, 81], [80, 88], [16, 88]])}" fill="oklch(0.68 0.2 42)"/><path d="${P([[16, 88], [80, 88], [80, 91.5], [16, 91.5]])}" fill="oklch(0.45 0.15 35)"/>
+      <path d="${P([[44.5, 20], [51.5, 20], [67, 83], [29, 83]])}" fill="oklch(0.72 0.205 45)"/>
+      <path d="${P([[41.8, 31], [54.2, 31], [57.9, 46], [38.1, 46]])}${P([[35.2, 58], [60.8, 58], [64.3, 72], [31.7, 72]])}" fill="oklch(0.97 0.015 90)"/>
+      <path d="${P([[49, 20], [51.5, 20], [67, 83], [56, 83]])}" fill="oklch(0.25 0.1 330 / 0.32)"/><ellipse cx="48" cy="20" rx="3.6" ry="1.4" fill="oklch(0.4 0.13 35)"/>`, { zoom: 0.74 }],
+  ],
   odd: [
     // A pale saucer, five lights, and one sock in the beam.
     ['Saucer', -1, k => `<rect ${FIELD} fill="${k.lin([[0, 'oklch(0.24 0.1 300)'], [0.6, 'oklch(0.48 0.18 326)'], [1, 'oklch(0.8 0.14 350)']])}"/>

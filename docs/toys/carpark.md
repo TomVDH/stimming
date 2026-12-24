@@ -9,9 +9,9 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 |---|---|
 | Dutch | None yet |
 | Motto | None yet |
-| Shelf | Lab, tag "Stimmings Lab", Slate |
-| Stage | None |
-| Series | None |
+| Shelf | Main, number 115 |
+| Stage | Beta |
+| Series | Infrastructure and traffic |
 | Accent | `oklch(0.80 0.15 95)`, safety yellow |
 | Sound | No |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
@@ -339,4 +339,4 @@ None. Classic builds are gone (Tom, 2026-11-30).
 |---|---|
 | Epic | `stimming-p0bu` |
 | Plans | `docs/plans/carpark.md`, `docs/plans/carpark-models.md` |
-| Version | None |
+| Version | 1.5 |

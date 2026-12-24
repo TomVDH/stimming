@@ -214,4 +214,5 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Ice breach](https://tomvdh.github.io/stimming/icebreach/) | IJsdoorbraak | Something big is coming through. |
 | [Dépanneur](https://tomvdh.github.io/stimming/depanneur/) |  |  |
 | [Pencil sharpener](https://tomvdh.github.io/stimming/sharpener/) |  |  |
+| [Robot car park](https://tomvdh.github.io/stimming/carpark/) |  |  |
 <!-- /gen:toys -->

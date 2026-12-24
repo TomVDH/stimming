@@ -87,6 +87,14 @@
     "badge": null,
     "color": "oklch(0.84 0.13 112)"
   },
+  "infrastructure": {
+    "name": "Infrastructure and traffic",
+    "nl": "Infrastructuur en verkeer",
+    "kind": "theme",
+    "icon": "Cone",
+    "badge": null,
+    "color": "oklch(0.78 0.17 50)"
+  },
   "odd": {
     "name": "Odd one out",
     "nl": "Raar",
