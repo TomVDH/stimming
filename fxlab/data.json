@@ -6993,7 +6993,13 @@
    "hand": []
   },
   "raygi.js": {
-   "users": [],
+   "users": [
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    }
+   ],
    "sites": [],
    "hand": []
   }

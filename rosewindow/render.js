@@ -1,11 +1,12 @@
 // Rose window renderer: raw WebGL2, ten small programs, the shared bounced light, then bloom.
 // On demand, per view and size: the light of each burning sconce.
 // Once: the glass bake. Per view and size: the G-buffer. Per sun move: the light map.
-// Per light change: the bounced light, from the shared probes.
+// Per light change: the bounced light, from WebGPU rays (rays.js) or the shared probes.
 // Each frame: haze at half size, shade, motes, bloom, grade.
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
 import { makeProbeGI } from '../shared/probegi.js';
+import { makeRays } from './rays.js';
 import { shadersFor } from './shaders.js';
 import { SCONCES } from './candles.js';
 
@@ -50,8 +51,10 @@ function gTarget(gl, w, h) {
 }
 function freeG(gl, g) { if (!g) return; g.tex.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(g.fb); }
 
-// room: one of rooms/*.js. giValues: the Probe GI numbers, from the presets and the Dev sheet.
-export async function makeRenderer(gl, room, giValues) {
+// room: one of rooms/*.js.
+// giValues, rayValues: each GI model's numbers, from the presets and the Dev sheet.
+// model: 'rays' or 'probes'. onModel: hears the model that runs.
+export async function makeRenderer(gl, room, { giValues, rayValues, model, onModel }) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const { GLASS_FS, GBUF_FS, LIGHT_FS, GI_SCENE, GI_LIGHT, bounceFS, CANDLE_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FLAME_VS, FLAME_FS, FINAL_FS } = shadersFor(room);
   const flameAt = i => room.lamps[i];
@@ -60,22 +63,43 @@ export async function makeRenderer(gl, room, giValues) {
   const FLAME_BOUNCE = FLAME.map(c => c * 0.5);
   // The light map spans the glass map.
   const LIGHT_TEXEL = room.glassWidth / room.lightSize[0];
-  const gi = makeProbeGI(gl, {
-    ...room.probes, scene: GI_SCENE, light: GI_LIGHT, lamps: room.lamps, values: giValues,
-  });
-  const P = await linked(gl, {
+  // One model of the bounced light runs at a time; each one builds at its first use.
+  let probes = null, rays = null, active = '';
+  async function buildProbes() {
+    const gi = makeProbeGI(gl, { ...room.probes, scene: GI_SCENE, light: GI_LIGHT, lamps: room.lamps, values: giValues });
+    const { bounce } = await linked(gl, { bounce: program(gl, TRI_VS, bounceFS(gi.glsl)), ...gi.programs });
+    probes = { gi, bounce };
+  }
+  async function buildRays() {
+    if (!room.wgsl) return;
+    rays = await makeRays(gl, room, { values: rayValues, flame: FLAME_BOUNCE, lost: () => use('probes').then(() => { rays = null; }) })
+      .catch(err => { console.warn('Rose window: no ray-traced light.', err); return null; });
+  }
+  // Picks the model. The rays give way to the probes when WebGPU is missing.
+  async function use(want) {
+    if (want === 'rays' && !rays) {
+      await buildRays();
+      if (rays) { rays.glass(glass); if (cam) rays.size(W, H, cam); }
+    }
+    const next = want === 'rays' && rays ? 'rays' : 'probes';
+    if (next === 'probes' && !probes) await buildProbes();
+    if (next === active) return;
+    active = next;
+    lightStale = viewStale = true;
+    onModel?.(next);
+  }
+  const base = linked(gl, {
     glass: program(gl, TRI_VS, GLASS_FS),
     gbuf: program(gl, TRI_VS, GBUF_FS),
     light: program(gl, TRI_VS, LIGHT_FS),
-    bounce: program(gl, TRI_VS, bounceFS(gi.glsl)),
     candle: program(gl, TRI_VS, CANDLE_FS),
     haze: program(gl, TRI_VS, HAZE_FS),
     shade: program(gl, TRI_VS, SHADE_FS),
     mote: program(gl, MOTE_VS, MOTE_FS),
     flame: program(gl, FLAME_VS, FLAME_FS),
     final: program(gl, TRI_VS, FINAL_FS),
-    ...gi.programs,
   });
+  const [P] = await Promise.all([base, model === 'rays' ? buildRays() : buildProbes()]);
   const empty = gl.createVertexArray();
   const bloom = bloomChain(gl, { max: 6 });
 
@@ -99,6 +123,7 @@ export async function makeRenderer(gl, room, giValues) {
   tri(gl, glass, empty);
   gl.bindTexture(gl.TEXTURE_2D, glass.tex);
   gl.generateMipmap(gl.TEXTURE_2D);
+  rays?.glass(glass);
   const light = target(gl, ...room.lightSize, { mips: true });
 
   let W = 0, H = 0, cam = null, G = null, hdr = null, haze = null, half = null;
@@ -170,6 +195,7 @@ export async function makeRenderer(gl, room, giValues) {
     haze = target(gl, Math.max(1, W >> 1), Math.max(1, H >> 1));
     half = target(gl, haze.w, haze.h);
     viewStale = true;
+    rays?.size(W, H, cam);
     const g = P.gbuf;
     gl.useProgram(g.p);
     camU(g);
@@ -204,11 +230,13 @@ export async function makeRenderer(gl, room, giValues) {
   };
 
   // The bounce follows the candles' levels, not their flicker, so a steady room costs nothing.
+  // Returns true while rays still gather light.
   function bounce(s) {
+    if (active === 'rays') return rays.frame(s);
     const { level } = s.candles;
     if (level.some((k, i) => k !== seen[i])) { seen.set(level); lightStale = true; }
     if (lightStale) {
-      gi.light(prog => {
+      probes.gi.light(prog => {
         sunU(prog, s, 6);
         gl.uniform3fv(prog.u.uSunC, s.sunC);
         gl.uniform3fv(prog.u.uWin, s.win);
@@ -216,9 +244,9 @@ export async function makeRenderer(gl, room, giValues) {
       lightStale = false;
       viewStale = true;
     }
-    if (!viewStale) return;
+    if (!viewStale) return false;
     viewStale = false;
-    const b = P.bounce;
+    const { gi, bounce: b } = probes;
     gl.useProgram(b.p);
     camU(b);
     gl.activeTexture(gl.TEXTURE0);
@@ -229,16 +257,18 @@ export async function makeRenderer(gl, room, giValues) {
     gl.uniform1i(b.u.uG1, 1);
     gi.bind(b, 2);
     tri(gl, half, empty);
+    return false;
   }
-  function tuneGI(key, v) { gi.values[key] = v; lightStale = true; }
+  function tuneGI(key, v) { giValues[key] = v; if (probes) probes.gi.values[key] = v; lightStale = true; }
+  function tuneRays(key, v) { rayValues[key] = v; rays?.tune(key, v); }
 
   function frame(s) {
-    if (!hdr) return;
+    if (!hdr) return false;
     gl.disable(gl.BLEND);
     gl.bindVertexArray(empty);
     const burning = packLamps(s.candles);
     if (burning) bakeCandles(s.candles.level);
-    bounce(s);
+    const more = bounce(s);
     gl.bindVertexArray(empty);
 
     // Haze, at half size.
@@ -283,7 +313,7 @@ export async function makeRenderer(gl, room, giValues) {
     gl.uniform4fv(h.u.uInner, s.inner);
     gl.uniform3fv(h.u.uAmb, s.amb);
     gl.uniform3fv(h.u.uWin, s.win);
-    bind(gl, h, 'uBounce', 9, half);
+    bind(gl, h, 'uBounce', 9, active === 'rays' ? rays.picture : half);
     gl.uniform2f(h.u.uHazeTexel, 1 / haze.w, 1 / haze.h);
     ['uCandA', 'uCandB', 'uCandC'].forEach((name, i) => bind(gl, h, name, 6 + i, cand?.[i] ?? dark));
     gl.uniform4fv(h.u.uGlow, s.candles.glow);
@@ -345,7 +375,14 @@ export async function makeRenderer(gl, room, giValues) {
     gl.uniform1f(o.u.uAsp, W / H);
     gl.uniform1f(o.u.uFrame, s.frameNo % 64);
     tri(gl, null, empty);
+    return more;
   }
 
-  return { resize, relight, frame, depthAt, tuneGI };
+  await use(model === 'rays' && rays ? 'rays' : 'probes');
+  return {
+    resize, relight, frame, depthAt, tuneGI, tuneRays, use,
+    get model() { return active; },
+    get samples() { return active === 'rays' ? rays.samples : 0; },
+    drop() { rays?.drop(); },
+  };
 }

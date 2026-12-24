@@ -75,3 +75,14 @@ test('the two bounced-light effects share their light knobs', () => {
     assert.deepEqual(row(RAYGI_FX), row(PROBEGI_FX));
   }
 });
+
+test('a soft reset keeps some old light and gathers again', async () => {
+  const { gi, run } = await start();
+  while (run(cam()).more);
+  gi.reset(8);
+  assert.deepEqual(run(cam()).log, ['trace']);
+  assert.equal(gi.samples, 10);
+  let n = 1;
+  while (run(cam()).more) n++;
+  assert.equal(n, 3);
+});

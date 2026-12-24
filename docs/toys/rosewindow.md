@@ -73,6 +73,8 @@ Tom's ask, bean `stimming-77su`. The Theme row in Settings has two: Cathedral (t
 | `candles.js` | The 12 sconces: which ones burn, their fade, their flicker and the candle order |
 | `views.js` | The cathedral's three views, and the camera that each view gives at a stage's shape |
 | `rooms/cathedral.js`, `rooms/cafe.js` | One theme each: its distance field, glass, surface colours, views, lamps and light levels |
+| `rooms/cathedral-wgsl.js` | The cathedral's distance field and surface colours again, in WGSL, for the rays. `tests/rosewindow-rays.test.mjs` compares its numbers with `rooms/cathedral.js` |
+| `rays.js` | The ray-traced bounced light on WebGPU. It gives `render.js` one light picture |
 | `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, the bounced light, the candle light, haze, shade, motes, flames, bloom, grade |
 | `shaders.js` | The ten programs that every theme shares, built round one room's GLSL. Its head lists the parts a room gives |
 | `sound.js` | Web Audio: the room, the rim tone, pings, the bell, the dust |
@@ -84,7 +86,7 @@ Tom's ask, bean `stimming-77su`. The Theme row in Settings has two: Cathedral (t
 - A tall stage gets its own eye and aim in each view.
 - A view change is a cut: the picture dips to dark for a quarter second. Reduced motion cuts at once.
 - Dev (`?dev`) has the camera rows Side, Height, Depth, Pitch, Yaw and Width. They are offsets from the view; a new view sets them to zero.
-  - It also has the Probe GI rows. The toy's numbers are in `shared/fx-presets.js`.
+  - It also has the Probe GI rows. The cathedral adds a Model row (Ray traced, Probes) and the Ray-traced GI rows. The toy's numbers are in `shared/fx-presets.js`.
 - Pews (Tom's ask, bean `stimming-z5wo`): two blocks of oak benches, 11 rows each, with an aisle between them.
   - They are part of the distance field in `rooms/cathedral.js` (`sdPews`), so they take the scene's light and cast its shadows.
   - The first row stands 13 m from the rose wall. The floor before it stays open, so the noon patch shows whole from the gallery.
@@ -98,7 +100,19 @@ Tom's ask, bean `stimming-77su`. The Theme row in Settings has two: Cathedral (t
   - The sconces cast no shadow in this light, because their own iron would hide the flames.
   - The haze glows round each sconce: the exact sum along the ray, with no steps.
   - The flames are small upright cards that test their depth against the G-buffer. No sound comes with them.
-- Bounced light (Tom's ask, beans `stimming-w1lx` and `stimming-9hqe`): `shared/probegi.ts`, a grid of 11 x 9 x 17 probes in the nave, the aisles and the vault.
+- Bounced light has two models. One runs at a time:
+  - The cathedral uses the rays below. The café uses the probes: its mirrors are not in the ray module.
+  - The cathedral uses the probes on a touch screen, with no WebGPU, after a lost device, and when slow frames lower the detail.
+  - `?gi=probes` or `?gi=rays` picks the model for a visit.
+- Ray-traced bounced light (Tom's ask, bean `stimming-6jwl`): `shared/raygi.ts` on WebGPU. All other passes stay on WebGL2.
+  - It replaces only the bounce term. The sun patches, the candles' direct light and the contact shade stay the same.
+  - Each frame adds one ray with two bounces for each pixel, at 0.35 of the size, up to 256 samples. Then it stops.
+  - `rays.js` makes its own sun map, half the size, from the toy's glass bake.
+  - A ray picks one lamp of the twelve by its share of the light.
+  - A moving sun or a fading candle keeps 16 old samples, so the light trails by about a quarter second and shows no grain.
+  - The light picture crosses to WebGL2 on an 8-bit canvas, 16 bits a channel in two halves.
+  - GPU time on a Mac at 1668 x 1660: 5.5 ms a frame while the sun moves, 7.5 ms with all candles lit. A still room costs nothing. No phone is measured.
+- Probe GI (Tom's ask, beans `stimming-w1lx` and `stimming-9hqe`): `shared/probegi.ts`, a grid of 11 x 9 x 17 probes in the nave, the aisles and the vault.
   - The coloured patches light the stone and the pews near them. The candles warm the aisles and the vault.
   - The probes see the stone and the pews (`mapRoom`), not the sconces. The sconces take the light.
   - The view reads the probes once, at half size, and joins them at the stone's edges by depth and normal.
@@ -117,10 +131,10 @@ Tom's ask, bean `stimming-77su`. The Theme row in Settings has two: Cathedral (t
 
 ## Frame loop
 
-- Lively while the sun moves, the window glows after the candle order, the Day run plays, a sconce fades in or out, or a tap's swirl is under 3.5 s old.
+- Lively while the sun moves, the window glows after the candle order, the Day run plays, a sconce fades in or out, a tap's swirl is under 3.5 s old, or the rays still add light.
 - Drifting at 30 fps: the dust and the motes drift, and the flames flicker.
 - 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. Lit candles settle to a steady flame and stay lit.
-- An untouched toy looks at the clock once a minute. It draws one frame then, for the sun or the moon.
+- An untouched toy looks at the clock once a minute. It draws one frame then, for the sun or the moon. When the sun has moved enough to see, the rays add light for about two seconds more.
 - Hidden tab: the loop and the drift clock stop.
 - Reduced motion: the moon comes and goes at once. No drift, and steady flames that light and go out at once. The Day run steps a quarter hour each 0.6 s. Gestures still move the sun.
 

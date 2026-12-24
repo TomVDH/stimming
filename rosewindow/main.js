@@ -7,6 +7,7 @@ import { detail } from '../shared/detail.js';
 import { dayAt, localHour, wrapHour } from '../shared/daytime.js';
 import { fxValues, fxRows } from '../shared/fxrows.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
+import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { makeRenderer } from './render.js';
 import { makeSound } from './sound.js';
 import { REST, makeCam } from './views.js';
@@ -131,10 +132,15 @@ sim.follow = nowH() > SUN_UP[0] && nowH() < SUN_UP[1];
 let gl = null, R = null, raf = 0, timer = 0, clockT = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, frozen = false, drifting = 1, cam = null;
 let qaOver = {};
+// True while rays still add light to the picture.
+let gathering = false;
 
 const candles = makeCandles();
 // The bounced light's numbers: the module's, then the toy's preset, then the Dev sheet.
-const giValues = fxValues(PROBEGI_FX, ID);
+const giValues = fxValues(PROBEGI_FX, ID), rayValues = fxValues(RAYGI_FX, ID);
+// ?gi=probes or ?gi=rays picks the model. Touch screens keep the probes: no phone has a measured time.
+const GI_MODELS = [{ value: 'rays', label: 'Ray traced' }, { value: 'probes', label: 'Probes' }];
+const giModel = GI_MODELS.find(m => m.value === QUERY.get('gi'))?.value ?? (matchMedia('(pointer: coarse)').matches ? 'probes' : 'rays');
 
 /* ---------- bar ---------- */
 const WORDS = ROOM.words, LAMP = `<svg viewBox="0 0 16 16" aria-hidden="true">${WORDS.icon}</svg>`;
@@ -165,6 +171,10 @@ const ui = initPage({ id: ID, bar: {
     camRow('x', 'Side (m)', -6, 6, 0.05), camRow('y', 'Height (m)', -8, 8, 0.05), camRow('z', 'Depth (m)', -20, 7, 0.1),
     camRow('pitch', 'Pitch', -30, 30, 0.5), camRow('yaw', 'Yaw', -60, 60, 0.5), camRow('width', 'Width', 0.5, 1.8, 0.01),
     { type: 'button', id: 'cam-reset', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => { restCam(); resize(true); poke(); } },
+    ...(ROOM.wgsl ? [
+      { type: 'choice', id: 'gi-model', group: 'Bounced light', label: 'Model', options: GI_MODELS, value: giModel, persist: false, onPick: id => R?.use(id).then(poke) },
+      ...fxRows(RAYGI_FX, rayValues, (key, v) => { R?.tuneRays(key, v); poke(); }),
+    ] : []),
     ...fxRows(PROBEGI_FX, giValues, (key, v) => { R?.tuneGI(key, v); poke(); }),
   ],
   quality: true,
@@ -189,7 +199,8 @@ const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 // Rungs: the pixel ratio, then fewer haze steps, then fewer motes and a smaller bloom.
-const D = detail({ maxDpr: 2, budget: 2.2e6, steps: 3, settle: 2, onChange: () => resize(true) });
+// A slow machine leaves the rays first.
+const D = detail({ maxDpr: 2, budget: 2.2e6, steps: 3, settle: 2, onChange: (_, rung) => { if (rung && R?.model === 'rays') R.use('probes').then(poke); resize(true); } });
 
 function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l); }
 
@@ -381,6 +392,8 @@ function state() {
     time: sim.time, stir: sim.stir, dpr,
     motes: Math.round((lv >= 3 ? 3000 : 6000) * ROOM.light.motes),
     candles, sway: drifting,
+    // Only the clock moves the light: too slowly to see.
+    clock: !sim.run && (sim.moon === 1 || sim.follow),
     bloomLevels: lv >= 3 ? 4 : 6, bloomK: 0.3,
     // The eye closes a little as more lamps burn.
     expo: (ROOM.light.expo + 1.6 * (1 - L.day)) / (1 + ROOM.light.adapt * candles.level.reduce((a, k) => a + k, 0)),
@@ -399,7 +412,7 @@ function draw() {
     sim.litInner = sim.inner;
   }
   candles.flicker(sim.time, ROOM.glow.steady ? 0 : drifting);
-  R.frame(state());
+  gathering = R.frame(state());
 }
 
 /* ---------- frame loop ---------- */
@@ -423,7 +436,7 @@ function frame(now) {
     draw();
     D.frame(dt);
     frameNo++;
-    lively = moving || turning || glowing || catching || sim.run || sim.stir[3] < 3.5;
+    lively = moving || turning || glowing || catching || sim.run || sim.stir[3] < 3.5 || gathering;
     again = lively || drifting > 0;
   } finally {
     // A thrown error still leaves the loop able to wake.
@@ -450,6 +463,8 @@ function tick() {
   // Midnight, or its end: the loop wakes for the change.
   if (midnight() !== sim.moon > 0) { last = performance.now(); schedule(); return; }
   if (sim.follow || sim.moon) { stepSun(60); stepMoon(60); draw(); }
+  // New light needs more rays, so the loop runs until they are done.
+  if (gathering) { last = performance.now(); schedule(); return; }
   rest();
 }
 // One frame at most is ever pending, so loops never stack.
@@ -542,17 +557,19 @@ if (QA) globalThis.__rose = {
   setHour(h) { sim.follow = sim.rest = false; sim.moon = 0; sim.target = sim.hour = h; draw(); },
   stir: (x, y) => stir(x, y), over(o) { qaOver = o; draw(); }, freeze(on) { frozen = on; if (!on) poke(); },
   run(sec) { for (let s = 0; s < sec; s += 1 / 30) { sim.time += 1 / 30; if (sim.stir[3] < 9) sim.stir[3] += 1 / 30; } draw(); },
+  // Draws until the rays hold still, or n frames.
+  gather(n = 400) { let i = 0; do draw(); while (gathering && ++i < n); return R.samples; }, get model() { return R.model; }, use: id => R.use(id), tune: (k, v) => R.tuneRays(k, v),
   fmt, candles, spots: () => (spots ??= findSpots()),
 };
 
 async function setup() {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
-  R = await makeRenderer(gl, ROOM, giValues);
+  R = await makeRenderer(gl, ROOM, { giValues, rayValues, model: giModel, onModel: id => { ui.setting('gi-model')?.set(id); poke(); } });
   sizeKey = '';
 }
 onContextLoss(canvas, {
-  lost: () => { halt(); gl = null; R = null; },
+  lost: () => { halt(); R?.drop(); gl = null; R = null; },
   restored: async () => { await setup(); resize(true); poke(); },
   failed: () => fail.removeAttribute('hidden'),
 });

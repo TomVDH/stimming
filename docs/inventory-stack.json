@@ -23058,29 +23058,29 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 81403,
-    "ownGzip": 29703,
-    "sharedExtra": 59462,
-    "total": 140865,
+    "own": 152848,
+    "ownGzip": 56196,
+    "sharedExtra": 76255,
+    "total": 229103,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "shaders.js",
-      33051
+      "rooms/cafe.js",
+      33243
      ],
      [
       "main.js",
-      17786
+      25613
      ],
      [
-      "render.js",
-      13568
+      "shaders.js",
+      20662
      ],
      [
-      "sound.js",
-      8890
+      "rooms/cathedral.js",
+      18934
      ]
     ]
    },
@@ -23105,6 +23105,8 @@
      "detail.js",
      "fxrows.js",
      "probegi-fx.js",
+     "raygi-fx.js",
+     "raygi.js",
      "glow.js",
      "probegi.js",
      "output.js"
@@ -23138,6 +23140,8 @@
      "pagefoot.js",
      "probegi-fx.js",
      "probegi.js",
+     "raygi-fx.js",
+     "raygi.js",
      "series/shots.js",
      "signal-core.js",
      "signal-doors.js",
@@ -23157,13 +23161,14 @@
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
      "file": "rosewindow/shaders.js",
-     "line": 530,
-     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
+     "line": 263,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\n${room.air}\nvoid main() {"
     }
    ],
    "gaps": [
     "pointer.js (tap, drag, hold)",
-    "voices.js (synth voices)"
+    "voices.js (synth voices)",
+    "dispose kit (three.js leave)"
    ],
    "flare": null,
    "sites": [
@@ -23184,7 +23189,7 @@
     {
      "module": "glow",
      "file": "rosewindow/render.js",
-     "line": 335,
+     "line": 367,
      "values": {
       "threshold": 1.1,
       "cap": 24,
@@ -23196,7 +23201,7 @@
     {
      "module": "guard",
      "file": "rosewindow/render.js",
-     "line": 82,
+     "line": 104,
      "values": {
       "via": "bloomChain"
      }
@@ -23221,8 +23226,8 @@
      "linked",
      "target",
      "free",
-     "bind",
      "tri",
+     "bind",
      "to"
     ],
     "detail.js": [

@@ -11,6 +11,7 @@
 //   fn giAlbedo(p: vec3f, n: vec3f) -> vec3f     the surface colour, linear
 //   fn giLight(p: vec3f, n: vec3f) -> vec3f      the direct light on p, with its shadow
 //   fn giSky(d: vec3f) -> vec3f                  the light from a ray that leaves the scene
+// giLight may call rgRandom(), 0 to 1, to pick one lamp of many.
 // The surface shows albedo times that light, so 1 is a white surface at white.
 // The host's own uniforms and textures stand in bind group 1.
 //
@@ -49,7 +50,7 @@ struct RayGI {
   eye0: vec4f, right0: vec4f, up0: vec4f, fwd0: vec4f,
   size: vec2f, frame: u32, rays: u32,
   gain: f32, bleed: f32, bounces: u32, limit: f32,
-  soft: f32, pad0: f32, pad1: f32, pad2: f32,
+  soft: f32, cap: f32, pad0: f32, pad1: f32,
 }
 `;
 const RAY = /* wgsl */`
@@ -78,11 +79,20 @@ fn rgNormal(p: vec3f) -> vec3f {
 }
 `;
 
+const RANDOM = /* wgsl */`
+var<private> rgSeed: u32;
+fn rgRandom() -> f32 {
+  rgSeed = rgSeed * 747796405u + 2891336453u;
+  let w = ((rgSeed >> ((rgSeed >> 28u) + 4u)) ^ rgSeed) * 277803737u;
+  return f32((w >> 22u) ^ w) / 4294967296.0;
+}
+`;
+
 // The view's surfaces: the normal, and the distance. -1 is no surface.
 const SURFACE = (scene: string, far: number) => `${HEAD}
 @group(0) @binding(0) var<uniform> rg: RayGI;
 @group(0) @binding(1) var gOut: texture_storage_2d<rgba32float, write>;
-${scene}${RAY}${MARCH(far)}
+${scene}${RAY}${MARCH(far)}${RANDOM}
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   if (any(vec2f(id.xy) >= rg.size)) { return; }
   let d = rgDir((vec2f(id.xy) + 0.5) / rg.size);
@@ -141,13 +151,7 @@ const TRACE = (scene: string, far: number) => `${HEAD}
 @group(0) @binding(1) var gNow: texture_2d<f32>;
 @group(0) @binding(2) var<storage, read_write> acc: array<vec4f>;
 @group(0) @binding(3) var out: texture_storage_2d<rgba16float, write>;
-${scene}${RAY}${MARCH(far)}
-var<private> seed: u32;
-fn rnd() -> f32 {
-  seed = seed * 747796405u + 2891336453u;
-  let w = ((seed >> ((seed >> 28u) + 4u)) ^ seed) * 277803737u;
-  return f32((w >> 22u) ^ w) / 4294967296.0;
-}
+${scene}${RAY}${MARCH(far)}${RANDOM}
 // A direction round n; more of them where the surface takes more light.
 fn around(n: vec3f, u: vec2f) -> vec3f {
   let z = 1.0 - 2.0 * u.x;
@@ -161,9 +165,9 @@ fn around(n: vec3f, u: vec2f) -> vec3f {
   let g = textureLoad(gNow, id.xy, 0);
   if (g.w <= 0.0) { textureStore(out, id.xy, vec4f(0.0)); return; }
   // Each pixel shifts one even sequence by its own amount.
-  seed = at * 1973u + 9277u;
-  let shift = vec2f(rnd(), rnd());
-  seed += rg.frame * 26699u;
+  rgSeed = at * 1973u + 9277u;
+  let shift = vec2f(rgRandom(), rgRandom());
+  rgSeed += rg.frame * 26699u;
   let p0 = rg.eye.xyz + rgDir((vec2f(id.xy) + 0.5) / rg.size) * g.w;
   var sum = vec3f(0.0);
   for (var s = 0u; s < rg.rays; s++) {
@@ -181,12 +185,12 @@ fn around(n: vec3f, u: vec2f) -> vec3f {
       let c = giAlbedo(p, n);
       through *= max(mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, rg.bleed), vec3f(0.0));
       sum += through * giLight(p, n);
-      u = vec2f(rnd(), rnd());
+      u = vec2f(rgRandom(), rgRandom());
     }
   }
   let was = acc[at];
   let fresh = f32(rg.rays);
-  let n = min(was.a, max(rg.limit - fresh, 0.0)) + fresh;
+  let n = min(was.a, min(rg.cap, max(rg.limit - fresh, 0.0))) + fresh;
   let now = vec4f(mix(was.rgb, sum / fresh, fresh / n), n);
   acc[at] = now;
   textureStore(out, id.xy, now);
@@ -287,7 +291,7 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
   let W = 0, H = 0, full: [number, number] = [0, 0], res = 0;
   let made: ReturnType<typeof build> | null = null;
   // done counts the frames since the last change; tick never repeats.
-  let done = 0, tick = 0, clear = true, mark = '';
+  let done = 0, tick = 0, clear = true, cap = Infinity, mark = '';
   /** The view that the surface picture shows. */
   let last: number[] | null = null;
 
@@ -338,8 +342,11 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
     ],
     /** Sets the frame's size in pixels, and makes the textures. True when entries() changed. */
     size(w: number, h: number) { full = [w, h]; return fit(); },
-    /** Forgets the light. Call it when a light or a surface changes, never for a camera move. */
-    reset() { clear = true; },
+    /**
+     * Forgets the light. Call it when a light or a surface changes, never for a camera move.
+     * @param keep  Samples of the old light that stay, for a light that moves slowly. They fade as new ones arrive.
+     */
+    reset(keep = 0) { if (keep > 0) cap = Math.min(cap, keep); else clear = true; },
     /** Samples per pixel so far, since the last change. */
     get samples() { return Math.min(done * Math.round(values.rays), values.samples); },
     /**
@@ -356,15 +363,16 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
       // A change of these changes the light itself.
       const key = [values.bleed, values.bounces].join();
       if (key !== mark) { mark = key; clear = true; }
-      if (moved || clear) done = 0;
-      const rays = Math.max(1, Math.round(values.rays)), wait = values.gain > 0 && done * rays < values.samples;
+      const rays = Math.max(1, Math.round(values.rays));
+      done = moved || clear ? 0 : Math.min(done, Math.floor(cap / rays));
+      const wait = values.gain > 0 && done * rays < values.samples;
       fl.set(view, 0);
       fl.set(from ?? view, 16);
       fl.set([W, H], 32);
       un.set([tick, rays], 34);
       fl.set([values.gain, values.bleed], 36);
       un[38] = Math.max(1, Math.round(values.bounces));
-      fl.set([Math.max(values.samples, rays), values.soft], 39);
+      fl.set([Math.max(values.samples, rays), values.soft, Math.min(cap, values.samples)], 39);
       device.queue.writeBuffer(U, 0, data);
       if (!wait) return false;
       const keep = moved && !!from && !clear;
@@ -387,6 +395,7 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
       pass.end();
       last = view;
       clear = false;
+      cap = Infinity;
       done++;
       tick++;
       return done * rays < values.samples;

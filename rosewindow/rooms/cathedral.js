@@ -367,6 +367,8 @@ vec3 wickAt(int s, float j) {
 export default {
   id: 'cathedral', label: 'Cathedral', place: 'nave',
   scene: SCENE, glass: GLASS, surface: SURFACE, gi: GI, look: LOOK, lamp: LAMP, wick: WICK,
+  // The same field in WGSL. A room without it keeps the probes.
+  wgsl: () => import('./cathedral-wgsl.js'),
   // The dust thins high in the vault. The motes fill a box before the rose.
   air: /* glsl */`
 float airAt(vec3 p) { return mix(1.0, 0.5, smoothstep(10.0, 22.0, p.y)); }

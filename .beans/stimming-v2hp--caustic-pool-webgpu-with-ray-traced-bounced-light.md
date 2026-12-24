@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-24T05:50:25Z
-updated_at: 2026-12-24T06:04:24Z
+updated_at: 2026-12-24T06:30:45Z
 parent: stimming-e74b
 ---
 
@@ -21,9 +21,9 @@ WebGPU in a browser has no hardware ray tracing. The rays run in a compute shade
 - [x] The Probe GI card gets a Model pick: Probes, or Ray traced on WebGPU
 - [x] Frame time on the laptop
 - [ ] Frame time on a phone
-- [ ] What a browser with no WebGPU shows (Probe GI in Rose window)
-- [ ] Tom's look at the card
-- [ ] Tom decides: Rose window moves to WebGPU, or stays
+- [x] What a browser with no WebGPU shows (Probe GI in Rose window)
+- [x] Tom's look at the card (2026-12-23: "Start Rose window")
+- [x] Tom decides: Rose window moves to WebGPU, or stays (it moves)
 - [ ] The same decision for Caustic pool
 
 Tom, 2026-12-23, on a new card: "DONT WE ALREADY HAVE A GI CARD". So there is no new card. The rays are a second model on the Probe GI card.
