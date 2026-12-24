@@ -5,9 +5,9 @@ import { B, EXITS, F } from './dims.ts';
 import { park } from './park.ts';
 import { fetch, freeDoors, HALVES, run } from './run.ts';
 
-/** A random pallet with a car, other than those on their way out. rows: only from these rows. */
-export function anyCar(rows?: number[]): number {
-  const out = chosen(), from = [...park.grid.slot.entries()]
+/** A random pallet with a car, other than those on their way out. rows: only from these rows. not: other pallets to leave out. */
+export function anyCar(rows?: number[], not: number[] = []): number {
+  const out = [...chosen(), ...not], from = [...park.grid.slot.entries()]
     .filter(([i, p]) => p >= 0 && carOn[p] >= 0 && !out.includes(p) && !run.queue.includes(p) && (!rows || rows.includes(Math.floor(i / (B * F)))));
   return from.length ? from[Math.floor(Math.random() * from.length)][1] : -1;
 }

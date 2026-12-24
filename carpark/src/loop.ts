@@ -9,11 +9,11 @@ import { hideCar, placeCar, playLean, renew, sendCars, stepCars } from './scene/
 import { setDoor, setSignal } from './scene/door.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { stepHaze } from './scene/haze.ts';
-import { CAM, D, stepView } from './view.ts';
+import { CAM, D, stepView, widen } from './view.ts';
 import { garage } from './site.ts';
 import { filmGap, filmHolds, filmOwes } from './film.ts';
 import { paint } from './picture.ts';
-import { doorAt, driveAt, gateAt, goAt, goneAt, lampsAt, nextAt, street, tableAt } from './street.ts';
+import { doorAt, driveAt, gateAt, goAt, goneAt, lampsAt, street, tableAt, waitAt } from './street.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
 import { setGate } from './scene/gate.ts';
@@ -28,11 +28,11 @@ let tick = 0;
 
 // Puts a car on the street, or takes it away.
 const lit: Lit[] = [];
-function show(c: number, spot: Spot | null, level = 1) {
+function show(c: number, spot: Spot | null, level = 1, beam = 1) {
   if (!spot) { hideCar(c); return; }
   const y = STREET + (garage.rise?.(spot.x) ?? 0);
   placeCar(c, spot.x, y, spot.z, spot.h, true);
-  lit.push({ c, spot, y, level });
+  lit.push({ c, spot, y, level, beam });
 }
 
 // True while a body still swings on its springs.
@@ -51,8 +51,9 @@ export function draw(shade = true, dt = 0) {
     for (const [i, d] of street.doors.entries()) {
       if (d.drive >= 0) show(d.drive, driveAt(i), lampsAt(i));
       if (d.gone >= 0) show(d.gone, goneAt(i));
-      if (d.next >= 0) show(d.next, nextAt(i));
+      for (const { c, spot, beam } of waitAt(i)) show(c, spot, 1, beam);
     }
+    for (const c of street.away) hideCar(c);
     for (const m of street.leans.splice(0)) playLean(m.c, m, m.age);
     if (dt) sways = stepCars(dt);
     setHeads(lit);
@@ -78,8 +79,10 @@ function loop(now: number) {
     auto = garage.auto(dt, tv.state === 'calm' && !reduced());
     moving = garage.step(dt, c => renew(c, 1 + Math.random() * 1e6));
     lit = stepBeacon(dt, moving);
+    const az = CAM.az;
+    if (garage.rush) widen(garage.rush.on());
     turning = stepView(dt);
-    if (turning) garage.pass(now / 1000, CAM.az);
+    if (CAM.az !== az) garage.pass(now / 1000, CAM.az);
     if (garage.glow(dt, now / 1000)) lit = true;
     drifts = garage.drift?.(dt, (tv.state === 'active' || tv.state === 'calm') && !reduced()) ?? false;
     stepHaze(dt);

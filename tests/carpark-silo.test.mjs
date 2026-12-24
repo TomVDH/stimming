@@ -65,7 +65,7 @@ test('each door has its own street, on its own side', () => {
 // The rules that hold at every moment.
 function check(t) {
   const { silo } = run;
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   for (const [d, b] of silo.bays.entries()) if (doorAt(d) > 0.99) {

@@ -1,9 +1,9 @@
 // The lamps of the cars on the street: two headlight beams, lit lenses and red tail lamps.
-// Four cars at most drive or wait out there at one time.
+// The cars behind the next one show their lit glass only, for a beam costs time in every pixel.
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
 import type { Spot } from '../lane.ts';
 import { T } from '../gpu.ts';
-import { look } from '../site.ts';
+import { look, site } from '../site.ts';
 import { swayMatrix } from './carkit.js';
 import { lampsOf, swayOf } from './cars.ts';
 import { fall, shine } from './glow.ts';
@@ -12,10 +12,11 @@ import { scene } from './world.ts';
 
 /** The headlights' strength; the Dev sheet (?dev) edits it. */
 export const HEADS = { light: 26 };
-const CARS = 4, WARM = new Color(0xffe9c8), RED = new Color(0xff2a14);
+// At each door one car comes out and one goes in. With a line, the next one is there too.
+const BEAMS = site.doors.length * (site.line ? 3 : 2), CARS = site.doors.length * (3 + (site.line ?? 0)), WARM = new Color(0xffe9c8), RED = new Color(0xff2a14);
 
 // Each car's pair of beams: the middle of the nose, the way they point, and their light.
-const beams = Array.from({ length: CARS }, () => {
+const beams = Array.from({ length: BEAMS }, () => {
   const at = new Vector3(), way = new Vector3(1, 0, 0), color = new Color(0);
   return { at, way, color, uAt: T.uniform(at), uWay: T.uniform(way), uColor: T.uniform(color) };
 });
@@ -54,21 +55,22 @@ const glass = (n: number) => {
 const fronts = glass(2 * CARS), rears = glass(2 * CARS);
 const at = new Matrix4(), lean = new Matrix4(), part = new Matrix4(), mid = new Vector3(), size = new Vector3(), hue = new Color();
 
-/** A car on the street, its place, and how far its lamps are on. */
-export interface Lit { c: number; spot: Spot; y: number; level: number }
-/** Lights the lamps of these cars, four at most. */
+/** A car on the street, its place, how far its lamps are on, and how far they light the street. */
+export interface Lit { c: number; spot: Spot; y: number; level: number; beam: number }
+/** Lights the lamps of these cars. */
 export function setHeads(list: Lit[]) {
-  let n = 0;
-  for (let i = 0; i < CARS; i++) {
-    const l = beams[i], it = list[i], level = it ? it.level * night() : 0;
-    l.color.copy(WARM).multiplyScalar(HEADS.light * level);
-    if (!it || !level) continue;
+  let n = 0, used = 0;
+  for (const l of beams) l.color.setScalar(0);
+  for (const it of list) {
+    const level = it.level * night(), l = it.beam ? beams[used++] : undefined;
+    if (!level) continue;
+    l?.color.copy(WARM).multiplyScalar(HEADS.light * level * it.beam);
     const { x, z, h } = it.spot, ground = it.y, cos = Math.cos(h), sin = Math.sin(h), { head, tail } = lampsOf(it.c);
     const nose = head.max.x + 0.05, y = ground + (head.min.y + head.max.y) / 2;
-    l.at.set(x + cos * nose, y, z - sin * nose);
+    l?.at.set(x + cos * nose, y, z - sin * nose);
     // The beam looks down a little, and follows the nose.
     const sway = swayOf(it.c);
-    l.way.set(cos, sway.pitch - 0.05, -sin).normalize();
+    l?.way.set(cos, sway.pitch - 0.05, -sin).normalize();
     at.makeRotationY(h).setPosition(x, ground, z).multiply(swayMatrix(lean, sway));
     for (const s of [-1, 1]) {
       for (const [o, box, dx, tint, power] of [[fronts, head, 0.012, WARM, 5], [rears, tail, -0.012, RED, 0.9]] as const) {

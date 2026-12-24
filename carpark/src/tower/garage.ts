@@ -11,6 +11,7 @@ import { stepLamps } from './lamps.ts';
 import { setPallet } from './pallets.ts';
 import { fill, park } from './park.ts';
 import { climb, fetch, halt, layout, reach, stepRun } from './run.ts';
+import { nearDoors, rushOn, startRush, stepRush, stopRush } from './rush.ts';
 import { due, SENSE, setRest, sleep, wakeBox, wakeTurn } from './sensors.ts';
 import { TIME, where } from './tower.ts';
 
@@ -31,11 +32,13 @@ const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: numb
 });
 
 setGarage({
-  fill(seed) { halt(); sleep(); fill(seed); },
+  fill(seed) { halt(); stopRush(); sleep(); fill(seed); },
   fetch,
   anyCar,
-  step: stepRun,
-  auto: stepAuto,
+  step(dt, onArrive) { stepRush(); return stepRun(dt, onArrive); },
+  rush: { start: startRush, on: rushOn },
+  // Slow TV picks no car while the rush does.
+  auto: (dt, on) => stepAuto(dt, on && !rushOn()) || on,
   place() {
     layout(at);
     reach(arms);
@@ -51,7 +54,7 @@ setGarage({
   glow(dt, now) {
     // The lamps go off for a run; the light goes with each chosen car.
     // The last drawn layout says where a car stands.
-    const ps = chosen(), lit = stepLamps(dt, now, ps.map(p => ({ x: at[3 * p], y: at[3 * p + 1], z: at[3 * p + 2] })));
+    const ps = [...chosen(), ...nearDoors()], lit = stepLamps(dt, now, ps.map(p => ({ x: at[3 * p], y: at[3 * p + 1], z: at[3 * p + 2] })));
     return stepCut(dt, at, ps) || lit;
   },
   touch: (now, p) => wakeBox(now, where(park.grid, p)),

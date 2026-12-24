@@ -11,6 +11,8 @@ export interface Site {
   // The pallets, and the cars with the ones that wait outside.
   pallets: number;
   cars: number;
+  // The cars behind each door's next car in a rush hour.
+  line?: number;
   // Each door: its wall, its middle, the side of its in lane, and its street's turn about y.
   // The first three are street places, before the turn. At turn 0 a door looks along -x.
   // Doors with the same turn share one street.
@@ -27,6 +29,8 @@ export interface Site {
   // The camera's start, and how far it turns to each side in degrees.
   view: { az: number; dist: number; y: number; lx: number; ly: number; fov: number; fit: number };
   swing: number;
+  // What the camera adds to its view in a rush hour, so the lines show.
+  wide?: { dist: number; lx: number; ly: number; fit: number };
 }
 /** The shader side of a garage. Each takes a place in world metres. */
 export interface Look {
@@ -54,6 +58,8 @@ export interface Garage {
   anyCar(): number;
   // Moves the machine on. Returns false when nothing moves.
   step(dt: number, onArrive: (c: number) => void): boolean;
+  // Rush hour: a line of cars at every door.
+  rush?: { start(): void; on(): boolean };
   // Slow TV's own fetches. Returns true while they run.
   auto(dt: number, on: boolean): boolean;
   // Puts every pallet, parked car and machine part in place.

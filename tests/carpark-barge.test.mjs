@@ -57,7 +57,7 @@ test('a weight tips its end down, the pumps bring it back, and the hull comes to
 // The rules that hold at every moment.
 function check(t) {
   const { barge } = run, { cranes, slot } = barge;
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   // The hull never tips far, and the cranes never meet.

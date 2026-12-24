@@ -70,7 +70,7 @@ test('a move starts and ends at rest, and never passes its top speed', () => {
 
 // The rules that hold at every moment.
 function check(t) {
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   for (const [s, w] of shafts.entries()) {

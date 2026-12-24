@@ -62,7 +62,7 @@ test('the shortest turn comes first, and a car across the tower shares the stop'
 // The rules that hold at every moment.
 function check(t) {
   const { screw } = run;
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   assert.ok(screw.pos >= 0 && screw.pos <= CELLS - 1);

@@ -17,6 +17,9 @@ const BEND = 8, SIDE = 2.6, FIRST = (SIDE - BEND * (1 - Math.cos(ANGLE))) / Math
 /** Where the barrier stands, where the next car waits, and where the street ends, in metres of lane. */
 export const GATE = 8.7, WAIT = 11.8, FAR = 50;
 
+/** The metres of lane from one car in the line to the next. */
+export const SPACE = 6.4;
+
 /** The two kinds of lane. */
 export const OUT = -1, IN = 1;
 /** A place in plan. h is the car's turn about y; a car with h 0 looks along +x. */

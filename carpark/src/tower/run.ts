@@ -7,10 +7,10 @@ import type { Host } from '../street.ts';
 import { B, BAY, EXITS, F, PALLETS, R } from './dims.ts';
 import { park } from './park.ts';
 import { apply, gone, plan, schedule, TIME, where } from './tower.ts';
-import type { Timed } from './tower.ts';
+import type { Move, Timed } from './tower.ts';
 
 export const run = {
-  // True while the tower shifts, its clock, and a count of the shifts.
+  // True while the tower moves, its clock, and a count of the shifts.
   busy: false,
   t: 0,
   shift: 0,
@@ -20,8 +20,11 @@ export const run = {
   from: new Int16Array(0),
   moves: [] as Timed[],
   free: new Float64Array(0),
+  // The time when the last move ends, and when the doors get their pallets.
   end: 0,
+  due: 0,
 };
+const coming = () => street.doors.some(d => d.phase === 'bring');
 
 // How many slots a move has gone at time t of the shift.
 const went = (m: Timed, t = run.t) => (reduced() ? (t >= m.t1 ? m.n : 0) : gone(m, t - m.t0));
@@ -32,7 +35,7 @@ const ARM = () => Math.min(0.3, TIME.pause);
 /** The rows that lie nearest to each door. */
 export const HALVES = EXITS.map((_, d) => Array.from({ length: R / 2 }, (_, i) => d * R / 2 + i));
 /** The doors that can take a car now. A pallet can join a shift until the doors start to open. */
-export const freeDoors = () => (!run.busy || run.t < run.end - Math.max(ARM(), DRIVE.door) ? idle() : []);
+export const freeDoors = () => (!coming() || run.t < run.due - Math.max(ARM(), DRIVE.door) ? idle() : []);
 
 /** Asks for the car on pallet p. It joins the shift that runs, when a door is free. Else it waits. */
 export function fetch(p: number) {
@@ -49,7 +52,30 @@ function start(p: number) {
   // A pallet at a busy door stays where it is.
   // A car in its own door's rows stays there, so two cars come down side by side.
   const shut = HALVES[d].includes(at) ? [...park.grid.slot.keys()].filter(i => !HALVES[d].includes(row(i))) : EXITS.filter((_, i) => !doors.includes(i));
-  const moves = plan(park.grid, p, EXITS[d], shut);
+  const last = add(plan(park.grid, p, EXITS[d], shut)), first = !coming();
+  // The doors open when every pallet of the shift stands at its exit.
+  run.due = Math.max(first ? 0 : run.due, run.t + DRIVE.door, last + Math.max(ARM(), DRIVE.door));
+  run.end = Math.max(run.end, run.due);
+  if (first) run.shift++;
+  serve(d, p, run.shift);
+}
+
+/**
+ * Moves pallet p to the bay that lies away bays from the exit of door d, while that door changes its car.
+ * It stays in the door's own rows. Returns true when the pallet stands or comes there.
+ */
+export function bringNear(p: number, d: number, away: number): boolean {
+  const near = EXITS[d] + away, shut = [...park.grid.slot.keys()].filter(i => i === EXITS[d] || !HALVES[d].includes(Math.floor(i / (B * F))));
+  if (where(park.grid, p) === near) return true;
+  let moves: Move[];
+  // A full corner can have no plan. The car then waits in its own bay.
+  try { moves = plan(park.grid, p, near, shut, 1); } catch { return false; }
+  run.end = Math.max(run.end, add(moves) + ARM());
+  return true;
+}
+
+// Puts moves on the clock of the shift, or starts a shift. Returns the time when the last one ends.
+function add(moves: Move[]): number {
   if (!run.busy) {
     run.from = park.grid.slot.slice();
     run.free = new Float64Array(park.grid.slot.length);
@@ -58,15 +84,12 @@ function start(p: number) {
     run.t = -ARM();
     run.end = 0;
     run.busy = true;
-    run.shift++;
   }
   // The moves of a second pallet run beside those of the first one, where the slots are free.
   const timed = schedule(park.grid, moves, run.free, Math.max(0, run.t + ARM()));
   run.moves = [...run.moves, ...timed];
   apply(park.grid, moves);
-  // The doors open when every pallet of the shift stands at its exit.
-  run.end = timed.reduce((e, m) => Math.max(e, m.t1 + Math.max(ARM(), DRIVE.door)), Math.max(run.end, run.t + DRIVE.door));
-  serve(d, p, run.shift);
+  return timed.reduce((e, m) => Math.max(e, m.t1), run.t);
 }
 
 /** Stops every run and clears the queue. A spare car waits outside each door. */
@@ -85,7 +108,7 @@ function carries(m: Timed, age: number) {
   street.leans.push({ c, age, key: `${x},${y},${z},${m.n}`, time, street: false, pose: t => { const u = went(m, m.t0 + t); return { x: x * u, y: y * u, z: z * u, h: Math.PI }; } });
 }
 
-const host: Host = { left: () => (run.busy ? run.end - run.t : 0) };
+const host: Host = { left: () => (run.busy ? run.due - run.t : 0) };
 /**
  * Moves the run on by dt seconds. Returns false when nothing moves.
  * onArrive gets the arriving car before it shows, to make it a new car.

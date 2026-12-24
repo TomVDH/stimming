@@ -20,14 +20,22 @@ export const D = detail({ steps: 3, settle: 2, onChange: (_level: number, rung: 
 
 const look = new Vector3();
 
+// How far the view is out for a rush hour, 0 to 1 on its clock, and where it goes.
+let out = 0, outTo = 0;
+// The time of that move, in seconds.
+const WIDEN = 7;
+/** Moves the camera back for a rush hour, or home again. */
+export function widen(on: boolean) { outTo = on && site.wide ? 1 : 0; }
+
 export function aim() {
-  const a = CAM.az * Math.PI / 180;
-  camera.position.set(CAM.lx + Math.sin(a) * CAM.dist, CAM.y, Math.cos(a) * CAM.dist);
-  look.set(CAM.lx, CAM.ly, 0);
+  const a = CAM.az * Math.PI / 180, u = out * out * (3 - 2 * out), more = site.wide ?? { dist: 0, lx: 0, ly: 0, fit: 0 };
+  const lx = CAM.lx + u * more.lx, ly = CAM.ly + u * more.ly, dist = CAM.dist + u * more.dist;
+  camera.position.set(lx + Math.sin(a) * dist, CAM.y, Math.cos(a) * dist);
+  look.set(lx, ly, 0);
   camera.lookAt(look);
   // A narrow stage widens the lens until the fit width shows.
   const d = camera.position.distanceTo(look);
-  const tall = 2 * Math.atan(CAM.fit / d / camera.aspect) * 180 / Math.PI;
+  const tall = 2 * Math.atan((CAM.fit + u * more.fit) / d / camera.aspect) * 180 / Math.PI;
   camera.fov = Math.max(CAM.fov, Math.min(80, tall));
   camera.updateProjectionMatrix();
 }
@@ -43,14 +51,16 @@ const HOME = CAM.az;
 export function home() { goal = CAM.az + ((HOME - CAM.az) % 360 + 540) % 360 - 180; }
 /** Puts the camera at a bearing at once. */
 export function face(az: number) { CAM.az = goal = az; aim(); }
-/** Eases the camera on by dt seconds. Returns true while it turns. */
+/** Eases the camera on by dt seconds. Returns true while it moves. */
 export function stepView(dt: number): boolean {
-  if (CAM.az === goal) return false;
+  const moves = out !== outTo;
+  if (moves) out = reduced() ? outTo : outTo > out ? Math.min(outTo, out + dt / WIDEN) : Math.max(outTo, out - dt / WIDEN);
+  if (CAM.az === goal) { if (moves) aim(); return moves; }
   const left = goal - CAM.az;
   // Reduced motion turns with no ease.
   CAM.az = reduced() || Math.abs(left) < 0.02 ? goal : goal - left * Math.exp(-EASE * dt);
   aim();
-  return CAM.az !== goal;
+  return moves || CAM.az !== goal;
 }
 
 export function resize() {

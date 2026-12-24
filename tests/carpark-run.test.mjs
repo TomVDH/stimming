@@ -12,18 +12,18 @@ const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn } = await import('../carpark/src/lot.ts');
 const { EXITS } = await import('../carpark/src/tower/dims.ts');
 const { fill, park } = await import('../carpark/src/tower/park.ts');
-const { chosen, doorAt, driveAt, gateAt, goneAt, nextAt, street, tableAt } = await import('../carpark/src/street.ts');
+const { chosen, doorAt, driveAt, gateAt, goneAt, waitAt, street, tableAt } = await import('../carpark/src/street.ts');
 const { fetch, halt, run, stepRun } = await import('../carpark/src/tower/run.ts');
 const { stepAuto } = await import('../carpark/src/tower/auto.ts');
 
 const DT = 0.05, still = () => {};
-const spots = () => street.doors.flatMap((d, i) => [d.drive >= 0 && driveAt(i), d.gone >= 0 && goneAt(i), d.next >= 0 && nextAt(i)]).filter(Boolean);
+const spots = () => street.doors.flatMap((d, i) => [d.drive >= 0 && driveAt(i), d.gone >= 0 && goneAt(i), ...waitAt(i).map(w => w.spot)]).filter(Boolean);
 // The rules that hold at every moment.
 function check(t) {
   // A pallet at an open door stays there.
   street.doors.forEach((d, i) => { if (d.p >= 0) assert.equal(park.grid.slot[EXITS[i]], d.p); });
   // Every car is in one place.
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.away, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   // Cars keep apart, end to end or side by side.

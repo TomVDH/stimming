@@ -89,10 +89,22 @@ I ran our own planner with a second door in the left wall: 44 fetches a layout, 
 
 One layer at a time. Each is a rule that you can see.
 
-1. **Rush hour** (first). A queue forms at both doors. In quiet time the tower moves the cars that leave next close to the doors. It gives the two entrances a purpose.
+1. **Rush hour.** Built on the Tower. A line of four cars forms behind the next car at both doors. While a car changes at a door, the tower moves the two cars that leave next close to it. Eight cars then take about 220 s in place of 325 s (mean of 25 towers).
 2. **Sizes.** Vans fit only the tall ground floor, so they block the way out.
 3. **Charging.** Some slots have a charger, and cars take turns in them.
 4. **Faults.** A pallet sticks, and the tower plans round it. It happened: Hoboken, 2006, [cars locked in for days](https://www.govtech.com/magazines/gt/Robot-Garage-Hijacks-Cars.html) in a row over software; Brickell House, Miami, [a verdict of about $40 million](https://therealdeal.com/miami/2019/09/03/brickell-house-condo-association-scores-41m-over-failed-parking-garage).
+
+## Several cars at one time
+
+Tom, 2026-12-24: "the rotation pad is kind of awkward on some designs and takes a lot of time -- how do we engineer a way where several ars can enter -- at least some garage types need to offer multi servicing". Bean `stimming-vo54`. Nothing here is built.
+
+A change of car takes 27 s at a door, and the turntable makes it slow: the car stops on it twice, and one car blocks both lanes.
+
+| Way | How | Fits |
+|---|---|---|
+| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (proposed first), Barge |
+| **Cabins in a row** | Several cars park side by side in glass cabins on the street, and the drivers leave. The machine takes the cars later | Shaft |
+| **The machine turns the car** | The lift or the tower turns anyway, so it puts each car down with its nose to the street | Silo, Screw |
 
 ## The first five
 
@@ -105,6 +117,25 @@ One layer at a time. Each is a rule that you can see.
 | Built | 14 Balance barge | A new kind of puzzle, on water. About 100 pallets; two cranes, so that one can balance the other |
 
 Next five: 5, 6, 9, 11, 13. Last five: 3, 4, 10, 12, 15.
+
+## Stranger ones
+
+Tom, 2026-12-24: "keep in mind -- fanstastical -- zany -- megalomane -- strange ones too". Ideas only; Tom has picked none.
+
+| Kind | Model | What moves | Puzzle |
+|---|---|---|---|
+| Megalomane | **Car cathedral** | Cars stand in the side chapels of a huge nave; lifts rise like organ pipes | Which pipe is free? |
+| Megalomane | **Big wheel** | A 120 m wheel with a car in each cabin | Load it evenly, or it turns by itself |
+| Megalomane | **Dam** | Cars park inside the wall; falling water lifts them | Each fetch costs water |
+| Megalomane | **Tower above the clouds** | One very long lift ride, through weather | Send several cars in one ride |
+| Zany | **Vending machine** | Big steel coils push the cars to the front, and one drops on a cushion | The cars in front must go first |
+| Zany | **Claw machine** | A claw swings over a pit of cars | It can miss |
+| Zany | **Sushi belt** | Cars go round on a belt, each under a glass dome | Take it now, or wait a full round |
+| Zany | **Turning cube** | A cube of 27 rooms; each face turns | Turn the car's room to the door |
+| Strange | **Clockwork** | Cars stand on the teeth of giant gears | One gear turns them all |
+| Strange | **Car tree** | Cars hang from the branches like fruit; a branch bends down | A lighter branch springs up |
+| Strange | **Beehive** | Six-sided cells; small flying robots carry the cars | Many robots, one hole |
+| Strange | **Airship** | Cars hang under a balloon in the fog | Drop ballast as each car comes on |
 
 ## How it fits the toy
 
@@ -126,7 +157,7 @@ The page loads one model at a time, so the size and the frame time stay close to
 3. Sunk shaft. Done.
 4. Glass silo. Done.
 5. Screw tower. Done.
-6. Balance barge. Done; Tom's verdict is open.
-7. Rush hour.
+6. Balance barge. Done.
+7. Rush hour on the Tower. Done; Tom's verdict is open.
 
 GI, full PBR and the two rare cameras (`docs/plans/carpark.md`) stay open.

@@ -88,11 +88,12 @@ const TRIES = [[4, 6000], [3, 1200], [2, 1200]];
  * A short list of moves that brings pallet p to slot goal.
  * Of a few searches, the plan with the shortest run on the clock wins.
  * No move goes through a slot in shut.
+ * tries: how many searches run. One is quick, for a plan while cars move.
  * Throws when no search finds a plan.
  */
-export function plan(g: Grid, p: number, goal = 0, shut: number[] = []): Move[] {
+export function plan(g: Grid, p: number, goal = 0, shut: number[] = [], tries = TRIES.length): Move[] {
   let short: Move[] | null = null, end = Infinity;
-  for (const [pull, cap] of TRIES) {
+  for (const [pull, cap] of TRIES.slice(0, tries)) {
     const steps = search(g, p, goal, pull, cap, shut);
     if (!steps) continue;
     const moves = join(g, steps);
