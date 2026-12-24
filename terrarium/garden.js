@@ -412,7 +412,8 @@ export function createGarden(canvas, gl, view) {
         float mb = pow(max(dot(normalize(-vViewPosition), uLampDirV), 0.0), 3.0);
         outgoingLight += diffuseColor.rgb * vec3(1.0, 1.2, 0.5) * uLampCol * mb * vLeaf * vT * (0.25 + 0.4 * uWake);
         // A leaf smaller than a pixel must not flare: its light has a ceiling.
-        outgoingLight = min(outgoingLight, vec3(0.9));
+        // The floor stops negative light, which the glass spreads into dark discs.
+        outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(0.9));
         #include <opaque_fragment>`);
   };
   const MOSS_N = 120000;
