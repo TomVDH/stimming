@@ -1,11 +1,11 @@
 ---
 # stimming-mn3c
 title: 'Transit hub: the station square, with a roundabout, buses and trams'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-23T23:09:22Z
-updated_at: 2026-12-24T03:56:36Z
+updated_at: 2026-12-24T05:53:05Z
 parent: stimming-vr8w
 ---
 
@@ -23,4 +23,10 @@ Tom, 2026-12-23: "I'd like a roundabout on the other side of the big station and
 - [x] Buses stop at the square
 - [x] People cross between the station and the square
 - [x] The first view: from the square's side (Tom, 2026-12-23: "Build it")
-- [ ] Tom's look
+- [x] Tom's look (Tom, 2026-12-23: "People are good")
+
+## Summary of Changes
+
+- The station square stands behind the station: roundabout, left road, park, crossings and a second tram line with its turn to the front.
+- Six buses stop in their own bays. The ring has no lights and gives way to a tram.
+- People cross the square, wait at its trams and buses, board and get off. Vehicles stop for them and keep the crossings clear.
