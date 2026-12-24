@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T10:47:16Z
-updated_at: 2026-12-24T11:13:46Z
+updated_at: 2026-12-24T19:18:51Z
 parent: stimming-i9j0
 ---
 
@@ -21,3 +21,5 @@ Tom, 2026-12-24: "also have all garages start in various states of full ness -- 
 Five levels: empty, about a fifth, about half, about four fifths, full. `src/fullness.ts` picks one, never the same twice in a row. `?full=0.5` sets the first one.
 
 A tap on an empty pallet lets the next car in. In Slow TV one car in four only comes in, and one in four only leaves.
+
+- [x] In Slow TV most cars come or go on their own: 4 in 10 only come in, 4 in 10 only leave. A full garage swaps half of the time (Tom, 2026-12-24)

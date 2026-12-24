@@ -33,12 +33,17 @@ export function lineUp(queue: number[], p: number): number[] {
   if (queue.length > 1) alone.delete(queue[0]);
   return [...queue.slice(queue.length > 1 ? 1 : 0), p];
 }
-/** The next pallet of these for Slow TV, or -1. One time in four a car only comes in, and one time in four it only leaves. */
+// Slow TV's share of cars that only come in, and of those that only leave. A swap is the rest.
+const COMES = 0.4, GOES = 0.4;
+/**
+ * The next pallet of these for Slow TV, or -1. Most cars come or go on their own.
+ * With no free pallet a car must leave before one comes in, so half of the fetches are swaps.
+ */
 export function some(ps: number[]): number {
   const u = Math.random(), full = ps.filter(p => carOn[p] >= 0), empty = ps.filter(p => carOn[p] < 0);
-  if (empty.length && (u < 0.25 || !full.length)) return any(empty);
+  if (empty.length && (u < COMES || !full.length)) return any(empty);
   const p = any(full);
-  if (p >= 0 && u > 0.75) alone.add(p);
+  if (p >= 0 && u > (empty.length ? 1 - GOES : 0.5)) alone.add(p);
   return p;
 }
 /** The cars that stand on no pallet. */
