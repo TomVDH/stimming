@@ -374,17 +374,23 @@ void main() {
       candle = uFlame * e * mix(0.55, 1.0, ao);
     }
     col = alb * (sun + fill + win + bounce + candle);
-    // The floor shows a sheen of the window.
-    if (p.y < 0.02) {
-      vec3 pol = polish(p);
+    // Polished tops and floors show a sheen of the window.
+    vec4 pol = polish(p, n, ao);
+    if (pol.x > 0.0) {
       vec3 r = reflect(rd, normalize(n + vec3(texture(uNoise, p * 0.31).r - 0.5, 0.0, texture(uNoise, p.zyx * 0.31 + 0.5).r - 0.5) * pol.z));
       float rl = (ZG - p.z) / min(r.z, -1e-3);
       vec2 rq = p.xy + r.xy * rl;
+      float via = 1.0;
+      if (MIRRORS > 0) {
+        // The sheen can take the way over one mirror.
+        float w = sign(r.x) * MX, tw = (w - p.x) / r.x;
+        if (tw < rl && mirrorAt(p + r * tw)) { rq.x = 2.0 * w - rq.x; via = 0.82; }
+      }
       vec2 ruv = (rq - WC.xy) / (2.0 * W2) + 0.5;
       float inWin = step(glassEdge(rq), 0.0) * step(r.z, -0.01);
-      float fr = 0.006 + 0.5 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
+      float fr = pol.w + 0.5 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
       vec4 rg = textureLod(uGlass, ruv, pol.y);
-      col += paler(rg.rgb) * backlight(rq, r, rg.rgb / max(1.0 - rg.a, 0.1)) * inWin * fr * pol.x;
+      col += paler(rg.rgb) * backlight(rq, r, rg.rgb / max(1.0 - rg.a, 0.1)) * inWin * fr * pol.x * via * (pol.w > 0.1 ? alb * 1.8 : vec3(1.0));
     }
   }
   // Air: a little veil with distance, then the shafts.

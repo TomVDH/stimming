@@ -332,10 +332,11 @@ const LOOK = /* glsl */`
 const vec3 FRAME = vec3(0.42, 0.39, 0.34);
 // The high windows light the upper stone more than the floor.
 float fillAt(vec3 p) { return mix(0.75, 1.5, smoothstep(2.0, 18.0, p.y)); }
-// The worn floor's sheen of the rose. x: strength; y: blur, as a mip; z: how uneven.
-vec3 polish(vec3 p) {
+// The worn floor's sheen of the rose. x: strength; y: blur, as a mip; z: how uneven; w: its shine seen from straight above.
+vec4 polish(vec3 p, vec3 n, float ao) {
+  if (p.y >= 0.02) return vec4(0.0);
   float wear = smoothstep(0.35, 0.75, texture(uNoise, p * 0.12).r) * (1.0 - smoothstep(2.5, 5.5, abs(p.x)));
-  return vec3(0.15 + 0.5 * wear, 5.5, 0.05);
+  return vec4(0.15 + 0.5 * wear, 5.5, 0.05, 0.006);
 }
 // All panes scatter the sun alike.
 float scatter(vec3 glass) { return 1.0; }

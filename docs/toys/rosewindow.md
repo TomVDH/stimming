@@ -34,6 +34,8 @@ Tom's ask, bean `stimming-77su`. The cathedral is the first theme, and the only 
   - The street front is five bays of mahogany: clear panes below, poppies and irises in coloured glass above.
   - The street shows through the clear panes: shops, plane trees, a lamp post. Its lights come on at dusk.
   - Mirrors hang on both side walls. They show the room, its light and each other.
+  - Furniture: six marble tables with bentwood chairs, and a zinc bar with a brass rail along the right wall. They take the light and cast shadows.
+  - Marble, zinc, brass and varnish show a soft picture of the front; the zinc also shows it by way of the mirrors (`polish()`).
   - It has one view, and no lamps yet. The easter eggs stay with the cathedral.
 
 ## Easter eggs
