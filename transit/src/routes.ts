@@ -67,7 +67,8 @@ const under = (side: number, n: number, y: number, walls: Wall[]): Floor => ({
     return Math.abs(x) < SUB.half * cos - 0.4 && o > SUB.edge + 0.3 && o < SUB.out - 0.3;
   },
 });
-const station = ([near, far]: readonly [number, number], walls: Wall[]): Floor => ({ y: FLOOR.station, walls, lane: 0.6, inside: (x, z) => within(x, z, STATION.ends[0] + 0.5, STATION.ends[1] - 0.5, far + 0.3, near - 0.3) });
+// back is how far people keep from the far edge.
+const station = ([near, far]: readonly [number, number], walls: Wall[], back = 0.3): Floor => ({ y: FLOOR.station, walls, lane: 0.6, inside: (x, z) => within(x, z, STATION.ends[0] + 0.5, STATION.ends[1] - 0.5, far + back, near - 0.3) });
 const cross = UNDER.concourse, deep = FLOOR.concourse - cross, high = FLOOR.station - UNDER.station;
 
 export const FLOORS = {
@@ -99,7 +100,8 @@ export const FLOORS = {
     y: FLOOR.platform, lane: 0.2, inside: (x, z) => within(x, z, ISLAND.x0 + 0.5, ISLAND.x1 - 0.5, STRIP.island[1] + 0.3, STRIP.island[0] - 0.3),
     walls: [top(F.island, FLOOR.platform - UNDER.street, 0.3), lift, ...WIRE.poles.map(x => post(x, WIRE.z, 0.12, 0.3))],
   },
-  station1: station(STATION.platforms[0], [top(F.p1Left, high), top(F.p1Right, high)]),
+  // The express passes at the far edge of the first platform.
+  station1: station(STATION.platforms[0], [top(F.p1Left, high), top(F.p1Right, high)], 1.4),
   station2: station(STATION.platforms[1], [top(F.p2Left, high), top(F.p2Right, high)]),
   station3: station(STATION.platforms[2], [top(F.p3Left, high), top(F.p3Right, high)]),
   concourse: {

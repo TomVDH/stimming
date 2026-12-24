@@ -4,6 +4,7 @@ import { floorOf, FLOORS, free, heightOf, hits, KNOTS, LINKS, route } from '../t
 import { makeCrowd } from '../transit/src/crowd.ts';
 import { makeRail } from '../transit/src/rail.ts';
 import { makeTraffic } from '../transit/src/traffic.ts';
+import { FLOOR, STATION } from '../transit/src/dims.ts';
 import { ON, ZEBRAS } from '../transit/src/zebras.ts';
 
 const DT = 1 / 20;
@@ -72,6 +73,9 @@ test('four minutes: people stay on their floors, out of the walls, and board sta
       if (was[k] === 'board' && p.state === 'away') { boarded++; assert.ok(p.goal.stands() > 0, name); }
       if (was[k] === 'away' && p.state === 'walk') off++;
       if (p.state === 'away' || was[k] === 'away') return;
+      // The express passes at the first platform's far edge.
+      const back = p.z - STATION.platforms[0][1];
+      if (Math.abs(p.y - FLOOR.station) < 0.1 && back > -4) assert.ok(back > 1, `${name} is ${back.toFixed(1)} m from the express`);
       assert.ok(Math.hypot(p.x - at[k][0], p.y - at[k][1], p.z - at[k][2]) < 0.25, `${name} jumps`);
       const b = p.way[p.next], a = p.way[p.next - 1];
       if (b?.ride) { rode++; return; }

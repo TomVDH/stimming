@@ -35,7 +35,7 @@ const PLATFORM: { floor: FloorId; edge: number; n: 1 | -1 }[] = [
   { floor: 'standNear', edge: SQUARE.trams[0], n: -1 }, { floor: 'standFar', edge: SQUARE.trams[1], n: 1 },
 ];
 // How many people get off each kind, and how often it is a goal.
-const LOAD = { tram: [14, 3], train: [26, 3], ic: [24, 3], sub: [22, 3] } as const;
+const LOAD = { tram: [14, 3], train: [26, 3], ic: [24, 3], hst: [0, 0], sub: [22, 3] } as const;
 function railStop(a: Train, i: number): Stop {
   const { track: t } = a, p = PLATFORM[i], [load, weight] = LOAD[t.kind];
   // Across the track, to the viewer. Only the subway lies askew.
@@ -80,7 +80,8 @@ export function makeCrowd(count: number, trains: Train[], { all: road, walks }: 
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const pick = <T>(a: readonly T[]) => a[Math.floor(next() * a.length)];
   const stops: Stop[] = [
-    ...trains.map(railStop), ...bays(road),
+    // Nobody waits for the express.
+    ...trains.map(railStop).filter(s => s.weight), ...bays(road),
     busStop(road, 'eastKerb', 'pavement', BUS.doors.bus.map(d => HALT.east - d), STRIP.pavement[1], -1),
     busStop(road, 'westKerb', 'island', BUS.doors.bendy.map(d => HALT.west + d), STRIP.island[0], 1),
   ];

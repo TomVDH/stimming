@@ -60,7 +60,7 @@ test('the door leaves stand where the sizes put the doors', () => {
 });
 
 test('a pantograph touches its wire, and a toy can pass its own height', () => {
-  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire]]) {
+  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire]]) {
     for (const own of [undefined, wire + 0.3]) {
       const { V, meshes } = world();
       V.body(body, 1, { wire: own });

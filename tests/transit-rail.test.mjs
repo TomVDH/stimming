@@ -22,12 +22,15 @@ test('ten minutes: each vehicle runs in, stops at the middle of its platform and
         // A tram behind a car brakes harder.
         assert.ok(Math.abs(a.v - b.v) < Math.max(s.pull * 1.5, a.track.way ? 2.6 : 0) * DT + 0.25, `${name}: ${b.v} to ${a.v}`);
       }
+      // The express passes at full speed.
+      if (!s.stand && b.state === 'away' && a.state !== 'away') stops[k]++;
+      if (!s.stand) assert.ok(a.state === 'away' || a.state === 'out' && a.v === s.top, name);
       if (a.state === 'stand' && b.state === 'in') { stops[k]++; assert.ok(Math.abs(middle(a) - a.track.stop) < 0.03, name); }
       if (a.state === 'away') assert.ok(a.u - a.long > a.track.to - 1 || a.u <= a.track.from, name);
     });
   }
-  // A tram on the avenue has a longer way and a longer rest.
-  stops.forEach((n, k) => assert.ok(n >= (R.all[k].track.way ? 2 : 4), `track ${k} stopped ${n} times`));
+  // A tram on the avenue has a longer way and a longer rest. The express comes every 4 minutes.
+  stops.forEach((n, k) => assert.ok(n >= (R.all[k].track.way || !STOCK[R.all[k].track.kind].stand ? 2 : 4), `track ${k} stopped ${n} times`));
 });
 
 test('ten minutes: a tram crosses on green, waits at the ring for cars, and touches no road vehicle', () => {
@@ -125,7 +128,7 @@ test('five minutes: doors open at the platform only, take their time and are shu
       if (a.door === 1 && b.door < 1) opened[k]++;
     });
   }
-  opened.forEach((n, k) => assert.ok(n >= 2, `track ${k} opened ${n} times`));
+  opened.forEach((n, k) => assert.ok(STOCK[R.all[k].track.kind].stand ? n >= 2 : n === 0, `track ${k} opened ${n} times`));
 });
 
 test('the subway train fits its platform, and its doors fit the car', () => {

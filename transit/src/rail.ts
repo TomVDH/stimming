@@ -8,16 +8,18 @@ import type { Pose } from '../../shared/trafficsim.js';
 import type { Road } from './traffic.ts';
 import { ZEBRAS } from './zebras.ts';
 
-export type Stock = 'tram' | 'train' | 'ic' | 'sub';
+export type Stock = 'tram' | 'train' | 'ic' | 'hst' | 'sub';
 /** One car: its length, and its doors from its middle. */
 export interface Car { long: number; doors: number[] }
 const make = (k: TrainKind) => ({ cars: TRAINS[k].cars, gap: TRAINS[k].gap });
-/** Each kind: its cars from front to rear, the coupling, top speed, pull-away and brakes, seconds at the platform and seconds away. */
+/** Each kind: its cars from front to rear, the coupling, top speed, pull-away and brakes, seconds at the platform and seconds away.
+ * A kind with no seconds at the platform passes at full speed. */
 export const STOCK: Record<Stock, { cars: Car[]; gap: number; top: number; pull: number; stand: number; away: number }> = {
   tram: { ...make('tram'), top: 10, pull: 1, stand: 16, away: 22 },
   train: { ...make('train'), top: 15, pull: 0.7, stand: 32, away: 38 },
   // A locomotive pulls the IC, so it gains speed slowly.
   ic: { ...make('ic'), top: 15, pull: 0.5, stand: 40, away: 34 },
+  hst: { ...make('hst'), top: 22, pull: 0.5, stand: 0, away: 220 },
   sub: { ...make('subway'), top: 14, pull: 1, stand: 20, away: 26 },
 };
 export const longOf = (k: Stock) => STOCK[k].cars.reduce((sum, c) => sum + c.long + STOCK[k].gap, -STOCK[k].gap);
@@ -39,7 +41,7 @@ const [T1, T2, T3, T4, T5, T6] = STATION.tracks, cos = Math.cos(SUB.turn), sin =
 const under = (side: number, floor: number, dir: 1 | -1): Track => ({ kind: 'sub', x: -dir * SUB.track * side * sin, z: SUB.z + dir * SUB.track * cos, y: floor - SUB.rise, dx: dir * cos, dz: dir * side * sin, stop: 0, away: STOCK.sub.away, ...ends });
 export const TRACKS: Track[] = [
   level('tram', LINE.tram1, 1, 6), level('tram', LINE.tram2, -1, 6),
-  level('train', T1, 1, 0), level('train', T2, 1, 0), level('ic', T3, -1, 0), level('train', T4, -1, 0),
+  level('train', T1, 1, 0), level('hst', T2, 1, 0), level('ic', T3, -1, 0), level('train', T4, -1, 0),
   level('ic', T5, 1, 0), level('train', T6, -1, 0),
   under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1),
   // The square's trams come less often than the others. They share the avenue with the cars.
@@ -66,6 +68,9 @@ const SLOW = 5.5;
 // The brakes ease off over about this many seconds.
 const EASE = 0.8;
 
+// The seconds until the first express.
+const FIRST = 20;
+
 /** One vehicle. u is its front, from the track's point. wait counts down at the stop or in the dark. door is 0 shut to 1 open. pull is the motor's share, 0 to 1. */
 export interface Train { track: Track; gate: Gate | null; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean; door: number; pull: number }
 
@@ -76,10 +81,12 @@ export function makeRail(seed = 11) {
   const halt = (a: Train) => a.track.stop + a.long / 2;
   // The hub opens with half of the vehicles at their platforms.
   all.forEach((a, i) => {
-    const here = [1, 3, 5, 6, 8, 11, 12].includes(i);
+    const { stand } = STOCK[a.track.kind], here = stand > 0 && [1, 3, 5, 6, 8, 11, 12].includes(i);
     a.state = here ? 'stand' : 'away';
     if (here) a.u = halt(a);
-    a.wait = (here ? STOCK[a.track.kind].stand : a.track.away) * next();
+    a.wait = (here ? stand : a.track.away) * next();
+    // The first express comes soon.
+    if (!stand) a.wait = FIRST;
     a.door = here && a.wait > DOOR.shut ? 1 : 0;
   });
   function move(a: Train, dt: number, road: Road | null) {
@@ -95,6 +102,7 @@ export function makeRail(seed = 11) {
         a.state = 'in';
         a.u = a.track.from;
         a.v = Math.min(k.top, Math.sqrt(k.pull * room));
+        if (!k.stand) a.state = 'out';
       } else a.state = 'out';
       a.pull = 0;
     }

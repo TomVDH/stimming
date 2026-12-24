@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T11:46:56Z
-updated_at: 2026-12-24T18:49:50Z
+updated_at: 2026-12-24T18:54:14Z
 parent: stimming-walm
 ---
 
@@ -15,7 +15,7 @@ Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, som
 - [x] The IC on tracks 3 and 5 of Transit hub
 - [x] Tests and docs
 - [ ] Fps on a quiet Mac
-- [ ] Tom's look
+- [x] Tom's look (Tom, 2026-12-24: "Good, build the HST")
 
 ## State, 2026-12-24
 

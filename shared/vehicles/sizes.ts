@@ -2,10 +2,10 @@
 // x runs along a vehicle, y is height over the road or the rails, z is across it.
 
 /** The three.js models, by name. index.ts builds them. */
-export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'subCab' | 'subMid';
+export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'subCab' | 'subMid';
 export type CarKind = 'sedan' | 'hatch' | 'van';
 export type BusKind = 'bus' | 'bendy';
-export type TrainKind = 'tram' | 'train' | 'ic' | 'subway';
+export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'subway';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
 export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number; r: number }> = {
@@ -43,6 +43,7 @@ export interface TrainSize {
   /** The first body's bogie, along it from its middle, when the bodies hang between bogies. */
   bogie?: number;
 }
+const HST_DOORS = [-10.9, 10.9], hstCar = (body: BodyId): Unit => ({ body, long: 24.25, doors: HST_DOORS });
 const SUB_DOORS = [-6.45, -2.15, 2.15, 6.45];
 export const TRAINS: Record<TrainKind, TrainSize> = {
   // The tram's second and fourth parts hang between the others.
@@ -58,6 +59,11 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
   ic: {
     label: 'IC, a locomotive and two coaches', gap: 0.5, floor: 1.22, wire: 5.31, driver: [7.25, 1.08],
     cars: [{ body: 'icLoco', long: 18.6, doors: [] }, { body: 'icCoach', long: 26.4, doors: [-11.9, 11.9] }, { body: 'icCoach', long: 26.4, doors: [-11.9, 11.9], back: true }],
+  },
+  // The second car from each end has a pantograph.
+  hst: {
+    label: 'HST, eight cars', gap: 0.5, floor: 1.2, wire: 5.31, driver: [7.95, 0.92],
+    cars: [{ body: 'hstCab', long: 25.5, doors: [-11.55] }, hstCar('hstPower'), ...Array.from({ length: 4 }, () => hstCar('hstMid')), { ...hstCar('hstPower'), back: true }, { body: 'hstCab', long: 25.5, doors: [-11.55], back: true }],
   },
   subway: {
     label: 'Subway train', gap: 0.5, floor: 1.05, wire: 0,
@@ -89,5 +95,5 @@ export const VEHICLES: Record<VehicleId, VehicleInfo> = {
   sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'),
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
-  tram: train('tram'), train: train('train'), ic: train('ic'), subway: train('subway'),
+  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), subway: train('subway'),
 };
