@@ -1,4 +1,4 @@
-// The hand: a drag turns and tilts the block; the wheel and a pinch zoom out a little.
+// The hand: a drag turns and tilts the block; the wheel and a pinch zoom at the pointer.
 import { reduced } from '../../shared/stim.js';
 import { canvas, stage } from './setup.ts';
 import { home, tilt, turn, zoom } from './view.ts';
@@ -11,6 +11,11 @@ const RISE = 60;
 const THROW = 0.25;
 // One press of an arrow key turns or tilts by this many degrees. A plus or minus key zooms by this factor.
 const STEP = 30, LEAN = 6, ZOOM = 1.1;
+// Zooms by a factor at a point of the page.
+function zoomAt(by: number, x: number, y: number) {
+  const r = canvas.getBoundingClientRect();
+  zoom(by, (x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
+}
 
 export function bindInput(wake: () => void) {
   let press: { id: number; x: number; y: number; last: number; lastY: number; t: number; speed: number; drag: boolean } | null = null;
@@ -31,7 +36,7 @@ export function bindInput(wake: () => void) {
     if (press && pinch && (e.pointerId === press.id || e.pointerId === pinch.id)) {
       if (e.pointerId === pinch.id) { pinch.x = e.clientX; pinch.y = e.clientY; } else { press.last = e.clientX; press.lastY = e.clientY; }
       const far = Math.max(1, Math.hypot(pinch.x - press.last, pinch.y - press.lastY));
-      zoom(pinch.far / far);
+      zoomAt(pinch.far / far, (pinch.x + press.last) / 2, (pinch.y + press.lastY) / 2);
       pinch.far = far;
       wake();
       return;
@@ -66,7 +71,7 @@ export function bindInput(wake: () => void) {
   for (const type of ['pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(type, e => { if (press?.id === e.pointerId || pinch?.id === e.pointerId) end(); });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    zoom(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+    zoomAt(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     wake();
   }, { passive: false });
   // The keys work before the stage has focus, but not in the bar or a sheet.

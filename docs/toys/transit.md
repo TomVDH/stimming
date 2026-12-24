@@ -42,6 +42,7 @@ Tom, 2026-12-23: "Move the trains".
 Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys".
 Tom, 2026-12-23: "Real subway train".
 Tom, 2026-12-23: "Build the buses".
+Tom, 2026-12-24: "allow for closer zoom".
 Tom, 2026-12-23: "zoom out a little to extend PoV -- but not much", "angle down so we can look at underground better". PBR, time of day and weather are for later.
 Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well", "what we currently are looking at is" the back of the station, "add 2" more "train tracks", "have the monorail out of the equation here".
 Tom, 2026-12-23: "Good, build the cars".
@@ -64,7 +65,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Quality and Reset (the square again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limit, distance, look-at point and how far it moves, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -72,7 +73,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Nothing yet |
 | Drag | Across: turns the block, the stage width is half a turn; a release throws it on a little. Up or down: tilts from 1 to 34 degrees; a low view sinks and looks into the underground |
 | Keys | Left and right arrows: turn 30 degrees. Up and down arrows: tilt 6 degrees. Plus and minus: zoom. Home: the first view again |
-| Wheel, pinch | Zooms out to 1.3 times the distance, and back |
+| Wheel, pinch | Zooms in at the pointer, to a fifth of the distance, or out to 1.3 times. On the way out the view returns to the block |
 
 ## Renderer and libraries
 
@@ -113,8 +114,9 @@ Local copies of shared code: none.
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 54 | Frame loop and draw |
-| `src/view.ts` | 81 | Camera: turn, tilt, zoom; canvas size |
-| `src/input.ts` | 87 | Drag, wheel, pinch and keys |
+| `src/view.ts` | 98 | Camera: turn, tilt, zoom; canvas size |
+| `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
+| `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
 | `src/path.ts` | 43 | A path of straights and bends, and the point at a length (pure) |
 | `src/lanes.ts` | 282 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
@@ -145,7 +147,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 117 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 68 | Bar spec |
+| `src/ui/bar.ts` | 69 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline

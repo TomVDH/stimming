@@ -11,6 +11,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
+| `focus.ts` | What a close view looks at (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
@@ -44,4 +45,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `path.ts`, `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `path.ts`, `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.

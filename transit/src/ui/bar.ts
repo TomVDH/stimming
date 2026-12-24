@@ -24,7 +24,7 @@ const lightRow = (id: keyof typeof LIGHT, label: string) => ({
 });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
-  help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
+  help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
   quality: true,
   reset: () => { home(); wake(); },
   dev: [
@@ -52,7 +52,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('low', 'Lowest pitch', -5, 14, 0.5),
     camRow('high', 'Highest pitch', 15, 60, 0.5),
     camRow('dip', 'Low view sinks (m)', 0, 16, 0.5),
-    camRow('zoom', 'Zoom out', 1, 2, 0.01),
+    camRow('zoom', 'Zoom', 0.1, 2, 0.01),
+    camRow('near', 'Zoom in limit', 0.1, 0.9, 0.05),
     camRow('far', 'Zoom out limit', 1, 2, 0.05),
     camRow('dist', 'Camera distance', 30, 260, 1),
     camRow('end', 'End-on distance', 0, 100, 1),

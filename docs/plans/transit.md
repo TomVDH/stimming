@@ -34,7 +34,7 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 | Tap a line with no vehicle at the stop | Calls its next vehicle |
 | Tap a vehicle at its stop | Shuts the doors and sends it off |
 | Drag | Turns the block all the way round, and tilts it. The walls that face the camera sink out of the way. A low view looks into the underground |
-| Wheel, pinch | Zooms out a little, to 1.3 times the distance |
+| Wheel, pinch | Zooms in at the pointer, to a fifth of the distance (Tom, 2026-12-24: "allow for closer zoom"), or out to 1.3 times |
 | Keys | A number for each line. Left and right arrows: turn 30 degrees. Up and down arrows: tilt. Plus and minus: zoom. Home: the first view. R: Reset |
 
 - A tap on a line that is already moving does nothing.
