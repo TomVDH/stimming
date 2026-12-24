@@ -26,6 +26,7 @@
  * @property {() => void} [step]
  * @property {() => void} [clear]
  * @property {() => void} [gust]
+ * @property {() => void} [again]
  * @property {(n: number) => void} [warm] Runs n steps with no picture: a still for reduced motion.
  * @property {() => void} [dispose]
  * @property {string[]} [splits] The left sides the card draws itself: 'off', 'values'.
@@ -268,7 +269,7 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
       run();
       onState();
     },
-    /** Runs one of the card's actions: step, clear or gust. @param {'step' | 'clear' | 'gust'} name */
+    /** Runs one of the card's actions: step, clear, gust or again. @param {'step' | 'clear' | 'gust' | 'again'} name */
     act(name) {
       if (!now || !cur?.ready) return;
       // Step needs a paused card; a gust shows only while it plays.

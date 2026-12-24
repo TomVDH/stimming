@@ -118,10 +118,11 @@ const places = step => Math.max(0, Math.min(4, -Math.floor(Math.log10(step))));
 const RUN_TIP = {
   play: 'Run or pause the card.', step: 'One frame on, while paused.',
   clear: 'Empty the picture and start again.', gust: 'Send a gust across.',
+  again: 'Start it again.', copy: 'Copy the settings that differ from the defaults.',
 };
 /** @type {[string, string][]} */
 const BACKENDS = [['webgpu', 'WebGPU'], ['webgl2', 'WebGL2']];
-const RUN_NAME = { step: 'Step', clear: 'Clear', gust: 'Gust' };
+const RUN_NAME = { step: 'Step', clear: 'Clear', gust: 'Gust', again: 'Replay', copy: 'Copy' };
 
 /**
  * Builds the panel for one card.
@@ -157,7 +158,16 @@ export function cardPanel(o) {
   /* ---------- run ---------- */
   const play = wordOf('', null, () => frame.play(!frame.playing), card.tips?.play ?? RUN_TIP.play), playName = play.firstElementChild ?? play;
   const read = el('div', { className: 'read' }), note = el('p', { className: 'note' });
-  const acts = (card.run ?? []).filter((/** @type {string} */ k) => !card.hide?.(k, v)).map((/** @type {'play' | 'step' | 'clear' | 'gust'} */ k) => (k === 'play' ? play : wordOf(RUN_NAME[k], null, () => frame.act(k), card.tips?.[k] ?? RUN_TIP[k])));
+  /** Copies the module's knobs that stand off their default, ready to paste into a front or a preset. */
+  const copy = async (/** @type {HTMLElement} */ at) => {
+    const own = defaultValues(card, v), keys = Object.keys(card.fx?.defaults ?? {}).filter(k => v[k] !== own[k]);
+    const picks = Object.fromEntries((card.picks ?? []).map((/** @type {any} */ p) => [p.key, v[p.key]]));
+    const label = at.querySelector('span') ?? at, was = label.textContent;
+    try { await navigator.clipboard.writeText(JSON.stringify({ [card.fx?.id ?? o.id]: { ...picks, ...Object.fromEntries(keys.map(k => [k, v[k]])) } })); label.textContent = 'Copied'; } catch { label.textContent = 'No clipboard'; }
+    setTimeout(() => { label.textContent = was; }, 1200);
+  };
+  const copyWord = () => { const w = wordOf(RUN_NAME.copy, null, () => copy(w), card.tips?.copy ?? RUN_TIP.copy); return w; };
+  const acts = (card.run ?? []).filter((/** @type {string} */ k) => !card.hide?.(k, v)).map((/** @type {'play' | 'step' | 'clear' | 'gust' | 'again' | 'copy'} */ k) => (k === 'play' ? play : k === 'copy' ? copyWord() : wordOf(RUN_NAME[k], null, () => frame.act(k), card.tips?.[k] ?? RUN_TIP[k])));
   const runRow = dev ? el('div', {}, ...(acts.length ? [segOf(acts)] : []), read, note) : line('Run', undefined, ...(acts.length ? [seg(acts)] : []), read, note);
   runRow.classList.add('pin');
   els.push(runRow);

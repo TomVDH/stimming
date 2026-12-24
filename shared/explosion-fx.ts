@@ -38,10 +38,12 @@ export const EXPLOSION_FX = {
     ['shock', 'Shock wave', 0, 2, 0.05, D.shock, 'The pressure front and the ring of dust it lifts.'],
   ],
   sections: [
-    ['Billows', ['lobe', 'depth', 'fine', 'micro', 'life']],
-    ['Gas', ['swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'moist']],
-    ['Light', ['extinction', 'fade', 'albedo', 'dust', 'nitro', 'flame', 'flameAt']],
-    ['Blast', ['flash', 'shock']],
+    ['Billow shape', ['lobe', 'depth', 'fine', 'micro', 'life']],
+    ['Rise and spread', ['buoyancy', 'swell', 'ceiling', 'weight', 'turbulence', 'vorticity']],
+    ['Smoke colour', ['albedo', 'dust', 'nitro', 'extinction']],
+    ['Fire', ['flame', 'flameAt', 'flash']],
+    ['Air', ['moist', 'shock']],
+    ['Fade', ['cooling', 'fallout', 'fade']],
   ],
 } as const satisfies FxSpec;
 

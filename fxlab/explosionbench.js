@@ -30,8 +30,44 @@ uniform mat3 uBasis;
 uniform float uTan;
 vec3 rayAt(vec2 px) { return normalize(uBasis * vec3((px * 2.0 - uRes) / uRes.y * uTan, -1.0)); }`;
 
+/** The volcano's height and the foot's radius, in metres. */
+const CONE = 1500, FOOT = 4300;
+// The volcano under the Eruption: steep at the top, gullied, with a crater. uCone is 0 on flat land.
+const LAND = /* glsl */`
+uniform float uCone;
+float coneAt(vec2 p) {
+  float r = length(p), k = clamp(1.0 - r / ${FOOT.toFixed(1)}, 0.0, 1.0);
+  if (k <= 0.0) return 0.0;
+  vec2 d = p / max(r, 1.0);
+  // Gullies start under the rim and widen on the way down.
+  float g = abs(vn3(vec3(d * 7.0, r * 0.0006)) * 2.0 - 1.0) * 0.6 + abs(vn3(vec3(d * 17.0, r * 0.0016 + 4.0)) * 2.0 - 1.0) * 0.4;
+  float h = ${CONE.toFixed(1)} * pow(k, 1.75) - (1.0 - g) * 105.0 * smoothstep(150.0, 900.0, r) * k;
+  h += (vn3(vec3(p * 0.006, 2.0)) - 0.5) * 34.0 * smoothstep(120.0, 500.0, r) * k;
+  // The crater, with an uneven rim.
+  float rim = 175.0 + 40.0 * (vn3(vec3(d * 2.0, 9.0)) - 0.5);
+  return max(h - 150.0 * smoothstep(rim, rim * 0.35, r) - 42.0 * smoothstep(rim * 1.6, rim, r) * vn3(vec3(d * 4.0, 5.0)), 0.0);
+}
+// The way to the cone along a ray, or -1.
+float coneHit(vec3 ro, vec3 rd) {
+  float B = dot(ro.xz, rd.xz), A = dot(rd.xz, rd.xz), D = B * B - A * (dot(ro.xz, ro.xz) - ${(FOOT * FOOT).toFixed(1)});
+  if (uCone < 0.5 || D <= 0.0) return -1.0;
+  float t = max((-B - sqrt(D)) / A, 0.0), t1 = (-B + sqrt(D)) / A, was = t;
+  for (int i = 0; i < 90; i++) {
+    vec3 p = ro + rd * t;
+    float gap = p.y - coneAt(p.xz);
+    if (gap < 1.0) {
+      for (int j = 0; j < 5; j++) { float m = 0.5 * (was + t); vec3 q = ro + rd * m; if (q.y < coneAt(q.xz)) t = m; else was = m; }
+      return t;
+    }
+    was = t;
+    t += clamp(gap * 0.55, 6.0, 400.0);
+    if (t > t1 || p.y > ${(CONE + 60).toFixed(1)} && rd.y > 0.0) break;
+  }
+  return -1.0;
+}`;
+
 // uFlip draws the view from under the sea, for its reflection.
-const march = head => /* glsl */`${head}${EX_NO_HOST}${EXPLOSION_GLSL}${VIEW}
+const march = head => /* glsl */`${head}${EX_NO_HOST}${EXPLOSION_GLSL}${VIEW}${LAND}
 uniform float uFlip;
 out vec4 o;
 void main() {
@@ -41,13 +77,37 @@ void main() {
     if (dir.y > -1e-4) { o = vec4(0.0); return; }
     eye += dir * (-uCam.y / dir.y);
     dir.y = -dir.y;
-  } else if (dir.y < -1e-4) tEnd = -uCam.y / dir.y;
+  } else {
+    if (dir.y < -1e-4) tEnd = -uCam.y / dir.y;
+    float rock = coneHit(eye, dir);
+    if (rock > 0.0) tEnd = min(tEnd, rock);
+  }
   o = exMarch(eye, dir, tEnd, tHit);
+}`;
+
+// One part of the gas alone: what the ray crosses, in false colour.
+const part = head => /* glsl */`${head}${VIEW}
+uniform sampler2D uExDye;
+uniform float uPart;
+out vec4 o;
+void main() {
+  vec3 dir = rayAt(gl_FragCoord.xy), inv = 1.0 / dir, a = (BMIN - uCam) * inv, b = (BMIN + NF * CELL - uCam) * inv;
+  vec3 lo = min(a, b), hi = max(a, b);
+  float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), t1 = min(hi.x, min(hi.y, hi.z));
+  vec4 sum = vec4(0.0);
+  float hot = 0.0;
+  if (t1 > t0) for (int i = 0; i < 96; i++) {
+    vec4 s = S(uExDye, (uCam + dir * mix(t0, t1, (float(i) + 0.5) / 96.0) - BMIN) / CELL);
+    sum += s * (t1 - t0) / 96.0 / 900.0;
+    hot = max(hot, s.g);
+  }
+  vec3 c = uPart < 1.5 ? vec3(1.0 - exp(-sum.r)) : uPart < 2.5 ? clamp(vec3(hot * 0.45, hot * 0.3 - 0.5, hot * 0.25 - 1.2), 0.0, 1.0) : vec3(1.0, 0.45, 0.1) * (1.0 - exp(-sum.a)) + vec3(0.2, 0.55, 1.0) * (1.0 - exp(-sum.b));
+  o = vec4(mix(vec3(0.03, 0.032, 0.04), vec3(1.0), c), 1.0);
 }`;
 
 const show = head => /* glsl */`${head}
 #define texture2D texture
-${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${OUTPUT}
+${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${LAND}${OUTPUT}
 uniform sampler2D uExDye, uSmoke, uMirror;
 uniform vec3 uTop, uFoot, uSun, uSunD, uSky, uFireAt, uFire, uFlash;
 uniform float uDim, uSea, uTime, uPhys;
@@ -160,6 +220,27 @@ void main() {
       bg = mix(air, bg, through);
     }
   }
+  float rock = coneHit(uCam, eyeDir);
+  if (rock > 0.0 && rock < tEnd) {
+    tEnd = rock;
+    vec3 p = uCam + eyeDir * rock;
+    float e = max(9.0, rock * uTan * 2.0 / uRes.y), h0 = coneAt(p.xz), r = length(p.xz);
+    vec3 n = normalize(vec3(h0 - coneAt(p.xz + vec2(e, 0.0)), e, h0 - coneAt(p.xz + vec2(0.0, e))));
+    // Its own shadow, then the cloud's.
+    float lit = 1.0;
+    if (uSun.r > 0.0) for (int i = 1; i < 9; i++) { vec3 q = p + uSunD * float(i * i) * 26.0; lit = min(lit, clamp((q.y - coneAt(q.xz)) / (float(i * i) * 3.0) + 0.6, 0.0, 1.0)); }
+    vec3 L = uFireAt - p;
+    float d2 = dot(L, L), low = smoothstep(1100.0, 300.0, p.y);
+    // Bare ash over dark lava, with scrub at the foot.
+    float patchy = vn3(vec3(p.xz * 0.004, 3.0)) * 0.6 + vn3(vec3(p.xz * 0.021, 6.0)) * 0.4;
+    vec3 col = mix(vec3(0.115, 0.1, 0.095), vec3(0.2, 0.165, 0.14), smoothstep(0.35, 0.7, patchy));
+    col = mix(col, vec3(0.085, 0.09, 0.05), low * smoothstep(0.4, 0.65, vn3(vec3(p.xz * 0.013, 8.0))));
+    vec3 glow = (uFire * 0.55e6 / (d2 + 0.16e6) + uFlash * 3.0e6 / (d2 + 1.0e6)) * (max(dot(n, L * inversesqrt(d2)), 0.0) * 0.8 + 0.2);
+    // Fresh lava spills over the rim and dies out down the gullies.
+    float run = smoothstep(0.72, 0.9, 1.0 - abs(vn3(vec3(p.xz / max(r, 1.0) * 6.0, r * 0.0012)) * 2.0 - 1.0)) * smoothstep(620.0, 160.0, r) * smoothstep(0.35, 0.7, vn3(vec3(p.xz * 0.02, uTime * 0.05)));
+    vec3 c = col * (uSky * (0.5 + 0.6 * n.y) + uSun * max(dot(n, uSunD), 0.0) * 2.0 * lit + glow) + vec3(1.0, 0.24, 0.035) * run * min(length(uFire) * 0.9, 1.6);
+    bg = mix(air, c, exp(-rock / CLEAR));
+  }
   bg *= 1.0 + 0.09 * shell;
   bg += (air * 0.045 + uFlash * 0.08) * shell;
   vec4 front, back;
@@ -196,16 +277,17 @@ export async function make(canvas, ctx) {
   const smoke = rt(), mirror = rt();
   const raw = (fragmentShader, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: ex.fluid.vertex, fragmentShader, uniforms, depthTest: false, depthWrite: false });
   const size = new THREE.Vector2(1, 1), mirrorSize = new THREE.Vector2(1, 1), at = { value: size }, flip = { value: 0 }, steps = ex.uniforms.uExSteps;
-  const mMarch = raw(march(ex.head), { ...ex.uniforms, ...view, uRes: at, uFlip: flip });
+  const cone = { value: 0 };
+  const mMarch = raw(march(ex.head), { ...ex.uniforms, ...view, uRes: at, uFlip: flip, uCone: cone });
   const S = {
-    ...view, uExDye: ex.uniforms.uExDye, ...ex.shock, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
+    ...view, uExDye: ex.uniforms.uExDye, ...ex.shock, uCone: cone, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
     uTop: V3(), uFoot: V3(), uSun: V3(), uSunD: V3(), uSky: V3(), uFireAt: V3(), uFire: V3(),
   };
   const sky = makeSkyBakeGL(THREE, renderer);
   Object.assign(S, sky.u);
-  const mShow = raw(show(ex.head), S);
+  const mShow = raw(show(ex.head), S), mPart = raw(part(ex.head), { ...view, uExDye: ex.uniforms.uExDye, uPart: { value: 0 } });
 
-  let v = { kind: 'eruption', power: 0.7, yaw: 25, pitch: 3, zoom: 1, light: 1, rate: 1, wind: 0.1 }, calm = 1;
+  let v = { kind: 'eruption', power: 0.7, yaw: 25, pitch: 3, zoom: 1, light: 1, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0 }, calm = 1;
   let lit = -1;
   /** Bakes the sky for the picked time of day, and takes the sun's and the sky's light from the same air. */
   const light = () => {
@@ -231,6 +313,7 @@ export async function make(canvas, ctx) {
     const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180, d = FAR / v.zoom;
     eye.set(Math.sin(y) * Math.cos(p) * d, Math.max(60, 180 + Math.sin(p) * d), Math.cos(y) * Math.cos(p) * d);
     view.uBasis.value.setFromMatrix4(basis.lookAt(eye, aim, new THREE.Vector3(0, 1, 0)));
+    cone.value = v.kind === 'eruption' ? 1 : 0;
     S.uSea.value = EXPLOSION_KINDS[v.kind].ground === 'sea' ? 1 : 0;
     if (v.light !== lit) light();
     // Pale clay throws more light back up than the sea does.
@@ -238,6 +321,7 @@ export async function make(canvas, ctx) {
     ex.wind.set(-30 * v.wind, -6 * v.wind);
   };
   const draw = () => {
+    if (v.show > 0) { mPart.uniforms.uPart.value = v.show; ex.fluid.pass(mPart, null); return; }
     const { at: fire, heat, flash } = ex.light;
     S.uFireAt.value.set(fire[0], Math.max(fire[1], 60), fire[2]);
     S.uFire.value.set(1, 0.42, 0.14).multiplyScalar(heat * 1.5);
@@ -251,7 +335,7 @@ export async function make(canvas, ctx) {
     }
     ex.fluid.pass(mShow, null);
   };
-  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power }); };
+  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, at: [0, v.kind === 'eruption' ? CONE - 190 : 0, 0] }); };
   const step = dt => { if (ex.age < 0 || ex.age > AGAIN[v.kind]) fire(); S.uTime.value += dt; ex.tick(dt); };
   // ?dev hands the gas to a test script.
   if (new URLSearchParams(location.search).has('dev')) globalThis.__explosion = { ex, step, draw, marches: [mMarch, mShow] };
@@ -261,18 +345,34 @@ export async function make(canvas, ctx) {
     smoke.setSize(size.x, size.y);
   };
   const D = detail({ steps: 3, settle: 2, onChange: () => sizes() });
-  let raf = 0, playing = false, shown = false, last = 0;
+  let raf = 0, playing = false, shown = false, last = 0, target = 0, told = 0, frames = 0;
+  /** Tells the panel the shot's age, the shock front and the frame rate, twice a second. */
+  const tell = now => {
+    frames++;
+    if (now - told < 500) return;
+    ctx.read?.({ age: ex.age, front: ex.shock.uExFrontK.value.x > 0.002 ? ex.shock.uExFront.value.w * EXPLOSION_KINDS[v.kind].scale : 0, fps: Math.min(999, Math.round(frames * 1000 / (now - told))) });
+    told = now; frames = 0;
+  };
   const run = now => {
     raf = 0;
-    if (!playing || !shown || document.hidden) return;
+    if (!(playing || target > 0) || !shown || document.hidden) return;
+    // A jump runs the gas fast, in coarse steps, until the picked moment.
+    if (target > 0) {
+      for (let i = 0; i < 6 && ex.age < target; i++) ex.step(Math.min(1 / 15, Math.max(0.01, target - ex.age)));
+      if (ex.age >= target) target = 0;
+      draw(); tell(now);
+      last = now;
+      raf = requestAnimationFrame(run);
+      return;
+    }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (dt > 0) step(dt * v.rate);
     draw();
-    D.frame(dt);
+    D.frame(dt); tell(now);
     raf = requestAnimationFrame(run);
   };
-  const kick = () => { if (!raf && playing && shown && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(run); } };
+  const kick = () => { if (!raf && (playing || target > 0) && shown && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(run); } };
   document.addEventListener('visibilitychange', kick);
   let held = false;
   canvas.addEventListener('pointerdown', e => { held = true; canvas.setPointerCapture(e.pointerId); });
@@ -305,19 +405,23 @@ export async function make(canvas, ctx) {
       v = { ...v, ...next };
       ex.set(v);
       look();
-      if (v.kind !== was.kind || v.power !== was.power) fire();
+      if (v.kind !== was.kind || v.power !== was.power) { target = 0; fire(); }
+      if (v.goes !== was.goes) { fire(); target = v.go; kick(); }
       if (shown && !playing) draw();
     },
     show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     /** Runs n steps with no frames between, then draws one: a still for reduced motion. */
     warm(n) { for (let i = 0; i < Math.max(n, 900); i++) { if (ex.age < 0) fire(); ex.step(STEP); } draw(); },
+    /** One step on, while paused. */
+    step() { step(STEP); draw(); told = 0; tell(performance.now()); },
     /** Sets the shot off again. */
-    clear() { fire(); draw(); },
+    again() { target = 0; fire(); draw(); },
+    clear() { this.again(); },
     dispose() {
       document.removeEventListener('visibilitychange', kick);
       still.removeEventListener('change', ease);
-      ex.dispose(); smoke.dispose(); mirror.dispose(); mMarch.dispose(); mShow.dispose(); renderer.dispose();
+      ex.dispose(); smoke.dispose(); mirror.dispose(); mMarch.dispose(); mShow.dispose(); mPart.dispose(); sky.dispose(); renderer.dispose();
     },
   };
 }
