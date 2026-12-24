@@ -81,7 +81,7 @@ for (const s of SIDES) {
   });
 }
 // Tall columns stand clear of both lines and carry the concourse.
-for (const [x, z] of [[-48, SUB.z], [-36, SUB.z], [36, SUB.z], ...[-38, -20, 0, 20].flatMap(x => [[x, -48], [x, -66]]), ...[-20, 0, 20].flatMap(x => [[x, 14.5], [x, -33]])]) box('slab', x - 0.5, x + 0.5, bed, UNDER.concourse, z - 0.5, z + 0.5);
+for (const [x, z] of [[-48, SUB.z], [-36, SUB.z], [36, SUB.z], [50, SUB.z], ...[-38, -20, 0, 20, 40].flatMap(x => [[x, -48], [x, -66]]), ...[-20, 0, 20, 40].flatMap(x => [[x, 14.5], [x, -33]])]) box('slab', x - 0.5, x + 0.5, bed, UNDER.concourse, z - 0.5, z + 0.5);
 // Piers carry the top line where the lower one leaves room.
 const reach = SUB.out / cos + 0.5;
 for (const x of [-26, -21, -12, 12, 21, 26]) for (const n of SIDES) {
@@ -165,7 +165,7 @@ const ups = [F.p1Left, F.p1Right, F.p2Left, F.p2Right, F.p3Left, F.p3Right].map(
 slab('slab', -FAR, FAR, UNDER.station, deck, ...STRIP.station, ups);
 for (const z of STATION.tracks) rails(z, railTop, -FAR, FAR);
 for (const p of STATION.platforms) slab('floor', ...STATION.ends, deck, FLOOR.station, p[0], p[1], ups);
-for (const x of [...PIERS, -66, 53, 65]) for (const z of PIER_ROWS) box('slab', x - 0.5, x + 0.5, FLOOR.road, UNDER.station, z - 0.5, z + 0.5);
+for (const x of [...PIERS, -66, 71, 83]) for (const z of PIER_ROWS) box('slab', x - 0.5, x + 0.5, FLOOR.road, UNDER.station, z - 0.5, z + 0.5);
 into('front', () => {
   const z = STRIP.station[0];
   box('wall', X0, X1, deck, FLOOR.station + 0.4, z, z - 0.3);

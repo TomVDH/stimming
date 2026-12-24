@@ -90,7 +90,7 @@ export const FLOORS = {
       // The back wall, with the entrance and its piers.
       wall(HALL_X, D0, BLOCK.back + 0.6, BLOCK.back, 0.3), wall(D1, BLOCK.x1, BLOCK.back + 0.6, BLOCK.back, 0.3), ...DOOR_PIERS.map(x => wall(x - 0.3, x + 0.3, BLOCK.back + 0.6, BLOCK.back, 0.35)),
       // The doorways' piers in the front wall.
-      ...Array.from({ length: 7 }, (_, i) => wall(HALL_X + i * 9.7, HALL_X + i * 9.7 + 2.2, -22, -22.5, 0.35)),
+      ...Array.from({ length: Math.ceil((BLOCK.x1 - HALL_X) / 9.7) }, (_, i) => wall(HALL_X + i * 9.7, HALL_X + i * 9.7 + 2.2, -22, -22.5, 0.35)),
       ...piers, top(F.hallNear, STREET), top(F.hallFar, STREET), foot(F.p1Left), foot(F.p1Right), foot(F.p2Left), foot(F.p2Right), foot(F.p3Left), foot(F.p3Right),
       post(K1 + 0.8, -17.6, 0.2, 0.3),
     ],

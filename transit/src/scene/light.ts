@@ -10,7 +10,7 @@ import { fill, key, scene } from './world.ts';
 
 /** The light's own values; the Dev sheet (?dev) edits them. sun is the sun's width as a slope, room the lit ceilings underground. */
 export const GLOW = { room: 1.6, sun: 0.03 };
-const LO: [number, number, number] = [-70, -28.2, -138], SIZE: [number, number, number] = [126, 51, BLOCK.front + 138], CELL = 0.6;
+const LO: [number, number, number] = [-70, -28.2, -138], SIZE: [number, number, number] = [144, 51, BLOCK.front + 138], CELL = 0.6;
 const f = (v: number) => v.toFixed(4), v3 = (v: ArrayLike<number>) => `vec3(${Array.from(v, f).join(', ')})`;
 // The sky stands this far out, as the walls of a room.
 const SHELL = 22;
@@ -138,7 +138,7 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
   build = async () => {
     const gl = renderer.getContext() as WebGL2RenderingContext;
     for (const t of [field, tones]) renderer.initTexture(t);
-    gi = makeProbeGI(gl, { lo: [-57, -21.8, -134], hi: [43, 21.6, 18], count: [26, 8, 39], rays: 160, far: 320, scene: scenery, light, values: PROBES });
+    gi = makeProbeGI(gl, { lo: [-57, -21.8, -134], hi: [61, 21.6, 18], count: [31, 8, 39], rays: 160, far: 320, scene: scenery, light, values: PROBES });
     await linked(gl, gi.programs);
     relight();
   };

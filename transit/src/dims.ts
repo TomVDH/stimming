@@ -2,7 +2,7 @@
 // x runs along the lines, y is height over the road, z comes to the viewer.
 
 /** The block: its left and right end, the cut face, the back, and the foot of the soil. */
-export const BLOCK = { x0: -56, x1: 42, front: 20.6, back: -73.4, base: -28 };
+export const BLOCK = { x0: -56, x1: 60, front: 20.6, back: -73.4, base: -28 };
 /** The station square lies behind the block, on soil. It ends at this z. */
 export const SQUARE_BACK = -136;
 /** The outer walls are this thick. They stand inside the block's edge. */
@@ -78,7 +78,7 @@ export const PARK: { knoll: number; corner: Lawn; lawns: Lawn[] } = {
     { line: [[-22.6, LAWN0], [4.4, LAWN0], [-3.2, LAWN1]], low: 0.3, high: 0.3, trees: [[-1.2, -121.4, 1.15], [-4.2, -127, 1]] },
     // The big grass patch rises to a seat wall at the bus stops.
     { line: [[10.2, LAWN0], [33.6, LAWN0], [22.6, LAWN1], [1, LAWN1]], low: 0.3, high: 0.85, trees: [[12.6, -121.4, 1.1], [27.6, -122, 1.25], [21.4, -132.6, 1]] },
-    { line: [[40.8, -121.6], [40.8, LAWN1], [27, LAWN1]], low: 0.3, high: 0.3, trees: [[37.8, -128.4, 1.2], [38.2, -133.4, 0.95]] },
+    { line: [[43.6, LAWN0], [58.8, LAWN0], [58.8, LAWN1], [27, LAWN1]], low: 0.3, high: 0.3, trees: [[37.8, -128.4, 1.2], [38.2, -133.4, 0.95], [47.4, -122.2, 1.1], [55.6, -125.4, 1.2], [49.8, -132.2, 1]] },
     { line: [[-55.4, -120.4], [-51.4, -124.4], [-51.4, LAWN1], [-55.4, LAWN1]], low: 0.3, high: 0.3, trees: [[-53.5, -125.6, 1], [-53.4, -132, 1.15]] },
   ],
 };
@@ -105,7 +105,7 @@ export const STATION = {
 export const ROOF = { mid: (STRIP.station[0] + STRIP.station[1]) / 2, half: (STRIP.station[0] - STRIP.station[1]) / 2 - 0.3 };
 /** The viaduct's column lines: across it in z, then along it in x. */
 export const PIER_ROWS = [-23.2, -39.35, -55.75, -72.2];
-export const PIERS = [-53, -39.5, -27.5, -18, -8, 2, 12, 22, 32, 41];
+export const PIERS = [-53, -39.5, -27.5, -18, -8, 2, 12, 22, 32, 41, 50, 59];
 
 /** The two subway lines cross in an X, one over the other, in one open hall. */
 export const SUB = {
@@ -136,7 +136,7 @@ export const SQUARE_WIRE = {
 export const TRAIN_WIRE = { y: 13.25, rise: 1.2, beam: 15.2, gantries: [-88, -66, -44, 44, 66, 88], ribs: [-24, 0, 24] };
 
 /** The concourse's columns: their lines along x and z. */
-export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32], z: [15, 9.5, -14, -34, -50, -66] };
+export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32, 42, 52], z: [15, 9.5, -14, -34, -50, -66] };
 
 /** A pair of escalators: the upper and lower end, the centre z and the width. */
 export interface Flight { x1: number; y1: number; x2: number; y2: number; z: number; w: number }

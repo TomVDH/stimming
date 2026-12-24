@@ -55,7 +55,7 @@ The rest of this plan is layout A, with the subway in an X (Tom, 2026-12-23).
 
 ![The section to scale](transit-section.svg)
 
-The block is 98 m wide and 94 m deep, without the station square behind it. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -73.4.
+The block is 116 m wide and 94 m deep, without the station square behind it. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 60. The front is at z 20.6 and the back at z -73.4.
 
 | Level | Floor, y (m) | What stands there, front to back |
 |---|---|---|
@@ -103,7 +103,7 @@ The block grows 62.6 m to the back, from z -73.4 to z -136. The square itself is
 - **Trams:** a second line with one 32 m tram a track, and the same tram and wires as the first line. It comes from the right, stops at the square and turns off at the ring (Tom, 2026-12-23: "turn off at the roundabout" and "cross the street"; he chose "Under the station"). Then it runs under the tracks, crosses the main road with the avenue's green and leaves at the front. On the avenue it shares the inner lanes with the cars. The bends are 24 m and 22 m in radius.
 - **Give way:** a car stops at the ring's edge while one that crosses its way comes round, and goes when the way is free. Cars from the left road go to the crossroads or on to the back. Cars from the back and from the main road leave by the left road.
 - **Trams at the ring:** no lights (Tom, 2026-12-23: "roundabouts dont have" traffic lights). A tram has the right of way: the cars in its way wait at the ring's edge, the ring empties, and the tram goes through. Each track gets a tram about every three minutes, so the ring is open for more than half of the time.
-- **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Nine trees. Grass on the roundabout's island, which the tram's bend cuts on one side, and between the two ways of the left road.
+- **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Twelve trees. Grass on the roundabout's island, which the tram's bend cuts on one side, and between the two ways of the left road.
 - **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. A third, at x 7.75 between two bus bays, runs straight from the entrance to the platforms and to a park path. The left road has one too, at x -61. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
 - **At a crossing:** a person steps on when each vehicle has gone or can stop with ease, and when no tram can come before the far side. No vehicle stands on a crossing: it waits before it until there is room behind it. While a vehicle waits, people keep the crossing for 4 s; then the vehicles have 9 s. The arms of the ring give way before their crossing.
 - **Under the square:** soil. It goes when the camera looks from this side, so a low view shows the subway hall under the square.
@@ -129,7 +129,7 @@ The frame time comes first. The budget is 1.5 million triangles and 60 fps; with
 
 ## The trains, the switches and the shunting
 
-Status: waits for Tom's yes. Bean: `stimming-walm`.
+Status: Tom said "Yes, build it" (2026-12-24). Step 1 is built. Bean: `stimming-walm`.
 
 Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, some IR -- we'll hav a HST come through as well -- its express and wont stop here -- can we hav some switches and shunting in the diorama as well -- we can extend it ever so slightly".
 
@@ -147,7 +147,7 @@ No real operator, maker or livery. The models belong in the shared vehicles modu
 
 ### The longer block
 
-The block grows by 18 m at the right end: x 42 becomes 60. The platforms stay as they are. The crossroads and the square stay where they are. The street, the concourse and the subway hall run on into the new part, and the tubes start 18 m later.
+The block grew by 18 m at the right end: x 42 became 60. The square's last lawn grew with it. The platforms stay as they are. The crossroads and the square stay where they are. The street, the concourse and the subway hall run on into the new part, and the tubes start 18 m later.
 
 ### The switches, right of the platforms
 
@@ -184,7 +184,7 @@ A switch is free for one train at a time, as in the traffic at the crossroads. A
 
 One bean, one commit and one look each.
 
-1. The longer block, in grey.
+1. The longer block, in grey. Built.
 2. Tracks, switches and wires.
 3. The timetable: the express, the turn-back and the shunting, with the trains of today.
 4. The IC and its locomotive.

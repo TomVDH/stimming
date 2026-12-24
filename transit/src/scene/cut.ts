@@ -7,7 +7,7 @@ import { OPEN, uReach } from './grey.ts';
 /** The cutaway: seconds for a wall to sink, and the turn past a wall's edge that opens it. */
 export const CUT = { time: 0.6, angle: 14 };
 // Each way out of the block: how far it shows, and how far when it faces the camera.
-const WAYS = { left: [86, 1.5 - BLOCK.x0], right: [72, BLOCK.x1 + 1.5], back: [156, 2 - SQUARE_BACK], front: [55, BLOCK.front + 0.04] } as const;
+const WAYS = { left: [86, 1.5 - BLOCK.x0], right: [90, BLOCK.x1 + 1.5], back: [156, 2 - SQUARE_BACK], front: [55, BLOCK.front + 0.04] } as const;
 const reach = (way: keyof typeof WAYS, facing: number, from = 0.45, to = 0.85) => MathUtils.lerp(WAYS[way][0], WAYS[way][1], MathUtils.smoothstep(facing, from, to));
 // Two walls never flicker at the angle: a wall shuts this many degrees later.
 const LATCH = 3;

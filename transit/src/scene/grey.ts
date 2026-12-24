@@ -110,7 +110,7 @@ export function escalator(f: Flight) {
 /** Each wall's opening: 0 is shut, 1 is down to its stub. cut.ts moves them. */
 export const OPEN = { front: { value: 1 }, back: { value: 0 }, left: { value: 0 }, right: { value: 0 } };
 /** How far the lines show past the block: to the left, right, back and front. */
-export const uReach = { value: new Vector4(80, 60, 60, 30) };
+export const uReach = { value: new Vector4(80, 78, 60, 30) };
 // The background skips the tone map, so its colour goes in as the screen shows it.
 export const uDark = { value: new Color().copyLinearToSRGB(DARK) };
 // An open wall leaves a stub of this height.
