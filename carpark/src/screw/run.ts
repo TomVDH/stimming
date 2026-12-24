@@ -1,7 +1,7 @@
 // The screw tower at work: one turn moves every car, and brings a cell of each ramp to its door.
 // The tower stands still while a car changes. Two asked cars on opposite sides leave at one stop.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, pick, some } from '../lot.ts';
+import { carOn, fillLot, lineUp, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { CELL, CELLS, DOOR_BAY, faceOf, PALLETS, RISE, STEP } from './dims.ts';
@@ -47,8 +47,7 @@ export const litFor = () => {
 /** Asks for the car on pallet p, or for an empty pallet p for the next car. */
 export function fetch(p: number) {
   if (p < 0 || p >= PALLETS || screw.queue.includes(p) || served().includes(p)) return;
-  // The last tap counts.
-  screw.queue = [...screw.queue.slice(screw.queue.length > 1 ? 1 : 0), p];
+  screw.queue = lineUp(screw.queue, p);
 }
 
 let shift = 0;
@@ -60,7 +59,8 @@ function join() {
     screw.queue = screw.queue.filter(q => q !== p);
     // The door needs its own time to open.
     Object.assign(b, { p, left: Math.max(turns() ? screw.time - screw.t : 0, DRIVE.door), shut: 0 });
-    serve(d, p, shift);
+    // No car waits for the other door.
+    serve(d, p, ++shift);
   }
 }
 // Every car leans with the turn: the tower swings it round and lifts it.
@@ -70,7 +70,6 @@ function carries(d: number, time: number) {
 }
 function start() {
   const to = nextStop(screw.pos, screw.queue);
-  shift++;
   Object.assign(screw, { from: screw.pos, to, t: 0, time: turnTime(screw.pos, to), rest: PACE.pause });
   if (turns()) carries(to - screw.from, screw.time);
 }

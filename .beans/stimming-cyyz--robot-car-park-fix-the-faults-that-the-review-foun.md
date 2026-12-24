@@ -1,0 +1,22 @@
+---
+# stimming-cyyz
+title: 'Robot car park: fix the faults that the review found'
+status: in-progress
+type: bug
+priority: normal
+created_at: 2026-12-24T18:48:46Z
+updated_at: 2026-12-24T18:49:04Z
+parent: stimming-i9j0
+---
+
+The review session (Tom, 2026-12-24: "spin off a subession and adversiarally review the logic behind these parkades") proved nine faults in the first five garages. `tests/carpark-review.test.mjs` repeats them.
+
+- [x] Barge: the tanks hold 1500 tonne-metres, so the garage never locks
+- [x] Barge: a car that only comes in or only leaves is alone on the ramps
+- [x] Tower: with reduced motion no pallet is drawn on another one
+- [x] Tower: the empty pallet that you tap takes the car
+- [x] Tower: a rush hour always ends
+- [x] Screw: no car waits for the other door
+- [x] Shaft and Silo: a step of no time starts no lean
+- [x] All: a pallet that two taps push out of the line leaves with a new car again
+- [ ] Tower: an empty pallet starts and stops at 2 g; a softer move costs cars an hour (Tom's choice)

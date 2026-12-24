@@ -69,6 +69,8 @@ export const street = {
   // away holds the cars out of sight. They come back with the next line.
   // The moves that began since the last frame: car c, age seconds ago. loop.ts plays them.
   leans: [] as (Lean & { c: number; age: number })[],
+  // True while door d's next car must wait outside. The garage sets this.
+  holds: (_: number): boolean => false,
 };
 
 /** The pallets that a door serves now. */
@@ -196,7 +198,7 @@ const stands = ([w]: Waiter[]) => !!w && w.to === WAIT && w.t >= w.time;
 // The empty table faces the in lane, the car that left is off it, and the next car stands at the barrier.
 const clear = (d: Door) => d.phase === 'clear' && d.t >= turnTime(d.job === 'in' ? ANGLE : 2 * ANGLE) && (d.job === 'in' || rolled(d.goneT) >= CLEAR) && stands(d.wait);
 // Doors of one shift wait for each other. A way in waits for its own door only.
-const ready = (d: Door) => through(street.doors.indexOf(d)) ? d.phase === 'clear' && d.open >= 1 && stands(d.wait) : clear(d) && street.doors.every(o => o.phase === 'idle' || o.job === 'out' || o.shift !== d.shift || clear(o));
+const ready = (d: Door) => !street.holds(street.doors.indexOf(d)) && (through(street.doors.indexOf(d)) ? d.phase === 'clear' && d.open >= 1 && stands(d.wait) : clear(d) && street.doors.every(o => o.phase === 'idle' || o.job === 'out' || o.shift !== d.shift || clear(o)));
 /** True while door d's next car may drive in. */
 export const goAt = (d: number) => street.doors[d].phase === (through(d) === 'out' ? 'leave' : 'enter') || ready(street.doors[d]);
 /** How far barrier g is up now, 0 to 1. */

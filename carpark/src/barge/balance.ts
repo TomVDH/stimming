@@ -5,8 +5,8 @@ import { HALF } from './dims.ts';
 
 /** tilt: degrees for each tonne-metre, far more than a real hull. pump: tonne-metres a second. period: seconds of one free swing. */
 export const HULL = { tilt: 0.03, pump: 2.5, period: 7, damp: 0.4 };
-/** The most that the tanks can hold to one side, in tonne-metres. No mix of cars needs more, so the hull always comes level. */
-export const TANKS = 800;
+/** The most that the tanks can hold to one side, in tonne-metres. One half full of vans needs 1460, so the hull always comes level. */
+export const TANKS = 1500;
 /** How the two tanks share the water: -1 is all on the left. Small changes show most. */
 export const shareOf = (water: number) => Math.tanh(water / 120);
 // The pumps start past this moment, and stop at the second.

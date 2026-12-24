@@ -2,7 +2,7 @@
 // One tap: a crane fetches the car, and the other crane moves a second car the other way as a counterweight.
 // Two taps in different halves: both cranes fetch at the same time.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, paceOf, pick, some, tonnes } from '../lot.ts';
+import { carOn, fillLot, lineUp, paceOf, pick, some, tonnes } from '../lot.ts';
 import { EMPTY } from '../pace.ts';
 import { doorAt, DRIVE, driveAt, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
@@ -76,8 +76,7 @@ export const asked = () => [...barge.queue, ...barge.cranes.filter(c => c.p >= 0
 export function fetch(p: number) {
   if (p < 0 || p >= PALLETS || asked().includes(p)) return;
   if (!works()) barge.wait = PACE.wait;
-  // The last tap counts.
-  barge.queue = [...barge.queue.slice(barge.queue.length > 1 ? 1 : 0), p];
+  barge.queue = lineUp(barge.queue, p);
 }
 
 const begin = (c: Crane, job: Crane['job'], p: number, steps: Step[], rest = 0) => Object.assign(c, { job, p, steps, t: 0, time: 0, rest, met: false });
@@ -215,10 +214,12 @@ function weigh(c: Crane, side: number, dt: number) {
 
 // Two cars that both change can drive at the same time, as their weights cancel. A car that only leaves or only comes in drives alone.
 const crosses = (d: number) => {
-  const { phase, t, job } = street.doors[d];
+  const { phase, job } = street.doors[d];
   if (job === 'swap' && street.doors[1 - d].job === 'swap') return false;
-  return phase === 'leave' ? t > 0 : phase === 'face' || phase === 'enter' || phase === 'round' || phase === 'back';
+  return phase === 'leave' || phase === 'face' || phase === 'enter' || phase === 'round' || phase === 'back';
 };
+// A next car waits for the other ramp too. When both could drive in, the left one goes first.
+street.holds = d => crosses(1 - d) || d > 0 && street.doors[0].phase === 'clear' && !(street.doors[0].job === 'swap' && street.doors[1].job === 'swap');
 const host: Host = {
   left(d) {
     const c = barge.cranes[d];

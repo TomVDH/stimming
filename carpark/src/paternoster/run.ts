@@ -1,7 +1,7 @@
 // The four loops at work. Each has its own drive, its own two doors and its own waiting taps.
 // The asked cabin comes down. Its car drives out at the front, then the next car drives in at the back.
 import { reduced } from '../../../shared/stim.js';
-import { alone, carOn, fillLot, paceOf, pick, some } from '../lot.ts';
+import { alone, carOn, fillLot, lineUp, paceOf, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { AHEAD, CABINS, LOOPS, PALLETS, STEP } from './dims.ts';
@@ -49,8 +49,7 @@ export function fetch(p: number) {
   if (p < 0 || p >= PALLETS) return;
   const l = loops[loopOf(p)];
   if (l.p === p || l.queue.includes(p)) return;
-  // The last tap counts.
-  l.queue = [...l.queue.slice(l.queue.length > 1 ? 1 : 0), p];
+  l.queue = lineUp(l.queue, p);
 }
 
 // A chain carries every cabin of its loop, so its heaviest load sets its speed.

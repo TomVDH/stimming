@@ -1,7 +1,7 @@
 // The silo at work: one lift serves two doors.
 // It leaves a pallet at a door while the car changes there, and does another trip in that time.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, paceOf, pick, some } from '../lot.ts';
+import { carOn, fillLot, lineUp, paceOf, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { ARM, CELL, DOOR_BAY, faceOf, levelY, PALLETS, RING, STEP } from './dims.ts';
@@ -50,8 +50,7 @@ export function fetch(p: number) {
   if (p < 0 || p >= PALLETS || silo.queue.includes(p)) return;
   const i = silo.slot.indexOf(p);
   if (i < 0) return;
-  // The last tap counts.
-  silo.queue = [...silo.queue.slice(silo.queue.length > 1 ? 1 : 0), p];
+  silo.queue = lineUp(silo.queue, p);
 }
 
 const doorStop = (d: number): Stop => ({ l: -1, k: DOOR_BAY[d] });
@@ -122,7 +121,8 @@ function ends(m: Timed) {
   if (m.kind === 'put') b.mode = 'change'; else Object.assign(b, { mode: 'free', p: NONE });
 }
 function stepLift(dt: number) {
-  if (!silo.steps.length) return;
+  // A step of no time would start a lean twice.
+  if (!dt || !silo.steps.length) return;
   const was = silo.t;
   silo.t += dt;
   while (silo.done < silo.steps.length) {

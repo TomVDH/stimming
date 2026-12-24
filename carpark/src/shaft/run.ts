@@ -1,7 +1,7 @@
 // The two shafts at work. Each has one lift, one door and its own clock.
 // A lift digs out a car, holds its pallet in the cabin, then puts the new car away.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, paceOf, pick, some } from '../lot.ts';
+import { carOn, fillLot, lineUp, paceOf, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { COL, EACH, FACE, levelY, MID, PALLETS } from './dims.ts';
@@ -51,8 +51,7 @@ export function fetch(p: number) {
   const s = shaftOf(p), w = shafts[s];
   if (w.p === p && w.mode !== 'store' || w.queue.includes(p)) return;
   if (w.mode !== 'rest') {
-    // The last tap counts.
-    w.queue = [...w.queue.slice(w.queue.length > 1 ? 1 : 0), p];
+    w.queue = lineUp(w.queue, p);
     return;
   }
   w.mode = 'fetch';
@@ -98,7 +97,8 @@ const host: Host = {
 
 function stepLift(s: number, dt: number) {
   const w = shafts[s];
-  if (w.mode !== 'fetch' && w.mode !== 'store') return;
+  // A step of no time would start a lean twice.
+  if (!dt || w.mode !== 'fetch' && w.mode !== 'store') return;
   const was = w.t;
   w.t += dt;
   while (w.done < w.steps.length) {

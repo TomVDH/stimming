@@ -28,6 +28,11 @@ const any = (ps: number[]) => (ps.length ? ps[Math.floor(Math.random() * ps.leng
 export const pick = (ps: number[]) => { const full = ps.filter(p => carOn[p] >= 0); return any(full.length ? full : ps); };
 /** The pallets whose car leaves with no new car after it. */
 export const alone = new Set<number>();
+/** Adds pallet p to the taps that wait, two at most. The last tap counts. A pallet that drops out leaves with a new car again. */
+export function lineUp(queue: number[], p: number): number[] {
+  if (queue.length > 1) alone.delete(queue[0]);
+  return [...queue.slice(queue.length > 1 ? 1 : 0), p];
+}
 /** The next pallet of these for Slow TV, or -1. One time in four a car only comes in, and one time in four it only leaves. */
 export function some(ps: number[]): number {
   const u = Math.random(), full = ps.filter(p => carOn[p] >= 0), empty = ps.filter(p => carOn[p] < 0);

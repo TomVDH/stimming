@@ -36,7 +36,9 @@ export function stepRush() {
     // A tap can take a car out of its turn.
     const list = next[r] = next[r].filter(n => street.doors.every(o => o.p !== n.p)).slice(0, line(r));
     while (list.length < Math.min(NEAR.length, line(r))) {
-      const p = anyCar(r, [...came, ...list.map(n => n.p)]);
+      const taken = list.map(n => n.p), old = anyCar(r, [...came, ...taken]);
+      // With no other car left, one that came in the rush leaves too.
+      const p = old < 0 ? anyCar(r, taken) : old;
       if (p < 0) break;
       list.push({ p, near: -1 });
     }
