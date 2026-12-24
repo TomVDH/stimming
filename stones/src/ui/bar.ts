@@ -5,7 +5,9 @@ import { wake } from '../loop.ts';
 import { AIM } from '../scene/aim.ts';
 import { setSun, SUN } from '../scene/world.ts';
 import { renderer, TOY } from '../setup.ts';
-import { FLAT } from '../skip.ts';
+import { STONES } from '../skip.ts';
+import type { StoneId } from '../skip.ts';
+import { state } from '../state.ts';
 import { resetThrow } from '../throw.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
@@ -26,16 +28,37 @@ const sunRow = (id: keyof typeof sun, label: string, min: number, max: number, g
   onInput: (v: number) => { sun[id] = v; setSun(sun.bearing, sun.height); wake(); },
 });
 
+// The stone persists per browser; storage is optional.
+const STONE_KEY = `stimming.${TOY}.stone`;
+const LABELS: Record<StoneId, string> = { flat: 'Flat', round: 'Round', heavy: 'Heavy' };
+const ids = Object.keys(LABELS) as StoneId[];
+const saved = (() => { try { return localStorage.getItem(STONE_KEY); } catch { return null; } })();
+state.stone = ids.find(id => id === saved) ?? state.stone;
+const pickStone = (id: string) => {
+  state.stone = id as StoneId;
+  try { localStorage.setItem(STONE_KEY, id); } catch { /* storage is optional */ }
+  wake();
+};
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'Stone', value: state.stone, display: 'segments',
+    options: ids.map((id, i) => ({ value: id, label: LABELS[id], key: String(i + 1) })),
+    onPick: pickStone,
+  },
   actions: [{ verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset }],
-  help: [['point left or right', 'Aim the dotted line'], ['flick up', 'Throw: faster goes further'], ['R', 'Calm the lake']],
+  help: [['point left or right', 'Aim the dotted line'], ['flick up', 'Throw: faster goes further'], ['1 2 3', 'Flat, round or heavy stone'], ['R', 'Calm the lake']],
   quality: true,
   reset,
   dev: [
     row(FLICK, 'gain', 'gain', 'Flick strength', 2, 12, 0.1, 'Throw'),
     row(FLICK, 'pitch', 'pitch', 'Launch angle', 0, 30, 0.5),
-    row(FLAT, 'keep', 'keep', 'Speed kept per skip', 0.6, 0.97, 0.01),
-    row(FLAT, 'lift', 'lift', 'Bounce per skip', 0.2, 0.8, 0.01),
+    row(STONES.flat, 'keep', 'keep', 'Flat: speed kept', 0.6, 0.97, 0.01),
+    row(STONES.flat, 'lift', 'lift', 'Flat: bounce', 0.2, 0.8, 0.01),
+    row(STONES.round, 'keep', 'round-keep', 'Round: speed kept', 0.6, 0.97, 0.01),
+    row(STONES.round, 'lift', 'round-lift', 'Round: bounce', 0.2, 0.8, 0.01),
+    row(STONES.heavy, 'keep', 'heavy-keep', 'Heavy: speed kept', 0.6, 0.97, 0.01),
+    row(STONES.heavy, 'lift', 'heavy-lift', 'Heavy: bounce', 0.2, 0.8, 0.01),
     row(AIM, 'strength', 'aim', 'Aim line', 0, 1, 0.05),
     sunRow('bearing', 'Sun bearing', -60, 60, 'Light'),
     sunRow('height', 'Sun height', 1, 25),

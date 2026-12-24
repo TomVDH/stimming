@@ -124,8 +124,6 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   // The briefing's ambience. `cued` tunes the orbit rumble to its key.
   let music: ReturnType<typeof playScore> | undefined, cued = false, loading = false;
   let want = { at: -1, stamp: 0 };
-  // Star Chart publishes the choir as a standalone module.
-  const choirPath = '../../starchart/dist/choir.js';
   function stopMusic(fade = 0.9) {
     want.at = -1;
     music?.stop(fade);
@@ -136,7 +134,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const bus = b.orbit = gain(ac);
       bus.connect(kit.out as AudioNode);
       // The Sun's root.
-      spaceLoop ??= import(choirPath).then(({ renderBed }) => renderBed(ac, 233.08));
+      // The module loads with the first orbit sound, not with the page.
+      spaceLoop ??= import('../../shared/space-sound.js').then(({ renderBed }) => renderBed(ac, 233.08));
       spaceLoop.then(buffer => {
         if (bed !== b) return;
         const source = b.space = ac.createBufferSource();
@@ -725,18 +724,19 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         }
       }).catch(() => finish(hit));
     },
-    /** The briefing's ambience. at: its second, below 0 for none. wait: it stands under the title. */
-    score(at: number, wait: boolean, level: number, synth: number) {
+    /** The briefing's ambience. at: its second, below 0 for none, Infinity after it. wait: it stands under the title. */
+    score(at: number, wait: boolean, level: number) {
       const ac = live(), on = at >= 0;
       if (on !== cued) {
         cued = on;
         if (ac) bed?.space?.playbackRate.setTargetAtTime(on ? RUMBLE : 1, ac.currentTime, 0.5);
       }
-      if (!on || wait || !ac || !kit.out) { if (music || want.at >= 0) stopMusic(); return; }
+      if (!on || wait || !ac || !kit.out) { if (music || want.at >= 0) stopMusic(on ? 0.9 : 1.6); return; }
       want = { at, stamp: performance.now() };
       if (music) {
         // A hidden tab stops the briefing's clock, so the music finds its place again.
-        if (Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level, synth);
+        const past = at === Infinity;
+        if (past || Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level);
         stopMusic(0.1);
         want = { at, stamp: performance.now() };
       }
@@ -744,7 +744,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       loading = true;
       clip(ac, 'echo.mp3').then(echo => {
         if (want.at < 0 || music || !live()) return;
-        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, synth, echo);
+        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo);
       }).catch(() => {}).finally(() => { loading = false; });
     },
     // Thunder still on its way keeps the context awake.

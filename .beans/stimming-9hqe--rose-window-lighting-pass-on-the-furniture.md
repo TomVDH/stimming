@@ -1,11 +1,11 @@
 ---
 # stimming-9hqe
 title: 'Rose window: lighting pass on the furniture'
-status: draft
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T06:45:07Z
-updated_at: 2026-12-23T06:45:13Z
+updated_at: 2026-12-23T23:05:08Z
 parent: stimming-gkdu
 blocked_by:
     - stimming-ukyb
@@ -23,8 +23,17 @@ From the parent bean, 2026-12-13 to 2026-12-14. Check the line numbers before us
 
 ## Checklist
 
-- [ ] Pews and sconces take the sun, the window glow and the bounce
-- [ ] The bounce comes from the shared effect, with its Dev rows
-- [ ] Frame time measured before and after
-- [ ] `docs/toys/rosewindow.md` follows the change
-- [ ] Tom's look
+- [x] Pews and sconces take the sun, the window glow and the bounce
+- [x] The bounce comes from the shared effect, with its Dev rows
+- [x] Frame time measured before and after
+- [x] `docs/toys/rosewindow.md` follows the change
+- [x] Tom's look (2026-12-23: "Looks right")
+
+## Measured
+
+Mac, 1883 x 1168, GPU timer, 2026-12-23. A still sun: no added cost. A moving sun: 4.2 ms without the bounce, 6.3 ms with it.
+
+## Summary of Changes
+
+- The stone, the pews and the sconces take bounced light from the sun patches and the candles, through the shared Probe GI.
+- It replaces the one fake bounce lamp. The toy's intensity is 2, in `shared/fx-presets.js`.

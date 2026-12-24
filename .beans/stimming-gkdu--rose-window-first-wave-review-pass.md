@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T06:45:07Z
+updated_at: 2026-12-24T03:37:49Z
 parent: stimming-e74b
 ---
 
@@ -14,21 +14,21 @@ Tom's first-wave asks for Rose window (stimming-e74b). Checked 2026-12-13: none 
 ## Checklist
 
 Fixes and bar
-- [ ] Bar: a View control for the camera angles; a Candles action
+- [x] Bar: a View control for the camera angles; a Candles action
 
 Fidelity and lighting
-- [ ] Max lighting pass: the furniture takes the sun, the window glow and the bounce
-- [ ] Faux GI as a shared effect first: own bean stimming-w1lx, Tom's yes before shared/
+- [x] Max lighting pass: the furniture takes the sun, the window glow and the bounce
+- [x] Faux GI as a shared effect first: own bean stimming-w1lx, Tom's yes before shared/
 
 New content
-- [ ] Pews: two blocks of oak benches down the nave
-- [ ] Sconces: iron candle sconces on the piers
-- [ ] Candles: tap a sconce or a candle stand to light it; warm point lights and flicker
-- [ ] Three camera angles for the cathedral (gallery, nave floor, side aisle)
-- [ ] Themes, fewer than 8: spec first (Parisian café with stained glass; sci-fi checked as new)
+- [x] Pews: two blocks of oak benches down the nave
+- [x] Sconces: iron candle sconces on the piers
+- [x] Candles: tap a sconce or a candle stand to light it; warm point lights and flicker
+- [x] Three camera angles for the cathedral (gallery, nave floor, side aisle)
+- [ ] Themes, fewer than 8: spec first (Parisian café with stained glass; sci-fi checked as new). Spec: `stimming-77su`
 
 Edu and easter eggs
-- [ ] Easter eggs: Claude proposes; Tom picks
+- [x] Easter eggs: Tom picked two (2026-12-23): the midnight moon (`stimming-rqe8`) and the candle order (`stimming-f9oy`)
 
 ## Queue (2026-12-22)
 

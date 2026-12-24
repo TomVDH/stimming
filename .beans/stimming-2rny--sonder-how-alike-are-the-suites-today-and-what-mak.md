@@ -1,11 +1,11 @@
 ---
 # stimming-2rny
 title: 'Sonder: how alike are the suites today, and what makes each one its own'
-status: in-progress
+status: completed
 type: spike
 priority: normal
 created_at: 2026-12-18T00:21:34Z
-updated_at: 2026-12-18T00:23:42Z
+updated_at: 2026-12-23T08:00:00Z
 parent: stimming-yl9h
 ---
 

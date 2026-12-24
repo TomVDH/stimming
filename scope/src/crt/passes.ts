@@ -1,5 +1,5 @@
 import { reduced, stage as mark } from '../../../shared/stim.js';
-import { GHOST_K, TRAIL } from '../view/layout.ts';
+import { TRAIL } from '../view/layout.ts';
 import { clamp } from '../util.ts';
 import { type Prog, type Target } from '../types.ts';
 import { game } from '../state.ts';
@@ -56,14 +56,15 @@ export function quadPass(prog: Prog, dst: Target, src: Target, set: (u: Record<s
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 export function present(t: number) {
-  // The ghost pass keeps the brighter of now and the past at GHOST_K; reduced motion skips the trail.
+  // The ghost pass keeps the brighter of now and the phosphor's share of the past.
+  // Reduced motion skips the trail.
   const gNew = game.ghost[1 - game.gi];
   gl.bindFramebuffer(gl.FRAMEBUFFER, gNew.fb); gl.viewport(0, 0, gNew.w, gNew.h);
   gl.useProgram(P.ghost.p); gl.bindVertexArray(quadVao);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, game.acc[game.ai].tex);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, game.ghost[game.gi].tex);
   gl.uniform1i(P.ghost.u.uSrc, 0); gl.uniform1i(P.ghost.u.uOld, 1);
-  gl.uniform1f(P.ghost.u.uK, reduced() ? 0 : GHOST_K);
+  gl.uniform1f(P.ghost.u.uK, reduced() ? 0 : PHOS[game.phos].ghost);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.activeTexture(gl.TEXTURE0);
   game.gi = 1 - game.gi;

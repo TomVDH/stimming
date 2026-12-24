@@ -19,7 +19,7 @@ const OPEN = '<!-- share: tools/ogtags.mjs writes this block -->';
 const CLOSE = '<!-- /share -->';
 
 const toys = JSON.parse(readFileSync(join(ROOT, 'toys.json'), 'utf8'));
-const menu = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const menu = readFileSync(join(ROOT, 'menu.html'), 'utf8');
 const esc = (/** @type {string} */ s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 // A toy's page: its menu link, or <id>/index.html.
 const pageOf = (/** @type {string} */ id) => menu.match(new RegExp(`id="${id}" href="([^"]+)"`))?.[1] || `${id}/index.html`;

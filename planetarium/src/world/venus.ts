@@ -4,9 +4,10 @@
 // Two streak phases cross-fade, as Uranus's do.
 // In the near infrared the hot ground glows through the night side.
 // Under radar the clouds go and Magellan's radar map shows, day and night.
-import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, RGBAFormat, RepeatWrapping, Texture, TextureLoader, type Vector3 } from 'three/webgpu';
+import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, RGBAFormat, RepeatWrapping, Texture, type Vector3 } from 'three/webgpu';
 import { abs, asin, atan, cameraPosition, cos, dot, exp, float, floor, fract, max, min, mix, mx_fractal_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { WORLDS } from './bodies.ts';
+import { fillMap } from './maps.ts';
 import { PHASE_S, PROFILE_N, Y_ARM, Y_LEN, Y_STEM, Y_W, profileData } from './venusclouds.ts';
 
 const DEG = 180 / Math.PI;
@@ -88,7 +89,7 @@ export function makeVenus(turn: number, sun: Vector3) {
   material.colorNode = mix(mix(deck, vec3(0.86, 0.82, 0.72), light.mul(0.3)), vec3(0), radar);
 
   // The ground's heights, blurred as the clouds blur its glow.
-  const relief = new TextureLoader().load('./maps/venus-relief.webp');
+  const relief = new Texture();
   relief.wrapS = RepeatWrapping;
   const see = uniform(0), glow = uniform(GLOW), shift = uniform(0);
   // The ground lags the globe; its map turns back by the shift.
@@ -116,6 +117,8 @@ export function makeVenus(turn: number, sun: Vector3) {
 
   return {
     material, u: { t, contrast, glow },
+    // Fills the ground's heights, on the first visit.
+    load: () => fillMap(relief, 'venus-relief'),
     // Moves the clouds on to true time s, in seconds; the ground lags.
     update(s: number) { t.value = s; shift.value = ((ground - globe) * s) % (2 * Math.PI); },
     // The ground glows only in the near-infrared band.
@@ -124,7 +127,7 @@ export function makeVenus(turn: number, sun: Vector3) {
       radar.value = band === 'radar' ? 1 : 0;
       if (band !== 'radar' || fetched) return;
       fetched = true;
-      new TextureLoader().load('./maps/venus-radar.webp', t => { echo.image = t.image; echo.needsUpdate = true; });
+      fillMap(echo, 'venus-radar').catch(err => console.warn('Planetarium: Venus radar map', err));
     },
     dispose() { profile.dispose(); relief.dispose(); echo.dispose(); material.dispose(); },
   };

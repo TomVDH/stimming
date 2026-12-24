@@ -1,7 +1,7 @@
 // Gas giant dive, pass 1: the map. Bands, the great storm and its wake, seen from above.
 // One 1024 x 1024 RGBA16F target over the square the eye can see.
 // R: height from -0.13 to 1.52. G: hue. B: saturation. A: storm activity.
-import { COMMON, JETS } from './world.js';
+import { COMMON, JETS, SHUT } from './world.js';
 
 // Star Chart's polar bake, with a repeating radial axis for inflow.
 export const MAP_START = 2600;
@@ -57,6 +57,7 @@ precision highp sampler3D;
 in vec2 vUv;
 out vec4 o;
 uniform float uT;
+${SHUT}
 uniform sampler3D uVol;
 ${COMMON}
 ${JETS}
@@ -133,14 +134,17 @@ vec4 cyclone(vec2 e, out float cover) {
   float arm = cloud.r;
   float folds = cloud.a - 0.5 + 1.25 * (cloud.g - 0.45);
   float crest = smoothstep(0.23, 0.89, arm + 0.48 * folds);
-  float rise = smoothstep(0.024, 0.25, r + 0.034 * (arm - 0.5));
+  // A shut eye fills with the same banks.
+  float re = r / eyeOpen();
+  float rise = smoothstep(0.024, 0.25, re + 0.034 * (arm - 0.5));
   float wall = rise * (1.0 - smoothstep(0.22, 0.52, r));
   // The crests reach into the belts. Gaps admit the jets.
-  cover = 1.0 - smoothstep(0.37, 1.30, r - 0.23 * (arm - 0.5) - 0.07 * folds);
+  cover = 1.0 - smoothstep(0.37, 1.30, r / stormLeft() - 0.23 * (arm - 0.5) - 0.07 * folds);
+  cover *= smoothstep(0.0, 0.4, stormLeft());
   float height = mix(-0.13, 0.30 + 0.57 * arm + 0.46 * folds, rise);
   height += wall * (0.38 + 0.41 * crest);
   // Carry teal ribbons down the spiral and violet filaments outward.
-  float tint = smoothstep(0.045, 0.72, r + 0.34 * (arm - 0.5) + 0.12 * folds);
+  float tint = smoothstep(0.045, 0.72, re + 0.34 * (arm - 0.5) + 0.12 * folds);
   float hue = mix(0.95, 0.60, tint);
   float ice = clamp(0.70 * crest + 0.12 * wall, 0.0, 1.0) * (0.27 + 0.73 * rise);
   return vec4(clamp(height, -0.13, 1.52), mix(hue, 0.04, ice * ice),
@@ -156,16 +160,17 @@ void main() {
     if (inS >= 1.0) { o = sm; return; }
   }
   // Bend the jets along the spiral before they join its arms.
-  float bend = 1.0 - smoothstep(0.3, 2.05, length(e));
+  float gone = 1.0 - stormLeft();
+  float bend = (1.0 - gone) * (1.0 - smoothstep(0.3, 2.05, length(e)));
   vec2 jetPos = turn(e, bend * bend * 1.85);
-  jetPos.y *= 1.0 - 0.38 * exp(-0.72 * dot(e, e));
+  jetPos.y *= 1.0 - 0.38 * (1.0 - gone) * exp(-0.72 * dot(e, e));
   xz = ST_C + ST_AX * jetPos;
   // Follow the globe's curvature away from the eye.
   vec3 normal = vec3(xz.x, sqrt(R*R-dot(xz,xz)), xz.y)/R;
-  xz.y = mix(xz.y, southKm(asin(dot(normal, AXIS))), smoothstep(1.3,3.0,length(e)));
+  xz.y = mix(xz.y, southKm(asin(dot(normal, AXIS))), max(gone, smoothstep(1.3,3.0,length(e))));
   // Long waves pull the jets off latitude. Wind the shear down at the eye.
   vec4 wave = textureLod(uVol,vec3(xz/vec2(8700.0,5100.0),0.35+dot(xz,vec2(0.00006,-0.00011))),0.0);
-  xz.y += 1320.0*(wave.a-0.5)*smoothstep(0.95,2.9,length(e));
+  xz.y += 1320.0*(wave.a-0.5)*max(gone, smoothstep(0.95,2.9,length(e)));
   // Bands by flow map: two phases, cross-faded, so the shear never winds up.
   const float PH = 900.0;
   float jit = 0.25 * gn(xz * 0.0003);

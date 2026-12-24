@@ -6,7 +6,7 @@ import { cycloneTrack, PIT_FUNNELS, SUN } from '../gasgiant/src/world.ts';
 const { outputFiles } = await build({
   entryPoints: ['gasgiant/src/bolts.ts'], bundle: true, write: false, format: 'esm',
 });
-const { makeBolts, stepBolts, stepBands, bandNormal, flashUniform } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+const { makeBolts, stepBolts, stepBands, bandNormal, bandPlace, flashUniform } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
 
 test('thunder follows admitted flashes and preserves burst spacing during descent', t => {
   let seed = 17;
@@ -125,4 +125,11 @@ test('storms in the bands keep to the night side and three starts a second', t =
   // An idle page starts nothing and lets the last flash end.
   for (let i = 0; i < 60; i++) stepBands(storm, 1/30, { cam, sun: SUN, t: 0, soft: false, live: false });
   assert.equal(storm.bands.length, 0);
+});
+
+test('a place in the bands and its normal agree', () => {
+  for (const [u, v] of [[0.1, 0.3], [0.62, 0.81], [0.97, 0.5]]) {
+    const [a, b] = bandPlace(bandNormal(u, v, 400), 400);
+    assert.ok(Math.abs(a - u) < 1e-6 && Math.abs(b - v) < 1e-6);
+  }
 });

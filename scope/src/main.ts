@@ -5,13 +5,15 @@ import { act, clamp, fail, fromHz, PHOS_KEY, TAU, toHz } from './util.ts';
 import { powerOn } from './ui/power.ts';
 import { clear, hintEgg, nextPhosphor, resetAll, scheduleEgg, setPhosphor, setPitch, shuffle, stepPitch, toggleSpin } from './ui/controls.ts';
 import { type Shape } from './types.ts';
-import { hearTape, MINI_R, muteTape, partLevel, R12, SONGS, startTape, stopTape, toggleWave, WAVE_KEY } from './tape/tape.ts';
+import { hearTape, MINI_R, muteTape, R12, SONGS, startTape, stopTape, toggleWave, WAVE_KEY } from './tape/tape.ts';
 import { toggleFull } from './tape/mix.ts';
 import { game } from './state.ts';
 import { silence, sync } from './sound/sound.ts';
 import { flatStroke, PRESETS } from './signal/shapes.ts';
 import { changed } from './signal/beam.ts';
 import { poke } from './loop.ts';
+import { stir } from './sound/duck.ts';
+import { turnOthers, turnVoice, voiceAt } from './tape/volume.ts';
 import { lift, pick, stepGrid, toDiv, wheelStep } from './input.ts';
 import { paintHud } from './hud.ts';
 import { BEAM_FS, BEAM_VS, BLUR, DECAY, DOWN, GHOST, GLASS, inst, program, QUAD_VS, SCREEN, SCREEN_VS } from './crt/shaders.ts';
@@ -23,8 +25,10 @@ export const ui = initPage({ id: 'scope', bar: {
   choice: { label: 'Mode', value: 'knot', options: [{ value: 'knot', label: 'Knot' }, { value: 'pen', label: 'Pen' }], onPick: v => act.mode(v) },
   slider: { label: 'Pitch', min: 0, max: 1000, step: 1, value: fromHz(110), onInput: v => act.pitch(v) },
   actions: [
-    { verb: 'shuffle', key: 'S', onPress: () => act.shuffle() },
-    { verb: 'clear', key: 'C', onPress: () => act.clear() },
+    { verb: 'shuffle', key: 'S', afterSlider: true, onPress: () => act.shuffle() },
+    { verb: 'clear', key: 'C', afterSlider: true, onPress: () => act.clear() },
+    // No R key: typing a song's codeword would press it.
+    { verb: 'reset', afterSlider: true, onPress: () => act.reset() },
   ],
   // The phosphor lives in Settings; it shares its stored key with the P shortcut.
   settings: [{ type: 'choice', id: 'phosphor', label: 'Phosphor', persist: true, onPick: v => act.phos(v),
@@ -37,7 +41,8 @@ export const ui = initPage({ id: 'scope', bar: {
   keys: false as unknown as [],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['drag', 'Tie a knot'], ['click', 'Tie a knot'], ['drag', 'Draw a shape'], ['↑ ↓', 'Change the pitch'],
-    ['space', 'Switch the spin on and off'], ['P', 'Change the phosphor'], ['S', 'Shuffle the shape'], ['C', 'Clear the screen']],
+    ['space', 'Switch the spin on and off'], ['P', 'Change the phosphor'], ['S', 'Shuffle the shape'], ['C', 'Clear the screen'],
+    [`${/Mac/.test(navigator.platform) ? 'option' : 'alt'} + scroll`, 'Lower the other song voices']],
 } });
 
 export const now = () => performance.now() / 1000;
@@ -66,6 +71,7 @@ sound.onChange(on => { if (on) { game.dirty = true; sync(); } else silence(); pa
 sndTag.addEventListener('click', () => sound.set(true));
 // The first gesture wakes the context; the voice joins once it runs.
 ['pointerup', 'keydown'].forEach(type => addEventListener(type, () => setTimeout(sync, 0), { passive: true }));
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'input'].forEach(type => addEventListener(type, stir, { capture: true, passive: true }));
 
 // FUGUE: the Toccata song from the fugue's first entry, at 153.75 s.
 SONGS.fugue = { ...SONGS.toccata, from: 153.6, title: 'Fugue in D minor, BWV 565' };
@@ -130,18 +136,20 @@ sound.onChange(on => {
 
 game.miniWave = store.get(WAVE_KEY) === '1';
 
+// ghost is the share of the last frame that lingers.
+// No slow tail outlasts P2 TEAL's.
 export const PHOS = [
-  { name: 'P31 GREEN', flash: lin([0.9, 0.21, 145]), glow: lin([0.6, 0.17, 150]), tf: 0.045, ts: 0.4, slow: 0.12, gain: [1, 0.9, 0.34] },
-  { name: 'P7 RADAR', flash: lin([0.88, 0.1, 250]), glow: lin([0.8, 0.17, 105]), tf: 0.03, ts: 1.5, slow: 0.05, gain: [0.9, 0.7, 0.3] },
-  { name: 'P3 AMBER', flash: lin([0.86, 0.15, 72]), glow: lin([0.6, 0.17, 52]), tf: 0.05, ts: 0.35, slow: 0.12, gain: [1, 0.9, 0.34] },
-  { name: 'P4 WHITE', flash: lin([0.95, 0.03, 240]), glow: lin([0.62, 0.09, 258]), tf: 0.05, ts: 0.28, slow: 0.1, gain: [1, 0.9, 0.3] },
+  { name: 'P31 GREEN', flash: lin([0.9, 0.21, 145]), glow: lin([0.6, 0.17, 150]), tf: 0.045, ts: 0.4, slow: 0.12, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P7 RADAR', flash: lin([0.88, 0.1, 250]), glow: lin([0.8, 0.17, 105]), tf: 0.03, ts: 0.9, slow: 0.05, ghost: 0.2, gain: [0.9, 0.7, 0.3] },
+  { name: 'P3 AMBER', flash: lin([0.86, 0.15, 72]), glow: lin([0.6, 0.17, 52]), tf: 0.05, ts: 0.35, slow: 0.12, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P4 WHITE', flash: lin([0.95, 0.03, 240]), glow: lin([0.62, 0.09, 258]), tf: 0.05, ts: 0.28, slow: 0.1, ghost: 0.35, gain: [1, 0.9, 0.3] },
   // Six more classic phosphors: colour from the tube type, decay from its persistence.
-  { name: 'P1 GREEN', flash: lin([0.88, 0.2, 135]), glow: lin([0.62, 0.17, 140]), tf: 0.05, ts: 0.6, slow: 0.15, gain: [1, 0.9, 0.34] },
-  { name: 'P2 TEAL', flash: lin([0.9, 0.14, 175]), glow: lin([0.65, 0.13, 170]), tf: 0.06, ts: 1.2, slow: 0.2, gain: [1, 0.9, 0.34] },
-  { name: 'P11 BLUE', flash: lin([0.82, 0.15, 255]), glow: lin([0.5, 0.17, 262]), tf: 0.03, ts: 0.2, slow: 0.08, gain: [1, 0.9, 0.3] },
-  { name: 'P19 ORANGE', flash: lin([0.85, 0.16, 60]), glow: lin([0.6, 0.16, 45]), tf: 0.06, ts: 2, slow: 0.2, gain: [1, 0.9, 0.34] },
-  { name: 'P22 RED', flash: lin([0.75, 0.2, 28]), glow: lin([0.5, 0.18, 25]), tf: 0.04, ts: 0.3, slow: 0.1, gain: [1, 0.9, 0.34] },
-  { name: 'P39 LONG', flash: lin([0.9, 0.18, 140]), glow: lin([0.7, 0.16, 140]), tf: 0.08, ts: 2.5, slow: 0.25, gain: [1, 0.9, 0.34] },
+  { name: 'P1 GREEN', flash: lin([0.88, 0.2, 135]), glow: lin([0.62, 0.17, 140]), tf: 0.05, ts: 0.6, slow: 0.15, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P2 TEAL', flash: lin([0.9, 0.14, 175]), glow: lin([0.65, 0.13, 170]), tf: 0.06, ts: 1.2, slow: 0.2, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P11 BLUE', flash: lin([0.82, 0.15, 255]), glow: lin([0.5, 0.17, 262]), tf: 0.03, ts: 0.2, slow: 0.08, ghost: 0.35, gain: [1, 0.9, 0.3] },
+  { name: 'P19 ORANGE', flash: lin([0.85, 0.16, 60]), glow: lin([0.6, 0.16, 45]), tf: 0.06, ts: 1, slow: 0.16, ghost: 0.2, gain: [1, 0.9, 0.34] },
+  { name: 'P22 RED', flash: lin([0.75, 0.2, 28]), glow: lin([0.5, 0.18, 25]), tf: 0.04, ts: 0.3, slow: 0.1, ghost: 0.35, gain: [1, 0.9, 0.34] },
+  { name: 'P39 LONG', flash: lin([0.9, 0.18, 140]), glow: lin([0.7, 0.16, 140]), tf: 0.08, ts: 1.2, slow: 0.18, ghost: 0.25, gain: [1, 0.9, 0.34] },
 ];
 // P2 TEAL is the scope's standard colour.
 export const PHOS_DEFAULT = PHOS.findIndex(p => p.name === 'P2 TEAL');
@@ -213,7 +221,8 @@ canvas.addEventListener('pointermove', e => {
   if (h !== game.tape.hover) { game.tape.hover = h; paintHud(); poke(); }
 });
 canvas.addEventListener('pointerleave', () => { if (game.tape && game.tape.hover !== -1) { game.tape.hover = -1; paintHud(); poke(); } });
-// Scrolling on a mini sets its volume, 0 to 1; the arc and a dB readout show it.
+// In a song, scrolling on a voice sets its volume; the arc and a dB readout show it.
+// With Option held, it sets every other voice.
 // Without a song, scrolling in Knot mode steps the pitch a semitone per notch.
 // Scrolling sideways steps the picker's grid.
 let wheelAcc = 0, wheelAccX = 0;
@@ -232,23 +241,10 @@ canvas.addEventListener('wheel', e => {
     return;
   }
   if (!game.tape?.t0) return;
-  const p = toDiv(e), m = game.tape.song!.pos.findIndex(([x, y]) => Math.hypot(p[0] - x, p[1] - y) <= MINI_R * 1.1);
-  // The main scope's area, inside the ring, sets the main voice's volume.
-  if (m < 0 && Math.abs(p[0]) <= 2.9 && Math.abs(p[1]) <= 2.9) {
-    e.preventDefault();
-    game.tape.mainVol = clamp((game.tape.mainVol ?? 1) - wheelStep(e)); game.tape.mainVolT = now();
-    game.tape.mg0?.gain.setTargetAtTime(game.tape.mainVol, game.tape.mg0.context.currentTime, 0.03);
-    paintHud(); poke();
-    clearTimeout(game.tape.volTimer); game.tape.volTimer = setTimeout(() => { paintHud(); poke(); }, 1600);
-    return;
-  }
-  if (m < 0 || m >= game.tape.parts!.length) return;
+  const m = voiceAt(toDiv(e));
+  if (m === null) return;
   e.preventDefault();
-  // A mini's volume runs from mute to 150 %.
-  const v = clamp((game.tape.vol[m] ?? 1) - wheelStep(e), 0, 1.5);
-  game.tape.vol[m] = v; game.tape.volT[m] = now();
-  const g = game.tape.pg?.[m];
-  if (g) g.gain.setTargetAtTime(partLevel(m), g.context.currentTime, 0.03);
+  if (e.altKey) turnOthers(m, wheelStep(e)); else turnVoice(m, wheelStep(e));
   paintHud(); poke();
   clearTimeout(game.tape.volTimer); game.tape.volTimer = setTimeout(() => { paintHud(); poke(); }, 1600);
 }, { passive: false });

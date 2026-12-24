@@ -19,7 +19,7 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, de
 // The style below also shows the Lab, which ?raw hides.
 const done = new Set();
 let made = 0;
-for (const view of ['index.html?raw']) {
+for (const view of ['menu.html?raw']) {
   await page.goto(`${base}/${view}`);
   await page.waitForTimeout(3000);
   // Show every tile at rest: no reveal, no hover.

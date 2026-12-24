@@ -142,9 +142,11 @@ uniform vec2 uIris;
 uniform float uGhostPixel;
 uniform vec3 uKeyCol[${LENS_LIGHTS}];
 uniform int uGhostN;
-uniform vec4 uGhostA[${KEY_GHOSTS}], uGhostB[${KEY_GHOSTS}];
+// One block: a small phone has too few plain uniforms for these.
+layout(std140) uniform Ghosts {
+  vec4 uGhostA[${KEY_GHOSTS}], uGhostB[${KEY_GHOSTS}], uGhostBand[${KEY_GHOSTS}], uGhostRim[${KEY_GHOSTS}], uGhostStop[${KEY_GHOSTS}];
+};
 uniform float uGlow[${GLOW_LEVELS + 1}];
-uniform vec4 uGhostBand[${KEY_GHOSTS}], uGhostRim[${KEY_GHOSTS}], uGhostStop[${KEY_GHOSTS}];
 ${SOFT}// Each reflected beam meets different rims on its return trip.
 float cut(vec2 t, vec2 field, vec4 pair) {
   return max(length(t * pair.x + field * pair.y), length(t * pair.z + field * pair.w));
@@ -257,6 +259,7 @@ vec3 rays(vec2 uv) {
     // A blue streak takes its brightness from the source.
     vec3 source = uKeyCol[j].rgb;
     source = mix(source, vec3(dot(source, vec3(0.2126, 0.7152, 0.0722))), C.z);
+    line *= flcBreak(sign(dot(d, e)) * t, B.x * 0.6, 0.0);
     sum += source * c * (line * uRayA[i].w * K.w * (1.0 - smoothstep(1.2, 2.0, t / B.x)));
   }
   return sum;
@@ -279,8 +282,8 @@ vec3 star(vec2 d, vec4 A, vec4 B, float spread) {
   vec3 coord = vec3((atan(d.y, d.x + 1e-7) - A.y) * ${f1(1 / Math.PI)} + 0.5, 1.0 - log(max(x, ${f1(STAR_MIN)})) * ${f1(1 / Math.log(STAR_MIN))}, A.z);
   vec3 core = textureLod(uBurst, coord, max(0.0, log2(soft * scale))).rgb;
   vec3 skirt = textureLod(uBurst, coord, max(0.0, log2(max(B.z, soft) * scale))).rgb;
-  float wing = 1.0 + B.w * 4.0 * x;
-  return mix(core, skirt, 0.28) * (A.w * wing / (x * x) * (1.0 - smoothstep(0.62, 1.0, r / B.x)));
+  float wing = 1.0 + B.w * 1.6 * x;
+  return mix(core, skirt, 0.28) * (A.w * wing / (x * x) * (1.0 - smoothstep(0.2, 1.0, r / B.x)));
 }
 vec3 stars(vec2 uv) {
   vec3 sum = vec3(0.0);
@@ -415,10 +418,12 @@ void main() {
   }
   if (uFormula) {
     // Traced glare adds in linear light.
-    // Spherical screens on in display light. Anamorphic adds in linear light.
+    // Spherical and the wash screen on in display light. Anamorphic adds in linear light.
     vec3 over = vec3(0.0), add = vec3(0.0);
     for (int i = 0; i < uKeys; i++) {
       if (uKeyCol[i].w < 0.0) continue;
+      // The wash is the wide part of flVeil() alone, and it never clips.
+      if (uCinema[i].z > 0.0) over += uKeyCol[i].rgb * flVeil(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w), vec3(FL_VEIL.xy, 0.0)) * uCinema[i].z * uKey[i].w;
       if (uStyle[i].w > 0.5) {
         // Scatter light in the glass before the medium records it.
         vec4 S = uKeyAt[i];
@@ -429,7 +434,7 @@ void main() {
         add += uKeyCol[i].rgb * uKey[i].w * (veil * uAmt[i].x + flcRing(d / S.w) * uAmt[i].w);
         continue;
       }
-      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0), uCinema[i].xy);
+      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0), vec3(uCinema[i].xy, uPx));
       one = (one + uKeyCol[i].rgb * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uAmt[i].w) * uKey[i].w;
       if (uKeyCol[i].w < 0.5) over += one; else add += one;
     }
@@ -509,6 +514,8 @@ export type CamFrame = {
 
 /** The tallest the bright passes get, in pixels: glare needs no more. */
 const GLARE_H = 540;
+/** The uniform block's slot: the last that every device has, clear of a host's own. */
+const GHOST_SLOT = 23;
 
 export function makeFilmcam(gl: WebGL2RenderingContext) {
   const P = {
@@ -523,6 +530,8 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
   let steps: { fb: WebGLFramebuffer; w: number; h: number }[] = [];
   let live = false, dead = false, curveKey = '', lensKey = '', shot = lensShot(LENS_OFF, 1), lines: ReturnType<typeof lensLines> = [], linesKey = '';
   const pack = flarePack(), kept = new Map<object, FlareShot>();
+  const block = new Float32Array(KEY_GHOSTS * 4 * 5);
+  let blockBuf: WebGLBuffer | null = null;
   let tile: WebGLTexture | null = null, curve: WebGLTexture | null = null, grime: WebGLTexture | null = null;
   const hold = (tex: WebGLTexture | null, wrap: number) => {
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -682,17 +691,17 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
           gl.uniform1i(v.uGhosts, 1);
           gl.uniform1i(v.uAll, ghosts ? 1 : 0);
           gl.uniform1i(v.uGhostN, p.ghosts);
-          gl.uniform4fv(v.uGhostA, p.ghostA);
-          gl.uniform4fv(v.uGhostB, p.ghostB);
-          gl.uniform4fv(v.uGhostBand, p.ghostBand);
-          gl.uniform4fv(v.uGhostRim, p.ghostRim);
-          gl.uniform4fv(v.uGhostStop, p.ghostStop);
+          [p.ghostA, p.ghostB, p.ghostBand, p.ghostRim, p.ghostStop].forEach((x, i) => block.set(x, i * x.length));
+          gl.uniformBlockBinding(P.veil.p, gl.getUniformBlockIndex(P.veil.p, 'Ghosts'), GHOST_SLOT);
+          gl.bindBufferBase(gl.UNIFORM_BUFFER, GHOST_SLOT, blockBuf ??= gl.createBuffer());
+          gl.bufferData(gl.UNIFORM_BUFFER, block, gl.DYNAMIC_DRAW);
           for (let i = 0; i < LENS_LIGHTS; i++) keyRgb.set(p.col.subarray(i * 4, i * 4 + 3), i * 3);
           gl.uniform3fv(v.uKeyCol, keyRgb);
           gl.uniform1fv(v.uGlow, g.veil);
           gl.uniform2f(v.uIris, s.iris[0], s.iris[1]);
           gl.uniform1f(v.uGhostPixel, 1 / (gh * diag));
           tri(gl, to);
+          gl.bindBufferBase(gl.UNIFORM_BUFFER, GHOST_SLOT, null);
         }
         if (s.smudge > 0 || skin) {
           const to = room('wide');
@@ -801,7 +810,7 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
       if (dead) return;
       dead = true;
       drop();
-      gl.deleteTexture(starTex); gl.deleteTexture(tile); gl.deleteTexture(curve); gl.deleteTexture(grime);
+      gl.deleteTexture(starTex); gl.deleteTexture(tile); gl.deleteTexture(curve); gl.deleteTexture(grime); gl.deleteBuffer(blockBuf);
       if (live) gone();
     },
   };

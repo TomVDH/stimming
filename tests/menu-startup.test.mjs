@@ -56,7 +56,7 @@ test('a ready menu cannot re-enter startup or fail on restoration', () => {
 });
 
 function pageBootstrap(search = '') {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../menu.html', import.meta.url), 'utf8');
   const source = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
   const root = { dataset: {}, classList: { remove() {} } };
   const timers = [], events = [];

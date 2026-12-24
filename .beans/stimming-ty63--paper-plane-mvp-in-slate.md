@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T23:59:58Z
-updated_at: 2026-12-07T01:21:02Z
+updated_at: 2026-12-23T08:41:51Z
 parent: stimming-p0bu
 ---
 
@@ -13,6 +13,6 @@ Paper plane (idea 299): one hands-on toy in Slate. Stack type: Scene (three.js 0
 
 - [x] 1 Scaffold and the core action (stop for Tom)
 - [x] 2 The look
-- [ ] 3 The feel
+- [x] 3 The feel: distance label and longest flight (Tom's verdict open; the label is not checked at 375 px)
 - [ ] 4 Hardening and toy doc
 - [ ] Slate tile on its own bean with Tom's yes

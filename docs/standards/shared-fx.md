@@ -61,13 +61,13 @@ This is a role map, not a renaming list. The FX lab is the visual test bed; a ca
 | Pane and lens parts | `glassrain.js`, `bokeh.js`, `bokeh-tsl.ts`, `wetglass.js`, `wetglass-sim.ts`, `wetglass-tsl.ts` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `wetglass-sim.ts` is the Wet pane's Simulated model (Rain on glass); `wetglass.js` is its Analytic model. `glasslab/` compares pane variants. |
 | Water and weather | `water.js`, `water-tsl.ts`, `ocean.ts`, `weather.js`, `precip.js`, `precipfield.js`, `precipfield-tsl.ts`, `fogvolume.js`, `fogvolume-tsl.ts` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. |
 | Sky and light | `sky.js`, `sky-tsl.ts`, `daytime.js`, `air.js`, `atmosphere.js`, `sunmoon.js`, `clouds.js`, `clouddeck.ts`, `cloudnoise.js`, `skybake.js` | Distinct responsibilities and render models; document the contract before proposing a merge. |
-| Lens | `lens-fx.ts`, `starburst.ts`, `flare.js`, `flare-tsl.ts` | The front of everything the glass does. Film's stage draws it; a toy without Film pastes `flare.js`. |
+| Lens | `lens-fx.ts`, `lens-styles.ts`, `lenslights.ts`, `starburst.ts`, `flare.js`, `flare-tsl.ts` | The front of everything the glass does. Film's stage draws it, with the Film look on or off (`glass: true`); a toy names its lights with `lensLights()`. A toy without Film pastes `flare.js`. |
 | Colour grade | `grade-fx.ts`, `gradecolour.ts`, `gradecheck.ts`, `gradelut.ts`, `grade-gl.ts`, `grade-tsl.ts`, `tonemap.ts`, `aces2.ts`, `colourspace.ts` | Exposure, white balance, primaries, contrast, curves, split tone, saturation and tone mapping on both backends. Toys still load `output.js` and `grade.js`; adoption is toy by toy. |
-| Light, smoke and post | `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `three-post-tsl.ts`, `screenlight-tsl.ts`, `flashguard.js`, `flashguard-three.js` | Some are shader parts; some are complete post chains or renderer-specific helpers. |
-| World effects and models | `fire.js`, `oilfire.ts`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
+| Light, smoke and post | `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `three-post-tsl.ts`, `screenlight-tsl.ts`, `probegi.ts`, `flashguard.js`, `flashguard-three.js` | Bounced light has two parts: `screenlight-tsl.ts` reads the frame and needs WebGPU; `probegi.ts` lights a still distance-field scene on raw WebGL2. Some are shader parts; some are complete post chains or renderer-specific helpers. |
+| World effects and models | `fire.js`, `oilfire.ts`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `cars-tsl.ts`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
 | Wave optics | `photon2d.ts` | Light as waves on a flat grid: refraction, fringes and diffraction on its own WebGL2 canvas, live, with crests, pulses and both polarisations. The caller draws the medium and places the sources. |
 | Matter and gems | `opal.js` | Play of colour in opal: a part with five stone presets, a cell table and a GLSL inside function. The caller draws the stone and the light. |
-| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts` | CPU look data/helpers and renderer passes. |
+| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts`, `burnin.ts`, `burnin-tsl.ts` | CPU look data/helpers and renderer passes. |
 | Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
 
 ## Names
@@ -136,6 +136,8 @@ Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAME
 ## Intros
 
 An intro always plays in Film, whatever the Look setting is. Tom, 2026-12-23: "intros always in film mode throughout the project". The live view then takes the Look setting. Gas giant dive is the pattern (`setFilm` in `gasgiant/src/dive.ts`).
+
+Text that lies in an intro's or a vignette's picture goes through Burnt-in titles (`shared/burnin-tsl.ts`), with one set of values for all its shots. Tom, 2026-12-23: "in some slides the text is seamlessly shaded intothe look -- others dont have that -- can we pleae, for the love of god standardize this".
 
 ## New shared effects
 

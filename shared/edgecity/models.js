@@ -1,7 +1,7 @@
 // @ts-check
 // Edge City: the building kinds. Each kind is a few plain boxes.
 // Boxes stack or meet face to face; they never overlap, so no face flickers.
-import { MASS, WALL } from '../megacity/protos.js';
+import { LAMP, MASS, WALL } from '../megacity/protos.js';
 
 /**
  * Puts one box in a lot's own frame, in metres.
@@ -12,7 +12,8 @@ import { MASS, WALL } from '../megacity/protos.js';
  * Builds one building.
  * w and d are the lot's long and short sides; h is the height.
  * lod 0 is full, 1 is middle, 2 is far.
- * @typedef {(put: Put, w: number, d: number, h: number, r: () => number, lod: number, tone: number[]) => void} Kind
+ * A kind with a lantern returns its place: [z, y].
+ * @typedef {(put: Put, w: number, d: number, h: number, r: () => number, lod: number, tone: number[]) => number[] | void} Kind
  */
 
 /** Glass styles, carried in the red byte of a wall: 1 is ribbon windows, 2 is full glazing. */
@@ -206,6 +207,23 @@ function lattice(put, w, d, h, r, lod, tone) {
   const front = pattern(n), Ls = D - 2 * p, ns = Math.max(2, Math.round((Ls - p) / (ow + p))), side = pattern(ns);
   for (const sz of [-1, 1]) for (const [a0, y0, a1, y1] of perforate(W, p, n, m, rh, front)) put((a0 + a1) / 2, sz * (D - p) / 2, y0, a1 - a0, y1 - y0, p, MASS, tone);
   for (const sx of [-1, 1]) for (const [a0, y0, a1, y1] of perforate(Ls, p, ns, m, rh, side)) put(sx * (W - p) / 2, (a0 + a1) / 2, y0, p, y1 - y0, a1 - a0, MASS, tone);
+  /* Night lights. A lamp shows only after dusk. */
+  // Lit rooms, one floor high, stand on the solid parts of the three walls in view.
+  const rooms = (rects, L, count, place) => {
+    for (let k = 0; k < count; k++) {
+      const rw = 3 * (1 + Math.floor(q() * 3)), a = (q() - 0.5) * (L - rw), y = 3.6 * Math.floor((12 + q() * (h - 24)) / 3.6), dim = 0.25 + 0.45 * q() ** 2, cool = q() < 0.15;
+      if (!rects.some(([a0, y0, a1, y1]) => a - rw / 2 > a0 && a + rw / 2 < a1 && y > y0 && y + 3 < y1)) continue;
+      place(a, y, rw, (cool ? [96, 125, 159] : [159, 86, 31]).map(c => Math.round(c * dim)));
+    }
+  };
+  // The front, at plus z, looks at the camera.
+  rooms(perforate(W, p, n, m, rh, front), W, 520, (a, y, rw, c) => put(a, D / 2 + 0.5, y, rw, 2.2, 1, LAMP, c));
+  for (const sx of [-1, 1]) rooms(perforate(Ls, p, ns, m, rh, side), Ls, 260, (a, y, rw, c) => put(sx * (W / 2 + 0.5), a, y, 1, 2.2, rw, LAMP, c));
+  // Red lamps warn aircraft at the crown and half way up.
+  for (const y of [h - 5, h * 0.5]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(sx * (W / 2 + 1), sz * (D / 2 + 1), y, 3, 3, 3, LAMP, [120, 6, 3]);
+  // One steady lantern on the front wall's top shows across the bay.
+  put(0, (D - p) / 2, h, 9, 9, 9, LAMP, [255, 226, 180]);
+  return [(D - p) / 2, h + 4.5];
 }
 
 /** Megastructures that turn their long side to the camera, so their holes line up. */

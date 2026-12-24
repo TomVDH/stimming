@@ -4,7 +4,7 @@ export type NoteTuple = [number, number, number, number];
 export interface Shape { loop: Float32Array; perim: number; off: Vec2; flat: boolean; grow0: number; }
 export interface Knot { a: number; b: number; }
 export interface Voice { src: AudioBufferSourceNode; gain: GainNode; pitch: number; }
-export interface Chain { ac: AudioContext; in: BiquadFilterNode; }
+export interface Chain { ac: AudioContext; in: BiquadFilterNode; duck: GainNode; }
 export type SynthKind = 'saws' | 'smooth' | 'rhodes' | 'scifi' | 'bit' | 'square' | 'saw8' | 'sine8' | 'tri' | 'fart' | 'bass' | 'strings' | 'wah' | 'vibe' | 'xylo' | 'steel' | 'kick' | 'tom' | 'clap' | 'hat' | 'open' | 'snare';
 export type SampleFullSpec = ['sample', number, number, number, number?, Record<number, number>?, Record<number, number>?];
 export type FullSpec = SampleFullSpec | [SynthKind, number];
@@ -53,6 +53,7 @@ export interface Tape {
   wasMuted?: boolean | null; song?: LoadedSong; k?: { A: number; R: number; K: number };
   main?: PartState; mainK?: number; mainPk?: number; parts?: PartState[];
   loud?: Record<string, number>; norm?: Record<string, number>; mg0?: GainNode; pg?: GainNode[];
+  solo?: { f: number; mix: number[] } | null;
   quiet?: string; reads?: string[]; hover?: number; volTimer?: ReturnType<typeof setTimeout>;
 }
 export type Trace = { kind: 'pen'; s: Shape; perim: number; born: number; dieAt: number } | { kind: 'knot'; a: number; b: number; perim: number; born: number; dieAt: number };

@@ -95,6 +95,7 @@ __pycache__/
 /shared/surfaces-gl.js
 /shared/airframe.js
 /shared/surfaces.js
+/shared/cars-tsl.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/wetglass-tsl.js
@@ -112,6 +113,9 @@ __pycache__/
 /shared/opal-fx.js
 /shared/photon2d-fx.js
 /shared/crt-fx.js
+/shared/burnin.js
+/shared/burnin-fx.js
+/shared/burnin-tsl.js
 /shared/volnoise-fx.js
 /shared/probecam-fx.js
 /shared/fire-fx.js
@@ -129,6 +133,8 @@ __pycache__/
 /shared/film-gl.js
 /shared/lens.js
 shared/lens-fx.js
+/shared/lens-styles.js
+/shared/lenslights.js
 /shared/starburst.js
 /shared/stock.js
 /shared/filmcam-gl.js
@@ -147,6 +153,8 @@ shared/lens-fx.js
 /shared/gradelut.js
 /shared/grade-gl.js
 /shared/grade-tsl.js
+/shared/probegi.js
+/shared/probegi-fx.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

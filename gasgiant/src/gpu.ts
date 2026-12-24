@@ -29,7 +29,7 @@ export interface Frame {
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
   brief?: BriefShot;
-  // The briefing's flare: veil, streak, ghosts, spikes. Then its text's light and flash.
+  // The briefing's flare: veil, streak, ghosts, spikes. Then its text's light.
   flare?: number[];
   // The telescope that takes this frame.
   scope?: Scope; still?: boolean;
@@ -162,6 +162,7 @@ class DiveGPU {
       if (i + 1 < levels) t['u' + i] = alloc(w >> (i + 1), h >> (i + 1));
     }
   }
+  private primed = false;
   private far(active: boolean) {
     const [front, back] = active ? this.cubes : this.dummy;
     return { ...this.images, uFar: front.texture, uFarD: front.textures[1], uFarO: back.texture, uFarDO: back.textures[1] };
@@ -172,17 +173,28 @@ class DiveGPU {
     const march = f.moving ? t.marchS : t.march;
     const comp = (to: RenderTarget, view: Values, clouds: RenderTarget, depth = march) =>
       draw('comp', to, view, { ...this.images, uClouds: clouds.texture, uCover: depth.textures[1] });
-    if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
+    if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut }, this.images);
     if (f.globeOnly) {
-      if (f.scope && this.host.held(f.scope, this.w, this.h, f.brief && camera)) return;
+      const photo = f.brief?.photo, look = f.brief?.look, still = !!f.still;
+      if (f.scope && this.host.held(f.scope, this.w, this.h, still, f.brief && camera, photo, look)) return;
+      // An old photograph needs no planet.
+      if (photo) return this.host.print(photo, look!, still, camera);
       comp(t.scene, m, t.prev);
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
-        this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0, 0, 0]);
+        if (f.brief.ship) this.host.ship().draw(t.scene, f.brief);
+        this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
+        // The first shot also builds the photographs' and the papers' passes, so their cuts do not stall.
+        if (!this.primed && f.scope) {
+          const plain = { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0 };
+          this.host.develop({ ...plain, page: { id: 0, k: 0 } });
+          this.host.develop(plain);
+        }
+        this.primed = true;
       }
-      if (f.scope) this.host.shoot(f.final, scene.texture, !!f.still, f.brief && camera);
-      if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, camera);
+      if (f.scope) this.host.shoot(f.final, scene.texture, still, f.brief && camera, look);
+      if (!f.scope || !f.brief) this.host.finish(f.final, scene.texture, still, camera, look);
       return;
     }
     if (f.strips.length && !this.cubes.length) this.cubes = [target(n, n, 'cube'), target(n, n, 'cube')];
@@ -216,6 +228,6 @@ class DiveGPU {
     if (f.rain.active) this.host.pane(f.rain, f.cabin, t.scene.texture);
     draw('cabin', t.cabin, f.cabin, { ...this.images, uScene: t.scene.texture, uBloom: src.texture,
       uBok: t.bok.texture, uPortLight: t.portLight.texture, uAftLight: t.aftLight.texture });
-    this.host.finish(f.final, t.cabin.texture, camera);
+    this.host.finish(f.final, t.cabin.texture, !!f.still, camera);
   }
 }

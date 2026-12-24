@@ -39,19 +39,19 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | None (the stone choice comes later) |
+| Choice | Stone (segments, keys 1 2 3): Flat, Round, Heavy |
 | Actions | `Reset` (R): calms the lake and puts the stone back in the hand |
 | Slider | None |
-| How to play | Point left or right to aim; flick up to throw; R to calm the lake |
+| How to play | Point left or right to aim; flick up to throw; 1 2 3 for the stone; R to calm the lake |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Throw: flick strength, launch angle, speed kept, bounce, aim line. Light: sun bearing, sun height, exposure. Camera: height, tilt, lens, fit width. |
+| Dev (`?dev`) | Throw: flick strength, launch angle, speed kept and bounce for each stone, aim line. Light: sun bearing, sun height, exposure. Camera: height, tilt, lens, fit width. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | None. A mouse over the lake moves the aim. |
 | Drag | Press, flick up and release; a drag back first is free. Flick speed sets the stone speed. Each throw leaves 4 degrees up from level, wherever you let go. Where you press sets the heading: the stone heads for the far shore above that spot, 35 degrees each way at most. The lean of the flick does not turn it. |
-| Keys | R: Reset |
+| Keys | 1 2 3: stone. R: Reset |
 | Wheel, pinch, tilt | None |
 
 A flick speed is the pointer velocity over its last 80 ms. A slow or backward flick throws nothing.
@@ -87,18 +87,19 @@ None.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 70 | The page |
+| `index.html` | 72 | The page |
 | `src/main.ts` | 33 | Boot |
 | `src/setup.ts` | 32 | Stage, renderer, intro |
-| `src/state.ts` | 17 | Shared values |
+| `src/state.ts` | 19 | Shared values |
 | `src/loop.ts` | 43 | Frame loop |
 | `src/view.ts` | 32 | Camera and canvas size |
 | `src/scene/aim.ts` | 32 | Aim dots |
-| `src/skip.ts` | 63 | Pure flight and skip rule |
-| `src/flick.ts` | 47 | Pure flick reading |
-| `src/throw.ts` | 120 | Pointer, hand motion, touches |
-| `src/counts.ts` | 34 | Skip counts on the water |
-| `src/ui/bar.ts` | 47 | Bar and Dev rows |
+| `src/skip.ts` | 71 | Pure flight and skip rule |
+| `src/flick.ts` | 52 | Pure flick reading |
+| `src/throw.ts` | 146 | Pointer, hand motion, touches |
+| `src/counts.ts` | 44 | Skip counts on the water |
+| `src/best.ts` | 15 | The most skips, kept |
+| `src/ui/bar.ts` | 72 | Bar and Dev rows |
 | `src/scene/world.ts` | 22 | Scene, camera, lights, sun |
 | `src/scene/sky.ts` | 60 | Sky, sun and tree line |
 | `src/scene/water.ts` | 88 | Lake and rings |
@@ -118,7 +119,16 @@ None.
 The water reflects the sky function, tree line included. There is no reflection pass.
 The water is transparent over the shallows and clear inland of the shore line. `shore.ts` gives that line to both.
 Gravel below 45 mm over the water darkens and shines. The grit texture is drawn in code at start.
-A skip needs level speed over 2.5 m/s and an entry angle under 20 degrees. It keeps 0.85 of the level speed and lifts at 0.55 of the down speed.
+A skip needs level speed over 2.5 m/s and an entry angle under 20 degrees.
+
+| Stone | Level speed kept | Lift from the down speed | Feel |
+|---|---|---|---|
+| Flat | 0.85 | 0.55 | The most skips |
+| Round | 0.72 | 0.72 | Few skips, high hops, the longest reach |
+| Heavy | 0.78 | 0.35 | Low, short hops |
+
+A pick during a flight applies to the next throw. All three stones look the same.
+The total shows where the stone sinks, with the best below. A new best turns the total gold.
 
 ### Uniforms
 
@@ -148,7 +158,10 @@ None.
 
 ## State and storage
 
-None (the best count comes later).
+| Key | Holds |
+|---|---|
+| `stimming.stones.stone` | The picked stone |
+| `stimming.stones.best` | The most skips in one throw, with any stone |
 
 ## Attributions
 
@@ -158,12 +171,12 @@ None (the best count comes later).
 
 ## Tests and QA
 
-`tests/stones-skip.test.mjs`: the skip rule, the speed loss, frame-rate independence and the flick reading.
+`tests/stones-skip.test.mjs`: the skip rule, the speed loss, the three stones, frame-rate independence and the flick reading.
 
 ## Known issues
 
 - No favicon yet, so the console shows one 404 until Tom runs `tools/favicons.mjs` (`stimming-d7pq`).
-- Steps 2 to 4 are open (`stimming-d7pq`).
+- Parked: the look is not approved (Tom, 2026-12-23: "needs lots of work"). Step 4 is open (`stimming-d7pq`).
 
 ## Legacy build
 

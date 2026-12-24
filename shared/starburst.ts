@@ -37,6 +37,12 @@ export function waveRgb(nm: number): [number, number, number] {
   return [c[0] - low, c[1] - low, c[2] - low];
 }
 
+/** The dirt on the glass: how many specks and scratches, and the specks' radius in samples. */
+const DUST = { specks: 130, hairs: 10, small: 0.8, large: 5 } as const;
+
+/** How wide each set of a filter's grooves is cut, in samples. */
+const CUT = [0.9, 0.62, 0.78, 0.5] as const;
+
 // A fixed draw from 0 to 1.
 const toss = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -49,10 +55,14 @@ function opening(s: StarSpec, R: number): (x: number, y: number) => number {
   const bar = (d: number, w: number) => clamp01(d - w + 0.5);
   switch (s.source) {
     // A cross-screen filter: sparse fine grooves, a set for each direction.
+    // No two sets are cut alike, and no groove runs quite true: each ray is a brush.
     case 1: case 2: case 3: {
       const sets = s.source + 1, a0 = s.source === 1 ? Math.PI / 4 : 0;
-      const cut = Array.from({ length: sets * 9 }, (_, i) => ({ a: a0 + (i % sets) * Math.PI / sets, p: (toss(i) * 1.9 - 0.95) * R }));
-      return (x, y) => { let t = disc(x, y); if (t > 0) for (const c of cut) t *= bar(off(x, y, c.a, c.p), 0.9); return t; };
+      const cut = Array.from({ length: sets * 16 }, (_, i) => ({
+        a: a0 + (i % sets) * Math.PI / sets + (toss(i + 90) + toss(i + 190) - 1) * 0.028, p: (toss(i) * 1.9 - 0.95) * R,
+        w: CUT[i % sets] * (0.6 + 0.8 * toss(i + 60)),
+      }));
+      return (x, y) => { let t = disc(x, y); if (t > 0) for (const c of cut) t *= bar(off(x, y, c.a, c.p), c.w); return t; };
     }
     // A reflector: its second mirror and the four vanes that hold it.
     case 4: return (x, y) => disc(x, y) * (1 - inside(Math.hypot(x, y) - R * 0.3)) * bar(off(x, y, 0), 2.2) * bar(off(x, y, Math.PI / 2), 2.2);
@@ -76,17 +86,40 @@ function opening(s: StarSpec, R: number): (x: number, y: number) => number {
       const thread = (x: number) => { const c = 0.5 + 0.5 * Math.cos(x * step); return c * c * c; };
       return (x, y) => Math.exp(-(x * x + y * y) / (soft * soft)) * (1 - 0.8 * (thread(x) + thread(y) - 0.7 * thread(x) * thread(y)) / 1.3);
     }
-    // Blades never close to a perfect polygon, so no two spikes match.
+    // Blades never close to a perfect polygon: each sits a little out, and turned.
+    // Two facing blades that are not parallel split their spike in two.
     default: {
       const n = Math.max(3, Math.round(s.blades)), step = 2 * Math.PI / n;
-      const edge = Array.from({ length: n }, (_, i) => 1 - 0.012 * toss(i + 5));
+      const edge = Array.from({ length: n }, (_, i) => 1 - 0.05 * toss(i + 5)), tilt = Array.from({ length: n }, (_, i) => (toss(i + 25) - 0.5) * 0.09), bow = Array.from({ length: n }, (_, i) => Math.min(1, s.round + 0.09 * toss(i + 65)));
       return (x, y) => {
         const r = Math.hypot(x, y), a = ((Math.atan2(y, x) - 0.2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), i = Math.floor(a / step) % n, t = a - (i + 0.5) * step;
-        const flat = Math.cos(step / 2) / Math.cos(t), k = flat + (1 - flat) * s.round;
-        return inside((r - R * edge[i] * k) * Math.cos(t));
+        const flat = Math.cos(step / 2) / Math.cos(t), k = flat + (1 - flat) * bow[i];
+        return inside((r - R * edge[i] * k) * Math.cos(t) + r * Math.sin(t) * tilt[i]);
       };
     }
   }
+}
+
+/**
+ * Dust and short scratches on the glass: the light each sample keeps, a row at a time.
+ * Each speck adds fine threads between the spikes.
+ */
+function dust(size: number): Float32Array {
+  const keep = new Float32Array(size * size).fill(1), R = size / 2;
+  const speck = (x: number, y: number, r: number) => {
+    for (let j = Math.max(0, Math.floor(y - r - 1)); j <= Math.min(size - 1, y + r + 1); j++) for (let i = Math.max(0, Math.floor(x - r - 1)); i <= Math.min(size - 1, x + r + 1); i++)
+      keep[j * size + i] = Math.min(keep[j * size + i], clamp01(Math.hypot(i + 0.5 - x, j + 0.5 - y) - r + 0.5));
+  };
+  for (let i = 0; i < DUST.specks; i++) {
+    const a = toss(i + 200) * 2 * Math.PI, d = Math.sqrt(toss(i + 400)) * R;
+    speck(R + Math.cos(a) * d, R + Math.sin(a) * d, DUST.small + (DUST.large - DUST.small) * toss(i + 600) ** 3);
+  }
+  for (let i = 0; i < DUST.hairs; i++) {
+    let a = toss(i + 800) * 2 * Math.PI, x = R * (0.3 + 1.4 * toss(i + 820)), y = R * (0.3 + 1.4 * toss(i + 840));
+    const bend = (toss(i + 860) - 0.5) * 0.03, long = R * (0.15 + 0.35 * toss(i + 880));
+    for (let t = 0; t < long; t++) { speck(x, y, 0.45); x += Math.cos(a); y += Math.sin(a); a += bend; }
+  }
+  return keep;
 }
 
 /** Fourier transform in place, n a power of two. */
@@ -110,12 +143,14 @@ function fft(re: Float64Array, im: Float64Array, cos: Float64Array, sin: Float64
 /** The light of one wavelength over the half plane x >= 0: HALF + 1 columns of N, zero in the middle. */
 function pattern(s: StarSpec): Float32Array {
   const cos = new Float64Array(HALF), sin = new Float64Array(HALF), R = HALF / 2 - 2, open = opening(s, R);
+  // A telescope and a cloth keep their exact patterns.
+  const keep = s.source < 4 ? dust(HALF) : null, pass = (x: number, y: number) => (keep ? keep[y * HALF + x + HALF / 2] : 1);
   for (let i = 0; i < HALF; i++) { cos[i] = Math.cos(-2 * Math.PI * i / N); sin[i] = Math.sin(-2 * Math.PI * i / N); }
   const wide = HALF + 1, re = new Float64Array(N), im = new Float64Array(N), rows = new Float32Array(HALF * wide * 2);
   // Only the aperture's own rows hold light. One transform takes two real rows.
   for (let y = 0; y < HALF; y += 2) {
     re.fill(0); im.fill(0);
-    for (let x = -HALF / 2; x < HALF / 2; x++) { const i = (x + N) % N; re[i] = open(x + 0.5, y - HALF / 2 + 0.5); im[i] = open(x + 0.5, y - HALF / 2 + 1.5); }
+    for (let x = -HALF / 2; x < HALF / 2; x++) { const i = (x + N) % N; re[i] = open(x + 0.5, y - HALF / 2 + 0.5) * pass(x, y); im[i] = open(x + 0.5, y - HALF / 2 + 1.5) * pass(x, y + 1); }
     fft(re, im, cos, sin);
     for (let x = 0; x < wide; x++) {
       const m = (N - x) % N, i = (y * wide + x) * 2, j = i + wide * 2;

@@ -4,7 +4,7 @@
 import { makeFilmcam } from '../shared/filmcam-gl.js';
 import { FILM, FILM_MEDIUM } from '../shared/film.js';
 import { lensLook } from '../shared/lens-fx.js';
-import { COLUMNS, FIRST, LAMP_X, SAMPLES } from './flarelooks.js';
+import { COLUMNS, LAMP_X, SAMPLES } from './flarelooks.js';
 
 export async function proof(samples = SAMPLES, at = [LAMP_X, 0.5]) {
   const w = 352, h = 168, cols = COLUMNS;
@@ -27,7 +27,7 @@ export async function proof(samples = SAMPLES, at = [LAMP_X, 0.5]) {
   try {
     await cam.ready;
     samples.forEach(({ values, glass }, i) => {
-      cam.draw(frame, FILM_MEDIUM, lensLook({ ...FIRST, ...values, ...glass }));
+      cam.draw(frame, FILM_MEDIUM, lensLook({ ...values, ...glass }));
       pen.drawImage(screen, i % cols * w, Math.floor(i / cols) * h);
     });
     if (gl.getError()) throw Error('Flare proof failed');

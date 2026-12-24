@@ -7,7 +7,7 @@ import { FLARE_KEYS, LENS_LIGHTS, LENS_NAMES, lensLook } from '../shared/lens-fx
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, TILE_N, bodyShot, density, filmDust, noiseTile, readNoise, sensorNoise, toneCurve } from '../shared/stock.js';
 import { STAR_H, STAR_LAYERS, STAR_W, halfFloats, starBank, starburst } from '../shared/starburst.js';
 import { table } from '../tools/lenstrace.mjs';
-import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOSTS, LENSES, LENS_GHOSTS, LENS_RAYS, LENS_STARS, LINE_STEPS, LINE_TAPS, coatColour, flarePack, lensGlow, lensGrime, lensLines, lensOpen, lensPlace, lensShot, lensWarp, packFlares, rayLight } from '../shared/lens.js';
+import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOSTS, LENSES, LENS_GHOSTS, LIGHT_GHOSTS, LENS_RAYS, LENS_STARS, LINE_STEPS, LINE_TAPS, coatColour, flarePack, lensGlow, lensGrime, lensLines, lensOpen, lensPlace, lensShot, lensWarp, packFlares, rayLight } from '../shared/lens.js';
 
 const near = (a, b, d, note) => assert.ok(Math.abs(a - b) <= d, `${note}: ${a.toFixed(3)} against ${b}`);
 const stock = name => STOCKS[STOCK_NAMES.indexOf(name)];
@@ -210,10 +210,10 @@ test('the reflected bundles clip at their own rims and repeated stop crossings',
   for (let lens = 1; lens <= LENSES.length; lens++) {
     const at = [0.3, 0.8], beam = stop => pack({ lens, stop, flare: 1, ghost: 1, ghostCa: 1 }, [{ at, k: 1 }]);
     const open = beam(0), closed = beam(2);
-    assert.equal(open.ghosts, LENS_GHOSTS);
+    assert.equal(open.ghosts, LENSES[lens - 1].ghosts.length);
     for (const k of ['ghostBand', 'ghostRim', 'ghostStop']) finite(closed[k], LENS_NAMES[lens]);
     assert.ok(open.ghostBand.some(x => x !== 0));
-    for (let i = 0; i < LENS_GHOSTS * 4; i += 2) {
+    for (let i = 0; i < open.ghosts * 4; i += 2) {
       near(closed.ghostRim[i], open.ghostRim[i] / 2, 1e-6, 'half the beam radius');
       near(closed.ghostStop[i + 1], open.ghostStop[i + 1] * 2, 1e-6, 'twice the shift relative to the stop');
     }
@@ -237,7 +237,7 @@ test('scope glass supplies traced ghosts exactly once, beside a cinematic streak
   const o = { lens: 5, flare: 3, streak: 0.3, ghost: 1, ghostOval: 2.1 };
   const light = { at: [0.4, 0.5], k: 1 };
   const p = pack(o, [light, { ...light, look: { flare: 2 } }]);
-  assert.equal(p.ghosts, LENS_GHOSTS);
+  assert.equal(p.ghosts, LENSES[4].ghosts.length);
   assert.ok(p.amt[1] > 0 && p.amt[2] === 0 && p.amt[6] > 0);
   near(p.ghostB[2], 2.1, 1e-6, 'tall reflection');
   assert.equal(pack({ ...o, ghost: 0 }, [light]).ghosts, 0);
@@ -250,6 +250,14 @@ test('one light can run the lens by itself, and the next lamp has no cinema echo
   assert.ok(!filmRig(filmMedium(), lensLook(), [{ ...a, k: 0 }]));
   assert.ok(!filmRig(filmMedium(), lensLook(), [{ ...a, look: { flare: 3, streakEcho: 1 } }]));
   assert.deepEqual([...pack({}, [a, b]).cinema.slice(0, 6)], [0.75, 2.5, 0, 0, 0, 1]);
+});
+test('the frame wash draws on its own, for a named light only', () => {
+  const at = [0.38, 0.5], l = { at, k: 1, look: { flare: 1, wash: 2 } };
+  assert.ok(filmRig(filmMedium(), lensLook(), [l]));
+  assert.equal(filmRig(filmMedium(), lensLook({ wash: 1 })), false);
+  const p = pack({}, [l]);
+  assert.deepEqual([p.formula, p.cinema[2], p.amt[0], p.ghosts], [true, 2, 0, 0]);
+  assert.equal(pack({}, [{ at, k: 1, look: { flare: 1, veil: 1 } }]).cinema[2], 0);
 });
 test('the traced reflections retain their relative sizes as the aperture closes', () => {
   for (let lens = 0; lens <= LENSES.length; lens++) {
@@ -272,11 +280,33 @@ test('a disc spreads a point reflection without adding light or losing its diffr
   const at = [0.2, 0.6], p = pack({ flare: 1, ghost: 1, star: 1 }, [{ at, k: 1 }, { at, k: 1, r: 0.035 }]);
   assert.equal(p.stars, 2);
   assert.ok(p.starB[1] < p.starB[5] && p.starB[5] < p.starB[6]);
-  for (let i = 0; i < LENS_GHOSTS * 4; i += 4) {
-    const j = i + 4 * LENS_GHOSTS, a = p.ghostB[i + 1], b = p.ghostB[j + 1];
+  for (let i = 0; i < p.ghosts * 2; i += 4) {
+    const j = i + p.ghosts * 2, a = p.ghostB[i + 1], b = p.ghostB[j + 1];
     assert.ok(b > a && p.ghostB[j + 3] > p.ghostB[i + 3]);
     for (let c = 0; c < 3; c++) near(p.ghostA[i + c] * a ** 2, p.ghostA[j + c] * b ** 2, 1e-9, 'reflected flux');
   }
+});
+
+test('a named light draws many uneven ghosts, and the highlights keep the strongest six', () => {
+  for (const [n, l] of LENSES.entries()) {
+    const own = shot({ lens: n + 1, flare: 1, ghost: 1 }).ghosts, all = shot({ lens: n + 1, ghost: 1 }).ghosts, size = own.map(g => g.b);
+    assert.ok(own.length > LENS_GHOSTS && own.length <= LIGHT_GHOSTS, l.key);
+    assert.equal(all.length, LENS_GHOSTS, l.key);
+    assert.ok(Math.max(...size) > 4 * Math.min(...size), `${l.key}: sizes`);
+    // No ghost repeats the place and the size of another.
+    for (const [i, a] of l.ghosts.entries()) for (const b of l.ghosts.slice(0, i)) assert.ok(Math.abs(a[0] - b[0]) > 0.05 || Math.abs(Math.log(a[1] / b[1])) > 0.05, `${l.key}: ${a.slice(0, 2)}`);
+  }
+  // A WebGL2 device may hold only 16 KB in one block.
+  assert.ok(KEY_GHOSTS * 5 * 16 <= 16384);
+});
+
+test('a weak light has a small star, as bright at its centre', () => {
+  const at = [0.2, 0.6], p = pack({ flare: 1, star: 1 }, [1, 0.25, 0.05, 50].map(k => ({ at, k }))), reach = i => p.starB[i * 4] / p.starB[0];
+  near(reach(1), 0.5, 1e-6, 'a quarter of the light');
+  assert.ok(reach(2) < 0.25 && reach(2) > 0.07);
+  assert.ok(reach(3) > 1 && reach(3) < 2, 'a very strong light stays in the frame');
+  // Strength over reach squared: the light at one distance from the source.
+  near(p.starA[7] * p.starB[4] ** 2, p.starA[3] * p.starB[0] ** 2, 1e-9, 'centre');
 });
 
 test('the pack takes as many lights as it has room for, and none that is off', () => {
@@ -313,6 +343,18 @@ const spikesOf = o => {
 test('a simulated starburst has the spikes of its source', () => {
   // The texture holds half a turn: a pattern is the same on both sides of the light.
   assert.deepEqual([{ blades: 6 }, { blades: 5 }, { source: 1 }, { source: 2 }, { source: 3 }, { source: 4 }].map(spikesOf), [3, 5, 2, 3, 4, 2]);
+});
+
+test('no two spikes match, and fine threads fill the space between them', () => {
+  for (const [source, n] of [[0, 3], [1, 2], [2, 3], [3, 4]]) {
+    const px = starburst({ source, blades: 6, round: 0.012, ca: 1, gap: 0.23 }), row = new Float64Array(STAR_W);
+    for (let y = STAR_H >> 1; y < STAR_H * 0.9; y++) for (let x = 0; x < STAR_W; x++) row[x] += px[(y * STAR_W + x) * 4 + 1];
+    // Even spikes lie on each other after a turn of one step.
+    const sum = row.reduce((a, b) => a + b), step = Math.round(STAR_W / n);
+    const uneven = row.reduce((a, v, x) => a + Math.abs(v - row[(x + step) % STAR_W]) / 2, 0) / sum;
+    assert.ok(uneven > (source ? 0.12 : 0.04), `source ${source}: uneven ${uneven}`);
+    if (!source) assert.ok(row.slice().sort()[STAR_W >> 1] > Math.max(...row) * 0.03, 'threads');
+  }
 });
 
 test('half floats hold what the texture needs', () => {

@@ -895,8 +895,8 @@
      "shelf": "main"
     },
     {
-     "id": "flarestack",
-     "name": "Flare stack",
+     "id": "gasgiant",
+     "name": "Gas giant dive",
      "shelf": "main"
     },
     {
@@ -940,18 +940,8 @@
      "shelf": "lab"
     },
     {
-     "id": "lanterns",
-     "name": "Lantern lake",
-     "shelf": "lab"
-    },
-    {
      "id": "shiplaunch",
      "name": "Ship launch",
-     "shelf": "lab"
-    },
-    {
-     "id": "terrarium",
-     "name": "Terrarium",
      "shelf": "lab"
     }
    ],
@@ -1057,6 +1047,21 @@
      }
     },
     {
+     "id": "gasgiant",
+     "module": "flare",
+     "file": "gasgiant/src/probe.ts",
+     "line": 435,
+     "values": {
+      "mode": "flare",
+      "size": {
+       "expr": "0.023*uGlint.x"
+      },
+      "k": {
+       "expr": "uGlint.yzw"
+      }
+     }
+    },
+    {
      "id": "beer",
      "module": "flare",
      "file": "beer/room.js",
@@ -1089,6 +1094,15 @@
    ],
    "hand": [
     {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main",
+     "note": "draws its own lens flare",
+     "file": "planetarium/src/world/sun.ts",
+     "line": 73,
+     "code": "const flare = new Mesh(geometry, material);\nflare.frustumCulled = false;\nflare.renderOrder = 10;"
+    },
+    {
      "id": "window",
      "name": "Window seat",
      "shelf": "main",
@@ -1096,6 +1110,33 @@
      "file": "window/src/shader.ts",
      "line": 3021,
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
+    },
+    {
+     "id": "bread",
+     "name": "Broodautomaat",
+     "shelf": "lab",
+     "note": "draws its own lens flare",
+     "file": "bread/index.html",
+     "line": 1194,
+     "code": "const flare = new ShaderPass({\nuniforms: {\ntDiffuse: { value: null },"
+    },
+    {
+     "id": "meteor",
+     "name": "Coast and meteor",
+     "shelf": "lab",
+     "note": "draws its own lens flare",
+     "file": "meteor/index.html",
+     "line": 1052,
+     "code": "function makeFlares() {\nreturn new ShaderPass({\nuniforms: {"
+    },
+    {
+     "id": "moire",
+     "name": "Moire veils",
+     "shelf": "lab",
+     "note": "draws its own lens flare",
+     "file": "moire/src/veil.ts",
+     "line": 113,
+     "code": "vec3 spikes(vec2 d, float ang) {\nvec3 acc = vec3(0.0);\nfor (int i = 0; i < 2; i++) {"
     }
    ]
   },
@@ -5892,11 +5933,92 @@
     {
      "id": "walker",
      "name": "Beach walker",
-     "shelf": "main"
+     "shelf": "main",
+     "by": "formula"
     },
     {
      "id": "beer",
      "name": "Beer pour",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main",
+     "by": "lens"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main",
+     "by": "formula"
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab",
+     "by": "formula"
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab",
+     "by": "formula"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab",
+     "by": "formula"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab",
+     "by": "formula"
+    }
+   ],
+   "loads": [
+    {
+     "id": "carwash",
+     "name": "Car wash",
      "shelf": "main"
     },
     {
@@ -5905,13 +6027,23 @@
      "shelf": "main"
     },
     {
-     "id": "fireworks",
-     "name": "Fireworks",
+     "id": "depanneur",
+     "name": "Dépanneur",
      "shelf": "main"
     },
     {
-     "id": "flarestack",
-     "name": "Flare stack",
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
      "shelf": "main"
     },
     {
@@ -5920,13 +6052,23 @@
      "shelf": "main"
     },
     {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
      "id": "planetarium",
      "name": "Planetarium",
      "shelf": "main"
     },
     {
-     "id": "railgun",
-     "name": "Railgun",
+     "id": "prism",
+     "name": "Prism",
      "shelf": "main"
     },
     {
@@ -5935,28 +6077,13 @@
      "shelf": "main"
     },
     {
+     "id": "sonar",
+     "name": "Sonar",
+     "shelf": "main"
+    },
+    {
      "id": "sonder",
      "name": "Sonder",
-     "shelf": "main"
-    },
-    {
-     "id": "starchart",
-     "name": "Star Chart",
-     "shelf": "main"
-    },
-    {
-     "id": "launch",
-     "name": "Ten seconds",
-     "shelf": "main"
-    },
-    {
-     "id": "tornado",
-     "name": "Tornado alley",
-     "shelf": "main"
-    },
-    {
-     "id": "whiteout",
-     "name": "Whiteout",
      "shelf": "main"
     },
     {
@@ -5965,23 +6092,13 @@
      "shelf": "main"
     },
     {
-     "id": "ascent",
-     "name": "Ascent",
+     "id": "cooling",
+     "name": "Cooling towers",
      "shelf": "lab"
     },
     {
-     "id": "calaeno",
-     "name": "Calaeno",
-     "shelf": "lab"
-    },
-    {
-     "id": "depanneur",
-     "name": "Dépanneur",
-     "shelf": "lab"
-    },
-    {
-     "id": "foghorn",
-     "name": "Fog horn",
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
      "shelf": "lab"
     },
     {
@@ -5992,11 +6109,6 @@
     {
      "id": "lanterns",
      "name": "Lantern lake",
-     "shelf": "lab"
-    },
-    {
-     "id": "shiplaunch",
-     "name": "Ship launch",
      "shelf": "lab"
     },
     {
@@ -6120,6 +6232,29 @@
      }
     },
     {
+     "id": "gasgiant",
+     "module": "flare",
+     "file": "gasgiant/src/probe.ts",
+     "line": 435,
+     "values": {
+      "flare": 2,
+      "veil": {
+       "expr": "uGlint.yzw"
+      },
+      "streak": {
+       "expr": "uGlint.yzw"
+      },
+      "ghost": {
+       "expr": "uGlint.yzw"
+      },
+      "size": {
+       "expr": "0.023*uGlint.x"
+      },
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    },
+    {
      "id": "beer",
      "module": "flare",
      "file": "beer/room.js",
@@ -6159,6 +6294,15 @@
    ],
    "hand": [
     {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main",
+     "note": "draws its own lens flare",
+     "file": "planetarium/src/world/sun.ts",
+     "line": 73,
+     "code": "const flare = new Mesh(geometry, material);\nflare.frustumCulled = false;\nflare.renderOrder = 10;"
+    },
+    {
      "id": "window",
      "name": "Window seat",
      "shelf": "main",
@@ -6166,6 +6310,33 @@
      "file": "window/src/shader.ts",
      "line": 3021,
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
+    },
+    {
+     "id": "bread",
+     "name": "Broodautomaat",
+     "shelf": "lab",
+     "note": "draws its own lens flare",
+     "file": "bread/index.html",
+     "line": 1194,
+     "code": "const flare = new ShaderPass({\nuniforms: {\ntDiffuse: { value: null },"
+    },
+    {
+     "id": "meteor",
+     "name": "Coast and meteor",
+     "shelf": "lab",
+     "note": "draws its own lens flare",
+     "file": "meteor/index.html",
+     "line": 1052,
+     "code": "function makeFlares() {\nreturn new ShaderPass({\nuniforms: {"
+    },
+    {
+     "id": "moire",
+     "name": "Moire veils",
+     "shelf": "lab",
+     "note": "draws its own lens flare",
+     "file": "moire/src/veil.ts",
+     "line": 113,
+     "code": "vec3 spikes(vec2 d, float ang) {\nvec3 acc = vec3(0.0);\nfor (int i = 0; i < 2; i++) {"
     }
    ]
   },
@@ -6774,6 +6945,28 @@
   },
   "operatorcam.js": {
    "users": [],
+   "sites": [],
+   "hand": []
+  },
+  "burnin-tsl.js": {
+   "users": [
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "probegi.js": {
+   "users": [
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    }
+   ],
    "sites": [],
    "hand": []
   }

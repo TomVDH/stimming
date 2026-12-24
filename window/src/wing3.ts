@@ -2,10 +2,14 @@
 // The outside shader draws the sky, the land and the clouds there first.
 import * as THREE from 'three';
 import { lookup } from '../../shared/skybake.js';
+import { Z_ROOT, Z_FOLD, TIP_SPAN, WINGLET, camber, edges, frame, half, skin } from './wingplan.js';
+import { RUSH_FOG, rushUniforms } from '../../shared/fogvolume.js';
+import { FOG_SHADE } from './shader.js';
+import { shIrradiance, type Probe } from './probe.js';
+import { SKIN_FN, SKIN_GLSL, stencilSheet } from './wingskin.js';
 
 type Vec3 = [number, number, number];
 type SurfVec3 = THREE.Vector3 & { surf?: Vec3 };
-export interface WingletPt { le: number; c: number; y: number; z: number; ny: number; nz: number }
 export interface WingSky {
   b: { L: Float32Array; T: Float32Array };
   sunAz: number[];
@@ -15,11 +19,9 @@ export interface WingSky {
 }
 export interface WingCreateOpts {
   renderer: THREE.WebGLRenderer;
-  ST: number[][];
-  flex: (z: number) => number;
-  WINGLET: (u: number) => WingletPt;
   NAC: { a: number[]; b: number[]; r: number };
-  FAIRS: { a: number[]; b: number[] }[];
+  // The span of each flap-track fairing.
+  FAIR_Z: number[];
   noiseTex: THREE.Texture | null;
   WING_LIGHT: { p: Vec3; aim: Vec3; k: number };
 }
@@ -28,20 +30,24 @@ export interface WingUpdateOpts {
   bank: number; pitch?: number; sky: WingSky; HOR: number; W: number; H: number; t: number;
   flash: number; strobe: number; tip: Vec3; turb: number;
   bolt: { level: number; dir: THREE.Vector3 } | null;
-  fogLevel?: number; wet?: number; veil?: number; storm?: number; wisp?: Vec3;
+  fogLevel?: number; wet?: number; veil?: number; storm?: number; wisp?: Vec3; rush?: Record<string, number>;
+  // A sub-pixel shift of the camera, in target pixels, with the target's size.
+  jitter?: [number, number, number, number];
+  // How much cloud lies below, 0 to 1.
+  cover?: number;
   shake?: boolean; gust?: number; seatDx?: number; nav?: Vec3; beam?: number;
-  elmo?: number; lamp?: number; fogSun?: number[];
+  elmo?: number; lamp?: number; mirror?: boolean; fogSun?: number[];
+  probe?: Probe | null;
+  // Light passes between the wing and the winglet.
+  share?: boolean;
 }
 
 const V = (x: number, y: number, z: number): SurfVec3 => new THREE.Vector3(x, y, z);
 
-// NACA 00xx half thickness at chord fraction s, for thickness ratio 1.
-const naca = (s: number) => 5 * (0.2969 * Math.sqrt(s) - 0.126 * s - 0.3516 * s * s + 0.2843 * s ** 3 - 0.1036 * s ** 4);
-const camber = (s: number) => 0.018 * 4 * s * (1 - s);
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
 
 // Lofts closed sections into one mesh, with caps at both ends.
-// Each triangle faces away from its section's centre.
+// Every section runs the same way round, so one test sets the winding for all.
 function loft(sections: SurfVec3[][]) {
   const M = sections[0].length, pos: number[] = [], idx: number[] = [];
   const cen = sections.map(s => s.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / M));
@@ -53,11 +59,15 @@ function loft(sections: SurfVec3[][]) {
     const n = P(b).sub(P(a)).cross(P(c).sub(P(a)));
     idx.push(...(n.dot(out) >= 0 ? [a, b, c] : [a, c, b]));
   };
+  const quads: number[][] = [];
+  let sum = 0;
   for (let j = 0; j < sections.length - 1; j++) for (let k = 0; k < M; k++) {
     const a = j * M + k, b = j * M + (k + 1) % M, c = a + M, d = b + M;
-    const mid = P(a).add(P(d)).multiplyScalar(0.5), out = mid.clone().sub(cen[j].clone().lerp(cen[j + 1], 0.5));
-    tri(a, b, d, out); tri(a, d, c, out);
+    const mid = P(a).add(P(d)).multiplyScalar(0.5), out = mid.sub(cen[j].clone().lerp(cen[j + 1], 0.5));
+    sum += P(d).sub(P(a)).cross(P(c).sub(P(b))).dot(out);
+    quads.push([a, b, c, d]);
   }
+  quads.forEach(([a, b, c, d]) => idx.push(...(sum >= 0 ? [a, b, d, a, d, c] : [a, d, b, a, c, d])));
   // Each cap zips the upper and lower skins together, inside the outline.
   // A centre fan would spill past thin, cambered sections.
   // The caps take their own vertices, so their normals stay off the skin.
@@ -84,47 +94,33 @@ function loft(sections: SurfVec3[][]) {
 }
 
 // Fog streaks and wing flex, shared by every aircraft material.
-// The streak field is the outside pass's near fog, so the two meet seamlessly.
+// The outside pass marches the same fog, so the two meet seamlessly.
 const FOG_U = {
   uFogN: { value: null as THREE.Texture | null }, uFogLvl: { value: 0 }, uFogWisp: { value: V(0, 0, 0) },
+  uRfFlow: { value: V(1, 0, 0) }, uRfTravel: { value: 0 },
+  ...Object.fromEntries(Object.entries(rushUniforms()).map(([k, value]) => [k, { value }])),
   uUpW: { value: V(0, 1, 0) }, uSpanW: { value: V(0, 0, 1) }, uFlex: { value: new THREE.Vector2() },
   uTipP: { value: V(0, 0, 0) }, uStrobeL: { value: 0 }, uNavL: { value: V(1, 0.1, 0.05) },
-  uElmo: { value: 0 }, uElmoT: { value: 0 },
+  uStencil: { value: null as THREE.Texture | null }, uFlip: { value: 1 },
+  uSH: { value: Array.from({ length: 9 }, () => V(0, 0, 0)) }, uProbeK: { value: 0 },
+  uTopB: { value: V(0, 0, 0) }, uLetB: { value: V(0, 0, 0) },
 };
+// The wing's joints, in chord fractions and span metres.
+// The slats end at SLAT; the spoilers run from SPOIL to LIP; the flap nose sits at FLAP.
+const SLAT = 0.135, SLAT_LOW = 0.05, SPOIL = 0.6, SPAR = 0.7, FLAP = 0.715, LIP = 0.765;
+const Z_SLAT = 2.0, Z_AIL = 23.4;
+// The bare middle runs between these chord fractions, out to BARE_Z.
+const BARE0 = 0.16, BARE1 = 0.585, BARE_Z = 22.4;
+const WING_DEFS = Object.entries({ SLAT, SPOIL, LIP, Z_SLAT, Z_AIL, TIP_SPAN, BARE0, BARE1, BARE_Z }).map(([k, v]) => `\n#define ${k} ${v.toFixed(4)}`).join('');
 // The wing bends in its first two modes; s runs root to tip.
 const BEND_GLSL = `
 float bendAt(float span) {
   float s = clamp((span - 1.2) / 24.0, 0.0, 1.1);
   return uFlex.x * s * s + uFlex.y * s * s * (1.0 - s) * 4.0;
 }`;
-// The painted skin's detail, from chord fraction, span and chord.
-// Bare metal lips the leading edge; seams part the panels; grime streaks run aft.
-const SKIN_GLSL = `
-  vec2 skinG = vec2(0.0);
-  float skinLip = 0.0;
-  if (vSurf.z > 0.0) {
-    float cs = vSurf.x, sp = vSurf.y, ch = vSurf.z, dm = cs * ch;
-    float blot = texture(uFogN, vec3(sp * 0.07, cs * 0.9, 0.21)).r - 0.5;
-    float streak = texture(uFogN, vec3(sp * 0.55, cs * 0.16, 0.63)).r;
-    // A line keeps its true width near by; thinner than a pixel, it fades.
-    float pz = max(fwidth(sp), 1e-5), pc = max(fwidth(dm), 1e-5);
-    float rib = abs(fract(sp / 1.15) - 0.5) * 1.15;
-    float seam = clamp((0.007 - rib) / pz + 0.5, 0.0, 1.0) * min(1.0, 0.014 / pz);
-    float jd = min(abs(cs - 0.1), abs(cs - 0.36)) * ch;
-    seam = max(seam, clamp((0.007 - jd) / pc + 0.5, 0.0, 1.0) * min(1.0, 0.014 / pc));
-    // The slats take a paler paint; their lip is bare metal.
-    float slat = 1.0 - smoothstep(0.098, 0.102, cs);
-    skinLip = 1.0 - smoothstep(0.1, 0.14, dm);
-    float grime = smoothstep(0.52, 0.8, streak) * smoothstep(0.25, 0.7, cs);
-    diffuseColor.rgb *= (1.0 + 0.07 * slat + 0.1 * blot) * (1.0 - 0.14 * grime) * (1.0 - 0.5 * seam);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.75, 0.77), skinLip);
-    roughnessFactor = clamp(roughnessFactor + 0.3 * blot + 0.12 * grime + 0.2 * seam, 0.08, 1.0);
-    roughnessFactor = mix(roughnessFactor, 0.3 + 0.2 * blot, skinLip);
-    metalnessFactor = mix(metalnessFactor, 1.0, skinLip);
-    // Panels are never dead flat: the skin's normal wanders a little.
-    skinG = texture(uFogN, vec3(sp * 0.23, cs * 2.1, 0.47)).gb - 0.5;
-  }`;
-function fogFlex(m: THREE.Material, skin = false) {
+function fogFlex(m: THREE.Material, painted = false, gapPart = false) {
+  // Each variant of the patch needs its own compiled program.
+  m.customProgramCacheKey = () => `wing-${painted}-${gapPart}`;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, FOG_U);
     sh.vertexShader = sh.vertexShader
@@ -137,61 +133,64 @@ wpos.xyz += uUpW * bendAt(dot(wpos.xyz, uSpanW));
 vFogW = wpos.xyz; vSurf = aSurf;
 vec4 mvPosition = viewMatrix * wpos;
 gl_Position = projectionMatrix * mvPosition;`);
-    if (skin) sh.fragmentShader = sh.fragmentShader
+    if (painted) sh.fragmentShader = sh.fragmentShader
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${SKIN_GLSL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  normal = normalize(normal + 0.035 * (viewMatrix * vec4(vec3(skinG.x, 0.0, 0.0) + uSpanW * skinG.y, 0.0)).xyz);`)
+  normal = normalize(normal + 0.012 * (viewMatrix * vec4(vec3(skinG.x, 0.0, 0.0) + uSpanW * skinG.y, 0.0)).xyz);`)
+      // A gap takes less sky light and mirrors less sky.
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  reflectedLight.indirectDiffuse *= skinOcc; reflectedLight.indirectSpecular *= skinOcc;
+  // A high sun lights the rims evenly, so they show again.
+  skinHide = mix(skinHide, 1.0, smoothstep(0.15, 0.5, dot(normal, directionalLights[0].direction)));
+  reflectedLight.directDiffuse *= skinHide; reflectedLight.directSpecular *= skinHide;
+  #ifdef USE_CLEARCOAT
+  clearcoatSpecularIndirect *= skinOcc; clearcoatSpecularDirect *= skinHide;
+  #endif`)
       // Bare metal carries no clear coat.
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
   #ifdef USE_CLEARCOAT
-  material.clearcoat *= 1.0 - skinLip;
+  // The dry bare middle is dull; the film of rain covers it as well.
+  material.clearcoat *= (1.0 - skinLip) * mix(1.0, smoothstep(0.2, 0.9, material.clearcoat), skinBare);
   #endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>
+      // The live probe takes the place of the still sky's soft light.
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+  vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix), pl = max(getLightProbeIrradiance(uSH, geometryNormal), 0.0);
+  // Side and lower faces sit in the joints, in shade.
+  float gap = ${painted ? 'vSurf.z > 0.0 && dot(vFogW, uSpanW) < ' + Z_FOLD.toFixed(1) + ' ? smoothstep(0.1, 0.7, dot(wn, uUpW)) : 1.0' : gapPart ? '0.0' : '1.0'};
+  iblIrradiance = mix(iblIrradiance, pl * mix(0.15, 1.0, gap), uProbeK);
+  // The winglet and the wing's top face each other at the fold.
+  // Each lights the other by the share of view it fills.
+  float up = max(dot(vFogW, uUpW) + 0.3, 0.0), inb = max(${(Z_FOLD + 2).toFixed(1)} - dot(vFogW, uSpanW), 0.0);
+  iblIrradiance += uTopB * max(-dot(wn, uSpanW), 0.0) * 0.5 * (1.0 - up / sqrt(up * up + 4.0));
+  iblIrradiance += uLetB * max(dot(wn, uUpW), 0.0) * 0.5 * (1.0 - inb / sqrt(inb * inb + 6.0)) * 1.5 / sqrt(2.25 + inb * inb);`)
+      .replace('#include <common>', `#include <common>${WING_DEFS}
 uniform highp sampler3D uFogN; uniform float uFogLvl; uniform vec3 uFogWisp;
 uniform vec3 uTipP, uNavL; uniform float uStrobeL;
-uniform float uElmo, uElmoT; uniform vec3 uSpanW;
-varying vec3 vFogW, vSurf;`)
-      // St Elmo's fire: a violet corona flickers on the leading edges and the tips.
-      // It burns after the fog, so it glows through the bank.
-      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-  if (uElmo > 0.001 && vSurf.z > 0.0) {
-    // Charge leaves at sharp edges: the trailing edge and the winglet top.
-    // The blunt leading edge stays dark.
-    float cs = vSurf.x, sp = vSurf.y, ch = vSurf.z;
-    float ed = min((1.0 - cs) * ch, max(28.1 - sp, 0.0));
-    // A thin sheath on the edge, with a faint wider skirt.
-    // Far off, the sheath keeps about 1.5 px and dims to match.
-    float w = max(0.16, 1.5 * fwidth(ed));
-    float edge = (exp(-ed / w) * sqrt(0.16 / w) + 0.2 * exp(-ed / 0.6)) * smoothstep(15.0, 23.0, sp);
-    // Tufts about a metre long crawl along the edge and flicker.
-    float n = texture(uFogN, vec3(sp * 0.05 - uElmoT * 0.06, ed * 0.25, uElmoT * 0.2)).r;
-    float fl = smoothstep(0.45, 0.8, n);
-    gl_FragColor.rgb += vec3(0.5, 0.45, 1.0) * uElmo * edge * (0.05 + 0.95 * fl) * 0.18;
-  }`)
+${RUSH_FOG}
+vec4 rfNoise(vec3 s) { return textureLod(uFogN, s, 0.0); }
+float rfGust(float u) { return 0.0; }
+${FOG_SHADE}
+vec3 rfAir;
+// The outside pass uses the same two falloffs for the tip lights.
+vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
+  float ft = length(p - uFogWisp - uTipP);
+  return rfAir * fogShade(p) + vec3(0.9, 0.95, 1.0) * uStrobeL * 3.0 * exp(-ft / 6.0) + uNavL * 0.03 / (1.0 + ft * ft / 4.0);
+}
+uniform vec3 uSpanW, uUpW, uSH[9], uTopB, uLetB; uniform float uProbeK;
+varying vec3 vFogW, vSurf;${painted ? SKIN_FN : ''}`)
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
   float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
-  // Fog curtains and banks between the eye and the skin hide stretches of the wing.
-  // The field matches wispDens in shader.js.
-  // The tip lights scatter in the fog they pass through.
-  vec3 glow = vec3(0.0);
+  // Rushing fog between the eye and the skin veils the wing.
+  vec4 near = vec4(0.0, 0.0, 0.0, 1.0);
   if (uFogLvl > 0.05) {
-    float L = length(vFogW), T = 1.0, dt = L / 16.0;
-    vec3 dir = vFogW / L;
-    for (int i = 0; i < 16; i++) {
-      vec3 pw = dir * dt * (float(i) + 0.5), p = pw + uFogWisp;
-      float n = texture(uFogN, p / vec3(136.0, 30.0, 9.0)).r * 0.78 + texture(uFogN, p / vec3(68.0, 10.0, 3.2) + 0.37).g * 0.22;
-      float bank = texture(uFogN, p / vec3(408.0, 80.0, 26.0) + 0.71).b;
-      float dn = max(smoothstep(0.64 - 0.16 * uFogLvl, 0.78 - 0.14 * uFogLvl, n), smoothstep(0.62 - 0.2 * uFogLvl, 0.76 - 0.2 * uFogLvl, bank) * 0.85) * smoothstep(0.05, 0.5, uFogLvl);
-      float a = 1.0 - exp(-0.22 * dn * dt);
-      // shader.js nearFog uses the same two falloffs.
-      float ft = length(pw - uTipP);
-      glow += T * a * (vec3(0.9, 0.95, 1.0) * uStrobeL * 3.0 * exp(-ft / 6.0) + uNavL * 0.03 / (1.0 + ft * ft / 4.0));
-      T *= 1.0 - a;
-    }
-    fogFactor = max(fogFactor, 1.0 - T);
+    float L = length(vFogW);
+    rfAir = fogColor;
+    near = rfMarch(uFogWisp, vFogW / L, L, 0.5);
+    // The murk fills only what the near fog leaves clear.
+    fogFactor = max(fogFactor - 1.0 + near.a, 0.0) / max(near.a, 1e-3);
   }
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor) + glow;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor) * near.a + near.rgb;
 #endif`);
   };
 }
@@ -210,62 +209,78 @@ vec4 mvPosition = viewMatrix * wpos;
 gl_Position = projectionMatrix * mvPosition;`);
 };
 
-export function createWing3({ renderer, ST, flex, WINGLET, NAC, FAIRS, noiseTex, WING_LIGHT }: WingCreateOpts) {
+export function createWing3({ renderer, NAC, FAIR_Z, noiseTex, WING_LIGHT }: WingCreateOpts) {
   FOG_U.uFogN.value = noiseTex;
+  FOG_U.uStencil.value = stencilSheet(renderer);
 
-  // Planform: leading and trailing edge x at span z.
-  const edge = (z: number, col: number) => {
-    for (let i = 1; i < ST.length; i++) if (z <= ST[i][2] + 1e-6) return lerp(ST[i - 1][col], ST[i][col], (z - ST[i - 1][2]) / (ST[i][2] - ST[i - 1][2]));
-    return ST[ST.length - 1][col];
-  };
-  const T = (z: number) => lerp(0.13, 0.09, (z - ST[0][2]) / (ST[ST.length - 1][2] - ST[0][2]));
-  // The upper skin peaks at the old flexed wing line.
-  const frame = (z: number) => {
-    const le = edge(z, 0), te = edge(z, 1), c = le - te;
-    return { le, c, yc: flex(z) - T(z) * c * 0.5 - camber(0.3) * c, t: T(z) };
-  };
-  const at = (s: number, z: number, side: number) => {
-    const f = frame(z), p = V(f.le - s * f.c, f.yc + (camber(s) + side * f.t * naca(s)) * f.c, z);
-    p.surf = [s, z, f.c];
+  // A skin point, with its place for the paint.
+  const at = (s: number, z: number, side: number): SurfVec3 => {
+    const p = V(...skin(s, z, side));
+    p.surf = [s, z, frame(z).c];
     return p;
   };
-  // One airfoil section from chord s0 to s1, upper then lower.
-  const N = 18;
-  const section = (s0: number, s1: number, z: number) => {
-    const ss = Array.from({ length: N + 1 }, (_, k) => s0 + (s1 - s0) * (1 - Math.cos(Math.PI * k / N)) / 2);
-    return [...ss.map(s => at(s, z, 1)), ...ss.slice(1, -1).reverse().map(s => at(s, z, -1))];
+  // The same point, moved d metres into the wing along the skin's normal.
+  const inset = (s: number, z: number, side: number, d: number): SurfVec3 => {
+    const p = at(s, z, side), h = 0.002;
+    const a = s < h ? at(h, z, -side) : at(s - h, z, side), b = at(Math.min(s + h, 1), z, side), l = Math.hypot(b.x - a.x, b.y - a.y);
+    p.x -= side * (b.y - a.y) / l * d; p.y += side * (b.x - a.x) / l * d;
+    return p;
   };
-  const span = (z0: number, z1: number, step = 0.6) => {
+  // Stations from a to b, close together at both ends.
+  const cosine = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, k) => a + (b - a) * (1 - Math.cos(Math.PI * k / n)) / 2);
+  const span = (z0: number, z1: number, step = 0.4) => {
     const n = Math.ceil((z1 - z0) / step);
     return Array.from({ length: n + 1 }, (_, i) => lerp(z0, z1, i / n));
   };
-  const Z0 = ST[0][2], ZT = ST[ST.length - 1][2];
-  const part = (s0: number, s1: number, z0: number, z1: number) => loft(span(z0, z1).map(z => section(s0, s1, z)));
+  // Upper points run aft, lower points run forward: one closed ring.
+  const ring = (ss: number[], pt: (s: number, side: number) => SurfVec3) => [...ss.map(s => pt(s, 1)), ...ss.slice(1).reverse().map(s => pt(s, -1))];
+
+  // The main box, from the nose to the rear spar.
+  // Behind a slat the nose sits 3 cm deep, and the skin rises to its true line aft.
+  const BOX_S = [...cosine(0, SLAT - 0.012, 9), SLAT - 0.004, SLAT, ...cosine(SLAT, SPOIL - 0.003, 16).slice(1), SPOIL - 0.001, SPOIL + 0.002, 0.65, SPAR];
+  const boxPart = (z0: number, z1: number, slatted: boolean) => loft(span(z0, z1).map(z => {
+    const c = frame(z).c;
+    return ring(BOX_S, (s, side) => {
+      // Under the spoilers the skin sinks into a well.
+      if (side > 0 && s > SPOIL) return inset(s, z, side, 0.04);
+      if (!slatted) return at(s, z, side);
+      const end = side > 0 ? SLAT : SLAT_LOW, aft = (s - end) * c;
+      return inset(s, z, side, aft < -0.01 ? 0.03 : 0.02 * (1 - Math.min(1, Math.max(0, aft / 0.45))) ** 2);
+    });
+  }));
+  // A slat: a thin shell round the nose, on the wing's true line.
+  // Its upper edge thins to 6 mm, so a fine step shows behind it.
+  const slat = (z0: number, z1: number) => loft(span(z0, z1).map(z => {
+    const up = cosine(0, SLAT, 12).slice(1).reverse(), low = cosine(0, SLAT_LOW, 7);
+    const path: [number, number][] = [...up.map(s => [s, 1] as [number, number]), ...low.map(s => [s, -1] as [number, number])];
+    const deep = (s: number, side: number) => 0.006 + 0.018 * Math.min(1, ((side > 0 ? SLAT : SLAT_LOW) - s) / 0.03);
+    return [...path.map(([s, side]) => at(s, z, side)), ...path.slice().reverse().map(([s, side]) => inset(s, z, side, deep(s, side)))];
+  }));
   // A thin plate on the upper skin: a spoiler, or the fixed shroud.
   // Past the rear spar it overhangs the flap nose as the cove lip.
-  const plate = (s0: number, s1: number, z0: number, z1: number) => loft(span(z0, z1).map(z => {
-    const ss = Array.from({ length: 9 }, (_, k) => lerp(s0, s1, k / 8));
-    const up = ss.map(s => at(s, z, 1).add(V(0, 0.003, 0)));
-    const low = (p: SurfVec3) => { const q: SurfVec3 = p.clone().add(V(0, -0.014, 0)); q.surf = p.surf; return q; };
-    return [...up, ...up.slice().reverse().map(low)];
+  // Close stations at its rims keep them crisp; only the lip has a bevel.
+  // A bevel at the hinge would catch a low sun as a row of dots.
+  const plate = (s0: number, s1: number, z0: number, z1: number, deep = 0) => loft(span(z0, z1).map(z => {
+    const c = frame(z).c, ss = [s0, ...Array.from({ length: 9 }, (_, k) => lerp(s0 + 0.001 / c, s1 - 0.008 / c, k / 8)), s1];
+    const up = ss.map((s, i) => inset(s, z, 1, deep + (i === ss.length - 1 ? 0.004 : 0)));
+    return [...up, ...ss.slice().reverse().map(s => inset(s, z, 1, deep + 0.016))];
   }));
-  // A flap section: the wing's own skin aft of s0, with an elliptic nose.
-  // The nose sits under the shroud lip, so the seam reads as a cove.
+  // A flap: the wing's own skin aft of s0, with an elliptic nose.
+  // The nose drops 5 cm under the lip and meets the true line at the trailing edge.
+  const DROP = 0.05;
   const flapSection = (s0: number, z: number) => {
-    const ss = Array.from({ length: N + 1 }, (_, k) => s0 + (1 - s0) * (1 - Math.cos(Math.PI * k / N)) / 2);
-    const nose = (1 - s0) * 0.14;
-    const pt = (s: number, side: number) => {
+    const nose = (1 - s0) * 0.16;
+    return ring(cosine(s0, 1, 20), (s, side) => {
       const u = at(s, z, 1), l = at(s, z, -1), x = Math.min(1, (s - s0) / nose);
-      const p = V(u.x, (u.y + l.y) / 2 - 0.016 + side * (u.y - l.y) / 2 * Math.sqrt(x * (2 - x)), z);
+      const p = V(u.x, (u.y + l.y) / 2 - DROP * (1 - (s - s0) / (1 - s0)) + side * (u.y - l.y) / 2 * Math.sqrt(x * (2 - x)), z);
       p.surf = u.surf;
       return p;
-    };
-    return [...ss.map(s => pt(s, 1)), ...ss.slice(1, -1).reverse().map(s => pt(s, -1))];
+    });
   };
-  const flap = (s0: number, z0: number, z1: number) => loft(span(z0, z1).map(z => flapSection(s0, z)));
+  const flap = (s0: number, z0: number, z1: number) => loft(span(z0, z1, 0.3).map(z => flapSection(s0, z)));
 
   // Grey polyurethane topcoat: a soft sheen when dry, a glossy film in rain.
-  const DRY = { roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.3 };
+  const DRY = { roughness: 0.46, clearcoat: 0.6, clearcoatRoughness: 0.24 };
   const WET = { roughness: 0.38, clearcoat: 1.0, clearcoatRoughness: 0.06 };
   const paint = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.34, 0.35, 0.37), ...DRY });
   const flapPaint = paint.clone() as THREE.MeshPhysicalMaterial; flapPaint.color.setRGB(0.3, 0.31, 0.33);
@@ -282,7 +297,7 @@ export function createWing3({ renderer, ST, flex, WINGLET, NAC, FAIRS, noiseTex,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor, shadowSide: THREE.FrontSide,
     });
-    fogFlex(m, m === paint || m === flapPaint);
+    fogFlex(m, m === paint || m === flapPaint, m === seam);
   });
   // The view's axes are left-handed, so the camera matrix mirrors.
   // Each mesh mirrors its geometry and its scale: the world stays put.
@@ -296,10 +311,13 @@ export function createWing3({ renderer, ST, flex, WINGLET, NAC, FAIRS, noiseTex,
     m.scale.z = -1;
     m.castShadow = m.receiveShadow = true; parent.add(m); return m;
   };
-  // Main box ahead of the rear spar, and the full-chord tip past the aileron.
-  const SPAR = 0.7, LIP = 0.765, FLAP = 0.715, SPOIL = 0.6;
-  add(part(0, SPAR, Z0, 23.4));
-  add(part(0, 1, 23.4, ZT));
+  // The nose is fixed at the root, over the engine pylon and past the last slat.
+  const Z0 = Z_ROOT;
+  ([[Z0, Z_SLAT, false], [Z_SLAT, 6.7, true], [6.7, 8.3, false], [8.3, 23.1, true], [23.1, Z_AIL, false]] as [number, number, boolean][])
+    .forEach(([a, b, s]) => add(boxPart(a, b, s)));
+  // Seven slats, two inboard of the engine and five outboard, 3 cm apart.
+  [[2.0, 4.35], [4.35, 6.7], [8.3, 11.26], [11.26, 14.22], [14.22, 17.18], [17.18, 20.14], [20.14, 23.1]]
+    .forEach(([a, b]) => add(slat(a + 0.015, b - 0.015)));
   // Each moving surface turns about its hinge line.
   // The role sets how it answers the bank.
   const hinged: { piv: THREE.Group; axis: THREE.Vector3; role: string; ph: number }[] = [];
@@ -308,9 +326,10 @@ export function createWing3({ renderer, ST, flex, WINGLET, NAC, FAIRS, noiseTex,
     geo.translate(-a.x, -a.y, -a.z);
     add(geo, mat, piv);
     hinged.push({ piv, axis: b.clone().sub(a).normalize(), role, ph: hinged.length * 2.39 });
+    return piv;
   };
   // Flap hinges sit on the nose's centre line.
-  const noseAt = (z: number) => at(FLAP + 0.02, z, 1).lerp(at(FLAP + 0.02, z, -1), 0.5);
+  const noseAt = (z: number) => at(FLAP + 0.02, z, 1).lerp(at(FLAP + 0.02, z, -1), 0.5).add(V(0, -DROP, 0));
   const flapPart = (z0: number, z1: number, role: string) => hinge(flap(FLAP, z0, z1), noseAt(z0), noseAt(z1), flapPaint, role);
   // Seams between surfaces are 3 cm wide.
   flapPart(Z0 + 0.3, 7.985, 'flap');
@@ -321,48 +340,64 @@ export function createWing3({ renderer, ST, flex, WINGLET, NAC, FAIRS, noiseTex,
   const cuts = [2.0, 4.2, 6.4, 8.6, 10.8, 13.0, 15.2, 17.4];
   for (let i = 0; i < cuts.length - 1; i++) {
     const z0 = cuts[i] + 0.025, z1 = cuts[i + 1] - 0.025;
-    hinge(plate(SPOIL, LIP, z0, z1), at(SPOIL, z0, 1), at(SPOIL, z1, 1), paint, 'spoiler');
+    const piv = hinge(plate(SPOIL, LIP, z0, z1), at(SPOIL, z0, 1), at(SPOIL, z1, 1), paint, 'spoiler');
+    // A dark seal on the outboard edge fills the gap and turns with the spoiler.
+    // Without it, the sun reaches the flap nose and shows as white dashes.
+    add(plate(SPOIL, LIP, z1, z1 + 0.05, 0.006).translate(-piv.position.x, -piv.position.y, -piv.position.z), seam, piv);
   }
   add(plate(SPOIL, LIP, Z0, 1.975));
-  add(plate(SPOIL, LIP, 17.425, 23.3));
+  add(plate(SPOIL, LIP, 1.975, 2.025, 0.006), seam);
+  add(plate(SPOIL, LIP, 17.425, Z_AIL - 0.015));
+  // The well's floor is dark, so the gaps between the spoilers read as gaps.
+  add(plate(SPOIL, SPAR, Z0, Z_AIL, 0.022), seam);
 
-  // The winglet: one long curve out of the tip, raked back and tapered.
-  // Its root section starts inside the wing tip, so no seam shows.
-  const ss = Array.from({ length: 13 }, (_, k) => (1 - Math.cos(Math.PI * k / 12)) / 2);
-  add(loft(Array.from({ length: 28 }, (_, i) => {
-    const w = WINGLET(i / 27);
-    const le = V(w.le, w.y, w.z), te = V(w.le - w.c, w.y, w.z), nrm = V(0, w.ny, w.nz);
-    const pt = (s: number, side: number) => {
-      const p: SurfVec3 = le.clone().lerp(te, s).addScaledVector(nrm, side * 0.09 * naca(s) * w.c);
-      // The winglet's span runs on from the tip, along its curve.
-      p.surf = [s, 25 + 3.1 * i / 27, w.c];
-      return p;
-    };
-    return [...ss.map(s => pt(s, 1)), ...ss.slice(1, -1).reverse().map(s => pt(s, -1))];
-  })));
+  // The tip past the aileron and the winglet are one skin, so no joint shows.
+  // The section planes lean from upright to the fold's own slope before it starts.
+  const tipS = cosine(0, 1, 22), w0 = WINGLET(0), lean0 = Math.atan2(-w0.nz, w0.ny);
+  const tipRing = (le: number, c: number, y: number, z: number, lean: number, th: number, cam: number, sp: number) => ring(tipS, (s, side) => {
+    const h = (cam * camber(s) + side * th * half(s)) * c;
+    const p = V(le - s * c, y + Math.cos(lean) * h, z - Math.sin(lean) * h);
+    p.surf = [s, sp, c];
+    return p;
+  });
+  add(loft([
+    ...span(Z_AIL, Z_FOLD, 0.15).slice(0, -1).map(z => { const f = frame(z); return tipRing(f.le, f.c, f.yc, z, lean0 * (z - Z_AIL) / (Z_FOLD - Z_AIL), f.t, 1, z); }),
+    ...Array.from({ length: 41 }, (_, i) => {
+      const u = i / 40, w = WINGLET(u);
+      return tipRing(w.le, w.c, w.y, w.z, Math.atan2(-w.nz, w.ny), lerp(0.1, 0.08, u), 1 - Math.min(1, u * 2), lerp(Z_FOLD, TIP_SPAN, u));
+    }),
+  ]));
 
   // Static wicks: thin rods aft of the outer trailing edges.
   // They bleed charge into the air, so St Elmo's fire burns at their tips.
   const WICK = 0.18;
   const wickTips: THREE.Object3D[] = [];
+  // Each fire point holds its streamer length in m and its heading.
+  const fire = (at: THREE.Vector3, len: number, dir: THREE.Vector3, parent: THREE.Object3D = air) => {
+    const o = new THREE.Object3D();
+    o.position.copy(at); o.userData = { len, dir: dir.normalize() };
+    parent.add(o); wickTips.push(o);
+  };
   const wick = (base: THREE.Vector3, parent: THREE.Object3D = air) => {
     const g = new THREE.CylinderGeometry(0.003, 0.005, WICK, 6);
     g.rotateZ(Math.PI / 2);
     g.translate(base.x - WICK / 2 + 0.03, base.y, base.z);
     add(g, dark, parent);
-    const tipM = new THREE.Object3D();
-    tipM.position.set(base.x - WICK + 0.03, base.y, base.z);
-    parent.add(tipM); wickTips.push(tipM);
+    fire(V(base.x - WICK + 0.03, base.y, base.z), 0.7, V(-1, 0, 0), parent);
   };
   // The aileron carries three; they turn with it.
   const ail = hinged.find(h => h.role === 'aileron')!.piv;
   [18.6, 20.4, 22.2].forEach(z => {
-    const te = at(1, z, 1).lerp(at(1, z, -1), 0.5).add(V(0, -0.016, 0));
+    const te = at(1, z, 1).lerp(at(1, z, -1), 0.5);
     wick(te.sub(ail.position), ail);
   });
   // One on the fixed tip, three up the winglet's trailing edge.
-  wick(at(1, 24.3, 1).lerp(at(1, 24.3, -1), 0.5));
+  wick(at(1, 23.8, 1).lerp(at(1, 23.8, -1), 0.5));
   [0.4, 0.7, 0.97].forEach(u => { const w = WINGLET(u); wick(V(w.le - w.c, w.y, w.z)); });
+  // The fire also sits on the winglet's sharp edge, in shorter tufts.
+  [0.3, 0.5, 0.6, 0.8, 0.88].forEach(u => { const w = WINGLET(u); fire(V(w.le - w.c, w.y, w.z), 0.35, V(-1, 0.3, 0)); });
+  // The winglet's point carries the longest streamers.
+  { const w = WINGLET(1); fire(V(w.le - w.c, w.y, w.z), 0.9, V(-0.8, 1, 0.1)); }
 
   // The nacelle hangs on a pylon, clear of the lower skin.
   const nz = NAC.a[2], low = at(0.15, nz, -1).y;
@@ -380,60 +415,91 @@ export function createWing3({ renderer, ST, flex, WINGLET, NAC, FAIRS, noiseTex,
   const pyl = new THREE.BoxGeometry(5.4, low - ny + 0.3, 0.32); pyl.translate(nx + 1.6, (low + ny) / 2 + 0.1, nz);
   add(pyl, paint);
 
-  // Flap-track fairings: round pods under the flaps, tapering aft.
-  FAIRS.forEach(f => {
-    const z = f.a[2], nose = at(0.55, z, -1), te = at(1, z, -1);
-    const len = nose.x - te.x + 1.1, r0 = 0.3;
-    const pts = Array.from({ length: 20 }, (_, i) => {
-      const u = i / 19;
-      // The body swells fast behind the nose and tapers to a point aft.
-      const body = Math.pow(Math.sin(Math.PI / 2 * Math.min(1, u / 0.8)), 0.55);
-      const tip = u > 0.8 ? Math.sqrt(Math.max(0, 1 - ((u - 0.8) / 0.2) ** 2)) : 1;
-      return new THREE.Vector2(Math.max(0.004, r0 * body * tip), u * len);
-    });
-    const g = new THREE.LatheGeometry(pts, 28);
-    g.rotateZ(-Math.PI / 2); g.scale(1, 1.15, 0.7);
-    const m = add(g, flapPaint);
-    // The pod's top meets the thin trailing edge, so it never pokes through.
-    m.position.set(te.x - 1.1, te.y - r0 * 1.15 * 0.85, z);
+  // Flap-track fairings: deep, narrow canoes under the flaps.
+  // Each hangs from the lower skin and ends in a point aft of the trailing edge.
+  FAIR_Z.forEach(z => {
+    const { le, c } = frame(z), te = edges(z)[1], k = 0.55 + 0.45 * Math.min(1, c / 6);
+    const x0 = le - 0.5 * c, x1 = te - 1.25 * k;
+    add(loft(Array.from({ length: 34 }, (_, i) => {
+      const u = 0.002 + 0.996 * (1 - Math.cos(Math.PI * i / 33)) / 2, x = lerp(x0, x1, u);
+      // Full at 45 percent of its length, blunt ahead and fine aft.
+      const f = u < 0.45 ? Math.sqrt(1 - (1 - u / 0.45) ** 2) : Math.cos(Math.PI / 2 * (u - 0.45) / 0.55) ** 0.9;
+      const s = Math.min(1, (le - x) / c), up = skin(s, z, 1)[1], low = skin(s, z, -1)[1];
+      // The top hides in the wing, but never comes out above it.
+      const top = low + Math.min(0.1, (up - low) * 0.4) - 0.05 * Math.max(0, (s - 0.85) / 0.15) - 0.1 * Math.max(0, te - x);
+      const hh = Math.max(0.33 * k * f, 0.003), hw = Math.max(0.21 * k * f, 0.003);
+      return Array.from({ length: 28 }, (_, j) => {
+        const a = 2 * Math.PI * j / 28, ca = Math.cos(a), sa = Math.sin(a);
+        // A rounded box: flat sides over a round keel.
+        return V(x, top - hh + hh * Math.sign(sa) * Math.abs(sa) ** 0.8, z + hw * Math.sign(ca) * Math.abs(ca) ** 0.8);
+      });
+    })), flapPaint);
   });
 
   const scene = new THREE.Scene();
   scene.add(air);
-  // St Elmo's fire at the wick tips: a hot point and a ragged violet brush.
+  // St Elmo's fire: thin streamers fan out from each sharp point.
   // It adds light and leaves alpha alone, so the cabin pass still sees no sky.
-  const brushPos = new Float32Array(wickTips.length * 3);
+  const nFire = wickTips.length, SPAN = 2;
+  const brushPos = new Float32Array(nFire * 3), brushDir = new Float32Array(nFire * 3);
   const brushGeo = new THREE.BufferGeometry();
   brushGeo.setAttribute('position', new THREE.BufferAttribute(brushPos, 3));
+  brushGeo.setAttribute('aDir', new THREE.BufferAttribute(brushDir, 3));
   brushGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(wickTips.map((_, i) => i * 1.37 + 0.4), 1));
+  brushGeo.setAttribute('aLen', new THREE.Float32BufferAttribute(wickTips.map(o => o.userData.len), 1));
   const BRUSH = { uElmo: { value: 0 }, uT: { value: 0 }, uPx: { value: 300 } };
   const brushes = new THREE.Points(brushGeo, new THREE.ShaderMaterial({
     uniforms: BRUSH, transparent: true, depthWrite: false, fog: false, toneMapped: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    vertexShader: `uniform float uPx; attribute float aSeed; varying float vSeed;
+    vertexShader: `uniform float uPx; attribute float aSeed, aLen; attribute vec3 aDir;
+varying float vSeed, vLen, vM; varying vec2 vDir;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  // The sprite spans 0.7 m, and never less than 4 px.
-  gl_PointSize = clamp(uPx * 0.7 / max(-mv.z, 0.5), 4.0, 96.0);
-  vSeed = aSeed;
+  // The depth stands 0.8 m nearer, so the glow veils the skin.
+  vec4 fore = projectionMatrix * vec4(mv.xy, mv.z + 0.8, 1.0);
+  gl_Position.z = fore.z / fore.w * gl_Position.w;
+  gl_PointSize = clamp(uPx * ${SPAN.toFixed(1)} / max(-mv.z, 0.5), 8.0, 400.0);
+  // vM is the size of one pixel in m.
+  vM = ${SPAN.toFixed(1)} / gl_PointSize;
+  vDir = (viewMatrix * vec4(aDir, 0.0)).xy;
+  vSeed = aSeed; vLen = aLen;
 }`,
-    fragmentShader: `uniform float uElmo, uT; varying float vSeed;
+    fragmentShader: `uniform float uElmo, uT; varying float vSeed, vLen, vM; varying vec2 vDir;
+float h(float a, float b) { return fract(sin(dot(vec2(a, b), vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
-  vec2 q = gl_PointCoord * 2.0 - 1.0;
-  float r = length(q), a = atan(q.y, q.x);
-  // A few filaments fan out and wander.
-  float fil = 0.5 + 0.5 * sin(a * 5.0 + vSeed * 7.0 + 2.0 * sin(uT * 9.0 + vSeed)) * sin(a * 3.0 - uT * 13.0 + vSeed * 3.0);
-  // Each wick sputters on its own, about 24 times a second.
-  float flick = fract(sin(dot(vec2(floor(uT * 24.0), vSeed), vec2(12.9898, 78.233))) * 43758.5453);
-  // Each wick also lights and dies over a few seconds; a strike lights them all.
-  float act = 0.5 + 0.5 * sin(uT * 0.9 + vSeed * 5.1) * sin(uT * 0.37 + vSeed * 2.3);
-  float on = max(smoothstep(0.35, 0.75, act), smoothstep(1.0, 1.5, uElmo));
-  float core = exp(-r * r * 40.0);
-  float g = core * 0.7 + exp(-r * 4.5) * (0.25 + 0.75 * fil) * smoothstep(1.0, 0.4, r) * 0.5;
-  vec3 col = mix(vec3(0.55, 0.5, 1.0), vec3(0.85, 0.85, 1.0), core);
-  gl_FragColor = vec4(col * g * on * (0.4 + 0.6 * flick) * uElmo * 0.5, 0.0);
+  vec2 q = (gl_PointCoord * 2.0 - 1.0) * vec2(1.0, -1.0) * ${(SPAN / 2).toFixed(1)};
+  float r = length(q);
+  // The fire hops: each point burns for about a second, then rests.
+  float s = uT * 0.9 + vSeed * 3.7, f = fract(s);
+  float act = step(0.45, h(floor(s), vSeed)) * smoothstep(0.0, 0.08, f) * smoothstep(1.0, 0.7, f);
+  // Each burn has its own strength.
+  act *= 0.35 + 0.65 * h(floor(s), vSeed + 0.5);
+  // A strike lights them all.
+  float on = max(act, smoothstep(1.0, 1.5, uElmo));
+  if (on < 0.002) discard;
+  vec2 d = normalize(vDir + 1e-4);
+  float line = 0.0;
+  for (int i = 0; i < 9; i++) {
+    float n = vSeed * 7.0 + float(i) * 1.7;
+    // Each streamer jumps to a new path about 12 times a second.
+    float k = floor(uT * (9.0 + 6.0 * h(n, 1.0)) + 9.0 * h(n, 2.0));
+    float a = (h(k, n) - 0.5) * 2.3, L = vLen * (0.35 + 0.65 * h(k, n + 0.3));
+    vec2 e = vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));
+    float x = dot(q, e), y = dot(q, vec2(-e.y, e.x)), u = x / L;
+    // The path bends more toward its end.
+    y += L * 0.1 * u * sin(u * 7.0 + 6.3 * h(k, n + 0.6));
+    float w = max(0.75 * vM, 0.004 + 0.012 * u);
+    line += step(0.3, h(k, n + 0.9)) * step(0.0, x) * exp(-y * y / (w * w)) * pow(max(1.0 - u, 0.0), 0.9);
+  }
+  float c = max(0.9 * vM, 0.012), core = exp(-r * r / (c * c));
+  // The fog round the point takes a faint glow.
+  float flick = 0.7 + 0.3 * h(floor(uT * 17.0), vSeed);
+  float halo = (0.08 * exp(-r / 0.12) + 0.045 * exp(-r / 0.35)) * smoothstep(${(SPAN / 2).toFixed(1)}, ${(SPAN / 4).toFixed(1)}, r) * flick;
+  vec3 violet = vec3(0.42, 0.36, 1.0);
+  vec3 col = violet * (line * 0.5 + halo) + vec3(0.7, 0.66, 1.0) * core * 0.16 * flick;
+  gl_FragColor = vec4(col * on * uElmo, 0.0);
 }`,
   }));
   brushes.frustumCulled = false; brushes.visible = false;
@@ -498,12 +564,16 @@ void main() {
       const dx = Math.cos(th) * Math.cos(phi), dz = Math.cos(th) * Math.sin(phi), lh = Math.hypot(dx, dz) || 1;
       const ph = Math.acos(Math.max(-1, Math.min(1, (dx * sky.sunAz[0] + dz * sky.sunAz[1]) / lh)));
       // Satin paint never mirrors the ground: it sees the sky just above.
-      // Level rays meet the eye's own horizon, so the glow band there lights the paint.
-      const c = lookup(sky.b.L, HOR + 0.01 + Math.max(th, 0) * 0.45, ph, HOR), o = (j * W + i) * 4;
+      // Level rays meet the eye's own horizon, where the glow band lies.
+      // The sheen dims with height, so it shows the curve.
+      const up = Math.max(th, 0), c = lookup(sky.b.L, HOR + 0.01 + up * 0.55, ph, HOR), o = (j * W + i) * 4;
       // Grey paint keeps half the sky's colour.
       // That colour leans to the horizon band's hue, so violet upper sky does not tint it.
       const y = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2];
-      for (let k = 0; k < 3; k++) data[o + k] = (y + c[k] * 0.4 + y * band[k] / by * 0.6) / 2 + sky.h.floor[k];
+      // Sunlit clouds ring the horizon, and thin cirrus lies above them.
+      // The baked sky is clear, so their light goes in here.
+      const cl = 0.032 * Math.exp(-up / 0.22) + 0.007;
+      for (let k = 0; k < 3; k++) data[o + k] = (y + c[k] * 0.4 + y * band[k] / by * 0.6) / 2 + sky.h.floor[k] + sky.sunL[k] * cl;
       data[o + 3] = 1;
     }
     const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
@@ -521,7 +591,7 @@ void main() {
     // Poses the aircraft and the lights for this frame, in the outside pass's view.
     // strobe and lamp scale the tip lights on skin and fog.
     // fogSun is the sun's share of the fog's light.
-    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, fogSun = [0, 0, 0] }: WingUpdateOpts) {
+    update({ basis, bank, pitch = 0, sky, HOR, W, H, t, flash, strobe, tip, turb, bolt, fogLevel = 0, wet = 0, veil = 1, storm = 0, wisp = [0, 0, 0], rush = {}, shake = true, gust = 0, seatDx = 0, nav = [1, 0.1, 0.05], beam = 0, elmo = 0, lamp = 1, mirror = false, fogSun = [0, 0, 0], jitter, cover = 0.5, probe = null, share = false }: WingUpdateOpts) {
       if (envFor !== sky) { bakeEnv(sky, HOR); envFor = sky; }
       // The skin wets fast in rain and dries over about half a minute.
       const dtw = mo.t === null ? 1 : Math.min(1, Math.max(0, t - mo.t));
@@ -550,10 +620,14 @@ void main() {
       FOG_U.uUpW.value.set(0, 1, 0).applyQuaternion(air.quaternion);
       FOG_U.uSpanW.value.set(0, 0, 1).applyQuaternion(air.quaternion);
       FOG_U.uFogLvl.value = fogLevel;
+      FOG_U.uFlip.value = mirror ? -1 : 1;
       FOG_U.uFogWisp.value.set(...wisp);
+      const fu = FOG_U as Record<string, { value: unknown }>;
+      for (const k in rush) fu[k].value = rush[k];
       // Rolling left lifts our aileron and spoilers; a steady bank holds them still.
-      // About 7 degrees of aileron hold a 3 degree-a-second roll; 12.6 at most.
-      const ail = Math.max(-0.22, Math.min(0.22, -mo.rate * 2.5));
+      // About 7 degrees of aileron hold a 3 degree-a-second roll.
+      // Past 11.5 degrees its nose would touch the lip above it.
+      const ail = Math.max(-0.2, Math.min(0.2, -mo.rate * 2.5));
       // More bank asks for more lift, so the flaps trim down a little.
       const trim = Math.max(-0.035, Math.min(0.035, (bank - 6 * Math.PI / 180) * 0.15));
       hinged.forEach(h => {
@@ -570,7 +644,10 @@ void main() {
       const R = V(...basis.R), U = V(...basis.U), F = V(...basis.F);
       cam.matrixWorld.makeBasis(R, U, F.clone().negate());
       cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-      cam.fov = 2 * Math.atan(H / 2 / basis.focal) * 180 / Math.PI; cam.aspect = W / H; cam.updateProjectionMatrix();
+      cam.fov = 2 * Math.atan(H / 2 / basis.focal) * 180 / Math.PI; cam.aspect = W / H;
+      // Each frame samples the edges at new points; the resolve pass averages them.
+      if (jitter) cam.setViewOffset(jitter[2], jitter[3], jitter[0], jitter[1], jitter[2], jitter[3]); else cam.clearViewOffset();
+      cam.updateProjectionMatrix();
       // The sun's irradiance is sunL over 1.5, in the bake's own units.
       // So the paint takes sun and sky in their true ratio.
       const s = V(...sky.sun).normalize(), sl = sky.sunL, m = Math.max(...sl, 1e-6);
@@ -582,16 +659,29 @@ void main() {
       // Storm murk also dulls the sky the paint mirrors.
       // In a bank the paint cannot see the clear sky at all.
       scene.environmentIntensity = (1 - 0.6 * storm) * (1 - 0.85 * fa);
-      // The ground's bounce: about half the sun's light comes back up.
+      // Land returns a third of the sun, a closed deck two thirds.
       bounce.color.setRGB(0, 0, 0); bounce.groundColor.copy(sun.color);
-      bounce.intensity = 0.5 * m / 1.5 * Math.max(s.y, 0) * veil * (1 - fa);
+      bounce.intensity = (0.33 + 0.34 * cover) * m / 1.5 * Math.max(s.y, 0) * veil * (1 - fa);
+      // The probe sees the clouds and land, so the flat bounce stops.
+      const pk = probe ? probe.k : 0, pf = 1 - 0.85 * fa;
+      bounce.intensity *= 1 - pk;
+      FOG_U.uProbeK.value = pk;
+      if (probe && pk) FOG_U.uSH.value.forEach((v, i) => v.copy(probe.sh[i]).multiplyScalar(pf));
+      // What the wing's top and the winglet's inner face send back.
+      const face = (o: THREE.Vector3, n: THREE.Vector3) => {
+        const e = share && probe && pk ? shIrradiance(FOG_U.uSH.value, n) : null, d = Math.max(s.dot(n), 0) * sun.intensity;
+        o.set(...([sun.color.r, sun.color.g, sun.color.b].map((c, i) => e ? 0.35 * (e[i] + c * d) : 0) as Vec3));
+      };
+      face(FOG_U.uTopB.value, FOG_U.uUpW.value);
+      face(FOG_U.uLetB.value, FOG_U.uSpanW.value.clone().negate());
       const c = V(3 + seatDx, -3, 13).applyQuaternion(air.quaternion);
       sun.target.position.copy(c); sun.position.copy(c).addScaledVector(s, 60);
       sun.target.updateMatrixWorld();
       // The shadow maps redraw when the pose moves, and five times a second at rest.
       // A stale map lags a banking wing and flashes.
       const pose = [bank, pitch, mo.f[0], mo.f[1], ail, seatDx, s.x, s.y, s.z];
-      const moved = pose.some((v, i) => Math.abs(v - (mo.pose[i] ?? 9)) > 2e-4);
+      // The shadow's 3 cm bias hides a flex under 1 cm.
+      const moved = pose.some((v, i) => Math.abs(v - (mo.pose[i] ?? 9)) > (i === 2 || i === 3 ? 0.01 : 2e-4));
       if (moved || t - mo.shadowT > 0.2 || t < mo.shadowT) { renderer.shadowMap.needsUpdate = true; mo.shadowT = t; mo.pose = pose; }
       flashL.intensity = flash * 0.06;
       // The light swells in about 40 ms and fades over about 200 ms.
@@ -623,7 +713,6 @@ void main() {
       strobeL.position.copy(tw).add(V(0.3, 0.35, -0.3)); strobeL.intensity = strobe * 40;
       navL.position.copy(tw).add(V(0.35, 0.3, -0.25)); navL.intensity = 0.4 * lamp;
       wingL.intensity = beam * WING_LIGHT.k;
-      FOG_U.uElmo.value = elmo; FOG_U.uElmoT.value = t;
       // The brushes ride the wick tips, bent with the wing as the shader bends it.
       brushes.visible = elmo > 0.001;
       if (brushes.visible) {
@@ -634,12 +723,14 @@ void main() {
           const s = Math.min(1.1, Math.max(0, (p.dot(sw) - 1.2) / 24));
           p.addScaledVector(up, mo.f[0] * s * s + mo.f[1] * s * s * (1 - s) * 4);
           brushPos.set([p.x, p.y, p.z], i * 3);
+          p.copy(m.userData.dir).transformDirection(m.matrixWorld);
+          brushDir.set([p.x, p.y, p.z], i * 3);
         });
-        brushGeo.attributes.position.needsUpdate = true;
+        brushGeo.attributes.position.needsUpdate = brushGeo.attributes.aDir.needsUpdate = true;
         // The sprite's size follows the target the wing draws into.
         const rt = renderer.getRenderTarget();
         BRUSH.uPx.value = cam.projectionMatrix.elements[5] * (rt ? rt.height : H) / 2;
-        BRUSH.uElmo.value = elmo; BRUSH.uT.value = t;
+        BRUSH.uElmo.value = elmo; BRUSH.uT.value = shake ? t : 0;
       }
       return [bend.x, bend.y, bend.z];
     },

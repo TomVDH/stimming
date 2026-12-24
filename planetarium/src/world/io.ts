@@ -2,10 +2,11 @@
 // Io: sulphur plains, dark volcano spots, Pele's red ring, lava at night.
 // The ground is the USGS colour mosaic from Galileo and Voyager.
 // Longitude 0 faces Jupiter along +x; the leading apex, 90° west, is +z.
-import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3 } from 'three/webgpu';
+import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, Texture, Vector3 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { Break, Fn, If, Loop, abs, cameraPosition, dot, exp, float, length, max, min, modelWorldMatrix, modelWorldMatrixInverse, mx_noise_float, mx_worley_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, screenCoordinate, smoothstep, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { WORLDS } from './bodies.ts';
+import { fillMap } from './maps.ts';
 
 // Minnaert's k: 1 is Lambert; Io's limb darkens a little less.
 const K = 0.8;
@@ -125,7 +126,7 @@ function plume(sun: Vector3, glow, time, colour: [number, number, number], stren
 export function makeIo(sun: Vector3) {
   const k = uniform(K), gain = uniform(GAIN), tint = uniform(vec3(...TINT));
   // The map's centre is longitude 0, the face toward Jupiter; east runs right.
-  const map = new TextureLoader().load('./maps/io.webp');
+  const map = new Texture();
   map.colorSpace = SRGBColorSpace;
   map.wrapS = RepeatWrapping;
   map.anisotropy = 8;
@@ -194,6 +195,8 @@ export function makeIo(sun: Vector3) {
   material.userData.u = { k, gain, tint, glow, lava };
   return {
     material, plumes, time, u: { k, gain, tint, glow, lava },
+    // Fills the ground's map, on the first visit.
+    load: () => fillMap(map, 'io'),
     dispose: () => { material.dispose(); map.dispose(); for (const b of boxes) b.dispose(); for (const p of plumes.children) (p as Mesh).material.dispose(); },
   };
 }

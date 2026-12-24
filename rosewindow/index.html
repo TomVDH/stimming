@@ -26,6 +26,9 @@
 <link rel="modulepreload" href="../shared/intro.js">
 <link rel="modulepreload" href="./render.js">
 <link rel="modulepreload" href="./shaders.js">
+<link rel="modulepreload" href="./views.js">
+<link rel="modulepreload" href="./candles.js">
+<link rel="modulepreload" href="./rooms/cathedral.js">
 <link rel="modulepreload" href="./sound.js">
 <link rel="modulepreload" href="../shared/gl.js">
 <link rel="modulepreload" href="../shared/daytime.js">
@@ -38,6 +41,8 @@
   opacity: 0; transition: opacity 1.2s ease; touch-action: none;
 }
 .stage--rosewindow canvas.on { opacity: 1; }
+/* A new view dips to dark, then comes up. */
+.stage--rosewindow canvas.on.cut { opacity: 0; transition: opacity 0.24s ease; }
 @media (prefers-reduced-motion: reduce) { .stage--rosewindow canvas { transition: none; } }
 </style>
 </head>
@@ -48,7 +53,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--rosewindow" id="stage" tabindex="0" role="application" aria-label="Inside a stone Gothic nave, a great rose window of stained glass in deep blues and reds glows high in the end wall. Sunlight through it throws coloured shafts through floating dust and lays soft coloured patches on the floor and the piers. Drag across the nave, or use the Sun slider or the arrow keys, to move the sun through the day: the shafts swing, and the patches crawl over the floor and up the stone, stretch long and warm toward evening, and fade. Tap to stir the dust. Press Space to run the day on to dusk.">
+    <div class="stage stage--rosewindow" id="stage" tabindex="0" role="application" aria-label="Inside a stone Gothic nave, a great rose window of stained glass in deep blues and reds glows high in the end wall. Sunlight through it throws coloured shafts through floating dust and lays soft coloured patches on the floor and the piers. Drag across the nave, or use the Sun slider or the arrow keys, to move the sun through the day: the shafts swing, and the patches crawl over the floor and up the stone, stretch long and warm toward evening, and fade. Tap an iron sconce on a pier to light its candles, and tap it again to put them out. Press C for all the candles. Tap anywhere else to stir the dust. Press Space to run the day on to dusk. Press V for the next view: the gallery, the nave floor or the side aisle.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2 with float targets.</p>
     </div>
   </main>

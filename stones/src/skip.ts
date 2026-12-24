@@ -11,6 +11,14 @@ export const MAX_ENTRY = 20 * Math.PI / 180;
 // lift: part of the down speed that turns into up speed.
 export interface Stone { keep: number; lift: number }
 export const FLAT: Stone = { keep: 0.85, lift: 0.55 };
+export type StoneId = 'flat' | 'round' | 'heavy';
+export const STONES: Record<StoneId, Stone> = {
+  flat: FLAT,
+  // Few skips, each a high hop.
+  round: { keep: 0.72, lift: 0.72 },
+  // Low, short hops that stay close to the water.
+  heavy: { keep: 0.78, lift: 0.35 },
+};
 
 // Speed in m/s, pitch up from level, heading right of forward.
 export interface Throw { speed: number; pitch: number; heading: number }

@@ -291,6 +291,9 @@ export function makeFinish(T, G, renderer): Finish {
   };
 }
 
+// Film off with glass: the lens alone, with no medium and no finish.
+const NO_FILM = filmMedium(), NO_LOOK = filmLook({ blend: 0, shutter: 0 }), NO_SHOT = { roll: 0, keep: 0 }, NO_FINISH = { grain: 0, split: 0, hal: 0, dirt: 0, roll: 0 };
+
 export type ToyFilmOptions = {
   /** The toy's id: Film starts from FX_PRESETS[toy].film, then the Dev rows' stored values. */
   toy?: string;
@@ -304,6 +307,8 @@ export type ToyFilmOptions = {
   lens?: Partial<LensLook>;
   /** Film or digital, and the exposure. Default: none. */
   medium?: Partial<FilmMedium>;
+  /** With Film off, the lens still draws the flares: no grain, blend, frame cap or show finish. Default: false. */
+  glass?: boolean;
   /** Where the finish runs: after the shutter, or in the toy's own frame. */
   finishIn?: 'show' | 'frame';
   /** Holds the grain still. Default: the prefers-reduced-motion query. */
@@ -316,6 +321,8 @@ export type ToyFilmLight = LensLight;
 export type ToyFilm = {
   readonly look: FilmLook;
   readonly on: boolean;
+  /** True when a frame goes through this Film: it is on, or glass is set and a light flares. */
+  readonly live: boolean;
   set(look: Partial<FilmLook> | null): void;
   tune(next: Partial<FilmLook>): void;
   readonly finish: FinishMul;
@@ -334,9 +341,9 @@ export type ToyFilm = {
   finishNode(sample: (p: unknown) => unknown, bright?: unknown, mid?: (c: unknown) => unknown): unknown;
   /** finish 'frame': the finish's own uniforms, for a host that drives the dirt light itself. */
   readonly fx: Finish;
-  /** The target for this frame; null while Film is off. */
+  /** The target for this frame; null while Film is off, unless glass has a flare to draw. */
   frame(now: number): unknown;
-  /** Blurs, blends and shows the frame in frame(). No work while Film is off. */
+  /** Blurs, blends and shows the frame in frame(). No work when frame() gave null. */
   render(now: number): void;
   reset(): void;
   /** Frames Film drew in the last second. */
@@ -356,6 +363,9 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
   // The lens and medium stage, from the first knob that needs it.
   let stage: Filmcam | null = null, coming: Promise<void> | null = null, all: Promise<void> = Promise.resolve(), dead = false;
   const rigged = () => on && !!stage && filmRig(med, lens, lights);
+  const bare = () => !on && !!opts.glass && !!stage && filmRig(NO_FILM, lens, lights);
+  // frame() decides for its render(): the lights may change between them.
+  let only = false;
   const apply = () => {
     for (const k of Object.keys(fin) as (keyof FinishMul)[]) fx[k].value = fin[k];
     // In the toy's frame, film and digital bring their own grain and halation.
@@ -388,8 +398,10 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     });
   };
   const load = () => {
-    shutter.set(look);
-    shutter.develop(filmShot(med, look));
+    // The lens alone takes the frame as it is.
+    const still = !on && opts.glass;
+    shutter.set(still ? NO_LOOK : look);
+    shutter.develop(still ? NO_SHOT : filmShot(med, look));
     apply();
     rig();
   };
@@ -400,10 +412,11 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     fx,
     get look() { return look; },
     get on() { return on; },
+    get live() { return on || bare(); },
     get finish() { return fin; },
     get drawn() { const t = performance.now(); while (stamps.length && t - stamps[0] > 1000) stamps.shift(); return stamps.length; },
     set(next) {
-      if (next === null) { on = false; shutter.reset(); apply(); return; }
+      if (next === null) { on = false; shutter.reset(); load(); return; }
       look = filmLook(next);
       on = true;
       load();
@@ -438,12 +451,18 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     finishNode(sample, bright, mid) { return fx.node(sample, bright, mid); },
     frame(now) {
       if (inFrame || on) fx.prepare(now, still());
-      if (!on) return null;
+      only = bare();
+      if (!on && !only) return null;
       renderer.getDrawingBufferSize(buf);
       lod.value = Math.log2(Math.max(buf.y * FINISH.halReach, 1));
       return shutter.frame();
     },
     render(now) {
+      if (only) {
+        shutter.render(now, false);
+        stage.draw({ src: shutter.shown.value, w: buf.x, h: buf.y, ratio: renderer.getPixelRatio(), look: NO_LOOK, lights, now, still: true, finish: NO_FINISH, tint: FINISH.halTint, knee: FINISH.halKnee }, NO_FILM, lens);
+        return;
+      }
       if (!on) return;
       // The Dev counter reads these stamps.
       stamps.push(performance.now());
