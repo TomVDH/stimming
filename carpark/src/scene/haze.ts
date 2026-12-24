@@ -78,7 +78,7 @@ const march = quad(Fn(() => {
     const s = span(uEye, d, room, end);
     If(s.y.greaterThan(s.x), () => {
       const t = fog.march(uEye.add(d.mul(s.x)), d, s.y.sub(s.x), jitter).toVar();
-      f.assign(vec4(f.rgb.add(t.rgb.mul(f.a)), t.a.mul(f.a)));
+      f.assign(vec4(f.rgb.add(t.rgb.mul(f.a)), room.open ? f.a : t.a.mul(f.a)));
     });
   }
   return f;

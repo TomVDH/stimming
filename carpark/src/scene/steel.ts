@@ -83,7 +83,9 @@ export function rise(points: THREE.Vector2[], low: number, high: number): THREE.
 
 /** Welds a part list into one mesh, and adds it to the scene or to a group. */
 export function weld(list: THREE.BufferGeometry[], m: THREE.Material, into: THREE.Object3D = scene) {
-  const o = new THREE.Mesh(mergeGeometries(list), m);
+  // A merge needs an index in every part or in none.
+  const mixed = list.some(g => g.index) && list.some(g => !g.index);
+  const o = new THREE.Mesh(mergeGeometries(mixed ? list.map(g => (g.index ? g.toNonIndexed() : g)) : list), m);
   for (const g of list) g.dispose();
   into.add(o);
   return o;

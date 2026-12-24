@@ -1,11 +1,11 @@
 ---
 # stimming-oedd
 title: 'Robot car park: the Glass silo, a third garage'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T22:47:35Z
-updated_at: 2026-12-23T23:00:50Z
+updated_at: 2026-12-24T09:30:25Z
 parent: stimming-i9j0
 ---
 
@@ -16,4 +16,8 @@ Tom, 2026-12-23: "Start the Glass silo". Design: docs/plans/carpark-models.md, m
 - [x] Scene: racks, glass, lift, plaza, streets
 - [x] Lamps, haze, Slow TV
 - [x] Checked on the page, desktop and phone, doc updated
-- [ ] Tom's verdict
+- [x] Tom's verdict
+
+## Summary of Changes
+
+The Glass silo is the third garage: 16 levels, 160 cars, one lift that rises and turns at the same time, two doors on opposite sides. Tom went on to the next garage (2026-12-23: "Start the Screw tower").

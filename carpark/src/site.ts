@@ -5,7 +5,7 @@ import type { N } from './gpu.ts';
 
 /** The numbers of a garage. No three.js here. */
 export interface Site {
-  id: 'tower' | 'shaft' | 'silo';
+  id: 'tower' | 'shaft' | 'silo' | 'screw';
   // The stage's name for a screen reader.
   label: string;
   // The pallets, and the cars with the ones that wait outside.
@@ -39,8 +39,8 @@ export interface Look {
   air: { light: (p: N, d: N, lit: { lamp: N; street: (p: N, d: N) => N }) => N; street: Box; rooms: Box[] };
 }
 export type V3 = [number, number, number];
-/** A box of air. round: an upright cylinder about the y axis, as wide as the box. */
-export interface Box { lo: V3; hi: V3; round?: boolean }
+/** A box of air. round: an upright cylinder about the y axis, as wide as the box. open: its haze glows, but hides nothing. */
+export interface Box { lo: V3; hi: V3; round?: boolean; open?: boolean }
 
 /** The parts of a garage that the loop and the bar call. */
 export interface Garage {

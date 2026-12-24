@@ -1,8 +1,8 @@
 // The hand: tap a car to fetch it, or drag to turn the garage.
 // The pointer shows which cars it can take.
-import { Raycaster, Vector2 } from 'three';
+import { type Mesh, Raycaster, Vector2 } from 'three';
 import { canvas, stage } from './setup.ts';
-import { camera } from './scene/world.ts';
+import { blocks, camera } from './scene/world.ts';
 import { hidden, hits } from './scene/cars.ts';
 import { palletOf } from './lot.ts';
 import { garage } from './site.ts';
@@ -18,7 +18,8 @@ function pick(e: PointerEvent): number {
   at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(at, camera);
   const out = chosen();
-  for (const hit of ray.intersectObjects(hits, false)) {
+  for (const hit of ray.intersectObjects([...hits, ...blocks], false)) {
+    if (blocks.includes(hit.object as Mesh)) return -1;
     const c = hit.object.userData.car as number, p = palletOf(c);
     if (p >= 0 && !out.includes(p) && !hidden(c)) return p;
   }
