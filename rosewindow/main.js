@@ -77,6 +77,23 @@ function mixLight(day, moon, k) {
   };
 }
 
+/* ---------- the candle order ---------- */
+// Candles lit from the back to the rose make the window glow by itself.
+// Seconds: the wait for the last flame, the rise, the hold, the fall.
+const INNER = { wait: 0.7, rise: 2.2, hold: 4.5, fall: 3 };
+// The glass's own light, and the share that falls into the room.
+const INNER_C = [1.5, 1.32, 1.1], INNER_WIN = 2.4;
+// The glow's reach at full rise, in metres: past the rim.
+const INNER_R = 5.6;
+const ease = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+// t: seconds since the last candle. Returns the strength and the rise, 0 to 1.
+function innerAt(t) {
+  if (t < 0) return [0, 0];
+  const { wait, rise, hold, fall } = INNER;
+  const up = clamp((t - wait) / rise, 0, 1);
+  return [ease(up * 1.6) * (1 - ease((t - wait - rise - hold) / fall)), up];
+}
+
 /* ---------- state ---------- */
 // ?hour= sets the toy's clock; it runs on from there.
 const askH = parseFloat(QUERY.get('hour') ?? '');
@@ -91,6 +108,8 @@ const sim = {
   time: 0, stir: [0, 0, -1, 99], litHour: -1,
   // rest: no hand has moved the sun. moon: 0 the day, 1 the moon.
   rest: true, moon: midnight() ? 1 : 0, moonH: nowH(), litMoon: -1,
+  // inner: seconds since the candle order ended, or -1.
+  inner: -1, litInner: -1,
 };
 sim.target = sim.hour;
 sim.follow = nowH() > SUN_UP[0] && nowH() < SUN_UP[1];
@@ -228,7 +247,15 @@ function showCandles() {
   if (a) a.pressed = candles.on;
   poke();
 }
-function tapSconce(i) { candles.toggle(i); showCandles(); }
+// The back row with both sconces in reach, or -1.
+function backRow() {
+  spots ??= findSpots();
+  const seen = new Set(spots.map(s => s.i));
+  let row = -1;
+  while (seen.has(2 * row + 2) && seen.has(2 * row + 3)) row++;
+  return row;
+}
+function tapSconce(i) { if (candles.toggle(i, backRow())) sim.inner = 0; showCandles(); }
 function allCandles() { candles.setAll(!candles.on); showCandles(); }
 
 /* ---------- the sun ---------- */
@@ -296,9 +323,25 @@ function stepMoon(dt) {
 /* ---------- frame state ---------- */
 const lightNow = () => {
   const day = { ...lightAt(sim.hour), pale: 0, glassPale: 0 };
-  return sim.moon > 0 ? mixLight(day, moonAt(sim.moonH), sim.moon) : day;
+  const l = sim.moon > 0 ? mixLight(day, moonAt(sim.moonH), sim.moon) : day;
+  const [k, up] = innerAt(sim.inner);
+  // With reduced motion the whole window fades in; nothing spreads.
+  l.inner = [...INNER_C.map(c => c * k), calm ? 99 : INNER_R * up];
+  if (k > 0) {
+    const spread = calm ? 1 : up * up;
+    l.win = l.win.map((w, i) => w + FILL_T[i] * INNER_C[i] * INNER_WIN * k * spread);
+    l.glassPale *= 1 - k;
+  }
+  return l;
 };
 let L = lightNow();
+// Returns true while the window glows by itself.
+function stepInner(dt) {
+  if (sim.inner < 0) return false;
+  sim.inner += dt;
+  if (sim.inner > INNER.wait + INNER.rise + INNER.hold + INNER.fall) sim.inner = -1;
+  return true;
+}
 function state() {
   const lv = D.rung;
   return {
@@ -318,11 +361,12 @@ function state() {
 function draw() {
   if (!R) return;
   const h = sim.moon > 0.5 ? sim.moonH : sim.hour;
-  if (Math.abs(h - sim.litHour) > 1e-4 || sim.moon !== sim.litMoon) {
+  if (Math.abs(h - sim.litHour) > 1e-4 || sim.moon !== sim.litMoon || sim.inner !== sim.litInner) {
     L = lightNow();
     R.relight(L.sun, L.pale);
     sim.litHour = h;
     sim.litMoon = sim.moon;
+    sim.litInner = sim.inner;
   }
   candles.flicker(sim.time, drifting);
   R.frame(state());
@@ -340,7 +384,7 @@ function frame(now) {
   try {
     const idleFor = (t0 - lastInput) / 1000;
     drifting = calm ? 0 : idleFor > 60 ? Math.max(0, 1 - (idleFor - 60) / 2) : 1;
-    const dh = stepSun(dt), turning = stepMoon(dt);
+    const dh = stepSun(dt), turning = stepMoon(dt), glowing = stepInner(dt);
     sim.time += dt * drifting;
     if (sim.stir[3] < 9) sim.stir[3] += dt;
     const catching = candles.step(dt, calm);
@@ -349,7 +393,7 @@ function frame(now) {
     draw();
     D.frame(dt);
     frameNo++;
-    lively = moving || turning || catching || sim.run || sim.stir[3] < 3.5;
+    lively = moving || turning || glowing || catching || sim.run || sim.stir[3] < 3.5;
     again = lively || drifting > 0;
   } finally {
     // A thrown error still leaves the loop able to wake.
@@ -463,7 +507,8 @@ new ResizeObserver(() => resize()).observe(stage);
 if (QA) globalThis.__rose = {
   get busy() { return !!(raf || timer); }, get hour() { return sim.hour; }, get rung() { return D.rung; },
   // Sets the toy's clock, as the real one would.
-  clock(h) { clockOff = h - localHour(); }, tick, get moon() { return sim.moon; },
+  clock(h) { clockOff = h - localHour(); }, tick, get moon() { return sim.moon; }, get inner() { return sim.inner; }, tap: tapSconce,
+  innerTo(t) { sim.inner = t; draw(); },
   setHour(h) { sim.follow = sim.rest = false; sim.moon = 0; sim.target = sim.hour = h; draw(); },
   stir: (x, y) => stir(x, y), over(o) { qaOver = o; draw(); }, freeze(on) { frozen = on; if (!on) poke(); },
   run(sec) { for (let s = 0; s < sec; s += 1 / 30) { sim.time += 1 / 30; if (sim.stir[3] < 9) sim.stir[3] += 1 / 30; } draw(); },

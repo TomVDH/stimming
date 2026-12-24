@@ -11,6 +11,10 @@ const RISE = 0.7, FALL = 0.35;
 const ROW_GAP = 0.13;
 
 export function makeCandles() {
+  // The candle order: row by row, from the back row in view to the rose.
+  // Within a row, either side goes first.
+  // right: candles lit in the order so far; -1 once it breaks. from: its back row.
+  let right = 0, from = 0;
   const want = new Uint8Array(SCONCES), wait = new Float32Array(SCONCES);
   // level: 0 out, 1 burning. glow: the level times the flicker.
   const level = new Float32Array(SCONCES), glow = new Float32Array(SCONCES);
@@ -20,9 +24,18 @@ export function makeCandles() {
     get lit() { return level.some(k => k > 0); },
     // True when any sconce burns or is about to.
     get on() { return want.some(Boolean); },
-    toggle(i) { want[i] ^= 1; wait[i] = 0; },
+    // back: the back row in view; one row alone makes no order.
+    // Returns true when this candle completes the order.
+    toggle(i, back = 0) {
+      want[i] ^= 1; wait[i] = 0;
+      // The order starts again only from a dark nave.
+      if (!want[i]) { right = c.on ? -1 : 0; return false; }
+      if (right === 0) from = back;
+      right = right >= 0 && from > 0 && from - (right >> 1) === i >> 1 ? right + 1 : -1;
+      return right === 2 * (from + 1);
+    },
     // All lights run from the rose to the back of the nave.
-    setAll(on) { for (let i = 0; i < SCONCES; i++) { want[i] = on ? 1 : 0; wait[i] = on ? (i >> 1) * ROW_GAP : 0; } },
+    setAll(on) { right = on ? -1 : 0; for (let i = 0; i < SCONCES; i++) { want[i] = on ? 1 : 0; wait[i] = on ? (i >> 1) * ROW_GAP : 0; } },
     // Moves the levels. calm: no fade. Returns true while a level still moves.
     step(dt, calm) {
       let busy = false;

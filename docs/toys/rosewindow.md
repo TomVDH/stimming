@@ -35,6 +35,13 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
   - An open toy changes to it at midnight and leaves it at 1:00. The candles still light.
   - `?hour=0.3` sets the toy's clock, to see it at any time.
   - No sound comes with it, and the help does not name it.
+- The candle order (Tom's pick, bean `stimming-f9oy`): tap the sconces one by one from the back to the rose, and the window glows by itself for about eight seconds.
+  - Start with no candle lit. Light both sconces of the back row in view, then the next row, up to the rose. Either side goes first.
+  - The gallery on a wide screen has three rows in reach. A narrow stage has two. A phone held upright has one, so the egg does not work there.
+  - A wrong candle, or one put out, breaks the order. Put all out to start again. The Candles action never sets it off.
+  - The light spreads from the heart of the glass to its rim in about two seconds, and its colours fall on the stone.
+  - Reduced motion: the whole window fades in, with no spread.
+  - No sound comes with it, and the help does not name it.
 
 ## How it is built
 
@@ -42,7 +49,7 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 |---|---|
 | `index.html` | The page shell |
 | `main.js` | The hour, the light at each hour, the view change, pointer and keys, Bar v3 spec, frame loop |
-| `candles.js` | The 12 sconces: which ones burn, their fade and their flicker |
+| `candles.js` | The 12 sconces: which ones burn, their fade, their flicker and the candle order |
 | `views.js` | The three views, and the camera that each gives at a stage's shape |
 | `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, the bounced light, the candle light, haze, shade, motes, flames, bloom, grade |
 | `shaders.js` | The nave's distance field, the toy's ten programs, and the scene and light that the shared probes read |
@@ -87,7 +94,7 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 ## Frame loop
 
-- Lively while the sun moves, the Day run plays, a sconce fades in or out, or a tap's swirl is under 3.5 s old.
+- Lively while the sun moves, the window glows after the candle order, the Day run plays, a sconce fades in or out, or a tap's swirl is under 3.5 s old.
 - Drifting at 30 fps: the dust and the motes drift, and the flames flicker.
 - 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. Lit candles settle to a steady flame and stay lit.
 - An untouched toy looks at the clock once a minute. It draws one frame then, for the sun or the moon.

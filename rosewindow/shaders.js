@@ -579,6 +579,7 @@ out vec4 o;
 uniform sampler2D uG0, uG1, uGlass, uHaze;
 uniform sampler3D uNoise;
 uniform vec3 uSunC, uSky, uAmb, uWin;
+uniform vec4 uInner;       // the glass's own light, and its reach from the heart
 uniform vec2 uHazeTexel;
 uniform sampler2D uBounce;
 uniform sampler2D uCandA, uCandB, uCandC;
@@ -609,7 +610,8 @@ vec3 backlight(vec2 xy, vec3 rd) {
   float lit = (1.0 - smoothstep(RW - 0.05, RW + 0.12, length(xy + off * 0.45 - WC.xy))) * step(uSun.z, -0.02);
   // Old glass scatters: panes glow most when the eye looks toward the sun.
   float lobe = exp((dot(rd, uSun) - 1.0) * 5.0);
-  return uSky + uSunC * lit * (0.1 * max(-uSun.z, 0.0) + 0.45 * lobe);
+  vec3 own = uInner.rgb * (1.0 - smoothstep(uInner.a - 0.9, uInner.a, length(xy - WC.xy)));
+  return uSky + own + uSunC * lit * (0.1 * max(-uSun.z, 0.0) + 0.45 * lobe);
 }
 void main() {
   vec4 g0 = texture(uG0, vUv), g1 = texture(uG1, vUv);

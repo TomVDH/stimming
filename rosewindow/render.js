@@ -282,6 +282,7 @@ export async function makeRenderer(gl, giValues) {
     gl.uniform3fv(h.u.uSunC, s.sunC);
     gl.uniform3fv(h.u.uSky, s.sky);
     gl.uniform1f(h.u.uPale, s.glassPale);
+    gl.uniform4fv(h.u.uInner, s.inner);
     gl.uniform3fv(h.u.uAmb, s.amb);
     gl.uniform3fv(h.u.uWin, s.win);
     bind(gl, h, 'uBounce', 9, half);
