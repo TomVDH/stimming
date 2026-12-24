@@ -16,7 +16,7 @@ mark('build');
 const PLANTS = { fern: 0, moss: 1, bog: 2 };
 // The handlers bind once the scene exists.
 /** @type {{ plants: (v: string) => void, mist: () => void, light: (v: number) => void, fogBack: (v: number) => void }} */
-const act = { plants() {}, mist() {}, light() {}, fogBack() {}, fx() {} };
+const act = { plants() {}, mist() {}, light() {}, fogBack() {}, fx() {}, cam() {} };
 // The toy's values for the shared modules live in FX_PRESETS.
 const FX_MODS = /** @type {const} */ (['glass', 'glow', 'grade', 'output']);
 /** @type {Record<typeof FX_MODS[number], Record<string, number>>} */
@@ -35,12 +35,19 @@ const ui = initPage({ id: 'terrarium', bar: {
   settings: [
     { type: 'slider', id: 'fogback', label: 'Fog return', min: 0, max: 1, step: 0.01, value: 0.5, persist: true, onInput: v => act.fogBack(v) },
   ],
-  dev: devRows ? [
+  dev: [
+    // The camera's point of view. The defaults are the toy's shot.
+    { type: 'slider', id: 'camY', group: 'Camera', label: 'Eye height', min: 0.3, max: 2.5, step: 0.01, value: 1.15, persist: true, onInput: v => act.cam('y', v) },
+    { type: 'slider', id: 'camAim', group: 'Camera', label: 'Aim height', min: 0, max: 1.7, step: 0.01, value: 0.8, persist: true, onInput: v => act.cam('aim', v) },
+    { type: 'slider', id: 'camD', group: 'Camera', label: 'Distance', min: 2, max: 8, step: 0.05, value: 4.2, persist: true, onInput: v => act.cam('d', v) },
+    { type: 'slider', id: 'camFoc', group: 'Camera', label: 'Lens', min: 1, max: 4, step: 0.05, value: 2.1, persist: true, hint: 'Higher is a longer lens.', onInput: v => act.cam('foc', v) },
+    ...(devRows ? [
     ...devRows.moduleRows('glass', fx.glass, fxChange, { only: ['fog', 'grow', 'scale'] }),
     ...devRows.moduleRows('glow', fx.glow, fxChange, { only: ['threshold', 'strength'] }),
     ...devRows.moduleRows('grade', fx.grade, fxChange, { only: ['vig', 'grain'] }),
     ...devRows.moduleRows('output', fx.output, fxChange, { only: ['exposure'] }),
-  ] : [],
+    ] : []),
+  ],
   quality: true,
   keys: [['hold', 'mist the jar'], ['drag', 'wipe the glass'], ['click', 'poke the garden']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -87,23 +94,25 @@ function jarShape(y) {
 const jarR = y => (y < 0 || y > SHAPE.top ? -1 : jarShape(y) - 0.05 * (1 - Math.min(1, y / 0.09)) ** 2);
 // The grow light: a bar above and behind the jar.
 const LY = 1.95, LZ = -0.9, LW = 0.7;
+// The camera: its height, the height it looks at, its distance and its lens.
 // A longer lens from further back: the jar fills the frame and the room behind goes soft.
-const FOC = 2.1;
-// The camera: its height, the point it looks at, and its distance.
+// The Dev rows change these; uCam carries them to both passes.
+const cam = { y: 1.15, aim: 0.8, d: 4.2, foc: 2.1 };
+for (const [k, id] of /** @type {const} */ ([['y', 'camY'], ['aim', 'camAim'], ['d', 'camD'], ['foc', 'camFoc']])) cam[k] = Number(ui.setting(id)?.value ?? cam[k]);
 // A narrow frame steps the camera back, so the jar keeps its margin.
-const CAM_Y = 1.15, AIM_Y = 0.8, CAM_D = 4.2, CAM_ASP = 0.7;
+const CAM_ASP = 0.7;
 // Metres in one scene unit, and the top of the glass in units.
 const METRE = 0.2, GLASS_TOP = SHAPE.top;
 const f = x => x.toFixed(4);
 // The camera, as statements. It needs uv and asp, and gives ro and rd.
 const CAM = `
-  float camD = ${f(CAM_D)} * max(1.0, ${f(CAM_ASP)} / asp);
-  vec3 ro = vec3(0.0, ${f(CAM_Y)}, camD);
-  vec3 fw = normalize(vec3(0.0, ${f(AIM_Y)}, 0.0) - ro);
+  float camD = uCam.z * max(1.0, ${f(CAM_ASP)} / asp);
+  vec3 ro = vec3(0.0, uCam.x, camD);
+  vec3 fw = normalize(vec3(0.0, uCam.y, 0.0) - ro);
   vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));
   vec3 up = cross(rt, fw);
   vec2 sp = (uv - 0.5) * vec2(asp, 1.0);
-  vec3 rd = normalize(fw * ${f(FOC)} + rt * sp.x + up * sp.y);`;
+  vec3 rd = normalize(fw * uCam.w + rt * sp.x + up * sp.y);`;
 
 // The jar's skin as GLSL functions. Both passes paste it, so they agree to the pixel.
 const JAR_LIB = `
@@ -166,6 +175,8 @@ const JAR = `
 const SCENE = `
 uniform vec3 uLampC;
 uniform float uSpray;
+// The camera: eye height, aim height, distance, lens.
+uniform vec4 uCam;
 // The garden, drawn by three.js from this same eye: linear light, alpha for cover.
 uniform sampler2D tGarden;
 // The bugs, drawn over the garden's depth: alpha where a bug is.
@@ -331,6 +342,7 @@ vec3 envScene(vec2 uv) {
 const PANE_HEAD = `
 uniform sampler2D tWipe;
 uniform float uMistFog, uFront;
+uniform vec4 uCam;
 ${JAR_LIB}`;
 // jq unrolls the glass: arc length round the jar, then height, in metres.
 const GLASS = `
@@ -354,7 +366,7 @@ const GLASS = `
       g.rim = max(g.rim, r2 * 0.8); g.spec = max(g.spec, s2 * 0.3); g.cover = max(g.cover, c2);
       g.fog *= 1.0 - 0.6 * c2;
       // Metres on the glass to frame heights, at the jar's distance.
-      vec2 su = uv + g.off * ${f(FOC)} / (camD * ${f(METRE)}) / vec2(asp, 1.0);
+      vec2 su = uv + g.off * uCam.w / (camD * ${f(METRE)}) / vec2(asp, 1.0);
       vec3 jveil = uLampCol * 0.008 + vec3(0.006, 0.014, 0.01);
       vec3 v = wgView(g, texture(tScene, su).rgb, texture(tBok, su).rgb, uScatter, vec3(1.0), jveil, glint);
       float jm = smoothstep(0.0, 0.2, jcos) * smoothstep(${f(SHAPE.lid)}, ${f(SHAPE.lid - 0.03)}, jp.y) * smoothstep(${f(SHAPE.foot)}, ${f(SHAPE.foot + 0.03)}, jp.y);
@@ -375,21 +387,21 @@ const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 // The camera of the CAM statements, in JS.
 function camera(asp) {
-  const ro = [0, CAM_Y, CAM_D * Math.max(1, CAM_ASP / asp)];
-  const fw = norm(sub([0, AIM_Y, 0], ro)), rt = norm(cross(fw, [0, 1, 0])), up = cross(rt, fw);
+  const ro = [0, cam.y, cam.d * Math.max(1, CAM_ASP / asp)];
+  const fw = norm(sub([0, cam.aim, 0], ro)), rt = norm(cross(fw, [0, 1, 0])), up = cross(rt, fw);
   return { ro, fw, rt, up };
 }
 // Where the lamp falls on the frame: the pane pass lights drops and fog near it.
 function lampOnFrame(asp) {
   const { ro, fw, rt, up } = camera(asp), v = sub([0, LY, LZ], ro), z = dot(v, fw);
-  return [0.5 + dot(v, rt) / z * FOC / asp, 0.5 + dot(v, up) / z * FOC];
+  return [0.5 + dot(v, rt) / z * cam.foc / asp, 0.5 + dot(v, up) / z * cam.foc];
 }
 // The point on the glass under a client point, as wipe-map coordinates, or null.
 function glassAt(cx, cy) {
   const r = canvas.getBoundingClientRect(), asp = r.width / Math.max(1, r.height);
   const { ro, fw, rt, up } = camera(asp);
   const sx = ((cx - r.left) / r.width - 0.5) * asp, sy = 0.5 - (cy - r.top) / r.height;
-  const rd = norm(fw.map((x, i) => x * FOC + rt[i] * sx + up[i] * sy));
+  const rd = norm(fw.map((x, i) => x * cam.foc + rt[i] * sx + up[i] * sy));
   // March to the glass, as jarHit does.
   const F = p => { const r = jarR(p[1]); return r < 0 ? Math.max(Math.abs(p[1] - GLASS_TOP / 2) - GLASS_TOP / 2, 0.004) : Math.hypot(p[0], p[2]) - r; };
   const at = t => ro.map((x, i) => x + rd[i] * t);
@@ -472,7 +484,7 @@ try {
     glass: GLASS,
     pane: {
       head: PANE_HEAD,
-      uniforms: { uMistFog: () => G.mistFog, uFront: () => G.front },
+      uniforms: { uMistFog: () => G.mistFog, uFront: () => G.front, uCam: () => [cam.y, cam.aim, cam.d, cam.foc] },
       textures: { tWipe: () => wipeTexture() },
     },
     active: () => visible,
@@ -482,6 +494,7 @@ try {
     uniforms: {
       uLampC: () => lampColour(),
       uSpray: () => G.spray,
+      uCam: () => [cam.y, cam.aim, cam.d, cam.foc],
     },
   });
 } catch (err) {
@@ -493,9 +506,10 @@ try {
 const S = env.state;
 // The garden shares the runner's context and its eye.
 garden = createGarden(canvas, env.gl, {
-  fov: 2 * Math.atan(0.5 / FOC) * 180 / Math.PI,
-  eye: asp => [0, CAM_Y, CAM_D * Math.max(1, CAM_ASP / asp)],
-  aim: [0, AIM_Y, 0],
+  // The garden reads the lens and the aim at each draw.
+  get fov() { return 2 * Math.atan(0.5 / cam.foc) * 180 / Math.PI; },
+  eye: asp => [0, cam.y, cam.d * Math.max(1, CAM_ASP / asp)],
+  get aim() { return [0, cam.aim, 0]; },
   lamp: [0, LY, LZ],
 });
 // Hands the garden what it shows; it redraws only on a change.
@@ -505,6 +519,8 @@ const feed = () => garden.set({ wake: Math.round(G.wake * 50) / 50, grow, plants
 Object.assign(S.on, { water: false, sky: false, air: false, flare: false });
 Object.assign(S, { wet: 0, wind: 0, defocus: 0, orbs: 0, flGain: 0, tintK: 0.3 });
 // The shared modules' values go to the runner. fog is the rest fog on the glass.
+// A camera row moves the eye: the garden draws again, and the lamp finds its new place.
+act.cam = (k, v) => { cam[k] = v; garden.reframe(); relight(); };
 act.fx = () => {
   Object.assign(S, { fog: fx.glass.fog, patch: fx.glass.grow, zoom: 0.45 / fx.glass.scale, bloom: fx.glow.strength, thr: fx.glow.threshold, vig: fx.grade.vig, grain: fx.grade.grain, expo: fx.output.exposure });
   env.touch();
@@ -647,12 +663,12 @@ function poke(cx, cy) {
   const { ro, fw, rt, up } = camera(asp);
   // The point on the moss under the tap: the ray meets the bed's mean height.
   const sx = ((cx - r.left) / r.width - 0.5) * asp, sy = 0.5 - (cy - r.top) / r.height;
-  const rd = norm(fw.map((x, i) => x * FOC + rt[i] * sx + up[i] * sy)), tb = (0.28 - ro[1]) / rd[1];
+  const rd = norm(fw.map((x, i) => x * cam.foc + rt[i] * sx + up[i] * sy)), tb = (0.28 - ro[1]) / rd[1];
   if (tb > 0 && !reduced()) { garden.stir('tap', { x: ro[0] + rd[0] * tb, z: ro[2] + rd[2] * tb }); wake(); }
   let best = -1, bd = 1e9;
   for (const { i, at } of garden.crowns()) {
     const v = sub(at, ro), z = dot(v, fw);
-    const x = r.left + (0.5 + dot(v, rt) / z * FOC / asp) * r.width, y = r.top + (0.5 - dot(v, up) / z * FOC) * r.height;
+    const x = r.left + (0.5 + dot(v, rt) / z * cam.foc / asp) * r.width, y = r.top + (0.5 - dot(v, up) / z * cam.foc) * r.height;
     const dd = Math.hypot(x - cx, y - cy);
     if (dd < bd) { bd = dd; best = i; }
   }

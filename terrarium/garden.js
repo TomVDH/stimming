@@ -923,6 +923,7 @@ export function createGarden(canvas, gl, view) {
     dirty = false;
     const asp = w / h;
     camera.aspect = asp;
+    camera.fov = view.fov;
     camera.position.set(...view.eye(asp));
     camera.lookAt(view.aim[0], view.aim[1], view.aim[2]);
     camera.updateProjectionMatrix();
@@ -960,6 +961,8 @@ export function createGarden(canvas, gl, view) {
   const crowns = () => SHOWN[st.plants].map(ci => { const [x, z, R] = CROWNS[ci]; return { i: ci, at: [x, bedH(x, z) + R * 1.1, z] }; });
   return {
     set, render, crowns, update, stir,
+    // The eye moved: the garden draws again.
+    reframe: () => { dirty = true; },
     // Where the woodlouse is, for a tap.
     louseAt: () => [lo.x, mossTop(lo.x, lo.z), lo.z],
     // QA reaches the materials and lights here.
