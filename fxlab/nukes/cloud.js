@@ -188,6 +188,7 @@ void main() {
  * The final picture. A scene's GLSL defines:
  *   vec3 backdrop(vec3 ro, vec3 rd, float tG)   the light behind the cloud; tG is the way to the ground
  *   vec3 airlight(vec3 rd)                      the colour of the air between the eye and the blast
+ *   vec3 front(vec3 rd, vec3 c)                 optional, with #define FRONT: what stands before the blast, laid over the exposed picture c
  */
 export const show = scene => /* glsl */`precision highp float;
 precision highp sampler2D;
@@ -234,6 +235,10 @@ void main() {
   // The cloud stands in the same air as the land behind it.
   vec3 through = exp(-uFar / uClear);
   vec3 c = s.rgb * through + (airlight(rd) * s.a * (1.0 - through) + bg * (1.0 - s.a)) * uExpo;
+  // A scene may lay its own air over the blast: mist, or clouds nearer than it.
+  #ifdef FRONT
+  c = front(rd, c);
+  #endif
   // Glare: the lens spreads the fireball's light, most of all near it.
   vec3 toFire = uFireAt - uCam;
   float ang = acos(clamp(dot(rd, normalize(toFire)), -1.0, 1.0)), size = uFireR / length(toFire) + 0.004;
