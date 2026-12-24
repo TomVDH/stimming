@@ -1,12 +1,13 @@
 ---
 # stimming-3upr
 title: 'Car wash: the foam fill is steady from run to run'
-status: in-progress
+status: completed
 type: bug
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T19:30:29Z
-updated_at: 2026-12-24T19:30:29Z
+updated_at: 2026-12-24T19:33:09Z
 parent: stimming-pgku
 ---
 
@@ -18,5 +19,9 @@ Follows `stimming-urvb`. Tom, 2026-12-24: keep, fix the holes.
 
 - [x] Tom picks it
 - [x] The change, alone
-- [ ] A look in motion; Tom's verdict
+- [x] A look in motion; Tom's verdict: keep (2026-12-24)
 - [x] Toy doc: no line changes
+
+## Summary of Changes
+
+Larger smallest clump in `SIM_FS`; the fill no longer depends on the spread. Tom kept it on 2026-12-24.

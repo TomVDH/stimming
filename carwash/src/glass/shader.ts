@@ -70,7 +70,10 @@ void main() {
   // Mitter strips lie in lanes and drag up the glass as the car moves on.
   float strips = 0.0;
   if (uMit.z > 0.5 && g.y > uMit.x - 0.03 && g.y < uMit.y + 0.03) {
-    float lf = fract((g.x + uMit.w) / 0.15);
+    // Each strip sways and snakes on its own, so no lane is ruler straight.
+    float sid = floor((g.x + uMit.w) / 0.15);
+    float wob = 0.05 * (cwN(vec2(sid * 3.1, uTime * 0.8)) - 0.5) + 0.018 * sin(g.y * 11.0 + sid * 5.0 + uTime * 2.6);
+    float lf = fract((g.x + uMit.w + wob) / 0.15);
     strips = smoothstep(0.0, 0.08, lf) * smoothstep(0.78, 0.7, lf) * smoothstep(uMit.x - 0.03, uMit.x + 0.01, g.y) * smoothstep(uMit.y + 0.03, uMit.y - 0.01, g.y);
     vf += strips * 0.22;
   }
@@ -192,7 +195,7 @@ void main() {
     smear = max(smear, inBrush * (0.4 + 0.6 * streak));
   }
   // Mitter strips wipe lanes through the foam.
-  foam *= exp(-uDt * 3.0 * strips);
+  foam *= exp(-uDt * 1.6 * strips);
   sheet = max(sheet, 0.35 * strips);
   smear = max(smear, strips * 0.7);
 
