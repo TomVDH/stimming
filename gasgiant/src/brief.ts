@@ -11,7 +11,7 @@ import { bandPlace } from './bolts.js';
 
 /** What the light pass needs for one frame. */
 export interface BriefLook {
-  /** True: the camera's picture is too coarse for letters. */
+  /** True: the camera's picture is too coarse or too broken for letters. */
   over?: boolean;
   haze: number; grey: number; pool: number; rim: [number, number]; heat: number;
   // The heat picture's colour: 0 black and white, 1 red. The light of the star against its own.
@@ -32,8 +32,8 @@ export interface BriefLook {
   drag?: [number, number, number];
   // The height where the received picture stops, in half frames.
   ends?: number;
-  // The slide projector's shutter between two slides: 1 is black.
-  gate?: number;
+  // A bad link between two pictures: the share of blocks that is black, and the strength of the compression.
+  gate?: [number, number];
 }
 /** The ship: its middle in half frames, its length in half widths, its angles in radians, and its rings' clock in seconds. */
 export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number; soft: number; burn: number; day: number;
@@ -108,8 +108,8 @@ interface Cut {
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
-  // The slides stand in a projector. It goes black between two of them.
-  projector?: true;
+  // The pictures come over a bad link. Each one breaks up, goes black, and the next one builds up.
+  buffer?: true;
   // Pictures from several probes that share the shot's time.
   probes?: Probe[];
   // The storm's eye shuts between these two seconds.
@@ -278,7 +278,7 @@ export const CUTS: Cut[] = [
   // The eye in the archives.
   { id: 'symbol', years: [1934, 1952, 1953, 1961], secs: 6.8, scope: 7, pages: [14, 15, 16, 17], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The same spot over the years, in the blue telescope's filter. The great storm goes.
-  { id: 'voyage', on: 'storm', secs: 7.5, year: 2318, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, projector: true, slides: [
+  { id: 'voyage', on: 'storm', secs: 10.2, year: 2318, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, buffer: true, slides: [
       [2900, 0], [2860, 0], [2820, 0], [2780, 0.15], [2740, 0.35], [2700, 0.55], [2660, 0.75], [2620, 0.95], [2580, 1.25], [2540, 1.55], [2500, 1.8], [2460, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
   { id: 'lines', years: [2436], secs: 4.1, scope: 8, pages: [10], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -337,7 +337,7 @@ const NOW: Record<string, Partial<Cut>> = {
   survey: { secs: 5.3, photo: { kind: 0, shift: [0, -7, 0, 7], first: 1 } }, log: { how: 0 }, news: { how: 0, secs: 3.5 }, print: {}, notice: { how: 0 }, path: { how: 0 }, dome: {},
   chip: { year: 1996, scope: 5, world: undefined, probes: undefined, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 } },
-  paper: { how: 0 }, dot: {}, sent: { secs: 6, storms: 1, probes: FOUR }, heat: {}, violet: {}, azure: {}, voyage: { projector: undefined },
+  paper: { how: 0 }, dot: {}, sent: { secs: 6, storms: 1, probes: FOUR }, heat: {}, violet: {}, azure: {}, voyage: { secs: 7.5, buffer: undefined },
   near: { secs: 4.4, dim: undefined, ship: passing(11, 1400, 265), from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
   rim: { secs: 5.2 }, storm: {},
 };
@@ -464,8 +464,9 @@ function picture(c: Cut, k: number, count: number) {
   while (n < count - 1 && left >= all[n].secs!) left -= all[n++].secs!;
   return n;
 }
-// The projector's shutter, in seconds: it closes, stays black, then opens. A slide drops in `drop` half frames.
-const SHUTTER = { close: 0.05, black: 0.12, open: 0.07, drop: 0.02 };
+// The bad link between two pictures, in seconds. The old picture breaks up, the frame is black, and the next one comes in coarse blocks.
+// Each wait has its own length: `black`, and up to `more`.
+const LINK = { fail: 0.13, black: 0.12, more: 0.16, mend: 0.3 };
 
 export function makeBrief(still: () => boolean) {
   // The cuts that play now: the splash screen, the briefing, or the one after the pod is lost.
@@ -490,13 +491,11 @@ export function makeBrief(still: () => boolean) {
       eye.lit += Math.sin(n * 1.7);
     }
     let gate: BriefLook['gate'];
-    // Slides faster than three a second get no shutter.
-    if (c.projector && !hold && c.secs > count / 3) {
-      const each = c.secs / count, t = at - n * each, close = n < count - 1 ? 1 - (each - t) / SHUTTER.close : 0, open = n ? 1 - (t - SHUTTER.black) / SHUTTER.open : 0;
-      gate = Math.min(1, Math.max(0, close, open));
-      // The new slide settles as the shutter opens.
-      const seen = Math.max(0, t - SHUTTER.black);
-      if (n) eye.y += SHUTTER.drop * Math.exp(-seen / 0.05) * Math.cos(40 * seen);
+    // Pictures faster than three a second come without a break.
+    if (c.buffer && !hold && c.secs > count / 3) {
+      const each = c.secs / count, t = at - n * each, wait = n ? LINK.black + LINK.more * (0.5 + 0.5 * Math.sin(n * 2.4)) : 0;
+      const fail = n < count - 1 ? Math.max(0, 1 - (each - t) / LINK.fail) : 0, mend = n ? Math.min(1, Math.max(0, 1 - (t - wait) / LINK.mend)) : 0;
+      gate = [t < wait ? 1 : Math.max(fail, mend ** 3 * 0.7), Math.max(fail, mend)];
     }
     if (c.shake && !hold) {
       const k = c.shake * brief.shake;
@@ -512,7 +511,7 @@ export function makeBrief(still: () => boolean) {
     const pods: BriefPods | null = c.pods ? { way: c.pods, at: hold ? c.secs / 2 : at, home: view(sun, { ...c.from, ...c.to }, c.on, c.tan, asp, false),
       drift: c.ship ? [(c.ship.to[0] - c.ship.from[0]) * Math.min(1, 1.6 / asp) / c.secs, (c.ship.to[1] - c.ship.from[1]) * Math.min(asp, 1.6) / c.secs] : [0, 0] } : null;
     const words = brief.line == null ? said(c, at, hold, brief.trim) : { n: brief.line, ink: 1, typed: 9, soft: 1 }, year = YEARS.indexOf(yearOf(c, n) ?? 0);
-    const look: BriefLook = { over: !!(c.heat || probe && c.on === 'planet'), mote: c.mote, speck: c.speck && c.speck[0].map((v, n) => v + (c.speck![1][n] - v) * k), words, year, haze: c.haze, grey: c.grey, pool: c.pool, dim: slide ? 0.6 : c.dim ?? 0, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : c.speck ? [9, 9, 1] : [0, 0, 0],
+    const look: BriefLook = { over: !!(c.heat || c.buffer || probe && c.on === 'planet'), mote: c.mote, speck: c.speck && c.speck[0].map((v, n) => v + (c.speck![1][n] - v) * k), words, year, haze: c.haze, grey: c.grey, pool: c.pool, dim: slide ? 0.6 : c.dim ?? 0, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : c.speck ? [9, 9, 1] : [0, 0, 0],
       sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1], warm: c.heat && !c.white ? 1 : 0, lamp: probe?.lamp ?? 1, drag: probe?.drag, ends: probe?.ends, gate };
     const lens = view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.speck ?? c.photo ?? c.pages ?? c.film));
     return { look, sun: probe?.day ? daylight(lens, probe.day) : c.day ? daylight(view(sun, c.from, c.on, c.tan, asp, false), c.day) : sun, ship, pods, eye: probe && c.on === 'planet' && !c.storms ? { ...lens, ...frozen(lens, probe, eye.range) } : lens, spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) - (c.spin[2] ? c.secs * (c.spin[0] + c.spin[1]) / 2 : 0) : 0, gain: probe?.gain ?? c.gain, scope: probe?.scope ?? c.scope, storms: c.storms, globe: c.globe, shut: slide?.[1] ?? shut,

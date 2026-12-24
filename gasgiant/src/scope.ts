@@ -9,8 +9,8 @@ import type { FxSpec } from '../../shared/fx-spec.js';
 
 /** One telescope picture. A new object is a new exposure. */
 export interface Scope { camera: ProbeNumbers; band: BandNumbers | null;
-  // The slide projector's shutter: 1 is black.
-  gate?: number }
+  // A bad link: the share of blocks that is black, and the strength of the compression.
+  gate?: [number, number] }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
 const LOOK = probeLook('zond7')!;
@@ -73,7 +73,7 @@ const RUN: Record<string, any>[] = [
   { name: 'probe of 2288', band: 'red', ...PLATE, lines: 380, blur: 3.4, halo: 0.55, grain: 19, water: 0.35, dust: 0.4, contrast: 0.95, lift: 0.03, tintG: 0.97, tintB: 0.88 },
 ];
 const FILTERS = [...['uv', 'uvfalse', 'halpha'], ...PROBES.map(p => p.band), ...RUN.map(p => p.band as string)].map(id => probeBand(id)!);
-const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Spacecraft', 'Telescope') }));
+const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
 const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: i < 3 ? `Telescope filter ${i + 1}` : `Filter, ${[...PROBES, ...RUN][i - 3].name}` }));
 // The cameras of the three old photographs, the infrared picture and the papers. 0.4545 passes the photograph's own tone.
 const PLAIN = { fps: 60, gain: 1, colour: 0, regRx: 0, regRy: 0, regBx: 0, regBy: 0, shade: 0, warp: 0, noise: 0, gamma: 0.4545, rangeLo: 0, rangeHi: 1, contrast: 1, lift: 0, ceil: 1, sat: 0, tintR: 1, tintG: 1, tintB: 1,
@@ -128,11 +128,20 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
   const plate = new G.RenderTarget(1, 1, { type: G.HalfFloatType, depthBuffer: false });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
-  // The projector's shutter darkens the picture between two slides.
-  const gate = T.uniform(0);
-  material.fragmentNode = T.vec4(band.node(T.texture(plate.texture, T.uv()).rgb).mul(gate.oneMinus()), 1);
+  // A lost block is black. The grid is 12 blocks high, as in the coarsest picture.
+  const gate = T.uniform(0), grid = T.uniform(new G.Vector2(21, 12)), cell = T.uv().sub(0.5).mul(grid).add(32).floor();
+  const kept = T.step(gate, T.fract(T.sin(T.dot(cell, T.vec2(12.9898, 78.233))).mul(43758.5453)).mul(0.98).add(0.01));
+  material.fragmentNode = T.vec4(band.node(T.texture(plate.texture, T.uv()).rgb).mul(kept), 1);
   const quad = new G.QuadMesh(material);
-  let shot: Scope | undefined, taken = 0;
+  let shot: Scope | undefined, taken = 0, burst = 0;
+  // The shared camera's block compression, in three steps from coarse to fine.
+  const squeeze = (k: number) => {
+    const step = Math.ceil(k * 3);
+    if (step === burst || !shot) return;
+    burst = step;
+    const { camera: own } = shot;
+    camera.set(step ? { ...own, lines: [own.lines, 280, 168, 96][step], fx: { ...own.fx, blocks: [0, 22, 34, 44][step] } } : own);
+  };
   // The shared camera draws to the screen. This turns it to Film's frame.
   // The project declarations are r170. This method is from r186.
   const screen = renderer as unknown as { setOutputRenderTarget(rt: RenderTarget | null): void };
@@ -147,11 +156,13 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
     due(next: Scope, w: number, h: number) {
       if (next !== shot) {
         shot = next;
+        burst = 0;
         camera.set(next.camera);
         band.set(next.band);
       }
       if (plate.width !== w || plate.height !== h) {
         plate.setSize(w, h);
+        grid.value.set(12 * w / h, 12);
         camera.setSize(w, h);
       }
       return camera.due(performance.now() / 1000);
@@ -161,7 +172,9 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
     /** again: the last exposure once more, with the same grain. */
     shoot(still: boolean, out: RenderTarget | null, again = false) {
       if (!again) taken = performance.now() / 1000;
-      gate.value = shot?.gate ?? 0;
+      const [lost, squeezed] = shot?.gate ?? [0, 0];
+      gate.value = lost;
+      squeeze(squeezed);
       renderer.setRenderTarget(input);
       quad.render(renderer);
       onto(out, () => camera.render(taken, still));

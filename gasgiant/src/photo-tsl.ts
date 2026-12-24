@@ -52,7 +52,7 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     const base = fog.mul(0.07).add(fine.mul(0.03)).mul(U.haze).add(0.5).sub(length(q.mul(vec2(1 / 1.6, 0.8))).mul(1.5).pow(3).mul(0.13));
     // The surface's tooth takes the pen unevenly, and the red soaks out round its stroke.
     const tooth = vn(vec3(q.mul(210), U.plate.add(4))).mul(0.6).add(vn(vec3(q.mul(38), U.plate.add(8))).mul(0.6)).toVar();
-    const bled = texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).level(3).g.mul(step(abs(q.x), SPAN / 2));
+    const bled = texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).level(float(3)).g.mul(step(abs(q.x), SPAN / 2));
     const red = mark.g.mul(tooth.add(0.32)).add(bled.mul(0.22)).toVar(), pen = mark.r.mul(tooth.mul(0.45).add(0.7)).toVar();
     // Ink on a clear picture stains its light, so the stars and the fog show through.
     const clear = U.tint.mul(base.mul(0.4)).mul(exp(light.mul(-1.7))).mul(exp(U.soak.mul(pen).add(vec3(0.4, 2.5, 2.2).mul(red)).negate()));

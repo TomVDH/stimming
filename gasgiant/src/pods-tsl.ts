@@ -75,12 +75,12 @@ export function makePods(T: typeof import('three/tsl'), G: typeof import('three/
   };
   const smoke = T.Fn(() => {
     const way = attribute('way', 'vec4') as any, age = attribute('age', 'vec3') as any, spot = attribute('spot', 'vec3') as any, c = way.x;
-    const gas = vec3(puff()).toVar(), cover = gas.x;
+    const gas = (puff() as any).toVar(), cover = gas.x;
     // The far side from the sun stands in the smoke's own shade.
     const shade = gas.z.mul(way.w).oneMinus().max(0).mul(look.absorb * 1.2);
     const lit = texture(table, vec2(clamp(shade.div(DEEP), 0.004, 0.996), 0.5)).r;
     // A lump between this place and the sun takes its light.
-    const toward = fbm(spot.add(vec3(side.mul(age.z.mul(0.4).min(0.022)), 0)).mul(vec3(26, 26, 1)));
+    const toward = fbm(spot.add(vec3((side as any).mul(age.z.mul(0.4).min(0.022)), 0)).mul(vec3(26, 26, 1)));
     const relief = clamp(gas.y.sub(toward).mul(3.2).mul(age.x).add(1), 0.35, 1.5);
     const phase = mix(1, (rushPhase(T, ahead, look.g) as any).mul(4 * Math.PI).min(3.2), 0.4);
     return vec4(sun.mul(lit).mul(relief).mul(phase).mul(cover).add(BURN.mul(age.y).mul(exp(c.mul(c).mul(-6)))), cover);
@@ -104,9 +104,9 @@ export function makePods(T: typeof import('three/tsl'), G: typeof import('three/
   ];
   // The smoke's shadow on the clouds lies away from the sun.
   // High smoke throws it farther.
-  const cast = T.Fn(() => vec4(vec3(0), vec3(puff()).x.mul(0.34)));
+  const cast = T.Fn(() => vec4(vec3(0), (puff() as any).x.mul(0.34)));
   const dark = paint(cast()), here = T.positionLocal as any;
-  dark.positionNode = here.add(vec3(side.mul(here.z.add(FLOOR).max(0).mul(-0.022)), 0));
+  dark.positionNode = here.add(vec3((side as any).mul(here.z.add(FLOOR).max(0).mul(-0.022)), 0));
   const shadow = add(parts[0].mesh.geometry, dark, 0);
   return {
     group, tracks,

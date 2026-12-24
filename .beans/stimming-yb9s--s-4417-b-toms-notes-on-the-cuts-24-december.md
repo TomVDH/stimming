@@ -22,7 +22,7 @@ Tom's notes in the cut editor, 2026-12-24, in his words. Each cut is one step, a
 - [x] AH: "this one is cool but unsure how we can get this one in -- this should be a far more vague and damaged photo since this one prophesizes a ship being there"; then "too damaged -- needs to be a bit clearer"
 - [ ] Q: "one of hte OGs -- great image -- but differs from the rest -- need to debate futehre -- fave this"
 - [x] R: "fave fave fave -- main sreen image -- we should probs have the eye a bit better visible her e"
-- [x] T: "looks great -- blend the eye a bit better / can we have small dia slide flashes between"; then "i mean black slide flashes"
+- [x] T: "looks great -- blend the eye a bit better / can we have small dia slide flashes between"; then "i mean black slide flashes", then "less slied cuts nadm ore black bufersing -- we have a compression effect -- have that pulse out everytim the slide changes"
 - [ ] X: "can we compare this with the very first version we had of this cut -- this is one of the strongest if not the strongest"
 - [x] AC: "excellent -- ensure that the lightign storms render in badns as they do on the whole planet -- this one is also one of the stronger cuts -- slightly slower pan"
 - [x] Y: "strange banding here across the surface -- is that ring shadow? -- get rid of it -- unless you can better define the rings"
