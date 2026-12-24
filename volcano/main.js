@@ -87,7 +87,8 @@ const ui = initPage({ id: ID, bar: {
     ...fxRows(CLOUDDECK_FX, DECK, () => { deck?.set(); pickClouds(); }),
     ...fxRows(THREEPOST_FX, GLOW, setGlow, { only: ['strength', 'radius', 'threshold', 'dirt'] }),
     ...fxRows(SMOKE_FX, SMOKE_LOOK, setSmoke),
-    ...fxRows(EXPLOSION_FX, EXPLOSION, setSmoke),
+    // The toy drives its own flash and rings.
+    ...fxRows(EXPLOSION_FX, EXPLOSION, setSmoke, { only: Object.keys(EXPLOSION).filter(k => k !== 'flash' && k !== 'shock') }),
     ...filmRows(filmNow, ID, redraw),
   ],
   keys: [['hold', 'build pressure'], ['release', 'erupt'], ['space', 'erupt']],

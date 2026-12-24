@@ -112,6 +112,8 @@ const fromFront = (fx, lab, tips = {}) => ({
   fx, dev: fx.id, names: fx.names, knobs: [...plain(fx.rows), ...lab], lab: lab.map(r => r[0]),
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
+/** The time of day that each kind of explosion opens at: 0 day, 1 dusk, 2 night. */
+const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0 };
 /** Vehicles: the rows that only a bus or a train has, and the rows that only a car has. */
 const VEHICLE_ROOM = new Set(['inside', 'glass', 'doors']), VEHICLE_SPRINGS = new Set(['rate', 'damp', 'high']);
 // The settings each mode brings; the panel marks them as that mode's.
@@ -565,13 +567,13 @@ export const BENCH = {
     family: 'fire', scene: 'gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
     looks: [['No swirl', { turbulence: 0, vorticity: 0 }]],
     ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
-  // Volcano's billows and a nuclear blast on the same gas (stimming-fdso); each kind brings its own numbers.
+  // Volcano's column and three nuclear blasts on one gas (stimming-fdso, stimming-09mp); each kind brings its own numbers and its light.
   explosion: { name: 'Explosion', file: 'explosion.js',
     family: 'fire', scene: 'Dry plain', sheet: true, load: () => import('./explosionbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true, dragsKnobs: true,
-    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, kindValues(id)])) }],
+    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, { ...kindValues(id), light: EXPLOSION_LIGHT[id] }])) }],
     looks: [['No billows', { depth: 0, fine: 0 }]],
-    units: { life: [1, ' s', 0], lobe: [1, ' cells', 1], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], rate: [1, '×', 2] },
-    ...fromFront(EXPLOSION_FX, [['power', 'Yield', 0, 1, 0.05, 0.7], ['light', 'Time of day', 0, 2, 1, 1], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['rate', 'Time scale', 0.25, 4, 0.05, 1], ['yaw', 'Yaw', -180, 180, 1, 25], ['pitch', 'Pitch', 0, 60, 1, 3], ['zoom', 'Zoom', 0.5, 3, 0.05, 1]], {
+    units: { life: [1, ' s', 0], lobe: [1, ' units', 1], ceiling: [1, ' units', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], rate: [1, '×', 2] },
+    ...fromFront(EXPLOSION_FX, [['power', 'Yield', 0, 1, 0.05, 0.7], ['light', 'Time of day', 0, 2, 1, 1], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['rate', 'Time scale', 0.25, 4, 0.05, 1], ['yaw', 'Yaw', -180, 180, 1, 25], ['pitch', 'Pitch', 0, 60, 0.5, 1], ['zoom', 'Zoom', 0.5, 3, 0.05, 1]], {
       power: 'How big the shot is. A new value sets it off again.', light: 'The sun and the sky.', wind: 'Leans the column.', rate: 'How fast time runs. 1 is real speed.', yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
     }),
     names: { light: ['Day', 'Dusk', 'Night'] } },

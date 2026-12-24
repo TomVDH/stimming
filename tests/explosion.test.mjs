@@ -1,7 +1,7 @@
 // Explosion: the kinds' numbers and the blast's timeline (shared/explosion.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blastAt, ventJet, ventTime } from '../shared/explosion.js';
+import { blastAt, shockAt, ventJet, ventTime } from '../shared/explosion.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
 
 test('each kind sets known knobs, inside their range', () => {
@@ -16,19 +16,32 @@ test('each kind sets known knobs, inside their range', () => {
   }
 });
 
-test('a blast flashes once, cools and climbs', () => {
-  let last = blastAt(0, 0.7);
-  assert.equal(last.ball, 1);
-  for (let t = 0.1; t < 90; t += 0.1) {
-    const b = blastAt(t, 0.7);
-    assert.ok(b.flash < last.flash && b.heat < last.heat && b.rise > last.rise, `at ${t}`);
-    last = b;
+const BLASTS = Object.keys(EXPLOSION_KINDS).filter(k => k !== 'eruption');
+
+test('each blast flashes once, cools and ends', () => {
+  for (const kind of BLASTS) {
+    let last = blastAt(kind, 0, 0.7);
+    for (let t = 0.1; t < 120; t += 0.1) {
+      const b = blastAt(kind, t, 0.7);
+      assert.ok(b.flash < last.flash && b.heat < last.heat && b.rise >= last.rise, `${kind} at ${t}`);
+      last = b;
+    }
+    assert.ok(last.flash < 1e-6 && last.heat < 1e-3, kind);
+    assert.equal(last.on + last.dust + last.push + last.tube[2] + last.tube[3] + last.dome[2], 0, kind);
+    assert.equal(last.jet, null, kind);
   }
-  assert.ok(last.flash < 1e-6 && last.heat < 1e-3 && last.dust === 0 && last.push === 0 && last.ball === 0);
+});
+
+test('a shock front slows to the speed of sound and fades', () => {
+  const speed = t => (shockAt(t + 0.01, 0.7).radius - shockAt(t, 0.7).radius) / 0.01;
+  assert.ok(speed(0) > 700 && Math.abs(speed(20) - 340) < 1);
+  assert.equal(shockAt(0, 0.7).dust, 0);
+  assert.ok(shockAt(2, 0.7).dust > 0.5 && shockAt(26, 0.7).dust === 0);
+  assert.ok(shockAt(15, 0.7).shell < shockAt(2, 0.7).shell);
 });
 
 test('more yield makes a bigger blast and a longer eruption', () => {
-  assert.ok(blastAt(0, 1).radius > blastAt(0, 0.2).radius);
+  assert.ok(BLASTS.every(k => blastAt(k, 0, 1).radius > blastAt(k, 0, 0.2).radius));
   assert.ok(ventTime(1) > ventTime(0.2));
   assert.ok(ventJet(1, 1).speed > ventJet(0.2, 1).speed && ventJet(1, 1).speed > ventJet(1, 0).speed);
 });
