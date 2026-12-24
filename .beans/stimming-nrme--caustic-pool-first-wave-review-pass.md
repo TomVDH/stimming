@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:23:27Z
-updated_at: 2026-12-24T05:50:25Z
+updated_at: 2026-12-24T09:16:35Z
 parent: stimming-e74b
 ---
 
@@ -69,7 +69,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Shared water surface replaces SWELL (water.js, extended for a calm pool if needed) | M | shared (new bean) | yes
 - [ ] Full shared day cycle (daytime.js, sky): an hour control replaces Day/Night; keep the night lamp look per pool | M | toy-only, shared if daytime needs an extension | yes
 - [ ] PBR floaters: leaves and twigs with normals, roughness and wet sheen; more debris kinds | M | toy-only | yes
-- [ ] Free orbit with limits: wider tilt down to a low view, smooth damping, a pan clamp | M | toy-only | yes
+- [x] Free orbit with limits: wider tilt down to a low view, smooth damping, a pan clamp | M | toy-only | yes
 - [ ] 10 pools: villa, hotel rooftop, municipal, lido, natural rock, indoor spa, koi pond, fountain, kiddie pool, abandoned. Build in rounds of 2 or 3, each with its decor, shape, depth and night lamps | L | toy-only | yes
 - [ ] Water dirtiers: paint, ink, mud, leaves, oil as a dye field the ripples carry | L | toy-only (shared if fluid2d is used) | yes
 - [ ] More drop-in objects | M | toy-only | yes
