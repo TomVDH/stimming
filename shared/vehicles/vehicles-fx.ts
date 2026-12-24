@@ -1,0 +1,20 @@
+// The shared vehicles' front: the knobs of index.ts, and no renderer.
+import type { FxSpec } from '../fx-spec.js';
+import { SPRINGS } from './springs.js';
+
+const D = { mirror: 0.45, inside: 0.55, lamps: 2.4, glass: 0.4, ...SPRINGS };
+
+export const VEHICLES_FX = {
+  id: 'vehicles', group: 'Vehicles', defaults: D,
+  neutral: { mirror: 0, inside: 0, lamps: 0 },
+  rows: [
+    ['mirror', 'Mirror', 0, 2, 0.01, D.mirror, 'How strongly paint, glass and metal mirror the place around them.'],
+    ['inside', 'Light inside', 0, 2, 0.01, D.inside, 'How bright the seats and walls are inside a bus or a train.'],
+    ['lamps', 'Lamps', 0, 6, 0.01, D.lamps, 'How bright the head lamps, tail lamps and signs are.'],
+    ['glass', 'Glass', 0, 1, 0.01, D.glass, 'How dark the windows of a bus or a train are. 0 is clear.'],
+    ['rate', 'Bounce (a second)', 0.6, 3, 0.05, D.rate, 'How often a car body swings on its springs in one second.'],
+    ['damp', 'Damper', 0.05, 1, 0.01, D.damp, 'How fast a swing stops. 1 stops it at once.'],
+    ['high', 'Weight height (m)', 0.2, 1.2, 0.05, D.high, 'The height of a car\'s weight. A high weight leans and dives more.'],
+  ],
+  sections: [['Look', ['mirror', 'inside', 'lamps', 'glass']], ['Car springs', ['rate', 'damp', 'high']]],
+} as const satisfies FxSpec;

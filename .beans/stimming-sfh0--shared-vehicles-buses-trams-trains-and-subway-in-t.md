@@ -1,10 +1,11 @@
 ---
 # stimming-sfh0
 title: 'Shared vehicles: buses, trams, trains and subway in the module'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-24T11:08:15Z
-updated_at: 2026-12-24T11:08:15Z
+updated_at: 2026-12-24T11:27:38Z
 parent: stimming-9y5h
 ---
 

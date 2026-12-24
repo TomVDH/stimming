@@ -1,0 +1,124 @@
+// The shared vehicles: cars, vans, buses, a tram, a train and a subway train, at true size.
+// WebGL2, three.js 0.170. Units are metres. This file loads all the models.
+// A toy with cars only imports car.js by itself.
+//
+// Use:
+//   const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), values });
+//   const cabs = V.body('trainCab', 2), cars = V.cars('sedan', 8);
+//   cabs.set(matrix, { near: 1 }); cabs.done();      // each frame: set each copy, then done
+import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator } from 'three';
+import type { Color, Material, Matrix4, Mesh, Texture, WebGLRenderer } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { bendyFront, bendyRear, cityBus } from './bus.js';
+import { makeCar } from './car.js';
+import { makeKit, MIRROR } from './kit.js';
+import type { Body, Look, Place } from './kit.js';
+import type { BodyId, CarKind } from './sizes.js';
+import { SPRINGS } from './springs.js';
+import type { Sway } from './springs.js';
+import { subCab, subMid } from './subway.js';
+import { trainCab, trainMid } from './train.js';
+import { tramCab, tramFold, tramHung, tramMid } from './tram.js';
+import { VEHICLES_FX } from './vehicles-fx.js';
+
+export { VEHICLES } from './sizes.js';
+export type { Body, Dress, Part, Place } from './kit.js';
+
+// Each body's builder. wire is the height of the wire over the rails.
+const BODIES: Record<BodyId, (wire?: number) => void> = { cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, subCab, subMid };
+
+/** A plain room for metal, paint and glass to mirror. */
+export function plainRoom(renderer: WebGLRenderer): Texture {
+  const pmrem = new PMREMGenerator(renderer), room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  return room;
+}
+
+// This seed leaves the front wheels straight.
+const SEED = 58;
+// The shared car's own colour names the bright metal.
+const CHROME = 0x969a9f;
+// The tail lamps' light: on the move, then with the brakes on.
+const DIM = 0.12, FULL = 0.6;
+/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. */
+export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color }
+/** set adds one car for this frame; done draws the cars that set added. */
+export interface Cars { length: number; wb: number; track: number; set: (m: Matrix4, state: CarState) => void; done: () => void }
+
+/** Makes the materials of all the bodies at once. values holds the knobs of VEHICLES_FX. */
+export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }: Place & { values?: Record<string, number> }) {
+  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 } }, springs = { ...SPRINGS };
+  /** Takes the values again after a change. */
+  const tune = () => {
+    for (const k of ['mirror', 'inside', 'lamps', 'glass'] as const) look[k].value = values[k];
+    for (const k of ['rate', 'damp', 'high'] as const) springs[k] = values[k];
+  };
+  tune();
+  const make = makeKit(look, place);
+
+  function dressCar(m: Material) {
+    const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+    if (m instanceof MeshStandardMaterial) {
+      m.envMap = place.room;
+      m.onBeforeCompile = (s, r) => {
+        own.call(m, s, r);
+        s.uniforms.uMirror = look.mirror;
+        s.fragmentShader = 'uniform float uMirror;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', `${MIRROR}\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= uMirror;\n#endif`);
+      };
+      m.customProgramCacheKey = () => `${key}|mirror`;
+      place.dress?.(m, 'body');
+    } else place.dress?.(m, 'pad');
+  }
+
+  return {
+    values, tune,
+    /** The springs' feel, for stepSway(). */
+    springs,
+    /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. */
+    body: (id: BodyId, count: number, { wire }: { wire?: number } = {}): Body => make(count, () => BODIES[id](wire)),
+    /** Makes count cars of one kind. */
+    cars(kind: CarKind, count: number): Cars {
+      const { group, body, wb, track, length } = makeCar(place.keep, { kind, paint: 0xffffff, seed: SEED, rig: true, far: true, lamps: look.lamps });
+      const spots = new InstancedBufferAttribute(new Float32Array(16 * count), 16), tint = new InstancedBufferAttribute(new Float32Array(3 * count), 3);
+      const ride = new InstancedBufferAttribute(new Float32Array(4 * count), 4), glow = new InstancedBufferAttribute(new Float32Array(count), 1);
+      const meshes = (group.children as Mesh[]).map(o => {
+        o.updateMatrix();
+        const g = o.geometry.applyMatrix4(o.matrix), mat = o.material as Material, m = new InstancedMesh(g, mat, count);
+        g.setAttribute('ride', ride);
+        g.setAttribute('glow', glow);
+        dressCar(mat);
+        m.instanceMatrix = spots;
+        if (mat === body) m.instanceColor = tint;
+        m.renderOrder = o.renderOrder;
+        if (mat instanceof MeshStandardMaterial) {
+          m.receiveShadow = true;
+          // The small parts lie on the body or under it.
+          m.castShadow = 'hub' in g.attributes && g.attributes.position.count > 150 && mat.color.getHex() !== CHROME;
+          m.customDepthMaterial = o.customDepthMaterial;
+        }
+        // The copies spread over the whole road, so one sphere never fits them.
+        m.frustumCulled = false;
+        place.add(m);
+        return m;
+      });
+      // All parts of a car share one shadow material.
+      place.dress?.(group.children[0].customDepthMaterial!, 'shadow');
+      let n = 0;
+      return {
+        length, wb, track,
+        set(m, { way, sway, brake, paint }) {
+          m.toArray(spots.array, 16 * n);
+          ride.setXYZW(n, way, sway.y, sway.pitch, sway.roll);
+          glow.setX(n, brake ? FULL : DIM);
+          paint.toArray(tint.array, 3 * n++);
+        },
+        done() {
+          for (const m of meshes) m.count = n;
+          spots.needsUpdate = tint.needsUpdate = ride.needsUpdate = glow.needsUpdate = true;
+          n = 0;
+        },
+      };
+    },
+  };
+}
+export type Vehicles = ReturnType<typeof makeVehicles>;

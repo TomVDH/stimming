@@ -8,6 +8,7 @@ import {
 } from 'three';
 import type { BufferGeometry, Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CAR } from './sizes.js';
 
 /** Marks a geometry, material or texture for disposal, and gives it back. */
 export type Keep = <T extends BufferGeometry | Material | Texture>(o: T) => T;
@@ -45,7 +46,7 @@ interface Kind {
 
 const KINDS: Record<string, Kind> = {
   sedan: {
-    label: 'Sedan', L: 4.7, W: 1.82, H: 1.45, wb: 2.8, r: 0.33,
+    label: 'Sedan', ...CAR.sedan,
     nose: [[2.26, 0.23], [2.35, 0.36], [2.36, 0.58], [2.3, 0.72]],
     top: [[1.85, 0.8], [1.05, 0.9], [0.95, 0.93], [-1.1, 0.98], [-1.3, 1.0], [-2.05, 1.02], [-2.3, 0.98], [-2.37, 0.82], [-2.37, 0.5], [-2.3, 0.24]],
     glass: [[1.02, 0.9], [0.05, 1.38], [-0.85, 1.41], [-1.45, 1.0], [-1.4, 0.92], [1.0, 0.86]],
@@ -61,7 +62,7 @@ const KINDS: Record<string, Kind> = {
     },
   },
   hatch: {
-    label: 'Hatchback', L: 4.1, W: 1.76, H: 1.48, wb: 2.55, r: 0.31,
+    label: 'Hatchback', ...CAR.hatch,
     nose: [[1.97, 0.22], [2.05, 0.36], [2.06, 0.58], [2.0, 0.72]],
     top: [[1.55, 0.8], [0.85, 0.9], [0.75, 0.93], [-1.75, 0.99], [-2.02, 1.0], [-2.07, 0.8], [-2.07, 0.48], [-2.0, 0.23]],
     glass: [[0.82, 0.9], [-0.1, 1.4], [-1.45, 1.43], [-1.98, 1.02], [-1.95, 0.95], [0.8, 0.86]],
@@ -77,7 +78,7 @@ const KINDS: Record<string, Kind> = {
     },
   },
   van: {
-    label: 'Small van', L: 4.9, W: 1.95, H: 1.96, wb: 3.0, r: 0.34,
+    label: 'Small van', ...CAR.van,
     nose: [[2.36, 0.24], [2.45, 0.38], [2.47, 0.66], [2.42, 0.86]],
     top: [[2.05, 0.98], [1.7, 1.05], [1.62, 1.08], [0.62, 1.12], [0.52, 1.12], [0.52, 1.955], [-2.38, 1.955], [-2.46, 1.9], [-2.47, 0.45], [-2.4, 0.25]],
     glass: [[1.66, 1.06], [0.98, 1.86], [0.5, 1.9], [0.5, 1.05], [1.6, 1.02]],

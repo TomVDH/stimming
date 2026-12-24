@@ -30,6 +30,7 @@ import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
+import { VEHICLES_FX } from './vehicles/vehicles-fx.js';
 import { CLOUDLIGHT_FX } from './clouds-fx.js';
 import { SEA_FX, WATER_FX } from './water-fx.js';
 import { GLASS_FX, WETGLASS_FX } from './glass-fx.js';
@@ -99,6 +100,8 @@ export const DEV_ROWS = {
   // createFluid3D(THREE, renderer, o): set(values) takes the knobs.
   fluid3d: /** @type {DevGroup} */ (/** @type {unknown} */ (FLUID3D_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),
+  // makeVehicles() in vehicles/index.ts: values, then tune().
+  vehicles: /** @type {DevGroup} */ (/** @type {unknown} */ (VEHICLES_FX)),
   precip: /** @type {DevGroup} */ (/** @type {unknown} */ (PRECIP_FX)),
   // skyAt(skHour), skClouds(cover), skHaze(hazeD, hazeH), skSky(stars).
   sky: { group: 'Sky', rows: [

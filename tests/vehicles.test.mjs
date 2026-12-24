@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// The contact patch paints a canvas; here it paints nothing.
+globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
+const { Box3, Color, Matrix4 } = await import('three');
+const { makeVehicles, VEHICLES } = await import('../shared/vehicles/index.ts');
+const { BUS, CAR, LONG, TRAINS } = await import('../shared/vehicles/sizes.ts');
+const { VEHICLES_FX } = await import('../shared/vehicles/vehicles-fx.ts');
+
+const world = (extra = {}) => {
+  const meshes = [], dressed = [];
+  return { meshes, dressed, V: makeVehicles({ keep: o => o, add: o => meshes.push(o), room: null, dress: (_m, part) => dressed.push(part), ...extra }) };
+};
+const box = meshes => meshes.reduce((b, m) => b.union(new Box3().setFromBufferAttribute(m.geometry.attributes.position)), new Box3());
+const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not ${b}`);
+
+test('each vehicle is as long as its size says, from bumper to bumper', () => {
+  for (const [id, { family, long, bodies }] of Object.entries(VEHICLES)) {
+    const { V, meshes } = world();
+    if (family === 'car') { assert.equal(V.cars(id, 1).length, long); continue; }
+    let front = -Infinity, rear = Infinity;
+    for (const { body, at, back } of bodies) {
+      const first = meshes.length;
+      V.body(body, 1);
+      const { min, max } = box(meshes.slice(first));
+      front = Math.max(front, (back ? -min.x : max.x) - at);
+      rear = Math.min(rear, (back ? -max.x : min.x) - at);
+    }
+    // A coupler or a mirror stands out past the bumper.
+    near(front, 0, 0.3, `${id} front`);
+    near(rear, -long, 0.3, `${id} rear`);
+  }
+});
+
+test('the bodies of a train meet: each joint is as wide as its gap', () => {
+  for (const [id, { cars, gap }] of Object.entries(TRAINS)) {
+    const { bodies } = VEHICLES[id];
+    for (let i = 1; i < cars.length; i++) near(bodies[i].at - bodies[i - 1].at, (cars[i].long + cars[i - 1].long) / 2 + gap, 1e-9, `${id} ${i}`);
+    assert.equal(cars.at(-1).back, true, `${id}: the last car faces the rear`);
+  }
+});
+
+test('the door leaves stand where the sizes put the doors', () => {
+  const at = body => {
+    const { V, meshes } = world();
+    V.body(body, 1);
+    const { position, aLeaf } = meshes[0].geometry.attributes, xs = [];
+    for (let i = 0; i < position.count; i++) if (aLeaf.getX(i)) xs.push(position.getX(i));
+    return xs;
+  };
+  for (const { cars } of Object.values(TRAINS)) for (const { body, doors, back } of cars) {
+    if (back) continue;
+    const xs = at(body);
+    for (const x of xs) assert.ok(doors.some(d => Math.abs(d - x) < 0.7), `${body}: a leaf at ${x}`);
+    for (const d of doors) assert.ok(xs.some(x => Math.abs(d - x) < 0.1), `${body}: no leaf at ${d}`);
+  }
+  const bus = at('cityBus');
+  for (const d of BUS.doors.bus) assert.ok(bus.some(x => Math.abs(BUS.front - d - x) < 0.1), `bus: no leaf at ${d}`);
+});
+
+test('a pantograph touches its wire, and a toy can pass its own height', () => {
+  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire]]) {
+    for (const own of [undefined, wire + 0.3]) {
+      const { V, meshes } = world();
+      V.body(body, 1, { wire: own });
+      near(box(meshes).max.y, own ?? wire, 0.011, body);
+    }
+  }
+});
+
+test('a body draws two meshes at most, and only the copies that set added', () => {
+  for (const { bodies } of Object.values(VEHICLES)) for (const { body } of bodies) {
+    const { V, meshes } = world(), b = V.body(body, 3);
+    assert.ok(meshes.length <= 2, body);
+    b.set(new Matrix4(), { near: 1, leads: false });
+    b.set(new Matrix4());
+    b.done();
+    for (const m of meshes) assert.equal(m.count, 2, body);
+    assert.deepEqual([...meshes[0].geometry.attributes.aState.array.slice(0, 6)], [1, 0, 0, 0, 0, 1], body);
+    b.done();
+    assert.equal(meshes[0].count, 0, body);
+  }
+});
+
+test('all bodies share three materials, and a toy dresses each one', () => {
+  const { V, meshes, dressed } = world();
+  assert.deepEqual(dressed, ['body', 'glass', 'shadow']);
+  V.body('cityBus', 1);
+  V.body('trainCab', 1);
+  assert.equal(new Set(meshes.map(m => m.material)).size, 2);
+  dressed.length = 0;
+  V.cars('sedan', 1);
+  assert.equal(dressed.filter(p => p === 'shadow').length, 1);
+  assert.equal(dressed.filter(p => p === 'pad').length, 1);
+});
+
+test('cars take their paint, and the lamps and springs follow the knobs', () => {
+  const values = { ...VEHICLES_FX.defaults, rate: 2 }, { V, meshes } = world({ values }), cars = V.cars('van', 2);
+  assert.equal(V.springs.rate, 2);
+  values.damp = 0.9;
+  V.tune();
+  assert.equal(V.springs.damp, 0.9);
+  cars.set(new Matrix4(), { way: 3, sway: { y: 0, pitch: 0.1, roll: 0 }, brake: true, paint: new Color(1, 0, 0) });
+  cars.done();
+  assert.ok(meshes.every(m => m.count === 1));
+  assert.deepEqual([...meshes.find(m => m.instanceColor).instanceColor.array.slice(0, 3)], [1, 0, 0]);
+  assert.equal(cars.wb, CAR.van.wb);
+  assert.equal(LONG.van, CAR.van.L);
+});

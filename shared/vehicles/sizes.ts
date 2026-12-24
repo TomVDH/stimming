@@ -1,0 +1,88 @@
+// The sizes of the shared vehicles, in metres. No three.js here, so a traffic sim can read them.
+// x runs along a vehicle, y is height over the road or the rails, z is across it.
+
+/** The three.js models, by name. index.ts builds them. */
+export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'subCab' | 'subMid';
+export type CarKind = 'sedan' | 'hatch' | 'van';
+export type BusKind = 'bus' | 'bendy';
+export type TrainKind = 'tram' | 'train' | 'subway';
+
+/** Each car: length, width, height, wheelbase and wheel radius. */
+export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number; r: number }> = {
+  sedan: { L: 4.7, W: 1.82, H: 1.45, wb: 2.8, r: 0.33 },
+  hatch: { L: 4.1, W: 1.76, H: 1.48, wb: 2.55, r: 0.31 },
+  van: { L: 4.9, W: 1.95, H: 1.96, wb: 3, r: 0.34 },
+};
+
+/** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
+ * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
+ * fold is half the length of the bellows. floor is the floor's height. */
+export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
+
+/** The length of each road vehicle. */
+export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, ...BUS.long };
+
+/** The rails' gauge. */
+export const GAUGE = 1.435;
+/** One body of a train: its model, its length, and its doors from its middle. back: it faces the rear. */
+export interface Unit { body: BodyId; long: number; doors: number[]; back?: boolean }
+/** A kind of train. A new kind is one more list of bodies.
+ * The list is the usual make-up. The toy places each body, so a coach can leave one train and join the next. */
+export interface TrainSize {
+  label: string;
+  /** The bodies from front to rear. */
+  cars: Unit[];
+  /** The space between two bodies. */
+  gap: number;
+  /** The floor by the doors, over the rails. */
+  floor: number;
+  /** The overhead wire that the model is made for, over the rails. 0: no wire. */
+  wire: number;
+  /** The driver's place in the first body: along it, then the height of the feet over the rails. */
+  driver?: readonly [x: number, y: number];
+  /** The first body's bogie, along it from its middle, when the bodies hang between bogies. */
+  bogie?: number;
+}
+const SUB_DOORS = [-6.45, -2.15, 2.15, 6.45];
+export const TRAINS: Record<TrainKind, TrainSize> = {
+  // The tram's second and fourth parts hang between the others.
+  tram: {
+    label: 'Tram', gap: 0.5, floor: 0.35, wire: 5.5, driver: [2.42, 0.2], bogie: -1.72,
+    cars: [{ body: 'tramCab', long: 6.7, doors: [0.72] }, { body: 'tramHung', long: 6.5, doors: [-1.6, 1.6] }, { body: 'tramMid', long: 3.6, doors: [] }, { body: 'tramHung', long: 6.5, doors: [-1.6, 1.6] }, { body: 'tramCab', long: 6.7, doors: [-0.72], back: true }],
+  },
+  train: {
+    label: 'Train', gap: 0.5, floor: 0.78, wire: 5.31, driver: [10.35, 0.86],
+    cars: [{ body: 'trainCab', long: 25, doors: [-7, 7] }, { body: 'trainMid', long: 25, doors: [-7, 7] }, { body: 'trainCab', long: 25, doors: [-7, 7], back: true }],
+  },
+  subway: {
+    label: 'Subway train', gap: 0.5, floor: 1.05, wire: 0,
+    cars: [{ body: 'subCab', long: 17.2, doors: SUB_DOORS }, { body: 'subMid', long: 17.2, doors: SUB_DOORS }, { body: 'subCab', long: 17.2, doors: SUB_DOORS, back: true }],
+  },
+};
+/** The length of a train, from bumper to bumper. */
+const trainLong = ({ cars, gap }: TrainSize) => cars.reduce((sum, c) => sum + c.long + gap, -gap);
+
+/** One vehicle: its name, its family, its length, and its bodies from front to rear.
+ * at is a body's x 0, behind the front bumper. A car has no list: makeCar() makes it whole. */
+export interface VehicleInfo { label: string; family: 'car' | 'bus' | 'train'; long: number; bodies: { body: BodyId; at: number; back?: boolean }[] }
+export type VehicleId = CarKind | BusKind | TrainKind;
+const car = (label: string, k: CarKind): VehicleInfo => ({ label, family: 'car', long: LONG[k], bodies: [] });
+function train(k: TrainKind): VehicleInfo {
+  const size = TRAINS[k];
+  let x = 0;
+  const bodies: VehicleInfo['bodies'] = size.cars.map(({ body, long, back }) => {
+    const at = x + long / 2;
+    x += long + size.gap;
+    return { body, at, back };
+  });
+  // A ring stands in the middle of each of the tram's joints.
+  if (k === 'tram') size.cars.slice(0, -1).reduce((end, c) => { bodies.push({ body: 'tramFold', at: end + c.long + size.gap / 2 }); return end + c.long + size.gap; }, 0);
+  return { label: size.label, family: 'train', long: trainLong(size), bodies };
+}
+/** All the vehicles. */
+export const VEHICLES: Record<VehicleId, VehicleInfo> = {
+  sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'),
+  bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
+  bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
+  tram: train('tram'), train: train('train'), subway: train('subway'),
+};
