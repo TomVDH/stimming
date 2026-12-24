@@ -57,9 +57,10 @@ if (q.has('qa')) globalThis.__hurricane = {
   fly, get shape() { return shape; }, punch: () => punch(), get loop() { return { raf, timer, pace }; }, get linkMs() { return scene?.linkMs; },
   get rung() { return D.rung; },
   // Milliseconds per frame over n frames; one pixel read at the end waits for the GPU.
-  bench(n = 30) {
+  // steps: a march step count for this run only.
+  bench(n = 30, steps = 0) {
     const t0 = performance.now();
-    for (let i = 0; i < n; i++) draw();
+    for (let i = 0; i < n; i++) draw(steps);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     return (performance.now() - t0) / n;
   },
@@ -192,9 +193,9 @@ function flashAt(tau) {
   return { k: 0, at: null };
 }
 
-function draw() {
+function draw(steps = 0) {
   if (!scene) return;
-  scene.frame(view(), { frameNo: calm ? 0 : frameNo, steps: [70, 96, 120][D.rung >= 2 ? 0 : D.rung >= 1 ? 1 : 2] ?? 96, bloomLevels: D.rung >= 2 ? 3 : 5 });
+  scene.frame(view(), { frameNo: calm ? 0 : frameNo, steps: steps || ([70, 96, 120][D.rung >= 2 ? 0 : D.rung >= 1 ? 1 : 2] ?? 96), bloomLevels: D.rung >= 2 ? 3 : 5 });
 }
 
 /* ---------- step ---------- */

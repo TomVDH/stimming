@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T09:08:36Z
-updated_at: 2026-12-24T09:31:38Z
+updated_at: 2026-12-24T09:41:16Z
 ---
 
 Tom, 2026-12-24: "First a serious overhaul of the clouds and the eye and the march -- then the cockpit". One visual change per commit; Tom judges each live. Files: hurricane/scene.js, hurricane/track.js, docs/toys/hurricane.md.
@@ -14,7 +14,8 @@ Tom, 2026-12-24: "First a serious overhaul of the clouds and the eye and the mar
 - [x] Wall form: uneven terraces and towers in place of even tiers
 - [x] March: finer steps at the wall, far out (frame time not measured: the pane was hidden)
 - [x] March: the mesh of fine lines on the far wall (the ray finds the surface before it lights it)
-- [ ] March: frame cost. bench(30) at 2016 x 1504 on the Mac, shared GPU, rough: 5.6 ms before the overhaul, 7.7 ms with shade, 9 to 11 ms with the surface search
+- [x] March: frame cost cut. bench at 1982 x 1820, before and after: wall run 9.1 to 3.7 ms, eye 10.9 to 8.2, side window 11.9 to 8.7. Tom judges it in motion.
+- [ ] March: frame cost, the first reading. bench(30) at 2016 x 1504 on the Mac, shared GPU, rough: 5.6 ms before the overhaul, 7.7 ms with shade, 9 to 11 ms with the surface search
 - [ ] March: the flat finish when steps run out; the blur
 - [x] Relief: shade in the creases, long shadows of the towers
 - [ ] The eye: cloud floor and wall rim
