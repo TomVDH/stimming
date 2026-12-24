@@ -16,7 +16,7 @@ One toy at a time (AGENTS.md rule 5). Confirm each toy in the browser pane befor
 ## Main shelf
 
 - [x] leafshadows (first; Tom looks before the rest)
-- [ ] opal
+- [x] opal
 - [ ] stirbar
 
 ## Not on the main shelf
@@ -53,4 +53,16 @@ Checked in the in-app pane on a 60 Hz timer clock, because a hidden pane stops t
 Draw time with a forced read: 4.8 ms at rung 0, 4.0 ms at rung 3 (rough, shared GPU).
 A slow machine keeps full detail while the toy is calm. The watch counts lively frames only.
 
-NEXT: Tom's yes on Leaf shadows, then Opal turn, then Stir vortex.
+## Opal turn, 2026-12-24
+
+Tom said yes to Opal turn after Leaf shadows. Same 60 Hz timer clock.
+
+| Case | Before | After |
+|---|---|---|
+| Calm at 60 Hz | rung 1, 2016x1504 to 1867x1393 (14 s) | rung 0, 2016x1504 (18 s) |
+| Turns at 60 Hz, then calm | not run | rung 0 |
+| Turns, 45 ms frames | not run | rung 1, 2 |
+
+Draw time with a forced read: 3.6 ms at rung 0, 4.9 ms at rung 2 (rough, shared GPU; no clear difference).
+
+NEXT: Tom's yes on Opal turn, then Stir vortex.
