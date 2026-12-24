@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T03:37:44Z
-updated_at: 2026-12-24T04:44:52Z
+updated_at: 2026-12-24T05:10:47Z
 parent: stimming-gkdu
 ---
 
@@ -33,7 +33,7 @@ Tom asked on 2026-12-13 for "more temples and architectural contexts incl. sci-f
 
 - [x] Tom picks the themes: "Start the café" (2026-12-23)
 - [x] Split the cathedral out of the light code, with no change to its look
-- [ ] The café, one visual step at a time, each with Tom's look. Until it is done, only `?theme=cafe` opens it
+- [ ] The café, one visual step at a time, each with Tom's look
   - [x] The room and the window
   - [x] Tom's look at the room and the window: "Looks right" (2026-12-23)
   - [x] Furniture: marble tables, bentwood chairs, the zinc bar
@@ -43,6 +43,7 @@ Tom asked on 2026-12-13 for "more temples and architectural contexts incl. sci-f
   - [x] Three views: Room, Behind the bar, At a table
   - [x] Tom's look at the views: "Looks right" (2026-12-23)
   - [x] Its own room sound: a short echo and no bell; the echo and the bell belong to the cathedral
-  - [ ] Tom listens to the room sound
-  - [ ] The help card's first line says "nave" in the café: it is the toy's line in `toys.json`
-  - [ ] The Theme row in Settings
+  - [x] Tom listens to the room sound: "Sounds right" (2026-12-23)
+  - [x] The help card's first line says "room" in both themes: it is the toy's line in `toys.json`
+  - [x] The Theme row in Settings
+  - [ ] Tom's look at the Theme row

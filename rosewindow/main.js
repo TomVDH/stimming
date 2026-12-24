@@ -19,8 +19,16 @@ const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const QUERY = new URLSearchParams(location.search), QA = QUERY.has('qa');
-// ?theme=cafe opens the café while it is in work.
-const ROOM = QUERY.get('theme') === 'cafe' ? (await import('./rooms/cafe.js')).default : cathedral;
+// Each theme is one room; only the open room's file loads.
+const THEMES = [{ value: 'cathedral', label: 'Cathedral' }, { value: 'cafe', label: 'Parisian café' }];
+const THEME_KEY = `stimming.${ID}.theme`;
+// ?theme= wins over the stored pick and never changes it.
+function themeNow() {
+  let stored = null;
+  try { stored = localStorage.getItem(THEME_KEY); } catch { /* storage is optional */ }
+  return [QUERY.get('theme'), stored].find(id => THEMES.some(t => t.value === id)) || 'cathedral';
+}
+const ROOM = themeNow() === 'cafe' ? (await import('./rooms/cafe.js')).default : cathedral;
 const VIEWS = ROOM.views, LAMPS = ROOM.lamps.length;
 if (ROOM.about) stage.setAttribute('aria-label', ROOM.about);
 const viewOf = id => VIEWS.find(v => v.id === id) || VIEWS[0];
@@ -146,10 +154,13 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'candles', label: WORDS.label, icon: LAMP, key: WORDS.key, onPress: () => allCandles() },
   ],
   slider: { label: 'Sun', min: H_MIN, max: H_MAX, step: 0.01, value: sim.hour, onInput: v => aim(v, 'slider') },
-  settings: VIEWS.length < 2 ? [] : [{
-    type: 'choice', id: VIEW_ROW, label: 'View', value: VIEWS[0].id, persist: true,
-    options: VIEWS.map(v => ({ value: v.id, label: v.label })), onPick: id => showView(id),
-  }],
+  settings: [
+    { type: 'choice', id: 'theme', label: 'Theme', value: ROOM.id, options: THEMES, onPick: id => openTheme(id) },
+    ...(VIEWS.length < 2 ? [] : [{
+      type: 'choice', id: VIEW_ROW, label: 'View', value: VIEWS[0].id, persist: true,
+      options: VIEWS.map(v => ({ value: v.id, label: v.label })), onPick: id => showView(id),
+    }]),
+  ],
   dev: [
     camRow('x', 'Side (m)', -6, 6, 0.05), camRow('y', 'Height (m)', -8, 8, 0.05), camRow('z', 'Depth (m)', -20, 7, 0.1),
     camRow('pitch', 'Pitch', -30, 30, 0.5), camRow('yaw', 'Yaw', -60, 60, 0.5), camRow('width', 'Width', 0.5, 1.8, 0.01),
@@ -200,6 +211,18 @@ function showView(id) {
   canvas.classList.add('cut');
   cutT = setTimeout(cut, 260);
   poke();
+}
+// A new theme needs its own shaders, words and keys, so the page loads again.
+function openTheme(id) {
+  if (id === ROOM.id) return;
+  const to = new URL(location.href);
+  to.searchParams.delete('theme');
+  to.hash = '';
+  // Without storage, the address carries the pick.
+  try { localStorage.setItem(THEME_KEY, id); } catch { to.searchParams.set('theme', id); }
+  snd.quiet();
+  canvas.classList.add('cut');
+  setTimeout(() => location.replace(to), calm ? 0 : 260);
 }
 const nextView = () => {
   const row = ui.setting(VIEW_ROW), at = VIEWS.indexOf(viewOf(row.value));

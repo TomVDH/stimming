@@ -10,7 +10,7 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 | Input | Does |
 |---|---|
-| Drag across the nave | Moves the sun: the full width is ten hours; right is later |
+| Drag across the room | Moves the sun: the full width is ten hours; right is later |
 | Tap a sconce | Lights its three candles; a second tap puts them out |
 | Tap elsewhere | Stirs the dust round the tap: a puff in the shafts, motes swirl and settle |
 | Wheel, arrow keys | A fifth of an hour a notch; arrows a quarter hour |
@@ -28,9 +28,12 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 ## Themes
 
-Tom's ask, bean `stimming-77su`. The cathedral is the first theme, and the only one that a visitor sees now.
+Tom's ask, bean `stimming-77su`. The Theme row in Settings has two: Cathedral (the first) and Parisian café.
 
-- The Parisian café is in work: `?theme=cafe` opens it. It joins Settings next.
+- A new theme dips to dark and loads the page again, so the intro plays. The pick stays for the next visit (`stimming.rosewindow.theme`).
+- `?theme=cafe` or `?theme=cathedral` opens a theme without changing the stored pick.
+- Only the open theme's room file loads and only its shaders compile.
+- The Parisian café:
   - The street front is five bays of mahogany: clear panes below, poppies and irises in coloured glass above.
   - The street shows through the clear panes: shops, plane trees, a lamp post. Its lights come on at dusk.
   - Mirrors hang on both side walls. They show the room, its light and each other.
