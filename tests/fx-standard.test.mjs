@@ -24,7 +24,7 @@ const OWED = {
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
   sheet: [],
   // No toy loads the module yet.
-  toys: ['operator', 'bokeh', 'caustics'],
+  toys: ['operator', 'bokeh'],
 };
 /** Fails on a card that breaks a rule, and on an exception that is no longer one. */
 function holds(rule, broken) {

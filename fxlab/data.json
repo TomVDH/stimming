@@ -6982,7 +6982,13 @@
    "hand": []
   },
   "caustics.js": {
-   "users": [],
+   "users": [
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    }
+   ],
    "sites": [],
    "hand": []
   }

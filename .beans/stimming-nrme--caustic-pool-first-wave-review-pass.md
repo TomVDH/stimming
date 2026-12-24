@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:23:27Z
-updated_at: 2026-12-24T05:19:54Z
+updated_at: 2026-12-24T05:50:25Z
 parent: stimming-e74b
 ---
 
@@ -64,8 +64,8 @@ parent: stimming-e74b
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [x] GPU safety: start at 0.45 MP, grow after clean frames, no rebuild after a lost context; drop the Intel-is-weak guess | S | toy-only | no
 - [ ] Dev sheet: show the Output group via moduleRows; add each module group as it comes in | S | toy-only, on the Film API (stimming-dagk) | no
-- [ ] Shared caustics module and FX lab card, lifted from Pool's mesh-warp caustics, with a Dev rows group | L | shared (new bean) | yes
-- [ ] Pool calls the shared caustics; remove CAUS_VS/FS | M | toy-only | yes
+- [x] Shared caustics module and FX lab card, lifted from Pool's mesh-warp caustics, with a Dev rows group | L | shared (new bean) | yes
+- [x] Pool calls the shared caustics; remove CAUS_VS/FS | M | toy-only | yes
 - [ ] Shared water surface replaces SWELL (water.js, extended for a calm pool if needed) | M | shared (new bean) | yes
 - [ ] Full shared day cycle (daytime.js, sky): an hour control replaces Day/Night; keep the night lamp look per pool | M | toy-only, shared if daytime needs an extension | yes
 - [ ] PBR floaters: leaves and twigs with normals, roughness and wet sheen; more debris kinds | M | toy-only | yes

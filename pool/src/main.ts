@@ -1,6 +1,11 @@
 import { initPage, sound, audioKit, linFit, onQuality, pixelRatio, stage, idle } from '../../shared/stim.js';
 import type * as ToneNS from 'tone';
 import { OUTPUT } from '../../shared/output.js';
+import { fxValues, fxRows } from '../../shared/fxrows.js';
+import { CAUSTICS_FX } from '../../shared/caustics-fx.js';
+import { makeCaustics } from '../../shared/caustics.js';
+import type { Caustics } from '../../shared/caustics.js';
+import type { Prog as ProgramInfo } from '../../shared/gl.js';
 stage('libs');
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -31,6 +36,9 @@ const savedTool: ToolId = store.get(MODE_KEY) === 'cut' ? 'cut' : savedThing;
 const act: { tool(v: string): void; clear(): void; rain(): void; pool(v: string): void; time(v: string): void } = { tool() {}, clear() {}, rain() {}, pool() {}, time() {} };
 // A second finger zooms, so touch gets no right-drag row.
 const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ? [] : [['right-drag', 'Look around']];
+// The Dev rows write here; the light map copies it.
+const csValues = fxValues(CAUSTICS_FX, 'pool');
+let cs = null as unknown as Caustics;
 const ui = initPage({ id: 'pool', bar: {
   choice: { label: 'Tool', value: savedTool, options: TOOLS, onPick: v => act.tool(v) },
   actions: [
@@ -41,6 +49,7 @@ const ui = initPage({ id: 'pool', bar: {
     { type: 'choice', id: 'pool', label: 'Pool', value: 'lane', options: POOL_OPTS, persist: true, onPick: v => act.pool(v) },
     { type: 'choice', id: 'time', label: 'Time', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
   ],
+  dev: fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
   quality: true,
   keys: [['click', 'add an object'], ['drag', 'throw an object'], ['drag the deck', 'look around'], ['space', 'add an object at a random place']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -124,7 +133,7 @@ const C2 = 1.5, NU = 0.16, DAMP_RATE = 1.1, CELL_SPEED = Math.sqrt(C2 / 4);
 let PZ = 0.62, NX = 256, NZ = 144, CELL = 2 / 256, SIMN = 256, aspect = 0, TILE = 2 / 28, SIM_HZ = 105, damp = 0.99;
 // The sun stands high over the far left corner.
 // At night the moon takes its place.
-const SUN_DIR = norm3([-0.42, 1, -0.55]);
+const SUN_DIR = norm3([-0.42, 1, -0.55]) as Vec3;
 // Still water keeps a faint frozen relief.
 // The relief keeps caustics on the floor.
 const AMP0 = 0.6, SWELL_T = 2.7;
@@ -132,8 +141,6 @@ const AMP0 = 0.6, SWELL_T = 2.7;
 // Reduced motion freezes it.
 const DRIFT = 1.5;
 let swellT = SWELL_T;
-// Dispersion is several times real water's, so the fringes show.
-const DISP = 0.025;
 /* ---------- pools: a shape, a depth and a palette each ---------- */
 // Colours are OKLCH: two tiles, grout, ground, coping and coping joints.
 // The ground is concrete, sandstone or lawn.
@@ -181,12 +188,6 @@ function edgeAlong(dx: number, dz: number, v: number) {
   for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (poolSd(dx * m, dz * m) < v) a = m; else b = m; }
   return a;
 }
-function refract(I: number[], N: Vec3, eta: number) {
-  const d = N[0] * I[0] + N[1] * I[1] + N[2] * I[2], k = 1 - eta * eta * (1 - d * d);
-  return I.map((v, i) => v * eta - N[i] * (eta * d + Math.sqrt(k)));
-}
-// Sunlight bends at a calm surface and runs down into the water.
-const RL = refract(mul(SUN_DIR, -1), [0, 1, 0], 0.75);
 // The camera orbits the pool: yaw turns it, tilt leans it from straight down.
 const TILT_MIN = 6 * D2R, TILT_MAX = 50 * D2R;
 const cam: { p: Vec3; f: Vec3; r: Vec3; u: Vec3; tx: number; ty: number; yaw: number; tilt: number; dist: number; tz: number; zoom: number } = { p: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 0], tx: 1, ty: 1, yaw: 0, tilt: TILT, dist: 5, tz: 0, zoom: 1 };
@@ -830,60 +831,40 @@ void main() {
   f = (f + src * uDt) * exp(-uDt / 2.5);
   o = vec4(min(f, 1.5), 0.0, 0.0, 1.0);
 }`;
-// Caustics: each surface vertex follows its refracted sun ray down.
-// The floor gathers light where the ray grid bunches up.
-// Each colour bends by its own index, so bright lines fringe.
-const CAUS_VS = `${HEAD}
+// What the shared caustics needs: the water's height and slope, then the light it lets through.
+const CAUS_SURFACE = `
 uniform sampler2D uSim, uFoam;
 uniform ivec2 uN;
 uniform vec4 uPool;
-uniform vec3 uSun, uRl;
-uniform float uT, uAmp, uEta;
+uniform float uT, uAmp;
 ${PETAL_U}
-out vec2 vOld, vNew;
-out vec3 vTint;
 ${CONSTS}
 ${SHAPE}
 ${SWELL}
 ${PETAL_FN}
-void main() {
-  ivec2 c = ivec2(gl_VertexID % uN.x, gl_VertexID / uN.x);
-  vec2 uv = (vec2(c) + 0.5) / vec2(uN);
-  vec2 p = (vec2(c) / vec2(uN - 1) * 2.0 - 1.0) * uPool.xy;
+// The floater at this point, for csTint().
+int gK;
+float gPs;
+vec3 csSurface(vec2 p, vec2 uv) {
   vec4 s = textureLod(uSim, uv, 0.0);
   vec3 sw = swell(p);
-  int k;
   vec2 q;
-  float ps = petals(p, k, q);
+  gPs = petals(p, gK, q);
   // Live ripples bend the light harder than the still relief does.
-  vec2 g = clamp(s.zw * CAUS_K + sw.yz + meniscus(p, k, ps), -2.0, 2.0);
-  vec3 r = refract(-uSun, normalize(vec3(-g.x, 1.0, -g.y)), uEta);
-  float h = s.x + sw.x;
-  vec3 f = vec3(p.x, h, p.y) + r * ((-uPool.z - h) / r.y);
-  // A floor point maps back along calm-water light to the surface.
-  vNew = f.xz - f.y * uRl.xz / uRl.y;
-  vOld = p;
-  float cov = smoothstep(0.016, -0.012, ps);
-  // Light fades over the last cells to soften wall shadows.
-  float ty = uPB[max(k, 0)].z;
-  vTint = mix(vec3(1.0), ty < 0.5 ? PETAL_T : ty < 1.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
-  // Foam scatters the light, so the floor under it goes dim.
-  vTint *= 1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0);
-  gl_Position = vec4(vNew / uPool.xy, 0.0, 1.0);
+  return vec3(s.x + sw.x, s.zw * CAUS_K + sw.yz + meniscus(p, gK, gPs));
 }`;
-const CAUS_FS = `${HEAD}
-in vec2 vOld, vNew;
-in vec3 vTint;
-out vec4 o;
-void main() {
-  vec2 ax = dFdx(vOld), ay = dFdy(vOld), bx = dFdx(vNew), by = dFdy(vNew);
-  float a0 = abs(ax.x * ay.y - ax.y * ay.x), a1 = abs(bx.x * by.y - bx.y * by.x);
-  o = vec4(vTint * min(a0 / max(a1, 1e-14), 18.0), 1.0);
+const CAUS_TINT = `
+vec3 csTint(vec2 p, vec2 uv) {
+  float cov = smoothstep(0.016, -0.012, gPs), ty = uPB[max(gK, 0)].z;
+  // Light fades over the last cells to soften wall shadows.
+  vec3 t = mix(vec3(1.0), ty < 0.5 ? PETAL_T : ty < 1.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  // Foam scatters the light, so the floor under it goes dim.
+  return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
 // The view: one ray per pixel through deck, wall, water and tile.
 // The ray also meets the thrown things.
-const VIEW_FS = `${HEAD}
-uniform sampler2D uSim, uCaus, uFoam;
+const viewFS = (caustics: string) => `${HEAD}
+uniform sampler2D uSim, uFoam;
 uniform vec2 uRes, uTan;
 uniform vec3 uCam, uFwd, uRight, uUp, uSun, uRl;
 uniform vec4 uPool;
@@ -903,6 +884,7 @@ ${SWELL}
 ${PETAL_FN}
 ${OBJ_FN}
 ${TONE}
+${caustics}
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float joint(float x, float w) {
   float d = abs(fract(x) - 0.5), fw = fwidth(x);
@@ -973,9 +955,8 @@ vec3 deck(vec3 Q, float e) {
   return c * (gSun * uSun.y + gAmb * 0.8 + WGLOW * gLamp * 0.22 * exp(-max(e, 0.0) / 0.07));
 }
 vec3 caustic(vec2 cp) {
-  vec2 uv = cp / uPool.xy * 0.5 + 0.5;
   // The wall's shadow edge has a narrow penumbra.
-  return texture(uCaus, uv).rgb * clamp(-poolSd(cp) / 0.012, 0.0, 1.0);
+  return csAt(cp) * clamp(-poolSd(cp) / 0.012, 0.0, 1.0);
 }
 // Sun or moon light reaches P under water, then air above.
 // Objects on either leg cast the shadow.
@@ -1058,7 +1039,7 @@ vec3 shadeObj(int i, vec3 P, vec3 rd) {
     c += spec * (gSun * pow(max(dot(h, uSun), 0.0), gloss) * sh * (gloss + 8.0) / 40.0 + sky(h) * fr * 0.5);
   } else {
     float depth = -P.y;
-    vec2 cp = P.xz - P.y * uRl.xz / uRl.y;
+    vec2 cp = csPoint(P);
     vec3 cz = caustic(cp);
     float sh = sunShadow(P + N * 0.003), fall = exp(-SIG.g * depth / -uRl.y);
     vec3 sunL = cz * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * sh;
@@ -1201,7 +1182,7 @@ void main() {
   float ring = onFar * (1.0 - smoothstep(0.052, 0.056, lr)), lens = onFar * (1.0 - smoothstep(0.038, 0.042, lr));
   alb = mix(mix(alb, RIMC, ring), LENS, lens);
   float depth = max(-P.y, 0.0);
-  vec2 cp = P.xz - P.y * uRl.xz / uRl.y;
+  vec2 cp = csPoint(P);
   vec3 cz = caustic(cp);
   // Floater shadows blur with depth.
   int k2;
@@ -1210,7 +1191,7 @@ void main() {
   float sh = 1.0 - 0.5 * smoothstep(soft, -0.3 * soft, petals(cp, k2, q2));
   float osh = uNO > 0 ? sunShadow(P + N * 0.002) : 1.0;
   // Bright lines sharpen and the shade between them deepens.
-  vec3 sunL = pow(cz, vec3(1.5)) * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * osh;
+  vec3 sunL = csLit(cz) * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * osh;
   vec3 ambL = gAmb * 0.6 * ao * sh * exp(-SIG * (depth * 1.2 + 0.1));
   vec3 lampL = lampLight(P + N * 0.002, N, lum(cz)) * mix(1.0, ao, 0.6) * sh;
   vec3 emit = LAMPC * LENS_E * gLamp * lens * (0.8 + 0.2 * cos(lr * 150.0));
@@ -1301,7 +1282,6 @@ void main() {
 }`;
 
 /* ---------- WebGL ---------- */
-interface ProgramInfo { p: WebGLProgram; v: WebGLShader; f: WebGLShader; u: Record<string, WebGLUniformLocation | null> }
 type Programs = Record<'sim' | 'grad' | 'dist' | 'probe' | 'caus' | 'view' | 'part' | 'foam', ProgramInfo>;
 interface Target { tex: WebGLTexture | null; fb: WebGLFramebuffer | null; w: number; h: number; ok: boolean }
 interface ParallelShaderCompile { COMPLETION_STATUS_KHR: number }
@@ -1313,9 +1293,9 @@ interface UniformArgs {
   '2i': [number, number];
   '3fv': [Float32List];
 }
-let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, SIMFMT = 0, vaoEmpty: WebGLVertexArrayObject | null = null, vaoCaus: WebGLVertexArrayObject | null = null, vaoPart: WebGLVertexArrayObject | null = null, partBuf: WebGLBuffer | null = null, idxBuf: WebGLBuffer | null = null, nIdx = 0, pbo: WebGLBuffer | null = null, fence: WebGLSync | null = null;
+let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, SIMFMT = 0, vaoEmpty: WebGLVertexArrayObject | null = null, vaoPart: WebGLVertexArrayObject | null = null, partBuf: WebGLBuffer | null = null, pbo: WebGLBuffer | null = null, fence: WebGLSync | null = null;
 let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, foamDirty = false;
-let sim = [null, null] as unknown as Target[], cur = 0, caus = null as unknown as Target, probeT = null as unknown as Target, ready = false, simActive = false, simAcc = 0;
+let sim = [null, null] as unknown as Target[], cur = 0, probeT = null as unknown as Target, ready = false, simActive = false, simAcc = 0;
 const PW = NPM + NOB + 1, EI = (NPM + NOB) * 4;
 const probeData = new Float32Array(PW * 4);
 const PA = new Float32Array(NPM * 4), PB = new Float32Array(NPM * 4);
@@ -1383,9 +1363,10 @@ async function initGL() {
   if (!test.ok) SIMFMT = gl.RGBA16F;
   freeTarget(test);
   if (!SIMN || SIMN === 256) SIMN = pickSimSize();
+  cs = makeCaustics(gl, { surface: CAUS_SURFACE, tint: CAUS_TINT, values: csValues });
   const progs: Programs = {
     sim: compile(TRI, SIM_FS), grad: compile(TRI, GRAD_FS), dist: compile(TRI, DIST_FS),
-    probe: compile(TRI, PROBE_FS), caus: compile(CAUS_VS, CAUS_FS), view: compile(TRI, VIEW_FS),
+    probe: compile(TRI, PROBE_FS), caus: cs.programs.caustics, view: compile(TRI, viewFS(cs.glsl)),
     part: compile(PART_VS, PART_FS, ['aP', 'aK']), foam: compile(TRI, FOAM_FS),
   };
   // Polling lets the driver link off the main thread.
@@ -1398,13 +1379,11 @@ async function initGL() {
       const info = gl.getActiveUniform(q.p, i);
       if (!info) continue;
       const name = info.name.replace(/\[0\]$/, '');
-      q.u[name] = gl.getUniformLocation(q.p, name);
+      q.u[name] = gl.getUniformLocation(q.p, name)!;
     }
   }
   P = progs;
   vaoEmpty = gl.createVertexArray();
-  vaoCaus = gl.createVertexArray();
-  idxBuf = gl.createBuffer();
   pbo = gl.createBuffer();
   probeT = target(PW, 1, gl.RGBA32F, gl.NEAREST);
   // Spray and bubbles stream through one buffer: position, size, kind, alpha.
@@ -1429,38 +1408,20 @@ function setU<K extends keyof UniformArgs>(pr: ProgramInfo, name: string, type: 
 function allocPool() {
   sim.forEach(freeTarget);
   foam.forEach(freeTarget);
-  freeTarget(caus);
   sim = [target(NX, NZ, SIMFMT, gl.LINEAR), target(NX, NZ, SIMFMT, gl.LINEAR)];
   cur = 0;
-  const ck = SIMN >= 256 ? 4 : 3;
-  caus = target(NX * ck, NZ * ck, gl.RGBA16F, gl.LINEAR);
+  cs.size(NX, NZ, SIMN >= 256 ? 4 : 3);
   foam = [target(NX, NZ, gl.RGBA16F, gl.LINEAR), target(NX, NZ, gl.RGBA16F, gl.LINEAR)];
   fcur = 0;
-  const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
-  let o = 0;
-  for (let z = 0; z < NZ - 1; z++) {
-    for (let x = 0; x < NX - 1; x++) {
-      const i = z * NX + x;
-      idx[o++] = i; idx[o++] = i + 1; idx[o++] = i + NX;
-      idx[o++] = i + NX; idx[o++] = i + 1; idx[o++] = i + NX + 1;
-    }
-  }
-  nIdx = o;
-  gl.bindVertexArray(vaoCaus);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-  gl.bindVertexArray(null);
   for (const pr of Object.values(P)) {
     gl.useProgram(pr.p);
     setU(pr, 'uPool', '4f', PX, PZ, DEPTH, HD);
     setU(pr, 'uSun', '3fv', SUN_DIR);
-    setU(pr, 'uRl', '3fv', RL);
     setU(pr, 'uCell', '1f', CELL);
     setU(pr, 'uDamp', '1f', damp);
     setU(pr, 'uN', '2i', NX, NZ);
     setU(pr, 'uTile', '1f', TILE);
     setU(pr, 'uSim', '1i', 0);
-    setU(pr, 'uCaus', '1i', 1);
     setU(pr, 'uFoam', '1i', 2);
     setU(pr, 'uT', '1f', SWELL_T);
     setU(pr, 'uAmp', '1f', AMP0);
@@ -1645,33 +1606,16 @@ function render(dt: number) {
   if (simActive) simulate(dt);
   if (simActive && !fence) probe();
   stepFoam(dt);
-  gl.activeTexture(gl.TEXTURE2);
-  gl.bindTexture(gl.TEXTURE_2D, foam[fcur].tex);
-  gl.activeTexture(gl.TEXTURE0);
-  // Caustics add light into the floor map.
-  gl.useProgram(P.caus.p);
-  gl.uniform1f(P.caus.u.uT, swellT);
-  gl.uniform4fv(P.caus.u.uPA, PA);
-  gl.uniform4fv(P.caus.u.uPB, PB);
-  gl.uniform1i(P.caus.u.uNP, petals.length);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, caus.fb);
-  gl.viewport(0, 0, caus.w, caus.h);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.enable(gl.BLEND);
-  gl.blendEquation(gl.FUNC_ADD);
-  gl.blendFunc(gl.ONE, gl.ONE);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
-  gl.bindVertexArray(vaoCaus);
-  // One draw per channel: red bends least, blue most.
-  for (let c = 0; c < 3; c++) {
-    gl.colorMask(c === 0, c === 1, c === 2, false);
-    gl.uniform1f(P.caus.u.uEta, 0.75 + (1 - c) * DISP);
-    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
-  }
-  gl.colorMask(true, true, true, true);
-  gl.disable(gl.BLEND);
+  cs.draw({ area: [PX, PZ], depth: DEPTH, light: SUN_DIR, host: ({ u }) => {
+    gl.uniform1f(u.uT, swellT);
+    gl.uniform4fv(u.uPA, PA);
+    gl.uniform4fv(u.uPB, PB);
+    gl.uniform1i(u.uNP, petals.length);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, foam[fcur].tex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
+  } });
   const nk = ease(nightK);
   gl.useProgram(P.view.p);
   gl.uniform2f(P.view.u.uRes, canvas.width, canvas.height);
@@ -1688,8 +1632,8 @@ function render(dt: number) {
   gl.uniform4fv(P.view.u.uOB, OB);
   gl.uniformMatrix3fv(P.view.u.uOR, false, OR);
   gl.uniform1i(P.view.u.uNO, nObj);
-  gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D, caus.tex);
+  gl.uniform3fv(P.view.u.uRl, cs.calm);
+  cs.bind(P.view, 1);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
