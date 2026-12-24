@@ -137,13 +137,15 @@ Local copies of shared code: none.
 | `src/scene/light.ts` | 173 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 179 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 210 | The block, level by level |
+| `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
+| `src/switches.ts` | 39 | The crossover and the siding: their ways and switches (pure) |
+| `src/scene/switches.ts` | 73 | The station's rails: blades, frogs, check rails, motors |
 | `src/scene/traffic.ts` | 75 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/cars.ts` | 92 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
+| `src/scene/cars.ts` | 93 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 118 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/kit.ts` | 188 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `src/scene/hull.ts` | 83 | The hull: side wall, roof bend and rounded nose; bellows and roof units |
@@ -152,7 +154,7 @@ Local copies of shared code: none.
 | `src/scene/tram.ts` | 173 | The tram: cab part, hanging part, middle part |
 | `src/scene/train.ts` | 171 | The train: cab car, middle car, inside, bogies |
 | `src/scene/panto.ts` | 29 | The pantograph of the trams and the trains |
-| `src/scene/wires.ts` | 117 | The overhead wires, their poles and gantries |
+| `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 84 | Bar spec |
@@ -217,6 +219,8 @@ None.
 `tests/transit-rail.test.mjs`: each vehicle stops at its platform, a tram crosses on green and enters the ring only when it is clear, a tram touches no road vehicle, the turning tracks keep off kerbs, columns and each other, no car stops hard, the ring is open for more than half of the time, and the square's poles keep off the roads and crossings.
 
 `tests/transit-field.test.mjs`: the field is exact near a box and never too long, and no thin part has a gap.
+
+`tests/transit-switches.test.mjs`: the crossover joins tracks 4 and 5, the siding ends between 3 and 4, each way is smooth, and the switches lie past the platforms.
 
 `tests/transit-traffic.test.mjs`: the paths are smooth, one group at most has green, no vehicle touches another or runs a red light, and the buses stop in their bays and shut their doors before they move.
 

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-24T10:49:21Z
-updated_at: 2026-12-24T11:16:36Z
+updated_at: 2026-12-24T11:24:53Z
 parent: stimming-vr8w
 ---
 
@@ -15,6 +15,6 @@ Plan: `docs/plans/transit.md`, "The trains, the switches and the shunting". It w
 
 - [x] Tom's yes on the plan
 - [x] The longer block
-- [ ] Tracks, switches and wires
+- [x] Tracks, switches and wires
 - [ ] The timetable: express, turn-back, shunting
 - [ ] The models, in the shared vehicles module

@@ -6,6 +6,7 @@ import type { Tone } from './grey.ts';
 import { RAIL, rails } from './rails.ts';
 import { signals } from './signals.ts';
 import { square } from './square.ts';
+import { tracks } from './switches.ts';
 import { wires } from './wires.ts';
 import { STOP } from '../lanes.ts';
 
@@ -163,7 +164,7 @@ for (const z of [LINE.tram1, LINE.tram2]) rails(z, 0.01, -FAR, FAR, 0.02);
 const railTop = FLOOR.station - STATION.rise, deck = railTop - RAIL;
 const ups = [F.p1Left, F.p1Right, F.p2Left, F.p2Right, F.p3Left, F.p3Right].map(f => holeOf(f, FLOOR.station - UNDER.station));
 slab('slab', -FAR, FAR, UNDER.station, deck, ...STRIP.station, ups);
-for (const z of STATION.tracks) rails(z, railTop, -FAR, FAR);
+tracks(STATION.tracks, railTop);
 for (const p of STATION.platforms) slab('floor', ...STATION.ends, deck, FLOOR.station, p[0], p[1], ups);
 for (const x of [...PIERS, -66, 71, 83]) for (const z of PIER_ROWS) box('slab', x - 0.5, x + 0.5, FLOOR.road, UNDER.station, z - 0.5, z + 0.5);
 into('front', () => {
