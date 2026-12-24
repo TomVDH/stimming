@@ -48,7 +48,7 @@ interface Kind {
   gate?: number[];
   /** The curved roof's top line, from front to rear. */
   lid: Point[];
-  /** Body-colour pillars, each from a to b. A third entry makes it a wide panel with level ends, this long. */
+  /** Body-colour pillars, each from a to b. A third entry makes it a wide panel with level ends: its length at a, then at b. */
   pillars: Line[];
   /** Black pillars, each from a to b. */
   posts: Line[];
@@ -86,6 +86,21 @@ const KINDS: Record<string, Kind> = {
     f: {
       head: [2.3, 0.64, 0.1, 0.11, 0.42], tail: [-2.35, 0.86, 0.08, 0.12, 0.44], grille: [2.35, 0.47, 0.06, 0.13, 0.72],
       bumpF: [2.32, 0.32, 0.14, 0.18], bumpR: [-2.33, 0.34, 0.12, 0.18], plateF: [2.4, 0.36], plateR: [-2.385, 0.62],
+    },
+    curve: {
+      nose: [[2.26, 0.23], [2.35, 0.36], [2.36, 0.58], [2.31, 0.73]],
+      top: [[1.8, 0.84], [1.02, 0.93], [0.92, 0.95], [-1.2, 1.0], [-1.5, 1.02], [-2.1, 1.03], [-2.3, 1.0], [-2.37, 0.84], [-2.37, 0.5], [-2.3, 0.24]],
+      glass: [[1.0, 0.92], [0.0, 1.375], [-0.82, 1.4], [-1.62, 1.0], [-1.58, 0.92], [0.97, 0.87]],
+      lid: [[0.12, 1.378], [-0.12, 1.413], [-0.5, 1.432], [-0.85, 1.418], [-1.05, 1.385]],
+      pillars: [[[0.98, 0.92], [0.01, 1.375]], [[-1.48, 0.95], [-0.75, 1.4], [0.4, 0.16]], [[-0.84, 1.4], [-1.68, 0.95]]],
+      posts: [[[-0.22, 0.96], [-0.27, 1.42]]],
+      seams: [[[0.9, 0.22], [0.9, 0.94]], [[-0.24, 0.22], [-0.24, 0.97]], [[-1.08, 0.64], [-1.08, 0.99]]],
+      handles: [[-0.06, 0.86], [-0.9, 0.88]],
+      mirror: [0.82, 1.01, 0.12, 0.1, 0.18],
+      f: {
+        head: [2.32, 0.68, 0.1, 0.1, 0.46], tail: [-2.36, 0.87, 0.08, 0.12, 0.5], grille: [2.355, 0.5, 0.06, 0.13, 0.86],
+        bumpF: [2.32, 0.32, 0.14, 0.18], bumpR: [-2.33, 0.34, 0.12, 0.18], plateF: [2.4, 0.34], plateR: [-2.385, 0.64],
+      },
     },
   },
   hatch: {
@@ -505,16 +520,18 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     g.dispose();
   };
   /** A pillar from a to b that leans with the glass. It ends under the curved roof. */
-  const pillar = (mat: Material, line: Line, h: number, z: number, wide = 0) => {
+  const pillar = (mat: Material, line: Line, h: number, z: number, wide?: Point) => {
     const [low, high] = line.slice(0, 2).sort((p, q) => p[1] - q[1]), cut = Math.min(1, (k.H - 0.085 - low[1]) / (high[1] - low[1]));
     const a = low, b = [low[0] + (high[0] - low[0]) * cut, low[1] + (high[1] - low[1]) * cut];
     const dx = b[0] - a[0], dy = b[1] - a[1], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
-    const g = narrow(wide ? new BoxGeometry(wide, dy, 0.09).applyMatrix4(new Matrix4().makeShear(0, 0, dx / dy, 0, 0, 0)).translate(x, y, z * side) : new BoxGeometry(Math.hypot(dx, dy), h, 0.09).applyMatrix4(K.at(x, y, z * side, 0, 0, Math.atan2(dy, dx))));
+    const g = wide ? new BoxGeometry(1, dy, 0.09).translate(0, y, z * side) : new BoxGeometry(Math.hypot(dx, dy), h, 0.09).applyMatrix4(K.at(x, y, z * side, 0, 0, Math.atan2(dy, dx)));
+    if (wide) for (let i = 0, p = g.attributes.position; i < p.count; i++) p.setX(i, p.getY(i) < y ? a[0] + p.getX(i) * wide[0] : b[0] + p.getX(i) * (wide[1] ?? wide[0]));
+    narrow(g);
     K.put(mat, g, one);
     g.dispose();
   };
   for (const z of [-1, 1]) {
-    for (const p of k.pillars) if (hull) pillar(body, p, 0.06, z, p[2]?.[0]); else K.beam(body, p[0], p[1], 0.075, 0.09, z * side);
+    for (const p of k.pillars) if (hull) pillar(body, p, 0.06, z, p[2]); else K.beam(body, p[0], p[1], 0.075, 0.09, z * side);
     for (const p of k.posts) if (hull) pillar(trim, p, 0.08, z); else K.beam(trim, p[0], p[1], 0.08, 0.09, z * side);
     for (const [a, b] of k.seams) if (hull) seam(a, b, z); else K.beam(trim, a, b, 0.014, 0.004, z * skin(a[0], a[1]));
     for (const [x, y] of k.handles) K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));

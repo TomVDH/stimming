@@ -107,8 +107,9 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | | Covered bed: a painted hard cover with dark windows | On trial in City lab |
 | Small | Small hatchback: short, tall, one door on each side | On trial in City lab |
 | | Hatchback: four side doors, a wide rear pillar, a sloped back | Reworked, on trial in City lab as "Hatchback, curved" |
-| Family | Sedan | Next: rework, curved body on trial |
-| | Estate, SUV | To do |
+| Family | Sedan: a long bonnet, a wide sloped rear pillar, a flat boot | Reworked, on trial in City lab as "Sedan, curved" |
+| | Estate | Next |
+| | SUV | To do |
 | Electric | EV hatchback, EV sedan | To do |
 | Work | Small van | Rework, curved body on trial |
 | | Large delivery van, taxi with a blank roof sign | To do |
