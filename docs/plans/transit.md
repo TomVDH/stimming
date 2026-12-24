@@ -66,7 +66,7 @@ The block is 98 m wide and 94 m deep, without the station square behind it. x ru
 | Subway B | -22.2 | The same, turned the other way, under line A. The lines cross at z -10 |
 
 - The road has three lanes each way and is 20.1 m wide. The kerb lane takes buses and right turns, the middle lane goes straight on, the inner lane turns left. No car turns right off the main road over the tram tracks.
-- An avenue with three lanes each way and a median crosses the road at the left end (x -50 to -29). It runs under the station to the back, and out to the front. The crossroads has a crossing on each arm and lights on masts over the lanes.
+- An avenue with three lanes each way and a median crosses the road at the left end (x -50 to -29). It runs under the station to the back, and out to the front. The crossroads has a crossing on each arm and lights on masts over the lanes. On the main road each way has a lane for the left turn only: arrows mark it, and a full line parts it from the lanes that go on. The kerb lane to the right also turns right.
 - From the front, the avenue stops at the cut face, so that it does not hide the subway.
 - The street hall is 5.85 m high. Two escalators from each platform come down into it.
 - Both subway lines stand in one open hall, 17 m high. Line A runs over line B on piers.

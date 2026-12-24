@@ -126,7 +126,28 @@ const between = (a: number, b: number) => (a + b) / 2;
 for (const [x0, x1] of [[-FAR, STOP.east], [STOP.west, FAR]]) {
   const mid = between(right.inner, left.inner);
   for (const z of [mid - 0.15, mid + 0.15]) mark(x0, x1, z - 0.06, z + 0.06);
-  for (const l of [right, left]) for (const z of [between(l.kerb, l.mid), between(l.mid, l.inner)]) for (let x = x0; x + 3 <= x1; x += 9) mark(x, x + 3, z - 0.06, z + 0.06);
+  for (const l of [right, left]) for (const z of [between(l.kerb, l.mid), between(l.mid, l.inner)]) {
+    // Before the junction a full line keeps the drivers in their lane: long at the turning lane, short at the kerb lane.
+    const comes = l === right ? x0 < STOP.east : x0 >= STOP.west, full = comes ? (z === between(l.mid, l.inner) ? 30 : 12) : 0;
+    const a = l === left ? x0 + full : x0, b = l === right ? x1 - full : x1;
+    for (let x = a; x + 3 <= b; x += 9) mark(x, x + 3, z - 0.06, z + 0.06);
+    if (full) mark(l === left ? x0 : b, l === left ? a : x1, z - 0.06, z + 0.06);
+  }
+}
+/** A lane arrow, 5 m long, for drivers who go along x by dir. u runs ahead of its foot at x, and v to their right. */
+function arrow(way: 'on' | 'left' | 'right', x: number, z: number, dir: 1 | -1) {
+  const side = way === 'left' ? -1 : 1;
+  const line: [number, number][] = way === 'on' ? [[0, -0.08], [3.3, -0.08], [3.3, -0.4], [5, 0], [3.3, 0.4], [3.3, 0.08], [0, 0.08]]
+    : [[0, -0.08], [3.75, -0.08], [3.75, 0.55], [4.45, 0.55], [3.6, 1.25], [2.75, 0.55], [3.45, 0.55], [3.45, 0.08], [0, 0.08]];
+  plate('pale', line.map(([u, v]) => [x + dir * u, z + dir * side * v]), 0, 0.02);
+}
+// The inner lane turns left only. The kerb lane to the right also turns right.
+for (const [l, dir, stop] of [[right, 1, STOP.east], [left, -1, STOP.west]] as const) for (const back of [9, 27]) {
+  const x = stop - dir * back;
+  arrow('left', x, l.inner - dir * 0.35, dir);
+  arrow('on', x, l.mid, dir);
+  arrow('on', x, l.kerb, dir);
+  if (dir === 1) arrow('right', x, l.kerb, dir);
 }
 for (const l of [north, south]) for (const x of [between(l.kerb, l.mid), between(l.mid, l.inner)]) {
   for (let z = STOP.south - 2; z - 3 > (x === between(l.kerb, l.mid) ? RING.taper : SQUARE.walk[0] + 1.3); z -= 9) mark(x - 0.06, x + 0.06, z, z - 3);

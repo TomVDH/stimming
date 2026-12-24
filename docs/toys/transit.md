@@ -43,6 +43,7 @@ Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for 
 Tom, 2026-12-23: "Real subway train".
 Tom, 2026-12-23: "Build the buses".
 Tom, 2026-12-24: "allow for closer zoom".
+Tom, 2026-12-24: "i'd like to have the intersection to have turning lanes for the paralell axeis to the station".
 Tom, 2026-12-23: "zoom out a little to extend PoV -- but not much", "angle down so we can look at underground better". PBR, time of day and weather are for later.
 Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well", "what we currently are looking at is" the back of the station, "add 2" more "train tracks", "have the monorail out of the equation here".
 Tom, 2026-12-23: "Good, build the cars".
@@ -128,7 +129,7 @@ Local copies of shared code: none.
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 167 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 189 | The block, level by level |
+| `src/scene/build.ts` | 210 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
