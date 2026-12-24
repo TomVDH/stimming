@@ -9,8 +9,8 @@ import { BUS_SEATS, busRiders, road } from './traffic.ts';
 import { scene } from './world.ts';
 
 // The last cards are for the people who ride in the trains, trams and buses.
-const COUNT = 640, CARDS = COUNT + SEATS + BUS_SEATS;
-export const crowd = makeCrowd(COUNT, rail.all, road.all);
+const COUNT = 800, CARDS = COUNT + SEATS + BUS_SEATS;
+export const crowd = makeCrowd(COUNT, rail.all, road);
 
 const cards = figureCards({ InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry },
   Array.from({ length: CARDS }, (_, i) => crowd.all[i % COUNT]).map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));

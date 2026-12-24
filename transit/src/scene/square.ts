@@ -1,7 +1,7 @@
 // The station square behind the block: its ground, the roundabout and the soil under them.
-import { AVENUE, BLOCK, FAR, FAR_BACK, FLOOR, HALL_X, RING, SQUARE, SQUARE_BACK, TURN, UNDER } from '../dims.ts';
+import { AVENUE, BLOCK, FAR, FAR_BACK, FLOOR, HALL_X, RAMP, RING, SQUARE, SQUARE_BACK, TURN, UNDER } from '../dims.ts';
 import { pose, TRACK, TRACK_IDS } from '../lanes.ts';
-import { bend, box, into, plate } from './grey.ts';
+import { bend, box, into, plate, prism } from './grey.ts';
 import { park } from './park.ts';
 import { streetRails } from './rails.ts';
 import { inBay, stops } from './stops.ts';
@@ -39,6 +39,15 @@ const RAILS = TRACK_IDS.flatMap(t => Array.from({ length: 60 }, (_, i) => pose(t
 /** True where a mark in the ring lies clear of the rails. */
 const free = (r: number, a: number, gap: number) => !RAILS.some(p => Math.hypot(p.x - RING.x - r * Math.cos(a), p.z - RING.z - r * Math.sin(a)) < gap);
 
+/** A tram platform from the kerb at the bus road to the edge at the track. It has a ramp at each end and at the short crossing. */
+function deck(kerb: number, edge: number) {
+  const { pavement: low, platform: high } = FLOOR, [a, b] = SQUARE.stand, m0 = SQUARE.short - 1.7, m1 = SQUARE.short + 1.7, inner = kerb + Math.sign(edge - kerb) * RAMP;
+  prism('floor', [[a, 0], [b, 0], [b, low], [b - RAMP, high], [a + RAMP, high], [a, low]], 'z', inner, edge);
+  prism('floor', [[a, 0], [m0, 0], [m0, high], [a + RAMP, high], [a, low]], 'z', kerb, inner);
+  prism('floor', [[m1, 0], [b, 0], [b, low], [b - RAMP, high], [m1, high]], 'z', kerb, inner);
+  prism('floor', [[kerb, 0], [inner, 0], [inner, high], [kerb, low]], 'x', m0, m1);
+}
+
 function ground() {
   road(X0, X1, back, SQUARE_BACK);
   for (const [x, s] of [[X0, -1], [X1, 1]]) {
@@ -62,7 +71,8 @@ function ground() {
   const [g0, g1, c0, c1] = [near[0] - 0.7, far[1] + 0.7, SQUARE.west - 2.4, SQUARE.west + 2.4];
   plate('grass', [...left(0.8, g0, g1).map(([x, z]): Point => [Math.max(x, c1), z]).reverse(), [c1, g0], [c1, g1]].reverse() as Point[], FLOOR.pavement, 0.35);
   box('grass', -FAR, c0, FLOOR.pavement, 0.35, g0, g1);
-  for (const [z0, z1] of [near, far]) box('floor', ...SQUARE.stand, FLOOR.road, FLOOR.platform, z0, z1);
+  deck(near[0], near[1]);
+  deck(far[1], far[0]);
   for (const t of TRACK_IDS) streetRails(TRACK[t]);
 }
 

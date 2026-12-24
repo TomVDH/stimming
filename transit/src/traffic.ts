@@ -2,6 +2,7 @@
 import { DOOR } from './dims.ts';
 import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
 import type { BayStop, Cross, Group, Heading, PathId, TrackId } from './lanes.ts';
+import { ON, ZEBRAS } from './zebras.ts';
 
 /** The lights: seconds of green for each group in turn, then yellow, then all red. */
 export const LIGHTS = { green: { main: 20, mainLeft: 12, avenue: 16, avenueLeft: 12 } as Record<Group, number>, yellow: 3, clear: 2 };
@@ -32,8 +33,11 @@ const MOVES: Record<Kind, { top: number; a: number; b: number; side: number }> =
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
 // Speed at a give-way line, headway in seconds, gap at rest, and how fast a foot changes the pull and the brakes.
+// A vehicle in the ring counts for the next arm from near metres before it.
 // On the square's bus roads a bus goes at town speed.
-const DRIVE = { square: 8, ring: 6.5, head: 1.1, gap: 1.6, pull: 2.5, brake: 9 };
+// People keep a crossing for at most turn seconds while a vehicle waits. Then the vehicles have rest seconds.
+const SHARED = { turn: 4, rest: 9 };
+const DRIVE = { square: 8, near: 26, ring: 6.5, head: 1.1, gap: 1.6, pull: 2.5, brake: 9 };
 /** The bus stops: the front bumper's x, and the seconds at the stop. */
 export const HALT = { east: 24, west: 2, time: 14, square: 38 };
 const haltAt = (id: PathId) => PATHS[id].stop?.halt ?? (id === 'eastKerb' ? HALT.east - PATHS[id].x : PATHS[id].x - HALT.west);
@@ -44,6 +48,10 @@ interface Body { path: PathId | TrackId; s: number; v: number; long: number; out
  * goes is true from the lights until its rear is over, on from the ring's edge until its rear is clear.
  * since counts the seconds that the cars wait for it. */
 export interface Tram extends Body { path: TrackId; calls: boolean; goes: boolean; on: boolean; since: number }
+/** A crossing now. The crowd sets on, the people on it, and asks, true when somebody wants to cross.
+ * go is true when people may step on it. tram is the seconds until the next tram gets there; the timetable sets it.
+ * turn counts the seconds that vehicles stand for people, and rest the seconds that people let vehicles pass. */
+export interface Walk { on: number; asks: boolean; go: boolean; tram: number; turn: number; rest: number }
 /** The rear of b on a's path, or null when b is not on it. */
 function rearOn(a: Body, b: Body): number | null {
   const rear = b.s - b.long, { way, past } = BONDS[a.path][b.path];
@@ -97,7 +105,7 @@ export function makeTraffic(seed = 7) {
   // A line ahead acts as a vehicle that stands still.
   const block = (d: number) => { if (d < ahead.gap) { ahead.gap = d; ahead.v = 0; } };
   // A vehicle stops before the ring while one that has the right of way comes round.
-  const come = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > GIVE[c.j] && b.s - b.long < c.upTo);
+  const come = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > Math.max(GIVE[c.j], c.from - DRIVE.near) && b.s - b.long < c.upTo);
   // One in the ring stops for a vehicle that is still on its way in.
   const joins = (c: Cross) => all.some(b => b.path === c.i && !b.out && b.s > GIVE[c.i] && b.s - b.long < c.past);
   // The metres that the vehicles on a's way take up between two points of their own.
@@ -117,6 +125,11 @@ export function makeTraffic(seed = 7) {
   const moves: Record<'near' | 'far', Vehicle | null> = { near: null, far: null };
   // True when a may pull out: no other bus moves, and none stands at a stop ahead.
   const goes = (a: Vehicle, p: BayStop) => !moves[p.kerb] && !all.some(b => { const q = PATHS[b.path].stop; return q && q.kerb === p.kerb && q.order > p.order && !b.out && b.s > q.halt - 1 && b.s - b.long < q.end; });
+  const walks: Walk[] = ZEBRAS.map(() => ({ on: 0, asks: false, go: false, tram: Infinity, turn: 0, rest: 0 }));
+  // True while the vehicles must leave a crossing to the people.
+  const held = (w: Walk) => w.on > 0 || w.asks && w.rest <= 0;
+  // People step on only before vehicles that can brake with ease.
+  const eases = (a: Vehicle, d: number) => a.v * a.v < 6 * Math.max(d - a.v * 0.5, 0.05);
   const stops = (a: Vehicle, d: number) => a.v * a.v < 9 * Math.max(d - a.v * 0.1, 0.1);
   function drive(a: Vehicle, dt: number) {
     const p = PATHS[a.path], k = MOVES[a.kind], bus = a.kind === 'bus' || a.kind === 'bendy', { stop } = p, mine = stop && moves[stop.kerb] === a;
@@ -151,6 +164,14 @@ export function makeTraffic(seed = 7) {
       if (d > 0 && d < 40 && stops(a, d)) block(d + 1);
     }
     for (const c of LEADS[a.path]) if (a.s < c.from && c.from - a.s < 40 && stops(a, c.from - a.s) && joins(c)) block(c.from - a.s + 1);
+    for (const c of ON[a.path]) {
+      const d = c.at - a.s;
+      // A bus that halts before the crossing takes its stop as its line.
+      if (d < -0.1 || d > 45 || !stops(a, d) || stop && !a.served && stop.halt < c.at + 0.3) continue;
+      // Where the rear comes to rest behind the vehicle ahead. No vehicle stands on a crossing.
+      const rest = a.s + ahead.gap - DRIVE.gap + ahead.v ** 2 / 6 - a.long;
+      if (held(walks[c.i]) || rest < c.past - 0.3) block(d + 0.6);
+    }
     // The intelligent driver model: https://en.wikipedia.org/wiki/Intelligent_driver_model
     const want = DRIVE.gap + Math.max(0, a.v * DRIVE.head + a.v * (a.v - ahead.v) / (2 * Math.sqrt(k.a * k.b)));
     // No driver brakes much harder than the space needs.
@@ -180,6 +201,20 @@ export function makeTraffic(seed = 7) {
     a.a = 0;
     a.out = false;
   }
+  /** People and vehicles take turns on a crossing. */
+  function share(dt: number) {
+    for (const w of walks) { w.go = w.asks && w.rest <= 0; if (!w.on) w.rest -= dt; }
+    const queued = new Set<number>();
+    for (const a of all) if (!a.out) for (const { i, at, past } of ON[a.path]) {
+      const d = at - a.s;
+      if (d < -0.1 ? a.s - a.long < past : d < 60 && !eases(a, d)) walks[i].go = false;
+      if (d > -0.1 && d < 8 && a.v < 0.5 && !(a.wait > 0)) queued.add(i);
+    }
+    walks.forEach((w, i) => {
+      w.turn = held(w) && queued.has(i) ? w.turn + dt : 0;
+      if (w.turn > SHARED.turn && w.rest <= 0) w.rest = SHARED.rest;
+    });
+  }
   /** Moves the traffic on by dt seconds, at most 0.1. */
   function step(dt: number) {
     t += dt;
@@ -194,6 +229,7 @@ export function makeTraffic(seed = 7) {
     if (tram) inside.add('main');
     for (const g of guests) if (g.goes) inside.add('avenue');
     for (const a of all) if (!a.out && a.s > PATHS[a.path].line && a.s - a.long < PATHS[a.path].clear) inside.add(PATHS[a.path].group);
+    share(dt);
     for (const a of all) if (!a.out) { drive(a, dt); a.door = Math.min(1, Math.max(0, a.door + (a.wait > DOOR.shut ? dt : -dt) / DOOR.time)); }
     for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = a.runs = false; a.wait = 0; a.s = -1e3; queue.push(a); }
     for (const a of queue) enter(a);
@@ -211,6 +247,8 @@ export function makeTraffic(seed = 7) {
     set tram(on: boolean) { tram = on; if (on) inside.add('main'); },
     /** The trams on the avenue. */
     trams,
+    /** The crossings of the square, as in ZEBRAS. */
+    walks,
     /** The free way of a tram that brakes at b: to a car, to the lights, or to the ring. */
     way(g: Tram, b: number): number {
       look(g);

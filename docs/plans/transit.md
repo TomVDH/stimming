@@ -105,6 +105,7 @@ The block grows 62.6 m to the back, from z -73.4 to z -136. The square itself is
 - **Trams at the ring:** no lights (Tom, 2026-12-23: "roundabouts dont have" traffic lights). A tram has the right of way: the cars in its way wait at the ring's edge, the ring empties, and the tram goes through. Each track gets a tram about every three minutes, so the ring is open for more than half of the time.
 - **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Nine trees. Grass on the roundabout's island, which the tram's bend cuts on one side, and between the two ways of the left road.
 - **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. A third, at x 7.75 between two bus bays, runs straight from the entrance to the platforms and to a park path. The left road has one too, at x -61. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
+- **At a crossing:** a person steps on when each vehicle has gone or can stop with ease, and when no tram can come before the far side. No vehicle stands on a crossing: it waits before it until there is room behind it. While a vehicle waits, people keep the crossing for 4 s; then the vehicles have 9 s. The arms of the ring give way before their crossing.
 - **Under the square:** soil. It goes when the camera looks from this side, so a low view shows the subway hall under the square.
 
 ### The view
@@ -122,7 +123,7 @@ Each is one commit and one look by Tom:
 2. Cars on the left road, and the give-way rule. Done.
 3. The second tram line, its wires, its right of way at the ring and its turn to the front. Done.
 4. The buses and their stops. Done.
-5. The people.
+5. The people. Done.
 
 The frame time comes first. The budget is 1.5 million triangles and 60 fps; with the square's buses the scene has 1.3 to 1.45 million, shadows included, at 60 fps in the pane. Vehicles in the dark are not drawn, and flat patches on a vehicle cast no shadow.
 
@@ -168,8 +169,8 @@ flowchart TB
 - A tram crosses the avenue with the main road's green. It waits before the avenue until the lights are green and the crossroads is empty; the other parts wait until it is across. A tram of the square crosses the main road with the avenue's green.
 - Each platform track has its own vehicle: trams stand 16 s, trains 32 s, the subway 20 s, then they stay away for about as long.
 - Cars queue at the lights, keep their gap and pull away one after the other. A car goes up to 13 m/s, pulls away at 2 m/s² and brakes at 2.4 m/s²; a bus does about half of that. Each slows before a bend. The nose dips on the brakes and the body leans out in a bend.
-- First version: 640 flat silhouettes from `shared/figures.ts` (Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys"). About a quarter wait at a stop when the hub opens.
-- Nobody crosses a road yet: no part of the lights leaves an arm free of turning cars. People go under the road, through the concourse. The two pavements left of the avenue have only passers-by.
+- First version: 800 flat silhouettes from `shared/figures.ts` (Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys"). About a quarter wait at a stop when the hub opens.
+- Nobody crosses at the crossroads: no part of the lights leaves an arm free of turning cars. People go under the road, through the concourse. The front pavement left of the avenue has only passers-by.
 - The timetable and the routes are pure modules with tests: nobody stands in a track, and every route ends.
 
 ## Vehicles, real sizes

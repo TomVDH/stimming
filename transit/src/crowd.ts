@@ -1,11 +1,13 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
-import { DOOR, SQUARE, STATION, STRIP, SUB } from './dims.ts';
+import { BAYS, DOOR, FAR_BACK, RING, SQUARE, STATION, STRIP, SUB } from './dims.ts';
+import type { PathId } from './lanes.ts';
 import { midsOf, STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
-import { clear, floorOf, free, route } from './routes.ts';
+import { clear, floorOf, free, heightOf, route } from './routes.ts';
 import type { FloorId, Point, Spot } from './routes.ts';
 import { BUS, HALT } from './traffic.ts';
-import type { Vehicle } from './traffic.ts';
+import type { Road, Vehicle } from './traffic.ts';
+import { BEHIND, lengthOver, ZEBRAS } from './zebras.ts';
 
 /** A place to board: its doors on the platform's edge, the way in, and the seconds that a vehicle still stands here. */
 export interface Stop { floor: FloorId; doors: [number, number][]; nx: number; nz: number; load: number; weight: number; stands: () => number }
@@ -30,6 +32,7 @@ const PLATFORM: { floor: FloorId; edge: number; n: 1 | -1 }[] = [
   { floor: 'station2', edge: STATION.platforms[1][0], n: 1 }, { floor: 'station2', edge: STATION.platforms[1][1], n: -1 },
   { floor: 'station3', edge: STATION.platforms[2][0], n: 1 }, { floor: 'station3', edge: STATION.platforms[2][1], n: -1 },
   { floor: 'aNear', edge: 0, n: -1 }, { floor: 'aFar', edge: 0, n: 1 }, { floor: 'bNear', edge: 0, n: -1 }, { floor: 'bFar', edge: 0, n: 1 },
+  { floor: 'standNear', edge: SQUARE.trams[0], n: -1 }, { floor: 'standFar', edge: SQUARE.trams[1], n: 1 },
 ];
 // How many people get off each kind, and how often it is a goal.
 const LOAD = { tram: [14, 3], train: [26, 3], sub: [22, 3] } as const;
@@ -46,13 +49,22 @@ function railStop(a: Train, i: number): Stop {
   }));
   return { floor: p.floor, doors, nx, nz, load, weight, stands: () => a.door > 0.7 ? a.wait : 0 };
 }
-const busStop = (all: Vehicle[], path: 'eastKerb' | 'westKerb', floor: FloorId, xs: number[], z: number, nz: number): Stop =>
+const busStop = (all: Vehicle[], path: PathId, floor: FloorId, xs: number[], z: number, nz: number): Stop =>
   ({ floor, doors: xs.map(x => [x, z]), nx: 0, nz, load: 7, weight: 2, stands: () => Math.max(0, ...all.filter(v => v.path === path && v.door > 0.7).map(v => v.wait)) });
+
+/** The square's six bus stops. */
+const bays = (all: Vehicle[]): Stop[] => (['near', 'far'] as const).flatMap(kerb => BAYS[kerb].map(({ front, long }, i) => {
+  const near = kerb === 'near', dir = near ? 1 : -1;
+  return busStop(all, `${kerb}${i + 1}` as PathId, near ? 'hall' : 'plaza', BUS.doors[long === 18 ? 'bendy' : 'bus'].map(d => front - dir * d), near ? SQUARE.busOut[0] : SQUARE.busIn[1], -dir);
+}));
 
 // The middle of the pavement past the station's front.
 const FRONT = SQUARE.fore[1] + SQUARE.side / 2;
+// The middle of the pavement past the plaza.
+const BACK = SQUARE.busIn[1] - SQUARE.side / 2;
 // Where people come in from the dark and go out to it.
-const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: 91, z: FRONT }];
+const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: 91, z: FRONT },
+  { floor: 'plaza', x: 91, z: BACK }, { floor: 'plaza', x: RING.x + RING.half + 2, z: FAR_BACK + 4 }, { floor: 'westPlaza', x: -91, z: BACK }, { floor: 'westBack', x: -91, z: FRONT }];
 const WEST: Spot[][] = [
   [{ floor: 'westBack', x: -91, z: -19.5 }, { floor: 'westBack', x: -91, z: FRONT }],
   [{ floor: 'westFront', x: -91, z: 18 }, { floor: 'westFront', x: -52.5, z: 67 }],
@@ -61,16 +73,18 @@ const STRIDE = 5.8, RIDE = 0.5;
 // The shared figures: average, tall, broad, a child, old, coat, hood, cap, long hair.
 const BUILDS = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 8], POSES = [0, 0, 1, 1, 2, 3, 3];
 
-export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed = 5) {
+// People keep this far inside the edge of a crossing.
+const INSIDE = 0.35;
+
+export function makeCrowd(count: number, trains: Train[], { all: road, walks }: Pick<Road, 'all' | 'walks'>, seed = 5) {
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const pick = <T>(a: readonly T[]) => a[Math.floor(next() * a.length)];
   const stops: Stop[] = [
-    // No way leads to the square's platforms yet.
-    ...trains.slice(0, PLATFORM.length).map(railStop),
+    ...trains.map(railStop), ...bays(road),
     busStop(road, 'eastKerb', 'pavement', BUS.doors.bus.map(d => HALT.east - d), STRIP.pavement[1], -1),
     busStop(road, 'westKerb', 'island', BUS.doors.bendy.map(d => HALT.west + d), STRIP.island[0], 1),
   ];
-  const goals = stops.flatMap(s => Array<Stop | Spot>(s.weight).fill(s)).concat(...GATES.map(g => [g, g, g]));
+  const goals = stops.flatMap(s => Array<Stop | Spot>(s.weight).fill(s)).concat(...GATES.map(g => [g, g]));
   const all: Person[] = Array.from({ length: count }, (_, i) => {
     const build = pick(BUILDS), slow = build === 4 ? 0.7 : build === 3 ? 0.85 : 1;
     return { x: 0, y: 0, z: 0, dx: 1, dz: 0, ph: next() * 6.28, gait: 0, build, pose: build === 3 ? 0 : pick(POSES), seed: next() * 10, size: 0.94 + next() * 0.1, pace: (1.15 + next() * 0.3) * slow,
@@ -104,14 +118,22 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
   function leave(s: Stop) {
     const p = spare();
     if (!p) return;
-    const [x, z] = pick(s.doors), a = (next() - 0.5) * 0.6, y = floorOf(s.floor).y;
+    const [x, z] = pick(s.doors), a = (next() - 0.5) * 0.6, y = heightOf(s.floor, x - s.nx, z - s.nz);
     const out = { floor: s.floor, x: x + s.nz * a - s.nx * 0.9, z: z - s.nx * a - s.nz * 0.9 };
     send(p, out, { x: out.x + s.nx * 2, y, z: out.z + s.nz * 2, floor: s.floor, ride: 0 });
+  }
+  // The crossing right before this person, or the one under the feet.
+  const zebra = (p: Person) => p.state === 'walk' ? p.way[p.next]?.over : undefined;
+  /** A person at a kerb looks: true when the way over is free for as long as it takes. */
+  function may(p: Person, i: number): boolean {
+    const w = walks[i], room = w.tram > lengthOver(ZEBRAS[i]) / p.pace + 2;
+    if (room) w.asks = true;
+    return room && w.go;
   }
   /** Moves one person on by dt seconds along the way. True at its end. */
   function walk(p: Person, dt: number): boolean {
     const a = p.way[p.next - 1], b = p.way[p.next], d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1e-6;
-    const v = b.ride ? RIDE : p.pace;
+    const v = b.ride ? RIDE : p.pace, over = b.over !== undefined;
     p.gone += v * dt;
     const t = Math.min(1, p.gone / d), flat = Math.hypot(b.x - a.x, b.z - a.z);
     if (flat > 0.01) { p.dx = (b.x - a.x) / flat; p.dz = (b.z - a.z) / flat; }
@@ -119,20 +141,39 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
     if (!b.ride) p.ph += v * dt * STRIDE;
     // People keep to the right; near the end they close in on their place.
     const last = p.next === p.way.length - 1 && d - p.gone < 1.2 || p.state === 'board';
-    let lane = last ? 0 : b.ride ? b.ride / 4 : p.side * floorOf(b.floor).lane;
+    let lane = last ? 0 : b.ride ? b.ride / 4 : over ? p.side * (ZEBRAS[b.over!].half - INSIDE) : p.side * floorOf(b.floor).lane;
     const lx = a.x + (b.x - a.x) * t, lz = a.z + (b.z - a.z) * t;
-    if (lane && !b.ride && !clear(b.floor, lx - p.dz * lane, lz + p.dx * lane)) lane = 0;
-    const ease = 1 - Math.exp(-dt * 2.5);
-    p.ox += (-p.dz * lane - p.ox) * ease;
-    p.oz += (p.dx * lane - p.oz) * ease;
+    if (lane && !b.ride && !over && !clear(b.floor, lx - p.dz * lane, lz + p.dx * lane)) lane = 0;
+    // The step aside is never faster than a walk.
+    const sx = -p.dz * lane - p.ox, sz = p.dx * lane - p.oz, ease = Math.min(1 - Math.exp(-dt * 2.5), p.pace * dt / (Math.hypot(sx, sz) || 1));
+    p.ox += sx * ease;
+    p.oz += sz * ease;
     p.x = lx + p.ox;
-    p.y = a.y + (b.y - a.y) * t;
     p.z = lz + p.oz;
+    p.y = a.y + (b.y - a.y) * t;
+    // People step down the kerb, and up at the other side.
+    if (over) p.y *= Math.min(1, Math.max(0, (BEHIND + 0.15 - Math.min(p.gone, d - p.gone)) / 0.3));
+    else if (!b.ride && floorOf(b.floor).rise) p.y = heightOf(b.floor, p.x, p.z);
     if (t < 1) return false;
-    p.gone = Math.max(0, p.gone - d);
+    // At a kerb everybody stops to look.
+    p.gone = p.way[p.next + 1]?.over === undefined ? Math.max(0, p.gone - d) : 0;
     if (++p.next < p.way.length) return false;
     p.next = p.way.length - 1;
     return true;
+  }
+  /** A person waits at the kerb: the feet stop, and the group stands apart. */
+  function hold(p: Person, dt: number) {
+    const a = p.way[p.next - 1], b = p.way[p.next], d = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / d, dz = (b.z - a.z) / d;
+    const lane = p.side * (ZEBRAS[b.over!].half - INSIDE), back = p.seed % 1 * 1.1, x = -dz * lane - dx * back, z = dx * lane - dz * back;
+    const far = Math.hypot(x - p.ox, z - p.oz), go = Math.min(1, p.pace * dt / (far || 1));
+    if (clear(a.floor, a.x + x, a.z + z)) { p.ox += (x - p.ox) * go; p.oz += (z - p.oz) * go; }
+    p.gait += ((far > 0.1 ? 0.8 : 0) - p.gait) * Math.min(1, dt * 6);
+    if (far > 0.1) p.ph += p.pace * dt * STRIDE;
+    p.dx = dx;
+    p.dz = dz;
+    p.x = a.x + p.ox;
+    p.z = a.z + p.oz;
+    p.y = heightOf(a.floor, p.x, p.z);
   }
   const doors = stops.map(() => ({ open: false, left: 0, wait: 0 }));
   let t = 0;
@@ -146,7 +187,13 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
       o.wait -= dt;
       if (o.left > 0 && o.wait <= 0) { o.left--; o.wait = 0.25 + next() * 0.7; leave(s); }
     });
+    for (const w of walks) { w.on = 0; w.asks = false; }
     for (const p of all) {
+      const over = zebra(p);
+      if (over !== undefined) {
+        if (!p.gone && !may(p, over)) { hold(p, dt); continue; }
+        walks[over].on++;
+      }
       if (p.state === 'away') {
         p.delay -= dt;
         if (p.delay <= 0) { p.delay = 30 + next() * 90; enter(p); }
@@ -173,12 +220,13 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
     const s = pick(stops);
     if (!p.ends && i % 3 === 0) {
       const q = place(s);
-      Object.assign(p, { state: 'wait', goal: s, x: q.x, y: floorOf(q.floor).y, z: q.z, dx: next() - 0.5, dz: s.nz, delay: next() * 5 });
+      Object.assign(p, { state: 'wait', goal: s, x: q.x, y: heightOf(q.floor, q.x, q.z), z: q.z, dx: next() - 0.5, dz: s.nz, delay: next() * 5 });
       return;
     }
     if (p.ends || i % 3 === 1 ? !enter(p) : !send(p, place(s))) return;
     let far = next() * 0.95 * p.way.slice(1).reduce((sum, b, k) => sum + Math.hypot(b.x - p.way[k].x, b.y - p.way[k].y, b.z - p.way[k].z), 0);
-    for (; far > 0; far -= 0.1) walk(p, 0.1 / (p.way[p.next].ride ? RIDE : p.pace));
+    // Nobody starts on a crossing.
+    for (; far > 0 || zebra(p) !== undefined; far -= 0.1) walk(p, 0.1 / (p.way[p.next].ride ? RIDE : p.pace));
   });
   return { all, step, stops, place, get t() { return t; } };
 }

@@ -58,6 +58,12 @@ export function plate(tone: Tone, line: [number, number][], y0: number, y1: numb
   for (const h of holes) s.holes.push(new Path([new Vector2(h.a, -h.c), new Vector2(h.b, -h.c), new Vector2(h.b, -h.d), new Vector2(h.a, -h.d)]));
   add(new ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0), tone);
 }
+/** A bar with an outline in height. The outline's first number is x when the bar runs along z, and z when it runs along x. */
+export function prism(tone: Tone, line: [number, number][], along: 'x' | 'z', a: number, b: number) {
+  const lo = Math.min(a, b), s = new Shape(line.map(([u, y]) => new Vector2(along === 'z' ? u : -u, y)));
+  const g = new ExtrudeGeometry(s, { depth: Math.abs(b - a), bevelEnabled: false });
+  add(along === 'z' ? g.translate(0, 0, lo) : g.rotateY(Math.PI / 2).translate(lo, 0, 0), tone);
+}
 /** The points of a round kerb corner at x, z. The ground runs from it to the sides a in x and b in z, each 1 or -1. */
 export function bend(x: number, z: number, a: number, b: number, r = 4): [number, number][] {
   return Array.from({ length: 9 }, (_, i) => {

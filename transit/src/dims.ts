@@ -54,6 +54,18 @@ export const BAYS: { near: Bay[]; far: Bay[] } = {
   near: [{ front: 6, long: 18, pulls: false, order: 0 }, { front: 21.5, long: 12, pulls: true, order: 1 }, { front: 37, long: 12, pulls: true, order: 2 }],
   far: [{ front: 25, long: 12, pulls: false, order: 0 }, { front: 9.5, long: 12, pulls: true, order: 1 }, { front: -12, long: 18, pulls: true, order: 2 }],
 };
+/** A bus shelter: its roof and its back count from the kerb. The bench stands before the back. */
+export const SHELTER = { roof: 1.9, back: 3.5, bench: 0.6 };
+/** The ends of a bay's shelter in x. dir is the way of the bus. */
+export const shelterOf = ({ front, long }: Bay, dir: 1 | -1): [number, number] => { const mid = front - dir * long / 2, half = long === 18 ? 3.6 : 2.4; return [mid - half, mid + half]; };
+/** The ramps up to the square's tram platforms are this long. One lies at each end, and one at the short crossing. */
+export const RAMP = 1.5;
+/** The height of a tram platform on the square, at x and off metres in from its bus road. */
+export function standY(x: number, off: number): number {
+  const part = (d: number) => Math.min(1, Math.max(0, d / RAMP)), [a, b] = SQUARE.stand;
+  const up = Math.min(part(x - a), part(b - x), Math.abs(x - SQUARE.short) < 1.7 ? part(off) : 1);
+  return FLOOR.pavement + (FLOOR.platform - FLOOR.pavement) * up;
+}
 /** A lawn: its convex outline, its height at the back and at the front, and its trees as x, z and size. */
 export interface Lawn { line: [number, number][]; low: number; high: number; trees: [number, number, number][] }
 // The park lies between the bus stops and the square's back edge. Its paths run straight from crossing to crossing.

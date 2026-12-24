@@ -4,6 +4,7 @@ import { GIVE, pose, TRACK } from './lanes.ts';
 import type { TrackId } from './lanes.ts';
 import type { Pose } from './path.ts';
 import type { Road } from './traffic.ts';
+import { ZEBRAS } from './zebras.ts';
 
 export type Stock = 'tram' | 'train' | 'sub';
 /** One car: its length, and its doors from its middle. */
@@ -122,6 +123,17 @@ export function makeRail(seed = 11) {
     if (way === 'tramOut') return a.state === 'stand' ? a.wait < EARLY : a.state === 'out';
     return a.state === 'in' && a.u + TRACK[way].zero > GIVE[way] - NEAR;
   }
+  /** The least seconds until a tram gets to a crossing between at and past. 0 while it is there. */
+  function until(a: Train, at: number, past: number): number {
+    const k = STOCK.tram, { zero } = TRACK[a.track.way!], here = a.u + zero, stop = halt(a) + zero;
+    const fast = (d: number, v: number) => Math.max(d / k.top, (Math.sqrt(v * v + 2 * k.pull * d) - v) / k.pull);
+    const calm = k.stand * 0.7;
+    if (a.state === 'away') return Math.max(0, a.wait) + (at - a.track.from - zero) / k.top + (at > stop ? calm : 0);
+    if (here - a.long > past + 0.5) return Infinity;
+    if (here > at - 1) return 0;
+    if (a.state === 'stand') return a.wait + fast(at - here, 0);
+    return a.state === 'in' && at > stop ? fast(stop - here, a.v) + calm : fast(at - here, a.v);
+  }
   /** Moves every vehicle on by dt seconds. The trams share the crossroads and the avenue with the road. */
   function step(dt: number, road: Road | null = null) {
     for (const a of all) move(a, dt, road);
@@ -131,6 +143,7 @@ export function makeRail(seed = 11) {
       const { way } = a.track;
       Object.assign(road.trams[way], { s: a.u + TRACK[way].zero, v: a.v, long: a.long, out: a.state === 'away', calls: calls(a, way) });
     }
+    ZEBRAS.forEach((c, i) => { road.walks[i].tram = Math.min(Infinity, ...c.tracks.map(p => until(all.find(a => a.track.way === p.id)!, p.at, p.past))); });
   }
   return { all, step };
 }

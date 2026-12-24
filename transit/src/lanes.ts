@@ -201,13 +201,18 @@ function first(id: AnyId, s: number, test: (p: Pose) => boolean) {
   while (s < WAYS[id].long && !test(pose(id, s, P))) s += 0.25;
   return s;
 }
+// The ring's edge on each path that comes to it.
+const edge = (id: AnyId) => first(id, WAYS[id].arm === 'N' ? WAYS[id].clear : 0, p => Math.hypot(p.x - RING.x, p.z - RING.z) < RING.out + 1);
+// Every arm has a crossing for people just before the ring. Vehicles give way before it.
+const { walk, west, cross } = SQUARE;
+const BEFORE: Record<NonNullable<Path['arm']>, (p: Pose) => boolean> = { N: p => p.z < walk[0] + 1.8, S: p => p.z > walk[1] - 1.8, W: p => p.x > west - 2.2, E: p => p.x < cross[0] + 2.2 };
 /** The give-way line of each path that comes to the ring. A tram waits before the crossing for people. */
 export const GIVE = Object.fromEntries(ALL.map(id => {
   const { arm, clear } = WAYS[id];
   if (id === 'tramIn') return [id, first(id, clear, p => p.z < WALK)];
   if (id === 'tramOut') return [id, first(id, 0, p => p.x < SQUARE.cross[0] + 2.2)];
   if (!arm) return [id, Infinity];
-  return [id, first(id, arm === 'N' ? clear : 0, p => Math.hypot(p.x - RING.x, p.z - RING.z) < RING.out + 1)];
+  return [id, first(id, arm === 'N' ? clear : 0, BEFORE[arm])];
 })) as Record<AnyId, number>;
 /** Where a car waits for a tram, where its rear is clear of the tram's way, and where the tram's rear is clear of its own. */
 export interface Hold { at: number; past: number; over: number }
@@ -264,8 +269,9 @@ for (const i of IDS) for (const j of IDS) {
   const a: Path = PATHS[i], b: Path = PATHS[j];
   if (!a.arm || !b.arm || a.arm === b.arm || NEXT[a.arm] === b.arm) continue;
   const c = { i, j, from: Infinity, upTo: -Infinity, past: 0 };
+  const e = edge(i), o = edge(j);
   // The first metres in the ring decide; from there on the vehicles follow each other.
-  for (let s = GIVE[i]; s < GIVE[i] + 16; s += 0.5) for (let u = GIVE[j]; u < GIVE[j] + 60; u += 0.5) if (apart(i, s, j, u) < 2.6) {
+  for (let s = e; s < e + 16; s += 0.5) for (let u = o; u < o + 60; u += 0.5) if (apart(i, s, j, u) < 2.6) {
     c.from = Math.min(c.from, u - 1);
     c.upTo = Math.max(c.upTo, u + 1);
     c.past = s + 1;

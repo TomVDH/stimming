@@ -1,16 +1,28 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
-import { AVENUE, BLOCK, COLS, DOOR_PIERS, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PIER_ROWS, PIERS, SIDE, SQUARE, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
-import type { Flight } from './dims.ts';
+import { AVENUE, BAYS, BLOCK, COLS, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
+import type { Bay, Flight } from './dims.ts';
+import { lengthOver, ZEBRAS } from './zebras.ts';
 
-/** Something to walk round. pad is the room that people leave to it. */
-export interface Wall { x0: number; x1: number; z0: number; z1: number; pad: number }
-/** One floor. lane is how far people keep to the right of their line. */
-export interface Floor { y: number; inside: (x: number, z: number) => boolean; walls: Wall[]; lane: number }
+/** One side of a wall: the way out of it, and how far out it lies. */
+interface Side { x: number; z: number; d: number }
+/** Something convex to walk round. pad is the room that people leave to it. */
+export interface Wall { sides: Side[]; pad: number }
+/** One floor. lane is how far people keep to the right of their line. rise gives the height where the floor is not level. */
+export interface Floor { y: number; inside: (x: number, z: number) => boolean; walls: Wall[]; lane: number; rise?: (x: number, z: number) => number }
 export interface Spot { floor: FloorId; x: number; z: number }
-/** A corner of a way. ride: people stand on the escalator to get here. w is its width. */
-export interface Point { x: number; y: number; z: number; floor: FloorId; ride: number }
+/** A corner of a way. ride: people stand on the escalator to get here, and it is its width. over: they walk over this crossing. */
+export interface Point { x: number; y: number; z: number; floor: FloorId; ride: number; over?: number }
 
-const wall = (x0: number, x1: number, z0: number, z1: number, pad = 0.5): Wall => ({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), pad });
+/** A wall round a convex outline. */
+function round(line: readonly (readonly [number, number])[], pad = 0.5): Wall {
+  const mx = line.reduce((s, p) => s + p[0], 0) / line.length, mz = line.reduce((s, p) => s + p[1], 0) / line.length;
+  return { pad, sides: line.map(([ax, az], i) => {
+    const [bx, bz] = line[(i + 1) % line.length], long = Math.hypot(bx - ax, bz - az), x = (bz - az) / long, z = (ax - bx) / long;
+    const out = Math.sign((ax - mx) * x + (az - mz) * z);
+    return { x: x * out, z: z * out, d: (ax * x + az * z) * out };
+  }) };
+}
+const wall = (x0: number, x1: number, z0: number, z1: number, pad = 0.5) => round([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], pad);
 const post = (x: number, z: number, half: number, pad = 0.5) => wall(x - half, x + half, z - half, z + half, pad);
 // The level part of a balustrade, and the room that a person needs under a flight.
 const RAIL = 1.1, UNDERNEATH = 5.5, STAND = 1.3;
@@ -28,6 +40,20 @@ const within = (x: number, z: number, x0: number, x1: number, z0: number, z1: nu
 const F = FLIGHTS, [K0, K1] = AVENUE.kerb, STREET = FLOOR.pavement - UNDER.street, DARK = 95;
 // The station's front on the square: its kerb, and the inner edge of the pavement past the block.
 const KERB = SQUARE.fore[1], EDGE = KERB + SQUARE.side, [D0, D1] = SQUARE.door;
+// The avenue's kerbs at the ring, and the plaza's front kerb.
+const W = RING.x - RING.half, E = RING.x + RING.half, PLAZA = SQUARE.busIn[1], NARROW = SQUARE.walk[0];
+/** A bus stop's shelter and pole. out points from the kerb to the people. */
+function shelter(bay: Bay, kerb: number, out: 1 | -1): Wall[] {
+  const dir = out, [x0, x1] = shelterOf(bay, dir), at = (d: number) => kerb + out * d;
+  return [wall(x0, x1, at(SHELTER.back - SHELTER.bench), at(SHELTER.back), 0.3), post(bay.front - dir * 0.3, at(1), 0.05, 0.3)];
+}
+/** A tram platform on the square. kerb is its edge at the bus road, in is the way to the tracks. */
+const stand = (kerb: number, track: number, poles: number): Floor => ({
+  y: FLOOR.platform, lane: 0.6, rise: (x, z) => standY(x, Math.abs(z - kerb)),
+  inside: (x, z) => within(x, z, -20, 42, Math.min(kerb, track) + 0.3, Math.max(kerb, track) - 0.3),
+  walls: SQUARE_WIRE.poles.map(x => post(x, poles, 0.1, 0.3)),
+});
+const median = (z: number): Floor => ({ y: FLOOR.road, lane: 0, walls: [], inside: (x, pz) => within(x, pz, RING.x - 0.8, RING.x + 0.8, z - 1.3, z + 1.3) });
 const lift = post(LIFT.x, LIFT.z, LIFT.w / 2, 0.28);
 const piers = PIERS.flatMap(x => PIER_ROWS.map(z => post(x, z, 0.5, 0.35)));
 const cos = Math.cos(SUB.turn), sin = Math.sin(SUB.turn);
@@ -55,8 +81,11 @@ export const FLOORS = {
   hall: {
     y: FLOOR.pavement, lane: 0.6,
     inside: (x, z) => within(x, z, K1 + 0.3, 93, -21.7, -17) || within(x, z, HALL_X + 0.8, BLOCK.x1 - 0.8, BLOCK.back + 0.9, -17) || within(x, z, K1 + 0.3, HALL_X - 0.3, KERB + 0.3, -17)
-      || within(x, z, HALL_X - 0.4, BLOCK.x1, KERB + 0.3, BLOCK.back - 0.3) || within(x, z, D0 + 0.3, D1 - 0.3, KERB + 0.3, -72) || within(x, z, BLOCK.x1 - 1, 93, KERB + 0.3, EDGE - 0.3),
+      || within(x, z, HALL_X - 0.4, BLOCK.x1, KERB + 0.3, BLOCK.back - 0.3) || within(x, z, D0 + 0.3, D1 - 0.3, KERB + 0.3, -72) || within(x, z, BLOCK.x1 - 1, 93, KERB + 0.3, EDGE - 0.3)
+      || within(x, z, E + 0.6, HALL_X, NARROW - 1.8, NARROW + 1.8),
     walls: [
+      // The avenue narrows to the ring; the kerb is round at the corner.
+      wall(E - 1, K1, -17, NARROW + 2, 0.3), wall(E - 1, E + 4, KERB, NARROW - 2, 0.3), ...BAYS.near.flatMap(b => shelter(b, KERB, 1)),
       wall(BLOCK.x1 - 0.5, DARK, -22, BLOCK.back, 0.3), wall(BLOCK.x1, DARK, -22, EDGE, 0.3), wall(HALL_X, HALL_X + 0.5, -22, BLOCK.back, 0.3),
       // The back wall, with the entrance and its piers.
       wall(HALL_X, D0, BLOCK.back + 0.6, BLOCK.back, 0.3), wall(D1, BLOCK.x1, BLOCK.back + 0.6, BLOCK.back, 0.3), ...DOOR_PIERS.map(x => wall(x - 0.3, x + 0.3, BLOCK.back + 0.6, BLOCK.back, 0.35)),
@@ -84,10 +113,33 @@ export const FLOORS = {
   aFar: under(SIDE.A, -1, FLOOR.subA, [foot(F.aFar), top(F.crossFar, 0.6)]),
   bNear: under(SIDE.B, 1, FLOOR.subB, [foot(F.bNear), foot(F.crossNear)]),
   bFar: under(SIDE.B, -1, FLOOR.subB, [foot(F.bFar), foot(F.crossFar)]),
-  // The two corners left of the avenue. No way leads from them to the hub yet.
+  // The square: two tram platforms, the plaza with its park, and the corners at the left road.
+  standNear: stand(SQUARE.near[0], SQUARE.near[1], SQUARE_WIRE.rows[0]),
+  standFar: stand(SQUARE.far[1], SQUARE.far[0], SQUARE_WIRE.rows[1]),
+  plaza: {
+    y: FLOOR.pavement, lane: 0.6,
+    inside: (x, z) => within(x, z, E + 0.3, BLOCK.x1 - 0.3, SQUARE_BACK + 0.3, PLAZA - 0.3) || within(x, z, BLOCK.x1 - 1, 93, PLAZA - 3.7, PLAZA - 0.3) || within(x, z, E + 0.3, E + 3.7, FAR_BACK + 2, SQUARE_BACK + 1),
+    walls: [
+      ...[PARK.corner, ...PARK.lawns].map(l => round(l.line, 0.35)), ...BAYS.far.flatMap(b => shelter(b, PLAZA, -1)),
+      wall(E, E + 4, PLAZA, PLAZA - 4, 0.3), wall(E + 4, DARK, SQUARE_BACK, FAR_BACK, 0.3), wall(BLOCK.x1, DARK, PLAZA - 4, FAR_BACK, 0.3),
+    ],
+  },
+  refuge: { y: FLOOR.pavement, lane: 0.5, walls: [], inside: (x, z) => within(x, z, SQUARE.west - 2.1, SQUARE.west + 2.1, SQUARE.far[1] + 0.3, SQUARE.near[0] - 0.3) },
+  westPlaza: {
+    y: FLOOR.pavement, lane: 0.5,
+    inside: (x, z) => within(x, z, -93, W - 0.3, PLAZA - 3.7, PLAZA - 0.3) || within(x, z, BLOCK.x0 + 0.3, W - 0.3, SQUARE_BACK + 0.3, PLAZA - 0.3) || within(x, z, W - 3.7, W - 0.3, FAR_BACK + 2, SQUARE_BACK + 1),
+    walls: [
+      ...PARK.lawns.map(l => round(l.line, 0.35)), wall(W, W - 4, PLAZA, PLAZA - 4, 0.3),
+      wall(-DARK, BLOCK.x0, PLAZA - 4, FAR_BACK, 0.3), wall(-DARK, W - 4, SQUARE_BACK, FAR_BACK, 0.3),
+    ],
+  },
+  medianFront: median(SQUARE.walk[0]),
+  medianBack: median(SQUARE.walk[1]),
+  // The two corners left of the avenue. No way leads from the front one to the hub.
   westBack: {
-    y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 0.3, -21.7, -17) || within(x, z, K0 - 5.7, K0 - 0.3, EDGE - 0.4, -17) || within(x, z, -93, K0 - 0.9, KERB + 0.3, EDGE - 0.3),
-    walls: [wall(-DARK, K0 - 6, -22, EDGE, 0.3), ...piers],
+    y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 0.3, -21.7, -17) || within(x, z, K0 - 5.7, K0 - 0.3, EDGE - 0.4, -17) || within(x, z, -93, K0 - 0.9, KERB + 0.3, EDGE - 0.3)
+      || within(x, z, K0 - 1, W - 0.6, NARROW - 1.8, NARROW + 1.8),
+    walls: [wall(-DARK, K0 - 6, -22, EDGE, 0.3), wall(K0, W + 1, -17, NARROW + 2, 0.3), wall(W - 4, W + 1, KERB, NARROW - 2, 0.3), ...piers],
   },
   westFront: {
     y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 4, 15.9, 20.3) || within(x, z, K0 - 5.7, K0 - 0.3, 19.6, 69),
@@ -96,6 +148,8 @@ export const FLOORS = {
 } satisfies Record<string, Floor>;
 export type FloorId = keyof typeof FLOORS;
 export const floorOf = (id: FloorId): Floor => FLOORS[id];
+/** The height of a floor at a point. */
+export const heightOf = (id: FloorId, x: number, z: number) => { const f = floorOf(id); return f.rise ? f.rise(x, z) : f.y; };
 const IDS = Object.keys(FLOORS) as FloorId[];
 
 /** Each flight: the floor at its top and the floor at its foot. */
@@ -109,7 +163,7 @@ export const LINKS: [Flight, FloorId, FloorId][] = [
 ];
 
 /** True when a point lies in a wall, with room p round it. */
-export const hits = (w: Wall, x: number, z: number, p = w.pad) => x > w.x0 - p && x < w.x1 + p && z > w.z0 - p && z < w.z1 + p;
+export const hits = (w: Wall, x: number, z: number, p = w.pad) => w.sides.every(s => s.x * x + s.z * z < s.d + p);
 /** True when a person can stand here. */
 export const free = (id: FloorId, x: number, z: number) => FLOORS[id].inside(x, z) && !floorOf(id).walls.some(w => hits(w, x, z));
 /** True when a passing person has room here. */
@@ -118,11 +172,11 @@ export const clear = (id: FloorId, x: number, z: number) => FLOORS[id].inside(x,
 // True when the straight line from a to b meets the padded wall.
 function meets(w: Wall, ax: number, az: number, bx: number, bz: number) {
   let lo = 0, hi = 1;
-  for (const [a, d, n, m] of [[ax, bx - ax, w.x0 - w.pad, w.x1 + w.pad], [az, bz - az, w.z0 - w.pad, w.z1 + w.pad]]) {
-    if (Math.abs(d) < 1e-9) { if (a <= n || a >= m) return false; continue; }
-    const p = (n - a) / d, q = (m - a) / d;
-    lo = Math.max(lo, Math.min(p, q));
-    hi = Math.min(hi, Math.max(p, q));
+  for (const s of w.sides) {
+    // How far out of this side each end lies.
+    const a = s.x * ax + s.z * az - s.d - w.pad, b = s.x * bx + s.z * bz - s.d - w.pad;
+    if (a > -1e-9 && b > -1e-9) return false;
+    if (a > 0) lo = Math.max(lo, a / (a - b)); else if (b > 0) hi = Math.min(hi, a / (a - b));
   }
   return hi - lo > 1e-6;
 }
@@ -130,7 +184,7 @@ const sees = (id: FloorId, a: { x: number; z: number }, b: { x: number; z: numbe
 
 // The net: the corners of all walls and the ends of all flights, joined where a straight line is free.
 const WALK = 1.3, RIDE = 0.5;
-interface Knot extends Spot { near: { to: number; cost: number; by?: Flight }[] }
+interface Knot extends Spot { near: { to: number; cost: number; by?: Flight; over?: number }[] }
 const net: Knot[] = [];
 const byFloor = Object.fromEntries(IDS.map(id => [id, [] as number[]])) as Record<FloorId, number[]>;
 const knot = (floor: FloorId, x: number, z: number) => (byFloor[floor].push(net.length), net.push({ floor, x, z, near: [] }) - 1);
@@ -140,9 +194,21 @@ for (const [f, a, b] of LINKS) {
   net[i].near.push({ to: j, cost, by: f });
   net[j].near.push({ to: i, cost, by: f });
 }
+// The wait at a crossing counts as this many seconds.
+const PAUSE = 5;
+ZEBRAS.forEach((c, over) => {
+  const i = knot(c.ends[0], ...c.a), j = knot(c.ends[1], ...c.b), cost = lengthOver(c) / WALK + PAUSE;
+  net[i].near.push({ to: j, cost, over });
+  net[j].near.push({ to: i, cost, over });
+});
 const cost = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z) / WALK;
 for (const id of IDS) {
-  for (const w of floorOf(id).walls) for (const x of [w.x0 - w.pad - 0.01, w.x1 + w.pad + 0.01]) for (const z of [w.z0 - w.pad - 0.01, w.z1 + w.pad + 0.01]) if (free(id, x, z)) knot(id, x, z);
+  for (const { sides, pad } of floorOf(id).walls) sides.forEach((s, i) => {
+    // The corner where this side meets the next one, just out of the pad.
+    const q = sides[(i + 1) % sides.length], det = s.x * q.z - s.z * q.x, a = s.d + pad + 0.01, b = q.d + pad + 0.01;
+    const x = (a * q.z - b * s.z) / det, z = (s.x * b - q.x * a) / det;
+    if (free(id, x, z)) knot(id, x, z);
+  });
   const own = byFloor[id];
   own.forEach((i, k) => {
     for (const j of own.slice(k + 1)) if (sees(id, net[i], net[j])) {
@@ -156,7 +222,7 @@ export const KNOTS = net;
 
 /** The quickest way from a to b, as corners. Null when no way leads there. */
 export function route(a: Spot, b: Spot): Point[] | null {
-  const at = (s: Spot, ride = 0): Point => ({ x: s.x, y: floorOf(s.floor).y, z: s.z, floor: s.floor, ride });
+  const at = (s: Spot, over?: number): Point => ({ x: s.x, y: heightOf(s.floor, s.x, s.z), z: s.z, floor: s.floor, ride: 0, over });
   if (a.floor === b.floor && sees(a.floor, a, b)) return [at(a), at(b)];
   const time = new Float64Array(net.length).fill(Infinity), from = new Int32Array(net.length).fill(-1), done = new Uint8Array(net.length);
   for (const i of byFloor[a.floor]) if (sees(a.floor, a, net[i])) time[i] = cost(a, net[i]);
@@ -176,13 +242,13 @@ export function route(a: Spot, b: Spot): Point[] | null {
   while (from[chain[0]] >= 0) chain.unshift(from[chain[0]]);
   const way = [at(a)];
   chain.forEach((i, k) => {
-    const by = k && net[chain[k - 1]].near.find(n => n.to === i)!.by;
+    const { by, over } = k ? net[chain[k - 1]].near.find(n => n.to === i)! : {};
     if (by) {
       const down = net[i].x === by.x2 + dir(by) * STAND, one = { x: by.x1, y: by.y1, z: by.z }, two = { x: by.x2, y: by.y2, z: by.z };
       const [p, q] = down ? [one, two] : [two, one];
       way.push({ ...p, floor: net[chain[k - 1]].floor, ride: 0 }, { ...q, floor: net[i].floor, ride: by.w });
     }
-    way.push(at(net[i]));
+    way.push(at(net[i], over));
   });
   way.push(at(b));
   return way;

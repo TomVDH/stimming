@@ -1,5 +1,6 @@
 // The square's six bus stops: the marks on the road, the shelters and the poles.
-import { BAYS, FLOOR, SQUARE } from '../dims.ts';
+import { BAYS, FLOOR, SHELTER, shelterOf, SQUARE } from '../dims.ts';
+import type { Bay } from '../dims.ts';
 import { box } from './grey.ts';
 
 const Y = FLOOR.pavement, LINE = 0.06;
@@ -10,7 +11,8 @@ export const inBay = (near: boolean, a: number, b: number) => BAYS[near ? 'near'
 });
 
 /** One stop. out points from the kerb to the people, in z. dir is the way of the bus. */
-function stop(kerb: number, lane: number, out: 1 | -1, dir: 1 | -1, front: number, long: number) {
+function stop(kerb: number, lane: number, out: 1 | -1, dir: 1 | -1, bay: Bay) {
+  const { front, long } = bay;
   const a = front + dir * 0.6, b = front - dir * (long + 0.6), at = (d: number) => kerb + out * d;
   // A line on three sides marks the bay.
   box('pale', a, b, 0, 0.02, lane - LINE, lane + LINE);
@@ -22,16 +24,16 @@ function stop(kerb: number, lane: number, out: 1 | -1, dir: 1 | -1, front: numbe
   box('steel', p - 0.04, p + 0.04, Y, 2.9, at(0.95), at(1.03));
   box('car2', p - 0.03, p + 0.03, 2.35, 2.9, at(1.03), at(1.5));
   // The shelter: posts, a glass back, one side, a flat roof and a bench.
-  const wide = long === 18 ? 7.2 : 4.8, mid = front - dir * long / 2, x0 = mid - wide / 2, x1 = mid + wide / 2, back = 3.5;
-  box('steel', x0 - 0.2, x1 + 0.2, 2.5, 2.62, at(1.9), at(back + 0.15));
+  const [x0, x1] = shelterOf(bay, dir), mid = (x0 + x1) / 2, { roof, back, bench } = SHELTER;
+  box('steel', x0 - 0.2, x1 + 0.2, 2.5, 2.62, at(roof), at(back + 0.15));
   for (let x = x0; x < x1 + 0.1; x += 2.4) box('steel', x - 0.04, x + 0.04, Y, 2.5, at(back - 0.04), at(back + 0.04));
   box('glass', x0 + 0.06, x1 - 0.06, 0.45, 2.3, at(back - 0.015), at(back + 0.015));
-  box('steel', mid - 1.1, mid + 1.1, Y + 0.42, Y + 0.48, at(back - 0.6), at(back - 0.2));
+  box('steel', mid - 1.1, mid + 1.1, Y + 0.42, Y + 0.48, at(back - bench), at(back - 0.2));
   for (const x of [mid - 0.9, mid + 0.9]) box('steel', x - 0.04, x + 0.04, Y, Y + 0.42, at(back - 0.45), at(back - 0.35));
 }
 /** Adds the stops to the square. */
 export function stops() {
   const { busOut, busIn } = SQUARE;
-  for (const b of BAYS.near) stop(busOut[0], (busOut[0] + busOut[1]) / 2, 1, 1, b.front, b.long);
-  for (const b of BAYS.far) stop(busIn[1], (busIn[0] + busIn[1]) / 2, -1, -1, b.front, b.long);
+  for (const b of BAYS.near) stop(busOut[0], (busOut[0] + busOut[1]) / 2, 1, 1, b);
+  for (const b of BAYS.far) stop(busIn[1], (busIn[0] + busIn[1]) / 2, -1, -1, b);
 }

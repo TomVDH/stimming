@@ -21,6 +21,6 @@ Tom, 2026-12-23: "I'd like a roundabout on the other side of the big station and
 - [x] Cars drive round the roundabout, use the left road and give way
 - [x] Trams stop at the square
 - [x] Buses stop at the square
-- [ ] People cross between the station and the square
+- [x] People cross between the station and the square
 - [x] The first view: from the square's side (Tom, 2026-12-23: "Build it")
 - [ ] Tom's look

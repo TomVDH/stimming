@@ -21,6 +21,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `path.ts`, `lanes.ts` | Paths; the lanes, the turning tram tracks, and where they meet (pure, tested) |
 | `traffic.ts` | Road traffic: lights, followers and the give-way rule (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
+| `zebras.ts` | The crossings: who walks where, and which lanes and tracks lie on them (pure, tested) |
 | `routes.ts` | Floors, walls and the quickest way (pure, tested) |
 | `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
 | `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
@@ -39,4 +40,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `path.ts`, `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts` and `crowd.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `path.ts`, `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
