@@ -14,7 +14,7 @@ Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shar
 ## Non-goals
 
 - The timetable, switches and shunting: the Transit hub session plans them (`stimming-walm`).
-- The new one-floor IR and the shunter. The Transit hub plan builds them.
+- The shunter. The Transit hub plan builds it.
 - The cheap instanced traffic of Train Ride (`stimming-issx`) and Dépanneur's cars under snow (`stimming-snej`).
 
 ## Files
@@ -106,8 +106,8 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | | Clown truck: a flat steel wedge, no brand, no real symbol, a clown drives it | On trial in City lab |
 | | Covered bed: a painted hard cover with dark windows | On trial in City lab |
 | Small | Small hatchback: short, tall, one door on each side | On trial in City lab |
-| | Hatchback | Next: rework, curved body on trial |
-| Family | Sedan | Rework, curved body on trial |
+| | Hatchback: four side doors, a wide rear pillar, a sloped back | Reworked, on trial in City lab as "Hatchback, curved" |
+| Family | Sedan | Next: rework, curved body on trial |
 | | Estate, SUV | To do |
 | Electric | EV hatchback, EV sedan | To do |
 | Work | Small van | Rework, curved body on trial |

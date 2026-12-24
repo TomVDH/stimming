@@ -1,13 +1,14 @@
-// The train at true size: three cars of 25 m, 2.82 m wide, 4.25 m high, its low floor 0.78 m over the rails.
+// The one-floor IR at true size, after the Belgian ones: three cars of 25 m, 2.82 m wide, 4.25 m high, its low floor 0.78 m over the rails.
 // x runs along a car, y is height over the rails. An end car has its cab at +x.
 import { CylinderGeometry, Path, Shape, ShapeGeometry, Vector3 } from 'three';
 import { bellows, clear, fans, hull, pod, steps } from './hull.js';
 import { box, finish, flat, pane, part, patch, push, round, turnOver, under } from './kit.js';
 import { pantograph } from './panto.js';
+import type { Finish } from './kit.js';
 import { GAUGE, TRAINS } from './sizes.js';
 
 const P = {
-  paint: finish(0xc9c2b0, 0.34), black: finish(0x0a0c0d, 0.14), door: finish(0xb07c2a, 0.36), roof: finish(0x83888a, 0.6), unit: finish(0x70767a, 0.65), under: finish(0x212527, 0.78, 0.25),
+  paint: finish(0xc3c6c6, 0.32), yellow: finish(0xd49c08, 0.34), blue: finish(0x1a3478, 0.34), apron: finish(0x6c7174, 0.5, 0.1), black: finish(0x0a0c0d, 0.14), door: finish(0xa31611, 0.34), roof: finish(0x5d6265, 0.6), unit: finish(0x70767a, 0.65), under: finish(0x212527, 0.78, 0.25),
   wheel: finish(0x6d6a66, 0.4, 0.8), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x121314, 0.9),
   lining: finish(0xc6c4bb, 0.6, 0, 0.4), floor: finish(0x4d5254, 0.75, 0, 0.5), seat: finish(0x2d4a5e, 0.7, 0, 0.6), pole: finish(0xb9bdbd, 0.35, 0.3, 0.6),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xd01a10, 0.4, 0, 0, 3), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5),
@@ -22,24 +23,34 @@ const BODY = hull(W, FOOT, CANT, CROWN, 2.5, 0.12);
 
 // The cab: its corner, the wall behind the driver, and the waist where the windscreen starts to lean back.
 const CAB = 10.5, WALL = 9.35, WAIST = 1.78, BROW = 3.02;
-const face = (y: number) => HALF - (y > WAIST ? 1.15 * ((y - WAIST) / (CROWN - WAIST)) ** 1.35 : 0.16 * ((WAIST - y) / WAIST) ** 2);
+const face = (y: number) => HALF - (y > WAIST ? 1.5 * ((y - WAIST) / (CROWN - WAIST)) ** 1.25 : 0.16 * ((WAIST - y) / WAIST) ** 2);
 function nose() {
   const { wrap, onFace, ahead } = BODY.nose(CAB, face, 3.2), glass = steps(WAIST, BROW, 5);
-  wrap(steps(0.3, FOOT, 2), P.under);
-  wrap(steps(FOOT, 1.36, 3), P.paint);
-  wrap(steps(1.36, WAIST, 2), P.black);
-  // The pillars stand between the windscreen and the side glass.
-  for (const [a, b] of [[0.08, 0.2], [0.24, 0.76], [0.8, 0.92]]) wrap(glass, null, a, b);
-  for (const [a, b] of [[0, 0.08], [0.2, 0.24], [0.76, 0.8], [0.92, 1]]) wrap(glass, P.black, a, b);
-  wrap(steps(BROW, CANT, 2), P.black);
-  wrap(BODY.roof(6), P.roof);
+  // Each half of the front, as shares of the way round: the cheek, the yellow corner, and the black mask.
+  const both = (ys: number[], f: Finish | null, a: number, b: number) => { wrap(ys, f, a, b); wrap(ys, f, 1 - b, 1 - a); };
+  const chin = steps(1, WAIST, 4), brow = steps(BROW, CANT, 2), roof = BODY.roof(8);
+  wrap(steps(0.3, 1, 3), P.apron);
+  both(chin, P.paint, 0, 0.13);
+  wrap(chin, P.yellow, 0.13, 0.87);
+  // A small window lights the cab from each side.
+  both(glass, null, 0.03, 0.11);
+  both(glass, P.paint, 0, 0.03);
+  both(glass, P.paint, 0.11, 0.13);
+  for (const ys of [glass, brow, roof]) both(ys, P.yellow, 0.13, 0.23);
+  both(glass, P.black, 0.23, 0.26);
+  wrap(glass, null, 0.26, 0.74);
+  wrap(brow, P.black, 0.23, 0.77);
+  both(brow, P.paint, 0, 0.13);
+  both(roof, P.roof, 0, 0.13);
+  wrap(roof, P.roof, 0.23, 0.77);
   // Three lamps: two low ones, and one over the windscreen.
   part(patch(-0.62, 0.62, 2.84, 3, 0.03, onFace(0.015), ahead), P.sign);
   part(patch(-0.2, 0.2, 3.12, 3.2, 0.035, onFace(0.015), ahead), P.head);
   for (const n of SIDES) {
-    const [a, b] = n > 0 ? [0.56, 1.02] : [-1.02, -0.56];
-    part(patch(a, b, 1.54, 1.66, 0.05, onFace(0.015), ahead), P.head);
-    part(patch(a, b, 1.44, 1.49, 0.02, onFace(0.015), ahead), P.tail);
+    const [a, b] = n > 0 ? [0.58, 1.02] : [-1.02, -0.58];
+    part(patch(a - 0.05, b + 0.05, 1.07, 1.36, 0.07, onFace(0.012), ahead), P.black);
+    part(patch(a, b, 1.21, 1.32, 0.05, onFace(0.035), ahead), P.head);
+    part(patch(a, b, 1.12, 1.16, 0.018, onFace(0.035), ahead), P.tail);
   }
   // The coupler.
   box(P.under, HALF - 0.5, HALF + 0.14, 0.86, 1.1, -0.14, 0.14);
@@ -74,7 +85,7 @@ function bogie(x: number) {
   box(P.under, x - 0.28, x + 0.28, 0.44, 0.76, -1, 1);
 }
 
-// The long side at n: the pale wall, the dark band with the windows, and the sliding doors.
+// The long side at n: the pale wall with its blue foot, the dark windows, and the sliding doors.
 function side(n: number, x0: number, x1: number) {
   const inner = (s: Shape) => {
     const g = new ShapeGeometry(s, 2);
@@ -85,17 +96,21 @@ function side(n: number, x0: number, x1: number) {
   for (const [a, b] of clear(x0, x1, DOORS, DOOR)) {
     box(P.paint, a, b, FOOT, SILL, n * (W - 0.04), n * W);
     inner(plain(a, b, LOW, SILL));
-    const band = plain(a, b, SILL, BAND), count = Math.max(1, Math.round((b - a) / 1.75)), step = (b - a) / count;
+    box(P.blue, a, b, FOOT, 0.92, n * (W - 0.02), n * (W + 0.004));
+    // The pale wall frames each group of windows.
+    const c = a + 0.35, e = b - 0.35, band = plain(c, e, SILL, BAND), count = Math.max(1, Math.round((e - c) / 1.75)), step = (e - c) / count;
+    for (const [p, q] of [[a, c], [e, b]]) box(P.paint, p, q, SILL, BAND, n * (W - 0.04), n * W);
     for (let i = 0; i < count; i++) {
-      const hole = [a + i * step + 0.07, a + (i + 1) * step - 0.07, SILL + 0.09, BAND - 0.1, 0.1] as const;
+      const hole = [c + i * step + 0.07, c + (i + 1) * step - 0.07, SILL + 0.09, BAND - 0.1, 0.1] as const;
       band.holes.push(round(new Path(), ...hole));
       pane(flat(round(new Shape(), ...hole), n * (W - 0.012)));
     }
     part(push(band, n > 0 ? W - 0.04 : -W, 0.04), P.black);
     inner(band);
   }
-  // The band over the doors, and the gutter.
+  // The wall over the doors, its yellow line, and the gutter.
   box(P.paint, x0, x1, BAND, CANT, n * (W - 0.05), n * W);
+  box(P.yellow, x0, x1, 3.12, 3.18, n * (W - 0.02), n * (W + 0.004));
   box(P.roof, x0, x1, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
   for (const x of DOORS) {
     // The step that comes out to the platform.
@@ -117,6 +132,9 @@ function side(n: number, x0: number, x1: number) {
 const ROWS: [number, number][] = [[-10.6, 1], [-8.4, -1], [-5.9, 1], [-3.9, -1], [-3.75, 1], [-1.75, -1], [1.75, 1], [3.75, -1], [3.9, 1], [5.9, -1], [8.4, 1], [10.6, -1]];
 /** What each car has between its ends. */
 function shell(x0: number, x1: number) {
+  // The end walls are 0.04 m thick, and the rest stops at them.
+  x0 = Math.max(x0, 0.04 - HALF);
+  x1 = Math.min(x1, HALF - 0.04);
   BODY.vault(x0, x1, P.roof);
   for (const n of SIDES) side(n, x0, x1);
   box(P.under, x0, x1, 0.66, LOW - 0.02, 0.06 - W, W - 0.06);

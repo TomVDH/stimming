@@ -56,7 +56,7 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
     cars: [{ body: 'tramCab', long: 6.7, doors: [0.72] }, { body: 'tramHung', long: 6.5, doors: [-1.6, 1.6] }, { body: 'tramMid', long: 3.6, doors: [] }, { body: 'tramHung', long: 6.5, doors: [-1.6, 1.6] }, { body: 'tramCab', long: 6.7, doors: [-0.72], back: true }],
   },
   train: {
-    label: 'Train', gap: 0.5, floor: 0.78, wire: 5.31, driver: [10.35, 0.86],
+    label: 'IR', gap: 0.5, floor: 0.78, wire: 5.31, driver: [10.35, 0.86],
     cars: [{ body: 'trainCab', long: 25, doors: [-7, 7] }, { body: 'trainMid', long: 25, doors: [-7, 7] }, { body: 'trainCab', long: 25, doors: [-7, 7], back: true }],
   },
   // The coach's two ends are the same. A toy can add coaches.

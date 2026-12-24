@@ -1,0 +1,19 @@
+---
+# stimming-joh1
+title: 'Shared vehicles: the one-floor IR, made again as a Belgian one'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-24T20:02:47Z
+updated_at: 2026-12-24T20:05:27Z
+parent: stimming-walm
+---
+
+Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls", then "Good, Belgian IR". Plan: docs/plans/transit.md, step 7 of the trains.
+
+- [x] The front: a black windscreen, yellow corners and a yellow band, a grey foot
+- [x] The sides: light grey, a dark window band, red doors, a blue foot
+- [x] Tests, look, docs
+- [ ] Tom's look
+
+No names, numbers or marks.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T19:59:35Z
-updated_at: 2026-12-24T20:00:46Z
+updated_at: 2026-12-24T20:02:47Z
 parent: stimming-walm
 ---
 
@@ -14,6 +14,6 @@ Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls", 
 - [x] White, a dark window band, and one red line that drops round the nose
 - [x] An oval windscreen that runs into the roof, slanted lamps, a tapered side window
 - [x] Tests, look, docs
-- [ ] Tom's look
+- [x] Tom's look (Tom, 2026-12-24: "Good, Belgian IR")
 
 No names, numbers or marks.
