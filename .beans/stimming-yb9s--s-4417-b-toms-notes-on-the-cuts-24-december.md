@@ -33,8 +33,8 @@ Tom's notes in the cut editor, 2026-12-24, in his words. Each cut is one step, a
 
 Tom, 2026-12-24: "we want more international science -- russian, chinese, japanese, indiann, persian, nederlands". Before that: "perhaps small super cuts of foreign language science too".
 
-- [ ] C: six photographs of 1957, one country each. The notes keep their meaning. Dates 64.5 days apart: India 8 January, Netherlands 14 March, Japan 18 May, Soviet Union 21 July (the bright one), Iran 23 September (1 Mehr 1336), China 26 November
-- [ ] C: five handwriting fonts, after Tom's yes, with their rows in CREDITS.md
+- [x] C: six photographs of 1957, one country each. The notes keep their meaning. Dates 64.5 days apart: India 8 January, Netherlands 14 March, Japan 18 May, Soviet Union 21 July (the bright one), Iran 23 September (1 Mehr 1336), China 26 November
+- [x] C: no fonts. The notes are pen strokes in `src/pen.ts`; AGY gave the words
 - [ ] A new short run of science pages from the six countries, between I and K
 - [ ] O: a few probe pictures carry another country's data line
 - [ ] A reader of each language checks the words

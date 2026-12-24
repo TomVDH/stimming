@@ -1,4 +1,4 @@
-// The briefing's three old photographs of the star, on WebGPU: a sky survey's negative, a grainy print, an early digital picture.
+// The briefing's old photographs of the star, on WebGPU: a sky survey's negative, a grainy print, an early digital picture.
 // Every star keeps its place in all three. Only the planet's star moves.
 import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
@@ -11,13 +11,15 @@ import { REEL_H, REEL_W, makeReel } from './reel.js';
 const CELLS = 18, FILL = 0.45;
 // Per photograph: a star's width and light.
 const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
-// The pictures of 1957 come from four places: glass, a paper print, old film, a toned copy.
+// The pictures of 1957 come from six places: a brown print, glass, a warm print, old film, a toned copy, green glass.
 // `positive`: the sky is dark. `soak`: what the pen's ink takes from the light, or its own light on a dark picture.
 const SOURCES = [
-  { positive: 0, tint: [1, 1, 1], soak: [2.1, 2, 1.9], wide: 1, fog: 1 },
+  { positive: 1, tint: [1.3, 0.94, 0.58], soak: [0.66, 0.6, 0.48], wide: 1.05, fog: 1.9 },
+  { positive: 0, tint: [1, 1, 1], soak: [3, 2.7, 2.3], wide: 1, fog: 1 },
   { positive: 1, tint: [1.2, 0.98, 0.7], soak: [0.5, 0.48, 0.42], wide: 0.85, fog: 1.4 },
   { positive: 0, tint: [1.12, 1, 0.66], soak: [2.5, 2, 1.3], wide: 1.15, fog: 2.2 },
   { positive: 1, tint: [0.72, 0.96, 1.2], soak: [0.42, 0.45, 0.47], wide: 0.9, fog: 1 },
+  { positive: 0, tint: [0.86, 1.04, 0.92], soak: [2.9, 2.8, 2.4], wide: 0.95, fog: 1.6 },
 ];
 
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
@@ -56,7 +58,7 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     const clear = U.tint.mul(base.mul(0.4)).mul(exp(light.mul(-1.7))).mul(exp(U.soak.mul(pen).add(vec3(0.4, 2.5, 2.2).mul(red)).negate()));
     // White ink and red wax lie on a dark print, and they take its lamp.
     const dark = U.tint.mul(fog.mul(0.016).mul(U.haze).add(0.014).add(fine.mul(0.008)).add(exp(light.mul(-1.5)).oneMinus().mul(0.56)));
-    const survey = mix(clear, mix(mix(dark, U.soak, pen.mul(0.8).min(1)), vec3(0.47, 0.056, 0.038), red.mul(0.85).min(0.92)), U.positive);
+    const survey = mix(clear, mix(mix(dark, U.soak, pen.mul(0.8).min(1)), vec3(0.56, 0.062, 0.042), red.mul(0.85).min(0.92)), U.positive);
     // The print: the mirror's struts draw a cross on the bright star.
     const arm = (across: any, along: any) => exp(abs(across).div(-1.1)).mul(exp(abs(along).div(U.glow.mul(8).add(24)).negate()));
     const cross = arm(dots.x, dots.y).add(arm(dots.y, dots.x)).mul(0.75);

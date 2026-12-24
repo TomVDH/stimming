@@ -1,6 +1,8 @@
 // What people wrote on the briefing's old photographs, drawn on one canvas at each change.
 import type { CanvasTexture } from 'three/webgpu';
 import { FACES, loadFaces, makeHand } from './hand.js';
+import { write } from './pen.js';
+import type { Paper, Part, Writer } from './pen.js';
 
 // One frame height is SIDE pixels. The canvas is SPAN heights wide, with the frame's middle in its middle.
 const SIDE = 1024;
@@ -11,18 +13,24 @@ export const HOME = [0.054, 0.038];
 export const TALL = 372;
 // Red holds the plain marks, green the red pen, blue the black edge of the film.
 const INK = '#f00', PEN = '#0f0', EDGE = '#00f';
-// 1957: the picture's number, its date, and the note in red.
-const PLATES = [['1188', '14 March 1957', ''], ['1243', '18 May 1957', 'moved'], ['1310', '21 July 1957', 'brighter'], ['1372', '23 Sept. 1957', 'other side']];
 // The comparison stars of 1957: a letter, and its place beside a star.
-const COMPARE: [string, number, number][] = [['a', 0.475, 0.165], ['b', -0.46, 0.1], ['c', 0.465, -0.135]];
-// Each picture of 1957 has its own writer. Angles are in radians, and `slack` is how far words stray.
-interface Writer { face: string; seed: number; worn: number; size: number; lean: number; turn: number; wide: number; gap: number; slack: number; red: number }
-const WRITERS: Writer[] = [
-  { face: FACES[1957], seed: 11, worn: 0.3, size: 34, lean: 0.04, turn: -0.012, wide: 1, gap: 0.42, slack: 0.5, red: 1 },
-  { face: FACES.later, seed: 47, worn: 0.75, size: 27, lean: -0.1, turn: 0.035, wide: 1.12, gap: 0.6, slack: 1, red: 0.9 },
-  { face: FACES[1957], seed: 83, worn: 0.9, size: 41, lean: 0.34, turn: -0.06, wide: 0.86, gap: 0.3, slack: 1.7, red: 1.25 },
-  { face: FACES.later, seed: 29, worn: 0.4, size: 31, lean: 0.2, turn: -0.02, wide: 0.9, gap: 0.5, slack: 0.8, red: 0.85 },
+const COMPARE: ['a' | 'b' | 'c', number, number][] = [['a', 0.475, 0.165], ['b', -0.46, 0.1], ['c', 0.465, -0.135]];
+// Each picture of 1957 has its own country and writer. The words are strokes in pen.ts.
+// `size` is a capital's height in pixels, `red` the red pen's weight.
+// `ring`: the ring's radius, and its height against that.
+// `note`: the red note's left end and line in frame heights, then its size.
+// `mark`: an arrow to the star, or a second ring.
+interface Plate { who: Writer; seed: number; size: number; turn: number; red: number; ring: [number, number]; note?: [number, number, number]; mark?: 'arrow' | 'twice' }
+const PLATES: Plate[] = [
+  { who: 'india', seed: 11, size: 52, turn: 0.02, red: 0.9, ring: [44, 0.88] },
+  { who: 'dutch', seed: 47, size: 48, turn: -0.03, red: 1, ring: [41, 0.95] },
+  { who: 'japan', seed: 29, size: 50, turn: 0.012, red: 0.9, ring: [46, 0.82], note: [0.17, -0.175, 60], mark: 'arrow' },
+  { who: 'russia', seed: 83, size: 52, turn: -0.05, red: 1.25, ring: [37, 1.06], note: [0.22, 0.27, 70], mark: 'twice' },
+  { who: 'iran', seed: 5, size: 56, turn: -0.02, red: 0.85, ring: [43, 0.9], note: [0.22, 0.235, 70] },
+  { who: 'china', seed: 61, size: 48, turn: 0.025, red: 0.8, ring: [48, 0.78] },
 ];
+// Takes the strokes and draws nothing, to measure a word.
+const blank: Paper = { save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, fillStyle: '', globalAlpha: 1 };
 // 1979 and 1996: the data in the film's edge. The star brightens by 4.1 percent every 258 days.
 // The other measures scatter as those of their time did.
 const DATA = [
@@ -37,60 +45,63 @@ export function makeNotes(G: typeof import('three/webgpu')) {
   void loadFaces().then(() => { ready = true; shown = ''; });
   const X = (q: number) => q * SIDE + W / 2, Y = (q: number) => (0.5 - q) * SIDE;
   function plate(n: number, home: number, side: number) {
-    const w = WRITERS[n], hand = makeHand(c, w.seed, w.face, w.worn), [number, date, note] = PLATES[n], x = X(HOME[0] + home / TALL), y = Y(HOME[1]);
+    const { who, seed, size: tall, turn, red, ring, note, mark } = PLATES[n], hand = makeHand(c, seed, FACES.later, 0.5), x = X(HOME[0] + home / TALL), y = Y(HOME[1]);
     // The briefing's letters are smaller on a narrow picture, so the notes are too.
-    const slim = side < 0.5, k = slim ? 0.7 : 1;
-    let roll = w.seed;
-    const stray = (far: number) => { roll = (roll * 48271) % 2147483647; return far * w.slack * (2 * roll / 2147483647 - 1); };
-    // Writes word by word. Each word has its own size, slope and pressure. Returns the right end.
-    const say = (text: string, u: number, v: number, size: number, turn = w.turn) => {
-      for (const word of text.split(' ')) {
-        c.save();
-        c.translate(u, v + stray(0.05 * size));
-        c.rotate(turn + stray(0.022));
-        c.transform(w.wide, 0, -w.lean - stray(0.05), 1, 0, 0);
-        c.globalAlpha = 0.84 + stray(0.09);
-        const step = (hand.write(word, 0, 0, size * (1 + stray(0.06))) + size * w.gap) * w.wide;
-        c.restore();
-        u += step * Math.cos(turn);
-        v += step * Math.sin(turn);
-      }
-      return u - size * w.gap * w.wide;
+    const slim = side < 0.5, k = slim ? 0.7 : 1, size = tall * k;
+    // Writes one part on its own slope. Returns the right end.
+    const say = (part: Part, u: number, v: number, high: number, slope = turn, colour = INK) => {
+      c.save();
+      c.translate(u, v);
+      c.rotate(slope);
+      const end = write(c, who, part, 0, 0, high, colour, seed);
+      c.restore();
+      return u + end * Math.cos(slope);
     };
-    const size = w.size * k, left = X(0.045 - side), top = Y(0.43);
-    c.strokeStyle = INK;
-    if (slim || n === 0) {
-      say(`Plate ${number}`, left, top, size);
-      say(date, left + stray(8), top + 1.65 * size, size);
-    } else if (n === 1) {
-      // One line in the far corner.
-      say(`Plate ${number}`, X(side - 0.42), top, size);
-      say(date, X(side - 0.4), top + 1.8 * size, size * 0.9);
-    } else if (n === 2) {
+    const wide = (part: Part, high: number) => write(blank, who, part, 0, 0, high, INK, seed);
+    const left = X(0.045 - side), right = X(side - 0.05), top = Y(0.425);
+    if (slim) {
+      say('plate', left, top, size);
+      say('date', left + 9, top + 1.75 * size, size);
+    } else if (who === 'dutch') {
+      // Two lines in the far corner.
+      const at = right - Math.max(wide('plate', size), wide('date', size)) - 40;
+      say('plate', at + 34, top, size);
+      say('date', at, top + 1.8 * size, size * 0.9);
+    } else if (who === 'japan') {
+      // One line, with a wide gap.
+      const end = say('plate', left, top, size);
+      say('date', end + 1.6 * size, top + 7, size * 0.86, turn + 0.014);
+    } else if (who === 'russia') {
       // Along the edge, with the plate on its side.
-      say(`Plate ${number}`, X(0.085 - side), Y(0.12), size, -Math.PI / 2);
-      say(date, X(0.14 - side), Y(0.1), size * 0.82, -Math.PI / 2);
+      say('plate', X(0.085 - side), Y(0.1), size, -Math.PI / 2 + 0.02);
+      say('date', X(0.16 - side), Y(0.125), size * 0.85, -Math.PI / 2 - 0.015);
+    } else if (who === 'iran') {
+      // This hand starts at the right.
+      say('plate', right - wide('plate', size), top, size);
+      say('date', right - 30 - wide('date', size * 0.95), top + 2 * size, size * 0.95, turn - 0.03);
+    } else if (who === 'china') {
+      say('date', left, top, size * 0.85);
+      say('plate', left + 22, top + 1.9 * size, size * 1.12, turn + 0.02);
     } else {
-      say(date, left, top, size);
-      say(`Plate ${number}`, left + 26, top + 1.9 * size, size * 1.15);
+      say('plate', left, top, size);
+      say('date', left + 14, top + 1.75 * size, size);
     }
     // Not every writer marks every star.
-    COMPARE.forEach(([letter, a, b], i) => { if (n !== 1 || i !== 1) say(letter, X(a) + stray(5), Y(b) + stray(6), w.size * (n === 2 ? 0.8 : 1)); });
+    COMPARE.forEach(([letter, a, b], i) => { if (n !== 2 || i !== 1) say(letter, X(a) + 3 * (i - n % 3), Y(b) + 4 * ((i + n) % 3 - 1), tall * 0.72, turn * (i + 1)); });
     c.strokeStyle = PEN;
-    // The ring stays at the first plate's place. The star leaves it.
-    const loop = [41, 46, 37, 43][n], pen = 4.4 * w.red;
-    hand.ring(x, y, loop, loop * [0.95, 0.82, 1.06, 0.9][n], pen);
-    if (n === 2) hand.ring(x + 3, y - 2, loop * 1.16, loop * 1.02, pen * 0.7);
+    // The ring stays at the star's usual place. The star leaves it.
+    const [loop, flat] = ring, pen = 4.4 * red;
+    hand.ring(x, y, loop, loop * flat, pen);
+    if (mark === 'twice') hand.ring(x + 3, y - 2, loop * 1.16, loop * 1.02, pen * 0.7);
     if (!note) return;
-    const a = X(Math.min([0, 0.27, 0.22, 0.31][n], side - 0.21)), b = Y([0, -0.13, 0.27, 0.2][n]), tall = [0, 34, 52, 38][n] * k;
-    const end = say(note, a, b, tall);
-    if (n === 1) {
+    const high = note[2] * k, a = X(Math.min(note[0], side - 0.05 - wide('note', high) / SIDE)), b = Y(note[1]);
+    say('note', a, b, high, turn, PEN);
+    if (mark === 'arrow') {
       // An arrow from the word up to the star.
       hand.rule(a - 14, b - 14, x + 40, y + 40, 3);
       hand.rule(x + 40, y + 40, x + 45, y + 60, 3);
       hand.rule(x + 40, y + 40, x + 61, y + 46, 3);
-    } else hand.rule(a - 12, b + 4, x + loop * 0.95, y - loop * 0.85, 3.4 * w.red);
-    if (n === 2) for (const d of [17, 29]) hand.rule(a + stray(6), b + d, end + stray(8), b + d - 12, 4.4);
+    } else hand.rule(a - 12, b + 4, x + loop * 0.95, y - loop * 0.85, 3.4 * red);
   }
   function strip(kind: number, n: number, home: number, side: number) {
     const [date, time, light] = DATA[kind - 1][n], slim = side < 0.62, left = X(0.045 - side), right = X(side - 0.045), px = kind === 1 && !slim ? 34 : 26, foot = slim ? 104 : 72;

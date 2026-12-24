@@ -99,7 +99,8 @@ interface Cut {
   // The heat picture has no colour.
   white?: true;
   // An old photograph takes the live picture's place on WebGPU.
-  photo?: { kind: 0 | 1 | 2; shift: number[] };
+  // `first`: the first exposure's number in its row.
+  photo?: { kind: 0 | 1 | 2; shift: number[]; first?: number };
   // Papers, one after the other.
   pages?: PageId[];
   // The observatory film's length in seconds. A longer or shorter cut changes its speed.
@@ -224,7 +225,7 @@ export const CUTS: Cut[] = [
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.215 }, to: { zoom: 0.187 } },
   // The star on old photographs, each a row of dated exposures, a quarter of the planet's orbit apart.
   // The planet pulls it to each side. It stands at home when the planet is in front of it or behind it.
-  { id: 'survey', on: 'sun', secs: 5.3, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [0, -7, 0, 7] },
+  { id: 'survey', on: 'sun', secs: 8.4, year: 1957, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 3, photo: { kind: 0, shift: [7, 0, -7, 0, 7, 0] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The observer's logbook.
   { id: 'log', years: [1957], on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [0],
@@ -333,7 +334,7 @@ export const CUTS: Cut[] = [
 const NOW: Record<string, Partial<Cut>> = {
   far: { secs: 5.7, shake: 1, ship: { size: 1.5, from: [2.67, -0.02], to: [1.08, -0.02], turn: SIDE, far: 86000 },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.257 } },
-  survey: {}, log: { how: 0 }, news: { how: 0, secs: 3.5 }, print: {}, notice: { how: 0 }, path: { how: 0 }, dome: {},
+  survey: { secs: 5.3, photo: { kind: 0, shift: [0, -7, 0, 7], first: 1 } }, log: { how: 0 }, news: { how: 0, secs: 3.5 }, print: {}, notice: { how: 0 }, path: { how: 0 }, dome: {},
   chip: { year: 1996, scope: 5, world: undefined, probes: undefined, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 } },
   paper: { how: 0 }, dot: {}, sent: { secs: 6, storms: 1, probes: FOUR }, heat: {}, violet: {}, azure: {}, voyage: { projector: undefined },
@@ -518,7 +519,7 @@ export function makeBrief(still: () => boolean) {
       // Each slide is a cut of its own.
       cut: CUTS.indexOf(c) + n / 100,
       photo: c.pages || c.film ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0,
-        ...(c.pages ? { page: { id: c.pages[n], k: hold ? 0.5 : k * count - n, how: c.how ?? FRAME.own[c.id] ?? FRAME.is } } : { film: k * c.film!, pace: c.film! / c.secs }) } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], glow: hold ? 0 : signal(at, c.secs) } };
+        ...(c.pages ? { page: { id: c.pages[n], k: hold ? 0.5 : k * count - n, how: c.how ?? FRAME.own[c.id] ?? FRAME.is } } : { film: k * c.film!, pace: c.film! / c.secs }) } : c.photo && { kind: c.photo.kind, n: n + (c.photo.first ?? 0), shift: c.photo.shift[n], home: 0, glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */
