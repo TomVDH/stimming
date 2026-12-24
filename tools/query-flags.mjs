@@ -58,6 +58,7 @@ const TOY_NOTES = {
   observatory: '`?embed`/`?scope`/`?ra`/`?dec` power `sim.html` telescope view; rest are dev',
   pop: 'Shape and material presets',
   railgun: 'Quality rung, volume resolution, far/sleep hooks',
+  pool: '`?gi=rays` or `?gi=off` picks the bounced light',
   rosewindow: '`?gi=probes` or `?gi=rays` picks the bounced light; the toy\'s clock: `0.3` shows the midnight moon; `?theme=cafe` opens the café; QA handle',
   salmonrun: 'Dev controls',
   shadyos: 'Force haunt event, QA handle',

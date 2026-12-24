@@ -3,7 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "allowImportingTsExtensions": true,
-    "checkJs": false
+    "checkJs": false,
+    "types": ["@webgpu/types"]
   },
   "include": [
     "src/**/*.ts",

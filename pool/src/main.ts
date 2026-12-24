@@ -6,6 +6,10 @@ import { CAUSTICS_FX } from '../../shared/caustics-fx.js';
 import { makeCaustics } from '../../shared/caustics.js';
 import type { Caustics } from '../../shared/caustics.js';
 import type { Prog as ProgramInfo } from '../../shared/gl.js';
+import { RAYGI_FX } from '../../shared/raygi-fx.js';
+import type { RayGIValues } from '../../shared/raygi.js';
+import { makePoolRays, GI_GLSL } from './rays.js';
+import type { PoolRays } from './rays.js';
 stage('libs');
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -39,6 +43,12 @@ const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ?
 // The Dev rows write here; the light map copies it.
 const csValues = fxValues(CAUSTICS_FX, 'pool');
 let cs = null as unknown as Caustics;
+// The bounced light. ?gi=rays or ?gi=off picks it. Touch screens keep it off: no phone has a measured time.
+const GI_MODELS = [{ value: 'rays', label: 'Ray traced' }, { value: 'off', label: 'Off' }];
+const giValues = fxValues(RAYGI_FX, 'pool') as RayGIValues;
+let giModel = GI_MODELS.find(m => m.value === new URLSearchParams(location.search).get('gi'))?.value ?? (matchMedia('(pointer: coarse)').matches ? 'off' : 'rays');
+// giK fades the light in and out; gathering is true while rays still add light.
+let rays: PoolRays | null = null, giK = 0, gathering = false;
 const ui = initPage({ id: 'pool', bar: {
   choice: { label: 'Tool', value: savedTool, options: TOOLS, onPick: v => act.tool(v) },
   actions: [
@@ -49,7 +59,11 @@ const ui = initPage({ id: 'pool', bar: {
     { type: 'choice', id: 'pool', label: 'Pool', value: 'lane', options: POOL_OPTS, persist: true, onPick: v => act.pool(v) },
     { type: 'choice', id: 'time', label: 'Time', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
   ],
-  dev: fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
+  dev: [
+    ...fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
+    { type: 'choice', id: 'gi-model', group: 'Bounced light', label: 'Model', options: GI_MODELS, value: giModel, persist: false, onPick: v => setGi(v) },
+    ...fxRows(RAYGI_FX, giValues, (key, v) => { rays?.tune(key as keyof RayGIValues, v); wake(); }),
+  ],
   quality: true,
   keys: [['click', 'add an object'], ['drag', 'throw an object'], ['drag the deck', 'look around'], ['space', 'add an object at a random place']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -885,6 +899,7 @@ ${PETAL_FN}
 ${OBJ_FN}
 ${TONE}
 ${caustics}
+${GI_GLSL}
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float joint(float x, float w) {
   float d = abs(fract(x) - 0.5), fw = fwidth(x);
@@ -1198,7 +1213,7 @@ void main() {
   // By day sunlit water scatters blue.
 // By night the lamps light the water from within.
   vec3 scat = mix(SCAT, WGLOW * lampGlow(S0 + tr * th * 0.5), uNight);
-  vec3 under = (alb * (sunL + ambL + lampL) + emit) * exp(-SIG * th) + scat * (1.0 - exp(-SIGS * th));
+  vec3 under = (alb * (sunL + ambL + lampL + poolGi(P, face)) + emit) * exp(-SIG * th) + scat * (1.0 - exp(-SIGS * th));
   // Sunk and floating things show through the bent surface.
   if (uNO > 0) {
     int ui;
@@ -1423,6 +1438,7 @@ function allocPool() {
     setU(pr, 'uTile', '1f', TILE);
     setU(pr, 'uSim', '1i', 0);
     setU(pr, 'uFoam', '1i', 2);
+    setU(pr, 'uGi', '1i', 3);
     setU(pr, 'uT', '1f', SWELL_T);
     setU(pr, 'uAmp', '1f', AMP0);
     setU(pr, 'uShape', '1i', shape);
@@ -1600,6 +1616,33 @@ function packParts() {
   return n;
 }
 const ease = (t: number) => t * t * (3 - 2 * t);
+/* ---------- the bounced light ---------- */
+const mix3 = (a: number[], b: number[], t: number) => a.map((v, i) => lerp(v, b[i], t));
+let giAsked = false;
+async function setGi(id: string) {
+  giModel = id;
+  ui.setting('gi-model')?.set(id);
+  if (id === 'rays' && !giAsked) {
+    giAsked = true;
+    const off = () => { rays = null; gathering = giAsked = false; void setGi('off'); };
+    rays = await makePoolRays(gl, { values: giValues, absorb: [0.85, 0.19, 0.11], paint: PAL, lost: off }).catch(err => { console.error(err); return null; });
+    if (!rays) off();
+  }
+  wake();
+}
+function bounce(dt: number) {
+  const to = rays && giModel === 'rays' ? 1 : 0;
+  giK = reduce || dt === 0 ? (dt ? to : giK) : to > giK ? Math.min(to, giK + dt / 0.6) : Math.max(to, giK - dt / 0.6);
+  gathering = false;
+  if (!rays || !to) return;
+  const nk = ease(nightK), pl = POOLS[poolId];
+  gathering = rays.frame({
+    px: PX, pz: PZ, depth: DEPTH, shape, tile: TILE, lampZ, calm: cs.calm,
+    sun: mix3(PAL.SUN, PAL.MOON, nk), sky: mix3(PAL.AMB, PAL.AMBN, nk), lamp: mul(PAL.LAMPC, nk),
+    tileA: linFit(pl.tiles[0]), tileB: linFit(pl.tiles[1]), grout: linFit(pl.grout),
+    count: nObj, at: OA, kind: OB, turn: OR,
+  });
+}
 function render(dt: number) {
   packPetals();
   packObjs();
@@ -1616,8 +1659,12 @@ function render(dt: number) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
   } });
+  bounce(dt);
   const nk = ease(nightK);
   gl.useProgram(P.view.p);
+  gl.uniform1f(P.view.u.uGiOn, rays ? ease(giK) : 0);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D, rays?.map?.tex ?? null);
   gl.uniform2f(P.view.u.uRes, canvas.width, canvas.height);
   gl.uniform1f(P.view.u.uSeed, (clock * 61.7) % 97);
   gl.uniform1f(P.view.u.uNight, nk);
@@ -2210,13 +2257,14 @@ function frame(now: number) {
   if (!lively && now - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
   const raw = Math.max(0, (now - lastDraw) / 1000), dt = Math.min(raw, 1 / 20);
   lastDraw = now;
-  // Sustained slow frames drop the pixel ratio, then the grid.
+  // Sustained slow frames drop the bounced light, then the pixel ratio, then the grid.
   if (lively && ++busyN > 30) {
     slowN = raw > 0.024 ? slowN + 1 : Math.max(0, slowN - 1);
     if (slowN > 45) {
       slowN = 0;
       busyN = 0;
-      if (!lowDpr) { lowDpr = true; fit(); }
+      if (giModel === 'rays') void setGi('off');
+      else if (!lowDpr) { lowDpr = true; fit(); }
       else if (SIMN > 160) { SIMN = 160; layoutPool(aspect); allocPool(); }
     }
   }
@@ -2232,7 +2280,7 @@ function frame(now: number) {
   if (++drawn === 1) { stage('first-frame'); requestAnimationFrame(() => canvas.classList.add('on')); }
   if (!warm && drawn >= CLEAN_FRAMES && !gl.isContextLost()) { warm = true; fit(); }
   const still = !busy() && !petalsMoving();
-  if (!still || drifting() || !warm) raf = requestAnimationFrame(frame);
+  if (!still || drifting() || !warm || gathering) raf = requestAnimationFrame(frame);
   // Once the action stops, the sound sleeps; only the drift goes on.
   if (still && !settled) {
     busyN = 0;
@@ -2544,6 +2592,7 @@ async function boot() {
   seedPetals();
   allocPool();
   ready = true;
+  if (giModel === 'rays') void setGi('rays');
   new ResizeObserver(fit).observe(panel);
   // Bar v3 mounts after the first fit; the pool then fits again.
   ui.onCover(() => { if (footOf(H) !== foot) fit(); });

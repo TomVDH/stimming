@@ -74,6 +74,7 @@
     "probegi-fx.ts",
     "raygi.ts",
     "raygi-fx.ts",
+    "raygi-gl.ts",
     "caustics.ts",
     "caustics-fx.ts",
     "catalog/*.ts",

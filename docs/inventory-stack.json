@@ -2188,17 +2188,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 99933,
-    "ownGzip": 33516,
-    "sharedExtra": 4580,
-    "total": 104513,
+    "own": 112313,
+    "ownGzip": 37952,
+    "sharedExtra": 35540,
+    "total": 147853,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      95783
+      108163
      ],
      [
       "index.html",
@@ -2231,16 +2231,26 @@
      "stim.js",
      "intro.js",
      "emblems/pool.svg",
-     "output.js"
+     "output.js",
+     "fxrows.js",
+     "caustics-fx.js",
+     "caustics.js",
+     "gl.js",
+     "raygi-fx.js",
+     "raygi.js",
+     "raygi-gl.js"
     ],
     "modules": [
      "access.js",
      "annex-content.js",
      "annex-lorem.js",
      "annex.js",
+     "caustics-fx.js",
+     "caustics.js",
      "control-inspect.js",
      "favicon.js",
      "fx-presets.js",
+     "fxrows.js",
      "gl.js",
      "glyphs.js",
      "intro.js",
@@ -2254,6 +2264,9 @@
      "nudge.js",
      "output.js",
      "pagefoot.js",
+     "raygi-fx.js",
+     "raygi-gl.js",
+     "raygi.js",
      "series/shots.js",
      "signal-core.js",
      "signal-doors.js",
@@ -2271,37 +2284,31 @@
    },
    "handRolled": [
     {
-     "module": "gl.js",
-     "note": "compiles its own shaders",
-     "file": "pool/src/main.ts",
-     "line": 1327,
-     "code": "const s = gl.createShader(type);\nif (!s) throw new Error('shader failed');\ngl.shaderSource(s, src);"
-    },
-    {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "pool/src/main.ts",
-     "line": 2323,
+     "line": 2319,
      "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
      "file": "pool/src/main.ts",
-     "line": 490,
+     "line": 505,
      "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "pool/src/main.ts",
-     "line": 913,
+     "line": 910,
      "code": "vec3 sky(vec3 d) {\nfloat up = pow(clamp(d.y, 0.0, 1.0), 0.55);\nvec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;"
     }
    ],
    "gaps": [
     "noise.js (GLSL noise)",
-    "sdf.js (shape helpers)"
+    "sdf.js (shape helpers)",
+    "dispose kit (three.js leave)"
    ],
    "flare": null,
    "sites": [
@@ -23058,10 +23065,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 166551,
-    "ownGzip": 60613,
-    "sharedExtra": 76993,
-    "total": 243544,
+    "own": 162755,
+    "ownGzip": 59200,
+    "sharedExtra": 75239,
+    "total": 237994,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -23107,6 +23114,7 @@
      "probegi-fx.js",
      "raygi-fx.js",
      "raygi.js",
+     "raygi-gl.js",
      "glow.js",
      "probegi.js",
      "output.js"
@@ -23141,6 +23149,7 @@
      "probegi-fx.js",
      "probegi.js",
      "raygi-fx.js",
+     "raygi-gl.js",
      "raygi.js",
      "series/shots.js",
      "signal-core.js",
@@ -23226,8 +23235,8 @@
      "linked",
      "target",
      "free",
-     "tri",
      "bind",
+     "tri",
      "to"
     ],
     "detail.js": [

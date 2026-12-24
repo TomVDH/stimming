@@ -113,7 +113,7 @@ Tom's ask, bean `stimming-77su`. The Theme row in Settings has two: Cathedral (t
   - `rays.js` makes its own sun map, half the size, from the toy's glass bake.
   - A ray picks one lamp of the twelve by its share of the light.
   - A moving sun or a fading candle keeps 16 old samples, so the light trails by about a quarter second and shows no grain.
-  - The light picture crosses to WebGL2 on an 8-bit canvas, 16 bits a channel in two halves.
+  - `shared/raygi-gl.ts` brings the light picture to WebGL2 on an 8-bit canvas, 16 bits a channel in two halves.
   - GPU time on a Mac at 1668 x 1660, in both rooms: about 5.5 ms a frame while the sun moves, 7 to 8.5 ms with all lamps lit. A still room costs nothing. No phone is measured.
 - Probe GI (Tom's ask, beans `stimming-w1lx` and `stimming-9hqe`): `shared/probegi.ts`, a grid of 11 x 9 x 17 probes in the nave, the aisles and the vault.
   - The coloured patches light the stone and the pews near them. The candles warm the aisles and the vault.

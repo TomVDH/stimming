@@ -1,13 +1,8 @@
 // Rose window's bounced light on WebGPU, from shared/raygi.ts.
 // The rest of the toy stays on WebGL2: this file gives it one light picture.
-// The picture crosses over on an 8-bit canvas, 16 bits a channel in two halves.
-// Tiles, left to right: high bytes of the light, low bytes, and the depth.
-import { TRI_VS, program, linked, target, free, tri } from '../shared/gl.js';
 import { makeRayGI } from '../shared/raygi.js';
-import { HEAD } from './shaders.js';
+import { rayDevice, makeRayPicture } from '../shared/raygi-gl.js';
 
-// The brightest light and the farthest stone that the canvas can hold.
-const TOP = 16, DEEP = 64;
 const LAMPS = 12;
 const BYTES = 80 + LAMPS * 16;
 // Samples of the old light that stay while the sun or a flame moves.
@@ -113,38 +108,6 @@ const HALVE = /* wgsl */`
   textureStore(out, id.xy, 0.25 * (textureLoad(src, min(p, m), 0) + textureLoad(src, min(p + vec2u(1, 0), m), 0)
     + textureLoad(src, min(p + vec2u(0, 1), m), 0) + textureLoad(src, min(p + vec2u(1, 1), m), 0)));
 }`;
-const PACK = gi => `${gi}
-@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
-  return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
-}
-@fragment fn fs(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let w = i32(rg.size.x);
-  let x = i32(at.x);
-  let px = vec2i(x % w, i32(at.y));
-  // The root gives the dark stone more steps.
-  var v = sqrt(clamp(textureLoad(rgLight, px, 0).rgb * rg.gain / ${TOP}.0, vec3f(0.0), vec3f(1.0)));
-  if (x >= 2 * w) { v = vec3f(clamp(textureLoad(rgSurface, px, 0).w / ${DEEP}.0, 0.0, 1.0)); }
-  let q = floor(v * 65535.0 + 0.5);
-  let hi = floor(q / 256.0);
-  let lo = q - hi * 256.0;
-  if (x < w) { return vec4f(hi / 255.0, 1.0); }
-  if (x < 2 * w) { return vec4f(lo / 255.0, 1.0); }
-  return vec4f(hi.x / 255.0, lo.x / 255.0, 0.0, 1.0);
-}`;
-// The canvas's first row is the top; WebGL's is the bottom.
-const UNPACK_FS = `${HEAD}
-out vec4 o;
-uniform sampler2D uPic;
-void main() {
-  ivec2 size = textureSize(uPic, 0), px = ivec2(gl_FragCoord.xy);
-  int w = size.x / 3;
-  px.y = size.y - 1 - px.y;
-  vec3 hi = texelFetch(uPic, px, 0).rgb, lo = texelFetch(uPic, px + ivec2(w, 0), 0).rgb;
-  vec2 d = texelFetch(uPic, px + ivec2(2 * w, 0), 0).rg;
-  vec3 v = floor(vec3(hi * 255.0 + 0.5)) * 256.0 + floor(lo * 255.0 + 0.5);
-  v /= 65535.0;
-  o = vec4(v * v * ${TOP}.0, dot(floor(d * 255.0 + 0.5), vec2(256.0, 1.0)) / 65535.0 * ${DEEP}.0);
-}`;
 
 // How far the light moved: the largest change of the sun's place, a colour, or a lamp.
 function change(a, b) {
@@ -163,20 +126,13 @@ function change(a, b) {
  * @param lost    Runs when the browser takes the device away.
  */
 export async function makeRays(gl, room, { values, flame, lost }) {
-  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-  if (!adapter) return null;
-  const { SCENE, ALBEDO, FAR, QUICK = '', MIRROR = '', MIRRORS, NEAR } = await room.wgsl();
-  const device = await adapter.requestDevice();
   let gone = false;
-  device.lost.then(() => { if (!gone) { gone = true; lost(); } });
-  device.addEventListener('uncapturederror', e => console.error(e.error.message));
-  const canvas = document.createElement('canvas'), g = canvas.getContext('webgpu');
-  if (!g) { gone = true; device.destroy(); return null; }
-  const format = navigator.gpu.getPreferredCanvasFormat();
-  g.configure({ device, format, alphaMode: 'opaque' });
+  const device = await rayDevice(() => { if (!gone) { gone = true; lost(); } });
+  if (!device) return null;
+  const { SCENE, ALBEDO, FAR, QUICK = '', MIRROR = '', MIRRORS, NEAR } = await room.wgsl();
 
   const [LW, LH] = room.lightSize.map(n => n / 2), mips = Math.floor(Math.log2(Math.max(LW, LH))) + 1;
-  const C = GPUShaderStage.COMPUTE, F = GPUShaderStage.FRAGMENT;
+  const C = GPUShaderStage.COMPUTE;
   const nave = device.createBuffer({ label: 'Nave', size: BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const glass = device.createTexture({ label: 'Glass', size: [LW, LH], format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
   const sunMap = device.createTexture({ label: 'Sun map', size: [LW, LH], mipLevelCount: mips, format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING });
@@ -194,16 +150,12 @@ export async function makeRays(gl, room, { values, flame, lost }) {
   const compute = (code, own) => device.createComputePipelineAsync({
     layout: device.createPipelineLayout({ bindGroupLayouts: [own] }), compute: { module: device.createShaderModule({ code }) },
   });
-  const [gi, sunP, halveP, U] = await Promise.all([
+  const [gi, sunP, halveP] = await Promise.all([
     makeRayGI(device, { scene: SCENE + QUICK + ALBEDO + MIRROR + LIGHT(QUICK), layout, far: FAR, mirrors: MIRRORS, near: NEAR, values }),
     compute(SUN(SCENE), sunL), compute(HALVE, halveL),
-    linked(gl, { unpack: program(gl, TRI_VS, UNPACK_FS) }),
   ]);
-  const packL = device.createBindGroupLayout({ entries: gi.layoutEntries(0, F) });
-  const packM = device.createShaderModule({ code: PACK(gi.wgsl(0, 0)) });
-  const packP = await device.createRenderPipelineAsync({
-    layout: device.createPipelineLayout({ bindGroupLayouts: [packL] }), vertex: { module: packM }, fragment: { module: packM, targets: [{ format }] },
-  });
+  const pic = await makeRayPicture(gl, device, gi);
+  if (!pic) { gone = true; device.destroy(); return null; }
 
   const host = device.createBindGroup({ layout, entries: [
     { binding: 0, resource: { buffer: nave } }, { binding: 1, resource: sunMap.createView() },
@@ -216,20 +168,9 @@ export async function makeRays(gl, room, { values, flame, lost }) {
     { binding: 0, resource: level(i) }, { binding: 1, resource: level(i + 1) },
   ] }));
 
-  const pic = gl.createTexture(), vao = gl.createVertexArray();
-  gl.bindTexture(gl.TEXTURE_2D, pic);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  let half = null, packG = null, cam = null, was = null, burst = BURST, full = [2, 2], gain = -1;
+  let cam = null, was = null, burst = BURST, full = [2, 2], gain = -1;
 
-  function fit() {
-    if (!gi.size(...full) && packG) return;
-    const w = Math.max(8, Math.round(full[0] * gi.values.res)), h = Math.max(8, Math.round(full[1] * gi.values.res));
-    [canvas.width, canvas.height] = [w * 3, h];
-    packG = device.createBindGroup({ layout: packL, entries: gi.entries(0) });
-    free(gl, half);
-    half = target(gl, w, h);
-    burst = BURST;
-  }
+  function fit() { if (pic.size(...full)) burst = BURST; }
   function light(s) {
     const now = { sun: [...s.sun], sunC: [...s.sunC], win: [...s.win], pale: s.pale, level: [...s.candles.level] };
     const d = change(now, was);
@@ -256,7 +197,7 @@ export async function makeRays(gl, room, { values, flame, lost }) {
     // A full picture does not show a new softness, so some light gathers again.
     tune(key, v) { gi.values[key] = v; if (key === 'soft') gi.reset(KEEP); },
     get samples() { return gi.samples; },
-    get picture() { return half; },
+    get picture() { return pic.target; },
     // The glass, from the toy's own bake: one mip, read back once.
     glass(map) {
       const px = new Float32Array(LW * LH * 4), fb = gl.createFramebuffer();
@@ -285,11 +226,7 @@ export async function makeRays(gl, room, { values, flame, lost }) {
         more = gi.frame(enc, cam, host);
         drew ||= more || gi.samples !== before;
         if (i === burst - 1 && (drew || gi.values.gain !== gain)) {
-          const pass = enc.beginRenderPass({ colorAttachments: [{ view: g.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store' }] });
-          pass.setPipeline(packP);
-          pass.setBindGroup(0, packG);
-          pass.draw(3);
-          pass.end();
+          pic.pack(enc);
           drew = true;
         }
         // A still room sends the GPU nothing.
@@ -299,16 +236,9 @@ export async function makeRays(gl, room, { values, flame, lost }) {
       burst = 1;
       gain = gi.values.gain;
       if (!drew) return more;
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, pic);
-      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-      gl.useProgram(U.unpack.p);
-      gl.uniform1i(U.unpack.u.uPic, 0);
-      gl.disable(gl.BLEND);
-      tri(gl, half, vao);
+      pic.take();
       return more;
     },
-    drop() { gone = true; gi.dispose(); device.destroy(); },
+    drop() { gone = true; pic.dispose(); gi.dispose(); device.destroy(); },
   };
 }

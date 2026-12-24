@@ -18,7 +18,13 @@
 //   fn giTurn(p: vec3f, v: vec3f) -> vec3f       a direction at p, from the image to the scene or back
 //   fn giPass(p: vec3f, d: vec3f) -> f32         metres along d through the mirror at p; 0 is no mirror
 // A ray then runs straight on into the image, so the giAt() point and normal are the image's too.
+// A scene in fog or water gives spec.fade and one function more:
+//   fn giFade(t: f32) -> vec3f                   the share of the light left after t metres
+// A host with spec.place lights a map of surfaces, not a view. The camera then counts for nothing:
+//   fn giPlace(uv: vec2f) -> mat2x3f             the point and the normal at uv on the map
+// It reads the picture by its own uv, and never calls giAt(). A new shape needs reset().
 // The host's own uniforms and textures stand in bind group 1.
+// raygi-gl.ts brings the picture to a WebGL2 toy.
 //
 // Use:
 //   const gi = await makeRayGI(device, { scene, layout });
@@ -45,12 +51,17 @@ export interface RayGISpec {
   mirrors?: { count: number; keep: number };
   /** How near a bounced ray must come to a surface, per metre it runs. More is faster and less exact. */
   near?: number;
+  /** The scene has giFade(): light dims on its way. */
+  fade?: boolean;
+  /** The scene has giPlace(): the picture is a map of surfaces. */
+  place?: boolean;
   values?: Partial<RayGIValues>;
 }
 
 /** Samples a pixel keeps through a camera move. */
 const KEEP = 64;
 const PASSES = 4;
+const STILL: RayGICamera = { eye: [0, 0, 0], right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1] };
 const BYTES = 176;
 
 const HEAD = /* wgsl */`
@@ -110,18 +121,19 @@ fn rgRandom() -> f32 {
 `;
 
 // The view's surfaces: the normal, and the distance. -1 is no surface.
-const SURFACE = (scene: string, far: number, mirrors: Mirrors) => `${HEAD}
+const SURFACE = (scene: string, far: number, mirrors: Mirrors, place: boolean) => `${HEAD}
 @group(0) @binding(0) var<uniform> rg: RayGI;
 @group(0) @binding(1) var gOut: texture_storage_2d<rgba32float, write>;
 ${scene}${RAY}${MARCH(far, mirrors)}${RANDOM}
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
-  if (any(vec2f(id.xy) >= rg.size)) { return; }
+  if (any(vec2f(id.xy) >= rg.size)) { return; }${place ? `
+  textureStore(gOut, id.xy, vec4f(giPlace((vec2f(id.xy) + 0.5) / rg.size)[1], 1.0));` : `
   let d = rgDir((vec2f(id.xy) + 0.5) / rg.size);
   let t = rgMarch(rg.eye.xyz, d, 0.0005);
   var n = vec3f(0.0);
   let p = rg.eye.xyz + d * t;
   if (t > 0.0) { n = giTurn(p, rgNormal(giFold(p))); }
-  textureStore(gOut, id.xy, vec4f(n, t));
+  textureStore(gOut, id.xy, vec4f(n, t));`}
 }`;
 
 // After a camera move, each pixel takes the light of the same place in the last view.
@@ -168,7 +180,7 @@ fn dirOld(uv: vec2f) -> vec3f {
   if (all > 0.01) { sum /= all; acc[at] = vec4f(sum.rgb, min(sum.a, ${f(KEEP)})); }
 }`;
 
-const TRACE = (scene: string, far: number, mirrors: Mirrors, near: number) => `${HEAD}
+const TRACE = (scene: string, far: number, { mirrors, near = 0.0005, fade, place }: RayGISpec) => `${HEAD}
 @group(0) @binding(0) var<uniform> rg: RayGI;
 @group(0) @binding(1) var gNow: texture_2d<f32>;
 @group(0) @binding(2) var<storage, read_write> acc: array<vec4f>;
@@ -190,7 +202,7 @@ fn around(n: vec3f, u: vec2f) -> vec3f {
   rgSeed = at * 1973u + 9277u;
   let shift = vec2f(rgRandom(), rgRandom());
   rgSeed += rg.frame * 26699u;
-  let seen = rg.eye.xyz + rgDir((vec2f(id.xy) + 0.5) / rg.size) * g.w;
+  let seen = ${place ? 'giPlace((vec2f(id.xy) + 0.5) / rg.size)[0]' : 'rg.eye.xyz + rgDir((vec2f(id.xy) + 0.5) / rg.size) * g.w'};
   let p0 = giFold(seen);
   let n0 = giTurn(seen, g.xyz);
   var sum = vec3f(0.0);
@@ -205,7 +217,7 @@ fn around(n: vec3f, u: vec2f) -> vec3f {
       let t = rgMarch(o, d, ${f(near)});
       through *= rgKeep;
       if (t < 0.0) { sum += through * giSky(d); break; }
-      p = giFold(o + d * t);
+${fade ? '      through *= giFade(t);\n' : ''}      p = giFold(o + d * t);
       n = rgNormal(p);
       let c = giAlbedo(p, n);
       through *= max(mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, rg.bleed), vec3f(0.0));
@@ -222,7 +234,7 @@ fn around(n: vec3f, u: vec2f) -> vec3f {
 }`;
 
 // One filter pass. Neighbours count less as a pixel's own samples arrive.
-const SMOOTH = `${HEAD}
+const SMOOTH = (place: boolean) => `${HEAD}
 @group(0) @binding(0) var<uniform> rg: RayGI;
 @group(0) @binding(1) var gNow: texture_2d<f32>;
 @group(0) @binding(2) var src: texture_2d<f32>;
@@ -247,7 +259,7 @@ fn at(px: vec2i, t: f32) -> vec3f { return rg.eye.xyz + rgDir((vec2f(px) + 0.5) 
       if ((x == 0 && y == 0) || any(q < vec2i(0)) || any(vec2f(q) >= rg.size)) { continue; }
       let h = textureLoad(gNow, q, 0);
       if (h.w <= 0.0) { continue; }
-      let off = abs(dot(at(q, h.w) - p, g.xyz)) / (0.01 + 0.002 * g.w);
+      let off = ${place ? '0.0' : 'abs(dot(at(q, h.w) - p, g.xyz)) / (0.01 + 0.002 * g.w)'};
       let w = own * k[abs(x)] * k[abs(y)] * pow(max(dot(g.xyz, h.xyz), 0.0), 32.0) * exp(-off);
       sum += textureLoad(src, q, 0).rgb * w;
       all += w;
@@ -289,7 +301,7 @@ fn giAt(p: vec3f, n: vec3f, uv: vec2f) -> vec3f {
 
 export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
   const values: RayGIValues = { ...RAYGI_FX.defaults, ...spec.values };
-  const far = spec.far ?? 60, C = GPUShaderStage.COMPUTE;
+  const far = spec.far ?? 60, place = !!spec.place, C = GPUShaderStage.COMPUTE;
   const uni: GPUBindGroupLayoutEntry = { binding: 0, visibility: C, buffer: {} };
   const read = (binding: number): GPUBindGroupLayoutEntry => ({ binding, visibility: C, texture: { sampleType: 'unfilterable-float' } });
   const write = (binding: number, format: GPUTextureFormat): GPUBindGroupLayoutEntry => ({ binding, visibility: C, storageTexture: { format } });
@@ -305,10 +317,10 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
     return { own, pipeline };
   }
   const [surface, move, trace, ...smooth] = await Promise.all([
-    pipe('Ray GI surface', SURFACE(spec.scene, far, spec.mirrors), [uni, write(1, 'rgba32float')], true),
+    pipe('Ray GI surface', SURFACE(spec.scene, far, spec.mirrors, place), [uni, write(1, 'rgba32float')], true),
     pipe('Ray GI move', MOVE, [uni, read(1), read(2), store(3, 'storage'), store(4, 'read-only-storage')], false),
-    pipe('Ray GI trace', TRACE(spec.scene, far, spec.mirrors, spec.near ?? 0.0005), [uni, read(1), store(2, 'storage'), write(3, 'rgba16float')], true),
-    ...Array.from({ length: PASSES }, (_, i) => pipe(`Ray GI smooth ${i}`, SMOOTH, [uni, read(1), read(2), write(3, 'rgba16float')], false, { STEP: 1 << i })),
+    pipe('Ray GI trace', TRACE(spec.scene, far, spec), [uni, read(1), store(2, 'storage'), write(3, 'rgba16float')], true),
+    ...Array.from({ length: PASSES }, (_, i) => pipe(`Ray GI smooth ${i}`, SMOOTH(place), [uni, read(1), read(2), write(3, 'rgba16float')], false, { STEP: 1 << i })),
   ]);
 
   const U = device.createBuffer({ label: 'Ray GI', size: BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -376,11 +388,12 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
     get samples() { return Math.min(done * Math.round(values.rays), values.samples); },
     /**
      * Adds one frame of light paths. Call size() first, and again after a change of Resolution.
+     * @param cam    The view. With spec.place, leave it out.
      * @param group  The host's bind group 1.
      * @param time   Where to write the pass's timestamps, for a bench.
      * @returns true while samples still arrive; draw again then.
      */
-    frame(enc: GPUCommandEncoder, cam: RayGICamera, group?: GPUBindGroup, time?: GPUComputePassTimestampWrites): boolean {
+    frame(enc: GPUCommandEncoder, cam: RayGICamera = STILL, group?: GPUBindGroup, time?: GPUComputePassTimestampWrites): boolean {
       const m = made;
       if (!m) throw new Error('Ray GI: call size() first');
       const view = [cam.eye, cam.right, cam.up, cam.fwd].flatMap(v => [v[0]!, v[1]!, v[2]!, 0]);
@@ -413,7 +426,7 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
         if (host && group) pass.setBindGroup(1, group);
         pass.dispatchWorkgroups(Math.ceil(W / 8), Math.ceil(H / 8));
       };
-      if (moved) run(surface!, m.surface, true);
+      if (moved || (place && clear)) run(surface!, m.surface, true);
       if (keep) run(move!, m.move);
       run(trace!, m.trace, true);
       if (values.soft > 0) smooth.forEach((p, i) => run(p, m.smooth[i]!));

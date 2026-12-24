@@ -159,6 +159,7 @@ shared/lens-fx.js
 /shared/probegi-fx.js
 /shared/raygi.js
 /shared/raygi-fx.js
+/shared/raygi-gl.js
 /shared/caustics.js
 /shared/caustics-fx.js
 

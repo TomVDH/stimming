@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-24T05:50:25Z
-updated_at: 2026-12-24T06:30:45Z
+updated_at: 2026-12-24T08:17:50Z
 parent: stimming-e74b
 ---
 
@@ -24,7 +24,7 @@ WebGPU in a browser has no hardware ray tracing. The rays run in a compute shade
 - [x] What a browser with no WebGPU shows (Probe GI in Rose window)
 - [x] Tom's look at the card (2026-12-23: "Start Rose window")
 - [x] Tom decides: Rose window moves to WebGPU, or stays (it moves)
-- [ ] The same decision for Caustic pool
+- [x] The same decision for Caustic pool (Tom, 2026-12-24: "Start Caustic pool"; only the bounced light moves to WebGPU)
 
 Tom, 2026-12-23, on a new card: "DONT WE ALREADY HAVE A GI CARD". So there is no new card. The rays are a second model on the Probe GI card.
 
@@ -38,3 +38,7 @@ Tom, 2026-12-23, on a new card: "DONT WE ALREADY HAVE A GI CARD". So there is no
 | 100 % (687 x 1086) | 13.8 ms |
 
 Tom’s laptop, 2 paths per pixel, 2 bounces. At 512 samples it stops: no frames, no cost. Rose window’s room costs more per ray: not measured. Caustic pool’s water moves each frame, so samples never gather there: the denoiser alone must carry it.
+
+## Caustic pool (2026-12-24)
+
+Built in stimming-6gvz. The samples do gather there: the rays start from the tiles and see calm water, so a ripple or a camera turn needs no new light. `raygi.ts` got `fade` and `place`; `raygi-gl.ts` is the shared way to WebGL2.

@@ -6995,6 +6995,11 @@
   "raygi.js": {
    "users": [
     {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    },
+    {
      "id": "rosewindow",
      "name": "Rose window",
      "shelf": "main"
