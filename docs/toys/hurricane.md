@@ -4,13 +4,15 @@
 |---|---|
 | Dutch | Orkaanoog /ɔrˈkaːnˌoːx/ (draft) |
 | Motto | A little quiet in the middle of all that. |
-| Shelf | Lab, tag "Stimming Lab" |
+| Shelf | Archive (Tom, 2026-12-24) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.8 0.08 235)` |
 | Sound | Yes |
 | Legacy build | No |
 | Signed off | No |
+
+Archived during the cloud overhaul (Tom, 2026-12-24: "cancel this toy", then "Archive it"). The code stays as the soft-cloud build.
 
 ## Idea
 
