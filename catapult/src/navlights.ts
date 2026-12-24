@@ -1,4 +1,4 @@
-// Night catapult: the ship's navigation lights and its deck edge lights.
+// Night catapult: the ship's navigation lights, its deck edge lights and its catapult track lights.
 // Each light is one sprite with a TSL material: a hot core, a soft skirt, and its sector.
 // Ship space: metres, the flight deck at y 0, the bow toward +x, starboard toward +z.
 import * as THREE from 'three/webgpu';
@@ -87,21 +87,40 @@ function edgePoints() {
   return new Float32Array(out);
 }
 
-// All the edge lamps draw as one instanced sprite.
-export function makeDeckLights() {
-  const at = new THREE.InstancedBufferAttribute(edgePoints(), 3);
+// A row of like lamps draws as one instanced sprite.
+function lampRow(name: string, points: Float32Array, rgb: [number, number, number], gain: number, size: number, minK: number) {
+  const at = new THREE.InstancedBufferAttribute(points, 3);
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const pos = instancedBufferAttribute<'vec3'>(at);
   const d = uv().sub(0.5).length().mul(2);
   m.positionNode = pos;
   // A lamp holds a few pixels at any distance.
-  m.scaleNode = max(float(EDGE_SIZE), cameraPosition.sub(pos).length().mul(EDGE_MIN_K)).mul(6);
-  m.colorNode = vec3(...EDGE_RGB).mul(EDGE_GAIN);
+  m.scaleNode = max(float(size), cameraPosition.sub(pos).length().mul(minK)).mul(6);
+  m.colorNode = vec3(...rgb).mul(gain);
   m.opacityNode = d.mul(d).mul(-60).exp().add(d.mul(d).mul(-6).exp().mul(0.1)).mul(float(1).sub(smoothstep(0.8, 1.0, d)));
   const s = new THREE.Sprite(m);
   // three 0.186 draws a sprite count times; the pinned types do not list it.
   (s as unknown as { count: number }).count = at.count;
   s.frustumCulled = false;
-  s.name = 'deck edge lights';
+  s.name = name;
   return s;
+}
+
+export function makeDeckLights() {
+  return lampRow('deck edge lights', edgePoints(), EDGE_RGB, EDGE_GAIN, EDGE_SIZE, EDGE_MIN_K);
+}
+
+/* ---------- the catapult track lights ---------- */
+// Small warm white lamps flank the catapult's slot.
+// The deck plate by the track stands at y 1.28 on this model.
+// One pair every TRACK_STEP metres, TRACK_OFF metres either side of the slot.
+const TRACK_STEP = 4, TRACK_OFF = 1.1, TRACK_Y = 1.38;
+const TRACK_RGB: [number, number, number] = [1.0, 0.9, 0.72];
+const TRACK_GAIN = 3, TRACK_SIZE = 0.11, TRACK_MIN_K = 0.0009;
+
+/** from, to: the track's ends along the deck; z: the slot's place across it. */
+export function makeTrackLights(from: number, to: number, z: number) {
+  const out: number[] = [];
+  for (let x = from; x <= to; x += TRACK_STEP) for (const s of [-1, 1]) out.push(x, TRACK_Y, z + s * TRACK_OFF);
+  return lampRow('catapult track lights', new Float32Array(out), TRACK_RGB, TRACK_GAIN, TRACK_SIZE, TRACK_MIN_K);
 }

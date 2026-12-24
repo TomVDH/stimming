@@ -12,7 +12,7 @@ import { fxRows } from '../../shared/fxrows.js';
 import { fxStored } from '../../shared/fx-presets.js';
 import { makePlumes, makePost } from '../fx.js';
 import { curl, loadModel } from '../load.js';
-import { makeDeckLights, makeNavLights } from './navlights.ts';
+import { makeDeckLights, makeNavLights, makeTrackLights } from './navlights.ts';
 mark('libs');
 
 const ID = 'catapult';
@@ -276,7 +276,8 @@ async function setup() {
     loadModel(new URL('./su57.glb', location.href).href),
   ]);
   buildJet(fighter);
-  scene.add(nav.group, makeDeckLights());
+  // The track lights run from the jet's start to just short of the bow.
+  scene.add(nav.group, makeDeckLights(), makeTrackLights(CAT.x0 - 6, CAT.bow - 12, CAT.z));
   ship.scale.setScalar(MODEL_K);
   ship.position.y = -MODEL_DECK * MODEL_K;
   scene.add(ship);

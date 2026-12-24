@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T10:34:58Z
+updated_at: 2026-12-24T19:01:21Z
 parent: stimming-p0bu
 ---
 
@@ -31,3 +31,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [x] Navigation lights (Tom, 2026-12-24: "Lets get nav lights o nthis ship -- webgpu this"). catapult/src/navlights.ts: masthead, port, starboard, stern and mast top, each a sprite with a TSL material and its sector. Tom looks.
 
 - [x] Deck edge lights (Tom, 2026-12-24: "Add deck lights"). 86 dim blue lamps round the flight deck, one instanced sprite, in catapult/src/navlights.ts. Tom looks.
+
+- [x] Catapult track lights (Tom, 2026-12-24: "Catapult track lights"). 46 small warm white lamps, in pairs every 4 m beside the slot, one instanced sprite, in catapult/src/navlights.ts. The deck plate by the track stands at y 1.28 on the model. Tom looks.
