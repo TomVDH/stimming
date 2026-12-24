@@ -1,6 +1,6 @@
 // The scene, the camera and the lights. Each garage folder adds its own building.
 // The ground is y 0; the open face looks along +z.
-import { DirectionalLight, Group, HemisphereLight, PerspectiveCamera, Scene } from 'three';
+import { DirectionalLight, Group, HemisphereLight, type Mesh, PerspectiveCamera, Scene } from 'three';
 import { type N, T } from '../gpu.ts';
 import { site } from '../site.ts';
 import { back } from './tone.ts';
@@ -17,6 +17,8 @@ for (const { turn } of site.doors) {
   if (!twin) scene.add(road);
   roads.push(road);
 }
+/** The solid ground of a garage. A tap stops at it. */
+export const blocks: Mesh[] = [];
 export const camera = new PerspectiveCamera(30, 16 / 9, 0.5, 300);
 
 // A soft sky fill, one key from the front left, a cool rim.
