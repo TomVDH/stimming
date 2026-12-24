@@ -54,7 +54,9 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
       titles.set(TITLES);
       const stamp = stamps[year], slim = asp < 1, w = WORDS[said?.n ?? 0], strip = strips[said?.n ?? 0], [x, y] = slim ? w.slim : w.at;
       // All lines shrink together until the longest one fits.
-      const size = (w.big ?? 1) * Math.min(SIZE, ...WORDS.map((v, n) => v.big ? SIZE : (slim ? 0.8 : Math.min(0.42, 0.46 - 0.5 * v.at[0])) * asp / strips[n].wide));
+      const fits = (v: Words, n: number) => (slim ? 0.8 : Math.min(0.42, 0.46 - 0.5 * v.at[0])) * asp / strips[n].wide;
+      const line = Math.min(SIZE, ...WORDS.map((v, n) => v.big ? SIZE : fits(v, n)));
+      const size = w.big ? Math.min(w.big * line, fits(w, said!.n)) : line;
       titles.layer(0, said ? strip : null, titlePlace(strip, size, x, y, asp), said?.ink, said?.typed, said?.soft);
       const small = SIZE * Math.min(1, Math.max(0.75, asp));
       titles.layer(1, stamp ?? null, stamp && titlePlace(stamp, small, STAMP[0], STAMP[1] + 1.6 * small, asp, true), 1, 9, 1, 0.5);

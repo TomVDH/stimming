@@ -51,7 +51,7 @@
 .gg-doors p { position: absolute; left: 11px; bottom: 100%; margin: 0 0 14px; font: 500 min(8vh, 9vw)/1 "Iosevka Charon", var(--sans); letter-spacing: 0.08em; white-space: nowrap; }
 .stage:has(canvas[data-backend="webgpu"]) .gg-doors p { display: none; }
 .gg-doors > div { position: absolute; left: calc(53% - 11px); top: 65%; display: flex; gap: 8px; }
-@media (max-aspect-ratio: 1) { .gg-doors > div { left: calc(10% - 11px); top: 80%; } }
+@media (max-aspect-ratio: 1) { .gg-doors > div { left: calc(10% - 11px); top: calc(75.5% + min(6.3vh, 8.5vw) + 2vh); } }
 @media (prefers-reduced-motion: reduce) { .stage--gasgiant canvas { transition: none; } }
 </style>
 </head>
