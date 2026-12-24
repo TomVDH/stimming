@@ -164,7 +164,7 @@ Dev rows persist through the shell.
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
-| three.js 0.170.0 | Library | MIT | `CREDITS.md` |
+| three.js 0.187.0 | Library | MIT | `CREDITS.md` |
 
 ## Tests and QA
 

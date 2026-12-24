@@ -1,7 +1,7 @@
 ---
 # stimming-a68a
 title: 'r187: Boomerang (boomerang)'
-status: todo
+status: in-progress
 type: task
 priority: low
 tags:
@@ -11,7 +11,7 @@ tags:
     - tier:t3
     - score:10
 created_at: 2026-12-08T05:20:48Z
-updated_at: 2026-12-08T05:20:48Z
+updated_at: 2026-12-24T08:18:39Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
@@ -28,9 +28,13 @@ Watch:
 - check each ShaderChunk name still exists
 - ambient and hemisphere light behave the same until r188
 
-- [ ] Swap the importmap to the r187 block in docs/standards/code.md
-- [ ] Fix what the hits list
-- [ ] No console error, no three.js deprecation warning
+- [x] Swap the importmap to the r187 block in docs/standards/code.md
+- [x] Fix what the hits list
+- [x] No console error, no three.js deprecation warning
 - [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
 - [ ] Tom looks (batch of five)
 - [ ] Commit: Three r187: <Toy> (bean)
+
+## Notes
+
+2026-12-24: importmap and preloads on 0.187.0. No source fix needed: both `onBeforeCompile` patches, the sky chunks and the leaf shadow depth material work unchanged. Pane, 1211 x 908, High: same frame to the eye as 0.170, a throw and a miss, no three.js warning. Not checked: a catch, Standard quality, reduced motion, phone sizes (the mobile gate covers 375 x 812).
