@@ -1,6 +1,18 @@
 // Seeded random streams (sfc32). Same seed, same numbers, on every engine.
 
-export function hashString(s) {
+export interface Rng {
+  key: string;
+  u32(): number;
+  float(): number;
+  range(a: number, b: number): number;
+  int(a: number, b: number): number;
+  pick<T>(arr: readonly T[]): T;
+  fork(label: string): Rng;
+  save(): Uint32Array;
+  load(state: Uint32Array): void;
+}
+
+export function hashString(s: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
@@ -11,7 +23,7 @@ export function hashString(s) {
   return h >>> 0;
 }
 
-function splitmix32(seed) {
+function splitmix32(seed: number) {
   let a = seed | 0;
   return () => {
     a = (a + 0x9e3779b9) | 0;
@@ -23,7 +35,7 @@ function splitmix32(seed) {
   };
 }
 
-export function createRng(seed) {
+export function createRng(seed: string | number): Rng {
   const key = String(seed);
   const init = splitmix32(hashString(key));
   const s = new Uint32Array([init(), init(), init(), init()]);

@@ -3,13 +3,24 @@ import { fsin, fcos, fatan2 } from '../fmath.ts';
 import { HALF } from '../grid.ts';
 import { walkable } from '../nav.ts';
 import { distToSegment, pointInPoly } from '../layout.ts';
+import type { Nav } from '../nav.ts';
+import type { Out, Point } from '../grid.ts';
+
+// The part of an agent pool that steering reads and moves.
+export interface Movers {
+  count: number;
+  px: Float32Array;
+  pz: Float32Array;
+  vx: Float32Array;
+  vz: Float32Array;
+}
 
 const PI = Math.PI;
 // Agents stay this far inside the slab edge.
 const EDGE = 8;
 
 // Turns a yaw toward a direction by at most maxTurn radians.
-export function turnTo(yaw, dx, dz, maxTurn) {
+export function turnTo(yaw: number, dx: number, dz: number, maxTurn: number) {
   let d = fatan2(dx, dz) - yaw;
   if (d > PI) d -= 2 * PI;
   if (d < -PI) d += 2 * PI;
@@ -17,16 +28,16 @@ export function turnTo(yaw, dx, dz, maxTurn) {
   return next > PI ? next - 2 * PI : next < -PI ? next + 2 * PI : next;
 }
 
-export const clampSlab = (v) => Math.min(HALF - EDGE, Math.max(-HALF + EDGE, v));
+export const clampSlab = (v: number) => Math.min(HALF - EDGE, Math.max(-HALF + EDGE, v));
 
-export const onSlab = (x, z) => Math.abs(x) <= HALF - EDGE && Math.abs(z) <= HALF - EDGE;
+export const onSlab = (x: number, z: number) => Math.abs(x) <= HALF - EDGE && Math.abs(z) <= HALF - EDGE;
 
 // Directions tried in turn when the straight step is blocked, in radians.
 const DETOUR = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9];
 
 // Moves agent i by one step, and slides round blocked cells.
 // An agent already in a blocked cell may always leave it.
-export function moveOnNav(nav, a, i, vx, vz, dt) {
+export function moveOnNav(nav: Nav, a: Movers, i: number, vx: number, vz: number, dt: number) {
   const free = !walkable(nav, a.px[i], a.pz[i]);
   for (const t of DETOUR) {
     const s = fsin(t), c = fcos(t);
@@ -41,7 +52,7 @@ export function moveOnNav(nav, a, i, vx, vz, dt) {
 }
 
 // Writes a unit-scale push away from neighbours nearer than radius.
-export function separate(a, i, radius, out) {
+export function separate(a: Movers, i: number, radius: number, out: Out) {
   let x = 0, z = 0;
   for (let j = 0; j < a.count; j++) {
     if (j === i) continue;
@@ -55,7 +66,7 @@ export function separate(a, i, radius, out) {
 }
 
 // Metres outside a polygon; zero inside.
-export function outsideBy(poly, x, z) {
+export function outsideBy(poly: Point[], x: number, z: number) {
   if (pointInPoly(poly, x, z)) return 0;
   let best = Infinity;
   for (let k = 0; k < poly.length; k++) {

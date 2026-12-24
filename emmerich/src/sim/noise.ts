@@ -1,10 +1,17 @@
 // 2D simplex noise with a seeded permutation, plus fbm and domain warp.
+import type { Rng } from './rng.ts';
+
+export interface Noise {
+  n2(x: number, z: number): number;
+  fbm(x: number, z: number, octaves: number, lac?: number, gain?: number): number;
+  warp(x: number, z: number, amp: number, freq: number): [number, number];
+}
 
 const F2 = 0.5 * (Math.sqrt(3) - 1);
 const G2 = (3 - Math.sqrt(3)) / 6;
 const GRAD = [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
 
-export function createNoise(rng) {
+export function createNoise(rng: Rng): Noise {
   const perm = new Uint8Array(512);
   const p = Array.from({ length: 256 }, (_, i) => i);
   for (let i = 255; i > 0; i--) {
@@ -13,14 +20,14 @@ export function createNoise(rng) {
   }
   for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
 
-  function corner(gi, x, y) {
+  function corner(gi: number, x: number, y: number) {
     const t = 0.5 - x * x - y * y;
     if (t < 0) return 0;
     const g = GRAD[gi & 7];
     return t * t * t * t * (g[0] * x + g[1] * y);
   }
 
-  function n2(x, z) {
+  function n2(x: number, z: number) {
     const s = (x + z) * F2;
     const i = Math.floor(x + s);
     const j = Math.floor(z + s);
@@ -39,7 +46,7 @@ export function createNoise(rng) {
     return Math.max(-1, Math.min(1, 70 * v));
   }
 
-  function fbm(x, z, octaves, lac = 2, gain = 0.5) {
+  function fbm(x: number, z: number, octaves: number, lac = 2, gain = 0.5) {
     let sum = 0, amp = 1, freq = 1, norm = 0;
     for (let o = 0; o < octaves; o++) {
       sum += amp * n2(x * freq, z * freq);
@@ -50,7 +57,7 @@ export function createNoise(rng) {
     return sum / norm;
   }
 
-  function warp(x, z, amp, freq) {
+  function warp(x: number, z: number, amp: number, freq: number): [number, number] {
     return [x + amp * n2(x * freq + 5.2, z * freq + 1.3), z + amp * n2(x * freq - 3.1, z * freq + 7.7)];
   }
 

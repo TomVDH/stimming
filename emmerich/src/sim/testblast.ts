@@ -4,8 +4,10 @@ import { stamp, GC } from './ground.ts';
 import { beginHavoc } from './director.ts';
 import { push } from './events.ts';
 import { displace, depthAt } from './water.ts';
+import type { World } from './world.ts';
+import type { Point } from './grid.ts';
 
-export function testBlast(w, { x, z, r = 60 }) {
+export function testBlast(w: World, { x, z, r = 60 }: Point & { r?: number }) {
   beginHavoc(w);
   const bus = w.bus;
   emit(bus, { ch: CH.HEAT, shape: SHAPE.DISC, x, z, r, s: 1, duration: 1 });

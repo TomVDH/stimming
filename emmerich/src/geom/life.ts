@@ -2,12 +2,14 @@
 // Every part has its pivot at the origin. A creature faces +z and stands on y = 0.
 import { chamferBox, cylinder } from './prims.ts';
 import { merge, linearRGB } from './structure.ts';
+import type { MergeItem } from './structure.ts';
+import type { Vec3 } from '../sim/structures.ts';
 
-const box = (w, h, d, x, y, z, key, b = 0.1) => ({ g: chamferBox(w, h, d, b), at: [x, y, z], rgb: linearRGB(key), partId: 0 });
-const cyl = (r, h, x, y, z, key) => ({ g: cylinder(r, h, 10), at: [x, y, z], rgb: linearRGB(key), partId: 0 });
+const box = (w: number, h: number, d: number, x: number, y: number, z: number, key: string, b = 0.1): MergeItem => ({ g: chamferBox(w, h, d, b), at: [x, y, z], rgb: linearRGB(key), partId: 0 });
+const cyl = (r: number, h: number, x: number, y: number, z: number, key: string): MergeItem => ({ g: cylinder(r, h, 10), at: [x, y, z], rgb: linearRGB(key), partId: 0 });
 
 // Where the cow's parts hang from the body, in metres.
-export const COW_RIG = {
+export const COW_RIG: { back: number; neck: Vec3; tail: Vec3; legs: Vec3[] } = {
   back: 1.5,
   neck: [0, 1.32, 0.86],
   tail: [0, 1.38, -0.98],

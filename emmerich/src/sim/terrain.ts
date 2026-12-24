@@ -2,11 +2,25 @@
 import { FINE, HALF, bilinear, gradient } from './grid.ts';
 import { createNoise } from './noise.ts';
 import { fexp, fatan2, fcos, fsin } from './fmath.ts';
+import type { Out, Rect } from './grid.ts';
+import type { Skeleton } from './skeleton.ts';
+import type { Rng } from './rng.ts';
+import type { Noise } from './noise.ts';
+
+export interface Terrain {
+  h: Float32Array;
+  // Heights before any damage.
+  base: Float32Array;
+  // Cells the view has not drawn yet.
+  dirty: Rect | null;
+  // Cells the fluid bed has not taken yet.
+  bedDirty: Rect | null;
+}
 
 const N = FINE.n;
 const CELL = FINE.cell;
 const RAD2DEG = 57.29577951308232;
-const sq = (v) => v * v;
+const sq = (v: number) => v * v;
 const CARVE_REACH = 150;
 // Valley walls rise at about 19 degrees from the channel edge.
 const BANK_SLOPE = 0.35;
@@ -15,7 +29,7 @@ const TOE = 12, LIP = 2.5;
 // Channel half-widths: the stream, the estuary start, and the mouth.
 const HALF_W = [5, 14, 18];
 
-const smooth = (e0, e1, x) => {
+const smooth = (e0: number, e1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
@@ -23,7 +37,7 @@ const smooth = (e0, e1, x) => {
 // Seabed profile, metres: a shallow shelf and a long slope to the deep floor.
 // The two curves overlap, so the bed has no flat step.
 const SHELF = 200, SHELF_DEPTH = 14, SLOPE = [70, 430], DEEP = 85;
-const seaDepth = (d) => -SHELF_DEPTH * smooth(-SHELF * 0.2, SHELF, d) - (DEEP - SHELF_DEPTH) * smooth(SLOPE[0], SLOPE[1], d);
+const seaDepth = (d: number) => -SHELF_DEPTH * smooth(-SHELF * 0.2, SHELF, d) - (DEEP - SHELF_DEPTH) * smooth(SLOPE[0], SLOPE[1], d);
 // The sea reaches into the river mouth as a funnel.
 // Points upstream where it starts, and its half-width at the coast, in metres.
 const INLET = { points: 12, half: 46 };
@@ -32,13 +46,13 @@ const COAST_BLEND = 60;
 // A small isle sits in the mouth: distance seaward of the mouth, and radius.
 const ISLE = { out: 26, r: 22, top: 1.8 };
 
-export function buildTerrain(skel, rng) {
+export function buildTerrain(skel: Skeleton, rng: Rng): Terrain {
   const h = new Float32Array(N * N);
   const nz = createNoise(rng.fork('terrain'));
   const { volcano: vo, ridge: rg, plateau: pl } = skel;
   const ca = fcos(rg.angle), sa = fsin(rg.angle);
 
-  function land(x, z, dc) {
+  function land(x: number, z: number, dc: number) {
     const rise = 2 + 0.018 * Math.max(dc, 0);
     const [wx, wz] = nz.warp(x, z, 60, 1 / 400);
     const roll = 12 * nz.fbm(wx / 350, wz / 350, 4) * smooth(0, 200, dc);
@@ -86,7 +100,7 @@ export function buildTerrain(skel, rng) {
 
 // Signed distance to the river funnel, as if its water were sea.
 // Far from the mouth it returns a large value, so the coast alone rules.
-function inletField(skel) {
+function inletField(skel: Skeleton) {
   const { river } = skel, last = river.length - 1, p0 = last - INLET.points;
   const reach = INLET.half + 120;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -94,7 +108,7 @@ function inletField(skel) {
     x0 = Math.min(x0, river[k].x); x1 = Math.max(x1, river[k].x);
     z0 = Math.min(z0, river[k].z); z1 = Math.max(z1, river[k].z);
   }
-  return (x, z) => {
+  return (x: number, z: number) => {
     if (x < x0 - reach || x > x1 + reach || z < z0 - reach || z > z1 + reach) return 1e9;
     let best = 1e9, bp = 0;
     for (let k = p0; k < last; k++) {
@@ -111,13 +125,13 @@ function inletField(skel) {
 }
 
 // Polynomial smooth minimum: rounds the crease where two fields meet.
-function smin(a, b, k) {
+function smin(a: number, b: number, k: number) {
   const t = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - t * t * k * 0.25;
 }
 
 // Raises a small sandy isle with a grassy top just off the mouth.
-function raiseIsle(h, skel, nz) {
+function raiseIsle(h: Float32Array, skel: Skeleton, nz: Noise) {
   const { river } = skel, m = river[river.length - 1], up = river[river.length - 4];
   const len = Math.sqrt(sq(m.x - up.x) + sq(m.z - up.z)) || 1;
   const cx = m.x + ((m.x - up.x) / len) * ISLE.out, cz = m.z + ((m.z - up.z) / len) * ISLE.out;
@@ -136,7 +150,7 @@ function raiseIsle(h, skel, nz) {
 }
 
 // Rasterises the river polyline, then carves a monotone bed and V-shaped banks.
-function carveRiver(h, skel) {
+function carveRiver(h: Float32Array, skel: Skeleton) {
   const { river, estuaryStart } = skel;
   const bed = river.map((p) => bilinear(FINE, h, p.x, p.z) - 1.5);
   for (let i = 1; i < bed.length; i++) {
@@ -184,35 +198,35 @@ function carveRiver(h, skel) {
   }
 }
 
-const union = (a, r) => (a
+const union = (a: Rect | null, r: Rect) => (a
   ? { x0: Math.min(a.x0, r.x0), z0: Math.min(a.z0, r.z0), x1: Math.max(a.x1, r.x1), z1: Math.max(a.z1, r.z1) }
   : { ...r });
 
 // The view and the fluid bed each clear their own rect.
-function markDirty(t, rect) {
+function markDirty(t: Terrain, rect: Rect | null) {
   if (!rect) return rect;
   t.dirty = union(t.dirty, rect);
   t.bedDirty = union(t.bedDirty, rect);
   return rect;
 }
 
-export const heightAt = (t, x, z) => bilinear(FINE, t.h, x, z);
+export const heightAt = (t: Terrain, x: number, z: number) => bilinear(FINE, t.h, x, z);
 
 const g2 = new Float32Array(2);
-export function normalAt(t, x, z, out) {
+export function normalAt(t: Terrain, x: number, z: number, out: Out) {
   gradient(FINE, t.h, x, z, g2);
   const nx = -g2[0], nz = -g2[1], len = Math.sqrt(nx * nx + 1 + nz * nz);
   out[0] = nx / len; out[1] = 1 / len; out[2] = nz / len;
   return out;
 }
 
-export function slopeDeg(t, x, z) {
+export function slopeDeg(t: Terrain, x: number, z: number) {
   gradient(FINE, t.h, x, z, g2);
   return fatan2(Math.sqrt(g2[0] * g2[0] + g2[1] * g2[1]), 1) * RAD2DEG;
 }
 
 // Visits cells within reach and returns their rect, or null.
-function forDisc(x, z, reach, fn) {
+function forDisc(x: number, z: number, reach: number, fn: (i: number, d: number) => void) {
   const x0 = FINE.toIx(x - reach), x1 = FINE.toIx(x + reach), z0 = FINE.toIz(z - reach), z1 = FINE.toIz(z + reach);
   let any = false;
   for (let iz = z0; iz <= z1; iz++) {
@@ -226,10 +240,10 @@ function forDisc(x, z, reach, fn) {
 }
 
 // The rim gets exactly the volume the bowl loses.
-export function stampCrater(t, x, z, r, depth, rim = true) {
+export function stampCrater(t: Terrain, x: number, z: number, r: number, depth: number, rim = true) {
   let bowl = 0;
   let weight = 0;
-  const bump = (d) => (d > r && d < 1.6 * r ? fsin(Math.PI * (d - r) / (0.6 * r)) : 0);
+  const bump = (d: number) => (d > r && d < 1.6 * r ? fsin(Math.PI * (d - r) / (0.6 * r)) : 0);
   forDisc(x, z, 1.6 * r, (_i, d) => {
     if (d < r) bowl += depth * (1 - sq(d / r));
     else weight += bump(d);
@@ -241,7 +255,7 @@ export function stampCrater(t, x, z, r, depth, rim = true) {
   }));
 }
 
-export function raise(t, x, z, r, dh) {
+export function raise(t: Terrain, x: number, z: number, r: number, dh: number) {
   return markDirty(t, forDisc(x, z, r, (i, d) => {
     const f = 1 - sq(d / r);
     t.h[i] += dh * f * f;

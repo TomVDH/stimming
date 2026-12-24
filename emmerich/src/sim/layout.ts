@@ -6,38 +6,126 @@ import { depthAt } from './water.ts';
 import { FINE, FLUID, HALF } from './grid.ts';
 import { createNoise } from './noise.ts';
 import { planYards, inYard } from './yards.ts';
+import type { Point } from './grid.ts';
+import type { Yard } from './yards.ts';
+import type { Skeleton } from './skeleton.ts';
+import type { Terrain } from './terrain.ts';
+import type { Fluid } from './water.ts';
+import type { Rng } from './rng.ts';
+import type { Hasher } from './hash.ts';
 
 export { DECOR, YARD_STYLES } from './yards.ts';
 
+// A yawed rectangle: w spans its width, d its depth.
+export interface Obb extends Point { w: number; d: number; yaw: number }
+// A hedge, a fence or a wall from a to b.
+export interface Line { ax: number; az: number; bx: number; bz: number }
+
+export type BuildingKind = 'house' | 'shop' | 'church' | 'pub' | 'barn' | 'windmill' | 'lighthouse';
+
+export interface Building extends Obb {
+  id: number;
+  kind: BuildingKind;
+  // The grading writes the height of the pad.
+  y?: number;
+  town?: boolean;
+}
+
+export interface Road {
+  id: number;
+  pts: Point[];
+  w: number;
+  kind: string;
+  village?: boolean;
+  town?: boolean;
+}
+
+export interface Span { a: Point; b: Point; road: number }
+
+export interface Field {
+  id: number;
+  poly: Point[];
+  cx: number;
+  cz: number;
+  crop: string;
+  rowDir: number;
+}
+
+export interface Tree extends Point { r: number; kind: string }
+export interface Stall extends Point { yaw: number }
+export interface Boat extends Point { yaw: number }
+export interface Market extends Point { r: number; stalls: Stall[] }
+export type Pier = [Point, Point];
+
+export interface RoadNode extends Point { id: number }
+export interface RoadEdge { a: number; b: number; len: number; road: number }
+
+// Phase 1: roads and buildings, before the land fills in.
+export interface LayoutPlan {
+  square: Point;
+  roads: Road[];
+  buildings: Building[];
+  market: Market;
+  beach: Point;
+  harborRoot: Point;
+  bridgeNear: Point;
+  green: Obb;
+  bridges: Span[];
+  yards?: Yard[];
+}
+
+export interface Layout {
+  roads: Road[];
+  roadGraph: { nodes: RoadNode[]; edges: RoadEdge[] };
+  buildings: Building[];
+  market: Market;
+  fields: Field[];
+  pastures: number[];
+  hedges: Line[];
+  walls: Line[];
+  yards: Yard[];
+  fences: Line[];
+  yardHedges: Line[];
+  trees: Tree[];
+  lamps: Point[];
+  bridges: Span[];
+  harbor: Point & { piers: Pier[]; boats: Boat[] };
+  crossings: number[];
+  points: Record<'plateau' | 'square' | 'pasture' | 'coast' | 'harbor', Point>;
+  landmarks: { church: number; pub: number; windmill: number; lighthouse: number; volcanoHill: Point };
+}
+
+interface HouseSlot extends Point { rx: number; rz: number; order: number; town?: boolean }
+
 const DEG = Math.PI / 180;
-const sq = (v) => v * v;
-const dist = (ax, az, bx, bz) => Math.sqrt(sq(ax - bx) + sq(az - bz));
+const sq = (v: number) => v * v;
+const dist = (ax: number, az: number, bx: number, bz: number) => Math.sqrt(sq(ax - bx) + sq(az - bz));
 // Direction for a compass angle: 0 is north (-z), 90 degrees is east (+x).
-const dir = (a) => [fsin(a), -fcos(a)];
+const dir = (a: number) => [fsin(a), -fcos(a)];
 
 export const CROPS = ['wheat', 'pasture', 'rapeseed', 'corn', 'plough'];
 const KINDS = ['house', 'shop', 'church', 'pub', 'barn', 'windmill', 'lighthouse'];
 
-export function distToSegment(ax, az, bx, bz, x, z) {
+export function distToSegment(ax: number, az: number, bx: number, bz: number, x: number, z: number) {
   const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez;
   const u = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / l2)) : 0;
   return dist(ax + u * ex, az + u * ez, x, z);
 }
 
-export function distToPolyline(pts, x, z) {
+export function distToPolyline(pts: Point[], x: number, z: number) {
   let best = Infinity;
   for (let i = 0; i < pts.length - 1; i++) best = Math.min(best, distToSegment(pts[i].x, pts[i].z, pts[i + 1].x, pts[i + 1].z, x, z));
   return best;
 }
 
-function segsCross(a, b, c, d) {
-  const o = (p, q, r) => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
+function segsCross(a: Point, b: Point, c: Point, d: Point) {
+  const o = (p: Point, q: Point, r: Point) => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
 
 // Splits crossing road segments at their meeting point, in both roads.
 // The shared vertex becomes one graph node, so routes can turn there.
-function knitRoads(roads) {
+function knitRoads(roads: Road[]) {
   for (let pass = 0; pass < 200; pass++) {
     let found = null;
     outer: for (let i = 0; i < roads.length; i++) {
@@ -64,7 +152,7 @@ function knitRoads(roads) {
 }
 
 // Distance from segment pq to a polygon's edges; zero when they cross.
-export function segToPoly(p, q, poly) {
+export function segToPoly(p: Point, q: Point, poly: Point[]) {
   let best = Infinity;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length];
@@ -74,7 +162,7 @@ export function segToPoly(p, q, poly) {
   return best;
 }
 
-export function pointInPoly(poly, x, z) {
+export function pointInPoly(poly: Point[], x: number, z: number) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = poly[i], b = poly[j];
@@ -84,27 +172,27 @@ export function pointInPoly(poly, x, z) {
 }
 
 // Axes of a yawed rectangle: u spans the width, v (the facing) spans the depth.
-const axes = (r) => [[fcos(r.yaw), -fsin(r.yaw)], [fsin(r.yaw), fcos(r.yaw)]];
+const axes = (r: Obb) => [[fcos(r.yaw), -fsin(r.yaw)], [fsin(r.yaw), fcos(r.yaw)]];
 
 // Separating-axis test for two yawed rectangles; margin is the minimum gap.
-export function obbOverlap(a, b, margin = 0) {
+export function obbOverlap(a: Obb, b: Obb, margin = 0) {
   const A = axes(a), B = axes(b);
   const dx = b.x - a.x, dz = b.z - a.z;
   for (const [ax, az] of [...A, ...B]) {
-    const proj = (r, R) => (r.w / 2 + margin / 2) * Math.abs(R[0][0] * ax + R[0][1] * az) + (r.d / 2 + margin / 2) * Math.abs(R[1][0] * ax + R[1][1] * az);
+    const proj = (r: Obb, R: number[][]) => (r.w / 2 + margin / 2) * Math.abs(R[0][0] * ax + R[0][1] * az) + (r.d / 2 + margin / 2) * Math.abs(R[1][0] * ax + R[1][1] * az);
     if (Math.abs(dx * ax + dz * az) >= proj(a, A) + proj(b, B)) return false;
   }
   return true;
 }
 
-export function insideObb(r, x, z, inflate = 0) {
+export function insideObb(r: Obb, x: number, z: number, inflate = 0) {
   const [[ux, uz], [vx, vz]] = axes(r);
   const dx = x - r.x, dz = z - r.z;
   return Math.abs(dx * ux + dz * uz) <= r.w / 2 + inflate && Math.abs(dx * vx + dz * vz) <= r.d / 2 + inflate;
 }
 
 // Splits each segment into equal parts no longer than step; corners stay exact.
-function densify(pts, step = 20) {
+function densify(pts: Point[], step = 20) {
   const out = [pts[0]];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1];
@@ -114,22 +202,22 @@ function densify(pts, step = 20) {
   return out;
 }
 
-const clampSlab = (p, m = 6) => ({ x: Math.min(HALF - m, Math.max(-HALF + m, p.x)), z: Math.min(HALF - m, Math.max(-HALF + m, p.z)) });
+const clampSlab = (p: Point, m = 6) => ({ x: Math.min(HALF - m, Math.max(-HALF + m, p.x)), z: Math.min(HALF - m, Math.max(-HALF + m, p.z)) });
 
 // Phase 1: roads, the square and every building.
-export function planLayout(skel, terrain, fluid, rng) {
+export function planLayout(skel: Skeleton, terrain: Terrain, fluid: Fluid, rng: Rng): LayoutPlan {
   const S = { x: skel.plateau.x, z: skel.plateau.z };
-  const at = (a, r) => { const [dx, dz] = dir(a); return { x: S.x + dx * r, z: S.z + dz * r }; };
-  const land = (x, z, minH = 0.8) => Math.abs(x) < HALF - 12 && Math.abs(z) < HALF - 12 && heightAt(terrain, x, z) > minH && depthAt(fluid, x, z) < 0.05;
-  const roads = [];
-  const addRoad = (pts, w, kind) => { const r = { id: roads.length, pts: densify(pts.map((p) => clampSlab(p))), w, kind }; roads.push(r); return r; };
+  const at = (a: number, r: number) => { const [dx, dz] = dir(a); return { x: S.x + dx * r, z: S.z + dz * r }; };
+  const land = (x: number, z: number, minH = 0.8) => Math.abs(x) < HALF - 12 && Math.abs(z) < HALF - 12 && heightAt(terrain, x, z) > minH && depthAt(fluid, x, z) < 0.05;
+  const roads: Road[] = [];
+  const addRoad = (pts: Point[], w: number, kind: string) => { const r: Road = { id: roads.length, pts: densify(pts.map((p) => clampSlab(p))), w, kind }; roads.push(r); return r; };
 
   // An English village: a winding high street, a green beside it, and lanes off it.
   const vr = rng.fork('village');
   const a0 = vr.range(-15, 15) * DEG;
   const [fx, fz] = dir(a0), [rx, rz] = dir(a0 + 90 * DEG);
   const phase = vr.range(0, 6.28);
-  const hs = (t) => {
+  const hs = (t: number) => {
     const side = 26 * fsin(t * 2.8 + phase);
     return { x: S.x + fx * 165 * t + rx * side, z: S.z + fz * 165 * t + rz * side };
   };
@@ -140,7 +228,7 @@ export function planLayout(skel, terrain, fluid, rng) {
   high.village = true;
   const G = { x: hs(T.green).x + rx * 42, z: hs(T.green).z + rz * 42 };
   // A lane: starts on the high street and wanders off to one side.
-  const lane = (t, side, len, bendDeg) => {
+  const lane = (t: number, side: number, len: number, bendDeg: number) => {
     const p0 = hs(t), pts = [p0];
     let ang = a0 + side * 90 * DEG;
     for (let k = 1; k <= 5; k++) {
@@ -149,9 +237,7 @@ export function planLayout(skel, terrain, fluid, rng) {
       pts.push({ x: prev.x + dx * len / 5, z: prev.z + dz * len / 5 });
     }
     const r = addRoad(pts, 5, 'lane');
-    r.village = true;
-    r.raw = pts;
-    return r;
+    return Object.assign(r, { village: true, raw: pts });
   };
   // Lanes leave the high street on both sides; spurs branch off the lanes.
   const lanes = [
@@ -179,7 +265,7 @@ export function planLayout(skel, terrain, fluid, rng) {
   addRoad([westJ, { x: near.x + 30, z: near.z }, { x: near.x - 30, z: near.z }, { x: (near.x + harborRoot.x) / 2 - 40, z: (near.z + harborRoot.z) / 2 }, harborRoot], 7, 'main');
 
   // The seaside town: a quay street along the shore and two streets climbing inland.
-  const quayPts = [];
+  const quayPts: Point[] = [];
   for (let dx = -130; dx <= 110; dx += 30) {
     const x = harborRoot.x + dx;
     quayPts.push(dx === -10 ? harborRoot : { x, z: skel.coastZ(x) - 20 });
@@ -195,22 +281,22 @@ export function planLayout(skel, terrain, fluid, rng) {
   // Lanes and spurs that cross another road get a real junction there.
   knitRoads(roads);
 
-  const buildings = [];
-  const roadClear = (b) => roads.every((r) => distToPolyline(r.pts, b.x, b.z) > r.w / 2 + Math.max(b.w, b.d) / 2 + 1);
-  let reservedAreas = [];
-  const fits = (b) => buildings.every((o) => !obbOverlap(o, b, 2)) && reservedAreas.every((o) => !obbOverlap(o, b, 3)) && roadClear(b);
-  const cornersDry = (b) => {
+  const buildings: Building[] = [];
+  const roadClear = (b: Building) => roads.every((r) => distToPolyline(r.pts, b.x, b.z) > r.w / 2 + Math.max(b.w, b.d) / 2 + 1);
+  let reservedAreas: Obb[] = [];
+  const fits = (b: Building) => buildings.every((o) => !obbOverlap(o, b, 2)) && reservedAreas.every((o) => !obbOverlap(o, b, 3)) && roadClear(b);
+  const cornersDry = (b: Building) => {
     const [[ux, uz], [vx, vz]] = axes(b);
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([s, t]) => land(b.x + ux * s * b.w / 2 + vx * t * b.d / 2, b.z + uz * s * b.w / 2 + vz * t * b.d / 2));
   };
-  const facing = (b, tx, tz) => fatan2(tx - b.x, tz - b.z);
-  const place = (b) => { if (land(b.x, b.z) && cornersDry(b) && fits(b)) { buildings.push(b); return true; } return false; };
+  const facing = (b: Building, tx: number, tz: number) => fatan2(tx - b.x, tz - b.z);
+  const place = (b: Building) => { if (land(b.x, b.z) && cornersDry(b) && fits(b)) { buildings.push(b); return true; } return false; };
 
   // The green stays open; nothing is built on it.
   reservedAreas = [{ x: G.x, z: G.z, w: 50, d: 46, yaw: a0 }];
-  const civicFits = (b) => buildings.every((o) => !obbOverlap(o, b, 2)) && roadClear(b);
-  const putCivic = (kind, x, z, w, d, tx, tz) => {
-    const b = { id: 0, kind, x, z, w, d, yaw: 0 };
+  const civicFits = (b: Building) => buildings.every((o) => !obbOverlap(o, b, 2)) && roadClear(b);
+  const putCivic = (kind: BuildingKind, x: number, z: number, w: number, d: number, tx: number, tz: number) => {
+    const b: Building = { id: 0, kind, x, z, w, d, yaw: 0 };
     b.yaw = facing(b, tx, tz);
     // Civic slots slide outward until they clear roads and neighbours.
     for (let k = 0; k < 30 && !civicFits(b); k++) { b.x += (x - tx) * 0.04; b.z += (z - tz) * 0.04; }
@@ -218,11 +304,11 @@ export function planLayout(skel, terrain, fluid, rng) {
     return b;
   };
   // Church and pub try a fan of spots around the green before sliding outward.
-  const aroundGreen = (kind, w, d, pref) => {
+  const aroundGreen = (kind: BuildingKind, w: number, d: number, pref: number) => {
     for (const r of [38, 46, 54, 62]) {
       for (const da of [0, -20, 20, -40, 40, -60, 60]) {
         const [dx, dz] = dir(pref + da * DEG);
-        const b = { id: 0, kind, x: G.x + dx * r, z: G.z + dz * r, w, d, yaw: 0 };
+        const b: Building = { id: 0, kind, x: G.x + dx * r, z: G.z + dz * r, w, d, yaw: 0 };
         b.yaw = facing(b, G.x, G.z);
         if (civicFits(b) && reservedAreas.every((o) => !obbOverlap(o, b, 3))) { buildings.push(b); return b; }
       }
@@ -239,7 +325,7 @@ export function planLayout(skel, terrain, fluid, rng) {
 
   // Farms sit in open land away from the village.
   const farmRng = rng.fork('farms');
-  const farmSpots = [];
+  const farmSpots: (Point & { k: number })[] = [];
   for (let z = -520; z < skel.coastZ(0) - 60; z += 40) {
     for (let x = -700; x <= 700; x += 40) {
       const jx = x + farmRng.range(-12, 12), jz = z + farmRng.range(-12, 12);
@@ -251,31 +337,31 @@ export function planLayout(skel, terrain, fluid, rng) {
     }
   }
   farmSpots.sort((a, b) => a.k - b.k);
-  const barns = [];
+  const barns: Building[] = [];
   for (const s of farmSpots) {
     if (barns.length === 3) break;
     if (barns.some((o) => dist(o.x, o.z, s.x, s.z) < 260)) continue;
-    const b = { id: 0, kind: 'barn', x: s.x, z: s.z, w: 14, d: 20, yaw: farmRng.range(0, 2 * Math.PI) };
+    const b: Building = { id: 0, kind: 'barn', x: s.x, z: s.z, w: 14, d: 20, yaw: farmRng.range(0, 2 * Math.PI) };
     if (place(b)) barns.push(b);
   }
   // A lane joins each barn to the nearest road vertex.
   for (const b of barns) {
-    let best = null;
-    for (const r of roads) for (const p of r.pts) if (!best || dist(p.x, p.z, b.x, b.z) < dist(best.x, best.z, b.x, b.z)) best = p;
+    let best = roads[0].pts[0];
+    for (const r of roads) for (const p of r.pts) if (dist(p.x, p.z, b.x, b.z) < dist(best.x, best.z, b.x, b.z)) best = p;
     const front = { x: b.x + fsin(b.yaw) * (b.d / 2 + 6), z: b.z + fcos(b.yaw) * (b.d / 2 + 6) };
     addRoad([front, best], 4, 'lane');
   }
 
-  const windmill = { id: 0, kind: 'windmill', x: skel.ridge.x, z: skel.ridge.z, w: 8, d: 8, yaw: 0 };
+  const windmill: Building = { id: 0, kind: 'windmill', x: skel.ridge.x, z: skel.ridge.z, w: 8, d: 8, yaw: 0 };
   for (let k = 0; k < 40 && !place(windmill); k++) { windmill.x += 6; windmill.z += 4; }
-  const lh = { id: 0, kind: 'lighthouse', x: skel.harbor.x - 110, z: 0, w: 7, d: 7, yaw: 0 };
+  const lh: Building = { id: 0, kind: 'lighthouse', x: skel.harbor.x - 110, z: 0, w: 7, d: 7, yaw: 0 };
   lh.z = skel.coastZ(lh.x) - 14;
   for (let k = 0; k < 60 && !place(lh); k++) { lh.z -= 3; lh.x += k % 2 ? 4 : -4; }
 
   // Houses line the village streets first, then the main roads.
   const houseRng = rng.fork('houses');
-  const slots = [];
-  const along = (r, offset, from, to, step) => {
+  const slots: HouseSlot[] = [];
+  const along = (r: Road, offset: number, from: number, to: number, step: number) => {
     for (let i = 0; i < r.pts.length - 1; i++) {
       const a = r.pts[i], b = r.pts[i + 1];
       const L = dist(a.x, a.z, b.x, b.z);
@@ -304,12 +390,12 @@ export function planLayout(skel, terrain, fluid, rng) {
   for (let k = townFrom; k < slots.length; k++) { slots[k].town = true; slots[k].order = dist(slots[k].x, slots[k].z, harborRoot.x, harborRoot.z) + houseRng.range(0, 10); }
   for (let k = secondRow; k < slots.length; k++) slots[k].order += 400;
   slots.sort((a, b) => a.order - b.order);
-  const quota = { village: 40, town: 16 };
+  const quota: Record<'village' | 'town', number> = { village: 40, town: 16 };
   const got = { village: 0, town: 0 };
   for (const s of slots) {
     const who = s.town ? 'town' : 'village';
     if (got[who] === quota[who]) continue;
-    const b = { id: 0, kind: 'house', x: s.x, z: s.z, w: houseRng.range(7, 9.5), d: houseRng.range(6.5, 8.5), yaw: 0 };
+    const b: Building = { id: 0, kind: 'house', x: s.x, z: s.z, w: houseRng.range(7, 9.5), d: houseRng.range(6.5, 8.5), yaw: 0 };
     b.yaw = facing(b, s.rx, s.rz) + houseRng.range(-0.06, 0.06);
     if (s.town) b.town = true;
     if (slopeDeg(terrain, b.x, b.z) < 14 && place(b)) got[who]++;
@@ -317,17 +403,17 @@ export function planLayout(skel, terrain, fluid, rng) {
   buildings.forEach((b, i) => { b.id = i; });
 
   // Market stalls stand in two rows on the green.
-  const market = { x: G.x, z: G.z, r: 24, stalls: [] };
+  const market: Market = { x: G.x, z: G.z, r: 24, stalls: [] };
   for (let k = 0; k < 8; k++) {
     const u = (k % 4) * 8 - 12, v = k < 4 ? -6 : 6;
     const x = G.x + rx * u + fx * v, z = G.z + rz * u + fz * v;
     market.stalls.push({ x, z, yaw: fatan2(-fx * Math.sign(v), -fz * Math.sign(v)) });
   }
-  return { square: G, roads, buildings, market, beach, harborRoot, bridgeNear: near, green: reservedAreas[0] };
+  return { square: G, roads, buildings, market, beach, harborRoot, bridgeNear: near, green: reservedAreas[0], bridges: [] };
 }
 
 // Flattens road beds and building plots, then refreshes the terrain baseline.
-export function gradePlots(terrain, plan, fluid, skel) {
+export function gradePlots(terrain: Terrain, plan: LayoutPlan, fluid: Fluid, skel: Skeleton) {
   const h = terrain.h, N = FINE.n;
   // Grading never touches the river channel, so its bed stays monotone.
   const channel = new Uint8Array(N * N);
@@ -339,8 +425,8 @@ export function gradePlots(terrain, plan, fluid, skel) {
       }
     }
   }
-  const inChannel = (x, z) => channel[FINE.toIz(z) * N + FINE.toIx(x)] === 1;
-  const blend = (cx, cz, reach, fn) => {
+  const inChannel = (x: number, z: number) => channel[FINE.toIz(z) * N + FINE.toIx(x)] === 1;
+  const blend = (cx: number, cz: number, reach: number, fn: (i: number, x: number, z: number) => void) => {
     const x0 = FINE.toIx(cx - reach), x1 = FINE.toIx(cx + reach), z0 = FINE.toIz(cz - reach), z1 = FINE.toIz(cz + reach);
     for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) if (!channel[iz * N + ix]) fn(iz * N + ix, FINE.cx(ix), FINE.cz(iz));
   };
@@ -355,7 +441,7 @@ export function gradePlots(terrain, plan, fluid, skel) {
       for (let k = Math.max(0, i - 5); k <= Math.min(raw.length - 1, i + 5); k++) if (!wet[k]) { s += raw[k]; n++; }
       return n ? s / n : raw[i];
     });
-    let span = null;
+    let span: Span | null = null;
     pts.forEach((p, i) => {
       if (wet[i]) { span = span ?? { a: { ...p }, b: { ...p }, road: r.id }; span.b = { ...p }; return; }
       if (span) { plan.bridges.push(span); span = null; }
@@ -369,7 +455,7 @@ export function gradePlots(terrain, plan, fluid, skel) {
     if (span) plan.bridges.push(span);
   }
   // A blend ring never tilts the pad of a building graded before.
-  const graded = [];
+  const graded: Building[] = [];
   for (const b of plan.buildings) {
     let s = 0, n = 0;
     blend(b.x, b.z, Math.max(b.w, b.d), (j, x, z) => { if (insideObb(b, x, z)) { s += h[j]; n++; } });
@@ -389,15 +475,15 @@ export function gradePlots(terrain, plan, fluid, skel) {
   terrain.bedDirty = { ...all };
 }
 
-const lerpP = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+const lerpP = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
 
-export function polyArea(p) {
+export function polyArea(p: Point[]) {
   let a = 0;
   for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i].x * q.z - q.x * p[i].z; }
   return a / 2;
 }
 
-export function isConvex(p) {
+export function isConvex(p: Point[]) {
   const n = p.length, sign = polyArea(p) >= 0 ? 1 : -1;
   for (let k = 0; k < n; k++) {
     const a = p[k], b = p[(k + 1) % n], c = p[(k + 2) % n];
@@ -407,7 +493,7 @@ export function isConvex(p) {
 }
 
 // Moves every edge of a convex polygon inward by m metres.
-export function insetPoly(p, m) {
+export function insetPoly(p: Point[], m: number) {
   const n = p.length, sign = polyArea(p) >= 0 ? 1 : -1;
   const lines = p.map((a, i) => {
     const b = p[(i + 1) % n], len = dist(a.x, a.z, b.x, b.z) || 1;
@@ -425,7 +511,7 @@ export function insetPoly(p, m) {
 }
 
 // FLUID-grid cells where a field may lie: dry, gentle, off roads, plots and the village core.
-function fieldMask(plan, skel, terrain, fluid, dry) {
+function fieldMask(plan: LayoutPlan, skel: Skeleton, terrain: Terrain, fluid: Fluid, dry: (x: number, z: number, minH: number) => boolean) {
   const { square: S, roads, buildings } = plan;
   const n = FLUID.n, free = new Uint8Array(n * n), wet = new Uint8Array(n * n);
   for (let iz = 0; iz < n; iz++) {
@@ -446,7 +532,7 @@ function fieldMask(plan, skel, terrain, fluid, dry) {
       }
     }
   }
-  const block = (x0, z0, x1, z1, hit) => {
+  const block = (x0: number, z0: number, x1: number, z1: number, hit: (x: number, z: number) => boolean) => {
     for (let iz = FLUID.toIz(z0); iz <= FLUID.toIz(z1); iz++) {
       for (let ix = FLUID.toIx(x0); ix <= FLUID.toIx(x1); ix++) if (hit(FLUID.cx(ix), FLUID.cz(iz))) free[iz * n + ix] = 0;
     }
@@ -478,12 +564,18 @@ function fieldMask(plan, skel, terrain, fluid, dry) {
   return free;
 }
 
+// Every village has these, so a gap is a planning fault.
+function found<T>(v: T | undefined, what: string): T {
+  if (v === undefined) throw new Error(`the layout has no ${what}`);
+  return v;
+}
+
 // Phase 2: fields, hedges, walls, trees, lamps, harbor and graph, on the final water.
-export function fillLayout(plan, skel, terrain, fluid, rng) {
+export function fillLayout(plan: LayoutPlan, skel: Skeleton, terrain: Terrain, fluid: Fluid, rng: Rng): Layout {
   const { square: S, roads, buildings } = plan;
-  const onRoad = (x, z, m) => roads.some((r) => distToPolyline(r.pts, x, z) < r.w / 2 + m);
-  const onPlot = (x, z, m) => buildings.some((b) => insideObb(b, x, z, m));
-  const dry = (x, z, minH) => heightAt(terrain, x, z) > minH && depthAt(fluid, x, z) <= 0.05;
+  const onRoad = (x: number, z: number, m: number) => roads.some((r) => distToPolyline(r.pts, x, z) < r.w / 2 + m);
+  const onPlot = (x: number, z: number, m: number) => buildings.some((b) => insideObb(b, x, z, m));
+  const dry = (x: number, z: number, minH: number) => heightAt(terrain, x, z) > minH && depthAt(fluid, x, z) <= 0.05;
 
   // Back gardens come before the fields, so fields keep off them.
   const garden = planYards(plan, terrain, fluid, rng);
@@ -493,9 +585,9 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   const fr = rng.fork('fields');
   const free = fieldMask(plan, skel, terrain, fluid, dry);
   // Exact road test: mask cells miss roads that clip a corner.
-  const clearOfRoads = (poly) => roads.every((r) => r.pts.every((p, i) => !pointInPoly(poly, p.x, p.z)
+  const clearOfRoads = (poly: Point[]) => roads.every((r) => r.pts.every((p, i) => !pointInPoly(poly, p.x, p.z)
     && (i === r.pts.length - 1 || segToPoly(p, r.pts[i + 1], poly) >= r.w / 2 + 1)));
-  const fits = (poly) => {
+  const fits = (poly: Point[]) => {
     const xs = poly.map((p) => p.x), zs = poly.map((p) => p.z);
     for (let x = Math.min(...xs); x <= Math.max(...xs); x += 3) {
       for (let z = Math.min(...zs); z <= Math.max(...zs); z += 3) {
@@ -506,21 +598,21 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   };
   const warp = createNoise(rng.fork('quilt')).warp;
   const ang = fr.range(-14, 14) * DEG, ca = fcos(ang), sa = fsin(ang);
-  const lines = (lo, hi) => { const out = [lo]; while (out[out.length - 1] < hi) out.push(out[out.length - 1] + fr.range(85, 190)); return out; };
+  const lines = (lo: number, hi: number) => { const out = [lo]; while (out[out.length - 1] < hi) out.push(out[out.length - 1] + fr.range(85, 190)); return out; };
   const cols = lines(-960, 960), rows = lines(-960, 960);
   // Each corner moves once, so the four patches around it stay stitched.
   const corner = cols.map((x) => rows.map((z) => {
     const [wx, wz] = warp(x + fr.range(-14, 14), z + fr.range(-14, 14), 45, 0.004);
     return { x: wx * ca - wz * sa, z: wx * sa + wz * ca };
   }));
-  let fields = [];
-  const place = (q, depth) => {
+  const patches: Point[][] = [];
+  const place = (q: Point[], depth: number) => {
     const area = Math.abs(polyArea(q));
     if (area < 1800 || q.every((p) => Math.abs(p.x) > HALF || Math.abs(p.z) > HALF)) return;
     const field = insetPoly(q, 1.5);
     // Some big patches split anyway, so field sizes vary.
     const splitAnyway = area > 16000 && fr.float() < 0.35;
-    if (!splitAnyway && isConvex(q) && isConvex(field) && fits(field)) { fields.push(field); return; }
+    if (!splitAnyway && isConvex(q) && isConvex(field) && fits(field)) { patches.push(field); return; }
     if (depth >= 6) return;
     // Split across the longer pair of edges, off centre.
     const t = fr.range(0.35, 0.65), u = t + fr.range(-0.1, 0.1);
@@ -538,7 +630,7 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
     // About one patch in five stays open grass between the fields.
     for (let j = 0; j < rows.length - 1; j++) if (fr.float() >= 0.2) place([corner[i][j], corner[i + 1][j], corner[i + 1][j + 1], corner[i][j + 1]], 0);
   }
-  fields = fields.slice(0, 200).map((poly, i) => ({
+  const fields: Field[] = patches.slice(0, 200).map((poly, i) => ({
     id: i + 1, poly, cx: poly.reduce((a, p) => a + p.x, 0) / 4, cz: poly.reduce((a, p) => a + p.z, 0) / 4, crop: CROPS[0], rowDir: 0,
   }));
   const weights = [0.26, 0.22, 0.14, 0.2, 0.18];
@@ -550,12 +642,12 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   }
   // Pastures sit nearest the barns; at least four exist.
   const barns = buildings.filter((b) => b.kind === 'barn');
-  const nearBarn = (f) => Math.min(...barns.map((b) => dist(b.x, b.z, f.cx, f.cz)));
+  const nearBarn = (f: Field) => Math.min(...barns.map((b) => dist(b.x, b.z, f.cx, f.cz)));
   const byBarn = [...fields].sort((a, b) => nearBarn(a) - nearBarn(b));
   for (const f of byBarn) { if (fields.filter((x) => x.crop === 'pasture').length >= 4) break; f.crop = 'pasture'; }
   const pastures = fields.filter((f) => f.crop === 'pasture').map((f) => f.id);
 
-  const hedges = [], walls = [...garden.walls];
+  const hedges: Line[] = [], walls: Line[] = [...garden.walls];
   for (const f of fields) {
     for (let i = 0; i < 4; i++) {
       const a = f.poly[i], b = f.poly[(i + 1) % 4];
@@ -565,9 +657,9 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
 
   // Trees: woods on the hills, river banks, the village edge and farm orchards.
   const tr = rng.fork('trees');
-  const trees = [];
-  const inField = (x, z) => fields.some((f) => pointInPoly(f.poly, x, z));
-  const tryTree = (x, z, kind, r) => {
+  const trees: Tree[] = [];
+  const inField = (x: number, z: number) => fields.some((f) => pointInPoly(f.poly, x, z));
+  const tryTree = (x: number, z: number, kind: string, r: number) => {
     if (trees.length >= 400) return false;
     if (Math.abs(x) > HALF - 6 || Math.abs(z) > HALF - 6) return false;
     if (!dry(x, z, 0.5) || onRoad(x, z, 2) || onPlot(x, z, 3) || inField(x, z) || inYard(garden.yards, x, z, 1.5)) return false;
@@ -596,7 +688,7 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   }
   for (let k = 0; trees.length < 200 && k < 4000; k++) tryTree(tr.range(-740, 740), tr.range(-740, skel.coastZ(0) - 20), 'oak', tr.range(3, 5));
 
-  const lamps = [];
+  const lamps: Point[] = [];
   for (const r of roads.filter((x) => x.village)) {
     for (let i = 0; i < r.pts.length - 1; i += 1) {
       const a = r.pts[i], b = r.pts[i + 1], L = dist(a.x, a.z, b.x, b.z) || 1;
@@ -609,11 +701,11 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   const hr = plan.harborRoot;
   const cz0 = skel.coastZ(hr.x);
   // Three jetties run south from the quay; boats moor along both sides.
-  const piers = [-55, 0, 55].map((dx) => {
+  const piers = [-55, 0, 55].map((dx): Pier => {
     const x = hr.x + dx, c = skel.coastZ(x);
     return [{ x, z: c - 2 }, { x, z: c + 62 }];
   });
-  const boats = [];
+  const boats: Boat[] = [];
   const br = rng.fork('boats');
   for (let k = 0; boats.length < 14 && k < 600; k++) {
     const p = piers[k % 3], side = Math.floor(k / 3) % 2 ? 1 : -1, row = Math.floor(k / 6);
@@ -622,11 +714,15 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   }
 
   // The road graph merges road vertices that share a position.
-  const nodes = [], edges = [], key = new Map();
-  const nodeAt = (p) => {
+  const nodes: RoadNode[] = [], edges: RoadEdge[] = [], key = new Map<string, number>();
+  const nodeAt = (p: Point) => {
     const k = `${Math.round(p.x * 2)},${Math.round(p.z * 2)}`;
-    if (!key.has(k)) { key.set(k, nodes.length); nodes.push({ id: nodes.length, x: p.x, z: p.z }); }
-    return key.get(k);
+    const known = key.get(k);
+    if (known !== undefined) return known;
+    const id = nodes.length;
+    key.set(k, id);
+    nodes.push({ id, x: p.x, z: p.z });
+    return id;
   };
   for (const r of roads) {
     for (let i = 0; i < r.pts.length - 1; i++) {
@@ -638,7 +734,7 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   for (const e of edges) { degree[e.a]++; degree[e.b]++; }
   const crossings = nodes.filter((n) => degree[n.id] >= 3 && dist(n.x, n.z, S.x, S.z) < 90).map((n) => n.id);
 
-  const pasture = fields.find((f) => f.crop === 'pasture');
+  const pasture = found(fields.find((f) => f.crop === 'pasture'), 'pasture');
   return {
     roads,
     roadGraph: { nodes, edges },
@@ -664,8 +760,8 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
       harbor: { x: hr.x, z: hr.z },
     },
     landmarks: {
-      church: buildings.find((b) => b.kind === 'church').id,
-      pub: buildings.find((b) => b.kind === 'pub').id,
+      church: found(buildings.find((b) => b.kind === 'church'), 'church').id,
+      pub: found(buildings.find((b) => b.kind === 'pub'), 'pub').id,
       windmill: buildings.find((b) => b.kind === 'windmill')?.id ?? -1,
       lighthouse: buildings.find((b) => b.kind === 'lighthouse')?.id ?? -1,
       volcanoHill: { x: skel.volcano.x, z: skel.volcano.z },
@@ -673,7 +769,7 @@ export function fillLayout(plan, skel, terrain, fluid, rng) {
   };
 }
 
-export function hashLayout(L, h) {
+export function hashLayout(L: Layout, h: Hasher) {
   for (const b of L.buildings) { h.u32(KINDS.indexOf(b.kind)); h.f32(b.x); h.f32(b.z); h.f32(b.yaw); h.f32(b.w); h.f32(b.d); }
   for (const r of L.roads) for (const p of r.pts) { h.f32(p.x); h.f32(p.z); }
   for (const f of L.fields) { h.u32(CROPS.indexOf(f.crop)); for (const p of f.poly) { h.f32(p.x); h.f32(p.z); } }

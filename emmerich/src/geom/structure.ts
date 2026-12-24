@@ -1,18 +1,36 @@
 // Builds one structure's geometry from its plan: colour, baked AO and part id per vertex.
 import { chamferBox, wedge, cylinder, cone } from './prims.ts';
 import { PALETTE } from '../view/palette.ts';
+import type { Mesh } from './prims.ts';
+import type { Part, StructurePlan, Vec3 } from '../sim/structures.ts';
 
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+// One shape with its place, colour and part id.
+export interface MergeItem {
+  g: Mesh;
+  at?: Vec3;
+  rotY?: number;
+  rgb: Vec3;
+  partId: number;
+  // Baked shade by world height.
+  aoAt?(y: number): number;
+}
 
-export function linearRGB(key) {
-  const hex = PALETTE[key] ?? key;
+export interface ColorMesh extends Mesh { col: Float32Array; ao: Float32Array; part: Float32Array }
+
+// Models also pass plain hex colours, so the lookup takes any string.
+const COLOURS: Record<string, string | undefined> = PALETTE;
+
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+export function linearRGB(key: string): Vec3 {
+  const hex = COLOURS[key] ?? key;
   const n = parseInt(hex.slice(1), 16);
   return [toLinear(((n >> 16) & 255) / 255), toLinear(((n >> 8) & 255) / 255), toLinear((n & 255) / 255)];
 }
 
 // Joins plain meshes without colour.
-function concat(list) {
-  const pos = [], nrm = [], idx = [];
+function concat(list: Mesh[]) {
+  const pos: number[] = [], nrm: number[] = [], idx: number[] = [];
   for (const m of list) {
     const base = pos.length / 3;
     pos.push(...m.pos); nrm.push(...m.nrm);
@@ -21,7 +39,7 @@ function concat(list) {
   return { pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), idx: Uint32Array.from(idx) };
 }
 
-export function shapeGeometry(p) {
+export function shapeGeometry(p: Part): Mesh {
   const [a, b, c] = p.size;
   if (p.shape === 'wedge') return wedge(a, b, c);
   if (p.shape === 'cyl') return cylinder(a / 2, b, 10);
@@ -31,7 +49,7 @@ export function shapeGeometry(p) {
 }
 
 // Concatenates shapes after rotating each about y and moving it into place.
-export function merge(items) {
+export function merge(items: MergeItem[]): ColorMesh {
   let nv = 0, ni = 0;
   for (const it of items) { nv += it.g.pos.length / 3; ni += it.g.idx.length; }
   const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
@@ -57,12 +75,12 @@ export function merge(items) {
 }
 
 // Contact shadow: darker near the ground, full light from 3 m up.
-const groundAO = (y) => {
+const groundAO = (y: number) => {
   const t = Math.min(1, Math.max(0, y / 3));
   return 0.55 + 0.45 * t * t * (3 - 2 * t);
 };
 
-export function buildPlanGeometry(plan, partBase = 0) {
+export function buildPlanGeometry(plan: StructurePlan, partBase = 0) {
   return merge(plan.parts.map((p) => ({
     g: shapeGeometry(p),
     rotY: p.rotY,

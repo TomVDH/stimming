@@ -7,21 +7,72 @@ import { heightAt } from './terrain.ts';
 import { sampleAt, SAMPLE, SAMPLE_LEN } from './hazards.ts';
 import { RESPONSE } from './responses.ts';
 import { push } from './events.ts';
+import type { Point } from './grid.ts';
+import type { Obb, Pier } from './layout.ts';
+import type { World } from './world.ts';
+import type { Hasher } from './hash.ts';
+
+export type Shape = 'rbox' | 'wedge' | 'cyl' | 'cone' | 'sails';
+export type Vec3 = [number, number, number];
+
+export interface Part {
+  id: number;
+  name: string;
+  tier: number;
+  shape: Shape;
+  size: Vec3;
+  pos: Vec3;
+  rotY: number;
+  mass: number;
+  // A palette key.
+  color: string;
+  glow: boolean;
+  spin: boolean;
+}
+
+export interface StructurePlan {
+  kind: string;
+  w: number;
+  d: number;
+  height: number;
+  parts: Part[];
+  floats: boolean;
+  doors: Point[];
+}
+
+export interface Placed extends Obb { kind: string; y: number; seed: number }
+export interface Detached { part: number; ix: number; iz: number; imp: number }
+
+export interface Structures {
+  count: number;
+  list: Placed[];
+  plans: StructurePlan[];
+  kind: Uint8Array;
+  hp: Float32Array;
+  state: Uint8Array;
+  partStart: Int32Array;
+  partCount: Int32Array;
+  // home holds seven numbers per part: a position and a quaternion.
+  parts: { count: number; bld: Int32Array; tier: Uint8Array; attached: Uint8Array; home: Float32Array };
+  dirty: boolean;
+  detached: Detached[];
+  doors: Point[][];
+}
 
 export const KINDS_A = ['house', 'shop', 'church', 'pub', 'stall'];
 export const KINDS_B = ['barn', 'windmill', 'lighthouse', 'pier', 'boat'];
 const KINDS = [...KINDS_A, ...KINDS_B];
-export const STALL_SIZE = [3.4, 2.2];
+export const STALL_SIZE: [number, number] = [3.4, 2.2];
 const OV = 0.35;
 
-function part(parts, name, tier, shape, size, pos, color, extra = {}) {
+function part(parts: Part[], name: string, tier: number, shape: Shape, size: Vec3, pos: Vec3, color: string, extra: Partial<Pick<Part, 'rotY' | 'glow' | 'spin'>> = {}) {
   const [a, b, c] = size;
   // Mass is the bounding volume; density stays implicit.
   parts.push({ id: parts.length, name, tier, shape, size, pos, rotY: extra.rotY ?? 0, mass: Math.max(0.01, a * b * c * (shape === 'rbox' ? 1 : 0.5)), color, glow: extra.glow ?? false, spin: extra.spin ?? false });
 }
 
 // Base, four walls, a gable roof with a ridge cap, and optional trim.
-function boxHouse(parts, w, d, wallH, roofH, wall, roof, z0 = 0) {
+function boxHouse(parts: Part[], w: number, d: number, wallH: number, roofH: number, wall: string, roof: string, z0 = 0) {
   const top = 0.6 + wallH;
   part(parts, 'base', 3, 'rbox', [w, 0.6, d], [0, 0.3, z0], 'stone');
   part(parts, 'wallFront', 2, 'rbox', [w, wallH, 0.4], [0, 0.6 + wallH / 2, z0 + d / 2 - 0.2], wall);
@@ -35,16 +86,16 @@ function boxHouse(parts, w, d, wallH, roofH, wall, roof, z0 = 0) {
   return top;
 }
 
-function windows(parts, w, d, y, xs, z0 = 0) {
+function windows(parts: Part[], w: number, d: number, y: number, xs: number[], z0 = 0) {
   for (const x of xs) {
     part(parts, 'windowFront', 1, 'rbox', [1.0, 1.0, 0.14], [x, y, z0 + d / 2 + 0.02], 'roofSlate', { glow: true });
     part(parts, 'windowBack', 1, 'rbox', [1.0, 1.0, 0.14], [x, y, z0 - d / 2 - 0.02], 'roofSlate', { glow: true });
   }
 }
 
-export function planStructure(kind, seed, w, d) {
+export function planStructure(kind: string, seed: number, w: number, d: number): StructurePlan {
   const r = createRng(`structure/${kind}/${seed}`);
-  const parts = [];
+  const parts: Part[] = [];
   const wall = r.float() < 0.5 ? 'wallCream' : 'wallWhite';
   const roof = r.float() < 0.65 ? 'roofTerracotta' : 'roofSlate';
   let height;
@@ -125,16 +176,16 @@ export function planStructure(kind, seed, w, d) {
 }
 
 // The pier runs from its root to its end; its deck sits at sea level.
-function pierOf(pier, i) {
+function pierOf(pier: Pier, i: number): Placed {
   const [a, b] = pier;
   const dx = b.x - a.x, dz = b.z - a.z, len = Math.sqrt(dx * dx + dz * dz);
   return { kind: 'pier', x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, yaw: fatan2(dx, dz), w: 4, d: len, y: 0, seed: 3000 + i };
 }
 
 // Builds every structure from the layout, with home poses for each part.
-export function createStructures(world) {
+export function createStructures(world: Pick<World, 'layout' | 'terrain'>): Structures {
   const { layout, terrain } = world;
-  const list = [
+  const list: Placed[] = [
     ...layout.buildings.map((b) => ({ kind: b.kind, x: b.x, z: b.z, yaw: b.yaw, w: b.w, d: b.d, y: b.y ?? heightAt(terrain, b.x, b.z), seed: b.id })),
     ...layout.market.stalls.map((s, i) => ({ kind: 'stall', x: s.x, z: s.z, yaw: s.yaw, w: STALL_SIZE[0], d: STALL_SIZE[1], y: heightAt(terrain, s.x, s.z), seed: 1000 + i })),
     ...layout.harbor.piers.map((p, i) => pierOf(p, i)),
@@ -143,7 +194,7 @@ export function createStructures(world) {
   const plans = list.map((s) => planStructure(s.kind, s.seed, s.w, s.d));
   const count = list.length;
   const total = plans.reduce((n, p) => n + p.parts.length, 0);
-  const S = {
+  const S: Structures = {
     count,
     list,
     plans,
@@ -185,7 +236,7 @@ export function createStructures(world) {
   return S;
 }
 
-export function hashStructures(S, h) {
+export function hashStructures(S: Structures, h: Hasher) {
   h.array(S.hp);
   h.array(S.parts.attached);
 }
@@ -193,7 +244,7 @@ export function hashStructures(S, h) {
 const probe = new Float32Array(SAMPLE_LEN);
 
 // Hazards cost hp; parts break off by tier as hp falls.
-export function stepStructures(w) {
+export function stepStructures(w: World) {
   const S = w.structures, B = RESPONSE.building;
   if (!w.bus.emitters.length) return;
   for (let i = 0; i < S.count; i++) {

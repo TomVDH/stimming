@@ -5,6 +5,66 @@ import { depthAt, surfaceAt, velocityAt, displace, DRY } from './water.ts';
 import { push } from './events.ts';
 import { sampleAt, SAMPLE, SAMPLE_LEN } from './hazards.ts';
 import { createRng } from './rng.ts';
+import type { Shape, Vec3 } from './structures.ts';
+import type { World } from './world.ts';
+import type { Hasher } from './hash.ts';
+
+export interface Debris {
+  cap: number;
+  count: number;
+  next: number;
+  awake: number;
+  dirty: boolean;
+  alive: Uint8Array;
+  kind: Uint8Array;
+  color: Uint16Array;
+  px: Float32Array;
+  py: Float32Array;
+  pz: Float32Array;
+  vx: Float32Array;
+  vy: Float32Array;
+  vz: Float32Array;
+  qx: Float32Array;
+  qy: Float32Array;
+  qz: Float32Array;
+  qw: Float32Array;
+  wx: Float32Array;
+  wy: Float32Array;
+  wz: Float32Array;
+  // Half sizes in metres.
+  hx: Float32Array;
+  hy: Float32Array;
+  hz: Float32Array;
+  invMass: Float32Array;
+  kA: Float32Array;
+  kW: Float32Array;
+  rho: Float32Array;
+  mu: Float32Array;
+  owner: Int32Array;
+  part: Int32Array;
+  sleep: Uint8Array;
+  still: Uint8Array;
+  ttl: Uint16Array;
+  rest: Uint16Array;
+  wet: Uint8Array;
+}
+
+export interface SpawnSpec {
+  pos: Vec3;
+  half: Vec3;
+  kind?: number;
+  vel?: Vec3;
+  quat?: [number, number, number, number];
+  angVel?: Vec3;
+  rho?: number;
+  kA?: number;
+  kW?: number;
+  mu?: number;
+  color?: number;
+  owner?: number;
+  part?: number;
+  ttl?: number;
+}
 
 export const DEBRIS_CAP = 4096;
 const G = 9.81;
@@ -25,14 +85,14 @@ export const EJECTA_HOLD = 180;
 export const DEBRIS_HOT = 480;
 
 // Heat 1 to 0 for a body of this age in ticks; the view turns it into glow.
-export function ejectaHeat(age) {
+export function ejectaHeat(age: number) {
   const t = Math.min(1, Math.max(0, (age - EJECTA_HOLD) / (DEBRIS_HOT - EJECTA_HOLD)));
   return 1 - t * t * (3 - 2 * t);
 }
 // Bodies that hit water faster than this, in m/s, splash; a tick allows SPLASH_MAX.
 const SPLASH_SPEED = 6, SPLASH_MAX = 4;
 
-export function createDebris(cap = DEBRIS_CAP) {
+export function createDebris(cap = DEBRIS_CAP): Debris {
   const f = () => new Float32Array(cap);
   return {
     cap, count: 0, next: 0, awake: 0, dirty: true,
@@ -49,7 +109,7 @@ export function createDebris(cap = DEBRIS_CAP) {
 }
 
 // Returns the slot, or -1 when the pool is full.
-export function spawn(d, { kind = 0, pos, vel = [0, 0, 0], quat = [0, 0, 0, 1], angVel = [0, 0, 0], half, rho = 1000, kA = 0.05, kW = 0.6, mu = 0.7, color = 0, owner = -1, part = -1, ttl = 0 }) {
+export function spawn(d: Debris, { kind = 0, pos, vel = [0, 0, 0], quat = [0, 0, 0, 1], angVel = [0, 0, 0], half, rho = 1000, kA = 0.05, kW = 0.6, mu = 0.7, color = 0, owner = -1, part = -1, ttl = 0 }: SpawnSpec) {
   let i = -1;
   for (let k = 0; k < d.cap; k++) {
     const j = (d.next + k) % d.cap;
@@ -71,13 +131,13 @@ export function spawn(d, { kind = 0, pos, vel = [0, 0, 0], quat = [0, 0, 0, 1], 
   return i;
 }
 
-export function wake(d, x, z, r) {
+export function wake(d: Debris, x: number, z: number, r: number) {
   for (let i = 0; i < d.cap; i++) {
     if (d.alive[i] && d.sleep[i] && (d.px[i] - x) * (d.px[i] - x) + (d.pz[i] - z) * (d.pz[i] - z) < r * r) { d.sleep[i] = 0; d.still[i] = 0; }
   }
 }
 
-export function awakeCount(d) {
+export function awakeCount(d: Debris) {
   let n = 0;
   for (let i = 0; i < d.cap; i++) if (d.alive[i] && !d.sleep[i]) n++;
   return n;
@@ -85,7 +145,7 @@ export function awakeCount(d) {
 
 const nrm = [0, 1, 0], wv = [0, 0], probe = new Float32Array(SAMPLE_LEN);
 
-export function stepDebris(d, w, dt) {
+export function stepDebris(d: Debris, w: World, dt: number) {
   const { terrain, fluid } = w;
   const kicks = w.bus?.emitters.length > 0;
   let awake = 0, changed = false, splashes = 0;
@@ -177,13 +237,13 @@ export function stepDebris(d, w, dt) {
 }
 
 // 0 while a body lives; rises to 1 as an expired body sinks away.
-export function fadeOf(d, i) {
+export function fadeOf(d: Debris, i: number) {
   if (!d.ttl[i] || d.rest[i] <= d.ttl[i]) return 0;
   return Math.min(1, (d.rest[i] - d.ttl[i]) / DEBRIS_FADE);
 }
 
 // q += 0.5 * (w as a pure quaternion) * q * dt, then renormalise.
-function integrateQuat(d, i, dt) {
+function integrateQuat(d: Debris, i: number, dt: number) {
   const wx = d.wx[i], wy = d.wy[i], wz = d.wz[i];
   if (wx === 0 && wy === 0 && wz === 0) return;
   const qx = d.qx[i], qy = d.qy[i], qz = d.qz[i], qw = d.qw[i], h = 0.5 * dt;
@@ -196,10 +256,10 @@ function integrateQuat(d, i, dt) {
 }
 
 // Densities by palette key: timber floats, stone and roof tiles sink.
-const RHO = { timber: 600, wood: 600, thatch: 300, stone: 2000, wallCream: 1900, wallWhite: 1900, roofTerracotta: 1700, roofSlate: 2400, glass: 1300, canvas: 400 };
+const RHO: Record<string, number> = { timber: 600, wood: 600, thatch: 300, stone: 2000, wallCream: 1900, wallWhite: 1900, roofTerracotta: 1700, roofSlate: 2400, glass: 1300, canvas: 400 };
 
 // Moves parts the structures released into the pool.
-export function drainDetached(w) {
+export function drainDetached(w: World) {
   const S = w.structures, d = w.debris;
   if (!S.detached.length) return;
   const rng = w.debrisRng ??= createRng(`${w.seed}/debris`);
@@ -224,10 +284,10 @@ export function drainDetached(w) {
 }
 
 // Part shapes the view draws, and palette keys it colours by; indices travel in the pool.
-export const SHAPES = ['rbox', 'wedge', 'cyl', 'cone', 'sails'];
+export const SHAPES: Shape[] = ['rbox', 'wedge', 'cyl', 'cone', 'sails'];
 export const PALETTE_KEYS = ['timber', 'stone', 'wallCream', 'wallWhite', 'roofTerracotta', 'roofSlate', 'thatch', 'glass', 'canvas', 'wood'];
 
-export function hashDebris(d, h) {
+export function hashDebris(d: Debris, h: Hasher) {
   h.array(d.alive);
   h.array(d.px); h.array(d.py); h.array(d.pz);
   h.array(d.qx); h.array(d.qy); h.array(d.qz); h.array(d.qw);

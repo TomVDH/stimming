@@ -10,6 +10,61 @@ import { spawn, DEBRIS_FADE } from './debris.ts';
 import { createRng } from './rng.ts';
 import { fsin, fcos } from './fmath.ts';
 import { TICK } from './clock.ts';
+import type { Point } from './grid.ts';
+import type { World } from './world.ts';
+import type { Rng } from './rng.ts';
+import type { Hasher } from './hash.ts';
+
+export type TierId = 'small' | 'medium' | 'heavy';
+export type Range = [number, number];
+
+interface Ring { speed: number; s: number; duration: number; reach?: number }
+
+// The fields every tier shares.
+interface TierBase {
+  approach?: number;
+  crater: number;
+  depth: number;
+  strip: number;
+  ring: Ring;
+  shake: number;
+  fog?: number;
+  settle?: number;
+  fragFrom?: number;
+}
+interface SmallTier extends TierBase { r: Range; count: Range; spread: Range; gap: Range }
+interface MediumTier extends TierBase { r: number }
+interface HeavyTier extends MediumTier { fragFrom: number; fragGap: Range; fragShare: Range; fragJitter: number }
+
+export interface Heading { az: number; slant: number }
+
+export interface Meteor extends Point, Heading {
+  id: number;
+  tier: TierId;
+  r: number;
+  from: Point & { y: number };
+  t0: number;
+  t1: number;
+  done: boolean;
+  seed: number;
+  frags: number;
+  // The tick of the next fragment; -1 means this rock sheds none.
+  nextFrag: number;
+  // Only the rocks of a cluster carry these.
+  spread?: number;
+  aim?: Point;
+}
+
+// How a crater throws its rocks.
+export interface EjectaSpec extends Point {
+  seed: number;
+  count: number;
+  from: Range;
+  out: Range;
+  up: Range;
+  size: Range;
+  burn: number;
+}
 
 // The Meteorite: approach time in seconds, entry height in metres, horizontal run per metre of fall.
 // Entry sits far above any view, so the trail always starts off frame.
@@ -26,7 +81,7 @@ export const EJECTA_BURN = 0.35;
 // crater, depth and strip are shares of r; strip clears the crater and its rim.
 // ring: the shock front speed (m/s), its peak impulse (m/s) and its life (s).
 // ring.reach: the impulse falls to zero here, in metres; the default is 4 r.
-export const TIERS = {
+export const TIERS: { small: SmallTier; medium: MediumTier; heavy: HeavyTier } = {
   small: {
     r: [35, 45], count: [2, 5], spread: [60, 160], gap: [0.4, 1.5],
     crater: 0.45, depth: 0.09, strip: 0.75, ring: { speed: 160, s: 30, duration: 3 }, shake: 2,
@@ -44,7 +99,7 @@ export const TIERS = {
 };
 
 // Seconds from entry to impact for a tier.
-export const approachOf = (tier) => TIERS[tier].approach ?? METEOR.approach;
+export const approachOf = (tier: TierId) => TIERS[tier].approach ?? METEOR.approach;
 
 // One heading per world: every rock of every tier comes from about here.
 // slant: the range of the seeded base slant.
@@ -52,36 +107,36 @@ export const approachOf = (tier) => TIERS[tier].approach ?? METEOR.approach;
 // An az turn of 0.06 moves the entry sideways by 6 % of its run.
 // slantShare: the most a rock's slant differs, as a share of the base.
 // Tom allows 12 % on each; the rocks use half of that.
-export const HEADING = { slant: [0.75, 1.05], az: 0.06, slantShare: 0.06 };
+export const HEADING: { slant: Range; az: number; slantShare: number } = { slant: [0.75, 1.05], az: 0.06, slantShare: 0.06 };
 
 // The world's base heading, from the seed alone.
-export function worldHeading(seed) {
+export function worldHeading(seed: string): Heading {
   const rng = createRng(`${seed}/meteor-heading`);
   return { az: rng.range(0, Math.PI * 2), slant: rng.range(HEADING.slant[0], HEADING.slant[1]) };
 }
 
 // One rock's heading: the base heading plus a small seeded turn.
-function rockHeading(w, rng) {
+function rockHeading(w: World, rng: Rng): Heading {
   const h = worldHeading(w.seed);
   return { az: h.az + rng.range(-HEADING.az, HEADING.az), slant: h.slant * (1 + rng.range(-HEADING.slantShare, HEADING.slantShare)) };
 }
 
-function launch(w, { x, z, r, tier, heading, delay, seed }) {
+function launch(w: World, { x, z, r, tier, heading, delay, seed }: Point & { r: number; tier: TierId; heading: Heading; delay: number; seed: number }) {
   const a = heading.az, run = METEOR.entry * heading.slant;
   const t0 = w.tick + delay;
-  const m = {
+  const m: Meteor = {
     id: w.meteors.length, tier, x, z, r, az: a, slant: heading.slant,
     from: { x: x + fsin(a) * run, y: METEOR.entry, z: z + fcos(a) * run },
     t0, t1: t0 + Math.round(approachOf(tier) / TICK), done: false, seed, frags: 0, nextFrag: -1,
   };
-  const T = TIERS[tier];
+  const T: TierBase = TIERS[tier];
   if (T.fragFrom !== undefined) m.nextFrag = t0 + Math.round(T.fragFrom / TICK);
   w.meteors.push(m);
   return m;
 }
 
 // One rock of the medium or heavy tier.
-export function startMeteor(w, { x, z, r, tier = 'medium' }) {
+export function startMeteor(w: World, { x, z, r, tier = 'medium' }: Point & { r?: number; tier?: TierId }) {
   if (tier !== 'medium' && tier !== 'heavy') throw new Error(`startMeteor takes medium or heavy, not "${tier}"`);
   beginHavoc(w);
   const rng = createRng(`${w.seed}/meteor/${w.tick}/${w.meteors.length}`);
@@ -92,7 +147,7 @@ export function startMeteor(w, { x, z, r, tier = 'medium' }) {
 }
 
 // The small tier: 2 to 5 rocks on near-parallel paths, landing one after another.
-export function startCluster(w, { x, z }) {
+export function startCluster(w: World, { x, z }: Point) {
   beginHavoc(w);
   const T = TIERS.small;
   const rng = createRng(`${w.seed}/cluster/${w.tick}/${w.meteors.length}`);
@@ -100,7 +155,7 @@ export function startCluster(w, { x, z }) {
   const spread = rng.range(T.spread[0], T.spread[1]);
   // Gaps are whole ticks, so they stay inside the range after rounding.
   const g0 = Math.ceil(T.gap[0] / TICK - 1e-9), g1 = Math.floor(T.gap[1] / TICK + 1e-9);
-  const rocks = [];
+  const rocks: Meteor[] = [];
   let delay = 0;
   for (let k = 0; k < count; k++) {
     // A square root spreads the targets evenly over the disc.
@@ -115,7 +170,7 @@ export function startCluster(w, { x, z }) {
   return rocks;
 }
 
-export function stepMeteors(w) {
+export function stepMeteors(w: World) {
   if (!w.meteors) return;
   for (const m of w.meteors) {
     if (m.done) continue;
@@ -125,8 +180,8 @@ export function stepMeteors(w) {
 }
 
 // The heavy rock breaks up as it falls; each piece is a fragment event.
-function shed(w, m) {
-  const T = TIERS[m.tier];
+function shed(w: World, m: Meteor) {
+  const T = TIERS.heavy;
   // The last few ticks belong to the impact, not to fragments.
   while (w.tick >= m.nextFrag && m.nextFrag < m.t1 - 3) {
     const rng = createRng(`frag/${m.seed}/${m.frags}`);
@@ -145,8 +200,8 @@ function shed(w, m) {
   }
 }
 
-function impact(w, m) {
-  const { x, z, r } = m, bus = w.bus, T = TIERS[m.tier];
+function impact(w: World, m: Meteor) {
+  const { x, z, r } = m, bus = w.bus, T: TierBase = TIERS[m.tier];
   const wet = depthAt(w.fluid, x, z) > 0.4;
   emit(bus, { ch: CH.HEAT, shape: SHAPE.DISC, x, z, r: 0.8 * r, s: 1.5, duration: 1.5 });
   // The bus fades a ring's impulse to zero at 4 times its r.
@@ -179,11 +234,11 @@ function impact(w, m) {
 }
 
 // The blast kind of each tier, for the views.
-export const TIER_KIND = { small: 'meteor-small', medium: 'meteor', heavy: 'meteor-heavy' };
+export const TIER_KIND: Record<TierId, string> = { small: 'meteor-small', medium: 'meteor', heavy: 'meteor-heavy' };
 
 // Throws rocks out of a strike point; any blast with a crater uses this.
 // from: start distance range in metres. out, up: speed ranges in m/s.
-export function throwEjecta(w, { x, z, seed, count, from, out, up, size, burn }) {
+export function throwEjecta(w: World, { x, z, seed, count, from, out, up, size, burn }: EjectaSpec) {
   const rng = createRng(`ejecta/${seed}`);
   for (let k = 0; k < count; k++) {
     const a = rng.range(0, Math.PI * 2), d = rng.range(from[0], from[1]);
@@ -202,7 +257,7 @@ export function throwEjecta(w, { x, z, seed, count, from, out, up, size, burn })
   }
 }
 
-export function hashMeteors(w, h) {
+export function hashMeteors(w: World, h: Hasher) {
   for (const m of w.meteors ?? []) {
     h.f32(m.x); h.f32(m.z); h.f32(m.r); h.u32(m.t0); h.u32(m.t1); h.u32(m.done ? 1 : 0); h.u32(m.frags ?? 0);
   }

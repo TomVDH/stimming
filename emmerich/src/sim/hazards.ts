@@ -1,20 +1,64 @@
 // Hazard bus: disasters emit hazards; things sample them. Nothing else touches a cow or a house.
 import { TICK } from './clock.ts';
 import { depthAt, velocityAt } from './water.ts';
+import type { Fluid } from './water.ts';
+
+export interface Emitter {
+  id: number;
+  ch: number;
+  shape: number;
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  speed: number;
+  s: number;
+  fear: number;
+  fearR: number;
+  t0: number;
+  t1: number;
+  rPrev: number;
+  rNow: number;
+}
+
+// What a disaster asks for; the bus fills in the rest.
+export interface EmitSpec {
+  ch: number;
+  shape: number;
+  x?: number;
+  y?: number;
+  z?: number;
+  r?: number;
+  r0?: number;
+  speed?: number;
+  s?: number;
+  fear?: number;
+  fearR?: number;
+  duration?: number;
+}
+
+export interface Bus {
+  emitters: Emitter[];
+  nextId: number;
+  tick: number;
+}
+
+// Only the water of a world matters to a sample.
+export type Wet = { fluid?: Fluid } | null | undefined;
 
 export const CH = { WATER: 0, LAVA: 1, COAT: 2, HEAT: 3, BLAST: 4, WIND: 5, LIFT: 6, GRAV: 7, SHAKE: 8, DARK: 9, BLIGHT: 10, RAD: 11, FEAR: 12, ALARM: 13 };
 export const SHAPE = { DISC: 0, RING: 1, VORTEX: 2, BEAM: 3, CONE: 4, GLOBAL: 5 };
 export const SAMPLE = { D: 0, U: 1, V: 2, HEAT: 3, IMP: 4, IX: 5, IZ: 6, WX: 7, WY: 8, WZ: 9, LIFT: 10, GRAV: 11, SHAKE: 12, DARK: 13, BLIGHT: 14, RAD: 15, FEAR: 16, FGX: 17, FGZ: 18, ALARM: 19, COAT: 20, LAVA_D: 21, LAVA_T: 22 };
 export const SAMPLE_LEN = 23;
 
-const CH_TO_SAMPLE = { [CH.HEAT]: SAMPLE.HEAT, [CH.SHAKE]: SAMPLE.SHAKE, [CH.DARK]: SAMPLE.DARK, [CH.RAD]: SAMPLE.RAD, [CH.ALARM]: SAMPLE.ALARM, [CH.LIFT]: SAMPLE.LIFT };
+const CH_TO_SAMPLE: Record<number, number | undefined> = { [CH.HEAT]: SAMPLE.HEAT, [CH.SHAKE]: SAMPLE.SHAKE, [CH.DARK]: SAMPLE.DARK, [CH.RAD]: SAMPLE.RAD, [CH.ALARM]: SAMPLE.ALARM, [CH.LIFT]: SAMPLE.LIFT };
 
-export function createBus() {
+export function createBus(): Bus {
   return { emitters: [], nextId: 1, tick: 0 };
 }
 
 // Durations are in seconds; the bus stores ticks.
-export function emit(bus, e) {
+export function emit(bus: Bus, e: EmitSpec) {
   if (e.shape === SHAPE.VORTEX || e.shape === SHAPE.BEAM || e.shape === SHAPE.CONE) throw new Error('shape not implemented until W2');
   const em = {
     id: bus.nextId++, ch: e.ch, shape: e.shape, x: e.x ?? 0, y: e.y ?? 0, z: e.z ?? 0, r: e.r ?? 1,
@@ -27,11 +71,11 @@ export function emit(bus, e) {
   return em.id;
 }
 
-export function end(bus, id) {
+export function end(bus: Bus, id: number) {
   bus.emitters = bus.emitters.filter((e) => e.id !== id);
 }
 
-export function stepBus(bus, tick) {
+export function stepBus(bus: Bus, tick: number) {
   bus.tick = tick;
   bus.emitters = bus.emitters.filter((e) => tick <= e.t1);
   for (const e of bus.emitters) {
@@ -42,9 +86,9 @@ export function stepBus(bus, tick) {
 }
 
 // Fades from full strength at t0 to zero at t1.
-const fade = (e, tick) => Math.max(0, 1 - (tick - e.t0) / Math.max(1, e.t1 - e.t0));
+const fade = (e: Emitter, tick: number) => Math.max(0, 1 - (tick - e.t0) / Math.max(1, e.t1 - e.t0));
 
-export function sampleAt(bus, world, x, y, z, out) {
+export function sampleAt(bus: Bus, world: Wet, x: number, y: number, z: number, out: Float32Array) {
   out.fill(0);
   out[SAMPLE.GRAV] = 1;
   if (world?.fluid) {
@@ -90,7 +134,7 @@ export function sampleAt(bus, world, x, y, z, out) {
 }
 
 const scratch = new Float32Array(SAMPLE_LEN);
-export function sampleBatch(bus, world, xs, ys, zs, count, out) {
+export function sampleBatch(bus: Bus, world: Wet, xs: ArrayLike<number>, ys: ArrayLike<number>, zs: ArrayLike<number>, count: number, out: Float32Array) {
   for (let i = 0; i < count; i++) {
     sampleAt(bus, world, xs[i], ys[i], zs[i], scratch);
     out.set(scratch, i * SAMPLE_LEN);

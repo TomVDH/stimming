@@ -6,6 +6,47 @@
 // Grid-edge faces stay zero, so the edges are walls.
 import { FINE, FLUID, HALF, bilinear } from './grid.ts';
 import { fpow } from './fmath.ts';
+import type { GridSpec, Out, Rect } from './grid.ts';
+import type { Terrain } from './terrain.ts';
+import type { Hasher } from './hash.ts';
+
+export interface FluidLayer {
+  name: string;
+  drag: Float64Array;
+  d: Float64Array;
+  eta: Float64Array;
+  qx: Float32Array;
+  qz: Float32Array;
+}
+
+export interface Fluid {
+  spec: GridSpec;
+  n: number;
+  dx: number;
+  bed: Float32Array;
+  d: Float64Array;
+  qx: Float32Array;
+  qz: Float32Array;
+  layers: FluidLayer[];
+  etaSea: number;
+  sponge: boolean;
+  tiles: Uint8Array;
+  tileN: number;
+  run: Uint8Array;
+  tileDq: Float64Array;
+  tileQ: Float64Array;
+  tileDmin: Float64Array;
+  tileDmax: Float64Array;
+  tileDry: Uint8Array;
+  tileU: Float64Array;
+  tileSea: Float64Array;
+  spongeW: Float32Array;
+  surfW: Float32Array;
+  tileSponge: Uint8Array;
+  umax: number;
+  dirtyZ0: number;
+  dirtyZ1: number;
+}
 
 const G = 9.81;
 const TILE = 16;
@@ -46,7 +87,7 @@ const DRAG_RES = 512;
 const DRAG_TOP = 64 * DRAG_RES;
 
 // Manning drag g n^2 / h^(7/3) every 1/512 m up to 64 m.
-function dragTable(n) {
+function dragTable(n: number) {
   const t = new Float64Array(DRAG_TOP + 1);
   for (let k = 0; k < t.length; k++) t[k] = G * n * n / fpow(Math.max(k, 0.5) / DRAG_RES, 7 / 3);
   return t;
@@ -54,7 +95,7 @@ function dragTable(n) {
 
 const WATER_DRAG = dragTable(MANNING);
 
-export function createFluid(spec = FLUID, bed, opts = { sponge: true }) {
+export function createFluid(spec: GridSpec = FLUID, bed: Float32Array, opts: { sponge?: boolean } = { sponge: true }): Fluid {
   const n = spec.n;
   const tileN = Math.ceil(n / TILE), tiles = tileN * tileN;
   const water = {
@@ -106,13 +147,13 @@ export function createFluid(spec = FLUID, bed, opts = { sponge: true }) {
 }
 
 // Grows the dirty span to cover rows z0 to z1.
-function markRows(f, z0, z1) {
+function markRows(f: Fluid, z0: number, z1: number) {
   if (z0 < f.dirtyZ0) f.dirtyZ0 = Math.max(0, z0);
   if (z1 > f.dirtyZ1) f.dirtyZ1 = Math.min(f.n - 1, z1);
 }
 
 // Returns the rows changed since the last call, or null, and clears the span.
-export function takeDirty(f) {
+export function takeDirty(f: Fluid) {
   if (f.dirtyZ1 < f.dirtyZ0) return null;
   const span = { z0: f.dirtyZ0, z1: f.dirtyZ1 };
   f.dirtyZ0 = f.n;
@@ -121,7 +162,7 @@ export function takeDirty(f) {
 }
 
 // Returns zero substeps when every tile sleeps.
-export function stepFluid(f, dt) {
+export function stepFluid(f: Fluid, dt: number) {
   if (!markRun(f)) return { substeps: 0 };
   const water = f.layers[0];
   const dmax = refresh(f, water, f.bed);
@@ -147,7 +188,7 @@ export function stepFluid(f, dt) {
 
 // Sleeping neighbours of awake tiles run too, so waves cross tile edges.
 // A neighbour stays asleep until its own water moves.
-function markRun(f) {
+function markRun(f: Fluid) {
   const { tiles, run, tileN } = f;
   let any = 0;
   for (let tz = 0; tz < tileN; tz++) {
@@ -164,7 +205,7 @@ function markRun(f) {
 }
 
 // Edits between ticks can change depth or bed, so the caches restart.
-function refresh(f, L, floor) {
+function refresh(f: Fluid, L: FluidLayer, floor: Float32Array) {
   const { n, run, tileN, tileDmin, tileDmax } = f;
   const { d, eta } = L;
   let dmax = 0;
@@ -190,9 +231,9 @@ function refresh(f, L, floor) {
 
 // A running tile is dry when it and its live neighbours hold no water.
 // Every face that touches it then carries zero flux.
-function markDry(f) {
+function markDry(f: Fluid) {
   const { run, tileN, tileDmax, tileDry } = f;
-  const wet = (t) => run[t] && tileDmax[t] > 0;
+  const wet = (t: number) => run[t] && tileDmax[t] > 0;
   for (let tz = 0; tz < tileN; tz++) {
     for (let tx = 0; tx < tileN; tx++) {
       const t = tz * tileN + tx;
@@ -204,7 +245,7 @@ function markDry(f) {
 }
 
 // Updates every live face; returns the fastest face speed.
-function fluxPass(f, L, floor, tau) {
+function fluxPass(f: Fluid, L: FluidLayer, floor: Float32Array, tau: number) {
   const { n, run, tileDry, tileN, tileDq, tileQ, tileU } = f;
   const { eta, qx, qz, drag } = L;
   const gk = G * tau / f.dx;
@@ -293,7 +334,7 @@ function fluxPass(f, L, floor, tau) {
 
 // Dry faces carry no flux, so this only clears old flux.
 // It returns the largest flux that it clears.
-function clearFaces(f, L, xs, ix0, ix1, zs, iz0, iz1) {
+function clearFaces(f: Fluid, L: FluidLayer, xs: number, ix0: number, ix1: number, zs: number, iz0: number, iz1: number) {
   const { n } = f;
   const { qx, qz } = L;
   let m = 0;
@@ -314,7 +355,7 @@ function clearFaces(f, L, xs, ix0, ix1, zs, iz0, iz1) {
 
 // Scales each cell's outflow so it cannot leave more than it holds.
 // Each face drains one cell only, so the cell order does not matter.
-function limitPass(f, L, tau) {
+function limitPass(f: Fluid, L: FluidLayer, tau: number) {
   const { n, run, tileDry, tileN, tileQ, tileDmin } = f;
   const { d, qx, qz } = L;
   const n1 = n + 1;
@@ -357,7 +398,7 @@ function limitPass(f, L, tau) {
 }
 
 // Every live face moves the same volume out of one cell and into the other.
-function depthPass(f, L, floor, tau) {
+function depthPass(f: Fluid, L: FluidLayer, floor: Float32Array, tau: number) {
   const { n, run, tileDry, tileN, tileDmin, tileDmax } = f;
   const { d, eta, qx, qz } = L;
   const n1 = n + 1;
@@ -396,14 +437,14 @@ function depthPass(f, L, floor, tau) {
 }
 
 // Damping of one face from the weights and sea-level gaps of its two cells.
-function faceDamp(rate, surf, sa, ua, aa, sb, ub, ab) {
+function faceDamp(rate: number, surf: number, sa: number, ua: number, aa: number, sb: number, ub: number, ab: number) {
   const a = aa > ab ? aa : ab;
   const small = a <= SURF_SMALL ? 1 : a >= SURF_BIG ? 0 : (SURF_BIG - a) / (SURF_BIG - SURF_SMALL);
   return rate * (sa > sb ? sa : sb) + surf * small * (ua > ub ? ua : ub);
 }
 
 // The sponge feeds the sea level in and soaks up waves on every sea edge.
-function spongePass(f, L, tau) {
+function spongePass(f: Fluid, L: FluidLayer, tau: number) {
   const { n, bed, etaSea, run, tileN, tileSponge, spongeW, surfW, tileDmin, tileDmax, tileSea } = f;
   const { d, eta, qx, qz } = L;
   const n1 = n + 1;
@@ -440,7 +481,7 @@ function spongePass(f, L, tau) {
 }
 
 // A tile stays awake while its water changes and either runs or misses the sea level.
-function settleTiles(f) {
+function settleTiles(f: Fluid) {
   const { tiles, run, tileDq, tileU, tileSea } = f;
   for (let t = 0; t < tiles.length; t++) {
     if (!run[t]) continue;
@@ -450,7 +491,7 @@ function settleTiles(f) {
 }
 
 // Woken cells may change, so their rows go dirty too.
-function wakeCells(f, ix0, iz0, ix1, iz1) {
+function wakeCells(f: Fluid, ix0: number, iz0: number, ix1: number, iz1: number) {
   markRows(f, iz0, iz1);
   const tx1 = (ix1 / TILE) | 0, tz1 = (iz1 / TILE) | 0;
   for (let tz = (iz0 / TILE) | 0; tz <= tz1; tz++) for (let tx = (ix0 / TILE) | 0; tx <= tx1; tx++) f.tiles[tz * f.tileN + tx] = WAKE;
@@ -459,7 +500,7 @@ function wakeCells(f, ix0, iz0, ix1, iz1) {
 // Fills water that the south edge reaches through cells below eta.
 // Reached cells near any slab edge get a sponge weight.
 // Reached shelf cells get a surf weight.
-export function fillSea(f, eta) {
+export function fillSea(f: Fluid, eta: number) {
   const { n, bed, d, spongeW, surfW, tileSponge, tileN } = f;
   spongeW.fill(0);
   surfW.fill(0);
@@ -467,7 +508,7 @@ export function fillSea(f, eta) {
   const seen = new Uint8Array(n * n);
   const queue = new Int32Array(n * n);
   let head = 0, tail = 0;
-  const visit = (i) => {
+  const visit = (i: number) => {
     if (!seen[i] && bed[i] < eta) { seen[i] = 1; queue[tail++] = i; }
   };
   for (let ix = 0; ix < n; ix++) visit((n - 1) * n + ix);
@@ -490,7 +531,7 @@ export function fillSea(f, eta) {
 
 // Eases the water level of the listed cells toward a target.
 // rate is the share of the gap closed this call; cells never go below dry.
-export function driveLevel(f, cells, target, rate) {
+export function driveLevel(f: Fluid, cells: ArrayLike<number>, target: number, rate: number) {
   const { n, bed, d, tiles, tileN } = f;
   for (let k = 0; k < cells.length; k++) {
     const i = cells[k];
@@ -502,7 +543,7 @@ export function driveLevel(f, cells, target, rate) {
   }
 }
 
-export function setSea(f, eta) {
+export function setSea(f: Fluid, eta: number) {
   f.etaSea = eta;
   // A sleeping sponge would ignore the new level.
   for (let t = 0; t < f.tiles.length; t++) if (f.tileSponge[t]) f.tiles[t] = WAKE;
@@ -510,7 +551,7 @@ export function setSea(f, eta) {
 
 // The bed is the mean FINE height under each cell.
 // Depth stays, so a crater fills with the water around it.
-export function syncBed(f, terrain, rect) {
+export function syncBed(f: Fluid, terrain: Terrain, rect: Rect) {
   const { n, bed } = f;
   if (n * f.dx !== FINE.n * FINE.cell || FINE.n % n) throw new Error('syncBed needs a fluid grid over the whole slab');
   const r = FINE.n / n, h = terrain.h, inv = 1 / (r * r);
@@ -526,22 +567,22 @@ export function syncBed(f, terrain, rect) {
   wakeCells(f, x0, z0, x1, z1);
 }
 
-export const surfaceAt = (f, x, z) => bilinear(f.spec, f.bed, x, z) + bilinear(f.spec, f.d, x, z);
+export const surfaceAt = (f: Fluid, x: number, z: number) => bilinear(f.spec, f.bed, x, z) + bilinear(f.spec, f.d, x, z);
 
-export function depthAt(f, x, z) {
+export function depthAt(f: Fluid, x: number, z: number) {
   const v = bilinear(f.spec, f.d, x, z);
   return v < DRY ? 0 : v;
 }
 
 // Surface from the wet cells around a point only, or NaN where all four are dry.
 // surfaceAt blends dry ground in, which tilts the water at a shore.
-function wetSurface(f, x, z) {
+function wetSurface(f: Fluid, x: number, z: number) {
   const { n, dx, bed, d } = f;
   const gx = Math.min(Math.max((x + HALF) / dx - 0.5, 0), n - 1), gz = Math.min(Math.max((z + HALF) / dx - 0.5, 0), n - 1);
   const ix = Math.min(Math.floor(gx), n - 2), iz = Math.min(Math.floor(gz), n - 2);
   const tx = gx - ix, tz = gz - iz, i = iz * n + ix;
   let sum = 0, wsum = 0;
-  const add = (j, wt) => { if (d[j] > DRY && wt > 0) { sum += wt * (bed[j] + d[j]); wsum += wt; } };
+  const add = (j: number, wt: number) => { if (d[j] > DRY && wt > 0) { sum += wt * (bed[j] + d[j]); wsum += wt; } };
   add(i, (1 - tx) * (1 - tz));
   add(i + 1, tx * (1 - tz));
   add(i + n, (1 - tx) * tz);
@@ -550,7 +591,7 @@ function wetSurface(f, x, z) {
 }
 
 // Difference along one axis that skips dry samples; dry ground is not surface.
-function wetDiff(f, x, z, ux, uz, s0) {
+function wetDiff(f: Fluid, x: number, z: number, ux: number, uz: number, s0: number) {
   const h = f.dx;
   const sp = wetSurface(f, x + ux * h, z + uz * h), sm = wetSurface(f, x - ux * h, z - uz * h);
   const pw = sp === sp, mw = sm === sm;
@@ -559,7 +600,7 @@ function wetDiff(f, x, z, ux, uz, s0) {
 }
 
 // Surface gradient one cell either side, from wet water only; zero where dry.
-export function slopeAt(f, x, z, out) {
+export function slopeAt(f: Fluid, x: number, z: number, out: Out) {
   out[0] = 0;
   out[1] = 0;
   const s0 = wetSurface(f, x, z);
@@ -569,7 +610,7 @@ export function slopeAt(f, x, z, out) {
   return out;
 }
 
-const ramp = (v, lo, hi) => (v <= lo ? 0 : v >= hi ? 1 : (v - lo) / (hi - lo));
+const ramp = (v: number, lo: number, hi: number) => (v <= lo ? 0 : v >= hi ? 1 : (v - lo) / (hi - lo));
 // Breaking needs this much water; thinner films only wash.
 const BREAK_FILM = 0.3;
 // Land counts as this rest depth, so a flood front can break.
@@ -580,7 +621,7 @@ const BREAK_SLOPE = [0.03, 0.15];
 const slopeTmp = [0, 0];
 
 // How hard the water breaks here, 0 to 1: rise over rest depth, times front steepness.
-export function breakingAt(f, x, z) {
+export function breakingAt(f: Fluid, x: number, z: number) {
   if (depthAt(f, x, z) < BREAK_FILM) return 0;
   const bed = bilinear(f.spec, f.bed, x, z);
   const a = wetSurface(f, x, z) - f.etaSea;
@@ -590,7 +631,7 @@ export function breakingAt(f, x, z) {
 }
 
 // Grid-edge faces carry no flux, so their outside cells are never read.
-function faceVelocity(f, q, a, b) {
+function faceVelocity(f: Fluid, q: number, a: number, b: number) {
   if (q === 0) return 0;
   const { bed, d } = f;
   const hf = Math.max(bed[a] + d[a], bed[b] + d[b]) - Math.max(bed[a], bed[b]);
@@ -598,7 +639,7 @@ function faceVelocity(f, q, a, b) {
 }
 
 // Interpolates between the faces of the cell that holds the point.
-export function velocityAt(f, x, z, out) {
+export function velocityAt(f: Fluid, x: number, z: number, out: Out) {
   const { n, dx, d, qx, qz } = f;
   const gx = (x + HALF) / dx, gz = (z + HALF) / dx;
   const ix = Math.min(n - 1, Math.max(0, Math.floor(gx))), iz = Math.min(n - 1, Math.max(0, Math.floor(gz)));
@@ -615,19 +656,19 @@ export function velocityAt(f, x, z, out) {
   return out;
 }
 
-export function volume(f) {
+export function volume(f: Fluid) {
   let s = 0;
   for (let i = 0; i < f.d.length; i++) s += f.d[i];
   return s * f.dx * f.dx;
 }
 
-export function awakeTiles(f) {
+export function awakeTiles(f: Fluid) {
   let c = 0;
   for (let t = 0; t < f.tiles.length; t++) if (f.tiles[t] > 0) c++;
   return c;
 }
 
-export function hashFluid(f, h) {
+export function hashFluid(f: Fluid, h: Hasher) {
   h.f32(f.etaSea);
   for (const L of f.layers) {
     h.array(L.d);
@@ -639,12 +680,12 @@ export function hashFluid(f, h) {
 
 // Scoops a bowl of water at (x, z) and heaps the same volume in a ring round it.
 // The solver then carries the ring outward as waves. Dry cells stay dry.
-export function displace(f, x, z, r, depth) {
+export function displace(f: Fluid, x: number, z: number, r: number, depth: number) {
   const { spec, n, d } = f;
   const R = 1.6 * r;
   const ix0 = spec.toIx(x - R), ix1 = spec.toIx(x + R), iz0 = spec.toIz(z - R), iz1 = spec.toIz(z + R);
-  const q = (ix, iz) => Math.sqrt((spec.cx(ix) - x) * (spec.cx(ix) - x) + (spec.cz(iz) - z) * (spec.cz(iz) - z)) / r;
-  const ring = (k) => (k >= 1 && k < 1.6 ? 1 - Math.abs(k - 1.3) / 0.3 : 0);
+  const q = (ix: number, iz: number) => Math.sqrt((spec.cx(ix) - x) * (spec.cx(ix) - x) + (spec.cz(iz) - z) * (spec.cz(iz) - z)) / r;
+  const ring = (k: number) => (k >= 1 && k < 1.6 ? 1 - Math.abs(k - 1.3) / 0.3 : 0);
   let weight = 0;
   for (let iz = iz0; iz <= iz1; iz++) for (let ix = ix0; ix <= ix1; ix++) if (d[iz * n + ix] > DRY) weight += ring(q(ix, iz));
   // With no wet ring the water has nowhere to go, so nothing moves.
@@ -670,7 +711,7 @@ export function displace(f, x, z, r, depth) {
 }
 
 // Wet cells in a disc, with weights 1 - (dist / r)^2; out holds index and weight pairs.
-function wetDisc(f, x, z, r, out) {
+function wetDisc(f: Fluid, x: number, z: number, r: number, out: number[]) {
   const { spec, n, d } = f;
   out.length = 0;
   let sum = 0;
@@ -684,12 +725,12 @@ function wetDisc(f, x, z, r, out) {
   return sum;
 }
 
-const discFrom = [], discTo = [];
+const discFrom: number[] = [], discTo: number[] = [];
 
 // Moves up to vol cubic metres from behind a hull to ahead of it, for a wake.
 // (hx, hz) is a unit heading. Only wet cells give or take, so the total is exact.
 // Returns the volume moved.
-export function addSource(f, x, z, hx, hz, r, vol) {
+export function addSource(f: Fluid, x: number, z: number, hx: number, hz: number, r: number, vol: number) {
   const { spec, d } = f;
   const wFrom = wetDisc(f, x - hx * r, z - hz * r, r, discFrom);
   const wTo = wetDisc(f, x + hx * r, z + hz * r, r, discTo);

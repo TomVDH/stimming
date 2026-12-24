@@ -1,25 +1,43 @@
 // The fixed composition: coast south, hills north, river to the sea, village on a plateau.
 import { createNoise } from './noise.ts';
 import { fsin } from './fmath.ts';
+import type { Point } from './grid.ts';
+import type { Rng } from './rng.ts';
+
+export interface RiverPoint extends Point { w: number }
+
+// The fixed composition that every later step builds on.
+export interface Skeleton {
+  coastZ(x: number): number;
+  river: RiverPoint[];
+  estuaryStart: number;
+  mouth: Point;
+  plateau: Point & { r: number; h: number };
+  volcano: Point & { r: number; h: number };
+  ridge: Point & { h: number; angle: number };
+  harbor: Point;
+  // The terrain build adds the isle.
+  isle?: Point & { r: number };
+}
 
 const TAU = 6.283185307179586;
-const sq = (v) => v * v;
+const sq = (v: number) => v * v;
 const RIVER_POINTS = 70;
 const PLATEAU_R = 170;
 // The plateau keeps this gap from the river channel.
 const PLATEAU_CLEAR = PLATEAU_R + 40;
 
-export function planSkeleton(rng) {
+export function planSkeleton(rng: Rng): Skeleton {
   const n = createNoise(rng.fork('coast'));
   // The coast sits 370 m south of centre, leaving about 400 m of sea.
-  const coastZ = (x) => 370 + 40 * n.n2(x / 300, 0.5);
+  const coastZ = (x: number) => 370 + 40 * n.n2(x / 300, 0.5);
 
   const src = { x: -150 + rng.range(-60, 60), z: -700 };
   const mx = 80 + rng.range(-60, 60);
   const mouth = { x: mx, z: coastZ(mx) };
   const phase = rng.range(0, TAU);
 
-  const river = [];
+  const river: RiverPoint[] = [];
   for (let i = 0; i <= RIVER_POINTS; i++) {
     const u = i / RIVER_POINTS;
     // The taper is zero at both ends, so the source and mouth stay fixed.

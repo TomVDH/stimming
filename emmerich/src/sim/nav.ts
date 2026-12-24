@@ -3,12 +3,23 @@ import { FLUID, HALF } from './grid.ts';
 import { slopeDeg } from './terrain.ts';
 import { obbOverlap } from './layout.ts';
 import { fsin, fcos } from './fmath.ts';
+import type { RoadNode } from './layout.ts';
+import type { World } from './world.ts';
+import type { Structures } from './structures.ts';
+import type { Samples } from './grid.ts';
+
+export interface Nav {
+  blocked: Uint8Array;
+  nodes: RoadNode[];
+  // Neighbours of each node: node id and road length.
+  adj: [number, number][][];
+}
 
 const N = FLUID.n;
 const CELL = FLUID.cell;
 const SQRT2 = Math.SQRT2;
 
-export function buildNav(world) {
+export function buildNav(world: Pick<World, 'fluid' | 'terrain' | 'layout'> & { structures?: Structures }): Nav {
   const { fluid, terrain, layout } = world;
   const blocked = new Uint8Array(N * N);
   for (let iz = 0; iz < N; iz++) {
@@ -48,27 +59,27 @@ export function buildNav(world) {
     }
   }
   const { nodes, edges } = layout.roadGraph;
-  const adj = nodes.map(() => []);
+  const adj: [number, number][][] = nodes.map(() => []);
   for (const e of edges) { adj[e.a].push([e.b, e.len]); adj[e.b].push([e.a, e.len]); }
   return { blocked, nodes, adj };
 }
 
-const cellOf = (x, z) => {
+const cellOf = (x: number, z: number) => {
   if (Math.abs(x) >= HALF || Math.abs(z) >= HALF) return -1;
   return FLUID.toIz(z) * N + FLUID.toIx(x);
 };
 
-export function walkable(nav, x, z) {
+export function walkable(nav: Nav, x: number, z: number) {
   const c = cellOf(x, z);
   return c >= 0 && nav.blocked[c] === 0;
 }
 
 // Binary min-heap of cell ids keyed by f.
-function heap(f) {
+function heap(f: Samples) {
   // Entries hold [key, id]; the key is fixed when pushed.
-  const a = [];
-  const up = (i) => { while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } };
-  const down = (i) => {
+  const a: [number, number][] = [];
+  const up = (i: number) => { while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } };
+  const down = (i: number) => {
     for (;;) {
       const l = 2 * i + 1, r = l + 1;
       let m = i;
@@ -81,18 +92,18 @@ function heap(f) {
   };
   return {
     get size() { return a.length; },
-    push(v) { a.push([f[v], v]); up(a.length - 1); },
-    pop() { const top = a[0], last = a.pop(); if (a.length) { a[0] = last; down(0); } return top[1]; },
+    push(v: number) { a.push([f[v], v]); up(a.length - 1); },
+    pop() { const top = a[0], last = a[a.length - 1]; a.length--; if (a.length) { a[0] = last; down(0); } return top[1]; },
   };
 }
 
 // Walks every cell the segment touches (supercover DDA); true when all are free.
-function lineClear(nav, x0, z0, x1, z1) {
+function lineClear(nav: Nav, x0: number, z0: number, x1: number, z1: number) {
   let ix = FLUID.toIx(x0), iz = FLUID.toIz(z0);
   const ex = FLUID.toIx(x1), ez = FLUID.toIz(z1);
   const dx = x1 - x0, dz = z1 - z0;
   const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
-  const edge = (i, s) => -HALF + (i + (s > 0 ? 1 : 0)) * CELL;
+  const edge = (i: number, s: number) => -HALF + (i + (s > 0 ? 1 : 0)) * CELL;
   let tx = dx !== 0 ? (edge(ix, sx) - x0) / dx : Infinity, tz = dz !== 0 ? (edge(iz, sz) - z0) / dz : Infinity;
   const stepX = dx !== 0 ? CELL / Math.abs(dx) : Infinity, stepZ = dz !== 0 ? CELL / Math.abs(dz) : Infinity;
   for (let guard = 0; guard < 4 * N; guard++) {
@@ -108,13 +119,13 @@ function lineClear(nav, x0, z0, x1, z1) {
   return false;
 }
 
-export function route(nav, ax, az, bx, bz) {
+export function route(nav: Nav, ax: number, az: number, bx: number, bz: number): Float32Array | null {
   const start = cellOf(ax, az), goal = cellOf(bx, bz);
   if (start < 0 || goal < 0 || nav.blocked[start] || nav.blocked[goal]) return null;
   const g = new Float32Array(N * N).fill(Infinity), f = new Float32Array(N * N).fill(Infinity);
   const from = new Int32Array(N * N).fill(-1), closed = new Uint8Array(N * N);
   const gx = goal % N, gz = (goal / N) | 0;
-  const h = (c) => { const dx = Math.abs(c % N - gx), dz = Math.abs(((c / N) | 0) - gz); return CELL * (Math.max(dx, dz) + (SQRT2 - 1) * Math.min(dx, dz)); };
+  const h = (c: number) => { const dx = Math.abs(c % N - gx), dz = Math.abs(((c / N) | 0) - gz); return CELL * (Math.max(dx, dz) + (SQRT2 - 1) * Math.min(dx, dz)); };
   const open = heap(f);
   g[start] = 0; f[start] = h(start); open.push(start);
   while (open.size) {
@@ -138,7 +149,7 @@ export function route(nav, ax, az, bx, bz) {
     }
   }
   if (from[goal] < 0 && goal !== start) return null;
-  const cells = [];
+  const cells: number[] = [];
   for (let c = goal; c !== start; c = from[c]) cells.push(c);
   cells.reverse();
   const pts = [[ax, az], ...cells.slice(0, -1).map((c) => [FLUID.cx(c % N), FLUID.cz((c / N) | 0)]), [bx, bz]];
@@ -156,7 +167,7 @@ export function route(nav, ax, az, bx, bz) {
   return Float32Array.from(out.flat());
 }
 
-export function nearestNode(nav, x, z) {
+export function nearestNode(nav: Nav, x: number, z: number) {
   let best = 0, bd = Infinity;
   for (const n of nav.nodes) {
     const d = (n.x - x) * (n.x - x) + (n.z - z) * (n.z - z);
@@ -165,11 +176,11 @@ export function nearestNode(nav, x, z) {
   return best;
 }
 
-export function roadRoute(nav, a, b, blockedEdges = null) {
+export function roadRoute(nav: Nav, a: number, b: number, blockedEdges: Set<string> | null = null) {
   const n = nav.nodes.length;
   const g = new Float64Array(n).fill(Infinity), f = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1);
   const goal = nav.nodes[b];
-  const h = (i) => Math.sqrt((nav.nodes[i].x - goal.x) * (nav.nodes[i].x - goal.x) + (nav.nodes[i].z - goal.z) * (nav.nodes[i].z - goal.z));
+  const h = (i: number) => Math.sqrt((nav.nodes[i].x - goal.x) * (nav.nodes[i].x - goal.x) + (nav.nodes[i].z - goal.z) * (nav.nodes[i].z - goal.z));
   const open = heap(f);
   g[a] = 0; f[a] = h(a); open.push(a);
   const closed = new Uint8Array(n);

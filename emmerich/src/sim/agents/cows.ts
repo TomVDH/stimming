@@ -8,6 +8,43 @@ import { RESPONSE } from '../responses.ts';
 import { push } from '../events.ts';
 import { fsin, fcos } from '../fmath.ts';
 import { turnTo, clampSlab, moveOnNav, separate, outsideBy } from './steer.ts';
+import type { Point } from '../grid.ts';
+import type { Rng } from '../rng.ts';
+import type { World } from '../world.ts';
+import type { Field } from '../layout.ts';
+import type { Hasher } from '../hash.ts';
+
+export interface Herd extends Point { field: number; poly: Point[] }
+
+export interface Cows {
+  count: number;
+  rng: Rng;
+  state: Uint8Array;
+  stateT: Float32Array;
+  flags: Uint8Array;
+  herd: Uint8Array;
+  px: Float32Array;
+  py: Float32Array;
+  pz: Float32Array;
+  prevX: Float32Array;
+  prevY: Float32Array;
+  prevZ: Float32Array;
+  vx: Float32Array;
+  vy: Float32Array;
+  vz: Float32Array;
+  yaw: Float32Array;
+  phase: Float32Array;
+  calm: Float32Array;
+  tx: Float32Array;
+  tz: Float32Array;
+  fx: Float32Array;
+  fz: Float32Array;
+  seed: Float32Array;
+  homes: Herd[];
+  paths: (Float32Array | null)[];
+  pathAt: Uint16Array;
+  render: Float32Array;
+}
 
 export const COW = { GRAZE: 0, WANDER: 1, REST: 2, ALERT: 3, STAMPEDE: 4, SWIM: 5, THROWN: 6, FLAT: 7 };
 export const COW_FLAG = { GLOW: 1, SKELETON: 2, VANISHED: 4, SOOT: 8 };
@@ -37,8 +74,8 @@ const HERD = 17;
 const FENCE = 3;
 
 // Splits the count into herds of 5 to 10.
-function herdSizes(count, rng) {
-  const sizes = [];
+function herdSizes(count: number, rng: Rng) {
+  const sizes: number[] = [];
   let left = count;
   while (left > 0) {
     let n = Math.min(left, rng.int(5, 11));
@@ -52,7 +89,7 @@ function herdSizes(count, rng) {
 
 // A free spot near the herd's centre, clear of the first `placed` cows.
 // With a cow given, the spot is a short stroll from it.
-function spotIn(w, c, home, rng, placed, near = -1) {
+function spotIn(w: World, c: Cows, home: Herd, rng: Rng, placed: number, near = -1) {
   let x = near < 0 ? home.x : c.px[near], z = near < 0 ? home.z : c.pz[near];
   const ox = x, oz = z;
   for (let k = 0; k < 60; k++) {
@@ -72,7 +109,7 @@ function spotIn(w, c, home, rng, placed, near = -1) {
 }
 
 // The centre of a herd: the field's own centre, or for a second herd a spot far from the first.
-function herdCentre(field, poly, taken, rng) {
+function herdCentre(field: Field, poly: Point[], taken: Herd[], rng: Rng) {
   if (!taken.length) return { x: field.cx, z: field.cz };
   const xs = poly.map((p) => p.x), zs = poly.map((p) => p.z);
   let best = { x: field.cx, z: field.cz }, far = -1;
@@ -85,26 +122,26 @@ function herdCentre(field, poly, taken, rng) {
   return best;
 }
 
-export function createCows(w, count = 40) {
+export function createCows(w: World, count = 40): Cows {
   const f = () => new Float32Array(count);
   const rng = w.rng.fork('cows');
   // The largest pastures come first, so every herd has room.
   const pastures = w.layout.fields.filter((p) => p.crop === 'pasture')
     .sort((a, b) => Math.abs(polyArea(b.poly)) - Math.abs(polyArea(a.poly)) || a.id - b.id);
   const sizes = herdSizes(count, rng);
-  const c = {
+  const c: Cows = {
     count, rng,
     state: new Uint8Array(count), stateT: f(), flags: new Uint8Array(count), herd: new Uint8Array(count),
     px: f(), py: f(), pz: f(), prevX: f(), prevY: f(), prevZ: f(), vx: f(), vy: f(), vz: f(),
     yaw: f(), phase: f(), calm: f().fill(CALM), tx: f(), tz: f(), fx: f(), fz: f(), seed: f(),
-    homes: sizes.reduce((homes, _, k) => {
+    homes: sizes.reduce<Herd[]>((homes, _, k) => {
       const field = pastures[k % pastures.length], poly = insetPoly(field.poly, FENCE);
       const taken = homes.filter((h) => h.field === field.id);
       homes.push({ field: field.id, poly, ...herdCentre(field, poly, taken, rng) });
       return homes;
     }, []),
     // The way back to the pasture after a fright: points x, z, and the next index.
-    paths: Array.from({ length: count }, () => null), pathAt: new Uint16Array(count),
+    paths: Array.from({ length: count }, (): Float32Array | null => null), pathAt: new Uint16Array(count),
     render: new Float32Array(count * COW_STRIDE),
   };
   let i = 0;
@@ -125,22 +162,22 @@ export function createCows(w, count = 40) {
   return c;
 }
 
-function enter(c, i, state, seconds = 0) {
+function enter(c: Cows, i: number, state: number, seconds = 0) {
   c.state[i] = state;
   c.stateT[i] = seconds;
 }
 
-function keepPrev(c, i) {
+function keepPrev(c: Cows, i: number) {
   c.prevX[i] = c.px[i]; c.prevY[i] = c.py[i]; c.prevZ[i] = c.pz[i];
 }
 
 // Grazing takes most of the day.
-function idle(c, i) {
+function idle(c: Cows, i: number) {
   if (c.rng.float() < 0.7) enter(c, i, COW.GRAZE, c.rng.range(10, 28));
   else enter(c, i, COW.REST, c.rng.range(5, 14));
 }
 
-function startle(w, c, i) {
+function startle(w: World, c: Cows, i: number) {
   c.calm[i] = 0;
   c.paths[i] = null;
   // Each cow looks up first, then bolts.
@@ -148,7 +185,7 @@ function startle(w, c, i) {
 }
 
 // Picks a stroll inside the pasture, or a way back to it.
-function stroll(w, c, i, budget) {
+function stroll(w: World, c: Cows, i: number, budget: { routes: number }) {
   const home = c.homes[c.herd[i]];
   const out = !pointInPoly(home.poly, c.px[i], c.pz[i]);
   // Cows over the budget wait their turn.
@@ -166,7 +203,7 @@ function stroll(w, c, i, budget) {
 
 const probe = new Float32Array(SAMPLE_LEN), away = [0, 0];
 
-function steerTo(w, c, i, dx, dz, speed, turn, dt) {
+function steerTo(w: World, c: Cows, i: number, dx: number, dz: number, speed: number, turn: number, dt: number) {
   const d = Math.sqrt(dx * dx + dz * dz) || 1;
   separate(c, i, GAP, away);
   const vx = dx / d + 0.8 * away[0], vz = dz / d + 0.8 * away[1], l = Math.sqrt(vx * vx + vz * vz) || 1;
@@ -175,7 +212,7 @@ function steerTo(w, c, i, dx, dz, speed, turn, dt) {
   return moved;
 }
 
-function walk(w, c, i, dt) {
+function walk(w: World, c: Cows, i: number, dt: number) {
   const path = c.paths[i];
   let gx = c.tx[i], gz = c.tz[i];
   if (path && c.pathAt[i] < path.length) { gx = path[c.pathAt[i]]; gz = path[c.pathAt[i] + 1]; }
@@ -202,7 +239,7 @@ function walk(w, c, i, dt) {
 }
 
 // Runs with the fear gradient, and with the herd's own heading.
-function bolt(w, c, i, fear, speed, dt) {
+function bolt(w: World, c: Cows, i: number, fear: number, speed: number, dt: number) {
   if (fear > 0) { c.fx[i] = probe[SAMPLE.FGX]; c.fz[i] = probe[SAMPLE.FGZ]; }
   let hx = 0, hz = 0;
   for (let j = 0; j < c.count; j++) {
@@ -214,7 +251,7 @@ function bolt(w, c, i, fear, speed, dt) {
   steerTo(w, c, i, c.fx[i] + 0.35 * hx / l, c.fz[i] + 0.35 * hz / l, speed, 7, dt);
 }
 
-function launch(w, c, i, imp) {
+function launch(w: World, c: Cows, i: number, imp: number) {
   const v = Math.min(LAUNCH_MAX, imp);
   const flying = c.state[i] === COW.THROWN;
   c.vx[i] = (flying ? c.vx[i] : 0) + probe[SAMPLE.IX] * v;
@@ -227,7 +264,7 @@ function launch(w, c, i, imp) {
   enter(c, i, COW.THROWN);
 }
 
-function fly(w, c, i, dt) {
+function fly(w: World, c: Cows, i: number, dt: number) {
   const g = G * probe[SAMPLE.GRAV], drag = 1 / (1 + 0.12 * dt);
   c.vy[i] = (c.vy[i] - g * dt) * drag;
   c.vx[i] *= drag; c.vz[i] *= drag;
@@ -248,7 +285,7 @@ function fly(w, c, i, dt) {
 }
 
 // Paddles for the pasture while the water carries it.
-function swim(w, c, i, dt) {
+function swim(w: World, c: Cows, i: number, dt: number) {
   const home = c.homes[c.herd[i]];
   const dx = home.x - c.px[i], dz = home.z - c.pz[i], d = Math.sqrt(dx * dx + dz * dz) || 1;
   c.vx[i] = dx / d * SWIM + probe[SAMPLE.U]; c.vz[i] = dz / d * SWIM + probe[SAMPLE.V];
@@ -258,7 +295,7 @@ function swim(w, c, i, dt) {
   c.calm[i] = 0;
 }
 
-export function stepCows(c, w, dt) {
+export function stepCows(c: Cows, w: World, dt: number) {
   // A route search is slow, so only one cow plans per tick.
   const R = RESPONSE.cow, budget = { routes: 1 };
   for (let i = 0; i < c.count; i++) {
@@ -314,7 +351,7 @@ export function stepCows(c, w, dt) {
   writeRender(c);
 }
 
-function writeRender(c) {
+function writeRender(c: Cows) {
   for (let i = 0; i < c.count; i++) {
     const o = i * COW_STRIDE;
     c.render[o] = c.px[i]; c.render[o + 1] = c.py[i]; c.render[o + 2] = c.pz[i]; c.render[o + 3] = c.yaw[i];
@@ -324,8 +361,8 @@ function writeRender(c) {
   }
 }
 
-export function countStates(c) {
-  const byState = {};
+export function countStates(c: Cows) {
+  const byState: Record<string, number> = {};
   for (const [name, id] of Object.entries(COW)) {
     let n = 0;
     for (let i = 0; i < c.count; i++) if (c.state[i] === id) n++;
@@ -334,7 +371,7 @@ export function countStates(c) {
   return { count: c.count, byState };
 }
 
-export function hashCows(c, h) {
+export function hashCows(c: Cows, h: Hasher) {
   h.array(c.state); h.array(c.flags);
   h.array(c.px); h.array(c.py); h.array(c.pz); h.array(c.yaw);
   h.array(c.stateT); h.array(c.calm);

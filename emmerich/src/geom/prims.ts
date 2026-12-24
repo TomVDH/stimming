@@ -1,35 +1,37 @@
 // Pure mesh primitives: {pos, nrm, idx}, centred on their bounding box.
 // Bevel normals blend from face to face, so edges catch light like toys.
 
+export interface Mesh { pos: Float32Array; nrm: Float32Array; idx: Uint32Array }
+
 function mesh() {
-  const pos = [], nrm = [], idx = [];
-  const vert = (p, n) => {
+  const pos: number[] = [], nrm: number[] = [], idx: number[] = [];
+  const vert = (p: readonly number[], n: number[]) => {
     const l = Math.hypot(n[0], n[1], n[2]) || 1;
     pos.push(p[0], p[1], p[2]);
     nrm.push(n[0] / l, n[1] / l, n[2] / l);
     return pos.length / 3 - 1;
   };
   // Adds a triangle wound so its face points along `out`.
-  const tri = (a, b, c, out) => {
-    const P = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  const tri = (a: number, b: number, c: number, out: number[]) => {
+    const P = (i: number) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
     const [p0, p1, p2] = [P(a), P(b), P(c)];
     const u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], v = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] >= 0) idx.push(a, b, c);
     else idx.push(a, c, b);
   };
-  const done = () => ({ pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), idx: Uint32Array.from(idx) });
+  const done = (): Mesh => ({ pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), idx: Uint32Array.from(idx) });
   return { vert, tri, done };
 }
 
-export function chamferBox(w, h, d, b = 0.12) {
+export function chamferBox(w: number, h: number, d: number, b = 0.12) {
   const m = mesh();
   const H = [w / 2, h / 2, d / 2];
   const bb = Math.min(b, H[0] * 0.45, H[1] * 0.45, H[2] * 0.45);
   const I = H.map((v) => v - bb);
-  const unit = (axis, s) => { const n = [0, 0, 0]; n[axis] = s; return n; };
+  const unit = (axis: number, s: number) => { const n = [0, 0, 0]; n[axis] = s; return n; };
   // Point on face (axis, s) at in-face coordinates for the other two axes.
-  const onFace = (axis, s, o) => { const p = [...o]; p[axis] = s * H[axis]; return p; };
+  const onFace = (axis: number, s: number, o: number[]) => { const p = [...o]; p[axis] = s * H[axis]; return p; };
   for (let axis = 0; axis < 3; axis++) {
     for (const s of [1, -1]) {
       const a1 = (axis + 1) % 3, a2 = (axis + 2) % 3, n = unit(axis, s);
@@ -71,11 +73,11 @@ export function chamferBox(w, h, d, b = 0.12) {
 }
 
 // Right-triangle prism: tall side at -x, sloping down to +x; extruded along z.
-export function wedge(W, h, D) {
+export function wedge(W: number, h: number, D: number) {
   const m = mesh();
   const x0 = -W / 2, x1 = W / 2, y0 = -h / 2, y1 = h / 2, z0 = -D / 2, z1 = D / 2;
   const slope = [h, W, 0];
-  const quad = (a, b, c, e, n) => { const q = [a, b, c, e].map((p) => m.vert(p, n)); m.tri(q[0], q[1], q[2], n); m.tri(q[0], q[2], q[3], n); };
+  const quad = (a: number[], b: number[], c: number[], e: number[], n: number[]) => { const q = [a, b, c, e].map((p) => m.vert(p, n)); m.tri(q[0], q[1], q[2], n); m.tri(q[0], q[2], q[3], n); };
   quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
   quad([x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [-1, 0, 0]);
   quad([x0, y1, z0], [x1, y0, z0], [x1, y0, z1], [x0, y1, z1], slope);
@@ -88,7 +90,7 @@ export function wedge(W, h, D) {
 }
 
 // Revolves a profile of [radius, y] pairs around the y axis; recentres on y.
-export function lathe(profile, seg = 12) {
+export function lathe(profile: [number, number][], seg = 12) {
   const m = mesh();
   const ys = profile.map((p) => p[1]);
   const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
@@ -115,10 +117,10 @@ export function lathe(profile, seg = 12) {
   return m.done();
 }
 
-function capped(r0, r1, h, seg) {
+function capped(r0: number, r1: number, h: number, seg: number) {
   const m = mesh();
   const tr = r1 - r0;
-  const ring = (r, y) => Array.from({ length: seg }, (_, k) => {
+  const ring = (r: number, y: number) => Array.from({ length: seg }, (_, k) => {
     const t = (k / seg) * Math.PI * 2;
     return [r * Math.cos(t), y, r * Math.sin(t)];
   });
@@ -128,7 +130,7 @@ function capped(r0, r1, h, seg) {
     const out = [h * Math.cos(t), -tr, h * Math.sin(t)];
     const k1 = (k + 1) % seg;
     // Side normals vary per vertex, so the side shades smooth.
-    const nk = (j) => { const a = (j / seg) * Math.PI * 2; return [h * Math.cos(a), -tr, h * Math.sin(a)]; };
+    const nk = (j: number) => { const a = (j / seg) * Math.PI * 2; return [h * Math.cos(a), -tr, h * Math.sin(a)]; };
     const a = m.vert(lo[k], nk(k)), b = m.vert(lo[k1], nk(k1)), c = m.vert(hi[k1], nk(k1)), e = m.vert(hi[k], nk(k));
     if (r1 > 1e-6) { m.tri(a, b, c, out); m.tri(a, c, e, out); } else m.tri(a, b, c, out);
   }
@@ -143,5 +145,5 @@ function capped(r0, r1, h, seg) {
   return m.done();
 }
 
-export const cylinder = (r, h, seg = 12) => capped(r, r, h, seg);
-export const cone = (r, h, seg = 12) => capped(r, 0, h, seg);
+export const cylinder = (r: number, h: number, seg = 12) => capped(r, r, h, seg);
+export const cone = (r: number, h: number, seg = 12) => capped(r, 0, h, seg);

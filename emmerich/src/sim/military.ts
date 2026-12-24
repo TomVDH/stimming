@@ -11,6 +11,93 @@ import { throwEjecta } from './meteor.ts';
 import { createRng } from './rng.ts';
 import { fsin, fcos } from './fmath.ts';
 import { TICK } from './clock.ts';
+import type { Point } from './grid.ts';
+import type { World } from './world.ts';
+import type { Hasher } from './hash.ts';
+
+export type Vec = Point & { y: number };
+type Range = [number, number];
+
+export interface StrikeKind {
+  kind: string;
+  r: number;
+  flight?: number;
+  flightReal?: Range;
+  delay?: number;
+  crater: number;
+  depth: number;
+  strip: number;
+  scorch: number;
+  flatten: number;
+  ash: number;
+  heat: [number, number, number];
+  ring: { speed: number; s: number; duration: number };
+  shake: Range;
+  alarm: boolean;
+  splash: number;
+  ejecta: { count: number; from: Range; out: Range; up: Range; size: Range; burn: number };
+  screen?: { r: number; life: number };
+}
+
+export interface Barrage { shell: ShellId; count: Range; duration: number; along: number; across: number }
+
+export type ShellId = 'shell-105' | 'shell-300' | 'smoke';
+type KindId = ShellId | 'rod' | 'bomblet' | 'lgb';
+export type BarrageId = 'barrage-light' | 'barrage-heavy' | 'precision' | 'barrage-smoke';
+export type StrikeId = BarrageId | 'shell-105' | 'shell-300' | 'rod' | 'cluster' | 'lgb';
+
+interface StrikeBase extends Point {
+  id: number;
+  r: number;
+  t0: number;
+  t1: number;
+  seed: number;
+  done: boolean;
+}
+// Strikes without sound cues leave these two out.
+interface Quiet { fired?: undefined; whistled?: undefined }
+
+export interface ShellStrike extends StrikeBase {
+  kind: ShellId;
+  from: Vec;
+  // Ground height at the target.
+  gy: number;
+  apex: number;
+  fired: boolean;
+  whistled: boolean;
+}
+export interface BombStrike extends StrikeBase {
+  kind: 'lgb';
+  from: Vec;
+  gy: number;
+  dir: Point;
+  lead: number;
+  fired: boolean;
+  whistled?: undefined;
+  // The id of the jet that carried the bomb.
+  jet: number;
+}
+export interface RodStrike extends StrikeBase, Quiet { kind: 'rod'; from: Vec }
+// az is the flight line.
+export interface CanisterStrike extends StrikeBase, Quiet { kind: 'canister'; az: number }
+export interface BombletStrike extends StrikeBase, Quiet { kind: 'bomblet' }
+export type Strike = ShellStrike | BombStrike | RodStrike | CanisterStrike | BombletStrike;
+
+export interface Jet {
+  id: number;
+  kind: string;
+  from: Vec;
+  to: Vec;
+  t0: number;
+  t1: number;
+  done: boolean;
+  seed: number;
+  bomb?: number;
+}
+
+interface Aim extends Point { seed: number }
+export interface BarrageShot extends Aim { at: number }
+export interface Bomblet extends Aim { r: number; land: number }
 
 // Strike values. r is the blast radius in metres.
 // flight: seconds from firing to impact (shells); delay: seconds to impact (others).
@@ -20,7 +107,7 @@ import { TICK } from './clock.ts';
 // heat: disc radius share, strength and life. ring: front speed, peak impulse, life.
 // ejecta.from is a share of the crater radius; out and up are speeds in m/s.
 // splash: water ring depth is r over this number.
-export const KINDS = {
+export const KINDS: Record<ShellId, StrikeKind & { flight: number }> & Record<'rod', StrikeKind & { delay: number }> & Record<'bomblet' | 'lgb', StrikeKind> = {
   // A sharp, small blast that throws a dark dirt fountain.
   'shell-105': {
     kind: 'shell-105', r: 25, flight: 3, flightReal: [15, 20], crater: 0.32, depth: 0.06, strip: 0.35, scorch: 0.5, flatten: 1.6, ash: 1.2,
@@ -67,7 +154,7 @@ export const BATTERY = { range: 2600, height: 30, apexK: 48, whistle: 1.5 };
 
 // Barrages: shell kind, shell count, impact window (s), ellipse half-axes (m).
 // The ellipse lies along the firing line.
-export const BARRAGES = {
+export const BARRAGES: Record<BarrageId, Barrage> = {
   'barrage-light': { shell: 'shell-105', count: [8, 12], duration: 10, along: 45, across: 25 },
   'barrage-heavy': { shell: 'shell-300', count: [6, 8], duration: 10, along: 60, across: 35 },
   precision: { shell: 'shell-300', count: [3, 3], duration: 1.5, along: 8, across: 5 },
@@ -83,58 +170,58 @@ export const JET = { height: 320, speed: 400, reach: 2400, glide: 3, keep: 0.75 
 export const ROD = { entry: 2000, slant: 0.1 };
 // The cluster canister: seconds to opening, height above the aim, bomblet plan.
 // The ellipse is 120 m along the flight line and 60 m across.
-export const CANISTER = { delay: 1.2, height: 150, count: [20, 40], along: 60, across: 30, land: [0.5, 1.5], r: [8, 12] };
+export const CANISTER: { delay: number; height: number; count: Range; along: number; across: number; land: Range; r: Range } = { delay: 1.2, height: 150, count: [20, 40], along: 60, across: 30, land: [0.5, 1.5], r: [8, 12] };
 
 // The object ids that queue a strike.
-export const STRIKE_CARDS = ['shell-105', 'shell-300', 'rod', 'cluster', 'barrage-light', 'barrage-heavy', 'precision', 'barrage-smoke', 'lgb'];
-const SHELLS = ['shell-105', 'shell-300', 'smoke'];
+export const STRIKE_CARDS: StrikeId[] = ['shell-105', 'shell-300', 'rod', 'cluster', 'barrage-light', 'barrage-heavy', 'precision', 'barrage-smoke', 'lgb'];
+const SHELLS: string[] = ['shell-105', 'shell-300', 'smoke'];
 
 // The tick that lies this many seconds ahead.
-const due = (w, seconds) => w.tick + Math.round(seconds / TICK);
+const due = (w: World, seconds: number) => w.tick + Math.round(seconds / TICK);
 
 // The battery for a world: the same bearing for every shell and every jet.
-export function worldBattery(seed) {
+export function worldBattery(seed: string): Vec & { bearing: number } {
   const b = createRng(`${seed}/battery`).range(0, Math.PI * 2);
   return { bearing: b, x: fsin(b) * BATTERY.range, y: BATTERY.height, z: fcos(b) * BATTERY.range };
 }
 
-export function startStrike(w, id, { x, z }) {
+export function startStrike(w: World, id: StrikeId, { x, z }: Point) {
   if (!STRIKE_CARDS.includes(id)) throw new Error(`unknown strike "${id}"`);
   beginHavoc(w);
   const rng = createRng(`${w.seed}/strike/${w.tick}/${w.strikes.length}`);
   const seed = rng.u32();
   if (id === 'cluster') {
     const az = rng.range(0, Math.PI * 2);
-    const s = queue(w, { kind: 'canister', x, z, r: 0, t1: due(w, CANISTER.delay), seed, az });
+    const s = queue<CanisterStrike>(w, { ...entry(w), kind: 'canister', x, z, r: 0, t1: due(w, CANISTER.delay), seed, az });
     push(w, 'cluster.incoming', CANISTER.delay, x, z, { az });
     return s;
   }
   if (id === 'rod') {
-    const K = KINDS.rod, s = queue(w, { kind: 'rod', x, z, r: K.r, t1: due(w, K.delay), seed });
     // The streak runs from the entry point down to the ground at the target.
-    const a = rng.range(0, Math.PI * 2), run = ROD.entry * ROD.slant;
-    s.from = { x: x + fsin(a) * run, y: ROD.entry, z: z + fcos(a) * run };
+    const K = KINDS.rod, a = rng.range(0, Math.PI * 2), run = ROD.entry * ROD.slant;
+    const from = { x: x + fsin(a) * run, y: ROD.entry, z: z + fcos(a) * run };
+    const s = queue<RodStrike>(w, { ...entry(w), kind: 'rod', x, z, r: K.r, t1: due(w, K.delay), seed, from });
     push(w, 'rod.streak', K.delay, x, z, { y: heightAt(w.terrain, x, z), fx: s.from.x, fy: s.from.y, fz: s.from.z, t0: w.tick, t1: s.t1 });
     return s;
   }
   if (id === 'lgb') return startJet(w, { x, z, seed });
-  if (BARRAGES[id]) return startBarrage(w, id, { x, z, seed });
-  return fireShell(w, id, { x, z, fire: w.tick, seed });
+  if (id === 'shell-105' || id === 'shell-300') return fireShell(w, id, { x, z, fire: w.tick, seed });
+  return startBarrage(w, id, { x, z, seed });
 }
 
-function queue(w, s) {
-  s.id = w.strikes.length;
-  s.t0 ??= w.tick;
-  s.done = false;
+// The fields each new strike starts with.
+const entry = (w: World) => ({ id: w.strikes.length, t0: w.tick, done: false });
+
+function queue<S extends Strike>(w: World, s: S): S {
   w.strikes.push(s);
   return s;
 }
 
 // One shell, fired at tick `fire` from the battery, landing flight seconds later.
-function fireShell(w, kind, { x, z, fire, seed }) {
+function fireShell(w: World, kind: ShellId, { x, z, fire, seed }: Aim & { fire: number }) {
   const K = KINDS[kind], bat = worldBattery(w.seed);
-  const s = queue(w, {
-    kind, x, z, r: K.r, t0: fire, t1: fire + Math.round(K.flight / TICK), seed,
+  const s = queue<ShellStrike>(w, {
+    ...entry(w), kind, x, z, r: K.r, t0: fire, t1: fire + Math.round(K.flight / TICK), seed,
     from: { x: bat.x, y: bat.y, z: bat.z }, gy: heightAt(w.terrain, x, z), apex: BATTERY.apexK * K.flight * K.flight,
     fired: false, whistled: false,
   });
@@ -142,7 +229,7 @@ function fireShell(w, kind, { x, z, fire, seed }) {
 }
 
 // Where a shell is t seconds after firing: a parabola from the battery to the target.
-export function shellAt(s, t, out = {}) {
+export function shellAt(s: ShellStrike, t: number, out: Vec = { x: 0, y: 0, z: 0 }): Vec {
   const T = (s.t1 - s.t0) * TICK, u = Math.min(1, Math.max(0, t / T));
   out.x = s.from.x + (s.x - s.from.x) * u;
   out.z = s.from.z + (s.z - s.from.z) * u;
@@ -151,12 +238,12 @@ export function shellAt(s, t, out = {}) {
 }
 
 // The shell plan of a barrage: targets in the ellipse and firing offsets in ticks.
-export function planBarrage(seed, id, x, z, bearing) {
+export function planBarrage(seed: number, id: BarrageId, x: number, z: number, bearing: number): BarrageShot[] {
   const B = BARRAGES[id], rng = createRng(`barrage/${seed}`);
   const count = rng.int(B.count[0], B.count[1] + 1);
   const span = Math.round(B.duration / TICK);
   // The along axis points from the battery to the target.
-  const ux = -fsin(bearing), uz = -fcos(bearing), out = [];
+  const ux = -fsin(bearing), uz = -fcos(bearing), out: BarrageShot[] = [];
   for (let k = 0; k < count; k++) {
     // A square root spreads the points evenly over the ellipse.
     const b = rng.range(0, Math.PI * 2), q = Math.sqrt(rng.float());
@@ -170,7 +257,7 @@ export function planBarrage(seed, id, x, z, bearing) {
   return out;
 }
 
-function startBarrage(w, id, { x, z, seed }) {
+function startBarrage(w: World, id: BarrageId, { x, z, seed }: Aim): ShellStrike[] {
   const B = BARRAGES[id], plan = planBarrage(seed, id, x, z, worldBattery(w.seed).bearing);
   const shells = plan.map((p) => fireShell(w, B.shell, { x: p.x, z: p.z, fire: w.tick + p.at, seed: p.seed }));
   push(w, 'barrage.ordered', shells.length, x, z, { kind: id, shell: B.shell });
@@ -179,7 +266,7 @@ function startBarrage(w, id, { x, z, seed }) {
 
 // The jet flies from the battery side over the target and off the far side.
 // It releases the bomb early enough that the glide ends on the target.
-export function planJet(w, x, z) {
+export function planJet(w: World, x: number, z: number) {
   const bat = worldBattery(w.seed), J = JET;
   const dx = x - bat.x, dz = z - bat.z, len = Math.sqrt(dx * dx + dz * dz), ux = dx / len, uz = dz / len;
   // The bomb glides from the jet speed down to keep x that speed.
@@ -193,14 +280,14 @@ export function planJet(w, x, z) {
   };
 }
 
-function startJet(w, { x, z, seed }) {
+function startJet(w: World, { x, z, seed }: Aim): BombStrike {
   const p = planJet(w, x, z), t0 = w.tick;
-  const jet = { id: w.aircraft.length, kind: 'jet', from: p.from, to: p.to, t0, t1: t0 + Math.round(p.total / TICK), done: false, seed };
+  const jet: Jet = { id: w.aircraft.length, kind: 'jet', from: p.from, to: p.to, t0, t1: t0 + Math.round(p.total / TICK), done: false, seed };
   w.aircraft.push(jet);
   const rel = t0 + Math.round(p.release / TICK);
   const at = { x: p.from.x + p.dir.x * (JET.reach - p.lead), y: JET.height, z: p.from.z + p.dir.z * (JET.reach - p.lead) };
-  const bomb = queue(w, {
-    kind: 'lgb', x, z, r: KINDS.lgb.r, t0: rel, t1: rel + Math.round(JET.glide / TICK), seed,
+  const bomb = queue<BombStrike>(w, {
+    ...entry(w), kind: 'lgb', x, z, r: KINDS.lgb.r, t0: rel, t1: rel + Math.round(JET.glide / TICK), seed,
     from: at, gy: heightAt(w.terrain, x, z), dir: p.dir, lead: p.lead, fired: false, jet: jet.id,
   });
   jet.bomb = bomb.id;
@@ -209,7 +296,7 @@ function startJet(w, { x, z, seed }) {
 }
 
 // Where the jet is at tick t (fractional ticks are fine).
-export function jetAt(jet, t, out = {}) {
+export function jetAt(jet: Jet, t: number, out: Vec = { x: 0, y: 0, z: 0 }): Vec {
   const u = Math.min(1, Math.max(0, (t - jet.t0) / (jet.t1 - jet.t0)));
   out.x = jet.from.x + (jet.to.x - jet.from.x) * u;
   out.y = jet.from.y + (jet.to.y - jet.from.y) * u;
@@ -219,7 +306,7 @@ export function jetAt(jet, t, out = {}) {
 
 // Where the guided bomb is t seconds after release.
 // It leaves at the jet speed, slows to keep x that speed and dives onto the target.
-export function bombAt(s, t, out = {}) {
+export function bombAt(s: BombStrike, t: number, out: Vec = { x: 0, y: 0, z: 0 }): Vec {
   const G = (s.t1 - s.t0) * TICK, u = Math.min(1, Math.max(0, t / G));
   // d(u) = lead x (a u + (1 - a) u^2) starts at the jet speed.
   const a = (JET.speed * G) / s.lead, d = s.lead * (a * u + (1 - a) * u * u);
@@ -230,12 +317,12 @@ export function bombAt(s, t, out = {}) {
 }
 
 // Bomblet targets and landing ticks after the opening, from the canister seed.
-export function planBomblets(seed, x, z, az) {
+export function planBomblets(seed: number, x: number, z: number, az: number): Bomblet[] {
   const C = CANISTER, rng = createRng(`bomblets/${seed}`);
   const count = rng.int(C.count[0], C.count[1] + 1);
   // Landing gaps are whole ticks, so they stay inside the window after rounding.
   const g0 = Math.ceil(C.land[0] / TICK - 1e-9), g1 = Math.floor(C.land[1] / TICK + 1e-9);
-  const ax = fsin(az), az2 = fcos(az), out = [];
+  const ax = fsin(az), az2 = fcos(az), out: Bomblet[] = [];
   for (let k = 0; k < count; k++) {
     // A square root spreads the points evenly over the ellipse.
     const b = rng.range(0, Math.PI * 2), q = Math.sqrt(rng.float());
@@ -245,7 +332,7 @@ export function planBomblets(seed, x, z, az) {
   return out;
 }
 
-export function stepStrikes(w) {
+export function stepStrikes(w: World) {
   const list = w.strikes;
   if (!list) return;
   const whistle = Math.round(BATTERY.whistle / TICK);
@@ -271,7 +358,7 @@ export function stepStrikes(w) {
 }
 
 // The jets cross the map and leave; the director marks them done.
-export function stepAircraft(w) {
+export function stepAircraft(w: World) {
   for (const jet of w.aircraft ?? []) {
     if (jet.done || w.tick + 1 < jet.t1) continue;
     jet.done = true;
@@ -280,17 +367,17 @@ export function stepAircraft(w) {
 }
 
 // The canister opens above the aim point and drops its bomblets.
-function open(w, s) {
+function open(w: World, s: CanisterStrike) {
   const y = heightAt(w.terrain, s.x, s.z) + CANISTER.height;
   const plan = planBomblets(s.seed, s.x, s.z, s.az);
   push(w, 'cluster.open', plan.length, s.x, s.z, { y, az: s.az });
   emit(w.bus, { ch: CH.ALARM, shape: SHAPE.DISC, x: s.x, z: s.z, r: 240, s: 1, duration: 6, fear: 1, fearR: 240 });
   // The opening counts as tick w.tick + 1, so each bomblet lands b.land ticks later.
-  for (const b of plan) queue(w, { kind: 'bomblet', x: b.x, z: b.z, r: b.r, t0: w.tick, t1: w.tick + 1 + b.land, seed: b.seed });
+  for (const b of plan) queue<BombletStrike>(w, { ...entry(w), kind: 'bomblet', x: b.x, z: b.z, r: b.r, t1: w.tick + 1 + b.land, seed: b.seed });
 }
 
-function detonate(w, s) {
-  const K = KINDS[s.kind], { x, z, r } = s, bus = w.bus;
+function detonate(w: World, s: Exclude<Strike, CanisterStrike>) {
+  const K: StrikeKind = KINDS[s.kind], { x, z, r } = s, bus = w.bus;
   emit(bus, { ch: CH.HEAT, shape: SHAPE.DISC, x, z, r: K.heat[0] * r, s: K.heat[1], duration: K.heat[2] });
   emit(bus, { ch: CH.BLAST, shape: SHAPE.RING, x, z, r, r0: 0, speed: K.ring.speed, s: K.ring.s, duration: K.ring.duration });
   emit(bus, { ch: CH.SHAKE, shape: SHAPE.GLOBAL, x, z, r: 1, s: K.shake[0], duration: K.shake[1] });
@@ -318,10 +405,10 @@ function detonate(w, s) {
   push(w, 'blast', r, x, z, { kind: K.kind });
 }
 
-export function hashStrikes(w, h) {
+export function hashStrikes(w: World, h: Hasher) {
   for (const s of w.strikes ?? []) { h.f32(s.x); h.f32(s.z); h.f32(s.r); h.u32(s.t0); h.u32(s.t1); h.u32(s.done ? 1 : 0); }
   for (const j of w.aircraft ?? []) { h.u32(j.t0); h.u32(j.t1); h.u32(j.done ? 1 : 0); }
 }
 
 // Shell kinds a view draws in flight.
-export const isShell = (s) => SHELLS.includes(s.kind);
+export const isShell = (s: Strike): s is ShellStrike => SHELLS.includes(s.kind);

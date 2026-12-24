@@ -4,13 +4,28 @@ import { testBlast } from './testblast.ts';
 import { startMeteor, startCluster, TIERS } from './meteor.ts';
 import { startTsunami } from './tsunami.ts';
 import { startStrike, KINDS, BARRAGES, CANISTER } from './military.ts';
+import type { Point } from './grid.ts';
+import type { World } from './world.ts';
+import type { BarrageId, StrikeId } from './military.ts';
 
-const strike = (id) => (w, at) => startStrike(w, id, at);
+// Where a drop lands; a row may add its own setting.
+export type DropAt = Point & { r?: number };
+
+export interface Droppable {
+  readonly id: string;
+  readonly name: string;
+  readonly group: string;
+  readonly r: number | null;
+  readonly about: string;
+  drop(w: World, at: DropAt): unknown;
+}
+
+const strike = (id: StrikeId) => (w: World, at: DropAt) => startStrike(w, id, at);
 // A barrage reaches its ellipse plus one shell's blast.
-const reach = (id) => BARRAGES[id].along + KINDS[BARRAGES[id].shell].r;
+const reach = (id: BarrageId) => BARRAGES[id].along + KINDS[BARRAGES[id].shell].r;
 
 // r is the ring's radius in metres; null means the whole coast, so no ring shows.
-const object = (id, name, group, r, about, drop) => Object.freeze({ id, name, group, r, about, drop });
+const object = (id: string, name: string, group: string, r: number | null, about: string, drop: Droppable['drop']): Droppable => Object.freeze({ id, name, group, r, about, drop });
 
 export const OBJECTS = Object.freeze([
   object('meteor', 'Meteorite', 'Sky', TIERS.medium.r, 'Something bright, coming in fast.', (w, at) => startMeteor(w, at)),
@@ -30,10 +45,10 @@ export const OBJECTS = Object.freeze([
 ]);
 
 const byId = new Map(OBJECTS.map((o) => [o.id, o]));
-export const objectOf = (id) => byId.get(id) ?? null;
+export const objectOf = (id: string): Droppable | null => byId.get(id) ?? null;
 
 // Drops an object on the world at a ground point.
-export function dropObject(w, id, { x, z }) {
+export function dropObject(w: World, id: string, { x, z }: Point) {
   const o = objectOf(id);
   if (!o) throw new Error(`unknown object "${id}"`);
   return o.drop(w, { x, z });

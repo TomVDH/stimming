@@ -1,6 +1,8 @@
 // Garden decor models: small multi-colour pieces, base at y = 0, front along +z.
 import { chamferBox, wedge, cylinder, cone } from './prims.ts';
 import { merge, linearRGB } from './structure.ts';
+import type { Mesh } from './prims.ts';
+import type { MergeItem } from './structure.ts';
 
 const C = {
   shed: '#5F8070', shedRoof: '#3E4A52', door: '#4A5F54', glass: '#D6ECEE', frame: '#F2F0EA',
@@ -13,7 +15,7 @@ const C = {
 };
 
 // Lays a vertical shape on its side, along x.
-function onSide(g) {
+function onSide(g: Mesh) {
   const pos = Float32Array.from(g.pos), nrm = Float32Array.from(g.nrm);
   for (let i = 0; i < pos.length; i += 3) {
     const [x, y] = [pos[i], pos[i + 1]];
@@ -24,10 +26,10 @@ function onSide(g) {
   return { pos, nrm, idx: g.idx };
 }
 
-const box = (w, h, d, x, y, z, col, b = 0.04, rotY = 0) => ({ g: chamferBox(w, h, d, b), at: [x, y + h / 2, z], rgb: linearRGB(col), rotY, partId: 0 });
-const cyl = (r, h, x, y, z, col, seg = 12) => ({ g: cylinder(r, h, seg), at: [x, y + h / 2, z], rgb: linearRGB(col), partId: 0 });
+const box = (w: number, h: number, d: number, x: number, y: number, z: number, col: string, b = 0.04, rotY = 0): MergeItem => ({ g: chamferBox(w, h, d, b), at: [x, y + h / 2, z], rgb: linearRGB(col), rotY, partId: 0 });
+const cyl = (r: number, h: number, x: number, y: number, z: number, col: string, seg = 12): MergeItem => ({ g: cylinder(r, h, seg), at: [x, y + h / 2, z], rgb: linearRGB(col), partId: 0 });
 
-const BUILD = {
+const BUILD: Record<string, () => MergeItem[]> = {
   shed: () => [box(2.2, 2.0, 1.8, 0, 0, 0, C.shed, 0.06), { g: wedge(2.0, 0.55, 2.4), at: [0, 2.27, 0], rotY: Math.PI / 2, rgb: linearRGB(C.shedRoof), partId: 0 }, box(0.8, 1.6, 0.06, 0.4, 0, 0.92, C.door)],
   greenhouse: () => [box(2.8, 0.3, 2.0, 0, 0, 0, C.frame), box(2.7, 1.6, 1.9, 0, 0.3, 0, C.glass, 0.03), { g: wedge(1.9, 0.6, 2.7), at: [0, 2.2, 0], rotY: Math.PI / 2, rgb: linearRGB(C.glass), partId: 0 }],
   bench: () => [box(1.5, 0.08, 0.45, 0, 0.42, 0, C.wood), box(1.5, 0.42, 0.06, 0, 0.55, -0.2, C.wood), ...[-0.65, 0.65].map((x) => box(0.08, 0.42, 0.42, x, 0, 0, C.iron))],
@@ -54,7 +56,7 @@ const BUILD = {
 
 export const DECOR_KINDS = Object.keys(BUILD);
 
-export function decorGeometry(kind) {
+export function decorGeometry(kind: string) {
   return merge(BUILD[kind]());
 }
 
