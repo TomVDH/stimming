@@ -19,7 +19,7 @@ const STEP = 1 / 30;
 /** The shot's age at which the next one starts, by kind. */
 const AGAIN = { eruption: 150, desert: 75, ocean: 85, underwater: 70, fertilizer: 70, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45 };
 /** Pieces, burning or bare rock, for the kinds that throw them: their speed, how hard they fall, when they leave, and how many of them glow. */
-const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.9, 40, 0, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 70, 0.9, 0] };
+const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.9, 40, 0, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 85, 0.35, 0] };
 /** The ground after each kind: the burnt patch's radius in the gas's world, how dark it is, and how far things break, in real metres. */
 const SCAR = { desert: [1500, 0.6, 0], fertilizer: [1500, 0.55, 300], bomb: [900, 0.8, 26], oil: [1000, 0.75, 0], gas: [1100, 0.7, 30], fuelair: [1500, 0.75, 75] };
 /** What stands round each kind: 0 is the bare plain. */
@@ -124,9 +124,9 @@ float whole(vec3 p, out float m) {
   } else {
     // A quarry: two benches of rock, with fallen stone at the foot, and a truck.
     float w = (vn3(vec3(p.x * 0.07, p.y * 0.03, 1.0)) - 0.5) * 8.0 + (vn3(vec3(p.x * 0.3, p.y * 0.07, 4.0)) - 0.5) * 1.8 + (vn3(vec3(p.x * 0.9, p.y * 0.8, 6.0)) - 0.5) * 0.5;
-    float gone = uWreck.w * smoothstep(52.0, 38.0, abs(p.x)) * (7.0 + 4.0 * vn3(vec3(p.x * 0.12, 2.0, p.y * 0.1))), a = max(p.y - 19.0 - w * 0.12, p.z + 13.0 + gone + w + p.y * 0.18), b = max(p.y - 37.0 - w * 0.15, p.z + 47.0 + w + p.y * 0.12);
-    d = min(a, b) * 0.72; m = 4.0;
-    e = max((p.y - max(0.0, 6.0 - (p.z + 13.0) * 0.55 - w * 0.6 + gone * 1.1 * smoothstep(20.0, -6.0, p.z) + (gone > 0.5 ? 1.6 * vn3(vec3(p.xz * 0.5, 7.0)) : 0.0))) * 0.7, abs(p.x) - 170.0); if (e < d) { d = e; m = 4.0; }
+    float gone = smoothstep(0.0, 32.0, uWreck.z - p.x) * uWreck.w * smoothstep(54.0, 44.0, abs(p.x)) * (6.0 + 7.0 * vn3(vec3(p.x * 0.12, 2.0, p.y * 0.1))), a = max(p.y - 19.0 - w * 0.12, p.z + 13.0 + gone + w + p.y * 0.18), b = max(p.y - 37.0 - w * 0.15, p.z + 47.0 + w + p.y * 0.12);
+    d = min(a, b) * 0.6; m = 4.0;
+    e = max((p.y - max(0.0, 6.0 - max(p.z + 13.0, -5.0) * 0.55 - w * 0.6 + gone * 1.1 * smoothstep(20.0, -6.0, p.z) + (gone > 0.5 ? 1.6 * vn3(vec3(p.xz * 0.5, 7.0)) : 0.0))) * 0.7, abs(p.x) - 170.0); if (e < d) { d = e; m = 4.0; }
     vec3 q = p - vec3(52.0, 0.0, 22.0);
     e = min(box(q - vec3(0.0, 3.4, 0.0), vec3(4.6, 1.5, 2.7)), box(q - vec3(4.6, 3.6, 0.0), vec3(1.3, 1.5, 2.2))); if (e < d) { d = e; m = 6.0; }
     for (int i = -1; i < 2; i++) { e = length(vec2(length(q.xy - vec2(float(i) * 3.6, 1.4)), 0.0)) - 1.4; e = max(e, abs(q.z) - 2.6); if (e < d) { d = e; m = 5.0; } }
@@ -158,7 +158,7 @@ float thingHit(vec3 ro, vec3 rd, out float m) {
   for (int i = 0; i < 100; i++) {
     if (t > t1) break;
     float d = things(ro + rd * t, m);
-    if (d < 0.00012 * t) return t / uMetre;
+    if (d < 0.00006 * t) return t / uMetre;
     t += max(d * 0.9, 0.02);
   }
   return -1.0;
@@ -308,12 +308,12 @@ void main() {
   float m, thing = thingHit(uCam, dir, m);
   if (thing > 0.0 && thing < tEnd) {
     vec3 p = uCam + dir * thing, q = p * uMetre;
-    float k, e = max(0.05, thing * uMetre * uTan * 2.0 / uRes.y);
+    float k, e = max(max(0.12, thing * uMetre * 0.00035), thing * uMetre * uTan * 2.0 / uRes.y);
     vec3 n = normalize(vec3(things(q + vec3(e, 0, 0), k) - things(q - vec3(e, 0, 0), k), things(q + vec3(0, e, 0), k) - things(q - vec3(0, e, 0), k), things(q + vec3(0, 0, e), k) - things(q - vec3(0, 0, e), k)));
     float worn = vn3(q * vec3(0.7, 0.16, 0.7)) * 0.6 + vn3(q * 2.3) * 0.4;
     vec3 col = m < 1.5 ? vec3(0.66, 0.65, 0.61) : m < 2.5 ? vec3(0.42, 0.4, 0.37) : m < 3.5 ? vec3(0.34, 0.17, 0.11) : m < 4.5 ? mix(vec3(0.33, 0.265, 0.19), vec3(0.52, 0.45, 0.35), vn3(q * vec3(0.03, 0.42, 0.03))) : m < 5.5 ? vec3(0.16, 0.12, 0.09) : vec3(0.6, 0.4, 0.06);
     a = vec4(col * (0.72 + 0.5 * worn), thing);
-    b = vec4(n, uSun.r > 0.0 ? thingShade(p + n * e * 3.0 / uMetre, uSunD) : 1.0);
+    b = vec4(n, uSun.r > 0.0 ? thingShade(p + n * max(0.4, thing * uMetre * 0.0005) / uMetre, uSunD) : 1.0);
     c4 = vec4(3.0, 0.0, 0.0, 0.0);
   }
 }`;
@@ -331,6 +331,7 @@ uniform float uDim, uSea, uTime, uPhys, uMetre;
 uniform vec4 uPiece[${PIECES}];
 uniform vec4 uPieceK[${PIECES}];
 uniform int uPieces;
+uniform float uFrontal;
 out vec4 o;
 // A cubic read of a small level, so the glow stays round.
 vec4 bsp(float v) { vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v, s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x; return vec4(x, y, z, 6.0 - x - y - z) / 6.0; }
@@ -374,9 +375,9 @@ vec2 slope(vec2 p, float t) {
 // The cloud's shadow at a point.
 float under(vec3 p) {
   if (uSun.r <= 0.0) return 1.0;
-  float sh = 0.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  for (int i = 0; i < 7; i++) { vec3 c = (p + uSunD * (float(i) + 0.3 + j * 0.8) * 790.0 - BMIN) / CELL; if (all(greaterThan(c, vec3(0.0))) && all(lessThan(c, NF))) { vec4 s = S(uExDye, c); sh += s.r + s.b; } }
-  return exp(-sh * 2.2);
+  float sh = 0.0;
+  for (int i = 0; i < 12; i++) { vec3 c = (p + uSunD * (float(i) + 0.6) * 460.0 - BMIN) / CELL; if (all(greaterThan(c, vec3(0.0))) && all(lessThan(c, NF))) { vec4 s = S(uExDye, c); sh += s.r + s.b; } }
+  return exp(-sh * 1.3);
 }
 void main() {
   vec3 eyeDir = rayAt(gl_FragCoord.xy), bend;
@@ -421,15 +422,17 @@ void main() {
     } else bg = A.rgb * (uSky * (0.55 + 0.6 * n.y) + uSun * max(dot(n, uSunD), 0.0) * 2.0 * lit + clay * uSun * max(uSunD.y, 0.0) * 0.5 * max(0.4 - n.y, 0.0) + fire * (max(face, 0.0) * 0.9 + 0.1));
     bg = mix(air, bg, through);
   }
-  // Pieces fly out on their own arcs; the burning ones trail light.
+  // Pieces fly out on their own arcs; the burning ones trail light. The quarry's come at the eye, in front of the dust.
+  vec4 bits = vec4(0.0);
   for (int i = 0; i < uPieces; i++) {
     vec4 q = uPiece[i], k = uPieceK[i];
     vec2 g = gl_FragCoord.xy - q.zw, l = q.xy - q.zw;
     float w = clamp(dot(g, l) / max(dot(l, l), 1e-3), 0.0, 1.0), d = length(g - l * w);
     if (d > k.x + 1.5) continue;
-    if (k.y <= 0.0) bg = mix(bg, vec3(0.13, 0.105, 0.08) * (uSky + uSun * 0.5), smoothstep(k.x + 1.4, k.x * 0.4, d) * 0.92 * smoothstep(0.5, 0.95, w + 0.15));
-    else bg += mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.66, 0.28), k.z) * smoothstep(k.x + 1.0, k.x * 0.3, d) * (0.25 + 0.75 * w) * k.y;
+    if (k.y <= 0.0) { float on = smoothstep(k.x + 1.2, k.x * 0.5, d) * 0.94 * (uFrontal > 0.5 ? 1.0 : smoothstep(0.5, 0.95, w + 0.15)); bits = vec4(mix(bits.rgb, vec3(0.2, 0.16, 0.12) * (uSky + uSun * 0.5), on), max(bits.a, on)); }
+    else bits.rgb += mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.66, 0.28), k.z) * smoothstep(k.x + 1.0, k.x * 0.3, d) * (0.25 + 0.75 * w) * k.y;
   }
+  if (uFrontal < 0.5) bg = bits.rgb + bg * (1.0 - bits.a);
   bg *= 1.0 + 0.09 * shell;
   bg += (air * 0.045 + uFlash * 0.08) * shell;
   vec4 front, back;
@@ -442,6 +445,7 @@ void main() {
   vec3 there = exp(-length(uCam - vec3(0.0, 2000.0, 0.0)) * uMetre / (CLEAR * 1.3));
   vec3 c = s.rgb * there + air * s.a * (1.0 - there) + bg * (1.0 - s.a);
   c = front.rgb + c * (1.0 - front.a);
+  if (uFrontal > 0.5) c = bits.rgb + c * (1.0 - bits.a);
   c += soft(uv, 1.0) * 0.04 + soft(uv, 2.0) * 0.05 + soft(uv, 3.0) * 0.055 + soft(uv, 4.0) * 0.06 + soft(uv, 5.0) * vec3(0.07, 0.055, 0.045);
   // The eye closes down for the flash.
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -484,7 +488,7 @@ export async function make(canvas, ctx) {
   const mMarch = raw(march(ex.head), { ...ex.uniforms, ...view, uRes: at, uFlip: flip, uStillA: { value: ground.textures[0] } });
   const S = {
     ...view, uExDye: ex.uniforms.uExDye, ...ex.shock, uMetre: metre, uStillA: { value: ground.textures[0] }, uStillB: { value: ground.textures[1] }, uStillC: { value: ground.textures[2] },
-    uPiece: { value: Array.from({ length: PIECES }, () => new THREE.Vector4()) }, uPieceK: { value: Array.from({ length: PIECES }, () => new THREE.Vector4()) }, uPieces: { value: 0 }, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uGlow: { value: glow.texture }, uScar: { value: new THREE.Vector2() }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
+    uPiece: { value: Array.from({ length: PIECES }, () => new THREE.Vector4()) }, uPieceK: { value: Array.from({ length: PIECES }, () => new THREE.Vector4()) }, uPieces: { value: 0 }, uFrontal: { value: 0 }, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uGlow: { value: glow.texture }, uScar: { value: new THREE.Vector2() }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
     uTop: V3(), uFoot: V3(), uSun: V3(), uSunD: V3(), uSky: V3(), uFireAt: V3(), uFire: V3(),
   };
   const sky = makeSkyBakeGL(THREE, renderer);
@@ -545,23 +549,30 @@ export async function make(canvas, ctx) {
       foot.set(0, v.kind === 'eruption' ? CONE : v.kind === 'quarry' ? 330 : 150, v.kind === 'quarry' ? -280 : 0);
       flip3.copy(view.uBasis.value).transpose();
       const { x: w, y: h } = view.uRes.value;
-      const where = (go, u) => {
-        pt.copy(go).multiplyScalar(k * u * Math.exp(-u * 0.12)).add(foot);
+      const row = v.kind === 'quarry';
+      const where = (go, u, along) => {
+        pt.copy(go).multiplyScalar(k * u * Math.exp(-u * 0.12));
+        // Rock comes off the whole face, forward and not far up.
+        if (row) { pt.set(pt.x * 0.35 + along * 1000, pt.y * 0.8, Math.abs(pt.z) * 0.9); }
+        pt.add(foot);
         pt.y -= drop * u * u;
         const land = v.kind === 'eruption' ? CONE * Math.max(0, 1 - Math.hypot(pt.x, pt.z) / FOOT) ** 1.75 : 0, down = pt.y < land;
         pt.sub(eye).applyMatrix3(flip3);
         return [(pt.x / -pt.z / view.uTan.value * h + w) / 2, (pt.y / -pt.z / view.uTan.value * h + h) / 2, down];
       };
       for (const p of pieces) {
-        const [x, y, down] = where(p.go, t);
+        // In the quarry a piece leaves when its own hole fires.
+        const along = p.fade / 0.4 - 1.875, u = row ? t - (along + 1) * 1.35 : t;
+        if (u <= 0) continue;
+        const [x, y, down] = where(p.go, u, along);
         if (down) continue;
-        const [x0, y0] = where(p.go, Math.max(t - 0.16, 0));
+        const [x0, y0] = where(p.go, Math.max(u - (row ? 0.05 : 0.16), 0), along);
         S.uPiece.value[n].set(x, y, x0, y0);
-        S.uPieceK.value[n].set(p.size * h / 900, p.pick > hot ? 0 : Math.exp(-t * p.fade) * 3.2, Math.exp(-t * 1.2), 0);
+        S.uPieceK.value[n].set(p.size * (row ? 1.6 : 1) * h / 900, p.pick > hot ? 0 : Math.exp(-t * p.fade) * 3.2, Math.exp(-t * 1.2), 0);
         n++;
       }
     }
-    S.uPieces.value = n;
+    S.uPieces.value = n; S.uFrontal.value = v.kind === 'quarry' ? 1 : 0;
   };
   const draw = () => {
     if (v.show > 0) { mPart.uniforms.uPart.value = v.show; ex.fluid.pass(mPart, null); return; }
@@ -572,7 +583,7 @@ export async function make(canvas, ctx) {
     fly();
     const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age);
     S.uScar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, age / 0.6));
-    wreck.value.set(breaks ? Math.min(700, Math.round(ex.shock.uExFront.value.w * metre.value / 3) * 3) * (age > 0 && ex.shock.uExFrontK.value.x > 0 || age > 3 ? 1 : 0) : 0, breaks * (0.7 + 0.45 * v.power), 0, v.kind === 'quarry' ? Math.round(Math.min(1, Math.max(0, (age - 1.2) / 3.2)) ** 2 * 40) / 40 : 0);
+    wreck.value.set(breaks ? Math.min(700, Math.round(ex.shock.uExFront.value.w * metre.value / 3) * 3) * (age > 0 && ex.shock.uExFrontK.value.x > 0 || age > 3 ? 1 : 0) : 0, breaks * (0.7 + 0.45 * v.power), v.kind === 'quarry' ? Math.round(Math.min(120, -55 + age * 32)) : 0, v.kind === 'quarry' ? Math.round(Math.min(1, Math.max(0, (age - 0.6) / 4)) * 60) / 60 : 0);
     S.uDim.value = 1 / (1 + 1.6 * flash * calm);
     const now = [...wreck.value, ...eye, v.yaw, v.zoom, v.light, v.kind, ...view.uRes.value].join();
     if (now !== drawn) { drawn = now; ex.fluid.pass(mStill, ground); }

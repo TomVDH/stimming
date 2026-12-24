@@ -275,6 +275,9 @@ uniform vec4 uTube;
 uniform float uTubeTop, uFloor, uUnit;
 // The ball's shape: how flat it is, how much it breaks into rays, and its push upward.
 uniform vec3 uShape;
+// A wall of rock that bursts along x: half its length, its height, how far along it has gone (0 to 1), and dust a second; then its push outward and up.
+uniform vec4 uWall;
+uniform vec2 uWallPush;
 // How much a point lies in jet i's core: 1 on the axis, 0 outside.
 float inJet(int i, vec3 P) {
   vec3 d = P - uJetP[i].xyz;
@@ -296,6 +299,14 @@ float inTube(vec3 P, float top) {
   float h = (P.y - uFloor) / uUnit;
   // The column leans out a little toward its top.
   return smoothstep(uTube.y, uTube.y * 0.3, abs(length(P.xz - uBall.xz) - uTube.x * (1.0 + h * 0.012))) * smoothstep(top, top * 0.7, h);
+}
+// How much a point lies in the bursting wall. It breaks out in lumps, not as one sheet.
+float inWall(vec3 P) {
+  vec3 d = (P - vec3(0.0, uFloor, uBall.z)) / uUnit;
+  float x = d.x + uWall.x, gone = uWall.z * uWall.x * 2.0;
+  if (uWall.w <= 0.0 || x < 0.0 || x > gone) return 0.0;
+  float lump = smoothstep(0.35, 0.75, vn3(vec3(d.x * 0.55, d.y * 0.35, 3.0)));
+  return (0.12 + 1.3 * lump) * smoothstep(0.0, 1.0, x) * smoothstep(gone, gone - 1.5, x) * smoothstep(uWall.y, uWall.y * 0.6, d.y) * smoothstep(2.2, 0.6, abs(d.z - 0.6));
 }
 // uGround: radius, layer depth, smoke a second, push.
 float inDust(vec3 P) { return smoothstep(uGround.x, uGround.x * 0.5, length(P.xz - uBall.xz)) * smoothstep(uGround.y, 0.0, P.y - uFloor); }`;
@@ -319,6 +330,7 @@ void fl3Emit(inout vec3 v, vec3 P) {
     v = mix(v, d / max(uBall.w, 1.0) * uBallK.x * ray + vec3(0.0, uShape.z * ray, 0.0), inBall(P) * 0.5);
   }
   if (uTube.z > 0.0) v = mix(v, vec3(d.x, 0.0, d.z) / max(length(d.xz), CELL) * uTube.z * (0.05 + 0.75 * smoothstep(0.72, 1.0, (P.y - uFloor) / uUnit / uTubeTop)) + vec3(0.0, uTube.z, 0.0), inTube(P, uTubeTop) * 0.8);
+  if (uWallPush.x > 0.0) { float k = inWall(P); v += vec3((vn3(P / uUnit * 0.5) - 0.5) * 0.6, uWallPush.y, uWallPush.x) * vec3(uWallPush.x, 1.0, 1.0) * k * uStep; }
   if (uGround.w > 0.0) v.xz += d.xz / max(length(d.xz), CELL) * uGround.w * inDust(P) * uStep;
 }`;
 
@@ -362,6 +374,7 @@ void main() {
   // The fire warms the dust, so the updraft feeds the stem.
   float dust = uGround.z * inDust(P) * (0.4 + 1.2 * vn3(P / CELL * 0.35 + uTime * 0.3)) * uDt;
   heat += dust * 0.8;
+  if (uWall.w > 0.0) dust += uWall.w * inWall(P) * uDt;
   if (uTube.w > 0.0) add += uTube.w * inTube(P, 5.0) * (0.5 + vn3(P / uUnit * 0.6 + uTime)) * uDt;
   add += max(uBallK.z * ball - ash, 0.0) + dust;
   float drain = 1.0 - min(uDt * uDrain.z * smoothstep(uDrain.x, uDrain.y, P.y), 1.0), keep = max(1.0 - uDiss * uDt, 0.0) * drain;
@@ -442,6 +455,8 @@ export type BlastFrame = {
   radius: number; height: number; on: number; out: number; hot: number; smoke: number;
   /** Where the ball stands from the middle, in x and z; then how flat it is, how much it breaks into rays, and its push upward. */
   shift: readonly [number, number]; shape: readonly [number, number, number];
+  /** A bursting wall: half its length, its height, how far along it has gone, dust a second; then its push outward and up. */
+  wall: readonly [number, number, number, number]; wallPush: readonly [number, number];
   /** When the shock starts. */
   start: number;
   /** How far the smoke's colour goes to pale mist. */
@@ -469,7 +484,7 @@ export type Blast = Exclude<ExplosionKind, 'eruption'>;
 /** A blast t seconds on its own clock after it goes off, for power p from 0 to 1. unit is a length unit in world units. */
 export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFrame {
   const s = Math.cbrt(0.2 + 0.8 * p);
-  const none = { tube: [1, 1, 0, 0], jet: null, dome: [0, 1, 0], pull: 1, tubeTop: 5, shift: [0, 0], shape: [1, 0, 0], start: 0, pale: 0 } as const;
+  const none = { tube: [1, 1, 0, 0], jet: null, dome: [0, 1, 0], pull: 1, tubeTop: 5, shift: [0, 0], shape: [1, 0, 0], start: 0, pale: 0, wall: [1, 1, 0, 0], wallPush: [0, 0] } as const;
   const rise = s * (6 + 34 * (1 - Math.exp(-t / 26)));
   if (kind === 'desert') return {
     ...none, radius: 8 * s, height: 6.4 * s, on: t < 0.35 ? 1 : 0, out: 45 * s, hot: 8, smoke: 4.5,
@@ -520,12 +535,16 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
     };
   }
   if (kind === 'quarry') {
-    // One hole fires after the next along the face; then the rock slides down.
-    const go = Math.min(1, t / 1.8);
+    // Each hole blows its plug up as a thin geyser, one after the next. The face behind it bursts out and the rock slides down.
+    const HOLES = 9, GAP = 0.3, end = HOLES * GAP, n = Math.min(HOLES - 1, Math.floor(t / GAP)), since = t - n * GAP;
+    const odd = (k: number) => { const x = Math.sin((n + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const half = 15.5 * s, face = Math.min(1, Math.max(0, t - 0.25) / end), late = t - end;
     return {
-      ...none, radius: 2.6 + 0.7 * s, height: 3.4, on: t < 1.8 && (t * 6.1) % 1 < 0.55 ? 1 : 0, out: 90, hot: 0.2, smoke: 6, shape: [0.55, 1, 560 * (0.6 + 0.6 * p)], shift: [t < 1.8 ? (-15 + 30 * go) * s : 0, -3.5],
-      dustRadius: 15 * s, dust: 0.9 * ease(1, 3, t) * Math.max(0, 1 - t / 14), push: 60 * ease(1, 3, t) * Math.max(0, 1 - t / 8),
-      pull: 0.1 + 0.9 * ease(1.6, 4, t), flash: 0.03 * Math.exp(-t / 0.2), heat: 0.1 * Math.exp(-t / 0.5), rise: 5,
+      ...none, radius: (1.15 + 0.5 * odd(1)) * (0.8 + 0.3 * p), height: 6.6, on: t < end && since < 0.15 ? 1 : 0, out: 16, hot: 0.1, smoke: 4.5,
+      shape: [0.45, 0, (700 + 620 * odd(2)) * (0.75 + 0.35 * p)], shift: [(-1 + (2 * (n + 0.5)) / HOLES) * half + (odd(3) - 0.5) * 0.8, -3.9],
+      dustRadius: 1, dust: 0, push: 0,
+      wall: [half, 6.2, face, 4 * Math.max(0, 1 - Math.max(0, late) / 3)], wallPush: [250 * (0.7 + 0.5 * p) * Math.max(0, 1 - Math.max(0, late) / 2.4), 46 * Math.max(0, 1 - Math.max(0, late) / 0.8)],
+      pull: 0.25 + 0.75 * ease(end, end + 3, t), flash: 0.02 * Math.exp(-t / 0.2), heat: 0.05 * Math.exp(-t / 0.5), rise: 5,
     };
   }
   // Underwater: no ball in the air. A tube of water breaks out, the shock's cloud hides it, then the water falls.
@@ -560,7 +579,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
   /** What the gas passes read. */
   const G = {
     uJetP: { value: [vec4(), vec4()] }, uJetA: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] }, uJetK: { value: [vec4(), vec4()] },
-    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uShape: { value: vec3([1, 0, 0]) }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
+    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uShape: { value: vec3([1, 0, 0]) }, uWall: { value: vec4() }, uWallPush: { value: new THREE.Vector2() }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
     uStep: { value: 0 }, uWind: { value: new THREE.Vector2() }, uSwell: { value: 0 }, uDiss: { value: 0 }, uCool: { value: 0 },
     uCeil: { value: vec4() }, uDrain: { value: vec3([drain.lo, drain.hi, drain.rate]) },
   };
@@ -708,6 +727,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
       const b = blastAt(kind, t, p, unit), look = EXPLOSION_KINDS[kind];
       G.uBall.value.set(at[0] + b.shift[0] * unit, at[1] + b.height * unit, at[2] + b.shift[1] * unit, b.radius * unit);
       G.uShape.value.set(...b.shape);
+      G.uWall.value.set(...b.wall); G.uWallPush.value.set(...b.wallPush);
       uniforms.uExTint.value.copy(own).lerp(PALE, b.pale);
       G.uBallK.value.set(b.out, b.hot, b.smoke, b.on);
       G.uGround.value.set(b.dustRadius * unit, unit * 2.5, b.dust, b.push);
@@ -751,7 +771,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     G.uBallK.value.set(0, 0, 0, 0); G.uGround.value.set(1, unit * 2.5, 0, 0);
     glow([0, floor, 0], 0, 0);
     shock.uExFrontK.value.set(0, 0);
-    G.uTube.value.set(1, 1, 0, 0); G.uDome.value.set(0, 1, 0);
+    G.uWall.value.set(1, 1, 0, 0); G.uWallPush.value.set(0, 0); G.uTube.value.set(1, 1, 0, 0); G.uDome.value.set(0, 1, 0);
     fluid.clear();
     const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);

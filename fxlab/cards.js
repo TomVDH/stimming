@@ -115,7 +115,7 @@ const fromFront = (fx, lab, tips = {}) => ({
 /** The time of day that each kind of explosion opens at: 0 day, 1 dusk, 2 night. */
 const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0 };
 /** How near the camera stands to the small ones. */
-const EXPLOSION_ZOOM = { fertilizer: 1.1, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 1.9 };
+const EXPLOSION_ZOOM = { fertilizer: 1.1, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
 const EXPLOSION_AT = {
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
@@ -127,7 +127,7 @@ const EXPLOSION_AT = {
   oil: [['Burst', 0.5], ['Fireball', 3], ['Rise', 9], ['Black smoke', 25], ['Burning', 60]],
   gas: [['Burst', 0.4], ['Fireball', 3], ['Lift', 8], ['Mushroom', 16], ['Fade', 36]],
   fuelair: [['Mist', 2.2], ['Light', 2.8], ['Fireball', 5], ['Rise', 13], ['Fade', 40]],
-  quarry: [['First holes', 0.6], ['Whole row', 1.7], ['Slide', 5], ['Dust', 13], ['Clear', 34]],
+  quarry: [['First holes', 0.7], ['Whole row', 2.6], ['Slide', 5], ['Dust', 13], ['Clear', 34]],
 };
 /** Knobs that a kind does not read. */
 const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'] };

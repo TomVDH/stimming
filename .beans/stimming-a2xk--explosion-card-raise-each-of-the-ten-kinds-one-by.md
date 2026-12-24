@@ -30,3 +30,6 @@ Weakest now: the quarry's dust still reads as one long roll; the fertilizer's sh
 On screen the card ran at 13 fps with the Fable session on the same GPU. At 1020 x 1350: march 23 to 33 ms, picture 14 ms, gas step about 11 ms. Fix: skip empty air by blocks, light the smoke with fewer reads, draw the still scenery once.
 
 After, same size, best of twelve with other sessions on the GPU: whole picture 30 to 10 ms for Desert, 30 to 13 ms for Oil, 18 ms for Ocean (its mirror); the still scenery draws once. The ten look the same as before.
+
+## Quarry, second pass (Tom's pick)
+Nine separate geysers from the bench top, one after the next; the face bursts out brown behind them in lumps; the rock slides along with the firing and heaps at the foot; loose rock flies at the eye. The camera stands nearer.
