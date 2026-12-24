@@ -231,7 +231,7 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
   const doors = makeDoors(G);
   return {
     /** True when a held picture must take its letters again. */
-    stale: (said: Said) => moving(said) || inked !== ready || (WORDS[said.n].cut === 'splash' && doors.stale()),
+    stale: (said: Said) => moving(said) || inked !== ready || (said.ink > 0 && WORDS[said.n].cut === 'splash' && doors.stale()),
     /** Sets one frame's line and year. Without a frame there is no text. */
     set(titles: BurnIn, said: Said | undefined, year: number, asp: number, own: Record<string, number> = {}, still = false) {
       titles.set({ ...TITLES, ...own });
@@ -242,7 +242,8 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
       const line = Math.min(SIZE, ...WORDS.filter(v => !v.big && playing(v) === playing(w)).map(fits));
       const size = w.big ? Math.min(w.big * line, fits(w)) : line;
       titles.layer(0, said ? strip : null, titlePlace(strip, size, x, y, asp), said?.ink, said?.typed, said?.soft, w.haze ?? HAZE.on ? 1 : 0);
-      if (said && w.cut === 'splash') return doors.set(titles, still);
+      // A cut with no text has no ink, and keeps its year.
+      if (said?.ink && w.cut === 'splash') return doors.set(titles, still);
       const small = SIZE * Math.min(1, Math.max(0.75, asp));
       titles.layer(1, stamp ?? null, stamp && titlePlace(stamp, small, STAMP[0], STAMP[1] + 1.6 * small, asp, true), 1, 9, 1, HAZE.on ? 0.5 : 0);
     },

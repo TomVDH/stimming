@@ -34,8 +34,8 @@ const f = v => (v = Math.round(v * 10) / 10, `${Math.floor(v / 60)}:${(v % 60).t
   start = id => store.trims[id]?.[0] ?? 0, end = id => store.trims[id]?.[1] ?? secs[id], len = id => end(id) - start(id), sum = a => a.reduce((n, i) => n + len(i), 0);
 // The splash screen is not part of the intro's time.
 const from = () => sum(reel.slice(0, cut).filter(x => !x.startsWith('splash')));
-// The echo comes in 1.4 s before the first text of the order starts. The synth's beats follow the cuts.
-function echo() { const marks = [0]; for (const id of reel) if (!id.startsWith('splash')) marks.push(marks.at(-1) + len(id)); if (marks.join() !== gg.MUSIC.cuts.join()) gg.MUSIC.cuts = marks; let at = 0; for (const id of reel) { if (id.startsWith('splash')) continue; const w = gg.WORDS.find(w => w.cut === id && w.from < end(id)); if (w) { gg.MUSIC.at = Math.max(0, at + Math.max(0, w.from - start(id)) - 1.4); return; } at += len(id); } }
+// The echo comes in 1.4 s before the first text of the order starts, or at once in an order with its own texts. The synth's beats follow the cuts.
+function echo() { const marks = [0]; for (const id of reel) if (!id.startsWith('splash')) marks.push(marks.at(-1) + len(id)); if (marks.join() !== gg.MUSIC.cuts.join()) gg.MUSIC.cuts = marks; if (store.texts[name]) { gg.MUSIC.at = 0; return; } let at = 0; for (const id of reel) { if (id.startsWith('splash')) continue; const w = gg.WORDS.find(w => w.cut === id && w.from < end(id)); if (w) { gg.MUSIC.at = Math.max(0, at + Math.max(0, w.from - start(id)) - 1.4); return; } at += len(id); } }
 function draw() {
   if (stood && (run || !gg.WORDS.includes(stood) || stood.cut !== reel[cut])) stood = null; gg.brief.line = stood ? gg.WORDS.indexOf(stood) : null;
   echo(); const id = reel[cut]; gg.brief.hold = [gg.CUTS.findIndex(x => x.id === id), t]; gg.brief.trim = [start(id), end(id)]; const now = from() + t - start(id); gg.brief.clock = run ? id.startsWith('splash') ? 0 : now : -1; gg.brief.wait = id.startsWith('splash');
@@ -49,13 +49,16 @@ function draw() {
 const FOCUS = { shade: 36, early: 70, faces: 62, seal: 78, cargo: 74, home: 60, rooms: 78, sun: 42, eclipse: 45, far: 84, dot: 72, sent: 50, chip: 66, heat: 46, white: 40, violet: 20, azure: 8, voyage: 38, crew: 48, near: 50, star: 68, rim: 4, storm: 30, news: 100, log: 78, mag: 52, path: 78, paper: 80, bread: 72, lines: 62, symbol: 62, field: 62, dome: 32, dates: 70, list: 74, 'splash-planet': 8 };
 const paint = (b, id) => { const x = base(id); b.style.setProperty('--pic', `url(thumbs/${x}.jpg)`); b.style.setProperty('--at', `${FOCUS[x] ?? 50}%`); };
 const own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
-const store = { orders: {}, faves: [], notes: {}, words: {}, trims: {}, secs: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
+const store = { orders: {}, faves: [], notes: {}, words: {}, texts: {}, trims: {}, secs: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
 let name = 'First order', noted = '', worded = '', first = null;
 // The text lines. Each change goes to the toy at once, and to this browser's store.
 const linesOf = id => gg.WORDS.filter(w => w.cut === id);
+// An order in `texts` has its own texts, and starts with none. All other orders share `words`.
+const book = () => store.texts[name] ?? store.words, given = id => first.filter(w => w.cut === id && (!store.texts[name] || id.startsWith('splash')));
+function texts() { const ids = new Set([...first.map(w => w.cut), ...Object.keys(book())]); gg.WORDS.splice(0, gg.WORDS.length, ...[...ids].filter(id => id in secs).flatMap(id => structuredClone(book()[id] ?? given(id)))); stood = null; worded = ''; }
 function put(id, list) { list.sort((a, b) => a.from - b.from); const i = gg.WORDS.findIndex(w => w.cut === id), at = i < 0 ? gg.WORDS.length : i; for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.splice(at, 0, ...list); }
-function keep(id) { const now = linesOf(id), was = first.filter(w => w.cut === id); if (JSON.stringify(now) === JSON.stringify(was)) delete store.words[id]; else store.words[id] = structuredClone(now); save(); undo(id); }
-const undo = id => { const b = $('#undo'); if (b) b.hidden = !store.words[id]; };
+function keep(id) { const now = linesOf(id), was = given(id); if (JSON.stringify(now) === JSON.stringify(was)) delete book()[id]; else book()[id] = structuredClone(now); save(); undo(id); }
+const undo = id => { const b = $('#undo'); if (b) b.hidden = !!store.texts[name] || !store.words[id]; };
 // Shows this line whole. The picture stops where it is.
 let stood = null;
 function stand(w) { run = false; mark(); stood = w; }
@@ -75,7 +78,7 @@ function panel() {
     return d;
   });
   const side = document.createElement('div'); side.className = 'side';
-  const back = btn('Undo changes', () => { put(id, structuredClone(first.filter(w => w.cut === id))); keep(id); panel(); }); back.id = 'undo';
+  const back = btn('Undo changes', () => { put(id, structuredClone(given(id))); keep(id); panel(); }); back.id = 'undo';
   side.append(btn('Add text', () => { const last = all.at(-1), w = { cut: id, from: tenth(last ? Math.min(end(id) - 1, Math.max(last.from + 1, (last.from + end(id)) / 2)) : start(id)), lines: ['New text'], at: [...(last?.at ?? [-0.62, -0.42])], slim: [...(last?.slim ?? [-0.8, -0.5])] }; put(id, [...linesOf(id), w]); keep(id); panel(); stand(w); const a = [...$('#words').querySelectorAll('textarea')].at(-1); a.focus(); a.select(); }), back);
   box.replaceChildren(...rows, side); undo(id);
 }
@@ -93,6 +96,11 @@ function stretch(id, long) {
   const k = long / len(id), t0 = store.trims[id], all = tenth(secs[id] * k), a = tenth(start(id) * k), z = tenth(a + long);
   secs[id] = t0 ? Math.max(z, all) : long; gg.CUTS.find(c => c.id === id).secs = secs[id]; if (t0) store.trims[id] = [a, z];
   if (Math.abs(secs[id] - full[id]) < 0.05) { delete store.secs[id]; secs[id] = gg.CUTS.find(c => c.id === id).secs = full[id]; } else store.secs[id] = secs[id];
+  // The texts of the other orders move too.
+  for (const b of [store.words, ...Object.values(store.texts)]) {
+    if (b === book()) continue; const was = first.filter(w => w.cut === id), all = b[id] ?? (b === store.words ? was : []); if (!all.length) continue;
+    const now = all.map(w => ({ ...w, from: store.secs[id] ? Math.round(w.from * k * 100) / 100 : tenth(w.from * k) })); if (b === store.words && JSON.stringify(now) === JSON.stringify(was)) delete b[id]; else b[id] = now;
+  }
   for (const w of linesOf(id)) w.from = Math.round(w.from * k * 100) / 100; keep(id); stood = null; t = start(id); build(); panel(); draw();
 }
 $('#long').onchange = e => { const id = reel[cut], v = tenth(+e.target.value); if (!ready || !(v >= 0.5)) return void (e.target.value = tenth(len(id))); stretch(id, Math.min(120, v)); };
@@ -161,7 +169,7 @@ function grab(b, id, press) {
   };
 }
 const go = i => { stood = null; cut = Math.max(0, Math.min(reel.length - 1, i)); t = start(reel[cut]); if (ready) draw(); }, mark = () => { $('#play').textContent = run ? 'Pause' : 'Play'; };
-const pick = k => { name = store.name = k; save(); reel = store.orders[k] ?? REELS[k]; list(); build(); go(0); };
+const pick = k => { name = store.name = k; save(); reel = store.orders[k] ?? REELS[k]; if (first) texts(); list(); build(); go(0); };
 function list() {
   const group = (label, all) => { const g = document.createElement('optgroup'); g.label = label; g.append(...all.map(k => new Option(k, k, k === name, k === name))); return g; }, mine = Object.keys(store.orders);
   $('#order').replaceChildren(...mine.length ? [group('Mine', mine)] : [], group('Given', Object.keys(REELS)));
@@ -172,7 +180,7 @@ $('#pics').onclick = () => { location.href = 'list.html' + location.search; };
 // The picture list in another tab can write a new order.
 addEventListener('storage', e => { if (e.key === own) location.reload(); });
 $('#copy').onclick = async () => { const copy = $('#copy'), text = [name, ...reel.map(id => `${tag(id)}. ${NAME[base(id)]} (${tenth(len(id))} s${store.trims[id] ? `, from ${start(id)} to ${end(id)} of ${secs[id]}` : ''}${isPaper(id) ? `, ${WAYS.find(x => x[0] === way(id))[1].toLowerCase()}` : ''})${store.notes[base(id)] ? `: ${store.notes[base(id)]}` : ''}${linesOf(id).map(w => `\n   ${tenth(Math.max(0, w.from - start(id)))} s: ${w.lines.join(' / ')}`).join('')}`)].join('\n'); try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; } setTimeout(() => { copy.textContent = 'Copy list'; }, 1500); };
-$('#drop').onclick = () => { const drop = $('#drop'); if (!drop.dataset.sure) { drop.dataset.sure = 1; drop.textContent = 'Press again'; setTimeout(() => { delete drop.dataset.sure; drop.textContent = 'Delete order'; }, 3000); return; } delete store.orders[name]; pick('First order'); };
+$('#drop').onclick = () => { const drop = $('#drop'); if (!drop.dataset.sure) { drop.dataset.sure = 1; drop.textContent = 'Press again'; setTimeout(() => { delete drop.dataset.sure; drop.textContent = 'Delete order'; }, 3000); return; } delete store.orders[name]; delete store.texts[name]; pick('First order'); };
 const say = $('#say');
 say.onfocus = () => { run = false; mark(); };
 say.oninput = () => { if (say.value.trim()) store.notes[noted] = say.value; else delete store.notes[noted]; save(); const b = bar.children[cut]; b?.classList.toggle('said', !!store.notes[noted]); if (b) b.title = NAME[noted] + (store.notes[noted] ? `: ${store.notes[noted]}` : ''); };
@@ -210,7 +218,7 @@ requestAnimationFrame(tick);
     if (performance.now() - started > 60000) { $('#wait').textContent = 'The toy did not start. Reload the page.'; return; } }
   // The saved orders name the splash screen `splash-planet`.
   gg.CUTS.push({ ...gg.CUTS.find(c => c.id === 'splash'), id: 'splash-planet' }); gg.WORDS.push({ ...gg.WORDS.find(w => w.cut === 'splash'), cut: 'splash-planet' });
-  secs = Object.fromEntries(gg.CUTS.map(x => [x.id, x.secs])); full = { ...secs }; for (const k in store.secs) if (k in secs && store.secs[k] >= 0.5) gg.CUTS.find(c => c.id === k).secs = secs[k] = store.secs[k]; else delete store.secs[k]; first = structuredClone(gg.WORDS); for (const k in store.words) if (k in secs) put(k, structuredClone(store.words[k])); for (const k in store.orders) store.orders[k] = store.orders[k].filter(id => id in secs); for (const k in store.trims) { const [a, z] = store.trims[k]; if (!(k in secs) || !(a >= 0 && z > a && a < secs[k])) delete store.trims[k]; else store.trims[k][1] = Math.min(z, secs[k]); } if (store.orders[store.name] ?? REELS[store.name]) { name = store.name; reel = store.orders[name] ?? REELS[name]; list(); } build();
+  secs = Object.fromEntries(gg.CUTS.map(x => [x.id, x.secs])); full = { ...secs }; for (const k in store.secs) if (k in secs && store.secs[k] >= 0.5) gg.CUTS.find(c => c.id === k).secs = secs[k] = store.secs[k]; else delete store.secs[k]; first = structuredClone(gg.WORDS); for (const k in store.orders) store.orders[k] = store.orders[k].filter(id => id in secs); for (const k in store.trims) { const [a, z] = store.trims[k]; if (!(k in secs) || !(a >= 0 && z > a && a < secs[k])) delete store.trims[k]; else store.trims[k][1] = Math.min(z, secs[k]); } if (store.orders[store.name] ?? REELS[store.name]) { name = store.name; reel = store.orders[name] ?? REELS[name]; list(); } texts(); build();
   looks(); gg.brief.hold = [0, 0]; await new Promise(r => setTimeout(r, 900)); $('#wait').hidden = true; ready = true; ear.textContent = gg.sound.on ? 'Sound on' : 'Sound off'; last = performance.now();
 })();
 window.story = { go, secs: () => secs, get state() { return { cut, t, run, ready, id: reel[cut], total: ready && sum(reel) }; }, show(id, at) { run = false; mark(); if (!reel.includes(id)) { reel = [id]; build(); } cut = reel.indexOf(id); t = at; draw(); } };

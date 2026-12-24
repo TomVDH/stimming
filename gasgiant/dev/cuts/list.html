@@ -54,11 +54,11 @@ port|AF|4.4|Pod window|The people in the pods breathe twice a minute. They live,
 near|X|9|Ship close|You are the only one awake, and the list of dates ends today.|
 rim|AC|5.2|Star at the planet's edge|The storm is open now, on the day you arrive.|
 storm|Y|6.6|Great storm turns|Every flare since 1957 was a call. You are the one who has to answer it.|`.split('\n').map(l => { const [id, tag, secs, name, means, twin] = l.split('|'); return { id, tag, secs: +secs, name, means, twin }; });
-const SHORT = 'splash-planet far survey notice rooms chip dot ones dates sent violet azure voyage crew list near rim storm'.split(' '), NAME = 'Short list';
-const $ = s => document.querySelector(s), own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts', mine = own + '-picks';
+const SHORT = 'splash-planet far survey notice rooms chip dot ones dates sent violet azure voyage crew list near rim storm'.split(' ');
+const $ = s => document.querySelector(s), own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, all = new Set(CUTS.map(c => c.id));
-// The order in the editor leads. Each other cut stands after its neighbour in the story.
-const lab = read(own), order = (lab.orders?.[lab.name] ?? Object.values(lab.orders ?? {})[0] ?? CUTS.map(c => c.id)).map(id => id.replace('@now', '')).filter(id => all.has(id));
+// The order in the editor leads, and each own order has its own picks. Each other cut stands after its neighbour in the story.
+const lab = read(own), NAME = lab.orders?.[lab.name] ? lab.name : 'Short list', mine = `${own}-picks${NAME === 'Short list' ? '' : `-${NAME}`}`, order = (lab.orders?.[lab.name] ?? Object.values(lab.orders ?? {})[0] ?? CUTS.map(c => c.id)).map(id => id.replace('@now', '')).filter(id => all.has(id));
 const old = read(mine), base = old.seq?.filter(id => all.has(id)) ?? order, seq = [...base];
 CUTS.forEach((c, n) => { if (!seq.includes(c.id)) seq.splice(n ? seq.indexOf(CUTS[n - 1].id) + 1 : 0, 0, c.id); });
 // A favourite is always kept. The editor reads the same list.
@@ -123,7 +123,7 @@ async function load() {
   // The saved orders name the splash screen `splash-planet`.
   gg.CUTS.push({ ...gg.CUTS.find(c => c.id === 'splash'), id: 'splash-planet' }); gg.WORDS.push({ ...gg.WORDS.find(w => w.cut === 'splash'), cut: 'splash-planet' });
   for (const c of gg.CUTS) c.secs = lab.secs?.[c.id] ?? c.secs;
-  gg.sound.set(false); for (const id in lab.words ?? {}) { for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.push(...structuredClone(lab.words[id])); }
+  gg.sound.set(false); const texts = lab.texts?.[NAME]; if (texts) gg.WORDS.splice(0, gg.WORDS.length, ...gg.WORDS.filter(w => w.cut.startsWith('splash'))); for (const id in texts ?? lab.words ?? {}) { for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.push(...structuredClone((texts ?? lab.words)[id])); }
   gg.HAZE.on = lab.haze ?? true; gg.FRAME.is = lab.frame ?? 3; gg.FRAME.own = lab.frames ?? {};
   t = first(reel[n]); draw(); await new Promise(r => setTimeout(r, 900)); t = first(reel[n]); $('#wait').hidden = true;
 }
