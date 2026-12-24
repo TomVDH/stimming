@@ -1,8 +1,8 @@
-// Night catapult: the ship's navigation lights.
+// Night catapult: the ship's navigation lights and its deck edge lights.
 // Each light is one sprite with a TSL material: a hot core, a soft skirt, and its sector.
 // Ship space: metres, the flight deck at y 0, the bow toward +x, starboard toward +z.
 import * as THREE from 'three/webgpu';
-import { uv, uniform, cameraPosition, smoothstep, float } from 'three/tsl';
+import { uv, uniform, cameraPosition, smoothstep, float, instancedBufferAttribute, max, vec3 } from 'three/tsl';
 
 // at: the lamp's place. dir: the middle of its sector. arc: the sector's full angle in degrees.
 type Lamp = { name: string, at: [number, number, number], dir: [number, number, number], arc: number, rgb: [number, number, number], size: number };
@@ -51,4 +51,57 @@ export function makeNavLights() {
       for (const { s, size } of sprites) s.scale.setScalar(Math.max(size, eye.distanceTo(s.position) * MIN_K) * 6);
     },
   };
+}
+
+/* ---------- the deck edge lights ---------- */
+// The flight deck's outline on this model: x, the port edge's z, the starboard edge's z.
+const DECK: [number, number, number][] = [
+  [-175, -21, 25], [-168, -22, 27.6], [-152, -31.8, 26.2], [-136, -41.7, 24], [-120, -40.5, 33.4], [-88, -43, 38.2],
+  [-40, -43.3, 39.7], [0, -43.4, 38], [40, -42.7, 37.6], [56, -42, 35], [64, -25.3, 28], [72, -24.2, 23.9],
+  [88, -22.6, 19.3], [112, -21.3, 18.5], [136, -20, 17], [152, -17.8, 13.4], [164, -8, 5],
+];
+// One lamp every EDGE_STEP metres, EDGE_IN metres in from the edge.
+// The lamps stand clear of the deck's raised edge, so a low eye sees them.
+const EDGE_STEP = 9, EDGE_IN = 0.7, EDGE_Y = 0.7;
+// Deck edge lights are dim blue: they mark the edge and do not blind the crew.
+const EDGE_RGB: [number, number, number] = [0.1, 0.32, 1.0];
+const EDGE_GAIN = 10, EDGE_SIZE = 0.35, EDGE_MIN_K = 0.0022;
+
+// Walks the outline as one loop: up the port edge, across the bow, down the starboard edge, across the stern.
+function edgePoints() {
+  const mid = (d: [number, number, number]) => (d[1] + d[2]) / 2;
+  const loop: [number, number][] = [
+    ...DECK.map(d => [d[0], d[1] + EDGE_IN * Math.sign(mid(d) - d[1])] as [number, number]),
+    ...[...DECK].reverse().map(d => [d[0], d[2] + EDGE_IN * Math.sign(mid(d) - d[2])] as [number, number]),
+  ];
+  loop.push(loop[0]);
+  const out: number[] = [];
+  let carry = 0;
+  for (let i = 0; i + 1 < loop.length; i++) {
+    const [ax, az] = loop[i], [bx, bz] = loop[i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    let t = carry;
+    for (; t < len; t += EDGE_STEP) out.push(ax + (bx - ax) * t / len, EDGE_Y, az + (bz - az) * t / len);
+    carry = t - len;
+  }
+  return new Float32Array(out);
+}
+
+// All the edge lamps draw as one instanced sprite.
+export function makeDeckLights() {
+  const at = new THREE.InstancedBufferAttribute(edgePoints(), 3);
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const pos = instancedBufferAttribute(at);
+  const d = uv().sub(0.5).length().mul(2);
+  m.positionNode = pos;
+  // A lamp holds a few pixels at any distance.
+  m.scaleNode = max(float(EDGE_SIZE), cameraPosition.sub(pos).length().mul(EDGE_MIN_K)).mul(6);
+  m.colorNode = vec3(...EDGE_RGB).mul(EDGE_GAIN);
+  m.opacityNode = d.mul(d).mul(-60).exp().add(d.mul(d).mul(-6).exp().mul(0.1)).mul(float(1).sub(smoothstep(0.8, 1.0, d)));
+  const s = new THREE.Sprite(m);
+  // three 0.186 draws a sprite count times; the pinned types do not list it.
+  (s as unknown as { count: number }).count = at.count;
+  s.frustumCulled = false;
+  s.name = 'deck edge lights';
+  return s;
 }

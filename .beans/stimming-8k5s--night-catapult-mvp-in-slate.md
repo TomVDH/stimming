@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T10:30:35Z
+updated_at: 2026-12-24T10:34:58Z
 parent: stimming-p0bu
 ---
 
@@ -29,3 +29,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [x] Dev camera (Tom, 2026-12-24: "Can we pls get dev camera"; "Yes, free drag camera"). Under ?dev: Free camera toggle, drag turns, Shift and drag slides, wheel moves along the view; Copy view JSON; Reset. Values do not persist.
 
 - [x] Navigation lights (Tom, 2026-12-24: "Lets get nav lights o nthis ship -- webgpu this"). catapult/src/navlights.ts: masthead, port, starboard, stern and mast top, each a sprite with a TSL material and its sector. Tom looks.
+
+- [x] Deck edge lights (Tom, 2026-12-24: "Add deck lights"). 86 dim blue lamps round the flight deck, one instanced sprite, in catapult/src/navlights.ts. Tom looks.
