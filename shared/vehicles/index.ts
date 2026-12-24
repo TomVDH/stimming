@@ -1,4 +1,4 @@
-// The shared vehicles: cars, vans, buses, a tram, a train and a subway train, at true size.
+// The shared vehicles: cars, vans, buses, a tram, two trains and a subway train, at true size.
 // WebGL2, three.js 0.170. Units are metres. This file loads all the models.
 // A toy with cars only imports car.js by itself.
 //
@@ -13,6 +13,7 @@ import { bendyFront, bendyRear, cityBus } from './bus.js';
 import { makeCar } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
 import type { Body, Look, Place } from './kit.js';
+import { icCoach, icLoco } from './intercity.js';
 import type { BodyId, CarKind } from './sizes.js';
 import { SPRINGS } from './springs.js';
 import type { Sway } from './springs.js';
@@ -25,7 +26,7 @@ export { VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
 // Each body's builder. wire is the height of the wire over the rails.
-const BODIES: Record<BodyId, (wire?: number) => void> = { cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, subCab, subMid };
+const BODIES: Record<BodyId, (wire?: number) => void> = { cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, subCab, subMid };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {
