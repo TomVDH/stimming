@@ -10,6 +10,7 @@ registerHooks({
 await import('../carpark/src/silo/site.ts');
 const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn } = await import('../carpark/src/lot.ts');
+const { CAR, EMPTY } = await import('../carpark/src/pace.ts');
 const { DOORS, place, REACH, TABLES } = await import('../carpark/src/lane.ts');
 const { ARM, CELL, DOOR_BAY, FIRST, levelY, PALLETS, RING, SLOTS, STEP } = await import('../carpark/src/silo/dims.ts');
 const { first, goShare, goTime, makeRing, nearest, NONE, stopOf, swing, trip } = await import('../carpark/src/silo/lift.ts');
@@ -45,8 +46,12 @@ test('the lift rises and turns at the same time, and stops at the right cell', (
   assert.ok(Math.abs(end.up - 1) < 1e-9 && Math.abs(end.round - 1) < 1e-9);
 });
 
-test('an empty lift moves at twice the speed of a full one', () => {
+test('the lift and its pallets move at the speed of their load', () => {
   const a = { l: -1, k: 4 }, b = { l: 15, k: 12 }, [go, , back] = trip(0, a, b, a), stays = trip(0, b, b, a);
+  for (const pace of [EMPTY, CAR]) {
+    const slow = trip(0, a, b, a), fast = trip(0, a, b, a, pace);
+    for (const [n, s] of fast.entries()) assert.ok(Math.abs((s.t1 - s.t0) * (n ? pace : 1) - (slow[n].t1 - slow[n].t0)) < 1e-9);
+  }
   assert.ok(Math.abs((back.t1 - back.t0) - 2 * (go.t1 - go.t0)) < 1e-9);
   // The lift stands at the pallet, so its one ride is with it.
   assert.equal(stays[0].kind, 'take');

@@ -1,7 +1,7 @@
 // The silo at work: one lift serves two doors.
 // It leaves a pallet at a door while the car changes there, and does another trip in that time.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, pick, some } from '../lot.ts';
+import { carOn, fillLot, paceOf, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { ARM, CELL, DOOR_BAY, faceOf, levelY, PALLETS, RING, STEP } from './dims.ts';
@@ -60,7 +60,7 @@ let shift = 0;
 function start() {
   const { bays, slot, queue, at } = silo;
   const jobs: { from: Stop; go: () => void }[] = [];
-  const begin = (p: number, from: Stop, to: Stop, cell: number, door: number) => Object.assign(silo, { steps: trip(p, at, from, to, carOn[p] < 0), done: 0, t: 0, at: to, cell, door });
+  const begin = (p: number, from: Stop, to: Stop, cell: number, door: number) => Object.assign(silo, { steps: trip(p, at, from, to, paceOf(p)), done: 0, t: 0, at: to, cell, door });
   for (const [d, b] of bays.entries()) if (b.mode === 'back' && b.shut <= 0) jobs.push({ from: doorStop(d), go() {
     const next = queue.length ? stopOf(slot.indexOf(queue[0])) : null, i = nearest(slot, doorStop(d), next);
     slot[i] = b.p;

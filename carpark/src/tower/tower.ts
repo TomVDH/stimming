@@ -2,7 +2,6 @@
 // Slot i is bay x on floor y: i = y * B + x. Floor 0 is the ground.
 // A slot holds a pallet id, or GAP. Pure: no three.js, no DOM.
 
-import { EMPTY } from '../pace.ts';
 
 export const GAP = -1;
 
@@ -233,12 +232,12 @@ export function gone(m: Timed, t: number): number {
  * Moves on separate slots run at the same time, as separate drives do.
  * free holds the time when each slot is free, and goes on to the next call.
  * No move starts before the time from.
- * bare: the pallets with no car on them. They move faster.
+ * pace: how many times faster each pallet moves.
  */
-export function schedule(g: Grid, moves: Move[], free = new Float64Array(g.slot.length), from = 0, bare = (_: number) => false): Timed[] {
+export function schedule(g: Grid, moves: Move[], free = new Float64Array(g.slot.length), from = 0, pace = (_: number) => 1): Timed[] {
   return moves.map(m => {
     const s = line(g, m), n = s.length - 1, way = Math.abs(s[1] - s[0]), lift = way === g.B;
-    const one = (lift ? TIME.lift : TIME.slide) / (bare(m.p) ? EMPTY : 1);
+    const one = (lift ? TIME.lift : TIME.slide) / pace(m.p);
     // The time from the start until the pallet stands on slot i of its line.
     const on = (i: number) => (i === 0 ? 0 : i === n ? longer(n, one) : one / 2 + (i - 0.5) * one / 1.5);
     let t0 = from;

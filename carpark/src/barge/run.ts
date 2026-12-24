@@ -2,7 +2,7 @@
 // One tap: a crane fetches the car, and the other crane moves a second car the other way as a counterweight.
 // Two taps in different halves: both cranes fetch at the same time.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, pick, some, tonnes } from '../lot.ts';
+import { carOn, fillLot, paceOf, pick, some, tonnes } from '../lot.ts';
 import { EMPTY } from '../pace.ts';
 import { doorAt, DRIVE, driveAt, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
@@ -181,7 +181,7 @@ function stepCrane(c: Crane, side: number, dt: number) {
   }
   if (!c.t) {
     c.from = { x: c.x, y: c.y };
-    c.time = s.kind === 'go' ? goTime(c.from, s.to) / (c.load < 0 || carOn[c.load] < 0 ? EMPTY : 1) : slideTime(s.i);
+    c.time = s.kind === 'go' ? goTime(c.from, s.to) / paceOf(c.load) : slideTime(s.i) / paceOf(s.p);
     lean(c, s);
   }
   c.t += dt;

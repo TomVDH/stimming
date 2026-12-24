@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../carpark/src/tower/site.ts';
+import { CAR, EMPTY, VAN } from '../carpark/src/pace.ts';
 import { apply, fillRow, GAP, gone, line, plan, schedule, TIME, where } from '../carpark/src/tower/tower.ts';
 import { DOORS, FAR, IN, lane, OUT, place, SLIM, SPACE, TABLES, WAIT } from '../carpark/src/lane.ts';
 import { APART, B, BAY, bayX, EACH, ENTRY, EXIT, F, R, rowZ, X0 } from '../carpark/src/tower/dims.ts';
@@ -88,9 +89,9 @@ test('a straight way of the chosen pallet is one move, but where the row is too 
   assert.ok(stops < all / 6, `${stops} of ${all}`);
 });
 
-test('an empty pallet runs at twice the speed', () => {
-  const g = makeRow(3), m = [{ p: 0, a: EXIT, b: EXIT + 5 }], end = bare => schedule(g, m, undefined, 0, bare)[0].t1;
-  assert.ok(Math.abs(end(() => true) * 2 - end(() => false)) < 1e-9);
+test('a pallet runs at the speed of its load', () => {
+  const g = makeRow(3), m = [{ p: 0, a: EXIT, b: EXIT + 5 }], end = pace => schedule(g, m, undefined, 0, () => pace)[0].t1;
+  for (const pace of [EMPTY, CAR]) assert.ok(Math.abs(end(pace) * pace - end(VAN)) < 1e-9);
 });
 
 test('each row has a straight lane out on the left and one in on the right', () => {

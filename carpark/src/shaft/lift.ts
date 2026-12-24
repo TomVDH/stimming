@@ -67,13 +67,13 @@ export const PACE = { lift: 1.6, pull: 0.7, slide: 0.9, shove: 0.7, pause: 0.5 }
 
 /** A step on the clock, with its length in metres. */
 export type Timed = Step & { t0: number; t1: number; far: number };
-/** bare: true for an empty pallet, which rides as fast as an empty lift. */
-export function schedule(steps: Step[], t: number, bare = (_p: number) => false, load = NONE): Timed[] {
+/** pace: how many times faster each pallet moves. */
+export function schedule(steps: Step[], t: number, pace = (_p: number) => 1, load = NONE): Timed[] {
   return steps.map(s => {
     const ride = s.kind === 'ride', far = ride ? Math.abs(levelY(s.to) - levelY(s.from)) : (before(s.i) >= 0 ? 2 : 1) * CELL;
-    const pace = load < 0 || bare(load) ? EMPTY : 1;
+    const fast = s.kind !== 'ride' ? pace(s.p) : load < 0 ? EMPTY : pace(load);
     if (s.kind !== 'ride') load = s.kind === 'take' ? s.p : NONE;
-    const t0 = t, t1 = t0 + (ride ? timeOf(far, PACE.lift, PACE.pull) / pace : timeOf(far, PACE.slide, PACE.shove));
+    const t0 = t, t1 = t0 + (ride ? timeOf(far, PACE.lift, PACE.pull) : timeOf(far, PACE.slide, PACE.shove)) / fast;
     t = t1 + PACE.pause;
     return { ...s, t0, t1, far };
   });

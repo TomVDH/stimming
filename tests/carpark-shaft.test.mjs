@@ -12,7 +12,7 @@ const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn } = await import('../carpark/src/lot.ts');
 const { CELL, COL, EACH, levelY, MID, PALLETS, SLOTS } = await import('../carpark/src/shaft/dims.ts');
 const { before, fetchSteps, levelOf, makeWell, NONE, PACE, schedule, storeSteps } = await import('../carpark/src/shaft/lift.ts');
-const { goneAt, timeOf } = await import('../carpark/src/pace.ts');
+const { CAR, EMPTY, goneAt, timeOf, VAN } = await import('../carpark/src/pace.ts');
 const { anyCar, fetch, fill, shafts, stepAuto, stepRun, X, Y } = await import('../carpark/src/shaft/run.ts');
 const { doorAt, street } = await import('../carpark/src/street.ts');
 
@@ -57,17 +57,19 @@ test('five hundred cars in a row leave the shaft sound', () => {
   }
 });
 
-test('an empty lift moves at twice the speed of a full one', () => {
-  for (let p = 0; p < EACH; p++) {
-    const slot = makeWell(0, 4);
-    let load = false, rides = 0;
-    for (const s of [...schedule(fetchSteps(slot, p, 5), 0), null, ...schedule(storeSteps(slot, p), 0, undefined, p)]) {
-      if (!s) { assert.ok(load); continue; }
-      if (s.kind !== 'ride') { load = s.kind === 'take'; continue; }
-      assert.ok(Math.abs((s.t1 - s.t0) * (load ? 1 : 2) - timeOf(s.far, PACE.lift, PACE.pull)) < 1e-9);
-      rides++;
+test('the lift and its pallets move at the speed of their load', () => {
+  for (const pace of [EMPTY, CAR, VAN]) {
+    for (let p = 0; p < EACH; p++) {
+      const slot = makeWell(0, 4), of = () => pace;
+      let load = false, rides = 0;
+      for (const s of [...schedule(fetchSteps(slot, p, 5), 0, of), null, ...schedule(storeSteps(slot, p), 0, of, p)]) {
+        if (!s) { assert.ok(load); continue; }
+        const ride = s.kind === 'ride', most = ride ? timeOf(s.far, PACE.lift, PACE.pull) : timeOf(s.far, PACE.slide, PACE.shove);
+        assert.ok(Math.abs((s.t1 - s.t0) * (ride && !load ? EMPTY : pace) - most) < 1e-9);
+        if (ride) rides++; else load = s.kind === 'take';
+      }
+      assert.ok(rides >= 2);
     }
-    assert.ok(rides >= 2);
   }
 });
 

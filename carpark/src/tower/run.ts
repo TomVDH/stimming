@@ -1,7 +1,7 @@
 // The runs: each row brings its own cars, so four can leave and four can come in at one time.
 // A car leaves at the row's left end. The next car drives onto the empty pallet at the right end.
 import { reduced } from '../../../shared/stim.js';
-import { alone, carOn } from '../lot.ts';
+import { alone, carOn, paceOf } from '../lot.ts';
 import { chosen, DRIVE, haltStreet, inTime, k, offTime, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { B, BAY, ENTRY, EXIT, F, PALLETS, R } from './dims.ts';
@@ -110,7 +110,7 @@ function admit(r: number) {
 // Puts moves of row r on the clock. Returns the time when the last one ends.
 function add(r: number, moves: Move[]): number {
   // The arms need a moment before the first lift.
-  const timed = schedule(rows[r], moves, frees[r], run.t + ARM(), bare), at = r * B * F;
+  const timed = schedule(rows[r], moves, frees[r], run.t + ARM(), paceOf), at = r * B * F;
   for (const m of timed) run.moves.push({ ...m, a: m.a + at, b: m.b + at });
   apply(rows[r], moves);
   return timed.reduce((e, m) => Math.max(e, m.t1), run.t);

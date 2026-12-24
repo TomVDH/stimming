@@ -1,7 +1,7 @@
 // How a heavy part moves: it speeds up, holds its top speed, then slows down. No three.js here.
 
-/** An empty lift does its move this many times faster. */
-export const EMPTY = 2;
+/** How many times faster a lift or a pallet moves: with no car, with a car, and with a van. */
+export const EMPTY = 2, CAR = 1.3, VAN = 1;
 /** The time of a move of d metres, at a top speed v and a pull a. */
 export const timeOf = (d: number, v: number, a: number) => (d < v * v / a ? 2 * Math.sqrt(d / a) : d / v + v / a);
 /** The metres gone at time t of that move. */

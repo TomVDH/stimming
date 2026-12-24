@@ -1,5 +1,6 @@
 // Rush hour: a line of cars at each way in, and a tower that stays ahead of it.
 // While a row changes its car, it brings the cars that leave next close to its way out.
+import { carOn } from '../lot.ts';
 import { callLines, lineAt, street } from '../street.ts';
 import { anyCar } from './auto.ts';
 import { B, EXIT, R } from './dims.ts';
@@ -14,8 +15,13 @@ const next = Array.from({ length: R }, () => [] as { p: number; near: number }[]
 
 /** The pallets that wait near the doors, or go there now. */
 export const nearDoors = () => next.flat().filter(n => n.near >= 0).map(n => n.p);
+// The cars that stood in the tower at the start. A car that comes in later does not leave again.
+let there = new Set<number>();
 /** Calls a line of cars to each way in. */
-export const startRush = callLines;
+export function startRush() {
+  if (!rushOn()) there = new Set(carOn);
+  callLines();
+}
 /** True until the last line is empty. */
 export const rushOn = () => next.some((_, r) => lineAt(R + r) > 0);
 /** Ends the rush for a new garage. */
@@ -24,12 +30,13 @@ export const stopRush = () => { for (const list of next) list.length = 0; };
 /** Picks the cars that leave, and moves them. Call it before each step of the tower. */
 export function stepRush() {
   let planned = false;
+  const came = [...carOn.keys()].filter(p => carOn[p] >= 0 && !there.has(carOn[p]));
   const open = freeRows();
   for (let r = 0; r < R; r++) {
     // A tap can take a car out of its turn.
     const list = next[r] = next[r].filter(n => street.doors.every(o => o.p !== n.p)).slice(0, line(r));
     while (list.length < Math.min(NEAR.length, line(r))) {
-      const p = anyCar(r, list.map(n => n.p));
+      const p = anyCar(r, [...came, ...list.map(n => n.p)]);
       if (p < 0) break;
       list.push({ p, near: -1 });
     }

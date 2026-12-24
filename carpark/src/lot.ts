@@ -1,10 +1,15 @@
 // Which car stands on which pallet.
+import { CAR, EMPTY, VAN } from './pace.ts';
 import { site } from './site.ts';
 
 /** The car on each pallet, or -1 for an empty pallet. */
 export const carOn = new Int16Array(site.pallets).map((_, p) => p);
 /** Each car's weight in tonnes. */
 export const tonnes = new Float32Array(site.cars).fill(1.5);
+// A car over this many tonnes is a van.
+const HEAVY = 2;
+/** How many times faster pallet p moves with its load. No pallet counts as empty. */
+export const paceOf = (p: number) => (p < 0 || carOn[p] < 0 ? EMPTY : tonnes[carOn[p]] > HEAVY ? VAN : CAR);
 /** The pallet that carries car c, or -1. */
 export const palletOf = (c: number) => carOn.indexOf(c);
 /** Puts cars on a share of the pallets, 0 to 1, at places from a seed. The pallets in bare stay empty. The other cars are outside. */

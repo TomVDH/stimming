@@ -10,10 +10,11 @@ registerHooks({
 await import('../carpark/src/barge/site.ts');
 const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn, tonnes } = await import('../carpark/src/lot.ts');
+const { CAR, EMPTY, VAN } = await import('../carpark/src/pace.ts');
 const { DOORS, place, REACH } = await import('../carpark/src/lane.ts');
 const { EACH, HALF, HOME, PALLETS, ROW, SLOTS } = await import('../carpark/src/barge/dims.ts');
 const { flat, level, poise, stepBalance, TANKS } = await import('../carpark/src/barge/balance.ts');
-const { before, bayOf, doorStop, goTime, halfOf, makeHull, NONE, places, rowOf, stopOf } = await import('../carpark/src/barge/crane.ts');
+const { before, bayOf, doorStop, goTime, halfOf, makeHull, NONE, places, rowOf, slideTime, stopOf } = await import('../carpark/src/barge/crane.ts');
 const run = await import('../carpark/src/barge/run.ts');
 const { doorAt, street } = await import('../carpark/src/street.ts');
 const { asked, fetch, fill, moment, settle, sideOf, stepAuto, stepRun, X, Y, Z } = run;
@@ -54,7 +55,7 @@ test('a weight tips its end down, the pumps bring it back, and the hull comes to
   assert.equal(poise(20, 2, -HOME, 0), -10);
 });
 
-test('an empty crane moves at twice the speed of a full one', () => {
+test('a crane and its pallets move at the speed of their load', () => {
   ready(5);
   let empty = 0, full = 0;
   const seen = new Set();
@@ -64,10 +65,12 @@ test('an empty crane moves at twice the speed of a full one', () => {
     stepRun(DT, still);
     for (const c of run.barge.cranes) {
       const s = c.steps[0];
-      if (s?.kind !== 'go' || !c.t || seen.has(s)) continue;
+      if (!s || s.kind === 'meet' || !c.t || seen.has(s)) continue;
       seen.add(s);
-      assert.ok(Math.abs(c.time * (c.load < 0 ? 2 : 1) - goTime(c.from, s.to)) < 1e-9);
-      if (c.load < 0) empty++; else full++;
+      const ride = s.kind === 'go', p = ride ? c.load : s.p, car = p < 0 ? -1 : carOn[p];
+      const pace = car < 0 ? EMPTY : tonnes[car] > 2 ? VAN : CAR;
+      assert.ok(Math.abs(c.time * pace - (ride ? goTime(c.from, s.to) : slideTime(s.i))) < 1e-9);
+      if (ride && p < 0) empty++; else if (ride) full++;
     }
   }
   assert.ok(empty >= 2 && full >= 4);

@@ -1,7 +1,7 @@
 // The two shafts at work. Each has one lift, one door and its own clock.
 // A lift digs out a car, holds its pallet in the cabin, then puts the new car away.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, pick, some } from '../lot.ts';
+import { carOn, fillLot, paceOf, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { COL, EACH, FACE, levelY, MID, PALLETS } from './dims.ts';
@@ -43,7 +43,7 @@ export function fill(seed: number, share = 1) {
 /** The shaft that holds pallet p. */
 export const shaftOf = (p: number) => Math.floor(p / EACH);
 let shift = 0;
-const begin = (w: Shaft, steps: Step[], t: number) => { w.steps = schedule(steps, 0, p => carOn[p] < 0, w.load); w.done = 0; w.t = t; };
+const begin = (w: Shaft, steps: Step[], t: number) => { w.steps = schedule(steps, 0, paceOf, w.load); w.done = 0; w.t = t; };
 
 /** Asks for the car on pallet p, or for an empty pallet p for the next car. It waits while its lift is at work. */
 export function fetch(p: number) {

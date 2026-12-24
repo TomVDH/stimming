@@ -89,7 +89,7 @@ I ran our own planner with a second door in the left wall: 44 fetches a layout, 
 
 One layer at a time. Each is a rule that you can see.
 
-1. **Rush hour.** Built on the Tower. A line of four cars forms behind the next car at each way in. While a row changes its car, it moves the two cars that leave next close to its way out. Sixteen cars take 210 to 280 s.
+1. **Rush hour.** Built on the Tower. A line of four cars forms behind the next car at each way in. While a row changes its car, it moves the two cars that leave next close to its way out. Sixteen cars take 165 to 240 s.
 2. **Sizes.** Vans fit only the tall ground floor, so they block the way out.
 3. **Charging.** Some slots have a charger, and cars take turns in them.
 4. **Faults.** A pallet sticks, and the tower plans round it. It happened: Hoboken, 2006, [cars locked in for days](https://www.govtech.com/magazines/gt/Robot-Garage-Hijacks-Cars.html) in a row over software; Brickell House, Miami, [a verdict of about $40 million](https://therealdeal.com/miami/2019/09/03/brickell-house-condo-association-scores-41m-over-failed-parking-garage).
@@ -106,7 +106,7 @@ A change of car takes 27 s at a door, and the turntable makes it slow: the car s
 | **Cabins in a row** | Several cars park side by side in glass cabins on the street, and the drivers leave. The machine takes the cars later | Shaft |
 | **The machine turns the car** | The lift or the tower turns anyway, so it puts each car down with its nose to the street | Silo, Screw |
 
-The drive-through as built: each row has a way out at the left end and a way in at the right end, and plans its own moves. Cars look left, so they come in on the right. The ground floor between the doors is clear, so an empty pallet runs back along it at twice the speed. The four rows pass about 270 cars an hour; the two doors with turntables passed 78 to 80. It costs 32 parking places: 260 in place of 292.
+The drive-through as built: each row has a way out at the left end and a way in at the right end, and plans its own moves. Cars look left, so they come in on the right. The ground floor between the doors is clear, so an empty pallet runs back along it at twice the speed. The four rows pass about 300 cars an hour; the two doors with turntables passed 78 to 80. It costs 32 parking places: 260 in place of 292.
 
 ## The first five
 

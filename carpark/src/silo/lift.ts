@@ -34,13 +34,13 @@ export const goTime = (a: Stop, b: Stop) => Math.max(timeOf(rise(a, b), PACE.lif
 
 /** A step on the clock. */
 export type Timed = Step & { t0: number; t1: number };
-/** A trip on the clock: go, take pallet p, go, put it down. bare: the pallet is empty, so the lift stays fast. */
-export function trip(p: number, at: Stop, from: Stop, to: Stop, bare = false): Timed[] {
+/** A trip on the clock: go, take pallet p, go, put it down. pace: how many times faster the pallet moves. */
+export function trip(p: number, at: Stop, from: Stop, to: Stop, pace = 1): Timed[] {
   const steps: Step[] = [{ kind: 'go', from: at, to: from }, { kind: 'take', p, at: from }, { kind: 'go', from, to }, { kind: 'put', p, at: to }];
   let t = 0;
   return steps.filter(s => s.kind !== 'go' || goTime(s.from, s.to) > 0).map((s, n, all) => {
     // The lift is empty on its way to a pallet.
-    const t0 = t, t1 = t0 + (s.kind === 'go' ? goTime(s.from, s.to) / (bare || all[n + 1].kind === 'take' ? EMPTY : 1) : timeOf(REACH, PACE.slide, PACE.shove));
+    const t0 = t, t1 = t0 + (s.kind === 'go' ? goTime(s.from, s.to) / (all[n + 1].kind === 'take' ? EMPTY : pace) : timeOf(REACH, PACE.slide, PACE.shove) / pace);
     t = t1 + PACE.pause;
     return { ...s, t0, t1 };
   });
