@@ -111,6 +111,8 @@ export function escalator(f: Flight) {
 export const OPEN = { front: { value: 1 }, back: { value: 0 }, left: { value: 0 }, right: { value: 0 } };
 /** How far the lines show past the block: to the left, right, back and front. */
 export const uReach = { value: new Vector4(80, 78, 60, 30) };
+// A line keeps its full light over this part of its way out.
+const LIT = 0.5;
 // The background skips the tone map, so its colour goes in as the screen shows it.
 export const uDark = { value: new Color().copyLinearToSRGB(DARK) };
 // An open wall leaves a stub of this height.
@@ -119,9 +121,9 @@ const n = (v: number) => v.toFixed(4);
 
 /** GLSL: gone runs to 1 where a part at vP fades to the dark past the block. It needs uReach. */
 export const FADE = `  vec2 way = vP.x < 0.0 ? vec2(uReach.x, ${n(-BLOCK.x0)}) : vec2(uReach.y, ${n(BLOCK.x1)});
-  float gone = smoothstep(mix(way.y, way.x, 0.12), way.x, abs(vP.x));
-  gone = max(gone, smoothstep(${n(-SQUARE_BACK + 1)}, uReach.z, -vP.z));
-  gone = max(gone, smoothstep(mix(${n(BLOCK.front + 0.02)}, uReach.w, 0.12), uReach.w, vP.z));
+  float gone = smoothstep(mix(way.y, way.x, ${LIT}), way.x, abs(vP.x));
+  gone = max(gone, smoothstep(mix(${n(-SQUARE_BACK + 1)}, uReach.z, ${LIT}), uReach.z, -vP.z));
+  gone = max(gone, smoothstep(mix(${n(BLOCK.front + 0.02)}, uReach.w, ${LIT}), uReach.w, vP.z));
 `;
 // A wall sinks to its stub, storey by storey: subway, concourse, street hall, viaduct edge.
 const SINK = `

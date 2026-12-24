@@ -4,7 +4,7 @@ import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene } fr
 export const DARK = new Color(0x15171a);
 export const scene = new Scene();
 scene.background = DARK;
-export const camera = new PerspectiveCamera(26, 16 / 9, 1, 400);
+export const camera = new PerspectiveCamera(26, 16 / 9, 0.5, 900);
 
 /** The light levels; the Dev sheet (?dev) edits them. */
 export const LIGHT = { key: 3.6, rear: 0, fill: 1.5 };

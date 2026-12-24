@@ -29,7 +29,8 @@ uniform highp sampler3D uField;
 const vec3 F_LO = ${v3(lo)}, F_HI = ${v3(hi)};
 float field(vec3 p) {
   vec3 c = clamp(p, F_LO + ${f(CELL / 2)}, F_HI - ${f(CELL / 2)});
-  float d = texture(uField, (c - F_LO) / (F_HI - F_LO)).r, o = length(p - c);
+  // Past the ends in x the lines run on as they are.
+  float d = texture(uField, (c - F_LO) / (F_HI - F_LO)).r, o = length(p.yz - c.yz);
   return o > 0.0 ? max(d, 0.0) + o : d;
 }
 // How much of the sun reaches p. The edge of a shadow widens with the way from its caster.
@@ -38,7 +39,7 @@ float fieldSun(vec3 p, vec3 n, vec3 l, float wide) {
   float t = 0.12, open = 1.0;
   for (int i = 0; i < 44; i++) {
     vec3 q = p + l * t;
-    if (q.y > ${f(top)} || q.z > F_HI.z || q.x < F_LO.x || q.x > F_HI.x) break;
+    if (q.y > ${f(top)} || q.z > F_HI.z) break;
     float h = field(q);
     if (h <= 0.0) return 0.0;
     open = min(open, h / (wide * t + 0.02));

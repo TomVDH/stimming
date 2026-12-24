@@ -53,6 +53,7 @@ Tom, 2026-12-23: "some greenspaces and efficient" pedestrian "crossings", "perha
 Tom, 2026-12-23: "Good, build the tram".
 Tom, 2026-12-23: "simple yet clean catenaries by the station and for the tram".
 Tom, 2026-12-24: "lets GI and RT the shadow and light here".
+Tom, 2026-12-24: "increase distance before camera gets cut off the geometry". The lines keep their full light over half of their way out. When the view looks at the street or the station, the lines on the camera's side stay long.
 
 Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so slightly". The block is 18 m longer at the right end.
 
@@ -122,7 +123,7 @@ Local copies of shared code: none.
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 54 | Frame loop and draw |
-| `src/view.ts` | 98 | Camera: turn, tilt, zoom; canvas size |
+| `src/view.ts` | 100 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
@@ -134,9 +135,9 @@ Local copies of shared code: none.
 | `src/crowd.ts` | 232 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
-| `src/scene/light.ts` | 173 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/light.ts` | 174 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 179 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 181 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
@@ -156,7 +157,7 @@ Local copies of shared code: none.
 | `src/scene/panto.ts` | 29 | The pantograph of the trams and the trains |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
-| `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
+| `src/scene/cut.ts` | 38 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 84 | Bar spec |
 <!-- /gen:files -->
 
@@ -181,7 +182,7 @@ The patch of the block does three things. All parts fade to the background past 
 | `uField` | sampler3D | The distance to the nearest big box, in metres | 240 x 88 x 268, half floats |
 | `uSunWide` | float | The sun's width, as a slope | 0.03 |
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
-| `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 138 to 156 m; front 20.6 to 55 m |
+| `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 96 m; right 61.5 to 96 m; back 138 to 158 m; front 20.6 to 66 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
 | `uShine`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass | 0.45, 0.55, 2.4, 0.4 |
 

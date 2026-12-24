@@ -21,7 +21,9 @@ let settled = () => {};
 export const onRung = (fn: () => void) => { settled = fn; };
 export const D = detail({ steps: 1, settle: 2, onChange: () => settled() });
 
-const look = new Vector3(), rad = Math.PI / 180;
+/** The look-at point. */
+export const look = new Vector3();
+const rad = Math.PI / 180;
 const START = { ...CAM };
 // The block's own look-at point for a bearing and a pitch.
 const base = (az: number, el: number, to: Vector3) => to.set(CAM.lx, CAM.ly - CAM.dip * MathUtils.clamp((START.el - el) / (START.el - CAM.low), 0, 1), CAM.lz + CAM.slide * Math.cos(az * rad));

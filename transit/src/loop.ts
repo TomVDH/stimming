@@ -2,7 +2,7 @@
 import { state } from './state.ts';
 import { held, renderer, TOY } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
-import { CAM, D, stepView } from './view.ts';
+import { CAM, D, look, stepView } from './view.ts';
 import { stepCut } from './scene/cut.ts';
 import { light } from './scene/signals.ts';
 import { crowd, placePeople } from './scene/people.ts';
@@ -30,7 +30,7 @@ function drive(dt: number): boolean {
 export function draw() {
   light(road.t);
   placePeople(CAM.az);
-  stepCut(CAM.az, 0, !state.raf);
+  stepCut(CAM.az, look.y, 0, !state.raf);
   renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
 }
@@ -43,7 +43,7 @@ function loop(now: number) {
   let moving = false;
   try {
     const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt);
-    moving = stepCut(CAM.az, dt, reduced()) || turning || driving;
+    moving = stepCut(CAM.az, look.y, dt, reduced()) || turning || driving;
     if (moving) placePeople(CAM.az);
     renderer.shadowMap.needsUpdate = moving;
   } finally { renderer.render(scene, camera); }
