@@ -7,8 +7,9 @@ import { EMPTY, goneAt, timeOf } from '../pace.ts';
 import { haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { baysOf, cell, cellAt, cellX, cellZ, CORE, CREW, EACH, FIRST, kindOf, levelOf, LEVELS, levelY, LIFTS, PALLETS, RAISE, ROWS, colOf, rowOf } from './dims.ts';
-import { book, NONE, PACE, route, share } from './traffic.ts';
-import type { Floor, Run, Span } from './traffic.ts';
+import { NONE } from '../traffic.ts';
+import type { Floor, Run, Span } from '../traffic.ts';
+import { book, PACE, route, share } from './traffic.ts';
 
 // go: the robot drives to its pallet. hook: it lifts it. wait: no lift is free. bring: it drives to the lift.
 // up, change, down: it rides. store: it drives to a bay. drop: it lets the pallet down.

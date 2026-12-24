@@ -190,6 +190,8 @@ export function stepCars(dt: number): boolean {
 export const swayOf = (c: number) => all[c].ride.sway;
 /** True while the cutaway hides car c, so a tap goes past it. */
 export const hidden = (c: number) => all[c].gone > 0.5;
+/** The metres between car c's axles. */
+export const wheelsOf = (c: number) => kinds.get(all[c].kind)!.size.wb;
 /** The lamp boxes of car c, on the side of positive z. */
 export const lampsOf = (c: number) => kinds.get(all[c].kind)!.lamps;
 /** Takes car c out of the picture. */

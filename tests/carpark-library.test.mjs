@@ -99,8 +99,10 @@ test('three lifts work at one time, and eight robots', () => {
 test('robots with random work never meet, in three garages', () => {
   for (const seed of [11, 12, 13]) {
     fill(seed, 0.9);
-    let n = 0;
-    const t = until(1500, () => { if (run.works.queue.length < 2) { fetch(Math.floor(Math.random() * PALLETS)); n++; } return false; });
+    // The same work each time.
+    let n = 0, s = seed;
+    const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    const t = until(1500, () => { if (run.works.queue.length < 2) { fetch(Math.floor(rnd() * PALLETS)); n++; } return false; });
     if (process.env.RATE) console.log(`# seed ${seed}: ${n} fetches in ${t.toFixed(0)} s, closest ${closest.toFixed(3)} cells`);
     assert.ok(n > 90, `${n} fetches`);
     rest();

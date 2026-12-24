@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const DT = 0.1, still = () => {};
-/** Tests one garage. check: the garage's own rules. seconds: how long each Slow TV run is. */
-export async function fullness({ fill, fetch, stepRun, stepAuto, check, seconds = 1500 }) {
+/** Tests one garage. check: the garage's own rules. seconds: how long each Slow TV run is. most: the share of the pallets that have a car in a full garage. */
+export async function fullness({ fill, fetch, stepRun, stepAuto, check, seconds = 1500, most = 0.98 }) {
   const { alone, carOn } = await import('../carpark/src/lot.ts');
   const { site } = await import('../carpark/src/site.ts');
   const { street } = await import('../carpark/src/street.ts');
@@ -24,7 +24,7 @@ export async function fullness({ fill, fetch, stepRun, stepAuto, check, seconds 
     lost();
     fill(3, 1);
     const top = full();
-    assert.ok(top >= site.pallets * 0.98);
+    assert.ok(top >= site.pallets * most);
     for (const share of [0.2, 0.5, 0.8]) { fill(3, share); assert.equal(full(), Math.round(share * top)); lost(); }
     const one = [...carOn].map(c => c >= 0);
     fill(4, 0.8);
@@ -51,18 +51,18 @@ export async function fullness({ fill, fetch, stepRun, stepAuto, check, seconds 
     for (const [seed, share] of [[1, 0], [2, 0.2], [3, 0.5], [4, 0.8], [5, 1]]) {
       start(seed, share);
       const was = full();
-      let n = 0, gone = 0, most = 0;
+      let n = 0, gone = 0, top = 0;
       for (let t = 0; t < seconds; t += DT) {
         stepAuto(DT, true);
         stepRun(DT, () => { n++; });
-        most = Math.max(most, full());
+        top = Math.max(top, full());
         if (Math.round(t / DT) % 20 === 0) { check?.(t); lost(); }
       }
       stepAuto(DT, false);
       gone = done();
       if (process.env.RATE) console.log(`# ${share}: ${was} cars to ${full()}, ${n} came`);
       assert.ok(n > 5, `${n} cars at ${share}`);
-      assert.ok(share || most > 2);
+      assert.ok(share || top > 2);
       assert.ok(gone < 600);
     }
   });

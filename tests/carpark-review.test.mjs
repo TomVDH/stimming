@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const { GARAGE, CALM } = process.env, DT = 0.05, still = () => {};
 if (!GARAGE) {
   // One page holds one garage, and so does one process.
-  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel'], ['library']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
+  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel'], ['library'], ['field']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
     const { NODE_TEST_CONTEXT, ...env } = process.env;
     const { status, stdout } = spawnSync(process.execPath, ['--test', fileURLToPath(import.meta.url)], { env: { ...env, GARAGE: g, CALM: calm ? '1' : '' }, encoding: 'utf8' });
     assert.equal(status, 0, stdout);
@@ -38,7 +38,8 @@ if (!GARAGE) {
     for (const p of [b, c, d]) run.fetch(p);
     assert.ok(!alone.has(b));
     until(2000);
-    assert.ok(carOn[c] >= 0 && carOn[d] >= 0);
+    // On the field a new car takes another place.
+    if (GARAGE !== 'field') assert.ok(carOn[c] >= 0 && carOn[d] >= 0);
   });
 
   if (GARAGE === 'tower') {
