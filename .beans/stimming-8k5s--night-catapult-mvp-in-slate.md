@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T09:31:01Z
+updated_at: 2026-12-24T10:30:35Z
 parent: stimming-p0bu
 ---
 
@@ -27,3 +27,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [x] Step 3: the Su-57 on the catapult (Tom, 2026-12-24: "we'll use the su 57"). catapult/su57.glb is a copy of Jet hover's model, gear down. Tom looks.
 
 - [x] Dev camera (Tom, 2026-12-24: "Can we pls get dev camera"; "Yes, free drag camera"). Under ?dev: Free camera toggle, drag turns, Shift and drag slides, wheel moves along the view; Copy view JSON; Reset. Values do not persist.
+
+- [x] Navigation lights (Tom, 2026-12-24: "Lets get nav lights o nthis ship -- webgpu this"). catapult/src/navlights.ts: masthead, port, starboard, stern and mast top, each a sprite with a TSL material and its sector. Tom looks.

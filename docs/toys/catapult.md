@@ -25,6 +25,7 @@ Hold to run the engines up to full afterburner. Let go at full power, and the ca
 - The exhaust and the deck steam run on the shared Jet exhaust, `shared/jet.js` (Tom, 2026-12-24: "Swap in shared jet"; bean `stimming-jgog`). The toy's own `gas.js` is gone.
 - `fx.js` is still a copy of Jet hover's `fx.js`: the plume ribbons and the post chain.
 - The jet is the Su-57 (Tom, 2026-12-24: "we'll use the su 57"). `su57.glb` is a copy of Jet hover's file, 0.6 MB, gear down.
+- The ship shows navigation lights (Tom, 2026-12-24: "Lets get nav lights o nthis ship"): a white masthead light on the island's mast, a red port and a green starboard sidelight at the deck edges, a white stern light, and a red light on the mast top. Each shows only inside its sector. None stands in the home view, which looks toward the bow; the free camera shows them.
 - The carrier model is Tom's choice (2026-12-06). Its credit stays in `CREDITS.md` and on the credits page.
 
 ## Direction
@@ -93,6 +94,7 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 | `load.js` | | glTF and meshopt loaders, curl noise |
 | `carrier.glb` | | The carrier model, 2.56 MB |
 | `su57.glb` | | The Su-57 model, 0.6 MB |
+| `src/navlights.ts` | | The ship's navigation lights: five sprites with a TSL material |
 <!-- /gen:files -->
 
 ## Render pipeline
