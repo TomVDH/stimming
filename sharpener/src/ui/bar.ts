@@ -40,7 +40,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['drag in circles', 'Turn the pencil'], ['slow and even', 'One long curl'], ['jerk or rush', 'It breaks'], ['1 2 3', 'Yellow, red or green'], ['R', 'Clean desk, fresh pencil']],
+  help: [['drag in circles', 'Turn the pencil'], ['← →', 'Hold for an even turn'], ['slow and even', 'One long curl'], ['jerk or rush', 'It breaks'], ['1 2 3', 'Yellow, red or green'], ['R', 'Clean desk, fresh pencil']],
   quality: true,
   reset,
   dev: [

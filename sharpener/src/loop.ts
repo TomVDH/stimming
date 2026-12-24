@@ -9,6 +9,7 @@ import { burst, clearCrumbs, stepCrumbs } from './scene/crumbs.ts';
 import { clearTally, ended, keep, showLength } from './ui/tally.ts';
 import { clearPieces, drop, showCurl, stepPieces } from './scene/ribbon.ts';
 import { slowStep } from './view.ts';
+import { stepKeys } from './turn.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Seconds the pencil lags the hand: a little weight.
@@ -19,6 +20,7 @@ export function draw() { renderer.render(scene, camera); }
 
 // One step of the toy; true while something still moves.
 function advance(dt: number, gap: number, now: number): boolean {
+  const keyed = stepKeys(dt);
   const before = state.spin;
   state.spin += (state.hand - state.spin) * (1 - Math.exp(-dt / WEIGHT));
   if (Math.abs(state.hand - state.spin) < 1e-3) state.spin = state.hand;
@@ -43,7 +45,7 @@ function advance(dt: number, gap: number, now: number): boolean {
   showLength(c.cm, near);
   const falling = stepPieces(dt);
   const spraying = stepCrumbs(dt);
-  return falling || spraying || jolting() || swapping() || shake > 0 || state.spin !== state.hand || Math.abs(c.quick) > 0.02;
+  return keyed || falling || spraying || jolting() || swapping() || shake > 0 || state.spin !== state.hand || Math.abs(c.quick) > 0.02;
 }
 
 function loop(now: number) {

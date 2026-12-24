@@ -8,7 +8,7 @@ import { camera, scene } from './scene/world.ts';
 import './scene/desk.ts';
 import './scene/sharpener.ts';
 import './scene/lamp.ts';
-import { bindPointer } from './turn.ts';
+import { bindKeys, bindPointer } from './turn.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
 
@@ -24,6 +24,7 @@ new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); });
 canvas.addEventListener('webglcontextrestored', () => { bake(scene); draw(); wake(); });
 bindPointer(wake);
+bindKeys(wake);
 
 (async () => {
   resize();

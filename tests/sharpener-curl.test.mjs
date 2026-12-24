@@ -1,7 +1,7 @@
 // Pencil sharpener: the break rule from a list of turn speeds.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { centreOf, newCurl, RULE, step } from '../sharpener/src/curl.ts';
+import { centreOf, keySpeed, newCurl, RULE, step } from '../sharpener/src/curl.ts';
 
 const DT = 1 / 60;
 // Feeds speeds in turns a second, one a frame.
@@ -90,4 +90,24 @@ test('a circle anywhere gives its own centre', () => {
 
 test('a straight drag has no centre', () => {
   assert.equal(centreOf(Array.from({ length: 30 }, (_, i) => ({ x: i * 8, y: i * 2 }))), null);
+});
+
+test('a held arrow key makes one whole curl and never breaks it', () => {
+  const c = newCurl();
+  const off = [];
+  let v = 0;
+  for (let i = 0; i < 60 * 20 && !off.length; i++) {
+    v = keySpeed(v, 1, DT);
+    const o = step(c, v * DT, DT);
+    if (o) off.push(o);
+  }
+  assert.equal(off.length, 1);
+  assert.equal(off[0].why, 'sharp');
+  assert.ok(Math.abs(off[0].cm - RULE.turns * RULE.perTurn) < 0.01);
+});
+
+test('a released key eases the turn to a stop', () => {
+  let v = 1;
+  for (let i = 0; i < 120; i++) v = keySpeed(v, 0, DT);
+  assert.equal(v, 0);
 });

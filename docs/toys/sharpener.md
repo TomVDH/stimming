@@ -23,6 +23,7 @@ A slow, even hand makes it long. A jerk or a rush breaks it.
 ## Rules
 
 - A circle drag turns the pencil wherever the circle is.
+- A held left or right arrow key turns it at one turn a second, eased in and out. It never breaks the curl.
 - Either way round cuts. The other way, mid curl, cuts nothing.
 - The curl breaks on speed only: over 2.6 turns a second, or a sudden leap.
 - A curl under 2 cm cannot snap, so every hand sees wood.
@@ -49,7 +50,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | Pencil (segments): Yellow, Red, Green |
 | Actions | `Reset` (R): clean desk, fresh pencil |
 | Slider | None |
-| How to play | Drag in circles; slow and even; jerk or rush; 1 2 3; R |
+| How to play | Drag in circles; left and right arrows; slow and even; jerk or rush; 1 2 3; R |
 | Settings | Quality and Reset |
 | Dev (`?dev`) | Curl: fastest, jerk limit, cm a turn, turns to a point. Picture: exposure. Light: lamp power, room fill. Camera: twelve rows |
 <!-- /gen:bar -->
@@ -58,7 +59,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Click or tap | None |
 | Drag | A circle turns the pencil |
-| Keys | 1 2 3 pick the pencil, R resets |
+| Keys | Left and right arrows turn the pencil while held; 1 2 3 pick the pencil, R resets |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -92,12 +93,12 @@ None.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 92 | The page and the length text styles |
-| `src/main.ts` | 36 | Boot |
+| `src/main.ts` | 37 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 17 | Shared values |
-| `src/curl.ts` | 86 | Grow and break rules, circle fit |
-| `src/turn.ts` | 71 | The circle drag |
-| `src/loop.ts` | 99 | Frame loop, Reset, pencil pick |
+| `src/curl.ts` | 87 | Grow and break rules, circle fit |
+| `src/turn.ts` | 94 | The circle drag and the arrow keys |
+| `src/loop.ts` | 101 | Frame loop, Reset, pencil pick |
 | `src/view.ts` | 55 | Camera, size, slow-frame step |
 | `src/env.ts` | 14 | Reflection room |
 | `src/textures.ts` | 98 | Textures drawn in code |
@@ -155,12 +156,12 @@ None.
 
 ## Tests and QA
 
-`tests/sharpener-curl.test.mjs`: the grow and break rules, and the circle fit.
+`tests/sharpener-curl.test.mjs`: the grow and break rules, the circle fit, and the held key.
 A change here checks: 1280 x 800, 375 x 812, 812 x 375, rest with no frames, context loss.
 
 ## Known issues
 
-- The drag is the only way to turn the pencil; no keyboard turn.
+- How to play draws the two tips (slow and even, jerk or rush) as keycaps under Keyboard.
 - In a wide or low window a curl that falls near the front can pass the bottom edge.
 - Not tried on a real phone.
 - The menu tile is in Slate (`shared/menu/icons/sharpener.js`); Tom keeps the icon (2026-12-06).
