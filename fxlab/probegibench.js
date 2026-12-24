@@ -68,7 +68,7 @@ float lampHits(vec3 p, vec3 n) {
     if (h < 0.002) return 0.0;
     t += h;
   }
-  return k;
+  return t > d - 0.1 ? k : 0.0;
 }
 void main() {
   vec2 s = vUv * 2.0 - 1.0;

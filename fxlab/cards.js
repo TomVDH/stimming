@@ -58,6 +58,7 @@ import { BURNIN_FX } from '../shared/burnin-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
+import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
@@ -183,6 +184,18 @@ const withScene = (card, { load, hour, own, tip, first = false, alone = false })
     knobs: [['scene', 'Scene', 0, 2, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
   };
 };
+
+// Probe GI's two models share the Light rows; each has its own part after them.
+const PROBE_ONLY = new Set(PROBEGI_FX.sections[1][1]), RAY_ONLY = new Set(RAYGI_FX.sections[1][1]);
+const SCENEGI = {
+  ...PROBEGI_FX, defaults: { ...RAYGI_FX.defaults, ...PROBEGI_FX.defaults },
+  rows: [...PROBEGI_FX.rows, ...RAYGI_FX.rows.filter(r => RAY_ONLY.has(r[0]))],
+  sections: [...PROBEGI_FX.sections, RAYGI_FX.sections[1]],
+};
+const rayRead = (v, { samples, ms }) => (samples == null ? [] : [
+  ['samples', `${samples}`, ` / ${v.samples}`, 'Light paths per pixel so far. At the limit the picture holds still and costs nothing'],
+  ...(ms ? [['GPU', ms.toFixed(1), ' ms', 'GPU time of the light passes in one frame']] : []),
+]);
 
 // Screen light's rows by the model that reads them.
 const SCREEN_LAB = [['show', 'Output', 0, 3, 1, 0], ['view', 'View', 0, 1, 1, 0], ['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08]];
@@ -501,15 +514,20 @@ export const BENCH = {
     ...fromFront(BURNIN_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]], { hour: 'The time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.' }),
     names: { view: ALBEDO_VIEWS, plane: PLANES } },
   // Bounced light from a grid of probes, on its own WebGL2 canvas.
-  probegi: { name: 'Probe GI', file: 'probegi.js',
-    family: 'light', scene: 'Plaster room', sheet: true, load: () => import('./probegibench.js'), dragsKnobs: true, off: { gain: 0 }, figs: PROBEGI_FIGS,
-    callLabel: 'Output', calls: [['lit', 'Lit'], ['gi', 'GI only'], ['probes', 'Probes']],
-    callTips: { lit: 'Direct and bounced light on the room.', gi: 'The bounced light alone, on white.', probes: 'Each probe as a ball in the light it holds.' },
-    units: { bias: [1, ' m', 2], vis: [100, ' %', 0], yaw: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0] },
-    ...fromFront(PROBEGI_FX, [['yaw', 'Yaw', -40, 40, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 80], ['sunEl', 'Sun elevation', 20, 90, 1, 50], ['sunK', 'Sun', 0, 24, 0.1, 7], ['lampK', 'Lamp', 0, 6, 0.01, 0]], {
+  // Two models of one effect in one room: a probe grid, and light paths on WebGPU.
+  probegi: { name: 'Probe GI', file: 'probegi.js', also: ['raygi.js'],
+    family: 'light', scene: 'Plaster room', sheet: true, load: v => (v.model === 'rays' ? import('./raygibench.js') : import('./probegibench.js')), key: v => `probegi-${v.model}`, dragsKnobs: true, off: { gain: 0 }, figs: PROBEGI_FIGS,
+    picks: [{ key: 'model', label: 'Model', tip: 'How the bounced light is found.', list: [['probes', 'Probes'], ['rays', 'Ray traced']], loads: {},
+      tips: { probes: 'A grid of light probes, on WebGL2. Soft, and free while the light holds still.', rays: 'Light paths for each pixel, on WebGPU. Sharp near walls and edges. It gathers light for a few seconds, then holds still.' } }],
+    looks: [['Probes', { model: 'probes' }], ['Ray traced', { model: 'rays' }]],
+    hide: (k, v) => (v.model === 'rays' ? PROBE_ONLY : RAY_ONLY).has(k), read: (v, { live }) => (v.model === 'rays' ? rayRead(v, live) : []),
+    callLabel: 'Output', calls: [['lit', 'Lit'], ['gi', 'GI only'], ['probes', 'Cache']],
+    callTips: { lit: 'Direct and bounced light on the room.', gi: 'The bounced light alone, on white.', probes: 'The stored light. Probes: each probe as a ball. Ray traced: the light picture, pixel by pixel.' },
+    units: { bias: [1, ' m', 2], vis: [100, ' %', 0], soft: [100, ' %', 0], res: [100, ' %', 0], yaw: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0] },
+    ...fromFront(SCENEGI, [['yaw', 'Yaw', -40, 40, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 80], ['sunEl', 'Sun elevation', 20, 90, 1, 50], ['sunK', 'Sun', 0, 24, 0.1, 7], ['lampK', 'Lamp', 0, 6, 0.01, 0]], {
       yaw: 'Turns the camera. Dragging the picture turns it too.', sunAz: 'The compass direction of the sun over the skylight.', sunEl: 'The height of the sun.',
       sunK: 'The strength of the sun.', lampK: 'A small lamp behind the partition.',
-    }) },
+    }), dev: ['probegi', 'raygi'] },
   // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
   // The two halves run together, as in a toy: each has its own model.
   screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',

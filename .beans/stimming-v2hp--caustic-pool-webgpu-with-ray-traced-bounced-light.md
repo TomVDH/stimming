@@ -1,11 +1,11 @@
 ---
 # stimming-v2hp
 title: 'Shared: ray-traced bounced light on WebGPU, for Rose window and Caustic pool'
-status: draft
+status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-24T05:50:25Z
-updated_at: 2026-12-24T05:52:11Z
+updated_at: 2026-12-24T06:04:24Z
 parent: stimming-e74b
 ---
 
@@ -18,9 +18,23 @@ WebGPU in a browser has no hardware ray tracing. The rays run in a compute shade
 
 **Caustic pool second.** Blue tile light on the walls, caustic light that bounces up, lamp light that fills the pool at night. It is about 2,500 lines, its water moves every frame, and the shared caustics needs a WebGPU version. Decide it before the ten pools (stimming-k6sa), so no pool is built twice.
 
-- [ ] An FX lab card: the Probe GI test room, ray-traced on WebGPU, beside Probe GI
-- [ ] Frame time on the laptop and on a phone
+- [x] The Probe GI card gets a Model pick: Probes, or Ray traced on WebGPU
+- [x] Frame time on the laptop
+- [ ] Frame time on a phone
 - [ ] What a browser with no WebGPU shows (Probe GI in Rose window)
 - [ ] Tom's look at the card
 - [ ] Tom decides: Rose window moves to WebGPU, or stays
 - [ ] The same decision for Caustic pool
+
+Tom, 2026-12-23, on a new card: "DONT WE ALREADY HAVE A GI CARD". So there is no new card. The rays are a second model on the Probe GI card.
+
+## Result (2026-12-23)
+
+`shared/raygi.ts`, on WebGPU compute. In the test room it gives the same light level as Probe GI, with a true shade under the ball and no patches on the walls.
+
+| Light picture | GPU time a frame |
+|---|---|
+| 50 % (344 x 543) | 3.6 to 4.9 ms |
+| 100 % (687 x 1086) | 13.8 ms |
+
+Tom’s laptop, 2 paths per pixel, 2 bounces. At 512 samples it stops: no frames, no cost. Rose window’s room costs more per ray: not measured. Caustic pool’s water moves each frame, so samples never gather there: the denoiser alone must carry it.

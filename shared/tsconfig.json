@@ -72,6 +72,8 @@
     "burnin-tsl.ts",
     "probegi.ts",
     "probegi-fx.ts",
+    "raygi.ts",
+    "raygi-fx.ts",
     "caustics.ts",
     "caustics-fx.ts",
     "catalog/*.ts",
