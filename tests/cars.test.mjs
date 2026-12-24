@@ -97,6 +97,13 @@ test('the covered pickup has a painted roof over its bed', () => {
   }
 });
 
+test('the reworked hatchback changes the curved body only', () => {
+  const size = o => { const { length, width, height, wb } = makeCar(x => x, o); return [length, width, height, wb]; };
+  assert.deepEqual(size({ kind: 'hatch', round: true }), size({ kind: 'hatch' }));
+  // The old body has a thin rear pillar, so its glass and roof stay as they were.
+  assert.equal(built({ kind: 'hatch' }).count, 5568);
+});
+
 test('the small hatchback is the shortest car, and taller than the hatchback', () => {
   assert.equal(Math.min(...Object.values(CAR).map(c => c.L)), CAR.small.L);
   assert.ok(CAR.small.H > CAR.hatch.H);

@@ -36,6 +36,8 @@ interface Kind {
   style: keyof typeof STYLES | 'flat';
   /** Where the driver's head stands, and its turn about y. */
   driver?: number[];
+  /** What the curved body changes. The old body keeps the rest. */
+  curve?: Partial<Kind>;
   /** The height of the lower edge between the wheels. */
   sill?: number;
   /** An open bed: its front and rear in x, and its floor's height. */
@@ -101,6 +103,21 @@ const KINDS: Record<string, Kind> = {
     f: {
       head: [2.0, 0.64, 0.1, 0.11, 0.4], tail: [-2.06, 0.88, 0.08, 0.16, 0.3], grille: [2.05, 0.46, 0.06, 0.12, 0.64],
       bumpF: [2.03, 0.32, 0.12, 0.18], bumpR: [-2.04, 0.34, 0.1, 0.18], plateF: [2.09, 0.35], plateR: [-2.075, 0.64],
+    },
+    curve: {
+      nose: [[1.97, 0.22], [2.05, 0.36], [2.06, 0.58], [2.01, 0.74]],
+      top: [[1.55, 0.83], [0.92, 0.92], [0.82, 0.95], [-1.7, 1.01], [-2.0, 1.01], [-2.06, 0.82], [-2.06, 0.48], [-1.99, 0.23]],
+      glass: [[0.88, 0.92], [-0.06, 1.41], [-1.42, 1.43], [-1.92, 1.0], [-1.9, 0.92], [0.85, 0.87]],
+      lid: [[0.06, 1.408], [-0.25, 1.443], [-0.8, 1.463], [-1.35, 1.452], [-1.66, 1.42]],
+      pillars: [[[0.86, 0.92], [-0.05, 1.41]], [[-1.74, 0.92], [-1.26, 1.44], [0.46]], [[-1.46, 1.44], [-1.99, 0.92]]],
+      posts: [[[-0.5, 0.96], [-0.56, 1.44]]],
+      seams: [[[0.74, 0.22], [0.74, 0.92]], [[-0.52, 0.22], [-0.52, 0.96]], [[-1.22, 0.76], [-1.22, 0.98]]],
+      handles: [[-0.34, 0.87], [-1.04, 0.89]],
+      mirror: [0.72, 1.01, 0.12, 0.1, 0.17],
+      f: {
+        head: [2.02, 0.69, 0.1, 0.11, 0.44], tail: [-2.05, 0.87, 0.08, 0.15, 0.36], grille: [2.055, 0.49, 0.06, 0.1, 0.92],
+        bumpF: [2.03, 0.32, 0.12, 0.18], bumpR: [-2.04, 0.34, 0.1, 0.18], plateF: [2.095, 0.33], plateR: [-2.075, 0.63],
+      },
     },
   },
   van: {
@@ -411,9 +428,10 @@ export interface Car {
 }
 /** Builds one car. */
 export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false, round = false, lamps = null }: CarOptions = {}): Car {
-  const k = KINDS[kind];
+  const own = KINDS[kind];
   if (lamps && !rig) throw new RangeError('makeCar: lamps need rig');
-  if (!k) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
+  if (!own) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
+  const k: Kind = round ? { ...own, ...own.curve } : own;
   const r = rng(seed), group = new Group(), K = kit(rig);
   const colour = paint instanceof Color ? paint.clone() : new Color(paint ?? PALETTE[Math.floor(r() * PALETTE.length)]);
 
