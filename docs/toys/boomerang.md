@@ -175,7 +175,6 @@ The scene modules share one seed. A new import order moves the trees: keep the o
 
 ## Known issues
 
-- No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it. The page logs one 404.
 - Reduced motion is not checked on a device.
 - Far out, the boomerang is hard to see against dark trees.
 
