@@ -1,5 +1,5 @@
 // The briefing's lines and years: the text, its type and its place. shared/burnin.ts draws them and puts them in the picture.
-import { titlePlace, titleStrip } from '../../shared/burnin.js';
+import { titlePlace, titleStrip, type TitlePlace, type TitleStrip } from '../../shared/burnin.js';
 import { BURNIN_FX } from '../../shared/burnin-fx.js';
 import type { BurnIn } from '../../shared/burnin-tsl.js';
 import { fxValues } from '../../shared/fxrows.js';
@@ -13,14 +13,20 @@ export interface Words {
   at: [number, number]; slim: [number, number];
   // The size against the other lines.
   big?: number;
+  // The camera takes the text with the picture: its blur, lines, grain and filter.
+  inside?: boolean;
 }
 // Every line and year: one face from shared/fonts, in capitals, at one size. The size is a share of the frame, the tracking is in em.
 const TYPE = { weight: 500, face: '"Iosevka Charon"' }, SIZE = 0.04, TRACK = 0.08;
 /** The titles' look: the module's knobs, with this toy's values. */
 export const TITLES = fxValues(BURNIN_FX, 'gasgiant');
+// The titles' look in the camera's own picture. The filter takes light from the letters.
+const INSIDE = { light: 1, tint: 1 };
+/** True while letters fade in or out. A letter settles over eight fades. */
+export const moving = ({ ink, typed, soft }: Said) => ink < 1 || (typed > 0 && typed < 1 + 8 * soft);
 /** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
-  { cut: 'splash', from: 0, lines: ['Gas giant dive'], at: [0.06, -0.1], slim: [-0.8, -0.5], big: 2 },
+  { cut: 'splash', from: 0, lines: ['Gas giant dive'], at: [0.06, -0.1], slim: [-0.8, -0.5], big: 2, inside: true },
   { cut: 'far', from: 1.5, lines: ['The ship leaves its cargo', 'and turns for home.', 'It does not wait.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something', 'in the light of a small star.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'log', from: 0, lines: ['We blamed the plate.', 'We blamed the lens.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
@@ -44,23 +50,76 @@ export const WORDS: Words[] = [
 // A year's right end and its foot, in half frames.
 const STAMP = [0.9, -0.88];
 
+// The splash screen's buttons as one strip. It copies the place and type of the page's own.
+function makeDoors(G: typeof import('three/webgpu')) {
+  const doors = document.getElementById('doors')!, stage = doors.parentElement!, W = 1536, H = 256, EDGE = 24;
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = canvas.getContext('2d')!;
+  const map = new G.CanvasTexture(canvas), strip: TitleStrip = { map, px: 1, wide: 1, tall: 1, w: W, h: H, pad: 0 };
+  let place: TitlePlace = [0, 0, 1, 1], key = '';
+  const keyNow = () => [doors.hidden, stage.clientWidth, stage.clientHeight, document.fonts.check(`${TYPE.weight} 64px ${TYPE.face}`)].join();
+  function draw() {
+    const all = stage.getBoundingClientRect(), box = doors.firstElementChild!.getBoundingClientRect();
+    const left = box.left - EDGE, top = box.top - EDGE, w = box.width + 2 * EDGE, h = box.height + 2 * EDGE;
+    place = [(left - all.left) / all.width, 1 - (top + h - all.top) / all.height, w / all.width, h / all.height];
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter';
+    // Red holds the sharp shapes, green their glow. Blue 0 shows all at once.
+    for (const [ink, blur] of [['#f00', 0], ['#0f0', 5]] as const) {
+      c.setTransform(W / w, 0, 0, H / h, 0, 0);
+      c.filter = blur ? `blur(${blur * W / w}px)` : 'none';
+      c.fillStyle = ink;
+      for (const span of doors.querySelectorAll('span')) {
+        const r = span.getBoundingClientRect(), s = getComputedStyle(span);
+        c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        c.letterSpacing = s.letterSpacing === 'normal' ? '0px' : s.letterSpacing;
+        const text = span.textContent!.toUpperCase(), m = c.measureText(text);
+        c.fillText(text, r.left - left, r.top - top + (r.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+      }
+      const svg = doors.querySelector('svg')!, r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
+      c.translate(r.left - left, r.top - top);
+      c.scale(k, k);
+      c.fill(new Path2D(svg.querySelector('path')!.getAttribute('d')!));
+    }
+    c.filter = 'none';
+    map.needsUpdate = true;
+  }
+  return {
+    /** True when the page's buttons changed after the last drawing. */
+    stale: () => key !== keyNow(),
+    set(titles: BurnIn) {
+      const now = keyNow();
+      if (now !== key) { key = now; if (!doors.hidden) draw(); }
+      titles.layer(1, doors.hidden ? null : strip, place, 1, 9, 1, 0);
+    },
+    dispose() { map.dispose(); },
+  };
+}
+
 /** Every line and year as a strip. */
 export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
   const strips = WORDS.map(w => titleStrip(G, w.lines.map(l => l.toUpperCase()), { ...TYPE, track: TRACK }));
   const stamps = years.map(y => titleStrip(G, [String(y)], { ...TYPE, w: 256, h: 112, pad: 28 }));
+  const doors = makeDoors(G);
   return {
+    /** True when a held picture must take its letters again. */
+    stale: (said: Said) => moving(said) || doors.stale(),
     /** Sets one frame's line and year. Without a frame there is no text. */
     set(titles: BurnIn, said: Said | undefined, year: number, asp: number) {
-      titles.set(TITLES);
+      const { inside } = WORDS[said?.n ?? 0];
+      titles.set(said && inside ? { ...TITLES, ...INSIDE } : TITLES);
       const stamp = stamps[year], slim = asp < 1, w = WORDS[said?.n ?? 0], strip = strips[said?.n ?? 0], [x, y] = slim ? w.slim : w.at;
       // All lines shrink together until the longest one fits.
       const fits = (v: Words, n: number) => (slim ? 0.8 : Math.min(0.42, 0.46 - 0.5 * v.at[0])) * asp / strips[n].wide;
       const line = Math.min(SIZE, ...WORDS.map((v, n) => v.big ? SIZE : fits(v, n)));
       const size = w.big ? Math.min(w.big * line, fits(w, said!.n)) : line;
-      titles.layer(0, said ? strip : null, titlePlace(strip, size, x, y, asp), said?.ink, said?.typed, said?.soft);
+      titles.layer(0, said ? strip : null, titlePlace(strip, size, x, y, asp), said?.ink, said?.typed, said?.soft, inside ? 0 : 1);
+      if (said && inside) return doors.set(titles);
       const small = SIZE * Math.min(1, Math.max(0.75, asp));
       titles.layer(1, stamp ?? null, stamp && titlePlace(stamp, small, STAMP[0], STAMP[1] + 1.6 * small, asp, true), 1, 9, 1, 0.5);
     },
-    dispose() { for (const s of [...strips, ...stamps]) s.map.dispose(); },
+    dispose() { for (const s of [...strips, ...stamps]) s.map.dispose(); doors.dispose(); },
   };
 }

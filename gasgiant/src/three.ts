@@ -8,7 +8,7 @@ import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
 import { YEARS, type BriefLook, type BriefPhoto } from './brief.js';
 import { makeBurnIn } from '../../shared/burnin-tsl.js';
-import { makeWords } from './words.js';
+import { WORDS, makeWords } from './words.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -215,9 +215,19 @@ export async function openThree(canvas: HTMLCanvasElement) {
   let titles: ReturnType<typeof makeBurnIn> | undefined;
   // True: the digital picture's data lies over the picture on show.
   let captioned = false;
+  const ink = () => titles ??= makeBurnIn(T, GPU, renderer, { layers: 2 });
+  // The splash screen's text goes into the camera's picture, under its blur, lines, grain and filter.
+  const inside = (look?: BriefLook) => !!look?.words && !!WORDS[look.words.n]?.inside;
+  // The last exposure's second. Its grain stays while letters type on.
+  let taken = 0;
+  function letter(look: BriefLook, still: boolean) {
+    const { plate } = scope!;
+    words().set(ink(), look.words, look.year, plate.width / plate.height);
+    ink().render(plate, taken, still);
+  }
   const show = (look: BriefLook | undefined, still: boolean, paint: (out: RenderTarget | null) => void) => (out: RenderTarget | null) => {
     if (!look) return paint(out);
-    const t = titles ??= makeBurnIn(T, GPU, renderer, { layers: 2 }), w = out?.width ?? renderer.domElement.width, h = out?.height ?? renderer.domElement.height;
+    const t = ink(), w = out?.width ?? renderer.domElement.width, h = out?.height ?? renderer.domElement.height;
     t.size(w, h);
     paint(t.input);
     if (captioned) photos!.caption(t.input);
@@ -247,13 +257,29 @@ export async function openThree(canvas: HTMLCanvasElement) {
         put(motion, show(look, still, out => tube.shoot(false, out, true)));
         return true;
       }
+      if (look && inside(look)) {
+        if (!words().stale(look.words)) put(motion, out => tube.hold(out));
+        else {
+          letter(look, still);
+          put(motion, out => tube.shoot(false, out, true));
+        }
+        return true;
+      }
       put(motion, show(look, still, out => tube.hold(out)));
       return true;
     },
     shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, look?: BriefLook) {
       const tube = scope!;
-      draw('fin', tube.plate, values, { uScene });
       captioned = false;
+      if (look && inside(look)) {
+        ink().size(tube.plate.width, tube.plate.height);
+        draw('fin', ink().input, values, { uScene });
+        taken = performance.now() / 1000;
+        letter(look, still);
+        put(motion, out => tube.shoot(still, out));
+        return;
+      }
+      draw('fin', tube.plate, values, { uScene });
       put(motion, show(look, still, out => tube.shoot(still, out)));
     },
     finish(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, look?: BriefLook) {
