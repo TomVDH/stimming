@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-24T11:49:34Z
-updated_at: 2026-12-24T18:50:33Z
+updated_at: 2026-12-24T19:06:49Z
 ---
 
 Tom, 2026-12-24, on the longer column: 'This is looking very impressive.' Then his asks, one visible change at a time, Tom judges each:
@@ -22,3 +22,13 @@ Note: clouds.js also marches the plume (plume.js), so the shared deck needs the 
 ## Clouds, 2026-12-24
 Built: volcano/deck.js, a Dev row Clouds (Own or Shared), the module's rows, FX_PRESETS.volcano. Seen in the pane, console clean. At 1345 x 1365 on the shared GPU, rough: 47 fps shared, 59 fps own.
 Limit: the shared deck has no light with a place, so the eruption lifts all of it evenly. A vent light needs an extension in shared/clouddeck.ts, its own bean and Tom's yes.
+
+## More asks, Tom, 2026-12-24
+- [ ] 'lets start with hooking in the basics from our shared cards if not already': shared glow and grade, Film, smoke light.
+- [ ] 'we [w]ant expressive billowing billows from the volcano'
+- [ ] Later: 'eventually we want the plume to reconstitute into the clouds as well'
+
+## Shared cards, 2026-12-24
+Built: shared glow, shared smoke light at the old values, shared Film as a Look setting (Lively is the default, the intro plays in Film). All have Dev rows.
+Still the toy's own: the plume fluid, the sky, the grade with the pressure ring, the village and the lava.
+Found in `shared/film-gl.ts`, not fixed: `history()` leaves its new texture on unit 0 after the input was bound there. The first frame after a resize can fail to draw (GL_INVALID_OPERATION, feedback loop). The fix binds the input again after `history()`. It needs its own bean and Tom's yes.

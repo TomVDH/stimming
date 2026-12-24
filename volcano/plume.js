@@ -5,6 +5,12 @@
 // The grid packs its y slices as tiles in one 2D texture.
 import * as THREE from 'three';
 import { VENT } from './erupt.js';
+import { SMOKE } from '../shared/smoke.js';
+import { SMOKE_FX } from '../shared/smoke-fx.js';
+import { fxValues } from '../shared/fxrows.js';
+
+// The shared smoke light's values for this toy.
+export const SMOKE_LOOK = fxValues(SMOKE_FX, 'volcano');
 
 // Grid size in cells, and tiles per atlas row.
 const NX = 48, NY = 72, NZ = 48, TC = 9;
@@ -206,7 +212,10 @@ function oklch(L, C, h) {
 
 // The march of the plume, pasted into the cloud pass.
 // The host declares FIRE, BOLT, uLight, uHeat, uFlash, uBolt, uBoltPos and hg().
-export const PLUME_GLSL = /* glsl */`
+export const PLUME_GLSL = /* glsl */`${SMOKE}
+// Absorption, multi-scatter, powder, ambient floor; then the phase.
+uniform vec4 uSm;
+uniform float uSmG;
 uniform sampler2D tDye, tVel;
 uniform float uPlumeT;
 uniform vec3 uRampS, uRampM, uRampE, uSmoke;
@@ -247,12 +256,8 @@ vec4 plumeMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
     float dl = length(Lv);
     vec3 L = Lv / dl;
     float sh = S(tDye, c + L * (90.0 / CELL)).r * 0.5 + S(tDye, c + L * (220.0 / CELL)).r * 0.7 + S(tDye, c + L * (450.0 / CELL)).r * 1.2;
-    float tau = sh * 1.6;
-    float beer = exp(-tau);
-    float base = beer + exp(-tau * 0.25) * 0.5;
-    float powder = 1.0 - exp(-tau * 2.0);
-    float lt = clamp(mix(base, base * powder, 0.35) + 0.06, 0.0, 1.0);
-    float ph = hg(dot(rd, L), 0.35) * 12.566;
+    float lt = smLight(sh * uSm.x, uSm.y, uSm.z, uSm.w);
+    float ph = smPhase(dot(rd, L), uSmG) * 12.566;
     float rf = 4.0e6 / (dl * dl + 4.0e6);
     vec3 Li = FIRE * (uHeat * 2.2 + uFlash * 6.0) * rf * lt * ph;
     // Cool sky light from above, dimmed by the ash over this point.
@@ -312,12 +317,21 @@ export function makePlume(renderer) {
 
   // The uniforms the cloud pass reads to march the plume.
   const MU = {
+    uSm: { value: new THREE.Vector4() }, uSmG: { value: 0 },
     tDye: { value: dye[0].texture }, tVel: { value: vel[0].texture }, uPlumeT: U.uTime,
     // Fire's wood ramp and smoke tint (fire/index.html CHEMS.wood), at the middle Temperature.
     uRampS: { value: oklch(0.93, 0.11, 95) }, uRampM: { value: oklch(0.72, 0.19, 52) }, uRampE: { value: oklch(0.6, 0.24, 30) },
     // Ash is darker than wood smoke: Fire's tint at half its lightness.
     uSmoke: { value: oklch(0.8, 0.03, 50).multiplyScalar(0.55) },
   };
+
+  // Sets the smoke light from SMOKE_LOOK.
+  function look() {
+    const s = SMOKE_LOOK;
+    MU.uSm.value.set(s.absorb, s.multi, s.powder, s.ambient);
+    MU.uSmG.value = s.g;
+  }
+  look();
 
   // One step of the whole fluid.
   function step(dt) {
@@ -364,7 +378,7 @@ export function makePlume(renderer) {
   }
 
   return {
-    U, MU, step, clear, jet,
+    U, MU, step, clear, jet, look,
     // Debug: the max and mean of each channel of the dye or the velocity.
     stats(which = 'dye') {
       const buf = new Uint16Array(AW * AH * 4);

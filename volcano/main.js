@@ -12,10 +12,15 @@ import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
 import { buildScene, MAX_BOMB_LIGHTS, HAZE } from './scene.js';
 import { makeClouds } from './clouds.js';
-import { makePlume } from './plume.js';
+import { makePlume, SMOKE_LOOK } from './plume.js';
 import { makeDeck, DECK } from './deck.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
-import { fxRows } from '../shared/fxrows.js';
+import { fxRows, fxValues } from '../shared/fxrows.js';
+import { THREEPOST_FX } from '../shared/threepost-fx.js';
+import { bloomPass } from '../shared/three-post.js';
+import { SMOKE_FX } from '../shared/smoke-fx.js';
+import { filmRows } from '../shared/film-dev.js';
+import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, lookRow, makeLook } from './look.js';
 import { fxDev } from '../shared/fx-presets.js';
 import { makeVillage } from './village.js';
 import { makeWorld, charge, blast, step as stepWorld, busy, clear, VENT, C_SOUND } from './erupt.js';
@@ -55,17 +60,32 @@ function pickClouds(v = cloudsPick) {
   touch();
 }
 
+/* ---------- shared looks ---------- */
+const GLOW = fxValues(THREEPOST_FX, ID);
+function redraw() { if (built) touch(); }
+function setGlow() {
+  if (!built) return;
+  bloom.radius = GLOW.radius; bloom.threshold = GLOW.threshold;
+  bloom.compositeMaterial.uniforms.uDirtK.value = GLOW.dirt;
+  touch();
+}
+function setSmoke() { if (built) { plume.look(); touch(); } }
+
 /* ---------- bar ---------- */
 let keyDown = false;
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'erupt', label: 'Erupt', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
   slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: wind, onInput: v => { wind = v; W.wind = v; save('wind', v); touch(); } },
   quality: true,
+  performance: [lookRow(redraw)],
   reset: () => { clear(W); plume?.clear(); wind = WIND0; W.wind = wind; save('wind', wind); ui.slider?.set(wind); snd.cancel(); touch(); },
   dev: [
     { id: 'clouds', label: 'Clouds', type: 'choice', group: 'Clouds', display: 'segments', value: cloudsPick,
       options: [{ value: 'own', label: 'Own' }, { value: 'shared', label: 'Shared' }], onPick: v => pickClouds(v) },
     ...fxRows(CLOUDDECK_FX, DECK, () => { deck?.set(); pickClouds(); }),
+    ...fxRows(THREEPOST_FX, GLOW, setGlow, { only: ['strength', 'radius', 'threshold', 'dirt'] }),
+    ...fxRows(SMOKE_FX, SMOKE_LOOK, setSmoke),
+    ...filmRows(filmNow, ID, redraw),
   ],
   keys: [['hold', 'build pressure'], ['release', 'erupt'], ['space', 'erupt']],
   help: [
@@ -87,12 +107,12 @@ const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: ()
 
 // The grade: the pressure ring bends the picture, then vignette and grain.
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uRing: { value: new THREE.Vector4(0.5, 0.5, -1, 0) }, uAsp: { value: 1 }, uGrain: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uRing: { value: new THREE.Vector4(0.5, 0.5, -1, 0) }, uAsp: { value: 1 }, uGrain: { value: 0 }, uGrainK: { value: 0.006 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform vec4 uRing;
-    uniform float uAsp, uGrain;
+    uniform float uAsp, uGrain, uGrainK;
     varying vec2 vUv;
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
@@ -107,7 +127,7 @@ const GRADE = {
       c += vec3(0.8, 0.82, 0.9) * ring * 0.012;
       vec2 q = vUv - 0.5;
       c *= 1.0 - 0.42 * dot(q * vec2(1.0, 1.25), q * vec2(1.0, 1.25));
-      c += (h(vUv * 911.0 + uGrain) - 0.5) * 0.006 * (0.25 + c);
+      c += (h(vUv * 911.0 + uGrain) - 0.5) * uGrainK * (0.25 + c);
       gl_FragColor = vec4(max(c, 0.0), 1.0);
     }`,
 };
@@ -126,7 +146,8 @@ async function setup() {
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(S.scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.55, 0.82);
+  // A sharp knee: only light over the threshold glows.
+  bloom = bloomPass(THREE, UnrealBloomPass, { ...GLOW, renderer, knee: 0.01 });
   composer.addPass(bloom);
   grade = new ShaderPass(GRADE);
   composer.addPass(grade);
@@ -136,9 +157,10 @@ async function setup() {
   clouds = makeClouds(renderer, S.scene, S.U, S.terrain.mesh, S.terrain.bombs, HAZE, plume);
   // The ash column is the plume's volume now; the sim's puffs only place the bolts.
   S.puffs.mesh.visible = false;
+  makeLook(renderer);
   if (globalThis.__volcano) globalThis.__plume = plume;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); halt(); });
-  canvas.addEventListener('webglcontextrestored', () => wake());
+  canvas.addEventListener('webglcontextrestored', () => { makeLook(renderer); wake(); });
 }
 
 // The shot: from the plain, looking up at the cone; the column leaves the top.
@@ -172,8 +194,6 @@ function resize(force = false) {
   renderer.setSize(cssW, cssH, false);
   composer.setPixelRatio(dpr);
   composer.setSize(cssW, cssH);
-  const bk = D.rung >= 2 ? 0.25 : 0.5;
-  bloom.resolution.set(Math.round(w * bk), Math.round(h * bk));
   W.scale = D.rung >= 3 ? 0.5 : 1;
   frame3();
   S.U.uFrame.value.set(w, h);
@@ -292,8 +312,10 @@ function render(now) {
   camera.lookAt(cam.aim.x + jx, cam.aim.y + jy, cam.aim.z);
   S.sky.position.copy(camera.position);
   upload();
-  bloom.strength = 0.6 + 0.5 * Math.min(1, W.flash * 2);
+  bloom.strength = GLOW.strength * (0.8 + 0.67 * Math.min(1, W.flash * 2));
   grade.uniforms.uGrain.value = frozen ? 0 : frameNo % 97;
+  // Film brings its own grain.
+  grade.uniforms.uGrainK.value = filmLive() ? 0 : 0.006;
   if (cloudsPick === 'shared') {
     deck.draw(camera, W.t);
     // The deck swaps two targets, so its map changes each frame.
@@ -301,6 +323,7 @@ function render(now) {
   }
   clouds.draw(camera, W.t);
   composer.render();
+  drawFilm(renderer, camera);
 }
 
 /* ---------- simulation ---------- */
@@ -354,6 +377,8 @@ let visible = true, raf = 0, timer = 0, last = 0;
 function frame(now) {
   raf = 0;
   if (!visible || !renderer) return;
+  if (filmHolds(now)) { schedule(0); return; }
+  const slot = filmGap();
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = Math.max(last, now);
   let again = true, lively = true;
@@ -365,17 +390,18 @@ function frame(now) {
     const live = step(dt);
     drivePlume(dt);
     render(now);
-    D.frame(dt);
+    // The time that Film holds a frame back is not a slow frame.
+    D.frame(slot ? Math.max(0, dt - slot) + 1 / 60 : dt);
     frameNo++;
     lively = live || down || keyDown;
     // The cloud drifts and the crater steams at 30 fps until the toy sleeps.
     const drifting = !frozen && timeK > 0;
     // The shared deck blends its first frames; draw until it stands still.
-    again = lively || drifting || (cloudsPick === 'shared' && !deck.settled());
+    again = filmOwes(lively || drifting) || lively || drifting || (cloudsPick === 'shared' && !deck.settled());
   } finally {
     // A thrown error still leaves the loop able to wake.
     if (!again) snd.rest();
-    else schedule(lively ? 0 : Math.max(0, 31 - (performance.now() - now)));
+    else schedule(lively || slot ? 0 : Math.max(0, 31 - (performance.now() - now)));
   }
 }
 // One frame at most is ever pending, so loops never stack.
@@ -459,4 +485,4 @@ try {
   fail.removeAttribute('hidden');
   ui.hideControls?.();
 }
-void introDone;
+introDone.catch(() => { }).then(() => { introOver(); redraw(); });
