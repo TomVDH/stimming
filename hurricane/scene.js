@@ -190,7 +190,8 @@ void main() {
     vec2 gg = gap(p);
     float g = min(gg.x, gg.y);
     // Near the floor only, long steps do: its heaps are big and far.
-    float base = gg.x > 0.3 ? 0.08 + 0.03 * t : 0.035 + 0.015 * t;
+    // At the wall the step stays fine far out: the far face keeps its edges.
+    float base = gg.x > 0.3 ? 0.08 + 0.03 * t : 0.04 + 0.004 * t;
     bool air = g > base;
     float dt = air ? g : base;
     dt = min(dt, tEnd - t);
