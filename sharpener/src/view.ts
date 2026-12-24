@@ -1,6 +1,6 @@
 // The camera, and the canvas size.
 import { Vector3 } from 'three';
-import { onQuality, pixelRatio } from '../../shared/stim.js';
+import { detail } from '../../shared/detail.js';
 import { renderer, stage } from './setup.ts';
 import { camera, lamp } from './scene/world.ts';
 
@@ -31,28 +31,25 @@ export function aim() {
   camera.fov = Math.max(low ? CAM.fov + 2 : CAM.fov, Math.min(80, tall));
   camera.updateProjectionMatrix();
 }
-// The slow-frame step (docs/standards/code.md).
-// After 4 s, frames slower than 1/38 s for 2 s drop one rung.
-// Only lively frames count; it never steps back up.
-const slow = { low: false, avg: 1 / 60, over: 0, t0: performance.now() };
-export function slowStep(now: number, dt: number) {
-  if (slow.low || now - slow.t0 < 4000) return;
-  slow.avg += (dt - slow.avg) * 0.1;
-  slow.over = slow.avg > 1 / 38 ? slow.over + dt : 0;
-  if (slow.over <= 2) return;
-  slow.low = true;
-  // The shadow map halves with the pixels.
-  lamp.shadow.mapSize.set(1024, 1024);
-  lamp.shadow.map?.dispose();
-  lamp.shadow.map = null;
+// The slow-frame step (docs/standards/code.md): shared/detail.js keeps the watch.
+// One rung: a lower pixel ratio and a 1024 shadow map.
+// A new quality choice clears the rung.
+const D = detail({ onChange: (_level: number, rung: number) => {
+  const size = rung > 0 ? 1024 : 2048;
+  if (lamp.shadow.mapSize.x !== size) {
+    lamp.shadow.mapSize.set(size, size);
+    lamp.shadow.map?.dispose();
+    lamp.shadow.map = null;
+  }
   resize();
-}
+} });
+// Only lively frames reach the watch: the loop stops at rest.
+export const slowStep = (dt: number) => D.frame(dt);
 export function resize() {
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-  renderer.setPixelRatio(pixelRatio(w, h, { low: slow.low }));
+  renderer.setPixelRatio(D.dpr(w, h));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   aim();
 }
-onQuality(() => resize());

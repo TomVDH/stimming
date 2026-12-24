@@ -57,7 +57,7 @@ function loop(now: number) {
     if (dt > 0) moving = advance(dt, gap, now);
     else moving = true;
   } finally { draw(); }
-  slowStep(now, Math.min(0.25, gap));
+  slowStep(Math.min(0.25, gap));
   if (moving || (state.pressed && now - lastInput < SLEEP)) state.raf = requestAnimationFrame(loop);
   else keep();
 }

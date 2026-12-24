@@ -79,8 +79,9 @@ Lit 3D objects with soft shadows need the Scene type.
 <!-- gen:shared -->
 | Module | Imports |
 |---|---|
-| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `onQuality`, `pixelRatio` |
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced` |
 | `shared/intro.js` | `intro` |
+| `shared/detail.js` | `detail` |
 <!-- /gen:shared -->
 
 None.
@@ -90,14 +91,14 @@ None.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 91 | The page and the length text styles |
+| `index.html` | 92 | The page and the length text styles |
 | `src/main.ts` | 36 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 17 | Shared values |
 | `src/curl.ts` | 86 | Grow and break rules, circle fit |
 | `src/turn.ts` | 71 | The circle drag |
 | `src/loop.ts` | 99 | Frame loop, Reset, pencil pick |
-| `src/view.ts` | 58 | Camera, size, slow-frame step |
+| `src/view.ts` | 55 | Camera, size, slow-frame step |
 | `src/env.ts` | 14 | Reflection room |
 | `src/textures.ts` | 98 | Textures drawn in code |
 | `src/ui/bar.ts` | 70 | Bar, help and Dev rows |
@@ -130,9 +131,9 @@ None.
 
 | | |
 |---|---|
-| Pixel ratio | `pixelRatio` |
+| Pixel ratio | `detail().dpr` |
 | Framing | Under 0.9 aspect: a higher, nearer eye and a 6.5 cm half width, so the desk fills the stage and fallen curls stay in view. Under 500 px high: the scene sits lower |
-| Slow-frame step | Own watch: lower pixel ratio and a 1024 shadow map |
+| Slow-frame step | `shared/detail.js`, one rung: lower pixel ratio and a 1024 shadow map. A new quality choice clears it |
 | Idle | The loop stops when the hand, the pencil and the pieces rest |
 | Reduced motion | No tremble, shake or knock; fewer crumbs |
 | Start-up | Shell default |
