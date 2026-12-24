@@ -38,3 +38,7 @@ Tom, 2026-12-24: "we want more international science -- russian, chinese, japane
 - [x] A new short run of science pages from the six countries, before K: cut AQ `abroad`, 9 s, not in an order yet. AGY corrected the words
 - [ ] O: a few probe pictures carry another country's data line
 - [ ] A reader of each language checks the words
+
+## The editor
+
+- [x] Tom, 2026-12-24: "mark hidden cuts -- any that weren't picked do not show in the editor". The Unused row is now Hidden, closed until Show
