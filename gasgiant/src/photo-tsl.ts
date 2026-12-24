@@ -11,10 +11,19 @@ import { REEL_H, REEL_W, makeReel } from './reel.js';
 const CELLS = 18, FILL = 0.45;
 // Per photograph: a star's width and light.
 const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
+// The pictures of 1957 come from four places: glass, a paper print, old film, a toned copy.
+// `positive`: the sky is dark. `soak`: what the pen's ink takes from the light, or its own light on a dark picture.
+const SOURCES = [
+  { positive: 0, tint: [1, 1, 1], soak: [2.1, 2, 1.9], wide: 1, fog: 1 },
+  { positive: 1, tint: [1.2, 0.98, 0.7], soak: [0.5, 0.48, 0.42], wide: 0.85, fog: 1.4 },
+  { positive: 0, tint: [1.12, 1, 0.66], soak: [2.5, 2, 1.3], wide: 1.15, fog: 2.2 },
+  { positive: 1, tint: [0.72, 0.96, 1.2], soak: [0.42, 0.45, 0.47], wide: 0.9, fog: 1 },
+];
 
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, max, step, smoothstep } = T;
-  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), fade: uniform(1), at: uniform(new G.Vector2()), plate: uniform(0), lamp: uniform(new G.Vector4(0.68, 0.3, 0.62, 0.68)), floor: uniform(0.08) };
+  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), fade: uniform(1), at: uniform(new G.Vector2()), plate: uniform(0), lamp: uniform(new G.Vector4(0.68, 0.3, 0.62, 0.68)), floor: uniform(0.08),
+    positive: uniform(0), tint: uniform(new G.Vector3(1, 1, 1)), soak: uniform(new G.Vector3(2, 2, 2)), haze: uniform(1) };
   const notes = makeNotes(G), pages = makePages(T, G, renderer);
   // The marks on the picture: plain ink, red pen, the film's black edge.
   const marks = (q: any) => texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).rgb.mul(step(abs(q.x), SPAN / 2));
@@ -38,8 +47,16 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     const fog = vn(vec3(q.mul(4).add(9), U.plate.mul(3.1).add(2.5))), fine = vn(vec3(q.mul(14).add(9), U.plate.mul(3.1).add(7.5)));
     const mark = marks(q).toVar();
     // The negative: starlight blackens a plate on a dim light table.
-    const base = fog.mul(0.07).add(fine.mul(0.03)).add(0.5).sub(length(q.mul(vec2(1 / 1.6, 0.8))).mul(1.5).pow(3).mul(0.13));
-    const negative = base.mul(0.4).mul(exp(light.mul(-1.7))).mul(mark.r.mul(-0.86).add(1));
+    const base = fog.mul(0.07).add(fine.mul(0.03)).mul(U.haze).add(0.5).sub(length(q.mul(vec2(1 / 1.6, 0.8))).mul(1.5).pow(3).mul(0.13));
+    // The surface's tooth takes the pen unevenly, and the red soaks out round its stroke.
+    const tooth = vn(vec3(q.mul(210), U.plate.add(4))).mul(0.6).add(vn(vec3(q.mul(38), U.plate.add(8))).mul(0.6)).toVar();
+    const bled = texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).level(3).g.mul(step(abs(q.x), SPAN / 2));
+    const red = mark.g.mul(tooth.add(0.32)).add(bled.mul(0.22)).toVar(), pen = mark.r.mul(tooth.mul(0.45).add(0.7)).toVar();
+    // Ink on a clear picture stains its light, so the stars and the fog show through.
+    const clear = U.tint.mul(base.mul(0.4)).mul(exp(light.mul(-1.7))).mul(exp(U.soak.mul(pen).add(vec3(0.4, 2.5, 2.2).mul(red)).negate()));
+    // White ink and red wax lie on a dark print, and they take its lamp.
+    const dark = U.tint.mul(fog.mul(0.016).mul(U.haze).add(0.014).add(fine.mul(0.008)).add(exp(light.mul(-1.5)).oneMinus().mul(0.56)));
+    const survey = mix(clear, mix(mix(dark, U.soak, pen.mul(0.8).min(1)), vec3(0.47, 0.056, 0.038), red.mul(0.85).min(0.92)), U.positive);
     // The print: the mirror's struts draw a cross on the bright star.
     const arm = (across: any, along: any) => exp(abs(across).div(-1.1)).mul(exp(abs(along).div(U.glow.mul(8).add(24)).negate()));
     const cross = arm(dots.x, dots.y).add(arm(dots.y, dots.x)).mul(0.75);
@@ -47,9 +64,8 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     // The chip: the star's full pixels bleed down their column.
     const bleed = step(abs(dots.x), 2).mul(step(dots.y, 4)).mul(exp(dots.y.min(0).div(160))).mul(U.glow.mul(0.2).add(0.22));
     const chip = exp(light.mul(-2.2)).oneMinus().mul(0.62).add(0.014).add(bleed.mul(0.7));
-    const pick = mix(mix(negative, print, step(0.5, U.kind)), chip, step(1.5, U.kind));
-    const inked = mix(vec3(pick), vec3(0.36, 0.012, 0.01), mark.g.mul(0.95).mul(step(U.kind, 0.5)));
-    return vec4(inked.clamp(0, 1).pow(vec3(1 / 2.2)), 1);
+    const pick = mix(mix(survey, vec3(print), step(0.5, U.kind)), vec3(chip), step(1.5, U.kind));
+    return vec4(pick.clamp(0, 1).pow(vec3(1 / 2.2)), 1);
   });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
@@ -126,7 +142,12 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
       notes.show(kind, n, home, U.asp.value);
       U.kind.value = kind;
       U.plate.value = n;
-      U.wide.value = WIDTH[kind];
+      const from = SOURCES[kind ? 0 : n];
+      U.wide.value = WIDTH[kind] * from.wide;
+      U.positive.value = from.positive;
+      U.tint.value.fromArray(from.tint);
+      U.soak.value.fromArray(from.soak);
+      U.haze.value = from.fog;
       U.light.value = LIGHT[kind];
       U.glow.value = glow;
       U.at.value.set(HOME[0] + shift / TALL, HOME[1]);

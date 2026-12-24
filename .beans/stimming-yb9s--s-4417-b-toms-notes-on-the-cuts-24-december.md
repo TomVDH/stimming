@@ -11,7 +11,7 @@ parent: stimming-xznd
 Tom's notes in the cut editor, 2026-12-24, in his words. Each cut is one step, and he judges each.
 
 - [x] Faves: O, Q and R
-- [ ] C: "make hand wrting more random -- just like we did on other notes -- lets have diff sources -- some negative some positive colour -- the red doesnt seem nicely blended"
+- [x] C: "make hand wrting more random -- just like we did on other notes -- lets have diff sources -- some negative some positive colour -- the red doesnt seem nicely blended"
 - [ ] D: "same here -- a bit more variation in ink smudging and messigness -- pbr and blend the paper better -- add some strange doodles in the sidelines"; the copy "the plate not the lens" gets a rewrite
 - [ ] G: "same here as D"
 - [ ] I: "looks great -- just need to find the better position for it"
