@@ -276,8 +276,8 @@ async function setup() {
     loadModel(new URL('./su57.glb', location.href).href),
   ]);
   buildJet(fighter);
-  // The track lights run from the jet's start to just short of the bow.
-  scene.add(nav.group, makeDeckLights(), makeTrackLights(CAT.x0 - 6, CAT.bow - 12, CAT.z));
+  // The track lights end where the deck plate ends.
+  scene.add(nav.group, makeDeckLights(), makeTrackLights(CAT.x0 - 6, CAT.bow - 16, CAT.z));
   ship.scale.setScalar(MODEL_K);
   ship.position.y = -MODEL_DECK * MODEL_K;
   scene.add(ship);

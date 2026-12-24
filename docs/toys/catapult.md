@@ -26,7 +26,7 @@ Hold to run the engines up to full afterburner. Let go at full power, and the ca
 - `fx.js` is still a copy of Jet hover's `fx.js`: the plume ribbons and the post chain.
 - The jet is the Su-57 (Tom, 2026-12-24: "we'll use the su 57"). `su57.glb` is a copy of Jet hover's file, 0.6 MB, gear down.
 - The ship shows navigation lights (Tom, 2026-12-24: "Lets get nav lights o nthis ship"): a white masthead light on the island's mast, a red port and a green starboard sidelight at the deck edges, a white stern light, and a red light on the mast top. Each shows only inside its sector. None stands in the home view, which looks toward the bow; the free camera shows them.
-- Dim blue deck edge lights ring the flight deck, one every 9 m (Tom, 2026-12-24: "Add deck lights"). The home view shows the far edge's row.
+- Dim blue deck edge lights ring the flight deck, one every 9 m (Tom, 2026-12-24: "Add deck lights"). They stand on the deck plate, which is at y 1.28 on the model, along the plate's measured outline. The home view shows the starboard row.
 - Small warm white lamps flank the catapult's slot, one pair every 4 m, from behind the jet to near the bow (Tom, 2026-12-24: "Catapult track lights"). The home view shows them.
 - The carrier model is Tom's choice (2026-12-06). Its credit stays in `CREDITS.md` and on the credits page.
 
@@ -96,7 +96,7 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 | `load.js` | | glTF and meshopt loaders, curl noise |
 | `carrier.glb` | | The carrier model, 2.56 MB |
 | `su57.glb` | | The Su-57 model, 0.6 MB |
-| `src/navlights.ts` | | The ship's navigation lights (five sprites with a TSL material) its deck edge lights (86 lamps, one instanced sprite) and its catapult track lights (46 lamps, one instanced sprite) |
+| `src/navlights.ts` | | The ship's navigation lights (five sprites with a TSL material) its deck edge lights (one instanced sprite) and its catapult track lights (46 lamps, one instanced sprite) |
 <!-- /gen:files -->
 
 ## Render pipeline

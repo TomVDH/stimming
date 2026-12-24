@@ -54,18 +54,19 @@ export function makeNavLights() {
 }
 
 /* ---------- the deck edge lights ---------- */
-// The flight deck's outline on this model: x, the port edge's z, the starboard edge's z.
+// The deck plate's outline on this model: x, the port edge's z, the starboard edge's z.
+// The plate stands at y 1.28.
 const DECK: [number, number, number][] = [
-  [-175, -21, 25], [-168, -22, 27.6], [-152, -31.8, 26.2], [-136, -41.7, 24], [-120, -40.5, 33.4], [-88, -43, 38.2],
-  [-40, -43.3, 39.7], [0, -43.4, 38], [40, -42.7, 37.6], [56, -42, 35], [64, -25.3, 28], [72, -24.2, 23.9],
-  [88, -22.6, 19.3], [112, -21.3, 18.5], [136, -20, 17], [152, -17.8, 13.4], [164, -8, 5],
+  [-170, -18, 10], [-162, -19, 24.5], [-154, -20, 22.5], [-146, -29.5, 21], [-138, -30, 19], [-130, -40, 18.5],
+  [-122, -37.5, 30.5], [-106, -37.5, 30.5], [-98, -38, 36], [-90, -38.5, 35.5], [6, -39.5, 35.5], [14, -42.5, 35.5],
+  [22, -43.5, 35], [30, -38.5, 35], [46, -40, 34.5], [54, -32.5, 28.5], [62, -21, 22.5], [70, -20, 16.5],
+  [94, -18, 14.5], [118, -16, 12], [150, -13.5, 9], [152, -12, 8],
 ];
 // One lamp every EDGE_STEP metres, EDGE_IN metres in from the edge.
-// The lamps stand clear of the deck's raised edge, so a low eye sees them.
-const EDGE_STEP = 9, EDGE_IN = 0.7, EDGE_Y = 0.7;
+const EDGE_STEP = 9, EDGE_IN = 0.7, EDGE_Y = 1.38;
 // Deck edge lights are dim blue: they mark the edge and do not blind the crew.
 const EDGE_RGB: [number, number, number] = [0.1, 0.32, 1.0];
-const EDGE_GAIN = 10, EDGE_SIZE = 0.35, EDGE_MIN_K = 0.0022;
+const EDGE_GAIN = 8, EDGE_SIZE = 0.18, EDGE_MIN_K = 0.0022;
 
 // Walks the outline as one loop: up the port edge, across the bow, down the starboard edge, across the stern.
 function edgePoints() {
