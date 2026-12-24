@@ -13,7 +13,7 @@ export interface Move { p: number; a: number; b: number }
 export interface Timed extends Move { t0: number; t1: number; lift: boolean; n: number; one: number }
 
 // The run times. The Dev sheet edits these.
-export const TIME = { slide: 2.6, lift: 2.2, pause: 0.3 };
+export const TIME = { slide: 3.64, lift: 3.08, pause: 0.3 };
 
 /** The slots next to slot i: left, right, down and up. */
 export function next(g: Grid, i: number): number[] {

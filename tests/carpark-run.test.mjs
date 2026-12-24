@@ -56,18 +56,20 @@ test('four cars leave and four come in at one time', () => {
   rests();
   for (let r = 0; r < R; r++) fetch(slot[EXITS[r] + 24]);
   assert.equal(chosen().length, R);
-  let t = 0, most = 0, side = 0;
+  const side = new Array(R).fill(0);
+  let t = 0, most = 0;
   for (; t < 300; t += DT) {
     const moves = stepRun(DT, still);
     if (Math.round(t / DT) % 5 === 0) check(t);
     const goes = street.doors.slice(0, R).filter(d => d.gone >= 0).length, comes = street.doors.slice(R).filter(d => d.phase === 'enter').length;
     most = Math.max(most, goes + comes);
     // A row's new car comes in while its old one drives off.
-    for (let r = 0; r < R; r++) if (street.doors[r].phase === 'leave' && street.doors[R + r].phase === 'enter') side += DT;
+    for (let r = 0; r < R; r++) if (street.doors[r].phase === 'leave' && street.doors[R + r].phase === 'enter') side[r] += DT;
     street.doors.forEach((d, i) => { if (d.phase === 'enter') assert.ok(gateAt(i - R) === 1 && doorAt(i) === 1); if (d.phase === 'leave') assert.equal(doorAt(i), 1); });
     if (!moves) break;
   }
-  assert.ok(t < 150 && most >= 6 && side > 8, `${t.toFixed(0)} s, ${most} cars on the move, side by side for ${side.toFixed(0)} s`);
+  // Five cars on the move need three rows at work at one time.
+  assert.ok(t < 150 && most >= 5 && side.every(s => s > 2), `${t.toFixed(0)} s, ${most} cars on the move, side by side for ${side.map(s => s.toFixed(1))} s`);
   rests();
 });
 

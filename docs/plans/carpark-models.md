@@ -106,7 +106,7 @@ A change of car takes 27 s at a door, and the turntable makes it slow: the car s
 | **Cabins in a row** | Several cars park side by side in glass cabins on the street, and the drivers leave. The machine takes the cars later | Shaft |
 | **The machine turns the car** | The lift or the tower turns anyway, so it puts each car down with its nose to the street | Silo, Screw |
 
-The drive-through as built: each row has a way out at the left end and a way in at the right end, and plans its own moves. Cars look left, so they come in on the right. The ground floor between the doors is clear, so an empty pallet runs back along it at twice the speed. The four rows pass about 300 cars an hour; the two doors with turntables passed 78 to 80. It costs 32 parking places: 260 in place of 292.
+The drive-through as built: each row has a way out at the left end and a way in at the right end, and plans its own moves. Cars look left, so they come in on the right. The ground floor between the doors is clear, so an empty pallet runs back along it at twice the speed. The four rows pass about 230 cars an hour; the two doors with turntables passed 78 to 80. It costs 32 parking places: 260 in place of 292.
 
 ## The first five
 

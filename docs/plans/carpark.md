@@ -44,7 +44,7 @@ The tower is a grid of slots, `bays x floors`. Each slot holds a pallet or a gap
 A fetch is a list of moves, worked out in full before the first move starts. A move is one pallet that slides one bay, or one pallet that lowers or lifts one floor.
 The planner is a weighted A* search on the pallet's slot and the gap set. The two-row section below gives its steps and times.
 A move starts when its two slots are free, so moves on separate slots run at the same time. The planner is pure and gets a `.test.mjs`: every plan ends with the car at the exit, and no two moves share a slot at one time.
-Each move eases in and out: 2.6 s a slide, 2.2 s a lift, 0.3 s between moves. Real towers are much slower. Dev rows tune all three.
+Each move eases in and out: 3.6 s a slide and 3.1 s a lift with a van, 0.3 s between moves. An empty pallet pulls at about 1 g at most (Tom, 2026-12-24: "Slow the Tower"). Real towers are much slower. Dev rows tune all three.
 
 ## Files
 
