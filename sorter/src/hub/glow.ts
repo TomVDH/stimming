@@ -5,12 +5,14 @@ import * as THREE from 'three';
 import '../../../shared/flashguard-three.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { fxPreset } from '../../../shared/fx-presets.js';
 import { bloomPass } from '../../../shared/three-post.js';
+import { THREEPOST_FX } from '../../../shared/threepost-fx.js';
 import { skyMats } from '../hall/roof.ts';
-import { renderer } from '../setup.ts';
+import { renderer, TOY } from '../setup.ts';
 
-/** The shared bloom's settings; the Dev sheet (?dev) edits them. */
-export const GLOW = { strength: 0.25, radius: 0.2, threshold: 0, dirt: 0 };
+/** The shared bloom's settings, from shared/fx-presets.js; the Dev sheet (?dev) edits them. */
+export const GLOW = { ...THREEPOST_FX.defaults, ...fxPreset(TOY, 'post3') };
 // A lamp's light, as the bloom reads it.
 const LIGHT = new THREE.Vector3(1, 0.97, 0.91).multiplyScalar(4);
 

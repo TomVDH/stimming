@@ -41,6 +41,9 @@ export const FX_PRESETS = {
   railgun: { film: {} },
   // Tom, 2026-12-23: Film on the car park.
   carpark: { film: {} },
+  // Parcel sorter: Tom, 2026-12-23.
+  // Only the hall's lamps feed the bloom, so the threshold is 0.
+  sorter: { post3: { strength: 0.25, radius: 0.2, threshold: 0, dirt: 0 }, film: {} },
   // The space three: Star Chart's values are the defaults.
   starchart: { film: { hal: 1.3 } },
   planetarium: { film: {} },
