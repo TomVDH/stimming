@@ -9,8 +9,8 @@ import type { FxSpec } from '../../shared/fx-spec.js';
 
 /** One telescope picture. A new object is a new exposure. */
 export interface Scope { camera: ProbeNumbers; band: BandNumbers | null;
-  // The slide projector's lamp: its light, and its place across the frame.
-  gate?: [number, number] }
+  // The slide projector's shutter: 1 is black.
+  gate?: number }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
 const LOOK = probeLook('zond7')!;
@@ -27,8 +27,8 @@ const PROBES = [
 const PLATE = { ...FILM, animate: 0, colour: 0, grainSize: 1.6 };
 const RUN: Record<string, any>[] = [
   // 15: the picture with a ship in it. Old damage, lost lines, a shaken tape.
-  { name: 'probe of 2203, damaged', band: 'halpha', ...PLATE, lines: 300, blur: 3, halo: 0.3, grain: 20, grainSize: 1.9, contrast: 0.9, lift: 0.035, ceil: 0.86, water: 0.6, dust: 0.9, shade: 0.45,
-    lineNoise: 7, streak: 26, streakLen: 110, jitter: 1.6, lost: 2.4, tintG: 0.965, tintB: 0.86 },
+  { name: 'probe of 2203, damaged', band: 'halpha', ...PLATE, lines: 520, blur: 1.8, halo: 0.2, grain: 15, grainSize: 1.6, contrast: 1, lift: 0.02, ceil: 0.92, water: 0.35, dust: 0.6, shade: 0.3,
+    lineNoise: 4, streak: 14, streakLen: 110, jitter: 0.8, lost: 1.6, tintG: 0.965, tintB: 0.86 },
   // 16: the shutter stayed open too long. Fog in the lens.
   { name: 'probe of 2071', band: 'red', ...PLATE, lines: 300, blur: 2.8, halo: 0.5, grain: 18, lift: 0.04, ceil: 0.9, water: 0.2, tintG: 0.97, tintB: 0.88 },
   // 17: a television tube. Its lines show, and each has its own light.
@@ -128,11 +128,9 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
   const plate = new G.RenderTarget(1, 1, { type: G.HalfFloatType, depthBuffer: false });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
-  // Between two slides warm light spills from the top of the frame. Row zero is the top.
-  const gate = T.uniform(new G.Vector2(0, 0.5)), at = T.uv(), away = at.x.sub(gate.y).div(0.42), fall = at.y.div(0.3);
-  const spill = T.vec3(1, 0.86, 0.64).mul(T.exp(away.mul(away).add(fall.mul(fall)).negate())).mul(gate.x.mul(0.42));
-  const print = band.node(T.texture(plate.texture, at).rgb);
-  material.fragmentNode = T.vec4(print.add(spill.mul(print.clamp(0, 1).oneMinus())), 1);
+  // The projector's shutter darkens the picture between two slides.
+  const gate = T.uniform(0);
+  material.fragmentNode = T.vec4(band.node(T.texture(plate.texture, T.uv()).rgb).mul(gate.oneMinus()), 1);
   const quad = new G.QuadMesh(material);
   let shot: Scope | undefined, taken = 0;
   // The shared camera draws to the screen. This turns it to Film's frame.
@@ -163,7 +161,7 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
     /** again: the last exposure once more, with the same grain. */
     shoot(still: boolean, out: RenderTarget | null, again = false) {
       if (!again) taken = performance.now() / 1000;
-      gate.value.set(...(shot?.gate ?? [0, 0.5]));
+      gate.value = shot?.gate ?? 0;
       renderer.setRenderTarget(input);
       quad.render(renderer);
       onto(out, () => camera.render(taken, still));

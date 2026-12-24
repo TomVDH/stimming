@@ -176,7 +176,7 @@ class DiveGPU {
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut, uPlain: m.uPlain }, this.images);
     if (f.globeOnly) {
       const photo = f.brief?.photo, look = f.brief?.look, still = !!f.still;
-      // The projector's lamp shines on the filtered picture.
+      // The projector's shutter darkens the filtered picture.
       if (f.scope) f.scope.gate = look?.gate;
       if (f.scope && this.host.held(f.scope, this.w, this.h, still, f.brief && camera, photo, look)) return;
       // An old photograph needs no planet.

@@ -32,8 +32,8 @@ export interface BriefLook {
   drag?: [number, number, number];
   // The height where the received picture stops, in half frames.
   ends?: number;
-  // The slide projector's lamp between two slides: its light, and its place across the frame.
-  gate?: [number, number];
+  // The slide projector's shutter between two slides: 1 is black.
+  gate?: number;
 }
 /** The ship: its middle in half frames, its length in half widths, its angles in radians, and its rings' clock in seconds. */
 export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number; soft: number; burn: number; day: number;
@@ -108,7 +108,7 @@ interface Cut {
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
-  // The slides stand in a projector. Its lamp shows between two of them.
+  // The slides stand in a projector. It goes black between two of them.
   projector?: true;
   // Pictures from several probes that share the shot's time.
   probes?: Probe[];
@@ -171,8 +171,8 @@ const FOUR: Probe[] = [
   { year: 2141, scope: 12, gain: 3, from: { behind: 100, turn: 50, x: 0.3, y: 0.2, lit: 138, zoom: 2.2 } },
   { year: 2203, scope: 13, gain: 3, from: { behind: 122, turn: 34, x: 0.36, y: 0.24, lit: 158, zoom: 4.2 } }];
 // 2203: the probe's picture with a ship in it. The ship is a smear, level with the camera's lines.
-const SHIP: Probe = { year: 2203, scope: 15, gain: 3, from: { behind: 100, turn: 34, x: 0.42, y: 0.2, lit: 150, zoom: 3.1 }, drag: [0.07, 0.012, 0.3],
-  ship: { size: 0.66, from: [0.02, -0.19], to: [0.02, -0.19], turn: [0.35, Math.PI - 0.62, 0], far: 86000, soft: 0.016 } };
+const SHIP: Probe = { year: 2203, scope: 15, gain: 3, from: { behind: 100, turn: 34, x: 0.42, y: 0.2, lit: 150, zoom: 3.1 }, drag: [0.022, 0.004, 0.6],
+  ship: { size: 0.66, from: [0.02, -0.19], to: [0.02, -0.19], turn: [0.35, Math.PI - 0.62, 0], far: 86000, soft: 0.005 } };
 // False takes the ship's picture out of the run.
 const SHIP_IN_RUN = true;
 // One picture from each of many probes, from far to near, over 224 years. No probe looks at the great storm.
@@ -464,8 +464,8 @@ function picture(c: Cut, k: number, count: number) {
   while (n < count - 1 && left >= all[n].secs!) left -= all[n++].secs!;
   return n;
 }
-// The projector: its lamp's rise and fall between slides, in seconds. A slide drops in `drop` half frames.
-const LAMP = { up: 0.05, down: 0.17, drop: 0.02 };
+// The projector's shutter, in seconds: it closes, stays black, then opens. A slide drops in `drop` half frames.
+const SHUTTER = { close: 0.05, black: 0.12, open: 0.07, drop: 0.02 };
 
 export function makeBrief(still: () => boolean) {
   // The cuts that play now: the splash screen, the briefing, or the one after the pod is lost.
@@ -490,11 +490,13 @@ export function makeBrief(still: () => boolean) {
       eye.lit += Math.sin(n * 1.7);
     }
     let gate: BriefLook['gate'];
-    // Slides faster than three a second get no lamp.
+    // Slides faster than three a second get no shutter.
     if (c.projector && !hold && c.secs > count / 3) {
-      const each = c.secs / count, t = at - n * each, rise = n < count - 1 ? Math.max(0, 1 - (each - t) / LAMP.up) : 0, fall = n ? Math.max(0, 1 - t / LAMP.down) : 0;
-      gate = [Math.max(0.6 * rise, fall * fall), 0.5 + 0.28 * Math.sin(n * 2.1 + (rise > 0 ? 2.1 : 0))];
-      if (n) eye.y += LAMP.drop * Math.exp(-t / 0.05) * Math.cos(40 * t);
+      const each = c.secs / count, t = at - n * each, close = n < count - 1 ? 1 - (each - t) / SHUTTER.close : 0, open = n ? 1 - (t - SHUTTER.black) / SHUTTER.open : 0;
+      gate = Math.min(1, Math.max(0, close, open));
+      // The new slide settles as the shutter opens.
+      const seen = Math.max(0, t - SHUTTER.black);
+      if (n) eye.y += SHUTTER.drop * Math.exp(-seen / 0.05) * Math.cos(40 * seen);
     }
     if (c.shake && !hold) {
       const k = c.shake * brief.shake;
