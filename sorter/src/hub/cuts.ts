@@ -86,7 +86,7 @@ export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boo
   const { x, y } = fall.pose, up = calm || fall.phase === 'idle' ? 0 : Math.max(0, y - 1.6);
   // The eye starts above the box, so the drop shows below it.
   SHOT.eye[1] = FOOT + 1.05 * up;
-  SHOT.look[0] = fall.box || up ? x : SPOT.x; SHOT.look[1] = 7.5 + 0.957 * up;
+  SHOT.look[0] = !calm && (fall.box || up) ? x : SPOT.x; SHOT.look[1] = 7.5 + 0.957 * up;
   walkEye(calm, WALK.eye, WALK.look);
   // A walk on another loop is a new cut, so its shadows draw again.
   if (goal !== walk.goal) {

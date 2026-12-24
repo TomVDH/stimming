@@ -134,6 +134,18 @@ test('the fall takes over the cuts, then the next cut follows', async () => {
   resetFall(() => {}); pickCut('wide'); pickCut('auto');
   run(120, true);
   assert.equal(cut.at, 0);
+  // With reduced motion the held view never turns, from the ride to the dust.
+  resetFall(() => {}); pickCut('fall');
+  frame(camera, 0, true);
+  const pose = () => [...camera.position.toArray(), ...camera.quaternion.toArray()], first = pose();
+  let far = 0;
+  for (let t = 0; t < 90; t += dt) {
+    belt += 2.2 * dt;
+    stepFall(dt, belt, 2.2, () => {});
+    frame(camera, dt, true);
+    pose().forEach((v, i) => { far = Math.max(far, Math.abs(v - first[i])); });
+  }
+  assert.equal(far, 0, 'a calm eye stands still');
   resetFall(() => {}); pickCut('fall');
   stepFall(dt, belt, 2.2, () => {}); frame(camera, dt, false); stepFall(dt, belt, 2.2, () => {});
   assert.equal(fall.phase, 'ride');

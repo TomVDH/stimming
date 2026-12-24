@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T09:21:52Z
-updated_at: 2026-12-24T07:06:59Z
+updated_at: 2026-12-24T07:16:12Z
 parent: stimming-e74b
 ---
 
@@ -32,7 +32,7 @@ Chain: inbound docks and booms, collectors, incline, transfer, scan and inductio
 - [x] 10 Cuts and Ride, boom to van (built 2026-12-23; Tom's verdict is open)
 - [ ] 11 Hardening: frame time, idle, reduced motion, sizes (Tom, 2026-12-24: 'Start step 11')
   - [x] 11a Draw only the moving copies in view; same picture to the pixel in all 22 views and 14 places of a ride
-  - [ ] 11b Idle and reduced motion
+  - [x] 11b Idle stops all work and input wakes it. Reduced motion: every view, event and ride holds still; the Falling box view turned about 1 degree and now does not
   - [ ] 11c Graphics reset
   - [ ] 11d Sizes: 1280, 375 x 812, 812 x 375
 - [ ] 12 Switch the default on Tom's yes; docs
