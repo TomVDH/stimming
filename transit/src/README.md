@@ -30,7 +30,6 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
 | `scene/traffic.ts` | The road vehicles: place, the buses, bus riders |
 | `scene/cars.ts` | The cars and vans: the shared cars with paint, lamps and springs |
-| `scene/carkit.js`, `.d.ts` | The shared cars and springs, with their types |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
 | `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `scene/hull.ts` | The hull: side wall, roof bend, rounded nose |

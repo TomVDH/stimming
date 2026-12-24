@@ -11,7 +11,7 @@ import { GLOW, PROBES, relight, tune } from '../scene/light.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { CUT } from '../scene/cut.ts';
-import { SPRINGS } from '../scene/carkit.js';
+import { SPRINGS } from '../../../shared/vehicles/springs.js';
 import { draw, tv, wake } from '../loop.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({

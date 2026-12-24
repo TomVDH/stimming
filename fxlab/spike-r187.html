@@ -44,11 +44,11 @@
   <pre id="out"></pre>
 </main>
 <script type="module">
-// One scene, built once from the WebGL build and shared/cars.js, drawn by both renderers.
+// One scene, built once from the WebGL build and shared/vehicles/car.js, drawn by both renderers.
 import * as THREE from 'three';
 import * as GPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { makeCar } from '../shared/cars.js';
+import { makeCar } from '../shared/vehicles/car.js';
 
 const out = document.getElementById('out');
 const lines = [];
@@ -66,7 +66,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0d12);
 const car = makeCar(keep, { kind: 'sedan', paint: 0x9b2b22, seed: 3 });
 scene.add(car.group);
-check('cars.js builds with the WebGL build', car.group instanceof GPU.Group, `${car.group.children.length} parts`);
+check('car.js builds with the WebGL build', car.group instanceof GPU.Group, `${car.group.children.length} parts`);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.85 }));
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);

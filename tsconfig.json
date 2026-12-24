@@ -86,6 +86,7 @@
     "shared/grade-gl.js",
     "shared/grade-tsl.js",
     "shared/catalog/*.js",
-    "shared/star/*.js"
+    "shared/star/*.js",
+    "shared/vehicles/*.js"
   ]
 }

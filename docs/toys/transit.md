@@ -105,8 +105,8 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/probegi.js`, `probegi-fx.js`, `gl.js` | `makeProbeGI`, `PROBEGI_FX`, `linked`: the bounced light; Dev group "Probe GI" |
 | `shared/fxrows.js` | `fxRows`: the Dev rows of a shared effect |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
-| `shared/cars.js` | `makeCar`: the cars and vans with their lamps, through `src/scene/carkit.js` |
-| `shared/carsprings.js` | `makeSway`, `stepSway`, `SPRINGS`: how a car's body leans |
+| `shared/vehicles/car.js` | `makeCar`: the cars and vans with their lamps |
+| `shared/vehicles/springs.js` | `makeSway`, `stepSway`, `SPRINGS`: how a car's body leans |
 | `shared/slowtv.js` | `slowTV`: the run-out and the sleep; no calm phase |
 <!-- /gen:shared -->
 
@@ -144,7 +144,6 @@ Local copies of shared code: none.
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
 | `src/scene/traffic.ts` | 75 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 92 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
-| `src/scene/carkit.js` | 3 | Passes the shared cars and springs on; `carkit.d.ts` has their types |
 | `src/scene/rail.ts` | 118 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/kit.ts` | 188 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `src/scene/hull.ts` | 83 | The hull: side wall, roof bend and rounded nose; bellows and roof units |
@@ -166,7 +165,7 @@ Local copies of shared code: none.
 | Probes | 31 x 8 x 39 probes, 160 rays each | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
 | Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
 | Scene | Screen | `MeshStandardMaterial`, patched | Ten meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes. One instanced mesh for the traffic lights' lamps |
-| Scene, cars | Screen | The materials of `shared/cars.js`, patched again in `cars.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
+| Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, patched again in `cars.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
 | Scene, vehicles | Screen | `MeshStandardMaterial`, patched in `kit.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
 `light.ts` patches every lit material once more. The probes give its bounced light. Where the shadow map leaves some sun, a ray marches the field to the sun; the shadow's edge widens with the way from its caster.

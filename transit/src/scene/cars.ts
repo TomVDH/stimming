@@ -2,7 +2,8 @@
 import { Color, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
 import type { Material, Mesh } from 'three';
 import type { Small, Vehicle } from '../traffic.ts';
-import { makeCar, makeSway, stepSway } from './carkit.js';
+import { makeCar } from '../../../shared/vehicles/car.js';
+import { makeSway, stepSway } from '../../../shared/vehicles/springs.js';
 import { FADE, uDark, uReach } from './grey.ts';
 import { LOOK, room } from './kit.ts';
 import { scene } from './world.ts';

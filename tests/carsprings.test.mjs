@@ -1,7 +1,7 @@
-// Shared cars: the body on its four springs.
+// Shared vehicles: the body on its four springs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addTrack, bakeRide, makeRide, makeSway, stepRide, stepSway } from '../shared/carsprings.js';
+import { addTrack, bakeRide, makeRide, makeSway, stepRide, stepSway } from '../shared/vehicles/springs.ts';
 
 const SIZE = { wb: 2.8, track: 1.5 };
 const run = (s, t, a, u, l, road, dt = 1 / 60) => { let busy = true; for (let i = 0; i < t / dt; i++) busy = stepSway(s, SIZE, dt, a, u, l, road); return busy; };

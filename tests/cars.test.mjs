@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The contact patch paints a canvas; here it paints nothing.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
-const { CARS, makeCar } = await import('../shared/cars.js');
+const { CARS, makeCar } = await import('../shared/vehicles/car.ts');
 
 const SHADER = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <emissivemap_fragment>' };
 /** The mesh materials of a car, each with its patched shader. */

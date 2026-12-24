@@ -252,7 +252,7 @@ Typical sizes for each kind of vehicle. No real operator, maker or livery.
 | City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors that swing in. Oxide red body, black window band, grey roof |
 | Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors. Same front and paint as the city bus |
 | Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5 |
-| Sedan, hatchback, van | 4.7, 4.1, 4.9 | 1.82, 1.76, 1.95 | 1.45, 1.48, 1.96 | No real maker's shape. The far models of `shared/cars.js`, with dark glass and no inside |
+| Sedan, hatchback, van | 4.7, 4.1, 4.9 | 1.82, 1.76, 1.95 | 1.45, 1.48, 1.96 | No real maker's shape. The far models of `shared/vehicles/`, with dark glass and no inside |
 | Train, 3 cars | 76.0 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail and 1.2 over the bogies, two doors a car side, pantograph. Cream body, black window band, ochre doors |
 | Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
 
@@ -275,7 +275,7 @@ Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s
 | `shared/surfaces-gl.ts` | Concrete, painted metal, steel, pavers |
 | `shared/daytime.js`, `fogvolume.js`, `volnoise.ts`, `smoke.js` | Hour, haze |
 | `shared/detail.js`, `slowtv.js`, `devrows.js` | Pixel ratio and slow-frame steps, sleep, Dev rows |
-| `shared/cars.js`, `carsprings.js` | The cars and vans, and how they lean |
+| `shared/vehicles/` | The cars and vans, and how they lean |
 | `shared/figures.ts` | The placeholder crowd (step 3). It draws flat ink figures; the real people need volume and light |
 
 Two parts do not exist yet, and other toys could use them. Each needs its own bean and Tom's yes when its step comes:

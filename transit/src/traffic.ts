@@ -12,7 +12,7 @@ const PLAN = { ...LIGHTS, turns: ['main', 'mainLeft', 'avenue', 'avenueLeft'] as
 export type { Lamp };
 export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
 
-/** The kinds of shared/cars.js. */
+/** The kinds of shared/vehicles/car.ts. */
 export type Small = 'sedan' | 'hatch' | 'van';
 export type Kind = Small | 'bus' | 'bendy';
 export const LONG: Record<Kind, number> = { sedan: 4.7, hatch: 4.1, van: 4.9, bus: 12, bendy: 18 };

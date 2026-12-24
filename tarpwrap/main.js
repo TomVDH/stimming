@@ -31,7 +31,7 @@ import { makeFacade } from '../shared/megacity/near/facade.js';
 import { makeBlock, tarpFS } from '../shared/megacity/near/block.js';
 import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
-import { makeCar } from '../shared/cars.js';
+import { makeCar } from '../shared/vehicles/car.js';
 import { makeCones } from '../shared/megacity/near/cones.js';
 import { makeFilm } from '../shared/film-gl.js'; // film-trial
 import { filmClock } from '../shared/film.js'; // film-trial

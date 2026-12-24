@@ -79,6 +79,7 @@
     "caustics-fx.ts",
     "catalog/*.ts",
     "star/*.ts",
+    "vehicles/*.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
   ]

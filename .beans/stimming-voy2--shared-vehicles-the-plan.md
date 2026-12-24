@@ -1,10 +1,11 @@
 ---
 # stimming-voy2
 title: 'Shared vehicles: the plan'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-24T11:08:15Z
-updated_at: 2026-12-24T11:08:15Z
+updated_at: 2026-12-24T11:22:25Z
 parent: stimming-9y5h
 ---
 
@@ -12,4 +13,10 @@ Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shar
 
 - [x] Read the cars module, the Transit hub vehicles and every user
 - [x] docs/plans/vehicles.md
-- [ ] Tom's yes on the plan
+- [x] Tom's yes on the plan
+
+Tom, 2026-12-24: "Yes, start step 1".
+
+## Summary of Changes
+
+The plan is in docs/plans/vehicles.md, with room for the new train kinds.
