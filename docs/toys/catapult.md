@@ -28,7 +28,7 @@ Hold to run the engines up to full afterburner. Let go at full power, and the ca
 - The ship shows navigation lights (Tom, 2026-12-24: "Lets get nav lights o nthis ship"): a white masthead light on the island's mast, a red port and a green starboard sidelight at the deck edges, a white stern light, and a red light on the mast top. Each shows only inside its sector. None stands in the home view, which looks toward the bow; the free camera shows them.
 - Dim blue deck edge lights ring the flight deck, one every 9 m (Tom, 2026-12-24: "Add deck lights"). They stand on the deck plate, which is at y 1.28 on the model, along the plate's measured outline. The home view shows the starboard row.
 - Small warm white lamps flank the catapult's slot, one pair every 4 m, from behind the jet to near the bow (Tom, 2026-12-24: "Catapult track lights"). The home view shows them.
-- The view cuts between seven locked-off frames, with hard cuts, long holds and a slow push in (Tom, 2026-12-24: "villeneuvian / ac8 ish camera cuts on the plane"). At rest: side, cockpit, straight down, from the island, head on. A hold cuts to the nozzles, then head on. The shot runs head on, the pass, then the island. The gap shows the empty track from above. With reduced motion there is no push in.
+- The view cuts between twelve locked-off frames, with hard cuts, long holds and a slow push in (Tom, 2026-12-24: "villeneuvian / ac8 ish camera cuts on the plane"). Five frames show the ship and not only the flight deck (Tom, 2026-12-24: "the cuts are of the ship more so than just the flight dec k"): abeam, the bow from the sea, the island from the deck, the stern quarter, from high. At rest the order mixes ship frames and jet frames. The hull is almost black in the ship frames: only the lamps read. A hold cuts to the nozzles, then head on. The shot runs head on, the pass, then the island. The gap shows the empty track from above. With reduced motion there is no push in.
 - The carrier model is Tom's choice (2026-12-06). Its credit stays in `CREDITS.md` and on the credits page.
 
 ## Direction
@@ -97,7 +97,7 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 | `load.js` | | glTF and meshopt loaders, curl noise |
 | `carrier.glb` | | The carrier model, 2.56 MB |
 | `su57.glb` | | The Su-57 model, 0.6 MB |
-| `src/cuts.ts` | | The camera cuts: seven fixed frames and the order they take |
+| `src/cuts.ts` | | The camera cuts: twelve fixed frames and the order they take |
 | `src/navlights.ts` | | The ship's navigation lights (five sprites with a TSL material) its deck edge lights (one instanced sprite) and its catapult track lights (46 lamps, one instanced sprite) |
 <!-- /gen:files -->
 

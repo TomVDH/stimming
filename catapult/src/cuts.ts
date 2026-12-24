@@ -1,4 +1,5 @@
 // Night catapult: the camera cuts.
+// Some frames show the jet, more show the ship.
 // Each cut is a locked-off frame: a fixed eye, a long hold, a slow push in.
 // Ship space: metres, the bow toward +x, starboard toward +z; the jet starts at x 80, z 1.5.
 
@@ -15,11 +16,18 @@ export const CUTS: Record<string, Cut> = {
   // The eye stands a little to starboard, so the sway does not roll the frame.
   top: { name: 'Straight down', eye: [86, 78, 8], look: [86, 0, 1.5], fov: 22, follow: 0, push: 0.25 },
   island: { name: 'From the island', eye: [-26, 27, 30], look: [100, 2, 1.5], fov: 14, follow: 0.6, push: 0 },
+  // The ship's frames. The sea stands about 17.6 m under the deck.
+  abeam: { name: 'The ship, abeam', eye: [20, -12, -520], look: [-5, 8, 0], fov: 24, follow: 0, push: 0.6 },
+  bow: { name: 'The bow, from the sea', eye: [262, -14.5, -34], look: [150, 6, 0], fov: 30, follow: 0, push: 0.25 },
+  tower: { name: 'The island, from the deck', eye: [2, 2.6, 4], look: [-42, 27, 26], fov: 38, follow: 0, push: 0.05 },
+  quarter: { name: 'The stern quarter', eye: [-430, 4, 150], look: [-40, 14, 5], fov: 20, follow: 0, push: 0.5 },
+  high: { name: 'The ship, from high', eye: [40, 210, -230], look: [-8, 0, 0], fov: 44, follow: 0, push: 0.4 },
   pass: { name: 'The pass', eye: [126, 2.4, 9.5], look: [84, 3, 1.5], fov: 40, follow: 1, push: 0 },
 };
 
 // With the jet at rest the cuts turn in this order; each holds for its seconds.
-const REST: [keyof typeof CUTS, number][] = [['side', 12], ['cockpit', 9], ['top', 9], ['island', 10], ['nose', 10]];
+const REST: [keyof typeof CUTS, number][] = [['side', 12], ['abeam', 11], ['tower', 9], ['nose', 10], ['bow', 11], ['top', 8],
+  ['quarter', 11], ['cockpit', 8], ['high', 11], ['island', 10]];
 // A long hold on the engines moves from the nozzles to the head-on frame.
 const HOLD_NOSE = 3.5;
 // The shot: head on, then the pass, then the long frame from the island.
