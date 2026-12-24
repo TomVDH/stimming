@@ -1,0 +1,113 @@
+# Shared vehicles (`shared/vehicles/`)
+
+Status: plan, waits for Tom's yes · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
+
+Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shared module fr now -- lets add the buses trams and trains to that as well -- vehciles module we'll rename it -- also cars can have raymarched reflections -- or traced -- like we do it in deppanuer".
+
+## Goals
+
+- One shared module holds the cars, the buses, the tram, the train and the subway train.
+- Transit hub keeps no vehicle model of its own.
+- A move changes no pixel. A change of look is its own step, with Tom's look.
+- Cars and other glossy vehicles mirror the place that they stand in.
+
+## Non-goals
+
+- The timetable, switches and shunting: the Transit hub session plans them (`stimming-walm`).
+- The IC, IR and high-speed train models, until that plan has Tom's yes. The API has room for them.
+- The cheap instanced traffic of Train Ride (`stimming-issx`) and Dépanneur's cars under snow (`stimming-snej`).
+
+## Files
+
+All TypeScript, built file by file to sibling `.js`. The old three files go; no alias stays.
+
+| File in `shared/vehicles/` | Holds | Comes from |
+|---|---|---|
+| `index.ts` | The door: `VEHICLES`, `makeCar`, `makeVehicles` | new |
+| `sizes.ts` | Lengths, axles, doors, joints, floors, the driver's place. No three.js, so a traffic sim can read it | `transit/src/traffic.ts` and `rail.ts`, sizes only |
+| `car.ts` | Car kinds, bodies and the rig | `shared/cars.js` |
+| `rig-tsl.ts` | The car rig for WebGPU | `shared/cars-tsl.ts` |
+| `springs.ts` | The body on springs | `shared/carsprings.js` |
+| `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
+| `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
+| `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
+| `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |
+
+Speeds, stops and waiting times stay in the toy.
+
+## API
+
+```ts
+VEHICLES.tram                 // label, family, size, and its bodies from front to rear
+makeCar(keep, { kind, … })    // one car, as today
+const V = makeVehicles({ keep, add, room, values, dress })
+V.cars('sedan', count)        // set(matrix, { way, sway, brake, paint }), done()
+V.body('trainCab', count)     // set(matrix, { near, far, leads }), done()
+```
+
+- `add` puts a mesh in the toy's scene. `room` is what the paint mirrors.
+- `dress(material, part)` lets a toy add its own shader part. Transit hub adds its fade and its cut there.
+- A train is a list of bodies in `sizes.ts`, with a paint set and a wire height. A new train kind is one more list and its bodies.
+
+## Users
+
+| User | Renderer | Change |
+|---|---|---|
+| Transit hub | WebGL2, 0.170 | Cars in step 1, all the rest in step 2 |
+| Robot car park | WebGPU, 0.186 | Import paths in `carkit.js`; ask its session first |
+| Leaky condo | WebGL2, 0.170 | Import path and preload |
+| City lab | WebGL2, 0.170 | Import path |
+| `fxlab/spike-r187.html` | Both | Import path |
+
+The bus, tram and train shaders are WebGL2 only. A WebGPU half waits for a WebGPU toy that asks for one.
+
+## Steps
+
+Each step has its own bean and commit.
+
+1. **Rename.** The three car files move. Every user moves in the same commit. Check: a test compares each car's points with the old ones, then a look at each user.
+2. **Buses, trams, trains, subway.** They move with the kit. Check: the same points, draw calls and triangles as before. Then the FX lab card, the Dev rows and the tests.
+3. **Fine-tune the cars.** Below.
+4. **Reflections.** Below.
+
+New build entries need one restart of `npm run dev` after step 1 and one after step 2.
+
+## Fine-tune
+
+Seen close, the cars read as boxes: flat sides, flat bonnet and roof with hard edges, box lamps, black glass. One change at a time, in this order:
+
+1. **Body:** sides that curve and draw in at the nose and the tail, a round shoulder, a smooth bonnet and roof, lips on the wheel arches.
+2. **Front and rear:** shaped lamps, grille and bumpers that lie in the body.
+3. **Glass:** separate panes, dark seats and a driver behind them.
+4. **Wheels:** a deeper rim and a brake disc.
+5. **New kinds:** estate, SUV, large delivery van, taxi with a blank roof sign.
+
+Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
+A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
+
+## Reflections
+
+Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`). That needs `WebGPURenderer`, and it loses what the frame does not show. So each renderer gets the way that fits it:
+
+| | WebGL2: Transit hub | WebGPU: Robot car park |
+|---|---|---|
+| Way | One ray a pixel through the place itself | Screen reflections, the same module as Dépanneur |
+| Sees | The block's distance field, and each other vehicle as a box | All that is in the frame, sharp |
+| Misses | People, poles, wires, road paint | What is outside the frame or hidden |
+| Where a ray hits nothing | The plain room of today | The plain room of today |
+| Needs | `transit/src/field.ts`, once it is committed | A second set of pictures (normals, roughness) in its frame |
+
+- `mirror.ts` asks the host for the same three functions as Probe GI: `giMap`, `giAlbedo`, `giLight`. Transit hub has them now.
+- Only paint, glass and metal of vehicles send a ray, at most 32 steps. Rough parts keep the room.
+- The field's cells are 0.6 m, so the picture is soft: road, kerbs, walls, roof and sky, and the colours of near vehicles.
+- Strength 0 is the look of today.
+- Cost, estimated and not measured: 0.5 to 1.5 ms a frame in Transit hub at the normal view, more when a vehicle fills the frame. No more draw calls. If it breaks 60 fps, a far vehicle keeps the room.
+- Transit hub goes first. Robot car park is next, with its session. Leaky condo has no field: its cars can take a short list of boxes later, on its own yes.
+
+## Dev rows and presets
+
+One group, Vehicles: mirror, light inside, lamps, glass, springs, and from step 4 reflection strength, reach and steps. A toy's own values stand in `FX_PRESETS`. The old rows change their ids, so values saved in the browser start at the defaults again.
+
+## Done
+
+One module, no copy in Transit hub, every user works, `npm run check` shows no new error, the tests pass, `shared/AGENTS.md` has its row, all is pushed.

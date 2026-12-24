@@ -1,6 +1,7 @@
 # Shared cars (`shared/cars.js`)
 
 Status: built; Tom, 2026-12-06: "Looks good" (design: "Approve it") · Bean: `stimming-zkn9`
+Next: [vehicles.md](vehicles.md), one module for all vehicles
 
 Tom, 2026-12-06, on Leaky condo's street: "Too empty". On what goes first: "Parked cars". On where they live: "cars could be use ful as something invoked by this and as a shared module for other toys (e.g. the traffic toys we have, train ride etc)".
 
