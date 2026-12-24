@@ -256,7 +256,7 @@ void main() {
     vec2 rl;
     vec3 lc = cells(mq * 42.0, rl);
     float lace = (1.0 - smoothstep(0.0, 0.08 + 0.12 * cwN(mq * 60.0), lc.x)) * smoothstep(0.04, 0.16, th);
-    float cov = max(solid, lace * 0.85);
+    float cov = max(solid, lace * 0.55);
     // The light outside, its hue tamed so white suds stay white.
     vec3 farL = mix(texture(tFar, uv).rgb, texture(tFar2, uv).rgb, 0.6);
     vec3 Lf = uAmb * 1.5 + farL * 2.2 + 0.015;
@@ -291,8 +291,9 @@ void main() {
     vec3 lather = mix(col, far, 0.6) * T + glow;
     // As it thins, lather turns to a soap film that shimmers, then to clear wet glass.
     float filmEdge = smoothstep(0.02, 0.1, f) * (1.0 - smoothstep(0.12, 0.3, th));
-    vec3 irid = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + th * 6.0 + cwN(g * 45.0) * 0.6));
-    col += irid * (wide * 0.07 + Lf * 0.035) * filmEdge;
+    // The hue turns slowly across the film, so it does not speckle.
+    vec3 irid = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + th * 1.2 + cwN(g * 9.0) * 0.6));
+    col += mix(vec3(dot(irid, vec3(0.333))), irid, 0.5) * (wide * 0.04 + Lf * 0.02) * filmEdge;
     col = mix(col, lather, cov);
   }
 

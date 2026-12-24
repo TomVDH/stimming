@@ -1,12 +1,13 @@
 ---
 # stimming-urvb
 title: 'Car wash: foam on the glass closes its hard holes'
-status: in-progress
+status: completed
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T19:18:58Z
-updated_at: 2026-12-24T19:18:58Z
+updated_at: 2026-12-24T19:25:13Z
 parent: stimming-pgku
 ---
 
@@ -18,5 +19,9 @@ Tom, 2026-12-24: the effects on the windshield need a spruce-up; he picked the f
 
 - [x] Tom picks it
 - [x] The change, alone
-- [ ] A look in motion; Tom's verdict
+- [x] A look in motion; Tom's verdict: keep (2026-12-24)
 - [x] Toy doc: no line changes, the Foam fall row stays true
+
+## Summary of Changes
+
+The foam's spread in `SIM_FS` reaches further and thins at its rim. Tom kept it on 2026-12-24.
