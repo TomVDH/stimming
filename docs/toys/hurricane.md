@@ -59,7 +59,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 Six small programs, so D3D11 links each fast. With d3dcompiler_47 (`tools/fxc/`), the march compiles in 0.8 s, world, drops and cockpit in 0.2 s each, the rest in under 0.1 s.
 
-1. March, at half size: the wall, the floor and the haze. It skips air by a safe distance to the nearest cloud; when steps run out, the ray finishes on the smooth wall. Light: Fire's smoke light from `shared/smoke.js` (`smTransmit`, Fire's look with `absorb` 1.0), with the sun's path through the wall in closed form (a cone moved out to the real face near the surface, so a bay is not in shade), three taps for the near lumps, a long tap for the shadow of a tower or a ledge, shade in the creases between lumps, and sky light that fades with depth into the wall.
+1. March, at half size: the wall, the floor and the haze. It skips air by a safe distance to the nearest cloud; when steps run out, the ray finishes on the smooth wall. A ray that meets cloud from clear air first finds the surface (three halvings from the last clear point) and lights it at one fixed depth; a random depth there shows as a mesh of fine lines on the wall. Light: Fire's smoke light from `shared/smoke.js` (`smTransmit`, Fire's look with `absorb` 1.0), with the sun's path through the wall in closed form (a cone moved out to the real face near the surface, so a bay is not in shade), three taps for the near lumps, a long tap for the shadow of a tower or a ledge, shade in the creases between lumps, and sky light that fades with depth into the wall.
 2. Blur: five taps each way hide the dither.
 3. World: sky, sea (confused swell, wind streaks, whitecaps, the shade of the wall and the floor), the cloud over them, rain rushing past.
 4. Drops, at half size: beads and runs on the panes (`shared/glassrain.js`); each front pane's wiper clears an arc that fills again.
@@ -76,7 +76,7 @@ Lively through the wall, the break and the roll-in; drifting at 30 fps on the ci
 
 ## Dev links
 
-`?t=<s>` starts at a track time; `?still` holds it; `?yaw=` and `?pitch=` set the head in degrees; `?qa` exposes `__hurricane`.
+`?t=<s>` starts at a track time; `?still` holds it; `?yaw=` and `?pitch=` set the head in degrees; `?qa` exposes `__hurricane`: `rung` is the detail rung, and `bench(n)` gives milliseconds per frame over n frames.
 
 ## Known
 

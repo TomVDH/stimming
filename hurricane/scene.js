@@ -126,6 +126,10 @@ float densLite(vec3 p) {
   float r = length(p.xz), a = atan(p.z, p.x);
   return wallDens(p, r, a, true) + floorDens(p, r, a, true);
 }
+float densFull(vec3 p) {
+  float r = length(p.xz), a = atan(p.z, p.x);
+  return wallDens(p, r, a, false) + floorDens(p, r, a, false);
+}
 // Safe distances from p to the wall (x) and to the cloud floor (y), in km.
 // The lumps reach at most 1.9 km out from the face.
 vec2 gap(vec3 p) {
@@ -192,6 +196,9 @@ void main() {
   float ph = clPhase(dot(rd, uSun));
   float T = 1.0, t = 0.0;
   vec3 S = vec3(0.0);
+  int finds = 0;
+  // The last place on the ray known to be clear air.
+  float tClear = 0.0;
   for (int i = 0; i < uSteps; i++) {
     if (t >= tEnd || T < 0.01) break;
     vec3 p = ro + rd * t;
@@ -204,16 +211,36 @@ void main() {
     bool air = g > base;
     float dt = air ? g : base;
     dt = min(dt, tEnd - t);
+    if (air) tClear = t + dt;
     if (!air) {
       vec3 q = ro + rd * (t + dt * j);
+      float thick = dt;
       float r = length(q.xz), a = atan(q.z, q.x);
       float wm;
       float w = wallDens(q, r, a, false, wm);
+      float fl = floorDens(q, r, a, false);
+      // A ray that meets cloud from clear air finds the surface, then lights it
+      // at one fixed depth. A random depth there shows as a mesh on the wall.
+      if (w + fl > 0.002 && T > 0.6 && finds < 2) {
+        float ta = min(tClear, t), tb = t + dt * j;
+        for (int k = 0; k < 3; k++) {
+          float tm = 0.5 * (ta + tb);
+          if (densFull(ro + rd * tm) > 0.002) tb = tm; else ta = tm;
+        }
+        q = ro + rd * (tb + 0.06);
+        dt = tb + 0.12 - t;
+        thick = 0.12;
+        finds++;
+        r = length(q.xz); a = atan(q.z, q.x);
+        w = wallDens(q, r, a, false, wm);
+        fl = floorDens(q, r, a, false);
+      }
       // Deep in the wall the cloud is torn into parcels that race past.
       if (wm > 0.3) w *= mix(1.0, 0.5 + 1.1 * texture(uNoise, q / 0.5 + vec3(uT * 0.02, 0.0, 0.0)).r, smoothstep(0.3, 0.8, wm));
-      float s = w + floorDens(q, r, a, false);
+      float s = w + fl;
+      if (s <= 0.002) tClear = t + dt * j;
       if (s > 0.002) {
-        float al = 1.0 - exp(-s * dt);
+        float al = 1.0 - exp(-s * thick);
         S += T * al * lightAt(q, r, w, ph);
         T *= 1.0 - al;
       }

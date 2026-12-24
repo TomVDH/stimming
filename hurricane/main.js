@@ -53,7 +53,17 @@ const WIPE_C = -0.55, WIPE_A = 0.9, WIPE_W = 2 * Math.PI / 1.15;
 let gl = null, scene = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, pace = 1, lastInput = 0;
 const still = q.has('still');
-if (q.has('qa')) globalThis.__hurricane = { fly, get shape() { return shape; }, punch: () => punch(), get loop() { return { raf, timer, pace }; }, get linkMs() { return scene?.linkMs; } };
+if (q.has('qa')) globalThis.__hurricane = {
+  fly, get shape() { return shape; }, punch: () => punch(), get loop() { return { raf, timer, pace }; }, get linkMs() { return scene?.linkMs; },
+  get rung() { return D.rung; },
+  // Milliseconds per frame over n frames; one pixel read at the end waits for the GPU.
+  bench(n = 30) {
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) draw();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    return (performance.now() - t0) / n;
+  },
+};
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
