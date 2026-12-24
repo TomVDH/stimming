@@ -130,9 +130,9 @@ export const CUTS: Cut[] = [
   // The same frame. The planet comes in from the right and covers the star.
   { id: 'eclipse', on: 'sun', secs: 10.5, ease: 1.25, tan: 0.04, gain: 0.65, haze: 0, grey: 0.35, pool: 0, storms: 0.36, shake: 0.3,
     from: { behind: 168.6, turn: 140, range: 10, x: -0.12, y: 0.08, lit: 172, zoom: 1 }, to: { behind: 175 } },
-  // A long lens on the planet, very far off and alone. At 2 s the ship's bow comes in from the right.
-  // At 26 s the hull is out on the left. The exhaust follows it.
-  { id: 'far', on: 'planet', secs: 28, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, shake: 1,
+  // A long lens on the planet, very far off and alone. The camera stands still. At 2.4 s the ship's bow comes in from the right.
+  // At 30.6 s the hull is out on the left. The exhaust follows it.
+  { id: 'far', on: 'planet', secs: 33, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
     ship: { size: 1.5, from: [1.86, -0.17], to: [-1.5, -0.17], turn: SIDE, far: 86000, burn: true },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.215 }, to: { zoom: 0.187 } },
   // The star on old photographs, each a row of dated exposures, a quarter of the planet's orbit apart.
@@ -246,7 +246,7 @@ export const CUTS: Cut[] = [
 // The intro that plays now: its order, lengths and looks. The rest of CUTS waits for a place in it.
 // Each id ends in @now. WORDS has its own lines for these.
 const NOW: Record<string, Partial<Cut>> = {
-  far: { secs: 5.7, ship: { size: 1.5, from: [2.67, -0.02], to: [1.08, -0.02], turn: SIDE, far: 86000 },
+  far: { secs: 5.7, shake: 1, ship: { size: 1.5, from: [2.67, -0.02], to: [1.08, -0.02], turn: SIDE, far: 86000 },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.3 }, to: { zoom: 0.257 } },
   survey: {}, log: { how: 0 }, news: { how: 0, secs: 3.5 }, print: {}, notice: { how: 0 }, path: { how: 0 }, dome: {},
   chip: { year: 1996, scope: 5, world: undefined, probes: undefined, photo: { kind: 2, shift: [0, -7, 0, 7] },

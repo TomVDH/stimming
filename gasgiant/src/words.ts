@@ -59,8 +59,8 @@ export const WORDS: Words[] = [
   { cut: 'rim@now', from: 0, lines: ['The eye was open', 'when we arrived.'], at: [0.02, -0.26], slim: [-0.8, -0.2] },
   { cut: 'storm@now', from: 0, lines: ['We will answer.'], at: [0.14, -0.3], slim: [-0.8, -0.24] },
   // The cuts that wait for Tom's pick.
-  { cut: 'far', from: 5, lines: ["This is as near", "as the ship will go."], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
-  { cut: 'far', from: 9.8, lines: ["The rest of the way", "is yours."], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'far', from: 5.9, lines: ["This is as near", "as the ship will go."], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
+  { cut: 'far', from: 11.5, lines: ["The rest of the way", "is yours."], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'survey', from: 0, lines: ["It began as a fault", "on a glass plate."], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'log', from: 0, lines: ["We changed the plate.", "We changed the lens."], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'news', from: 0, lines: ["258 days later", "it came back."], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
