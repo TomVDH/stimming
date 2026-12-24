@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 Idea 381, group E. Bean `stimming-i9j0`. Plan: [carpark.md](../plans/carpark.md).
-The page holds one of nine garages, and the bar picks it: the Tower, the Shaft, the Silo, the Screw, the Barge, the Paternoster, the Carousel, the Library or the Field (Tom, 2026-12-23: "keep going on the other garage designs"). More come one at a time: [carpark-models.md](../plans/carpark-models.md).
+The page holds one of ten garages, and the bar picks it: the Tower, the Shaft, the Silo, the Screw, the Barge, the Paternoster, the Carousel, the Library, the Field or the Autostacker (Tom, 2026-12-23: "keep going on the other garage designs"). More come one at a time: [carpark-models.md](../plans/carpark-models.md).
 
 **Tower.** A cutaway of a robot parking tower, 10 bays wide, 8 floors high and 4 rows deep (Tom, 2026-12-23: "taller and wider pls"). Up to 260 cars stand side on, on steel pallets, with a few gaps.
 It is a drive-through (Tom, 2026-12-24: "how do we engineer a way where several ars can enter"; "Build drive-through"). Each row has its own way out at the left end and its own way in at the right end, so four cars can leave and four can come in at one time. Cars drive in and out nose first, and there is no turntable.
@@ -57,20 +57,25 @@ Tap a car. The cars in front of it move to other rows first, then it goes to one
 There are no pallets. Robots work in pairs, one under each axle, and two bars on each one hold a tyre and lift it. Six pairs work at one time, and they go home to their chargers at the front. With no car a pair drives under the parked ones.
 Each car has a flight home. A new car does not stand in front of one with an earlier flight, if there is a choice, and Slow TV takes the early ones first. A car is out in about 36 s, and 73 s at most. Slow TV takes about 150 cars an hour out.
 
+**Autostacker.** A car park of 1961, cut open along its length: eight floors with 96 bays, over a workshop, a relay room and a shop (Tom, 2026-12-24: "Start the Autostacker"). It comes from the one in Woolwich, London, with 256 spaces; that one never worked well, and it closed within months. The front half of the building is cut away.
+Tap a car. Belts roll it into the aisle and onto one of four lifts. The lift goes down to the street, and one long line of belts takes the car to the way out on the left. New cars come in on the right, on the same line and the same lifts. There are no pallets.
+The belts jam, as they did in Woolwich. About one run in twenty stops halfway. The car stands askew and shakes, and a red lamp blinks over it. Tap the car to free it. With no tap the belt frees itself after 25 s, and after 9 s in Slow TV. Dev sets how often it jams.
+A car is out in about 45 s, and 67 s at most with no jam. Slow TV takes about 135 cars an hour out.
+
 ## Rules
 
 - Each load and each `Reset` picks how full the garage is: empty, about a fifth, about half, about four fifths, or full, and never the same twice in a row (Tom, 2026-12-24: "all garages start in various states of full ness -- truly from empty to half to extremely full"). `?full=0.5` sets the first one.
 - Tap an empty pallet, and it takes the next car in; no car leaves. In the Tower that pallet goes to the way in of its row first. In Slow TV most cars come or go on their own: four fetches in ten only bring a car in, and four in ten only take one out (Tom, 2026-12-24: "its not when one comes in one must go out -- unless full of course"). Only a full garage swaps one car for another half of the time. So the fullness drifts.
 - Big parts move slowly and heavily. Each move eases in and out, with a pause between moves. A pallet that goes on in a straight line does not stop at each slot: it keeps one speed to the end (Tom, 2026-12-23: "smoothen it").
 - Each load has its own speed, on a lift, on a crane and on a pallet that slides (Tom, 2026-12-24: "empty panels also travel at 2x speed -- not just elevators -- cars travel at 1.3x speed when loaded on panel and elevator -- vans at 1x speed"). No car is 2x, a car is 1.3x and a van is 1x. `paceOf` in `src/lot.ts` picks the speed and `src/pace.ts` holds the three numbers. The speeds in the Dev sheet are the 1x speeds. The Screw turns with all its cars, so it keeps one speed, and so does a Barge crane that holds the balance. A chain of the Paternoster carries its whole loop, so the heaviest load in the loop sets the speed.
-- Each planner stays pure, with its own test: `src/tower/tower.ts`, `src/shaft/lift.ts`, `src/silo/lift.ts`, `src/screw/turn.ts`, `src/paternoster/loop.ts`, `src/carousel/rings.ts`, `src/traffic.ts` for the robots of the Library and the Field, `src/field/yard.ts`, and `src/barge/crane.ts` with `src/barge/balance.ts`.
+- Each planner stays pure, with its own test: `src/tower/tower.ts`, `src/shaft/lift.ts`, `src/silo/lift.ts`, `src/screw/turn.ts`, `src/paternoster/loop.ts`, `src/carousel/rings.ts`, `src/traffic.ts` for the robots of the Library and the Field, `src/field/yard.ts`, `src/stacker/belts.ts`, and `src/barge/crane.ts` with `src/barge/balance.ts`.
 - The kit (`src/`, `src/scene/`, `src/ui/`) knows no garage. A garage folder gives it three things through `src/site.ts`: its numbers, its light and its parts. The numbers load first.
 - In a shaft, a free outer place always has a free inner one beside it, so no hole gets lost.
 - Cars and springs come from `shared/vehicles/`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
 - Every part of a car model is one instanced mesh. The paint is an instance attribute. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The Tower's default bearing is -28, so that the ways out and the waiting cars both show.
-- A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The shafts, the Screw, the Barge, the Carousel and the Library turn 65 degrees to each side, because the ground is open only at the cut. The Silo, the Paternoster and the Field turn all the way round. The whole tower stays in the picture at every bearing.
+- A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The shafts, the Screw, the Barge, the Carousel, the Library and the Autostacker turn 65 degrees to each side, because the ground is open only at the cut. The Silo, the Paternoster and the Field turn all the way round. The whole tower stays in the picture at every bearing.
 
 ## Direction
 
@@ -84,6 +89,7 @@ The Paternoster is an open frame of painted steel, 38 m high. Each cabin is a li
 The Carousel's rings are steel frames on wheels, with dark plates between the cars. They run on round tracks, on beams from the pit's wall to the columns. A dull yellow motor drives each ring. The lift is a round disc on a ram of three tubes, with a hoop over the car for its lamp. The lamps are arcs over the middle of each ring. They hang still, so the light runs along with a car as its ring turns. At work only the arcs over the asked cars are on, and the lift's lamp.
 The Library's hall is cast concrete, with a column where four bays meet and four short stands under each pallet. Worn paint parts the lanes from the bays. The robots are dark trays with dull yellow ends and a lifting plate. A tube hangs over each bay, on rails that go on over the open steps. At work only the tubes over the asked cars and round the robots are on. The library stands on columns over the two back roads: two storeys of glass, wood shelves, books and reading tables, lit all night.
 The Field is worn asphalt with painted places. Its lamps hang in steel shades on nine wires between masts, each over two rows. At work only the lamps over the cars and robots that move are on. The robots show an amber line at work and a green one on the charger. Behind the fence lie a taxiway with blue lamps and the control tower with its lit cab.
+The Autostacker has pale floors, mint end walls and a brick base. Two dark belts lie across each bay, one under each axle, and their ribs roll with the car. Each lift is a steel hoop on four rails, with cables to a machine room on the roof. The lamps of the relay cabinets flicker while the machine works. Two old petrol pumps stand in front. At work only the tubes over the cars that move are on.
 Film is a Look in Settings: 30 frames a second, a light blend, a shutter blur on a turn, grain, colour split and halation (Tom, 2026-12-23: "lets bring film mode ... on here as well (shared fx)"). The intro always plays in Film. Lively is the default after it.
 
 ## Controls
@@ -98,13 +104,13 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Click a car, drag, left and right arrows, Home, F, H (Tower), R |
 | Settings | Suspension: Baked or Physics. Performance: Look, Lively or Film. Quality and Reset |
-| Dev (`?dev`) | Tower only: slide, lift and pause times; cutaway fade, opening width and height. Shaft only: lift and pallet speed and pull, pause. Silo only: the same, the lift's turn, and the lamp on the lift. Screw only: turn speed and pull, pause, and the ring lamps. Barge only: crane, lift, pallet and counterweight speeds, pauses, tilt, pumps, swing, the tank lamp, and the shared Water rows. Paternoster only: chain speed and pull, pause. Carousel only: ring, lift, turn and pallet speed and pull, pause, and the lamp on the lift. Library only: robot and lift speed and pull, pauses, the time to lift a pallet, the light in the library, and the lamps over the lifts. Field only: robot speed and pull, the time to take hold of a car, the pause at a corner, the field lamps, and the lamps in the cabins. Lamp sensors: lamps on at rest, the time that woken lamps and those behind the car or the lift stay on. Street: door, barrier and drive in times; with a turntable, also drive out, back in and its speed. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
+| Dev (`?dev`) | Tower only: slide, lift and pause times; cutaway fade, opening width and height. Shaft only: lift and pallet speed and pull, pause. Silo only: the same, the lift's turn, and the lamp on the lift. Screw only: turn speed and pull, pause, and the ring lamps. Barge only: crane, lift, pallet and counterweight speeds, pauses, tilt, pumps, swing, the tank lamp, and the shared Water rows. Paternoster only: chain speed and pull, pause. Carousel only: ring, lift, turn and pallet speed and pull, pause, and the lamp on the lift. Library only: robot and lift speed and pull, pauses, the time to lift a pallet, the light in the library, and the lamps over the lifts. Field only: robot speed and pull, the time to take hold of a car, the pause at a corner, the field lamps, and the lamps in the cabins. Autostacker only: belt and lift speed and pull, the pause between two belts, how often a belt jams, and the light in the rooms. Lamp sensors: lamps on at rest, the time that woken lamps and those behind the car or the lift stay on. Street: door, barrier and drive in times; with a turntable, also drive out, back in and its speed. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Point (mouse) | A car: the lamps round it come on |
-| Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait. In the Shaft, up to two taps wait for each lift. In the Silo, the Screw, the Barge and the Carousel, up to two taps wait. In the Paternoster, up to two taps wait for each loop. In the Library a tap starts a robot at once, and up to two taps wait when all the robots of a level work. On the Field the robots work on up to four cars at one time, and two more taps wait |
+| Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait. In the Shaft, up to two taps wait for each lift. In the Silo, the Screw, the Barge and the Carousel, up to two taps wait. In the Paternoster, up to two taps wait for each loop. In the Library a tap starts a robot at once, and up to two taps wait when all the robots of a level work. On the Field the robots work on up to four cars at one time, and two more taps wait. In the Autostacker up to two taps wait for each lift, and a tap on a jammed car frees it |
 | Drag | Turns the garage: the stage width is half a turn. A release throws it on a little |
 | Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. Home: the front again. H: rush hour (Tower). R: a new garage |
 | Wheel, pinch, tilt | Nothing |
@@ -327,6 +333,21 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/field/ground.ts` | 58 | The asphalt, the paint, the chargers, the fence and the trees |
 | `src/field/cabins.ts` | 34 | The six cabins |
 | `src/field/tower.ts` | 49 | The taxiway and the control tower |
+| `src/stacker/index.ts` | 7 | The Autostacker's load order |
+| `src/stacker/site.ts` | 22 | Its numbers for the kit |
+| `src/stacker/look.ts` | 25 | Its light for the kit |
+| `src/stacker/garage.ts` | 88 | Its parts for the kit |
+| `src/stacker/dims.ts` | 35 | Its floors, its holders and its sizes (pure) |
+| `src/stacker/belts.ts` | 33 | One run on the belts, the jam, and the furthest free belt (pure) |
+| `src/stacker/run.ts` | 297 | The trips, the lifts and the line of belts at work, the taps that wait, and Slow TV |
+| `src/stacker/sensors.ts` | 42 | Which lamps are on: at rest, woken, or at work (pure) |
+| `src/stacker/lampmap.ts` | 42 | Which tube is nearest, and the light level |
+| `src/stacker/lamps.ts` | 81 | The tubes, and the red lamps of the jams |
+| `src/stacker/strips.ts` | 67 | The belts that roll under the tyres |
+| `src/stacker/lifts.ts` | 37 | The four decks, their rails and their cables |
+| `src/stacker/house.ts` | 79 | The floors, walls, columns, machine rooms and glass |
+| `src/stacker/relays.ts` | 44 | The relay cabinets, the workshop and the shop |
+| `src/stacker/ground.ts` | 45 | The plot, the petrol pumps and the trees |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -334,13 +355,13 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Depth | Half size, 32-bit depth | `MeshBasicNodeMaterial` with no colour | Gives the haze its far end |
-| Haze | Half size, half float | `makeRushFogTSL` in a `NodeMaterial` | Marches 14 steps through the tower, each shaft, the silo, the screw, the barge, the paternoster, the carousel, the library's hall or the field, and through the street while the beacon is on |
+| Haze | Half size, half float | `makeRushFogTSL` in a `NodeMaterial` | Marches 14 steps through the tower, each shaft, the silo, the screw, the barge, the paternoster, the carousel, the library's hall, the field or the Autostacker, and through the street while the beacon is on |
 | Blur | Half size, half float | `NodeMaterial` | A 4 x 4 blur that respects depth hides the step jitter |
-| Scene | Full size, half float, 4 samples | `MeshStandardNodeMaterial`; `MeshPhysicalNodeMaterial` for paint | The garage with one shadowed key light, 320 strip lamps, 60 shaft lamps, 178 silo lamps, 128 screw lamps, 57 barge lamps, 104 paternoster lamps, 108 carousel lamps, 297 library lamps or 72 field lamps, and the beacon; the cars also mirror a room |
+| Scene | Full size, half float, 4 samples | `MeshStandardNodeMaterial`; `MeshPhysicalNodeMaterial` for paint | The garage with one shadowed key light, 320 strip lamps, 60 shaft lamps, 178 silo lamps, 128 screw lamps, 57 barge lamps, 104 paternoster lamps, 108 carousel lamps, 297 library lamps, 72 field lamps or 108 Autostacker lamps, and the beacon; the cars also mirror a room |
 | Picture | Screen, or Film's target | `RenderPipeline` | Lays the haze over the scene, then the ACES tone map |
 | Film | Screen | `shared/film-tsl.ts` | Only in the intro and in the Film look: blurs a camera turn, blends the last frame in, then adds grain, colour split and halation |
 
-The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `tower/lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. `shaft/lamps.ts`: each pixel takes the two lamps of its own level and the two of the next one, which fade out by the middle of the level. `silo/lamps.ts`: the same with its own bay and the nearest one beside it, plus the lamp on the lift. `screw/lamps.ts`: each pixel takes the two nearest lamps on the ramp under it and on the next one, plus the two ring lamps. `barge/lamps.ts`: each pixel takes the four nearest tubes, two bays by two levels, plus the tank lamp. `paternoster/lamps.ts`: the CPU sends the place of each cabin, and each pixel takes the lamps of the two cabins nearest to it on its loop. `carousel/lamps.ts`: each pixel takes the nearest point of the arc over its own ring and of the one over the next ring, plus the lamp on the lift. `library/lamps.ts`: each pixel takes the tube of its own row and the one of the next row, and in the library the nearest reading tube. `field/lamps.ts`: each pixel takes the four lamps round it, and each one fades out before the next takes its place. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the garage's `outside` stops, at the tower's wall or the pavement. `heads.ts`: two dipped beams for each car on the street.
+The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `tower/lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. `shaft/lamps.ts`: each pixel takes the two lamps of its own level and the two of the next one, which fade out by the middle of the level. `silo/lamps.ts`: the same with its own bay and the nearest one beside it, plus the lamp on the lift. `screw/lamps.ts`: each pixel takes the two nearest lamps on the ramp under it and on the next one, plus the two ring lamps. `barge/lamps.ts`: each pixel takes the four nearest tubes, two bays by two levels, plus the tank lamp. `paternoster/lamps.ts`: the CPU sends the place of each cabin, and each pixel takes the lamps of the two cabins nearest to it on its loop. `carousel/lamps.ts`: each pixel takes the nearest point of the arc over its own ring and of the one over the next ring, plus the lamp on the lift. `library/lamps.ts`: each pixel takes the tube of its own row and the one of the next row, and in the library the nearest reading tube. `field/lamps.ts`: each pixel takes the four lamps round it, and each one fades out before the next takes its place. `stacker/lamps.ts`: each pixel takes the nearest tube of its own floor. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the garage's `outside` stops, at the tower's wall or the pavement. `heads.ts`: two dipped beams for each car on the street.
 The scene draws with its light squeezed under 1, so that a bright lamp keeps a smooth edge. The picture pass opens it up again, lays the blurred haze over it and maps the tones.
 `warm()` builds the scene's shaders before the first frame, with the same target and context as a frame. A `pass()` node cannot do that in three.js 0.186.1: the first frame then builds every shader again, and the page stands still for 3 to 5 s. In a hidden pane the first frame now comes after 5 s in place of 9 s.
 `tower/cut.ts` gives each box a level from 0 to 1. An instance attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
@@ -372,7 +393,7 @@ None.
 
 | Key | Holds |
 |---|---|
-| `stimming.carpark.model` | Garage: `tower`, `shaft`, `silo`, `screw`, `barge`, `paternoster`, `carousel`, `library` or `field`. `?model=` wins over it |
+| `stimming.carpark.model` | Garage: `tower`, `shaft`, `silo`, `screw`, `barge`, `paternoster`, `carousel`, `library`, `field` or `stacker`. `?model=` wins over it |
 | `stimming.carpark.swap` (session) | The next load skips the intro |
 | `stimming.carpark.still` (session) | A small picture of the old garage. The next load takes it out and shows it until the new garage stands there |
 | `stimming.carpark.lean` | Suspension: `baked` or `live` |
@@ -402,6 +423,7 @@ None.
 `tests/carpark-carousel.test.mjs`: each pallet has its own cell, the car and the gaps come into one line, no line forms at a column, no pallet touches another one, two levels work at one time, the lift stands still while a car changes, Slow TV works for an hour, and work lights only the arcs over the asked cars.
 `tests/carpark-library.test.mjs`: a way goes round a robot that rests, or waits; no two robots and no two pallets touch in 75 minutes of random work; no robot stands over an open lift hole; three lifts and eight robots work at one time; Slow TV works at every fullness; and work lights only the asked cells.
 `tests/carpark-field.test.mjs`: the cars in front move first, a new car does not stand in front of an earlier flight, no two robots and no two cars touch in 80 minutes of random work, the field never stands still or stops for good, all robots work at one time, Slow TV works at every fullness, and work lights only the lamps over the cars that move.
+`tests/carpark-stacker.test.mjs`: a car goes out and the next one comes in, a jammed car waits for a tap or frees itself, no two cars touch in 100 minutes of random work with many jams, a car crosses a shaft only on its lift, four lifts work at one time, the garage never stops for good, Slow TV works at every fullness, and work lights only the lamps over the cars that move.
 `tests/carsprings.test.mjs`: the springs settle, stay inside their stops, act the same at any frame rate, and a baked move plays the same lean as the live springs.
 
 ## Known issues
