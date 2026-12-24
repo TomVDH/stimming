@@ -38,8 +38,8 @@ export let silo = fresh(1);
 
 /** A new silo from a seed, with both doors shut. */
 export function fill(seed: number) {
-  haltStreet();
   fillLot();
+  haltStreet();
   silo = fresh(seed);
 }
 /** True while a trip runs or a door is at work. */

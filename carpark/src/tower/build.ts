@@ -3,14 +3,14 @@
 import { type BufferGeometry, CircleGeometry, MeshBasicMaterial } from 'three';
 import { cast } from '../scene/cast.ts';
 import { box, weld } from '../scene/steel.ts';
-import { B, BAY, bayX, EXITS, F, floorY, LINES, R, rowZ, STREET, tall, X0, zf } from './dims.ts';
+import { B, BAY, bayX, F, floorY, LINES, R, rowZ, STREET, tall, X0, zf } from './dims.ts';
 
 const list: BufferGeometry[] = [], holes: BufferGeometry[] = [];
 // The open joint between two pours, and a wall panel's thickness.
 const GAP = 0.025, SKIN = 0.08;
 
 // The ground: a pit under the tower, the street to each side.
-const ROAD = 60, SLAB = 6, WIDE = 2 * rowZ(0) + 11.1;
+const ROAD = 60, SLAB = 6, WIDE = 2 * rowZ(0) + 6.5;
 for (let b = 0; b < B; b++) box(list, BAY.L - GAP, 0.4, 2 * zf + 2, bayX(b), -0.2, 0);
 for (let i = 0; i < ROAD / SLAB; i++) for (const s of [-1, 1]) box(list, SLAB - GAP, 0.4, WIDE, s * (-X0 + (i + 0.5) * SLAB), STREET - 0.2, 0);
 
@@ -24,15 +24,15 @@ const row = (y: number) => {
 const HOLE = 0.032, IN = 0.55;
 for (let y = 0; y < F; y++) {
   const r = row(y);
-  // The left wall is open at the exit doors.
+  // Each row has a way out in the left wall and a way in in the right one.
   for (const s of [-1, 1]) for (let k = 0; k < R; k++) {
     const z = (LINES[k] + LINES[k + 1]) / 2, deep = LINES[k] - LINES[k + 1];
-    if (s < 0 && y === 0 && EXITS.includes(k * B * F)) {
-      // Two jambs hold the exit door.
+    if (y === 0) {
+      // Two jambs hold the door.
       const OPEN = BAY.D / 2 - 0.15;
       for (const e of [LINES[k], LINES[k + 1]]) {
         const wide = Math.abs(e - rowZ(k)) - OPEN;
-        box(list, 0.2, BAY.H, wide, X0 - 0.2, BAY.H / 2, e - Math.sign(e - rowZ(k)) * wide / 2);
+        box(list, 0.2, BAY.H, wide, s * (0.2 - X0), BAY.H / 2, e - Math.sign(e - rowZ(k)) * wide / 2);
       }
       continue;
     }

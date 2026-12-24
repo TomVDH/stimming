@@ -1,11 +1,12 @@
-// The tower as a slot grid, and the planner that brings one pallet to the exit.
-// Slot i is bay x on floor y in row z: i = (z * F + y) * B + x.
-// Floor 0 is the ground; row 0 is the front.
+// One row of the tower as a slot grid, and the planner that brings a pallet to a slot.
+// Slot i is bay x on floor y: i = y * B + x. Floor 0 is the ground.
 // A slot holds a pallet id, or GAP. Pure: no three.js, no DOM.
+
+import { EMPTY } from '../pace.ts';
 
 export const GAP = -1;
 
-export interface Grid { B: number; F: number; R: number; slot: Int16Array }
+export interface Grid { B: number; F: number; slot: Int16Array }
 
 // One move: pallet p goes from slot a in a straight line to slot b.
 export interface Move { p: number; a: number; b: number }
@@ -13,31 +14,34 @@ export interface Move { p: number; a: number; b: number }
 export interface Timed extends Move { t0: number; t1: number; lift: boolean; n: number; one: number }
 
 // The run times. The Dev sheet edits these.
-export const TIME = { slide: 2.6, lift: 2.2, cross: 2.4, pause: 0.3 };
+export const TIME = { slide: 2.6, lift: 2.2, pause: 0.3 };
 
-/** The slots next to slot i: left, right, down, up, and the other rows. */
+/** The slots next to slot i: left, right, down and up. */
 export function next(g: Grid, i: number): number[] {
-  const L = g.B * g.F, x = i % g.B, y = ((i / g.B) | 0) % g.F, out: number[] = [];
+  const x = i % g.B, y = (i / g.B) | 0, out: number[] = [];
   if (x > 0) out.push(i - 1);
   if (x < g.B - 1) out.push(i + 1);
   if (y > 0) out.push(i - g.B);
   if (y < g.F - 1) out.push(i + g.B);
-  if (i >= L) out.push(i - L);
-  if (i + L < g.slot.length) out.push(i + L);
   return out;
 }
 
-/** A full tower with one gap in each row on each floor under the top, at seeded places. */
-export function makeGrid(B: number, F: number, R: number, seed = 1): Grid {
-  const slot = new Int16Array(B * F * R);
+/**
+ * Fills slot with a full row of pallets, from number first on. The ground floor is clear between the two doors,
+ * so an empty pallet runs back along it. Each floor over it, but the top one, has one gap at a seeded place.
+ * The last pallet stands at the way in. Returns the next free number.
+ */
+export function fillRow({ B, F, slot }: Grid, seed: number, first: number): number {
   let s = seed >>> 0 || 1;
   const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  // The first ground bay of a row is never a gap at the start, so no exit is empty.
-  const gaps = new Set<number>();
-  for (let z = 0; z < R; z++) for (let y = 0; y < F - 1; y++) gaps.add((z * F + y) * B + (y === 0 ? 1 + Math.floor(r() * (B - 1)) : Math.floor(r() * B)));
-  let p = 0;
-  for (let i = 0; i < slot.length; i++) slot[i] = gaps.has(i) ? GAP : p++;
-  return { B, F, R, slot };
+  // The first numbers of the seeds lie close together.
+  r();
+  const gaps = new Set<number>(Array.from({ length: B - 2 }, (_, x) => x + 1));
+  for (let y = 1; y < F - 1; y++) gaps.add(y * B + Math.floor(r() * B));
+  let p = first;
+  for (let i = 0; i < slot.length; i++) slot[i] = gaps.has(i) || i === B - 1 ? GAP : p++;
+  slot[B - 1] = p++;
+  return p;
 }
 
 /** The slot that holds pallet p, or -1. */
@@ -105,17 +109,16 @@ export function plan(g: Grid, p: number, goal = 0, shut: number[] = [], tries = 
 }
 
 // Each step of the pallet needs a gap in front of it; the search tries the nearest few.
-// Cost is clock time: a slide, a lift and a crossing each have their own.
+// Cost is clock time: a slide and a lift each have their own.
 function search(g: Grid, p: number, goal: number, pull: number, cap: number, shut: number[]): Move[] | null {
-  const n = g.slot.length, { B, F } = g, L = B * F;
+  const n = g.slot.length, { B } = g;
   const from = where(g, p);
   if (from < 0) throw new RangeError(`plan: no pallet ${p}`);
   if (from === goal) return [];
   const nb = Array.from({ length: n }, (_, i) => next(g, i).filter(v => !shut.includes(v)));
-  const time = (a: number, b: number) => { const d = Math.abs(a - b); return d === L ? TIME.cross : d === 1 ? TIME.slide : TIME.lift; };
+  const time = (a: number, b: number) => (Math.abs(a - b) === 1 ? TIME.slide : TIME.lift);
   // The pallet must make at least these moves itself, each but the first behind a new gap.
-  const guess = (i: number) => Math.abs(i % B - goal % B) * TIME.slide + Math.abs(((i / B) | 0) % F - ((goal / B) | 0) % F) * TIME.lift
-    + Math.abs(((i / L) | 0) - ((goal / L) | 0)) * TIME.cross;
+  const guess = (i: number) => Math.abs(i % B - goal % B) * TIME.slide + Math.abs(((i / B) | 0) - ((goal / B) | 0)) * TIME.lift;
   const first: Step = { t: from, gaps: [], cost: 0, back: null, way: [] };
   for (let i = 0; i < n; i++) if (g.slot[i] === GAP && !shut.includes(i)) first.gaps.push(i);
   const states = [first], open = new Heap(), best = new Map<string, number>();
@@ -177,7 +180,7 @@ function unwind(g: Grid, end: Step): Move[] {
 
 /** The slots of a move, from its start to its end. */
 export function line(g: Grid, m: Move): number[] {
-  const d = Math.abs(m.b - m.a), L = g.B * g.F, one = d % L === 0 ? L : d % g.B === 0 ? g.B : 1;
+  const d = Math.abs(m.b - m.a), one = d % g.B === 0 ? g.B : 1;
   return Array.from({ length: d / one + 1 }, (_, i) => m.a + i * one * Math.sign(m.b - m.a));
 }
 
@@ -230,11 +233,12 @@ export function gone(m: Timed, t: number): number {
  * Moves on separate slots run at the same time, as separate drives do.
  * free holds the time when each slot is free, and goes on to the next call.
  * No move starts before the time from.
+ * bare: the pallets with no car on them. They move faster.
  */
-export function schedule(g: Grid, moves: Move[], free = new Float64Array(g.slot.length), from = 0): Timed[] {
+export function schedule(g: Grid, moves: Move[], free = new Float64Array(g.slot.length), from = 0, bare = (_: number) => false): Timed[] {
   return moves.map(m => {
     const s = line(g, m), n = s.length - 1, way = Math.abs(s[1] - s[0]), lift = way === g.B;
-    const one = lift ? TIME.lift : way === 1 ? TIME.slide : TIME.cross;
+    const one = (lift ? TIME.lift : TIME.slide) / (bare(m.p) ? EMPTY : 1);
     // The time from the start until the pallet stands on slot i of its line.
     const on = (i: number) => (i === 0 ? 0 : i === n ? longer(n, one) : one / 2 + (i - 0.5) * one / 1.5);
     let t0 = from;

@@ -35,8 +35,8 @@ export const shafts = MID.map((_, s) => fresh(s, 1));
 
 /** New shafts from a seed, with every door shut. */
 export function fill(seed: number) {
-  haltStreet();
   fillLot();
+  haltStreet();
   for (const s of shafts.keys()) shafts[s] = fresh(s, seed);
 }
 

@@ -28,8 +28,8 @@ export let screw = fresh(START);
 
 /** A new tower, with both doors shut. Every pallet keeps its cell, so the seed changes only its place. */
 export function fill(seed: number) {
-  haltStreet();
   fillLot();
+  haltStreet();
   screw = fresh(START + Math.abs(Math.round(seed)) % 7);
 }
 const turns = () => screw.time > 0;

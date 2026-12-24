@@ -77,7 +77,7 @@ I ran our own planner with a second door in the left wall: 44 fetches a layout, 
 | **1 and 3** | 44 s | **80** | Doors 5.8 m apart; both tables fit |
 | 1 and 4 | 47 s | 75 | More room, slower |
 
-**Built: rows 1 and 4** (Tom, 2026-12-23: "arrange the dual entrance better", "longer horizontal gate", "operate together too"). Rows 1 and 3 were tried first; the turntables stood too close. Two cars now come down in one shift, so the built garage passes 78 to 80 cars an hour.
+**Built, then replaced by the drive-through on 2026-12-24: rows 1 and 4** (Tom, 2026-12-23: "arrange the dual entrance better", "longer horizontal gate", "operate together too"). Rows 1 and 3 were tried first; the turntables stood too close. Two cars now come down in one shift, so the built garage passes 78 to 80 cars an hour.
 
 - The gain comes from two pallets that move at one time. Each car stays in its own door's two rows, so the two do not wait for each other.
 - Each turntable keeps its 2.9 m radius. The doors stand 8.7 m apart.
@@ -89,22 +89,24 @@ I ran our own planner with a second door in the left wall: 44 fetches a layout, 
 
 One layer at a time. Each is a rule that you can see.
 
-1. **Rush hour.** Built on the Tower. A line of four cars forms behind the next car at both doors. While a car changes at a door, the tower moves the two cars that leave next close to it. Eight cars then take about 220 s in place of 325 s (mean of 25 towers).
+1. **Rush hour.** Built on the Tower. A line of four cars forms behind the next car at each way in. While a row changes its car, it moves the two cars that leave next close to its way out. Sixteen cars take 210 to 280 s.
 2. **Sizes.** Vans fit only the tall ground floor, so they block the way out.
 3. **Charging.** Some slots have a charger, and cars take turns in them.
 4. **Faults.** A pallet sticks, and the tower plans round it. It happened: Hoboken, 2006, [cars locked in for days](https://www.govtech.com/magazines/gt/Robot-Garage-Hijacks-Cars.html) in a row over software; Brickell House, Miami, [a verdict of about $40 million](https://therealdeal.com/miami/2019/09/03/brickell-house-condo-association-scores-41m-over-failed-parking-garage).
 
 ## Several cars at one time
 
-Tom, 2026-12-24: "the rotation pad is kind of awkward on some designs and takes a lot of time -- how do we engineer a way where several ars can enter -- at least some garage types need to offer multi servicing". Bean `stimming-vo54`. Nothing here is built.
+Tom, 2026-12-24: "the rotation pad is kind of awkward on some designs and takes a lot of time -- how do we engineer a way where several ars can enter -- at least some garage types need to offer multi servicing". Bean `stimming-vo54`. The drive-through Tower is built (Tom, 2026-12-24: "Build drive-through"). The rest is not.
 
 A change of car takes 27 s at a door, and the turntable makes it slow: the car stops on it twice, and one car blocks both lanes.
 
 | Way | How | Fits |
 |---|---|---|
-| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (proposed first), Barge |
+| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (built), Barge |
 | **Cabins in a row** | Several cars park side by side in glass cabins on the street, and the drivers leave. The machine takes the cars later | Shaft |
 | **The machine turns the car** | The lift or the tower turns anyway, so it puts each car down with its nose to the street | Silo, Screw |
+
+The drive-through as built: each row has a way out at the left end and a way in at the right end, and plans its own moves. Cars look left, so they come in on the right. The ground floor between the doors is clear, so an empty pallet runs back along it at twice the speed. The four rows pass about 270 cars an hour; the two doors with turntables passed 78 to 80. It costs 32 parking places: 260 in place of 292.
 
 ## The first five
 

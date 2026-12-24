@@ -1,168 +1,187 @@
-// The shifts: the tower brings one car or two in one shift, one to each door.
-// Two cars of one shift leave together, and two new cars come in together.
+// The runs: each row brings its own cars, so four can leave and four can come in at one time.
+// A car leaves at the row's left end. The next car drives onto the empty pallet at the right end.
 import { reduced } from '../../../shared/stim.js';
 import { carOn } from '../lot.ts';
-import { chosen, DRIVE, haltStreet, idle, k, serve, stepDoors, stepStreet, street } from '../street.ts';
+import { chosen, DRIVE, haltStreet, inTime, k, offTime, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
-import { B, BAY, EXITS, F, PALLETS, R } from './dims.ts';
-import { park } from './park.ts';
-import { apply, gone, plan, schedule, TIME, where } from './tower.ts';
+import { B, BAY, ENTRY, EXIT, F, PALLETS, R } from './dims.ts';
+import { rows, slot } from './park.ts';
+import { apply, gone, plan, schedule, TIME } from './tower.ts';
 import type { Move, Timed } from './tower.ts';
 
-export const run = {
-  // True while the tower moves, its clock, and a count of the shifts.
-  busy: false,
-  t: 0,
-  shift: 0,
-  // The taps that wait, two at most.
-  queue: [] as number[],
-  // The slots at the start of the shift, its moves on the clock, and when each slot is free.
-  from: new Int16Array(0),
-  moves: [] as Timed[],
-  free: new Float64Array(0),
-  // The time when the last move ends, and when the doors get their pallets.
-  end: 0,
-  due: 0,
-};
-const coming = () => street.doors.some(d => d.phase === 'bring');
+// Door r is the way out of row r, and door R + r is its way in.
+const out = (r: number) => street.doors[r], into = (r: number) => street.doors[R + r];
 
-// How many slots a move has gone at time t of the shift.
-const went = (m: Timed, t = run.t) => (reduced() ? (t >= m.t1 ? m.n : 0) : gone(m, t - m.t0));
+export const run = {
+  // The tower's clock. It stands still at rest.
+  t: 0,
+  // The taps that wait, two a row at most.
+  queue: [] as number[],
+  // The slot that each pallet left last, or stands in.
+  stand: new Int16Array(PALLETS),
+  // The moves that still run or wait, and when each slot is free.
+  moves: [] as Timed[],
+  free: new Float64Array(B * F * R),
+  // When the pallet of each door stands there.
+  due: new Float64Array(2 * R),
+  // When the empty pallet stands at each way in, or Infinity for none, and the cars that still come in there.
+  ready: new Float64Array(R),
+  owed: new Int16Array(R),
+};
+const frees = Array.from({ length: R }, (_, r) => run.free.subarray(r * B * F, (r + 1) * B * F));
 
 // The arms move in the pause between two moves.
 const ARM = () => Math.min(0.3, TIME.pause);
+const bare = (p: number) => carOn[p] < 0;
+// How many slots a move has gone now.
+const went = (m: Timed, t = run.t) => (reduced() ? (t >= m.t1 ? m.n : 0) : gone(m, t - m.t0));
 
-/** The rows that lie nearest to each door. */
-export const HALVES = EXITS.map((_, d) => Array.from({ length: R / 2 }, (_, i) => d * R / 2 + i));
-/** The doors that can take a car now. A pallet can join a shift until the doors start to open. */
-export const freeDoors = () => (!coming() || run.t < run.due - Math.max(ARM(), DRIVE.door) ? idle() : []);
+/** The row that holds pallet p, or -1. */
+export const rowOf = (p: number) => rows.findIndex(g => g.slot.includes(p));
+/** The rows that can bring a car now. */
+export const freeRows = () => rows.map((_, r) => r).filter(r => out(r).phase === 'idle' && settled(r) && !run.queue.some(p => rowOf(p) === r));
+/** True while a pallet moves or waits for its move. */
+export const moving = () => run.moves.length > 0;
 
-/** Asks for the car on pallet p. It joins the shift that runs, when a door is free. Else it waits. */
+/** Asks for the car on pallet p. It waits while its row brings another one. */
 export function fetch(p: number) {
-  if (p < 0 || p >= PALLETS || carOn[p] < 0 || chosen().includes(p) || run.queue.includes(p)) return;
-  if (freeDoors().length) start(p);
+  if (p < 0 || p >= PALLETS || bare(p) || chosen().includes(p) || run.queue.includes(p)) return;
+  const r = rowOf(p), own = run.queue.filter(q => rowOf(q) === r);
+  if (!own.length && out(r).phase === 'idle' && settled(r)) return start(r, p);
   // The last tap counts.
-  else run.queue = [...run.queue.slice(run.queue.length > 1 ? 1 : 0), p];
+  if (own.length > 1) run.queue.splice(run.queue.indexOf(own[0]), 1);
+  run.queue.push(p);
 }
-
-function start(p: number) {
-  const row = (i: number) => Math.floor(i / (B * F)), at = row(where(park.grid, p)), doors = idle();
-  // The nearest free door in depth takes the car.
-  const d = doors.reduce((a, b) => (Math.abs(row(EXITS[b]) - at) < Math.abs(row(EXITS[a]) - at) ? b : a));
-  // A pallet at a busy door stays where it is.
-  // A car in its own door's rows stays there, so two cars come down side by side.
-  const shut = HALVES[d].includes(at) ? [...park.grid.slot.keys()].filter(i => !HALVES[d].includes(row(i))) : EXITS.filter((_, i) => !doors.includes(i));
-  const last = add(plan(park.grid, p, EXITS[d], shut)), first = !coming();
-  // The doors open when every pallet of the shift stands at its exit.
-  run.due = Math.max(first ? 0 : run.due, run.t + DRIVE.door, last + Math.max(ARM(), DRIVE.door));
-  run.end = Math.max(run.end, run.due);
-  if (first) run.shift++;
-  serve(d, p, run.shift);
+function start(r: number, p: number) {
+  // The pallet at the way in stays where it is.
+  const last = add(r, plan(rows[r], p, EXIT, rows[r].slot[ENTRY] === p ? [] : [ENTRY]));
+  run.due[r] = Math.max(last + ARM(), run.t + DRIVE.door);
+  serve(r, p, 0);
+  callIn(r);
 }
+/** Lets the next car into row r. It comes as soon as an empty pallet stands there. */
+export const callIn = (r: number) => { run.owed[r]++; };
+/** The next cars of row r that have a pallet, but still stand outside. */
+export const coming = (r: number) => run.owed[r] + +(into(r).phase === 'bring' || into(r).phase === 'clear');
 
-/**
- * Moves pallet p to the bay that lies away bays from the exit of door d, while that door changes its car.
- * It stays in the door's own rows. Returns true when the pallet stands or comes there.
- */
-export function bringNear(p: number, d: number, away: number): boolean {
-  const near = EXITS[d] + away, shut = [...park.grid.slot.keys()].filter(i => i === EXITS[d] || !HALVES[d].includes(Math.floor(i / (B * F))));
-  if (where(park.grid, p) === near) return true;
+/** Moves pallet p to a slot near the way out of its row, while that row changes its car. Returns true when it stands or comes there. */
+export function bringNear(r: number, p: number, near: number): boolean {
+  if (rows[r].slot[near] === p) return true;
   let moves: Move[];
   // A full corner can have no plan. The car then waits in its own bay.
-  try { moves = plan(park.grid, p, near, shut, 1); } catch { return false; }
-  run.end = Math.max(run.end, add(moves) + ARM());
+  try { moves = plan(rows[r], p, near, [EXIT, ENTRY], 1); } catch { return false; }
+  add(r, moves);
   return true;
 }
 
-// Puts moves on the clock of the shift, or starts a shift. Returns the time when the last one ends.
-function add(moves: Move[]): number {
-  if (!run.busy) {
-    run.from = park.grid.slot.slice();
-    run.free = new Float64Array(park.grid.slot.length);
-    run.moves = [];
-    // The arms need a moment before the first lift.
-    run.t = -ARM();
-    run.end = 0;
-    run.busy = true;
-  }
-  // The moves of a second pallet run beside those of the first one, where the slots are free.
-  const timed = schedule(park.grid, moves, run.free, Math.max(0, run.t + ARM()));
-  run.moves = [...run.moves, ...timed];
-  apply(park.grid, moves);
+// Row r is ready for its next car: no car waits for a pallet, and an empty pallet stands or comes at the way in.
+// A row with no empty pallet, or with a car on its way in, is ready too.
+const settled = (r: number) => {
+  const { slot: s } = rows[r], p = s[ENTRY];
+  if (run.owed[r]) return false;
+  return into(r).phase !== 'idle' || (p >= 0 && bare(p) ? run.ready[r] < Infinity : !s.some(q => q >= 0 && bare(q)));
+};
+// Brings the nearest empty pallet to the way in, once both doors of the row are done.
+function settle(r: number) {
+  if (out(r).phase !== 'idle' || into(r).phase !== 'idle') return;
+  const { slot: s } = rows[r], p = s[ENTRY];
+  if (p >= 0 && bare(p) && run.ready[r] < Infinity) return;
+  const far = (i: number) => ENTRY - i % B + Math.floor(i / B);
+  const from = [...s.keys()].filter(i => s[i] >= 0 && bare(s[i])).reduce((a, b) => (a < 0 || far(b) < far(a) ? b : a), -1);
+  run.ready[r] = from < 0 ? Infinity : add(r, plan(rows[r], s[from], ENTRY)) + ARM();
+}
+// Lets a car in that waits for the empty pallet of row r.
+function admit(r: number) {
+  const p = rows[r].slot[ENTRY];
+  if (!run.owed[r] || into(r).phase !== 'idle' || p < 0 || !bare(p) || run.ready[r] === Infinity) return;
+  run.owed[r]--;
+  // The new car stands on its pallet when the other car is off its own.
+  const both = out(r).phase === 'bring' ? run.due[r] + offTime() - inTime() + DRIVE.door : 0;
+  run.due[R + r] = Math.max(run.ready[r], both, run.t + DRIVE.door);
+  run.ready[r] = Infinity;
+  serve(R + r, p, 0);
+}
+
+// Puts moves of row r on the clock. Returns the time when the last one ends.
+function add(r: number, moves: Move[]): number {
+  // The arms need a moment before the first lift.
+  const timed = schedule(rows[r], moves, frees[r], run.t + ARM(), bare), at = r * B * F;
+  for (const m of timed) run.moves.push({ ...m, a: m.a + at, b: m.b + at });
+  apply(rows[r], moves);
   return timed.reduce((e, m) => Math.max(e, m.t1), run.t);
 }
 
-/** Stops every run and clears the queue. A spare car waits outside each door. */
+/** Stops every run and clears the queue. Call it after a new fill: an empty pallet stands at each way in. */
 export function halt() {
   haltStreet();
-  run.busy = false;
-  run.queue = [];
-  run.moves = [];
+  Object.assign(run, { t: 0, queue: [], moves: [] });
+  for (const a of [run.free, run.due, run.ready, run.owed]) a.fill(0);
+  for (const [i, p] of slot.entries()) if (p >= 0) run.stand[p] = i;
 }
+halt();
 
-// A pallet move carries its car along, up or across.
+// A pallet move carries its car along or up.
 function carries(m: Timed, age: number) {
   const c = carOn[m.p], way = Math.sign(m.b - m.a), time = m.t1 - m.t0;
   if (c < 0) return;
-  const [x, y, z] = m.lift ? [0, way * BAY.H, 0] : Math.abs(m.b - m.a) === m.n ? [way * BAY.L, 0, 0] : [0, 0, -way * BAY.D];
-  street.leans.push({ c, age, key: `${x},${y},${z},${m.n}`, time, street: false, pose: t => { const u = went(m, m.t0 + t); return { x: x * u, y: y * u, z: z * u, h: Math.PI }; } });
+  const [x, y] = m.lift ? [0, way * BAY.H] : [way * BAY.L, 0];
+  street.leans.push({ c, age, key: `${x},${y},${m.n}`, time, street: false, pose: t => { const u = went(m, m.t0 + t); return { x: x * u, y: y * u, z: 0, h: Math.PI }; } });
 }
 
-const host: Host = { left: () => (run.busy ? run.due - run.t : 0) };
+const host: Host = { left: d => run.due[d] - run.t };
 /**
- * Moves the run on by dt seconds. Returns false when nothing moves.
+ * Moves the runs on by dt seconds. Returns false when nothing moves.
  * onArrive gets the arriving car before it shows, to make it a new car.
  */
 export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
-  const busy = stepStreet(dt, host, onArrive);
-  while (run.queue.length && freeDoors().length) fetch(run.queue.shift()!);
-  if (run.busy) {
-    const was = run.t;
+  let busy = stepStreet(dt, host, onArrive);
+  for (let r = 0; r < R; r++) {
+    settle(r);
+    const p = run.queue.find(q => rowOf(q) === r);
+    if (p !== undefined && out(r).phase === 'idle' && settled(r)) {
+      run.queue.splice(run.queue.indexOf(p), 1);
+      start(r, p);
+    }
+    admit(r);
+  }
+  if (moving() || street.doors.some(d => d.phase === 'bring')) {
+    busy = true;
+    const was = run.t, arm = ARM();
     run.t += dt;
-    for (const m of run.moves) if (m.t0 >= was && m.t0 < run.t) carries(m, run.t - m.t0 - dt);
-    if (run.t >= run.end) run.busy = false;
+    for (const m of run.moves) {
+      if (m.t0 >= was && m.t0 < run.t) carries(m, run.t - m.t0 - dt);
+      if (run.t >= m.t1 + arm) run.stand[m.p] = m.b;
+    }
+    // One floor is a whole number of chain links, so a done lift leaves no trace.
+    run.moves = run.moves.filter(m => run.t < m.t1 + arm);
   }
   return stepDoors(dt, host) || busy;
 }
 
-/** Writes how far each pallet's lift arms are out, 0 to 1, into out. */
-export function reach(out: Float32Array) {
-  out.fill(0);
-  if (!run.busy) return;
+/** Writes how far each pallet's lift arms are out, 0 to 1, into to. */
+export function reach(to: Float32Array) {
+  to.fill(0);
   const a = Math.max(ARM(), 1e-3);
   // Two lifts in a row add up to 1, so the arms stay out between them.
-  for (const m of run.moves) if (m.lift) out[m.p] += k((run.t - m.t0 + a) / a) - k((run.t - m.t1) / a);
+  for (const m of run.moves) if (m.lift) to[m.p] += k((run.t - m.t0 + a) / a) - k((run.t - m.t1) / a);
 }
 
-/** Writes how far each lift has climbed in this shift, in floors, into out: bay b in row r at r * B + b. */
-export function climb(out: Float32Array) {
-  out.fill(0);
-  if (!run.busy) return;
-  for (const m of run.moves) if (m.lift && run.t >= m.t0) out[((m.a / (B * F)) | 0) * B + m.a % B] += Math.sign(m.b - m.a) * went(m);
+/** Writes how far each lift has climbed, in floors, into to: bay b in row r at r * B + b. */
+export function climb(to: Float32Array) {
+  to.fill(0);
+  for (const m of run.moves) if (m.lift && run.t >= m.t0) to[((m.a / (B * F)) | 0) * B + m.a % B] += Math.sign(m.b - m.a) * went(m);
 }
 
 // Pallet p stands the share u of the way from slot a to slot b.
-function put(out: Float32Array, p: number, a: number, b: number, u: number) {
+function put(to: Float32Array, p: number, a: number, b: number, u: number) {
   const mix = (v: number, w: number) => v + (w - v) * u;
-  out[3 * p] = mix(a % B, b % B);
-  out[3 * p + 1] = mix(((a / B) | 0) % F, ((b / B) | 0) % F);
-  out[3 * p + 2] = mix((a / (B * F)) | 0, (b / (B * F)) | 0);
+  to[3 * p] = mix(a % B, b % B);
+  to[3 * p + 1] = mix(((a / B) | 0) % F, ((b / B) | 0) % F);
+  to[3 * p + 2] = (a / (B * F)) | 0;
 }
 
-/**
- * Writes each pallet's slot position as a fraction of slots into out: x, y, then the row.
- * Pallets that wait for a move stand in their start slot.
- */
-export function layout(out: Float32Array) {
-  const slot = run.busy ? run.from : park.grid.slot;
-  for (let i = 0; i < slot.length; i++) {
-    const p = slot[i];
-    if (p < 0) continue;
-    put(out, p, i, i, 0);
-  }
-  if (!run.busy) return;
-  for (const m of run.moves) {
-    if (run.t < m.t0) continue;
-    put(out, m.p, m.a, m.b, went(m) / m.n);
-  }
+/** Writes each pallet's place as a fraction of slots into to: x, y, then the row. */
+export function layout(to: Float32Array) {
+  for (const [p, i] of run.stand.entries()) put(to, p, i, i, 0);
+  for (const m of run.moves) if (run.t >= m.t0) put(to, m.p, m.a, m.b, went(m) / m.n);
 }

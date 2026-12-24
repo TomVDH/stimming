@@ -2,16 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { due, SENSE, setRest, sleep, wakeBox, wakeTurn, wanted } from '../carpark/src/tower/sensors.ts';
-import { B, EXITS, F, R } from '../carpark/src/tower/dims.ts';
+import { B, ENTRIES, EXITS, F, R } from '../carpark/src/tower/dims.ts';
 
 const N = B * F * R, out = new Float32Array(N);
 const lit = (t, ...cars) => { wanted(out, t, cars); return [...out.keys()].filter(i => out[i] > 0); };
 
-test('at rest a few lamps are on, with the exits, on every row', () => {
+test('at rest a few lamps are on, with the doors, on every row', () => {
   sleep();
   const on = lit(0);
   assert.equal(on.length, Math.round(SENSE.rest * N));
-  for (const e of EXITS) assert.ok(on.includes(e));
+  for (const e of [...EXITS, ...ENTRIES]) assert.ok(on.includes(e));
   for (let r = 0; r < R; r++) assert.ok(on.some(i => Math.floor(i / (B * F)) === r));
   assert.equal(due(), Infinity);
 });
@@ -49,9 +49,10 @@ test('in a run only the cars and the boxes just behind them are lit', () => {
   assert.deepEqual(lit(3.5, { x: 0, y: 3, z: 0 }), [3 * B, 4 * B]);
   // Two doors work at one time.
   assert.deepEqual(lit(6, { x: 0, y: 0, z: 0 }, { x: 5, y: 2, z: 3 }), [0, (3 * F + 2) * B + 5]);
-  // The end of the run wakes the exits.
+  // The end of the run wakes the doors.
   const on = lit(9);
   for (const e of EXITS) assert.ok(on.includes(e + 1));
+  for (const e of ENTRIES) assert.ok(on.includes(e - 1));
   setRest();
   sleep();
 });

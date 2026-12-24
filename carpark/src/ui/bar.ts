@@ -8,6 +8,7 @@ import type { CamKey } from '../view.ts';
 import { garage, site } from '../site.ts';
 import { GARAGES, swap } from '../pick.ts';
 import { DRIVE } from '../street.ts';
+import { TABLES } from '../lane.ts';
 import { renew, setLive, setShine, SHINE } from '../scene/cars.ts';
 import { SPRINGS } from '../scene/carkit.js';
 import { setSteel, STEEL } from '../scene/steel.ts';
@@ -84,10 +85,12 @@ const DEV: SettingRow[] = [
   ...garage.rows.map(own),
   driveRow('door', 'Door (s)', 0.3, 8, 0.1, 'Street'),
   driveRow('gate', 'Barrier (s)', 0.3, 6),
-  driveRow('leave', 'Drive out to the turntable (s)', 1, 20),
-  driveRow('enter', 'Drive in to the turntable (s)', 1, 20),
-  driveRow('back', 'Back into the bay (s)', 1, 20),
-  driveRow('turn', 'Turntable (degrees a second)', 5, 90, 1),
+  ...(TABLES.length ? [
+    driveRow('leave', 'Drive out to the turntable (s)', 1, 20),
+    driveRow('enter', 'Drive in to the turntable (s)', 1, 20),
+    driveRow('back', 'Back into the bay (s)', 1, 20),
+    driveRow('turn', 'Turntable (degrees a second)', 5, 90, 1),
+  ] : [driveRow('enter', 'Drive in (s)', 1, 20)]),
   springRow('rate', 'Spring rate (Hz)', 0.5, 4, 0.05, 'Suspension'),
   springRow('damp', 'Dampers', 0.05, 1, 0.01),
   springRow('high', 'Centre of mass (m)', 0, 1.2, 0.01),

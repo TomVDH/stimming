@@ -1,7 +1,7 @@
 // The ways in and out: kerbs, the islands between the lanes, road arrows and the turntables.
 import { type BufferGeometry, CircleGeometry, Color, ExtrudeGeometry, RingGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { ANGLE, DOORS, HALF, IN, lane, OUT, TABLE } from '../lane.ts';
+import { ANGLE, DOORS, HALF, IN, lane, OUT, SLIM, TABLE } from '../lane.ts';
 import type { Spot } from '../lane.ts';
 import { STREET } from './dims.ts';
 import { box, coat, concrete, dress, matt, skin, steel, weld } from './steel.ts';
@@ -34,9 +34,27 @@ const mark = (p: Spot) => new ShapeGeometry(arrow).rotateX(-Math.PI / 2).rotateY
 // The turntables: steel planks with grip bars for the wheels, in a dull yellow rim.
 const R = TABLE, PLANKS = 7, JOINT = 0.025, TOP = 0.008;
 
+// Straight lanes side by side: a slim island between two, and a kerb on each outer side.
+function straight(own: number[]): BufferGeometry[] {
+  const list = own.map(d => DOORS[d]).sort((a, b) => a.z - b.z), x = (s: number) => list[0].x - s, WALL = list[0].x - list[0].wall + 0.4;
+  const strip = (a: number, b: number, end: number) => block([{ x: x(WALL), z: a }, { x: x(end), z: a }, { x: x(end + 0.25), z: (a + b) / 2 }, { x: x(end), z: b }, { x: x(WALL), z: b }]);
+  const stone = list.slice(1).map((d, i) => strip(list[i].z + SLIM, d.z - SLIM, TAIL));
+  for (const [d, s] of [[list[0], -1], [list.at(-1)!, 1]] as const) {
+    const line = (extra: number) => steps(WALL, END, 30).map(v => ({ x: x(v), z: d.z + s * (SLIM + extra + MOUTH * soft(9, END, v)) }));
+    stone.push(block([...line(0), ...line(WIDE).reverse()]));
+  }
+  return stone;
+}
+
 // Each street has its own stones, paint and rims.
 for (const road of new Set(roads)) {
-  const stone: BufferGeometry[] = [], own = [...DOORS.keys()].filter(d => roads[d] === road), alone = own.length === 1;
+  const all = [...DOORS.keys()].filter(d => roads[d] === road), slim = all.filter(d => DOORS[d].through);
+  if (slim.length) {
+    weld(straight(slim), kerb, road);
+    weld(slim.map(d => mark(DOORS[d].through === 'out' ? lane(d, OUT, 11.5) : lane(d, IN, 16.5))), white, road);
+  }
+  const stone: BufferGeometry[] = [], own = all.filter(d => !DOORS[d].through), alone = own.length === 1;
+  if (!own.length) continue;
   for (const d of own) {
     // A door alone on its street also has a kerb on its in lane.
     for (const kind of alone ? [OUT, IN] : [OUT]) {
@@ -68,11 +86,13 @@ for (let i = 0; i < PLANKS; i++) {
 }
 const bars: BufferGeometry[] = [];
 for (let x = -2.6; x < 2.61; x += 0.2) for (const s of [-1, 1]) if (Math.hypot(x, 1.14) < R - 0.06) box(bars, 0.05, 0.012, 0.68, x, TOP + 0.006, s * 0.8);
-const parts = [weld(planks, plate, roads[0]), weld(bars, plate, roads[0])];
-const tables = DOORS.map((d, i) => parts.map(o => {
-  const m = i ? o.clone() : o;
+const lead = DOORS.findIndex(d => !d.through);
+const parts = lead < 0 ? [] : [weld(planks, plate, roads[lead]), weld(bars, plate, roads[lead])];
+// A drive-through door has no turntable.
+const tables = DOORS.map((d, i) => (d.through ? [] : parts).map(o => {
+  const m = i !== lead ? o.clone() : o;
   m.position.set(d.x, STREET, d.z);
-  if (i) roads[i].add(m);
+  if (i !== lead) roads[i].add(m);
   return m;
 }));
 

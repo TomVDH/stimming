@@ -12,8 +12,8 @@ import { scene } from './world.ts';
 
 /** The headlights' strength; the Dev sheet (?dev) edits it. */
 export const HEADS = { light: 26 };
-// At each door one car comes out and one goes in. With a line, the next one is there too.
-const BEAMS = site.doors.length * (site.line ? 3 : 2), CARS = site.doors.length * (3 + (site.line ?? 0)), WARM = new Color(0xffe9c8), RED = new Color(0xff2a14);
+// At a turntable one car comes out and one goes in. With a line, the next one is there too.
+const BEAMS = site.doors.reduce((n, { through }) => n + (through === 'out' ? 1 : through || !site.line ? 2 : 3), 0), CARS = site.doors.length * (3 + (site.line ?? 0)), WARM = new Color(0xffe9c8), RED = new Color(0xff2a14);
 
 // Each car's pair of beams: the middle of the nose, the way they point, and their light.
 const beams = Array.from({ length: BEAMS }, () => {

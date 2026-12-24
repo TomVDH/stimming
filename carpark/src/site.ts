@@ -16,11 +16,12 @@ export interface Site {
   // Each door: its wall, its middle, the side of its in lane, and its street's turn about y.
   // The first three are street places, before the turn. At turn 0 a door looks along -x.
   // Doors with the same turn share one street.
-  doors: { wall: number; z: number; way: number; turn: number }[];
+  // through: cars only leave here, or only come in here, straight on and with no turntable.
+  doors: { wall: number; z: number; way: number; turn: number; through?: 'out' | 'in' }[];
   // The wall to the turntable's centre, and the pallet's centre to the turntable's.
   apron: number;
   reach: number;
-  // The barrier of each door. Doors with the same number share one.
+  // The barrier of each door, or -1 for none. Doors with the same number share one.
   gate: number[];
   // The beacon's place across the door, from the first door's middle.
   beacon: number;

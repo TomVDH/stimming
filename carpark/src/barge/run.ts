@@ -60,8 +60,8 @@ export let barge = fresh(1);
 
 /** A new barge from a seed, level, with both doors shut. */
 export function fill(seed: number) {
-  haltStreet();
   fillLot();
+  haltStreet();
   barge = fresh(seed);
 }
 /** The tanks take the weight of the cars at the start. */

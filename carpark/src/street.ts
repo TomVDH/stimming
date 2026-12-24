@@ -1,10 +1,11 @@
 // The street side of a fetch: the doors, the turntables, the lanes and the barriers.
 // The machine of a garage brings a pallet to a door. This part changes its car.
 // The car drives out over the turntable, and the next car turns round and backs in.
+// At a drive-through door cars only leave, or only come in, nose first.
 import { reduced } from '../../shared/stim.js';
 import { ANGLE, DOORS, FAR, IN, lane, OUT, place, REACH, SPACE, WAIT } from './lane.ts';
 import type { Spot } from './lane.ts';
-import { carOn } from './lot.ts';
+import { carOn, outside } from './lot.ts';
 import { site } from './site.ts';
 
 // Door and drive times in seconds, and the turntable's speed in degrees a second.
@@ -18,6 +19,7 @@ export interface Lean { key: string; time: number; street: boolean; pose: (t: nu
 // bring: the machine brings the pallet. leave: the car drives onto the turntable. face: the table turns it to the out lane.
 // clear: the car drives off, and the empty table turns to the in lane.
 // enter: the next car drives onto the table. round: the table turns it round. back: it backs into the bay.
+// A way out uses bring and leave. A way in uses bring, clear and enter, and the car drives onto its pallet.
 type Phase = 'idle' | 'bring' | 'leave' | 'face' | 'clear' | 'enter' | 'round' | 'back';
 /** A car on an in lane: it drives between two places, in metres of lane, and then stands. t: its time on the way. */
 interface Waiter { c: number; from: number; to: number; t: number; time: number }
@@ -40,23 +42,29 @@ interface Door {
   // How far the door is open on its clock, 0 to 1.
   open: number;
 }
-const fresh = (_: unknown, d: number): Door => ({ phase: 'idle', t: 0, p: -1, drive: -1, gone: -1, goneT: 0, wait: [{ c: site.pallets + d, from: WAIT, to: WAIT, t: 0, time: 0 }], due: 0, shift: 0, open: 0 });
+const through = (d: number) => site.doors[d].through;
+// Every door but a way out has a next car. The other cars outside stay out of sight.
+const fresh = () => {
+  const away = outside(), doors = site.doors.map((_, d): Door => ({ phase: 'idle', t: 0, p: -1, drive: -1, gone: -1, goneT: 0,
+    wait: through(d) === 'out' ? [] : away.splice(0, 1).map(c => ({ c, from: WAIT, to: WAIT, t: 0, time: 0 })), due: 0, shift: 0, open: 0 }));
+  return { doors, away };
+};
 // The cars behind each door's next car, when its line is full.
 const LINE = site.line ?? 0;
-const resting = () => Array.from({ length: LINE * site.doors.length }, (_, i) => site.pallets + site.doors.length + i);
 /** The machine that brings the pallets. */
 export interface Host {
   // The seconds until the pallet of door d stands at it.
   left(d: number): number;
   // The new car stands on its pallet at door d.
   stored?(d: number): void;
+  // The car is off its pallet at a way out.
+  emptied?(d: number): void;
 }
 export const street = {
-  doors: site.doors.map(fresh),
+  ...fresh(),
   // How far each barrier is up on its clock, 0 to 1.
-  gates: [...new Set(site.gate)].map(() => 0),
-  // The cars out of sight. They come back with the next line.
-  away: resting(),
+  gates: [...new Set(site.gate.filter(g => g >= 0))].map(() => 0),
+  // away holds the cars out of sight. They come back with the next line.
   // The moves that began since the last frame: car c, age seconds ago. loop.ts plays them.
   leans: [] as (Lean & { c: number; age: number })[],
 };
@@ -67,11 +75,10 @@ export const chosen = () => street.doors.filter(d => d.p >= 0).map(d => d.p);
 export const idle = () => [...street.doors.keys()].filter(d => street.doors[d].phase === 'idle');
 /** Door d waits for pallet p. Doors of one shift change their cars together. */
 export const serve = (d: number, p: number, shift: number) => { Object.assign(street.doors[d], { phase: 'bring', p, shift }); };
-/** Stops every door. A spare car waits outside each one. */
+/** Stops every door. A spare car waits outside each one, and the others are out of sight. Call it after fillLot. */
 export function haltStreet() {
-  street.doors = site.doors.map(fresh);
+  Object.assign(street, fresh());
   street.gates.fill(0);
-  street.away = resting();
   street.leans = [];
 }
 
@@ -100,6 +107,10 @@ const GOES = timeFor(FAR);
 const comeTime = (s: number) => (s > TOP * RAMP / 2 ? timeFor(s) : Math.sqrt(2 * s / PULL));
 // The tail of a leaving car is off the table here.
 const CLEAR = 6;
+// The tail of a car that drives straight out is past the door here.
+const OFF = 5.7;
+/** The seconds from the start of a car's way out until its pallet is free, and those for a new car to drive onto its pallet. */
+export const offTime = () => Math.sqrt(2 * OFF / PULL), inTime = () => Math.max(DRIVE.door, DRIVE.gate) + DRIVE.enter;
 
 // The time of a table turn, with a little more for the soft start and stop.
 const turnTime = (a: number) => a * 180 / Math.PI / DRIVE.turn + 0.6;
@@ -149,12 +160,14 @@ function stepCars(dt: number, onArrive: (c: number) => void): boolean {
       d.goneT += dt;
       busy = true;
       // Out of sight, the car that left becomes the next car. Behind a line it stays away.
-      const free = !d.wait.length, stays = d.wait.length > 1 || d.phase !== 'clear';
+      const free = !through(i) && !d.wait.length, stays = !!through(i) || d.wait.length > 1 || d.phase !== 'clear';
       if (d.goneT >= GOES && (free || stays)) {
         if (free) join(i, d.gone, onArrive); else street.away.push(d.gone);
         d.gone = -1;
       }
     }
+    // A way in always has a next car.
+    if (through(i) === 'in' && !d.wait.length && !d.due) d.due = 1;
     if (d.due) {
       busy = true;
       const last = d.wait.at(-1);
@@ -168,10 +181,11 @@ function stepCars(dt: number, onArrive: (c: number) => void): boolean {
   return busy;
 }
 /** Calls cars to every door, until each line is full. */
-export const callLines = () => { for (const d of street.doors) d.due = Math.max(d.due, LINE + 1 - d.wait.length); };
+export const callLines = () => { for (const [i, d] of street.doors.entries()) if (through(i) !== 'out') d.due = Math.max(d.due, LINE + 1 - d.wait.length); };
 /** The cars that stand or come behind the next car of door d. The car that drives in now does not count. */
 export function lineAt(d: number): number {
   const { wait, due, phase } = street.doors[d];
+  if (through(d)) return wait.length + due - 1;
   return wait.length + due - (phase === 'bring' || phase === 'leave' || phase === 'face' || phase === 'clear' ? 2 : 1);
 }
 
@@ -179,10 +193,10 @@ export function lineAt(d: number): number {
 const stands = ([w]: Waiter[]) => !!w && w.to === WAIT && w.t >= w.time;
 // The empty table faces the in lane, the car that left is off it, and the next car stands at the barrier.
 const clear = (d: Door) => d.phase === 'clear' && d.t >= turnTime(2 * ANGLE) && rolled(d.goneT) >= CLEAR && stands(d.wait);
-// Doors of one shift wait for each other.
-const ready = (d: Door) => clear(d) && street.doors.every(o => o.phase === 'idle' || o.shift !== d.shift || clear(o));
+// Doors of one shift wait for each other. A way in waits for its own door only.
+const ready = (d: Door) => through(street.doors.indexOf(d)) ? d.phase === 'clear' && d.open >= 1 && stands(d.wait) : clear(d) && street.doors.every(o => o.phase === 'idle' || o.shift !== d.shift || clear(o));
 /** True while door d's next car may drive in. */
-export const goAt = (d: number) => street.doors[d].phase === 'enter' || ready(street.doors[d]);
+export const goAt = (d: number) => street.doors[d].phase === (through(d) === 'out' ? 'leave' : 'enter') || ready(street.doors[d]);
 /** How far barrier g is up now, 0 to 1. */
 export const gateAt = (g = 0) => k(street.gates[g]);
 // A barrier opens for one car or two, and shuts behind them.
@@ -237,6 +251,38 @@ function stepFetch(i: number, dt: number, go: boolean, host: Host) {
   }
 }
 
+// Moves a drive-through door on by dt seconds.
+function stepThrough(i: number, dt: number, go: boolean, host: Host) {
+  const d = street.doors[i], to = (phase: Phase) => { d.phase = phase; d.t = 0; };
+  d.t += dt;
+  switch (d.phase) {
+    case 'bring':
+      if (host.left(i) > 0 || d.gone >= 0) return;
+      if (through(i) === 'in') return to('clear');
+      d.gone = carOn[d.p];
+      d.goneT = 0;
+      carOn[d.p] = -1;
+      to('leave');
+      return drives(d.gone, 'off', i, GOES, t => goneSpot(i, t));
+    case 'leave':
+      if (d.t < offTime()) return;
+      d.p = -1;
+      d.phase = 'idle';
+      return host.emptied?.(i);
+    case 'clear':
+      if (!go) return;
+      d.drive = d.wait.shift()!.c;
+      to('enter');
+      return drives(d.drive, 'enter', i, DRIVE.enter, t => enterSpot(i, t));
+    case 'enter':
+      if (d.t < DRIVE.enter) return;
+      carOn[d.p] = d.drive;
+      d.drive = d.p = -1;
+      d.phase = 'idle';
+      host.stored?.(i);
+  }
+}
+
 /** Moves the street on by dt seconds, before the machine moves. Returns true while something moves there. */
 export function stepStreet(dt: number, host: Host, onArrive: (c: number) => void): boolean {
   let busy = false;
@@ -249,7 +295,7 @@ export function stepDoors(dt: number, host: Host): boolean {
   // Every door gets its word before one of them moves on.
   const go = street.doors.map((d, i) => street.gates[site.gate[i]] >= 1 && ready(d));
   let busy = false;
-  for (const [i, d] of street.doors.entries()) if (d.phase !== 'idle') { stepFetch(i, dt, go[i], host); busy = true; }
+  for (const [i, d] of street.doors.entries()) if (d.phase !== 'idle') { (through(i) ? stepThrough : stepFetch)(i, dt, go[i], host); busy = true; }
   return busy;
 }
 
@@ -280,8 +326,11 @@ export function driveAt(d: number): Spot {
 export function lampsAt(d: number): number {
   const { phase, t } = street.doors[d];
   if (phase === 'leave') return Math.min(1, t / 0.4);
+  if (through(d) === 'in') return Math.min(1, Math.max(0, (DRIVE.enter - t) / 0.5));
   return phase === 'back' ? Math.min(1, Math.max(0, (backTime() - t) / 0.5)) : 1;
 }
+/** How far the lamps of the car on door d's out lane are on, 0 to 1. At a turntable they are on already. */
+export const goneLampsAt = (d: number) => (through(d) ? Math.min(1, street.doors[d].goneT / 0.4) : 1);
 /** The place of the car on door d's out lane, or null when no car shows there. */
 export function goneAt(d: number): Spot | null {
   const { gone, goneT } = street.doors[d];

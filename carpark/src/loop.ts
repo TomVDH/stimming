@@ -13,7 +13,7 @@ import { CAM, D, stepView, widen } from './view.ts';
 import { garage } from './site.ts';
 import { filmGap, filmHolds, filmOwes } from './film.ts';
 import { paint } from './picture.ts';
-import { doorAt, driveAt, gateAt, goAt, goneAt, lampsAt, street, tableAt, waitAt } from './street.ts';
+import { doorAt, driveAt, gateAt, goAt, goneAt, goneLampsAt, lampsAt, street, tableAt, waitAt } from './street.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
 import { setGate } from './scene/gate.ts';
@@ -50,7 +50,7 @@ export function draw(shade = true, dt = 0) {
     lit.length = 0;
     for (const [i, d] of street.doors.entries()) {
       if (d.drive >= 0) show(d.drive, driveAt(i), lampsAt(i));
-      if (d.gone >= 0) show(d.gone, goneAt(i));
+      if (d.gone >= 0) show(d.gone, goneAt(i), goneLampsAt(i));
       for (const { c, spot, beam } of waitAt(i)) show(c, spot, 1, beam);
     }
     for (const c of street.away) hideCar(c);
