@@ -1,7 +1,7 @@
 ---
 # stimming-zuvz
-title: 'r187 foundation PR: feature/stimming-b8fm to main'
-status: todo
+title: 'r187 foundation PR: standard, types, audit tool and spikes, from today''s main'
+status: completed
 type: task
 priority: high
 tags:
@@ -9,25 +9,14 @@ tags:
     - score:21
     - strand:r187
 created_at: 2026-12-08T06:27:45Z
-updated_at: 2026-12-08T06:27:45Z
+updated_at: 2026-12-24T04:31:59Z
 parent: stimming-b8fm
-blocked_by:
-    - stimming-1iyx
-    - stimming-abwj
-    - stimming-uxce
-    - stimming-9ap2
-    - stimming-tgbn
-    - stimming-nep3
-    - stimming-yggb
-    - stimming-85kd
-    - stimming-pydh
-    - stimming-3d02
-    - stimming-3tkn
 ---
 
-The branch holds the importmap spike, the TSL on WebGL spike, threeaudit, the r187 standard and the types (npm run check 98 of 98 after npm run build). Merge after the shared kit sweep.
+Rebuilt on main of 2026-12-23 (Tom: "0.187, clean up and start"). The old branch `feature/stimming-b8fm` stays as history. The PR also carries the shared kit sweep and the pilot, one commit each.
 
-- [ ] Shared kit beans done
-- [ ] /code-review
-- [ ] PR and merge
-- [ ] Pull the shelf features' worktrees from main
+- [x] The six commits of the old branch, on today's main
+- [x] npm run check on every project
+- [x] Tom reviews and merges ("Merge all three", 2026-12-23)
+
+2026-12-23, before the merge: Gas giant dive began to use `shared/star/noise.ts`, whose `// @ts-nocheck` functions took no typed arguments. The four functions now take `[Node<'vec3'>]`. Types only; the built JS is the same.

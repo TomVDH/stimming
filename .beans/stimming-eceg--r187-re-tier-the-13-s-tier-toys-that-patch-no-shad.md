@@ -1,7 +1,7 @@
 ---
 # stimming-eceg
 title: 'r187: re-tier the 13 S-tier toys that patch no shaders to T2'
-status: todo
+status: scrapped
 type: task
 priority: normal
 tags:
@@ -9,7 +9,7 @@ tags:
     - score:15
     - strand:r187
 created_at: 2026-12-08T06:27:45Z
-updated_at: 2026-12-08T06:27:45Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-b8fm
 ---
 
@@ -17,3 +17,7 @@ Quick win (5 minutes). cauldron, fakecash, launch, trainride, albedo, deepfield,
 
 - [ ] Retag and rescore
 - [ ] docs/plans/fx-one-audit.md rows
+
+## Reasons for Scrapping
+
+It only re-sorts tiers. The pilot gives the real cost, and each bean lists its own hits (Tom, 2026-12-23).

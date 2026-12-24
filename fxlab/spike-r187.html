@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>r187 importmap spike</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+  :root { color-scheme: dark; --bg: #0c0d10; --ink: #e8e6e1; --dim: #8d8a84; --line: #24262c; --ok: #8fd18f; --bad: #e3705c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 B612, system-ui, sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 12px; font-weight: 600; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pair div { color: var(--dim); font-size: 12px; }
+  canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border: 1px solid var(--line); background: #000; }
+  pre { font: 12px/1.5 'Iosevka Term Slab', ui-monospace, monospace; margin: 14px 0 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+</style>
+<!-- The r187 importmap: one core, both renderers (stimming-3gal). -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<main>
+  <h1>r187: one core, two renderers</h1>
+  <div class="pair">
+    <div><canvas id="gl"></canvas>WebGLRenderer · three</div>
+    <div><canvas id="gpu"></canvas>WebGPURenderer · three/webgpu</div>
+  </div>
+  <pre id="out"></pre>
+</main>
+<script type="module">
+// One scene, built once from the WebGL build and shared/cars.js, drawn by both renderers.
+import * as THREE from 'three';
+import * as GPU from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { makeCar } from '../shared/cars.js';
+
+const out = document.getElementById('out');
+const lines = [];
+const check = (name, pass, note = '') => { lines.push(`<span class="${pass ? 'ok' : 'bad'}">${pass ? 'PASS' : 'FAIL'}</span>  ${name}${note ? '  · ' + note : ''}`); out.innerHTML = lines.join('\n'); };
+window.spike = { lines, THREE, GPU, TSL };
+
+check('REVISION', THREE.REVISION === '187' && GPU.REVISION === '187', `three ${THREE.REVISION}, three/webgpu ${GPU.REVISION}`);
+check('one core: Mesh class', THREE.Mesh === GPU.Mesh);
+check('one core: Color and Vector3', THREE.Color === GPU.Color && THREE.Vector3 === GPU.Vector3);
+check('one TSL: NodeMaterial from webgpu and tsl agree', typeof TSL.color === 'function' && TSL.color(1, 0, 0).isNode === true);
+
+const disposables = new Set();
+const keep = o => (disposables.add(o), o);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0d12);
+const car = makeCar(keep, { kind: 'sedan', paint: 0x9b2b22, seed: 3 });
+scene.add(car.group);
+check('cars.js builds with the WebGL build', car.group instanceof GPU.Group, `${car.group.children.length} parts`);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.85 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+// A TSL node material from three/webgpu on a mesh from the same scene: the WebGL side skips it.
+const marker = new GPU.Mesh(new THREE.SphereGeometry(0.25, 24, 16), new GPU.MeshStandardNodeMaterial());
+marker.material.colorNode = TSL.mix(TSL.color(0x3a8cff), TSL.color(0xffc04a), TSL.uv().y);
+marker.position.set(0, 0.25, 2.2);
+const sun = new THREE.DirectionalLight(0xfff1dc, 3);
+sun.position.set(4, 6, 3);
+scene.add(sun, new THREE.HemisphereLight(0x9fb6d8, 0x2a2420, 0.6));
+const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
+camera.position.set(5.2, 2.1, 5.6);
+camera.lookAt(0, 0.6, 0);
+
+function size(r, cv) {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  r.setSize(w, h, false);
+}
+
+// Left: the WebGL build draws the scene.
+try {
+  const gl = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true });
+  size(gl, gl.domElement);
+  gl.render(scene, camera);
+  check('WebGLRenderer draws the shared scene', gl.info.render.calls > 0, `${gl.info.render.calls} calls`);
+} catch (e) { check('WebGLRenderer draws the shared scene', false, String(e)); }
+
+// Right: the WebGPU build draws the same scene objects, plus the TSL marker.
+try {
+  const gpu = new GPU.WebGPURenderer({ canvas: document.getElementById('gpu'), antialias: true });
+  await gpu.init();
+  size(gpu, gpu.domElement);
+  scene.add(marker);
+  gpu.render(scene, camera);
+  scene.remove(marker);
+  const backend = gpu.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2 fallback';
+  check('WebGPURenderer draws the same scene and a TSL material', gpu.info.render.calls > 0, `${gpu.info.render.calls} calls, ${backend}`);
+} catch (e) { check('WebGPURenderer draws the same scene and a TSL material', false, String(e)); }
+
+// The TSL build must load once: the webgpu build imports ./three.tsl.js by URL.
+const tslUrls = performance.getEntriesByType('resource').map(r => r.name).filter(n => /three@0\.187\.0\/build\/three\.(tsl|core)(\.min)?\.js$/.test(n));
+check('core and TSL each load once', tslUrls.filter(n => n.includes('three.tsl')).length === 1 && tslUrls.filter(n => n.includes('three.core')).length === 1, tslUrls.map(n => n.split('/').pop()).join(', '));
+window.spike.done = true;
+</script>
+</body>
+</html>

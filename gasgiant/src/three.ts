@@ -55,14 +55,14 @@ export async function openThree(canvas: HTMLCanvasElement) {
       this.maps = Object.fromEntries(Object.keys(shader.textures).map(key => [key, sampler(images[key])]));
     }
     generate(builder: NodeBuilder) {
-      const code = builder.getCodeFromNode(this, 'code') as unknown as { code: string };
+      const code = (builder as unknown as { getCodeFromNode(node: unknown, type: string): { code: string } }).getCodeFromNode(this, 'code');
       // Keep dynamic funnel indices in uniform memory. A private copy forces
       // each fragment to initialise the entire 76-vector table.
       let src = this.shader.code;
-      if (this.buffer) src = src.replaceAll('unnamed.params', this.buffer.build(builder, 'property')!);
+      if (this.buffer) src = src.replaceAll('unnamed.params', this.buffer.build(builder, 'property') as string);
       for (const [key, map] of Object.entries(this.maps)) {
-        src = src.replaceAll(key + 'Tex', map.build(builder, 'property')!)
-          .replaceAll(key + 'Sampler', map.build(builder, 'sampler')!);
+        src = src.replaceAll(key + 'Tex', map.build(builder, 'property') as string)
+          .replaceAll(key + 'Sampler', map.build(builder, 'sampler') as string);
       }
       code.code = src;
       const uv = this.uv.build(builder, 'vec2');

@@ -1,7 +1,7 @@
 ---
 # stimming-afrs
 title: 'r187: Border Run (benelux)'
-status: todo
+status: scrapped
 type: task
 priority: low
 tags:
@@ -11,7 +11,7 @@ tags:
     - tier:t3
     - score:9
 created_at: 2026-12-08T05:20:50Z
-updated_at: 2026-12-08T05:20:50Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-pnat
 blocked_by:
     - stimming-mk2z
@@ -29,3 +29,7 @@ Shared three modules: none
 - [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
 - [ ] Tom looks (batch of five)
 - [ ] Commit: Three r187: <Toy> (bean)
+
+## Reasons for Scrapping
+
+Folded into Train Ride, stimming-4y67: this page loads trainride/dist/main.js, so both pages move in one commit (Tom, 2026-12-23).

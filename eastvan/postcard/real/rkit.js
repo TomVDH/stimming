@@ -151,7 +151,7 @@ export function start(stage, mods, { onScene = () => {} } = {}) {
   stage.prepend(canvas);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const FOG = new THREE.Color();
   scene.fog = new THREE.FogExp2(0x000000, 0.011);
@@ -715,6 +715,8 @@ export function start(stage, mods, { onScene = () => {} } = {}) {
     mtn.visible = !!card.mtn; if (card.mtn) mtn.material.color.copy(card.mtn);
     flock.visible = card.flock > 0; flockGeo.instanceCount = Math.min(70, card.flock); flockU.uDir.value = card.flockDir;
     [bloom.strength, bloom.radius, bloom.threshold] = card.bloom;
+    // three r187 no longer squares the strength.
+    bloom.strength **= 2;
     bokeh.uniforms.focus.value = card.focus; bokeh.uniforms.aperture.value = card.aperture;
     const L = card.lens, u = lens.uniforms;
     u.uCon.value = L.con; u.uSat.value = L.sat; u.uVig.value = L.vig; u.uGrain.value = L.grain; u.uLift.value.fromArray(L.lift);

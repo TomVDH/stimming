@@ -6,12 +6,12 @@ type: task
 priority: normal
 tags:
     - strand:r187
-    - lane:kimi-a
+    - lane:claude
     - shelf:main
     - tier:t2
     - score:11
 created_at: 2026-12-08T05:20:47Z
-updated_at: 2026-12-08T05:20:47Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z

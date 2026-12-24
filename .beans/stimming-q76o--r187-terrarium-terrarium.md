@@ -1,7 +1,7 @@
 ---
 # stimming-q76o
 title: 'r187: Terrarium (terrarium)'
-status: todo
+status: in-progress
 type: task
 priority: low
 tags:
@@ -30,9 +30,9 @@ Watch:
 - CapsuleGeometry: length is now height (r176)
 - ambient and hemisphere light behave the same until r188
 
-- [ ] Swap the importmap to the r187 block in docs/standards/code.md
-- [ ] Fix what the hits list
-- [ ] No console error, no three.js deprecation warning
+- [x] Swap the importmap to the r187 block in docs/standards/code.md
+- [x] Fix what the hits list
+- [x] No console error, no three.js deprecation warning
 - [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
 - [ ] Tom looks (batch of five)
 - [ ] Commit: Three r187: <Toy> (bean)
