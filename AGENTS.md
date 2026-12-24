@@ -47,7 +47,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Handing work to Kimi or Gemini | `docs/standards/delegation.md` |
 | A toy's nudges (`toys.json` `nudge`) | `docs/standards/nudges.md` |
 | A toy | `docs/toys/<id>.md` (when it exists) |
-| The menu (`index.html`, `shared/menu/`) | `docs/menu.md` |
+| The menu (`menu.html`, `shared/menu/`) and the raw index | `docs/menu.md` |
 | `shared/`, `icons/`, a workbench | The `AGENTS.md` in that folder |
 | Look, controls, any UI (Signal Stim) | `DESIGN.md`; the parts in `shared/signal.css` |
 | Users, purpose, taste | `PRODUCT.md` |
@@ -60,7 +60,8 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 
 | Path | What |
 |---|---|
-| `index.html` | The menu: a body fragment; views `./` (the Signal Dial), `?all`, `?lab` |
+| `index.html` | The raw index: a plain list of the main-shelf toys, written by `tools/rawindex.mjs` (Tom, 2026-12-23). Never edit it by hand. |
+| `menu.html` | The menu, parked and not published: a body fragment; views `menu.html` (the Signal Dial), `?all`, `?lab` |
 | `<id>/index.html` | One toy. There are no Classic builds (Tom, 2026-11-30). |
 | `toys.json`, `series.json` | The one list of toys, and the series |
 | `shared/` | Shell (`stim.js`, `stim.css`), intro, WebGL2 kit, shared effects, menu code, fonts, stills, loops |
@@ -86,6 +87,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Minify the assembled site (elective, off) | `node tools/minify.mjs _site [--dry]` |
 | Type check | `npm run check` |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
+| Write the raw index | `npm run rawindex` (writes `index.html` from `toys.json`; the Pages build runs it too) |
 | Collate the toy inventory | `node tools/inventory.mjs` (writes `docs/inventory.json`) |
 | Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`). Tom runs it: agents never launch Playwright. |
 | Static menu icons | `npx -y -p playwright@1.63.0 node tools/iconstatic.mjs` with the dev server up (writes `shared/menu/icons/static/<id>.svg` and `index.json`). Run it again after an icon module changes. |

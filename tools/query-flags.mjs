@@ -23,7 +23,7 @@ const PUBLIC_SUBPAGES = new Set([
 ]);
 
 const MENU_SHELL_ROWS = [
-  ['Public navigation', new Set(['all', 'lab']), 'Open All Toys and the Lab password gate on `index.html`.'],
+  ['Public navigation', new Set(['all', 'lab']), 'Open All Toys and the Lab password gate on `menu.html`.'],
   ['Intentional dev unlock', new Set(['dev', 'toy']), '`?dev` shows the Dev drawer (also unlocked via 5-click Annex emblem); `?toy` skips the menu logo on return.'],
   ['Menu & shell backdoors', new Set(['godmode', 'raw']), '`?godmode` reveals All Toys, `A` key, and unlimited re-rolls; `?raw` falls back to the raw HTML shelf.'],
   ['QA & iframe hooks', new Set(['qa', 'toyonly', 'lorem', 'phone', 'intro']), '`?qa` exposes test handles; `?toyonly` hides the annex; `?lorem`/`?phone`/`?intro` preview shell states.'],
@@ -170,7 +170,7 @@ export function renderMarkdown(report) {
   }
   const extraShell = [...allShell].filter(f => !seenShell.has(f)).sort();
   if (extraShell.length) {
-    lines.push(`| Uncategorized shell flags | ${fmt(extraShell)} | Newly added query flags in \`index.html\` or \`shared/\` |`);
+    lines.push(`| Uncategorized shell flags | ${fmt(extraShell)} | Newly added query flags in \`menu.html\` or \`shared/\` |`);
   }
 
   lines.push(
