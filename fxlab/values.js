@@ -35,7 +35,7 @@ export function startValues(id) {
 }
 /**
  * Drives a post card's roots from its toy's rows.
- * Glass rain drives its own, with time.
+ * Pane drops drives its own, with time.
  * @param {any} card @param {Values} v
  */
 export function drive(card, v) {

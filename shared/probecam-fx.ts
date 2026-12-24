@@ -1,4 +1,4 @@
-// Probe camera's fronts: the Dev rows of probecam.ts, and no renderer.
+// The spacecraft camera's fronts: the Dev rows of probecam.ts, and no renderer.
 // A toy takes a front for each part; PROBECAM_FX is them all, for the card.
 // The filter has a sat, a glow and a halo of its own: the card keys its rows band.<row>.
 import type { FxSpec } from './fx-spec.js';
@@ -6,7 +6,7 @@ import type { FxSpec } from './fx-spec.js';
 // Each row is a value of the look, not a scale. The defaults are Voyager ISS's.
 const P = { mix: 1, frame: 0, fps: 18, animate: 0, expo: 0.5, lines: 800, bits: 8, gain: 1.45, colour: 1, regRx: 1.4, regRy: 0.6, regBx: -1.1, regBy: -0.8, shade: 0.14, warp: 0.012, noise: 1.4, coherent: 0.8, humR: 1, humG: 1, humB: 1, ghost: 0.35, fade: 0.6, marks: 1, gridN: 11, aspect: 1, blur: 0, halo: 0, lag: 0, glow: 0, round: 0 };
 export const PROBE_FX = {
-  id: 'probe', group: 'Probe camera', defaults: P,
+  id: 'probe', group: 'Spacecraft camera', defaults: P,
   rows: [
     ['mix', 'Effect mix', 0, 1, 0.01, P.mix, '0 is the clean frame.'],
     ['frame', 'Square frame', 0, 1, 1, P.frame, '0 fills the view. 1 is the square frame.'],
@@ -43,7 +43,7 @@ export const PROBE_FX = {
 
 const T = { gamma: 1, rangeLo: 0, rangeHi: 1, contrast: 1, lift: 0, ceil: 1, sat: 1, tintR: 1, tintG: 1, tintB: 1 };
 export const PROBETONE_FX = {
-  id: 'probeTone', group: 'Probe tone', defaults: T,
+  id: 'probeTone', group: 'Spacecraft camera: tone', defaults: T,
   rows: [
     ['gamma', 'Gamma', 0.3, 2, 0.01, T.gamma, 'The response before the steps. 0.5 is a square-root table.'],
     ['rangeLo', 'Range low', 0, 1, 0.01, T.rangeLo, 'The scene\u2019s black in the signal range.'],
@@ -60,7 +60,7 @@ export const PROBETONE_FX = {
 
 const F = { grain: 0, grainSize: 1, chroma: 0, lineNoise: 0, lineChroma: 0, streak: 0, streakLen: 24, jitter: 0, raster: 0, square: 0, band: 0, bandFreq: 0, stripes: 0, stripeW: 32, stripeDir: 0, seam: 0, slip: 0, water: 0, dust: 0, edge: 0, bend: 0, wobble: 0 };
 export const PROBEFILM_FX = {
-  id: 'probeFilm', group: 'Probe film and scan', defaults: F,
+  id: 'probeFilm', group: 'Spacecraft camera: film and scan', defaults: F,
   rows: [
     ['grain', 'Grain', 0, 20, 0.1, F.grain, 'Film grain, in counts.'],
     ['grainSize', 'Grain size', 1, 4, 0.05, F.grainSize, 'Grain clumps, in sensor pixels.'],
@@ -90,7 +90,7 @@ export const PROBEFILM_FX = {
 // Faults start off (Tom, 2026-12-06): each preset fills these with 0.
 const X = { lost: 0, errors: 0, hits: 0, hitLen: 6, hot: 0, smear: 0, undershoot: 0, blocks: 0 };
 export const PROBEFAULTS_FX = {
-  id: 'probeFaults', group: 'Probe faults', defaults: X,
+  id: 'probeFaults', group: 'Spacecraft camera: faults', defaults: X,
   rows: [
     ['lost', 'Lost lines', 0, 5, 0.01, X.lost, 'Lines with a zero-filled segment, in %. Voyager\u2019s own is 0.4.'],
     ['errors', 'Bit errors', 0, 2, 0.01, X.errors, 'Flipped pixels, in %. Mariner 10\u2019s own is 0.4.'],
@@ -105,7 +105,7 @@ export const PROBEFAULTS_FX = {
 
 const B = { rR: 0, rG: 0, rB: 0, gR: 0, gG: 0, gB: 0, bR: 0, bG: 0, bB: 0, gainR: 1, gainG: 1, gainB: 1, curveR: 1, curveG: 1, curveB: 1, sat: 1, tint: 0, disc: 0, glow: 0, space: 0, halo: 0, reach: 0.1, flat: 0, invert: 0 };
 export const PROBEBAND_FX = {
-  id: 'probeBand', group: 'Probe filter', defaults: B,
+  id: 'probeBand', group: 'Spacecraft camera: filter', defaults: B,
   rows: [
     ['rR', 'Red from red', -1, 2, 0.01, B.rR, 'How much of the frame\u2019s red goes into the red out.'],
     ['rG', 'Red from green', -1, 2, 0.01, B.rG, 'How much of the frame\u2019s green goes into the red out.'],
@@ -138,7 +138,7 @@ const ON = ['Off', 'On'];
 /** A filter key as the card holds it. */
 export const bandKey = <K extends string>(k: K) => `band.${k}` as const;
 export const PROBECAM_FX: FxSpec = {
-  id: 'probecam', group: 'Probe camera',
+  id: 'probecam', group: 'Spacecraft camera',
   defaults: { ...P, ...T, ...F, ...X, ...Object.fromEntries(Object.entries(B).map(([k, x]) => [bandKey(k), x])) },
   // A clean, sharp frame in colour; the filter passes each colour as it is.
   neutral: {

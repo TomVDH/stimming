@@ -1,4 +1,4 @@
-// FX lab's Three post card: shared/three-post.js on its own three.js 0.170 canvas.
+// FX lab's Bloom, grade and depth of field card: shared/three-post.js on its own three.js 0.170 canvas.
 // The chain is Observatory's: render, depth of field, bloom, grade, ACES output.
 // It draws on change only.
 import * as THREE from 'three';
@@ -101,7 +101,7 @@ export function onFrame(gl, lens) {
 }
 
 /**
- * Builds the Three post card on the frame's canvas.
+ * Builds the Bloom, grade and depth of field card on the frame's canvas.
  * @param {HTMLCanvasElement} canvas
  */
 export async function make(canvas) {

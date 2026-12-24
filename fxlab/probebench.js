@@ -1,4 +1,4 @@
-// FX lab's Probe camera card: shared/probecam-tsl.js on its own WebGPU canvas.
+// FX lab's Spacecraft camera card: shared/probecam-tsl.js on its own WebGPU canvas.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
 // The scene is a planet with a moon and stars: the camera reads the frame, the band reads the globes.
 import { probeLook, probeUniforms, probeBand, bandUniforms } from '../shared/probecam.js';
@@ -10,7 +10,7 @@ const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const SPIN = 60, ORBIT = 24;
 
 /**
- * Builds the Probe camera card on the frame's canvas.
+ * Builds the Spacecraft camera card on the frame's canvas.
  * Resolves to null when the browser has no WebGPU.
  * @param {HTMLCanvasElement} canvas
  * @param {import('./frame.js').CardCtx} ctx Its read() runs twice a second on Play.

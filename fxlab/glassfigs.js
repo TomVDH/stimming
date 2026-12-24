@@ -1,4 +1,4 @@
-// FX lab's figures for Glass rain, CRT, Opal, Photon2D, Volume noise and Probe camera. The kit is in figs.js.
+// FX lab's figures for Pane drops, CRT, Opal, Photon2D, Volume noise and Spacecraft camera. The kit is in figs.js.
 import { crtUnwarp } from '../shared/crtscreen.js';
 import { runPlace } from '../shared/glass-fx.js';
 import { probeTone } from '../shared/probecam-fx.js';

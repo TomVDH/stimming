@@ -1,4 +1,4 @@
-// Glass rain's fronts: the drops of glassrain.js, and the simulated pane of wetglass-sim.ts. No renderer.
+// Pane drops' fronts: the drops of glassrain.js, and the simulated pane of wetglass-sim.ts. No renderer.
 // It imports nothing: a toy with no three.js reads it too.
 // GLASSES_FX is both, for the card.
 import type { FxSpec } from './fx-spec.js';
@@ -6,7 +6,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { wet: 1, strip: 1, dens: 1, tl0: 1, stick: 0, flow: 0, mx: 0, my: -1, fog: 0, grow: 0, scale: 0.45 };
 /** The analytic pane: grBeads(), grRuns() and the fog. */
 export const GLASS_FX = {
-  id: 'glass', group: 'Glass rain', defaults: D,
+  id: 'glass', group: 'Pane drops', defaults: D,
   neutral: { wet: 0, strip: 0, dens: 0 },
   rows: [
     ['wet', 'Drop amount', 0, 1.4, 0.01, D.wet, 'Drop amount for beads and runs.'],
@@ -51,7 +51,7 @@ export const WETGLASS_FX = {
 
 /** Both panes on one card. */
 export const GLASSES_FX = {
-  id: 'glasses', group: 'Glass rain', defaults: { ...D, ...S },
+  id: 'glasses', group: 'Pane drops', defaults: { ...D, ...S },
   neutral: { ...GLASS_FX.neutral, ...WETGLASS_FX.neutral },
   rows: [...GLASS_FX.rows, ...WETGLASS_FX.rows],
   sections: [...GLASS_FX.sections, ...WETGLASS_FX.sections],

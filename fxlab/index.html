@@ -186,6 +186,10 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench .group-reset .sg-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 /* A short window has no room to hold a figure in view. */
 @media (max-height: 640px) { #pBench .sg-dev > .pin:has(.figs) { position: static; } }
+/* The longest card name fits beside its number. */
+@media (min-width: 501px) { .who { flex-basis: 450px; width: 450px; } }
+/* A long card name takes two lines in the picker. */
+.strip button span:not(.nil) { white-space: normal; line-height: 1.2; text-align: left; }
 @media (max-width: 760px) { .bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 42vh auto; } #pBench .sg-dev > .pin { position: static; } #pBench .sg-dev .sg-dev-row { min-height: 40px; } #pBench .sg-dev .sg-dev-row input[type="range"] { height: 40px; } #pBench .sg-dev .ticks { margin-top: -12px; } }
 .tip { position: fixed; z-index: 60; max-width: 280px; padding: 7px 9px; background: var(--well); color: var(--fg); border: 1px solid var(--line); font: 400 12px/1.4 var(--sans); pointer-events: none; }
 .tip[hidden] { display: none; }

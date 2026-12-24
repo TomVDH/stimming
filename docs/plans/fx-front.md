@@ -87,13 +87,13 @@ export const FILM_FX = {
 
 | Family | Cards |
 |---|---|
-| Film and camera | Film, Probe camera, CRT screen |
-| Light and lens | Lens, Glow, Bokeh, Flash guard, Screen light, Gobo |
-| Post | Grade, Output, Three post |
-| Sky and weather | Sky, Daytime, Clouds (light, deck), Weather, Precip, Fog (banks, rushing) |
+| Film and camera | Film, Spacecraft camera, CRT screen |
+| Light and lens | Lens, Glow, Bokeh, Flash guard, Scene GI, Screen-space GI and reflections, Gobo |
+| Post | Grade, Output, Bloom, grade and depth of field |
+| Sky and weather | Sky, Daytime, Clouds (light, deck), Weather, World precipitation, Fog (banks, rushing) |
 | Water | Water (lake, sea) |
 | Fire and smoke | Fire, Smoke, Jet exhaust |
-| Glass | Glass rain |
+| Glass | Pane drops |
 | Matter | Opal, Photon2D, Volume noise, 2D fluid |
 
 ## Steps

@@ -1,4 +1,4 @@
-// FX lab's Screen light card: shared/screenlight-tsl.js in a test room.
+// FX lab's Screen-space GI and reflections card: shared/screenlight-tsl.js in a test room.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
 // WebGPU first; the WebGL2 backend takes over where WebGPU fails.
 import { makeScreenLight } from '../shared/screenlight-tsl.js';

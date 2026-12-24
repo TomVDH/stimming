@@ -154,7 +154,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | Down | 1/4, 1/8, 1/32, 1/128 | `DOWN_FS` | Box steps; the two small ones light the foam. Skipped on the shot |
 | Lens | Two targets, half or quarter size | `BOK_FS` (`bokeh.js`) | The eye focuses on the glass from the soak to the blower; before and after, it looks out. Skipped on the shot |
 | Glass rain | Three times the wash map resolution | `glass/rain.ts` | Projects the sharp and soft views onto the bowed glass. The Simulated model draws drops there. Both blades sweep the same arcs as on the wash map. |
-| Pane | Full size | `PANE_FS` | The wash map masks the shared drops under flowing water and foam. Dev → Glass rain switches between Simulated (default) and Analytic, with Wet, Fog, Rain, Mist and signed Wind. The shot passes straight through. |
+| Pane | Full size | `PANE_FS` | The wash map masks the shared drops under flowing water and foam. Dev → Pane drops switches between Simulated (default) and Analytic, with Wet, Fog, Rain, Mist and signed Wind. The shot passes straight through. |
 | Knee | Half size | `KNEE_FS` | A soft knee picks the glow |
 | Bloom | The chain from the knee | `bloomChain()` | Threshold 0, 5 levels (3 on Low) |
 | Final | Screen | `FINAL_FS` | `gdGrade()`, the dip to black, hot light toward white, `ouAces()`, `ouSrgb()`, a triangular dither |

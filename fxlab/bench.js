@@ -363,7 +363,7 @@ const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
 // The toys' drop light against this lamp: 2600 × 2 / 300.
 const PF_TOY = 17;
 
-// The Glass rain card: the roots in, then one toy's blend, over the Daytime test scene.
+// The Pane drops card: the roots in, then one toy's blend, over the Daytime test scene.
 // Cabin light, reflections and scratches are the toys' scenery; the card leaves them out.
 const GR_FS = `#version 300 es
 precision highp float;
@@ -650,7 +650,7 @@ export async function bench(gl, host) {
   };
   /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
   let bkT = [];
-  // The Glass rain card's Simulated pane (shared/wetglass-sim.ts): 0 none, 1 linking, 2 ready.
+  // The Pane drops card's Simulated pane (shared/wetglass-sim.ts): 0 none, 1 linking, 2 ready.
   let sim = null, simState = 0, simKey = '', simClock = 0, simOn = false, lastDraw = null, poking = false;
   // Rain on glass's haze colour, linear sRGB.
   const SIM_HAZE = [0.121, 0.1214, 0.161];
@@ -679,7 +679,7 @@ export async function bench(gl, host) {
     poking = true;
     requestAnimationFrame(() => { poking = false; if (simOn) again(); });
   };
-  // The wipe works only while the Glass rain card is open on Simulated.
+  // The wipe works only while the Pane drops card is open on Simulated.
   const simLive = () => simOn && simState === 2 && api.open;
   const strokes = new Map();
   const local = e => { const r = gl.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -864,7 +864,7 @@ export async function bench(gl, host) {
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, v.count);
         gl.disable(gl.BLEND);
       }
-      // Glass rain reads the scene through the pane into its own target.
+      // Pane drops reads the scene through the pane into its own target.
       let srcT = stdStage ? stageView : sceneT;
       const glassSrc = srcT;
       if (id === 'glass') {

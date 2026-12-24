@@ -4,7 +4,7 @@ import type { FxSpec } from './fx-spec.js';
 import { PF_SNOW } from './precipfield.js';
 
 export const PRECIP_FX = {
-  id: 'precip', group: 'Precip', defaults: PF_SNOW,
+  id: 'precip', group: 'World precipitation', defaults: PF_SNOW,
   neutral: { radius: 0, radiusVar: 0 },
   rows: [
     ['fall', 'Fall speed (m/s)', 0, 12, 0.01, PF_SNOW.fall, 'How fast the drops fall.'],

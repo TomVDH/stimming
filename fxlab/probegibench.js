@@ -1,4 +1,4 @@
-// FX lab's Probe GI card: shared/probegi.js on its own WebGL2 canvas.
+// FX lab's Scene GI card: shared/probegi.js on its own WebGL2 canvas.
 // A plaster room with a red wall and a green wall, a partition, a skylight and one lamp.
 // It draws on change only. Dragging the picture turns the camera; the probes hold still.
 import { TRI_VS, program, linked, tri } from '../shared/gl.js';
@@ -102,7 +102,7 @@ void main() {
 }`;
 
 /**
- * Builds the Probe GI card on the frame's canvas.
+ * Builds the Scene GI card on the frame's canvas.
  * @param {HTMLCanvasElement} canvas
  * @param {import('./frame.js').CardCtx} ctx Its view() takes the dragged camera.
  */

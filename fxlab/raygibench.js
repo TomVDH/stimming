@@ -1,4 +1,4 @@
-// The Ray traced model of FX lab's Probe GI card: shared/raygi.js on a WebGPU canvas.
+// The Ray traced model of FX lab's Scene GI card: shared/raygi.js on a WebGPU canvas.
 // The room, the lights and the camera are probegibench.js's own, in WGSL.
 // It draws while samples arrive, then holds still. Dragging the picture turns the camera.
 import { makeRayGI } from '../shared/raygi.js';

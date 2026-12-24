@@ -185,7 +185,7 @@ const withScene = (card, { load, hour, own, tip, first = false, alone = false })
   };
 };
 
-// Probe GI's two models share the Light rows; each has its own part after them.
+// Scene GI's two models share the Light rows; each has its own part after them.
 const PROBE_ONLY = new Set(PROBEGI_FX.sections[1][1]), RAY_ONLY = new Set(RAYGI_FX.sections[1][1]);
 const SCENEGI = {
   ...PROBEGI_FX, defaults: { ...RAYGI_FX.defaults, ...PROBEGI_FX.defaults },
@@ -197,7 +197,7 @@ const rayRead = (v, { samples, ms }) => (samples == null ? [] : [
   ...(ms ? [['GPU', ms.toFixed(1), ' ms', 'GPU time of the light passes in one frame']] : []),
 ]);
 
-// Screen light's rows by the model that reads them.
+// The screen-space card's rows by the model that reads them.
 const SCREEN_LAB = [['show', 'Output', 0, 3, 1, 0], ['view', 'View', 0, 1, 1, 0], ['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08]];
 const GI_KEYS = new Map(GI_FX.rows.map(r => [r[0], r[7]])), SSR_KEYS = new Map(SSR_FX.rows.map(r => [r[0], r[7]]));
 /** True when neither model reads the knob. */
@@ -210,7 +210,7 @@ const screenIdle = (k, v) => {
   return !!by && (by[1] === 'off' || !!by[0] && by[0] !== by[1]);
 };
 
-// The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
+// The Pane drops card's roots hide with the Simulated pane; its three knobs hide with Analytic.
 const GLASS_ROOTS = new Set(GLASS_FX.rows.map(r => r[0]));
 
 /** The picker's families, in order. */
@@ -476,7 +476,7 @@ export const BENCH = {
     ...fromFront(VOLNOISE_FX, [['slice', 'Slice', 0, 1, 0.01, 0.5], ['tiles', 'Tiles', 1, 4, 1, 2]], { slice: 'The depth of the cut through the cube.', tiles: 'How many times the cube repeats across the frame.' }) },
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
-  post3: withScene({ name: 'Three post', file: 'three-post.js',
+  post3: withScene({ name: 'Bloom, grade and depth of field', file: 'three-post.js',
     family: 'post', sheet: true, off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, units: { focus: [1, ' m', 1], exposure: [1, '\u00d7', 2] },
     ...fromFront(THREEPOST_FX, []) }, { load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.posted) : import('./postbench.js')), hour: LENS_HOUR, own: 'Night yard', tip: 'Rows of lamps on wet ground.', alone: true }),
   // One effect, two backends: fxlab/filmbench.js films one scene with either.
@@ -492,11 +492,11 @@ export const BENCH = {
     fmt: { iso: x => `${isoOf(x)}`, push: x => (x > 0 ? `+${x}` : `${x}`), ev: x => `${x > 0 ? '+' : ''}${(+x).toFixed(1)}`, temp: x => `${x > 0 ? '+' : ''}${(+x).toFixed(2)}` },
     ...fromFront(FILM_FX, [...FILMED_LAB, ...chartLab(1)], FILMED_TIPS),
     names: { ...FILM_FX.names, ...FILMED_NAMES } },
-  // Probe cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
+  // Spacecraft cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
   // Camera picks a look and loads its preset; Filter picks a band and loads its rows.
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
-  probe: { name: 'Probe camera', file: 'probecam.js',
+  probe: { name: 'Spacecraft camera', file: 'probecam.js',
     family: 'film', scene: 'planet and moon', sheet: true, load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
@@ -515,7 +515,7 @@ export const BENCH = {
     names: { view: ALBEDO_VIEWS, plane: PLANES } },
   // Bounced light from a grid of probes, on its own WebGL2 canvas.
   // Two models of one effect in one room: a probe grid, and light paths on WebGPU.
-  probegi: { name: 'Probe GI', file: 'probegi.js', also: ['raygi.js'],
+  probegi: { name: 'Scene GI', file: 'probegi.js', also: ['raygi.js'],
     family: 'light', scene: 'Plaster room', sheet: true, load: v => (v.model === 'rays' ? import('./raygibench.js') : import('./probegibench.js')), key: v => `probegi-${v.model}`, dragsKnobs: true, off: { gain: 0 }, figs: PROBEGI_FIGS,
     picks: [{ key: 'model', label: 'Model', tip: 'How the bounced light is found.', list: [['probes', 'Probes'], ['rays', 'Ray traced']], loads: {},
       tips: { probes: 'A grid of light probes, on WebGL2. Soft, and free while the light holds still.', rays: 'Light paths for each pixel, on WebGPU. Sharp near walls and edges. It gathers light for a few seconds, then holds still.' } }],
@@ -530,7 +530,7 @@ export const BENCH = {
     }), dev: ['probegi', 'raygi'] },
   // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
   // The two halves run together, as in a toy: each has its own model.
-  screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',
+  screenlight: { name: 'Screen-space GI and reflections', file: 'screenlight-tsl.js',
     family: 'light', scene: 'Test room', sheet: true, load: () => import('./lightbench.js'), run: ['play'], off: true, read: backendRead,
     // A pick with loads is a model: the Default side keeps it.
     picks: [
@@ -577,7 +577,7 @@ export const BENCH = {
     ...fromFront(JET_FX, [], { call: 'How the gas stirs: Fast is the toy\'s, Slow rolls in big eddies, Steady barely stirs.' }) },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
-  glass: withScene({ name: 'Glass rain', file: 'glassrain.js',
+  glass: withScene({ name: 'Pane drops', file: 'glassrain.js',
     family: 'glass', sheet: true, run: ['play'], figs: GLASS_FIGS, off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
     // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
     // No toy's call drives the simulated pane.
@@ -678,7 +678,7 @@ export const BENCH = {
     }) },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
-  precip: withScene({ name: 'Precip', file: 'precipfield.js',
+  precip: withScene({ name: 'World precipitation', file: 'precipfield.js',
     family: 'sky', sheet: true, run: ['play'], start: { call: 'snow' }, off: { gain: 0 }, figs: PRECIP_FIGS,
     marks: Object.fromEntries(Object.keys(PF_SNOW).map(k => [k, [['PF_SNOW', PF_SNOW[k]], ['PF_RAIN', PF_RAIN[k]]]])), callLabel: 'Kind',
     calls: Object.keys(PF_KINDS).filter(k => k !== 'none').map(k => [k, k[0].toUpperCase() + k.slice(1)]),
