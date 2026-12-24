@@ -222,7 +222,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
   let taken = 0;
   function letter(look: BriefLook, still: boolean) {
     const { plate } = scope!;
-    words().set(ink(), look.words, look.year, plate.width / plate.height);
+    words().set(ink(), look.words, look.year, plate.width / plate.height, still);
     ink().render(plate, taken, still);
   }
   const show = (look: BriefLook | undefined, still: boolean, paint: (out: RenderTarget | null) => void) => (out: RenderTarget | null) => {

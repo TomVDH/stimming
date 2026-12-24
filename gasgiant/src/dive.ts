@@ -1685,6 +1685,8 @@ doors.addEventListener('click', e => {
   touch();
   askSink();
 });
+// The picture holds still, so a flash must wake it.
+for (const type of ['pointerover', 'pointerout', 'pointerdown', 'pointerup']) doors.addEventListener(type, touch);
 // A key on a button is the button's, not Sink's.
 doors.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
 // Only the Sink button and its key skip the briefing.

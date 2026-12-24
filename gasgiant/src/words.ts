@@ -52,13 +52,27 @@ export const WORDS: Words[] = [
 // A year's right end and its foot, in half frames.
 const STAMP = [0.9, -0.88];
 
+// The flash box: frames to open, seconds a frame, and its height in letter sizes.
+// The camera's blur thins small letters. These strokes hold them, at rest and in the box.
+const FLASH = { steps: 3, beat: 0.03, tall: 1.7, rest: 0.03, cut: 0.08 };
 // The splash screen's buttons as one strip. It copies the place and type of the page's own.
 function makeDoors(G: typeof import('three/webgpu')) {
   const doors = document.getElementById('doors')!, stage = doors.parentElement!, W = 1536, H = 256, EDGE = 24;
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = canvas.getContext('2d')!;
   const map = new G.CanvasTexture(canvas), strip: TitleStrip = { map, px: 1, wide: 1, tall: 1, w: W, h: H, pad: 0 };
-  let place: TitlePlace = [0, 0, 1, 1], key = '';
-  const keyNow = () => [doors.hidden, stage.clientWidth, stage.clientHeight, document.fonts.check(`${TYPE.weight} 64px ${TYPE.face}`)].join();
+  const buttons = [...doors.querySelectorAll('button')], open = buttons.map(() => 0);
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+  // A touch screen keeps :hover after a tap, so only a press counts there.
+  const goal = (b: Element) => !doors.hidden && b.matches(mouse.matches ? ':hover, :active' : ':active') ? FLASH.steps : 0;
+  let place: TitlePlace = [0, 0, 1, 1], key = '', beat = 0;
+  // One frame of each flash. Reduced motion draws one frame, so it takes the last at once.
+  function flash(still: boolean) {
+    const now = performance.now() / 1000;
+    if (!still && now - beat < FLASH.beat) return;
+    beat = now;
+    buttons.forEach((b, i) => { const to = goal(b); open[i] = still ? to : open[i] + Math.sign(to - open[i]); });
+  }
+  const keyNow = () => [doors.hidden, ...open, stage.clientWidth, stage.clientHeight, document.fonts.check(`${TYPE.weight} 64px ${TYPE.face}`)].join();
   function draw() {
     const all = stage.getBoundingClientRect(), box = doors.firstElementChild!.getBoundingClientRect();
     const left = box.left - EDGE, top = box.top - EDGE, w = box.width + 2 * EDGE, h = box.height + 2 * EDGE;
@@ -72,26 +86,47 @@ function makeDoors(G: typeof import('three/webgpu')) {
     for (const [ink, blur] of [['#f00', 0], ['#0f0', 5]] as const) {
       c.setTransform(W / w, 0, 0, H / h, 0, 0);
       c.filter = blur ? `blur(${blur * W / w}px)` : 'none';
-      c.fillStyle = ink;
+      c.fillStyle = c.strokeStyle = ink;
       for (const span of doors.querySelectorAll('span')) {
         const r = span.getBoundingClientRect(), s = getComputedStyle(span);
         c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
         c.letterSpacing = s.letterSpacing === 'normal' ? '0px' : s.letterSpacing;
         const text = span.textContent!.toUpperCase(), m = c.measureText(text);
-        c.fillText(text, r.left - left, r.top - top + (r.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+        const x = r.left - left, y = r.top - top + (r.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+        c.lineWidth = parseFloat(s.fontSize) * (open[buttons.indexOf(span.closest('button')!)] ? FLASH.cut : FLASH.rest);
+        c.fillText(text, x, y);
+        c.strokeText(text, x, y);
       }
       const svg = doors.querySelector('svg')!, r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
       c.translate(r.left - left, r.top - top);
       c.scale(k, k);
       c.fill(new Path2D(svg.querySelector('path')!.getAttribute('d')!));
+      // The white box opens from its middle. The words under it turn dark.
+      c.setTransform(W / w, 0, 0, H / h, 0, 0);
+      const boxes = () => buttons.forEach((b, i) => {
+        if (!open[i]) return;
+        const r = b.getBoundingClientRect(), wide = (r.width - 4) * open[i] / FLASH.steps, tall = FLASH.tall * parseFloat(getComputedStyle(b).fontSize);
+        c.fillRect(r.left - left + (r.width - wide) / 2, r.top - top + (r.height - tall) / 2, wide, tall);
+      });
+      c.globalCompositeOperation = 'difference';
+      boxes();
+      if (blur) {
+        // The glow stays outside the box, so the words in it stay dark.
+        c.filter = 'none';
+        c.globalCompositeOperation = 'multiply';
+        c.fillStyle = '#f00';
+        boxes();
+      }
+      c.globalCompositeOperation = 'lighter';
     }
     c.filter = 'none';
     map.needsUpdate = true;
   }
   return {
     /** True when the page's buttons changed after the last drawing. */
-    stale: () => key !== keyNow(),
-    set(titles: BurnIn) {
+    stale: () => key !== keyNow() || buttons.some((b, i) => open[i] !== goal(b)),
+    set(titles: BurnIn, still: boolean) {
+      flash(still);
       const now = keyNow();
       if (now !== key) { key = now; if (!doors.hidden) draw(); }
       titles.layer(1, doors.hidden ? null : strip, place, 1, 9, 1, 0);
@@ -109,7 +144,7 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
     /** True when a held picture must take its letters again. */
     stale: (said: Said) => moving(said) || doors.stale(),
     /** Sets one frame's line and year. Without a frame there is no text. */
-    set(titles: BurnIn, said: Said | undefined, year: number, asp: number) {
+    set(titles: BurnIn, said: Said | undefined, year: number, asp: number, still = false) {
       const { inside } = WORDS[said?.n ?? 0];
       titles.set(said && inside ? { ...TITLES, ...INSIDE } : TITLES);
       const stamp = stamps[year], slim = asp < 1, w = WORDS[said?.n ?? 0], strip = strips[said?.n ?? 0], [x, y] = slim ? w.slim : w.at;
@@ -118,7 +153,7 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
       const line = Math.min(SIZE, ...WORDS.map((v, n) => v.big ? SIZE : fits(v, n)));
       const size = w.big ? Math.min(w.big * line, fits(w, said!.n)) : line;
       titles.layer(0, said ? strip : null, titlePlace(strip, size, x, y, asp), said?.ink, said?.typed, said?.soft, inside ? 0 : 1);
-      if (said && inside) return doors.set(titles);
+      if (said && inside) return doors.set(titles, still);
       const small = SIZE * Math.min(1, Math.max(0.75, asp));
       titles.layer(1, stamp ?? null, stamp && titlePlace(stamp, small, STAMP[0], STAMP[1] + 1.6 * small, asp, true), 1, 9, 1, 0.5);
     },

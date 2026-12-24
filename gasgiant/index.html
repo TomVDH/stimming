@@ -48,12 +48,13 @@
 .gg-doors { --acc-ink: oklch(0.74 0.12 185); --acc-img: linear-gradient(var(--acc-ink), var(--acc-ink)); }
 .gg-doors[hidden] { display: none; }
 /* WebGL2 draws no text in its picture, so the page shows the name. */
-.gg-doors p { position: absolute; left: 11px; bottom: 100%; margin: 0 0 14px; font: 500 min(8vh, 9vw)/1 "Iosevka Charon", var(--sans); letter-spacing: 0.08em; white-space: nowrap; }
+.gg-doors p { position: absolute; left: 11px; bottom: 100%; margin: 0 0 14px; font: 500 min(8vh, 9vw)/1 "Iosevka Charon", var(--sans); letter-spacing: 0.08em; text-transform: none; white-space: nowrap; }
 .stage:has(canvas[data-backend="webgpu"]) .gg-doors p { display: none; }
-/* WebGPU draws the buttons' words in its picture. A hover shows the page's own. */
-.stage:has(canvas[data-backend="webgpu"]) .gg-doors .sg-btn:not(:hover) :is(span, svg) { color: transparent; }
+/* WebGPU draws the buttons' words and their flash in its picture. */
+.stage:has(canvas[data-backend="webgpu"]) .gg-doors .sg-btn :is(span, svg) { color: transparent; }
+.stage:has(canvas[data-backend="webgpu"]) .gg-doors .sg-btn::after { display: none; }
 /* The words take the intro lines' type. The camera's blur fills small or heavy letters. */
-.gg-doors .sg-btn { height: max(44px, 1.8em); font: 500 min(4vh, 7vw)/1 "Iosevka Charon", var(--sans); letter-spacing: 0.08em; }
+.gg-doors .sg-btn { height: max(44px, 1.8em); font: 500 min(3.2vh, 5.6vw)/1 "Iosevka Charon", var(--sans); letter-spacing: 0.08em; }
 .gg-doors .sg-btn svg { width: 1em; height: 1em; }
 .gg-doors > div { position: absolute; left: calc(53% - 11px); top: 65%; display: flex; gap: 8px; }
 @media (max-aspect-ratio: 1) { .gg-doors > div { left: calc(10% - 11px); top: calc(75.5% + min(6.3vh, 8.5vw) + 2vh); } }
