@@ -28,6 +28,7 @@ Hold to run the engines up to full afterburner. Let go at full power, and the ca
 ## Direction
 
 - Step 1 is a blockout with Jet hover's exhaust as it is now (Tom, 2026-12-06).
+- Step 2 is steam on the catapult track (Tom, 2026-12-06: "Steam on the track"). It is built and committed; Tom's verdict is open.
 - The ship moves at real speed: a slow pitch, roll and heave. The launch is real speed too: about 3 g.
 
 ## Controls
@@ -96,6 +97,7 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 |---|---|---|---|
 | Scene | Full size | Standard materials | Carrier, jet, deflector, sea |
 | Gas | Half size | `gas.js` volume | The exhaust flame and soot |
+| Steam | Half size | `gas.js` volume, a second gas | Cold white steam along the catapult slot: a thin leak, and a burst behind the shuttle on the shot |
 | Heat | Half size | `gas.js` heat volume | The heat sum for the bend |
 | Post | Screen | `fx.js` | Heat bend, gas over the scene, bloom, ACES, grade |
 
@@ -134,11 +136,13 @@ None.
 ## Tests and QA
 
 None yet. Checked in the in-app pane at 800 px wide on 2026-12-06.
+Checked again on 2026-12-24: it boots on WebGPU, one launch runs, and the only console error is the favicon 404.
 
 ## Known issues
 
-- The favicon is missing until `tools/favicons.mjs` runs. Bean `stimming-8k5s`.
-- No steam from the catapult track yet. Bean `stimming-8k5s`.
+- The favicon is missing: `shared/favicons/catapult.png` gives a 404. The toy has no menu icon yet, and `tools/favicons.mjs` draws the favicon from that icon. Tom runs the tool. Bean `stimming-8k5s`.
+- The steam haze stays in the frame for many seconds after a shot. Tom has not judged the steam yet. Bean `stimming-8k5s`.
+- The frame rate is not measured. A rough reading in the in-app pane on 2026-12-24: about 36 fps during the run-up at 937 x 926.
 
 ## Legacy build
 

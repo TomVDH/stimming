@@ -28,10 +28,10 @@ Its hashed `.dds` material names suggest a game rip. Tom knows this risk.
 One step is one thing Tom judges.
 
 1. Blockout (built 2026-12-06; Tom: "Commit it"). The carrier model, a grey jet on the starboard bow catapult, Jet hover's exhaust in flight trim, a flat sea, slow ship motion, one fixed camera. Hold runs the engines up; let go at full power fires the shot. Tom judges the shot and the beat.
-2. From Tom's verdict on step 1.
+2. Steam on the catapult track (Tom, 2026-12-06: "Steam on the track"; built and committed 2026-12-07, `e79f71b72`). A second cold gas along the slot: a thin leak all the time, a burst behind the shuttle on the shot. Open: the haze lingers after the shot, the frame rate is not measured, Tom's verdict.
+3. From Tom's verdict on steps 1 and 2.
 
 ## Proposals for Tom (not decided)
 
 - The camera: on the deck, aft of abeam, island side. The shot runs left to right. Dev rows under `?dev` move the eye.
 - The beat: about 2.5 s down the track at 3 g, a small sink off the bow, then the climb. The next jet comes after 12 s.
-- Steam from the catapult track is not in the blockout.

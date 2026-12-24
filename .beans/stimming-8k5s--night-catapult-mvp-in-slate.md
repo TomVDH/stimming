@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-07T02:10:50Z
+updated_at: 2026-12-24T08:16:15Z
 parent: stimming-p0bu
 ---
 
@@ -19,5 +19,7 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 
 - [x] Step 1: blockout (Tom, 2026-12-06: "Commit it"). Carrier model, grey jet on the bow catapult, Jet hover's exhaust, flat sea, ship motion, fixed camera, hold and launch. Tom judges the shot and the beat.
 - [ ] Tom's shape: the moment, the camera, the hand
-- [ ] Step 2: steam on the catapult track (Tom, 2026-12-06: "Steam on the track"). Built in catapult/src/main.ts, uncommitted; paused by Tom before his verdict ("pause this"). Open: lingering haze after the shot, frame rate unmeasured.
+- [ ] Step 2: steam on the catapult track (Tom, 2026-12-06: "Steam on the track"). Built in catapult/src/main.ts and committed 2026-12-07 (e79f71b72; Tom: "commit everything"). Open: Tom's verdict, lingering haze after the shot, frame rate unmeasured.
 - [ ] Step 3 onward: from Tom's verdict
+
+- [ ] Favicon: shared/favicons/catapult.png gives a 404. It needs a menu icon first (none yet); then Tom runs tools/favicons.mjs.
