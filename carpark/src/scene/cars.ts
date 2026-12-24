@@ -90,7 +90,7 @@ function model(kind: string, seed: number, far: boolean) {
   });
   return { model: { parts, per, n: 0 } as Model, lamps, size: { wb, track } };
 }
-const kinds = new Map<string, Kind>(Object.keys(KINDS).map((kind, i) => {
+const kinds = new Map<string, Kind>([...new Set(MIX)].map((kind, i) => {
   const { model: near, lamps, size } = model(kind, i + 3, false);
   return [kind, { near, far: model(kind, i + 3, true).model, lamps, size }];
 }));

@@ -1,6 +1,6 @@
 # Robot car park: 15 models and two entrances
 
-Status: the tower with two entrances, the Sunk shaft, the Glass silo, the Screw tower, the Balance barge, the Paternoster and the Carousel are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
+Status: the tower with two entrances, the Sunk shaft, the Glass silo, the Screw tower, the Balance barge, the Paternoster, the Carousel and Under the library are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
 
 Tom, 2026-12-23: "two entrances beside one another", "a new layer of realsitic cmplexity", "up to ... 15 different robo car park models -- lets do our research, emulate some that exist and are in active use, maybe some htath ave fallen into disues".
 
@@ -102,7 +102,7 @@ A change of car takes 27 s at a door, and the turntable makes it slow: the car s
 
 | Way | How | Fits |
 |---|---|---|
-| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (built), Paternoster (built), Carousel (built), Barge |
+| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (built), Paternoster (built), Carousel (built), Under the library (built), Barge |
 | **Cabins in a row** | Several cars park side by side in glass cabins on the street, and the drivers leave. The machine takes the cars later | Shaft |
 | **The machine turns the car** | The lift or the tower turns anyway, so it puts each car down with its nose to the street | Silo, Screw |
 
@@ -119,6 +119,7 @@ The drive-through as built: each row has a way out at the left end and a way in 
 | Built | 14 Balance barge | A new kind of puzzle, on water. About 100 pallets; two cranes, so that one can balance the other |
 | Built | 5 Paternoster | The best-known one that is gone. Four loops and 104 cars; each loop has a way out and a way in, so four cars can go at one time. About 300 cars an hour in Slow TV |
 | Built | 6 Carousel | A safe made of cars. Three levels of three rings and 183 cars; the rings of the next car line up while the lift works. About 55 cars an hour in Slow TV |
+| Built | 9 Under the library | The most like a small city. Three levels, 130 cars, eight robots and three lifts; the ways are planned in time, so no robot meets another. About 215 cars an hour at full work |
 
 Next four: 6, 9, 11, 13. Last five: 3, 4, 10, 12, 15.
 
@@ -165,5 +166,6 @@ The page loads one model at a time, so the size and the frame time stay close to
 7. Rush hour on the Tower. Done; Tom's verdict is open.
 8. Paternoster. Done; Tom's verdict is open.
 9. Carousel. Done; Tom's verdict is open.
+10. Under the library. Done; Tom's verdict is open.
 
 GI, full PBR and the two rare cameras (`docs/plans/carpark.md`) stay open.

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const { GARAGE, CALM } = process.env, DT = 0.05, still = () => {};
 if (!GARAGE) {
   // One page holds one garage, and so does one process.
-  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
+  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel'], ['library']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
     const { NODE_TEST_CONTEXT, ...env } = process.env;
     const { status, stdout } = spawnSync(process.execPath, ['--test', fileURLToPath(import.meta.url)], { env: { ...env, GARAGE: g, CALM: calm ? '1' : '' }, encoding: 'utf8' });
     assert.equal(status, 0, stdout);
@@ -32,6 +32,8 @@ if (!GARAGE) {
     run.fetch(a);
     for (let i = 0; i < 4; i++) run.stepRun(DT, still);
     if (GARAGE === 'silo') { run.fetch(130); for (let i = 0; i < 2000 && run.silo.queue.length; i++) run.stepRun(DT, still); }
+    // The top level of the library has two robots.
+    if (GARAGE === 'library') run.fetch(20);
     alone.add(b);
     for (const p of [b, c, d]) run.fetch(p);
     assert.ok(!alone.has(b));
