@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T19:18:12Z
+updated_at: 2026-12-24T20:27:30Z
 parent: stimming-p0bu
 ---
 
@@ -43,3 +43,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [x] Hull light (Tom, 2026-12-24: "Light the hull"). Each ship frame has a key value: a gain of 4 to 6 on the moon and the sky light. The jet frames keep gain 1. The stern quarter frame moved to the port side, where the moon falls.
 
 - [x] Ship name off the island (Tom, 2026-12-24: "les take uss enterprise off of there"). The name is painted out of texture image 4 in catapult/carrier.glb, in place; the file size is the same. The number 65 stays.
+
+- [x] Number 65 off the ship (Tom, 2026-12-24: "Remove the 65"). Island: painted out of texture images 4 (colour) and 5 (normal) in catapult/carrier.glb, in place; the file size is the same. Deck: the number is 91 flat triangles of Object_11 on the bow; dropDeckNumber in src/main.ts drops them at load.
