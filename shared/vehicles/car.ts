@@ -8,6 +8,7 @@ import {
 } from 'three';
 import type { BufferGeometry, Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeSkin } from './carbody.js';
 import { CAR } from './sizes.js';
 
 /** Marks a geometry, material or texture for disposal, and gives it back. */
@@ -30,6 +31,8 @@ interface Kind {
   glass: Point[];
   /** The roof panel outline. */
   roof: Point[];
+  /** The curved roof's top line, from front to rear. */
+  lid: Point[];
   /** Body-colour pillars, each from a to b. */
   pillars: Line[];
   /** Black pillars, each from a to b. */
@@ -51,6 +54,7 @@ const KINDS: Record<string, Kind> = {
     top: [[1.85, 0.8], [1.05, 0.9], [0.95, 0.93], [-1.1, 0.98], [-1.3, 1.0], [-2.05, 1.02], [-2.3, 0.98], [-2.37, 0.82], [-2.37, 0.5], [-2.3, 0.24]],
     glass: [[1.02, 0.9], [0.05, 1.38], [-0.85, 1.41], [-1.45, 1.0], [-1.4, 0.92], [1.0, 0.86]],
     roof: [[0.12, 1.35], [0.0, 1.415], [-0.84, 1.445], [-1.0, 1.38], [-0.9, 1.36], [0.05, 1.34]],
+    lid: [[0.14, 1.375], [-0.1, 1.415], [-0.5, 1.432], [-0.85, 1.42], [-1.02, 1.385]],
     pillars: [[[1.0, 0.9], [0.06, 1.38]], [[-0.86, 1.42], [-1.42, 1.0]]],
     posts: [[[-0.25, 0.95], [-0.3, 1.42]]],
     seams: [[[0.95, 0.22], [0.95, 0.92]], [[-0.27, 0.22], [-0.27, 0.95]], [[-1.05, 0.52], [-1.05, 0.97]]],
@@ -67,6 +71,7 @@ const KINDS: Record<string, Kind> = {
     top: [[1.55, 0.8], [0.85, 0.9], [0.75, 0.93], [-1.75, 0.99], [-2.02, 1.0], [-2.07, 0.8], [-2.07, 0.48], [-2.0, 0.23]],
     glass: [[0.82, 0.9], [-0.1, 1.4], [-1.45, 1.43], [-1.98, 1.02], [-1.95, 0.95], [0.8, 0.86]],
     roof: [[-0.08, 1.37], [-0.2, 1.44], [-1.45, 1.465], [-1.62, 1.4], [-1.5, 1.39], [-0.13, 1.36]],
+    lid: [[0.0, 1.385], [-0.3, 1.435], [-0.85, 1.462], [-1.4, 1.45], [-1.64, 1.42]],
     pillars: [[[0.8, 0.9], [-0.09, 1.4]], [[-1.3, 0.98], [-1.48, 1.44]], [[-1.5, 1.44], [-2.0, 1.0]]],
     posts: [[[-0.55, 0.96], [-0.62, 1.44]]],
     seams: [[[0.74, 0.22], [0.74, 0.92]], [[-0.57, 0.22], [-0.57, 0.96]], [[-1.25, 0.7], [-1.25, 0.97]]],
@@ -83,6 +88,7 @@ const KINDS: Record<string, Kind> = {
     top: [[2.05, 0.98], [1.7, 1.05], [1.62, 1.08], [0.62, 1.12], [0.52, 1.12], [0.52, 1.955], [-2.38, 1.955], [-2.46, 1.9], [-2.47, 0.45], [-2.4, 0.25]],
     glass: [[1.66, 1.06], [0.98, 1.86], [0.5, 1.9], [0.5, 1.05], [1.6, 1.02]],
     roof: [[1.0, 1.84], [0.93, 1.93], [0.5, 1.955], [0.5, 1.88], [0.95, 1.85]],
+    lid: [[1.02, 1.85], [0.85, 1.91], [0.5, 1.94], [0.4, 1.94]],
     pillars: [[[1.64, 1.07], [0.97, 1.86]]],
     posts: [],
     seams: [[[1.62, 0.74], [1.62, 1.06]], [[0.52, 0.22], [0.52, 1.88]], [[0.4, 0.25], [0.4, 1.8]], [[-0.8, 0.25], [-0.8, 1.8]], [[-0.8, 1.4], [-2.2, 1.4]]],
@@ -177,6 +183,31 @@ function bodyShape(k: Kind) {
   return s;
 }
 
+// How the curved body is cut, near and far.
+const CUTS = {
+  near: { end: 3, corner: 5, arch: 10, side: 4, rows: 5, edge: 3, top: 3 }, far: { end: 1, corner: 2, arch: 6, side: 2, rows: 2, edge: 1, top: 1 },
+  lid: { end: 1, corner: 3, arch: 0, side: 8, rows: 1, edge: 2, top: 3 }, farLid: { end: 1, corner: 1, arch: 0, side: 3, rows: 1, edge: 1, top: 1 },
+};
+/** The curved body and roof of a kind. */
+function roundBody(k: Kind, far: boolean) {
+  const half = k.W / 2, end = -k.L / 2 + 0.1, tail = k.top.filter(([x]) => x < end), van = k.top.some(([, y]) => y > 1.5), belt = van ? 1.12 : 0.95;
+  const front = Math.max(...k.nose.map(p => p[0])), rear = Math.min(...tail.map(p => p[0])), arches = [k.wb / 2, -k.wb / 2].map(x => ({ x, y: k.r, r: k.r + 0.07 }));
+  const lean = (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : van ? 0.07 * ((y - 0.55) / 1.4) ** 1.5 : 0.05 * ((y - 0.55) / 0.4) ** 1.6);
+  const body = makeSkin({
+    half, arches, nose: k.nose, tail, lean, draw: van ? 0.04 : 0.07, cuts: far ? CUTS.far : CUTS.near,
+    deck: [[front, k.nose[k.nose.length - 1][1] + 0.03], ...k.top.filter(([x]) => x >= end), [rear, tail[0][1]]],
+    foot: x => (x > k.wb / 2 || x < -k.wb / 2 ? k.nose[0][1] : 0.2),
+    corner: van ? [[0.26, 0.06], [0.1, 0.01]] : [[0.3, 0.07], [0.22, 0.05]], shoulder: van ? 0.08 : 0.09, crown: 0.02,
+  });
+  // The glass and the roof draw in towards the top.
+  const lift = van ? 0.07 : 0.13, narrow = (y: number) => 1 - lift * Math.max(0, y - belt) / (k.H - belt);
+  const [a, b] = [k.lid[0], k.lid[k.lid.length - 1]], roof = makeSkin({
+    half: (k.W - 0.26) / 2 * narrow(a[1]), nose: [[a[0], 0]], tail: [[b[0], 0]], deck: k.lid, foot: (_x, top) => top - 0.07, lean: () => 0, draw: 0,
+    corner: [[0.07, 0.015], [0.07, 0.02]], shoulder: 0.045, crown: 0.015, cuts: far ? CUTS.farLid : CUTS.lid,
+  });
+  return { body, roof: roof.geometry, narrow };
+}
+
 // The tyre's cross-section, turned about the axle.
 function tyreGeo(r: number, far: boolean) {
   const w = 0.11, rim = r * 0.66;
@@ -262,6 +293,8 @@ export interface CarOptions {
   rig?: boolean;
   /** The same car with about a third of the triangles, for a car that is small on screen. */
   far?: boolean;
+  /** The curved body. It is on trial in City lab. */
+  round?: boolean;
   /**
    * The headlamps and tail lamps glow at this strength, live. It needs rig, and WebGLRenderer.
    * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1.
@@ -276,7 +309,7 @@ export interface Car {
   wb: number; track: number;
 }
 /** Builds one car. */
-export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false, lamps = null }: CarOptions = {}): Car {
+export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false, round = false, lamps = null }: CarOptions = {}): Car {
   const k = KINDS[kind];
   if (lamps && !rig) throw new RangeError('makeCar: lamps need rig');
   if (!k) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
@@ -293,22 +326,59 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   const plate = keep(new MeshStandardMaterial({ color: 0xb9b8ae, roughness: 0.45 }));
 
   // The body, a narrower glasshouse, and the roof panel over it.
-  const gw = k.W - 0.3;
-  const shell = new ExtrudeGeometry(bodyShape(k), { depth: k.W - 0.32, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.09, bevelOffset: -0.09, bevelSegments: far ? 2 : 7, curveSegments: far ? 6 : 14 });
-  shell.translate(0, 0, -(k.W - 0.32) / 2);
-  const house = slab(k.glass, gw, 0.1, 0.03, far ? 2 : 6), lid = slab(k.roof, gw + 0.04, 0.07, 0.025, far ? 2 : 6);
-  K.put(body, shell, K.at(0, 0, 0));
-  K.put(glass, house, K.at(0, 0, 0));
-  K.put(body, lid, K.at(0, 0, 0));
-  [shell, house, lid].forEach(g => g.dispose());
+  const gw = k.W - 0.3, curved = round ? roundBody(k, far) : null, house = slab(k.glass, gw, 0.1, 0.03, far ? 2 : 6);
+  /** Draws a part of the glasshouse in towards the roof. */
+  const narrow = <G extends BufferGeometry>(g: G): G => {
+    const p = g.attributes.position;
+    if (curved) for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * curved.narrow(p.getY(i)));
+    return g;
+  };
+  if (curved) {
+    K.put(body, curved.body.geometry, K.at(0, 0, 0));
+    K.put(body, curved.roof, K.at(0, 0, 0));
+    K.box(trim, k.wb - 2 * k.r, 0.03, k.W - 0.3, 0, 0.225, 0);
+    curved.body.geometry.dispose();
+    curved.roof.dispose();
+  } else {
+    const shell = new ExtrudeGeometry(bodyShape(k), { depth: k.W - 0.32, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.09, bevelOffset: -0.09, bevelSegments: far ? 2 : 7, curveSegments: far ? 6 : 14 });
+    shell.translate(0, 0, -(k.W - 0.32) / 2);
+    const lid = slab(k.roof, gw + 0.04, 0.07, 0.025, far ? 2 : 6);
+    K.put(body, shell, K.at(0, 0, 0));
+    K.put(body, lid, K.at(0, 0, 0));
+    shell.dispose();
+    lid.dispose();
+  }
+  K.put(glass, narrow(house), K.at(0, 0, 0));
+  house.dispose();
 
   // Pillars, door seams, handles and mirrors, on both sides.
-  const side = gw / 2 - 0.04, skin = k.W / 2 + 0.002;
+  const side = gw / 2 - 0.04, skin = (x: number, y: number) => (curved ? curved.body.side(x, y) : k.W / 2) + 0.002, one = K.at(0, 0, 0).clone();
+  /** A seam from low to high: a ribbon on the curved side. It ends under the shoulder. */
+  const seam = (low: Point, high: Point, z: number) => {
+    const rim = curved!.body.rim, step = rim(low[0] - 0.01) - rim(low[0] + 0.01) > 0.2 ? 0.012 : 0;
+    // A seam at a step lies just behind it.
+    const a = [low[0] - step, low[1]], b = [high[0] - step, Math.min(high[1], rim(high[0] - step) - 0.02)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], long = Math.hypot(dx, dy), g = new PlaneGeometry(long, 0.014, Math.ceil(long / (far ? 0.4 : 0.1)));
+    if (z < 0) g.rotateX(Math.PI);
+    g.applyMatrix4(K.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0, 0, 0, Math.atan2(dy, dx)));
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, z * (skin(p.getX(i), p.getY(i)) + 0.002));
+    K.put(trim, g, one);
+    g.dispose();
+  };
+  /** A pillar from a to b that leans with the glass. It ends under the curved roof. */
+  const pillar = (mat: Material, line: Line, h: number, z: number) => {
+    const [low, high] = [...line].sort((p, q) => p[1] - q[1]), cut = Math.min(1, (k.H - 0.085 - low[1]) / (high[1] - low[1]));
+    const a = low, b = [low[0] + (high[0] - low[0]) * cut, low[1] + (high[1] - low[1]) * cut];
+    const dx = b[0] - a[0], dy = b[1] - a[1], g = narrow(new BoxGeometry(Math.hypot(dx, dy), h, 0.09).applyMatrix4(K.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z * side, 0, 0, Math.atan2(dy, dx))));
+    K.put(mat, g, one);
+    g.dispose();
+  };
   for (const z of [-1, 1]) {
-    for (const [a, b] of k.pillars) K.beam(body, a, b, 0.075, 0.09, z * side);
-    for (const [a, b] of k.posts) K.beam(trim, a, b, 0.08, 0.09, z * side);
-    for (const [a, b] of k.seams) K.beam(trim, a, b, 0.014, 0.004, z * skin);
-    for (const [x, y] of k.handles) K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin + 0.01));
+    for (const p of k.pillars) if (curved) pillar(body, p, 0.06, z); else K.beam(body, p[0], p[1], 0.075, 0.09, z * side);
+    for (const p of k.posts) if (curved) pillar(trim, p, 0.08, z); else K.beam(trim, p[0], p[1], 0.08, 0.09, z * side);
+    for (const [a, b] of k.seams) if (curved) seam(a, b, z); else K.beam(trim, a, b, 0.014, 0.004, z * skin(a[0], a[1]));
+    for (const [x, y] of k.handles) K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));
     const [mx, my, ml, mh, md] = k.mirror;
     // The body's round edge sits in; the mirror foot starts inside.
     K.box(body, ml, mh, md, mx, my, z * (k.W / 2 - 0.08 + md / 2));
@@ -317,20 +387,27 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
 
   // The front and the back: lamps, grille, bumpers, blank plates.
   const { head, tail: tl, grille, bumpF, bumpR, plateF, plateR } = k.f;
+  /** A box across an end, in n parts that follow the curved body. */
+  const across = (mat: Material, [x, y, sx, sy]: Point, sz: number, z: number, n: number) => {
+    if (!curved) { K.box(mat, sx, sy, sz, x, y, z); return; }
+    const g = curved.body.wrap(new BoxGeometry(sx, sy, sz, 1, 1, far ? Math.ceil(n / 3) : n).translate(x, y, z), x > 0);
+    K.put(mat, g, one);
+    g.dispose();
+  };
   for (const z of [-1, 1]) {
-    K.box(chrome, head[2], head[3], head[4], head[0], head[1], z * (k.W / 2 - 0.1 - head[4] / 2));
-    K.box(tail, tl[2], tl[3], tl[4], tl[0], tl[1], z * (k.W / 2 - 0.08 - tl[4] / 2));
+    across(chrome, head, head[4], z * (k.W / 2 - 0.1 - head[4] / 2), 4);
+    across(tail, tl, tl[4], z * (k.W / 2 - 0.08 - tl[4] / 2), 4);
   }
-  K.box(trim, grille[2], grille[3], grille[4], grille[0], grille[1], 0);
-  K.box(trim, bumpF[2], bumpF[3], k.W - 0.08, bumpF[0], bumpF[1], 0);
-  K.box(trim, bumpR[2], bumpR[3], k.W - 0.08, bumpR[0], bumpR[1], 0);
+  across(trim, grille, grille[4], 0, 4);
+  across(trim, bumpF, k.W - 0.08, 0, 12);
+  across(trim, bumpR, k.W - 0.08, 0, 12);
   K.box(plate, 0.02, 0.11, 0.52, plateF[0], plateF[1], 0);
   K.box(plate, 0.02, 0.11, 0.52, plateR[0], plateR[1], 0);
 
   // Wheels: a tyre, a dark well, a dished rim with five spokes.
   // A parked car rests with its front wheels a little turned.
-  const steer = (r() - 0.5) * 0.3, round = far ? 0.5 : 1, tg = tyreGeo(k.r, far), well = new CylinderGeometry(k.r + 0.05, k.r + 0.05, k.W - 0.36, 20 * round);
-  const disc = new CylinderGeometry(k.r * 0.64, k.r * 0.64, 0.03, 24 * round), hub = new CylinderGeometry(0.05, 0.05, 0.05, 10 * round);
+  const steer = (r() - 0.5) * 0.3, part = far ? 0.5 : 1, tg = tyreGeo(k.r, far), well = new CylinderGeometry(k.r + 0.05, k.r + 0.05, k.W - 0.36, 20 * part);
+  const disc = new CylinderGeometry(k.r * 0.64, k.r * 0.64, 0.03, 24 * part), hub = new CylinderGeometry(0.05, 0.05, 0.05, 10 * part);
   const spoke = new BoxGeometry(k.r * 0.5, 0.05, 0.025);
   for (const x of [-k.wb / 2, k.wb / 2]) {
     K.put(trim, well, K.at(x, k.r, 0, Math.PI / 2));

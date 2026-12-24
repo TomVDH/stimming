@@ -1,6 +1,6 @@
 # Shared vehicles (`shared/vehicles/`)
 
-Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
+Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body is on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
 
 Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shared module fr now -- lets add the buses trams and trains to that as well -- vehciles module we'll rename it -- also cars can have raymarched reflections -- or traced -- like we do it in deppanuer".
 
@@ -26,6 +26,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `index.ts` | The door: `VEHICLES`, `makeVehicles`. It loads all the models, so a toy with cars only imports `car.ts` by itself | new |
 | `sizes.ts` | Lengths, axles, doors, joints, floors, the driver's place. No three.js, so a traffic sim can read it | `transit/src/traffic.ts` and `rail.ts`, sizes only |
 | `car.ts` | Car kinds, bodies and the rig | `shared/cars.js` |
+| `carbody.ts` | The curved body of a car | new |
 | `rig-tsl.ts` | The car rig for WebGPU | `shared/cars-tsl.ts` |
 | `springs.ts` | The body on springs | `shared/carsprings.js` |
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
