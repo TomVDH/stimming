@@ -38,11 +38,11 @@ export const EXPLOSION_FX = {
 
 export type ExplosionValues = Record<keyof typeof D, number>;
 
-/** The numbers each kind changes. Every other number is the default. */
+/** The numbers each kind changes. Every other number is the default. pace is how fast its clock runs: it sets the speed and keeps the shape. */
 export const EXPLOSION_KINDS = {
-  eruption: { label: 'Eruption', values: {} },
-  nuclear: { label: 'Nuclear', values: { lobe: 19, depth: 0.8, fine: 0.35, life: 14, swell: 0.02, buoyancy: 20, turbulence: 30, vorticity: 2.2, cooling: 0.035, fallout: 0.002, ceiling: 42, fade: 0.6, albedo: 0.85, flame: 1.6, flameAt: 2 } },
-} as const satisfies Record<string, { label: string; values: Partial<ExplosionValues> }>;
+  eruption: { label: 'Eruption', pace: 1, values: {} },
+  nuclear: { label: 'Nuclear', pace: 0.7, values: { lobe: 19, depth: 0.8, fine: 0.35, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 38, fade: 0.9, albedo: 0.85, flame: 1.6, flameAt: 2 } },
+} as const satisfies Record<string, { label: string; pace: number; values: Partial<ExplosionValues> }>;
 
 export type ExplosionKind = keyof typeof EXPLOSION_KINDS;
 

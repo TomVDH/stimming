@@ -7,8 +7,8 @@ import { OUTPUT } from '../shared/output.js';
 // 4.5 km wide and deep, 6.2 km tall.
 const NX = 64, NY = 88, NZ = 64, CELL = 70;
 const STEP = 1 / 30;
-/** Seconds before the next shot, by kind. */
-const AGAIN = { eruption: 150, nuclear: 110 };
+/** The shot's age at which the next one starts, by kind. */
+const AGAIN = { eruption: 150, nuclear: 75 };
 /** The sun, the sky on the smoke, the sky's top and foot, and the exposure: day, dusk, night. */
 const LIGHTS = [
   { sun: [1.5, 1.36, 1.15], dir: [-0.62, 0.62, 0.48], sky: [0.3, 0.36, 0.48], top: [0.09, 0.2, 0.42], foot: [0.5, 0.58, 0.66], ground: [0.3, 0.24, 0.17] },

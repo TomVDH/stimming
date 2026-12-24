@@ -12,7 +12,7 @@
 // A host with lights or masks of its own defines exLight() and exMask() in place of EX_NO_HOST.
 import type * as Three from 'three';
 import { createFluid3D } from './fluid3d.js';
-import { EXPLOSION_FX, EXPLOSION_SMOKE, type ExplosionKind, type ExplosionValues } from './explosion-fx.js';
+import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_SMOKE, type ExplosionKind, type ExplosionValues } from './explosion-fx.js';
 import { SMOKE } from './smoke.js';
 import { volTex } from './volnoise.js';
 
@@ -75,7 +75,7 @@ float exLobes(vec3 c, bool fine) {
 }
 // The depth inside the billowed smoke: over 0 is smoke.
 // Thin smoke that fades has shallow creases, so it does not break into balls.
-float exBulge(float ash, float n) { return ash / (ash + 0.22) - uExBil.y * (1.0 - n) * (1.0 - 0.7 * uExK.w * smoothstep(0.6, 0.0, ash)); }
+float exBulge(float ash, float n) { return ash / (ash + 0.22) - uExBil.y * (1.0 - n) * (1.0 - 0.7 * uExK.w * smoothstep(0.28, 0.02, ash)); }
 // How open a point is toward a light one lobe away.
 float exOpen(vec3 c) { return 1.0 - smoothstep(-0.25, 0.4, exBulge(S(uExDye, c).r, exLobes(c, false))); }
 // The light along the ray, cover in alpha; tHit is the first smoke.
@@ -111,7 +111,7 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
       n = exLobes(c, true); f = exBulge(body, n);
     }
     inside = f > 0.0;
-    float den = smoothstep(0.0, 0.14, f) * (0.6 + body) * 1.6 * exMask(p) * mix(1.0, smoothstep(0.0, 0.7, body), uExK.w);
+    float den = smoothstep(0.0, 0.14, f) * (0.6 + body) * 1.6 * exMask(p) * mix(1.0, smoothstep(0.0, 0.4, body), uExK.w);
     // Only the hottest gas glows; the smoke round it takes light.
     float ht = clamp((s.g - uExK.z) * 0.3, 0.0, 1.0);
     if (den < 0.002 && ht <= 0.0) { t += st; continue; }
@@ -405,8 +405,9 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     shot.age += dt;
   }
 
-  /** One step of dt seconds. */
-  function step(dt: number) {
+  /** One step of dt seconds. A shot runs at its kind's pace. */
+  function step(real: number) {
+    const dt = shot ? real * EXPLOSION_KINDS[shot.kind].pace : real;
     play(dt);
     G.uStep.value = dt;
     fluid.step(dt);
@@ -447,7 +448,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     /** The gas grid's lookups: paste it before EXPLOSION_GLSL. */
     head: fluid.head,
     set, smoke, jet, glow, fire, step, tick, clear, dispose,
-    /** Seconds since the shot went off, or -1 with none. */
+    /** Seconds on the shot's own clock since it went off, or -1 with none. */
     get age() { return shot ? shot.age : -1; },
   };
 }

@@ -22,3 +22,6 @@ Tom, 2026-12-24: 'can we make an eruption/explosion fx card lab thats based on t
 - Volcano runs on it. After 10 s of gas the grid's numbers match the old code to the third digit.
 - FX lab card Explosion: Eruption and Nuclear, day, dusk or night.
 - Seen in still pictures; Tom judges the motion. Frame rate not measured: the pane was hidden.
+
+## Nuclear tuned, 2026-12-24
+Tom: tune it in the card. The cap now rolls into a ring with a flat, wide head; shorter lobe life ends the hanging rags; the stem stays straight; the clock runs at 0.7, so the ring forms in about 25 s.
