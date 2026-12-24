@@ -3,7 +3,8 @@ import { PerspectiveCamera } from 'three';
 import { initPage, onQuality, onReducedChange, pixelRatio, reduced, whenVisible, type SettingRow } from '../../../shared/stim.js';
 import { canvas, fail, held, markReady, qs, renderer, stage, TOY, wait } from '../setup.ts';
 import { scene } from './build.ts';
-import { setRun } from './parcels.ts';
+import { setRun, shown } from './parcels.ts';
+import { packHall } from './pack.ts';
 import { lightHall } from '../hall/env.ts';
 import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './day.ts';
 import { LAP, SPEEDS } from './flow.ts';
@@ -98,7 +99,7 @@ function pickTime(id: string) {
 const clearSmall = () => { clearFall(); clearWalk(); clearSneeze(); };
 const clearAll = () => { clearSmall(); clearHouse(); };
 // A frame from outside the loop counts as a cut.
-function draw(cut = true) { drawHall(scene, camera); drawFilm(camera, cut); }
+function draw(cut = true) { packHall(camera, shown.run); drawHall(scene, camera); drawFilm(camera, cut); }
 function loop(now: number) {
   loopState.raf = 0;
   if (!loopState.visible) return;

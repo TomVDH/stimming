@@ -189,9 +189,10 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | Boxes and codes | Four cartons and two mailers, in the two inks of their zone: a kraft box with the icon's two-ink sticker, or a box in plain ink, stripes, dots or a ribbon. The loops are mixed; a cage holds one colour. A thermal label shows the route code, bars and the zone's first ink. The same code is on the chute's board, the cage's cards and the bay's board. | Built |
 | Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built |
 
-- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts`, `fall.ts`, `walk.ts`, `cat.ts`, `catshape.ts`, `sneeze.ts`, `house.ts` and `trip.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`, `tests/sorter-walk.test.mjs`, `tests/sorter-cat.test.mjs`, `tests/sorter-sneeze.test.mjs`, `tests/sorter-house.test.mjs`, `tests/sorter-ride.test.mjs`.
+- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts`, `fall.ts`, `walk.ts`, `cat.ts`, `catshape.ts`, `sneeze.ts`, `house.ts`, `trip.ts` and `view.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`, `tests/sorter-walk.test.mjs`, `tests/sorter-cat.test.mjs`, `tests/sorter-sneeze.test.mjs`, `tests/sorter-house.test.mjs`, `tests/sorter-ride.test.mjs`, `tests/sorter-view.test.mjs`.
 - `src/hub/parcels.ts` repeats the paths of `flow.ts` and `hopAt` of `sneeze.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/megalines.ts` repeats `lineAt` of `mega.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
-- The CPU sets the vans and the loaders from `bays.ts` each frame.
+- The CPU sets the vans and the loaders in view from `bays.ts` each frame.
+- `pack.ts` draws only the moving copies that the camera can see: cages, their stock, tuggers, carriers, giant boxes and vans. The vertex shader moves them, so the CPU finds their places with the same pure files. One list serves for up to 1 m of run, 0.6 m of eye travel and a small turn; `view.ts` has the margins. The picture is the same to the pixel.
 - A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and two bright inks. `X01-07` is line haul from loop 1, in white and red, `N02-03` is the second tier on the left, by its third tower; `S` is the right side. `L05` is the fifth deck on the left. `D07` is a dock door, `---` is a chute with no box. All codes are made up.
 - A box keeps its kind, seed and code from the trailer to the van. Its fall into the cage is in `src/hub/goods.ts` and repeats in `src/hub/cages.ts`. Change both together.
 - Labels and boards draw from one glyph atlas in Iosevka Term Slab ExtraBold (800).
@@ -244,6 +245,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/labels.ts` | Glyph atlas, label and board shaders, box shapes |
 | `src/hub/signs.ts` | Boards at chutes, bays and dock doors |
 | `src/hub/parcels.ts` | GPU boxes and carriers |
+| `src/hub/view.ts` | Pure: what the camera sees, and how long a list of copies serves |
+| `src/hub/pack.ts` | Draws only the moving copies in view |
 | `src/hub/tierboxes.ts` | GPU boxes on the upper tiers |
 | `src/hub/towers.ts` | Lifts, towers, tiers, racks, hangers, bridges |
 | `src/hub/mega.ts` | Pure layout of decks, giant belts, coils, bridges, cores |
@@ -397,6 +400,7 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 `tests/sorter-sneeze.test.mjs`: the sneezing box: no jump, a hop at real speed, foam that lands on the empty carrier, a full row at each pace, a box that comes back, and a smooth camera.
 `tests/sorter-house.test.mjs`: the house-size box: no jump, a free way down, a bridge that is open in time, no box on its leaves, belts that stop and start evenly at each pace, and a smooth camera.
 `tests/sorter-ride.test.mjs`: the ride: scenes in order, a box that never jumps and ends in its van, a smooth camera that keeps the box in the picture and clears the booms, and a still eye with reduced motion.
+`tests/sorter-view.test.mjs`: the copies in view: no cage, tugger, carrier or giant box that shows is left out.
 The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.

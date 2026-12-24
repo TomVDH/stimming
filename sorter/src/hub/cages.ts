@@ -5,10 +5,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mats } from '../hall/surfaces.ts';
 import { BOX, copies } from '../hall/parts.ts';
 import { CHUTE, CHUTES, LAND, PERIOD } from './flow.ts';
-import { CAGE_OFF, IDLE, LANE, SHUFFLE, SIDE, STATIONS, YARD, stockAt, type Station } from './yard.ts';
-import { BAY, LOAD_SPEED, SEAT, VAN, bayZ } from './bays.ts';
+import { CAGE_OFF, IDLE, LANE, SHUFFLE, SIDE, STATIONS, YARD, bodyAge, bodyAt, stockAt, tugAge, tugAt, type Station } from './yard.ts';
+import { BAY, LOAD_SPEED, SEAT, VAN, bayZ, way } from './bays.ts';
 import { CARTONS, ROUTES, pile } from './goods.ts';
 import { CARD, bagShape, boardSkin, boxSkin, boxTag, cardShape, cartonShape } from './labels.ts';
+import { Pack, onPack } from './pack.ts';
+import { AHEAD, SLACK, type View } from './view.ts';
 
 // The longest cycle, in periods: one clock for each length.
 const CLOCKS = 12;
@@ -217,15 +219,46 @@ function copiesOf(geo: BufferGeometry, mat: MeshStandardMaterial, kind: keyof ty
   return mesh;
 }
 
-// Each stocked box's place in its list of roles.
-const places = new Map<string, { of: { role: InstancedBufferAttribute | null }, i: number }>();
+// The packed copies: cage bodies, their cards, tuggers, cartons and mailers.
+interface Packs { cages: Pack, cards: Pack, tugs: Pack, stock: Pack[] }
+let packs: Packs;
+// The stock of each cage body in each mesh: its first copy, and when each box lands.
+const loads: { from: number, lands: number[] }[][] = [[], []];
+// Each stocked box's mesh and its copy there.
+const places = new Map<string, { mesh: number, i: number }>();
 /** Takes box j out of one cage body's stock, or puts it back. */
 export function showStock(station: number, j: number, body: number, on: boolean) {
-  const { of, i } = places.get(`${station},${j},${body}`)!, a = of.role!;
+  const { mesh, i } = places.get(`${station},${j},${body}`)!;
   // A box that never lands never shows.
-  a.setY(i, on ? stockAt(STATIONS[station], j) : 1e9);
-  a.addUpdateRange(i * 4, 4);
-  a.needsUpdate = true;
+  packs.stock[mesh].set('aRole', i, 1, on ? stockAt(STATIONS[station], j) : 1e9);
+}
+
+const here = way();
+function packCages(view: View, run: number) {
+  const { cages, cards, tugs, stock } = packs, all = [cages, cards, tugs, ...stock];
+  for (const p of all) p.clear();
+  STATIONS.forEach((s, i) => {
+    for (let b = 0; b < 2; b++) {
+      let at = run;
+      // A hidden body comes back at the row of empties.
+      if (bodyAge(s, b, at) > s.hide && bodyAge(s, b, at += AHEAD) > s.hide) continue;
+      bodyAt(s, b, at, here);
+      if (!view.sees(here.x, here.y + 0.9, here.z, 1.6 + SLACK)) continue;
+      const body = i * 2 + b, age = bodyAge(s, b, at) + LAND + AHEAD;
+      cages.add(body); cards.add(body);
+      loads.forEach((list, k) => {
+        const { from, lands } = list[body];
+        let n = 0;
+        while (n < lands.length && lands[n] <= age) n++;
+        if (n) stock[k].add(from, n);
+      });
+    }
+    let at = run;
+    if (tugAge(s, at) > s.outLen && tugAge(s, at += AHEAD) > s.outLen) return;
+    tugAt(s, at, here);
+    if (view.sees(here.x, 0.1, here.z, 0.7 + SLACK)) tugs.add(i);
+  });
+  for (const p of all) p.send();
 }
 
 // A still cage takes the same steel, with no path.
@@ -244,25 +277,35 @@ export function buildCages(scene: Scene) {
     for (const s of STATIONS) for (let b = 0; b < 2; b++) { station(s, st); role.push(b, 0, 0, 0); code.push(ROUTES[s.l][s.k].code, ROUTES[s.l][s.k].band); }
   }, { aCode: { size: 2, list: code } });
   boardSkin(cards.material, 6, CARD);
+  for (const m of [cages, tugs]) (m.material as MeshStandardMaterial).userData.own = true;
   scene.add(cages, tugs, cards);
   // The stock: each box takes over from its parcel at the chute's foot.
-  for (const bag of [false, true]) {
-    const slot: number[] = [], tag: number[] = [], of = { role: null as InstancedBufferAttribute | null };
+  const stocks = [false, true].map((bag, mesh) => {
+    const slot: number[] = [], tag: number[] = [];
     const stock = copiesOf(bag ? bagShape() : cartonShape(), new MeshStandardMaterial({ map: bag ? null : mats.card.map }), 'stock', (st, role) => {
-      STATIONS.forEach((s, n) => pile(s).forEach((at, j) => {
-        if (at.kind < CARTONS === bag) return;
+      // The boxes of one body stand in a row, in the order they land.
+      STATIONS.forEach((s, n) => {
+        const full = pile(s);
         for (let b = 0; b < 2; b++) {
-          station(s, st);
-          places.set(`${n},${j},${b}`, { of, i: role.length / 4 });
-          role.push(b, stockAt(s, j), 0, 0);
-          slot.push(at.x, at.y, at.z);
-          tag.push(...boxTag(ROUTES[s.l][s.k], at.kind, at.seed));
+          const lands: number[] = [];
+          loads[mesh].push({ from: role.length / 4, lands });
+          full.forEach((at, j) => {
+            if (at.kind < CARTONS === bag) return;
+            station(s, st);
+            places.set(`${n},${j},${b}`, { mesh, i: role.length / 4 });
+            role.push(b, stockAt(s, j), 0, 0);
+            lands.push(stockAt(s, j));
+            slot.push(at.x, at.y, at.z);
+            tag.push(...boxTag(ROUTES[s.l][s.k], at.kind, at.seed));
+          });
         }
-      }));
+      });
     }, { aSlot: { size: 3, list: slot }, aBox: { size: 2, list: tag } });
-    of.role = stock.geometry.getAttribute('aRole') as InstancedBufferAttribute;
     boxSkin(stock.material, bag);
     scene.add(stock);
-  }
+    return new Pack(stock);
+  });
+  packs = { cages: new Pack(cages), cards: new Pack(cards), tugs: new Pack(tugs), stock: stocks };
+  onPack(packCages);
   copies(scene, cageShape(), still, IDLE.map(s => ({ x: s.x, y: 0, z: s.z, ry: s.out > 0 ? 0 : Math.PI })));
 }

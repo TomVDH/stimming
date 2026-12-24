@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T09:21:52Z
-updated_at: 2026-12-24T06:47:57Z
+updated_at: 2026-12-24T07:06:59Z
 parent: stimming-e74b
 ---
 
@@ -30,5 +30,9 @@ Chain: inbound docks and booms, collectors, incline, transfer, scan and inductio
   - [x] 9b Soft glow on the lamps (Tom, 2026-12-23: 'Start the glow'; built 2026-12-23; Tom's verdict is open)
   - [x] 9c Film look, as a Look setting; Lively stays the default (Tom, 2026-12-23: 'Start the Film look'; built 2026-12-23; Tom's verdict is open)
 - [x] 10 Cuts and Ride, boom to van (built 2026-12-23; Tom's verdict is open)
-- [ ] 11 Hardening: frame time, idle, reduced motion, sizes
+- [ ] 11 Hardening: frame time, idle, reduced motion, sizes (Tom, 2026-12-24: 'Start step 11')
+  - [x] 11a Draw only the moving copies in view; same picture to the pixel in all 22 views and 14 places of a ride
+  - [ ] 11b Idle and reduced motion
+  - [ ] 11c Graphics reset
+  - [ ] 11d Sizes: 1280, 375 x 812, 812 x 375
 - [ ] 12 Switch the default on Tom's yes; docs

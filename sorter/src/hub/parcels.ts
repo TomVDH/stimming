@@ -5,13 +5,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mats } from '../hall/surfaces.ts';
 import { BOX } from '../hall/parts.ts';
 import { setLong } from './cages.ts';
-import { setVans } from './vans.ts';
 import {
   AHEAD, ARC, CARRIERS, CARRY, CHUTE, CHUTES, CROSS, DOCK_X, FEED, INCLINE, INDUCT, INDUCT_LEN, INDUCT_Z, LAP, LOOP, LOOPS,
-  PERIOD, PITCH, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, doorZ, parcel, type Parcel,
+  PERIOD, PITCH, SCAN_BACK, SLIDE, SLIDE_SPEED, STRAIGHT, TAKE, TAKE_HIDE, TURNS, carrierAt, doorZ, parcel, spot, type Parcel,
 } from './flow.ts';
 import { CARTONS, boxOf, routeOf } from './goods.ts';
 import { bagShape, boxSkin, boxTag, cartonShape } from './labels.ts';
+import { Pack, onPack } from './pack.ts';
+import { SLACK } from './view.ts';
 import { G, HOP } from './sneeze.ts';
 
 export const clock = {
@@ -21,10 +22,12 @@ export const clock = {
   // The first hop's height and the speed of the wave.
   uHopLook: { value: new Vector2(HOP.high, HOP.wave) },
 };
+/** The run that the shaders draw. */
+export const shown = { run: 0 };
 export function setRun(run: number) {
+  shown.run = run;
   clock.uRun.value = ((run % PERIOD) + PERIOD) % PERIOD;
   setLong(run);
-  setVans(run);
 }
 
 const n = (v: number) => v.toFixed(4);
@@ -233,5 +236,15 @@ export function buildParcels(scene: Scene) {
   const carriers = new InstancedMesh(deck, onPath(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.25 }), CARRIER_GLSL, 'hub-carrier'), car.length / 2);
   carriers.frustumCulled = false;
   carriers.receiveShadow = true;
+  carriers.material.userData.own = true;
   scene.add(carriers);
+  const pack = new Pack(carriers), at = spot();
+  onPack((view, run) => {
+    pack.clear();
+    for (let i = 0; i < CARRIERS * LOOPS.length; i++) {
+      carrierAt(Math.floor(i / CARRIERS), i % CARRIERS, run, at);
+      if (view.sees(at.x, at.y, at.z, 0.8 + SLACK)) pack.add(i);
+    }
+    pack.send();
+  });
 }

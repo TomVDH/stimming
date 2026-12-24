@@ -6,11 +6,14 @@ import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { ribbon } from '../hall/structure.ts';
 import { mats } from '../hall/surfaces.ts';
 import { skyMats } from '../hall/roof.ts';
-import { giantRoute } from './goods.ts';
+import { KINDS, giantRoute } from './goods.ts';
 import { cream, rubber } from './induct.ts';
 import { boxSkin, boxTag, cartonShape } from './labels.ts';
-import { ALL, CORE, DRAW, GROUPS, MEGA, giants, isDraw, kindOf, LAMPS, lengthOf, type Line } from './mega.ts';
+import { ALL, CORE, DRAW, GROUPS, MEGA, giants, isDraw, kindOf, LAMPS, lengthOf, lineAt, type Line } from './mega.ts';
+import { spot } from './flow.ts';
+import { Pack, onPack } from './pack.ts';
 import { onPath } from './parcels.ts';
+import { AHEAD, SLACK, type View } from './view.ts';
 
 const GIANT_GLSL = /* glsl */`
 // The start of the belt and its length.
@@ -33,14 +36,28 @@ void parcelPath() {
   pTurn = turnBy(yaw + vTag.w * 0.3 - 0.15);
 }
 `;
-let ride: InstancedBufferAttribute;
+let pack: Pack;
 // Takes one box off its belt, or puts it back. i counts through giants().
 export function showGiant(i: number, on: boolean) {
-  ride.setY(i, on ? ALL[riders[i].line].scale : 0);
-  ride.addUpdateRange(i * 3, 3);
-  ride.needsUpdate = true;
+  pack.set('aRide', i, 1, on ? ALL[riders[i].line].scale : 0);
 }
 const riders = giants();
+// Each giant box's half diagonal and half height, in metres.
+const sizes = riders.map(g => {
+  const { w, h, d } = KINDS[kindOf(g)], { scale } = ALL[g.line];
+  return { half: Math.hypot(w, h, d) / 2 * scale, up: h / 2 * scale };
+});
+const here = spot();
+function packGiants(view: View, run: number) {
+  pack.clear();
+  riders.forEach((g, i) => {
+    const n = ALL[g.line], { half, up } = sizes[i], long = lengthOf(n), t = (((run + g.at) % long) + long) % long;
+    const seen = (at: number) => { lineAt(n, at, here); return view.sees(here.x, here.y + up, here.z, half + SLACK); };
+    // A box at the end of its belt starts again soon.
+    if (seen(t) || (t + AHEAD > long && seen(0))) pack.add(i);
+  });
+  pack.send();
+}
 
 function buildBoxes(scene: Scene) {
   const from: number[] = [], way: number[] = [], rides: number[] = [], tag: number[] = [];
@@ -55,10 +72,11 @@ function buildBoxes(scene: Scene) {
   }
   const geo = cartonShape(), add = (name: string, list: number[], size: number) => geo.setAttribute(name, new InstancedBufferAttribute(new Float32Array(list), size));
   add('aFrom', from, 4); add('aWay', way, 4); add('aRide', rides, 3); add('aBox', tag, 2);
-  ride = geo.getAttribute('aRide') as InstancedBufferAttribute;
   const mesh = new InstancedMesh(geo, boxSkin(onPath(new MeshStandardMaterial({ map: mats.card.map }), GIANT_GLSL, 'hub-giant'), false), tag.length / 2);
   mesh.frustumCulled = false;
   scene.add(mesh);
+  pack = new Pack(mesh);
+  onPack(packGiants);
 }
 
 // A housing at the end of a belt: a painted hood with a dark mouth that faces minus z.
