@@ -151,9 +151,12 @@ vec3 lightAt(vec3 p, float r, float wall, float ph) {
   // The real face at p, not the smooth cone: a bay's surface is still surface.
   // Deep inside, the smooth cone measures again: the run keeps its dark.
   float off = wall > 0.0 ? faceR(p, atan(p.z, p.x)) - smoothR(p.y) : 0.0;
+  float faceOff = off;
   off *= 1.0 - smoothstep(0.3, 2.0, r - smoothR(p.y) - off);
   float tau = 4.5 * sunLen(p, off);
   tau += densLite(p + uSun * 0.07) * 0.07 + densLite(p + uSun * 0.25) * 0.18 + densLite(p + uSun * 0.7) * 0.45;
+  // A long tap: a tower or a ledge over p throws its shadow down the face.
+  tau += densLite(p + uSun * 1.7) * 0.9;
   // The shortest way out of the wall: in to the eye, or up to the top.
   float open = wall > 0.0 ? min(max(r - smoothR(p.y) - off, 0.0), max(uShape.z - p.y, 0.0)) : 0.0;
   // Deep in the wall, rain shafts and denser masses dim the grey light.
@@ -165,10 +168,16 @@ vec3 lightAt(vec3 p, float r, float wall, float ph) {
   }
   // Sky light fades toward the cloud's base: crowns are bright, feet grey.
   float crown = 0.55 + 0.45 * smoothstep(0.5, 4.0, p.y);
+  // A lump that stands out of the face sees the sky; a crease between lumps does not.
+  // The sun's scattered light dims there too, but less.
+  // Deep in the wall there is no crease: the run keeps its own grey.
+  float dIn = r - smoothR(p.y) - faceOff;
+  float crease = wall > 0.0 ? max(smoothstep(-0.35, 0.7, -dIn), smoothstep(0.5, 1.3, dIn)) : 1.0;
+  crown *= mix(0.3, 1.0, crease);
   // Light deep in cloud has scattered many times: it turns grey.
   vec3 sky = mix(SKY_L, vec3(0.7, 0.74, 0.78), smoothstep(0.0, 0.5, open));
   // Fire's smoke light; the ambient floor becomes sky light that fades with depth.
-  vec3 L = SUN_L * smTransmit(tau * smAbsorb, smMulti, smPowder) * ph + sky * smAmbient * crown * mass * exp(-0.6 * open);
+  vec3 L = SUN_L * smTransmit(tau * smAbsorb, smMulti, smPowder) * ph * mix(0.5, 1.0, crease) + sky * smAmbient * crown * mass * exp(-0.6 * open);
   vec3 fd = p - uFlash.xyz;
   float f2 = dot(fd, fd);
   L += vec3(0.8, 0.85, 1.0) * uFlash.w * exp(-sqrt(f2) * 1.1) / (0.04 + f2);
