@@ -13,6 +13,10 @@ import { detail } from '../shared/detail.js';
 import { buildScene, MAX_BOMB_LIGHTS, HAZE } from './scene.js';
 import { makeClouds } from './clouds.js';
 import { makePlume } from './plume.js';
+import { makeDeck, DECK } from './deck.js';
+import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
+import { fxRows } from '../shared/fxrows.js';
+import { fxDev } from '../shared/fx-presets.js';
 import { makeVillage } from './village.js';
 import { makeWorld, charge, blast, step as stepWorld, busy, clear, VENT, C_SOUND } from './erupt.js';
 import { height, EYE } from './terrain.js';
@@ -39,6 +43,18 @@ W.wind = wind; W.soft = frozen;
 // ?qa hands the world to a test script.
 if (new URLSearchParams(location.search).has('qa')) globalThis.__volcano = W;
 
+/* ---------- clouds ---------- */
+// Own is the toy's deck; Shared is shared/clouddeck.ts. Only the Dev sheet switches it.
+let cloudsPick = fxDev() && saved('clouds') === 'shared' ? 'shared' : 'own', deck = null, built = false;
+function pickClouds(v = cloudsPick) {
+  cloudsPick = v;
+  if (!built) return;
+  if (v === 'shared' && !deck) { deck = makeDeck(renderer, S.U); S.U.uCdNow.value = deck.overU.uCdNow.value; }
+  S.U.uShared.value = v === 'shared' ? 1 : 0;
+  S.U.uDeckB.value = DECK.base * 1000;
+  touch();
+}
+
 /* ---------- bar ---------- */
 let keyDown = false;
 const ui = initPage({ id: ID, bar: {
@@ -46,6 +62,11 @@ const ui = initPage({ id: ID, bar: {
   slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: wind, onInput: v => { wind = v; W.wind = v; save('wind', v); touch(); } },
   quality: true,
   reset: () => { clear(W); plume?.clear(); wind = WIND0; W.wind = wind; save('wind', wind); ui.slider?.set(wind); snd.cancel(); touch(); },
+  dev: [
+    { id: 'clouds', label: 'Clouds', type: 'choice', group: 'Clouds', display: 'segments', value: cloudsPick,
+      options: [{ value: 'own', label: 'Own' }, { value: 'shared', label: 'Shared' }], onPick: v => pickClouds(v) },
+    ...fxRows(CLOUDDECK_FX, DECK, () => { deck?.set(); pickClouds(); }),
+  ],
   keys: [['hold', 'build pressure'], ['release', 'erupt'], ['space', 'erupt']],
   help: [
     ['hold', 'Hold to build pressure under the vent'],
@@ -155,6 +176,7 @@ function resize(force = false) {
   bloom.resolution.set(Math.round(w * bk), Math.round(h * bk));
   W.scale = D.rung >= 3 ? 0.5 : 1;
   frame3();
+  S.U.uFrame.value.set(w, h);
   S.streaks.mat.uniforms.uRes.value.set(w, h);
   S.streaks.mat.uniforms.uMinPx.value = 1.3 * dpr;
   grade.uniforms.uAsp.value = cssW / cssH;
@@ -272,6 +294,11 @@ function render(now) {
   upload();
   bloom.strength = 0.6 + 0.5 * Math.min(1, W.flash * 2);
   grade.uniforms.uGrain.value = frozen ? 0 : frameNo % 97;
+  if (cloudsPick === 'shared') {
+    deck.draw(camera, W.t);
+    // The deck swaps two targets, so its map changes each frame.
+    S.U.uCdNow.value = deck.overU.uCdNow.value;
+  }
   clouds.draw(camera, W.t);
   composer.render();
 }
@@ -343,7 +370,8 @@ function frame(now) {
     lively = live || down || keyDown;
     // The cloud drifts and the crater steams at 30 fps until the toy sleeps.
     const drifting = !frozen && timeK > 0;
-    again = lively || drifting;
+    // The shared deck blends its first frames; draw until it stands still.
+    again = lively || drifting || (cloudsPick === 'shared' && !deck.settled());
   } finally {
     // A thrown error still leaves the loop able to wake.
     if (!again) snd.rest();
@@ -409,6 +437,8 @@ new ResizeObserver(() => resize()).observe(stage);
 mark('build');
 try {
   await setup();
+  built = true;
+  pickClouds();
   resize(true);
   // An eruption some time ago: the first frame shows its cloud and last embers.
   blast(W, 0.3);

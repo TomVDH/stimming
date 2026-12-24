@@ -68,6 +68,7 @@ precision highp sampler3D;
 uniform sampler3D uVol;
 uniform float uT;
 uniform vec2 uWind;
+uniform float uShared, uDeckB;
 const float VOL_LO = 850.0, VOL_HI = 5000.0;
 // The active cone's profile, from terrain.js: relief, base radius, crater radius, power.
 const float CONE_H = 2050.0, CONE_R = 5200.0, CONE_CR = 150.0;
@@ -99,7 +100,8 @@ float dens(vec3 p, float lod, bool fine) {
   float hk = p.y / 1000.0;
   float sh = -9.0, A = 0.1, Ai;
   // The deck overhead: broken altocumulus, 3.9 to 4.7 km.
-  if (hk > 3.7) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74, 0.55, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
+  // The shared deck replaces it when uShared is 1.
+  if (hk > 3.7 && uShared < 0.5) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74, 0.55, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
   // The collar: domes in a band round the summit, broken round the cone.
   // Ring coordinates tile a whole number of times round, so the noise has no seam.
   float r = length(p.xz), ang = atan(p.z, p.x) / 6.2832;
@@ -135,6 +137,7 @@ uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
 uniform sampler2D tDist;
 uniform mat4 uInv;
 uniform vec3 uGlowD;
+uniform sampler2D uCdNow;
 in vec2 vN;
 layout(location = 1) out highp vec4 gDistOut;
 // Optical depth toward a light, in growing steps.
@@ -158,7 +161,7 @@ void main() {
   // The volume's slab.
   // The volume's slab; the eye stands under it.
   float t0 = rd.y > 0.0 ? max((VOL_LO - ro.y) / rd.y, 0.0) : 1e9, t1 = min(tEnd, 60000.0);
-  if (rd.y > 0.0) t1 = min(t1, (VOL_HI - ro.y) / rd.y);
+  if (rd.y > 0.0) t1 = min(t1, ((uShared < 0.5 ? VOL_HI : 2900.0) - ro.y) / rd.y);
   gDistOut = vec4(0.0);
   if (t1 <= t0) { gl_FragColor = vec4(0.0); return; }
   const int N = 96;
@@ -243,6 +246,11 @@ void main() {
   // The plume takes the same air: it fades toward the horizon colour.
   float fh = 1.0 - exp(-tp * 0.000042);
   vec4 pl = vec4(mix(pm.rgb, fogColour(rd) * pm.a, fh), pm.a);
+  // The shared deck hides the column above its base.
+  if (uShared > 0.5) {
+    float over = mix(1.0, textureLod(uCdNow, vN * 0.5 + 0.5, 0.0).a, smoothstep(uDeckB - 150.0, uDeckB + 250.0, ro.y + rd.y * tp));
+    pl *= over; pm *= over;
+  }
   bool lit = pm.a > 0.002 || max(pm.r, max(pm.g, pm.b)) > 0.0005;
   vec4 o = tp < tc ? pl + (1.0 - pl.a) * cl : cl + (1.0 - cl.a) * pl;
   float dep = !lit ? tc : (tc > 1e8 ? tp : (tp < tc ? (pl.a > 0.3 ? tp : tc) : (cl.a > 0.3 ? tc : tp)));

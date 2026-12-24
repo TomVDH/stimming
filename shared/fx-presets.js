@@ -20,6 +20,8 @@
 export const FX_PRESETS = {
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
+  // Volcano: a broken deck at the height of the toy's own, over the 2.2 km summit.
+  volcano: { clouddeck: { cover: 0.6, base: 3.9, top: 5.2, high: 0.2, sheet: 8 } },
   // The five Film trials: Star Chart's values are the defaults.
   // Lens: anamorphic glass without aberrations, so only the flares show.
   // Dirt is 0: the pilot flame is a named light, and it would light the dirt in Film.

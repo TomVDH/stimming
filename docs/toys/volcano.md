@@ -63,6 +63,7 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 | `erupt.js` | The sim |
 | `scene.js` | three.js objects and shaders: sky, range, halo, streaks |
 | `clouds.js` | The raymarched cloud pass and its depth composite; it also marches the plume |
+| `deck.js` | The shared cloud deck (`shared/clouddeck.ts`), its light and values; the Dev row Clouds (Own, Shared) picks it. Own is the default |
 | `plume.js` | The ash column: a 3D GPU fluid (K3 from Jet hover), Fire's smoke and flame |
 | `village.js` | The village houses, one instanced mesh |
 | `sound.js` | Web Audio |

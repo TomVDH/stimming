@@ -117,6 +117,7 @@ References (Wikimedia Commons): Bromo and Semeru at sunrise from Penanjakan; Sum
 | Eye | 14 m over a village terrace, 8.5 km from the vent. The boom comes about 25 s after the flash. |
 | Village | About 90 houses, 70 to 770 m out: plaster walls under hipped terracotta roofs, lit windows. One instanced mesh (`village.js`). |
 | Clouds | One raymarched pass at half size (`clouds.js`, after Railgun's cloud pass): a broken collar round the summit's flanks, a cap on the twin, a broken deck at 3.9 to 4.7 km. A composite writes their depth, so the cones and the clouds hide each other. |
+| Clouds, trial (2026-12-24) | `?dev`, Clouds: Own or Shared. Shared is `shared/clouddeck.ts` through `deck.js`; the collar and the cap stay in `clouds.js`. Tom judges; Own is the fallback. The shared deck has no vent light, so an eruption lifts it evenly. |
 | Column | A 3D fluid on the GPU (`plume.js`, K3 from Jet hover's port of Fire): 48 x 72 x 48 cells of 70 m over the vent. The vent's jet loads heat and ash; buoyancy, wind and vorticity carry them into the deck. |
 | Feed | The vent feeds the column for 6 + 234 s² seconds (s: blast size): 4 min after a full hold, 8 s after a tap. The gas climbs about 3 km over the vent, through the deck; the deck hides the part above its base. |
 | Shading | The column takes Fire's smoke light (shadow taps, multi-scatter, powder, Henyey-Greenstein) and Fire's wood flame ramp, broken by the smoke's noise. It marches in the cloud pass and joins the clouds front to back by distance. |

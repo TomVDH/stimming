@@ -2,6 +2,7 @@
 // Each object has its own small ShaderMaterial, so each program links fast.
 import * as THREE from 'three';
 import { height, noise3, EYE } from './terrain.js';
+import { OVER_GLSL } from '../shared/clouddeck.js';
 
 export const MAX_BOMB_LIGHTS = 12;
 
@@ -16,6 +17,8 @@ export function makeUniforms() {
     uBoltPos: { value: new THREE.Vector3() },
     uHorizon: { value: new THREE.Color(0.16, 0.12, 0.13) },
     uDim: { value: 1 },
+    // The shared cloud deck: off at 0, its two maps, its base in metres, and the frame in pixels.
+    uShared: { value: 0 }, uCdNow: { value: null }, uCdDome: { value: null }, uDeckB: { value: 3900 }, uFrame: { value: new THREE.Vector2(1, 1) },
   };
 }
 
@@ -54,6 +57,14 @@ vec3 haze(vec3 col, vec3 wp) {
 `;
 
 /* ---------- sky ---------- */
+// Blue hour: deep blue overhead, a pale band low, the afterglow in the west.
+export const SKY_BASE = /* glsl */`
+vec3 skyBase(vec3 dir) {
+  float e = dir.y, west = smoothstep(0.3, -1.0, dir.z);
+  vec3 c = mix(vec3(0.030, 0.042, 0.075), vec3(0.006, 0.010, 0.030), smoothstep(0.0, 0.55, e));
+  c += vec3(0.30, 0.12, 0.05) * west * west * exp(-max(e, 0.0) * 14.0);
+  return c + vec3(0.07, 0.07, 0.10) * west * exp(-max(e, 0.0) * 4.0);
+}`;
 function sky(U) {
   const mat = new THREE.ShaderMaterial({
     uniforms: U, depthWrite: false, side: THREE.BackSide,
@@ -62,19 +73,16 @@ function sky(U) {
       void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); gl_Position.z = gl_Position.w; }`,
     fragmentShader: /* glsl */`
       ${HAZE}
-      uniform float uDim;
+      ${SKY_BASE}
+      ${OVER_GLSL}
+      uniform float uDim, uShared;
+      uniform vec2 uFrame;
       varying vec3 vW;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
         vec3 dir = normalize(vW - uCam);
         float e = dir.y;
-        float west = smoothstep(0.3, -1.0, dir.z);
-        // Blue hour: deep blue overhead, a pale band low, the afterglow in the west.
-        vec3 zen = vec3(0.006, 0.010, 0.030);
-        vec3 band = vec3(0.030, 0.042, 0.075);
-        vec3 c = mix(band, zen, smoothstep(0.0, 0.55, e));
-        c += vec3(0.30, 0.12, 0.05) * west * west * exp(-max(e, 0.0) * 14.0);
-        c += vec3(0.07, 0.07, 0.10) * west * exp(-max(e, 0.0) * 4.0);
+        vec3 c = skyBase(dir);
         // Stars: a sparse grid on the sphere, gone near the horizon.
         vec2 g = vec2(atan(dir.x, dir.z), asin(clamp(e, -1.0, 1.0))) * 260.0;
         vec2 cell = floor(g);
@@ -82,6 +90,7 @@ function sky(U) {
         vec2 off = vec2(h2(cell + 3.1), h2(cell + 7.7)) * 0.7 + 0.15;
         float star = step(0.993, s) * exp(-dot(g - cell - off, g - cell - off) * 26.0);
         c += vec3(0.85, 0.9, 1.0) * star * pow(h2(cell + 1.3), 3.0) * 0.9 * smoothstep(0.08, 0.4, e) * uDim;
+        if (uShared > 0.5) c = cdOver(c, gl_FragCoord.xy / uFrame);
         // The vent glow and the bolt light the air.
         c += FIRE * pass(dir, 1e5, uLight, 400.0, 2400.0) * (uHeat * 0.16 + uFlash * 0.9);
         c += BOLT * pass(dir, 1e5, uBoltPos, 600.0, 3000.0) * uBolt * 0.25;
