@@ -1,25 +1,31 @@
 // The Toy's Aqua rows: the sea rows bound to sea uniforms.
 // Pure data and functions; no three, so node tests read it.
+import type { SeaNumber, SeaUniforms, WaterFx } from './sea.ts';
+import type { SpectrumTweak } from './spectrum.ts';
+import type { WaveShape } from './toywater.ts';
 
 // The Toy's water modes, in Settings order.
-export const WATER_MODES = ['classic', 'lite', 'new'];
-export const MODE_LABELS = { classic: 'Classic', lite: 'New Lite', new: 'New' };
+export type WaterMode = 'classic' | 'lite' | 'new';
+export const WATER_MODES: readonly WaterMode[] = ['classic', 'lite', 'new'];
+export const MODE_LABELS: Record<WaterMode, string> = { classic: 'Classic', lite: 'New Lite', new: 'New' };
 
 // The mode at boot: URL, then saved choice, then page default.
-export function resolveWaterMode({ query = null, saved = null, page = null } = {}) {
-  for (const m of [query, saved, page]) if (WATER_MODES.includes(m)) return m;
+type MaybeMode = string | null | undefined;
+export const isWaterMode = (m: unknown): m is WaterMode => WATER_MODES.some((x) => x === m);
+export function resolveWaterMode({ query = null, saved = null, page = null }: { query?: MaybeMode; saved?: MaybeMode; page?: MaybeMode } = {}): WaterMode {
+  for (const m of [query, saved, page]) if (isWaterMode(m)) return m;
   return 'classic';
 }
 
 // New Lite needs the bake files; without them it runs as New.
 // Returns the mode to build and the note for the Settings row.
-export function liteFallback(mode, bakesFound) {
+export function liteFallback(mode: WaterMode, bakesFound: boolean): { mode: WaterMode; note: string } {
   if (mode !== 'lite' || bakesFound) return { mode, note: '' };
   return { mode: 'new', note: 'No bake files here, so New Lite runs as New.' };
 }
 
 // Toy sea state names to bake file names.
-export const BAKE_OF = { calm: 'calm', regular: 'groups', choppy: 'choppy', stormy: 'rough', soup: 'soup' };
+export const BAKE_OF: Record<string, string> = { calm: 'calm', regular: 'groups', choppy: 'choppy', stormy: 'rough', soup: 'soup' };
 
 // Each bound schema id and its target.
 // u names a sea uniform; fx names a waterFx uniform.
@@ -27,7 +33,16 @@ export const BAKE_OF = { calm: 'calm', regular: 'groups', choppy: 'choppy', stor
 // A shape row at its Regular value changes no sea state.
 // add shifts the field; the other shape rows scale it.
 // micro splits into uMicro and uSmooth, as on the bench.
-export const BIND = {
+type ShapeField = 'amp' | 'elev' | 'sharp' | 'lambda' | 'soft' | 'sets' | 'relief' | 'foam';
+interface Binding {
+  shape?: ShapeField;
+  i?: 0 | 1 | 2;
+  add?: boolean;
+  u?: SeaNumber;
+  fx?: keyof WaterFx;
+  micro?: boolean;
+}
+export const BIND: Record<string, Binding> = {
   amp0: { shape: 'amp', i: 0 }, amp1: { shape: 'amp', i: 1 }, amp2: { shape: 'amp', i: 2 },
   elev: { shape: 'elev' }, sharp: { shape: 'sharp', add: true }, waveShade: { u: 'uWaveShade' },
   lambda: { shape: 'lambda' }, soft: { shape: 'soft' }, sets: { shape: 'sets' }, micro: { micro: true }, relief: { shape: 'relief' },
@@ -40,10 +55,13 @@ export const BIND = {
 };
 
 // The live spectrum rows, New only.
-export const SPECTRUM = { gpuWind: 'wind', gpuFetch: 'fetch', gpuSpread: 'spread', gpuGamma: 'gamma', gpuDamp: 'damp', gpuDepth: 'depth' };
+export const SPECTRUM: Record<string, keyof SpectrumTweak> = { gpuWind: 'wind', gpuFetch: 'fetch', gpuSpread: 'spread', gpuGamma: 'gamma', gpuDamp: 'damp', gpuDepth: 'depth' };
+// Values by row id; a missing row keeps its default.
+export type AquaLook = Record<string, number>;
+
 // The Toy's Aqua values from before these rows existed.
 // Shape rows hold the Regular sea state's shape.
-export const AQUA_DEFAULTS = {
+export const AQUA_DEFAULTS: AquaLook = {
   amp0: 1.3, amp1: 0.7, amp2: 1, elev: 1.6, sharp: 0.4, waveShade: 0.5, lambda: 1.3, soft: 6, sets: 0.5, micro: 1, relief: 0.73,
   foam: 1.6, crestFoam: 0.6, breakup: 1, capH: 0, hollow: 1,
   clarity: 1.78, tint: 1, fogK: 1, glassGlow: 1, disp: 0.6,
@@ -56,21 +74,25 @@ export const AQUA_DEFAULTS = {
 // A sea state's shape with the shape rows applied.
 // ref is the Regular shape.
 // A row at its ref value changes nothing.
-export function tuneShape(shape, look, ref) {
-  const out = { ...shape, amp: [...shape.amp] };
+export function tuneShape(shape: WaveShape, look: AquaLook, ref: WaveShape): WaveShape {
+  const out: WaveShape = { ...shape, amp: [...shape.amp] };
   for (const [id, b] of Object.entries(BIND)) {
     if (!b.shape || !(id in look)) continue;
-    const r = b.i === undefined ? ref[b.shape] : ref[b.shape][b.i];
     const v = look[id];
-    if (b.i !== undefined) out.amp[b.i] = r ? out.amp[b.i] * (v / r) : v;
-    else if (b.add) out[b.shape] += v - r;
+    if (b.shape === 'amp') {
+      const i = b.i ?? 0, r = ref.amp[i];
+      out.amp[i] = r ? out.amp[i] * (v / r) : v;
+      continue;
+    }
+    const r = ref[b.shape];
+    if (b.add) out[b.shape] += v - r;
     else out[b.shape] = r ? out[b.shape] * (v / r) : v;
   }
   return out;
 }
 
 // Writes the non-shape rows into U and waterFx.
-export function applyLook(U, waterFx, look) {
+export function applyLook(U: SeaUniforms, waterFx: WaterFx, look: AquaLook) {
   for (const [id, b] of Object.entries(BIND)) {
     if (!(id in look) || b.shape) continue;
     const v = look[id];
@@ -81,17 +103,20 @@ export function applyLook(U, waterFx, look) {
 }
 
 // The live spectrum tweak from the rows.
-export function spectrumTweak(look) {
-  const out = {};
+export function spectrumTweak(look: AquaLook): SpectrumTweak {
+  const out: SpectrumTweak = {};
   for (const [id, k] of Object.entries(SPECTRUM)) if (id in look) out[k] = look[id];
   return out;
 }
 
 // The bench Copy JSON names these Aqua rows under water.*.
-export const BENCH_WATER = {
+export const BENCH_WATER: Record<string, string> = {
   clarity: 'clarity', tint: 'tint', swell: 'amp0', swellScatter: 'sets', ripples: 'micro', foam: 'foam', foamBreakup: 'breakup',
   glow: 'glow', glint: 'glint', glassGlow: 'glassGlow', caustics: 'caustics', causticPatch: 'cpatch', causticDepth: 'cdepth', volumeFade: 'volfade',
 };
+
+// Settings by flat key, such as aqua.foam.
+export type Flat = Record<string, unknown>;
 
 // Aqua row ids to their bench water.* names.
 const BENCH_NAME = Object.fromEntries(Object.entries(BENCH_WATER).map(([k, id]) => [id, k]));
@@ -99,8 +124,8 @@ const BENCH_NAME = Object.fromEntries(Object.entries(BENCH_WATER).map(([k, id]) 
 // Flat Toy keys to bench keys.
 // Overlapping Aqua rows go under water.*.
 // Only an Aqua mode's Copy uses it; Classic rows are absent there.
-export function toBench(flat) {
-  const out = {};
+export function toBench(flat: Flat): Flat {
+  const out: Flat = {};
   for (const [k, v] of Object.entries(flat)) {
     const name = k.startsWith('aqua.') ? BENCH_NAME[k.slice(5)] : null;
     out[name ? `water.${name}` : k] = v;
@@ -112,8 +137,8 @@ export function toBench(flat) {
 // Aqua-mode Toy copies use the same names.
 // Their water.* rows name Aqua rows.
 // A bench aqua.weather is the sea state.
-export function fromBench(flat) {
-  const out = {};
+export function fromBench(flat: Flat): Flat {
+  const out: Flat = {};
   for (const [k, v] of Object.entries(flat)) {
     const [head, rest] = [k.slice(0, k.indexOf('.')), k.slice(k.indexOf('.') + 1)];
     if (head === 'water' && rest in BENCH_WATER) out[`aqua.${BENCH_WATER[rest]}`] = v;
@@ -123,6 +148,8 @@ export function fromBench(flat) {
   return out;
 }
 // A bench file has an aqua block and no water.mode.
-export const isBenchJSON = (j) => !!j && typeof j.aqua === 'object' && !(j.water && 'mode' in j.water);
+// A pasted settings file, unchecked.
+export type Pasted = { aqua?: unknown; water?: { mode?: unknown } } | null | undefined;
+export const isBenchJSON = (j: Pasted): boolean => !!j && typeof j.aqua === 'object' && !(j.water && 'mode' in j.water);
 // True when water.* rows in a file name Aqua rows.
-export const aquaWater = (j) => isBenchJSON(j) || j?.water?.mode === 'lite' || j?.water?.mode === 'new';
+export const aquaWater = (j: Pasted): boolean => isBenchJSON(j) || j?.water?.mode === 'lite' || j?.water?.mode === 'new';

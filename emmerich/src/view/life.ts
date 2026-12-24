@@ -7,6 +7,9 @@ import { COW, COW_FLAG } from '../sim/agents/cows.ts';
 import { alpha, TICK } from '../sim/clock.ts';
 import { PALETTE } from './palette.ts';
 import { toyMaterial } from './materials.ts';
+import type { ColorMesh } from '../geom/structure.ts';
+import type { World } from '../sim/world.ts';
+import type { Cows } from '../sim/agents/cows.ts';
 
 // Cows draw larger than life, so the herd reads from the home camera.
 const SCALE = 1.35;
@@ -17,7 +20,7 @@ const MID = 1.09, SIDE = 0.48;
 // Seconds a pose takes to ease about two thirds of the way.
 const EASE = 0.22;
 
-function toGeometry(g) {
+function toGeometry(g: ColorMesh) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(g.pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(g.nrm, 3));
@@ -27,7 +30,7 @@ function toGeometry(g) {
 }
 
 // The pose a state asks for: head down, lying, on its side, each 0 to 1.
-export function cowPose(state, seed) {
+export function cowPose(state: number, seed: number) {
   return {
     graze: state === COW.GRAZE ? 1 : 0,
     // Two resting cows in five lie down.
@@ -36,12 +39,12 @@ export function cowPose(state, seed) {
   };
 }
 
-export function createLifeView(scene, world) {
+export function createLifeView(scene: THREE.Object3D, world: World) {
   const n = world.cows.count, parts = cowGeometry();
   const group = new THREE.Group();
   group.name = 'life';
-  const mats = [];
-  const make = (name, count) => {
+  const mats: THREE.Material[] = [];
+  const make = (name: keyof ReturnType<typeof cowGeometry>, count: number) => {
     const mat = toyMaterial({ roughness: 0.85, aoAttr: false });
     mat.vertexColors = true;
     mats.push(mat);
@@ -64,9 +67,9 @@ export function createLifeView(scene, world) {
   const c = new THREE.Color(), brown = new THREE.Color(PALETTE.cowBrown).lerp(new THREE.Color(PALETTE.wallCream), 0.3);
   const root = new THREE.Matrix4(), local = new THREE.Matrix4(), out = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const p = new THREE.Vector3(), s = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
-  let last = null;
+  let last: number | null = null;
 
-  function paint(i, cows) {
+  function paint(i: number, cows: Cows) {
     flags[i] = cows.flags[i];
     c.setScalar(1);
     if (cows.seed[i] > 1 - BROWN) c.copy(brown);
@@ -76,12 +79,12 @@ export function createLifeView(scene, world) {
   }
 
   // Places one part on the cow: pivot, then pitch and roll.
-  function put(mesh, i, x, y, z, rx, rz = 0) {
+  function put(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, rx: number, rz = 0) {
     local.compose(p.set(x, y, z), q.setFromEuler(e.set(rx, 0, rz)), ONE);
     mesh.setMatrixAt(i, out.multiplyMatrices(root, local));
   }
 
-  function draw(snap) {
+  function draw(snap: boolean) {
     const cows = world.cows, a = alpha(world.clock), now = world.time + a * TICK;
     if (now === last && !snap) return;
     const k = snap || last === null || now < last ? 1 : 1 - Math.exp(-(now - last) / EASE);
@@ -89,7 +92,7 @@ export function createLifeView(scene, world) {
     let recolour = false;
     for (let i = 0; i < n; i++) {
       const state = cows.state[i], seed = cows.seed[i], want = cowPose(state, seed);
-      for (const key of ['graze', 'lie']) pose[key][i] += (want[key] - pose[key][i]) * k;
+      for (const key of ['graze', 'lie'] as const) pose[key][i] += (want[key] - pose[key][i]) * k;
       // A landing is sudden; getting up is not.
       pose.side[i] = want.side ? 1 : pose.side[i] + (0 - pose.side[i]) * k;
       const graze = pose.graze[i], lie = pose.lie[i], side = pose.side[i];
@@ -127,7 +130,7 @@ export function createLifeView(scene, world) {
     }
     for (const m of meshes) {
       m.instanceMatrix.needsUpdate = true;
-      if (recolour) m.instanceColor.needsUpdate = true;
+      if (recolour && m.instanceColor) m.instanceColor.needsUpdate = true;
     }
   }
 
@@ -145,3 +148,5 @@ export function createLifeView(scene, world) {
     },
   };
 }
+
+export type LifeView = ReturnType<typeof createLifeView>;

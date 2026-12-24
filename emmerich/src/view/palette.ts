@@ -47,3 +47,6 @@ export const PALETTE = {
   tintMoon: '#A3142E',
   tintNight: '#020308',
 };
+
+// Part and debris colours come as plain strings; an unknown key gives undefined.
+export const swatch = (key: string): string | undefined => (PALETTE as Record<string, string>)[key];

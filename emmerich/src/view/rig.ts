@@ -2,6 +2,14 @@
 import { clampOrbit, damp, marchHeightfield, focusDistance, ORBIT } from './rigmath.ts';
 import { heightAt } from '../sim/terrain.ts';
 import { HALF } from '../sim/grid.ts';
+import type * as THREE from 'three/webgpu';
+import type { Orbit } from './rigmath.ts';
+import type { Triple } from './slab.ts';
+import type { World } from '../sim/world.ts';
+
+export interface CamView extends Orbit {
+  target: Triple;
+}
 
 const DEG = Math.PI / 180;
 const DAMP = 7;
@@ -13,30 +21,39 @@ const ISO_POLAR = Math.acos(1 / Math.sqrt(3));
 // Keeps the framing when the lens changes: same view height at the target.
 const ISO_K = Math.tan((NORMAL_FOV / 2) * DEG) / Math.tan((ISO_FOV / 2) * DEG);
 const QUARTER = Math.PI / 2;
-const snapCorner = (az) => Math.round((az - QUARTER / 2) / QUARTER) * QUARTER + QUARTER / 2;
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const snapCorner = (az: number) => Math.round((az - QUARTER / 2) / QUARTER) * QUARTER + QUARTER / 2;
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export function createRig(camera, dom, getWorld) {
-  const ground = (x, z) => heightAt(getWorld().terrain, x, z);
+type Pose = Orbit & { tx: number; ty: number; tz: number };
+const POSE_KEYS = ['tx', 'ty', 'tz', 'polar', 'az', 'dist'] as const;
+interface Tween {
+  from: Pose;
+  to: Pose;
+  t: number;
+  seconds: number;
+}
+
+export function createRig(camera: THREE.PerspectiveCamera, dom: HTMLElement, getWorld: () => World) {
+  const ground = (x: number, z: number) => heightAt(getWorld().terrain, x, z);
   const cur = { tx: 0, ty: 0, tz: 0, polar: 50 * DEG, az: 0, dist: 1900 };
   const goal = { ...cur };
-  let tween = null;
+  let tween: Tween | null = null;
   let trauma = 0;
   let clock = 0;
   let focus = 1900;
   let mode = 'tiltshift';
   const iso = () => mode === 'iso';
 
-  function named(name) {
+  function named(name: string) {
     const s = getWorld().skeleton;
-    const at = (x, z) => [x, Math.max(0, ground(x, z)), z];
+    const at = (x: number, z: number): Triple => [x, Math.max(0, ground(x, z)), z];
     // The field camera looks at the middle of the field patchwork.
     const fieldsCentre = () => {
       const f = getWorld().layout?.fields ?? [];
       if (!f.length) return at(s.plateau.x - 260, s.plateau.z - 320);
       return at(f.reduce((a, q) => a + q.cx, 0) / f.length, f.reduce((a, q) => a + q.cz, 0) / f.length);
     };
-    const cams = {
+    const cams: Record<string, CamView> = {
       home: { target: at(s.plateau.x, s.plateau.z), dist: 1900, polar: 52 * DEG, az: 35 * DEG },
       village: { target: at(s.plateau.x, s.plateau.z), dist: 380, polar: 50 * DEG, az: 20 * DEG },
       fields: { target: fieldsCentre(), dist: 650, polar: 55 * DEG, az: 330 * DEG },
@@ -56,12 +73,12 @@ export function createRig(camera, dom, getWorld) {
     return c;
   }
 
-  function setGoal({ target, dist, polar, az }) {
+  function setGoal({ target, dist, polar, az }: CamView) {
     const o = clampOrbit({ polar, dist, az });
     Object.assign(goal, { tx: target[0], ty: target[1], tz: target[2], ...o });
   }
 
-  function flyTo(view, seconds = 1) {
+  function flyTo(view: CamView, seconds = 1) {
     setGoal(view);
     if (seconds <= 0) {
       Object.assign(cur, goal);
@@ -76,25 +93,25 @@ export function createRig(camera, dom, getWorld) {
   }
 
   // Slides the target by a drag of dx, dy pixels.
-  function pan(dx, dy) {
+  function pan(dx: number, dy: number) {
     const k = goal.dist * 0.0012;
     const cx = Math.cos(goal.az), sx = Math.sin(goal.az);
     goal.tx = Math.max(-HALF, Math.min(HALF, goal.tx - (dx * cx - dy * sx) * k));
     goal.tz = Math.max(-HALF, Math.min(HALF, goal.tz - (-dx * sx - dy * cx) * k));
     goal.ty = Math.max(0, ground(goal.tx, goal.tz));
   }
-  const zoom = (k) => { goal.dist = Math.min(ORBIT.distMax, Math.max(ORBIT.distMin, goal.dist * k)); };
+  const zoom = (k: number) => { goal.dist = Math.min(ORBIT.distMax, Math.max(ORBIT.distMin, goal.dist * k)); };
 
   // Input: left drag orbits, right drag pans, wheel zooms.
   // Two fingers slide and pinch; one finger orbits.
-  let drag = null;
+  let drag: { x: number; y: number; button: number } | null = null;
   const fingers = new Map();
   const pinch = () => {
     const [a, b] = [...fingers.values()];
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
   };
-  let two = null;
-  const lift = (e) => { fingers.delete(e.pointerId); two = null; };
+  let two: { x: number; y: number; gap: number } | null = null;
+  const lift = (e: PointerEvent) => { fingers.delete(e.pointerId); two = null; };
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
   dom.addEventListener('pointerdown', (e) => {
     tween = null;
@@ -160,7 +177,7 @@ export function createRig(camera, dom, getWorld) {
   }
 
   function measureFocus() {
-    const dir = [0, 0, -1];
+    const dir: Triple = [0, 0, -1];
     const e = camera.matrixWorld.elements;
     // Camera forward is -Z in its local frame.
     dir[0] = -e[8]; dir[1] = -e[9]; dir[2] = -e[10];
@@ -171,7 +188,7 @@ export function createRig(camera, dom, getWorld) {
   return {
     named,
     flyTo,
-    shake(amount) { trauma = Math.min(1, trauma + amount); },
+    shake(amount: number) { trauma = Math.min(1, trauma + amount); },
     // Ends any flight and shake where they were going.
     settle() { trauma = 0; if (tween) { Object.assign(cur, tween.to); Object.assign(goal, cur); tween = null; } },
     focusDistance: () => focus,
@@ -181,25 +198,25 @@ export function createRig(camera, dom, getWorld) {
     lensShift: () => (iso() ? cur.dist * (ISO_K - 1) : 0),
     apparentDist: () => cur.dist,
     // Modes: default and tiltshift share the normal lens; iso snaps to a corner.
-    setMode(next) {
+    setMode(next: string) {
       mode = next;
       if (iso()) flyTo({ target: [goal.tx, goal.ty, goal.tz], dist: goal.dist, polar: ISO_POLAR, az: snapCorner(goal.az) }, 0.6);
     },
     // Turns the iso view a quarter turn; dir is +1 or -1.
-    turn(dir) {
+    turn(dir: number) {
       if (!iso()) return;
       flyTo({ target: [goal.tx, goal.ty, goal.tz], dist: goal.dist, polar: ISO_POLAR, az: snapCorner(goal.az) + dir * QUARTER }, 0.6);
     },
-    jump(view) { flyTo(view, 0); place(); focus = measureFocus(); },
-    update(dt) {
+    jump(view: CamView) { flyTo(view, 0); place(); focus = measureFocus(); },
+    update(dt: number) {
       clock += dt;
       if (tween) {
         tween.t = Math.min(1, tween.t + dt / tween.seconds);
         const k = ease(tween.t);
-        for (const key of ['tx', 'ty', 'tz', 'polar', 'az', 'dist']) cur[key] = tween.from[key] + (tween.to[key] - tween.from[key]) * k;
+        for (const key of POSE_KEYS) cur[key] = tween.from[key] + (tween.to[key] - tween.from[key]) * k;
         if (tween.t >= 1) { tween = null; Object.assign(goal, cur); }
       } else {
-        for (const key of ['tx', 'ty', 'tz', 'polar', 'az', 'dist']) cur[key] = damp(cur[key], goal[key], DAMP, dt);
+        for (const key of POSE_KEYS) cur[key] = damp(cur[key], goal[key], DAMP, dt);
       }
       trauma = Math.max(0, trauma - SHAKE_DECAY * dt);
       place();
@@ -207,3 +224,5 @@ export function createRig(camera, dom, getWorld) {
     },
   };
 }
+
+export type Rig = ReturnType<typeof createRig>;

@@ -8,10 +8,24 @@ import { toyMaterial } from './materials.ts';
 import { uSimTime } from './simtime.ts';
 import { fxLook } from './fxlook.ts';
 import { qualityFor } from '../engine/quality.ts';
+import type { TierName } from '../engine/quality.ts';
+import type { GroundView } from './groundtex.ts';
+import type { NightLight } from './nightlight.ts';
+import type { F, V3 } from './tsl.ts';
+import type { World } from '../sim/world.ts';
+
+interface TerrainOpts {
+  renderer: THREE.WebGPURenderer;
+  tier?: TierName;
+  ground?: GroundView | null;
+  night?: NightLight | null;
+}
 
 const N = FINE.n;
+// Newer than the ES2023 typings; the code below checks that it exists.
+declare const Float16Array: (new (data: ArrayLike<number>) => { buffer: ArrayBuffer }) | undefined;
 
-export function terrainTextureData(h, out = new Float32Array(N * N * 4)) {
+export function terrainTextureData(h: Float32Array, out = new Float32Array(N * N * 4)) {
   const c2 = 2 * FINE.cell;
   for (let iz = 0; iz < N; iz++) {
     const up = Math.max(iz - 1, 0) * N, dn = Math.min(iz + 1, N - 1) * N, row = iz * N;
@@ -30,8 +44,8 @@ export function terrainTextureData(h, out = new Float32Array(N * N * 4)) {
   return out;
 }
 
-export function makeFieldTexture(data, size, filterable) {
-  let tex;
+export function makeFieldTexture(data: Float32Array, size: number, filterable: boolean) {
+  let tex: THREE.DataTexture;
   if (filterable) {
     tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.FloatType);
   } else {
@@ -50,9 +64,9 @@ export function makeFieldTexture(data, size, filterable) {
 }
 
 // Beach sand that darkens with depth; the water volume draws the same bed.
-export const seabedColour = (h) => mix(color(PALETTE.sand), color(PALETTE.sand).mul(0.55), smoothstep(-0.5, -20, h));
+export const seabedColour = (h: F) => mix(color(PALETTE.sand), color(PALETTE.sand).mul(0.55), smoothstep(-0.5, -20, h));
 
-export function createTerrainView(scene, world, { renderer, tier = 'high', ground = null, night = null }) {
+export function createTerrainView(scene: THREE.Object3D, world: World, { renderer, tier = 'high', ground = null, night = null }: TerrainOpts) {
   const segs = qualityFor('toy', tier).terrainSegs;
   const filterable = renderer.hasFeature('float32-filterable');
   const data = terrainTextureData(world.terrain.h);
@@ -83,7 +97,7 @@ export function createTerrainView(scene, world, { renderer, tier = 'high', groun
   const luTex = landuseTexture(world.layout);
   const lu = texture(luTex).sample(vUv);
   const cls = lu.x.mul(255).round();
-  const pick = (k) => select(cls.equal(1), color(PALETTE['wheat' + k]), select(cls.equal(2), color(PALETTE['pasture' + k]), select(cls.equal(3), color(PALETTE['rapeseed' + k]), select(cls.equal(4), color(PALETTE['corn' + k]), color(PALETTE['plough' + k])))));
+  const pick = (k: '' | 'B') => select(cls.equal(1), color(PALETTE[`wheat${k}`]), select(cls.equal(2), color(PALETTE[`pasture${k}`]), select(cls.equal(3), color(PALETTE[`rapeseed${k}`]), select(cls.equal(4), color(PALETTE[`corn${k}`]), color(PALETTE[`plough${k}`])))));
   // Each field takes its own point in its crop range, like quilt fabric.
   const fid = lu.y.mul(255).round();
   const crop = mix(pick(''), pick('B'), hash(fid.add(0.37)));
@@ -98,6 +112,8 @@ export function createTerrainView(scene, world, { renderer, tier = 'high', groun
   const field = crop.mul(tint).mul(rows.add(1)).mul(float(1).sub(tram)).mul(patch.add(1)).mul(float(1).sub(verge.mul(0.25)));
   c = mix(c, field, step(0.5, cls).mul(smoothstep(0.8, 0.9, ny)));
   c = mix(c, seabedColour(h), smoothstep(1.6, 0.6, h));
+  // Embers glow under the night light.
+  let burning: V3 | null = null;
   if (ground) {
     const ga = texture(ground.a).sample(vUv), gb = texture(ground.b).sample(vUv);
     // Flattened grass lies down and shows paler stems.
@@ -114,13 +130,14 @@ export function createTerrainView(scene, world, { renderer, tier = 'high', groun
     // Embers show as sparse hot spots, not an even glow.
     // Noise dips a hair below 0; pow of a negative base is NaN, and bloom spreads it.
     const spots = flicker.max(0).pow(4);
-    mat.emissiveNode = fxLook.emberColour.mul(burn.mul(ga.x).mul(ga.x)).mul(spots).mul(ground.uEmber).mul(fxLook.emberGlow);
+    burning = fxLook.emberColour.mul(burn.mul(ga.x).mul(ga.x)).mul(spots).mul(ground.uEmber).mul(fxLook.emberGlow);
+    mat.emissiveNode = burning;
   }
   const cav = t.w;
   c = c.mul(float(1).sub(max(cav, 0).mul(0.45))).mul(float(1).add(max(cav.negate(), 0).mul(0.08)));
   mat.colorNode = c;
   // Lamps and windows light the ground at night.
-  if (night) mat.emissiveNode = (mat.emissiveNode ?? vec3(0, 0, 0)).add(night.light(c, vUv));
+  if (night) mat.emissiveNode = (burning ?? vec3(0, 0, 0)).add(night.light(c, vUv));
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
@@ -135,7 +152,7 @@ export function createTerrainView(scene, world, { renderer, tier = 'high', groun
     heightTexture: () => tex,
     landuse: luTex,
     // Reset restored the heights; upload them again.
-    reset() { world.terrain.dirty = true; },
+    reset() { world.terrain.dirty = { x0: 0, z0: 0, x1: N - 1, z1: N - 1 }; },
     sync() {
       const tr = world.terrain;
       if (!tr.dirty) return;
@@ -155,3 +172,5 @@ export function createTerrainView(scene, world, { renderer, tier = 'high', groun
     },
   };
 }
+
+export type TerrainView = ReturnType<typeof createTerrainView>;

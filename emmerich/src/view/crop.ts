@@ -3,30 +3,34 @@
 import * as THREE from 'three/webgpu';
 import { sideStrip, strataMaterial } from './slab.ts';
 import { sectionStrip, sectionMaterial } from './water.ts';
+import type { World } from '../sim/world.ts';
+import { disposeGeometry } from './internals.ts';
+import type { Edge } from './slab.ts';
+import type { WaterView } from './water.ts';
 
 const STEP = 2;
 
-export function createCropView(scene, world, { root, water }) {
+export function createCropView(scene: THREE.Object3D, world: World, { root, water }: { root: THREE.ClippingGroup; water: WaterView }) {
   const planes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(0, 0, -1), 0), new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)];
   const group = new THREE.Group();
   group.name = 'crop';
   scene.add(group);
   const strata = strataMaterial(), wet = sectionMaterial(water.texNode, water.n);
-  let rect = null;
+  let rect: { cx: number; cz: number; h: number } | null = null;
 
   function clear() {
-    for (const m of [...group.children]) { group.remove(m); m.geometry.dispose(); }
+    for (const m of [...group.children]) { group.remove(m); disposeGeometry(m); }
   }
 
   // Edges run along the cut; a hair outside keeps walls off the clip planes.
-  function build(cx, cz, h) {
+  function build(cx: number, cz: number, h: number) {
     clear();
     const e = 0.05;
-    const edges = [
-      { at: (s) => [s, cz + h + e], normal: [0, 0, 1], flip: false, s0: cx - h, s1: cx + h },
-      { at: (s) => [s, cz - h - e], normal: [0, 0, -1], flip: true, s0: cx - h, s1: cx + h },
-      { at: (s) => [cx - h - e, s], normal: [-1, 0, 0], flip: false, s0: cz - h, s1: cz + h },
-      { at: (s) => [cx + h + e, s], normal: [1, 0, 0], flip: true, s0: cz - h, s1: cz + h },
+    const edges: (Edge & { s0: number; s1: number })[] = [
+      { at: (s: number) => [s, cz + h + e], normal: [0, 0, 1], flip: false, s0: cx - h, s1: cx + h },
+      { at: (s: number) => [s, cz - h - e], normal: [0, 0, -1], flip: true, s0: cx - h, s1: cx + h },
+      { at: (s: number) => [cx - h - e, s], normal: [-1, 0, 0], flip: false, s0: cz - h, s1: cz + h },
+      { at: (s: number) => [cx + h + e, s], normal: [1, 0, 0], flip: true, s0: cz - h, s1: cz + h },
     ];
     for (const edge of edges) {
       const wall = new THREE.Mesh(sideStrip(world, edge, edge.s0, edge.s1, STEP), strata);
@@ -38,11 +42,10 @@ export function createCropView(scene, world, { root, water }) {
   return {
     group,
     // rect is {x, z, size} or null for no crop.
-    set(next) {
-      const on = Boolean(next);
-      root.clippingPlanes = on ? planes : [];
-      group.visible = on;
-      if (!on) { rect = null; return; }
+    set(next: { x: number; z: number; size: number } | null) {
+      root.clippingPlanes = next ? planes : [];
+      group.visible = Boolean(next);
+      if (!next) { rect = null; return; }
       // Snap to the grid, so a slow pan does not rebuild every frame.
       const cx = Math.round(next.x / STEP) * STEP, cz = Math.round(next.z / STEP) * STEP, h = next.size / 2;
       if (rect && rect.cx === cx && rect.cz === cz && rect.h === h) return;
@@ -59,3 +62,5 @@ export function createCropView(scene, world, { root, water }) {
     dispose() { clear(); scene.remove(group); strata.dispose(); wet.dispose(); root.clippingPlanes = []; },
   };
 }
+
+export type CropView = ReturnType<typeof createCropView>;

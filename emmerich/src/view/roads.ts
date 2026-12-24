@@ -7,12 +7,16 @@ import { PALETTE } from './palette.ts';
 import { HALF } from '../sim/grid.ts';
 import { toyMaterial } from './materials.ts';
 import { stripMask } from './strip.ts';
+import type { Point } from '../sim/grid.ts';
+import type { GroundView } from './groundtex.ts';
+import type { NightLight } from './nightlight.ts';
+import type { World } from '../sim/world.ts';
 
 const LIFT = 0.15;
 const DECK = 1.2;
 
-function densify(pts, step) {
-  const out = [];
+function densify(pts: Point[], step: number) {
+  const out: Point[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1];
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / step));
@@ -22,10 +26,10 @@ function densify(pts, step) {
   return out;
 }
 
-export function createRoadView(scene, world, { night = null, ground = null } = {}) {
+export function createRoadView(scene: THREE.Object3D, world: World, { night = null, ground = null }: { night?: NightLight | null; ground?: GroundView | null } = {}) {
   const { terrain, layout } = world;
   const decks = layout.bridges.map((s) => ({ ...s, y: Math.max(heightAt(terrain, s.a.x, s.a.z), heightAt(terrain, s.b.x, s.b.z), 0.5) + DECK }));
-  const pos = [], deck = [], idx = [];
+  const pos: number[] = [], deck: number[] = [], idx: number[] = [];
   for (const r of layout.roads) {
     const pts = densify(r.pts, 3);
     const base = pos.length / 3;

@@ -1,8 +1,38 @@
 // Captures one rendered frame and measures it. Method proven by dev/smoke.js.
 
+export interface StillOpts {
+  canvas: HTMLCanvasElement;
+  setSize: (w: number, h: number) => unknown;
+  getSize: () => { w: number; h: number };
+  render: () => void;
+  w: number;
+  h: number;
+  withJpeg?: boolean;
+  withBlob?: boolean;
+}
+
+export interface StillStats {
+  w: number;
+  h: number;
+  meanRGB: number[];
+  lumaStd: number;
+  sharp: number[];
+  zeroPx: number;
+  blackFrac: number;
+}
+
+export interface Still {
+  stats: StillStats;
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+  blob?: Blob;
+  jpeg?: string;
+}
+
 // Returns the mean absolute luma gradient of each horizontal third.
 // Values are |dx| + |dy| on 8-bit luma, divided by 255.
-export function bandSharpness(luma, w, h) {
+export function bandSharpness(luma: ArrayLike<number>, w: number, h: number) {
   const sum = [0, 0, 0], count = [0, 0, 0];
   for (let y = 0; y < h - 1; y++) {
     const band = Math.min(2, Math.floor((3 * y) / h));
@@ -18,7 +48,7 @@ export function bandSharpness(luma, w, h) {
   return sum.map((s, b) => +(count[b] ? s / count[b] / 255 : 0).toFixed(5));
 }
 
-export async function captureStill({ canvas, setSize, getSize, render, w, h, withJpeg = false, withBlob = false }) {
+export async function captureStill({ canvas, setSize, getSize, render, w, h, withJpeg = false, withBlob = false }: StillOpts) {
   const prev = getSize();
   setSize(w, h);
   render();
@@ -27,6 +57,7 @@ export async function captureStill({ canvas, setSize, getSize, render, w, h, wit
   setSize(prev.w, prev.h);
   const oc = new OffscreenCanvas(bmp.width, bmp.height);
   const g = oc.getContext('2d');
+  if (!g) throw new Error('no 2D canvas for the still');
   g.drawImage(bmp, 0, 0);
   const data = g.getImageData(0, 0, bmp.width, bmp.height).data;
 
@@ -54,13 +85,15 @@ export async function captureStill({ canvas, setSize, getSize, render, w, h, wit
     zeroPx,
     blackFrac: +(black / n).toFixed(4),
   };
-  const out = { stats, data, width: bmp.width, height: bmp.height };
-  if (withJpeg || withBlob) out.blob = await oc.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+  const out: Still = { stats, data, width: bmp.width, height: bmp.height };
+  if (!withJpeg && !withBlob) return out;
+  const blob = await oc.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+  out.blob = blob;
   if (withJpeg) {
-    out.jpeg = await new Promise((resolve) => {
+    out.jpeg = await new Promise<string>((resolve) => {
       const fr = new FileReader();
-      fr.onload = () => resolve(fr.result);
-      fr.readAsDataURL(out.blob);
+      fr.onload = () => resolve(String(fr.result));
+      fr.readAsDataURL(blob);
     });
   }
   return out;

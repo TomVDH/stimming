@@ -4,8 +4,10 @@ import { chamferBox, wedge, cylinder, cone } from '../geom/prims.ts';
 import { attribute, color, mix, smoothstep, uniform } from 'three/tsl';
 import { SHAPES, PALETTE_KEYS, fadeOf, ejectaHeat } from '../sim/debris.ts';
 import { EJECTA } from '../sim/meteor.ts';
-import { PALETTE } from './palette.ts';
+import { PALETTE, swatch } from './palette.ts';
 import { toyMaterial } from './materials.ts';
+import type { Mesh } from '../geom/prims.ts';
+import type { World } from '../sim/world.ts';
 
 // Unit shapes: every body scales one of these by twice its half extents.
 const UNIT = { rbox: () => chamferBox(1, 1, 1, 0.08), wedge: () => wedge(1, 1, 1), cyl: () => cylinder(0.5, 1, 10), cone: () => cone(0.5, 1, 10), sails: () => chamferBox(1, 1, 1, 0.04) };
@@ -13,7 +15,7 @@ const UNIT = { rbox: () => chamferBox(1, 1, 1, 0.08), wedge: () => wedge(1, 1, 1
 // Peak ember brightness. AgX turns brighter orange toward peach and white.
 export const uEmberGain = uniform(1.2);
 
-function toGeometry(g) {
+function toGeometry(g: Mesh) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(g.pos), 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(g.nrm), 3));
@@ -21,7 +23,7 @@ function toGeometry(g) {
   return geo;
 }
 
-export function createDebrisView(scene, world) {
+export function createDebrisView(scene: THREE.Object3D, world: World) {
   const d = world.debris;
   const group = new THREE.Group();
   const meshes = SHAPES.map((shape) => {
@@ -49,7 +51,7 @@ export function createDebrisView(scene, world) {
     group.add(mesh);
     return mesh;
   });
-  const colors = PALETTE_KEYS.map((k) => new THREE.Color(PALETTE[k] ?? '#9A8F80'));
+  const colors = PALETTE_KEYS.map((k) => new THREE.Color(swatch(k) ?? '#9A8F80'));
   // A dark albedo keeps the glow orange; a light one tone-maps to white.
   const basalt = new THREE.Color(PALETTE.basalt);
   scene.add(group);

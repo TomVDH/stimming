@@ -5,27 +5,36 @@ import * as THREE from 'three/webgpu';
 import { Fn, instancedArray, instanceIndex, uniform, uniformArray, float, vec2, vec4, exp, pow, sqrt, max, mix, select, length } from 'three/tsl';
 import { systemParams } from './spectrum.ts';
 import { freeBuffer } from '../internals.ts';
+import type { CascadeSpec, WaveSystem } from './spectrum.ts';
+import type { Buf, F } from '../tsl.ts';
 
 const G = 9.81, MAX = 4;
 // An empty slot adds nothing and keeps every power base at 1 or more.
 const EMPTY = [new THREE.Vector4(0, 1, 1, 0), new THREE.Vector4(1, 0, 1, 0)];
 
-export function createGpuSpectrum({ M, size }, seeds, kw) {
+// One side of a blend: its wave systems, back-wave damping and shortest wave.
+export interface SpectrumSide {
+  systems: WaveSystem[];
+  damp?: number;
+  cut?: number;
+}
+
+export function createGpuSpectrum({ M, size }: Pick<CascadeSpec, 'M' | 'size'>, seeds: Float32Array, kw: Buf<'vec4'>) {
   const N = M * M, dk = (2 * Math.PI) / size;
   const seed = instancedArray(seeds, 'vec4'), spec = instancedArray(N, 'vec4');
   // Two vec4 per system: (alpha, wp, gamma, dnorm), (cos dir, sin dir, s, 0).
   // Slots 0 to 3 are side A; 4 to 7 are side B.
   const slots = Array.from({ length: 2 * MAX }, () => EMPTY.map((v) => v.clone())).flat();
-  const uSys = uniformArray(slots, 'vec4');
+  const uSys = uniformArray<'vec4'>(slots, 'vec4');
   // Per side: (damp, cut factor, cos main, sin main).
-  const uSide = uniformArray([new THREE.Vector4(), new THREE.Vector4()], 'vec4');
+  const sides = [new THREE.Vector4(), new THREE.Vector4()], uSide = uniformArray<'vec4'>(sides, 'vec4');
   const uMix = uniform(0), uDk = uniform((dk * dk) / 4);
 
   // Variance density for one side at wave number k, direction (ux, uz).
   // cos^(2s)(d / 2) = ((1 + cos d) / 2)^s, so no angle is needed.
-  const density = (side, k, w, ux, uz) => {
+  const density = (side: number, k: F, w: F, ux: F, uz: F) => {
     const dwdk = float(G / 2).div(w);
-    let s = float(0);
+    let s: F = float(0);
     for (let n = 0; n < MAX; n++) {
       const a = uSys.element(side * 2 * MAX + n * 2), b = uSys.element(side * 2 * MAX + n * 2 + 1);
       const c = ux.mul(b.x).add(uz.mul(b.y));
@@ -53,10 +62,10 @@ export function createGpuSpectrum({ M, size }, seeds, kw) {
   })().compute(N, [64]);
 
   // Writes one side's systems into its slots.
-  function put(side, { systems, damp = 0, cut = 0.5 }) {
+  function put(side: number, { systems, damp = 0, cut = 0.5 }: SpectrumSide) {
     if (systems.length > MAX) throw new Error(`at most ${MAX} systems per side, got ${systems.length}`);
     for (let n = 0; n < MAX; n++) {
-      const [a, b] = [uSys.array[side * 2 * MAX + n * 2], uSys.array[side * 2 * MAX + n * 2 + 1]];
+      const [a, b] = [slots[side * 2 * MAX + n * 2], slots[side * 2 * MAX + n * 2 + 1]];
       const sys = systems[n];
       if (!sys) { a.copy(EMPTY[0]); b.copy(EMPTY[1]); continue; }
       const p = systemParams(sys);
@@ -64,19 +73,19 @@ export function createGpuSpectrum({ M, size }, seeds, kw) {
       b.set(Math.cos(p.dir), Math.sin(p.dir), p.s, 0);
     }
     const main = systems[0]?.dir ?? 0;
-    uSide.array[side].set(damp, cut / (2 * Math.PI), Math.cos(main), Math.sin(main));
+    sides[side].set(damp, cut / (2 * Math.PI), Math.cos(main), Math.sin(main));
   }
 
   const self = {
     spec, kernel, dirty: true,
     // B is the blend target; m runs 0 to 1 and mixes the sides by energy.
-    set(A, B = null, m = 0) {
+    set(A: SpectrumSide, B: SpectrumSide | null = null, m = 0) {
       put(0, A);
       put(1, B ?? A);
       uMix.value = Math.min(1, Math.max(0, m));
       self.dirty = true;
     },
-    dispose(renderer) {
+    dispose(renderer: THREE.WebGPURenderer | null) {
       kernel.dispose();
       for (const b of [seed, spec]) if (renderer) freeBuffer(renderer, b.value);
     },

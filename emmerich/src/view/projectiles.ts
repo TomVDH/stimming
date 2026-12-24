@@ -6,6 +6,9 @@ import { color } from 'three/tsl';
 import { shellAt, bombAt, isShell } from '../sim/military.ts';
 import { TICK } from '../sim/clock.ts';
 import { NO_AO_LAYER } from './pipeline.ts';
+import type { World } from '../sim/world.ts';
+import type { ParticleView } from './particles.ts';
+import type { Vec } from '../sim/military.ts';
 
 // Seconds of flight shown before impact; the shell grows in over the first grow seconds.
 const SHOW = 3, GROW = 0.5;
@@ -18,7 +21,16 @@ const READ_DIST = 450;
 // Smoke screens re-burst this often, in seconds.
 const SCREEN_EVERY = 0.5;
 
-export function createProjectileView(scene, world, { camera, particles = null, now = () => world.time }) {
+// One smoke screen: its place, when it ends and when it next bursts.
+interface Screen {
+  x: number;
+  z: number;
+  r: number;
+  end: number;
+  next: number;
+}
+
+export function createProjectileView(scene: THREE.Object3D, world: World, { camera, particles = null, now = () => world.time }: { camera: THREE.Camera; particles?: ParticleView | null; now?: () => number }) {
   const group = new THREE.Group();
   // A short dark capsule along +Y; the view turns it along the flight.
   const bodyGeo = new THREE.CapsuleGeometry(0.55, 2.6, 3, 8);
@@ -40,13 +52,13 @@ export function createProjectileView(scene, world, { camera, particles = null, n
 
   const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4();
   const pos = new THREE.Vector3(), scl = new THREE.Vector3(), cam = new THREE.Vector3();
-  const a = {}, b = {};
-  let seen = new WeakSet(), screens = [];
+  const a: Vec = { x: 0, y: 0, z: 0 }, b: Vec = { x: 0, y: 0, z: 0 };
+  let seen = new WeakSet(), screens: Screen[] = [];
 
   // Grows a projectile with its camera distance, so it never shrinks below a few pixels.
-  const reach = (x, y, z) => Math.max(1, cam.set(x, y, z).distanceTo(camera.position) / READ_DIST);
+  const reach = (x: number, y: number, z: number) => Math.max(1, cam.set(x, y, z).distanceTo(camera.position) / READ_DIST);
 
-  function place(mesh, i, x, y, z, s, along = null) {
+  function place(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, s: number, along: THREE.Vector3 | null = null) {
     pos.set(x, y, z);
     if (along) q.setFromUnitVectors(up, along); else q.identity();
     scl.setScalar(s);
@@ -94,7 +106,7 @@ export function createProjectileView(scene, world, { camera, particles = null, n
       for (const e of world.events) {
         if (e.type !== 'smoke.screen' || seen.has(e)) continue;
         seen.add(e);
-        screens.push({ x: e.x, z: e.z, r: e.a, end: e.tick * TICK + e.life, next: e.tick * TICK });
+        screens.push({ x: e.x, z: e.z, r: e.a, end: e.tick * TICK + (e.life ?? 0), next: e.tick * TICK });
       }
       screens = screens.filter((sc) => t < sc.end);
       for (const sc of screens) {

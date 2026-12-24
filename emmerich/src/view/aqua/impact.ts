@@ -12,11 +12,38 @@ import * as THREE from 'three/webgpu';
 import { Fn, If, Discard, vec2, vec4, float, uniform, uv, texture, smoothstep, length, exp, max, min, clamp, distance, select, attribute, instancedBufferAttribute } from 'three/tsl';
 import { createParticleView } from '../particles.ts';
 import { FINE } from '../../sim/grid.ts';
+import type { SeaUniforms } from './sea.ts';
+import type { ParticleView } from '../particles.ts';
+import type { F } from '../tsl.ts';
+import type { World } from '../../sim/world.ts';
+import type { TerrainView } from '../terrain.ts';
+import type { WaterView } from '../water.ts';
 
 const SIZE = 512, STEP = 1 / 60;
 
+// The ripple field's window, in metres.
+export interface RippleWindow { size?: number; centre?: { x: number; z: number } }
+export interface ImpactOpts {
+  renderer: THREE.WebGPURenderer;
+  scene: THREE.Object3D;
+  camera: THREE.PerspectiveCamera;
+  uniforms: SeaUniforms;
+  sizeOf: () => number;
+  sprayOf?: () => number;
+  timeOf?: () => number;
+  windOf?: () => { x: number; z: number };
+  fx?: ParticleView | null;
+  window?: RippleWindow;
+  onClick?: ((x: number, z: number) => void) | null;
+  soft?: boolean;
+  onImpact?: ((x: number, z: number, R: number) => void) | null;
+  onDrop?: ((x: number, z: number, R: number) => void) | null;
+}
+// A rock in flight; T is its fall in seconds.
+interface Drop { from: THREE.Vector3; to: THREE.Vector3; t: number; T: number; R: number; last: THREE.Vector3 | null; done?: boolean }
+
 // World x, z to the field's 0 to 1 uv; outside the window is outside 0 to 1.
-export function fieldUV(x, z, { size = 1200, centre = { x: 0, z: 0 } } = {}) {
+export function fieldUV(x: number, z: number, { size = 1200, centre = { x: 0, z: 0 } }: RippleWindow = {}): [number, number] {
   return [(x - centre.x) / size + 0.5, (z - centre.z) / size + 0.5];
 }
 // Ring speed in metres per second; the wave equation needs (c dt / dx)^2 under 0.5.
@@ -34,8 +61,8 @@ export function createSleep() {
   return {
     get awake() { return awake; },
     get idle() { return idle; },
-    wake(s) { awake = Math.max(awake, s); idle = false; },
-    tick(dt, busy) {
+    wake(s: number) { awake = Math.max(awake, s); idle = false; },
+    tick(dt: number, busy: boolean): 'step' | 'clear' | 'rest' {
       awake -= dt;
       if (awake > 0 || busy) { idle = false; return 'step'; }
       if (idle) return 'rest';
@@ -48,17 +75,17 @@ export function createSleep() {
 
 // Soft rim crest width as a share of the radius.
 // It never drops under 1.5 texels, so a small ring stays round.
-export function rimWidth(R, dx) {
+export function rimWidth(R: number, dx: number) {
   return Math.max(0.18, (1.5 * dx) / R);
 }
 
 export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sprayOf = () => 1, timeOf = () => performance.now() / 1000, windOf = () => ({ x: 0, z: 0 }),
-  fx: hostFx = null, window: win = {}, onClick = null, soft = false, onImpact = null, onDrop = null }) {
+  fx: hostFx = null, window: win = {}, onClick = null, soft = false, onImpact = null, onDrop = null }: ImpactOpts) {
   const WINDOW = win.size ?? 1200, CX = win.centre?.x ?? 0, CZ = win.centre?.z ?? 0;
   const DX = WINDOW / SIZE;
   const W = { size: WINDOW, centre: { x: CX, z: CZ } };
   // fieldUV per axis, without an array per call.
-  const toU = (x) => (x - CX) / WINDOW + 0.5, toV = (z) => (z - CZ) / WINDOW + 0.5;
+  const toU = (x: number) => (x - CX) / WINDOW + 0.5, toV = (z: number) => (z - CZ) / WINDOW + 0.5;
   const rt = () => new THREE.RenderTarget(SIZE, SIZE, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
   let read = rt(), write = rt();
   const wakeRT = rt();
@@ -99,7 +126,7 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
   const stampMat = new THREE.MeshBasicNodeMaterial();
   // The soft bowl: a smooth dip and a narrow crest ring at the rim.
   // The last step holds the same shape one step further in, so the water runs out.
-  const softBowl = (d) => {
+  const softBowl = (d: F) => {
     const rim = d.sub(1).div(uRim);
     return uDepth.mul(0.6).mul(exp(rim.mul(rim).negate())).sub(uDepth.mul(0.5).mul(exp(d.mul(d).mul(-2))));
   };
@@ -120,8 +147,9 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
     const ring = smoothstep(0.85, 1.05, d).mul(smoothstep(1.5, 1.2, d)).mul(0.85);
     return vec4(s.r.add(bowl).add(lip), s.g.add(bowl).add(lip), max(s.b, ring), max(s.a, smoothstep(4, 1, d)));
   })();
-  const quad = new THREE.QuadMesh();
-  function pass(mat) {
+  // Each pass sets its own material before it draws.
+  const quad = new THREE.QuadMesh(new THREE.NodeMaterial());
+  function pass(mat: THREE.Material) {
     prev.value = read.texture;
     quad.material = mat;
     renderer.setRenderTarget(write);
@@ -129,9 +157,9 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
     renderer.setRenderTarget(null);
     [read, write] = [write, read];
   }
-  const clearRT = (t) => { renderer.setRenderTarget(t); renderer.clear(); };
+  const clearRT = (t: THREE.RenderTarget) => { renderer.setRenderTarget(t); renderer.clear(); };
   const prevC = new THREE.Color();
-  const withClear = (fn) => {
+  const withClear = (fn: () => void) => {
     const a = renderer.getClearAlpha();
     renderer.getClearColor(prevC);
     renderer.setClearColor(0x000000, 0);
@@ -156,7 +184,7 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
   wGeo.instanceCount = WMAX;
   // Double-sided: WebGPU targets flip y, which would turn the quads away and cull them.
   const wakeMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const nP = instancedBufferAttribute(iP), nD = instancedBufferAttribute(iD);
+  const nP = instancedBufferAttribute<'vec2'>(iP), nD = instancedBufferAttribute<'vec4'>(iD);
   const corner = attribute('position', 'vec3').xy;
   // Clip space directly: the window maps to the whole target; z is the diameter in texels.
   // WebGPU targets run y down; flip, so a mark lands where uv sampling reads it.
@@ -177,7 +205,7 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
   const wCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   let wn = 0, marks = false;
   const sleep = createSleep();
-  function wakeMark(x, z, vx, vz, sizeM, foam, push, lifeS, growM = 0) {
+  function wakeMark(x: number, z: number, vx: number, vz: number, sizeM: number, foam: number, push: number, lifeS: number, growM = 0) {
     const i = wn++ % WMAX;
     wp[i * 2] = x; wp[i * 2 + 1] = z; wv[i * 2] = vx; wv[i * 2 + 1] = vz;
     wd[i * 4] = foam; wd[i * 4 + 1] = push; wd[i * 4 + 2] = sizeM; wd[i * 4 + 3] = Math.random() * 97;
@@ -186,7 +214,7 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
     marks = true;
   }
   // With no live marks the pass skips; the last pass cleared the target.
-  function drawWake(dt) {
+  function drawWake(dt: number) {
     if (!marks) return;
     const P = iP.array, A = iD.array;
     let live = 0;
@@ -211,17 +239,18 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
   // ---- VFX: the host's particle view, or the toy's pools on flat ground below the sea
   let simT = 0;
   const fx = hostFx ?? (() => {
-    const flat = (n, h) => { const t = new THREE.DataTexture(new Float32Array(n * n * 4).fill(h), n, n, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+    const flat = (n: number, h: number) => { const t = new THREE.DataTexture(new Float32Array(n * n * 4).fill(h), n, n, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
     const ground = flat(FINE.n, -200);
     const water = { n: 4, texNode: { value: flat(4, 0) } };
-    const own = createParticleView(scene, { time: 0 }, { renderer, terrainView: { heightTexture: () => ground }, water, camera, now: () => simT });
+    // The pools read only the clock, a height texture and a water texture.
+    const world = { time: 0 } as World, terrainView = { heightTexture: () => ground } as TerrainView;
+    const own = createParticleView(scene, world, { renderer, terrainView, water: water as unknown as WaterView, camera, now: () => simT });
     // Resolves once the pool kernels compile; no burst may dispatch before it.
-    own.ready = own.warm();
-    return own;
+    return Object.assign(own, { ready: own.warm() });
   })();
-  const rnd = (a) => (Math.random() - 0.5) * 2 * a;
+  const rnd = (a: number) => (Math.random() - 0.5) * 2 * a;
   // A burst of white water: a crown of drops and a soft plume.
-  function burst(x, z, R) {
+  function burst(x: number, z: number, R: number) {
     const k = sprayOf(), power = Math.sqrt(Math.max(R, 4) / 20);
     fx.burst('spray', { x, y: 0.5, z, n: Math.round((300 + R * 30) * k), radius: R * 0.6, power, scale: Math.max(1, R / 12) });
     // A white column of water, not a smoke plume: a tight, tall jet of spray.
@@ -232,9 +261,9 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
   const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicNodeMaterial({ color: '#2a1d16' }));
   rock.visible = false;
   scene.add(rock);
-  const drops = [];
+  const drops: Drop[] = [];
   // Rocks come in on one bearing, each a few degrees off it and steeper or shallower.
-  function drop(x, z, R) {
+  function drop(x: number, z: number, R: number) {
     onDrop?.(x, z, R);
     const b = Math.atan2(800, -1300) + (Math.random() - 0.5) * 0.28, run = 1530 * (0.85 + Math.random() * 0.3), up = 1700 * (0.85 + Math.random() * 0.3);
     drops.push({ from: new THREE.Vector3(x + Math.cos(b) * run, up, z + Math.sin(b) * run), to: new THREE.Vector3(x, 0, z), t: 0, T: 4, R, last: null });
@@ -242,7 +271,7 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
   // A bowl of radius R and the given depth; it collapses into rings with foam.
   // The default depth is a third of the radius, capped for big impacts.
   // Returns false for a point outside the window.
-  function ring(x, z, R, depth = Math.min(12, R / 3)) {
+  function ring(x: number, z: number, R: number, depth = Math.min(12, R / 3)) {
     const [u, v] = fieldUV(x, z, W);
     if (u < 0 || u > 1 || v < 0 || v > 1) return false;
     sleep.wake(HOLD.ring);
@@ -252,7 +281,7 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
     pass(stampMat);
     return true;
   }
-  function impact(x, z, R) {
+  function impact(x: number, z: number, R: number) {
     onImpact?.(x, z, R);
     if (!ring(x, z, R)) return;
     burst(x, z, R);
@@ -263,17 +292,18 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
   // A pick finds the sea plane under a pointer event and hands the point to onClick.
   // el is the element the event coordinates map onto.
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
-  const act = onClick ?? ((x, z) => drop(x, z, sizeOf()));
-  function pick(e, el = e.currentTarget ?? e.target) {
-    const r = el.getBoundingClientRect();
+  const act = onClick ?? ((x: number, z: number) => drop(x, z, sizeOf()));
+  function pick(e: MouseEvent, el: EventTarget | null = e.currentTarget ?? e.target) {
+    // Pointer events reach this from elements only.
+    const r = (el as Element).getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     if (ray.ray.intersectPlane(plane, hit)) act(hit.x, hit.z);
   }
 
   // The boat reads one block of the ripple field around itself, at 10 Hz, without a stall.
-  const B = 48, half2float = (h) => { const e = (h >> 10) & 31, m = h & 1023, sg = h >> 15 ? -1 : 1; return e === 0 ? sg * m * 2 ** -24 : e === 31 ? 0 : sg * (1 + m / 1024) * 2 ** (e - 15); };
-  let blk = null, bi = -1, bj = -1, readTick = 0, reading = false;
-  function readAround(x, z) {
+  const B = 48, half2float = (h: number) => { const e = (h >> 10) & 31, m = h & 1023, sg = h >> 15 ? -1 : 1; return e === 0 ? sg * m * 2 ** -24 : e === 31 ? 0 : sg * (1 + m / 1024) * 2 ** (e - 15); };
+  let blk: ArrayLike<number> | null = null, bi = -1, bj = -1, readTick = 0, reading = false;
+  function readAround(x: number, z: number) {
     if (sleep.awake <= 0) { bi = -1; return; }
     if (reading || readTick++ % 6 !== 0) return;
     const i = Math.floor(toU(x) * SIZE) - B / 2, j = Math.floor(toV(z) * SIZE) - B / 2;
@@ -281,12 +311,13 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
     reading = true;
     renderer.readRenderTargetPixelsAsync(read, i, j, B, B).then((px) => { blk = px; bi = i; bj = j; }).catch(() => { bi = -1; }).finally(() => { reading = false; });
   }
-  function rippleAt(x, z) {
-    if (bi < 0 || !blk) return [0, 0];
+  function rippleAt(x: number, z: number): [number, number] {
+    const px = blk;
+    if (bi < 0 || !px) return [0, 0];
     const i = Math.floor(toU(x) * SIZE) - bi, j = Math.floor(toV(z) * SIZE) - bj;
     if (i < 0 || j < 0 || i >= B || j >= B) return [0, 0];
     const k = (j * B + i) * 4;
-    const f = blk instanceof Float32Array ? (q) => blk[q] : (q) => half2float(blk[q]);
+    const f = px instanceof Float32Array ? (q: number) => px[q] : (q: number) => half2float(px[q]);
     return [f(k), f(k + 3)];
   }
 
@@ -313,20 +344,20 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
     // Debug handles: the ripple field and the wake target.
     targets: { get read() { return read; }, wakeRT, WINDOW, SIZE },
     // The impact's spray, crown and column, with no crater: wakes the particles so they draw.
-    spout: (x, z, R) => { sleep.wake(HOLD.ring); burst(x, z, R); },
+    spout: (x: number, z: number, R: number) => { sleep.wake(HOLD.ring); burst(x, z, R); },
     // A few drops of spray, for bow splashes.
-    splash: (x, y, z, vx, vy, vz, sz) => fx.burst('spray', { x, y, z, n: 3, radius: sz * 2, power: Math.max(0.15, Math.hypot(vx, vy, vz) / 30), scale: Math.max(0.4, sz * 2) }),
+    splash: (x: number, y: number, z: number, vx: number, vy: number, vz: number, sz: number) => fx.burst('spray', { x, y, z, n: 3, radius: sz * 2, power: Math.max(0.15, Math.hypot(vx, vy, vz) / 30), scale: Math.max(0.4, sz * 2) }),
     // Small smoke, as from an exhaust.
-    puff: (x, y, z, vx, vy, vz, size) => fx.burst('smoke', { x, y, z, n: 1, radius: size * 0.3, power: 0.2, scale: Math.max(0.2, size / 8) }),
+    puff: (x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number) => fx.burst('smoke', { x, y, z, n: 1, radius: size * 0.3, power: 0.2, scale: Math.max(0.2, size / 8) }),
     // A lick of flame at a point, now and then an ember.
-    burn: (x, y, z, s) => {
+    burn: (x: number, y: number, z: number, s: number) => {
       if (Math.random() < 0.35) fx.burst('fire', { x, y, z, n: 1, radius: s * 0.6, power: 0.3, scale: Math.max(0.15, s / 6) });
       if (Math.random() < 0.1) fx.burst('embers', { x, y: y + s, z, n: 2, radius: s, power: 0.6 });
     },
     // Black smoke from a fire; it climbs and spreads.
-    soot: (x, y, z, s) => { if (Math.random() < 0.3) fx.burst('smoke', { x, y, z, n: 1, radius: s * 0.4, power: 0.3, scale: Math.max(0.2, s / 5) }); },
+    soot: (x: number, y: number, z: number, s: number) => { if (Math.random() < 0.3) fx.burst('smoke', { x, y, z, n: 1, radius: s * 0.4, power: 0.3, scale: Math.max(0.2, s / 5) }); },
     // A fuel blast: a ball of flame, a smoke burst and spray.
-    blast: (x, y, z, R) => {
+    blast: (x: number, y: number, z: number, R: number) => {
       fx.burst('fire', { x, y, z, n: 24, radius: R * 0.5, power: R / 20, scale: Math.max(0.5, R / 10) });
       fx.burst('sparks', { x, y, z, n: 120, radius: R * 0.3, power: R / 25 });
       fx.burst('smoke', { x, y: y + R * 0.3, z, n: 14, radius: R * 0.5, power: R / 30, scale: Math.max(0.5, R / 10) });
@@ -355,7 +386,7 @@ export function createImpacts({ renderer, scene, camera, uniforms: U, sizeOf, sp
     },
     // The rock in flight: its place and its share of the fall, or null.
     meteor: () => (rock.visible && drops.length ? { p: rock.position, k: Math.min(1, drops[0].t / drops[0].T) } : null),
-    update(dt) {
+    update(dt: number) {
       simT = timeOf();
       for (const d of drops) {
         d.t += dt;

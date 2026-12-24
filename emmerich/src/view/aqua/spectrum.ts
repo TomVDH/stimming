@@ -2,10 +2,71 @@
 // It mirrors lab/ocean/oceanbake.mjs: the same presets, seed and modes.
 // A live cascade then starts from the same waves as its bake.
 const G = 9.81;
-const lam = (l) => (2 * Math.PI) / l;
+const lam = (l: number) => (2 * Math.PI) / l;
+
+// One wave system: height in metres, period in seconds, heading in radians.
+export interface WaveSystem {
+  name?: string;
+  hs: number;
+  tp: number;
+  dir: number;
+  gamma: number;
+  spread: number;
+}
+// One FFT grid: size in metres, M texels, F frames, T seconds, its wave numbers.
+export interface CascadeSpec {
+  name: string;
+  size: number;
+  M: number;
+  F: number;
+  T: number;
+  kMin: number;
+  kMax: number;
+}
+interface SeaPreset {
+  chop: number;
+  foamShare: number;
+  foamLife: number;
+  systems: WaveSystem[];
+  cascades: CascadeSpec[];
+}
+// Water limits that apply to every system.
+interface SpectrumLimits {
+  damp?: number;
+  cut?: number;
+  depth?: number;
+}
+export interface SpectrumTweak extends SpectrumLimits {
+  wind?: number;
+  fetch?: number;
+  hs?: number;
+  tp?: number;
+  spread?: number;
+  gamma?: number;
+  dir?: number;
+}
+// One cascade's starting waves; calibration adds thr and hmax.
+export interface Modes extends CascadeSpec {
+  chop: number;
+  foamShare: number;
+  foamLife: number;
+  spec: Float32Array;
+  kw: Float32Array;
+  thr?: number;
+  hmax?: number;
+}
+// The numbers one system needs on the GPU.
+export interface SystemParams {
+  alpha: number;
+  wp: number;
+  gamma: number;
+  dir: number;
+  s: number;
+  dnorm: number;
+}
 
 // Sea states: significant height, peak period, heading, peak sharpness, spread exponent.
-export const PRESETS = {
+export const PRESETS: Record<string, SeaPreset> = {
   groups: {
     chop: 1.3, foamShare: 0.01, foamLife: 2.5,
     systems: [
@@ -71,7 +132,7 @@ export const PRESETS = {
 };
 
 // JONSWAP shape in angular frequency, before scaling.
-function jonswap(w, sys) {
+function jonswap(w: number, sys: WaveSystem) {
   const wp = (2 * Math.PI) / sys.tp, sigma = w <= wp ? 0.07 : 0.09;
   const r = Math.exp(-((w - wp) ** 2) / (2 * sigma * sigma * wp * wp));
   return (G * G / w ** 5) * Math.exp(-1.25 * (wp / w) ** 4) * sys.gamma ** r;
@@ -80,10 +141,10 @@ function jonswap(w, sys) {
 // Tweaks over a preset's systems, for the live GPU sea; every field is optional.
 // wind and fetch drive the main system by the fetch-limited JONSWAP growth laws.
 // hs, tp, spread and gamma scale; dir turns, in degrees.
-export function tweakSystems(systems, tw = {}) {
+export function tweakSystems(systems: WaveSystem[], tw: SpectrumTweak = {}): WaveSystem[] {
   return systems.map((sys, i) => {
     let { hs, tp } = sys;
-    if (i === 0 && tw.wind > 0) {
+    if (i === 0 && tw.wind && tw.wind > 0) {
       const U = tw.wind, Fd = (G * (tw.fetch ?? 120) * 1000) / (U * U);
       // Growth stops at a fully developed sea.
       hs = ((U * U) / G) * Math.min(0.0016 * Math.sqrt(Fd), 0.243);
@@ -95,7 +156,7 @@ export function tweakSystems(systems, tw = {}) {
 
 // The TMA depth factor: shallow water damps the long waves.
 // w is the angular frequency, depth in metres; 0 is deep water.
-export function depthFactor(w, depth) {
+export function depthFactor(w: number, depth: number) {
   if (!(depth > 0)) return 1;
   const wh = w * Math.sqrt(depth / G);
   return wh <= 1 ? 0.5 * wh * wh : wh < 2 ? 1 - 0.5 * (2 - wh) ** 2 : 1;
@@ -104,7 +165,7 @@ export function depthFactor(w, depth) {
 // Variance density per unit kx kz area, for a list of wave systems.
 // damp takes out waves against the main direction; cut is the smallest wavelength in metres.
 // depth applies the TMA factor; 0 keeps deep water.
-function spectrumOf(systems, { damp = 0, cut = 0.5, depth = 0 } = {}) {
+function spectrumOf(systems: WaveSystem[], { damp = 0, cut = 0.5, depth = 0 }: SpectrumLimits = {}) {
   const kc = cut / (2 * Math.PI), main = systems[0].dir;
   const S = systems.map((sys) => {
     // Each system holds (Hs / 4)^2 of variance.
@@ -115,7 +176,7 @@ function spectrumOf(systems, { damp = 0, cut = 0.5, depth = 0 } = {}) {
     for (let t = -Math.PI; t < Math.PI; t += 0.001) d += Math.cos(t / 2) ** (2 * sys.spread) * 0.001;
     return { ...sys, alpha: (sys.hs / 4) ** 2 / v, dnorm: 1 / d };
   });
-  return (kx, kz) => {
+  return (kx: number, kz: number) => {
     const k = Math.hypot(kx, kz);
     if (k < 1e-6) return 0;
     const w = Math.sqrt(G * k), dwdk = G / (2 * w), th = Math.atan2(kz, kx);
@@ -134,7 +195,7 @@ function spectrumOf(systems, { damp = 0, cut = 0.5, depth = 0 } = {}) {
 
 // One grid for every sea state on the GPU: same sizes, bands and seed,
 // so two states differ only in amplitude and can morph.
-export const GPU_LAYOUT = [
+export const GPU_LAYOUT: CascadeSpec[] = [
   { name: 'long', size: 1200, M: 256, F: 192, T: 128, kMin: 0, kMax: lam(40) },
   { name: 'mid', size: 200, M: 256, F: 96, T: 24, kMin: lam(40), kMax: lam(6) },
   { name: 'short', size: 40, M: 128, F: 64, T: 8, kMin: lam(6), kMax: Infinity },
@@ -144,12 +205,12 @@ export const GPU_LAYOUT = [
 // layout replaces the preset's own cascades, for the shared GPU grid.
 // spec: h0(k) and h0(-k) per texel. kw: kx, kz, w and 1 / k per texel.
 // The bake draws every cascade from one seed in order, so earlier cascades burn draws.
-export function modesFor(name, ci, layout = null) {
+export function modesFor(name: string, ci: number, layout: CascadeSpec[] | null = null): Modes | null {
   const P = PRESETS[name], spectrum = spectrumOf(P.systems), CS = layout ?? P.cascades;
   let seed = 20261008;
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
   const gauss = () => { const u = rand(), v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-  let out = null;
+  let out: Modes | null = null;
   for (let c = 0; c <= ci; c++) {
     const { size, M, T, kMin, kMax } = CS[c], dk = (2 * Math.PI) / size, w0 = (2 * Math.PI) / T, n = M * M;
     const h0 = new Float32Array(n * 2), kw = new Float32Array(n * 4);
@@ -176,7 +237,7 @@ export function modesFor(name, ci, layout = null) {
 
 // Every cascade of a preset on one layout, in one pass, with tweaks.
 // It draws the same random waves as modesFor, so tweaks keep each wave's phase.
-export function modesAll(name, layout, tw = {}) {
+export function modesAll(name: string, layout: CascadeSpec[], tw: SpectrumTweak = {}): Modes[] {
   const P = PRESETS[name], spectrum = spectrumOf(tweakSystems(P.systems, tw), tw);
   let seed = 20261008;
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
@@ -202,7 +263,7 @@ export function modesAll(name, layout, tw = {}) {
 }
 
 // The shared GPU layout at a grid size: long and mid at res, short at half.
-export const gpuLayout = (res = 256) => GPU_LAYOUT.map((c, k) => ({ ...c, M: k === 2 ? Math.max(64, res / 2) : res }));
+export const gpuLayout = (res = 256): CascadeSpec[] => GPU_LAYOUT.map((c, k) => ({ ...c, M: k === 2 ? Math.max(64, res / 2) : res }));
 
 // ---- Closed-form spectrum maths for the GPU pass (hvc-pndt).
 // The GPU evaluates systems from these numbers; no CPU rebuild per change.
@@ -210,7 +271,7 @@ export const gpuLayout = (res = 256) => GPU_LAYOUT.map((c, k) => ({ ...c, M: k =
 // Log-gamma by the Lanczos form, g = 7.
 const LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
   12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-function lgamma(z) {
+function lgamma(z: number): number {
   if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgamma(1 - z);
   z -= 1;
   let a = LANCZOS[0];
@@ -221,13 +282,14 @@ function lgamma(z) {
 
 // One over the spread integral of cos^(2s)(theta / 2) over a full turn.
 // Log-gamma keeps large spreads finite.
-export const dirNorm = (s) => 1 / (2 * Math.sqrt(Math.PI) * Math.exp(lgamma(s + 0.5) - lgamma(s + 1)));
+export const dirNorm = (s: number) => 1 / (2 * Math.sqrt(Math.PI) * Math.exp(lgamma(s + 0.5) - lgamma(s + 1)));
 
 // The JONSWAP shape integral over x = w / wp, cached per 0.01 of gamma.
-const SHAPE = new Map();
-export function shapeIntegral(gamma) {
+const SHAPE = new Map<number, number>();
+export function shapeIntegral(gamma: number): number {
   const key = Math.round(gamma * 100);
-  if (SHAPE.has(key)) return SHAPE.get(key);
+  const known = SHAPE.get(key);
+  if (known !== undefined) return known;
   const g = key / 100;
   let v = 0;
   for (let x = 0.05; x < 20; x += 0.0005) {
@@ -240,7 +302,7 @@ export function shapeIntegral(gamma) {
 
 // The numbers one system needs on the GPU.
 // alpha holds (hs / 4)^2 of variance; s is the spread exponent.
-export function systemParams(sys) {
+export function systemParams(sys: WaveSystem): SystemParams {
   const wp = (2 * Math.PI) / sys.tp;
   const alpha = ((sys.hs / 4) ** 2 * wp ** 4) / (G * G * shapeIntegral(sys.gamma));
   return { alpha, wp, gamma: sys.gamma, dir: sys.dir, s: sys.spread, dnorm: dirNorm(sys.spread) };
@@ -249,7 +311,7 @@ export function systemParams(sys) {
 // The seeded Gaussian pairs of every cascade: k in x, y and its mirror -k in z, w.
 // The draw order is modesAll's, so the same waves come out.
 // A half is zero when its own texel is out of band.
-export function seedPairs(layout) {
+export function seedPairs(layout: CascadeSpec[]): Float32Array[] {
   let seed = 20261008;
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
   const gauss = () => { const u = rand(), v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
@@ -271,7 +333,7 @@ export function seedPairs(layout) {
 }
 
 // Variance density at kx, kz from closed-form system numbers, as spectrumOf.
-function densityOf(P, kx, kz, damp, kc) {
+function densityOf(P: SystemParams[], kx: number, kz: number, damp: number, kc: number) {
   const k = Math.hypot(kx, kz);
   if (k < 1e-6 || !P.length) return 0;
   const w = Math.sqrt(G * k), dwdk = G / (2 * w), th = Math.atan2(kz, kx);
@@ -288,7 +350,7 @@ function densityOf(P, kx, kz, damp, kc) {
 }
 
 // The CPU reference for the GPU pass: seed pairs times the closed-form amplitudes.
-export function specOf(systems, layout, { damp = 0, cut = 0.5 } = {}) {
+export function specOf(systems: WaveSystem[], layout: CascadeSpec[], { damp = 0, cut = 0.5 }: SpectrumLimits = {}): Float32Array[] {
   const P = systems.map(systemParams), kc = cut / (2 * Math.PI), seeds = seedPairs(layout);
   return layout.map(({ size, M }, c) => {
     const dk = (2 * Math.PI) / size, out = seeds[c].slice();

@@ -3,11 +3,14 @@ import * as THREE from 'three/webgpu';
 import { texture, color, float } from 'three/tsl';
 import { nightLightData, LIT_KINDS, LIGHT } from './nightlightmath.ts';
 import { knobs } from './knobs.ts';
+import type { World } from '../sim/world.ts';
+import type { Sky } from './sky.ts';
+import type { V2, V3 } from './tsl.ts';
 
 // Milliseconds between light map rebuilds while lights go out.
 const REBUILD_GAP = 500;
 
-export function createNightLightView(world, { sky }) {
+export function createNightLightView(world: World, { sky }: { sky: Sky | null }) {
   const S = world.structures;
   const data = nightLightData(world.layout.lamps, S);
   const tex = new THREE.DataTexture(data, LIGHT.n, LIGHT.n, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -24,7 +27,7 @@ export function createNightLightView(world, { sky }) {
   return {
     tex,
     // Light that lands on a surface of colour albedo; uv spans the slab.
-    light(albedo, uvNode) {
+    light(albedo: V3, uvNode: V2) {
       const t = texture(tex).sample(uvNode);
       // Street lamps run cool white; windows spill warm amber.
       const l = color('#D8E4FF').mul(t.x.mul(0.3).mul(knobs.lampLight)).add(color('#FF9440').mul(t.y.mul(0.24).mul(knobs.windowLight)));
@@ -47,3 +50,5 @@ export function createNightLightView(world, { sky }) {
     dispose() { tex.dispose(); },
   };
 }
+
+export type NightLight = ReturnType<typeof createNightLightView>;

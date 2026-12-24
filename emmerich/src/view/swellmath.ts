@@ -3,7 +3,7 @@
 // Scatter (0 to 1) breaks the regular bands: wave sets, bent and short crests.
 const G = 9.81;
 
-function wave(len, amp, angDeg, phase) {
+function wave(len: number, amp: number, angDeg: number, phase: number) {
   const k = (2 * Math.PI) / len;
   const a = (angDeg * Math.PI) / 180;
   // Deep-water dispersion sets each wave's speed from its length.
@@ -42,12 +42,12 @@ export const WARP = [
 // Each wave's height swings along its crest, so crests are short.
 export const SHORT = { k: 0.021, depth: 0.6 };
 
-const smooth = (a, b, x) => {
+const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 
-export function swellEnvelope(x, z, t, scatter = 0) {
+export function swellEnvelope(x: number, z: number, t: number, scatter = 0) {
   let e = 1;
   for (const g of ENVELOPE) e += g.amp * Math.sin(g.kx * x + g.kz * z - g.w * t + g.ph);
   if (!scatter) return e;
@@ -57,14 +57,14 @@ export function swellEnvelope(x, z, t, scatter = 0) {
   return e + (sets - e) * scatter;
 }
 
-export function swellWarp(x, z) {
+export function swellWarp(x: number, z: number) {
   let p = 0;
   for (const g of WARP) p += g.amp * Math.sin(g.kx * x + g.kz * z + g.ph);
   return p;
 }
 
 // Mirrors the shader sum for tests and for boats on the CPU.
-export function swellHeight(x, z, t, scatter = 0) {
+export function swellHeight(x: number, z: number, t: number, scatter = 0) {
   const warp = scatter ? scatter * swellWarp(x, z) : 0;
   let h = 0;
   for (const w of SWELL) {

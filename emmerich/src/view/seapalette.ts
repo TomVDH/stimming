@@ -2,10 +2,21 @@
 // Each one switches live through shared uniforms.
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
+import type { Triple } from './slab.ts';
+
+interface SeaPalette {
+  label: string;
+  shallow: string;
+  deep: string;
+  bed: string;
+  glow: string;
+  absorb: Triple;
+  glowAmt: number;
+}
 
 // absorb: light loss per metre, red, green, blue.
 // Silty coastal water loses blue too, so it turns green-grey.
-export const SEAS = {
+export const SEAS: Record<string, SeaPalette> = {
   channel: { label: 'Channel', shallow: '#7A9884', deep: '#2E4850', bed: '#A39778', glow: '#88A893', absorb: [0.5, 0.2, 0.3], glowAmt: 0.45 },
   northsea: { label: 'North Sea', shallow: '#869799', deep: '#33434B', bed: '#99927E', glow: '#90A3A5', absorb: [0.55, 0.26, 0.32], glowAmt: 0.35 },
   atlantic: { label: 'Atlantic', shallow: '#4F8B93', deep: '#1B3B57', bed: '#B5A683', glow: '#5FAFAE', absorb: [0.45, 0.12, 0.1], glowAmt: 0.7 },
@@ -26,7 +37,7 @@ export const sea = {
   glass: uniform(1),
 };
 
-export function setSea(name) {
+export function setSea(name: string) {
   const s = SEAS[name] ?? SEAS.channel;
   sea.shallow.value.set(s.shallow);
   sea.deep.value.set(s.deep);

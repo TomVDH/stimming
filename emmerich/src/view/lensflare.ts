@@ -3,6 +3,8 @@
 // Streak and ghosts are 0 by default, so the frame is unchanged at rest.
 import { Fn, If, float, vec2, vec3, exp, dot, min, mix, select, screenUV } from 'three/tsl';
 import { fxLook as L } from './fxlook.ts';
+import type { F, V2, V3 } from './tsl.ts';
+import type { ImpactWash } from './impactwash.ts';
 
 // Depth samples: the source pixel and a ring round it, for soft cover.
 // The ring radius is a share of the screen height.
@@ -17,14 +19,14 @@ const STREAK_GAIN = 4, GHOST_GAIN = 1.5;
 const ORANGE = vec3(1, 0.42, 0.1), CREAM = vec3(1, 0.93, 0.8);
 
 // Blue never exceeds green; green never exceeds red.
-const warm = (c) => {
+const warm = (c: V3) => {
   const g = min(c.y, c.x);
   return vec3(c.x, g, min(c.z, g));
 };
 
 // `wash` holds the impact point, its glow, depth and colour.
 // `depthAt(uv)` returns the scene's view z at a screen point.
-export function lensFlare(wash, depthAt) {
+export function lensFlare(wash: ImpactWash['u'] & { spread?: F }, depthAt: (uv: V2) => F) {
   return Fn(() => {
     const acc = vec3(0, 0, 0).toVar();
     // A uniform branch skips the depth taps while the flare is off.

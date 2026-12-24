@@ -5,6 +5,7 @@ import { uSimTime } from './simtime.ts';
 import { organicNoise } from './noisetex.ts';
 import { knobs } from './knobs.ts';
 import { edgeMask } from './edge.ts';
+import type { V3 } from './tsl.ts';
 
 export const toyUniforms = {
   wrap: uniform(0.35),
@@ -20,15 +21,25 @@ export const toyUniforms = {
 // Shadow colours for the Light settings, as linear tints.
 export const SHADE_TINTS = { neutral: '#FFFFFF', cool: '#B9C8F0', slate: '#AEB8C8', violet: '#C2B4EA', teal: '#A8D8D2', warm: '#F0CDB0' };
 
+type DirectInput = Parameters<THREE.PhysicalLightingModel['direct']>[0];
+// The typings call these plain nodes; three always passes vec3 ones.
+interface LightData {
+  lightDirection: V3;
+  lightColor: V3;
+  reflectedLight: { directDiffuse: V3; directSpecular: V3; indirectDiffuse: V3 };
+}
+
 class SoftLighting extends THREE.PhysicalLightingModel {
-  indirectDiffuse(builder) {
+  indirectDiffuse(builder: THREE.NodeBuilder) {
     super.indirectDiffuse(builder);
-    builder.context.reflectedLight.indirectDiffuse.mulAssign(toyUniforms.shade.mul(toyUniforms.shadeLift));
+    // The typings leave the context open; the model fills it before this step.
+    const { reflectedLight } = builder.context as { reflectedLight: LightData['reflectedLight'] };
+    reflectedLight.indirectDiffuse.mulAssign(toyUniforms.shade.mul(toyUniforms.shadeLift));
   }
 
-  direct(params, builder) {
+  direct(params: DirectInput, builder: THREE.NodeBuilder) {
     super.direct(params, builder);
-    const { lightDirection, lightColor, reflectedLight } = params;
+    const { lightDirection, lightColor, reflectedLight } = params as unknown as LightData;
     const { wrap, rim, tint } = toyUniforms;
     const ndl = normalView.dot(lightDirection);
     const extra = ndl.add(wrap).div(wrap.add(1)).clamp().sub(ndl.clamp());
@@ -46,7 +57,7 @@ class SoftLighting extends THREE.PhysicalLightingModel {
 }
 
 export class ToyMaterial extends THREE.MeshStandardNodeMaterial {
-  constructor(params) {
+  constructor(params: THREE.MeshStandardNodeMaterialParameters) {
     super(params);
     // Every toy surface takes part in the edge fade; the shadow pass honours the mask too.
     this.maskNode = edgeMask();

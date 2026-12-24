@@ -12,10 +12,10 @@ const EARLY_MS = 1.5;
 
 // Paces frames to a cap from animation frame timestamps.
 export function createPacer() {
-  let next = null;
+  let next: number | null = null;
   return {
     // True when the frame at `now` should run under `cap` frames per second.
-    due(now, cap) {
+    due(now: number, cap: number) {
       if (!(cap > 0)) { next = null; return true; }
       const step = 1000 / cap;
       if (next !== null && now < next - EARLY_MS) return false;
@@ -31,7 +31,7 @@ export function createPacer() {
 
 // The sim step for a frame, in seconds.
 // A resumed frame steps zero, so the clock never leaps.
-export function frameDelta(raw, resumed, max = 1 / 15) {
+export function frameDelta(raw: number, resumed: boolean, max = 1 / 15) {
   if (resumed || !(raw > 0)) return 0;
   return Math.min(raw, max);
 }
@@ -51,12 +51,12 @@ export function createLoopGate({ cap = 0, pauseOnBlur = false } = {}) {
     set drift(v) { if (s.drift !== !!v) { s.drift = !!v; pacer.reset(); } },
     get asleep() { return s.asleep; },
     // Sleep stops the caller's loop, so no frame comes to note the pause.
-    setAsleep(v) { s.asleep = !!v; if (v) s.paused = true; },
-    setHidden(v) { s.hidden = !!v; },
-    setBlurred(v) { s.blurred = !!v; },
+    setAsleep(v: boolean) { s.asleep = !!v; if (v) s.paused = true; },
+    setHidden(v: boolean) { s.hidden = !!v; },
+    setBlurred(v: boolean) { s.blurred = !!v; },
     // Returns { run, resumed } for the animation frame at `now`.
     // Resumed is true on the first frame that runs after a pause.
-    frame(now) {
+    frame(now: number) {
       if (gate.paused) {
         s.paused = true;
         return { run: false, resumed: false };
@@ -92,3 +92,5 @@ export function createLoopGate({ cap = 0, pauseOnBlur = false } = {}) {
   };
   return gate;
 }
+
+export type LoopGate = ReturnType<typeof createLoopGate>;

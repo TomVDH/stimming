@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import { uniform, vec2, vec3, float, screenUV, exp, length, mix, luminance, color } from 'three/tsl';
 import { knobs } from './knobs.ts';
 import { fxLook as L } from './fxlook.ts';
+import type { V3 } from './tsl.ts';
 
 export function createImpactWash() {
   const u = {
@@ -21,7 +22,7 @@ export function createImpactWash() {
     colour: uniform(new THREE.Color(1, 1, 1)),
   };
   // Applies the wash to an HDR colour, before tone mapping.
-  const apply = (rgb) => {
+  const apply = (rgb: V3) => {
     const d = screenUV.sub(u.pos);
     const ax = d.x.mul(u.aspect), ay = d.y;
     const r = length(vec2(ax, ay));
@@ -41,3 +42,5 @@ export function createImpactWash() {
   };
   return { u, apply };
 }
+
+export type ImpactWash = ReturnType<typeof createImpactWash>;

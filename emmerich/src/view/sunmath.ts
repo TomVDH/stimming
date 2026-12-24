@@ -2,7 +2,7 @@
 const DEG = Math.PI / 180;
 
 // Zero declination puts sunrise at 6:00 and sunset at 18:00.
-export function sunDirection(hour, lat = 50.5) {
+export function sunDirection(hour: number, lat = 50.5) {
   const ha = 15 * DEG * (hour - 12);
   const phi = lat * DEG;
   const x = -Math.sin(ha);

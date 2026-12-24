@@ -1,5 +1,7 @@
 // Night light map on a 1 m grid: R is lamp light, G is window light, 0 to 255.
 import { makeGridSpec, HALF } from '../sim/grid.ts';
+import type { Point } from '../sim/grid.ts';
+import type { Structures } from '../sim/structures.ts';
 
 export const LIGHT = makeGridSpec(2 * HALF, 1);
 export const LIT_KINDS = new Set(['house', 'shop', 'pub', 'church', 'stall']);
@@ -9,9 +11,9 @@ const WINDOW_R = 14, WINDOW_FALL = 3.6;
 const LIT_HP = 30;
 
 // Smooth fade to zero at r, so pools have no rim.
-const taper = (d, r) => { const t = Math.min(1, Math.max(0, (r - d) / (0.6 * r))); return t * t * (3 - 2 * t); };
+const taper = (d: number, r: number) => { const t = Math.min(1, Math.max(0, (r - d) / (0.6 * r))); return t * t * (3 - 2 * t); };
 
-function stampMax(out, c, x0, x1, z0, z1, fn) {
+function stampMax(out: Uint8Array, c: number, x0: number, x1: number, z0: number, z1: number, fn: (x: number, z: number) => number) {
   const N = LIGHT.n;
   for (let iz = LIGHT.toIz(z0); iz <= LIGHT.toIz(z1); iz++) {
     for (let ix = LIGHT.toIx(x0); ix <= LIGHT.toIx(x1); ix++) {
@@ -24,7 +26,7 @@ function stampMax(out, c, x0, x1, z0, z1, fn) {
   }
 }
 
-export function nightLightData(lamps, S, out = new Uint8Array(LIGHT.n * LIGHT.n * 4)) {
+export function nightLightData(lamps: Point[], S: Structures, out = new Uint8Array(LIGHT.n * LIGHT.n * 4)) {
   out.fill(0);
   for (const l of lamps) {
     stampMax(out, 0, l.x - LAMP_R, l.x + LAMP_R, l.z - LAMP_R, l.z + LAMP_R, (x, z) => {

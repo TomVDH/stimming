@@ -4,11 +4,20 @@ import * as THREE from 'three/webgpu';
 import { texture, float, positionWorld } from 'three/tsl';
 import { read, GC } from '../sim/ground.ts';
 import { HALF } from '../sim/grid.ts';
+import type { Point } from '../sim/grid.ts';
+import type { World } from '../sim/world.ts';
+import type { GroundView } from './groundtex.ts';
+
+// An instanced mesh and the item each instance stands for.
+export interface Watched {
+  mesh: THREE.InstancedMesh;
+  items: Point[];
+}
 
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // Returns a sync that hides instances once their ground is stripped.
-export function stripWatch(world, entries) {
+export function stripWatch(world: World, entries: Watched[]) {
   let seen = -1;
   const hidden = entries.map(() => new Set());
   // The matrices at load, so a Reset can stand everything up again.
@@ -42,7 +51,7 @@ export function stripWatch(world, entries) {
 
 // Cuts a draped surface away where the ground is stripped.
 // Stripped is channel 3 of atlas layer a.
-export function stripMask(mat, ground) {
+export function stripMask(mat: THREE.NodeMaterial, ground: GroundView | null) {
   if (!ground) return;
   const uv = positionWorld.xz.add(HALF).div(2 * HALF);
   mat.opacityNode = float(1).sub(texture(ground.a).sample(uv).w);

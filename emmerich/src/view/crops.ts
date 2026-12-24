@@ -11,6 +11,17 @@ import { uSimTime } from './simtime.ts';
 import { toyMaterial } from './materials.ts';
 import { NO_AO_LAYER } from './pipeline.ts';
 import { qualityFor } from '../engine/quality.ts';
+import type { TierName } from '../engine/quality.ts';
+import type { TerrainView } from './terrain.ts';
+import type { GroundView } from './groundtex.ts';
+import type { World } from '../sim/world.ts';
+
+interface CropsOpts {
+  tier?: TierName;
+  terrainView: TerrainView;
+  getFocus: () => [number, number];
+  ground?: GroundView | null;
+}
 
 // One tapered blade: two quads and a tip; y runs 0 to 1, x is half the width.
 function bladeGeometry() {
@@ -23,7 +34,7 @@ function bladeGeometry() {
   return geo;
 }
 
-export function createCropsView(scene, world, { tier = 'high', terrainView, getFocus, ground: atlas = null }) {
+export function createCropsView(scene: THREE.Object3D, world: World, { tier = 'high', terrainView, getFocus, ground: atlas = null }: CropsOpts) {
   const count = qualityFor('toy', tier).blades;
   const W = Math.round(Math.sqrt(count));
   const uOrigin = uniform(new THREE.Vector2());
@@ -89,3 +100,5 @@ export function createCropsView(scene, world, { tier = 'high', terrainView, getF
     dispose() { scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); },
   };
 }
+
+export type CropsView = ReturnType<typeof createCropsView>;

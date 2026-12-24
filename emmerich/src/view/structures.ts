@@ -7,13 +7,27 @@ import { knobs } from './knobs.ts';
 import { depthAt } from '../sim/water.ts';
 import { waveShare } from './aqua/waveshare.ts';
 
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 import { buildPlanGeometry } from '../geom/structure.ts';
 import { toyMaterial } from './materials.ts';
+import { disposeGeometry } from './internals.ts';
+import type { ColorMesh } from '../geom/structure.ts';
+import type { V3 } from './tsl.ts';
+import type { Placed, Structures } from '../sim/structures.ts';
+import type { Point } from '../sim/grid.ts';
+import type { World } from '../sim/world.ts';
+import type { Sky } from './sky.ts';
+import type { WaterView } from './water.ts';
 
 const TEX_W = 64;
 
-function partTexture(S) {
+// One structure's baked mesh with its hull origin and boat number.
+interface Hull extends ColorMesh {
+  org: [number, number, number, number];
+  boat: number;
+}
+
+function partTexture(S: Structures) {
   const rows = Math.max(1, Math.ceil(S.parts.count / TEX_W));
   const data = new Uint8Array(TEX_W * rows * 4);
   const tex = new THREE.DataTexture(data, TEX_W, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -23,7 +37,7 @@ function partTexture(S) {
   return { tex, data };
 }
 
-function writeParts(S, data) {
+function writeParts(S: Structures, data: Uint8Array) {
   let k = 0;
   S.plans.forEach((plan) => {
     for (const p of plan.parts) {
@@ -36,7 +50,7 @@ function writeParts(S, data) {
 }
 
 // The boats' wave lift on the Aqua sea: one texel per boat, R height, G and B slope.
-function boatLift(boats) {
+function boatLift(boats: Point[]) {
   const data = new Float32Array(Math.max(1, boats.length) * 4);
   const tex = new THREE.DataTexture(data, Math.max(1, boats.length), 1, THREE.RGBAFormat, THREE.FloatType);
   tex.magFilter = tex.minFilter = THREE.NearestFilter;
@@ -52,7 +66,7 @@ export { waveShare };
 // Writes each boat's wave height and slope from heightAt(x, z, k).
 // k is the swell share at the boat's live depth, so the boat rides the drawn sea.
 // It runs every frame, so it allocates nothing.
-export function writeBoatLift(boats, heightAt, depthOf, data) {
+export function writeBoatLift(boats: Point[], heightAt: (x: number, z: number, k: number) => number, depthOf: (x: number, z: number) => number, data: Float32Array) {
   for (let i = 0; i < boats.length; i++) {
     const b = boats[i], k = waveShare(depthOf(b.x, b.z));
     data[i * 4] = heightAt(b.x, b.z, k);
@@ -64,15 +78,15 @@ export function writeBoatLift(boats, heightAt, depthOf, data) {
 
 // `keep(i)` picks which structures draw; the bench keeps a few.
 // water is the water view; an Aqua one carries the wave source, and the boats ride it.
-export function createStructureView(scene, world, { sky, keep = () => true, water = null }) {
+export function createStructureView(scene: THREE.Object3D, world: World, { sky, keep = () => true, water = null }: { sky: Sky | null; keep?: (i: number) => boolean; water?: WaterView | null }) {
   const waves = water?.waves ?? null;
-  const boats = [];
+  const boats: Placed[] = [];
   const S = world.structures;
   const { tex, data } = partTexture(S);
   writeParts(S, data);
   tex.needsUpdate = true;
 
-  const byKind = new Map();
+  const byKind = new Map<string, Hull[]>();
   S.list.forEach((s, i) => {
     if (!keep(i)) return;
     const g = buildPlanGeometry(S.plans[i], S.partStart[i]);
@@ -88,21 +102,22 @@ export function createStructureView(scene, world, { sky, keep = () => true, wate
       g.nrm[v * 3 + 2] = -nx * sn + nz * c;
     }
     // The fourth value is the swell share at this depth, as in swell.js.
-    g.org = [s.x, s.y, s.z, smooth(0.4, 5, depthAt(world.fluid, s.x, s.z))];
+    const org: Hull['org'] = [s.x, s.y, s.z, smooth(0.4, 5, depthAt(world.fluid, s.x, s.z))];
     // Each hull keeps its boat number for the Aqua lift texture.
-    g.boat = s.kind === 'boat' ? boats.push(s) - 1 : 0;
-    if (!byKind.has(s.kind)) byKind.set(s.kind, []);
-    byKind.get(s.kind).push(g);
+    const boat = s.kind === 'boat' ? boats.push(s) - 1 : 0;
+    const list = byKind.get(s.kind) ?? [];
+    list.push({ ...g, org, boat });
+    byKind.set(s.kind, list);
   });
 
   const part = attribute('aPart', 'float');
   const pid = int(part.add(0.5));
   const state = textureLoad(tex, ivec2(pid.mod(TEX_W), pid.div(TEX_W)));
   const group = new THREE.Group();
-  const mats = [];
+  const mats: THREE.Material[] = [];
   const lift = waves ? boatLift(boats) : null;
   // Built once, so the per-frame lift allocates nothing.
-  const depthOf = (x, z) => depthAt(world.fluid, x, z);
+  const depthOf = (x: number, z: number) => depthAt(world.fluid, x, z);
   for (const [kind, list] of byKind) {
     const nv = list.reduce((n, g) => n + g.pos.length / 3, 0);
     const ni = list.reduce((n, g) => n + g.idx.length, 0);
@@ -140,11 +155,12 @@ export function createStructureView(scene, world, { sky, keep = () => true, wate
     const mat = toyMaterial({ roughness: 0.75 });
     mat.vertexColors = true;
     // Detached parts collapse far below the slab.
-    let placed = positionLocal;
+    let placed: V3 = positionLocal;
     const mill = kind === 'windmill' ? S.list.findIndex((x) => x.kind === 'windmill') : -1;
-    if (mill >= 0) {
+    const sails = mill >= 0 ? S.plans[mill].parts.find((p) => p.spin) : undefined;
+    if (sails) {
       // Sails turn about the hub axis (Rodrigues rotation) on sim time.
-      const m = S.list[mill], sails = S.plans[mill].parts.find((p) => p.spin);
+      const m = S.list[mill];
       const c = Math.cos(m.yaw), sn = Math.sin(m.yaw), [px, py, pz] = sails.pos;
       const hub = vec3(m.x + px * c + pz * sn, m.y + py, m.z - px * sn + pz * c);
       const k = vec3(sn, 0, c);
@@ -183,7 +199,7 @@ export function createStructureView(scene, world, { sky, keep = () => true, wate
     // Reset reattached the parts; write their state again.
     reset() { S.dirty = true; },
     sync() {
-      if (lift && boats.length) {
+      if (lift && waves && boats.length) {
         writeBoatLift(boats, waves.heightAt, depthOf, lift.data);
         lift.tex.needsUpdate = true;
       }
@@ -194,10 +210,12 @@ export function createStructureView(scene, world, { sky, keep = () => true, wate
     },
     dispose() {
       scene.remove(group);
-      group.traverse((o) => o.geometry?.dispose());
+      group.traverse(disposeGeometry);
       mats.forEach((m) => m.dispose());
       tex.dispose();
       lift?.tex.dispose();
     },
   };
 }
+
+export type StructureView = ReturnType<typeof createStructureView>;

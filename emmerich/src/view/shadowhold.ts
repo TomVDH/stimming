@@ -14,9 +14,9 @@ export function createShadowHold() {
     // Draws the map on the next frame: a rebuild, reset or tier change.
     dirty() { force = true; },
     // Input: camera view and projection elements, sun direction, and a busy flag.
-    due({ view, proj, sun, busy }) {
+    due({ view, proj, sun, busy }: { view: number[]; proj: number[]; sun: number[]; busy: boolean }) {
       let moved = false;
-      const take = (src, at) => {
+      const take = (src: number[], at: number) => {
         for (let i = 0; i < src.length; i++) {
           if (Math.abs(src[i] - last[at + i]) > EPS) moved = true;
           last[at + i] = src[i];

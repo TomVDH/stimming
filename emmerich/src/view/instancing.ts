@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 
 export const INSTANCE_CAP = 512;
 
-export function sharedInstances(geo, mat, n) {
+export function sharedInstances(geo: THREE.BufferGeometry, mat: THREE.Material, n: number) {
   const mesh = new THREE.InstancedMesh(geo, mat, n <= INSTANCE_CAP ? INSTANCE_CAP : n);
   mesh.count = n;
   return mesh;

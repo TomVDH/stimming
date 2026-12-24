@@ -10,12 +10,46 @@ import { lensFlare } from './lensflare.ts';
 import { fxLook } from './fxlook.ts';
 import { prepassTargets } from './prepass.ts';
 import { qualityFor } from '../engine/quality.ts';
+import type { TierName } from '../engine/quality.ts';
+import type { UF, V2, V4 } from './tsl.ts';
+import type { PostFn, StyleKnobs } from './fxstyles/types.ts';
+
+// What the last build applied.
+interface Made {
+  msaa: number;
+  ao: boolean;
+  prepass: number;
+  aoSamples: number;
+  fxaa: boolean;
+}
+
+type Output = ReturnType<typeof renderOutput> | ReturnType<typeof fxaa>;
+// The effect nodes of the last build.
+interface Refs {
+  ao: ReturnType<typeof ssao> | null;
+  glow: ReturnType<typeof bloom> | null;
+  passes: THREE.PassNode[];
+  nodes: { dispose?(): void }[];
+  outputs: { tilt: Output; flat: Output } | null;
+}
+
+// The private pass and renderer fields that the warm-up copies.
+interface PassParts {
+  _cameraNear: UF;
+  _cameraFar: UF;
+  _layers: THREE.Layers | null;
+  _mrt: THREE.MRTNode | null;
+  _contextNodeCache: { version: number; context: THREE.ContextNode<unknown> } | null;
+}
+const partsOf = (p: THREE.PassNode) => p as unknown as PassParts;
+type FlowContext = { getFlowContextData(): object };
+interface RenderContexts { get(target: THREE.RenderTarget, mrt?: unknown, depth?: number): unknown }
 
 // Objects on this layer skip the AO prepass: blades, sprites, rings, the reticle.
 // The main camera enables it; the prepass sees layer 0 only.
 export const NO_AO_LAYER = 2;
 
-export function createPipeline(renderer, scene, camera, tier = 'high') {
+export function createPipeline(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, tier: TierName = 'high') {
   const u = {
     focus: uniform(400),
     band: uniform(28),
@@ -40,17 +74,17 @@ export function createPipeline(renderer, scene, camera, tier = 'high') {
   const drawSize = new THREE.Vector2();
   pipeline.outputColorTransform = false;
   let enabled = true;
-  let current = null;
+  let current: TierName = tier;
   // Effect nodes own their uniforms; render() copies our values into them.
-  const refs = { ao: null, glow: null, passes: [], nodes: [], outputs: null };
+  const refs: Refs = { ao: null, glow: null, passes: [], nodes: [], outputs: null };
   let dofWanted = true;
   // The style post function and its knobs.
   // A null post keeps the plain chain.
-  let post = null, postKnobs = {};
+  let post: PostFn | null = null, postKnobs: StyleKnobs = {};
   // What the last build applied, for the tier dump hook.
-  let made = null;
+  let made: Made | null = null;
 
-  function build(name) {
+  function build(name: TierName) {
     // A rebuild frees the last build's render targets first.
     for (const n of refs.nodes) n.dispose?.();
     refs.nodes = [];
@@ -90,12 +124,12 @@ export function createPipeline(renderer, scene, camera, tier = 'high') {
     const tilt = dof(scenePass.getTextureNode(), viewZ, u.focus, u.band, u.bokeh.mul(u.dofOn));
     // The look rig holds the bloom radius and threshold.
     const glow = bloom(scenePass.getTextureNode('emissive'), 1, fxLook.bloomRadius, fxLook.bloomThreshold);
-    const depthAt = (uv) => perspectiveDepthToViewZ(depthPass.getTextureNode('depth').sample(uv), depthPass._cameraNear, depthPass._cameraFar);
+    const depthAt = (uv: V2) => perspectiveDepthToViewZ(depthPass.getTextureNode('depth').sample(uv), partsOf(depthPass)._cameraNear, partsOf(depthPass)._cameraFar);
     const flare = lensFlare(wash.u, depthAt);
     refs.nodes.push(tilt, glow);
     refs.glow = glow;
     if (!t.ao) refs.ao = null;
-    const finish = (image) => {
+    const finish = (image: V4) => {
       // Slight slope and power add contrast; saturation restores toy colour.
       const graded = cdl(image.add(glow), vec3(1.04), vec3(0), vec3(1.08), u.sat);
       const vig = float(1).sub(screenUV.sub(0.5).length().smoothstep(0.35, 0.9).mul(u.vignette));
@@ -112,8 +146,9 @@ export function createPipeline(renderer, scene, camera, tier = 'high') {
     // The flat output reads the prepass depth at zero weight.
     // That renders the prepass first, never from inside the scene pass,
     // which would re-enter the scene's render list.
-    refs.outputs = { tilt: finish(tilt), flat: finish(viewZ.mul(0).add(scenePass.getTextureNode())) };
-    pipeline.outputNode = refs.outputs[dofWanted ? 'tilt' : 'flat'];
+    const outputs = { tilt: finish(tilt as unknown as V4), flat: finish(viewZ.mul(0).add(scenePass.getTextureNode())) };
+    pipeline.outputNode = outputs[dofWanted ? 'tilt' : 'flat'];
+    refs.outputs = outputs;
     pipeline.needsUpdate = true;
     current = name;
   }
@@ -128,15 +163,15 @@ export function createPipeline(renderer, scene, camera, tier = 'high') {
     render() {
       if (!enabled) { renderer.render(scene, camera); return; }
       if (refs.ao) refs.ao.radius.value = u.aoRadius.value;
-      refs.glow.strength.value = u.bloom.value + u.haze.value;
+      if (refs.glow) refs.glow.strength.value = u.bloom.value + u.haze.value;
       renderer.getDrawingBufferSize(drawSize);
       wash.u.aspect.value = drawSize.x / Math.max(1, drawSize.y);
       pipeline.render();
     },
-    setTier(name) { if (name !== current) build(name); },
+    setTier(name: TierName) { if (name !== current) build(name); },
     // A new post function rebuilds the current tier once.
     // Two styles can share one function, so new knobs rebuild it too.
-    setPost(fn, styleKnobs = {}) {
+    setPost(fn: PostFn | null | undefined, styleKnobs: StyleKnobs = {}) {
       const next = fn ?? null;
       const changed = next !== post || (next !== null && styleKnobs !== postKnobs);
       post = next;
@@ -146,11 +181,11 @@ export function createPipeline(renderer, scene, camera, tier = 'high') {
     // Tests read the live output node.
     get outputNode() { return pipeline.outputNode; },
     // Picks the output with or without the tilt-shift passes.
-    setDof(on) {
+    setDof(on: boolean) {
       dofWanted = on;
       u.dofOn.value = on ? 1 : 0;
-      const next = refs.outputs[on ? 'tilt' : 'flat'];
-      if (pipeline.outputNode !== next) { pipeline.outputNode = next; pipeline.needsUpdate = true; }
+      const next = refs.outputs?.[on ? 'tilt' : 'flat'];
+      if (next && pipeline.outputNode !== next) { pipeline.outputNode = next; pipeline.needsUpdate = true; }
     },
     // Compiles every material for each pass's exact target, MRT and context,
     // without blocking. A plain compileAsync matches none of them, so the
@@ -163,18 +198,22 @@ export function createPipeline(renderer, scene, camera, tier = 'high') {
         renderer.getDrawingBufferSize(size);
         p.setSize(size.width, size.height);
         const rt = renderer.getRenderTarget(), m = renderer.getMRT(), ctx = renderer.contextNode, mask = camera.layers.mask;
-        if (p._layers !== null) camera.layers.mask = p._layers.mask;
+        const own = partsOf(p);
+        if (own._layers !== null) camera.layers.mask = own._layers.mask;
         renderer.setRenderTarget(p.renderTarget);
-        renderer.setMRT(p._mrt);
+        renderer.setMRT(own._mrt);
         if (p.contextNode !== null) {
-          if (p._contextNodeCache === null || p._contextNodeCache.version !== p.version) {
-            p._contextNodeCache = { version: p.version, context: context({ ...renderer.contextNode.getFlowContextData(), ...p.contextNode.getFlowContextData() }) };
+          let cache = own._contextNodeCache;
+          if (cache === null || cache.version !== p.version) {
+            const flow = (n: unknown) => (n as FlowContext).getFlowContextData();
+            cache = { version: p.version, context: context({ ...flow(renderer.contextNode), ...flow(p.contextNode) }) };
+            own._contextNodeCache = cache;
           }
-          renderer.contextNode = p._contextNodeCache.context;
+          renderer.contextNode = cache.context;
         }
         // A pass renders nested in the output quad, at call depth 1.
         // compileAsync keys its render context at depth 0, so nothing it built was reused.
-        const contexts = renderer._renderContexts, get = contexts.get;
+        const contexts = (renderer as unknown as { _renderContexts: RenderContexts })._renderContexts, get = contexts.get;
         contexts.get = (t, mrt = null, depth = 0) => get.call(contexts, t, mrt, t === p.renderTarget && depth === 0 ? 1 : depth);
         try { await renderer.compileAsync(scene, camera); } finally {
           contexts.get = get;
@@ -187,8 +226,10 @@ export function createPipeline(renderer, scene, camera, tier = 'high') {
       }
       return ms;
     },
-    setEnabled(on) { enabled = on; },
+    setEnabled(on: boolean) { enabled = on; },
     get enabled() { return enabled; },
     dispose() { pipeline.dispose(); },
   };
 }
+
+export type Pipeline = ReturnType<typeof createPipeline>;

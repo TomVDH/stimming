@@ -11,10 +11,36 @@ import { chamferBox } from '../geom/prims.ts';
 import { createRng } from '../sim/rng.ts';
 import { toyMaterial } from './materials.ts';
 import { PALETTE } from './palette.ts';
+import { disposeGeometry } from './internals.ts';
+import type { Watched } from './strip.ts';
+import type { GroundView } from './groundtex.ts';
+import type { Mesh } from '../geom/prims.ts';
+import type { Yard } from '../sim/yards.ts';
+import type { Terrain } from '../sim/terrain.ts';
+import type { NightLight } from './nightlight.ts';
+import type { World } from '../sim/world.ts';
+import type { Line } from '../sim/layout.ts';
 
 const LIFT = 0.08;
 
-function coloured(g) {
+// One prop to place; a missing field takes its neutral value.
+interface Item {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  s?: number;
+  sx?: number;
+  sy?: number;
+  sz?: number;
+  tint?: number;
+}
+
+interface Painted extends Mesh {
+  col?: ArrayLike<number> | null;
+}
+
+function coloured(g: Painted) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(g.pos), 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(g.nrm), 3));
@@ -23,7 +49,7 @@ function coloured(g) {
   return geo;
 }
 
-function instanced(geo, mat, items, name) {
+function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, items: Item[], name: string) {
   const mesh = sharedInstances(geo, mat, items.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
   items.forEach((it, i) => {
@@ -42,8 +68,8 @@ function instanced(geo, mat, items, name) {
 }
 
 // One merged ground mesh: a 1 m grid per yard, draped on the terrain.
-function groundGeometry(yards, terrain) {
-  const pos = [], nrm = [], uvs = [], style = [], half = [], idx = [], n = [0, 1, 0];
+function groundGeometry(yards: Yard[], terrain: Terrain) {
+  const pos: number[] = [], nrm: number[] = [], uvs: number[] = [], style: number[] = [], half: number[] = [], idx: number[] = [], n = [0, 1, 0];
   for (const y of yards) {
     const nx = Math.max(2, Math.ceil(y.width)), nz = Math.max(2, Math.ceil(y.depth)), base = pos.length / 3;
     for (let j = 0; j <= nz; j++) {
@@ -59,7 +85,7 @@ function groundGeometry(yards, terrain) {
       }
     }
     // Plots on either side of a road wind opposite ways; flip so all face up.
-    const P = (k) => pos.slice((base + k) * 3, (base + k) * 3 + 3);
+    const P = (k: number) => pos.slice((base + k) * 3, (base + k) * 3 + 3);
     const [A, D, B] = [P(0), P(nx + 1), P(1)];
     const up = (D[2] - A[2]) * (B[0] - A[0]) - (D[0] - A[0]) * (B[2] - A[2]) > 0;
     for (let j = 0; j < nz; j++) {
@@ -79,7 +105,7 @@ function groundGeometry(yards, terrain) {
   return geo;
 }
 
-function groundMaterial(night) {
+function groundMaterial(night: NightLight | null) {
   const mat = toyMaterial({ roughness: 0.95, aoAttr: false });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -2;
@@ -108,18 +134,18 @@ function groundMaterial(night) {
   return mat;
 }
 
-export function createYardView(scene, world, { night = null, ground: atlas = null } = {}) {
+export function createYardView(scene: THREE.Object3D, world: World, { night = null, ground: atlas = null }: { night?: NightLight | null; ground?: GroundView | null } = {}) {
   const { layout, terrain } = world;
   const r = createRng(`yards/${world.seed}`);
-  const y = (x, z) => heightAt(terrain, x, z);
+  const y = (x: number, z: number) => heightAt(terrain, x, z);
   const group = new THREE.Group();
-  const mats = [];
+  const mats: THREE.Material[] = [];
   const mat = () => { const m = toyMaterial({ roughness: 0.85, aoAttr: false }); m.vertexColors = true; mats.push(m); return m; };
 
   const ground = new THREE.Mesh(groundGeometry(layout.yards, terrain), groundMaterial(night));
   stripMask(ground.material, atlas);
-  const watched = [];
-  const add = (mesh, items) => { watched.push({ mesh, items }); group.add(mesh); };
+  const watched: Watched[] = [];
+  const add = (mesh: THREE.InstancedMesh, items: Item[]) => { watched.push({ mesh, items }); group.add(mesh); };
   ground.receiveShadow = true;
   mats.push(ground.material);
   group.add(ground);
@@ -130,7 +156,7 @@ export function createYardView(scene, world, { night = null, ground: atlas = nul
   }
 
   // Fences and garden hedges run in bays along each boundary segment.
-  const bays = (segs, step) => segs.flatMap((s) => {
+  const bays = (segs: Line[], step: number) => segs.flatMap((s) => {
     const dx = s.bx - s.ax, dz = s.bz - s.az, len = Math.sqrt(dx * dx + dz * dz), n = Math.max(1, Math.round(len / step));
     return Array.from({ length: n }, (_, k) => {
       const x = s.ax + dx * (k + 0.5) / n, z = s.az + dz * (k + 0.5) / n;
@@ -155,7 +181,7 @@ export function createYardView(scene, world, { night = null, ground: atlas = nul
     reset() { strip.reset(); },
     dispose() {
       scene.remove(group);
-      group.traverse((o) => o.geometry?.dispose());
+      group.traverse(disposeGeometry);
       mats.forEach((m) => m.dispose());
     },
   };

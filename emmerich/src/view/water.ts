@@ -21,6 +21,48 @@ import { edgeFade } from './edge.ts';
 import { prepassTargets } from './prepass.ts';
 import { createAquaWater } from './aqua/toywater.ts';
 import { qualityFor } from '../engine/quality.ts';
+import { disposeGeometry, disposeMaterial } from './internals.ts';
+import { rgb } from './tsl.ts';
+import type { TierName } from '../engine/quality.ts';
+import type { Sky } from './sky.ts';
+import type { View } from './view.ts';
+import type { F, Tex, V2, V3, V4 } from './tsl.ts';
+import type { World } from '../sim/world.ts';
+import type { Edge } from './slab.ts';
+import type { AquaLook, WaterMode } from './aqua/toylook.ts';
+import type { SeaUniforms } from './aqua/sea.ts';
+import type { WaveSource } from './aqua/waves.ts';
+
+export interface WaterOpts {
+  renderer: THREE.WebGPURenderer;
+  tier?: TierName;
+  sky?: Sky | null;
+  waterMode?: WaterMode | null;
+  // The Aqua sea draws its own foam and reads no flow.
+  foam?: boolean;
+  flow?: boolean;
+  // The Aqua sea's settings, live.
+  camera?: THREE.Camera;
+  tierOf?: () => TierName;
+  look?: () => AquaLook;
+  lookVersion?: () => number;
+  seaState?: string;
+}
+
+export interface WaterView extends View {
+  group: THREE.Group;
+  texNode: Tex;
+  // Cells along one side of the solver.
+  n: number;
+  reset(): void;
+  // The rest exists on the Aqua sea only.
+  ready?: Promise<void>;
+  waves?: WaveSource;
+  seaUniforms?: SeaUniforms;
+  readonly seaState?: string;
+  setSeaState?: (name: string) => Promise<void>;
+  setLook?: (look: AquaLook) => void;
+}
 
 // Foam decays with this time constant, in seconds.
 const FOAM_LIFE = 2.8;
@@ -37,10 +79,10 @@ const DRIFT = [{ speed: 1.6, ang: 0.12 }, { speed: 1.1, ang: -0.2 }];
 export const waterTextureData = packWater;
 
 // Wobble that bends shoal crests and wash lines alike.
-const shoalWob = (x, z) => mx_noise_float(vec3(x, 0, z).mul(0.04));
+const shoalWob = (x: F, z: F) => mx_noise_float(vec3(x, 0, z).mul(0.04));
 
 // Height of the shallow-water waves; zero on dry sand and in deep water.
-function shoalHeight(depth, wob) {
+function shoalHeight(depth: F, wob: F) {
   const phase = depth.mul(SHOAL.perDepth).add(uSimTime.mul(SHOAL.rate)).add(wob.mul(0.6));
   const env = smoothstep(0.25, 1.2, depth).mul(smoothstep(9, 3, depth));
   // The crest sits where the wash foam line sits.
@@ -49,10 +91,10 @@ function shoalHeight(depth, wob) {
 
 // Swell and shoal waves belong to the sea; a flood over land shows neither.
 // Depth bands on sloping flooded land otherwise read as ribs.
-const overSea = (wv) => smoothstep(1, -2, wv.x.sub(wv.y));
+const overSea = (wv: V4) => smoothstep(1, -2, wv.x.sub(wv.y));
 
 // Water height at a point: solver surface, deep swell, shallow waves.
-function surfaceY(x, z, wv) {
+function surfaceY(x: F, z: F, wv: V4) {
   return wv.x.add(swellNode(x, z).h.mul(swellFade(wv.y)).add(shoalHeight(wv.y, shoalWob(x, z))).mul(overSea(wv)));
 }
 
@@ -92,33 +134,33 @@ const MURK_MEAN = 1.05;
 
 // Murk density at a point, in drifting soft clouds.
 // Noise in x and z alone smeared along view rays into radial streaks.
-function murk(q, t) {
+function murk(q: V3, t: F) {
   const at = vec2(q.x.add(q.y.mul(0.8)), q.z.sub(q.y.mul(0.6)));
   return smoothstep(0.3, 0.75, organicNoise(at, 90, vec2(t.mul(0.01), t.mul(-0.007)))).mul(1.6).add(0.25);
 }
 
 // Forward scatter: the water shines through when the view faces the sun.
-function scatterPhase(dir) {
+function scatterPhase(dir: V3) {
   const fwd = max(dot(dir, uSunDir), 0);
   return fwd.mul(fwd).mul(fwd).mul(1.6).add(0.35);
 }
 
 // Sunlight left at a depth: beams reach Caustic depth, then a fuzzy dark remains.
-const rayReach = (depth) => exp(depth.div(knobs.causticDepth.mul(-25).min(-1))).mul(0.75).add(0.18);
+const rayReach = (depth: F) => exp(depth.div(knobs.causticDepth.mul(-25).min(-1))).mul(0.75).add(0.18);
 // The same sunlight per channel, coloured by the water it came down through.
-const sunAt = (depth, loss) => exp(loss.mul(depth).negate()).mul(rayReach(depth));
+const sunAt = (depth: F, loss: V3) => exp(loss.mul(depth).negate()).mul(rayReach(depth));
 
 // Glass blending over the real seabed.
 // Alpha keeps the channel water dims most; the bed estimate adds what the others keep.
-function glass(body, keep, bedEst, edge) {
+function glass(body: V3, keep: V3, bedEst: V3, edge: F) {
   const kMin = min(min(keep.x, keep.y), keep.z);
   const a = float(1).sub(kMin).max(0.02);
-  const rgb = body.add(bedEst.mul(keep.sub(kMin))).div(a);
-  return vec4(rgb.max(0), a.mul(edge));
+  const lit = body.add(bedEst.mul(keep.sub(kMin))).div(a);
+  return vec4(lit.max(0), a.mul(edge));
 }
 
 // Finite-difference slope of one drifting noise layer, turned by rot radians.
-function rippleSlope(scale, rot, drift, rise) {
+function rippleSlope(scale: number, rot: number, drift: { speed: number; ang: number }, rise: number) {
   const c = Math.cos(rot), sn = Math.sin(rot);
   // Ripples drift toward the shore, to the north.
   // A fixed drift never jumps when the solver flow changes.
@@ -137,14 +179,15 @@ function rippleSlope(scale, rot, drift, rise) {
 // A prepass copy splits that pass in two and feeds only normals.
 // The prepass keeps the last copy; its colour output ignores it.
 class SceneCopyNode extends THREE.ViewportSharedTextureNode {
-  updateBefore(frame) {
-    if (prepassTargets.has(frame.renderer.getRenderTarget())) return;
+  updateBefore(frame: THREE.NodeFrame): undefined {
+    const target = frame.renderer?.getRenderTarget();
+    if (target && prepassTargets.has(target)) return;
     super.updateBefore(frame);
   }
 }
-const sceneBehind = (uv) => nodeObject(new SceneCopyNode(uv));
+const sceneBehind = (uv: V2) => nodeObject(new SceneCopyNode(uv));
 
-function waterMaterial(texNode, foamNode, N, CELL, { refract = false, envMap = null } = {}) {
+function waterMaterial(texNode: Tex, foamNode: Tex, N: number, CELL: number, { refract = false, envMap = null }: { refract?: boolean; envMap?: THREE.Texture | null } = {}) {
   const mat = new THREE.MeshStandardNodeMaterial({ transparent: true, roughness: 0.08, metalness: 0 });
   // The scene dims image light to 0.35; water then mirrors a grey sky and reads as tar.
   // Its own env map lifts the sky reflection close to the real sky.
@@ -207,7 +250,7 @@ function waterMaterial(texNode, foamNode, N, CELL, { refract = false, envMap = n
   // Foam is coverage: a patch is white or absent; only a thin edge blends.
   // The edge widens with the pixel footprint, so far grain never aliases into speckle.
   const edgeW = max(fwidth(grain).mul(1.5), 0.04);
-  const organic = (amount) => { const th = float(1).sub(amount.mul(0.9)); return smoothstep(th.sub(edgeW), th.add(edgeW), grain); };
+  const organic = (amount: F) => { const th = float(1).sub(amount.mul(0.9)); return smoothstep(th.sub(edgeW), th.add(edgeW), grain); };
   // A broad, slow cloud mask thins open-sea foam in soft patches, so no sheet of grain repeats.
   // Shore foam keeps the waterline; Foam breakup sets how much the mask bites.
   const veil = organicNoise(positionWorld.xz, 320, vec2(t.mul(0.0012), t.mul(-0.0009))).sub(0.5).mul(2.2).add(0.5).clamp();
@@ -243,7 +286,7 @@ function waterMaterial(texNode, foamNode, N, CELL, { refract = false, envMap = n
   const bedEst = seabedColour(w.x.sub(depth)).mul(hue).mul(waterTune.bed);
   // Foam scatters light every way, so a low sun does not grey it.
   const inner = mix(c.mul(uDaylight).mul(0.22), up, sea.glass);
-  mat.emissiveNode = color('#F4F1EA').mul(uDaylight).mul(foam.mul(0.32)).add(inner.mul(float(1).sub(foam)));
+  mat.emissiveNode = rgb(color('#F4F1EA')).mul(uDaylight).mul(foam.mul(0.32)).add(inner.mul(float(1).sub(foam)));
   // Only the dry edge fades; the glass blend sets how much bed shows.
   // The edge fade thins out inland water; the sea stays whole over its cut faces.
   mat.opacityNode = smoothstep(DRY, 0.15, depth).mul(edgeFade(w.x.sub(depth)));
@@ -254,7 +297,9 @@ function waterMaterial(texNode, foamNode, N, CELL, { refract = false, envMap = n
   const crestLift = smoothstep(-0.2, 0.7, sw.h.mul(fade).add(shoal)).add(steep.mul(4)).clamp();
   const glow = sea.glow.mul(back.mul(back).mul(back).mul(crestLift).mul(day).mul(knobs.waterGlow).mul(sea.glowAmt).mul(0.2));
   const setupOutput = mat.setupOutput.bind(mat);
-  mat.setupOutput = (builder, out) => {
+  mat.setupOutput = (builder, lit) => {
+    // The lit output is always RGBA.
+    const out = lit as V4;
     // Sun glints roll off softly instead of stopping flat.
     // A hard cap made the sun path one grey sheet; no roll-off grows white bokeh discs.
     // Foam is matte white, so the roll-off leaves it alone.
@@ -267,7 +312,7 @@ function waterMaterial(texNode, foamNode, N, CELL, { refract = false, envMap = n
     const body = out.rgb.mul(k).add(glow.mul(float(1).sub(foam)));
     // Classic water: one alpha that thickens with depth.
     const classic = vec4(body, out.a.mul(mix(float(0.55), float(0.96), max(deep, foam))));
-    let clear = glass(body, keep, bedEst, out.a);
+    let clear: V4 = glass(body, keep, bedEst, out.a);
     if (refract) {
       // The real scene behind shows through, bent by the waves.
       // The bend fades out at the waterline and is clamped, so little leaks in from the foreground.
@@ -281,15 +326,15 @@ function waterMaterial(texNode, foamNode, N, CELL, { refract = false, envMap = n
 }
 
 // The four cut faces, just outside the slab.
-export const EDGES = [
-  { at: (s) => [s, HALF + 0.05], normal: [0, 0, 1], flip: false },
-  { at: (s) => [s, -HALF - 0.05], normal: [0, 0, -1], flip: true },
-  { at: (s) => [-HALF - 0.05, s], normal: [-1, 0, 0], flip: false },
-  { at: (s) => [HALF + 0.05, s], normal: [1, 0, 0], flip: true },
+export const EDGES: Edge[] = [
+  { at: (s: number) => [s, HALF + 0.05], normal: [0, 0, 1], flip: false },
+  { at: (s: number) => [s, -HALF - 0.05], normal: [0, 0, -1], flip: true },
+  { at: (s: number) => [-HALF - 0.05, s], normal: [-1, 0, 0], flip: false },
+  { at: (s: number) => [HALF + 0.05, s], normal: [1, 0, 0], flip: true },
 ];
 
 // One strip per edge, s0 to s1, from the bed to the water surface.
-export function sectionStrip(world, edge, s0 = -HALF, s1 = HALF, step = world.fluid.dx) {
+export function sectionStrip(world: World, edge: Edge, s0 = -HALF, s1 = HALF, step = world.fluid.dx) {
   const steps = Math.max(1, Math.round((s1 - s0) / step));
   const pos = [], top = [], bed = [], idx = [];
   for (let k = 0; k <= steps; k++) {
@@ -318,7 +363,7 @@ export function sectionStrip(world, edge, s0 = -HALF, s1 = HALF, step = world.fl
 // XP takes fine steps; other tiers take a few coarse ones, a cheap fake of the same look.
 export const VOLUME = { fine: { steps: 16, len: 7 }, coarse: { steps: 5, len: 18 } };
 
-export function sectionMaterial(texNode, N = FLUID.n, { volume = VOLUME.coarse } = {}) {
+export function sectionMaterial(texNode: Tex, N = FLUID.n, { volume = VOLUME.coarse } = {}) {
   // Aquarium glass: unlit, so no glare or sheen sits on the face.
   // All its light comes from the water behind it.
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
@@ -353,7 +398,7 @@ export function sectionMaterial(texNode, N = FLUID.n, { volume = VOLUME.coarse }
   // Rays need a sun in the sky.
   const sunUp = smoothstep(-0.02, 0.2, uSunDir.y);
   const jitter = interleavedGradientNoise(screenCoordinate.xy);
-  const fieldAt = (q) => texNode.sample(q.xz.add(HALF).div(2 * HALF).clamp(0, 1)).level(0);
+  const fieldAt = (q: V3) => texNode.sample(q.xz.add(HALF).div(2 * HALF).clamp(0, 1)).level(float(0));
   // One compact loop, not unrolled steps: the shader stays small and compiles fast.
   // Texture noise only; gradient noise per step made the compile slow.
   const march = Fn(() => {
@@ -426,7 +471,7 @@ export function sectionMaterial(texNode, N = FLUID.n, { volume = VOLUME.coarse }
   const onX = smoothstep(HALF - 2, HALF, positionWorld.x.abs());
   const slope = mix(uSunDir.x, uSunDir.z, onX).div(uSunDir.y.max(0.2));
   const rays = mx_noise_float(vec3(along.add(below.mul(slope)).mul(0.03), t.mul(0.02), 0)).mul(0.5).add(0.5);
-  const shafts = sea.glow.mul(hue).mul(smoothstep(0.68, 0.88, rays)).mul(exp(below.div(-25))).mul(knobs.glassGlow).mul(0.12);
+  const shafts = rgb(sea.glow).mul(hue).mul(smoothstep(0.68, 0.88, rays)).mul(exp(below.div(-25))).mul(knobs.glassGlow).mul(0.12);
   const glassColor = glow.mul(rayReach(below)).add(shafts);
   const glassAlpha = mix(float(0.86), float(0.97), smoothstep(0, 25, below));
 
@@ -447,7 +492,7 @@ export function sectionMaterial(texNode, N = FLUID.n, { volume = VOLUME.coarse }
   return mat;
 }
 
-function streamRibbon(world) {
+function streamRibbon(world: World) {
   const { river, estuaryStart } = world.skeleton;
   const pos = [], idx = [];
   for (let i = 0; i <= estuaryStart; i++) {
@@ -473,7 +518,7 @@ function streamRibbon(world) {
   return new THREE.Mesh(g, mat);
 }
 
-export function createWaterView(scene, world, opts) {
+export function createWaterView(scene: THREE.Object3D, world: World, opts: WaterOpts): WaterView {
   // New and New Lite lay the Aqua sea on this water.
   if (opts.waterMode === 'new' || opts.waterMode === 'lite') return createAquaWater(scene, world, opts);
   const { renderer, tier = 'high', sky = null } = opts;
@@ -496,7 +541,7 @@ export function createWaterView(scene, world, opts) {
   // Rows that still hold foam; z1 < z0 is none.
   let foamZ0 = N, foamZ1 = -1;
   // Froths fresh rows z0 to z1 and fades every row that holds foam.
-  function updateFoam(dt, z0, z1) {
+  function updateFoam(dt: number, z0: number, z1: number) {
     if (!foamOn) return;
     const keep = Math.exp(-dt / FOAM_LIFE);
     const a = Math.min(z0, foamZ0), b = Math.max(z1, foamZ1);
@@ -588,7 +633,7 @@ export function createWaterView(scene, world, opts) {
     },
     dispose() {
       scene.remove(group);
-      group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
+      group.traverse((o) => { disposeGeometry(o); disposeMaterial(o); });
       tex.dispose();
       foamTex.dispose();
     },

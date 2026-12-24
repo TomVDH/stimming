@@ -5,6 +5,8 @@ import { color } from 'three/tsl';
 import { jetAt } from '../sim/military.ts';
 import { TICK } from '../sim/clock.ts';
 import { NO_AO_LAYER } from './pipeline.ts';
+import type { World } from '../sim/world.ts';
+import type { Vec } from '../sim/military.ts';
 
 // Jets drawn at once.
 const MAX = 4;
@@ -36,7 +38,7 @@ function jetGeometry() {
   return geo;
 }
 
-export function createAircraftView(scene, world, { camera, now = () => world.time }) {
+export function createAircraftView(scene: THREE.Object3D, world: World, { camera, now = () => world.time }: { camera: THREE.Camera; now?: () => number }) {
   const group = new THREE.Group();
   const jetMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.45, metalness: 0.5, flatShading: true });
   jetMat.colorNode = color('#7E848B');
@@ -50,7 +52,7 @@ export function createAircraftView(scene, world, { camera, now = () => world.tim
 
   const pos = new THREE.Vector3(), q = new THREE.Quaternion(), still = new THREE.Quaternion(), scl = new THREE.Vector3(), m4 = new THREE.Matrix4();
   const fwd = new THREE.Vector3(0, 0, 1), dir = new THREE.Vector3(), side = new THREE.Vector3();
-  const p = {};
+  const p: Vec = { x: 0, y: 0, z: 0 };
 
   return {
     group,

@@ -1,2 +1,4 @@
 // Papercraft style: a stub until its batch builds it.
-export default { id: 'paper', name: 'Papercraft', ready: false };
+import type { FxStyle } from './types.ts';
+
+export default { id: 'paper', name: 'Papercraft', ready: false } satisfies FxStyle;

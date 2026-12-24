@@ -2,8 +2,9 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { FINE } from '../sim/grid.ts';
+import type { World } from '../sim/world.ts';
 
-function atlasTexture(arr) {
+function atlasTexture(arr: Uint8Array) {
   // The texture wraps the sim array, so an upload needs no copy.
   const t = new THREE.DataTexture(arr, FINE.n, FINE.n, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.magFilter = THREE.LinearFilter;
@@ -13,7 +14,7 @@ function atlasTexture(arr) {
   return t;
 }
 
-export function createGroundView(world) {
+export function createGroundView(world: World) {
   const g = world.ground;
   const a = atlasTexture(g.a), b = atlasTexture(g.b);
   return {
@@ -32,3 +33,5 @@ export function createGroundView(world) {
     dispose() { a.dispose(); b.dispose(); },
   };
 }
+
+export type GroundView = ReturnType<typeof createGroundView>;

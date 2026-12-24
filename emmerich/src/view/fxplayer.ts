@@ -1,5 +1,38 @@
 // Effect player: plays an fx.json effect, a timeline of burst rows.
 // Rows fire by delay and repeat in particle time; nothing is random here.
+import type { Burst, BurstOpts, Ends } from './fxstyles/types.ts';
+import type { Triple } from './slab.ts';
+
+// One row of an effect; ROW_FIELDS says what each field means.
+export interface Row {
+  pool: string;
+  n?: number;
+  delay?: number;
+  repeat?: number;
+  every?: number;
+  radius?: number;
+  inner?: number;
+  height?: number;
+  offset?: [number, number];
+  up?: Ends;
+  power?: number;
+  scale?: number;
+  along?: boolean;
+}
+
+export interface Effect {
+  bursts?: Row[];
+}
+
+// Where an effect plays; `to` ends a path.
+export interface PlayAt {
+  x: number;
+  y: number;
+  z: number;
+  to?: Triple;
+  // Turns counts per metre into counts.
+  perMetre?: number;
+}
 
 // Row fields, with what each means; the fx.json check uses this list.
 export const ROW_FIELDS = {
@@ -19,12 +52,12 @@ export const ROW_FIELDS = {
 };
 
 // `burst(pool, opts)` queues one burst; `now()` is particle time in seconds.
-export function createFxPlayer(burst, now) {
+export function createFxPlayer(burst: Burst, now: () => number) {
   // Pending firings, earliest first: [time, row, at].
-  const queue = [];
-  const fire = (row, at) => {
+  const queue: [number, Row, PlayAt][] = [];
+  const fire = (row: Row, at: PlayAt) => {
     const [ox, oz] = row.offset ?? [0, 0];
-    const opts = {
+    const opts: BurstOpts = {
       x: at.x + ox, y: at.y + (row.height ?? 0), z: at.z + oz,
       n: (row.n ?? 100) * (at.perMetre ?? 1), radius: row.radius ?? 4, inner: row.inner ?? 0,
       power: row.power ?? 1, scale: row.scale ?? 1,
@@ -36,7 +69,7 @@ export function createFxPlayer(burst, now) {
   };
   const player = {
     // Schedules every row of `effect` from now; rows due now fire at once.
-    play(effect, at) {
+    play(effect: Effect | null | undefined, at: PlayAt) {
       const t0 = now();
       for (const row of effect?.bursts ?? []) {
         if (!row?.pool) continue;
@@ -50,8 +83,8 @@ export function createFxPlayer(burst, now) {
     step() {
       const t = now();
       while (queue.length && queue[0][0] <= t + 1e-9) {
-        const [, row, at] = queue.shift();
-        fire(row, at);
+        const next = queue.shift();
+        if (next) fire(next[1], next[2]);
       }
     },
     get pending() { return queue.length; },
@@ -60,3 +93,5 @@ export function createFxPlayer(burst, now) {
   };
   return player;
 }
+
+export type FxPlayer = ReturnType<typeof createFxPlayer>;

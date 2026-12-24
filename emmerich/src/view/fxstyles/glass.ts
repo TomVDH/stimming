@@ -1,2 +1,4 @@
 // Blown glass style: a stub until its batch builds it.
-export default { id: 'glass', name: 'Blown glass', ready: false };
+import type { FxStyle } from './types.ts';
+
+export default { id: 'glass', name: 'Blown glass', ready: false } satisfies FxStyle;

@@ -5,14 +5,25 @@ import { FINE, HALF } from '../sim/grid.ts';
 import { heightAt } from '../sim/terrain.ts';
 import { PALETTE } from './palette.ts';
 import { toyMaterial } from './materials.ts';
+import { disposeGeometry } from './internals.ts';
+import type { World } from '../sim/world.ts';
+
+export type Triple = [number, number, number];
+// One side of a cut: its line on the map and the way it faces.
+export interface Edge {
+  at: (s: number) => [number, number];
+  normal: Triple;
+  // Water faces wind the other way on two sides.
+  flip?: boolean;
+}
 
 // Deep enough for the drop-off: the seabed reaches about -95 m.
 export const BOTTOM = -130;
 
 // Builds one side strip from s0 to s1; the winding is chosen to face `normal`.
-export function sideStrip(world, edge, s0 = -HALF, s1 = HALF, step = FINE.cell) {
+export function sideStrip(world: World, edge: Edge, s0 = -HALF, s1 = HALF, step = FINE.cell) {
   const steps = Math.max(1, Math.round((s1 - s0) / step));
-  const pos = [], top = [], nrm = [], idx = [];
+  const pos: number[] = [], top: number[] = [], nrm: number[] = [], idx: number[] = [];
   for (let k = 0; k <= steps; k++) {
     const s = s0 + ((s1 - s0) * k) / steps;
     const [x, z] = edge.at(s);
@@ -61,12 +72,12 @@ export function strataMaterial() {
   return mat;
 }
 
-export function createSlabView(scene, world) {
-  const edges = [
-    { at: (s) => [s, -HALF], normal: [0, 0, -1] },
-    { at: (s) => [s, HALF], normal: [0, 0, 1] },
-    { at: (s) => [-HALF, s], normal: [-1, 0, 0] },
-    { at: (s) => [HALF, s], normal: [1, 0, 0] },
+export function createSlabView(scene: THREE.Object3D, world: World) {
+  const edges: Edge[] = [
+    { at: (s: number) => [s, -HALF], normal: [0, 0, -1] },
+    { at: (s: number) => [s, HALF], normal: [0, 0, 1] },
+    { at: (s: number) => [-HALF, s], normal: [-1, 0, 0] },
+    { at: (s: number) => [HALF, s], normal: [1, 0, 0] },
   ];
   const mat = strataMaterial();
   // The cut-away is the display base, not landscape, so haze skips it.
@@ -91,7 +102,7 @@ export function createSlabView(scene, world) {
     reset() {},
     dispose() {
       scene.remove(group);
-      group.traverse((o) => { o.geometry?.dispose(); });
+      group.traverse(disposeGeometry);
       mat.dispose();
       cap.material.dispose();
     },

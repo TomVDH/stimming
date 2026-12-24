@@ -2,10 +2,11 @@
 import * as THREE from 'three/webgpu';
 import { FINE } from '../sim/grid.ts';
 import { CROPS, pointInPoly, distToSegment } from '../sim/layout.ts';
+import type { Layout } from '../sim/layout.ts';
 
 const N = FINE.n;
 
-export function landuseData(layout) {
+export function landuseData(layout: Layout) {
   const data = new Uint8Array(N * N * 4);
   for (const f of layout.fields) {
     const xs = f.poly.map((p) => p.x), zs = f.poly.map((p) => p.z);
@@ -30,7 +31,7 @@ export function landuseData(layout) {
   return data;
 }
 
-export function landuseTexture(layout) {
+export function landuseTexture(layout: Layout) {
   const tex = new THREE.DataTexture(landuseData(layout), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
   // Class and id are labels, so they must not blend.
   tex.magFilter = THREE.NearestFilter;

@@ -11,21 +11,36 @@ import {
 } from 'three/tsl';
 import { boxFogFactor } from './boxfog.ts';
 import { interleavedGradientNoise } from 'three/tsl';
+import type { C, F, Num, Tex, UF, V2, V3, V4 } from '../tsl.ts';
+
+// One plain entry; its node keeps .value.
+interface Plain<T> { value: T }
+// A colour uniform reads as a vec3: WGSL has one type for both.
+type NodeFor<T> = T extends THREE.CubeTexture ? THREE.CubeTextureNode
+  : T extends THREE.Texture ? Tex
+    : T extends number ? UF
+      : T extends THREE.Color ? THREE.UniformNode<'vec3', THREE.Color>
+        : T extends THREE.Vector2 ? THREE.UniformNode<'vec2', THREE.Vector2>
+          : T extends THREE.Vector3 ? THREE.UniformNode<'vec3', THREE.Vector3>
+            : T extends THREE.Vector4 ? THREE.UniformNode<'vec4', THREE.Vector4>
+              : T extends THREE.Matrix4 ? THREE.UniformNode<'mat4', THREE.Matrix4> : never;
+type NodesOf<T> = { [K in keyof T]: T[K] extends Plain<infer V> ? NodeFor<V> : never };
 
 // Every uniform the bench drives, as a node; textures as texture nodes. Each keeps .value.
-export function toNodes(plain) {
-  const U = {};
+export function toNodes<T extends object>(plain: T): NodesOf<T> {
+  const U: Record<string, unknown> = {};
   for (const [k, { value }] of Object.entries(plain)) U[k] = value?.isCubeTexture ? cubeTexture(value) : value?.isTexture ? texture(value) : uniform(value ?? 0);
-  return U;
+  // The loop makes each key's node from its value, as NodesOf states.
+  return U as NodesOf<T>;
 }
 
 // The sky cube stand-in: no host renders it, so every table shares one.
-let fallbackEnv = null;
+let fallbackEnv: THREE.CubeTexture | null = null;
 const envFallback = () => (fallbackEnv ??= new THREE.CubeRenderTarget(4).texture);
 
 // The 1 x 1 stand-in textures: every table shares them, so a rebuild leaks none.
-let blankTex = null, flatTex = null;
-export function blankTexture() {
+let blankTex: THREE.DataTexture | null = null, flatTex: THREE.DataArrayTexture | null = null;
+export function blankTexture(): THREE.Texture {
   if (!blankTex) {
     blankTex = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
     blankTex.needsUpdate = true;
@@ -34,7 +49,7 @@ export function blankTexture() {
 }
 // A flat 1 x 1 wave layer stands in until a wave source binds its tiles.
 // Every flat tile shares it, so nothing disposes it.
-export function flatLayer() {
+export function flatLayer(): THREE.DataArrayTexture {
   if (!flatTex) {
     flatTex = new THREE.DataArrayTexture(new Uint16Array(4), 1, 1, 1);
     flatTex.type = THREE.HalfFloatType;
@@ -50,8 +65,8 @@ export function flatLayer() {
 // The shared stand-in textures are the exception: every table shares them.
 // Hosts override what they drive: wave tiles, sun, colours, slab size.
 export function seaDefaults() {
-  const v = (value) => ({ value });
-  const blank = blankTexture(), flat = flatLayer();
+  const v = <T>(value: T): Plain<T> => ({ value });
+  const blank = blankTexture(), flat: THREE.Texture = flatLayer();
   return {
     uT0: v(flat), uT1: v(flat), uT2: v(flat), uTB0: v(flat), uTB1: v(flat), uTB2: v(flat),
     uSize: v(new THREE.Vector3(100, 100, 100)), uSizeB: v(new THREE.Vector3(100, 100, 100)),
@@ -98,6 +113,59 @@ export function seaDefaults() {
   };
 }
 
+// Inputs that only some hosts add; a missing one drops its feature.
+interface HostNodes {
+  uRogue: V4;
+  uRogueK: V2;
+  uRogueP: V4;
+  uShadowTex2: Tex;
+  uShadowMat2: THREE.UniformNode<'mat4', THREE.Matrix4>;
+  uShadeK2: F;
+  uMoon: V3;
+  uSlick: V4;
+  uDrizzle: F;
+  uStarSea: F;
+  uFire: V4;
+  uFireC: V3;
+}
+type SeaNodes = NodesOf<ReturnType<typeof seaDefaults>>;
+// Hosts swap these for their own live nodes.
+type Swapped = 'uTime' | 'uSun' | 'uSunCol' | 'uSkyTop' | 'uSkyHor' | 'uDeep' | 'uShallow' | 'uScatter' | 'uBed' | 'uAbsorb' | 'uGlowAmt' | 'uNight';
+type Loose<T> = T extends UF ? F : T extends THREE.UniformNode<'vec3', infer _> ? V3 : T;
+export type SeaUniforms = Omit<SeaNodes, Swapped> & { [K in Swapped]: Loose<SeaNodes[K]> } & Partial<HostNodes>;
+// The names of the plain number uniforms.
+export type SeaNumber = { [K in keyof SeaUniforms]-?: SeaUniforms[K] extends UF ? K : never }[keyof SeaUniforms];
+export type SeaFx = ReturnType<typeof createSeaFx>;
+export type WaterFx = SeaFx['waterFx'];
+// A field over the slab, by world x, z in metres.
+type FieldOf<T> = (p: V2) => T;
+export interface SeaOpts {
+  base?: FieldOf<F> | null;
+  waveK?: FieldOf<F> | null;
+  opacity?: FieldOf<F> | null;
+  slice?: boolean;
+  boxFog?: boolean;
+  held?: boolean;
+  shallow?: { depth: FieldOf<F>; bed: FieldOf<V3>; clear?: number } | null;
+  fx?: SeaFx;
+  farDetail?: boolean;
+}
+export interface WallOpts {
+  fx?: SeaFx;
+  base?: FieldOf<F> | null;
+  waveK?: FieldOf<F> | null;
+  bed?: FieldOf<F> | null;
+  bottom?: F | null;
+  inset?: Num;
+  keep?: Num | null;
+}
+interface KitOpts {
+  bed?: FieldOf<F> | null;
+  held?: boolean;
+  fish?: boolean;
+  glows?: boolean;
+}
+
 // One sea's own effect inputs, outside the uniform table.
 // Each sea material reads the fx object passed in its opts.
 export function createSeaFx() {
@@ -135,11 +203,11 @@ export const LAMPS = seaFx.lamps;
 
 // A star field by direction: about one cell in 40 holds a star, each with its own place, size, tint and twinkle.
 // Cells are 0.6 degrees; stars fade at the horizon. t is the clock in seconds.
-export function starField(d, t) {
+export function starField(d: V3, t: F) {
   const el = asin(clamp(d.y, -1, 1));
   const g = vec2(atan(d.z, d.x), el).mul(180 / Math.PI / 0.6);
   const cell = floor(g), f = fract(g);
-  const h = (k) => fract(sin(dot(cell, vec2(127.1 + k * 31.7, 311.7 + k * 17.3))).mul(43758.5453));
+  const h = (k: number) => fract(sin(dot(cell, vec2(127.1 + k * 31.7, 311.7 + k * 17.3))).mul(43758.5453));
   const on = step(0.975, h(0));
   // Across a cell, azimuth narrows toward the zenith.
   const dx = f.x.sub(h(1).mul(0.7).add(0.15)).mul(cos(el)), dy = f.y.sub(h(2).mul(0.7).add(0.15));
@@ -153,17 +221,17 @@ export function starField(d, t) {
 // Build options for a host world; the defaults are the bench sea.
 // bed(xz) replaces the open-sea bed; held pins the sideways push at the walls.
 // fish false drops the fish target; glows false drops the sonar and lamps.
-export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn = true, glows = true } = {}) {
+export function seaKit(U: SeaUniforms, fx: SeaFx = seaFx, { bed = null, held = false, fish: fishOn = true, glows = true }: KitOpts = {}) {
   const { waterFx, sonarAt, sonarR, sonarCol, sonarEdge, sonarGrad, lampRowFx, lampRowCol, lamps: LAMPS } = fx;
   // ---- noise
-  const hash = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
-  const vnoise = Fn(([p]) => {
+  const hash = Fn(([p]: [V2]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
+  const vnoise = Fn(([p]: [V2]) => {
     const i = floor(p), f = fract(p), u = f.mul(f).mul(f.mul(-2).add(3));
     return mix(mix(hash(i), hash(i.add(vec2(1, 0))), u.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), u.x), u.y);
   });
   // 2D simplex noise (Ashima Arts, MIT): a triangular lattice, so no square blocks show.
-  const permute = (x) => mod(x.mul(34).add(1).mul(x), 289);
-  const snoise = Fn(([v]) => {
+  const permute = (x: V3) => mod(x.mul(34).add(1).mul(x), 289);
+  const snoise = Fn(([v]: [V2]) => {
     const C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
     const i = floor(v.add(dot(v, C.yy))).toVar();
     // Freeze the offsets; TSL nodes re-read i at each use.
@@ -184,7 +252,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     return dot(m, g).mul(130);
   });
   // A caustic web: two ridged simplex layers at unrelated angles, so no direction repeats.
-  const causticWeb = Fn(([q, t]) => {
+  const causticWeb = Fn(([q, t]: [V2, F]) => {
     const r1 = vec2(q.x.mul(0.8).sub(q.y.mul(0.6)), q.x.mul(0.6).add(q.y.mul(0.8)));
     const r2 = vec2(q.x.mul(0.28).add(q.y.mul(0.96)), q.x.mul(-0.96).add(q.y.mul(0.28)));
     const a = float(1).sub(abs(snoise(r1.add(vec2(t.mul(0.11), t.mul(0.07))))));
@@ -194,66 +262,67 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
 
   // ---- the sea
   // In slice mode the sideways motion fades at the walls, so the cut stays straight.
-  const edgeFade = held ? (p) => smoothstep(0, 40, U.uHalf.sub(max(abs(p.x), abs(p.y))))
+  const edgeFade: FieldOf<F> = held ? (p) => smoothstep(0, 40, U.uHalf.sub(max(abs(p.x), abs(p.y))))
     : (p) => select(U.uSlice.greaterThan(0.5), smoothstep(0, 40, U.uHalf.sub(max(abs(p.x), abs(p.y)))), float(1));
   // Open sea, not a shore: a deep, level bed with gentle swells.
-  const bedAt = bed ?? Fn(([p]) => U.uDepth.negate().add(6).add(vnoise(p.mul(0.012)).sub(0.5).mul(8)).add(vnoise(p.mul(0.05)).sub(0.5).mul(1.5)));
+  const bedAt: FieldOf<F> = bed ?? Fn(([p]: [V2]) => U.uDepth.negate().add(6).add(vnoise(p.mul(0.012)).sub(0.5).mul(8)).add(vnoise(p.mul(0.05)).sub(0.5).mul(1.5)));
   // The impact ripple field: R height, B foam, A calm; zero outside its window.
   // A host with uRogue adds a rogue crest to the ripple height and foam.
   // Through rip() it reaches the surface, its normals, the glass wall and the crest foam.
   // uRogue: crest centre x, z, travel angle, height; uRogueK: crest half-width, crest length.
-  const rogueParts = (p) => {
-    const d = p.sub(U.uRogue.xy), dir = vec2(cos(U.uRogue.z), sin(U.uRogue.z));
-    const q = dot(d, vec2(dir.y.negate(), dir.x)), w = U.uRogueK.x;
+  const rg = U.uRogue && U.uRogueK && U.uRogueP ? { at: U.uRogue, k: U.uRogueK, phase: U.uRogueP } : null;
+  const rogueParts = (p: V2, { at, k, phase }: NonNullable<typeof rg>) => {
+    const d = p.sub(at.xy), dir = vec2(cos(at.z), sin(at.z));
+    const q = dot(d, vec2(dir.y.negate(), dir.x)), w = k.x;
     // Warbles: the crest line bends back and forth along its length (uRogueP holds the drifting phases).
     // Sine bends, so heightAt in the bench draws the very same line.
-    const bend = sin(q.div(90).add(U.uRogueP.x)).mul(0.35).add(sin(q.div(37).add(U.uRogueP.y)).mul(0.18)).add(sin(q.div(13).add(U.uRogueP.z)).mul(0.07)).mul(w);
+    const bend = sin(q.div(90).add(phase.x)).mul(0.35).add(sin(q.div(37).add(phase.y)).mul(0.18)).add(sin(q.div(13).add(phase.z)).mul(0.07)).mul(w);
     const sx = dot(d, dir).sub(bend);
     // sech squared is 1 minus tanh squared; the front is steep, the back long.
-    const sech2 = (x) => float(1).sub(tanh(x).mul(tanh(x)));
+    const sech2 = (x: F) => float(1).sub(tanh(x).mul(tanh(x)));
     const crest = sech2(sx.div(select(sx.greaterThan(0), w.mul(0.45), w.mul(1.4))));
     // The hole in the sea before it, and a shallow trough behind.
     const hole = sech2(sx.sub(w.mul(1.5)).div(w.mul(0.85))).mul(0.4).add(sech2(sx.add(w.mul(2.2)).div(w.mul(1.5))).mul(0.15));
-    const lump = sin(q.div(140).add(U.uRogueP.w)).mul(0.2).add(sin(q.div(55).add(U.uRogueP.x.mul(1.7))).mul(0.1)).add(0.85);
-    const env = exp(q.div(U.uRogueK.y).mul(q.div(U.uRogueK.y)).negate()).mul(lump);
+    const lump = sin(q.div(140).add(phase.w)).mul(0.2).add(sin(q.div(55).add(phase.x.mul(1.7))).mul(0.1)).add(0.85);
+    const env = exp(q.div(k.y).mul(q.div(k.y)).negate()).mul(lump);
     return { dir, sx, w, crest, hole, env };
   };
-  const rogue = (p) => {
-    const { sx, w, crest, hole, env } = rogueParts(p);
-    const h = crest.sub(hole).mul(env).mul(U.uRogue.w);
+  const rogue = (p: V2, R: NonNullable<typeof rg>) => {
+    const { sx, w, crest, hole, env } = rogueParts(p, R);
+    const h = crest.sub(hole).mul(env).mul(R.at.w);
     // White water rides the crest top and its front face once it stands tall.
     // White water is a lip along the crest top, spilling a little down the front.
-    const foam = smoothstep(0.8, 0.97, crest).mul(smoothstep(-0.15, 0.3, sx.div(w))).mul(env).mul(smoothstep(4, 10, U.uRogue.w));
+    const foam = smoothstep(0.8, 0.97, crest).mul(smoothstep(-0.15, 0.3, sx.div(w))).mul(env).mul(smoothstep(4, 10, R.at.w));
     return vec4(h, 0, foam, 0);
   };
   // The swoop: the top of the crest leans forward along its travel, over its own front face.
-  const rogueD = (p) => {
-    if (!U.uRogue) return vec3(0);
-    const { dir, w, crest, env } = rogueParts(p);
-    const lean = pow(crest.mul(env), 2.5).mul(w).mul(0.38).mul(smoothstep(6, 18, U.uRogue.w));
+  const rogueD = (p: V2): V3 => {
+    if (!rg) return vec3(0);
+    const { dir, w, crest, env } = rogueParts(p, rg);
+    const lean = pow(crest.mul(env), 2.5).mul(w).mul(0.38).mul(smoothstep(6, 18, rg.at.w));
     return vec3(dir.x.mul(lean), 0, dir.y.mul(lean));
   };
-  const rip = (p) => {
+  const rip = (p: V2): V4 => {
     const uv = p.sub(U.uRipWin.xy).div(U.uRipWin.z).add(0.5);
     const inside = U.uRipWin.w.greaterThan(0.5).and(uv.x.greaterThanEqual(0)).and(uv.y.greaterThanEqual(0)).and(uv.x.lessThanEqual(1)).and(uv.y.lessThanEqual(1));
-    const r = select(inside, U.uRipple.sample(uv).level(0), vec4(0));
-    return U.uRogue ? r.add(rogue(p)) : r;
+    const r = select(inside, U.uRipple.sample(uv).level(float(0)), vec4(0));
+    return rg ? r.add(rogue(p, rg)) : r;
   };
-  const calmOf = (r) => float(1).sub(clamp(r.a, 0, 1).mul(0.85));
-  const tap = (tex, uv, phase, F) => {
+  const calmOf = (r: V4) => float(1).sub(clamp(r.a, 0, 1).mul(0.85));
+  const tap = (tex: Tex, uv: V2, phase: F, F: F) => {
     const f = phase.mul(F), a = floor(f), w = f.sub(a);
-    return mix(tex.sample(uv).depth(mod(a, F)).level(0), tex.sample(uv).depth(mod(a.add(1), F)).level(0), w);
+    return mix(tex.sample(uv).depth(mod(a, F)).level(float(0)), tex.sample(uv).depth(mod(a.add(1), F)).level(float(0)), w);
   };
-  const sets = (p) => {
+  const sets = (p: V2) => {
     const e = float(0.5).add(sin(dot(p, vec2(0.0041, 0.0017)).sub(U.uTime.mul(0.05))).mul(0.25))
       .add(sin(dot(p, vec2(-0.0013, 0.0037)).add(1.7).sub(U.uTime.mul(0.031))).mul(0.25));
     return mix(float(1), e.mul(1.2).add(0.25), U.uSets);
   };
-  const rot = (p, c, s, size) => vec2(p.x.mul(c).sub(p.y.mul(s)), p.x.mul(s).add(p.y.mul(c))).div(size);
+  const rot = (p: V2, c: number, s: number, size: F) => vec2(p.x.mul(c).sub(p.y.mul(s)), p.x.mul(s).add(p.y.mul(c))).div(size);
   // The two seas' weights at a point. Crossfade: one weight everywhere.
   // Patches: each patch of sea switches at its own moment, by a slow noise, with a soft edge.
   // The new sea spreads in like a weather front, and no point shows both seas at full height.
-  const weightsAt = (p) => {
+  const weightsAt = (p: V2) => {
     const q = p.div(U.uPatch).add(vec2(17.3, -4.1));
     // Two octaves bunch near 0.5; stretching spreads them over 0 to 1,
     // so patches turn over at a steady rate through the whole blend.
@@ -263,13 +332,13 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     const patch = vec2(cos(b.mul(Math.PI / 2)), sin(b.mul(Math.PI / 2)));
     return mix(U.uW, patch, U.uDither);
   };
-  const c0 = (p) => { const w = weightsAt(p); return tap(U.uT0, p.div(U.uSize.x), U.uPhase.x, U.uF.x).mul(w.x)
+  const c0 = (p: V2): V4 => { const w = weightsAt(p); return tap(U.uT0, p.div(U.uSize.x), U.uPhase.x, U.uF.x).mul(w.x)
     .add(tap(U.uTB0, p.div(U.uSizeB.x), U.uPhaseB.x, U.uFB.x).mul(w.y)).mul(U.uAmp.x).mul(sets(p)); };
-  const c1 = (p) => { const w = weightsAt(p); return tap(U.uT1, rot(p, 0.8253, 0.5646, U.uSize.y), U.uPhase.y, U.uF.y).mul(w.x)
+  const c1 = (p: V2): V4 => { const w = weightsAt(p); return tap(U.uT1, rot(p, 0.8253, 0.5646, U.uSize.y), U.uPhase.y, U.uF.y).mul(w.x)
     .add(tap(U.uTB1, rot(p, 0.8253, 0.5646, U.uSizeB.y), U.uPhaseB.y, U.uFB.y).mul(w.y)).mul(U.uAmp.y); };
-  const c2 = (p) => { const w = weightsAt(p); return tap(U.uT2, rot(p, 0.3624, 0.9320, U.uSize.z), U.uPhase.z, U.uF.z).mul(w.x)
+  const c2 = (p: V2): V4 => { const w = weightsAt(p); return tap(U.uT2, rot(p, 0.3624, 0.9320, U.uSize.z), U.uPhase.z, U.uF.z).mul(w.x)
     .add(tap(U.uTB2, rot(p, 0.3624, 0.9320, U.uSizeB.z), U.uPhaseB.z, U.uFB.z).mul(w.y)).mul(U.uAmp.z); };
-  const shape = (s) => {
+  const shape = (s: V4) => {
     const y0 = s.y.mul(U.uElev), k = U.uSoft.mul(U.uElev);
     const ref = max(U.uRef.mul(U.uElev).mul(0.5), 0.1);
     const hn = clamp(y0.div(ref), -1.5, 1.5);
@@ -280,7 +349,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     const lean = y0.mul(U.uLean);
     return vec3(s.x.mul(U.uLambda).mul(pinch).add(lean.mul(U.uLeanDir.x)), select(k.greaterThan(0), tanh(y1.div(k)).mul(k), y1), s.z.mul(U.uLambda).mul(pinch).add(lean.mul(U.uLeanDir.y)));
   };
-  const shapeAt = (p, s) => { const d = shape(s), f = edgeFade(p); return vec3(d.x.mul(f), d.y, d.z.mul(f)); };
+  const shapeAt = (p: V2, s: V4) => { const d = shape(s), f = edgeFade(p); return vec3(d.x.mul(f), d.y, d.z.mul(f)); };
   // Water absorbs red within metres and blue over tens of metres; Clarity and Tint scale it.
   const absorbK = () => {
     const m = U.uAbsorb.x.add(U.uAbsorb.y).add(U.uAbsorb.z).div(3);
@@ -288,16 +357,16 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
   };
 
   // ---- underwater optics, shared by the surface and the cut walls
-  const lightAt = (d) => U.uSunCol.mul(max(U.uSun.y, 0.05)).mul(2.4).add(U.uSkyTop.mul(0.7)).mul(exp(absorbK().mul(max(d, 0)).mul(-0.7)));
+  const lightAt = (d: F) => U.uSunCol.mul(max(U.uSun.y, 0.05)).mul(2.4).add(U.uSkyTop.mul(0.7)).mul(exp(absorbK().mul(max(d, 0)).mul(-0.7)));
   // Where the refracted sun ray entered the surface above a point at depth d.
-  const entry = (p, d) => {
+  const entry = (p: V2, d: F) => {
     const sr = refract(U.uSun.negate(), vec3(0, 1, 0), 0.752);
     return p.sub(sr.xz.div(max(sr.y.negate(), 0.2)).mul(d));
   };
 // The boat's silhouette as the sun sees it: 1 under the boat, 0 in the open.
   // The mask is a small render of the boat from the sun; four taps soften its edge.
   // y is the surface height: the shadow rides the waves, not a flat plane.
-  const maskAt = (xz, y = float(0)) => {
+  const maskAt = (xz: V2, y: F = float(0)): F => {
     const s = U.uShadowMat.mul(vec4(xz.x, y, xz.y, 1));
     const uv = vec2(s.x, mix(s.y, float(1).sub(s.y), U.uShadowFlip));
     const inside = step(0, uv.x).mul(step(uv.x, 1)).mul(step(0, uv.y)).mul(step(uv.y, 1));
@@ -307,20 +376,21 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     return m.mul(inside).mul(select(U.uShadeK.x.greaterThan(0), float(1), float(0)));
   };
   // A second mask for a host with a big ship (uShadowTex2, uShadowMat2, uShadeK2): her silhouette from the sun.
-  const maskAt2 = (xz, y = float(0)) => {
-    if (!U.uShadowTex2) return float(0);
-    const s = U.uShadowMat2.mul(vec4(xz.x, y, xz.y, 1));
+  const maskAt2 = (xz: V2, y: F = float(0)): F => {
+    const { uShadowTex2: tex, uShadowMat2: mat, uShadeK2: k } = U;
+    if (!tex || !mat || !k) return float(0);
+    const s = mat.mul(vec4(xz.x, y, xz.y, 1));
     const uv = vec2(s.x, mix(s.y, float(1).sub(s.y), U.uShadowFlip));
     const inside = step(0, uv.x).mul(step(uv.x, 1)).mul(step(0, uv.y)).mul(step(uv.y, 1));
     const o = 1.5 / 1024;
-    const m = U.uShadowTex2.sample(uv.add(vec2(o, o))).r.add(U.uShadowTex2.sample(uv.add(vec2(-o, o))).r)
-      .add(U.uShadowTex2.sample(uv.add(vec2(o, -o))).r).add(U.uShadowTex2.sample(uv.add(vec2(-o, -o))).r).mul(0.25);
-    return m.mul(inside).mul(U.uShadeK2);
+    const m = tex.sample(uv.add(vec2(o, o))).r.add(tex.sample(uv.add(vec2(-o, o))).r)
+      .add(tex.sample(uv.add(vec2(o, -o))).r).add(tex.sample(uv.add(vec2(-o, -o))).r).mul(0.25);
+    return m.mul(inside).mul(k);
   };
   // Light left at a surface point: Shadow dark sets how much the boat takes away; the big ship takes her share.
-  const shadeAt = (xz, y = float(0)) => clamp(float(1).sub(maskAt(xz, y).mul(U.uShadeK.x)).sub(maskAt2(xz, y)), 0, 1);
+  const shadeAt = (xz: V2, y: F = float(0)) => clamp(float(1).sub(maskAt(xz, y).mul(U.uShadeK.x)).sub(maskAt2(xz, y)), 0, 1);
   // Light bundles: broad drifting patches where the surface focuses more light.
-  const bundlesAt = Fn(([q]) => {
+  const bundlesAt = Fn(([q]: [V2]) => {
     const lo = mix(0.75, -0.9, U.uPCover);
     // uPDrift slides the whole mask downwind; the noise tiles it without end.
     const pq = q.sub(U.uPDrift).mul(0.006).div(U.uPScale).add(U.uTime.mul(vec2(0.004, -0.003)));
@@ -328,7 +398,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     const blob = snoise(pq.add(warp)).mul(0.7).add(snoise(pq.mul(2.1).add(warp.mul(1.5))).mul(0.3));
     return smoothstep(lo, lo.add(max(U.uPSoft, 0.02)), blob);
   });
-  const seabedCol = Fn(([p, d]) => {
+  const seabedCol = Fn(([p, d]: [V2, F]) => {
     const rock = smoothstep(0.55, 0.75, vnoise(p.mul(0.03)).mul(0.7).add(vnoise(p.mul(0.11)).mul(0.3)));
     const c = mix(U.uBed.mul(0.85), U.uBed.mul(0.45), rock);
     // The fade follows the share of the sea's depth, so a deeper slab keeps its caustics.
@@ -339,7 +409,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     return c.mul(lightAt(d)).mul(caustic.add(0.6));
   });
   // Traces a ray through the water: x is the distance, y what it met (0 seabed, 1 wall, 2 surface).
-  const traceWater = Fn(([ro, rd]) => {
+  const traceWater = Fn(([ro, rd]: [V3, V3]) => {
     const H = U.uHalf;
     const tx = select(rd.x.greaterThan(1e-4), H.sub(ro.x).div(rd.x), select(rd.x.lessThan(-1e-4), H.negate().sub(ro.x).div(rd.x), float(1e6)));
     const tz = select(rd.z.greaterThan(1e-4), H.sub(ro.z).div(rd.z), select(rd.z.lessThan(-1e-4), H.negate().sub(ro.z).div(rd.z), float(1e6)));
@@ -348,7 +418,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     const tEnd = min(min(tBox, tSurf), 2500);
     const res = vec2(tEnd, select(tSurf.lessThanEqual(tBox), float(2), float(1))).toVar();
     const t0 = float(0).toVar(), g0 = ro.y.sub(bedAt(ro.xz)).toVar();
-    Loop({ start: 1, end: 25 }, ({ i }) => {
+    Loop<'int'>({ start: 1, end: 25 }, ({ i }) => {
       const t = tEnd.mul(float(i)).div(24);
       const p = ro.add(rd.mul(t));
       const g = p.y.sub(bedAt(p.xz));
@@ -359,7 +429,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     return res;
   });
   // Caustic light at a point: trace back up the refracted sun ray to where it entered.
-  const causticLight = Fn(([p]) => {
+  const causticLight = Fn(([p]: [V3]) => {
     const d = max(p.y.negate(), 0);
     const q = entry(p.xz, d);
     const c = causticWeb(q.mul(0.05).div(U.uCScale), U.uTime.mul(U.uCSpeed));
@@ -368,10 +438,10 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
   });
   // Colour along a ray through water: what it meets, dimmed and hazed by the water between.
   // Fish, the sub and the boat's hull wait in the fish target: colour, and distance in alpha.
-  const throughWater = Fn(([ro, rd, surfaceUnder, steps, shaftK, hulls]) => {
+  const throughWater = Fn(([ro, rd, surfaceUnder, steps, shaftK, hulls]: [V3, V3, V3, F, F, F]) => {
     const tr = traceWater(ro, rd).toVar();
     // A host without fish skips the fish target: the ray meets only bed, wall or surface.
-    let back, tHitOf = () => float(1e4), hit = ro.add(rd.mul(tr.x));
+    let back, tHitOf = (): F => float(1e4), hit: V3 = ro.add(rd.mul(tr.x));
     if (fishOn) {
       const fish = U.uFishTex.sample(screenUV);
       // Hulls store a negative distance: the walls see them all.
@@ -425,7 +495,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     const jitter = hash(screenCoordinate.xy);
     const T = vec3(1).toVar(), acc = vec3(0).toVar();
     const glow = U.uGlassGlow.mul(U.uNight.mul(4).add(1));
-    Loop({ start: 0, end: 48 }, ({ i }) => {
+    Loop<'int'>({ start: 0, end: 48 }, ({ i }) => {
       If(float(i).greaterThanEqual(steps), () => { Break(); });
       const p = ro.add(rd.mul(dt.mul(float(i).add(jitter))));
       // Shafts always show; Glass glow scales them up from 1 and adds the ambient glow.
@@ -443,9 +513,9 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
     return seen.add(sonarGlow(ro, rd, tHit, float(1))).add(lampGlows(ro, rd, tHit));
   });
   // The sub's lamps: a round glow each, a point light in the water; the flare is a thin flat streak.
-  function lampGlows(ro, rd, tHit) {
+  function lampGlows(ro: V3, rd: V3, tHit: F) {
     const r = lampRowFx.z;
-    let sum = vec3(0);
+    let sum: V3 = vec3(0);
     for (const L of LAMPS) {
       const t = clamp(dot(L.xyz.sub(ro), rd), 0, tHit);
       const off = ro.add(rd.mul(t)).sub(L.xyz), dist = length(off), q = dist.div(r.mul(2.5));
@@ -460,7 +530,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
   // Only hulls and fish hide it; the surface, seabed and walls never cut it square.
   // Wide spreads the glow, as light scattered up through the water looks from above.
   // It carries far: the water dims it gently, and a far ping spreads wider.
-  function sonarGlow(ro, rd, tHit, wide) {
+  function sonarGlow(ro: V3, rd: V3, tHit: F, wide: F) {
     const sv = sonarAt.xyz.sub(ro), tc = max(dot(sv, rd), 0);
     const R = max(sonarR, 1).mul(wide).mul(tc.div(250).add(1));
     const miss = length(sv.sub(rd.mul(tc))).div(R);
@@ -477,13 +547,13 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
   // ---- sky, as the surface reflects it
   // A host with its own moon (uMoon) places it; else it sits where uSun points at night.
   const moonDir = U.uMoon ?? U.uSun;
-  const nightSky = (d) => {
+  const nightSky = (d: V3) => {
     const md = max(dot(d, moonDir), 0);
     return mix(vec3(0.010, 0.016, 0.034), vec3(0.020, 0.035, 0.075), pow(clamp(d.y, 0, 1), 0.5)).add(vec3(0.55, 0.6, 0.7).mul(pow(md, 600).mul(3).add(pow(md, 12).mul(0.04))));
   };
-  const plainSky = (d) => mix(U.uSkyHor, U.uSkyTop, pow(clamp(d.y, 0, 1), 0.35));
-  const sky = (d) => mix(select(U.uSkyMode.greaterThan(0.5), U.uEnv.sample(d).level(0).rgb, plainSky(d)), nightSky(d), U.uNight);
-  const skyRefl = (d) => {
+  const plainSky = (d: V3) => mix(U.uSkyHor, U.uSkyTop, pow(clamp(d.y, 0, 1), 0.35));
+  const sky = (d: V3) => mix(select(U.uSkyMode.greaterThan(0.5), U.uEnv.sample(d).level(float(0)).rgb, plainSky(d)), nightSky(d), U.uNight);
+  const skyRefl = (d: V3) => {
     // Only the sun disc leaves the mirror, so the glint does not double it.
     // A wide cut here drew a dark lane round the glint at a low sun.
     const c = sky(d).mul(float(1).sub(smoothstep(0.9993, 0.99995, dot(d, U.uSun)).mul(0.6)));
@@ -492,7 +562,7 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
 
   // How much of the sideways push stays, from the push at p and one step along x and z.
   // Where it would fold the surface, it holds back until J is 0.25; crests never fold into mushrooms.
-  const foldOf = (d, dx, dz, e) => {
+  const foldOf = (d: V3, dx: V3, dz: V3, e: Num) => {
     const J = float(1).add(dx.x.sub(d.x).div(e)).mul(float(1).add(dz.z.sub(d.z).div(e))).sub(dz.x.sub(d.x).div(e).mul(dx.z.sub(d.z).div(e)));
     return clamp(float(0.75).div(max(float(1).sub(J), 0.001)), 0, 1);
   };
@@ -511,13 +581,13 @@ export function seaKit(U, fx = seaFx, { bed = null, held = false, fish: fishOn =
 // depth(xz) is the water depth, bed(xz) the bed colour as the host draws it, clear scales the light loss.
 // farDetail keeps the short waves and micro ripples out to the diorama view.
 // Without them, far water reads as thick syrup.
-export function createSeaMaterial(U, { base = null, waveK = null, opacity = null, slice = true, boxFog = true, held = false, shallow = null, fx = seaFx, farDetail = false } = {}) {
+export function createSeaMaterial(U: SeaUniforms, { base = null, waveK = null, opacity = null, slice = true, boxFog = true, held = false, shallow = null, fx = seaFx, farDetail = false }: SeaOpts = {}) {
   const K = seaKit(U, fx, { held });
   const { seaLip, seaLipIn, waterFx, sonarAge, sonarGrad } = fx;
   // The sea applies its own fog; the scene fog would add a second layer.
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: !!(opacity || shallow), fog: false });
   mat.userData.seaFx = fx;
-  const kAt = waveK ?? (() => float(1));
+  const kAt: FieldOf<F> = waveK ?? (() => float(1));
   mat.positionNode = Fn(() => {
     const p = positionLocal.xz;
     const d0 = positionLocal.sub(cameraPosition).length();
@@ -525,7 +595,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     const R = K.rip(p), calm = K.calmOf(R);
     const rest = base ? vec3(0, base(p), 0) : vec3(0);
     // The push holds back where it would fold, as heightAt does; one metre steps.
-    const disp = (q) => K.shapeAt(q, K.c0(q).add(K.c1(q).mul(far)).mul(calm).mul(kAt(q)));
+    const disp = (q: V2) => K.shapeAt(q, K.c0(q).add(K.c1(q).mul(far)).mul(calm).mul(kAt(q)));
     const d = disp(p), fold = K.foldOf(d, disp(p.add(vec2(1, 0))), disp(p.add(vec2(0, 1))), 1);
     return positionLocal.add(rest).add(vec3(d.x.mul(fold), d.y, d.z.mul(fold))).add(vec3(0, R.x, 0)).add(K.rogueD(p));
   })();
@@ -566,7 +636,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     const n = normalize(cross(pzF, pxF)).toVar();
     // Wind slicks, for a host with uSlick (wind x, z, strength, drift): long glassy streaks along the wind.
     // Inside one the capillary ripples die, so it mirrors the sky smoothly; the streaks drift downwind.
-    let slick = float(0);
+    let slick: F = float(0);
     if (U.uSlick) {
       const wd = U.uSlick.xy, along = dot(vP, wd).sub(U.uSlick.w), across = dot(vP, vec2(wd.y.negate(), wd.x));
       const sn = K.vnoise(vec2(across.div(28).add(K.vnoise(vec2(along.div(160), 3.1)).mul(1.6)), along.div(320)));
@@ -576,7 +646,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     // They reach 400 m, or 1.5 km with farDetail.
     const mk = smoothstep(farDetail ? 1500 : 400, 80, vDist).mul(0.12).mul(U.uMicro).mul(float(1).sub(slick.mul(0.95)));
     const q = vP.mul(0.9).add(U.uTime.mul(vec2(0.6, 0.25))), q2 = vP.mul(1.7).sub(U.uTime.mul(vec2(0.3, 0.7)));
-    const dn = (qq) => vec2(K.vnoise(qq.add(vec2(0.1, 0))).sub(K.vnoise(qq.sub(vec2(0.1, 0)))), K.vnoise(qq.add(vec2(0, 0.1))).sub(K.vnoise(qq.sub(vec2(0, 0.1)))));
+    const dn = (qq: V2) => vec2(K.vnoise(qq.add(vec2(0.1, 0))).sub(K.vnoise(qq.sub(vec2(0.1, 0)))), K.vnoise(qq.add(vec2(0, 0.1))).sub(K.vnoise(qq.sub(vec2(0, 0.1)))));
     const g = dn(q).add(dn(q2).mul(0.6));
     n.assign(normalize(n.add(vec3(g.x.negate(), 0, g.y.negate()).mul(mk.mul(5)))));
     n.assign(normalize(mix(n, vec3(0, 1, 0), smoothstep(600, 4000, vDist).mul(0.45))));
@@ -585,8 +655,9 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     // Rain rings, for a host with uDrizzle: each drop lays a small ring that spreads and fades.
     // Diorama scale: rings reach 1.4 m, so they read from afar.
     // Two offset layers of 3 m cells; a share of cells, set by uDrizzle, drops once a cycle.
-    if (U.uDrizzle) {
-      const ringN = (o, rate) => {
+    const drizzle = U.uDrizzle;
+    if (drizzle) {
+      const ringN = (o: V2, rate: number) => {
         const q = vP.add(o).div(3), cell = floor(q);
         const h1 = fract(sin(dot(cell, vec2(12.9898, 78.233))).mul(43758.5453));
         const h2 = fract(sin(dot(cell, vec2(39.346, 11.135))).mul(24634.6345));
@@ -595,7 +666,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
         const age = fract(U.uTime.mul(rate).add(h1.mul(7.3)));
         // A lead ring and a fainter one behind it, as a real drop makes.
         const r = length(f).mul(3), x = r.sub(age.mul(1.4)), x2 = r.sub(age.mul(0.8));
-        const w = sin(x.mul(16)).mul(exp(x.mul(x).mul(-70))).add(sin(x2.mul(16)).mul(exp(x2.mul(x2).mul(-70))).mul(0.5)).mul(pow(float(1).sub(age), 1.5)).mul(step(h3, U.uDrizzle));
+        const w = sin(x.mul(16)).mul(exp(x.mul(x).mul(-70))).add(sin(x2.mul(16)).mul(exp(x2.mul(x2).mul(-70))).mul(0.5)).mul(pow(float(1).sub(age), 1.5)).mul(step(h3, drizzle));
         return f.div(max(length(f), 1e-3)).mul(w);
       };
       const g = ringN(vec2(0, 0), 0.55).add(ringN(vec2(1.4, 0.9), 0.45));
@@ -617,7 +688,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     const spec = min(U.uSunCol.mul(glint).mul(lit).mul(U.uSunK).mul(U.uGlint), vec3(12));
     // The moon glade, only for a host with its own moon.
     // Facets that mirror the moon catch it, so the path breaks up along the swell.
-    let glade = null;
+    let glade: V3 | null = null;
     if (U.uMoon) {
       const hm = normalize(U.uMoon.add(v)), nm = max(dot(n, hm), 0);
       // Fresnel on the facet: a low view gets a bright glade, a high view a faint one.
@@ -635,7 +706,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     const body = mix(U.uDeep, U.uShallow, pow(nv, 0.35)).mul(lit.mul(0.65).add(0.35)).mul(amb).toVar();
     // Thin water: light that crosses the water to the bed and back.
     // tView is the share left along the view path, tBed adds the sun's way down.
-    let tView = null, tBed = null;
+    let tView: V3 | null = null, tBed: V3 | null = null;
     if (shallow) {
       const d = max(shallow.depth(vP), 0);
       // The view ray bends steeper as it enters the water.
@@ -695,7 +766,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     if (U.uStarSea) col.addAssign(starField(r, U.uTime).mul(U.uStarSea).mul(fres.mul(4).add(0.25)));
     // Lamp reflections on the water: the searchlight and the buoy lamp, each a tight glint.
     // Each glint stays close under its lamp, fading out within about 60 m, so it reads as a column below the light.
-    const lampRefl = (P, C) => {
+    const lampRefl = (P: V4, C: V3) => {
       const toL = normalize(P.xyz.sub(vec3(vP.x, c.y, vP.y)));
       const near = exp(length(vP.sub(P.xz)).div(-60));
       return C.mul(pow(max(dot(rr, toL), 0), 180).mul(P.w).mul(3).mul(near));
@@ -707,7 +778,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     col.addAssign(lampRefl(U.uLampA, U.uLampAC).add(buoyRefl).add(lampRefl(U.uLampC, U.uLampCC)));
     // The meteor (host-optional): a warm wash on slopes that face it, and its glint.
     // The wash falls off past 220 m; the glint reaches far, a broad path toward it.
-    if (U.uFire) {
+    if (U.uFire && U.uFireC) {
     const toF = U.uFire.xyz.sub(vec3(vP.x, c.y, vP.y)), dF = max(length(toF), 1), lF = toF.div(dF);
     const wash = U.uFireC.mul(U.uFire.w).mul(max(dot(n, lF), 0)).div(dF.mul(dF).div(48400).add(1)).mul(0.6);
     const rF = max(dot(reflect(normalize(vec3(vP.x, c.y, vP.y).sub(cameraPosition)), n), lF), 0);
@@ -764,7 +835,7 @@ export function createSeaMaterial(U, { base = null, waveK = null, opacity = null
     const farFade = () => { col.assign(mix(col, U.uFadeCol, float(1).sub(exp(max(vDist.sub(2500), 0).mul(U.uDistFade).mul(-0.0005))).mul(0.9))); };
     if (slice) If(U.uSlice.lessThan(0.5), farFade);
     else farFade();
-    if (!shallow) return vec4(col, 1);
+    if (!shallow || !tBed) return vec4(col, 1);
     // Glass blend: alpha keeps the channel the water dims most.
     // The bed colour estimate adds what the other channels keep.
     const keep = tBed.mul(float(1).sub(min(fres.mul(sliceK).mul(U.uSkyRefl), 1))).mul(float(1).sub(foam));
@@ -785,7 +856,7 @@ export const SOIL = 12;
 // The host form pins the sideways push at the walls and drops fish, sonar and lamps.
 // A lip wall passes inset, its scale against the slab half.
 // keep is the share of pixels it keeps on the edge dither.
-export function createWallMaterial(U, { fx = seaFx, base = null, waveK = null, bed = null, bottom = null, inset = U.uInset, keep = null } = {}) {
+export function createWallMaterial(U: SeaUniforms, { fx = seaFx, base = null, waveK = null, bed = null, bottom = null, inset = U.uInset, keep = null }: WallOpts = {}) {
   const host = !!base;
   const K = seaKit(U, fx, host ? { bed, held: true, fish: false, glows: false } : {});
   const { waterline } = fx;
@@ -793,7 +864,7 @@ export function createWallMaterial(U, { fx = seaFx, base = null, waveK = null, b
   // With a soft edge the glass stands inset (uInset below 1), inside the fading rim.
   const p0 = positionLocal.xz.mul(inset);
   if (keep) mat.maskNode = interleavedGradientNoise(screenCoordinate.xy).lessThanEqual(keep);
-  let surfV, low;
+  let surfV: F, low: F;
   if (host) {
     // The top row takes the surface's own vertex height, so no seam shows.
     // The far fade of c1 matches the surface vertex at the same point.
@@ -840,12 +911,12 @@ export function createWallMaterial(U, { fx = seaFx, base = null, waveK = null, b
 // ---- the slice edge, for every part of the slab (call inside an Fn)
 // uIsland: 0 a straight cut, 1 a haze into the backdrop, 2 a dither.
 // With a soft edge the walls, floor band and underside stand inset by the edge width, so they stay whole.
-export function edgeOut(U, xz, col) {
+export function edgeOut(U: SeaUniforms, xz: V2, col: V3): V3 {
   return col;
 }
 
 // ---- the earth under the seabed, as on the diorama slab
-export function createSoilMaterial(U, { inset = U.uInset, keep = null } = {}) {
+export function createSoilMaterial(U: SeaUniforms, { inset = U.uInset, keep = null }: Pick<WallOpts, 'inset' | 'keep'> = {}) {
   const K = seaKit(U);
   const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   const p0 = positionLocal.xz.mul(inset);
@@ -871,10 +942,11 @@ export function createSoilMaterial(U, { inset = U.uInset, keep = null } = {}) {
 }
 
 // ---- the slab's underside: a solid panel closing the box, stamped OZLR
-export function createSlabBottom(U, half) {
+export function createSlabBottom(U: SeaUniforms, half: number) {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const x = c.getContext('2d');
+  if (!x) throw new Error('no 2D canvas');
   x.fillStyle = '#2b2119';
   x.fillRect(0, 0, 1024, 1024);
   // Grain: faint tool marks across the board.

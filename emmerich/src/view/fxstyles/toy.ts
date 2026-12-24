@@ -5,10 +5,14 @@ import { knobs } from '../knobs.ts';
 import { toyMaterial } from '../materials.ts';
 import { NO_AO_LAYER } from '../pipeline.ts';
 import { fxLook as Lk } from '../fxlook.ts';
+import { setEmissive } from '../internals.ts';
+import { rgb } from '../tsl.ts';
+import type { Buf, F, UF, V3 } from '../tsl.ts';
+import type { BlastAt, Burst, FxStyle, HeadState, LookContext, Preset, RingNodes, TrailSegment, Tuned } from './types.ts';
 
 // Each preset: pool size, life (s), speed (m/s), upward share, forces, size (m), colour ramp.
 // Sprites glow (sparks, embers); puffs are lit, solid 3D lumps (fire, smoke, dust).
-export const PRESETS = {
+export const PRESETS: Record<string, Preset> = {
   sparks: { look: 'sprite', cap: 12288, life: [1.2, 3.2], speed: [26, 70], up: [0.45, 1], gravity: 1, drag: 0.45, lift: 0, curl: 0, size: [0.5, 1.1], grow: -0.6, bounce: 0.35, a: '#FFD27A', b: '#FF3A08', glow: 4, windK: 0.1 },
   embers: { look: 'sprite', cap: 8192, life: [2.5, 6], speed: [1, 5], up: [0.7, 1], gravity: 0, drag: 1.4, lift: 2.2, curl: 3, size: [0.25, 0.55], grow: 0, bounce: 0, a: '#FFC060', b: '#FF3A08', glow: 3 },
   fire: { look: 'puff', cap: 1024, life: [1.4, 3.2], speed: [6, 18], up: [0.55, 1], gravity: 0, drag: 1.2, lift: 9, curl: 3, size: [6, 11], grow: 1.2, bounce: 0, a: '#FFE08A', b: '#4E4743', hot: '#FF8A2A', glow: 6, windK: 0.4 },
@@ -27,8 +31,14 @@ export const PRESETS = {
   dust: { look: 'puff', detail: 1, cap: 1536, life: [3, 7], speed: [25, 70], up: [0.02, 0.18], gravity: 0, drag: 1.3, lift: 0.4, curl: 1.4, size: [4, 8], grow: 1.4, bounce: 0, a: '#E2CFAE', b: '#C9B99E', glow: 0 },
 };
 
+interface HeadUniforms {
+  k: UF;
+  dir: THREE.UniformNode<'vec3', THREE.Vector3>;
+  seed: UF;
+}
+
 // Tunable values: the live pool uniforms, else the preset as constants.
-function tune(P, ctx) {
+function tune(P: Preset, ctx: LookContext): Tuned {
   if (ctx.pu) return ctx.pu;
   const hotTime = P.hotTime ?? 0.5, cover = P.heatCover ?? 0;
   return {
@@ -39,7 +49,7 @@ function tune(P, ctx) {
 }
 
 // Glowing camera-facing sprites for sparks and embers.
-function spriteMesh(P, pos, life, pu) {
+function spriteMesh(P: Preset, pos: Buf<'vec3'>, life: Buf<'vec4'>, pu: Tuned) {
   const mat = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const L = life.toAttribute();
   const k = L.x.div(max(L.y, 1e-3)).clamp();
@@ -51,7 +61,7 @@ function spriteMesh(P, pos, life, pu) {
   const tint = mix(pu.a, pu.b, k);
   mat.colorNode = tint;
   mat.opacityNode = opacity;
-  mat.emissiveNode = tint.mul(opacity).mul(pu.glow).mul(knobs.fxGlow);
+  setEmissive(mat, tint.mul(opacity).mul(pu.glow).mul(knobs.fxGlow));
   const sprite = new THREE.Sprite(mat);
   sprite.count = P.cap;
   sprite.frustumCulled = false;
@@ -62,7 +72,7 @@ function spriteMesh(P, pos, life, pu) {
 
 // Lit, solid puffs: one lumpy sphere per particle, in the scene's toy light.
 // They pop in, billow and shrink away; they never fade, so they stay solid.
-function puffMesh(P, pos, life, uTime, pu) {
+function puffMesh(P: Preset, pos: Buf<'vec3'>, life: Buf<'vec4'>, uTime: F, pu: Tuned) {
   const mat = toyMaterial({ roughness: 1, aoAttr: false });
   const L = life.toAttribute();
   const k = L.x.div(max(L.y, 1e-3)).clamp();
@@ -93,7 +103,7 @@ const SMOKE_WARM = color('#FF9A4A');
 // Meteor trail puffs: lit lumps like puffMesh, with their own shape over time.
 // Smoke lives until the impact, so it takes its shape from its age in seconds.
 // Fire takes its shape from its share of life and cools from white through orange to red.
-function trailMesh(P, pos, life, uTime, pu, daylight) {
+function trailMesh(P: Preset, pos: Buf<'vec3'>, life: Buf<'vec4'>, uTime: F, pu: Tuned, daylight: V3) {
   const mat = toyMaterial({ roughness: 1, aoAttr: false });
   const L = life.toAttribute();
   const age = L.x, k = L.x.div(max(L.y, 1e-3)).clamp();
@@ -138,14 +148,14 @@ const ROCK = 8;
 
 // Puff presets draw lit lumps; every other preset draws glowing sprites.
 // Trail presets draw the trail look.
-function look(name, P, ctx) {
+function look(name: string, P: Preset, ctx: LookContext) {
   const pu = tune(P, ctx);
-  if (P.trail) return trailMesh(P, ctx.draw.pos, ctx.draw.life, ctx.uTime, pu, ctx.sun?.daylight ?? float(1));
+  if (P.trail) return trailMesh(P, ctx.draw.pos, ctx.draw.life, ctx.uTime, pu, ctx.sun ? rgb(ctx.sun.daylight) : vec3(1, 1, 1));
   return P.look === 'puff' ? puffMesh(P, ctx.draw.pos, ctx.draw.life, ctx.uTime, pu) : spriteMesh(P, ctx.draw.pos, ctx.draw.life, pu);
 }
 
 // A seeded value in 0..1 for three integers.
-export function hash3(a, b, c) {
+export function hash3(a: number, b: number, c: number) {
   let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul((b | 0) + 0x632be5ab, 0x165667b1) ^ Math.imul((c | 0) + 0x5bd1e995, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
@@ -157,11 +167,11 @@ export function hash3(a, b, c) {
 export const rockScale = (r = 100) => (r >= 100 ? r / 100 : 0.25 + 0.0075 * r);
 
 // The rock radius in metres, with the look rig's Rock size.
-const rockRadius = (r) => ROCK * rockScale(r) * Lk.rockSize.value;
+const rockRadius = (r: number | undefined) => ROCK * rockScale(r) * Lk.rockSize.value;
 
 // A low-poly rock: an icosahedron with seeded corner jitter and a stretch.
 // Shared corners take the same jitter, so the faces stay closed.
-function rockGeometry(seed) {
+function rockGeometry(seed: number) {
   const geo = new THREE.IcosahedronGeometry(1, 1);
   geo.deleteAttribute('uv');
   const p = geo.attributes.position;
@@ -178,7 +188,7 @@ function rockGeometry(seed) {
 // u.dir is the fall direction in world space; u.k is the heat, 0.25 to 1.
 // Plain PBR, not the toy wrap light: the meteor light sits inside the rock.
 // Wrap and rim would let that light through the shell and bleach it.
-function rockMaterial(u) {
+function rockMaterial(u: HeadUniforms) {
   const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, flatShading: true });
   const tone = mx_noise_float(positionLocal.mul(1.7).add(u.seed)).mul(0.5).add(0.5);
   mat.colorNode = Lk.rockColour.mul(mix(float(0.55), float(1.3), tone));
@@ -198,13 +208,13 @@ function rockMaterial(u) {
 }
 
 // A soft, faint heat glow round the rock, so it reads at night.
-function glowMaterial(u) {
+function glowMaterial(u: HeadUniforms) {
   const mat = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const d = uv().sub(0.5).length().mul(2);
   const soft = float(1).sub(d).clamp().pow(2.6).mul(u.k).mul(Lk.rockGlow).mul(0.45);
   mat.colorNode = Lk.heatColour;
   mat.opacityNode = soft;
-  mat.emissiveNode = Lk.heatColour.mul(soft).mul(knobs.fxGlow);
+  setEmissive(mat, Lk.heatColour.mul(soft).mul(knobs.fxGlow));
   return mat;
 }
 
@@ -224,17 +234,17 @@ function meteor() {
   // Each rock turns about its own axes at its own rates.
   const spin = [0.5 + hash3(seed, 1, 0), 0.7 + hash3(seed, 2, 0), 0.3 + hash3(seed, 3, 0) * 0.5];
   const turn = [hash3(seed, 4, 0) * 6.28, hash3(seed, 5, 0) * 6.28, hash3(seed, 6, 0) * 6.28];
-  let last = null;
+  let last: number | null = null;
   return {
     parts: [rock, glow],
     // Heat k, 0.25 to 1, heats the face; r, the strike radius, sizes the rock.
-    update({ k, t, dir, r }) {
+    update({ k, t, dir, r }: HeadState) {
       const R = rockRadius(r);
       rock.scale.setScalar(R);
       glow.scale.setScalar(R * 4.5);
       u.k.value = k;
       if (dir) {
-        if (dir.isVector3) u.dir.value.copy(dir); else u.dir.value.fromArray(dir);
+        if (dir instanceof THREE.Vector3) u.dir.value.copy(dir); else u.dir.value.fromArray(dir);
         u.dir.value.normalize();
       }
       // The tumble adds up per frame, so a Tumble change never jumps the rock.
@@ -252,7 +262,7 @@ function meteor() {
 // After the impact each puff lives on for its preset life, so the trail breaks up and fades.
 // The long fire tail cools from white through orange to red into the smoke.
 // left is the time to impact in seconds; r is the strike radius, which sizes the rock.
-function trail(seg, burst) {
+function trail(seg: TrailSegment, burst: Burst) {
   const { x, y, z, to, len, k, r, left = 0 } = seg;
   const s = rockScale(r) * Lk.rockSize.value;
   const path = { x, y, z, to };
@@ -267,7 +277,7 @@ function trail(seg, burst) {
 }
 
 // Blast bursts: a fireball on land, a white column over water.
-function blast(e, burst) {
+function blast(e: BlastAt, burst: Burst) {
   const { r } = e;
   // Bigger blasts throw more; a meteor is about 1.5 test blasts.
   const k = Math.min(3, Math.max(0.6, r / 60));
@@ -295,7 +305,7 @@ function blast(e, burst) {
 }
 
 // Shading for the ring and skirt that the blast view builds.
-function ring({ band, breakup, puff, uA, p }) {
+function ring({ band, breakup, puff, uA, p }: RingNodes) {
   return {
     // The leading edge is crisp; the band fades out behind it.
     ring: { colorNode: Lk.ringColour, opacityNode: uA.mul(band.smoothstep(0, 0.8)).mul(band.smoothstep(1, 0.9)).mul(breakup).mul(Lk.ringOpacity) },
@@ -303,4 +313,4 @@ function ring({ band, breakup, puff, uA, p }) {
   };
 }
 
-export default { id: 'toy', name: 'Toy', ready: true, look, meteor, blast, trail, ring };
+export default { id: 'toy', name: 'Toy', ready: true, look, meteor, blast, trail, ring } satisfies FxStyle;

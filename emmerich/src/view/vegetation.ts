@@ -6,11 +6,14 @@ import { treeGeometry, TREE_KINDS } from '../geom/vegetation.ts';
 import { heightAt } from '../sim/terrain.ts';
 import { createRng } from '../sim/rng.ts';
 import { toyMaterial } from './materials.ts';
+import { disposeGeometry } from './internals.ts';
+import type { Watched } from './strip.ts';
+import type { World } from '../sim/world.ts';
 
-export function createVegetationView(scene, world) {
+export function createVegetationView(scene: THREE.Object3D, world: World) {
   const r = createRng(`trees/${world.seed}`);
   const group = new THREE.Group();
-  const mats = [], watched = [];
+  const mats: THREE.Material[] = [], watched: Watched[] = [];
   for (const kind of TREE_KINDS) {
     const trees = world.layout.trees.filter((t) => t.kind === kind);
     if (!trees.length) continue;
@@ -47,6 +50,6 @@ export function createVegetationView(scene, world) {
     drawCalls: () => group.children.length,
     sync() { strip(); },
     reset() { strip.reset(); },
-    dispose() { scene.remove(group); group.traverse((o) => o.geometry?.dispose()); mats.forEach((x) => x.dispose()); },
+    dispose() { scene.remove(group); group.traverse(disposeGeometry); mats.forEach((x) => x.dispose()); },
   };
 }

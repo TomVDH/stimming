@@ -7,11 +7,13 @@ import * as THREE from 'three/webgpu';
 import { freeBuffer } from '../internals.ts';
 import { createGpuSpectrum } from './gpuspectrum.ts';
 import { Fn, instancedArray, instanceIndex, uniform, uint, int, float, vec2, vec4, uvec2, cos, sin, clamp, max, mix, storageTexture } from 'three/tsl';
+import type { Modes } from './spectrum.ts';
+import type { Buf } from '../tsl.ts';
 
 // Returns the k-th smallest value of a, as a full sort places it.
 // It reorders a in place.
 // A full sort of 262,144 floats costs about 30 ms; quickselect costs 3.
-export function kth(a, k) {
+export function kth(a: Float32Array, k: number): number | undefined {
   let lo = 0, hi = a.length - 1;
   if (!(k >= lo && k <= hi)) return undefined;
   while (lo < hi) {
@@ -30,8 +32,19 @@ export function kth(a, k) {
   return a[k];
 }
 
+// The foam and peak numbers of one sea; spec is its starting waves.
+export interface CascadeLook {
+  spec?: Float32Array;
+  chop: number;
+  foamLife: number;
+  thr?: number;
+  hmax?: number;
+}
+export interface Fold { thr: number | undefined; hmax: number }
+export type LiveCascade = ReturnType<typeof liveCascade>;
+
 // seeds: the seed pairs of this cascade; the GPU then builds its spectrum (hvc-pndt).
-export function liveCascade(md, { seeds = null } = {}) {
+export function liveCascade(md: Modes, { seeds = null }: { seeds?: Float32Array | null } = {}) {
   const { M } = md, N = M * M, H = M / 2;
   const uT = uniform(0), uKeep = uniform(1), uMorph = uniform(0);
   const uChopA = uniform(md.chop), uChopB = uniform(md.chop), uThrA = uniform(-10), uThrB = uniform(-10);
@@ -67,12 +80,12 @@ export function liveCascade(md, { seeds = null } = {}) {
 
   // One radix-2 Stockham pass: natural order in and out, no bit reversal.
   // Ns is the half span; rows when across is true, columns otherwise.
-  const pass = (Ns, across, src, dst) => Fn(() => {
+  const pass = (Ns: number, across: boolean, src: Buf<'vec2'>, dst: Buf<'vec2'>) => Fn(() => {
     const t = instanceIndex, per = uint(M * H);
     const base = t.div(per).mul(uint(N)), rem = t.mod(per);
     const line = rem.div(uint(H)), j = rem.mod(uint(H));
     const k = j.mod(uint(Ns)), out = j.sub(k).mul(uint(2)).add(k);
-    const at = (a) => (across ? base.add(line.mul(uint(M))).add(a) : base.add(a.mul(uint(M))).add(line));
+    const at = (a: THREE.Node<'uint'>) => (across ? base.add(line.mul(uint(M))).add(a) : base.add(a.mul(uint(M))).add(line));
     const a = src.element(at(j)), b = src.element(at(j.add(uint(H))));
     // Inverse transform: the twiddle turns counter-clockwise.
     const ang = float(k).mul(Math.PI / Ns), c = cos(ang), s = sin(ang);
@@ -102,14 +115,15 @@ export function liveCascade(md, { seeds = null } = {}) {
   const kernels = [evolve, ...passes, pack];
 
   // Spectrum upload: B is the target of a morph; A is where it starts.
-  const put = (buf, arr) => { buf.value.array.set(arr); buf.value.needsUpdate = true; };
-  let lastT = null, life = [md.foamLife, md.foamLife], hm = [0, 0], reading = false;
+  const put = (buf: Buf<'vec4'>, arr: Float32Array) => { buf.value.array.set(arr); buf.value.needsUpdate = true; };
+  let lastT: number | null = null, life = [md.foamLife, md.foamLife], hm = [0, 0], reading = false;
   // hData holds h per texel; dData holds dx, dz pairs.
   const hData = new Float32Array(N), dData = new Float32Array(2 * N);
   // Two map-read buffers serve every readback; three r186 makes new ones without them.
-  let rbH = null, rbD = null;
+  let rbH: THREE.ReadbackBuffer | null = null, rbD: THREE.ReadbackBuffer | null = null;
   // Copies one finished readback into the CPU arrays.
   function took() {
+    if (!rbH?.buffer || !rbD?.buffer) return;
     const a = new Float32Array(rbH.buffer);
     hData.set(a);
     dData.set(new Float32Array(rbD.buffer));
@@ -118,28 +132,30 @@ export function liveCascade(md, { seeds = null } = {}) {
     self.hmax = self.hmax ? self.hmax * 0.97 + m * 0.03 : m;
   }
   // WebGL sets buffer without _mapped; release clears both.
-  const free = () => { for (const b of [rbH, rbD]) if (b?._mapped || b?.buffer) b.release(); reading = false; };
+  const held = (b: THREE.ReadbackBuffer) => (b as unknown as { _mapped?: boolean })._mapped || b.buffer;
+  const free = () => { for (const b of [rbH, rbD]) if (b && held(b)) b.release(); reading = false; };
   // Calibration reads P through one map-read buffer and one scratch array.
-  let rbP = null, pBusy = false, J = null;
+  let rbP: THREE.ReadbackBuffer | null = null, pBusy = false, J: Float32Array | null = null;
   // Reads P back and returns fn of its floats.
   // A second read in flight takes a one-off buffer.
   // The copy queues before the first await.
   // So a caller may restore its state right after the call.
-  async function withP(renderer, fn) {
+  async function withP<T>(renderer: THREE.WebGPURenderer, fn: (a: Float32Array) => T): Promise<T> {
     if (pBusy) return fn(new Float32Array(await renderer.getArrayBufferAsync(P.value)));
     pBusy = true;
     rbP ??= new THREE.ReadbackBuffer(P.value.array.byteLength);
     const rb = rbP;
     try {
       await renderer.getArrayBufferAsync(P.value, rb);
-      return fn(new Float32Array(rb.buffer));
+      // The read above filled the buffer.
+      return fn(new Float32Array(rb.buffer as ArrayBuffer));
     } finally {
-      if (rb._mapped || rb.buffer) rb.release();
+      if (held(rb)) rb.release();
       pBusy = false;
     }
   }
   // Returns the peak height and the fold threshold for a foam share.
-  function fold(a, chop, share) {
+  function fold(a: Float32Array, chop: number, share: number): Fold {
     let hx = 0;
     for (let i = 0; i < N; i += 7) hx = Math.max(hx, Math.abs(a[i * 2]));
     J ??= new Float32Array(N);
@@ -152,7 +168,7 @@ export function liveCascade(md, { seeds = null } = {}) {
     readback: true,
     // Rebuilds the tile for time t; foam fades by the real time step.
     // due false skips this frame's readback; hmax keeps its source.
-    update(renderer, t, due = true) {
+    update(renderer: THREE.WebGPURenderer, t: number, due = true) {
       const L = life[0] + (life[1] - life[0]) * uMorph.value;
       uKeep.value = lastT === null ? 1 : Math.exp(-Math.max(0, t - lastT) / L);
       lastT = t;
@@ -175,7 +191,7 @@ export function liveCascade(md, { seeds = null } = {}) {
         .then(took).catch(() => {}).finally(free);
     },
     // A and B spectra with their chop, foam threshold and foam life.
-    setSeas(a, b = a) {
+    setSeas(a: CascadeLook, b: CascadeLook = a) {
       // Without spec, only the foam and peak numbers change.
       if (a.spec) put(specA, a.spec);
       if (b.spec) put(specB, b.spec);
@@ -185,7 +201,7 @@ export function liveCascade(md, { seeds = null } = {}) {
       hm = [a.hmax ?? 0, b.hmax ?? 0];
     },
     // three r186 frees storage buffers only through a private store.
-    dispose(renderer) {
+    dispose(renderer: THREE.WebGPURenderer | null) {
       for (const k of kernels) k.dispose();
       spectrum?.dispose(renderer);
       tex.dispose();
@@ -198,12 +214,12 @@ export function liveCascade(md, { seeds = null } = {}) {
     // The fold threshold and peak of the sea now, for the spectrum pass.
     // It reads the fields of the last update.
     // Call it right after update.
-    calibrateNow(renderer, chop, foamShare) {
+    calibrateNow(renderer: THREE.WebGPURenderer, chop: number, foamShare: number) {
       return withP(renderer, (a) => fold(a, chop, foamShare));
     },
     // The fold threshold that foams a sea's share of texels: one run at t = 0 and one readback.
-    async calibrate(renderer, m) {
-      const keepA = specA.value.array.slice(), keepM = uMorph.value;
+    async calibrate(renderer: THREE.WebGPURenderer, m: Modes) {
+      const keepA = Float32Array.from(specA.value.array), keepM = uMorph.value;
       put(specA, m.spec); uMorph.value = 0; uT.value = 0;
       renderer.compute(kernels);
       // The copy queues now.

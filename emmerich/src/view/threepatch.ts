@@ -5,16 +5,20 @@
 import { WGSLNodeBuilder } from 'three/webgpu';
 
 const BUFFERS = new Set(['buffer', 'storageBuffer', 'indirectStorageBuffer']);
-const base = WGSLNodeBuilder.prototype.getUniformFromNode;
 
-WGSLNodeBuilder.prototype.getUniformFromNode = function (node, type, shaderStage, name = null) {
+// The private parts of the builder that this patch needs.
+interface NamedBuffers {
+  hvcBufferNames?: Map<object, string>;
+  getUniformFromNode(node: object, type: string, shaderStage: string, name?: string | null): unknown;
+}
+const proto = WGSLNodeBuilder.prototype as unknown as NamedBuffers;
+const base = proto.getUniformFromNode;
+
+proto.getUniformFromNode = function (this: NamedBuffers, node, type, shaderStage, name = null) {
   if (!name && BUFFERS.has(type)) {
-    this.hvcBufferNames ??= new Map();
-    name = this.hvcBufferNames.get(node);
-    if (name === undefined) {
-      name = `hvcBuffer${this.hvcBufferNames.size}`;
-      this.hvcBufferNames.set(node, name);
-    }
+    const names = this.hvcBufferNames ??= new Map();
+    name = names.get(node) ?? `hvcBuffer${names.size}`;
+    names.set(node, name);
   }
   return base.call(this, node, type, shaderStage, name);
 };

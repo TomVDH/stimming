@@ -12,6 +12,65 @@ import { NO_AO_LAYER } from './pipeline.ts';
 import toy from './fxstyles/toy.ts';
 import { getStyle, knobUniforms, slotFor, getShipped } from './fxstyles/index.ts';
 import { fxLook as L, LOOK_DEFAULTS, envAt, envelope } from './fxlook.ts';
+import type { TerrainView } from './terrain.ts';
+import type { WaterView } from './water.ts';
+import type { GroundView } from './groundtex.ts';
+import type { Pipeline } from './pipeline.ts';
+import type { BurstRecord, ParticleView, Pool } from './particles.ts';
+import type { BurstOpts, FxStyle, RingShading, PoolUniforms } from './fxstyles/types.ts';
+import type { FxPlayer } from './fxplayer.ts';
+import type { World } from '../sim/world.ts';
+import type { UniformNode } from 'three/webgpu';
+import { setEmissive } from './internals.ts';
+import type { F, UF } from './tsl.ts';
+
+interface BlastOpts {
+  terrainView: TerrainView;
+  water?: WaterView | null;
+  ground: GroundView;
+  pipeline: Pipeline;
+  camera?: THREE.PerspectiveCamera | null;
+  shake?: (amount: number) => void;
+  particles?: ParticleView | null;
+  light: THREE.PointLight;
+  carriers?: THREE.PointLight[];
+  now?: () => number;
+  style?: FxStyle;
+  player?: FxPlayer | null;
+}
+
+// A live burst with its age and how hot it still is.
+interface HotBurst extends BurstRecord {
+  age: number;
+  heat: number;
+}
+interface FireState {
+  pool: Pool | undefined;
+  heat: number;
+  live: HotBurst[];
+}
+
+// One shock ring and its skirt; id -1 is free.
+interface RingSlot {
+  id: number;
+  uC: UniformNode<'vec2', THREE.Vector2>;
+  uR: UF;
+  uA: UF;
+  uH: UF;
+  ring: THREE.Mesh<THREE.BufferGeometry>;
+  skirt: THREE.Mesh<THREE.BufferGeometry>;
+  mats: THREE.Material[];
+  geos: THREE.BufferGeometry[];
+}
+// One hot spot that a carrier light can take.
+interface Spot {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  heat: number;
+  r: number;
+}
 
 const SLOTS = 4;
 // The look rig holds the blast light, wash, ring and ember values.
@@ -32,33 +91,33 @@ export function createFireCarriers() {
 
 // Mean height gain of a puff after `a` seconds, from its pool values.
 // Lift pulls toward lift / drag; drag damps the launch speed.
-function rise(pu, a) {
+function rise(pu: PoolUniforms, a: number) {
   const d = Math.max(0.05, pu.drag.value), lift = pu.lift.value - 9.81 * pu.gravity.value;
   const v0 = ((pu.speedLo.value + pu.speedHi.value) / 2) * ((pu.upLo.value + pu.upHi.value) / 2);
   return (lift / d) * a + ((v0 - lift / d) * (1 - Math.exp(-d * a))) / d;
 }
 
 // A small hash in 0..1, so carrier offsets stay put for a burst.
-const jitter = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const jitter = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 // A smooth flicker in -1..1 from three unrelated sines.
-const wobble = (t) => (Math.sin(t * 13.1) + Math.sin(t * 23.7 + 1.3) * 0.6 + Math.sin(t * 41.3 + 2.1) * 0.3) / 1.9;
+const wobble = (t: number) => (Math.sin(t * 13.1) + Math.sin(t * 23.7 + 1.3) * 0.6 + Math.sin(t * 41.3 + 2.1) * 0.3) / 1.9;
 
-export function createBlastView(scene, world, { terrainView, water = null, ground, pipeline, camera = null, shake, particles, light, carriers = [], now = () => world.time, style = getStyle('toy'), player = null }) {
+export function createBlastView(scene: THREE.Object3D, world: World, { terrainView, water = null, ground, pipeline, camera = null, shake, particles, light, carriers = [], now = () => world.time, style = getStyle('toy'), player = null }: BlastOpts) {
   const ndc = new THREE.Vector3(), src = new THREE.Vector3();
   const recipe = style.blast ?? toy.blast;
-  const burst = (name, o) => particles?.burst(name, o);
+  const burst = (name: string, o: BurstOpts) => particles?.burst(name, o);
   const heightNode = texture(terrainView.heightTexture());
   // The ring rides whichever is higher: land or water surface.
-  const uvAt = (x, z) => vec2(x.add(HALF).div(2 * HALF), z.add(HALF).div(2 * HALF));
-  const groundY = (x, z) => (water ? heightNode.sample(uvAt(x, z)).x.max(water.texNode.sample(uvAt(x, z)).x) : heightNode.sample(uvAt(x, z)).x);
+  const uvAt = (x: F, z: F) => vec2(x.add(HALF).div(2 * HALF), z.add(HALF).div(2 * HALF));
+  const groundY = (x: F, z: F) => (water ? heightNode.sample(uvAt(x, z)).x.max(water.texNode.sample(uvAt(x, z)).x) : heightNode.sample(uvAt(x, z)).x);
   const group = new THREE.Group();
-  const slots = [];
-  let lit = null;
+  const slots: RingSlot[] = [];
+  let lit: { x: number; y: number; z: number; r: number } | null = null;
   // The ring's inner edge; a new value swaps the ring geometry.
   // The CPU computes the span, as the old constant did.
   let inner = L.ringWidth.value;
   const uInner = uniform(inner), uSpan = uniform(1 - inner);
-  const ringGeometry = (k) => { const g = new THREE.RingGeometry(k, 1, 192, 4); g.rotateX(-Math.PI / 2); return g; };
+  const ringGeometry = (k: number) => { const g = new THREE.RingGeometry(k, 1, 192, 4); g.rotateX(-Math.PI / 2); return g; };
   for (let k = 0; k < SLOTS; k++) {
     const uC = uniform(new THREE.Vector2()), uR = uniform(1), uA = uniform(0), uH = uniform(8);
 
@@ -83,7 +142,7 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
     // The style shades the ring and the skirt.
     // Toy shades any part the style leaves out.
     const nodes = { band, breakup, puff, uA, uR, uH, p, styleKnobs: knobUniforms(style) };
-    const own = style.ring?.(nodes) ?? {};
+    const own: RingShading = style.ring?.(nodes) ?? {};
     const base = own.ring && own.skirt ? own : toy.ring(nodes);
     Object.assign(ringMat, base.ring, own.ring);
     Object.assign(skirtMat, base.skirt, own.skirt);
@@ -101,7 +160,7 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
   glowMat.positionNode = vec3(gx, groundY(gx, gz).add(0.8), gz);
   const fall = float(1).sub(gp.xz.length()).clamp().pow(2);
   glowMat.colorNode = L.fireColour.mul(fall).mul(uGlowK);
-  glowMat.emissiveNode = L.fireColour.mul(fall).mul(uGlowK);
+  setEmissive(glowMat, L.fireColour.mul(fall).mul(uGlowK));
   const glowDisc = new THREE.Mesh(glowGeo, glowMat);
   glowDisc.frustumCulled = false;
   glowDisc.visible = false;
@@ -112,12 +171,13 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
 
   // Live fire bursts: heat follows the blobs' own hot glow.
   // It uses the pool's hot time and heat, as the shader does.
-  const sstep = (e0, e1, x) => { const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0 || 1e-6))); return u * u * (3 - 2 * u); };
-  const fireState = (t) => {
-    const pool = particles?.pools?.fire;
-    const live = [];
+  const sstep = (e0: number, e1: number, x: number) => { const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0 || 1e-6))); return u * u * (3 - 2 * u); };
+  const fireState = (t: number): FireState => {
+    const pool: Pool | undefined = particles?.pools?.fire;
+    const live: HotBurst[] = [];
+    if (!pool) return { pool, heat: 0, live };
     let sum = 0, hot = 0;
-    for (const b of pool?.batchList?.() ?? []) {
+    for (const b of pool.batchList()) {
       const pu = pool.pu, age = t - b.t0;
       const k = age / Math.max(0.05, (pu.lifeLo.value + pu.lifeHi.value) / 2);
       const heat = sstep(pu.hotTime.value, pu.hotIn.value, k) * pu.heat.value;
@@ -130,12 +190,12 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
   };
   // Carriers go to the hottest spots in the live fire bursts.
   const spot = new THREE.Color(), cool = new THREE.Color();
-  const placeCarriers = (fire, t, fe = 1) => {
+  const placeCarriers = (fire: FireState | null, t: number, fe = 1) => {
     if (!carriers.length) return;
-    const on = L.fireLights.value > 0 && fire && fire.live.length;
-    if (!on) { for (const c of carriers) c.intensity = 0; return; }
-    const pu = fire.pool.pu;
-    const spots = [];
+    const pool = fire?.pool;
+    if (!(L.fireLights.value > 0) || !fire || !pool || !fire.live.length) { for (const c of carriers) c.intensity = 0; return; }
+    const pu = pool.pu;
+    const spots: Spot[] = [];
     for (const b of fire.live) {
       for (let k = 0; k < carriers.length; k++) {
         const s = b.t0 * 7.3 + k * 1.7;
@@ -157,11 +217,11 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
     });
   };
   // The hot colour, or the start colour for a pool with no hot term.
-  const P_HOT = (pu) => (pu.hot.value.r + pu.hot.value.g + pu.hot.value.b > 0 ? pu.hot.value : pu.a.value);
+  const P_HOT = (pu: PoolUniforms) => (pu.hot.value.r + pu.hot.value.g + pu.hot.value.b > 0 ? pu.hot.value : pu.a.value);
 
   // Events can land after a render in the same tick, so identity tracks them.
   const seen = new WeakSet();
-  let flashAt = -1e9, emberAt = -1e9, last = null, lastTrickle = -1;
+  let flashAt = -1e9, emberAt = -1e9, last: { x: number; z: number; r: number; y: number } | null = null, lastTrickle = -1;
   return {
     group,
     // The effect player, for the bench to fire a named effect.
@@ -249,8 +309,8 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
       const glow = envAt(age, envelope('blastLight'), flick);
       if (lit && glow > 0.003) {
         // Follow lifts the light with the newest fireball.
-        const newest = fire.live[fire.live.length - 1];
-        const lift = L.fireFollow.value > 0 && newest ? L.fireFollow.value * rise(fire.pool.pu, newest.age) : 0;
+        const newest = fire?.live[fire.live.length - 1];
+        const lift = L.fireFollow.value > 0 && fire?.pool && newest ? L.fireFollow.value * rise(fire.pool.pu, newest.age) : 0;
         light.position.set(lit.x, lit.y + lift, lit.z);
         light.intensity = L.blastIntensity.value * lit.r * lit.r * glow;
         // The light ends a few blast radii out, so it pools around the blast.
@@ -260,7 +320,7 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
       // The ground glow fades with the fire's heat.
       const gk = fire && lit ? L.groundGlow.value * fire.heat * fe : 0;
       glowDisc.visible = gk > 0.002;
-      if (glowDisc.visible) {
+      if (glowDisc.visible && lit) {
         uGlowC.value.set(lit.x, lit.z);
         uGlowR.value = L.groundGlowRadius.value * lit.r;
         uGlowK.value = gk * (1 + 0.3 * L.fireFlicker.value * wobble(t * 1.3));
@@ -342,3 +402,5 @@ export function createBlastView(scene, world, { terrainView, water = null, groun
     },
   };
 }
+
+export type BlastView = ReturnType<typeof createBlastView>;
