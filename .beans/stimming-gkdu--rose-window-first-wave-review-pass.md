@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-23T23:13:08Z
+updated_at: 2026-12-24T03:37:49Z
 parent: stimming-e74b
 ---
 
@@ -25,10 +25,10 @@ New content
 - [x] Sconces: iron candle sconces on the piers
 - [x] Candles: tap a sconce or a candle stand to light it; warm point lights and flicker
 - [x] Three camera angles for the cathedral (gallery, nave floor, side aisle)
-- [ ] Themes, fewer than 8: spec first (Parisian café with stained glass; sci-fi checked as new)
+- [ ] Themes, fewer than 8: spec first (Parisian café with stained glass; sci-fi checked as new). Spec: `stimming-77su`
 
 Edu and easter eggs
-- [ ] Easter eggs: Tom picked two (2026-12-23): the midnight moon (`stimming-rqe8`) and the candle order (`stimming-f9oy`)
+- [x] Easter eggs: Tom picked two (2026-12-23): the midnight moon (`stimming-rqe8`) and the candle order (`stimming-f9oy`)
 
 ## Queue (2026-12-22)
 

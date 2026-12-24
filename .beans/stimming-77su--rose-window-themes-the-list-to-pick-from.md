@@ -1,0 +1,35 @@
+---
+# stimming-77su
+title: 'Rose window: themes, the list to pick from'
+status: draft
+type: task
+created_at: 2026-12-24T03:37:44Z
+updated_at: 2026-12-24T03:37:44Z
+parent: stimming-gkdu
+---
+
+Tom asked on 2026-12-13 for "more temples and architectural contexts incl. sci-fi, all about light and faux global illumination; three camera angles per theme". He named "a Parisian café with stained glass"; "fewer than 8 is fine". This is the spec. Tom picks before any code.
+
+## Themes
+
+| Theme | The window | The room | Tap to light | The light |
+|---|---|---|---|---|
+| Cathedral (today) | A blue and ruby rose | Limestone nave, pews | Candles | Shafts in dust |
+| Parisian café | A tall street front: clear panes below, flowers and leaves in coloured glass above | Marble tables, bentwood chairs, zinc bar, mirrors, tiled floor | Glass globe lamps | Patches on tables and floor; the mirrors show them again |
+| Prayer hall with a wall of coloured windows | Seven tall arched windows, small panes in red, yellow, blue and green | Carved columns, tiled walls, a deep red carpet | Hanging brass lamps | Low sun lays the whole wall of colour across the carpet |
+| Concrete chapel | Many small deep windows at odd places, each one colour | Rough white walls, a dark floor, a few benches | A row of small candles | Each window throws one coloured beam |
+| Space station chapel | A round window with the sun outside and no air | Pale metal ribs, floor rails, seats | Light strips | Hard edges; the sun slider is one orbit, with a sharp dark side |
+
+## Rules for each theme
+
+- One flat window wall, so the light map, the haze and the bounced light of today work without a second sun projection.
+- Three views, one kind of lamp, and its own bounced light.
+- Only the open theme's shaders compile. An idle theme costs nothing.
+- The Theme row stands in Settings. The cathedral is the first theme.
+- The two easter eggs stay with the cathedral.
+
+## Order of work
+
+- [ ] Tom picks the themes
+- [ ] Split the cathedral out of the light code, with no change to its look
+- [ ] Build one theme, one visual step at a time, each with Tom's look
