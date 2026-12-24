@@ -11,6 +11,8 @@ import { bakeSkins, setSkin, SKIN } from './skins.ts';
 import { AIR, SHAFT } from './air.ts';
 import { bakeShade, LAMPLIGHT } from './lamplight.ts';
 import { drawHall, GLOW, sizeGlow, warmGlow } from './glow.ts';
+import { drawFilm, dropLook, filmGap, filmHolds, filmNow, filmOwes, lookRow, makeLook } from './film.ts';
+import { filmRows } from '../../../shared/film-dev.js';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { clearFall, runFall, seek } from './fallbox.ts';
 import { END } from './fall.ts';
@@ -91,12 +93,14 @@ function pickTime(id: string) {
 }
 
 const clearSmall = () => { clearFall(); clearWalk(); clearSneeze(); };
-function draw() { drawHall(scene, camera); }
+// A frame from outside the loop counts as a cut.
+function draw(cut = true) { drawHall(scene, camera); drawFilm(camera, cut); }
 function loop(now: number) {
   loopState.raf = 0;
   if (!loopState.visible) return;
-  const gap = (now - (loopState.last || now)) / 1000;
-  const dt = Math.min(0.05, gap);
+  if (filmHolds(now)) { loopState.raf = requestAnimationFrame(loop); return; }
+  const slot = filmGap(), gap = (now - (loopState.last || now)) / 1000;
+  const dt = Math.min(Math.max(0.05, slot * 1.5), gap);
   loopState.last = now;
   const run = Math.max(0, Math.min(1, 1 - (now - loopState.input - SLEEP) / EASE));
   // The belts wait while the intro holds.
@@ -111,11 +115,14 @@ function loop(now: number) {
   if (clock.moving) { clock.step(dt); applyDay(); }
   nap += sdt;
   setRide(belt, nap);
-  if (frame(camera, sdt, reduced())) fitShadow();
+  const cut = frame(camera, sdt, reduced());
+  if (cut) fitShadow();
   runCat(belt, nap, reduced(), camera);
-  draw();
-  if (!held) slowStep(Math.min(0.25, gap));
-  if (run > 0 || clock.moving) loopState.raf = requestAnimationFrame(loop);
+  draw(cut);
+  // The time that Film holds a frame back is not a slow frame.
+  if (!held) slowStep(Math.min(0.25, slot ? Math.max(0, gap - slot) + 1 / 60 : gap));
+  const moves = run > 0 || clock.moving;
+  if (filmOwes(moves) || moves) loopState.raf = requestAnimationFrame(loop);
 }
 function wake() {
   loopState.input = performance.now();
@@ -171,7 +178,7 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     id: 'beltPace', label: 'Pace', type: 'choice' as const, display: 'stepper' as const, value: pace, persist: true,
     options: [{ value: 'calm', label: 'Calm' }, { value: 'busy', label: 'Busy' }, { value: 'rush', label: 'Rush' }],
     onPick: (id: string) => { pace = id as keyof typeof SPEEDS; wake(); },
-  }],
+  }, lookRow(() => { if (loopState.ready) draw(); wake(); })],
   actions: [
     { verb: 'view', key: 'V', label: `View${VIEW_SVG}`, onPress: () => { ui.setting?.('view')?.set(nextCut(), true); show(); } },
   ],
@@ -232,6 +239,7 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     dustRow('high', 'Height, m', 9),
     dustRow('last', 'Lasts, s', 32),
     ...moduleRows('post3', GLOW, () => { draw(); wake(); }, { only: ['strength', 'radius', 'threshold', 'dirt'] }) as SettingRow[],
+    ...filmRows(filmNow, TOY, () => { if (loopState.ready) draw(); wake(); }) as SettingRow[],
     ...moduleRows('smoke', DUSTLIGHT, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
     ...moduleRows('volnoise', BILLOW, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
   ],
@@ -249,8 +257,8 @@ whenVisible(stage, (v: boolean) => {
   if (v) { if (loopState.ready) draw(); wake(); } else { stop(); loopState.last = 0; }
 });
 new ResizeObserver(() => { resize(); if (loopState.ready) draw(); }).observe(stage);
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); });
-canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); bakeSkins(); bakeShade(renderer, scene); applyDay(); draw(); wake(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); dropLook(); });
+canvas.addEventListener('webglcontextrestored', () => { makeLook(); lightHall(scene); bakeSkins(); bakeShade(renderer, scene); applyDay(); draw(); wake(); });
 for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.addEventListener(type, wake);
 
 (async () => {

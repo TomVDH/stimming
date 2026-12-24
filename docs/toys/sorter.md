@@ -208,6 +208,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - A height map of the still parts, drawn once at the start, gives the lamps' shade under chutes and tracks. Moving boxes, cages and vans are not in it, so they cast no lamp shade. The Dev sheet has the Lamps group.
 - `glow.ts` puts a soft glow round the lamps (Tom, 2026-12-23: 'Start the glow'). It is the shared bloom of `shared/three-post.ts`, without lens dirt and without the warm red. Only the hall's lamps feed it: a lamp writes alpha 0, so the canvas alpha shows which lamps are in view. Boxes, vans, windows and sky cannot glow, and the picture under the glow keeps its tones.
 - With the lamps off, by day and at dusk, the glow does not run and the frame is a plain draw. The Dev sheet has the Three post group: Strength, Radius, Threshold and Lens dirt.
+- `film.ts` adds the Look setting (Tom, 2026-12-23: 'Start the Film look'): Lively (the default) or Film. Film is the shared Film of `shared/film-gl.ts` at its own values: 30 frames a second, a light blend, grain, colour split, halation and roll-off. It draws after the glow. The intro always plays in Film.
+- Film's blur follows camera turns only, because some views ride with a box. Moving boxes blend and do not blur. A cut drops the last frame. With reduced motion Film does not draw. The Dev sheet has the Film and Lens groups.
 - The slow falling box (Tom, 2026-12-23: 'Slow falling box'): a real giant box slides off a high bridge, tips over the rail, falls 147 m in 44 s with one slow turn, and lands on a corner in a dust cloud. The first comes after 25 s, the next 200 s after each end. Its place on the belt stays empty until that place comes round to the start.
 - The fall takes over the cuts until 15 s after the landing. The Falling box view starts one at once. With reduced motion the cuts stay, and that view stands still on the floor.
 - `dust.ts` marches the cloud in the toy, with the light of `shared/smoke.js` and the noise of `shared/volnoise.ts`. The box has its own soft shadow, because the hub's shadow map is still. The Dev sheet has the Falling box and Landing dust groups, and one group for each shared module.
@@ -264,6 +266,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/air.ts` | Sun shafts and lamp cones in the dust |
 | `src/hub/lamplight.ts` | The lamps' light on each material, and the map of their shade |
 | `src/hub/glow.ts` | Draws the frame, and the glow round the lamps |
+| `src/hub/film.ts` | The Look setting and the shared Film over the frame |
 | `src/hub/day.ts` | Time of day and shadows |
 | `src/hub/cuts.ts` | 22 views; keys 1 to 9 hold the first nine; the four events take over the cuts |
 | `src/hub/run.ts` | Boot, camera, bar, loop |

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T09:21:52Z
-updated_at: 2026-12-24T05:56:09Z
+updated_at: 2026-12-24T06:03:54Z
 parent: stimming-e74b
 ---
 
@@ -28,7 +28,7 @@ Chain: inbound docks and booms, collectors, incline, transfer, scan and inductio
 - [ ] 9 Materials and light: shared surfaces, lamps, bloom, Film, Dev rows (presets row needs Tom's yes)
   - [x] 9a Lamps light the hall at night (Tom, 2026-12-23: 'Start the lamps'; built 2026-12-23; Tom's verdict is open)
   - [x] 9b Soft glow on the lamps (Tom, 2026-12-23: 'Start the glow'; built 2026-12-23; Tom's verdict is open)
-  - [ ] 9c Film look
+  - [x] 9c Film look, as a Look setting; Lively stays the default (Tom, 2026-12-23: 'Start the Film look'; built 2026-12-23; Tom's verdict is open)
 - [ ] 10 Cuts and Ride, boom to van
 - [ ] 11 Hardening: frame time, idle, reduced motion, sizes
 - [ ] 12 Switch the default on Tom's yes; docs
