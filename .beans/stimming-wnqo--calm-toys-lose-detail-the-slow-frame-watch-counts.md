@@ -17,7 +17,7 @@ One toy at a time (AGENTS.md rule 5). Confirm each toy in the browser pane befor
 
 - [x] leafshadows (first; Tom looks before the rest)
 - [x] opal
-- [ ] stirbar
+- [x] stirbar
 
 ## Not on the main shelf
 
@@ -65,4 +65,18 @@ Tom said yes to Opal turn after Leaf shadows. Same 60 Hz timer clock.
 
 Draw time with a forced read: 3.6 ms at rung 0, 4.9 ms at rung 2 (rough, shared GPU; no clear difference).
 
-NEXT: Tom's yes on Opal turn, then Stir vortex.
+## Stir vortex, 2026-12-24
+
+Tom said yes to Stir vortex after Opal turn. Same 60 Hz timer clock.
+
+| Case | Before | After |
+|---|---|---|
+| Calm at 60 Hz | 2016x1504 to 1717x1281 (17 s), then 1288x961 (21 s) | 2016x1504 (25 s) |
+| Drops at 60 Hz, then calm | not run | 2016x1504 |
+| Drops, 45 ms frames | not run | 1717x1281, then 1288x961 |
+
+Frame time with a forced read, on a busy shared GPU: 17.5 ms and 70 ms in two runs at full detail, 23 to 33 ms at the lowest. The readings are too noisy to compare. The toy doc says 7.6 ms on a quiet machine.
+Open: on a slow or busy GPU the calm toy keeps full detail and can run slowly, because the watch counts lively frames only.
+Tried and dropped: feed the watch the drift frame time minus 17 ms. A drift frame that misses one 60 Hz tick lasts 50 ms, and a calm toy stepped down again after 18 s.
+
+NEXT: Tom's yes on Stir vortex, then the 12 toys off the main shelf, one by one.
