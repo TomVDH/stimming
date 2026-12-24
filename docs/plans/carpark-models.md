@@ -1,6 +1,6 @@
 # Robot car park: 15 models and two entrances
 
-Status: the tower with two entrances, the Sunk shaft, the Glass silo and the Screw tower are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
+Status: the tower with two entrances, the Sunk shaft, the Glass silo, the Screw tower and the Balance barge are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
 
 Tom, 2026-12-23: "two entrances beside one another", "a new layer of realsitic cmplexity", "up to ... 15 different robo car park models -- lets do our research, emulate some that exist and are in active use, maybe some htath ave fallen into disues".
 
@@ -102,7 +102,7 @@ One layer at a time. Each is a rule that you can see.
 | Built | 8 Sunk shaft | The city story: parked cars leave the street, trees come back. 14 levels and 100 cars, so that each car stays large enough to see |
 | Built | 2 Glass silo | The best-known one, and the simplest machine. 16 levels and 160 cars; two doors, so that the lift has a choice of trips |
 | Built | 7 Screw tower | Nobody built it; the whole tower moves. Two ramps and 128 cars; each ramp has its own door, so two cars can leave at one stop |
-| Zany | 14 Balance barge | A new kind of puzzle, on water |
+| Built | 14 Balance barge | A new kind of puzzle, on water. About 100 pallets; two cranes, so that one can balance the other |
 
 Next five: 5, 6, 9, 11, 13. Last five: 3, 4, 10, 12, 15.
 
@@ -125,8 +125,8 @@ The page loads one model at a time, so the size and the frame time stay close to
 2. Split the toy into the three parts, with no change on screen. Done.
 3. Sunk shaft. Done.
 4. Glass silo. Done.
-5. Screw tower. Done; Tom's verdict is open.
-6. Balance barge (Tom, 2026-12-23: "keep going on the other garage designs"). Tom judges each one.
+5. Screw tower. Done.
+6. Balance barge. Done; Tom's verdict is open.
 7. Rush hour.
 
 GI, full PBR and the two rare cameras (`docs/plans/carpark.md`) stay open.

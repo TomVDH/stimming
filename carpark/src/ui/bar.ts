@@ -139,6 +139,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
 readRows(ui, 'daytime', LIGHT);
 setLight();
 readRows(ui, 'rushfog', RUSHV);
+garage.restore?.(ui);
 setHaze();
 
 /** The shell restores the rows only. This gives the stored values to the toy. */

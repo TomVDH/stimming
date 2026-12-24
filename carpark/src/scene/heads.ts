@@ -6,7 +6,6 @@ import { T } from '../gpu.ts';
 import { look } from '../site.ts';
 import { swayMatrix } from './carkit.js';
 import { lampsOf, swayOf } from './cars.ts';
-import { STREET } from './dims.ts';
 import { fall, shine } from './glow.ts';
 import { night } from './light.ts';
 import { scene } from './world.ts';
@@ -56,7 +55,7 @@ const fronts = glass(2 * CARS), rears = glass(2 * CARS);
 const at = new Matrix4(), lean = new Matrix4(), part = new Matrix4(), mid = new Vector3(), size = new Vector3(), hue = new Color();
 
 /** A car on the street, its place, and how far its lamps are on. */
-export interface Lit { c: number; spot: Spot; level: number }
+export interface Lit { c: number; spot: Spot; y: number; level: number }
 /** Lights the lamps of these cars, four at most. */
 export function setHeads(list: Lit[]) {
   let n = 0;
@@ -64,13 +63,13 @@ export function setHeads(list: Lit[]) {
     const l = beams[i], it = list[i], level = it ? it.level * night() : 0;
     l.color.copy(WARM).multiplyScalar(HEADS.light * level);
     if (!it || !level) continue;
-    const { x, z, h } = it.spot, cos = Math.cos(h), sin = Math.sin(h), { head, tail } = lampsOf(it.c);
-    const nose = head.max.x + 0.05, y = STREET + (head.min.y + head.max.y) / 2;
+    const { x, z, h } = it.spot, ground = it.y, cos = Math.cos(h), sin = Math.sin(h), { head, tail } = lampsOf(it.c);
+    const nose = head.max.x + 0.05, y = ground + (head.min.y + head.max.y) / 2;
     l.at.set(x + cos * nose, y, z - sin * nose);
     // The beam looks down a little, and follows the nose.
     const sway = swayOf(it.c);
     l.way.set(cos, sway.pitch - 0.05, -sin).normalize();
-    at.makeRotationY(h).setPosition(x, STREET, z).multiply(swayMatrix(lean, sway));
+    at.makeRotationY(h).setPosition(x, ground, z).multiply(swayMatrix(lean, sway));
     for (const s of [-1, 1]) {
       for (const [o, box, dx, tint, power] of [[fronts, head, 0.012, WARM, 5], [rears, tail, -0.012, RED, 0.9]] as const) {
         box.getCenter(mid);

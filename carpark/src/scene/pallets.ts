@@ -20,7 +20,9 @@ const END = { w: 0.17, h: DECK + 0.02 };
 const gone = levels(site.pallets);
 const zinc = dress(new MeshStandardNodeMaterial({ color: new Color(0x9ba1a4), metalness: 0.5 }), steel);
 
-const sets: InstancedMesh[] = [], fading = T.attribute('gone', 'float');
+/** The meshes of all pallets. A garage may hang them in its own moving group. */
+export const sets: InstancedMesh[] = [];
+const fading = T.attribute('gone', 'float');
 fades(zinc, fading);
 /** Lets a part's material fade with its pallet. */
 export const goes = (m: MeshStandardNodeMaterial) => { fades(m, fading); return m; };

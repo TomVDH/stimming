@@ -10,6 +10,9 @@ import { site } from './site.ts';
 // Door and drive times in seconds, and the turntable's speed in degrees a second.
 export const DRIVE = { door: 2, gate: 2.2, leave: 3.5, enter: 5, back: 5, turn: 25 };
 
+// A long way between the pallet and the table takes more time.
+const LONG = Math.max(1, REACH / 7.01), leaveTime = () => DRIVE.leave * LONG, backTime = () => DRIVE.back * LONG;
+
 /** A move that a car's body leans in: its name, its length, and the car's place over time. */
 export interface Lean { key: string; time: number; street: boolean; pose: (t: number) => { x: number; y: number; z: number; h: number } }
 // bring: the machine brings the pallet. leave: the car drives onto the turntable. face: the table turns it to the out lane.
@@ -94,9 +97,9 @@ const turnTime = (a: number) => a * 180 / Math.PI / DRIVE.turn + 0.6;
 // The street moves. Each place is a function of the time since the move began.
 const goneSpot = (d: number, t: number) => place(d, lane(d, OUT, rolled(t)));
 const nextSpot = (d: number, t: number) => place(d, lane(d, IN, WAIT + rolled(Math.max(0, COMES - t))));
-const leaveSpot = (d: number, t: number) => place(d, { x: DOORS[d].x + REACH * (1 - k(t / DRIVE.leave)), z: DOORS[d].z, h: Math.PI });
+const leaveSpot = (d: number, t: number) => place(d, { x: DOORS[d].x + REACH * (1 - k(t / leaveTime())), z: DOORS[d].z, h: Math.PI });
 const enterSpot = (d: number, t: number) => place(d, lane(d, IN, WAIT * (1 - k(t / DRIVE.enter))));
-const backSpot = (d: number, t: number) => place(d, { x: DOORS[d].x + REACH * k(t / DRIVE.back), z: DOORS[d].z, h: Math.PI });
+const backSpot = (d: number, t: number) => place(d, { x: DOORS[d].x + REACH * k(t / backTime()), z: DOORS[d].z, h: Math.PI });
 const drives = (c: number, key: string, door: number, time: number, spot: (t: number) => Spot) => {
   street.leans.push({ c, age: 0, key: key + door, time, street: true, pose: t => ({ ...spot(t), y: 0 }) });
 };
@@ -149,9 +152,9 @@ function stepFetch(i: number, dt: number, go: boolean, host: Host) {
       d.drive = carOn[d.p];
       carOn[d.p] = -1;
       to('leave');
-      return drives(d.drive, 'leave', i, DRIVE.leave, t => leaveSpot(i, t));
+      return drives(d.drive, 'leave', i, leaveTime(), t => leaveSpot(i, t));
     case 'leave':
-      if (d.t >= DRIVE.leave) to('face');
+      if (d.t >= leaveTime()) to('face');
       return;
     case 'face':
       if (d.t < turnTime(ANGLE) || d.gone >= 0) return;
@@ -172,9 +175,9 @@ function stepFetch(i: number, dt: number, go: boolean, host: Host) {
     case 'round':
       if (d.t < turnTime(Math.PI - ANGLE)) return;
       to('back');
-      return drives(d.drive, 'back', i, DRIVE.back, t => backSpot(i, t));
+      return drives(d.drive, 'back', i, backTime(), t => backSpot(i, t));
     case 'back':
-      if (d.t < DRIVE.back) return;
+      if (d.t < backTime()) return;
       carOn[d.p] = d.drive;
       d.drive = d.p = -1;
       d.phase = 'idle';
@@ -225,7 +228,7 @@ export function driveAt(d: number): Spot {
 export function lampsAt(d: number): number {
   const { phase, t } = street.doors[d];
   if (phase === 'leave') return Math.min(1, t / 0.4);
-  return phase === 'back' ? Math.min(1, Math.max(0, (DRIVE.back - t) / 0.5)) : 1;
+  return phase === 'back' ? Math.min(1, Math.max(0, (backTime() - t) / 0.5)) : 1;
 }
 /** The place of the car on door d's out lane, or null when no car shows there. */
 export function goneAt(d: number): Spot | null {

@@ -30,8 +30,9 @@ let tick = 0;
 const lit: Lit[] = [];
 function show(c: number, spot: Spot | null, level = 1) {
   if (!spot) { hideCar(c); return; }
-  placeCar(c, spot.x, STREET, spot.z, spot.h, true);
-  lit.push({ c, spot, level });
+  const y = STREET + (garage.rise?.(spot.x) ?? 0);
+  placeCar(c, spot.x, y, spot.z, spot.h, true);
+  lit.push({ c, spot, y, level });
 }
 
 // True while a body still swings on its springs.
@@ -71,7 +72,7 @@ function loop(now: number) {
   // The watch gets the true time, so it can skip the gaps of a hidden page.
   // A frame that Film holds back is not a slow one.
   D.frame(slot ? Math.max(0, gap - slot) + 1 / 60 : gap);
-  let moving = false, lit = false, turning = false, auto = false;
+  let moving = false, lit = false, turning = false, auto = false, drifts = false;
   try {
     // Reduced motion starts nothing by itself.
     auto = garage.auto(dt, tv.state === 'calm' && !reduced());
@@ -80,14 +81,15 @@ function loop(now: number) {
     turning = stepView(dt);
     if (turning) garage.pass(now / 1000, CAM.az);
     if (garage.glow(dt, now / 1000)) lit = true;
+    drifts = garage.drift?.(dt, (tv.state === 'active' || tv.state === 'calm') && !reduced()) ?? false;
     stepHaze(dt);
   } finally {
-    // A turn alone moves no shadow.
-    const shade = moving || lit || sways || !turning;
+    // A turn or the water alone moves no shadow.
+    const shade = moving || lit || sways || !(turning || drifts);
     draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0), dt);
   }
   // A still garage ends the loop; a tap or a drag wakes it.
-  const moves = moving || lit || turning || sways || held || auto;
+  const moves = moving || lit || turning || sways || held || auto || drifts;
   if (filmOwes(moves) || moves) { state.raf = requestAnimationFrame(loop); return; }
   // Woken lamps go off later; until then the page sleeps.
   clearTimeout(nap);

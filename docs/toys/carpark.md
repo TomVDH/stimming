@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 Idea 381, group E. Bean `stimming-i9j0`. Plan: [carpark.md](../plans/carpark.md).
-The page holds one of four garages, and the bar picks it: the Tower, the Shaft, the Silo or the Screw (Tom, 2026-12-23: "keep going on the other garage designs"). More come one at a time: [carpark-models.md](../plans/carpark-models.md).
+The page holds one of five garages, and the bar picks it: the Tower, the Shaft, the Silo, the Screw or the Barge (Tom, 2026-12-23: "keep going on the other garage designs"). More come one at a time: [carpark-models.md](../plans/carpark-models.md).
 
 **Tower.** A cutaway of a robot parking tower, 10 bays wide, 8 floors high and 4 rows deep (Tom, 2026-12-23: "taller and wider pls"). 292 cars stand side on, on steel pallets, with a few gaps.
 Tap a car. The pallets shuffle like a slide puzzle until the car stands at one of two doors. The door rolls up and the car drives out over a turntable to the out lane. The next car drives in, turns round on the table, backs into the bay, and the door shuts.
@@ -36,17 +36,20 @@ Tap a car. The lift rises and turns to it at the same time, takes the pallet and
 **Screw.** A round tower built like a giant screw, half in the ground, with 128 cars. It comes from a 1960s patent; none was built that we know of. Two ramps wind round one core. The whole tower turns on a fixed thread, so it climbs out of its pit or sinks into it. Each car follows the thread, and never leaves its place on the ramp.
 Tap a car. The tower turns until the car stands at its door. Each ramp has its own door, on opposite sides. Two cars across the tower from each other reach the two doors in one stop, so they leave together. With two taps, the stop with the shortest turn comes first.
 
+**Barge.** A floating car park between two quays, cut open along its length, 8 bays long, 7 levels high and 2 rows deep, with about 100 pallets. It is an idea; Gothenburg had a floating car park from 1991, without robots. Each quay has its own door and street, and a ramp joins it to the hull.
+Every car that moves tilts the hull. Tap a car. One crane brings it to the door of its half. The other crane takes a second car and moves it the other way, as a counterweight. Pumps move water between two tanks for the rest. The car leaves only when the hull lies level. Two taps in different halves go together, and the two cars balance each other.
+
 ## Rules
 
 - Big parts move slowly and heavily. Each move eases in and out, with a pause between moves. A pallet that goes on in a straight line does not stop at each slot: it keeps one speed to the end (Tom, 2026-12-23: "smoothen it").
-- Each planner stays pure, with its own test: `src/tower/tower.ts`, `src/shaft/lift.ts`, `src/silo/lift.ts` and `src/screw/turn.ts`.
+- Each planner stays pure, with its own test: `src/tower/tower.ts`, `src/shaft/lift.ts`, `src/silo/lift.ts`, `src/screw/turn.ts`, and `src/barge/crane.ts` with `src/barge/balance.ts`.
 - The kit (`src/`, `src/scene/`, `src/ui/`) knows no garage. A garage folder gives it three things through `src/site.ts`: its numbers, its light and its parts. The numbers load first.
 - In a shaft, a free outer place always has a free inner one beside it, so no hole gets lost.
 - Cars and springs come from `shared/cars.js` and `shared/carsprings.js`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
 - Every part of a car model is one instanced mesh. The paint is an instance attribute. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The default bearing is -32, so that the exit door shows (Tom, 2026-12-23).
-- A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The shafts and the Screw turn 65 degrees to each side, because the ground is open only at the cut. The Silo turns all the way round. The whole tower stays in the picture at every bearing.
+- A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The shafts, the Screw and the Barge turn 65 degrees to each side, because the ground is open only at the cut. The Silo turns all the way round. The whole tower stays in the picture at every bearing.
 
 ## Direction
 
@@ -55,6 +58,7 @@ With no touch for 20 s, Slow TV starts and the garage works by itself: random ca
 The Shaft shows the ground cut flat, with its layers: brown fill, ochre clay, gravel with pale stones, grey clay and dark rock. Each shaft is a concrete ring with a ledge at each level and painted steel racks. The lift is a platform on four guide rails, with ropes and a counterweight that goes the other way; it runs at 1.6 m/s. The cars leave away from the camera, down a street with trees and no parked cars. Two lamps a level hang beside the lift, and about 1 in 6 is on at rest. While a lift works, the lamps of its shaft are off, and the light goes up and down with it.
 The Silo has two rings of painted steel columns with bare rails for each pallet, a concrete edge at each level, and glass on thin steel posts. The mast in the middle turns as a whole; the platform hangs on one side of it, and the counterweight runs on the other. The lift runs at 2 m/s and turns 15 degrees a second. It stands on a round plaza with a few trees, and each door has its own street. Each cell has one lamp, and about 1 in 5 is on at rest. As you walk round, the bays that look at you light up. While a trip runs, only its cell is on, and the lift carries its own lamp up and down.
 The Screw stands in a round concrete pit, cut open at the front through the same soil layers. Its ramps are painted steel with a dull yellow flange, on a core of 16 columns. A yellow ring of rollers under the street, the nut, carries the flange. The tower turns 15 degrees a second, so a full trip from top to bottom takes about 100 seconds. Each cell has one lamp that turns with the tower, and about 1 in 5 is on at rest. While the tower works, only the lamps of the asked cars are on, with a ring lamp at the nut and one at the foot of the thread.
+The Barge is a dark blue steel hull with a red bottom, two dull yellow cranes on rails, and ballast tanks with a pump room under the floor. The quays show the soil layers, with fenders, bollards, ropes and trees. The ramps and ropes follow the hull. The water comes from the shared water module: short, quiet waves with weak moonlight, and a teal face at the cut. The tilt is far larger than on a real hull, so that it shows: 0.03 degrees a tonne-metre, with one swing in 7 seconds. Each bay has one lamp a level. While the cranes work, only the lamps at them and at the asked cars are on. The lamp in the tanks is brighter while the pumps run.
 Film is a Look in Settings: 30 frames a second, a light blend, a shutter blur on a turn, grain, colour split and halation (Tom, 2026-12-23: "lets bring film mode ... on here as well (shared fx)"). The intro always plays in Film. Lively is the default after it.
 
 ## Controls
@@ -64,18 +68,18 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | Garage: Tower, Shaft, Silo or Screw. A new pick loads the page again, with no intro |
+| Choice | Garage: Tower, Shaft, Silo, Screw or Barge. A new pick loads the page again, with no intro |
 | Actions | `Fetch` (F): fetch a random car. `Reset` (R): a new garage |
 | Slider | None |
 | How to play | Click a car, drag, left and right arrows, Home, F, R |
 | Settings | Suspension: Baked or Physics. Performance: Look, Lively or Film. Quality and Reset |
-| Dev (`?dev`) | Tower only: slide, lift, cross and pause times; cutaway fade, opening width and height. Shaft only: lift and pallet speed and pull, pause. Silo only: the same, the lift's turn, and the lamp on the lift. Screw only: turn speed and pull, pause, and the ring lamps. Lamp sensors: lamps on at rest, the time that woken lamps and those behind the car or the lift stay on. Street: door, barrier, drive out, drive in and back in times, and the turntable's speed. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
+| Dev (`?dev`) | Tower only: slide, lift, cross and pause times; cutaway fade, opening width and height. Shaft only: lift and pallet speed and pull, pause. Silo only: the same, the lift's turn, and the lamp on the lift. Screw only: turn speed and pull, pause, and the ring lamps. Barge only: crane, lift, pallet and counterweight speeds, pauses, tilt, pumps, swing, the tank lamp, and the shared Water rows. Lamp sensors: lamps on at rest, the time that woken lamps and those behind the car or the lift stay on. Street: door, barrier, drive out, drive in and back in times, and the turntable's speed. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Point (mouse) | A car: the lamps round it come on |
-| Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait. In the Shaft, up to two taps wait for each lift. In the Silo and the Screw, up to two taps wait |
+| Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait. In the Shaft, up to two taps wait for each lift. In the Silo, the Screw and the Barge, up to two taps wait |
 | Drag | Turns the garage: the stage width is half a turn. A release throws it on a little |
 | Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. Home: the front again. R: a new garage |
 | Wheel, pinch, tilt | Nothing |
@@ -112,6 +116,7 @@ A lit garage with depth and a camera that turns round it is a Scene; a few hundr
 | `shared/film-tsl.ts` | `makeToyFilm`: the Film look. Its values start from `FX_PRESETS.carpark.film` |
 | `shared/film.ts` | `filmClock`: the 30 frames a second |
 | `shared/film-dev.js` | `filmRows`: the Lens and Film rows |
+| `shared/water-tsl.ts`, `shared/water-fx.js` | `makeWaterTSL`, `WATER_FX`: the Barge's water, its waves and values |
 | `shared/volnoise-tsl.ts` | `makeVolNoise`: the haze's 3D noise |
 | `shared/surfaces.ts` | `makeSurfaces`: `paintedMetal` on the frame, guards and lift arms, `satinSteel` on the rails, chains, shafts, pallets and door, `paintedConcrete` on the floor, walls, roof and street |
 <!-- /gen:shared -->
@@ -126,20 +131,20 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `index.html` | 67 | The page |
 | `src/main.ts` | 13 | The start: loads the picked garage |
 | `src/pick.ts` | 25 | Which garage: the address, the stored pick, and the swap |
-| `src/site.ts` | 73 | What a garage gives to the kit: numbers, light and parts |
+| `src/site.ts` | 82 | What a garage gives to the kit: numbers, light and parts |
 | `src/boot.ts` | 58 | Boot of the picked garage |
 | `src/setup.ts` | 43 | Stage, canvas, renderer, intro |
 | `src/gpu.ts` | 9 | three.js's WebGPU and TSL names, untyped |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 100 | Frame loop and draw |
+| `src/loop.ts` | 102 | Frame loop and draw |
 | `src/film.ts` | 49 | Film: on or off, its beat, its last frames, the Look setting |
 | `src/picture.ts` | 33 | The picture: scene, haze, tone map, Film |
 | `src/view.ts` | 63 | Camera, its turn, and canvas size |
 | `src/input.ts` | 92 | Tap, drag and keys |
 | `src/pace.ts` | 11 | How a heavy part speeds up and slows down (pure) |
-| `src/lot.ts` | 9 | Which car stands on which pallet |
+| `src/lot.ts` | 11 | Which car stands on which pallet |
 | `src/lane.ts` | 39 | The doors' lanes and turntables, each on its own street (pure) |
-| `src/street.ts` | 242 | A fetch at the door: the shutter, the turntable, the barrier, and the cars on the street |
+| `src/street.ts` | 245 | A fetch at the door: the shutter, the turntable, the barrier, and the cars on the street |
 | `src/scene/world.ts` | 37 | Scene, camera, key, fill and rim lights |
 | `src/scene/light.ts` | 33 | The light levels by hour |
 | `src/scene/tone.ts` | 26 | The exposure, and the stage colour that the tone map keeps |
@@ -148,19 +153,19 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/scene/steel.ts` | 92 | The steel and concrete surfaces, and the part builder |
 | `src/scene/cast.ts` | 22 | The cast concrete |
 | `src/scene/fade.ts` | 15 | The grain that fades one instance |
-| `src/scene/pallets.ts` | 68 | The pallets, instanced |
+| `src/scene/pallets.ts` | 70 | The pallets, instanced |
 | `src/scene/lanes.ts` | 80 | The kerbs, the islands, the arrows and the turntables |
 | `src/scene/gate.ts` | 45 | The barriers: one over both in lanes, or one a door |
-| `src/scene/heads.ts` | 90 | The headlights and tail lamps of the cars on the street |
+| `src/scene/heads.ts` | 89 | The headlights and tail lamps of the cars on the street |
 | `src/scene/door.ts` | 70 | The two exit doors and their signals |
 | `src/scene/beacon.ts` | 83 | The warning beacon and its beam |
 | `src/scene/haze.ts` | 150 | The haze: depth, march, blur, and the layer over the frame |
 | `src/scene/trees.ts` | 50 | The street trees |
 | `src/scene/soil.ts` | 35 | The soil in layers, and the round hole that a cut opens |
 | `src/scene/env.ts` | 28 | The room to mirror, dark in a dark box |
-| `src/scene/cars.ts` | 234 | The cars, instanced, their paints, tap boxes and lean |
+| `src/scene/cars.ts` | 240 | The cars, instanced, their paints, tap boxes and lean |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` and `shared/carsprings.js` with strict types |
-| `src/ui/bar.ts` | 152 | Bar spec |
+| `src/ui/bar.ts` | 153 | Bar spec |
 | `src/tower/index.ts` | 7 | The tower's load order |
 | `src/tower/site.ts` | 20 | Its numbers for the kit |
 | `src/tower/look.ts` | 31 | Its light for the kit |
@@ -219,6 +224,23 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/screw/spiral.ts` | 31 | A band that follows the thread |
 | `src/screw/tower.ts` | 68 | The part that turns: ramps, core, rails and hub |
 | `src/screw/ground.ts` | 72 | The soil, the pit, the thread, the nut, the plaza and the streets |
+| `src/barge/index.ts` | 9 | The barge's load order |
+| `src/barge/site.ts` | 22 | Its numbers for the kit |
+| `src/barge/look.ts` | 31 | Its light for the kit |
+| `src/barge/garage.ts` | 83 | Its parts for the kit |
+| `src/barge/dims.ts` | 27 | Its sizes (pure) |
+| `src/barge/balance.ts` | 49 | The moments, the tanks and the tilt (pure) |
+| `src/barge/crane.ts` | 58 | The cranes' slots, moves and paces (pure) |
+| `src/barge/run.ts` | 258 | The cranes, the doors and the hull at work, the taps that wait, and Slow TV |
+| `src/barge/sensors.ts` | 51 | Which lamps are on: at rest, woken, or at work (pure) |
+| `src/barge/lampmap.ts` | 46 | Where each tube is, and how far it is on |
+| `src/barge/lamps.ts` | 78 | The tubes |
+| `src/barge/hull.ts` | 33 | The part that tilts |
+| `src/barge/shell.ts` | 103 | The hull: plates, tanks, pump room and roof |
+| `src/barge/racks.ts` | 28 | The steel racks |
+| `src/barge/cranes.ts` | 59 | The two cranes |
+| `src/barge/water.ts` | 69 | The water and the face of the cut |
+| `src/barge/harbour.ts` | 97 | The quays, bed, streets, fenders, ramps and ropes |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -226,13 +248,13 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Depth | Half size, 32-bit depth | `MeshBasicNodeMaterial` with no colour | Gives the haze its far end |
-| Haze | Half size, half float | `makeRushFogTSL` in a `NodeMaterial` | Marches 14 steps through the tower, each shaft, the silo or the screw, and through the street while the beacon is on |
+| Haze | Half size, half float | `makeRushFogTSL` in a `NodeMaterial` | Marches 14 steps through the tower, each shaft, the silo, the screw or the barge, and through the street while the beacon is on |
 | Blur | Half size, half float | `NodeMaterial` | A 4 x 4 blur that respects depth hides the step jitter |
-| Scene | Full size, half float, 4 samples | `MeshStandardNodeMaterial`; `MeshPhysicalNodeMaterial` for paint | The garage with one shadowed key light, 320 strip lamps, 60 shaft lamps, 178 silo lamps or 128 screw lamps, and the beacon; the cars also mirror a room |
+| Scene | Full size, half float, 4 samples | `MeshStandardNodeMaterial`; `MeshPhysicalNodeMaterial` for paint | The garage with one shadowed key light, 320 strip lamps, 60 shaft lamps, 178 silo lamps, 128 screw lamps or 57 barge lamps, and the beacon; the cars also mirror a room |
 | Picture | Screen, or Film's target | `RenderPipeline` | Lays the haze over the scene, then the ACES tone map |
 | Film | Screen | `shared/film-tsl.ts` | Only in the intro and in the Film look: blurs a camera turn, blends the last frame in, then adds grain, colour split and halation |
 
-The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `tower/lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. `shaft/lamps.ts`: each pixel takes the two lamps of its own level and the two of the next one, which fade out by the middle of the level. `silo/lamps.ts`: the same with its own bay and the nearest one beside it, plus the lamp on the lift. `screw/lamps.ts`: each pixel takes the two nearest lamps on the ramp under it and on the next one, plus the two ring lamps. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the garage's `outside` stops, at the tower's wall or the pavement. `heads.ts`: two dipped beams for each car on the street.
+The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `tower/lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. `shaft/lamps.ts`: each pixel takes the two lamps of its own level and the two of the next one, which fade out by the middle of the level. `silo/lamps.ts`: the same with its own bay and the nearest one beside it, plus the lamp on the lift. `screw/lamps.ts`: each pixel takes the two nearest lamps on the ramp under it and on the next one, plus the two ring lamps. `barge/lamps.ts`: each pixel takes the four nearest tubes, two bays by two levels, plus the tank lamp. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the garage's `outside` stops, at the tower's wall or the pavement. `heads.ts`: two dipped beams for each car on the street.
 The scene draws with its light squeezed under 1, so that a bright lamp keeps a smooth edge. The picture pass opens it up again, lays the blurred haze over it and maps the tones.
 `tower/cut.ts` gives each box a level from 0 to 1. An instance attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
 Film gets the camera and the haze's depth picture, so a turn of the tower blurs each surface by its own distance. A car that moves alone does not blur. The toy names no light, so lens dirt and flares that need a named light do not show.
@@ -253,7 +275,7 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | Three rungs: pixel ratio 1; haze at a third of the size; shadows every third frame while the garage moves |
-| Idle | Slow TV runs the loop until it sleeps. Else the loop stops when no pallet, no car, no body on its springs and no camera moves, the beacon is out and the lamps are steady. A timer wakes it when a woken lamp goes off. Film draws three more frames to clear its trail, then its grain stands still |
+| Idle | Slow TV runs the loop until it sleeps. The Barge's water moves only while the loop runs. Else the loop stops when no pallet, no car, no body on its springs and no camera moves, the beacon is out and the lamps are steady. A timer wakes it when a woken lamp goes off. Film draws three more frames to clear its trail, then its grain stands still |
 | Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the bodies do not lean; a drag turns with no ease and no throw; the beacon's beam and the haze stand still; Film does not draw |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
 | Lost GPU | The page loads again, because the baked surfaces and the haze noise are gone. A second loss within a minute shows the fail line |

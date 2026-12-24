@@ -6,8 +6,9 @@ import type { Ride, Track } from './carkit.js';
 import type { Lean } from '../street.ts';
 import { reduced } from '../../../shared/stim.js';
 import { TABLE, TABLES } from '../lane.ts';
+import { tonnes } from '../lot.ts';
 import { G, T } from '../gpu.ts';
-import { site } from '../site.ts';
+import { look, site } from '../site.ts';
 import { fades } from './fade.ts';
 import { shines } from './env.ts';
 import { camera, scene } from './world.ts';
@@ -20,6 +21,7 @@ const PAINTS = [
 ];
 // Sedans and hatchbacks fill most bays; a van is the odd one.
 const MIX = ['sedan', 'hatch', 'sedan', 'hatch', 'sedan', 'hatch', 'van'];
+const TONNES: Record<string, number> = { hatch: 1.1, sedan: 1.5, van: 2.3 };
 
 /** How strongly the cars mirror the room. */
 export const SHINE = { value: 0.35 };
@@ -48,7 +50,10 @@ interface Model { parts: InstancedBufferGeometry[]; per: PerCar; n: number }
 interface Kind { near: Model; far: Model; lamps: Lamps; size: { wb: number; track: number } }
 // A car's place is its x, y and z, and its turn.
 const spot = T.attribute('place', 'vec4'), cos = T.cos(spot.w), sin = T.sin(spot.w), tint = T.attribute('tint', 'vec4');
-const place = T.mat4(T.vec4(cos, 0, sin.negate(), 0), T.vec4(0, 1, 0, 0), T.vec4(sin, 0, cos, 0), T.vec4(spot.xyz, 1));
+const level = T.mat4(T.vec4(cos, 0, sin.negate(), 0), T.vec4(0, 1, 0, 0), T.vec4(sin, 0, cos, 0), T.vec4(spot.xyz, 1));
+// On a floor that tilts, the car also turns about z.
+const tip = look.lean ? look.lean(spot.x) : null, tc = tip && T.cos(tip), ts = tip && T.sin(tip);
+const place = tip ? T.mat4(T.vec4(cos.mul(tc), cos.mul(ts), sin.negate(), 0), T.vec4(ts.negate(), tc, 0, 0), T.vec4(sin.mul(tc), sin.mul(ts), cos, 0), T.vec4(spot.xyz, 1)) : level;
 function model(kind: string, seed: number, far: boolean) {
   const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far })), { wb, track } = car;
   const body = rigCar(T, G, car, { place });
@@ -229,6 +234,7 @@ const rnd = (c: number, seed: number, k: number) => {
 /** Makes car c a new car: a kind and a paint, from a seed. */
 export function renew(c: number, seed: number) {
   rest(all[c]);
-  all[c].kind = MIX[Math.floor(rnd(c, seed, 1) * MIX.length)];
+  const kind = all[c].kind = MIX[Math.floor(rnd(c, seed, 1) * MIX.length)];
+  tonnes[c] = TONNES[kind];
   all[c].paint.setHex(PAINTS[Math.floor(rnd(c, seed, 2) * PAINTS.length)]);
 }

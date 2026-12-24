@@ -1,11 +1,11 @@
 // The garage on the page. The kit reads its sizes and its light from here.
 // Each garage folder calls the setters before any kit part loads.
-import type { SettingRow } from '../../shared/stim.js';
+import type { initPage, SettingRow } from '../../shared/stim.js';
 import type { N } from './gpu.ts';
 
 /** The numbers of a garage. No three.js here. */
 export interface Site {
-  id: 'tower' | 'shaft' | 'silo' | 'screw';
+  id: 'tower' | 'shaft' | 'silo' | 'screw' | 'barge';
   // The stage's name for a screen reader.
   label: string;
   // The pallets, and the cars with the ones that wait outside.
@@ -35,9 +35,12 @@ export interface Look {
   level: (p: N) => N;
   // 1 where the street lamps reach.
   outside: (p: N) => N;
+  // A floor that tilts: its angle about z in radians, for a car at this x.
+  lean?: (x: N) => N;
   // The haze: its light at p for a ray d, and the boxes that hold it.
   air: { light: (p: N, d: N, lit: { lamp: N; street: (p: N, d: N) => N }) => N; street: Box; rooms: Box[] };
 }
+export type Page = ReturnType<typeof initPage>;
 export type V3 = [number, number, number];
 /** A box of air. round: an upright cylinder about the y axis, as wide as the box. open: its haze glows, but hides nothing. */
 export interface Box { lo: V3; hi: V3; round?: boolean; open?: boolean }
@@ -55,6 +58,10 @@ export interface Garage {
   auto(dt: number, on: boolean): boolean;
   // Puts every pallet, parked car and machine part in place.
   place(): void;
+  // The height of a floating deck over the street, for a car at this x.
+  rise?(x: number): number;
+  // Moves what never rests while someone may look, such as water. Returns false when it stands still.
+  drift?(dt: number, on: boolean): boolean;
   // Fades the lamps and the cutaway. Returns true while one changes.
   glow(dt: number, now: number): boolean;
   // Wakes the lamps near pallet p, or those that a turn of the camera passes.
@@ -63,6 +70,8 @@ export interface Garage {
   // The time when the next woken lamp goes off, or Infinity.
   due(): number;
   rows: SettingRow[];
+  // Takes the stored values of a shared module's rows.
+  restore?(ui: Page): void;
 }
 
 export let site: Site;
