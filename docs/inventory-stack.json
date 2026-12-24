@@ -2188,21 +2188,21 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 112313,
-    "ownGzip": 37952,
+    "own": 115540,
+    "ownGzip": 39104,
     "sharedExtra": 35540,
-    "total": 147853,
+    "total": 151080,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      108163
+      111315
      ],
      [
       "index.html",
-      4147
+      4222
      ],
      [
       "annex.json",
@@ -2287,21 +2287,21 @@
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "pool/src/main.ts",
-     "line": 2319,
+     "line": 2399,
      "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
      "file": "pool/src/main.ts",
-     "line": 505,
+     "line": 527,
      "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "pool/src/main.ts",
-     "line": 910,
+     "line": 932,
      "code": "vec3 sky(vec3 d) {\nfloat up = pow(clamp(d.y, 0.0, 1.0), 0.55);\nvec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;"
     }
    ],

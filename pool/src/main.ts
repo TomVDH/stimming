@@ -38,8 +38,13 @@ const savedThing: ThingId = (['ball', 'anvil', 'bell'] as const).includes(store.
 const savedTool: ToolId = store.get(MODE_KEY) === 'cut' ? 'cut' : savedThing;
 // Handlers bind once the pool exists.
 const act: { tool(v: string): void; clear(): void; rain(): void; pool(v: string): void; time(v: string): void } = { tool() {}, clear() {}, rain() {}, pool() {}, time() {} };
-// A second finger zooms, so touch gets no right-drag row.
-const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ? [] : [['right-drag', 'Look around']];
+// Touch has no right button and no Shift key: two fingers move and zoom the view.
+const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ? [['two-finger drag', 'Move the view']] : [['right-drag', 'Look around'], ['shift + drag', 'Move the view']];
+// The camera's place, in degrees and pool half-widths. The pool binds camRow once it exists.
+let camRow: (key: CamKey | 'fov', v: number) => void = () => {}, camHome = () => {};
+type CamKey = 'yaw' | 'tilt' | 'zoom' | 'x' | 'z';
+const camSlider = (key: CamKey | 'fov', label: string, min: number, max: number, step: number, value: number) =>
+  ({ type: 'slider' as const, id: `cam-${key}`, group: 'Camera', label, min, max, step, value, onInput: (v: number) => camRow(key, v) });
 // The Dev rows write here; the light map copies it.
 const csValues = fxValues(CAUSTICS_FX, 'pool');
 let cs = null as unknown as Caustics;
@@ -60,6 +65,13 @@ const ui = initPage({ id: 'pool', bar: {
     { type: 'choice', id: 'time', label: 'Time', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
   ],
   dev: [
+    camSlider('yaw', 'Turn', -180, 180, 1, 0),
+    camSlider('tilt', 'Tilt', 6, 76, 1, 20),
+    camSlider('zoom', 'Distance', 0.4, 1.5, 0.01, 1),
+    camSlider('x', 'Position X', -1, 1, 0.01, 0),
+    camSlider('z', 'Position Z', -1.2, 1.2, 0.01, 0),
+    camSlider('fov', 'Field of view', 12, 50, 1, 22),
+    { type: 'button', id: 'cam-home', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => camHome() },
     ...fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
     { type: 'choice', id: 'gi-model', group: 'Bounced light', label: 'Model', options: GI_MODELS, value: giModel, persist: false, onPick: v => setGi(v) },
     ...fxRows(RAYGI_FX, giValues, (key, v) => { rays?.tune(key as keyof RayGIValues, v); wake(); }),
@@ -203,8 +215,11 @@ function edgeAlong(dx: number, dz: number, v: number) {
   return a;
 }
 // The camera orbits the pool: yaw turns it, tilt leans it from straight down.
-const TILT_MIN = 6 * D2R, TILT_MAX = 50 * D2R;
-const cam: { p: Vec3; f: Vec3; r: Vec3; u: Vec3; tx: number; ty: number; yaw: number; tilt: number; dist: number; tz: number; zoom: number } = { p: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 0], tx: 1, ty: 1, yaw: 0, tilt: TILT, dist: 5, tz: 0, zoom: 1 };
+// x and z move it over the pool.
+const TILT_MIN = 6 * D2R, TILT_LOW = 76 * D2R;
+const cam: { p: Vec3; f: Vec3; r: Vec3; u: Vec3; tx: number; ty: number; dist: number; tz: number; fov: number } & Record<CamKey, number> = { p: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 0], tx: 1, ty: 1, yaw: 0, tilt: TILT, dist: 5, tz: 0, zoom: 1, x: 0, z: 0, fov: FOVY };
+// The top of the frame stays under the horizon.
+const tiltMax = () => Math.min(TILT_LOW, 87 * D2R - cam.fov / 2);
 const ZOOM_MIN = 0.4, ZOOM_MAX = 1.5;
 function place(A: number, dist: number, tz: number, yaw = cam.yaw) {
   const c = Math.cos(cam.tilt), s = Math.sin(cam.tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -213,7 +228,7 @@ function place(A: number, dist: number, tz: number, yaw = cam.yaw) {
   cam.f = [-s * sy, -c, -s * cy];
   cam.r = [cy, 0, -sy];
   cam.u = [-c * sy, s, -c * cy];
-  cam.ty = Math.tan(FOVY / 2);
+  cam.ty = Math.tan(cam.fov / 2);
   cam.tx = cam.ty * A;
   cam.dist = dist;
   cam.tz = tz;
@@ -252,6 +267,8 @@ let baseYaw = 0;
 function frameCam(A: number) {
   fitCam(A, PZ, baseYaw);
   place(A, cam.dist * cam.zoom, cam.tz, cam.yaw);
+  cam.p[0] += cam.x;
+  cam.p[2] += cam.z;
 }
 interface Petal {
   x: number; z: number; vx: number; vz: number; a: number; w: number;
@@ -274,11 +291,14 @@ function layoutPool(A: number) {
   let pz = PX * POOLS[poolId].ar;
   // The lane pool takes its shape from the front view.
   if (shape === 0) {
-    pz = PX / (A * Math.cos(cam.tilt));
+    const tilt = cam.tilt;
+    cam.tilt = TILT;
+    pz = PX / (A * Math.cos(TILT));
     for (let i = 0; i < 14; i++) {
       const r = fitCam(A, pz, 0);
       pz *= (r.w / r.h) ** 0.8;
     }
+    cam.tilt = tilt;
   }
   // Square cells keep ripples round.
   const long = Math.max(PX, pz), oz = PZ;
@@ -298,7 +318,9 @@ function layoutPool(A: number) {
   lampZ = [-edgeAlong(0, -1, 0), edgeAlong(0, 1, 0)];
   const yaw0 = shape === 2 && A < 0.8 ? Math.PI / 2 : 0;
   cam.yaw += yaw0 - baseYaw;
+  goal.yaw += yaw0 - baseYaw;
   baseYaw = yaw0;
+  steer();
   frameCam(A);
   for (const p of petals) {
     p.z = (p.z * PZ) / oz;
@@ -1882,21 +1904,79 @@ function stepCuts(dt: number) {
   }
 }
 /* ---------- orbit: the view turns around the pool ---------- */
-// A drag on the deck, or a right drag, turns and tilts the view.
+// A drag on the deck, or a right drag, turns and tilts the view. Shift and a drag move it.
 // A let-go keeps a little spin that slows to a stop.
-let turn: { id: number; x: number; y: number; t: number; v: number } | null = null, spin = 0;
+let turn: { id: number; x: number; y: number; t: number; v: number; slide: boolean } | null = null, spin = 0;
+// The hand sets the goal; the camera follows on a spring with no overshoot.
+const CAM_KEYS: CamKey[] = ['yaw', 'tilt', 'zoom', 'x', 'z'];
+const goal: Record<CamKey, number> = { yaw: 0, tilt: TILT, zoom: 1, x: 0, z: 0 }, rate: Record<CamKey, number> = { yaw: 0, tilt: 0, zoom: 0, x: 0, z: 0 };
+let camMoves = false;
+function steer() {
+  goal.tilt = clamp(goal.tilt, TILT_MIN, tiltMax());
+  goal.zoom = clamp(goal.zoom, ZOOM_MIN, ZOOM_MAX);
+  // Close up, the view reaches the pool's edge; far out, it stays on the centre.
+  const r = Math.hypot(goal.x, goal.z);
+  if (r > 1e-6) {
+    const k = Math.min(1, edgeAlong(goal.x / r, goal.z / r, 0) * (ZOOM_MAX - goal.zoom) / (ZOOM_MAX - ZOOM_MIN) / r);
+    goal.x *= k;
+    goal.z *= k;
+  }
+  camMoves = true;
+  wake();
+}
+// The ground follows the hand; dx and dy are stage pixels.
+function slideView(dx: number, dy: number) {
+  const kx = (2 * cam.dist * cam.tx) / W, ky = (2 * cam.dist * cam.ty) / H / Math.max(Math.cos(cam.tilt), 0.3);
+  const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+  goal.x -= dx * kx * c + dy * ky * s;
+  goal.z += dx * kx * s - dy * ky * c;
+  steer();
+}
 function aim() {
   frameCam(aspect);
   if (ready) camUniforms();
-  wake();
+  showCam();
 }
-function stepSpin(dt: number) {
-  if (turn || !spin) return;
-  cam.yaw += spin * dt;
-  spin *= Math.exp(-3.5 * dt);
-  if (Math.abs(spin) < 0.01) spin = 0;
+function stepCam(dt: number) {
+  if (spin && !turn) {
+    goal.yaw += spin * dt;
+    spin *= Math.exp(-3.5 * dt);
+    if (Math.abs(spin) < 0.01) spin = 0;
+    camMoves = true;
+  }
+  if (!camMoves || !dt) return;
+  // Firm under the hand, soft after it.
+  const w = turn || pinch ? 22 : 9, q = Math.exp(-w * dt);
+  camMoves = spin !== 0;
+  for (const k of CAM_KEYS) {
+    const d = cam[k] - goal[k], j = (rate[k] + w * d) * dt;
+    cam[k] = goal[k] + (d + j) * q;
+    rate[k] = (rate[k] - w * j) * q;
+    if (reduce || (Math.abs(cam[k] - goal[k]) < 1e-4 && Math.abs(rate[k]) < 1e-3)) { cam[k] = goal[k]; rate[k] = 0; }
+    else camMoves = true;
+  }
   aim();
 }
+// The Dev rows show where the camera goes.
+const deg = (a: number) => Math.round(a / D2R);
+function showCam() {
+  for (const k of CAM_KEYS) ui.setting(`cam-${k}`)?.set(k === 'yaw' ? deg(Math.atan2(Math.sin(goal.yaw), Math.cos(goal.yaw))) : k === 'tilt' ? deg(goal.tilt) : +goal[k].toFixed(2));
+}
+camRow = (key, v) => {
+  spin = 0;
+  if (key === 'fov') cam.fov = v * D2R;
+  // The turn takes the short way round.
+  else if (key === 'yaw') goal.yaw = v * D2R + TAU * Math.round((goal.yaw - v * D2R) / TAU);
+  else goal[key] = key === 'tilt' ? v * D2R : v;
+  steer();
+};
+camHome = () => {
+  cam.fov = FOVY;
+  ui.setting('cam-fov')?.set(deg(FOVY));
+  spin = 0;
+  Object.assign(goal, { yaw: baseYaw + TAU * Math.round((goal.yaw - baseYaw) / TAU), tilt: TILT, zoom: 1, x: 0, z: 0 });
+  steer();
+};
 function setRain(v: boolean) {
   raining = v;
   rainB.pressed = v;
@@ -2239,7 +2319,7 @@ const CLEAN_FRAMES = 60;
 let warm = false;
 let raf = 0, inFrame = false, running = false, onScreen = false, lastDraw = 0, drawn = 0, slowN = 0, busyN = 0, lowDpr = false, quiet = 0;
 let W = 0, H = 0;
-const busy = () => simActive || raining || objMoving || holds.size > 0 || parts.length > 0 || turn || spin !== 0 || cutters.size > 0 || clock < foamUntil || later.length > 0
+const busy = () => simActive || raining || objMoving || holds.size > 0 || parts.length > 0 || turn || camMoves || cutters.size > 0 || clock < foamUntil || later.length > 0
   || dropQ.length > 0 || segQ.length > 0 || nightK !== nightT;
 function wake() {
   // A frame in progress schedules its own successor.
@@ -2299,7 +2379,7 @@ function step(dt: number) {
     rainAcc += dt * (reduce ? 6 : 10);
     while (rainAcc >= 1) { rainAcc--; raindrop(); }
   }
-  stepSpin(dt);
+  stepCam(dt);
   stepCuts(dt);
   syncClear();
   stepObjs(dt);
@@ -2364,17 +2444,17 @@ function planeAt(px: number, py: number, y: number): Vec2 {
 }
 // The wheel or a pinch zooms; the turn keeps the zoom.
 function zoomTo(z: number) {
-  cam.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX);
-  aim();
+  goal.zoom = z;
+  steer();
 }
 panel.addEventListener('wheel', e => {
   if (!ready) return;
   e.preventDefault();
-  zoomTo(cam.zoom * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
+  zoomTo(goal.zoom * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
 }, { passive: false });
-// Two fingers pinch; the first finger's drop, cut or turn is let go.
+// Two fingers zoom and move the view; the first finger's drop, cut or turn is let go.
 const touches = new Map<number, Vec2>();
-let pinch: { d0: number; z0: number } | null = null;
+let pinch: { d0: number; z0: number; mx: number; my: number } | null = null;
 function dropAction(id: number) {
   const o = holds.get(id);
   if (o) { holds.delete(id); retire(o); }
@@ -2384,11 +2464,15 @@ function dropAction(id: number) {
 function pinchStart() {
   const [a, b] = [...touches.values()];
   for (const id of touches.keys()) dropAction(id);
-  pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: cam.zoom };
+  pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: goal.zoom, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 };
 }
 function pinchMove() {
   if (!pinch) return;
   const [a, b] = [...touches.values()];
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  slideView(mx - pinch.mx, my - pinch.my);
+  pinch.mx = mx;
+  pinch.my = my;
   zoomTo(pinch.z0 * (pinch.d0 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1)));
 }
 const onWater = (e: PointerEvent) => {
@@ -2405,8 +2489,8 @@ panel.addEventListener('pointerdown', e => {
     if (touches.size === 2) { pinchStart(); return; }
     if (touches.size > 2 || pinch) return;
   }
-  if (e.button === 2 || !onWater(e)) {
-    if (!turn) turn = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0 };
+  if (e.button === 2 || e.shiftKey || !onWater(e)) {
+    if (!turn) turn = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, slide: e.shiftKey };
     spin = 0;
     panel.style.cursor = 'grabbing';
     wake();
@@ -2434,14 +2518,17 @@ panel.addEventListener('pointermove', e => {
   }
   if (turn && turn.id === e.pointerId) {
     // Half the stage width turns the view half a circle.
-    const k = (Math.PI / Math.max(W, 1)) * 1.6, dx = e.clientX - turn.x, dt = Math.max(e.timeStamp - turn.t, 1) / 1000;
-    cam.yaw -= dx * k;
-    cam.tilt = clamp(cam.tilt - (e.clientY - turn.y) * k * 0.6, TILT_MIN, TILT_MAX);
-    turn.v = lerp(turn.v, (-dx * k) / dt, 0.4);
+    const k = (Math.PI / Math.max(W, 1)) * 1.6, dx = e.clientX - turn.x, dy = e.clientY - turn.y, dt = Math.max(e.timeStamp - turn.t, 1) / 1000;
+    if (turn.slide) slideView(dx, dy);
+    else {
+      goal.yaw -= dx * k;
+      goal.tilt -= dy * k * 0.6;
+      turn.v = lerp(turn.v, (-dx * k) / dt, 0.4);
+      steer();
+    }
     turn.x = e.clientX;
     turn.y = e.clientY;
     turn.t = e.timeStamp;
-    aim();
     return;
   }
   const ct = cutters.get(e.pointerId);
@@ -2553,9 +2640,9 @@ addEventListener('keydown', e => {
     e.preventDefault();
     if (!ready) return;
     if (k === 'ArrowLeft' || k === 'ArrowRight') spin = reduce ? 0 : (k === 'ArrowLeft' ? 1 : -1) * 2.2;
-    if (reduce && (k === 'ArrowLeft' || k === 'ArrowRight')) cam.yaw += (k === 'ArrowLeft' ? 1 : -1) * 0.4;
-    if (k === 'ArrowUp' || k === 'ArrowDown') cam.tilt = clamp(cam.tilt + (k === 'ArrowUp' ? 1 : -1) * 4 * D2R, TILT_MIN, TILT_MAX);
-    aim();
+    if (reduce && (k === 'ArrowLeft' || k === 'ArrowRight')) goal.yaw += (k === 'ArrowLeft' ? 1 : -1) * 0.4;
+    if (k === 'ArrowUp' || k === 'ArrowDown') goal.tilt += (k === 'ArrowUp' ? 1 : -1) * 6 * D2R;
+    steer();
   }
 });
 
