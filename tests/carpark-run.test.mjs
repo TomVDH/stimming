@@ -43,9 +43,11 @@ function check(t) {
     seen.set(key, [...list, p]);
   }
 }
-// At rest an empty pallet stands at each way in, and nowhere else.
-const rests = () => {
-  assert.deepEqual(new Set(bare()), new Set(ENTRIES.map(i => slot[i])));
+// At rest an empty pallet stands at each way in. Slow TV also leaves empty pallets elsewhere.
+const rests = (more = false) => {
+  const own = ENTRIES.map(i => slot[i]);
+  if (more) for (const [r, p] of own.entries()) assert.ok(carOn[p] < 0 || !bare().some(q => rowOf(q) === r));
+  else assert.deepEqual(new Set(bare()), new Set(own));
   assert.ok(street.doors.every((d, i) => d.phase === 'idle' && doorAt(i) === 0));
 };
 
@@ -114,5 +116,7 @@ test('Slow TV keeps the garage at work, and stops when a hand comes back', () =>
   let end = 0;
   for (; end < 400; end += DT) { assert.ok(!stepAuto(DT, false)); if (!stepRun(DT, still)) break; }
   assert.ok(end < 300);
-  rests();
+  rests(true);
 });
+
+await (await import('./carpark-fullness.mjs')).fullness({ fill: (seed, share) => { fill(seed, share); halt(); }, fetch, stepRun, stepAuto, check, seconds: 700 });

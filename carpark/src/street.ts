@@ -5,7 +5,7 @@
 import { reduced } from '../../shared/stim.js';
 import { ANGLE, DOORS, FAR, IN, lane, OUT, place, REACH, SPACE, WAIT } from './lane.ts';
 import type { Spot } from './lane.ts';
-import { carOn, outside } from './lot.ts';
+import { alone, carOn, outside } from './lot.ts';
 import { site } from './site.ts';
 
 // Door and drive times in seconds, and the turntable's speed in degrees a second.
@@ -20,7 +20,7 @@ export interface Lean { key: string; time: number; street: boolean; pose: (t: nu
 // clear: the car drives off, and the empty table turns to the in lane.
 // enter: the next car drives onto the table. round: the table turns it round. back: it backs into the bay.
 // A way out uses bring and leave. A way in uses bring, clear and enter, and the car drives onto its pallet.
-type Phase = 'idle' | 'bring' | 'leave' | 'face' | 'clear' | 'enter' | 'round' | 'back';
+type Phase = 'idle' | 'bring' | 'leave' | 'face' | 'clear' | 'home' | 'enter' | 'round' | 'back';
 /** A car on an in lane: it drives between two places, in metres of lane, and then stands. t: its time on the way. */
 interface Waiter { c: number; from: number; to: number; t: number; time: number }
 interface Door {
@@ -30,6 +30,8 @@ interface Door {
   p: number;
   // The car at the turntable, or -1.
   drive: number;
+  // swap: one car leaves and one comes in. in: a car comes in on an empty pallet. out: a car leaves its pallet empty.
+  job: 'swap' | 'in' | 'out';
   // The car on the out lane, or -1, and its time there.
   gone: number;
   goneT: number;
@@ -45,7 +47,7 @@ interface Door {
 const through = (d: number) => site.doors[d].through;
 // Every door but a way out has a next car. The other cars outside stay out of sight.
 const fresh = () => {
-  const away = outside(), doors = site.doors.map((_, d): Door => ({ phase: 'idle', t: 0, p: -1, drive: -1, gone: -1, goneT: 0,
+  const away = outside(), doors = site.doors.map((_, d): Door => ({ phase: 'idle', t: 0, p: -1, drive: -1, job: 'swap', gone: -1, goneT: 0,
     wait: through(d) === 'out' ? [] : away.splice(0, 1).map(c => ({ c, from: WAIT, to: WAIT, t: 0, time: 0 })), due: 0, shift: 0, open: 0 }));
   return { doors, away };
 };
@@ -55,7 +57,7 @@ const LINE = site.line ?? 0;
 export interface Host {
   // The seconds until the pallet of door d stands at it.
   left(d: number): number;
-  // The new car stands on its pallet at door d.
+  // The change at door d is done: its pallet has its new car, or stays empty.
   stored?(d: number): void;
   // The car is off its pallet at a way out.
   emptied?(d: number): void;
@@ -73,8 +75,8 @@ export const street = {
 export const chosen = () => street.doors.filter(d => d.p >= 0).map(d => d.p);
 /** The doors that serve no pallet. */
 export const idle = () => [...street.doors.keys()].filter(d => street.doors[d].phase === 'idle');
-/** Door d waits for pallet p. Doors of one shift change their cars together. */
-export const serve = (d: number, p: number, shift: number) => { Object.assign(street.doors[d], { phase: 'bring', p, shift }); };
+/** Door d waits for pallet p. An empty pallet only takes a new car. Doors of one shift change their cars together. */
+export const serve = (d: number, p: number, shift: number) => { Object.assign(street.doors[d], { phase: 'bring', p, shift, job: carOn[p] < 0 ? 'in' : alone.has(p) ? 'out' : 'swap' }); alone.delete(p); };
 /** Stops every door. A spare car waits outside each one, and the others are out of sight. Call it after fillLot. */
 export function haltStreet() {
   Object.assign(street, fresh());
@@ -166,8 +168,8 @@ function stepCars(dt: number, onArrive: (c: number) => void): boolean {
         d.gone = -1;
       }
     }
-    // A way in always has a next car.
-    if (through(i) === 'in' && !d.wait.length && !d.due) d.due = 1;
+    // Every way in gets a next car, while there is one.
+    if (through(i) !== 'out' && !d.wait.length && !d.due && d.gone < 0 && street.away.length) d.due = 1;
     if (d.due) {
       busy = true;
       const last = d.wait.at(-1);
@@ -192,9 +194,9 @@ export function lineAt(d: number): number {
 // The next car stands at the barrier.
 const stands = ([w]: Waiter[]) => !!w && w.to === WAIT && w.t >= w.time;
 // The empty table faces the in lane, the car that left is off it, and the next car stands at the barrier.
-const clear = (d: Door) => d.phase === 'clear' && d.t >= turnTime(2 * ANGLE) && rolled(d.goneT) >= CLEAR && stands(d.wait);
+const clear = (d: Door) => d.phase === 'clear' && d.t >= turnTime(d.job === 'in' ? ANGLE : 2 * ANGLE) && (d.job === 'in' || rolled(d.goneT) >= CLEAR) && stands(d.wait);
 // Doors of one shift wait for each other. A way in waits for its own door only.
-const ready = (d: Door) => through(street.doors.indexOf(d)) ? d.phase === 'clear' && d.open >= 1 && stands(d.wait) : clear(d) && street.doors.every(o => o.phase === 'idle' || o.shift !== d.shift || clear(o));
+const ready = (d: Door) => through(street.doors.indexOf(d)) ? d.phase === 'clear' && d.open >= 1 && stands(d.wait) : clear(d) && street.doors.every(o => o.phase === 'idle' || o.job === 'out' || o.shift !== d.shift || clear(o));
 /** True while door d's next car may drive in. */
 export const goAt = (d: number) => street.doors[d].phase === (through(d) === 'out' ? 'leave' : 'enter') || ready(street.doors[d]);
 /** How far barrier g is up now, 0 to 1. */
@@ -215,6 +217,7 @@ function stepFetch(i: number, dt: number, go: boolean, host: Host) {
   switch (d.phase) {
     case 'bring':
       if (host.left(i) > 0) return;
+      if (d.job === 'in') return to('clear');
       // The car leaves its pallet for the street.
       d.drive = carOn[d.p];
       carOn[d.p] = -1;
@@ -228,7 +231,7 @@ function stepFetch(i: number, dt: number, go: boolean, host: Host) {
       d.gone = d.drive;
       d.goneT = 0;
       d.drive = -1;
-      to('clear');
+      to(d.job === 'out' ? 'home' : 'clear');
       return drives(d.gone, 'gone', i, GOES, t => goneSpot(i, t));
     case 'clear':
       if (!go) return;
@@ -237,6 +240,12 @@ function stepFetch(i: number, dt: number, go: boolean, host: Host) {
       return drives(d.drive, 'enter', i, DRIVE.enter, t => enterSpot(i, t));
     case 'enter':
       if (d.t >= DRIVE.enter) to('round');
+      return;
+    case 'home':
+      if (d.t < turnTime(ANGLE)) return;
+      d.p = -1;
+      d.phase = 'idle';
+      host.stored?.(i);
       return;
     case 'round':
       if (d.t < turnTime(Math.PI - ANGLE)) return;
@@ -301,10 +310,11 @@ export function stepDoors(dt: number, host: Host): boolean {
 
 /** The angle of door d's turntable. Its tracks lie along the bay at 0 and at half a turn. */
 export function tableAt(d: number): number {
-  const { phase, t } = street.doors[d], { way } = DOORS[d], u = (a: number) => k(t / turnTime(a));
+  const { phase, t, job } = street.doors[d], { way } = DOORS[d], u = (a: number) => k(t / turnTime(a));
   switch (phase) {
     case 'face': return way * -ANGLE * u(ANGLE);
-    case 'clear': return way * (-ANGLE + 2 * ANGLE * u(2 * ANGLE));
+    case 'clear': return way * (job === 'in' ? ANGLE * u(ANGLE) : -ANGLE + 2 * ANGLE * u(2 * ANGLE));
+    case 'home': return way * ANGLE * (u(ANGLE) - 1);
     case 'enter': return way * ANGLE;
     case 'round': return way * (ANGLE + (Math.PI - ANGLE) * u(Math.PI - ANGLE));
     default: return 0;

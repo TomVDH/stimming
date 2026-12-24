@@ -1,7 +1,7 @@
 // The runs: each row brings its own cars, so four can leave and four can come in at one time.
 // A car leaves at the row's left end. The next car drives onto the empty pallet at the right end.
 import { reduced } from '../../../shared/stim.js';
-import { carOn } from '../lot.ts';
+import { alone, carOn } from '../lot.ts';
 import { chosen, DRIVE, haltStreet, inTime, k, offTime, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { B, BAY, ENTRY, EXIT, F, PALLETS, R } from './dims.ts';
@@ -43,9 +43,11 @@ export const freeRows = () => rows.map((_, r) => r).filter(r => out(r).phase ===
 /** True while a pallet moves or waits for its move. */
 export const moving = () => run.moves.length > 0;
 
-/** Asks for the car on pallet p. It waits while its row brings another one. */
+/** Asks for the car on pallet p. It waits while its row brings another one. An empty pallet p lets the next car into its row. */
 export function fetch(p: number) {
-  if (p < 0 || p >= PALLETS || bare(p) || chosen().includes(p) || run.queue.includes(p)) return;
+  if (p < 0 || p >= PALLETS) return;
+  if (bare(p)) return callIn(rowOf(p));
+  if (chosen().includes(p) || run.queue.includes(p)) return;
   const r = rowOf(p), own = run.queue.filter(q => rowOf(q) === r);
   if (!own.length && out(r).phase === 'idle' && settled(r)) return start(r, p);
   // The last tap counts.
@@ -56,11 +58,14 @@ function start(r: number, p: number) {
   // The pallet at the way in stays where it is.
   const last = add(r, plan(rows[r], p, EXIT, rows[r].slot[ENTRY] === p ? [] : [ENTRY]));
   run.due[r] = Math.max(last + ARM(), run.t + DRIVE.door);
+  const swap = !alone.has(p);
   serve(r, p, 0);
-  callIn(r);
+  if (swap) run.owed[r]++;
 }
 /** Lets the next car into row r. It comes as soon as an empty pallet stands there. */
-export const callIn = (r: number) => { run.owed[r]++; };
+export const callIn = (r: number) => { if (run.owed[r] < 2 && spare(r) > 0) run.owed[r]++; };
+// The empty pallets of row r that no car comes for.
+const spare = (r: number) => rows[r].slot.reduce((n, p) => n + +(p >= 0 && bare(p)), 0) - run.owed[r] - +(into(r).phase !== 'idle');
 /** The next cars of row r that have a pallet, but still stand outside. */
 export const coming = (r: number) => run.owed[r] + +(into(r).phase === 'bring' || into(r).phase === 'clear');
 

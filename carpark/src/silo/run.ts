@@ -1,7 +1,7 @@
 // The silo at work: one lift serves two doors.
 // It leaves a pallet at a door while the car changes there, and does another trip in that time.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot } from '../lot.ts';
+import { carOn, fillLot, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { ARM, CELL, DOOR_BAY, faceOf, levelY, PALLETS, RING, STEP } from './dims.ts';
@@ -36,18 +36,18 @@ const fresh = (seed: number): Silo => {
 };
 export let silo = fresh(1);
 
-/** A new silo from a seed, with both doors shut. */
-export function fill(seed: number) {
-  fillLot();
+/** A new silo from a seed, with both doors shut. share: how many of the pallets have a car, 0 to 1. */
+export function fill(seed: number, share = 1) {
+  fillLot(share, seed);
   haltStreet();
   silo = fresh(seed);
 }
 /** True while a trip runs or a door is at work. */
 export const works = () => silo.steps.length > 0 || silo.bays.some(b => b.mode !== 'free');
 
-/** Asks for the car on pallet p. */
+/** Asks for the car on pallet p, or for an empty pallet p for the next car. */
 export function fetch(p: number) {
-  if (p < 0 || p >= PALLETS || carOn[p] < 0 || silo.queue.includes(p)) return;
+  if (p < 0 || p >= PALLETS || silo.queue.includes(p)) return;
   const i = silo.slot.indexOf(p);
   if (i < 0) return;
   // The last tap counts.
@@ -60,7 +60,7 @@ let shift = 0;
 function start() {
   const { bays, slot, queue, at } = silo;
   const jobs: { from: Stop; go: () => void }[] = [];
-  const begin = (p: number, from: Stop, to: Stop, cell: number, door: number) => Object.assign(silo, { steps: trip(p, at, from, to), done: 0, t: 0, at: to, cell, door });
+  const begin = (p: number, from: Stop, to: Stop, cell: number, door: number) => Object.assign(silo, { steps: trip(p, at, from, to, carOn[p] < 0), done: 0, t: 0, at: to, cell, door });
   for (const [d, b] of bays.entries()) if (b.mode === 'back' && b.shut <= 0) jobs.push({ from: doorStop(d), go() {
     const next = queue.length ? stopOf(slot.indexOf(queue[0])) : null, i = nearest(slot, doorStop(d), next);
     slot[i] = b.p;
@@ -147,11 +147,9 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
   return stepDoors(dt, host) || busy || works() || silo.queue.length > 0;
 }
 
-/** A random pallet with a car that no one has asked for. */
-export function anyCar(): number {
-  const of = [...silo.slot].filter(p => p >= 0 && carOn[p] >= 0 && !silo.queue.includes(p) && p !== silo.load);
-  return of.length ? of[Math.floor(Math.random() * of.length)] : NONE;
-}
+/** A random pallet with a car that no one has asked for, or an empty one when no car is left. */
+export const anyCar = () => pick(idle());
+const idle = () => [...silo.slot].filter(p => p >= 0 && !silo.queue.includes(p) && p !== silo.load);
 
 // Slow TV: the seconds to the next car.
 let rest = 0;
@@ -161,7 +159,7 @@ export function stepAuto(dt: number, on: boolean): boolean {
   if (silo.queue.length || !silo.bays.some(b => b.mode === 'free')) return true;
   rest -= dt;
   if (rest > 0) return true;
-  fetch(anyCar());
+  fetch(some(idle()));
   rest = 1 + 7 * Math.random();
   return true;
 }

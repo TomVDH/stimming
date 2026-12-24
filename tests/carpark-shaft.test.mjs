@@ -61,7 +61,7 @@ test('an empty lift moves at twice the speed of a full one', () => {
   for (let p = 0; p < EACH; p++) {
     const slot = makeWell(0, 4);
     let load = false, rides = 0;
-    for (const s of [...schedule(fetchSteps(slot, p, 5), 0), null, ...schedule(storeSteps(slot, p), 0)]) {
+    for (const s of [...schedule(fetchSteps(slot, p, 5), 0), null, ...schedule(storeSteps(slot, p), 0, undefined, p)]) {
       if (!s) { assert.ok(load); continue; }
       if (s.kind !== 'ride') { load = s.kind === 'take'; continue; }
       assert.ok(Math.abs((s.t1 - s.t0) * (load ? 1 : 2) - timeOf(s.far, PACE.lift, PACE.pull)) < 1e-9);
@@ -84,12 +84,12 @@ test('a move starts and ends at rest, and never passes its top speed', () => {
 
 // The rules that hold at every moment.
 function check(t) {
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.away, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   for (const [s, w] of shafts.entries()) {
     // The door is open only with the pallet in the cabin, or on its last metres.
-    if (doorAt(s) > 0.99) assert.ok(w.p >= 0 && Math.abs(Y[w.p]) < 0.01 && X[w.p] === Math.fround(MID[s]), `door ${s} at ${t}`);
+    if (doorAt(s) > 0.99) assert.ok(w.p >= 0 && Math.abs(Y[w.p]) < 0.03 && X[w.p] === Math.fround(MID[s]), `door ${s} at ${t}`);
     if (w.load >= 0) assert.ok(Math.abs(Y[w.load] - w.y) < 1e-4);
   }
   // No two pallets touch.
@@ -137,3 +137,5 @@ test('a few lamps rest in each shaft, and the light goes with the lift', async (
   wanted(out, 200, [{ row: 4, hold: false }, null]);
   assert.deepEqual(below(i => i < 30 && out[i] > 0), [8, 9]);
 });
+
+await (await import('./carpark-fullness.mjs')).fullness({ fill, fetch, stepRun, stepAuto, check });

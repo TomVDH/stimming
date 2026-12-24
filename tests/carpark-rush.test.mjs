@@ -18,7 +18,7 @@ const { nearDoors, rushOn, startRush, stepRush, stopRush } = await import('../ca
 const { anyCar } = await import('../carpark/src/tower/auto.ts');
 
 const DT = 0.05, LINE = site.line;
-const fresh = seed => { fill(seed); halt(); stopRush(); };
+const fresh = (seed, share) => { fill(seed, share); halt(); stopRush(); };
 let slow = 0;
 const step = () => { const t = performance.now(); stepRush(); const moves = stepRun(DT, () => {}); slow = Math.max(slow, performance.now() - t); return moves; };
 const spots = () => street.doors.flatMap((d, i) => [d.drive >= 0 && driveAt(i), d.gone >= 0 && goneAt(i), ...waitAt(i).map(w => w.spot)]).filter(Boolean);
@@ -69,6 +69,21 @@ test('a line comes to each way in, and the tower empties it', () => {
     assert.ok(!rushOn() && !moving() && near > 30);
     assert.ok(street.doors.every((d, i) => d.wait.length === +(i >= R) && d.phase === 'idle') && bare().length === R);
     console.log(`# ${out} cars in ${t.toFixed(0)} s: ${(out / t * 3600).toFixed(0)} an hour, near ${near.toFixed(0)} s, slowest step ${slow.toFixed(0)} ms`);
+  }
+});
+
+test('a rush fills an empty tower, and ends in a tower of any fullness', () => {
+  for (const [seed, share] of [[2, 0], [6, 0.03], [7, 0.5], [9, 0.95]]) {
+    fresh(seed, share);
+    const was = PALLETS - bare().length;
+    startRush();
+    let t = 0;
+    for (; t < 900; t += DT) { const moves = step(); if (Math.round(t / DT) % 20 === 0) check(t); if (!moves) break; }
+    const now = PALLETS - bare().length;
+    console.log(`# ${was} cars to ${now} in ${t.toFixed(0)} s`);
+    assert.ok(t < 600 && !rushOn() && !moving());
+    if (!share) assert.equal(now, R * LINE);
+    if (share > 0.4) assert.equal(now, was);
   }
 });
 

@@ -30,9 +30,9 @@ const pace = row(PACE, ''), balance = row(HULL, 'hull-'), sense = row(SENSE, '',
 const cell = (x: number, y: number) => ({ b: x / BAY.L + (BAYS - 1) / 2, l: (y - levelY(0)) / BAY.H });
 
 setGarage({
-  fill(seed) { sleep(); fill(seed); level = false; },
+  fill(seed, share) { sleep(); fill(seed, share); level = false; },
   fetch,
-  anyCar: () => anyCar(),
+  anyCar,
   step: stepRun,
   auto: stepAuto,
   place() {

@@ -24,7 +24,7 @@ const headRow = (id: keyof typeof HEADLAMP, label: string, max: number) => ({
 });
 
 setGarage({
-  fill(seed) { sleep(); fill(seed); },
+  fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
   step: stepRun,

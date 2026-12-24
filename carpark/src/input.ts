@@ -1,10 +1,11 @@
-// The hand: tap a car to fetch it, or drag to turn the garage.
+// The hand: tap a car to fetch it, tap an empty pallet for a new car, or drag to turn the garage.
 // The pointer shows which cars it can take.
 import { type Mesh, Raycaster, Vector2 } from 'three';
 import { canvas, stage } from './setup.ts';
 import { blocks, camera } from './scene/world.ts';
 import { hidden, hits } from './scene/cars.ts';
-import { palletOf } from './lot.ts';
+import { carOn, palletOf } from './lot.ts';
+import { trayAt } from './scene/pallets.ts';
 import { garage } from './site.ts';
 import { chosen } from './street.ts';
 import { home, turn } from './view.ts';
@@ -17,13 +18,14 @@ function pick(e: PointerEvent): number {
   const r = canvas.getBoundingClientRect();
   at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(at, camera);
-  const out = chosen();
+  const out = chosen(), bare = trayAt(ray.ray, [...carOn.keys()].filter(p => carOn[p] < 0 && !out.includes(p)));
   for (const hit of ray.intersectObjects([...hits, ...blocks], false)) {
+    if (hit.distance > bare.far) break;
     if (blocks.includes(hit.object as Mesh)) return -1;
     const c = hit.object.userData.car as number, p = palletOf(c);
     if (p >= 0 && !out.includes(p) && !hidden(c)) return p;
   }
-  return -1;
+  return bare.p;
 }
 
 // A drag over the whole stage width turns the garage half a turn.
@@ -46,7 +48,7 @@ export function bindInput(wake: () => void) {
       if (e.pointerType !== 'mouse') return;
       const p = pick(e);
       canvas.classList.toggle('over', p >= 0);
-      // The lamps near the car wake.
+      // The lamps near it wake.
       if (p >= 0 && garage.touch(performance.now() / 1000, p)) wake();
       return;
     }

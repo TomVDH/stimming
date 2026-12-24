@@ -5,7 +5,8 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, old, renderer, stage, wait } from './setup.ts';
 import type { N } from './gpu.ts';
 import { scene } from './scene/world.ts';
-import { site } from './site.ts';
+import { garage, site } from './site.ts';
+import { fullness } from './fullness.ts';
 import { renew } from './scene/cars.ts';
 import { Mesh } from 'three';
 import { clear, setCoarse } from './scene/haze.ts';
@@ -16,7 +17,9 @@ import { draw, wake } from './loop.ts';
 import { film } from './film.ts';
 
 stage.setAttribute('aria-label', site.label);
-for (let c = 0; c < site.cars; c++) renew(c, 1);
+const seed = 1 + Math.floor(Math.random() * 1e6);
+garage.fill(seed, fullness());
+for (let c = 0; c < site.cars; c++) renew(c, seed);
 scene.traverse(o => {
   if (!(o instanceof Mesh && (o.material as N).isMeshStandardNodeMaterial)) return;
   // Light goes through glass.

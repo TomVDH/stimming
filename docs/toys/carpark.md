@@ -23,16 +23,16 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 Idea 381, group E. Bean `stimming-i9j0`. Plan: [carpark.md](../plans/carpark.md).
 The page holds one of five garages, and the bar picks it: the Tower, the Shaft, the Silo, the Screw or the Barge (Tom, 2026-12-23: "keep going on the other garage designs"). More come one at a time: [carpark-models.md](../plans/carpark-models.md).
 
-**Tower.** A cutaway of a robot parking tower, 10 bays wide, 8 floors high and 4 rows deep (Tom, 2026-12-23: "taller and wider pls"). 260 cars stand side on, on steel pallets, with a few gaps.
+**Tower.** A cutaway of a robot parking tower, 10 bays wide, 8 floors high and 4 rows deep (Tom, 2026-12-23: "taller and wider pls"). Up to 260 cars stand side on, on steel pallets, with a few gaps.
 It is a drive-through (Tom, 2026-12-24: "how do we engineer a way where several ars can enter"; "Build drive-through"). Each row has its own way out at the left end and its own way in at the right end, so four cars can leave and four can come in at one time. Cars drive in and out nose first, and there is no turntable.
 Tap a car. The pallets of its row shuffle like a slide puzzle until the car stands at the row's way out. The door rolls up and the car drives straight off. At the same moment the next car drives onto the empty pallet at the other end. The pallet that the first car left then runs back along the ground floor to the way in.
 Tap a car in another row, and that row starts at once. In the same row, two taps wait.
 Rush hour (Tom, 2026-12-24: "start rush hour") calls four more cars to each way in, and the camera moves back to show the four lines. Each row then fetches a car for each one. While a row changes its car, it brings the two cars that leave next close to its way out, with their lamps on. A new press fills the lines again. It ends when the lines are empty.
 
-**Shaft.** A cutaway of a city street with two round parking shafts under it, 14 levels deep, with 100 cars. The real one is in Nanjing. One lift runs in the middle of each shaft, with two cars on each side of it on every level.
+**Shaft.** A cutaway of a city street with two round parking shafts under it, 14 levels deep, with up to 100 cars. The real one is in Nanjing. One lift runs in the middle of each shaft, with two cars on each side of it on every level.
 Tap a car. The lift goes to its level, takes the pallet and brings it up to a glass cabin on the street. An inner car blocks the outer one behind it, so the lift first moves the inner car to the nearest free place. The new car goes to the free place nearest to the street. The two shafts work on their own, each with its own door and barrier.
 
-**Silo.** A cutaway of a round glass tower, 16 levels high, with 160 cars. The real ones are the car towers in Wolfsburg. The cars stand in a ring round one lift, like slices of a cake, with their noses to the glass. The front five slices are cut away.
+**Silo.** A cutaway of a round glass tower, 16 levels high, with up to 160 cars. The real ones are the car towers in Wolfsburg. The cars stand in a ring round one lift, like slices of a cake, with their noses to the glass. The front five slices are cut away.
 Tap a car. The lift rises and turns to it at the same time, takes the pallet and leaves it at one of two doors, on opposite sides of the tower. While the car changes there, the lift does another trip. The trip that starts nearest to the lift comes first: a tap, or a new car that waits at a door. A new car goes to the free cell with the least travel.
 
 **Screw.** A round tower built like a giant screw, half in the ground, with 128 cars. It comes from a 1960s patent; none was built that we know of. Two ramps wind round one core. The whole tower turns on a fixed thread, so it climbs out of its pit or sinks into it. Each car follows the thread, and never leaves its place on the ramp.
@@ -43,8 +43,10 @@ Every car that moves tilts the hull. Tap a car. One crane brings it to the door 
 
 ## Rules
 
+- Each load and each `Reset` picks how full the garage is: empty, about a fifth, about half, about four fifths, or full, and never the same twice in a row (Tom, 2026-12-24: "all garages start in various states of full ness -- truly from empty to half to extremely full"). `?full=0.5` sets the first one.
+- Tap an empty pallet, and it takes the next car in; no car leaves. In Slow TV one car in four only comes in and one in four only leaves, so the fullness drifts slowly.
 - Big parts move slowly and heavily. Each move eases in and out, with a pause between moves. A pallet that goes on in a straight line does not stop at each slot: it keeps one speed to the end (Tom, 2026-12-23: "smoothen it").
-- An empty lift runs at twice the speed: it does the same move in half the time (`EMPTY` in `src/pace.ts`; Tom, 2026-12-24: "when the lift is empty -- its speed is 2x -- across all parkades"). It counts for the lifts of the Shaft and the Silo, the cranes of the Barge and the empty pallets of the Tower. In the Screw each move carries a car, so nothing there runs empty.
+- An empty lift runs at twice the speed: it does the same move in half the time (`EMPTY` in `src/pace.ts`; Tom, 2026-12-24: "when the lift is empty -- its speed is 2x -- across all parkades"). It counts for the lifts of the Shaft and the Silo, the cranes of the Barge and every empty pallet that a machine moves. The Screw turns with all its cars, so it keeps one speed.
 - Each planner stays pure, with its own test: `src/tower/tower.ts`, `src/shaft/lift.ts`, `src/silo/lift.ts`, `src/screw/turn.ts`, and `src/barge/crane.ts` with `src/barge/balance.ts`.
 - The kit (`src/`, `src/scene/`, `src/ui/`) knows no garage. A garage folder gives it three things through `src/site.ts`: its numbers, its light and its parts. The numbers load first.
 - In a shaft, a free outer place always has a free inner one beside it, so no hole gets lost.
@@ -72,7 +74,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | Garage: Tower, Shaft, Silo, Screw or Barge. A new pick loads the page again, with no intro. The old garage goes dim, and the new one fades in over it (Tom, 2026-12-24: "ensure more graceful loading between parking types") |
-| Actions | `Fetch` (F): fetch a random car. `Rush hour` (H, Tower only): a line of cars at each way in. `Reset` (R): a new garage |
+| Actions | `Fetch` (F): fetch a random car; in an empty garage a car comes in. `Rush hour` (H, Tower only): a line of cars at each way in. `Reset` (R): a new garage, emptier or fuller |
 | Slider | None |
 | How to play | Click a car, drag, left and right arrows, Home, F, H (Tower), R |
 | Settings | Suspension: Baked or Physics. Performance: Look, Lively or Film. Quality and Reset |
@@ -134,8 +136,8 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `index.html` | 67 | The page |
 | `src/main.ts` | 13 | The start: loads the picked garage |
 | `src/pick.ts` | 30 | Which garage: the address, the stored pick, and the swap |
-| `src/site.ts` | 88 | What a garage gives to the kit: numbers, light and parts |
-| `src/boot.ts` | 61 | Boot of the picked garage |
+| `src/site.ts` | 90 | What a garage gives to the kit: numbers, light and parts |
+| `src/boot.ts` | 64 | Boot of the picked garage |
 | `src/setup.ts` | 46 | Stage, canvas, renderer, intro |
 | `src/gpu.ts` | 9 | three.js's WebGPU and TSL names, untyped |
 | `src/state.ts` | 9 | Frame loop state |
@@ -143,11 +145,12 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/film.ts` | 49 | Film: on or off, its beat, its last frames, the Look setting |
 | `src/picture.ts` | 58 | The picture: scene, haze, tone map, Film |
 | `src/view.ts` | 73 | Camera, its turn, and canvas size |
-| `src/input.ts` | 92 | Tap, drag and keys |
+| `src/input.ts` | 94 | Tap, drag and keys |
 | `src/pace.ts` | 13 | How a heavy part speeds up and slows down (pure) |
-| `src/lot.ts` | 11 | Which car stands on which pallet |
+| `src/lot.ts` | 35 | Which car stands on which pallet, how a garage fills, and the next pallet for Slow TV |
+| `src/fullness.ts` | 12 | How full a new garage is |
 | `src/lane.ts` | 46 | The doors' lanes, straight or with a turntable, each on its own street (pure) |
-| `src/street.ts` | 350 | The change of a car: the shutter, the turntable or the straight way, the barrier, and the cars on the street |
+| `src/street.ts` | 360 | The change of a car: the shutter, the turntable or the straight way, the barrier, and the cars on the street |
 | `src/scene/world.ts` | 37 | Scene, camera, key, fill and rim lights |
 | `src/scene/light.ts` | 33 | The light levels by hour |
 | `src/scene/tone.ts` | 26 | The exposure, and the stage colour that the tone map keeps |
@@ -156,7 +159,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/scene/steel.ts` | 92 | The steel and concrete surfaces, and the part builder |
 | `src/scene/cast.ts` | 22 | The cast concrete |
 | `src/scene/fade.ts` | 15 | The grain that fades one instance |
-| `src/scene/pallets.ts` | 70 | The pallets, instanced |
+| `src/scene/pallets.ts` | 84 | The pallets, instanced |
 | `src/scene/lanes.ts` | 100 | The kerbs, the islands, the arrows and the turntables |
 | `src/scene/gate.ts` | 50 | The barriers: one over both in lanes, or one a lane |
 | `src/scene/heads.ts` | 91 | The headlights and tail lamps of the cars on the street |
@@ -168,7 +171,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/scene/env.ts` | 28 | The room to mirror, dark in a dark box |
 | `src/scene/cars.ts` | 240 | The cars, instanced, their paints, tap boxes and lean |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` and `shared/carsprings.js` with strict types |
-| `src/ui/bar.ts` | 155 | Bar spec |
+| `src/ui/bar.ts` | 159 | Bar spec |
 | `src/tower/index.ts` | 7 | The tower's load order |
 | `src/tower/site.ts` | 28 | Its numbers for the kit |
 | `src/tower/look.ts` | 31 | Its light for the kit |
@@ -176,8 +179,8 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/tower/dims.ts` | 26 | Its sizes (pure) |
 | `src/tower/tower.ts` | 249 | The slot grid of one row, its planner and its clock (pure) |
 | `src/tower/park.ts` | 17 | The live grids |
-| `src/tower/run.ts` | 187 | The four rows at work, and the taps that wait |
-| `src/tower/auto.ts` | 30 | Slow TV's random fetches |
+| `src/tower/run.ts` | 192 | The four rows at work, and the taps that wait |
+| `src/tower/auto.ts` | 31 | Slow TV's random fetches |
 | `src/tower/rush.ts` | 49 | Rush hour: which cars leave next, and their way to the doors |
 | `src/tower/sensors.ts` | 90 | Which lamps are on: at rest, woken, or with the car (pure) |
 | `src/tower/lampmap.ts` | 38 | Where each strip hangs, and how far it is on |
@@ -192,8 +195,8 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/shaft/look.ts` | 29 | Their light for the kit |
 | `src/shaft/garage.ts` | 51 | Their parts for the kit |
 | `src/shaft/dims.ts` | 22 | Their sizes (pure) |
-| `src/shaft/lift.ts` | 85 | The lift's plan and clock (pure) |
-| `src/shaft/run.ts` | 148 | The two lifts at work, the taps that wait, and Slow TV |
+| `src/shaft/lift.ts` | 86 | The lift's plan and clock (pure) |
+| `src/shaft/run.ts` | 149 | The two lifts at work, the taps that wait, and Slow TV |
 | `src/shaft/sensors.ts` | 54 | Which lamps are on: at rest, woken, or with the lift (pure) |
 | `src/shaft/lampmap.ts` | 42 | Where each tube hangs, and how far it is on |
 | `src/shaft/lamps.ts` | 75 | The tubes |
@@ -208,7 +211,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/silo/garage.ts` | 63 | Its parts for the kit |
 | `src/silo/dims.ts` | 26 | Its sizes (pure) |
 | `src/silo/lift.ts` | 65 | The lift's trips and clock, and which one comes first (pure) |
-| `src/silo/run.ts` | 167 | The lift and the two doors at work, the taps that wait, and Slow TV |
+| `src/silo/run.ts` | 165 | The lift and the two doors at work, the taps that wait, and Slow TV |
 | `src/silo/sensors.ts` | 57 | Which lamps are on: at rest, woken, or on a trip (pure) |
 | `src/silo/lampmap.ts` | 51 | Where each tube hangs, how far it is on, and the lift's lamp |
 | `src/silo/lamps.ts` | 84 | The tubes |
@@ -221,7 +224,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/screw/garage.ts` | 55 | Its parts for the kit |
 | `src/screw/dims.ts` | 26 | Its sizes (pure) |
 | `src/screw/turn.ts` | 29 | The tower's turns and clock, and which stop comes first (pure) |
-| `src/screw/run.ts` | 126 | The tower and the two doors at work, the taps that wait, and Slow TV |
+| `src/screw/run.ts` | 122 | The tower and the two doors at work, the taps that wait, and Slow TV |
 | `src/screw/sensors.ts` | 52 | Which lamps are on: at rest, woken, or at work (pure) |
 | `src/screw/lampmap.ts` | 67 | Where each tube is, and how far it is on |
 | `src/screw/lamps.ts` | 90 | The tubes |
@@ -235,7 +238,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/barge/dims.ts` | 27 | Its sizes (pure) |
 | `src/barge/balance.ts` | 49 | The moments, the tanks and the tilt (pure) |
 | `src/barge/crane.ts` | 58 | The cranes' slots, moves and paces (pure) |
-| `src/barge/run.ts` | 259 | The cranes, the doors and the hull at work, the taps that wait, and Slow TV |
+| `src/barge/run.ts` | 264 | The cranes, the doors and the hull at work, the taps that wait, and Slow TV |
 | `src/barge/sensors.ts` | 51 | Which lamps are on: at rest, woken, or at work (pure) |
 | `src/barge/lampmap.ts` | 46 | Where each tube is, and how far it is on |
 | `src/barge/lamps.ts` | 78 | The tubes |
@@ -309,7 +312,8 @@ None.
 `tests/carpark-tower.test.mjs`: every pallet reaches the exit with legal moves, a straight way is one move at one speed in most plans, plans are fast, runs stay short, timed moves of one pallet or two never share a slot, an empty pallet runs at twice the speed, and each row has a straight lane out on the left and in on the right.
 `tests/carpark-lanes.test.mjs`: the lanes at a turntable run on without a jump, and two doors mirror each other.
 `tests/carpark-run.test.mjs`: four cars leave and four come in at one time, one car uses one row, two taps wait in a busy row, cars on the street and pallets keep apart, no car is lost, and Slow TV keeps the garage at work and then lets it stop.
-`tests/carpark-rush.test.mjs`: a line comes to each way in and the tower empties it, every car is in one place, the cars keep apart, and taps or new rushes at any time never stop the tower.
+`tests/carpark-fullness.mjs`, in the run test of each garage: it starts empty, half full or full, a car can come in or leave on its own, and Slow TV works at every fullness with no car lost.
+`tests/carpark-rush.test.mjs`: a line comes to each way in and the tower empties it, a rush fills an empty tower, every car is in one place, the cars keep apart, and taps or new rushes at any time never stop the tower.
 `tests/carpark-sensors.test.mjs`: a few lamps are on at rest, a touch and a turn wake the near ones, they go off bay by bay, and a run lights only the car and the boxes just behind it.
 `tests/carpark-shaft.test.mjs`: the lift can bring every car and put it away with the way free each time, 500 cars in a row leave no lost hole, moves start and end at rest, no two pallets touch, each lift has its own two waiting taps, an empty lift moves at twice the speed, Slow TV works both lifts, and the light goes with the lift.
 `tests/carpark-silo.test.mjs`: the lift turns the short way, rises and turns at the same time, moves at twice the speed when it is empty, the nearest trip comes first, each door has its own street, no two pallets share a cell, two taps go to two doors, Slow TV works for an hour, and a trip lights only its own cell.

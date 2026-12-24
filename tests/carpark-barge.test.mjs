@@ -76,7 +76,7 @@ test('an empty crane moves at twice the speed of a full one', () => {
 // The rules that hold at every moment.
 function check(t) {
   const { barge } = run, { cranes, slot } = barge;
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.away, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   // The hull never tips far, and the cranes never meet.
@@ -86,8 +86,8 @@ function check(t) {
   for (const [d, o] of street.doors.entries()) {
     if (o.phase !== 'leave') continue;
     assert.ok(doorAt(d) > 0.9, `door ${d} at ${t}`);
-    // A car starts for the quay only from a level hull.
-    if (o.t < DT / 2) assert.ok(flat(barge.hull), `ramp ${d} at ${t}`);
+    // A car starts for the quay only from a level hull. The hull moves one step more after the start.
+    if (o.t < DT / 2) assert.ok(Math.abs(barge.hull.a) * HALF < 0.055 && Math.abs(barge.hull.v) * HALF < 0.045, `ramp ${d} at ${t}`);
   }
   // No two pallets touch.
   for (let p = 0; p < PALLETS; p++) for (let q = p + 1; q < PALLETS; q++)
@@ -179,3 +179,5 @@ test('300 cars in a row leave no lost slot, and Slow TV stops when it must', () 
   for (const [i, p] of run.barge.slot.entries()) if (p < 0 && rowOf(i)) assert.equal(run.barge.slot[before(i)], NONE);
   assert.ok(bayOf(0) === 0);
 });
+
+await (await import('./carpark-fullness.mjs')).fullness({ ...run, fill: (seed, share) => { load(seed); run.fill(seed, share); settle(); }, check });

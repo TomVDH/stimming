@@ -22,9 +22,9 @@ const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: numb
 const rowOf = (y: number) => (y > levelY(0) ? y / levelY(0) : 1 + (levelY(0) - y) / BAY.H);
 
 setGarage({
-  fill(seed) { sleep(); fill(seed); },
+  fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
-  anyCar: () => anyCar(),
+  anyCar,
   step: stepRun,
   auto: stepAuto,
   place() {

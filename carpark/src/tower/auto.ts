@@ -1,16 +1,17 @@
 // Slow TV: the garage works by itself, one random fetch after another.
-import { carOn } from '../lot.ts';
+import { pick, some } from '../lot.ts';
 import { chosen } from '../street.ts';
 import { R } from './dims.ts';
 import { rows } from './park.ts';
 import { fetch, freeRows, moving, run } from './run.ts';
 
-/** A random pallet with a car, other than those on their way out. row: only from this row. not: other pallets to leave out. */
-export function anyCar(row?: number, not: number[] = []): number {
+// The pallets that no one has asked for, in one row or in all. not: other pallets to leave out.
+function idle(row?: number, not: number[] = []): number[] {
   const skip = [...chosen(), ...not, ...run.queue];
-  const from = rows.flatMap((g, r) => (row === undefined || row === r ? [...g.slot].filter(p => p >= 0 && carOn[p] >= 0 && !skip.includes(p)) : []));
-  return from.length ? from[Math.floor(Math.random() * from.length)] : -1;
+  return rows.flatMap((g, r) => (row === undefined || row === r ? [...g.slot].filter(p => p >= 0 && !skip.includes(p)) : []));
 }
+/** A random pallet with a car that no one has asked for, or an empty one when no car is left. */
+export const anyCar = (row?: number, not?: number[]) => pick(idle(row, not));
 
 // The seconds to the next fetch.
 let rest = 0;
@@ -23,7 +24,7 @@ export function stepAuto(dt: number, on: boolean): boolean {
   // A still garage never waits long.
   if (!moving() && open.length === R) rest = Math.min(rest, 3);
   if (rest > 0) return true;
-  fetch(anyCar(open[Math.floor(Math.random() * open.length)]));
+  fetch(some(idle(open[Math.floor(Math.random() * open.length)])));
   // Most times another row follows soon, so several cars are on their way.
   rest = Math.random() < 0.75 ? 0.5 + 5 * Math.random() : 25 + 20 * Math.random();
   return true;

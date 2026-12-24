@@ -52,10 +52,11 @@ export interface Box { lo: V3; hi: V3; round?: boolean; open?: boolean }
 
 /** The parts of a garage that the loop and the bar call. */
 export interface Garage {
-  // A new garage from a seed.
-  fill(seed: number): void;
-  // Asks for the car on pallet p.
+  // A new garage from a seed, with cars on a share of its pallets, 0 to 1.
+  fill(seed: number, share?: number): void;
+  // Asks for the car on pallet p. An empty pallet takes the next car in.
   fetch(p: number): void;
+  // A random pallet with a car, or an empty one when no car is there.
   anyCar(): number;
   // Moves the machine on. Returns false when nothing moves.
   step(dt: number, onArrive: (c: number) => void): boolean;

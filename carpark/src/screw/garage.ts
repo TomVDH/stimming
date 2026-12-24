@@ -24,7 +24,7 @@ const nutRow = (id: keyof typeof NUTLAMP, label: string, max: number) => ({
 });
 
 setGarage({
-  fill(seed) { sleep(); fill(seed); },
+  fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
   step: stepRun,

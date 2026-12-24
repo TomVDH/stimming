@@ -32,7 +32,7 @@ const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: numb
 });
 
 setGarage({
-  fill(seed) { fill(seed); halt(); stopRush(); sleep(); },
+  fill(seed, share) { fill(seed, share); halt(); stopRush(); sleep(); },
   fetch,
   anyCar: () => anyCar(),
   step(dt, onArrive) { stepRush(); return stepRun(dt, onArrive); },

@@ -7,6 +7,7 @@ import { aim, CAM, face } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { garage, site } from '../site.ts';
 import { GARAGES, swap } from '../pick.ts';
+import { fullness } from '../fullness.ts';
 import { DRIVE } from '../street.ts';
 import { TABLES } from '../lane.ts';
 import { renew, setLive, setShine, SHINE } from '../scene/cars.ts';
@@ -30,7 +31,7 @@ const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 
 // Reset: a new garage on a new seed, with new cars.
 const reset = () => {
   const seed = 1 + Math.floor(Math.random() * 1e6);
-  garage.fill(seed);
+  garage.fill(seed, fullness());
   for (let c = 0; c < site.cars; c++) renew(c, seed);
   draw();
   wake();
@@ -134,7 +135,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...(garage.rush ? [{ verb: 'rush', key: 'H', label: 'Rush hour', onPress: () => { garage.rush!.start(); wake(); } }] : []),
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['click a car', 'Fetch it'], ['drag', 'Turn the garage'], ['← →', 'Turn the garage in steps'], ['Home', 'See the front again'], ['F', 'Fetch a random car'], ...(garage.rush ? [['H', 'Rush hour: a line of cars at each door'] as [string, string]] : []), ['R', 'New garage']],
+  help: [['click a car', 'Fetch it'], ['drag', 'Turn the garage'], ['← →', 'Turn the garage in steps'], ['Home', 'See the front again'], ['F', 'Fetch a random car, or let one in when the garage is empty'], ...(garage.rush ? [['H', 'Rush hour: a line of cars at each door'] as [string, string]] : []), ['R', 'New garage, emptier or fuller']],
   settings: SETTINGS,
   performance: [lookRow(draw)],
   quality: true,
