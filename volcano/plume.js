@@ -5,6 +5,7 @@
 // The grid packs its y slices as tiles in one 2D texture.
 import * as THREE from 'three';
 import { VENT } from './erupt.js';
+import { makeUmbrella } from './umbrella.js';
 import { SMOKE } from '../shared/smoke.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
 import { fxValues } from '../shared/fxrows.js';
@@ -115,6 +116,8 @@ void main() {
   // The wind drags the gas; it grows with height over the vent.
   vec2 wv = uWind * (0.25 + 0.75 * smoothstep(0.0, 3000.0, P.y - BMIN.y));
   v.xz = mix(v.xz, wv, 1.0 - exp(-uDt * 0.12));
+  // At the cloud deck the gas stops rising and spreads sideways.
+  v.y *= 1.0 - min(uDt * 1.6 * smoothstep(3650.0, 4400.0, P.y), 1.0);
   // Each jet drives its core straight up its axis.
   for (int i = 0; i < 2; i++) {
     float k = inJet(i, P);
@@ -195,6 +198,8 @@ void main() {
     ash += a; add += a;
   }
   age = mix(age, 0.0, clamp(add / max(ash, 1e-3), 0.0, 1.0));
+  // Over the deck's base the umbrella takes the ash.
+  ash *= 1.0 - min(uDt * 0.25 * smoothstep(3950.0, 4600.0, P.y), 1.0);
   // Gas fades out before it meets the walls and the roof.
   vec3 e = min(pc, NF - pc);
   float fade = smoothstep(0.0, 4.0, min(e.x, e.z)) * smoothstep(0.0, 4.0, e.y + (c.y < 4 ? 9.0 : 0.0));
@@ -229,7 +234,7 @@ function oklch(L, C, h) {
 }
 
 // The march of the plume, pasted into the cloud pass.
-// The host declares FIRE, BOLT, uVol, uLight, uHeat, uFlash, uBolt and uBoltPos.
+// The host declares umbrella(), uShared, FIRE, BOLT, uVol, uLight, uHeat, uFlash, uBolt and uBoltPos.
 export const PLUME_GLSL = /* glsl */`${SMOKE}
 // Absorption, multi-scatter, powder, ambient floor; then the phase.
 uniform vec4 uSm;
@@ -293,6 +298,12 @@ vec4 plumeMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
     inside = f > 0.0;
     float st = ds * 0.5;
     float den = smoothstep(0.0, 0.14, f) * (0.6 + body) * 1.6;
+    // In the deck the umbrella takes over from the column.
+    if (p.y > 3450.0 && uShared < 0.5) {
+      float u, ash;
+      umbrella(p.xz, 4.0, u, ash);
+      den *= 1.0 - u * smoothstep(3450.0, 3900.0, p.y);
+    }
     // Only the hottest gas, near the vent, glows; the ash above takes light.
     float ht = clamp((s.g - 2.5) * 0.3, 0.0, 1.0);
     if (den < 0.002 && ht <= 0.0) { t += st; continue; }
@@ -369,8 +380,11 @@ export function makePlume(renderer) {
 
   const mCar = raw(CARRY, { tVel: { value: null }, tOff: { value: null }, uDt: U.uDt, uFresh: { value: 0 } });
 
+  const umb = makeUmbrella({ raw, run, PREC, HEAD, U });
+
   // The uniforms the cloud pass reads to march the plume.
   const MU = {
+    tUmb: umb.tUmb,
     uSm: { value: new THREE.Vector4() }, uSmG: { value: 0 },
     tOffA: { value: off[0][0].texture }, tOffB: { value: off[1][0].texture }, uBil: { value: new THREE.Vector3() }, uBilW: { value: new THREE.Vector2(1, 0) },
     tDye: { value: dye[0].texture }, tVel: { value: vel[0].texture }, uPlumeT: U.uTime,
@@ -434,6 +448,7 @@ export function makePlume(renderer) {
     run(mAdvD, dye[1]);
     dye.reverse();
     carry(dt);
+    umb.step(dye[0].texture, dt);
     MU.tDye.value = dye[0].texture;
     MU.tVel.value = vel[0].texture;
     renderer.setRenderTarget(null);
@@ -443,7 +458,7 @@ export function makePlume(renderer) {
   function clear() {
     const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
-    for (const t of [...vel, ...dye, ...pr, ...off.flat(), div, curl]) { renderer.setRenderTarget(t); renderer.clear(); }
+    for (const t of [...vel, ...dye, ...pr, ...off.flat(), ...umb.maps, div, curl]) { renderer.setRenderTarget(t); renderer.clear(); }
     renderer.setRenderTarget(null);
     renderer.setClearColor(c, a);
   }
@@ -467,6 +482,6 @@ export function makePlume(renderer) {
       for (let i = 0; i < AW * AH; i++) for (let k = 0; k < 4; k++) { const v = h(buf[i * 4 + k]); mx[k] = Math.max(mx[k], Math.abs(v)); sum[k] += Math.abs(v); }
       return { max: mx.map(v => +v.toFixed(3)), mean: sum.map(v => +(v / (AW * AH)).toFixed(4)) };
     },
-    mats: [mCurl, mAdvV, mDiv, mJac, mProj, mAdvD, mCar],
+    mats: [mCurl, mAdvV, mDiv, mJac, mProj, mAdvD, mCar, umb.mat],
   };
 }

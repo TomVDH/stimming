@@ -6,6 +6,7 @@ import { EYE } from './terrain.js';
 import { MAX_BOMB_LIGHTS } from './scene.js';
 import { HEAD, PLUME_GLSL } from './plume.js';
 import { volTex } from '../shared/volnoise.js';
+import { UMBRELLA_GLSL } from './umbrella.js';
 
 // The cloud bodies, in metres.
 // A collar round the summit, a cap on the twin, and a deck high overhead.
@@ -13,6 +14,7 @@ const SHAPE = /* glsl */`
 precision highp sampler3D;
 uniform sampler3D uVol;
 uniform float uT;
+${UMBRELLA_GLSL}
 uniform vec2 uWind;
 uniform float uShared, uDeckB;
 const float VOL_LO = 850.0, VOL_HI = 5000.0;
@@ -23,7 +25,7 @@ const float COL_LO = 950.0, COL_HI = 1400.0;
 const vec3 CAP = vec3(-8200.0, 2470.0, -7000.0);
 // Extinction per metre at full density.
 const float SIG = 0.011;
-float gSh = 0.0, gA = 1.0, gFb = 0.0;
+float gSh = 0.0, gA = 1.0, gFb = 0.0, gAsh = 0.0;
 // The cone's radius at height y.
 float coneR(float y) {
   float s = 1.0 - pow(clamp(y / CONE_H, 0.0, 1.0), 1.0 / 1.85);
@@ -48,6 +50,17 @@ float dens(vec3 p, float lod, bool fine) {
   // The deck overhead: broken altocumulus, 3.9 to 4.7 km.
   // The shared deck replaces it when uShared is 1.
   if (hk > 3.7 && uShared < 0.5) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74, 0.55, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
+  // The umbrella: the eruption's ash joins the deck and melts into it.
+  gAsh = 0.0;
+  if (hk > 3.2 && uShared < 0.5) {
+    float u, ash, su = umbrella(p.xz, hk, u, ash);
+    if (u > 0.01) {
+      float near = clamp(0.5 + (su - sh) / 0.5, 0.0, 1.0);
+      gAsh = ash * smoothstep(0.0, 0.5, near);
+      A = mix(A, 0.12 + 0.24 * u, near);
+      sh = mix(sh, su, near) + 0.25 * near * (1.0 - near);
+    }
+  }
   // The collar: domes in a band round the summit, broken round the cone.
   // Ring coordinates tile a whole number of times round, so the noise has no seam.
   float r = length(p.xz), ang = atan(p.z, p.x) / 6.2832;
@@ -135,7 +148,7 @@ void main() {
       dn = dens(p, lod, lod < 2.0);
     }
     inside = dn > 0.002;
-    float dSh = gSh, dA = gA, dFb = gFb;
+    float dSh = gSh, dA = gA, dFb = gFb, dAsh = gAsh;
     if (!inside) {
       // Far from any cloud, skip ahead.
       float gap = -dSh - dA * 0.6;
@@ -175,6 +188,8 @@ void main() {
       vec3 q3 = bb.xyz - p;
       Lc += FIRE * bb.w * 0.9 / (1.0 + dot(q3, q3) / 22000.0);
     }
+    // Fresh ash is darker than cloud.
+    Lc *= mix(vec3(1.0), vec3(0.32, 0.26, 0.24), dAsh);
     float di = clamp(ds, 50.0, 40.0 + t * 0.008);
     float a = 1.0 - exp(-SIG * dn * di);
     col += T * Lc * a;
