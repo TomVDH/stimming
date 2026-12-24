@@ -41,3 +41,5 @@ Known: the flat top where the column meets the deck; the later 'reconstitute int
 ## Ash into the clouds, 2026-12-24
 Tom on the billows: 'Good, next: into clouds'. Built: volcano/umbrella.js. Seen in stills, the plume stepped ahead by hand; not timed. It works on the toy's own deck only.
 Open: plume.js still carries its own copy of the 3D fluid; shared/fluid3d.ts (stimming-y6mo) is the shared one. The billows (lobes that ride the gas) are the toy's own; a shared version needs its own bean and Tom's yes.
+
+Same day: the column moved to `shared/explosion.ts` (stimming-fdso).

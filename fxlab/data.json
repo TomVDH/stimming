@@ -6970,6 +6970,22 @@
    "sites": [],
    "hand": []
   },
+  "raygi.js": {
+   "users": [
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "fluid3d.js": {
    "users": [
     {
@@ -6981,27 +6997,22 @@
    "sites": [],
    "hand": []
   },
-  "caustics.js": {
+  "explosion.js": {
    "users": [
     {
-     "id": "pool",
-     "name": "Caustic pool",
-     "shelf": "main"
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
     }
    ],
    "sites": [],
    "hand": []
   },
-  "raygi.js": {
+  "caustics.js": {
    "users": [
     {
      "id": "pool",
      "name": "Caustic pool",
-     "shelf": "main"
-    },
-    {
-     "id": "rosewindow",
-     "name": "Rose window",
      "shelf": "main"
     }
    ],

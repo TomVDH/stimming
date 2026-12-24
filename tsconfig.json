@@ -47,6 +47,8 @@
     "shared/fluid2d.js",
     "shared/fluid3d.js",
     "shared/fluid3d-fx.js",
+    "shared/explosion.js",
+    "shared/explosion-fx.js",
     "shared/smoke2d.js",
     "shared/spray.js",
     "shared/crestspray.js",

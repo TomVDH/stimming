@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { EYE } from './terrain.js';
 import { MAX_BOMB_LIGHTS } from './scene.js';
-import { HEAD, PLUME_GLSL } from './plume.js';
 import { volTex } from '../shared/volnoise.js';
 import { UMBRELLA_GLSL } from './umbrella.js';
 
@@ -203,7 +202,7 @@ void main() {
   float tc = 1e9;
   if (al >= 0.002) { cl = vec4(haze(col / al, ro + rd * tHit) * al, al); tc = tHit; }
   float tp;
-  vec4 pm = plumeMarch(ro, rd, tEnd, tp);
+  vec4 pm = exMarch(ro, rd, tEnd, tp);
   // The plume takes the same air: it fades toward the horizon colour.
   float fh = 1.0 - exp(-tp * 0.000042);
   vec4 pl = vec4(mix(pm.rgb, fogColour(rd) * pm.a, fh), pm.a);
@@ -243,7 +242,7 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
   const passMat = new THREE.ShaderMaterial({
     uniforms: { ...U, ...CU, ...plume.MU }, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */`out vec2 vN; void main() { vN = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`,
-    fragmentShader: `${SHAPE}\n${HAZE}\n${HEAD}\n${marchSrc(PLUME_GLSL)}`,
+    fragmentShader: `${SHAPE}\n${HAZE}\n${marchSrc(plume.glsl)}`,
   });
   const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const passScene = new THREE.Scene();

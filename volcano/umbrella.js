@@ -21,9 +21,9 @@ float umbrella(vec2 xz, float hk, out float u, out float ash) {
   return min(top - hk, (hk - base) * 1.2) - (1.0 - u) * 0.16;
 }`;
 
-const SPREAD = (PREC, HEAD) => /* glsl */`${PREC}${HEAD}
+const SPREAD = head => /* glsl */`${head}
 uniform sampler2D tMap, tDye;
-uniform float uDt;
+uniform float uDt, uKeep;
 uniform vec2 uWind;
 out vec4 o;
 void main() {
@@ -48,14 +48,18 @@ void main() {
   m *= vec2(1.0 - uDt / 420.0, 1.0 - uDt / 150.0);
   vec2 edge = min(uv, 1.0 - uv);
   m *= smoothstep(0.0, 0.03, min(edge.x, edge.y));
-  o = vec4(min(m, vec2(1.4)), 0.0, 0.0);
+  o = vec4(min(m, vec2(1.4)) * uKeep, 0.0, 0.0);
 }`;
 
-/** The map and its step. raw, run, PREC and HEAD come from the plume. */
-export function makeUmbrella({ raw, run, PREC, HEAD, U }) {
+/** The map and its step, on the gas of the shared Explosion. */
+export function makeUmbrella(ex) {
+  const { fluid } = ex;
   const map = () => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
   const maps = [map(), map()], tUmb = { value: maps[0].texture };
-  const mat = raw(SPREAD(PREC, HEAD), { tMap: { value: null }, tDye: { value: null }, uDt: { value: 0 }, uWind: U.uWind });
+  const mat = new THREE.RawShaderMaterial({
+    glslVersion: THREE.GLSL3, vertexShader: fluid.vertex, fragmentShader: SPREAD(fluid.head), depthTest: false, depthWrite: false,
+    uniforms: { tMap: { value: null }, tDye: { value: null }, uDt: { value: 0 }, uWind: { value: ex.wind }, uKeep: { value: 1 } },
+  });
   let due = 0;
   return {
     maps, mat, tUmb,
@@ -67,9 +71,16 @@ export function makeUmbrella({ raw, run, PREC, HEAD, U }) {
       due = 0;
       mat.uniforms.tMap.value = maps[0].texture;
       mat.uniforms.tDye.value = dye;
-      run(mat, maps[1]);
+      fluid.pass(mat, maps[1]);
       maps.reverse();
       tUmb.value = maps[0].texture;
+    },
+    /** Empties the map. */
+    clear() {
+      due = 0;
+      mat.uniforms.uKeep.value = 0;
+      for (const m of maps) { mat.uniforms.tMap.value = m === maps[0] ? maps[1].texture : maps[0].texture; mat.uniforms.tDye.value = fluid.dye; fluid.pass(mat, m); }
+      mat.uniforms.uKeep.value = 1;
     },
   };
 }

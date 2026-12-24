@@ -28,6 +28,7 @@ import { CAUSTICS_FX } from './caustics-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
+import { EXPLOSION_FX } from './explosion-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
 import { VEHICLES_FX } from './vehicles/vehicles-fx.js';
@@ -99,6 +100,8 @@ export const DEV_ROWS = {
   fire: /** @type {DevGroup} */ (/** @type {unknown} */ (FIRE_FX)),
   // createFluid3D(THREE, renderer, o): set(values) takes the knobs.
   fluid3d: /** @type {DevGroup} */ (/** @type {unknown} */ (FLUID3D_FX)),
+  // createExplosion(THREE, renderer, o): set(values) takes the knobs.
+  explosion: /** @type {DevGroup} */ (/** @type {unknown} */ (EXPLOSION_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),
   // makeVehicles() in vehicles/index.ts: values, then tune().
   vehicles: /** @type {DevGroup} */ (/** @type {unknown} */ (VEHICLES_FX)),

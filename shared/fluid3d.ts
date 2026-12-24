@@ -29,6 +29,13 @@ export type Fluid3DOptions = {
   emit: string;
   /** GLSL for the dye pass: its uniforms and `void main`, writing `out vec4 o`. */
   dye: string;
+  /**
+   * GLSL for gas that expands: its uniforms and `float fl3Swell(vec4 dye, ivec3 c)`,
+   * the share of its volume that cell c gains each second. Absent, the gas keeps its volume.
+   */
+  swell?: string;
+  /** How fast the turbulence's noise changes. Default 1. */
+  drift?: number;
   /** Values over FLUID3D_FX's defaults. */
   values?: Readonly<Record<string, number>>;
 };
@@ -110,7 +117,7 @@ void main() {
   // Heat (g) lifts; the dye (r) weighs, or lifts by a negative weight.
   v.y += (dye.g * uBuoy - dye.r * uWeight) * uDt;
   // Turbulence: a drifting noise field; the projection makes it swirl.
-  vec3 q = P * uTurbFreq + vec3(0.0, -uTime * 0.7, uTime * 0.23);
+  vec3 q = P * uTurbFreq + vec3(0.0, -uTime * ${f(0.7 * (o.drift ?? 1))}, uTime * ${f(0.23 * (o.drift ?? 1))});
   vec3 n = vec3(vn3(q), vn3(q + 17.1), vn3(q + 41.7)) - 0.5;
   v += n * uTurb * stuff * uDt;
   // Vorticity confinement spins small curls back up into rolls.
@@ -126,7 +133,7 @@ void main() {
   o = vec4(v, 0.0);
 }`;
 
-  const DIVERGE = /* glsl */`${head}
+  const DIVERGE = /* glsl */`${head}${o.swell ? `uniform sampler2D tDye;${o.swell}` : ''}
 uniform sampler2D tVel;
 out vec4 o;
 void main() {
@@ -136,7 +143,7 @@ void main() {
   float d = F(tVel, c + ivec3(1, 0, 0)).x - F(tVel, c - ivec3(1, 0, 0)).x
           + F(tVel, c + ivec3(0, 1, 0)).y - vD
           + F(tVel, c + ivec3(0, 0, 1)).z - F(tVel, c - ivec3(0, 0, 1)).z;
-  o = vec4(0.5 * d, 0.0, 0.0, 0.0);
+  o = vec4(0.5 * d${o.swell ? ' - fl3Swell(F(tDye, c), c) * CELL' : ''}, 0.0, 0.0, 0.0);
 }`;
 
   const JACOBI_FS = /* glsl */`${head}${PRESSURE}
@@ -204,7 +211,7 @@ ${o.dye}`;
   const own = o.uniforms ?? {};
   const mCurl = raw(CURL, { tVel: { value: null } });
   const mAdvV = raw(ADVECT_VEL, { ...own, ...U, tVel: { value: null }, tDye: { value: null }, tCurl: { value: curl.texture } });
-  const mDiv = raw(DIVERGE, { tVel: { value: null } });
+  const mDiv = raw(DIVERGE, { ...own, tVel: { value: null }, tDye: { value: null } });
   const mJac = raw(JACOBI_FS, { tP: { value: null }, tDiv: { value: div.texture } });
   const mProj = raw(PROJECT, { tP: { value: null }, tVel: { value: null } });
   const mAdvD = raw(dyeFS, { ...own, uDt: U.uDt, uTime: U.uTime, tVel: { value: null }, tDye: { value: null } });
@@ -219,6 +226,7 @@ ${o.dye}`;
     mAdvV.uniforms.tDye!.value = dye[0].texture;
     pass(mAdvV, vel[1]);
     mDiv.uniforms.tVel!.value = vel[1].texture;
+    mDiv.uniforms.tDye!.value = dye[0].texture;
     pass(mDiv, div);
     for (let i = 0; i < jacobi; i++) {
       mJac.uniforms.tP!.value = pr[i & 1]!.texture;

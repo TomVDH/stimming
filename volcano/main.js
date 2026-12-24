@@ -12,13 +12,15 @@ import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
 import { buildScene, MAX_BOMB_LIGHTS, HAZE } from './scene.js';
 import { makeClouds } from './clouds.js';
-import { makePlume, BILLOW, SMOKE_LOOK } from './plume.js';
+import { makePlume, EXPLOSION, SMOKE_LOOK } from './plume.js';
 import { makeDeck, DECK } from './deck.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { fxRows, fxValues } from '../shared/fxrows.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { bloomPass } from '../shared/three-post.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
+import { ventJet } from '../shared/explosion.js';
+import { EXPLOSION_FX } from '../shared/explosion-fx.js';
 import { filmRows } from '../shared/film-dev.js';
 import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, lookRow, makeLook } from './look.js';
 import { fxDev } from '../shared/fx-presets.js';
@@ -85,9 +87,7 @@ const ui = initPage({ id: ID, bar: {
     ...fxRows(CLOUDDECK_FX, DECK, () => { deck?.set(); pickClouds(); }),
     ...fxRows(THREEPOST_FX, GLOW, setGlow, { only: ['strength', 'radius', 'threshold', 'dirt'] }),
     ...fxRows(SMOKE_FX, SMOKE_LOOK, setSmoke),
-    ...[['size', 'Lobe size, m', 600, 3000, 50], ['depth', 'Lobe depth', 0, 1.4, 0.01], ['fine', 'Fine detail', 0, 1, 0.01], ['life', 'Lobe life, s', 6, 60, 1]].map(([k, label, min, max, step]) => ({
-      id: `billow.${k}`, label, type: 'slider', group: 'Billows', min, max, step, value: BILLOW[k], onInput: v => { BILLOW[k] = v; setSmoke(); },
-    })),
+    ...fxRows(EXPLOSION_FX, EXPLOSION, setSmoke),
     ...filmRows(filmNow, ID, redraw),
   ],
   keys: [['hold', 'build pressure'], ['release', 'erupt'], ['space', 'erupt']],
@@ -220,6 +220,7 @@ function upload() {
   U.uHeat.value = W.heat;
   U.uFlash.value = W.flash + 0.12 * W.glare;
   U.uCam.value.copy(camera.position);
+  plume.glow([L.x, L.y, L.z], W.heat, U.uFlash.value);
   U.uDim.value = 1;
   // The brightest bolt lights the air and the land.
   let bolt = 0;
@@ -366,12 +367,12 @@ function drivePlume(dt) {
   const lean = [-0.05 * wind, 1, 0];
   if (ash) {
     const k = Math.max(0, 1 - ash.age / ash.dur), s = ash.s;
-    plume.jet(0, VENT, 80 + 70 * s, lean, 450 + 500 * s * k, (35 + 75 * s) * RS * (0.5 + 0.5 * k), 2 + 8 * k, (1.5 + 3 * s) * (0.3 + 0.7 * k));
-  } else plume.jet(0, VENT, 1, [0, 1, 0], 0, 0, 0, 0);
+    plume.jet(0, VENT, lean, ventJet(s, k));
+  } else plume.jet(0, VENT, [0, 1, 0], { radius: 1, length: 0, speed: 0, heat: 0, smoke: 0 });
   // The crater steams; the hold thickens it.
   const pr = W.pressure;
-  plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], 70 + 40 * pr, [0, 1, 0], 160, 10 + 40 * pr, 0.5 + 2 * pr, (0.08 + 0.5 * pr) * timeK);
-  plume.U.uWind.value.set(-wind * RS * 14, -wind * RS * 2);
+  plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], [0, 1, 0], { radius: 70 + 40 * pr, length: 160, speed: 10 + 40 * pr, heat: 0.5 + 2 * pr, smoke: (0.08 + 0.5 * pr) * timeK });
+  plume.wind.set(-wind * RS * 14, -wind * RS * 2);
   plume.step(sdt);
 }
 

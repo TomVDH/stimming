@@ -66,7 +66,7 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 | `look.js` | The Look setting (Lively, Film) on `shared/film-gl.ts`; the intro always plays in Film |
 | `deck.js` | The shared cloud deck (`shared/clouddeck.ts`), its light and values; the Dev row Clouds (Own, Shared) picks it. Own is the default |
 | `umbrella.js` | The ash that reaches the deck: a flat map that spreads, drifts and turns into cloud; `clouds.js` reads it |
-| `plume.js` | The ash column: a 3D GPU fluid (K3 from Jet hover), Fire's smoke and flame |
+| `plume.js` | The ash column on the shared Explosion (`shared/explosion.ts`), with the bolts' light and the umbrella's mask |
 | `village.js` | The village houses, one instanced mesh |
 | `sound.js` | Web Audio |
 
