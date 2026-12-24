@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T18:54:14Z
-updated_at: 2026-12-24T18:56:57Z
+updated_at: 2026-12-24T18:59:54Z
 parent: stimming-walm
 ---
 
@@ -15,7 +15,7 @@ Tom, 2026-12-24: "we'll hav a HST come through as well -- its express and wont s
 - [x] It passes on track 2 at 22 m/s about every 4 minutes; nobody waits for it, and people keep back from its edge
 - [x] Tests and docs
 - [ ] Fps on a quiet Mac, with the pane in view
-- [ ] Tom's look
+- [x] Tom's look (Tom, 2026-12-24: "Good, build the IR")
 
 ## State, 2026-12-24
 

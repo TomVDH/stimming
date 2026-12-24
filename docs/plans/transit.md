@@ -129,7 +129,7 @@ The frame time comes first. The budget is 1.5 million triangles and 60 fps; with
 
 ## The trains, the switches and the shunting
 
-Status: Tom said "Yes, build it" (2026-12-24). Steps 1, 2, 4 and 5 are built. Bean: `stimming-walm`.
+Status: Tom said "Yes, build it" (2026-12-24). Steps 1, 2, 4, 5 and 6 are built. Bean: `stimming-walm`.
 
 Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, some IR -- we'll hav a HST come through as well -- its express and wont stop here -- can we hav some switches and shunting in the diorama as well -- we can extend it ever so slightly".
 
@@ -143,7 +143,7 @@ Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, som
 | HST | 8, a long nose at each end | 200 m | Passes at 22 m/s (80 km/h). Never stops |
 | Shunter | One small locomotive | 9 m | Moves the IC's third coach at 1.5 m/s |
 
-No real operator, maker or livery. The models belong in the shared vehicles module (Tom, 2026-12-24).
+No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The two-floor IR follows a German one; the IC and the HST still have their first look. The models belong in the shared vehicles module (Tom, 2026-12-24).
 
 ### The longer block
 
@@ -189,7 +189,7 @@ One bean, one commit and one look each.
 3. The timetable. The express is built, with step 5. Still open: the turn-back and the shunting, with the trains of today.
 4. The IC and its locomotive. Built, with two coaches. The third comes with the shunting.
 5. The HST. Built, and it passes on track 2.
-6. The two-floor IR.
+6. The two-floor IR. Built. It turns back with the timetable.
 7. The IR of today, made again.
 8. The shunter.
 

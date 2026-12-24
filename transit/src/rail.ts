@@ -8,7 +8,7 @@ import type { Pose } from '../../shared/trafficsim.js';
 import type { Road } from './traffic.ts';
 import { ZEBRAS } from './zebras.ts';
 
-export type Stock = 'tram' | 'train' | 'ic' | 'hst' | 'sub';
+export type Stock = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'sub';
 /** One car: its length, and its doors from its middle. */
 export interface Car { long: number; doors: number[] }
 const make = (k: TrainKind) => ({ cars: TRAINS[k].cars, gap: TRAINS[k].gap });
@@ -20,6 +20,7 @@ export const STOCK: Record<Stock, { cars: Car[]; gap: number; top: number; pull:
   // A locomotive pulls the IC, so it gains speed slowly.
   ic: { ...make('ic'), top: 15, pull: 0.5, stand: 40, away: 34 },
   hst: { ...make('hst'), top: 22, pull: 0.5, stand: 0, away: 220 },
+  double: { ...make('double'), top: 15, pull: 0.65, stand: 36, away: 36 },
   sub: { ...make('subway'), top: 14, pull: 1, stand: 20, away: 26 },
 };
 export const longOf = (k: Stock) => STOCK[k].cars.reduce((sum, c) => sum + c.long + STOCK[k].gap, -STOCK[k].gap);
@@ -41,7 +42,7 @@ const [T1, T2, T3, T4, T5, T6] = STATION.tracks, cos = Math.cos(SUB.turn), sin =
 const under = (side: number, floor: number, dir: 1 | -1): Track => ({ kind: 'sub', x: -dir * SUB.track * side * sin, z: SUB.z + dir * SUB.track * cos, y: floor - SUB.rise, dx: dir * cos, dz: dir * side * sin, stop: 0, away: STOCK.sub.away, ...ends });
 export const TRACKS: Track[] = [
   level('tram', LINE.tram1, 1, 6), level('tram', LINE.tram2, -1, 6),
-  level('train', T1, 1, 0), level('hst', T2, 1, 0), level('ic', T3, -1, 0), level('train', T4, -1, 0),
+  level('train', T1, 1, 0), level('hst', T2, 1, 0), level('ic', T3, -1, 0), level('double', T4, -1, 0),
   level('ic', T5, 1, 0), level('train', T6, -1, 0),
   under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1),
   // The square's trams come less often than the others. They share the avenue with the cars.

@@ -11,12 +11,12 @@ import { V } from './vehicles.ts';
 
 export const rail = makeRail();
 // The rail top of each kind; a subway track has its own height.
-const HIGH = FLOOR.station - STATION.rise, TOP: Record<Stock, number> = { tram: 0.01, train: HIGH, ic: HIGH, hst: HIGH, sub: 0 };
-const MIDS: Record<Stock, number[]> = { tram: midsOf('tram'), train: midsOf('train'), ic: midsOf('ic'), hst: midsOf('hst'), sub: midsOf('sub') };
+const HIGH = FLOOR.station - STATION.rise, TOP: Record<Stock, number> = { tram: 0.01, train: HIGH, ic: HIGH, hst: HIGH, double: HIGH, sub: 0 };
+const MIDS: Record<Stock, number[]> = { tram: midsOf('tram'), train: midsOf('train'), ic: midsOf('ic'), hst: midsOf('hst'), double: midsOf('double'), sub: midsOf('sub') };
 const ofKind = (kind: Stock) => rail.all.filter(a => a.track.kind === kind);
 
-/** One car: its model, and where people stand in it: along the car, then across it. back faces the rear. */
-interface Plan { body: BodyId; back?: boolean; stand: [number, number][] }
+/** One car: its model, and where people stand in it: along the car, across it, and over the floor by the doors. back faces the rear. */
+interface Plan { body: BodyId; back?: boolean; stand: [x: number, z: number, up?: number][] }
 const STAND: Plan['stand'] = [[-6.6, 0.4], [-5, -0.35], [-2.4, 0.3], [-1.9, -0.45], [0.7, 0.1], [2.3, 0.5], [3.6, -0.3], [6.2, 0.25]];
 const HUNG: Plan['stand'] = [[-2.5, 0.2], [-1.5, -0.35], [-0.1, 0.1], [1.4, 0.4], [2.5, -0.15]], AFT: Plan['stand'] = [[-2.6, 0.1], [-1.1, -0.1], [0.8, 0.3]];
 // By the doors and along the aisle of the train.
@@ -25,17 +25,20 @@ const AISLE: Plan['stand'] = [[-7.2, 0.3], [-6.6, -0.4], [-4.8, 0.05], [-2.6, -0
 const COACH: Plan['stand'] = [[-11.9, 0.3], [-11.6, -0.4], [-7.1, 0.05], [-3.6, -0.05], [0.4, 0.05], [4.2, 0], [8.3, -0.05], [11.7, 0.4]];
 // The aisle of the express.
 const EXPRESS: Plan['stand'] = [[-7.4, 0.05], [-1.2, -0.05], [4.6, 0]], NOSE: Plan['stand'] = [[-8, 0.05], [0.6, 0]];
+// By the doors, on the lower floor and on the upper one.
+const DECKS: Plan['stand'] = [[-7.2, 0.3], [-6.7, -0.4], [6.8, 0.35], [7.2, -0.25], [-3.5, 0.05, -0.36], [1.8, 0, -0.36], [-5.3, 0.05, 1.72], [-0.1, 0, 1.72], [3.6, -0.05, 1.72]];
 const REAL: { kind: Stock; floor: number; shift: number; driver?: readonly [number, number]; cars: Plan[] }[] = [
   { kind: 'sub', floor: SUB.rise, shift: 1, cars: [{ body: 'subCab', stand: STAND }, { body: 'subMid', stand: STAND }, { body: 'subCab', back: true, stand: STAND }] },
   { kind: 'train', floor: TRAINS.train.floor, shift: 0.5, driver: TRAINS.train.driver, cars: [{ body: 'trainCab', stand: AISLE }, { body: 'trainMid', stand: AISLE }, { body: 'trainCab', back: true, stand: AISLE }] },
   { kind: 'ic', floor: TRAINS.ic.floor, shift: 0.3, driver: TRAINS.ic.driver, cars: [{ body: 'icLoco', stand: [] }, { body: 'icCoach', stand: COACH }, { body: 'icCoach', back: true, stand: COACH }] },
   { kind: 'hst', floor: TRAINS.hst.floor, shift: 0.3, driver: TRAINS.hst.driver, cars: TRAINS.hst.cars.map(({ body, back }) => ({ body, back, stand: body === 'hstCab' ? NOSE : EXPRESS })) },
+  { kind: 'double', floor: TRAINS.double.floor, shift: 0.3, driver: TRAINS.double.driver, cars: TRAINS.double.cars.map(({ body, back }) => ({ body, back, stand: DECKS })) },
   { kind: 'tram', floor: TRAINS.tram.floor, shift: 0.4, driver: TRAINS.tram.driver, cars: [
     { body: 'tramCab', stand: AFT }, { body: 'tramHung', stand: HUNG }, { body: 'tramMid', stand: [[-0.9, 0.1], [0.4, -0.1]] }, { body: 'tramHung', stand: HUNG }, { body: 'tramCab', back: true, stand: AFT },
   ] },
 ];
 // The overhead wire over the rails of each kind.
-const OVER: Record<Stock, number> = { tram: WIRE.y, train: TRAIN_WIRE.y - HIGH, ic: TRAIN_WIRE.y - HIGH, hst: TRAIN_WIRE.y - HIGH, sub: 0 };
+const OVER: Record<Stock, number> = { tram: WIRE.y, train: TRAIN_WIRE.y - HIGH, ic: TRAIN_WIRE.y - HIGH, hst: TRAIN_WIRE.y - HIGH, double: TRAIN_WIRE.y - HIGH, sub: 0 };
 // Cars with the same model share its meshes.
 const SETS = REAL.map(r => {
   const own = ofKind(r.kind), models = new Map<BodyId, Body>();
@@ -96,8 +99,8 @@ export function riders(put: (k: number, x: number, y: number, z: number, dx: num
       if (!off && !dark(CAR[0])) seat(CAR[0], driver[0], 0, driver[1], 1, true);
       k++;
     }
-    cars.forEach((car, i) => car.stand.forEach(([x, z], n) => {
-      if (!off && !dark(CAR[i]) && k * 0.618 % 1 >= EMPTY) seat(CAR[i], (car.back ? -x : x) + (k * 0.367 % 1 - 0.5) * shift, z, floor, n % 2 ? 1 : -1, false);
+    cars.forEach((car, i) => car.stand.forEach(([x, z, up = 0], n) => {
+      if (!off && !dark(CAR[i]) && k * 0.618 % 1 >= EMPTY) seat(CAR[i], (car.back ? -x : x) + (k * 0.367 % 1 - 0.5) * shift, z, floor + up, n % 2 ? 1 : -1, false);
       k++;
     }));
   }
