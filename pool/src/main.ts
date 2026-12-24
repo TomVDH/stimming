@@ -2,6 +2,9 @@ import { initPage, sound, audioKit, linFit, onQuality, pixelRatio, stage, idle }
 import type * as ToneNS from 'tone';
 import { OUTPUT } from '../../shared/output.js';
 import { fxValues, fxRows } from '../../shared/fxrows.js';
+import { SKY } from '../../shared/sky.js';
+import { dayAt, dayClock, photocell } from '../../shared/daytime.js';
+import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { CAUSTICS_FX } from '../../shared/caustics-fx.js';
 import { makeCaustics } from '../../shared/caustics.js';
 import type { Caustics } from '../../shared/caustics.js';
@@ -27,7 +30,9 @@ const TOOLS = [
   { value: 'cut', label: 'Cut', key: 'X', icon: stencil('<path d="M1 6.5h4.6L8 11.2l2.4-4.7H15V14H1Z"/><path d="M7.2 1.5h1.6v6.2L8 9.3l-.8-1.6Z"/>') },
 ];
 const POOL_OPTS = [{ value: 'lane', label: 'Lap' }, { value: 'plunge', label: 'Round' }, { value: 'lagoon', label: 'Bean' }];
-const TIME_OPTS = [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }];
+// The sun at 13:00 and the moon at 1:00 stand in the same place.
+// A stored Night opens at 1:00.
+const NOON = 13, MIDNIGHT = 1;
 const THING_KEY = 'stimming.pool.thing', MODE_KEY = 'stimming.pool.mode';
 // Storage is optional; private windows can refuse it.
 const store = {
@@ -37,7 +42,7 @@ const store = {
 const savedThing: ThingId = (['ball', 'anvil', 'bell'] as const).includes(store.get(THING_KEY) as ThingId) ? store.get(THING_KEY) as ThingId : 'ball';
 const savedTool: ToolId = store.get(MODE_KEY) === 'cut' ? 'cut' : savedThing;
 // Handlers bind once the pool exists.
-const act: { tool(v: string): void; clear(): void; rain(): void; pool(v: string): void; time(v: string): void } = { tool() {}, clear() {}, rain() {}, pool() {}, time() {} };
+const act: { tool(v: string): void; clear(): void; rain(): void; pool(v: string): void; hour(v: number): void } = { tool() {}, clear() {}, rain() {}, pool() {}, hour() {} };
 // Touch has no right button and no Shift key: two fingers move and zoom the view.
 const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ? [['two-finger drag', 'Move the view']] : [['right-drag', 'Look around'], ['shift + drag', 'Move the view']];
 // The camera's place, in degrees and pool half-widths. The pool binds camRow once it exists.
@@ -48,6 +53,7 @@ const camSlider = (key: CamKey | 'fov', label: string, min: number, max: number,
 // The Dev rows write here; the light map copies it.
 const csValues = fxValues(CAUSTICS_FX, 'pool');
 let cs = null as unknown as Caustics;
+const dtValues = fxValues(DAYTIME_FX, 'pool');
 // The bounced light. ?gi=rays or ?gi=off picks it. Touch screens keep it off: no phone has a measured time.
 const GI_MODELS = [{ value: 'rays', label: 'Ray traced' }, { value: 'off', label: 'Off' }];
 const giValues = fxValues(RAYGI_FX, 'pool') as RayGIValues;
@@ -62,7 +68,7 @@ const ui = initPage({ id: 'pool', bar: {
   ],
   settings: [
     { type: 'choice', id: 'pool', label: 'Pool', value: 'lane', options: POOL_OPTS, persist: true, onPick: v => act.pool(v) },
-    { type: 'choice', id: 'time', label: 'Time', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
+    { type: 'slider', id: 'hour', label: 'Time', min: 0, max: 24, step: 0.05, value: store.get('stimming.pool.time') === 'night' ? MIDNIGHT : NOON, persist: true, onInput: v => act.hour(v) },
   ],
   dev: [
     camSlider('yaw', 'Turn', -180, 180, 1, 0),
@@ -72,6 +78,7 @@ const ui = initPage({ id: 'pool', bar: {
     camSlider('z', 'Position Z', -1.2, 1.2, 0.01, 0),
     camSlider('fov', 'Field of view', 12, 50, 1, 22),
     { type: 'button', id: 'cam-home', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => camHome() },
+    ...fxRows(DAYTIME_FX, dtValues, () => act.hour(clockHour()), { only: ['tau', 'cell'] }),
     ...fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
     { type: 'choice', id: 'gi-model', group: 'Bounced light', label: 'Model', options: GI_MODELS, value: giModel, persist: false, onPick: v => setGi(v) },
     ...fxRows(RAYGI_FX, giValues, (key, v) => { rays?.tune(key as keyof RayGIValues, v); wake(); }),
@@ -108,9 +115,6 @@ const norm3 = (v: Vec3) => { const l = Math.hypot(...v); return v.map(x => x / l
 const mul = (c: number[], k: number) => c.map(v => v * k);
 const PAL = {
   SUN: mul(linFit(0.97, 0.045, 80), 2.6),
-  ZEN: linFit(0.7, 0.11, 238),
-  HOR: linFit(0.9, 0.075, 58),
-  HALO: linFit(0.95, 0.09, 75),
   AMB: mul(linFit(0.84, 0.07, 215), 0.62),
   // Pale water white for droplets and foam; each pool brings its own tiles.
   TW: linFit(0.88, 0.045, 205),
@@ -126,13 +130,9 @@ const PAL = {
   TWG: linFit(0.44, 0.05, 62),
   SPK: linFit(0.34, 0.035, 80),
   SPK2: linFit(0.52, 0.06, 105),
-  // Night: a cool moon, a deep sky and two warm-white pool lamps.
+  // Night: a cool moon and two warm-white pool lamps.
   MOON: mul(linFit(0.86, 0.035, 245), 0.24),
   AMBN: mul(linFit(0.5, 0.06, 262), 0.06),
-  NZEN: linFit(0.12, 0.035, 270),
-  NHOR: linFit(0.25, 0.05, 248),
-  MOONH: linFit(0.5, 0.04, 240),
-  STAR: mul(linFit(0.97, 0.03, 85), 9),
   LAMPC: mul(linFit(0.9, 0.11, 192), 3.4),
   WGLOW: mul(linFit(0.62, 0.13, 200), 0.95),
   LENS: linFit(0.88, 0.015, 220),
@@ -157,9 +157,8 @@ let DEPTH = 0.45;
 // Thick water: waves step slower, damp harder and lose fine detail first.
 const C2 = 1.5, NU = 0.16, DAMP_RATE = 1.1, CELL_SPEED = Math.sqrt(C2 / 4);
 let PZ = 0.62, NX = 256, NZ = 144, CELL = 2 / 256, SIMN = 256, aspect = 0, TILE = 2 / 28, SIM_HZ = 105, damp = 0.99;
-// The sun stands high over the far left corner.
-// At night the moon takes its place.
-const SUN_DIR = norm3([-0.42, 1, -0.55]) as Vec3;
+// At 13:00 the sun stands high over the far left corner.
+const NOON_DIR = norm3([-0.42, 1, -0.55]) as Vec3;
 // Still water keeps a faint frozen relief.
 // The relief keeps caustics on the floor.
 const AMP0 = 0.6, SWELL_T = 2.7;
@@ -517,7 +516,7 @@ ${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
 const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
 // Petals and leaves let some light through; twigs and grit do not.
 const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
-const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55, EXPO = 0.8, EXPON = 1.0;
+const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55;
 const float CAUS_K = 3.0, LAMPX = 0.0, LAMPY = -0.19, LENS_E = 2.6, BALL_R = 0.058;
 const int NPM = ${NPM}, NOB = ${NOB};`;
 const SWELL = `
@@ -897,14 +896,20 @@ vec3 csTint(vec2 p, vec2 uv) {
   // Foam scatters the light, so the floor under it goes dim.
   return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
+// The light at this hour: the sun or the moon above and under the water, the sky's fill, the water's own glow.
+const LIGHT_U = `uniform vec3 uSunC, uSunW, uAmbC, uScat;
+uniform float uLamp, uExpo, uRim, uLow, uGlint;`;
 // The view: one ray per pixel through deck, wall, water and tile.
 // The ray also meets the thrown things.
 const viewFS = (caustics: string) => `${HEAD}
 uniform sampler2D uSim, uFoam;
 uniform vec2 uRes, uTan;
 uniform vec3 uCam, uFwd, uRight, uUp, uSun, uRl;
+// The sky: where the sun and the moon stand, and the palette.
+uniform vec3 uSunD, uMoonD, uZen, uMid, uBand, uAnti;
 uniform vec4 uPool;
-uniform float uT, uAmp, uTile, uSeed, uNight, uHmax;
+uniform float uT, uAmp, uTile, uSeed, uDark, uHmax;
+${LIGHT_U}
 uniform vec3 uTileA, uTileB, uGrout, uDeckC, uCopeC, uJointC;
 uniform vec2 uLampZ;
 ${PETAL_U}
@@ -912,9 +917,7 @@ ${OBJ_U}
 out vec4 o;
 ${CONSTS}
 ${SHAPE}
-// Day and night set these once per pixel.
-vec3 gSun, gAmb;
-float gLamp;
+${SKY}
 ${NOISE}
 ${SWELL}
 ${PETAL_FN}
@@ -927,18 +930,10 @@ float joint(float x, float w) {
   float d = abs(fract(x) - 0.5), fw = fwidth(x);
   return smoothstep(0.5 - w - fw, 0.5 - w + fw, d);
 }
-// Day: peach at the horizon and clear blue overhead.
-// Night: deep blue, a moon halo and a few stars.
+// The stars are bright enough to show in the water.
 vec3 sky(vec3 d) {
-  float up = pow(clamp(d.y, 0.0, 1.0), 0.55);
-  vec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;
-  if (uNight < 0.001) return day;
-  vec3 night = mix(NHOR, NZEN, up) + MOONH * pow(max(dot(d, uSun), 0.0), 24.0);
-  vec2 sp = d.xz / max(d.y, 0.08) * 60.0, id = floor(sp), f = fract(sp) - 0.5;
-  vec2 jt = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5;
-  float h = hash(id + 41.0);
-  night += STAR * step(0.972, h) * (0.4 + 1.6 * fract(h * 37.0)) * (1.0 - smoothstep(0.05, 0.11, length(f - jt * 0.6)));
-  return mix(day, night, uNight);
+  vec3 c = skDusk(d, uSunD, uZen, uMid, uBand, uAnti);
+  return uDark > 0.0 ? mix(c, skNight(d, uMoonD) + skStarField(d, uT) * 7.0, uDark) : c;
 }
 // The tile coordinate along a wall.
 // Round walls wrap a whole number of tiles.
@@ -989,12 +984,19 @@ vec3 deck(vec3 Q, float e) {
   float jc = joint(wallU(Q, vec3(sideX ? 1.0 : 0.0, 0.0, 0.0)) / 0.4, 0.014) * cope;
   float jr = 1.0 - smoothstep(0.004 - fe, 0.004 + fe, abs(e - COPE_W));
   c = mix(c, uJointC, max(jc, jr));
-  return c * (gSun * uSun.y + gAmb * 0.8 + WGLOW * gLamp * 0.22 * exp(-max(e, 0.0) / 0.07));
+  return c * (uSunC * uSun.y + uAmbC * 0.8 + WGLOW * uLamp * 0.22 * exp(-max(e, 0.0) / 0.07));
 }
-vec3 caustic(vec2 cp) {
-  // The wall's shadow edge has a narrow penumbra.
-  return csAt(cp) * clamp(-poolSd(cp) / 0.012, 0.0, 1.0);
+// The part of the water the sun or the moon reaches.
+// The wall's shadow edge has a narrow penumbra.
+float reach(vec2 cp) {
+  float e = poolSd(cp);
+  // A low sun also throws the shadow of the rim on the water.
+  if (uRim > 0.0) e = max(e, poolSd(cp + normalize(uSun.xz) * uRim));
+  return clamp(-e / 0.012, 0.0, 1.0);
 }
+vec3 caustic(vec2 cp) { return csAt(cp) * reach(cp); }
+// A low moon's shadow does not dim the lamps.
+float lampCz(vec3 cz, vec2 cp) { return lum(cz) + (1.0 - reach(cp)) * (1.0 - uLow); }
 // Sun or moon light reaches P under water, then air above.
 // Objects on either leg cast the shadow.
 float sunShadow(vec3 P) {
@@ -1020,7 +1022,7 @@ float lampGlow(vec3 P) {
 }
 // Lamp light breaks on the ripples, so caustics glow on tile.
 vec3 lampLight(vec3 P, vec3 N, float cz) {
-  if (gLamp < 0.001) return vec3(0.0);
+  if (uLamp < 0.001) return vec3(0.0);
   vec3 L1, L2;
   float d1, d2;
   float a1 = lampFall(P, -1.0, L1, d1), a2 = lampFall(P, 1.0, L2, d2);
@@ -1030,7 +1032,7 @@ vec3 lampLight(vec3 P, vec3 N, float cz) {
     if (a1 >= a2) l1 *= shadowObjs(P, L1, d1 - 0.06, 8.0);
     else l2 *= shadowObjs(P, L2, d2 - 0.06, 8.0);
   }
-  return LAMPC * gLamp * (l1 + l2) * mix(1.0, cz * 1.15, 0.8);
+  return LAMPC * uLamp * (l1 + l2) * mix(1.0, cz * 1.15, 0.8);
 }
 // Paint and finish for each thing, from its local point and normal.
 vec3 objMat(int i, vec3 lp, vec3 ln, out float gloss, out float spec) {
@@ -1071,18 +1073,18 @@ vec3 shadeObj(int i, vec3 P, vec3 rd) {
   float fr = 0.04 + 0.96 * pow(1.0 - clamp(dot(-rd, N), 0.0, 1.0), 5.0);
   if (P.y >= 0.0) {
     float sh = shadowObjs(P + N * 0.003, uSun, 2.0, 12.0);
-    vec3 below = WGLOW * gLamp * 0.7 * max(-N.y, 0.0) + LAMPC * gLamp * 0.03;
-    c = alb * (gSun * max(dot(N, uSun), 0.0) * sh + gAmb * (0.55 + 0.45 * N.y) + below);
-    c += spec * (gSun * pow(max(dot(h, uSun), 0.0), gloss) * sh * (gloss + 8.0) / 40.0 + sky(h) * fr * 0.5);
+    vec3 below = WGLOW * uLamp * 0.7 * max(-N.y, 0.0) + LAMPC * uLamp * 0.03;
+    c = alb * (uSunC * max(dot(N, uSun), 0.0) * sh + uAmbC * (0.55 + 0.45 * N.y) + below);
+    c += spec * (uSunC * pow(max(dot(h, uSun), 0.0), gloss) * sh * (gloss + 8.0) / 40.0 + sky(h) * fr * 0.5);
   } else {
     float depth = -P.y;
     vec2 cp = csPoint(P);
     vec3 cz = caustic(cp);
     float sh = sunShadow(P + N * 0.003), fall = exp(-SIG.g * depth / -uRl.y);
-    vec3 sunL = cz * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * sh;
-    vec3 ambL = gAmb * (0.55 + 0.45 * N.y) * exp(-SIG * (depth * 1.2 + 0.1));
-    c = alb * (sunL + ambL + lampLight(P + N * 0.003, N, lum(cz)));
-    c += spec * 0.6 * gSun * pow(max(dot(h, -uRl), 0.0), gloss) * (gloss + 8.0) / 40.0 * lum(cz) * fall * sh;
+    vec3 sunL = cz * uSunW * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * sh;
+    vec3 ambL = uAmbC * (0.55 + 0.45 * N.y) * exp(-SIG * (depth * 1.2 + 0.1));
+    c = alb * (sunL + ambL + lampLight(P + N * 0.003, N, lampCz(cz, cp)));
+    c += spec * 0.6 * uSunW * pow(max(dot(h, -uRl), 0.0), gloss) * (gloss + 8.0) / 40.0 * lum(cz) * fall * sh;
   }
   return c;
 }
@@ -1115,15 +1117,12 @@ vec3 petalColor(int k, vec2 q, float ps, vec3 n, vec3 rd) {
   // The floater cups slightly and tilts with the water.
   vec2 side = vec2(-A.w, A.z) * q.y;
   vec3 pn = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.6) + vec3(side.x, 0.0, side.y) * 0.35);
-  vec3 lit = c * (gSun * (0.75 * max(dot(pn, uSun), 0.0) + 0.16) + gAmb + WGLOW * gLamp * 0.3);
-  lit += gSun * gloss * pow(max(dot(reflect(rd, pn), uSun), 0.0), 60.0);
+  vec3 lit = c * (uSunC * (0.75 * max(dot(pn, uSun), 0.0) + 0.16) + uAmbC + WGLOW * uLamp * 0.3);
+  lit += uSunC * gloss * pow(max(dot(reflect(rd, pn), uSun), 0.0), 60.0);
   // Its wet rim sits a touch darker.
   return lit * (1.0 - 0.18 * smoothstep(-0.006 * B.y / 0.04, 0.0, ps));
 }
 void main() {
-  gSun = mix(SUN, MOON, uNight);
-  gAmb = mix(AMB, AMBN, uNight);
-  gLamp = uNight;
   vec2 ndc = gl_FragCoord.xy / uRes * 2.0 - 1.0, PH = uPool.xy;
   vec3 rd = normalize(uFwd + ndc.x * uTan.x * uRight + ndc.y * uTan.y * uUp);
   float D = uPool.z, HD = uPool.w, pa = 2.0 * uTan.y / uRes.y;
@@ -1151,7 +1150,7 @@ void main() {
   vec2 gd = poolGrad(Pd.xz);
   vec3 Nd = vec3(-gd.x, 0.0, -gd.y);
   float tDry = length(Pd - uCam);
-  vec3 dry = tiles(vec2(wallU(Pd, Nd), Pd.y + D), 1.0) * (gSun * max(dot(Nd, uSun), 0.0) + gAmb + WGLOW * gLamp * 0.35);
+  vec3 dry = tiles(vec2(wallU(Pd, Nd), Pd.y + D), 1.0) * (uSunC * max(dot(Nd, uSun), 0.0) + uAmbC + WGLOW * uLamp * 0.35);
 
   // Tall waves and cut holes march the ray onto the true surface.
   vec2 wp = clamp(W.xz, -PH, PH);
@@ -1183,7 +1182,7 @@ void main() {
   vec3 rf = reflect(rd, n);
   rf.y = abs(rf.y);
   float sd = max(dot(rf, uSun), 0.0);
-  vec3 refl = sky(rf) + gSun * (pow(sd, 2600.0) * 320.0 + pow(sd, 180.0) * 5.0);
+  vec3 refl = sky(rf) + uSunC * uGlint * (pow(sd, 2600.0) * 320.0 + pow(sd, 180.0) * 5.0);
 
   // Below, the ray meets the floor or a wall.
   vec3 tr = refract(rd, n, 0.75);
@@ -1228,13 +1227,13 @@ void main() {
   float sh = 1.0 - 0.5 * smoothstep(soft, -0.3 * soft, petals(cp, k2, q2));
   float osh = uNO > 0 ? sunShadow(P + N * 0.002) : 1.0;
   // Bright lines sharpen and the shade between them deepens.
-  vec3 sunL = csLit(cz) * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * osh;
-  vec3 ambL = gAmb * 0.6 * ao * sh * exp(-SIG * (depth * 1.2 + 0.1));
-  vec3 lampL = lampLight(P + N * 0.002, N, lum(cz)) * mix(1.0, ao, 0.6) * sh;
-  vec3 emit = LAMPC * LENS_E * gLamp * lens * (0.8 + 0.2 * cos(lr * 150.0));
+  vec3 sunL = csLit(cz) * uSunW * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * osh;
+  vec3 ambL = uAmbC * 0.6 * ao * sh * exp(-SIG * (depth * 1.2 + 0.1));
+  vec3 lampL = lampLight(P + N * 0.002, N, lampCz(cz, cp)) * mix(1.0, ao, 0.6) * sh;
+  vec3 emit = LAMPC * LENS_E * uLamp * lens * (0.8 + 0.2 * cos(lr * 150.0));
   // By day sunlit water scatters blue.
-// By night the lamps light the water from within.
-  vec3 scat = mix(SCAT, WGLOW * lampGlow(S0 + tr * th * 0.5), uNight);
+  // By night the lamps light the water from within.
+  vec3 scat = uScat + WGLOW * lampGlow(S0 + tr * th * 0.5) * uLamp;
   vec3 under = (alb * (sunL + ambL + lampL + poolGi(P, face)) + emit) * exp(-SIG * th) + scat * (1.0 - exp(-SIGS * th));
   // Sunk and floating things show through the bent surface.
   if (uNO > 0) {
@@ -1251,7 +1250,7 @@ void main() {
     vec2 fp = wp * 64.0 + vec2(uT * 0.4, -uT * 0.3);
     float e = 0.62 * vnoise(fp) + 0.38 * vnoise(fp * 2.7 + 13.1) - (1.0 - fo);
     float lace = clamp(e / max(fwidth(e), 1e-4) + 0.5, 0.0, 1.0);
-    vec3 foamC = TW * (gSun * (0.35 + 0.4 * max(dot(n, uSun), 0.0)) + gAmb * 1.5 + WGLOW * gLamp * 0.9);
+    vec3 foamC = TW * (uSunC * (0.35 + 0.4 * max(dot(n, uSun), 0.0)) + uAmbC * 1.5 + WGLOW * uLamp * 0.9);
     water = mix(water, foamC, lace * 0.95);
   }
   float cov = k < 0 ? 0.0 : clamp(-ps / max(fwidth(ps), 1e-6) + 0.5, 0.0, 1.0);
@@ -1266,7 +1265,7 @@ void main() {
     float to = traceObjs(uCam, rd, tEnd, pa, 0.0, oi, oa);
     if (oi >= 0) col = mix(col, shadeObj(oi, uCam + rd * to, rd), oa);
   }
-  col = ouAces(col * mix(EXPO, EXPON, uNight));
+  col = ouAces(col * uExpo);
   o = vec4(srgb(col) + (hash(gl_FragCoord.xy + uSeed) - 0.5) / 255.0, 1.0);
 }`;
 // Spray and bubbles draw as round points over the view.
@@ -1289,7 +1288,7 @@ void main() {
 }`;
 const PART_FS = `${HEAD}
 in float vK, vA;
-uniform float uNight;
+${LIGHT_U}
 out vec4 o;
 ${CONSTS}
 ${TONE}
@@ -1304,18 +1303,18 @@ void main() {
     // A droplet: lit on its upper side, darker toward the rim.
     vec3 nq = vec3(q, sqrt(max(1.0 - r * r, 0.0)));
     float lit = 0.55 + 0.45 * max(dot(nq, normalize(vec3(-0.45, 0.55, 0.7))), 0.0);
-    c = TW * mix(SUN * 0.34 + AMB, MOON * 0.6 + WGLOW * 0.55 + AMBN, uNight) * lit;
+    c = TW * (uSunC * mix(0.34, 0.6, uLamp) + uAmbC + WGLOW * 0.55 * uLamp) * lit;
     a = 1.0 - smoothstep(0.72, 1.0, r);
   } else {
     // A bubble: a thin bright rim and one hard highlight.
-    vec3 w = mix(SCAT * 2.4 + AMB * 0.5, WGLOW * 1.6 + LAMPC * 0.2, uNight);
+    vec3 w = uScat * 2.4 + uAmbC * 0.5 + (WGLOW * 1.6 + LAMPC * 0.2) * uLamp;
     float rim = smoothstep(0.58, 0.84, r) * (1.0 - smoothstep(0.88, 1.0, r));
     float hl = 1.0 - smoothstep(0.14, 0.24, length(q - vec2(-0.3, 0.32)));
-    c = w * (0.7 + 0.8 * rim) + TW * hl * mix(1.2, 0.8, uNight);
+    c = w * (0.7 + 0.8 * rim) + TW * hl * min(uSunC.g + uAmbC.g + 0.8 * uLamp, 1.2);
     a = max(rim * 0.75, hl) + 0.08;
   }
   a *= vA;
-  o = vec4(srgb(ouAces(c * mix(EXPO, EXPON, uNight))) * a, a);
+  o = vec4(srgb(ouAces(c * uExpo)) * a, a);
 }`;
 
 /* ---------- WebGL ---------- */
@@ -1453,7 +1452,6 @@ function allocPool() {
   for (const pr of Object.values(P)) {
     gl.useProgram(pr.p);
     setU(pr, 'uPool', '4f', PX, PZ, DEPTH, HD);
-    setU(pr, 'uSun', '3fv', SUN_DIR);
     setU(pr, 'uCell', '1f', CELL);
     setU(pr, 'uDamp', '1f', damp);
     setU(pr, 'uN', '2i', NX, NZ);
@@ -1657,10 +1655,10 @@ function bounce(dt: number) {
   giK = reduce || dt === 0 ? (dt ? to : giK) : to > giK ? Math.min(to, giK + dt / 0.6) : Math.max(to, giK - dt / 0.6);
   gathering = false;
   if (!rays || !to) return;
-  const nk = ease(nightK), pl = POOLS[poolId];
+  const pl = POOLS[poolId];
   gathering = rays.frame({
     px: PX, pz: PZ, depth: DEPTH, shape, tile: TILE, lampZ, calm: cs.calm,
-    sun: mix3(PAL.SUN, PAL.MOON, nk), sky: mix3(PAL.AMB, PAL.AMBN, nk), lamp: mul(PAL.LAMPC, nk),
+    sun: now.sunW as Vec3, sky: now.amb as Vec3, lamp: mul(PAL.LAMPC, ease(lampK)) as Vec3,
     tileA: linFit(pl.tiles[0]), tileB: linFit(pl.tiles[1]), grout: linFit(pl.grout),
     count: nObj, at: OA, kind: OB, turn: OR,
   });
@@ -1671,7 +1669,8 @@ function render(dt: number) {
   if (simActive) simulate(dt);
   if (simActive && !fence) probe();
   stepFoam(dt);
-  cs.draw({ area: [PX, PZ], depth: DEPTH, light: SUN_DIR, host: ({ u }) => {
+  cs.values.disp = csValues.disp * now.low;
+  cs.draw({ area: [PX, PZ], depth: DEPTH, light: now.key, host: ({ u }) => {
     gl.uniform1f(u.uT, swellT);
     gl.uniform4fv(u.uPA, PA);
     gl.uniform4fv(u.uPB, PB);
@@ -1682,14 +1681,18 @@ function render(dt: number) {
     gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
   } });
   bounce(dt);
-  const nk = ease(nightK);
   gl.useProgram(P.view.p);
+  lightU(P.view);
+  gl.uniform3fv(P.view.u.uSun, now.key);
+  gl.uniform3fv(P.view.u.uSunD, now.sun);
+  gl.uniform3fv(P.view.u.uMoonD, now.moon);
+  for (const [name, key] of SKY_U) gl.uniform3fv(P.view.u[name], now.sky[key]);
+  gl.uniform1f(P.view.u.uDark, now.dark);
   gl.uniform1f(P.view.u.uGiOn, rays ? ease(giK) : 0);
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_2D, rays?.map?.tex ?? null);
   gl.uniform2f(P.view.u.uRes, canvas.width, canvas.height);
   gl.uniform1f(P.view.u.uSeed, (clock * 61.7) % 97);
-  gl.uniform1f(P.view.u.uNight, nk);
   gl.uniform1f(P.view.u.uT, swellT);
   // The march runs only while the water stands tall.
   const hTop = simActive ? probeData[EI + 2] : 0;
@@ -1714,7 +1717,7 @@ function render(dt: number) {
   if (np) {
     gl.useProgram(P.part.p);
     gl.uniform2f(P.part.u.uRes, canvas.width, canvas.height);
-    gl.uniform1f(P.part.u.uNight, nk);
+    lightU(P.part);
     gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, PBUF, 0, np * 6);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
@@ -1983,16 +1986,85 @@ function setRain(v: boolean) {
   if (v) wake();
 }
 
-/* ---------- day and night ---------- */
-let nightT = ui.setting('time').value === 'night' ? 1 : 0, nightK = nightT;
-function setNight(v: boolean | number) {
-  nightT = v ? 1 : 0;
+/* ---------- the hour ---------- */
+let clock24 = dayClock({ hour: ui.setting('hour').value as number, wrap: false }), lampK = 0;
+function clockHour() { return clock24.target; }
+// The sun's path turns about the pool, so 13:00 has the light of NOON_DIR.
+const TURN = Math.atan2(NOON_DIR[0], -NOON_DIR[2]) - Math.atan2(dayAt(NOON).sun[0], -dayAt(NOON).sun[2]);
+const swing = ([x, y, z]: number[]): Vec3 => [x * Math.cos(TURN) - z * Math.sin(TURN), y, z * Math.cos(TURN) + x * Math.sin(TURN)];
+const smooth = (a: number, b: number, x: number) => ease(clamp((x - a) / (b - a)));
+// The light that enters calm water, for the height of the sun or the moon.
+const enter = (y: number) => ((1 - 0.98 * (1 - y) ** 5) * y) / Math.sqrt(1 - (1 - y * y) / 1.333 ** 2);
+// The glow by the sun counts while there is daylight.
+const fill = (d: ReturnType<typeof dayAt>) => d.sky.zen.map((v, i) => v + d.sky.mid[i] + d.sky.anti[i] + smooth(0.05, 0.3, d.day) * d.sky.band[i]);
+const ratio = (a: number[], b: number[]) => a.map((v, i) => v / b[i]);
+const tint = (a: number[], b: number[]) => a.map((v, i) => v * b[i]);
+const AT_NOON = dayAt(NOON), NOON_FILL = fill(AT_NOON), NOON_LIGHT = mul(AT_NOON.light, AT_NOON.level);
+// The lamps come on just after sunset.
+const LAMPS_ON = 0.72;
+function lightAt(hour: number) {
+  const d = dayAt(hour, { moon: 'high' }), sun = swing(d.sun), moon = swing(d.moon), dark = d.stars;
+  const sky = ratio(fill(d), NOON_FILL);
+  // The sun has set before the moon gives light, so the key never swings across the sky.
+  const byDay = d.sunUp > 0, from = byDay ? sun : moon;
+  const key = norm3([from[0], Math.max(from[1], 0.03), from[2]]) as Vec3;
+  const sunC = byDay ? mul(tint(PAL.SUN, ratio(mul(d.light, d.level), NOON_LIGHT)), d.sunUp) : mul(PAL.MOON, smooth(0.5, 1, d.night));
+  const amb = tint(PAL.AMB, sky), meter = (sun: number[], y: number, a: number[]) => sun[1] * y + a[1];
+  const low = Math.min(key[1] / NOON_DIR[1], 1), sunW = mul(sunC, enter(key[1]) / enter(NOON_DIR[1]));
+  return {
+    sun, moon, key, sunC, sunW, sky: d.sky, dark,
+    amb: mix3(amb, PAL.AMBN, dark),
+    scat: PAL.SCAT.map((v, i) => v * ((byDay ? 0.6 * sunW[i] / PAL.SUN[i] : 0) + 0.4 * sky[i] * (1 - dark))),
+    // The eye opens as the light goes, until the lamps take over.
+    expo: lerp(0.8 * Math.min((meter(PAL.SUN, NOON_DIR[1], PAL.AMB) / Math.max(meter(sunC, key[1], amb), 1e-3)) ** 0.45, 3), 1, dark),
+    // A low sun or moon shines through more air: its glint and its rainbow edges fade.
+    low, glint: byDay ? low : low ** 2.5,
+    rim: HD * Math.max(Math.hypot(key[0], key[2]) / key[1] - Math.hypot(NOON_DIR[0], NOON_DIR[2]) / NOON_DIR[1], 0),
+    lamps: photocell(1 - d.day, LAMPS_ON, dtValues.cell),
+  };
+}
+let now = lightAt(clock24.hour);
+const SKY_U = [['uZen', 'zen'], ['uMid', 'mid'], ['uBand', 'band'], ['uAnti', 'anti']] as const;
+function lightU({ u }: ProgramInfo) {
+  gl.uniform3fv(u.uSunC, now.sunC);
+  gl.uniform3fv(u.uSunW, now.sunW);
+  gl.uniform3fv(u.uAmbC, now.amb);
+  gl.uniform3fv(u.uScat, now.scat);
+  gl.uniform1f(u.uLamp, ease(lampK));
+  gl.uniform1f(u.uExpo, now.expo);
+  gl.uniform1f(u.uRim, now.rim);
+  gl.uniform1f(u.uLow, now.low);
+  gl.uniform1f(u.uGlint, now.glint);
+}
+function relight() {
+  now = lightAt(clock24.hour);
+  document.documentElement.dataset.time = now.lamps > 0.5 ? 'night' : 'day';
+}
+// to can pass 24, so the day runs on through midnight.
+function setHour(to: number) {
+  clock24 = dayClock({ hour: clock24.hour, tau: dtValues.tau, wrap: false });
+  clock24.to(to);
   // Reduced motion switches at once.
-  if (reduce) nightK = nightT;
-  ui.setting('time').set(v ? 'night' : 'day');
-  document.documentElement.dataset.time = v ? 'night' : 'day';
+  if (reduce) clock24.snap();
+  relight();
+  if (reduce) lampK = now.lamps;
   wake();
 }
+function stepHour(dt: number) {
+  if (clock24.moving) {
+    if (!clock24.step(dt)) clock24.snap();
+    relight();
+  }
+  if (lampK !== now.lamps) lampK = reduce ? now.lamps : now.lamps > lampK ? Math.min(now.lamps, lampK + dt / 0.8) : Math.max(now.lamps, lampK - dt / 0.8);
+}
+// N runs the day on to midnight or to noon.
+function nextHour() {
+  const h = clock24.target, to = h >= 6 && h < 18 ? MIDNIGHT : NOON;
+  ui.setting('hour').set(to);
+  setHour(to > clock24.hour ? to : to + 24);
+}
+relight();
+lampK = now.lamps;
 
 /* ---------- thrown things ---------- */
 // Sizes are world units; density is relative to the water.
@@ -2320,7 +2392,7 @@ let warm = false;
 let raf = 0, inFrame = false, running = false, onScreen = false, lastDraw = 0, drawn = 0, slowN = 0, busyN = 0, lowDpr = false, quiet = 0;
 let W = 0, H = 0;
 const busy = () => simActive || raining || objMoving || holds.size > 0 || parts.length > 0 || turn || camMoves || cutters.size > 0 || clock < foamUntil || later.length > 0
-  || dropQ.length > 0 || segQ.length > 0 || nightK !== nightT;
+  || dropQ.length > 0 || segQ.length > 0 || clock24.moving || lampK !== now.lamps;
 function wake() {
   // A frame in progress schedules its own successor.
   if (!running || !ready || raf || inFrame) return;
@@ -2373,7 +2445,7 @@ function step(dt: number) {
   clock += dt;
   if (!reduce) swellT += dt * DRIFT;
   if (pollProbe()) energy = Math.sqrt(probeData[EI + 1]);
-  if (nightK !== nightT) nightK = reduce ? nightT : nightT > nightK ? Math.min(nightT, nightK + dt / 0.8) : Math.max(nightT, nightK - dt / 0.8);
+  stepHour(dt);
   runLater();
   if (raining) {
     rainAcc += dt * (reduce ? 6 : 10);
@@ -2615,7 +2687,7 @@ act.tool = setTool;
 act.clear = clearPool;
 act.rain = () => setRain(!raining);
 act.pool = nextPool;
-act.time = v => setNight(v === 'night');
+act.hour = setHour;
 // Clear lights only while something is in the pool.
 let clearOn = true;
 function syncClear() {
@@ -2628,7 +2700,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
-  if (k === 'n' || k === 'N') { if (!e.repeat) setNight(!nightT); }
+  if (k === 'n' || k === 'N') { if (!e.repeat) nextHour(); }
   else if (k === 'p' || k === 'P') { if (!e.repeat) nextPool(); }
   else if (k === ' ') {
     // Buttons and links keep Space for themselves.
@@ -2647,7 +2719,6 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- start: shaders link while the page settles ---------- */
-setNight(nightT);
 function failed() {
   ready = false;
   sync();

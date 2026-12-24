@@ -2188,17 +2188,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 115540,
-    "ownGzip": 39104,
-    "sharedExtra": 35540,
-    "total": 151080,
+    "own": 118791,
+    "ownGzip": 40360,
+    "sharedExtra": 55566,
+    "total": 174357,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      111315
+      114566
      ],
      [
       "index.html",
@@ -2233,6 +2233,9 @@
      "emblems/pool.svg",
      "output.js",
      "fxrows.js",
+     "sky.js",
+     "daytime.js",
+     "daytime-fx.js",
      "caustics-fx.js",
      "caustics.js",
      "gl.js",
@@ -2248,6 +2251,8 @@
      "caustics-fx.js",
      "caustics.js",
      "control-inspect.js",
+     "daytime-fx.js",
+     "daytime.js",
      "favicon.js",
      "fx-presets.js",
      "fxrows.js",
@@ -2273,6 +2278,7 @@
      "signal-row2.js",
      "signal-tray.js",
      "signal.js",
+     "sky.js",
      "stim.js",
      "ui-motion.js",
      "wayback.js"
@@ -2287,22 +2293,15 @@
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "pool/src/main.ts",
-     "line": 2399,
+     "line": 2471,
      "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
      "file": "pool/src/main.ts",
-     "line": 527,
+     "line": 526,
      "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
-    },
-    {
-     "module": "sky.js",
-     "note": "draws its own sky or stars",
-     "file": "pool/src/main.ts",
-     "line": 932,
-     "code": "vec3 sky(vec3 d) {\nfloat up = pow(clamp(d.y, 0.0, 1.0), 0.55);\nvec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;"
     }
    ],
    "gaps": [
@@ -2312,6 +2311,27 @@
    ],
    "flare": null,
    "sites": [
+    {
+     "module": "daytime",
+     "file": "pool/src/main.ts",
+     "line": 6,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "ui.setting('hour').value as number"
+      },
+      "wrap": {
+       "expr": "false"
+      },
+      "presets": [
+       "day",
+       "night"
+      ],
+      "local": false,
+      "dayAt": true,
+      "photocell": true
+     }
+    },
     {
      "module": "output",
      "file": "pool/src/main.ts",

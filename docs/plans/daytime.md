@@ -124,6 +124,7 @@ Every toy the search named, read on 2026-11-16. Stack: **GL** raw WebGL2, **3** 
 | `canal` | Three keys from blue hour to night; stars, haze, lamp photocells per lamp | Bar slider "Dusk" 0 to 1 | 3 | Its stars and haze are `skStars` and `skHaze` (one ancestor); the palette is its own |
 | `launch` | Solar depression 18 to 1 degrees; sky brightness, ambient, glow, exposure, stars, Earth's shadow | Bar slider "Dawn" 0 to 1 | 3 | None |
 | `ascent` | The same depression mapping as Launch; light from `shared/air.js` | Bar slider "Dawn" 0 to 1 | 3 | None. Uses `shared/air.js` |
+| `pool` | Sun, moon, fill, glow and exposure from `dayAt()` with `moon: 'high'`; lamps by `photocell()`; the sky is `skDusk`, `skNight` and `skStarField`; the sun's path turns so that 13:00 and 1:00 keep the toy's own light (`stimming-wl49`, 2026-12-24) | Settings slider "Time" 0 to 24; N runs to noon or midnight; `dayClock` | GL | None |
 | `motorway` | The hour drives traffic only; lamp photocells exist but never run (`uRush` is 0) | A day run, a chart drag, arrow keys | 3 | None. The scene always renders night |
 
 ### Fixed at one moment
