@@ -20,7 +20,7 @@ Its hashed `.dds` material names suggest a game rip. Tom knows this risk.
 ## Stack
 
 - Compute: three.js 0.186.1 WebGPU and TSL, TypeScript in `catapult/src/`.
-- `catapult/gas.js` and `catapult/fx.js` are copies of Jet hover's files, for the blockout.
+- The exhaust and the steam run on `shared/jet.js` (2026-12-24). `catapult/fx.js` is a copy of Jet hover's file, from the blockout.
 - `catapult/load.js` holds the glTF and meshopt loaders and the curl noise, in plain JS.
 
 ## Steps

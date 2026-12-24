@@ -6,7 +6,10 @@ import * as TSL from 'three/tsl';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { detail } from '../../shared/detail.js';
-import { createFire } from '../gas.js';
+import { createJet } from '../../shared/jet.js';
+import { JET_FX } from '../../shared/jet-fx.js';
+import { fxRows } from '../../shared/fxrows.js';
+import { fxStored } from '../../shared/fx-presets.js';
 import { makePlumes, makePost } from '../fx.js';
 import { curl, loadModel } from '../load.js';
 mark('libs');
@@ -55,13 +58,15 @@ let NOZ_Y = 1.9;
 const GEAR_DX = 3.3;
 
 /* ---------- the exhaust recipe ---------- */
-// Jet hover's flight values (2026-12-06): Tom's jet defaults, a long clean flame.
-const tune = {
-  xLen: 9, xR: 0.66, xSpread: 0.15, xFeather: 1, xSpeed: 6, xRibW: 0.16, xRibbon: 0.5, xDia: 5, xTurb: 0.5, xBright: 1, exHeat: 1,
-  xSoot: 0.25, sDark: 0.4, sLife: 4.2, xSSpeed: 1.45, sGlow: 4.3,
-  heatK: 5.65, bendK: 2.75, capK: 20, heatBlur: 0.9, shimSize: 0.1, hSpeed: 1, hFlow: 1, flute: 3.2, fluteW: 1, fluteLen: 0.65,
-  gasBlur: 1, gasK: 1, occK: 1, bloom: 1, grain: 1, expo: 1,
-};
+// The shared Jet exhaust's knobs (shared/jet-fx.ts), in this toy's trim.
+// The trim is Jet hover's flight values (2026-12-06): a long clean flame.
+const JET_KEYS = ['len', 'r0', 'spread', 'feather', 'bright', 'heat', 'speed', 'turb', 'dia', 'sAmount', 'sDark', 'sLife', 'sSpeed', 'sGlow',
+  'gasK', 'gasBlur', 'occK', 'heatK', 'bendK', 'capK', 'heatBlur', 'hFlow', 'shimSize', 'flute', 'fluteW', 'fluteLen'] as const;
+const TRIM = { len: 9, r0: 0.66, spread: 0.15, sAmount: 0.25, shimSize: 0.1 };
+// Order: the module's defaults, this toy's trim, then the stored Dev rows.
+const tune: Record<string, number> = { ...JET_FX.defaults, ...TRIM, ...fxStored(ID, 'jet', [...JET_KEYS]),
+  // The toy's own: the drawn ribbons, the shimmer's speed, bloom, grain, exposure.
+  ribW: 0.16, ribbon: 0.5, hSpeed: 1, bloom: 1, grain: 1, expo: 1 };
 
 /* ---------- the page ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -91,6 +96,7 @@ const ui = initPage({ id: ID, bar: {
       onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
     { id: 'cam-home', label: 'Camera', type: 'button' as const, text: 'Reset', group: 'Camera',
       onClick: () => { Object.assign(CAM, CAM_HOME); camRows(); frame3(); touch(); } },
+    ...fxRows(JET_FX, tune, () => { if (ready) applyTune(); touch(); }, { only: JET_KEYS }),
   ],
 } });
 function camRow(id: keyof typeof CAM, label: string, min: number, max: number, step: number) {
@@ -130,8 +136,8 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 // The renderer's private loop: this page owns every frame.
 type Anim = { stop(): void; nodes: { nodeFrame: { update(): void } } };
-type Fire = ReturnType<typeof createFire>;
-// The JSDoc in gas.js lists Fire's uniforms only, not Jet hover's additions.
+type Fire = ReturnType<typeof createJet>;
+// The JSDoc in shared/jet.ts lists Fire's uniforms only, not Jet hover's additions.
 // This view types every uniform that the toy sets.
 type UN = { value: number };
 type U2 = { value: THREE.Vector2 };
@@ -276,7 +282,7 @@ async function setup() {
 
   // The exhaust: Jet hover's fine gas in flight trim, fed at the nozzles.
   const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / 420000));
-  gasF = createFire({ THREE, TSL, curl, renderer, grid: [Math.round(FBOX[0] / cell), Math.round(FBOX[1] / cell), Math.round(FBOX[2] / cell)], size: FBOX, center: FCENTER, pressure: 8, emitMax: 1 });
+  gasF = createJet({ THREE, TSL, curl, renderer, grid: [Math.round(FBOX[0] / cell), Math.round(FBOX[1] / cell), Math.round(FBOX[2] / cell)], size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: 2 });
   gu = gasF.u as unknown as GasU;
   const f = gu;
   f.emitTemperature.value = 0; f.emitDensity.value = 0; f.emitGain.value = 0;
@@ -308,7 +314,7 @@ async function setup() {
   }
   // The steam: the same gas, cold and white, fed from points along the slot.
   // About 285,000 cells of 0.3 m.
-  steam = createFire({ THREE, TSL, curl, renderer, grid: [280, 30, 34], size: SBOX, center: [0, SBOX[1] / 2, 0], pressure: 6, emitMax: 1200 });
+  steam = createJet({ THREE, TSL, curl, renderer, grid: [280, 30, 34], size: SBOX, center: [0, SBOX[1] / 2, 0], pressure: 6, emitMax: 1200, diaJets: 0 });
   su = steam.u as unknown as GasU;
   su.origin.value.set(S_AFT + SBOX[0] / 2, 0, CAT.z);
   for (let i = 0; i < 4; i++) { su.jetP[i].value.set(0, -100, 0); su.jetK[i].value.set(0, 0, 0, 0.4); }
@@ -359,10 +365,10 @@ function applyTune() {
   f.glowGain.value = tune.sGlow;
   f.occFloor.value = 1; f.occMin.value = 0.06; f.occGain.value = 7 * tune.sDark;
   f.tailSoot.value = 0;
-  f.jetSpread.value = tune.xSpread;
-  f.turbulence.value = 1.5 * tune.xTurb; f.vorticity.value = 4 * tune.xTurb;
-  f.glowSpread.value = 5.5 - 2.5 * tune.xFeather;
-  f.intensity.value = 31 * tune.xBright;
+  f.jetSpread.value = tune.spread;
+  f.turbulence.value = 1.5 * tune.turb; f.vorticity.value = 4 * tune.turb;
+  f.glowSpread.value = 5.5 - 2.5 * tune.feather;
+  f.intensity.value = 31 * tune.bright;
   // Night: a cool key, a strong pull toward it, the moon lights the smoke.
   U.key.value.setRGB(0.72, 0.84, 1.1);
   U.pull.value = 0.35;
@@ -445,7 +451,7 @@ function step(dt: number) {
   while (simAcc >= SIM_DT) {
     gasClock = (gasClock + SIM_DT * 0.55) % 1000;
     gu.time.value = gasClock;
-    gasF.step(SIM_DT * tune.xSSpeed);
+    gasF.step(SIM_DT * tune.sSpeed);
     su.time.value = gasClock;
     steam.step(SIM_DT);
     simAcc -= SIM_DT;
@@ -471,22 +477,22 @@ function pose() {
   const thr = eng.rpm * flick;
   // Reheat: 0 at idle, 1 at full power.
   const rh = clamp((eng.rpm - IDLE) / (1 - IDLE), 0, 1);
-  const FL = tune.xLen * (0.4 + 0.6 * rh);
-  const JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
+  const FL = tune.len * (0.4 + 0.6 * rh);
+  const JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.speed);
   ax.set(-Math.cos(jet.pitch), -0.03 - Math.sin(jet.pitch), 0).normalize();
   const f = gu;
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1;
     nz.set(NOZ_DX, NOZ_Y, s * NOZ_DZ).applyMatrix4(jetGrp.matrixWorld);
     const p = P[i];
-    p.U.thr.value = thr; p.U.time.value = clock; p.U.gain.value = tune.xRibbon * (jetGrp.visible ? 1 : 0);
-    p.U.fl.value = FL; p.U.r.value = tune.xR; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; p.U.wide.value = 4.5 * tune.xRibW;
+    p.U.thr.value = thr; p.U.time.value = clock; p.U.gain.value = tune.ribbon * (jetGrp.visible ? 1 : 0);
+    p.U.fl.value = FL; p.U.r.value = tune.r0; p.U.feather.value = tune.feather; p.U.spread.value = 0.11 + tune.spread; p.U.wide.value = 4.5 * tune.ribW;
     p.lay(nz, ax, FL, camera.position);
     // The gas jet feeds only while the nozzle is near its box.
     const near = jet.x < 4 && jetGrp.visible;
     f.jetP[i].value.copy(near ? nz : nz.set(0, -100, 0));
     f.jetA[i].value.set(ax.x, ax.y, ax.z, FL * 0.8);
-    f.jetK[i].value.set(JSPEED, near ? (6 + 26 * eng.rpm) * flick : 0, 0, tune.xR);
+    f.jetK[i].value.set(JSPEED, near ? (6 + 26 * eng.rpm) * flick : 0, 0, tune.r0);
     nozzleLamps[i].position.copy(nz).addScaledVector(ax, 0.7);
     nozzleLamps[i].intensity = jetGrp.visible ? (3 + 16 * thr) * flick : 0;
     volLamps[i].position.copy(nozzleLamps[i].position);
@@ -505,10 +511,10 @@ function pose() {
   volF.mesh.position.set(bx, FCENTER[1], CAT.z);
   volF.heatMesh.position.copy(volF.mesh.position);
   f.lightPos.value.set(CAT.x0 + NOZ_DX - 1, 0.8, CAT.z);
-  f.cooling.value = (0.55 + 0.5 * tune.xFeather) * JSPEED / FL;
-  f.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.exHeat * (0.3 + 0.7 * rh);
-  f.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * rh);
-  f.dia.value.set(12 * tune.xDia * (0.3 + 0.7 * thr), tune.xR * 2.2 * (thr * 0.6 + 0.7), tune.xR);
+  f.cooling.value = (0.55 + 0.5 * tune.feather) * JSPEED / FL;
+  f.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.heat * (0.3 + 0.7 * rh);
+  f.coreSoot.value = 2400 * tune.sAmount * (1 + 1.5 * rh);
+  f.dia.value.set(12 * tune.dia * (0.3 + 0.7 * thr), tune.r0 * 2.2 * (thr * 0.6 + 0.7), tune.r0);
 }
 
 function render() {

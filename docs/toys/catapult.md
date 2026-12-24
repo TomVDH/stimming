@@ -22,7 +22,8 @@ Hold to run the engines up to full afterburner. Let go at full power, and the ca
 ## Rules
 
 - The toy stays apart from Jet hover (366) and Apron at night (219).
-- `gas.js` and `fx.js` are copies of Jet hover's files. Jet hover's gas is now `shared/jet.js`, the source; `gas.js` is an older copy (bean `stimming-jgog` swaps it).
+- The exhaust and the deck steam run on the shared Jet exhaust, `shared/jet.js` (Tom, 2026-12-24: "Swap in shared jet"; bean `stimming-jgog`). The toy's own `gas.js` is gone.
+- `fx.js` is still a copy of Jet hover's `fx.js`: the plume ribbons and the post chain.
 - The jet is the Su-57 (Tom, 2026-12-24: "we'll use the su 57"). `su57.glb` is a copy of Jet hover's file, 0.6 MB, gear down.
 - The carrier model is Tom's choice (2026-12-06). Its credit stays in `CREDITS.md` and on the credits page.
 
@@ -44,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Hold, let go, Space |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Camera: Free camera (a drag turns the view, Shift and a drag slide the eye, the wheel moves along the view); eye along, across and height; look-at point; lens; Copy view JSON; Reset |
+| Dev (`?dev`) | Jet exhaust: the module's rows. Camera: Free camera (a drag turns the view, Shift and a drag slide the eye, the wheel moves along the view); eye along, across and height; look-at point; lens; Copy view JSON; Reset |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -75,9 +76,11 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 | `shared/stim.js` | `initPage`, `whenVisible`, `pageReady`, `stage`, `reduced`, `onReducedChange` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
+| `shared/jet.js` | `createJet` |
+| `shared/jet-fx.js`, `shared/fxrows.js`, `shared/fx-presets.js` | `JET_FX`, `fxRows`, `fxStored` |
 <!-- /gen:shared -->
 
-`gas.js` is an older copy of `shared/jet.js` (Jet hover's gas until 2026-12-08), itself a copy of `shared/fire.js` with jets added. `fx.js` is a copy of `jethover/fx.js`.
+`fx.js` is a copy of `jethover/fx.js`.
 
 ## Files
 
@@ -86,7 +89,6 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 |---|---|---|
 | `index.html` | | The page |
 | `src/main.ts` | | Boot, scene, launch, frame loop |
-| `gas.js` | | Jet hover's gas: the exhaust fluid and its volume |
 | `fx.js` | | Jet hover's plume ribbons and post chain |
 | `load.js` | | glTF and meshopt loaders, curl noise |
 | `carrier.glb` | | The carrier model, 2.56 MB |
@@ -98,14 +100,14 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Scene | Full size | Standard materials | Carrier, Su-57, deflector, sea |
-| Gas | Half size | `gas.js` volume | The exhaust flame and soot |
-| Steam | Half size | `gas.js` volume, a second gas | Cold white steam along the catapult slot: a thin leak, and a burst behind the shuttle on the shot |
-| Heat | Half size | `gas.js` heat volume | The heat sum for the bend |
+| Gas | Half size | `shared/jet.js` volume | The exhaust flame and soot |
+| Steam | Half size | `shared/jet.js` volume, a second gas | Cold white steam along the catapult slot: a thin leak, and a burst behind the shuttle on the shot |
+| Heat | Half size | `shared/jet.js` heat volume | The heat sum for the bend |
 | Post | Screen | `fx.js` | Heat bend, gas over the scene, bloom, ACES, grade |
 
 ### Uniforms
 
-None tuned on Dev yet. The exhaust values are Jet hover's flight trim, in `tune` in `src/main.ts`.
+The Jet exhaust rows stand in the Dev sheet (`?dev`), 26 rows in five groups, from `shared/jet-fx.ts`. A changed row is stored per toy. The start values are the module's defaults with this toy's trim (`TRIM` in `src/main.ts`): length 9, nozzle radius 0.66, spread 0.15, soot density 0.25.
 
 ## Sound
 
