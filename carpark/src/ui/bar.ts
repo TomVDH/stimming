@@ -21,6 +21,7 @@ import { draw as paint, tv, wake } from '../loop.ts';
 import { film, lookRow } from '../film.ts';
 import { filmRows } from '../../../shared/film-dev.js';
 import { state } from '../state.ts';
+import { still } from '../picture.ts';
 
 // A row never draws before the first frame is ready.
 const draw = () => { if (state.ready) paint(); };
@@ -124,7 +125,7 @@ const DEV: SettingRow[] = [
   camRow('fit', 'Fit width', 5, 60, 0.5),
 ];
 export const ui = initPage({ id: TOY, silent: true, bar: {
-  choice: { label: 'Garage', value: site.id, options: GARAGES, onPick: swap },
+  choice: { label: 'Garage', value: site.id, options: GARAGES, onPick: (id: string) => swap(id, () => { if (state.ready) paint(); return still(); }) },
   actions: [
     { verb: 'fetch', key: 'F', label: 'Fetch', onPress: () => { garage.fetch(garage.anyCar()); wake(); } },
     ...(garage.rush ? [{ verb: 'rush', key: 'H', label: 'Rush hour', onPress: () => { garage.rush!.start(); wake(); } }] : []),

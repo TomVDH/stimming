@@ -1,8 +1,8 @@
 // The boot of the picked garage: cars, shadows, stored values and the first frame.
 import { applyStored } from './ui/bar.ts';
-import { onReducedChange, whenVisible } from '../../shared/stim.js';
+import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
-import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
+import { canvas, fail, markReady, old, renderer, stage, wait } from './setup.ts';
 import type { N } from './gpu.ts';
 import { scene } from './scene/world.ts';
 import { site } from './site.ts';
@@ -48,11 +48,14 @@ bindInput(wake);
 
 (async () => {
   resize();
-  // A hidden tab never polls the compile, so a timeout caps the wait.
-  await Promise.race([Promise.all([warm(), film.ready]), wait(4000)]);
+  // A hidden tab can hold the compile back, so a timeout caps the wait.
+  await Promise.race([Promise.all([warm(), film.ready]), wait(6000)]);
   draw();
   state.ready = true;
   markReady();
   requestAnimationFrame(() => canvas.classList.add('on'));
+  // The new garage fades in over the old one's picture, then the picture goes.
+  canvas.addEventListener('transitionend', () => old?.remove(), { once: true });
+  if (reduced()) old?.remove();
   wake();
 })().catch(err => { console.error(err); fail(); markReady(); });

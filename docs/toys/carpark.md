@@ -69,7 +69,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | Garage: Tower, Shaft, Silo, Screw or Barge. A new pick loads the page again, with no intro |
+| Choice | Garage: Tower, Shaft, Silo, Screw or Barge. A new pick loads the page again, with no intro. The old garage goes dim, and the new one fades in over it (Tom, 2026-12-24: "ensure more graceful loading between parking types") |
 | Actions | `Fetch` (F): fetch a random car. `Rush hour` (H, Tower only): a line of cars at each door. `Reset` (R): a new garage |
 | Slider | None |
 | How to play | Click a car, drag, left and right arrows, Home, F, H (Tower), R |
@@ -131,15 +131,15 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 |---|---|---|
 | `index.html` | 67 | The page |
 | `src/main.ts` | 13 | The start: loads the picked garage |
-| `src/pick.ts` | 25 | Which garage: the address, the stored pick, and the swap |
+| `src/pick.ts` | 30 | Which garage: the address, the stored pick, and the swap |
 | `src/site.ts` | 88 | What a garage gives to the kit: numbers, light and parts |
-| `src/boot.ts` | 58 | Boot of the picked garage |
-| `src/setup.ts` | 43 | Stage, canvas, renderer, intro |
+| `src/boot.ts` | 61 | Boot of the picked garage |
+| `src/setup.ts` | 46 | Stage, canvas, renderer, intro |
 | `src/gpu.ts` | 9 | three.js's WebGPU and TSL names, untyped |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 105 | Frame loop and draw |
 | `src/film.ts` | 49 | Film: on or off, its beat, its last frames, the Look setting |
-| `src/picture.ts` | 33 | The picture: scene, haze, tone map, Film |
+| `src/picture.ts` | 58 | The picture: scene, haze, tone map, Film |
 | `src/view.ts` | 73 | Camera, its turn, and canvas size |
 | `src/input.ts` | 92 | Tap, drag and keys |
 | `src/pace.ts` | 11 | How a heavy part speeds up and slows down (pure) |
@@ -166,7 +166,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/scene/env.ts` | 28 | The room to mirror, dark in a dark box |
 | `src/scene/cars.ts` | 240 | The cars, instanced, their paints, tap boxes and lean |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` and `shared/carsprings.js` with strict types |
-| `src/ui/bar.ts` | 154 | Bar spec |
+| `src/ui/bar.ts` | 155 | Bar spec |
 | `src/tower/index.ts` | 7 | The tower's load order |
 | `src/tower/site.ts` | 23 | Its numbers for the kit |
 | `src/tower/look.ts` | 31 | Its light for the kit |
@@ -258,6 +258,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 
 The lamps are not 320 lights. `glow.ts` adds one light of its own type to the renderer, and each part of the toy gives it a source. `tower/lamps.ts`: each pixel takes the two strips nearest to it on its own floor and row, each at its own level. The levels of two rows mix on their border. `shaft/lamps.ts`: each pixel takes the two lamps of its own level and the two of the next one, which fade out by the middle of the level. `silo/lamps.ts`: the same with its own bay and the nearest one beside it, plus the lamp on the lift. `screw/lamps.ts`: each pixel takes the two nearest lamps on the ramp under it and on the next one, plus the two ring lamps. `barge/lamps.ts`: each pixel takes the four nearest tubes, two bays by two levels, plus the tank lamp. In a dark box the mirrored room goes dark too. `beacon.ts`: a tall, narrow beam that the garage's `outside` stops, at the tower's wall or the pavement. `heads.ts`: two dipped beams for each car on the street.
 The scene draws with its light squeezed under 1, so that a bright lamp keeps a smooth edge. The picture pass opens it up again, lays the blurred haze over it and maps the tones.
+`warm()` builds the scene's shaders before the first frame, with the same target and context as a frame. A `pass()` node cannot do that in three.js 0.186.1: the first frame then builds every shader again, and the page stands still for 3 to 5 s. In a hidden pane the first frame now comes after 5 s in place of 9 s.
 `tower/cut.ts` gives each box a level from 0 to 1. An instance attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
 Film gets the camera and the haze's depth picture, so a turn of the tower blurs each surface by its own distance. A car that moves alone does not blur. The toy names no light, so lens dirt and flares that need a named light do not show.
 The rig of `shared/cars-tsl.ts` turns the wheels and leans the body in the vertex shader. Each instance has three attributes: `place` (x, y, z, turn), `ride` (the distance rolled, then the body's height, pitch and roll) and `tint` (the paint, then the cutaway level). The shadow pass reads them too.
@@ -287,8 +288,9 @@ None.
 
 | Key | Holds |
 |---|---|
-| `stimming.carpark.model` | Garage: `tower`, `shaft`, `silo` or `screw`. `?model=` wins over it |
+| `stimming.carpark.model` | Garage: `tower`, `shaft`, `silo`, `screw` or `barge`. `?model=` wins over it |
 | `stimming.carpark.swap` (session) | The next load skips the intro |
+| `stimming.carpark.still` (session) | A small picture of the old garage. The next load takes it out and shows it until the new garage stands there |
 | `stimming.carpark.lean` | Suspension: `baked` or `live` |
 | `stimming.nudge.carpark.slowtv` | The Slow TV line has shown |
 | `stimming.carpark.look` | Look: `lively` or `film` |
