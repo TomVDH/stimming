@@ -1,7 +1,7 @@
 ---
 # stimming-zuvz
 title: 'r187 foundation PR: standard, types, audit tool and spikes, from today''s main'
-status: in-progress
+status: completed
 type: task
 priority: high
 tags:
@@ -9,7 +9,7 @@ tags:
     - score:21
     - strand:r187
 created_at: 2026-12-08T06:27:45Z
-updated_at: 2026-12-23T08:13:32Z
+updated_at: 2026-12-24T04:31:59Z
 parent: stimming-b8fm
 ---
 
@@ -17,4 +17,6 @@ Rebuilt on main of 2026-12-23 (Tom: "0.187, clean up and start"). The old branch
 
 - [x] The six commits of the old branch, on today's main
 - [x] npm run check on every project
-- [ ] Tom reviews and merges
+- [x] Tom reviews and merges ("Merge all three", 2026-12-23)
+
+2026-12-23, before the merge: Gas giant dive began to use `shared/star/noise.ts`, whose `// @ts-nocheck` functions took no typed arguments. The four functions now take `[Node<'vec3'>]`. Types only; the built JS is the same.
