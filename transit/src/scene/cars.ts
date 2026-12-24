@@ -11,27 +11,23 @@ import { scene } from './world.ts';
 const PAINTS = [0xcfcdc6, 0xcfcdc6, 0x9da1a3, 0x9da1a3, 0x5a5f64, 0x5a5f64, 0x24272b, 0x24272b, 0x2b4562, 0x53708a, 0x7c2a26, 0x3d5446, 0xa8946f].map(c => new Color(c));
 // This seed leaves the front wheels straight.
 const SEED = 58;
-// The shared car's own colours name its parts. The headlamps share the bright metal with the hubs.
-const CHROME = 0x969a9f, TAIL = 0x5a0d0a;
+// The shared car's own colour names the bright metal.
+const CHROME = 0x969a9f;
 
-/** Adds the fade at the block's edge, the room to mirror, and the lamps. */
+/** Adds the fade at the block's edge, and the room to mirror. */
 function dress(m: Material) {
-  const lit = m instanceof MeshStandardMaterial, hex = lit ? m.color.getHex() : 0, own = m.onBeforeCompile;
-  const role = hex === CHROME ? 'head' : hex === TAIL ? 'tail' : lit ? 'plain' : 'pad';
+  const lit = m instanceof MeshStandardMaterial, own = m.onBeforeCompile, key = m.customProgramCacheKey();
   if (lit) m.envMap = room;
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
-    Object.assign(s.uniforms, { uDark, uReach, uShine: LOOK.shine, uLamps: LOOK.lamps });
-    s.vertexShader = 'attribute float glow;\nvarying vec3 vP;\nvarying float vLamp;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-vP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-vLamp = ${role === 'head' ? 'hub.y == 0.0 ? 1.0 : 0.0' : role === 'tail' ? 'glow' : '0.0'};`);
-    s.fragmentShader = 'varying vec3 vP;\nvarying float vLamp;\nuniform vec3 uDark;\nuniform vec4 uReach;\nuniform float uShine, uLamps;\n' + s.fragmentShader
+    Object.assign(s.uniforms, { uDark, uReach, uShine: LOOK.shine });
+    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = 'varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\nuniform float uShine;\n' + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE}  if (gone > 0.995) discard;`)
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += ${role === 'tail' ? 'vec3(0.63, 0.008, 0.004)' : 'vec3(1.0, 0.92, 0.79)'} * vLamp * uLamps;`)
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance *= uShine;\niblIrradiance *= uShine * 0.6;\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= uShine;\n#endif')
-      .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\n${role === 'pad' ? 'gl_FragColor.a *= 1.0 - gone;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);'}`);
+      .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\n${lit ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);' : 'gl_FragColor.a *= 1.0 - gone;'}`);
   };
-  m.customProgramCacheKey = () => `transit car ${role}`;
+  m.customProgramCacheKey = () => `transit ${lit ? key : 'car pad'}`;
 }
 /** What the front cut hides casts no shadow into the block. */
 function dressShadow(m: Material) {
@@ -49,7 +45,7 @@ function dressShadow(m: Material) {
 const DIM = 0.12, FULL = 0.6, BRAKES = -0.5;
 /** Makes the cars of one kind. set puts one car for this frame, dt seconds on; done draws the cars that set put. */
 export function carsOf(kind: Small, own: Vehicle[]) {
-  const count = own.length, { group, body, wb, track, length } = makeCar(o => o, { kind, paint: 0xffffff, seed: SEED, rig: true, far: true });
+  const count = own.length, { group, body, wb, track, length } = makeCar(o => o, { kind, paint: 0xffffff, seed: SEED, rig: true, far: true, lamps: LOOK.lamps });
   const place = new InstancedBufferAttribute(new Float32Array(16 * count), 16), tint = new InstancedBufferAttribute(new Float32Array(3 * count), 3);
   const ride = new InstancedBufferAttribute(new Float32Array(4 * count), 4), glow = new InstancedBufferAttribute(new Float32Array(count), 1);
   const meshes = (group.children as Mesh[]).map(o => {

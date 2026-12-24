@@ -96,7 +96,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
-| `shared/cars.js` | `makeCar`: the cars and vans, through `src/scene/carkit.js` |
+| `shared/cars.js` | `makeCar`: the cars and vans with their lamps, through `src/scene/carkit.js` |
 | `shared/carsprings.js` | `makeSway`, `stepSway`, `SPRINGS`: how a car's body leans |
 | `shared/slowtv.js` | `slowTV`: the run-out and the sleep; no calm phase |
 <!-- /gen:shared -->
@@ -132,7 +132,7 @@ Local copies of shared code: none.
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
 | `src/scene/traffic.ts` | 75 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/cars.ts` | 96 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
+| `src/scene/cars.ts` | 92 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/carkit.js` | 3 | Passes the shared cars and springs on; `carkit.d.ts` has their types |
 | `src/scene/rail.ts` | 118 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/kit.ts` | 188 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |

@@ -217,6 +217,23 @@ function rigged(m) {
   m.customProgramCacheKey = () => 'car-rig';
   return m;
 }
+// lamps: how each lamp glows. The headlamps share the bright metal with the wheels, whose hub is over 0.
+const LAMPS = {
+  head: { on: 'hub.y == 0.0 ? 1.0 : 0.0', rgb: '1.0, 0.92, 0.79' },
+  tail: { on: 'glow', rgb: '0.63, 0.008, 0.004' },
+};
+/** Lights the lamps of a rigged material. @param {MeshStandardMaterial} m @param {'head' | 'tail'} lamp @param {{ value: number }} power */
+function lit(m, lamp, power) {
+  const rig = m.onBeforeCompile, { on, rgb } = LAMPS[lamp];
+  m.onBeforeCompile = (s, r) => {
+    rig.call(m, s, r);
+    s.uniforms.carLamps = power;
+    s.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow = ${on};`);
+    s.fragmentShader = 'uniform float carLamps;\nvarying float vGlow;\n' + s.fragmentShader
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${rgb} ) * vGlow * carLamps;`);
+  };
+  m.customProgramCacheKey = () => `car-rig-${lamp}`;
+}
 /**
  * The body's place in a car as a matrix, the same as the shader's, for parts that a toy adds.
  * @param {Matrix4} out @param {{ y: number, pitch: number, roll: number }} s
@@ -227,13 +244,16 @@ export const swayMatrix = (out, { y, pitch: p, roll: r }) => out.set(1, -p, 0, R
  * Builds one parked car.
  * With rig, the wheels roll and the body leans: give each geometry with a hub a per-instance
  * attribute, ride (vec4: way, height, pitch, roll). carsprings.js works out the last three.
+ * With lamps as well, the headlamps and tail lamps glow (WebGLRenderer only): lamps.value is their strength, live.
+ * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1.
  * With far, the same car has about a third of the triangles, for a car that is small on screen.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
- * @param {{ kind?: string, paint?: number | Color, seed?: number, rig?: boolean, far?: boolean }} [o] The kind (a key of CARS), its paint, a seed, the rig, and the far model.
+ * @param {{ kind?: string, paint?: number | Color, seed?: number, rig?: boolean, far?: boolean, lamps?: { value: number } | null }} [o] The kind (a key of CARS), its paint, a seed, the rig, the far model, and the lamps.
  * @returns {{ group: Group, length: number, width: number, height: number, body: MeshPhysicalMaterial, wb: number, track: number }} body: the paint, to repaint the car. wb, track: the wheelbase and the track, for the springs.
  */
-export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false } = {}) {
+export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false, lamps = null } = {}) {
   const k = KINDS[kind];
+  if (lamps && !rig) throw new RangeError('makeCar: lamps need rig');
   if (!k) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
   const r = rng(seed), group = new Group(), K = kit(rig);
   const colour = paint instanceof Color ? paint.clone() : new Color(paint ?? PALETTE[Math.floor(r() * PALETTE.length)]);
@@ -306,6 +326,7 @@ export function makeCar(keep, { kind = 'sedan', paint, seed = 1, rig = false, fa
   K.build(group, keep);
   if (rig) {
     [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
+    if (lamps) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
     // The shadow follows the same shape.
     const depth = keep(rigged(new MeshDepthMaterial({ depthPacking: RGBADepthPacking })));
     for (const o of group.children) o.customDepthMaterial = depth;
