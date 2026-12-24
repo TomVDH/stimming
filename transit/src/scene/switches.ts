@@ -20,7 +20,7 @@ type Line = (u: number) => number;
 function lay({ x, z, dir, side }: Switch, top: number) {
   const strip = (u0: number, u1: number, lo: Line, hi: Line, step = 0.5, y = top) => {
     const n = Math.ceil((u1 - u0) / step), at = (f: Line) => Array.from({ length: n + 1 }, (_, i): [number, number] => { const u = u0 + (u1 - u0) * i / n; return [x + dir * u, z + side * f(u)]; });
-    plate('steel', [...at(lo), ...at(hi).reverse()], top - RAIL, y);
+    plate('rail', [...at(lo), ...at(hi).reverse()], top - RAIL, y);
   };
   const rail = (u0: number, u1: number, mid: Line) => strip(u0, u1, u => mid(u) - W, u => mid(u) + W);
   const outer: Line = u => turned(u, G), inner: Line = u => turned(u, -G);
@@ -55,7 +55,7 @@ function run({ way }: Route, s0: number, s1: number, top: number) {
       poseOn(way, Math.min(a + (b - a) * i / n, g.s + g.long - 1e-6), p);
       return [p.x - o * p.dz, p.z + o * p.dx];
     });
-    for (const o of [-G, G]) plate('steel', [...edge(o - W), ...edge(o + W).reverse()], top - RAIL, top);
+    for (const o of [-G, G]) plate('rail', [...edge(o - W), ...edge(o + W).reverse()], top - RAIL, top);
   }
 }
 /** Lays the rails of the tracks at these depths, their switches and the two routes. */
@@ -64,7 +64,7 @@ export function tracks(depths: readonly number[], top: number) {
   for (const z of depths) for (const s of [-1, 1]) {
     const cuts = SWITCHES.filter(w => w.z === z && w.side === s).map(w => [w.x, w.x + w.dir * END].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
     let x = -FAR;
-    for (const [a, b] of [...cuts, [FAR, FAR]]) { box('steel', x, a, top - RAIL, top, z + s * G - W, z + s * G + W); x = b; }
+    for (const [a, b] of [...cuts, [FAR, FAR]]) { box('rail', x, a, top - RAIL, top, z + s * G - W, z + s * G + W); x = b; }
   }
   for (const w of SWITCHES) lay(w, top);
   const part = RADIUS * Math.asin(END / RADIUS), { cross, siding } = ROUTES;

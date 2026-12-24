@@ -1,21 +1,22 @@
-// The grey stage: part lists, one grey a part, the fade to the dark and the cuts.
+// The block's parts: part lists, one tone a part, the fade to the dark and the cuts.
 import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
 import type { Block } from '../field.ts';
+import { dressSkin } from './skin.ts';
 import { DARK, scene } from './world.ts';
 
-export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x6f6f6e), bed: new Color(0x807e79),
+export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x5f6061), bed: new Color(0x807e79),
   glass: new Color(0x30353a),
   grass: new Color(0x66764a), leaf: new Color(0x53663f), bark: new Color(0x5a5047), cream: new Color(0xeae3cc), ochre: new Color(0xd6a03c), lilac: new Color(0x9c78b0),
-  sign: new Color(0x5a5e63) };
+  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b) };
 export type Tone = keyof typeof GREY;
 
 // Solid parts never open. A wire is too thin to cast a clean shadow. A wall opens when it faces the camera.
 // A tube is open on the side that faces the camera. The earth under the square opens with the back wall.
 // Big boxes are in the distance field, so the field casts their shadows and the shadow map leaves them out.
-const KINDS = ['solid', 'big', 'wire', 'earth', 'front', 'back', 'left', 'right', 'tubeA', 'tubeB'] as const;
+const KINDS = ['solid', 'big', 'wire', 'earth', 'front', 'back', 'left', 'right', 'tubeA', 'tubeB', 'pane'] as const;
 export type Kind = typeof KINDS[number];
 const parts = Object.fromEntries(KINDS.map(k => [k, [] as BufferGeometry[]])) as Record<Kind, BufferGeometry[]>;
 let kind: Kind = 'solid';
@@ -34,6 +35,7 @@ export function add(g: BufferGeometry, tone: Tone) {
   for (let i = 0; i < n; i++) c.toArray(rgb, i * 3);
   p.deleteAttribute('uv');
   p.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+  p.setAttribute('aTone', new Float32BufferAttribute(new Float32Array(n).fill(TONES.indexOf(tone)), 1));
   parts[kind].push(p);
 }
 /** A box from one corner to the other; the ends come in any order. */
@@ -95,7 +97,7 @@ function bar(tone: Tone, f: Flight, low: number, high: number, z: number, w: num
 }
 // The level part of a balustrade at each end of a flight.
 const LEVEL = 1.1;
-/** An escalator pair in grey: the truss, then a balustrade at each side and between. */
+/** An escalator pair: the truss, then a balustrade at each side and between. */
 export function escalator(f: Flight) {
   const d = Math.sign(f.x2 - f.x1);
   bar('steel', f, -0.95, 0, f.z, f.w);
@@ -144,6 +146,8 @@ function paint(k: Kind) {
   const earth = k === 'earth', wall = earth || k in OPEN, tube = k === 'tubeA' || k === 'tubeB';
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: wall || tube ? DoubleSide : FrontSide });
   const side = k === 'tubeA' ? SIDE.A : SIDE.B, floor = k === 'tubeA' ? FLOOR.subA : FLOOR.subB;
+  // The shelters' panes let the view through.
+  if (k === 'pane') Object.assign(m, { transparent: true, opacity: 0.35, depthWrite: false });
   const own: Record<string, { value: unknown }> = { uDark, uReach };
   if (wall) own.uOpen = OPEN[earth ? 'back' : k as keyof typeof OPEN];
   if (tube) own.uAxis = { value: new Vector3(Math.cos(SUB.turn), floor - SUB.rise + SUB.up, side * Math.sin(SUB.turn)) };
@@ -157,6 +161,7 @@ ${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HAL
       .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);');
   };
+  dressSkin(m, TONES);
   m.customProgramCacheKey = () => earth ? 'earth' : wall ? 'wall' : tube ? 'tube' : 'solid';
   return m;
 }

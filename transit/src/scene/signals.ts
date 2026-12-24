@@ -50,10 +50,10 @@ export function signals() {
     }
   });
   const half = (LANES.right.inner + LANES.left.inner) / 2, M = AVENUE.median / 2;
-  box('pale', STOP.east + 0.1, STOP.east + 0.5, 0, 0.02, R0, half);
-  box('pale', STOP.west - 0.5, STOP.west - 0.1, 0, 0.02, half, R1);
-  box('pale', AVENUE.mid + M, K1, 0, 0.02, STOP.north - 0.5, STOP.north - 0.1);
-  box('pale', K0, AVENUE.mid - M, 0, 0.02, STOP.south + 0.1, STOP.south + 0.5);
+  box('paint', STOP.east + 0.1, STOP.east + 0.5, 0, 0.02, R0, half);
+  box('paint', STOP.west - 0.5, STOP.west - 0.1, 0, 0.02, half, R1);
+  box('paint', AVENUE.mid + M, K1, 0, 0.02, STOP.north - 0.5, STOP.north - 0.1);
+  box('paint', K0, AVENUE.mid - M, 0, 0.02, STOP.south + 0.1, STOP.south + 0.5);
   scene.add(lamps);
   light(0);
 }

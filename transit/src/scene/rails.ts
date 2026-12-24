@@ -8,7 +8,7 @@ import { box, plate } from './grey.ts';
 export const RAIL = 0.18;
 /** Two rails; top is their upper face. */
 export function rails(z: number, top: number, x0: number, x1: number, h = RAIL) {
-  for (const s of [-1, 1]) box('steel', x0, x1, top - h, top, z + s * GAUGE / 2 - 0.035, z + s * GAUGE / 2 + 0.035);
+  for (const s of [-1, 1]) box('rail', x0, x1, top - h, top, z + s * GAUGE / 2 - 0.035, z + s * GAUGE / 2 + 0.035);
 }
 /** A track in the road: a paler bed that shows the tram's way, and two dark grooved rails in it. */
 export function streetRails(way: Chain) {

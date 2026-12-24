@@ -11,6 +11,7 @@ import { GLOW, PROBES, relight, tune } from '../scene/light.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { CUT } from '../scene/cut.ts';
+import { SKIN } from '../scene/skin.ts';
 import { SPRINGS } from '../../../shared/vehicles/springs.js';
 import { draw, tv, wake } from '../loop.ts';
 
@@ -45,6 +46,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
+    ...([['detail', 'Surfaces: detail', 1], ['relief', 'Surfaces: relief', 3], ['shine', 'Surfaces: mirror', 3]] as const).map(([k, label, max]) => (
+      { id: `skin-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: SKIN[k].value, persist: true, group: 'Surfaces',
+        onInput: (v: number) => { SKIN[k].value = v; draw(); } })),
     { id: 'cut-time', label: 'Wall opens in (s)', type: 'slider' as const, min: 0.1, max: 3, step: 0.05, value: CUT.time, persist: true, group: 'Cutaway',
       onInput: (v: number) => { CUT.time = v; } },
     { id: 'cut-angle', label: 'Opening angle', type: 'slider' as const, min: 0, max: 40, step: 1, value: CUT.angle, persist: true, group: 'Cutaway',

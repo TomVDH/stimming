@@ -16,6 +16,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/light.ts` | Bounced light and traced sun shadows, on every lit material |
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
+| `scene/skin.ts` | The block's materials, one surface a tone |
 | `scene/build.ts` | The block, level by level |
 | `scene/square.ts` | The station square: ground, roundabout, soil |
 | `scene/stops.ts` | The square's bus stops: marks, shelters, poles |

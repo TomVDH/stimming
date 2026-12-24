@@ -14,7 +14,7 @@ const W = RING.x - RING.half, E = RING.x + RING.half;
 const road = (x0: number, x1: number, z0: number, z1: number) => box('road', x0, x1, UNDER.street, FLOOR.road, z0, z1);
 const path = (line: Point[]) => plate('floor', line, FLOOR.road, FLOOR.pavement);
 const pave = (x0: number, x1: number, z0: number, z1: number) => box('floor', x0, x1, FLOOR.road, FLOOR.pavement, z0, z1);
-const mark = (x0: number, x1: number, z0: number, z1: number) => box('pale', x0, x1, 0, 0.02, z0, z1);
+const mark = (x0: number, x1: number, z0: number, z1: number) => box('paint', x0, x1, 0, 0.02, z0, z1);
 /** Points on a circle round the ring's middle, from angle a to b. */
 const arc = (r: number, a: number, b: number, n = 24): Point[] => Array.from({ length: n + 1 }, (_, i) => {
   const t = a + (b - a) * i / n;
@@ -82,7 +82,7 @@ function ring() {
   // Dashes part the two lanes; the tracks stay free.
   const mid = (RING.inner + RING.outer) / 2, dash = (r: number, a: number, long: number, w: number) => {
     const d = long / r / 2;
-    plate('pale', [...arc(r - w / 2, a - d, a + d, 4), ...arc(r + w / 2, a + d, a - d, 4)], 0, 0.02);
+    plate('paint', [...arc(r - w / 2, a - d, a + d, 4), ...arc(r + w / 2, a + d, a - d, 4)], 0, 0.02);
   };
   for (let i = 0; i < 18; i++) {
     const a = Math.PI * 2 * (i + 0.5) / 18;

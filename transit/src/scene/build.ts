@@ -1,4 +1,4 @@
-// The block in grey: soil, subway, concourse, street, main station.
+// The block: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
 import { AVENUE, BLOCK, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, bend, box, escalator, into, plate, slab, weld } from './grey.ts';
@@ -45,10 +45,10 @@ for (const [side, floor] of [[SIDE.A, FLOOR.subA], [SIDE.B, FLOOR.subB]]) {
     if (over) along(side, 'wall', -SUB.half, SUB.half, foot, floor, ...(n > 0 ? [SUB.edge - 0.2, SUB.edge] : [-SUB.edge, -SUB.edge + 0.2]) as [number, number]);
     for (const g of SIDES) {
       const o = n * SUB.track + g * GAUGE / 2;
-      along(side, 'steel', -FAR, FAR, foot, top, o - 0.035, o + 0.035);
+      along(side, 'rail', -FAR, FAR, foot, top, o - 0.035, o + 0.035);
     }
     // The third rail stands between the tracks, under its cover board.
-    along(side, 'steel', -FAR, FAR, foot + 0.1, top + 0.14, n * 0.66, n * 0.76);
+    along(side, 'rail', -FAR, FAR, foot + 0.1, top + 0.14, n * 0.66, n * 0.76);
     along(side, 'pale', -FAR, FAR, top + 0.24, top + 0.28, n * 0.58, n * 0.8);
   }
   if (over) along(side, 'slab', X0 / cos, X1 / cos, foot - 0.97, foot, -SUB.edge, SUB.edge);
@@ -120,7 +120,7 @@ slab('floor', HALL_X, X1, FLOOR.road, FLOOR.pavement, ...STRIP.station, street);
 // The avenue's median: under the station and on the front arm.
 const M0 = AVENUE.mid - AVENUE.median / 2, M1 = AVENUE.mid + AVENUE.median / 2;
 for (const [z0, z1] of [[-22, SQUARE.walk[0] + 1.7], [R0 + 4, FAR_FRONT]]) box('floor', M0, M1, FLOOR.road, FLOOR.pavement, z0, z1);
-const mark = (x0: number, x1: number, z0: number, z1: number) => box('pale', x0, x1, 0, 0.02, z0, z1);
+const mark = (x0: number, x1: number, z0: number, z1: number) => box('paint', x0, x1, 0, 0.02, z0, z1);
 // Dashes part the lanes of one direction; two lines part the directions. The junction stays free.
 const { right, left } = LANES, { north, south } = AVENUE;
 const between = (a: number, b: number) => (a + b) / 2;
@@ -140,7 +140,7 @@ function arrow(way: 'on' | 'left' | 'right', x: number, z: number, dir: 1 | -1) 
   const side = way === 'left' ? -1 : 1;
   const line: [number, number][] = way === 'on' ? [[0, -0.08], [3.3, -0.08], [3.3, -0.4], [5, 0], [3.3, 0.4], [3.3, 0.08], [0, 0.08]]
     : [[0, -0.08], [3.75, -0.08], [3.75, 0.55], [4.45, 0.55], [3.6, 1.25], [2.75, 0.55], [3.45, 0.55], [3.45, 0.08], [0, 0.08]];
-  plate('pale', line.map(([u, v]) => [x + dir * u, z + dir * side * v]), 0, 0.02);
+  plate('paint', line.map(([u, v]) => [x + dir * u, z + dir * side * v]), 0, 0.02);
 }
 // The inner lane turns left only. The kerb lane to the right also turns right.
 for (const [l, dir, stop] of [[right, 1, STOP.east], [left, -1, STOP.west]] as const) for (const back of [9, 27]) {
@@ -185,7 +185,7 @@ into('back', () => {
 });
 into('left', () => box('wall', HALL_X, HALL_X + 0.5, FLOOR.pavement, UNDER.station, ...STRIP.station));
 into('right', () => box('wall', X1 - 0.5, X1, FLOOR.pavement, UNDER.station, ...STRIP.station));
-// The arched roof in grey: its ribs and its long bars.
+// The arched roof: its ribs and its long bars.
 {
   const { x0, x1, rise } = STATION.roof, { mid, half } = ROOF, bars = 14;
   for (let x = x0; x <= x1; x += 8) {

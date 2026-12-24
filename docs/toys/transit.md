@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout and a small park.
-Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The cars and vans are the shared ones, in three kinds: sedan, hatchback and van. Each has its own paint, wheels that turn, springs, headlamps and brake lamps. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. The trains have theirs: three cars of 25 m, a cab at each end, two doors a car side that open at the platform, a low floor between the bogies, a lit inside with seats and riders, and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. People cross to its platforms and stops, wait, board and get off; vehicles stop for them at the crossings, and people wait for the trams. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block at true size, with gentle materials. The cars and vans are the shared ones, in three kinds: sedan, hatchback and van. Each has its own paint, wheels that turn, springs, headlamps and brake lamps. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. The trains have theirs: three cars of 25 m, a cab at each end, two doors a car side that open at the platform, a low floor between the bogies, a lit inside with seats and riders, and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. People cross to its platforms and stops, wait, board and get off; vehicles stop for them at the crossings, and people wait for the trams. A tap does nothing yet.
 
 ## Rules
 
@@ -54,6 +54,7 @@ Tom, 2026-12-23: "Good, build the tram".
 Tom, 2026-12-23: "simple yet clean catenaries by the station and for the tram".
 Tom, 2026-12-24: "lets GI and RT the shadow and light here".
 Tom, 2026-12-24: "increase distance before camera gets cut off the geometry". The lines keep their full light over half of their way out. When the view looks at the street or the station, the lines on the camera's side stay long.
+Tom, 2026-12-24: "lets start to pbr gently every single object in the scene". The block has materials now. Its tones stay close to the grey that he approved. Time of day and weather are for later.
 
 Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so slightly". The block is 18 m longer at the right end.
 
@@ -104,6 +105,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/intro.js` | `intro` |
 | `shared/trafficsim.js` | Paths, lanes that paths share, lights, and the drivers; Dev group "Traffic sim" |
 | `shared/probegi.js`, `probegi-fx.js`, `gl.js` | `makeProbeGI`, `PROBEGI_FX`, `linked`: the bounced light; Dev group "Probe GI" |
+| `shared/surfaces-gl.js` | `makeSurfacesGL`: the relief tiles, concrete, pavers, painted metal and steel |
 | `shared/fxrows.js` | `fxRows`: the Dev rows of a shared effect |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
 | `shared/vehicles/car.js` | `makeCar`: the cars and vans with their lamps |
@@ -137,7 +139,8 @@ Local copies of shared code: none.
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/scene/light.ts` | 174 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 181 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 186 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
@@ -158,7 +161,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 38 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 84 | Bar spec |
+| `src/ui/bar.ts` | 88 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -167,11 +170,13 @@ Local copies of shared code: none.
 |---|---|---|---|
 | Probes | 31 x 8 x 39 probes, 160 rays each | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
 | Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
-| Scene | Screen | `MeshStandardMaterial`, patched | Ten meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes. One instanced mesh for the traffic lights' lamps |
+| Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes, and the shelters' glass. One instanced mesh for the traffic lights' lamps |
 | Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, patched again in `cars.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
 | Scene, vehicles | Screen | `MeshStandardMaterial`, patched in `kit.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
 `light.ts` patches every lit material once more. The probes give its bounced light. Where the shadow map leaves some sun, a ray marches the field to the sun; the shadow's edge widens with the way from its caster.
+
+`skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 
 The patch of the block does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
 
@@ -181,6 +186,7 @@ The patch of the block does three things. All parts fade to the background past 
 |---|---|---|---|
 | `uField` | sampler3D | The distance to the nearest big box, in metres | 240 x 88 x 268, half floats |
 | `uSunWide` | float | The sun's width, as a slope | 0.03 |
+| `uDetail`, `uRelief`, `uMirror` | float | The block's surfaces: detail, relief, mirror. Dev group "Surfaces". Detail 0 is the plain tone | 1, 0.8, 0.7 |
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
 | `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 96 m; right 61.5 to 96 m; back 138 to 158 m; front 20.6 to 66 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
