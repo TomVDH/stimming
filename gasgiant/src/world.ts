@@ -1,4 +1,4 @@
-// Gas giant dive: the planet, decks, rings and light.
+// S 4417 b: the planet, decks, rings and light.
 // Units are km, seconds and bar. Altitude counts from the 1 bar level.
 // The local frame: y up, x east, -z north. The planet's centre lies at (0, -R, 0).
 

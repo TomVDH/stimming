@@ -1,4 +1,4 @@
-// Gas giant dive sound: wind, hull vibration, rattles and distant thunder.
+// S 4417 b sound: wind, hull vibration, rattles and distant thunder.
 // Sound in hydrogen at 5 bar runs at about 1.2 km/s, so thunder comes slowly.
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';

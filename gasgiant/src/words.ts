@@ -15,6 +15,8 @@ export interface Words {
   big?: number;
   // The camera takes the text with the picture: its blur, lines, grain and filter.
   inside?: boolean;
+  // The letters keep their case. A planet's letter is small.
+  cased?: boolean;
 }
 // Every line and year: one face from shared/fonts, in capitals, at one size. The size is a share of the frame, the tracking is in em.
 const TYPE = { weight: 500, face: '"Iosevka Charon"' }, SIZE = 0.04, TRACK = 0.08;
@@ -26,7 +28,7 @@ const INSIDE = { light: 1, tint: 1 };
 export const moving = ({ ink, typed, soft }: Said) => ink < 1 || (typed > 0 && typed < 1 + 8 * soft);
 /** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
-  { cut: 'splash', from: 0, lines: ['Gas giant dive'], at: [0.06, -0.1], slim: [-0.8, -0.5], big: 2, inside: true },
+  { cut: 'splash', from: 0, lines: ['S 4417 b'], at: [0.06, -0.1], slim: [-0.8, -0.5], big: 2, inside: true, cased: true },
   { cut: 'far', from: 1.5, lines: ['The ship leaves its cargo', 'and turns for home.', 'It does not wait.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something', 'in the light of a small star.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'log', from: 0, lines: ['We blamed the plate.', 'We blamed the lens.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
@@ -100,7 +102,7 @@ function makeDoors(G: typeof import('three/webgpu')) {
 
 /** Every line and year as a strip. */
 export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
-  const strips = WORDS.map(w => titleStrip(G, w.lines.map(l => l.toUpperCase()), { ...TYPE, track: TRACK }));
+  const strips = WORDS.map(w => titleStrip(G, w.cased ? w.lines : w.lines.map(l => l.toUpperCase()), { ...TYPE, track: TRACK }));
   const stamps = years.map(y => titleStrip(G, [String(y)], { ...TYPE, w: 256, h: 112, pad: 28 }));
   const doors = makeDoors(G);
   return {

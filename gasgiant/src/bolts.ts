@@ -1,4 +1,4 @@
-// Gas giant dive: lightning in the decks marked bolts in LAYERS, from 64 to 500 km down.
+// S 4417 b: lightning in the decks marked bolts in LAYERS, from 64 to 500 km down.
 // A return stroke shares the first stroke's acoustic path.
 // From above, a flash is a soft patch under the deck; from inside, it lights the cloud round you.
 import { R, AXIS, LAYERS, PIT_FUNNELS, cycloneTrack } from './world.js';

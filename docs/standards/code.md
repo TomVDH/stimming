@@ -94,7 +94,7 @@ Every toy page that uses them carries this importmap, word for word:
 - Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
 - Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
 
-- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Iosevka Charon (300, 400, 500, 700) is installed too; only Gas giant dive's intro uses it, and Tom decides where else (2026-12-23). The old papers in that intro use La Belle Aurore, Nothing You Could Do and Workbench from `gasgiant/fonts/`, and the device's Times New Roman (Tom, 2026-12-23: "get better fontage", "workbench for the endless data readouts", "scientific papers have times new roman"). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
+- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Iosevka Charon (300, 400, 500, 700) is installed too; only S 4417 b's intro uses it, and Tom decides where else (2026-12-23). The old papers in that intro use La Belle Aurore, Nothing You Could Do and Workbench from `gasgiant/fonts/`, and the device's Times New Roman (Tom, 2026-12-23: "get better fontage", "workbench for the endless data readouts", "scientific papers have times new roman"). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
 
 ## Controls
 
@@ -162,7 +162,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 | Reduced motion | No ambient drift; gestures still answer, more softly |
 
 - Budgets: 30 fps or better. First frame under 3 s on a cold load (`tools/loadtime.mjs`). Toy's own files (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces (replaces the 1 MB cap). Idle: no rAF loop and no running audio nodes.
-- Gas giant dive has a 15 MB allowance as a Supra S toy.
+- S 4417 b has a 15 MB allowance as a Supra S toy.
 - A toy that idles on purpose uses `shared/slowtv` (calm, run-out, sleep). It never writes its own idle timer.
 - Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only (Tom, 2026-11-25). On High it falls back to Standard.
 - Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.

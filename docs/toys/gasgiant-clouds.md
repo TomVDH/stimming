@@ -1,4 +1,4 @@
-# Gas giant dive: cloud and march index
+# S 4417 b: cloud and march index
 
 [Flight notes](gasgiant.md) · [Flight section](../plans/gasgiant-deep-dive.svg) · [Cyclone section](../plans/gasgiant-cyclone.svg)
 

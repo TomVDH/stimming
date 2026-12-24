@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T08:28:02Z
-updated_at: 2026-12-23T09:02:41Z
+updated_at: 2026-12-24T08:23:33Z
 parent: stimming-xznd
 ---
 
@@ -134,7 +134,7 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [ ] Probe pictures over the years, in different colours and styles, from far to near, up to the shot with the white dot, where the star's signal proves to come from a planet (Tom, 2026-12-23). The infrared picture with the bright spot is redone and ends the row. The story first tries to understand the star. Propose first.
 - [ ] The star turns about a point that a planet cannot give it (Tom, 2026-12-23: "the star is gigantic and massive -- how could it barycentre with a planet vs just consuming it outright -- things are at play"). Propose first.
 - [ ] The same shade under the text in every cut, after the other changes (Tom, 2026-12-23). He likes the blue cuts most.
-- [ ] A splash screen, as an experiment, and a new name for the toy (Tom, 2026-12-23). Propose first.
+- [x] A splash screen, as an experiment, and a new name for the toy (Tom, 2026-12-23): stimming-imed and stimming-tf99
 - [ ] Tom judges the dates and the papers live, with their words.
 - [x] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
 - [ ] The reason for the ship, 2026-12-23: "maybe the storm has been sending out binary sigals -- predicitng, somehwow knowing of our deicisons, our markets, our whims our fallacies etc -- i am trying to fidn cosmic horror here". Propose first.

@@ -1,4 +1,4 @@
-// Gas giant dive: press to fall from orbit into the Furnace. Hold to speed up.
+// S 4417 b: press to fall from orbit into the Furnace. Hold to speed up.
 // Both renderers use the same simulation and frame inputs.
 import './benchmode.js';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle, pixelRatio, quality } from '../../shared/stim.js';

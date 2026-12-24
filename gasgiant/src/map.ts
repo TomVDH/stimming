@@ -1,4 +1,4 @@
-// Gas giant dive, pass 1: the map. Bands, the great storm and its wake, seen from above.
+// S 4417 b, pass 1: the map. Bands, the great storm and its wake, seen from above.
 // One 1024 x 1024 RGBA16F target over the square the eye can see.
 // R: height from -0.13 to 1.52. G: hue. B: saturation. A: storm activity.
 import { COMMON, JETS, SHUT } from './world.js';

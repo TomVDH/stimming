@@ -1,4 +1,4 @@
-// Gas giant dive, pass 3: the cloud march at half size.
+// S 4417 b, pass 3: the cloud march at half size.
 // LAYERS in world.ts lists the decks down to 640 km.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.

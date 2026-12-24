@@ -184,7 +184,7 @@ el('reset').onclick = () => {
 el('save').onclick = () => {
   try {
     localStorage.setItem(MIX_KEY, JSON.stringify(mix));
-    message.textContent = 'Mix saved for Gas giant dive.';
+    message.textContent = 'Mix saved for S 4417 b.';
   } catch { message.textContent = 'Browser storage unavailable. Mix not saved.'; }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });

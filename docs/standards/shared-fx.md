@@ -135,7 +135,7 @@ Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAME
 
 ## Intros
 
-An intro always plays in Film, whatever the Look setting is. Tom, 2026-12-23: "intros always in film mode throughout the project". The live view then takes the Look setting. Gas giant dive is the pattern (`setFilm` in `gasgiant/src/dive.ts`).
+An intro always plays in Film, whatever the Look setting is. Tom, 2026-12-23: "intros always in film mode throughout the project". The live view then takes the Look setting. S 4417 b is the pattern (`setFilm` in `gasgiant/src/dive.ts`).
 
 Text that lies in an intro's or a vignette's picture goes through Burnt-in titles (`shared/burnin-tsl.ts`), with one set of values for all its shots. Tom, 2026-12-23: "in some slides the text is seamlessly shaded intothe look -- others dont have that -- can we pleae, for the love of god standardize this".
 

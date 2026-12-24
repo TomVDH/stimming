@@ -1,4 +1,4 @@
-// Gas giant dive: the briefing at Orbit. Full-frame shots, 95 s at most: the far planet, three old photographs of its star and the papers on it, the telescope pictures from the star to its planet, a slide show of the storm over the years, the ship, then the star at the rim, the great storm.
+// S 4417 b: the briefing at Orbit. Full-frame shots, 95 s at most: the far planet, three old photographs of its star and the papers on it, the telescope pictures from the star to its planet, a slide show of the storm over the years, the ship, then the star at the rim, the great storm.
 // Picture cuts straight to picture. The camera creeps.
 
 import { R, STORM, type Vec3 } from './world.js';

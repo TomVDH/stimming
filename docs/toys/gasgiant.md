@@ -1,8 +1,9 @@
-# Gas giant dive (`gasgiant/`)
+# S 4417 b (`gasgiant/`)
 
 | | |
 |---|---|
-| Dutch | Duik in een gasreus /dœyk ɪn ən ˈɣɑsˌrøːs/ (draft) |
+| Name | S 4417 b, the planet's name in the story: star S 4417, first planet found (Tom, 2026-12-24: "we need to rename the toy to the planet name"; before that Gas giant dive). The last letter is always small, because a capital means a star. The id, folder and address stay `gasgiant`. |
+| Dutch | S 4417 b /ɛs ˌviːrənˈveːrtəx ˈzeːvə(n)tin ˈbeː/ (draft) |
 | Motto | There's a lot more down there. |
 | Shelf | Main, number 93, alpha, toy version 1.5, rare on the Clock (Tom, 2026-11-30) |
 | Stage | Alpha (Tom, 2026-11-30) |

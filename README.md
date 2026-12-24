@@ -193,7 +193,7 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Rose window](https://tomvdh.github.io/stimming/rosewindow/) | Roosvenster | A lot of glass showing off at once. |
 | [Leaky condo](https://tomvdh.github.io/stimming/tarpwrap/) | Lekke flat |  |
 | [Flare stack](https://tomvdh.github.io/stimming/flarestack/) |  |  |
-| [Gas giant dive](https://tomvdh.github.io/stimming/gasgiant/) | Duik in een gasreus | There's a lot more down there. |
+| [S 4417 b](https://tomvdh.github.io/stimming/gasgiant/) | S 4417 b | There's a lot more down there. |
 | [Glowworm cave](https://tomvdh.github.io/stimming/glowworm/) | Glimwormgrot | The ceiling has its own little stars. |
 | [Music box](https://tomvdh.github.io/stimming/musicbox/) | Speeldoos | A little tune with a lot of turning. |
 | [Ten seconds](https://tomvdh.github.io/stimming/launch/) | Hemelvaart | The last ten seconds take the longest. |

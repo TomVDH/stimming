@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark">
 <style>html { background: oklch(0.06 0.01 265); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gas giant dive</title>
+<title>S 4417 b</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
@@ -22,7 +22,7 @@
 <link rel="modulepreload" href="../shared/stim.js">
 <link rel="modulepreload" href="../shared/intro.js">
 <style>
-/* Gas giant dive: press to sink from over the cloud tops into the dark. */
+/* S 4417 b: press to sink from over the cloud tops into the dark. */
 :root { --stage: oklch(0.06 0.01 265); }
 .stage--gasgiant { background: var(--stage); cursor: pointer; }
 .stage--gasgiant canvas {
@@ -57,19 +57,21 @@
 .gg-doors .sg-btn svg { width: 1em; height: 1em; }
 .gg-doors > div { position: absolute; left: calc(53% - 11px); top: 65%; display: flex; gap: 8px; }
 @media (max-aspect-ratio: 1) { .gg-doors > div { left: calc(10% - 11px); top: calc(75.5% + min(6.3vh, 8.5vw) + 2vh); } }
+/* A planet's letter is small. */
+.intro[data-look] :is(.intro-name, .intro-nl) { text-transform: none; }
 @media (prefers-reduced-motion: reduce) { .stage--gasgiant canvas { transition: none; } }
 </style>
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Gas giant dive</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">S 4417 b</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
     <div class="stage stage--gasgiant" id="stage" tabindex="0" role="application" aria-label="A ringed gas giant seen from space. Press Sink or Space to skip the intro and start sinking. Hold to speed up. Release to keep sinking at the slower rate. Drag to look round. The Depth slider takes you between layers.">
       <div class="sg-ui gg-doors" id="doors" hidden><div>
-        <p aria-hidden="true">Gas giant dive</p>
+        <p aria-hidden="true">S 4417 b</p>
         <button class="sg-btn" type="button" name="descend"><span>Descend</span></button>
         <button class="sg-btn" type="button" name="intro"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="solid" d="M4 2.5v11l9.5-5.5z"/></svg><span>Intro</span></button>
       </div></div>
@@ -77,7 +79,7 @@
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
-    <h1 class="display" id="toy-name">Gas giant dive</h1>
+    <h1 class="display" id="toy-name">S 4417 b</h1>
     <div class="vignette" hidden></div>
   </section>
 </div>

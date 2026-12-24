@@ -12,7 +12,7 @@ An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standard
 |---|---|---|
 | Railgun | `railgun` | |
 | Tornado alley | `tornado` | |
-| Gas giant dive | `gasgiant` | Supra S: 15 MB |
+| S 4417 b | `gasgiant` | Supra S: 15 MB |
 | Flare stack | `flarestack` | |
 | Train Ride | `trainride` | |
 | Border Run | `benelux` | |
