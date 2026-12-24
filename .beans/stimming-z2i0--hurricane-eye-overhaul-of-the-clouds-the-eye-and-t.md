@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T09:08:36Z
-updated_at: 2026-12-24T09:56:43Z
+updated_at: 2026-12-24T10:02:59Z
 ---
 
 Tom, 2026-12-24: "First a serious overhaul of the clouds and the eye and the march -- then the cockpit". One visual change per commit; Tom judges each live. Files: hurricane/scene.js, hurricane/track.js, docs/toys/hurricane.md.
@@ -22,3 +22,5 @@ Tom, 2026-12-24: "First a serious overhaul of the clouds and the eye and the mar
 - [ ] The cockpit (after the clouds)
 
 - [x] Soft cloud edges, after Gas giant dive (Tom, 2026-12-24: "Soften the edges"): wide thin ramps, a step-back entry in place of the surface search. Cost at 2016 x 1504, rough: eye 7.5 to 12.8 ms, wall run 3.4 to 10.9, side 8 to 14.7. Tom judges it in motion.
+
+- [x] Soft edges, cost cut: one sun tap fewer, steps that grow with cover, thin samples share a light, five entry steps. bench at 2016 x 1504, rough: eye 12.8 to 10.6 ms, wall run 10.9 to 7.1, side 14.7 to 10.0.

@@ -169,7 +169,8 @@ vec3 lightAt(vec3 p, float r, float wall, float ph) {
   // Past tau 30 no sun is left, so the taps are skipped: most of the run in the wall.
   if (tau < 30.0) {
     // The cloud is thinner than its shade: the taps count double.
-    tau += 2.0 * (densLite(p + uSun * 0.07) * 0.07 + densLite(p + uSun * 0.25) * 0.18 + densLite(p + uSun * 0.7) * 0.45);
+    // One short tap does: the soft edge has no detail under 0.2 km.
+    tau += 2.0 * (densLite(p + uSun * 0.18) * 0.25 + densLite(p + uSun * 0.7) * 0.45);
     // A long tap: a tower or a ledge over p throws its shadow down the face.
     tau += densLite(p + uSun * 1.7) * 1.8;
   }
@@ -211,7 +212,7 @@ void main() {
   int finds = 0;
   float g = 0.0;
   bool farWall = true, dense = false, lit = false;
-  float sk = 1.0;
+  float sk = 1.0, since = 0.0;
   vec3 lastL = vec3(0.0);
   // The last place on the ray known to be clear air.
   float tClear = 0.0;
@@ -231,8 +232,8 @@ void main() {
     bool air = g > base;
     // sk shortens the steps through a cloud's soft edge.
     float dt = air ? g : base * sk;
-    // Behind 80 % cover, longer steps do: little of the pixel is left.
-    if (dense && T < 0.2) dt *= 2.0;
+    // The steps grow with the cover: little of the pixel is left behind it.
+    if (dense && sk >= 1.0) dt *= 1.0 + 2.0 * (1.0 - T);
     dt = min(dt, tEnd - t);
     if (air) { tClear = t + dt; dense = false; sk = 1.0; }
     if (!air) {
@@ -245,7 +246,7 @@ void main() {
       // It then crosses the soft edge in short steps that grow.
       if (w + fl > 0.002 && !dense && T > 0.5 && finds < 3 && tClear < t) {
         t = tClear;
-        sk = 0.2;
+        sk = 0.25;
         dense = true;
         finds++;
         continue;
@@ -257,11 +258,13 @@ void main() {
         dense = true;
         float al = 1.0 - exp(-s * dt);
         // Deeper samples weigh little: they take the light of the sample before.
-        if (T > 0.25 || !lit) { lastL = lightAt(q, r, w, ph); lit = true; }
+        // So do thin samples, until they add 6 % cover between them.
+        since += al;
+        if (!lit || (T > 0.25 && since > 0.06)) { lastL = lightAt(q, r, w, ph); lit = true; since = 0.0; }
         S += T * al * lastL;
         T *= 1.0 - al;
       } else if (sk >= 1.0) { dense = false; tClear = t + dt * j; }
-      sk = min(1.0, sk * 1.3);
+      sk = min(1.0, sk * 1.4);
     }
     // Humid air between the walls: a thin blue haze.
     float ah = 1.0 - exp(-0.011 * dt);
