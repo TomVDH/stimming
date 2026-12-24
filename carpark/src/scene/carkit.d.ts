@@ -1,4 +1,4 @@
-// The types of shared/cars.js and shared/carsprings.js, whose own notes are too loose for strict.
+// The parts of shared/vehicles/ that this toy uses.
 import type { Color, Group, Matrix4, MeshPhysicalMaterial } from 'three';
 export const CARS: Readonly<Record<string, { label: string }>>;
 export function makeCar(

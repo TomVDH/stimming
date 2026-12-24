@@ -1,6 +1,6 @@
 # Shared vehicles (`shared/vehicles/`)
 
-Status: Tom's yes, 2026-12-24 ("Yes, start step 1"); step 1 is built, but for Robot car park · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
+Status: Tom's yes, 2026-12-24 ("Yes, start step 1"); step 1 is built · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
 
 Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shared module fr now -- lets add the buses trams and trains to that as well -- vehciles module we'll rename it -- also cars can have raymarched reflections -- or traced -- like we do it in deppanuer".
 

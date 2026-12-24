@@ -50,7 +50,7 @@ Every car that moves tilts the hull. Tap a car. One crane brings it to the door 
 - Each planner stays pure, with its own test: `src/tower/tower.ts`, `src/shaft/lift.ts`, `src/silo/lift.ts`, `src/screw/turn.ts`, and `src/barge/crane.ts` with `src/barge/balance.ts`.
 - The kit (`src/`, `src/scene/`, `src/ui/`) knows no garage. A garage folder gives it three things through `src/site.ts`: its numbers, its light and its parts. The numbers load first.
 - In a shaft, a free outer place always has a free inner one beside it, so no hole gets lost.
-- Cars and springs come from `shared/cars.js` and `shared/carsprings.js`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
+- Cars and springs come from `shared/vehicles/`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
 - Every part of a car model is one instanced mesh. The paint is an instance attribute. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The Tower's default bearing is -28, so that the ways out and the waiting cars both show.
@@ -111,9 +111,9 @@ A lit garage with depth and a camera that turns round it is a Scene; a few hundr
 | `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
 | `shared/backend.js` | `startRenderer`: WebGPU, else WebGL2. `?gl` and `?gpu` force one |
-| `shared/cars-tsl.ts` | `rigCar`: the rig as node materials. `capped`: the car sides that three.js 0.170 cuts |
-| `shared/cars.js` | `CARS`, `makeCar` with `rig: true` and `far`, `swayMatrix` |
-| `shared/carsprings.js` | `bakeRide`, `addTrack`: the baked lean. `makeRide`, `stepRide`: the live springs. `SPRINGS`, `stillSway` |
+| `shared/vehicles/rig-tsl.ts` | `rigCar`: the rig as node materials. `capped`: the car sides that three.js 0.170 cuts |
+| `shared/vehicles/car.ts` | `CARS`, `makeCar` with `rig: true` and `far`, `swayMatrix` |
+| `shared/vehicles/springs.ts` | `bakeRide`, `addTrack`: the baked lean. `makeRide`, `stepRide`: the live springs. `SPRINGS`, `stillSway` |
 | `shared/slowtv.js` | `slowTV`: when the garage works by itself, and when it sleeps |
 | `shared/daytime.js` | `dayAt`: the moon or sun colour and level, and when the lamps are on |
 | `shared/devrows.js` | `moduleRows`, `readRows`: the Daytime hour row and the Rushing fog rows |
@@ -170,7 +170,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/scene/soil.ts` | 35 | The soil in layers, and the round hole that a cut opens |
 | `src/scene/env.ts` | 28 | The room to mirror, dark in a dark box |
 | `src/scene/cars.ts` | 240 | The cars, instanced, their paints, tap boxes and lean |
-| `src/scene/carkit.js`, `carkit.d.ts` | 9 | `shared/cars.js` and `shared/carsprings.js` with strict types |
+| `src/scene/carkit.js`, `carkit.d.ts` | 9 | The parts of `shared/vehicles/` that this toy uses |
 | `src/ui/bar.ts` | 159 | Bar spec |
 | `src/tower/index.ts` | 7 | The tower's load order |
 | `src/tower/site.ts` | 28 | Its numbers for the kit |
@@ -266,7 +266,7 @@ The scene draws with its light squeezed under 1, so that a bright lamp keeps a s
 `warm()` builds the scene's shaders before the first frame, with the same target and context as a frame. A `pass()` node cannot do that in three.js 0.186.1: the first frame then builds every shader again, and the page stands still for 3 to 5 s. In a hidden pane the first frame now comes after 5 s in place of 9 s.
 `tower/cut.ts` gives each box a level from 0 to 1. An instance attribute carries it to the cars and pallets, whose pixels drop out in a fine grain. A box at 1 leaves the draw, so it also leaves the shadows and the haze's depth.
 Film gets the camera and the haze's depth picture, so a turn of the tower blurs each surface by its own distance. A car that moves alone does not blur. The toy names no light, so lens dirt and flares that need a named light do not show.
-The rig of `shared/cars-tsl.ts` turns the wheels and leans the body in the vertex shader. Each instance has three attributes: `place` (x, y, z, turn), `ride` (the distance rolled, then the body's height, pitch and roll) and `tint` (the paint, then the cutaway level). The shadow pass reads them too.
+The rig of `shared/vehicles/rig-tsl.ts` turns the wheels and leans the body in the vertex shader. Each instance has three attributes: `place` (x, y, z, turn), `ride` (the distance rolled, then the body's height, pitch and roll) and `tint` (the paint, then the cutaway level). The shadow pass reads them too.
 `street.ts` and each garage's `run.ts` list each move as it begins, with the car's place over time. In Baked, `cars.ts` runs the springs over that move once, at 60 steps a second, and keeps the track; new times or springs bake again. Tracks that overlap add up. In Physics, it feels the push from each car's change of place in every frame.
 
 ### Uniforms

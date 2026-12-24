@@ -150,7 +150,7 @@ menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
 menuEntries.push('shared/surfaces.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
-menuEntries.push('shared/cars-tsl.ts', 'shared/vehicles/car.ts', 'shared/vehicles/rig-tsl.ts', 'shared/vehicles/springs.ts');
+menuEntries.push('shared/vehicles/car.ts', 'shared/vehicles/rig-tsl.ts', 'shared/vehicles/springs.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.

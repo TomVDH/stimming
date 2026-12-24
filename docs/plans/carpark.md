@@ -6,7 +6,7 @@ Status: active · Bean: `stimming-i9j0` · The next models and two entrances: [c
 
 Idea 381 "Robot car park" in `docs/toy-ideas.md`, group E: a cutaway of an automated parking tower; pallets slide like a tile puzzle; ask for a car and the tower shuffles it to the exit.
 Tom kept it on 2026-12-06 (`docs/toy-shortlist.md`, epic `stimming-p0bu`). It starts in Slate.
-No built toy is close. `shared/cars.js` (Tom, 2026-12-06: "Looks good") draws the cars.
+No built toy is close. `shared/vehicles/car.ts` (Tom, 2026-12-06: "Looks good") draws the cars.
 
 Tom's words (2026-12-06): "ok" to the moment below, "ok" to the Scene stack, then "ok" to this plan.
 
@@ -35,7 +35,7 @@ My calls (correct any of them):
 - Toy work commits on `main` in the shared checkout through `tools/commit.sh`. `toys.json` goes in as hunks.
 - One visual change per step. Tom judges each step live before the next one starts.
 - The Slate tile in `index.html` is a menu change: its own bean, Tom's yes.
-- No edit in `shared/`. `shared/cars.js` is used as it is.
+- No edit in `shared/`. `shared/vehicles/car.ts` is used as it is.
 - Never start a server or a browser. Check in the in-app pane on Tom's `localhost:8000`.
 
 ## Model
@@ -66,7 +66,7 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/carpark.md` from `_temp
 ## Steps (Tom judges each one)
 
 1. **Scaffold and the puzzle.** Page, shell, bar, camera, Dev POV rows. Grey blocks: the frame, the pallets, box cars. Tap a car: the pallets shuffle it to the exit bay and it drives out. A new box car backs in.
-2. **The cars.** Real cars from `shared/cars.js`, a mix of kinds and paints.
+2. **The cars.** Real cars from `shared/vehicles/car.ts`, a mix of kinds and paints.
 3. **The tower.** Steel columns and beams, rails, lift chains, concrete floor, the exit bay with its door.
 4. **The light.** Night. Practical lamps per floor, a warning beacon that turns while the tower moves, light haze.
 5. **Hardening.** Reduced motion, hidden tab, idle sleep, three pane sizes, perf budget, clean console.
