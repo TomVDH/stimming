@@ -1,7 +1,7 @@
 // The lift's work: it rises and turns at the same time, takes a pallet, and puts it away.
 // Slot i is the cell of bay k on level l. Every cell opens to the lift, so no car blocks another.
 // Pure: no three.js, no DOM.
-import { goneAt, timeOf } from '../pace.ts';
+import { EMPTY, goneAt, timeOf } from '../pace.ts';
 import { ARM, CELL, COLS, FIRST, levelY, PALLETS, RING, SLOTS } from './dims.ts';
 
 export const NONE = -1;
@@ -29,7 +29,7 @@ export function makeRing(seed: number): Int16Array {
 export const PACE = { lift: 2, pull: 0.7, turn: 15, twist: 8, slide: 0.9, shove: 0.7, pause: 0.5 };
 const DEG = 360 / RING, REACH = CELL - ARM;
 const rise = (a: Stop, b: Stop) => Math.abs(levelY(b.l) - levelY(a.l)), turn = (a: Stop, b: Stop) => Math.abs(swing(a.k, b.k)) * DEG;
-/** The seconds of a move. The slower of the rise and the turn counts. */
+/** The seconds of a move with a pallet. The slower of the rise and the turn counts. */
 export const goTime = (a: Stop, b: Stop) => Math.max(timeOf(rise(a, b), PACE.lift, PACE.pull), timeOf(turn(a, b), PACE.turn, PACE.twist));
 
 /** A step on the clock. */
@@ -38,8 +38,9 @@ export type Timed = Step & { t0: number; t1: number };
 export function trip(p: number, at: Stop, from: Stop, to: Stop): Timed[] {
   const steps: Step[] = [{ kind: 'go', from: at, to: from }, { kind: 'take', p, at: from }, { kind: 'go', from, to }, { kind: 'put', p, at: to }];
   let t = 0;
-  return steps.filter(s => s.kind !== 'go' || goTime(s.from, s.to) > 0).map(s => {
-    const t0 = t, t1 = t0 + (s.kind === 'go' ? goTime(s.from, s.to) : timeOf(REACH, PACE.slide, PACE.shove));
+  return steps.filter(s => s.kind !== 'go' || goTime(s.from, s.to) > 0).map((s, n, all) => {
+    // The lift is empty on its way to a pallet.
+    const t0 = t, t1 = t0 + (s.kind === 'go' ? goTime(s.from, s.to) / (all[n + 1].kind === 'take' ? EMPTY : 1) : timeOf(REACH, PACE.slide, PACE.shove));
     t = t1 + PACE.pause;
     return { ...s, t0, t1 };
   });
@@ -56,7 +57,7 @@ export const slideShare = (m: Timed, t: number) => share(REACH, PACE.slide, PACE
 
 /** The free cell with the least travel from a stop, and then on to the next one. */
 export function nearest(slot: Int16Array, from: Stop, next: Stop | null): number {
-  const cost = (i: number) => goTime(from, stopOf(i)) + (next ? goTime(stopOf(i), next) : 0);
+  const cost = (i: number) => goTime(from, stopOf(i)) + (next ? goTime(stopOf(i), next) / EMPTY : 0);
   return [...slot.keys()].filter(i => slot[i] === NONE).reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }
 /** Which trip comes first: the one that starts nearest to the lift. */

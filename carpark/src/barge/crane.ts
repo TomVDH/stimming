@@ -37,7 +37,7 @@ export const places = (slot: Int16Array, c: number) => [...slot.keys()].filter(i
 
 /** Speeds and pulls in metres and seconds: the crane along the aisle, its lift, a pallet, and a crane that keeps the balance. pause: the rest between steps. wait: the time for a second tap. */
 export const PACE = { run: 1.8, tug: 0.5, lift: 1, pull: 0.6, slide: 0.9, shove: 0.7, poise: 1.6, pause: 0.5, wait: 0.9 };
-/** The seconds of a move. The slower of the run and the lift counts. */
+/** The seconds of a move with a pallet. The slower of the run and the lift counts. */
 export const goTime = (a: Stop, b: Stop) => Math.max(timeOf(Math.abs(b.x - a.x), PACE.run, PACE.tug), timeOf(Math.abs(b.y - a.y), PACE.lift, PACE.pull));
 const deep = (i: number) => -ROW[rowOf(i)];
 export const slideTime = (i: number) => timeOf(deep(i), PACE.slide, PACE.shove);

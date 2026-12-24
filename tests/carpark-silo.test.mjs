@@ -31,7 +31,8 @@ test('a turn takes the short way round', () => {
 
 test('the lift rises and turns at the same time, and stops at the right cell', () => {
   const a = { l: -1, k: 4 }, b = { l: 15, k: 12 }, [m] = trip(0, a, b, a);
-  assert.equal(m.t1, goTime(a, b));
+  // The lift has no pallet yet, so it takes half the time.
+  assert.equal(m.t1, goTime(a, b) / 2);
   let was = { up: 0, round: 0 }, both = false;
   for (let t = 0; t <= m.t1; t += DT) {
     const s = goShare(m, t);
@@ -42,6 +43,14 @@ test('the lift rises and turns at the same time, and stops at the right cell', (
   assert.ok(both);
   const end = goShare(m, m.t1);
   assert.ok(Math.abs(end.up - 1) < 1e-9 && Math.abs(end.round - 1) < 1e-9);
+});
+
+test('an empty lift moves at twice the speed of a full one', () => {
+  const a = { l: -1, k: 4 }, b = { l: 15, k: 12 }, [go, , back] = trip(0, a, b, a), stays = trip(0, b, b, a);
+  assert.ok(Math.abs((back.t1 - back.t0) - 2 * (go.t1 - go.t0)) < 1e-9);
+  // The lift stands at the pallet, so its one ride is with it.
+  assert.equal(stays[0].kind, 'take');
+  assert.ok(Math.abs(stays[1].t1 - stays[1].t0 - goTime(b, a)) < 1e-9);
 });
 
 test('the nearest trip comes first, and a new car goes to the free cell on the way', () => {

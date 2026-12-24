@@ -1,7 +1,7 @@
 // The lift's work, as steps: ride to a level, take a pallet, put a pallet away.
 // Slot i is column c on level l: i = l * COLS + c. An inner pallet blocks the outer one behind it.
 // Pure: no three.js, no DOM.
-import { goneAt, timeOf } from '../pace.ts';
+import { EMPTY, goneAt, timeOf } from '../pace.ts';
 import { CELL, COLS, EACH, LEVELS, levelY, SLOTS } from './dims.ts';
 
 export const NONE = -1;
@@ -68,9 +68,11 @@ export const PACE = { lift: 1.6, pull: 0.7, slide: 0.9, shove: 0.7, pause: 0.5 }
 /** A step on the clock, with its length in metres. */
 export type Timed = Step & { t0: number; t1: number; far: number };
 export function schedule(steps: Step[], t: number): Timed[] {
-  return steps.map(s => {
+  return steps.map((s, n) => {
     const ride = s.kind === 'ride', far = ride ? Math.abs(levelY(s.to) - levelY(s.from)) : (before(s.i) >= 0 ? 2 : 1) * CELL;
-    const t0 = t, t1 = t0 + (ride ? timeOf(far, PACE.lift, PACE.pull) : timeOf(far, PACE.slide, PACE.shove));
+    // The lift is empty on its way to a pallet.
+    const pace = steps[n + 1]?.kind === 'take' ? EMPTY : 1;
+    const t0 = t, t1 = t0 + (ride ? timeOf(far, PACE.lift, PACE.pull) / pace : timeOf(far, PACE.slide, PACE.shove));
     t = t1 + PACE.pause;
     return { ...s, t0, t1, far };
   });

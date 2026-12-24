@@ -3,6 +3,7 @@
 // Two taps in different halves: both cranes fetch at the same time.
 import { reduced } from '../../../shared/stim.js';
 import { carOn, fillLot, tonnes } from '../lot.ts';
+import { EMPTY } from '../pace.ts';
 import { doorAt, DRIVE, driveAt, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { flat, level, poise, stepBalance } from './balance.ts';
@@ -86,7 +87,7 @@ function dig(side: number, p: number): Step[] {
   const { slot, cranes } = barge, i = slot.indexOf(p), gate = before(i), steps: Step[] = [{ kind: 'go', to: stopOf(i) }];
   if (gate >= 0 && slot[gate] !== NONE) {
     const q = slot[gate], all = moment() - mass(q) * bayX(bayOf(gate));
-    const cost = (j: number) => 2 * goTime(stopOf(gate), stopOf(j)) + costOf(all + mass(q) * bayX(bayOf(j)));
+    const cost = (j: number) => (1 + 1 / EMPTY) * goTime(stopOf(gate), stopOf(j)) + costOf(all + mass(q) * bayX(bayOf(j)));
     const to = places(slot, side).reduce((a, b) => (cost(b) < cost(a) ? b : a));
     steps.push({ kind: 'take', p: q, i: gate }, { kind: 'go', to: stopOf(to) }, { kind: 'put', p: q, i: to }, { kind: 'go', to: stopOf(i) });
     slot[gate] = NONE;
@@ -102,7 +103,7 @@ function counter(side: number): number {
   let best = NONE, least = Infinity;
   for (const [i, p] of slot.entries()) {
     if (p < 0 || halfOf(i) !== side || carOn[p] < 0 || queue.includes(p) || before(i) >= 0 && slot[before(i)] !== NONE) continue;
-    const cost = goTime(cranes[side], stopOf(i)) + 6 * (2.5 - mass(p));
+    const cost = goTime(cranes[side], stopOf(i)) / EMPTY + 6 * (2.5 - mass(p));
     if (cost < least) { least = cost; best = p; }
   }
   return best;
@@ -180,7 +181,7 @@ function stepCrane(c: Crane, side: number, dt: number) {
   }
   if (!c.t) {
     c.from = { x: c.x, y: c.y };
-    c.time = s.kind === 'go' ? goTime(c.from, s.to) : slideTime(s.i);
+    c.time = s.kind === 'go' ? goTime(c.from, s.to) / (c.load < 0 ? EMPTY : 1) : slideTime(s.i);
     lean(c, s);
   }
   c.t += dt;

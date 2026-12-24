@@ -13,7 +13,7 @@ const { carOn, tonnes } = await import('../carpark/src/lot.ts');
 const { DOORS, place, REACH } = await import('../carpark/src/lane.ts');
 const { EACH, HALF, HOME, PALLETS, ROW, SLOTS } = await import('../carpark/src/barge/dims.ts');
 const { flat, level, poise, stepBalance, TANKS } = await import('../carpark/src/barge/balance.ts');
-const { before, bayOf, doorStop, halfOf, makeHull, NONE, places, rowOf, stopOf } = await import('../carpark/src/barge/crane.ts');
+const { before, bayOf, doorStop, goTime, halfOf, makeHull, NONE, places, rowOf, stopOf } = await import('../carpark/src/barge/crane.ts');
 const run = await import('../carpark/src/barge/run.ts');
 const { doorAt, street } = await import('../carpark/src/street.ts');
 const { asked, fetch, fill, moment, settle, sideOf, stepAuto, stepRun, X, Y, Z } = run;
@@ -52,6 +52,25 @@ test('a weight tips its end down, the pumps bring it back, and the hull comes to
   assert.ok(t < 40 && flat(b) && Math.abs(b.water + 30) < 0.1);
   assert.equal(level(1e4).water, -TANKS);
   assert.equal(poise(20, 2, -HOME, 0), -10);
+});
+
+test('an empty crane moves at twice the speed of a full one', () => {
+  ready(5);
+  let empty = 0, full = 0;
+  const seen = new Set();
+  fetch(3);
+  fetch(EACH + 9);
+  for (let t = 0; t < 300; t += DT) {
+    stepRun(DT, still);
+    for (const c of run.barge.cranes) {
+      const s = c.steps[0];
+      if (s?.kind !== 'go' || !c.t || seen.has(s)) continue;
+      seen.add(s);
+      assert.ok(Math.abs(c.time * (c.load < 0 ? 2 : 1) - goTime(c.from, s.to)) < 1e-9);
+      if (c.load < 0) empty++; else full++;
+    }
+  }
+  assert.ok(empty >= 2 && full >= 4);
 });
 
 // The rules that hold at every moment.

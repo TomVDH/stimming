@@ -43,6 +43,7 @@ Every car that moves tilts the hull. Tap a car. One crane brings it to the door 
 ## Rules
 
 - Big parts move slowly and heavily. Each move eases in and out, with a pause between moves. A pallet that goes on in a straight line does not stop at each slot: it keeps one speed to the end (Tom, 2026-12-23: "smoothen it").
+- An empty lift runs at twice the speed: it does the same move in half the time (`EMPTY` in `src/pace.ts`; Tom, 2026-12-24: "when the lift is empty -- its speed is 2x -- across all parkades"). It counts for the lifts of the Shaft and the Silo and the cranes of the Barge. In the Tower and the Screw each move carries a car, so nothing there runs empty.
 - Each planner stays pure, with its own test: `src/tower/tower.ts`, `src/shaft/lift.ts`, `src/silo/lift.ts`, `src/screw/turn.ts`, and `src/barge/crane.ts` with `src/barge/balance.ts`.
 - The kit (`src/`, `src/scene/`, `src/ui/`) knows no garage. A garage folder gives it three things through `src/site.ts`: its numbers, its light and its parts. The numbers load first.
 - In a shaft, a free outer place always has a free inner one beside it, so no hole gets lost.
@@ -142,7 +143,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/picture.ts` | 58 | The picture: scene, haze, tone map, Film |
 | `src/view.ts` | 73 | Camera, its turn, and canvas size |
 | `src/input.ts` | 92 | Tap, drag and keys |
-| `src/pace.ts` | 11 | How a heavy part speeds up and slows down (pure) |
+| `src/pace.ts` | 13 | How a heavy part speeds up and slows down (pure) |
 | `src/lot.ts` | 11 | Which car stands on which pallet |
 | `src/lane.ts` | 42 | The doors' lanes and turntables, each on its own street (pure) |
 | `src/street.ts` | 301 | A fetch at the door: the shutter, the turntable, the barrier, and the cars on the street |
@@ -190,7 +191,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/shaft/look.ts` | 29 | Their light for the kit |
 | `src/shaft/garage.ts` | 51 | Their parts for the kit |
 | `src/shaft/dims.ts` | 22 | Their sizes (pure) |
-| `src/shaft/lift.ts` | 83 | The lift's plan and clock (pure) |
+| `src/shaft/lift.ts` | 85 | The lift's plan and clock (pure) |
 | `src/shaft/run.ts` | 148 | The two lifts at work, the taps that wait, and Slow TV |
 | `src/shaft/sensors.ts` | 54 | Which lamps are on: at rest, woken, or with the lift (pure) |
 | `src/shaft/lampmap.ts` | 42 | Where each tube hangs, and how far it is on |
@@ -205,7 +206,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/silo/look.ts` | 32 | Its light for the kit |
 | `src/silo/garage.ts` | 63 | Its parts for the kit |
 | `src/silo/dims.ts` | 26 | Its sizes (pure) |
-| `src/silo/lift.ts` | 64 | The lift's trips and clock, and which one comes first (pure) |
+| `src/silo/lift.ts` | 65 | The lift's trips and clock, and which one comes first (pure) |
 | `src/silo/run.ts` | 167 | The lift and the two doors at work, the taps that wait, and Slow TV |
 | `src/silo/sensors.ts` | 57 | Which lamps are on: at rest, woken, or on a trip (pure) |
 | `src/silo/lampmap.ts` | 51 | Where each tube hangs, how far it is on, and the lift's lamp |
@@ -233,7 +234,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/barge/dims.ts` | 27 | Its sizes (pure) |
 | `src/barge/balance.ts` | 49 | The moments, the tanks and the tilt (pure) |
 | `src/barge/crane.ts` | 58 | The cranes' slots, moves and paces (pure) |
-| `src/barge/run.ts` | 258 | The cranes, the doors and the hull at work, the taps that wait, and Slow TV |
+| `src/barge/run.ts` | 259 | The cranes, the doors and the hull at work, the taps that wait, and Slow TV |
 | `src/barge/sensors.ts` | 51 | Which lamps are on: at rest, woken, or at work (pure) |
 | `src/barge/lampmap.ts` | 46 | Where each tube is, and how far it is on |
 | `src/barge/lamps.ts` | 78 | The tubes |
@@ -282,7 +283,7 @@ None.
 | Reduced motion | Each move shows at its end, with no travel; the lamps still fade; the bodies do not lean; a drag turns with no ease and no throw; the beacon's beam and the haze stand still; Film does not draw |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
 | Lost GPU | The page loads again, because the baked surfaces and the haze noise are gone. A second loss within a minute shows the fail line |
-| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. On WebGPU, 2528 x 1568 px in a pane tab, the same fetch takes 9 ms a frame (median) and 18 ms at p90; the WebGL build before it took 17 and 33 ms. A plan takes 32 ms, 100 ms at most. A shuffle for one car takes 42 s on average and 100 s at most; for two cars at once 63 s and 97 s. Two doors pass 78 to 80 cars an hour, one door 51 to 53. The two shafts pass 81 cars an hour, and the silo's one lift 43. Both lifts at work, Lively, 2528 px wide in a pane tab: 60 frames a second, 26 ms at worst in 4 s The silo with its lift at work, 2528 px wide, Lively: about 8.5 ms a frame (median), 17 to 19 ms at p95, after the first 10 seconds of a load. The Screw at work, 2528 px wide, Lively, on a shared computer, 2026-12-24: 32 ms a frame (median), until the sharpness steps down; the Silo in the same hour took 16.7 ms. Measure again on a quiet computer. |
+| Measured | 292 cars in a shuffle, 1814 x 1820 px, in-app pane on a shared computer, 2026-12-23: 186 draw calls and 3.3 million triangles a frame (7.3 million with fine cars only). The free loop runs at 8.5 ms a frame (median) and 33 ms at p95; the pane was hidden for a part of that run, so measure again. On WebGPU, 2528 x 1568 px in a pane tab, the same fetch takes 9 ms a frame (median) and 18 ms at p90; the WebGL build before it took 17 and 33 ms. A plan takes 32 ms, 100 ms at most. A shuffle for one car takes 42 s on average and 100 s at most; for two cars at once 63 s and 97 s. Two doors pass 78 to 80 cars an hour, one door 51 to 53. With empty lifts at twice the speed, the two shafts pass 88 cars an hour (82 before), the silo's one lift 51 (45 before), and the barge 76 (70 before). Both lifts at work, Lively, 2528 px wide in a pane tab: 60 frames a second, 26 ms at worst in 4 s The silo with its lift at work, 2528 px wide, Lively: about 8.5 ms a frame (median), 17 to 19 ms at p95, after the first 10 seconds of a load. The Screw at work, 2528 px wide, Lively, on a shared computer, 2026-12-24: 32 ms a frame (median), until the sharpness steps down; the Silo in the same hour took 16.7 ms. Measure again on a quiet computer. |
 
 ## State and storage
 
@@ -308,8 +309,8 @@ None.
 `tests/carpark-run.test.mjs`: two cars leave and come in together, one car uses one door, two taps wait, cars on the street keep apart, no car is lost, and Slow TV keeps the garage at work and then lets it stop.
 `tests/carpark-rush.test.mjs`: a line comes to both doors and the tower empties it, every car is in one place, the cars keep apart, and taps or new rushes at any time never stop the tower.
 `tests/carpark-sensors.test.mjs`: a few lamps are on at rest, a touch and a turn wake the near ones, they go off bay by bay, and a run lights only the car and the boxes just behind it.
-`tests/carpark-shaft.test.mjs`: the lift can bring every car and put it away with the way free each time, 500 cars in a row leave no lost hole, moves start and end at rest, no two pallets touch, each lift has its own two waiting taps, Slow TV works both lifts, and the light goes with the lift.
-`tests/carpark-silo.test.mjs`: the lift turns the short way, rises and turns at the same time, the nearest trip comes first, each door has its own street, no two pallets share a cell, two taps go to two doors, Slow TV works for an hour, and a trip lights only its own cell.
+`tests/carpark-shaft.test.mjs`: the lift can bring every car and put it away with the way free each time, 500 cars in a row leave no lost hole, moves start and end at rest, no two pallets touch, each lift has its own two waiting taps, an empty lift moves at twice the speed, Slow TV works both lifts, and the light goes with the lift.
+`tests/carpark-silo.test.mjs`: the lift turns the short way, rises and turns at the same time, moves at twice the speed when it is empty, the nearest trip comes first, each door has its own street, no two pallets share a cell, two taps go to two doors, Slow TV works for an hour, and a trip lights only its own cell.
 `tests/carpark-screw.test.mjs`: each cell stays on its spiral line, a pallet stops level with its own door, two cars across the tower leave at one stop, the shortest turn comes first, the doors are shut while the tower turns, Slow TV works for an hour, and work lights only its own cells.
 `tests/carsprings.test.mjs`: the springs settle, stay inside their stops, act the same at any frame rate, and a baked move plays the same lean as the live springs.
 
