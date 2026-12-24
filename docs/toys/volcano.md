@@ -29,7 +29,7 @@ Idea 365, group C: a volcano erupts. Bean `stimming-4wnw`. Plan: [volcano.md](..
 - Raymarched clouds: a broken collar round the summit and a broken deck overhead, for scale.
 - One key light: the vent. The flash, the fountain, the bolts and the hot bombs light the clouds, the column, the cone and the village.
 - A Vulcanian blast that opens into a short fountain: bombs on trails, an ash column, lightning, a pressure ring.
-- The ash column is a GPU fluid with Fire's smoke and flame shading.
+- The ash column is a GPU fluid with Fire's smoke and flame shading. The vent feeds it for up to 4 min after a full hold.
 - Wide stage: the vent sits right of centre. Tall stage: the lens widens.
 
 ## Controls
@@ -69,7 +69,7 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 
 ## QA
 
-Captures: `docs/qa/volcano/`. Headless Chromium with `--use-angle=gl` on the dev PC (RTX 3070): 60 fps through a full eruption at 1280 x 800, stage 2 included. Idle: no frames 62 s after the last input; none when hidden; none at rest under reduced motion. The audio context runs after a gesture and suspends at the end.
+Captures: `docs/qa/volcano/`. Headless Chromium with `--use-angle=gl` on the dev PC (RTX 3070): 60 fps through a full eruption at 1280 x 800, stage 2 included. Idle: no frames 62 s after the last input or the end of an eruption; none when hidden; none at rest under reduced motion. The audio context runs after a gesture and suspends at the end.
 
 ## Open
 

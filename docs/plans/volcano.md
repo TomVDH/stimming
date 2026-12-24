@@ -74,7 +74,7 @@ Delayed sound follows the batch rules: the audio clock, a handle per node, mute 
 
 - Lively while the pressure builds, an emitter runs, a bomb is hot or a bolt flashes.
 - Drifting at 30 fps while the cloud drifts and the crater steams.
-- Asleep 60 s after the last input; ambient motion eases to a stop over 2 s.
+- Asleep 60 s after the last input or the end of an eruption, whichever is later; ambient motion eases to a stop over 2 s.
 - Reduced motion: no shake, no steam drift, no twinkle. A blast still plays, with fewer streaks and a softer flash.
 
 ## Performance
@@ -118,5 +118,6 @@ References (Wikimedia Commons): Bromo and Semeru at sunrise from Penanjakan; Sum
 | Village | About 90 houses, 70 to 770 m out: plaster walls under hipped terracotta roofs, lit windows. One instanced mesh (`village.js`). |
 | Clouds | One raymarched pass at half size (`clouds.js`, after Railgun's cloud pass): a broken collar round the summit's flanks, a cap on the twin, a broken deck at 3.9 to 4.7 km. A composite writes their depth, so the cones and the clouds hide each other. |
 | Column | A 3D fluid on the GPU (`plume.js`, K3 from Jet hover's port of Fire): 48 x 72 x 48 cells of 70 m over the vent. The vent's jet loads heat and ash; buoyancy, wind and vorticity carry them into the deck. |
+| Feed | The vent feeds the column for 6 + 234 s² seconds (s: blast size): 4 min after a full hold, 8 s after a tap. The gas climbs about 3 km over the vent, through the deck; the deck hides the part above its base. |
 | Shading | The column takes Fire's smoke light (shadow taps, multi-scatter, powder, Henyey-Greenstein) and Fire's wood flame ramp, broken by the smoke's noise. It marches in the cloud pass and joins the clouds front to back by distance. |
 | Light | The vent, the flash, the bolts and the hot bombs light the collar, the deck, the column and the village walls, with falloff by distance. |

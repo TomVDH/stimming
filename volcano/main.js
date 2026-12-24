@@ -307,7 +307,9 @@ const RS = Math.sqrt(3.5);
 function drivePlume(dt) {
   const sdt = Math.min(dt, 1 / 30) * (frozen && !busy(W) ? 0 : 1);
   if (sdt <= 0) return;
-  const ash = W.emitters.find(e => e.kind === 'ash');
+  // The strongest feed drives the jet, so a new blast shows over an old one.
+  const feed = e => e.s * (1 - e.age / e.dur);
+  const ash = W.emitters.filter(e => e.kind === 'ash').sort((a, b) => feed(b) - feed(a))[0];
   const lean = [-0.05 * wind, 1, 0];
   if (ash) {
     const k = Math.max(0, 1 - ash.age / ash.dur), s = ash.s;
@@ -329,6 +331,8 @@ function frame(now) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
+    // An eruption keeps the toy awake; the 60 s count from its end.
+    if (busy(W)) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     const live = step(dt);

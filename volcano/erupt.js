@@ -46,7 +46,8 @@ export function blast(W, size) {
   }
   // The fountain and the column run as emitters over time.
   W.emitters.push({ kind: 'fountain', age: 0, dur: 1.5 + 9 * s, rate: (140 + 380 * s) * W.scale * soft, s, acc: 0 });
-  W.emitters.push({ kind: 'ash', age: 0, dur: 3 + 18 * s, rate: 7 + 26 * s, s, acc: 0 });
+  // The vent feeds the column for minutes: 4 min after a full hold, 8 s after a tap.
+  W.emitters.push({ kind: 'ash', age: 0, dur: 6 + 234 * s * s, rate: 7 + 26 * s, s, acc: 0 });
   // A column over a third of full size makes lightning.
   if (s > 0.35) {
     const n = Math.round(1 + 5 * (s - 0.35) / 0.65);
