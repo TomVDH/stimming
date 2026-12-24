@@ -1,8 +1,8 @@
 // The lanes and the trams' tracks on the roads: paths, and where two of them meet. Pure: no three.js here.
 import { AVENUE, BAYS, BLOCK, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, RING, SQUARE, STRIP, TURN } from './dims.ts';
 import type { Bay, Lanes } from './dims.ts';
-import { pen, poseOn } from './path.ts';
-import type { Chain, Pen, Pose } from './path.ts';
+import { pen, poseOn, sharedLane } from '../../shared/trafficsim.js';
+import type { Chain, Lane, Pen, Pose } from '../../shared/trafficsim.js';
 
 /** Each group has its own green. The left turns have the junction to themselves. */
 export type Group = 'main' | 'mainLeft' | 'avenue' | 'avenueLeft';
@@ -231,7 +231,7 @@ export const HOLD = Object.fromEntries(TRACK_IDS.map(t => [t, Object.fromEntries
 /** The last place where a vehicle stops before the ring. */
 export const LAST = Object.fromEntries(ALL.map(id => [id, Math.min(GIVE[id], ...TRACK_IDS.map(t => HOLD[t][id as PathId]?.at ?? Infinity))])) as Record<AnyId, number>;
 /** Two paths in one lane: b counts while its front is past from and its rear before upTo. shift takes b's scale to a's. */
-export interface Bond { from: number; upTo: number; shift: number }
+export type Bond = Lane;
 // Two paths part when this many metres lie between them. Two buses need more.
 const APART = 2.4, WIDE_APART = 3;
 /** The lane that two paths share. Two buses at one kerb of the square also share the lane past the stops. */
@@ -252,12 +252,12 @@ function bond(i: AnyId, j: AnyId, given?: [number, number]): Bond | null {
   const at = given ?? ([[0, 0], [a.long, b.long], [a.east, b.east], [a.top, b.top], [a.exit, b.exit], [a.mid, b.mid]] as const).find(([s, u]) => s !== undefined && u !== undefined && apart(i, s, j, u) < 0.01);
   if (!at) return null;
   const [s, u] = at as readonly [number, number];
-  let lo = 0, hi = 0;
-  while (lo < Math.min(s, u) && apart(i, s - lo, j, u - lo) < gap) lo += 0.5;
-  while (hi < Math.min(a.long - s, b.long - u) && apart(i, s + hi, j, u + hi) < gap) hi += 0.5;
+  const lane = sharedLane(a, b, s, u, gap);
   // A vehicle that still gives way is not in the other's lane yet.
   const line = a.arm && b.arm && a.arm !== b.arm ? GIVE[j] : 0;
-  return { from: lo < Math.min(s, u) ? Math.max(line, u - lo - 3) : -Infinity, upTo: hi < Math.min(a.long - s, b.long - u) ? u + hi : Infinity, shift: s - u };
+  // A rear swings a little wide where two paths part.
+  if (lane.from > -Infinity) lane.from = Math.max(line, lane.from - 3);
+  return lane;
 }
 export const BONDS = Object.fromEntries(ALL.map(a => [a, Object.fromEntries(ALL.map(b => [b, bonds(a, b)]))])) as Record<AnyId, Record<AnyId, Bonds>>;
 /** Where path i gives way to path j at the ring: j's part of the shared ground, and the point on i where it is past. */

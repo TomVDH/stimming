@@ -169,6 +169,8 @@ menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
 menuEntries.push('shared/handles.ts');
+// Traffic sim: paths, lights and drivers, pure maths (stimming-dnsb).
+menuEntries.push('shared/trafficsim.ts');
 // The FX lab scenes build file by file, so each loads on its first pick.
 menuEntries.push(...readdirSync(join(root, 'fxlab/scenes')).filter(f => f.endsWith('.ts')).map(f => `fxlab/scenes/${f}`));
 const builds = [

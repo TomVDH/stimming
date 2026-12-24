@@ -97,6 +97,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage`, `onReducedChange`, `pageReady`, `reduced`, `stage`, `whenVisible` |
 | `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
+| `shared/trafficsim.js` | Paths, lanes that paths share, lights, and the drivers; Dev group "Traffic sim" |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
 | `shared/cars.js` | `makeCar`: the cars and vans with their lamps, through `src/scene/carkit.js` |
 | `shared/carsprings.js` | `makeSway`, `stepSway`, `SPRINGS`: how a car's body leans |
@@ -119,9 +120,8 @@ Local copies of shared code: none.
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
-| `src/path.ts` | 43 | A path of straights and bends, and the point at a length (pure) |
 | `src/lanes.ts` | 282 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 275 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/traffic.ts` | 249 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 149 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 255 | Floors, what stands on them, and the quickest way over all floors (pure) |
@@ -148,7 +148,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 117 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 69 | Bar spec |
+| `src/ui/bar.ts` | 73 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline

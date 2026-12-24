@@ -1,7 +1,7 @@
 // The two rails of a track, straight or in a bend.
 import { GAUGE } from '../dims.ts';
-import { poseOn } from '../path.ts';
-import type { Chain } from '../path.ts';
+import { poseOn } from '../../../shared/trafficsim.js';
+import type { Chain } from '../../../shared/trafficsim.js';
 import { box, plate } from './grey.ts';
 
 /** A rail stands this high over its bed. */

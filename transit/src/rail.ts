@@ -2,7 +2,7 @@
 import { AVENUE, DOOR, FLOOR, LINE, SIDE, SQUARE, STATION, SUB } from './dims.ts';
 import { GIVE, pose, TRACK } from './lanes.ts';
 import type { TrackId } from './lanes.ts';
-import type { Pose } from './path.ts';
+import type { Pose } from '../../shared/trafficsim.js';
 import type { Road } from './traffic.ts';
 import { ZEBRAS } from './zebras.ts';
 

@@ -2,7 +2,7 @@
 import { Matrix4 } from 'three';
 import { FLOOR, STATION, SUB } from '../dims.ts';
 import { makeRail, midsOf, onTrack, STOCK } from '../rail.ts';
-import type { Pose } from '../path.ts';
+import type { Pose } from '../../../shared/trafficsim.js';
 import type { Stock, Train } from '../rail.ts';
 import { model } from './kit.ts';
 import type { Model } from './kit.ts';

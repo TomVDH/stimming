@@ -1,4 +1,6 @@
 // The road traffic: lights, followers and how each kind drives. Pure: no three.js here.
+import { bendTop, block, canStop, chance, comeIn, follow, lampAt, TRAFFIC } from '../../shared/trafficsim.js';
+import type { Ahead, Lamp, Moves } from '../../shared/trafficsim.js';
 import { DOOR } from './dims.ts';
 import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
 import type { BayStop, Cross, Group, Heading, PathId, TrackId } from './lanes.ts';
@@ -6,17 +8,9 @@ import { ON, ZEBRAS } from './zebras.ts';
 
 /** The lights: seconds of green for each group in turn, then yellow, then all red. */
 export const LIGHTS = { green: { main: 20, mainLeft: 12, avenue: 16, avenueLeft: 12 } as Record<Group, number>, yellow: 3, clear: 2 };
-const TURNS: Group[] = ['main', 'mainLeft', 'avenue', 'avenueLeft'];
-export type Lamp = 'green' | 'yellow' | 'red';
-export function lamp(group: Group, t: number): Lamp {
-  const gap = LIGHTS.yellow + LIGHTS.clear;
-  let u = t % TURNS.reduce((sum, g) => sum + LIGHTS.green[g] + gap, 0);
-  for (const g of TURNS) {
-    if (g === group) return u < 0 ? 'red' : u < LIGHTS.green[g] ? 'green' : u < LIGHTS.green[g] + LIGHTS.yellow ? 'yellow' : 'red';
-    u -= LIGHTS.green[g] + gap;
-  }
-  return 'red';
-}
+const PLAN = { ...LIGHTS, turns: ['main', 'mainLeft', 'avenue', 'avenueLeft'] as const };
+export type { Lamp };
+export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
 
 /** The kinds of shared/cars.js. */
 export type Small = 'sedan' | 'hatch' | 'van';
@@ -30,17 +24,17 @@ export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.
 export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
-const MOVES: Record<Kind, { top: number; a: number; b: number; side: number }> = {
+const MOVES: Record<Kind, Moves> = {
   sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
 // People keep a crossing for turn seconds while a vehicle waits.
 // Then the vehicles have it for rest seconds.
 const SHARED = { turn: 4, rest: 9 };
-// Speed at a give-way line, headway in seconds, gap at rest, and how fast a foot changes the pull and the brakes.
+// Speed at a give-way line.
 // A vehicle in the ring counts for the next arm from near metres before it.
 // On the square's bus roads a bus goes at town speed.
-const DRIVE = { square: 8, near: 26, ring: 6.5, head: 1.1, gap: 1.6, pull: 2.5, brake: 9 };
+const DRIVE = { square: 8, near: 26, ring: 6.5 };
 /** The bus stops: the front bumper's x, and the seconds at the stop. */
 export const HALT = { east: 24, west: 2, time: 14, square: 38 };
 const haltAt = (id: PathId) => PATHS[id].stop?.halt ?? (id === 'eastKerb' ? HALT.east - PATHS[id].x : PATHS[id].x - HALT.west);
@@ -69,7 +63,7 @@ function rearOn(a: Body, b: Body): number | null {
 type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb' | 'out' | 'back', number>>;
 const SHARE: Record<Heading | 'left', Share> = { east: { mid: 8, left: 3, right: 2, out: 3 }, west: { mid: 8, left: 4 }, north: { mid: 9, left: 4, right: 3 }, south: { mid: 6, left: 4, right: 2, kerb: 4, out: 3 }, left: { kerb: 4, back: 4 } };
 export function makeTraffic(seed = 7) {
-  const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const next = chance(seed);
   const all: Vehicle[] = [];
   let t = 0;
   const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
@@ -93,7 +87,7 @@ export function makeTraffic(seed = 7) {
   const busy = (g: Group) => inside.size > (inside.has(g) ? 1 : 0);
 
   // The free space ahead of a, and the speed of what stands there.
-  const ahead = { gap: 0, v: 0 };
+  const ahead: Ahead = { gap: 0, v: 0 };
   function look(a: Body) {
     ahead.gap = 1e3;
     ahead.v = a.v;
@@ -105,8 +99,6 @@ export function makeTraffic(seed = 7) {
       ahead.v = b.v;
     }
   }
-  // A line ahead acts as a vehicle that stands still.
-  const block = (d: number) => { if (d < ahead.gap) { ahead.gap = d; ahead.v = 0; } };
   // A vehicle stops before the ring while one that has the right of way comes round.
   const come = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > Math.max(GIVE[c.j], c.from - DRIVE.near) && b.s - b.long < c.upTo);
   // One in the ring stops for a vehicle that is still on its way in.
@@ -132,22 +124,22 @@ export function makeTraffic(seed = 7) {
   // True while the vehicles must leave a crossing to the people.
   const held = (w: Walk) => w.on > 0 || w.asks && w.rest <= 0;
   // People step on only before vehicles that can brake with ease.
-  const eases = (a: Vehicle, d: number) => a.v * a.v < 6 * Math.max(d - a.v * 0.5, 0.05);
-  const stops = (a: Vehicle, d: number) => a.v * a.v < 9 * Math.max(d - a.v * 0.1, 0.1);
+  const eases = (a: Vehicle, d: number) => canStop(a.v, d, 3, 0.5, 0.05);
+  const stops = (a: Vehicle, d: number) => canStop(a.v, d, 4.5, 0.1);
   function drive(a: Vehicle, dt: number) {
     const p = PATHS[a.path], k = MOVES[a.kind], bus = a.kind === 'bus' || a.kind === 'bendy', { stop } = p, mine = stop && moves[stop.kerb] === a;
     look(a);
     const line = p.line - a.s, go = line > 0 && lamp(p.group, t) === 'green' && !busy(p.group) && room(a);
     // A vehicle that can no longer stop with ease goes through on yellow.
     a.runs = go ? a.v * a.v > 5 * line : a.runs && a.v > 2;
-    if (line > 0 && !go && !a.runs) block(line + 1);
+    if (line > 0 && !go && !a.runs) block(ahead, line + 1);
     if (bus && !a.served) {
       const d = haltAt(a.path) - a.s;
       if (a.wait > 0) { a.wait -= dt; a.v = a.a = 0; a.served = a.wait <= 0; return; }
       if (d < 0.6 && a.v < 0.3) { a.wait = stop ? HALT.square : HALT.time; a.v = a.a = 0; if (mine) moves[stop!.kerb] = null; return; }
-      block(d + DRIVE.gap);
+      block(ahead, d + TRAFFIC.gap);
       const pull = (stop?.pull ?? -1) - a.s;
-      if (stop && !mine && pull > 0 && pull < 25) { if (moves[stop.kerb] || ahead.gap < pull) block(pull + 1); else moves[stop.kerb] = a; }
+      if (stop && !mine && pull > 0 && pull < 25) { if (moves[stop.kerb] || ahead.gap < pull) block(ahead, pull + 1); else moves[stop.kerb] = a; }
     }
     if (stop && a.served) {
       // It pulls out when the kerb is free, and lets the next bus move when it is past the last stop.
@@ -155,41 +147,26 @@ export function makeTraffic(seed = 7) {
       if (mine && a.s - a.long > stop.end) moves[stop.kerb] = null;
     }
     let top = stop && a.s - a.long < (stop.kerb === 'near' ? 1e3 : stop.end) && a.s > (stop.kerb === 'near' ? stop.halt - 60 : 0) ? DRIVE.square : k.top * a.keen;
-    // A driver slows before a bend, and speeds up when most of the body is out of it.
-    for (const g of p.segs) if (g.r && a.s - a.long * 0.6 < g.s + g.long) top = Math.min(top, Math.sqrt(k.side * a.keen * g.r + 1.6 * k.b * Math.max(0, g.s - a.s)));
+    top = bendTop(a, p.segs, k, top);
     const give = GIVE[a.path] - a.s;
     if (YIELDS[a.path].length && give > 0 && give < 40) {
       top = Math.min(top, Math.sqrt(DRIVE.ring ** 2 + 4 * give));
-      if (stops(a, give) && YIELDS[a.path].some(come)) block(give + 1);
+      if (stops(a, give) && YIELDS[a.path].some(come)) block(ahead, give + 1);
     }
     for (const g of guests) if (g.since) {
       const h = HOLD[g.path][a.path], d = h && g.s - g.long < h.over ? h.at - a.s : 0;
-      if (d > 0 && d < 40 && stops(a, d)) block(d + 1);
+      if (d > 0 && d < 40 && stops(a, d)) block(ahead, d + 1);
     }
-    for (const c of LEADS[a.path]) if (a.s < c.from && c.from - a.s < 40 && stops(a, c.from - a.s) && joins(c)) block(c.from - a.s + 1);
+    for (const c of LEADS[a.path]) if (a.s < c.from && c.from - a.s < 40 && stops(a, c.from - a.s) && joins(c)) block(ahead, c.from - a.s + 1);
     for (const c of ON[a.path]) {
       const d = c.at - a.s;
       // A bus that halts before the crossing takes its stop as its line.
       if (d < -0.1 || d > 45 || !stops(a, d) || stop && !a.served && stop.halt < c.at + 0.3) continue;
       // Where the rear comes to rest behind the vehicle ahead. No vehicle stands on a crossing.
-      const rest = a.s + ahead.gap - DRIVE.gap + ahead.v ** 2 / 6 - a.long;
-      if (held(walks[c.i]) || rest < c.past - 0.3) block(d + 0.6);
+      const rest = a.s + ahead.gap - TRAFFIC.gap + ahead.v ** 2 / 6 - a.long;
+      if (held(walks[c.i]) || rest < c.past - 0.3) block(ahead, d + 0.6);
     }
-    // The intelligent driver model: https://en.wikipedia.org/wiki/Intelligent_driver_model
-    const want = DRIVE.gap + Math.max(0, a.v * DRIVE.head + a.v * (a.v - ahead.v) / (2 * Math.sqrt(k.a * k.b)));
-    // No driver brakes much harder than the space needs.
-    const need = 1.5 * Math.max(0, a.v - ahead.v * 0.8) ** 2 / (2 * Math.max(ahead.gap - 1, 0.1));
-    const acc = Math.max(-7, -Math.max(k.b, need), k.a * (1 - (a.v / top) ** 4 - (want / Math.max(ahead.gap, 0.1)) ** 2));
-    if (a.v < 0.15 && acc < 0.2) {
-      // It stands. The next driver needs a moment to see that the road is free.
-      a.v = a.a = 0;
-      a.think = 0.3 + 0.5 * next();
-      return;
-    }
-    if (a.v === 0 && (a.think -= dt) > 0) return;
-    a.a += Math.min(DRIVE.pull * dt, Math.max(-DRIVE.brake * dt, acc - a.a));
-    a.v = Math.max(0, a.v + a.a * dt);
-    a.s += a.v * dt;
+    follow(a, ahead, k, top, dt, next);
   }
   // A vehicle that waits in the dark comes in when the lane has room.
   function enter(a: Vehicle) {
@@ -197,10 +174,7 @@ export function makeTraffic(seed = 7) {
     a.s = -0.01;
     look(a);
     if (ahead.gap < 9) return;
-    // The fastest start that needs no hard brakes.
-    const k = MOVES[a.kind];
-    a.v = 10;
-    while (a.v > 1 && DRIVE.gap + a.v * DRIVE.head + a.v * (a.v - ahead.v) / (2 * Math.sqrt(k.a * k.b)) > ahead.gap) a.v -= 0.5;
+    a.v = comeIn(ahead, MOVES[a.kind]);
     a.a = a.s = 0;
     a.out = false;
   }

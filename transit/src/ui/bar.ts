@@ -1,5 +1,6 @@
 // The bar: Settings, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
+import { TRAFFIC, TRAFFIC_ROWS } from '../../../shared/trafficsim.js';
 import { renderer, TOY } from '../setup.ts';
 import { CAM, home, put } from '../view.ts';
 import type { CamKey } from '../view.ts';
@@ -47,6 +48,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     springRow('rate', 'Springs: bounce (a second)', 0.6, 3, 0.05),
     springRow('damp', 'Springs: damper', 0.05, 1, 0.01),
     springRow('high', 'Springs: weight height (m)', 0.2, 1.2, 0.05),
+    ...TRAFFIC_ROWS.map(([k, label, min, max, step]) => (
+      { id: `traffic-${k}`, label: `Traffic: ${label.toLowerCase()}`, type: 'slider' as const, min, max, step, value: TRAFFIC[k], persist: true, group: 'Traffic sim',
+        onInput: (v: number) => { TRAFFIC[k] = v; } })),
     camRow('az', 'Camera bearing', -180, 180, 1),
     camRow('el', 'Camera pitch', -5, 60, 0.5),
     camRow('low', 'Lowest pitch', -5, 14, 0.5),

@@ -19,7 +19,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/stops.ts` | The square's bus stops: marks, shelters, poles |
 | `scene/park.ts` | The park: lawns, the knoll, flowers, trees |
 | `scene/rails.ts` | The two rails of a track, straight or in a bend |
-| `path.ts`, `lanes.ts` | Paths; the lanes, the turning tram tracks, and where they meet (pure, tested) |
+| `lanes.ts` | The lanes, the turning tram tracks, and where they meet (pure, tested) |
 | `traffic.ts` | Road traffic: lights, followers and the give-way rule (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
 | `zebras.ts` | The crossings: who walks where, and which lanes and tracks lie on them (pure, tested) |
@@ -45,4 +45,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `path.ts`, `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
