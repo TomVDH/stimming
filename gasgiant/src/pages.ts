@@ -1,7 +1,8 @@
 // The briefing's papers on the star: a logbook, a printout, a circular, two figures, a newspaper and a journal's page. Each is drawn on one canvas at its cut.
 import type { CanvasTexture, RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
-import { FACES, loadFaces, makeHand } from './hand.js';
+import { FACES, loadFaces, makeHand, makeWriter } from './hand.js';
+import type { Pen } from './hand.js';
 import * as PRESS from './press.js';
 import { morePages, onShot } from './more.js';
 
@@ -10,8 +11,9 @@ const SIZES = [[1600, 1200], [2400, 1500]], [W, H] = SIZES[0], LEAF = 1200;
 // The scientific papers. The device supplies this face.
 const TIMES = '"Times New Roman", Times, serif';
 // A page is a scan, or a photocopy with `copy`. A `spread` has two pages. A `flat` one has creases and no spine. Its age, 0 to 1, stains it.
+// The lamp shows a `lit` page's surface. Ink darkens its paper, and the pen dents it.
 // The camera on a page: the frame's middle and height in page pixels, its tilt in radians, and how far it slides in the shot.
-export interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; spread?: boolean; flat?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
+export interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; spread?: boolean; flat?: boolean; lit?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
 
 const print = (c: CanvasRenderingContext2D, px: number, style = '') => { c.font = `${style} ${px}px ${TIMES}`; };
 // Splits a long word between two consonants, at the last place that fits. Null: no such place.
@@ -252,39 +254,71 @@ function clockPaper(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHan
   sources(c, PRESS.REFS_96, LEAF + 620, 1330, wide);
 }
 
+// The two observers' hands, through all the years. P. Westergaard has a dip pen, C. Maridat a ballpoint.
+const WESTERGAARD: Pen = { ink: [0.17, 0.17, 0.19], face: FACES[1957], width: 0.055, lean: 0.03, wide: 1.03, loose: 1.4, flow: 1 };
+const MARIDAT: Pen = { ink: [0.17, 0.2, 0.31], face: FACES.later, width: 0.045, lean: 0.1, wide: 0.94, loose: 1.1, flow: 0.25, own: true };
+const RED: Partial<Pen> = { ink: [0.72, 0.2, 0.18], flow: 0.6 };
+// Ink on top of a photocopy. Only the blue of the sheet carries it, so it takes no toner.
+const BIRO: Partial<Pen> = { ink: [1, 1, 0.24], flow: 0.1, width: 0.055 };
+// One night's entry: how the pen and the writer are, and the cell with a smear or a bleed.
+interface Night { load?: number; tired?: number; smear?: number; bleed?: number }
+
+// Drawings in the logbook's margin, as lines of points. y runs down.
+const turned = (lines: number[][][], a: number) => lines.map(line => line.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]));
+const CHAIR = [[[0.08, 0], [0.11, 0.3], [0.12, 0.63]], [[0.09, 0.02], [0.09, 0.4]], [[0.42, 0.03], [0.4, 0.32], [0.45, 0.6]], [[0.08, 0.08], [0.25, 0.13], [0.42, 0.09]], [[0.1, 0.22], [0.26, 0.25], [0.41, 0.21]], [[0.1, 0.36], [0.26, 0.38], [0.42, 0.35]],
+  [[0.1, 0.63], [0.46, 0.6]], [[0.44, 0.59], [0.7, 0.75]], [[0.7, 0.73], [0.3, 0.79]], [[0.32, 0.8], [0.11, 0.62]], [[0.22, 0.64], [0.4, 0.76]], [[0.32, 0.63], [0.5, 0.75]], [[0.4, 0.62], [0.59, 0.74]],
+  [[0.13, 0.65], [0.08, 1.2], [-0.06, 2.1], [-0.16, 2.12]], [[0.31, 0.79], [0.3, 1.4], [0.2, 2.28], [0.08, 2.31]], [[0.67, 0.75], [0.78, 1.3], [0.98, 2.1], [1.1, 2.1]], [[0.68, 0.8], [0.8, 1.34]], [[0.46, 0.79], [0.5, 1.1], [0.44, 1.5], [0.62, 1.9], [0.74, 1.88]],
+  [[0.56, 0.77], [0.66, 1.2], [0.58, 1.6], [0.72, 2.36], [0.84, 2.38]], [[0.04, 1.46], [0.31, 1.5]]];
+const CUP = [[[0, 0.1], [0.32, 0.18], [0.64, 0.1], [0.32, 0.03], [0, 0.1]], [[0, 0.1], [0.05, 0.4], [0.2, 0.56], [0.45, 0.56], [0.59, 0.4], [0.64, 0.1]], [[0.63, 0.2], [0.8, 0.16], [0.78, 0.38], [0.57, 0.42]],
+  [[0.2, 0.56], [0.13, 0.76], [0.22, 0.98], [0.06, 1.02]], [[0.22, 0.98], [0.32, 1.04]], [[0.44, 0.56], [0.55, 0.72], [0.44, 0.94], [0.32, 0.92]], [[0.44, 0.94], [0.56, 1]], [[0.3, -0.06], [0.24, -0.2], [0.35, -0.32], [0.28, -0.48]]];
+// It has one finger too many.
+const HAND = [[[0.02, 1.02], [0.03, 0.76], [-0.12, 0.6], [-0.25, 0.42], [-0.17, 0.35], [0, 0.52], [0.01, 0.22], [0.06, 0.14], [0.1, 0.22], [0.12, 0.46], [0.13, 0.08], [0.18, 0], [0.23, 0.08], [0.23, 0.45], [0.26, 0.07], [0.31, 0], [0.35, 0.08], [0.34, 0.46], [0.39, 0.14], [0.44, 0.08], [0.47, 0.17], [0.44, 0.5], [0.51, 0.3], [0.57, 0.27], [0.58, 0.36], [0.5, 0.68], [0.44, 0.82], [0.46, 1.04]], [[0.1, 0.72], [0.24, 0.66], [0.38, 0.7]]];
+const SHOE = [[[0, 1], [0.02, 0.62]], [[0.02, 0.62], [0.18, 0.65], [0.34, 0.62]], [[0.34, 0.62], [0.38, 0.8], [0.62, 0.87], [0.74, 1]], [[0, 1], [0.36, 1.02], [0.74, 1]], [[0.02, 1.01], [0.02, 1.08]], [[0.02, 1.08], [0.2, 1.08]], [[0.2, 1.08], [0.2, 1.02]], [[0.33, 0.71], [0.44, 0.68]], [[0.38, 0.8], [0.49, 0.74]],
+  [[0.12, 0.63], [0.13, 0.4], [0.08, 0.2], [-0.08, 0.04], [-0.12, -0.14]], [[0.24, 0.63], [0.22, 0.42], [0.27, 0.22], [0.4, 0.06], [0.42, -0.12]], [[0.1, 0.26], [0.16, 0.02], [0.12, -0.2]], [[0.25, 0.3], [0.46, 0.18], [0.6, 0.17]], [[-0.04, 0.08], [-0.2, 0.06]], [[0.15, 0.04], [0.25, -0.1]], [[0.37, 0.09], [0.54, -0.02]], [[0.14, -0.06], [0.04, -0.17]]];
+// Blocks in a pile. One side of each is dark.
+const BLOCKS = [[0, 0], [1, 0.02], [0.5, -0.75], [0.53, -1.52]].flatMap(([x, y]) => {
+  const p = [[0, 0.25], [0.5, 0], [1, 0.25], [0.5, 0.5], [0, 0.75], [0.5, 1], [1, 0.75]].map(([a, b]) => [x + a, y + b]), edges = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [3, 5], [2, 6], [4, 5], [5, 6]];
+  return [...edges.map(([a, b]) => [p[a], p[b]]), ...[1, 2, 3, 4].map(i => [[x + 0.12 * i, y + 0.31 + 0.06 * i], [x + 0.12 * i - 0.05, y + 0.72 + 0.06 * i]])];
+});
+
 const PAGES: Page[] = [
   // 1957: the observer's logbook.
-  { at: [835, 545], tall: 880, turn: 0.05, slide: [26, 14], paper: '#cfccc4', age: 1, draw(c, hand) {
+  { at: [835, 545], tall: 880, turn: 0.05, slide: [26, 14], paper: '#cfccc4', lit: true, age: 1, draw(c) {
     c.strokeStyle = '#8f8d88';
     c.lineWidth = 1.5;
     for (let y = 150; y < H; y += 74) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
     for (const x of [190, 520, 740, 980]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-    c.strokeStyle = '#2b2b30';
     // Two observers keep the book. The second writes every other line.
-    const second = makeHand(c, 71, FACES.later);
-    const row = (y: number, cells: string[], pen = hand) => cells.forEach((s, i) => s && pen.write(s, [220, 545, 765, 1010][i], y, 42));
-    hand.write('S 4417', 220, 66, 52);
+    const first = makeWriter(c, 5, WESTERGAARD), second = makeWriter(c, 71, MARIDAT);
+    const row = (y: number, cells: string[], pen = first, night: Night = {}) => cells.forEach((s, i) => pen.write(s, [220, 545, 765, 1010][i] + 7 * stray(y + i), y, 42, { load: i ? undefined : night.load, tired: night.tired, smear: night.smear === i, bleed: night.bleed === i, room: [290, 180, 215, 130][i] }));
+    first.write('S 4417', 220, 66, 52);
     // Photoelectric magnitudes: a smaller number is a brighter star. The moon was full on 11 July.
-    row(140, ['Date', 'P.S.T.', 'Sky', 'Mag.']);
-    [['11 July', '1:40', 'moon', '8.42'], ['14 July', '1:35', 'moon', '8.43'], ['17 July', '2:10', 'thin cloud', '8.4~21'], ['19 July', '1:30', 'clear', '8.42'],
-      ['21 July', '0:40', 'clear', '8.38'], ['21 July', '1:15', 'clear', '8.38'], ['21 July', '1:50', 'clear', '8.38'], ['22 July', '1:30', 'clear', '8.42'],
-      ['25 July', '1:50', 'clear', '8.42'], ['28 July', '1:30', 'poor', '8.44']].forEach((cells, i) => {
-      c.strokeStyle = i % 2 ? '#2c3350' : '#2b2b30';
-      row(214 + 74 * i, cells, i % 2 ? second : hand);
-      (i % 2 ? second : hand).write(i % 2 ? 'C.M.' : 'P.W.', 96, 214 + 74 * i, 34);
+    row(140, ['Date', 'P.S.T.', 'Sky', 'Mag.'], first, { load: 0.95 });
+    ([[['11 July', '1:40', 'moon', '8.42'], { load: 1.15, bleed: 0 }], [['14 July', '1:35', 'moon', '8.43'], {}], [['17 July', '2:10', 'thin cloud', '8.4~21'], { load: 0.3, tired: 0.3 }], [['19 July', '1:30', 'clear', '8.42'], { smear: 2 }],
+      [['21 July', '0:40', 'clear', '8.38'], { load: 0.7 }], [['21 July', '1:15', 'clear', '8.38'], { tired: 0.4 }], [['21 July', '1:50', 'clear', '8.38'], { load: 1.2, tired: 0.8, smear: 1, bleed: 3 }], [['2~12 July', '1:30', 'clear', '8.42'], {}],
+      [['25 July', '1:50', 'clear', '8.42'], { load: 0.25 }], [['28 July', '1:30', 'poor', '8.44'], { tired: 0.9 }]] as [string[], Night][]).forEach(([cells, night], i) => {
+      const pen = i % 2 ? second : first, y = 214 + 74 * i;
+      row(y, cells, pen, night);
+      pen.write(i % 2 ? 'C.M.' : 'P.W.', 96, y, 34, { tired: night.tired });
     });
     // The first figure was not believed.
-    c.strokeStyle = '#a02a26';
-    hand.rule(1000, 502, 1110, 488, 5);
-    c.strokeStyle = '#2b2b30';
-    hand.write('8.38', 1140, 508, 42);
-    c.strokeStyle = '#a02a26';
-    hand.ring(1105, 562, 158, 122, 4.5);
-    hand.write('Not the plate.', 1262, 520, 42);
-    hand.write('Not the lens.', 1262, 588, 42);
+    const red = makeWriter(c, 23, { ...WESTERGAARD, ...RED }), other = makeWriter(c, 47, { ...MARIDAT, ...RED, width: 0.055 });
+    red.rule(1000, 502, 1110, 488, 5);
+    red.rule(1006, 494, 1104, 497, 3.5);
+    first.write('8.38', 1132, 508, 42, { load: 1.1 });
+    red.ring(1105, 562, 158, 122, 4.5, 1.3);
+    red.write('Not the plate.', 1272, 520, 42, { load: 1, room: 315 });
+    other.write('Not the lens.', 1274, 588, 42, { tired: 0.3, room: 315 });
+    // Two people wait for the sky to clear.
+    const pencil = makeWriter(c, 88, { ink: [0.4, 0.4, 0.42], flow: 0, loose: 1.3 });
+    pencil.sketch(turned(BLOCKS, -0.1), 1172, 236, 35, 2.2);
+    first.sketch(turned(CHAIR, 0.09), 1345, 166, 82, 2, 0.75);
+    second.sketch(turned(CUP, 0.12), 1482, 348, 70, 2.2, 0.8);
+    first.sketch(turned(SHOE, -0.07), 1226, 752, 98, 2.1, 0.8);
+    pencil.sketch(turned(HAND, 0.3), 1470, 676, 104, 2.4);
   } },
   // 1979: every event so far, on fan-fold paper.
-  { at: [850, 570], tall: 860, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', copy: true, age: 0.25, draw(c, hand) {
+  { at: [850, 570], tall: 860, turn: -0.04, slide: [-10, 30], paper: '#d6d6d0', copy: true, lit: true, age: 0.25, draw(c) {
     c.fillStyle = '#c2c5bd';
     for (let y = 40; y < H; y += 104) c.fillRect(110, y, W - 220, 52);
     c.fillStyle = '#4a4a48';
@@ -296,12 +330,15 @@ const PAGES: Page[] = [
     Array.from({ length: 32 }, (_, n) => n).filter(n => n > 9 && !LOST.includes(n)).forEach((n, i) => {
       c.fillText(`${String(n).padStart(3)}   ${eventDay(n)}   ${julian(n)}     1.041    0.000   ${timing(n).toFixed(3)}`, 160, 336 + 52 * i);
     });
-    c.strokeStyle = '#2b2b30';
-    hand.ring(1062, 720, 78, 430, 5);
-    hand.write('never late', 1270, 660, 41);
+    // One reader rings the column before the copy. Another writes on the copy.
+    // A third ticks the lines in pencil.
+    makeWriter(c, 18, { ...WESTERGAARD, width: 0.06 }).ring(1062, 720, 78, 430, 5, 1.2);
+    makeWriter(c, 31, { ...MARIDAT, ...BIRO }).write('never late', 1270, 660, 41, { tired: 0.3, room: 205 });
+    const pencil = makeWriter(c, 64, { ink: [0.36, 0.36, 0.36], flow: 0, loose: 1.6 });
+    for (let i = 0; i < 16; i++) if (i % 7 !== 4) pencil.sketch([[[0, 0], [0.28, 0.36], [0.4, 0.42], [1, -0.5 - 0.3 * stray(i)]]], 126 + 6 * stray(i + 9), 318 + 52 * i, 22, 3);
   } },
   // 1979: two circulars to the other observatories, in their binder. The left star is a common one: its times scatter.
-  { at: [1230, 735], tall: 1380, turn: 0.012, slide: [-24, -18], paper: '#d2cfc6', copy: true, spread: true, age: 0.25, draw(c, hand) {
+  { at: [1230, 735], tall: 1380, turn: 0.012, slide: [-24, -18], paper: '#d2cfc6', copy: true, spread: true, lit: true, age: 0.25, draw(c) {
     c.fillStyle = '#222226';
     const head = (x: number, no: number, date: string, title: string, by: string) => {
       print(c, 34);
@@ -333,10 +370,11 @@ const PAGES: Page[] = [
     story(PRESS.CIRCULAR_411B, 0, y + 600);
     head(LEAF, 412, '1979 July 2', 'Periodic Brightenings of S 4417', 'P. Westergaard and C. Maridat');
     y = story([...PRESS.CIRCULAR_412(julian(0)), ...PRESS.CIRCULAR_412B], LEAF, 350);
-    c.strokeStyle = '#2b2b30';
-    hand.rule(LEAF + 156, y - 78, LEAF + 890, y - 81, 4);
-    hand.rule(LEAF + 160, y - 71, LEAF + 880, y - 75, 3.5);
-    hand.write('?', LEAF + 905, y - 20, 54);
+    // One reader underlines the copy. The question was there before it.
+    const biro = makeWriter(c, 27, { ...MARIDAT, ...BIRO });
+    biro.rule(LEAF + 156, y - 78, LEAF + 890, y - 81, 4);
+    biro.rule(LEAF + 160, y - 71, LEAF + 880, y - 75, 3.5);
+    makeWriter(c, 44, { ...WESTERGAARD, width: 0.07 }).write('?', LEAF + 908, y - 16, 50, { load: 1 });
     table(LEAF, y + 34, 'Times of the Brightening', [240, 520, 800, 1030], ['E', 'Date (UT)', 'Hel. J.D.', 'O \u2212 C'],
       Array.from({ length: 32 }, (_, n) => n).filter(n => n > 11 && !LOST.includes(n)).map(n => [String(n), eventDay(n), julian(n), '0.000']));
   } },
@@ -524,7 +562,7 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
   let ready = false;
   onShot(() => { for (const s of sheets) s.shown = null; });
   void loadFaces().then(() => { ready = true; for (const s of sheets) s.shown = null; });
-  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0), size: uniform(new G.Vector2(1, 1)), fold: uniform(0), book: uniform(0), flat: uniform(0), fine: uniform(0.6), aim: uniform(0), how: uniform(0) };
+  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0), size: uniform(new G.Vector2(1, 1)), fold: uniform(0), book: uniform(0), flat: uniform(0), lit: uniform(0), kin: uniform(new G.Vector2()), fine: uniform(0.6), aim: uniform(0), how: uniform(0) };
   const wide = U.size.x, high = U.size.y;
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
@@ -547,12 +585,20 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       const away = length(p.div(size).add(64).sub(id).sub(vec2(draw(1), draw(2)).mul(1 - 2 * room).add(room)).mul(size)).mul(cloud(most * 0.9, seed).mul(0.6).add(0.7));
       return smoothstep(r, r.mul(1 - soft), away).mul(step(draw(4), share));
     };
+    // The paper's fibres. Ink creeps a little way along them.
+    const fibre = vn(vec3(p.x.add(p.y.mul(0.35)).div(2.2).add(64), p.y.sub(p.x.mul(0.35)).div(13).add(64), U.page.add(41))).sub(0.5).toVar();
+    const flecks = cloud(7, 3).toVar();
+    at.addAssign(vec2(fibre.mul(2.6).div(wide), flecks.sub(0.5).mul(2.2).div(high)).mul(U.lit.mul(U.copy.oneMinus())));
     const tone = map.sample(at).level(U.fine).rgb.toVar(), near = tone.r, soft = map.sample(at).level(U.fine.add(1.6)).r.toVar();
+    // A second sample: toward the lamp on paper, up the page on a copy.
+    const kin = map.sample(at.add(U.kin)).level(U.fine.add(1.6)).r.toVar(), patch = cloud(240, 50).toVar();
 
     // The photocopy: toner takes dark marks whole and breaks pale ones.
-    const dark = near.mul(0.7).add(soft.mul(0.3)).div(0.83).oneMinus().toVar();
+    // On a lit copy it starves some patches, and floods and slips in others.
+    const dark = near.mul(0.7).add(soft.mul(0.3)).div(0.83).oneMinus().add(patch.sub(0.52).mul(0.7).mul(U.lit).mul(smoothstep(0.8, 0.55, soft))).toVar();
+    const slip = kin.div(0.83).oneMinus().max(0).mul(smoothstep(0.5, 0.72, patch)).mul(0.58).mul(U.lit);
     const rough = cloud(2.6, 1).sub(0.5).mul(0.34).add(speck(1.4, 2).sub(0.5).mul(0.12));
-    const toner = smoothstep(0.3, 0.46, dark.add(rough)).mul(cloud(7, 3).mul(0.3).add(0.76).min(1));
+    const toner = smoothstep(0.3, 0.46, dark.add(rough)).mul(flecks.mul(0.3).add(0.76).min(1));
     const pale = dark.clamp(0, 0.3).mul(step(0.45, speck(2.4, 4))).mul(1.5);
     // Loose toner is thicker near the edges of the glass.
     const loose = step(speck(3, 5), smoothstep(260, 0, edge).mul(0.012).add(0.0011)).mul(0.75);
@@ -561,14 +607,14 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
     const lid = smoothstep(0.35, 0.75, exp(p.x.sub(wide).add(14).div(26)).add(cloud(70, 8).sub(0.5).mul(0.3)).add(cloud(4, 19).sub(0.5).mul(0.14)));
     // A scratch on the drum prints a thin broken line.
     const drum = smoothstep(1.6, 0.4, abs(p.x.sub(1236).add(cloud(300, 9).mul(3)))).mul(smoothstep(0.42, 0.6, vn(vec3(p.y.div(46), 3, U.page)))).mul(0.4);
-    const copy = mix(cloud(420, 10).mul(0.05).add(0.89).add(speck(1.8, 11).sub(0.5).mul(0.03)), float(0.07).add(speck(1.8, 12).mul(0.05)), max(max(toner, pale), max(max(loose, blot), max(lid, drum))).clamp(0, 1));
+    const copy = mix(cloud(420, 10).mul(0.05).add(0.89).add(speck(1.8, 11).sub(0.5).mul(0.03)), float(0.07).add(speck(1.8, 12).mul(0.05)), max(max(max(toner, pale), slip), max(max(loose, blot), max(lid, drum))).clamp(0, 1));
 
     // The scan: even light, and the scanner's own sharpening round the ink.
     const crisp = tone.add(near.sub(soft).mul(0.45));
     // The paper's own surface under a low lamp: fibres, a fine tooth, and slow waves. A newspaper is rougher.
     const relief = (size: number, seed: number) => cloud(size, seed).sub(vn(vec3(p.add(vec2(size * 0.3, size * 0.22)).div(size).add(64), U.page.mul(5).add(seed))));
-    const fibre = vn(vec3(p.x.add(p.y.mul(0.35)).div(2.2).add(64), p.y.sub(p.x.mul(0.35)).div(13).add(64), U.page.add(41))).sub(0.5);
-    const tooth = relief(3.2, 42).mul(0.2).add(relief(9, 43).mul(0.13)).add(fibre.mul(0.1)).add(relief(120, 44).mul(0.12)).add(relief(300, 45).mul(0.1)).mul(U.flat.mul(0.55).add(0.75));
+    const waves = relief(120, 44).mul(0.12).add(relief(300, 45).mul(0.1)).toVar();
+    const tooth = relief(3.2, 42).mul(0.2).add(relief(9, 43).mul(0.13)).add(fibre.mul(0.1)).add(waves).mul(U.flat.mul(0.55).add(0.75)).toVar();
     // Ink lies thin where the press or the type is worn.
     const thin = cloud(26, 46).mul(0.6).add(cloud(4.5, 47).mul(0.4)).sub(0.36).max(0).mul(0.5);
     // The print on the back shows through, but not through solid ink.
@@ -592,14 +638,25 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
     // Dirt on the scanner's glass draws one line along its travel.
     const track = smoothstep(1.3, 0.3, abs(p.x.sub(1328))).mul(0.055);
     const sheet = mix(crisp, vec3(0.76), rub).add(near.oneMinus().mul(thin).mul(0.45)).sub(0.5).mul(1.3).add(0.55);
-    const scan = sheet.add(back).add(tooth).add(pulp.mul(smoothstep(0.2, 0.7, near))).sub(spots).sub(worn).add(track).mul(spine.oneMinus());
+    const flat = sheet.add(back).add(tooth).add(pulp.mul(smoothstep(0.2, 0.7, near))).sub(spots).sub(worn).add(track);
+    // Fibres, waves and the pen's dents slope the lit sheet to the lamp.
+    const slope = tooth.mul(1.1).add(waves.mul(1.6)).add(soft.sub(kin).mul(0.55)).toVar();
+    // Thin ink breaks on the tooth. The rest darkens the light that the sheet returns.
+    const broken = smoothstep(0.2, 0.42, near).mul(smoothstep(0.74, 0.55, near)).mul(tooth.add(fibre.mul(0.5))).mul(1.1);
+    const soaked = sheet.add(broken).max(0.015).mul(slope.add(pulp).add(back.mul(1.35)).sub(spots).sub(worn).add(1));
+    // Pooled ink dries with a skin, and catches the lamp.
+    const skin = smoothstep(0.14, 0.05, near).mul(smoothstep(0.02, 0.16, slope)).mul(0.2);
+    const scan = mix(flat, soaked.add(skin).add(track), U.lit).mul(spine.oneMinus());
 
     // The lid is dark behind the page, darker in the page's shadow.
     // The other leaves of a book show past its two sides, one thin edge each.
     const past = max(p.x.negate(), p.x.sub(wide)).toVar(), tall = smoothstep(-1.5, 1.5, min(p.y, high.sub(p.y)));
     const leaves = h13(vec3(past.div(2.6).floor().add(9), 4, U.page)).mul(0.22).add(0.34).sub(past.mul(0.008)).mul(smoothstep(24, 21, past)).mul(step(0, past)).mul(tall).mul(U.book);
     const under = max(smoothstep(0, 46, edge.negate()).mul(0.05).add(0.05).add(speck(2, 18).mul(0.015)), leaves);
-    const paper = mix(scan, vec3(copy), U.copy).toVar();
+    // A copy is a sheet too. A pen on it leaves clean ink over the toner.
+    const pen = smoothstep(0.1, 0.72, tone.b.div(near.max(0.05)).oneMinus()).mul(U.lit).toVar();
+    const inked = vec3(copy).mul(slope.mul(0.55).mul(U.lit).add(1)).mul(mix(vec3(1), vec3(0.2, 0.21, 0.27), pen));
+    const paper = mix(scan, inked, U.copy).toVar();
     // The film reader's window: round corners, a soft edge, and the lamp's bright middle.
     const w = abs(q.add(vec2(0, 0.035))).sub(vec2(0.42, 0.365)).toVar(), rim = length(w.max(0)).add(min(max(w.x, w.y), 0)).sub(0.03).toVar();
     const pane = smoothstep(0.004, -0.004, rim).mul(smoothstep(0.02, -0.07, rim).mul(0.25).add(0.75)).mul(exp(dot(q, q).mul(-1.6)).mul(0.3).add(0.78));
@@ -633,6 +690,9 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       const asp = U.asp.value = out.width / out.height;
       U.page.value = id;
       U.copy.value = page.copy ? 1 : 0;
+      U.lit.value = page.lit ? 1 : 0;
+      // The lamp is at the upper right. The drum turns down the page.
+      U.kin.value.set(page.copy ? 0.8 / wide : 2.4 / wide, page.copy ? 7 / high : 1.8 / high);
       U.age.value = page.age;
       // A narrow picture steps back to the page's middle until most of the width shows.
       const back = Math.max(0, 1.75 / asp - 1), side = Math.min(1, back);

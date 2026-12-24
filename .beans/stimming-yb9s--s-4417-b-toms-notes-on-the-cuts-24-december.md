@@ -12,8 +12,8 @@ Tom's notes in the cut editor, 2026-12-24, in his words. Each cut is one step, a
 
 - [x] Faves: O, Q and R
 - [x] C: "make hand wrting more random -- just like we did on other notes -- lets have diff sources -- some negative some positive colour -- the red doesnt seem nicely blended"
-- [ ] D: "same here -- a bit more variation in ink smudging and messigness -- pbr and blend the paper better -- add some strange doodles in the sidelines"; the copy "the plate not the lens" gets a rewrite
-- [ ] G: "same here as D"
+- [ ] D: "same here -- a bit more variation in ink smudging and messigness -- pbr and blend the paper better -- add some strange doodles in the sidelines"; the copy "the plate not the lens" gets a rewrite (the look is done; Tom writes the words)
+- [x] G: "same here as D"
 - [ ] I: "looks great -- just need to find the better position for it"
 - [ ] K: "this one is kind of creepy -- and deserves a text -- later -- probably": "And there it was. / Not a star, but a lone sphere of gas (or sth)"
 - [ ] J: "idk -- the flashing seems weird and comical"
