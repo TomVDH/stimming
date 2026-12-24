@@ -89,8 +89,9 @@ float floorDens(vec3 p, float r, float a, bool lite) {
 }
 // The ray's length inside the smooth wall, from s = 0 to sMax.
 // Inside means r over the face radius: g(s) = A s^2 + B s + C > 0.
-float wallLen(vec3 p, vec3 l, float sMax) {
-  float k = uShape.y, R = smoothR(p.y);
+// off moves the cone out to the real face at p: a bay is no deeper wall.
+float wallLen(vec3 p, vec3 l, float sMax, float off) {
+  float k = uShape.y, R = smoothR(p.y) + off;
   float A = l.x * l.x + l.z * l.z - k * k * l.y * l.y;
   float B = 2.0 * (p.x * l.x + p.z * l.z - k * l.y * R);
   float C = p.x * p.x + p.z * p.z - R * R;
@@ -104,7 +105,9 @@ float wallLen(vec3 p, vec3 l, float sMax) {
   return A > 0.0 ? sMax - inner : inner;
 }
 // The sun's path in the smooth wall from p, up to the wall top.
-float sunLen(vec3 p) { return wallLen(p, uSun, max((uShape.z + 0.4 - p.y) / uSun.y, 0.0)); }
+float wallLen(vec3 p, vec3 l, float sMax) { return wallLen(p, l, sMax, 0.0); }
+float sunLen(vec3 p, float off) { return wallLen(p, uSun, max((uShape.z + 0.4 - p.y) / uSun.y, 0.0), off); }
+float sunLen(vec3 p) { return sunLen(p, 0.0); }
 ${SMOKE}
 ${smConsts(SMOKE_LOOK)}`;
 
@@ -139,10 +142,14 @@ vec2 gap(vec3 p) {
   return vec2(gw, gf);
 }
 vec3 lightAt(vec3 p, float r, float wall, float ph) {
-  float tau = 4.5 * sunLen(p);
+  // The real face at p, not the smooth cone: a bay's surface is still surface.
+  // Deep inside, the smooth cone measures again: the run keeps its dark.
+  float off = wall > 0.0 ? faceR(p, atan(p.z, p.x)) - smoothR(p.y) : 0.0;
+  off *= 1.0 - smoothstep(0.3, 2.0, r - smoothR(p.y) - off);
+  float tau = 4.5 * sunLen(p, off);
   tau += densLite(p + uSun * 0.07) * 0.07 + densLite(p + uSun * 0.25) * 0.18 + densLite(p + uSun * 0.7) * 0.45;
   // The shortest way out of the wall: in to the eye, or up to the top.
-  float open = wall > 0.0 ? min(max(r - smoothR(p.y), 0.0), max(uShape.z - p.y, 0.0)) : 0.0;
+  float open = wall > 0.0 ? min(max(r - smoothR(p.y) - off, 0.0), max(uShape.z - p.y, 0.0)) : 0.0;
   // Deep in the wall, rain shafts and denser masses dim the grey light.
   float mass = 1.0;
   if (wall > 0.0) {
