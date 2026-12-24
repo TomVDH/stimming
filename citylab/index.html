@@ -93,7 +93,7 @@ const MODELS = {
   // The near kit: close-up parts, built as Leaky condo builds them.
   near: { label: 'Near', cls: 'near', make: (k, o) => o.make(k), variants: {}, hide: ['lod', 'paint', 'turn', 'swing'], near: true, high: true, close: true },
   // Shared cars (shared/vehicles/): close-up parked cars, not the city's.
-  cars: { label: 'Cars', cls: 'near', make: (k, o) => car(k, o), variants: Object.fromEntries(Object.entries(CARS).flatMap(([kind, { label }]) => [[kind, { label, kind }], [`${kind}-curved`, { label: `${label}, curved`, kind, curved: true }]])), hide: ['lod'], high: true, close: true },
+  cars: { label: 'Cars', cls: 'near', make: (k, o) => car(k, o), variants: Object.fromEntries(Object.entries(CARS).flatMap(([kind, { label, curved }]) => [[kind, { label, kind }], ...curved ? [] : [[`${kind}-curved`, { label: `${label}, curved`, kind, curved: true }]]])), hide: ['lod'], high: true, close: true },
 };
 
 const trash = [];

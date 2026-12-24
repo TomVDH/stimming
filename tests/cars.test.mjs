@@ -68,4 +68,25 @@ test('the curved body has no broken point, and its faces look out', () => {
   }
 });
 
+test('the pickup has an open bed with a floor over its wheels', () => {
+  for (const far of [false, true]) {
+    const { list } = built({ kind: 'pickup', far }), top = [0, 0];
+    // The highest painted and dark points over the middle of the bed.
+    list.slice(0, 2).forEach((g, k) => {
+      const { array: p } = g.attributes.position;
+      for (let t = 0; t < p.length; t += 9) {
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = p.slice(t, t + 9), x = -1.8, z = 0.1;
+        const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+        if (Math.abs(d) < 1e-9) continue;
+        const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+        if (u >= 0 && v >= 0 && u + v <= 1) top[k] = Math.max(top[k], u * ay + v * by + (1 - u - v) * cy);
+      }
+    });
+    const floor = Math.max(...top);
+    assert.ok(floor > 2 * CAR.pickup.r && floor < 1, `far ${far}: ${floor}`);
+  }
+});
+
+test('only the first three kinds have the old body too', () => assert.deepEqual(Object.keys(CARS).filter(k => !CARS[k].curved), ['sedan', 'hatch', 'van']));
+
 test('lamps need the rig', () => assert.throws(() => makeCar(x => x, { lamps: { value: 1 } }), RangeError));

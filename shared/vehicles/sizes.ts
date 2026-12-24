@@ -3,7 +3,7 @@
 
 /** The three.js models, by name. index.ts builds them. */
 export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid';
-export type CarKind = 'sedan' | 'hatch' | 'van';
+export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup';
 export type BusKind = 'bus' | 'bendy';
 export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway';
 
@@ -12,6 +12,7 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
   sedan: { L: 4.7, W: 1.82, H: 1.45, wb: 2.8, r: 0.33 },
   hatch: { L: 4.1, W: 1.76, H: 1.48, wb: 2.55, r: 0.31 },
   van: { L: 4.9, W: 1.95, H: 1.96, wb: 3, r: 0.34 },
+  pickup: { L: 5.4, W: 1.94, H: 1.84, wb: 3.3, r: 0.39 },
 };
 
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
@@ -20,7 +21,7 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
 export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
 
 /** The length of each road vehicle. */
-export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, ...BUS.long };
+export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, ...BUS.long };
 
 /** The rails' gauge. */
 export const GAUGE = 1.435;
@@ -97,7 +98,7 @@ function train(k: TrainKind): VehicleInfo {
 }
 /** All the vehicles. */
 export const VEHICLES: Record<VehicleId, VehicleInfo> = {
-  sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'),
+  sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'), pickup: car('Pickup', 'pickup'),
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
   tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'),

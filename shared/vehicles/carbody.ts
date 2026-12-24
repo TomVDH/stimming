@@ -15,6 +15,8 @@ export interface Skin {
   /** The height of the lower edge at an x. */
   foot: (x: number, top: number) => number;
   arches?: Arch[];
+  /** An open bed from the x where one part of the deck starts: its floor's height, and the width of its rail at the narrowest place. */
+  bed?: { from: number; floor: number; rail: number };
   /** The corners seen from above, front and rear: radius, then how far the middle stands out. */
   corner: [front: Point, rear: Point];
   /** The radius of the edge between side and top, and the rise of the top's middle. */
@@ -50,11 +52,11 @@ export function makeSkin(s: Skin) {
   const ends = arches.length ? [Math.max(...arches.map(a => a.x + a.r)), Math.min(...arches.map(a => a.x - a.r))] : [F - fr - fb, R + rr + rb];
 
   // The top line in parts, one for each side of a step.
-  const parts: { from: number; to: number; at: (x: number) => number }[] = [];
+  const parts: { from: number; to: number; at: (x: number) => number; open: boolean }[] = [];
   for (let i = 0, first = 0; i < s.deck.length; i++) {
     if (i < s.deck.length - 1 && s.deck[i][0] !== s.deck[i + 1][0]) continue;
     const run = s.deck.slice(first, i + 1);
-    parts.push({ from: run[0][0], to: run[run.length - 1][0], at: through(run) });
+    parts.push({ from: run[0][0], to: run[run.length - 1][0], at: through(run), open: s.bed?.from === run[0][0] });
     first = i + 1;
   }
   const partAt = (x: number) => parts.find(p => x > p.to) ?? parts[parts.length - 1];
@@ -115,6 +117,10 @@ export function makeSkin(s: Skin) {
     return { at: [at[0], at[1], Math.max(0, at[2])], n: up.cross(along).normalize().toArray() };
   }
 
+  // A bed takes three parts across the top.
+  const across = Math.max(cuts.top, s.bed ? 3 : 0), isOpen = (c: Column) => c.part.open;
+  // The bed's walls are straight, so one face is as long as the bed.
+  const inner = Math.min(...columns.filter(isOpen).map(c => wall(c, 0, Math.PI / 2)[2])) - (s.bed?.rail ?? 0);
   // Each column: its points from the lower edge up, over the shoulder, to the middle of the top.
   const grid = columns.map(c => {
     const xi = c.x - c.nx * shoulder, top = topOf(c), low = lowOf(c), list: Vertex[] = [];
@@ -123,15 +129,24 @@ export function makeSkin(s: Skin) {
     for (let i = 0; i <= cuts.rows; i++) list.push(onWall(c, low + (top - shoulder - low) * i / cuts.rows));
     for (let i = 1; i <= cuts.edge; i++) list.push(onWall(c, 0, i / cuts.edge * Math.PI / 2));
     const [ex, , ez] = list[list.length - 1].at, slope = (c.part.at(xi + E) - c.part.at(xi - E)) / (2 * E), rise = crown * Math.min(1, ez / half);
+    if (c.part.open) {
+      // The rail, the wall inside it, then the floor. Each face is flat, so a point needs no normal.
+      const floor = s.bed!.floor, flat = [0, 1, 0];
+      list.push({ at: [ex, top, inner], n: flat }, { at: [ex, floor, inner], n: flat });
+      for (let i = 3; i <= across; i++) list.push({ at: [ex, floor, 0], n: flat });
+      return list;
+    }
     for (let i = 1; i <= cuts.top; i++) {
       const u = 1 - i / cuts.top, n = A.set(-slope, 1, ez > E ? 2 * rise * u / ez : 0).normalize();
       list.push({ at: [ex, top + rise * (1 - u * u), ez * u], n: n.toArray() });
     }
+    // All columns keep the same count of points.
+    for (let i = cuts.top; i < across; i++) list.push(list[list.length - 1]);
     return list;
   });
 
-  const pos: number[] = [], normals: number[] = [];
-  function tri(a: Vertex, b: Vertex, c: Vertex, flat: boolean) {
+  const mesh = () => ({ pos: [] as number[], normals: [] as number[] }), shell = mesh(), lining = mesh();
+  function tri(a: Vertex, b: Vertex, c: Vertex, flat: boolean, { pos, normals } = shell) {
     const face = A.fromArray(b.at).sub(C.fromArray(a.at)).cross(B.fromArray(c.at).sub(C));
     if (face.length() < 1e-7) return;
     const f = face.normalize().toArray(), [na, nb, nc] = [a, b, c].map(v => (flat ? f : v.n));
@@ -139,15 +154,24 @@ export function makeSkin(s: Skin) {
     normals.push(...na, ...nb, ...nc);
     for (const [v, n] of [[a, na], [c, nc], [b, nb]] as const) { pos.push(v.at[0], v.at[1], -v.at[2]); normals.push(n[0], n[1], -n[2]); }
   }
-  for (let i = 0; i < grid.length - 1; i++) for (let j = 0; j < grid[i].length - 1; j++) {
-    const a = grid[i][j], b = grid[i][j + 1], c = grid[i + 1][j + 1], d = grid[i + 1][j], flat = j === 0 || columns[i].part !== columns[i + 1].part;
-    tri(a, b, c, flat);
-    tri(a, c, d, flat);
+  /** The strip between two columns, from row j to the next. */
+  function strip(i: number, k: number, j: number) {
+    const a = grid[i][j], b = grid[i][j + 1], c = grid[k][j + 1], d = grid[k][j], p = columns[i].part, q = columns[k].part;
+    // The rail keeps the paint. The rest of the bed has a lining.
+    const over = j - rail, open = p.open || q.open, into = open && (p !== q || over > 0) ? lining : shell, flat = j === 0 || p !== q || open && over >= 0;
+    tri(a, b, c, flat, into);
+    tri(a, c, d, flat, into);
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(pos, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  const rail = cuts.rows + cuts.edge + 1, first = columns.findIndex(isOpen), last = columns.findLastIndex(isOpen);
+  for (let i = 0; i < grid.length - 1; i++) for (let j = 0; j < grid[i].length - 1; j++) if (j <= rail || !(isOpen(columns[i]) && isOpen(columns[i + 1]))) strip(i, i + 1, j);
+  if (s.bed) for (let j = rail + 1; j < rail + across; j++) strip(first, last, j);
+  function made({ pos, normals }: typeof shell) {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+    g.setAttribute('uv', new Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+    return g;
+  }
 
   /** Half the width of one column at a height. */
   function widthAt(list: Vertex[], y: number) {
@@ -159,7 +183,9 @@ export function makeSkin(s: Skin) {
   }
   const front = columns.slice(0, cuts.end + cuts.corner + 1), rear = columns.slice(-(cuts.end + cuts.corner + 1)).reverse(), pull = 1 - draw / half;
   return {
-    geometry,
+    geometry: made(shell),
+    /** The inside of the bed, when there is one. */
+    lining: s.bed ? made(lining) : null,
     /** The height where the side ends and the round shoulder starts. */
     rim: (x: number) => partAt(x).at(x) - shoulder,
     /** Half the width of the skin at a place on its side. */

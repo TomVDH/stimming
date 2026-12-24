@@ -1,6 +1,6 @@
 # Shared vehicles (`shared/vehicles/`)
 
-Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body is on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
+Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body and the pickup are on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
 
 Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shared module fr now -- lets add the buses trams and trains to that as well -- vehciles module we'll rename it -- also cars can have raymarched reflections -- or traced -- like we do it in deppanuer".
 
@@ -94,7 +94,24 @@ Seen close, the cars read as boxes: flat sides, flat bonnet and roof with hard e
 2. **Front and rear:** shaped lamps, grille and bumpers that lie in the body.
 3. **Glass:** separate panes, dark seats and a driver behind them.
 4. **Wheels:** a deeper rim and a brake disc.
-5. **New kinds:** estate, SUV, large delivery van, taxi with a blank roof sign.
+5. **New kinds:** the line-up below.
+
+### Line-up
+
+Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpack, pickup truck, covered pic up truck, EV, cybertruck […] this is always a clown vehicle", then "Yes, pickup first". One kind at a time, each with Tom's look in City lab, before the lamps, the glass and the wheels.
+
+| Group | Kind | State |
+|---|---|---|
+| Pickups | Open bed | On trial in City lab |
+| | Clown truck: a flat steel wedge, no brand, no real symbol, a clown drives it | Next |
+| | Covered bed | To do |
+| Small | Small hatchback | To do |
+| | Hatchback | Rework, curved body on trial |
+| Family | Sedan | Rework, curved body on trial |
+| | Estate, SUV | To do |
+| Electric | EV hatchback, EV sedan | To do |
+| Work | Small van | Rework, curved body on trial |
+| | Large delivery van, taxi with a blank roof sign | To do |
 
 Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
