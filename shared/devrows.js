@@ -25,6 +25,7 @@ import { GOBO_FX } from './gobo-fx.js';
 import { PROBEGI_FX } from './probegi-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
+import { FLUID3D_FX } from './fluid3d-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
 import { CLOUDLIGHT_FX } from './clouds-fx.js';
@@ -93,6 +94,8 @@ export const DEV_ROWS = {
   clouds: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDLIGHT_FX)),
   smoke: /** @type {DevGroup} */ (/** @type {unknown} */ (SMOKE_FX)),
   fire: /** @type {DevGroup} */ (/** @type {unknown} */ (FIRE_FX)),
+  // createFluid3D(THREE, renderer, o): set(values) takes the knobs.
+  fluid3d: /** @type {DevGroup} */ (/** @type {unknown} */ (FLUID3D_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),
   precip: /** @type {DevGroup} */ (/** @type {unknown} */ (PRECIP_FX)),
   // skyAt(skHour), skClouds(cover), skHaze(hazeD, hazeH), skSky(stars).

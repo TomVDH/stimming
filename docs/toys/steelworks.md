@@ -61,7 +61,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 - Heat: thin iron cools fast, deep iron slowly; a pool over 0.1 m stays liquid. Hot iron melts back into the cold skull from the last cast.
 - Light: ten point lights. The jet; seven from the hot cells along the channels; the ladle pit; the slag pot.
 - Sparks: up to 9,000 streaks in a ring buffer. The CPU writes each once at launch; the vertex shader solves its flight with drag. One spark in three is a carbon spark that bursts into three to five forks at its end.
-- Fume: K3 copied from `jethover/fluid.js` (64 x 40 x 40 cells, 0.3 m), with four emitters (the jet, the trough, the skimmer, the runner) and the hood's draught. It lights from the iron below, as Fire's smoke does.
+- Fume: `shared/fluid3d.ts` solves it (64 x 40 x 40 cells, 0.3 m); `fume.js` adds four emitters (the jet, the trough, the skimmer, the runner) and the hood's draught. It lights from the iron below, as Fire's smoke does.
 
 ## Passes
 

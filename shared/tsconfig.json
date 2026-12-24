@@ -19,6 +19,8 @@
     "ocean-rollers.ts",
     "foamfluid.ts",
     "fluid2d.ts",
+    "fluid3d.ts",
+    "fluid3d-fx.ts",
     "photon2d.ts",
     "handles.ts",
     "smoke2d.ts",
