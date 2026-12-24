@@ -1,13 +1,13 @@
 // Film and Lens share this browser. Browsing never changes the picture.
 import { COAT_NAMES, LENS_NAMES, SPIKE_NAMES } from '../shared/lens-fx.js';
-import { COLUMNS, LAMP_X, ORIGINALS, PROFILES, TOYS, RAYS, STYLES, SAMPLES, amounts, toggleFlare, rayPick, stylePick, sameStyle } from './flarelooks.js';
+import { COLUMNS, GROUPS, groupsFor, LAMP_X, TOYS, RAYS, STYLES, SAMPLES, amounts, toggleFlare, rayPick, stylePick, sameStyle } from './flarelooks.js';
 
 const books = [
-  ['Styles', 'The whole flare. Optical profiles also set the glass, aperture and coating for the camera.', { 'Optical profiles': PROFILES, ...ORIGINALS }],
+  ['Styles', 'The whole flare, with the glass, aperture and coating of the camera.', GROUPS],
   ['From toys', 'Flares from the toys, grouped by light. A study adapts a custom shader.', TOYS],
   ['Rays only', 'Diffraction spikes are the rays coming out of the light. Change just their pattern.', null],
 ];
-const series = ['Optical profiles', Object.keys(TOYS)[0]];
+const series = [Object.keys(GROUPS)[0], Object.keys(TOYS)[0]];
 let book = 0, expanded = true;
 const rows = Math.ceil(SAMPLES.length / COLUMNS);
 
@@ -32,8 +32,7 @@ export function flareGallery({ v, set, id, go, el, word, seg, line, choice, tips
     const top = el('div', { className: 'flare-head' }, fold, name, power);
     host.replaceChildren(top);
     const grid = el('div', { className: 'flare-grid' });
-    // The glass belongs to the camera, never to an individual lamp.
-    const pages = v.sel && book === 0 ? ORIGINALS : books[book][2], rays = !pages;
+    const pages = book === 0 ? groupsFor(v) : books[book][2], rays = !pages;
     const page = pages && (series[book] in pages ? series[book] : Object.keys(pages)[0]);
     const list = rays ? RAYS : pages[page];
     if (expanded) {
@@ -42,13 +41,13 @@ export function flareGallery({ v, set, id, go, el, word, seg, line, choice, tips
       host.append(tabs);
       if (pages) {
         const choices = Object.keys(pages).map(k => [k, k]);
-        host.append(choice('Flare series', [{ list: choices }], page, k => { series[book] = k; render(); }, () => v.sel ? 'Select All to load a camera profile.' : 'Optical profiles load the glass and the flare together.'));
+        host.append(choice('Flare series', [{ list: choices }], page, k => { series[book] = k; render(); }, () => v.sel ? 'One light takes the flare only. Cinema styles need a scope on All first.' : 'A style loads the glass and the flare together.'));
       } else {
         host.append(el('div', { className: 'flare-rays', textContent: 'Diffraction spikes', title: books[2][1] }));
         grid.classList.add('rays');
       }
       list.forEach((s, i) => {
-        const choose = () => set(rays ? rayPick(v, i) : stylePick(s));
+        const choose = () => set(rays ? rayPick(v, i) : stylePick(s, v.sel));
         const tile = button(s.name, false, choose, rays ? (tips[i - 1] ?? 'Remove the rays. Keep the rest of the flare.') : s.tip, `sample ${i}`);
         const p = SAMPLES.indexOf(s), image = el('i', { className: 'flare-image' });
         // Crop the ray tiles around the lamp. Styles show the full frame.
@@ -57,7 +56,7 @@ export function flareGallery({ v, set, id, go, el, word, seg, line, choice, tips
         image.style.backgroundPosition = `${100 * left / (COLUMNS - width)}% ${100 * Math.floor(p / COLUMNS) / (rows - 1)}%`;
         image.prepend(el('span', { className: 'flare-tick', textContent: '✓', ariaHidden: 'true' }));
         tile.prepend(image);
-        if (s.glass) tile.append(el('small', { textContent: `${LENS_NAMES[s.glass.lens]} · ${s.glass.coat ? COAT_NAMES[s.glass.coat] : 'Bare'}` }));
+        if (s.glass.lens) tile.append(el('small', { textContent: `${LENS_NAMES[s.glass.lens]} · ${s.glass.coat ? COAT_NAMES[s.glass.coat] : 'Bare'}` }));
         if (s.light) tile.append(el('small', { textContent: s.light + (s.study ? ' · study' : '') }));
         grid.append(tile);
       });
@@ -70,7 +69,7 @@ export function flareGallery({ v, set, id, go, el, word, seg, line, choice, tips
     const refresh = () => {
       const live = amounts.some(k => v[k] > 0);
       if (live !== on) { render(); return; }
-      const active = live && STYLES.find(s => sameStyle(v, s));
+      const active = live && STYLES.find(s => sameStyle(v, s, v.sel));
       const ray = v.star ? (v.flare === 4 ? 6 : v.spikes) + 1 : 0;
       const edited = active && (active.values.star !== v.star || active.values.spikes !== v.spikes);
       name.textContent = !live ? 'Off' : active ? (active.light || active.name) + (edited ? ' *' : '') : 'Custom';

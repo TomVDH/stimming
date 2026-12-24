@@ -33,7 +33,7 @@ export function base(override) {
 
 // The main shelf is every toy link before the Lab section.
 export function shelf() {
-  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const html = readFileSync(join(ROOT, 'menu.html'), 'utf8');
   const from = html.indexOf('<main'), to = html.indexOf('<section class="lab"');
   const ids = [...html.slice(from, to).matchAll(/<a class="toy"[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
   return ids.filter(id => existsSync(join(ROOT, id, 'index.html')));

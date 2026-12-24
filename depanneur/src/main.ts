@@ -3,7 +3,7 @@ import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
 import { SpotLight } from 'three/webgpu';
 import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
-import { SHOTS } from './shots.ts';
+import { NOTE, SHOTS } from './shots.ts';
 import { createView } from './view.ts';
 import { createOpening, type Opening } from './opening.ts';
 import { createReel, type Reel } from './reel.ts';
@@ -30,6 +30,7 @@ import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
+import { createNote } from './ui/note.ts';
 import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 
 // Keep the passing car off the street for now.
@@ -58,7 +59,7 @@ try {
   shop.posters(readPosters(bar));
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
-  let rooms: Rooms | null = null, opening: Opening | null = null;
+  let rooms: Rooms | null = null, opening: Opening | null = null, note: ReturnType<typeof createNote> | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
   const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
   const sky = createSky(view.scene), fog = createFog(view, sky, car);
@@ -94,6 +95,7 @@ try {
   H.view = id => {
     // A change of view ends the opening.
     opening?.skip();
+    note?.close(false);
     shot = shotOf(id);
     shovel.hide();
     // At the end of the opening the camera is already there.
@@ -192,8 +194,8 @@ try {
     clock = now;
     opening!.step(secs);
     reel!.step(secs * pace());
-    // The opening and an open sheet hold Slow TV back.
-    if (opening!.on || document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)')) tv?.touch();
+    // The opening, the article and an open sheet hold Slow TV back.
+    if (opening!.on || note?.on || document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)')) tv?.touch();
   });
   // A click or a key skips it. The click does not reach the shovel.
   for (const type of ['pointerdown', 'pointermove', 'wheel'] as const) stageEl.addEventListener(type, e => {
@@ -208,7 +210,11 @@ try {
   addEventListener('keydown', e => {
     if (opening!.on && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift'].includes(e.key)) opening!.skip();
   }, { capture: true });
-  void Promise.resolve(introDone).then(() => opening!.play());
+  void Promise.resolve(introDone).then(() => {
+    opening!.play();
+    // The bar builds its sheets late.
+    note = createNote(stageEl, () => !opening!.on, on => { shovel.hide(); view.cut(on ? NOTE : shot); view.wake(); });
+  });
   // The flat stays dark until its rooms are here.
   createRooms(view.renderer, street.panes, still).then(r => { rooms = r; view.wake(); }, err => console.error(err));
 } catch (err) {

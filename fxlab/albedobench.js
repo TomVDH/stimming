@@ -1,7 +1,7 @@
 // The cards that open on the Albedo scene (scenes/through.ts, scenes/throughgl.ts).
 // Their other scenes stay in filmbench.js, gradebench.js, bokehbench.js, postbench.js and bench.js.
 import { makeSceneCard } from './scenes/card.js';
-import { throughBokeh, throughFilm, throughGrade } from './scenes/through.js';
+import { throughBokeh, throughFilm, throughGrade, throughTitles } from './scenes/through.js';
 import { throughBench, throughPost } from './scenes/throughgl.js';
 
 // The page rewrites its query later, so ?gl is read at load.
@@ -14,6 +14,7 @@ const card = opts => ({ make: (canvas, ctx) => makeSceneCard(canvas, ctx, { scen
 export const filmed = card({ through: throughFilm });
 export const graded = card({ through: throughGrade });
 export const blurred = card({ through: throughBokeh, search: SEARCH });
+export const titled = card({ through: throughTitles, search: SEARCH });
 export const posted = card({ through: throughPost, gl: true });
 /** The hour, the sky and the lamps, with no effect over them. */
 export const timed = card({});

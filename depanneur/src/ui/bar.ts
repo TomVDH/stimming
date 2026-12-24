@@ -17,6 +17,7 @@ import { SMOKEV } from '../scene/chimney.ts';
 import { GIV, LEVEL, SSR } from '../light.ts';
 import { CAM } from '../camera.ts';
 import { SHOTS } from '../shots.ts';
+import { READ } from './note.ts';
 import { ART, QUARTIER, SLOTS, TABAGERIE, type Print } from '../posters.ts';
 
 import { OPEN, END, createShift, clockText } from '../night/shift.ts';
@@ -68,6 +69,7 @@ const KEYS = [
   ['arrows', 'Shovel'],
   ['V', 'Next view'],
   ['home', 'First view'],
+  ['I I', READ],
 ];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
 const FILM = { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend, a touch of blur and a film finish.', value: 'film', persist: true,

@@ -6,12 +6,12 @@ import {
 
 export const BOX = new BoxGeometry(1, 1, 1);
 
-export interface Copy { x: number, y: number, z: number, sx?: number, sy?: number, sz?: number, ry?: number, rz?: number, color?: number }
+export interface Copy { x: number, y: number, z: number, sx?: number, sy?: number, sz?: number, rx?: number, ry?: number, rz?: number, color?: number }
 
 const m = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(), c = new Color(), e = new Euler();
 
 export function setCopy(mesh: InstancedMesh, i: number, k: Copy) {
-  q.setFromEuler(e.set(0, k.ry ?? 0, k.rz ?? 0));
+  q.setFromEuler(e.set(k.rx ?? 0, k.ry ?? 0, k.rz ?? 0));
   m.compose(p.set(k.x, k.y, k.z), q, s.set(k.sx ?? 1, k.sy ?? 1, k.sz ?? 1));
   mesh.setMatrixAt(i, m);
 }

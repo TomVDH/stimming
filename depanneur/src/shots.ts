@@ -21,3 +21,6 @@ export const SHOTS: Shot[] = [
   // At the shoulder of the person who waits outside.
   { id: 'door', label: 'Door', pos: [3.2, 1.55, 6.2], aim: [1.5, 2, -3.5], fov: 44, width: 9.5, loose: 0.25, near, far },
 ];
+
+/** The article's view: the shop on the left, the dark side street under the text. */
+export const NOTE: Shot = { id: 'note', label: '', pos: [8.4, 4.3, 15.4], aim: [2.6, 3.6, -1.2], fov: 38, width: 19, loose: .5, near, far };

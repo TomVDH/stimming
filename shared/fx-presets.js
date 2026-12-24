@@ -12,13 +12,22 @@
 /**
  * Overrides per toy, per module. A key a toy omits keeps the module's default.
  * Module names are the keys of DEV_ROWS in devrows.js; a row's key is the module's.
- * @type {Record<string, Record<string, Record<string, number>>>}
+ * flares is the exception: one entry for each light that flares (lenslights.ts).
+ * @typedef {{ style?: string, size?: number, star?: number, veil?: number, streak?: number, ghost?: number, ring?: number, wash?: number }} LightPreset
+ * @typedef {{ flares?: Record<string, LightPreset>, [module: string]: any }} ToyPreset
+ * @type {Record<string, ToyPreset>}
  */
 export const FX_PRESETS = {
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // The five Film trials: Star Chart's values are the defaults.
-  flarestack: { film: {}, weather: { storm: 0.35, fog: 0 } },
+  // Lens: anamorphic glass without aberrations, so only the flares show.
+  // Dirt is 0: the pilot flame is a named light, and it would light the dirt in Film.
+  flarestack: {
+    film: { dirt: 0 }, weather: { storm: 0.35, fog: 0 },
+    lens: { lens: 5, lensK: 0, stop: 0.5, coatNm: 350, coatVar: 60 },
+    flares: { pilot: { style: 'subtle-scope', size: 0.25, veil: 0.1, streak: 0, ghost: 1.25 }, blast: { style: 'blue-scope', veil: 1, streak: 1.4, wash: 2.33 } },
+  },
   tarpwrap: { film: {} },
   // Sonder: Tom, 2026-12-14.
   sonder: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 0.2, notice: 1 }, sky: { stars: 1.6, hazeD: 0.0006, hazeH: 253 }, film: { fps: 60, blend: 0, shutter: 0.43, grain: 0.67, split: 0.79, hal: 0, dirt: 0, roll: 0 } },
@@ -28,6 +37,8 @@ export const FX_PRESETS = {
   // Rushing fog: Window seat's wing fog (nearFog in window/src/shader.ts).
   window: { film: { fps: 30, blend: 0.08, shutter: 0.16, grain: 0.47, split: 0.71, hal: 1.13, dirt: 0, roll: 0 }, rushfog: { puff: 0, drift: 0, curtain: 0.22, bank: 0.22, cover: 0.5, gust: 0, near: 0.5, far: 32, steps: 16, tail: 0, tailSteps: 0 } },
   railgun: { film: {} },
+  // Tom, 2026-12-23: Film on the car park.
+  carpark: { film: {} },
   // The space three: Star Chart's values are the defaults.
   starchart: { film: { hal: 1.3 } },
   planetarium: { film: {} },
@@ -35,6 +46,8 @@ export const FX_PRESETS = {
   // Dépanneur: a steady snowfall; flakes a little shorter than Whiteout's.
   depanneur: { gi: {}, weather: { storm: 0.4, fog: 0 }, sky: { skHour: 23, stars: 1 }, precip: { fall: 3.86, radius: 0.0009, radiusVar: 0.0017, flutter: 0.8, rate: 2.07, rateVar: 2.42, lobe: 0.8, expo: 0 }, film: { fps: 30, blend: 0.07, shutter: 0.23, grain: 1, split: 0, hal: 1, dirt: 2.49, roll: 3.68 }, rushfog: { puff: 0.0265, drift: 0.6, driftH: 0.5, driftRun: 0.6, curtain: 0.3, bank: 0.28, cover: 0.8, gust: 2.8, size: 0.3, near: 3, far: 30, steps: 36, tail: 90, tailSteps: 6 }, rushbody: { part: 1, body: 6, low: 4, swell: 1.2, swellSize: 18, lift: 0.3, aloft: 0.06 }, rooms: { light: 0.8, city: 0 } },
   // Keep the colours visible after the prism spreads the beam.
+  // Rose window: twice the true bounce, so the coloured patches read on the dark stone.
+  rosewindow: { probegi: { gain: 2 } },
   prism: { photon2d: { cellsPerWave: 8, average: 240, warm: 1.75, sponge: 48, exposure: 4.4, view: 0, live: 0.3, show: 0, pulse: 0, pulseLen: 3, pol: 0 } },
   // Sonar's red console: flat glass, a soft mask, one colour, a cable echo.
   sonar: { crt: { warp: 0.016, fill: 1, fringe: 0.006, edge: 0.75, mask: 0.6, hud: 1.7, haloNear: 0.4, haloWide: 0.24, echo: 0.07, mono: 1, vig: 0.2, vigIn: 0.35, vigOut: 1.2, sheen: 0.006, ghost: 0.55 } },
@@ -54,6 +67,14 @@ export const FX_PRESETS = {
 export function fxPreset(toy, mod) {
   return { ...(FX_PRESETS[toy]?.[mod] ?? {}) };
 }
+
+/**
+ * One light's preset: its style by name, then its own values.
+ * @param {string} toy
+ * @param {string} light
+ * @returns {LightPreset} A copy; {} when the toy has none.
+ */
+export const fxFlare = (toy, light) => ({ ...(FX_PRESETS[toy]?.flares?.[light] ?? {}) });
 
 /** True when the page runs in Dev mode. */
 export const fxDev = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev');
@@ -80,8 +101,28 @@ export function fxStored(toy, mod, keys) {
 }
 
 /**
+ * One light's stored Dev rows; empty outside Dev.
+ * The shell stores a row at stimming.<toy>.flares.<light>.<key>.
+ * @param {string} toy
+ * @param {string} light
+ * @param {string[]} keys The number keys; style is a name.
+ * @returns {LightPreset}
+ */
+export function fxStoredFlare(toy, light, keys) {
+  /** @type {LightPreset} */
+  const out = fxStored(toy, `flares.${light}`, keys);
+  if (!fxDev()) return out;
+  try { const style = localStorage.getItem(`stimming.${toy}.flares.${light}.style`); if (style) out.style = style; } catch { /* storage is off */ }
+  return out;
+}
+
+/** A row's value at the decimals of its step. @param {{ value: unknown, step?: number }} r */
+const rounded = r => Number(Number(r.value).toFixed(Math.min(8, (String(r.step ?? 0.01).split('.')[1] || '').length)));
+
+/**
  * The JSON that goes into FX_PRESETS for one toy.
  * A row counts when its id is <module>.<key> and the module is one of mods.
+ * A flare's row is flares.<light>.<key>; its style stays a name.
  * Each value rounds to the decimals of its step.
  * @param {string} toy
  * @param {{ id: string, value: unknown, step?: number }[]} rows
@@ -89,16 +130,21 @@ export function fxStored(toy, mod, keys) {
  * @returns {string} Pretty JSON: { "<toy>": { "<module>": { key: value } } }.
  */
 export function fxJson(toy, rows, mods) {
-  /** @type {Record<string, Record<string, number>>} */
+  /** @type {ToyPreset} */
   const out = {};
   for (const r of rows) {
+    const lamp = r.id.match(/^flares\.([^.]+)\.([^.]+)$/);
+    if (lamp) {
+      const x = lamp[2] === 'style' ? String(r.value) : rounded(r);
+      if (typeof x === 'string' || Number.isFinite(x)) /** @type {any} */ ((out.flares ??= {})[lamp[1]] ??= {})[lamp[2]] = x;
+      continue;
+    }
     const dot = r.id.indexOf('.');
     if (dot < 1) continue;
     const mod = r.id.slice(0, dot), key = r.id.slice(dot + 1);
-    const v = Number(r.value);
+    const v = rounded(r);
     if (!mods.includes(mod) || !key || !Number.isFinite(v)) continue;
-    const dp = Math.min(8, (String(r.step ?? 0.01).split('.')[1] || '').length);
-    (out[mod] ??= {})[key] = Number(v.toFixed(dp));
+    (out[mod] ??= {})[key] = v;
   }
   return JSON.stringify({ [toy]: out }, null, 2);
 }

@@ -1,0 +1,31 @@
+---
+# stimming-by1h
+title: 'Parcel sorter: a hall where the flow makes sense, behind ?flow'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-23T09:21:52Z
+updated_at: 2026-12-23T11:01:46Z
+parent: stimming-e74b
+---
+
+Tom, 2026-12-23: 'get started on parcel sorter -- go fucking ham and ensure all maekse ense'. Review answers in stimming-e74b: semi-realistic PBR, real conveyor network, a closed animated delivery van, routing codes.
+
+Tom's picks, 2026-12-23: full real flow; vans at outbound docks (inbound stays simple); pits become real drops onto a takeaway belt; routing codes plus one small muted colour band.
+
+The new hall builds in sorter/src/hub/ and opens with ?flow. The old hall stays the default until Tom says to switch. three.js stays 0.170 WebGL (the r187 bump is stimming-vu11).
+
+Chain: inbound docks and booms, collectors, incline, transfer, scan and induction, loop sorters with one box per carrier, chutes, roll cages and tuggers, real drops, van lane.
+
+- [x] 1 Flow model: hub/flow.ts and tests/sorter-hub.test.mjs
+- [x] 2 Blockout behind ?flow: the whole chain moves, plain grey (built 2026-12-23; Tom's verdict is open)
+- [x] 3 Inbound docks: doors, trailer backs, booms, collectors, inclines (built 2026-12-23; Tom's verdict is open)
+- [x] 4 Scan tunnels and induction; carriers with cross belts (built 2026-12-23; Tom's verdict is open)
+- [x] 5 Chutes, cages that fill, tuggers (built 2026-12-23; Tom's verdict is open)
+- [x] 6 Real drops: floor openings, trench, takeaway belt (built 2026-12-23; Tom's verdict is open)
+- [x] 7 Van lane: closed vans with the full cycle (built 2026-12-23; Tom's verdict is open)
+- [x] 8 Parcels and codes: sizes, mailers, labels, code boards (built 2026-12-23; Tom's verdict is open)
+- [ ] 9 Materials and light: shared surfaces, lamps, bloom, Film, Dev rows (presets row needs Tom's yes)
+- [ ] 10 Cuts and Ride, boom to van
+- [ ] 11 Hardening: frame time, idle, reduced motion, sizes
+- [ ] 12 Switch the default on Tom's yes; docs

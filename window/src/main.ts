@@ -1,4 +1,4 @@
-import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality, onQuality, audioKit, sound, stage as mark, pageReady, buildSteps } from '../../shared/stim.js';
+import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality as siteQuality, setQuality as setSiteQuality, onQuality, audioKit, sound, stage as mark, pageReady, buildSteps } from '../../shared/stim.js';
 mark('libs');
 import { intro as playIntro } from '../../shared/intro.js';
 import { makeFilm, type FilmGl } from '../../shared/film-gl.js'; // film-trial
@@ -9,9 +9,12 @@ import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
 import { bake, lookup, horizonEl, NU, NV } from '../../shared/skybake.js';
 import { bakeNoise } from '../../shared/cloudnoise.js';
 import { createWing3, type WingSky } from './wing3.js';
+import { createProbe, createSwing, shIrradiance } from './probe.js';
 import { WINGLET, edges, flex } from './wingplan.js';
 import { createWetPane, wetFx, wetValues } from './wetpane.js';
-import { fxRows } from '../../shared/fxrows.js';
+import { fxRows, fxValues } from '../../shared/fxrows.js';
+import { RUSHFOG_FX } from '../../shared/fog-fx.js';
+import { rushUniforms } from '../../shared/fogvolume.js';
 import { createBolts, type BoltFlash } from './bolts3.js';
 import { bakeOde } from './ode.js';
 import { VAN, loadVan } from './van.js';
@@ -392,19 +395,35 @@ function mapTex(m: { w: number; h: number; data: Uint8Array<ArrayBuffer> }) {
   tx.needsUpdate = true;
   return tx;
 }
-const vanTex = vanMap ? { coast: mapTex(vanMap.coast), land: mapTex(vanMap.land) } : null;
-// The outside target: two thirds size on Standard, three quarters on High.
-// It keeps a depth buffer and 4x MSAA for the aircraft meshes.
+// The roads and streets are packed numbers, not a picture: no blend and no mipmaps.
+function rawTex(m: { w: number; h: number; data: Uint8Array<ArrayBuffer> }) {
+  const tx = new THREE.DataTexture(m.data, m.w, m.h, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tx.needsUpdate = true;
+  return tx;
+}
+const vanTex = vanMap ? { coast: mapTex(vanMap.coast), land: mapTex(vanMap.land), roads: rawTex(vanMap.roads), streets: rawTex(vanMap.streets) } : null;
+// Low is this toy's own step; the site holds the other two.
+type Tier = 'low' | 'standard' | 'high';
+let tier: Tier = saved('quality') === 'low' ? 'low' : siteQuality();
+// out sizes the outside target; msaa smooths the aircraft.
+// The tower march covers about 20 km on each step.
+// probe is the seconds between two probe faces; 0 is off.
+const TIERS = {
+  low: { probe: 0, budget: 0.9e6, maxDpr: 1, out: 0.75, msaa: 2, recess: 10, deck: 14, light: 2, tow: 28, towStep: 0.7, fog: 10 },
+  standard: { probe: 0.25, budget: 1.6e6, maxDpr: 2, out: 0.67, msaa: 4, recess: 14, deck: 20, light: 3, tow: 40, towStep: 0.5, fog: Infinity },
+  high: { probe: 0.08, budget: 1.6e6, maxDpr: 2, out: 0.75, msaa: 4, recess: 28, deck: 26, light: 4, tow: 64, towStep: 0.3, fog: Infinity },
+};
+const Q = () => TIERS[tier];
+// The outside target keeps a depth buffer for the aircraft meshes.
 const outBuf = { w: 0, h: 0 };
 let outRT: THREE.WebGLRenderTarget | null = null;
-const outScale = () => (quality() === 'high' ? 0.75 : 0.67);
 function sizeOut() {
-  const w = Math.max(1, Math.round(W * outScale())), h = Math.max(1, Math.round(H * outScale()));
-  if (w === outBuf.w && h === outBuf.h) return;
+  const w = Math.max(1, Math.round(W * Q().out)), h = Math.max(1, Math.round(H * Q().out));
+  if (w === outBuf.w && h === outBuf.h && outRT?.samples === Q().msaa) return;
   if (outRT) outRT.dispose();
   outRT = new THREE.WebGLRenderTarget(w, h, {
     type: floatOK ? THREE.HalfFloatType : THREE.UnsignedByteType,
-    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, samples: 4,
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, samples: Q().msaa,
   });
   outBuf.w = w; outBuf.h = h;
 }
@@ -425,6 +444,9 @@ void main() {
 }`;
 const MR = passMaterial(RESOLVE_FS);
 const PR = { u: slots(MR), scene: passScene(MR) };
+// Eight sub-pixel offsets for the wing's camera, from the Halton 2, 3 sequence.
+const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+const JIT = Array.from({ length: 8 }, (_, i): Vec2 => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 const hist: (THREE.WebGLRenderTarget | null)[] = [null, null];
 let histFresh = true, frameN = 0, lastBolt: { level: number; dir: THREE.Vector3 } | null = null;
 function sizeHist() {
@@ -527,8 +549,6 @@ function envLight(src: THREE.WebGLRenderTarget) {
   }
   return a;
 }
-// The recess march takes more steps on High.
-const marchSteps = () => (quality() === 'high' ? 28 : 14);
 
 /* ---------- the aircraft ---------- */
 // Aircraft frame: x to the nose, y up, z out of the left window.
@@ -560,6 +580,31 @@ const FAIRS = [10, 14.5, 19].map((z, j) => {
 // It aims out along the leading edge; k is its strength in candela.
 const WING_LIGHT: { p: Vec3; aim: Vec3; k: number } = { p: [11, -0.8, -0.4], aim: [4.3, -1.95, 11], k: 600 };
 const wing3 = createWing3({ renderer, NAC, FAIR_Z: [5, 10, 14.5, 19], noiseTex, WING_LIGHT });
+// The probe draws the outside pass again, one face at a time.
+// Lightning and fog have their own lights on the wing.
+// So the probe leaves them out.
+const NO_FL = new Float32Array(MAXFL * 4);
+const probe = createProbe(renderer, ({ F, R, U }, n) => {
+  const u = P1.u;
+  UG.uniform1f(u.uProbe, 1);
+  UG.uniform2f(u.uRes, n, n); UG.uniform2f(u.uOutRes, n, n); UG.uniform1f(u.uFocal, n / 2);
+  UG.uniform3fv(u.uF, toAir(F)); UG.uniform3fv(u.uR, toAir(R)); UG.uniform3fv(u.uU, toAir(U));
+  UG.uniform1f(u.uFlash, 0); UG.uniform4fv(u['uFl[0]'], NO_FL); UG.uniform1f(u.uFog, 0);
+  renderer.render(P1.scene, quadCam);
+});
+let probeT = 0, cabinT = 0;
+// 1 in full sun, 0 at night.
+const sunDay = () => smooth(0.2, 2, Math.max(...sky.sunL));
+// The cabin's soft light and the window's glow follow the probe.
+// Windows on both sides light this wall; at night the lamps do.
+const roomSwing = createSwing(), nearSwing = createSwing();
+function cabinLight(dt: number) {
+  if (!probe.out.k) return { cabin: sky.cabin!, glow: sky.glow };
+  const E = (z: number) => { const [x, y, w] = toWorld([0, 0, z]); return shIrradiance(probe.out.sh, { x, y, z: w }); };
+  const near = E(1), room = E(-1).map((v, i) => 0.5 * (v + near[i])) as Vec3;
+  const f = roomSwing(probe.out, room, dt), n = nearSwing(probe.out, near, dt), day = 1.5 * sunDay();
+  return { cabin: sky.cabin!.map((v, i) => v * (1 + day * (f[i] - 1))), glow: sky.glow.map((v, i) => v * n[i]) };
+}
 // The wing tip's flex offset, in world metres, from the last frame.
 let tipBend = [0, 0, 0];
 const tipW = () => toWorldA(TIP).map((v, i) => v + tipBend[i]);
@@ -803,6 +848,14 @@ function sprite(c: Cell) {
 // An episode rises, holds and clears.
 // A heavier storm brings more of them.
 const fog: { level: number; ep: FogEp | null; hold: number | null } = { level: 0, ep: null, hold: qs.has('fog') ? +qs.get('fog')! : null };
+// The wing's Rushing fog: the shared values, thinned by the fog's level.
+// The fog has no ground and no gust fronts up here.
+const rushValues = fxValues(RUSHFOG_FX, 'window');
+const RUSH_KEYS = ['puff', 'curtain', 'bank', 'cover', 'size', 'near', 'far', 'steps', 'tail', 'tailSteps'];
+function rushNow() {
+  const v = rushValues, k = smooth(0.05, 0.5, fog.level);
+  return rushUniforms({ ...v, drift: 0, gust: 0, puff: v.puff * k, curtain: v.curtain * k, bank: v.bank * k, cover: 2 * v.cover * fog.level, steps: Math.min(v.steps, Q().fog) });
+}
 function stepWeather(dt: number) {
   for (let i = sprites.length - 1; i >= 0; i--) {
     const sp = sprites[i];
@@ -811,8 +864,13 @@ function stepWeather(dt: number) {
     if (sp.age > sp.life * 3) sprites.splice(i, 1);
   }
   if (fog.hold != null) { fog.level = fog.hold; return; }
-  if (!fog.ep && opts.storm > 0.3 && Math.random() < (opts.storm - 0.3) * 0.01 * dt) {
+  if (!fog.ep && opts.storm > 0.3 && Math.random() < (opts.storm - 0.3) * 0.03 * dt) {
     fog.ep = { age: 0, rise: rnd(2, 5), hold: rnd(4, 18), fall: rnd(3, 7), peak: rnd(0.55, 1) };
+  }
+  // In calm air the plane cuts briefly through thin cloud.
+  // Broken cloud gives a pass every 50 s; clear sky gives none.
+  if (!fog.ep && !reduce && opts.storm <= 0.3 && Math.random() < clamp((0.62 - opts.cloud) / 0.24) * 0.04 * dt) {
+    fog.ep = { age: 0, rise: rnd(0.8, 1.6), hold: rnd(3, 8), fall: rnd(1, 2.5), peak: rnd(0.35, 0.5) };
   }
   let goal = 0;
   const e = fog.ep;
@@ -871,14 +929,26 @@ function moveHead(dx: number, dy: number, dz: number) {
 // A test hook: ?peer=x,y,z leans the head at the start, for screenshots.
 if (qs.has('peer')) { moveHead(...(qs.get('peer')!.split(',').map(v => +v || 0) as Vec3)); head.x = head.tx; head.y = head.ty; head.z = head.tz; }
 /* ---------- St Elmo's fire and strikes ---------- */
-// Deep in a storm cloud a violet corona creeps over the leading edges and tips.
-// A strike on the plane flares it, then it fades over a few seconds.
-const elmo = { level: 0, surge: 0 };
+// Deep in a storm cloud violet streamers burn on sharp points.
+// It is rare: one deep bank in five, after sunset.
+// A strike on the plane flares it for about 2 s.
+// ?elmo keeps it lit in any deep fog, for a look.
+const ELMO_ODDS = 0.2, elmoHeld = qs.has('elmo');
+const elmo = { level: 0, surge: 0, bank: null as FogEp | null, from: 0, until: 0 };
 function stepElmo(dt: number) {
   const field = reduce ? 0 : smooth(0.55, 0.95, opts.storm) * smooth(0.15, 0.6, fog.level);
+  // Each bank rolls once, Cozy's bank too.
+  if (fog.ep !== elmo.bank) {
+    elmo.bank = fog.ep;
+    if (fog.ep && fog.ep.peak > 0.7 && dayK() < 0.2 && Math.random() < ELMO_ODDS) {
+      elmo.from = t + fog.ep.rise + rnd(0, 0.5) * fog.ep.hold;
+      elmo.until = elmo.from + rnd(5, 10);
+    }
+  }
   // The corona swells and ebbs on its own slow beat.
-  elmo.level += (field * (0.6 + 0.4 * Math.sin(t * 1.3) * Math.sin(t * 0.37)) - elmo.level) * Math.min(1, dt / 2);
-  elmo.surge *= Math.exp(-dt / 2.5);
+  const on = elmoHeld || (t > elmo.from && t < elmo.until) ? field : 0;
+  elmo.level += (on * (0.6 + 0.4 * Math.sin(t * 1.3) * Math.sin(t * 0.37)) - elmo.level) * Math.min(1, dt);
+  elmo.surge *= Math.exp(-dt / 0.9);
   // Now and then a strike finds the plane in the thick of it.
   // In the thick of it, one comes about every half minute.
   if (field > 0.5 && Math.random() < 0.03 * field * dt) strike();
@@ -987,6 +1057,19 @@ function stepTurb(dt: number) {
   turb.vx += (-0.035 * al - 40 * turb.x - 13 * turb.vx) * h;
   turb.x += turb.vx * h; turb.y += turb.vy * h;
 }
+// Calm air flexes the wing with a slow swell and a faint chop.
+// The tip moves about 7 cm; the cabin stays steady.
+const calm = { a: [0, 0], gw: 0 };
+function stepCalm(dt: number) {
+  const h = Math.min(dt, 0.05);
+  // The strength drifts, and rough air replaces it.
+  const patch = 0.65 + 0.35 * Math.sin(t * 0.09) * Math.sin(t * 0.037 + 1);
+  const sig = reduce ? 0 : patch * clamp(1 - turb.level);
+  [[2.5, 1.2], [0.35, 0.3]].forEach(([tau, k], i) => {
+    calm.a[i] += -calm.a[i] / tau * h + sig * k * Math.sqrt(2 * h / tau) * randn();
+  });
+  calm.gw = calm.a[0] + calm.a[1];
+}
 // A big push on the slider answers at once: a flash in the nearest cell or the deck, and a lurch.
 let kickT = -9;
 function stormKick(v: number) {
@@ -1029,6 +1112,7 @@ function step(dt: number) {
   opts.storm += (stormTarget - opts.storm) * Math.min(1, dt / (stormTarget > opts.storm ? 4 : 20));
   if (Math.abs(stormTarget - opts.storm) < 1e-3) opts.storm = stormTarget;
   stepTurb(dt);
+  stepCalm(dt);
   stepAurora(dt);
   // The plane cruises at a steady pace.
   const dx = (reduce ? SPEED * 0.4 : SPEED) * dt;
@@ -1614,6 +1698,7 @@ function render() {
   sizeOut();
   let u = P1.u;
   shared(u);
+  UG.uniform1f(u.uProbe, 0);
   UG.uniform2f(u.uOutRes, outBuf.w, outBuf.h);
   UG.uniform1f(u.uTowns, opts.towns);
   UG.uniform1f(u.uLand, RELIEF);
@@ -1623,7 +1708,7 @@ function render() {
   UG.uniform1f(u.uSeaWind, 6 + 4 * clamp((0.62 - opts.cloud) / 0.24) + 18 * opts.storm ** 1.3 + 4 * fog.level);
   UG.tex(u.uOdeMap, odeTex);
   // The map's place under the plane: map x = dir * world x + offset.
-  if (VANC) { UG.uniform3f(u.uVan, van.x - van.dir * cam.x, van.y - cam.z, van.dir); UG.tex(u.uVanA, vanTex!.coast); UG.tex(u.uVanB, vanTex!.land); }
+  if (VANC) { UG.uniform3f(u.uVan, van.x - van.dir * cam.x, van.y - cam.z, van.dir); UG.tex(u.uVanA, vanTex!.coast); UG.tex(u.uVanB, vanTex!.land); UG.tex(u.uVanR, vanTex!.roads); UG.tex(u.uVanS, vanTex!.streets); }
   UG.uniform1f(u.uLit, sky.h.lit);
   UG.uniform2f(u.uCam, cam.x, cam.z);
   // A storm closes the deck, fills the mid layer, thickens the cirrus.
@@ -1635,6 +1720,10 @@ function render() {
   UG.uniform4fv(u.uFogLamp, [...navCol().map(v => v * lampK()), fogStrobe()]);
   // Wisp noise repeats every 3264 m in x, 63 m in z.
   UG.uniform3f(u.uWisp, (cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63);
+  // The march starts at uWisp, so the travel stays 0.
+  UG.uniform3f(u.uRfFlow, 1, 0, 0);
+  UG.uniform1f(u.uRfTravel, 0);
+  for (const [k, v] of Object.entries(rushNow())) UG.uniform1f(u[k], v);
   spr.fill(0);
   sprites.forEach((sp, i) => spr.set([sp.x, sp.z, sp.level, sp.seed], i * 4));
   UG.uniform4fv(u['uSpr[0]'], spr);
@@ -1643,8 +1732,8 @@ function render() {
   // The resolve averages the jittered marches, so steps run finer than the live toy's.
   // A new march offset each frame, from the R2 sequence.
   UG.uniform2f(u.uJit, ((frameN * 0.7548777) % 1) * 64, ((frameN * 0.5698403) % 1) * 64);
-  UG.uniform1i(u.uDeckSteps, quality() === 'high' ? 26 : 20);
-  UG.uniform1i(u.uLightSteps, quality() === 'high' ? 4 : 3);
+  UG.uniform1i(u.uDeckSteps, Q().deck);
+  UG.uniform1i(u.uLightSteps, Q().light);
   // The mid layer fills in as the deck closes.
   UG.uniform1f(u.uMid, clamp(1.6 - opts.cloud * 2.1, 0.2, 1) * (1 - st) + st);
   UG.tex(u.uNoise, noiseTex);
@@ -1670,9 +1759,9 @@ function render() {
   UG.uniform4fv(u['uFairA[0]'], FAIRS.flatMap(f => [...toWorldA(f.a), f.a[3]]));
   UG.uniform4fv(u['uFairB[0]'], FAIRS.flatMap(f => [...toWorldA(f.b), f.b[3]]));
   const n = towerUniforms();
-  UG.uniform1i(u.uTowSteps, quality() === 'high' ? 64 : 40);
+  UG.uniform1i(u.uTowSteps, Q().tow);
   UG.uniform1i(u.uTowOct, 3);
-  UG.uniform1f(u.uTowStep, quality() === 'high' ? 0.3 : 0.5);
+  UG.uniform1f(u.uTowStep, Q().towStep);
   UG.uniform4fv(u['uTw[0]'], tw); UG.uniform4fv(u['uTwB[0]'], twB); UG.uniform4fv(u['uTwC[0]'], twC); UG.uniform4fv(u['uTwD[0]'], twD);
   UG.uniform1i(u.uNTw, n);
   UG.uniform4fv(u['uFl[0]'], fl);
@@ -1689,9 +1778,9 @@ function render() {
   renderer.setRenderTarget(outRT);
   renderer.clear();
   // The aircraft goes first; the outside then fills only the uncovered pixels.
-  tipBend = wing3.update({ basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
+  tipBend = wing3.update({ jitter: reduce ? undefined : [...JIT[frameN % JIT.length], outBuf.w, outBuf.h], basis, bank, pitch, sky, HOR, W, H, t, flash, strobe: fogStrobe(), lamp: lampK(), fogSun: fogSun(), tip: toWorldA(TIP), seatDx, mirror, cover: clamp(1 - opts.cloud), probe: probe.out, share: tier === 'high', nav: navCol(), turb: 0.4 + opts.storm, bolt: lastBolt, gust: turb.gw + calm.gw, fogLevel: fog.level, wet: opts.rain > 0 ? 0.6 + 0.4 * opts.rain : 0,
     veil: (1 - towerCover(sky.sun)) * (1 - opts.storm) ** 2 * (1 - fog.level), storm: opts.storm,
-    wisp: [(cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63], shake: !reduce, beam: wlight.level, elmo: Math.min(1.6, elmo.level + elmo.surge * 1.6) });
+    wisp: [(cam.x * 1000) % 3264, 0, (cam.z * 1000) % 63], rush: rushNow(), shake: !reduce, beam: wlight.level, elmo: Math.min(1.6, elmo.level + elmo.surge * 1.6) });
   renderer.render(wing3.scene, wing3.cam);
   renderer.render(P1.scene, quadCam);
   if (fade.scene) {
@@ -1705,6 +1794,9 @@ function render() {
   renderer.render(bolts.scene, bolts.cam);
   // St Elmo's fire at the wick tips, over the outside pass.
   renderer.render(wing3.glow, wing3.cam);
+  // The next frame's wing takes this probe.
+  // Reduced motion draws single frames, so it keeps the still light.
+  probe.step(clamp(t - probeT, 0, 0.1), reduce || !floatOK ? 0 : Q().probe, sky, sunDay()); probeT = t;
   // Resolve into the next history target; the cabin pass reads that.
   sizeHist();
   const [prev, next] = (frameN % 2 ? [hist[1], hist[0]] : [hist[0], hist[1]]) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
@@ -1727,7 +1819,7 @@ function render() {
   UG.uniform1f(u.uDpr, dpr);
   UG.uniform1f(u.uDimE, dim.edge); UG.uniform1f(u.uDimC, dim.core);
   UG.uniform1f(u.uFlash, flash);
-  UG.uniform1i(u.uSteps, marchSteps());
+  UG.uniform1i(u.uSteps, Q().recess);
   UG.uniform1f(u.uRain, Math.max(opts.rain, smooth(0.2, 0.9, opts.storm)));
   UG.tex(u.uWet, wetPane.wet); UG.tex(u.uDry, wetPane.dry); UG.uniform2f(u.uWetK, wetPane.level, sky.wetK!);
   UG.uniform1f(u.uStorm, opts.storm);
@@ -1741,8 +1833,13 @@ function render() {
   UG.uniform1f(u.uShade, shade.s);
   // Less window light reaches the cabin through dimmed glass, and it turns blue.
   const tg = dimT((dim.edge + dim.core) / 2);
-  UG.uniform3fv(u.uCabin, sky.cabin);
-  UG.uniform3fv(u.uGlow, sky.glow.map((v, i) => (v + [0.004, 0.05, 0.022][i] * aur) * tg[i])); UG.uniform3fv(u.uDisc, sky.disc); UG.uniform3fv(u.uTint, sky.tint);
+  const cl = cabinLight(clamp(t - cabinT, 0, 0.1)); cabinT = t;
+  UG.uniform3fv(u['uSH[0]'], probe.out.sh.flatMap(v => v.toArray()));
+  // Lightning, the strobe and fog reach the reveal through the view alone.
+  const quiet = (1 - clamp(2 * flash + 2 * strobe())) * (1 - fog.level);
+  UG.uniform2f(u.uProbeK, 0.5 * probe.out.k * quiet, 0.45 + 0.55 * sunDay());
+  UG.uniform3fv(u.uCabin, cl.cabin);
+  UG.uniform3fv(u.uGlow, cl.glow.map((v, i) => (v + [0.004, 0.05, 0.022][i] * aur) * tg[i])); UG.uniform3fv(u.uDisc, sky.disc); UG.uniform3fv(u.uTint, sky.tint);
   UG.uniform1f(u.uSunR, sky.sunR); UG.uniform1f(u.uSquash, sky.squash);
   UG.uniform1f(u.uMoon, sky.h.moon ? 1 : 0); UG.uniform1f(u.uStars, sky.h.stars);
   const m = EV.meteor;
@@ -1887,7 +1984,7 @@ function towerUniforms() {
 
 /* ---------- size ---------- */
 function resize(force = false) {
-  const fit = fitCanvas(canvas, { budget: 1.6e6 });
+  const fit = fitCanvas(canvas, { budget: Q().budget, maxDpr: Q().maxDpr, quality: tier === 'high' ? 'high' : 'standard' });
   if (!force && fit.W === W && fit.H === H) return;
   W = fit.W; H = fit.H; dpr = fit.dpr;
   if (ready) render();
@@ -2047,10 +2144,12 @@ const ui = initPage({
       { type: 'choice', id: 'falling', group: 'Sights', label: 'Falling', value: '', options: [{ value: 'meteor', label: 'Meteor' }, { value: 'fireball', label: 'Fireball' }, { value: 'boom', label: 'Impact' }], onPick: v => startEvent(v) },
       { type: 'choice', id: 'flying', group: 'Sights', label: 'Flying', value: '', options: [{ value: 'rocket', label: 'Rocket' }, { value: 'jet', label: 'Jet' }], onPick: v => startEvent(v) },
     ],
-    performance: [filmRow()], // film-trial
+    performance: [{ type: 'choice', id: 'quality', label: 'Quality', value: tier, options: pick3(['low', 'Low'], ['standard', 'Standard'], ['high', 'High']), onPick: v => pickQuality(v as Tier) },
+      filmRow()], // film-trial
     dev: [...(filmRows(() => film, 'window') as SettingRow[]), // film-trial
-      ...(fxRows(wetFx, wetValues, () => wake()) as SettingRow[])],
-    quality: true,
+      ...(fxRows(wetFx, wetValues, () => wake()) as SettingRow[]),
+      ...(fxRows(RUSHFOG_FX, rushValues, () => wake(), { only: RUSH_KEYS }) as SettingRow[])],
+    quality: false,
     keys: [['drag', 'look around'], ['scroll', 'lean to the glass'], ['click', 'flash a storm'], ['arrows', 'fly the plane']],
     // Bar v3 lists every input in How to play: one instruction per row.
     help: [['click', 'Flash a storm'], ['drag', 'Look around'], ['drag', 'Pull the shade'], ['scroll', 'Lean to the glass'],
@@ -2059,7 +2158,18 @@ const ui = initPage({
   },
 });
 // Quality sets the canvas size, the pass 1 size and the march steps.
-onQuality(() => resize(true));
+function setTier(v: Tier) { tier = v; histFresh = true; resize(true); wake(); }
+function pickQuality(v: Tier) {
+  save('quality', v === 'low' ? v : 'site');
+  if (v !== 'low') setSiteQuality(v);
+  setTier(v);
+}
+// A site change moves this toy too, except from Low.
+onQuality(q => {
+  if (saved('quality') === 'low' || q === tier) return;
+  ui.setting('quality')?.set(q);
+  setTier(q);
+});
 
 /* ---------- start ---------- */
 // The flight opens with a few cells already standing.

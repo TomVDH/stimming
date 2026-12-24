@@ -447,6 +447,13 @@ export const luma = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[
 // The great storm: centre and half axes, km.
 export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 
+// The briefing closes the great storm: 0 open, 1 the eye is shut, 2 the storm is gone.
+export const SHUT = /* glsl */`
+uniform float uShut;
+float eyeOpen() { return max(0.02, 1.0 - uShut); }
+float stormLeft() { return clamp(2.0 - uShut, 0.001, 1.0); }
+`;
+
 // Both weather maps measure southward distance from the same parallel.
 export const JETS = /* glsl */`
 float southKm(float lat) { return (${LAT.toFixed(9)} - lat) * ${R.toFixed(1)}; }

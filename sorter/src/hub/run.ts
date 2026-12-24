@@ -1,0 +1,239 @@
+// The hub's boot, camera, bar and frame loop.
+import { PerspectiveCamera } from 'three';
+import { initPage, onQuality, onReducedChange, pixelRatio, reduced, whenVisible, type SettingRow } from '../../../shared/stim.js';
+import { canvas, fail, held, markReady, qs, renderer, stage, TOY, wait } from '../setup.ts';
+import { scene } from './build.ts';
+import { setRun } from './parcels.ts';
+import { lightHall } from '../hall/env.ts';
+import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './day.ts';
+import { LAP, SPEEDS } from './flow.ts';
+import { bakeSkins, setSkin, SKIN } from './skins.ts';
+import { AIR, SHAFT } from './air.ts';
+import { moduleRows, readRows } from '../../../shared/devrows.js';
+import { clearFall, runFall, seek } from './fallbox.ts';
+import { END } from './fall.ts';
+import { clearWalk, runWalk, seekLegs } from './walkbox.ts';
+import { WALK } from './walk.ts';
+import { PET, runCat } from './catskin.ts';
+import { catWay } from './cat.ts';
+import { BILLOW, DUST, DUSTLIGHT, setDustLook } from './dust.ts';
+import { frame, nextCut, NUDGE, pickCut, recut, setRide, SHOTS } from './cuts.ts';
+
+// The hall's shadows are still, so they draw on a change only.
+renderer.shadowMap.autoUpdate = false;
+// The shader error check stalls the first frame, so only Dev has it.
+renderer.debug.checkShaderErrors = qs.has('dev');
+
+const camera = new PerspectiveCamera(54, 16 / 9, 1, 1700);
+
+// Frames slower than 1/38 s for 2 s drop the pixel ratio once.
+const slow = { low: false, avg: 1 / 60, over: 0, t: 0 };
+function resize() {
+  const r = stage.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+  renderer.setPixelRatio(pixelRatio(w, h, { low: slow.low }));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  frame(camera, 0, reduced());
+}
+function slowStep(dt: number) {
+  slow.t += dt;
+  if (slow.low || slow.t < 4) return;
+  slow.avg += (dt - slow.avg) * 0.1;
+  slow.over = slow.avg > 1 / 38 ? slow.over + dt : 0;
+  if (slow.over > 2) { slow.low = true; resize(); }
+}
+
+// The run the hub opens at and resets to.
+const START = 4000;
+const SLEEP = +(qs.get('sleep') ?? '') || 60000;
+// Milliseconds the belts take to stop.
+const EASE = 2000;
+const loopState = { raf: 0, last: 0, input: performance.now(), visible: true, ready: false };
+window.addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !/^[0-9]$/.test(e.key) || +e.key > SHOTS.length) return;
+  const id = e.key === '0' ? 'auto' : SHOTS[+e.key - 1].id;
+  ui.setting?.('view')?.set(id, true);
+  pickCut(id);
+  show();
+});
+// QA can open one view with ?view=<id>.
+if (qs.get('view')) pickCut(qs.get('view')!);
+// Carrier metres so far; a large start fills the whole chain.
+let belt = START;
+// The seconds of the cat's sleep so far.
+let nap = 0;
+// The bar restores a saved pace but does not call back, so read it here.
+const savedPace = (() => { try { return localStorage.getItem(`stimming.${TOY}.beltPace`); } catch { return null; } })();
+let pace: keyof typeof SPEEDS = savedPace && savedPace in SPEEDS ? savedPace as keyof typeof SPEEDS : 'busy';
+
+// The time of day and the pace persist per browser; storage is optional.
+const TIME_KEY = `stimming.${TOY}.time`;
+// QA can open one hour with ?time=<id>.
+const stored = qs.get('time') ?? (() => { try { return localStorage.getItem(TIME_KEY); } catch { return null; } })();
+const time0: TimeId = isTime(stored) ? stored : 'dusk';
+clock.to(TIMES[time0]);
+clock.snap();
+function pickTime(id: string) {
+  if (!isTime(id)) return;
+  try { localStorage.setItem(TIME_KEY, id); } catch { /* storage is optional */ }
+  clock.to(TIMES[id]);
+  if (reduced() || !loopState.ready) { clock.snap(); applyDay(); if (loopState.ready) draw(); }
+  wake();
+}
+
+function draw() { renderer.render(scene, camera); }
+function loop(now: number) {
+  loopState.raf = 0;
+  if (!loopState.visible) return;
+  const gap = (now - (loopState.last || now)) / 1000;
+  const dt = Math.min(0.05, gap);
+  loopState.last = now;
+  const run = Math.max(0, Math.min(1, 1 - (now - loopState.input - SLEEP) / EASE));
+  // The belts wait while the intro holds.
+  const sdt = held ? 0 : dt * run;
+  belt += SPEEDS[pace] * sdt;
+  setRun(belt);
+  runFall(sdt, belt, SPEEDS[pace]);
+  runWalk(sdt, belt, SPEEDS[pace]);
+  // The hour eases to a new pick, with shadows following.
+  if (clock.moving) { clock.step(dt); applyDay(); }
+  nap += sdt;
+  setRide(belt, nap);
+  if (frame(camera, sdt, reduced())) fitShadow();
+  runCat(belt, nap, reduced(), camera);
+  draw();
+  if (!held) slowStep(Math.min(0.25, gap));
+  if (run > 0 || clock.moving) loopState.raf = requestAnimationFrame(loop);
+}
+function wake() {
+  loopState.input = performance.now();
+  if (loopState.ready && loopState.visible && !loopState.raf) { loopState.last = performance.now(); loopState.raf = requestAnimationFrame(loop); }
+}
+const stop = () => { cancelAnimationFrame(loopState.raf); loopState.raf = 0; };
+
+const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
+  id: `hall-cam-${id}`, label, type: 'slider' as const, min: -30, max: 30, step: 0.25, value: 0, group,
+  onInput: (v: number) => { NUDGE[id] = v; resize(); wake(); },
+});
+const reset = () => { belt = START; clearFall(); clearWalk(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
+// The still view redraws at once when nothing else will.
+function show() {
+  setRide(belt, nap);
+  if (frame(camera, 0, reduced())) fitShadow();
+  runCat(belt, nap, reduced(), camera);
+  if (loopState.ready) draw();
+  wake();
+}
+const VIEW_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11v9H3z"/><path d="M14 11l6-3v9l-6-3"/></svg>';
+const gain = (id: keyof typeof GAIN, label: string, max: number, group?: string) => ({
+  id: `hall-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 200, value: GAIN[id], group,
+  onInput: (v: number) => { GAIN[id] = v; applyDay(); wake(); },
+});
+const skin = (id: keyof typeof SKIN, label: string, max: number, group?: string) => ({
+  id: `hub-skin-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: SKIN[id], group,
+  onInput: (v: number) => { setSkin(id, v); draw(); wake(); },
+});
+const airRow = (id: keyof typeof AIR, label: string, max: number, group?: string) => ({
+  id: `hub-air-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: AIR[id], group,
+  onInput: (v: number) => { AIR[id] = v; applyDay(); draw(); wake(); },
+});
+const dustRow = (id: keyof typeof DUST, label: string, max: number, group?: string) => ({
+  id: `hub-dust-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: DUST[id], group,
+  onInput: (v: number) => { DUST[id] = v; draw(); wake(); },
+});
+const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'Time', value: time0, display: 'segments',
+    options: [{ value: 'dawn', label: 'Dawn' }, { value: 'day', label: 'Day' }, { value: 'dusk', label: 'Dusk' }, { value: 'night', label: 'Night' }],
+    onPick: pickTime,
+  },
+  settings: [{
+    id: 'view', label: 'View', type: 'choice' as const, display: 'stepper' as const, value: 'auto',
+    options: [{ value: 'auto', label: 'Cuts' }, ...SHOTS.map(s => ({ value: s.id, label: s.name }))],
+    onPick: (id: string) => { pickCut(id); show(); },
+  }, {
+    id: 'beltPace', label: 'Pace', type: 'choice' as const, display: 'stepper' as const, value: pace, persist: true,
+    options: [{ value: 'calm', label: 'Calm' }, { value: 'busy', label: 'Busy' }, { value: 'rush', label: 'Rush' }],
+    onPick: (id: string) => { pace = id as keyof typeof SPEEDS; wake(); },
+  }],
+  actions: [
+    { verb: 'view', key: 'V', label: `View${VIEW_SVG}`, onPress: () => { ui.setting?.('view')?.set(nextCut(), true); show(); } },
+  ],
+  help: [['watch', 'Each box goes from a dock door to its chute'], ['V', 'Hold the next view'], ['1 to 9', 'Hold one view'], ['0', 'Let the cuts run'], ['time', 'Pick the time of day'], ['pace', 'Set the belt speed, in Settings']],
+  quality: true,
+  reset,
+  dev: [
+    gain('sun', 'Sun', 10, 'Light'),
+    gain('fill', 'Room fill', 4),
+    gain('glass', 'Sky glass', 3),
+    skin('chips', 'Paint chips', 1, 'Surfaces'),
+    skin('wear', 'Concrete wear', 1),
+    skin('stain', 'Stains', 1),
+    skin('relief', 'Relief', 2),
+    skin('card', 'Card detail', 1),
+    skin('reach', 'Detail reach, m', 400),
+    airRow('streaks', 'Beams in a shaft', 1, 'Air'),
+    airRow('cones', 'Lamp cones', 3),
+    airRow('reach', 'Shaft reach, m', 1000),
+    camRow('x', 'Eye across', 'Camera'),
+    camRow('y', 'Eye height'),
+    camRow('z', 'Eye along'),
+    camRow('lx', 'Look across'),
+    camRow('ly', 'Look height'),
+    camRow('lz', 'Look along'),
+    camRow('lens', 'Lens'),
+    ...moduleRows('clouds', SHAFT, () => { applyDay(); draw(); wake(); }, { only: ['gain'] }) as SettingRow[],
+    {
+      id: 'hub-fall-at', label: 'Go to, s', type: 'slider' as const, min: 0, max: Math.floor(END), step: 0.25, value: 0, group: 'Falling box',
+      onInput: (v: number) => { seek(v, belt, SPEEDS[pace]); show(); },
+    },
+    {
+      id: 'hub-walk-at', label: 'Go to second', type: 'slider' as const, min: -WALK.stand, max: 35, step: 0.1, value: 0, group: 'Box with legs',
+      onInput: (v: number) => { seekLegs(v, belt, SPEEDS[pace]); show(); },
+    },
+    {
+      id: 'hub-cat-at', label: 'Go to metre', type: 'slider' as const, min: 0, max: Math.floor(LAP), step: 1, value: Math.round(catWay(START)), group: 'Cat on a carrier',
+      // The whole belt moves on, so the events start again.
+      onInput: (v: number) => { belt += (v - catWay(belt) + LAP) % LAP; clearFall(); clearWalk(); setRun(belt); show(); },
+    },
+    { id: 'hub-cat-size', label: 'Size', type: 'slider' as const, min: 0.7, max: 1.5, step: 0.01, value: PET.size, onInput: (v: number) => { PET.size = v; show(); } },
+    dustRow('thick', 'Extinction, 1/m', 3, 'Landing dust'),
+    dustRow('spread', 'Reach, m', 14),
+    dustRow('high', 'Height, m', 9),
+    dustRow('last', 'Lasts, s', 32),
+    ...moduleRows('smoke', DUSTLIGHT, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
+    ...moduleRows('volnoise', BILLOW, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
+  ],
+} });
+readRows(ui, 'clouds', SHAFT);
+readRows(ui, 'smoke', DUSTLIGHT);
+readRows(ui, 'volnoise', BILLOW);
+setDustLook();
+
+onQuality(() => { resize(); wake(); });
+onReducedChange(() => wake());
+whenVisible(stage, (v: boolean) => {
+  loopState.visible = v;
+  if (v) { if (loopState.ready) draw(); wake(); } else { stop(); loopState.last = 0; }
+});
+new ResizeObserver(() => { resize(); if (loopState.ready) draw(); }).observe(stage);
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); });
+canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); bakeSkins(); applyDay(); draw(); wake(); });
+for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.addEventListener(type, wake);
+
+(async () => {
+  setRide(belt, nap);
+  resize();
+  applyDay();
+  setRun(belt);
+  runCat(belt, nap, reduced(), camera);
+  // A hidden tab never polls the compile, so a timeout caps the wait.
+  await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
+  draw();
+  loopState.ready = true;
+  markReady();
+  requestAnimationFrame(() => canvas.classList.add('on'));
+  wake();
+})().catch(err => { console.error(err); fail(); markReady(); });

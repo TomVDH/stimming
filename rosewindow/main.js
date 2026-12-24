@@ -1,32 +1,37 @@
 // Rose window: sun through a Gothic rose, coloured light on stone and dust.
 // Scrub the sun across the day; the shafts swing and the patches crawl.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, CAMERA } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { dayAt, localHour } from '../shared/daytime.js';
+import { dayAt, localHour, wrapHour } from '../shared/daytime.js';
+import { fxValues, fxRows } from '../shared/fxrows.js';
+import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { makeRenderer } from './render.js';
 import { makeSound } from './sound.js';
+import { REST, makeCam } from './views.js';
+import { makeCandles } from './candles.js';
+import cathedral from './rooms/cathedral.js';
 mark('libs');
 
 const ID = 'rosewindow';
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const QA = new URLSearchParams(location.search).has('qa');
+const QUERY = new URLSearchParams(location.search), QA = QUERY.has('qa');
+// ?theme=cafe opens the café while it is in work.
+const ROOM = QUERY.get('theme') === 'cafe' ? (await import('./rooms/cafe.js')).default : cathedral;
+const VIEWS = ROOM.views, LAMPS = ROOM.lamps.length;
+if (ROOM.about) stage.setAttribute('aria-label', ROOM.about);
+const viewOf = id => VIEWS.find(v => v.id === id) || VIEWS[0];
 
 /* ---------- light ---------- */
 // The scrub runs from before dawn to the blue hour.
 const H_MIN = 5.9, H_MAX = 19.6;
 // The sun's strength through the air, and the sky's behind the glass.
 const SUN_I = 11.0, SKY_I = 1.7;
-// The rose's mean transmission, tracery and leads included.
-const AVG_T = [0.15, 0.075, 0.25];
-// The fill the rose throws is softer in hue: its pale and gold panes spread widest.
-const FILL_T = [0.16, 0.12, 0.19];
+const FILL_T = ROOM.light.fill;
 const SUN_UP = [6.6, 18.2];
-// Window centre and glass plane, as in shaders.js.
-const WCY = 11.2, ZG = -0.55;
 
 // daytime.js swings the sun 69 degrees each way; the toy narrows it.
 // A narrow swing keeps the light in the nave, as under a winter sun.
@@ -40,36 +45,74 @@ function sunDir(d) {
 function lightAt(hour) {
   const d = dayAt(hour);
   const sun = sunDir(d);
-  const k = d.level * d.sunUp * SUN_I;
+  const k = d.level * d.sunUp * SUN_I * ROOM.light.sun;
   const sunC = d.light.map(c => c * k);
   const glow = 0.12 + 0.88 * d.day;
   // The south sky behind the glass: the band, the mid sky, and the zenith's blue at dusk.
-  const sky = d.sky.mid.map((m, i) => (m * 0.4 + d.sky.band[i] * 0.45 + d.ambient[i] * 1.2) * SKY_I * glow + [0.004, 0.006, 0.014][i]);
+  const sky = d.sky.mid.map((m, i) => (m * 0.4 + d.sky.band[i] * 0.45 + d.ambient[i] * 1.2) * SKY_I * ROOM.light.sky * glow + [0.004, 0.006, 0.014][i]);
   // Fill from the high windows: cool, weak, gone at night.
-  const amb = d.ambient.map((z, i) => (z * 0.01 + [0.02, 0.018, 0.0148][i]) * Math.pow(d.day, 1.3) + 0.0006);
+  const amb = d.ambient.map((z, i) => (z * 0.01 + [0.02, 0.018, 0.0148][i]) * ROOM.light.amb * Math.pow(d.day, 1.3) + 0.0006);
   const cosi = Math.max(0, -sun[2]);
-  const win = FILL_T.map((t, i) => t * (sky[i] + sunC[i] * 0.1 * cosi) * 0.14);
-  // Where the bright patch lands, for its coloured bounce.
-  let bounceP = [0, 0.4, 8], bounceC = [0, 0, 0];
-  if (sun[1] > 0.02 && sun[2] < -0.02) {
-    const dir = sun.map(v => -v);
-    let t = WCY / -dir[1];
-    if (Math.abs(dir[0] * t) > 5.8) t = 5.8 / Math.abs(dir[0]);
-    t = Math.min(t, 38 / dir[2]);
-    bounceP = [dir[0] * t, WCY + dir[1] * t + 0.3, ZG + dir[2] * t];
-    bounceC = FILL_T.map((a, i) => a * sunC[i] * cosi * 1.4);
-  }
-  return { sun, sunC, sky, amb, win, bounceP, bounceC, day: d.day };
+  const win = FILL_T.map((t, i) => t * (sky[i] + sunC[i] * 0.1 * cosi) * ROOM.light.win);
+  return { sun, sunC, sky, amb, win, day: d.day };
+}
+
+/* ---------- the midnight moon ---------- */
+// In the hour from midnight, an untouched toy shows a full moon.
+const MOON_END = 1;
+// Moonlight on the glass, the moonlit sky, and the room's fill.
+const MOON_C = [1.9, 3.9, 8.4], MOON_SKY = [0.09, 0.165, 0.36], MOON_AMB = [0.0058, 0.0095, 0.0175];
+// The eye sees little colour by moonlight, so the glass pales.
+const MOON_PALE = 0.72, GLASS_PALE = 0.5;
+// The full moon stands where the sun stands twelve hours later.
+function moonAt(hour) {
+  const sun = sunDir(dayAt(hour + 12)), cosi = Math.max(0, -sun[2]);
+  const win = FILL_T.map((t, i) => t * (MOON_SKY[i] + MOON_C[i] * 0.1 * cosi) * 0.14);
+  return { sun, sunC: MOON_C, sky: MOON_SKY, amb: MOON_AMB, win, day: 0 };
+}
+// One light goes dark before the other rises, so two patches never cross.
+function mixLight(day, moon, k) {
+  const up = k > 0.5 ? moon : day, on = Math.abs(2 * k - 1);
+  const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+  return {
+    sun: up.sun, sunC: up.sunC.map(c => c * on * on), pale: k > 0.5 ? MOON_PALE : 0, glassPale: GLASS_PALE * k,
+    sky: mix(day.sky, moon.sky), amb: mix(day.amb, moon.amb), win: mix(day.win, moon.win), day: day.day * (1 - k),
+  };
+}
+
+/* ---------- the candle order ---------- */
+// Candles lit from the back to the rose make the window glow by itself.
+// Seconds: the wait for the last flame, the rise, the hold, the fall.
+const INNER = { wait: 0.7, rise: 2.2, hold: 4.5, fall: 3 };
+// The glass's own light, and the share that falls into the room.
+const INNER_C = [1.5, 1.32, 1.1], INNER_WIN = 2.4;
+// The glow's reach at full rise, in metres: past the rim.
+const INNER_R = 5.6;
+const ease = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+// t: seconds since the last candle. Returns the strength and the rise, 0 to 1.
+function innerAt(t) {
+  if (t < 0) return [0, 0];
+  const { wait, rise, hold, fall } = INNER;
+  const up = clamp((t - wait) / rise, 0, 1);
+  return [ease(up * 1.6) * (1 - ease((t - wait - rise - hold) / fall)), up];
 }
 
 /* ---------- state ---------- */
+// ?hour= sets the toy's clock; it runs on from there.
+const askH = parseFloat(QUERY.get('hour') ?? '');
+let clockOff = Number.isFinite(askH) ? askH - localHour() : 0;
+const nowH = () => wrapHour(localHour() + clockOff);
+const midnight = () => ROOM.eggs && nowH() < MOON_END;
 // The resting hour: the real time while the sun is up, else mid-afternoon.
-const nowH = () => localHour();
 const restHour = () => { const h = nowH(); return h > SUN_UP[0] && h < SUN_UP[1] ? h : 15.5; };
 const sim = {
   hour: restHour(), target: 0, follow: true, run: false,
   // Drift time for the dust; it stops while asleep.
   time: 0, stir: [0, 0, -1, 99], litHour: -1,
+  // rest: no hand has moved the sun. moon: 0 the day, 1 the moon.
+  rest: true, moon: midnight() ? 1 : 0, moonH: nowH(), litMoon: -1,
+  // inner: seconds since the candle order ended, or -1.
+  inner: -1, litInner: -1,
 };
 sim.target = sim.hour;
 sim.follow = nowH() > SUN_UP[0] && nowH() < SUN_UP[1];
@@ -78,26 +121,53 @@ let gl = null, R = null, raf = 0, timer = 0, clockT = 0, visible = true, last = 
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, frozen = false, drifting = 1, cam = null;
 let qaOver = {};
 
+const candles = makeCandles();
+// The bounced light's numbers: the module's, then the toy's preset, then the Dev sheet.
+const giValues = fxValues(PROBEGI_FX, ID);
+
 /* ---------- bar ---------- */
+const CANDLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2c1.5 1.7 2 2.6 2 3.6a2 2 0 0 1-4 0c0-1 .5-1.9 2-3.6z"/><path d="M5.7 8.6h4.6v5.9H5.7z"/></svg>';
 const fmt = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+// The Dev offsets of the camera; a new view sets them back.
+let off = { ...REST };
+const camRow = (key, label, min, max, step) => ({
+  type: 'slider', id: `cam-${key}`, group: 'Camera', label, min, max, step, value: REST[key],
+  onInput: v => { off[key] = v; resize(true); poke(); },
+});
+const restCam = () => { off = { ...REST }; for (const k of Object.keys(REST)) ui.setting(`cam-${k}`)?.set(REST[k]); };
 const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'day', key: 'Space', onPress: () => toggleRun() },
     { verb: 'now', key: 'N', onPress: () => toNow() },
+    ...(VIEWS.length > 1 ? [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => nextView() }] : []),
+    ...(LAMPS ? [{ verb: 'candles', label: 'Candles', icon: CANDLE, key: 'C', onPress: () => allCandles() }] : []),
   ],
   slider: { label: 'Sun', min: H_MIN, max: H_MAX, step: 0.01, value: sim.hour, onInput: v => aim(v, 'slider') },
+  settings: VIEWS.length < 2 ? [] : [{
+    type: 'choice', id: 'view', label: 'View', value: VIEWS[0].id, persist: true,
+    options: VIEWS.map(v => ({ value: v.id, label: v.label })), onPick: id => showView(id),
+  }],
+  dev: [
+    camRow('x', 'Side (m)', -6, 6, 0.05), camRow('y', 'Height (m)', -8, 8, 0.05), camRow('z', 'Depth (m)', -20, 7, 0.1),
+    camRow('pitch', 'Pitch', -30, 30, 0.5), camRow('yaw', 'Yaw', -60, 60, 0.5), camRow('width', 'Width', 0.5, 1.8, 0.01),
+    { type: 'button', id: 'cam-reset', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => { restCam(); resize(true); poke(); } },
+    ...fxRows(PROBEGI_FX, giValues, (key, v) => { R?.tuneGI(key, v); poke(); }),
+  ],
   quality: true,
-  keys: [['drag', 'move the sun'], ['click', 'stir the dust'], ['arrows', 'quarter hour']],
+  keys: [['drag', 'move the sun'], ['click', LAMPS ? 'light a sconce, or stir the dust' : 'stir the dust'], ['arrows', 'quarter hour']],
   help: [
-    ['drag', 'Drag across the nave to move the sun through the day'],
-    ['click', 'Tap to stir the dust in the light'],
+    ['drag', `Drag across the ${ROOM.place} to move the sun through the day`],
+    ...(LAMPS ? [['click', 'Tap a sconce to light its candles; tap again to put them out']] : []),
+    ['click', `Tap ${LAMPS ? 'anywhere else' : 'the room'} to stir the dust in the light`],
     ['Space', 'Press Space to run the day on to dusk'],
     ['arrows', 'Press the arrows to move the sun a quarter hour'],
     ['N', 'Go to the time now'],
+    ...(VIEWS.length > 1 ? [['V', 'Go to the next view']] : []),
+    ...(LAMPS ? [['C', 'Light all the candles, or put them out']] : []),
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });
-const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N']), sleepMs: 4000 });
+const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N', 'v', 'V', 'c', 'C']), sleepMs: 4000 });
 const snd = makeSound(kit);
 
 /* ---------- GL ---------- */
@@ -107,23 +177,31 @@ stage.prepend(canvas);
 // Rungs: the pixel ratio, then fewer haze steps, then fewer motes and a smaller bloom.
 const D = detail({ maxDpr: 2, budget: 2.2e6, steps: 3, settle: 2, onChange: () => resize(true) });
 
-// The eye: in the west gallery, 9.5 m up, a little left of the axis.
-// From there the floor patches open out, and the rose stands level.
-// A tall stage steps back onto the axis and widens the view.
-function makeCam(aspect) {
-  const tall = clamp((1.25 - aspect) / 0.8, 0, 1);
-  const pos = [-1.0 * (1 - tall), 9 - 0.5 * tall, 36 - 6 * tall];
-  const at = [0.5 * (1 - tall), 5.0 + 1.2 * tall, 0];
-  const F = norm(at.map((v, i) => v - pos[i]));
-  const Rt = norm(cross(F, [0, 1, 0]));
-  const U = cross(Rt, F);
-  const tanY0 = 0.4;
-  const tanX = Math.max(tanY0 * aspect, 0.3);
-  return { pos, F, R: Rt, U, tanX, tanY: tanX / aspect };
-}
 function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l); }
-function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 
+let view = viewOf(ui.setting('view')?.value), cutT = 0;
+// The stone marches again for a new view, so the picture dips to dark round the cut.
+function showView(id) {
+  const next = viewOf(id);
+  clearTimeout(cutT);
+  const cut = () => {
+    view = next;
+    restCam();
+    // A puff belongs to the old eye's ray.
+    sim.stir = [0, 0, -1, 99];
+    resize(true);
+    canvas.classList.remove('cut');
+    poke();
+  };
+  if (calm || !started) { cut(); return; }
+  canvas.classList.add('cut');
+  cutT = setTimeout(cut, 260);
+  poke();
+}
+const nextView = () => {
+  const row = ui.setting('view'), at = VIEWS.indexOf(viewOf(row.value));
+  row.set(VIEWS[(at + 1) % VIEWS.length].id, true);
+};
 let sizeKey = '';
 function resize(force = false) {
   if (!gl || !R) return;
@@ -133,23 +211,67 @@ function resize(force = false) {
   const key = [cssW, cssH, dpr].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;
-  cam = makeCam(cssW / cssH);
+  spots = null;
+  cam = makeCam(view, cssW / cssH, off);
   R.resize(Math.round(cssW * dpr), Math.round(cssH * dpr), cam);
   sim.litHour = -1;
   draw();
 }
 
+/* ---------- candles ---------- */
+let spots = null;
+// Each sconce on the stage: its place, its reach for a finger, and whether stone hides it.
+function findSpots() {
+  const out = [];
+  for (let i = 0; i < LAMPS; i++) {
+    const v = ROOM.lamps[i].map((c, a) => c - (a === 1 ? 0.12 : 0) - cam.pos[a]);
+    const [x, y, z] = [cam.R, cam.U, cam.F].map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]);
+    if (z < 0.3) continue;
+    const sx = (x / (z * cam.tanX) + 1) / 2, sy = (1 - y / (z * cam.tanY)) / 2;
+    if (sx < 0 || sx > 1 || sy < 0 || sy > 1) continue;
+    if (R.depthAt(sx * canvas.width, (1 - sy) * canvas.height) < Math.hypot(...v) - 0.6) continue;
+    out.push({ i, x: sx * cssW, y: sy * cssH, r: Math.max(24, 0.45 * cssH / (2 * cam.tanY * z)) });
+  }
+  return out;
+}
+// The sconce under a point, or -1.
+function sconceUnder(x, y) {
+  if (!R || !cam) return -1;
+  spots ??= findSpots();
+  let best = -1, near = Infinity;
+  for (const s of spots) {
+    const d = Math.hypot(x - s.x, y - s.y);
+    if (d < s.r && d < near) { near = d; best = s.i; }
+  }
+  return best;
+}
+function showCandles() {
+  const a = ui.action('candles');
+  if (a) a.pressed = candles.on;
+  poke();
+}
+// The back row with both sconces in reach, or -1.
+function backRow() {
+  spots ??= findSpots();
+  const seen = new Set(spots.map(s => s.i));
+  let row = -1;
+  while (seen.has(2 * row + 2) && seen.has(2 * row + 3)) row++;
+  return row;
+}
+function tapSconce(i) { if (candles.toggle(i, backRow()) && ROOM.eggs) sim.inner = 0; showCandles(); }
+function allCandles() { candles.setAll(!candles.on); showCandles(); }
+
 /* ---------- the sun ---------- */
 // Sets the hour the sun eases to. A touch stops the clock and the run.
 function aim(h, from = 'drag') {
   sim.target = clamp(h, H_MIN, H_MAX);
-  sim.follow = false;
+  sim.follow = sim.rest = false;
   if (from !== 'run' && sim.run) setRun(false);
   if (from !== 'slider') ui.slider?.set?.(sim.target);
   poke();
 }
 function toNow() {
-  sim.follow = true;
+  sim.follow = sim.rest = true;
   setRun(false);
   sim.target = clamp(nowH(), H_MIN, H_MAX);
   if (calm) sim.hour = sim.target;
@@ -165,7 +287,7 @@ function toggleRun() {
   if (sim.run) { setRun(false); poke(); return; }
   // Past dusk the run starts again from dawn.
   if (sim.target > H_MAX - 0.4) { sim.target = H_MIN; sim.hour = H_MIN; }
-  sim.follow = false;
+  sim.follow = sim.rest = false;
   setRun(true);
   poke();
 }
@@ -190,30 +312,66 @@ function stepSun(dt) {
   return sim.hour - was;
 }
 
+// The moon rises slowly and leaves at a touch. Returns true while it changes.
+function stepMoon(dt) {
+  const want = sim.rest && midnight() ? 1 : 0;
+  // Six seconds of clock move the patch a few millimetres.
+  if (want) sim.moonH = Math.floor(nowH() * 600) / 600;
+  if (sim.moon === want) return false;
+  const step = calm ? 1 : dt / (want ? 5 : 1.2);
+  sim.moon = want ? Math.min(1, sim.moon + step) : Math.max(0, sim.moon - step);
+  return sim.moon !== want;
+}
+
 /* ---------- frame state ---------- */
-let L = lightAt(sim.hour);
+const lightNow = () => {
+  const day = { ...lightAt(sim.hour), pale: 0, glassPale: 0 };
+  const l = sim.moon > 0 ? mixLight(day, moonAt(sim.moonH), sim.moon) : day;
+  const [k, up] = innerAt(sim.inner);
+  // With reduced motion the whole window fades in; nothing spreads.
+  l.inner = [...INNER_C.map(c => c * k), calm ? 99 : INNER_R * up];
+  if (k > 0) {
+    const spread = calm ? 1 : up * up;
+    l.win = l.win.map((w, i) => w + FILL_T[i] * INNER_C[i] * INNER_WIN * k * spread);
+    l.glassPale *= 1 - k;
+  }
+  return l;
+};
+let L = lightNow();
+// Returns true while the window glows by itself.
+function stepInner(dt) {
+  if (sim.inner < 0) return false;
+  sim.inner += dt;
+  if (sim.inner > INNER.wait + INNER.rise + INNER.hold + INNER.fall) sim.inner = -1;
+  return true;
+}
 function state() {
   const lv = D.rung;
   return {
     ...L,
     steps: lv >= 2 ? 22 : 36,
-    dens: 0.05,
+    dens: ROOM.light.dens,
     drift: [sim.time * 0.011, sim.time * 0.004, -sim.time * 0.007],
     time: sim.time, stir: sim.stir, dpr,
-    motes: lv >= 3 ? 3000 : 6000,
+    motes: Math.round((lv >= 3 ? 3000 : 6000) * ROOM.light.motes),
+    candles, sway: drifting,
     bloomLevels: lv >= 3 ? 4 : 6, bloomK: 0.3,
-    expo: 2.2 + 1.6 * (1 - L.day),
+    expo: ROOM.light.expo + 1.6 * (1 - L.day),
     frameNo,
     ...qaOver,
   };
 }
 function draw() {
   if (!R) return;
-  if (Math.abs(sim.hour - sim.litHour) > 1e-4) {
-    L = lightAt(sim.hour);
-    R.relight(L.sun);
-    sim.litHour = sim.hour;
+  const h = sim.moon > 0.5 ? sim.moonH : sim.hour;
+  if (Math.abs(h - sim.litHour) > 1e-4 || sim.moon !== sim.litMoon || sim.inner !== sim.litInner) {
+    L = lightNow();
+    R.relight(L.sun, L.pale);
+    sim.litHour = h;
+    sim.litMoon = sim.moon;
+    sim.litInner = sim.inner;
   }
+  candles.flicker(sim.time, drifting);
   R.frame(state());
 }
 
@@ -229,15 +387,16 @@ function frame(now) {
   try {
     const idleFor = (t0 - lastInput) / 1000;
     drifting = calm ? 0 : idleFor > 60 ? Math.max(0, 1 - (idleFor - 60) / 2) : 1;
-    const dh = stepSun(dt);
+    const dh = stepSun(dt), turning = stepMoon(dt), glowing = stepInner(dt);
     sim.time += dt * drifting;
     if (sim.stir[3] < 9) sim.stir[3] += dt;
+    const catching = candles.step(dt, calm);
     const moving = Math.abs(dh) > 1e-5 || Math.abs(sim.target - sim.hour) > 1e-4;
     snd.frame({ dh, dt, hour: sim.hour, light: L, moving, drifting });
     draw();
     D.frame(dt);
     frameNo++;
-    lively = moving || sim.run || sim.stir[3] < 3.5;
+    lively = moving || turning || glowing || catching || sim.run || sim.stir[3] < 3.5;
     again = lively || drifting > 0;
   } finally {
     // A thrown error still leaves the loop able to wake.
@@ -254,9 +413,17 @@ function restAudio() {
 function rest() {
   snd.quiet();
   restAudio();
-  // Following the clock, the sun keeps time: one frame a minute.
+  // An untouched toy looks at the clock once a minute.
   clearTimeout(clockT);
-  if (sim.follow) clockT = setTimeout(() => { clockT = 0; if (!raf && !timer && visible && started) { stepSun(60); draw(); rest(); } }, 60000);
+  if (sim.rest) clockT = setTimeout(tick, 60000);
+}
+function tick() {
+  clockT = 0;
+  if (raf || timer || !visible || !started) return;
+  // Midnight, or its end: the loop wakes for the change.
+  if (midnight() !== sim.moon > 0) { last = performance.now(); schedule(); return; }
+  if (sim.follow || sim.moon) { stepSun(60); stepMoon(60); draw(); }
+  rest();
 }
 // One frame at most is ever pending, so loops never stack.
 function schedule(delay = 0) {
@@ -297,6 +464,7 @@ stage.addEventListener('pointerdown', e => {
   poke();
 });
 stage.addEventListener('pointermove', e => {
+  if (pointer.id === null && e.pointerType === 'mouse') stage.style.cursor = onNave(e) && sconceUnder(...local(e)) >= 0 ? 'pointer' : '';
   if (e.pointerId !== pointer.id) return;
   const [x, y] = local(e);
   if (!pointer.drag && Math.hypot(x - pointer.x0, y - pointer.y0) > 8) { pointer.drag = true; pointer.lastX = x; }
@@ -309,7 +477,10 @@ function endPointer(e) {
   if (e.pointerId !== pointer.id) return;
   const tap = !pointer.drag && e.type === 'pointerup' && performance.now() - pointer.at < 260;
   pointer.id = null;
-  if (tap) stir(pointer.x0, pointer.y0);
+  if (tap) {
+    const i = sconceUnder(pointer.x0, pointer.y0);
+    if (i < 0) stir(pointer.x0, pointer.y0); else tapSconce(i);
+  }
   poke();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
@@ -338,16 +509,19 @@ new ResizeObserver(() => resize()).observe(stage);
 // ?qa hands the state to a test script.
 if (QA) globalThis.__rose = {
   get busy() { return !!(raf || timer); }, get hour() { return sim.hour; }, get rung() { return D.rung; },
-  setHour(h) { sim.follow = false; sim.target = sim.hour = h; draw(); },
+  // Sets the toy's clock, as the real one would.
+  clock(h) { clockOff = h - localHour(); }, tick, get moon() { return sim.moon; }, get inner() { return sim.inner; }, tap: tapSconce,
+  innerTo(t) { sim.inner = t; draw(); },
+  setHour(h) { sim.follow = sim.rest = false; sim.moon = 0; sim.target = sim.hour = h; draw(); },
   stir: (x, y) => stir(x, y), over(o) { qaOver = o; draw(); }, freeze(on) { frozen = on; if (!on) poke(); },
   run(sec) { for (let s = 0; s < sec; s += 1 / 30) { sim.time += 1 / 30; if (sim.stir[3] < 9) sim.stir[3] += 1 / 30; } draw(); },
-  fmt,
+  fmt, candles, spots: () => (spots ??= findSpots()),
 };
 
 async function setup() {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
-  R = await makeRenderer(gl);
+  R = await makeRenderer(gl, ROOM, giValues);
   sizeKey = '';
 }
 onContextLoss(canvas, {

@@ -1,0 +1,40 @@
+# Transit hub source
+
+TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>.
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `main.ts` | Boot, visibility, resize, lost context |
+| `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
+| `dims.ts` | Every size of the hub (pure, tested) |
+| `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
+| `scene/world.ts` | Scene, camera, lights |
+| `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
+| `scene/build.ts` | The block, level by level |
+| `scene/square.ts` | The station square: ground, roundabout, soil |
+| `scene/park.ts` | The park: lawns, the knoll, flowers, trees |
+| `scene/rails.ts` | Two rails of one track |
+| `traffic.ts` | Road traffic: lanes, the roundabout, lights and followers (pure, tested) |
+| `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
+| `routes.ts` | Floors, walls and the quickest way (pure, tested) |
+| `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
+| `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
+| `scene/traffic.ts` | The road vehicles: grey cars and vans, the buses, bus riders |
+| `scene/rail.ts` | The trams, trains and subway: place, moving copies, subway riders |
+| `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `scene/hull.ts` | The hull: side wall, roof bend, rounded nose |
+| `scene/bus.ts` | The city bus and the bendy bus |
+| `scene/subway.ts` | The subway car |
+| `scene/tram.ts` | The tram's three kinds of part |
+| `scene/wires.ts` | The overhead wires, their poles and gantries |
+| `scene/signals.ts` | Traffic lights at the crossroads and the roundabout, and stop lines |
+| `scene/cut.ts` | Which walls open, and how fast |
+| `ui/bar.ts` | Bar, Settings and Dev rows |
+
+## Checks
+
+- Strict TypeScript. Run `npm run check` from the repo root.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts` and `crowd.ts`.

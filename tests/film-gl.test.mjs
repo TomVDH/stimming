@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeFilm } from '../shared/film-gl.js';
 import { FILM, FILM_GAP, FILM_TAPS, FINISH, filmNdcZ } from '../shared/film.js';
+import { lensStyle } from '../shared/lens-styles.js';
 
 // A context that records calls and answers the few queries Film makes.
 function stub({ alpha = true, width = 320, height = 180, enabled = [] } = {}) {
@@ -51,6 +52,14 @@ const film = async (opts, look) => {
 const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const moved = x => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
 const cam = (x = 0, more = {}) => ({ proj: I, projInv: I, view: moved(-x), world: moved(x), ...more });
+
+test('the film pass reads level 0 of the new frame, which has no mips yet', () => {
+  const gl = stub();
+  makeFilm(gl);
+  const pass = gl.sources.find(s => s.includes('uShutter'));
+  assert.equal([...pass.matchAll(/textureLod\(uSrc, .*, 0\.0\)/g)].length, 2);
+  assert.ok(!/texture\(uSrc/.test(pass));
+});
 
 test('the shader takes its taps from film.ts', async () => {
   const { gl } = await film();
@@ -348,4 +357,38 @@ test('a light trail alone still runs the film pass', async () => {
   f.render(1000);
   f.render(1033);
   assert.ok(gl.uniforms.uKeep > 0.8);
+});
+
+// The lens alone: opts.glass draws a named light's flare while Film is off.
+const flaring = { at: [0.6, 0.4], k: 1, look: { ...lensStyle('coated-prime').values } };
+const until = async ok => { for (let i = 0; i < 50 && !ok(); i++) await new Promise(r => setTimeout(r, 5)); };
+
+test('with Film off, a flaring light draws nothing unless glass is set', async () => {
+  const { gl, f } = await film({}, { look: null });
+  f.setLight([flaring]);
+  await new Promise(r => setTimeout(r, 50));
+  const n = gl.calls.length;
+  f.render(1000);
+  assert.equal(gl.calls.length, n);
+  assert.deepEqual([f.on, f.live], [false, false]);
+});
+
+test('glass draws the lens with Film off, and no work with no lit light', async () => {
+  const { gl, f } = await film({}, { look: null, glass: true });
+  f.render(1000);
+  assert.equal(named(gl, 'copyTexSubImage2D').length, 0);
+  f.setLight([flaring]);
+  await until(() => f.live);
+  assert.deepEqual([f.on, f.live], [false, true]);
+  const mips = named(gl, 'generateMipmap').length;
+  f.render(1033);
+  assert.equal(named(gl, 'copyTexSubImage2D').length, 1);
+  // Named lights read no blurred frame, and no finish draws.
+  assert.equal(named(gl, 'generateMipmap').length, mips);
+  assert.equal(f.drawn, 0);
+  const n = gl.calls.length;
+  f.setLight([{ ...flaring, k: 0 }]);
+  f.render(1066);
+  assert.equal(gl.calls.length, n);
+  assert.equal(f.live, false);
 });

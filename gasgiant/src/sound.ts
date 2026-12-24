@@ -725,7 +725,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       }).catch(() => finish(hit));
     },
     /** The briefing's ambience. at: its second, below 0 for none, Infinity after it. wait: it stands under the title. */
-    score(at: number, wait: boolean, level: number, synth: number) {
+    score(at: number, wait: boolean, level: number) {
       const ac = live(), on = at >= 0;
       if (on !== cued) {
         cued = on;
@@ -736,7 +736,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (music) {
         // A hidden tab stops the briefing's clock, so the music finds its place again.
         const past = at === Infinity;
-        if (past || Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level, synth, past);
+        if (past || Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level);
         stopMusic(0.1);
         want = { at, stamp: performance.now() };
       }
@@ -744,7 +744,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       loading = true;
       clip(ac, 'echo.mp3').then(echo => {
         if (want.at < 0 || music || !live()) return;
-        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, synth, echo);
+        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo);
       }).catch(() => {}).finally(() => { loading = false; });
     },
     // Thunder still on its way keeps the context awake.

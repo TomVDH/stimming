@@ -1,0 +1,103 @@
+// The people as the shared flat silhouettes, on cards that turn to the lens.
+import { DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
+import { FIG_CARD_VS, FIG_GLSL, figureCards } from '../../../shared/figures.js';
+import { reduced } from '../../../shared/stim.js';
+import { makeCrowd } from '../crowd.ts';
+import { FADE, uDark, uReach } from './grey.ts';
+import { rail, riders, SEATS } from './rail.ts';
+import { BUS_SEATS, busRiders, road } from './traffic.ts';
+import { scene } from './world.ts';
+
+// The last cards are for the people who ride in the trains, trams and buses.
+const COUNT = 640, CARDS = COUNT + SEATS + BUS_SEATS;
+export const crowd = makeCrowd(COUNT, rail.all, road.all);
+
+const cards = figureCards({ InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry },
+  Array.from({ length: CARDS }, (_, i) => crowd.all[i % COUNT]).map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));
+const spot = cards.getAttribute('aPos'), form = cards.getAttribute('aVar'), stride = new InstancedBufferAttribute(new Float32Array(CARDS * 2), 2);
+cards.setAttribute('aWalk', stride);
+
+/** The ink and its rim. The Dev sheet (?dev) edits them. */
+export const INK = { body: { value: 0.012 }, rim: { value: 0.16 } };
+const uTime = { value: 0 };
+const vertexShader = `attribute vec2 aWalk;
+varying vec2 vWalk;
+varying vec3 vP;
+${FIG_CARD_VS}
+void main() {
+  vWalk = aWalk;
+  vP = figCard(aPos.xyz);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+}`;
+const FIGURE = `varying vec2 vWalk;
+varying vec3 vP;
+varying vec2 vQ;
+varying vec4 vVar;
+uniform vec4 uReach;
+uniform float uTime;
+${FIG_GLSL}
+float figure() {
+  vec2 hand;
+  return walker(vQ, vWalk.x, vWalk.y, 0.0, -1.0, vVar.x, vVar.y, uTime, vVar.z, hand);
+}`;
+const ink = new ShaderMaterial({
+  uniforms: { uReach, uDark, uTime, uBody: INK.body, uRim: INK.rim },
+  alphaToCoverage: true,
+  // A card is flat, so its front must cast the shadow.
+  shadowSide: DoubleSide,
+  vertexShader,
+  fragmentShader: `${FIGURE}
+uniform vec3 uDark;
+uniform float uBody, uRim;
+void main() {
+  float d = figure(), aa = max(fwidth(d), 0.004), a = smoothstep(aa, -aa, d);
+${FADE}
+  if (a < 0.02 || gone > 0.995) discard;
+  gl_FragColor = vec4(vec3(uBody + uRim * smoothstep(-0.05, 0.0, d)), a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);
+}`,
+});
+// In the shadow pass the view matrix is the light's, so the card turns to the light.
+const depth = new ShaderMaterial({
+  uniforms: { uReach, uTime },
+  vertexShader,
+  fragmentShader: `#include <packing>
+${FIGURE}
+void main() {
+  if (figure() > 0.0 || vP.z > uReach.w) discard;
+  gl_FragColor = packDepthToRGBA(gl_FragCoord.z);
+}`,
+});
+const people = new Mesh(cards, ink);
+people.customDepthMaterial = depth;
+people.castShadow = true;
+people.frustumCulled = false;
+scene.add(people);
+
+/** Draws each person where the crowd has them, for a camera at bearing az in degrees. */
+export function placePeople(az: number) {
+  const a = az * Math.PI / 180, rx = Math.cos(a), rz = -Math.sin(a), still = reduced();
+  let n = 0;
+  for (const p of crowd.all) {
+    if (p.state === 'away') continue;
+    // Nobody crosses the arms or holds a can on the move.
+    const pose = p.gait > 0.5 && (p.pose === 2 || p.pose === 4) ? 0 : p.pose;
+    spot.setXYZW(n, p.x, p.y, p.z, p.size);
+    form.setXYZW(n, p.build, pose, p.seed, p.dx * rx + p.dz * rz < 0 ? -1 : 1);
+    stride.setXY(n++, p.ph, still ? 0 : p.gait);
+  }
+  const ride = (k: number, x: number, y: number, z: number, dx: number, dz: number, drives = false) => {
+    const p = crowd.all[k];
+    spot.setXYZW(n, x, y, z, drives ? 1 : p.size);
+    // A driver is an adult with the arms down.
+    form.setXYZW(n, drives ? 0 : p.build, drives || p.pose === 2 || p.pose === 4 ? 0 : p.pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
+    stride.setXY(n++, 0, 0);
+  };
+  riders(ride);
+  busRiders((k, x, y, z, dx, dz, drives) => ride(SEATS + k, x, y, z, dx, dz, drives));
+  cards.instanceCount = n;
+  uTime.value = crowd.t;
+  spot.needsUpdate = form.needsUpdate = stride.needsUpdate = true;
+}
