@@ -275,7 +275,8 @@ void main() {
       float hh = cwH(bi + 17.0 * float(i));
       if (hh < (i == 0 ? 0.9 : i == 1 ? 0.82 : 0.74)) continue;
       vec2 o = (fract(bp) - 0.5 - 0.3 * (vec2(cwH(bi + 3.1), cwH(bi + 5.7)) - 0.5)) / (0.16 + 0.2 * cwH(bi + 9.2));
-      float dd = length(o), k = open_ * (i == 2 ? 0.7 : 1.0);
+      // A bubble needs froth round it: none stands alone on a thin film.
+      float dd = length(o), k = open_ * (i == 2 ? 0.7 : 1.0) * smoothstep(0.1, 0.3, th);
       if (dd > 1.1 || k <= 0.0) continue;
       // The largest pop after a while and leave a ring.
       float life = i == 0 ? fract(uTime * 0.06 + hh * 13.0) : 0.0;
