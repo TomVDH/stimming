@@ -34,7 +34,7 @@ Idea 300. Throw a boomerang across a field. It curves home. Catch it.
 - An open grass field, late afternoon, from the thrower's eyes. Long shadows.
 - A low warm sun at the front left. Long tree shadows cross the grass.
 - A post and rail fence, lone oaks, a wood, and two far lines in haze.
-- The flying boomerang is drawn 1.7 times its size and glows a little, so it reads.
+- The flying boomerang is drawn 1.7 times its size near the eye and up to 3 times at 24 m, and glows a little, so it reads.
 
 ## Controls
 
@@ -176,7 +176,6 @@ The scene modules share one seed. A new import order moves the trees: keep the o
 ## Known issues
 
 - Reduced motion is not checked on a device.
-- Far out, the boomerang is hard to see against dark trees.
 
 ## Legacy build
 

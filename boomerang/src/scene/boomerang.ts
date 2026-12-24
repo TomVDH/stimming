@@ -54,8 +54,11 @@ const blade = new Mesh(geometry, material);
 bank.add(blade);
 flyer.add(bank);
 flyer.visible = false;
-// Bigger than the hand copy, so it reads at 24 m.
-flyer.scale.setScalar(1.7);
+// Bigger than the hand copy; it grows with distance, so it reads far out.
+const NEAR_SIZE = 1.7, FAR_SIZE = 3;
+// The growth starts and ends at these distances, in metres.
+const GROW_FROM = 6, GROW_TO = 24;
+flyer.scale.setScalar(NEAR_SIZE);
 scene.add(flyer);
 
 // The hand copy glows a little, so it stays readable against the sun.
@@ -116,6 +119,8 @@ export function syncBoomerang(dt: number, calm: boolean) {
   if (held || !b) { seatHand(); return; }
   off.set(from.x, from.y - FLIGHT.hand, from.z).multiplyScalar(Math.max(0, 1 - state.age / EASE));
   flyer.position.set(b.x + off.x, b.y + off.y, b.z + off.z);
+  const far = Math.min(1, Math.max(0, (Math.hypot(b.x, b.z) - GROW_FROM) / (GROW_TO - GROW_FROM)));
+  flyer.scale.setScalar(NEAR_SIZE + (FAR_SIZE - NEAR_SIZE) * far * far * (3 - 2 * far));
   if (b.mode === 'air') {
     flyer.rotation.y = Math.atan2(-b.vx, -b.vz);
     // The disc leans well over, so the V stays in view.
