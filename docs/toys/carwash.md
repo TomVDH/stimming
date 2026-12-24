@@ -152,7 +152,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | Scene M | RGBA32F: colour, the lens's depth | `PASS_M` | The blower, then the curtains, the wax mist, the brushes, the mitters, the foam fall |
 | Scene N | `rtScene`, RGBA16F | `PASS_N` | The mitters on the glass, light in the air, snow, spray |
 | Down | 1/4, 1/8, 1/32, 1/128 | `DOWN_FS` | Box steps; the two small ones light the foam. Skipped on the shot |
-| Lens | Two targets, half or quarter size | `BOK_FS` (`bokeh.js`) | The eye focuses on the glass from the soak to the blower; before and after, it looks out. Skipped on the shot |
+| Lens | Two targets, half or quarter size | `BOK_FS` (`bokeh.js`) | The eye focuses on the glass from the soak to the rinse, while foam or sheet water covers it; before, and once only beads are left, it looks out (`stimming-zpjt`). Skipped on the shot |
 | Glass rain | Three times the wash map resolution | `glass/rain.ts` | Projects the sharp and soft views onto the bowed glass. The Simulated model draws drops there. Both blades sweep the same arcs as on the wash map. |
 | Pane | Full size | `PANE_FS` | The wash map masks the shared drops under flowing water and foam. Dev → Pane drops switches between Simulated (default) and Analytic, with Wet, Fog, Rain, Mist and signed Wind. The shot passes straight through. |
 | Knee | Half size | `KNEE_FS` | A soft knee picks the glow |
