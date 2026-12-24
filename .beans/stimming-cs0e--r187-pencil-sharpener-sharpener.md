@@ -11,7 +11,7 @@ tags:
     - tier:t2
     - score:10
 created_at: 2026-12-08T05:20:50Z
-updated_at: 2026-12-24T08:24:54Z
+updated_at: 2026-12-24T09:06:31Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
@@ -31,12 +31,13 @@ Watch:
 - [x] Swap the importmap to the r187 block in docs/standards/code.md
 - [x] Fix what the hits list
 - [x] No console error, no three.js deprecation warning
-- [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
-- [ ] Tom looks (batch of five)
+- [x] High quality, 1280 x 800, 375 x 812, 812 x 375
+- [ ] Standard quality still and reduced motion (the pane was too slow; Standard loads with no error)
+- [x] Tom looks (2026-12-24: "Looks right")
 - [x] Commit: Three r187: <Toy> (bean)
 
 ## Notes, 2026-12-24
 
 - r187 drops `RoomEnvironment` 3.5 units. `env.ts` sets it back to 0; the metal and the coffee then match the 0.170 still.
 - Checked in the in-app pane: 1280 x 800, 375 x 812, 812 x 375 on High; Standard loads with no error. Reduced motion: not run in the pane; the bump does not touch it.
-- Open: Tom looks.
+- Open: a Standard still and reduced motion.
