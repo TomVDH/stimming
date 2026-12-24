@@ -31,8 +31,11 @@ const CAT = { z: 1.5, x0: 80, bow: 166 };
 /* ---------- the camera ---------- */
 // The eye stands on the deck aft of abeam, on the island side.
 // The shot runs left to right across the frame, toward the bow.
-// Dev rows move it; the values do not persist yet.
+// Dev rows and the free camera move it; the values do not persist yet.
 const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55 };
+const CAM_HOME = { ...CAM };
+// The free camera (?dev): a drag turns the view, Shift and a drag slide the eye, the wheel moves it along the view.
+let free = false;
 
 /* ---------- the engine and the launch ---------- */
 // phase: wait on the catapult, then the shot, then the gap before the next jet.
@@ -74,18 +77,53 @@ const ui = initPage({ id: ID, bar: {
     ['space', 'Hold Space to do the same'],
   ],
   dev: [
-    camRow('x', 'Eye along the deck (m)', -60, 160, 0.5),
-    camRow('z', 'Eye across the deck (m)', -40, 40, 0.5),
-    camRow('y', 'Eye height (m)', 0.5, 60, 0.1),
-    camRow('lx', 'Look at, along (m)', 0, 400, 1),
-    camRow('ly', 'Look at, height (m)', -20, 40, 0.1),
-    camRow('lz', 'Look at, across (m)', -40, 40, 0.5),
+    { id: 'cam-free', label: 'Free camera', type: 'toggle' as const, value: false, group: 'Camera',
+      hint: 'Drag turns the view. Shift and drag slides the eye. The wheel moves along the view.',
+      onToggle: (on: boolean) => { free = on; stage.classList.toggle('free', on); eng.hand = false; touch(); } },
+    camRow('x', 'Eye along (m)', -260, 400, 0.1),
+    camRow('z', 'Eye across (m)', -200, 200, 0.1),
+    camRow('y', 'Eye height (m)', -15, 120, 0.1),
+    camRow('lx', 'Look along (m)', -400, 600, 0.1),
+    camRow('ly', 'Look height (m)', -60, 120, 0.1),
+    camRow('lz', 'Look across (m)', -300, 300, 0.1),
     camRow('fov', 'Lens (deg)', 8, 70, 0.5),
+    { id: 'cam-copy', label: 'View', type: 'button' as const, text: 'Copy view JSON', group: 'Camera',
+      onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
+    { id: 'cam-home', label: 'Camera', type: 'button' as const, text: 'Reset', group: 'Camera',
+      onClick: () => { Object.assign(CAM, CAM_HOME); camRows(); frame3(); touch(); } },
   ],
 } });
 function camRow(id: keyof typeof CAM, label: string, min: number, max: number, step: number) {
   return { id: `cam-${id}`, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
     onInput: (v: number) => { CAM[id] = v; frame3(); touch(); } };
+}
+const CAM_KEYS = ['x', 'y', 'z', 'lx', 'ly', 'lz', 'fov'] as const;
+// Shows the camera's values on its Dev rows.
+function camRows() {
+  for (const k of CAM_KEYS) ui.setting(`cam-${k}`)?.set(+CAM[k].toFixed(2));
+}
+function viewJSON() {
+  return JSON.stringify(Object.fromEntries(CAM_KEYS.map(k => [k, +CAM[k].toFixed(2)])));
+}
+// Turns the view about the eye: yaw about the deck's up, then pitch.
+function camTurn(dx: number, dy: number) {
+  const vx = CAM.lx - CAM.x, vy = CAM.ly - CAM.y, vz = CAM.lz - CAM.z;
+  const d = Math.hypot(vx, vy, vz) || 1;
+  const k = (CAM.fov * Math.PI / 180) / Math.max(1, cssH);
+  const yaw = Math.atan2(vz, vx) - dx * k;
+  const pitch = clamp(Math.asin(vy / d) + dy * k, -1.5, 1.5);
+  CAM.lx = CAM.x + d * Math.cos(pitch) * Math.cos(yaw);
+  CAM.ly = CAM.y + d * Math.sin(pitch);
+  CAM.lz = CAM.z + d * Math.cos(pitch) * Math.sin(yaw);
+}
+// Slides the eye and its look-at point: across the view, up, and along it.
+function camSlide(right: number, up: number, ahead: number) {
+  const vx = CAM.lx - CAM.x, vy = CAM.ly - CAM.y, vz = CAM.lz - CAM.z;
+  const d = Math.hypot(vx, vy, vz) || 1, h = Math.hypot(vx, vz) || 1;
+  const mx = right * (-vz / h) + ahead * vx / d;
+  const my = up + ahead * vy / d;
+  const mz = right * (vx / h) + ahead * vz / d;
+  CAM.x += mx; CAM.lx += mx; CAM.y += my; CAM.ly += my; CAM.z += mz; CAM.lz += mz;
 }
 const introDone = playIntro({ ready: pageReady() });
 
@@ -532,12 +570,29 @@ stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== renderer.domElement && e.target !== stage)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   pid = e.pointerId;
-  eng.hand = true;
+  if (free) { dragX = e.clientX; dragY = e.clientY; } else eng.hand = true;
   touch();
 });
+let dragX = 0, dragY = 0;
+stage.addEventListener('pointermove', e => {
+  if (!free || pid === null || e.pointerId !== pid) return;
+  const dx = e.clientX - dragX, dy = e.clientY - dragY;
+  dragX = e.clientX; dragY = e.clientY;
+  // Shift slides the eye: 0.05 m a pixel.
+  if (e.shiftKey) camSlide(-dx * 0.05, dy * 0.05, 0); else camTurn(dx, dy);
+  camRows(); touch();
+});
+stage.addEventListener('wheel', e => {
+  if (!free || !ready) return;
+  e.preventDefault();
+  camSlide(0, 0, -e.deltaY * 0.02);
+  camRows(); touch();
+}, { passive: false });
 function end(e: PointerEvent) {
   if (pid === null || e.pointerId !== pid) return;
-  pid = null; eng.hand = false;
+  pid = null;
+  if (free) return;
+  eng.hand = false;
   release();
   touch();
 }

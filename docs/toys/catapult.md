@@ -44,7 +44,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Hold, let go, Space |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Camera: eye along, across and height; look-at point; lens |
+| Dev (`?dev`) | Camera: Free camera (a drag turns the view, Shift and a drag slide the eye, the wheel moves along the view); eye along, across and height; look-at point; lens; Copy view JSON; Reset |
 <!-- /gen:bar -->
 
 | Gesture | Does |

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T09:07:57Z
+updated_at: 2026-12-24T09:17:38Z
 parent: stimming-p0bu
 ---
 
@@ -25,3 +25,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [ ] Favicon: shared/favicons/catapult.png gives a 404. It needs a menu icon first (none yet); then Tom runs tools/favicons.mjs.
 
 - [x] Step 3: the Su-57 on the catapult (Tom, 2026-12-24: "we'll use the su 57"). catapult/su57.glb is a copy of Jet hover's model, gear down. Tom looks.
+
+- [x] Dev camera (Tom, 2026-12-24: "Can we pls get dev camera"; "Yes, free drag camera"). Under ?dev: Free camera toggle, drag turns, Shift and drag slides, wheel moves along the view; Copy view JSON; Reset. Values do not persist.
