@@ -1,12 +1,13 @@
 ---
 # stimming-xtjz
 title: 'Car wash: the rinse washes the foam down the glass, not off all at once'
-status: in-progress
+status: completed
 type: bug
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T20:28:50Z
-updated_at: 2026-12-24T20:28:50Z
+updated_at: 2026-12-24T20:30:18Z
 parent: stimming-pgku
 ---
 
@@ -20,5 +21,9 @@ Tom, 2026-12-24: keep, next effect.
 
 - [x] Tom picks it
 - [x] The change, alone
-- [ ] A look in motion; Tom's verdict
+- [x] A look in motion; Tom's verdict: keep (2026-12-24)
 - [x] Toy doc: no line changes
+
+## Summary of Changes
+
+The rinse strips foam only under heavy water in `SIM_FS`. Tom kept it on 2026-12-24.

@@ -64,7 +64,9 @@ void main() {
   // A heavy rinse carries the foam down with it.
   vf -= 0.5 * max(c0.g - 0.9, 0.0);
   // Brush cloth drags everything down the glass in its band.
-  float inBrush = uBrush.z * smoothstep(uBrush.x - 0.02, uBrush.x + 0.02, g.y) * smoothstep(uBrush.y + 0.02, uBrush.y - 0.02, g.y);
+  // Cloth tips end unevenly, so the band has ragged edges.
+  float by = g.y + 0.09 * (cwN(vec2(g.x * 17.0, uTime * 0.9)) - 0.5) + 0.03 * (cwN(vec2(g.x * 61.0, uTime * 2.1)) - 0.5);
+  float inBrush = uBrush.z * smoothstep(uBrush.x - 0.03, uBrush.x + 0.03, by) * smoothstep(uBrush.y + 0.03, uBrush.y - 0.03, by);
   vf -= inBrush * uBrush.w;
   vs -= inBrush * uBrush.w;
   // Mitter strips lie in lanes and drag up the glass as the car moves on.
