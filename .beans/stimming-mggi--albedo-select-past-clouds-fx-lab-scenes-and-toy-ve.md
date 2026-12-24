@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-12-22T23:31:47Z
-updated_at: 2026-12-22T23:49:29Z
+updated_at: 2026-12-23T00:04:02Z
 parent: stimming-vqjw
 ---
 
@@ -23,3 +23,5 @@ The local scene archive now holds six earlier Albedo lab scenes and eight toy re
 The live lab city faces its normals toward the eye instead of trusting the winding on opposite box faces. Reduced wall fill, street bounce and glass reflectance separate the towers from the haze. Shared weather keeps the prior city for comparison.
 
 Built the site and local archive. All 34 focused tests and the scene type check passed. Root and strict Albedo diagnostics match the preceding branch. Checked all versions in the in-app browser, including WebGPU and WebGL2 scene changes, the previous and current skyline at the same zoom, the Weather switch to Road and back, and the return to the current toy. Checked controls at 1280 x 800, 375 x 812 and 812 x 375.
+
+Merged into the scoped PR in 8a9b00082 with reachable archive commits.
