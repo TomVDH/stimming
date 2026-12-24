@@ -144,8 +144,8 @@ void main() {
     vec4 nb = nE.r > nW.r ? nE : nW;
     nb = nN.r > nb.r ? nN : nb;
     nb = nS.r > nb.r ? nS : nb;
-    // Each texel out loses some height, so a clump stops at a ragged rim.
-    float spread = (nb.r - 0.09 - 0.1 * fn) * smoothstep(0.55, 0.9, nb.r);
+    // Each texel out loses some height, so a clump thins to a lacy rim.
+    float spread = (nb.r - 0.07 - 0.14 * fn) * smoothstep(0.18, 0.6, nb.r);
     if (spread > foam) { if (foam < 0.05) hue = nb.a; foam = spread; }
     float f = 0.0;
     vec2 sp = g * 13.0, si = floor(sp);
