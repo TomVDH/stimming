@@ -8,7 +8,7 @@ import { HALL, LOOPS, PERIOD } from './flow.ts';
 import { deckRoute, type Route } from './goods.ts';
 import { boards } from './signs.ts';
 import { HOUSE, PIT } from './house.ts';
-import { DECK, DECKS, GANTRY, GIRDER, MEGA, PYLON, ROOF } from './mega.ts';
+import { DECK, DECKS, GANTRY, GIRDER, LAMPS, MEGA, PYLON, ROOF } from './mega.ts';
 
 // Dark deck plate, so the boxes stand out.
 const plate = new MeshStandardMaterial({ color: 0x474d57, roughness: 0.7, metalness: 0.35 });
@@ -54,7 +54,7 @@ export function buildShell(scene: Scene, open: (side: number, at: number) => boo
     const z = GANTRY.first - GANTRY.step * k;
     for (const e of [-1, 1]) legs.push({ x: cx + e * GANTRY.half, y: GANTRY.y / 2, z, sx: 0.26, sy: GANTRY.y, sz: 0.26 });
     spans.push({ x: cx, y: GANTRY.y - 0.05, z, sx: 2 * GANTRY.half + 0.3, sy: 0.45, sz: 0.26 });
-    hung.push({ x: cx, y: GANTRY.y - 0.4, z, sx: 0.5, sy: 0.16, sz: 5 });
+    hung.push({ x: cx, y: GANTRY.y - LAMPS.gantry.down, z, sx: 0.5, sy: 0.16, sz: LAMPS.gantry.long });
     pools.push({ x: cx, y: 0.03, z, sx: 13, sz: 13 });
   }
 
@@ -104,7 +104,7 @@ function buildDecks(scene: Scene) {
       // The back of the top deck of a block is open to the next block.
       backs.push({ x: x(DECK.deep - 1), y: y + DECK.rise / 2, z: mid, sx: 1, sy: DECK.rise, sz: long });
       for (let z = MEGA.near - 12; z > MEGA.far; z -= 24) if ((i + 1) % DECK.block) columns.push({ x: x(7.4), y: y + DECK.rise / 2 - 0.7, z, sx: 0.9, sy: DECK.rise - 1.4, sz: 0.9 });
-      for (let z = MEGA.near - 6; z > MEGA.far; z -= 12) lamps.push({ x: x(2.2), y: y - 1.5, z, sx: 0.5, sy: 0.18, sz: 6 });
+      for (let z = MEGA.near - LAMPS.deck.step / 2; z > MEGA.far; z -= LAMPS.deck.step) lamps.push({ x: x(LAMPS.deck.in), y: y - LAMPS.deck.down, z, sx: 0.5, sy: 0.18, sz: LAMPS.deck.long });
       for (let z = -70; z > -900; z -= 96) {
         signs.push({ x: x(-0.6), y: y - 0.7, z: z - 17 * (i % 3), sx: 5.2, sy: 2.2, sz: 0.2, ry: -side * Math.PI / 2 });
         routes.push(deckRoute(side, i));

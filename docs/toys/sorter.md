@@ -204,6 +204,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - The surfaces are calm on purpose: few chips, faint stains, low relief. Past 90 m a surface is its plain colour. The Dev sheet has them in the Surfaces group.
 - `air.ts` lights the dust in the air (Tom, 2026-12-23: 'lets bring in volumetrics where needed'). Sun and moon shafts fall under the roof strips and follow the hour. A soft cone hangs under each gantry lamp when the lamps are on. Each surface adds the light in front of it, so there is no extra pass.
 - The shafts take their look from `shared/clouds.js` (`clShaftLook`). Nothing blocks a shaft: it goes through the bridges. The Dev sheet has the Air and Clouds groups.
+- `lamplight.ts` lets the lamps light the hall (Tom, 2026-12-23: 'Start the lamps'). There are thousands of lamps, so each row counts as one long line of light: the gantry rows, the row under each deck, and the lamps under the core belts. The light falls off with distance, a deck's edge cuts it, and steel, paint and glass reflect the row. By day and at dusk the lamps are off, so those hours keep their look.
+- A height map of the still parts, drawn once at the start, gives the lamps' shade under chutes and tracks. Moving boxes, cages and vans are not in it, so they cast no lamp shade. The Dev sheet has the Lamps group.
 - The slow falling box (Tom, 2026-12-23: 'Slow falling box'): a real giant box slides off a high bridge, tips over the rail, falls 147 m in 44 s with one slow turn, and lands on a corner in a dust cloud. The first comes after 25 s, the next 200 s after each end. Its place on the belt stays empty until that place comes round to the start.
 - The fall takes over the cuts until 15 s after the landing. The Falling box view starts one at once. With reduced motion the cuts stay, and that view stands still on the floor.
 - `dust.ts` marches the cloud in the toy, with the light of `shared/smoke.js` and the noise of `shared/volnoise.ts`. The box has its own soft shadow, because the hub's shadow map is still. The Dev sheet has the Falling box and Landing dust groups, and one group for each shared module.
@@ -258,6 +260,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/build.ts` | Scene and lights |
 | `src/hub/skins.ts` | The shared surfaces on each material |
 | `src/hub/air.ts` | Sun shafts and lamp cones in the dust |
+| `src/hub/lamplight.ts` | The lamps' light on each material, and the map of their shade |
 | `src/hub/day.ts` | Time of day and shadows |
 | `src/hub/cuts.ts` | 22 views; keys 1 to 9 hold the first nine; the four events take over the cuts |
 | `src/hub/run.ts` | Boot, camera, bar, loop |

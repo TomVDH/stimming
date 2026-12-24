@@ -9,7 +9,7 @@ import { skyMats } from '../hall/roof.ts';
 import { giantRoute } from './goods.ts';
 import { cream, rubber } from './induct.ts';
 import { boxSkin, boxTag, cartonShape } from './labels.ts';
-import { ALL, CORE, DRAW, GROUPS, MEGA, giants, isDraw, kindOf, lengthOf, type Line } from './mega.ts';
+import { ALL, CORE, DRAW, GROUPS, MEGA, giants, isDraw, kindOf, LAMPS, lengthOf, type Line } from './mega.ts';
 import { onPath } from './parcels.ts';
 
 const GIANT_GLSL = /* glsl */`
@@ -172,7 +172,7 @@ function buildCores(scene: Scene) {
     for (let a = 0; a < sweep; a += Math.PI / 6) {
       const at = c.start + a, y = c.y0 + (c.y1 - c.y0) * a / sweep - 1.6, mid = (15 + c.r + 5) / 2;
       arms.push({ x: c.x + mid * Math.cos(at), y, z: c.z - mid * Math.sin(at), sx: c.r + 5 - 15, sy: 1.6, sz: 1.1, ry: at });
-      lamps.push({ x: c.x + 60 * Math.cos(at), y: y - 0.95, z: c.z - 60 * Math.sin(at), sx: 7, sy: 0.24, sz: 0.5, ry: at });
+      lamps.push({ x: c.x + c.r * Math.cos(at), y: y + 1.6 - LAMPS.core.down, z: c.z - c.r * Math.sin(at), sx: LAMPS.core.long, sy: 0.24, sz: 0.5, ry: at });
     }
   }
   for (const z of CORE.z) {

@@ -9,6 +9,7 @@ import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './
 import { LAP, SPEEDS } from './flow.ts';
 import { bakeSkins, setSkin, SKIN } from './skins.ts';
 import { AIR, SHAFT } from './air.ts';
+import { bakeShade, LAMPLIGHT } from './lamplight.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { clearFall, runFall, seek } from './fallbox.ts';
 import { END } from './fall.ts';
@@ -146,6 +147,10 @@ const airRow = (id: keyof typeof AIR, label: string, max: number, group?: string
   id: `hub-air-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: AIR[id], group,
   onInput: (v: number) => { AIR[id] = v; applyDay(); draw(); wake(); },
 });
+const lampRow = (id: keyof typeof LAMPLIGHT, label: string, max: number, group?: string) => ({
+  id: `hub-lamp-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: LAMPLIGHT[id], group,
+  onInput: (v: number) => { LAMPLIGHT[id] = v; applyDay(); draw(); wake(); },
+});
 const dustRow = (id: keyof typeof DUST, label: string, max: number, group?: string) => ({
   id: `hub-dust-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: DUST[id], group,
   onInput: (v: number) => { DUST[id] = v; draw(); wake(); },
@@ -175,6 +180,9 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     gain('sun', 'Sun', 10, 'Light'),
     gain('fill', 'Room fill', 4),
     gain('glass', 'Sky glass', 3),
+    lampRow('gain', 'Strength', 4, 'Lamps'),
+    lampRow('bounce', 'Bounce', 1),
+    lampRow('shade', 'Shade', 1),
     skin('chips', 'Paint chips', 1, 'Surfaces'),
     skin('wear', 'Concrete wear', 1),
     skin('stain', 'Stains', 1),
@@ -238,12 +246,13 @@ whenVisible(stage, (v: boolean) => {
 });
 new ResizeObserver(() => { resize(); if (loopState.ready) draw(); }).observe(stage);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); });
-canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); bakeSkins(); applyDay(); draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); bakeSkins(); bakeShade(renderer, scene); applyDay(); draw(); wake(); });
 for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.addEventListener(type, wake);
 
 (async () => {
   setRide(belt, nap);
   resize();
+  bakeShade(renderer, scene);
   applyDay();
   setRun(belt);
   runCat(belt, nap, reduced(), camera);

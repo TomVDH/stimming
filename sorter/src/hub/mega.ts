@@ -68,6 +68,14 @@ export const GANTRY = { y: 12, off: 3.6, half: LOOP.r + 0.95, first: -21.2, step
 const air: Line[] = LOOPS.flatMap(cx => [-1, 1].map((e): Line => (
   { share: 4, scale: 1.8, gap: 1.6, zone: -1, run: { at: [cx + e * GANTRY.off, GANTRY.y + 0.4, e > 0 ? GANTRY.near : GANTRY.near - PERIOD / 4], dir: [0, 0, -e] } })));
 
+// The lamp rows. down: metres below the deck, the gantry or the belt; in: metres in from the deck edge.
+export const LAMPS = {
+  deck: { in: 2.2, down: 1.5, step: 12, long: 6 },
+  gantry: { down: 0.4, long: 5 },
+  // One lamp under each belt at each twelfth of a turn.
+  core: { down: 2.55, long: 7, turns: cores[0].coil!.turns },
+};
+
 export const GROUPS = { girders, decks, coils, bridges, cores, air };
 export const ALL: Line[] = Object.values(GROUPS).flat();
 

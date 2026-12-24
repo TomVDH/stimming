@@ -6,6 +6,7 @@ import { fill, key, scene } from './build.ts';
 import { skyMats } from '../hall/roof.ts';
 import { AIR, air, SHAFT } from './air.ts';
 import { dust } from './dust.ts';
+import { setLamplight } from './lamplight.ts';
 import { cut, SHOTS } from './cuts.ts';
 
 export const TIMES = { dawn: 7.2, day: 11.5, dusk: 16.8, night: 23 };
@@ -77,7 +78,9 @@ export function applyDay() {
   skyMats.glass.color.copy(GLASS_NIGHT).lerp(GLASS_DAY, d.day).lerp(GLASS_LOW, low * 0.85).multiplyScalar(GAIN.glass * (1 + d.day * 0.6));
   const lamps = ramp(0.15, 0.85, d.lamps);
   skyMats.lamp.color.setRGB(0.95, 0.97, 1).multiplyScalar(0.18 + 1.9 * lamps);
-  skyMats.pool.opacity = 0.08 + 0.75 * lamps;
+  setLamplight(lamps);
+  // The painted pools go when the real light comes.
+  skyMats.pool.opacity = 0.08 * (1 - lamps);
   // Moonlight gives half of the day's shafts.
   const beam = Math.max(0.5 * (1 - d.day), d.day * ramp(0.05, 0.3, d.sun[1]) * (1 + low * 0.5));
   air.uAirSun.value.set(dir.x, dir.y, dir.z, 8 * SHAFT.gain * beam);
