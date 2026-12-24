@@ -95,7 +95,7 @@ float exTongues(vec3 c, vec3 oa, vec3 ob) {
   float fa = texture(uExVol, a * 1.7).r, fb = texture(uExVol, b * 1.7).r;
   vec2 g = vec2(texture(uExVol, a * 4.6 + fa * 0.2).g, texture(uExVol, b * 4.6 + fb * 0.2).g), h = vec2(texture(uExVol, a * 11.0 + g.x * 0.12).g, texture(uExVol, b * 11.0 + g.y * 0.12).g);
   // Bright sheets stand where the noise folds.
-  vec2 f = (vec2(fa, fb) - 0.52) * 1.5 + (1.0 - abs(g * 2.0 - 1.0)) * 0.55 + (1.0 - abs(h * 2.0 - 1.0)) * 0.22;
+  vec2 f = 0.45 + (vec2(fa, fb) - 0.74) * 2.6 + (0.82 - abs(g * 2.0 - 1.0) - 0.62) * 1.5 + (0.2 - abs(h * 2.0 - 1.0)) * 0.7;
   return clamp(dot(f, w), 0.0, 1.0);
 }
 // The depth inside the billowed smoke: over 0 is smoke. Steam has soft, shallow lobes.
@@ -185,8 +185,10 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
     float rag = smoothstep(0.3, 0.7, 1.05 - n);
     vec3 Le = exRamp(ht) * pow(ht, 1.1) * 0.9 * uExK.y * (den + 0.15) * (0.25 + 1.2 * rag);
     if (uExTongue > 0.0 && ht > 0.0) {
-      float tongue = exTongues(c, oa, ob), hot = clamp(ht * (0.16 + 0.98 * tongue), 0.0, 1.0);
-      Le = mix(Le, exRamp(hot) * pow(hot, 1.35) * (0.6 + 2.2 * hot * hot) * uExK.y * min(den + 0.15, 1.7), uExTongue);
+      float tongue = exTongues(c, oa, ob), hot = clamp(ht * 1.3 * tongue, 0.0, 1.0);
+      // Burning fuel: deep red at the edges, orange in the body, yellow only in the bright heart.
+      vec3 fuel = mix(mix(vec3(0.8, 0.07, 0.008), vec3(1.0, 0.26, 0.035), smoothstep(0.1, 0.45, hot)), vec3(1.0, 0.56, 0.15), smoothstep(0.5, 1.0, hot));
+      Le = mix(Le, fuel * (0.14 + 1.55 * hot * hot) * smoothstep(0.05, 0.28, hot) * uExK.y * min(den + 0.15, 1.25), uExTongue);
     }
     float al = 1.0 - exp(-den * uExK.x * sc);
     // The hot core glows even where the smoke is thin.
@@ -534,7 +536,7 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
     // First the fuel drifts out as a low, pale mist. Then all of it burns at once.
     const lit = t - 2.6, mist = lit < 0;
     return {
-      ...none, start: 2.6, pale: 1 - ease(0, 1.5, lit), radius: s * (mist ? 3 + 11 * ease(0, 2.4, t) : 14), height: mist ? 1.2 : 2.6, on: lit < 0.4 ? 1 : 0, out: mist ? 24 : 70 * s, hot: mist ? 0 : 8, smoke: mist ? 0.55 : 2.2,
+      ...none, start: 2.6, pale: 1 - ease(0, 0.35, lit), radius: s * (mist ? 3 + 11 * ease(0, 2.4, t) : 14), height: mist ? 1.2 : 2.6, on: lit < 0.4 ? 1 : 0, out: mist ? 24 : 70 * s, hot: mist ? 0 : 8, smoke: mist ? 0.55 : 2.2,
       shape: mist ? [3.2, 0.9, 0] : [2.1, 0.8, 60 * s],
       dustRadius: 14 * s, dust: mist ? 0 : 0.5 * Math.max(0, 1 - lit / 12), push: mist ? 0 : 90 * s * Math.max(0, 1 - lit / 2),
       flash: mist ? 0 : 0.75 * Math.exp(-lit / 0.35), heat: mist ? 0 : 2.8 * Math.exp(-lit / 5), rise: s * (3 + 28 * (1 - Math.exp(-Math.max(0, lit) / 20))),
@@ -743,6 +745,8 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
       fluid.set({ weight: v.weight * b.pull });
       jet(0, at, [0, 1, 0], b.jet ?? STILL);
       glow([at[0], at[1] + b.rise * unit, at[2]], b.heat, b.flash * v.flash, look.flash);
+      // A sooty fireball hides most of its own light.
+      if (look.glare < 2) uniforms.uExGlow.value.multiplyScalar(0.45);
       // The ball starts white-hot, then its fire shows.
       uniforms.uExK.value.y = v.flame * (1 + look.glare * b.flash);
       // The front runs in real time, whatever the pace of the cloud.

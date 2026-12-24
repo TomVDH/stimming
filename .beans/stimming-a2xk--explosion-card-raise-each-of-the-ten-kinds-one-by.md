@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T20:52:59Z
-updated_at: 2026-12-24T20:59:40Z
+updated_at: 2026-12-24T21:14:16Z
 ---
 
 Tom, 2026-12-24, on the six new kinds: 'nah we gotta do better work per explosion here -- finish all first before we get to that'. So no kinds 7 to 15 and no sorting of the smoke modules before these ten are right.
@@ -36,3 +36,7 @@ Nine separate geysers from the bench top, one after the next; the face bursts ou
 
 ## Fertilizer, second pass (Tom's pick)
 A shed burns with grey smoke for five seconds of the shot's clock, then the store goes off: a lumpy orange ball, the white dome, the rust-red cloud on a brown stem. The works is bigger and has silos, a conveyor, tanks, a pipe bridge and a chimney; the front lays it flat. The camera stands nearer.
+
+## Fireballs (Tom: 'Yes, the fireballs')
+Fuel fires have their own colours now: deep red edge, orange body, yellow heart, with dark soot between. The nuclear balls stay white and smooth. Seen in stills.
+Left: fuel-air and fertilizer are still pale for about the first 0.2 s, in the flash.
