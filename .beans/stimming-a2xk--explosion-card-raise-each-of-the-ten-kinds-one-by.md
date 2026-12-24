@@ -9,14 +9,18 @@ updated_at: 2026-12-24T20:52:59Z
 
 Tom, 2026-12-24, on the six new kinds: 'nah we gotta do better work per explosion here -- finish all first before we get to that'. So no kinds 7 to 15 and no sorting of the smoke modules before these ten are right.
 
-- [ ] For all: flames with structure, glow round the fire, things that break, scorched ground
-- [ ] Fertilizer
-- [ ] Conventional bomb
-- [ ] Oil tank
-- [ ] Gas tank
-- [ ] Fuel-air
-- [ ] Quarry blast
-- [ ] Nuclear, desert
-- [ ] Nuclear, ocean
-- [ ] Nuclear, underwater
-- [ ] Eruption
+- [x] For all: flames with structure, glow round the fire, things that break, scorched ground
+- [x] Fertilizer
+- [x] Conventional bomb
+- [x] Oil tank
+- [x] Gas tank
+- [x] Fuel-air
+- [x] Quarry blast
+- [x] Nuclear, desert
+- [x] Nuclear, ocean
+- [x] Nuclear, underwater
+- [x] Eruption
+
+## State, 2026-12-24
+Pass one over all ten, judged in still pictures from first flash to late cloud. Open until Tom has seen them in motion.
+Weakest now: the quarry's dust still reads as one long roll; the fertilizer's sheds are small in the frame; the first half second of the big fireballs is near white.

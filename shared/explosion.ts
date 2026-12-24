@@ -495,7 +495,7 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
     // One hole fires after the next along the face; then the rock slides down.
     const go = Math.min(1, t / 1.8);
     return {
-      ...none, radius: 2.6 + 0.7 * s, height: 3.6, on: t < 1.8 && (t * 6.1) % 1 < 0.55 ? 1 : 0, out: 90, hot: 0.2, smoke: 6, shape: [0.62, 1, 330 * (0.6 + 0.6 * p)], shift: [t < 1.8 ? (-15 + 30 * go) * s : 0, -3.5],
+      ...none, radius: 2.6 + 0.7 * s, height: 3.4, on: t < 1.8 && (t * 6.1) % 1 < 0.55 ? 1 : 0, out: 90, hot: 0.2, smoke: 6, shape: [0.55, 1, 560 * (0.6 + 0.6 * p)], shift: [t < 1.8 ? (-15 + 30 * go) * s : 0, -3.5],
       dustRadius: 15 * s, dust: 0.9 * ease(1, 3, t) * Math.max(0, 1 - t / 14), push: 60 * ease(1, 3, t) * Math.max(0, 1 - t / 8),
       pull: 0.1 + 0.9 * ease(1.6, 4, t), flash: 0.03 * Math.exp(-t / 0.2), heat: 0.1 * Math.exp(-t / 0.5), rise: 5,
     };
@@ -663,8 +663,11 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     if (!shot) return;
     const { kind, at, power: p, age: t } = shot;
     if (kind === 'eruption') {
+      uniforms.uExK.value.y = v.flame;
       const all = ventTime(p), k = Math.max(0, 1 - t / all);
-      jet(0, at, [0, 1, 0], k > 0 ? ventJet(p, k) : STILL);
+      // It comes in heaves: each push sends up a new round of ash.
+      const j = ventJet(p, k), heave = 1 + 0.45 * Math.sin(t * 1.9) * Math.sin(t * 0.61 + 1);
+      jet(0, at, [0.05 * Math.sin(t * 0.9), 1, 0.05 * Math.cos(t * 0.7)], k > 0 ? { ...j, radius: j.radius * 1.45, speed: j.speed * 1.35 * heave, heat: j.heat, smoke: j.smoke * heave } : STILL);
       const heat = 0.25 * k + 1.3 * Math.max(0, 1 - t / (2 + 8.5 * p));
       glow([at[0], at[1] + 140 + 280 * Math.min(1.4, Math.max(0, heat - 0.2)), at[2]], heat, (0.3 + 0.7 * p) * Math.exp(-t / 0.5) * v.flash);
     } else {

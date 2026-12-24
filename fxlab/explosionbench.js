@@ -18,8 +18,8 @@ const SHARP = [0.72, 0.6, 0.5, 0.42];
 const STEP = 1 / 30;
 /** The shot's age at which the next one starts, by kind. */
 const AGAIN = { eruption: 150, desert: 75, ocean: 85, underwater: 70, fertilizer: 70, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45 };
-/** Burning pieces, for the kinds that throw them: their speed, how hard they fall, and when they leave. */
-const BITS = { fertilizer: [0.9, 40, 0], bomb: [1.15, 75, 0], oil: [0.75, 45, 0], gas: [0.8, 45, 0], fuelair: [0.7, 60, 2.6] };
+/** Pieces, burning or bare rock, for the kinds that throw them: their speed, how hard they fall, when they leave, and how many of them glow. */
+const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.9, 40, 0, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 70, 0.9, 0] };
 /** The ground after each kind: the burnt patch's radius in the gas's world, how dark it is, and how far things break, in real metres. */
 const SCAR = { desert: [1500, 0.6, 0], fertilizer: [1500, 0.55, 300], bomb: [900, 0.8, 26], oil: [1000, 0.75, 0], gas: [1100, 0.7, 30], fuelair: [1500, 0.75, 75] };
 /** What stands round each kind: 0 is the bare plain. */
@@ -230,7 +230,8 @@ uniform vec2 uScar;
 uniform vec3 uTop, uFoot, uSun, uSunD, uSky, uFireAt, uFire, uFlash;
 uniform float uDim, uSea, uTime, uPhys;
 // Burning pieces: how fast they fly, seconds since they left, and how hard they fall.
-uniform vec3 uBits, uFireFoot;
+uniform vec4 uBits;
+uniform vec3 uFireFoot;
 // A cubic read of a small level, so the glow stays round.
 vec4 bsp(float v) { vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v, s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x; return vec4(x, y, z, 6.0 - x - y - z) / 6.0; }
 vec3 soft(vec2 uv, float lod) {
@@ -394,14 +395,15 @@ void main() {
     bg = mix(air, c, exp(-thing * uMetre / CLEAR));
   }
   // Burning pieces fly out on their own arcs and trail light.
-  if (uBits.x > 0.0 && uBits.y > 0.0 && uBits.y < 9.0) for (int i = 0; i < 34; i++) {
+  if (uBits.x > 0.0 && uBits.y > 0.0 && uBits.y < 11.0) for (int i = 0; i < 34; i++) {
     float f = float(i), a = h31(vec3(f, 1.0, 2.0)) * 6.2832, up = 0.35 + 0.95 * h31(vec3(f, 3.0, 4.0)), v = (330.0 + 620.0 * h31(vec3(f, 5.0, 6.0))) * uBits.x;
     vec3 go = vec3(cos(a) * cos(up), sin(up), sin(a) * cos(up)) * v;
     float t = uBits.y, was = max(t - 0.16, 0.0);
     vec3 p1 = uFireFoot + go * t * exp(-t * 0.12) - vec3(0.0, uBits.z * t * t, 0.0), p0 = uFireFoot + go * was * exp(-was * 0.12) - vec3(0.0, uBits.z * was * was, 0.0);
-    if (p1.y < 0.0) continue;
+    if (p1.y < (abs(uCone - 1.0) < 0.5 ? coneAt(p1.xz) : 0.0)) continue;
     vec2 s1 = screen(p1), s0 = screen(p0), g = gl_FragCoord.xy - s0, l = s1 - s0;
     float w = clamp(dot(g, l) / max(dot(l, l), 1e-3), 0.0, 1.0), d = length(g - l * w), size = (0.9 + 1.1 * h31(vec3(f, 7.0, 8.0))) * uRes.y / 900.0;
+    if (h31(vec3(f, 4.0, 4.0)) > uBits.w) { bg = mix(bg, vec3(0.13, 0.105, 0.08) * (uSky + uSun * 0.5), smoothstep(size + 1.4, size * 0.4, d) * 0.92 * smoothstep(0.5, 0.95, w + 0.15)); continue; }
     bg += mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.66, 0.28), exp(-t * 1.2)) * smoothstep(size + 1.0, size * 0.3, d) * (0.25 + 0.75 * w) * exp(-t * (0.35 + 0.8 * h31(vec3(f, 9.0, 1.0)))) * 3.2;
   }
   bg *= 1.0 + 0.09 * shell;
@@ -455,7 +457,7 @@ export async function make(canvas, ctx) {
   const cone = { value: 0 }, metre = { value: 1 }, wreck = { value: new THREE.Vector4() };
   const mMarch = raw(march(ex.head), { ...ex.uniforms, ...view, uRes: at, uFlip: flip, uCone: cone, uMetre: metre, uWreck: wreck });
   const S = {
-    ...view, uExDye: ex.uniforms.uExDye, ...ex.shock, uCone: cone, uMetre: metre, uWreck: wreck, uBits: V3(), uFireFoot: V3(), uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uGlow: { value: glow.texture }, uScar: { value: new THREE.Vector2() }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
+    ...view, uExDye: ex.uniforms.uExDye, ...ex.shock, uCone: cone, uMetre: metre, uWreck: wreck, uBits: { value: new THREE.Vector4() }, uFireFoot: V3(), uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uGlow: { value: glow.texture }, uScar: { value: new THREE.Vector2() }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
     uTop: V3(), uFoot: V3(), uSun: V3(), uSunD: V3(), uSky: V3(), uFireAt: V3(), uFire: V3(),
   };
   const sky = makeSkyBakeGL(THREE, renderer);
@@ -506,8 +508,8 @@ export async function make(canvas, ctx) {
     S.uFire.value.set(1, 0.42, 0.14).multiplyScalar(heat * 1.5);
     S.uFlash.value.set(1, 0.84, 0.62).multiplyScalar(flash * 5 * calm);
     const bits = BITS[v.kind];
-    S.uBits.value.set(bits ? bits[0] * (0.7 + 0.5 * v.power) : 0, ex.age - (bits?.[2] ?? 0), bits?.[1] ?? 0);
-    S.uFireFoot.value.set(0, 150, 0);
+    S.uBits.value.set(bits ? bits[0] * (0.7 + 0.5 * v.power) : 0, ex.age - (bits?.[2] ?? 0), bits?.[1] ?? 0, bits?.[3] ?? 0);
+    S.uFireFoot.value.set(0, v.kind === 'eruption' ? CONE : v.kind === 'quarry' ? 330 : 150, v.kind === 'quarry' ? -280 : 0);
     const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age);
     S.uScar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, age / 0.6));
     wreck.value.set(ex.shock.uExFront.value.w * metre.value * (age > 0 && ex.shock.uExFrontK.value.x > 0 || age > 3 ? 1 : 0), breaks * (0.7 + 0.45 * v.power), 0, v.kind === 'quarry' ? Math.min(1, Math.max(0, (age - 1.2) / 3.2)) ** 2 : 0);
