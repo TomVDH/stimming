@@ -459,8 +459,8 @@ export type BlastFrame = {
   wall: readonly [number, number, number, number]; wallPush: readonly [number, number];
   /** When the shock starts. */
   start: number;
-  /** How far the smoke's colour goes to pale mist. */
-  pale: number;
+  /** How far the smoke's colour goes to another, and that colour. */
+  pale: number; other: V3;
   /** Dust or spray on the ground: radius, how much, and its push outward. */
   dustRadius: number; dust: number; push: number;
   /** A hollow column of water: radius, wall, speed, smoke. */
@@ -484,7 +484,7 @@ export type Blast = Exclude<ExplosionKind, 'eruption'>;
 /** A blast t seconds on its own clock after it goes off, for power p from 0 to 1. unit is a length unit in world units. */
 export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFrame {
   const s = Math.cbrt(0.2 + 0.8 * p);
-  const none = { tube: [1, 1, 0, 0], jet: null, dome: [0, 1, 0], pull: 1, tubeTop: 5, shift: [0, 0], shape: [1, 0, 0], start: 0, pale: 0, wall: [1, 1, 0, 0], wallPush: [0, 0] } as const;
+  const none = { tube: [1, 1, 0, 0], jet: null, dome: [0, 1, 0], pull: 1, tubeTop: 5, shift: [0, 0], shape: [1, 0, 0], start: 0, pale: 0, other: [0.9, 0.88, 0.84], wall: [1, 1, 0, 0], wallPush: [0, 0] } as const;
   const rise = s * (6 + 34 * (1 - Math.exp(-t / 26)));
   if (kind === 'desert') return {
     ...none, radius: 8 * s, height: 6.4 * s, on: t < 0.35 ? 1 : 0, out: 45 * s, hot: 8, smoke: 4.5,
@@ -497,13 +497,19 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
     dustRadius: (t < 6 ? 15 : 7.5) * s, dust: t < 6 ? 0.35 : 0.55 * Math.max(0, 1 - (t - 6) / 45), push: 60 * s * Math.max(0, 1 - t / 4),
     flash: Math.exp(-t / 1.4), heat: 2.8 * Math.exp(-t / 12), rise,
   };
-  if (kind === 'fertilizer') return {
-    ...none, radius: 8 * s, height: 5 * s, on: t < 0.3 ? 1 : 0, out: 75 * s, hot: 7, smoke: 5, shape: [1, 0.7, 20 * s],
-    dustRadius: (t < 4 ? 14 : 9) * s, dust: t < 4 ? 0.8 : 0.8 * Math.max(0, 1 - (t - 4) / 30), push: 95 * s * Math.max(0, 1 - t / 3),
-    // Damp sea air: a white dome swells and is gone in a moment.
-    dome: [s * (6 + 25 * (1 - Math.exp(-t / 0.8))), s * (3 + 4 * ease(0.2, 1.6, t)), 1.1 * ease(0.08, 0.3, t) * (1 - ease(1.4, 2.8, t))],
-    flash: 0.8 * Math.exp(-t / 0.28), heat: 1.7 * Math.exp(-t / 2.6), rise,
-  };
+  if (kind === 'fertilizer') {
+    // A shed burns with grey smoke. Then the whole store goes off at once.
+    const FROM = 5, lit = t - FROM, quiet = lit < 0, u = Math.max(0, lit);
+    const ruin = quiet ? 0 : ease(9, 14, u) * Math.max(0, 1 - u / 60);
+    return {
+      ...none, start: FROM, pale: 1 - ease(0.5, 2.2, lit), other: [0.36, 0.345, 0.33], radius: 8 * s, height: 4.6 * s, on: !quiet && lit < 0.3 ? 1 : 0, out: 85 * s, hot: 4.9, smoke: 5.5, shape: [1, 0.9, 30 * s],
+      dustRadius: (u < 4 ? 14 : 9) * s, dust: quiet ? 0 : u < 4 ? 0.9 : Math.max(0.85 * Math.max(0, 1 - (u - 4) / 30), 0.22 * ruin), push: quiet ? 0 : 110 * s * Math.max(0, 1 - u / 3),
+      jet: quiet ? { radius: 1.9 * unit, length: 3 * unit, speed: 85 + 25 * Math.sin(t * 5), heat: 5, smoke: 2.2 } : ruin > 0 ? { radius: 2.2 * unit, length: 2.5 * unit, speed: 50, heat: 1.6 * ruin, smoke: 0 } : null,
+      // Damp sea air: a white dome swells and is gone in a moment.
+      dome: quiet ? [0, 1, 0] : [s * (6 + 25 * (1 - Math.exp(-u / 0.8))), s * (3 + 4 * ease(0.2, 1.6, u)), 1.1 * ease(0.22, 0.5, u) * (1 - ease(1.3, 2.7, u))],
+      flash: quiet ? 0 : 0.42 * Math.exp(-u / 0.24), heat: quiet ? 0.25 : 1.7 * Math.exp(-u / 2.6), rise: quiet ? 2 : s * (6 + 34 * (1 - Math.exp(-u / 26))),
+    };
+  }
   if (kind === 'bomb') return {
     ...none, radius: 5.5 * s, height: 2.4 * s, on: t < 0.55 ? 1 : 0, out: 330 * s, hot: 7 * (1 - ease(0.1, 0.3, t)), smoke: 6, shape: [1, 1, 330 * s],
     dustRadius: (t < 1.5 ? 10 : 6) * s, dust: 2.4 * Math.max(0, 1 - t / 6), push: 80 * s * Math.max(0, 1 - t / 1.5),
@@ -615,7 +621,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
   const carryU = { tVel: { value: null as Three.Texture | null }, tOff: { value: null as Three.Texture | null }, uDt: { value: 0 }, uKeep: { value: 1 } };
   const mCarry = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fluid.vertex, fragmentShader: fluid.head + CARRY, uniforms: carryU, depthTest: false, depthWrite: false });
 
-  const own = vec3(), PALE = vec3([0.9, 0.88, 0.84]);
+  const own = vec3(), other = vec3();
   let shot: { kind: ExplosionKind; at: V3; power: number; age: number } | null = null;
   const full = new THREE.WebGLRenderTarget(Math.ceil(NX / 8) * Math.ceil(NY / 8), Math.ceil(NZ / 8), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   uniforms.uExFull.value = full.texture;
@@ -728,7 +734,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
       G.uBall.value.set(at[0] + b.shift[0] * unit, at[1] + b.height * unit, at[2] + b.shift[1] * unit, b.radius * unit);
       G.uShape.value.set(...b.shape);
       G.uWall.value.set(...b.wall); G.uWallPush.value.set(...b.wallPush);
-      uniforms.uExTint.value.copy(own).lerp(PALE, b.pale);
+      uniforms.uExTint.value.copy(own).lerp(other.set(...b.other), b.pale);
       G.uBallK.value.set(b.out, b.hot, b.smoke, b.on);
       G.uGround.value.set(b.dustRadius * unit, unit * 2.5, b.dust, b.push);
       G.uTube.value.set(b.tube[0] * unit, b.tube[1] * unit, b.tube[2], b.tube[3]);

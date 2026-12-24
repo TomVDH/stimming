@@ -115,14 +115,14 @@ const fromFront = (fx, lab, tips = {}) => ({
 /** The time of day that each kind of explosion opens at: 0 day, 1 dusk, 2 night. */
 const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0 };
 /** How near the camera stands to the small ones. */
-const EXPLOSION_ZOOM = { fertilizer: 1.1, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5 };
+const EXPLOSION_ZOOM = { fertilizer: 1.35, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
 const EXPLOSION_AT = {
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
   desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Fade', 58]],
   ocean: [['Flash', 0.2], ['Fireball', 3], ['Rise', 9], ['Cap', 24], ['Fade', 68]],
   underwater: [['Dome', 2.5], ['Column', 9], ['Crown', 14], ['Fall', 26], ['Surge', 48]],
-  fertilizer: [['Flash', 0.12], ['Dome', 1.1], ['Rise', 7], ['Cap', 22], ['Fade', 55]],
+  fertilizer: [['Fire', 4], ['Blast', 5.12], ['Dome', 6.1], ['Rise', 12], ['Cap', 26], ['Fade', 60]],
   bomb: [['Flash', 0.08], ['Fan', 0.9], ['Smoke', 5], ['Rise', 14], ['Fade', 38]],
   oil: [['Burst', 0.5], ['Fireball', 3], ['Rise', 9], ['Black smoke', 25], ['Burning', 60]],
   gas: [['Burst', 0.4], ['Fireball', 3], ['Lift', 8], ['Mushroom', 16], ['Fade', 36]],

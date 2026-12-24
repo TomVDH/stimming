@@ -33,3 +33,6 @@ After, same size, best of twelve with other sessions on the GPU: whole picture 3
 
 ## Quarry, second pass (Tom's pick)
 Nine separate geysers from the bench top, one after the next; the face bursts out brown behind them in lumps; the rock slides along with the firing and heaps at the foot; loose rock flies at the eye. The camera stands nearer.
+
+## Fertilizer, second pass (Tom's pick)
+A shed burns with grey smoke for five seconds of the shot's clock, then the store goes off: a lumpy orange ball, the white dome, the rust-red cloud on a brown stem. The works is bigger and has silos, a conveyor, tanks, a pipe bridge and a chimney; the front lays it flat. The camera stands nearer.

@@ -1,7 +1,7 @@
 // FX lab's Explosion card: shared/explosion.js on its own WebGL2 canvas, three 0.170.
 // The card adds the ground or the sea, a sky and a camera. The module owns the smoke, its light and the shock wave.
 import * as THREE from 'three';
-import { createExplosion, EX_NO_HOST, EXPLOSION_GLSL, SHOCK_GLSL } from '../shared/explosion.js';
+import { blastAt, createExplosion, EX_NO_HOST, EXPLOSION_GLSL, SHOCK_GLSL } from '../shared/explosion.js';
 import { EXPLOSION_KINDS } from '../shared/explosion-fx.js';
 import { OUTPUT } from '../shared/output.js';
 import { atmosphereFor } from '../shared/atmosphere.js';
@@ -17,11 +17,11 @@ const GRIDS = [{ across: 64, up: 88, tiles: 11, steps: 72 }, { across: 80, up: 1
 const SHARP = [0.72, 0.6, 0.5, 0.42];
 const STEP = 1 / 30;
 /** The shot's age at which the next one starts, by kind. */
-const AGAIN = { eruption: 150, desert: 75, ocean: 85, underwater: 70, fertilizer: 70, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45 };
+const AGAIN = { eruption: 150, desert: 75, ocean: 85, underwater: 70, fertilizer: 72, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45 };
 /** Pieces, burning or bare rock, for the kinds that throw them: their speed, how hard they fall, when they leave, and how many of them glow. */
-const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.9, 40, 0, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 85, 0.35, 0] };
+const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.95, 45, 5, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 85, 0.35, 0] };
 /** The ground after each kind: the burnt patch's radius in the gas's world, how dark it is, and how far things break, in real metres. */
-const SCAR = { desert: [1500, 0.6, 0], fertilizer: [1500, 0.55, 300], bomb: [900, 0.8, 26], oil: [1000, 0.75, 0], gas: [1100, 0.7, 30], fuelair: [1500, 0.75, 75] };
+const SCAR = { desert: [1500, 0.6, 0], fertilizer: [1500, 0.6, 235], bomb: [900, 0.8, 26], oil: [1000, 0.75, 0], gas: [1100, 0.7, 30], fuelair: [1500, 0.75, 75] };
 /** What stands round each kind: 0 is the bare plain. */
 const PLACE = { eruption: 1, bomb: 2, oil: 3, gas: 4, fertilizer: 5, fuelair: 6, quarry: 7 };
 /** The sun's height in degrees by day and at dusk; the night has a plain sky of its own. */
@@ -108,14 +108,20 @@ float whole(vec3 p, out float m) {
     }
     e = min(rod(p, vec3(-36.0, 4.2, 26.0), vec3(-14.0, 4.2, 26.0), 2.9), rod(p, vec3(20.0, 4.2, 28.0), vec3(42.0, 4.2, 28.0), 2.9)); if (e < d) { d = e; m = 1.0; }
   } else if (uCone < 5.5) {
-    // A chemical works: sheds, a row of silos, a chimney.
-    e = hut(p - vec3(-250.0, 0.0, -40.0), vec3(70.0, 11.0, 26.0)); if (e < d) { d = e; m = 3.0; }
-    e = hut(p - vec3(255.0, 0.0, 30.0), vec3(80.0, 9.0, 24.0)); if (e < d) { d = e; m = 2.0; }
-    e = hut(p - vec3(-190.0, 0.0, 95.0), vec3(38.0, 7.0, 18.0)); if (e < d) { d = e; m = 2.0; }
-    vec3 q = p - vec3(150.0, 0.0, -70.0); q.x -= 23.0 * clamp(floor(q.x / 23.0 + 0.5), -2.0, 3.0);
-    e = can(q, 11.4, 54.0); if (e < d) { d = e; m = 2.0; }
-    e = box(p - vec3(161.5, 57.0, -70.0), vec3(66.0, 3.5, 5.0)); if (e < d) { d = e; m = 2.0; }
-    e = rod(p, vec3(-330.0, 0.0, 10.0), vec3(-330.0, 92.0, 10.0), 4.4); if (e < d) { d = e; m = 3.0; }
+    // A chemical works: the store in the middle, sheds, a row of silos with a conveyor, tanks, a pipe bridge and a chimney.
+    e = hut(p, vec3(30.0, 8.0, 13.0)); if (e < d) { d = e; m = 2.0; }
+    e = hut(p - vec3(-98.0, 0.0, -14.0), vec3(38.0, 8.5, 15.0)); if (e < d) { d = e; m = 3.0; }
+    e = hut(p - vec3(-86.0, 0.0, 38.0), vec3(24.0, 5.0, 9.0)); if (e < d) { d = e; m = 2.0; }
+    e = hut(p - vec3(168.0, 0.0, 26.0), vec3(36.0, 7.0, 13.0)); if (e < d) { d = e; m = 3.0; }
+    vec3 q = p - vec3(84.0, 0.0, -34.0); q.x -= 14.6 * clamp(floor(q.x / 14.6 + 0.5), -2.0, 3.0);
+    e = min(can(q, 7.1, 38.0), length(vec3(q.x, (q.y - 38.0) * 1.9, q.z)) - 7.1); if (e < d) { d = e; m = 2.0; }
+    e = min(box(p - vec3(91.3, 44.5, -34.0), vec3(46.0, 1.9, 2.2)), rod(p, vec3(46.0, 44.0, -34.0), vec3(18.0, 6.0, -20.0), 1.5)); if (e < d) { d = e; m = 3.0; }
+    e = min(can(p - vec3(62.0, 0.0, 34.0), 9.0, 11.0), can(p - vec3(86.0, 0.0, 36.0), 9.0, 11.0)); if (e < d) { d = e; m = 1.0; }
+    e = min(rod(p, vec3(-60.0, 7.5, 24.0), vec3(130.0, 7.5, 24.0), 0.55), rod(p, vec3(-60.0, 8.9, 24.0), vec3(130.0, 8.9, 24.0), 0.4)); if (e < d) { d = e; m = 1.0; }
+    q = p - vec3(35.0, 0.0, 24.0); q.x -= 19.0 * clamp(floor(q.x / 19.0 + 0.5), -5.0, 5.0);
+    e = rod(q, vec3(0.0), vec3(0.0, 8.4, 0.0), 0.35); if (e < d) { d = e; m = 2.0; }
+    e = rod(p, vec3(-150.0, 0.0, -26.0), vec3(-150.0, 66.0, -26.0), 2.6); if (e < d) { d = e; m = 3.0; }
+    e = min(box(p - vec3(-34.0, 1.9, 50.0), vec3(5.6, 1.4, 1.3)), box(p - vec3(-16.0, 1.9, 52.0), vec3(5.6, 1.4, 1.3))); if (e < d) { d = e; m = 6.0; }
   } else if (uCone < 6.5) {
     vec3 q = p; q.xz -= clamp(floor(p.xz / vec2(38.0, 44.0) + 0.5), vec2(-3.0, -1.0), vec2(3.0, 0.0)) * vec2(38.0, 44.0);
     e = hut(q, vec3(5.5, 1.8, 3.6)); if (length(p.xz) > 30.0) { d = e; m = 2.0; }
@@ -143,7 +149,7 @@ float things(vec3 p, out float m) {
   return whole(q, m) * low * 0.7;
 }
 /** How far out and how high the things stand, in real metres. */
-vec2 reach() { return uCone < 2.5 ? vec2(110.0, 12.0) : uCone < 3.5 ? vec2(175.0, 18.0) : uCone < 4.5 ? vec2(125.0, 26.0) : uCone < 5.5 ? vec2(380.0, 96.0) : uCone < 6.5 ? vec2(170.0, 11.0) : vec2(230.0, 44.0); }
+vec2 reach() { return uCone < 2.5 ? vec2(110.0, 12.0) : uCone < 3.5 ? vec2(175.0, 18.0) : uCone < 4.5 ? vec2(125.0, 26.0) : uCone < 5.5 ? vec2(215.0, 69.0) : uCone < 6.5 ? vec2(170.0, 11.0) : vec2(230.0, 44.0); }
 // The way to them along a ray in the gas's world, or -1.
 float thingHit(vec3 ro, vec3 rd, out float m) {
   m = 0.0;
@@ -581,7 +587,7 @@ export async function make(canvas, ctx) {
     S.uFire.value.set(1, 0.42, 0.14).multiplyScalar(heat * 1.5);
     S.uFlash.value.set(1, 0.84, 0.62).multiplyScalar(flash * 5 * calm);
     fly();
-    const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age);
+    const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age - (v.kind === 'eruption' ? 0 : blastAt(v.kind, 0, 0.5).start));
     S.uScar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, age / 0.6));
     wreck.value.set(breaks ? Math.min(700, Math.round(ex.shock.uExFront.value.w * metre.value / 3) * 3) * (age > 0 && ex.shock.uExFrontK.value.x > 0 || age > 3 ? 1 : 0) : 0, breaks * (0.7 + 0.45 * v.power), v.kind === 'quarry' ? Math.round(Math.min(120, -55 + age * 32)) : 0, v.kind === 'quarry' ? Math.round(Math.min(1, Math.max(0, (age - 0.6) / 4)) * 60) / 60 : 0);
     S.uDim.value = 1 / (1 + 1.6 * flash * calm);
