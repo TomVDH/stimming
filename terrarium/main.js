@@ -4,6 +4,7 @@ import { initPage, whenVisible, reduced, stage as mark, pageReady } from '../sha
 import { intro as playIntro } from '../shared/intro.js';
 import { environment } from '../shared/environment.js';
 import { createGarden } from './garden.js';
+import { fxPreset, fxDev } from '../shared/fx-presets.js';
 mark('libs');
 
 const stage = document.getElementById('stage');
@@ -15,7 +16,14 @@ mark('build');
 const PLANTS = { fern: 0, moss: 1, bog: 2 };
 // The handlers bind once the scene exists.
 /** @type {{ plants: (v: string) => void, mist: () => void, light: (v: number) => void, fogBack: (v: number) => void }} */
-const act = { plants() {}, mist() {}, light() {}, fogBack() {} };
+const act = { plants() {}, mist() {}, light() {}, fogBack() {}, fx() {} };
+// The toy's values for the shared modules live in FX_PRESETS.
+const FX_MODS = /** @type {const} */ (['glass', 'glow', 'grade', 'output']);
+/** @type {Record<typeof FX_MODS[number], Record<string, number>>} */
+const fx = { glass: fxPreset('terrarium', 'glass'), glow: fxPreset('terrarium', 'glow'), grade: fxPreset('terrarium', 'grade'), output: fxPreset('terrarium', 'output') };
+// The Dev rows load only with ?dev.
+const devRows = fxDev() ? await import('../shared/devrows.js') : null;
+const fxChange = () => act.fx();
 const ui = initPage({ id: 'terrarium', bar: {
   choice: { label: 'Plants', value: 'fern', options: [
     { value: 'fern', label: 'Fern', key: '1' },
@@ -27,6 +35,12 @@ const ui = initPage({ id: 'terrarium', bar: {
   settings: [
     { type: 'slider', id: 'fogback', label: 'Fog return', min: 0, max: 1, step: 0.01, value: 0.5, persist: true, onInput: v => act.fogBack(v) },
   ],
+  dev: devRows ? [
+    ...devRows.moduleRows('glass', fx.glass, fxChange, { only: ['fog', 'grow', 'scale'] }),
+    ...devRows.moduleRows('glow', fx.glow, fxChange, { only: ['threshold', 'strength'] }),
+    ...devRows.moduleRows('grade', fx.grade, fxChange, { only: ['vig', 'grain'] }),
+    ...devRows.moduleRows('output', fx.output, fxChange, { only: ['exposure'] }),
+  ] : [],
   quality: true,
   keys: [['hold', 'mist the jar'], ['drag', 'wipe the glass'], ['click', 'poke the garden']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -349,7 +363,6 @@ const GLASS = `
     }`;
 
 /* ---------- state ---------- */
-const REST_FOG = 0.14;
 let plants = 0, light = 0.6, fogBack = 0.5, visible = true;
 // The grow light, from dusk amber to noon white.
 function lampColour() {
@@ -490,7 +503,14 @@ garden = createGarden(canvas, env.gl, {
 const feed = () => garden.set({ wake: Math.round(G.wake * 50) / 50, grow, plants, lamp: lampColour(), sway: swayNow });
 // Only the glass, the glow, the grade and the output run here.
 Object.assign(S.on, { water: false, sky: false, air: false, flare: false });
-Object.assign(S, { wet: 0, wind: 0, fog: REST_FOG, patch: 0.15, defocus: 0, zoom: 0.9, bloom: 0.55, thr: 0.8, orbs: 0, vig: 0.55, grain: 0.035, expo: 1.2, flGain: 0, tintK: 0.3 });
+Object.assign(S, { wet: 0, wind: 0, defocus: 0, orbs: 0, flGain: 0, tintK: 0.3 });
+// The shared modules' values go to the runner. fog is the rest fog on the glass.
+act.fx = () => {
+  Object.assign(S, { fog: fx.glass.fog, patch: fx.glass.grow, zoom: 0.45 / fx.glass.scale, bloom: fx.glow.strength, thr: fx.glow.threshold, vig: fx.grade.vig, grain: fx.grade.grain, expo: fx.output.exposure });
+  env.touch();
+};
+if (devRows) for (const m of FX_MODS) devRows.readRows(ui, m, fx[m]);
+act.fx();
 S.frame = false;
 function relight() {
   feed();
