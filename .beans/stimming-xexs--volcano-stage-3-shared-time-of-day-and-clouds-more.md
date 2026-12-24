@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-24T11:49:34Z
-updated_at: 2026-12-24T19:06:49Z
+updated_at: 2026-12-24T19:14:56Z
 ---
 
 Tom, 2026-12-24, on the longer column: 'This is looking very impressive.' Then his asks, one visible change at a time, Tom judges each:
@@ -24,7 +24,7 @@ Built: volcano/deck.js, a Dev row Clouds (Own or Shared), the module's rows, FX_
 Limit: the shared deck has no light with a place, so the eruption lifts all of it evenly. A vent light needs an extension in shared/clouddeck.ts, its own bean and Tom's yes.
 
 ## More asks, Tom, 2026-12-24
-- [ ] 'lets start with hooking in the basics from our shared cards if not already': shared glow and grade, Film, smoke light.
+- [x] 'lets start with hooking in the basics from our shared cards if not already': shared glow and grade, Film, smoke light.
 - [ ] 'we [w]ant expressive billowing billows from the volcano'
 - [ ] Later: 'eventually we want the plume to reconstitute into the clouds as well'
 
@@ -32,3 +32,8 @@ Limit: the shared deck has no light with a place, so the eruption lifts all of i
 Built: shared glow, shared smoke light at the old values, shared Film as a Look setting (Lively is the default, the intro plays in Film). All have Dev rows.
 Still the toy's own: the plume fluid, the sky, the grade with the pressure ring, the village and the lava.
 Found in `shared/film-gl.ts`, not fixed: `history()` leaves its new texture on unit 0 after the input was bound there. The first frame after a resize can fail to draw (GL_INVALID_OPERATION, feedback loop). The fix binds the input again after `history()`. It needs its own bean and Tom's yes.
+
+## Billows, 2026-12-24
+Built in volcano/plume.js: noise carried by the gas, swelling ash, a bisected edge, self-shaded lobes. clouds.js now takes the shared volume noise in place of its own copy.
+Seen in stills only: the pane was hidden, so the fluid was stepped ahead by hand. The cloud and column pass took 2 to 25 ms on the busy shared GPU, median 8, at 1020 x 1365. Tom judges the motion.
+Known: the flat top where the column meets the deck; the later 'reconstitute into the clouds' step takes it.

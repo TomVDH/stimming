@@ -125,7 +125,8 @@ void main() {
 }`;
 
 const DIVERGE = /* glsl */`${PREC}${HEAD}
-uniform sampler2D tVel;
+uniform sampler2D tVel, tDye;
+uniform float uSwell;
 out vec4 o;
 void main() {
   ivec3 c = cellOf(gl_FragCoord.xy);
@@ -134,7 +135,10 @@ void main() {
   float d = F(tVel, c + ivec3(1, 0, 0)).x - F(tVel, c - ivec3(1, 0, 0)).x
           + F(tVel, c + ivec3(0, 1, 0)).y - vD
           + F(tVel, c + ivec3(0, 0, 1)).z - F(tVel, c - ivec3(0, 0, 1)).z;
-  o = vec4(0.5 * d, 0.0, 0.0, 0.0);
+  // Hot ash swells as it mixes with the cold air, not in the throat of the jet.
+  vec4 s = F(tDye, c);
+  float grow = uSwell * min(s.g, 3.0) * smoothstep(0.02, 0.3, s.r) * smoothstep(4.0, 16.0, float(c.y));
+  o = vec4(0.5 * d - grow * CELL, 0.0, 0.0, 0.0);
 }`;
 
 // Pressure: zero past the open walls, mirrored at the floor.
@@ -198,6 +202,20 @@ void main() {
 }`;
 /* ---------- end K3 ---------- */
 
+// The gas carries the billow noise: each cell keeps the way back to its rest place, in cells.
+const CARRY = /* glsl */`${PREC}${HEAD}
+uniform sampler2D tVel, tOff;
+uniform float uDt, uFresh;
+out vec4 o;
+void main() {
+  ivec3 c = cellOf(gl_FragCoord.xy);
+  vec3 pc = vec3(c) + 0.5, d = F(tVel, c).xyz * uDt / CELL;
+  o = vec4((uFresh > 0.5 ? vec3(0.0) : S(tOff, pc - d).xyz) - d, 0.0);
+}`;
+
+// The billows: lobe size in metres, how deep they cut, fine detail, seconds one lobe lives.
+export const BILLOW = { size: 1500, depth: 0.85, fine: 0.3, life: 18 };
+
 // OKLCH to linear sRGB, for Fire's ramp stops.
 function oklch(L, C, h) {
   const a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);
@@ -211,7 +229,7 @@ function oklch(L, C, h) {
 }
 
 // The march of the plume, pasted into the cloud pass.
-// The host declares FIRE, BOLT, uLight, uHeat, uFlash, uBolt, uBoltPos and hg().
+// The host declares FIRE, BOLT, uVol, uLight, uHeat, uFlash, uBolt and uBoltPos.
 export const PLUME_GLSL = /* glsl */`${SMOKE}
 // Absorption, multi-scatter, powder, ambient floor; then the phase.
 uniform vec4 uSm;
@@ -225,6 +243,20 @@ vec3 fireRamp(float t) {
   c = mix(c, uRampM, smoothstep(0.35, 0.65, t));
   return mix(c, uRampS, smoothstep(0.65, 1.0, t));
 }
+uniform sampler2D tOffA, tOffB;
+// Lobe size, depth and fine detail; then the weights of the two noise sets.
+uniform vec3 uBil;
+uniform vec2 uBilW;
+// Round lobes that ride the gas, 0 in a crease and 1 on a crown.
+// Two noise sets take turns: one swells while the other sinks.
+float lobes(vec3 c, bool fine) {
+  vec3 a = (c + S(tOffA, c).xyz) * CELL / uBil.x, b = (c + S(tOffB, c).xyz) * CELL / uBil.x + 0.37;
+  float n = max(texture(uVol, a).b - (1.0 - uBilW.x) * 0.7, texture(uVol, b).b - (1.0 - uBilW.y) * 0.7);
+  if (fine) n += uBil.z * ((uBilW.x > uBilW.y ? texture(uVol, a * 3.7).g : texture(uVol, b * 3.7).g) - 0.5);
+  return n;
+}
+// The depth inside the billowed ash: over 0 is smoke.
+float bulge(float ash, float n) { return ash / (ash + 0.22) - uBil.y * (1.0 - n); }
 // The light the plume scatters along the ray, cover in alpha; tHit is its first ash.
 vec4 plumeMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
   tHit = -1.0;
@@ -232,51 +264,69 @@ vec4 plumeMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
   vec3 lo = min(a, b), hi = max(a, b);
   float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), t1 = min(min(hi.x, min(hi.y, hi.z)), tEnd);
   if (t1 <= t0) return vec4(0.0);
-  const int N = 72;
-  float ds = (t1 - t0) / float(N);
+  const int N = 110;
+  float ds = (t1 - t0) / 64.0;
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  float tr = 1.0;
+  float tr = 1.0, t = t0 + j * ds;
+  bool inside = false;
   vec3 col = vec3(0.0);
   for (int i = 0; i < N; i++) {
-    if (tr < 0.01) break;
-    float t = t0 + (float(i) + j) * ds;
+    if (tr < 0.01 || t > t1) break;
     vec3 p = ro + rd * t;
     vec3 c = (p - BMIN) / CELL;
-    // Velocity warps the lookup, so the ash streaks with its flow.
-    vec3 vw = S(tVel, c).xyz;
-    vec4 s = S(tDye, c - vw * 1.2 / CELL);
+    vec4 s = S(tDye, c);
     float body = min(s.r, 3.0);
-    if (body < 0.004 && s.g < 0.02) continue;
-    // Cloud erosion, as in Fire: the grid gives the body, three octaves cut its edges.
-    vec3 q = (p - vw * 1.5) * 0.0062 + vec3(0.0, -s.b * 0.02 - uPlumeT * 0.01, 0.0);
-    float fb = vn3(q * 1.1) * 0.55 + vn3(q * 2.5 + 7.3) * 0.3 + vn3(q * 5.7 + vec3(uPlumeT * 0.02, 0.0, 0.0)) * 0.15;
-    float den = body * smoothstep(0.42, 0.62, fb + min(body, 1.0) * 0.12) * 2.6;
-    // Fire's smoke: two short shadow taps toward the vent light.
+    if (body < 0.004 && s.g < 0.02) { t += ds; inside = false; continue; }
+    float n = lobes(c, true), f = bulge(body, n);
+    if (f > 0.0 && !inside) {
+      // On entry, bisect back to the surface, so each lobe has a crisp edge.
+      float a0 = max(t - ds * 0.5, t0), b0 = t;
+      for (int k = 0; k < 3; k++) {
+        float m = 0.5 * (a0 + b0);
+        vec3 cm = (ro + rd * m - BMIN) / CELL;
+        if (bulge(S(tDye, cm).r, lobes(cm, true)) > 0.0) b0 = m; else a0 = m;
+      }
+      t = b0; p = ro + rd * t; c = (p - BMIN) / CELL;
+      s = S(tDye, c); body = min(s.r, 3.0);
+      n = lobes(c, true); f = bulge(body, n);
+    }
+    inside = f > 0.0;
+    float st = ds * 0.5;
+    float den = smoothstep(0.0, 0.14, f) * (0.6 + body) * 1.6;
+    // Only the hottest gas, near the vent, glows; the ash above takes light.
+    float ht = clamp((s.g - 2.5) * 0.3, 0.0, 1.0);
+    if (den < 0.002 && ht <= 0.0) { t += st; continue; }
+    // Fire's smoke: three shadow taps toward the vent light.
     vec3 Lv = uLight - p;
     float dl = length(Lv);
     vec3 L = Lv / dl;
     float sh = S(tDye, c + L * (90.0 / CELL)).r * 0.5 + S(tDye, c + L * (220.0 / CELL)).r * 0.7 + S(tDye, c + L * (450.0 / CELL)).r * 1.2;
-    float lt = smLight(sh * uSm.x, uSm.y, uSm.z, uSm.w);
+    // Each lobe shades itself: a short tap toward the light, and one toward the sky.
+    vec3 cl = c + L * (130.0 / CELL), cu = c + vec3(0.0, 130.0 / CELL, 0.0);
+    float toL = 1.0 - smoothstep(-0.25, 0.4, bulge(S(tDye, cl).r, lobes(cl, false)));
+    float toU = 1.0 - smoothstep(-0.25, 0.4, bulge(S(tDye, cu).r, lobes(cu, false)));
+    float crease = smoothstep(0.2, 0.65, n);
+    float lt = smLight(sh * uSm.x, uSm.y, uSm.z, uSm.w) * (0.35 + 1.3 * toL);
     float ph = smPhase(dot(rd, L), uSmG) * 12.566;
     float rf = 4.0e6 / (dl * dl + 4.0e6);
     vec3 Li = FIRE * (uHeat * 2.2 + uFlash * 6.0) * rf * lt * ph;
-    // Cool sky light from above, dimmed by the ash over this point.
+    // Cool sky light on the crowns; the creases stay dark.
     float up = exp(-S(tDye, c + vec3(0.0, 300.0 / CELL, 0.0)).r * 1.4);
-    Li += vec3(0.022, 0.03, 0.055) * (0.35 + 1.3 * up);
+    Li += vec3(0.085, 0.1, 0.155) * (0.08 + 0.35 * up + 1.3 * toU) * (0.15 + 0.85 * crease);
+    // The glow of the land and the clouds round the vent warms the lobes from below.
+    Li += FIRE * (uHeat * 0.35 + uFlash * 1.5) * rf * toL * crease;
     // A bolt in the column lights the ash round it.
     vec3 bq = uBoltPos - p;
     Li += BOLT * uBolt * 2.5 * exp(-dot(bq, bq) / 4.0e5);
     // Fire's flame: emission tinted by heat, strongest in the hot core.
-    // Only the hottest gas, near the vent, glows; the ash above takes light.
-    float ht = clamp((s.g - 2.5) * 0.3, 0.0, 1.0);
-    // Fire breaks its flame with the smoke's own noise, so the glow is ragged.
-    float rag = smoothstep(0.3, 0.7, fb);
+    float rag = smoothstep(0.3, 0.7, 1.05 - n);
     vec3 Le = fireRamp(ht) * pow(ht, 1.1) * 0.9 * (den + 0.15) * (0.25 + 1.2 * rag);
-    float al = 1.0 - exp(-den * 0.026 * ds);
+    float al = 1.0 - exp(-den * 0.026 * st);
     // The hot core glows even where the ash is thin.
-    col += tr * (al * Li * uSmoke + Le * (al + 0.003 * ds * smoothstep(0.3, 0.9, ht) * rag));
+    col += tr * (al * Li * uSmoke + Le * (al + 0.003 * st * smoothstep(0.3, 0.9, ht) * rag));
     tr *= 1.0 - al;
     if (tHit < 0.0 && al > 0.02) tHit = t;
+    t += st;
   }
   if (tHit < 0.0) tHit = t0;
   return vec4(col, 1.0 - tr);
@@ -291,6 +341,8 @@ export function makePlume(renderer) {
     return t;
   };
   const vel = [grid(), grid()], dye = [grid(), grid()], pr = [grid(), grid()], div = grid(), curl = grid();
+  // Two noise sets, each with a grid to read and one to write.
+  const off = [[grid(), grid()], [grid(), grid()]];
   const quad = new THREE.Mesh(new THREE.BufferGeometry(), null);
   quad.geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   quad.frustumCulled = false;
@@ -306,18 +358,21 @@ export function makePlume(renderer) {
   const U = {
     uDt: { value: 1 / 60 }, uTime: { value: 0 },
     uBuoy: { value: 8 }, uWeight: { value: 0.4 }, uTurb: { value: 60 }, uVort: { value: 1.6 }, uDamp: { value: 0.03 },
-    uDiss: { value: 0.006 }, uCool: { value: 0.11 }, uWind: { value: new THREE.Vector2() },
+    uDiss: { value: 0.006 }, uCool: { value: 0.11 }, uWind: { value: new THREE.Vector2() }, uSwell: { value: 0.03 },
   };
   const mCurl = raw(CURL, { tVel: { value: null } });
   const mAdvV = raw(ADVECT_VEL, { ...jetU, tVel: { value: null }, tDye: { value: null }, tCurl: { value: curl.texture }, uDt: U.uDt, uTime: U.uTime, uBuoy: U.uBuoy, uWeight: U.uWeight, uTurb: U.uTurb, uVort: U.uVort, uDamp: U.uDamp, uWind: U.uWind });
-  const mDiv = raw(DIVERGE, { tVel: { value: null } });
+  const mDiv = raw(DIVERGE, { tVel: { value: null }, tDye: { value: null }, uSwell: U.uSwell });
   const mJac = raw(JACOBI_FS, { tP: { value: null }, tDiv: { value: div.texture } });
   const mProj = raw(PROJECT, { tP: { value: null }, tVel: { value: null } });
   const mAdvD = raw(ADVECT_DYE, { ...jetU, tVel: { value: null }, tDye: { value: null }, uDt: U.uDt, uDiss: U.uDiss, uCool: U.uCool });
 
+  const mCar = raw(CARRY, { tVel: { value: null }, tOff: { value: null }, uDt: U.uDt, uFresh: { value: 0 } });
+
   // The uniforms the cloud pass reads to march the plume.
   const MU = {
     uSm: { value: new THREE.Vector4() }, uSmG: { value: 0 },
+    tOffA: { value: off[0][0].texture }, tOffB: { value: off[1][0].texture }, uBil: { value: new THREE.Vector3() }, uBilW: { value: new THREE.Vector2(1, 0) },
     tDye: { value: dye[0].texture }, tVel: { value: vel[0].texture }, uPlumeT: U.uTime,
     // Fire's wood ramp and smoke tint (fire/index.html CHEMS.wood), at the middle Temperature.
     uRampS: { value: oklch(0.93, 0.11, 95) }, uRampM: { value: oklch(0.72, 0.19, 52) }, uRampE: { value: oklch(0.6, 0.24, 30) },
@@ -325,13 +380,35 @@ export function makePlume(renderer) {
     uSmoke: { value: oklch(0.8, 0.03, 50).multiplyScalar(0.55) },
   };
 
-  // Sets the smoke light from SMOKE_LOOK.
+  // Sets the smoke light from SMOKE_LOOK and the lobes from BILLOW.
   function look() {
     const s = SMOKE_LOOK;
     MU.uSm.value.set(s.absorb, s.multi, s.powder, s.ambient);
     MU.uSmG.value = s.g;
+    MU.uBil.value.set(BILLOW.size, BILLOW.depth, BILLOW.fine);
   }
   look();
+
+  // Moves the noise with the gas. A set starts afresh while it is hidden.
+  let turn = 0;
+  function carry(dt) {
+    const was = turn;
+    turn = (turn + dt / BILLOW.life) % 1;
+    mCar.uniforms.tVel.value = vel[0].texture;
+    const w = [0, 0];
+    for (let i = 0; i < 2; i++) {
+      const a = (was + i * 0.5) % 1, b = (turn + i * 0.5) % 1;
+      w[i] = 1 - Math.abs(2 * b - 1);
+      mCar.uniforms.uFresh.value = b < a ? 1 : 0;
+      mCar.uniforms.tOff.value = off[i][0].texture;
+      run(mCar, off[i][1]);
+      off[i].reverse();
+    }
+    const m = Math.max(w[0], w[1]);
+    MU.uBilW.value.set(w[0] / m, w[1] / m);
+    MU.tOffA.value = off[0][0].texture;
+    MU.tOffB.value = off[1][0].texture;
+  }
 
   // One step of the whole fluid.
   function step(dt) {
@@ -343,6 +420,7 @@ export function makePlume(renderer) {
     mAdvV.uniforms.tDye.value = dye[0].texture;
     run(mAdvV, vel[1]);
     mDiv.uniforms.tVel.value = vel[1].texture;
+    mDiv.uniforms.tDye.value = dye[0].texture;
     run(mDiv, div);
     for (let i = 0; i < JACOBI; i++) {
       mJac.uniforms.tP.value = pr[i & 1].texture;
@@ -355,6 +433,7 @@ export function makePlume(renderer) {
     mAdvD.uniforms.tDye.value = dye[0].texture;
     run(mAdvD, dye[1]);
     dye.reverse();
+    carry(dt);
     MU.tDye.value = dye[0].texture;
     MU.tVel.value = vel[0].texture;
     renderer.setRenderTarget(null);
@@ -364,7 +443,7 @@ export function makePlume(renderer) {
   function clear() {
     const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
-    for (const t of [...vel, ...dye, ...pr, div, curl]) { renderer.setRenderTarget(t); renderer.clear(); }
+    for (const t of [...vel, ...dye, ...pr, ...off.flat(), div, curl]) { renderer.setRenderTarget(t); renderer.clear(); }
     renderer.setRenderTarget(null);
     renderer.setClearColor(c, a);
   }
@@ -388,6 +467,6 @@ export function makePlume(renderer) {
       for (let i = 0; i < AW * AH; i++) for (let k = 0; k < 4; k++) { const v = h(buf[i * 4 + k]); mx[k] = Math.max(mx[k], Math.abs(v)); sum[k] += Math.abs(v); }
       return { max: mx.map(v => +v.toFixed(3)), mean: sum.map(v => +(v / (AW * AH)).toFixed(4)) };
     },
-    mats: [mCurl, mAdvV, mDiv, mJac, mProj, mAdvD],
+    mats: [mCurl, mAdvV, mDiv, mJac, mProj, mAdvD, mCar],
   };
 }

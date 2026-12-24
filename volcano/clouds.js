@@ -5,61 +5,7 @@ import * as THREE from 'three';
 import { EYE } from './terrain.js';
 import { MAX_BOMB_LIGHTS } from './scene.js';
 import { HEAD, PLUME_GLSL } from './plume.js';
-
-/* ---------- kit: Railgun's tiled 3D billow noise (railgun/storms.js VOL_NOISE) ---------- */
-const VOL_NOISE = /* glsl */`
-vec3 vh3(vec3 p) {
-  p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
-  return fract(sin(p) * 43758.5453123);
-}
-float vworley(vec3 uv, float f) {
-  vec3 id = floor(uv * f), p = fract(uv * f);
-  float md = 9.0;
-  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-    vec3 o = vec3(float(x), float(y), float(z));
-    vec3 d = o + vh3(mod(id + o, f)) * 0.8 + 0.1 - p;
-    md = min(md, dot(d, d));
-  }
-  return clamp(1.0 - sqrt(md), 0.0, 1.0);
-}
-float vgrad(vec3 i, vec3 w, vec3 o, float f) { return dot(vh3(mod(i + o, f)) * 2.0 - 1.0, w - o); }
-float vperlin(vec3 uv, float f) {
-  vec3 p = uv * f, i = floor(p), w = fract(p);
-  vec3 u = w * w * w * (w * (w * 6.0 - 15.0) + 10.0);
-  return mix(mix(mix(vgrad(i, w, vec3(0, 0, 0), f), vgrad(i, w, vec3(1, 0, 0), f), u.x), mix(vgrad(i, w, vec3(0, 1, 0), f), vgrad(i, w, vec3(1, 1, 0), f), u.x), u.y),
-             mix(mix(vgrad(i, w, vec3(0, 0, 1), f), vgrad(i, w, vec3(1, 0, 1), f), u.x), mix(vgrad(i, w, vec3(0, 1, 1), f), vgrad(i, w, vec3(1, 1, 1), f), u.x), u.y), u.z);
-}
-vec4 volAt(vec3 p) {
-  float pf = clamp(0.5 + 0.8 * (vperlin(p, 4.0) + 0.5 * vperlin(p, 8.0) + 0.25 * vperlin(p, 16.0)), 0.0, 1.0);
-  float wf = vworley(p, 4.0) * 0.625 + vworley(p, 8.0) * 0.25 + vworley(p, 16.0) * 0.125;
-  float fine = vworley(p, 6.0) * 0.625 + vworley(p, 12.0) * 0.25 + vworley(p, 24.0) * 0.125;
-  return vec4(wf + pf * (1.0 - wf), fine, wf, 1.0);
-}`;
-/* ---------- end kit ---------- */
-
-// R holds billows, G fine Worley for erosion, B cells.
-function bakeNoise(renderer, n = 96) {
-  const rt = new THREE.WebGL3DRenderTarget(n, n, n, { depthBuffer: false });
-  rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
-  rt.texture.wrapS = rt.texture.wrapT = rt.texture.wrapR = THREE.RepeatWrapping;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uZ: { value: 0 } }, depthTest: false, depthWrite: false,
-    vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-    fragmentShader: /* glsl */`varying vec2 vUv; uniform float uZ;
-    ${VOL_NOISE}
-    void main() { gl_FragColor = volAt(vec3(vUv, uZ)); }`,
-  });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
-  const flat = new THREE.Camera();
-  for (let z = 0; z < n; z++) {
-    mat.uniforms.uZ.value = (z + 0.5) / n;
-    renderer.setRenderTarget(rt, z);
-    renderer.render(quad, flat);
-  }
-  renderer.setRenderTarget(null);
-  mat.dispose(); quad.geometry.dispose();
-  return rt;
-}
+import { volTex } from '../shared/volnoise.js';
 
 // The cloud bodies, in metres.
 // A collar round the summit, a cap on the twin, and a deck high overhead.
@@ -260,7 +206,8 @@ void main() {
 }
 `;
 export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) {
-  const vol = bakeNoise(renderer);
+  // Volume noise: R holds billows, G fine Worley for erosion, B cells.
+  const vol = volTex(THREE, renderer, 96);
   // The terrain's distance from the eye, in km, at the march's size.
   const distRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   distRT.texture.minFilter = distRT.texture.magFilter = THREE.NearestFilter;
@@ -274,7 +221,7 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
   const rt = new THREE.WebGLRenderTarget(2, 2, { count: 2, type: THREE.HalfFloatType, depthBuffer: false });
   rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
   const CU = {
-    uVol: { value: vol.texture }, uT: { value: 0 }, uWind: { value: new THREE.Vector2(-3.5, 1.2) },
+    uVol: { value: vol }, uT: { value: 0 }, uWind: { value: new THREE.Vector2(-3.5, 1.2) },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
     uGlowD: { value: new THREE.Vector3(0, 0.06, -1).normalize() },
   };

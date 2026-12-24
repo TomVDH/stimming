@@ -12,7 +12,7 @@ import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
 import { buildScene, MAX_BOMB_LIGHTS, HAZE } from './scene.js';
 import { makeClouds } from './clouds.js';
-import { makePlume, SMOKE_LOOK } from './plume.js';
+import { makePlume, BILLOW, SMOKE_LOOK } from './plume.js';
 import { makeDeck, DECK } from './deck.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { fxRows, fxValues } from '../shared/fxrows.js';
@@ -85,6 +85,9 @@ const ui = initPage({ id: ID, bar: {
     ...fxRows(CLOUDDECK_FX, DECK, () => { deck?.set(); pickClouds(); }),
     ...fxRows(THREEPOST_FX, GLOW, setGlow, { only: ['strength', 'radius', 'threshold', 'dirt'] }),
     ...fxRows(SMOKE_FX, SMOKE_LOOK, setSmoke),
+    ...[['size', 'Lobe size, m', 600, 3000, 50], ['depth', 'Lobe depth', 0, 1.4, 0.01], ['fine', 'Fine detail', 0, 1, 0.01], ['life', 'Lobe life, s', 6, 60, 1]].map(([k, label, min, max, step]) => ({
+      id: `billow.${k}`, label, type: 'slider', group: 'Billows', min, max, step, value: BILLOW[k], onInput: v => { BILLOW[k] = v; setSmoke(); },
+    })),
     ...filmRows(filmNow, ID, redraw),
   ],
   keys: [['hold', 'build pressure'], ['release', 'erupt'], ['space', 'erupt']],
