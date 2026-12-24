@@ -9,6 +9,10 @@ type Lamp = { name: string, at: [number, number, number], dir: [number, number, 
 
 // The rules' sectors: a masthead light shows over 225 degrees, a sidelight 112.5, a stern light 135.
 // The island's mast top stands at x -45.6, y 54.9, z 26.4 on this model.
+// A long lens makes a lamp large; uLens holds its floor size steady.
+// uLens is tan(half the lens angle) over tan(27.5 degrees).
+const uLens = uniform(1);
+
 const LAMPS: Lamp[] = [
   { name: 'masthead', at: [-45.2, 48.5, 26.4], dir: [1, 0, 0], arc: 225, rgb: [1.0, 0.96, 0.86], size: 1 },
   { name: 'port', at: [-40, 1.2, -43.6], dir: [0.556, 0, -0.831], arc: 112.5, rgb: [1.0, 0.07, 0.04], size: 0.9 },
@@ -48,7 +52,9 @@ export function makeNavLights() {
     // Sizes each lamp for the eye's distance.
     update(camera: THREE.Camera) {
       camera.getWorldPosition(eye);
-      for (const { s, size } of sprites) s.scale.setScalar(Math.max(size, eye.distanceTo(s.position) * MIN_K) * 6);
+      const lens = Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 55) * Math.PI / 360) / Math.tan(27.5 * Math.PI / 180);
+      uLens.value = lens;
+      for (const { s, size } of sprites) s.scale.setScalar(Math.max(size, eye.distanceTo(s.position) * MIN_K * lens) * 6);
     },
   };
 }
@@ -96,7 +102,8 @@ function lampRow(name: string, points: Float32Array, rgb: [number, number, numbe
   const d = uv().sub(0.5).length().mul(2);
   m.positionNode = pos;
   // A lamp holds a few pixels at any distance.
-  m.scaleNode = max(float(size), cameraPosition.sub(pos).length().mul(minK)).mul(6);
+  // A long lens also takes the near lamps down, or they fill the frame.
+  m.scaleNode = max(float(size).mul(uLens.sqrt()), cameraPosition.sub(pos).length().mul(minK).mul(uLens)).mul(6);
   m.colorNode = vec3(...rgb).mul(gain);
   m.opacityNode = d.mul(d).mul(-60).exp().add(d.mul(d).mul(-6).exp().mul(0.1)).mul(float(1).sub(smoothstep(0.8, 1.0, d)));
   const s = new THREE.Sprite(m);

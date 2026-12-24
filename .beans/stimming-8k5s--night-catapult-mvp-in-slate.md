@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T19:04:43Z
+updated_at: 2026-12-24T19:12:27Z
 parent: stimming-p0bu
 ---
 
@@ -35,3 +35,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [x] Catapult track lights (Tom, 2026-12-24: "Catapult track lights"). 46 small warm white lamps, in pairs every 4 m beside the slot, one instanced sprite, in catapult/src/navlights.ts. The deck plate by the track stands at y 1.28 on the model. Tom looks.
 
 - [x] Edge lamps lifted (Tom, 2026-12-24: "Lift edge lamps"). The lamps follow the deck plate outline, measured on the model, at y 1.38. The track lights end at the plate end.
+
+- [x] Camera cuts (Tom, 2026-12-24: "we want some villeneuvian / ac8 ish camera cuts on the plane"). catapult/src/cuts.ts: seven fixed frames; a rest order, a hold order and a shot order; Dev rows Camera cuts and Next cut. Open: Tom judges the frames, the order and the hold times.

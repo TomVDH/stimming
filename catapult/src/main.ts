@@ -13,6 +13,7 @@ import { fxStored } from '../../shared/fx-presets.js';
 import { makePlumes, makePost } from '../fx.js';
 import { curl, loadModel } from '../load.js';
 import { makeDeckLights, makeNavLights, makeTrackLights } from './navlights.ts';
+import { makeCuts } from './cuts.ts';
 mark('libs');
 
 const ID = 'catapult';
@@ -40,6 +41,9 @@ const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55 };
 const CAM_HOME = { ...CAM };
 // The free camera (?dev): a drag turns the view, Shift and a drag slide the eye, the wheel moves it along the view.
 let free = false;
+// The camera cuts run the view while the free camera is off.
+let cutsOn = true;
+const cuts = makeCuts();
 
 /* ---------- the engine and the launch ---------- */
 // phase: wait on the catapult, then the shot, then the gap before the next jet.
@@ -86,6 +90,11 @@ const ui = initPage({ id: ID, bar: {
     { id: 'cam-free', label: 'Free camera', type: 'toggle' as const, value: false, group: 'Camera',
       hint: 'Drag turns the view. Shift and drag slides the eye. The wheel moves along the view.',
       onToggle: (on: boolean) => { free = on; stage.classList.toggle('free', on); eng.hand = false; touch(); } },
+    { id: 'cam-cuts', label: 'Camera cuts', type: 'toggle' as const, value: true, group: 'Camera',
+      hint: 'The view cuts between fixed frames. Off: the rows below set the view.',
+      onToggle: (on: boolean) => { cutsOn = on; touch(); } },
+    { id: 'cam-next', label: 'Cut', type: 'button' as const, text: 'Next cut', group: 'Camera',
+      onClick: () => { cuts.next(); touch(); } },
     camRow('x', 'Eye along (m)', -260, 400, 0.1),
     camRow('z', 'Eye across (m)', -200, 200, 0.1),
     camRow('y', 'Eye height (m)', -15, 120, 0.1),
@@ -456,6 +465,8 @@ function step(dt: number) {
   const busy = holding() || jet.phase !== 'wait' || Math.abs(tgt - eng.rpm) > 0.015 || clearK > 0.02;
   const tdt = busy ? dt : amb;
   clock += tdt;
+  // A new cut sets the lens and shows its values in the Dev rows.
+  if (cutsOn && !free && cuts.update({ phase: jet.phase, t: jet.t, holding: holding(), x: jet.x, y: jet.y }, tdt, frozen ? 0 : 1, CAM)) { frame3(); camRows(); }
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
   pose();
   simAcc = Math.min(simAcc + tdt, SIM_DT * 2);
@@ -630,7 +641,7 @@ whenVisible(stage, (on: boolean) => {
 onReducedChange((on: boolean) => { frozen = on; wake(); });
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa hands the camera and the state to a check script.
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { CAM, jetGrp, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { cuts, CAM, jetGrp, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
 
 mark('build');
 try {
