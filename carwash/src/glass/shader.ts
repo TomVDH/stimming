@@ -183,10 +183,22 @@ void main() {
   // Foam goes where the water hits it, not everywhere at once.
   foam *= exp(-uDt * (9.0 * max(sheet - 0.9, 0.0) + 0.3 * uMist.y));
   // Spot rinse: a last soft curtain.
-  if (between(g.y, uC2.z, uC2.w + 0.03)) { sheet = max(sheet, 0.7 + 0.2 * n1); beads = 1.0; }
+  // Where wax foam lies the curtain runs heavy, so it carries the foam off.
+  if (between(g.y, uC2.z, uC2.w + 0.03)) { sheet = max(sheet, 0.7 + 0.2 * n1 + 0.7 * smoothstep(0.03, 0.15, foam)); beads = 1.0; }
   // Wax mist beads the glass and leaves a faint haze.
   beads = max(beads, uMist.z * smoothstep(0.4, 0.75, cwN(g * 130.0 + uTime * 2.0)));
   film = min(1.0, film + uMist.z * uDt * 0.4);
+  // Wax foam: three streams lay thin coloured lather in bands across the glass.
+  if (uMist.z > 0.01) {
+    float wf = uMist.z * (0.3 + 0.5 * cwFbm(g * vec2(9.0, 4.0) + vec2(0.0, uTime * 0.25))) * smoothstep(0.3, 0.6, cwN(g * vec2(6.0, 2.2) + vec2(1.7, uTime * 0.4)));
+    if (wf > foam) {
+      float xw = g.x + 0.14 * (cwFbm(g * vec2(5.0, 9.0) + 4.0) - 0.5) + 0.04 * sin(g.y * 24.0 + cwN(g * 7.0) * 6.0);
+      // A dye above 1 is wax: pink, yellow, blue.
+      hue = 1.1 + 0.9 * clamp(0.5 + (xw + 0.17) * 1.2, 0.0, 1.0);
+      off = vec2(0.0);
+      foam = wf;
+    }
+  }
   beads = max(beads, uMist.w * 0.8);
 
   // Brush cloth: presses the foam thin and leaves wet streaks along its travel.
