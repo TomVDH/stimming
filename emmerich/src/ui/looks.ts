@@ -1,13 +1,21 @@
 // Looks: one-tap sets of light and grade values.
 // Pure: a look is a flat table of settings keys.
 
+import type { FlatSettings, SettingValue } from './settings.ts';
+
 // Every key a look sets, so a pick never leaves half of the last look behind.
 export const LOOK_KEYS = Object.freeze([
   'light.hour', 'light.sun', 'light.fill', 'light.cloudShadows', 'light.shadowDepth', 'light.shadowColour',
   'light.exposure', 'camera.saturation', 'camera.bloom', 'camera.vignette', 'night.lampLight',
 ]);
 
-const look = (id, name, dot, v) => Object.freeze({ id, name, dot, values: Object.freeze(Object.fromEntries(LOOK_KEYS.map((k, i) => [k, v[i]]))) });
+export interface LookSet {
+  readonly id: string;
+  readonly name: string;
+  readonly dot: string;
+  readonly values: Readonly<FlatSettings>;
+}
+const look = (id: string, name: string, dot: string, v: SettingValue[]): LookSet => Object.freeze({ id, name, dot, values: Object.freeze(Object.fromEntries(LOOK_KEYS.map((k, i) => [k, v[i]]))) });
 
 export const LOOKS = Object.freeze([
   //                                                       hour  sun   fill  cloud depth colour     exp   sat   bloom vig   lamps
@@ -20,12 +28,12 @@ export const LOOKS = Object.freeze([
   look('night', 'Lamplight', 'oklch(0.5 0.12 275)', [19.5, 1, 2, 0.8, 0.1, 'cool', 1.95, 1.05, 0.3, 0.2, 0.3]),
 ]);
 
-const byId = Object.fromEntries(LOOKS.map((l) => [l.id, l]));
-export const lookValues = (id) => byId[id]?.values ?? null;
+const byId: Record<string, LookSet | undefined> = Object.fromEntries(LOOKS.map((l) => [l.id, l]));
+export const lookValues = (id: string) => byId[id]?.values ?? null;
 
 // The look the values match, else ''.
 // The hour stays out: the bar's own slider moves it.
-export function lookOf(now) {
-  const same = (l) => LOOK_KEYS.every((k) => k === 'light.hour' || now[k] === l.values[k]);
+export function lookOf(now: FlatSettings) {
+  const same = (l: LookSet) => LOOK_KEYS.every((k) => k === 'light.hour' || now[k] === l.values[k]);
   return LOOKS.find(same)?.id ?? '';
 }

@@ -19,13 +19,13 @@ const STALL_MS = 90000;
 export function createLoader() {
   const load = toyLoad({ steps: PHASES, stall: STALL_MS });
   // Milliseconds per phase, for the perf readout and tests.
-  const timings = {};
-  let opened = false, release = null;
+  const timings: Record<string, number> = {};
+  let opened = false, release: (() => void) | null = null;
   return {
     timings,
     // A rebuild during play shows the progress cursor, not the load screen.
-    show() { release?.(); load.busy(new Promise((r) => { release = r; })); },
-    async step(name, to, fn) {
+    show() { release?.(); load.busy(new Promise<void>((r) => { release = r; })); },
+    async step<T>(name: string, _to: number, fn: () => T | Promise<T>): Promise<T> {
       await load.breathe();
       const t = performance.now();
       const out = await fn();
@@ -40,10 +40,12 @@ export function createLoader() {
       release?.();
       release = null;
     },
-    fail(err) {
+    fail(err: unknown) {
       release?.();
       release = null;
       load.fail(err, 'The village could not start. It needs WebGPU or WebGL 2.');
     },
   };
 }
+
+export type Loader = ReturnType<typeof createLoader>;

@@ -5,15 +5,18 @@ import { HALF } from '../sim/grid.ts';
 import { heightAt } from '../sim/terrain.ts';
 import { marchHeightfield } from '../view/rigmath.ts';
 import { NO_AO_LAYER } from '../view/pipeline.ts';
+import type { App } from '../app/state.ts';
+import type { Point } from '../sim/grid.ts';
+import type { F } from '../view/tsl.ts';
 
 // The toy's accent, so the ring reads as part of the bar.
 const INK = '#FF8452';
 
-export function createReticle(app) {
+export function createReticle(app: App) {
   const uC = uniform(new THREE.Vector2()), uR = uniform(60);
   const heightNode = texture(app.terrainView.heightTexture());
-  const groundY = (x, z) => heightNode.sample(vec2(x.add(HALF).div(2 * HALF), z.add(HALF).div(2 * HALF))).x;
-  const make = (inner, opacity) => {
+  const groundY = (x: F, z: F) => heightNode.sample(vec2(x.add(HALF).div(2 * HALF), z.add(HALF).div(2 * HALF))).x;
+  const make = (inner: number, opacity: number) => {
     const geo = new THREE.RingGeometry(inner, 1, 160, 1);
     geo.rotateX(-Math.PI / 2);
     const p = positionGeometry;
@@ -36,17 +39,17 @@ export function createReticle(app) {
 
   return {
     // Returns the ground point under a client position, or null off the slab.
-    pick(clientX, clientY) {
+    pick(clientX: number, clientY: number): Point | null {
       const rect = app.renderer.domElement.getBoundingClientRect();
       ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
       ray.setFromCamera(ndc, app.camera);
       const o = ray.ray.origin, d = ray.ray.direction;
       const dist = marchHeightfield((x, z) => heightAt(app.world.terrain, x, z), [o.x, o.y, o.z], [d.x, d.y, d.z], 6000, 4);
-      if (!(dist > 0)) return null;
+      if (!dist || !(dist > 0)) return null;
       const x = o.x + d.x * dist, z = o.z + d.z * dist;
       return Math.abs(x) < HALF && Math.abs(z) < HALF ? { x, z } : null;
     },
-    show(at, r = 60) {
+    show(at: Point | null, r = 60) {
       for (const m of meshes) m.visible = Boolean(at);
       if (!at) return;
       heightNode.value = app.terrainView.heightTexture();
@@ -55,3 +58,5 @@ export function createReticle(app) {
     },
   };
 }
+
+export type Reticle = ReturnType<typeof createReticle>;

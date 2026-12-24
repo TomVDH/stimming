@@ -1,5 +1,5 @@
 // A segmented control: buttons on a track and one indicator that slides to the active one.
-export function createSeg({ label, role = 'group' }) {
+export function createSeg({ label, role = 'group' }: { label: string; role?: string }) {
   const el = document.createElement('div');
   el.className = 'seg';
   el.setAttribute('role', role);
@@ -10,7 +10,7 @@ export function createSeg({ label, role = 'group' }) {
   return {
     el,
     // Moves the indicator under the button, or hides it when none is active.
-    point(btn) {
+    point(btn: HTMLElement | null) {
       ind.style.opacity = btn ? '1' : '0';
       if (!btn) return;
       ind.style.width = `${btn.offsetWidth}px`;

@@ -10,6 +10,14 @@ import { createReticle } from './reticle.ts';
 import { sheetRows, syncRows } from './barrows.ts';
 import { VIEWS } from './views.ts';
 import { LOOKS, lookOf, lookValues } from './looks.ts';
+import { gpuOf } from '../view/internals.ts';
+import type { BarUI, ControlHandle, TrayHandle } from '../../../shared/stim.js';
+import type { SlowTV } from '../../../shared/slowtv.js';
+import type { App, CameraMode } from '../app/state.ts';
+import type { Point } from '../sim/grid.ts';
+import type { Reticle } from './reticle.ts';
+import type { SettingValue } from './settings.ts';
+import type { VillageSound } from './sound.ts';
 
 const UPDATE_MS = 100;
 export const TOY = 'emmerich';
@@ -20,14 +28,35 @@ const TAP = 8;
 // How long a finger's ring stays, in milliseconds: touch has no hover to show it.
 const MARK_MS = 900;
 const HELD_KEY = 'stimming.emmerich.object';
-const LENSES = ['default', 'tiltshift', 'iso'];
+const LENSES: readonly CameraMode[] = ['default', 'tiltshift', 'iso'];
 // A flight between two views, in seconds.
 const FLY_S = 1.4;
 // Left alone, the village drifts at half rate, then sleeps.
 const SLOW = { calmMs: 20000, sleepMs: 60000, settleMs: 2000, notice: false };
 
-export function createHud(app) {
-  const root = document.getElementById('hud');
+// The shell's handles; the rows come from the registry, so ids are plain strings.
+type Action = NonNullable<ReturnType<BarUI['action']>>;
+// Both trays here are ribbons, which also have a toggle.
+type RibbonTray = TrayHandle & { toggle(): void };
+type Page = Omit<BarUI, 'setting' | 'action'> & {
+  action(verb: string): Omit<Action, 'tray'> & { tray: RibbonTray | null };
+  setting(id: string): ControlHandle<SettingValue>;
+};
+interface Client { x: number; y: number }
+
+export interface Hud {
+  readonly page: Page;
+  readonly slow: SlowTV;
+  readonly sound: VillageSound;
+  // The held object's id.
+  readonly held: string;
+  sync(): void;
+  onWorld(): void;
+  update(force?: boolean): void;
+}
+
+export function createHud(app: App): Hud {
+  const root = document.getElementById('hud') as HTMLElement;
   const store = app.settings;
   const canvas = app.renderer.domElement;
   const frame = root.closest('.stim-frame') ?? document.body;
@@ -37,15 +66,15 @@ export function createHud(app) {
   const still = () => reduced() || calm();
   app.still = still;
 
-  let page = null, reticle = null, down = null, view = 0, lastSpeed = 1, pointer = null, markTimer = 0;
+  let reticle: Reticle | null = null, down: (Client & { moved: boolean }) | null = null, view = 0, lastSpeed = 1, pointer: Client | null = null, markTimer = 0;
   const perf = Object.assign(document.createElement('pre'), { id: 'perf', hidden: true });
   root.append(perf);
   const noise = createSound(app);
 
   /* ---------- the held object ---------- */
-  let held = objectOf(readHeld()) ?? OBJECTS[0];
+  let held = objectOf(readHeld() ?? '') ?? OBJECTS[0];
   function readHeld() { try { return localStorage.getItem(HELD_KEY); } catch { return null; } }
-  function hold(id) {
+  function hold(id: string) {
     held = objectOf(id) ?? held;
     try { localStorage.setItem(HELD_KEY, held.id); } catch { /* storage may be blocked */ }
     aim();
@@ -56,13 +85,13 @@ export function createHud(app) {
     const at = pointer && !down && held.r !== null ? reticle.pick(pointer.x, pointer.y) : null;
     reticle.show(at, held.r ?? undefined);
   }
-  function drop(at) {
+  function drop(at: Point) {
     app.trigger(held.id, at);
     // A drop on a paused village would hang in the air unseen.
     if (app.speed === 0) setPaused(false);
   }
-  function dropAt(x, y) {
-    const at = live() ? reticle?.pick(x, y) : null;
+  function dropAt(x: number, y: number) {
+    const at = live() ? reticle?.pick(x, y) ?? null : null;
     if (at) drop(at);
     return at;
   }
@@ -74,25 +103,26 @@ export function createHud(app) {
   }
 
   /* ---------- time, views and looks ---------- */
-  function setSpeed(s) {
+  function setSpeed(s: number) {
     if (s > 0) lastSpeed = s;
     app.setSpeed(s);
     sync();
   }
-  function setPaused(on) { setSpeed(on ? 0 : lastSpeed); }
-  function goTo(name) {
+  function setPaused(on: boolean) { setSpeed(on ? 0 : lastSpeed); }
+  function goTo(name: string) {
     if (!live()) return;
     view = Math.max(0, VIEWS.findIndex(([id]) => id === name));
     app.rig.flyTo(app.rig.named(VIEWS[view][0]), still() ? 0 : FLY_S);
   }
-  function onSet(key, v) {
+  function onSet(key: string, v: SettingValue) {
     if (!live()) return;
     store.set(key, v);
     sync();
   }
-  function pickLook(id) {
-    if (!live()) return;
-    store.setMany(lookValues(id));
+  function pickLook(id: string) {
+    const values = lookValues(id);
+    if (!live() || !values) return;
+    store.setMany(values);
     sync();
   }
 
@@ -105,7 +135,7 @@ export function createHud(app) {
     onSleep: () => { if (live()) { noise.hush(); app.sleep(true); } },
     onWake: () => { if (live()) { app.loopGate.drift = false; app.sleep(false); } },
   });
-  const say = (text) => console.info(`[emmerich] ${text}`);
+  const say = (text: string) => console.info(`[emmerich] ${text}`);
   const files = {
     copy: async () => {
       try { await navigator.clipboard.writeText(store.toJSON()); say('Settings copied.'); } catch { saveFile(); }
@@ -113,7 +143,11 @@ export function createHud(app) {
     load: () => {
       const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
       input.addEventListener('change', async () => {
-        try { const n = store.load(await input.files[0].text()); say(`Applied ${n} settings.`); } catch (e) { console.warn('[emmerich] That file holds no settings JSON.', e.message); }
+        try {
+          const file = input.files?.[0];
+          if (!file) throw new Error('No file came.');
+          const n = store.load(await file.text()); say(`Applied ${n} settings.`);
+        } catch (e) { console.warn('[emmerich] That file holds no settings JSON.', e instanceof Error ? e.message : e); }
         sync();
       });
       input.click();
@@ -125,7 +159,7 @@ export function createHud(app) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  page = initPage({
+  const page: Page = initPage({
     id: TOY,
     bar: {
       choice: {
@@ -146,7 +180,7 @@ export function createHud(app) {
         },
         { verb: 'reset', label: 'Reset', key: 'R', onPress: () => { if (live() && app.reset()) noise.reset(); } },
       ],
-      slider: { label: 'Time of day', min: 4, max: 22, step: 0.1, value: store.peek('light.hour'), onInput: (v) => onSet('light.hour', v) },
+      slider: { label: 'Time of day', min: 4, max: 22, step: 0.1, value: Number(store.peek('light.hour')), onInput: (v) => onSet('light.hour', v) },
       settings: [
         { type: 'choice', id: 'speed', label: 'Speed', value: '1', options: [['0.25', '¼×'], ['1', '1×'], ['2', '2×']].map(([value, label]) => ({ value, label })), onPick: (v) => { if (live()) setSpeed(Number(v)); } },
         ...rows.settings,
@@ -170,7 +204,7 @@ export function createHud(app) {
         ['P', 'Pause', 'Village'], ['R', 'Put the village back', 'Village'], ['L', 'Pick a look', 'Village'], ['H', 'Hide the controls', 'Village'],
       ],
     },
-  });
+  }) as unknown as Page;
 
   // Puts the live values into the bar, the sheets and the trays.
   function sync() {
@@ -178,8 +212,9 @@ export function createHud(app) {
     const now = store.read();
     syncRows(page.setting, now);
     // WebGL 2 draws Classic only, so the pick is off there.
-    if (!app.renderer.backend.isWebGPUBackend) page.setting('water-mode').disabled = true;
-    if (page.slider.value !== now['light.hour']) page.slider.set(now['light.hour']);
+    if (!gpuOf(app.renderer).isWebGPUBackend) page.setting('water-mode').disabled = true;
+    const hour = Number(now['light.hour']);
+    if (page.slider && page.slider.value !== hour) page.slider.set(hour);
     const speed = String(lastSpeed);
     if (page.setting('speed').value !== speed) page.setting('speed').set(speed);
     const pause = page.action('pause');
@@ -211,13 +246,13 @@ export function createHud(app) {
     const at = dropAt(e.clientX, e.clientY);
     if (e.pointerType !== 'touch') { aim(); return; }
     if (!at || held.r === null) return;
-    reticle.show(at, held.r);
-    markTimer = setTimeout(() => reticle.show(null), MARK_MS);
+    reticle?.show(at, held.r);
+    markTimer = window.setTimeout(() => reticle?.show(null), MARK_MS);
   });
-  const FREE = {
+  const FREE: Record<string, (() => void) | undefined> = {
     ' ': dropNow,
     // The shell gives a choice no tray handle, so the key presses its door.
-    o: () => frame.querySelector('.sg-pick')?.click(),
+    o: () => frame.querySelector<HTMLElement>('.sg-pick')?.click(),
     v: () => goTo(VIEWS[(view + 1) % VIEWS.length][0]),
     home: () => goTo('home'),
     t: () => onSet('camera.mode', LENSES[(LENSES.indexOf(app.look.mode) + 1) % LENSES.length]),
@@ -228,7 +263,7 @@ export function createHud(app) {
   window.addEventListener('keydown', (e) => {
     if (!live() || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
     // Space on a focused control presses that control.
-    if (e.target.closest?.('input, textarea, select, button, .sg-sheet')) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, button, .sg-sheet')) return;
     const act = FREE[e.key.toLowerCase()];
     if (!act) return;
     if (e.key === ' ') e.preventDefault();
@@ -239,7 +274,7 @@ export function createHud(app) {
   onCalm(() => app.rig.settle());
   onReducedChange(() => app.rig.settle());
 
-  let last = 0, frames = 0, fpsAt = performance.now(), fps = 0, canReset = null;
+  let last = 0, frames = 0, fpsAt = performance.now(), fps = 0, canReset: boolean | null = null;
   return {
     page, slow, sync, sound: noise,
     get held() { return held.id; },
@@ -267,7 +302,7 @@ export function createHud(app) {
       if (perf.hidden) return;
       const r = app.renderer.info.render;
       const t = app.loader.timings, load = Object.values(t).reduce((s, v) => s + v, 0);
-      perf.textContent = `gpu    ${app.renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2'}\nfps    ${fps.toFixed(0)}\nsim    ${app.simMs.toFixed(2)} ms\ncalls  ${r.drawCalls}\ntris   ${(r.triangles / 1e6).toFixed(2)} M\ntier   ${app.pipeline.tier}\nload   ${(load / 1000).toFixed(1)} s`;
+      perf.textContent = `gpu    ${gpuOf(app.renderer).isWebGPUBackend ? 'WebGPU' : 'WebGL 2'}\nfps    ${fps.toFixed(0)}\nsim    ${app.simMs.toFixed(2)} ms\ncalls  ${r.drawCalls}\ntris   ${(r.triangles / 1e6).toFixed(2)} M\ntier   ${app.pipeline.tier}\nload   ${(load / 1000).toFixed(1)} s`;
     },
   };
 }

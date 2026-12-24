@@ -28,3 +28,10 @@ export function freeBuffer(renderer: THREE.WebGPURenderer, attr: THREE.BufferAtt
   if (!store) { warnOnce('three internals moved: renderer._attributes is gone; buffers wait for GC.'); return; }
   store.delete(attr);
 }
+
+// The typings leave the backend's own fields out.
+interface Gpu {
+  isWebGPUBackend?: boolean;
+  device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } };
+}
+export const gpuOf = (renderer: THREE.WebGPURenderer) => renderer.backend as Gpu;

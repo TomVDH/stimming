@@ -14,7 +14,7 @@ Source: the private Havoc repo, branch `claude/project-thread-uywa76`, commit e6
 - [x] The village in `emmerich/`, on the live shell, with all three seas
 - [x] Off the public site: `HELD_TOYS` in `tools/assemble-site.mjs`
 - [x] The same seed gives the same village and the same hit as Havoc
-- [ ] Strict TypeScript: `npm run check` gives 0 errors for `emmerich/`
+- [x] Strict TypeScript: `npm run check` gives 0 errors for `emmerich/`
 - [ ] All three seas on WebGPU, from this folder
 - [ ] Tom picks the sea; the others go
 - [ ] Tom settles hosting, the Dutch name, the tier and an icon

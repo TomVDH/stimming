@@ -9,20 +9,20 @@ export const THEME_JUMP_HOURS = 0.5;
 export const THEME_FADE_MS = 600;
 
 // The Auto theme for this sun elevation, given the theme now shown.
-export function autoDark(elevDeg, wasDark) {
+export function autoDark(elevDeg: number, wasDark: boolean) {
   const half = THEME_BAND / 2;
   return wasDark ? elevDeg < THEME_SUN + half : elevDeg < THEME_SUN - half;
 }
 
 // Dark or not for a mode; wasDark is null when nothing shows yet.
-export function themeDark(mode, elevDeg, wasDark) {
+export function themeDark(mode: string, elevDeg: number, wasDark: boolean | null) {
   if (mode === 'dark') return true;
   if (mode === 'light') return false;
   return autoDark(elevDeg, wasDark ?? elevDeg < THEME_SUN);
 }
 
 // The shortest gap between two clock hours, across midnight too.
-export function hourGap(a, b) {
+export function hourGap(a: number, b: number) {
   const d = Math.abs(a - b) % 24;
   return Math.min(d, 24 - d);
 }

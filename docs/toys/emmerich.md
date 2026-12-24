@@ -88,6 +88,7 @@ Its sea, sky, smoke, flare and film looks are its own. Each could move to a shar
 | `src/geom/` | Shapes as plain arrays |
 | `src/view/` | What draws it; `aqua/` is the New sea, `fxstyles/` the blast looks |
 | `src/ui/` | The bar, the trays, the settings and the sound |
+| `src/app/` | What ties it together: build, reset, frame, water mode, quality |
 | `src/qa.ts` | Test hooks on `window.__qa` |
 
 ## Sound

@@ -192,7 +192,7 @@ export function createRig(camera: THREE.PerspectiveCamera, dom: HTMLElement, get
     // Ends any flight and shake where they were going.
     settle() { trauma = 0; if (tween) { Object.assign(cur, tween.to); Object.assign(goal, cur); tween = null; } },
     focusDistance: () => focus,
-    target: () => [cur.tx, cur.tz],
+    target: (): [number, number] => [cur.tx, cur.tz],
     get mode() { return mode; },
     // How much farther the camera stands than its apparent distance.
     lensShift: () => (iso() ? cur.dist * (ISO_K - 1) : 0),

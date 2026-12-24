@@ -4,16 +4,34 @@ import { tickWorld, hashWorld } from './sim/world.ts';
 import { captureStill } from './view/capture.ts';
 import { countStates } from './sim/agents/cows.ts';
 import { fractions } from './sim/ground.ts';
+import { gpuOf } from './view/internals.ts';
+import type * as THREE from 'three/webgpu';
+import type { App } from './app/state.ts';
+import type { Point } from './sim/grid.ts';
+import type { StillOpts } from './view/capture.ts';
 
-export function installHooks(app) {
+declare global {
+  interface Window {
+    __qa: ReturnType<typeof installHooks>;
+    __app: App;
+  }
+}
+
+// The typings leave the inspector's frame out.
+const frameOf = (r: THREE.WebGPURenderer) => (r.inspector as unknown as { nodeFrame: { update(): void } }).nodeFrame;
+
+type Target = string | Point;
+type Shot = Partial<Pick<StillOpts, 'withJpeg' | 'withBlob'>>;
+
+export function installHooks(app: App) {
   // Only the animation loop advances the node frame by itself.
   // A pass node renders once per node frame, so stuck frames repeat.
   const frame = () => {
-    app.renderer.inspector.nodeFrame.update();
+    frameOf(app.renderer).update();
     app.renderFrame();
   };
 
-  const shoot = (cam, w, h, opts = {}) => {
+  const shoot = (cam: string, w: number, h: number, opts: Shot = {}) => {
     app.setCam(cam);
     return captureStill({
       canvas: app.renderer.domElement, setSize: app.setSize, getSize: app.getSize,
@@ -27,17 +45,17 @@ export function installHooks(app) {
       tick: app.world?.tick ?? 0,
       speed: app.speed,
       tier: app.tier,
-      backend: app.renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2',
+      backend: gpuOf(app.renderer).isWebGPUBackend ? 'webgpu' : 'webgl2',
       focus: app.focus,
       firstFrameMs: app.firstFrameMs,
-      counts: { ...app.counts, debrisAwake: app.world?.debris?.awake ?? 0, debrisAlive: app.world?.debris?.count ?? 0 },
+      counts: { debrisAwake: app.world?.debris?.awake ?? 0, debrisAlive: app.world?.debris?.count ?? 0 },
       calls: { ...app.calls },
     }),
 
     // The tier values the page applies now, for before and after dumps.
     quality: () => {
       const small = { on: 0, of: 0 };
-      let terrain = null;
+      let terrain: boolean | null = null;
       app.worldGroup?.traverse((o) => {
         if (o.userData.caster === 'small') { small.of++; if (o.castShadow) small.on++; }
         else if (o.userData.caster === 'terrain') terrain = o.castShadow;
@@ -53,7 +71,7 @@ export function installHooks(app) {
 
     errors: () => [...app.errors],
 
-    resize: (w, h) => app.setSize(w, h),
+    resize: (w: number, h: number) => app.setSize(w, h),
 
     render: () => {
       if (!(app.size.w > 0 && app.size.h > 0)) return { skipped: true };
@@ -84,20 +102,21 @@ export function installHooks(app) {
     },
 
     // W0 knows one disaster: the dev test blast.
-    trigger: (id, { at = 'plateau' } = {}) => {
-      const p = typeof at === 'string' ? app.world.layout.points[at] : at;
+    trigger: (id: string, { at = 'plateau' }: { at?: Target } = {}) => {
+      const points: Record<string, Point | undefined> = app.world.layout.points;
+      const p = typeof at === 'string' ? points[at] : at;
       if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) throw new Error(`bad target ${JSON.stringify(at)}`);
       return app.trigger(id, p);
     },
 
     // How many agents of a kind exist, and what they are doing.
-    agents: (kind) => {
+    agents: (kind: string) => {
       if (kind !== 'cow') throw new Error(`unknown agent kind "${kind}"`);
       return countStates(app.world.cows);
     },
 
     // Shows or hides one view layer.
-    layer: (name, on) => {
+    layer: (name: string, on: unknown) => {
       const view = app.layers[name];
       if (!view) throw new Error(`unknown layer "${name}"`);
       view.group.visible = Boolean(on);
@@ -107,15 +126,15 @@ export function installHooks(app) {
     ground: () => fractions(app.world.ground),
 
     // Reads settings as nested JSON, or applies a nested or dotted object.
-    settings: (obj) => { if (obj) app.settings.load(JSON.stringify(obj)); return JSON.parse(app.settings.toJSON()); },
+    settings: (obj?: object) => { if (obj) app.settings.load(JSON.stringify(obj)); return JSON.parse(app.settings.toJSON()); },
 
     // Forces a HUD refresh; the hidden pane never runs the frame loop.
-    hud: () => { app.ui.update(true); return { speed: app.speed }; },
+    hud: () => { app.ui?.update(true); return { speed: app.speed }; },
 
-    post: (on) => { app.pipeline.setEnabled(Boolean(on)); return app.pipeline.enabled; },
+    post: (on: unknown) => { app.pipeline.setEnabled(Boolean(on)); return app.pipeline.enabled; },
 
     // Sets the hour if given, then returns the sun state.
-    time: (hour) => {
+    time: (hour?: number) => {
       if (hour !== undefined) {
         app.sky.setHour(hour);
         // A still taken next must not wait for the rate-limited refresh.
@@ -130,5 +149,7 @@ export function installHooks(app) {
     },
   };
   window.__qa = hooks;
+  // The whole app, for the browser checks.
+  window.__app = app;
   return hooks;
 }

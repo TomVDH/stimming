@@ -41,6 +41,7 @@ const TOY_NOTES = {
   cauldron: 'WebGL/WebGPU switch, cooked gallery state',
   contour: 'QA handle, reproducible seed',
   eastvan: 'Seek time, dev controls',
+  emmerich: 'Seed, detail tier, sea and its opening state, WebGL switch',
   fireworks: 'Scene preset, idle timeout, dev controls',
   flarestack: 'Initial hour, weather, idle timeout',
   foghorn: 'Force ship spawn',
