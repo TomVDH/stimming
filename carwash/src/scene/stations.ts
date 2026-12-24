@@ -249,9 +249,9 @@ vec4 topBrush(vec3 d, float tG, float t) {
   to = vec2(b - sqrt(h), b + sqrt(h)) / a;
   if (to.y <= tG || to.x >= t) return vec4(0.0);
   vec4 acc = vec4(0.0);
-  // Shells from the cloth tips to the core.
-  for (int i = 0; i < 5; i++) {
-    float rr = 1.0 - float(i) * 0.19;
+  // Shells from the cloth tips to the core: close ones through the fringe, so its edge is ragged.
+  for (int i = 0; i < 8; i++) {
+    float rr = i < 5 ? 1.0 - float(i) * 0.05 : 0.8 - float(i - 4) * 0.19;
     float r = R * rr;
     float hh = b * b - a * (dot(c, c) - r * r);
     if (hh < 0.0) continue;
@@ -271,7 +271,7 @@ vec4 topBrush(vec3 d, float tG, float t) {
     vec3 L = lightAt(W, n) + uArchC[4] * 0.32 * (0.35 + 0.65 * max(dot(n, vec3(0.0, 0.8, 0.6)), 0.0));
     vec4 s = cloth(X, ang, rr, 3.0, L, lightAt(W, vec3(0.0, 0.3, -1.0)) * 1.5 + uArchC[5] * 0.04);
     // The core is solid.
-    if (i == 4) s.a = 1.0;
+    if (i == 7) s.a = 1.0;
     acc.rgb += (1.0 - acc.a) * s.rgb * s.a;
     acc.a += (1.0 - acc.a) * s.a;
     if (acc.a > 0.98) break;

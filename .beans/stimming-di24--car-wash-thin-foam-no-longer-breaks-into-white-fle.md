@@ -1,12 +1,13 @@
 ---
 # stimming-di24
 title: 'Car wash: thin foam no longer breaks into white flecks'
-status: in-progress
+status: completed
 type: bug
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T19:39:50Z
-updated_at: 2026-12-24T19:39:50Z
+updated_at: 2026-12-24T20:16:20Z
 parent: stimming-pgku
 ---
 
@@ -22,5 +23,9 @@ Two trials did not help and are not in: a faster brush scrub in the sim, and an 
 
 - [x] Tom picks it
 - [x] The change, alone
-- [ ] A look in motion; Tom's verdict
+- [x] A look in motion; Tom's verdict: keep (2026-12-24)
 - [x] Toy doc: no line changes
+
+## Summary of Changes
+
+Bubbles in `PANE_FS` follow the froth depth. Tom kept it on 2026-12-24.
