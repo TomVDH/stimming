@@ -131,6 +131,7 @@ Local copies of shared code: none.
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
+| `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 282 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 246 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 150 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
@@ -153,7 +154,7 @@ Local copies of shared code: none.
 | `src/scene/traffic.ts` | 74 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 119 | The trams, trains and subway: place, moving copies, the people who ride in them |
-| `src/scene/vehicles.ts` | 29 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
+| `src/scene/vehicles.ts` | 31 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 38 | The smart cutaway: which walls open |

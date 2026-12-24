@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { moveSaved } from '../transit/src/saved.ts';
+import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.ts';
+
+const storeOf = o => { const m = new Map(Object.entries(o)); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; };
+
+test('saved vehicle values move to the new names, and nothing else changes', () => {
+  const s = storeOf({ 'stimming.transit.look-shine': '1.2', 'stimming.transit.look-inside': '0', 'stimming.transit.light-key': '3', 'stimming.other.look-shine': '1' });
+  moveSaved(s, 'transit');
+  assert.deepEqual(Object.fromEntries(s.m), { 'stimming.transit.light-key': '3', 'stimming.other.look-shine': '1', 'stimming.transit.vehicles.mirror': '1.2', 'stimming.transit.vehicles.inside': '0' });
+});
+
+test('a value under the new name wins, and a reset stays a reset', () => {
+  const s = storeOf({ 'stimming.transit.look-glass': '0.9', 'stimming.transit.vehicles.glass': '0.2' });
+  moveSaved(s, 'transit');
+  assert.equal(s.getItem('stimming.transit.vehicles.glass'), '0.2');
+  s.removeItem('stimming.transit.vehicles.glass');
+  moveSaved(s, 'transit');
+  assert.equal(s.m.size, 0);
+});
+
+test('every row of the shared vehicles has its old name', () => {
+  const olds = ['look-shine', 'look-inside', 'look-lamps', 'look-glass', 'spring-rate', 'spring-damp', 'spring-high'];
+  const s = storeOf(Object.fromEntries(olds.map(k => [`stimming.transit.${k}`, '1'])));
+  moveSaved(s, 'transit');
+  assert.deepEqual([...s.m.keys()].sort(), VEHICLES_FX.rows.map(r => `stimming.transit.vehicles.${r[0]}`).sort());
+});

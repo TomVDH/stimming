@@ -10,6 +10,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `main.ts` | Boot, visibility, resize, lost context |
 | `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
 | `dims.ts` | Every size of the hub (pure, tested) |
+| `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
 | `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
 | `focus.ts` | What a close view looks at (pure, tested) |
 | `field.ts` | The distance field of the big boxes (pure, tested) |
@@ -43,4 +44,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-field.test.mjs` tests `field.ts`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-field.test.mjs` tests `field.ts`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.

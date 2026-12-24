@@ -4,6 +4,7 @@ import { fxValues } from '../../../shared/fxrows.js';
 import { makeVehicles, plainRoom } from '../../../shared/vehicles/index.js';
 import type { Part } from '../../../shared/vehicles/index.js';
 import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
+import { moveSaved } from '../saved.ts';
 import { renderer, TOY } from '../setup.ts';
 import { FADE, uDark, uReach } from './grey.ts';
 import { scene } from './world.ts';
@@ -25,5 +26,6 @@ function dress(m: Material, part: Part) {
   };
   m.customProgramCacheKey = () => `${key}|transit ${part}`;
 }
+try { moveSaved(localStorage, TOY); } catch { /* storage is off */ }
 /** The vehicles. The Dev sheet (?dev) edits V.values. */
 export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress, values: fxValues(VEHICLES_FX, TOY) });
