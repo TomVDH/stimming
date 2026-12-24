@@ -1,10 +1,11 @@
 ---
 # stimming-cx80
 title: 'Explosion card: six real explosions besides the nuclear ones'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-24T20:46:09Z
-updated_at: 2026-12-24T20:46:09Z
+updated_at: 2026-12-24T20:51:29Z
 ---
 
 Tom, 2026-12-24, on the list of 15: 'The real ones, 1 to 6'.
