@@ -215,6 +215,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/sound.ts` | Web Audio |
 | `src/score.ts` | The briefing's music: the echo's copies, the taps, the melody and their reverb |
 | `src/pen.ts` | The pen writing on the six photographs of 1957: strokes for each note, one writer for each country |
+| `src/slips.ts` | The data line on the film of six probe pictures in cut O: 2084 India, 2091 China, 2112 Iran, 2119 the Netherlands, 2127 Russia, 2149 Japan. The device supplies the faces |
 | `src/abroad.ts`, `src/abroad-words.ts` | Six science pages of 1988 to 1995: Japan, the Netherlands, the Soviet Union, India, Iran, China. The words say what Circular No. 412 says; the device supplies the faces |
 | `src/pods.ts`, `src/pods-tsl.ts` | The six pods of two cuts, `cast` and `fall`: their paths, and their smoke and light on WebGPU |
 | `src/ship.ts`, `src/ship-tsl.ts` | The ship in the briefing's first shot: its geometry, and its light and place in the picture |

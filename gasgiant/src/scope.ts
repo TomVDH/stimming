@@ -6,11 +6,14 @@ import { PROBE_FX, PROBEBAND_FX, PROBECAM_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROB
 import { fxRows } from '../../shared/fxrows.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import type { FxSpec } from '../../shared/fx-spec.js';
+import { SLIPS, slipOf } from './slips.js';
 
 /** One telescope picture. A new object is a new exposure. */
 export interface Scope { camera: ProbeNumbers; band: BandNumbers | null;
   // A bad link: the share of blocks that is black, and the strength of the compression.
-  gate?: [number, number] }
+  gate?: [number, number];
+  // The camera's name, for its data line.
+  name?: string }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
 const LOOK = probeLook('zond7')!;
@@ -109,7 +112,7 @@ export function scopes(toy: string, onChange: () => void) {
   const build = (): Scope[] => [...FILTERS.slice(0, 3).map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
     ...photos.map((p, i) => {
       const own = i >= FIRST ? i - FIRST + SIEVE : i > 6 && i < 7 + PROBES.length ? i - 4 : 0;
-      return { camera: probeUniforms(LOOK, p), band: own < 3 ? null : bandUniforms(FILTERS[own], filters[own]) };
+      return { camera: probeUniforms(LOOK, p), band: own < 3 ? null : bandUniforms(FILTERS[own], filters[own]), name: PHOTOS[i].name };
     })];
   let shots = build();
   const redo = () => { shots = build(); onChange(); };
@@ -131,7 +134,20 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
   // A lost block is black. The grid is 12 blocks high, as in the coarsest picture.
   const gate = T.uniform(0), grid = T.uniform(new G.Vector2(21, 12)), cell = T.uv().sub(0.5).mul(grid).add(32).floor();
   const kept = T.step(gate, T.fract(T.sin(T.dot(cell, T.vec2(12.9898, 78.233))).mul(43758.5453)).mul(0.98).add(0.01));
-  material.fragmentNode = T.vec4(band.node(T.texture(plate.texture, T.uv()).rgb).mul(kept), 1);
+  // This pass has its top at 0.
+  // The data line lies on the film, so the camera's blur, lines and grain take it too. x, y: its foot. z, w: its size.
+  const slip = T.uniform(new G.Vector4(0, 0, 0, 1)), none = new G.Texture(), at = T.vec2(T.uv().x, T.uv().y.oneMinus()).sub(slip.xy).div(slip.zw), line: any = T.texture(none, at);
+  const on = T.step(0, at.x).mul(T.step(at.x, 1)).mul(T.step(0, at.y)).mul(T.step(at.y, 1)).mul(T.step(0.0001, slip.z));
+  const photo = T.mix(band.node(T.texture(plate.texture, T.uv()).rgb), T.vec3(line.r.mul(0.72)), line.g.mul(on).mul(0.9));
+  material.fragmentNode = T.vec4(photo.mul(kept), 1);
+  const caption = (name: string | undefined, asp: number) => {
+    const own = name ? SLIPS[name] : undefined;
+    if (!own) return slip.value.set(0, 0, 0, 1);
+    // A square picture and a narrow screen shrink the line.
+    const { map, wide } = slipOf(G, own), room = own.x === 0.5 ? Math.min(1, 0.94 / asp) : 0.94, w = Math.min(room, 0.064 * (own.big ?? 1) * wide / asp), h = w * asp / wide;
+    line.value = map;
+    slip.value.set(0.03 + (0.94 - w) * own.x, 0.955 - h, w, h);
+  };
   const quad = new G.QuadMesh(material);
   let shot: Scope | undefined, taken = 0, burst = 0;
   // The shared camera's block compression, in three steps from coarse to fine.
@@ -159,11 +175,13 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
         burst = 0;
         camera.set(next.camera);
         band.set(next.band);
+        caption(next.name, w / h);
       }
       if (plate.width !== w || plate.height !== h) {
         plate.setSize(w, h);
         grid.value.set(12 * w / h, 12);
         camera.setSize(w, h);
+        caption(next.name, w / h);
       }
       return camera.due(performance.now() / 1000);
     },
