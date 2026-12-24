@@ -1,5 +1,5 @@
 // The road traffic: lanes, lights and followers. Pure: no three.js here.
-import { AVENUE, BLOCK, DOOR, FAR, FAR_BACK, FAR_FRONT, LANES, RING, STRIP } from './dims.ts';
+import { AVENUE, BLOCK, DOOR, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, RING, STRIP } from './dims.ts';
 import type { Lanes } from './dims.ts';
 
 /** Each group has its own green. The left turns have the junction to themselves. */
@@ -9,9 +9,11 @@ interface Seg { s: number; x: number; z: number; dx: number; dz: number; long: n
 /** A path: lines and bends in a chain, from the point x, z. Lengths in metres. */
 export interface Path {
   x: number; z: number; long: number; segs: Seg[];
-  // The stop line, and the point where the rear leaves the junction.
+  // The stop line, and the point where the rear leaves the junction. Both lie before the start of a path with no junction.
   line: number; clear: number;
   group: Group;
+  // The arm by which it comes to the ring, and its length at a point that other paths pass too.
+  arm?: 'N' | 'S' | 'W'; east?: number; exit?: number;
 }
 export interface Pose { x: number; z: number; dx: number; dz: number }
 /** The point and heading at d metres on a line or a bend. */
@@ -59,21 +61,59 @@ function pen(x: number, z: number, dx: number, dz: number) {
   };
 }
 type Pen = ReturnType<typeof pen>;
-// Runs half round the ring, on the right of its island.
-function ring(p: Pen, r: number) {
-  const x = RING.join - Math.abs(p.at.x - RING.x), a = Math.acos(x / (r + RING.join));
+const QUARTER = Math.PI / 2;
+// The bends of a path add up to right angles, so its heading ends on an axis.
+function square(p: Pen) {
+  p.at.dx = Math.round(p.at.dx);
+  p.at.dz = Math.round(p.at.dz);
+}
+// The bend between an avenue lane, off metres from the middle, and the ring's lane r.
+const lean = (off: number, r: number) => Math.acos((RING.join + Math.abs(off)) / (r + RING.join));
+/** Runs round the ring, on the right of its island: half round, or a quarter more to the left road. Returns its length at the ring's side. */
+function ring(p: Pen, r: number, out = false): number {
+  const a = lean(p.at.x - RING.x, r);
   p.to(RING.z - p.at.dz * Math.sin(a) * (r + RING.join));
   p.bend(1, RING.join, a);
-  p.bend(-1, r, 2 * a);
-  p.bend(1, RING.join, a);
-  // The bends add up to none, so the heading is exact again.
-  p.at.dx = 0;
-  p.at.dz = Math.sign(p.at.dz);
+  const side = p.at.s + r * a;
+  p.bend(-1, r, out ? a + QUARTER : 2 * a);
+  if (!out) p.bend(1, RING.join, a);
+  square(p);
+  return side;
 }
-function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left'): Path {
+const NONE = { line: -1e9, clear: -1e9, group: 'avenue' } as const;
+const done = (p: Pen, rest: Omit<Path, 'x' | 'z' | 'long' | 'segs'>): Path => ({ x: p.segs[0].x, z: p.segs[0].z, long: p.at.s, segs: p.segs, ...rest });
+/** From the left road round the ring to the back. */
+function leftToBack(): Path {
+  const p = pen(2 - FAR, LEFT.in.inner, 1, 0), r = RING.inner, a = lean(AVENUE.north.inner - RING.x, r);
+  p.to(RING.x);
+  const east = p.at.s + r * QUARTER;
+  p.bend(-1, r, QUARTER + a);
+  p.bend(1, RING.join, a);
+  square(p);
+  p.to(ARMS.north.end);
+  return done(p, { ...NONE, arm: 'W', east });
+}
+/** From the back to the left road, past the ring. */
+function backToLeft(): Path {
+  const p = pen(AVENUE.south.mid, ARMS.south.start, 0, 1);
+  p.to(LEFT.out.kerb - TIGHT);
+  p.bend(1, TIGHT);
+  square(p);
+  p.to(2 - FAR);
+  return done(p, { ...NONE, arm: 'S' });
+}
+/** A path through the junction. left joins it to the left road: south comes from there, north goes there. */
+function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left', left = false): Path {
   const a = ARMS[h], main = a.along === 'x', south = h === 'south', o = a.lanes[south && lane === 'kerb' ? 'mid' : lane];
-  const p = main ? pen(a.start, o, a.sign, 0) : pen(o, a.start, 0, a.sign);
-  if (south) ring(p, lane === 'inner' ? RING.inner : RING.outer);
+  const p = main ? pen(a.start, o, a.sign, 0) : south && left ? pen(2 - FAR, LEFT.in.kerb, 1, 0) : pen(o, a.start, 0, a.sign);
+  let east: number | undefined, exit: number | undefined, arm: Path['arm'];
+  if (south) {
+    arm = left ? 'W' : 'S';
+    if (left) { p.to(o - TIGHT); p.bend(1, TIGHT); square(p); } else ring(p, lane === 'inner' ? RING.inner : RING.outer);
+    // Here the lanes from the ring and from the left road are one.
+    p.to(-78);
+    if (lane !== 'inner') exit = p.at.s;
+  }
   if (south && lane === 'kerb') {
     // Two lanes leave the ring; the kerb lane opens beside them.
     const bend = Math.acos(1 - Math.abs(a.lanes.mid - a.lanes.kerb) / (2 * EASY));
@@ -84,28 +124,29 @@ function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left'): Path
     p.at.dz = 1;
   }
   p.to(a.stop);
-  const line = p.at.s, finish = (to: Heading) => { if (to === 'north') ring(p, lane === 'inner' ? RING.inner : RING.outer); p.to(ARMS[to].end); };
+  const line = p.at.s, finish = (to: Heading) => {
+    if (to === 'north') { arm = 'N'; east = ring(p, lane === 'inner' ? RING.inner : RING.outer, left); }
+    p.to(to === 'north' && left ? 2 - FAR : ARMS[to].end);
+  };
   let clear: number;
   if (way === 'on') { p.to(a.past); clear = p.at.s; finish(h); } else {
     const b = ARMS[a[way]], r = way === 'right' ? TIGHT : WIDE;
     p.to(b.lanes[lane] - a.sign * r);
     p.bend(way === 'right' ? 1 : -1, r);
     clear = p.at.s + (a[way] === 'north' ? p.at.z - TRAMS : 0);
-    // A right angle ends on an axis.
-    p.at.dx = Math.round(p.at.dx);
-    p.at.dz = Math.round(p.at.dz);
+    square(p);
     finish(a[way]);
   }
-  const { x, z } = p.segs[0];
-  return { x, z, long: p.at.s, segs: p.segs, line, clear, group: way === 'left' ? (main ? 'mainLeft' : 'avenueLeft') : main ? 'main' : 'avenue' };
+  return done(p, { line, clear, group: way === 'left' ? (main ? 'mainLeft' : 'avenueLeft') : main ? 'main' : 'avenue', arm, east, exit });
 }
 // No right turn off the main road over the tram tracks. The avenue's kerb lane to the back turns right only.
 const E = 'east', W = 'west', N = 'north', S = 'south';
 export const PATHS = {
-  eastKerb: path(E, 'kerb', 'on'), eastRight: path(E, 'kerb', 'right'), eastMid: path(E, 'mid', 'on'), eastLeft: path(E, 'inner', 'left'),
+  eastKerb: path(E, 'kerb', 'on'), eastRight: path(E, 'kerb', 'right'), eastMid: path(E, 'mid', 'on'), eastLeft: path(E, 'inner', 'left'), eastOut: path(E, 'inner', 'left', true),
   westKerb: path(W, 'kerb', 'on'), westMid: path(W, 'mid', 'on'), westLeft: path(W, 'inner', 'left'),
   northRight: path(N, 'kerb', 'right'), northMid: path(N, 'mid', 'on'), northLeft: path(N, 'inner', 'left'),
-  southKerb: path(S, 'kerb', 'on'), southRight: path(S, 'kerb', 'right'), southMid: path(S, 'mid', 'on'), southLeft: path(S, 'inner', 'left'),
+  southKerb: path(S, 'kerb', 'on'), southRight: path(S, 'kerb', 'right'), southMid: path(S, 'mid', 'on'), southLeft: path(S, 'inner', 'left'), southOut: backToLeft(),
+  leftKerb: path(S, 'kerb', 'on', true), leftBack: leftToBack(),
 };
 export type PathId = keyof typeof PATHS;
 export const IDS = Object.keys(PATHS) as PathId[];
@@ -142,47 +183,69 @@ export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.
 /** One vehicle. s is its front bumper on the path. wait counts down at a stop. door is 0 shut to 1 open. */
 export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; long: number; wait: number; door: number; served: boolean; out: boolean }
 
-// Top speed, pull-away, brakes, headway in seconds, gap at rest, sideways pull in a turn.
-const DRIVE = { top: 11, bus: 9.5, a: 1.3, b: 2, head: 1.2, gap: 1.6, side: 2.2 };
+// Top speed, speed at a give-way line, pull-away, brakes, headway in seconds, gap at rest, sideways pull in a turn.
+const DRIVE = { top: 11, ring: 6, bus: 9.5, a: 1.3, b: 2, head: 1.2, gap: 1.6, side: 2.2 };
 /** The bus stops: the front bumper's x, and the seconds at the stop. */
 export const HALT = { east: 24, west: 2, time: 14 };
 const haltAt = (id: PathId) => id === 'eastKerb' ? HALT.east - PATHS[id].x : PATHS[id].x - HALT.west;
 
-/** Two paths in one lane: on a's scale, b's rear counts before upTo, and b's front counts after from. */
-interface Bond { upTo: number; from: number; shift: number }
-// How far two chains run as one.
-function shared(a: Seg[], b: Seg[]): number {
-  let d = 0;
-  for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    if (a[i].r !== b[i].r || a[i].turn !== b[i].turn) break;
-    d += Math.min(a[i].long, b[i].long);
-    if (Math.abs(a[i].long - b[i].long) > 1e-6) break;
-  }
-  return d;
-}
+const P = { x: 0, z: 0, dx: 1, dz: 0 }, Q = { ...P };
+const apart = (i: PathId, s: number, j: PathId, u: number) => { pose(i, s, P); pose(j, u, Q); return Math.hypot(P.x - Q.x, P.z - Q.z); };
+/** The give-way line of each path that comes to the ring. */
+export const GIVE = Object.fromEntries(IDS.map(id => {
+  const { arm, clear } = PATHS[id];
+  if (!arm) return [id, Infinity];
+  let s = arm === 'N' ? clear : 0;
+  while (s < PATHS[id].long && Math.hypot(pose(id, s, P).x - RING.x, P.z - RING.z) > RING.out + 1) s += 0.25;
+  return [id, s];
+})) as Record<PathId, number>;
+/** Two paths in one lane: b counts while its front is past from and its rear before upTo. shift takes b's scale to a's. */
+interface Bond { from: number; upTo: number; shift: number }
+// Two paths part when this many metres lie between them.
+const APART = 2.4;
 function bond(i: PathId, j: PathId): Bond | null {
-  const a = PATHS[i], b = PATHS[j], p = pose(i, a.long), q = pose(j, b.long);
-  if (a === b) return { upTo: Infinity, from: Infinity, shift: 0 };
-  // Paths from one lane part; one is free of the other when 2 m lie between them.
-  if (a.x === b.x && a.z === b.z) {
-    let s = shared(a.segs, b.segs) + 4;
-    while (Math.hypot(pose(i, s).x - pose(j, s).x, pose(i, s).z - pose(j, s).z) < 2) s += 0.5;
-    return { upTo: s, from: Infinity, shift: 0 };
-  }
-  // Paths to one lane share its end.
-  if (Math.hypot(p.x - q.x, p.z - q.z) < 0.01) return { upTo: -Infinity, from: b.long - shared([...a.segs].reverse(), [...b.segs].reverse()) - 3, shift: a.long - b.long };
-  return null;
+  const a: Path = PATHS[i], b: Path = PATHS[j];
+  // A point that both pass: the start, the end, the ring's side or its exit.
+  const at = ([[0, 0], [a.long, b.long], [a.east, b.east], [a.exit, b.exit]] as const).find(([s, u]) => s !== undefined && u !== undefined && apart(i, s, j, u) < 0.01);
+  if (!at) return null;
+  const [s, u] = at as readonly [number, number];
+  let lo = 0, hi = 0;
+  while (lo < Math.min(s, u) && apart(i, s - lo, j, u - lo) < APART) lo += 0.5;
+  while (hi < Math.min(a.long - s, b.long - u) && apart(i, s + hi, j, u + hi) < APART) hi += 0.5;
+  // A vehicle that still gives way is not in the other's lane yet.
+  const line = a.arm && b.arm && a.arm !== b.arm ? GIVE[j] : 0;
+  return { from: lo < Math.min(s, u) ? Math.max(line, u - lo - 3) : -Infinity, upTo: hi < Math.min(a.long - s, b.long - u) ? u + hi : Infinity, shift: s - u };
 }
 const BONDS = Object.fromEntries(IDS.map(a => [a, Object.fromEntries(IDS.map(b => [b, bond(a, b)]))])) as Record<PathId, Record<PathId, Bond | null>>;
 /** The rear of b on a's path, or null when b is not on it. */
 function rearOn(a: Vehicle, b: Vehicle): number | null {
   const k = BONDS[a.path][b.path], rear = b.s - b.long;
-  return k && (rear < k.upTo || b.s > k.from) ? rear + k.shift : null;
+  return k && rear < k.upTo && b.s > k.from ? rear + k.shift : null;
 }
 
+/** Where path i gives way to path j at the ring: j's part of the shared ground, and the point on i where it is past. */
+interface Cross { i: PathId; j: PathId; from: number; upTo: number; past: number }
+// Each arm gives way to the vehicles that come round from the arm before it.
+const BEFORE = { N: 'W', W: 'S', S: 'N' } as const;
+const CROSS: Cross[] = [];
+for (const i of IDS) for (const j of IDS) {
+  const a: Path = PATHS[i], b: Path = PATHS[j];
+  if (!a.arm || BEFORE[a.arm] !== b.arm) continue;
+  const c = { i, j, from: Infinity, upTo: -Infinity, past: 0 };
+  // The first metres in the ring decide; from there on the vehicles follow each other.
+  for (let s = GIVE[i]; s < GIVE[i] + 16; s += 0.5) for (let u = GIVE[j]; u < GIVE[j] + 60; u += 0.5) if (apart(i, s, j, u) < 2.6) {
+    c.from = Math.min(c.from, u - 1);
+    c.upTo = Math.max(c.upTo, u + 1);
+    c.past = s + 1;
+  }
+  if (c.past) CROSS.push(c);
+}
+const by = (key: 'i' | 'j') => Object.fromEntries(IDS.map(id => [id, CROSS.filter(c => c[key] === id)])) as Record<PathId, Cross[]>;
+const YIELDS = by('i'), LEADS = by('j');
+
 // How many vehicles take each path on every arm.
-type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb', number>>;
-const SHARE: Record<Heading, Share> = { east: { mid: 8, left: 4, right: 2 }, west: { mid: 8, left: 4 }, north: { mid: 9, left: 4, right: 3 }, south: { mid: 6, left: 4, right: 2, kerb: 4 } };
+type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb' | 'out' | 'back', number>>;
+const SHARE: Record<Heading | 'left', Share> = { east: { mid: 8, left: 3, right: 2, out: 3 }, west: { mid: 8, left: 4 }, north: { mid: 9, left: 4, right: 3 }, south: { mid: 6, left: 4, right: 2, kerb: 4, out: 3 }, left: { kerb: 4, back: 4 } };
 export function makeTraffic(seed = 7) {
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const all: Vehicle[] = [];
@@ -190,7 +253,7 @@ export function makeTraffic(seed = 7) {
   const put = (path: PathId, kind: Kind) => all.push({ kind, paint: Math.floor(next() * 4), path, s: -1e3, v: 0, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
   const small = (): Kind => next() < 0.18 ? 'van' : 'car';
   for (let i = 0; i < 9; i++) {
-    for (const h of ['east', 'west', 'north', 'south'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left']] as const) {
+    for (const h of ['east', 'west', 'north', 'south', 'left'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left'], ['out', 'Out'], ['back', 'Back']] as const) {
       if (i < (SHARE[h][way] ?? 0)) put(`${h}${id}` as PathId, small());
     }
     if (i < 3) put('eastKerb', 'bus');
@@ -218,12 +281,17 @@ export function makeTraffic(seed = 7) {
   }
   // A line ahead acts as a vehicle that stands still.
   const block = (d: number) => { if (d < ahead.gap) { ahead.gap = d; ahead.v = 0; } };
+  // A vehicle stops before the ring while one that has the right of way comes round.
+  const come = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > GIVE[c.j] && b.s - b.long < c.upTo);
+  // One in the ring stops for a vehicle that is still on its way in.
+  const joins = (c: Cross) => all.some(b => b.path === c.i && !b.out && b.s > GIVE[c.i] && b.s - b.long < c.past);
+  const stops = (a: Vehicle, d: number) => a.v * a.v < 6 * Math.max(d, 0.1);
   function drive(a: Vehicle, dt: number) {
     const p = PATHS[a.path], bus = a.kind === 'bus' || a.kind === 'bendy';
     look(a);
     const line = p.line - a.s, go = lamp(p.group, t) === 'green' && !busy(p.group);
     // A vehicle that can no longer stop goes through on yellow.
-    if (line > 0 && !go && a.v * a.v < 6 * Math.max(line, 0.1)) block(line + 1);
+    if (line > 0 && !go && stops(a, line)) block(line + 1);
     if (bus && !a.served) {
       const d = haltAt(a.path) - a.s;
       if (a.wait > 0) { a.wait -= dt; a.v = 0; a.served = a.wait <= 0; return; }
@@ -232,6 +300,12 @@ export function makeTraffic(seed = 7) {
     }
     let top = bus ? DRIVE.bus : DRIVE.top;
     for (const g of p.segs) if (g.r && a.s < g.s + g.long) top = Math.min(top, Math.sqrt(DRIVE.side * g.r + 2 * Math.max(0, g.s - a.s)));
+    const give = GIVE[a.path] - a.s;
+    if (YIELDS[a.path].length && give > 0 && give < 40) {
+      top = Math.min(top, Math.sqrt(DRIVE.ring ** 2 + 4 * give));
+      if (stops(a, give) && YIELDS[a.path].some(come)) block(give + 1);
+    }
+    for (const c of LEADS[a.path]) if (a.s < c.from && c.from - a.s < 40 && stops(a, c.from - a.s) && joins(c)) block(c.from - a.s + 1);
     // The intelligent driver model: https://en.wikipedia.org/wiki/Intelligent_driver_model
     const want = DRIVE.gap + Math.max(0, a.v * DRIVE.head + a.v * (a.v - ahead.v) / (2 * Math.sqrt(DRIVE.a * DRIVE.b)));
     const acc = DRIVE.a * (1 - (a.v / top) ** 4 - (want / Math.max(ahead.gap, 0.1)) ** 2);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUS, lamp, lengthOf, LIGHTS, LONG, makeTraffic, PATHS, pose } from '../transit/src/traffic.ts';
-import { DOOR } from '../transit/src/dims.ts';
+import { BUS, GIVE, lamp, lengthOf, LIGHTS, LONG, makeTraffic, PATHS, pose } from '../transit/src/traffic.ts';
+import { DOOR, LEFT, RING, SQUARE } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
@@ -12,6 +12,38 @@ test('each path is one smooth line', () => {
     assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - 0.5) < 0.01, `${id} ${s}`);
     assert.ok(a.dx * b.dx + a.dz * b.dz > 0.99, `${id} ${s}`);
   }
+});
+
+test('at the roundabout each path keeps to the road, and passes its middle in a lane', () => {
+  // A car needs 0.95 m on each side of its path.
+  const half = 0.95, inside = (v, [a, b]) => v < a - half && v > b + half;
+  for (const [id, p] of Object.entries(PATHS)) for (let s = 0; s < lengthOf(p); s += 0.25) {
+    const { x, z } = pose(id, s), dx = Math.abs(x - RING.x), d = Math.hypot(dx, z - RING.z);
+    if (z > -76 || d > 40) continue;
+    assert.ok(d > RING.island + half, `${id} on the island at ${s}`);
+    const road = d < RING.out - half || dx < RING.half - half || x < RING.x && (inside(z, SQUARE.busOut) || inside(z, SQUARE.busIn));
+    // The kerbs are round where an arm meets the ring.
+    const corner = dx < RING.half + 4 && Math.abs(z - RING.z) < 20;
+    assert.ok(road || corner, `${id} off the road at x ${x.toFixed(1)} z ${z.toFixed(1)}`);
+    if (Math.abs(z - RING.z) < 0.1) assert.ok(Math.min(Math.abs(d - RING.inner), Math.abs(d - RING.outer)) < 0.05, `${id} passes at ${d.toFixed(1)} m`);
+  }
+  assert.ok(LEFT.in.kerb < SQUARE.busOut[0] - half && LEFT.out.kerb > SQUARE.busIn[1] + half);
+});
+
+test('ten minutes: cars use the left road both ways, and some wait at each arm of the ring', () => {
+  const T = makeTraffic(), waits = new Set(), done = new Set();
+  for (let i = 0; i < 600 / DT; i++) {
+    const was = T.all.map(a => a.s);
+    T.step(DT);
+    T.all.forEach((a, k) => {
+      // A vehicle that left the road starts again.
+      if (a.s < was[k]) done.add(a.path);
+      const d = GIVE[a.path] - a.s;
+      if (!a.out && a.v < 0.05 && d > 0 && d < 1.5) waits.add(PATHS[a.path].arm);
+    });
+  }
+  for (const id of ['leftKerb', 'leftBack', 'southOut', 'eastOut']) assert.ok(done.has(id), id);
+  assert.deepEqual([...waits].sort(), ['N', 'S', 'W']);
 });
 
 test('one group at most has a light that is not red', () => {

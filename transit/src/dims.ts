@@ -34,6 +34,8 @@ export const AVENUE: { kerb: readonly [number, number]; mid: number; median: num
  * A lane joins it on a bend of radius join. Two lanes each way lead to it, half metres wide on each side.
  * The avenue narrows from the depth taper on. */
 export const RING = { x: AVENUE.mid, z: -98.1, out: 16, island: 7.5, outer: 13.9, inner: 9.6, join: 12, half: 7.7, taper: -66 };
+/** The left road's lanes in z: in goes +x to the ring, out goes -x. The inner lanes run straight off the ring's inner lane. */
+export const LEFT = { in: { kerb: -84.75, inner: RING.z + RING.inner }, out: { kerb: -111.45, inner: RING.z - RING.inner } };
 /** The square's strips from the station out, its tram tracks, and in x: the platforms, the two crossings and the entrance.
  * short is the crossing from the entrance to the platforms, between two bus bays; west is the one on the left road.
  * walk holds the depth of the avenue's crossings. */

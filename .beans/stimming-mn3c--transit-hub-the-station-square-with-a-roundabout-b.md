@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-23T23:09:22Z
-updated_at: 2026-12-24T01:31:19Z
+updated_at: 2026-12-24T03:47:01Z
 parent: stimming-vr8w
 ---
 
@@ -15,7 +15,8 @@ Tom, 2026-12-23: "I'd like a roundabout on the other side of the big station and
 - [x] Grey square behind the station: ground, roundabout, entrance; the avenue's cars go round
 - [x] Park and crossings (Tom, 2026-12-23: "some greenspaces and efficient epdestrian crossings etc -- perhaps an angular park with a grass patch and a knoll with flowers in the vorner")
 - [ ] Bus stops and tram stops
-- [ ] Cars drive round the roundabout, buses and trams stop at the square
+- [x] Cars drive round the roundabout, use the left road and give way
+- [ ] Buses and trams stop at the square
 - [ ] People cross between the station and the square
 - [x] The first view: from the square's side (Tom, 2026-12-23: "Build it")
 - [ ] Tom's look
