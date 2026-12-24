@@ -65,7 +65,8 @@ export function makeCrowd(count: number, trains: Train[], road: Vehicle[], seed 
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const pick = <T>(a: readonly T[]) => a[Math.floor(next() * a.length)];
   const stops: Stop[] = [
-    ...trains.map(railStop),
+    // No way leads to the square's platforms yet.
+    ...trains.slice(0, PLATFORM.length).map(railStop),
     busStop(road, 'eastKerb', 'pavement', BUS.doors.bus.map(d => HALT.east - d), STRIP.pavement[1], -1),
     busStop(road, 'westKerb', 'island', BUS.doors.bendy.map(d => HALT.west + d), STRIP.island[0], 1),
   ];

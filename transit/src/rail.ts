@@ -1,5 +1,5 @@
 // The timetable: trams, trains and the subway run in, stand and leave. Pure: no three.js here.
-import { AVENUE, DOOR, FLOOR, LINE, SIDE, STATION, SUB } from './dims.ts';
+import { AVENUE, DOOR, FLOOR, LINE, RING, SIDE, SQUARE, STATION, SUB } from './dims.ts';
 import type { Road } from './traffic.ts';
 
 export type Stock = 'tram' | 'train' | 'sub';
@@ -21,37 +21,46 @@ export function midsOf(k: Stock): number[] {
 }
 
 /** A track: a point on it, the way that its vehicle goes, a height, and the middle of the stop from that point. */
-export interface Track { kind: Stock; x: number; z: number; y: number; dx: number; dz: number; stop: number }
-const level = (kind: Stock, z: number, dir: 1 | -1, mid: number): Track => ({ kind, x: 0, z, y: 0, dx: dir, dz: 0, stop: dir * mid });
+export interface Track { kind: Stock; x: number; z: number; y: number; dx: number; dz: number; stop: number; away: number }
+const level = (kind: Stock, z: number, dir: 1 | -1, mid: number, away = STOCK[kind].away): Track => ({ kind, x: 0, z, y: 0, dx: dir, dz: 0, stop: dir * mid, away });
 const [T1, T2, T3, T4, T5, T6] = STATION.tracks, cos = Math.cos(SUB.turn), sin = Math.sin(SUB.turn);
 // The subway's near track goes to the right, the far one to the left.
-const under = (side: number, floor: number, dir: 1 | -1): Track => ({ kind: 'sub', x: -dir * SUB.track * side * sin, z: SUB.z + dir * SUB.track * cos, y: floor - SUB.rise, dx: dir * cos, dz: dir * side * sin, stop: 0 });
+const under = (side: number, floor: number, dir: 1 | -1): Track => ({ kind: 'sub', x: -dir * SUB.track * side * sin, z: SUB.z + dir * SUB.track * cos, y: floor - SUB.rise, dx: dir * cos, dz: dir * side * sin, stop: 0, away: STOCK.sub.away });
 export const TRACKS: Track[] = [
   level('tram', LINE.tram1, 1, 6), level('tram', LINE.tram2, -1, 6),
   level('train', T1, 1, 0), level('train', T2, 1, 0), level('train', T3, -1, 0), level('train', T4, -1, 0),
   level('train', T5, 1, 0), level('train', T6, -1, 0),
   under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1),
+  // The square's trams come less often, so that the ring stays open for the cars.
+  level('tram', SQUARE.tracks[0], 1, 12, 45), level('tram', SQUARE.tracks[1], -1, 12, 45),
 ];
 /** A vehicle comes from the dark and goes to the dark, this far from the middle. */
 export const RUN = 100;
-// The avenue on a tram's way: its front stops at the gate, and its rear is clear at the far side.
-const [K0, K1] = AVENUE.kerb;
-const gate = (t: Track) => t.kind !== 'tram' ? null : t.dx > 0 ? { at: K0 - 2, clear: K1 + 1 } : { at: -K1 - 2, clear: 1 - K0 };
+// The road on a tram's way: its front stops at the gate, and its rear is clear at the far side.
+interface Gate { at: number; clear: number; ring: boolean }
+const [K0, K1] = AVENUE.kerb, RIM = RING.out + 1;
+// At the ring a tram waits before the crossing for people.
+const [WEST, EAST] = [SQUARE.west - 2.5, SQUARE.cross[0] + 2.7];
+const gateOf = (t: Track): Gate | null => t.kind !== 'tram' ? null : t.z === SQUARE.tracks[0] ? { at: WEST, clear: RING.x + RIM, ring: true } : t.z === SQUARE.tracks[1] ? { at: -EAST, clear: RIM - RING.x, ring: true }
+  : t.dx > 0 ? { at: K0 - 2, clear: K1 + 1, ring: false } : { at: -K1 - 2, clear: 1 - K0, ring: false };
+export const GATES = TRACKS.map(gateOf);
+// A tram calls the ring's lights this many seconds before it moves off, or comes out of the dark.
+const EARLY = 6;
 
 /** One vehicle. u is its front, from the track's point. wait counts down at the stop or in the dark. door is 0 shut to 1 open. */
-export interface Train { track: Track; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean; door: number }
+export interface Train { track: Track; gate: Gate | null; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean; door: number }
 
 export function makeRail(seed = 11) {
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const about = (s: number) => s * (0.7 + 0.6 * next());
-  const all = TRACKS.map((track): Train => ({ track, long: longOf(track.kind), u: -RUN, v: 0, wait: 0, state: 'away', across: false, door: 0 }));
+  const all = TRACKS.map((track, i): Train => ({ track, gate: GATES[i], long: longOf(track.kind), u: -RUN, v: 0, wait: 0, state: 'away', across: false, door: 0 }));
   const halt = (a: Train) => a.track.stop + a.long / 2;
   // The hub opens with half of the vehicles at their platforms.
   all.forEach((a, i) => {
-    const here = [1, 3, 5, 6, 8, 11].includes(i);
+    const here = [1, 3, 5, 6, 8, 11, 12].includes(i);
     a.state = here ? 'stand' : 'away';
     if (here) a.u = halt(a);
-    a.wait = STOCK[a.track.kind][here ? 'stand' : 'away'] * next();
+    a.wait = (here ? STOCK[a.track.kind].stand : a.track.away) * next();
     a.door = here && a.wait > DOOR.shut ? 1 : 0;
   });
   function move(a: Train, dt: number, road: Road | null) {
@@ -62,24 +71,33 @@ export function makeRail(seed = 11) {
       if (a.wait > 0) return;
       if (a.state === 'away') { a.state = 'in'; a.u = -RUN; a.v = k.top; } else a.state = 'out';
     }
-    // The free way ahead: to the stop, or to the avenue.
+    // The free way ahead: to the stop, or to the gate.
     let d = a.state === 'in' ? halt(a) - a.u : Infinity;
-    const g = gate(a.track), way = g ? g.at - a.u : -9;
+    const g = a.gate, way = g ? g.at - a.u : -9;
     if (g && road && way > -0.5 && !a.across) {
-      // A tram goes when the main road has green and the avenue is empty.
-      if (way < a.v * a.v / (2 * k.pull) + 1 && road.free('main')) a.across = true; else d = Math.min(d, Math.max(0, way));
+      // A tram goes when the main road has green and the avenue is empty, or when the ring is.
+      if (way < a.v * a.v / (2 * k.pull) + 1 && (g.ring ? road.clear : road.free('main'))) a.across = true; else d = Math.min(d, Math.max(0, way));
     }
     if (g && a.across && a.u - a.long > g.clear) a.across = false;
     const top = Math.min(k.top, Math.sqrt(2 * k.pull * Math.max(0, d)));
     a.v = Math.min(a.v + k.pull * dt, top);
     a.u += Math.min(d, Math.max(a.v, d < 1 ? 0.1 : 0) * dt);
     if (a.state === 'in' && halt(a) - a.u < 0.02) { a.state = 'stand'; a.v = 0; a.wait = about(k.stand); }
-    if (a.state === 'out' && a.u - a.long > RUN) { a.state = 'away'; a.wait = about(k.away); }
+    if (a.state === 'out' && a.u - a.long > RUN) { a.state = 'away'; a.wait = about(a.track.away); }
   }
-  /** Moves every vehicle on by dt seconds. The trams share the crossroads with the road. */
+  // True while a tram is on its way to the ring's gate, or will be soon.
+  function calls(a: Train): boolean {
+    const g = a.gate;
+    if (!g?.ring || a.across) return false;
+    const [still, moves] = g.at < halt(a) ? ['away', 'in'] : ['stand', 'out'];
+    return a.state === still ? a.wait < EARLY : a.state === moves && a.u < g.at + 0.5;
+  }
+  /** Moves every vehicle on by dt seconds. The trams share the crossroads and the roundabout with the road. */
   function step(dt: number, road: Road | null = null) {
     for (const a of all) move(a, dt, road);
-    if (road) road.tram = all.some(a => a.across);
+    if (!road) return;
+    road.tram = all.some(a => a.across && !a.gate!.ring);
+    road.trams(all.some(calls), all.some(a => a.across && a.gate!.ring));
   }
   return { all, step };
 }

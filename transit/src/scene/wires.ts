@@ -1,6 +1,6 @@
 // The overhead wires: a contact wire under a carrier that sags between its supports, for the trams and the trains.
 import { BoxGeometry } from 'three';
-import { FAR, FLOOR, ISLAND, LINE, ROOF, STATION, STRIP, TRAIN_WIRE, WIRE } from '../dims.ts';
+import { FAR, FLOOR, ISLAND, LINE, RING, ROOF, SQUARE, SQUARE_WIRE, STATION, STRIP, TRAIN_WIRE, WIRE } from '../dims.ts';
 import { add, box, into } from './grey.ts';
 
 const FINE = 0.018, STEPS = 8;
@@ -20,21 +20,36 @@ function catenary(z: number, y: number, rise: number, at: number[]) {
   }
 }
 
-/** The tram wires hang from cross wires between a row of poles and the viaduct. */
-function tram() {
-  const { y, rise, span, z, poles } = WIRE;
+/** The wires over two tram tracks. They hang from cross wires at the poles. */
+function pair(tracks: readonly number[], poles: number[]) {
+  const { y, rise, span } = WIRE;
+  for (const t of tracks) into('wire', () => {
+    catenary(t, y, rise, poles);
+    for (const x of poles) box('steel', x - 0.03, x + 0.03, y + rise, span, t - 0.03, t + 0.03);
+  });
+}
+const mast = (x: number, z: number, foot: number) => box('steel', x - 0.09, x + 0.09, foot, WIRE.span + 0.25, z - 0.09, z + 0.09);
+
+/** The first line's cross wires run from a row of poles to the viaduct. */
+function street() {
+  const { span, z, poles } = WIRE;
   for (const x of poles) {
     const island = x > ISLAND.x0 && x < ISLAND.x1;
-    box('steel', x - 0.09, x + 0.09, island ? FLOOR.platform : FLOOR.road, span + 0.25, z - 0.09, z + 0.09);
+    mast(x, z, island ? FLOOR.platform : FLOOR.road);
     if (!island) box('floor', x - 0.4, x + 0.4, FLOOR.road, FLOOR.pavement, z - 0.4, z + 0.4);
     into('wire', () => box('steel', x - FINE, x + FINE, span - FINE, span + FINE, z, STRIP.station[0]));
   }
-  for (const t of [LINE.tram1, LINE.tram2]) {
-    into('wire', () => {
-      catenary(t, y, rise, poles);
-      for (const x of poles) box('steel', x - 0.03, x + 0.03, y + rise, span, t - 0.03, t + 0.03);
-    });
+  pair([LINE.tram1, LINE.tram2], poles);
+}
+/** On the square a pole stands on each side of the tracks. */
+function square() {
+  const { poles, rows, island } = SQUARE_WIRE, [x0, x1] = SQUARE.stand;
+  for (const x of poles) {
+    const [a, b] = x === RING.x ? [RING.z + island, RING.z - island] : rows;
+    for (const z of [a, b]) mast(x, z, x > x0 && x < x1 ? FLOOR.platform : FLOOR.pavement);
+    into('wire', () => box('steel', x - FINE, x + FINE, WIRE.span - FINE, WIRE.span + FINE, a, b));
   }
+  pair(SQUARE.tracks, poles);
 }
 
 /** The train wires hang from gantries, and from the ribs of the station's roof. */
@@ -55,6 +70,7 @@ function train() {
   }
 }
 export function wires() {
-  tram();
+  street();
+  square();
   train();
 }

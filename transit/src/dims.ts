@@ -104,6 +104,8 @@ export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Mat
 export const GAUGE = 1.435;
 /** The tram wires: the contact wire's height, the carrier's rise over it at a support, the cross wires, and their poles. */
 export const WIRE = { y: 5.5, rise: 0.9, span: 6.9, z: -5.2, poles: [-92, -72, -52.5, -22.5, -1.5, 21.5, 34.5, 54, 74, 94] };
+/** The square's tram wires hang from cross wires between two rows of poles. The poles at the ring's middle stand on its island. */
+export const SQUARE_WIRE = { poles: [-93, -75, -57.5, RING.x, -21.5, -8, 12, 32, 45, 63, 81], rows: [-91, -105.2], island: 5.5 };
 /** The train wires. They hang from gantries over all tracks, and from the roof's ribs in the station. */
 export const TRAIN_WIRE = { y: 13.25, rise: 1.2, beam: 15.2, gantries: [-88, -66, -44, 44, 66, 88], ribs: [-24, 0, 24] };
 

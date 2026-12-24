@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { longOf, makeRail, midsOf, STOCK, RUN } from '../transit/src/rail.ts';
-import { AVENUE, DOOR, FLOOR, STATION, SUB, TRAIN_WIRE, WIRE } from '../transit/src/dims.ts';
-import { lamp, makeTraffic, pose } from '../transit/src/traffic.ts';
+import { AVENUE, DOOR, FLOOR, RING, SQUARE, SQUARE_WIRE, STATION, SUB, TRAIN_WIRE, WIRE } from '../transit/src/dims.ts';
+import { GIVE, lamp, makeTraffic, PATHS, pose } from '../transit/src/traffic.ts';
 
 const DT = 1 / 30, [K0, K1] = AVENUE.kerb;
 const middle = a => a.u - a.long / 2;
@@ -27,14 +27,15 @@ test('ten minutes: each vehicle runs in, stops at the middle of its platform and
   stops.forEach((n, k) => assert.ok(n >= 4, `track ${k} stopped ${n} times`));
 });
 
-test('ten minutes: a tram starts to cross on green only and touches no road vehicle', () => {
+test('ten minutes: a tram crosses at its light only and touches no road vehicle', () => {
   const R = makeRail(), T = makeTraffic(), trams = R.all.filter(a => a.track.kind === 'tram');
-  let crossings = 0;
+  const crossings = trams.map(() => 0);
+  assert.equal(trams.length, 4);
   for (let i = 0; i < 600 / DT; i++) {
     const was = trams.map(a => a.across);
     T.step(DT); R.step(DT, T);
     for (const [k, a] of trams.entries()) {
-      if (a.across && !was[k]) { crossings++; assert.equal(lamp('main', T.t), 'green'); }
+      if (a.across && !was[k]) { crossings[k]++; assert.equal(a.gate.ring ? T.ring : lamp('main', T.t), a.gate.ring ? 'red' : 'green'); }
       const x0 = Math.min(a.track.dx * a.u, a.track.dx * (a.u - a.long)), x1 = x0 + a.long;
       if (x1 > K0 && x0 < K1 && a.state !== 'away') assert.ok(a.across, `tram ${k} on the avenue at ${T.t.toFixed(1)}`);
       if (i % 5) continue;
@@ -44,7 +45,35 @@ test('ten minutes: a tram starts to cross on green only and touches no road vehi
       }
     }
   }
-  assert.ok(crossings >= 8, `${crossings}`);
+  crossings.forEach((n, k) => assert.ok(n >= 4, `tram ${k}: ${crossings}`));
+});
+
+test('ten minutes: no vehicle enters the ring on red, and the ring is open more than half of the time', () => {
+  const R = makeRail(), T = makeTraffic();
+  let open = 0;
+  for (let i = 0; i < 600 / DT; i++) {
+    const was = T.all.map(a => a.s), lit = T.ring;
+    T.step(DT); R.step(DT, T);
+    if (T.ring === 'green') open++;
+    T.all.forEach((a, k) => { if (PATHS[a.path].arm && lit === 'red' && was[k] > 0 && was[k] < GIVE[a.path]) assert.ok(a.s < GIVE[a.path], `${a.path} at ${T.t.toFixed(1)}`); });
+  }
+  assert.ok(open > 300 / DT, `${(open * DT).toFixed(0)} s`);
+});
+
+test('the square: its trams fit the platforms, and its poles keep off the roads, crossings and tracks', () => {
+  const R = makeRail(), { near, far, stand, cross, west } = SQUARE;
+  for (const a of R.all.filter(a => a.gate?.ring)) for (const s of [-1, 1]) {
+    const x = a.track.dx * a.track.stop + s * a.long / 2;
+    assert.ok(x > stand[0] && x < stand[1], `${x}`);
+  }
+  for (const x of SQUARE_WIRE.poles) {
+    if (x === RING.x) { assert.ok(SQUARE_WIRE.island < RING.island - 0.7 && SQUARE_WIRE.island > (SQUARE.trams[0] - SQUARE.trams[1]) / 2 + 0.5); continue; }
+    for (const z of SQUARE_WIRE.rows) {
+      assert.ok(z < near[0] - 0.3 && z > near[1] + 1 || z < far[0] - 1 && z > far[1] + 0.3, `${z}`);
+      assert.ok(Math.hypot(x - RING.x, z - RING.z) > RING.out + 0.3, `${x} ${z}`);
+    }
+    for (const c of [...cross, west]) assert.ok(Math.abs(x - c) > 1.7 + 0.2, `${x}`);
+  }
 });
 
 test('five minutes: doors open at the platform only, take their time and are shut before the vehicle moves', () => {

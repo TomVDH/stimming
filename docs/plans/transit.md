@@ -102,7 +102,7 @@ The block grows 62.6 m to the back, from z -73.4 to z -136. The square itself is
 - **Buses:** six stops, three on each kerb: one for 18 m and two for 12 m. The bus roads leave and join the ring in a straight line, so an 18 m bus turns with ease.
 - **Trams:** a second line, straight through the island and the square, with one 32 m tram a track. It uses the same tram, wires and timetable as the first line.
 - **Give way:** a car stops at the ring's edge while one that crosses its way comes round, and goes when the way is free. Cars from the left road go to the crossroads or on to the back. Cars from the back and from the main road leave by the left road.
-- **Lights at the ring:** when a tram comes, all entries go red, the ring empties, and the tram goes through.
+- **Lights at the ring:** when a tram comes, all entries go yellow for 3 s, then red. The ring empties, and the tram goes through. The lights stay green the rest of the time. Each track of the square gets a tram about every 90 s, so the ring is open for more than half of the time.
 - **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Nine trees. Grass on the roundabout's island.
 - **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. A third, at x 7.75 between two bus bays, runs straight from the entrance to the platforms and to a park path. The left road has one too, at x -61. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
 - **Under the square:** soil. It goes when the camera looks from this side, so a low view shows the subway hall under the square.
@@ -120,7 +120,7 @@ Each is one commit and one look by Tom:
 
 1. The grey ground: square, roundabout, soil, entrance, the park, the crossings, and the view. Done. 
 2. Cars on the left road, and the give-way rule. Done.
-3. The second tram line, its wires and the lights at the ring.
+3. The second tram line, its wires and the lights at the ring. Done.
 4. The buses and their stops.
 5. The people.
 

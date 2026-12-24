@@ -164,6 +164,8 @@ export function pose(id: PathId, s: number, out: Pose = { x: 0, z: 0, dx: 1, dz:
 export const LIGHTS = { green: { main: 20, mainLeft: 9, avenue: 16, avenueLeft: 9 } as Record<Group, number>, yellow: 3, clear: 2 };
 const TURNS: Group[] = ['main', 'mainLeft', 'avenue', 'avenueLeft'];
 export type Lamp = 'green' | 'yellow' | 'red';
+/** The ring's lights: yellow, then red for this long at least, before a tram goes. */
+export const RING_LIGHTS = { yellow: 3, clear: 1 };
 export function lamp(group: Group, t: number): Lamp {
   const gap = LIGHTS.yellow + LIGHTS.clear;
   let u = t % TURNS.reduce((sum, g) => sum + LIGHTS.green[g] + gap, 0);
@@ -242,6 +244,12 @@ for (const i of IDS) for (const j of IDS) {
 }
 const by = (key: 'i' | 'j') => Object.fromEntries(IDS.map(id => [id, CROSS.filter(c => c[key] === id)])) as Record<PathId, Cross[]>;
 const YIELDS = by('i'), LEADS = by('j');
+/** Where the front of a vehicle that comes round the ring is past the tram tracks. 0 for a path that keeps off them. */
+export const OVER = Object.fromEntries(IDS.map(id => {
+  let past = 0;
+  if (PATHS[id].arm) for (let s = GIVE[id]; s < GIVE[id] + 70; s += 0.5) if (Math.abs(pose(id, s, P).z - RING.z) < 4.8) past = s + 0.5;
+  return [id, past];
+})) as Record<PathId, number>;
 
 // How many vehicles take each path on every arm.
 type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb' | 'out' | 'back', number>>;
@@ -264,6 +272,9 @@ export function makeTraffic(seed = 7) {
   // The groups with a vehicle in the junction.
   const inside = new Set<Group>();
   let tram = false;
+  // The ring's lights: a tram that comes, one that crosses, and the seconds since the lights left green.
+  let call = false, cross = false, since = 0;
+  const ringLamp = (): Lamp => !since ? 'green' : since < RING_LIGHTS.yellow ? 'yellow' : 'red';
   const busy = (g: Group) => inside.size > (inside.has(g) ? 1 : 0);
 
   // The free space ahead of a, and the speed of what stands there.
@@ -285,11 +296,18 @@ export function makeTraffic(seed = 7) {
   const come = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > GIVE[c.j] && b.s - b.long < c.upTo);
   // One in the ring stops for a vehicle that is still on its way in.
   const joins = (c: Cross) => all.some(b => b.path === c.i && !b.out && b.s > GIVE[c.i] && b.s - b.long < c.past);
+  // A vehicle to the ring goes at the lights only when the avenue has room for it, so that no queue stands in the junction.
+  function room(a: Vehicle) {
+    if (PATHS[a.path].arm !== 'N') return true;
+    let left = GIVE[a.path] - PATHS[a.path].clear - a.long;
+    for (const b of all) if (b !== a && !b.out && BONDS[a.path][b.path] && b.s > PATHS[b.path].line && b.s - b.long < GIVE[b.path]) left -= b.long + 2.5;
+    return left > 0;
+  }
   const stops = (a: Vehicle, d: number) => a.v * a.v < 6 * Math.max(d, 0.1);
   function drive(a: Vehicle, dt: number) {
     const p = PATHS[a.path], bus = a.kind === 'bus' || a.kind === 'bendy';
     look(a);
-    const line = p.line - a.s, go = lamp(p.group, t) === 'green' && !busy(p.group);
+    const line = p.line - a.s, go = line > 0 && lamp(p.group, t) === 'green' && !busy(p.group) && room(a);
     // A vehicle that can no longer stop goes through on yellow.
     if (line > 0 && !go && stops(a, line)) block(line + 1);
     if (bus && !a.served) {
@@ -305,6 +323,7 @@ export function makeTraffic(seed = 7) {
       top = Math.min(top, Math.sqrt(DRIVE.ring ** 2 + 4 * give));
       if (stops(a, give) && YIELDS[a.path].some(come)) block(give + 1);
     }
+    if (since && give > 0 && give < 40 && stops(a, give)) block(give + 1);
     for (const c of LEADS[a.path]) if (a.s < c.from && c.from - a.s < 40 && stops(a, c.from - a.s) && joins(c)) block(c.from - a.s + 1);
     // The intelligent driver model: https://en.wikipedia.org/wiki/Intelligent_driver_model
     const want = DRIVE.gap + Math.max(0, a.v * DRIVE.head + a.v * (a.v - ahead.v) / (2 * Math.sqrt(DRIVE.a * DRIVE.b)));
@@ -324,6 +343,7 @@ export function makeTraffic(seed = 7) {
   /** Moves the traffic on by dt seconds, at most 0.1. */
   function step(dt: number) {
     t += dt;
+    since = call || cross ? since + dt : 0;
     inside.clear();
     // A tram crosses with the main road.
     if (tram) inside.add('main');
@@ -343,6 +363,12 @@ export function makeTraffic(seed = 7) {
     /** True while a tram is on the avenue, or can no longer stop before it. */
     get tram() { return tram; },
     set tram(on: boolean) { tram = on; if (on) inside.add('main'); },
+    /** The lights at the ring's entries. */
+    get ring() { return ringLamp(); },
+    /** True when the ring has red and no vehicle on its way over the tracks. */
+    get clear() { return since > RING_LIGHTS.yellow + RING_LIGHTS.clear && !all.some(a => !a.out && a.s > GIVE[a.path] && a.s - a.long < OVER[a.path]); },
+    /** Tells the ring that a tram comes, and that one crosses. */
+    trams(comes: boolean, crosses: boolean) { call = comes; cross = crosses; },
   };
 }
 export type Road = ReturnType<typeof makeTraffic>;

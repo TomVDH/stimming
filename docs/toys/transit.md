@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout and a small park.
-Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring, but no bus or tram comes. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line runs through the square and the roundabout, and the ring's lights stop the cars for it. No bus comes, and nobody waits there yet. A tap does nothing yet.
 
 ## Rules
 
@@ -110,11 +110,11 @@ Local copies of shared code: none.
 | `src/loop.ts` | 54 | Frame loop and draw |
 | `src/view.ts` | 81 | Camera: turn, tilt, zoom; canvas size |
 | `src/input.ts` | 87 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 153 | Every size (pure) |
-| `src/traffic.ts` | 348 | Road traffic: lanes, lights, followers and the give-way rule at the roundabout (pure) |
-| `src/rail.ts` | 85 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/dims.ts` | 155 | Every size (pure) |
+| `src/traffic.ts` | 374 | Road traffic: lanes, lights, followers and the give-way rule at the roundabout (pure) |
+| `src/rail.ts` | 103 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/routes.ts` | 189 | Floors, what stands on them, and the quickest way over all floors (pure) |
-| `src/crowd.ts` | 183 | The people: come in, wait, board, get off (pure) |
+| `src/crowd.ts` | 184 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 185 | Part lists, one mesh a kind, the fade and the cuts in the shader |
@@ -129,8 +129,8 @@ Local copies of shared code: none.
 | `src/scene/bus.ts` | 184 | The city bus and the two bodies of the bendy bus |
 | `src/scene/subway.ts` | 144 | The subway car: cab, middle car, inside, bogies |
 | `src/scene/tram.ts` | 187 | The tram: cab part, hanging part, middle part with the pantograph |
-| `src/scene/wires.ts` | 60 | The overhead wires, their poles and gantries |
-| `src/scene/signals.ts` | 62 | Traffic lights on masts over the lanes, and stop lines |
+| `src/scene/wires.ts` | 76 | The overhead wires, their poles and gantries |
+| `src/scene/signals.ts` | 69 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 60 | Bar spec |
 <!-- /gen:files -->
@@ -167,7 +167,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars, 2026-12-23 |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23 |
 
 ## State and storage
 
@@ -184,6 +184,8 @@ None.
 ## Tests and QA
 
 `tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the subway lines and their escalators keep clear of each other, the lanes fit the road, each platform lies close to its trains, the square's strips join, the roundabout fits its lanes, and each tree stands on its lawn.
+
+`tests/transit-rail.test.mjs`: each vehicle stops at its platform, a tram crosses at its light only and touches no road vehicle, no vehicle enters the ring on red, and the square's poles keep off the roads and crossings.
 
 ## Known issues
 

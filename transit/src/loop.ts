@@ -22,13 +22,13 @@ function drive(dt: number): boolean {
   placeRoad();
   placeRail();
   crowd.step(dt * tv.level);
-  light(road.t);
+  light(road.t, road.ring);
   return true;
 }
 
 /** Draws a still view, with each wall where it belongs. */
 export function draw() {
-  light(road.t);
+  light(road.t, road.ring);
   placePeople(CAM.az);
   stepCut(CAM.az, 0, !state.raf);
   renderer.shadowMap.needsUpdate = true;
