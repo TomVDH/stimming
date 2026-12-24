@@ -87,6 +87,16 @@ test('the pickup has an open bed with a floor over its wheels', () => {
   }
 });
 
+test('the covered pickup has a painted roof over its bed', () => {
+  for (const far of [false, true]) {
+    const { array: p } = built({ kind: 'covered', far }).list[0].attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.length; i += 3) if (p[i] < -1.2 && p[i] > -2.5) top = Math.max(top, p[i + 1]);
+    // The cover stays under the cab's roof.
+    assert.ok(top > 1.75 && top < CAR.covered.H, `far ${far}: ${top}`);
+  }
+});
+
 test('a clown drives the clown truck, and its steel takes no paint', () => {
   assert.deepEqual(Object.keys(CARS).filter(k => CARS[k].steel), ['clown']);
   for (const far of [false, true]) for (const kind of Object.keys(CARS)) {

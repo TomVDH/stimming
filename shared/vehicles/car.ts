@@ -40,6 +40,8 @@ interface Kind {
   sill?: number;
   /** An open bed: its front and rear in x, and its floor's height. */
   bed?: { from: number; to: number; floor: number };
+  /** A hard cover over the bed: its top line, its front and rear from the foot up, and its side windows from front to rear. */
+  cover?: { deck: Point[]; nose: Point[]; tail: Point[]; panes: Line; sill: number; head: number };
   /** The rear flap: its lower and upper edge, and half its width. */
   gate?: number[];
   /** The curved roof's top line, from front to rear. */
@@ -148,6 +150,18 @@ const KINDS: Record<string, Kind> = {
   },
 };
 
+KINDS.covered = {
+  ...KINDS.pickup, label: 'Covered pickup', ...CAR.covered,
+  // The front of the cover stands for the bed's own seam.
+  seams: KINDS.pickup.seams.slice(0, 3),
+  // The hole in the body ends short of the cover's round corners.
+  top: KINDS.pickup.top.map(([x, y]) => [x === -0.98 ? -1.12 : x === -2.55 ? -2.42 : x, y]), bed: { from: -1.12, to: -2.42, floor: 0.86 },
+  cover: {
+    deck: [[-0.91, 1.795], [-1.6, 1.815], [-2.39, 1.795]], nose: [[-1.0, 1.22], [-0.91, 1.79]], tail: [[-2.57, 1.22], [-2.39, 1.79]],
+    panes: [[-1.1, -1.68], [-1.74, -2.28]], sill: 1.37, head: 1.68,
+  },
+};
+
 /** The kinds a toy can ask for, each with its label. single: it has one body only. steel: it has no paint, so its colour stays. */
 export const CARS: Readonly<Record<string, { label: string; single: boolean; steel: boolean }>> = Object.freeze(Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, { label: v.label, single: !v.roof, steel: v.style === 'flat' }])));
 
@@ -233,6 +247,7 @@ function bodyShape(k: Kind) {
 // How the curved body is cut, near and far.
 const CUTS = {
   near: { end: 3, corner: 5, arch: 10, side: 4, rows: 5, edge: 3, top: 3 }, far: { end: 1, corner: 2, arch: 6, side: 2, rows: 2, edge: 1, top: 1 },
+  cover: { end: 1, corner: 2, arch: 0, side: 3, rows: 1, edge: 2, top: 1 }, farCover: { end: 1, corner: 1, arch: 0, side: 1, rows: 1, edge: 1, top: 1 },
   lid: { end: 1, corner: 3, arch: 0, side: 8, rows: 1, edge: 2, top: 3 }, farLid: { end: 1, corner: 1, arch: 0, side: 3, rows: 1, edge: 1, top: 1 },
 };
 /** The curved body and roof of a kind. */
@@ -242,7 +257,7 @@ function roundBody(k: Kind, far: boolean) {
   const cuts = far ? CUTS.far : CUTS.near;
   const body = makeSkin({
     half, arches, nose: k.nose, tail, lean, draw, corner, shoulder, crown: 0.02,
-    cuts, bed: k.bed && { from: k.bed.from, floor: k.bed.floor, rail: 0.045 },
+    cuts, bed: k.bed && { from: k.bed.from, floor: k.bed.floor, rail: 0.045, shut: !!k.cover },
     deck: [[front, k.nose[k.nose.length - 1][1] + 0.03], ...k.top.filter(([x]) => x >= end), [rear, tail[0][1]]],
     foot: x => (x > k.wb / 2 || x < -k.wb / 2 ? k.nose[0][1] : k.sill ?? 0.2),
   });
@@ -253,6 +268,27 @@ function roundBody(k: Kind, far: boolean) {
     corner: [[0.07, 0.015], [0.07, 0.02]], shoulder: 0.045, crown: 0.015, cuts: far ? CUTS.farLid : CUTS.lid,
   });
   return { body, roof: roof.geometry, narrow };
+}
+/** The hard cover of a bed: the painted shell, and its dark windows. */
+function coverOf({ W, cover }: Kind, far: boolean) {
+  const { deck, nose, tail, panes, sill, head } = cover!, [low, high] = tail, glass: BufferGeometry[] = [];
+  const shell = makeSkin({
+    half: W / 2 - 0.135, nose, tail, deck, foot: () => low[1], lean: y => 0.13 * (y - low[1]), draw: 0,
+    corner: [[0.08, 0.01], [0.09, 0.03]], shoulder: 0.06, crown: 0.02, stands: true, reach: [0.4, 0.6], cuts: far ? CUTS.farCover : CUTS.cover,
+  });
+  // A far cover has one long window on each side.
+  for (const z of [-1, 1]) for (const [a, b] of far ? [[panes[0][0], panes[panes.length - 1][1]]] : panes) {
+    const g = new PlaneGeometry(a - b, head - sill).translate((a + b) / 2, (sill + head) / 2, 0), p = g.attributes.position;
+    if (z < 0) g.rotateX(Math.PI).translate(0, sill + head, 0);
+    for (let i = 0; i < p.count; i++) p.setZ(i, z * (shell.side(p.getX(i), p.getY(i)) + 0.004));
+    glass.push(g);
+  }
+  // The rear window leans with the tail.
+  const rear = new PlaneGeometry(W - 0.64, head - sill, far ? 2 : 4).rotateY(-Math.PI / 2).translate(0, (sill + head) / 2, 0), p = rear.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setX(i, low[0] + (high[0] - low[0]) * (p.getY(i) - low[1]) / (high[1] - low[1]) - 0.006);
+  glass.push(shell.wrap(rear, false));
+  glass.forEach(g => g.computeVertexNormals());
+  return { shell: shell.geometry, glass };
 }
 
 // The tyre's cross-section, turned about the axle.
@@ -375,7 +411,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
 
   // The body, a narrower glasshouse, and the roof panel over it.
   const gw = k.W - 0.3, wedge = flat ? makeWedge({ ...k, half: k.W / 2, axle: k.wb / 2, sill: k.sill! }) : null;
-  const hull = wedge ?? (round || !k.roof ? roundBody(k, far) : null), house = wedge?.glass ?? slab(k.glass, gw, 0.1, 0.03, far ? 2 : 6);
+  const hull = wedge ?? (round || !k.roof ? roundBody(k, far) : null), house = wedge?.glass ?? slab(k.glass, gw, 0.1, 0.03, (far ? 2 : 6) / (k.cover ? 2 : 1));
   /** Draws a part of the glasshouse in towards the roof. */
   const narrow = <G extends BufferGeometry>(g: G): G => {
     const p = g.attributes.position;
@@ -385,7 +421,13 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   if (hull) {
     K.put(body, hull.body.geometry, K.at(0, 0, 0));
     if (hull.roof) K.put(body, hull.roof, K.at(0, 0, 0));
-    K.box(trim, k.wb - 2 * k.r, 0.03, k.W - 0.3, 0, (k.sill ?? 0.2) + 0.025, 0);
+    if (!far || flat) K.box(trim, k.wb - 2 * k.r, 0.03, k.W - 0.3, 0, (k.sill ?? 0.2) + 0.025, 0);
+    if (!flat) {
+      // A dark sheet closes the body from below, so its shadow has no holes. The tyres hide it.
+      const sheet = new PlaneGeometry(k.L - 0.3, k.W - 0.3);
+      K.put(trim, sheet, K.at(0, k.nose[0][1] + 0.02, 0, Math.PI / 2));
+      sheet.dispose();
+    }
     // A dark block over each axle, so no light shows through an arch.
     if (!far && !flat) for (const x of [-1, 1]) K.box(trim, 2 * k.r + 0.16, k.r, k.W - 0.36, x * k.wb / 2, 1.5 * k.r + 0.072, 0);
     const { lining } = hull.body;
@@ -403,6 +445,13 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   }
   K.put(glass, narrow(house), K.at(0, 0, 0));
   house.dispose();
+
+  if (k.cover) {
+    const { shell, glass: panes } = coverOf(k, far);
+    K.put(body, shell, K.at(0, 0, 0));
+    for (const g of panes) K.put(glass, g, K.at(0, 0, 0));
+    [shell, ...panes].forEach(g => g.dispose());
+  }
 
   // Pillars, door seams, handles and mirrors, on both sides.
   const side = gw / 2 - 0.04, skin = (x: number, y: number) => (hull ? hull.body.side(x, y) : k.W / 2) + 0.002, one = K.at(0, 0, 0).clone();

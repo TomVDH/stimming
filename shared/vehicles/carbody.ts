@@ -15,8 +15,12 @@ export interface Skin {
   /** The height of the lower edge at an x. */
   foot: (x: number, top: number) => number;
   arches?: Arch[];
-  /** An open bed from the x where one part of the deck starts: its floor's height, and the width of its rail at the narrowest place. */
-  bed?: { from: number; floor: number; rail: number };
+  /** An open bed from the x where one part of the deck starts: its floor's height, and the width of its rail at the narrowest place. shut: a cover hides it, so only its rail has faces. */
+  bed?: { from: number; floor: number; rail: number; shut?: boolean };
+  /** The skin stands on another part, so its lower edge does not turn in. */
+  stands?: boolean;
+  /** How far the lean of the front and the rear end runs along the side. */
+  reach?: [front: number, rear: number];
   /** The corners seen from above, front and rear: radius, then how far the middle stands out. */
   corner: [front: Point, rear: Point];
   /** The radius of the edge between side and top, and the rise of the top's middle. */
@@ -49,7 +53,7 @@ export function makeSkin(s: Skin) {
   const xs = [...s.nose, ...s.tail].map(p => p[0]), F = Math.max(...xs), R = Math.min(...xs);
   const nose = through(s.nose.map(([x, y]) => [y, x])), tail = through(s.tail.map(([x, y]) => [y, x]));
   // The ends lean and draw in only past the arches.
-  const ends = arches.length ? [Math.max(...arches.map(a => a.x + a.r)), Math.min(...arches.map(a => a.x - a.r))] : [F - fr - fb, R + rr + rb];
+  const ends = arches.length ? [Math.max(...arches.map(a => a.x + a.r)), Math.min(...arches.map(a => a.x - a.r))] : [F - (s.reach?.[0] ?? fr + fb), R + (s.reach?.[1] ?? rr + rb)];
 
   // The top line in parts, one for each side of a step.
   const parts: { from: number; to: number; at: (x: number) => number; open: boolean }[] = [];
@@ -158,12 +162,14 @@ export function makeSkin(s: Skin) {
   function strip(i: number, k: number, j: number) {
     const a = grid[i][j], b = grid[i][j + 1], c = grid[k][j + 1], d = grid[k][j], p = columns[i].part, q = columns[k].part;
     // The rail keeps the paint. The rest of the bed has a lining.
-    const over = j - rail, open = p.open || q.open, into = open && (p !== q || over > 0) ? lining : shell, flat = j === 0 || p !== q || open && over >= 0;
+    const over = j - rail, open = p.open || q.open;
+    if (s.bed?.shut && open && (over > 0 || over === 0 && p !== q)) return;
+    const into = open && (p !== q || over > 0) ? lining : shell, flat = j === 0 || p !== q || open && over >= 0;
     tri(a, b, c, flat, into);
     tri(a, c, d, flat, into);
   }
   const rail = cuts.rows + cuts.edge + 1, first = columns.findIndex(isOpen), last = columns.findLastIndex(isOpen);
-  for (let i = 0; i < grid.length - 1; i++) for (let j = 0; j < grid[i].length - 1; j++) if (j <= rail || !(isOpen(columns[i]) && isOpen(columns[i + 1]))) strip(i, i + 1, j);
+  for (let i = 0; i < grid.length - 1; i++) for (let j = s.stands ? 1 : 0; j < grid[i].length - 1; j++) if (j <= rail || !(isOpen(columns[i]) && isOpen(columns[i + 1]))) strip(i, i + 1, j);
   if (s.bed) for (let j = rail + 1; j < rail + across; j++) strip(first, last, j);
   function made({ pos, normals }: typeof shell) {
     const g = new BufferGeometry();
@@ -185,7 +191,7 @@ export function makeSkin(s: Skin) {
   return {
     geometry: made(shell),
     /** The inside of the bed, when there is one. */
-    lining: s.bed ? made(lining) : null,
+    lining: s.bed && !s.bed.shut ? made(lining) : null,
     /** The height where the side ends and the round shoulder starts. */
     rim: (x: number) => partAt(x).at(x) - shoulder,
     /** Half the width of the skin at a place on its side. */
