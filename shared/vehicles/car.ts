@@ -61,8 +61,8 @@ interface Kind {
   handles: Point[];
   /** The door mirror at x and y, then its size. */
   mirror: number[];
-  /** The front and back parts: x, y, then the size across x, y and z. */
-  f: { head: number[]; tail: number[]; grille: number[]; bumpF: number[]; bumpR: number[]; plateF: number[]; plateR: number[] };
+  /** The front and back parts: x, y, then the size across x, y and z. An electric car has no grille. */
+  f: { head: number[]; tail: number[]; grille?: number[]; bumpF: number[]; bumpR: number[]; plateF: number[]; plateR: number[] };
 }
 
 // The proportions of a curved body.
@@ -242,6 +242,24 @@ KINDS.suv = {
   f: {
     head: [2.27, 0.88, 0.1, 0.11, 0.42], tail: [-2.29, 1.02, 0.07, 0.2, 0.32], grille: [2.295, 0.7, 0.06, 0.19, 0.94],
     bumpF: [2.27, 0.46, 0.14, 0.22], bumpR: [-2.26, 0.48, 0.12, 0.22], plateF: [2.35, 0.47], plateR: [-2.315, 0.78],
+  },
+};
+
+// The two halves of each light bar meet in the middle.
+KINDS.evhatch = {
+  label: 'EV hatchback', style: 'small', ...CAR.evhatch,
+  nose: [[2.02, 0.24], [2.08, 0.38], [2.1, 0.62], [2.05, 0.82]],
+  top: [[1.72, 0.92], [1.3, 0.99], [1.2, 1.01], [-1.6, 1.04], [-2.03, 1.04], [-2.1, 0.86], [-2.1, 0.5], [-2.03, 0.25]],
+  glass: [[1.28, 0.99], [0.3, 1.47], [-1.45, 1.5], [-1.89, 1.05], [-1.88, 0.96], [1.25, 0.93]],
+  lid: [[0.42, 1.475], [0.1, 1.51], [-0.5, 1.532], [-1.2, 1.52], [-1.72, 1.482]],
+  pillars: [[[1.26, 0.98], [0.31, 1.47]], [[-1.75, 0.95], [-1.32, 1.5], [0.5, 0.44]], [[-1.5, 1.5], [-2.02, 0.95]]],
+  posts: [[[-0.28, 1.0], [-0.33, 1.5]]],
+  seams: [[[0.9, 0.24], [0.9, 1.0]], [[-0.3, 0.24], [-0.3, 1.02]], [[-1.15, 0.77], [-1.15, 1.03]]],
+  handles: [[-0.12, 0.9], [-0.97, 0.92]],
+  mirror: [1.12, 1.07, 0.12, 0.1, 0.17],
+  f: {
+    head: [2.06, 0.79, 0.07, 0.05, 0.8], tail: [-2.075, 0.93, 0.07, 0.05, 0.82],
+    bumpF: [2.07, 0.34, 0.12, 0.2], bumpR: [-2.07, 0.36, 0.1, 0.2], plateF: [2.135, 0.35], plateR: [-2.115, 0.68],
   },
 };
 
@@ -604,7 +622,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     across(chrome, head, head[4], z * (k.W / 2 - 0.1 - head[4] / 2), 4);
     across(tail, tl, tl[4], z * (k.W / 2 - 0.08 - tl[4] / 2), 4);
   }
-  across(trim, grille, grille[4], 0, 4);
+  if (grille) across(trim, grille, grille[4], 0, 4);
   across(trim, bumpF, k.W - 0.08, 0, 12);
   across(trim, bumpR, k.W - 0.08, 0, 12);
   K.box(plate, 0.02, 0.11, 0.52, plateF[0] + out, plateF[1], 0);
