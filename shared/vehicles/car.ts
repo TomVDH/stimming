@@ -46,7 +46,7 @@ interface Kind {
   gate?: number[];
   /** The curved roof's top line, from front to rear. */
   lid: Point[];
-  /** Body-colour pillars, each from a to b. */
+  /** Body-colour pillars, each from a to b. A third entry makes it a wide panel with level ends, this long. */
   pillars: Line[];
   /** Black pillars, each from a to b. */
   posts: Line[];
@@ -64,6 +64,7 @@ interface Kind {
 // lean: how far the side leans in at a height. lift: how far the glass draws in from the belt to the roof.
 const STYLES = {
   car: { belt: 0.95, draw: 0.07, shoulder: 0.09, lift: 0.13, corner: [[0.3, 0.07], [0.22, 0.05]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.05 * ((y - 0.55) / 0.4) ** 1.6) },
+  small: { belt: 0.98, draw: 0.06, shoulder: 0.1, lift: 0.12, corner: [[0.22, 0.06], [0.2, 0.05]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.05 * ((y - 0.55) / 0.4) ** 1.6) },
   van: { belt: 1.12, draw: 0.04, shoulder: 0.08, lift: 0.07, corner: [[0.26, 0.06], [0.1, 0.01]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.07 * ((y - 0.55) / 1.4) ** 1.5) },
   truck: { belt: 1.22, draw: 0.05, shoulder: 0.06, lift: 0.13, corner: [[0.24, 0.06], [0.09, 0.01]] as [Point, Point], lean: (y: number) => (y < 0.7 ? 0.03 * ((0.7 - y) / 0.35) ** 2 : 0.04 * ((y - 0.7) / 0.5) ** 1.6) },
 };
@@ -159,6 +160,23 @@ KINDS.covered = {
   cover: {
     deck: [[-0.91, 1.795], [-1.6, 1.815], [-2.39, 1.795]], nose: [[-1.0, 1.22], [-0.91, 1.79]], tail: [[-2.57, 1.22], [-2.39, 1.79]],
     panes: [[-1.1, -1.68], [-1.74, -2.28]], sill: 1.37, head: 1.68,
+  },
+};
+
+KINDS.small = {
+  label: 'Small hatchback', style: 'small', ...CAR.small,
+  nose: [[1.71, 0.22], [1.785, 0.36], [1.8, 0.58], [1.75, 0.76]],
+  top: [[1.45, 0.86], [0.98, 0.95], [0.88, 0.98], [-1.4, 1.02], [-1.74, 1.02], [-1.79, 0.82], [-1.79, 0.48], [-1.72, 0.23]],
+  glass: [[0.98, 0.95], [0.28, 1.48], [-1.36, 1.51], [-1.7, 1.04], [-1.68, 0.97], [0.95, 0.91]],
+  lid: [[0.4, 1.485], [0.1, 1.52], [-0.45, 1.542], [-1.1, 1.53], [-1.53, 1.495]],
+  pillars: [[[0.96, 0.95], [0.29, 1.48]], [[-1.48, 0.98], [-1.25, 1.52], [0.46]], [[-1.38, 1.52], [-1.74, 0.98]]],
+  posts: [[[-0.36, 0.98], [-0.42, 1.52]]],
+  seams: [[[0.76, 0.22], [0.76, 0.95]], [[-0.38, 0.22], [-0.38, 0.99]]],
+  handles: [[-0.2, 0.88]],
+  mirror: [0.8, 1.04, 0.12, 0.11, 0.17],
+  f: {
+    head: [1.77, 0.715, 0.1, 0.15, 0.3], tail: [-1.78, 0.86, 0.08, 0.24, 0.18], grille: [1.79, 0.5, 0.06, 0.06, 0.84],
+    bumpF: [1.77, 0.32, 0.12, 0.18], bumpR: [-1.76, 0.34, 0.1, 0.18], plateF: [1.835, 0.32], plateR: [-1.795, 0.62],
   },
 };
 
@@ -469,15 +487,16 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     g.dispose();
   };
   /** A pillar from a to b that leans with the glass. It ends under the curved roof. */
-  const pillar = (mat: Material, line: Line, h: number, z: number) => {
-    const [low, high] = [...line].sort((p, q) => p[1] - q[1]), cut = Math.min(1, (k.H - 0.085 - low[1]) / (high[1] - low[1]));
+  const pillar = (mat: Material, line: Line, h: number, z: number, wide = 0) => {
+    const [low, high] = line.slice(0, 2).sort((p, q) => p[1] - q[1]), cut = Math.min(1, (k.H - 0.085 - low[1]) / (high[1] - low[1]));
     const a = low, b = [low[0] + (high[0] - low[0]) * cut, low[1] + (high[1] - low[1]) * cut];
-    const dx = b[0] - a[0], dy = b[1] - a[1], g = narrow(new BoxGeometry(Math.hypot(dx, dy), h, 0.09).applyMatrix4(K.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z * side, 0, 0, Math.atan2(dy, dx))));
+    const dx = b[0] - a[0], dy = b[1] - a[1], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    const g = narrow(wide ? new BoxGeometry(wide, dy, 0.09).applyMatrix4(new Matrix4().makeShear(0, 0, dx / dy, 0, 0, 0)).translate(x, y, z * side) : new BoxGeometry(Math.hypot(dx, dy), h, 0.09).applyMatrix4(K.at(x, y, z * side, 0, 0, Math.atan2(dy, dx))));
     K.put(mat, g, one);
     g.dispose();
   };
   for (const z of [-1, 1]) {
-    for (const p of k.pillars) if (hull) pillar(body, p, 0.06, z); else K.beam(body, p[0], p[1], 0.075, 0.09, z * side);
+    for (const p of k.pillars) if (hull) pillar(body, p, 0.06, z, p[2]?.[0]); else K.beam(body, p[0], p[1], 0.075, 0.09, z * side);
     for (const p of k.posts) if (hull) pillar(trim, p, 0.08, z); else K.beam(trim, p[0], p[1], 0.08, 0.09, z * side);
     for (const [a, b] of k.seams) if (hull) seam(a, b, z); else K.beam(trim, a, b, 0.014, 0.004, z * skin(a[0], a[1]));
     for (const [x, y] of k.handles) K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));

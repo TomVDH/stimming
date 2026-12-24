@@ -97,6 +97,11 @@ test('the covered pickup has a painted roof over its bed', () => {
   }
 });
 
+test('the small hatchback is the shortest car, and taller than the hatchback', () => {
+  assert.equal(Math.min(...Object.values(CAR).map(c => c.L)), CAR.small.L);
+  assert.ok(CAR.small.H > CAR.hatch.H);
+});
+
 test('a clown drives the clown truck, and its steel takes no paint', () => {
   assert.deepEqual(Object.keys(CARS).filter(k => CARS[k].steel), ['clown']);
   for (const far of [false, true]) for (const kind of Object.keys(CARS)) {
