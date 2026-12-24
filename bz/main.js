@@ -152,6 +152,8 @@ function draw() {
 }
 
 /* ---------- frame loop ---------- */
+// True when the last frame asked for the next one at once.
+let atFull = false;
 // Lively after input; drifting at 30 fps; asleep after 60 s idle.
 function frame(now) {
   raf = 0;
@@ -179,12 +181,14 @@ function frame(now) {
     if (readT > 0.4) { readT = 0; fronts = sim.density(); }
     snd.update(fronts, ease);
     draw();
-    D.frame(dt);
+    // The drift runs at 30 fps on purpose, so the slow-frame watch skips it.
+    if (atFull) D.frame(dt);
     frameNo++;
     const empty = !pace.length && fronts < 0.0004 && wiping <= 0 && now - lastInput > 2000;
     again = ease > 0 && !empty;
   } finally {
     // A thrown error still leaves the loop able to wake.
+    atFull = lively;
     // Drifting frames hold to about 30 fps.
     if (again) schedule(lively ? 0 : t0 + 33 - performance.now()); else rest();
   }

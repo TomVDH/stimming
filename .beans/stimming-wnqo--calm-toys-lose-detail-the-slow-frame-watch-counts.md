@@ -21,7 +21,7 @@ One toy at a time (AGENTS.md rule 5). Confirm each toy in the browser pane befor
 
 ## Not on the main shelf
 
-- [ ] bz
+- [x] bz
 - [ ] cloudbottle
 - [ ] desirepaths
 - [ ] doubleslit
@@ -79,4 +79,16 @@ Frame time with a forced read, on a busy shared GPU: 17.5 ms and 70 ms in two ru
 Open: on a slow or busy GPU the calm toy keeps full detail and can run slowly, because the watch counts lively frames only.
 Tried and dropped: feed the watch the drift frame time minus 17 ms. A drift frame that misses one 60 Hz tick lasts 50 ms, and a calm toy stepped down again after 18 s.
 
-NEXT: Tom's yes on Stir vortex, then the 12 toys off the main shelf, one by one.
+## BZ reaction, 2026-12-24
+
+Tom said yes to BZ reaction after Stir vortex. Same 60 Hz timer clock.
+
+| Case | Before | After |
+|---|---|---|
+| Calm at 60 Hz | rung 1 at 14 s, rung 2 at 18 s; 2016x1504 to 1867x1393 | rung 0, 2016x1504 (24 s) |
+| Taps at 60 Hz, then calm | not run | rung 0 |
+| Taps, 45 ms frames | not run | rung 1, 2 |
+
+Calm frame time with a forced read at full detail: median 4.7 ms, p90 9.9 ms (rough, shared GPU).
+
+NEXT: Tom's yes on BZ reaction, then Cloud in a bottle.
