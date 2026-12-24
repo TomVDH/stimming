@@ -336,7 +336,8 @@ const GLASS = `
       float r2 = 0.0, s2 = 0.0, c2 = 0.0;
       grBeads(jq * 2.4 / uZoom + 3.1, jwet, 1.0, 1.6, vec3(0.28, 0.5, 0.82), off2, r2, s2, c2);
       g.off += off2 * uZoom / 2.4;
-      g.rim = max(g.rim, r2 * 0.8); g.spec = max(g.spec, s2); g.cover = max(g.cover, c2);
+      // A tiny bead's glint is one white pixel, so it stays dim.
+      g.rim = max(g.rim, r2 * 0.8); g.spec = max(g.spec, s2 * 0.3); g.cover = max(g.cover, c2);
       g.fog *= 1.0 - 0.6 * c2;
       // Metres on the glass to frame heights, at the jar's distance.
       vec2 su = uv + g.off * ${f(FOC)} / (camD * ${f(METRE)}) / vec2(asp, 1.0);
