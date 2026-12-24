@@ -5,55 +5,55 @@ header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align
 button{font:inherit;color:inherit;border:0;cursor:pointer}header button{background:#1f2327;border-radius:3px;padding:6px 12px}header button:hover{background:#2c3136}header #go{background:#e6e4dc;color:#101214}button:focus-visible{outline:2px solid #6fd0c0;outline-offset:2px}
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px 14px;padding:16px}
 main div{position:relative}main :is(.play,.fave){position:absolute;top:8px;right:8px;width:auto;background:#101214d9;border-radius:3px;padding:5px 11px}main .fave{right:auto;left:8px}main :is(.play,.fave):hover{background:#e6e4dc;color:#101214}main .pick{display:block;width:100%;background:none;padding:0;text-align:left}main img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
-main p{display:flex;gap:10px;margin:7px 0 0}main b{font-weight:500;flex:1}main i{white-space:nowrap;font-style:normal;color:#a3a69f}main small{display:block;font-size:14px;color:#a3a69f;margin-top:2px}
+main p{display:flex;gap:10px;margin:7px 0 0}main b{font-weight:500;flex:1}main i{white-space:nowrap;font-style:normal;color:#a3a69f}main small{display:block;font-size:14px;color:#a3a69f;margin-top:2px}main small span{color:#6fd0c0}
 main [aria-pressed=false] img{opacity:.16;filter:grayscale(1)}main [aria-pressed=false] :is(b,i,small){color:#6f736d}main [aria-pressed=false] b{text-decoration:line-through}main .pick:hover img{opacity:1;filter:none}.less div:has(.pick[aria-pressed=false]){display:none}:is(main .fave,#fave)[aria-pressed=true]{background:#ffd08a;color:#101214}
 #player{position:fixed;inset:0;z-index:5;background:#000;display:grid;grid-template-rows:1fr auto}#player[hidden]{display:none}#fit{display:grid;place-items:center;container-type:size;min-height:0}#pic{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}#wait{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#a3a69f}#wait[hidden]{display:none}#line{height:3px;background:#2a2e32}#line i{display:block;height:100%;width:0;background:#ffd08a}#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:#101214}#ways{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px 0;background:#101214}#ways span{color:#a3a69f;margin-right:4px}#ways button{background:#1f2327;border-radius:3px;padding:6px 12px}#ways button:hover{background:#2c3136}#ways [aria-pressed=true]{background:#ffd08a;color:#101214}#ways #same{margin-left:auto}#bar button{background:#1f2327;border-radius:3px;padding:6px 12px}#bar button:hover{background:#2c3136}#what{margin-right:auto}#bar #toggle{min-width:10ch;background:#e6e4dc;color:#101214}
 </style></head><body><header><span id="sum"></span><button id="all">Play all</button><button id="undo">Undo</button><button id="less"></button><button id="short">Use Claude's 18</button><button id="go">Open in the cut editor</button></header><main></main>
 <section id="player" aria-label="Player" hidden><div id="fit"><div id="pic"><div id="wait">Loading the toy</div></div></div><div><div id="line"><i></i></div><div id="ways"><span>Paper</span><button id="same">Use for all papers</button></div><div id="bar"><span id="what"></span><button id="prev">Previous</button><button id="pause">Pause</button><button id="next">Next</button><button id="fave">Fave</button><button id="toggle"></button><button id="close">Close</button></div></div></section>
 <script type="module">
-// id, letter, seconds, name, job in the story. The rows stand in story order.
-const CUTS = `splash-planet|Splash|6|Title|The name of the toy.
-sun|A1|3.5|Star alone|A star shot before the story starts.
-eclipse|A2|10.5|Planet covers the star|A star shot before the story starts.
-far|B|28|Ship flies away|You are left behind, alone.
-star|AB|20|Star, wide|A long, quiet look. No text yet. This or AC.
-shade|AN|8|Ship's shadow on the clouds|Shows how big the storm is. Adds no story.
-survey|C|5.3|Four glass plates|The mystery starts. It looks like a mistake.
-log|D|3.8|Observer's logbook|Same point as C.
-news|E|3.8|Small-town newspaper|It came back. Same point as G.
-field|AE|4|Hole in a field|Starts a new story on Earth.
-notice|G|3.7|Printout and letter|It comes back every 258 days. Not a mistake.
-print|F|4.9|Star on a photo print|Something pulls on the star. K gives the answer without it.
-path|H|3.8|Chart of the star's path|Same point as F.
-dome|I|4.5|Observatory at night|Mood only.
-rooms|AM|9|Observatory photos|Same point as G.
-chip|J|5.3|Four star photos|A planet should make it dim. This one lit up.
-paper|AA|3.7|Journal, two graphs|It keeps perfect time. Same point as G.
-mag|Z|4.6|Crossed-out causes|Explains too much.
-dot|K|5.8|Star with a dot|It was never the star. It was the planet.
-ones|L|4.6|Ones and zeros|The light holds a message.
-white|AG|5|White light, four spikes|The light comes from one place on the planet.
-dates|M|5.9|List of dates|The message is our past and our future.
-bread|N|5.2|Journal, six graphs|It knew prices, births and votes. M does this better.
-seal|AJ|6.2|Sealed envelope|It knew the day we would open it. Same point as M.
-sleep|AD|4.8|Eight sleepers, one dream|Starts a new story about dreams.
-sent|O|6|Four probe photos|We go and look.
-early|AH|6.8|Ship in an old probe photo|Taken before we built the ship. Needs explaining.
-heat|P|5.2|Red heat picture|One warm place. Same point as AG.
-violet|Q|4.6|Violet planet|The probe that saw this went blind.
-azure|R|5.5|Blue planet|The last probe saw an eye.
-symbol|S|6.8|Eye in old pictures|People drew the eye before anyone saw it.
-voyage|T|7.5|Eye closes|It does not want machines.
-lines|U|4.1|Graph of 41 machines|Machines fail. Same point as T.
-crew|V|5.6|Eye opens|It wants people.
-faces|AI|7.2|Eye faces four probes|It looks back at us. T and V already do this.
-list|W|4.8|Passenger list|We sent people, and lied to them.
-cargo|AK|5.2|Cargo list|People as cargo. Same point as W.
-home|AL|7|Our Sun from the ship|Mood only.
-port|AF|4.4|Pod window|People asleep. X already says it.
-near|X|9|Ship close|You are awake. Today is the last date.
-rim|AC|5.2|Star at the planet's edge|"It is open."
-storm|Y|6.6|Great storm turns|"Go down and answer."`.split('\n').map(l => { const [id, tag, secs, name, job] = l.split('|'); return { id, tag, secs: +secs, name, job }; });
+// id, letter, seconds, name, what the viewer concludes, and the cut that already says it. The rows stand in story order.
+const CUTS = `splash-planet|Splash|6|Title|The planet has a name and a pull before you know anything about it.|
+sun|A1|3.5|Star alone|A star on its own. Nothing is wrong yet.|
+eclipse|A2|10.5|Planet covers the star|Something dark and very large can hide a star.|AC
+far|B|28|Ship flies away|The ship drops you here and leaves. Nobody comes back for you.|
+star|AB|20|Star, wide|The planet is a speck on its star. A whole ship came all this way for it.|
+shade|AN|8|Ship's shadow on the clouds|A ship 27 km long is small above this storm.|
+survey|C|5.3|Four glass plates|In 1957 a star flares up. The people who see it blame a bad photo.|
+log|D|3.8|Observer's logbook|They change the plate and the lens, and the flare is still there. It is real.|C
+news|E|3.8|Small-town newspaper|It happens a second time, 258 days later. It was no accident.|G
+field|AE|4|Hole in a field|A hole opens in a field and the crop bends around it. The star may be able to touch Earth.|
+notice|G|3.7|Printout and letter|The flare keeps an exact schedule. Something regular causes it.|
+print|F|4.9|Star on a photo print|Something unseen pulls the star from side to side.|H
+path|H|3.8|Chart of the star's path|The star circles a point, and the point is empty. No known physics explains it.|F
+dome|I|4.5|Observatory at night|People watch it every night for years and get no answer.|AM
+rooms|AM|9|Observatory photos|The staff changes over 39 years. The flare is never late, and it outlasts them.|G
+chip|J|5.3|Four star photos|A planet in front should make the star darker. The star gets brighter, so something there makes light.|
+paper|AA|3.7|Journal, two graphs|The star keeps better time than our clocks. That is hard to believe of a natural thing.|G
+mag|Z|4.6|Crossed-out causes|By 2004 one cause is left on the list: it is meant. Nobody remembers who wrote that line.|
+dot|K|5.8|Star with a dot|The light never came from the star. For 74 years everybody watched the wrong thing.|
+ones|L|4.6|Ones and zeros|The light carries numbers, so it is a message. Something on the planet can count.|
+white|AG|5|White light, four spikes|All the light comes from one place on the planet: the storm.|
+dates|M|5.9|List of dates|The message lists our history, then goes on past today. It knows what we will do.|
+bread|N|5.2|Journal, six graphs|It knew the price of bread, the births and the votes, eleven years early. Our choices may not be ours.|M
+seal|AJ|6.2|Sealed envelope|It knew the day on which we would open this envelope. It saw that decision coming too.|M
+sleep|AD|4.8|Eight sleepers, one dream|Eight strangers have one dream in the same night. It can get into our heads.|
+sent|O|6|Four probe photos|Watching is not enough, so we send probes. The trip takes longer than a life.|
+early|AH|6.8|Ship in an old probe photo|A probe photographs our ship 240 years before we build it. We were always going to come.|
+heat|P|5.2|Red heat picture|One place on the planet is as warm as a hand. The storm may be alive.|AG
+violet|Q|4.6|Violet planet|The probe goes blind when it gets near. The storm may have done that.|
+azure|R|5.5|Blue planet|The storm looks like an eye. It may have watched us all along.|
+symbol|S|6.8|Eye in old pictures|People knew about it long before 1957. (No pictures yet.)|
+voyage|T|7.5|Eye closes|The storm sees the machines come and shuts for 119 years. It decides who gets in.|
+lines|U|4.1|Graph of 41 machines|41 more machines stop at the same height. No machine will ever get through.|T
+crew|V|5.6|Eye opens|It stayed shut for machines, and it opens for six people. It wants people.|
+faces|AI|7.2|Eye faces four probes|Four probes on four sides, and the eye faces each of them. No storm can do that.|R
+list|W|4.8|Passenger list|The passengers bought a ticket home. Nobody told them the truth, so nobody agreed to this.|
+cargo|AK|5.2|Cargo list|The people who sent them book them as freight, by weight. One of them may be awake.|W
+home|AL|7|Our Sun from the ship|The Sun is one dot among many. Nobody on this ship can go back.|
+port|AF|4.4|Pod window|The people in the pods breathe twice a minute. They live, and they cannot say no.|X
+near|X|9|Ship close|You are the only one awake, and the list of dates ends today.|
+rim|AC|5.2|Star at the planet's edge|The storm is open now, on the day you arrive.|
+storm|Y|6.6|Great storm turns|Every flare since 1957 was a call. You are the one who has to answer it.|`.split('\n').map(l => { const [id, tag, secs, name, means, twin] = l.split('|'); return { id, tag, secs: +secs, name, means, twin }; });
 const SHORT = 'splash-planet far survey notice rooms chip dot ones dates sent violet azure voyage crew list near rim storm'.split(' '), NAME = 'Short list';
 const $ = s => document.querySelector(s), own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts', mine = own + '-picks';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, all = new Set(CUTS.map(c => c.id));
@@ -75,9 +75,9 @@ $('#same').onclick = () => { lab.frame = wayOf(reel[n]); lab.frames = {}; frames
 function frames() { const s = read(own); s.frames = lab.frames; s.frame = lab.frame; localStorage.setItem(own, JSON.stringify(s)); if (gg) { gg.FRAME.is = lab.frame ?? 3; gg.FRAME.own = lab.frames; } go(n); }
 const secs = c => { const t = lab.trims?.[c.id]; return t ? t[1] - t[0] : c.secs; };
 const cards = Object.fromEntries(seq.map(id => {
-  const c = CUTS.find(x => x.id === id), b = document.createElement('button'), img = new Image(), p = document.createElement('p'), name = document.createElement('b'), time = document.createElement('i'), job = document.createElement('small');
-  img.src = `stills/${id}.jpg`; img.alt = ''; name.textContent = c.tag === 'Splash' ? 'Splash. Title' : `${c.tag}. ${c.name}`; time.textContent = `${+secs(c).toFixed(1)} s`; job.textContent = c.job;
-  p.append(name, time); b.append(img, p, job); b.className = 'pick'; const card = document.createElement('div'), play = document.createElement('button'); play.className = 'play'; play.textContent = 'Play'; play.setAttribute('aria-label', `Play ${name.textContent}`); play.onclick = () => open(seq, seq.indexOf(id), true); const star = document.createElement('button'); star.className = 'fave'; star.textContent = 'Fave'; star.setAttribute('aria-label', `Fave ${name.textContent}`); star.onclick = () => fave(id); card.append(b, play, star); b.onclick = () => { if (faves.has(id)) return; const k = new Set(kept); k.delete(id) || k.add(id); set(k); }; $('main').append(card); return [id, b];
+  const c = CUTS.find(x => x.id === id), b = document.createElement('button'), img = new Image(), p = document.createElement('p'), name = document.createElement('b'), time = document.createElement('i'), means = document.createElement('small');
+  img.src = `stills/${id}.jpg`; img.alt = ''; name.textContent = c.tag === 'Splash' ? 'Splash. Title' : `${c.tag}. ${c.name}`; time.textContent = `${+secs(c).toFixed(1)} s`; means.textContent = c.means; if (c.twin) { const twin = document.createElement('span'); twin.textContent = `${c.twin} says this too.`; means.append(' ', twin); }
+  p.append(name, time); b.append(img, p, means); b.className = 'pick'; const card = document.createElement('div'), play = document.createElement('button'); play.className = 'play'; play.textContent = 'Play'; play.setAttribute('aria-label', `Play ${name.textContent}`); play.onclick = () => open(seq, seq.indexOf(id), true); const star = document.createElement('button'); star.className = 'fave'; star.textContent = 'Fave'; star.setAttribute('aria-label', `Fave ${name.textContent}`); star.onclick = () => fave(id); card.append(b, play, star); b.onclick = () => { if (faves.has(id)) return; const k = new Set(kept); k.delete(id) || k.add(id); set(k); }; $('main').append(card); return [id, b];
 }));
 function set(k) { for (const id of faves) k.add(id); past.push(kept); kept = k; localStorage.setItem(mine, JSON.stringify({ seq, kept: [...kept] })); show(); }
 const clock = list => { const s = Math.round(list.reduce((a, c) => a + secs(c), 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
