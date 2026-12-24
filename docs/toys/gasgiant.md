@@ -214,6 +214,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
 | `src/score.ts` | The briefing's music: the echo's copies, the taps, the melody and their reverb |
+| `src/pods.ts`, `src/pods-tsl.ts` | The six pods of two cuts, `cast` and `fall`: their paths, and their smoke and light on WebGPU |
 | `src/ship.ts`, `src/ship-tsl.ts` | The ship in the briefing's first shot: its geometry, and its light and place in the picture |
 | `hairline.mp3`, `breach.mp3` | Twelve pairs of ice snaps follow the tips. Each first snap plays at the original pitch. The background drops under the attacks. The breach carries ice and metal from right to left in 140 ms. |
 | `rail.mp3`, `cheek.mp3` | Two strains from a metal pier lead the rail and cheek buckles. The sounds play on first descent through 758 and 861 bar. |

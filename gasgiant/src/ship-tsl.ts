@@ -3,6 +3,7 @@ import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 import type { BriefShip, BriefShot } from './brief.js';
 import { h13 } from '../../shared/star/noise.js';
 import { LENGTH, buildShip } from './ship.js';
+import { makePods } from './pods-tsl.js';
 
 // One g at the rim, in units a second squared.
 const GRAVITY = 9.81 / 2;
@@ -79,15 +80,43 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
   const show = T.uniform(new G.Vector2(1, 1)), seen = lens();
   lay.fragmentNode = T.vec4(seen.rgb.mul(show.x), seen.a.mul(show.y));
   const quad = new G.QuadMesh(lay);
+  // The pods build at their first use. With no ship they have the picture to themselves.
+  let pods: ReturnType<typeof makePods> | undefined;
+  const air = new G.Scene(), berth = new G.Vector3(), white = new G.Color();
+  function release(into: InstanceType<typeof G.Scene>) {
+    pods ??= makePods(T, G);
+    if (pods.group.parent !== into) into.add(pods.group);
+    pods.group.visible = true;
+    return pods;
+  }
   return {
-    draw(out: RenderTarget, { ship, eye, sun: ray }: BriefShot) {
-      if (!ship) return;
+    draw(out: RenderTarget, { ship, eye, sun: ray, pods: six, look }: BriefShot) {
+      if (!ship && !six) return;
       if (plate?.width !== out.width || plate?.height !== out.height) {
         plate?.dispose();
         plate = new G.RenderTarget(out.width, out.height, { samples: 4, type: G.HalfFloatType });
         over.value = plate.texture;
       }
       const asp = out.width / out.height;
+      // The sun in the lens's axes, and its light on a white thing.
+      const side = [dot(ray, eye.uRight), dot(ray, eye.uUp), -dot(ray, eye.uFwd)];
+      if (pods) pods.group.visible = false;
+      if (!ship) {
+        const tan = Math.hypot(...eye.uUp), p = release(air);
+        p.tracks.fall(six!, eye, side, { tan, asp, px: 2 / out.height });
+        p.set(side, white.copy(sun.color).multiplyScalar(10 / Math.PI));
+        // In km.
+        camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
+        camera.aspect = asp;
+        camera.near = 100;
+        camera.far = 12000;
+        camera.updateProjectionMatrix();
+        show.value.set(1, 1);
+        // The smoke is as soft as the clouds under it.
+        reach.value.set(0.0012 / asp, 0.0012);
+        lift(air);
+        return;
+      }
       // The clouds take the shadow first, then the hull covers it.
       if (ship.shade) { const { at, size, soft, dark } = ship.shade; pass({ ...ship, x: at[0], y: at[1], size, soft, far: 40 * LENGTH, burn: 0 }, 0, dark); }
       pass(ship, 1, 1);
@@ -97,7 +126,8 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
         camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
         camera.aspect = asp;
         camera.near = Math.max(20, far - LENGTH);
-        camera.far = far + LENGTH;
+        // The pods go on toward the planet.
+        camera.far = six ? 60 * far : far + LENGTH;
         camera.updateProjectionMatrix();
         hull.position.set(ship.x * tan * asp * far, ship.y * tan * far, -far);
         hull.rotation.set(...ship.turn, 'ZYX');
@@ -105,9 +135,20 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
         sun.intensity = 10 * ship.day; fill.intensity = 0.28 * ship.day;
         // The sun in the camera's axes.
         sun.target.position.copy(hull.position);
-        sun.position.set(dot(ray, eye.uRight), dot(ray, eye.uUp), -dot(ray, eye.uFwd)).multiplyScalar(3 * LENGTH).add(hull.position);
+        sun.position.set(...side as [number, number, number]).multiplyScalar(3 * LENGTH).add(hull.position);
         plume.visible = ship.burn > 0; burn.value = ship.burn; clock.value = ship.spin;
         reach.value.set(ship.soft / asp, ship.soft);
+        // A shadow on the clouds has no pods.
+        if (six && colour) {
+          const p = release(scene);
+          hull.updateMatrixWorld();
+          p.tracks.cast(six, at => berth.fromArray(at).applyMatrix4(hull.matrixWorld).toArray(), far, look.rim, side, { tan, asp, px: 2 / out.height });
+          p.set(side, white.copy(sun.color).multiplyScalar(sun.intensity / Math.PI));
+        }
+        lift(scene);
+      }
+      // One scene goes to the plate, then the plate goes over the planet's picture.
+      function lift(scene: InstanceType<typeof G.Scene>) {
         renderer.setRenderTarget(plate!);
         renderer.shadowMap.enabled = true;
         renderer.render(scene, camera);
@@ -119,6 +160,7 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
     },
     dispose() {
       plate?.dispose();
+      pods?.dispose();
       hull.traverse(o => (o as InstanceType<typeof G.Mesh>).geometry?.dispose());
       sun.dispose();
       material.dispose();

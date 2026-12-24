@@ -8,7 +8,9 @@ import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import type { FxSpec } from '../../shared/fx-spec.js';
 
 /** One telescope picture. A new object is a new exposure. */
-export interface Scope { camera: ProbeNumbers; band: BandNumbers | null }
+export interface Scope { camera: ProbeNumbers; band: BandNumbers | null;
+  // The slide projector's lamp: its light, and its place across the frame.
+  gate?: [number, number] }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
 const LOOK = probeLook('zond7')!;
@@ -20,9 +22,59 @@ const PROBES = [
   { name: 'probe of 2141', band: 'halpha', tint: 0, ...FILM, lines: 520, blur: 2.3, halo: 0.1, grain: 15, grainSize: 1.6, water: 0.1 },
   { name: 'probe of 2203', band: 'halpha', tint: 0, ...FILM, lines: 600, blur: 2, halo: 0.1, grain: 14, grainSize: 1.6, water: 0.1 },
 ];
-const FILTERS = [...['uv', 'uvfalse', 'halpha'], ...PROBES.map(p => p.band)].map(id => probeBand(id)!);
+// The probes of the long run in brief.ts, one camera each. A picture is a still, so its grain and its faults stand still.
+// FILM is the start of each one. The rest is that camera's own: its lens, its film or tube, and its fault.
+const PLATE = { ...FILM, animate: 0, colour: 0, grainSize: 1.6 };
+const RUN: Record<string, any>[] = [
+  // 15: the picture with a ship in it. Old damage, lost lines, a shaken tape.
+  { name: 'probe of 2203, damaged', band: 'halpha', ...PLATE, lines: 300, blur: 3, halo: 0.3, grain: 20, grainSize: 1.9, contrast: 0.9, lift: 0.035, ceil: 0.86, water: 0.6, dust: 0.9, shade: 0.45,
+    lineNoise: 7, streak: 26, streakLen: 110, jitter: 1.6, lost: 2.4, tintG: 0.965, tintB: 0.86 },
+  // 16: the shutter stayed open too long. Fog in the lens.
+  { name: 'probe of 2071', band: 'red', ...PLATE, lines: 300, blur: 2.8, halo: 0.5, grain: 18, lift: 0.04, ceil: 0.9, water: 0.2, tintG: 0.97, tintB: 0.88 },
+  // 17: a television tube. Its lines show, and each has its own light.
+  { name: 'probe of 2078', band: 'halpha', ...PLATE, lines: 260, blur: 1.6, halo: 0.12, grain: 8, lineNoise: 6, jitter: 1, raster: 0.35, ghost: 0, noise: 4, tintR: 0.97, tintG: 0.98, tintB: 0.96 },
+  // 18: film scanned in strips.
+  { name: 'probe of 2084', band: 'orange', ...PLATE, lines: 460, blur: 2, halo: 0.06, grain: 13, stripes: 0.07, stripeW: 26, stripeDir: 1, seam: 0.035, water: 0.3, lift: 0.02 },
+  // 19: one line at each turn of the probe. The lines wander.
+  { name: 'probe of 2091', band: 'nir', ...PLATE, lines: 320, blur: 1.6, grain: 9, wobble: 2.4, bend: 0.05, lineNoise: 3, lost: 1, contrast: 1.1, tintG: 0.99, tintB: 0.95 },
+  // 20: too much light, on coarse film.
+  { name: 'probe of 2104', band: 'green', ...PLATE, lines: 420, blur: 2.2, halo: 0.42, grain: 22, grainSize: 2.3, contrast: 1.3, ceil: 0.92, dust: 0.7, tintG: 0.97, tintB: 0.86 },
+  // 21: a long exposure in the dark. Cosmic rays cross the film.
+  { name: 'probe of 2112', band: 'red', ...PLATE, lines: 520, blur: 1.8, halo: 0.16, grain: 21, noise: 5, hits: 1.6, hitLen: 7, glow: 0.35, lift: 0.03 },
+  // 22: a square frame, and the planet runs out of its side. The film dried with stains.
+  { name: 'probe of 2119', band: 'halpha', ...PLATE, frame: 1, lines: 420, blur: 1.4, grain: 13, water: 0.75, dust: 1.1, contrast: 1.12, tintG: 0.975, tintB: 0.88 },
+  // 23: the probe turned while the shutter was open.
+  { name: 'probe of 2127', band: 'orange', ...PLATE, lines: 440, blur: 1.6, halo: 0.14, grain: 15, water: 0.1 },
+  // 24: the signal ends before the picture does.
+  { name: 'probe of 2149', band: 'halpha', ...PLATE, lines: 480, blur: 1.3, grain: 10, lineNoise: 4.5, jitter: 0.7, lost: 1.6, tintR: 0.98, tintG: 0.98, tintB: 0.93 },
+  // 25: a dark tail follows each bright edge on its line.
+  { name: 'probe of 2158', band: 'ch4w', ...PLATE, lines: 500, blur: 2, halo: 0.1, grain: 14, undershoot: 1.3, lineNoise: 2, tintG: 0.985, tintB: 0.92 },
+  // 26: a night picture, pushed. Coarse grain, and light at the readout corner.
+  { name: 'probe of 2169', band: 'clear', ...PLATE, lines: 460, blur: 2, halo: 0.2, grain: 24, grainSize: 2.1, glow: 0.5, lift: 0.035 },
+  // 27: the focus is wrong.
+  { name: 'probe of 2180', band: 'red', ...PLATE, lines: 260, blur: 5, halo: 0.3, grain: 12, grainSize: 1.2, tintG: 0.965, tintB: 0.86 },
+  // 28: a clean one. A worn print, with its corners dark.
+  { name: 'probe of 2191', band: 'halpha', ...PLATE, lines: 600, blur: 2, halo: 0.12, grain: 16, shade: 0.45, dust: 0.6, contrast: 1.15 },
+  // 29: tape noise. Bright streaks along the lines.
+  { name: 'probe of 2214', band: 'orange', ...PLATE, lines: 520, blur: 1.5, grain: 9, lineNoise: 5, streak: 18, streakLen: 70, jitter: 1.2, tintR: 0.98, tintG: 0.985, tintB: 0.94 },
+  // 30: a wide lens. It bends the horizon.
+  { name: 'probe of 2225', band: 'halpha', ...PLATE, lines: 520, blur: 2.2, halo: 0.22, grain: 16, warp: 0.05, shade: 0.4 },
+  // 31: too fast past the clouds.
+  { name: 'probe of 2234', band: 'nir', ...PLATE, lines: 480, blur: 1.4, grain: 14, lost: 0.4 },
+  // 32: hard radiation at the edge of the night.
+  { name: 'probe of 2246', band: 'red', ...PLATE, lines: 480, blur: 2, halo: 0.1, grain: 19, hits: 2.4, hitLen: 5, noise: 4, lift: 0.025 },
+  // 33: a filter that shows only the high cloud.
+  { name: 'probe of 2257', band: 'ch4m', ...PLATE, lines: 540, blur: 2.2, halo: 0.15, grain: 15, water: 0.3, contrast: 1.1, tintR: 0.97, tintG: 0.98, tintB: 0.95 },
+  // 34: low over the clouds. The last lines are gone.
+  { name: 'probe of 2268', band: 'orange', ...PLATE, lines: 440, blur: 2.4, halo: 0.3, grain: 17, lost: 1.2, lineNoise: 4, jitter: 0.8 },
+  // 35: the fall has begun, and the picture is a smear.
+  { name: 'probe of 2279', band: 'halpha', ...PLATE, lines: 440, blur: 2, grain: 18, halo: 0.2, streak: 10, streakLen: 50, lineNoise: 3 },
+  // 36: cloud on every side. The lens is wet.
+  { name: 'probe of 2288', band: 'red', ...PLATE, lines: 380, blur: 3.4, halo: 0.55, grain: 19, water: 0.35, dust: 0.4, contrast: 0.95, lift: 0.03, tintG: 0.97, tintB: 0.88 },
+];
+const FILTERS = [...['uv', 'uvfalse', 'halpha'], ...PROBES.map(p => p.band), ...RUN.map(p => p.band as string)].map(id => probeBand(id)!);
 const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
-const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: i < 3 ? `Telescope filter ${i + 1}` : `Filter, ${PROBES[i - 3].name}` }));
+const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: i < 3 ? `Telescope filter ${i + 1}` : `Filter, ${[...PROBES, ...RUN][i - 3].name}` }));
 // The cameras of the three old photographs, the infrared picture and the papers. 0.4545 passes the photograph's own tone.
 const PLAIN = { fps: 60, gain: 1, colour: 0, regRx: 0, regRy: 0, regBx: 0, regBy: 0, shade: 0, warp: 0, noise: 0, gamma: 0.4545, rangeLo: 0, rangeHi: 1, contrast: 1, lift: 0, ceil: 1, sat: 0, tintR: 1, tintG: 1, tintB: 1,
   grain: 0, grainSize: 1, chroma: 0, halo: 0, water: 0, dust: 0, animate: 1, expo: 0.25 };
@@ -40,7 +92,10 @@ const PHOTOS = [
   { name: 'old film', fps: 12, lines: 700, blur: 1.1, halo: 0.12, grain: 13, grainSize: 1.7, contrast: 1.12, water: 0.12, dust: 0.5, ceil: 0.92, tintG: 0.985, tintB: 0.94 },
   ...PROBES.map(({ band, tint, ...set }) => set),
   { name: 'white infrared', fps: 6, lines: 640, blur: 1.7, halo: 0.08, grain: 17, grainSize: 1.6, contrast: 1.1, water: 0.1, tintG: 0.95, tintB: 0.86 },
+  ...RUN.map(({ band, ...set }) => set as { name: string }),
 ];
+// The first photograph of the long run, and its filter.
+const FIRST = PHOTOS.length - RUN.length, SIEVE = 3 + PROBES.length;
 const SHOWN = ['fps', 'lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
 const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));
 const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) });
@@ -49,11 +104,11 @@ const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored
 export function scopes(toy: string, onChange: () => void) {
   // The camera's rate stands above Film's, so each Film frame moves.
   const camera = Object.assign(probeFlat(LOOK), { fps: 60, lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
-  const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), i < 3 ? {} : { tint: PROBES[i - 3].tint }, own(toy, FILTER[i])));
+  const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), i < 3 || i >= SIEVE ? {} : { tint: PROBES[i - 3].tint }, own(toy, FILTER[i])));
   const photos = PHOTOS.map(({ name, ...set }, i) => Object.assign(probeFlat(LOOK), PLAIN, set, own(toy, PHOTO[i])));
   const build = (): Scope[] => [...FILTERS.slice(0, 3).map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
     ...photos.map((p, i) => {
-      const own = i > 6 && i < 7 + PROBES.length ? i - 4 : 0;
+      const own = i >= FIRST ? i - FIRST + SIEVE : i > 6 && i < 7 + PROBES.length ? i - 4 : 0;
       return { camera: probeUniforms(LOOK, p), band: own < 3 ? null : bandUniforms(FILTERS[own], filters[own]) };
     })];
   let shots = build();
@@ -61,7 +116,9 @@ export function scopes(toy: string, onChange: () => void) {
   return {
     camera, filters, photos, redo,
     get shots() { return shots; },
-    rows: [...CAMERA.flatMap(fx => fxRows(fx, camera, redo)), ...FILTER.flatMap((fx, i) => fxRows(fx, filters[i], redo)), ...PHOTO.flatMap((fx, i) => fxRows(fx, photos[i], redo, { only: SHOWN }))],
+    rows: [...CAMERA.flatMap(fx => fxRows(fx, camera, redo)), ...FILTER.flatMap((fx, i) => i < SIEVE ? fxRows(fx, filters[i], redo) : []),
+      // A camera of the long run shows only what it uses.
+      ...PHOTO.flatMap((fx, i) => fxRows(fx, photos[i], redo, { only: i < FIRST ? SHOWN : Object.keys(PHOTOS[i]) }))],
   };
 }
 
@@ -71,7 +128,11 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
   const plate = new G.RenderTarget(1, 1, { type: G.HalfFloatType, depthBuffer: false });
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
-  material.fragmentNode = T.vec4(band.node(T.texture(plate.texture, T.uv()).rgb), 1);
+  // Between two slides warm light spills from the top of the frame. Row zero is the top.
+  const gate = T.uniform(new G.Vector2(0, 0.5)), at = T.uv(), away = at.x.sub(gate.y).div(0.42), fall = at.y.div(0.3);
+  const spill = T.vec3(1, 0.86, 0.64).mul(T.exp(away.mul(away).add(fall.mul(fall)).negate())).mul(gate.x.mul(0.42));
+  const print = band.node(T.texture(plate.texture, at).rgb);
+  material.fragmentNode = T.vec4(print.add(spill.mul(print.clamp(0, 1).oneMinus())), 1);
   const quad = new G.QuadMesh(material);
   let shot: Scope | undefined, taken = 0;
   // The shared camera draws to the screen. This turns it to Film's frame.
@@ -102,6 +163,7 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
     /** again: the last exposure once more, with the same grain. */
     shoot(still: boolean, out: RenderTarget | null, again = false) {
       if (!again) taken = performance.now() / 1000;
+      gate.value.set(...(shot?.gate ?? [0, 0.5]));
       renderer.setRenderTarget(input);
       quad.render(renderer);
       onto(out, () => camera.render(taken, still));

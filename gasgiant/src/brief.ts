@@ -4,8 +4,10 @@
 import { R, STORM, type Vec3 } from './world.js';
 import { LENGTH } from './ship.js';
 import type { PageId } from './pages.js';
+import type { BriefPods, PodsWay } from './pods.js';
 import { typing } from '../../shared/burnin.js';
 import { WORDS, FRAME } from './words.js';
+import { bandPlace } from './bolts.js';
 
 /** What the light pass needs for one frame. */
 export interface BriefLook {
@@ -26,6 +28,12 @@ export interface BriefLook {
   year: number;
   // How far the picture darkens toward its foot.
   dim: number;
+  // A camera that turned in its exposure: how far, in half frames, and the share of the time it stood.
+  drag?: [number, number, number];
+  // The height where the received picture stops, in half frames.
+  ends?: number;
+  // The slide projector's lamp between two slides: its light, and its place across the frame.
+  gate?: [number, number];
 }
 /** The ship: its middle in half frames, its length in half widths, its angles in radians, and its rings' clock in seconds. */
 export interface BriefShip { x: number; y: number; size: number; turn: [number, number, number]; far: number; spin: number; soft: number; burn: number; day: number;
@@ -53,7 +61,26 @@ interface Eye {
   zoom: number;
 }
 // The telescope pictures' places in scope.ts.
-type Lens = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+type Lens = number;
+// A picture from one probe: its year, its camera, its light and its place.
+interface Probe {
+  year: number; scope: Lens; gain: number; from: Partial<Eye>;
+  // The star's own light, against the usual.
+  lamp?: number;
+  // The star's angle from the lens, then its side in the picture: 0 right, 90 up. In degrees.
+  day?: [number, number];
+  // How long it stays, against the others. Without it, all stay the same time.
+  secs?: number;
+  // The smallest cloud it shows, in km.
+  detail?: number;
+  // Lightning that the exposure caught: its place in half frames, its radius in km, its light.
+  flash?: [number, number, number, number][];
+  // As in BriefLook.
+  drag?: [number, number, number];
+  ends?: number;
+  // A ship in this picture alone.
+  ship?: Cut['ship'];
+}
 interface Cut {
   id: string;
   // The mark: the shape the framing holds in place.
@@ -63,7 +90,8 @@ interface Cut {
   haze: number; grey: number; pool: number;
   from: Eye; to: Partial<Eye>;
   // Storm time in map seconds a second, at the cut and at the end.
-  spin?: [number, number];
+  // With `true`, the clock runs up to 0 at the cut's end.
+  spin?: [number, number, true?];
   // The telescope picture's filter.
   scope?: Lens;
   // The storm's heat blinds the telescope: its light at the mark, with four spikes.
@@ -79,9 +107,10 @@ interface Cut {
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
-  // Pictures from several probes that share the shot's time. Each one has its own year, camera and place.
-  // `day`: the star's angle from the lens, then its side in the picture: 0 right, 90 up. In degrees.
-  probes?: { year: number; scope: Lens; gain: number; from: Partial<Eye>; lamp?: number; day?: [number, number] }[];
+  // The slides stand in a projector. Its lamp shows between two of them.
+  projector?: true;
+  // Pictures from several probes that share the shot's time.
+  probes?: Probe[];
   // The storm's eye shuts between these two seconds.
   shuts?: [number, number];
   // The year in the picture's corner, and the last slide's.
@@ -108,6 +137,19 @@ interface Cut {
   speck?: [number, number][];
   // The size of the storms in the cloud bands. Without it, none show.
   storms?: number;
+  // The planet's own look in this cut.
+  globe?: {
+    // The rings throw no shadow on the clouds.
+    clear?: true;
+    // The weather map has no white ovals.
+    plain?: true;
+    // Close to the planet, each flash follows its band.
+    streak?: true;
+    // One storm in the belts has a clear eye. The belts stand at this second.
+    eye?: number;
+  };
+  // Six pods: they leave the ship, or they fall to the storm.
+  pods?: PodsWay;
   // One faint star alone.
   mote?: [number, number, number];
   // How its papers stand in the picture: FRAME in words.ts.
@@ -121,6 +163,47 @@ const passing = (size: number, x: number, rise: number, slide = 0.1): Cut['ship'
   const k = size / LENGTH, reach = x * Math.cos(SIDE[1]), at = [-reach * Math.cos(SIDE[2]) * k, (-reach * Math.sin(SIDE[2]) - rise) * k];
   return { size, turn: SIDE, far: 86000, from: [at[0] + slide, at[1]], to: [at[0] - slide, at[1]] };
 };
+// The four probe pictures that Tom approved.
+const FOUR: Probe[] = [
+  { year: 2064, scope: 10, gain: 4, from: { behind: 62, turn: 70, x: 0.24, y: 0.1, lit: 150, zoom: 0.42 } },
+  { year: 2097, scope: 11, gain: 3.2, from: { behind: 75, turn: 72, x: 0.3, y: 0.16, lit: 168, zoom: 1.05 } },
+  { year: 2141, scope: 12, gain: 3, from: { behind: 100, turn: 50, x: 0.3, y: 0.2, lit: 138, zoom: 2.2 } },
+  { year: 2203, scope: 13, gain: 3, from: { behind: 122, turn: 34, x: 0.36, y: 0.24, lit: 158, zoom: 4.2 } }];
+// 2203: the probe's picture with a ship in it. The ship is a smear, level with the camera's lines.
+const SHIP: Probe = { year: 2203, scope: 15, gain: 3, from: { behind: 100, turn: 34, x: 0.42, y: 0.2, lit: 150, zoom: 3.1 }, drag: [0.07, 0.012, 0.3],
+  ship: { size: 0.66, from: [0.02, -0.19], to: [0.02, -0.19], turn: [0.35, Math.PI - 0.62, 0], far: 86000, soft: 0.016 } };
+// False takes the ship's picture out of the run.
+const SHIP_IN_RUN = true;
+// One picture from each of many probes, from far to near, over 224 years. No probe looks at the great storm.
+// `secs` sets the pace: the first ones stay longest, and none stays less than 0.36 s.
+const RUN: Probe[] = [
+  { ...FOUR[0], secs: 1.2 },
+  { year: 2071, scope: 16, secs: 0.8, gain: 4.4, from: { behind: 48, turn: 115, x: -0.12, y: 0.24, lit: 118, zoom: 0.62 }, drag: [0.07, 0.022, 0.25] },
+  { year: 2078, scope: 17, secs: 0.75, gain: 3.8, from: { behind: 112, turn: 62, x: 0.42, y: 0.02, lit: 205, zoom: 0.95 } },
+  { year: 2084, scope: 18, secs: 0.7, gain: 3.4, from: { behind: 76, turn: 20, x: -0.28, y: 0.72, lit: 236, zoom: 1.7 } },
+  { year: 2091, scope: 19, secs: 0.6, gain: 3.4, from: { behind: 86, turn: 84, x: 0.02, y: 0.2, lit: 172, zoom: 1.25 } },
+  { ...FOUR[1], secs: 0.7 },
+  { year: 2104, scope: 20, secs: 0.48, gain: 2.9, from: { behind: 58, turn: 78, x: -0.34, y: 0.26, lit: 30, zoom: 1.7 } },
+  { year: 2112, scope: 21, secs: 0.48, gain: 4.2, from: { behind: 146, turn: 58, x: 0.22, y: 0.1, lit: 128, zoom: 2.3 }, flash: [[0.29, -0.2, 5200, 0.8]] },
+  { year: 2119, scope: 22, secs: 0.48, gain: 3.2, from: { behind: 84, turn: 48, x: 0.56, y: 0.26, lit: 186, zoom: 3 } },
+  { year: 2127, scope: 23, secs: 0.48, gain: 3, from: { behind: 70, turn: 96, x: 0.2, y: 0.12, lit: 214, zoom: 1.9 }, drag: [0.16, -0.05, 0.12] },
+  { ...FOUR[2], secs: 0.55 },
+  { year: 2149, scope: 24, secs: 0.44, gain: 2.8, from: { behind: 58, turn: 30, x: -0.1, y: 0.32, lit: 100, zoom: 2.8 }, ends: -0.04 },
+  { year: 2158, scope: 25, secs: 0.44, gain: 3.2, detail: 1500, from: { behind: 96, turn: 236, x: 0.7, y: -0.5, lit: 152, zoom: 5 } },
+  { year: 2169, scope: 26, secs: 0.42, gain: 3.4, detail: 1700, from: { behind: 118, turn: 250, x: -0.62, y: 0.5, lit: 20, zoom: 4.6 }, flash: [[-0.56, 0.02, 5200, 0.7]] },
+  { year: 2180, scope: 27, secs: 0.42, gain: 2.3, from: { behind: 60, turn: 82, x: 0.16, y: 0.86, lit: 262, zoom: 4.4 } },
+  { year: 2191, scope: 28, secs: 0.42, gain: 3, detail: 1300, from: { behind: 88, turn: 220, x: 0.3, y: -0.9, lit: 108, zoom: 6.4 } },
+  { ...FOUR[3], secs: 0.5 },
+  ...(SHIP_IN_RUN ? [{ ...SHIP, secs: 0.38 }] : []),
+  { year: 2214, scope: 29, secs: 0.37, gain: 1.9, detail: 1100, from: { behind: 84, turn: 256, x: 0.95, y: 0.3, lit: 148, zoom: 8 } },
+  { year: 2225, scope: 30, secs: 0.37, gain: 2.4, detail: 900, from: { behind: 86, turn: 242, range: 1.7, x: 0.1, y: -0.72, lit: 122, zoom: 0.15 } },
+  { year: 2234, scope: 31, secs: 0.37, gain: 1.3, detail: 560, from: { behind: 70, turn: 64, x: 0.9, y: 0.7, lit: 196, zoom: 14 }, drag: [-0.13, 0.03, 0.2] },
+  { year: 2246, scope: 32, secs: 0.37, gain: 2.1, detail: 1000, from: { behind: 108, turn: 272, x: 0.5, y: 0.9, lit: 200, zoom: 11 }, flash: [[0.42, 0.1, 3200, 0.6]] },
+  { year: 2257, scope: 33, secs: 0.37, gain: 2.6, detail: 600, from: { behind: 76, turn: 320, x: 0.9, y: -1.5, lit: 60, zoom: 18 } },
+  { year: 2268, scope: 34, secs: 0.37, gain: 2.3, detail: 900, from: { behind: 74, turn: 262, range: 1.35, x: -0.1, y: -0.66, lit: 98, zoom: 0.12 }, ends: -0.5 },
+  { year: 2279, scope: 35, secs: 0.37, gain: 1.25, detail: 400, from: { behind: 66, turn: 124, x: 0.7, y: 1.4, lit: 222, zoom: 30 }, drag: [0.09, 0.09, 0.3] },
+  { year: 2288, scope: 36, secs: 0.65, gain: 0.95, detail: 500, from: { behind: 82, turn: 298, x: 1.4, y: -2.2, lit: 128, zoom: 36 } },
+];
 // The planet, the sun and the storm's eye share one place in the frame.
 /** Every cut. INTRO holds the ones that play. */
 export const CUTS: Cut[] = [
@@ -133,6 +216,10 @@ export const CUTS: Cut[] = [
   // A long lens on the planet, very far off and alone. The camera stands still. At 2.4 s the ship's bow comes in from the right.
   // At 30.6 s the hull is out on the left. The exhaust follows it.
   { id: 'far', on: 'planet', secs: 33, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1,
+    ship: { size: 1.5, from: [1.86, -0.17], to: [-1.5, -0.17], turn: SIDE, far: 86000, burn: true },
+    from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.215 }, to: { zoom: 0.187 } },
+  // The same shot, and the ship lets go of six pods.
+  { id: 'cast', on: 'planet', secs: 33, year: 2456, tan: 0.1, gain: 2, haze: 0.004, grey: 0.45, pool: 0, storms: 1, pods: 'cast',
     ship: { size: 1.5, from: [1.86, -0.17], to: [-1.5, -0.17], turn: SIDE, far: 86000, burn: true },
     from: { behind: 118, turn: 24, range: 300, x: -0.3, y: 0.2, lit: 150, zoom: 0.215 }, to: { zoom: 0.187 } },
   // The star on old photographs, each a row of dated exposures, a quarter of the planet's orbit apart.
@@ -173,12 +260,8 @@ export const CUTS: Cut[] = [
   { id: 'ones', secs: 4.6, scope: 7, pages: [7], year: 2031, on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'dates', years: [2044], secs: 5.9, scope: 7, pages: [8], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'bread', years: [2051], secs: 5.2, scope: 7, pages: [9], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
-  // One picture from each of four probes, 33 to 62 years apart, from far to near. In the first the planet is a smear.
-  { id: 'sent', on: 'planet', secs: 6, tan: 0.1, gain: 2, haze: 0, grey: 0, pool: 0, storms: 1, probes: [
-      { year: 2064, scope: 10, gain: 4, from: { behind: 62, turn: 70, x: 0.24, y: 0.1, lit: 150, zoom: 0.42 } },
-      { year: 2097, scope: 11, gain: 3.2, from: { behind: 75, turn: 72, x: 0.3, y: 0.16, lit: 168, zoom: 1.05 } },
-      { year: 2141, scope: 12, gain: 3, from: { behind: 100, turn: 50, x: 0.3, y: 0.2, lit: 138, zoom: 2.2 } },
-      { year: 2203, scope: 13, gain: 3, from: { behind: 122, turn: 34, x: 0.36, y: 0.24, lit: 158, zoom: 4.2 } }],
+  // The pictures of RUN. Each one is a still, so no storm flashes in it.
+  { id: 'sent', on: 'planet', secs: Math.round(RUN.reduce((a, p) => a + p.secs!, 0) * 100) / 100, tan: 0.1, gain: 2, haze: 0, grey: 0, pool: 0, probes: RUN,
     from: { behind: 60, turn: 90, range: 50, x: 0.12, y: 0.14, lit: 150, zoom: 0.2 }, to: {} },
   // The planet's heat, in infrared. One place burns where the storm is.
   { id: 'heat', on: 'storm', secs: 5.2, year: 2239, tan: 0.1, gain: 0.5, haze: 0.002, grey: 1, pool: 0, scope: 6, storms: 1, heat: 1,
@@ -189,12 +272,12 @@ export const CUTS: Cut[] = [
   // The planet through a telescope and a filter, nearer at each cut.
   { id: 'violet', on: 'planet', secs: 4.6, year: 2291, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 0,
     from: { behind: 60, turn: 90, range: 50, x: -0.3, y: 0.2, lit: 150, zoom: 2.4 }, to: { zoom: 2.52 } },
-  { id: 'azure', on: 'planet', secs: 5.5, year: 2318, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1,
+  { id: 'azure', on: 'planet', secs: 5.5, year: 2318, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, scope: 1, globe: { eye: 30 },
     from: { behind: 65, turn: 60, range: 50, x: -0.3, y: 0.2, lit: 160, zoom: 6 }, to: { zoom: 6.35 } },
   // The eye in the archives.
   { id: 'symbol', years: [1934, 1952, 1953, 1961], secs: 6.8, scope: 7, pages: [14, 15, 16, 17], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The same spot over the years, in the blue telescope's filter. The great storm goes.
-  { id: 'voyage', on: 'storm', secs: 7.5, year: 2318, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, slides: [
+  { id: 'voyage', on: 'storm', secs: 7.5, year: 2318, until: 2437, tan: 0.1, gain: 3.6, haze: 0.004, grey: 0, pool: 0, scope: 1, projector: true, slides: [
       [2900, 0], [2860, 0], [2820, 0], [2780, 0.15], [2740, 0.35], [2700, 0.55], [2660, 0.75], [2620, 0.95], [2580, 1.25], [2540, 1.55], [2500, 1.8], [2460, 2.3]],
     from: { behind: 0, turn: 0, range: 0, x: -0.2, y: 0.12, lit: 196, zoom: 1 }, to: {} },
   { id: 'lines', years: [2436], secs: 4.1, scope: 8, pages: [10], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
@@ -210,15 +293,14 @@ export const CUTS: Cut[] = [
   { id: 'star', on: 'sun', secs: 20, year: 2456, tan: 0.1, gain: 0.65, haze: 0, grey: 0.2, pool: 0, shake: 0.4, speck: [[-0.86, 0.36], [0.42, 0.12]],
     from: { behind: 90, turn: 90, range: 50, x: 0.24, y: 0.14, lit: 90, zoom: 2.5 }, to: { zoom: 2.06 } },
   // The sun stands in the planet's place, and the planet's side takes it.
-  { id: 'rim', on: 'sun', secs: 5.2, tan: 0.03, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.36, shake: 0.5,
+  { id: 'rim', on: 'sun', secs: 6.9, tan: 0.03, gain: 0.65, haze: 0, grey: 0.5, pool: 0, storms: 0.45, shake: 0.5, globe: { streak: true },
     from: { behind: 173.66, turn: 140, range: 10, x: -0.3, y: 0.12, lit: 172, zoom: 1 }, to: { behind: 174.95 } },
   // Not in the story yet.
   { id: 'sleep', years: [2058], secs: 4.8, scope: 7, pages: [13], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'field', years: [1958], secs: 4, scope: 7, pages: [18], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   { id: 'port', how: 0, secs: 4.4, scope: 4, pages: [19], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // 2203: a probe's photograph. A ship is in it, 240 years before the ship was built.
-  { id: 'early', on: 'planet', secs: 6.8, year: 2203, tan: 0.1, gain: 3, haze: 0, grey: 0, pool: 0, scope: 13, storms: 1, probes: [{ year: 2203, scope: 13, gain: 3, from: {} }],
-    ship: { size: 0.74, from: [0.02, -0.19], to: [0.02, -0.19], turn: SIDE, far: 86000, soft: 0.002 },
+  { id: 'early', on: 'planet', secs: 6.8, year: 2203, tan: 0.1, gain: 3, haze: 0, grey: 0, pool: 0, probes: [SHIP],
     from: { behind: 100, turn: 34, range: 50, x: 0.42, y: 0.2, lit: 150, zoom: 3.1 }, to: {} },
   // One hour, four probes, four sides. The eye is square to each lens. Only the daylight differs.
   { id: 'faces', on: 'storm', secs: 7.2, tan: 0.1, gain: 2, haze: 0.004, grey: 0, pool: 0, dim: 0.3, scope: 1, probes: [
@@ -239,8 +321,11 @@ export const CUTS: Cut[] = [
   { id: 'shade', on: 'storm', secs: 8, year: 2456, tan: 0.085, gain: 1.2, haze: 0.004, grey: 0.45, pool: 0, shake: 0.3, day: [48, 60],
     ship: { ...passing(16.5, 1400, 360, 0.08)!, soft: 0.011, day: 0.36, by: [0.62, 1.38], shade: { at: [-0.27, -0.14], size: 0.26, soft: 0.0025, dark: 0.9 } },
     from: { behind: 0, turn: 0, range: 5400, x: 0.46, y: -0.44, lit: 198, zoom: 1 }, to: { x: 0.2, y: -0.26 } },
+  // Six pods fall to the great storm. Its last frame is the first frame of `storm`.
+  { id: 'fall', on: 'storm', secs: 13, ease: 1.5, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 14, true], shake: 0.5, globe: { clear: true, plain: true }, pods: 'fall',
+    from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 195, zoom: 0.7 }, to: { lit: 198.2, zoom: 0.84 } },
   // The great storm turns.
-  { id: 'storm', on: 'storm', secs: 6.6, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5,
+  { id: 'storm', on: 'storm', secs: 6.6, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5, globe: { clear: true, plain: true },
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
 // The intro that plays now: its order, lengths and looks. The rest of CUTS waits for a place in it.
@@ -251,9 +336,9 @@ const NOW: Record<string, Partial<Cut>> = {
   survey: {}, log: { how: 0 }, news: { how: 0, secs: 3.5 }, print: {}, notice: { how: 0 }, path: { how: 0 }, dome: {},
   chip: { year: 1996, scope: 5, world: undefined, probes: undefined, photo: { kind: 2, shift: [0, -7, 0, 7] },
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 } },
-  paper: { how: 0 }, dot: {}, sent: {}, heat: {}, violet: {}, azure: {}, voyage: {},
+  paper: { how: 0 }, dot: {}, sent: { secs: 6, storms: 1, probes: FOUR }, heat: {}, violet: {}, azure: {}, voyage: { projector: undefined },
   near: { secs: 4.4, dim: undefined, ship: passing(11, 1400, 265), from: { behind: 118, turn: 24, range: 50, x: 0.14, y: 0.36, lit: 150, zoom: 0.9 }, to: { zoom: 0.88 } },
-  rim: {}, storm: {},
+  rim: { secs: 5.2 }, storm: {},
 };
 /** The cuts that the intro plays, first to last: 95 s. */
 export const INTRO: Cut[] = Object.entries(NOW).map(([id, own]) => ({ ...CUTS.find(c => c.id === id)!, ...own, id: `${id}@now` }));
@@ -358,6 +443,29 @@ const sway = (t: number, seed: number) => 0.009 * wave(t, 0.23, seed) + 0.005 * 
 // The signal: the star brightens and fades once in each photograph, over about 3 s.
 const signal = (at: number, secs: number) => Math.exp(-(((at - 0.55 * secs) / 0.75) ** 2));
 
+// The belts' clock in a probe's still picture, in seconds.
+const STILL = 40;
+// What a still picture holds: the belts' turn, its lightning, and its finest cloud.
+function frozen({ uCam, uFwd, uRight, uUp }: ReturnType<typeof view>, { flash = [], detail }: Probe, range: number) {
+  const uBandBolt = new Float32Array(16), eye = [uCam[0], uCam[1] + R, uCam[2]], dot = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i], 0);
+  flash.forEach(([x, y, km, light], i) => {
+    // The cloud under this place in the picture.
+    const d = sum(sum(uFwd, 1, uRight, x), 1, uUp, y), a = dot(d, d), b = dot(eye, d), h = b * b - a * (dot(eye, eye) - R * R);
+    if (h > 0) uBandBolt.set([...bandPlace(sum(eye, 1 / R, d, (-b - Math.sqrt(h)) / a / R), STILL), km, light], 4 * i);
+  });
+  return { uT: STILL, uBandBolt, ...(detail ? { uPixA: detail / ((range - 1) * R) } : {}) };
+}
+// The picture on show at this share of the shot.
+function picture(c: Cut, k: number, count: number) {
+  const all = c.probes;
+  if (!all?.[0].secs) return Math.min(count - 1, Math.floor(k * count));
+  let n = 0, left = k * all.reduce((a, p) => a + p.secs!, 0);
+  while (n < count - 1 && left >= all[n].secs!) left -= all[n++].secs!;
+  return n;
+}
+// The projector: its lamp's rise and fall between slides, in seconds. A slide drops in `drop` half frames.
+const LAMP = { up: 0.05, down: 0.17, drop: 0.02 };
+
 export function makeBrief(still: () => boolean) {
   // The cuts that play now: the splash screen, the briefing, or the one after the pod is lost.
   const OPEN = [SPLASH];
@@ -372,13 +480,20 @@ export function makeBrief(still: () => boolean) {
     const c = (brief.hold ? CUTS : reel)[i], hold = still(), k = hold ? 0.5 : Math.min(1, at / c.secs) ** (c.ease ?? 1);
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
-    const count = c.slides?.length ?? c.probes?.length ?? c.photo?.shift.length ?? c.pages?.length ?? 1, n = Math.min(count - 1, Math.floor(k * count)), slide = c.slides?.[n], probe = c.probes?.[n];
+    const count = c.slides?.length ?? c.probes?.length ?? c.photo?.shift.length ?? c.pages?.length ?? 1, n = picture(c, k, count), slide = c.slides?.[n], probe = c.probes?.[n], boat = probe?.ship ?? c.ship;
     if (probe) Object.assign(eye, probe.from);
     if (slide) {
       eye.range = slide[0] / c.tan;
       eye.x += AIM * Math.sin(n * 2.4);
       eye.y += AIM * Math.sin(n * 4.1);
       eye.lit += Math.sin(n * 1.7);
+    }
+    let gate: BriefLook['gate'];
+    // Slides faster than three a second get no lamp.
+    if (c.projector && !hold && c.secs > count / 3) {
+      const each = c.secs / count, t = at - n * each, rise = n < count - 1 ? Math.max(0, 1 - (each - t) / LAMP.up) : 0, fall = n ? Math.max(0, 1 - t / LAMP.down) : 0;
+      gate = [Math.max(0.6 * rise, fall * fall), 0.5 + 0.28 * Math.sin(n * 2.1 + (rise > 0 ? 2.1 : 0))];
+      if (n) eye.y += LAMP.drop * Math.exp(-t / 0.05) * Math.cos(40 * t);
     }
     if (c.shake && !hold) {
       const k = c.shake * brief.shake;
@@ -388,14 +503,18 @@ export function makeBrief(still: () => boolean) {
     }
     // Reduced motion shows the eye open, then shut.
     const lid = c.shuts ? Math.min(1, Math.max(0, (at - c.shuts[0]) / (c.shuts[1] - c.shuts[0]))) : 0, shut = hold ? Math.round(lid) : lid * lid * (3 - 2 * lid);
-    const off = c.ship && c.ship.from.map((v, n) => v + (c.ship!.to[n] - v) * k);
-    const ship: BriefShip | null = off ? { x: (c.ship!.by?.[0] ?? eye.x) + off[0] * Math.min(1, 1.6 / asp), y: (c.ship!.by?.[1] ?? eye.y) + off[1] * Math.min(asp, 1.6), size: c.ship!.size,
-      turn: c.ship!.turn, far: c.ship!.far, soft: c.ship!.soft ?? 0, burn: c.ship!.burn ? 1 : 0, day: c.ship!.day ?? 1, shade: c.ship!.shade, spin: hold ? 0 : at } : null;
+    const off = boat && boat.from.map((v, n) => v + (boat.to[n] - v) * k);
+    const ship: BriefShip | null = off ? { x: (boat.by?.[0] ?? eye.x) + off[0] * Math.min(1, 1.6 / asp), y: (boat.by?.[1] ?? eye.y) + off[1] * Math.min(asp, 1.6), size: boat.size,
+      turn: boat.turn, far: boat.far, soft: boat.soft ?? 0, burn: boat.burn ? 1 : 0, day: boat.day ?? 1, shade: boat.shade, spin: hold || probe ? 0 : at } : null;
+    const pods: BriefPods | null = c.pods ? { way: c.pods, at: hold ? c.secs / 2 : at, home: view(sun, { ...c.from, ...c.to }, c.on, c.tan, asp, false),
+      drift: c.ship ? [(c.ship.to[0] - c.ship.from[0]) * Math.min(1, 1.6 / asp) / c.secs, (c.ship.to[1] - c.ship.from[1]) * Math.min(asp, 1.6) / c.secs] : [0, 0] } : null;
     const words = brief.line == null ? said(c, at, hold, brief.trim) : { n: brief.line, ink: 1, typed: 9, soft: 1 }, year = YEARS.indexOf(yearOf(c, n) ?? 0);
     const look: BriefLook = { over: !!(c.heat || probe && c.on === 'planet'), mote: c.mote, speck: c.speck && c.speck[0].map((v, n) => v + (c.speck![1][n] - v) * k), words, year, haze: c.haze, grey: c.grey, pool: c.pool, dim: slide ? 0.6 : c.dim ?? 0, rim: [eye.x, eye.y], heat: (c.heat ?? 0) * (hold ? 1 : 1 + 0.6 * signal(at, c.secs)), world: c.world ? [eye.x + c.world[0] * eye.zoom, eye.y + c.world[1] * eye.zoom, 1] : c.speck ? [9, 9, 1] : [0, 0, 0],
-      sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1], warm: c.heat && !c.white ? 1 : 0, lamp: probe?.lamp ?? 1 };
+      sun: c.on === 'sun' ? sunSeen(eye, c.tan, asp) : [0, 0, -1], warm: c.heat && !c.white ? 1 : 0, lamp: probe?.lamp ?? 1, drag: probe?.drag, ends: probe?.ends, gate };
     const lens = view(sun, eye, c.on, c.tan, asp, !!(c.world ?? c.speck ?? c.photo ?? c.pages ?? c.film));
-    return { look, sun: probe?.day ? daylight(lens, probe.day) : c.day ? daylight(view(sun, c.from, c.on, c.tan, asp, false), c.day) : sun, ship, eye: lens, spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) : 0, gain: probe?.gain ?? c.gain, scope: probe?.scope ?? c.scope, storms: c.storms, shut: slide?.[1] ?? shut,
+    return { look, sun: probe?.day ? daylight(lens, probe.day) : c.day ? daylight(view(sun, c.from, c.on, c.tan, asp, false), c.day) : sun, ship, pods, eye: probe && c.on === 'planet' && !c.storms ? { ...lens, ...frozen(lens, probe, eye.range) } : lens, spin: slide ? n * LAPSE : c.spin && !hold ? at * (c.spin[0] + (c.spin[1] - c.spin[0]) * k / 2) - (c.spin[2] ? c.secs * (c.spin[0] + c.spin[1]) / 2 : 0) : 0, gain: probe?.gain ?? c.gain, scope: probe?.scope ?? c.scope, storms: c.storms, globe: c.globe, shut: slide?.[1] ?? shut,
+      // Slides that shut the storm blend its eye into the cloud.
+      melt: !!c.slides && c.slides[0][1] < c.slides[c.slides.length - 1][1],
       // Each slide is a cut of its own.
       cut: CUTS.indexOf(c) + n / 100,
       photo: c.pages || c.film ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0,

@@ -128,6 +128,14 @@ void main() {
 export const GLOBE = /* glsl */`
 uniform sampler2D uBelts, uMap, uSwirl;
 uniform float uGlobe, uPixA, uT;
+// 1: the rings throw no shadow on the clouds.
+uniform float uClear;
+// 1: close to the planet, each flash follows its band.
+uniform float uStreak;
+// 1: one storm in the belts has a sharp, dark eye.
+uniform float uPupil;
+// 1: the great storm's eye melts into its arms.
+uniform float uMelt;
 // Thunderstorms in the bands: atlas place, radius in km, light.
 uniform vec4 uBandBolt[4];
 ${SHUT}
@@ -141,12 +149,25 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
   uv.x -= uT * (0.00038 + 0.000055 * sin(39.0 * lat));
   float facing = max(0.001, -dot(n,rd));
   float lod = log2(max(1.0, t * uPixA * ${BELT_WIDTH}.0 / (6.2831853 * R * sqrt(facing))));
+  float ring = 0.0;
+  if (uPupil > 0.0) {
+    // The oval's own size and place in BELTS_FS.
+    vec2 whirl = vec2(fract(uv.x-0.479+0.5)-0.5, uv.y-0.554)/vec2(0.022,0.028);
+    ring = length(whirl);
+    // The far lens blurs the belts. The eye keeps its cloud arms.
+    lod = max(0.0, lod-2.4*uPupil*exp(-0.3*ring*ring));
+  }
   vec4 w = textureLod(uBelts, uv, lod);
   vec3 base = mix(vec3(0.11,0.24,0.32), vec3(0.26,0.51,0.47), w.g);
   base = mix(base, vec3(0.43,0.32,0.54), 0.68*w.b);
   vec3 ice = mix(vec3(0.75,0.89,0.85), vec3(1.0,0.92,0.79), w.g);
   vec3 alb = mix(base, ice, smoothstep(0.24, 0.84, w.r));
   alb *= 0.66 + 0.6*w.r + 0.22*(w.a-0.5);
+  if (uPupil > 0.0) {
+    // The cloud frays the eye's edge. A pale wall stands round it.
+    ring += 0.34*(w.r-0.5);
+    alb *= 1.0+uPupil*(0.3*exp(-9.0*(ring-0.62)*(ring-0.62))-0.86*(1.0-smoothstep(0.08,0.5,ring)));
+  }
   float range = length(p.xz - ST_C);
   float local = (1.0 - smoothstep(3200.0, 7100.0, range)) * step(0.0,n.y);
   // Resolve the eye first. Keep the distant bands on the globe for longer.
@@ -166,12 +187,21 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
     vec3 storm = deckTint(m.g, min(1.0,m.b+0.1), spiral);
     float relief = 0.77 + 0.38 * smoothstep(0.01, 0.92, m.r);
     relief += 0.042*roll*(1.0-spiral);
-    relief *= mix(0.058,1.0,smoothstep(0.04,0.24,sr/eyeOpen()));
+    float wall = sr/eyeOpen(), rise = smoothstep(0.04,0.24,wall);
+    if (uMelt > 0.0) {
+      // The dark winds out along the storm's three arms.
+      vec2 e = (xz-ST_C)/ST_AX;
+      float arm = sin(3.0*atan(e.y,e.x+1e-7)-7.05*log(max(wall,0.01))+0.3*roll);
+      rise = smoothstep(0.0,0.46,wall+0.32*arm*wall*(1.0-smoothstep(0.2,0.55,wall)));
+      // Cloud fills the eye as it shuts.
+      rise = mix(rise,1.0,0.85*smoothstep(0.1,1.05,uShut));
+    }
+    relief *= mix(0.058,1.0,rise);
     alb = mix(alb,storm*relief,local);
   }
   float mu = dot(n,SUN);
   float day = smoothstep(-0.14, 0.18, mu);
-  float shade = ringShadow(p);
+  float shade = mix(ringShadow(p), 1.0, uClear);
   float direct = pow(0.5*(mu+sqrt(mu*mu+0.0016)),0.68)*day;
   vec3 light = (0.18 * day + 2.1 * direct) * shade * vec3(1.0,0.97,0.9);
   light += vec3(0.012,0.025,0.04) * (0.42 + 0.58 * cos(lat));
@@ -186,12 +216,14 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
     vec4 f = uBandBolt[k];
     if (f.w<=0.0) continue;
     vec2 d = vec2((fract(uv.x-f.x+0.5)-0.5)*6.2831853*cos(lat),(uv.y-f.y)*3.14159265)*R/f.z;
-    d = d*vec2(0.52,1.0)+0.9*vec2(w.a-0.5,w.r-0.5);
+    d = d*vec2(mix(0.52,0.32,uStreak),1.0)+0.9*vec2(w.a-0.5,w.r-0.5);
     float q = dot(d,d);
     float core = exp(-3.0*q);
     bolt += f.w*(1.4*vec3(0.86,0.92,1.0)*core+0.8*vec3(0.22,0.32,0.6)*exp(-0.62*q));
   }
-  bolt *= (0.22+1.25*smoothstep(0.26,0.8,w.r))*(0.55+0.9*w.a)*sqrt(facing);
+  // Close up, the dark belts cut through the glow.
+  float cut = mix(0.22+1.25*smoothstep(0.26,0.8,w.r), 0.07+1.4*smoothstep(0.34,0.68,w.r), uStreak);
+  bolt *= cut*(0.55+0.9*w.a)*sqrt(facing);
   farDeck += bolt*(1.0-approach);
   float phase = clPhase(dot(rd,SUN));
   float beam = 1.06*phase*shade*mix(1.0,face,0.56*local);

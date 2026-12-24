@@ -176,6 +176,8 @@ class DiveGPU {
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut }, this.images);
     if (f.globeOnly) {
       const photo = f.brief?.photo, look = f.brief?.look, still = !!f.still;
+      // The projector's lamp shines on the filtered picture.
+      if (f.scope) f.scope.gate = look?.gate;
       if (f.scope && this.host.held(f.scope, this.w, this.h, still, f.brief && camera, photo, look)) return;
       // An old photograph needs no planet.
       if (photo) return this.host.print(photo, look!, still, camera);
@@ -183,7 +185,7 @@ class DiveGPU {
       let scene = t.scene;
       if (f.brief) {
         scene = t.cabin;
-        if (f.brief.ship) this.host.ship().draw(t.scene, f.brief);
+        if (f.brief.ship || f.brief.pods) this.host.ship().draw(t.scene, f.brief);
         this.host.title().draw(t.scene.texture, scene, f.brief, Number(f.final.uExp), f.flare ?? [0, 0, 0, 0]);
         // The first shot also builds the photographs' and the papers' passes, so their cuts do not stall.
         if (!this.primed && f.scope) {

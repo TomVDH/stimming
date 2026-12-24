@@ -196,8 +196,8 @@ export function bandPlace(n: number[], t: number): [number, number] {
   return [u - Math.floor(u), 0.5 + lat / Math.PI];
 }
 
-/** A picture's axes, as the shaders take them. small: the storms' size in it, 1 as at Orbit. */
-export interface BandView { fwd: number[]; right: number[]; up: number[]; small: number }
+/** A picture's axes, as the shaders take them. small: the storms' size in it, 1 as at Orbit. streak: each flash follows its band. */
+export interface BandView { fwd: number[]; right: number[]; up: number[]; small: number; streak?: boolean }
 const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // A dark place inside the picture, or null.
 function placeIn(view: BandView, eye: number[], sun: number[], t: number): [number, number] | null {
@@ -232,6 +232,8 @@ export function stepBands(B: BoltState, dt: number, { cam, sun, t, soft, live, v
     // A picture has its own storm, which moves now and then.
     if (view && (!B.spot || Math.random() < 0.4)) B.spot = placeIn(view, eye, sun, t);
     const at = view ? B.spot : i >= 0 ? [CELLS[i].u, CELLS[i].v] : null, small = view?.small ?? 1;
+    // The beats of a small storm stay inside it.
+    const hop = view?.streak ? small : 1;
     if (at) {
       B.storm = i;
       const n = soft ? 1 : 1 + Math.floor(Math.random() * 2.6);
@@ -245,7 +247,7 @@ export function stepBands(B: BoltState, dt: number, { cam, sun, t, soft, live, v
           let at = 0;
           for (let left = 2 + Math.floor(Math.random() * 4); left > 0; left--) {
             at += rnd(0.045, 0.12);
-            beats.push({ at, u: u + rnd(-0.007, 0.007), v: v + rnd(-0.004, 0.004), km: km * rnd(0.5, 1), level: level * rnd(0.4, 1.15) });
+            beats.push({ at, u: u + hop * rnd(-0.007, 0.007), v: v + hop * rnd(-0.004, 0.004), km: km * rnd(0.5, 1), level: level * rnd(0.4, 1.15) });
           }
         }
         B.bands.push({ u, v, beats, wait, on: false, age: 0 });

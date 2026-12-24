@@ -1420,8 +1420,14 @@ function render(dt: number) {
   }
   // The far planet's shot and the sun's shot at the rim show the storms in the bands.
   stormy = !shot || !!shot.storms;
-  bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: shot.storms! } : undefined;
+  bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: shot.storms!, streak: shot.globe?.streak } : undefined;
   if (shot) globeEye = shot.eye.uCam;
+  march.uClear = shot?.globe?.clear ? 1 : 0;
+  march.uStreak = shot?.globe?.streak ? 1 : 0;
+  march.uMelt = shot?.melt ? 1 : 0;
+  march.uPupil = shot?.globe?.eye != null ? 1 : 0;
+  // The jets shear this storm away in minutes, so its picture holds the clock.
+  march.uT = shot?.globe?.eye ?? march.uT;
   // Film keeps no frame across a cut.
   if (cut !== (cut = shot?.cut ?? -1)) { film?.reset(); clearBands(B); bandFlash.fill(0); }
   // The first frame builds Film's and the telescope's passes, so no cut stalls.
@@ -1438,12 +1444,13 @@ function render(dt: number) {
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot ? shot.spin : 0;
   const shut = march.uShut = shot?.shut ?? 0;
-  if (spin || shut || spun || (lately && !turned)) {
+  const plain = march.uPlain = shot?.globe?.plain ? 1 : 0;
+  if (spin || shut || plain || spun || (lately && !turned)) {
     march.uTMap = S.tMap + spin;
     f.updateMap = true;
   }
   lately = turned;
-  spun = spin > 0 || shut > 0;
+  spun = spin !== 0 || shut > 0 || plain > 0;
   if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(shot ? { right: shot.eye.uRight, up: shot.eye.uUp, fwd: shot.eye.uFwd } : b) : undefined);
   else {
     renderGL(f);
@@ -1479,7 +1486,7 @@ function renderGL(f: Frame) {
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, funnel);
   if (f.updateMap) {
-    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV, uShut: f.march.uShut });
+    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV, uShut: f.march.uShut, uPlain: f.march.uPlain });
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, vol);
     gl.uniform1i(P.map.u.uVol, 0);

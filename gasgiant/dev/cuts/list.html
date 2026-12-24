@@ -16,6 +16,7 @@ const CUTS = `splash-planet|Splash|6|Title|The planet has a name and a pull befo
 sun|A1|3.5|Star alone|A star on its own. Nothing is wrong yet.|
 eclipse|A2|10.5|Planet covers the star|Something dark and very large can hide a star.|AC
 far|B|33|Ship flies away|The ship drops you here and leaves. Nobody comes back for you.|
+cast|AO|33|Six pods leave the ship|The ship lets go of its six pods.|B
 star|AB|20|Star, wide|The planet is a speck on its star. A whole ship came all this way for it.|
 shade|AN|8|Ship's shadow on the clouds|A ship 27 km long is small above this storm.|
 survey|C|5.3|Four old photographs|In 1957 a star flares up. The people who see it blame a bad photo.|
@@ -37,7 +38,7 @@ dates|M|5.9|List of dates|The message lists our history, then goes on past today
 bread|N|5.2|Journal, six graphs|It knew the price of bread, the births and the votes, eleven years early. Our choices may not be ours.|M
 seal|AJ|6.2|Sealed envelope|It knew the day on which we would open this envelope. It saw that decision coming too.|M
 sleep|AD|4.8|Eight sleepers, one dream|Eight strangers have one dream in the same night. It can get into our heads.|
-sent|O|6|Four probe photos|Watching is not enough, so we send probes. The trip takes longer than a life.|
+sent|O|13.48|Many probe photos, 2064 to 2288|Watching is not enough, so we send probes. The trip takes longer than a life.|
 early|AH|6.8|Ship in an old probe photo|A probe photographs our ship 240 years before we build it. We were always going to come.|
 heat|P|5.2|Red heat picture|One place on the planet is as warm as a hand. The storm may be alive.|AG
 violet|Q|4.6|Violet planet|The probe goes blind when it gets near. The storm may have done that.|
@@ -52,7 +53,8 @@ cargo|AK|5.2|Cargo list|The people who sent them book them as freight, by weight
 home|AL|7|Our Sun from the ship|The Sun is one dot among many. Nobody on this ship can go back.|
 port|AF|4.4|Pod window|The people in the pods breathe twice a minute. They live, and they cannot say no.|X
 near|X|9|Ship close|You are the only one awake, and the list of dates ends today.|
-rim|AC|5.2|Star at the planet's edge|The storm is open now, on the day you arrive.|
+rim|AC|6.9|Star at the planet's edge|The storm is open now, on the day you arrive.|
+fall|AP|13|Six pods fall to the storm|The six pods fall toward the storm.|Y
 storm|Y|6.6|Great storm turns|Every flare since 1957 was a call. You are the one who has to answer it.|`.split('\n').map(l => { const [id, tag, secs, name, means, twin] = l.split('|'); return { id, tag, secs: +secs, name, means, twin }; });
 const SHORT = 'splash-planet far survey notice rooms chip dot ones dates sent violet azure voyage crew list near rim storm'.split(' ');
 const $ = s => document.querySelector(s), own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
