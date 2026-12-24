@@ -1,5 +1,5 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
-import { DOOR, FAR_BACK, STATION, STRIP, SUB } from './dims.ts';
+import { DOOR, SQUARE, STATION, STRIP, SUB } from './dims.ts';
 import { midsOf, STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
 import { clear, floorOf, free, route } from './routes.ts';
@@ -49,10 +49,12 @@ function railStop(a: Train, i: number): Stop {
 const busStop = (all: Vehicle[], path: 'eastKerb' | 'westKerb', floor: FloorId, xs: number[], z: number, nz: number): Stop =>
   ({ floor, doors: xs.map(x => [x, z]), nx: 0, nz, load: 7, weight: 2, stands: () => Math.max(0, ...all.filter(v => v.path === path && v.door > 0.7).map(v => v.wait)) });
 
+// The middle of the pavement past the station's front.
+const FRONT = SQUARE.fore[1] + SQUARE.side / 2;
 // Where people come in from the dark and go out to it.
-const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: -27.5, z: FAR_BACK + 1 }];
+const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: 91, z: FRONT }];
 const WEST: Spot[][] = [
-  [{ floor: 'westBack', x: -91, z: -19.5 }, { floor: 'westBack', x: -51.4, z: FAR_BACK + 1 }],
+  [{ floor: 'westBack', x: -91, z: -19.5 }, { floor: 'westBack', x: -91, z: FRONT }],
   [{ floor: 'westFront', x: -91, z: 18 }, { floor: 'westFront', x: -52.5, z: 67 }],
 ];
 const STRIDE = 5.8, RIDE = 0.5;

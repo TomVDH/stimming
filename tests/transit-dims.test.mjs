@@ -1,7 +1,7 @@
 // Transit hub: the pure sizes. Each flight must land on its floor and miss the tracks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AVENUE, BLOCK, FLIGHTS, FLOOR, HALL_X, holeOf, LANES, LINE, PIERS, SIDE, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
+import { AVENUE, BLOCK, FLIGHTS, FLOOR, HALL_X, holeOf, LANES, LINE, PIERS, RING, SIDE, SQUARE, SQUARE_BACK, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
 
 const F = FLIGHTS;
 // The flight's strip lies on a line's platform, on the side n, at x.
@@ -90,4 +90,25 @@ test('the station stands clear of the street and its flights land in the hall', 
   for (const x of PIERS) assert.ok(x < AVENUE.kerb[0] - 0.5 || x > AVENUE.kerb[1] + 0.5 || x === AVENUE.mid, `${x}`);
   for (const f of [F.p1Left, F.p1Right, F.p2Left, F.p2Right, F.p3Left, F.p3Right]) assert.ok(f.x2 > HALL_X + 1.5);
   assert.ok(F.p1Left.z + 1.2 < STATION.platforms[0][0] - 2 && F.p1Left.z - 1.2 > STATION.platforms[0][1] + 2);
+});
+
+test('the square fills the ground behind the station, strip by strip', () => {
+  const strips = [SQUARE.fore, SQUARE.busOut, SQUARE.near, SQUARE.trams, SQUARE.far, SQUARE.busIn, SQUARE.plaza];
+  assert.equal(strips[0][0], BLOCK.back);
+  assert.equal(strips.at(-1)[1], SQUARE_BACK);
+  strips.slice(1).forEach(([z], i) => assert.equal(z, strips[i][1]));
+  // Two buses pass on a bus road; a tram clears each platform.
+  for (const [a, b] of [SQUARE.busOut, SQUARE.busIn]) assert.ok(a - b >= 2 * 2.55 + 1.5);
+  const [t1, t2] = SQUARE.tracks;
+  assert.ok(t1 + 1.325 < SQUARE.trams[0] && t2 - 1.325 > SQUARE.trams[1] && t1 - t2 > 2.65 + 0.5);
+  assert.ok(SQUARE.cross[0] + 1.8 < SQUARE.stand[0] && SQUARE.cross[1] - 1.8 > SQUARE.stand[1]);
+  assert.ok(SQUARE.door[0] > HALL_X && SQUARE.door[1] < BLOCK.x1);
+});
+
+test('the ring lies in the block, and its lanes and the trams clear its island', () => {
+  assert.ok(RING.x - RING.out > BLOCK.x0 && RING.z - RING.out > SQUARE_BACK && RING.z + RING.out < BLOCK.back);
+  assert.ok(RING.inner - 1.275 > RING.island && RING.outer + 1.275 < RING.out && RING.outer - RING.inner > 2.55 + 0.8);
+  assert.ok(Math.abs((SQUARE.trams[0] + SQUARE.trams[1]) / 2 - RING.z) < 0.01);
+  // The lanes that reach the ring fit between its kerbs.
+  for (const l of [AVENUE.north, AVENUE.south]) assert.ok(Math.abs(l.mid - RING.x) + 1.275 < RING.half);
 });

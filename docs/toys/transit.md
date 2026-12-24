@@ -20,8 +20,8 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Idea
 
-A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom.
-Plan: [transit.md](../plans/transit.md). Step 6 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. A tap does nothing yet.
+A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout.
+Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square is grey ground so far: cars drive round the roundabout, but no bus or tram comes. A tap does nothing yet.
 
 ## Rules
 
@@ -44,6 +44,7 @@ Tom, 2026-12-23: "Real subway train".
 Tom, 2026-12-23: "Build the buses".
 Tom, 2026-12-23: "zoom out a little to extend PoV -- but not much", "angle down so we can look at underground better". PBR, time of day and weather are for later.
 Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well", "what we currently are looking at is" the back of the station, "add 2" more "train tracks", "have the monorail out of the equation here".
+Tom, 2026-12-23, on the square's layout and a first view from its side: "Build it".
 Tom, 2026-12-23: "Good, build the tram".
 Tom, 2026-12-23: "simple yet clean catenaries by the station and for the tram".
 
@@ -58,8 +59,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | Quality and Reset (the front again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limit, distance, look-at point, lens, fit |
+| Settings | Quality and Reset (the square again) |
+| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limit, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -106,17 +107,19 @@ Local copies of shared code: none.
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 54 | Frame loop and draw |
-| `src/view.ts` | 79 | Camera: turn, tilt, zoom; canvas size |
+| `src/view.ts` | 81 | Camera: turn, tilt, zoom; canvas size |
 | `src/input.ts` | 87 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 118 | Every size (pure) |
-| `src/traffic.ts` | 205 | Road traffic: lanes, lights and followers (pure) |
+| `src/dims.ts` | 134 | Every size (pure) |
+| `src/traffic.ts` | 274 | Road traffic: lanes, lights and followers (pure) |
 | `src/rail.ts` | 85 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
-| `src/routes.ts` | 184 | Floors, what stands on them, and the quickest way over all floors (pure) |
-| `src/crowd.ts` | 181 | The people: come in, wait, board, get off (pure) |
+| `src/routes.ts` | 189 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/crowd.ts` | 183 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 173 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/build.ts` | 194 | The block, level by level |
+| `src/scene/grey.ts` | 183 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/build.ts` | 189 | The block, level by level |
+| `src/scene/square.ts` | 93 | The station square: ground, roundabout, soil |
+| `src/scene/rails.ts` | 10 | Two rails of one track |
 | `src/scene/traffic.ts` | 94 | The road vehicles: grey cars and vans, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/rail.ts` | 77 | The trams, trains and subway: place, moving copies, the people who ride the trams and the subway |
 | `src/scene/kit.ts` | 167 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
@@ -127,7 +130,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 60 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 62 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 59 | Bar spec |
+| `src/ui/bar.ts` | 60 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -135,17 +138,17 @@ Local copies of shared code: none.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | 4096 x 2048 | Depth | Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
-| Scene | Screen | `MeshStandardMaterial`, patched | Eight meshes: the solid block, the wires (no shadow), four walls, two tubes. One instanced mesh for each kind and paint of road vehicle, and one for the lamps |
+| Scene | Screen | `MeshStandardMaterial`, patched | Nine meshes: the solid block, the wires (no shadow), the soil under the square, four walls, two tubes. One instanced mesh for each kind and paint of road vehicle, and one for the lamps |
 | Scene, vehicles | Screen | `MeshStandardMaterial`, patched in `kit.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
-The patch does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. A tube drops the half that faces the camera.
+The patch does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
 
 ### Uniforms
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
-| `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 75.4 to 98 m; front 20.6 to 55 m |
+| `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 127 to 150 m; front 20.6 to 55 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
 | `uShine`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass | 0.45, 0.55, 2.4, 0.4 |
 
@@ -162,7 +165,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. Not measured yet with the tram and the wires |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the grey square: 5 to 11 ms a frame, CPU and GPU, at 1290 x 1234 in the pane, 2026-12-23 |
 
 ## State and storage
 
@@ -178,7 +181,7 @@ None.
 
 ## Tests and QA
 
-`tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the subway lines and their escalators keep clear of each other, the lanes fit the road, and each platform lies close to its trains.
+`tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the subway lines and their escalators keep clear of each other, the lanes fit the road, each platform lies close to its trains, the square's strips join, and the roundabout fits its lanes.
 
 ## Known issues
 

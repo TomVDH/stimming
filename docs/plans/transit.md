@@ -55,7 +55,7 @@ The rest of this plan is layout A, with the subway in an X (Tom, 2026-12-23).
 
 ![The section to scale](transit-section.svg)
 
-The block is 98 m wide and 94 m deep. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -73.4.
+The block is 98 m wide and 94 m deep, without the station square behind it. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -73.4.
 
 | Level | Floor, y (m) | What stands there, front to back |
 |---|---|---|
@@ -75,11 +75,11 @@ The block is 98 m wide and 94 m deep. x runs along the lines, y is height over t
 - The subway hall, the concourse and the street hall have an outer wall on all four sides. A wall that faces the camera sinks to a low stub, and rises again when it no longer faces the camera. Each tube is open on the camera's side.
 - The lines on the camera's side end near the block, so that they do not hide it.
 - The cut faces show slab, joint, soil layers and pipes.
-- The view looks down about 14.5 degrees. At that angle the trains show over the trams, and both subway lines show under the concourse.
+- A view of about 14.5 degrees shows the trains over the trams, and both subway lines under the concourse.
 
 ## The station square
 
-Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well". Tom, 2026-12-23: "Good, plan the square". This section is a proposal.
+Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well". Tom, 2026-12-23: "Good, plan the square", then "Build it". So the layout and the first view are his yes.
 
 ![The station square to scale](transit-square.svg)
 
@@ -101,21 +101,21 @@ The block grows 51.6 m to the back, from z -73.4 to z -125. The square itself is
 - **Trams:** a second line, straight through the island and the square, with one 32 m tram a track. It uses the same tram, wires and timetable as the first line.
 - **Lights at the ring:** the cars give way to the ring. When a tram comes, all entries go red, the ring empties, and the tram goes through.
 - **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
-- **Under the square:** soil. It sinks away like the walls when the camera looks from this side, so the subway hall still shows.
+- **Under the square:** soil. It goes when the camera looks from this side, so a low view shows the subway hall under the square.
 
 ### The view
 
-Today's first view hides the square: at 14.5 degrees the sight line over the last train meets the ground at z -118. The square needs a view from its own side.
+From the front the station hides the square: at 14.5 degrees the sight line over the last train meets the ground at z -118.
 
-- **First view (proposed):** from the square, over the roundabout, with the station behind it. Tom calls today's side "thet backside of the station". Tom decides.
+- **First view:** from the square, over the roundabout, with the station behind it. It looks down 23 degrees.
 - **Turning:** the look-at point slides towards the side that faces the camera. So each side keeps its present size on the screen, though the block is half as deep again.
 
 ### Steps
 
 Each is one commit and one look by Tom:
 
-1. The grey ground: square, roundabout, soil, entrance, and the view.
-2. Cars on the roundabout.
+1. The grey ground: square, roundabout, soil, entrance, and the view. Done. The avenue's cars go round the ring already.
+2. Cars on the left road, and the give-way rule.
 3. The second tram line, its wires and the lights at the ring.
 4. The buses and their stops.
 5. The people.
