@@ -10,6 +10,7 @@ import { LAP, SPEEDS } from './flow.ts';
 import { bakeSkins, setSkin, SKIN } from './skins.ts';
 import { AIR, SHAFT } from './air.ts';
 import { bakeShade, LAMPLIGHT } from './lamplight.ts';
+import { drawHall, GLOW, sizeGlow, warmGlow } from './glow.ts';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { clearFall, runFall, seek } from './fallbox.ts';
 import { END } from './fall.ts';
@@ -38,6 +39,7 @@ function resize() {
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
   renderer.setPixelRatio(pixelRatio(w, h, { low: slow.low }));
   renderer.setSize(w, h, false);
+  sizeGlow();
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   frame(camera, 0, reduced());
@@ -89,7 +91,7 @@ function pickTime(id: string) {
 }
 
 const clearSmall = () => { clearFall(); clearWalk(); clearSneeze(); };
-function draw() { renderer.render(scene, camera); }
+function draw() { drawHall(scene, camera); }
 function loop(now: number) {
   loopState.raf = 0;
   if (!loopState.visible) return;
@@ -229,11 +231,13 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     dustRow('spread', 'Reach, m', 14),
     dustRow('high', 'Height, m', 9),
     dustRow('last', 'Lasts, s', 32),
+    ...moduleRows('post3', GLOW, () => { draw(); wake(); }, { only: ['strength', 'radius', 'threshold', 'dirt'] }) as SettingRow[],
     ...moduleRows('smoke', DUSTLIGHT, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
     ...moduleRows('volnoise', BILLOW, () => { setDustLook(); draw(); wake(); }) as SettingRow[],
   ],
 } });
 readRows(ui, 'clouds', SHAFT);
+readRows(ui, 'post3', GLOW);
 readRows(ui, 'smoke', DUSTLIGHT);
 readRows(ui, 'volnoise', BILLOW);
 setDustLook();
@@ -256,6 +260,7 @@ for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.ad
   applyDay();
   setRun(belt);
   runCat(belt, nap, reduced(), camera);
+  warmGlow();
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   draw();

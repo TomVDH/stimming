@@ -1,6 +1,7 @@
 // The lamp rows: where they hang, and what they must keep clear of.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { dayAt } from '../shared/daytime.js';
 import { CORE, DECK, DECKS, GANTRY, GROUPS, LAMPS, lengthOf, lineAt } from '../sorter/src/hub/mega.ts';
 
 test('a deck lamp hangs just under its slab and over the belt below', () => {
@@ -33,4 +34,10 @@ test('the core belts stand on even layers, as the shader has them', () => {
   }
   // A lamp hangs over the boxes of the belt below it.
   assert.ok(layer - LAMPS.core.down > 5);
+});
+
+test('the lamps are off by day and at dusk, so those hours have no lamp light and no glow', () => {
+  // day.ts eases the lamps in above 0.15.
+  for (const hour of [11.5, 16.8]) assert.ok(dayAt(hour).lamps < 0.15, `hour ${hour}`);
+  assert.ok(dayAt(23).lamps > 0.85);
 });
