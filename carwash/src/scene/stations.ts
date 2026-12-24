@@ -362,10 +362,43 @@ vec4 mittersOnGlass(vec3 d, float tG) {
 // The blower: a long nozzle box rides down over the car; two more stand at the sides.
 vec3 blower(vec3 d, float tG, inout float t, vec3 col) {
   if (uBlow.z < 0.5) return col;
-  // The top nozzle: a box in the y-z plane, along the tunnel's width.
-  vec2 lo = vec2(uBlow.y - 0.11, -(uBlow.x + 0.22)) - uEye.yz, hi = vec2(uBlow.y + 0.16, -(uBlow.x - 0.22)) - uEye.yz;
+  // The duct: a round sheet-metal pipe across the tunnel, a circle in the y-z plane.
+  vec2 dc = vec2(uBlow.y + 0.15, -uBlow.x) - uEye.yz;
+  float qa = dot(d.yz, d.yz), qb = dot(d.yz, dc), qd = qb * qb - qa * (dot(dc, dc) - 0.0225);
+  if (qd > 0.0) {
+    float t0 = (qb - sqrt(qd)) / qa;
+    float X = uEye.x + d.x * t0 + EX;
+    if (t0 > tG && t0 < t && abs(X) < 1.8) {
+      t = t0;
+      vec2 n2 = (d.yz * t0 - dc) / 0.15;
+      vec3 n = vec3(0.0, n2.x, -n2.y);
+      vec3 W = vec3(X, uEye.y + d.y * t0 + EY, uS - uEye.z - d.z * t0);
+      vec3 Lp = lightAt(W, n);
+      float ang = atan(n2.x, n2.y);
+      // Flanged joints every 0.9 m, each with a ring of rivets.
+      float fx = abs(fract(X / 0.9 + 0.5) - 0.5) * 0.9;
+      float ring = smoothstep(0.03, 0.022, fx);
+      float rivet = ring * smoothstep(0.012, 0.006, length(vec2(fx, (fract(ang * 2.2) - 0.5) * 0.068)));
+      // Green paint, chipped to bare steel at the joints and along the belly.
+      float chip = smoothstep(0.5, 0.62, cwFbm(vec2(X * 7.0, ang * 1.6)) + 0.25 * ring - 0.2 * n2.x);
+      vec3 alb = mix(vec3(0.16, 0.24, 0.2) * (0.8 + 0.4 * cwN(vec2(X * 30.0, ang * 5.0))), vec3(0.36, 0.36, 0.37), chip);
+      alb = mix(alb, RUST, smoothstep(0.6, 0.8, cwN(vec2(X * 4.0, ang * 2.0 + 7.0))) * chip);
+      alb *= (1.0 + 0.25 * ring) * (1.0 - 0.5 * smoothstep(0.012, 0.0, abs(fx - 0.03))) * (1.0 - 0.6 * rivet);
+      col = alb * Lp * 0.5 + Lp * (0.1 + 0.25 * chip) * pow(max(n.y, 0.0), 8.0);
+      // The arch's two bulbs glint along the wet duct.
+      vec3 V = normalize(vec3(-d.x, -d.y, d.z));
+      float gl = 0.0;
+      for (int j = 0; j < 2; j++) {
+        vec3 lv = vec3(j == 0 ? -0.36 : 0.36, 2.8, A_BLOW - 0.07) - W;
+        gl += pow(max(dot(n, normalize(normalize(lv) + V)), 0.0), 40.0) / (0.3 + dot(lv, lv));
+      }
+      col += uArchC[8] * gl * (0.25 + 0.5 * chip) * (1.0 - 0.5 * rivet);
+    }
+  }
+  // The nozzle: a narrow lip under the duct, with the air slot along its underside.
+  vec2 lo = vec2(uBlow.y - 0.11, -(uBlow.x + 0.04)) - uEye.yz, hi = vec2(uBlow.y + 0.03, -(uBlow.x - 0.04)) - uEye.yz;
   vec2 inv = 1.0 / d.yz;
-  vec2 ta = (lo - vec2(0.0)) * inv, tb = (hi - vec2(0.0)) * inv;
+  vec2 ta = lo * inv, tb = hi * inv;
   vec2 tn = min(ta, tb), tf = max(ta, tb);
   float t0 = max(max(tn.x, tn.y), tG), t1 = min(tf.x, tf.y);
   if (t0 < t1 && t0 < t) {
@@ -374,13 +407,11 @@ vec3 blower(vec3 d, float tG, inout float t, vec3 col) {
     if (abs(X) < 1.8) {
       t = t0;
       vec3 W = vec3(X, P.y + EY, uS - P.z);
-      // The underside holds the air slot; the front carries a thin light.
       bool under = tn.x > tn.y;
-      col = vec3(0.16, 0.24, 0.2) * lightAt(W, under ? vec3(0.0, -1.0, 0.0) : vec3(0.0, 0.0, -1.0)) * 0.5;
+      // Bare steel, worn bright along the lip.
+      col = vec3(0.3, 0.31, 0.32) * (0.75 + 0.5 * cwN(vec2(X * 25.0, P.y * 60.0))) * lightAt(W, under ? vec3(0.0, -1.0, 0.0) : vec3(0.0, 0.0, -1.0)) * 0.4;
       float pw = max(0.004, t0 * uPix);
-      float line_ = under ? smoothstep(pw * 2.0, 0.0, abs(-P.z - uBlow.x) - 0.012) : smoothstep(pw * 2.0, 0.0, abs(P.y - (uBlow.y - 0.08)) - 0.006);
-      col *= 1.0 - 0.75 * line_;
-      col *= 1.0 - 0.25 * step(0.5, fract(X * 4.0));
+      if (under) col *= 1.0 - 0.85 * smoothstep(pw * 2.0, 0.0, abs(-P.z - uBlow.x) - 0.012);
     }
   }
   // The side towers.
