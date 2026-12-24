@@ -189,8 +189,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | Boxes and codes | Four cartons and two mailers, in the two inks of their zone: a kraft box with the icon's two-ink sticker, or a box in plain ink, stripes, dots or a ribbon. The loops are mixed; a cage holds one colour. A thermal label shows the route code, bars and the zone's first ink. The same code is on the chute's board, the cage's cards and the bay's board. | Built |
 | Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built |
 
-- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts`, `fall.ts`, `walk.ts`, `cat.ts` and `catshape.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`, `tests/sorter-walk.test.mjs`, `tests/sorter-cat.test.mjs`.
-- `src/hub/parcels.ts` repeats the paths of `flow.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/megalines.ts` repeats `lineAt` of `mega.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
+- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts`, `fall.ts`, `walk.ts`, `cat.ts`, `catshape.ts` and `sneeze.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`, `tests/sorter-walk.test.mjs`, `tests/sorter-cat.test.mjs`, `tests/sorter-sneeze.test.mjs`.
+- `src/hub/parcels.ts` repeats the paths of `flow.ts` and `hopAt` of `sneeze.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/megalines.ts` repeats `lineAt` of `mega.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
 - The CPU sets the vans and the loaders from `bays.ts` each frame.
 - A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and two bright inks. `X01-07` is line haul from loop 1, in white and red, `N02-03` is the second tier on the left, by its third tower; `S` is the right side. `L05` is the fifth deck on the left. `D07` is a dock door, `---` is a chute with no box. All codes are made up.
 - A box keeps its kind, seed and code from the trailer to the van. Its fall into the cage is in `src/hub/goods.ts` and repeats in `src/hub/cages.ts`. Change both together.
@@ -210,10 +210,13 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - The box with legs (Tom, 2026-12-23: 'Box with legs'): a real box on a loop gets two long legs and red boots, steps off its carrier and walks over the full cages to a `---` chute. It stands over the slide, sits, pulls its legs in and slides into the empty cage. The walk takes about 35 s. The first comes after 140 s, the next 220 s after each end.
 - The box's place on the carrier and in its own cage stays empty for that trip. The two `---` cages take turns and keep up to eight walkers each. A full cage is empty again at its next walk.
 - `walk.ts` picks a box whose way is clear: no cage or tugger meets a foot, and cages hide the box from the camera for a short time only.
-- An event takes over the cuts while it lasts, and the other event waits until 20 s after it. The Box with legs view starts a walk at once. With reduced motion the cuts stay, and that view stands still at the chute. The Dev sheet has the Box with legs group.
+- An event takes over the cuts while it lasts, and the other events wait until 20 s after it. The Box with legs view starts a walk at once. With reduced motion the cuts stay, and that view stands still at the chute. The Dev sheet has the Box with legs group.
 - The cat (Tom, 2026-12-23: 'Cat on a carrier', 'make the cat black'): a black cat sleeps on carrier 434 of the middle loop and rides it all day. That carrier takes no box on either lap. The cat breathes; now and then an ear twitches or the tail tip lifts. With reduced motion it only breathes.
 - The cat is drawn in code, with no model file: soft round parts make one skin, and 26 000 real hairs grow on it. Past 22 m the hair does not draw.
 - The Cat on a carrier view rides with the cat. With reduced motion the eye stands still over the track and moves on every 12 m. The Dev sheet has the Cat on a carrier group.
+- The sneezing box (Tom, 2026-12-23: 'Sneezing box'): a real box on an outer loop takes three breaths, each one deeper, and sneezes. Its lid bursts open and packing foam lands on the empty carrier in front. Each box within 30 m hops, in a wave of 11 m/s that starts at the sneezer.
+- The sneezer then rides on as a plain box. The first sneeze comes after 80 s, the next 190 s after each end. The two outer loops take turns; the cat's loop never hops. It has no sound.
+- `sneeze.ts` picks a box with an empty carrier in front and a full row behind it. The Sneezing box view asks for a sneeze at once and rides beside the box. With reduced motion the eye stands still at metre 75. The Dev sheet has the Sneezing box group.
 
 | File | Role |
 |---|---|
@@ -237,6 +240,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/cat.ts` | Pure carrier, ride, sleep and camera of the cat |
 | `src/hub/catshape.ts` | Pure shape of the cat: its soft parts, skin, face, ears, coat colours and hairs |
 | `src/hub/catskin.ts` | Draws the cat, its breath, ears, tail and soft shadow |
+| `src/hub/sneeze.ts` | Pure timing, pose, hop, foam and camera of the sneezing box |
+| `src/hub/sneezebox.ts` | The sneezing box, its lid, foam and soft shadows |
 | `src/hub/shell.ts` | Dock walls, decks, girders, gantries, pylons, trusses |
 | `src/hub/track.ts` | Floor and paint, tracks, chutes, the row of empties |
 | `src/hub/cages.ts` | GPU cages, their stock and the tuggers |
@@ -248,7 +253,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/skins.ts` | The shared surfaces on each material |
 | `src/hub/air.ts` | Sun shafts and lamp cones in the dust |
 | `src/hub/day.ts` | Time of day and shadows |
-| `src/hub/cuts.ts` | 20 views; keys 1 to 9 hold the first nine; the two events take over the cuts |
+| `src/hub/cuts.ts` | 21 views; keys 1 to 9 hold the first nine; the three events take over the cuts |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
 
 ## The station (`?station`)
@@ -366,6 +371,7 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 `tests/sorter-fall.test.mjs`: the falling box: no jump, slow, clear of the bridges, flat on the floor, and its hold on the cuts.
 `tests/sorter-walk.test.mjs`: the box with legs: no jump, one foot planted, clear of track, cages and slides, a clear way soon at each pace, and one event at a time.
 `tests/sorter-cat.test.mjs`: the cat: a carrier with no box, a smooth ride, a sleep with no jump, a shape that fits its belt, and a clear camera.
+`tests/sorter-sneeze.test.mjs`: the sneezing box: no jump, a hop at real speed, foam that lands on the empty carrier, a full row at each pace, a box that comes back, and a smooth camera.
 The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.

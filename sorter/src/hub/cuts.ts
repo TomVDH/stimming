@@ -4,6 +4,7 @@ import { cut, frame as still, HOLD, recut, SHOTS, type Shot } from '../hall/cuts
 import { fall, falling, holdFall, hurry, SPOT } from './fall.ts';
 import { catArea, catEye } from './cat.ts';
 import { askWalk, GOALS, holdWalk, walk, walkEye, walking } from './walk.ts';
+import { askSneeze, holdSneeze, sneezeArea, sneezeAt, sneezeEye, sneezing } from './sneeze.ts';
 import { FEED, LOOP, LOOPS, supplyX } from './flow.ts';
 
 const X = LOOPS[1] + LOOP.r;
@@ -28,19 +29,20 @@ const HUB: Shot[] = [
   { id: 'top', name: 'From above', eye: [2, 30, -16], look: [2, 0, -22], drift: [0, 0, -30], lens: 62, fit: 70 },
   { id: 'fall', name: 'Falling box', eye: [36, 4.5, -321], look: [SPOT.x, 7.5, SPOT.z + 3], drift: [0, 0, 0], lens: 55, fit: 12 },
   { id: 'walk', name: 'Box with legs', eye: [0, 0, 0], look: [0, 0, -1], drift: [0, 0, 0], lens: 50, fit: 3.4 },
+  { id: 'sneeze', name: 'Sneezing box', eye: [0, 0, 0], look: [0, 0, -1], drift: [0, 0, 0], lens: 46, fit: 1.5 },
 ];
 // The hub and the hall never run on one page, so the hub takes the list.
 SHOTS.splice(0, SHOTS.length, ...HUB);
 export * from '../hall/cuts.ts';
 
 // The last views belong to the events, in this order.
-const EVENTS = [{ on: falling, ask: hurry, hold: holdFall }, { on: walking, ask: askWalk, hold: holdWalk }];
-const FIRST = HUB.length - EVENTS.length, SHOT = HUB[FIRST], WALK = HUB[FIRST + 1], FOOT = SHOT.eye[1];
+const EVENTS = [{ on: falling, ask: hurry, hold: holdFall }, { on: walking, ask: askWalk, hold: holdWalk }, { on: sneezing, ask: askSneeze, hold: holdSneeze }];
+const FIRST = HUB.length - EVENTS.length, SHOT = HUB[FIRST], WALK = HUB[FIRST + 1], ACHOO = HUB[FIRST + 2], FOOT = SHOT.eye[1];
 const PET = HUB.find(s => s.id === 'cat')!;
 // The seconds of plain cuts between two events.
 const REST = 20;
-// The cut that an event broke into, and the walk's chute.
-let back = 0, goal = -1;
+// The cut that an event broke into, the walk's chute, and the sneeze's loop.
+let back = 0, goal = -1, loop = 0;
 // The belt's metres, and the seconds of the cat's sleep.
 const ride = { run: 0, t: 0 };
 export const setRide = (run: number, t: number) => { ride.run = run; ride.t = t; };
@@ -67,6 +69,13 @@ export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boo
     const { cx } = GOALS[goal];
     WALK.area = [cx - 34, cx + 34, -345, -225];
     if (SHOTS[cut.at] === WALK) recut();
+  }
+  sneezeEye(calm, ACHOO.eye, ACHOO.look);
+  // A sneeze on the other loop is a new cut too.
+  if (loop !== sneezeAt()) {
+    loop = sneezeAt();
+    ACHOO.area = sneezeArea();
+    if (SHOTS[cut.at] === ACHOO) recut();
   }
   // The cat's view goes with it, so its shadows draw again when it leaves their floor.
   catEye(calm, ride.run, ride.t, PET.eye, PET.look);

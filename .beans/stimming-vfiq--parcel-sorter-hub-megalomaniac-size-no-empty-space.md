@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T11:26:15Z
-updated_at: 2026-12-23T23:06:28Z
+updated_at: 2026-12-24T04:45:21Z
 parent: stimming-e74b
 ---
 
@@ -28,4 +28,4 @@ One visual change, one commit, one look each:
 
 Cat: Tom, 2026-12-23: 'make the cat black'. The first cat was a ginger tabby.
 
-- [ ] Sneezing box (Tom's pick, 2026-12-23: 'Sneezing box'): a box sneezes and its whole row hops
+- [x] Sneezing box (Tom's pick, 2026-12-23: 'Sneezing box'): a box sneezes and its whole row hops

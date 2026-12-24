@@ -1,6 +1,6 @@
 // Every box and carrier, placed by the vertex shader: the CPU sends one clock.
 // The paths repeat flow.ts; change both together.
-import { BufferAttribute, Color, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type BufferGeometry, type Scene } from 'three';
+import { BufferAttribute, Color, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, Vector2, Vector4, type BufferGeometry, type Scene } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mats } from '../hall/surfaces.ts';
 import { BOX } from '../hall/parts.ts';
@@ -12,8 +12,15 @@ import {
 } from './flow.ts';
 import { CARTONS, boxOf, routeOf } from './goods.ts';
 import { bagShape, boxSkin, boxTag, cartonShape } from './labels.ts';
+import { G, HOP } from './sneeze.ts';
 
-export const clock = { uRun: { value: 0 } };
+export const clock = {
+  uRun: { value: 0 },
+  // The sneeze: its loop's middle, its metre, its seconds and the pace.
+  uHop: { value: new Vector4(0, 0, -1, 0) },
+  // The first hop's height and the speed of the wave.
+  uHopLook: { value: new Vector2(HOP.high, HOP.wave) },
+};
 export function setRun(run: number) {
   clock.uRun.value = ((run % PERIOD) + PERIOD) % PERIOD;
   setLong(run);
@@ -47,8 +54,30 @@ attribute float aOut;
 varying float vScan;
 // The scan plane of this box, while it rides the supply belt.
 float pScan;
+uniform vec4 uHop;
+uniform vec2 uHopLook;
+// The tilt in a hop: about x, then about z.
+vec2 pTip;
+// The height of a box in the sneeze's hop. This repeats hopAt of sneeze.ts.
+float hopNow(float cx, float d, float since, float left) {
+  if (uHop.z <= 0.0 || abs(cx - uHop.x) > 1.0) return 0.0;
+  float k = abs(mod(d - uHop.y + ${n(LAP / 2)}, ${n(LAP)}) - ${n(LAP / 2)}), far = k / ${n(HOP.reach)};
+  float h = uHopLook.x * (1.0 - ${n(1 - HOP.far)} * far) * clamp((1.0 - far) * 8.0, 0.0, 1.0);
+  float air = sqrt(8.0 * h / ${n(G)}), s = uHop.z - k / uHopLook.y, all = air * ${n(1 + HOP.bounce)}, w = s * uHop.w;
+  if (s <= 0.0 || s >= all || since < w || left + w < all * uHop.w) return 0.0;
+  bool first = s < air;
+  float u = first ? s / air : (s - air) / (air * ${n(HOP.bounce)}), top = first ? h : h * ${n(HOP.bounce ** 2)};
+  pTip = (vec2(fract(vTag.w * 37.0), fract(vTag.w * 53.0)) - 0.5) * 0.55 * sin(3.14159 * u) * top / uHopLook.x;
+  return 4.0 * top * u * (1.0 - u);
+}
+vec3 tipBy(vec3 v) {
+  v.yz = turnBy(pTip.x) * v.yz;
+  v.xy = turnBy(pTip.y) * v.xy;
+  return v;
+}
 void parcelPath() {
   pScan = 1e4;
+  pTip = vec2(0.0);
   float Y = ${n(LOOP.y)}, yaw = 0.0;
   float cx = aRide.x, ride = aRide.z, merge = aRide.w;
   float dA = ${n(LOOP.near)} - merge, sx = cx + ${n(LOOP.r + INDUCT.off)};
@@ -73,6 +102,7 @@ void parcelPath() {
     else shown = false;
   } else if (t <= ride) {
     pAt = loopAt(cx, dA + t, yaw);
+    pAt.y += hopNow(cx, dA + t, t, ride - t);
   } else {
     float u = t - ride, dk = dA + ride, none, side = sign(aOut);
     float along = dk < ${n(STRAIGHT)} ? -1.0 : 1.0;
@@ -112,14 +142,15 @@ void parcelPath() {
 `;
 
 // Moves each copy along its path, in a standard material.
-// scan adds the tunnel's light and its red line to a box.
-export function onPath(mat: MeshStandardMaterial, glsl: string, key: string, scan = false) {
+// scan adds the tunnel's light and its red line to a box; tips lets it tilt in a hop.
+export function onPath(mat: MeshStandardMaterial, glsl: string, key: string, scan = false, tips = false) {
+  const tip = (v: string) => tips ? `\n${v} = tipBy(${v});` : '';
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, clock);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${LOOP_GLSL}${glsl}`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nparcelPath();\nobjectNormal.xz = pTurn * objectNormal.xz;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;${scan ? '\nvScan = transformed.z - pScan;' : ''}`);
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nparcelPath();${tip('objectNormal')}\nobjectNormal.xz = pTurn * objectNormal.xz;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${tip('transformed')}\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;${scan ? '\nvScan = transformed.z - pScan;' : ''}`);
     if (!scan) return;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vScan;')
@@ -189,7 +220,7 @@ export function buildParcels(scene: Scene) {
     geo.setAttribute('aOut', list.of = new InstancedBufferAttribute(new Float32Array(out), 1));
     geo.setAttribute('aBox', new InstancedBufferAttribute(new Float32Array(tag), 2));
     const skin = new MeshStandardMaterial({ map: bag ? null : mats.card.map });
-    const boxes = new InstancedMesh(geo, boxSkin(onPath(skin, PARCEL_GLSL, 'hub-parcel', true), bag > 0), out.length);
+    const boxes = new InstancedMesh(geo, boxSkin(onPath(skin, PARCEL_GLSL, 'hub-parcel', true, true), bag > 0), out.length);
     boxes.frustumCulled = false;
     boxes.receiveShadow = true;
     scene.add(boxes);

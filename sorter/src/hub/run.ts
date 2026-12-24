@@ -16,6 +16,8 @@ import { clearWalk, runWalk, seekLegs } from './walkbox.ts';
 import { WALK } from './walk.ts';
 import { PET, runCat } from './catskin.ts';
 import { catWay } from './cat.ts';
+import { clearSneeze, runSneeze, seekAchoo } from './sneezebox.ts';
+import { HOP, SNEEZE } from './sneeze.ts';
 import { BILLOW, DUST, DUSTLIGHT, setDustLook } from './dust.ts';
 import { frame, nextCut, NUDGE, pickCut, recut, setRide, SHOTS } from './cuts.ts';
 
@@ -97,6 +99,7 @@ function loop(now: number) {
   setRun(belt);
   runFall(sdt, belt, SPEEDS[pace]);
   runWalk(sdt, belt, SPEEDS[pace]);
+  runSneeze(sdt, belt, SPEEDS[pace]);
   // The hour eases to a new pick, with shadows following.
   if (clock.moving) { clock.step(dt); applyDay(); }
   nap += sdt;
@@ -117,7 +120,7 @@ const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
   id: `hall-cam-${id}`, label, type: 'slider' as const, min: -30, max: 30, step: 0.25, value: 0, group,
   onInput: (v: number) => { NUDGE[id] = v; resize(); wake(); },
 });
-const reset = () => { belt = START; clearFall(); clearWalk(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
+const reset = () => { belt = START; clearFall(); clearWalk(); clearSneeze(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
 // The still view redraws at once when nothing else will.
 function show() {
   setRide(belt, nap);
@@ -196,9 +199,15 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     {
       id: 'hub-cat-at', label: 'Go to metre', type: 'slider' as const, min: 0, max: Math.floor(LAP), step: 1, value: Math.round(catWay(START)), group: 'Cat on a carrier',
       // The whole belt moves on, so the events start again.
-      onInput: (v: number) => { belt += (v - catWay(belt) + LAP) % LAP; clearFall(); clearWalk(); setRun(belt); show(); },
+      onInput: (v: number) => { belt += (v - catWay(belt) + LAP) % LAP; clearFall(); clearWalk(); clearSneeze(); setRun(belt); show(); },
     },
     { id: 'hub-cat-size', label: 'Size', type: 'slider' as const, min: 0.7, max: 1.5, step: 0.01, value: PET.size, onInput: (v: number) => { PET.size = v; show(); } },
+    {
+      id: 'hub-sneeze-at', label: 'Seconds from the sneeze', type: 'slider' as const, min: SNEEZE.own, max: 8, step: 0.02, value: 0, group: 'Sneezing box',
+      onInput: (v: number) => { seekAchoo(v, belt, SPEEDS[pace]); show(); },
+    },
+    { id: 'hub-sneeze-hop', label: 'Hop height, m', type: 'slider' as const, min: 0.05, max: 0.8, step: 0.01, value: HOP.high, onInput: (v: number) => { HOP.high = v; show(); } },
+    { id: 'hub-sneeze-wave', label: 'Wave speed, m/s', type: 'slider' as const, min: 4, max: 40, step: 0.5, value: HOP.wave, onInput: (v: number) => { HOP.wave = v; show(); } },
     dustRow('thick', 'Extinction, 1/m', 3, 'Landing dust'),
     dustRow('spread', 'Reach, m', 14),
     dustRow('high', 'Height, m', 9),

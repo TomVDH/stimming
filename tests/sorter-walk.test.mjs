@@ -112,16 +112,18 @@ test('two events never share the cuts, and each has its own view', async () => {
   const { PerspectiveCamera } = await import('three');
   const { SHOTS, cut, frame, pickCut } = await import('../sorter/src/hub/cuts.ts');
   const { falling, resetFall, stepFall } = await import('../sorter/src/hub/fall.ts');
+  const { resetSneeze, sneezing, stepSneeze } = await import('../sorter/src/hub/sneeze.ts');
   const camera = new PerspectiveCamera(54, 1.6, 1, 1700), hands = { parcel() {}, stock() {} }, at = id => SHOTS.findIndex(s => s.id === id), dt = 0.05;
-  resetWalk(hands); resetFall(() => {});
+  resetWalk(hands); resetFall(() => {}); resetSneeze(() => {});
   pickCut('wide'); pickCut('auto');
   let belt = 4000, last = null;
   const seen = [];
-  for (let t = 0; t < 1200; t += dt) {
+  for (let t = 0; t < 1500; t += dt) {
     belt += 2.2 * dt;
-    stepFall(dt, belt, 2.2, () => {}); stepWalk(dt, belt, 2.2, hands);
+    stepFall(dt, belt, 2.2, () => {}); stepWalk(dt, belt, 2.2, hands); stepSneeze(dt, belt, 2.2, () => {});
     frame(camera, dt, false);
-    assert.ok(!(falling() && walking()), `both events at ${t.toFixed(0)} s`);
+    assert.ok(falling() + walking() + sneezing() < 2, `two events at ${t.toFixed(0)} s`);
+    assert.equal(cut.at === at('sneeze'), sneezing());
     assert.equal(cut.at === at('walk'), walking());
     assert.equal(cut.at === at('fall'), falling());
     if (seen.at(-1) !== cut.at) { seen.push(cut.at); last = null; }
@@ -130,10 +132,11 @@ test('two events never share the cuts, and each has its own view', async () => {
     last = now;
   }
   assert.ok(seen.filter(i => i === at('walk')).length >= 3 && seen.filter(i => i === at('fall')).length >= 3);
+  assert.ok(seen.filter(i => i === at('sneeze')).length >= 3);
   // The plain cuts still all come round.
   assert.equal(new Set(seen).size, SHOTS.length);
   resetWalk(hands); resetFall(() => {}); pickCut('walk');
   frame(camera, dt, false); stepWalk(dt, belt, 2.2, hands);
   assert.notEqual(walk.wait, WALK.first, 'a held view asks for the walk');
-  resetWalk(hands); resetFall(() => {});
+  resetWalk(hands); resetFall(() => {}); resetSneeze(() => {});
 });
