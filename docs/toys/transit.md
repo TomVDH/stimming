@@ -154,7 +154,7 @@ Local copies of shared code: none.
 | `src/scene/traffic.ts` | 74 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 131 | The trams, trains and subway: place, moving copies, the people who ride in them |
-| `src/scene/vehicles.ts` | 31 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
+| `src/scene/vehicles.ts` | 39 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 38 | The smart cutaway: which walls open |
@@ -187,7 +187,7 @@ The patch of the block does three things. All parts fade to the background past 
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
 | `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 96 m; right 61.5 to 96 m; back 138 to 158 m; front 20.6 to 66 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
-| `uMirror`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass | 0.45, 0.55, 2.4, 0.4 |
+| `uMirror`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass. The light at the spot dims the mirror, so a vehicle in shade is dark | 0.45, 0.55, 2.4, 0.4 |
 
 ## Sound
 

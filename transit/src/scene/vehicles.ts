@@ -11,8 +11,15 @@ import { scene } from './world.ts';
 
 const PLACE = '#include <project_vertex>\nvP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;';
 const PAINT = 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);', CLEAR = 'gl_FragColor.a *= 1.0 - gone;';
+// The room that the paint mirrors gets no shade of its own, so the light at the spot dims it.
+const SHADE = `float open = smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1)));
+radiance *= open;
+iblIrradiance *= open;
+#ifdef USE_CLEARCOAT
+clearcoatRadiance *= open;
+#endif`;
 const LAST = { body: PAINT, glass: PAINT + CLEAR, pad: CLEAR };
-/** Adds the fade at the block's edge. What the front cut hides casts no shadow into the block. */
+/** Adds the shade of the block, and the fade at its edge. What the front cut hides casts no shadow into the block. */
 function dress(m: Material, part: Part) {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
@@ -22,6 +29,7 @@ function dress(m: Material, part: Part) {
     s.fragmentShader = 'varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', part === 'shadow'
       ? '#include <clipping_planes_fragment>\nif (vP.z > uReach.w) discard;'
       : `#include <clipping_planes_fragment>\n${FADE}  if (gone > 0.995) discard;`);
+    if (part === 'body' || part === 'glass') s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `${SHADE}\n#include <lights_fragment_end>`);
     if (part !== 'shadow') s.fragmentShader = s.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\n${LAST[part]}`);
   };
   m.customProgramCacheKey = () => `${key}|transit ${part}`;
