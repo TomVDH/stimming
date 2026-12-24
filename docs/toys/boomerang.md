@@ -87,9 +87,10 @@ A camera turns through lit 3D objects, so three.js WebGL.
 | `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `onQuality` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
+| `shared/sky.js` | `SKY`, `skyAt` |
 <!-- /gen:shared -->
 
-Local copies of shared code: none.
+Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the toy's own: `sky.js` draws no disc. The sun, the fill light and the fog colour in `world.ts` are still set by hand (`stimming-zezp`, step 2).
 
 ## Files
 
@@ -105,7 +106,7 @@ Local copies of shared code: none.
 | `src/loop.ts` | Frame loop, throw, catch, score and wind |
 | `src/view.ts` | Head and canvas size |
 | `src/scene/world.ts` | Scene, camera, sun |
-| `src/scene/sky.ts` | Sky, cloud, far tree lines |
+| `src/scene/sky.ts` | The shared sky and cloud, the sun's disc, far tree lines |
 | `src/scene/ground.ts` | Turf with dry and lush patches |
 | `src/scene/grass.ts` | Tufts and seed heads |
 | `src/scene/fence.ts` | Post and rail fence |
@@ -124,14 +125,15 @@ Local copies of shared code: none.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Shadow map 2048, or 1024 | three.js; leaf depth material | Sun shadows, 120 m box |
-| Main | Screen | Standard materials, sky shader | The field |
+| Main | Screen | Standard materials; `SKY` from `shared/sky.js` | The field |
 
 ### Uniforms
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uSun` | vec3 | Sun direction in the sky | Fixed |
-| `uHaze`, `uMid`, `uTop` | colour | Sky from the horizon to overhead | Fixed |
+| `uZen`, `uMid`, `uBand`, `uAnti` | colour | The sky palette, `skyAt(18.3)` | Fixed |
+| `uCloudLit`, `uCloudShade`, `uCover` | colour, float | Cloud colours and cover | Fixed; cover 0.4 |
 | `uGlow` | float | Light through leaves and blades toward the sun | 0.55 leaves, 0.12 grass |
 
 ## Sound
