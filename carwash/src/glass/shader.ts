@@ -154,7 +154,7 @@ void main() {
       vec3 h = vec3(cwH(c), cwH(c + 7.3), cwH(c + 13.1));
       if (!between((c.y + h.y) / 13.0, uC1.z, uC1.w + 0.04)) continue;
       // Clumps come in all sizes: many small, a few big.
-      float r = 0.2 + 0.8 * h.z * h.z;
+      float r = 0.36 + 0.8 * h.z * h.z;
       // A torn rim, a little long down the rake, lacy at its edge.
       float d = length((c + h.xy - sp) * vec2(1.0, 0.8)) / r + (cwFbm(g * 28.0 + c * 1.7) - 0.5) * 0.9;
       float lace = smoothstep(0.55, 1.0, d) * smoothstep(0.45, 0.7, cwN(g * 150.0 + c));
