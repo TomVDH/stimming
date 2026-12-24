@@ -31,6 +31,11 @@
 /* The opening rises out of black and goes back to it once, before the shop. */
 .dip { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0; transition: opacity 0s cubic-bezier(0.45, 0, 0.55, 1); }
 .dip.on { opacity: 1; }
+.stage--depanneur .cat-art { cursor: auto; }
+/* The article is one text under its name: no section head, no type line. */
+.stage--depanneur .cat-art :is(.a-label, .a-type) { display: none; }
+.note-row { cursor: pointer; }
+.note-row:is(:hover, :focus-visible) > :last-child { outline: none; text-decoration: underline; text-underline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .word { transition: none; } .word.on { animation: none; } }
 </style>
 </head>

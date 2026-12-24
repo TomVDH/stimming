@@ -1,9 +1,11 @@
 // The block in grey: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { AVENUE, BLOCK, COLS, FAR, FAR_BACK, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, ROOF, SIDE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
-import { add, box, escalator, into, plate, slab, weld } from './grey.ts';
+import { AVENUE, BLOCK, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
+import { add, bend, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
+import { RAIL, rails } from './rails.ts';
 import { signals } from './signals.ts';
+import { square } from './square.ts';
 import { wires } from './wires.ts';
 import { STOP } from '../traffic.ts';
 
@@ -11,14 +13,7 @@ const { x0: X0, x1: X1, front: Z0 } = BLOCK;
 // The block's end on a side, -1 or 1.
 const end = (s: number) => s > 0 ? X1 : X0;
 const SIDES = [-1, 1];
-// A rail stands this high over its bed.
-const RAIL = 0.18;
 const F = FLIGHTS;
-
-/** Two rails; top is their upper face. */
-function rails(z: number, top: number, x0: number, x1: number, h = RAIL) {
-  for (const s of SIDES) box('steel', x0, x1, top - h, top, z + s * GAUGE / 2 - 0.035, z + s * GAUGE / 2 + 0.035);
-}
 
 // The inner faces of the back and front walls.
 const back = BLOCK.back + WALL, front = Z0 - WALL;
@@ -104,18 +99,12 @@ const street = [F.pavement, F.island, F.hallNear, F.hallFar].map(f => holeOf(f, 
 const [K0, K1] = AVENUE.kerb;
 slab('road', X0, X1, UNDER.street, FLOOR.road, Z0, BLOCK.back, street);
 for (const s of SIDES) box('road', end(s) + s * 0.04, s * FAR, UNDER.street, FLOOR.road, Z0, BLOCK.back);
-// The avenue's arms run on to the back and to the front.
-box('road', K0 - 6, K1 + 3, UNDER.street, FLOOR.road, BLOCK.back - 0.04, FAR_BACK);
+// The avenue's arm runs on to the front.
 box('road', K0 - 6, K1 + 3, UNDER.street, FLOOR.road, Z0 + 0.04, FAR_FRONT);
-const [R0, R1] = STRIP.road, CURVE = 4;
+const [R0, R1] = STRIP.road;
 /** A pavement with one round corner, at (x, z). It runs to x1 and z1. */
 function corner(x: number, z: number, x1: number, z1: number) {
-  const a = Math.sign(x1 - x), b = Math.sign(z1 - z), line: [number, number][] = [[x1, z], [x1, z1], [x, z1]];
-  for (let i = 0; i <= 8; i++) {
-    const t = Math.PI / 2 * i / 8;
-    line.push([x + a * CURVE * (1 - Math.cos(t)), z + b * CURVE * (1 - Math.sin(t))]);
-  }
-  plate('floor', line, FLOOR.road, FLOOR.pavement);
+  plate('floor', [...bend(x, z, Math.sign(x1 - x), Math.sign(z1 - z)), [x1, z], [x1, z1], [x, z1]], FLOOR.road, FLOOR.pavement);
 }
 corner(K0, R0, K0 - 6, Z0);
 corner(K1, R0, K1 + 6, Z0);
@@ -124,12 +113,12 @@ slab('floor', K1 + 6, FAR, FLOOR.road, FLOOR.pavement, ...STRIP.pavement, street
 for (const [x0, x1] of [[K0 - 6, K0], [K1, K1 + 3]]) box('floor', x0, x1, FLOOR.road, FLOOR.pavement, Z0, FAR_FRONT);
 slab('floor', ISLAND.x0, ISLAND.x1, FLOOR.road, FLOOR.platform, ...STRIP.island, street);
 for (const [x0, x1] of [[-FAR, K0], [K1, FAR]]) box('floor', x0, x1, FLOOR.road, FLOOR.pavement, ...STRIP.fore);
-// The avenue's pavements run under the station and on to the back.
-for (const [x0, x1] of [[K0 - 6, K0], [K1, HALL_X]]) box('floor', x0, x1, FLOOR.road, FLOOR.pavement, STRIP.station[0], FAR_BACK);
+// The avenue's pavements run under the station. The square takes them on.
+for (const [x0, x1] of [[K0 - 6, K0], [K1, HALL_X]]) box('floor', x0, x1, FLOOR.road, FLOOR.pavement, STRIP.station[0], RING.taper);
 slab('floor', HALL_X, X1, FLOOR.road, FLOOR.pavement, ...STRIP.station, street);
 // The avenue's median: under the station and on the front arm.
 const M0 = AVENUE.mid - AVENUE.median / 2, M1 = AVENUE.mid + AVENUE.median / 2;
-for (const [z0, z1] of [[-22, FAR_BACK], [R0 + 4, FAR_FRONT]]) box('floor', M0, M1, FLOOR.road, FLOOR.pavement, z0, z1);
+for (const [z0, z1] of [[-22, SQUARE.walk[0] + 1.7], [R0 + 4, FAR_FRONT]]) box('floor', M0, M1, FLOOR.road, FLOOR.pavement, z0, z1);
 const mark = (x0: number, x1: number, z0: number, z1: number) => box('pale', x0, x1, 0, 0.02, z0, z1);
 // Dashes part the lanes of one direction; two lines part the directions. The junction stays free.
 const { right, left } = LANES, { north, south } = AVENUE;
@@ -140,7 +129,7 @@ for (const [x0, x1] of [[-FAR, STOP.east], [STOP.west, FAR]]) {
   for (const l of [right, left]) for (const z of [between(l.kerb, l.mid), between(l.mid, l.inner)]) for (let x = x0; x + 3 <= x1; x += 9) mark(x, x + 3, z - 0.06, z + 0.06);
 }
 for (const l of [north, south]) for (const x of [between(l.kerb, l.mid), between(l.mid, l.inner)]) {
-  for (let z = STOP.south - 2; z - 3 > FAR_BACK; z -= 9) mark(x - 0.06, x + 0.06, z, z - 3);
+  for (let z = STOP.south - 2; z - 3 > (x === between(l.kerb, l.mid) ? RING.taper : SQUARE.walk[0] + 1.3); z -= 9) mark(x - 0.06, x + 0.06, z, z - 3);
   for (let z = STOP.north + 2; z + 3 < FAR_FRONT; z += 9) mark(x - 0.06, x + 0.06, z, z + 3);
 }
 // A crossing on each arm of the junction.
@@ -165,7 +154,12 @@ into('front', () => {
 });
 into('back', () => {
   box('wall', X0, X1, deck, FLOOR.station + 0.4, back + 0.3, BLOCK.back);
-  box('wall', HALL_X, X1, FLOOR.pavement, UNDER.station, back, BLOCK.back);
+  // The entrance from the square stands between slim piers.
+  const [d0, d1] = SQUARE.door, z = [back, BLOCK.back] as const;
+  box('wall', HALL_X, d0, FLOOR.pavement, UNDER.station, ...z);
+  box('wall', d1, X1, FLOOR.pavement, UNDER.station, ...z);
+  box('wall', d0, d1, 4.8, UNDER.station, ...z);
+  for (const x of DOOR_PIERS) box('wall', x - 0.3, x + 0.3, FLOOR.pavement, 4.8, ...z);
 });
 into('left', () => box('wall', HALL_X, HALL_X + 0.5, FLOOR.pavement, UNDER.station, ...STRIP.station));
 into('right', () => box('wall', X1 - 0.5, X1, FLOOR.pavement, UNDER.station, ...STRIP.station));
@@ -189,6 +183,7 @@ for (const a of SIDES) for (const b of SIDES) {
   const x = LIFT.x + a * (LIFT.w / 2 - 0.08), z = LIFT.z + b * (LIFT.w / 2 - 0.08);
   box('steel', x - 0.08, x + 0.08, FLOOR.concourse, FLOOR.platform + 2.8, z - 0.08, z + 0.08);
 }
+square();
 signals();
 wires();
 weld();

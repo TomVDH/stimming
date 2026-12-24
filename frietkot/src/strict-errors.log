@@ -1,0 +1,368 @@
+frietkot/src/main.ts(35,12): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(options: Omit<InitOptions, "bar"> & { bar: BarSpec; }): { sound: { readonly on: boolean; set(v: boolean): void; toggle(): void; onChange(fn: (on: boolean) => void): () => boolean; }; } & Omit<...> & { ...; }', gave the following error.
+    Type 'string | null' is not assignable to type 'string | undefined'.
+      Type 'null' is not assignable to type 'string | undefined'.
+  Overload 2 of 2, '(options: InitOptions & { bar?: null | undefined; }): { sound: { readonly on: boolean; set(v: boolean): void; toggle(): void; onChange(fn: (on: boolean) => void): () => boolean; }; } & Partial<...>', gave the following error.
+    Type '{ choice: { label: string; display: string; value: string | null; options: { value: string; label: string; }[]; onPick: (v: string) => void; }; settings: ({ type: string; id: string; group: string; label: string; ... 4 more ...; options: { ...; }[]; } | { ...; } | { ...; })[]; reset: () => void; quality: true; keys:...' is not assignable to type 'null | undefined'.
+frietkot/src/main.ts(37,109): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(40,139): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(42,144): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(44,128): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(45,149): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(46,133): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(66,3): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(84,24): error TS7006: Parameter 'fn' implicitly has an 'any' type.
+frietkot/src/main.ts(91,5): error TS7034: Variable 'markReady' implicitly has type 'any' in some locations where its type cannot be determined.
+frietkot/src/main.ts(92,80): error TS2794: Expected 1 arguments, but got 0. Did you forget to include 'void' in your type argument to 'Promise'?
+frietkot/src/main.ts(96,5): error TS7034: Variable 'renderer' implicitly has type 'any' in some locations where its type cannot be determined.
+frietkot/src/main.ts(100,3): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(100,3): error TS2531: Object is possibly 'null'.
+frietkot/src/main.ts(100,32): error TS2339: Property 'hidden' does not exist on type 'Element'.
+frietkot/src/main.ts(100,69): error TS2722: Cannot invoke an object which is possibly 'undefined'.
+frietkot/src/main.ts(106,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(112,13): error TS7006: Parameter 'a' implicitly has an 'any' type.
+frietkot/src/main.ts(128,18): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(185,18): error TS7006: Parameter 'k' implicitly has an 'any' type.
+frietkot/src/main.ts(186,13): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ red: number[]; blue: number[]; green: number[]; }'.
+frietkot/src/main.ts(187,15): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(187,25): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(187,28): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ red: number[]; blue: number[]; green: number[]; }'.
+  No index signature with a parameter of type 'string' was found on type '{ red: number[]; blue: number[]; green: number[]; }'.
+frietkot/src/main.ts(192,19): error TS7005: Variable 'electrodeMats' implicitly has an 'any[]' type.
+frietkot/src/main.ts(410,26): error TS2353: Object literal may only specify known properties, and 'derivatives' does not exist in type '{ clipCullDistance: boolean; multiDraw: boolean; }'.
+frietkot/src/main.ts(433,16): error TS7006: Parameter 'w' implicitly has an 'any' type.
+frietkot/src/main.ts(433,19): error TS7006: Parameter 'h' implicitly has an 'any' type.
+frietkot/src/main.ts(433,22): error TS7006: Parameter 'd' implicitly has an 'any' type.
+frietkot/src/main.ts(433,25): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(433,28): error TS7006: Parameter 'y' implicitly has an 'any' type.
+frietkot/src/main.ts(433,31): error TS7006: Parameter 'z' implicitly has an 'any' type.
+frietkot/src/main.ts(473,129): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(500,20): error TS7031: Binding element 'alb' implicitly has an 'any' type.
+frietkot/src/main.ts(534,19): error TS2353: Object literal may only specify known properties, and 'derivatives' does not exist in type '{ clipCullDistance?: boolean | undefined; multiDraw?: boolean | undefined; }'.
+frietkot/src/main.ts(537,14): error TS7006: Parameter 'L' implicitly has an 'any' type.
+frietkot/src/main.ts(537,17): error TS7006: Parameter 'C' implicitly has an 'any' type.
+frietkot/src/main.ts(537,20): error TS7006: Parameter 'h' implicitly has an 'any' type.
+frietkot/src/main.ts(549,73): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(552,3): error TS2339: Property 'village' does not exist on type '{ paint: ShaderMaterial; trim: ShaderMaterial; plinth: ShaderMaterial; steelOut: ShaderMaterial; awning: ShaderMaterial; ... 5 more ...; cooler: MeshBasicMaterial; }'.
+frietkot/src/main.ts(576,3): error TS2339: Property 'menu' does not exist on type '{ paint: ShaderMaterial; trim: ShaderMaterial; plinth: ShaderMaterial; steelOut: ShaderMaterial; awning: ShaderMaterial; ... 5 more ...; cooler: MeshBasicMaterial; }'.
+frietkot/src/main.ts(709,14): error TS7006: Parameter 'x0' implicitly has an 'any' type.
+frietkot/src/main.ts(709,18): error TS7006: Parameter 'x1' implicitly has an 'any' type.
+frietkot/src/main.ts(709,22): error TS7006: Parameter 'y0' implicitly has an 'any' type.
+frietkot/src/main.ts(709,26): error TS7006: Parameter 'y1' implicitly has an 'any' type.
+frietkot/src/main.ts(709,30): error TS7006: Parameter 'z0' implicitly has an 'any' type.
+frietkot/src/main.ts(709,34): error TS7006: Parameter 'z1' implicitly has an 'any' type.
+frietkot/src/main.ts(709,38): error TS7006: Parameter 'mat' implicitly has an 'any' type.
+frietkot/src/main.ts(716,15): error TS7006: Parameter 'pts' implicitly has an 'any' type.
+frietkot/src/main.ts(716,20): error TS7006: Parameter 'z0' implicitly has an 'any' type.
+frietkot/src/main.ts(716,24): error TS7006: Parameter 'z1' implicitly has an 'any' type.
+frietkot/src/main.ts(716,28): error TS7006: Parameter 'mat' implicitly has an 'any' type.
+frietkot/src/main.ts(717,40): error TS7031: Binding element 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(717,43): error TS7031: Binding element 'y' implicitly has an 'any' type.
+frietkot/src/main.ts(748,128): error TS2339: Property 'menu' does not exist on type '{ paint: ShaderMaterial; trim: ShaderMaterial; plinth: ShaderMaterial; steelOut: ShaderMaterial; awning: ShaderMaterial; ... 5 more ...; cooler: MeshBasicMaterial; }'.
+frietkot/src/main.ts(867,18): error TS7006: Parameter 'seed' implicitly has an 'any' type.
+frietkot/src/main.ts(992,15): error TS7006: Parameter 'w' implicitly has an 'any' type.
+frietkot/src/main.ts(992,18): error TS7006: Parameter 'n' implicitly has an 'any' type.
+frietkot/src/main.ts(1002,22): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(1019,18): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(1020,20): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(1020,24): error TS7006: Parameter 'now' implicitly has an 'any' type.
+frietkot/src/main.ts(1050,20): error TS7006: Parameter 'time' implicitly has an 'any' type.
+frietkot/src/main.ts(1074,15): error TS7006: Parameter 'w' implicitly has an 'any' type.
+frietkot/src/main.ts(1085,7): error TS7034: Variable 'FRY_SIGN' implicitly has type 'any[]' in some locations where its type cannot be determined.
+frietkot/src/main.ts(1086,19): error TS7006: Parameter 'col' implicitly has an 'any' type.
+frietkot/src/main.ts(1104,22): error TS7006: Parameter 't' implicitly has an 'any' type.
+frietkot/src/main.ts(1104,25): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(1108,19): error TS7005: Variable 'FRY_SIGN' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1110,24): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1113,7): error TS7034: Variable 'electrodeMats' implicitly has type 'any[]' in some locations where its type cannot be determined.
+frietkot/src/main.ts(1114,15): error TS7006: Parameter 'pts' implicitly has an 'any' type.
+frietkot/src/main.ts(1123,20): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1131,16): error TS7006: Parameter 'pts' implicitly has an 'any' type.
+frietkot/src/main.ts(1131,21): error TS7006: Parameter 'col' implicitly has an 'any' type.
+frietkot/src/main.ts(1131,26): error TS7006: Parameter 'role' implicitly has an 'any' type.
+frietkot/src/main.ts(1131,113): error TS7031: Binding element 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(1131,116): error TS7031: Binding element 'y' implicitly has an 'any' type.
+frietkot/src/main.ts(1139,82): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1145,7): error TS7034: Variable 'lateWins' implicitly has type 'any[]' in some locations where its type cannot be determined.
+frietkot/src/main.ts(1152,7): error TS7034: Variable 'VILLAGE' implicitly has type 'any[]' in some locations where its type cannot be determined.
+frietkot/src/main.ts(1161,18): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(1161,21): error TS7006: Parameter 'z' implicitly has an 'any' type.
+frietkot/src/main.ts(1161,24): error TS7006: Parameter 'w' implicitly has an 'any' type.
+frietkot/src/main.ts(1161,27): error TS7006: Parameter 'h' implicitly has an 'any' type.
+frietkot/src/main.ts(1161,30): error TS7006: Parameter 'roofK' implicitly has an 'any' type.
+frietkot/src/main.ts(1161,37): error TS7006: Parameter 'depth' implicitly has an 'any' type.
+frietkot/src/main.ts(1161,44): error TS7006: Parameter 'kind' implicitly has an 'any' type.
+frietkot/src/main.ts(1213,19): error TS7005: Variable 'VILLAGE' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1231,122): error TS2339: Property 'village' does not exist on type '{ paint: ShaderMaterial; trim: ShaderMaterial; plinth: ShaderMaterial; steelOut: ShaderMaterial; awning: ShaderMaterial; ... 5 more ...; cooler: MeshBasicMaterial; }'.
+frietkot/src/main.ts(1237,78): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1257,83): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1281,39): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1282,41): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1286,3): error TS7005: Variable 'lateWins' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1293,3): error TS18047: 'winMesh.instanceColor' is possibly 'null'.
+frietkot/src/main.ts(1294,3): error TS18047: 'haloMesh.instanceColor' is possibly 'null'.
+frietkot/src/main.ts(1298,19): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(1302,15): error TS7005: Variable 'lateWins' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1305,19): error TS7005: Variable 'lateWins' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1409,130): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1426,20): error TS7006: Parameter 't' implicitly has an 'any' type.
+frietkot/src/main.ts(1435,7): error TS7034: Variable 'sitters' implicitly has type 'any[]' in some locations where its type cannot be determined.
+frietkot/src/main.ts(1437,22): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(1439,35): error TS7005: Variable 'sitters' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1444,19): error TS7005: Variable 'sitters' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1462,53): error TS7005: Variable 'sitters' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1462,71): error TS7005: Variable 'sitters' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1463,38): error TS7005: Variable 'sitters' implicitly has an 'any[]' type.
+frietkot/src/main.ts(1669,16): error TS7006: Parameter 'y' implicitly has an 'any' type.
+frietkot/src/main.ts(1671,15): error TS7006: Parameter 'src' implicitly has an 'any' type.
+frietkot/src/main.ts(1671,20): error TS7006: Parameter 'n' implicitly has an 'any' type.
+frietkot/src/main.ts(1683,19): error TS7006: Parameter 'w' implicitly has an 'any' type.
+frietkot/src/main.ts(1683,22): error TS7006: Parameter 'n' implicitly has an 'any' type.
+frietkot/src/main.ts(1685,20): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(1691,7): error TS2339: Property 'steamAcc' does not exist on type '{ x: number; crown: Mesh<SphereGeometry, ShaderMaterial, Object3DEventMap>; g: Group<Object3DEventMap>; ... 11 more ...; dip: number; }'.
+frietkot/src/main.ts(1691,21): error TS2339: Property 'steamAcc' does not exist on type '{ x: number; crown: Mesh<SphereGeometry, ShaderMaterial, Object3DEventMap>; g: Group<Object3DEventMap>; ... 11 more ...; dip: number; }'.
+frietkot/src/main.ts(1692,14): error TS2339: Property 'steamAcc' does not exist on type '{ x: number; crown: Mesh<SphereGeometry, ShaderMaterial, Object3DEventMap>; g: Group<Object3DEventMap>; ... 11 more ...; dip: number; }'.
+frietkot/src/main.ts(1692,33): error TS2339: Property 'steamAcc' does not exist on type '{ x: number; crown: Mesh<SphereGeometry, ShaderMaterial, Object3DEventMap>; g: Group<Object3DEventMap>; ... 11 more ...; dip: number; }'.
+frietkot/src/main.ts(1747,17): error TS7006: Parameter 'a' implicitly has an 'any' type.
+frietkot/src/main.ts(1747,20): error TS7006: Parameter 'b' implicitly has an 'any' type.
+frietkot/src/main.ts(1747,23): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(1821,18): error TS7006: Parameter 'k' implicitly has an 'any' type.
+frietkot/src/main.ts(1828,29): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(1832,18): error TS7006: Parameter 'g' implicitly has an 'any' type.
+frietkot/src/main.ts(1832,21): error TS7006: Parameter 'text' implicitly has an 'any' type.
+frietkot/src/main.ts(1832,27): error TS7006: Parameter 'family' implicitly has an 'any' type.
+frietkot/src/main.ts(1832,35): error TS7006: Parameter 'px' implicitly has an 'any' type.
+frietkot/src/main.ts(1832,39): error TS7006: Parameter 'maxW' implicitly has an 'any' type.
+frietkot/src/main.ts(1839,3): error TS18047: 'g' is possibly 'null'.
+frietkot/src/main.ts(1840,3): error TS18047: 'g' is possibly 'null'.
+frietkot/src/main.ts(1841,3): error TS18047: 'g' is possibly 'null'.
+frietkot/src/main.ts(1842,3): error TS18047: 'g' is possibly 'null'.
+frietkot/src/main.ts(1847,16): error TS18047: 'g' is possibly 'null'.
+frietkot/src/main.ts(1848,3): error TS18047: 'g' is possibly 'null'.
+frietkot/src/main.ts(1850,3): error TS18047: 'g' is possibly 'null'.
+frietkot/src/main.ts(1978,21): error TS7006: Parameter 'k' implicitly has an 'any' type.
+frietkot/src/main.ts(1979,16): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ dry: { n: number; fall: number; wet: number; haze: number; dens: number; }; drizzle: { n: number; fall: number; wet: number; haze: number; dens: number; }; rain: { n: number; fall: number; wet: number; haze: number; dens: number; }; fog: { ...; }; }'.
+frietkot/src/main.ts(1985,23): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(1985,27): error TS7006: Parameter 'snap' implicitly has an 'any' type.
+frietkot/src/main.ts(1986,11): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ dry: { n: number; fall: number; wet: number; haze: number; dens: number; }; drizzle: { n: number; fall: number; wet: number; haze: number; dens: number; }; rain: { n: number; fall: number; wet: number; haze: number; dens: number; }; fog: { ...; }; }'.
+  No index signature with a parameter of type 'string' was found on type '{ dry: { n: number; fall: number; wet: number; haze: number; dens: number; }; drizzle: { n: number; fall: number; wet: number; haze: number; dens: number; }; rain: { n: number; fall: number; wet: number; haze: number; dens: number; }; fog: { ...; }; }'.
+frietkot/src/main.ts(1988,9): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ dry: { n: number; fall: number; wet: number; haze: number; dens: number; }; drizzle: { n: number; fall: number; wet: number; haze: number; dens: number; }; rain: { n: number; fall: number; wet: number; haze: number; dens: number; }; fog: { ...; }; }'.
+  No index signature with a parameter of type 'string' was found on type '{ dry: { n: number; fall: number; wet: number; haze: number; dens: number; }; drizzle: { n: number; fall: number; wet: number; haze: number; dens: number; }; rain: { n: number; fall: number; wet: number; haze: number; dens: number; }; fog: { ...; }; }'.
+frietkot/src/main.ts(1988,35): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ dry: { n: number; fall: number; wet: number; haze: number; dens: number; }; drizzle: { n: number; fall: number; wet: number; haze: number; dens: number; }; rain: { n: number; fall: number; wet: number; haze: number; dens: number; }; fog: { ...; }; }'.
+  No index signature with a parameter of type 'string' was found on type '{ dry: { n: number; fall: number; wet: number; haze: number; dens: number; }; drizzle: { n: number; fall: number; wet: number; haze: number; dens: number; }; rain: { n: number; fall: number; wet: number; haze: number; dens: number; }; fog: { ...; }; }'.
+frietkot/src/main.ts(1992,16): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(1992,19): error TS7006: Parameter 'y' implicitly has an 'any' type.
+frietkot/src/main.ts(2018,22): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(2306,19): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(2306,22): error TS7006: Parameter 'y' implicitly has an 'any' type.
+frietkot/src/main.ts(2306,25): error TS7006: Parameter 'z' implicitly has an 'any' type.
+frietkot/src/main.ts(2311,15): error TS7006: Parameter 'a' implicitly has an 'any' type.
+frietkot/src/main.ts(2311,18): error TS7006: Parameter 'b' implicitly has an 'any' type.
+frietkot/src/main.ts(2311,21): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(2319,7): error TS7034: Variable 'line' implicitly has type 'any[]' in some locations where its type cannot be determined.
+frietkot/src/main.ts(2328,7): error TS7034: Variable 'people' implicitly has type 'any[]' in some locations where its type cannot be determined.
+frietkot/src/main.ts(2336,17): error TS7006: Parameter 'o' implicitly has an 'any' type.
+frietkot/src/main.ts(2342,17): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2351,18): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2351,21): error TS7006: Parameter 't' implicitly has an 'any' type.
+frietkot/src/main.ts(2358,13): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2358,16): error TS7006: Parameter 'pts' implicitly has an 'any' type.
+frietkot/src/main.ts(2358,21): error TS7006: Parameter 'state' implicitly has an 'any' type.
+frietkot/src/main.ts(2358,52): error TS7031: Binding element 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(2358,55): error TS7031: Binding element 'z' implicitly has an 'any' type.
+frietkot/src/main.ts(2361,18): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2372,23): error TS7005: Variable 'line' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2375,13): error TS7005: Variable 'line' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2378,3): error TS7005: Variable 'line' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2383,41): error TS2339: Property 'left' does not exist on type 'never'.
+frietkot/src/main.ts(2409,43): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2410,57): error TS7053: Element implicitly has an 'any' type because expression of type '1 | 6 | 8' can't be used to index type '{ 6: { x: number; z: number; park: number; }; 8: { x: number; z: number; park: number; }; }'.
+  Property '1' does not exist on type '{ 6: { x: number; z: number; park: number; }; 8: { x: number; z: number; park: number; }; }'.
+frietkot/src/main.ts(2426,20): error TS7006: Parameter 'side' implicitly has an 'any' type.
+frietkot/src/main.ts(2433,21): error TS7006: Parameter 'side' implicitly has an 'any' type.
+frietkot/src/main.ts(2442,19): error TS7006: Parameter 'side' implicitly has an 'any' type.
+frietkot/src/main.ts(2449,18): error TS7006: Parameter 'slot' implicitly has an 'any' type.
+frietkot/src/main.ts(2449,24): error TS7006: Parameter 'side' implicitly has an 'any' type.
+frietkot/src/main.ts(2470,7): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2538,21): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(2539,29): error TS7005: Variable 'orderRun' implicitly has an 'any' type.
+frietkot/src/main.ts(2540,50): error TS2339: Property 'state' does not exist on type 'never'.
+frietkot/src/main.ts(2544,21): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(2555,25): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2560,19): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2573,19): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2588,20): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2590,37): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2620,49): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ 0: number; 1: number; 6: number; 8: number; }'.
+frietkot/src/main.ts(2638,29): error TS2554: Expected 2 arguments, but got 1.
+frietkot/src/main.ts(2680,52): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2680,68): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2682,19): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2687,17): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2723,134): error TS2554: Expected 2 arguments, but got 1.
+frietkot/src/main.ts(2724,163): error TS2554: Expected 2 arguments, but got 1.
+frietkot/src/main.ts(2741,17): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2748,20): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2755,16): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2777,19): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2777,22): error TS7006: Parameter 't' implicitly has an 'any' type.
+frietkot/src/main.ts(2792,37): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(2793,3): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2809,25): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ 6: number; 7: number; 8: number; 9: number; 11: number; }'.
+frietkot/src/main.ts(2815,18): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ 2: number; 5: number; 6: number; 7: number; 8: number; 9: number; 10: number; 11: number; 13: number; }'.
+frietkot/src/main.ts(2822,15): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2825,17): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(2825,36): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ 1: number[]; 6: number[]; 8: number[]; 11: number[]; }'.
+frietkot/src/main.ts(2825,97): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ 1: number[]; 6: number[]; 8: number[]; 11: number[]; }'.
+frietkot/src/main.ts(2825,139): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ 1: number[]; 6: number[]; 8: number[]; 11: number[]; }'.
+frietkot/src/main.ts(2826,72): error TS2538: Type '{ value: Vector4; }' cannot be used as an index type.
+frietkot/src/main.ts(2826,78): error TS2551: Property 'value' does not exist on type 'number | { value: Vector4; }'. Did you mean 'valueOf'?
+  Property 'value' does not exist on type 'number'.
+frietkot/src/main.ts(2895,20): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(2975,19): error TS7006: Parameter 'sauce' implicitly has an 'any' type.
+frietkot/src/main.ts(2977,49): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(2982,19): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(2997,15): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(3004,20): error TS7006: Parameter 'strength' implicitly has an 'any' type.
+frietkot/src/main.ts(3004,30): error TS7006: Parameter 'radius' implicitly has an 'any' type.
+frietkot/src/main.ts(3004,38): error TS7006: Parameter 'threshold' implicitly has an 'any' type.
+frietkot/src/main.ts(3015,26): error TS2339: Property 'smoothWidth' does not exist on type 'object'.
+frietkot/src/main.ts(3022,22): error TS7031: Binding element 'tint' implicitly has an 'any' type.
+frietkot/src/main.ts(3022,28): error TS7031: Binding element 'vig' implicitly has an 'any' type.
+frietkot/src/main.ts(3022,33): error TS7031: Binding element 'vigIn' implicitly has an 'any' type.
+frietkot/src/main.ts(3022,40): error TS7031: Binding element 'grain' implicitly has an 'any' type.
+frietkot/src/main.ts(3083,18): error TS7006: Parameter 'd' implicitly has an 'any' type.
+frietkot/src/main.ts(3108,5): error TS2339: Property 'dir' does not exist on type 'ShaderPass'.
+frietkot/src/main.ts(3150,28): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(3179,14): error TS7006: Parameter 'a' implicitly has an 'any' type.
+frietkot/src/main.ts(3179,17): error TS7006: Parameter 'b' implicitly has an 'any' type.
+frietkot/src/main.ts(3179,20): error TS7006: Parameter 'c' implicitly has an 'any' type.
+frietkot/src/main.ts(3179,23): error TS7006: Parameter 'o' implicitly has an 'any' type.
+frietkot/src/main.ts(3216,13): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3220,3): error TS7005: Variable 'renderer' implicitly has an 'any' type.
+frietkot/src/main.ts(3221,3): error TS7005: Variable 'renderer' implicitly has an 'any' type.
+frietkot/src/main.ts(3247,16): error TS2531: Object is possibly 'null'.
+frietkot/src/main.ts(3249,96): error TS7005: Variable 'press' implicitly has an 'any' type.
+frietkot/src/main.ts(3250,15): error TS7006: Parameter 'now' implicitly has an 'any' type.
+frietkot/src/main.ts(3277,9): error TS7005: Variable 'press' implicitly has an 'any' type.
+frietkot/src/main.ts(3278,5): error TS2554: Expected 2 arguments, but got 1.
+frietkot/src/main.ts(3305,16): error TS7006: Parameter 'now' implicitly has an 'any' type.
+frietkot/src/main.ts(3305,21): error TS7006: Parameter 'lively' implicitly has an 'any' type.
+frietkot/src/main.ts(3317,13): error TS2345: Argument of type 'HTMLElement | null' is not assignable to parameter of type 'Element'.
+  Type 'null' is not assignable to type 'Element'.
+frietkot/src/main.ts(3324,44): error TS2345: Argument of type 'HTMLElement | null' is not assignable to parameter of type 'Element'.
+  Type 'null' is not assignable to type 'Element'.
+frietkot/src/main.ts(3329,5): error TS7034: Variable 'press' implicitly has type 'any' in some locations where its type cannot be determined.
+frietkot/src/main.ts(3330,19): error TS7006: Parameter 'z' implicitly has an 'any' type.
+frietkot/src/main.ts(3331,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3338,5): error TS7034: Variable 'pinch' implicitly has type 'any' in some locations where its type cannot be determined.
+frietkot/src/main.ts(3339,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3344,9): error TS7005: Variable 'press' implicitly has an 'any' type.
+frietkot/src/main.ts(3347,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3350,7): error TS7005: Variable 'pinch' implicitly has an 'any' type.
+frietkot/src/main.ts(3356,17): error TS7006: Parameter 'e' implicitly has an 'any' type.
+frietkot/src/main.ts(3357,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3358,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3361,18): error TS7006: Parameter 'cx' implicitly has an 'any' type.
+frietkot/src/main.ts(3361,22): error TS7006: Parameter 'cy' implicitly has an 'any' type.
+frietkot/src/main.ts(3362,13): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3373,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3375,3): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3381,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3382,8): error TS7005: Variable 'press' implicitly has an 'any' type.
+frietkot/src/main.ts(3383,116): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3384,22): error TS7005: Variable 'pinch' implicitly has an 'any' type.
+frietkot/src/main.ts(3393,13): error TS7006: Parameter 'e' implicitly has an 'any' type.
+frietkot/src/main.ts(3394,8): error TS7005: Variable 'press' implicitly has an 'any' type.
+frietkot/src/main.ts(3397,3): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3400,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3403,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3404,1): error TS18047: 'stage' is possibly 'null'.
+frietkot/src/main.ts(3412,5): error TS7034: Variable 'SND' implicitly has type 'any' in some locations where its type cannot be determined.
+frietkot/src/main.ts(3415,14): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(3415,17): error TS7006: Parameter 'k' implicitly has an 'any' type.
+frietkot/src/main.ts(3417,19): error TS7006: Parameter 'node' implicitly has an 'any' type.
+frietkot/src/main.ts(3417,25): error TS7006: Parameter 'end' implicitly has an 'any' type.
+frietkot/src/main.ts(3418,18): error TS7006: Parameter 'ac' implicitly has an 'any' type.
+frietkot/src/main.ts(3418,22): error TS7006: Parameter 'sec' implicitly has an 'any' type.
+frietkot/src/main.ts(3418,27): error TS7006: Parameter 'decay' implicitly has an 'any' type.
+frietkot/src/main.ts(3423,20): error TS7006: Parameter 'ac' implicitly has an 'any' type.
+frietkot/src/main.ts(3423,24): error TS7006: Parameter 'rate' implicitly has an 'any' type.
+frietkot/src/main.ts(3431,16): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(3431,19): error TS7006: Parameter 'y' implicitly has an 'any' type.
+frietkot/src/main.ts(3431,22): error TS7006: Parameter 'z' implicitly has an 'any' type.
+frietkot/src/main.ts(3438,7): error TS7005: Variable 'SND' implicitly has an 'any' type.
+frietkot/src/main.ts(3440,15): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(destinationNode: AudioNode, output?: number | undefined, input?: number | undefined): AudioNode', gave the following error.
+    Argument of type 'GainNode | null' is not assignable to parameter of type 'AudioNode'.
+      Type 'null' is not assignable to type 'AudioNode'.
+  Overload 2 of 2, '(destinationParam: AudioParam, output?: number | undefined): void', gave the following error.
+    Argument of type 'GainNode | null' is not assignable to parameter of type 'AudioParam'.
+      Type 'null' is not assignable to type 'AudioParam'.
+frietkot/src/main.ts(3446,16): error TS7006: Parameter 'rate' implicitly has an 'any' type.
+frietkot/src/main.ts(3446,22): error TS7006: Parameter 'type' implicitly has an 'any' type.
+frietkot/src/main.ts(3446,28): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(3446,31): error TS7006: Parameter 'q' implicitly has an 'any' type.
+frietkot/src/main.ts(3473,20): error TS7006: Parameter 'g' implicitly has an 'any' type.
+frietkot/src/main.ts(3473,23): error TS7006: Parameter 't' implicitly has an 'any' type.
+frietkot/src/main.ts(3484,18): error TS7006: Parameter 'g' implicitly has an 'any' type.
+frietkot/src/main.ts(3484,21): error TS7006: Parameter 't' implicitly has an 'any' type.
+frietkot/src/main.ts(3484,24): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(3484,27): error TS7006: Parameter 'level' implicitly has an 'any' type.
+frietkot/src/main.ts(3495,15): error TS7006: Parameter 'g' implicitly has an 'any' type.
+frietkot/src/main.ts(3495,18): error TS7006: Parameter 't' implicitly has an 'any' type.
+frietkot/src/main.ts(3506,20): error TS7006: Parameter 'g' implicitly has an 'any' type.
+frietkot/src/main.ts(3506,23): error TS7006: Parameter 'f' implicitly has an 'any' type.
+frietkot/src/main.ts(3524,20): error TS7006: Parameter 'dt' implicitly has an 'any' type.
+frietkot/src/main.ts(3545,19): error TS7005: Variable 'people' implicitly has an 'any[]' type.
+frietkot/src/main.ts(3556,52): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ 0: number; 1: number; 6: number; 8: number; }'.
+frietkot/src/main.ts(3570,18): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(3583,19): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(3618,19): error TS7006: Parameter 'x' implicitly has an 'any' type.
+frietkot/src/main.ts(3618,22): error TS7006: Parameter 'z' implicitly has an 'any' type.
+frietkot/src/main.ts(3632,38): error TS18046: 'n' is of type 'unknown'.
+frietkot/src/main.ts(3634,7): error TS7005: Variable 'SND' implicitly has an 'any' type.
+frietkot/src/main.ts(3644,19): error TS7006: Parameter 'w' implicitly has an 'any' type.
+frietkot/src/main.ts(3677,19): error TS7006: Parameter 'w' implicitly has an 'any' type.
+frietkot/src/main.ts(3677,22): error TS7006: Parameter 'sauce' implicitly has an 'any' type.
+frietkot/src/main.ts(3692,5): error TS7034: Variable 'orderRun' implicitly has type 'any' in some locations where its type cannot be determined.
+frietkot/src/main.ts(3694,7): error TS7005: Variable 'orderRun' implicitly has an 'any' type.
+frietkot/src/main.ts(3700,12): error TS2339: Property 'tick' does not exist on type '{ w: { x: number; crown: Mesh<SphereGeometry, ShaderMaterial, Object3DEventMap>; g: Group<Object3DEventMap>; ... 11 more ...; dip: number; }; sauce: string; rest: number; shook: boolean; }'.
+frietkot/src/main.ts(3703,13): error TS7005: Variable 'orderRun' implicitly has an 'any' type.
+frietkot/src/main.ts(3712,7): error TS7005: Variable 'orderRun' implicitly has an 'any' type.
+frietkot/src/main.ts(3716,1): error TS2322: Type '(v: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3716,13): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(3718,20): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(3718,92): error TS7005: Variable 'FRY_SIGN' implicitly has an 'any[]' type.
+frietkot/src/main.ts(3718,178): error TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+frietkot/src/main.ts(3720,1): error TS2322: Type '(v: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3720,12): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(3721,1): error TS2322: Type '(v: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3721,12): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(3722,1): error TS2322: Type '(on: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3722,15): error TS7006: Parameter 'on' implicitly has an 'any' type.
+frietkot/src/main.ts(3724,1): error TS2322: Type '(on: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3724,17): error TS7006: Parameter 'on' implicitly has an 'any' type.
+frietkot/src/main.ts(3725,1): error TS2322: Type '(v: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3725,15): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(3729,1): error TS2322: Type '(v: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3729,14): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(3729,52): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ ink: number; line: number; haze: number; }'.
+frietkot/src/main.ts(3731,12): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(3732,1): error TS2322: Type '(on: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3732,13): error TS7006: Parameter 'on' implicitly has an 'any' type.
+frietkot/src/main.ts(3734,11): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(3751,1): error TS2322: Type '(v: any) => void' is not assignable to type '() => void'.
+  Target signature provides too few arguments. Expected 1 or more, but got 0.
+frietkot/src/main.ts(3751,12): error TS7006: Parameter 'v' implicitly has an 'any' type.
+frietkot/src/main.ts(3754,15): error TS2554: Expected 0 arguments, but got 1.
+frietkot/src/main.ts(3768,3): error TS7005: Variable 'markReady' implicitly has an 'any' type.
+frietkot/src/main.ts(3769,40): error TS7005: Variable 'markReady' implicitly has an 'any' type.

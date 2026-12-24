@@ -3,11 +3,13 @@
 
 /** The block: its left and right end, the cut face, the back, and the foot of the soil. */
 export const BLOCK = { x0: -56, x1: 42, front: 20.6, back: -73.4, base: -28 };
+/** The station square lies behind the block, on soil. It ends at this z. */
+export const SQUARE_BACK = -125;
 /** The outer walls are this thick. They stand inside the block's edge. */
 export const WALL = 0.6;
 /** The lines run on past the block to this x. The avenue runs back and forward to these z. */
 export const FAR = 100;
-export const FAR_BACK = -106;
+export const FAR_BACK = -160;
 export const FAR_FRONT = 70;
 
 /** The floor of each level. */
@@ -28,6 +30,20 @@ export const AVENUE: { kerb: readonly [number, number]; mid: number; median: num
   kerb: [-50, -29], mid: -39.5, median: 1.6,
   north: { kerb: -30.7, mid: -33.9, inner: -37.1 }, south: { kerb: -48.3, mid: -45.1, inner: -41.9 },
 };
+/** The roundabout on the avenue: its middle, its edge, its island, and its two lanes as radii.
+ * A lane joins it on a bend of radius join. Two lanes each way lead to it, half metres wide on each side.
+ * The avenue narrows from the depth taper on. */
+export const RING = { x: AVENUE.mid, z: -98.1, out: 16, island: 7.5, outer: 13.9, inner: 9.6, join: 12, half: 7.7, taper: -66 };
+/** The square's strips from the station out, its tram tracks, and in x: the platforms, the two crossings and the entrance.
+ * walk holds the depth of the avenue's crossings. */
+export const SQUARE = {
+  fore: [BLOCK.back, -83], busOut: [-83, -90], near: [-90, -95], trams: [-95, -101.2], far: [-101.2, -106.2], busIn: [-106.2, -113.2], plaza: [-113.2, SQUARE_BACK],
+  tracks: [-96.45, -99.75], stand: [-14, 37], cross: [-17.2, 39.3], door: [-10, 24], walk: [-77.2, -119],
+  // Past the block, a pavement of this width follows each outer edge.
+  side: 4,
+} as const;
+/** The slim piers in the entrance, in x. */
+export const DOOR_PIERS = [1, 2, 3, 4].map(i => SQUARE.door[0] + i * (SQUARE.door[1] - SQUARE.door[0]) / 5);
 /** The station's street hall starts here and runs to the right end of the block. */
 export const HALL_X = -26;
 /** The island's ends leave the junction free. */
