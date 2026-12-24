@@ -29,6 +29,8 @@ export const FX_PRESETS = {
     flares: { pilot: { style: 'subtle-scope', size: 0.25, veil: 0.1, streak: 0, ghost: 1.25 }, blast: { style: 'blue-scope', veil: 1, streak: 1.4, wash: 2.33 } },
   },
   tarpwrap: { film: {} },
+  // Steelworks: the iron blooms, the lit hall does not.
+  steelworks: { post3: { strength: 0.45, threshold: 1.1, dirt: 0.5, vig: 0.4, grain: 0.04, exposure: 1.3 } },
   // Sonder: Tom, 2026-12-14.
   sonder: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 0.2, notice: 1 }, sky: { stars: 1.6, hazeD: 0.0006, hazeH: 253 }, film: { fps: 60, blend: 0, shutter: 0.43, grain: 0.67, split: 0.79, hal: 0, dirt: 0, roll: 0 } },
   // Rushing fog: Whiteout is the module default.

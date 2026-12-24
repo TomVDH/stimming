@@ -2,15 +2,17 @@
 // Each cell holds iron depth, slag depth and heat (1 is tap heat).
 // Flow is a pipe model: each link keeps a flux with inertia and drag.
 import * as THREE from 'three';
-import { CHANNELS, polyLength, polyAt } from './layout.js';
+import { CHANNELS, GATE_S, polyLength, polyAt } from './layout.js';
 
 export const DS = 0.25;
-// Gravity runs three times fast: the toy compresses the cast in time.
-const G = 160;
+// Gravity runs strong: the toy compresses the cast in time.
+const G = 420;
 // Drag: thin and cold iron barely moves.
-const DRAG = 0.0005, LIN = 2.5;
+const DRAG = 0.0005, LIN = 2.6;
 // Iron under this heat no longer flows.
 const T_STOP = 0.22;
+// How much faster everything sets once the taphole is plugged.
+const SET = 2.4;
 // The iron dam past the skimmer, and the slag gate's lip, over the trough bed.
 // The gate sits higher, so only the slag on top runs off there.
 const DAM = 0.08, LIP = 0.15;
@@ -22,9 +24,9 @@ const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a)
 // The colour of iron at heat T, as the shaders draw it.
 export function incandRGB(T, out = new THREE.Color()) {
   const t = Math.max(0, Math.min(1, (T - 0.22) / 0.78));
-  let r = 0.55, g = 0.03, b = 0.004;
+  let r = 0.5, g = 0.02, b = 0.002;
   const m = (c, k) => { r += (c[0] - r) * k; g += (c[1] - g) * k; b += (c[2] - b) * k; };
-  m([1, 0.2, 0.02], sstep(0, 0.4, t)); m([1, 0.52, 0.13], sstep(0.4, 0.8, t)); m([1, 0.86, 0.62], sstep(0.8, 1, t));
+  m([1, 0.13, 0.008], sstep(0, 0.4, t)); m([1, 0.25, 0.018], sstep(0.4, 0.8, t)); m([1, 0.42, 0.07], sstep(0.8, 1, t));
   const k = lum(T);
   return out.setRGB(r * k, g * k, b * k);
 }
@@ -45,14 +47,17 @@ export function makeIron() {
       bed[c] = ch.y0 + (ch.y1 - ch.y0) * (s / ch.L);
     }
   }
+  // Slag holds its heat: it conducts far less than iron.
+  const keep = new Float32Array(N).fill(1);
   const byId = Object.fromEntries(chans.map(c => [c.id, c]));
   const tr = byId.trough, ir = byId.iron, sl = byId.slag;
+  keep.fill(0.45, sl.first, sl.first + sl.n);
   // Links: [a, b, kind]; kind 0 normal, 1 skimmer (iron only), 2 gate (slag only).
   const links = [];
   for (const ch of chans) for (let i = 0; i < ch.n - 1; i++) links.push([ch.first + i, ch.first + i + 1, 0]);
   links.push([tr.first + tr.n - 1, ir.first, 1]);
   // The gate sits where the slag runner leaves the trough.
-  const gateCell = tr.first + Math.min(tr.n - 2, Math.round((tr.L - (tr.L - 9.2)) / DS));
+  const gateCell = tr.first + Math.min(tr.n - 2, Math.round(GATE_S / DS));
   links.push([gateCell, sl.first, 2]);
   const Q = new Float32Array(links.length), F = new Float32Array(links.length);
   const out = new Float32Array(N), lw = links.map(([a, b]) => Math.min(w[a], w[b]));
@@ -63,7 +68,7 @@ export function makeIron() {
   const tex = new THREE.DataTexture(data, N, 1, THREE.RGBAFormat, THREE.FloatType);
   tex.minFilter = tex.magFilter = THREE.NearestFilter;
 
-  const st = { tap: 0, slagShare: 0, spoutRate: 0, pitRate: 0, ladle: 0, pit: 0, front: 0, heat: 0 };
+  const st = { tap: 0, slagShare: 0, spoutRate: 0, pitRate: 0, ladle: 0, pit: 0, ladleT: 0, pitT: 0, front: 0, heat: 0 };
 
   // The last cast left a thin crust in every channel, still warm in places.
   // The trough keeps a crusted pool up to the dam between casts.
@@ -76,7 +81,7 @@ export function makeIron() {
       spd[c] = 0;
     }
     Q.fill(0);
-    st.ladle = 0; st.pit = 0; st.spoutRate = 0; st.pitRate = 0;
+    st.ladle = 0; st.pit = 0; st.ladleT = 0; st.pitT = 0; st.spoutRate = 0; st.pitRate = 0;
   }
   reset();
 
@@ -103,14 +108,14 @@ export function makeIron() {
         up = a;
       } else if (kind === 1) {
         // Iron runs under the skimmer and over the dam; the slag stays.
-        hav = Math.max(0, bed[a] + hI[a] - Math.max(bed[a] + DAM, eb));
+        // The slag's weight pushes the iron under, so a deep slag cannot dam it.
+        hav = hI[a] > 0.02 ? Math.max(0, bed[a] + hI[a] + 0.8 * hS[a] - Math.max(bed[a] + DAM, eb)) : 0;
         head = hav;
         up = a;
       } else {
-        // Upwind follows the head, so a stale flux cannot lock a link.
+        // The open depth between the two cells; the head picks the hot side.
         up = head >= 0 ? a : b;
-        hav = up === a ? ha : hb;
-        if (Q[k] * head < 0) Q[k] *= 0.5;
+        hav = Math.max(0, Math.max(ea, eb) - Math.max(bed[a], bed[b]));
       }
       const mob = sstep(T_STOP, T_STOP + 0.2, T[up]);
       let q = Q[k] + dt * G * hav * (head / DS) * mob;
@@ -157,14 +162,17 @@ export function makeIron() {
     mv(spoutCell, -1, sp, 0); mv(pitCell, -1, pt, 0);
     st.spoutRate += (sp / dt - st.spoutRate) * Math.min(1, dt * 4);
     st.pitRate += (pt / dt - st.pitRate) * Math.min(1, dt * 4);
-    st.ladle = Math.min(1, st.ladle + sp / 60);
-    st.pit = Math.min(1, st.pit + pt / 20);
+    st.ladle = Math.min(1, st.ladle + sp / 13);
+    st.pit = Math.min(1, st.pit + pt / 5);
+    // The vessels heat as they fill, then skin over slowly.
+    st.ladleT = sp > 1e-6 ? Math.min(1, st.ladleT + dt * 2) : st.ladleT * Math.exp(-dt * 0.03);
+    st.pitT = pt > 1e-6 ? Math.min(1, st.pitT + dt * 2) : st.pitT * Math.exp(-dt * 0.04);
     // Cooling: a thin layer loses heat fast; deep iron holds it.
     let heat = 0;
     for (let c = 0; c < N; c++) {
       const h = hI[c] + hS[c];
-      // A deep pool under its crust stays liquid between casts.
-      T[c] = Math.max(h > 0.1 ? 0.5 : 0.06, T[c] - dt * (0.0025 + 0.0011 / (h + 0.01)));
+      // Deep iron stays liquid while the taphole runs; after the plug it sets.
+      T[c] = Math.max(tapRate > 0 && h > 0.1 ? 0.5 : 0.06, T[c] - dt * (0.0025 + 0.0011 / (h + 0.01)) * (tapRate > 0 ? keep[c] : SET));
       heat += h * lum(T[c]);
     }
     st.heat = heat;
@@ -184,28 +192,25 @@ export function makeIron() {
     tex.needsUpdate = true;
   }
 
-  // Light groups: each lights the hall from its hot part.
-  const groups = [
-    [tr.first, tr.first + (tr.n >> 1)], [tr.first + (tr.n >> 1), tr.first + tr.n],
-    [ir.first, ir.first + Math.round(ir.n / 3)], [ir.first + Math.round(ir.n / 3), ir.first + Math.round(ir.n * 2 / 3)], [ir.first + Math.round(ir.n * 2 / 3), ir.first + ir.n],
-    [sl.first, sl.first + (sl.n >> 1)], [sl.first + (sl.n >> 1), sl.first + sl.n],
-  ];
+  // Light groups: the trough, then two for each runner.
+  const half = ch => [[ch.first, ch.first + (ch.n >> 1)], [ch.first + (ch.n >> 1), ch.first + ch.n]];
+  const groups = [[tr.first, tr.first + tr.n], ...half(ir), ...half(sl)];
   const col = new THREE.Color();
-  // Fills the light arrays from index i0: position and colour per group.
-  function lights(LP, LC, i0, gain) {
+  // Fills the line lights from index i0: each spans the hot part of its cells.
+  function lights(LA, LB, LC, i0, gain) {
     groups.forEach(([c0, c1], g) => {
-      let sw = 0, x = 0, y = 0, z = 0, r = 0, gg = 0, b = 0;
+      let lo = -1, hi = -1, r = 0, gg = 0, b = 0;
       for (let c = c0; c < c1; c++) {
         const h = hI[c] + hS[c], k = Math.min(h, 0.25) * w[c] * DS;
         incandRGB(T[c], col);
-        const wt = k * (col.r + col.g);
-        sw += wt; x += px[c] * wt; y += (bed[c] + h) * wt; z += pz[c] * wt;
+        if (k * col.r > 0.004) { if (lo < 0) lo = c; hi = c; }
         r += col.r * k; gg += col.g * k; b += col.b * k;
       }
-      const L = LP[i0 + g], C = LC[i0 + g];
-      if (sw > 1e-6) L.set(x / sw, y / sw + 0.45, z / sw, 0.6 + (c1 - c0) * DS * 0.12);
-      // Light off the iron reads warmer than the iron itself.
-      C.set(r, gg * 0.78, b * 0.55).multiplyScalar(gain);
+      if (lo >= 0) {
+        LA[i0 + g].set(px[lo], 0.35, pz[lo], 0.35);
+        LB[i0 + g].set(px[hi], 0.35, pz[hi]);
+      }
+      LC[i0 + g].set(r, gg * 0.66, b * 0.5).multiplyScalar(gain);
     });
   }
 

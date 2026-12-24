@@ -5,41 +5,50 @@ import * as THREE from 'three';
 const v2 = (x, z) => new THREE.Vector2(x, z);
 
 // The furnace: hearth centre on the floor plan, and its radius.
-export const FURNACE = { x: -10, z: -13, r: 6 };
-// The taphole faces this way, along the trough.
-export const TAP_DIR = v2(1, 0.35).normalize();
+export const FURNACE = { x: -5, z: -15, r: 6 };
+// The taphole faces this way, along the trough and toward the eye.
+export const TAP_DIR = v2(0.36, 1).normalize();
 export const TAP = v2(FURNACE.x + TAP_DIR.x * FURNACE.r, FURNACE.z + TAP_DIR.y * FURNACE.r);
-export const TAP_Y = 1.15;
-// The cast floor ends at this x; below it lies the ladle track.
-export const EDGE_X = 13.5;
+export const TAP_Y = 1.25;
+// The cast floor ends at this z; the ladle track lies below it.
+export const FRONT_Z = 5.5;
 export const LOW_Y = -5.5;
 export const ROOF_Y = 24;
-export const HALL = { x0: -24, x1: 24, z0: -36, z1: 20 };
+export const HALL = { x0: -26, x1: 24, z0: -36, z1: 26 };
 // Column lines, left and right.
-export const COL_X = [-18, 19.5];
+export const COL_X = [-20, 19.5];
 
+// A smooth path through the points, as a dense polyline.
+const curve = pts => new THREE.SplineCurve(pts).getSpacedPoints(48);
 // Channels: a polyline on the floor plan, a bed width, and bed heights.
 // The trough runs from the taphole to the skimmer.
-const S = TAP.clone().addScaledVector(TAP_DIR, 10.5);
-const J = TAP.clone().addScaledVector(TAP_DIR, 9.2);
+// The runner beds start high, so the trough keeps a deep pool.
+const S = TAP.clone().addScaledVector(TAP_DIR, 8);
+// Where the slag gate leaves the trough, in metres along it.
+export const GATE_S = 6.7;
+const J = TAP.clone().addScaledVector(TAP_DIR, GATE_S);
+const OUT = FRONT_Z + 0.4;
 export const SKIM = S;
 export const CHANNELS = [
-  { id: 'trough', pts: [TAP.clone(), S.clone()], w: 1.0, y0: -0.66, y1: -0.74 },
-  { id: 'iron', pts: [S.clone(), v2(S.x + 2.4, S.y + 1.3), v2(S.x + 5.4, S.y + 3.0), v2(EDGE_X + 0.35, S.y + 3.5)], w: 0.62, y0: -0.44, y1: -0.74 },
-  { id: 'slag', pts: [J.clone(), v2(J.x - 0.6, J.y + 2.4), v2(J.x - 2.0, J.y + 5.8), v2(J.x - 3.6, J.y + 9.2)], w: 0.56, y0: -0.4, y1: -0.66 },
+  { id: 'trough', pts: [TAP.clone(), S.clone()], w: 1.5, y0: -0.54, y1: -0.6 },
+  { id: 'iron', pts: curve([S.clone(), v2(S.x + 1.0, S.y + 1.7), v2(S.x + 3.5, S.y + 3.5), v2(S.x + 5.4, S.y + 5.2), v2(S.x + 6.0, OUT)]), w: 1.1, y0: -0.3, y1: -0.54 },
+  { id: 'slag', pts: curve([J.clone(), v2(J.x - 1.7, J.y + 1.3), v2(J.x - 3.6, J.y + 3.4), v2(J.x - 4.5, J.y + 5.8), v2(J.x - 4.7, OUT)]), w: 0.9, y0: -0.36, y1: -0.66 },
 ];
-// The carved floor: the patch round the channels, and its cell size.
-export const CARVE = { x0: -7, x1: EDGE_X, z0: -14, z1: J.y + 8.9, cell: 0.16 };
-// The ladle under the spout, on the low track.
-export const LADLE = new THREE.Vector3(EDGE_X + 1.25, LOW_Y, S.y + 3.5);
-// The cast floor's front edge; the slag runner spills over it.
-export const FRONT_Z = J.y + 8.9;
-// The slag pot below the front edge, on the low floor.
-export const SLAG_PIT = new THREE.Vector3(J.x - 3.75, LOW_Y, J.y + 10.4);
+// The kerb's reach past a channel's bed on each side.
+export const KERB = 0.5;
+// The floor patch round the channels, and its cell size.
+export const CARVE = { x0: -8, x1: 9, z0: -10.5, z1: FRONT_Z, cell: 0.16 };
+// The ladle under the iron spout, on the low track.
+export const LADLE = new THREE.Vector3(S.x + 6.05, LOW_Y, OUT + 1.35);
+// The slag pot under the slag spout.
+export const SLAG_PIT = new THREE.Vector3(J.x - 4.75, LOW_Y, OUT + 1.35);
+// The rims of the two vessels.
+export const LADLE_RIM = -1.15;
+export const POT_RIM = -1.6;
 
 // The eye and the aim, for a wide stage.
-export const EYE = new THREE.Vector3(15, 6.5, 11);
-export const AIM = new THREE.Vector3(-1.5, 4.2, -11);
+export const EYE = new THREE.Vector3(4.0, 9.4, 19.0);
+export const AIM = new THREE.Vector3(-0.6, 0.5, -4);
 
 // The yard lights shine in through the right wall's high windows.
 // Light travels along SHAFT.
