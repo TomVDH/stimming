@@ -91,7 +91,7 @@ function edgePoints() {
 export function makeDeckLights() {
   const at = new THREE.InstancedBufferAttribute(edgePoints(), 3);
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-  const pos = instancedBufferAttribute(at);
+  const pos = instancedBufferAttribute<'vec3'>(at);
   const d = uv().sub(0.5).length().mul(2);
   m.positionNode = pos;
   // A lamp holds a few pixels at any distance.

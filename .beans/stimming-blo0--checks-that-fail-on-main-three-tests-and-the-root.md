@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: normal
 created_at: 2026-12-20T14:27:03Z
-updated_at: 2026-12-24T11:27:27Z
+updated_at: 2026-12-24T11:29:49Z
 ---
 
 Found again at the merge of 2026-12-20. None comes from that merge.
@@ -26,4 +26,4 @@ Found again at the merge of 2026-12-20. None comes from that merge.
 ## Notes, 2026-12-24
 
 - [x] `@webgpu/types` 0.1.74 is a development package (Tom: "Add the package"). The 0.187 three.js types no longer bring it in, so `pool`, `shared` and the root failed. The root `tsconfig.json` turns it on for every project.
-- [ ] `catapult/src/navlights.ts` line 98 and `sorter/src/hub/glow.ts` line 73 fail with the 0.187 types.
+- [x] `catapult/src/navlights.ts` and `sorter/src/hub/glow.ts` name their types for 0.187 (Tom: "Fix both"). The built files are the same, byte for byte.

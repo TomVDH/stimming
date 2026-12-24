@@ -35,7 +35,7 @@ const vertexShader = /* glsl */`
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const flat = { vertexShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false };
-const uShot: { value: THREE.Texture | null } = { value: null };
+const uShot: { value: THREE.FramebufferTexture | null } = { value: null };
 const uLight = { value: new THREE.Vector3() };
 // Half size: the bloom's first layer is no larger.
 const lit = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
