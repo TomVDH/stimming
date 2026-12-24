@@ -37,7 +37,8 @@ const CAT = { z: 1.5, x0: 80, bow: 166 };
 // The eye stands on the deck aft of abeam, on the island side.
 // The shot runs left to right across the frame, toward the bow.
 // Dev rows and the free camera move it; the values do not persist yet.
-const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55 };
+// key: the gain on the moon and the sky; a ship frame of the cuts raises it.
+const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55, key: 1 };
 const CAM_HOME = { ...CAM };
 // The free camera (?dev): a drag turns the view, Shift and a drag slide the eye, the wheel moves it along the view.
 let free = false;
@@ -89,10 +90,10 @@ const ui = initPage({ id: ID, bar: {
   dev: [
     { id: 'cam-free', label: 'Free camera', type: 'toggle' as const, value: false, group: 'Camera',
       hint: 'Drag turns the view. Shift and drag slides the eye. The wheel moves along the view.',
-      onToggle: (on: boolean) => { free = on; stage.classList.toggle('free', on); eng.hand = false; touch(); } },
+      onToggle: (on: boolean) => { free = on; CAM.key = 1; stage.classList.toggle('free', on); eng.hand = false; touch(); } },
     { id: 'cam-cuts', label: 'Camera cuts', type: 'toggle' as const, value: true, group: 'Camera',
       hint: 'The view cuts between fixed frames. Off: the rows below set the view.',
-      onToggle: (on: boolean) => { cutsOn = on; touch(); } },
+      onToggle: (on: boolean) => { cutsOn = on; CAM.key = 1; touch(); } },
     { id: 'cam-next', label: 'Cut', type: 'button' as const, text: 'Next cut', group: 'Camera',
       onClick: () => { cuts.next(); touch(); } },
     camRow('x', 'Eye along (m)', -260, 400, 0.1),
@@ -191,6 +192,8 @@ const D = detail({ maxDpr: 1.5, budget: 2.2e6, steps: 3, settle: 2, onChange: ()
 const world = new THREE.Group();
 const jetGrp = new THREE.Group();
 const jbd = box(0.3, 4.2, 11, grey(0x4a4d52));
+const MOON_I = 0.35, SKY_I = 0.25;
+let moon: THREE.DirectionalLight, sky: THREE.HemisphereLight;
 const nozzleLamps: THREE.PointLight[] = [];
 const volLamps: THREE.PointLight[] = [];
 // The exhaust box: 16 m aft of the nozzles, 5 m tall, its floor on the deck.
@@ -249,11 +252,12 @@ function buildWorld() {
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = WATER_Y;
   world.add(sea);
-  const moon = new THREE.DirectionalLight(0x9fb4d8, 0.35);
+  moon = new THREE.DirectionalLight(0x9fb4d8, MOON_I);
   moon.position.set(800, 600, -500);
   world.add(moon, moon.target);
   scene.add(world);
-  scene.add(new THREE.HemisphereLight(0x1a2436, 0x020304, 0.25));
+  sky = new THREE.HemisphereLight(0x1a2436, 0x020304, SKY_I);
+  scene.add(sky);
   // Deck floodlights from the island, warm, aimed at the bow catapults.
   for (const [x, z, tx] of [[62, 30, 80], [110, 30, 135]] as const) {
     const s = new THREE.SpotLight(0xffc88a, 2500, 160, 0.55, 0.7, 2);
@@ -548,6 +552,7 @@ function render() {
     CAM.z,
   );
   camera.lookAt(CAM.lx, CAM.ly, CAM.lz);
+  moon.intensity = MOON_I * CAM.key; sky.intensity = SKY_I * CAM.key;
   nav.update(camera);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : Math.floor(clock * 60) % 97;

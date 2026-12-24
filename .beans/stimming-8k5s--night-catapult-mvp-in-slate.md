@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T19:13:28Z
+updated_at: 2026-12-24T19:15:15Z
 parent: stimming-p0bu
 ---
 
@@ -39,3 +39,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [x] Camera cuts (Tom, 2026-12-24: "we want some villeneuvian / ac8 ish camera cuts on the plane"). catapult/src/cuts.ts: seven fixed frames; a rest order, a hold order and a shot order; Dev rows Camera cuts and Next cut. Open: Tom judges the frames, the order and the hold times.
 
 - [x] Ship frames in the cuts (Tom, 2026-12-24: "the cuts are of the ship more so than just the flight dec k"). Five frames: abeam, bow from the sea, island from the deck, stern quarter, from high. Open: the hull is almost black in them.
+
+- [x] Hull light (Tom, 2026-12-24: "Light the hull"). Each ship frame has a key value: a gain of 4 to 6 on the moon and the sky light. The jet frames keep gain 1. The stern quarter frame moved to the port side, where the moon falls.

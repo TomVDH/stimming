@@ -4,8 +4,9 @@
 // Ship space: metres, the bow toward +x, starboard toward +z; the jet starts at x 80, z 1.5.
 
 /** follow: the share of the jet's travel that the look point takes. push: metres a second toward the look point. */
-export type Cut = { name: string, eye: [number, number, number], look: [number, number, number], fov: number, follow: number, push: number };
-export type View = { x: number, y: number, z: number, lx: number, ly: number, lz: number, fov: number };
+// key: the gain on the moon and the sky for this frame, as a longer exposure gives.
+export type Cut = { name: string, eye: [number, number, number], look: [number, number, number], fov: number, follow: number, push: number, key?: number };
+export type View = { x: number, y: number, z: number, lx: number, ly: number, lz: number, fov: number, key: number };
 export type Beat = { phase: 'wait' | 'shot' | 'gap', t: number, holding: boolean, x: number, y: number };
 
 export const CUTS: Record<string, Cut> = {
@@ -15,13 +16,14 @@ export const CUTS: Record<string, Cut> = {
   cockpit: { name: 'Cockpit', eye: [93, 3.9, 10.5], look: [84.5, 3.3, 1.5], fov: 28, follow: 0, push: 0.03 },
   // The eye stands a little to starboard, so the sway does not roll the frame.
   top: { name: 'Straight down', eye: [86, 78, 8], look: [86, 0, 1.5], fov: 22, follow: 0, push: 0.25 },
-  island: { name: 'From the island', eye: [-26, 27, 30], look: [100, 2, 1.5], fov: 14, follow: 0.6, push: 0 },
+  island: { name: 'From the island', eye: [-26, 27, 30], look: [100, 2, 1.5], fov: 14, follow: 0.6, push: 0, key: 2 },
   // The ship's frames. The sea stands about 17.6 m under the deck.
-  abeam: { name: 'The ship, abeam', eye: [20, -12, -520], look: [-5, 8, 0], fov: 24, follow: 0, push: 0.6 },
-  bow: { name: 'The bow, from the sea', eye: [262, -14.5, -34], look: [150, 6, 0], fov: 30, follow: 0, push: 0.25 },
-  tower: { name: 'The island, from the deck', eye: [2, 2.6, 4], look: [-42, 27, 26], fov: 38, follow: 0, push: 0.05 },
-  quarter: { name: 'The stern quarter', eye: [-430, 4, 150], look: [-40, 14, 5], fov: 20, follow: 0, push: 0.5 },
-  high: { name: 'The ship, from high', eye: [40, 210, -230], look: [-8, 0, 0], fov: 44, follow: 0, push: 0.4 },
+  // The moon stands off the port bow, so the far frames look at the port side.
+  abeam: { name: 'The ship, abeam', eye: [20, -12, -520], look: [-5, 8, 0], fov: 24, follow: 0, push: 0.6, key: 6 },
+  bow: { name: 'The bow, from the sea', eye: [262, -14.5, -34], look: [150, 6, 0], fov: 30, follow: 0, push: 0.25, key: 6 },
+  tower: { name: 'The island, from the deck', eye: [2, 2.6, 4], look: [-42, 27, 26], fov: 38, follow: 0, push: 0.05, key: 4 },
+  quarter: { name: 'The stern quarter', eye: [-430, 4, -150], look: [-40, 14, -5], fov: 20, follow: 0, push: 0.5, key: 6 },
+  high: { name: 'The ship, from high', eye: [40, 210, -230], look: [-8, 0, 0], fov: 44, follow: 0, push: 0.4, key: 5 },
   pass: { name: 'The pass', eye: [126, 2.4, 9.5], look: [84, 3, 1.5], fov: 40, follow: 1, push: 0 },
 };
 
@@ -68,7 +70,7 @@ export function makeCuts() {
       // The push in stops at a fifth of the way to the look point.
       const d = Math.hypot(dx, dy, dz), k = Math.min(since * c.push * drift, d * 0.2) / d;
       out.x = c.eye[0] + dx * k; out.y = c.eye[1] + dy * k; out.z = c.eye[2] + dz * k;
-      out.lx = lx; out.ly = ly; out.lz = lz; out.fov = c.fov;
+      out.lx = lx; out.ly = ly; out.lz = lz; out.fov = c.fov; out.key = c.key ?? 1;
       return cut;
     },
   };
