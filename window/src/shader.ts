@@ -3,6 +3,13 @@
 // Pass 2 draws the cabin, the frame and the panes; the glass samples pass 1.
 
 import { VAN } from './van.js';
+import { RUSH_FOG } from '../../shared/fogvolume.js';
+
+// Light and shade stream aft, so the eye sees motion.
+// The scales divide the 3264 m and 63 m wraps evenly.
+export const FOG_SHADE = `float fogShade(vec3 p) {
+  return mix(0.4, 1.3, smoothstep(0.35, 0.65, rfNoise(p / vec3(102.0, 7.0, 4.2) + 0.19).r));
+}`;
 
 export const QUAD_VS = `#version 300 es
 in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
@@ -67,7 +74,7 @@ ${van ? '#define VAN' : ''}
 ${common({ ALT, WIN })}
 // uLit: how strongly street and town lights burn; daylight turns them down.
 uniform vec2 uRes, uOutRes; uniform float uTime, uTowns, uLit, uFocal, uCover, uFlash, uCirrus;
-uniform int uDeckSteps, uTowSteps, uTowOct, uLightSteps; uniform float uTowStep, uMid, uAurora;
+uniform int uDeckSteps, uTowSteps, uTowOct, uLightSteps; uniform float uTowStep, uMid, uAurora, uProbe;
 uniform highp sampler3D uNoise;
 uniform vec2 uCam;
 // Land: 0 the flat country, 1 relief, 2 relief with parallax on peaks.
@@ -76,12 +83,20 @@ uniform float uLand;
 uniform vec4 uOde; uniform sampler2D uOdeMap;
 #ifdef VAN
 // The Vancouver world: map x at world x 0, map y at world z 0, flight sign.
-// uVanA: sea and fresh water shares. uVanB: height, built-up land, forest.
+// uVanA: sea and fresh water shares, the yard share. uVanB: height, built-up land, forest, lamp light.
 uniform vec3 uVan; uniform sampler2D uVanA, uVanB;
+// The main roads: van.ts names the four channels. Read it texel by texel only.
+uniform sampler2D uVanR;
+// The small streets by district, two texels to a cell; van.ts names the channels.
+uniform sampler2D uVanS;
+const vec2 VAN_SC = vec2(${VAN.streetCells[0].toFixed(1)}, ${VAN.streetCells[1].toFixed(1)});
+const float VAN_GLOW = ${VAN.glow.toFixed(2)}, VAN_GAP = ${VAN.streetStep.toFixed(4)};
 // The map's size in km and in coast pixels; the land file has half the pixels.
 const vec2 VAN_KM = vec2(${VAN.km[0].toFixed(2)}, ${VAN.km[1].toFixed(2)}), VAN_PX = vec2(${VAN.size[0].toFixed(1)}, ${VAN.size[1].toFixed(1)});
 // The flight loop in km, the top height in km, one coast texel in km.
 const float VAN_LOOP = ${VAN.loop.toFixed(1)}, VAN_EMAX = ${VAN.emax.toFixed(2)}, VAN_TX = ${(VAN.km[0] / VAN.size[0]).toFixed(5)};
+// Roads: km per distance step, and the km after which the length starts again.
+const float VAN_STEP = ${VAN.roadStep.toFixed(4)}, VAN_PHASE = ${VAN.roadPhase.toFixed(2)};
 #endif
 // The sea's glitter: 1 under the moon, 0 under the sun.
 // uSeaWind: wind at sea level in m/s; the weather sets it.
@@ -631,8 +646,8 @@ vec3 landRelief(vec2 w, float fw) {
 #ifdef VAN
 /* ---------- the Vancouver world: the land from the map ---------- */
 // Set by landBase: how far the pixel lies inside the map.
-// Set by landVan: the built-up share at the pixel.
-float gVanK = 0.0, gBuilt = 0.0;
+// Set by landVan: the built-up share at the pixel, its lamp light and its yard share.
+float gVanK = 0.0, gBuilt = 0.0, gGlow = 1.0, gYard = 0.0;
 // Fine ridges the map cannot hold: three octaves, height and gradient per km.
 vec3 vanDetail(vec2 w, float fw) {
   mat2 M = mat2(0.8, 0.6, -0.6, 0.8) / 0.9;
@@ -723,7 +738,7 @@ vec3 landVan(vec2 w, vec2 p, float fw) {
   gEG = G;
   // Sheltered water: no surf line. On land, the mountain share follows the height.
   gBelt = mix(smoothstep(0.15, 0.5, E), 1.0, gWater);
-  gBuilt = B.g;
+  gBuilt = B.g; gGlow = B.a * VAN_GLOW; gYard = A.b;
   // Lone lamps keep to the open lowland.
   gHab = (1.0 - gWater) * farm * (1.0 - 0.8 * forest);
   return g;
@@ -951,6 +966,10 @@ vec3 seaClassic(vec2 w, float fw, vec3 d, vec3 up, float shelf) {
   vec3 foamC = vec3(0.86, 0.9, 0.93) * 0.85 * (sunL * 0.045 * max(dot(n, uSun), 0.0) + uAmb * 0.016);
   return mix(col, foamC, foam);
 }
+#ifdef VAN
+// Set by ground: a bridge's light over the water, and its cover.
+vec4 gBridge = vec4(0.0);
+#endif
 vec3 landCover(vec3 g, float fw, vec3 d, vec3 up) {
   if (gWater > 0.0) {
     // Lakes and rivers: a still mirror with one glint lobe.
@@ -977,6 +996,9 @@ vec3 landCover(vec3 g, float fw, vec3 d, vec3 up) {
       wc = mix(wc, sc, gSea);
     }
     g = mix(g, wc, gWater);
+#ifdef VAN
+    g = g * (1.0 - gBridge.a) + gBridge.rgb;
+#endif
   }
   if (gAp >= 0) {
     vec4 a = uAp[gAp];
@@ -1029,6 +1051,12 @@ float townDome(vec2 w) {
 // len, sp, pe: the road's length, and the point's offset across and past it.
 // wq: the warped point.
 struct Town { float dens, dome, road, along, rank, seed, core, fade, len, sp, pe; vec2 wq; };
+// The pixel's footprint across the nearest road, and along it, in km.
+float gRoadW = 0.0, gRoadA = 0.0;
+#ifdef VAN
+// Set by townVan: the nearest road's class, 0 for a link to 1 for a motorway.
+float gRoadC = 0.0;
+#endif
 // A road from site a to site b; some links are missing.
 void roadSeg(inout Town t, vec2 p, vec3 a, vec3 b, float id) {
   if (fract(id * 7.13) > 0.68) return;
@@ -1106,8 +1134,17 @@ Town townAt(vec2 w, float fw) {
 }
 
 #ifdef VAN
-// The real town: the map's built-up land, with roads on the survey grid.
-// Arterial roads run north and east every half mile, as in Vancouver.
+// The pixel's footprint across a street with heading u, and along it, in km.
+// A pixel is long down the view and narrow across it.
+// So a street that runs away from the eye stays sharp.
+vec2 vanFoot(vec2 w, vec2 u, float fw) {
+  vec2 v = w - uCam;
+  float fc = fw * H / length(vec3(v, H));
+  v = normalize(v + 1e-5) * vec2(uVan.z, 1.0);
+  float vu = dot(v, u), vn = u.x * v.y - u.y * v.x;
+  return vec2(length(vec2(vn * fw, vu * fc)), length(vec2(vu * fw, vn * fc)));
+}
+// The real town: the map's built-up land and its real main roads.
 Town townVan(vec2 w, float fw) {
   vec2 p = vanP(w), uv = vanUV(p);
   // The wider town, over about 3 km and 13 km.
@@ -1117,14 +1154,36 @@ Town townVan(vec2 w, float fw) {
   t.dens = k * smoothstep(0.06, 0.55, gBuilt) * (0.55 + 1.1 * mid);
   t.dome = k * 3.0 * wide;
   t.core = mid * mid;
-  vec2 a = abs(fract(p / 0.805 + 0.5) - 0.5) * 0.805;
-  bool ns = a.x < a.y;
-  t.road = min(a.x, a.y);
-  t.along = ns ? p.y : p.x;
-  t.seed = hash12(vec2(floor((ns ? p.x : p.y) / 0.805 + 0.5), ns ? 3.0 : 61.0));
-  t.rank = 0.4 + 0.6 * mid;
-  // Roads show in town, and faintly across the farmland.
-  t.fade = k * max(smoothstep(0.08, 0.35, mid), 0.3 * gHab);
+  // Each road texel holds its nearest road as a straight line.
+  // The nearest of the four lines round the point wins.
+  t.road = 0.5;
+  float cls = 0.0;
+  vec2 u = vec2(1.0, 0.0), tx = VAN_KM / VAN_PX;
+  ivec2 i0 = ivec2(floor(uv * VAN_PX - 0.5));
+  for (int k = 0; k < 4; k++) {
+    ivec2 i = clamp(i0 + ivec2(k & 1, k >> 1), ivec2(0), ivec2(VAN_PX) - 1);
+    vec4 r = floor(texelFetch(uVanR, i, 0) * 255.0 + 0.5);
+    int c = int(r.w);
+    float s = (r.x - 128.0) * VAN_STEP;
+    // Without a class, only the distance counts; 0 means no road in reach.
+    if (c == 0) { if (r.x > 0.5) t.road = min(t.road, abs(s)); continue; }
+    float a = r.y * PI / 128.0;
+    vec2 h = vec2(cos(a), sin(a)), o = p - vec2(float(i.x) + 0.5, VAN_PX.y - float(i.y) - 0.5) * tx;
+    float d = abs(s + h.x * o.y - h.y * o.x);
+    if (d < t.road) {
+      t.road = d; u = h; cls = float(c & 7);
+      t.along = (r.z + 0.5) / 256.0 * VAN_PHASE + dot(o, h);
+      // Cars on a one-way road follow its heading; other roads take either way.
+      float n = float(c >> 4);
+      t.seed = ((n + 0.5) / 32.0 + ((c & 8) == 0 && (c & 16) != 0 ? 0.5 : 0.0)) / 3.0;
+    }
+  }
+  gRoadC = max(cls - 1.0, 0.0) / 5.0;
+  vec2 ft = vanFoot(w, u, fw);
+  gRoadW = ft.x; gRoadA = ft.y;
+  t.rank = 0.35 + 0.65 * gRoadC;
+  // Main roads show in town; the big ones also cross the open country.
+  t.fade = cls > 0.0 ? k * max(smoothstep(0.08, 0.35, mid), 0.2 + 0.8 * gRoadC) : 0.0;
   return t;
 }
 #endif
@@ -1142,6 +1201,31 @@ float streetCells(vec2 p) {
   }
   return (sqrt(d2) - sqrt(d1)) + step(hash12(c1 + c2 + 0.5), 0.33);
 }
+#ifdef VAN
+// The small streets: each district holds the grid that fits its real streets.
+// Returns the street cover, 0 to 1; a street too thin for the pixel gives its mean.
+float streetsVan(vec2 w, vec2 p, float fw) {
+  // A little noise frays the seams between districts.
+  vec2 g = vanUV(p) * VAN_SC + 0.4 * (vec2(vnoise(p / 0.12), vnoise(p / 0.12 + 9.0)) - 0.5);
+  ivec2 i = clamp(ivec2(floor(g)), ivec2(0), ivec2(VAN_SC) - 1);
+  vec4 A = floor(texelFetch(uVanS, i, 0) * 255.0 + 0.5), B = floor(texelFetch(uVanS, i + ivec2(0, int(VAN_SC.y)), 0) * 255.0 + 0.5);
+  if (A.y + A.z < 0.5) return 0.2;
+  float h = A.x / 512.0 * PI;
+  vec2 u = vec2(cos(h), sin(h)), o = p - vec2(float(i.x) + 0.5, VAN_SC.y - float(i.y) - 0.5) * VAN_KM / VAN_SC;
+  // x: the streets along the heading. y: the streets that cross them.
+  vec2 has = step(0.5, A.yz), gap = max(A.yz, 1.0) * VAN_GAP;
+  vec2 q = vec2(u.x * o.y - u.y * o.x, -dot(o, u)) / gap - vec2(A.w, B.x) / 256.0;
+  vec2 d = abs(fract(q + 0.5) - 0.5) * gap, mean = 0.024 / gap * has, near = smoothstep(0.5, 0.15, vanFoot(w, u, fw) / gap);
+  vec2 e = mix(mean, (1.0 - smoothstep(0.0, 0.024, d)) * has, near);
+  // Winding streets fit no grid: irregular blocks of the same size stand in.
+  if (B.y < 70.0) {
+    float s = 1.33 / max(has.x / gap.x + has.y / gap.y, 1.0);
+    float m = min(mean.x + mean.y, 0.5), k = smoothstep(0.5, 0.15, fw / s);
+    return k > 0.0 ? mix(m, 1.0 - smoothstep(0.0, 0.024 / s * 1.4, streetCells(p / s)), k) : m;
+  }
+  return 1.0 - (1.0 - e.x) * (1.0 - e.y);
+}
+#endif
 // Lamps: one jittered point per cell of s km, lit with chance p.
 // h returns the lamp's own random number, for colour and twinkle.
 // Far away, lamps blend into their average glow.
@@ -1205,6 +1289,7 @@ vec3 ground(vec2 w, float fw) {
   if (uBoomL.y > 0.0) { vec2 cq = w - uBoom.xy; g += vec3(1.0, 0.4, 0.1) * uBoomL.y * 0.6 * exp(-dot(cq, cq) / 3.0); }
   // Everything added after this point is man-made light.
   vec3 gLand = g;
+  gRoadW = gRoadA = fw;
 #ifdef VAN
   // Inside the map the real town stands; past its edge, the far country's towns.
   bool van = gVanK > 0.5;
@@ -1228,6 +1313,10 @@ vec3 ground(vec2 w, float fw) {
   // Old centres have new LED lamps; the sprawl keeps sodium.
   float dn = vnoise(wq / 5.0 + 40.0);
   float led = 0.05 + 0.35 * dn + 0.45 * min(t.core * 2.0, 1.0);
+#ifdef VAN
+  // Bright centres and yards have new white lamps; suburbs keep sodium.
+  if (van) led = 0.08 + 0.22 * dn + 0.5 * max(smoothstep(1.0, 1.9, gGlow), 0.7 * gYard);
+#endif
   vec3 avg = lampAvg(led);
   // The light dome: haze over each town, wider and brighter for big towns.
   // It shows through a long, slant path of air, not straight down.
@@ -1256,20 +1345,26 @@ vec3 ground(vec2 w, float fw) {
     // Lanes: contour lines of noise wander between them.
     // Far away, only their average share is left.
     float web = 0.4;
+#ifdef VAN
+    // One test per world: only one street pattern runs for a pixel.
+    if (van) web = streetsVan(w, wq, fw);
+    else
+#endif
     if (fw < 0.055) {
       vec2 sb = mat2(-0.47, -0.88, 0.88, -0.47) * wq / 0.09;
       float e = max(1.0 - smoothstep(0.0, 0.12, streetCells(wq / 0.2)), 0.6 * (1.0 - smoothstep(0.0, 0.1, abs(vnoise(sb) - 0.5))));
-#ifdef VAN
-      // The real town: avenues every 100 m, streets every 160 m, in long blocks.
-      if (van) {
-        vec2 sq = vec2(abs(fract(wq.x / 0.16) - 0.5) * 0.16, abs(fract(wq.y / 0.1) - 0.5) * 0.1);
-        e = 1.0 - smoothstep(0.0, 0.024, min(sq.x, sq.y));
-      }
-#endif
       web = mix(0.4, e, smoothstep(0.5, 0.15, fw / 0.11));
     }
     // Lamps string along the streets; cores burn brighter than the sprawl.
     float P = lit * (0.4 + 0.6 * web), gain = (0.15 + 1.6 * web) * (0.3 + 0.8 * min(t.dens, 1.2)) * 0.054;
+#ifdef VAN
+    // The land use sets the light: towers, shops and docks bright, suburbs soft.
+    // A yard has few masts, each very bright, and no streets.
+    if (van) {
+      P = mix(P, lit * 0.3, gYard);
+      gain = mix(gain, 0.15, gYard) * gGlow;
+    }
+#endif
     // Streets and avenues carry more lamps than the blocks between them.
     float st = exp(-t.road / max(0.08, fw)) * t.fade;
     P = min(P * (0.75 + 0.7 * st), 1.0);
@@ -1279,30 +1374,52 @@ vec3 ground(vec2 w, float fw) {
     if (lf > 0.0) L += lampLight(wq, 0.07 * exp2(l0), P, fw, 9.3 + l0 * 7.0, led) * lf;
     g += L * gain;
     // Roofs and the low haze catch some of the street light.
-    g += mix(avg, vec3(1.0, 0.55, 0.22), 0.4) * lit * min(t.dens, 1.3) * 0.004;
+    float hazeK = 1.0;
+#ifdef VAN
+    if (van) hazeK = gGlow * (1.0 - 0.6 * gYard);
+#endif
+    g += mix(avg, vec3(1.0, 0.55, 0.22), 0.4) * lit * min(t.dens, 1.3) * 0.004 * hazeK;
   }
 #ifdef VAN
-  // By day the arterial roads show as thin dark lines across the town.
-  if (van) { vec3 dr = -gLand * 0.3 * band(t.road, 0.02, max(fw, 1e-3)) * t.fade; gLand += dr; g += dr; }
+  // By day the main roads show as thin dark lines across the town.
+  if (van) { vec3 dr = -gLand * 0.3 * band(t.road, 0.02, max(gRoadW, 1e-3)) * t.fade; gLand += dr; g += dr; }
 #endif
   // Roads: a faint thread of traffic, lit with lamps through towns and villages.
-  float rw = max(0.012, fw * 0.6);
+  float rw = max(0.012, gRoadW * 0.6), ra = max(0.012, gRoadA * 0.6);
   if (t.road < 0.3 + 4.0 * rw) {
     float line = exp(-t.road * t.road / (rw * rw)) * 0.012 / rw;
-    float town = smoothstep(0.08, 0.4, t.dens);
+    float town = smoothstep(0.08, 0.4, t.dens), open = 1.0 - town, lamps = 0.18, wrap = 1e5;
+#ifdef VAN
+    if (van) {
+      // Bridges carry lamps too. Big roads burn brighter and keep their traffic in town.
+      town = max(town, gWater);
+      open = 1.0 - town * (1.0 - 0.5 * gRoadC);
+      lamps *= (0.5 + 2.1 * gRoadC * gRoadC) * mix(0.7 + 0.3 * gGlow, 1.0, gWater);
+      // The road's length starts again every eight slots, and so do its cars.
+      wrap = 8.0;
+    }
+#endif
     // Near, the line breaks into lamps every 50 m and moving cars.
-    float k = smoothstep(0.6, 0.25, rw / 0.05), dots = line, car = 1.0;
+    float k = smoothstep(0.6, 0.25, ra / 0.05), dots = line, car = 1.0;
     if (k > 0.0) {
       float la = (fract(t.along / 0.05) - 0.5) * 0.05;
-      dots = exp(-(la * la + t.road * t.road) / (rw * rw)) * 0.012 * 0.05 / (1.77 * rw * rw);
+      dots = line * exp(-la * la / (ra * ra)) * 0.05 / (1.77 * ra);
       // Cars: one lane each way, about half the slots full.
       float slot = t.along / 0.35 + sign(fract(t.seed * 3.0) - 0.5) * uTime * 0.09;
       float cq = (fract(slot) - 0.5) * 0.35;
-      car = step(0.5, hash12(vec2(floor(slot), t.seed * 97.0))) * exp(-(cq * cq) / (rw * rw)) * 0.35 / (1.77 * rw);
+      car = step(0.5, hash12(vec2(mod(floor(slot), wrap), t.seed * 97.0))) * exp(-(cq * cq) / (ra * ra)) * 0.35 / (1.77 * ra);
     }
     float traffic = 0.03 + 0.6 * min(t.rank * t.rank, 1.0);
     vec3 rc = mix(vec3(1.0, 0.92, 0.8), avg, town);
-    g += rc * t.fade * (traffic * (1.0 - town) * mix(0.15 * line, 0.1 * line + 0.08 * line * car, k) + town * 0.18 * mix(line, dots, k));
+    vec3 rl = rc * t.fade * (traffic * open * mix(0.15 * line, 0.1 * line + 0.08 * line * car, k) + town * lamps * mix(line, dots, k));
+    g += rl;
+#ifdef VAN
+    // A bridge: the deck by day, and its lamps, for landCover to lay over the water.
+    if (van && gWater > 0.0) {
+      float deck = band(t.road, 0.015, max(gRoadW, 1e-3)) * t.fade * gWater;
+      gBridge = vec4(vec3(0.32) * (uAmb * 0.03 + uSunL * 0.1 * max(uSun.y, 0.0) * gCloudSh) * deck + rl * uLit * gWater, deck);
+    }
+#endif
   }
   // Farms and hamlets: lone lamps, most of them near a road.
   // They cluster by the district noise, so the dark between stays dark.
@@ -1789,38 +1906,28 @@ vec3 stormAir(vec3 c, vec3 d, float t, inout float skyA) {
   return c;
 }
 
-// Fog by the wing: layered wisps in the near 30 m.
-// The air stands still, so wisps stream aft past the plane.
-// tEnd is the distance to the nearest surface, in metres.
-// Fog curtains: tall, thin sheets parallel to the cabin, long along the flight line.
-// A ray out of the window crosses several, so each veils its own stretch of wing.
-// wing3.js repeats this field for the aircraft; keep the two the same.
-// Large banks, about wing-sized, swallow whole stretches: the tip goes, the root stays.
-float wispDens(vec3 p) {
-  float n = textureLod(uNoise, p / vec3(136.0, 30.0, 9.0), 0.0).r * 0.78 + textureLod(uNoise, p / vec3(68.0, 10.0, 3.2) + 0.37, 0.0).g * 0.22;
-  float bank = textureLod(uNoise, p / vec3(408.0, 80.0, 26.0) + 0.71, 0.0).b;
-  float d = max(smoothstep(0.64 - 0.16 * uFog, 0.78 - 0.14 * uFog, n), smoothstep(0.62 - 0.2 * uFog, 0.76 - 0.2 * uFog, bank) * 0.85);
-  return d * smoothstep(0.05, 0.5, uFog);
+// Fog by the wing: the shared Rushing fog, 32 m deep.
+// The air stands still, so its sheets stream aft past the plane.
+// Each sheet veils its own stretch of wing.
+${RUSH_FOG}
+vec4 rfNoise(vec3 s) { return textureLod(uNoise, s, 0.0); }
+float rfGust(float u) { return 0.0; }
+${FOG_SHADE}
+// The murk's light along the ray; nearFog sets it.
+vec3 rfAir;
+// The strobe fills the bank; the nav light glows round the tip.
+// The nav light falls off by distance squared, past 2 m.
+vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
+  float ft = length(p - uWisp - uTip);
+  return rfAir * fogShade(p) + vec3(0.9, 0.95, 1.0) * uFogLamp.a * 3.0 * exp(-ft / 6.0) + uFogLamp.rgb * 0.03 / (1.0 + ft * ft / 4.0);
 }
+// tEnd is the distance to the nearest surface, in metres.
 vec3 nearFog(vec3 c, vec3 d, float tEnd) {
   if (uFog <= 0.05) return c;
-  float t1 = min(tEnd, 32.0), T = 1.0;
-  vec3 air = (stormGlow(d) + uFogSun) * 1.3, col = vec3(0.0);
-  // Sixteen even steps, jittered per pixel; the resolve smooths the grain.
-  float dt = (t1 - 0.5) / 16.0, t = 0.5 + dt * hash12(gl_FragCoord.xy + 5.3);
-  for (int i = 0; i < 16; i++) {
-    if (t >= t1) break;
-    float dn = wispDens(d * t + uWisp);
-    // The strobe flash fills the bank; the steady nav light glows only round the tip.
-    // The nav light falls off as the square of distance, softened by a 2 m core.
-    float ft = length(d * t - uTip);
-    vec3 L = air + vec3(0.9, 0.95, 1.0) * uFogLamp.a * 3.0 * exp(-ft / 6.0) + uFogLamp.rgb * 0.03 / (1.0 + ft * ft / 4.0);
-    float a = 1.0 - exp(-0.22 * dn * min(dt, t1 - t));
-    col += T * L * a;
-    T *= 1.0 - a;
-    t += dt;
-  }
-  return c * T + col;
+  rfAir = (stormGlow(d) + uFogSun) * 1.3;
+  // The jitter differs per pixel; the resolve smooths the grain.
+  vec4 f = rfMarch(uWisp, d, tEnd, hash12(gl_FragCoord.xy + 5.3));
+  return c * f.a + f.rgb;
 }
 // Red sprites: brief red glows 50 to 90 km up.
 // Tendrils hang under a red crown; their feet turn blue.
@@ -2477,7 +2584,8 @@ void main() {
   vec2 px = gl_FragCoord.xy * uRes / uOutRes;
   vec3 da = normalize(uF * uFocal + uR * (px.x - uRes.x * 0.5) + uU * (px.y - uRes.y * 0.5));
   // Only rays that pass the skin opening pay for the outside.
-  if (da.z <= 0.0 || sdBox(at(da, Z_OUT), SKIN, RSK) > 0.008) { o = vec4(0.0); return; }
+  // The light probe looks all round, so it skips this test.
+  if (uProbe < 0.5 && (da.z <= 0.0 || sdBox(at(da, Z_OUT), SKIN, RSK) > 0.008)) { o = vec4(0.0); return; }
   vec3 d = toWorld(da);
   float E = 0.004 + uFlash * 0.07;
   gFocal1 = uFocal * uOutRes.x / uRes.x;
@@ -2508,7 +2616,8 @@ void main() {
   float tg = hitLayer(d, 0.0);
   // In a thick fog bank nothing far shows; skip the far view.
   bool blind = fogAt(d, 60.0) > 0.995;
-  if (!blind) {
+  if (blind) c = stormAir(c, d, 1e4, skyA);
+  else {
   c = outside(d, uFocal * uOutRes.x / uRes.x, skyA);
   // Storm air hazes the background first; each tower takes its own haze.
   c = stormAir(c, d, tg > 0.0 ? tg : 1e4, skyA);
@@ -2636,6 +2745,9 @@ uniform int uSteps;
 uniform sampler2D uOut;
 // A soft copy of the outside lights the bezel; uEnvOn is 0 where no page binds it.
 uniform sampler2D uEnv; uniform float uEnvOn;
+// The live light probe's nine colours.
+// uProbeK: how much the reveal takes from it, and its gain.
+uniform vec3 uSH[9]; uniform vec2 uProbeK;
 // The sun or moon's light, for the patch it throws through the opening; 0 where unset.
 uniform vec3 uSunC;
 uniform vec3 uGlow, uSun, uDisc, uTint, uTip, uCabin; uniform float uSunR, uSquash, uMoon, uStars, uStrobe;
@@ -2804,6 +2916,14 @@ vec3 envAt(vec2 q) {
   vec2 sp = uRes * 0.5 + vec2(dot(P, uR), dot(P, uU)) / max(dot(P, uF), 1e-3) * uFocal;
   return min(texture(uEnv, clamp(sp / uRes, 0.0, 1.0)).rgb, vec3(0.6));
 }
+// The probe's light from cabin direction d, as radiance.
+vec3 probeAt(vec3 d) {
+  vec3 w = uAtt * d;
+  vec3 c = uSH[0] * 0.282095 + 0.488603 * (uSH[1] * w.y + uSH[2] * w.z + uSH[3] * w.x);
+  c += 1.092548 * (uSH[4] * w.x * w.y + uSH[5] * w.y * w.z + uSH[7] * w.x * w.z);
+  c += uSH[6] * 0.315392 * (3.0 * w.z * w.z - 1.0) + uSH[8] * 0.546274 * (w.x * w.x - w.y * w.y);
+  return clamp(c * uProbeK.y, 0.0, 0.6);
+}
 const float SKIN_A = 4.0 * SKIN.x * SKIN.y - (4.0 - PI) * RSK * RSK;
 // The reveal's gain on the light from the opening.
 // Above about 5 the reveal outshines the noon sky it sees.
@@ -2811,6 +2931,7 @@ const float REVEAL_K = 5.0;
 // Diffuse light at cabin point P, facing n, from the whole skin opening.
 // It sums an n by n grid of patches: radiance times form factor.
 // Each patch glows with the light the eye sees there, so nothing projects.
+// The probe adds the light from the patch's own direction.
 vec3 irr(vec3 P, vec3 n, int g) {
   vec3 s = vec3(0.0);
   float fg = float(g);
@@ -2821,7 +2942,7 @@ vec3 irr(vec3 P, vec3 n, int g) {
     float r2 = dot(v, v);
     vec3 d = v * inversesqrt(r2);
     float w = max(dot(n, d), 0.0) * d.z / r2;
-    if (w > 0.0) s += envAt(q) * w;
+    if (w > 0.0) s += (uProbeK.x > 0.0 ? mix(envAt(q), probeAt(d), uProbeK.x) : envAt(q)) * w;
   }
   return s * SKIN_A / (fg * fg * PI);
 }

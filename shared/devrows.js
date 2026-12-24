@@ -22,6 +22,7 @@ import { GLOW_FX } from './glow-fx.js';
 import { BOKEH_FX } from './bokeh-fx.js';
 import { GI_FX, SSR_FX } from './screenlight-fx.js';
 import { GOBO_FX } from './gobo-fx.js';
+import { PROBEGI_FX } from './probegi-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
@@ -33,6 +34,7 @@ import { GLASS_FX, WETGLASS_FX } from './glass-fx.js';
 import { OPAL_FX } from './opal-fx.js';
 import { PHOTON2D_FX, PHOTON_VIEWS } from './photon2d-fx.js';
 import { CRT_FX } from './crt-fx.js';
+import { BURNIN_FX } from './burnin-fx.js';
 import { VOLNOISE_FX } from './volnoise-fx.js';
 import { PROBE_FX, PROBEBAND_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from './probecam-fx.js';
 import { DAYTIME_FX } from './daytime-fx.js';
@@ -118,6 +120,8 @@ export const DEV_ROWS = {
   clouddeck: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDDECK_FX)),
   operatorcam: /** @type {DevGroup} */ (/** @type {unknown} */ (OPERATOR_FX)),
   photon2d: /** @type {DevGroup} */ (/** @type {unknown} */ (PHOTON2D_FX)),
+  // Probe GI: bounced light in a still scene, raw WebGL2.
+  probegi: /** @type {DevGroup} */ (/** @type {unknown} */ (PROBEGI_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
@@ -127,6 +131,7 @@ export const DEV_ROWS = {
     ['notice', 'Notice', 0, 1, 1, 1, '1 shows the line at first calm.'],
   ] },
   crt: /** @type {DevGroup} */ (/** @type {unknown} */ (CRT_FX)),
+  burnin: /** @type {DevGroup} */ (/** @type {unknown} */ (BURNIN_FX)),
   // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
   fogbanks: /** @type {DevGroup} */ (/** @type {unknown} */ (FOGBANKS_FX)),
   rushfog: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHFOG_FX)),

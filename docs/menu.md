@@ -1,19 +1,23 @@
-# The menu (`index.html`)
+# The menu (`menu.html`)
+
+> Parked (Tom, 2026-12-23): the menu is off the site for now. It lives, unchanged, in `menu.html`, which the Pages build does not publish.
+> `index.html` is the raw index: a plain list of the main-shelf toys, written by `node tools/rawindex.mjs` from `toys.json`. The Pages build writes it again.
+> To bring the menu back: move `menu.html` to `index.html` and take the raw index step out of the workflow.
 
 What the menu is now. Rules only; the decisions and their history are in the vault, [[stimming/decisions]].
 Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
 ## Page
 
-- `index.html` is a body fragment. The Pages build adds the doctype and the viewport.
+- `menu.html` is a body fragment, and so is the raw `index.html`. The Pages build adds the doctype and the viewport.
 - A script in the head sets `data-view` on the root from the address:
 
   | Address | `data-view` | Shows |
   |---|---|---|
-  | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial (a trio deal adds Planetarium and Lab Deep Field, below) over an unblurred WebGL2 CRT, with a top-centre fidget wordmark (Tom, 2026-12-14) + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
-  | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, a tab per open series, the dashed `More series soon` chip, `Lab`, and `×` close). |
-  | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here in local dev only. |
-  | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches. |
+  | `menu.html` | `dial` | Signal Dial: twelve main-shelf toys on a dial (a trio deal adds Planetarium and Lab Deep Field, below) over an unblurred WebGL2 CRT, with a top-centre fidget wordmark (Tom, 2026-12-14) + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
+  | `menu.html?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, a tab per open series, the dashed `More series soon` chip, `Lab`, and `×` close). |
+  | `menu.html?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here in local dev only. |
+  | `menu.html?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches. |
 
 - `toys.json` is the list of toys. The menu shows English names only.
 - No JS, a failed load, an error or a script that stalls for 8 s leaves the fallback shelf.
@@ -36,7 +40,7 @@ When nothing is selected (after load, on Re-roll, after the pointer leaves the d
 
 ### Legacy Clock notes (parked)
 
-Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`. `index.html` links only the first two.
+Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`. `menu.html` links only the first two.
 
 ### Deal
 - The Clock deals twelve toys from a shuffled line. No toy comes back before every other toy had a turn.
@@ -137,12 +141,12 @@ Rules for drawing icons: `icons/AGENTS.md`.
 - Each icon is SVG of the toy's own object, live under the pointer.
 - It reacts to the pointer (enter, move, leave). A GSAP 3.13 timeline gives its idle motion: `{ play, rest }`.
 - One module per icon: `shared/menu/icons/<id>.js`. It exports `attrs`, `markup` and `draw(svg)`. `draw` returns `{ play, rest }` or `{ enter, move, leave }`.
-- `kit.js` holds the helpers; `context(svg, id)` scopes `$` to the icon's own svg. `defs.js` copies the shared defs in `index.html`; keep both the same.
-- A new icon: add its module, then add it to `all.js` in menu order. The tile in `index.html` keeps an empty `<svg class="art">` with its `viewBox`.
+- `kit.js` holds the helpers; `context(svg, id)` scopes `$` to the icon's own svg. `defs.js` copies the shared defs in `menu.html`; keep both the same.
+- A new icon: add its module, then add it to `all.js` in menu order. The tile in `menu.html` keeps an empty `<svg class="art">` with its `viewBox`.
 - `shared/menu/icons-menu.js` draws every icon into its tile, then wires the shelf. It loads before `dial.js`. One icon that throws stops only itself.
 - Another page draws a live icon with `mountIcon(svg, id)` from `shared/menu/icons/mount.js`. The call loads GSAP and the defs when the page has none. The page wires its own pointer events.
 - Every icon module has a static copy at rest in `shared/menu/icons/static/<id>.svg`, with the defs it paints with; `index.json` there lists the ids. A page paints it first and swaps in the live icon when it loads. `tools/iconstatic.mjs` writes the set (Tom, 2026-12-13); run it again after an icon changes. The 34 hand copies in `shared/tiles/` are older and separate.
-- Wafer hunt, Beiaard and Koterij have no icon code; their markup stays in `index.html`.
+- Wafer hunt, Beiaard and Koterij have no icon code; their markup stays in `menu.html`.
 
 ## Series
 

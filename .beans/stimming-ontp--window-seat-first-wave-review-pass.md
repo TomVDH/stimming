@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:21:29Z
-updated_at: 2026-12-23T07:16:33Z
+updated_at: 2026-12-23T11:00:11Z
 parent: stimming-e74b
 ---
 
@@ -106,7 +106,7 @@ UX
 - [ ] Intro check: name, Flemish name, motto, sound line, timing on the shared intro | S | toy-only | yes
 Look (small)
 - [ ] Rocket smoke lit by the hour: sun colour and sky ambient from the baked sky | S | toy-only | yes
-- [ ] St Elmo's fire rare: higher threshold, rare episodes only in deep storm cloud | S | toy-only | yes
+- [x] St Elmo's fire rare: higher threshold, rare episodes only in deep storm cloud | S | toy-only | yes
 - [ ] Wing wobble in calm air: a light baseline chop drives the flex | S | toy-only | yes
 - [ ] Shade sits in a groove in the frame: modelled slot in the cabin shader | M | toy-only | yes
 - [ ] Lightning flashes redo | M | toy-only (bolts3.ts) | yes

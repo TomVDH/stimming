@@ -1,48 +1,100 @@
-// The frame loop: it runs while the tower or a car moves, then stops.
+// The frame loop: it runs while the garage, a car or the camera moves, then stops.
+import { reduced } from '../../shared/stim.js';
+import { slowTV } from '../../shared/slowtv.js';
 import { state } from './state.ts';
-import { held, renderer } from './setup.ts';
-import { camera, scene } from './scene/world.ts';
-import { sendPallets, setPallet } from './scene/pallets.ts';
-import { bayX, DECK, floorY, STREET } from './scene/dims.ts';
-import { runChains } from './scene/chains.ts';
-import { cars, renew } from './scene/cars.ts';
-import { B, EXIT, PALLETS, park } from './park.ts';
-import { climb, layout, reach, run, stepRun } from './run.ts';
+import { held } from './setup.ts';
+import { sendPallets } from './scene/pallets.ts';
+import { STREET } from './scene/dims.ts';
+import { hideCar, placeCar, playLean, renew, sendCars, stepCars } from './scene/cars.ts';
+import { setDoor, setSignal } from './scene/door.ts';
+import { stepBeacon } from './scene/beacon.ts';
+import { stepHaze } from './scene/haze.ts';
+import { CAM, D, stepView } from './view.ts';
+import { garage } from './site.ts';
+import { filmGap, filmHolds, filmOwes } from './film.ts';
+import { paint } from './picture.ts';
+import { doorAt, driveAt, gateAt, goAt, goneAt, lampsAt, nextAt, street, tableAt } from './street.ts';
+import type { Spot } from './lane.ts';
+import { setTable } from './scene/lanes.ts';
+import { setGate } from './scene/gate.ts';
+import { setHeads } from './scene/heads.ts';
+import type { Lit } from './scene/heads.ts';
 
-const xy = new Float32Array(PALLETS * 2), rise = new Float32Array(B), arms = new Float32Array(PALLETS);
+/** Slow TV: a garage left alone works by itself. */
+export const tv = slowTV({ toy: 'carpark', onCalm: () => wake(), onWake: () => wake() });
 
-export function draw() {
+// On the last rung a moving garage redraws its shadows every third frame.
+let tick = 0;
+
+// Puts a car on the street, or takes it away.
+const lit: Lit[] = [];
+function show(c: number, spot: Spot | null, level = 1) {
+  if (!spot) { hideCar(c); return; }
+  placeCar(c, spot.x, STREET, spot.z, spot.h, true);
+  lit.push({ c, spot, level });
+}
+
+// True while a body still swings on its springs.
+let sways = false;
+export function draw(shade = true, dt = 0) {
   try {
-    layout(xy, B);
-    reach(arms);
-    for (let p = 0; p < PALLETS; p++) {
-      const x = bayX(xy[2 * p]), y = floorY(xy[2 * p + 1]);
-      setPallet(p, x, y, arms[p]);
-      const c = park.carOn[p];
-      if (c >= 0) { cars[c].position.set(x, y + DECK, 0); cars[c].visible = true; }
-    }
+    garage.place();
     sendPallets();
-    climb(rise, B);
-    runChains(rise);
-    const d = run.drive;
-    if (d >= 0) {
-      cars[d].visible = run.phase !== 'wait';
-      cars[d].position.set(bayX(EXIT % B) - run.off, STREET, 0);
+    for (const d of street.doors.keys()) {
+      setDoor(d, doorAt(d));
+      setTable(d, tableAt(d));
+      setSignal(d, goAt(d));
     }
-  } finally { renderer.render(scene, camera); }
+    for (const g of street.gates.keys()) setGate(g, gateAt(g));
+    lit.length = 0;
+    for (const [i, d] of street.doors.entries()) {
+      if (d.drive >= 0) show(d.drive, driveAt(i), lampsAt(i));
+      if (d.gone >= 0) show(d.gone, goneAt(i));
+      if (d.next >= 0) show(d.next, nextAt(i));
+    }
+    for (const m of street.leans.splice(0)) playLean(m.c, m, m.age);
+    if (dt) sways = stepCars(dt);
+    setHeads(lit);
+    sendCars();
+  } finally {
+    // A frame from outside the loop is a cut.
+    paint(shade, !dt);
+  }
 }
 function loop(now: number) {
   state.raf = 0;
   if (!state.visible) return;
-  const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
+  if (filmHolds(now)) { state.raf = requestAnimationFrame(loop); return; }
+  // The first frame after a wake can carry a time before the wake.
+  const slot = filmGap(), gap = Math.max(0, now - (state.lastT || now)) / 1000, dt = Math.min(Math.max(0.05, slot * 1.5), gap);
   state.lastT = now;
-  let moving = false;
+  // The watch gets the true time, so it can skip the gaps of a hidden page.
+  // A frame that Film holds back is not a slow one.
+  D.frame(slot ? Math.max(0, gap - slot) + 1 / 60 : gap);
+  let moving = false, lit = false, turning = false, auto = false;
   try {
-    moving = stepRun(dt, c => renew(c, 1 + Math.random() * 1e6));
-  } finally { draw(); }
-  // A still tower ends the loop; a tap wakes it.
-  if (moving || held) state.raf = requestAnimationFrame(loop);
+    // Reduced motion starts nothing by itself.
+    auto = garage.auto(dt, tv.state === 'calm' && !reduced());
+    moving = garage.step(dt, c => renew(c, 1 + Math.random() * 1e6));
+    lit = stepBeacon(dt, moving);
+    turning = stepView(dt);
+    if (turning) garage.pass(now / 1000, CAM.az);
+    if (garage.glow(dt, now / 1000)) lit = true;
+    stepHaze(dt);
+  } finally {
+    // A turn alone moves no shadow.
+    const shade = moving || lit || sways || !turning;
+    draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0), dt);
+  }
+  // A still garage ends the loop; a tap or a drag wakes it.
+  const moves = moving || lit || turning || sways || held || auto;
+  if (filmOwes(moves) || moves) { state.raf = requestAnimationFrame(loop); return; }
+  // Woken lamps go off later; until then the page sleeps.
+  clearTimeout(nap);
+  const t = garage.due() * 1000 - performance.now();
+  if (t < Infinity) nap = setTimeout(wake, Math.max(0, t) + 5);
 }
+let nap: ReturnType<typeof setTimeout> | undefined;
 export function wake() {
   if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }
 }

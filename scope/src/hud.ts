@@ -5,6 +5,7 @@ import { reduced, sound } from '../../shared/stim.js';
 import { clamp, TAU } from './util.ts';
 import { SND_BLINK, sndBlink } from './ui/power.ts';
 import { EGG_LIST_T, EGG_T, GLYPHS } from './ui/controls.ts';
+import { codewords, PAD, wrap } from './ui/hints.ts';
 import { type Vec2 } from './types.ts';
 import { bezel, bezelAlpha, MINI_R, miniAlpha } from './tape/tape.ts';
 import { game } from './state.ts';
@@ -238,7 +239,7 @@ export function paintHud() {
   }
   // Readouts: the mode on the left, the pitch and its note on the right.
   // They sit under the bar's top strip.
-  const pad = 18, top = game.hudTop;
+  const pad = PAD, top = game.hudTop;
   g.textBaseline = 'top'; g.textAlign = 'left';
   g.fillStyle = grey(0.92); g.font = `800 ${big}px B612, system-ui, sans-serif`;
   const label = game.tape ? (game.tape.fullOn ? 'FULL' : 'TAPE') : game.mode === 'pen' ? 'PEN' : 'KNOT';
@@ -325,27 +326,38 @@ export function paintHud() {
     const tw = g.measureText(txt).width;
     placeTag(sndTag, w - pad - tw, y, tw, small);
   }
-  // A hint sits at the top of the face until the gesture is used.
+  // A hint sits under the tags on the left until the gesture is used.
   const hint = game.tape ? '' : game.mode === 'pen' ? (!taught.pen || !game.pen ? 'DRAG ANYWHERE TO DRAW' : '') : (!taught.knot || !game.knot ? 'DRAG ACROSS THE GRID TO TIE A KNOT' : '');
-  if (hint && !game.stroke) {
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = grey(0.7); g.font = `700 ${small}px ${MONO}`;
-    g.fillText(`▸ ${hint}`, cx, cy - 4.55 * d);
+  const lh = small * 1.35, side = cx - 5 * d - pad - 14, beside = side > 130;
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `700 ${small}px ${MONO}`;
+  let hy = tagY[1] + small * 1.5;
+  if (hint) {
+    const lines = wrap(`▸ ${hint}`, beside ? side : w - 2 * pad, s => g.measureText(s).width);
+    // A wide hint on a narrow screen drops below the sound tag.
+    const reach = pad + Math.max(...lines.map(s => g.measureText(s).width)), tag = w - pad - g.measureText('♪ SOUND OFF · CLICK').width;
+    if (reach > tag - 12) hy = Math.max(hy, top + big + small * 3.2 + 16);
+    g.fillStyle = grey(0.7);
+    // The later lines align with the first word, past the marker.
+    if (!game.stroke) lines.forEach((s, i) => g.fillText(s, pad + (i ? g.measureText('▸ ').width : 0), hy + i * lh));
+    hy += lines.length * lh;
   }
   // The easter egg hint glitches in at the bottom left, holds, and glitches away.
-  // The first showing lists every codeword, one per line, bottom up.
+  // The first showing lists every codeword.
   if (egg.t0 >= 0 && !game.tape) {
-    const lines = egg.all ? WORDS.slice().reverse() : [egg.word], T = egg.all ? EGG_LIST_T : EGG_T;
-    g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `700 ${small}px ${MONO}`;
-    lines.forEach((w, i) => {
+    const T = egg.all ? EGG_LIST_T : EGG_T;
+    // With no room beside the face, the words go under it.
+    const box = beside ? { x: pad, top: hy + lh, bottom: cy + 4.55 * d, width: side }
+      : { x: pad, top: cy + 5 * d + lh, bottom: h - game.barBot - lh, width: w - 2 * pad };
+    const spots = codewords(egg.all ? WORDS : [egg.word], box, lh, g.measureText('M').width);
+    spots.forEach((s, i) => {
       // Each line starts a little later than the line below it.
-      const p = (now() - egg.t0 - i * 0.06) / (T - (lines.length - 1) * 0.06);
+      const p = (now() - egg.t0 - (spots.length - 1 - i) * 0.06) / (T - (spots.length - 1) * 0.06);
       if (p < 0) return;
       const rough = reduced() ? 0 : p < 0.15 ? 1 - p / 0.15 : p > 0.7 ? Math.min(1, (p - 0.7) / 0.3) : Math.random() < 0.05 ? 0.5 : 0;
-      const txt = [...`>/ "${w}"`].map(ch => (ch !== ' ' && Math.random() < rough * 0.6 ? GLYPHS[Math.random() * GLYPHS.length | 0] : ch)).join('');
+      const txt = [...s.txt].map(ch => (ch !== ' ' && Math.random() < rough * 0.6 ? GLYPHS[Math.random() * GLYPHS.length | 0] : ch)).join('');
       const jx = rough ? (Math.random() - 0.5) * 0.4 * d * rough : 0;
       g.fillStyle = grey(0.7 * (rough && Math.random() < rough * 0.5 ? 0.3 : 1));
-      g.fillText(txt, cx - 4.6 * d + jx, cy + 4.55 * d - i * small * 1.35);
+      g.fillText(txt, s.x + jx, s.y);
     });
   }
   gl.bindTexture(gl.TEXTURE_2D, hudTex);

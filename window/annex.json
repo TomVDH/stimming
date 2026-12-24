@@ -7,6 +7,7 @@
   "credits": [
     { "label": "Vancouver heights", "text": "Terrarium elevation tiles (Mapzen, AWS Open Data); Canada's land from NRCan CDEM, Open Government Licence - Canada" },
     { "label": "Vancouver coast, city and forest", "text": "ESA WorldCover 2021 v200, CC BY 4.0; contains modified Copernicus Sentinel data (2021)" },
+    { "label": "Vancouver roads, streets and land use", "text": "© OpenStreetMap contributors, ODbL 1.0" },
     { "label": "Vancouver airports", "text": "Positions from the Canada Flight Supplement, by Wikipedia's Lower Mainland airport list" }
   ],
   "notes": [

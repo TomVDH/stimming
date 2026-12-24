@@ -41,7 +41,7 @@ float skStamp(vec2 q, vec2 gx, vec2 gy, float hgt, float row) {
 
 export const SKIN_GLSL = `
   vec2 skinG = vec2(0.0);
-  float skinLip = 0.0, skinOcc = 1.0, skinBare = 0.0;
+  float skinLip = 0.0, skinOcc = 1.0, skinHide = 1.0, skinBare = 0.0;
   if (vSurf.z > 0.0) {
     float cs = vSurf.x, sp = vSurf.y, ch = vSurf.z, dm = cs * ch;
     vec2 q = vec2(-dm, sp), gx = dFdx(q), gy = dFdy(q);
@@ -131,6 +131,11 @@ export const SKIN_GLSL = `
     if (cove > -0.001 && wing) skinOcc *= 1.0 - 0.75 * exp(-max(cove, 0.0) / 0.05);
     if (step1 > 0.0 && sp > Z_SLAT && wing) skinOcc *= 1.0 - 0.6 * exp(-step1 / 0.03);
     diffuseColor.rgb *= mix(0.6, 1.0, skinOcc);
+    // The joints' thin rims are finer than the shadow map.
+    // No direct light reaches them, or a low sun draws them as dots.
+    float hingeD = abs(cs - SPOIL) * ch;
+    if (wing) skinHide = smoothstep(0.02, 0.06, hingeD);
+    if (wing && sp > Z_SLAT) skinHide *= 1.0 - smoothstep(-0.02, -0.008, step1) * (1.0 - smoothstep(0.03, 0.12, step1));
     // Panels are never dead flat: the skin's normal wanders a little.
     skinG = texture(uFogN, vec3(sp * 0.23, cs * 2.1, 0.47)).gb - 0.5;
   }`;

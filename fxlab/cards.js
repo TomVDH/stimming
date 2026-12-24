@@ -33,7 +33,7 @@
 // A knob is the module's, or the lab's when lab lists it.
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
-import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
+import { BOKEH_FIGS, GLOW_FIGS, PROBEGI_FIGS } from './lightfigs.js';
 import { CRT_FIGS, GLASS_FIGS, NOISE_FIGS, OPAL_FIGS, PHOTON_FIGS, PROBE_FIGS } from './glassfigs.js';
 import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS } from './matterfigs.js';
 import { SEA_STATES, WATER_FIGS, seaHeight, seaName, swellRange } from './seafigs.js';
@@ -54,8 +54,10 @@ import { CLOUDDECK_FX, deckTop } from '../shared/clouddeck-fx.js';
 import { CLOUDS_FX, cloudIdle } from '../shared/clouds-fx.js';
 import { GLOW_FX } from '../shared/glow-fx.js';
 import { BOKEH_FX } from '../shared/bokeh-fx.js';
+import { BURNIN_FX } from '../shared/burnin-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
+import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
@@ -117,7 +119,7 @@ const ON_ALBEDO = 0, ON_CHART = 1, ON_DOCK = 2;
 const ALBEDO_HOUR = ALBEDO_KNOBS.find(k => k[0] === 'hour')[5], DOCK_HOUR = 21;
 /** Film and Lens open after dusk, on the same terrace lamp. */
 const LENS_HOUR = 19.2;
-const TERRACE = { ...FIRST, hour: LENS_HOUR, sel: 0, looks: {} };
+const OPENING = { ...FIRST, hour: LENS_HOUR, sel: 0, looks: {} };
 /** A card that opens on Albedo, and on the dockyard when Albedo does not load. @param {string} by The scene knob. */
 const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'Albedo' : ''), fallback: { [by]: ON_DOCK, hour: DOCK_HOUR }, fallbackName: 'Dockyard' });
 const ALBEDO_VIEWS = ['Wide', 'Medium', 'Close'];
@@ -306,7 +308,7 @@ const backendRead = (_v, { live, inst }) => [
 const FILMED = {
   ...onAlbedo('subject'), load: v => (v.subject === ON_ALBEDO ? import('./albedobench.js').then(m => m.filmed) : import('./filmbench.js')), key: 'film', needs: 'WebGL2', dragsKnobs: v => v.subject === ON_CHART || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
   looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
-  sheet: true, chips: LENS_CHIPS, edit: lightView, start: TERRACE,
+  sheet: true, chips: LENS_CHIPS, edit: lightView, start: OPENING,
   gallery: ui => flareGallery({ ...ui, tips: SPIKE_TIPS }),
   share: (id, values) => shareShot(values[id], values[id === 'lens' ? 'film' : 'lens']),
   callLabel: 'Camera', calls: [['sweep', 'Sweep'], ['pan', 'Pan'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Locked'], ['hand', 'Manual']],
@@ -377,7 +379,6 @@ export const BENCH = {
     hide: (k, v) => ['scene', 'check', 'scope'].includes(k) || k === 'part' && v.scene !== ON_CHART || offStage(k, v.scene) || gradeIdle(k, v),
     pinned: { k: 'scope', label: 'Scope', tip: 'Measures the graded picture.', figs: SCOPES },
     figs: GRADE_FIGS, rehide: ['offsetC', 'liftC', 'gammaC', 'gainC', 'contrast', ...CURVES, 'hueSat', 'shC', 'hiC'],
-    names: { ...GRADE_FX.names, scope: SCOPE_NAMES, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ALBEDO_VIEWS, dock: ['Quay', 'Water', 'Wide'], plane: PLANES },
     nameTips: { curve: CURVE_TIPS },
     units: { white: [1, '\u00d7', 1], habWhite: [1, '\u00d7', 1], agxWhite: [1, ' EV', 1], dither: [1, ' LSB', 2], sat: [100, ' %', 0],
       ...Object.fromEntries(WHEELS.flatMap(k => [[`${k}C`, [100, ' %', 0]], [`${k}H`, [1, '\u00b0', 0]]])),
@@ -385,7 +386,8 @@ export const BENCH = {
     fmt: { ...Object.fromEntries(CURVES.flatMap(k => CURVE_POINTS.map(i => [`${k}${i}`, x => `${signed(x, 2)} EV`]))), ...Object.fromEntries(HUE_POINTS.map(i => [`hueSat${i}`, x => `${signed(x * 100, 0)} %`])), split: x => `${signed(x, 2)} EV`,
       temp: x => `${signed(x, 0)} mired`, tint: x => signed(x, 1), pivot: x => `${signed(x, 2)} EV`, vib: x => `${signed(x * 100, 0)} %`, lift: x => signed(x, 3), offset: x => signed(x, 3), agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${signed(x, 2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
     ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['scope', 'Scope', 0, SCOPE_NAMES.length - 1, 1, 1], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 1, 1, 1]],
-      { scene: 'What the grade draws on.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'A distant airplane over the city.' }) },
+      { scene: 'What the grade draws on.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'A distant airplane over the city.' }),
+    names: { ...GRADE_FX.names, scope: SCOPE_NAMES, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ALBEDO_VIEWS, dock: ['Quay', 'Water', 'Wide'], plane: PLANES } },
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',
     family: 'light', read: lensRead,
@@ -393,7 +395,6 @@ export const BENCH = {
     chips: v => [...LENS_CHIPS(v), ...(v.flare ? [MODEL(v)] : [])],
     hide: (k, v) => k === 'flare' || offScene(k, v) || v.sel > 0 && k.startsWith('coat') || lensIdle(k, v), figs: LENS_FIGS,
     rehide: ['veil', 'streak', 'ring', 'ghost', 'star', 'smudge', 'coatNm', 'stop', 'twistK'],
-    names: { ...LENS_FX.names, ...FILMED_NAMES, kind: ['Point', 'Disc', 'Strip', 'Pair'] },
     nameTips: { lens: LENS_TIPS, spikes: SPIKE_TIPS },
     units: { lensK: [1, '\u00d7', 2], size: [1, '\u00d7', 2], streakLen: [1, '\u00d7', 2], streakW: [1, '\u00d7', 2], streakTint: [100, '%', 0],
       ghostSize: [1, '\u00d7', 2], ghostGap: [1, '\u00d7', 2], ghostCa: [100, '%', 0], ghostBack: [100, '%', 0], coatVar: [1, ' nm', 0], coatSat: [100, '%', 0],
@@ -401,7 +402,8 @@ export const BENCH = {
     fmt: { stop: x => (x ? `\u2212${x}` : 'Open'), blades: x => (x < 3 ? 'Lens' : `${x}`), coatNm: x => (x ? `${x} nm` : 'Lens'), warmth: x => `${x > 0 ? '+' : ''}${(+x).toFixed(2)}` },
     ...fromFront(LENS_FX, [
       ...FILMED_LAB.slice(0, 3), ['kind', 'Light source', 0, 3, 1, 0], ...FILMED_LAB.slice(3), ...chartLab(0),
-    ], { ...FILMED_TIPS, kind: 'Shape of the lamp on the wheel. Pair is two navigation lamps, red and green.' }) },
+    ], { ...FILMED_TIPS, kind: 'Shape of the lamp on the wheel. Pair is two navigation lamps, red and green.' }),
+    names: { ...LENS_FX.names, ...FILMED_NAMES, kind: ['Point', 'Disc', 'Strip', 'Pair'] } },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: withScene({ name: 'Flash guard', file: 'flashguard.js',
     family: 'light', sheet: true, off: { call: 'off' }, callLabel: 'Guard', calls: [['on', 'On'], ['off', 'Off']], callTips: { on: 'fgSafe() on each texel the blur reads.', off: 'The blur reads the broken pixels as they are.' },
@@ -468,14 +470,14 @@ export const BENCH = {
   film: { ...FILMED, name: 'Film', file: 'film.js',
     family: 'film', read: filmRead,
     hide: (k, v) => offScene(k, v) || filmIdle(k, v), figs: FILM_FIGS, modes: FILM_MODES,
-    names: { ...FILM_FX.names, ...FILMED_NAMES },
     nameTips: { body: BODY_TIPS, stock: STOCKS.map(x => x.hint), gauge: GAUGES.map(x => x.hint), sensor: SENSORS.map(x => x.hint) },
     nameGroups: { stock: [['Motion picture', 0], ['Still photography', PHOTO_FROM]] },
     marks: { fps: RATES.map(([x, tip]) => [`${x} fps: ${tip}`, x]), shutter: ANGLES.map(([x, tip]) => [`${x}\u00b0: ${tip}`, x / 360]) },
     units: { fps: [1, ' fps', 0], shutter: [360, '\u00b0', 0], blend: [100, '%', 0], bulb: [1, ' s', 1], grainSize: [1, '\u00d7', 2], weave: [1, ' px', 1], flicker: [100, '%', 0],
       noise: [1, '\u00d7', 2], chroma: [100, '%', 0], smear: [100, '%', 0], rollShutter: [1, ' ms', 1], ...FILMED_UNITS },
     fmt: { iso: x => `${isoOf(x)}`, push: x => (x > 0 ? `+${x}` : `${x}`), ev: x => `${x > 0 ? '+' : ''}${(+x).toFixed(1)}`, temp: x => `${x > 0 ? '+' : ''}${(+x).toFixed(2)}` },
-    ...fromFront(FILM_FX, [...FILMED_LAB, ...chartLab(1)], FILMED_TIPS) },
+    ...fromFront(FILM_FX, [...FILMED_LAB, ...chartLab(1)], FILMED_TIPS),
+    names: { ...FILM_FX.names, ...FILMED_NAMES } },
   // Probe cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
   // Camera picks a look and loads its preset; Filter picks a band and loads its rows.
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
@@ -491,6 +493,22 @@ export const BENCH = {
     units: { fps: [1, ' fps', 0], expo: [1, ' s', 2], fade: [1, ' s', 2], ...Object.fromEntries(['lost', 'errors', 'hits'].map(k => [k, [1, ' %', 2]])), hot: [1, ' %', 3], ...Object.fromEntries(['regRx', 'regRy', 'regBx', 'regBy', 'blur', 'grainSize', 'jitter', 'slip', 'wobble'].map(k => [k, [1, ' px', 2]])), ...Object.fromEntries(['streakLen', 'stripeW', 'hitLen'].map(k => [k, [1, ' px', 0]])) },
     ...fromFront(PROBECAM_FX, [], { call: 'The probe whose camera takes the picture. Each brings its own settings.' }),
     dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'] },
+  // Intro text that takes the picture's light, blur and grain: albedobench.js draws one title and one year on Albedo.
+  burnin: { name: 'Burnt-in titles', file: 'burnin-tsl.js', also: ['burnin.js'],
+    family: 'film', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.titled), run: ['play'], off: true, read: backendRead,
+    fmt: { hour: clockOf }, units: { fps: [1, ' fps', 0], tint: [100, ' %', 0], reach: [100, ' %', 0], pool: [100, ' %', 0], through: [100, ' %', 0] },
+    ...fromFront(BURNIN_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]], { hour: 'The time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.' }),
+    names: { view: ALBEDO_VIEWS, plane: PLANES } },
+  // Bounced light from a grid of probes, on its own WebGL2 canvas.
+  probegi: { name: 'Probe GI', file: 'probegi.js',
+    family: 'light', scene: 'Plaster room', sheet: true, load: () => import('./probegibench.js'), dragsKnobs: true, off: { gain: 0 }, figs: PROBEGI_FIGS,
+    callLabel: 'Output', calls: [['lit', 'Lit'], ['gi', 'GI only'], ['probes', 'Probes']],
+    callTips: { lit: 'Direct and bounced light on the room.', gi: 'The bounced light alone, on white.', probes: 'Each probe as a ball in the light it holds.' },
+    units: { bias: [1, ' m', 2], vis: [100, ' %', 0], yaw: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0] },
+    ...fromFront(PROBEGI_FX, [['yaw', 'Yaw', -40, 40, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 80], ['sunEl', 'Sun elevation', 20, 90, 1, 50], ['sunK', 'Sun', 0, 24, 0.1, 7], ['lampK', 'Lamp', 0, 6, 0.01, 0]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', sunAz: 'The compass direction of the sun over the skylight.', sunEl: 'The height of the sun.',
+      sunK: 'The strength of the sun.', lampK: 'A small lamp behind the partition.',
+    }) },
   // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
   // The two halves run together, as in a toy: each has its own model.
   screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',

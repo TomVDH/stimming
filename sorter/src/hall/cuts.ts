@@ -3,7 +3,8 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import { BUS, stationZ } from './flow.ts';
 
 type V = [number, number, number];
-export interface Shot { id: string, name: string, eye: V, look: V, drift: V, lens: number, fit: number }
+// The area is the floor that the hub's shadow map covers: x from and to, then z.
+export interface Shot { id: string, name: string, eye: V, look: V, drift: V, lens: number, fit: number, area?: [number, number, number, number] }
 
 // The chute and pits of station one, the first full one in view.
 const OUT = stationZ(1) + BUS.diag;
@@ -20,7 +21,7 @@ export const SHOTS: Shot[] = [
 ];
 export type CutId = 'auto' | string;
 // Seconds one cut holds while the cuts run by themselves.
-const HOLD = 11;
+export const HOLD = 11;
 
 // The Dev sheet (?dev) nudges the view that is up.
 export const NUDGE = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, lens: 0 };

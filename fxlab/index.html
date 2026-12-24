@@ -161,6 +161,7 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench .flare-head .sg-btn[aria-expanded]::after { display: none; }
 #pBench .flare-head .sg-btn[aria-expanded]:is(:hover,:focus-visible) { color: var(--acc); }
 #pBench .flare-gallery > .sg-seg { display: grid; grid-template-columns: 1fr 1.15fr 1fr; }
+#pBench .flare-gallery > .sg-seg + .sg-seg, #pBench .flare-gallery > .sg-seg + .flare-grid { margin-top: 8px; }
 #pBench .flare-gallery > .sg-step select { height: 44px; font-size: 13px; }
 #pBench .flare-rays { font: 800 13px/44px var(--slab); text-transform: uppercase; text-align: center; }
 #pBench .flare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
@@ -994,7 +995,7 @@ function toysFold(file, ctx = STACK) {
   const d = document.createElement('details');
   d.className = 'toys';
   const main = t.users.filter(u => u.shelf === 'main').length;
-  d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
+  d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies${t.loads ? ` · <b>${t.users.filter(u => u.by === 'lens').length}</b> with this lens · <b>${t.loads.length}</b> load it and draw none` : ''}</summary>`
     + toyHtml(t, ctx, file) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
   onPick(d, t, ctx);
   // The open state stays across a rebuild.

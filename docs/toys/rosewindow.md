@@ -11,27 +11,93 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 | Input | Does |
 |---|---|
 | Drag across the nave | Moves the sun: the full width is ten hours; right is later |
-| Tap | Stirs the dust round the tap: a puff in the shafts, motes swirl and settle |
+| Tap a sconce | Lights its three candles; a second tap puts them out |
+| Tap elsewhere | Stirs the dust round the tap: a puff in the shafts, motes swirl and settle |
 | Wheel, arrow keys | A fifth of an hour a notch; arrows a quarter hour |
 | Sun slider | The hour, 5:54 to 19:36 |
 | Day (Space) | The sun runs on to dusk at 0.45 hours a second; again stops it. Past dusk it starts at dawn |
 | Now (N) | Back to the real local time |
+| View (V, the camera icon) | The next view: Gallery, Nave floor, Side aisle. Settings has the same three as a row |
+| Candles (C, the candle icon) | Lights all the candles, from the rose to the back. When any burn, it puts all out |
 
 - Untouched, the toy rests on the real local time while the sun is up (6:36 to 18:12). At night it opens at 15:30.
+- From midnight to 1:00 it opens in moonlight (see Easter eggs).
+- The view stays for the next visit. The gallery is the first view.
+- The candles are out at each visit.
 - A touch keeps the hour where you leave it. Now returns to the clock.
+
+## Themes
+
+Tom's ask, bean `stimming-77su`. The cathedral is the first theme, and the only one that a visitor sees now.
+
+- The Parisian café is in work: `?theme=cafe` opens it. It joins Settings when its furniture, lamps and views are done.
+  - The street front is five bays of mahogany: clear panes below, poppies and irises in coloured glass above.
+  - The street shows through the clear panes: shops, plane trees, a lamp post. Its lights come on at dusk.
+  - Mirrors hang on both side walls. They show the room, its light and each other.
+  - Furniture: six marble tables with bentwood chairs, and a zinc bar with a brass rail along the right wall. They take the light and cast shadows.
+  - Marble, zinc, brass and varnish show a soft picture of the front; the zinc also shows it by way of the mirrors (`polish()`).
+  - It has one view, and no lamps yet. The easter eggs stay with the cathedral.
+
+## Easter eggs
+
+- The midnight moon (Tom's pick, bean `stimming-rqe8`): in the hour from midnight, a full moon shines through the rose.
+  - It lays a pale blue patch on the floor. The window loses most of its colour, as at night to the eye.
+  - The moon stands where the sun stands twelve hours later, so the patch creeps with the real minutes.
+  - It shows only while no hand has moved the sun. A touch of the sun brings the day back in about a second. Now brings the moon back.
+  - An open toy changes to it at midnight and leaves it at 1:00. The candles still light.
+  - `?hour=0.3` sets the toy's clock, to see it at any time.
+  - No sound comes with it, and the help does not name it.
+- The candle order (Tom's pick, bean `stimming-f9oy`): tap the sconces one by one from the back to the rose, and the window glows by itself for about eight seconds.
+  - Start with no candle lit. Light both sconces of the back row in view, then the next row, up to the rose. Either side goes first.
+  - The gallery on a wide screen has three rows in reach. A narrow stage has two. A phone held upright has one, so the egg does not work there.
+  - A wrong candle, or one put out, breaks the order. Put all out to start again. The Candles action never sets it off.
+  - The light spreads from the heart of the glass to its rim in about two seconds, and its colours fall on the stone.
+  - Reduced motion: the whole window fades in, with no spread.
+  - No sound comes with it, and the help does not name it.
 
 ## How it is built
 
 | File | What |
 |---|---|
 | `index.html` | The page shell |
-| `main.js` | The hour, the light at each hour, the camera, pointer and keys, Bar v3 spec, frame loop |
-| `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, haze, shade, motes, bloom, grade |
-| `shaders.js` | The nave's distance field and the seven programs |
+| `main.js` | The hour, the light at each hour, the view change, pointer and keys, Bar v3 spec, frame loop |
+| `candles.js` | The 12 sconces: which ones burn, their fade, their flicker and the candle order |
+| `views.js` | The cathedral's three views, and the camera that each view gives at a stage's shape |
+| `rooms/cathedral.js`, `rooms/cafe.js` | One theme each: its distance field, glass, surface colours, views, lamps and light levels |
+| `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, the bounced light, the candle light, haze, shade, motes, flames, bloom, grade |
+| `shaders.js` | The ten programs that every theme shares, built round one room's GLSL. Its head lists the parts a room gives |
 | `sound.js` | Web Audio: the room, the rim tone, pings, the bell, the dust |
 
-- 3D, raw WebGL2. The eye stands in the west gallery, 9 m up, a little left of the axis, 36 m from the rose.
-- The camera never moves. The stone is ray-marched once per size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
+- 3D, raw WebGL2. Three views (Tom's ask, bean `stimming-qnvc`):
+  - Gallery: the west gallery, 9 m up, a little left of the axis, 36 m from the rose.
+  - Nave floor: eye height, 25 m from the rose.
+  - Side aisle: eye height by a pier in the left aisle, 12 m from the end wall. The pier cuts the edge of the rose.
+- A tall stage gets its own eye and aim in each view.
+- A view change is a cut: the picture dips to dark for a quarter second. Reduced motion cuts at once.
+- Dev (`?dev`) has the camera rows Side, Height, Depth, Pitch, Yaw and Width. They are offsets from the view; a new view sets them to zero.
+  - It also has the Probe GI rows. The toy's numbers are in `shared/fx-presets.js`.
+- Pews (Tom's ask, bean `stimming-z5wo`): two blocks of oak benches, 11 rows each, with an aisle between them.
+  - They are part of the distance field in `rooms/cathedral.js` (`sdPews`), so they take the scene's light and cast its shadows.
+  - The first row stands 13 m from the rose wall. The floor before it stays open, so the noon patch shows whole from the gallery.
+  - The side aisle looks from beside the first row to the rose, so no bench is in that view.
+- Sconces (Tom's ask, bean `stimming-s2lh`): iron, with three candles each, on the nave side of every pier except the pair in the end wall.
+  - They are part of the distance field in `rooms/cathedral.js` (`sdSconces`). The crossbar is 2.65 m up.
+  - The ambient shadow reads `mapRoom`, without the sconces: their bounds would darken a box on the pier.
+- Candle light (Tom's ask, bean `stimming-ukyb`): a sconce is one warm light at the middle of its three flames.
+  - Each sconce's light and shadow on the view bakes once, when it first burns, into one channel of three maps. A new view or size bakes it again.
+  - Each frame only scales the channels by the flicker. The light ends at 24 m.
+  - The sconces cast no shadow in this light, because their own iron would hide the flames.
+  - The haze glows round each sconce: the exact sum along the ray, with no steps.
+  - The flames are small upright cards that test their depth against the G-buffer. No sound comes with them.
+- Bounced light (Tom's ask, beans `stimming-w1lx` and `stimming-9hqe`): `shared/probegi.ts`, a grid of 11 x 9 x 17 probes in the nave, the aisles and the vault.
+  - The coloured patches light the stone and the pews near them. The candles warm the aisles and the vault.
+  - The probes see the stone and the pews (`mapRoom`), not the sconces. The sconces take the light.
+  - The view reads the probes once, at half size, and joins them at the stone's edges by depth and normal.
+  - Intensity is 2: twice the true bounce, so the patches read on the dark stone. The candles' share is halved, so theirs is true.
+  - It follows the candles' levels, not their flicker.
+  - It runs when the sun moves or a candle fades: about 2 ms of GPU time on a Mac at 1883 x 1168. A still sun costs nothing.
+- A mirror is a plane at `x = +-MX`. The march goes on from the eye's image, and `fold()` puts each mirrored point back in the room, so every pass lights it once.
+- The camera holds still in each view. The stone is ray-marched once per view and size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
 - The glass bakes once into a 1024 map with mips: a quatrefoil centre, 12 inner lancets, 24 outer lancets, roundels, iron bars, a Voronoi net of leads with painted matting and figure strokes.
 - The light map (512, mips) runs when the sun moves. Each texel is a point on the glass: the glass colour, times the outer reveal's clip and the 25 cm tracery's slanted shadow, and the depth along the sun's ray to the first stone.
 - Any point in the nave finds its light by one projection onto the glass: the colour at a mip that grows with the distance (the sun's disc and the glass's waves blur the patch), and a depth test for the piers' shadows.
@@ -42,11 +108,12 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 ## Frame loop
 
-- Lively while the sun moves, the Day run plays, or a tap's swirl is under 3.5 s old.
-- Drifting at 30 fps: the dust and the motes drift.
-- 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. While the toy follows the clock, one frame a minute keeps the sun on time.
+- Lively while the sun moves, the window glows after the candle order, the Day run plays, a sconce fades in or out, or a tap's swirl is under 3.5 s old.
+- Drifting at 30 fps: the dust and the motes drift, and the flames flicker.
+- 60 s after the last input the drift eases to a stop over 2 s; the loop sleeps. Lit candles settle to a steady flame and stay lit.
+- An untouched toy looks at the clock once a minute. It draws one frame then, for the sun or the moon.
 - Hidden tab: the loop and the drift clock stop.
-- Reduced motion: no drift. The Day run steps a quarter hour each 0.6 s. Gestures still move the sun.
+- Reduced motion: the moon comes and goes at once. No drift, and steady flames that light and go out at once. The Day run steps a quarter hour each 0.6 s. Gestures still move the sun.
 
 ## Sound
 

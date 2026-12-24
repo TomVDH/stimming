@@ -11,18 +11,35 @@ import type { FxSpec } from '../../shared/fx-spec.js';
 export interface Scope { camera: ProbeNumbers; band: BandNumbers | null }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
-const LOOK = probeLook('zond7')!, FILTERS = [probeBand('uv')!, probeBand('uvfalse')!, probeBand('halpha')!];
+const LOOK = probeLook('zond7')!;
+// Four probes, each with its own camera and filter. `tint` gives the filter its colour.
+const PROBES = [
+  { name: 'probe of 2064', band: 'clear', tint: 0, fps: 6, lines: 420, blur: 3.6, halo: 0, grain: 15, grainSize: 1.5, colour: 1, sat: 1, tintB: 0.92 },
+  { name: 'probe of 2097', band: 'green', tint: 0.9, fps: 6, lines: 300, blur: 1.3, halo: 0, raster: 0.35, jitter: 0.35, lineNoise: 3.5, noise: 5, lost: 0.25, colour: 1, sat: 1 },
+  { name: 'probe of 2141', band: 'nir', tint: 1, fps: 6, lines: 460, blur: 2.3, halo: 0.03, grain: 13, grainSize: 1.6, water: 0.12, colour: 1, sat: 1 },
+  { name: 'probe of 2203', band: 'enhanced', tint: 0, fps: 6, lines: 560, blur: 1.8, halo: 0.03, grain: 10, grainSize: 1.5, regRx: 1, regRy: -0.6, regBx: -0.9, regBy: 0.6, water: 0.08, colour: 1, sat: 1 },
+];
+const FILTERS = [...['uv', 'uvfalse', 'halpha'], ...PROBES.map(p => p.band)].map(id => probeBand(id)!);
 const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
-const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: `Telescope filter ${i + 1}` }));
-// The cameras of the three old photographs. 0.4545 passes the photograph's own tone.
+const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: i < 3 ? `Telescope filter ${i + 1}` : `Filter, ${PROBES[i - 3].name}` }));
+// The cameras of the three old photographs, the infrared picture and the papers. 0.4545 passes the photograph's own tone.
 const PLAIN = { fps: 60, gain: 1, colour: 0, regRx: 0, regRy: 0, regBx: 0, regBy: 0, shade: 0, warp: 0, noise: 0, gamma: 0.4545, rangeLo: 0, rangeHi: 1, contrast: 1, lift: 0, ceil: 1, sat: 0, tintR: 1, tintG: 1, tintB: 1,
   grain: 0, grainSize: 1, chroma: 0, halo: 0, water: 0, dust: 0, animate: 1, expo: 0.25 };
+// The star's pulse steps with the grain, once a frame at `fps`.
 const PHOTOS = [
-  { name: 'survey negative', lines: 900, blur: 0.8, grain: 7, grainSize: 1.5, water: 0.12, dust: 0.45, ceil: 0.9, tintR: 0.93, tintG: 0.97 },
-  { name: 'print', lines: 760, blur: 1, grain: 20, grainSize: 1.6, contrast: 1.1, tintG: 0.97, tintB: 0.9 },
-  { name: 'digital', lines: 150, square: 1, noise: 13, bits: 6, tintR: 0.9, tintG: 0.98 },
+  { name: 'survey negative', fps: 6, lines: 900, blur: 0.8, grain: 7, grainSize: 1.5, water: 0.12, dust: 0.45, ceil: 0.94, colour: 1, sat: 1, tintR: 0.95, tintG: 0.98 },
+  { name: 'print', fps: 8, lines: 760, blur: 1, grain: 20, grainSize: 1.6, contrast: 1.1, tintG: 0.97, tintB: 0.9 },
+  { name: 'digital', fps: 4, lines: 150, square: 1, noise: 13, bits: 6, tintR: 0.9, tintG: 0.98 },
+  // Not a photograph of the star: this camera takes the live planet.
+  { name: 'infrared', fps: 6, lines: 480, blur: 2.2, halo: 0.03, grain: 14, grainSize: 1.6, water: 0.1, colour: 1, sat: 1 },
+  // The scanned papers, then the photocopies.
+  { name: 'scans', fps: 8, lines: 1080, blur: 0.25, grain: 4, grainSize: 1.2, ceil: 0.97, colour: 1, sat: 1, tintG: 0.985, tintB: 0.95 },
+  { name: 'photocopies', fps: 8, lines: 1000, blur: 0.3, grain: 3, grainSize: 1.2, contrast: 1.08, ceil: 0.97, tintR: 0.96, tintB: 0.99 },
+  // The observatory's film.
+  { name: 'old film', fps: 12, lines: 700, blur: 1.1, halo: 0.12, grain: 13, grainSize: 1.7, contrast: 1.12, water: 0.12, dust: 0.5, ceil: 0.92, tintG: 0.985, tintB: 0.94 },
+  ...PROBES.map(({ band, tint, ...set }) => set),
 ];
-const SHOWN = ['lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
+const SHOWN = ['fps', 'lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
 const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));
 const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) });
 
@@ -30,10 +47,13 @@ const own = (toy: string, fx: FxSpec) => ({ ...fxPreset(toy, fx.id), ...fxStored
 export function scopes(toy: string, onChange: () => void) {
   // The camera's rate stands above Film's, so each Film frame moves.
   const camera = Object.assign(probeFlat(LOOK), { fps: 60, lines: 620, blur: 2.6, halo: 0.35, water: 0.1, lift: 0.015, animate: 1, expo: 0.25 }, ...CAMERA.map(fx => own(toy, fx)));
-  const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), own(toy, FILTER[i])));
+  const filters = FILTERS.map((b, i) => Object.assign(bandFlat(b), i < 3 ? {} : { tint: PROBES[i - 3].tint }, own(toy, FILTER[i])));
   const photos = PHOTOS.map(({ name, ...set }, i) => Object.assign(probeFlat(LOOK), PLAIN, set, own(toy, PHOTO[i])));
-  const build = (): Scope[] => [...FILTERS.map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
-    ...photos.map(p => ({ camera: probeUniforms(LOOK, p), band: null }))];
+  const build = (): Scope[] => [...FILTERS.slice(0, 3).map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
+    ...photos.map((p, i) => {
+      const own = i - (photos.length - PROBES.length) + 3;
+      return { camera: probeUniforms(LOOK, p), band: own < 3 ? null : bandUniforms(FILTERS[own], filters[own]) };
+    })];
   let shots = build();
   const redo = () => { shots = build(); onChange(); };
   return {
@@ -51,7 +71,7 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
   material.depthTest = material.depthWrite = false;
   material.fragmentNode = T.vec4(band.node(T.texture(plate.texture, T.uv()).rgb), 1);
   const quad = new G.QuadMesh(material);
-  let shot: Scope | undefined;
+  let shot: Scope | undefined, taken = 0;
   // The shared camera draws to the screen. This turns it to Film's frame.
   // The project declarations are r170. This method is from r186.
   const screen = renderer as unknown as { setOutputRenderTarget(rt: RenderTarget | null): void };
@@ -77,10 +97,12 @@ export function makeScope(T: typeof import('three/tsl'), G: typeof import('three
     },
     /** Shows the held frame. */
     hold(out: RenderTarget | null) { onto(out, () => camera.present()); },
-    shoot(still: boolean, out: RenderTarget | null) {
+    /** again: the last exposure once more, with the same grain. */
+    shoot(still: boolean, out: RenderTarget | null, again = false) {
+      if (!again) taken = performance.now() / 1000;
       renderer.setRenderTarget(input);
       quad.render(renderer);
-      onto(out, () => camera.render(performance.now() / 1000, still));
+      onto(out, () => camera.render(taken, still));
     },
   };
 }

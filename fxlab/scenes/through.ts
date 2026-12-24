@@ -1,10 +1,12 @@
-// The effects a scene card draws its scene through: Film with the lens, the grade, and bokeh.
+// The effects a scene card draws its scene through: Film with the lens, the grade, bokeh, and burnt-in titles.
 // Each one takes the kit of card.ts and draws to the screen.
 // On WebGL2, Film and the grade run their GLSL files on the scene's own GL context.
 import * as GPU from 'three/webgpu';
 import { HalfFloatType, NoToneMapping, RenderTarget, type PerspectiveCamera, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { makeBokeh } from '../../shared/bokeh-tsl.js';
+import { titlePlace, titleStrip, typing } from '../../shared/burnin.js';
+import { makeBurnIn } from '../../shared/burnin-tsl.js';
 import { FILM, FILM_FX, filmClock, filmTrail } from '../../shared/film.js';
 import { LENS_FX } from '../../shared/lens-fx.js';
 import { makeLights } from './lights.js';
@@ -156,6 +158,36 @@ export const throughGrade: MakeThrough = async ({ renderer, shoot, raw, ask, rea
       else tell();
     },
     dispose() { dead = true; right.dispose(); left.dispose(); small?.dispose(); },
+  };
+};
+
+/** The card's title, and the seconds it stands once typed. */
+const TITLE = ['WE KEPT THE LAMP ON', 'UNTIL THE BOATS CAME IN.'], STAND = 3;
+
+/** Burnt-in titles: burnin-tsl.ts puts one title and one year into the finished picture. */
+export const throughTitles: MakeThrough = async ({ renderer, shoot, ask }) => {
+  const titles = makeBurnIn(TSL, GPU, renderer, { layers: 2 });
+  const pipe = new (GPU as any).RenderPipeline(renderer, TSL.renderOutput(TSL.texture(shoot.frame.texture)));
+  pipe.outputColorTransform = false;
+  const face = { face: '"Iosevka Charon"', weight: 500, track: 0.08 }, { secs } = typing(TITLE);
+  const line = titleStrip(GPU, TITLE, face), year = titleStrip(GPU, ['1961'], { ...face, w: 256, h: 112, pad: 28 });
+  document.fonts.load('500 64px "Iosevka Charon"').then(() => ask(), () => {});
+  let clock = secs + 1;
+  return {
+    after: true,
+    set(v) { titles.set(v); },
+    tick(dt) { clock = (clock + dt) % (secs + STAND); },
+    show(now, cut) {
+      const { width: w, height: h } = renderer.domElement, asp = w / h;
+      titles.size(w, h);
+      renderer.setRenderTarget(titles.input);
+      pipe.render();
+      titles.layer(0, line, titlePlace(line, 0.045, -0.62, -0.42, asp), 1, clock / secs, 0.25 / secs);
+      titles.layer(1, year, titlePlace(year, 0.045, 0.9, -0.81, asp, true), 1, 9, 1, 0.5);
+      titles.render(null, now / 1000);
+      leftOf(renderer, cut, () => shoot.show());
+    },
+    dispose() { titles.dispose(); pipe.dispose(); line.map.dispose(); year.map.dispose(); },
   };
 };
 

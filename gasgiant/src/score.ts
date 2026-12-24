@@ -1,20 +1,12 @@
-// The briefing's ambience: the creepy echo, and a synth on the first photograph, the azure planet and the storm.
+// The briefing's ambience: the creepy echo, alone.
 // echo.mp3 rings on D at its recorded speed, so D sets the key.
-import { CUTS, startOf } from './brief.js';
+import { CUTS } from './brief.js';
 
 const END = CUTS.reduce((a, c) => a + c.secs, 0);
 // Copies of the echo: speed, level, side, seconds a swell, start in the take.
-// An octave down, as recorded, a fifth up, an octave up, two octaves up.
+// Two octaves down, an octave down, as recorded, a fifth up, an octave up.
 // A swell below 0 starts by sinking, so the copies take turns.
-const VEILS = [[0.5, 0.18, -0.15, 23, 2], [1, 0.17, -0.6, -17, 4], [1.4983, 0.08, 0.65, 13, 11], [2, 0.11, 0.5, -19, 16], [4, 0.05, -0.7, 11, 21]];
-// The first cut holds D, then sinks a semitone as it goes.
-const PITCH = 293.66, NOTE = 5;
-// Taps on the cuts: start, pitch, level, seconds of ring, the filter's peak.
-const TAPS = [
-  [startOf('azure'), PITCH, 0.15, 1.1, 2600],
-  // The last lands two octaves lower and rings longer.
-  [startOf('storm'), PITCH / 4, 0.17, 1.9, 900],
-];
+const VEILS = [[0.25, 0.12, 0.2, 31, 1], [0.5, 0.21, -0.15, 23, 2], [1, 0.14, -0.6, -17, 4], [1.4983, 0.05, 0.65, 19, 11], [2, 0.05, 0.5, -19, 16]];
 /** The orbit rumble's speed under the ambience: its B flat becomes D. */
 export const RUMBLE = 2 ** (4 / 12);
 
@@ -39,10 +31,9 @@ function hall(ac: BaseAudioContext) {
 }
 
 /** Plays the ambience into `out` from a point in the briefing, in seconds. Past the briefing the echo plays alone, with no end. */
-export function playScore(ac: BaseAudioContext, out: AudioNode, start: number, level: number, synth: number, echo: AudioBuffer) {
+export function playScore(ac: BaseAudioContext, out: AudioNode, start: number, level: number, echo: AudioBuffer) {
   const from = Math.min(start, END);
   const t0 = ac.currentTime + 0.03;
-  const when = (s: number) => t0 + Math.max(0, s - from);
   const gain = (g: number) => { const n = ac.createGain(); n.gain.value = g; return n; };
   const srcs: AudioScheduledSourceNode[] = [];
   const track = <T extends AudioScheduledSourceNode>(n: T) => { srcs.push(n); return n; };
@@ -71,71 +62,9 @@ export function playScore(ac: BaseAudioContext, out: AudioNode, start: number, l
     track(tide).start(t0);
   }
 
-  // Three saws and a square through a resonant low pass. A late start joins the note.
-  const lead = gain(synth);
-  lead.connect(bus);
-  lead.connect(gain(1.2)).connect(room);
-  if (from < NOTE) {
-    const lp = ac.createBiquadFilter(), voice = gain(0), wail = ac.createOscillator(), depth = gain(0);
-    const t = t0, off = when(NOTE);
-    lp.frequency.value = 320;
-    lp.Q.value = 4;
-    lp.connect(voice).connect(lead);
-    wail.frequency.value = 4.8;
-    track(wail).connect(depth);
-    for (const [type, ratio, cents, loud] of [['sawtooth', 1, -8, 0.36], ['sawtooth', 1, 8, 0.36], ['sawtooth', 0.5, 3, 0.3], ['square', 0.5, 0, 0.12]] as const) {
-      const o = ac.createOscillator();
-      o.type = type;
-      o.detune.value = cents;
-      depth.connect(o.detune);
-      o.frequency.setValueAtTime(PITCH * ratio, t);
-      o.frequency.setValueAtTime(PITCH * ratio, off - 0.4);
-      o.frequency.exponentialRampToValueAtTime(PITCH * ratio * 2 ** (-1 / 12), off + 1.4);
-      track(o).connect(gain(loud)).connect(lp);
-      o.start(t);
-      o.stop(off + 7);
-    }
-    wail.start(t);
-    wail.stop(off + 7);
-    // The filter opens over the shot. The vibrato comes late.
-    lp.frequency.setTargetAtTime(1700, t + 0.2, 1.7);
-    lp.frequency.setTargetAtTime(420, off - 0.3, 0.9);
-    depth.gain.setTargetAtTime(13, t + 2, 0.9);
-    voice.gain.setTargetAtTime(0.055, t, 0.7);
-    voice.gain.setTargetAtTime(0, off - 0.2, 0.8);
-  }
-  for (const [at, pitch, loud, ring, peak] of TAPS) {
-    if (from > at + 0.1) continue;
-    const t = when(at), lp = ac.createBiquadFilter(), voice = gain(0);
-    lp.Q.value = 2.5;
-    lp.connect(voice).connect(lead);
-    // The filter snaps open and closes over the ring, as on a struck string.
-    lp.frequency.setValueAtTime(peak, t);
-    lp.frequency.setTargetAtTime(pitch * 1.2, t + 0.02, ring * 0.4);
-    voice.gain.setValueAtTime(0, t);
-    voice.gain.linearRampToValueAtTime(loud, t + 0.012);
-    voice.gain.setTargetAtTime(0, t + 0.03, ring);
-    for (const [type, ratio, cents, share] of [['sawtooth', 1, -7, 0.36], ['sawtooth', 1, 7, 0.36], ['triangle', 0.5, 0, 0.5]] as const) {
-      const o = ac.createOscillator();
-      o.type = type;
-      o.detune.value = cents;
-      o.frequency.value = pitch * ratio;
-      track(o).connect(gain(share)).connect(lp);
-      o.start(t);
-      o.stop(t + 7 * ring);
-    }
-  }
-
-  let free = false;
   return {
     t0, from,
-    // past: the briefing is over. Notes still to come stay silent when Sink cuts it short.
-    set(next: number, nextSynth: number, past: boolean) {
-      const now = ac.currentTime;
-      if (past && !free) free = from + now - t0 < END - 0.5;
-      part.gain.setTargetAtTime(next, now, 0.05);
-      lead.gain.setTargetAtTime(free ? 0 : nextSynth, now, free ? 0.4 : 0.05);
-    },
+    set(next: number) { part.gain.setTargetAtTime(next, ac.currentTime, 0.05); },
     stop(fade: number) {
       const t = ac.currentTime;
       bus.gain.cancelScheduledValues(t);
