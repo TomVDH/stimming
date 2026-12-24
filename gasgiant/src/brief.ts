@@ -244,6 +244,8 @@ export const CUTS: Cut[] = [
   // The observatory on its mountain, on an old film. The shot stays until it is night, then black.
   { id: 'dome', on: 'sun', secs: 4.5, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: 4.5,
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
+  // One paper from each of six countries: Japan, the Netherlands, the Soviet Union, India, Iran, China.
+  { id: 'abroad', years: [1988, 1989, 1990, 1991, 1992, 1995], secs: 9, scope: 7, pages: [27, 28, 29, 30, 31, 32], on: 'sun', tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The star on film, too far to show its ring. In the third picture it lights up.
   { id: 'chip', on: 'sun', secs: 5.3, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [9, 9], probes: [
       { year: 1996, scope: 2, gain: 0.65, lamp: 0.26, from: {} }, { year: 1996, scope: 2, gain: 0.65, lamp: 0.24, from: { x: 0.268, y: 0.06 } },

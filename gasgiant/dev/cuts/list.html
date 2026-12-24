@@ -27,6 +27,7 @@ notice|G|3.7|Printout and letter|The flare keeps an exact schedule. Something re
 print|F|4.9|Star on a photo print|Something unseen pulls the star from side to side.|H
 path|H|3.8|Chart of the star's path|The star circles a point, and the point is empty. No known physics explains it.|F
 dome|I|4.5|Observatory at night|People watch it every night for years and get no answer.|AM
+abroad|AQ|9|Science pages from six countries|Six countries measure the same flare and get the same dates.|
 rooms|AM|9|Observatory photos|The staff changes over 39 years. The flare is never late, and it outlasts them.|G
 chip|J|5.3|Four star photos|A planet in front should make the star darker. The star gets brighter, so something there makes light.|
 paper|AA|3.7|Journal, two graphs|The star keeps better time than our clocks. That is hard to believe of a natural thing.|G
@@ -70,7 +71,7 @@ function fave(id) { faves.delete(id) || faves.add(id); const s = read(own); s.fa
 // The player. One cut repeats; "Play all" runs through the kept cuts.
 let gg = null, frame = null, reel = [], n = 0, t = 0, loop = false, run = false, last = 0;
 // Each paper has its own way to stand in the picture, or the one for all papers. The editor reads the same store.
-const PAPERS = new Set('log news field notice path rooms paper mag ones dates bread seal sleep symbol lines list cargo'.split(' ')), WAYS = [[0, 'Full screen'], [4, 'Move in'], [5, 'Move across'], [6, 'Negative'], [1, 'Lamp'], [3, 'Film reader']];
+const PAPERS = new Set('log news field notice path abroad rooms paper mag ones dates bread seal sleep symbol lines list cargo'.split(' ')), WAYS = [[0, 'Full screen'], [4, 'Move in'], [5, 'Move across'], [6, 'Negative'], [1, 'Lamp'], [3, 'Film reader']];
 const wayOf = id => lab.frames?.[id] ?? lab.frame ?? 3;
 const ways = WAYS.map(([w, text]) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { const id = reel[n]; lab.frames = { ...lab.frames, [id]: w }; frames(); }; $('#same').before(b); return b; });
 $('#same').onclick = () => { lab.frame = wayOf(reel[n]); lab.frames = {}; frames(); };

@@ -215,6 +215,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/sound.ts` | Web Audio |
 | `src/score.ts` | The briefing's music: the echo's copies, the taps, the melody and their reverb |
 | `src/pen.ts` | The pen writing on the six photographs of 1957: strokes for each note, one writer for each country |
+| `src/abroad.ts`, `src/abroad-words.ts` | Six science pages of 1988 to 1995: Japan, the Netherlands, the Soviet Union, India, Iran, China. The words say what Circular No. 412 says; the device supplies the faces |
 | `src/pods.ts`, `src/pods-tsl.ts` | The six pods of two cuts, `cast` and `fall`: their paths, and their smoke and light on WebGPU |
 | `src/ship.ts`, `src/ship-tsl.ts` | The ship in the briefing's first shot: its geometry, and its light and place in the picture |
 | `hairline.mp3`, `breach.mp3` | Twelve pairs of ice snaps follow the tips. Each first snap plays at the original pitch. The background drops under the attacks. The breach carries ice and metal from right to left in 140 ms. |

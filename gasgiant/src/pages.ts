@@ -5,6 +5,7 @@ import { FACES, loadFaces, makeHand, makeWriter } from './hand.js';
 import type { Pen } from './hand.js';
 import * as PRESS from './press.js';
 import { morePages, onShot } from './more.js';
+import { pagesAbroad } from './abroad.js';
 
 // A single page and an open spread in pixels. The book's fold is at the middle of a spread.
 const SIZES = [[1600, 1200], [2400, 1500]], [W, H] = SIZES[0], LEAF = 1200;
@@ -547,6 +548,9 @@ const PAGES: Page[] = [
   } },
 ];
 PAGES.push(...morePages({ print, flow, middle, right, row, strip, axes, stray, noise, W, H, LEAF, eventDay }));
+// 27 to 32: six pages from other countries.
+PAGES.push(...pagesAbroad({ stray, noise, timing, julian, lost: LOST, orbit, path, halftone, pencil: { ink: [0.36, 0.36, 0.38], face: FACES.later, width: 0.05, lean: 0.06, wide: 1, loose: 1.3, flow: 0 },
+  day(n) { const d = new Date(FIRST + n * EVENT * 864e5); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; } }));
 export type PageId = number;
 
 // Papers whose best part needs its own place in the film reader's window: its middle and the frame's height, in page pixels.
