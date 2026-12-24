@@ -39,25 +39,31 @@ vec3 camRay(vec2 uv) {
 }
 // The smooth face radius at a height: the wall leans out as it climbs.
 float smoothR(float y) { return uShape.x + uShape.y * y; }
-// The real face: steep tiers, then a step out, and lobes round the eye.
+// The real face: uneven terraces, sheer in some sectors, and lobes round the eye.
 // track.js faceR() copies this on the CPU; change both together.
 float faceR(vec3 p, float a) {
-  const float TIER = 1.7;
-  // The tiers wander up and down round the eye, so no ring is level.
-  float yw = p.y + 0.7 * sin(a * 3.0 + 0.4) + 0.4 * sin(a * 7.0 + 2.1);
-  float f = yw / TIER, fi = floor(f);
-  float hq = (fi + smoothstep(0.72, 1.0, f - fi)) * TIER;
-  float r = uShape.x + uShape.y * (p.y + (hq - yw) * 0.65);
+  const float TIER = 2.3;
+  // The ledges wander up and down round the eye, so no ring is level.
+  float yw = p.y + 0.9 * sin(a * 2.0 + 0.4) + 0.5 * sin(a * 5.0 + 2.1) + 0.3 * sin(a * 9.0 + 4.0);
+  // The spacing is uneven: some terraces are thin, some tall.
+  float f = yw / TIER + 0.38 * sin(yw * 0.9 + a * 3.0 + 1.0), fi = floor(f);
+  float st = fi + smoothstep(0.6, 1.0, f - fi);
+  // Some sectors step out in deep ledges; others stay a smooth, sloping sheet.
+  float k = 0.2 + 0.7 * smoothstep(-0.3, 0.6, 0.6 * sin(a * 3.0 + 0.9 + p.y * 0.15) + 0.4 * sin(a * 7.0 - 1.4));
+  float r = uShape.x + uShape.y * (p.y + (st - f) * TIER * k);
   // Buttresses and bays round the eye, leaning as they climb.
   return r + 0.85 * sin(a * 5.0 + 1.3 + p.y * 0.12) + 0.45 * sin(a * 11.0 - 0.7 - p.y * 0.25) + 0.25 * sin(a * 23.0 + p.y * 0.4);
 }
+// The wall's rim: ragged round the eye, never a level line.
+// track.js rimY() copies this on the CPU; change both together.
+float rimY(float a) { return uShape.z + 0.7 * sin(a * 4.0 + 1.0) + 0.4 * sin(a * 10.0 + 3.0); }
 // Cauliflower: rounded lumps on lumps push a cloud's surface out.
 // Inverted Worley peaks at each cell's point, so each cell is one bulge.
 // track.js lumps() copies this on the CPU; change both together.
 float lumps(vec3 p, bool lite) {
   // Some stretches tower in heaps; others lie smooth under a veil.
-  float rough = 0.45 + 0.9 * texture(uNoise, p / 23.0 + 0.13).r;
-  float s = (texture(uNoise, p / 7.0).g - 0.35) * 1.3 * rough + (texture(uNoise, p / 4.4 + 0.31).b - 0.4) * 0.6;
+  float rough = 0.2 + 1.5 * smoothstep(0.25, 0.75, texture(uNoise, p / 23.0 + 0.13).r);
+  float s = (texture(uNoise, p / 7.0).g - 0.35) * 1.1 * rough + (texture(uNoise, p / 4.4 + 0.31).b - 0.4) * 0.6;
   if (!lite) s += (texture(uNoise, p / 2.2 + 0.67).a - 0.45) * 0.26 * rough;
   return s;
 }
@@ -66,7 +72,7 @@ float wallDens(vec3 p, float r, float a, bool lite, out float m) {
   float d = r - faceR(p, a);
   m = -1.0;
   if (d < -1.6) return 0.0;
-  float top = uShape.z - 0.05 * max(d, 0.0);
+  float top = rimY(a) - 0.05 * max(d, 0.0);
   m = min(d, top - p.y) + lumps(p, lite);
   if (m < 0.0) return 0.0;
   return smoothstep(0.0, 0.1, m) * 8.0;
@@ -121,12 +127,12 @@ float densLite(vec3 p) {
   return wallDens(p, r, a, true) + floorDens(p, r, a, true);
 }
 // Safe distances from p to the wall (x) and to the cloud floor (y), in km.
-// The lumps reach at most 1.8 km out from the face.
+// The lumps reach at most 1.9 km out from the face.
 vec2 gap(vec3 p) {
   float r = length(p.xz), a = atan(p.z, p.x);
   float d = r - faceR(p, a), gw;
-  if (d < -2.0) gw = -d - 1.8;
-  else gw = max(-(min(d, uShape.z - 0.05 * max(d, 0.0) - p.y) + lumps(p, true)) - 0.2, 0.0) * 0.7;
+  if (d < -2.1) gw = -d - 1.9;
+  else gw = max(-(min(d, rimY(a) - 0.05 * max(d, 0.0) - p.y) + lumps(p, true)) - 0.2, 0.0) * 0.7;
   float gf;
   if (p.y > 2.9 || p.y < 0.45) gf = max(p.y - 2.9, 0.45 - p.y);
   else {
@@ -171,7 +177,7 @@ vec3 lightAt(vec3 p, float r, float wall, float ph) {
 void main() {
   vec3 ro = uCamPos, rd = camRay(vUv);
   float tSea = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
-  float tTop = rd.y > 1e-4 ? (uShape.z + 1.2 - ro.y) / rd.y : 1e9;
+  float tTop = rd.y > 1e-4 ? (uShape.z + 3.0 - ro.y) / rd.y : 1e9;
   float tEnd = min(min(tSea, tTop), 110.0);
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uFrame * 0.618034);
   float ph = clPhase(dot(rd, uSun));

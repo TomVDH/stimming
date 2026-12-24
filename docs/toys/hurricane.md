@@ -50,7 +50,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 - Units: km and seconds. The eye's axis is x = z = 0; the sea is y = 0.
 - `stormShape(cat)`: eye radius 26 to 13 km at flight level, wall slope 40 to 60 degrees, wall top 12 to 16 km, surface wind 36 to 75 m/s.
-- The wall face: a cone that leans out as it climbs, stepped in tiers that wander round the eye, with buttresses and bays. Lumps on lumps (inverted Worley at three sizes) make the cauliflower surface. `faceR()` and `lumps()` exist twice, in `scene.js` and in `track.js`: change both together.
+- The wall face: a cone that leans out as it climbs, with uneven terraces that wander round the eye, deep in some sectors and a smooth sheet in others, with buttresses and bays. The rim is ragged (`rimY()`). Lumps on lumps (inverted Worley at three sizes) make the cauliflower surface. `faceR()`, `rimY()` and `lumps()` exist twice, in `scene.js` and in `track.js`: change both together.
 - The cloud floor: heaps 0.7 to 2.9 km up, turned into a spiral by the wind, with gaps to the sea.
 - `pose(tau)` gives position, heading and bank from track time; `chop(tau)` gives the chop and five hard jolts. Both are pure functions of track time, so a later scrub is cheap.
 - Lightning: three flashes in the wall, each a double pulse that lights the cloud from a point ahead.
