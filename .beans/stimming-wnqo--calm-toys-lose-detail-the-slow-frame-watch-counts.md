@@ -22,7 +22,7 @@ One toy at a time (AGENTS.md rule 5). Confirm each toy in the browser pane befor
 ## Not on the main shelf
 
 - [x] bz
-- [ ] cloudbottle
+- [x] cloudbottle
 - [ ] desirepaths
 - [ ] doubleslit
 - [ ] eclipse
@@ -91,4 +91,17 @@ Tom said yes to BZ reaction after Stir vortex. Same 60 Hz timer clock.
 
 Calm frame time with a forced read at full detail: median 4.7 ms, p90 9.9 ms (rough, shared GPU).
 
-NEXT: Tom's yes on BZ reaction, then Cloud in a bottle.
+## Cloud in a bottle, 2026-12-24
+
+Tom said yes to Cloud in a bottle after BZ reaction. Same 60 Hz timer clock.
+
+| Case | Before | After |
+|---|---|---|
+| Calm at 60 Hz | 1717x1281 to 1008x752 on Standard; 2016x1504 to 1717x1281 on High | rung 0, 2016x1504 (22 s) |
+| Squeezes at 60 Hz, then calm | not run | rung 0 |
+| Squeezes, 45 ms frames | not run | rung 1, 2 |
+
+The site quality changed from Standard to High in another tab during the first run, so it shows both.
+Calm frame time with a forced read: median 10 to 11 ms at full detail, 13.5 ms at rung 2 (rough, shared GPU; no clear difference).
+
+NEXT: Tom's yes on Cloud in a bottle, then Desire paths.
