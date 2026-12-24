@@ -9,7 +9,7 @@ import { skyMats } from '../hall/roof.ts';
 import { giantRoute } from './goods.ts';
 import { cream, rubber } from './induct.ts';
 import { boxSkin, boxTag, cartonShape } from './labels.ts';
-import { ALL, CORE, GROUPS, MEGA, giants, kindOf, lengthOf, type Line } from './mega.ts';
+import { ALL, CORE, DRAW, GROUPS, MEGA, giants, isDraw, kindOf, lengthOf, type Line } from './mega.ts';
 import { onPath } from './parcels.ts';
 
 const GIANT_GLSL = /* glsl */`
@@ -91,6 +91,12 @@ function wound(n: Line, under: boolean) {
   }, under ? 0.05 : half, n.scale * (under ? 0.2 : 0.05));
 }
 
+// The pieces of a straight belt: each has its middle and length.
+function pieces(n: Line): [number, number][] {
+  const long = lengthOf(n), part = long / 2 - DRAW.half;
+  return isDraw(n) ? [-1, 1].map(e => [e * (DRAW.half + part / 2), part]) : [[0, long]];
+}
+
 export function buildMegaLines(scene: Scene) {
   buildBoxes(scene);
   const both = { cast: true };
@@ -114,12 +120,14 @@ export function buildMegaLines(scene: Scene) {
     }
     const { at, dir } = n.run!, long = lengthOf(n), across = Math.abs(dir[0]) > 0.5;
     const x = at[0] + dir[0] * long / 2, z = at[2] + dir[2] * long / 2, y = at[1];
-    const size = (w: number, sy: number) => across ? { sx: long, sy, sz: w } : { sx: w, sy, sz: long };
-    beds.push({ x, y: y - 0.05, z, ...size(wide, 0.08) });
-    bodies.push({ x, y: y - 0.1 - deep / 2, z, ...size(wide * 1.12, deep) });
-    for (const e of [-1, 1]) {
-      const off = e * wide * 0.56;
-      guards.push({ x: x + (across ? 0 : off), y: y + n.scale * 0.02, z: z + (across ? off : 0), ...size(n.scale * 0.02, n.scale * 0.07) });
+    for (const [mid, part] of pieces(n)) {
+      const size = (w: number, sy: number) => across ? { sx: part, sy, sz: w } : { sx: w, sy, sz: part };
+      beds.push({ x: x + mid, y: y - 0.05, z, ...size(wide, 0.08) });
+      bodies.push({ x: x + mid, y: y - 0.1 - deep / 2, z, ...size(wide * 1.12, deep) });
+      for (const e of [-1, 1]) {
+        const off = e * wide * 0.56;
+        guards.push({ x: x + mid + (across ? 0 : off), y: y + n.scale * 0.02, z: z + (across ? off : 0), ...size(n.scale * 0.02, n.scale * 0.07) });
+      }
     }
     for (const e of [-1, 1]) portals.push({ x: x + (across ? e * long / 2 : 0), y: y + n.scale * 0.2, z: z + (across ? 0 : e * long / 2), sx: n.scale * 0.95, sy: n.scale * 0.75, sz: n.scale * 0.95, ry: across ? e * Math.PI / 2 : e > 0 ? 0 : Math.PI });
   }
@@ -137,13 +145,18 @@ function buildBridges(scene: Scene) {
   const chords: Copy[] = [], webs: Copy[] = [], rails: Copy[] = [];
   for (let i = 0; i < GROUPS.bridges.length; i += 2) {
     const n = GROUPS.bridges[i], long = lengthOf(n), y = n.run!.at[1] - 1.1, z = n.run!.at[2] + 2.8;
+    const open = isDraw(n);
     for (const e of [-6, 6]) {
-      for (const h of [0, -5]) chords.push({ x: 0, y: y + h, z: z + e, sx: long, sy: 0.7, sz: 0.5 });
+      for (const [mid, part] of pieces(n)) {
+        for (const h of [0, -5]) chords.push({ x: mid, y: y + h, z: z + e, sx: part, sy: 0.7, sz: 0.5 });
+        rails.push({ x: mid, y: y + 2.1, z: z + e, sx: part, sy: 0.12, sz: 0.12 });
+        if (open) chords.push({ x: Math.sign(mid) * DRAW.half, y: y - 2.5, z: z + e, sx: 0.7, sy: 5.7, sz: 0.5 });
+      }
       for (let x = -long / 2 + 4; x < long / 2; x += 8) {
+        if (open && Math.abs(x) < DRAW.half + 2) continue;
         webs.push({ x, y: y - 2.5, z: z + e, sx: 0.3, sy: 6.4, sz: 0.3, rz: (Math.round(x / 8) % 2 ? 1 : -1) * 0.67 });
         if (e > 0) chords.push({ x, y: y - 0.2, z, sx: 0.4, sy: 0.5, sz: 12 });
       }
-      rails.push({ x: 0, y: y + 2.1, z: z + e, sx: long, sy: 0.12, sz: 0.12 });
     }
   }
   copies(scene, BOX, mats.frame, chords);

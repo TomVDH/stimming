@@ -56,6 +56,11 @@ export const BRIDGES = [
 ].map(([z, deck]) => ({ z, deck, y: DECKS[deck].y + 1, share: [7, 6, 5][Math.floor(deck / DECK.block)] }));
 const bridges: Line[] = BRIDGES.flatMap(b => [-1, 1].map((e): Line => (
   { share: b.share, scale: 8, gap: 6, zone: -1, run: { at: [e * PERIOD / b.share / 2, b.y, b.z + e * 2.8], dir: [-e, 0, 0] } })));
+// This bridge opens in the middle for the house-size box.
+// half: the length of a leaf.
+// clear: the metres from the middle with no box.
+export const DRAW = { z: -384, half: 13, clear: 15.4 };
+export const isDraw = (n: Line) => !!n.run && Math.abs(n.run.at[2] - DRAW.z) < 3;
 const cores: Line[] = CORE.z.flatMap(z => Array.from({ length: CORE.strands }, (_, i): Line => (
   { share: 1, scale: 14, gap: 11, zone: i, coil: { x: CORE.x, z, r: CORE.r, y0: CORE.y0, y1: CORE.y1, turns: round(CORE.r, CORE.y1 - CORE.y0, 1), start: 2 * Math.PI * i / CORE.strands } })));
 // Gantries over each loop carry two more belts.
@@ -94,6 +99,9 @@ export function giants(): Giant[] {
     const count = Math.floor(lengthOf(n) / n.gap), step = lengthOf(n) / count;
     for (let i = 0; i < count; i++) {
       if (hash(i, line, 19) < 0.11) continue;
+      // Both belts have the same two bare stretches.
+      const off = i * step % (lengthOf(n) / 2);
+      if (isDraw(n) && Math.min(off, lengthOf(n) / 2 - off) < DRAW.clear) continue;
       list.push({ line, at: i * step, zone: n.zone < 0 ? Math.floor(hash(line, i, 57) * ZONES.length) : n.zone, seed: hash(i + 3, line, 83) });
     }
   });

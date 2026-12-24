@@ -4,7 +4,8 @@ import { cut, frame as still, HOLD, recut, SHOTS, type Shot } from '../hall/cuts
 import { fall, falling, holdFall, hurry, SPOT } from './fall.ts';
 import { catArea, catEye } from './cat.ts';
 import { askWalk, GOALS, holdWalk, walk, walkEye, walking } from './walk.ts';
-import { askSneeze, holdSneeze, sneezeArea, sneezeAt, sneezeEye, sneezing } from './sneeze.ts';
+import { askSneeze, holdSneeze, sneezeArea, sneezeAt, sneezeEye, sneeze, sneezing } from './sneeze.ts';
+import { askHouse, holdHouse, HOUSE, house, houseEye, housing } from './house.ts';
 import { FEED, LOOP, LOOPS, supplyX } from './flow.ts';
 
 const X = LOOPS[1] + LOOP.r;
@@ -30,31 +31,52 @@ const HUB: Shot[] = [
   { id: 'fall', name: 'Falling box', eye: [36, 4.5, -321], look: [SPOT.x, 7.5, SPOT.z + 3], drift: [0, 0, 0], lens: 55, fit: 12 },
   { id: 'walk', name: 'Box with legs', eye: [0, 0, 0], look: [0, 0, -1], drift: [0, 0, 0], lens: 50, fit: 3.4 },
   { id: 'sneeze', name: 'Sneezing box', eye: [0, 0, 0], look: [0, 0, -1], drift: [0, 0, 0], lens: 46, fit: 1.5 },
+  { id: 'house', name: 'House-size box', eye: [0, 0, 0], look: [0, 0, -1], drift: [0, 0, 0], lens: 46, fit: 24, area: [-44, 44, HOUSE.z - 40, HOUSE.z + 48] },
 ];
 // The hub and the hall never run on one page, so the hub takes the list.
 SHOTS.splice(0, SHOTS.length, ...HUB);
 export * from '../hall/cuts.ts';
 
 // The last views belong to the events, in this order.
-const EVENTS = [{ on: falling, ask: hurry, hold: holdFall }, { on: walking, ask: askWalk, hold: holdWalk }, { on: sneezing, ask: askSneeze, hold: holdSneeze }];
-const FIRST = HUB.length - EVENTS.length, SHOT = HUB[FIRST], WALK = HUB[FIRST + 1], ACHOO = HUB[FIRST + 2], FOOT = SHOT.eye[1];
+// near: it runs, or its box is on the way to its start.
+const EVENTS = [{ on: falling, near: falling, ask: hurry, hold: holdFall },
+  { on: walking, near: () => walking() || walk.phase === 'ride', ask: askWalk, hold: holdWalk },
+  { on: sneezing, near: () => sneezing() || sneeze.phase === 'ride', ask: askSneeze, hold: holdSneeze },
+  // A new view gets the box at once; a held one waits for the next.
+  { on: housing, near: housing, ask: () => askHouse(cut.t < 1), hold: holdHouse }];
+const FIRST = HUB.length - EVENTS.length, SHOT = HUB[FIRST], WALK = HUB[FIRST + 1], ACHOO = HUB[FIRST + 2], HOME = HUB[FIRST + 3], FOOT = SHOT.eye[1];
 const PET = HUB.find(s => s.id === 'cat')!;
-// The seconds of plain cuts between two events.
-const REST = 20;
+// Seconds: plain cuts after an event, and between two held events.
+const REST = 20, APART = 12;
+// Keeps the other events away from event i.
+// Each gets its own wait, so no two start together.
+const alone = (i: number) => EVENTS.forEach((e, j) => { if (j !== i) e.hold(REST + APART * (EVENTS.length - 1 - j)); });
 // The cut that an event broke into, the walk's chute, and the sneeze's loop.
 let back = 0, goal = -1, loop = 0;
 // The belt's metres, and the seconds of the cat's sleep.
 const ride = { run: 0, t: 0 };
 export const setRide = (run: number, t: number) => { ride.run = run; ride.t = t; };
+/** True when the house-size box may start and stop the belts.
+ * Small events count on a steady belt; clear() ends them. */
+export function mayStop(calm: boolean, clear: () => void): boolean {
+  const sees = cut.pick === HOME.id || (cut.pick === 'auto' && !calm), idle = house.phase === 'idle';
+  // One second early, so no small event starts in the same frame.
+  if (housing() || (sees && idle && house.wait <= 1)) alone(EVENTS.length - 1);
+  const busy = () => fall.phase !== 'idle' || walk.phase !== 'idle' || sneeze.phase !== 'idle';
+  if (cut.pick === HOME.id && idle && busy()) clear();
+  return sees && !busy();
+}
+/** True when the picture changes as the house-size box starts. */
+export const freshCut = () => cut.pick === 'auto' || cut.t < 1;
 /** Sets the camera. An event takes over the cuts while it lasts, and its view follows the box. */
 export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boolean {
   EVENTS.forEach((e, i) => { if (cut.pick === HUB[FIRST + i].id) e.ask(); });
   if (cut.pick === 'auto' && !calm) {
+    EVENTS.forEach((e, i) => { if (e.near()) alone(i); });
     const here = cut.at - FIRST, on = EVENTS[here]?.on() ? here : EVENTS.findIndex(e => e.on());
     if (on >= 0) {
       if (here < 0) back = cut.at;
       cut.at = FIRST + on; cut.t = 0;
-      EVENTS.forEach((e, i) => { if (i !== on) e.hold(REST); });
     } else if (here >= 0) { cut.at = (back + 1) % FIRST; cut.t = 0; }
     else if (cut.at === FIRST - 1 && cut.t + dt > HOLD) { cut.at = 0; cut.t = 0; }
   }
@@ -77,6 +99,7 @@ export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boo
     ACHOO.area = sneezeArea();
     if (SHOTS[cut.at] === ACHOO) recut();
   }
+  houseEye(calm, HOME.eye, HOME.look);
   // The cat's view goes with it, so its shadows draw again when it leaves their floor.
   catEye(calm, ride.run, ride.t, PET.eye, PET.look);
   const on = PET.area, z = PET.look[2], here = SHOTS[cut.at] === PET;

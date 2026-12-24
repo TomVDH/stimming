@@ -1,5 +1,5 @@
 // The hub's building: dock walls, decks, girders, gantries, pylons and the roof trusses.
-import { Mesh, MeshStandardMaterial, PlaneGeometry, type Scene } from 'three';
+import { Mesh, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, type Scene } from 'three';
 import { ibeam } from '../hall/architecture.ts';
 import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { buildRoof, skyMats } from '../hall/roof.ts';
@@ -7,6 +7,7 @@ import { mats } from '../hall/surfaces.ts';
 import { HALL, LOOPS, PERIOD } from './flow.ts';
 import { deckRoute, type Route } from './goods.ts';
 import { boards } from './signs.ts';
+import { HOUSE, PIT } from './house.ts';
 import { DECK, DECKS, GANTRY, GIRDER, MEGA, PYLON, ROOF } from './mega.ts';
 
 // Dark deck plate, so the boxes stand out.
@@ -78,12 +79,13 @@ export function buildShell(scene: Scene, open: (side: number, at: number) => boo
   copies(scene, BOX, skyMats.lamp, hung, { receive: false });
   copies(scene, new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), skyMats.pool, pools, { receive: false });
 
-  // The floor goes on past the sorting hall.
-  const deep = HALL.far - MEGA.far, wide = 2 * HALL.x + 8, ground = new PlaneGeometry(wide, deep), uv = ground.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wide / 8, uv.getY(i) * deep / 8);
-  const floor = new Mesh(ground, mats.floor);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -0.01, (HALL.far + MEGA.far) / 2);
+  // The floor goes on past the sorting hall, with one pit.
+  const half = HALL.x + 4, plan = new Shape(), pit = new Path(), { x, z } = HOUSE;
+  plan.moveTo(-half, -HALL.far); plan.lineTo(half, -HALL.far); plan.lineTo(half, -MEGA.far); plan.lineTo(-half, -MEGA.far);
+  pit.moveTo(x - PIT.x, PIT.z - z); pit.lineTo(x - PIT.x, -PIT.z - z); pit.lineTo(x + PIT.x, -PIT.z - z); pit.lineTo(x + PIT.x, PIT.z - z);
+  plan.holes.push(pit);
+  const floor = new Mesh(new ShapeGeometry(plan).rotateX(-Math.PI / 2), mats.floor);
+  floor.position.y = -0.01;
   scene.add(floor);
   // air.ts lights the dust, so the roof draws no shafts here.
   buildRoof(scene, { x: MEGA.x, near: MEGA.near + 180, far: MEGA.far, roof: MEGA.roof, bay: ROOF.bay, gap: ROOF.gap, shafts: [0, 0], half: ROOF.half });

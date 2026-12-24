@@ -110,22 +110,28 @@ test('a box finds a clear way soon, at any place of the belt', () => {
 
 test('two events never share the cuts, and each has its own view', async () => {
   const { PerspectiveCamera } = await import('three');
-  const { SHOTS, cut, frame, pickCut } = await import('../sorter/src/hub/cuts.ts');
+  const { SHOTS, cut, frame, freshCut, mayStop, pickCut } = await import('../sorter/src/hub/cuts.ts');
   const { falling, resetFall, stepFall } = await import('../sorter/src/hub/fall.ts');
-  const { resetSneeze, sneezing, stepSneeze } = await import('../sorter/src/hub/sneeze.ts');
+  const { resetSneeze, sneeze, sneezing, stepSneeze } = await import('../sorter/src/hub/sneeze.ts');
+  const { house, housing, resetHouse, stepHouse } = await import('../sorter/src/hub/house.ts');
   const camera = new PerspectiveCamera(54, 1.6, 1, 1700), hands = { parcel() {}, stock() {} }, at = id => SHOTS.findIndex(s => s.id === id), dt = 0.05;
-  resetWalk(hands); resetFall(() => {}); resetSneeze(() => {});
+  const clear = () => { resetWalk(hands); resetFall(() => {}); resetSneeze(() => {}); };
+  clear(); resetHouse();
   pickCut('wide'); pickCut('auto');
   let belt = 4000, last = null;
   const seen = [];
-  for (let t = 0; t < 1500; t += dt) {
-    belt += 2.2 * dt;
+  for (let t = 0; t < 2400; t += dt) {
+    const small = walk.phase === 'idle' && sneeze.phase === 'idle' && !falling(), was = house.phase, way = stepHouse(dt, belt, 2.2, mayStop(false, clear), freshCut());
+    belt += way;
+    if (was === 'idle' && house.phase === 'on') assert.ok(small, 'the belts stop under a small event');
     stepFall(dt, belt, 2.2, () => {}); stepWalk(dt, belt, 2.2, hands); stepSneeze(dt, belt, 2.2, () => {});
     frame(camera, dt, false);
-    assert.ok(falling() + walking() + sneezing() < 2, `two events at ${t.toFixed(0)} s`);
+    assert.ok(falling() + walking() + sneezing() + housing() < 2, `two events at ${t.toFixed(0)} s`);
     assert.equal(cut.at === at('sneeze'), sneezing());
     assert.equal(cut.at === at('walk'), walking());
     assert.equal(cut.at === at('fall'), falling());
+    assert.equal(cut.at === at('house'), housing());
+    if (house.phase === 'on' && way < 2.2 * dt - 1e-9) assert.ok(housing(), 'the belts stand still out of the picture');
     if (seen.at(-1) !== cut.at) { seen.push(cut.at); last = null; }
     const now = camera.position.toArray();
     if (cut.at === at('walk') && last) assert.ok(far(now, last) / dt < 6, `the camera moves at ${(far(now, last) / dt).toFixed(1)} m/s, second ${walk.t.toFixed(1)}`);
@@ -133,10 +139,18 @@ test('two events never share the cuts, and each has its own view', async () => {
   }
   assert.ok(seen.filter(i => i === at('walk')).length >= 3 && seen.filter(i => i === at('fall')).length >= 3);
   assert.ok(seen.filter(i => i === at('sneeze')).length >= 3);
+  assert.ok(seen.filter(i => i === at('house')).length >= 3);
   // The plain cuts still all come round.
   assert.equal(new Set(seen).size, SHOTS.length);
   resetWalk(hands); resetFall(() => {}); pickCut('walk');
   frame(camera, dt, false); stepWalk(dt, belt, 2.2, hands);
   assert.notEqual(walk.wait, WALK.first, 'a held view asks for the walk');
-  resetWalk(hands); resetFall(() => {}); resetSneeze(() => {});
+  // Another held view never stops the belts.
+  clear(); resetHouse(); pickCut('wide');
+  for (let t = 0; t < 400; t += 1) { frame(camera, 1, false); assert.equal(stepHouse(1, belt, 2.2, mayStop(false, clear), freshCut()), 2.2); }
+  // Its own view gets the box in the first frame, and ends a small event.
+  walk.phase = 'off'; pickCut('house');
+  frame(camera, dt, false); stepHouse(dt, belt, 2.2, mayStop(false, clear), freshCut());
+  assert.ok(housing() && walk.phase === 'idle');
+  clear(); resetHouse();
 });

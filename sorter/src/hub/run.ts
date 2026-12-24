@@ -18,8 +18,10 @@ import { PET, runCat } from './catskin.ts';
 import { catWay } from './cat.ts';
 import { clearSneeze, runSneeze, seekAchoo } from './sneezebox.ts';
 import { HOP, SNEEZE } from './sneeze.ts';
+import { clearHouse, runHouse, seekHome } from './housebox.ts';
+import { END as HOUSE_END, PRE } from './house.ts';
 import { BILLOW, DUST, DUSTLIGHT, setDustLook } from './dust.ts';
-import { frame, nextCut, NUDGE, pickCut, recut, setRide, SHOTS } from './cuts.ts';
+import { frame, freshCut, mayStop, nextCut, NUDGE, pickCut, recut, setRide, SHOTS } from './cuts.ts';
 
 // The hall's shadows are still, so they draw on a change only.
 renderer.shadowMap.autoUpdate = false;
@@ -85,6 +87,7 @@ function pickTime(id: string) {
   wake();
 }
 
+const clearSmall = () => { clearFall(); clearWalk(); clearSneeze(); };
 function draw() { renderer.render(scene, camera); }
 function loop(now: number) {
   loopState.raf = 0;
@@ -95,7 +98,8 @@ function loop(now: number) {
   const run = Math.max(0, Math.min(1, 1 - (now - loopState.input - SLEEP) / EASE));
   // The belts wait while the intro holds.
   const sdt = held ? 0 : dt * run;
-  belt += SPEEDS[pace] * sdt;
+  // The house-size box stops every belt while it passes.
+  belt += runHouse(sdt, belt, SPEEDS[pace], mayStop(reduced(), clearSmall), freshCut(), nap);
   setRun(belt);
   runFall(sdt, belt, SPEEDS[pace]);
   runWalk(sdt, belt, SPEEDS[pace]);
@@ -120,7 +124,7 @@ const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
   id: `hall-cam-${id}`, label, type: 'slider' as const, min: -30, max: 30, step: 0.25, value: 0, group,
   onInput: (v: number) => { NUDGE[id] = v; resize(); wake(); },
 });
-const reset = () => { belt = START; clearFall(); clearWalk(); clearSneeze(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
+const reset = () => { belt = START; clearSmall(); clearHouse(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
 // The still view redraws at once when nothing else will.
 function show() {
   setRide(belt, nap);
@@ -199,7 +203,7 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     {
       id: 'hub-cat-at', label: 'Go to metre', type: 'slider' as const, min: 0, max: Math.floor(LAP), step: 1, value: Math.round(catWay(START)), group: 'Cat on a carrier',
       // The whole belt moves on, so the events start again.
-      onInput: (v: number) => { belt += (v - catWay(belt) + LAP) % LAP; clearFall(); clearWalk(); clearSneeze(); setRun(belt); show(); },
+      onInput: (v: number) => { belt += (v - catWay(belt) + LAP) % LAP; clearSmall(); clearHouse(); setRun(belt); show(); },
     },
     { id: 'hub-cat-size', label: 'Size', type: 'slider' as const, min: 0.7, max: 1.5, step: 0.01, value: PET.size, onInput: (v: number) => { PET.size = v; show(); } },
     {
@@ -208,6 +212,11 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     },
     { id: 'hub-sneeze-hop', label: 'Hop height, m', type: 'slider' as const, min: 0.05, max: 0.8, step: 0.01, value: HOP.high, onInput: (v: number) => { HOP.high = v; show(); } },
     { id: 'hub-sneeze-wave', label: 'Wave speed, m/s', type: 'slider' as const, min: 4, max: 40, step: 0.5, value: HOP.wave, onInput: (v: number) => { HOP.wave = v; show(); } },
+    {
+      id: 'hub-house-at', label: 'Seconds from the stop', type: 'slider' as const, min: Math.ceil(-PRE), max: Math.floor(HOUSE_END), step: 0.1, value: 0, group: 'House-size box',
+      // The belts go to the metres of that second, so the other events start again.
+      onInput: (v: number) => { clearSmall(); belt = seekHome(v, belt, SPEEDS[pace]); setRun(belt); show(); },
+    },
     dustRow('thick', 'Extinction, 1/m', 3, 'Landing dust'),
     dustRow('spread', 'Reach, m', 14),
     dustRow('high', 'Height, m', 9),
