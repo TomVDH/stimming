@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout and a small park.
-Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. No bus comes, and nobody waits there yet. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. Nobody waits there yet. A tap does nothing yet.
 
 ## Rules
 
@@ -111,10 +111,10 @@ Local copies of shared code: none.
 | `src/loop.ts` | 54 | Frame loop and draw |
 | `src/view.ts` | 81 | Camera: turn, tilt, zoom; canvas size |
 | `src/input.ts` | 87 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 162 | Every size (pure) |
+| `src/dims.ts` | 169 | Every size (pure) |
 | `src/path.ts` | 43 | A path of straights and bends, and the point at a length (pure) |
-| `src/lanes.ts` | 222 | The lanes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 216 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/lanes.ts` | 276 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
+| `src/traffic.ts` | 234 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 136 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/routes.ts` | 189 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 184 | The people: come in, wait, board, get off (pure) |
@@ -122,12 +122,13 @@ Local copies of shared code: none.
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 185 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/build.ts` | 189 | The block, level by level |
-| `src/scene/square.ts` | 119 | The station square: ground, roundabout, soil |
+| `src/scene/square.ts` | 121 | The station square: ground, roundabout, soil |
+| `src/scene/stops.ts` | 37 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
 | `src/scene/traffic.ts` | 99 | The road vehicles: grey cars and vans, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/rail.ts` | 117 | The trams, trains and subway: place, moving copies, the people who ride the trams and the subway |
-| `src/scene/kit.ts` | 168 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `src/scene/rail.ts` | 113 | The trams, trains and subway: place, moving copies, the people who ride the trams and the subway |
+| `src/scene/kit.ts` | 179 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `src/scene/hull.ts` | 83 | The hull: side wall, roof bend and rounded nose; bellows and roof units |
 | `src/scene/bus.ts` | 184 | The city bus and the two bodies of the bendy bus |
 | `src/scene/subway.ts` | 144 | The subway car: cab, middle car, inside, bogies |
@@ -170,7 +171,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23 |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23. With the square's buses: 57 draw calls, 1.31 to 1.44 million triangles, shadows included, and 60 frames a second over 9 s at 930 x 926 in the pane |
 
 ## State and storage
 

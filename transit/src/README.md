@@ -15,6 +15,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
 | `scene/square.ts` | The station square: ground, roundabout, soil |
+| `scene/stops.ts` | The square's bus stops: marks, shelters, poles |
 | `scene/park.ts` | The park: lawns, the knoll, flowers, trees |
 | `scene/rails.ts` | The two rails of a track, straight or in a bend |
 | `path.ts`, `lanes.ts` | Paths; the lanes, the turning tram tracks, and where they meet (pure, tested) |

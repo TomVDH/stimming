@@ -99,17 +99,13 @@ export function placeRail() {
   trains.forEach((a, k) => { line(a); for (let i = 0; i < CARS; i++) grey.setMatrixAt(k * CARS + i, at(a, CAR[i])); });
   grey.instanceMatrix.needsUpdate = true;
   for (const { kind, own, cars, models } of SETS) {
-    const n = new Map<() => void, number>();
-    own.forEach((a, t) => {
+    for (const a of own) {
+      if (a.state === 'away') continue;
       line(a);
       // The platform is on the right of the way, so it is at -z for a car that faces back.
-      cars.forEach((car, i) => {
-        const k = n.get(car.build) ?? 0;
-        n.set(car.build, k + 1);
-        models.get(car.build)!.set(k, at(a, CAR[i], car.back), car.back ? 0 : a.door, car.back ? a.door : 0, !car.back);
-      });
-      if (kind === 'tram') FOLD.forEach((p, i) => folds.set(t * FOLD.length + i, at(a, p), 0, 0, true));
-    });
+      cars.forEach((car, i) => models.get(car.build)!.set(at(a, CAR[i], car.back), car.back ? 0 : a.door, car.back ? a.door : 0, !car.back));
+      if (kind === 'tram') for (const p of FOLD) folds.set(at(a, p), 0, 0, true);
+    }
     for (const { done } of models.values()) done();
   }
   folds.done();

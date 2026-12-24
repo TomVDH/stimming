@@ -17,10 +17,10 @@ Tom, 2026-12-23: "I'd like a roundabout on the other side of the big station and
 - [x] Second tram line: two tracks and wires; the ring gives way to a tram
 - [x] No traffic lights at the roundabout, better driving speeds and kinetics (Tom, 2026-12-23: "roundabouts dont have fucking raffic lights -- can get the driving speeds and kinetics a bit more improved")
 - [x] The tram turns off at the roundabout, runs under the station, crosses the main road and leaves at the front (Tom, 2026-12-23: "turn off at the roundabout anc cross the street", "Under the station")
-- [ ] Bus stops
+- [x] Bus stops
 - [x] Cars drive round the roundabout, use the left road and give way
 - [x] Trams stop at the square
-- [ ] Buses stop at the square
+- [x] Buses stop at the square
 - [ ] People cross between the station and the square
 - [x] The first view: from the square's side (Tom, 2026-12-23: "Build it")
 - [ ] Tom's look

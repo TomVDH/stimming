@@ -47,6 +47,13 @@ export const SQUARE = {
   // Past the block, a pavement of this width follows each outer edge.
   side: 4,
 } as const;
+/** The square's bus stops: where the front bumper stops in x, the bus's length, and whether it pulls in from the passing lane.
+ * order counts along the way of the buses. */
+export interface Bay { front: number; long: 12 | 18; pulls: boolean; order: number }
+export const BAYS: { near: Bay[]; far: Bay[] } = {
+  near: [{ front: 6, long: 18, pulls: false, order: 0 }, { front: 21.5, long: 12, pulls: true, order: 1 }, { front: 37, long: 12, pulls: true, order: 2 }],
+  far: [{ front: 25, long: 12, pulls: false, order: 0 }, { front: 9.5, long: 12, pulls: true, order: 1 }, { front: -12, long: 18, pulls: true, order: 2 }],
+};
 /** A lawn: its convex outline, its height at the back and at the front, and its trees as x, z and size. */
 export interface Lawn { line: [number, number][]; low: number; high: number; trees: [number, number, number][] }
 // The park lies between the bus stops and the square's back edge. Its paths run straight from crossing to crossing.

@@ -18,7 +18,8 @@ const pmrem = new PMREMGenerator(renderer);
 const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 pmrem.dispose();
 
-let body: BufferGeometry[] = [], panes: BufferGeometry[] = [];
+// Patches lie on a face, so they cast no shadow of their own.
+let body: BufferGeometry[] = [], patches: BufferGeometry[] = [], panes: BufferGeometry[] = [];
 const fill = (g: BufferGeometry, name: string, v: number[]) => {
   const n = g.attributes.position.count, a = new Float32Array(n * v.length);
   for (let i = 0; i < n; i++) a.set(v, i * v.length);
@@ -34,7 +35,7 @@ export function part(g: BufferGeometry, f: Finish, leaf = FIXED) {
   fill(p, 'color', f.color.toArray());
   fill(p, 'aFin', [f.rough, f.metal, f.lit, f.lamp]);
   fill(p, 'aLeaf', leaf);
-  body.push(p);
+  (g.userData.patch ? patches : body).push(p);
 }
 /** Adds a pane of glass. */
 export function pane(g: BufferGeometry, leaf = FIXED) {
@@ -86,8 +87,12 @@ export function skin(rows: number, cols: number, at: (r: number, c: number) => [
 }
 /** A patch with round corners on a curved face. on maps a flat point to the face. */
 export function patch(x0: number, x1: number, y0: number, y1: number, r: number, on: (a: number, y: number) => [number, number, number], out: Vector3) {
-  const line = round(new Path(), x0, x1, y0, y1, r).getSpacedPoints(48), RINGS = 4, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  return skin(RINGS, line.length - 1, (k, i) => on(mx + (line[i].x - mx) * k / RINGS, my + (line[i].y - my) * k / RINGS), out);
+  // A small patch follows the curve with fewer points.
+  const small = Math.max(x1 - x0, y1 - y0) < 0.5, RINGS = small ? 1 : 4, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  const line = round(new Path(), x0, x1, y0, y1, r).getSpacedPoints(small ? 24 : 48);
+  const g = skin(RINGS, line.length - 1, (k, i) => on(mx + (line[i].x - mx) * k / RINGS, my + (line[i].y - my) * k / RINGS), out);
+  g.userData.patch = true;
+  return g;
 }
 
 // aState holds the doors at +z and at -z, 0 shut to 1 open, then 1 for the car that leads.
@@ -141,15 +146,18 @@ depth.onBeforeCompile = s => {
   s.fragmentShader = 'varying vec3 vP;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vP.z > uReach.w) discard;');
 };
 
-export interface Model { set: (i: number, m: Matrix4, near: number, far: number, leads: boolean) => void; done: () => void }
+/** set adds one copy for this frame; done draws the copies that set added. */
+export interface Model { set: (m: Matrix4, near: number, far: number, leads: boolean) => void; done: () => void }
 /** Makes count copies of the parts that build() adds. */
 export function model(count: number, build: () => void): Model {
   body = [];
+  patches = [];
   panes = [];
   build();
   const state = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
   // A part with no window has no glass mesh.
-  const [solid, glass] = ([[body, paint], [panes, glazing]] as const).filter(([list]) => list.length).map(([list, mat]) => {
+  const casts = body.reduce((sum, g) => sum + g.attributes.position.count, 0);
+  const [solid, glass] = ([[[...body, ...patches], paint], [panes, glazing]] as [BufferGeometry[], MeshStandardMaterial][]).filter(([list]) => list.length).map(([list, mat]) => {
     const g = mergeGeometries(list);
     g.setAttribute('aState', state);
     const m = new InstancedMesh(g, mat, count);
@@ -160,9 +168,12 @@ export function model(count: number, build: () => void): Model {
   });
   solid.castShadow = solid.receiveShadow = true;
   solid.customDepthMaterial = depth;
+  solid.onBeforeShadow = () => solid.geometry.setDrawRange(0, casts);
+  solid.onAfterShadow = () => solid.geometry.setDrawRange(0, Infinity);
   if (glass) glass.instanceMatrix = solid.instanceMatrix;
+  let n = 0;
   return {
-    set(i, m, near, far, leads) { solid.setMatrixAt(i, m); state.setXYZ(i, near, far, leads ? 1 : 0); },
-    done() { solid.instanceMatrix.needsUpdate = state.needsUpdate = true; },
+    set(m, near, far, leads) { solid.setMatrixAt(n, m); state.setXYZ(n++, near, far, leads ? 1 : 0); },
+    done() { solid.count = n; if (glass) glass.count = n; n = 0; solid.instanceMatrix.needsUpdate = state.needsUpdate = true; },
   };
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GIVE, lengthOf, PATHS, pose, WAYS } from '../transit/src/lanes.ts';
 import { BUS, lamp, LIGHTS, LONG, makeTraffic } from '../transit/src/traffic.ts';
-import { DOOR, LEFT, RING, SQUARE } from '../transit/src/dims.ts';
+import { BAYS, DOOR, LEFT, RING, SQUARE } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
@@ -22,7 +22,7 @@ test('at the roundabout each path keeps to the road, and passes its middle in a 
     const { x, z } = pose(id, s), dx = Math.abs(x - RING.x), d = Math.hypot(dx, z - RING.z);
     if (z > -76 || d > 40) continue;
     assert.ok(d > RING.island + half, `${id} on the island at ${s}`);
-    const road = d < RING.out - half || dx < RING.half - half || x < RING.x && (inside(z, SQUARE.busOut) || inside(z, SQUARE.busIn));
+    const road = d < RING.out - half || dx < RING.half - half || (inside(z, SQUARE.busOut) || inside(z, SQUARE.busIn));
     // The kerbs are round where an arm meets the ring.
     const corner = dx < RING.half + 4 && Math.abs(z - RING.z) < 20;
     assert.ok(road || corner, `${id} off the road at x ${x.toFixed(1)} z ${z.toFixed(1)}`);
@@ -44,7 +44,7 @@ test('ten minutes: cars use the left road both ways, and some wait at each arm o
     });
   }
   for (const id of ['leftKerb', 'leftBack', 'southOut', 'eastOut']) assert.ok(done.has(id), id);
-  assert.deepEqual([...waits].sort(), ['N', 'S', 'W']);
+  assert.deepEqual([...waits].sort(), ['E', 'N', 'S', 'W']);
 });
 
 test('one group at most has a light that is not red', () => {
@@ -74,6 +74,21 @@ test('ten minutes: no vehicle touches another, none runs a red light, all move o
   far.forEach((d, k) => assert.ok(d > 400, `${T.all[k].path} ${T.all[k].kind} went ${d.toFixed(0)} m`));
 });
 
+test('at the square six buses stop in their bays, with the front at the pole', () => {
+  const T = makeTraffic(), seen = new Map();
+  for (let i = 0; i < 600 / DT; i++) {
+    T.step(DT);
+    for (const a of T.all) if (PATHS[a.path].stop && a.door === 1) seen.set(a.path, pose(a.path, a.s));
+  }
+  for (const [kerb, lane, dir] of [['near', LEFT.in.kerb, 1], ['far', LEFT.out.kerb, -1]]) BAYS[kerb].forEach((bay, i) => {
+    const at = seen.get(`${kerb}${i + 1}`);
+    assert.ok(at, `${kerb} ${i + 1}`);
+    assert.ok(Math.abs(at.x - bay.front) < 0.7 && Math.abs(at.z - lane) < 0.01 && at.dx === dir, `${kerb} ${i + 1} at ${at.x.toFixed(1)}`);
+    // The bays keep clear of the crossings for people.
+    for (const c of [...SQUARE.cross, SQUARE.short]) assert.ok(c + 1.7 < Math.min(bay.front, bay.front - dir * bay.long) || c - 1.7 > Math.max(bay.front, bay.front - dir * bay.long), `crossing ${c}`);
+  });
+});
+
 test('five minutes: a bus opens its doors at its stop only and shuts them before it moves', () => {
   const T = makeTraffic(), buses = T.all.filter(a => a.kind in BUS.doors), opened = new Set();
   for (let i = 0; i < 300 / DT; i++) {
@@ -85,7 +100,7 @@ test('five minutes: a bus opens its doors at its stop only and shuts them before
       if (a.door === 1) opened.add(a.path);
     });
   }
-  assert.deepEqual([...opened].sort(), ['eastKerb', 'westKerb']);
+  assert.deepEqual([...opened].sort(), ['eastKerb', 'far1', 'far2', 'far3', 'near1', 'near2', 'near3', 'westKerb']);
   T.all.filter(a => !(a.kind in BUS.doors)).forEach(a => assert.equal(a.door, 0));
 });
 

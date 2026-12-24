@@ -4,6 +4,7 @@ import { pose, TRACK, TRACK_IDS } from '../lanes.ts';
 import { bend, box, into, plate } from './grey.ts';
 import { park } from './park.ts';
 import { streetRails } from './rails.ts';
+import { inBay, stops } from './stops.ts';
 
 type Point = [number, number];
 const { x0: X0, x1: X1, back } = BLOCK, [K0, K1] = AVENUE.kerb;
@@ -92,14 +93,14 @@ function marks() {
   pave(RING.x - 0.5, RING.x + 0.5, w0 - gap, w0 - gap - 1.3);
   for (const [z0, z1] of [[RING.z - stop, w1 + gap], [w1 - gap, FAR_BACK]]) pave(RING.x - m, RING.x + m, z0, z1);
   for (const z of SQUARE.walk) for (let x = W + 0.45; x < E - 0.4; x += 1) mark(x, x + 0.5, z + 1.3, z - 1.3);
-  // Bus roads and the left road: a crossing, then a dash between the lanes where no crossing lies.
+  // Bus roads and the left road: a crossing, then a dash between the lanes where no crossing and no bus stop lies.
   const zebras = [...SQUARE.cross, SQUARE.short, SQUARE.west], wide = 1.7;
   for (const [z0, z1] of [busOut, busIn]) {
     for (const x of zebras) for (let z = z0 - 0.25; z > z1 + 0.4; z -= 1) mark(x - wide, x + wide, z, z - 0.5);
     const z = (z0 + z1) / 2;
     for (const s of [-1, 1]) for (let d = RING.out + 2; d < FAR + RING.x * s; d += 9) {
       const a = RING.x + s * d, b = a + s * 3;
-      if (!zebras.some(c => Math.max(a, b) > c - wide && Math.min(a, b) < c + wide)) mark(a, b, z - 0.06, z + 0.06);
+      if (!zebras.some(c => Math.max(a, b) > c - wide && Math.min(a, b) < c + wide) && !inBay(z0 === busOut[0], a, b)) mark(a, b, z - 0.06, z + 0.06);
     }
   }
   // A paved deck takes people over the tracks.
@@ -113,6 +114,7 @@ export function square() {
   ground();
   ring();
   marks();
+  stops();
   park();
   // Soil lies under it all. It goes when the camera looks from this side.
   into('earth', () => box('soil', X0, X1, BLOCK.base, UNDER.street, back - 0.02, SQUARE_BACK));

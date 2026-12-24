@@ -99,7 +99,7 @@ The block grows 62.6 m to the back, from z -73.4 to z -136. The square itself is
 
 - **Roundabout:** 32 m across, two lanes, a green island 15 m across. Its middle is at x -39.5, z -98.1, on the avenue's axis. The avenue comes out from under the station and narrows to two lanes each way.
 - **Arms:** cars use three: the avenue under the station, the avenue on to the back, and a road to the left. The fourth arm, to the right, is the square: buses only.
-- **Buses:** six stops, three on each kerb: one for 18 m and two for 12 m. The bus roads leave and join the ring in a straight line, so an 18 m bus turns with ease.
+- **Buses:** six stops, three on each kerb: one for 18 m and two for 12 m. Each has its bay on the road, a shelter and a pole at the front door. Each stop has its own route with one bus. The buses to the right come from the left road. The buses to the left come from the right; two go out by the left road, and one goes round the ring, under the station and left at the crossroads. The first bay of each kerb lies in the stop lane; a bus for the other two passes it and swings in. One bus at a time swings in or pulls out at a kerb. A bus stands 38 s.
 - **Trams:** a second line with one 32 m tram a track, and the same tram and wires as the first line. It comes from the right, stops at the square and turns off at the ring (Tom, 2026-12-23: "turn off at the roundabout" and "cross the street"; he chose "Under the station"). Then it runs under the tracks, crosses the main road with the avenue's green and leaves at the front. On the avenue it shares the inner lanes with the cars. The bends are 24 m and 22 m in radius.
 - **Give way:** a car stops at the ring's edge while one that crosses its way comes round, and goes when the way is free. Cars from the left road go to the crossroads or on to the back. Cars from the back and from the main road leave by the left road.
 - **Trams at the ring:** no lights (Tom, 2026-12-23: "roundabouts dont have" traffic lights). A tram has the right of way: the cars in its way wait at the ring's edge, the ring empties, and the tram goes through. Each track gets a tram about every three minutes, so the ring is open for more than half of the time.
@@ -121,10 +121,10 @@ Each is one commit and one look by Tom:
 1. The grey ground: square, roundabout, soil, entrance, the park, the crossings, and the view. Done. 
 2. Cars on the left road, and the give-way rule. Done.
 3. The second tram line, its wires, its right of way at the ring and its turn to the front. Done.
-4. The buses and their stops.
+4. The buses and their stops. Done.
 5. The people.
 
-The frame time comes first. The budget is 1.5 million triangles and 60 fps; the scene had 910,000 with the buses, and nobody has measured it with the trams. If the square does not fit, the far vehicles get simpler models before step 2.
+The frame time comes first. The budget is 1.5 million triangles and 60 fps; with the square's buses the scene has 1.3 to 1.45 million, shadows included, at 60 fps in the pane. Vehicles in the dark are not drawn, and flat patches on a vehicle cast no shadow.
 
 ## More floors
 

@@ -63,7 +63,7 @@ const BODIES = [
   { of: own('bendy'), build: bendyRear, mid: (BUS.joint + BUS.last) / 2, axle: (BUS.last - BUS.joint) / 2, drives: false, stand: [[1, 0.2], [0.2, -0.3], [-1.6, 0.1], [-3.2, 0.4]] },
 ].map(b => {
   const { set, done } = model(b.of.length, b.build);
-  b.of.forEach((of, i) => moving.push({ put: m => set(i, m, of.door, 0, true), of, mid: b.mid, axle: b.axle, soft: 0.3 }));
+  b.of.forEach(of => moving.push({ put: m => { if (!of.out) set(m, of.door, 0, true); }, of, mid: b.mid, axle: b.axle, soft: 0.3 }));
   return { ...b, model: { done } };
 });
 const EMPTY = 0.35, FLOOR = 0.33, CAB = 0.05;

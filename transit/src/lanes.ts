@@ -1,6 +1,6 @@
 // The lanes and the trams' tracks on the roads: paths, and where two of them meet. Pure: no three.js here.
-import { AVENUE, BLOCK, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, RING, SQUARE, STRIP, TURN } from './dims.ts';
-import type { Lanes } from './dims.ts';
+import { AVENUE, BAYS, BLOCK, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, RING, SQUARE, STRIP, TURN } from './dims.ts';
+import type { Bay, Lanes } from './dims.ts';
 import { pen, poseOn } from './path.ts';
 import type { Chain, Pen, Pose } from './path.ts';
 
@@ -11,8 +11,11 @@ export interface Path extends Chain {
   line: number; clear: number;
   group: Group;
   // The arm by which it comes to the ring, and its length at a point that other paths pass too.
-  arm?: 'N' | 'E' | 'S' | 'W'; east?: number; exit?: number; mid?: number;
+  arm?: 'N' | 'E' | 'S' | 'W'; east?: number; top?: number; exit?: number; mid?: number;
+  stop?: BayStop;
 }
+/** A bus's own stop on the square, in lengths: where it waits to pull in, where it stands, and where the last stop of its kerb ends. */
+export interface BayStop { kerb: 'near' | 'far'; order: number; long: number; pull?: number; halt: number; end: number }
 const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
 /** Where a front bumper stops, by heading: x for east and west, z for north and south. */
 export const STOP = { east: K0 - 4.4, west: K1 + 4.4, north: BLOCK.front - 0.5, south: -21.8 };
@@ -72,7 +75,7 @@ function backToLeft(): Path {
 function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left', left = false): Path {
   const a = ARMS[h], main = a.along === 'x', south = h === 'south', o = a.lanes[south && lane === 'kerb' ? 'mid' : lane];
   const p = main ? pen(a.start, o, a.sign, 0) : south && left ? pen(2 - FAR, LEFT.in.kerb, 1, 0) : pen(o, a.start, 0, a.sign);
-  let east: number | undefined, exit: number | undefined, mid: number | undefined, arm: Path['arm'];
+  let east: number | undefined, top: number | undefined, exit: number | undefined, mid: number | undefined, arm: Path['arm'];
   if (south) {
     arm = left ? 'W' : 'S';
     if (left) { p.to(o - TIGHT); p.bend(1, TIGHT); p.square(); } else ring(p, lane === 'inner' ? RING.inner : RING.outer);
@@ -90,7 +93,7 @@ function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left', left 
   }
   p.to(a.stop);
   const line = p.at.s, finish = (to: Heading) => {
-    if (to === 'north') { mid = p.to(UNDER); arm = 'N'; east = ring(p, lane === 'inner' ? RING.inner : RING.outer, left); }
+    if (to === 'north') { mid = p.to(UNDER); arm = 'N'; east = ring(p, lane === 'inner' ? RING.inner : RING.outer, left); if (left) top = east + RING.inner * QUARTER; }
     p.to(to === 'north' && left ? 2 - FAR : ARMS[to].end);
   };
   let clear: number;
@@ -102,7 +105,44 @@ function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left', left 
     p.square();
     finish(a[way]);
   }
-  return done(p, { line, clear, group: way === 'left' ? (main ? 'mainLeft' : 'avenueLeft') : main ? 'main' : 'avenue', arm, east, exit, mid });
+  return done(p, { line, clear, group: way === 'left' ? (main ? 'mainLeft' : 'avenueLeft') : main ? 'main' : 'avenue', arm, east, top, exit, mid });
+}
+// A bus swings into its stop on two bends of this radius. They start this far before its front stands.
+const SWING = 13, REACH = 19.1;
+/** Moves over to the lane at z on two bends. turn is the first one. */
+function swing(p: Pen, turn: 1 | -1, z: number) {
+  const a = Math.acos(1 - Math.abs(z - p.at.z) / (2 * SWING));
+  p.bend(turn, SWING, a);
+  p.bend(-turn as 1 | -1, SWING, a);
+  p.square();
+  p.at.z = z;
+}
+/** A bus route: from the dark along a kerb of the square to its stop, then on. round takes it round the ring to the crossroads, and there to the left. */
+function route(kerb: 'near' | 'far', bay: Bay, round = false): Path {
+  const near = kerb === 'near', dir = near ? 1 : -1, lanes = near ? LEFT.in : LEFT.out, last = BAYS[kerb][2].front;
+  const p = pen(dir * (2 - FAR), bay.pulls ? lanes.inner : lanes.kerb, dir, 0);
+  let pull: number | undefined;
+  if (bay.pulls) {
+    // All wait before the first bend at this kerb, clear of the bus that moves.
+    pull = p.to(BAYS[kerb][1].front - dir * REACH);
+    p.to(bay.front - dir * REACH);
+    swing(p, 1, lanes.kerb);
+  }
+  const halt = p.to(bay.front), end = p.to(last + dir), rest = { arm: near ? 'W' : 'E', stop: { kerb, order: bay.order, long: bay.long, pull, halt, end } } as const;
+  if (!round) { p.to(dir * (FAR - 2)); return done(p, { ...NONE, ...rest }); }
+  // The kerb lane leads off the ring, so the bus takes the inner lane.
+  swing(p, -1, lanes.inner);
+  const r = RING.inner, a = lean(AVENUE.south.inner - RING.x, r), top = p.to(RING.x);
+  p.bend(-1, r, QUARTER + a);
+  p.bend(1, RING.join, a);
+  p.square();
+  const exit = p.to(EXIT), line = p.to(ARMS.south.stop);
+  p.to(LANES.right.inner - WIDE);
+  p.bend(-1, WIDE);
+  p.square();
+  const clear = p.at.s;
+  p.to(ARMS.east.end);
+  return done(p, { line, clear, group: 'avenueLeft', ...rest, top, exit });
 }
 // No right turn off the main road over the tram tracks. The avenue's kerb lane to the back turns right only.
 const E = 'east', W = 'west', N = 'north', S = 'south';
@@ -112,6 +152,8 @@ export const PATHS = {
   northRight: path(N, 'kerb', 'right'), northMid: path(N, 'mid', 'on'), northLeft: path(N, 'inner', 'left'),
   southKerb: path(S, 'kerb', 'on'), southRight: path(S, 'kerb', 'right'), southMid: path(S, 'mid', 'on'), southLeft: path(S, 'inner', 'left'), southOut: backToLeft(),
   leftKerb: path(S, 'kerb', 'on', true), leftBack: leftToBack(),
+  near1: route('near', BAYS.near[0]), near2: route('near', BAYS.near[1]), near3: route('near', BAYS.near[2]),
+  far1: route('far', BAYS.far[0]), far2: route('far', BAYS.far[1], true), far3: route('far', BAYS.far[2]),
 };
 export type PathId = keyof typeof PATHS;
 export const IDS = Object.keys(PATHS) as PathId[];
@@ -185,30 +227,42 @@ export const HOLD = Object.fromEntries(TRACK_IDS.map(t => [t, Object.fromEntries
 export const LAST = Object.fromEntries(ALL.map(id => [id, Math.min(GIVE[id], ...TRACK_IDS.map(t => HOLD[t][id as PathId]?.at ?? Infinity))])) as Record<AnyId, number>;
 /** Two paths in one lane: b counts while its front is past from and its rear before upTo. shift takes b's scale to a's. */
 export interface Bond { from: number; upTo: number; shift: number }
-// Two paths part when this many metres lie between them.
-const APART = 2.4;
-function bond(i: AnyId, j: AnyId): Bond | null {
-  const a = WAYS[i], b = WAYS[j];
+// Two paths part when this many metres lie between them. Two buses need more.
+const APART = 2.4, WIDE_APART = 3;
+/** The lane that two paths share. Two buses at one kerb of the square also share the lane past the stops. */
+export interface Bonds { way: Bond | null; past: Bond | null }
+function bonds(i: AnyId, j: AnyId): Bonds {
+  const p = WAYS[i].stop, q = WAYS[j].stop;
+  const way = bond(i, j);
+  if (!p || !q || i === j || p.kerb !== q.kerb) return { way, past: null };
+  // A bus at its stop is out of the passing lane.
+  if (way && p.pull && q.pull) way.upTo = Math.min(way.upTo, q.halt - 1 - q.long);
+  // A bus that stands at its stop leaves the way past it free.
+  if (way && way.from > 0) way.from = Math.max(way.from, q.halt + 1);
+  return { way, past: bond(i, j, [p.end, q.end]) };
+}
+function bond(i: AnyId, j: AnyId, given?: [number, number]): Bond | null {
+  const a = WAYS[i], b = WAYS[j], gap = a.stop && b.stop ? WIDE_APART : APART;
   // A point that both pass: the start, the end, the ring's side, its exit, or under the station.
-  const at = ([[0, 0], [a.long, b.long], [a.east, b.east], [a.exit, b.exit], [a.mid, b.mid]] as const).find(([s, u]) => s !== undefined && u !== undefined && apart(i, s, j, u) < 0.01);
+  const at = given ?? ([[0, 0], [a.long, b.long], [a.east, b.east], [a.top, b.top], [a.exit, b.exit], [a.mid, b.mid]] as const).find(([s, u]) => s !== undefined && u !== undefined && apart(i, s, j, u) < 0.01);
   if (!at) return null;
   const [s, u] = at as readonly [number, number];
   let lo = 0, hi = 0;
-  while (lo < Math.min(s, u) && apart(i, s - lo, j, u - lo) < APART) lo += 0.5;
-  while (hi < Math.min(a.long - s, b.long - u) && apart(i, s + hi, j, u + hi) < APART) hi += 0.5;
+  while (lo < Math.min(s, u) && apart(i, s - lo, j, u - lo) < gap) lo += 0.5;
+  while (hi < Math.min(a.long - s, b.long - u) && apart(i, s + hi, j, u + hi) < gap) hi += 0.5;
   // A vehicle that still gives way is not in the other's lane yet.
   const line = a.arm && b.arm && a.arm !== b.arm ? GIVE[j] : 0;
   return { from: lo < Math.min(s, u) ? Math.max(line, u - lo - 3) : -Infinity, upTo: hi < Math.min(a.long - s, b.long - u) ? u + hi : Infinity, shift: s - u };
 }
-export const BONDS = Object.fromEntries(ALL.map(a => [a, Object.fromEntries(ALL.map(b => [b, bond(a, b)]))])) as Record<AnyId, Record<AnyId, Bond | null>>;
+export const BONDS = Object.fromEntries(ALL.map(a => [a, Object.fromEntries(ALL.map(b => [b, bonds(a, b)]))])) as Record<AnyId, Record<AnyId, Bonds>>;
 /** Where path i gives way to path j at the ring: j's part of the shared ground, and the point on i where it is past. */
 export interface Cross { i: PathId; j: PathId; from: number; upTo: number; past: number }
-// Each arm gives way to the vehicles that come round from the arm before it.
-const BEFORE = { N: 'W', W: 'S', S: 'N', E: 'N' } as const;
+// Round the ring the arms follow each other. A path gives way to all that come past its arm; the next arm gives way to it.
+const NEXT = { N: 'E', E: 'S', S: 'W', W: 'N' } as const;
 const CROSS: Cross[] = [];
 for (const i of IDS) for (const j of IDS) {
   const a: Path = PATHS[i], b: Path = PATHS[j];
-  if (!a.arm || BEFORE[a.arm] !== b.arm) continue;
+  if (!a.arm || !b.arm || a.arm === b.arm || NEXT[a.arm] === b.arm) continue;
   const c = { i, j, from: Infinity, upTo: -Infinity, past: 0 };
   // The first metres in the ring decide; from there on the vehicles follow each other.
   for (let s = GIVE[i]; s < GIVE[i] + 16; s += 0.5) for (let u = GIVE[j]; u < GIVE[j] + 60; u += 0.5) if (apart(i, s, j, u) < 2.6) {
