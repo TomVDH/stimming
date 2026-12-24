@@ -12,12 +12,13 @@ export interface Scope { camera: ProbeNumbers; band: BandNumbers | null }
 
 // One telescope on colour film, soft with air. Each picture has its own filter.
 const LOOK = probeLook('zond7')!;
-// Four probes, each with its own camera and filter. `tint` gives the filter its colour.
+// Four probes, on the telescope's film: pale, soft and grainy. Each later one is sharper.
+const FILM = { fps: 6, colour: 1, sat: 0.35, tintG: 0.98, tintB: 0.9 };
 const PROBES = [
-  { name: 'probe of 2064', band: 'clear', tint: 0, fps: 6, lines: 420, blur: 3.6, halo: 0, grain: 15, grainSize: 1.5, colour: 1, sat: 1, tintB: 0.92 },
-  { name: 'probe of 2097', band: 'green', tint: 0.9, fps: 6, lines: 300, blur: 1.3, halo: 0, raster: 0.35, jitter: 0.35, lineNoise: 3.5, noise: 5, lost: 0.25, colour: 1, sat: 1 },
-  { name: 'probe of 2141', band: 'nir', tint: 1, fps: 6, lines: 460, blur: 2.3, halo: 0.03, grain: 13, grainSize: 1.6, water: 0.12, colour: 1, sat: 1 },
-  { name: 'probe of 2203', band: 'enhanced', tint: 0, fps: 6, lines: 560, blur: 1.8, halo: 0.03, grain: 10, grainSize: 1.5, regRx: 1, regRy: -0.6, regBx: -0.9, regBy: 0.6, water: 0.08, colour: 1, sat: 1 },
+  { name: 'probe of 2064', band: 'halpha', tint: 0, ...FILM, lines: 420, blur: 3.4, halo: 0.08, grain: 17, grainSize: 1.6, water: 0.12 },
+  { name: 'probe of 2097', band: 'halpha', tint: 0, ...FILM, lines: 480, blur: 2.6, halo: 0.1, grain: 16, grainSize: 1.6, water: 0.12 },
+  { name: 'probe of 2141', band: 'halpha', tint: 0, ...FILM, lines: 520, blur: 2.3, halo: 0.1, grain: 15, grainSize: 1.6, water: 0.1 },
+  { name: 'probe of 2203', band: 'halpha', tint: 0, ...FILM, lines: 600, blur: 2, halo: 0.1, grain: 14, grainSize: 1.6, water: 0.1 },
 ];
 const FILTERS = [...['uv', 'uvfalse', 'halpha'], ...PROBES.map(p => p.band)].map(id => probeBand(id)!);
 const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
@@ -38,6 +39,7 @@ const PHOTOS = [
   // The observatory's film.
   { name: 'old film', fps: 12, lines: 700, blur: 1.1, halo: 0.12, grain: 13, grainSize: 1.7, contrast: 1.12, water: 0.12, dust: 0.5, ceil: 0.92, tintG: 0.985, tintB: 0.94 },
   ...PROBES.map(({ band, tint, ...set }) => set),
+  { name: 'white infrared', fps: 6, lines: 640, blur: 1.7, halo: 0.08, grain: 17, grainSize: 1.6, contrast: 1.1, water: 0.1, tintG: 0.95, tintB: 0.86 },
 ];
 const SHOWN = ['fps', 'lines', 'bits', 'blur', 'halo', 'contrast', 'lift', 'ceil', 'tintR', 'tintG', 'tintB', 'noise', 'grain', 'grainSize', 'water', 'dust', 'square', 'animate', 'expo'];
 const PHOTO: FxSpec[] = PHOTOS.map(({ name }, i) => ({ ...PROBECAM_FX, id: `photo${i + 1}`, group: `Photograph ${i + 1}, ${name}`, sections: undefined }));
@@ -51,7 +53,7 @@ export function scopes(toy: string, onChange: () => void) {
   const photos = PHOTOS.map(({ name, ...set }, i) => Object.assign(probeFlat(LOOK), PLAIN, set, own(toy, PHOTO[i])));
   const build = (): Scope[] => [...FILTERS.slice(0, 3).map((b, i) => ({ camera: probeUniforms(LOOK, camera), band: bandUniforms(b, filters[i]) })),
     ...photos.map((p, i) => {
-      const own = i - (photos.length - PROBES.length) + 3;
+      const own = i > 6 && i < 7 + PROBES.length ? i - 4 : 0;
       return { camera: probeUniforms(LOOK, p), band: own < 3 ? null : bandUniforms(FILTERS[own], filters[own]) };
     })];
   let shots = build();

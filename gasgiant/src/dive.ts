@@ -17,7 +17,7 @@ import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from '.
 import { moduleRows } from '../../shared/devrows.js';
 import { BURNIN_FX } from '../../shared/burnin-fx.js';
 import { fxRows } from '../../shared/fxrows.js';
-import { TITLES } from './words.js';
+import { TITLES, WORDS, MUSIC, FRAME, HAZE } from './words.js';
 import { filmClock } from '../../shared/film.js';
 import { filmRows } from '../../shared/film-dev.js';
 import { makeFilm, type FilmCamera, type FilmGl } from '../../shared/film-gl.js';
@@ -26,7 +26,7 @@ import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { inputHTML } from '../../shared/signal.js';
-import { makeBrief, CUTS, SHIP_TRIALS } from './brief.js';
+import { makeBrief, CUTS, INTRO, SHIP_TRIALS } from './brief.js';
 import { scopes } from './scope.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
@@ -64,7 +64,7 @@ interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
-  brief?: ReturnType<typeof makeBrief>; CUTS?: typeof CUTS; scope?: ReturnType<typeof scopes>; setLook?: typeof setLook; film?: () => typeof film; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
+  brief?: ReturnType<typeof makeBrief>; CUTS?: typeof CUTS; WORDS?: typeof WORDS; MUSIC?: typeof MUSIC; FRAME?: typeof FRAME; HAZE?: typeof HAZE; scope?: ReturnType<typeof scopes>; setLook?: typeof setLook; film?: () => typeof film; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
 }
 declare global { var __gg: GG; }
 
@@ -77,7 +77,7 @@ const doors = document.getElementById('doors') as HTMLElement;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const QS = new URLSearchParams(location.search);
-Object.assign(CUTS[0], SHIP_TRIALS[Number(QS.get('ship')) - 1]);
+Object.assign(INTRO[0], SHIP_TRIALS[Number(QS.get('ship')) - 1]);
 // ?bench: the timing run in bench.js. It uses the ?qa hooks, a fixed frame size and a held loop.
 const BENCH = QS.has('bench'), QA = QS.has('qa') || BENCH;
 let benchHold = false;
@@ -429,7 +429,7 @@ sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing's first shot stands under the intro and starts when it clears.
 const brief = makeBrief(() => frozen);
-if (QA) Object.assign(globalThis.__gg, { brief, playScore, CUTS, scope, setLook, film: () => film });
+if (QA) Object.assign(globalThis.__gg, { brief, sound, playScore, CUTS, WORDS, MUSIC, FRAME, HAZE, scope, setLook, film: () => film });
 let scoped = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
@@ -1097,7 +1097,7 @@ const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
 const bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
-let frameNo = 0, mapAge = 1e9, spun = false;
+let lately = false, frameNo = 0, mapAge = 1e9, spun = false;
 let lastKick = -1;
 function render(dt: number) {
   const b = basis();
@@ -1407,10 +1407,13 @@ function render(dt: number) {
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   // The briefing cuts to its own cameras: the planet alone, no hull.
   const shot = globeOnly && S.approach === 0 ? brief.frame(sunV, W / H) : null;
+  let turned = false;
   if (shot) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
+    // A probe's picture can have its own daylight, so the weather map draws again at its cut.
+    if (shot.sun !== sunV) { march.uSun = shot.sun; turned = true; f.updateMap ||= shot.cut !== cut; }
     f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike].map(Number);
   }
   // The far planet's shot and the sun's shot at the rim show the storms in the bands.
@@ -1433,10 +1436,11 @@ function render(dt: number) {
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot ? shot.spin : 0;
   const shut = march.uShut = shot?.shut ?? 0;
-  if (spin || shut || spun) {
+  if (spin || shut || spun || (lately && !turned)) {
     march.uTMap = S.tMap + spin;
     f.updateMap = true;
   }
+  lately = turned;
   spun = spin > 0 || shut > 0;
   if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(shot ? { right: shot.eye.uRight, up: shot.eye.uUp, fwd: shot.eye.uFwd } : b) : undefined);
   else {
@@ -1627,8 +1631,8 @@ function frame(now: number) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
-    // Automatic descent keeps the weather running.
-    if (S.diving || S.slideTo != null || S.crush >= 0) lastInput = now;
+    // The intro and the automatic descent keep the weather running.
+    if (S.diving || S.slideTo != null || S.crush >= 0 || (brief.at() >= 0 && !brief.splash())) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     lively = step(dt, elapsed) || down || keyAt !== null;

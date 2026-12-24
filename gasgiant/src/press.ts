@@ -6,8 +6,8 @@ export const STAR_STORY = [
   'It was the hour the observers had written down in advance.',
   'No star is known to act in this way. Some stars swell and shrink, and some pass behind a darker companion, but these lose light or change it slowly. This one gains light, holds it, and lets it go.',
   'The staff first took it for a fault in the plate, and then for a fault in the lens. Both were changed. The light came back all the same, and it came on time.',
-  'The first notice of it was on the night of July 21. An assistant at the large telescope found three plates that were too dark at one place. He marked them as spoiled.',
-  'They were not thrown away. In the winter another member of the staff laid them beside the plates of other nights and saw that only one star had changed.',
+  'The first notice of it was on the night of July 21. C. Maridat, an assistant, found three plates that were too dark at one place. He marked them as spoiled.',
+  'They were not thrown away. In the winter P. Westergaard laid them beside the plates of other nights and saw that only one star had changed.',
   'She worked out when the same thing would next be seen if it was not an accident. The night she gave was last Friday.',
   'Six persons were in the dome. None of them spoke, one of the six said, from eleven o\u2019clock until the light went back.',
   'The star is too faint for the eye. It can be seen through the large telescope only. It stands so near the pole of the sky that it never sets, and it can be watched on any clear night.',
@@ -83,7 +83,7 @@ export const PATH_B = [
   'We made the sums again with a loss of mass from the star, with a ring of dust, and with two bodies that share one path. None of the three gives a path that closes.',
   'We do not offer a fourth. The measures are printed in full so that others can use them.',
   'The next brightening is due on 1986 July 7. The star does not set for northern observers, and we ask for plates on each clear night from June to September.',
-  'We thank the night staff, who changed 212 plates and dropped none.',
+  'We thank S. Ansari and the night staff, who changed 212 plates and dropped none.',
 ];
 export const REFS_86 = ['Circular No. 412, 1979 July 2.', 'Westergaard, P. 1981, The Field of S 4417.', 'Maridat, C. 1984, Errors of Twin Plates.', 'Logbook 31, 1957, page 112.'];
 
@@ -104,6 +104,6 @@ export const CLOCK_B = [
   'What is left is the straight line of Fig. 4. It is straighter than the clocks that measured it.',
   'The next event is due on 1997 February 9.',
 ];
-export const REFS_96 = ['Circular No. 412, 1979 July 2.', 'The Path of S 4417 on the Sky, 1986, vol. 98, page 1106.', 'Westergaard, P. 1991, Forty Returns.'];
+export const REFS_96 = ['Circular No. 412, 1979 July 2.', 'The Path of S 4417 on the Sky, 1986, vol. 98, page 1106.', 'Westergaard, P. 1991, Forty Returns.', 'Ansari, S. 1992, The Air over the Dome.'];
 export const ACROSS = ['1  Fixed point', '5  It comes in on the hour', '8  Lake with no water', '9  Not early', '11  Night watch', '13  To answer', '15  Cold light', '16  Mark on a plate'];
 export const DOWN = ['1  Seen from a dome', '2  Three, in Rome', '3  Keeper of the hours', '4  Tin, for short', '6  Slow bell', '7  What the well gave', '10  Old lamp fuel', '12  Eye part'];

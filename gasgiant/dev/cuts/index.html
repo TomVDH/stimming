@@ -1,0 +1,205 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>S 4417 b: cuts</title><style>
+@font-face{font-family:"Iosevka Charon";font-weight:500;src:url(/shared/fonts/IosevkaCharon-Medium.woff2) format("woff2")}
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;height:100dvh;display:grid;grid-template-rows:1fr auto;background:#000;color:#e6e4dc;font:500 15px/1.4 "Iosevka Charon",monospace;overflow:hidden}
+#fit{display:grid;place-items:center;container-type:size;min-height:0}#pic{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;overflow:hidden;background:#000}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;pointer-events:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#a3a69f}#wait[hidden]{display:none}
+#pic{cursor:pointer}
+footer{padding:10px 16px 12px;background:#101214;color:#a3a69f;display:grid;gap:8px}
+footer button,select,footer input,footer textarea{font:500 14px/1.25 "Iosevka Charon",monospace;color:#e6e4dc;background:#1f2327;border:0;border-radius:3px}footer button,select{padding:5px 10px;height:28px;cursor:pointer}footer button:hover,select:hover{background:#2c3136}footer [hidden]{display:none}
+:is(footer button,select,footer input,footer textarea,.edge):focus-visible{outline:2px solid #6fd0c0;outline-offset:1px}
+.row{display:flex;gap:8px;align-items:center;white-space:nowrap;height:28px}.gap{margin-left:auto}#play{width:5.6em}#clock{margin-left:6px}output{color:#e6e4dc;overflow:hidden;text-overflow:ellipsis}#paper{display:flex;gap:8px;align-items:center}
+#bar{display:flex;gap:2px}#bar button,#tray button{padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;border-radius:0;touch-action:none;position:relative;font-size:13px;line-height:1;text-shadow:0 1px 3px #000;overflow:hidden}
+#bar button{flex:var(--s) 1 0;min-width:0;height:64px;background:linear-gradient(90deg,#ffd08a var(--k,0%),#0000 var(--k,0%)) 0 100%/100% 3px no-repeat,linear-gradient(#0000 45%,#000d 85%),var(--pic) var(--at) 50%/cover #26292d}#bar .now{outline:2px solid #e6e4dc;outline-offset:-2px}#bar .said:after{content:'';position:absolute;top:5px;left:calc(50% - 2.5px);width:5px;height:5px;border-radius:50%;background:#6fd0c0}#bar .held{opacity:.35}#bar .before{box-shadow:-3px 0 #6fd0c0}#bar .after{box-shadow:3px 0 #6fd0c0}#bar.lift button{overflow:visible}
+#trim,#rest{display:grid;grid-template-columns:7ch 1fr auto;gap:10px;align-items:center;white-space:nowrap}#trim{height:28px}#strip{position:relative;height:20px;background:#1a1d20;touch-action:none;cursor:pointer;margin:0 8px}#kept{position:absolute;inset:0 auto 0 0;background:#3a4046}#head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd08a;pointer-events:none}.edge{position:absolute;top:-3px;bottom:-3px;width:8px;background:#e6e4dc;cursor:ew-resize;touch-action:none}.edge:before{content:'';position:absolute;inset:-4px -8px}#edge-a{margin-left:-8px}#end{display:flex;gap:8px;align-items:center;justify-content:flex-end;width:25ch}
+#cut{display:flex;gap:16px;height:112px}#words{display:flex;gap:16px;overflow:auto hidden;flex:0 1 auto;min-width:0}#words>div{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;align-items:center;width:31ch}#words>.side{width:auto;flex-direction:column;align-items:stretch}#words label{margin-right:auto}#words textarea{width:100%;height:78px;padding:6px 9px;resize:none;text-transform:uppercase}#words :focus-visible{outline-offset:-2px}#words textarea.long{box-shadow:inset 0 0 0 1px #ffd08a}#words input{width:6.5ch;padding:4px 5px;height:28px}#say{flex:1 1 24ch;min-width:24ch;height:78px;padding:6px 9px;resize:none}::placeholder{color:#8b8f89}
+#tray{display:flex;gap:2px;height:48px;overflow:auto hidden;scrollbar-width:thin}#tray button{flex:0 0 66px;height:38px;background:linear-gradient(#0000 40%,#000d 90%),var(--pic) 50%/cover #26292d;cursor:grab}#tray.drop{outline:2px solid #6fd0c0}#tray:empty:before{content:'Every cut is in this order.';align-self:center}
+#ghost{position:fixed;z-index:9;pointer-events:none;color:#101214;padding:112px 10px 8px;width:192px;white-space:normal;background:var(--pic) 0 0/192px 108px no-repeat #e6e4dc;font:500 13px/1 "Iosevka Charon",monospace}
+</style></head><body><div id="fit"><div id="pic"><iframe title="The toy" src="/gasgiant/?qa&planet"></iframe><div id="wait">Loading the toy</div></div></div>
+<footer><div class="row"><button id="play">Pause</button><span id="clock"></span><button id="ear" class="gap">Sound off</button><button id="haze"></button><select id="order" aria-label="Order of the cuts"></select><button id="pics">Picture list</button><button id="copy">Copy list</button><button id="drop">Delete order</button></div>
+<div id="bar"></div>
+<div id="trim"><span>Trim</span><div id="strip"><div id="kept"></div><div id="head"></div><div class="edge" id="edge-a" role="slider" tabindex="0" aria-label="Start of the cut"></div><div class="edge" id="edge-z" role="slider" tabindex="0" aria-label="End of the cut"></div></div><div id="end"><span id="kept-secs"></span><button id="untrim" hidden>Undo</button></div></div>
+<div class="row"><output></output><div id="paper" class="gap"><label for="way">Paper</label><select id="way"></select><button id="every">Use for all papers</button></div></div>
+<div id="cut"><div id="words"></div><textarea id="say" placeholder="Note" aria-label="Note on this cut" spellcheck="false"></textarea></div>
+<div id="rest"><span>Unused</span><div id="tray" aria-label="Cuts not in this order"></div></div></footer>
+<script type="module">
+const NAME = {"shade": "Ship's shadow on the clouds", "early": "Probe photo of the ship before it was built", "faces": "Eye faces every camera", "seal": "Sealed envelope", "cargo": "Cargo list", "home": "Our Sun from the ship", "rooms": "Observatory photos, 1957, 1979 and 1996", "sun": "Star alone, still", "eclipse": "Planet covers the star", "far": "Ship flies away, small planet", "survey": "Star on four glass plates", "log": "Observer's logbook", "news": "Small-town newspaper", "print": "Star on a photo print", "notice": "Printout and letter", "path": "Chart of the star's path", "dome": "Observatory at night", "chip": "Star on four photos, 1996", "paper": "Journal page, two graphs", "mag": "Magazine page, crossed-out causes", "dot": "Star with a small planet beside it", "ones": "Printed ones and zeros", "dates": "List of dates with notes", "bread": "Journal page, six graphs", "sent": "Planet seen by four probes", "heat": "Heat picture of the storm", "violet": "Planet through a violet filter", "white": "White light with four spikes", "azure": "Planet through a blue filter", "symbol": "Eye in a cave, window, desert and drawing", "voyage": "Storm's eye closes", "lines": "Graph of 41 machines", "crew": "Storm's eye opens", "list": "Passenger list", "near": "Ship close, planet behind", "star": "Star, wide", "rim": "Star crest at the planet's edge", "storm": "Great storm turns", "sleep": "Brain waves of eight sleepers", "field": "Newspaper, hole in a field", "port": "Pod window", "splash-planet": "Planet through a blue filter"}, base = id => id.replace("@now", "");
+// Each cut keeps its letter in every order.
+const LETTER = 'eclipse far survey log news print notice path dome chip dot ones dates bread sent heat violet azure symbol voyage lines crew list near storm mag paper star rim sleep field port white early faces seal cargo home rooms shade'.split(' '), tag = id => { if (base(id) === 'sun') return 'A1'; if (base(id) === 'eclipse') return 'A2'; const n = LETTER.indexOf(base(id)); return n < 0 ? 'Splash' : (n > 25 ? 'A' : '') + String.fromCharCode(65 + n % 26); };
+const REELS = { 'First order': 'splash-planet sun eclipse far survey log print notice chip dot ones dates bread sent violet azure symbol voyage lines crew list near rim storm', 'Plays now': 'far@now survey@now log@now news@now print@now notice@now path@now dome@now chip@now paper@now dot@now sent@now heat@now violet@now azure@now voyage@now near@now rim@now storm@now', 'Every cut': 'sun eclipse far survey log news print notice path dome chip paper mag dot ones dates bread sent white heat violet azure symbol voyage lines crew list near storm star rim sleep field port early faces seal cargo home rooms shade' };
+for (const k in REELS) REELS[k] = REELS[k].split(' ');
+const $ = q => document.querySelector(q), frame = $('iframe'), bar = $('#bar'), out = $('output');
+let reel = REELS['First order'], cut = 0, t = 0, run = true, gg = null, last = 0, ready = false, secs = {};
+const f = v => (v = Math.round(v * 10) / 10, `${Math.floor(v / 60)}:${(v % 60).toFixed(1).padStart(4, '0')}`), // A trimmed cut plays from its start to its end, in the cut's own seconds.
+  start = id => store.trims[id]?.[0] ?? 0, end = id => store.trims[id]?.[1] ?? secs[id], len = id => end(id) - start(id), sum = a => a.reduce((n, i) => n + len(i), 0);
+// The splash screen is not part of the intro's time.
+const from = () => sum(reel.slice(0, cut).filter(x => !x.startsWith('splash')));
+// The echo comes in 1.4 s before the first text of the order starts.
+function echo() { let at = 0; for (const id of reel) { if (id.startsWith('splash')) continue; const w = gg.WORDS.find(w => w.cut === id && w.from < end(id)); if (w) { gg.MUSIC.at = Math.max(0, at + Math.max(0, w.from - start(id)) - 1.4); return; } at += len(id); } }
+function draw() {
+  if (stood && (run || !gg.WORDS.includes(stood) || stood.cut !== reel[cut])) stood = null; gg.brief.line = stood ? gg.WORDS.indexOf(stood) : null;
+  echo(); const id = reel[cut]; gg.brief.hold = [gg.CUTS.findIndex(x => x.id === id), t]; gg.brief.trim = [start(id), end(id)]; const now = from() + t - start(id); gg.brief.clock = run ? id.startsWith('splash') ? 0 : now : -1; gg.brief.wait = id.startsWith('splash');
+  out.textContent = `${tag(id)}. ${NAME[base(id)]}`; $('#clock').textContent = id.startsWith('splash') ? '' : `${f(now)} / ${f(sum(reel.filter(x => !x.startsWith('splash'))))}`;
+  [...bar.children].forEach((b, i) => { b.style.setProperty('--k', i < cut ? '100%' : i > cut ? '0%' : `${(t - start(id)) / len(id) * 100}%`); b.classList.toggle('now', i === cut); });
+  if (noted !== base(id)) { noted = base(id); $('#say').value = store.notes[noted] ?? ''; }
+  if (worded !== id) { worded = id; panel(); looks(); }
+  strip(id);
+}
+// Where the picture's subject is, for a narrow crop.
+const FOCUS = { shade: 36, early: 70, faces: 62, seal: 78, cargo: 74, home: 60, rooms: 78, sun: 42, eclipse: 45, far: 84, dot: 72, sent: 50, chip: 66, heat: 46, white: 40, violet: 20, azure: 8, voyage: 38, crew: 48, near: 50, star: 68, rim: 4, storm: 30, news: 100, log: 78, mag: 52, path: 78, paper: 80, bread: 72, lines: 62, symbol: 62, field: 62, dome: 32, dates: 70, list: 74, 'splash-planet': 8 };
+const paint = (b, id) => { const x = base(id); b.style.setProperty('--pic', `url(thumbs/${x}.jpg)`); b.style.setProperty('--at', `${FOCUS[x] ?? 50}%`); };
+const own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
+const store = { orders: {}, notes: {}, words: {}, trims: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
+let name = 'First order', noted = '', worded = '', first = null;
+// The text lines. Each change goes to the toy at once, and to this browser's store.
+const linesOf = id => gg.WORDS.filter(w => w.cut === id);
+function put(id, list) { list.sort((a, b) => a.from - b.from); const i = gg.WORDS.findIndex(w => w.cut === id), at = i < 0 ? gg.WORDS.length : i; for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.splice(at, 0, ...list); }
+function keep(id) { const now = linesOf(id), was = first.filter(w => w.cut === id); if (JSON.stringify(now) === JSON.stringify(was)) delete store.words[id]; else store.words[id] = structuredClone(now); save(); undo(id); }
+const undo = id => { const b = $('#undo'); if (b) b.hidden = !store.words[id]; };
+// Shows this line whole. The picture stops where it is.
+let stood = null;
+function stand(w) { run = false; mark(); stood = w; }
+function panel() {
+  const id = worded, box = $('#words'), all = linesOf(id);
+  const btn = (text, on) => { const b = document.createElement('button'); b.textContent = text; b.onclick = on; return b; };
+  const rows = all.map((w, n) => {
+    const d = document.createElement('div'), a = document.createElement('textarea'), s = document.createElement('input'), l = document.createElement('label');
+    a.value = w.lines.join('\n'); a.spellcheck = false; a.setAttribute('aria-label', `Text ${n + 1} on ${tag(id)}`);
+    const long = () => a.classList.toggle('long', w.lines.length > 4 || w.lines.some(x => x.length > 29)); long();
+    let wait = 0; a.onfocus = () => stand(w);
+    a.oninput = () => { clearTimeout(wait); wait = setTimeout(() => { w.lines = a.value.trim() ? a.value.replace(/\s+$/, '').split('\n') : [' ']; long(); keep(id); }, 120); };
+    const haze = btn('', () => { const on = !(w.haze ?? gg.HAZE.on); if (on === gg.HAZE.on) delete w.haze; else w.haze = on; keep(id); hazy(); }), hazy = () => { const on = w.haze ?? gg.HAZE.on; haze.textContent = on ? 'Haze on' : 'Haze off'; haze.setAttribute('aria-pressed', on); }; hazy();
+    s.type = 'number'; s.step = 0.1; s.min = 0; s.max = tenth(len(id) - 1); s.value = tenth(Math.max(0, w.from - start(id))); if (w.from >= end(id)) { a.classList.add('long'); a.title = s.title = 'The cut ends before this text starts.'; } l.append('At ', s, ' s');
+    s.onchange = () => { w.from = tenth(start(id) + Math.max(0, Math.min(len(id) - 1, +s.value || 0))); put(id, linesOf(id)); keep(id); panel(); stand(w); };
+    d.append(a, l, haze, btn('Remove', () => { put(id, linesOf(id).filter(x => x !== w)); keep(id); panel(); }));
+    return d;
+  });
+  const side = document.createElement('div'); side.className = 'side';
+  const back = btn('Undo changes', () => { put(id, structuredClone(first.filter(w => w.cut === id))); keep(id); panel(); }); back.id = 'undo';
+  side.append(btn('Add text', () => { const last = all.at(-1), w = { cut: id, from: tenth(last ? Math.min(end(id) - 1, Math.max(last.from + 1, (last.from + end(id)) / 2)) : start(id)), lines: ['New text'], at: [...(last?.at ?? [-0.62, -0.42])], slim: [...(last?.slim ?? [-0.8, -0.5])] }; put(id, [...linesOf(id), w]); keep(id); panel(); stand(w); const a = [...$('#words').querySelectorAll('textarea')].at(-1); a.focus(); a.select(); }), back);
+  box.replaceChildren(...rows, side); undo(id);
+}
+const tenth = v => Math.round(v * 10) / 10;
+// The strip under the cuts: the whole length of this cut. Its two edges trim it.
+function strip(id) {
+  const a = start(id), z = end(id), all = secs[id], at = v => `${v / all * 100}%`;
+  $('#kept').style.left = $('#edge-a').style.left = at(a); $('#kept').style.width = at(z - a); $('#edge-z').style.left = at(z); $('#head').style.left = at(t);
+  $('#kept-secs').textContent = z - a < all - 0.05 ? `${(z - a).toFixed(1)} of ${all.toFixed(1)} s` : `${all.toFixed(1)} s`; $('#untrim').hidden = !store.trims[id];
+  for (const [q, v] of [['#edge-a', a], ['#edge-z', z]]) { $(q).setAttribute('aria-valuemin', 0); $(q).setAttribute('aria-valuemax', all); $(q).setAttribute('aria-valuenow', v); $(q).setAttribute('aria-valuetext', `${v.toFixed(1)} s`); }
+}
+// The picture shows the frame at the edge that moves.
+function trim(id, a, z, first) {
+  const all = secs[id], least = Math.min(1, all); run = false; mark(); stood = null;
+  if (first) a = tenth(Math.max(0, Math.min(z - least, a))); else z = tenth(Math.max(a + least, Math.min(all, z)));
+  if (a <= 0 && z >= all) delete store.trims[id]; else store.trims[id] = [a, z];
+  t = first ? a : z - 0.02; bar.children[cut]?.style.setProperty('--s', len(id));
+}
+const trimmed = () => { save(); panel(); };
+for (const first of [true, false]) {
+  const e = $(first ? '#edge-a' : '#edge-z');
+  e.onpointerdown = p => { if (p.button || !ready) return; p.stopPropagation(); const id = reel[cut], w = $('#strip').getBoundingClientRect().width, a = start(id), z = end(id), x = p.clientX; let moved = false; e.setPointerCapture(p.pointerId);
+    e.onpointermove = p => { if (!moved && Math.abs(p.clientX - x) < 2) return; moved = true; const d = (p.clientX - x) / w * secs[id]; trim(id, first ? a + d : a, first ? z : z + d, first); };
+    e.onpointerup = e.onpointercancel = () => { e.onpointermove = e.onpointerup = e.onpointercancel = null; if (moved) trimmed(); }; };
+  e.onkeydown = k => { const d = { ArrowLeft: -1, ArrowRight: 1 }[k.key]; if (!d || !ready) return; k.preventDefault(); k.stopPropagation(); const id = reel[cut], by = d * (k.shiftKey ? 1 : 0.1); trim(id, start(id) + (first ? by : 0), end(id) + (first ? 0 : by), first); trimmed(); };
+}
+$('#untrim').onclick = () => { delete store.trims[reel[cut]]; bar.children[cut].style.setProperty('--s', secs[reel[cut]]); trimmed(); };
+// A press on the strip shows that second.
+$('#strip').onpointerdown = p => { if (p.button || !ready) return; const s = $('#strip'), r = s.getBoundingClientRect(), id = reel[cut], to = p => { run = false; mark(); stood = null; t = Math.max(start(id), Math.min(end(id) - 0.02, (p.clientX - r.left) / r.width * secs[id])); }; s.setPointerCapture(p.pointerId); to(p); s.onpointermove = to; s.onpointerup = s.onpointercancel = () => { s.onpointermove = s.onpointerup = s.onpointercancel = null; }; };
+// A drag on the picture moves the text that is in view.
+$('#pic').onpointerdown = e => {
+  if (e.button || !ready) return; const x0 = e.clientX, y0 = e.clientY, r = $('#pic').getBoundingClientRect(), w = stood ?? linesOf(worded).filter(l => l.from <= t).at(-1) ?? linesOf(worded)[0], at = w && [...w.at]; let moved = false;
+  $('#pic').setPointerCapture(e.pointerId);
+  $('#pic').onpointermove = e => { if (!w || !moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return; if (!moved) { moved = true; stand(w); } const c = v => Math.round(Math.max(-0.96, Math.min(0.96, v)) * 100) / 100; w.at = [c(at[0] + (e.clientX - x0) / r.width * 2), c(at[1] - (e.clientY - y0) / r.height * 2)]; };
+  $('#pic').onpointerup = () => { $('#pic').onpointermove = $('#pic').onpointerup = null; if (moved) keep(worded); else $('#play').click(); };
+  $('#pic').onpointercancel = () => { $('#pic').onpointermove = $('#pic').onpointerup = null; };
+};
+// The desk is gone. A paper that stood on it fills the screen.
+if (store.frame === 2) store.frame = 0; for (const k in store.frames) if (store.frames[k] === 2) store.frames[k] = 0;
+function build() {
+  bar.replaceChildren(...reel.map((id, i) => { const b = document.createElement('button'), n = store.notes[base(id)]; b.textContent = tag(id); b.title = NAME[base(id)] + (n ? `: ${n}` : ''); b.className = n ? 'said' : ''; if (id.startsWith('splash')) b.style.minWidth = '46px'; b.setAttribute('aria-label', `${tag(id)}, ${b.title}`); b.style.setProperty('--s', secs[id] ? len(id) : 1); paint(b, id); grab(b, id, () => go(i)); return b; }));
+  const has = new Set(reel.map(base));
+  $('#tray').replaceChildren(...['splash-planet', ...['shade', 'early', 'faces', 'seal', 'cargo', 'home', 'rooms'], 'white', 'sun', ...LETTER.slice(0, -8)].filter(x => !has.has(x)).map(x => { const id = x, b = document.createElement('button'); b.textContent = tag(x); b.title = `${tag(x)}. ${NAME[x]}`; b.setAttribute('aria-label', b.title); paint(b, id); grab(b, id, () => change(reel.toSpliced(cut + 1, 0, id), id)); return b; }));
+}
+// A change to a fixed order makes a new order. A change to an own order keeps its name.
+function change(next, id) {
+  if (!next.length) return;
+  if (!store.orders[name]) { let n = 1; while (store.orders[`My order ${n}`]) n++; name = `My order ${n}`; }
+  const on = id ?? reel[cut]; store.orders[name] = reel = next; store.name = name; save(); list(); build(); cut = Math.max(0, reel.includes(on) ? reel.indexOf(on) : Math.min(cut, reel.length - 1)); t = start(reel[cut]); if (ready) draw();
+}
+const place = x => { let i = 0; for (const b of bar.children) { const r = b.getBoundingClientRect(); if (x > r.left + r.width / 2) i++; } return i; };
+// A short press picks the cut. A drag moves it.
+function grab(b, id, press) {
+  let x0 = 0, y0 = 0, ghost = null, to = -1, out = false;
+  const clear = () => { ghost?.remove(); ghost = null; bar.classList.remove('lift'); $('#tray').classList.remove('drop'); for (const k of bar.children) k.classList.remove('before', 'after', 'held'); };
+  b.onclick = e => { if (e.detail === 0) press(); };
+  b.onpointerdown = e => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; b.setPointerCapture(e.pointerId);
+    b.onpointermove = e => {
+      if (!ghost && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+      if (!ghost) { ghost = document.createElement('div'); ghost.id = 'ghost'; ghost.textContent = `${tag(id)} ${NAME[base(id)]}`; paint(ghost, id); document.body.append(ghost); bar.classList.add('lift'); if (bar.contains(b)) b.classList.add('held'); }
+      ghost.style.left = `${Math.max(4, Math.min(innerWidth - ghost.offsetWidth - 4, e.clientX + 12))}px`; ghost.style.top = `${Math.max(4, e.clientY - ghost.offsetHeight - 14)}px`;
+      const r = bar.getBoundingClientRect(); out = e.clientY > r.bottom + 26; to = e.clientY < r.top - 60 || out ? -1 : place(e.clientX);
+      $('#tray').classList.toggle('drop', out && bar.contains(b));
+      [...bar.children].forEach((k, i) => { k.classList.toggle('before', i === to); k.classList.toggle('after', to === bar.children.length && i === to - 1); });
+    };
+    b.onpointerup = () => { const moved = !!ghost, inside = bar.contains(b); b.onpointermove = b.onpointerup = null; clear(); if (!moved) return press();
+      const was = reel.indexOf(id), rest = reel.filter(x => x !== id);
+      if (to < 0) { if (out && inside) change(rest); return; }
+      const at = was >= 0 && was < to ? to - 1 : to; if (at !== was) change(rest.toSpliced(at, 0, id), id); };
+    b.onpointercancel = () => { b.onpointermove = b.onpointerup = null; clear(); };
+  };
+}
+const go = i => { stood = null; cut = Math.max(0, Math.min(reel.length - 1, i)); t = start(reel[cut]); if (ready) draw(); }, mark = () => { $('#play').textContent = run ? 'Pause' : 'Play'; };
+const pick = k => { name = store.name = k; save(); reel = store.orders[k] ?? REELS[k]; list(); build(); go(0); };
+function list() {
+  const group = (label, all) => { const g = document.createElement('optgroup'); g.label = label; g.append(...all.map(k => new Option(k, k, k === name, k === name))); return g; }, mine = Object.keys(store.orders);
+  $('#order').replaceChildren(...mine.length ? [group('Mine', mine)] : [], group('Given', Object.keys(REELS)));
+  $('#drop').hidden = !store.orders[name]; delete $('#drop').dataset.sure; $('#drop').textContent = 'Delete order';
+}
+$('#order').onchange = e => { run = false; mark(); pick(e.target.value); e.target.blur(); };
+$('#pics').onclick = () => { location.href = 'list.html' + location.search; };
+// The picture list in another tab can write a new order.
+addEventListener('storage', e => { if (e.key === own) location.reload(); });
+$('#copy').onclick = async () => { const copy = $('#copy'), text = [name, ...reel.map(id => `${tag(id)}. ${NAME[base(id)]} (${tenth(len(id))} s${store.trims[id] ? `, from ${start(id)} to ${end(id)} of ${secs[id]}` : ''}${isPaper(id) ? `, ${WAYS.find(x => x[0] === way(id))[1].toLowerCase()}` : ''})${store.notes[base(id)] ? `: ${store.notes[base(id)]}` : ''}${linesOf(id).map(w => `\n   ${tenth(Math.max(0, w.from - start(id)))} s: ${w.lines.join(' / ')}`).join('')}`)].join('\n'); try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; } setTimeout(() => { copy.textContent = 'Copy list'; }, 1500); };
+$('#drop').onclick = () => { const drop = $('#drop'); if (!drop.dataset.sure) { drop.dataset.sure = 1; drop.textContent = 'Press again'; setTimeout(() => { delete drop.dataset.sure; drop.textContent = 'Delete order'; }, 3000); return; } delete store.orders[name]; pick('First order'); };
+const say = $('#say');
+say.onfocus = () => { run = false; mark(); };
+say.oninput = () => { if (say.value.trim()) store.notes[noted] = say.value; else delete store.notes[noted]; save(); const b = bar.children[cut]; b?.classList.toggle('said', !!store.notes[noted]); if (b) b.title = NAME[noted] + (store.notes[noted] ? `: ${store.notes[noted]}` : ''); };
+// How a paper stands in the picture: each paper cut has its own way, or the one for all papers.
+const WAYS = [[0, 'Full screen'], [4, 'Move in'], [5, 'Move across'], [6, 'Negative'], [1, 'Lamp'], [3, 'Film reader']];
+const isPaper = id => !!gg?.CUTS?.find(c => c.id === id && c.how == null)?.pages, way = id => store.frames[id] ?? store.frame ?? 3;
+$('#way').append(...WAYS.map(([n, text]) => new Option(text, n)));
+$('#way').onchange = e => { const id = reel[cut], n = +e.target.value; if (!isPaper(id)) return; if (n === (store.frame ?? 3)) delete store.frames[id]; else store.frames[id] = n; save(); looks(); };
+$('#every').onclick = () => { store.frame = way(reel[cut]); store.frames = {}; save(); looks(); };
+$('#haze').onclick = () => { store.haze = !(store.haze ?? true); save(); looks(); if (ready) panel(); };
+function looks() {
+  const id = reel[cut], on = isPaper(id), haze = store.haze ?? true;
+  $('#haze').textContent = haze ? 'Haze on' : 'Haze off'; $('#haze').title = 'The dark haze behind every text';
+  $('#paper').style.visibility = on ? '' : 'hidden'; if (on) $('#way').value = way(id); $('#every').hidden = !Object.keys(store.frames).length;
+  if (gg?.HAZE) gg.HAZE.on = haze;
+  if (gg?.FRAME) { gg.FRAME.is = store.frame ?? 3; gg.FRAME.own = store.frames; }
+}
+looks();
+list();
+$('#play').onclick = () => { run = !run; if (run && cut === reel.length - 1 && t > end(reel[cut]) - 0.03) go(0); mark(); };
+const ear = $('#ear');
+ear.onclick = () => { const on = !gg.sound.on; gg.sound.set(on); ear.textContent = on ? 'Sound on' : 'Sound off'; };
+addEventListener('keydown', e => { if (e.target.matches('input,textarea,select')) { if (e.key === 'Escape' || e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); return; } if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); const to = cut + (e.key === 'ArrowLeft' ? -1 : 1), id = reel[cut]; if (to >= 0 && to < reel.length) change(reel.toSpliced(cut, 1).toSpliced(to, 0, id), id); return; } if (e.key === 'ArrowLeft') go(cut - 1); else if (e.key === 'ArrowRight') go(cut + 1); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('#play').click(); } });
+function tick(ms) { requestAnimationFrame(tick); const dt = Math.min(0.25, (ms - last) / 1000); last = ms; if (!ready) return; if (run) { t += dt; while (t >= end(reel[cut])) { if (cut === reel.length - 1) { t = end(reel[cut]) - 0.01; run = false; mark(); break; } t -= end(reel[cut]); cut++; t += start(reel[cut]); } } draw(); }
+requestAnimationFrame(tick);
+// The toy in the frame keeps no state. This page keeps only the orders and the notes.
+(async () => {
+  const started = performance.now(); let asked = started, tries = 0;
+  for (;;) { await new Promise(r => setTimeout(r, 60)); const w = frame.contentWindow, d = frame.contentDocument; if (!w || !d?.head || !w.location.href.includes('/gasgiant/?qa')) continue;
+    if (!w.quiet) { w.quiet = true; w.Storage.prototype.setItem = w.Storage.prototype.removeItem = () => {}; }
+    if (!d.querySelector('#only') && d.body) { const s = d.createElement('style'); s.id = 'only'; s.textContent = 'body>*:not(.wrap),.about{visibility:hidden!important}.stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;border-radius:0!important;z-index:99999}.stage>*:not(canvas){visibility:hidden!important}'; d.head.append(s); }
+    gg = w.__gg; if (gg?.brief && gg.CUTS && !gg.brief.wait && d.querySelector('.stage canvas.on')) { if (d.querySelector('.stage canvas.on').dataset.backend !== 'webgl2' || tries++ > 3) break; asked = performance.now(); gg = null; w.location.reload(); await new Promise(r => setTimeout(r, 500)); continue; }
+    // The local server drops some requests. Load the toy again.
+    if (!gg && performance.now() - asked > 8000) { asked = performance.now(); w.location.reload(); continue; }
+    if (performance.now() - started > 60000) { $('#wait').textContent = 'The toy did not start. Reload the page.'; return; } }
+  // The saved orders name the splash screen `splash-planet`.
+  gg.CUTS.push({ ...gg.CUTS.find(c => c.id === 'splash'), id: 'splash-planet' }); gg.WORDS.push({ ...gg.WORDS.find(w => w.cut === 'splash'), cut: 'splash-planet' });
+  secs = Object.fromEntries(gg.CUTS.map(x => [x.id, x.secs])); first = structuredClone(gg.WORDS); for (const k in store.words) if (k in secs) put(k, structuredClone(store.words[k])); for (const k in store.orders) store.orders[k] = store.orders[k].filter(id => id in secs); for (const k in store.trims) { const [a, z] = store.trims[k]; if (!(k in secs) || !(a >= 0 && z > a && a < secs[k])) delete store.trims[k]; else store.trims[k][1] = Math.min(z, secs[k]); } if (store.orders[store.name] ?? REELS[store.name]) { name = store.name; reel = store.orders[name] ?? REELS[name]; list(); } build();
+  looks(); gg.brief.hold = [0, 0]; await new Promise(r => setTimeout(r, 900)); $('#wait').hidden = true; ready = true; ear.textContent = gg.sound.on ? 'Sound on' : 'Sound off'; last = performance.now();
+})();
+window.story = { go, secs: () => secs, get state() { return { cut, t, run, ready, id: reel[cut], total: ready && sum(reel) }; }, show(id, at) { run = false; mark(); if (!reel.includes(id)) { reel = [id]; build(); } cut = reel.indexOf(id); t = at; draw(); } };
+</script></body></html>

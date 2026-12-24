@@ -12,6 +12,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 | `brief.ts` | The briefing at Orbit: shots, cameras, timing |
 | `brief-tsl.ts` | The briefing's light on WebGPU |
 | `words.ts` | The briefing's lines and their type |
+| `pages.ts`, `more.ts`, `press.ts` | The briefing's papers: drawing, later papers, texts |
+| `ship.ts`, `ship-tsl.ts` | The ship: geometry, then light and place |
 | `score.ts` | The briefing's ambience |
 | `photo-tsl.ts` | The briefing's three old photographs of the star, on WebGPU |
 | `scope.ts` | The briefing's telescope pictures and photographs: shared Probe camera, filters, Dev rows |

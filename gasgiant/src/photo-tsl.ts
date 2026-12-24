@@ -14,7 +14,7 @@ const WIDTH = [1.5, 1.15, 1], LIGHT = [1, 0.9, 1.1];
 
 export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
   const { uniform, float, vec2, vec3, vec4, texture, Fn, uv, mix, exp, abs, dot, floor, length, max, step, smoothstep } = T;
-  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), fade: uniform(1), at: uniform(new G.Vector2()), plate: uniform(0) };
+  const U = { asp: uniform(1), kind: uniform(0), wide: uniform(1), light: uniform(1), glow: uniform(0), fade: uniform(1), at: uniform(new G.Vector2()), plate: uniform(0), lamp: uniform(new G.Vector4(0.68, 0.3, 0.62, 0.68)), floor: uniform(0.08) };
   const notes = makeNotes(G), pages = makePages(T, G, renderer);
   // The marks on the picture: plain ink, red pen, the film's black edge.
   const marks = (q: any) => texture(notes.map, vec2(q.x.div(SPAN), q.y).add(0.5)).rgb.mul(step(abs(q.x), SPAN / 2));
@@ -69,8 +69,8 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   veil.depthTest = veil.depthWrite = false;
   veil.transparent = true;
   veil.fragmentNode = Fn(() => {
-    const far = uv().sub(vec2(0.68, 0.3)).div(vec2(0.62, 0.68));
-    return vec4(0, 0, 0, exp(dot(far, far).mul(-0.75)).mul(0.86).add(0.08).oneMinus());
+    const far = uv().sub(U.lamp.xy).div(U.lamp.zw);
+    return vec4(0, 0, 0, exp(dot(far, far).mul(-0.75)).mul(0.86).add(U.floor).oneMinus());
   })();
   const dusk = new G.QuadMesh(veil);
   // The observatory film. Its frame fills the picture, and a narrow picture keeps the dome.
@@ -105,7 +105,11 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
     draw(out: RenderTarget, { kind, n, shift, home, glow, page, film }: BriefPhoto) {
       U.asp.value = out.width / out.height;
       if (page) {
-        pages.draw(out, page.id, page.k);
+        const { how } = page;
+        pages.draw(out, page.id, page.k, how);
+        // Beside the text the lamp's light ends.
+        U.lamp.value.fromArray(how === 1 ? [0.78, 0.4, 0.26, 0.56] : how === 3 ? [0.72, 0.48, 0.42, 0.7] : [0.68, 0.3, 0.62, 0.68]);
+        U.floor.value = how > 0 && how < 4 ? 0 : 0.08;
         return lay(out, dusk);
       }
       if (film != null) {

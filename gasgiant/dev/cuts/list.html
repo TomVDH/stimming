@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>S 4417 b: keep or drop</title><style>
+@font-face{font-family:"Iosevka Charon";font-weight:500;src:url(/shared/fonts/IosevkaCharon-Medium.woff2) format("woff2")}
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#101214;color:#e6e4dc;font:500 15px/1.35 "Iosevka Charon",monospace}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#101214;border-bottom:1px solid #2a2e32}#sum{margin-right:auto;font-size:17px}
+button{font:inherit;color:inherit;border:0;cursor:pointer}header button{background:#1f2327;border-radius:3px;padding:6px 12px}header button:hover{background:#2c3136}header #go{background:#e6e4dc;color:#101214}button:focus-visible{outline:2px solid #6fd0c0;outline-offset:2px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px 14px;padding:16px}
+main div{position:relative}main .play{position:absolute;top:8px;right:8px;width:auto;background:#101214d9;border-radius:3px;padding:5px 11px}main .play:hover{background:#e6e4dc;color:#101214}main .pick{display:block;width:100%;background:none;padding:0;text-align:left}main img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+main p{display:flex;gap:10px;margin:7px 0 0}main b{font-weight:500;flex:1}main i{white-space:nowrap;font-style:normal;color:#a3a69f}main small{display:block;font-size:14px;color:#a3a69f;margin-top:2px}
+main [aria-pressed=false] img{opacity:.16;filter:grayscale(1)}main [aria-pressed=false] :is(b,i,small){color:#6f736d}main [aria-pressed=false] b{text-decoration:line-through}main .pick:hover img{opacity:1;filter:none}.less div:has([aria-pressed=false]){display:none}
+#player{position:fixed;inset:0;z-index:5;background:#000;display:grid;grid-template-rows:1fr auto}#player[hidden]{display:none}#fit{display:grid;place-items:center;container-type:size;min-height:0}#pic{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}#wait{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#a3a69f}#wait[hidden]{display:none}#line{height:3px;background:#2a2e32}#line i{display:block;height:100%;width:0;background:#ffd08a}#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:#101214}#ways{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px 0;background:#101214}#ways span{color:#a3a69f;margin-right:4px}#ways button{background:#1f2327;border-radius:3px;padding:6px 12px}#ways button:hover{background:#2c3136}#ways [aria-pressed=true]{background:#ffd08a;color:#101214}#ways #same{margin-left:auto}#bar button{background:#1f2327;border-radius:3px;padding:6px 12px}#bar button:hover{background:#2c3136}#what{margin-right:auto}#bar #toggle{min-width:10ch;background:#e6e4dc;color:#101214}
+</style></head><body><header><span id="sum"></span><button id="all">Play all</button><button id="undo">Undo</button><button id="less"></button><button id="short">Use Claude's 18</button><button id="go">Open in the cut editor</button></header><main></main>
+<section id="player" aria-label="Player" hidden><div id="fit"><div id="pic"><div id="wait">Loading the toy</div></div></div><div><div id="line"><i></i></div><div id="ways"><span>Paper</span><button id="same">Use for all papers</button></div><div id="bar"><span id="what"></span><button id="prev">Previous</button><button id="pause">Pause</button><button id="next">Next</button><button id="toggle"></button><button id="close">Close</button></div></div></section>
+<script type="module">
+// id, letter, seconds, name, job in the story. The rows stand in story order.
+const CUTS = `splash-planet|Splash|6|Title|The name of the toy.
+sun|A1|3.5|Star alone|A star shot before the story starts.
+eclipse|A2|10.5|Planet covers the star|A star shot before the story starts.
+far|B|28|Ship flies away|You are left behind, alone.
+star|AB|20|Star, wide|A long, quiet look. No text yet. This or AC.
+shade|AN|8|Ship's shadow on the clouds|Shows how big the storm is. Adds no story.
+survey|C|5.3|Four glass plates|The mystery starts. It looks like a mistake.
+log|D|3.8|Observer's logbook|Same point as C.
+news|E|3.8|Small-town newspaper|It came back. Same point as G.
+field|AE|4|Hole in a field|Starts a new story on Earth.
+notice|G|3.7|Printout and letter|It comes back every 258 days. Not a mistake.
+print|F|4.9|Star on a photo print|Something pulls on the star. K gives the answer without it.
+path|H|3.8|Chart of the star's path|Same point as F.
+dome|I|4.5|Observatory at night|Mood only.
+rooms|AM|9|Observatory photos|Same point as G.
+chip|J|5.3|Four star photos|A planet should make it dim. This one lit up.
+paper|AA|3.7|Journal, two graphs|It keeps perfect time. Same point as G.
+mag|Z|4.6|Crossed-out causes|Explains too much.
+dot|K|5.8|Star with a dot|It was never the star. It was the planet.
+ones|L|4.6|Ones and zeros|The light holds a message.
+white|AG|5|White light, four spikes|The light comes from one place on the planet.
+dates|M|5.9|List of dates|The message is our past and our future.
+bread|N|5.2|Journal, six graphs|It knew prices, births and votes. M does this better.
+seal|AJ|6.2|Sealed envelope|It knew the day we would open it. Same point as M.
+sleep|AD|4.8|Eight sleepers, one dream|Starts a new story about dreams.
+sent|O|6|Four probe photos|We go and look.
+early|AH|6.8|Ship in an old probe photo|Taken before we built the ship. Needs explaining.
+heat|P|5.2|Red heat picture|One warm place. Same point as AG.
+violet|Q|4.6|Violet planet|The probe that saw this went blind.
+azure|R|5.5|Blue planet|The last probe saw an eye.
+symbol|S|6.8|Eye in old pictures|People drew the eye before anyone saw it.
+voyage|T|7.5|Eye closes|It does not want machines.
+lines|U|4.1|Graph of 41 machines|Machines fail. Same point as T.
+crew|V|5.6|Eye opens|It wants people.
+faces|AI|7.2|Eye faces four probes|It looks back at us. T and V already do this.
+list|W|4.8|Passenger list|We sent people, and lied to them.
+cargo|AK|5.2|Cargo list|People as cargo. Same point as W.
+home|AL|7|Our Sun from the ship|Mood only.
+port|AF|4.4|Pod window|People asleep. X already says it.
+near|X|9|Ship close|You are awake. Today is the last date.
+rim|AC|5.2|Star at the planet's edge|"It is open."
+storm|Y|6.6|Great storm turns|"Go down and answer."`.split('\n').map(l => { const [id, tag, secs, name, job] = l.split('|'); return { id, tag, secs: +secs, name, job }; });
+const SHORT = 'splash-planet far survey notice rooms chip dot ones dates sent violet azure voyage crew list near rim storm'.split(' '), NAME = 'Short list';
+const $ = s => document.querySelector(s), own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts', mine = own + '-picks';
+const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, all = new Set(CUTS.map(c => c.id));
+// The order in the editor leads. Each other cut stands after its neighbour in the story.
+const lab = read(own), order = (lab.orders?.[lab.name] ?? Object.values(lab.orders ?? {})[0] ?? CUTS.map(c => c.id)).map(id => id.replace('@now', '')).filter(id => all.has(id));
+const old = read(mine), base = old.seq?.filter(id => all.has(id)) ?? order, seq = [...base];
+CUTS.forEach((c, n) => { if (!seq.includes(c.id)) seq.splice(n ? seq.indexOf(CUTS[n - 1].id) + 1 : 0, 0, c.id); });
+let kept = new Set(old.kept ?? order), past = [], less = false;
+// The player. One cut repeats; "Play all" runs through the kept cuts.
+let gg = null, frame = null, reel = [], n = 0, t = 0, loop = false, run = false, last = 0;
+// Each paper has its own way to stand in the picture, or the one for all papers. The editor reads the same store.
+const PAPERS = new Set('log news field notice path rooms paper mag ones dates bread seal sleep symbol lines list cargo'.split(' ')), WAYS = [[0, 'Full screen'], [4, 'Move in'], [5, 'Move across'], [6, 'Negative'], [1, 'Lamp'], [3, 'Film reader']];
+const wayOf = id => lab.frames?.[id] ?? lab.frame ?? 3;
+const ways = WAYS.map(([w, text]) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { const id = reel[n]; lab.frames = { ...lab.frames, [id]: w }; frames(); }; $('#same').before(b); return b; });
+$('#same').onclick = () => { lab.frame = wayOf(reel[n]); lab.frames = {}; frames(); };
+function frames() { const s = read(own); s.frames = lab.frames; s.frame = lab.frame; localStorage.setItem(own, JSON.stringify(s)); if (gg) { gg.FRAME.is = lab.frame ?? 3; gg.FRAME.own = lab.frames; } go(n); }
+const secs = c => { const t = lab.trims?.[c.id]; return t ? t[1] - t[0] : c.secs; };
+const cards = Object.fromEntries(seq.map(id => {
+  const c = CUTS.find(x => x.id === id), b = document.createElement('button'), img = new Image(), p = document.createElement('p'), name = document.createElement('b'), time = document.createElement('i'), job = document.createElement('small');
+  img.src = `stills/${id}.jpg`; img.alt = ''; name.textContent = c.tag === 'Splash' ? 'Splash. Title' : `${c.tag}. ${c.name}`; time.textContent = `${+secs(c).toFixed(1)} s`; job.textContent = c.job;
+  p.append(name, time); b.append(img, p, job); b.className = 'pick'; const card = document.createElement('div'), play = document.createElement('button'); play.className = 'play'; play.textContent = 'Play'; play.setAttribute('aria-label', `Play ${name.textContent}`); play.onclick = () => open(seq, seq.indexOf(id), true); card.append(b, play); b.onclick = () => { const k = new Set(kept); k.delete(id) || k.add(id); set(k); }; $('main').append(card); return [id, b];
+}));
+function set(k) { past.push(kept); kept = k; localStorage.setItem(mine, JSON.stringify({ seq, kept: [...kept] })); show(); }
+function show() {
+  for (const id of PAPERS) cards[id].querySelector('i').textContent = `${WAYS.find(w => w[0] === wayOf(id))?.[1] ?? 'Full screen'}, ${+secs(cutOf(id)).toFixed(1)} s`;
+  const paper = PAPERS.has(reel[n]); $('#ways').style.visibility = paper ? '' : 'hidden'; if (paper) ways.forEach((b, k) => b.setAttribute('aria-pressed', WAYS[k][0] === wayOf(reel[n])));
+  for (const id in cards) cards[id].setAttribute('aria-pressed', kept.has(id));
+  const s = Math.round(CUTS.filter(c => kept.has(c.id)).reduce((a, c) => a + secs(c), 0));
+  $('#sum').textContent = `${kept.size} of ${CUTS.length} cuts, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('#undo').disabled = !past.length; $('#undo').style.opacity = past.length ? 1 : 0.4; $('#go').disabled = $('#all').disabled = !kept.size; $('#toggle').textContent = kept.has(reel[n]) ? 'Drop' : 'Keep'; $('main').classList.toggle('less', less); $('#less').textContent = less ? 'Show dropped' : 'Hide dropped';
+}
+$('#undo').onclick = () => { if (past.length) { kept = past.pop(); localStorage.setItem(mine, JSON.stringify({ seq, kept: [...kept] })); show(); } };
+$('#less').onclick = () => { less = !less; show(); };
+$('#short').onclick = () => set(new Set(SHORT));
+$('#go').onclick = () => { const s = read(own); s.orders = { ...s.orders, [NAME]: seq.filter(id => kept.has(id)) }; s.name = NAME; localStorage.setItem(own, JSON.stringify(s)); localStorage.removeItem(mine); location.href = './' + location.search; };
+const cutOf = id => CUTS.find(c => c.id === id), first = id => lab.trims?.[id]?.[0] ?? 0, end = id => first(id) + secs(cutOf(id));
+function open(list, at, again) { reel = [...list]; loop = again; $('#player').hidden = false; document.body.style.overflow = 'hidden'; go(at); $('#pause').focus(); load(); }
+function close() { $('#player').hidden = true; document.body.style.overflow = ''; run = false; }
+function go(to) { n = (to + reel.length) % reel.length; t = first(reel[n]); run = true; const c = cutOf(reel[n]); $('#what').textContent = `${c.tag}. ${c.name}`; show(); }
+function draw() {
+  const id = reel[n]; gg.brief.hold = [gg.CUTS.findIndex(x => x.id === id), t]; gg.brief.trim = [first(id), end(id)]; gg.brief.clock = -1; gg.brief.wait = id.startsWith('splash');
+  $('#line i').style.width = `${(t - first(id)) / (end(id) - first(id)) * 100}%`; $('#pause').textContent = run ? 'Pause' : 'Play';
+}
+function tick(ms) {
+  requestAnimationFrame(tick); const dt = Math.min(0.25, (ms - last) / 1000); last = ms; if (!gg || $('#player').hidden) return;
+  if (run && (t += dt) >= end(reel[n])) { if (loop) t = first(reel[n]); else if (n < reel.length - 1) go(n + 1); else { t = end(reel[n]) - 0.01; run = false; } }
+  draw();
+}
+requestAnimationFrame(tick);
+async function load() {
+  if (frame) return; frame = document.createElement('iframe'); frame.title = 'The toy'; frame.src = '/gasgiant/?qa&planet'; $('#pic').prepend(frame);
+  const began = performance.now(); let asked = began, tries = 0;
+  for (;;) {
+    await new Promise(r => setTimeout(r, 60)); const w = frame.contentWindow, d = frame.contentDocument; if (!w || !d?.head || !w.location.href.includes('/gasgiant/?qa')) continue;
+    if (!w.quiet) { w.quiet = true; w.Storage.prototype.setItem = w.Storage.prototype.removeItem = () => {}; }
+    if (!d.querySelector('#only') && d.body) { const s = d.createElement('style'); s.id = 'only'; s.textContent = 'body>*:not(.wrap),.about{visibility:hidden!important}.stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;border-radius:0!important;z-index:99999}.stage>*:not(canvas){visibility:hidden!important}'; d.head.append(s); }
+    const g = w.__gg, c = d.querySelector('.stage canvas.on');
+    if (g?.brief && g.CUTS && c) { if (c.dataset.backend !== 'webgl2' || tries++ > 3) { gg = g; break; } asked = performance.now(); w.location.reload(); await new Promise(r => setTimeout(r, 500)); continue; }
+    if (!g && performance.now() - asked > 8000) { asked = performance.now(); w.location.reload(); continue; }
+    if (performance.now() - began > 60000) { $('#wait').textContent = 'The toy did not start. Reload the page.'; return; }
+  }
+  // The texts, the haze and the paper ways come from the editor.
+  // The saved orders name the splash screen `splash-planet`.
+  gg.CUTS.push({ ...gg.CUTS.find(c => c.id === 'splash'), id: 'splash-planet' }); gg.WORDS.push({ ...gg.WORDS.find(w => w.cut === 'splash'), cut: 'splash-planet' });
+  gg.sound.set(false); for (const id in lab.words ?? {}) { for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.push(...structuredClone(lab.words[id])); }
+  gg.HAZE.on = lab.haze ?? true; gg.FRAME.is = lab.frame ?? 3; gg.FRAME.own = lab.frames ?? {};
+  t = first(reel[n]); draw(); await new Promise(r => setTimeout(r, 900)); t = first(reel[n]); $('#wait').hidden = true;
+}
+$('#all').onclick = () => open(seq.filter(id => kept.has(id)), 0, false);
+$('#close').onclick = close; $('#prev').onclick = () => go(n - 1); $('#next').onclick = () => go(n + 1);
+$('#pause').onclick = () => { if (!run && t >= end(reel[n]) - 0.02) go(loop ? n : 0); else run = !run; };
+$('#toggle').onclick = () => { const id = reel[n], k = new Set(kept), out = k.delete(id); if (!out) k.add(id); set(k); if (out && n < reel.length - 1) go(n + 1); };
+addEventListener('keydown', e => { if ($('#player').hidden) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') go(n - 1); else if (e.key === 'ArrowRight') go(n + 1); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('#pause').click(); } });
+show();
+</script></body></html>

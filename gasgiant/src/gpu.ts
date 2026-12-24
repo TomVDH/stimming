@@ -188,7 +188,7 @@ class DiveGPU {
         // The first shot also builds the photographs' and the papers' passes, so their cuts do not stall.
         if (!this.primed && f.scope) {
           const plain = { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0 };
-          this.host.develop({ ...plain, page: { id: 0, k: 0 } });
+          this.host.develop({ ...plain, page: { id: 0, k: 0, how: 0 } });
           this.host.develop(plain);
         }
         this.primed = true;

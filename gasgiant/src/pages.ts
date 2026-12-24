@@ -3,6 +3,7 @@ import type { CanvasTexture, RenderTarget, WebGPURenderer } from 'three/webgpu';
 import { h13, vn } from '../../shared/star/noise.js';
 import { FACES, loadFaces, makeHand } from './hand.js';
 import * as PRESS from './press.js';
+import { morePages, onShot } from './more.js';
 
 // A single page and an open spread in pixels. The book's fold is at the middle of a spread.
 const SIZES = [[1600, 1200], [2400, 1500]], [W, H] = SIZES[0], LEAF = 1200;
@@ -10,7 +11,7 @@ const SIZES = [[1600, 1200], [2400, 1500]], [W, H] = SIZES[0], LEAF = 1200;
 const TIMES = '"Times New Roman", Times, serif';
 // A page is a scan, or a photocopy with `copy`. A `spread` has two pages. A `flat` one has creases and no spine. Its age, 0 to 1, stains it.
 // The camera on a page: the frame's middle and height in page pixels, its tilt in radians, and how far it slides in the shot.
-interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; spread?: boolean; flat?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
+export interface Page { at: [number, number]; tall: number; turn: number; slide: [number, number]; paper: string; copy?: boolean; spread?: boolean; flat?: boolean; age: number; draw(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHand>): void }
 
 const print = (c: CanvasRenderingContext2D, px: number, style = '') => { c.font = `${style} ${px}px ${TIMES}`; };
 // Splits a long word between two consonants, at the last place that fits. Null: no such place.
@@ -191,7 +192,7 @@ function clockPaper(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHan
   };
   strip(c, 'Vol. 108, No. 6', '1996 December', 1874);
   middle(c, 'Forty Years of S 4417', 600, 186, 62);
-  middle(c, 'P. Westergaard and C. Maridat', 600, 236, 32, '');
+  middle(c, 'P. Westergaard, C. Maridat and S. Ansari', 600, 236, 32, '');
   inset(c, 0, 200, 0.8, () => {
   c.fillStyle = c.strokeStyle = '#1f1f24';
   const x = 260, y = 100, w = 1140, h = 700, px = (t: number) => x + w * (t + 3) / 6, py = (v: number) => y + h * (1.06 - v) / 0.12;
@@ -253,7 +254,7 @@ function clockPaper(c: CanvasRenderingContext2D, hand: ReturnType<typeof makeHan
 
 const PAGES: Page[] = [
   // 1957: the observer's logbook.
-  { at: [885, 545], tall: 800, turn: 0.05, slide: [26, 14], paper: '#cfccc4', age: 1, draw(c, hand) {
+  { at: [835, 545], tall: 880, turn: 0.05, slide: [26, 14], paper: '#cfccc4', age: 1, draw(c, hand) {
     c.strokeStyle = '#8f8d88';
     c.lineWidth = 1.5;
     for (let y = 150; y < H; y += 74) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
@@ -270,6 +271,7 @@ const PAGES: Page[] = [
       ['25 July', '1:50', 'clear', '8.42'], ['28 July', '1:30', 'poor', '8.44']].forEach((cells, i) => {
       c.strokeStyle = i % 2 ? '#2c3350' : '#2b2b30';
       row(214 + 74 * i, cells, i % 2 ? second : hand);
+      (i % 2 ? second : hand).write(i % 2 ? 'C.M.' : 'P.W.', 96, 214 + 74 * i, 34);
     });
     // The first figure was not believed.
     c.strokeStyle = '#a02a26';
@@ -506,8 +508,11 @@ const PAGES: Page[] = [
     c.fillText('Path of the star, 1979 to 1986. Cross: the middle. No light is seen there.', LEAF + 190, 936);
   } },
 ];
-export type PageId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+PAGES.push(...morePages({ print, flow, middle, right, row, strip, axes, stray, noise, W, H, LEAF, eventDay }));
+export type PageId = number;
 
+// Papers whose best part needs its own place in the film reader's window: its middle and the frame's height, in page pixels.
+const READER: Record<number, [number, number, number]> = { 0: [845, 600, 1710], 1: [830, 600, 1690], 2: [1790, 480, 1330], 5: [1800, 510, 1330], 6: [1800, 520, 1330], 9: [1790, 640, 1400], 10: [1790, 640, 1400], 11: [1790, 520, 1330], 14: [860, 560, 1460], 16: [810, 560, 1720], 17: [900, 530, 1420] };
 export function makePages(T: typeof import('three/tsl'), G: typeof import('three/webgpu'), renderer: WebGPURenderer) {
   const { uniform, vec2, vec3, vec4, float, texture, Fn, uv, dot, length, smoothstep, step, exp, abs, max, min, mix } = T;
   // One sheet for single pages, one for spreads. Each keeps its last drawing.
@@ -517,14 +522,15 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
   });
   const map: any = texture(sheets[0].map);
   let ready = false;
+  onShot(() => { for (const s of sheets) s.shown = null; });
   void loadFaces().then(() => { ready = true; for (const s of sheets) s.shown = null; });
-  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0), size: uniform(new G.Vector2(1, 1)), fold: uniform(0), book: uniform(0), flat: uniform(0), fine: uniform(0.6) };
+  const U = { asp: uniform(1), at: uniform(new G.Vector2()), tall: uniform(1), turn: uniform(new G.Vector2(1, 0)), page: uniform(0), copy: uniform(0), age: uniform(0), size: uniform(new G.Vector2(1, 1)), fold: uniform(0), book: uniform(0), flat: uniform(0), fine: uniform(0.6), aim: uniform(0), how: uniform(0) };
   const wide = U.size.x, high = U.size.y;
   const material = new G.NodeMaterial();
   material.depthTest = material.depthWrite = false;
   material.fragmentNode = Fn(() => {
     // Row zero is the foot of the picture. A page's y runs down.
-    const q = uv().sub(0.5).mul(vec2(U.asp, 1)).toVar(), r = vec2(dot(q, vec2(U.turn.x, U.turn.y.negate())), dot(q, vec2(U.turn.y, U.turn.x)));
+    const q = uv().sub(0.5).mul(vec2(U.asp, 1)).sub(vec2(U.aim, 0)).toVar(), r = vec2(dot(q, vec2(U.turn.x, U.turn.y.negate())), dot(q, vec2(U.turn.y, U.turn.x)));
     const p = U.at.add(r.mul(U.tall)).toVar();
     // The distance from the fold, and its side: -1 is the left page.
     const d = p.x.sub(U.fold).toVar(), bend = abs(d).toVar(), side = step(0, d).mul(2).sub(1).toVar();
@@ -593,12 +599,20 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
     const past = max(p.x.negate(), p.x.sub(wide)).toVar(), tall = smoothstep(-1.5, 1.5, min(p.y, high.sub(p.y)));
     const leaves = h13(vec3(past.div(2.6).floor().add(9), 4, U.page)).mul(0.22).add(0.34).sub(past.mul(0.008)).mul(smoothstep(24, 21, past)).mul(step(0, past)).mul(tall).mul(U.book);
     const under = max(smoothstep(0, 46, edge.negate()).mul(0.05).add(0.05).add(speck(2, 18).mul(0.015)), leaves);
-    return vec4(vec3(mix(vec3(under), mix(scan, vec3(copy), U.copy), on).clamp(0, 1)), 1);
+    const paper = mix(scan, vec3(copy), U.copy).toVar();
+    // The film reader's window: round corners, a soft edge, and the lamp's bright middle.
+    const w = abs(q.add(vec2(0, 0.035))).sub(vec2(0.42, 0.365)).toVar(), rim = length(w.max(0)).add(min(max(w.x, w.y), 0)).sub(0.03).toVar();
+    const pane = smoothstep(0.004, -0.004, rim).mul(smoothstep(0.02, -0.07, rim).mul(0.25).add(0.75)).mul(exp(dot(q, q).mul(-1.6)).mul(0.3).add(0.78));
+    const spill = exp(rim.max(0).mul(-16)).mul(0.05);
+    const reader = mix(vec3(under).mul(0.3), paper, on).mul(vec3(1, 0.985, 0.93)).mul(pane).add(vec3(1, 0.96, 0.88).mul(spill));
+    // The negative: dark paper and pale ink.
+    const film = vec3(0.93, 0.96, 1).mul(paper.r.oneMinus().max(0).mul(0.72).add(0.05)), plain = mix(vec3(under), mix(paper, film, step(5.5, U.how)), on);
+    return vec4(mix(plain, reader, step(1.5, U.how)).mul(step(U.how, 3.5)).add(plain.mul(step(3.5, U.how))).clamp(0, 1), 1);
   })();
   const quad = new G.QuadMesh(material);
   return {
     /** Draws a page. k runs from 0 to 1 over its time on show. */
-    draw(out: RenderTarget, id: PageId, k: number) {
+    draw(out: RenderTarget, id: PageId, k: number, how = 0) {
       const page = PAGES[id], n = page.spread ? 1 : 0, [wide, high] = SIZES[n], sheet = sheets[n], c = sheet.c;
       if (sheet.shown !== page.draw && ready) {
         sheet.shown = page.draw;
@@ -624,6 +638,27 @@ export function makePages(T: typeof import('three/tsl'), G: typeof import('three
       const back = Math.max(0, 1.75 / asp - 1), side = Math.min(1, back);
       U.tall.value = page.tall * (1 + back) * (1.02 - 0.04 * k);
       U.at.value.set(page.at[0] + (wide / 2 - page.at[0]) * side + page.slide[0] * (k - 0.5), page.at[1] + page.slide[1] * (k - 0.5));
+      U.how.value = how;
+      U.aim.value = ([0, 0.14, 0, 0.23][how] ?? 0) * asp;
+      if (how === 1) U.tall.value *= 1.22;
+      const [x, y, tall] = READER[id] ?? (!page.spread ? [800, 600, 1640] : page.at[0] > LEAF ? [1790, 560, 1370] : [610, 640, 1370]);
+      if (how === 4) {
+        // From the first framing, wider, to the paper's best part. The part ends right of the text.
+        const from = page.tall * 1.04 * (1 + back), to = tall * 0.5 * (1 + back), now = from * (to / from) ** k, u = (from - now) / (from - to), aim = x - 0.12 * asp * to;
+        U.tall.value = now;
+        U.at.value.set((page.at[0] + (wide / 2 - page.at[0]) * side) * (1 - u) + aim * u, page.at[1] * (1 - u) + (y + 0.1 * to) * u);
+      }
+      if (how === 5) {
+        // Close over the paper, along its lines.
+        const near = tall * 0.56 * (1 + back);
+        U.tall.value = near;
+        U.at.value.set(x + near * 0.55 * (k - 0.5), y + 0.06 * near + near * 0.1 * (k - 0.5));
+      }
+      if (how === 3) {
+        U.tall.value = tall * (1.02 - 0.04 * k);
+        // The window stands above the picture's middle.
+        U.at.value.set(x + page.slide[0] * (k - 0.5), y + 0.035 * tall + page.slide[1] * (k - 0.5));
+      }
       U.turn.value.set(Math.cos(page.turn), Math.sin(page.turn));
       renderer.setRenderTarget(out);
       quad.render(renderer);

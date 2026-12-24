@@ -1,8 +1,9 @@
 // The briefing's ambience: the creepy echo, alone.
 // echo.mp3 rings on D at its recorded speed, so D sets the key.
-import { CUTS } from './brief.js';
+import { INTRO } from './brief.js';
+import { MUSIC } from './words.js';
 
-const END = CUTS.reduce((a, c) => a + c.secs, 0);
+const END = INTRO.reduce((a, c) => a + c.secs, 0);
 // Copies of the echo: speed, level, side, seconds a swell, start in the take.
 // Two octaves down, an octave down, as recorded, a fifth up, an octave up.
 // A swell below 0 starts by sinking, so the copies take turns.
@@ -47,7 +48,8 @@ export function playScore(ac: BaseAudioContext, out: AudioNode, start: number, l
   part.connect(gain(1.1)).connect(room);
 
   // Each copy swells and crosses the field at its own pace, so no two bars match.
-  veil.gain.setTargetAtTime(1, t0, 1.6);
+  // Before this second the rumble plays alone.
+  veil.gain.setTargetAtTime(1, t0 + Math.max(0, MUSIC.at - start), 1.6);
   for (const [rate, loud, pan, swell, skip] of VEILS) {
     const src = ac.createBufferSource(), side = ac.createStereoPanner(), g = gain(loud * 0.6), tide = ac.createOscillator();
     src.buffer = echo;
