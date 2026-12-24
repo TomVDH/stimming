@@ -125,7 +125,7 @@ Each is one commit and one look by Tom:
 4. The buses and their stops. Done.
 5. The people. Done.
 
-The frame time comes first. The budget is 1.5 million triangles and 60 fps; with the square's buses the scene has 1.3 to 1.45 million, shadows included, at 60 fps in the pane. Vehicles in the dark are not drawn, and flat patches on a vehicle cast no shadow.
+The frame time comes first. The budget is 1.5 million triangles and 60 fps; with the real trains the scene has about 1.1 million, shadows included, at 60 fps in the pane. Vehicles in the dark are not drawn. The inside, the bogies and the flat patches of a vehicle cast no shadow, and a small round corner has four edges.
 
 ## More floors
 
@@ -183,7 +183,7 @@ Typical sizes for each kind of vehicle. No real operator, maker or livery.
 | Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors. Same front and paint as the city bus |
 | Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5 |
 | Car, van | 4.4, 5.4 | 1.8, 2.0 | 1.45, 2.4 | No real maker's shape. `shared/cars.js` has the kinds that Robot car park uses |
-| Train, 3 or 4 cars | 76.0, 101.5 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail, pantograph |
+| Train, 3 cars | 76.0 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail and 1.2 over the bogies, two doors a car side, pantograph. Cream body, black window band, ochre doors |
 | Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
 
 All in metres. The windows show a lit inside with seats, poles and people.
@@ -250,7 +250,7 @@ Each step is one child bean, one commit and one look by Tom. The next step waits
 4. **Subway train.**
 5. **Bus,** then the bendy bus.
 6. **Tram,** with overhead wires for the trams and the trains (Tom, 2026-12-23: "simple yet clean catenaries").
-7. **Train,** then the cars and vans.
+7. **Train.** Done. Then the cars and vans.
 8. **Station square,** behind the station: a roundabout, and a large square for buses and trams (it takes the place of the monorail). Five steps, in "The station square".
 9. **People,** for real.
 10. **Building,** one level at a time: the subway, the concourse, the street, the station square, then the cut faces.

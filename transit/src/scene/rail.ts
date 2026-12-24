@@ -1,14 +1,13 @@
-// The trams, trains and subway trains at true size. The trains are still grey.
+// The trams, trains and subway trains at true size.
 import { Matrix4 } from 'three';
 import { FLOOR, STATION, SUB } from '../dims.ts';
 import { makeRail, midsOf, onTrack, STOCK } from '../rail.ts';
 import type { Pose } from '../path.ts';
 import type { Stock, Train } from '../rail.ts';
-import { fleet } from './grey.ts';
 import { model } from './kit.ts';
 import type { Model } from './kit.ts';
 import { cabCar, midCar } from './subway.ts';
-import { body } from './traffic.ts';
+import * as train from './train.ts';
 import { BOGIE, DRIVER, LOW, tramCab, tramFold, tramHung, tramMid } from './tram.ts';
 
 export const rail = makeRail();
@@ -17,15 +16,15 @@ const TOP: Record<Stock, number> = { tram: 0.01, train: FLOOR.station - STATION.
 const MIDS: Record<Stock, number[]> = { tram: midsOf('tram'), train: midsOf('train'), sub: midsOf('sub') };
 const ofKind = (kind: Stock) => rail.all.filter(a => a.track.kind === kind);
 
-const trains = ofKind('train'), CARS = STOCK.train.cars.length;
-const grey = fleet(trains.length * CARS, () => body('train', STOCK.train.cars[0].long / 2, 0.3, 4.25, 2.82));
-
-/** One car of a real train: its model, and where people stand in it: along the car, then across it. back faces the rear. */
+/** One car: its model, and where people stand in it: along the car, then across it. back faces the rear. */
 interface Plan { build: () => void; back?: boolean; stand: [number, number][] }
 const STAND: Plan['stand'] = [[-6.6, 0.4], [-5, -0.35], [-2.4, 0.3], [-1.9, -0.45], [0.7, 0.1], [2.3, 0.5], [3.6, -0.3], [6.2, 0.25]];
 const HUNG: Plan['stand'] = [[-2.5, 0.2], [-1.5, -0.35], [-0.1, 0.1], [1.4, 0.4], [2.5, -0.15]], AFT: Plan['stand'] = [[-2.6, 0.1], [-1.1, -0.1], [0.8, 0.3]];
+// By the doors and along the aisle of the train.
+const AISLE: Plan['stand'] = [[-7.2, 0.3], [-6.6, -0.4], [-4.8, 0.05], [-2.6, -0.1], [-0.8, 0.6], [0.3, -0.5], [2.9, 0.1], [5, -0.05], [6.7, 0.45], [7.3, -0.25]];
 const REAL: { kind: Stock; floor: number; shift: number; driver?: readonly [number, number]; cars: Plan[] }[] = [
   { kind: 'sub', floor: SUB.rise, shift: 1, cars: [{ build: cabCar, stand: STAND }, { build: midCar, stand: STAND }, { build: cabCar, back: true, stand: STAND }] },
+  { kind: 'train', floor: train.LOW, shift: 0.5, driver: train.DRIVER, cars: [{ build: train.trainCab, stand: AISLE }, { build: train.trainMid, stand: AISLE }, { build: train.trainCab, back: true, stand: AISLE }] },
   { kind: 'tram', floor: LOW, shift: 0.4, driver: DRIVER, cars: [
     { build: tramCab, stand: AFT }, { build: tramHung, stand: HUNG }, { build: tramMid, stand: [[-0.9, 0.1], [0.4, -0.1]] }, { build: tramHung, stand: HUNG }, { build: tramCab, back: true, stand: AFT },
   ] },
@@ -94,16 +93,22 @@ export function riders(put: (k: number, x: number, y: number, z: number, dx: num
     }));
   }
 }
+// The door on the right of the way opens, or the left one: on the side of the platform.
+const RIGHT = new Map(rail.all.map(({ track: t }) => {
+  const mids = STATION.platforms.map(([a, b]) => (a + b) / 2), near = mids.reduce((m, z) => Math.abs(z - t.z) < Math.abs(m - t.z) ? z : m);
+  return [t, t.kind !== 'train' || (near - t.z) * t.dx > 0];
+}));
 /** Puts each car where the timetable has it. */
 export function placeRail() {
-  trains.forEach((a, k) => { line(a); for (let i = 0; i < CARS; i++) grey.setMatrixAt(k * CARS + i, at(a, CAR[i])); });
-  grey.instanceMatrix.needsUpdate = true;
   for (const { kind, own, cars, models } of SETS) {
     for (const a of own) {
       if (a.state === 'away') continue;
       line(a);
-      // The platform is on the right of the way, so it is at -z for a car that faces back.
-      cars.forEach((car, i) => models.get(car.build)!.set(at(a, CAR[i], car.back), car.back ? 0 : a.door, car.back ? a.door : 0, !car.back));
+      // The right of the way is at +z for a car that faces forward.
+      cars.forEach((car, i) => {
+        const near = RIGHT.get(a.track) !== !!car.back;
+        models.get(car.build)!.set(at(a, CAR[i], car.back), near ? a.door : 0, near ? 0 : a.door, !car.back);
+      });
       if (kind === 'tram') for (const p of FOLD) folds.set(at(a, p), 0, 0, true);
     }
     for (const { done } of models.values()) done();

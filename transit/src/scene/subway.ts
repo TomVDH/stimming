@@ -4,7 +4,7 @@ import { CylinderGeometry, Path, Shape, Vector2, Vector3 } from 'three';
 import { GAUGE } from '../dims.ts';
 import { STOCK } from '../rail.ts';
 import { across, hull } from './hull.ts';
-import { box, finish, flat, pane, part, patch, push, round } from './kit.ts';
+import { box, finish, flat, pane, part, patch, push, round, under } from './kit.ts';
 
 const P = {
   metal: finish(0xb4b9bb, 0.36, 0.7), roof: finish(0x7d8386, 0.6, 0.3), teal: finish(0x17565d, 0.3), mask: finish(0x07090a, 0.08),
@@ -121,8 +121,7 @@ function shell(x0: number, x1: number) {
   for (const x of DOORS) part(new CylinderGeometry(0.022, 0.022, 1.93, 8).translate(x, 2.015, 0), P.pole);
   // The boxes under the floor.
   for (const [a, b, n, f] of [[-3.7, -1.5, 1, P.unit], [-1.2, 0.9, 1, P.under], [1.2, 3.6, 1, P.unit], [-3.5, -0.4, -1, P.under], [0, 1.6, -1, P.unit], [1.9, 3.7, -1, P.under]] as const) box(f, a, b, 0.36, 0.82, n * 0.35, n * 1.2);
-  bogie(-5.6);
-  bogie(5.6);
+  under(() => { for (const x of [-5.6, 5.6]) bogie(x); });
 }
 
 // Two panes stand between each two doors.

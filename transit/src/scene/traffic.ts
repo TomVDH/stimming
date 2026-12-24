@@ -8,7 +8,7 @@ import type { Tone } from './grey.ts';
 import { model } from './kit.ts';
 
 /** One body along x, middle at x 0: the lower part, a dark window band and the roof. */
-export function body(tone: Tone, half: number, y0: number, y1: number, w: number, o = 0) {
+function body(tone: Tone, half: number, y0: number, y1: number, w: number, o = 0) {
   const h = y1 - y0, a = y0 + h * 0.42, b = y0 + h * 0.78, r = w / 2;
   box(tone, -half, half, y0, a, o - r, o + r);
   box('glass', 0.05 - half, half - 0.05, a, b, o - r + 0.05, o + r - 0.05);

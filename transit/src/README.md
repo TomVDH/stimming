@@ -26,12 +26,14 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
 | `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
 | `scene/traffic.ts` | The road vehicles: grey cars and vans, the buses, bus riders |
-| `scene/rail.ts` | The trams, trains and subway: place, moving copies, subway riders |
+| `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
 | `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `scene/hull.ts` | The hull: side wall, roof bend, rounded nose |
 | `scene/bus.ts` | The city bus and the bendy bus |
 | `scene/subway.ts` | The subway car |
 | `scene/tram.ts` | The tram's three kinds of part |
+| `scene/train.ts` | The train's cab car and middle car |
+| `scene/panto.ts` | The pantograph of the trams and the trains |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |
 | `scene/signals.ts` | Traffic lights at the crossroads, and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |

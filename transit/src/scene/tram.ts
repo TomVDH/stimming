@@ -1,14 +1,15 @@
 // The tram at true size: 32 m in five parts, 2.65 m wide, low floor at 0.35 over the rails.
 // x runs along a part, y is height over the rails, the platform is at +z. The front has its cab at +x.
-import { CylinderGeometry, Path, Quaternion, Shape, Vector3 } from 'three';
+import { CylinderGeometry, Path, Shape } from 'three';
 import { GAUGE, WIRE } from '../dims.ts';
 import { STOCK } from '../rail.ts';
 import { across, bellows, clear, fans, hull, pod, steps } from './hull.ts';
-import { box, finish, flat, pane, part, patch, push, round } from './kit.ts';
+import { box, finish, flat, pane, part, patch, push, round, under } from './kit.ts';
+import { pantograph } from './panto.ts';
 
 const P = {
   paint: finish(0x27496b, 0.32), trim: finish(0xc9c4b4, 0.4), black: finish(0x0a0c0d, 0.15), roof: finish(0x868b8c, 0.6), unit: finish(0x747a7b, 0.65), under: finish(0x1e2122, 0.8, 0.2),
-  door: finish(0xb9b5a8, 0.35), wheel: finish(0x6d6a66, 0.4, 0.8), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x141516, 0.9), copper: finish(0x5a4a3c, 0.6, 0.5), white: finish(0xb8b2a4, 0.4),
+  door: finish(0xb9b5a8, 0.35), wheel: finish(0x6d6a66, 0.4, 0.8), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x141516, 0.9),
   lining: finish(0xc3c6c3, 0.6, 0, 0.4), floor: finish(0x51575a, 0.75, 0, 0.5), seat: finish(0x7a3b2c, 0.7, 0, 0.6), pole: finish(0xc9a23a, 0.35, 0.2, 0.7),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xd01a10, 0.4, 0, 0, 3), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5),
 };
@@ -49,29 +50,6 @@ function nose() {
   box(P.under, 2.72, 3, LOW, WAIST, -0.8, 0.8);
   box(P.seat, 2.15, 2.24, 0.9, 1.6, -0.24, 0.24);
   box(P.lining, CAB - 0.04, CAB, LOW, BAND, -1.24, 1.24);
-}
-
-const UP = new Vector3(0, 1, 0);
-/** A straight bar between two points. */
-function rod(a: [number, number, number], b: [number, number, number], r: number, f: typeof P.paint) {
-  const p = new Vector3(...a), way = new Vector3(...b).sub(p), long = way.length();
-  part(new CylinderGeometry(r, r, long, 8).applyQuaternion(new Quaternion().setFromUnitVectors(UP, way.normalize())).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), f);
-}
-/** The single-arm pantograph. Its strips touch the wire. */
-function pantograph() {
-  const base = CROWN + 0.2, top = WIRE.y - 0.01, knee = 4.42;
-  for (const x of [-0.6, 0.6]) for (const n of SIDES) part(new CylinderGeometry(0.05, 0.07, 0.24, 10).translate(x, CROWN + 0.08, n * 0.45), P.white);
-  for (const n of SIDES) box(P.frame, -0.75, 0.75, base, base + 0.06, n * 0.42, n * 0.48);
-  for (const x of [-0.72, 0.6]) box(P.frame, x, x + 0.08, base, base + 0.06, -0.48, 0.48);
-  // The lower arm leans back to the knee; the upper arm comes forward from it.
-  rod([0.62, base + 0.06, 0], [-0.75, knee, 0], 0.045, P.frame);
-  rod([0.4, base + 0.06, 0.1], [-0.68, knee - 0.1, 0.06], 0.018, P.frame);
-  for (const n of SIDES) rod([-0.75, knee, n * 0.06], [0.05, top - 0.1, n * 0.36], 0.022, P.frame);
-  rod([0.05, top - 0.1, -0.42], [0.05, top - 0.1, 0.42], 0.02, P.frame);
-  for (const x of [-0.12, 0.22]) {
-    box(P.copper, x - 0.02, x + 0.02, top - 0.04, top, -0.5, 0.5);
-    for (const n of SIDES) { rod([x, top - 0.02, n * 0.5], [x, top - 0.2, n * 0.82], 0.014, P.frame); rod([0.05, top - 0.1, n * 0.38], [x, top - 0.04, n * 0.38], 0.014, P.frame); }
-  }
 }
 
 /** The bogie, its middle at x: four wheels in a frame under two seat boxes. */
@@ -154,7 +132,7 @@ function shell(x0: number, x1: number, wheels: number | null, doors: number[], r
   box(P.floor, x0, x1, 0.3, LOW, 0.06 - W, W - 0.06);
   box(P.lining, x0, x1, BAND - 0.05, BAND, 0.05 - W, W - 0.05);
   BODY.vault(x0, x1, P.roof);
-  if (wheels !== null) bogie(wheels);
+  if (wheels !== null) under(() => bogie(wheels));
 }
 /** The joint at an end, with half of the bellows. d is the way to the joint. */
 function joint(x: number, d: number) {
@@ -191,5 +169,5 @@ export function tramMid() {
   const h = MID.long / 2;
   shell(-h, h, 0, MID.doors, []);
   for (const d of SIDES) joint(d * h, d);
-  pantograph();
+  pantograph(0, CROWN, WIRE.y);
 }

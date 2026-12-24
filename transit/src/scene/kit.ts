@@ -18,7 +18,7 @@ const pmrem = new PMREMGenerator(renderer);
 const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 pmrem.dispose();
 
-// Patches lie on a face, so they cast no shadow of their own.
+// Patches lie on a face, under the body or inside it, so they cast no shadow of their own.
 let body: BufferGeometry[] = [], patches: BufferGeometry[] = [], panes: BufferGeometry[] = [];
 const fill = (g: BufferGeometry, name: string, v: number[]) => {
   const n = g.attributes.position.count, a = new Float32Array(n * v.length);
@@ -28,14 +28,21 @@ const fill = (g: BufferGeometry, name: string, v: number[]) => {
 /** A door leaf: its way, then the x and the half width of its hinge. Way 1 or -1 slides along x; 2 or -2 swings in. */
 export type Leaf = [way: number, x: number, z: number];
 const FIXED: Leaf = [0, 0, 0];
-/** Adds a part. */
+let within = false;
+/** The parts that build() adds cast no shadow. The body over them casts it. */
+export function under(build: () => void) {
+  within = true;
+  build();
+  within = false;
+}
+/** Adds a part. What the lamps inside light casts no shadow either. */
 export function part(g: BufferGeometry, f: Finish, leaf = FIXED) {
   const p = g.index ? g.toNonIndexed() : g;
   p.deleteAttribute('uv');
   fill(p, 'color', f.color.toArray());
   fill(p, 'aFin', [f.rough, f.metal, f.lit, f.lamp]);
   fill(p, 'aLeaf', leaf);
-  (g.userData.patch ? patches : body).push(p);
+  (within || f.lit || g.userData.patch ? patches : body).push(p);
 }
 /** Adds a pane of glass. */
 export function pane(g: BufferGeometry, leaf = FIXED) {
@@ -57,11 +64,13 @@ export function round<T extends Path>(p: T, x0: number, x1: number, y0: number, 
   p.lineTo(x0, y0 + r).absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false);
   return p;
 }
+// A round corner has twice this many edges.
+const CORNER = 2;
 /** A flat outline in x and y, pushed from z to z + d. */
-export const push = (s: Shape, z: number, d: number) => new ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, z);
+export const push = (s: Shape, z: number, d: number, fine = CORNER) => new ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: fine }).translate(0, 0, z);
 /** A pane in the plane at z. It faces +z, or -z for a negative z. */
 export function flat(s: Shape, z: number) {
-  const g = new ShapeGeometry(s, 5);
+  const g = new ShapeGeometry(s, CORNER);
   if (z < 0) turnOver(g);
   return g.translate(0, 0, z);
 }

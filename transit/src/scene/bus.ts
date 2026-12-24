@@ -68,7 +68,7 @@ function rear(x: number) {
 // The long side at n: the painted panel with its wheel arches, the dark band with the windows, and the doors.
 function side(n: number, x0: number, x1: number, axles: number[], doors: number[]) {
   // A skin outside and a lining inside.
-  const both = (s: Shape, f: typeof P.paint) => { part(push(s, n > 0 ? W - 0.03 : -W, 0.03), f); part(push(s, n > 0 ? W - 0.06 : 0.035 - W, 0.025), P.lining); };
+  const both = (s: Shape, f: typeof P.paint, fine?: number) => { part(push(s, n > 0 ? W - 0.03 : -W, 0.03, fine), f); part(push(s, n > 0 ? W - 0.06 : 0.035 - W, 0.025, fine), P.lining); };
   const low = Math.asin((WHEEL - FOOT) / ARCH);
   for (const [a, b] of clear(x0, x1, doors, DOOR)) {
     const panel = new Shape();
@@ -78,7 +78,7 @@ function side(n: number, x0: number, x1: number, axles: number[], doors: number[
     panel.lineTo(b, SILL);
     panel.lineTo(a, SILL);
     panel.closePath();
-    both(panel, P.paint);
+    both(panel, P.paint, 5);
     const band = new Shape();
     band.moveTo(a, SILL);
     band.lineTo(b, SILL);
@@ -119,7 +119,7 @@ function wheel(x: number, n: number, twin: boolean) {
   const arch = new Shape();
   arch.absarc(0, 0, ARCH + 0.03, 0, Math.PI, false);
   arch.absarc(0, 0, ARCH, Math.PI, 0, true);
-  part(push(arch, n > 0 ? 0.6 : 0.03 - W, W - 0.63).translate(x, WHEEL, 0), P.under);
+  part(push(arch, n > 0 ? 0.6 : 0.03 - W, W - 0.63, 5).translate(x, WHEEL, 0), P.under);
   box(P.under, x - ARCH, x + ARCH, FOOT, WHEEL + ARCH, n * 0.57, n * 0.6);
 }
 
