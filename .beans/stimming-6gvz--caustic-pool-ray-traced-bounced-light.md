@@ -1,11 +1,11 @@
 ---
 # stimming-6gvz
 title: 'Caustic pool: ray-traced bounced light'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-24T08:03:46Z
-updated_at: 2026-12-24T08:17:50Z
+updated_at: 2026-12-24T09:07:28Z
 parent: stimming-nrme
 ---
 
@@ -23,7 +23,7 @@ The shared changes belong to stimming-v2hp.
 - [x] No WebGPU, or a touch screen: the look of today
 - [x] The Dev sheet shows the module's rows
 - [x] Frame time on the laptop
-- [ ] Tom's look
+- [x] Tom's look (2026-12-24: "Looks right")
 
 ## Result (2026-12-24)
 
@@ -39,3 +39,7 @@ The pool holds 60 fps in each case. No phone is measured, so touch screens keep 
 The rays see calm water: ripples do not move the bounced light.
 A lost WebGPU device turns the model to Off, and a new pick starts it again.
 Rose window: the shader code of the rays is the same text before and after the change.
+
+## Summary of Changes
+
+Caustic pool has ray-traced bounced light on its tiles, in all three pools, by day and by night. The rays run on WebGPU through `shared/raygi.ts`; the water and the view stay on WebGL2. `?gi=off` shows the old look. Touch screens and browsers with no WebGPU keep it.
