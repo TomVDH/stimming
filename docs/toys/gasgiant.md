@@ -191,7 +191,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/brief-tsl.ts` | The briefing's light on WebGPU: grade, light pool, haze, the sun and the rim's air, the flare |
 | `src/words.ts` | The briefing's lines and years: text, type and place. `shared/burnin.ts` draws them |
 | `src/more.ts` | The later papers and the archive's photographs. It loads each picture in `photos/` at its first use |
-| `dev/cuts/` | The cuts page: order, trims, texts, and the keep or drop list. Not published |
+| `dev/cuts/` | The cuts page: order, trims, texts, and the keep or drop list. A cut marked Fave cannot be dropped. Not published |
 | `sound.html`, `src/soundlab.ts` | Standalone sound lab |
 | `src/gpu.ts` | Three.js frame order, texture bakes, distant cloud maps and layer changes |
 | `src/three.ts` | Three WebGPURenderer, shader nodes, render targets and the shared TSL wet pane |

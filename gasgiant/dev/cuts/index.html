@@ -49,7 +49,7 @@ function draw() {
 const FOCUS = { shade: 36, early: 70, faces: 62, seal: 78, cargo: 74, home: 60, rooms: 78, sun: 42, eclipse: 45, far: 84, dot: 72, sent: 50, chip: 66, heat: 46, white: 40, violet: 20, azure: 8, voyage: 38, crew: 48, near: 50, star: 68, rim: 4, storm: 30, news: 100, log: 78, mag: 52, path: 78, paper: 80, bread: 72, lines: 62, symbol: 62, field: 62, dome: 32, dates: 70, list: 74, 'splash-planet': 8 };
 const paint = (b, id) => { const x = base(id); b.style.setProperty('--pic', `url(thumbs/${x}.jpg)`); b.style.setProperty('--at', `${FOCUS[x] ?? 50}%`); };
 const own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
-const store = { orders: {}, notes: {}, words: {}, trims: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
+const store = { orders: {}, faves: [], notes: {}, words: {}, trims: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
 let name = 'First order', noted = '', worded = '', first = null;
 // The text lines. Each change goes to the toy at once, and to this browser's store.
 const linesOf = id => gg.WORDS.filter(w => w.cut === id);
@@ -115,8 +115,10 @@ $('#pic').onpointerdown = e => {
 };
 // The desk is gone. A paper that stood on it fills the screen.
 if (store.frame === 2) store.frame = 0; for (const k in store.frames) if (store.frames[k] === 2) store.frames[k] = 0;
+// A favourite cannot leave an order. Keep or drop sets the favourites.
+const faved = id => store.faves.includes(base(id));
 function build() {
-  bar.replaceChildren(...reel.map((id, i) => { const b = document.createElement('button'), n = store.notes[base(id)]; b.textContent = tag(id); b.title = NAME[base(id)] + (n ? `: ${n}` : ''); b.className = n ? 'said' : ''; if (id.startsWith('splash')) b.style.minWidth = '46px'; b.setAttribute('aria-label', `${tag(id)}, ${b.title}`); b.style.setProperty('--s', secs[id] ? len(id) : 1); paint(b, id); grab(b, id, () => go(i)); return b; }));
+  bar.replaceChildren(...reel.map((id, i) => { const b = document.createElement('button'), n = store.notes[base(id)]; b.textContent = (faved(id) ? '★ ' : '') + tag(id); b.title = NAME[base(id)] + (n ? `: ${n}` : ''); b.className = n ? 'said' : ''; if (id.startsWith('splash')) b.style.minWidth = '46px'; b.setAttribute('aria-label', `${tag(id)}, ${b.title}`); b.style.setProperty('--s', secs[id] ? len(id) : 1); paint(b, id); grab(b, id, () => go(i)); return b; }));
   const has = new Set(reel.map(base));
   $('#tray').replaceChildren(...['splash-planet', ...['shade', 'early', 'faces', 'seal', 'cargo', 'home', 'rooms'], 'white', 'sun', ...LETTER.slice(0, -8)].filter(x => !has.has(x)).map(x => { const id = x, b = document.createElement('button'); b.textContent = tag(x); b.title = `${tag(x)}. ${NAME[x]}`; b.setAttribute('aria-label', b.title); paint(b, id); grab(b, id, () => change(reel.toSpliced(cut + 1, 0, id), id)); return b; }));
 }
@@ -137,7 +139,7 @@ function grab(b, id, press) {
       if (!ghost && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
       if (!ghost) { ghost = document.createElement('div'); ghost.id = 'ghost'; ghost.textContent = `${tag(id)} ${NAME[base(id)]}`; paint(ghost, id); document.body.append(ghost); bar.classList.add('lift'); if (bar.contains(b)) b.classList.add('held'); }
       ghost.style.left = `${Math.max(4, Math.min(innerWidth - ghost.offsetWidth - 4, e.clientX + 12))}px`; ghost.style.top = `${Math.max(4, e.clientY - ghost.offsetHeight - 14)}px`;
-      const r = bar.getBoundingClientRect(); out = e.clientY > r.bottom + 26; to = e.clientY < r.top - 60 || out ? -1 : place(e.clientX);
+      const r = bar.getBoundingClientRect(), low = e.clientY > r.bottom + 26; out = low && !faved(id); to = e.clientY < r.top - 60 || low ? -1 : place(e.clientX);
       $('#tray').classList.toggle('drop', out && bar.contains(b));
       [...bar.children].forEach((k, i) => { k.classList.toggle('before', i === to); k.classList.toggle('after', to === bar.children.length && i === to - 1); });
     };
