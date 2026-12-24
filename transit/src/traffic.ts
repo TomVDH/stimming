@@ -1,6 +1,7 @@
 // The road traffic: lights, followers and how each kind drives. Pure: no three.js here.
 import { bendTop, block, canStop, chance, comeIn, follow, lampAt, TRAFFIC } from '../../shared/trafficsim.js';
 import type { Ahead, Lamp, Moves } from '../../shared/trafficsim.js';
+import { BUS, LONG } from '../../shared/vehicles/sizes.js';
 import { DOOR } from './dims.ts';
 import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
 import type { BayStop, Cross, Group, Heading, PathId, TrackId } from './lanes.ts';
@@ -15,11 +16,7 @@ export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
 /** The kinds of shared/vehicles/car.ts. */
 export type Small = 'sedan' | 'hatch' | 'van';
 export type Kind = Small | 'bus' | 'bendy';
-export const LONG: Record<Kind, number> = { sedan: 4.7, hatch: 4.1, van: 4.9, bus: 12, bendy: 18 };
-/** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
- * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
- * fold is half the length of the bellows. */
-export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
+export { BUS, LONG };
 /** One vehicle. paint is its colour, 0 to 1. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
 export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 

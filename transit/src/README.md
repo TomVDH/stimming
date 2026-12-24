@@ -34,13 +34,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/traffic.ts` | The road vehicles: place, the buses, bus riders |
 | `scene/cars.ts` | The cars and vans: the shared cars with paint, lamps and springs |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
-| `scene/kit.ts` | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
-| `scene/hull.ts` | The hull: side wall, roof bend, rounded nose |
-| `scene/bus.ts` | The city bus and the bendy bus |
-| `scene/subway.ts` | The subway car |
-| `scene/tram.ts` | The tram's three kinds of part |
-| `scene/train.ts` | The train's cab car and middle car |
-| `scene/panto.ts` | The pantograph of the trams and the trains |
+| `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |
 | `scene/signals.ts` | Traffic lights at the crossroads, and stop lines |
 | `scene/cut.ts` | Which walls open, and how fast |

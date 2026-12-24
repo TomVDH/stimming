@@ -122,7 +122,7 @@ export const SUB = {
 export const SIDE = { A: -1, B: 1 } as const;
 /** The z of a point on a line, at x and at off metres to the viewer's side. */
 export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Math.tan(SUB.turn) + off / Math.cos(SUB.turn);
-export const GAUGE = 1.435;
+export { GAUGE } from '../../shared/vehicles/sizes.js';
 /** The tram wires: the contact wire's height, the carrier's rise over it at a support, the cross wires, and their poles. */
 export const WIRE = { y: 5.5, rise: 0.9, span: 6.9, z: -5.2, poles: [-92, -72, -52.5, -22.5, -1.5, 21.5, 34.5, 54, 74, 94] };
 /** The square's tram wires hang from cross wires between two rows of poles.

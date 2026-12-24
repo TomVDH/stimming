@@ -2,9 +2,8 @@
 import { Euler, Matrix4 } from 'three';
 import { pose } from '../lanes.ts';
 import { BUS, makeTraffic } from '../traffic.ts';
-import { bendyFront, bendyRear, cityBus } from './bus.ts';
 import { carsOf } from './cars.ts';
-import { model } from './kit.ts';
+import { V } from './vehicles.ts';
 
 export const road = makeTraffic();
 /** One body of a bus: how to put it, its vehicle, its middle behind the front bumper, and half its axle distance. */
@@ -30,15 +29,15 @@ const CARS = (['sedan', 'hatch', 'van'] as const).map(kind => ({ of: own(kind), 
 const moving: Part[] = [], DRIVER = [BUS.front - 1.4, -0.7] as const;
 const AISLE: [number, number][] = [[2.1, 0.1], [0.9, 0.5], [0.3, -0.2], [-0.8, 0.3], [-2.1, 0], [-3.4, -0.1]];
 const BODIES = [
-  { of: own('bus'), build: cityBus, mid: BUS.front, axle: BUS.axle, drives: true, stand: [...AISLE, [-4.6, 0.2]] },
-  { of: own('bendy'), build: bendyFront, mid: BUS.front, axle: BUS.axle, drives: true, stand: AISLE },
-  { of: own('bendy'), build: bendyRear, mid: (BUS.joint + BUS.last) / 2, axle: (BUS.last - BUS.joint) / 2, drives: false, stand: [[1, 0.2], [0.2, -0.3], [-1.6, 0.1], [-3.2, 0.4]] },
+  { of: own('bus'), body: 'cityBus' as const, mid: BUS.front, axle: BUS.axle, drives: true, stand: [...AISLE, [-4.6, 0.2]] },
+  { of: own('bendy'), body: 'bendyFront' as const, mid: BUS.front, axle: BUS.axle, drives: true, stand: AISLE },
+  { of: own('bendy'), body: 'bendyRear' as const, mid: (BUS.joint + BUS.last) / 2, axle: (BUS.last - BUS.joint) / 2, drives: false, stand: [[1, 0.2], [0.2, -0.3], [-1.6, 0.1], [-3.2, 0.4]] },
 ].map(b => {
-  const { set, done } = model(b.of.length, b.build);
-  b.of.forEach(of => moving.push({ put: m => set(m, of.door, 0, true), of, mid: b.mid, axle: b.axle }));
+  const { set, done } = V.body(b.body, b.of.length);
+  b.of.forEach(of => moving.push({ put: m => set(m, { near: of.door }), of, mid: b.mid, axle: b.axle }));
   return { ...b, model: { done } };
 });
-const EMPTY = 0.35, FLOOR = 0.33, CAB = 0.05;
+const EMPTY = 0.35, FLOOR = BUS.floor, CAB = 0.05;
 /** How many people ride in the buses at most, drivers included. */
 export const BUS_SEATS = BODIES.reduce((sum, b) => sum + b.of.length * (b.stand.length + 1), 0);
 /** Calls put for each person in a bus, with a number that stays the same. */

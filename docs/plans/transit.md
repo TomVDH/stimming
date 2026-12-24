@@ -307,7 +307,7 @@ Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom
 | `src/dims.ts` | Every size in this plan, once (pure) |
 | `src/rail.ts` | The timetable and each vehicle's run (pure, tested) |
 | `src/routes.ts`, `src/crowd.ts` | The floors and ways, and the people on them (pure, tested) |
-| `src/scene/` | One module for each level, each vehicle, the light, the haze. `kit.ts` holds the paint, glass, lamps and doors that all vehicles share; `hull.ts` holds the body shape |
+| `src/scene/` | One module for each level, the light, the haze. The vehicles come from `shared/vehicles/`; `vehicles.ts` adds the block's fade |
 | `src/ui/bar.ts` | The bar, Settings and Dev rows, the camera's point of view first |
 
 Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and one entry in `toys.json`.

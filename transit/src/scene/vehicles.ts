@@ -1,0 +1,29 @@
+// The shared vehicles in the block: one set for the road and the rails, with the block's fade and its cut.
+import type { Material } from 'three';
+import { fxValues } from '../../../shared/fxrows.js';
+import { makeVehicles, plainRoom } from '../../../shared/vehicles/index.js';
+import type { Part } from '../../../shared/vehicles/index.js';
+import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
+import { renderer, TOY } from '../setup.ts';
+import { FADE, uDark, uReach } from './grey.ts';
+import { scene } from './world.ts';
+
+const PLACE = '#include <project_vertex>\nvP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;';
+const PAINT = 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);', CLEAR = 'gl_FragColor.a *= 1.0 - gone;';
+const LAST = { body: PAINT, glass: PAINT + CLEAR, pad: CLEAR };
+/** Adds the fade at the block's edge. What the front cut hides casts no shadow into the block. */
+function dress(m: Material, part: Part) {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    Object.assign(s.uniforms, { uDark, uReach });
+    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', PLACE);
+    s.fragmentShader = 'varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', part === 'shadow'
+      ? '#include <clipping_planes_fragment>\nif (vP.z > uReach.w) discard;'
+      : `#include <clipping_planes_fragment>\n${FADE}  if (gone > 0.995) discard;`);
+    if (part !== 'shadow') s.fragmentShader = s.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\n${LAST[part]}`);
+  };
+  m.customProgramCacheKey = () => `${key}|transit ${part}`;
+}
+/** The vehicles. The Dev sheet (?dev) edits V.values. */
+export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress, values: fxValues(VEHICLES_FX, TOY) });

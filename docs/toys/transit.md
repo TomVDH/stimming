@@ -72,7 +72,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Quality and Reset (the square again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -108,8 +108,10 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/surfaces-gl.js` | `makeSurfacesGL`: the relief tiles, concrete, pavers, painted metal and steel |
 | `shared/fxrows.js` | `fxRows`: the Dev rows of a shared effect |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
-| `shared/vehicles/car.js` | `makeCar`: the cars and vans with their lamps |
-| `shared/vehicles/springs.js` | `makeSway`, `stepSway`, `SPRINGS`: how a car's body leans |
+| `shared/vehicles/index.js` | `makeVehicles`, `plainRoom`: all the vehicles, from cars to trains; Dev groups "Vehicles: Look" and "Vehicles: Car springs" |
+| `shared/vehicles/sizes.js` | `BUS`, `LONG`, `TRAINS`, `GAUGE`: the vehicles' sizes |
+| `shared/vehicles/vehicles-fx.js` | `VEHICLES_FX`: the vehicles' Dev rows |
+| `shared/vehicles/springs.js` | `makeSway`, `stepSway`: how a car's body leans |
 | `shared/slowtv.js` | `slowTV`: the run-out and the sleep; no calm phase |
 <!-- /gen:shared -->
 
@@ -130,8 +132,8 @@ Local copies of shared code: none.
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
 | `src/lanes.ts` | 282 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 249 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
-| `src/rail.ts` | 149 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/traffic.ts` | 246 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/rail.ts` | 150 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 255 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 232 | The people: come in, wait, board, get off (pure) |
@@ -148,20 +150,14 @@ Local copies of shared code: none.
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
 | `src/switches.ts` | 39 | The crossover and the siding: their ways and switches (pure) |
 | `src/scene/switches.ts` | 73 | The station's rails: blades, frogs, check rails, motors |
-| `src/scene/traffic.ts` | 75 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/cars.ts` | 93 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
-| `src/scene/rail.ts` | 118 | The trams, trains and subway: place, moving copies, the people who ride in them |
-| `src/scene/kit.ts` | 188 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
-| `src/scene/hull.ts` | 83 | The hull: side wall, roof bend and rounded nose; bellows and roof units |
-| `src/scene/bus.ts` | 184 | The city bus and the two bodies of the bendy bus |
-| `src/scene/subway.ts` | 143 | The subway car: cab, middle car, inside, bogies |
-| `src/scene/tram.ts` | 173 | The tram: cab part, hanging part, middle part |
-| `src/scene/train.ts` | 171 | The train: cab car, middle car, inside, bogies |
-| `src/scene/panto.ts` | 29 | The pantograph of the trams and the trains |
+| `src/scene/traffic.ts` | 74 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
+| `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
+| `src/scene/rail.ts` | 119 | The trams, trains and subway: place, moving copies, the people who ride in them |
+| `src/scene/vehicles.ts` | 29 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 38 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 88 | Bar spec |
+| `src/ui/bar.ts` | 79 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -171,8 +167,8 @@ Local copies of shared code: none.
 | Probes | 31 x 8 x 39 probes, 160 rays each | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
 | Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
 | Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes, and the shelters' glass. One instanced mesh for the traffic lights' lamps |
-| Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, patched again in `cars.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
-| Scene, vehicles | Screen | `MeshStandardMaterial`, patched in `kit.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
+| Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, dressed in `scene/vehicles.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
+| Scene, vehicles | Screen | The materials of `shared/vehicles/kit.ts`, dressed in `scene/vehicles.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
 `light.ts` patches every lit material once more. The probes give its bounced light. Where the shadow map leaves some sun, a ray marches the field to the sun; the shadow's edge widens with the way from its caster.
 
@@ -190,7 +186,7 @@ The patch of the block does three things. All parts fade to the background past 
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
 | `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 96 m; right 61.5 to 96 m; back 138 to 158 m; front 20.6 to 66 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
-| `uShine`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass | 0.45, 0.55, 2.4, 0.4 |
+| `uMirror`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass | 0.45, 0.55, 2.4, 0.4 |
 
 ## Sound
 

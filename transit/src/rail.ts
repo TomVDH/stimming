@@ -1,4 +1,6 @@
 // The timetable: trams, trains and the subway run in, stand and leave. Pure: no three.js here.
+import { TRAINS } from '../../shared/vehicles/sizes.js';
+import type { TrainKind } from '../../shared/vehicles/sizes.js';
 import { AVENUE, DOOR, FLOOR, LINE, SIDE, SQUARE, STATION, SUB } from './dims.ts';
 import { GIVE, pose, TRACK } from './lanes.ts';
 import type { TrackId } from './lanes.ts';
@@ -9,13 +11,12 @@ import { ZEBRAS } from './zebras.ts';
 export type Stock = 'tram' | 'train' | 'sub';
 /** One car: its length, and its doors from its middle. */
 export interface Car { long: number; doors: number[] }
-const cars = (n: number, long: number, doors: number[]): Car[] => Array.from({ length: n }, () => ({ long, doors }));
+const make = (k: TrainKind) => ({ cars: TRAINS[k].cars, gap: TRAINS[k].gap });
 /** Each kind: its cars from front to rear, the coupling, top speed, pull-away and brakes, seconds at the platform and seconds away. */
 export const STOCK: Record<Stock, { cars: Car[]; gap: number; top: number; pull: number; stand: number; away: number }> = {
-  // The tram's second and fourth parts hang between the others.
-  tram: { cars: [{ long: 6.7, doors: [0.72] }, { long: 6.5, doors: [-1.6, 1.6] }, { long: 3.6, doors: [] }, { long: 6.5, doors: [-1.6, 1.6] }, { long: 6.7, doors: [-0.72] }], gap: 0.5, top: 10, pull: 1, stand: 16, away: 22 },
-  train: { cars: cars(3, 25, [-7, 7]), gap: 0.5, top: 15, pull: 0.7, stand: 32, away: 38 },
-  sub: { cars: cars(3, 17.2, [-6.45, -2.15, 2.15, 6.45]), gap: 0.5, top: 14, pull: 1, stand: 20, away: 26 },
+  tram: { ...make('tram'), top: 10, pull: 1, stand: 16, away: 22 },
+  train: { ...make('train'), top: 15, pull: 0.7, stand: 32, away: 38 },
+  sub: { ...make('subway'), top: 14, pull: 1, stand: 20, away: 26 },
 };
 export const longOf = (k: Stock) => STOCK[k].cars.reduce((sum, c) => sum + c.long + STOCK[k].gap, -STOCK[k].gap);
 /** The middle of each car, behind the front bumper. */

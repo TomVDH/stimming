@@ -65,6 +65,8 @@ import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
+import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
+import { VEHICLES } from '../shared/vehicles/sizes.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
 import { offshoreWind, weather } from '../shared/weather.js';
@@ -109,6 +111,8 @@ const fromFront = (fx, lab, tips = {}) => ({
   fx, dev: fx.id, names: fx.names, knobs: [...plain(fx.rows), ...lab], lab: lab.map(r => r[0]),
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
+/** Vehicles: the rows that only a bus or a train has, and the rows that only a car has. */
+const VEHICLE_ROOM = new Set(['inside', 'glass', 'doors']), VEHICLE_SPRINGS = new Set(['rate', 'damp', 'high']);
 // The settings each mode brings; the panel marks them as that mode's.
 const FILM_MODES = [
   { by: 'body', name: v => `${BODY_NAMES[v.body]} settings`, keys: v => (v.body === 1
@@ -588,6 +592,17 @@ export const BENCH = {
     units: { simDir: [1, '\u00b0', 0] },
     ...fromFront(GLASSES_FX, [['pmodel', 'Pane model', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.05, 19.5]], { pmodel: 'How the drops are made.' }),
     dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'a field with street lamps.' }),
+  // Cars, buses, a tram and trains at true size (stimming-sfh0): vehiclesbench.js puts one on a plain floor.
+  vehicles: { name: 'Vehicles', file: 'vehicles/index.js',
+    family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
+    picks: [{ key: 'kind', label: 'Vehicle', tip: 'The vehicle on the floor.', list: Object.entries(VEHICLES).map(([id, k]) => [id, k.label]), loads: {} }],
+    // A car has springs. A bus or a train has seats, windows and doors.
+    hide: (k, v) => (VEHICLES[v.kind].family === 'car' ? VEHICLE_ROOM : VEHICLE_SPRINGS).has(k),
+    read: (_v, { live }) => (live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : []),
+    units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], doors: [100, ' %', 0] },
+    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.',
+    }) },
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.

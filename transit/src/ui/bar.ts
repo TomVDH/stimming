@@ -6,22 +6,18 @@ import { CAM, home, put } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { fill, key, LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
-import { LOOK } from '../scene/kit.ts';
+import { V } from '../scene/vehicles.ts';
 import { GLOW, PROBES, relight, tune } from '../scene/light.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { CUT } from '../scene/cut.ts';
 import { SKIN } from '../scene/skin.ts';
-import { SPRINGS } from '../../../shared/vehicles/springs.js';
+import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
 import { draw, tv, wake } from '../loop.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
   onInput: (v: number) => { put(id, v); draw(); },
-});
-const springRow = (id: keyof typeof SPRINGS, label: string, min: number, max: number, step: number) => ({
-  id: `spring-${id}`, label, type: 'slider' as const, min, max, step, value: SPRINGS[id], persist: true, group: 'Car springs',
-  onInput: (v: number) => { SPRINGS[id] = v; },
 });
 const lightRow = (id: keyof typeof LIGHT, label: string) => ({
   id: `light-${id}`, label, type: 'slider' as const, min: 0, max: 8, step: 0.05, value: LIGHT[id], persist: true, group: 'Light',
@@ -57,12 +53,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { INK.body.value = v; draw(); } },
     { id: 'ink-rim', label: 'People: rim', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: INK.rim.value, persist: true, group: 'People',
       onInput: (v: number) => { INK.rim.value = v; draw(); } },
-    ...([['shine', 'Vehicles: mirror', 2], ['inside', 'Vehicles: light inside', 2], ['lamps', 'Vehicles: lamps', 6], ['glass', 'Vehicles: glass', 1]] as const).map(([k, label, max]) => (
-      { id: `look-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: LOOK[k].value, persist: true, group: 'Vehicles',
-        onInput: (v: number) => { LOOK[k].value = v; draw(); } })),
-    springRow('rate', 'Springs: bounce (a second)', 0.6, 3, 0.05),
-    springRow('damp', 'Springs: damper', 0.05, 1, 0.01),
-    springRow('high', 'Springs: weight height (m)', 0.2, 1.2, 0.05),
+    ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }),
     ...TRAFFIC_ROWS.map(([k, label, min, max, step]) => (
       { id: `traffic-${k}`, label: `Traffic: ${label.toLowerCase()}`, type: 'slider' as const, min, max, step, value: TRAFFIC[k], persist: true, group: 'Traffic sim',
         onInput: (v: number) => { TRAFFIC[k] = v; } })),
