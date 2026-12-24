@@ -90,7 +90,7 @@ None.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 86 | The page and the length text styles |
+| `index.html` | 91 | The page and the length text styles |
 | `src/main.ts` | 36 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 17 | Shared values |
@@ -98,7 +98,7 @@ None.
 | `src/turn.ts` | 71 | The circle drag |
 | `src/loop.ts` | 99 | Frame loop, Reset, pencil pick |
 | `src/view.ts` | 55 | Camera, size, slow-frame step |
-| `src/env.ts` | 11 | Reflection room |
+| `src/env.ts` | 14 | Reflection room |
 | `src/textures.ts` | 98 | Textures drawn in code |
 | `src/ui/bar.ts` | 68 | Bar, help and Dev rows |
 | `src/ui/tally.ts` | 59 | Length and best |
@@ -150,7 +150,7 @@ None.
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
-| three.js 0.170.0 | Library | MIT | `CREDITS.md` |
+| three.js 0.187.0 | Library | MIT | `CREDITS.md` |
 
 ## Tests and QA
 
