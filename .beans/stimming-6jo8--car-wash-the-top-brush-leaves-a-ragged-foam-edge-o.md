@@ -1,12 +1,13 @@
 ---
 # stimming-6jo8
 title: 'Car wash: the top brush leaves a ragged foam edge on the glass, not a straight line'
-status: in-progress
+status: completed
 type: bug
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T20:31:49Z
-updated_at: 2026-12-24T20:31:49Z
+updated_at: 2026-12-24T20:45:47Z
 parent: stimming-pgku
 ---
 
@@ -20,5 +21,9 @@ Tom, 2026-12-24: keep, next effect.
 
 - [x] Tom picks it
 - [x] The change, alone
-- [ ] A look in motion; Tom's verdict
+- [x] A look in motion; Tom's verdict: keep (2026-12-24)
 - [x] Toy doc: no line changes
+
+## Summary of Changes
+
+The brush band's limits move with noise in `SIM_FS`. Tom kept it on 2026-12-24.

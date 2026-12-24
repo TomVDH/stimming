@@ -3,10 +3,11 @@
 title: 'Car wash: Wax shows its mist in the lamp light'
 status: todo
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:10Z
-updated_at: 2026-12-24T11:43:10Z
+updated_at: 2026-12-24T20:50:15Z
 parent: stimming-pgku
 ---
 
@@ -26,3 +27,9 @@ The mist is the toy's own (`uArchM`). `shared/fogvolume.js` holds a marched fog;
 - [ ] The change, alone
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+## Seen in a real run, 2026-12-24
+
+At 60 fps, from the rinse to the exit door (about 20 s), the glass shows only beads. Nothing on the glass reads as wax, spot rinse or air.
+
+A trial did not help and is not in: wax spray that wets the glass in patches. Water on the glass does not show against the dark, out-of-focus tunnel. The wax needs something with its own colour or light. The look is Tom's choice.
