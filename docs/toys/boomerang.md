@@ -48,7 +48,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag down, flick up; flick sideways; tap; into the wind; 1 2 3; R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Flight: turn radius, drag, climb. Camera: eye height, lens, rest tilt, head speed |
+| Dev (`?dev`) | Flight: turn radius, drag, climb. Camera: eye height, lens, rest tilt, head speed. Daytime: hour. Sky: cloud cover |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -89,9 +89,12 @@ A camera turns through lit 3D objects, so three.js WebGL.
 | `shared/detail.js` | `detail` |
 | `shared/sky.js` | `SKY`, `skyAt` |
 | `shared/daytime.js` | `dayAt` |
+| `shared/daytime-fx.js`, `shared/fxrows.js` | `DAYTIME_FX`, `fxValues`, `fxRows` |
+| `shared/devrows.js` | `DEV_ROWS`, `moduleRows` |
+| `shared/fx-presets.js` | `fxPreset`, `fxStored` |
 <!-- /gen:shared -->
 
-Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the toy's own: `sky.js` draws no disc. `world.ts` takes the sun's colour and level, the fill colour and the haze colour from `dayAt(17)`; the sun's direction and the two light levels (key 5.8, fill 0.85) are the toy's own.
+Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the toy's own: `sky.js` draws no disc. `world.ts` takes the sun's colour and level, the fill colour and the haze colour from `dayAt()` at the Daytime hour; the hour and the cloud cover are in `FX_PRESETS.boomerang` (`shared/fx-presets.js`); the sun's direction and the two light levels (key 5.8, fill 0.85) are the toy's own.
 
 ## Files
 
@@ -133,8 +136,8 @@ Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the t
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uSun` | vec3 | Sun direction in the sky | Fixed |
-| `uZen`, `uMid`, `uBand`, `uAnti` | colour | The sky palette, `skyAt(17)` | Fixed |
-| `uCloudLit`, `uCloudShade`, `uCover` | colour, float | Cloud colours and cover | Fixed; cover 0.4 |
+| `uZen`, `uMid`, `uBand`, `uAnti` | colour | The sky palette, `skyAt()` at the Daytime hour | Hour 17 |
+| `uCloudLit`, `uCloudShade`, `uCover` | colour, float | Cloud colours and cover | Cover 0.4, the module default |
 | `uGlow` | float | Light through leaves and blades toward the sun | 0.55 leaves, 0.12 grass |
 
 ## Sound

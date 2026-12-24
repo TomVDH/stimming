@@ -1,13 +1,11 @@
 // The shared sky with cloud, and the far tree line in the haze.
 import { BackSide, CanvasTexture, Color, CylinderGeometry, Mesh, MeshBasicMaterial, RepeatWrapping, ShaderMaterial, SphereGeometry, SRGBColorSpace } from 'three';
 import { SKY, skyAt } from '../../../shared/sky.js';
-import { HOUR, scene, SUN } from './world.ts';
+import { LIGHT, onLight, scene, SKYV, SUN } from './world.ts';
 import { rnd } from './rand.ts';
 
-// Cloud cover, 0 clear to 1 overcast.
-const COVER = 0.4;
 // The palette at the scene's hour.
-const pal = skyAt(HOUR);
+const pal = skyAt(LIGHT.hour);
 const rgb = (c: number[]) => new Color().setRGB(c[0], c[1], c[2]);
 
 const sky = new Mesh(
@@ -15,7 +13,7 @@ const sky = new Mesh(
   new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
     uniforms: {
-      uSun: { value: SUN }, uCover: { value: COVER },
+      uSun: { value: SUN }, uCover: { value: SKYV.skCover },
       uZen: { value: rgb(pal.zen) }, uMid: { value: rgb(pal.mid) }, uBand: { value: rgb(pal.band) }, uAnti: { value: rgb(pal.anti) },
       uCloudLit: { value: rgb(pal.cloudLit) }, uCloudShade: { value: rgb(pal.cloudShade) },
     },
@@ -39,6 +37,12 @@ const sky = new Mesh(
   }),
 );
 sky.userData.noShadow = true;
+// A new hour or cover from the Dev sheet sets the uniforms again.
+onLight(p => {
+  const u = sky.material.uniforms;
+  for (const [name, c] of [['uZen', p.zen], ['uMid', p.mid], ['uBand', p.band], ['uAnti', p.anti], ['uCloudLit', p.cloudLit], ['uCloudShade', p.cloudShade]] as const) u[name].value.setRGB(c[0], c[1], c[2]);
+  u.uCover.value = SKYV.skCover;
+});
 scene.add(sky);
 
 // Two rows of far woods; the haze parts them.
