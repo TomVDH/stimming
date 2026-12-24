@@ -113,24 +113,32 @@ const fromFront = (fx, lab, tips = {}) => ({
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
 /** The time of day that each kind of explosion opens at: 0 day, 1 dusk, 2 night. */
-const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0 };
+const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0 };
+/** How near the camera stands to the small ones. */
+const EXPLOSION_ZOOM = { fertilizer: 1.1, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 1.9 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
 const EXPLOSION_AT = {
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
   desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Fade', 58]],
   ocean: [['Flash', 0.2], ['Fireball', 3], ['Rise', 9], ['Cap', 24], ['Fade', 68]],
   underwater: [['Dome', 2.5], ['Column', 9], ['Crown', 14], ['Fall', 26], ['Surge', 48]],
+  fertilizer: [['Flash', 0.12], ['Dome', 1.1], ['Rise', 7], ['Cap', 22], ['Fade', 55]],
+  bomb: [['Flash', 0.08], ['Fan', 0.9], ['Smoke', 5], ['Rise', 14], ['Fade', 38]],
+  oil: [['Burst', 0.5], ['Fireball', 3], ['Rise', 9], ['Black smoke', 25], ['Burning', 60]],
+  gas: [['Burst', 0.4], ['Fireball', 3], ['Lift', 8], ['Mushroom', 16], ['Fade', 36]],
+  fuelair: [['Mist', 2.2], ['Light', 2.8], ['Fireball', 5], ['Rise', 13], ['Fade', 40]],
+  quarry: [['First holes', 0.6], ['Whole row', 1.7], ['Slide', 5], ['Dust', 13], ['Clear', 34]],
 };
 /** Knobs that a kind does not read. */
-const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], desert: [], ocean: [], underwater: ['nitro', 'flame', 'flameAt'] };
+const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], underwater: ['nitro', 'flame', 'flameAt'], quarry: ['nitro', 'flame', 'flameAt'] };
 /** Knobs that stand as buttons at the top. */
 const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes']);
-const EXPLOSION_VIEWS = [['Wide', { pitch: 1, zoom: 1 }], ['Close', { pitch: 0.5, zoom: 1.8 }], ['High', { pitch: 16, zoom: 0.95 }], ['Above', { pitch: 48, zoom: 0.9 }]];
+const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: 1, zoom: z }], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }], ['High', { pitch: 16, zoom: z * 0.95 }], ['Above', { pitch: 48, zoom: z * 0.9 }]]; };
 const explosionChips = v => [
   ['Jump to', 'Set it off again and run fast to this moment.', EXPLOSION_AT[v.kind].map(([n, at]) => [n, false, { go: at, goes: v.goes + 1 }, `${at} s after it goes off.`])],
   ['Time scale', 'How fast time runs. 1 is real speed.', [0.25, 0.5, 1, 2, 4].map(x => pick(v, 'rate', x, `${x}\u00d7`, x === 1 ? 'Real speed.' : x < 1 ? 'Slow motion.' : 'Fast.'))],
   ['Time of day', 'The sun and the sky.', ['Day', 'Dusk', 'Night'].map((n, i) => pick(v, 'light', i, n))],
-  ['View', 'Where the camera stands.', EXPLOSION_VIEWS.map(([n, at]) => [n, v.pitch === at.pitch && v.zoom === at.zoom, at])],
+  ['View', 'Where the camera stands.', explosionViews(v).map(([n, at]) => [n, v.pitch === at.pitch && v.zoom === at.zoom, at])],
   ['Output', 'The picture, or one part of the gas.', [['Final', 'The lit picture.'], ['Smoke', 'How much smoke the ray crosses.'], ['Heat', 'The hottest gas on the ray.'], ['Dust and mist', 'Dust in orange, mist in blue.']].map(([n, tip], i) => pick(v, 'show', i, n, tip))],
 ];
 /** Vehicles: the rows that only a bus or a train has, and the rows that only a car has. */
@@ -586,15 +594,15 @@ export const BENCH = {
     family: 'fire', scene: 'gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
     looks: [['No swirl', { turbulence: 0, vorticity: 0 }]],
     ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
-  // Volcano's column and three nuclear blasts on one gas (stimming-fdso, stimming-09mp); each kind brings its own numbers and its light.
+  // Volcano's column, three nuclear blasts and six others on one gas (stimming-fdso, stimming-09mp, stimming-cx80); each kind brings its own numbers and its light.
   explosion: { name: 'Explosion', file: 'explosion.js',
     family: 'fire', scene: 'Dry plain', sheet: true, load: () => import('./explosionbench.js'), needs: 'WebGL2', run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
-    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, { ...kindValues(id), light: EXPLOSION_LIGHT[id] }])) }],
+    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, { ...kindValues(id), light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: 1 }])) }],
     chips: explosionChips, hide: (k, v) => EXPLOSION_CHIPPED.has(k) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
     read: (_v, { live }) => (live.age >= 0 ? [['Time', live.age.toFixed(1), ' s'], ['Shock front', live.front ? (live.front / 1000).toFixed(1) : '\u2013', live.front ? ' km' : ''], ['', String(live.fps), ' fps']] : []),
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]],
     units: { life: [1, ' s', 0], lobe: [1, ' units', 1], ceiling: [1, ' units', 0], power: [100, ' %', 0], wind: [100, ' %', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
-    ...fromFront(EXPLOSION_FX, [['power', 'Yield', 0, 1, 0.05, 0.7], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['yaw', 'Yaw', -180, 180, 1, 25], ['pitch', 'Pitch', 0, 60, 0.5, 1], ['zoom', 'Zoom', 0.5, 3, 0.05, 1],
+    ...fromFront(EXPLOSION_FX, [['power', 'Yield', 0, 1, 0.05, 0.7], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['yaw', 'Yaw', -180, 180, 1, 25], ['pitch', 'Pitch', 0, 60, 0.5, 1], ['zoom', 'Zoom', 0.5, 4, 0.05, 1],
       ['light', 'Time of day', 0, 2, 1, 1], ['rate', 'Time scale', 0.1, 4, 0.05, 1], ['show', 'Output', 0, 3, 1, 0], ['go', 'Jump', 0, 200, 0.1, 0], ['goes', 'Jumps', 0, 1e6, 1, 0]], {
       power: 'How big the shot is. A new value sets it off again.', wind: 'Leans the cloud.', yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
       step: 'A thirtieth of a second on, while paused.',

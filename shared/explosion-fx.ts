@@ -49,18 +49,35 @@ export const EXPLOSION_FX = {
 
 export type ExplosionValues = Record<keyof typeof D, number>;
 
+/** The flash's colour: a nuclear one is white before it is orange. */
+const WHITE = [1, 0.84, 0.62] as const, ORANGE = [1, 0.56, 0.24] as const;
+type KindSpec = {
+  label: string; pace: number; scale: number; ring: number; ground: 'land' | 'sea';
+  smoke: readonly [number, number, number]; flash: readonly [number, number, number];
+  /** The ground's dust, where it is not brown. */
+  dirt?: readonly [number, number, number]; values: Partial<ExplosionValues>;
+};
+
 /**
  * The numbers each kind changes. Every other number is the default.
  * pace: how fast its clock runs. It sets the speed and keeps the shape.
  * scale: how many metres one world metre stands for, so a huge blast has a slow shock.
+ * A small one has a scale under 1, so its shock is gone in a moment.
  * ring: how much dust the shock lifts. ground: what it stands on.
+ * smoke: the smoke's colour as OKLCH. flash: the flash's colour.
  */
 export const EXPLOSION_KINDS = {
-  eruption: { label: 'Eruption', pace: 1, scale: 1, ring: 0, ground: 'land', values: {} },
-  desert: { label: 'Desert', pace: 0.7, scale: 1, ring: 1, ground: 'land', values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.28, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 38, fade: 0.65, albedo: 0.95, dust: 0.9, nitro: 0.9, flame: 1.6, flameAt: 2, shock: 1 } },
-  ocean: { label: 'Ocean', pace: 0.5, scale: 2.6, ring: 0.5, ground: 'sea', values: { lobe: 14, depth: 0.95, fine: 0.5, micro: 0.25, life: 10, swell: 0.04, buoyancy: 26, turbulence: 10, vorticity: 1.2, cooling: 0.025, fallout: 0.001, ceiling: 40, moist: 0.5, fade: 0.65, albedo: 1, dust: 1.2, nitro: 0.35, flame: 2, flameAt: 1.8, shock: 1 } },
-  underwater: { label: 'Underwater', pace: 0.8, scale: 1, ring: 0, ground: 'sea', values: { lobe: 16, depth: 0.85, fine: 0.45, micro: 0.35, life: 8, swell: 0.02, buoyancy: 9, turbulence: 30, vorticity: 1.5, cooling: 0.08, fallout: 0.006, weight: 8, fade: 0.6, albedo: 1, dust: 1.2, flame: 0, shock: 0.6 } },
-} as const satisfies Record<string, { label: string; pace: number; scale: number; ring: number; ground: 'land' | 'sea'; values: Partial<ExplosionValues> }>;
+  eruption: { label: 'Eruption', pace: 1, scale: 1, ring: 0, ground: 'land', smoke: [0.8, 0.03, 50], flash: ORANGE, values: {} },
+  desert: { label: 'Nuclear, desert', pace: 0.7, scale: 1, ring: 1, ground: 'land', smoke: [0.83, 0.014, 78], flash: WHITE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.28, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 38, fade: 0.65, albedo: 0.95, dust: 0.9, nitro: 0.9, flame: 1.6, flameAt: 2, shock: 1 } },
+  ocean: { label: 'Nuclear, ocean', pace: 0.5, scale: 2.6, ring: 0.5, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 14, depth: 0.95, fine: 0.5, micro: 0.25, life: 10, swell: 0.04, buoyancy: 26, turbulence: 10, vorticity: 1.2, cooling: 0.025, fallout: 0.001, ceiling: 40, moist: 0.5, fade: 0.65, albedo: 1, dust: 1.2, nitro: 0.35, flame: 2, flameAt: 1.8, shock: 1 } },
+  underwater: { label: 'Nuclear, underwater', pace: 0.8, scale: 1, ring: 0, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 16, depth: 0.85, fine: 0.45, micro: 0.35, life: 8, swell: 0.02, buoyancy: 9, turbulence: 30, vorticity: 1.5, cooling: 0.08, fallout: 0.006, weight: 8, fade: 0.6, albedo: 1, dust: 1.2, flame: 0, shock: 0.6 } },
+  fertilizer: { label: 'Fertilizer', pace: 1.2, scale: 0.33, ring: 1, ground: 'land', smoke: [0.56, 0.105, 38], flash: ORANGE, values: { lobe: 16, depth: 1, fine: 0.5, micro: 0.3, life: 9, swell: 0.03, buoyancy: 25, turbulence: 14, vorticity: 1, cooling: 0.06, fallout: 0.003, ceiling: 38, fade: 0.6, albedo: 1, dust: 1, flame: 1.3, flameAt: 2.4, shock: 1.2 } },
+  bomb: { label: 'Conventional bomb', pace: 2.2, scale: 0.033, ring: 0.6, ground: 'land', smoke: [0.46, 0.016, 62], flash: ORANGE, values: { lobe: 13, depth: 1.1, fine: 0.55, micro: 0.35, life: 7, swell: 0.02, buoyancy: 13, turbulence: 26, vorticity: 1.6, cooling: 0.35, fallout: 0.02, weight: 0.8, ceiling: 32, fade: 0.8, albedo: 0.75, dust: 0.75, flame: 2.6, flameAt: 1.6, shock: 0.8 } },
+  oil: { label: 'Oil tank', pace: 1.5, scale: 0.08, ring: 0.2, ground: 'land', smoke: [0.4, 0.012, 60], flash: ORANGE, values: { lobe: 15, depth: 1, fine: 0.55, micro: 0.32, life: 8, swell: 0.05, buoyancy: 19, turbulence: 22, vorticity: 1.4, cooling: 0.075, fallout: 0.002, ceiling: 48, fade: 0.5, extinction: 2, albedo: 0.6, dust: 0.6, flame: 4, flameAt: 0.55, shock: 0.3 } },
+  gas: { label: 'Gas tank', pace: 1.5, scale: 0.09, ring: 0.4, ground: 'land', smoke: [0.42, 0.012, 60], flash: ORANGE, values: { lobe: 15, depth: 0.95, fine: 0.5, micro: 0.3, life: 8, swell: 0.035, buoyancy: 25, turbulence: 16, vorticity: 1, cooling: 0.06, fallout: 0.02, ceiling: 40, fade: 0.8, extinction: 1.3, albedo: 0.7, dust: 0.8, flame: 3, flameAt: 0.9, shock: 0.4 } },
+  fuelair: { label: 'Fuel-air', pace: 1.3, scale: 0.075, ring: 1, ground: 'land', smoke: [0.62, 0.02, 70], flash: ORANGE, values: { lobe: 15, depth: 0.95, fine: 0.5, micro: 0.3, life: 8, swell: 0.03, buoyancy: 24, turbulence: 16, vorticity: 1, cooling: 0.11, fallout: 0.006, ceiling: 36, fade: 0.85, albedo: 0.85, dust: 0.85, flame: 2.8, flameAt: 1.2, shock: 1 } },
+  quarry: { label: 'Quarry blast', pace: 1.3, scale: 0.045, ring: 0, ground: 'land', smoke: [0.74, 0.034, 80], dirt: [0.72, 0.036, 78], flash: ORANGE, values: { lobe: 13, depth: 1.05, fine: 0.55, micro: 0.4, life: 7, swell: 0.01, buoyancy: 3, turbulence: 30, vorticity: 1.4, cooling: 0.3, fallout: 0.015, weight: 5, fade: 0.8, albedo: 1, dust: 1.1, flame: 0, flash: 0.5, shock: 0.2 } },
+} as const satisfies Record<string, KindSpec>;
 
 export type ExplosionKind = keyof typeof EXPLOSION_KINDS;
 
