@@ -25,9 +25,9 @@ Tom's notes in the cut editor, 2026-12-24, in his words. Each cut is one step, a
 - [x] T: "looks great -- blend the eye a bit better / can we have small dia slide flashes between"
 - [ ] X: "can we compare this with the very first version we had of this cut -- this is one of the strongest if not the strongest"
 - [x] AC: "excellent -- ensure that the lightign storms render in badns as they do on the whole planet -- this one is also one of the stronger cuts -- slightly slower pan"
-- [ ] Y: "strange banding here across the surface -- is that ring shadow? -- get rid of it -- unless you can better define the rings"
-- [ ] Y, a second cut before it: "the prior cut being the same but with 6 probes with smoek trails entering from the bottom right"
-- [ ] B, a second cut (he says "may"): "6 pods shoot off from the ship here andh ead towrads planet"
+- [x] Y: "strange banding here across the surface -- is that ring shadow? -- get rid of it -- unless you can better define the rings"
+- [x] Y, a second cut before it: "the prior cut being the same but with 6 probes with smoek trails entering from the bottom right"
+- [x] B, a second cut (he says "may"): "6 pods shoot off from the ship here andh ead towrads planet"
 
 ## More countries
 

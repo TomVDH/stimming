@@ -173,7 +173,7 @@ class DiveGPU {
     const march = f.moving ? t.marchS : t.march;
     const comp = (to: RenderTarget, view: Values, clouds: RenderTarget, depth = march) =>
       draw('comp', to, view, { ...this.images, uClouds: clouds.texture, uCover: depth.textures[1] });
-    if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut }, this.images);
+    if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun, uShut: m.uShut, uPlain: m.uPlain }, this.images);
     if (f.globeOnly) {
       const photo = f.brief?.photo, look = f.brief?.look, still = !!f.still;
       // The projector's lamp shines on the filtered picture.

@@ -103,8 +103,8 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
       if (pods) pods.group.visible = false;
       if (!ship) {
         const tan = Math.hypot(...eye.uUp), p = release(air);
-        p.tracks.fall(six!, eye, side, { tan, asp, px: 2 / out.height });
-        p.set(side, white.copy(sun.color).multiplyScalar(10 / Math.PI));
+        p.tracks.fall(six!, eye, look.rim, side, { tan, asp, px: 2 / out.height });
+        p.set(side, white.copy(sun.color).multiplyScalar(10 / Math.PI), true);
         // In km.
         camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
         camera.aspect = asp;
@@ -143,7 +143,7 @@ export function makeShip(T: typeof import('three/tsl'), G: typeof import('three/
           const p = release(scene);
           hull.updateMatrixWorld();
           p.tracks.cast(six, at => berth.fromArray(at).applyMatrix4(hull.matrixWorld).toArray(), far, look.rim, side, { tan, asp, px: 2 / out.height });
-          p.set(side, white.copy(sun.color).multiplyScalar(sun.intensity / Math.PI));
+          p.set(side, white.copy(sun.color).multiplyScalar(sun.intensity / Math.PI), false);
         }
         lift(scene);
       }
