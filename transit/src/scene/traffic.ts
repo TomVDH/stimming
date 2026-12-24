@@ -1,5 +1,5 @@
 // The road vehicles at true size: grey cars and vans, and the real buses.
-import { InstancedMesh, Matrix4 } from 'three';
+import { Euler, InstancedMesh, Matrix4 } from 'three';
 import { BUS, LONG, makeTraffic, pose } from '../traffic.ts';
 import { bendyFront, bendyRear, cityBus } from './bus.ts';
 import { box, fleet } from './grey.ts';
@@ -24,11 +24,11 @@ const long = (tone: Tone, half: number, high: number, w: number) => body(tone, h
 const PAINT: Tone[] = ['car1', 'car2', 'car3', 'car4'];
 
 export const road = makeTraffic();
-/** One moving body: how to put it, its vehicle, its middle behind the front bumper, half its axle distance. */
-interface Part { put: (m: Matrix4) => void; of: typeof road.all[number]; mid: number; axle: number }
-const m = new Matrix4(), fore = pose('eastMid', 0), aft = pose('eastMid', 0);
+/** One moving body: how to put it, its vehicle, its middle behind the front bumper, half its axle distance, and how soft its springs are. */
+interface Part { put: (m: Matrix4) => void; of: typeof road.all[number]; mid: number; axle: number; soft: number }
+const m = new Matrix4(), tilt = new Matrix4(), turn = new Euler(), fore = pose('eastMid', 0), aft = pose('eastMid', 0);
 // The middle and the heading of the body that axis() read last.
-const line = { x: 0, z: 0, c: 1, s: 0 };
+const line = { x: 0, z: 0, c: 1, s: 0, bend: 0 };
 // Each axle follows the path. mid is the body's middle behind the front bumper.
 function axis(of: Part['of'], mid: number, axle: number) {
   pose(of.path, of.s - mid + axle, fore);
@@ -38,13 +38,14 @@ function axis(of: Part['of'], mid: number, axle: number) {
   line.z = (fore.z + aft.z) / 2;
   line.c = dx / d;
   line.s = dz / d;
+  line.bend = (fore.dz * aft.dx - fore.dx * aft.dz) / (2 * axle);
 }
 const moving: Part[] = [], meshes: InstancedMesh[] = [];
 function enlist(cars: typeof road.all, build: () => void, mid: number, axle: number) {
   if (!cars.length) return;
   const mesh = fleet(cars.length, build);
   meshes.push(mesh);
-  cars.forEach((of, i) => moving.push({ put: m => mesh.setMatrixAt(i, m), of, mid, axle }));
+  cars.forEach((of, i) => moving.push({ put: m => mesh.setMatrixAt(i, m), of, mid, axle, soft: 1 }));
 }
 PAINT.forEach((tone, n) => {
   const own = (k: string) => road.all.filter(a => a.kind === k && a.paint === n);
@@ -61,7 +62,7 @@ const BODIES = [
   { of: own('bendy'), build: bendyRear, mid: (BUS.joint + BUS.last) / 2, axle: (BUS.last - BUS.joint) / 2, drives: false, stand: [[1, 0.2], [0.2, -0.3], [-1.6, 0.1], [-3.2, 0.4]] },
 ].map(b => {
   const { set, done } = model(b.of.length, b.build);
-  b.of.forEach((of, i) => moving.push({ put: m => set(i, m, of.door, 0, true), of, mid: b.mid, axle: b.axle }));
+  b.of.forEach((of, i) => moving.push({ put: m => set(i, m, of.door, 0, true), of, mid: b.mid, axle: b.axle, soft: 0.3 }));
   return { ...b, model: { done } };
 });
 const EMPTY = 0.35, FLOOR = 0.33, CAB = 0.05;
@@ -82,11 +83,14 @@ export function busRiders(put: (k: number, x: number, y: number, z: number, dx: 
   }
 }
 
-/** Puts each road vehicle where the traffic has it. */
+// How far a car leans for each m/s2: the nose along the way, the side in a bend.
+const DIVE = 0.011, ROLL = 0.013;
+/** Puts each road vehicle where the traffic has it. The brakes push its nose down, and a bend leans it out. */
 export function placeRoad() {
-  for (const { put, of, mid, axle } of moving) {
+  for (const { put, of, mid, axle, soft } of moving) {
     axis(of, mid, axle);
-    put(m.set(line.c, 0, -line.s, line.x, 0, 1, 0, 0, line.s, 0, line.c, line.z, 0, 0, 0, 1));
+    m.set(line.c, 0, -line.s, line.x, 0, 1, 0, 0, line.s, 0, line.c, line.z, 0, 0, 0, 1);
+    put(m.multiply(tilt.makeRotationFromEuler(turn.set(-ROLL * soft * of.v * of.v * line.bend, 0, DIVE * soft * of.a))));
   }
   for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
   for (const b of BODIES) b.model.done();

@@ -31,7 +31,7 @@ export const TRACKS: Track[] = [
   level('train', T1, 1, 0), level('train', T2, 1, 0), level('train', T3, -1, 0), level('train', T4, -1, 0),
   level('train', T5, 1, 0), level('train', T6, -1, 0),
   under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1),
-  // The square's trams come less often, so that the ring stays open for the cars.
+  // The square's trams come less often than the others.
   level('tram', SQUARE.tracks[0], 1, 12, 45), level('tram', SQUARE.tracks[1], -1, 12, 45),
 ];
 /** A vehicle comes from the dark and goes to the dark, this far from the middle. */
@@ -44,16 +44,18 @@ const [WEST, EAST] = [SQUARE.west - 2.5, SQUARE.cross[0] + 2.7];
 const gateOf = (t: Track): Gate | null => t.kind !== 'tram' ? null : t.z === SQUARE.tracks[0] ? { at: WEST, clear: RING.x + RIM, ring: true } : t.z === SQUARE.tracks[1] ? { at: -EAST, clear: RIM - RING.x, ring: true }
   : t.dx > 0 ? { at: K0 - 2, clear: K1 + 1, ring: false } : { at: -K1 - 2, clear: 1 - K0, ring: false };
 export const GATES = TRACKS.map(gateOf);
-// A tram calls the ring's lights this many seconds before it moves off, or comes out of the dark.
-const EARLY = 6;
+// The cars at the ring see a tram this many seconds before it moves off, or comes out of the dark.
+const EARLY = 3;
+// The brakes ease off over about this many seconds.
+const EASE = 0.8;
 
-/** One vehicle. u is its front, from the track's point. wait counts down at the stop or in the dark. door is 0 shut to 1 open. */
-export interface Train { track: Track; gate: Gate | null; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean; door: number }
+/** One vehicle. u is its front, from the track's point. wait counts down at the stop or in the dark. door is 0 shut to 1 open. pull is the motor's share, 0 to 1. */
+export interface Train { track: Track; gate: Gate | null; long: number; u: number; v: number; wait: number; state: 'away' | 'in' | 'stand' | 'out'; across: boolean; door: number; pull: number }
 
 export function makeRail(seed = 11) {
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const about = (s: number) => s * (0.7 + 0.6 * next());
-  const all = TRACKS.map((track, i): Train => ({ track, gate: GATES[i], long: longOf(track.kind), u: -RUN, v: 0, wait: 0, state: 'away', across: false, door: 0 }));
+  const all = TRACKS.map((track, i): Train => ({ track, gate: GATES[i], long: longOf(track.kind), u: -RUN, v: 0, wait: 0, state: 'away', across: false, door: 0, pull: 0 }));
   const halt = (a: Train) => a.track.stop + a.long / 2;
   // The hub opens with half of the vehicles at their platforms.
   all.forEach((a, i) => {
@@ -69,7 +71,7 @@ export function makeRail(seed = 11) {
     if (a.state === 'away' || a.state === 'stand') {
       a.wait -= dt;
       if (a.wait > 0) return;
-      if (a.state === 'away') { a.state = 'in'; a.u = -RUN; a.v = k.top; } else a.state = 'out';
+      if (a.state === 'away') { a.state = 'in'; a.u = -RUN; a.v = k.top; a.pull = 0; } else { a.state = 'out'; a.pull = 0; }
     }
     // The free way ahead: to the stop, or to the gate.
     let d = a.state === 'in' ? halt(a) - a.u : Infinity;
@@ -79,8 +81,10 @@ export function makeRail(seed = 11) {
       if (way < a.v * a.v / (2 * k.pull) + 1 && (g.ring ? road.clear : road.free('main'))) a.across = true; else d = Math.min(d, Math.max(0, way));
     }
     if (g && a.across && a.u - a.long > g.clear) a.across = false;
-    const top = Math.min(k.top, Math.sqrt(2 * k.pull * Math.max(0, d)));
-    a.v = Math.min(a.v + k.pull * dt, top);
+    // The brakes ease off before the stop, and the motor takes up its pull with care.
+    const top = Math.min(k.top, k.pull * (Math.sqrt(EASE * EASE + 2 * Math.max(0, d) / k.pull) - EASE));
+    a.pull = a.v < top ? Math.min(1, a.pull + dt / 1.6) : 0;
+    a.v = Math.min(a.v + k.pull * a.pull * dt, top);
     a.u += Math.min(d, Math.max(a.v, d < 1 ? 0.1 : 0) * dt);
     if (a.state === 'in' && halt(a) - a.u < 0.02) { a.state = 'stand'; a.v = 0; a.wait = about(k.stand); }
     if (a.state === 'out' && a.u - a.long > RUN) { a.state = 'away'; a.wait = about(a.track.away); }

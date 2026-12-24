@@ -1,6 +1,6 @@
 // The traffic lights over the lanes, and the stop lines.
 import { CircleGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
-import { AVENUE, FLOOR, LANES, RING, SQUARE, STRIP } from '../dims.ts';
+import { AVENUE, FLOOR, LANES, STRIP } from '../dims.ts';
 import type { Lanes } from '../dims.ts';
 import { lamp, STOP } from '../traffic.ts';
 import type { Group, Lamp } from '../traffic.ts';
@@ -22,13 +22,9 @@ const OFF = new Color(0x15171a);
 const ARM = 5.9, STEP = 0.42, SIZE = 0.17;
 
 /** One head: its middle, the way that the drivers go, and its light. */
-interface Head { x: number; y: number; z: number; dx: number; dz: number; group: Group | 'ring' }
+interface Head { x: number; y: number; z: number; dx: number; dz: number; group: Group }
 // A head hangs on the side of the arm that the drivers see.
 const HEADS: Head[] = MASTS.flatMap(p => (['kerb', 'mid', 'inner'] as const).map(l => ({ x: p.dx ? p.x - p.dx * 0.2 : p.lanes[l], y: ARM, z: p.dx ? p.lanes[l] : p.z - p.dz * 0.2, dx: p.dx, dz: p.dz, group: l === 'inner' ? p.turn : p.group })));
-// At the ring a post stands on each side of the way in. These are the posts, with their heads low.
-const LOW = 2.9, SIDE = RING.half + 0.7, KERB = SQUARE.busOut[0] - RING.z;
-const POSTS = [[SIDE, 18.9, 0, -1], [0, 17.9, 0, -1], [-SIDE, -18.9, 0, 1], [0, -17.9, 0, 1], [-12.7, KERB + 0.7, 1, 0], [-15.1, 7.4, 1, 0]];
-HEADS.push(...POSTS.map(([x, z, dx, dz]): Head => ({ x: RING.x + x - dx * 0.2, y: LOW, z: RING.z + z - dz * 0.2, dx, dz, group: 'ring' })));
 const lamps = new InstancedMesh(new CircleGeometry(SIZE, 20), new MeshBasicMaterial(), HEADS.length * 3);
 
 /** Adds the masts, the heads and the stop lines to the block. */
@@ -40,7 +36,6 @@ export function signals() {
     // A plinth guards the foot where no pavement does.
     box('floor', p.x - 0.5, p.x + 0.5, FLOOR.road, FLOOR.pavement + 0.01, p.z - 0.5, p.z + 0.5);
   }
-  for (const [x, z] of POSTS) box('steel', RING.x + x - 0.07, RING.x + x + 0.07, FLOOR.road, LOW + STEP + 0.2, RING.z + z - 0.07, RING.z + z + 0.07);
   const m = new Matrix4();
   HEADS.forEach(({ x, y, z, ...p }, k) => {
     const a = p.dx ? 0.12 : 0.27, b = p.dx ? 0.27 : 0.12;
@@ -56,12 +51,12 @@ export function signals() {
   box('pale', AVENUE.mid + M, K1, 0, 0.02, STOP.north - 0.5, STOP.north - 0.1);
   box('pale', K0, AVENUE.mid - M, 0, 0.02, STOP.south + 0.1, STOP.south + 0.5);
   scene.add(lamps);
-  light(0, 'green');
+  light(0);
 }
 let shown = '';
-/** Lights each lamp for time t in seconds. ring is the light at the roundabout. */
-export function light(t: number, ring: Lamp) {
-  const on = HEADS.map(h => h.group === 'ring' ? ring : lamp(h.group, t)), now = on.join();
+/** Lights each lamp for time t in seconds. */
+export function light(t: number) {
+  const on = HEADS.map(h => lamp(h.group, t)), now = on.join();
   if (now === shown) return;
   shown = now;
   on.forEach((l, k) => COLOURS.forEach(([id, c], i) => lamps.setColorAt(k * 3 + i, l === id ? c : OFF)));
