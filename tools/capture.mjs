@@ -126,6 +126,8 @@ export const POKES = {
   trainride: [['wait', 6000]],
   // Border Run streams its land in after the intro; it gets 20 s.
   benelux: [['wait', 20000]],
+  // A held arrow key turns the pencil; the curl grows to about 13 cm.
+  sharpener: [['keydown', 'ArrowRight'], ['wait', 6500], ['keyup', 'ArrowRight'], ['wait', 1200]],
 };
 
 // Setups: how each toy opens and how its picture is framed, keyed by toy id.
@@ -177,6 +179,8 @@ export const SETUP = {
   starchart: { store: { 'stimming.starchart.star': 'sun' }, first: [['wait', 7000]], css: '.sl-card, .sl-rail, .sl-clock, .cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
   planetarium: { first: [['wait', 15000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
   deepfield: { first: [['wait', 7000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
+  // The length text sits over the curl; the still shows none.
+  sharpener: { css: '.tally { display: none !important; }' },
 };
 
 export const sleep = ms => new Promise(done => setTimeout(done, ms));
