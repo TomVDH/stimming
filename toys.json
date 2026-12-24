@@ -6061,10 +6061,10 @@
     "tag": null,
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
+    "number": 114,
+    "series": "odd",
+    "stage": "beta",
+    "version": "1.5",
     "emblem": null,
     "accent": "oklch(0.85 0.15 95)",
     "sound": false,
@@ -6084,8 +6084,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "tapemeasure": {
     "name": "Tape measure",

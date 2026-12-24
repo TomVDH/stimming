@@ -213,4 +213,5 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Planetarium](https://tomvdh.github.io/stimming/planetarium/) | Planetarium | Every world keeps its own hours. |
 | [Ice breach](https://tomvdh.github.io/stimming/icebreach/) | IJsdoorbraak | Something big is coming through. |
 | [Dépanneur](https://tomvdh.github.io/stimming/depanneur/) |  |  |
+| [Pencil sharpener](https://tomvdh.github.io/stimming/sharpener/) |  |  |
 <!-- /gen:toys -->

@@ -5,9 +5,9 @@
 |---|---|
 | Dutch | None |
 | Motto | None |
-| Shelf | Slate |
-| Stage | None |
-| Series | None |
+| Shelf | Main, number 114 |
+| Stage | Beta |
+| Series | Odd one out |
 | Accent | `oklch(0.85 0.15 95)` |
 | Sound | No |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
@@ -176,4 +176,4 @@ None.
 |---|---|
 | Epic | `stimming-p0bu` |
 | Plans | `docs/plans/band8-interactive.md`, section 8 |
-| Version | None |
+| Version | 1.5 |
