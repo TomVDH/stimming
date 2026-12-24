@@ -3,7 +3,8 @@
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';
 import type { audioKit } from '../../shared/stim.js';
-import { playScore, RUMBLE } from './score.js';
+import { playScore, RUMBLE, type ScoreMix } from './score.js';
+import { MUSIC } from './words.js';
 import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP, BROWN_TOP, ALARM_SECONDS } from './world.js';
 
 export const C_SOUND = 1.2;
@@ -724,8 +725,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         }
       }).catch(() => finish(hit));
     },
-    /** The briefing's ambience. at: its second, below 0 for none, Infinity after it. wait: it stands under the title. */
-    score(at: number, wait: boolean, level: number) {
+    /** The briefing's music. at: its second, below 0 for none, Infinity after it. wait: it stands under the title. */
+    score(at: number, wait: boolean, level: ScoreMix) {
       const ac = live(), on = at >= 0;
       if (on !== cued) {
         cued = on;
@@ -736,15 +737,16 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (music) {
         // A hidden tab stops the briefing's clock, so the music finds its place again.
         const past = at === Infinity;
-        if (past || Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level);
+        // A new order of cuts needs its beats again.
+        if (past || music.cuts === MUSIC.cuts && Math.abs(music.from + ac.currentTime - music.t0 - at) < 0.4) return music.set(level, past);
         stopMusic(0.1);
         want = { at, stamp: performance.now() };
       }
       if (loading) return;
       loading = true;
-      clip(ac, 'echo.mp3').then(echo => {
+      Promise.all([clip(ac, 'echo.mp3'), import('../../shared/space-sound.js')]).then(([echo, { blast }]) => {
         if (want.at < 0 || music || !live()) return;
-        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo);
+        music = playScore(ac, kit.out as AudioNode, want.at + (performance.now() - want.stamp) / 1000, level, echo, blast);
       }).catch(() => {}).finally(() => { loading = false; });
     },
     // Thunder still on its way keeps the context awake.

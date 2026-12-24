@@ -73,7 +73,7 @@ const wayOf = id => lab.frames?.[id] ?? lab.frame ?? 3;
 const ways = WAYS.map(([w, text]) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { const id = reel[n]; lab.frames = { ...lab.frames, [id]: w }; frames(); }; $('#same').before(b); return b; });
 $('#same').onclick = () => { lab.frame = wayOf(reel[n]); lab.frames = {}; frames(); };
 function frames() { const s = read(own); s.frames = lab.frames; s.frame = lab.frame; localStorage.setItem(own, JSON.stringify(s)); if (gg) { gg.FRAME.is = lab.frame ?? 3; gg.FRAME.own = lab.frames; } go(n); }
-const secs = c => { const t = lab.trims?.[c.id]; return t ? t[1] - t[0] : c.secs; };
+const secs = c => { const t = lab.trims?.[c.id]; return t ? t[1] - t[0] : lab.secs?.[c.id] ?? c.secs; };
 const cards = Object.fromEntries(seq.map(id => {
   const c = CUTS.find(x => x.id === id), b = document.createElement('button'), img = new Image(), p = document.createElement('p'), name = document.createElement('b'), time = document.createElement('i'), means = document.createElement('small');
   img.src = `stills/${id}.jpg`; img.alt = ''; name.textContent = c.tag === 'Splash' ? 'Splash. Title' : `${c.tag}. ${c.name}`; time.textContent = `${+secs(c).toFixed(1)} s`; means.textContent = c.means; if (c.twin) { const twin = document.createElement('span'); twin.textContent = `${c.twin} says this too.`; means.append(' ', twin); }
@@ -122,6 +122,7 @@ async function load() {
   // The texts, the haze and the paper ways come from the editor.
   // The saved orders name the splash screen `splash-planet`.
   gg.CUTS.push({ ...gg.CUTS.find(c => c.id === 'splash'), id: 'splash-planet' }); gg.WORDS.push({ ...gg.WORDS.find(w => w.cut === 'splash'), cut: 'splash-planet' });
+  for (const c of gg.CUTS) c.secs = lab.secs?.[c.id] ?? c.secs;
   gg.sound.set(false); for (const id in lab.words ?? {}) { for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.push(...structuredClone(lab.words[id])); }
   gg.HAZE.on = lab.haze ?? true; gg.FRAME.is = lab.frame ?? 3; gg.FRAME.own = lab.frames ?? {};
   t = first(reel[n]); draw(); await new Promise(r => setTimeout(r, 900)); t = first(reel[n]); $('#wait').hidden = true;

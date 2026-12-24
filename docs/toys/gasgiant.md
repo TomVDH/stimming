@@ -150,9 +150,9 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 With sound on, the whole planet carries the shared space rumble (`shared/space-sound.ts`, from Star Chart) at the Sun's root (233.08 Hz). It recedes during boarding and fades out by 40 km altitude. Sound lab > Full planet previews it.
 
-The briefing's sound is the creepy echo (Tom, 2026-12-23: "this is excellent work -- lets do without synths and just the echo trac you came up w"), alone (Tom, 2026-12-23: "take off all synths -- just have the creepy echo"). Five copies of `echo.mp3` share a 9 s reverb: two octaves down, an octave down, as recorded, a fifth up and one octave up; the low ones lead. Each swells and crosses from side to side at its own pace, 17 to 31 s. The take rings on D at its recorded speed. Every synth was tried and turned down: Star Chart's tap hums, a synth line through every cut, a bellow on the first shot and struck notes on the cuts.
+The briefing's sound is the creepy echo (Tom, 2026-12-23: "this is excellent work"), with a synth in D minor (Tom, 2026-12-24: "can we reintro a synth here -- remember rwhat I said about star chart deep punchy synth tap effects (that sound) -- as well with a melody that worked"). Five copies of `echo.mp3` share a 9 s reverb: two octaves down, an octave down, as recorded, a fifth up and one octave up; the low ones lead. Each swells and crosses from side to side at its own pace, 17 to 31 s. The take rings on D at its recorded speed. The tap is Star Chart's own (`blast` in `shared/space-sound.ts`), on D, B flat, G, A and D. The melody is the line of the first music draft, d67df76f1: A and D, F, D, E, D, one step a tap. The first tap lands with the first text, the others on cuts about 9 s apart, and the last on the last cut. The beats follow the cuts, on the cuts page too. With three phrases or more, the melody rests every second one. Turned down: a bellow on the first shot, and struck notes on the cuts.
 
-The orbit rumble goes up four semitones to D while the ambience plays. The ambience follows the briefing's clock, so sound turned on late joins at the right place. The echo plays on after the last shot, through the approach and into the pod, and fades over about 5 s as the descent starts (Tom, 2026-12-23: "keep the intro track goig until we enter the pod and start descent"). The track also fades on mute, when the page idles and in a hidden tab. Dev > Briefing > Creepy echo sets the level.
+The orbit rumble goes up four semitones to D while the ambience plays. The ambience follows the briefing's clock, so sound turned on late joins at the right place. The echo plays on after the last shot, through the approach and into the pod, and fades over about 5 s as the descent starts (Tom, 2026-12-23: "keep the intro track goig until we enter the pod and start descent"). The track also fades on mute, when the page idles and in a hidden tab. Dev > Briefing has a level for each part: Creepy echo, Synth taps, Synth melody.
 
 The listener sits inside the pod. Wind, echo and thunder pass through a low-pass filter and four short stereo reflections. Sound lab > Cabin sets Muffling and Surround.
 
@@ -191,7 +191,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/brief-tsl.ts` | The briefing's light on WebGPU: grade, light pool, haze, the sun and the rim's air, the flare |
 | `src/words.ts` | The briefing's lines and years: text, type and place. `shared/burnin.ts` draws them |
 | `src/more.ts` | The later papers and the archive's photographs. It loads each picture in `photos/` at its first use |
-| `dev/cuts/` | The cuts page: order, trims, texts, and the keep or drop list. A cut marked Fave cannot be dropped. Not published |
+| `dev/cuts/` | The cuts page: order, trims, lengths, texts, and the keep or drop list. A cut marked Fave cannot be dropped. A new length changes the speed of the cut's move. Not published |
 | `sound.html`, `src/soundlab.ts` | Standalone sound lab |
 | `src/gpu.ts` | Three.js frame order, texture bakes, distant cloud maps and layer changes |
 | `src/three.ts` | Three WebGPURenderer, shader nodes, render targets and the shared TSL wet pane |
@@ -213,7 +213,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/bulkhead.ts` | Diffuse light transfer for the sealed bay |
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
-| `src/score.ts` | The briefing's ambience: the echo's copies and their reverb |
+| `src/score.ts` | The briefing's music: the echo's copies, the taps, the melody and their reverb |
 | `src/ship.ts`, `src/ship-tsl.ts` | The ship in the briefing's first shot: its geometry, and its light and place in the picture |
 | `hairline.mp3`, `breach.mp3` | Twelve pairs of ice snaps follow the tips. Each first snap plays at the original pitch. The background drops under the attacks. The breach carries ice and metal from right to left in 140 ms. |
 | `rail.mp3`, `cheek.mp3` | Two strains from a metal pier lead the rail and cheek buckles. The sounds play on first descent through 758 and 861 bar. |
@@ -228,7 +228,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `aftershock.mp3` | Stereo storm and low rumble for the rolling tail |
 | `thunder.mp3`, `thunder-far.mp3` | Retired recordings, no longer loaded |
 
-Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt, alarm, crush or the briefing, and links to Sound lab. The other groups run from the sky inward to the seat: Briefing (the last fade's length, the sun's flare, the echo's level), the Burnt-in titles groups (the text in every intro picture), the Telescope groups (the Probe camera, and a filter for each picture), the Photograph groups (the Probe camera of each old photograph), View, Sky, Clouds, Twisters, Cabin light, Rain on the glass, Fog on the glass, Near fog, Entry and heat, Pressure, Render. The shared flare, rush fog and smoke rows stand beside the group they act on. Many rows act only at some depths. Tuned values persist without `?dev`.
+Dev: `?dev` opens the Dev sheet. Preview jumps to a layer, plays entry, jolt, alarm, crush or the briefing, and links to Sound lab. The other groups run from the sky inward to the seat: Briefing (the last fade's length, the sun's flare, the levels of the echo, the taps and the melody), the Burnt-in titles groups (the text in every intro picture), the Telescope groups (the Probe camera, and a filter for each picture), the Photograph groups (the Probe camera of each old photograph), View, Sky, Clouds, Twisters, Cabin light, Rain on the glass, Fog on the glass, Near fog, Entry and heat, Pressure, Render. The shared flare, rush fog and smoke rows stand beside the group they act on. Many rows act only at some depths. Tuned values persist without `?dev`.
 
 Glass rain sets drop scale, rates, mist, crosswind and vertical airflow. Pressure sets cracks, first fracture depth, jolt and crush duration. Air and ice sets fog, wipe and condensation rates. Window effects overrides each effect by depth, off or full.
 

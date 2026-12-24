@@ -36,8 +36,8 @@ interface Shade { at: [number, number]; size: number; soft: number; dark: number
 export interface BriefPhoto { kind: 0 | 1 | 2; n: number; shift: number; home: number; glow: number;
   // A paper in place of the photograph, and how far its time has run.
   page?: { id: PageId; k: number; how: number };
-  // The observatory film in place of the photograph, at this second.
-  film?: number }
+  // The observatory film in place of the photograph: its second, and its speed.
+  film?: number; pace?: number }
 /** The text for one frame: its place in WORDS, its light, how far the typing is, and how long a letter fades in.
  *  Typing runs from 0, the first letter, to 1, the last. */
 export interface Said { n: number; ink: number; typed: number; soft: number }
@@ -74,8 +74,8 @@ interface Cut {
   photo?: { kind: 0 | 1 | 2; shift: number[] };
   // Papers, one after the other.
   pages?: PageId[];
-  // The observatory film.
-  film?: true;
+  // The observatory film's length in seconds. A longer or shorter cut changes its speed.
+  film?: number;
   // Still pictures that share the shot's time. Each one: half the frame's height in km at the storm,
   // and the storm: 0 open, 1 its eye shut, 2 gone.
   slides?: [number, number][];
@@ -154,7 +154,7 @@ export const CUTS: Cut[] = [
   { id: 'path', years: [1986], on: 'sun', secs: 3.8, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 7, pages: [6],
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The observatory on its mountain, on an old film. The shot stays until it is night, then black.
-  { id: 'dome', on: 'sun', secs: 4.5, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: true,
+  { id: 'dome', on: 'sun', secs: 4.5, year: 1987, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 9, film: 4.5,
     from: { behind: 90, turn: 90, range: 50, x: 0.06, y: 0.08, lit: 90, zoom: 0.4 }, to: {} },
   // The star on film, too far to show its ring. In the third picture it lights up.
   { id: 'chip', on: 'sun', secs: 5.3, tan: 0.1, gain: 0.65, haze: 0, grey: 0, pool: 0, scope: 2, world: [9, 9], probes: [
@@ -399,7 +399,7 @@ export function makeBrief(still: () => boolean) {
       // Each slide is a cut of its own.
       cut: CUTS.indexOf(c) + n / 100,
       photo: c.pages || c.film ? { kind: 0 as const, n: 0, shift: 0, home: 0, glow: 0,
-        ...(c.pages ? { page: { id: c.pages[n], k: hold ? 0.5 : k * count - n, how: c.how ?? FRAME.own[c.id] ?? FRAME.is } } : { film: k * c.secs }) } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], glow: hold ? 0 : signal(at, c.secs) } };
+        ...(c.pages ? { page: { id: c.pages[n], k: hold ? 0.5 : k * count - n, how: c.how ?? FRAME.own[c.id] ?? FRAME.is } } : { film: k * c.film!, pace: c.film! / c.secs }) } : c.photo && { kind: c.photo.kind, n, shift: c.photo.shift[n], home: c.photo.shift[0], glow: hold ? 0 : signal(at, c.secs) } };
   }
   const brief = {
     /** ?qa: holds a shot at the second given. */

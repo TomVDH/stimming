@@ -14,13 +14,14 @@ export function makeReel(file: string) {
       // A film whole in memory seeks without the server's help.
       fetch(file).then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(data => { v.src = URL.createObjectURL(data); }).catch(() => {});
     },
-    /** Copies the film's frame at this second. False until the first frame is here. */
-    show(at: number) {
+    /** Copies the film's frame at this second. False until the first frame is here. pace: the film's speed. */
+    show(at: number, pace = 1) {
       this.load();
       const v = video!;
       const runs = at > last;
       last = at;
       if (v.readyState >= 1) {
+        v.playbackRate = Math.min(4, Math.max(0.1, pace));
         const to = Math.min(at, v.duration - 0.05);
         // The film plays by itself. A held shot, or a late film, seeks.
         if (Math.abs(v.currentTime - to) > (runs ? 0.3 : 0.02) && !v.seeking) v.currentTime = to;

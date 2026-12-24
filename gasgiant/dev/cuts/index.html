@@ -11,14 +11,14 @@ footer button,select,footer input,footer textarea{font:500 14px/1.25 "Iosevka Ch
 .row{display:flex;gap:8px;align-items:center;white-space:nowrap;height:28px}.gap{margin-left:auto}#play{width:5.6em}#clock{margin-left:6px}output{color:#e6e4dc;overflow:hidden;text-overflow:ellipsis}#paper{display:flex;gap:8px;align-items:center}
 #bar{display:flex;gap:2px}#bar button,#tray button{padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;border-radius:0;touch-action:none;position:relative;font-size:13px;line-height:1;text-shadow:0 1px 3px #000;overflow:hidden}
 #bar button{flex:var(--s) 1 0;min-width:0;height:64px;background:linear-gradient(90deg,#ffd08a var(--k,0%),#0000 var(--k,0%)) 0 100%/100% 3px no-repeat,linear-gradient(#0000 45%,#000d 85%),var(--pic) var(--at) 50%/cover #26292d}#bar .now{outline:2px solid #e6e4dc;outline-offset:-2px}#bar .said:after{content:'';position:absolute;top:5px;left:calc(50% - 2.5px);width:5px;height:5px;border-radius:50%;background:#6fd0c0}#bar .held{opacity:.35}#bar .before{box-shadow:-3px 0 #6fd0c0}#bar .after{box-shadow:3px 0 #6fd0c0}#bar.lift button{overflow:visible}
-#trim,#rest{display:grid;grid-template-columns:7ch 1fr auto;gap:10px;align-items:center;white-space:nowrap}#trim{height:28px}#strip{position:relative;height:20px;background:#1a1d20;touch-action:none;cursor:pointer;margin:0 8px}#kept{position:absolute;inset:0 auto 0 0;background:#3a4046}#head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd08a;pointer-events:none}.edge{position:absolute;top:-3px;bottom:-3px;width:8px;background:#e6e4dc;cursor:ew-resize;touch-action:none}.edge:before{content:'';position:absolute;inset:-4px -8px}#edge-a{margin-left:-8px}#end{display:flex;gap:8px;align-items:center;justify-content:flex-end;width:25ch}
+#trim,#rest{display:grid;grid-template-columns:7ch 1fr auto;gap:10px;align-items:center;white-space:nowrap}#trim{height:28px}#strip{position:relative;height:20px;background:#1a1d20;touch-action:none;cursor:pointer;margin:0 8px}#kept{position:absolute;inset:0 auto 0 0;background:#3a4046}#head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd08a;pointer-events:none}.edge{position:absolute;top:-3px;bottom:-3px;width:8px;background:#e6e4dc;cursor:ew-resize;touch-action:none}.edge:before{content:'';position:absolute;inset:-4px -8px}#edge-a{margin-left:-8px}#end{display:flex;gap:8px;align-items:center;justify-content:flex-end;width:34ch}#long{width:7ch;padding:4px 5px;height:28px}
 #cut{display:flex;gap:16px;height:112px}#words{display:flex;gap:16px;overflow:auto hidden;flex:0 1 auto;min-width:0}#words>div{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;align-items:center;width:31ch}#words>.side{width:auto;flex-direction:column;align-items:stretch}#words label{margin-right:auto}#words textarea{width:100%;height:78px;padding:6px 9px;resize:none;text-transform:uppercase}#words :focus-visible{outline-offset:-2px}#words textarea.long{box-shadow:inset 0 0 0 1px #ffd08a}#words input{width:6.5ch;padding:4px 5px;height:28px}#say{flex:1 1 24ch;min-width:24ch;height:78px;padding:6px 9px;resize:none}::placeholder{color:#8b8f89}
 #tray{display:flex;gap:2px;height:48px;overflow:auto hidden;scrollbar-width:thin}#tray button{flex:0 0 66px;height:38px;background:linear-gradient(#0000 40%,#000d 90%),var(--pic) 50%/cover #26292d;cursor:grab}#tray.drop{outline:2px solid #6fd0c0}:is(#bar,#tray) .fave{color:#ffd08a}:is(#bar,#tray) .fave:before{content:'★';margin-right:3px}#fave[aria-pressed=true]{background:#ffd08a;color:#101214}#tray:empty:before{content:'Every cut is in this order.';align-self:center}
 #ghost{position:fixed;z-index:9;pointer-events:none;color:#101214;padding:112px 10px 8px;width:192px;white-space:normal;background:var(--pic) 0 0/192px 108px no-repeat #e6e4dc;font:500 13px/1 "Iosevka Charon",monospace}
 </style></head><body><div id="fit"><div id="pic"><iframe title="The toy" src="/gasgiant/?qa&planet"></iframe><div id="wait">Loading the toy</div></div></div>
 <footer><div class="row"><button id="play">Pause</button><span id="clock"></span><button id="ear" class="gap">Sound off</button><button id="haze"></button><select id="order" aria-label="Order of the cuts"></select><button id="pics">Picture list</button><button id="copy">Copy list</button><button id="drop">Delete order</button></div>
 <div id="bar"></div>
-<div id="trim"><span>Trim</span><div id="strip"><div id="kept"></div><div id="head"></div><div class="edge" id="edge-a" role="slider" tabindex="0" aria-label="Start of the cut"></div><div class="edge" id="edge-z" role="slider" tabindex="0" aria-label="End of the cut"></div></div><div id="end"><span id="kept-secs"></span><button id="untrim" hidden>Undo</button></div></div>
+<div id="trim"><span>Trim</span><div id="strip"><div id="kept"></div><div id="head"></div><div class="edge" id="edge-a" role="slider" tabindex="0" aria-label="Start of the cut"></div><div class="edge" id="edge-z" role="slider" tabindex="0" aria-label="End of the cut"></div></div><div id="end"><label>Length <input id="long" type="number" min="0.5" max="120" step="0.1"> s</label><span id="kept-secs"></span><button id="untrim" hidden>Undo</button></div></div>
 <div class="row"><output></output><button id="fave">Fave</button><div id="paper" class="gap"><label for="way">Paper</label><select id="way"></select><button id="every">Use for all papers</button></div></div>
 <div id="cut"><div id="words"></div><textarea id="say" placeholder="Note" aria-label="Note on this cut" spellcheck="false"></textarea></div>
 <div id="rest"><span>Unused</span><div id="tray" aria-label="Cuts not in this order"></div></div></footer>
@@ -34,8 +34,8 @@ const f = v => (v = Math.round(v * 10) / 10, `${Math.floor(v / 60)}:${(v % 60).t
   start = id => store.trims[id]?.[0] ?? 0, end = id => store.trims[id]?.[1] ?? secs[id], len = id => end(id) - start(id), sum = a => a.reduce((n, i) => n + len(i), 0);
 // The splash screen is not part of the intro's time.
 const from = () => sum(reel.slice(0, cut).filter(x => !x.startsWith('splash')));
-// The echo comes in 1.4 s before the first text of the order starts.
-function echo() { let at = 0; for (const id of reel) { if (id.startsWith('splash')) continue; const w = gg.WORDS.find(w => w.cut === id && w.from < end(id)); if (w) { gg.MUSIC.at = Math.max(0, at + Math.max(0, w.from - start(id)) - 1.4); return; } at += len(id); } }
+// The echo comes in 1.4 s before the first text of the order starts. The synth's beats follow the cuts.
+function echo() { const marks = [0]; for (const id of reel) if (!id.startsWith('splash')) marks.push(marks.at(-1) + len(id)); if (marks.join() !== gg.MUSIC.cuts.join()) gg.MUSIC.cuts = marks; let at = 0; for (const id of reel) { if (id.startsWith('splash')) continue; const w = gg.WORDS.find(w => w.cut === id && w.from < end(id)); if (w) { gg.MUSIC.at = Math.max(0, at + Math.max(0, w.from - start(id)) - 1.4); return; } at += len(id); } }
 function draw() {
   if (stood && (run || !gg.WORDS.includes(stood) || stood.cut !== reel[cut])) stood = null; gg.brief.line = stood ? gg.WORDS.indexOf(stood) : null;
   echo(); const id = reel[cut]; gg.brief.hold = [gg.CUTS.findIndex(x => x.id === id), t]; gg.brief.trim = [start(id), end(id)]; const now = from() + t - start(id); gg.brief.clock = run ? id.startsWith('splash') ? 0 : now : -1; gg.brief.wait = id.startsWith('splash');
@@ -49,7 +49,7 @@ function draw() {
 const FOCUS = { shade: 36, early: 70, faces: 62, seal: 78, cargo: 74, home: 60, rooms: 78, sun: 42, eclipse: 45, far: 84, dot: 72, sent: 50, chip: 66, heat: 46, white: 40, violet: 20, azure: 8, voyage: 38, crew: 48, near: 50, star: 68, rim: 4, storm: 30, news: 100, log: 78, mag: 52, path: 78, paper: 80, bread: 72, lines: 62, symbol: 62, field: 62, dome: 32, dates: 70, list: 74, 'splash-planet': 8 };
 const paint = (b, id) => { const x = base(id); b.style.setProperty('--pic', `url(thumbs/${x}.jpg)`); b.style.setProperty('--at', `${FOCUS[x] ?? 50}%`); };
 const own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
-const store = { orders: {}, faves: [], notes: {}, words: {}, trims: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
+const store = { orders: {}, faves: [], notes: {}, words: {}, trims: {}, secs: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
 let name = 'First order', noted = '', worded = '', first = null;
 // The text lines. Each change goes to the toy at once, and to this browser's store.
 const linesOf = id => gg.WORDS.filter(w => w.cut === id);
@@ -84,9 +84,18 @@ const tenth = v => Math.round(v * 10) / 10;
 function strip(id) {
   const a = start(id), z = end(id), all = secs[id], at = v => `${v / all * 100}%`;
   $('#kept').style.left = $('#edge-a').style.left = at(a); $('#kept').style.width = at(z - a); $('#edge-z').style.left = at(z); $('#head').style.left = at(t);
-  $('#kept-secs').textContent = z - a < all - 0.05 ? `${(z - a).toFixed(1)} of ${all.toFixed(1)} s` : `${all.toFixed(1)} s`; $('#untrim').hidden = !store.trims[id];
+  $('#kept-secs').textContent = z - a < all - 0.05 ? `of ${all.toFixed(1)} s` : ''; if (document.activeElement !== $('#long')) $('#long').value = tenth(z - a); $('#untrim').hidden = !store.trims[id] && !store.secs[id];
   for (const [q, v] of [['#edge-a', a], ['#edge-z', z]]) { $(q).setAttribute('aria-valuemin', 0); $(q).setAttribute('aria-valuemax', all); $(q).setAttribute('aria-valuenow', v); $(q).setAttribute('aria-valuetext', `${v.toFixed(1)} s`); }
 }
+// A new length changes the cut's speed. Its trim and its texts keep their places in the picture's move.
+let full = {};
+function stretch(id, long) {
+  const k = long / len(id), t0 = store.trims[id], all = tenth(secs[id] * k), a = tenth(start(id) * k), z = tenth(a + long);
+  secs[id] = t0 ? Math.max(z, all) : long; gg.CUTS.find(c => c.id === id).secs = secs[id]; if (t0) store.trims[id] = [a, z];
+  if (Math.abs(secs[id] - full[id]) < 0.05) { delete store.secs[id]; secs[id] = gg.CUTS.find(c => c.id === id).secs = full[id]; } else store.secs[id] = secs[id];
+  for (const w of linesOf(id)) w.from = Math.round(w.from * k * 100) / 100; keep(id); stood = null; t = start(id); build(); panel(); draw();
+}
+$('#long').onchange = e => { const id = reel[cut], v = tenth(+e.target.value); if (!ready || !(v >= 0.5)) return void (e.target.value = tenth(len(id))); stretch(id, Math.min(120, v)); };
 // The picture shows the frame at the edge that moves.
 function trim(id, a, z, first) {
   const all = secs[id], least = Math.min(1, all); run = false; mark(); stood = null;
@@ -102,7 +111,7 @@ for (const first of [true, false]) {
     e.onpointerup = e.onpointercancel = () => { e.onpointermove = e.onpointerup = e.onpointercancel = null; if (moved) trimmed(); }; };
   e.onkeydown = k => { const d = { ArrowLeft: -1, ArrowRight: 1 }[k.key]; if (!d || !ready) return; k.preventDefault(); k.stopPropagation(); const id = reel[cut], by = d * (k.shiftKey ? 1 : 0.1); trim(id, start(id) + (first ? by : 0), end(id) + (first ? 0 : by), first); trimmed(); };
 }
-$('#untrim').onclick = () => { delete store.trims[reel[cut]]; bar.children[cut].style.setProperty('--s', secs[reel[cut]]); trimmed(); };
+$('#untrim').onclick = () => { const id = reel[cut]; delete store.trims[id]; if (store.secs[id]) { stretch(id, full[id]); for (const w of linesOf(id)) w.from = tenth(w.from); keep(id); } bar.children[cut].style.setProperty('--s', secs[reel[cut]]); trimmed(); };
 // A press on the strip shows that second.
 $('#strip').onpointerdown = p => { if (p.button || !ready) return; const s = $('#strip'), r = s.getBoundingClientRect(), id = reel[cut], to = p => { run = false; mark(); stood = null; t = Math.max(start(id), Math.min(end(id) - 0.02, (p.clientX - r.left) / r.width * secs[id])); }; s.setPointerCapture(p.pointerId); to(p); s.onpointermove = to; s.onpointerup = s.onpointercancel = () => { s.onpointermove = s.onpointerup = s.onpointercancel = null; }; };
 // A drag on the picture moves the text that is in view.
@@ -201,7 +210,7 @@ requestAnimationFrame(tick);
     if (performance.now() - started > 60000) { $('#wait').textContent = 'The toy did not start. Reload the page.'; return; } }
   // The saved orders name the splash screen `splash-planet`.
   gg.CUTS.push({ ...gg.CUTS.find(c => c.id === 'splash'), id: 'splash-planet' }); gg.WORDS.push({ ...gg.WORDS.find(w => w.cut === 'splash'), cut: 'splash-planet' });
-  secs = Object.fromEntries(gg.CUTS.map(x => [x.id, x.secs])); first = structuredClone(gg.WORDS); for (const k in store.words) if (k in secs) put(k, structuredClone(store.words[k])); for (const k in store.orders) store.orders[k] = store.orders[k].filter(id => id in secs); for (const k in store.trims) { const [a, z] = store.trims[k]; if (!(k in secs) || !(a >= 0 && z > a && a < secs[k])) delete store.trims[k]; else store.trims[k][1] = Math.min(z, secs[k]); } if (store.orders[store.name] ?? REELS[store.name]) { name = store.name; reel = store.orders[name] ?? REELS[name]; list(); } build();
+  secs = Object.fromEntries(gg.CUTS.map(x => [x.id, x.secs])); full = { ...secs }; for (const k in store.secs) if (k in secs && store.secs[k] >= 0.5) gg.CUTS.find(c => c.id === k).secs = secs[k] = store.secs[k]; else delete store.secs[k]; first = structuredClone(gg.WORDS); for (const k in store.words) if (k in secs) put(k, structuredClone(store.words[k])); for (const k in store.orders) store.orders[k] = store.orders[k].filter(id => id in secs); for (const k in store.trims) { const [a, z] = store.trims[k]; if (!(k in secs) || !(a >= 0 && z > a && a < secs[k])) delete store.trims[k]; else store.trims[k][1] = Math.min(z, secs[k]); } if (store.orders[store.name] ?? REELS[store.name]) { name = store.name; reel = store.orders[name] ?? REELS[name]; list(); } build();
   looks(); gg.brief.hold = [0, 0]; await new Promise(r => setTimeout(r, 900)); $('#wait').hidden = true; ready = true; ear.textContent = gg.sound.on ? 'Sound on' : 'Sound off'; last = performance.now();
 })();
 window.story = { go, secs: () => secs, get state() { return { cut, t, run, ready, id: reel[cut], total: ready && sum(reel) }; }, show(id, at) { run = false; mark(); if (!reel.includes(id)) { reel = [id]; build(); } cut = reel.indexOf(id); t = at; draw(); } };

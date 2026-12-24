@@ -102,7 +102,7 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
   };
   return {
     /** Draws a photograph in display colour. The shared probe camera adds the grain and the pixels. */
-    draw(out: RenderTarget, { kind, n, shift, home, glow, page, film }: BriefPhoto) {
+    draw(out: RenderTarget, { kind, n, shift, home, glow, page, film, pace }: BriefPhoto) {
       U.asp.value = out.width / out.height;
       if (page) {
         const { how } = page;
@@ -114,7 +114,7 @@ export function makePhoto(T: typeof import('three/tsl'), G: typeof import('three
       }
       if (film != null) {
         // Without the film, the last paper stays on show.
-        if (!reel.show(film)) return pages.draw(out, 6, 1);
+        if (!reel.show(film, pace)) return pages.draw(out, 6, 1);
         strip.needsUpdate = true;
         U.plate.value = Math.floor(film * 12);
         // Night falls, and the film ends in black.

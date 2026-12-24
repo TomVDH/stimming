@@ -5,8 +5,9 @@ import type { BurnIn } from '../../shared/burnin-tsl.js';
 import { fxValues } from '../../shared/fxrows.js';
 import type { Said } from './brief.js';
 
-/** The second of the briefing when the echo comes in. The cuts page sets it for its own order. */
-export const MUSIC = { at: 0 };
+/** The second of the briefing when the echo comes in, and each cut's start with the briefing's end last.
+ *  The cuts page sets both for its own order. No cuts: the toy's own. */
+export const MUSIC = { at: 0, cuts: [] as number[] };
 /** How a paper stands in the picture: 0 full screen, 1 lamp at the right, 3 in a film reader, 4 full screen and moving in, 5 full screen and moving across, 6 a full-screen negative.
  *  `own`: one cut's way, by its id. `on`: a paper stands beside the text. */
 export const FRAME = { is: 3, on: false, own: {} as Record<string, number> };
