@@ -7,7 +7,7 @@ scene.background = DARK;
 export const camera = new PerspectiveCamera(26, 16 / 9, 1, 400);
 
 /** The light levels; the Dev sheet (?dev) edits them. */
-export const LIGHT = { key: 2.2, rear: 1.1, fill: 1.4 };
+export const LIGHT = { key: 3.6, rear: 0, fill: 1.5 };
 export const fill = new HemisphereLight(0xdfe4ea, 0x57544f, LIGHT.fill);
 // The key comes over the viewer's left shoulder, so it reaches into the cut.
 export const key = new DirectionalLight(0xfff4e6, LIGHT.key);
@@ -27,4 +27,5 @@ key.shadow.normalBias = 0.1;
 // The rear light shows the block from behind. It casts no shadow.
 export const rear = new DirectionalLight(0xe6ecf5, LIGHT.rear);
 rear.position.set(30, 30, -106);
+rear.visible = LIGHT.rear > 0;
 scene.add(fill, key, key.target, rear);

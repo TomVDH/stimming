@@ -3,6 +3,7 @@ import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, F
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
+import type { Block } from '../field.ts';
 import { DARK, scene } from './world.ts';
 
 export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x6f6f6e), bed: new Color(0x807e79),
@@ -13,10 +14,14 @@ export type Tone = keyof typeof GREY;
 
 // Solid parts never open. A wire is too thin to cast a clean shadow. A wall opens when it faces the camera.
 // A tube is open on the side that faces the camera. The earth under the square opens with the back wall.
-const KINDS = ['solid', 'wire', 'earth', 'front', 'back', 'left', 'right', 'tubeA', 'tubeB'] as const;
+// Big boxes are in the distance field, so the field casts their shadows and the shadow map leaves them out.
+const KINDS = ['solid', 'big', 'wire', 'earth', 'front', 'back', 'left', 'right', 'tubeA', 'tubeB'] as const;
 export type Kind = typeof KINDS[number];
 const parts = Object.fromEntries(KINDS.map(k => [k, [] as BufferGeometry[]])) as Record<Kind, BufferGeometry[]>;
 let kind: Kind = 'solid';
+/** The big boxes, for the distance field. */
+export const BLOCKS: Block[] = [];
+const TONES = Object.keys(GREY);
 /** Sends the parts that build() adds to one kind. */
 export function into(k: Kind, build: () => void) {
   kind = k;
@@ -33,7 +38,14 @@ export function add(g: BufferGeometry, tone: Tone) {
 }
 /** A box from one corner to the other; the ends come in any order. */
 export function box(tone: Tone, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) {
-  add(new BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), tone);
+  const size = [Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)], [least, mid] = [...size].sort((a, b) => a - b), big = kind === 'solid' && least >= 0.25 && mid >= 0.6;
+  if (big) {
+    BLOCKS.push({ lo: [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], hi: [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)], tone: TONES.indexOf(tone) });
+    // The field ends at the front of the block. A part beyond it stays in the shadow map.
+    if (Math.max(z0, z1) < BLOCK.front + 0.1) kind = 'big';
+  }
+  add(new BoxGeometry(...size).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), tone);
+  if (big) kind = 'solid';
 }
 /** A slab with holes: one box for each cell that no hole covers. */
 export function slab(tone: Tone, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, holes: Hole[]) {

@@ -52,6 +52,8 @@ Tom, 2026-12-23, on the square's layout and a first view from its side: "Build i
 Tom, 2026-12-23: "some greenspaces and efficient" pedestrian "crossings", "perhaps an angular park with a grass patch and a knoll with flowers in the" corner.
 Tom, 2026-12-23: "Good, build the tram".
 Tom, 2026-12-23: "simple yet clean catenaries by the station and for the tram".
+Tom, 2026-12-24: "lets GI and RT the shadow and light here".
+
 Tom, 2026-12-23: the tram must "turn off at the roundabout" and "cross the street"; its way is "Under the station". Roundabouts have no traffic lights.
 
 ## Controls
@@ -66,7 +68,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Quality and Reset (the square again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: mirror, light inside, lamps, glass. Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -98,6 +100,8 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/detail.js` | `detail`: the pixel ratio and the slow-frame steps |
 | `shared/intro.js` | `intro` |
 | `shared/trafficsim.js` | Paths, lanes that paths share, lights, and the drivers; Dev group "Traffic sim" |
+| `shared/probegi.js`, `probegi-fx.js`, `gl.js` | `makeProbeGI`, `PROBEGI_FX`, `linked`: the bounced light; Dev group "Probe GI" |
+| `shared/fxrows.js` | `fxRows`: the Dev rows of a shared effect |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
 | `shared/cars.js` | `makeCar`: the cars and vans with their lamps, through `src/scene/carkit.js` |
 | `shared/carsprings.js` | `makeSway`, `stepSway`, `SPRINGS`: how a car's body leans |
@@ -112,7 +116,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 61 | The page |
-| `src/main.ts` | 38 | Boot |
+| `src/main.ts` | 46 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 54 | Frame loop and draw |
@@ -127,8 +131,10 @@ Local copies of shared code: none.
 | `src/routes.ts` | 255 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 232 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
-| `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 167 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
+| `src/scene/light.ts` | 173 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
+| `src/scene/grey.ts` | 179 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/build.ts` | 210 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
@@ -148,24 +154,29 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 117 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 73 | Bar spec |
+| `src/ui/bar.ts` | 84 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | 4096 x 2048 | Depth | Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
-| Scene | Screen | `MeshStandardMaterial`, patched | Nine meshes: the solid block, the wires (no shadow), the soil under the square, four walls, two tubes. One instanced mesh for the traffic lights' lamps |
+| Probes | 26 x 8 x 39 probes, 160 rays each | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
+| Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
+| Scene | Screen | `MeshStandardMaterial`, patched | Ten meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes. One instanced mesh for the traffic lights' lamps |
 | Scene, cars | Screen | The materials of `shared/cars.js`, patched again in `cars.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
 | Scene, vehicles | Screen | `MeshStandardMaterial`, patched in `kit.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
-The patch does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
+`light.ts` patches every lit material once more. The probes give its bounced light. Where the shadow map leaves some sun, a ray marches the field to the sun; the shadow's edge widens with the way from its caster.
+
+The patch of the block does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
 
 ### Uniforms
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
+| `uField` | sampler3D | The distance to the nearest big box, in metres | 212 x 88 x 268, half floats |
+| `uSunWide` | float | The sun's width, as a slope | 0.03 |
 | `uOpen` | float | One wall's opening | 0 shut to 1 open |
 | `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 86 m; right 43.5 to 72 m; back 138 to 156 m; front 20.6 to 55 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
@@ -184,7 +195,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23. With the square's buses: 57 draw calls, 1.31 to 1.44 million triangles, shadows included, and 60 frames a second over 9 s at 930 x 926 in the pane. With the people on the square: 57 draw calls, 1.32 million triangles, 60 frames a second over 9 s at 902 x 926, middle 16.7 ms, longest 33.4 ms. With the real trains, and with fewer edges on the round corners of all vehicles: 61 draw calls, 1.09 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.5 ms. With the real cars and vans: 81 to 84 draw calls, 1.16 to 1.35 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.7 ms |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23. With the square's buses: 57 draw calls, 1.31 to 1.44 million triangles, shadows included, and 60 frames a second over 9 s at 930 x 926 in the pane. With the people on the square: 57 draw calls, 1.32 million triangles, 60 frames a second over 9 s at 902 x 926, middle 16.7 ms, longest 33.4 ms. With the real trains, and with fewer edges on the round corners of all vehicles: 61 draw calls, 1.09 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.5 ms. With the real cars and vans: 81 to 84 draw calls, 1.16 to 1.35 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.7 ms. With the bounced light and the traced sun: 60 frames a second at 1982 x 1820 on a quiet Mac, 48 to 51 on a busy one, 2026-12-24. The field and the probes take about 0.1 s at the start |
 
 ## State and storage
 
@@ -203,6 +214,8 @@ None.
 `tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the subway lines and their escalators keep clear of each other, the lanes fit the road, each platform lies close to its trains, the square's strips join, the roundabout fits its lanes, and each tree stands on its lawn.
 
 `tests/transit-rail.test.mjs`: each vehicle stops at its platform, a tram crosses on green and enters the ring only when it is clear, a tram touches no road vehicle, the turning tracks keep off kerbs, columns and each other, no car stops hard, the ring is open for more than half of the time, and the square's poles keep off the roads and crossings.
+
+`tests/transit-field.test.mjs`: the field is exact near a box and never too long, and no thin part has a gap.
 
 `tests/transit-traffic.test.mjs`: the paths are smooth, one group at most has green, no vehicle touches another or runs a red light, and the buses stop in their bays and shut their doors before they move.
 

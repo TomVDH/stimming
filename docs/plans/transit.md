@@ -191,6 +191,7 @@ Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s
 
 ## The light
 
+- Built (Tom, 2026-12-24: "lets GI and RT the shadow and light here"): bounced light from `shared/probegi.ts`, and sun shadows traced through a distance field of the block. The rest of this list is still to come.
 - Night by default. `shared/daytime.js` drives the hour, as in Robot car park.
 - Lamps that belong there: strips over the concourse and the subway, street lamps, a few shop fronts, the light inside each vehicle, headlights.
 - The subway is cooler, the concourse warmer, the street mostly dark. The light comes from lamps on concrete, tile, steel and glass, never from glowing edges.
@@ -217,7 +218,7 @@ Two parts do not exist yet, and other toys could use them. Each needs its own be
 - Scene: three.js 0.170, WebGL, TypeScript in `transit/src/`. No downloads.
 - 60 fps on Tom's screen, never under 30. At most 250 draw calls and 1.5 million triangles.
 - One merged mesh for each material of the building. One instanced mesh for each material of a vehicle kind. The crowd is one draw for each body type.
-- One light casts shadows. People get a soft contact shadow.
+- One light casts shadows: the big boxes through the distance field, all else through the shadow map. People get a soft contact shadow.
 - Slow-frame steps: pixel ratio, then haze size, then shadow rate, then the crowd.
 - Reduced motion: no timetable, people stand. A tap shows the vehicle at its stop with no travel.
 - A narrow stage keeps the middle 68 m in view.

@@ -7,6 +7,9 @@ import type { CamKey } from '../view.ts';
 import { fill, key, LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { LOOK } from '../scene/kit.ts';
+import { GLOW, PROBES, relight, tune } from '../scene/light.ts';
+import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
+import { fxRows } from '../../../shared/fxrows.js';
 import { CUT } from '../scene/cut.ts';
 import { SPRINGS } from '../scene/carkit.js';
 import { draw, tv, wake } from '../loop.ts';
@@ -21,7 +24,12 @@ const springRow = (id: keyof typeof SPRINGS, label: string, min: number, max: nu
 });
 const lightRow = (id: keyof typeof LIGHT, label: string) => ({
   id: `light-${id}`, label, type: 'slider' as const, min: 0, max: 8, step: 0.05, value: LIGHT[id], persist: true, group: 'Light',
-  onInput: (v: number) => { LIGHT[id] = v; key.intensity = LIGHT.key; rear.intensity = LIGHT.rear; fill.intensity = LIGHT.fill; draw(); },
+  onInput: (v: number) => { LIGHT[id] = v; key.intensity = LIGHT.key; rear.intensity = LIGHT.rear; rear.visible = LIGHT.rear > 0; fill.intensity = LIGHT.fill; relight(); draw(); },
+});
+
+const glowRow = (id: keyof typeof GLOW, label: string, max: number, step: number) => ({
+  id: `glow-${id}`, label, type: 'slider' as const, min: 0, max, step, value: GLOW[id], persist: true, group: 'Light',
+  onInput: (v: number) => { GLOW[id] = v; if (id === 'sun') tune(); else relight(); draw(); },
 });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
@@ -32,6 +40,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     lightRow('key', 'Key light'),
     lightRow('rear', 'Rear light'),
     lightRow('fill', 'Sky fill'),
+    glowRow('room', 'Ceilings underground', 6, 0.05),
+    glowRow('sun', 'Sun shadow: soft edge', 0.2, 0.002),
+    ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
     { id: 'cut-time', label: 'Wall opens in (s)', type: 'slider' as const, min: 0.1, max: 3, step: 0.05, value: CUT.time, persist: true, group: 'Cutaway',

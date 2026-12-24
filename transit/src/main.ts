@@ -5,6 +5,7 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/build.ts';
+import { lightUp, relit } from './scene/light.ts';
 import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
@@ -23,11 +24,18 @@ const redraw = () => { resize(); if (state.ready) draw(); };
 onRung(redraw);
 new ResizeObserver(redraw).observe(stage);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
-canvas.addEventListener('webglcontextrestored', () => { renderer.shadowMap.needsUpdate = true; redraw(); wake(); });
+canvas.addEventListener('webglcontextrestored', async () => {
+  await relit().catch(() => {});
+  renderer.shadowMap.needsUpdate = true;
+  redraw();
+  wake();
+});
 bindInput(wake);
 
 (async () => {
   resize();
+  // With no bounced light the block keeps its plain lights.
+  await lightUp().catch(err => { console.warn('Transit hub: no bounced light', err); renderer.resetState(); });
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   draw();
