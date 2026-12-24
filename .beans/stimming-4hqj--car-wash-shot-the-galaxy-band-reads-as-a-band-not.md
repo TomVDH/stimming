@@ -1,0 +1,26 @@
+---
+# stimming-4hqj
+title: 'Car wash: shot: the galaxy band reads as a band, not as a pale streak over the sign'
+status: todo
+type: task
+tags:
+    - visible
+created_at: 2026-12-24T11:43:12Z
+updated_at: 2026-12-24T11:43:12Z
+parent: stimming-pgku
+---
+
+Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
+
+**Saw:** A pale vertical streak stands in the sky over the CAR WASH sign. The doc says the galaxy rises behind the building.
+
+**Change:** Shape the band: width, dark lanes, a tilt. Or lower its level until it reads as sky.
+
+| Visible | Touches `shared/` or the menu | Copy of a shared effect |
+|---|---|---|
+| yes | no | no |
+
+- [ ] Tom picks it
+- [ ] The change, alone
+- [ ] A look in motion; Tom's verdict
+- [ ] Toy doc updated
