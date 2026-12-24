@@ -3,8 +3,9 @@
 title: 'Explosion card: raise each of the ten kinds, one by one'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-24T20:52:59Z
-updated_at: 2026-12-24T20:52:59Z
+updated_at: 2026-12-24T20:59:40Z
 ---
 
 Tom, 2026-12-24, on the six new kinds: 'nah we gotta do better work per explosion here -- finish all first before we get to that'. So no kinds 7 to 15 and no sorting of the smoke modules before these ten are right.
@@ -24,3 +25,8 @@ Tom, 2026-12-24, on the six new kinds: 'nah we gotta do better work per explosio
 ## State, 2026-12-24
 Pass one over all ten, judged in still pictures from first flash to late cloud. Open until Tom has seen them in motion.
 Weakest now: the quarry's dust still reads as one long roll; the fertilizer's sheds are small in the frame; the first half second of the big fireballs is near white.
+
+## Speed
+On screen the card ran at 13 fps with the Fable session on the same GPU. At 1020 x 1350: march 23 to 33 ms, picture 14 ms, gas step about 11 ms. Fix: skip empty air by blocks, light the smoke with fewer reads, draw the still scenery once.
+
+After, same size, best of twelve with other sessions on the GPU: whole picture 30 to 10 ms for Desert, 30 to 13 ms for Oil, 18 ms for Ocean (its mirror); the still scenery draws once. The ten look the same as before.
