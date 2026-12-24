@@ -504,7 +504,7 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
     const FROM = 5, lit = t - FROM, quiet = lit < 0, u = Math.max(0, lit);
     const ruin = quiet ? 0 : ease(9, 14, u) * Math.max(0, 1 - u / 60);
     return {
-      ...none, start: FROM, pale: 1 - ease(0.5, 2.2, lit), other: [0.36, 0.345, 0.33], radius: 8 * s, height: 4.6 * s, on: !quiet && lit < 0.3 ? 1 : 0, out: 85 * s, hot: 4.9, smoke: 5.5, shape: [1, 0.9, 30 * s],
+      ...none, start: FROM, pale: 1 - ease(0.5, 2.2, lit), other: quiet ? [0.36, 0.345, 0.33] : [0.11, 0.075, 0.055], radius: 8 * s, height: 4.6 * s, on: !quiet && lit < 0.3 ? 1 : 0, out: 85 * s, hot: 4.9, smoke: 5.5, shape: [1, 0.9, 30 * s],
       dustRadius: (u < 4 ? 14 : 9) * s, dust: quiet ? 0 : u < 4 ? 0.9 : Math.max(0.85 * Math.max(0, 1 - (u - 4) / 30), 0.22 * ruin), push: quiet ? 0 : 110 * s * Math.max(0, 1 - u / 3),
       jet: quiet ? { radius: 1.9 * unit, length: 3 * unit, speed: 85 + 25 * Math.sin(t * 5), heat: 5, smoke: 2.2 } : ruin > 0 ? { radius: 2.2 * unit, length: 2.5 * unit, speed: 50, heat: 1.6 * ruin, smoke: 0 } : null,
       // Damp sea air: a white dome swells and is gone in a moment.
@@ -536,7 +536,7 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
     // First the fuel drifts out as a low, pale mist. Then all of it burns at once.
     const lit = t - 2.6, mist = lit < 0;
     return {
-      ...none, start: 2.6, pale: 1 - ease(0, 0.35, lit), radius: s * (mist ? 3 + 11 * ease(0, 2.4, t) : 14), height: mist ? 1.2 : 2.6, on: lit < 0.4 ? 1 : 0, out: mist ? 24 : 70 * s, hot: mist ? 0 : 8, smoke: mist ? 0.55 : 2.2,
+      ...none, start: 2.6, pale: mist ? 1 : 0, radius: s * (mist ? 3 + 11 * ease(0, 2.4, t) : 14), height: mist ? 1.2 : 2.6, on: lit < 0.4 ? 1 : 0, out: mist ? 24 : 70 * s, hot: mist ? 0 : 8, smoke: mist ? 0.55 : 2.2,
       shape: mist ? [3.2, 0.9, 0] : [2.1, 0.8, 60 * s],
       dustRadius: 14 * s, dust: mist ? 0 : 0.5 * Math.max(0, 1 - lit / 12), push: mist ? 0 : 90 * s * Math.max(0, 1 - lit / 2),
       flash: mist ? 0 : 0.75 * Math.exp(-lit / 0.35), heat: mist ? 0 : 2.8 * Math.exp(-lit / 5), rise: s * (3 + 28 * (1 - Math.exp(-Math.max(0, lit) / 20))),
@@ -745,8 +745,11 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
       fluid.set({ weight: v.weight * b.pull });
       jet(0, at, [0, 1, 0], b.jet ?? STILL);
       glow([at[0], at[1] + b.rise * unit, at[2]], b.heat, b.flash * v.flash, look.flash);
-      // A sooty fireball hides most of its own light.
-      if (look.glare < 2) uniforms.uExGlow.value.multiplyScalar(0.45);
+      // A sooty fireball hides most of its own light, so its flash lights the place and not its smoke.
+      if (look.glare < 2) {
+        uniforms.uExGlow.value.set(...FIRE).multiplyScalar(b.heat + b.flash * v.flash * 0.6);
+        uniforms.uExUnder.value.set(...FIRE).multiplyScalar(b.heat * 0.35);
+      }
       // The ball starts white-hot, then its fire shows.
       uniforms.uExK.value.y = v.flame * (1 + look.glare * b.flash);
       // The front runs in real time, whatever the pace of the cloud.

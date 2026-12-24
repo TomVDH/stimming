@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T20:52:59Z
-updated_at: 2026-12-24T21:14:16Z
+updated_at: 2026-12-24T23:56:50Z
 ---
 
 Tom, 2026-12-24, on the six new kinds: 'nah we gotta do better work per explosion here -- finish all first before we get to that'. So no kinds 7 to 15 and no sorting of the smoke modules before these ten are right.
@@ -39,4 +39,4 @@ A shed burns with grey smoke for five seconds of the shot's clock, then the stor
 
 ## Fireballs (Tom: 'Yes, the fireballs')
 Fuel fires have their own colours now: deep red edge, orange body, yellow heart, with dark soot between. The nuclear balls stay white and smooth. Seen in stills.
-Left: fuel-air and fertilizer are still pale for about the first 0.2 s, in the flash.
+The first instant is orange too: the flash lights the place, not the fireball's own soot.
