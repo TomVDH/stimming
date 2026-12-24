@@ -10,6 +10,7 @@
 //   look     FRAME, fillAt(), polish(), scatter(), beyond()
 //   air      airAt(), AIR0, AIR
 //   lamp     lampSelf(p, t), and wick: wickAt(s, j) for a room with flames
+// It also gives lamps, glow (their light), tap (a finger's reach) and words (their action).
 
 import { OUTPUT } from '../shared/output.js';
 export const HEAD = `#version 300 es

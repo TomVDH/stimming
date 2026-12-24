@@ -126,7 +126,7 @@ const candles = makeCandles();
 const giValues = fxValues(PROBEGI_FX, ID);
 
 /* ---------- bar ---------- */
-const CANDLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2c1.5 1.7 2 2.6 2 3.6a2 2 0 0 1-4 0c0-1 .5-1.9 2-3.6z"/><path d="M5.7 8.6h4.6v5.9H5.7z"/></svg>';
+const WORDS = ROOM.words, LAMP = `<svg viewBox="0 0 16 16" aria-hidden="true">${WORDS.icon}</svg>`;
 const fmt = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 // The Dev offsets of the camera; a new view sets them back.
 let off = { ...REST };
@@ -140,7 +140,7 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'day', key: 'Space', onPress: () => toggleRun() },
     { verb: 'now', key: 'N', onPress: () => toNow() },
     ...(VIEWS.length > 1 ? [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => nextView() }] : []),
-    ...(LAMPS ? [{ verb: 'candles', label: 'Candles', icon: CANDLE, key: 'C', onPress: () => allCandles() }] : []),
+    { verb: 'candles', label: WORDS.label, icon: LAMP, key: WORDS.key, onPress: () => allCandles() },
   ],
   slider: { label: 'Sun', min: H_MIN, max: H_MAX, step: 0.01, value: sim.hour, onInput: v => aim(v, 'slider') },
   settings: VIEWS.length < 2 ? [] : [{
@@ -154,20 +154,20 @@ const ui = initPage({ id: ID, bar: {
     ...fxRows(PROBEGI_FX, giValues, (key, v) => { R?.tuneGI(key, v); poke(); }),
   ],
   quality: true,
-  keys: [['drag', 'move the sun'], ['click', LAMPS ? 'light a sconce, or stir the dust' : 'stir the dust'], ['arrows', 'quarter hour']],
+  keys: [['drag', 'move the sun'], ['click', `${WORDS.short}, or stir the dust`], ['arrows', 'quarter hour']],
   help: [
     ['drag', `Drag across the ${ROOM.place} to move the sun through the day`],
-    ...(LAMPS ? [['click', 'Tap a sconce to light its candles; tap again to put them out']] : []),
-    ['click', `Tap ${LAMPS ? 'anywhere else' : 'the room'} to stir the dust in the light`],
+    ['click', WORDS.tap],
+    ['click', 'Tap anywhere else to stir the dust in the light'],
     ['Space', 'Press Space to run the day on to dusk'],
     ['arrows', 'Press the arrows to move the sun a quarter hour'],
     ['N', 'Go to the time now'],
     ...(VIEWS.length > 1 ? [['V', 'Go to the next view']] : []),
-    ...(LAMPS ? [['C', 'Light all the candles, or put them out']] : []),
+    [WORDS.key, WORDS.all],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });
-const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N', 'v', 'V', 'c', 'C']), sleepMs: 4000 });
+const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N', 'v', 'V', WORDS.key, WORDS.key.toLowerCase()]), sleepMs: 4000 });
 const snd = makeSound(kit);
 
 /* ---------- GL ---------- */
@@ -224,13 +224,13 @@ let spots = null;
 function findSpots() {
   const out = [];
   for (let i = 0; i < LAMPS; i++) {
-    const v = ROOM.lamps[i].map((c, a) => c - (a === 1 ? 0.12 : 0) - cam.pos[a]);
+    const v = ROOM.lamps[i].map((c, a) => c - (a === 1 ? ROOM.tap.drop : 0) - cam.pos[a]);
     const [x, y, z] = [cam.R, cam.U, cam.F].map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]);
     if (z < 0.3) continue;
     const sx = (x / (z * cam.tanX) + 1) / 2, sy = (1 - y / (z * cam.tanY)) / 2;
     if (sx < 0 || sx > 1 || sy < 0 || sy > 1) continue;
     if (R.depthAt(sx * canvas.width, (1 - sy) * canvas.height) < Math.hypot(...v) - 0.6) continue;
-    out.push({ i, x: sx * cssW, y: sy * cssH, r: Math.max(24, 0.45 * cssH / (2 * cam.tanY * z)) });
+    out.push({ i, x: sx * cssW, y: sy * cssH, r: Math.max(24, ROOM.tap.size * cssH / (2 * cam.tanY * z)) });
   }
   return out;
 }
@@ -356,7 +356,8 @@ function state() {
     motes: Math.round((lv >= 3 ? 3000 : 6000) * ROOM.light.motes),
     candles, sway: drifting,
     bloomLevels: lv >= 3 ? 4 : 6, bloomK: 0.3,
-    expo: ROOM.light.expo + 1.6 * (1 - L.day),
+    // The eye closes a little as more lamps burn.
+    expo: (ROOM.light.expo + 1.6 * (1 - L.day)) / (1 + ROOM.light.adapt * candles.level.reduce((a, k) => a + k, 0)),
     frameNo,
     ...qaOver,
   };
@@ -371,7 +372,7 @@ function draw() {
     sim.litMoon = sim.moon;
     sim.litInner = sim.inner;
   }
-  candles.flicker(sim.time, drifting);
+  candles.flicker(sim.time, ROOM.glow.steady ? 0 : drifting);
   R.frame(state());
 }
 

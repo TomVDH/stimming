@@ -378,11 +378,20 @@ const vec3 AIR0 = vec3(-7.0, 0.3, 0.0), AIR = vec3(14.0, 16.5, 26.0);
   // The probes fill the nave and both aisles, up to the vault.
   probes: { lo: [-13, 0.6, 0.4], hi: [13, 24.6, 43.6], count: [11, 9, 17] },
   lamps: Array.from({ length: SCONCES }, (_, i) => flameAt(i)),
+  // Candle light in linear RGB: about 1900 K, times its strength.
+  glow: { color: [0.9, 0.396, 0.117], steady: false },
+  // Where a tap lands on a sconce, below its flames, and the reach round it. Metres.
+  tap: { drop: 0.12, size: 0.45 },
+  words: {
+    label: 'Candles', key: 'C', short: 'light a sconce',
+    tap: 'Tap a sconce to light its candles; tap again to put them out', all: 'Light all the candles, or put them out',
+    icon: '<path d="M8 1.2c1.5 1.7 2 2.6 2 3.6a2 2 0 0 1-4 0c0-1 .5-1.9 2-3.6z"/><path d="M5.7 8.6h4.6v5.9H5.7z"/>',
+  },
   views: VIEWS,
   light: {
     // The fill the rose throws is softer in hue: its pale and gold panes spread widest.
     fill: [0.16, 0.12, 0.19], win: 0.14,
-    sun: 1, sky: 1, amb: 1, dens: 0.05, expo: 2.2, motes: 1,
+    sun: 1, sky: 1, amb: 1, dens: 0.05, expo: 2.2, adapt: 0, motes: 1,
   },
   // The midnight moon and the candle order belong to this room.
   eggs: true,

@@ -202,7 +202,37 @@ float mapRoom(vec3 p) {
   d = min(d, min(sdColumn(p), sdCeiling(p)));
   return min(d, sdFurniture(p));
 }
-float map(vec3 p) { return mapRoom(p); }
+/* the lamps */
+// Opal globes: six hang from the ceiling, six stand on arms between the mirrors.
+const vec3 HANG = vec3(1.3, 3.85, 2.8), ARM = vec3(4.444, 2.49, 3.25);
+// x: the glass; y: the brass.
+vec2 sdHanging(vec3 p) {
+  vec3 q = vec3(abs(p.x) - HANG.x, p.y - HANG.y, p.z - HANG.z - PITCH * clamp(floor((p.z - HANG.z) / PITCH + 0.5), 0.0, 2.0));
+  float r = length(q.xz), far = max(r - 0.17, -0.17 - q.y);
+  if (far > 0.2) return vec2(far);
+  float rod = max(r - 0.009, 0.15 - q.y);
+  float cup = max(r - 0.066 + 0.35 * max(q.y - 0.15, 0.0), abs(q.y - 0.165) - 0.03);
+  float ball = length(vec2(r, q.y - 0.27)) - 0.02;
+  float rose = max(r - 0.075 + 0.6 * max(5.22 - p.y, 0.0), 5.14 - p.y);
+  return vec2(length(q) - 0.15, min(min(rod, cup * 0.9), min(ball, rose * 0.8)));
+}
+vec2 sdArms(vec3 p) {
+  // s.x runs out from the pilaster's face.
+  vec3 s = vec3(4.684 - abs(p.x), p.y - ARM.y, p.z - ARM.z - PITCH * clamp(floor((p.z - ARM.z) / PITCH + 0.5), 0.0, 2.0));
+  float far = max(abs(s.z) - 0.14, max(abs(s.y + 0.08) - 0.24, s.x - 0.38));
+  if (far > 0.2) return vec2(far);
+  float plate = length(vec3(s.x * 2.6, (s.y + 0.12) * 0.62, s.z)) - 0.055;
+  // The arm dips from the plate and rises to the cup.
+  vec2 e = s.xy - vec2(0.12, -0.14);
+  float arm = length(vec2(e.y < 0.0 ? length(e) - 0.12 : abs(abs(e.x) - 0.12) + max(e.y - 0.03, 0.0), s.z)) - 0.01;
+  vec3 g = vec3(s.x - 0.24, s.y, s.z);
+  float r = length(g.xz);
+  float cup = max(r - 0.062 + 0.5 * max(-0.1 - g.y, 0.0), abs(g.y + 0.115) - 0.022);
+  float tip = length(vec2(r, g.y - 0.135)) - 0.014;
+  return vec2(length(g) - 0.125, min(min(plate * 0.38, arm), min(cup * 0.85, tip)));
+}
+vec2 sdLamps(vec3 p) { return min(sdHanging(p), sdArms(p)); }
+float map(vec3 p) { vec2 l = sdLamps(p); return min(mapRoom(p), min(l.x, l.y)); }
 `;
 
 /* ---------- the glass, baked once ---------- */
@@ -357,6 +387,8 @@ void surface(vec3 p, vec3 n, float t, out vec3 alb) {
   vec2 col = vec2(ax - COL.x, p.z - COL.y);
   // A pixel's length on the floor, seen at a slant.
   float foot = t * t * 0.0007, near = 0.003 + 0.0005 * t;
+  vec2 lamps = sdLamps(p);
+  if (min(lamps.x, lamps.y) < near) { alb = lamps.x < lamps.y ? vec3(0.8, 0.78, 0.73) : vec3(0.66, 0.45, 0.17); return; }
   vec4 set = sdSettings(p);
   vec3 bar = sdBar(p);
   if (min(min(set.x, set.y), min(set.z, set.w)) < near && p.y > 0.004) {
@@ -444,6 +476,10 @@ vec4 polish(vec3 p, vec3 n, float ao) {
     if (p.x < 3.4 && p.y < 0.22 && p.y > 0.16) return vec4(1.0, 5.0, 0.0, 0.4);
   }
   if (n.y > 0.9 && p.y > 0.744 && p.y < 0.756) return vec4(1.0, 3.6, 0.008, 0.04);
+  if (p.y > 2.2 && p.y < 4.2 && p.z > 2.5 && p.z < 9.0) {
+    vec2 l = sdLamps(p);
+    if (min(l.x, l.y) < 0.02) return l.x < l.y ? vec4(1.0, 4.0, 0.0, 0.04) : vec4(1.0, 4.5, 0.0, 0.35);
+  }
   // Varnish and iron paint catch the front on their edges; woven cane does not.
   if (n.y > 0.9 && p.y > 0.455 && p.y < 0.475) return vec4(0.0);
   if (p.y < 1.3 && abs(p.x) < 4.5 && p.z > 0.4) return vec4(0.8 * ao, 5.0, 0.0, 0.035);
@@ -515,12 +551,13 @@ vec3 beyond(vec2 xy, vec3 rd, vec3 glass) {
 `;
 
 const LAMP = /* glsl */`
-float lampSelf(vec3 p, float t) { return -1.0; }
+// A lit globe shines evenly; under 0 for any other surface.
+float lampSelf(vec3 p, float t) { return sdLamps(p).x < 0.008 + 0.0014 * t ? 3.2 : -1.0; }
 `;
 
 export default {
   id: 'cafe', label: 'Parisian café', place: 'room',
-  about: 'Inside an old Paris café, the street front glows: poppies and irises in coloured glass over clear panes, with the shops across the street behind them. Sunlight lays the flowers on a tiled floor, on marble tables and bentwood chairs, and along a zinc bar. Gilt mirrors on both walls show the room again. Drag across the room, or use the Sun slider or the arrow keys, to move the sun through the day. Tap to stir the dust. Press Space to run the day on to dusk.',
+  about: 'Inside an old Paris café, the street front glows: poppies and irises in coloured glass over clear panes, with the shops across the street behind them. Sunlight lays the flowers on a tiled floor, on marble tables and bentwood chairs, and along a zinc bar. Gilt mirrors on both walls show the room again. Tap a glass globe lamp to light it, or press L to light them all. Drag across the room, or use the Sun slider or the arrow keys, to move the sun through the day. Tap anywhere else to stir the dust. Press Space to run the day on to dusk.',
   scene: SCENE, glass: GLASS, surface: SURFACE, gi: GI, look: LOOK, lamp: LAMP,
   air: /* glsl */`
 float airAt(vec3 p) { return 1.0; }
@@ -529,11 +566,23 @@ const vec3 AIR0 = vec3(-4.6, 0.1, 0.1), AIR = vec3(9.2, 4.6, 9.0);
   shadow: 0.05,
   glassSize: [2048, 1024], lightSize: [1024, 512], glassWidth: 2 * 4.4,
   probes: { lo: [-4.4, 0.35, 0.35], hi: [4.4, 4.2, 12.5], count: [9, 6, 13] },
-  lamps: [],
+  // Pairs from the front to the back of the room, left then right, as in sdLamps.
+  lamps: Array.from({ length: 12 }, (_, i) => {
+    const [x, y, z] = i & 2 ? [4.444, 2.49, 3.25] : [1.3, 3.85, 2.8];
+    return [i & 1 ? x : -x, y, z + 2.6 * (i >> 2)];
+  }),
+  // Warm electric light, which holds steady.
+  glow: { color: [1.0, 0.66, 0.35], steady: true },
+  tap: { drop: 0, size: 0.4 },
+  words: {
+    label: 'Lamps', key: 'L', short: 'light a lamp',
+    tap: 'Tap a lamp to light it; tap again to put it out', all: 'Light all the lamps, or put them out',
+    icon: '<circle cx="8" cy="9.6" r="4.4"/><path d="M8 1.2v2.6M5.9 4.6h4.2"/>',
+  },
   views: [
     // A standing guest at the back of the room, a little left of the middle.
     { id: 'room', label: 'Room', pos: [-1.1, 1.65, 10.4], at: [0.3, 2.15, 0], tan: 0.46, minX: 0.3, tall: { pos: [0, 1.65, 11.6], at: [0, 2.35, 0] } },
   ],
-  light: { fill: [0.45, 0.42, 0.38], win: 0.13, sun: 0.9, sky: 1, amb: 0.6, dens: 0.02, expo: 0.95, motes: 0.2 },
+  light: { fill: [0.45, 0.42, 0.38], win: 0.13, sun: 0.9, sky: 1, amb: 0.6, dens: 0.02, expo: 0.95, adapt: 0.07, motes: 0.2 },
   eggs: false,
 };

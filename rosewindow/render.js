@@ -10,11 +10,6 @@ import { shadersFor } from './shaders.js';
 import { SCONCES } from './candles.js';
 
 const NOISE_N = 32;
-// Candle light in linear RGB: about 1900 K, times its strength.
-const FLAME = [1.0, 0.44, 0.13].map(c => c * 0.9);
-// The preset doubles the sun's bounce; this half keeps the candles' bounce true.
-const FLAME_BOUNCE = FLAME.map(c => c * 0.5);
-
 // Tileable value noise, two octaves, in a 32-cube.
 function noiseCube() {
   const N = NOISE_N, out = new Uint8Array(N * N * N);
@@ -60,6 +55,9 @@ export async function makeRenderer(gl, room, giValues) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const { GLASS_FS, GBUF_FS, LIGHT_FS, GI_SCENE, GI_LIGHT, bounceFS, CANDLE_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FLAME_VS, FLAME_FS, FINAL_FS } = shadersFor(room);
   const flameAt = i => room.lamps[i];
+  const FLAME = room.glow.color;
+  // The preset doubles the sun's bounce; this half keeps the lamps' bounce true.
+  const FLAME_BOUNCE = FLAME.map(c => c * 0.5);
   // The light map spans the glass map.
   const LIGHT_TEXEL = room.glassWidth / room.lightSize[0];
   const gi = makeProbeGI(gl, {
@@ -314,7 +312,7 @@ export async function makeRenderer(gl, room, giValues) {
       gl.disable(gl.BLEND);
     }
 
-    if (burning) {
+    if (burning && room.wick) {
       const f = P.flame;
       gl.useProgram(f.p);
       gl.bindVertexArray(empty);

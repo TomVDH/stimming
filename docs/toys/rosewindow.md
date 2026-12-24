@@ -30,13 +30,17 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 Tom's ask, bean `stimming-77su`. The cathedral is the first theme, and the only one that a visitor sees now.
 
-- The Parisian café is in work: `?theme=cafe` opens it. It joins Settings when its furniture, lamps and views are done.
+- The Parisian café is in work: `?theme=cafe` opens it. It joins Settings when its three views and its room sound are done.
   - The street front is five bays of mahogany: clear panes below, poppies and irises in coloured glass above.
   - The street shows through the clear panes: shops, plane trees, a lamp post. Its lights come on at dusk.
   - Mirrors hang on both side walls. They show the room, its light and each other.
   - Furniture: six marble tables with bentwood chairs, and a zinc bar with a brass rail along the right wall. They take the light and cast shadows.
   - Marble, zinc, brass and varnish show a soft picture of the front; the zinc also shows it by way of the mirrors (`polish()`).
-  - It has one view, and no lamps yet. The easter eggs stay with the cathedral.
+  - Twelve opal globe lamps on brass: six hang from the ceiling, six stand on arms between the mirrors. All are out at each visit.
+  - Tap a globe to light it; tap again to put it out. Lamps (L, the bulb icon) lights them all from the front to the back, or puts them out.
+  - Their light is warm and steady. The exposure closes a little for each lit lamp (`light.adapt`), so the full room does not wash out.
+  - A room names its own lamps: `lamps`, `glow`, `tap` and `words` in its file. The light, shadow and bounce code is the candles'.
+  - It has one view. The easter eggs stay with the cathedral.
 
 ## Easter eggs
 

@@ -1,4 +1,5 @@
-// The sconces' candles: where they hang, which ones burn, and how bright.
+// The room's lamps: which ones burn, and how bright. Here a lamp is a sconce.
+// A theme with other lamps uses the same twelve places.
 // A sconce lights its three candles together.
 // Sconce i hangs on pier row (i >> 1) + 1; an even i is on the left.
 export const SCONCES = 12;
