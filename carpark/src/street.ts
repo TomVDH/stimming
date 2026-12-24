@@ -109,8 +109,8 @@ const GOES = timeFor(FAR);
 const comeTime = (s: number) => (s > TOP * RAMP / 2 ? timeFor(s) : Math.sqrt(2 * s / PULL));
 // The tail of a leaving car is off the table here.
 const CLEAR = 6;
-// The tail of a car that drives straight out is past the door here.
-const OFF = 5.7;
+// The tail of a car that drives straight out is past the door here. A straight lane starts at the pallet.
+const OFF = 2.9 - site.apron;
 /** The seconds from the start of a car's way out until its pallet is free, and those for a new car to drive onto its pallet. */
 export const offTime = () => Math.sqrt(2 * OFF / PULL), inTime = () => Math.max(DRIVE.door, DRIVE.gate) + DRIVE.enter;
 

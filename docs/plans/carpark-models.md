@@ -1,6 +1,6 @@
 # Robot car park: 15 models and two entrances
 
-Status: the tower with two entrances, the Sunk shaft, the Glass silo, the Screw tower and the Balance barge are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
+Status: the tower with two entrances, the Sunk shaft, the Glass silo, the Screw tower, the Balance barge and the Paternoster are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
 
 Tom, 2026-12-23: "two entrances beside one another", "a new layer of realsitic cmplexity", "up to ... 15 different robo car park models -- lets do our research, emulate some that exist and are in active use, maybe some htath ave fallen into disues".
 
@@ -102,7 +102,7 @@ A change of car takes 27 s at a door, and the turntable makes it slow: the car s
 
 | Way | How | Fits |
 |---|---|---|
-| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (built), Barge |
+| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (built), Paternoster (built), Barge |
 | **Cabins in a row** | Several cars park side by side in glass cabins on the street, and the drivers leave. The machine takes the cars later | Shaft |
 | **The machine turns the car** | The lift or the tower turns anyway, so it puts each car down with its nose to the street | Silo, Screw |
 
@@ -117,8 +117,9 @@ The drive-through as built: each row has a way out at the left end and a way in 
 | Built | 2 Glass silo | The best-known one, and the simplest machine. 16 levels and 160 cars; two doors, so that the lift has a choice of trips |
 | Built | 7 Screw tower | Nobody built it; the whole tower moves. Two ramps and 128 cars; each ramp has its own door, so two cars can leave at one stop |
 | Built | 14 Balance barge | A new kind of puzzle, on water. About 100 pallets; two cranes, so that one can balance the other |
+| Built | 5 Paternoster | The best-known one that is gone. Four loops and 104 cars; each loop has a way out and a way in, so four cars can go at one time. About 300 cars an hour in Slow TV |
 
-Next five: 5, 6, 9, 11, 13. Last five: 3, 4, 10, 12, 15.
+Next four: 6, 9, 11, 13. Last five: 3, 4, 10, 12, 15.
 
 ## Stranger ones
 
@@ -161,5 +162,6 @@ The page loads one model at a time, so the size and the frame time stay close to
 5. Screw tower. Done.
 6. Balance barge. Done.
 7. Rush hour on the Tower. Done; Tom's verdict is open.
+8. Paternoster. Done; Tom's verdict is open.
 
 GI, full PBR and the two rare cameras (`docs/plans/carpark.md`) stay open.

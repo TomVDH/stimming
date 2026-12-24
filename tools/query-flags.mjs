@@ -37,7 +37,7 @@ const TOY_NOTES = {
   broodsnijder: 'Force loaf, cut state, camera shot, QA',
   calaeno: 'Initial time, view, craft, debug handle',
   canal: 'Initial dusk slider, idle timeout',
-  carpark: 'Which garage: `tower`, `shaft` or `silo`',
+  carpark: 'Which garage: `tower`, `shaft`, `silo`, `screw`, `barge` or `paternoster`',
   cauldron: 'WebGL/WebGPU switch, cooked gallery state',
   contour: 'QA handle, reproducible seed',
   eastvan: 'Seek time, dev controls',
