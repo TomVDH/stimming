@@ -5,7 +5,7 @@ import { scene, SUN } from './world.ts';
 import { rnd } from './rand.ts';
 
 // The palette at one hour; the toy keeps its own sun direction.
-const HOUR = 18.3;
+const HOUR = 17;
 // Cloud cover, 0 clear to 1 overcast.
 const COVER = 0.4;
 const pal = skyAt(HOUR);

@@ -132,7 +132,7 @@ Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the t
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uSun` | vec3 | Sun direction in the sky | Fixed |
-| `uZen`, `uMid`, `uBand`, `uAnti` | colour | The sky palette, `skyAt(18.3)` | Fixed |
+| `uZen`, `uMid`, `uBand`, `uAnti` | colour | The sky palette, `skyAt(17)` | Fixed |
 | `uCloudLit`, `uCloudShade`, `uCover` | colour, float | Cloud colours and cover | Fixed; cover 0.4 |
 | `uGlow` | float | Light through leaves and blades toward the sun | 0.55 leaves, 0.12 grass |
 
