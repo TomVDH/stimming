@@ -44,6 +44,14 @@
 .sg-ui :is(.sg-main .sg-slider, .sg-slider.sg-row--main) input::-moz-range-track {
   height: 22px; background: var(--gg-marks);
 }
+/* The splash screen's buttons stand under the name, which is part of the picture. */
+.gg-doors { --acc-ink: oklch(0.74 0.12 185); --acc-img: linear-gradient(var(--acc-ink), var(--acc-ink)); }
+.gg-doors[hidden] { display: none; }
+/* WebGL2 draws no text in its picture, so the page shows the name. */
+.gg-doors p { position: absolute; left: 11px; bottom: 100%; margin: 0 0 14px; font: 500 min(8vh, 9vw)/1 "Iosevka Charon", var(--sans); letter-spacing: 0.08em; white-space: nowrap; }
+.stage:has(canvas[data-backend="webgpu"]) .gg-doors p { display: none; }
+.gg-doors > div { position: absolute; left: calc(53% - 11px); top: 65%; display: flex; gap: 8px; }
+@media (max-aspect-ratio: 1) { .gg-doors > div { left: calc(10% - 11px); top: 80%; } }
 @media (prefers-reduced-motion: reduce) { .stage--gasgiant canvas { transition: none; } }
 </style>
 </head>
@@ -55,6 +63,11 @@
 <div class="wrap">
   <main>
     <div class="stage stage--gasgiant" id="stage" tabindex="0" role="application" aria-label="A ringed gas giant seen from space. Press Sink or Space to skip the intro and start sinking. Hold to speed up. Release to keep sinking at the slower rate. Drag to look round. The Depth slider takes you between layers.">
+      <div class="sg-ui gg-doors" id="doors" hidden><div>
+        <p aria-hidden="true">Gas giant dive</p>
+        <button class="sg-btn" type="button" name="descend"><span>Descend</span></button>
+        <button class="sg-btn" type="button" name="intro"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="solid" d="M4 2.5v11l9.5-5.5z"/></svg><span>Intro</span></button>
+      </div></div>
       <p class="fail" hidden>This toy needs WebGPU or WebGL 2 with float targets.</p>
     </div>
   </main>

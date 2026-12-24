@@ -154,6 +154,8 @@ export const CUTS: Cut[] = [
   { id: 'storm', on: 'storm', secs: 6.6, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0.45, pool: 1, spin: [14, 3], shake: 0.5,
     from: { behind: 0, turn: 0, range: 9000, x: -0.3, y: 0.2, lit: 198, zoom: 0.84 }, to: { lit: 201, zoom: 1.2 } },
 ];
+// The splash screen: the azure picture stands still under the toy's name.
+const SPLASH: Cut = { ...CUTS.find(c => c.id === 'azure')!, id: 'splash', secs: 6, to: {}, year: undefined };
 // After the pod is lost: the storm in its own colour, and its eye shuts. The shot stands until the next dive.
 const FINAL: Cut = { id: 'close', on: 'storm', secs: 17, tan: 0.085, gain: 2.1, haze: 0.004, grey: 0, pool: 0.75, spin: [4, 4], shake: 0.5, shuts: [4, 14.5],
   from: { behind: 0, turn: 0, range: 9000, x: -0.12, y: 0.06, lit: 201, zoom: 1.5 }, to: { lit: 204, zoom: 1.2 } };
@@ -248,8 +250,9 @@ const sway = (t: number, seed: number) => 0.009 * wave(t, 0.23, seed) + 0.005 * 
 const signal = (at: number, secs: number) => Math.exp(-(((at - 0.55 * secs) / 0.75) ** 2));
 
 export function makeBrief(still: () => boolean) {
-  // The cuts that play now: the briefing, or the one after the pod is lost.
-  let reel = CUTS;
+  // The cuts that play now: the splash screen, the briefing, or the one after the pod is lost.
+  const OPEN = [SPLASH];
+  let reel = OPEN;
   let shown = false, t = 0, last = performance.now(), done = false;
   const whole = CUTS.reduce((a, c) => a + c.secs, 0);
   // When the live view starts to come up, in ms.
@@ -257,7 +260,7 @@ export function makeBrief(still: () => boolean) {
   const level = () => Math.min(1, Math.max(0, shown && reel !== CUTS ? 1 : shown && !done ? (whole - t) / (DOWN * brief.fade)
     : (performance.now() - rise) / (1000 * UP * brief.fade)));
   function shoot(sun: number[], i: number, at: number, asp: number) {
-    const c = reel[i], hold = still(), k = hold ? 0.5 : Math.min(1, at / c.secs);
+    const c = (brief.hold ? CUTS : reel)[i], hold = still(), k = hold ? 0.5 : Math.min(1, at / c.secs);
     const eye = { ...c.from };
     for (const key of Object.keys(c.to) as (keyof Eye)[]) eye[key] += (c.to[key]! - eye[key]) * k;
     const count = c.slides?.length ?? c.probes?.length ?? c.photo?.shift.length ?? c.pages?.length ?? 1, n = Math.min(count - 1, Math.floor(k * count)), slide = c.slides?.[n], probe = c.probes?.[n];
@@ -297,11 +300,15 @@ export function makeBrief(still: () => boolean) {
     shake: 1,
     /** True under the title: the first shot stands still. */
     wait: true,
-    playing: () => (shown && !done && !brief.over()) || level() < 1,
+    playing: () => (shown && !done && !brief.over() && !(brief.splash() && t > SPLASH.secs)) || level() < 1,
+    /** True on the splash screen. The picture stands until `play` or the dive. */
+    splash: () => shown && reel === OPEN && !brief.hold,
+    /** Starts the briefing from the splash screen. */
+    play() { if (reel === OPEN) { reel = CUTS; t = 0; last = performance.now(); } },
     /** The next time the view returns to Orbit, the storm shuts in place of the briefing. */
     lose() { reel = [FINAL]; },
     /** True once the storm has shut. The shot stands. */
-    over: () => shown && reel !== CUTS && t >= FINAL.secs,
+    over: () => shown && reel[0] === FINAL && t >= FINAL.secs,
     /** The frame's light: 1, or less in the dip. */
     light() {
       const k = level();
@@ -309,12 +316,12 @@ export function makeBrief(still: () => boolean) {
     },
     /** The briefing's second, or below 0 when none plays. */
     at: () => shown && !done && !brief.hold && !brief.over() ? t : -1,
-    // The briefing starts again each time the view returns to Orbit.
+    // The splash screen stands again each time the view returns to Orbit.
     show(on: boolean) {
       if (on === shown) return;
       // A press in the dip lifts the light from where it stands.
       if (!on && !done) rise = performance.now() - level() * 1000 * UP * brief.fade;
-      if (!on) reel = CUTS;
+      if (!on) reel = OPEN;
       shown = on;
       t = 0;
       done = false;

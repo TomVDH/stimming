@@ -73,6 +73,7 @@ mark('libs');
 const ID = 'gasgiant';
 const stage = document.getElementById('stage') as HTMLElement;
 const fail = stage.querySelector('.fail') as HTMLElement;
+const doors = document.getElementById('doors') as HTMLElement;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const QS = new URLSearchParams(location.search);
@@ -336,7 +337,7 @@ function askAgain() {
   nudge('again', touchScreen ? 'Press Sink to continue diving' : 'to continue diving', { box: 'fade', when: 'event', once: false, holdMs: 60000,
     glyph: touchScreen ? null : `<span>Press</span><span class="sg-input">${inputHTML('space', false)}</span>` }).show();
 }
-// Back to Orbit, where the briefing starts again.
+// Back to Orbit, where the splash screen stands.
 function toOrbit() {
   brief.show(false);
   film?.reset();
@@ -359,7 +360,7 @@ function toOrbit() {
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Sink', key: 'Space', hold: true, onDown: press, onUp: release }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
-    if (S.crush >= 0 || brief.at() >= 0) { showDepth(trackPosition(S.alt)); return; }
+    if (S.crush >= 0 || (brief.at() >= 0 && !brief.splash())) { showDepth(trackPosition(S.alt)); return; }
     const i = Math.round(v);
     S.approach = 1;
     S.slideTo = DEPTH_STOPS[i].alt;
@@ -898,6 +899,7 @@ function step(dt: number, elapsed = dt) {
     if (S.approach === 1 && !frozen) S.v = 0;
   }
   brief.show(ready && S.approach === 0 && !S.diving && S.v === 0 && S.slideTo == null);
+  if (doors.hidden === (brief.splash() && !brief.wait)) doors.hidden = !doors.hidden;
   const previousAlt = S.alt;
   const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
@@ -1062,7 +1064,7 @@ function step(dt: number, elapsed = dt) {
     undefined, S.alt, orbit);
   // The track outlasts the briefing. It fades as the pod starts down.
   const above = S.approach < 1 || S.alt >= ALT_TOP;
-  snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait, +TUNE.echoLevel);
+  snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait || brief.splash(), +TUNE.echoLevel);
   return brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
     || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
@@ -1673,6 +1675,18 @@ function sink() {
   S.diving = true; S.slideTo = null;
   touch();
 }
+// The splash screen's two buttons.
+doors.addEventListener('click', e => {
+  const door = (e.target as Element).closest('button');
+  if (!door || !brief.splash()) return;
+  stage.focus({ preventScroll: true });
+  if (door.name === 'descend') return sink();
+  brief.play();
+  touch();
+  askSink();
+});
+// A key on a button is the button's, not Sink's.
+doors.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
 // Only the Sink button and its key skip the briefing.
 function tapSink() { if (brief.at() < 0) sink(); }
 function press() {
@@ -1800,7 +1814,7 @@ try {
 await introDone;
 brief.wait = false;
 if (ready) touch();
-if (ready && S.approach === 0 && !S.diving) {
+function askSink() {
   const touchScreen = matchMedia('(pointer: coarse)').matches;
   nudge('approach', touchScreen ? 'Press Sink' : 'Press Space to sink', { box: 'fade' });
 }

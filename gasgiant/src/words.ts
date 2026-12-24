@@ -11,6 +11,8 @@ export interface Words {
   lines: string[];
   // The first line's left end in half frames, wide and narrow.
   at: [number, number]; slim: [number, number];
+  // The size against the other lines.
+  big?: number;
 }
 // Every line and year: one face from shared/fonts, in capitals, at one size. The size is a share of the frame, the tracking is in em.
 const TYPE = { weight: 500, face: '"Iosevka Charon"' }, SIZE = 0.04, TRACK = 0.08;
@@ -18,6 +20,7 @@ const TYPE = { weight: 500, face: '"Iosevka Charon"' }, SIZE = 0.04, TRACK = 0.0
 export const TITLES = fxValues(BURNIN_FX, 'gasgiant');
 /** In order of time. A shot can hold more than one string. */
 export const WORDS: Words[] = [
+  { cut: 'splash', from: 0, lines: ['Gas giant dive'], at: [0.06, -0.1], slim: [-0.8, -0.5], big: 2 },
   { cut: 'far', from: 1.5, lines: ['The ship leaves its cargo', 'and turns for home.', 'It does not wait.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'survey', from: 0, lines: ['Five hundred years ago,', 'we found something', 'in the light of a small star.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
   { cut: 'log', from: 0, lines: ['We blamed the plate.', 'We blamed the lens.'], at: [-0.62, -0.42], slim: [-0.8, -0.5] },
@@ -51,7 +54,7 @@ export function makeWords(G: typeof import('three/webgpu'), years: number[]) {
       titles.set(TITLES);
       const stamp = stamps[year], slim = asp < 1, w = WORDS[said?.n ?? 0], strip = strips[said?.n ?? 0], [x, y] = slim ? w.slim : w.at;
       // All lines shrink together until the longest one fits.
-      const size = Math.min(SIZE, ...WORDS.map((v, n) => (slim ? 0.8 : Math.min(0.42, 0.46 - 0.5 * v.at[0])) * asp / strips[n].wide));
+      const size = (w.big ?? 1) * Math.min(SIZE, ...WORDS.map((v, n) => v.big ? SIZE : (slim ? 0.8 : Math.min(0.42, 0.46 - 0.5 * v.at[0])) * asp / strips[n].wide));
       titles.layer(0, said ? strip : null, titlePlace(strip, size, x, y, asp), said?.ink, said?.typed, said?.soft);
       const small = SIZE * Math.min(1, Math.max(0.75, asp));
       titles.layer(1, stamp ?? null, stamp && titlePlace(stamp, small, STAMP[0], STAMP[1] + 1.6 * small, asp, true), 1, 9, 1, 0.5);
