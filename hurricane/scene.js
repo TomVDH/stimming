@@ -71,11 +71,12 @@ float lumps(vec3 p, bool lite) {
 float wallDens(vec3 p, float r, float a, bool lite, out float m) {
   float d = r - faceR(p, a);
   m = -1.0;
-  if (d < -1.6) return 0.0;
+  if (d < -1.9) return 0.0;
   float top = rimY(a) - 0.05 * max(d, 0.0);
   m = min(d, top - p.y) + lumps(p, lite);
-  if (m < 0.0) return 0.0;
-  return smoothstep(0.0, 0.1, m) * 8.0;
+  if (m < -0.25) return 0.0;
+  // A wide ramp that starts outside the surface: the edge is thin cloud, not a shell.
+  return smoothstep(-0.25, 0.6, m) * 3.0;
 }
 float wallDens(vec3 p, float r, float a, bool lite) { float m; return wallDens(p, r, a, lite, m); }
 // The cloud floor in the eye: heaped cloud turned into a spiral by the wind.
@@ -90,8 +91,8 @@ float floorDens(vec3 p, float r, float a, bool lite) {
   // Each heap rises with its cover; lumps round its top and sides.
   float top = 0.9 + 1.6 * clamp(cov + 0.15, 0.0, 1.0);
   float m = min(top - p.y, p.y - 0.7) * 0.6 + cov * 0.9 - 0.18 + lumps(p * 1.6, lite) * 0.55;
-  if (m < 0.0) return 0.0;
-  return smoothstep(0.0, 0.08, m) * 5.0;
+  if (m < -0.1) return 0.0;
+  return smoothstep(-0.1, 0.35, m) * 2.5;
 }
 // The ray's length inside the smooth wall, from s = 0 to sMax.
 // Inside means r over the face radius: g(s) = A s^2 + B s + C > 0.
@@ -136,11 +137,11 @@ float densFull(vec3 p) {
 vec2 gap(vec3 p, float dy) {
   float r = length(p.xz), a = atan(p.z, p.x);
   float d = r - faceR(p, a), gw;
-  if (d < -2.1) gw = -d - 1.9;
+  if (d < -2.4) gw = -d - 2.15;
   else {
     float geo = min(d, rimY(a) - 0.05 * max(d, 0.0) - p.y);
     // Far over the rim no lump reaches: the noise is not read.
-    gw = geo < -2.1 ? -geo - 1.9 : max(-(geo + lumps(p, true)) - 0.2, 0.0) * 0.7;
+    gw = geo < -2.4 ? -geo - 2.15 : max(-(geo + lumps(p, true)) - 0.45, 0.0) * 0.7;
   }
   float gf;
   // A ray that climbs away from the slab never meets the floor.
@@ -154,7 +155,7 @@ vec2 gap(vec3 p, float dy) {
     float cov = n.r * 0.9 + n.g * 0.4 - 0.72 + 0.3 * smoothstep(-4.0, 0.0, r - smoothR(1.2));
     // Over a heap, the gap is the height above its lumpy top.
     float top = 0.9 + 1.6 * clamp(cov + 0.15, 0.0, 1.0);
-    gf = cov < -0.35 ? 0.3 : max(p.y - top - 0.7, 0.0);
+    gf = cov < -0.35 ? 0.3 : max(p.y - top - 0.9, 0.0);
   }
   return vec2(gw, gf);
 }
@@ -167,9 +168,10 @@ vec3 lightAt(vec3 p, float r, float wall, float ph) {
   float tau = 4.5 * sunLen(p, off);
   // Past tau 30 no sun is left, so the taps are skipped: most of the run in the wall.
   if (tau < 30.0) {
-    tau += densLite(p + uSun * 0.07) * 0.07 + densLite(p + uSun * 0.25) * 0.18 + densLite(p + uSun * 0.7) * 0.45;
+    // The cloud is thinner than its shade: the taps count double.
+    tau += 2.0 * (densLite(p + uSun * 0.07) * 0.07 + densLite(p + uSun * 0.25) * 0.18 + densLite(p + uSun * 0.7) * 0.45);
     // A long tap: a tower or a ledge over p throws its shadow down the face.
-    tau += densLite(p + uSun * 1.7) * 0.9;
+    tau += densLite(p + uSun * 1.7) * 1.8;
   }
   // The shortest way out of the wall: in to the eye, or up to the top.
   float open = wall > 0.0 ? min(max(r - smoothR(p.y) - off, 0.0), max(uShape.z - p.y, 0.0)) : 0.0;
@@ -209,6 +211,7 @@ void main() {
   int finds = 0;
   float g = 0.0;
   bool farWall = true, dense = false, lit = false;
+  float sk = 1.0;
   vec3 lastL = vec3(0.0);
   // The last place on the ray known to be clear air.
   float tClear = 0.0;
@@ -226,47 +229,39 @@ void main() {
     // At the wall the step stays fine far out: the far face keeps its edges.
     float base = farWall ? 0.08 + 0.03 * t : 0.04 + 0.004 * t;
     bool air = g > base;
-    float dt = air ? g : base;
+    // sk shortens the steps through a cloud's soft edge.
+    float dt = air ? g : base * sk;
     // Behind 80 % cover, longer steps do: little of the pixel is left.
     if (dense && T < 0.2) dt *= 2.0;
     dt = min(dt, tEnd - t);
-    if (air) { tClear = t + dt; dense = false; }
+    if (air) { tClear = t + dt; dense = false; sk = 1.0; }
     if (!air) {
       vec3 q = ro + rd * (t + dt * j);
-      float thick = dt;
       float r = length(q.xz), a = atan(q.z, q.x);
       float wm;
       float w = wallDens(q, r, a, false, wm);
       float fl = floorDens(q, r, a, false);
-      // A ray that meets cloud from clear air finds the surface, then lights it
-      // at one fixed depth. A random depth there shows as a mesh on the wall.
-      if (w + fl > 0.002 && T > 0.6 && finds < 2) {
-        float ta = min(tClear, t), tb = t + dt * j;
-        for (int k = 0; k < 3; k++) {
-          float tm = 0.5 * (ta + tb);
-          if (densFull(ro + rd * tm) > 0.002) tb = tm; else ta = tm;
-        }
-        q = ro + rd * (tb + 0.06);
-        // This one sample stands for the first 0.3 km: most rays light the cloud once.
-        dt = tb + 0.3 - t;
-        thick = 0.3;
+      // A ray that meets cloud from clear air goes back to the clear place.
+      // It then crosses the soft edge in short steps that grow.
+      if (w + fl > 0.002 && !dense && T > 0.5 && finds < 3 && tClear < t) {
+        t = tClear;
+        sk = 0.2;
+        dense = true;
         finds++;
-        r = length(q.xz); a = atan(q.z, q.x);
-        w = wallDens(q, r, a, false, wm);
-        fl = floorDens(q, r, a, false);
+        continue;
       }
       // Deep in the wall the cloud is torn into parcels that race past.
       if (wm > 0.3) w *= mix(1.0, 0.5 + 1.1 * texture(uNoise, q / 0.5 + vec3(uT * 0.02, 0.0, 0.0)).r, smoothstep(0.3, 0.8, wm));
       float s = w + fl;
-      dense = s > 0.002;
-      if (!dense) tClear = t + dt * j;
       if (s > 0.002) {
-        float al = 1.0 - exp(-s * thick);
+        dense = true;
+        float al = 1.0 - exp(-s * dt);
         // Deeper samples weigh little: they take the light of the sample before.
         if (T > 0.25 || !lit) { lastL = lightAt(q, r, w, ph); lit = true; }
         S += T * al * lastL;
         T *= 1.0 - al;
-      }
+      } else if (sk >= 1.0) { dense = false; tClear = t + dt * j; }
+      sk = min(1.0, sk * 1.3);
     }
     // Humid air between the walls: a thin blue haze.
     float ah = 1.0 - exp(-0.011 * dt);
