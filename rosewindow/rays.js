@@ -27,13 +27,13 @@ struct Nave {
   lamp: array<vec4f, ${LAMPS}>,
 }
 `;
-const LIGHT = /* wgsl */`
+const LIGHT = quick => /* wgsl */`
 ${NAVE}
 @group(1) @binding(0) var<uniform> nave: Nave;
 @group(1) @binding(1) var sunMap: texture_2d<f32>;
 @group(1) @binding(2) var smooth_: sampler;
 // The field is not exact, so a ray takes shorter steps.
-fn giMap(p: vec3f) -> f32 { return map(p) * 0.85; }
+fn giMap(p: vec3f) -> f32 { return ${quick ? 'quickMap' : 'map'}(p) * 0.85; }
 fn giSky(d: vec3f) -> vec3f { return vec3f(0.0); }
 // The sun through the glass, as sunWide() in shaders.js. A wide foot keeps the noise low.
 fn sunAt(p: vec3f) -> vec3f {
@@ -67,7 +67,7 @@ fn lampAt(p: vec3f, n: vec3f) -> vec3f {
   var t = 0.05;
   for (var i = 0; i < 40; i++) {
     if (t > d - 0.1) { break; }
-    let h = mapRoom(p + at / d * t);
+    let h = ${quick ? 'quickRoom' : 'mapRoom'}(p + at / d * t);
     if (h < 0.004) { return vec3f(0.0); }
     t += clamp(h, 0.03, 4.0);
   }
@@ -165,7 +165,7 @@ function change(a, b) {
 export async function makeRays(gl, room, { values, flame, lost }) {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
   if (!adapter) return null;
-  const { SCENE, ALBEDO, FAR } = await room.wgsl();
+  const { SCENE, ALBEDO, FAR, QUICK = '', MIRROR = '', MIRRORS, NEAR } = await room.wgsl();
   const device = await adapter.requestDevice();
   let gone = false;
   device.lost.then(() => { if (!gone) { gone = true; lost(); } });
@@ -195,7 +195,7 @@ export async function makeRays(gl, room, { values, flame, lost }) {
     layout: device.createPipelineLayout({ bindGroupLayouts: [own] }), compute: { module: device.createShaderModule({ code }) },
   });
   const [gi, sunP, halveP, U] = await Promise.all([
-    makeRayGI(device, { scene: SCENE + ALBEDO + LIGHT, layout, far: FAR, values }),
+    makeRayGI(device, { scene: SCENE + QUICK + ALBEDO + MIRROR + LIGHT(QUICK), layout, far: FAR, mirrors: MIRRORS, near: NEAR, values }),
     compute(SUN(SCENE), sunL), compute(HALVE, halveL),
     linked(gl, { unpack: program(gl, TRI_VS, UNPACK_FS) }),
   ]);

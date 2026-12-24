@@ -23058,21 +23058,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 152848,
-    "ownGzip": 56196,
-    "sharedExtra": 76255,
-    "total": 229103,
+    "own": 166551,
+    "ownGzip": 60613,
+    "sharedExtra": 76993,
+    "total": 243544,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "rooms/cafe.js",
-      33243
+      33432
      ],
      [
       "main.js",
-      25613
+      25830
      ],
      [
       "shaders.js",

@@ -559,6 +559,10 @@ export default {
   id: 'cafe', label: 'Parisian café', place: 'room',
   about: 'Inside an old Paris café, the street front glows: poppies and irises in coloured glass over clear panes, with the shops across the street behind them. Sunlight lays the flowers on a tiled floor, on marble tables and bentwood chairs, and along a zinc bar. Gilt mirrors on both walls show the room again. Tap a glass globe lamp to light it, or press L to light them all. Drag across the room, or use the Sun slider or the arrow keys, to move the sun through the day. Tap anywhere else to stir the dust. Press Space to run the day on to dusk.',
   scene: SCENE, glass: GLASS, surface: SURFACE, gi: GI, look: LOOK, lamp: LAMP,
+  // The same field in WGSL, with the mirrors.
+  wgsl: () => import('./cafe-wgsl.js'),
+  // This field costs more, so the light picture is smaller than the preset's.
+  rays: { res: 0.25 },
   air: /* glsl */`
 float airAt(vec3 p) { return 1.0; }
 const vec3 AIR0 = vec3(-4.6, 0.1, 0.1), AIR = vec3(9.2, 4.6, 9.0);

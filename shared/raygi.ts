@@ -13,6 +13,11 @@
 //   fn giSky(d: vec3f) -> vec3f                  the light from a ray that leaves the scene
 // giLight may call rgRandom(), 0 to 1, to pick one lamp of many.
 // The surface shows albedo times that light, so 1 is a white surface at white.
+// A scene with flat mirrors gives spec.mirrors and three functions more:
+//   fn giFold(p: vec3f) -> vec3f                 a point in a mirror's image, moved into the scene
+//   fn giTurn(p: vec3f, v: vec3f) -> vec3f       a direction at p, from the image to the scene or back
+//   fn giPass(p: vec3f, d: vec3f) -> f32         metres along d through the mirror at p; 0 is no mirror
+// A ray then runs straight on into the image, so the giAt() point and normal are the image's too.
 // The host's own uniforms and textures stand in bind group 1.
 //
 // Use:
@@ -36,6 +41,10 @@ export interface RayGISpec {
   layout?: GPUBindGroupLayout;
   /** The longest ray, in metres. Default 60. */
   far?: number;
+  /** Flat mirrors: the most that one ray passes, and the share of the light that each one keeps. */
+  mirrors?: { count: number; keep: number };
+  /** How near a bounced ray must come to a surface, per metre it runs. More is faster and less exact. */
+  near?: number;
   values?: Partial<RayGIValues>;
 }
 
@@ -60,13 +69,25 @@ fn rgDir(uv: vec2f) -> vec3f {
 }
 `;
 const f = (x: number) => (Number.isInteger(x) ? `${x}.0` : String(x));
-const MARCH = (far: number) => /* wgsl */`
-// The distance to the first surface, or -1.
-fn rgMarch(o: vec3f, d: vec3f) -> f32 {
-  var t = 0.0;
+type Mirrors = RayGISpec['mirrors'];
+const MARCH = (far: number, mirrors: Mirrors) => /* wgsl */`${mirrors ? `
+// The share of the light that the mirrors on the way keep.
+var<private> rgKeep: f32 = 1.0;` : `
+fn giFold(p: vec3f) -> vec3f { return p; }
+fn giTurn(p: vec3f, v: vec3f) -> vec3f { return v; }
+const rgKeep = 1.0;`}
+// The distance to the first surface, or -1. near: the slack per metre.
+fn rgMarch(o: vec3f, d: vec3f, near: f32) -> f32 {
+  var t = 0.0;${mirrors ? `
+  var left = ${mirrors.count};
+  rgKeep = 1.0;` : ''}
   for (var i = 0; i < 120; i++) {
-    let h = giMap(o + d * t);
-    if (h < 0.002 + 0.0005 * t) { return t; }
+    let h = giMap(giFold(o + d * t));
+    if (h < 0.002 + near * t) {${mirrors ? `
+      let on = giPass(o + d * t, d);
+      if (left > 0 && on > 0.0) { left--; rgKeep *= ${f(mirrors.keep)}; t += on; continue; }` : ''}
+      return t;
+    }
     t += h * 0.95;
     if (t > ${f(far)}) { return -1.0; }
   }
@@ -89,16 +110,17 @@ fn rgRandom() -> f32 {
 `;
 
 // The view's surfaces: the normal, and the distance. -1 is no surface.
-const SURFACE = (scene: string, far: number) => `${HEAD}
+const SURFACE = (scene: string, far: number, mirrors: Mirrors) => `${HEAD}
 @group(0) @binding(0) var<uniform> rg: RayGI;
 @group(0) @binding(1) var gOut: texture_storage_2d<rgba32float, write>;
-${scene}${RAY}${MARCH(far)}${RANDOM}
+${scene}${RAY}${MARCH(far, mirrors)}${RANDOM}
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   if (any(vec2f(id.xy) >= rg.size)) { return; }
   let d = rgDir((vec2f(id.xy) + 0.5) / rg.size);
-  let t = rgMarch(rg.eye.xyz, d);
+  let t = rgMarch(rg.eye.xyz, d, 0.0005);
   var n = vec3f(0.0);
-  if (t > 0.0) { n = rgNormal(rg.eye.xyz + d * t); }
+  let p = rg.eye.xyz + d * t;
+  if (t > 0.0) { n = giTurn(p, rgNormal(giFold(p))); }
   textureStore(gOut, id.xy, vec4f(n, t));
 }`;
 
@@ -146,12 +168,12 @@ fn dirOld(uv: vec2f) -> vec3f {
   if (all > 0.01) { sum /= all; acc[at] = vec4f(sum.rgb, min(sum.a, ${f(KEEP)})); }
 }`;
 
-const TRACE = (scene: string, far: number) => `${HEAD}
+const TRACE = (scene: string, far: number, mirrors: Mirrors, near: number) => `${HEAD}
 @group(0) @binding(0) var<uniform> rg: RayGI;
 @group(0) @binding(1) var gNow: texture_2d<f32>;
 @group(0) @binding(2) var<storage, read_write> acc: array<vec4f>;
 @group(0) @binding(3) var out: texture_storage_2d<rgba16float, write>;
-${scene}${RAY}${MARCH(far)}${RANDOM}
+${scene}${RAY}${MARCH(far, mirrors)}${RANDOM}
 // A direction round n; more of them where the surface takes more light.
 fn around(n: vec3f, u: vec2f) -> vec3f {
   let z = 1.0 - 2.0 * u.x;
@@ -168,19 +190,22 @@ fn around(n: vec3f, u: vec2f) -> vec3f {
   rgSeed = at * 1973u + 9277u;
   let shift = vec2f(rgRandom(), rgRandom());
   rgSeed += rg.frame * 26699u;
-  let p0 = rg.eye.xyz + rgDir((vec2f(id.xy) + 0.5) / rg.size) * g.w;
+  let seen = rg.eye.xyz + rgDir((vec2f(id.xy) + 0.5) / rg.size) * g.w;
+  let p0 = giFold(seen);
+  let n0 = giTurn(seen, g.xyz);
   var sum = vec3f(0.0);
   for (var s = 0u; s < rg.rays; s++) {
     var u = fract(shift + f32((rg.frame * rg.rays + s) % 8192u) * vec2f(0.75487767, 0.56984029));
     var p = p0;
-    var n = g.xyz;
+    var n = n0;
     var through = vec3f(1.0);
     for (var b = 0u; b < rg.bounces; b++) {
       let d = around(n, u);
       let o = p + n * 0.02;
-      let t = rgMarch(o, d);
+      let t = rgMarch(o, d, ${f(near)});
+      through *= rgKeep;
       if (t < 0.0) { sum += through * giSky(d); break; }
-      p = o + d * t;
+      p = giFold(o + d * t);
       n = rgNormal(p);
       let c = giAlbedo(p, n);
       through *= max(mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, rg.bleed), vec3f(0.0));
@@ -280,9 +305,9 @@ export async function makeRayGI(device: GPUDevice, spec: RayGISpec) {
     return { own, pipeline };
   }
   const [surface, move, trace, ...smooth] = await Promise.all([
-    pipe('Ray GI surface', SURFACE(spec.scene, far), [uni, write(1, 'rgba32float')], true),
+    pipe('Ray GI surface', SURFACE(spec.scene, far, spec.mirrors), [uni, write(1, 'rgba32float')], true),
     pipe('Ray GI move', MOVE, [uni, read(1), read(2), store(3, 'storage'), store(4, 'read-only-storage')], false),
-    pipe('Ray GI trace', TRACE(spec.scene, far), [uni, read(1), store(2, 'storage'), write(3, 'rgba16float')], true),
+    pipe('Ray GI trace', TRACE(spec.scene, far, spec.mirrors, spec.near ?? 0.0005), [uni, read(1), store(2, 'storage'), write(3, 'rgba16float')], true),
     ...Array.from({ length: PASSES }, (_, i) => pipe(`Ray GI smooth ${i}`, SMOOTH, [uni, read(1), read(2), write(3, 'rgba16float')], false, { STEP: 1 << i })),
   ]);
 

@@ -134,10 +134,12 @@ let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, frozen = false,
 let qaOver = {};
 // True while rays still add light to the picture.
 let gathering = false;
+// True when the last frame asked for the next one at once.
+let atFull = false;
 
 const candles = makeCandles();
 // The bounced light's numbers: the module's, then the toy's preset, then the Dev sheet.
-const giValues = fxValues(PROBEGI_FX, ID), rayValues = fxValues(RAYGI_FX, ID);
+const giValues = fxValues(PROBEGI_FX, ID), rayValues = Object.assign(fxValues(RAYGI_FX, ID), ROOM.rays);
 // ?gi=probes or ?gi=rays picks the model. Touch screens keep the probes: no phone has a measured time.
 const GI_MODELS = [{ value: 'rays', label: 'Ray traced' }, { value: 'probes', label: 'Probes' }];
 const giModel = GI_MODELS.find(m => m.value === QUERY.get('gi'))?.value ?? (matchMedia('(pointer: coarse)').matches ? 'probes' : 'rays');
@@ -434,12 +436,14 @@ function frame(now) {
     const moving = Math.abs(dh) > 1e-5 || Math.abs(sim.target - sim.hour) > 1e-4;
     snd.frame({ dh, dt, hour: sim.hour, light: L, moving, drifting });
     draw();
-    D.frame(dt);
+    // The drift runs at 30 fps on purpose, so the slow-frame watch skips it.
+    if (atFull) D.frame(dt);
     frameNo++;
     lively = moving || turning || glowing || catching || sim.run || sim.stir[3] < 3.5 || gathering;
     again = lively || drifting > 0;
   } finally {
     // A thrown error still leaves the loop able to wake.
+    atFull = lively;
     if (again) schedule(lively ? 0 : t0 + 33 - performance.now()); else rest();
   }
 }

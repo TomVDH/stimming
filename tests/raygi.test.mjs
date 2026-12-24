@@ -62,6 +62,21 @@ test('no light at zero intensity, and a move meanwhile is not lost', async () =>
   assert.deepEqual(run(cam(1)).log, ['surface', 'move', 'trace']);
 });
 
+test('only a scene with mirrors gets the mirror code, and must bring its functions', async () => {
+  const code = async more => {
+    const d = device(), all = [];
+    d.createShaderModule = m => { all.push(m.code); return {}; };
+    await makeRayGI(d, { scene: '', ...more });
+    return all.join('\n');
+  };
+  const plain = await code({}), glass = await code({ mirrors: { count: 3, keep: 0.82 } });
+  assert.ok(!plain.includes('giPass') && plain.includes('fn giFold('), 'the module folds nothing itself');
+  assert.ok(glass.includes('rgKeep *= 0.82') && glass.includes('var left = 3') && !glass.includes('fn giFold('));
+  // The view's own surfaces stay exact.
+  const slack = await code({ near: 0.003 });
+  assert.ok(slack.includes('rgMarch(o, d, 0.003)') && slack.includes('rgMarch(rg.eye.xyz, d, 0.0005)'));
+});
+
 test('a new size makes new pictures; the same size does not', async () => {
   const { gi } = await start();
   assert.equal(gi.size(200, 100), false);
