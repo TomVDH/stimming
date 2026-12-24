@@ -68,6 +68,14 @@ export function wall(n: number, x0: number, x1: number, o: Wall, doors: number[]
   }
   box(o.high, x0, x1, o.head, o.cant, n * (w - 0.05), n * w);
 }
+/** The black rubber round a window at side n. w is half the car's width. */
+export function rubber(n: number, w: number, [x, h, y0, y1]: Window) {
+  const ring = round(new Shape(), x - h - 0.045, x + h + 0.045, y0 - 0.045, y1 + 0.045, 0.12);
+  ring.holes.push(round(new Path(), x - h, x + h, y0, y1, 0.09));
+  const g = new ShapeGeometry(ring, 2);
+  if (n < 0) turnOver(g);
+  part(g.translate(0, 0, n * (w + 0.004)), RUBBER);
+}
 /** Two sliding leaves with glass at x, from the step at y0 to the head at y1. sill is the foot of the glass. */
 export function leaves(n: number, x: number, half: number, w: number, y0: number, y1: number, sill: number, f: Finish) {
   box(DARK, x - half, x + half, y0 - 0.16, y0, n * (w - 0.06), n * (w + 0.05));

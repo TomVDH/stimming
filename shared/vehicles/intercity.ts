@@ -1,7 +1,7 @@
 // The IC at true size: an electric locomotive of 18.6 m, and coaches of 26.4 m, 2.86 m wide.
 // x runs along a car, y is height over the rails. The locomotive has a cab at each end.
 import { CylinderGeometry, Path, Shape } from 'three';
-import { buffers, leaves, truck, wall } from './carriage.js';
+import { buffers, leaves, rubber, truck, wall } from './carriage.js';
 import type { Wall, Window } from './carriage.js';
 import { bellows, fans, hull, pod, steps } from './hull.js';
 import { box, finish, flat, pane, part, patch, push, round, under } from './kit.js';
@@ -9,9 +9,9 @@ import { pantograph, rod } from './panto.js';
 import { TRAINS } from './sizes.js';
 
 const P = {
-  green: finish(0x1d3b31, 0.32), cream: finish(0xc9c0a6, 0.36), black: finish(0x0a0c0d, 0.16), roof: finish(0x5f6466, 0.62), unit: finish(0x70767a, 0.65), under: finish(0x212527, 0.78, 0.25),
-  frame: finish(0x34383a, 0.65, 0.4), grille: finish(0x15211d, 0.7, 0.2), rubber: finish(0x121314, 0.9), brown: finish(0x5c2f22, 0.45), copper: finish(0x6d4a34, 0.5, 0.6),
-  lining: finish(0xc6c0b0, 0.6, 0, 0.4), floor: finish(0x45403c, 0.8, 0, 0.5), seat: finish(0x5a2a2a, 0.75, 0, 0.6), rest: finish(0xb9ae97, 0.7, 0, 0.6), pole: finish(0xb9bdbd, 0.35, 0.3, 0.6),
+  grey: finish(0xb4b8b9, 0.34, 0.1), yellow: finish(0xd49c08, 0.34), red: finish(0xa31611, 0.34), blue: finish(0x1a3478, 0.34), flank: finish(0x2a2e31, 0.5, 0.2), black: finish(0x0a0c0d, 0.16), roof: finish(0x505558, 0.6), unit: finish(0x70767a, 0.65), under: finish(0x212527, 0.78, 0.25),
+  frame: finish(0x34383a, 0.65, 0.4), grille: finish(0x17191a, 0.7, 0.2), rubber: finish(0x121314, 0.9), brown: finish(0x5c2f22, 0.45), copper: finish(0x6d4a34, 0.5, 0.6),
+  lining: finish(0xc3c4c0, 0.6, 0, 0.4), floor: finish(0x45403c, 0.8, 0, 0.5), seat: finish(0x28406b, 0.75, 0, 0.6), rest: finish(0xa3a8ad, 0.7, 0, 0.6), pole: finish(0xb9bdbd, 0.35, 0.3, 0.6),
   strip: finish(0xfff0d2, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xd01a10, 0.4, 0, 0, 3), lens: finish(0x4a1512, 0.3),
 };
 const { cars: [LOCO, COACH], gap, floor: FLOOR, wire: WIRE } = TRAINS.ic, FOLD = gap / 2, SIDES = [-1, 1];
@@ -21,7 +21,7 @@ const W = 1.43;
 // The end wall covers the ends of the sides.
 const HALF = COACH.long / 2, EDGE = HALF - 0.01, DOOR = 0.5, STEP = 0.82, FOOT = 0.62, CANT = 3.3, CROWN = 4.05;
 const HULL = hull(W, FOOT, CANT, CROWN, 2.3, 0.1);
-const SIDE: Wall = { w: W, foot: FOOT, sill: 1.85, head: 2.98, cant: CANT, floor: FLOOR, low: P.green, band: P.cream, high: P.green, lining: P.lining };
+const SIDE: Wall = { w: W, foot: FOOT, sill: 1.85, head: 2.98, cant: CANT, floor: FLOOR, low: P.grey, band: P.grey, high: P.grey, lining: P.lining };
 // A window for each bay of seats, and a small one by each door.
 const BAY = 1.96, BAYS = Array.from({ length: 11 }, (_, i) => (i - 5) * BAY);
 const PANES: Window[] = BAYS.map(x => [x, Math.abs(x) > 9 ? 0.4 : 0.72, 2.0, 2.86]);
@@ -30,9 +30,13 @@ export function icCoach() {
   HULL.vault(-HALF, HALF, P.roof);
   for (const n of SIDES) {
     wall(n, -EDGE, EDGE, SIDE, COACH.doors, DOOR, PANES);
-    for (const x of COACH.doors) leaves(n, x, DOOR, W, STEP, SIDE.head, 1.85, P.green);
-    // A pale line runs under the windows, and a gutter over them.
-    for (const [a, b] of [[-EDGE, -HALF + 0.7], [1.8 - HALF, HALF - 1.8], [HALF - 0.7, EDGE]]) box(P.cream, a, b, 1.2, 1.25, n * (W - 0.02), n * (W + 0.004));
+    for (const o of PANES) rubber(n, W, o);
+    for (const x of COACH.doors) leaves(n, x, DOOR, W, STEP, SIDE.head, 1.85, P.red);
+    // A blue band and a red line run under the windows, and a gutter over them.
+    for (const [a, b] of [[-EDGE, -HALF + 0.7], [1.8 - HALF, HALF - 1.8], [HALF - 0.7, EDGE]]) {
+      box(P.blue, a, b, 1.1, 1.42, n * (W - 0.02), n * (W + 0.004));
+      box(P.red, a, b, 1.47, 1.54, n * (W - 0.02), n * (W + 0.004));
+    }
     box(P.roof, -EDGE, EDGE, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
     for (const [a, b, f] of [[-6.6, -3.8, P.unit], [-3.4, -1.2, P.under], [-0.8, 2.6, P.under], [3.1, 6.4, P.unit]] as const) box(f, a, b, 0.3, FOOT + 0.1, n * 0.45, n * (W - 0.12));
   }
@@ -44,7 +48,7 @@ export function icCoach() {
   for (const d of SIDES) {
     box(P.floor, d * inside, d * HALF, STEP - 0.02, STEP, 0.05 - W, W - 0.05);
     for (const n of SIDES) box(P.lining, d * inside - 0.03, d * inside + 0.03, FLOOR, 3.1, n * 0.42, n * (W - 0.05));
-    bellows(HULL.outline(), [0.4, FLOOR, 3.1], [0.62, FLOOR - 0.12, 3.28], d * HALF, d, FOLD, 2, P.green, P.rubber);
+    bellows(HULL.outline(), [0.4, FLOOR, 3.1], [0.62, FLOOR - 0.12, 3.28], d * HALF, d, FOLD, 2, P.grey, P.rubber);
     // The end door shuts the way when no car follows.
     box(P.unit, d * (HALF - 0.06), d * (HALF - 0.02), FLOOR, 3.1, -0.4, 0.4);
     buffers(d * HALF, d);
@@ -74,26 +78,26 @@ const face = (y: number) => L - (y > WAIST ? 0.82 * ((y - WAIST) / (TOP - WAIST)
 /** A cab, at the end d. */
 function cab(d: number) {
   const { wrap, onFace, ahead } = BOX.nose(d * CAB, y => d * face(y), 4.2), glass = steps(WAIST, BROW, 4);
-  wrap(steps(BASE, 1.62, 3), P.green);
-  wrap(steps(1.62, 1.72, 1), P.cream);
-  wrap(steps(1.72, WAIST, 2), P.green);
-  for (const [a, b] of [[0.13, 0.49], [0.51, 0.87]]) wrap(glass, null, a, b);
-  for (const [a, b] of [[0, 0.13], [0.49, 0.51], [0.87, 1]]) wrap(glass, P.black, a, b);
-  wrap(steps(BROW, EAVES, 1), P.green);
-  wrap(BOX.roof(), P.roof);
+  wrap(steps(BASE, 1.92, 4), P.grey);
+  wrap(steps(1.92, WAIST, 2), P.yellow);
+  wrap(glass, null, 0.17, 0.83);
+  for (const [a, b] of [[0.13, 0.17], [0.83, 0.87]]) wrap(glass, P.black, a, b);
+  // A yellow frame runs up both corners, on to the roof.
+  for (const [ys, f] of [[steps(BROW, EAVES, 1), P.black], [BOX.roof(), P.roof]] as const) wrap(ys, f, 0.13, 0.87);
+  for (const ys of [glass, steps(BROW, EAVES, 1), BOX.roof()]) for (const [a, b] of [[0, 0.13], [0.87, 1]]) wrap(ys, P.yellow, a, b);
+  for (const y of [1.5, 1.58, 1.66]) part(patch(-0.3, 0.3, y - 0.022, y + 0.022, 0.02, onFace(0.012), ahead), P.grille);
   part(patch(-0.16, 0.16, 3.2, 3.32, 0.05, onFace(0.015), ahead), d > 0 ? P.head : P.black);
   for (const n of SIDES) {
     const lamp = (z: number, y: number, r: number) => patch(n * z - r, n * z + r, y - r, y + r, r * 0.95, onFace(0.02), ahead);
-    part(patch(n * 0.95 - 0.27, n * 0.95 + 0.27, 1.28, 1.52, 0.1, onFace(0.012), ahead), P.black);
-    part(lamp(1.06, 1.4, 0.085), d > 0 ? P.head : P.black);
-    part(lamp(0.84, 1.4, 0.06), P.lens);
+    part(patch(n * 0.98 - 0.14, n * 0.98 + 0.14, 1.26, 1.74, 0.06, onFace(0.012), ahead), P.black);
+    part(lamp(0.98, 1.6, 0.09), d > 0 ? P.head : P.black);
+    part(lamp(0.98, 1.39, 0.07), P.lens);
     // The side of the cab: a window, and the door with its rails.
     const a = Math.min(d * (CAB - 0.82), d * (CAB - 0.1)), hole = [a, a + 0.72, WAIST, 2.88, 0.08] as const;
     const panel = new Shape().moveTo(Math.min(d * WALL, d * CAB), BASE).lineTo(Math.max(d * WALL, d * CAB), BASE).lineTo(Math.max(d * WALL, d * CAB), EAVES).lineTo(Math.min(d * WALL, d * CAB), EAVES).closePath() as Shape;
     panel.holes.push(round(new Path(), ...hole));
-    part(push(panel, n > 0 ? W - 0.04 : -W, 0.04), P.green);
+    part(push(panel, n > 0 ? W - 0.04 : -W, 0.04), P.grey);
     pane(flat(round(new Shape(), ...hole), n * (W - 0.012)));
-    box(P.cream, d * WALL, d * CAB, 1.62, 1.72, n * (W - 0.02), n * (W + 0.004));
     const door = d * (WALL + 0.36);
     for (const u of [-0.33, 0.33]) {
       box(P.grille, door + u - 0.008, door + u + 0.008, BASE + 0.05, 3, n * (W - 0.01), n * (W + 0.003));
@@ -125,14 +129,13 @@ export function icLoco(wire = WIRE) {
   for (const d of SIDES) cab(d);
   BOX.vault(-CAB, CAB, P.roof);
   for (const n of SIDES) {
-    box(P.green, -WALL, WALL, BASE, EAVES, n * (W - 0.04), n * W);
-    box(P.cream, -WALL, WALL, 1.62, 1.72, n * (W - 0.02), n * (W + 0.004));
+    box(P.grey, -WALL, WALL, BASE, EAVES, n * (W - 0.04), n * W);
     box(P.roof, -CAB, CAB, EAVES - 0.02, EAVES + 0.03, n * (W - 0.02), n * (W + 0.02));
-    // Air for the machines: grilles with level slats, high on the wall.
-    for (const x of [-4.8, -2.4, 0, 2.4, 4.8]) {
-      box(P.grille, x - 0.95, x + 0.95, 2.28, 2.96, n * (W - 0.02), n * (W + 0.005));
-      for (let i = 0; i < 6; i++) box(P.green, x - 0.95, x + 0.95, 2.32 + i * 0.11, 2.36 + i * 0.11, n * W, n * (W + 0.02));
-    }
+    // The dark flank has level ribs, a blue line under it and a red line over it.
+    box(P.grille, -WALL, WALL, 2, 2.96, n * (W - 0.02), n * (W + 0.004));
+    for (let i = 0; i < 9; i++) box(P.flank, -WALL, WALL, 2.02 + i * 0.105, 2.09 + i * 0.105, n * W, n * (W + 0.022));
+    box(P.blue, -WALL, WALL, 1.88, 1.98, n * (W - 0.02), n * (W + 0.004));
+    box(P.red, -WALL, WALL, 2.98, 3.06, n * (W - 0.02), n * (W + 0.004));
     // Boxes with doors hang between the bogies.
     box(P.unit, -2.5, 2.5, 0.42, BASE, n * 0.6, n * (W - 0.1));
     for (const x of [-1.25, 0, 1.25]) box(P.under, x - 0.01, x + 0.01, 0.46, 0.94, n * (W - 0.11), n * (W - 0.095));

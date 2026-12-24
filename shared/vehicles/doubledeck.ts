@@ -1,10 +1,10 @@
 // The two-floor IR at true size: three cars of 25 m, 2.8 m wide, 4.5 m high.
 // x runs along a car, y is height over the rails. An end car has its cab at +x.
-import { CylinderGeometry, Path, Shape, ShapeGeometry } from 'three';
-import { leaves, truck, wall } from './carriage.js';
+import { CylinderGeometry } from 'three';
+import { leaves, rubber, truck, wall } from './carriage.js';
 import type { Wall, Window } from './carriage.js';
 import { bellows, clear, hull, pod, steps } from './hull.js';
-import { box, finish, part, patch, round, turnOver, under } from './kit.js';
+import { box, finish, part, patch, under } from './kit.js';
 import { pantograph } from './panto.js';
 import { TRAINS } from './sizes.js';
 
@@ -24,14 +24,6 @@ const DOWN: Wall = { ...paint, foot: DEEP, sill: 1.02, head: 2.0, cant: LINTEL, 
 const row = (count: number, half: number, y0: number, y1: number): Window[] => Array.from({ length: count }, (_, i) => [(i - (count - 1) / 2) * BAY, half, y0, y1]);
 const LOW_PANES = row(7, 0.72, 1.12, 1.9), HIGH_PANES = row(7, 0.76, 3.02, 3.63);
 
-/** The black rubber round a window at side n. */
-function rubber(n: number, [x, h, y0, y1]: Window) {
-  const ring = round(new Shape(), x - h - 0.045, x + h + 0.045, y0 - 0.045, y1 + 0.045, 0.12);
-  ring.holes.push(round(new Path(), x - h, x + h, y0, y1, 0.09));
-  const g = new ShapeGeometry(ring, 2);
-  if (n < 0) turnOver(g);
-  part(g.translate(0, 0, n * (W + 0.004)), P.rubber);
-}
 /** A pair of seat rows that face each other at x, on a floor at y. */
 function seats(n: number, x: number, y: number, wide = 1.3) {
   for (const d of SIDES) {
@@ -52,7 +44,7 @@ function shell(x0: number, x1: number, joints: number[]) {
       // The end with no cab has room for two windows.
       const ends: number[] = q - p > 4 ? [middle - 0.95, middle + 0.95] : [middle], panes: Window[] = inner ? LOW_PANES : ends.map(x => [x, 0.7, 1.96, 2.64]);
       wall(n, p, q, inner ? DOWN : ENDS, [], 0, panes);
-      for (const o of panes) rubber(n, o);
+      for (const o of panes) rubber(n, W, o);
       box(P.lining, p, q, inner ? DOWN.head : ENDS.head, LINTEL, n * (W - 0.06), n * (W - 0.05));
       // A white line runs along the foot.
       box(P.white, p, q, inner ? DEEP : FOOT, (inner ? DEEP : FOOT) + 0.17, n * (W - 0.02), n * (W + 0.004));
