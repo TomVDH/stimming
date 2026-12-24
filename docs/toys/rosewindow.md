@@ -26,6 +26,16 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 - The candles are out at each visit.
 - A touch keeps the hour where you leave it. Now returns to the clock.
 
+## Themes
+
+Tom's ask, bean `stimming-77su`. The cathedral is the first theme, and the only one that a visitor sees now.
+
+- The Parisian café is in work: `?theme=cafe` opens it. It joins Settings when its furniture, lamps and views are done.
+  - The street front is five bays of mahogany: clear panes below, poppies and irises in coloured glass above.
+  - The street shows through the clear panes: shops, plane trees, a lamp post. Its lights come on at dusk.
+  - Mirrors hang on both side walls. They show the room, its light and each other.
+  - It has one view, and no lamps yet. The easter eggs stay with the cathedral.
+
 ## Easter eggs
 
 - The midnight moon (Tom's pick, bean `stimming-rqe8`): in the hour from midnight, a full moon shines through the rose.
@@ -50,9 +60,10 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 | `index.html` | The page shell |
 | `main.js` | The hour, the light at each hour, the view change, pointer and keys, Bar v3 spec, frame loop |
 | `candles.js` | The 12 sconces: which ones burn, their fade, their flicker and the candle order |
-| `views.js` | The three views, and the camera that each gives at a stage's shape |
+| `views.js` | The cathedral's three views, and the camera that each view gives at a stage's shape |
+| `rooms/cathedral.js`, `rooms/cafe.js` | One theme each: its distance field, glass, surface colours, views, lamps and light levels |
 | `render.js` | Raw WebGL2: the glass bake, the G-buffer, the light map, the bounced light, the candle light, haze, shade, motes, flames, bloom, grade |
-| `shaders.js` | The nave's distance field, the toy's ten programs, and the scene and light that the shared probes read |
+| `shaders.js` | The ten programs that every theme shares, built round one room's GLSL. Its head lists the parts a room gives |
 | `sound.js` | Web Audio: the room, the rim tone, pings, the bell, the dust |
 
 - 3D, raw WebGL2. Three views (Tom's ask, bean `stimming-qnvc`):
@@ -64,12 +75,12 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 - Dev (`?dev`) has the camera rows Side, Height, Depth, Pitch, Yaw and Width. They are offsets from the view; a new view sets them to zero.
   - It also has the Probe GI rows. The toy's numbers are in `shared/fx-presets.js`.
 - Pews (Tom's ask, bean `stimming-z5wo`): two blocks of oak benches, 11 rows each, with an aisle between them.
-  - They are part of the distance field in `shaders.js` (`sdPews`), so they take the scene's light and cast its shadows.
+  - They are part of the distance field in `rooms/cathedral.js` (`sdPews`), so they take the scene's light and cast its shadows.
   - The first row stands 13 m from the rose wall. The floor before it stays open, so the noon patch shows whole from the gallery.
   - The side aisle looks from beside the first row to the rose, so no bench is in that view.
 - Sconces (Tom's ask, bean `stimming-s2lh`): iron, with three candles each, on the nave side of every pier except the pair in the end wall.
-  - They are part of the distance field in `shaders.js` (`sdSconces`). The crossbar is 2.65 m up.
-  - The ambient shadow reads `mapNave`, without the sconces: their bounds would darken a box on the pier.
+  - They are part of the distance field in `rooms/cathedral.js` (`sdSconces`). The crossbar is 2.65 m up.
+  - The ambient shadow reads `mapRoom`, without the sconces: their bounds would darken a box on the pier.
 - Candle light (Tom's ask, bean `stimming-ukyb`): a sconce is one warm light at the middle of its three flames.
   - Each sconce's light and shadow on the view bakes once, when it first burns, into one channel of three maps. A new view or size bakes it again.
   - Each frame only scales the channels by the flicker. The light ends at 24 m.
@@ -78,11 +89,12 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
   - The flames are small upright cards that test their depth against the G-buffer. No sound comes with them.
 - Bounced light (Tom's ask, beans `stimming-w1lx` and `stimming-9hqe`): `shared/probegi.ts`, a grid of 11 x 9 x 17 probes in the nave, the aisles and the vault.
   - The coloured patches light the stone and the pews near them. The candles warm the aisles and the vault.
-  - The probes see the stone and the pews (`mapNave`), not the sconces. The sconces take the light.
+  - The probes see the stone and the pews (`mapRoom`), not the sconces. The sconces take the light.
   - The view reads the probes once, at half size, and joins them at the stone's edges by depth and normal.
   - Intensity is 2: twice the true bounce, so the patches read on the dark stone. The candles' share is halved, so theirs is true.
   - It follows the candles' levels, not their flicker.
   - It runs when the sun moves or a candle fades: about 2 ms of GPU time on a Mac at 1883 x 1168. A still sun costs nothing.
+- A mirror is a plane at `x = +-MX`. The march goes on from the eye's image, and `fold()` puts each mirrored point back in the room, so every pass lights it once.
 - The camera holds still in each view. The stone is ray-marched once per view and size into a G-buffer: normal and depth, albedo and occlusion. Each frame only lights it.
 - The glass bakes once into a 1024 map with mips: a quatrefoil centre, 12 inner lancets, 24 outer lancets, roundels, iron bars, a Voronoi net of leads with painted matting and figure strokes.
 - The light map (512, mips) runs when the sun moves. Each texel is a point on the glass: the glass colour, times the outer reveal's clip and the 25 cm tracery's slanted shadow, and the depth along the sun's ray to the first stone.

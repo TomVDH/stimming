@@ -1,10 +1,11 @@
 ---
 # stimming-77su
 title: 'Rose window: themes, the list to pick from'
-status: draft
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-24T03:37:44Z
-updated_at: 2026-12-24T03:37:44Z
+updated_at: 2026-12-24T04:02:08Z
 parent: stimming-gkdu
 ---
 
@@ -30,6 +31,13 @@ Tom asked on 2026-12-13 for "more temples and architectural contexts incl. sci-f
 
 ## Order of work
 
-- [ ] Tom picks the themes
-- [ ] Split the cathedral out of the light code, with no change to its look
-- [ ] Build one theme, one visual step at a time, each with Tom's look
+- [x] Tom picks the themes: "Start the café" (2026-12-23)
+- [x] Split the cathedral out of the light code, with no change to its look
+- [ ] The café, one visual step at a time, each with Tom's look. Until it is done, only `?theme=cafe` opens it
+  - [x] The room and the window
+  - [ ] Tom's look at the room and the window
+  - [ ] Furniture: marble tables, bentwood chairs, the zinc bar
+  - [ ] Glass globe lamps that a tap lights
+  - [ ] Three views
+  - [ ] Its own room sound: the echo and the bell belong to the cathedral
+  - [ ] The Theme row in Settings

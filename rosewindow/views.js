@@ -15,7 +15,6 @@ export const VIEWS = [
   // The side aisle, by a pier: the rose shows past its edge, and the shafts cross to the right.
   { id: 'aisle', label: 'Side aisle', pos: [-7.7, 1.65, 12.4], at: [-2.5, 5.35, 0], tan: 0.63, minX: 0.34, tall: { pos: [-7.5, 1.65, 12.4], at: [-0.8, 7.9, 0] } },
 ];
-export const viewOf = id => VIEWS.find(v => v.id === id) || VIEWS[0];
 
 // The Dev offsets: metres, degrees, and a factor on the width of the lens.
 export const REST = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, width: 1 };

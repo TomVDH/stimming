@@ -6,12 +6,10 @@
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
 import { makeProbeGI } from '../shared/probegi.js';
-import { GLASS_FS, GBUF_FS, LIGHT_FS, GI_SCENE, GI_LIGHT, bounceFS, CANDLE_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FLAME_VS, FLAME_FS, FINAL_FS } from './shaders.js';
-import { SCONCES, flameAt } from './candles.js';
+import { shadersFor } from './shaders.js';
+import { SCONCES } from './candles.js';
 
-const GLASS_N = 1024, LIGHT_N = 512, NOISE_N = 32;
-// The light map spans the glass map: 2 x 4.59 m.
-const LIGHT_TEXEL = 2 * 4.59 / LIGHT_N;
+const NOISE_N = 32;
 // Candle light in linear RGB: about 1900 K, times its strength.
 const FLAME = [1.0, 0.44, 0.13].map(c => c * 0.9);
 // The preset doubles the sun's bounce; this half keeps the candles' bounce true.
@@ -57,13 +55,15 @@ function gTarget(gl, w, h) {
 }
 function freeG(gl, g) { if (!g) return; g.tex.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(g.fb); }
 
-// giValues: the Probe GI numbers, from the presets and the Dev sheet.
-export async function makeRenderer(gl, giValues) {
+// room: one of rooms/*.js. giValues: the Probe GI numbers, from the presets and the Dev sheet.
+export async function makeRenderer(gl, room, giValues) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
-  // The probes fill the nave and both aisles, up to the vault.
+  const { GLASS_FS, GBUF_FS, LIGHT_FS, GI_SCENE, GI_LIGHT, bounceFS, CANDLE_FS, HAZE_FS, SHADE_FS, MOTE_VS, MOTE_FS, FLAME_VS, FLAME_FS, FINAL_FS } = shadersFor(room);
+  const flameAt = i => room.lamps[i];
+  // The light map spans the glass map.
+  const LIGHT_TEXEL = room.glassWidth / room.lightSize[0];
   const gi = makeProbeGI(gl, {
-    lo: [-13, 0.6, 0.4], hi: [13, 24.6, 43.6], count: [11, 9, 17],
-    scene: GI_SCENE, light: GI_LIGHT, lamps: Array.from({ length: SCONCES }, (_, i) => flameAt(i)), values: giValues,
+    ...room.probes, scene: GI_SCENE, light: GI_LIGHT, lamps: room.lamps, values: giValues,
   });
   const P = await linked(gl, {
     glass: program(gl, TRI_VS, GLASS_FS),
@@ -94,14 +94,14 @@ export async function makeRenderer(gl, giValues) {
     gl.uniform1i(prog.u.uNoise, unit);
   };
 
-  // The rose bakes once, with mips for the blur by distance.
-  const glass = target(gl, GLASS_N, GLASS_N, { mips: true });
+  // The window bakes once, with mips for the blur by distance.
+  const glass = target(gl, ...room.glassSize, { mips: true });
   gl.useProgram(P.glass.p);
   gl.disable(gl.BLEND);
   tri(gl, glass, empty);
   gl.bindTexture(gl.TEXTURE_2D, glass.tex);
   gl.generateMipmap(gl.TEXTURE_2D);
-  const light = target(gl, LIGHT_N, LIGHT_N, { mips: true });
+  const light = target(gl, ...room.lightSize, { mips: true });
 
   let W = 0, H = 0, cam = null, G = null, hdr = null, haze = null, half = null;
   // The probes light again on a light change; the view reads them again then, or after a cut.

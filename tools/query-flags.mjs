@@ -58,7 +58,7 @@ const TOY_NOTES = {
   observatory: '`?embed`/`?scope`/`?ra`/`?dec` power `sim.html` telescope view; rest are dev',
   pop: 'Shape and material presets',
   railgun: 'Quality rung, volume resolution, far/sleep hooks',
-  rosewindow: 'The toy\'s clock: `0.3` shows the midnight moon; QA handle',
+  rosewindow: 'The toy\'s clock: `0.3` shows the midnight moon; `?theme=cafe` opens the café, in work; QA handle',
   salmonrun: 'Dev controls',
   shadyos: 'Force haunt event, QA handle',
   starchart: 'Idle state, opening optic, perf rung, QA handle',
