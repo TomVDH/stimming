@@ -30,7 +30,7 @@ Scrub the sun across the day: the shafts swing, the patches crawl over the floor
 
 Tom's ask, bean `stimming-77su`. The cathedral is the first theme, and the only one that a visitor sees now.
 
-- The Parisian café is in work: `?theme=cafe` opens it. It joins Settings when its room sound is done.
+- The Parisian café is in work: `?theme=cafe` opens it. It joins Settings next.
   - The street front is five bays of mahogany: clear panes below, poppies and irises in coloured glass above.
   - The street shows through the clear panes: shops, plane trees, a lamp post. Its lights come on at dusk.
   - Mirrors hang on both side walls. They show the room, its light and each other.
@@ -123,9 +123,9 @@ Tom's ask, bean `stimming-77su`. The cathedral is the first theme, and the only 
 
 ## Sound
 
-Muted by default. A synthetic 5.5 s stone echo under every voice.
+Muted by default. Each theme has its own synthetic echo under every voice (`sound` in its room file): 5.5 s of stone in the cathedral, under 1 s of plaster and tiles in the café.
 
 - The room: a low air tone and a faint high hush, louder by day.
 - The scrub: a glass rim tone, two near sines that beat and a high partial. It swells with the sun's speed. Its pitch walks D, F sharp, A, D by the half hour, and it pans toward the side where the light lands.
-- Each half hour crossed: a glass ping. Each whole hour: a far bell, late, as from the tower.
+- Each half hour crossed: a glass ping. Each whole hour: a far bell, late, as from the tower. The café has no bell: a ping instead.
 - A tap: a dry whisper of air and three to six fine glints.

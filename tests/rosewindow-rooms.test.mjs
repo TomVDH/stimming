@@ -33,6 +33,12 @@ test('the café lights each globe at its own middle', () => {
   const [face, y, z] = at('ARM'), [x, ly, lz] = cafe.lamps[3];
   assert.ok(Math.abs(face - x) < 1e-9 && y === ly && z === lz);
 });
+test('each room has its echo; only the cathedral has a bell', () => {
+  for (const { sound: { echo } } of [cathedral, cafe]) for (const k of ['len', 'fall', 'bright', 'dim', 'near', 'ring']) assert.ok(echo[k] > 0, k);
+  assert.equal(cathedral.sound.bell, true);
+  assert.equal(cafe.sound.bell, false);
+  assert.ok(cafe.sound.echo.len < 1.5);
+});
 test('the midnight moon and the candle order stay with the cathedral', () => {
   assert.equal(cathedral.eggs, true);
   assert.equal(cafe.eggs, false);

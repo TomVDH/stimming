@@ -393,6 +393,8 @@ const vec3 AIR0 = vec3(-7.0, 0.3, 0.0), AIR = vec3(14.0, 16.5, 26.0);
     fill: [0.16, 0.12, 0.19], win: 0.14,
     sun: 1, sky: 1, amb: 1, dens: 0.05, expo: 2.2, adapt: 0, motes: 1,
   },
+  // A stone nave: a long, dark echo off far walls. ring: seconds until it is silent.
+  sound: { echo: { len: 5.5, fall: 1.25, bright: 0.55, dim: 1.6, near: 0.03, ring: 4 }, bell: true },
   // The midnight moon and the candle order belong to this room.
   eggs: true,
 };

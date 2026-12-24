@@ -588,5 +588,7 @@ const vec3 AIR0 = vec3(-4.6, 0.1, 0.1), AIR = vec3(9.2, 4.6, 9.0);
     { id: 'table', label: 'At a table', pos: [-3.95, 1.2, 5.75], at: [-0.6, 1.45, 0], tan: 0.6, minX: 0.3, tall: { pos: [-3.9, 1.2, 6.2], at: [-2.6, 1.6, 0] } },
   ],
   light: { fill: [0.45, 0.42, 0.38], win: 0.13, sun: 0.9, sky: 1, amb: 0.6, dens: 0.02, expo: 0.95, adapt: 0.07, motes: 0.2 },
+  // A small room of plaster, tiles and glass: a short, bright echo, and no bell.
+  sound: { echo: { len: 0.9, fall: 0.16, bright: 0.7, dim: 0.3, near: 0.006, ring: 0.9 }, bell: false },
   eggs: false,
 };

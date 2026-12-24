@@ -171,7 +171,7 @@ const ui = initPage({ id: ID, bar: {
 } });
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N', 'v', 'V', WORDS.key, WORDS.key.toLowerCase()]), sleepMs: 4000 });
-const snd = makeSound(kit);
+const snd = makeSound(kit, ROOM.sound);
 
 /* ---------- GL ---------- */
 const canvas = document.createElement('canvas');
