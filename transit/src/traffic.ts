@@ -32,11 +32,12 @@ const MOVES: Record<Kind, { top: number; a: number; b: number; side: number }> =
   car: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
+// People keep a crossing for turn seconds while a vehicle waits.
+// Then the vehicles have it for rest seconds.
+const SHARED = { turn: 4, rest: 9 };
 // Speed at a give-way line, headway in seconds, gap at rest, and how fast a foot changes the pull and the brakes.
 // A vehicle in the ring counts for the next arm from near metres before it.
 // On the square's bus roads a bus goes at town speed.
-// People keep a crossing for at most turn seconds while a vehicle waits. Then the vehicles have rest seconds.
-const SHARED = { turn: 4, rest: 9 };
 const DRIVE = { square: 8, near: 26, ring: 6.5, head: 1.1, gap: 1.6, pull: 2.5, brake: 9 };
 /** The bus stops: the front bumper's x, and the seconds at the stop. */
 export const HALT = { east: 24, west: 2, time: 14, square: 38 };
