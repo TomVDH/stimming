@@ -313,6 +313,7 @@ uniform vec2 uHazeTexel;
 uniform sampler2D uBounce;
 uniform sampler2D uCandA, uCandB, uCandC;
 uniform vec4 uGlow[3];     // a glow for each sconce
+uniform vec4 uLamp[12];    // the lit lamps: place, glow
 uniform vec3 uFlame;
 uniform int uLamps;
 ${SCENE}
@@ -392,6 +393,16 @@ void main() {
       float fr = pol.w + 0.5 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
       vec4 rg = textureLod(uGlass, ruv, pol.y);
       col += paler(rg.rgb) * backlight(rq, r, rg.rgb / max(1.0 - rg.a, 0.1)) * inWin * fr * pol.x * via * (pol.w > 0.1 ? alb * 1.8 : vec3(1.0));
+      if (pol.w > 0.1 && uLamps > 0) {
+        // Brushed metal scatters less, and shows each lit lamp as a soft streak.
+        vec3 s = vec3(0.0);
+        for (int i = 0; i < uLamps; i++) {
+          vec3 d = normalize(uLamp[i].xyz - p);
+          float c = dot(r, d) - 1.0;
+          s += uLamp[i].w * (4.5 * exp(c * 420.0) + 0.14 * exp(c * 10.0));
+        }
+        col += alb * (s * pol.w * 1.8 - 0.75 * candle / uFlame) * uFlame;
+      }
     }
   }
   // Air: a little veil with distance, then the shafts.

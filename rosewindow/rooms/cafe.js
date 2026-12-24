@@ -582,6 +582,10 @@ const vec3 AIR0 = vec3(-4.6, 0.1, 0.1), AIR = vec3(9.2, 4.6, 9.0);
   views: [
     // A standing guest at the back of the room, a little left of the middle.
     { id: 'room', label: 'Room', pos: [-1.1, 1.65, 10.4], at: [0.3, 2.15, 0], tan: 0.46, minX: 0.3, tall: { pos: [0, 1.65, 11.6], at: [0, 2.35, 0] } },
+    // The barkeeper's place: the zinc runs to the front and shows the flowers.
+    { id: 'bar', label: 'Behind the bar', pos: [4.35, 1.62, 7.6], at: [-0.6, 1.55, 1], tan: 0.5, minX: 0.3, tall: { pos: [4.3, 1.62, 8.3], at: [1.2, 1.8, 0] } },
+    // A guest in a chair at the middle table by the left wall.
+    { id: 'table', label: 'At a table', pos: [-3.95, 1.2, 5.75], at: [-0.6, 1.45, 0], tan: 0.6, minX: 0.3, tall: { pos: [-3.9, 1.2, 6.2], at: [-2.6, 1.6, 0] } },
   ],
   light: { fill: [0.45, 0.42, 0.38], win: 0.13, sun: 0.9, sky: 1, amb: 0.6, dens: 0.02, expo: 0.95, adapt: 0.07, motes: 0.2 },
   eggs: false,

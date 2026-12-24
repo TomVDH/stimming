@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T03:37:44Z
-updated_at: 2026-12-24T04:27:23Z
+updated_at: 2026-12-24T04:37:09Z
 parent: stimming-gkdu
 ---
 
@@ -39,7 +39,9 @@ Tom asked on 2026-12-13 for "more temples and architectural contexts incl. sci-f
   - [x] Furniture: marble tables, bentwood chairs, the zinc bar
   - [x] Tom's look at the furniture: "Looks right" (2026-12-23)
   - [x] Glass globe lamps that a tap lights
-  - [ ] Tom's look at the lamps
-  - [ ] Three views
+  - [x] Tom's look at the lamps: "Looks right" (2026-12-23)
+  - [x] Three views: Room, Behind the bar, At a table
+  - [ ] Tom's look at the views
   - [ ] Its own room sound: the echo and the bell belong to the cathedral
+  - [ ] The help card's first line says "nave" in the café: it is the toy's line in `toys.json`
   - [ ] The Theme row in Settings

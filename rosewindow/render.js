@@ -289,6 +289,7 @@ export async function makeRenderer(gl, room, giValues) {
     gl.uniform4fv(h.u.uGlow, s.candles.glow);
     gl.uniform3fv(h.u.uFlame, FLAME);
     gl.uniform1i(h.u.uLamps, burning);
+    if (h.u.uLamp) gl.uniform4fv(h.u.uLamp, lamps);
     tri(gl, hdr);
 
     // Motes, added on top; each tests its depth against the G-buffer.

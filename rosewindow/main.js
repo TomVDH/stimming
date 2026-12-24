@@ -25,6 +25,9 @@ const VIEWS = ROOM.views, LAMPS = ROOM.lamps.length;
 if (ROOM.about) stage.setAttribute('aria-label', ROOM.about);
 const viewOf = id => VIEWS.find(v => v.id === id) || VIEWS[0];
 
+// Each room keeps its own last view.
+const VIEW_ROW = ROOM === cathedral ? 'view' : `view-${ROOM.id}`;
+
 /* ---------- light ---------- */
 // The scrub runs from before dawn to the blue hour.
 const H_MIN = 5.9, H_MAX = 19.6;
@@ -144,7 +147,7 @@ const ui = initPage({ id: ID, bar: {
   ],
   slider: { label: 'Sun', min: H_MIN, max: H_MAX, step: 0.01, value: sim.hour, onInput: v => aim(v, 'slider') },
   settings: VIEWS.length < 2 ? [] : [{
-    type: 'choice', id: 'view', label: 'View', value: VIEWS[0].id, persist: true,
+    type: 'choice', id: VIEW_ROW, label: 'View', value: VIEWS[0].id, persist: true,
     options: VIEWS.map(v => ({ value: v.id, label: v.label })), onPick: id => showView(id),
   }],
   dev: [
@@ -179,7 +182,7 @@ const D = detail({ maxDpr: 2, budget: 2.2e6, steps: 3, settle: 2, onChange: () =
 
 function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l); }
 
-let view = viewOf(ui.setting('view')?.value), cutT = 0;
+let view = viewOf(ui.setting(VIEW_ROW)?.value), cutT = 0;
 // The stone marches again for a new view, so the picture dips to dark round the cut.
 function showView(id) {
   const next = viewOf(id);
@@ -199,7 +202,7 @@ function showView(id) {
   poke();
 }
 const nextView = () => {
-  const row = ui.setting('view'), at = VIEWS.indexOf(viewOf(row.value));
+  const row = ui.setting(VIEW_ROW), at = VIEWS.indexOf(viewOf(row.value));
   row.set(VIEWS[(at + 1) % VIEWS.length].id, true);
 };
 let sizeKey = '';
