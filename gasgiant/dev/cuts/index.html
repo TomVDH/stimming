@@ -13,13 +13,13 @@ footer button,select,footer input,footer textarea{font:500 14px/1.25 "Iosevka Ch
 #bar button{flex:var(--s) 1 0;min-width:0;height:64px;background:linear-gradient(90deg,#ffd08a var(--k,0%),#0000 var(--k,0%)) 0 100%/100% 3px no-repeat,linear-gradient(#0000 45%,#000d 85%),var(--pic) var(--at) 50%/cover #26292d}#bar .now{outline:2px solid #e6e4dc;outline-offset:-2px}#bar .said:after{content:'';position:absolute;top:5px;left:calc(50% - 2.5px);width:5px;height:5px;border-radius:50%;background:#6fd0c0}#bar .held{opacity:.35}#bar .before{box-shadow:-3px 0 #6fd0c0}#bar .after{box-shadow:3px 0 #6fd0c0}#bar.lift button{overflow:visible}
 #trim,#rest{display:grid;grid-template-columns:7ch 1fr auto;gap:10px;align-items:center;white-space:nowrap}#trim{height:28px}#strip{position:relative;height:20px;background:#1a1d20;touch-action:none;cursor:pointer;margin:0 8px}#kept{position:absolute;inset:0 auto 0 0;background:#3a4046}#head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd08a;pointer-events:none}.edge{position:absolute;top:-3px;bottom:-3px;width:8px;background:#e6e4dc;cursor:ew-resize;touch-action:none}.edge:before{content:'';position:absolute;inset:-4px -8px}#edge-a{margin-left:-8px}#end{display:flex;gap:8px;align-items:center;justify-content:flex-end;width:25ch}
 #cut{display:flex;gap:16px;height:112px}#words{display:flex;gap:16px;overflow:auto hidden;flex:0 1 auto;min-width:0}#words>div{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;align-items:center;width:31ch}#words>.side{width:auto;flex-direction:column;align-items:stretch}#words label{margin-right:auto}#words textarea{width:100%;height:78px;padding:6px 9px;resize:none;text-transform:uppercase}#words :focus-visible{outline-offset:-2px}#words textarea.long{box-shadow:inset 0 0 0 1px #ffd08a}#words input{width:6.5ch;padding:4px 5px;height:28px}#say{flex:1 1 24ch;min-width:24ch;height:78px;padding:6px 9px;resize:none}::placeholder{color:#8b8f89}
-#tray{display:flex;gap:2px;height:48px;overflow:auto hidden;scrollbar-width:thin}#tray button{flex:0 0 66px;height:38px;background:linear-gradient(#0000 40%,#000d 90%),var(--pic) 50%/cover #26292d;cursor:grab}#tray.drop{outline:2px solid #6fd0c0}#tray:empty:before{content:'Every cut is in this order.';align-self:center}
+#tray{display:flex;gap:2px;height:48px;overflow:auto hidden;scrollbar-width:thin}#tray button{flex:0 0 66px;height:38px;background:linear-gradient(#0000 40%,#000d 90%),var(--pic) 50%/cover #26292d;cursor:grab}#tray.drop{outline:2px solid #6fd0c0}:is(#bar,#tray) .fave{color:#ffd08a}:is(#bar,#tray) .fave:before{content:'★';margin-right:3px}#fave[aria-pressed=true]{background:#ffd08a;color:#101214}#tray:empty:before{content:'Every cut is in this order.';align-self:center}
 #ghost{position:fixed;z-index:9;pointer-events:none;color:#101214;padding:112px 10px 8px;width:192px;white-space:normal;background:var(--pic) 0 0/192px 108px no-repeat #e6e4dc;font:500 13px/1 "Iosevka Charon",monospace}
 </style></head><body><div id="fit"><div id="pic"><iframe title="The toy" src="/gasgiant/?qa&planet"></iframe><div id="wait">Loading the toy</div></div></div>
 <footer><div class="row"><button id="play">Pause</button><span id="clock"></span><button id="ear" class="gap">Sound off</button><button id="haze"></button><select id="order" aria-label="Order of the cuts"></select><button id="pics">Picture list</button><button id="copy">Copy list</button><button id="drop">Delete order</button></div>
 <div id="bar"></div>
 <div id="trim"><span>Trim</span><div id="strip"><div id="kept"></div><div id="head"></div><div class="edge" id="edge-a" role="slider" tabindex="0" aria-label="Start of the cut"></div><div class="edge" id="edge-z" role="slider" tabindex="0" aria-label="End of the cut"></div></div><div id="end"><span id="kept-secs"></span><button id="untrim" hidden>Undo</button></div></div>
-<div class="row"><output></output><div id="paper" class="gap"><label for="way">Paper</label><select id="way"></select><button id="every">Use for all papers</button></div></div>
+<div class="row"><output></output><button id="fave">Fave</button><div id="paper" class="gap"><label for="way">Paper</label><select id="way"></select><button id="every">Use for all papers</button></div></div>
 <div id="cut"><div id="words"></div><textarea id="say" placeholder="Note" aria-label="Note on this cut" spellcheck="false"></textarea></div>
 <div id="rest"><span>Unused</span><div id="tray" aria-label="Cuts not in this order"></div></div></footer>
 <script type="module">
@@ -115,12 +115,12 @@ $('#pic').onpointerdown = e => {
 };
 // The desk is gone. A paper that stood on it fills the screen.
 if (store.frame === 2) store.frame = 0; for (const k in store.frames) if (store.frames[k] === 2) store.frames[k] = 0;
-// A favourite cannot leave an order. Keep or drop sets the favourites.
+// A favourite cannot leave an order. Keep or drop reads the same list.
 const faved = id => store.faves.includes(base(id));
 function build() {
-  bar.replaceChildren(...reel.map((id, i) => { const b = document.createElement('button'), n = store.notes[base(id)]; b.textContent = (faved(id) ? '★ ' : '') + tag(id); b.title = NAME[base(id)] + (n ? `: ${n}` : ''); b.className = n ? 'said' : ''; if (id.startsWith('splash')) b.style.minWidth = '46px'; b.setAttribute('aria-label', `${tag(id)}, ${b.title}`); b.style.setProperty('--s', secs[id] ? len(id) : 1); paint(b, id); grab(b, id, () => go(i)); return b; }));
+  bar.replaceChildren(...reel.map((id, i) => { const b = document.createElement('button'), n = store.notes[base(id)]; b.textContent = tag(id); b.title = NAME[base(id)] + (n ? `: ${n}` : ''); b.className = n ? 'said' : ''; b.classList.toggle('fave', faved(id)); if (id.startsWith('splash')) b.style.minWidth = '46px'; b.setAttribute('aria-label', `${tag(id)}, ${b.title}${faved(id) ? ', fave' : ''}`); b.style.setProperty('--s', secs[id] ? len(id) : 1); paint(b, id); grab(b, id, () => go(i)); return b; }));
   const has = new Set(reel.map(base));
-  $('#tray').replaceChildren(...['splash-planet', ...['shade', 'early', 'faces', 'seal', 'cargo', 'home', 'rooms'], 'white', 'sun', ...LETTER.slice(0, -8)].filter(x => !has.has(x)).map(x => { const id = x, b = document.createElement('button'); b.textContent = tag(x); b.title = `${tag(x)}. ${NAME[x]}`; b.setAttribute('aria-label', b.title); paint(b, id); grab(b, id, () => change(reel.toSpliced(cut + 1, 0, id), id)); return b; }));
+  $('#tray').replaceChildren(...['splash-planet', ...['shade', 'early', 'faces', 'seal', 'cargo', 'home', 'rooms'], 'white', 'sun', ...LETTER.slice(0, -8)].filter(x => !has.has(x)).map(x => { const id = x, b = document.createElement('button'); b.textContent = tag(x); b.title = `${tag(x)}. ${NAME[x]}`; b.setAttribute('aria-label', b.title + (faved(id) ? ', fave' : '')); b.classList.toggle('fave', faved(id)); paint(b, id); grab(b, id, () => change(reel.toSpliced(cut + 1, 0, id), id)); return b; }));
 }
 // A change to a fixed order makes a new order. A change to an own order keeps its name.
 function change(next, id) {
@@ -128,6 +128,7 @@ function change(next, id) {
   if (!store.orders[name]) { let n = 1; while (store.orders[`My order ${n}`]) n++; name = `My order ${n}`; }
   const on = id ?? reel[cut]; store.orders[name] = reel = next; store.name = name; save(); list(); build(); cut = Math.max(0, reel.includes(on) ? reel.indexOf(on) : Math.min(cut, reel.length - 1)); t = start(reel[cut]); if (ready) draw();
 }
+$('#fave').onclick = () => { const id = base(reel[cut]); store.faves = faved(id) ? store.faves.filter(x => x !== id) : [...store.faves, id]; save(); build(); looks(); };
 const place = x => { let i = 0; for (const b of bar.children) { const r = b.getBoundingClientRect(); if (x > r.left + r.width / 2) i++; } return i; };
 // A short press picks the cut. A drag moves it.
 function grab(b, id, press) {
@@ -177,7 +178,7 @@ function looks() {
   const id = reel[cut], on = isPaper(id), haze = store.haze ?? true;
   $('#haze').textContent = haze ? 'Haze on' : 'Haze off'; $('#haze').title = 'The dark haze behind every text';
   $('#paper').style.visibility = on ? '' : 'hidden'; if (on) $('#way').value = way(id); $('#every').hidden = !Object.keys(store.frames).length;
-  if (gg?.HAZE) gg.HAZE.on = haze;
+  $('#fave').setAttribute('aria-pressed', faved(id)); if (gg?.HAZE) gg.HAZE.on = haze;
   if (gg?.FRAME) { gg.FRAME.is = store.frame ?? 3; gg.FRAME.own = store.frames; }
 }
 looks();
