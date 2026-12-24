@@ -127,6 +127,76 @@ Each is one commit and one look by Tom:
 
 The frame time comes first. The budget is 1.5 million triangles and 60 fps; with the real cars the scene has 1.2 to 1.35 million, shadows included, at 60 fps in the pane. Vehicles in the dark are not drawn. The inside, the bogies and the flat patches of a vehicle cast no shadow, and a small round corner has four edges.
 
+## The trains, the switches and the shunting
+
+Status: waits for Tom's yes. Bean: `stimming-walm`.
+
+Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, some IR -- we'll hav a HST come through as well -- its express and wont stop here -- can we hav some switches and shunting in the diorama as well -- we can extend it ever so slightly".
+
+### Four kinds and a shunter
+
+| Kind | Cars | Length | Does |
+|---|---|---|---|
+| IR | 3, one floor; the train of today, made again | 76 m | Stops, goes on |
+| IR, two floors | 3, a cab at each end | 76 m | Stops, turns back over the switches |
+| IC | A locomotive and 2 coaches; a third coach comes and goes | 71 or 98 m | Stops; the shunter works on it |
+| HST | 8, a long nose at each end | 200 m | Passes at 22 m/s (80 km/h). Never stops |
+| Shunter | One small locomotive | 9 m | Moves the IC's third coach at 1.5 m/s |
+
+No real operator, maker or livery. The models belong in the shared vehicles module (Tom, 2026-12-24).
+
+### The longer block
+
+The block grows by 18 m at the right end: x 42 becomes 60. The platforms stay as they are. The crossroads and the square stay where they are. The street, the concourse and the subway hall run on into the new part, and the tubes start 18 m later.
+
+### The switches, right of the platforms
+
+| Part | From, to | Use |
+|---|---|---|
+| Crossover | Track 4 to track 5, x 42 to 80 | The two-floor IR comes in on track 4 and leaves to the right on track 5's line |
+| Siding | Off track 3 at x 44, to the middle between tracks 3 and 4 | The shunter and the spare coach stand here |
+
+The curves have a radius of 80 m. A real one needs 190 m, and would not fit.
+The blades move before a train comes, and a small signal shows the way.
+
+### Who uses which track
+
+| Track | Way | Trains |
+|---|---|---|
+| 1 | Right | IR |
+| 2 | Right | HST only, about every 4 minutes. People stand back from the edge |
+| 3 | Left | IC, with the shunting |
+| 4 | Left in, right out | IR, two floors |
+| 5 | Right | IC |
+| 6 | Left | IR |
+
+### The shunting, about 2 minutes
+
+1. The IC stands on track 3 with three coaches.
+2. The shunter comes out of the siding over the switch and stops at the last coach.
+3. It couples, and draws the coach into the siding.
+4. The switch goes back. The IC leaves with two coaches.
+5. The next IC comes with two coaches, and the shunter puts the third one on.
+
+A switch is free for one train at a time, as in the traffic at the crossroads. A test runs an hour: no train meets another, and none passes a switch that lies wrong.
+
+### Steps
+
+One bean, one commit and one look each.
+
+1. The longer block, in grey.
+2. Tracks, switches and wires.
+3. The timetable: the express, the turn-back and the shunting, with the trains of today.
+4. The IC and its locomotive.
+5. The HST.
+6. The two-floor IR.
+7. The IR of today, made again.
+8. The shunter.
+
+Steps 4 to 8 wait for the shared vehicles module.
+
+Risk: the budget is 1.5 million triangles, and the scene has up to 1.35 million. The HST has 8 cars. Only cars in the light are drawn, and the new models must cost less than the train of today.
+
 ## More floors
 
 Tom, 2026-12-23: "what other floros can we have here". Tom, 2026-12-23, on this list: "None, move traffic". So none is built.
