@@ -77,6 +77,51 @@ The block is 98 m wide and 94 m deep. x runs along the lines, y is height over t
 - The cut faces show slab, joint, soil layers and pipes.
 - The view looks down about 14.5 degrees. At that angle the trains show over the trams, and both subway lines show under the concourse.
 
+## The station square
+
+Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well". Tom, 2026-12-23: "Good, plan the square". This section is a proposal.
+
+![The station square to scale](transit-square.svg)
+
+The block grows 51.6 m to the back, from z -73.4 to z -125. The square itself is 65 m wide.
+
+| Strip, from the station out | z | Depth (m) |
+|---|---|---|
+| Station front: an entrance 34 m wide, and the first bus kerb | -73.4 to -83 | 9.6 |
+| Bus road to the right: a stop lane and a lane to pass | -83 to -90 | 7 |
+| Tram platform | -90 to -95 | 5 |
+| Two tram tracks, at z -96.45 and -99.75 | -95 to -101.2 | 6.2 |
+| Tram platform | -101.2 to -106.2 | 5 |
+| Bus road to the left: a lane to pass and a stop lane | -106.2 to -113.2 | 7 |
+| Plaza with trees, seats and shelters, and the second bus kerb | -113.2 to -125 | 11.8 |
+
+- **Roundabout:** 32 m across, two lanes, a green island 15 m across. Its middle is at x -39.5, z -98.1, on the avenue's axis. The avenue comes out from under the station and narrows to two lanes each way.
+- **Arms:** cars use three: the avenue under the station, the avenue on to the back, and a road to the left. The fourth arm, to the right, is the square: buses only.
+- **Buses:** six stops, three on each kerb: one for 18 m and two for 12 m. The bus roads leave and join the ring in a straight line, so an 18 m bus turns with ease.
+- **Trams:** a second line, straight through the island and the square, with one 32 m tram a track. It uses the same tram, wires and timetable as the first line.
+- **Lights at the ring:** the cars give way to the ring. When a tram comes, all entries go red, the ring empties, and the tram goes through.
+- **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
+- **Under the square:** soil. It sinks away like the walls when the camera looks from this side, so the subway hall still shows.
+
+### The view
+
+Today's first view hides the square: at 14.5 degrees the sight line over the last train meets the ground at z -118. The square needs a view from its own side.
+
+- **First view (proposed):** from the square, over the roundabout, with the station behind it. Tom calls today's side "thet backside of the station". Tom decides.
+- **Turning:** the look-at point slides towards the side that faces the camera. So each side keeps its present size on the screen, though the block is half as deep again.
+
+### Steps
+
+Each is one commit and one look by Tom:
+
+1. The grey ground: square, roundabout, soil, entrance, and the view.
+2. Cars on the roundabout.
+3. The second tram line, its wires and the lights at the ring.
+4. The buses and their stops.
+5. The people.
+
+The frame time comes first. The budget is 1.5 million triangles and 60 fps; the scene had 910,000 with the buses, and nobody has measured it with the trams. If the square does not fit, the far vehicles get simpler models before step 2.
+
 ## More floors
 
 Tom, 2026-12-23: "what other floros can we have here". Tom, 2026-12-23, on this list: "None, move traffic". So none is built.
@@ -201,7 +246,7 @@ Each step is one child bean, one commit and one look by Tom. The next step waits
 5. **Bus,** then the bendy bus.
 6. **Tram,** with overhead wires for the trams and the trains (Tom, 2026-12-23: "simple yet clean catenaries").
 7. **Train,** then the cars and vans.
-8. **Station square,** behind the station: a roundabout, and a large square for buses and trams (it takes the place of the monorail).
+8. **Station square,** behind the station: a roundabout, and a large square for buses and trams (it takes the place of the monorail). Five steps, in "The station square".
 9. **People,** for real.
 10. **Building,** one level at a time: the subway, the concourse, the street, the station square, then the cut faces.
 11. **Fittings,** one kind at a time: escalators and stairs, lift, gates, shelters, signs.
