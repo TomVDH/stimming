@@ -47,7 +47,19 @@ V.body('trainCab', count)     // set(matrix, { near, far, leads }), done()
 
 - `add` puts a mesh in the toy's scene. `room` is what the paint mirrors.
 - `dress(material, part)` lets a toy add its own shader part. Transit hub adds its fade and its cut there.
+- `makeVehicles` makes all its materials at once. Transit hub calls it before `lightUp()`, which patches the scene's materials once, at boot.
 - A train is a list of bodies in `sizes.ts`, with a paint set and a wire height. A new train kind is one more list and its bodies.
+- The list is the usual make-up, not a fixed one. The toy places each body, so a coach can leave one train and join the next.
+
+Room for the kinds in [transit.md](transit.md) (`stimming-walm`):
+
+| Kind | Needs from the API |
+|---|---|
+| IR | A cab, a coach and a cab turned round |
+| IR, two floors | Two door floors in one body |
+| IC | A locomotive with no seats or doors for people, and loose coaches |
+| HST | A long nose at each end, 8 bodies |
+| Shunter | One body, no wire and no pantograph |
 
 ## Users
 
@@ -95,7 +107,7 @@ Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`
 | Sees | The block's distance field, and each other vehicle as a box | All that is in the frame, sharp |
 | Misses | People, poles, wires, road paint | What is outside the frame or hidden |
 | Where a ray hits nothing | The plain room of today | The plain room of today |
-| Needs | `transit/src/field.ts`, once it is committed | A second set of pictures (normals, roughness) in its frame |
+| Needs | The field in `transit/src/field.ts` (`uField`) | A second set of pictures (normals, roughness) in its frame |
 
 - `mirror.ts` asks the host for the same three functions as Probe GI: `giMap`, `giAlbedo`, `giLight`. Transit hub has them now.
 - Only paint, glass and metal of vehicles send a ray, at most 32 steps. Rough parts keep the room.
