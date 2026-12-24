@@ -22,7 +22,7 @@ function stop(kerb: number, lane: number, out: 1 | -1, dir: 1 | -1, bay: Bay) {
   // The pole stands at the front door, with a flag across the way.
   const p = front - dir * 0.3;
   box('steel', p - 0.04, p + 0.04, Y, 2.9, at(0.95), at(1.03));
-  box('car2', p - 0.03, p + 0.03, 2.35, 2.9, at(1.03), at(1.5));
+  box('sign', p - 0.03, p + 0.03, 2.35, 2.9, at(1.03), at(1.5));
   // The shelter: posts, a glass back, one side, a flat roof and a bench.
   const [x0, x1] = shelterOf(bay, dir), mid = (x0 + x1) / 2, { roof, back, bench } = SHELTER;
   box('steel', x0 - 0.2, x1 + 0.2, 2.5, 2.62, at(roof), at(back + 0.15));

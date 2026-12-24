@@ -74,6 +74,19 @@ test('ten minutes: no vehicle touches another, none runs a red light, all move o
   far.forEach((d, k) => assert.ok(d > 400, `${T.all[k].path} ${T.all[k].kind} went ${d.toFixed(0)} m`));
 });
 
+test('no two vehicles come out of the dark in the same place', () => {
+  const T = makeTraffic();
+  // All of them reach the end of their way in one step, so all come in together.
+  for (const a of T.all) a.s = lengthOf(PATHS[a.path]) + a.long + 1;
+  for (let i = 0; i < 5; i++) T.step(DT);
+  const now = T.all.filter(a => !a.out);
+  assert.ok(now.length > 8);
+  for (const a of now) for (const b of now) if (a !== b) {
+    const p = pose(a.path, 0), q = pose(b.path, 0);
+    assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 2, `${a.path} and ${b.path}`);
+  }
+});
+
 test('at the square six buses stop in their bays, with the front at the pole', () => {
   const T = makeTraffic(), seen = new Map();
   for (let i = 0; i < 600 / DT; i++) {

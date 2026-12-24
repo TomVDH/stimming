@@ -1,14 +1,14 @@
 // The grey stage: part lists, one grey a part, the fade to the dark and the cuts.
-import { BackSide, BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, InstancedMesh, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
 import { DARK, scene } from './world.ts';
 
 export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x6f6f6e), bed: new Color(0x807e79),
-  glass: new Color(0x30353a), sub: new Color(0x9fb2b4),
+  glass: new Color(0x30353a),
   grass: new Color(0x66764a), leaf: new Color(0x53663f), bark: new Color(0x5a5047), cream: new Color(0xeae3cc), ochre: new Color(0xd6a03c), lilac: new Color(0x9c78b0),
-  car1: new Color(0xc9c7c1), car2: new Color(0x5a5e63), car3: new Color(0x93806c), car4: new Color(0x7c8791) };
+  sign: new Color(0x5a5e63) };
 export type Tone = keyof typeof GREY;
 
 // Solid parts never open. A wire is too thin to cast a clean shadow. A wall opens when it faces the camera.
@@ -126,57 +126,33 @@ const HALVE = `
   eye3 -= ax * dot(eye3, ax);
   if (dot(normalize(out3), normalize(eye3)) > 0.12) discard;`;
 
-// moves is for vehicles: the cut at the block's edge slices them.
-function paint(k: Kind, moves = false) {
+function paint(k: Kind) {
   const earth = k === 'earth', wall = earth || k in OPEN, tube = k === 'tubeA' || k === 'tubeB';
-  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: wall || tube || moves ? DoubleSide : FrontSide, ...(moves && { shadowSide: BackSide }) });
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: wall || tube ? DoubleSide : FrontSide });
   const side = k === 'tubeA' ? SIDE.A : SIDE.B, floor = k === 'tubeA' ? FLOOR.subA : FLOOR.subB;
   const own: Record<string, { value: unknown }> = { uDark, uReach };
   if (wall) own.uOpen = OPEN[earth ? 'back' : k as keyof typeof OPEN];
   if (tube) own.uAxis = { value: new Vector3(Math.cos(SUB.turn), floor - SUB.rise + SUB.up, side * Math.sin(SUB.turn)) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, own);
-    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\nvec4 wP = vec4(transformed, 1.0);
-#ifdef USE_INSTANCING
-  wP = instanceMatrix * wP;
-#endif
-vP = (modelMatrix * wP).xyz;`);
+    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 ${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HALVE : ''}`)
       // A cut shows the inside of the far faces: one flat tone reads as solid.
-      .replace('#include <opaque_fragment>', `${wall || tube || moves ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
+      .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);');
   };
-  m.customProgramCacheKey = () => earth ? 'earth' : wall ? 'wall' : tube ? 'tube' : moves ? 'moves' : 'solid';
+  m.customProgramCacheKey = () => earth ? 'earth' : wall ? 'wall' : tube ? 'tube' : 'solid';
   return m;
 }
 // What the front cut hides casts no shadow into the block.
 const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
 depth.onBeforeCompile = s => {
   s.uniforms.uReach = uReach;
-  s.vertexShader = 'varying float vZ;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-vec4 wP = vec4(transformed, 1.0);
-#ifdef USE_INSTANCING
-  wP = instanceMatrix * wP;
-#endif
-vZ = (modelMatrix * wP).z;`);
+  s.vertexShader = 'varying float vZ;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvZ = (modelMatrix * vec4(transformed, 1.0)).z;');
   s.fragmentShader = 'varying float vZ;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vZ > uReach.w) discard;');
 };
-/** Makes count copies of the parts that build() adds. They move by their own matrices. */
-export function fleet(count: number, build: () => void): InstancedMesh {
-  const kept = parts.solid;
-  parts.solid = [];
-  build();
-  const m = new InstancedMesh(mergeGeometries(parts.solid), paint('solid', true), count);
-  parts.solid = kept;
-  m.castShadow = m.receiveShadow = true;
-  m.customDepthMaterial = depth;
-  // The copies spread over the whole road, so one sphere never fits them.
-  m.frustumCulled = false;
-  scene.add(m);
-  return m;
-}
 /** Merges the parts into one mesh a kind. */
 export function weld() {
   for (const k of KINDS) {

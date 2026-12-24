@@ -19,7 +19,7 @@ function drive(dt: number): boolean {
   if (reduced() || !tv.running()) return false;
   road.step(dt * tv.level);
   rail.step(dt * tv.level, road);
-  placeRoad();
+  placeRoad(dt * tv.level);
   placeRail();
   crowd.step(dt * tv.level);
   light(road.t);

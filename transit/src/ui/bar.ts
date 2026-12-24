@@ -7,11 +7,16 @@ import { fill, key, LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { LOOK } from '../scene/kit.ts';
 import { CUT } from '../scene/cut.ts';
+import { SPRINGS } from '../scene/carkit.js';
 import { draw, tv, wake } from '../loop.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
   onInput: (v: number) => { put(id, v); draw(); },
+});
+const springRow = (id: keyof typeof SPRINGS, label: string, min: number, max: number, step: number) => ({
+  id: `spring-${id}`, label, type: 'slider' as const, min, max, step, value: SPRINGS[id], persist: true, group: 'Car springs',
+  onInput: (v: number) => { SPRINGS[id] = v; },
 });
 const lightRow = (id: keyof typeof LIGHT, label: string) => ({
   id: `light-${id}`, label, type: 'slider' as const, min: 0, max: 8, step: 0.05, value: LIGHT[id], persist: true, group: 'Light',
@@ -39,6 +44,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...([['shine', 'Vehicles: mirror', 2], ['inside', 'Vehicles: light inside', 2], ['lamps', 'Vehicles: lamps', 6], ['glass', 'Vehicles: glass', 1]] as const).map(([k, label, max]) => (
       { id: `look-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: LOOK[k].value, persist: true, group: 'Vehicles',
         onInput: (v: number) => { LOOK[k].value = v; draw(); } })),
+    springRow('rate', 'Springs: bounce (a second)', 0.6, 3, 0.05),
+    springRow('damp', 'Springs: damper', 0.05, 1, 0.01),
+    springRow('high', 'Springs: weight height (m)', 0.2, 1.2, 0.05),
     camRow('az', 'Camera bearing', -180, 180, 1),
     camRow('el', 'Camera pitch', -5, 60, 0.5),
     camRow('low', 'Lowest pitch', -5, 14, 0.5),

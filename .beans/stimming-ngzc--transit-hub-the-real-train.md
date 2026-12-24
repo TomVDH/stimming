@@ -1,10 +1,11 @@
 ---
 # stimming-ngzc
 title: 'Transit hub: the real train'
-status: in-progress
+status: completed
 type: feature
+priority: normal
 created_at: 2026-12-24T05:54:37Z
-updated_at: 2026-12-24T05:54:37Z
+updated_at: 2026-12-24T06:03:41Z
 parent: stimming-vr8w
 ---
 
@@ -16,4 +17,10 @@ Tom, 2026-12-23: "Build the train".
 - [x] The scene stays under 1.5 million triangles
 - [x] Checked in the pane
 - [x] Tests, plan, toy doc
-- [ ] Tom's look
+- [x] Tom's look (Tom, 2026-12-23: "Good, build the cars")
+
+## Summary of Changes
+
+- Three real cars run on the six station tracks: a cab at each end, a pantograph on the middle car, a lit inside with a driver and riders.
+- The doors open on the side of the platform.
+- The trams share the pantograph. All vehicles have fewer edges on small round corners, and their inside casts no shadow.

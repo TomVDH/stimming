@@ -15,7 +15,7 @@ export const finish = (hex: number, rough: number, metal = 0, lit = 0, lamp = 0)
 export const LOOK = { shine: { value: 0.45 }, inside: { value: 0.55 }, lamps: { value: 2.4 }, glass: { value: 0.4 } };
 // A plain room for metal, paint and glass to mirror.
 const pmrem = new PMREMGenerator(renderer);
-const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+export const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 pmrem.dispose();
 
 // Patches lie on a face, under the body or inside it, so they cast no shadow of their own.

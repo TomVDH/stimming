@@ -18,18 +18,20 @@ export function lamp(group: Group, t: number): Lamp {
   return 'red';
 }
 
-export type Kind = 'car' | 'van' | 'bus' | 'bendy';
-export const LONG: Record<Kind, number> = { car: 4.4, van: 5.4, bus: 12, bendy: 18 };
+/** The kinds of shared/cars.js. */
+export type Small = 'sedan' | 'hatch' | 'van';
+export type Kind = Small | 'bus' | 'bendy';
+export const LONG: Record<Kind, number> = { sedan: 4.7, hatch: 4.1, van: 4.9, bus: 12, bendy: 18 };
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
  * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
  * fold is half the length of the bellows. */
 export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
-/** One vehicle. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
+/** One vehicle. paint is its colour, 0 to 1. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
 export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
 const MOVES: Record<Kind, { top: number; a: number; b: number; side: number }> = {
-  car: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
+  sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
 // People keep a crossing for turn seconds while a vehicle waits.
@@ -70,8 +72,8 @@ export function makeTraffic(seed = 7) {
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const all: Vehicle[] = [];
   let t = 0;
-  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: Math.floor(next() * 4), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
-  const small = (): Kind => next() < 0.18 ? 'van' : 'car';
+  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
+  const small = (): Kind => { const k = next(); return k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
   for (let i = 0; i < 9; i++) {
     for (const h of ['east', 'west', 'north', 'south', 'left'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left'], ['out', 'Out'], ['back', 'Back']] as const) {
       if (i < (SHARE[h][way] ?? 0)) put(`${h}${id}` as PathId, small());
@@ -199,7 +201,7 @@ export function makeTraffic(seed = 7) {
     const k = MOVES[a.kind];
     a.v = 10;
     while (a.v > 1 && DRIVE.gap + a.v * DRIVE.head + a.v * (a.v - ahead.v) / (2 * Math.sqrt(k.a * k.b)) > ahead.gap) a.v -= 0.5;
-    a.a = 0;
+    a.a = a.s = 0;
     a.out = false;
   }
   /** People and vehicles take turns on a crossing. */
