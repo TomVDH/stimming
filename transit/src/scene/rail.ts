@@ -11,8 +11,8 @@ import { V } from './vehicles.ts';
 
 export const rail = makeRail();
 // The rail top of each kind; a subway track has its own height.
-const TOP: Record<Stock, number> = { tram: 0.01, train: FLOOR.station - STATION.rise, sub: 0 };
-const MIDS: Record<Stock, number[]> = { tram: midsOf('tram'), train: midsOf('train'), sub: midsOf('sub') };
+const HIGH = FLOOR.station - STATION.rise, TOP: Record<Stock, number> = { tram: 0.01, train: HIGH, ic: HIGH, sub: 0 };
+const MIDS: Record<Stock, number[]> = { tram: midsOf('tram'), train: midsOf('train'), ic: midsOf('ic'), sub: midsOf('sub') };
 const ofKind = (kind: Stock) => rail.all.filter(a => a.track.kind === kind);
 
 /** One car: its model, and where people stand in it: along the car, then across it. back faces the rear. */
@@ -21,15 +21,18 @@ const STAND: Plan['stand'] = [[-6.6, 0.4], [-5, -0.35], [-2.4, 0.3], [-1.9, -0.4
 const HUNG: Plan['stand'] = [[-2.5, 0.2], [-1.5, -0.35], [-0.1, 0.1], [1.4, 0.4], [2.5, -0.15]], AFT: Plan['stand'] = [[-2.6, 0.1], [-1.1, -0.1], [0.8, 0.3]];
 // By the doors and along the aisle of the train.
 const AISLE: Plan['stand'] = [[-7.2, 0.3], [-6.6, -0.4], [-4.8, 0.05], [-2.6, -0.1], [-0.8, 0.6], [0.3, -0.5], [2.9, 0.1], [5, -0.05], [6.7, 0.45], [7.3, -0.25]];
+// By the doors and between the seats of a coach.
+const COACH: Plan['stand'] = [[-11.9, 0.3], [-11.6, -0.4], [-7.1, 0.05], [-3.6, -0.05], [0.4, 0.05], [4.2, 0], [8.3, -0.05], [11.7, 0.4]];
 const REAL: { kind: Stock; floor: number; shift: number; driver?: readonly [number, number]; cars: Plan[] }[] = [
   { kind: 'sub', floor: SUB.rise, shift: 1, cars: [{ body: 'subCab', stand: STAND }, { body: 'subMid', stand: STAND }, { body: 'subCab', back: true, stand: STAND }] },
   { kind: 'train', floor: TRAINS.train.floor, shift: 0.5, driver: TRAINS.train.driver, cars: [{ body: 'trainCab', stand: AISLE }, { body: 'trainMid', stand: AISLE }, { body: 'trainCab', back: true, stand: AISLE }] },
+  { kind: 'ic', floor: TRAINS.ic.floor, shift: 0.3, driver: TRAINS.ic.driver, cars: [{ body: 'icLoco', stand: [] }, { body: 'icCoach', stand: COACH }, { body: 'icCoach', back: true, stand: COACH }] },
   { kind: 'tram', floor: TRAINS.tram.floor, shift: 0.4, driver: TRAINS.tram.driver, cars: [
     { body: 'tramCab', stand: AFT }, { body: 'tramHung', stand: HUNG }, { body: 'tramMid', stand: [[-0.9, 0.1], [0.4, -0.1]] }, { body: 'tramHung', stand: HUNG }, { body: 'tramCab', back: true, stand: AFT },
   ] },
 ];
 // The overhead wire over the rails of each kind.
-const OVER: Record<Stock, number> = { tram: WIRE.y, train: TRAIN_WIRE.y - TOP.train, sub: 0 };
+const OVER: Record<Stock, number> = { tram: WIRE.y, train: TRAIN_WIRE.y - HIGH, ic: TRAIN_WIRE.y - HIGH, sub: 0 };
 // Cars with the same model share its meshes.
 const SETS = REAL.map(r => {
   const own = ofKind(r.kind), models = new Map<BodyId, Body>();
@@ -97,7 +100,7 @@ export function riders(put: (k: number, x: number, y: number, z: number, dx: num
 // The door on the right of the way opens, or the left one: on the side of the platform.
 const RIGHT = new Map(rail.all.map(({ track: t }) => {
   const mids = STATION.platforms.map(([a, b]) => (a + b) / 2), near = mids.reduce((m, z) => Math.abs(z - t.z) < Math.abs(m - t.z) ? z : m);
-  return [t, t.kind !== 'train' || (near - t.z) * t.dx > 0];
+  return [t, TOP[t.kind] !== HIGH || (near - t.z) * t.dx > 0];
 }));
 /** Puts each car where the timetable has it. */
 export function placeRail() {

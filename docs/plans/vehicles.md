@@ -30,6 +30,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `springs.ts` | The body on springs | `shared/carsprings.js` |
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
+| `intercity.ts`, `carriage.ts` | The IC, and the parts that carriages share | new |
 | `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
 | `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |
 

@@ -18,7 +18,8 @@ const { cars: [LOCO, COACH], gap, floor: FLOOR, wire: WIRE } = TRAINS.ic, FOLD =
 const W = 1.43;
 
 // The coach. Its doors stand over the ends, past the bogies.
-const HALF = COACH.long / 2, DOOR = 0.5, STEP = 0.82, FOOT = 0.62, CANT = 3.3, CROWN = 4.05;
+// The end wall covers the ends of the sides.
+const HALF = COACH.long / 2, EDGE = HALF - 0.01, DOOR = 0.5, STEP = 0.82, FOOT = 0.62, CANT = 3.3, CROWN = 4.05;
 const HULL = hull(W, FOOT, CANT, CROWN, 2.3, 0.1);
 const SIDE: Wall = { w: W, foot: FOOT, sill: 1.85, head: 2.98, cant: CANT, floor: FLOOR, low: P.green, band: P.cream, high: P.green, lining: P.lining };
 // A window for each bay of seats, and a small one by each door.
@@ -28,11 +29,11 @@ const PANES: Window[] = BAYS.map(x => [x, Math.abs(x) > 9 ? 0.4 : 0.72, 2.0, 2.8
 export function icCoach() {
   HULL.vault(-HALF, HALF, P.roof);
   for (const n of SIDES) {
-    wall(n, -HALF, HALF, SIDE, COACH.doors, DOOR, PANES);
+    wall(n, -EDGE, EDGE, SIDE, COACH.doors, DOOR, PANES);
     for (const x of COACH.doors) leaves(n, x, DOOR, W, STEP, SIDE.head, 1.85, P.green);
     // A pale line runs under the windows, and a gutter over them.
-    for (const [a, b] of [[-HALF, -HALF + 0.7], [1.8 - HALF, HALF - 1.8], [HALF - 0.7, HALF]]) box(P.cream, a, b, 1.2, 1.25, n * (W - 0.02), n * (W + 0.004));
-    box(P.roof, -HALF, HALF, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
+    for (const [a, b] of [[-EDGE, -HALF + 0.7], [1.8 - HALF, HALF - 1.8], [HALF - 0.7, EDGE]]) box(P.cream, a, b, 1.2, 1.25, n * (W - 0.02), n * (W + 0.004));
+    box(P.roof, -EDGE, EDGE, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
     for (const [a, b, f] of [[-6.6, -3.8, P.unit], [-3.4, -1.2, P.under], [-0.8, 2.6, P.under], [3.1, 6.4, P.unit]] as const) box(f, a, b, 0.3, FOOT + 0.1, n * 0.45, n * (W - 0.12));
   }
   box(P.under, -HALF, HALF, FOOT + 0.04, STEP - 0.02, 0.06 - W, W - 0.06);
@@ -79,13 +80,13 @@ function cab(d: number) {
   for (const [a, b] of [[0.13, 0.49], [0.51, 0.87]]) wrap(glass, null, a, b);
   for (const [a, b] of [[0, 0.13], [0.49, 0.51], [0.87, 1]]) wrap(glass, P.black, a, b);
   wrap(steps(BROW, EAVES, 1), P.green);
-  wrap(BOX.roof(5), P.roof);
+  wrap(BOX.roof(), P.roof);
   part(patch(-0.16, 0.16, 3.2, 3.32, 0.05, onFace(0.015), ahead), d > 0 ? P.head : P.black);
   for (const n of SIDES) {
     const lamp = (z: number, y: number, r: number) => patch(n * z - r, n * z + r, y - r, y + r, r * 0.95, onFace(0.02), ahead);
     part(patch(n * 0.95 - 0.27, n * 0.95 + 0.27, 1.28, 1.52, 0.1, onFace(0.012), ahead), P.black);
     part(lamp(1.06, 1.4, 0.085), d > 0 ? P.head : P.black);
-    part(lamp(0.84, 1.4, 0.06), d > 0 ? P.tail : P.lens);
+    part(lamp(0.84, 1.4, 0.06), P.lens);
     // The side of the cab: a window, and the door with its rails.
     const a = Math.min(d * (CAB - 0.82), d * (CAB - 0.1)), hole = [a, a + 0.72, WAIST, 2.88, 0.08] as const;
     const panel = new Shape().moveTo(Math.min(d * WALL, d * CAB), BASE).lineTo(Math.max(d * WALL, d * CAB), BASE).lineTo(Math.max(d * WALL, d * CAB), EAVES).lineTo(Math.min(d * WALL, d * CAB), EAVES).closePath() as Shape;
