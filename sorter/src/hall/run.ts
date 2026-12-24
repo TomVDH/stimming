@@ -12,6 +12,7 @@ import { SPEEDS } from './flow.ts';
 import { frame, nextCut, NUDGE, pickCut, recut, SHOTS } from './cuts.ts';
 import { boxAt, buildRide, endRide, ride, startRide, stepRide } from './ride.ts';
 
+stage.setAttribute('aria-label', 'A huge automated sorting hall. Parcels ride belts and drop into pits by colour. Tap a box, or press F, to ride it.');
 // The hall's shadows are still, so they draw on a change only.
 renderer.shadowMap.autoUpdate = false;
 // The shader error check stalls the first frame, so only Dev has it.

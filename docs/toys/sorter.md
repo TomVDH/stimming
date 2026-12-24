@@ -16,38 +16,14 @@
 
 ## Idea
 
-A huge automated sorting hall. Thousands of parcels ride belts, gates send them off by colour, and they sink into pits. You watch, or ride one box.
-It is the default page (Tom, 2026-12-06: 'Yes, make it default'). The small station that you work by hand is at `?station`.
+A huge automated sorting hall. Each box has a source, a route and an end: a dock door, belts, a chute, a cage and a van. You watch, or ride one box.
+It is the default page (Tom, 2026-12-24). In the code it is the hub. The first hall is at `?hall`, and the small station that you work by hand is at `?station`.
 
 ## Rules
 
 - The hall sorts by itself. Nothing in it can fail.
-- `src/hall/flow.ts` stays pure. The tests use it.
+- The timetables stay pure. The tests use them.
 - No sound without Tom's yes.
-
-## Direction
-
-Tom, 2026-12-06: 'shenzen style pls -- automated -- massive hyper', then
-'lets pbr, use smart instancing -- and get a better layout -- better shadig -- massive -- skylights -- we can have ToD as well',
-then 'a little more of a realistic bus pleas with auto sorting -- lets have a total of 12 colours -- combiend clours too etc'.
-Then 'have the boxs i nteh receptacles slowly go into the pits below ... do a good bprpass on the architecuter ... some cuts of the different angles of the buses'.
-Then 'Ride a parcel'.
-Claude reads "bus" as a main bus; Tom has not confirmed.
-
-| Part | What |
-|---|---|
-| Main bus | Eight belts side by side, 21 wheel sorters, a chute and three cages each side, a sign with the station's ink |
-| Inks | Twelve: six solid, six combined (`src/hall/inks.ts`) |
-| Side lanes | 4 floor lanes, 40 on four deck levels, 46 gates each with a swing arm |
-| Overhead | A loop sorter, 10 spiral chutes, 3 bridges |
-| Roof | Skylights every 24 m, trusses, side windows, sun shafts, lamp rows, stars |
-| Time of day | Dawn, Day, Dusk (default), Night on the bar; `shared/daytime.js` |
-| Pace | In Settings: Calm, Busy, Rush |
-| Pits | Under the bus and atrium receptacles: boxes sink out of sight; a lit strip shows the ink |
-| Building | Portal frames, I-beam columns, concrete and ribbed walls, ducts, sprinkler pipes, deck rails, a lit control room |
-| Views | Seven cuts that run by themselves, 11 s each: hall, bus, sorter, pit, above, loop, decks |
-| Ride | Tap a bus box, or press F (Ride): the camera follows it across the sorter, down the chute and over its pit. A white frame marks the box. Esc, a tap elsewhere, V or 1 to 7 gets off |
-| Hands | Tap a box; V or View holds a view; keys 1 to 7, and 0 lets the cuts run |
 
 ## Controls
 
@@ -59,16 +35,16 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | Time (segments): Dawn, Day, Dusk, Night |
 | Actions | `Ride` (F), `View` (V) |
 | Slider | None |
-| How to play | Tap a box, F, Esc, watch, V, 1 to 7, 0, time, pace |
-| Settings | View, Pace, Quality and Reset |
-| Dev (`?dev`) | Light: sun, room fill, sun shafts, sky glass. Camera: eye, look, lens |
+| How to play | Tap a box, F, Esc, watch, V, 1 to 9, 0, time, pace |
+| Settings | View, Pace, Look, Quality and Reset |
+| Dev (`?dev`) | Light, Lamps, Surfaces, Air, Camera, Ride, one group for each event, and one for each shared module |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
-| Click or tap | A bus box: rides it. Elsewhere: gets off |
+| Click or tap | A box: rides it. Elsewhere: gets off |
 | Drag | None |
-| Keys | F ride, V view, 1 to 7 views, 0 cuts, Esc gets off |
+| Keys | F ride, V view, 1 to 9 views, 0 cuts, Esc gets off |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -78,7 +54,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three; addon `BufferGeometryUtils` (the station also uses `RoomEnvironment`) |
+| Libraries | three; addons `BufferGeometryUtils`, `UnrealBloomPass` and `Pass` (the station also uses `RoomEnvironment`) |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -92,6 +68,13 @@ A lit 3D hall seen by a camera, so three.js.
 | `shared/stim.js` | `initPage`, `onQuality`, `onReducedChange`, `pixelRatio`, `reduced`, `whenVisible`, `stage`, `pageReady` |
 | `shared/intro.js` | `intro` |
 | `shared/daytime.js` | `dayClock` |
+| `shared/surfaces-gl.ts` | `makeSurfacesGL` |
+| `shared/three-post.js`, `shared/threepost-fx.js`, `shared/flashguard-three.js` | `bloomPass`, `THREEPOST_FX` |
+| `shared/film.js`, `shared/film-gl.js`, `shared/film-dev.js` | `filmClock`, `makeFilm`, `filmRows` |
+| `shared/clouds.js`, `shared/clouds-fx.js` | `CLOUDS`, `CLOUDLIGHT_FX` |
+| `shared/smoke.js`, `shared/smoke-fx.js` | `SMOKE`, `SMOKE_FX` |
+| `shared/volnoise.js`, `shared/volnoise-fx.js` | `volTex`, `VOLNOISE_FX` |
+| `shared/devrows.js`, `shared/fx-presets.js` | `moduleRows`, `readRows`, `fxPreset` |
 <!-- /gen:shared -->
 
 ## Files
@@ -100,43 +83,11 @@ A lit 3D hall seen by a camera, so three.js.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 85 | The page |
-| `src/main.ts` | 8 | Picks the hall, the hub or the station |
-| `src/setup.ts` | 36 | Stage, renderer, intro; both use it |
-| `src/hall/run.ts` | 211 | Boot, camera, bar, loop |
-| `src/hall/build.ts` | 36 | Scene and lights |
-| `src/hall/flow.ts` | 164 | Pure layout and paths |
-| `src/hall/parcels.ts` | 162 | GPU parcels |
-| `src/hall/arms.ts` | 37 | Gate arms |
-| `src/hall/lanes.ts` | 95 | Side lanes and cages |
-| `src/hall/bus.ts` | 74 | Main bus |
-| `src/hall/structure.ts` | 101 | Loop sorter, spirals, bridges, racks |
-| `src/hall/roof.ts` | 129 | Skylights, shafts, lamps, stars |
-| `src/hall/architecture.ts` | 109 | Frames, walls, ducts, control room |
-| `src/hall/pits.ts` | 96 | Floor holes and shafts |
-| `src/hall/inks.ts` | 10 | Twelve inks |
-| `src/hall/surfaces.ts` | 130 | Painted textures |
-| `src/hall/maps.ts` | 35 | Normal maps |
-| `src/hall/env.ts` | 33 | Reflection room |
-| `src/hall/daylight.ts` | 88 | Time of day and shadows |
-| `src/hall/cuts.ts` | 65 | Seven camera views |
-| `src/hall/ride.ts` | 105 | Ride a parcel |
-| `src/hall/parts.ts` | 41 | Instanced copies |
+| `src/main.ts` | 8 | Picks the hub, the first hall or the station |
+| `src/setup.ts` | 36 | Stage, renderer, intro; all three use it |
 <!-- /gen:files -->
 
-The station's files are listed under "The station".
-
-## Render pipeline
-
-| Pass | Target | Shader or material | Does |
-|---|---|---|---|
-| Shadow | Depth map | PCF | The sun; redraws only when the hour or view changes |
-| Scene | Screen | Standard materials, patched for moving parcels | Everything |
-
-- Parcels move in the vertex shader (`parcels.ts`). The CPU sends belt distances only.
-- `flow.ts` holds the same paths in TypeScript, and the tests use it.
-- Still shapes are instanced in 90 m blocks, so the camera can skip blocks. Far cages are simpler.
-- The sun's shadow map redraws only when the hour or the view changes; a near view gets finer shadows.
-- Reduced motion: no cuts by themselves and no camera drift.
+The other files are listed under "The hub", "The first hall" and "The station".
 
 ## Sound
 
@@ -151,23 +102,24 @@ None.
 | Idle | 60 s after the last input the belts ease to a stop and the loop ends. A ride holds it awake |
 | Reduced motion | No cuts by themselves and no camera drift. The belts still run |
 | Start-up | Shell default |
-| Measured | 2026-12-06, in-app pane, machine load 12: first frame 0.7 s cached. With fresh shaders about 2 s at best, 7 to 12 s when the machine stalls. About 50 ms a frame at 1215 px wide. Not measured in a normal window or on a phone |
+| Measured | 2026-12-24, in-app pane, hidden: first frame 1.7 s cached. At High quality, 2528 x 1568 px, 11 to 29 ms a frame in one pass and up to 46 ms in the next. Triangles: 0.5 to 2.2 million by view. Not measured in a normal window or on a phone |
 | Start | Shader error checks are off except under `?dev`; this takes about 0.3 s off the first frame |
 
-`?time=<id>` opens one hour, `?view=<id>` one view, and `?sleep=<ms>` shortens the sleep, for QA. `?flow` opens the hub.
+`?time=<id>` opens one hour, `?view=<id>` one view, and `?sleep=<ms>` shortens the sleep, for QA.
 
 ## State and storage
 
 | Key | Holds |
 |---|---|
-| `stimming.sorter.time` | The hall's time of day |
-| `stimming.sorter.beltPace` | The hall's pace: `calm`, `busy` or `rush` |
+| `stimming.sorter.time` | The time of day, in both halls |
+| `stimming.sorter.beltPace` | The pace in both halls: `calm`, `busy` or `rush` |
+| `stimming.sorter.look` | The hub's look: `lively` or `film` |
 | `stimming.sorter.pace` | The station's pace |
 | `stimming.sorter.best` | The station's most parcels sorted in a row |
 
-## The hub (`?flow`)
+## The hub
 
-The new hall, in work (bean `stimming-by1h`; Tom, 2026-12-23: 'go fucking ham and ensure all maekse ense'). It becomes the default only on Tom's yes.
+The default page (bean `stimming-by1h`; Tom, 2026-12-23: 'go fucking ham and ensure all maekse ense').
 Each box has a source, a route and an end. Each stage is built and has physically based surfaces; the loop track is still a plain shape.
 
 Tom's picks, 2026-12-23: a full real flow; vans at outbound docks; pits become real drops onto a takeaway belt; routing codes.
@@ -200,7 +152,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - A box lives for two laps: dock, collector, incline, transfer, supply, induction, carrier, chute, cage. The cage then takes its stock to a van.
 - A box on the upper tiers goes: dock, collector, lift, mixed line, tower, tier. It leaves by a hatch at the far end. The near towers take the most boxes.
 - A giant belt's length is a whole share of the clock's period, so its boxes loop without a jump. Its ends hide in housings.
-- The hub has its own building. It takes the roof, the materials and the view logic from `src/hall/`; the roof's size is a parameter.
+- The hub has its own building. It takes the roof, the materials and the view logic from `src/hall/`; the roof's size is a parameter. So the first hall's files stay.
 - `skins.ts` puts `shared/surfaces-gl.ts` on every lit material after the build: slab, cast concrete, paint, bare steel, rubber, ribbed sheet. A box gets card fibre, soft edges and a slight bulge.
 - The surfaces are calm on purpose: few chips, faint stains, low relief. Past 90 m a surface is its plain colour. The Dev sheet has them in the Surfaces group.
 - `air.ts` lights the dust in the air (Tom, 2026-12-23: 'lets bring in volumetrics where needed'). Sun and moon shafts fall under the roof strips and follow the hour. A soft cone hangs under each gantry lamp when the lamps are on. Each surface adds the light in front of it, so there is no extra pass.
@@ -281,6 +233,72 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/ride.ts` | The ride: tap, frame round the box, glide, cuts |
 | `src/hub/cuts.ts` | 22 views; keys 1 to 9 hold the first nine; the four events take over the cuts |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
+
+## The first hall (`?hall`)
+
+Thousands of parcels ride belts, gates send them off by colour, and they sink into pits. It was the default page from 2026-12-06 to 2026-12-24.
+Its bar is the hub's, without Look. Keys 1 to 7 hold its views. The Dev sheet has Light and Camera.
+
+### Direction
+
+Tom, 2026-12-06: 'shenzen style pls -- automated -- massive hyper', then
+'lets pbr, use smart instancing -- and get a better layout -- better shadig -- massive -- skylights -- we can have ToD as well',
+then 'a little more of a realistic bus pleas with auto sorting -- lets have a total of 12 colours -- combiend clours too etc'.
+Then 'have the boxs i nteh receptacles slowly go into the pits below ... do a good bprpass on the architecuter ... some cuts of the different angles of the buses'.
+Then 'Ride a parcel'.
+Claude reads "bus" as a main bus; Tom has not confirmed.
+
+| Part | What |
+|---|---|
+| Main bus | Eight belts side by side, 21 wheel sorters, a chute and three cages each side, a sign with the station's ink |
+| Inks | Twelve: six solid, six combined (`src/hall/inks.ts`) |
+| Side lanes | 4 floor lanes, 40 on four deck levels, 46 gates each with a swing arm |
+| Overhead | A loop sorter, 10 spiral chutes, 3 bridges |
+| Roof | Skylights every 24 m, trusses, side windows, sun shafts, lamp rows, stars |
+| Time of day | Dawn, Day, Dusk (default), Night on the bar; `shared/daytime.js` |
+| Pace | In Settings: Calm, Busy, Rush |
+| Pits | Under the bus and atrium receptacles: boxes sink out of sight; a lit strip shows the ink |
+| Building | Portal frames, I-beam columns, concrete and ribbed walls, ducts, sprinkler pipes, deck rails, a lit control room |
+| Views | Seven cuts that run by themselves, 11 s each: hall, bus, sorter, pit, above, loop, decks |
+| Ride | Tap a bus box, or press F (Ride): the camera follows it across the sorter, down the chute and over its pit. A white frame marks the box. Esc, a tap elsewhere, V or 1 to 7 gets off |
+| Hands | Tap a box; V or View holds a view; keys 1 to 7, and 0 lets the cuts run |
+
+### Files
+
+| File | Lines | Role |
+|---|---|---|
+| `src/hall/run.ts` | 214 | Boot, camera, bar, loop |
+| `src/hall/build.ts` | 36 | Scene and lights |
+| `src/hall/flow.ts` | 164 | Pure layout and paths |
+| `src/hall/parcels.ts` | 162 | GPU parcels |
+| `src/hall/arms.ts` | 37 | Gate arms |
+| `src/hall/lanes.ts` | 95 | Side lanes and cages |
+| `src/hall/bus.ts` | 74 | Main bus |
+| `src/hall/structure.ts` | 101 | Loop sorter, spirals, bridges, racks |
+| `src/hall/roof.ts` | 129 | Skylights, shafts, lamps, stars |
+| `src/hall/architecture.ts` | 119 | Frames, walls, ducts, control room |
+| `src/hall/pits.ts` | 96 | Floor holes and shafts |
+| `src/hall/inks.ts` | 10 | Twelve inks |
+| `src/hall/surfaces.ts` | 130 | Painted textures |
+| `src/hall/maps.ts` | 35 | Normal maps |
+| `src/hall/env.ts` | 33 | Reflection room |
+| `src/hall/daylight.ts` | 88 | Time of day and shadows |
+| `src/hall/cuts.ts` | 65 | Seven camera views |
+| `src/hall/ride.ts` | 105 | Ride a parcel |
+| `src/hall/parts.ts` | 41 | Instanced copies |
+
+### Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Shadow | Depth map | PCF | The sun; redraws only when the hour or view changes |
+| Scene | Screen | Standard materials, patched for moving parcels | Everything |
+
+- Parcels move in the vertex shader (`parcels.ts`). The CPU sends belt distances only.
+- `flow.ts` holds the same paths in TypeScript, and the tests use it.
+- Still shapes are instanced in 90 m blocks, so the camera can skip blocks. Far cages are simpler.
+- The sun's shadow map redraws only when the hour or the view changes; a near view gets finer shadows.
+- Reduced motion: no cuts by themselves and no camera drift.
 
 ## The station (`?station`)
 
@@ -403,7 +421,7 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 `tests/sorter-view.test.mjs`: the copies in view: no cage, tugger, carrier or giant box that shows is left out.
 The hub, checked in the pane on 2026-12-24: 1280 x 800, 375 x 812 and 812 x 375 in every view and event, idle sleep and wake, reduced motion in every view, event and ride, and a lost and restored context at Day and Night, in Film, in a ride and asleep.
 Not checked for the hub: a real phone, Safari, Firefox.
-The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
+The default page, `?hall` and `?station` opened in the pane on 2026-12-24. The ride's ending in the first hall is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.
 
@@ -413,9 +431,10 @@ Not checked: a real phone, Safari, Firefox, High quality under load.
 ## Known issues
 
 - No sound: each one needs Tom's yes.
-- Colour is the only mark on a label, a cage and a station sign.
+- In the first hall and the station, colour is the only mark on a label, a cage and a sign.
+- The hub: belts do not scroll, two tuggers can pass through each other, vans have no drivers, and moving boxes, cages and vans cast no lamp shade.
 - No favicon yet.
-- The hall's first frame with fresh shaders can pass the 3 s budget on a busy machine. Not measured on a phone.
+- The first frame with fresh shaders can pass the 3 s budget on a busy machine. Not measured on a phone.
 - The toy's own class names take the `so-` prefix: the shell owns `.mark`.
 
 ## Legacy build
