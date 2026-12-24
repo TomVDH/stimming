@@ -1,11 +1,11 @@
 ---
 # stimming-77su
 title: 'Rose window: themes, the list to pick from'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-24T03:37:44Z
-updated_at: 2026-12-24T05:10:47Z
+updated_at: 2026-12-24T05:14:13Z
 parent: stimming-gkdu
 ---
 
@@ -33,7 +33,7 @@ Tom asked on 2026-12-13 for "more temples and architectural contexts incl. sci-f
 
 - [x] Tom picks the themes: "Start the café" (2026-12-23)
 - [x] Split the cathedral out of the light code, with no change to its look
-- [ ] The café, one visual step at a time, each with Tom's look
+- [x] The café, one visual step at a time, each with Tom's look
   - [x] The room and the window
   - [x] Tom's look at the room and the window: "Looks right" (2026-12-23)
   - [x] Furniture: marble tables, bentwood chairs, the zinc bar
@@ -46,4 +46,11 @@ Tom asked on 2026-12-13 for "more temples and architectural contexts incl. sci-f
   - [x] Tom listens to the room sound: "Sounds right" (2026-12-23)
   - [x] The help card's first line says "room" in both themes: it is the toy's line in `toys.json`
   - [x] The Theme row in Settings
-  - [ ] Tom's look at the Theme row
+  - [x] Tom's look at the Theme row: "Looks right" (2026-12-23)
+
+## Summary of Changes
+
+- The cathedral moved to `rosewindow/rooms/cathedral.js`, with no change to its look. The light code now reads any room file.
+- The Parisian café is the second theme: `rosewindow/rooms/cafe.js`. It has its own glass, furniture, twelve globe lamps, three views and a short echo.
+- The Theme row in Settings opens either theme. The pick stays for the next visit.
+- Tom has not picked the prayer hall, the concrete chapel or the space station chapel. Each needs a new bean and Tom's yes.
