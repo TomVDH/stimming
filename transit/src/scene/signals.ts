@@ -2,8 +2,10 @@
 import { CircleGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
 import { AVENUE, FLOOR, LANES, STRIP } from '../dims.ts';
 import type { Lanes } from '../dims.ts';
-import { lamp, STOP } from '../traffic.ts';
-import type { Group, Lamp } from '../traffic.ts';
+import { STOP } from '../lanes.ts';
+import type { Group } from '../lanes.ts';
+import { lamp } from '../traffic.ts';
+import type { Lamp } from '../traffic.ts';
 import { box } from './grey.ts';
 import { scene } from './world.ts';
 
@@ -23,15 +25,17 @@ const ARM = 5.9, STEP = 0.42, SIZE = 0.17;
 
 /** One head: its middle, the way that the drivers go, and its light. */
 interface Head { x: number; y: number; z: number; dx: number; dz: number; group: Group }
+// The avenue's inner head keeps clear of the tram wire over its lane.
+const over = (l: Lanes, k: keyof Lanes) => k === 'inner' ? (l.inner + l.mid) / 2 : l[k];
 // A head hangs on the side of the arm that the drivers see.
-const HEADS: Head[] = MASTS.flatMap(p => (['kerb', 'mid', 'inner'] as const).map(l => ({ x: p.dx ? p.x - p.dx * 0.2 : p.lanes[l], y: ARM, z: p.dx ? p.lanes[l] : p.z - p.dz * 0.2, dx: p.dx, dz: p.dz, group: l === 'inner' ? p.turn : p.group })));
+const HEADS: Head[] = MASTS.flatMap(p => (['kerb', 'mid', 'inner'] as const).map(l => ({ x: p.dx ? p.x - p.dx * 0.2 : over(p.lanes, l), y: ARM, z: p.dx ? p.lanes[l] : p.z - p.dz * 0.2, dx: p.dx, dz: p.dz, group: l === 'inner' ? p.turn : p.group })));
 const lamps = new InstancedMesh(new CircleGeometry(SIZE, 20), new MeshBasicMaterial(), HEADS.length * 3);
 
 /** Adds the masts, the heads and the stop lines to the block. */
 export function signals() {
   for (const p of MASTS) {
     box('steel', p.x - 0.13, p.x + 0.13, FLOOR.road, ARM + 0.1, p.z - 0.13, p.z + 0.13);
-    const far = p.lanes.inner;
+    const far = p.dx ? p.lanes.inner : over(p.lanes, 'inner');
     if (p.dx) box('steel', p.x - 0.08, p.x + 0.08, ARM - 0.08, ARM + 0.08, p.z, far); else box('steel', p.x, far, ARM - 0.08, ARM + 0.08, p.z - 0.08, p.z + 0.08);
     // A plinth guards the foot where no pavement does.
     box('floor', p.x - 0.5, p.x + 0.5, FLOOR.road, FLOOR.pavement + 0.01, p.z - 0.5, p.z + 0.5);

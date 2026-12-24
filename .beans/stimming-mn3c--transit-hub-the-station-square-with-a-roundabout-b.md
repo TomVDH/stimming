@@ -16,7 +16,7 @@ Tom, 2026-12-23: "I'd like a roundabout on the other side of the big station and
 - [x] Park and crossings (Tom, 2026-12-23: "some greenspaces and efficient epdestrian crossings etc -- perhaps an angular park with a grass patch and a knoll with flowers in the vorner")
 - [x] Second tram line: two tracks and wires; the ring gives way to a tram
 - [x] No traffic lights at the roundabout, better driving speeds and kinetics (Tom, 2026-12-23: "roundabouts dont have fucking raffic lights -- can get the driving speeds and kinetics a bit more improved")
-- [ ] The tram turns off at the roundabout, runs under the station, crosses the main road and leaves at the front (Tom, 2026-12-23: "turn off at the roundabout anc cross the street", "Under the station")
+- [x] The tram turns off at the roundabout, runs under the station, crosses the main road and leaves at the front (Tom, 2026-12-23: "turn off at the roundabout anc cross the street", "Under the station")
 - [ ] Bus stops
 - [x] Cars drive round the roundabout, use the left road and give way
 - [x] Trams stop at the square

@@ -1,6 +1,7 @@
 // The road vehicles at true size: grey cars and vans, and the real buses.
 import { Euler, InstancedMesh, Matrix4 } from 'three';
-import { BUS, LONG, makeTraffic, pose } from '../traffic.ts';
+import { pose } from '../lanes.ts';
+import { BUS, LONG, makeTraffic } from '../traffic.ts';
 import { bendyFront, bendyRear, cityBus } from './bus.ts';
 import { box, fleet } from './grey.ts';
 import type { Tone } from './grey.ts';

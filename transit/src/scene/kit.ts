@@ -148,7 +148,8 @@ export function model(count: number, build: () => void): Model {
   panes = [];
   build();
   const state = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
-  const [solid, glass] = ([[body, paint], [panes, glazing]] as const).map(([list, mat]) => {
+  // A part with no window has no glass mesh.
+  const [solid, glass] = ([[body, paint], [panes, glazing]] as const).filter(([list]) => list.length).map(([list, mat]) => {
     const g = mergeGeometries(list);
     g.setAttribute('aState', state);
     const m = new InstancedMesh(g, mat, count);
@@ -159,7 +160,7 @@ export function model(count: number, build: () => void): Model {
   });
   solid.castShadow = solid.receiveShadow = true;
   solid.customDepthMaterial = depth;
-  glass.instanceMatrix = solid.instanceMatrix;
+  if (glass) glass.instanceMatrix = solid.instanceMatrix;
   return {
     set(i, m, near, far, leads) { solid.setMatrixAt(i, m); state.setXYZ(i, near, far, leads ? 1 : 0); },
     done() { solid.instanceMatrix.needsUpdate = state.needsUpdate = true; },

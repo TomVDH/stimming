@@ -21,13 +21,15 @@
 <line x1="236.0" y1="970.0" x2="236.0" y2="610.2" stroke="#9a978c" stroke-width="1" stroke-dasharray="5 4"/>
 <line x1="383.0" y1="970.0" x2="383.0" y2="610.2" stroke="#9a978c" stroke-width="1" stroke-dasharray="5 4"/>
 <text x="635.0" y="800.0" fill="#1a1a18" text-anchor="middle" font-size="15">Main station, six tracks</text>
-<text x="309.5" y="795.0" fill="#e8e4d8" text-anchor="middle" font-size="13">Avenue under</text>
-<text x="309.5" y="811.0" fill="#e8e4d8" text-anchor="middle" font-size="13">the station</text>
+<text x="117.0" y="795.0" fill="#e8e4d8" text-anchor="middle" font-size="13">Avenue under</text>
+<text x="117.0" y="811.0" fill="#e8e4d8" text-anchor="middle" font-size="13">the station</text>
 <text x="635.0" y="1167.5" fill="#e8e4d8" text-anchor="middle" font-size="13">Road of today</text>
 <text x="635.0" y="1033.8" fill="#e8e4d8" text-anchor="middle" font-size="12">Tram line of today</text>
 <rect x="421.5" y="494.0" width="598.5" height="49.0" fill="#4a3331" rx="0" />
 <rect x="421.5" y="331.6" width="598.5" height="49.0" fill="#4a3331" rx="0" />
-<rect x="40.0" y="415.6" width="980.0" height="43.4" fill="#33404d" rx="0" />
+<rect x="309.5" y="415.6" width="710.5" height="43.4" fill="#33404d" rx="0" />
+<rect x="40.0" y="380.6" width="196.0" height="113.4" fill="#8a8779" rx="0" />
+<rect x="40.0" y="385.5" width="102.2" height="103.6" fill="#4d6148" rx="0" />
 <rect x="488.0" y="459.0" width="357.0" height="35.0" fill="#b8b2a0" rx="0" />
 <rect x="488.0" y="380.6" width="357.0" height="35.0" fill="#b8b2a0" rx="0" />
 <rect x="259.1" y="529.0" width="100.8" height="81.2" fill="#3b3e43" rx="0" />
@@ -41,11 +43,12 @@
 <circle cx="309.5" cy="437.3" r="112.0" fill="#3b3e43" stroke="none" stroke-width="0" stroke-dasharray=""/>
 <circle cx="309.5" cy="437.3" r="82.2" fill="none" stroke="#d8d4c8" stroke-width="1.2" stroke-dasharray="9 9"/>
 <circle cx="309.5" cy="437.3" r="52.5" fill="#4d6148" stroke="none" stroke-width="0" stroke-dasharray=""/>
-<rect x="194.0" y="415.6" width="231.0" height="43.4" fill="#33404d" rx="0" />
-<line x1="40.0" y1="443.8" x2="1020.0" y2="443.8" stroke="#8d9aa6" stroke-width="1" stroke-dasharray=""/>
-<line x1="40.0" y1="453.9" x2="1020.0" y2="453.9" stroke="#8d9aa6" stroke-width="1" stroke-dasharray=""/>
-<line x1="40.0" y1="420.7" x2="1020.0" y2="420.7" stroke="#8d9aa6" stroke-width="1" stroke-dasharray=""/>
-<line x1="40.0" y1="430.8" x2="1020.0" y2="430.8" stroke="#8d9aa6" stroke-width="1" stroke-dasharray=""/>
+<path d="M1020.0 425.8 L446.7 425.8 A154.0 154.0 0 0 0 292.7 579.8 L292.7 1292.0" fill="none" stroke="#33404d" stroke-width="16.8"/>
+<path d="M1020.0 420.7 L446.7 420.7 A159.0 159.0 0 0 0 287.7 579.8 L287.7 1292.0" fill="none" stroke="#8d9aa6" stroke-width="1"/>
+<path d="M1020.0 430.8 L446.7 430.8 A149.0 149.0 0 0 0 297.7 579.8 L297.7 1292.0" fill="none" stroke="#8d9aa6" stroke-width="1"/>
+<path d="M1020.0 448.8 L494.3 448.8 A168.0 168.0 0 0 0 326.3 616.9 L326.3 1292.0" fill="none" stroke="#33404d" stroke-width="16.8"/>
+<path d="M1020.0 443.8 L494.3 443.8 A173.0 173.0 0 0 0 321.3 616.9 L321.3 1292.0" fill="none" stroke="#8d9aa6" stroke-width="1"/>
+<path d="M1020.0 453.9 L494.3 453.9 A163.0 163.0 0 0 0 331.3 616.9 L331.3 1292.0" fill="none" stroke="#8d9aa6" stroke-width="1"/>
 <line x1="40.0" y1="1035.3" x2="1020.0" y2="1035.3" stroke="#8d9aa6" stroke-width="1" stroke-dasharray=""/>
 <line x1="40.0" y1="1045.4" x2="1020.0" y2="1045.4" stroke="#8d9aa6" stroke-width="1" stroke-dasharray=""/>
 <line x1="40.0" y1="1012.2" x2="1020.0" y2="1012.2" stroke="#8d9aa6" stroke-width="1" stroke-dasharray=""/>
@@ -156,7 +159,7 @@
 <text x="953.5" y="360.8" fill="#e8e4d8" text-anchor="middle" font-size="12">Buses in</text>
 <text x="91.8" y="523.9" fill="#e8e4d8" text-anchor="middle" font-size="11">Cars, buses in</text>
 <text x="91.8" y="360.8" fill="#e8e4d8" text-anchor="middle" font-size="11">Cars, buses out</text>
-<text x="91.8" y="441.3" fill="#e8e4d8" text-anchor="middle" font-size="12">Trams</text>
+<text x="309.5" y="1180.0" fill="#e8e4d8" text-anchor="middle" font-size="12">Trams</text>
 <text x="309.5" y="123.0" fill="#e8e4d8" text-anchor="middle" font-size="12">Cars</text>
 <rect x="194.0" y="172.0" width="686" height="438.2" fill="none" stroke="#e8c98a" stroke-width="2" stroke-dasharray="8 5"/>
 <text x="876.0" y="164.0" fill="#e8c98a" text-anchor="end" font-size="14">New: 98 x 62.6 m</text>

@@ -1,14 +1,15 @@
 // The trams, trains and subway trains at true size. The trains are still grey.
 import { Matrix4 } from 'three';
 import { FLOOR, STATION, SUB } from '../dims.ts';
-import { makeRail, midsOf, STOCK } from '../rail.ts';
+import { makeRail, midsOf, onTrack, STOCK } from '../rail.ts';
+import type { Pose } from '../path.ts';
 import type { Stock, Train } from '../rail.ts';
 import { fleet } from './grey.ts';
 import { model } from './kit.ts';
 import type { Model } from './kit.ts';
 import { cabCar, midCar } from './subway.ts';
 import { body } from './traffic.ts';
-import { DRIVER, LOW, tramCab, tramHung, tramMid } from './tram.ts';
+import { BOGIE, DRIVER, LOW, tramCab, tramFold, tramHung, tramMid } from './tram.ts';
 
 export const rail = makeRail();
 // The rail top of each kind; a subway track has its own height.
@@ -36,11 +37,40 @@ const SETS = REAL.map(r => {
   return { ...r, own, models };
 });
 
-const m = new Matrix4();
-/** The place of car i of a train. back turns it to face the rear. */
-function at({ track: t, u }: Train, i: number, back = false) {
-  const s = u - MIDS[t.kind][i], c = back ? -t.dx : t.dx, n = back ? -t.dz : t.dz;
-  return m.set(c, 0, -n, t.x + s * t.dx, 0, 1, 0, TOP[t.kind] + t.y, n, 0, c, t.z + s * t.dz, 0, 0, 0, 1);
+const m = new Matrix4(), JOINT = STOCK.tram.gap / 2, folds = model(ofKind('tram').length * (STOCK.tram.cars.length - 1), tramFold);
+// The middle and the heading of each car of one train, and the tram's joints.
+const spot = (): Pose => ({ x: 0, z: 0, dx: 1, dz: 0 }), CAR = Array.from({ length: 5 }, spot), FOLD = Array.from({ length: 4 }, spot);
+const shift = (p: Pose, d: number) => { p.x += d * p.dx; p.z += d * p.dz; };
+/** Reads where each car of a train is. */
+function line(a: Train) {
+  const { kind } = a.track, mids = MIDS[kind], { cars } = STOCK[kind], end = cars.length - 1;
+  if (kind !== 'tram') { mids.forEach((d, i) => onTrack(a.track, a.u - d, CAR[i])); return; }
+  // The first, middle and last part follow the track with their bogie.
+  for (const [i, d] of [[0, BOGIE], [2, 0], [end, -BOGIE]]) {
+    onTrack(a.track, a.u - mids[i] + d, CAR[i]);
+    shift(CAR[i], -d);
+  }
+  // A joint lies past a part's end.
+  for (const [k, i, n] of [[0, 0, -1], [1, 2, 1], [2, 2, -1], [3, end, 1]]) {
+    Object.assign(FOLD[k], CAR[i]);
+    shift(FOLD[k], n * (cars[i].long / 2 + JOINT));
+  }
+  // The other parts hang between two joints.
+  for (const [i, p, q] of [[1, FOLD[0], FOLD[1]], [3, FOLD[2], FOLD[3]]] as const) {
+    const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
+    Object.assign(CAR[i], { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, dx: dx / d, dz: dz / d });
+    for (const f of [p, q]) {
+      // The bellows stand halfway between the two headings.
+      const x = f.dx + dx / d, z = f.dz + dz / d, h = Math.hypot(x, z);
+      f.dx = x / h;
+      f.dz = z / h;
+    }
+  }
+}
+/** The place of a car. back turns it to face the rear. */
+function at({ track: t }: Train, p: Pose, back = false) {
+  const c = back ? -p.dx : p.dx, n = back ? -p.dz : p.dz;
+  return m.set(c, 0, -n, p.x, 0, 1, 0, TOP[t.kind] + t.y, n, 0, c, p.z, 0, 0, 0, 1);
 }
 
 const EMPTY = 0.3;
@@ -51,27 +81,37 @@ export function riders(put: (k: number, x: number, y: number, z: number, dx: num
   let k = 0;
   for (const { kind, own, cars, floor, shift, driver } of SETS) for (const a of own) {
     const t = a.track, y = TOP[kind] + t.y, off = a.state === 'away';
-    const seat = (s: number, z: number, h: number, d: number, drives: boolean) => put(k, t.x + s * t.dx - z * t.dz, y + h, t.z + s * t.dz + z * t.dx, d * t.dx, d * t.dz, drives);
+    if (!off) line(a);
+    const seat = (p: Pose, s: number, z: number, h: number, d: number, drives: boolean) => put(k, p.x + s * p.dx - z * p.dz, y + h, p.z + s * p.dz + z * p.dx, d * p.dx, d * p.dz, drives);
     if (driver) {
       // The driver sits, so the floor hides the legs.
-      if (!off) seat(a.u - MIDS[kind][0] + driver[0], 0, driver[1], 1, true);
+      if (!off) seat(CAR[0], driver[0], 0, driver[1], 1, true);
       k++;
     }
     cars.forEach((car, i) => car.stand.forEach(([x, z], n) => {
-      if (!off && k * 0.618 % 1 >= EMPTY) seat(a.u - MIDS[kind][i] + (car.back ? -x : x) + (k * 0.367 % 1 - 0.5) * shift, z, floor, n % 2 ? 1 : -1, false);
+      if (!off && k * 0.618 % 1 >= EMPTY) seat(CAR[i], (car.back ? -x : x) + (k * 0.367 % 1 - 0.5) * shift, z, floor, n % 2 ? 1 : -1, false);
       k++;
     }));
   }
 }
 /** Puts each car where the timetable has it. */
 export function placeRail() {
-  trains.forEach((a, k) => { for (let i = 0; i < CARS; i++) grey.setMatrixAt(k * CARS + i, at(a, i)); });
+  trains.forEach((a, k) => { line(a); for (let i = 0; i < CARS; i++) grey.setMatrixAt(k * CARS + i, at(a, CAR[i])); });
   grey.instanceMatrix.needsUpdate = true;
-  for (const { own, cars, models } of SETS) for (const [build, { set, done }] of models) {
-    let n = 0;
-    // The platform is on the right of the way, so it is at -z for a car that faces back.
-    for (const a of own) cars.forEach((car, i) => { if (car.build === build) set(n++, at(a, i, car.back), car.back ? 0 : a.door, car.back ? a.door : 0, !car.back); });
-    done();
+  for (const { kind, own, cars, models } of SETS) {
+    const n = new Map<() => void, number>();
+    own.forEach((a, t) => {
+      line(a);
+      // The platform is on the right of the way, so it is at -z for a car that faces back.
+      cars.forEach((car, i) => {
+        const k = n.get(car.build) ?? 0;
+        n.set(car.build, k + 1);
+        models.get(car.build)!.set(k, at(a, CAR[i], car.back), car.back ? 0 : a.door, car.back ? a.door : 0, !car.back);
+      });
+      if (kind === 'tram') FOLD.forEach((p, i) => folds.set(t * FOLD.length + i, at(a, p), 0, 0, true));
+    });
+    for (const { done } of models.values()) done();
   }
+  folds.done();
 }
 placeRail();

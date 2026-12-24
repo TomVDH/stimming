@@ -7,7 +7,7 @@ import { RAIL, rails } from './rails.ts';
 import { signals } from './signals.ts';
 import { square } from './square.ts';
 import { wires } from './wires.ts';
-import { STOP } from '../traffic.ts';
+import { STOP } from '../lanes.ts';
 
 const { x0: X0, x1: X1, front: Z0 } = BLOCK;
 // The block's end on a side, -1 or 1.

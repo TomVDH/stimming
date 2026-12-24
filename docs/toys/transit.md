@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout and a small park.
-Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line runs through the square and the roundabout, and the cars at the ring give way to it. No bus comes, and nobody waits there yet. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block in grey, at true size. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. No bus comes, and nobody waits there yet. A tap does nothing yet.
 
 ## Rules
 
@@ -48,6 +48,7 @@ Tom, 2026-12-23, on the square's layout and a first view from its side: "Build i
 Tom, 2026-12-23: "some greenspaces and efficient" pedestrian "crossings", "perhaps an angular park with a grass patch and a knoll with flowers in the" corner.
 Tom, 2026-12-23: "Good, build the tram".
 Tom, 2026-12-23: "simple yet clean catenaries by the station and for the tram".
+Tom, 2026-12-23: the tram must "turn off at the roundabout" and "cross the street"; its way is "Under the station". Roundabouts have no traffic lights.
 
 ## Controls
 
@@ -110,27 +111,29 @@ Local copies of shared code: none.
 | `src/loop.ts` | 54 | Frame loop and draw |
 | `src/view.ts` | 81 | Camera: turn, tilt, zoom; canvas size |
 | `src/input.ts` | 87 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 155 | Every size (pure) |
-| `src/traffic.ts` | 392 | Road traffic: lanes, lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
-| `src/rail.ts` | 107 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/dims.ts` | 162 | Every size (pure) |
+| `src/path.ts` | 43 | A path of straights and bends, and the point at a length (pure) |
+| `src/lanes.ts` | 222 | The lanes, the trams' turning tracks, and where two of them meet (pure) |
+| `src/traffic.ts` | 216 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/rail.ts` | 136 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/routes.ts` | 189 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 184 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/scene/world.ts` | 30 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 185 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/build.ts` | 189 | The block, level by level |
-| `src/scene/square.ts` | 98 | The station square: ground, roundabout, soil |
+| `src/scene/square.ts` | 119 | The station square: ground, roundabout, soil |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
-| `src/scene/rails.ts` | 10 | Two rails of one track |
-| `src/scene/traffic.ts` | 98 | The road vehicles: grey cars and vans, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/rail.ts` | 77 | The trams, trains and subway: place, moving copies, the people who ride the trams and the subway |
-| `src/scene/kit.ts` | 167 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
+| `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
+| `src/scene/traffic.ts` | 99 | The road vehicles: grey cars and vans, the buses' bodies, moving copies, the people who ride in the buses |
+| `src/scene/rail.ts` | 117 | The trams, trains and subway: place, moving copies, the people who ride the trams and the subway |
+| `src/scene/kit.ts` | 168 | The vehicle kit: paints, glass, lamps, door leaves, curved skins |
 | `src/scene/hull.ts` | 83 | The hull: side wall, roof bend and rounded nose; bellows and roof units |
 | `src/scene/bus.ts` | 184 | The city bus and the two bodies of the bendy bus |
 | `src/scene/subway.ts` | 144 | The subway car: cab, middle car, inside, bogies |
-| `src/scene/tram.ts` | 187 | The tram: cab part, hanging part, middle part with the pantograph |
-| `src/scene/wires.ts` | 76 | The overhead wires, their poles and gantries |
-| `src/scene/signals.ts` | 64 | Traffic lights on masts over the lanes, and stop lines |
+| `src/scene/tram.ts` | 195 | The tram: cab part, hanging part, middle part with the pantograph |
+| `src/scene/wires.ts` | 117 | The overhead wires, their poles and gantries |
+| `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 35 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 60 | Bar spec |
 <!-- /gen:files -->
@@ -185,7 +188,7 @@ None.
 
 `tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the subway lines and their escalators keep clear of each other, the lanes fit the road, each platform lies close to its trains, the square's strips join, the roundabout fits its lanes, and each tree stands on its lawn.
 
-`tests/transit-rail.test.mjs`: each vehicle stops at its platform, a tram crosses on green or while the ring gives way, a tram touches no road vehicle, no car stops hard, the ring is open for more than half of the time, and the square's poles keep off the roads and crossings.
+`tests/transit-rail.test.mjs`: each vehicle stops at its platform, a tram crosses on green and enters the ring only when it is clear, a tram touches no road vehicle, the turning tracks keep off kerbs, columns and each other, no car stops hard, the ring is open for more than half of the time, and the square's poles keep off the roads and crossings.
 
 ## Known issues
 

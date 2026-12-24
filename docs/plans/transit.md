@@ -100,10 +100,10 @@ The block grows 62.6 m to the back, from z -73.4 to z -136. The square itself is
 - **Roundabout:** 32 m across, two lanes, a green island 15 m across. Its middle is at x -39.5, z -98.1, on the avenue's axis. The avenue comes out from under the station and narrows to two lanes each way.
 - **Arms:** cars use three: the avenue under the station, the avenue on to the back, and a road to the left. The fourth arm, to the right, is the square: buses only.
 - **Buses:** six stops, three on each kerb: one for 18 m and two for 12 m. The bus roads leave and join the ring in a straight line, so an 18 m bus turns with ease.
-- **Trams:** a second line, straight through the island and the square, with one 32 m tram a track. It uses the same tram, wires and timetable as the first line.
+- **Trams:** a second line with one 32 m tram a track, and the same tram and wires as the first line. It comes from the right, stops at the square and turns off at the ring (Tom, 2026-12-23: "turn off at the roundabout" and "cross the street"; he chose "Under the station"). Then it runs under the tracks, crosses the main road with the avenue's green and leaves at the front. On the avenue it shares the inner lanes with the cars. The bends are 24 m and 22 m in radius.
 - **Give way:** a car stops at the ring's edge while one that crosses its way comes round, and goes when the way is free. Cars from the left road go to the crossroads or on to the back. Cars from the back and from the main road leave by the left road.
-- **Trams at the ring:** no lights (Tom, 2026-12-23: "roundabouts dont have" traffic lights). A tram has the right of way: the cars wait at the ring's edge, the ring empties, and the tram goes through. Each track of the square gets a tram about every 90 s, so the ring is open for more than half of the time.
-- **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Nine trees. Grass on the roundabout's island.
+- **Trams at the ring:** no lights (Tom, 2026-12-23: "roundabouts dont have" traffic lights). A tram has the right of way: the cars in its way wait at the ring's edge, the ring empties, and the tram goes through. Each track gets a tram about every three minutes, so the ring is open for more than half of the time.
+- **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Nine trees. Grass on the roundabout's island, which the tram's bend cuts on one side, and between the two ways of the left road.
 - **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. A third, at x 7.75 between two bus bays, runs straight from the entrance to the platforms and to a park path. The left road has one too, at x -61. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
 - **Under the square:** soil. It goes when the camera looks from this side, so a low view shows the subway hall under the square.
 
@@ -120,7 +120,7 @@ Each is one commit and one look by Tom:
 
 1. The grey ground: square, roundabout, soil, entrance, the park, the crossings, and the view. Done. 
 2. Cars on the left road, and the give-way rule. Done.
-3. The second tram line, its wires and its right of way at the ring. Done.
+3. The second tram line, its wires, its right of way at the ring and its turn to the front. Done.
 4. The buses and their stops.
 5. The people.
 
@@ -165,7 +165,7 @@ flowchart TB
 - Speeds: 1.3 m/s on foot, 0.5 m/s on an escalator, 0.6 m/s on a stair. People wait at a door until others have left the vehicle.
 - They keep apart by lanes and small offsets, not by a full crowd simulation.
 - The lights run in four parts: the main road 20 s, its left turns 12 s, the avenue 16 s, its left turns 12 s. Each part ends with 3 s yellow and 2 s all red. Nobody drives in until the crossroads is empty of the other parts.
-- A tram crosses the avenue with the main road's green. It waits before the avenue until the lights are green and the crossroads is empty; the other parts wait until it is across.
+- A tram crosses the avenue with the main road's green. It waits before the avenue until the lights are green and the crossroads is empty; the other parts wait until it is across. A tram of the square crosses the main road with the avenue's green.
 - Each platform track has its own vehicle: trams stand 16 s, trains 32 s, the subway 20 s, then they stay away for about as long.
 - Cars queue at the lights, keep their gap and pull away one after the other. A car goes up to 13 m/s, pulls away at 2 m/s² and brakes at 2.4 m/s²; a bus does about half of that. Each slows before a bend. The nose dips on the brakes and the body leans out in a bend.
 - First version: 640 flat silhouettes from `shared/figures.ts` (Tom, 2026-12-23: "add our placeholder / silhouette people that we have made for other toys"). About a quarter wait at a stop when the hub opens.

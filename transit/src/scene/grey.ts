@@ -5,7 +5,7 @@ import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts
 import type { Flight, Hole } from '../dims.ts';
 import { DARK, scene } from './world.ts';
 
-export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x6f6f6e),
+export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x6f6f6e), bed: new Color(0x807e79),
   glass: new Color(0x30353a), train: new Color(0xc6c0b0), sub: new Color(0x9fb2b4),
   grass: new Color(0x66764a), leaf: new Color(0x53663f), bark: new Color(0x5a5047), cream: new Color(0xeae3cc), ochre: new Color(0xd6a03c), lilac: new Color(0x9c78b0),
   car1: new Color(0xc9c7c1), car2: new Color(0x5a5e63), car3: new Color(0x93806c), car4: new Color(0x7c8791) };

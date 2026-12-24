@@ -3,7 +3,7 @@
 import { CylinderGeometry, Path, Quaternion, Shape, Vector3 } from 'three';
 import { GAUGE, WIRE } from '../dims.ts';
 import { STOCK } from '../rail.ts';
-import { bellows, clear, fans, hull, pod, steps } from './hull.ts';
+import { across, bellows, clear, fans, hull, pod, steps } from './hull.ts';
 import { box, finish, flat, pane, part, patch, push, round } from './kit.ts';
 
 const P = {
@@ -24,6 +24,8 @@ const BODY = hull(W, FOOT, CANT, CROWN, 2.4, 0.1);
 const FRONT = END.long / 2, CAB = 2.05, WAIST = 1.02;
 /** The driver's place: along the front part, then the height of the feet over the rails. */
 export const DRIVER = [2.42, 0.2] as const;
+/** The end part's bogie, along the part from its middle. */
+export const BOGIE = -1.72;
 const face = (y: number) => FRONT - (y > WAIST ? 0.72 * ((y - WAIST) / (CROWN - WAIST)) ** 1.5 : 0.14 * ((WAIST - y) / (WAIST - FOOT)) ** 2);
 function nose() {
   const { wrap, onFace, ahead } = BODY.nose(CAB, face, 3), glass = steps(WAIST, 2.52, 7);
@@ -159,11 +161,17 @@ function joint(x: number, d: number) {
   bellows(BODY.outline(), [0.78, LOW, 2.4], [1.24, 0.32, 3.04], x, d, FOLD, 4, P.black, P.rubber);
   box(P.floor, x, x + d * FOLD, 0.3, LOW + 0.004, -0.78, 0.78);
 }
+/** A ring in the middle of each joint. It closes the bellows in a bend. */
+export function tramFold() {
+  const open = (s: Path) => round(s, -0.78, 0.78, LOW, 2.4, 0.1), s = round(new Shape(), -1.2, 1.2, 0.36, 3, 0.16);
+  s.holes.push(open(new Path()));
+  across(s, 0, 0.34, P.rubber);
+}
 const unit = (x0: number, x1: number, half: number) => pod(x0, x1, half, CROWN - 0.05, 0.4, P.unit);
 
 /** The part at each end: the cab, one door a side and a bogie. */
 export function tramCab() {
-  shell(-FRONT, CAB, -1.72, END.doors, []);
+  shell(-FRONT, CAB, BOGIE, END.doors, []);
   nose();
   joint(-FRONT, -1);
   unit(-2.9, 0.9, 0.95);

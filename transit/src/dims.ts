@@ -34,6 +34,8 @@ export const AVENUE: { kerb: readonly [number, number]; mid: number; median: num
  * A lane joins it on a bend of radius join. Two lanes each way lead to it, half metres wide on each side.
  * The avenue narrows from the depth taper on. */
 export const RING = { x: AVENUE.mid, z: -98.1, out: 16, island: 7.5, outer: 13.9, inner: 9.6, join: 12, half: 7.7, taper: -66 };
+/** The square's trams turn off at the ring. The radius of each bend: into the square, and out of it. */
+export const TURN = { in: 24, out: 22 };
 /** The left road's lanes in z: in goes +x to the ring, out goes -x. The inner lanes run straight off the ring's inner lane. */
 export const LEFT = { in: { kerb: -84.75, inner: RING.z + RING.inner }, out: { kerb: -111.45, inner: RING.z - RING.inner } };
 /** The square's strips from the station out, its tram tracks, and in x: the platforms, the two crossings and the entrance.
@@ -104,8 +106,13 @@ export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Mat
 export const GAUGE = 1.435;
 /** The tram wires: the contact wire's height, the carrier's rise over it at a support, the cross wires, and their poles. */
 export const WIRE = { y: 5.5, rise: 0.9, span: 6.9, z: -5.2, poles: [-92, -72, -52.5, -22.5, -1.5, 21.5, 34.5, 54, 74, 94] };
-/** The square's tram wires hang from cross wires between two rows of poles. The poles at the ring's middle stand on its island. */
-export const SQUARE_WIRE = { poles: [-93, -75, -57.5, RING.x, -21.5, -8, 12, 32, 45, 63, 81], rows: [-91, -105.2], island: 5.5 };
+/** The square's tram wires hang from cross wires between two rows of poles.
+ * In the bend they hang from wires that fan out from a pole on the island, one wire for each angle, to a pole at the far side.
+ * On the avenue's front arm they hang from poles in the median. */
+export const SQUARE_WIRE = {
+  poles: [-21.5, -8, 12, 32, 45, 63, 81], rows: [-91, -105.2],
+  island: [-41.5, -96.6], bend: [{ at: Math.PI / 6, pole: [-28.6, -81.4] }, { at: Math.PI / 3, pole: [-21.5, -91] }], front: [21.5, 42, 62],
+} as const;
 /** The train wires. They hang from gantries over all tracks, and from the roof's ribs in the station. */
 export const TRAIN_WIRE = { y: 13.25, rise: 1.2, beam: 15.2, gantries: [-88, -66, -44, 44, 66, 88], ribs: [-24, 0, 24] };
 

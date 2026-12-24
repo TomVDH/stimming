@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUS, GIVE, lamp, lengthOf, LIGHTS, LONG, makeTraffic, PATHS, pose } from '../transit/src/traffic.ts';
+import { GIVE, lengthOf, PATHS, pose, WAYS } from '../transit/src/lanes.ts';
+import { BUS, lamp, LIGHTS, LONG, makeTraffic } from '../transit/src/traffic.ts';
 import { DOOR, LEFT, RING, SQUARE } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
 
-test('each path is one smooth line', () => {
-  for (const [id, p] of Object.entries(PATHS)) for (let s = -5; s < lengthOf(p) + 5; s += 0.5) {
+test('each path and each track is one smooth line', () => {
+  for (const [id, p] of Object.entries(WAYS)) for (let s = -5; s < lengthOf(p) + 5; s += 0.5) {
     const a = pose(id, s), b = pose(id, s + 0.5);
     assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - 0.5) < 0.01, `${id} ${s}`);
     assert.ok(a.dx * b.dx + a.dz * b.dz > 0.99, `${id} ${s}`);
