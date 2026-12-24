@@ -193,6 +193,9 @@ const S_STEP = 0.25, S_ROWS = 3;
 let steamPts = 0;
 // The relative wind over the deck blows from the bow.
 const DECK_WIND = -5;
+// The steam thins at S_DISS; after the shot it thins faster, so the haze clears.
+const S_DISS = 0.6, S_CLEAR = 1.4;
+let clearK = 0;
 
 function grey(c: number, rough = 0.8) {
   return new THREE.MeshStandardNodeMaterial({ color: c, roughness: rough, metalness: 0.2 });
@@ -324,7 +327,7 @@ async function setup() {
   su.buoyancy.value = 0.8; su.weight.value = 0;
   su.turbulence.value = 5; su.turbFrequency.value = 6; su.vorticity.value = 8;
   // The damping holds the wind's push to about 8 m/s, a cell a step.
-  su.velDamping.value = 0.6; su.cooling.value = 0.8; su.dissipation.value = 0.6; su.tMax.value = 2;
+  su.velDamping.value = 0.6; su.cooling.value = 0.8; su.dissipation.value = S_DISS; su.tMax.value = 2;
   su.smokeTint.value.setRGB(0.86, 0.88, 0.9); su.sunAlbedo.value.setRGB(0.9, 0.9, 0.92);
   // Night sky and deck glow keep the steam pale grey far from the floods.
   su.ambient.value.setRGB(0.3, 0.31, 0.35);
@@ -442,7 +445,11 @@ function step(dt: number) {
     jet.t += dt;
     if (jet.t > 3) nextJet();
   }
-  const busy = holding() || jet.phase !== 'wait' || Math.abs(tgt - eng.rpm) > 0.015;
+  // The burst hangs for 3 s, then the haze clears until the next jet waits.
+  const clr = (jet.phase === 'shot' && jet.t > 3) || jet.phase === 'gap' ? 1 : 0;
+  clearK += (clr - clearK) * (1 - Math.exp(-dt / 0.8));
+  su.dissipation.value = S_DISS + S_CLEAR * clearK;
+  const busy = holding() || jet.phase !== 'wait' || Math.abs(tgt - eng.rpm) > 0.015 || clearK > 0.02;
   const tdt = busy ? dt : amb;
   clock += tdt;
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);

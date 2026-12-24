@@ -146,7 +146,7 @@ Checked again on 2026-12-24: it boots on WebGPU, one launch runs, and the only c
 ## Known issues
 
 - The favicon is missing: `shared/favicons/catapult.png` gives a 404. The toy has no menu icon yet, and `tools/favicons.mjs` draws the favicon from that icon. Tom runs the tool. Bean `stimming-8k5s`.
-- The steam haze stays in the frame for many seconds after a shot. Tom has not judged the steam yet. Bean `stimming-8k5s`.
+- Tom has not judged the steam yet. From 3 s after the shot the steam thins faster (`S_CLEAR` in `src/main.ts`), so the haze is gone when the next jet waits; the thin leak is back about 7 s later. Bean `stimming-8k5s`.
 - The frame rate is not measured. A rough reading in the in-app pane on 2026-12-24: about 36 fps during the run-up at 937 x 926.
 
 ## Legacy build
