@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T09:21:52Z
-updated_at: 2026-12-24T07:16:12Z
+updated_at: 2026-12-24T07:22:18Z
 parent: stimming-e74b
 ---
 
@@ -30,9 +30,9 @@ Chain: inbound docks and booms, collectors, incline, transfer, scan and inductio
   - [x] 9b Soft glow on the lamps (Tom, 2026-12-23: 'Start the glow'; built 2026-12-23; Tom's verdict is open)
   - [x] 9c Film look, as a Look setting; Lively stays the default (Tom, 2026-12-23: 'Start the Film look'; built 2026-12-23; Tom's verdict is open)
 - [x] 10 Cuts and Ride, boom to van (built 2026-12-23; Tom's verdict is open)
-- [ ] 11 Hardening: frame time, idle, reduced motion, sizes (Tom, 2026-12-24: 'Start step 11')
+- [x] 11 Hardening: frame time, idle, reduced motion, sizes (Tom, 2026-12-24: 'Start step 11'; Tom's verdict on the live speed is open)
   - [x] 11a Draw only the moving copies in view; same picture to the pixel in all 22 views and 14 places of a ride
   - [x] 11b Idle stops all work and input wakes it. Reduced motion: every view, event and ride holds still; the Falling box view turned about 1 degree and now does not
-  - [ ] 11c Graphics reset
-  - [ ] 11d Sizes: 1280, 375 x 812, 812 x 375
+  - [x] 11c Graphics reset: the hall comes back the same to the pixel; no change was needed
+  - [x] 11d Sizes: 1280 x 800, 375 x 812 and 812 x 375 show every view and event; no change was needed
 - [ ] 12 Switch the default on Tom's yes; docs

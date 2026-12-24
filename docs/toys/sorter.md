@@ -401,6 +401,8 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 `tests/sorter-house.test.mjs`: the house-size box: no jump, a free way down, a bridge that is open in time, no box on its leaves, belts that stop and start evenly at each pace, and a smooth camera.
 `tests/sorter-ride.test.mjs`: the ride: scenes in order, a box that never jumps and ends in its van, a smooth camera that keeps the box in the picture and clears the booms, and a still eye with reduced motion.
 `tests/sorter-view.test.mjs`: the copies in view: no cage, tugger, carrier or giant box that shows is left out.
+The hub, checked in the pane on 2026-12-24: 1280 x 800, 375 x 812 and 812 x 375 in every view and event, idle sleep and wake, reduced motion in every view, event and ride, and a lost and restored context at Day and Night, in Film, in a ride and asleep.
+Not checked for the hub: a real phone, Safari, Firefox.
 The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.
