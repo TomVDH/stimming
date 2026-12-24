@@ -19,7 +19,7 @@ footer button,select,footer input,footer textarea{font:500 14px/1.25 "Iosevka Ch
 <footer><div class="row"><button id="play">Pause</button><span id="clock"></span><button id="ear" class="gap">Sound off</button><button id="haze"></button><select id="order" aria-label="Order of the cuts"></select><button id="pics">Picture list</button><button id="copy">Copy list</button><button id="drop">Delete order</button></div>
 <div id="bar"></div>
 <div id="trim"><span>Trim</span><div id="strip"><div id="kept"></div><div id="head"></div><div class="edge" id="edge-a" role="slider" tabindex="0" aria-label="Start of the cut"></div><div class="edge" id="edge-z" role="slider" tabindex="0" aria-label="End of the cut"></div></div><div id="end"><label>Length <input id="long" type="number" min="0.5" max="120" step="0.1"> s</label><span id="kept-secs"></span><button id="untrim" hidden>Undo</button></div></div>
-<div class="row"><output></output><button id="fave">Fave</button><div id="paper" class="gap"><label for="way">Paper</label><select id="way"></select><button id="every">Use for all papers</button></div></div>
+<div class="row"><output></output><button id="fave">Fave</button><button id="hide">Hide</button><div id="paper" class="gap"><label for="way">Paper</label><select id="way"></select><button id="every">Use for all papers</button></div></div>
 <div id="cut"><div id="words"></div><textarea id="say" placeholder="Note" aria-label="Note on this cut" spellcheck="false"></textarea></div>
 <div id="rest"><span>Hidden</span><button id="show" aria-controls="tray" aria-expanded="false"></button><div id="tray" aria-label="Hidden cuts: not in this order" hidden></div></div></footer>
 <script type="module">
@@ -49,7 +49,7 @@ function draw() {
 const FOCUS = { abroad: 78, cast: 84, fall: 30, shade: 36, early: 70, faces: 62, seal: 78, cargo: 74, home: 60, rooms: 78, sun: 42, eclipse: 45, far: 84, dot: 72, sent: 50, chip: 66, heat: 46, white: 40, violet: 20, azure: 8, voyage: 38, crew: 48, near: 50, star: 68, rim: 4, storm: 30, news: 100, log: 78, mag: 52, path: 78, paper: 80, bread: 72, lines: 62, symbol: 62, field: 62, dome: 32, dates: 70, list: 74, 'splash-planet': 8 };
 const paint = (b, id) => { const x = base(id); b.style.setProperty('--pic', `url(thumbs/${x}.jpg)`); b.style.setProperty('--at', `${FOCUS[x] ?? 50}%`); };
 const own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
-const store = { orders: {}, faves: [], notes: {}, words: {}, texts: {}, trims: {}, secs: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
+const store = { orders: {}, seats: {}, faves: [], notes: {}, words: {}, texts: {}, trims: {}, secs: {}, frames: {}, name: 'First order', ...JSON.parse(localStorage.getItem(own) || '{}') }, save = () => localStorage.setItem(own, JSON.stringify(store));
 let name = 'First order', noted = '', worded = '', first = null;
 // The text lines. Each change goes to the toy at once, and to this browser's store.
 const linesOf = id => gg.WORDS.filter(w => w.cut === id);
@@ -137,17 +137,22 @@ const faved = id => store.faves.includes(base(id));
 function build() {
   bar.replaceChildren(...reel.map((id, i) => { const b = document.createElement('button'), n = store.notes[base(id)]; b.textContent = tag(id); b.title = NAME[base(id)] + (n ? `: ${n}` : ''); b.className = n ? 'said' : ''; b.classList.toggle('fave', faved(id)); if (id.startsWith('splash')) b.style.minWidth = '46px'; b.setAttribute('aria-label', `${tag(id)}, ${b.title}${faved(id) ? ', fave' : ''}`); b.style.setProperty('--s', secs[id] ? len(id) : 1); paint(b, id); grab(b, id, () => go(i)); return b; }));
   const has = new Set(reel.map(base));
-  $('#tray').replaceChildren(...['splash-planet', ...['abroad', 'cast', 'fall', 'shade', 'early', 'faces', 'seal', 'cargo', 'home', 'rooms'], 'white', 'sun', ...LETTER.slice(0, -11)].filter(x => !has.has(x)).map(x => { const id = x, b = document.createElement('button'); b.textContent = tag(x); b.title = `${tag(x)}. ${NAME[x]}`; b.setAttribute('aria-label', b.title + (faved(id) ? ', fave' : '')); b.classList.toggle('fave', faved(id)); paint(b, id); grab(b, id, () => change(reel.toSpliced(cut + 1, 0, id), id)); return b; })); shown();
+  $('#tray').replaceChildren(...['splash-planet', ...['abroad', 'cast', 'fall', 'shade', 'early', 'faces', 'seal', 'cargo', 'home', 'rooms'], 'white', 'sun', ...LETTER.slice(0, -11)].filter(x => !has.has(x)).map(x => { const id = x, b = document.createElement('button'); b.textContent = tag(x); b.title = `${tag(x)}. ${NAME[x]}`; b.setAttribute('aria-label', b.title + (faved(id) ? ', fave' : '')); b.classList.toggle('fave', faved(id)); paint(b, id); grab(b, id, () => back(id)); return b; })); shown();
 }
 // A cut that is not in the order stays hidden until Show.
 function shown() { const n = $('#tray').children.length, off = $('#tray').hidden; $('#show').textContent = n ? `${off ? 'Show' : 'Hide'} ${n}` : 'None'; $('#show').disabled = !n; $('#show').setAttribute('aria-expanded', !off); }
 $('#show').onclick = () => { $('#tray').hidden = !$('#tray').hidden; shown(); };
+// A hidden cut keeps its seat: its place among all the cuts of the order.
+const seat = (was, next) => was.reduce((all, id, i) => all.includes(id) ? all : all.toSpliced(i ? all.indexOf(was[i - 1]) + 1 : 0, 0, id), next);
+// A shown cut goes to its seat, or after the open cut.
+function back(id) { const all = store.seats[name] ?? [], k = all.findIndex(x => base(x) === id); if (k < 0) return change(reel.toSpliced(cut + 1, 0, id), id); let i = k - 1; while (i >= 0 && !reel.includes(all[i])) i--; change(reel.toSpliced(reel.indexOf(all[i]) + 1, 0, all[k]), all[k]); }
 // A change to a fixed order makes a new order. A change to an own order keeps its name.
 function change(next, id) {
-  if (!next.length) return;
+  if (!next.length) return; const was = store.seats[name] ?? reel;
   if (!store.orders[name]) { let n = 1; while (store.orders[`My order ${n}`]) n++; name = `My order ${n}`; }
-  const on = id ?? reel[cut]; store.orders[name] = reel = next; store.name = name; save(); list(); build(); cut = Math.max(0, reel.includes(on) ? reel.indexOf(on) : Math.min(cut, reel.length - 1)); t = start(reel[cut]); if (ready) draw();
+  const on = id ?? reel[cut]; store.seats[name] = seat(was, next); store.orders[name] = reel = next; store.name = name; save(); list(); build(); cut = Math.max(0, reel.includes(on) ? reel.indexOf(on) : Math.min(cut, reel.length - 1)); t = start(reel[cut]); if (ready) draw();
 }
+$('#hide').onclick = () => { if (!faved(reel[cut])) change(reel.toSpliced(cut, 1)); };
 $('#fave').onclick = () => { const id = base(reel[cut]); store.faves = faved(id) ? store.faves.filter(x => x !== id) : [...store.faves, id]; save(); build(); looks(); };
 const place = x => { let i = 0; for (const b of bar.children) { const r = b.getBoundingClientRect(); if (x > r.left + r.width / 2) i++; } return i; };
 // A short press picks the cut. A drag moves it.
@@ -183,7 +188,7 @@ $('#pics').onclick = () => { location.href = 'list.html' + location.search; };
 // The picture list in another tab can write a new order.
 addEventListener('storage', e => { if (e.key === own) location.reload(); });
 $('#copy').onclick = async () => { const copy = $('#copy'), text = [name, ...reel.map(id => `${tag(id)}. ${NAME[base(id)]} (${tenth(len(id))} s${store.trims[id] ? `, from ${start(id)} to ${end(id)} of ${secs[id]}` : ''}${isPaper(id) ? `, ${WAYS.find(x => x[0] === way(id))[1].toLowerCase()}` : ''})${store.notes[base(id)] ? `: ${store.notes[base(id)]}` : ''}${linesOf(id).map(w => `\n   ${tenth(Math.max(0, w.from - start(id)))} s: ${w.lines.join(' / ')}`).join('')}`)].join('\n'); try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; } setTimeout(() => { copy.textContent = 'Copy list'; }, 1500); };
-$('#drop').onclick = () => { const drop = $('#drop'); if (!drop.dataset.sure) { drop.dataset.sure = 1; drop.textContent = 'Press again'; setTimeout(() => { delete drop.dataset.sure; drop.textContent = 'Delete order'; }, 3000); return; } delete store.orders[name]; delete store.texts[name]; pick('First order'); };
+$('#drop').onclick = () => { const drop = $('#drop'); if (!drop.dataset.sure) { drop.dataset.sure = 1; drop.textContent = 'Press again'; setTimeout(() => { delete drop.dataset.sure; drop.textContent = 'Delete order'; }, 3000); return; } delete store.orders[name]; delete store.texts[name]; delete store.seats[name]; pick('First order'); };
 const say = $('#say');
 say.onfocus = () => { run = false; mark(); };
 say.oninput = () => { if (say.value.trim()) store.notes[noted] = say.value; else delete store.notes[noted]; save(); const b = bar.children[cut]; b?.classList.toggle('said', !!store.notes[noted]); if (b) b.title = NAME[noted] + (store.notes[noted] ? `: ${store.notes[noted]}` : ''); };
@@ -198,6 +203,7 @@ function looks() {
   const id = reel[cut], on = isPaper(id), haze = store.haze ?? true;
   $('#haze').textContent = haze ? 'Haze on' : 'Haze off'; $('#haze').title = 'The dark haze behind every text';
   $('#paper').style.visibility = on ? '' : 'hidden'; if (on) $('#way').value = way(id); $('#every').hidden = !Object.keys(store.frames).length;
+  $('#hide').disabled = faved(id) || reel.length < 2; $('#hide').style.opacity = $('#hide').disabled ? 0.4 : 1; $('#hide').title = faved(id) ? 'A fave stays. Press Fave again to free it.' : 'Show puts it back in its place';
   $('#fave').setAttribute('aria-pressed', faved(id)); if (gg?.HAZE) gg.HAZE.on = haze;
   if (gg?.FRAME) { gg.FRAME.is = store.frame ?? 3; gg.FRAME.own = store.frames; }
 }

@@ -41,4 +41,4 @@ Tom, 2026-12-24: "we want more international science -- russian, chinese, japane
 
 ## The editor
 
-- [x] Tom, 2026-12-24: "mark hidden cuts -- any that weren't picked do not show in the editor". The Unused row is now Hidden, closed until Show
+- [x] Tom, 2026-12-24: "mark hidden cuts -- any that weren't picked do not show in the editor". The Unused row is now Hidden, closed until Show. A Hide button takes a cut out and keeps its place

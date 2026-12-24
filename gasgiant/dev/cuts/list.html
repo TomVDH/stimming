@@ -62,7 +62,9 @@ const $ = s => document.querySelector(s), own = new URLSearchParams(location.sea
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, all = new Set(CUTS.map(c => c.id));
 // The order in the editor leads, and each own order has its own picks. Each other cut stands after its neighbour in the story.
 const lab = read(own), NAME = lab.orders?.[lab.name] ? lab.name : 'Short list', mine = `${own}-picks${NAME === 'Short list' ? '' : `-${NAME}`}`, order = (lab.orders?.[lab.name] ?? Object.values(lab.orders ?? {})[0] ?? CUTS.map(c => c.id)).map(id => id.replace('@now', '')).filter(id => all.has(id));
-const old = read(mine), base = old.seq?.filter(id => all.has(id)) ?? order, seq = [...base];
+// A dropped cut keeps its place.
+const seats = lab.orders?.[NAME] && lab.seats?.[NAME];
+const old = read(mine), base = old.seq?.filter(id => all.has(id)) ?? (seats ? [...new Set(seats.map(id => id.replace('@now', '')))].filter(id => all.has(id)) : order), seq = [...base];
 CUTS.forEach((c, n) => { if (!seq.includes(c.id)) seq.splice(n ? seq.indexOf(CUTS[n - 1].id) + 1 : 0, 0, c.id); });
 // A favourite is always kept. The editor reads the same list.
 const faves = new Set((lab.faves ?? []).filter(id => all.has(id)));
@@ -95,7 +97,7 @@ function show() {
 $('#undo').onclick = () => { if (past.length) { kept = new Set([...past.pop(), ...faves]); localStorage.setItem(mine, JSON.stringify({ seq, kept: [...kept] })); show(); } };
 $('#less').onclick = () => { less = !less; show(); };
 $('#short').onclick = () => set(new Set(SHORT));
-$('#go').onclick = () => { const s = read(own); s.orders = { ...s.orders, [NAME]: seq.filter(id => kept.has(id)) }; s.name = NAME; localStorage.setItem(own, JSON.stringify(s)); localStorage.removeItem(mine); location.href = './' + location.search; };
+$('#go').onclick = () => { const s = read(own); s.orders = { ...s.orders, [NAME]: seq.filter(id => kept.has(id)) }; s.seats = { ...s.seats, [NAME]: seq }; s.name = NAME; localStorage.setItem(own, JSON.stringify(s)); localStorage.removeItem(mine); location.href = './' + location.search; };
 const cutOf = id => CUTS.find(c => c.id === id), first = id => lab.trims?.[id]?.[0] ?? 0, end = id => first(id) + secs(cutOf(id));
 function open(list, at, again) { reel = [...list]; loop = again; $('#player').hidden = false; document.body.style.overflow = 'hidden'; go(at); $('#pause').focus(); load(); }
 function close() { $('#player').hidden = true; document.body.style.overflow = ''; run = false; }
