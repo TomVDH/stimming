@@ -25,7 +25,9 @@ import { HOP, SNEEZE } from './sneeze.ts';
 import { clearHouse, runHouse, seekHome } from './housebox.ts';
 import { END as HOUSE_END, PRE } from './house.ts';
 import { BILLOW, DUST, DUSTLIGHT, setDustLook } from './dust.ts';
-import { frame, freshCut, mayStop, nextCut, NUDGE, pickCut, recut, setRide, SHOTS } from './cuts.ts';
+import { frame, freshCut, holdEvents, mayStop, nextCut, NUDGE, pickCut, recut, setRide, SHOTS } from './cuts.ts';
+import { boxUnder, buildRide, endRide, ride, rideEye, rideOn, seekRide, startRide } from './ride.ts';
+import { RIG } from './trip.ts';
 
 // The hall's shadows are still, so they draw on a change only.
 renderer.shadowMap.autoUpdate = false;
@@ -44,14 +46,15 @@ function resize() {
   sizeGlow();
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  frame(camera, 0, reduced());
+  if (ride.on) rideEye(camera, 0, reduced()); else frame(camera, 0, reduced());
 }
 function slowStep(dt: number) {
   slow.t += dt;
   if (slow.low || slow.t < 4) return;
   slow.avg += (dt - slow.avg) * 0.1;
   slow.over = slow.avg > 1 / 38 ? slow.over + dt : 0;
-  if (slow.over > 2) { slow.low = true; resize(); }
+  // A new size clears the canvas, so the frame draws again.
+  if (slow.over > 2) { slow.low = true; resize(); draw(); }
 }
 
 // The run the hub opens at and resets to.
@@ -93,6 +96,7 @@ function pickTime(id: string) {
 }
 
 const clearSmall = () => { clearFall(); clearWalk(); clearSneeze(); };
+const clearAll = () => { clearSmall(); clearHouse(); };
 // A frame from outside the loop counts as a cut.
 function draw(cut = true) { drawHall(scene, camera); drawFilm(camera, cut); }
 function loop(now: number) {
@@ -106,7 +110,14 @@ function loop(now: number) {
   // The belts wait while the intro holds.
   const sdt = held ? 0 : dt * run;
   // The house-size box stops every belt while it passes.
-  belt += runHouse(sdt, belt, SPEEDS[pace], mayStop(reduced(), clearSmall), freshCut(), nap);
+  belt += runHouse(sdt, belt, SPEEDS[pace], !ride.on && mayStop(reduced(), clearSmall), freshCut(), nap);
+  if (ride.on) {
+    // A ride keeps the hall awake until it ends.
+    loopState.input = now;
+    holdEvents();
+    const next = rideOn(belt, clearAll);
+    if (next === null) leaveRide(); else belt = next;
+  }
   setRun(belt);
   runFall(sdt, belt, SPEEDS[pace]);
   runWalk(sdt, belt, SPEEDS[pace]);
@@ -115,8 +126,9 @@ function loop(now: number) {
   if (clock.moving) { clock.step(dt); applyDay(); }
   nap += sdt;
   setRide(belt, nap);
-  const cut = frame(camera, sdt, reduced());
-  if (cut) fitShadow();
+  let cut: boolean;
+  if (ride.on) cut = rideEye(camera, sdt, reduced());
+  else if (cut = frame(camera, sdt, reduced())) fitShadow();
   runCat(belt, nap, reduced(), camera);
   draw(cut);
   // The time that Film holds a frame back is not a slow frame.
@@ -130,23 +142,56 @@ function wake() {
 }
 const stop = () => { cancelAnimationFrame(loopState.raf); loopState.raf = 0; };
 
+buildRide(scene);
+function leaveRide() {
+  if (!ride.on) return;
+  endRide();
+  recut();
+}
+function goRide(p?: ReturnType<typeof boxUnder>) {
+  belt = startRide(camera, belt, clearAll, p ?? undefined);
+  wake();
+}
+// A tap on a box rides it; a tap elsewhere ends the ride.
+const under = (e: PointerEvent) => {
+  const r = canvas.getBoundingClientRect();
+  return boxUnder(e.clientX - r.left, e.clientY - r.top, r.width, r.height, camera, belt);
+};
+let press = { x: 0, y: 0 };
+canvas.addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', e => {
+  if (e.button !== 0 || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) return;
+  const p = under(e);
+  if (p) goRide(p); else if (ride.on) show();
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') canvas.classList.toggle('over', !!under(e));
+});
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && ride.on) show(); });
+
 const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
   id: `hall-cam-${id}`, label, type: 'slider' as const, min: -30, max: 30, step: 0.25, value: 0, group,
   onInput: (v: number) => { NUDGE[id] = v; resize(); wake(); },
 });
-const reset = () => { belt = START; clearSmall(); clearHouse(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
+const reset = () => { leaveRide(); belt = START; clearAll(); pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
 // The still view redraws at once when nothing else will.
 function show() {
+  leaveRide();
   setRide(belt, nap);
   if (frame(camera, 0, reduced())) fitShadow();
   runCat(belt, nap, reduced(), camera);
   if (loopState.ready) draw();
   wake();
 }
+const RIDE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h9v9H5z"/><path d="M15 12h5M17 9l3 3-3 3"/></svg>';
 const VIEW_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11v9H3z"/><path d="M14 11l6-3v9l-6-3"/></svg>';
 const gain = (id: keyof typeof GAIN, label: string, max: number, group?: string) => ({
   id: `hall-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 200, value: GAIN[id], group,
   onInput: (v: number) => { GAIN[id] = v; applyDay(); wake(); },
+});
+const rigRow = (id: keyof typeof RIG, label: string, min: number, max: number, group?: string) => ({
+  id: `hub-ride-${id}`, label, type: 'slider' as const, min, max, step: (max - min) / 100, value: RIG[id], group,
+  onInput: (v: number) => { RIG[id] = v; wake(); },
 });
 const skin = (id: keyof typeof SKIN, label: string, max: number, group?: string) => ({
   id: `hub-skin-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 100, value: SKIN[id], group,
@@ -180,9 +225,10 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     onPick: (id: string) => { pace = id as keyof typeof SPEEDS; wake(); },
   }, lookRow(() => { if (loopState.ready) draw(); wake(); })],
   actions: [
+    { verb: 'ride', key: 'F', label: `Ride${RIDE_SVG}`, onPress: () => goRide() },
     { verb: 'view', key: 'V', label: `View${VIEW_SVG}`, onPress: () => { ui.setting?.('view')?.set(nextCut(), true); show(); } },
   ],
-  help: [['watch', 'Each box goes from a dock door to its chute'], ['V', 'Hold the next view'], ['1 to 9', 'Hold one view'], ['0', 'Let the cuts run'], ['time', 'Pick the time of day'], ['pace', 'Set the belt speed, in Settings']],
+  help: [['tap a box', 'Ride it to its van'], ['F', 'Ride one picked for you'], ['Esc', 'Get off'], ['watch', 'Each box goes from a dock door to a van'], ['V', 'Hold the next view'], ['1 to 9', 'Hold one view'], ['0', 'Let the cuts run'], ['time', 'Pick the time of day'], ['pace', 'Set the belt speed, in Settings']],
   quality: true,
   reset,
   dev: [
@@ -208,6 +254,14 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('ly', 'Look height'),
     camRow('lz', 'Look along'),
     camRow('lens', 'Lens'),
+    rigRow('back', 'Behind the box, m', 1.8, 6, 'Ride'),
+    rigRow('up', 'Over the loop, m', 1.7, 4),
+    rigRow('lens', 'Ride lens', 35, 75),
+    {
+      id: 'hub-ride-at', label: 'Go to share of trip', type: 'slider' as const, min: 0, max: 1, step: 0.002, value: 0,
+      // The belts go to that metre of the trip, so the events start again.
+      onInput: (v: number) => { if (!ride.on) goRide(); clearAll(); belt = seekRide(v); setRun(belt); wake(); },
+    },
     ...moduleRows('clouds', SHAFT, () => { applyDay(); draw(); wake(); }, { only: ['gain'] }) as SettingRow[],
     {
       id: 'hub-fall-at', label: 'Go to, s', type: 'slider' as const, min: 0, max: Math.floor(END), step: 0.25, value: 0, group: 'Falling box',

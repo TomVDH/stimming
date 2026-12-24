@@ -189,7 +189,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | Boxes and codes | Four cartons and two mailers, in the two inks of their zone: a kraft box with the icon's two-ink sticker, or a box in plain ink, stripes, dots or a ribbon. The loops are mixed; a cage holds one colour. A thermal label shows the route code, bars and the zone's first ink. The same code is on the chute's board, the cage's cards and the bay's board. | Built |
 | Van lane | 62 slanted bays on the right wall, two vans in turn at each. A van comes from the far gate, backs up to its ramp and opens its doors. One loader takes up to four cages up the ramp. The doors shut, and the van leaves by the near gate. | Built |
 
-- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts`, `fall.ts`, `walk.ts`, `cat.ts`, `catshape.ts`, `sneeze.ts` and `house.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`, `tests/sorter-walk.test.mjs`, `tests/sorter-cat.test.mjs`, `tests/sorter-sneeze.test.mjs`, `tests/sorter-house.test.mjs`.
+- `src/hub/flow.ts`, `tiers.ts`, `yard.ts`, `bays.ts`, `goods.ts`, `mega.ts`, `fall.ts`, `walk.ts`, `cat.ts`, `catshape.ts`, `sneeze.ts`, `house.ts` and `trip.ts` stay pure. The tests use them: `tests/sorter-hub.test.mjs`, `tests/sorter-mega.test.mjs`, `tests/sorter-fall.test.mjs`, `tests/sorter-walk.test.mjs`, `tests/sorter-cat.test.mjs`, `tests/sorter-sneeze.test.mjs`, `tests/sorter-house.test.mjs`, `tests/sorter-ride.test.mjs`.
 - `src/hub/parcels.ts` repeats the paths of `flow.ts` and `hopAt` of `sneeze.ts` in its vertex shader. `src/hub/tierboxes.ts` repeats those of `tiers.ts`. `src/hub/megalines.ts` repeats `lineAt` of `mega.ts`. `src/hub/cages.ts` repeats those of `yard.ts` and `wayLoad` of `bays.ts`. Change both together.
 - The CPU sets the vans and the loaders from `bays.ts` each frame.
 - A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and two bright inks. `X01-07` is line haul from loop 1, in white and red, `N02-03` is the second tier on the left, by its third tower; `S` is the right side. `L05` is the fifth deck on the left. `D07` is a dock door, `---` is a chute with no box. All codes are made up.
@@ -227,6 +227,12 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - The first comes after 260 s, the next 420 s after each end. It waits until no small event runs, because those count on a steady belt. It has no sound.
 - No box may stand on the leaves, so the two belts of that bridge have bare stretches (`DRAW` in `mega.ts`). The belts always stop with a bare stretch in the middle.
 - The House-size box view starts one at once; a held view gets the next after 12 s. When the cuts or a new view start it, the belts skip to the right place at that cut. Other held views never stop the belts. With reduced motion the cuts stay, and that view stands still in front of the bridge. The Dev sheet has the House-size box group.
+- The Ride (plan step 10): the camera goes with one box from its trailer to its van. F picks a tall box that is about to leave its door; a tap on a box rides that one from where it is. A white frame marks it, and a faint one shows it through booms and cage bars.
+- A ride has up to five scenes: the belts, the cage in the aisle, the lane, the way up the ramp, the van that drives off. A line-haul box ends at its slot in the floor. A cut parts two scenes, and the belts skip the long wait there. A picked ride takes about three minutes at Busy.
+- Esc, V, a digit or a tap on no box gets off, and the end of the trip gives the cuts back. The events wait while a ride runs, and the hall does not go to sleep.
+- The camera's place depends on the box's place only, so a change of pace never jerks it. A tapped box within 24 m gets a glide of 1.8 s; a farther one gets a cut. With reduced motion the eye stands still and moves on every 8 m, or 14 m in the lane.
+- The still shadows draw again every 10 m, round the box. The Dev sheet has the Ride group; Go to share of trip steps through a ride.
+- The views come in the order of the chain: whole hall, docks, scan, induction, loop, cat, chutes, cages, staging, vans, drops. Then come the upper tiers, the core and the events.
 
 | File | Role |
 |---|---|
@@ -268,6 +274,8 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 | `src/hub/glow.ts` | Draws the frame, and the glow round the lamps |
 | `src/hub/film.ts` | The Look setting and the shared Film over the frame |
 | `src/hub/day.ts` | Time of day and shadows |
+| `src/hub/trip.ts` | Pure scenes, box places and camera places of a ride; picks a good box |
+| `src/hub/ride.ts` | The ride: tap, frame round the box, glide, cuts |
 | `src/hub/cuts.ts` | 22 views; keys 1 to 9 hold the first nine; the four events take over the cuts |
 | `src/hub/run.ts` | Boot, camera, bar, loop |
 
@@ -388,6 +396,7 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 `tests/sorter-cat.test.mjs`: the cat: a carrier with no box, a smooth ride, a sleep with no jump, a shape that fits its belt, and a clear camera.
 `tests/sorter-sneeze.test.mjs`: the sneezing box: no jump, a hop at real speed, foam that lands on the empty carrier, a full row at each pace, a box that comes back, and a smooth camera.
 `tests/sorter-house.test.mjs`: the house-size box: no jump, a free way down, a bridge that is open in time, no box on its leaves, belts that stop and start evenly at each pace, and a smooth camera.
+`tests/sorter-ride.test.mjs`: the ride: scenes in order, a box that never jumps and ends in its van, a smooth camera that keeps the box in the picture and clears the booms, and a still eye with reduced motion.
 The hall and `?station` both opened in the pane on 2026-12-06. The ride's ending is checked by simulation only.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.
