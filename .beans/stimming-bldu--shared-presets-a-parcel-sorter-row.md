@@ -20,5 +20,5 @@ Tom, 2026-12-23: 'Add the row' (asked: a Parcel sorter row in the shared presets
 
 - `FX_PRESETS.sorter`: `post3` has strength 0.25, radius 0.2, threshold 0 and lens dirt 0; `film` is empty, so Film runs at its defaults.
 - `glow.ts` starts from the module defaults and lays the row over them. The bloom shader gets the same five numbers as before.
-- Parcel sorter now shows in the toy lists of the Three post and Film cards.
-- `dust.ts` still holds three smoke values of its own (ambient 0.12, powder 0.3, g 0.2). They are for the same row, on Tom's yes.
+- Parcel sorter now shows in the toy lists of the Three post, Film and Smoke cards.
+- `smoke` in the row: the landing dust's ambient 0.12, powder 0.3 and g 0.2 (Tom, 2026-12-23: 'Do both'). `dust.ts` reads them; the merged look is equal to the old one.

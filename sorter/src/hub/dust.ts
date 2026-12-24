@@ -2,15 +2,16 @@
 // shared/smoke.js gives the light in the dust, shared/volnoise.ts its billows.
 // This file has the shape of the cloud and its march.
 import * as THREE from 'three';
+import { fxPreset } from '../../../shared/fx-presets.js';
 import { SMOKE } from '../../../shared/smoke.js';
 import { SMOKE_FX } from '../../../shared/smoke-fx.js';
 import { VOLNOISE_FX } from '../../../shared/volnoise-fx.js';
 import { volTex } from '../../../shared/volnoise.js';
-import { renderer } from '../setup.ts';
+import { renderer, TOY } from '../setup.ts';
 import { smooth } from './fall.ts';
 
-/** The shared smoke light and the shared noise; their Dev rows come from shared/devrows.js. */
-export const DUSTLIGHT = { ...SMOKE_FX.defaults, ambient: 0.12, powder: 0.3, g: 0.2 };
+/** The shared smoke light and noise; the toy's values are in shared/fx-presets.js. */
+export const DUSTLIGHT = { ...SMOKE_FX.defaults, ...fxPreset(TOY, 'smoke') };
 export const BILLOW = { ...VOLNOISE_FX.defaults };
 /** The hub's own values; the Dev sheet (?dev) edits them. */
 export const DUST = { thick: 1.3, spread: 13, high: 7.5, last: 30 };
