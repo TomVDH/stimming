@@ -23,6 +23,7 @@ Hold to run the engines up to full afterburner. Let go at full power, and the ca
 
 - The toy stays apart from Jet hover (366) and Apron at night (219).
 - `gas.js` and `fx.js` are copies of Jet hover's files. Jet hover's gas is now `shared/jet.js`, the source; `gas.js` is an older copy (bean `stimming-jgog` swaps it).
+- The jet is the Su-57 (Tom, 2026-12-24: "we'll use the su 57"). `su57.glb` is a copy of Jet hover's file, 0.6 MB, gear down.
 - The carrier model is Tom's choice (2026-12-06). Its credit stays in `CREDITS.md` and on the credits page.
 
 ## Direction
@@ -89,13 +90,14 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 | `fx.js` | | Jet hover's plume ribbons and post chain |
 | `load.js` | | glTF and meshopt loaders, curl noise |
 | `carrier.glb` | | The carrier model, 2.56 MB |
+| `su57.glb` | | The Su-57 model, 0.6 MB |
 <!-- /gen:files -->
 
 ## Render pipeline
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Full size | Standard materials | Carrier, jet, deflector, sea |
+| Scene | Full size | Standard materials | Carrier, Su-57, deflector, sea |
 | Gas | Half size | `gas.js` volume | The exhaust flame and soot |
 | Steam | Half size | `gas.js` volume, a second gas | Cold white steam along the catapult slot: a thin leak, and a burst behind the shuttle on the shot |
 | Heat | Half size | `gas.js` heat volume | The heat sum for the bend |
@@ -131,6 +133,7 @@ None.
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
 | USS Enterprise CVN-65 Aircraft Carrier by Muhamad Mirza Arrafi (Sketchfab) | Model | CC BY 4.0 | Credits page |
+| Sukhoi PAK FA T-50 by 42manako (Sketchfab) | Model | CC BY 4.0 | Credits page |
 | three.js `webgpu_volume_fire` example, through `shared/fire.js` and Jet hover | Technique | MIT | Credits page (three.js) |
 
 ## Tests and QA

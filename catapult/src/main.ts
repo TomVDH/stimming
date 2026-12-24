@@ -1,5 +1,5 @@
-// Night catapult, step 1: the blockout.
-// The carrier model, a grey jet on the bow catapult, Jet hover's exhaust, a flat sea.
+// Night catapult: the blockout.
+// The carrier model, a Su-57 on the bow catapult, Jet hover's exhaust, a flat sea.
 // Ship space: metres, the flight deck at y 0, the bow toward +x, starboard toward +z.
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
@@ -42,8 +42,14 @@ const eng = { rpm: IDLE, hand: false, key: false };
 const jet = { phase: 'wait' as Phase, x: 0, v: 0, y: 0, pitch: 0, t: 0 };
 // The catapult pulls at about 3 g over its stroke.
 const CAT_A = 30;
+// The Su-57 model: its nozzle exits lie at z 7.3, y 0.5, x 1.37 either side.
+const SU_DX = -1.1, SU_NOZ_Y = 0.5;
 // The jet's nozzles sit 8.4 m aft of its reference point.
-const NOZ_DX = -8.4, NOZ_Y = 1.9, NOZ_DZ = 0.62;
+const NOZ_DX = SU_DX - 7.3, NOZ_DZ = 1.37;
+// The nozzle height over the deck; the model's wheels set it.
+let NOZ_Y = 1.9;
+// The nose gear, where the shuttle pulls, lies 3.3 m ahead of the reference point.
+const GEAR_DX = 3.3;
 
 /* ---------- the exhaust recipe ---------- */
 // Jet hover's flight values (2026-12-06): Tom's jet defaults, a long clean flame.
@@ -151,24 +157,18 @@ function box(w: number, h: number, d: number, m: THREE.Material) {
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 }
 
-// A grey stand-in jet: fuselage, wings, two canted fins, two nozzles.
-function buildJet() {
-  const body = grey(0x5a5f66), dark = grey(0x2a2c30, 0.5);
-  const fus = box(16.5, 1.7, 1.9, body); fus.position.set(0, 2.2, 0);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.2, 12), body);
-  nose.rotation.z = -Math.PI / 2; nose.position.set(9.8, 2.2, 0);
-  const canopy = box(3, 0.7, 1, dark); canopy.position.set(5.5, 3.25, 0);
-  const wing = box(5, 0.25, 12.4, body); wing.position.set(-1.5, 2.0, 0);
-  const tail = box(2.6, 0.2, 6.4, body); tail.position.set(-6.8, 2.2, 0);
-  jetGrp.add(fus, nose, canopy, wing, tail);
-  for (const s of [-1, 1]) {
-    const fin = box(2.8, 2.6, 0.2, body); fin.position.set(-6.2, 3.9, s * 1.1); fin.rotation.x = s * 0.35;
-    const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 1.4, 16, 1, true), dark);
-    noz.rotation.z = Math.PI / 2; noz.position.set(NOZ_DX + 0.7, NOZ_Y, s * NOZ_DZ);
-    const gear = box(0.3, 1.4, 0.3, dark); gear.position.set(s > 0 ? 6.5 : -1.5, 0.7, s > 0 ? 0 : 2);
-    const gear2 = box(0.3, 1.4, 0.3, dark); gear2.position.set(-1.5, 0.7, -2);
-    jetGrp.add(fin, noz, gear, gear2);
-  }
+// The Su-57, gear down on the catapult.
+// Model frame: nose at -z, x to starboard, metres.
+function buildJet(model: THREE.Group) {
+  const body = new THREE.Group();
+  body.add(model);
+  body.rotation.y = -Math.PI / 2;
+  body.updateMatrixWorld(true);
+  // The wheels stand on the deck.
+  const low = new THREE.Box3().setFromObject(body).min.y;
+  body.position.set(SU_DX, -low, 0);
+  NOZ_Y = SU_NOZ_Y - low;
+  jetGrp.add(body);
   jetGrp.position.set(CAT.x0, 0, CAT.z);
   scene.add(jetGrp);
 }
@@ -221,9 +221,12 @@ async function setup() {
   stage.append(canvas);
 
   buildWorld();
-  buildJet();
   buildDeflector();
-  const ship = await loadModel(new URL('./carrier.glb', location.href).href);
+  const [ship, fighter] = await Promise.all([
+    loadModel(new URL('./carrier.glb', location.href).href),
+    loadModel(new URL('./su57.glb', location.href).href),
+  ]);
+  buildJet(fighter);
   ship.scale.setScalar(MODEL_K);
   ship.position.y = -MODEL_DECK * MODEL_K;
   scene.add(ship);
@@ -453,7 +456,7 @@ function pose() {
   }
   // The slot leaks a thin steam along the whole track.
   // The shot vents a burst behind the shuttle as it runs.
-  const shuttle = CAT.x0 + 6.5 + jet.x;
+  const shuttle = CAT.x0 + GEAR_DX + jet.x;
   const vent = jet.phase === 'shot' ? Math.exp(-jet.t / 2.2) : 0;
   const behind = Math.max(0, Math.floor((Math.min(shuttle, S_AFT + SBOX[0]) - S_AFT - 0.5) / S_STEP) * S_ROWS);
   su.emitCount.value = vent > 0.02 ? Math.min(steamPts, behind) : steamPts;
@@ -554,7 +557,7 @@ whenVisible(stage, (on: boolean) => {
 onReducedChange((on: boolean) => { frozen = on; wake(); });
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa hands the camera and the state to a check script.
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { CAM, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { CAM, jetGrp, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
 
 mark('build');
 try {

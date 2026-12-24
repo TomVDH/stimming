@@ -29,7 +29,8 @@ One step is one thing Tom judges.
 
 1. Blockout (built 2026-12-06; Tom: "Commit it"). The carrier model, a grey jet on the starboard bow catapult, Jet hover's exhaust in flight trim, a flat sea, slow ship motion, one fixed camera. Hold runs the engines up; let go at full power fires the shot. Tom judges the shot and the beat.
 2. Steam on the catapult track (Tom, 2026-12-06: "Steam on the track"; built and committed 2026-12-07, `e79f71b72`). A second cold gas along the slot: a thin leak all the time, a burst behind the shuttle on the shot. Open: the haze lingers after the shot, the frame rate is not measured, Tom's verdict.
-3. From Tom's verdict on steps 1 and 2.
+3. The Su-57 takes the grey jet's place (Tom, 2026-12-24: "we'll use the su 57"). A copy of Jet hover's model, gear down.
+4. From Tom's verdict.
 
 ## Proposals for Tom (not decided)
 

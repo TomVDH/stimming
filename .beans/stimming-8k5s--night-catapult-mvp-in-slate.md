@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-24T08:16:15Z
+updated_at: 2026-12-24T09:07:57Z
 parent: stimming-p0bu
 ---
 
@@ -23,3 +23,5 @@ Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); glt
 - [ ] Step 3 onward: from Tom's verdict
 
 - [ ] Favicon: shared/favicons/catapult.png gives a 404. It needs a menu icon first (none yet); then Tom runs tools/favicons.mjs.
+
+- [x] Step 3: the Su-57 on the catapult (Tom, 2026-12-24: "we'll use the su 57"). catapult/su57.glb is a copy of Jet hover's model, gear down. Tom looks.
