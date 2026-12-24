@@ -80,10 +80,11 @@ The block is 98 m wide and 94 m deep, without the station square behind it. x ru
 ## The station square
 
 Tom, 2026-12-23: "a roundabout on the other side of the big station and a huge bus / tram square there as well". Tom, 2026-12-23: "Good, plan the square", then "Build it". So the layout and the first view are his yes.
+Tom, 2026-12-23: "We'd like some greenspaces and efficient epdestrian crossings etc -- perhaps an angular park with a grass patch and a knoll with flowers in the vorner". So the square is 11 m deeper than the first drawing, for the park.
 
 ![The station square to scale](transit-square.svg)
 
-The block grows 51.6 m to the back, from z -73.4 to z -125. The square itself is 65 m wide.
+The block grows 62.6 m to the back, from z -73.4 to z -136. The square itself is 65 m wide.
 
 | Strip, from the station out | z | Depth (m) |
 |---|---|---|
@@ -93,14 +94,16 @@ The block grows 51.6 m to the back, from z -73.4 to z -125. The square itself is
 | Two tram tracks, at z -96.45 and -99.75 | -95 to -101.2 | 6.2 |
 | Tram platform | -101.2 to -106.2 | 5 |
 | Bus road to the left: a lane to pass and a stop lane | -106.2 to -113.2 | 7 |
-| Plaza with trees, seats and shelters, and the second bus kerb | -113.2 to -125 | 11.8 |
+| The second bus kerb and its stops | -113.2 to -118.8 | 5.6 |
+| The park | -118.8 to -136 | 17.2 |
 
 - **Roundabout:** 32 m across, two lanes, a green island 15 m across. Its middle is at x -39.5, z -98.1, on the avenue's axis. The avenue comes out from under the station and narrows to two lanes each way.
 - **Arms:** cars use three: the avenue under the station, the avenue on to the back, and a road to the left. The fourth arm, to the right, is the square: buses only.
 - **Buses:** six stops, three on each kerb: one for 18 m and two for 12 m. The bus roads leave and join the ring in a straight line, so an 18 m bus turns with ease.
 - **Trams:** a second line, straight through the island and the square, with one 32 m tram a track. It uses the same tram, wires and timetable as the first line.
 - **Lights at the ring:** the cars give way to the ring. When a tram comes, all entries go red, the ring empties, and the tram goes through.
-- **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
+- **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Nine trees. Grass on the roundabout's island.
+- **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. A third, at x 7.75 between two bus bays, runs straight from the entrance to the platforms and to a park path. The left road has one too, at x -61. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
 - **Under the square:** soil. It goes when the camera looks from this side, so a low view shows the subway hall under the square.
 
 ### The view
@@ -114,7 +117,7 @@ From the front the station hides the square: at 14.5 degrees the sight line over
 
 Each is one commit and one look by Tom:
 
-1. The grey ground: square, roundabout, soil, entrance, and the view. Done. The avenue's cars go round the ring already.
+1. The grey ground: square, roundabout, soil, entrance, the park, the crossings, and the view. Done. The avenue's cars go round the ring already.
 2. Cars on the left road, and the give-way rule.
 3. The second tram line, its wires and the lights at the ring.
 4. The buses and their stops.

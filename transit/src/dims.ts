@@ -4,7 +4,7 @@
 /** The block: its left and right end, the cut face, the back, and the foot of the soil. */
 export const BLOCK = { x0: -56, x1: 42, front: 20.6, back: -73.4, base: -28 };
 /** The station square lies behind the block, on soil. It ends at this z. */
-export const SQUARE_BACK = -125;
+export const SQUARE_BACK = -136;
 /** The outer walls are this thick. They stand inside the block's edge. */
 export const WALL = 0.6;
 /** The lines run on past the block to this x. The avenue runs back and forward to these z. */
@@ -35,13 +35,30 @@ export const AVENUE: { kerb: readonly [number, number]; mid: number; median: num
  * The avenue narrows from the depth taper on. */
 export const RING = { x: AVENUE.mid, z: -98.1, out: 16, island: 7.5, outer: 13.9, inner: 9.6, join: 12, half: 7.7, taper: -66 };
 /** The square's strips from the station out, its tram tracks, and in x: the platforms, the two crossings and the entrance.
+ * short is the crossing from the entrance to the platforms, between two bus bays; west is the one on the left road.
  * walk holds the depth of the avenue's crossings. */
 export const SQUARE = {
   fore: [BLOCK.back, -83], busOut: [-83, -90], near: [-90, -95], trams: [-95, -101.2], far: [-101.2, -106.2], busIn: [-106.2, -113.2], plaza: [-113.2, SQUARE_BACK],
-  tracks: [-96.45, -99.75], stand: [-14, 37], cross: [-17.2, 39.3], door: [-10, 24], walk: [-77.2, -119],
+  tracks: [-96.45, -99.75], stand: [-14, 37], cross: [-17.2, 39.3], short: 7.75, west: -61, door: [-10, 24], walk: [-77.2, -119],
   // Past the block, a pavement of this width follows each outer edge.
   side: 4,
 } as const;
+/** A lawn: its convex outline, its height at the back and at the front, and its trees as x, z and size. */
+export interface Lawn { line: [number, number][]; low: number; high: number; trees: [number, number, number][] }
+// The park lies between the bus stops and the square's back edge. Its paths run straight from crossing to crossing.
+const LAWN0 = -118.8, LAWN1 = SQUARE_BACK + 0.6;
+export const PARK: { knoll: number; corner: Lawn; lawns: Lawn[] } = {
+  // The knoll's height. It stands in the corner at the avenue.
+  knoll: 3,
+  corner: { line: [[-28.2, -120.8], [-28.2, LAWN1], [-7.6, LAWN1]], low: 0.3, high: 0.3, trees: [] },
+  lawns: [
+    { line: [[-22.6, LAWN0], [4.4, LAWN0], [-3.2, LAWN1]], low: 0.3, high: 0.3, trees: [[-1.2, -121.4, 1.15], [-4.2, -127, 1]] },
+    // The big grass patch rises to a seat wall at the bus stops.
+    { line: [[10.2, LAWN0], [33.6, LAWN0], [22.6, LAWN1], [1, LAWN1]], low: 0.3, high: 0.85, trees: [[12.6, -121.4, 1.1], [27.6, -122, 1.25], [21.4, -132.6, 1]] },
+    { line: [[40.8, -121.6], [40.8, LAWN1], [27, LAWN1]], low: 0.3, high: 0.3, trees: [[37.8, -128.4, 1.2], [38.2, -133.4, 0.95]] },
+    { line: [[-55.4, -120.4], [-51.4, -124.4], [-51.4, LAWN1], [-55.4, LAWN1]], low: 0.3, high: 0.3, trees: [[-53.5, -125.6, 1], [-53.4, -132, 1.15]] },
+  ],
+};
 /** The slim piers in the entrance, in x. */
 export const DOOR_PIERS = [1, 2, 3, 4].map(i => SQUARE.door[0] + i * (SQUARE.door[1] - SQUARE.door[0]) / 5);
 /** The station's street hall starts here and runs to the right end of the block. */

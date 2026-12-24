@@ -1,7 +1,7 @@
 // Transit hub: the pure sizes. Each flight must land on its floor and miss the tracks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AVENUE, BLOCK, FLIGHTS, FLOOR, HALL_X, holeOf, LANES, LINE, PIERS, RING, SIDE, SQUARE, SQUARE_BACK, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
+import { AVENUE, BLOCK, FLIGHTS, FLOOR, HALL_X, holeOf, LANES, LINE, PARK, PIERS, RING, SIDE, SQUARE, SQUARE_BACK, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
 
 const F = FLIGHTS;
 // The flight's strip lies on a line's platform, on the side n, at x.
@@ -111,4 +111,21 @@ test('the ring lies in the block, and its lanes and the trams clear its island',
   assert.ok(Math.abs((SQUARE.trams[0] + SQUARE.trams[1]) / 2 - RING.z) < 0.01);
   // The lanes that reach the ring fit between its kerbs.
   for (const l of [AVENUE.north, AVENUE.south]) assert.ok(Math.abs(l.mid - RING.x) + 1.275 < RING.half);
+});
+
+test('the lawns are convex, lie in the square and leave paths; the trees stand on them', () => {
+  const side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+  const within = (line, p) => new Set(line.map((a, i) => Math.sign(side(a, line[(i + 1) % line.length], p)))).size === 1;
+  const all = [PARK.corner, ...PARK.lawns];
+  for (const { line, trees } of all) {
+    assert.equal(new Set(line.map((a, i) => Math.sign(side(a, line[(i + 1) % line.length], line[(i + 2) % line.length])))).size, 1);
+    for (const [x, z] of line) assert.ok(x > BLOCK.x0 && x < BLOCK.x1 && z > SQUARE_BACK && z < SQUARE.plaza[0] - 5, `${x} ${z}`);
+    for (const p of trees) assert.ok(within(line, p), `${p}`);
+  }
+  // No corner of a lawn comes within 2.4 m of another lawn's edge.
+  for (const a of all) for (const b of all) if (a !== b) for (const p of a.line) b.line.forEach((q, i) => {
+    const r = b.line[(i + 1) % b.line.length], dx = r[0] - q[0], dz = r[1] - q[1];
+    const t = Math.min(1, Math.max(0, ((p[0] - q[0]) * dx + (p[1] - q[1]) * dz) / (dx * dx + dz * dz)));
+    assert.ok(Math.hypot(p[0] - q[0] - t * dx, p[1] - q[1] - t * dz) > 2.4, `${p} and ${q}`);
+  });
 });

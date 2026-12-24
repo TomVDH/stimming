@@ -1,6 +1,7 @@
 // The station square behind the block: its ground, the roundabout and the soil under them.
 import { AVENUE, BLOCK, FAR, FAR_BACK, FLOOR, HALL_X, RING, SQUARE, SQUARE_BACK, UNDER } from '../dims.ts';
 import { bend, box, into, plate } from './grey.ts';
+import { park } from './park.ts';
 import { rails } from './rails.ts';
 
 type Point = [number, number];
@@ -21,11 +22,11 @@ const arc = (r: number, a: number, b: number, n = 24): Point[] => Array.from({ l
 function ground() {
   road(X0, X1, back, SQUARE_BACK);
   for (const [x, s] of [[X0, -1], [X1, 1]]) {
-    road(x + s * 0.04, s * FAR, KERB[0] + side, KERB[1] - side);
+    road(x, s * FAR, KERB[0] + side, KERB[1] - side);
     pave(x, s * FAR, KERB[0] + side, KERB[0]);
     pave(x, s * FAR, KERB[1], KERB[1] - side);
   }
-  road(W - side, E + side, SQUARE_BACK - 0.04, FAR_BACK);
+  road(W - side, E + side, SQUARE_BACK, FAR_BACK);
   for (const [x0, x1] of [[W - side, W], [E, E + side]]) pave(x0, x1, SQUARE_BACK, FAR_BACK);
   // The station's front, then the plaza. Each has a round corner at the ring.
   path([[K0, RING.taper], ...bend(W, KERB[0], -1, 1), [X0, KERB[0]], [X0, RING.taper]]);
@@ -42,9 +43,9 @@ function ground() {
 }
 
 function ring() {
-  // The tracks part the island in two. A bed of soil lies on each half.
+  // The tracks part the island in two. Grass lies on each half.
   const half = (trams[0] - trams[1]) / 2;
-  for (const n of [1, -1]) for (const [tone, r, gap, y0, y1] of [['floor', RING.island, half, FLOOR.road, FLOOR.pavement], ['soil', RING.island - 0.7, half + 0.7, FLOOR.pavement, 0.5]] as const) {
+  for (const n of [1, -1]) for (const [tone, r, gap, y0, y1] of [['floor', RING.island, half, FLOOR.road, FLOOR.pavement], ['grass', RING.island - 0.7, half + 0.7, FLOOR.pavement, 0.5]] as const) {
     const a = Math.asin(gap / r);
     plate(tone, arc(r, n * a, n * (Math.PI - a)), y0, y1);
   }
@@ -70,15 +71,18 @@ function marks() {
   const m = AVENUE.median / 2, [w0, w1] = SQUARE.walk, gap = 1.7, stop = RING.out + 0.4;
   for (const [z0, z1] of [[w0 - gap, RING.z + stop], [RING.z - stop, w1 + gap], [w1 - gap, FAR_BACK]]) pave(RING.x - m, RING.x + m, z0, z1);
   for (const z of SQUARE.walk) for (let x = W + 0.45; x < E - 0.4; x += 1) mark(x, x + 0.5, z + 1.3, z - 1.3);
-  const [c0, c1] = SQUARE.cross, wide = 1.8;
+  // Bus roads and the left road: a crossing, then a dash between the lanes where no crossing lies.
+  const zebras = [...SQUARE.cross, SQUARE.short, SQUARE.west], wide = 1.7;
   for (const [z0, z1] of [busOut, busIn]) {
-    for (const x of [c0, c1]) for (let z = z0 - 0.25; z > z1 + 0.4; z -= 1) mark(x - wide, x + wide, z, z - 0.5);
+    for (const x of zebras) for (let z = z0 - 0.25; z > z1 + 0.4; z -= 1) mark(x - wide, x + wide, z, z - 0.5);
     const z = (z0 + z1) / 2;
     for (const s of [-1, 1]) for (let d = RING.out + 2; d < FAR + RING.x * s; d += 9) {
       const a = RING.x + s * d, b = a + s * 3;
-      if (![c0, c1].some(c => Math.max(a, b) > c - wide && Math.min(a, b) < c + wide)) mark(a, b, z - 0.06, z + 0.06);
+      if (!zebras.some(c => Math.max(a, b) > c - wide && Math.min(a, b) < c + wide)) mark(a, b, z - 0.06, z + 0.06);
     }
   }
+  // A paved deck takes people over the tracks.
+  for (const x of [...SQUARE.cross, SQUARE.west]) box('floor', x - wide, x + wide, 0, 0.006, trams[0], trams[1]);
   // The avenue's lanes on to the back.
   for (const l of [AVENUE.north, AVENUE.south]) for (let z = w1 - 3; z - 3 > FAR_BACK; z -= 9) mark((l.mid + l.inner) / 2 - 0.06, (l.mid + l.inner) / 2 + 0.06, z, z - 3);
 }
@@ -88,6 +92,7 @@ export function square() {
   ground();
   ring();
   marks();
+  park();
   // Soil lies under it all. It goes when the camera looks from this side.
   into('earth', () => box('soil', X0, X1, BLOCK.base, UNDER.street, back - 0.02, SQUARE_BACK));
 }

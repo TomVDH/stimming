@@ -16,12 +16,12 @@ key.target.position.set(-7, 0, -26);
 key.castShadow = true;
 // The shadow box fits the block and the square.
 key.shadow.mapSize.set(4096, 2048);
-key.shadow.camera.left = -112;
+key.shadow.camera.left = -116;
 key.shadow.camera.right = 105;
 key.shadow.camera.bottom = -60;
-key.shadow.camera.top = 58;
+key.shadow.camera.top = 61;
 key.shadow.camera.near = 10;
-key.shadow.camera.far = 220;
+key.shadow.camera.far = 232;
 key.shadow.bias = -0.0005;
 key.shadow.normalBias = 0.1;
 // The rear light shows the block from behind. It casts no shadow.

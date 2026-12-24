@@ -15,6 +15,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
 | `scene/build.ts` | The block, level by level |
 | `scene/square.ts` | The station square: ground, roundabout, soil |
+| `scene/park.ts` | The park: lawns, the knoll, flowers, trees |
 | `scene/rails.ts` | Two rails of one track |
 | `traffic.ts` | Road traffic: lanes, the roundabout, lights and followers (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
