@@ -118,6 +118,16 @@ test('the estate is a sedan with its roof over the boot', () => {
   assert.ok(high('estate') > 1.4 && high('sedan') < 1.1);
 });
 
+test('the SUV has dark strips on its side, and stands taller than the estate', () => {
+  assert.ok(CAR.suv.H > CAR.estate.H && CAR.suv.r > CAR.estate.r);
+  for (const far of [false, true]) {
+    // Dark points over the tyre, outside the painted side.
+    const { array: p } = built({ kind: 'suv', far }).list[1].attributes.position, over = [];
+    for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i] - CAR.suv.wb / 2) < 0.1 && p[i + 1] > 2 * CAR.suv.r + 0.05 && p[i + 1] < 0.9) over.push(p[i + 2]);
+    assert.ok(Math.max(...over) > CAR.suv.W / 2 - 0.03 && Math.min(...over) < 0.03 - CAR.suv.W / 2, `far ${far}`);
+  }
+});
+
 test('the small hatchback is the shortest car, and taller than the hatchback', () => {
   assert.equal(Math.min(...Object.values(CAR).map(c => c.L)), CAR.small.L);
   assert.ok(CAR.small.H > CAR.hatch.H);
