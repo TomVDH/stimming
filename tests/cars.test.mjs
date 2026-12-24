@@ -106,6 +106,18 @@ test('the reworked sedan and hatchback change the curved body only', () => {
   }
 });
 
+test('the estate is a sedan with its roof over the boot', () => {
+  assert.deepEqual([CAR.estate.L, CAR.estate.W, CAR.estate.wb], [CAR.sedan.L, CAR.sedan.W, CAR.sedan.wb]);
+  // The highest painted point over the boot.
+  const high = kind => {
+    const { array: p } = built({ kind, round: true }).list[0].attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.length; i += 3) if (p[i] < -1.8) top = Math.max(top, p[i + 1]);
+    return top;
+  };
+  assert.ok(high('estate') > 1.4 && high('sedan') < 1.1);
+});
+
 test('the small hatchback is the shortest car, and taller than the hatchback', () => {
   assert.equal(Math.min(...Object.values(CAR).map(c => c.L)), CAR.small.L);
   assert.ok(CAR.small.H > CAR.hatch.H);

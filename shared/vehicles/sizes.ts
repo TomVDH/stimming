@@ -3,7 +3,7 @@
 
 /** The three.js models, by name. index.ts builds them. */
 export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'shunter';
-export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small';
+export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate';
 export type BusKind = 'bus' | 'bendy';
 export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'shunter';
 
@@ -16,6 +16,7 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
   clown: { L: 5.68, W: 2, H: 1.8, wb: 3.6, r: 0.42 },
   covered: { L: 5.4, W: 1.94, H: 1.84, wb: 3.3, r: 0.39 },
   small: { L: 3.6, W: 1.64, H: 1.56, wb: 2.3, r: 0.28 },
+  estate: { L: 4.7, W: 1.82, H: 1.48, wb: 2.8, r: 0.33 },
 };
 
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
@@ -24,7 +25,7 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
 export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
 
 /** The length of each road vehicle. */
-export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, ...BUS.long };
+export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, estate: CAR.estate.L, ...BUS.long };
 
 /** The rails' gauge. */
 export const GAUGE = 1.435;
@@ -102,7 +103,7 @@ function train(k: TrainKind): VehicleInfo {
 }
 /** All the vehicles. */
 export const VEHICLES: Record<VehicleId, VehicleInfo> = {
-  sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'), pickup: car('Pickup', 'pickup'), clown: car('Clown truck', 'clown'), covered: car('Covered pickup', 'covered'), small: car('Small hatchback', 'small'),
+  sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'), pickup: car('Pickup', 'pickup'), clown: car('Clown truck', 'clown'), covered: car('Covered pickup', 'covered'), small: car('Small hatchback', 'small'), estate: car('Estate', 'estate'),
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
   tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), shunter: train('shunter'),

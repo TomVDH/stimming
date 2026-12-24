@@ -212,6 +212,17 @@ KINDS.small = {
   },
 };
 
+// The curved sedan's front and doors, with a long roof and a steep back.
+KINDS.estate = {
+  ...KINDS.sedan, ...KINDS.sedan.curve, label: 'Estate', ...CAR.estate, roof: undefined, curve: undefined,
+  top: [[1.8, 0.84], [1.02, 0.93], [0.92, 0.95], [-1.2, 1.0], [-2.0, 1.02], [-2.29, 1.02], [-2.36, 0.84], [-2.36, 0.5], [-2.3, 0.24]],
+  glass: [[1.0, 0.92], [0.0, 1.39], [-1.86, 1.42], [-2.22, 1.02], [-2.18, 0.94], [0.97, 0.87]],
+  lid: [[0.12, 1.405], [-0.15, 1.443], [-0.8, 1.462], [-1.6, 1.452], [-2.08, 1.418]],
+  pillars: [[[0.98, 0.92], [0.01, 1.39]], [[-1.22, 0.97], [-1.3, 1.43]], [[-2.1, 0.93], [-1.8, 1.42], [0.32, 0.22]], [[-1.9, 1.42], [-2.28, 0.93]]],
+  posts: [[[-0.22, 0.96], [-0.27, 1.45]]],
+  f: { ...KINDS.sedan.curve!.f!, tail: [-2.35, 0.86, 0.08, 0.26, 0.2], plateR: [-2.375, 0.66] },
+};
+
 /** The kinds a toy can ask for, each with its label. single: it has one body only. steel: it has no paint, so its colour stays. */
 export const CARS: Readonly<Record<string, { label: string; single: boolean; steel: boolean }>> = Object.freeze(Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, { label: v.label, single: !v.roof, steel: v.style === 'flat' }])));
 
@@ -543,10 +554,12 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
 
   // The front and the back: lamps, grille, bumpers, blank plates.
   const { head, tail: tl, grille, bumpF, bumpR, plateF, plateR } = k.f;
+  // A far part has few cuts, so it stands further out to clear the body.
+  const out = far && hull && !flat ? 0.03 : 0;
   /** A box across an end, in n parts that follow the hull. */
   const across = (mat: Material, [x, y, sx, sy]: Point, sz: number, z: number, n: number) => {
     if (!hull) { K.box(mat, sx, sy, sz, x, y, z); return; }
-    const g = hull.body.wrap(new BoxGeometry(sx, sy, sz, 1, 1, far ? Math.round(n / 3) : n).translate(x, y, z), x > 0);
+    const g = hull.body.wrap(new BoxGeometry(sx, sy, sz, 1, 1, far ? Math.round(n / 3) : n).translate(x + Math.sign(x) * out, y, z), x > 0);
     K.put(mat, g, one);
     g.dispose();
   };
@@ -557,8 +570,8 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   across(trim, grille, grille[4], 0, 4);
   across(trim, bumpF, k.W - 0.08, 0, 12);
   across(trim, bumpR, k.W - 0.08, 0, 12);
-  K.box(plate, 0.02, 0.11, 0.52, plateF[0], plateF[1], 0);
-  K.box(plate, 0.02, 0.11, 0.52, plateR[0], plateR[1], 0);
+  K.box(plate, 0.02, 0.11, 0.52, plateF[0] + out, plateF[1], 0);
+  K.box(plate, 0.02, 0.11, 0.52, plateR[0] - out, plateR[1], 0);
 
   if (k.gate && !far) {
     const [y0, y1, z] = k.gate, x = k.f.tail[0] - 0.012;
