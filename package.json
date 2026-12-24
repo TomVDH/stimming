@@ -13,6 +13,7 @@
   "devDependencies": {
     "@types/culori": "4.0.1",
     "@types/three": "0.187.0",
+    "@webgpu/types": "0.1.74",
     "esbuild": "0.25.10",
     "gsap": "3.13.0",
     "simplex-noise": "4.0.3",

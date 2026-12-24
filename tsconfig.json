@@ -13,7 +13,7 @@
     "noEmit": true,
     "strict": false,
     "skipLibCheck": true,
-    "types": []
+    "types": ["@webgpu/types"]
   },
   "include": [
     "shared/**/*.js",
