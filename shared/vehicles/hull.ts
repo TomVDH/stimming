@@ -5,6 +5,8 @@ import { pane, part, push, round, skin } from './kit.js';
 import type { Finish } from './kit.js';
 
 type Point = [number, number, number];
+/** A share of the way round a nose, or that share for a height. */
+type Share = number | ((y: number) => number);
 const UP = new Vector3(0, 1, 0);
 
 /** The section: half width, foot, cant rail, crown, the bend's squareness, and how far the wall tucks in under the foot. */
@@ -33,18 +35,23 @@ export function hull(w: number, foot: number, cant: number, crown: number, bend:
     /** An end that starts at x cab. face gives x at the middle for a height. boxy is the squareness of its plan. */
     nose(cab: number, face: (y: number) => number, boxy: number) {
       const out = Math.sign(face(foot) - cab), ahead = new Vector3(out, 0, 0);
+      // The skin at the angle a and the height y, lifted off it.
+      const spot = (a: number, y: number, lift: number): Point => {
+        const s = Math.sin(a), c = Math.cos(a);
+        return [cab + (face(y) - cab) * s ** (2 / boxy) + lift * s * out, y, Math.sign(c) * Math.abs(c) ** (2 / boxy) * (wide(y) + lift)];
+      };
       const plan = (t: number) => Math.max(0, 1 - Math.abs(t) ** boxy) ** (1 / boxy);
       return {
         ahead,
         /** A band round the nose at the given heights, as a paint or as glass. a0 and a1 are shares of the way round. */
-        wrap(ys: number[], f: Finish | null, a0 = 0, a1 = 1) {
-          const cols = Math.max(4, Math.round(48 * (a1 - a0)));
-          const g: BufferGeometry = skin(ys.length - 1, cols, (r, c) => {
-            const a = Math.PI * (a0 + (a1 - a0) * c / cols), y = ys[r], z = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** (2 / boxy);
-            return [cab + (face(y) - cab) * Math.sin(a) ** (2 / boxy), y, z * wide(y)];
-          }, ahead);
+        wrap(ys: number[], f: Finish | null, a0: Share = 0, a1: Share = 1, lift = 0) {
+          const from = ys.map(y => typeof a0 === 'number' ? a0 : a0(y)), to = ys.map(y => typeof a1 === 'number' ? a1 : a1(y));
+          const cols = Math.max(4, Math.round(48 * Math.max(...to.map((t, i) => t - from[i]))));
+          const g: BufferGeometry = skin(ys.length - 1, cols, (r, c) => spot(Math.PI * (from[r] + (to[r] - from[r]) * c / cols), ys[r], lift), ahead);
           if (f) part(g, f); else pane(g);
         },
+        /** A line round the nose. mid gives its height for each share of the way round. */
+        line: (mid: (share: number) => number, high: number, f: Finish, lift = 0.012) => part(skin(1, 48, (r, c) => spot(Math.PI * c / 48, mid(c / 48) + (r - 0.5) * high, lift), ahead), f),
         /** Maps z and height to the face, lifted off it. */
         onFace: (lift: number) => (z: number, y: number): Point => [cab + (face(y) - cab) * plan(z / wide(y)) + lift * out, y, z],
         /** Maps x and height to the nose's side at n. */

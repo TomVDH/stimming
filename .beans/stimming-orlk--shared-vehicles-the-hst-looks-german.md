@@ -1,0 +1,19 @@
+---
+# stimming-orlk
+title: 'Shared vehicles: the HST looks German'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-24T19:59:35Z
+updated_at: 2026-12-24T20:00:46Z
+parent: stimming-walm
+---
+
+Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls", then "Good, German HST".
+
+- [x] White, a dark window band, and one red line that drops round the nose
+- [x] An oval windscreen that runs into the roof, slanted lamps, a tapered side window
+- [x] Tests, look, docs
+- [ ] Tom's look
+
+No names, numbers or marks.

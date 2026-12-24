@@ -143,7 +143,7 @@ Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, som
 | HST | 8, a long nose at each end | 200 m | Passes at 22 m/s (80 km/h). Never stops |
 | Shunter | One small locomotive | 9 m | Moves the IC's third coach at 1.5 m/s |
 
-No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The two-floor IR follows a German one, and the IC a Belgian one. The HST still has its first look. The models belong in the shared vehicles module (Tom, 2026-12-24).
+No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The two-floor IR and the HST follow German ones, and the IC a Belgian one. The models belong in the shared vehicles module (Tom, 2026-12-24).
 
 ### The longer block
 
