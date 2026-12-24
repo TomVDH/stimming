@@ -6,20 +6,23 @@ import { camera, lamp } from './scene/world.ts';
 
 // The point of view: bearing in degrees, distance, eye height, look-at point, lens.
 // fit is the half width, in cm, that a narrow stage keeps in view.
+// The slim values serve a tall stage.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: 0, dist: 17, y: 14, lx: -0.7, ly: 1.4, lz: 0.9, fov: 28, fit: 6.5, slim: 4.6, slimx: 0.1 };
+export const CAM = { az: 0, dist: 17, y: 14, lx: -0.7, ly: 1.4, lz: 0.9, fov: 28, fit: 6.5, slim: 6.5, slimx: -0.3, slimy: 19, slimd: 14 };
 export type CamKey = keyof typeof CAM;
 
 const look = new Vector3();
 
 export function aim() {
   const a = CAM.az * Math.PI / 180;
-  // A tall stage closes in on the sharpener and the curl.
+  // A tall stage looks from higher and nearer, so the desk fills it.
+  // Its fit width holds every landing spot of a fallen curl.
   const slim = camera.aspect < 0.9;
   // A low stage drops the scene, clear of the length.
   const low = !slim && stage.clientHeight < 500;
   const x = slim ? CAM.lx + CAM.slimx : CAM.lx;
-  camera.position.set(x + Math.sin(a) * CAM.dist, CAM.y, CAM.lz + Math.cos(a) * CAM.dist);
+  const dist = slim ? CAM.slimd : CAM.dist;
+  camera.position.set(x + Math.sin(a) * dist, slim ? CAM.slimy : CAM.y, CAM.lz + Math.cos(a) * dist);
   look.set(x, low ? CAM.ly + 1.2 : CAM.ly, CAM.lz);
   camera.lookAt(look);
   // A narrow stage widens the lens until the fit width shows.

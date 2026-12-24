@@ -64,5 +64,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('fit', 'Fit width', 3, 12, 0.1),
     camRow('slim', 'Tall: fit width', 2.5, 9, 0.1),
     camRow('slimx', 'Tall: look along', -4, 2, 0.1),
+    camRow('slimy', 'Tall: camera height', 3, 35, 0.5),
+    camRow('slimd', 'Tall: camera distance', 5, 40, 0.5),
   ],
 } });

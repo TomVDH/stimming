@@ -51,7 +51,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag in circles; slow and even; jerk or rush; 1 2 3; R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Curl: fastest, jerk limit, cm a turn, turns to a point. Picture: exposure. Light: lamp power, room fill. Camera: eight rows |
+| Dev (`?dev`) | Curl: fastest, jerk limit, cm a turn, turns to a point. Picture: exposure. Light: lamp power, room fill. Camera: twelve rows |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -97,10 +97,10 @@ None.
 | `src/curl.ts` | 86 | Grow and break rules, circle fit |
 | `src/turn.ts` | 71 | The circle drag |
 | `src/loop.ts` | 99 | Frame loop, Reset, pencil pick |
-| `src/view.ts` | 55 | Camera, size, slow-frame step |
+| `src/view.ts` | 58 | Camera, size, slow-frame step |
 | `src/env.ts` | 14 | Reflection room |
 | `src/textures.ts` | 98 | Textures drawn in code |
-| `src/ui/bar.ts` | 68 | Bar, help and Dev rows |
+| `src/ui/bar.ts` | 70 | Bar, help and Dev rows |
 | `src/ui/tally.ts` | 59 | Length and best |
 | `src/scene/world.ts` | 42 | Scene, camera, lights |
 | `src/scene/desk.ts` | 62 | Desk, book, page, mug |
@@ -131,7 +131,7 @@ None.
 | | |
 |---|---|
 | Pixel ratio | `pixelRatio` |
-| Framing | Under 0.9 aspect: closer. Under 500 px high: the scene sits lower |
+| Framing | Under 0.9 aspect: a higher, nearer eye and a 6.5 cm half width, so the desk fills the stage and fallen curls stay in view. Under 500 px high: the scene sits lower |
 | Slow-frame step | Own watch: lower pixel ratio and a 1024 shadow map |
 | Idle | The loop stops when the hand, the pencil and the pieces rest |
 | Reduced motion | No tremble, shake or knock; fewer crumbs |
@@ -160,7 +160,7 @@ A change here checks: 1280 x 800, 375 x 812, 812 x 375, rest with no frames, con
 ## Known issues
 
 - The drag is the only way to turn the pencil; no keyboard turn.
-- On a tall phone a fallen curl can lie partly off the left edge.
+- In a wide or low window a curl that falls near the front can pass the bottom edge.
 - Not tried on a real phone.
 - The menu tile is in Slate (`shared/menu/icons/sharpener.js`); Tom keeps the icon (2026-12-06).
 
