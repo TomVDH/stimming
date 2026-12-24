@@ -1368,7 +1368,7 @@ function pickSimSize() {
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     if (ext) name = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || name;
   }
-  const weak = /Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Intel|Mesa|Basic Render/i.test(name) || matchMedia('(pointer: coarse)').matches;
+  const weak = /Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Mesa|Basic Render/i.test(name) || matchMedia('(pointer: coarse)').matches;
   return weak ? 176 : 256;
 }
 async function initGL() {
@@ -2243,6 +2243,9 @@ function stepParts(dt: number) {
 }
 
 /* ---------- one loop: it runs only while something moves ---------- */
+// The canvas starts small and grows once this many frames draw with no lost context.
+const CLEAN_FRAMES = 60;
+let warm = false;
 let raf = 0, inFrame = false, running = false, onScreen = false, lastDraw = 0, drawn = 0, slowN = 0, busyN = 0, lowDpr = false, quiet = 0;
 let W = 0, H = 0;
 const busy = () => simActive || raining || objMoving || holds.size > 0 || parts.length > 0 || turn || spin !== 0 || cutters.size > 0 || clock < foamUntil || later.length > 0
@@ -2283,8 +2286,9 @@ function frame(now: number) {
   }
   // The canvas fades in once its first frame is up.
   if (++drawn === 1) { stage('first-frame'); requestAnimationFrame(() => canvas.classList.add('on')); }
+  if (!warm && drawn >= CLEAN_FRAMES && !gl.isContextLost()) { warm = true; fit(); }
   const still = !busy() && !petalsMoving();
-  if (!still || drifting()) raf = requestAnimationFrame(frame);
+  if (!still || drifting() || !warm) raf = requestAnimationFrame(frame);
   // Once the action stops, the sound sleeps; only the drift goes on.
   if (still && !settled) {
     busyN = 0;
@@ -2339,7 +2343,8 @@ function fit() {
   W = w;
   H = h;
   foot = footOf(h);
-  const p = pixelRatio(w, h, { low: lowDpr });
+  // A cold start ignores the High setting.
+  const p = warm ? pixelRatio(w, h, { low: lowDpr }) : pixelRatio(w, h, { maxDpr: 1, budget: 0.45e6, quality: 'standard' });
   const cw = Math.round(w * p), ch = Math.round(h * p);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   if (!ready) return;
@@ -2572,14 +2577,13 @@ function failed() {
   if (ui.choice) ui.choice.disabled = true;
   (['clear', 'rain'] as const).forEach(v => { ui.action(v).disabled = true; });
 }
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; fence = null; sync(); });
-canvas.addEventListener('webglcontextrestored', async () => {
-  try {
-    await initGL();
-    allocPool();
-    ready = true;
-    sync();
-  } catch (err) { failed(); }
+// A lost context stops the toy; it never starts again by itself.
+let gone = false;
+canvas.addEventListener('webglcontextlost', () => {
+  gone = true;
+  fence = null;
+  panel.querySelector<HTMLElement>('.fail')!.textContent = 'The graphics stopped. Reload the page to start again.';
+  failed();
 });
 async function boot() {
   await idle();
@@ -2591,6 +2595,7 @@ async function boot() {
     failed();
     return;
   }
+  if (gone) return;
   layoutPool(W / H);
   seedPetals();
   allocPool();

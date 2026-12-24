@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:23:27Z
-updated_at: 2026-12-14T09:16:00Z
+updated_at: 2026-12-24T05:19:54Z
 parent: stimming-e74b
 ---
 
@@ -62,7 +62,7 @@ parent: stimming-e74b
 
 ## Dev plan
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
-- [ ] GPU safety: start at 0.45 MP, grow after clean frames, no rebuild after a lost context; drop the Intel-is-weak guess | S | toy-only | no
+- [x] GPU safety: start at 0.45 MP, grow after clean frames, no rebuild after a lost context; drop the Intel-is-weak guess | S | toy-only | no
 - [ ] Dev sheet: show the Output group via moduleRows; add each module group as it comes in | S | toy-only, on the Film API (stimming-dagk) | no
 - [ ] Shared caustics module and FX lab card, lifted from Pool's mesh-warp caustics, with a Dev rows group | L | shared (new bean) | yes
 - [ ] Pool calls the shared caustics; remove CAUS_VS/FS | M | toy-only | yes
@@ -91,3 +91,19 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 ## Log
 - 2026-12-13: stock taken, plan written.
 - 2026-12-14: bar order step added (Tom's order rule).
+
+## Queue (2026-12-23)
+
+Tom: "Start Caustic pool". Do the beans in this order. Tick the row above when its bean closes.
+
+1. `stimming-g724`: a safe start for the graphics chip
+2. `stimming-pqkv`: a caustics module with an FX lab card, from Caustic pool
+3. `stimming-vabu`: use the shared caustics
+4. `stimming-uepg`: a freer camera, down to a low view across the water
+5. `stimming-wl49`: the full day in place of Day and Night
+6. `stimming-867q`: real leaves and twigs, and more kinds of debris
+7. `stimming-f84y`: a tray, and more things to drop in
+8. `stimming-ld64`: paint, ink, mud, leaves and oil in the water
+9. `stimming-k6sa`: ten pools with different decors
+
+Not in the queue yet: the shared water surface, the Output group in the Dev sheet, and the annex.
