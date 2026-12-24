@@ -87,6 +87,21 @@ test('the pickup has an open bed with a floor over its wheels', () => {
   }
 });
 
-test('only the first three kinds have the old body too', () => assert.deepEqual(Object.keys(CARS).filter(k => !CARS[k].curved), ['sedan', 'hatch', 'van']));
+test('a clown drives the clown truck, and its steel takes no paint', () => {
+  assert.deepEqual(Object.keys(CARS).filter(k => CARS[k].steel), ['clown']);
+  for (const far of [false, true]) for (const kind of Object.keys(CARS)) {
+    const { group, body } = makeCar(x => x, { kind, far, rig: true, paint: 0xff0000 }), heads = group.children.filter(o => o.geometry.attributes.color);
+    assert.equal(heads.length, kind === 'clown' ? 1 : 0, `${kind}, far ${far}`);
+    assert.equal(body.color.getHex() === 0xff0000, kind !== 'clown', kind);
+    if (!heads.length) continue;
+    heads[0].geometry.computeBoundingBox();
+    const { min, max } = heads[0].geometry.boundingBox;
+    // The head stands out of the left window, and sits behind the glass too.
+    assert.ok(min.z < -CAR.clown.W / 2 - 0.1 && max.z > -CAR.clown.W / 2 + 0.1);
+    assert.equal(heads[0].material.customProgramCacheKey(), 'car-rig');
+  }
+});
+
+test('only the first three kinds have the old body too', () => assert.deepEqual(Object.keys(CARS).filter(k => !CARS[k].single), ['sedan', 'hatch', 'van']));
 
 test('lamps need the rig', () => assert.throws(() => makeCar(x => x, { lamps: { value: 1 } }), RangeError));

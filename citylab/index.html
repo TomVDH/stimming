@@ -93,7 +93,7 @@ const MODELS = {
   // The near kit: close-up parts, built as Leaky condo builds them.
   near: { label: 'Near', cls: 'near', make: (k, o) => o.make(k), variants: {}, hide: ['lod', 'paint', 'turn', 'swing'], near: true, high: true, close: true },
   // Shared cars (shared/vehicles/): close-up parked cars, not the city's.
-  cars: { label: 'Cars', cls: 'near', make: (k, o) => car(k, o), variants: Object.fromEntries(Object.entries(CARS).flatMap(([kind, { label, curved }]) => [[kind, { label, kind }], ...curved ? [] : [[`${kind}-curved`, { label: `${label}, curved`, kind, curved: true }]]])), hide: ['lod'], high: true, close: true },
+  cars: { label: 'Cars', cls: 'near', make: (k, o) => car(k, o), variants: Object.fromEntries(Object.entries(CARS).flatMap(([kind, { label, single }]) => [[kind, { label, kind }], ...single ? [] : [[`${kind}-curved`, { label: `${label}, curved`, kind, curved: true }]]])), hide: ['lod'], high: true, close: true },
 };
 
 const trash = [];
@@ -124,7 +124,7 @@ const near = (group, h, r, note, more = {}) => ({ group, h, r, note, calls: mesh
 // A car on the turntable; the Paint row repaints its body.
 function car(keep, { kind, paint, curved }) {
   const c = makeCar(keep, { kind, paint, seed: 3, round: curved });
-  return { group: c.group, h: c.height, r: c.length / 2, calls: meshes(c.group), note: `${c.length} m long, ${c.width} m wide, ${c.height} m tall`, top: { rotation: { y: 0 } }, steel: c.body };
+  return { group: c.group, h: c.height, r: c.length / 2, calls: meshes(c.group), note: `${c.length} m long, ${c.width} m wide, ${c.height} m tall`, top: { rotation: { y: 0 } }, steel: CARS[kind].steel ? { color: { set() {} } } : c.body };
 }
 // A part that is not centred moves into a holder.
 const centred = (g, x, z) => { const o = new Group(); g.position.set(x, 0, z); o.add(g); return o; };

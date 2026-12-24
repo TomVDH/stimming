@@ -15,7 +15,7 @@ import { swayMatrix } from './car.js';
 // The body turns about this height; car.ts holds the number.
 const ROLL_Y = swayMatrix(new Matrix4(), { y: 0, pitch: 1, roll: 0 }).elements[12];
 // The settings that a car's material uses.
-const KEYS = ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness', 'map', 'transparent', 'opacity', 'depthWrite', 'side'];
+const KEYS = ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness', 'map', 'transparent', 'opacity', 'depthWrite', 'side', 'vertexColors'];
 
 /**
  * Runs make() and gives each extruded side the faces that three.js 0.170 cuts.

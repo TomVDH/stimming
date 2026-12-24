@@ -1,6 +1,6 @@
 # Shared vehicles (`shared/vehicles/`)
 
-Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body and the pickup are on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
+Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body, the pickup and the clown truck are on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
 
 Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shared module fr now -- lets add the buses trams and trains to that as well -- vehciles module we'll rename it -- also cars can have raymarched reflections -- or traced -- like we do it in deppanuer".
 
@@ -103,8 +103,8 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | Group | Kind | State |
 |---|---|---|
 | Pickups | Open bed | On trial in City lab |
-| | Clown truck: a flat steel wedge, no brand, no real symbol, a clown drives it | Next |
-| | Covered bed | To do |
+| | Clown truck: a flat steel wedge, no brand, no real symbol, a clown drives it | On trial in City lab |
+| | Covered bed | Next |
 | Small | Small hatchback | To do |
 | | Hatchback | Rework, curved body on trial |
 | Family | Sedan | Rework, curved body on trial |

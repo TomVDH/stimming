@@ -10,7 +10,7 @@ import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGen
 import type { Color, Material, Matrix4, Mesh, Texture, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
-import { makeCar } from './car.js';
+import { CARS, makeCar } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
 import type { Body, Look, Place } from './kit.js';
 import { doubleCab, doubleMid } from './doubledeck.js';
@@ -91,7 +91,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }:
         g.setAttribute('glow', glow);
         dressCar(mat);
         m.instanceMatrix = spots;
-        if (mat === body) m.instanceColor = tint;
+        if (mat === body && !CARS[kind].steel) m.instanceColor = tint;
         m.renderOrder = o.renderOrder;
         if (mat instanceof MeshStandardMaterial) {
           m.receiveShadow = true;
