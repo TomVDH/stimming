@@ -16,6 +16,9 @@ export const PUBLIC_NESTED_HTML = [
   'tvtree/channels.html',
 ];
 
+// Toys that stay off the public site: they run on a dev server only (Tom, 2026-12-24).
+export const HELD_TOYS = ['emmerich'];
+
 const ROOT_FILES = ['toys.json', 'series.json', '.nojekyll'];
 const SITE_FOLDERS = ['credits', 'shared'];
 const SOURCE_DIRS = new Set(['src', 'node_modules']);
@@ -65,6 +68,7 @@ export function planSite(root) {
   };
 
   for (const id of Object.keys(toys).sort()) {
+    if (HELD_TOYS.includes(id)) continue;
     const folder = join(root, id);
     if (!isFile(join(folder, 'index.html'))) { skippedToys.push(id); continue; }
     walk(folder, id, 'toy');

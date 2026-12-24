@@ -175,3 +175,6 @@ shared/lens-fx.js
 # The FX lab scenes build from their sibling TypeScript sources.
 /fxlab/scenes/*.js
 /fxlab/scenes/was/
+
+# Emmerich Simulator's New Lite sea: baked waves, 768 MB, kept on the machine that made them.
+/emmerich/bakes/
