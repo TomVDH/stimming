@@ -161,6 +161,8 @@ menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts'
 menuEntries.push('shared/photon2d.ts');
 // Probe GI: bounced light from a grid of probes, for raw WebGL2 (stimming-w1lx).
 menuEntries.push('shared/probegi.ts', 'shared/probegi-fx.ts');
+// Caustics: light that moving water gathers on the floor, for raw WebGL2 (stimming-pqkv).
+menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

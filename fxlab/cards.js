@@ -36,7 +36,7 @@ import { GRADE_FIGS } from './gradefigs.js';
 import { BOKEH_FIGS, GLOW_FIGS, PROBEGI_FIGS } from './lightfigs.js';
 import { CRT_FIGS, GLASS_FIGS, NOISE_FIGS, OPAL_FIGS, PHOTON_FIGS, PROBE_FIGS } from './glassfigs.js';
 import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS } from './matterfigs.js';
-import { SEA_STATES, WATER_FIGS, seaHeight, seaName, swellRange } from './seafigs.js';
+import { CAUSTICS_FIGS, SEA_STATES, WATER_FIGS, seaHeight, seaName, swellRange } from './seafigs.js';
 import { CLOUD_FIGS, DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS, shaftSun } from './skyfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
@@ -58,6 +58,7 @@ import { BURNIN_FX } from '../shared/burnin-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
+import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
@@ -609,6 +610,17 @@ export const BENCH = {
     dev: ['water', 'sea'], lab: [...new Set(WATER_LAB.map(r => r[0]))],
     names: { ...WATERS_FX.names, legs: ['Off', 'On'], top: ['Off', 'On'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
     knobs: [...bare('water').map(k => forCall(k, 'lake')), ...bare('sea').map(k => forCall(k, 'sea')), ...WATER_LAB] },
+  // Light that moving water gathers on a floor, in a tiled basin of its own.
+  caustics: { name: 'Caustics', file: 'caustics.js',
+    family: 'water', scene: 'Tiled basin', sheet: true, load: () => import('./causticsbench.js'), run: ['play'], dragsKnobs: v => v.call !== 'map', off: { gain: 0 }, figs: CAUSTICS_FIGS,
+    callLabel: 'Output', calls: [['lit', 'Lit'], ['map', 'Light map']],
+    callTips: { lit: 'The light on the tiles, seen through the water.', map: 'The module\u2019s map alone. Mid grey is the light under flat water.' },
+    units: { ior: [1, '', 3], disp: [1, '', 3], cap: [1, '\u00d7', 0], depth: [1, ' m', 2], len: [1, ' m', 2], rain: [100, ' %', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0] },
+    ...fromFront(CAUSTICS_FX, [['depth', 'Water depth', 0.3, 3, 0.01, 1.5], ['slope', 'Wave slope', 0, 0.3, 0.005, 0.2], ['len', 'Wavelength', 0.4, 4, 0.01, 0.75], ['rain', 'Rain', 0, 1, 0.01, 0], ['disc', 'Floating disc', 0, 1, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 300], ['sunEl', 'Sun elevation', 25, 90, 1, 62], ['yaw', 'Yaw', -180, 180, 1, 0]], {
+      depth: 'The depth of the basin.', slope: 'The steepness of the test waves.', len: 'The length of the test waves.', rain: 'Rain rings on the water, from the Water module.',
+      disc: 'A red disc on the water. It stops the light, and shows the shadow that a floater casts.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera. Dragging the picture turns it too.',
+    }),
+    names: { disc: ['Off', 'On'] } },
   // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
   // Whiteout is one scene on both backends, number for number.
   fog: { name: 'Fog', file: 'fogvolume.js',

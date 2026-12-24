@@ -7,6 +7,7 @@ import { FOAM_FADE, ROLLERS, legSway, rollerAlong } from '../shared/ocean-roller
 import { FOAM_CELLS, FOAM_SIZES } from '../shared/foamfluid.js';
 import { FOAMFIELD_CELLS, FOAMFIELD_DEFAULTS, FOAMFIELD_SIZES, fieldSizes } from '../shared/foamfield.js';
 import { SEA_FX, SPUME_FROM, seaIdle } from '../shared/water-fx.js';
+import { csEta, csFocus, csRay } from '../shared/caustics-fx.js';
 import { FIG_W, clamp, dot, ends, many, n1, part, path, plot, text } from './figs.js';
 
 const f2 = x => x.toFixed(2);
@@ -242,6 +243,23 @@ const rings = {
     return [`<clipPath id="sgR"><rect x="4" y="3" width="344" height="94"/></clipPath><g clip-path="url(#sgR)">${drops.map(d => `<circle class="line" cx="${n1(4 + d.x * k)}" cy="${n1(3 + d.z * k)}" r="${n1(d.r * k)}" opacity="${f2(0.2 + 0.8 * d.k)}"/><circle class="line slim" cx="${n1(4 + d.x * k)}" cy="${n1(3 + d.z * k)}" r="${n1(d.inner * k)}" opacity="${f2(d.k * 0.5)}"/>`).join('')}</g>`, `up to ${n1(2.8 * v.ringSize)} m wide`];
   },
 };
+
+/* ---------- caustics ---------- */
+const bend = {
+  name: 'Light rays', h: 112, tip: 'Light from overhead through one wave of the card\u2019s length and slope, to the floor. Length and depth are to scale; the wave\u2019s height is not. The floor is bright where the rays meet.',
+  draw: v => {
+    const top = 14, floor = 104, k = (floor - top) / v.depth, eta = csEta(v)[1], slope = v.slope * v.gain, wave = 2 * Math.PI / v.len;
+    const crest = x => Math.cos(wave * (x - FIG_W / k / 2)), X = x => x * k;
+    const rays = many(71, i => {
+      const x = (i + 0.5) / 71 * FIG_W / k, r = csRay([0, 1, 0], [-slope * Math.sin(wave * (x - FIG_W / k / 2)), 0], eta);
+      return path([[X(x), top - 4 * crest(x)], [clamp(X(x - v.depth * r[0] / r[1]), 0, FIG_W), floor]], 'thin');
+    });
+    const water = path(many(177, i => [i * 2, top - (slope ? 4 : 0) * crest(i * 2 / k)]), 'line'), at = slope && eta < 1 ? csFocus(slope, v.len, eta) : 0;
+    return [`${rays.join('')}${water}<path class="grid" d="M0 ${floor}H${FIG_W}"/>`, at ? `focus at ${f2(at)} m, floor at ${f2(v.depth)} m` : 'no focus'];
+  },
+};
+/** Caustics' figure, by section of CAUSTICS_FX. @type {Record<string, import('./figs.js').Fig[]>} */
+export const CAUSTICS_FIGS = { Refraction: [bend] };
 
 /** Water's figures, by section of WATERS_FX. @type {Record<string, import('./figs.js').Fig[]>} */
 export const WATER_FIGS = {

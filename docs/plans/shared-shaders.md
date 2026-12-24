@@ -279,7 +279,7 @@ Toys are named by folder. "K2" is the night-scene kit that Night viaduct built a
 | Rain and snow in the air | `viaduct` (K2 precipitation), `canal`, `trainride`, `window`, `rain`, `frietkot`, `washline` | 7, all different | `viaduct/src/port.ts`. Havoc `src/view/aqua/weatherfx.js`: each drop's place is a function of seed and time | A screen version is built: `shared/precip.js`. World particles lit by lamps: `shared/precipfield.js` (Whiteout; Frietkot next). Other toys keep their own unless Tom moves them |
 | Clouds | `window` (`shared/cloudnoise.js`, a volume), `fireworks`, `flock`, `trainride`, `washline`, `windfarm`, `walker`; volumes in `railgun`, `tornado`, `wires` | 7, all different; the two-lobe phase in 4 | None. Each toy's clouds are its own look | A common deck is built: `skClouds()` in `shared/sky.js`. The two-lobe phase is built: `clPhase()` in `shared/clouds.js` (`railgun` uses it; `window` and `tornado` adopt later). Toys keep their own clouds unless Tom moves them |
 | Light shafts | `walker` `HAZE_FS`, `frietkot`, `sunbeam`, `pins`; under clouds: `railgun`, `wires` | 4 own, 2 shared | `railgun` `shaftSky` (Tom, 2026-11-22: the look for East Van Alley) | Built for cloud shadows: `shared/clouds.js` (`clShaftLook`, `clShaftsField`, `clShaftGate`). The look is common; each toy gives its own occlusion source. The four own shafts stay |
-| Caustics | `pool`, `beer`, `snow` | 3 | `pool`. Havoc `causticWeb` (`sea.js:186`) | S. Low demand |
+| Caustics | `pool`, `beer`, `snow` | 3 | `pool`. Havoc `causticWeb` (`sea.js:186`) | Built for raw WebGL2: `shared/caustics.ts`. `pool` moves to it first |
 | Box fog | Havoc only: `src/view/aqua/boxfog.js` | 0. It could suit `sunbeam`, `windfarm` | Havoc | S. Low demand |
 
 In three or more toys today: lens flare, grade, output, noise, night sky, height haze, bloom, water, water mirror, orbs, rain and snow, clouds, light shafts, caustics, and the tilt-shift blur.
@@ -299,7 +299,7 @@ A port reads the TSL and writes the same math in GLSL. Havoc stays read-only.
 | Sea extras: rain rings, moon glade, wind slicks, lamp glints | `src/view/aqua/sea.js:567` to `716` | Later, as water options |
 | Searchlight on water | `hvc-xtcm` | Wait: Havoc has not built it |
 | Weather: analytic rain and snow | `src/view/aqua/weatherfx.js` | Yes, with rain and snow |
-| Caustic web | `src/view/aqua/sea.js:186` | Later; three toys only |
+| Caustic web | `src/view/aqua/sea.js:186` | No: `shared/caustics.ts` traces the light through the water |
 | Box fog | `src/view/aqua/boxfog.js` | Later; no toy needs it today |
 
 ## Share first

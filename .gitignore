@@ -157,6 +157,8 @@ shared/lens-fx.js
 /shared/grade-tsl.js
 /shared/probegi.js
 /shared/probegi-fx.js
+/shared/caustics.js
+/shared/caustics-fx.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js
