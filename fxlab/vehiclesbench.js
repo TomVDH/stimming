@@ -1,9 +1,10 @@
 // FX lab's Vehicles card: shared/vehicles/ on its own WebGL2 canvas, three.js 0.170.
 // One vehicle stands on a grey floor under one sun. Dragging the picture turns the camera.
-// It draws on change. Play pulls a car away and brakes it, so its springs work.
+// It draws on change. Play pulls a car or a bus away and brakes it, so its springs work.
 import { ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three';
 import { makeVehicles, plainRoom, VEHICLES } from '../shared/vehicles/index.js';
-import { makeSway, stepSway } from '../shared/vehicles/springs.js';
+import { BUS } from '../shared/vehicles/sizes.js';
+import { hangSway, makeSway, stepSway } from '../shared/vehicles/springs.js';
 
 const GREY = 0x2a2d31, PAINT = new Color(0x7c2a26), DEG = Math.PI / 180;
 // A pull-away and a stop: the seconds of each part, then its push in m/s2.
@@ -37,7 +38,9 @@ export function make(canvas, ctx) {
   const V = makeVehicles({ keep: o => { owned.push(o); return o; }, add: o => { o.visible = false; scene.add(o); }, room });
   /** Each kind that the card has shown, with its meshes. @type {Map<string, { meshes: import('three').Object3D[], draw: () => void }>} */
   const built = new Map();
-  const m = new Matrix4(), sway = makeSway();
+  const m = new Matrix4(), sway = makeSway(), front = makeSway(), rear = makeSway(), hung = makeSway(), still = makeSway();
+  // The bendy bus's rear body hangs on the front one at the joint.
+  const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung };
   let vals = { kind: 'sedan', yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
 
   function build(kind) {
@@ -53,7 +56,7 @@ export function make(canvas, ctx) {
       for (const [id, n] of count) models.set(id, V.body(id, n));
       draw = () => {
         // The doors open on the side that faces the camera at yaw 0.
-        for (const { body, at, back } of bodies) models.get(body).set(m.makeRotationY(back ? Math.PI : 0).setPosition(long / 2 - at, 0, 0), { near: back ? 0 : vals.doors, far: back ? vals.doors : 0, leads: !back });
+        for (const { body, at, back } of bodies) models.get(body).set(m.makeRotationY(back ? Math.PI : 0).setPosition(long / 2 - at, 0, 0), { near: back ? 0 : vals.doors, far: back ? vals.doors : 0, leads: !back, sway: SWAY[body] ?? still });
         for (const b of models.values()) b.done();
       };
     }
@@ -83,7 +86,12 @@ export function make(canvas, ctx) {
     const a = push(time), size = { wb: 2.8, track: 1.5 };
     speed = Math.max(0, speed + a * dt);
     way += speed * dt;
-    stepSway(sway, size, dt, speed > 0 ? a : 0, 0, 0, null, V.springs);
+    const on = speed > 0 ? a : 0;
+    stepSway(sway, size, dt, on, 0, 0, null, V.springs);
+    // A bus pulls away and brakes half as hard as a car.
+    stepSway(front, { wb: 2 * BUS.axle, track: BUS.track }, dt, on / 2, 0, 0, null, V.busSprings);
+    stepSway(rear, { wb: 2 * REAR, track: BUS.track }, dt, on / 2, 0, 0, null, V.busSprings);
+    hangSway(hung, rear, REAR, front, BUS.front - BUS.joint);
   }
   function frame(now) {
     raf = shown && playing ? requestAnimationFrame(frame) : 0;

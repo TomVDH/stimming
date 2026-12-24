@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSkin } from './carbody.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR } from './sizes.js';
+import { ROLL_Y } from './springs.js';
 
 /** Marks a geometry, material or texture for disposal, and gives it back. */
 export type Keep = <T extends BufferGeometry | Material | Texture>(o: T) => T;
@@ -398,8 +399,6 @@ function contactTexture(keep: Keep) {
   return keep(new CanvasTexture(c));
 }
 
-// The body turns about a line this high over the road.
-const ROLL_Y = 0.3;
 // ride: the car's way forward in metres, then the body's height, pitch and roll.
 const RIG = /* glsl */`
 attribute vec3 hub, axle;

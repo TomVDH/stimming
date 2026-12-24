@@ -22,8 +22,8 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
 
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
  * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
- * fold is half the length of the bellows. floor is the floor's height. */
-export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
+ * fold is half the length of the bellows. track is the width between the wheels. floor is the floor's height. */
+export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, track: 2.3, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
 
 /** The length of each road vehicle. */
 export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, estate: CAR.estate.L, suv: CAR.suv.L, ...BUS.long };

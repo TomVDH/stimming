@@ -17,7 +17,7 @@ import { doubleCab, doubleMid } from './doubledeck.js';
 import { hstCab, hstMid, hstPower } from './highspeed.js';
 import { icCoach, icLoco } from './intercity.js';
 import type { BodyId, CarKind } from './sizes.js';
-import { SPRINGS } from './springs.js';
+import { BUS_SPRINGS, SPRINGS } from './springs.js';
 import type { Sway } from './springs.js';
 import { subCab, subMid } from './subway.js';
 import { shunter } from './shunter.js';
@@ -51,11 +51,12 @@ export interface Cars { length: number; wb: number; track: number; set: (m: Matr
 
 /** Makes the materials of all the bodies at once. values holds the knobs of VEHICLES_FX. */
 export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }: Place & { values?: Record<string, number> }) {
-  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 } }, springs = { ...SPRINGS };
+  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 } }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
   /** Takes the values again after a change. */
   const tune = () => {
     for (const k of ['mirror', 'inside', 'lamps', 'glass'] as const) look[k].value = values[k];
     for (const k of ['rate', 'damp', 'high'] as const) springs[k] = values[k];
+    Object.assign(busSprings, { rate: values.busRate, damp: values.busDamp, high: values.busHigh });
   };
   tune();
   const make = makeKit(look, place);
@@ -76,8 +77,8 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }:
 
   return {
     values, tune,
-    /** The springs' feel, for stepSway(). */
-    springs,
+    /** The springs' feel, for stepSway(): a car's, then a bus's. */
+    springs, busSprings,
     /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. */
     body: (id: BodyId, count: number, { wire }: { wire?: number } = {}): Body => make(count, () => BODIES[id](wire)),
     /** Makes count cars of one kind. */

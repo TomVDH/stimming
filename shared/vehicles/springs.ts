@@ -11,6 +11,10 @@ export const SPRINGS = {
   /** The height of the centre of mass over the road. */
   high: 0.6,
 };
+/** A bus: heavy and high, on slow air springs. */
+export const BUS_SPRINGS: Springs = { rate: 0.85, damp: 0.3, high: 1 };
+/** A body turns about a line this high over the road. */
+export const ROLL_Y = 0.3;
 // A corner that moves this far meets its rubber stop.
 const STOP = 0.055, HARD = 8;
 // One step of the sum; short steps keep the stops stable.
@@ -30,6 +34,19 @@ export type Springs = typeof SPRINGS;
 export const makeSway = (): Sway => ({ y: 0, pitch: 0, roll: 0, vy: 0, vp: 0, vr: 0 });
 /** Puts a body at rest. */
 export function stillSway(s: Sway): void { s.y = s.pitch = s.roll = s.vy = s.vp = s.vr = 0; }
+
+/**
+ * Hangs a trailer's front end on the body before it, so the two meet at the joint. The rear end keeps its own springs.
+ * @param half Half the way from the joint to the trailer's axle.
+ * @param lead The body before it.
+ * @param joint The joint, along that body from its middle.
+ */
+export function hangSway(out: Pick<Sway, 'y' | 'pitch' | 'roll'>, own: Sway, half: number, lead: Sway, joint: number): void {
+  const front = lead.y + lead.pitch * joint, rear = own.y - own.pitch * half;
+  out.y = (front + rear) / 2;
+  out.pitch = (front - rear) / (2 * half);
+  out.roll = own.roll;
+}
 
 const cap = (v: number) => Math.max(-MOST, Math.min(MOST, v));
 

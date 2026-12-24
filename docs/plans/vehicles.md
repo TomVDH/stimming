@@ -117,6 +117,13 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
 
+## Suspension
+
+Tom, 2026-12-24: "ensure buss etc etc have suspension too -- do trains need it".
+
+- Cars and vans had it. The two buses have it now: the body dives, leans and swings, and the wheels stay on the road.
+- The trains, the tram and the shunter have none. A train is long and brakes softly, so its nose would move about half a centimetre. The platforms also need its floor to stay level.
+
 ## Reflections
 
 Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`). That needs `WebGPURenderer`, and it loses what the frame does not show. So each renderer gets the way that fits it:

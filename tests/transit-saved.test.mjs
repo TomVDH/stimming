@@ -20,9 +20,11 @@ test('a value under the new name wins, and a reset stays a reset', () => {
   assert.equal(s.m.size, 0);
 });
 
-test('every row of the shared vehicles has its old name', () => {
+test('every old name moves to a row of the shared vehicles', () => {
   const olds = ['look-shine', 'look-inside', 'look-lamps', 'look-glass', 'spring-rate', 'spring-damp', 'spring-high'];
   const s = storeOf(Object.fromEntries(olds.map(k => [`stimming.transit.${k}`, '1'])));
   moveSaved(s, 'transit');
-  assert.deepEqual([...s.m.keys()].sort(), VEHICLES_FX.rows.map(r => `stimming.transit.vehicles.${r[0]}`).sort());
+  const rows = VEHICLES_FX.rows.map(r => `stimming.transit.vehicles.${r[0]}`);
+  assert.equal(s.m.size, olds.length);
+  for (const k of s.m.keys()) assert.ok(rows.includes(k), k);
 });
