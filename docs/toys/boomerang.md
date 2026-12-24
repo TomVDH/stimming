@@ -88,9 +88,10 @@ A camera turns through lit 3D objects, so three.js WebGL.
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
 | `shared/sky.js` | `SKY`, `skyAt` |
+| `shared/daytime.js` | `dayAt` |
 <!-- /gen:shared -->
 
-Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the toy's own: `sky.js` draws no disc. The sun, the fill light and the fog colour in `world.ts` are still set by hand (`stimming-zezp`, step 2).
+Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the toy's own: `sky.js` draws no disc. `world.ts` takes the sun's colour and level, the fill colour and the haze colour from `dayAt(17)`; the sun's direction and the two light levels (key 5.8, fill 0.85) are the toy's own.
 
 ## Files
 
@@ -105,7 +106,7 @@ Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the t
 | `src/input.ts` | Pointer: wind-up, flick, catch tap |
 | `src/loop.ts` | Frame loop, throw, catch, score and wind |
 | `src/view.ts` | Head and canvas size |
-| `src/scene/world.ts` | Scene, camera, sun |
+| `src/scene/world.ts` | Scene, camera, the hour, sun, fill and haze |
 | `src/scene/sky.ts` | The shared sky and cloud, the sun's disc, far tree lines |
 | `src/scene/ground.ts` | Turf with dry and lush patches |
 | `src/scene/grass.ts` | Tufts and seed heads |

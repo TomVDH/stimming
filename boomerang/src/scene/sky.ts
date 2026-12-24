@@ -1,13 +1,12 @@
 // The shared sky with cloud, and the far tree line in the haze.
 import { BackSide, CanvasTexture, Color, CylinderGeometry, Mesh, MeshBasicMaterial, RepeatWrapping, ShaderMaterial, SphereGeometry, SRGBColorSpace } from 'three';
 import { SKY, skyAt } from '../../../shared/sky.js';
-import { scene, SUN } from './world.ts';
+import { HOUR, scene, SUN } from './world.ts';
 import { rnd } from './rand.ts';
 
-// The palette at one hour; the toy keeps its own sun direction.
-const HOUR = 17;
 // Cloud cover, 0 clear to 1 overcast.
 const COVER = 0.4;
+// The palette at the scene's hour.
 const pal = skyAt(HOUR);
 const rgb = (c: number[]) => new Color().setRGB(c[0], c[1], c[2]);
 
