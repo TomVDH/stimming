@@ -2,10 +2,10 @@
 // x runs along a vehicle, y is height over the road or the rails, z is across it.
 
 /** The three.js models, by name. index.ts builds them. */
-export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid';
+export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'shunter';
 export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small';
 export type BusKind = 'bus' | 'bendy';
-export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway';
+export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'shunter';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
 export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number; r: number }> = {
@@ -78,6 +78,7 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
     label: 'Subway train', gap: 0.5, floor: 1.05, wire: 0,
     cars: [{ body: 'subCab', long: 17.2, doors: SUB_DOORS }, { body: 'subMid', long: 17.2, doors: SUB_DOORS }, { body: 'subCab', long: 17.2, doors: SUB_DOORS, back: true }],
   },
+  shunter: { label: 'Shunter', gap: 0.5, floor: 1.42, wire: 0, driver: [-1.6, 1.08], cars: [{ body: 'shunter', long: 9, doors: [] }] },
 };
 /** The length of a train, from bumper to bumper. */
 const trainLong = ({ cars, gap }: TrainSize) => cars.reduce((sum, c) => sum + c.long + gap, -gap);
@@ -104,5 +105,5 @@ export const VEHICLES: Record<VehicleId, VehicleInfo> = {
   sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'), pickup: car('Pickup', 'pickup'), clown: car('Clown truck', 'clown'), covered: car('Covered pickup', 'covered'), small: car('Small hatchback', 'small'),
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
-  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'),
+  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), shunter: train('shunter'),
 };

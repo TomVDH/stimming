@@ -14,7 +14,6 @@ Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shar
 ## Non-goals
 
 - The timetable, switches and shunting: the Transit hub session plans them (`stimming-walm`).
-- The shunter. The Transit hub plan builds it.
 - The cheap instanced traffic of Train Ride (`stimming-issx`) and Dépanneur's cars under snow (`stimming-snej`).
 
 ## Files
@@ -31,7 +30,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `springs.ts` | The body on springs | `shared/carsprings.js` |
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
-| `intercity.ts`, `highspeed.ts`, `doubledeck.ts`, `carriage.ts` | The IC, the HST, the two-floor IR, and the parts that carriages share | new |
+| `intercity.ts`, `highspeed.ts`, `doubledeck.ts`, `shunter.ts`, `carriage.ts` | The IC, the HST, the two-floor IR, the shunter, and the parts that carriages share | new |
 | `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
 | `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |
 

@@ -1,0 +1,19 @@
+---
+# stimming-l9vn
+title: 'Shared vehicles: the shunter, a small green locomotive'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-24T20:18:33Z
+updated_at: 2026-12-24T20:21:27Z
+parent: stimming-walm
+---
+
+Tom, 2026-12-24: "can we hav some switches and shunting in the diorama as well", "Good, build the shunter". Plan: docs/plans/transit.md, step 8 of the trains.
+
+- [x] The model in shared/vehicles/shunter.ts, 9 m long, after the Belgian green and yellow ones
+- [x] It stands on the siding
+- [x] Tests, look, docs
+- [ ] Tom's look
+
+It starts to work with the timetable. No names, numbers or marks.

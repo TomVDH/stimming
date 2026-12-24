@@ -4,9 +4,11 @@ import { TRAINS } from '../../../shared/vehicles/sizes.js';
 import type { BodyId } from '../../../shared/vehicles/sizes.js';
 import { FAR, FLOOR, STATION, SUB, TRAIN_WIRE, WIRE } from '../dims.ts';
 import { makeRail, midsOf, onTrack, STOCK } from '../rail.ts';
+import { poseOn } from '../../../shared/trafficsim.js';
 import type { Pose } from '../../../shared/trafficsim.js';
 import type { Body } from '../../../shared/vehicles/index.js';
 import type { Stock, Train } from '../rail.ts';
+import { PARK, ROUTES } from '../switches.ts';
 import { V } from './vehicles.ts';
 
 export const rail = makeRail();
@@ -129,3 +131,11 @@ export function placeRail() {
   folds.done();
 }
 placeRail();
+
+// The shunter stands on the siding.
+{
+  const { set, done } = V.body('shunter', 1), p = poseOn(ROUTES.siding.way, PARK, spot());
+  // Its long bonnet looks to the platforms.
+  set(m.set(-p.dx, 0, p.dz, p.x, 0, 1, 0, HIGH, -p.dz, 0, -p.dx, p.z, 0, 0, 0, 1));
+  done();
+}

@@ -129,7 +129,7 @@ The frame time comes first. The budget is 1.5 million triangles and 60 fps; with
 
 ## The trains, the switches and the shunting
 
-Status: Tom said "Yes, build it" (2026-12-24). Steps 1, 2 and 4 to 7 are built. Bean: `stimming-walm`.
+Status: Tom said "Yes, build it" (2026-12-24). Steps 1, 2 and 4 to 8 are built. Only the timetable is open. Bean: `stimming-walm`.
 
 Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, some IR -- we'll hav a HST come through as well -- its express and wont stop here -- can we hav some switches and shunting in the diorama as well -- we can extend it ever so slightly".
 
@@ -191,7 +191,7 @@ One bean, one commit and one look each.
 5. The HST. Built, and it passes on track 2.
 6. The two-floor IR. Built. It turns back with the timetable.
 7. The IR of today, made again. Built, on tracks 1 and 6.
-8. The shunter.
+8. The shunter. Built, after the Belgian green and yellow ones. It stands on the siding until the timetable.
 
 The models of steps 4 to 8 stand in the shared vehicles module, one file a kind.
 

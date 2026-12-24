@@ -37,7 +37,7 @@ test('the bodies of a train meet: each joint is as wide as its gap', () => {
   for (const [id, { cars, gap }] of Object.entries(TRAINS)) {
     const { bodies } = VEHICLES[id];
     for (let i = 1; i < cars.length; i++) near(bodies[i].at - bodies[i - 1].at, (cars[i].long + cars[i - 1].long) / 2 + gap, 1e-9, `${id} ${i}`);
-    assert.equal(cars.at(-1).back, true, `${id}: the last car faces the rear`);
+    if (cars.length > 1) assert.equal(cars.at(-1).back, true, `${id}: the last car faces the rear`);
   }
 });
 

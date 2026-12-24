@@ -22,6 +22,8 @@ export const ROUTES = {
   // Off track 3, then on in the middle between tracks 3 and 4.
   siding: route(44, T3, (T3 + T4) / 2, FAR),
 };
+/** Where the shunter's middle stands along the siding, clear of the tracks on both sides. */
+export const PARK = 27.6;
 /** The depth of a route's middle line at x. */
 export function zOn({ x0, x1, z0, z1, half }: Route, x: number): number {
   const off = (u: number) => RADIUS - Math.sqrt(RADIUS ** 2 - u ** 2);

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCK, STATION } from '../transit/src/dims.ts';
-import { ROUTES, SWITCHES, zOn } from '../transit/src/switches.ts';
+import { PARK, ROUTES, SWITCHES, zOn } from '../transit/src/switches.ts';
 import { poseOn } from '../shared/trafficsim.js';
+import { TRAINS } from '../shared/vehicles/sizes.ts';
 
 const [, , t3, t4, t5] = STATION.tracks, { cross, siding } = ROUTES;
 
@@ -38,4 +39,12 @@ test('the switches lie past the platforms, and the first ones on the block', () 
   assert.ok(cross.x0 + 17.5 < BLOCK.x1 && siding.x0 < BLOCK.x1);
   // The two ends of the crossover leave a part between them.
   assert.ok(cross.half > 17.5 && siding.half > 17.5);
+});
+
+test('the shunter on the siding keeps clear of the trains on tracks 3 and 4', () => {
+  const p = poseOn(ROUTES.siding.way, PARK, { x: 0, z: 0, dx: 1, dz: 0 }), half = TRAINS.shunter.cars[0].long / 2;
+  for (const u of [-half, half]) for (const n of [-1.41, 1.41]) {
+    const z = p.z + u * p.dz + n * p.dx;
+    for (const track of [t3, t4]) assert.ok(Math.abs(z - track) > 1.45 + 0.3, `a corner is ${Math.abs(z - track).toFixed(2)} m from the track`);
+  }
 });
