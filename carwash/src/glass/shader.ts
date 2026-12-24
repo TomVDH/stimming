@@ -178,7 +178,8 @@ void main() {
   if (between(g.y, uC2.x, uC2.y + 0.03)) { sheet = max(sheet, 1.25 + 0.4 * n1); beads = 1.0; }
   float jets = uMist.y * smoothstep(0.55, 0.85, cwN(g * 22.0 + vec2(uTime * 1.7, -uTime * 2.3)));
   sheet = max(sheet, jets * 1.3);
-  foam *= exp(-uDt * (4.0 * max(sheet - 0.9, 0.0) + 2.5 * uMist.y));
+  // Foam goes where the water hits it, not everywhere at once.
+  foam *= exp(-uDt * (9.0 * max(sheet - 0.9, 0.0) + 0.3 * uMist.y));
   // Spot rinse: a last soft curtain.
   if (between(g.y, uC2.z, uC2.w + 0.03)) { sheet = max(sheet, 0.7 + 0.2 * n1); beads = 1.0; }
   // Wax mist beads the glass and leaves a faint haze.
