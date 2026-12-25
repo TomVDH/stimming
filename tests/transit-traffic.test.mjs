@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIVE, lengthOf, PATHS, pose, WAYS } from '../transit/src/lanes.ts';
+import { GIVE, lengthOf, PATHS, pose, POSTS, STOP, WAYS } from '../transit/src/lanes.ts';
 import { BUS, lamp, LIGHTS, LONG, makeTraffic } from '../transit/src/traffic.ts';
-import { BAYS, DOOR, LEFT, RING, SQUARE } from '../transit/src/dims.ts';
+import { AVENUE, BAYS, DOOR, LEFT, RING, SQUARE, STRIP } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
@@ -29,6 +29,17 @@ test('at the roundabout each path keeps to the road, and passes its middle in a 
     if (Math.abs(z - RING.z) < 0.1) assert.ok(Math.min(Math.abs(d - RING.inner), Math.abs(d - RING.outer)) < 0.05, `${id} passes at ${d.toFixed(1)} m`);
   }
   assert.ok(LEFT.in.kerb < SQUARE.busOut[0] - half && LEFT.out.kerb > SQUARE.busIn[1] + half);
+});
+
+test('each post with traffic lights stands past its stop line, before the junction, clear of all vehicles', () => {
+  const past = { east: POSTS.east[0] - STOP.east, west: STOP.west - POSTS.west[0], north: STOP.north - POSTS.north[1], south: POSTS.south[1] - STOP.south };
+  for (const [id, d] of Object.entries(past)) assert.ok(d > 0.5 && d < 1, `${id} ${d.toFixed(2)}`);
+  const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
+  for (const [id, [x, z]] of Object.entries(POSTS)) {
+    assert.ok((x < K0 || x > K1) && (z > R0 || z < R1), `${id} on the road`);
+    // Half a bus and the post's plinth.
+    for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s); assert.ok(Math.hypot(p.x - x, p.z - z) > 1.75, `${w} at the ${id} post`); }
+  }
 });
 
 test('ten minutes: cars use the left road both ways, and some wait at each arm of the ring', () => {

@@ -136,7 +136,7 @@ Local copies of shared code: none.
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
-| `src/lanes.ts` | 282 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
+| `src/lanes.ts` | 284 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 255 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 215 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
@@ -179,7 +179,7 @@ Local copies of shared code: none.
 | `src/scene/rail.ts` | 167 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 41 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
-| `src/scene/signals.ts` | 70 | Traffic lights on masts over the lanes, and stop lines |
+| `src/scene/signals.ts` | 113 | Belgian traffic lights at the stop lines: banded posts, heads over the lanes, arrows for the left turn |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 100 | Bar spec |
 <!-- /gen:files -->
@@ -190,7 +190,7 @@ Local copies of shared code: none.
 |---|---|---|---|
 | Probes | 31 x 8 x 39 probes, 160 rays each | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
 | Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. With GI and ray tracing on, a close view uses it only to find where a shadow's edge is. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
-| Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes, and the shelters' glass. One instanced mesh for the traffic lights' lamps |
+| Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes, and the shelters' glass. Two instanced meshes for the traffic lights' lamps: round ones and arrows |
 | Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, dressed in `scene/vehicles.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
 | Scene, vehicles | Screen | The materials of `shared/vehicles/kit.ts`, dressed in `scene/vehicles.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 

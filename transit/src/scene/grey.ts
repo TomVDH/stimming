@@ -10,7 +10,7 @@ import { DARK, scene } from './world.ts';
 export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x5f6061), bed: new Color(0x807e79),
   glass: new Color(0x30353a),
   grass: new Color(0x66764a), leaf: new Color(0x53663f), bark: new Color(0x5a5047), cream: new Color(0xeae3cc), ochre: new Color(0xd6a03c), lilac: new Color(0x9c78b0),
-  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b) };
+  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b), yellow: new Color(0xe3a81a), black: new Color(0x1e2022) };
 export type Tone = keyof typeof GREY;
 
 // Solid parts never open. A wire is too thin to cast a clean shadow. A wall opens when it faces the camera.

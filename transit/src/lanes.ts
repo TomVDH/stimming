@@ -19,6 +19,8 @@ export interface BayStop { kerb: 'near' | 'far'; order: number; long: number; pu
 const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
 /** Where a front bumper stops, by heading: x for east and west, z for north and south. */
 export const STOP = { east: K0 - 4.4, west: K1 + 4.4, north: BLOCK.front - 0.5, south: -21.8 };
+/** The traffic lights' posts as x and z. Each stands on the drivers' right, just past the stop line. */
+export const POSTS: Record<Heading, readonly [number, number]> = { east: [STOP.east + 0.7, R0 + 0.6], west: [STOP.west - 0.75, R1 - 0.7], north: [K1 + 0.7, STOP.north - 0.8], south: [K0 - 0.7, STOP.south + 0.75] };
 // North of this z, a vehicle is clear of the tram tracks.
 const TRAMS = STRIP.trams[1] - 0.8;
 // The four headings: the start and the end along the way, the stop, the junction's far edge, and the lanes.

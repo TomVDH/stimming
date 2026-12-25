@@ -65,8 +65,8 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     k.color = mix(c * (0.9 + 0.2 * fine.y), vec3(0.13), worn * 0.7);
     k.rough = mix(0.55, 0.9, worn);
     k.normal = normalize(n + sfSlope(p, n, 6.1) * uRelief * 0.7);
-  } else if (tone(${at('steel')}) || tone(${at('sign')})) {
-    s = sfMetal(p, n, c, tone(${at('sign')}) ? 0.0 : 0.12);
+  } else if (tone(${at('steel')}) || tone(${at('sign')}) || tone(${at('yellow')}) || tone(${at('black')})) {
+    s = sfMetal(p, n, c, tone(${at('steel')}) ? 0.12 : 0.0);
     k = Skin(mix(c, s.color, 0.5), s.rough + 0.08, 0.35, normalize(mix(n, s.normal, 0.3)));
   } else if (tone(${at('rail')})) {
     // The wheels keep the top bright. The sides rust.

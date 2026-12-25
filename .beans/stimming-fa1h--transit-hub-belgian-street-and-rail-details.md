@@ -1,11 +1,11 @@
 ---
 # stimming-fa1h
 title: 'Transit hub: Belgian street and rail details'
-status: draft
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T01:41:49Z
-updated_at: 2026-12-25T01:47:52Z
+updated_at: 2026-12-25T08:26:08Z
 parent: stimming-vr8w
 ---
 
@@ -13,7 +13,7 @@ Tom, 2026-12-24: "This is now obviously set in belgiu -- so wthink w me what abo
 
 A list to pick from. Nothing is agreed yet.
 
-- [ ] Traffic lights: before the junction, at the stop line, on posts with yellow and black bands. Today they hang from arms past the junction.
+- [x] Traffic lights (`stimming-5z67`): before the junction, at the stop line, on posts with yellow and black bands. Today they hang from arms past the junction.
 - [ ] Lights for people and trams
 - [ ] Trains keep left. Today they keep right. Trams and the subway stay right.
 - [ ] Give-way triangles and signs at the roundabout
