@@ -349,6 +349,8 @@ void main() {
   if (g.y > GLEN - 0.01) {
     float head = smoothstep(GLEN - aa * 2.0, GLEN + aa * 2.0, g.y);
     vec3 hc = mix(vec3(0.0025), room * 0.12 + vec3(0.004), smoothstep(GLEN + 0.06, GLEN + 0.2, g.y) * exp(-(g.y - GLEN) * 2.0));
+    // A chrome strip runs along the header, as on the pillar.
+    hc += spill * 0.7 * (1.0 - smoothstep(0.001, 0.004, abs(g.y - GLEN - 0.012)));
     col = mix(col, hc, head);
   }
   // The mirror stays inside a narrow frame.
