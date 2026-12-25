@@ -1,10 +1,11 @@
 ---
 # stimming-7ker
 title: 'Explosion, bomb: the cloud widens and climbs, no post'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-25T18:48:36Z
-updated_at: 2026-12-25T18:48:36Z
+updated_at: 2026-12-25T18:56:04Z
 parent: stimming-sluc
 ---
 
@@ -17,7 +18,7 @@ The bomb's cloud is a post: 14 m in radius at every height, it stops at 60 m and
 - [x] The camera holds it in the frame
 - [x] Measure and look again
 - [x] Type check and tests
-- [ ] Tom looks
+- [x] Tom looks: 'Yes', 2026-12-25
 
 ## Result
 
@@ -35,3 +36,7 @@ Real metres and seconds, 70 % yield. One cell is 2.3 m.
 - The card's camera stands further back for the bomb (zoom 2.3 to 1.25), so the cloud fits. The first flash and the fan look smaller in the frame.
 - The cloud is still thick when the shot starts again. At full yield its top is 141 m, just over the frame.
 - Seen as stills on the card, WebGL2 only: this kind has no WebGPU version. Live motion is not judged.
+
+## Summary of Changes
+
+The bomb's cloud climbs to 132 m and widens into a head on a stem; the card's camera stands back for it (a5943b571).

@@ -124,7 +124,7 @@ const fromFront = (fx, lab, tips = {}) => ({
 /** The time of day that each kind of explosion opens at: 0 day, 1 dusk, 2 night. */
 const EXPLOSION_LIGHT = { eruption: 1, giant: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0, fireworks: 2, grain: 0, rocket: 0, meteor: 0, asteroid: 1, moon: 0, implosion: 0, paint: 0, frozen: 1 };
 /** How near the camera stands to the small ones. */
-const EXPLOSION_ZOOM = { fertilizer: 1.35, bomb: 1.25, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5, fireworks: 1.6, grain: 1.7, rocket: 1.35, meteor: 1.35, moon: 1.3, implosion: 2.1, paint: 2.1, frozen: 2.5 };
+const EXPLOSION_ZOOM = { fertilizer: 1, bomb: 1.25, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5, fireworks: 1.6, grain: 1.7, rocket: 1.35, meteor: 1.35, moon: 1.3, implosion: 2.1, paint: 2.1, frozen: 2.5 };
 /** The camera's height, where it is not low. */
 const EXPLOSION_PITCH = { paint: 9, moon: 2.5, meteor: 2 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
