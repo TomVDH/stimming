@@ -127,10 +127,10 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 96 | The page |
-| `src/main.ts` | 57 | Boot |
+| `src/main.ts` | 58 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 90 | Frame loop and draw |
+| `src/loop.ts` | 78 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
@@ -150,13 +150,18 @@ Local copies of shared code: none.
 | `src/scene/puddle.ts` | 99 | The view from under the road that a wet street mirrors |
 | `src/busy.ts` | 18 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
-| `src/time.ts` | 116 | The hour: the sun, the sky's light, the lamps and the exposure |
+| `src/time.ts` | 118 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 51 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
 | `src/scene/shade.ts` | 108 | The shadows' edges, traced in a picture of half the size |
-| `src/scene/light.ts` | 424 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/light.ts` | 86 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
+| `src/scene/lit.ts` | 31 | What the light's parts share: knobs, uniforms, the main light's place |
+| `src/scene/solid.ts` | 47 | The block as a distance field, and the GLSL that walks through it |
+| `src/scene/soft.ts` | 115 | The lamps' light and the soft light, worked out once on a grid |
+| `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
+| `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 178 | The block's materials: one surface a tone, and the sky that they mirror |
@@ -175,7 +180,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 70 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 112 | Bar spec |
+| `src/ui/bar.ts` | 114 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline

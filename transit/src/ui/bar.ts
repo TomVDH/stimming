@@ -7,7 +7,9 @@ import type { CamKey } from '../view.ts';
 import { LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
-import { GLOW, PROBES, relight, setFull, tune } from '../scene/light.ts';
+import { setFull } from '../scene/light.ts';
+import { GLOW, PROBES } from '../scene/lit.ts';
+import { relight, tune } from '../scene/probes.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { GRADE_FX } from '../../../shared/grade-fx.js';
@@ -41,7 +43,7 @@ const lightRow = (id: keyof typeof LIGHT, label: string) => ({
 
 const glowRow = (id: keyof typeof GLOW, label: string, max: number, step: number) => ({
   id: `glow-${id}`, label, type: 'slider' as const, min: 0, max, step, value: GLOW[id], persist: true, group: 'Light',
-  onInput: (v: number) => { GLOW[id] = v; if (id === 'sun') tune(); else relight(); draw(); },
+  onInput: (v: number) => { GLOW[id] = v; apply(id !== 'sun'); draw(); },
 });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {

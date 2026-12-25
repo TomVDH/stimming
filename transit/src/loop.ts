@@ -13,10 +13,8 @@ import { placeRoad, road } from './scene/traffic.ts';
 import { V } from './scene/vehicles.ts';
 import { stepTime } from './time.ts';
 import { conditions, runWeather, wind } from './weather.ts';
-import { hideRain, stepRain } from './scene/rain.ts';
-import { drawMirror } from './scene/puddle.ts';
-import { drawRays, plainLight, raysOn } from './scene/light.ts';
-import { flareFaces } from './scene/lamps.ts';
+import { stepRain } from './scene/rain.ts';
+import { drawRays } from './scene/rays.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
 
@@ -40,18 +38,8 @@ function drive(dt: number): boolean {
   return true;
 }
 
-/** Draws the frame: first the view that a wet street mirrors, then the scene. */
+/** Draws the frame: first the small pictures that the materials read, then the scene. */
 function paint(cut = false) {
-  drawMirror(() => {
-    const back = plainLight(), { lamps } = V.values;
-    hideRain(true);
-    // A near lamp is far brighter than the screen shows. From afar its mirror image is a speck, so it gets no more.
-    const k = 1 - Math.min(1, Math.max(0, (camera.position.distanceTo(look) - 40) / 110));
-    flareFaces(1 + 8 * k);
-    V.values.lamps = lamps * (1 + 6 * k);
-    V.tune();
-    return () => { V.values.lamps = lamps; V.tune(); flareFaces(1); hideRain(false); back(); };
-  }, raysOn());
   drawRays();
   renderer.render(scene, camera);
   filmOver(cut);

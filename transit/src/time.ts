@@ -11,7 +11,9 @@ import { renderer, TOY } from './setup.ts';
 import { conditions, stepWeather } from './weather.ts';
 import { lightFaces } from './scene/lamps.ts';
 import { dimSignals } from './scene/signals.ts';
-import { followSun, GLOW, relight, sunRays, tellKey, uniforms } from './scene/light.ts';
+import { GLOW, tellSun, uniforms } from './scene/lit.ts';
+import { relight } from './scene/probes.ts';
+import { followSun, sunRays } from './scene/rays.ts';
 import { busyPeople, dim } from './scene/people.ts';
 import { road } from './scene/traffic.ts';
 import { aimKey, DARK, fill, key, LIGHT, scene } from './scene/world.ts';
@@ -66,7 +68,7 @@ export function apply(probes = true) {
   (scene.background as Color).copy(dark);
   uDark.value.copyLinearToSRGB(dark);
   dim(0.3 + 0.7 * day);
-  if (probes) relight(); else tellKey();
+  if (probes) relight(); else tellSun();
   // A low sun throws long shadows, and their edges widen on the way.
   uniforms.uSunWide.value = GLOW.sun * (1 + 1.2 * low) * (1 + 5 * cloud);
 }
