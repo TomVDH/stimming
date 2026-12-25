@@ -121,7 +121,7 @@ const EXPLOSION_PITCH = { paint: 9, moon: 2.5, meteor: 2 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
 const EXPLOSION_AT = {
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
-  desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Fade', 58]],
+  desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Towers', 45], ['Late', 72]],
   ocean: [['Flash', 0.2], ['Fireball', 3], ['Rise', 9], ['Cap', 24], ['Fade', 68]],
   underwater: [['Dome', 2.5], ['Column', 9], ['Crown', 14], ['Fall', 26], ['Surge', 48]],
   fertilizer: [['Fire', 4], ['Blast', 5.12], ['Dome', 6.1], ['Rise', 12], ['Cap', 26], ['Fade', 60]],
@@ -141,7 +141,7 @@ const EXPLOSION_AT = {
   quarry: [['First holes', 0.7], ['Whole row', 2.6], ['Slide', 5], ['Dust', 13], ['Clear', 34]],
 };
 /** Knobs that a kind does not read. */
-const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
+const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'lid', 'boil', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
 /** Knobs that stand as buttons at the top. */
 const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes']);
 const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: EXPLOSION_PITCH[v.kind] ?? 1, zoom: z }], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }], ['High', { pitch: 16, zoom: z * 0.95 }], ['Above', { pitch: 48, zoom: z * 0.9 }]]; };

@@ -17,7 +17,7 @@ const GRIDS = [{ across: 64, up: 88, tiles: 11, steps: 72 }, { across: 80, up: 1
 const SHARP = [0.72, 0.6, 0.5, 0.42];
 const STEP = 1 / 30;
 /** The shot's age at which the next one starts, by kind. */
-const AGAIN = { eruption: 150, desert: 75, ocean: 85, underwater: 70, fertilizer: 72, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45, fireworks: 60, grain: 60, rocket: 58, meteor: 60, asteroid: 80, moon: 60, implosion: 45, paint: 45, frozen: 45 };
+const AGAIN = { eruption: 150, desert: 90, ocean: 85, underwater: 70, fertilizer: 72, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45, fireworks: 60, grain: 60, rocket: 58, meteor: 60, asteroid: 80, moon: 60, implosion: 45, paint: 45, frozen: 45 };
 /** Pieces, burning or bare rock, for the kinds that throw them: their speed, how hard they fall, when they leave, and how many of them glow. */
 const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.95, 45, 5, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 85, 0.35, 0], grain: [0.8, 60, 3.95, 0.3], implosion: [1.1, 70, 5.2, 0.15], frozen: [1.15, 70, 0, 0.45] };
 /** The ground after each kind: the burnt patch's radius in the gas's world, how dark it is, and how far things break, in real metres. */

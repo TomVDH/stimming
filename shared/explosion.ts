@@ -421,7 +421,7 @@ float fl3Swell(vec4 dye, ivec3 c) {
 
 // Dye: r smoke, g heat, b steam, a the part of the smoke that is dust.
 const DYE = /* glsl */`${EMITTERS}
-uniform float uDiss, uCool, uPaint;
+uniform float uDiss, uCool, uPaint, uBoil;
 uniform vec3 uDrain;
 uniform vec4 uCeil;
 uniform sampler2D uLift;
@@ -445,6 +445,14 @@ void main() {
   }
   // At the ceiling the gas is as warm as the air, so it stays there.
   heat *= 1.0 - min(uDt * uCeil.w * smoothstep(uCeil.x, uCeil.y, P.y), 1.0);
+  // Water freezing in the cap gives off heat, in patches: each one pushes up a new tower.
+  if (uBoil > 0.0) {
+    float high = smoothstep(0.55, 0.85, (P.y - uFloor) / (uCeil.x - uFloor)), spot = vn3(P / uUnit * 0.17 + vec3(0.0, -uTime * 0.05, uTime * 0.035)) * 0.65 + vn3(P / uUnit * 0.41 + 5.0 + uTime * 0.04) * 0.35;
+    float warm = uBoil * high * smoothstep(0.5, 0.72, spot) * smoothstep(0.08, 0.5, ash);
+    heat += max(warm - heat, 0.0) * (1.0 - exp(-uDt * 0.9));
+    // The same water thickens the cloud, so the cap does not thin out as it grows.
+    add += warm * 0.11 * uDt * smoothstep(1.6, 0.5, ash);
+  }
   float ball = inBall(P);
   // Paint: the ball holds three pigments side by side. The heat channel carries the third.
   vec3 share = vec3(0.0);
@@ -740,7 +748,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
   /** What the gas passes read. */
   const G = {
     uJetP: { value: [vec4(), vec4()] }, uJetA: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] }, uJetK: { value: [vec4(), vec4()] },
-    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uFlare: { value: 0 }, uSink: { value: 0 }, uPaint: { value: 0 }, uShape: { value: vec3([1, 0, 0]) }, uWall: { value: vec4() }, uWallPush: { value: new THREE.Vector2() }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
+    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uFlare: { value: 0 }, uSink: { value: 0 }, uPaint: { value: 0 }, uBoil: { value: 0 }, uShape: { value: vec3([1, 0, 0]) }, uWall: { value: vec4() }, uWallPush: { value: new THREE.Vector2() }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
     uStep: { value: 0 }, uWind: { value: new THREE.Vector2() }, uSwell: { value: 0 }, uDiss: { value: 0 }, uCool: { value: 0 },
     uCeil: { value: vec4() }, uDrain: { value: vec3([drain.lo, drain.hi, drain.rate]) },
   };
@@ -787,9 +795,9 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
   function set(next: Readonly<Partial<Record<string, number>>> = {}) {
     for (const k of Object.keys(v) as (keyof ExplosionValues)[]) { const x = next[k]; if (typeof x === 'number') v[k] = x; }
     fluid.set({ buoyancy: v.buoyancy, weight: v.weight, turbulence: v.turbulence, vorticity: v.vorticity });
-    G.uSwell.value = v.swell; G.uCool.value = v.cooling; G.uDiss.value = v.fallout; G.uMoist.value = v.moist;
+    G.uSwell.value = v.swell; G.uCool.value = v.cooling; G.uDiss.value = v.fallout; G.uMoist.value = v.moist; G.uBoil.value = v.boil;
     // The knob's ceiling is a share of its height deep; the host's own ceiling stands when the knob is 0.
-    if (v.ceiling > 0) G.uCeil.value.set(floor + v.ceiling * unit, floor + v.ceiling * 1.35 * unit, 1.2, 0.5);
+    if (v.ceiling > 0) G.uCeil.value.set(floor + v.ceiling * unit, floor + v.ceiling * 1.35 * unit, 1.2 * v.lid, 0.5 * v.lid);
     else G.uCeil.value.set(ceil.lo, ceil.hi, ceil.rate, 0);
     uniforms.uExBil.value.set(v.lobe * per, v.depth, v.fine);
     uniforms.uExNitro.value = v.nitro; uniforms.uExMicro.value = v.micro; uniforms.uExTongue.value = v.tongue;

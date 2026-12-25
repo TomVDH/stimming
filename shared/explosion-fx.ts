@@ -4,7 +4,7 @@ import type { FxSpec } from './fx-spec.js';
 
 const D = {
   lobe: 21.4, depth: 0.85, fine: 0.3, micro: 0, life: 18,
-  swell: 0.03, buoyancy: 8, turbulence: 60, vorticity: 1.6, cooling: 0.11, fallout: 0.006, weight: 0.4, ceiling: 0, moist: 0,
+  swell: 0.03, buoyancy: 8, turbulence: 60, vorticity: 1.6, cooling: 0.11, fallout: 0.006, weight: 0.4, ceiling: 0, lid: 1, boil: 0, moist: 0,
   extinction: 1.8, fade: 0, albedo: 0.55, dust: 1, nitro: 0, flame: 1, flameAt: 2.5, tongue: 0,
   flash: 1, shock: 0,
 };
@@ -26,6 +26,8 @@ export const EXPLOSION_FX = {
     ['fallout', 'Fallout rate', 0, 0.1, 0.001, D.fallout, 'Share of the smoke that falls out each second.'],
     ['weight', 'Smoke weight', -2, 14, 0.1, D.weight, 'Pull per unit of smoke. High is water, which falls back.'],
     ['ceiling', 'Stabilisation height', 0, 80, 1, D.ceiling, 'Where the cloud stops rising and spreads, in units. 0 is no limit.'],
+    ['lid', 'Stabilisation strength', 0, 1, 0.01, D.lid, 'How hard the rise stops there. Low lets the top go on climbing.'],
+    ['boil', 'Latent heat', 0, 1.5, 0.01, D.boil, 'Heat that freezing water gives off in the cap. It pushes up new towers.'],
     ['moist', 'Humidity', 0, 1, 0.01, D.moist, 'Lifted damp air turns to rings and caps of white mist.'],
     ['extinction', 'Extinction', 0.2, 4, 0.05, D.extinction, 'How fast smoke blocks light, per unit.'],
     ['fade', 'Thin smoke fade', 0, 1, 0.01, D.fade, 'Lets thin smoke fade out softly, not break up.'],
@@ -40,7 +42,7 @@ export const EXPLOSION_FX = {
   ],
   sections: [
     ['Billow shape', ['lobe', 'depth', 'fine', 'micro', 'life']],
-    ['Rise and spread', ['buoyancy', 'swell', 'ceiling', 'weight', 'turbulence', 'vorticity']],
+    ['Rise and spread', ['buoyancy', 'swell', 'ceiling', 'lid', 'boil', 'weight', 'turbulence', 'vorticity']],
     ['Smoke colour', ['albedo', 'dust', 'nitro', 'extinction']],
     ['Fire', ['flame', 'flameAt', 'tongue', 'flash']],
     ['Air', ['moist', 'shock']],
@@ -77,7 +79,7 @@ type KindSpec = {
  */
 export const EXPLOSION_KINDS = {
   eruption: { label: 'Eruption', pace: 1, scale: 1, ring: 0, glare: 0, ground: 'land', smoke: [0.8, 0.03, 50], flash: ORANGE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.32, life: 11, swell: 0.045, buoyancy: 15, turbulence: 40, vorticity: 1.8, cooling: 0.07, fallout: 0.003, ceiling: 60, moist: 0.12, fade: 0.5, albedo: 0.62, flame: 1.9, flameAt: 1, tongue: 1 } },
-  desert: { label: 'Nuclear, desert', pace: 0.7, scale: 1, ring: 1, glare: 7, ground: 'land', smoke: [0.83, 0.014, 78], flash: WHITE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.28, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 38, fade: 0.65, albedo: 0.95, dust: 0.9, nitro: 0.9, flame: 1.8, flameAt: 2, tongue: 0.25, shock: 1 } },
+  desert: { label: 'Nuclear, desert', pace: 0.7, scale: 1, ring: 1, glare: 7, ground: 'land', smoke: [0.83, 0.014, 78], flash: WHITE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.28, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 34, lid: 0.3, boil: 0.5, fade: 0.65, albedo: 0.95, dust: 0.9, nitro: 0.9, flame: 1.8, flameAt: 2, tongue: 0.25, shock: 1 } },
   ocean: { label: 'Nuclear, ocean', pace: 0.5, scale: 2.6, ring: 0.5, glare: 7, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 14, depth: 0.95, fine: 0.5, micro: 0.25, life: 10, swell: 0.04, buoyancy: 26, turbulence: 10, vorticity: 1.2, cooling: 0.025, fallout: 0.001, ceiling: 40, moist: 0.5, fade: 0.65, albedo: 1, dust: 1.2, nitro: 0.35, flame: 2, flameAt: 1.8, tongue: 0.25, shock: 1 } },
   underwater: { label: 'Nuclear, underwater', pace: 0.8, scale: 1, ring: 0, glare: 0, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 16, depth: 0.85, fine: 0.45, micro: 0.35, life: 8, swell: 0.02, buoyancy: 9, turbulence: 30, vorticity: 1.5, cooling: 0.08, fallout: 0.006, weight: 8, fade: 0.6, albedo: 1, dust: 1.2, flame: 0, shock: 0.6 } },
   fertilizer: { label: 'Fertilizer', pace: 1.2, scale: 0.16, ring: 1, glare: 0, ground: 'land', smoke: [0.56, 0.105, 38], flash: ORANGE, values: { lobe: 16, depth: 1, fine: 0.5, micro: 0.3, life: 9, swell: 0.03, buoyancy: 25, turbulence: 14, vorticity: 1, cooling: 0.055, fallout: 0.003, ceiling: 38, fade: 0.6, albedo: 1, dust: 1.05, moist: 0.06, flame: 1.7, flameAt: 1.5, tongue: 1, shock: 1.2 } },
