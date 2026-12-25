@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T12:48:41Z
+updated_at: 2026-12-25T12:52:18Z
 parent: stimming-9y5h
 ---
 
@@ -99,6 +99,7 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Taillights in Blender, all closed: on each side two covers with a rolled edge (red over clear), two housings with a ribbed chamber, two rubber rings. The brightness of the backs is read from the photos (Tom, 2026-12-25: "Yes, do the taillights")
 - [x] Headlights in Blender, all closed: a clear cover with a rolled edge, one silver sheet with dish, bowl, rolled ring and amber frame, a bulb in its collar, a ribbed amber lamp under a smooth cover, and a rubber ring. The dent beside the bumper lamp is out (Tom, 2026-12-25: "Yes, do the headlights")
 - [x] Both front wings draw in by up to 14 mm between the shoulder and the flare of the arch; all their edges stay (Tom, 2026-12-25: "this can be tapered inward a little on both sides")
+- [x] Both windscreen pillars are the same to 0.0 mm, 28 mm wide under the roof and 36 mm at the foot (they ran from 22 to 45), and the rubber turns to the hood in one round bend (Tom, 2026-12-25: "ensure that the front pillars beside the windshield are consistent")
 - [ ] The rest in Blender: grille, mirrors, cabin, door handle openings
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
