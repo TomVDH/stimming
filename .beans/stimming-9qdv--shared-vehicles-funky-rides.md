@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T06:46:20Z
+updated_at: 2026-12-25T06:57:23Z
 parent: stimming-9y5h
 ---
 
@@ -43,3 +43,7 @@ Tom: "impressive but tail lights not quite", with the maker's workshop manual fo
 ## The sheet is approved (2026-12-24)
 
 Tom: "yes well done" to the tail lamps; then sides and front; headlamps traced from a photo of a green 2000; "pls grill middle bar is same width -- ensure alignment -- then let's produce". The 3D body follows docs/plans/compact-sedan.mjs. This car may use about 15,000 triangles near; City lab gets a simple sky for its cars.
+
+## The close-up body (2026-12-24)
+
+shared/vehicles/compact.ts builds the near car from the sheet: body, see-through glass, cabin, lamps, grille and five-spoke wheels. It has 21,214 triangles near, above the 15,000 planned; the far car keeps 1,892. City lab's cars mirror a simple sky. Not done: the glass in the WebGPU rig. Tom's look is open.

@@ -10,6 +10,8 @@ import {
 import type { BufferGeometry, Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSkin } from './carbody.js';
+import { compactBody, compactWheel } from './compact.js';
+import type { Coat as CloseCoat } from './compact.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR } from './sizes.js';
 import { ROLL_Y } from './springs.js';
@@ -57,6 +59,8 @@ interface Kind {
   cover?: { deck: Point[]; nose: Point[]; tail: Point[]; panes: Line; sill: number; head: number };
   /** Wide spokes in a bright rim, this wide. */
   spoke?: number;
+  /** Its near body comes from compact.ts. The far body is the one described here. */
+  close?: boolean;
   /** Dark wheel wells, painted door handles and round mirrors. */
   neat?: boolean;
   /** The distance between the wheels' middles. Without it the wheels stand a little inside the body. */
@@ -308,7 +312,7 @@ KINDS.evsedan = {
 // A family sedan of the year 2000. Every number is read from the maker's side, front and top drawings.
 // The front overhang is 0.12 m shorter than the rear one. The glass and the pillars bow in plan.
 KINDS.compact = {
-  label: 'Compact sedan, 2000', style: 'compact', ...CAR.compact, spoke: 0.075, neat: true, track: 1.475, inset: 0.2, bow: [0.2, 0.22],
+  label: 'Compact sedan, 2000', style: 'compact', ...CAR.compact, spoke: 0.075, neat: true, close: true, track: 1.475, inset: 0.2, bow: [0.2, 0.22],
   nose: [[2.1, 0.235], [2.165, 0.33], [2.18, 0.42], [2.175, 0.525], [2.105, 0.57], [2.045, 0.7]],
   top: [[1.98, 0.777], [1.8, 0.81], [1.5, 0.858], [1.18, 0.897], [0.96, 0.917], [-1.2, 0.955], [-1.6, 1.03], [-1.77, 1.05], [-2.05, 1.045], [-2.17, 1.01], [-2.2, 0.92], [-2.225, 0.7], [-2.285, 0.635], [-2.3, 0.58], [-2.3, 0.42], [-2.2, 0.28], [-2.17, 0.24]],
   glass: [[1.0, 0.891], [0.22, 1.33], [-1.14, 1.315], [-1.82, 1.045], [-1.77, 0.93], [0.95, 0.85]],
@@ -590,6 +594,17 @@ function finished(m: MeshPhysicalMaterial, finish: Finish) {
   };
   m.customProgramCacheKey = () => `${key}|${finish}`;
 }
+/** Makes glass that shows the cabin. A reflection hides what is behind it. */
+function clear(m: MeshStandardMaterial) {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  Object.assign(m, { transparent: true, opacity: 0.38, depthWrite: false, metalness: 0 });
+  m.color.set(0x0c1412);
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float shine = clamp( dot( totalSpecular, vec3( 0.4 ) ), 0.0, 1.0 );\ndiffuseColor.a = diffuseColor.a + ( 1.0 - diffuseColor.a ) * shine;\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => `${key}|clear`;
+}
 /** The body's place in a car as a matrix, the same as the shader's, for parts that a toy adds. */
 export const swayMatrix = (out: Matrix4, { y, pitch: p, roll: r }: { y: number; pitch: number; roll: number }): Matrix4 => out.set(1, -p, 0, ROLL_Y * p, p, 1, r, y, 0, -r, 1, ROLL_Y * r, 0, 0, 0, 1);
 
@@ -640,6 +655,29 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
   const chrome = keep(new MeshStandardMaterial({ color: 0x969a9f, roughness: 0.2, metalness: 0.85 }));
   const tail = keep(new MeshStandardMaterial({ color: 0x5a0d0a, roughness: 0.15, metalness: 0.2 }));
   const plate = keep(new MeshStandardMaterial({ color: 0xb9b8ae, roughness: 0.45 }));
+
+  // Small coloured parts share one material, so they add one draw.
+  let bits: Material | null = null;
+  const coat = (c: Coat, g: BufferGeometry): Material => {
+    if (typeof c === 'string') return { dark: trim, paint: body, red: tail, lamp: chrome }[c];
+    const { r, g: green, b } = new Color(c), n = g.attributes.position.count, a = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) a.set([r, green, b], 3 * i);
+    g.setAttribute('color', new Float32BufferAttribute(a, 3));
+    return bits ??= keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 }));
+  };
+  if (k.close && !far) {
+    const own = (c: CloseCoat, g: BufferGeometry): Material => (typeof c === 'number' ? coat(c, g) : { paint: body, dark: trim, glass, chrome, tail, plate, tyre }[c]);
+    for (const [c, g] of compactBody()) { K.put(own(c, g), g, K.at(0, 0, 0)); g.dispose(); }
+    const wheel = compactWheel(k.r), steer = (r() - 0.5) * 0.3;
+    for (const x of [k.wb / 2, -k.wb / 2]) for (const z of [1, -1]) {
+      const W = new Matrix4().compose(new Vector3(x, k.r, z * k.track! / 2), new Quaternion().setFromEuler(new Euler(0, x > 0 ? steer : 0, 0)), new Vector3(1, 1, 1));
+      // The left wheels show the same face, turned round.
+      const placed = W.clone().multiply(new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI));
+      for (const [c, g] of wheel) K.put(own(c, g), g, placed, W);
+    }
+    wheel.forEach(([, g]) => g.dispose());
+    return done(null);
+  }
 
   // The body, a narrower glasshouse, and the roof panel over it.
   const gw = k.W - (k.inset ?? 0.3), wedge = flat ? makeWedge({ ...k, half: k.W / 2, axle: k.wb / 2, sill: k.sill! }) : null;
@@ -702,15 +740,6 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     for (let i = 0; i < p.count; i++) p.setZ(i, z * (skin(p.getX(i), p.getY(i)) + 0.002));
     K.put(trim, g, one);
     g.dispose();
-  };
-  // Small coloured parts share one material, so they add one draw.
-  let bits: Material | null = null;
-  const coat = (c: Coat, g: BufferGeometry): Material => {
-    if (typeof c === 'string') return { dark: trim, paint: body, red: tail, lamp: chrome }[c];
-    const { r, g: green, b } = new Color(c), n = g.attributes.position.count, a = new Float32Array(3 * n);
-    for (let i = 0; i < n; i++) a.set([r, green, b], 3 * i);
-    g.setAttribute('color', new Float32BufferAttribute(a, 3));
-    return bits ??= keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 }));
   };
   /** A strip on the side between two lines of points, this far off the body. */
   const strip = (inner: Line, outer: Line, z: number, off = 0.012, c: Coat = 'dark') => {
@@ -850,25 +879,31 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
   }
   [tg, well, disc, hub, spoke].forEach(g => g.dispose());
   ring?.dispose();
-  K.build(group, keep);
-  if (rig) {
-    [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
-    if (lamps) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
-    if (face) rigged(face);
-    if (bits) rigged(bits);
-    // The shadow follows the same shape.
-    const depth = keep(rigged(new MeshDepthMaterial({ depthPacking: RGBADepthPacking })));
-    for (const o of group.children) o.customDepthMaterial = depth;
-  }
+  return done(face);
 
-  // The contact patch: one transparent quad, flat on the road.
-  const pad = new Mesh(keep(new PlaneGeometry(k.L + 0.5, k.W + 0.5)), keep(new MeshBasicMaterial({ map: contactTexture(keep), transparent: true, depthWrite: false, color: 0x000000 })));
-  pad.rotation.x = -Math.PI / 2;
-  pad.position.y = 0.012;
-  pad.renderOrder = -1;
-  group.add(pad);
-  if (!flat) finished(body, finish);
-  return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.track ?? k.W - 0.32 };
+  /** Joins the parts, and gives the materials their shaders. */
+  function done(face: Material | null): Car {
+    K.build(group, keep);
+    if (rig) {
+      [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
+      if (lamps) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
+      if (face) rigged(face);
+      if (bits) rigged(bits);
+      // The shadow follows the same shape.
+      const depth = keep(rigged(new MeshDepthMaterial({ depthPacking: RGBADepthPacking })));
+      for (const o of group.children) o.customDepthMaterial = depth;
+    }
+
+    // The contact patch: one transparent quad, flat on the road.
+    const pad = new Mesh(keep(new PlaneGeometry(k.L + 0.5, k.W + 0.5)), keep(new MeshBasicMaterial({ map: contactTexture(keep), transparent: true, depthWrite: false, color: 0x000000 })));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = 0.012;
+    pad.renderOrder = -1;
+    group.add(pad);
+    if (!flat) finished(body, finish);
+    if (k.close && !far) clear(glass);
+    return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.track ?? k.W - 0.32 };
+  }
 }
 
 /** The inside of a car, as its driver sees it: the dash, the wheel, the roof lining and the doors. eye: the driver's eye.

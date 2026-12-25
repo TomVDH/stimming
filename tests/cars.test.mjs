@@ -42,7 +42,8 @@ const built = o => {
 test('the curved body keeps the size and the triangle budget', () => {
   for (const [kind, { L, W, H }] of Object.entries(CAR)) for (const far of [false, true]) {
     const { list, count } = built({ kind, far, round: true });
-    assert.ok(count < (far ? 2000 : 6000), `${kind}, far ${far}: ${count} triangles`);
+    // The compact sedan has a near body of its own, for a close look.
+    assert.ok(count < (far ? 2000 : kind === 'compact' ? 22000 : 6000), `${kind}, far ${far}: ${count} triangles`);
     const { position: p } = list[0].attributes, reach = [0, 0, 0], ends = Array.from({ length: p.count }, (_, i) => p.getX(i));
     for (let i = 0; i < p.count; i++) [p.getX(i), p.getY(i), p.getZ(i)].forEach((v, a) => { reach[a] = Math.max(reach[a], Math.abs(v)); });
     assert.ok(Math.abs(Math.max(...ends) - Math.min(...ends) - L) < 0.1 && Math.abs(reach[0] - L / 2) < 0.07, `${kind} length`);

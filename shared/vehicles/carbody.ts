@@ -36,7 +36,7 @@ export interface Skin {
 const A = new Vector3(), B = new Vector3(), C = new Vector3();
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** A smooth line through points, sorted by their first number. It never overshoots a point. */
-function through(points: Point[]): (x: number) => number {
+export function through(points: Point[]): (x: number) => number {
   const p = [...points].sort((a, b) => a[0] - b[0]), n = p.length;
   if (n === 1) return () => p[0][1];
   const d = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
