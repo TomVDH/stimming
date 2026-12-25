@@ -5,6 +5,7 @@ const D = { room: 1.6, sun: 0.03 };
 export const BLOCKLIGHT_FX = {
   id: 'blocklight', group: 'Block light', defaults: D,
   role: 'effect',
+  takes: { key: 'uKey', keyColour: 'uKeyC', ambient: 'uSky', lamps: 'uLampK' },
   partners: ['probegi', 'vehicles'],
   neutral: { room: 0, sun: 0 },
   rows: [

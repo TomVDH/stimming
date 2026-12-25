@@ -4,7 +4,8 @@ import type { FxSpec } from '../fx-spec.js';
 const D = { sun: 3.6, sky: 1.5, rear: 0, lamps: 1, expose: 1.1, moon: 0.4, speed: 1 };
 export const DAYLIGHT_FX = {
   id: 'daylight', group: 'Daylight', defaults: D,
-  role: 'driver',
+  role: 'part',
+  takes: { key: 'world.aimKey(dir)', keyColour: 'key.color', keyLevel: 'key.intensity', ambient: 'fill.color', day: 'cut.uCut', night: 'toneMappingExposure', lamps: 'uLampK', cover: 'key.intensity' },
   partners: ['daytime', 'weather'],
   neutral: { sun: 0, sky: 0, lamps: 0, expose: 0, moon: 0 },
   rows: [

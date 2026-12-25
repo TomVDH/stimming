@@ -30,7 +30,10 @@ The code that a cut-open diorama needs moves out of `transit/` into `shared/dior
 - [x] 7. The view, the input, the frame loop, the hour and the weather
 - [x] 8. The walkers: routes and crowd
 - [x] A guide with code, for the next diorama
-- [ ] Shader bench cards for the kit's effects (cutaway, block surfaces, block light). The Shader bench chat was asked on 2026-12-25 whether it wants a card each or one for the kit
+- [ ] Cards, one for each effect: cutaway, block surfaces, block light, traced shadows, puddle mirror, rain crowds. Tom says when. Tell the Shader bench chat before each one, and commit only our hunks of `shaderbench/cards.js`
+- [ ] Then run `node tools/benchuse.mjs` (it reads the cards)
+- [ ] The kit's `weather.ts` keeps its own wetness. The shared Weather driver gives `wet` now (`stimming-i5ra`): take it from there when Transit hub looks the same
+- [ ] Debt: the kit's effects are WebGL2 only, and the standard says WebGPU first
 
 ## State, 2026-12-25
 
@@ -43,3 +46,11 @@ The code that a cut-open diorama needs moves out of `transit/` into `shared/dior
 
 - The trench lies askew. The walls that sink are square to the axes, so `cut.ts` needs one more kind of wall.
 - The puddles' mirror knows one street level.
+
+## What the Shader bench chat said, 2026-12-25
+
+Its reading of the standard, not Tom's word.
+
+- A front and a card for each effect, not one card for the kit. None of the kit is in its plans under another name.
+- Extend the shared modules under the kit, never copy them. Checked: `skin.ts`, `probes.ts`, `puddle.ts` and `rain.ts` call `surfaces-gl.ts`, `water.js`, `wetground.ts`, `probegi.ts` and `precipfield.js`, and hold no copy of their maths.
+- It asks where the puddles' mirror belongs: in Wet ground, or as a module that needs it. Now it stands in the kit and takes Wet ground's knobs. Open until its card is made.
