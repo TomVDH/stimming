@@ -1,0 +1,22 @@
+---
+# stimming-siye
+title: 'Shader bench: retire the old harbour scene (the dockyard)'
+status: todo
+type: task
+created_at: 2026-12-25T02:39:15Z
+updated_at: 2026-12-25T02:39:15Z
+parent: stimming-sluc
+---
+
+Tom, 2026-12-24 (voice): "Albedo is a standard scene for all of them, like the one that we currently have for clouds and whatnot. We are retiring that old low poly harbor scene completely. Some of the shader cards will have their own individual little like scene, and that's okay."
+
+Where it still stands (grep, 2026-12-24):
+- [ ] The fallback of every card on Albedo: onAlbedo() in cards.js (fallbackName 'Dockyard'). A new fallback is needed for when Albedo does not load: the card's own scene, or a plain notice.
+- [ ] A Scene pick on the cards that withScene() builds (Albedo, own, Dockyard): Glow, Bloom grade and depth of field, Smoke, Pane drops, World precipitation, Flash guard
+- [ ] Daytime: Scene pick Albedo, Field, Dockyard
+- [ ] Bokeh: Scene pick Albedo, Dockyard (bokehbench.js)
+- [ ] Clouds, Cloud light model: its Standard scene is the harbour stage. It needs Albedo or a small scene of its own.
+- [ ] All together: Scene Harbour and Open sea (index.html, shared/environment.js). It retires with the Systems view (plan step 7).
+- [ ] Files: stage.js, stages.js, diorama.js, and the harbour parts of bench.js, filmbench.js, gradebench.js; tools/diorama-export.py
+- [ ] Docs: shaderbench/AGENTS.md lines on the dockyard fallback; docs/standards/shared-fx.md
+- [ ] Check first: does any toy load the dockyard files

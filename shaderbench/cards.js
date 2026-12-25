@@ -193,6 +193,8 @@ const SEA_KEYS_ALL = new Set(SEA_FX.rows.map(r => r[0]));
 const seaLabIdle = (k, v) => (k === 'expo' ? !v.engine : ['hour', 'top'].includes(k) ? !!v.engine : k === 'legs' ? !!v.engine || v.sim < 2 : k === 'legR' && (!!v.engine || v.sim < 2 || !v.legs));
 // The words of a weather report (METAR), each in the middle of its eighths.
 const SKY_COVER = [['Clear', 0, 'No low cloud.'], ['Few', 0.2, '1 to 2 eighths of the sky.'], ['Scattered', 0.45, '3 to 4 eighths.'], ['Broken', 0.75, '5 to 7 eighths.'], ['Overcast', 1, 'All 8 eighths.']];
+// The Albedo scene's option tips, for each card on it.
+const VIEW_TIPS = ['The whole bay.', 'The city and the water.', 'The skyline.'], SUMMER_TIPS = ['The sun of the equinox.', 'The sun of 21 June.'];
 // The Clouds card's words for its test scene (docs/standards/shared-fx.md, Controls).
 const CLOUD_SCENES = [['Standard', 'The deck over the street-corner stage.'], ['Own', 'The first sky of this card.']];
 const CLOUD_LABELS = { hour: 'Time of day', expo: 'Light level', wind: 'Time lapse' };
@@ -512,7 +514,7 @@ export const BENCH = {
     })]] : []), ['Sky cover', 'Sets Cloud cover, by the eighths of the sky that a weather report names.', SKY_COVER.map(([n, cover, tip]) => [n, v.cover === cover, { cover }, tip]), 'cover']],
     off: { cover: 0, high: 0 }, lab: ['scene', 'cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
     names: { scene: CLOUD_SCENES.map(s => s[0]), view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
-    nameTips: { view: ['The whole bay.', 'The city and the water.', 'The skyline.'], move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: ['The sun of the equinox.', 'The sun of 21 June.'], plane: ['No airplane.', 'It crosses the sky over the city.', 'It lands over the bay and passes above the terrace.'] },
+    nameTips: { view: VIEW_TIPS, move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: SUMMER_TIPS, plane: ['No airplane.', 'It crosses the sky over the city.', 'It lands over the bay and passes above the terrace.'] },
     hide: (k, v) => k === 'scene' || (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
     fmt: { hour: clockOf, cHour: clockOf }, units: { cover: [100, ' %', 1], high: [100, ' %', 0], base: [1, ' km', 2], top: [1, ' km', 2], sheet: [1, ' km', 1], dens: [1, ' /km', 1], ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
     tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), ...CLOUD_TIPS },
@@ -694,15 +696,15 @@ export const BENCH = {
   weather: { name: 'Weather', file: 'weather.js',
     family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.weathered), loadFor: v => v.scene === ON_ALBEDO,
     fallback: { scene: ON_CHART }, fallbackName: 'Road', needs: 'WebGL2',
-    start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf },
-    chips: v => [['Scene', 'What the weather acts on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', 'Cloud cover, haze, fog and light over a calm bay.'), pick(v, 'scene', ON_CHART, 'Road', 'Visibility along a road to the hills.')]],
+    start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf }, units: { storm: [100, ' %', 0], fog: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0] },
+    chips: v => [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', 'Cloud cover, haze, fog and light over a calm bay.'), pick(v, 'scene', ON_CHART, 'Road', 'Visibility along a road to the hills.')]],
       ['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])]],
     read: weatherRead,
     hide: (k, v) => k === 'scene' || (v.scene === ON_ALBEDO ? ['yaw', 'wHour'] : ['hour', 'view', 'summer']).includes(k),
     ...fromFront(WEATHER_FX, [['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0],
-      ['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0]],
-    { hour: 'The time of day.', summer: 'Follow the sun over Vancouver on 21 June.', view: 'Camera position.', wHour: 'The time of day.', yaw: 'Turns the camera.' }),
-    names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] } },
+      ['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0]],
+    { scene: 'The test scene.', hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', wHour: 'The sun and the sky follow the hour.', yaw: 'Turns the camera left and right.' }),
+    names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS } },
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
   water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
     family: 'water', scene: 'lake and open sea', sheet: true, run: ['play'],
