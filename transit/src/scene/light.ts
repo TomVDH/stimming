@@ -11,6 +11,7 @@ import { FOLK_GLSL, folkSun, folkUniforms } from './folk.ts';
 import { BLOCKS, GREY, mapBig, SOLID, uReach } from './grey.ts';
 import { AREA, V } from './vehicles.ts';
 import { LAMPS, PALE, WARM } from './lamps.ts';
+import { makeRain } from './rain.ts';
 import { fill, key, scene } from './world.ts';
 
 /** The light's own values; the Dev sheet (?dev) edits them. sun is the sun's width as a slope, room the lit ceilings underground. */
@@ -33,7 +34,7 @@ let build = async () => {};
 export const relit = () => build();
 let field: Data3DTexture, tones: Data3DTexture;
 /** The uniforms that every lit material shares. uRays is 1 while the rays know the sun's place, and uLampK is the lamps' light. */
-export const uniforms: Uniforms = { uRays: { value: 0 }, uLampK: { value: 0 }, uLamp: { value: null }, uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun }, uFull: { value: 1 }, uSoft: { value: null } };
+export const uniforms: Uniforms = { uRays: { value: 0 }, uLampK: { value: 0 }, uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun }, uFull: { value: 1 }, uSoft: { value: null } };
 /** Turns the bounced light and the traced shadows on or off. Off, the soft light and the shadow map take their place. */
 export function setFull(on: boolean) {
   full = on;
@@ -44,6 +45,12 @@ export function setFull(on: boolean) {
   soften();
 }
 let full = true, warmed = false;
+/** Turns the rays off for one view, and gives back how to turn them on. */
+export function plainLight() {
+  const was = uniforms.uFull.value;
+  if (warmed) uniforms.uFull.value = 0;
+  return () => { uniforms.uFull.value = was; };
+}
 const raw = (t: Texture) => (renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture;
 
 const FIELD = (lo: number[], hi: number[], top: number) => /* glsl */`
@@ -75,25 +82,32 @@ float fieldSun(vec3 p, vec3 n, vec3 l, float wide) {
 const STEP = 1.5, LOW = [-100, LO[1], LO[2]], GRID = [134, 107, 34] as const, WIDE = [GRID[0] * STEP, GRID[2] * STEP, GRID[1] * STEP];
 // The lamps' light stands on the same grid: the mean, then its lean along x, y and z.
 const SOFT = /* glsl */`
-uniform highp sampler3D uSoft, uLamp;
+uniform highp sampler3D uSoft;
 uniform float uLampK;
+// One texture holds both grids, the soft light under the lamps: a shader has only 16 pictures.
+vec4 gridAt(vec3 p, float part) {
+  vec3 c = clamp((p - ${v3(LOW)}) / ${v3(WIDE)}, 0.0, 1.0).xzy;
+  c.z = (clamp(c.z * ${f(GRID[2])}, 0.5, ${f(GRID[2] - 0.5)}) + part * ${f(GRID[2])}) / ${f(GRID[2] * 2)};
+  return textureLod(uSoft, c, 0.0);
+}
 vec3 lampAt(vec3 p, vec3 n) {
   if (uLampK <= 0.0) return vec3(0.0);
-  vec4 s = textureLod(uLamp, clamp((p + n * 0.6 - ${v3(LOW)}) / ${v3(WIDE)}, 0.0, 1.0).xzy, 0.0);
+  vec4 s = gridAt(p + n * 0.6, 1.0);
   return mix(${v3(WARM.toArray())}, ${v3(PALE.toArray())}, step(8.0, p.y)) * uLampK * max(s.x + dot(s.yzw, n), 0.0);
 }
 vec3 softAt(vec3 p, vec3 n) {
-  vec3 c = clamp((p + n * 0.9 - ${v3(LOW)}) / ${v3(WIDE)}, 0.0, 1.0);
-  vec4 s = textureLod(uSoft, c.xzy, 0.0);
+  vec4 s = gridAt(p + n * 0.9, 0.0);
   return s.rgb * (1.0 + s.a * n.y);
 }
 `;
 // The key light, for the reflections.
 const mirrored: Uniforms = { uKey: { value: new Vector3() }, uKeyC: { value: new Vector3() } };
 let stale = true, soften = () => {}, warm = async () => {};
-/** A pass that fills the grid, layer by layer. main sets gl_FragColor for the point p, which stands clear of the solids. */
-function layers(own: Uniforms, glsl: string, main: string) {
-  const layer = { value: 0 }, to = new WebGL3DRenderTarget(...GRID, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+const grids = new WebGL3DRenderTarget(GRID[0], GRID[1], GRID[2] * 2, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+uniforms.uSoft.value = grids.texture;
+/** A pass that fills one of the two grids, layer by layer. main sets gl_FragColor for the point p, which stands clear of the solids. */
+function layers(own: Uniforms, glsl: string, main: string, part: 0 | 1) {
+  const layer = { value: 0 }, to = grids;
   const m = new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uField: uniforms.uField, ...own, uLayer: layer },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */`${glsl}
@@ -113,7 +127,6 @@ ${main}
   sheet.frustumCulled = false;
   pass.add(sheet);
   return {
-    texture: to.texture,
     // The shader takes seconds the first time, so it builds beside the page. A target sets how it writes its colours.
     async ready() {
       renderer.setRenderTarget(to);
@@ -122,7 +135,7 @@ ${main}
       await done;
     },
     draw() {
-      for (let i = 0; i < GRID[2]; i++) { layer.value = i; renderer.setRenderTarget(to, i); renderer.render(pass, eye); }
+      for (let i = 0; i < GRID[2]; i++) { layer.value = i; renderer.setRenderTarget(to, i + part * GRID[2]); renderer.render(pass, eye); }
       renderer.setRenderTarget(null);
     },
   };
@@ -139,8 +152,7 @@ function softLight(glsl: string) {
     all += e / 6.0;
     lift += n.y * dot(e, BRIGHT);
   }
-  gl_FragColor = vec4(all * ${f(Math.PI)}, clamp(lift / max(2.0 * dot(all, BRIGHT), 1e-4), -0.8, 0.8));`);
-  uniforms.uSoft.value = grid.texture;
+  gl_FragColor = vec4(all * ${f(Math.PI)}, clamp(lift / max(2.0 * dot(all, BRIGHT), 1e-4), -0.8, 0.8));`, 0);
   warm = async () => {
     await grid.ready();
     warmed = true;
@@ -176,10 +188,9 @@ bool seen(vec3 p, vec3 l, float far) {
     if (!seen(p, l, d)) continue;
     float e = ${f(LAMP)} / (d * d + 0.6) * smoothstep(0.0, 0.45, l.y) * smoothstep(${f(FAR)}, ${f(FAR * 0.6)}, d);
     gl_FragColor += e * vec4(0.25, 0.5 * l);
-  }`);
+  }`, 1);
   await grid.ready();
   grid.draw();
-  uniforms.uLamp.value = grid.texture;
 }
 const names = Object.keys(GREY) as (keyof typeof GREY)[];
 
@@ -207,11 +218,11 @@ export function relight() {
     gl.useProgram(p.p);
     if (p.u.uField) gl.uniform1i(p.u.uField, 6);
     if (p.u.uTone) gl.uniform1i(p.u.uTone, 7);
-    if (p.u.uLamp) gl.uniform1i(p.u.uLamp, 10);
+    if (p.u.uSoft) gl.uniform1i(p.u.uSoft, 10);
   }
   tex(6, field);
   tex(7, tones);
-  tex(10, uniforms.uLamp.value as Texture);
+  tex(10, grids.texture);
   gi.light(({ u }) => {
     const c = key.color, s = fill.color, k = fill.intensity / Math.PI;
     gl.uniform3f(u.uSun!, l.x, l.y, l.z);
@@ -270,7 +281,7 @@ vec3 giAlbedo(vec3 p, vec3 n) {
   return TONES[min(texelFetch(uTone, c, 0).r, ${names.length - 1}u)];
 }
 `;
-  const light = /* glsl */`${scenery}${SOFT.replace('uSoft, uLamp', 'uLamp').replace(/vec3 softAt[\s\S]*$/, '')}
+  const light = /* glsl */`${scenery}${SOFT.replace(/vec3 softAt[\s\S]*$/, '')}
 uniform vec3 uSun, uSunC, uSky;
 uniform float uRoom;
 vec3 giLight(vec3 p, vec3 n, float foot) {
@@ -292,6 +303,7 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
   const flowers = no(['cream', 'ochre', 'lilac']), flat = no(['paint', 'road', 'bed']);
   V.boxes!.fixed([{ geometry: thin.geometry, keep: i => !flowers.includes(tone.getX(i)) && !flat.includes(tone.getX(i)) }], [SOLID.big!]);
   V.boxes!.bake();
+  makeRain(`${glsl.replace(/float fieldSun[\s\S]*$/, '')}${SOFT.replace(/vec3 softAt[\s\S]*$/, '')}`, { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
   build = async () => {
     const gl = renderer.getContext() as WebGL2RenderingContext;
     for (const t of [field, tones]) renderer.initTexture(t);

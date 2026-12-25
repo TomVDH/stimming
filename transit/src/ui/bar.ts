@@ -22,6 +22,11 @@ import { film, lookRow } from '../film.ts';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
 import { apply, chosen, DAY, goTo, HOURS, NIGHT, setHour } from '../time.ts';
 import type { Hour } from '../time.ts';
+import { chosenSky, conditions, setStorm, SKIES, turnTo } from '../weather.ts';
+import type { Sky } from '../weather.ts';
+import { WEATHER_FX } from '../../../shared/weather-fx.js';
+import { WETGROUND_FX } from '../../../shared/wetground.js';
+import { readyMirror, tuneWet, WET } from '../scene/puddle.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
@@ -43,6 +48,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
       options: [['dawn', 'Dawn'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
+    { id: 'sky', label: 'Weather', type: 'choice' as const, display: 'stepper' as const, value: chosenSky(), persist: true,
+      options: [['dry', 'Dry'], ['light', 'Light rain'], ['rain', 'Rain'], ['storm', 'Heavy rain']].map(([value, label]) => ({ value, label })),
+      onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') readyMirror(draw); tv.touch(); wake(); } },
     lookRow(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { setFull(on); draw(); } },
@@ -59,6 +67,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...([['lamps', 'Night: lamps', 3], ['expose', 'Night: exposure', 3], ['moon', 'Night: moonlight', 2]] as const).map(([k, label, max]) => (
       { id: `night-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: NIGHT[k], persist: true, group: 'Daytime',
         onInput: (v: number) => { NIGHT[k] = v; apply(); draw(); } })),
+    ...fxRows(WEATHER_FX, { storm: conditions.storm }, (_k, v) => { setStorm(v); readyMirror(draw); apply(); draw(); }, { only: ['storm'], persist: false }),
+    ...fxRows(WETGROUND_FX, WET, () => { tuneWet(); draw(); }),
     ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
     ...(filmRows(() => film, TOY, draw) as SettingRow[]),
     ...fxRows(GRADE_FX, LOOK, () => { tuneGrade(); draw(); }),

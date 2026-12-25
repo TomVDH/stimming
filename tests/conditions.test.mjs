@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { flareConditions, sheetClock } from '../flarestack/src/sea/conditions.ts';
 import { RAIN_SHARE, tarpConditions } from '../tarpwrap/conditions.js';
 import { makeTarp, STORM, swellAt, windAt as faceWind } from '../tarpwrap/sim.js';
+import { hubConditions } from '../transit/src/conditions.ts';
 import { STORM0, strength, volcanoConditions } from '../volcano/conditions.js';
 import { aloft, makeConditions } from '../shared/conditions.js';
 import { bayConditions } from '../shared/bay-light.js';
@@ -22,6 +23,7 @@ const TOYS = {
   flarestack: { make: flareConditions, src: 'flarestack/src/', sea: true },
   // It is always a storm there, in a street with no sea.
   tarpwrap: { make: (_storm, fog) => tarpConditions(undefined, fog), src: 'tarpwrap/' },
+  transit: { make: hubConditions, src: 'transit/src/' },
   volcano: { make: storm => volcanoConditions(storm), src: 'volcano/' },
 };
 

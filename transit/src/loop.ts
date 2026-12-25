@@ -12,6 +12,11 @@ import { setSwitches } from './scene/switches.ts';
 import { placeRoad, road } from './scene/traffic.ts';
 import { V } from './scene/vehicles.ts';
 import { stepTime } from './time.ts';
+import { conditions, runWeather, wind } from './weather.ts';
+import { hideRain, stepRain } from './scene/rain.ts';
+import { drawMirror } from './scene/puddle.ts';
+import { plainLight } from './scene/light.ts';
+import { flareFaces } from './scene/lamps.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
 
@@ -28,11 +33,26 @@ function drive(dt: number): boolean {
   placeRail();
   V.boxes!.update();
   crowd.step(dt * tv.level);
+  runWeather(dt * tv.level);
+  stepRain(dt * tv.level, conditions.air.air, wind());
   light(road.t);
   points();
   return true;
 }
 
+/** Draws the frame: first the view that a wet street mirrors, then the scene. */
+function paint(cut = false) {
+  drawMirror(() => {
+    const back = plainLight(), { lamps } = V.values;
+    hideRain(true);
+    flareFaces(9);
+    V.values.lamps = lamps * 7;
+    V.tune();
+    return () => { V.values.lamps = lamps; V.tune(); flareFaces(1); hideRain(false); back(); };
+  });
+  renderer.render(scene, camera);
+  filmOver(cut);
+}
 /** Draws a still view, with each wall where it belongs. */
 export function draw() {
   light(road.t);
@@ -41,8 +61,8 @@ export function draw() {
   placePeople(CAM.az);
   stepCut(CAM.az, look.y, 0, !state.raf);
   renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
-  filmOver(true);
+  stepRain(0, reduced() ? 0 : conditions.air.air, wind());
+  paint(true);
 }
 function loop(now: number) {
   state.raf = 0;
@@ -59,7 +79,7 @@ function loop(now: number) {
     moving = stepCut(CAM.az, look.y, dt, reduced()) || turning || driving || lit;
     if (moving) placePeople(CAM.az);
     renderer.shadowMap.needsUpdate = moving;
-  } finally { renderer.render(scene, camera); filmOver(); }
+  } finally { paint(); }
   if (filmOwes(moving) || moving || held) state.raf = requestAnimationFrame(loop);
 }
 export function wake() {

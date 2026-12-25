@@ -149,6 +149,8 @@ menuEntries.push('shared/atmosphere-tsl.ts');
 // Its WebGL2 half: the same sky baked with raw GLSL, for three 0.170 toys.
 menuEntries.push('shared/atmosphere-gl.ts');
 menuEntries.push('shared/bay-light.ts');
+// Wet ground: film, puddles and streaks, for WebGL2.
+menuEntries.push('shared/wetground.ts');
 // The surfaces' WebGL2 half.
 menuEntries.push('shared/surfaces-gl.ts');
 // The airplane's geometry and flight paths, for the lab and Albedo.

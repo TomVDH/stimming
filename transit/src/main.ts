@@ -11,6 +11,8 @@ import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
 import { chosen, HOURS, setHour } from './time.ts';
+import { chosenSky, setStorm, SKIES } from './weather.ts';
+import { readyMirror } from './scene/puddle.ts';
 import { film, refilm } from './film.ts';
 
 // The loop asks for new shadows while the traffic drives.
@@ -40,6 +42,7 @@ bindInput(wake);
   resize();
   // With no bounced light the block keeps its plain lights.
   await lightUp().catch(err => { console.warn('Transit hub: no bounced light', err); renderer.resetState(); });
+  setStorm(SKIES[chosenSky()]);
   setHour(HOURS[chosen()]);
   grade(scene, () => { if (state.ready) draw(); });
   // A hidden tab never polls the compile, so a timeout caps the wait.
@@ -48,5 +51,6 @@ bindInput(wake);
   state.ready = true;
   markReady();
   requestAnimationFrame(() => canvas.classList.add('on'));
+  if (chosenSky() !== 'dry') readyMirror(draw);
   wake();
 })().catch(err => { console.error(err); fail(); markReady(); });

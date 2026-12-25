@@ -63,4 +63,5 @@ The time of day is not in this state. `makeSkyWeather({ day, weather })` in `sha
 | Albedo, and its Shader bench scene | yes |
 | Flare stack | yes, in `flarestack/src/sea/conditions.ts`: open sea, and clouds of its own |
 | Tarp wrap | yes, in `tarpwrap/conditions.js`: a street with gusts of its own |
+| Transit hub | yes, in `transit/src/conditions.ts`: rain and wet ground, no clouds. The hour comes through `makeSkyWeather()` |
 | Volcano | yes, in `volcano/conditions.js`: ash, clouds, haze and rain. The hour comes through `makeSkyWeather()`, in `volcano/day.js` |

@@ -45,4 +45,7 @@ export function lamps() {
   scene.add(faces);
 }
 /** Lights the lamps' faces: 0 is off. */
-export const lightFaces = (k: number) => glow.color.setScalar(0.06 + 5 * k);
+let lit = 0;
+export const lightFaces = (k: number) => { lit = k; glow.color.setScalar(0.06 + 5 * k); };
+/** Makes the faces times as bright for the wet street's mirror. A real lamp is far brighter than a screen shows. */
+export const flareFaces = (times: number) => glow.color.setScalar(0.06 + 5 * lit * times);

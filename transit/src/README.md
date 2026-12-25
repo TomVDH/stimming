@@ -12,11 +12,13 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
 | `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
+| `conditions.ts`, `weather.ts` | The weather state (pure), and how it changes |
 | `time.ts` | The hour: the sun, the sky's light, the lamps and the exposure |
 | `film.ts` | The shared Film over the finished frame |
 | `focus.ts` | What a close view looks at (pure, tested) |
 | `field.ts` | The distance field of the big boxes (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |
+| `scene/rain.ts`, `scene/puddle.ts` | The drops, and the view that a wet street mirrors |
 | `scene/lamps.ts` | The night's lamps: arms on the tram poles, platform posts, the avenue's underpass |
 | `scene/folk.ts` | The people's shadows as rays |
 | `scene/grade.ts` | The shared Colour grade as the last step of every material |
