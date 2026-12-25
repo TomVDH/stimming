@@ -140,7 +140,7 @@ A system is a named set of modules that work as one effect. A toy joins the modu
 
 ### Sky and weather (`shared/system-skyweather.ts`)
 
-Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, glass, wetground.
+Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, glass, wetground, fog.
 
 | Module | Takes | Gives |
 |---|---|---|
@@ -150,6 +150,7 @@ Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, gl
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
 | Water | storm | nothing |
 | Wet ground | wet, rain, time | nothing |
+| Fog | key, keyColour, ambient, wind, time | nothing |
 | World precipitation | dt, wind, rain | nothing |
 
 ### Smoke, gas and fire (`shared/system-smokefire.ts`)
@@ -187,7 +188,6 @@ No system joins these yet. The table holds what each front states: its role, the
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | nothing | no other module |
-| Fog | Effect | key, keyColour, ambient, wind, time | Weather, Daytime |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
 | Opal | Part | nothing | no other module |

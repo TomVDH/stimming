@@ -12,8 +12,9 @@ import { SEA_FX } from '../shared/water-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { GLASS_FX } from '../shared/glass-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
+import { FOG_FX } from '../shared/fog-fx.js';
 
-const FRONTS = { daytime: DAYTIME_FX, weather: WEATHER_FX, clouddeck: CLOUDDECK_FX, sea: SEA_FX, precip: PRECIP_FX, glass: GLASS_FX, wetground: WETGROUND_FX };
+const FRONTS = { daytime: DAYTIME_FX, weather: WEATHER_FX, clouddeck: CLOUDDECK_FX, sea: SEA_FX, precip: PRECIP_FX, glass: GLASS_FX, wetground: WETGROUND_FX, fog: FOG_FX };
 /** Stub modules that record their calls. */
 const stubs = () => {
   const calls = { clouddeck: [], sea: [], precip: [], glass: [] };
@@ -125,4 +126,14 @@ test('wet ground takes the water on the ground, the rain and the clock', () => {
   env.to(3);
   assert.deepEqual(got.at(-1), [weather.wet, weather.air.air, 3]);
   assert.ok(got.at(-1)[0] > 0.55);
+});
+
+test('fog takes the key light, the sky fill, the wind and the clock', () => {
+  const got = [], weather = makeConditions({ storm: 0.7 }), day = dayClock({ hour: 18.3 });
+  const env = makeSkyWeather({ day, weather }).join({ fog: (now, dt) => got.push([now.key, now.keyColour, now.ambient, now.wind, now.time, dt]) });
+  env.to(2); env.to(5);
+  const [key, colour, fill, wind, time, dt] = got.at(-1);
+  assert.equal(key.length, 3); assert.equal(colour.length, 3); assert.equal(fill.length, 3);
+  assert.ok(Math.hypot(wind.x, wind.z) > 0);
+  assert.deepEqual([time, dt], [5, 3]);
 });
