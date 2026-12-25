@@ -1,7 +1,7 @@
 // The lamps of the night: on the tram poles, on posts of their own, along the platforms, and under the viaduct over the avenue.
 import { BoxGeometry, Color, CylinderGeometry, ExtrudeGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Shape, Vector2, Vector3 } from 'three';
-import { AVENUE, FLIGHTS, FLOOR, holeOf, SQUARE_WIRE, STATION, UNDER, WIRE } from '../dims.ts';
-import { LAMP_POSTS } from '../furniture.ts';
+import { AVENUE, FLOOR, SQUARE_WIRE, UNDER, WIRE } from '../dims.ts';
+import { LAMP_POSTS, PLATFORM_POSTS } from '../furniture.ts';
 import { add, box } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { scene } from './world.ts';
@@ -64,10 +64,8 @@ export function lamps() {
   }
   for (const z of [-32, -48, -64]) lamp(AVENUE.mid, UNDER.station - 0.35, z);
   LAMP_POSTS.forEach(post);
-  const holes = Object.values(FLIGHTS).filter(f => Math.max(f.y1, f.y2) > FLOOR.station - 0.1).map(f => holeOf(f, 1.2));
-  for (const [p, q] of STATION.platforms) for (let x = -36; x <= 36; x += 12) {
-    const z = (p + q) / 2, y = FLOOR.station;
-    if (holes.some(h => x > h.a - 0.6 && x < h.b + 0.6 && z > h.c - 0.4 && z < h.d + 0.4)) continue;
+  for (const { x, z } of PLATFORM_POSTS) {
+    const y = FLOOR.station;
     box('steel', x - 0.06, x + 0.06, y, y + POST + 0.1, z - 0.06, z + 0.06);
     for (const s of [-1, 1]) { box('steel', x - 0.03, x + 0.03, y + POST + 0.04, y + POST + 0.1, z, z + s * 1.5); lamp(x, y + POST, z + s * 1.5, 0, s); }
   }

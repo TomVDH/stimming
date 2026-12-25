@@ -1,11 +1,11 @@
 ---
 # stimming-kn01
 title: 'Transit hub: yellow and white stop poles, street lamps and bollards'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T10:29:04Z
-updated_at: 2026-12-25T10:31:55Z
+updated_at: 2026-12-25T10:33:23Z
 parent: stimming-vr8w
 ---
 
@@ -18,4 +18,8 @@ Tom, 2026-12-25: "Good, next detail" (from stimming-fa1h).
 - [x] People walk round the poles and the lamp posts
 - [x] Looked at by day and by night
 - [x] Tests, docs
-- [ ] Tom's look
+- [x] Tom's look: "Good, next detail" (2026-12-25)
+
+## Summary of Changes
+
+Yellow stop poles with white plates, grey street lamps, low park lamps, slim lamp heads, and black bollards at the corners.

@@ -1,5 +1,5 @@
 // What stands on the pavements: the stop poles, the street lamps and the bollards. Pure.
-import { AVENUE, BAYS, FLOOR, PARK, RING, SQUARE, standY, STRIP } from './dims.ts';
+import { AVENUE, BAYS, FLIGHTS, FLOOR, holeOf, PARK, RING, SQUARE, standY, STATION, STRIP } from './dims.ts';
 import { BUS_SIGNS, PEOPLE, POSTS, RING_SIGNS, TRAM_LIGHTS } from './lanes.ts';
 import { HALT } from './traffic.ts';
 
@@ -16,6 +16,12 @@ export const STOP_POLES: StopPole[] = [
   tram(18, STRIP.island[1], 1, FLOOR.platform, [3, 1]), tram(-6, STRIP.fore[0], -1, FLOOR.pavement, [3, 1]),
   tram(24, near[1], 1, standY(24, 4), [0, 2]), tram(0, far[0], -1, standY(0, 4), [0, 2]),
 ];
+
+// How far the holes in the platforms reach, with room for a head under the slab.
+const HOLES = Object.values(FLIGHTS).filter(f => Math.max(f.y1, f.y2) > FLOOR.station - 0.1).map(f => holeOf(f, 1.2));
+/** The lamp posts along the middle of the train platforms, clear of the escalators. platform counts from the front, and top is the height of the arms. */
+export const PLATFORM_POSTS = STATION.platforms.flatMap(([p, q], platform) => [-36, -24, -12, 0, 12, 24, 36].map(x => ({ x, z: (p + q) / 2, platform, top: FLOOR.station + 4.44 })))
+  .filter(({ x, z }) => !HOLES.some(h => x > h.a - 0.6 && x < h.b + 0.6 && z > h.c - 0.4 && z < h.d + 0.4));
 
 /** A street lamp on a post of its own. dz is the way of its arm over the road, and 0 is a low lamp in the park. */
 export interface LampPost { x: number; z: number; dz: -1 | 0 | 1 }

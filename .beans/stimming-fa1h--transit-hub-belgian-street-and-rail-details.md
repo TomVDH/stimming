@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T01:41:49Z
-updated_at: 2026-12-25T10:31:55Z
+updated_at: 2026-12-25T10:36:42Z
 parent: stimming-vr8w
 ---
 
@@ -22,6 +22,6 @@ A list to pick from. Nothing is agreed yet.
 - [x] (`stimming-uqli`) Kerb lane as a bus lane with its word on the road
 - [x] (`stimming-1d5r`) Small grey paving tiles, and a kerb with a gutter band
 - [x] (`stimming-kn01`) Yellow and white stop poles, street lamps, bollards
-- [ ] Platforms: white safety line, ribbed tiles, blue track signs, a clock
+- [x] (`stimming-5ptz`) Platforms: white safety line, ribbed tiles, blue track signs, a clock
 - [ ] More hatchbacks and estates
 - [x] Pickups, very rare: one open and one covered (Tom, 2026-12-24: "some pick ups -- very rare")

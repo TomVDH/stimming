@@ -67,6 +67,8 @@ The street's pavements have small grey concrete tiles of 30 cm. From afar they t
 
 Each bus stop and tram platform has a yellow pole with a white plate, coloured line fields and a timetable. Grey street lamps stand along the front pavement and the left road, and low ones in the park. Black bollards with a white band keep the cars off the corners.
 
+A white safety line and a band of ribbed tiles run round each train platform. The line lies farther in where the express passes. Blue signs with the tracks' numbers, 1 to 6 from the front, hang from the lamp posts. A round clock in the middle of each platform shows the toy's hour.
+
 The main road has a bus lane each way, in the kerb lane: to the right from the junction on, and to the left up to its stop line. A thick dashed line parts it, BUS stands on the road, and a blue sign stands beside it. Only buses use it, so cars from the avenue turn into the middle lane.
 
 Tom, 2026-12-25: "trains keep left". The trams and the subway keep right.
@@ -144,7 +146,7 @@ Local copies of shared code: none.
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 82 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
-| `src/furniture.ts` | 49 | Where the stop poles, the lamp posts and the bollards stand (pure) |
+| `src/furniture.ts` | 55 | Where the stop poles, the lamp posts and the bollards stand (pure) |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 211 | Every size (pure) |
@@ -164,8 +166,8 @@ Local copies of shared code: none.
 | `src/scene/puddle.ts` | 99 | The view from under the road that a wet street mirrors |
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
-| `src/time.ts` | 121 | The hour: the sun, the sky's light, the lamps and the exposure |
-| `src/scene/lamps.ts` | 82 | The night's lamps, and where they stand |
+| `src/time.ts` | 123 | The hour: the sun, the sky's light, the lamps and the exposure |
+| `src/scene/lamps.ts` | 80 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
@@ -178,12 +180,13 @@ Local copies of shared code: none.
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/skin.ts` | 191 | The block's materials: one surface a tone, and the sky that they mirror |
-| `src/scene/build.ts` | 242 | The block, level by level |
+| `src/scene/skin.ts` | 198 | The block's materials: one surface a tone, and the sky that they mirror |
+| `src/scene/build.ts` | 244 | The block, level by level |
 | `src/scene/square.ts` | 155 | The station square: ground, roundabout, soil |
 | `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
 | `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
 | `src/scene/curb.ts` | 54 | The curbs and the gutter bands |
+| `src/scene/platform.ts` | 101 | The train platforms: the white line, the ribbed tiles, the track signs and the clocks |
 | `src/scene/furniture.ts` | 50 | The stop poles and the bollards |
 | `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
 | `src/scene/bikes.ts` | 26 | The parked bicycles |

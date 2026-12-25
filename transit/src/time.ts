@@ -10,6 +10,7 @@ import { chosen, opensAt } from './hour.ts';
 import { renderer, TOY } from './setup.ts';
 import { conditions, stepWeather } from './weather.ts';
 import { lightFaces } from './scene/lamps.ts';
+import { setHands } from './scene/platform.ts';
 import { dimSignals } from './scene/signals.ts';
 import { GLOW, tellSun, uniforms } from './scene/lit.ts';
 import { lowSun } from './scene/light.ts';
@@ -38,6 +39,7 @@ let t = 0;
 /** Sets every light for the hour and the weather now. probes is false between two updates of the bounced light. */
 export function apply(probes = true) {
   env.to(t);
+  setHands(clock.hour);
   const { key: k, keyColour, keyLevel, ambient, day, night, lamps } = env.now as Required<typeof env.now>, sky = clock.at().sky;
   // A sun on the horizon would shade the whole block, so it stays a little over it.
   dir.set(k[0] * cos - k[2] * sin, Math.max(k[1], 0.17), k[0] * sin + k[2] * cos).normalize();

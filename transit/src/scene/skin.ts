@@ -63,6 +63,13 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
       vec4 wide = sfTone(p + 3.3, n, 0.19);
       k = Skin(mix(s.color * mix(1.0, s.ao, 0.5), grey * (0.92 - 0.3 * (wide.y - 0.35)) * 0.86, far), mix(s.rough, 0.72, far), 0.0, normalize(mix(s.normal, n, far)));
     }
+  } else if (tone(${at('ribs')}) && flatTop) {
+    // Tiles of 30 cm with ribs along the platform. From afar only their tone stays.
+    float px = max(length(dFdx(p.xz)), length(dFdy(p.xz))), rib = 1.0 - smoothstep(0.01, 0.03, px), u = sin(p.z * ${(2 * Math.PI / 0.05).toFixed(2)});
+    vec2 tile = abs(fract(p.xz / 0.3) - 0.5) * 0.3;
+    float joint = smoothstep(0.146, 0.149, max(tile.x, tile.y)) * (1.0 - smoothstep(0.004, 0.02, px));
+    s = sfConcrete(p, n, c * 1.1, c * 0.8, uRelief * 0.5, 0.1);
+    k = Skin(s.color * mix(0.88, 0.8 + 0.22 * smoothstep(-0.4, 0.5, u), rib) * (1.0 - 0.45 * joint), 0.75, 0.0, normalize(s.normal + vec3(0.0, 0.0, -0.45 * cos(p.z * ${(2 * Math.PI / 0.05).toFixed(2)}) * rib)));
   } else if (tone(${at('road')}) || tone(${at('bed')}) || tone(${at('cycle')})) {
     // Asphalt: grit, patches, and a dull polish where the tyres run.
     vec4 grit = 0.5 * (sfTone(p, n, 2.9) + sfTone(p.zyx + 1.3, n.zyx, 4.3)), near = sfTone(p + 2.3, n, 0.9), wide = sfTone(p + 7.7, n, 0.13);
