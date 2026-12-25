@@ -192,6 +192,7 @@ The patch of the block does three things. All parts fade to the background past 
 | `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 96 m; right 61.5 to 96 m; back 138 to 158 m; front 20.6 to 66 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
 | `uMirror`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass. The light at the spot dims the mirror, so a vehicle in shade is dark | 0.45, 0.55, 2.4, 0.4 |
+| `uTint` | float | How much darker the side windows are than the windscreen (Tom, 2026-12-24: "tint bus, tram, train etc windows"). Set in `FX_PRESETS.transit` | 0.6 |
 
 ## Sound
 

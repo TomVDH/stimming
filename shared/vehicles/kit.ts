@@ -135,21 +135,23 @@ export type Part = 'body' | 'glass' | 'shadow' | 'pad';
 /** Adds a toy's own shader part to a material. */
 export type Dress = (m: Material, part: Part) => void;
 /** The look, as uniforms that all the vehicles share. */
-export interface Look { mirror: { value: number }; inside: { value: number }; lamps: { value: number }; glass: { value: number } }
+export interface Look { mirror: { value: number }; inside: { value: number }; lamps: { value: number }; glass: { value: number }; tint: { value: number } }
 /** What a toy gives the vehicles. room is what the paint mirrors. */
 export interface Place { keep: Keep; add: (o: Object3D) => void; room: Texture | null; dress?: Dress }
 
 /** The mirror's strength, for each lit material. */
 export const MIRROR = '#include <lights_fragment_maps>\nradiance *= uMirror;\niblIrradiance *= uMirror * 0.6;';
+// The windscreen looks ahead, along +x, and stays clear. The other windows take the tint.
+const TINT = '\nvTint = 1.0 - smoothstep(0.05, 0.3, normal.x);';
 function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, dress }: Place) {
   m.envMap = room;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uMirror: look.mirror, uInside: look.inside, uLamps: look.lamps, uGlass: look.glass });
-    s.vertexShader = HEAD + (glass ? '' : 'attribute vec4 aFin;\nvarying vec4 vFin;\n') + s.vertexShader
-      .replace('#include <begin_vertex>', MOVE + (glass ? '' : '\nvFin = aFin;\nvFin.w = aFin.w > 2.5 ? 1.0 - aState.z : aFin.w > 1.5 ? aState.z : aFin.w;'))
+    Object.assign(s.uniforms, { uMirror: look.mirror, uInside: look.inside, uLamps: look.lamps, uGlass: look.glass, uTint: look.tint });
+    s.vertexShader = HEAD + (glass ? 'varying float vTint;\n' : 'attribute vec4 aFin;\nvarying vec4 vFin;\n') + s.vertexShader
+      .replace('#include <begin_vertex>', MOVE + (glass ? TINT : '\nvFin = aFin;\nvFin.w = aFin.w > 2.5 ? 1.0 - aState.z : aFin.w > 1.5 ? aState.z : aFin.w;'))
       .replace('#include <beginnormal_vertex>', TURN);
-    s.fragmentShader = `uniform float uMirror, uInside, uLamps, uGlass;\n${glass ? '' : 'varying vec4 vFin;\n'}` + s.fragmentShader
-      .replace('#include <roughnessmap_fragment>', glass ? '#include <roughnessmap_fragment>\ndiffuseColor.a = uGlass;' : 'float roughnessFactor = vFin.x;')
+    s.fragmentShader = `uniform float uMirror, uInside, uLamps, uGlass, uTint;\n${glass ? 'varying float vTint;\n' : 'varying vec4 vFin;\n'}` + s.fragmentShader
+      .replace('#include <roughnessmap_fragment>', glass ? '#include <roughnessmap_fragment>\ndiffuseColor.a = mix(uGlass, 1.0, uTint * vTint);' : 'float roughnessFactor = vFin.x;')
       .replace('#include <metalnessmap_fragment>', glass ? '#include <metalnessmap_fragment>' : 'float metalnessFactor = vFin.y;')
       .replace('#include <emissivemap_fragment>', glass ? '' : 'totalEmissiveRadiance += diffuseColor.rgb * (vFin.z * uInside + vFin.w * uLamps);')
       .replace('#include <lights_fragment_maps>', MIRROR);
