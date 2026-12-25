@@ -31,6 +31,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
 | `intercity.ts`, `highspeed.ts`, `doubledeck.ts`, `shunter.ts`, `carriage.ts` | The IC, the HST, the two-floor IR, the shunter, and the parts that carriages share | new |
+| `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |
 | `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
 | `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |
 
@@ -131,17 +132,17 @@ Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`
 | | WebGL2: Transit hub | WebGPU: Robot car park |
 |---|---|---|
 | Way | One ray a pixel through the place itself | Screen reflections, the same module as Dépanneur |
-| Sees | The block's distance field, and each other vehicle as flat pictures on a box | All that is in the frame, sharp |
+| Sees | The triangles of the block's big parts and of the other vehicles | All that is in the frame, sharp |
 | Misses | People, poles, wires, road paint | What is outside the frame or hidden |
 | Where a ray hits nothing | The plain room of today | The plain room of today |
-| Needs | The field in `transit/src/field.ts` (`uField`) | A second set of pictures (normals, roughness) in its frame |
+| Needs | One texture with all triangles and their trees, about 21 MB; 0.9 s to build | A second set of pictures (normals, roughness) in its frame |
 
-- Built for Transit hub on 2026-12-24 (`stimming-phr1`; Tom: "Yes, reflections"). `mirror.ts` asks the host for `mirMap`, `mirLight` and `mirSoft`.
-- Each other vehicle is a box that wears flat pictures of its own model: side, front and rear. Tom, on plain boxes: "why are they reflecting diff models". A ray meets the eight nearest ones.
-- Only paint, glass and metal of vehicles send a ray, at most 32 steps. Rough parts keep the room.
-- The field's cells are 0.6 m, so the picture is soft: road, kerbs, walls, roof and sky, and the colours of near vehicles.
+- Built for Transit hub on 2026-12-24 (`stimming-phr1`; Tom: "Yes, reflections"). `mirror.ts` asks the host for `mirLight` and `mirSoft`.
+- A ray meets the triangles of the eight nearest vehicles (`bvh.ts`, `trace.ts`). Pictures on boxes came first; Tom: "still see vehicle blouckouts".
+- The cars and all glass send a ray. The paint of buses, trams and trains takes the soft light: a ray in that shader slowed every pixel of them.
+- The same trees trace the sun shadows on the block (Tom, 2026-12-24: "can we have all reyatraced pls").
 - Strength 0 is the look of today.
-- Cost, measured on Tom's Mac at 810 x 910: 1.4 ms a frame at the first view, 1.6 ms close to a tram. No more draw calls. If it breaks 60 fps, a far vehicle keeps the room.
+- Cost, forced frames at 897 x 910 on Tom's Mac: 13 ms at the first view, 12 to 21 ms close to vehicles, for the whole frame.
 - Transit hub goes first. Robot car park is next, with its session. Leaky condo has no field: its cars can take a short list of boxes later, on its own yes.
 
 ## Dev rows and presets

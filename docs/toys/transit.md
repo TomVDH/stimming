@@ -123,7 +123,7 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 81 | The page |
+| `index.html` | 83 | The page |
 | `src/main.ts` | 48 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
@@ -139,12 +139,13 @@ Local copies of shared code: none.
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 257 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
-| `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
+| `src/scene/people.ts` | 109 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
+| `src/scene/folk.ts` | 76 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
-| `src/scene/light.ts` | 274 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/light.ts` | 303 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 212 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 215 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
@@ -169,16 +170,20 @@ Local copies of shared code: none.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Probes | 31 x 8 x 39 probes, 160 rays each | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
-| Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
+| Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. With GI and ray tracing on, a close view uses it only to find where a shadow's edge is. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
 | Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes, and the shelters' glass. One instanced mesh for the traffic lights' lamps |
 | Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, dressed in `scene/vehicles.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
 | Scene, vehicles | Screen | The materials of `shared/vehicles/kit.ts`, dressed in `scene/vehicles.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
-`light.ts` patches every lit material once more. The probes give its bounced light. Where the shadow map leaves some sun, a ray marches the field to the sun; the shadow's edge widens with the way from its caster.
+`light.ts` patches every lit material once more. The probes give its bounced light. A ray marches the field to the sun; the shadow's edge widens with the way from its caster.
+
+The shadows that vehicles, thin parts and people cast on the block are traced too (Tom, 2026-12-24: "can we have all reyatraced pls"). Where a pixel is smaller than 5 cm, a wide look in the shadow map finds each edge, and nine rays go to the sun's disc there. They meet the triangles of the real models (`shared/vehicles/trace.ts`), and `folk.ts` meets the flat figures. Farther out, and on the vehicles themselves, the shadow map stays: rays there cost too much.
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 
-Paint, glass and metal of the vehicles send one ray a pixel (`shared/vehicles/mirror.ts`; Tom, 2026-12-24: "Yes, reflections"). It meets the block's big parts and the eight nearest vehicles. People, poles and trees do not show in it. It costs about 1.5 ms a frame, and the GI and ray tracing switch turns it off too.
+The cars, and the glass of all vehicles, send one ray a pixel (`shared/vehicles/mirror.ts`; Tom, 2026-12-24: "Yes, reflections"). It meets the triangles of the block's big parts and of the eight nearest vehicles (Tom, 2026-12-24: "still see vehicle blouckouts"). People, poles and trees do not show in it. The paint of buses, trams and trains takes a soft light with no ray, and so does a pixel wider than 5 cm. The GI and ray tracing switch turns it off too.
+
+Cost, forced frames at 897 x 910 on Tom's Mac, 2026-12-24: 13 ms at the first view, 12 to 21 ms close to vehicles. The shadow map alone takes 8 to 12 ms.
 
 The near plane moves out with the camera, so faces that lie 4 mm apart no longer flicker in a far view (Tom, 2026-12-24: "z fighting on front and end of trains").
 

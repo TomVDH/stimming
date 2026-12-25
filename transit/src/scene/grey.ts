@@ -192,6 +192,8 @@ export function piece(build: () => void): Mesh {
   return m;
 }
 let big: Mesh | null = null, mapped = false;
+/** The solid parts as meshes, for the rays: the thin ones, then the big boxes. */
+export const SOLID: { solid?: Mesh; big?: Mesh } = {};
 /** Puts the big boxes in the shadow map, for when the field casts no shadow. */
 export function mapBig(on: boolean) {
   mapped = on;
@@ -204,6 +206,7 @@ export function weld() {
     // A wall may be open, so it casts no shadow into the block.
     m.castShadow = k === 'solid';
     if (k === 'big') { big = m; mapBig(mapped); }
+    if (k === 'big' || k === 'solid') SOLID[k] = m;
     m.customDepthMaterial = depth;
     m.receiveShadow = true;
     parts[k].length = 0;

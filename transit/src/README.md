@@ -15,6 +15,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `focus.ts` | What a close view looks at (pure, tested) |
 | `field.ts` | The distance field of the big boxes (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |
+| `scene/folk.ts` | The people's shadows as rays |
 | `scene/grade.ts` | The shared Colour grade as the last step of every material |
 | `scene/light.ts` | Bounced light and traced sun shadows, on every lit material |
 | `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |

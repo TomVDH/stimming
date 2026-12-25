@@ -1,10 +1,10 @@
 // The vehicle kit: parts with a paint, a finish and lamps, as one body mesh and one glass mesh a model.
 // WebGL2, three.js 0.170: the materials patch MeshStandardMaterial.
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, ShapeGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, ShapeGeometry, Vector3 } from 'three';
 import type { Material, Matrix4, Object3D, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Keep } from './car.js';
-import type { Boxes } from './mirror.js';
+import type { Boxes } from './trace.js';
 import { ROLL_Y } from './springs.js';
 import type { Sway } from './springs.js';
 
@@ -146,7 +146,8 @@ export const MIRROR = '#include <lights_fragment_maps>\nradiance *= uMirror;\nib
 const TINT = '\nvTint = 1.0 - smoothstep(0.05, 0.3, normal.x);';
 function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, dress }: Place) {
   m.envMap = room;
-  m.userData.mirror = true;
+  // The body's paint is too rough for a sharp picture, so it takes the soft light with no ray.
+  m.userData.mirror = glass ? 'sharp' : 'soft';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uMirror: look.mirror, uInside: look.inside, uLamps: look.lamps, uGlass: look.glass, uTint: look.tint });
     s.vertexShader = HEAD + (glass ? 'varying float vTint;\n' : 'attribute vec4 aFin;\nvarying vec4 vFin;\n') + s.vertexShader
@@ -170,7 +171,8 @@ export interface Body { set: (m: Matrix4, state?: { near?: number; far?: number;
 const STILL = { y: 0, pitch: 0, roll: 0 };
 /** Makes the materials of the bodies, and gives the function that makes count copies of the parts that build() adds. */
 export function makeKit(look: Look, place: Place) {
-  const paint = lit(new MeshStandardMaterial({ vertexColors: true }), false, look, place);
+  // A roof is one skin, so its front casts too.
+  const paint = lit(new MeshStandardMaterial({ vertexColors: true, shadowSide: DoubleSide }), false, look, place);
   const glazing = lit(new MeshStandardMaterial({ color: 0x0c1113, roughness: 0.08, transparent: true, depthWrite: false }), true, look, place);
   const depth = place.keep(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }));
   depth.onBeforeCompile = s => { s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', MOVE); };
@@ -199,7 +201,7 @@ export function makeKit(look: Look, place: Place) {
     solid.onBeforeShadow = () => solid.geometry.setDrawRange(0, casts);
     solid.onAfterShadow = () => solid.geometry.setDrawRange(0, Infinity);
     if (glass) glass.instanceMatrix = solid.instanceMatrix;
-    place.boxes?.add(glass ? [{ mesh: solid }, { mesh: glass }] : [{ mesh: solid }]);
+    place.boxes?.add([{ mesh: solid, casts }, ...(glass ? [{ mesh: glass }] : [])], { of: sways, at: 0 });
     let n = 0;
     return {
       set(m, { near = 0, far = 0, leads = true, sway = STILL } = {}) { solid.setMatrixAt(n, m); sways.setXYZ(n, sway.y, sway.pitch, sway.roll); state.setXYZ(n++, near, far, leads ? 1 : 0); },

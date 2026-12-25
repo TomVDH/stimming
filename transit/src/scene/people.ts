@@ -3,6 +3,7 @@ import { DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Pl
 import { FIG_CARD_VS, FIG_GLSL, figureCards } from '../../../shared/figures.js';
 import { reduced } from '../../../shared/stim.js';
 import { makeCrowd } from '../crowd.ts';
+import { folkDone, folkPut, folkStart } from './folk.ts';
 import { FADE, uDark, uReach } from './grey.ts';
 import { rail, riders, SEATS } from './rail.ts';
 import { BUS_SEATS, busRiders, road } from './traffic.ts';
@@ -80,24 +81,29 @@ scene.add(people);
 export function placePeople(az: number) {
   const a = az * Math.PI / 180, rx = Math.cos(a), rz = -Math.sin(a), still = reduced();
   let n = 0;
+  folkStart(CARDS);
   for (const p of crowd.all) {
     if (p.state === 'away') continue;
     // Nobody crosses the arms or holds a can on the move.
     const pose = p.gait > 0.5 && (p.pose === 2 || p.pose === 4) ? 0 : p.pose;
     spot.setXYZW(n, p.x, p.y, p.z, p.size);
     form.setXYZW(n, p.build, pose, p.seed, p.dx * rx + p.dz * rz < 0 ? -1 : 1);
+    folkPut(n, p.x, p.y, p.z, p.size, p.build, pose, p.seed, p.ph, still ? 0 : p.gait);
     stride.setXY(n++, p.ph, still ? 0 : p.gait);
   }
   const ride = (k: number, x: number, y: number, z: number, dx: number, dz: number, drives = false) => {
     const p = crowd.all[k];
-    spot.setXYZW(n, x, y, z, drives ? 1 : p.size);
     // A driver is an adult with the arms down.
-    form.setXYZW(n, drives ? 0 : p.build, drives || p.pose === 2 || p.pose === 4 ? 0 : p.pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
+    const size = drives ? 1 : p.size, build = drives ? 0 : p.build, pose = drives || p.pose === 2 || p.pose === 4 ? 0 : p.pose;
+    spot.setXYZW(n, x, y, z, size);
+    folkPut(n, x, y, z, size, build, pose, p.seed, 0, 0);
+    form.setXYZW(n, build, pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
     stride.setXY(n++, 0, 0);
   };
   riders(ride);
   busRiders((k, x, y, z, dx, dz, drives) => ride(SEATS + k, x, y, z, dx, dz, drives));
   cards.instanceCount = n;
   uTime.value = crowd.t;
+  folkDone(crowd.t);
   spot.needsUpdate = form.needsUpdate = stride.needsUpdate = true;
 }
