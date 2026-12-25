@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T11:31:17Z
+updated_at: 2026-12-25T11:51:28Z
 parent: stimming-9y5h
 ---
 
@@ -87,7 +87,12 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [ ] Work in Blender from here (Tom, 2026-12-25: "lets work from Blender only for now re: model fidelity"): levels of detail and a PBR pass, with better shading on the tail lamps and rims. A first test: 28% of the triangles (65,600) looks like the full car. Below that, plain decimation tears the body, so the lower levels need a clean mesh with baked maps
 - [x] A clean body in Blender: 15 panels (hood, wings, doors, body side with roof, bumpers, boot lid, grille panel, sills, glass), all in quads, each a closed solid. One layout gives three levels: 65,000, 16,200 and 4,100 triangles (Tom, 2026-12-25: "Can we clean up the topology so that we ave an icornclad model?")
 - [x] Windscreen in Blender, measured on three photos that agree within 5 mm: its side edges sat up to 45 mm too far in. A slim painted pillar, a rubber seal, a black border and one smooth pane (Tom, 2026-12-25: "see how off the windshield is")
-- [ ] The rest in Blender: lamps, grille, mirrors, trim, window frames, wheels, cabin, door handle openings, plate recess
+- [x] Window frames, side glass and bright trim in Blender, flush with the doors. The outline of each pane had straight steps of up to 705 mm that cut up to 27 mm into the curved side; now all lie on the skin (Tom, 2026-12-25: "You can see the mehs isnt flush -- passenger window door frames and trim", "window panes do not follow curve of the carroserie")
+- [x] The windscreen rubber is 6 mm wide, was 17; rubber and black border together are 21 mm, were 46 (Tom, 2026-12-25: "windsield rubber seal stil lway too thik")
+- [x] The hood seam runs in one easy curve to the windscreen
+- [x] Wheels in Blender, all closed, in three levels (18,500, 11,600 and 3,600 triangles each): five flat spokes with a bevel, satin silver paint, brake dust, rusty disc, black nuts
+- [ ] The rear window has 8 open edges at the lowest level
+- [ ] The rest in Blender: taillights, headlights, grille, mirrors, cabin, door handle openings, plate recess
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
