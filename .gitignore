@@ -77,6 +77,7 @@ __pycache__/
 /shared/fluid3d-fx.js
 /shared/explosion.js
 /shared/explosion-fx.js
+/shared/explosion-drive.js
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
