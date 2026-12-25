@@ -7,7 +7,7 @@ priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:13Z
-updated_at: 2026-12-25T13:00:48Z
+updated_at: 2026-12-25T18:36:26Z
 parent: stimming-pgku
 ---
 
@@ -31,3 +31,5 @@ Tom, 2026-12-13 (first-wave answer 2): each run differs: brush colours, foam col
 2026-12-25, cloth trial, taken back: four faded cloth sets, one picked at Proceed. At the Brushes stop the glass is white with suds and the cloth lies on it as white fans; the dye does not show. At the Mitters stop the glass is also covered. The dye shows only in small gaps, so a new set does not read as a different run. Not committed. The suds tint covers the whole glass and is the part of this bean most likely to read.
 
 Looked at the Foam stop after a real Proceed, Strange None: the warm tint shows as cream suds over the whole glass. The cool tint is not looked at. A Dev jump from the shot does not pick a tint. No console errors; no carwash type errors.
+
+Tom, 2026-12-25: keep the tint, make it weaker. The tint is now half as strong. Looked at the Foam stop after a real Proceed: the cool tint shows, faint. The weaker warm tint is not looked at.

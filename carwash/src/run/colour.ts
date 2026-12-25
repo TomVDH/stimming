@@ -17,7 +17,7 @@ export const zoneU = new Float32Array([...TUBE, ...OLD, ...BULB, ...TUBE, ...BUL
 export const dyeU = new Float32Array([...linFit(0.95, 0.02, 85), ...linFit(0.93, 0.015, 230), ...linFit(0.9, 0.025, 70)]);
 export const clothU = new Float32Array([...linFit(0.42, 0.06, 255), ...linFit(0.45, 0.1, 28), ...linFit(0.72, 0.03, 80)]);
 // Each run's suds take one tint: warm, plain or cool. They stay white.
-const SUDS = [[1, 0.93, 0.8], [1, 1, 1], [0.86, 0.94, 1]];
+const SUDS = [[1, 0.965, 0.9], [1, 1, 1], [0.93, 0.97, 1]];
 export const sudsU = new Float32Array(SUDS[1]);
 let sudsAt = 1;
 // At Proceed: a tint that differs from the last run's.
