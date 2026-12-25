@@ -19,6 +19,8 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
     pressure: 0, charging: false,
     // Past full pressure: over runs 0 to 1. wound follows it, and heals slowly after the blast.
     over: 0, wound: 0,
+    // What the mountain remembers: long holds fill it, quiet empties it. gloom is what the sky shows of it.
+    dread: 0, gloom: 0, quiet: 0,
     heat: 0.2, flash: 0, glare: 0, tremor: 0, wind: 0.45,
     steamT: 0, soft: false,
     // How full the crater is, 0 to 1; lava.js fills it.
@@ -37,6 +39,8 @@ export function blast(W, size, over = 0) {
   const s = Math.max(0.1, Math.min(1, size));
   const soft = W.soft ? 0.6 : 1;
   W.pressure = 0; W.over = 0; W.charging = false;
+  // A long hold adds a third.
+  W.dread = Math.min(1, W.dread + 0.34 * Math.min(1, over / 0.5)); W.quiet = 0;
   W.flash = Math.max(W.flash, (0.45 + 0.55 * s) * (1 + 0.5 * over) * soft);
   W.glare = Math.max(W.glare, (0.5 + 0.5 * s) * (1 + 0.5 * over) * soft);
   W.heat = Math.max(W.heat, 1 + s + 0.5 * over);
@@ -136,6 +140,9 @@ function spawnBolt(W, s) {
   W.events.push({ type: 'bolt', x: mid[0], y: mid[1], z: mid[2], s });
 }
 
+/** The warning: how far the last line down the scar has opened, 0 to 1. */
+export const lastLine = W => smooth(0.88, 0.99, W.gloom);
+
 /* ---------- step ---------- */
 // dt is the sim step. ambient is 0 when ambient motion sleeps.
 export function step(W, dt, { ambient = 1 } = {}) {
@@ -146,7 +153,13 @@ export function step(W, dt, { ambient = 1 } = {}) {
     if (W.pressure < 1) W.pressure = Math.min(1, W.pressure + dt / FULL);
     else if (W.over < 1) { W.over = Math.min(1, W.over + dt / HOLD); if (W.over >= 1) W.events.push({ type: 'burst', x: VENT[0], y: VENT[1], z: VENT[2] }); }
   } else W.over = Math.max(0, W.over - dt / 3);
-  W.wound += (W.over - W.wound) * (1 - Math.exp(-dt / (W.over > W.wound ? 0.3 : 12)));
+  // Half a minute of quiet, then dread fades in three and a half.
+  W.quiet = W.charging ? 0 : W.quiet + dt;
+  if (W.quiet > 30) W.dread = Math.max(0, W.dread - dt / 210);
+  W.gloom += (W.dread - W.gloom) * (1 - Math.exp(-dt / 4));
+  // At full dread the cracks no longer heal.
+  const open = Math.max(W.over, 0.32 * lastLine(W));
+  W.wound += (open - W.wound) * (1 - Math.exp(-dt / (open > W.wound ? 0.3 + 2 * (W.over < open ? 1 : 0) : 12)));
   let fount = 0;
   // Emitters.
   for (let i = W.emitters.length - 1; i >= 0; i--) {
@@ -316,5 +329,12 @@ export function busy(W) {
 export function clear(W) {
   W.sparks.length = 0; W.puffs.length = 0; W.bolts.length = 0; W.rings.length = 0;
   W.emitters.length = 0; W.events.length = 0;
-  W.pressure = 0; W.over = 0; W.wound = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
+  W.pressure = 0; W.over = 0; W.wound = 0; W.dread = 0; W.gloom = 0; W.quiet = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
 }
+
+/** The Dev row for what the mountain remembers. */
+export const DREAD_FX = {
+  id: 'dread', group: 'Dread', defaults: { level: 0 },
+  rows: [['level', 'Dread', 0, 1, 0.01, 0, 'How red the world has gone. Three long holds fill it; it fades in 4 quiet minutes.']],
+  sections: [['Dread', ['level']]],
+};

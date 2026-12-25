@@ -1,14 +1,14 @@
 // Volcano's time of day (volcano/day.js): the opening is the blue hour, and the hour moves every light.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDay, colours, OPEN, sunlight, sunOver, volcanoDay } from '../volcano/day.js';
+import { applyDay, colours, dreaded, OPEN, sunlight, sunOver, volcanoDay } from '../volcano/day.js';
 import { STORM0, volcanoConditions } from '../volcano/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 
 const vec = () => { const v = { a: [0, 0, 0], set: (...c) => { v.a = c; }, setRGB: (...c) => { v.a = c; } }; return v; };
 const VECS = ['uTop', 'uLow', 'uWarm', 'uPale', 'uLand', 'uWest', 'uCSky', 'uCGlow', 'uRainSky', 'uKeyC', 'uDisc', 'uKeyD', 'uSunD', 'uGlowD', 'uHorizon'];
 function at(hour, storm = STORM0) {
-  const U = Object.fromEntries([...VECS.map(k => [k, { value: vec() }]), ...['uDay', 'uLampK', 'uEven', 'uDim'].map(k => [k, { value: 0 }])]);
+  const U = Object.fromEntries([...VECS.map(k => [k, { value: vec() }]), ...['uDay', 'uLampK', 'uEven', 'uDim', 'uDread'].map(k => [k, { value: 0 }])]);
   const ash = { uExSky: { value: vec() }, uExSun: { value: vec() }, uExSunD: { value: vec() } };
   const wx = volcanoConditions(storm), env = makeSkyWeather({ day: volcanoDay(hour), weather: wx });
   env.join({ daytime: now => applyDay(U, now, wx.air.closed, ash) });
@@ -62,5 +62,14 @@ test('the colours run on without a jump, all day', () => {
   for (let h = 0; h < 24; h += 0.05) {
     const a = colours(h), b = colours(h + 0.05);
     for (const k of Object.keys(a)) [a[k]].flat().forEach((x, i) => assert.ok(Math.abs(x - [b[k]].flat()[i]) < 0.1, `${k} at ${h}`));
+  }
+});
+
+test('dread turns every hour red, and none of it changes nothing', () => {
+  for (let h = 0; h < 24; h += 1.5) {
+    const c = colours(h), red = dreaded(c, 1);
+    assert.equal(dreaded(c, 0), c);
+    for (const k of ['top', 'low', 'air', 'cloud', 'land']) assert.ok(red[k][0] > red[k][1] * 2 && red[k][0] > red[k][2] * 2, `${k} at ${h}: ${red[k]}`);
+    assert.ok(red.stars <= c.stars);
   }
 });

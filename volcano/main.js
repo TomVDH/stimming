@@ -32,10 +32,10 @@ import { applyDay, OPEN, volcanoDay } from './day.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { STORM0, strength, volcanoConditions } from './conditions.js';
-import { pfRain } from '../shared/precipfield.js';
+import { pfRain, PF_SNOW } from '../shared/precipfield.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
-import { makeWorld, charge, blast, step as stepWorld, busy, clear, VENT, C_SOUND } from './erupt.js';
+import { makeWorld, charge, blast, step as stepWorld, busy, clear, DREAD_FX, lastLine, VENT, C_SOUND } from './erupt.js';
 import { height, EYE } from './terrain.js';
 import { volcanoSound } from './sound.js';
 mark('libs');
@@ -51,7 +51,7 @@ const stormSaved = Number(saved('storm'));
 const wx = volcanoConditions(saved('storm') != null && stormSaved >= 0 && stormSaved <= 1 ? stormSaved : STORM0);
 // The sky and weather system joins the hour to that weather. Each part below takes its signals from env.now.
 const day = volcanoDay(OPEN), env = makeSkyWeather({ day, weather: wx }), HOUR = { hour: OPEN };
-const WEATHER = { storm: wx.storm }, RAIN = pfRain(wx.air.wet), DROPS = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'];
+const WEATHER = { storm: wx.storm }, RAIN = pfRain(wx.air.wet), DREAD = { level: 0 }, ASHFALL = { ...PF_SNOW, fall: 0.9, radius: 0.006, radiusVar: 0.012, carry: 0.6, gain: 1 }, DROPS = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'];
 let frozen = reduced();
 
 const MAX_SPARKS = 4000, MAX_PUFFS = 700, MAX_SEGS = 1200;
@@ -127,6 +127,7 @@ const ui = initPage({ id: ID, bar: {
   reset: () => { clear(W); flow.clear(); plume?.clear(); village?.reset(); split?.heal(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
+    ...fxRows(DREAD_FX, DREAD, (_k, v) => { W.dread = v; W.quiet = 0; redraw(); }, { persist: false }),
     ...fxRows(ASH_FX, ASH, setSmoke),
     ...fxRows(RINGS_FX, RINGS, redraw),
     ...fxRows(LAVA_FX, flow.K, redraw),
@@ -155,7 +156,7 @@ const kit = audioKit({ sleepMs: 1500 });
 const snd = volcanoSound(kit);
 
 /* ---------- three ---------- */
-let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null, rings = null, village = null, rain = null;
+let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null, rings = null, village = null, rain = null, ash = null;
 let cssW = 1, cssH = 1;
 const cam = { pos: new THREE.Vector3(), aim: new THREE.Vector3(), dist: 1150 };
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
@@ -218,12 +219,16 @@ async function setup() {
   Object.assign(grade.uniforms, plume.ex.shock);
   clouds = makeClouds(renderer, S.scene, S.U, S.terrain.mesh, S.terrain.bombs, HAZE, plume, rings);
   rain = makeRain(S.U);
-  S.scene.add(rain.mesh);
+  ash = makeRain(S.U, { ash: true });
+  S.scene.add(rain.mesh, ash.mesh);
   env.join({
     // The sky, the land, the village, the toy's own clouds and the ash.
-    daytime: now => applyDay(S.U, now, wx.air.closed, plume.ex.uniforms),
+    daytime: now => applyDay(S.U, now, wx.air.closed, plume.ex.uniforms, W.gloom),
     clouddeck: now => { if (cloudsPick === 'shared') deck.light(now); },
-    precip: (now, dt) => rain.step(frozen ? 0 : dt, now.wind, RAIN, camera),
+    precip: (now, dt) => {
+      rain.step(frozen ? 0 : dt, now.wind, RAIN, camera);
+      ash.step(frozen ? 0 : dt, now.wind, { ...ASHFALL, count: 0.7 * clamp((W.gloom - 0.25) / 0.6, 0, 1) }, camera);
+    },
   });
   // The ash column is the plume's volume now; the sim's puffs only place the bolts.
   S.puffs.mesh.visible = false;
@@ -286,6 +291,7 @@ function upload() {
   U.uLight.value.copy(L);
   U.uHeat.value = W.heat;
   U.uWound.value = W.wound;
+  U.uLine.value = lastLine(W);
   U.uPower.value = power;
   U.uFlash.value = W.flash + 0.12 * W.glare;
   U.uCam.value.copy(camera.position);
@@ -476,7 +482,7 @@ function frame(now) {
   let again = true, lively = true;
   try {
     // An eruption or running lava keeps the toy awake; the 60 s count from its end.
-    if (busy(W) || flow.moving) lastInput = now;
+    if (busy(W) || flow.moving || W.gloom > 0.01) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     const live = step(dt);

@@ -2,7 +2,7 @@
 // Each object has its own small ShaderMaterial, so each program links fast.
 import * as THREE from 'three';
 import { CONE, height, noise3, EYE } from './terrain.js';
-import { GRID } from './land.js';
+import { GRID, SCAR } from './land.js';
 import { BOX, CELL, CELLS, lavaMap, REACH } from './lava.js';
 import { OVER_GLSL } from '../shared/clouddeck.js';
 
@@ -22,7 +22,7 @@ export function makeUniforms() {
     // The hour's light; day.js sets it. Top to pale are the sky, land and west fall on the ground, cSky and cGlow on the clouds.
     ...Object.fromEntries(['uTop', 'uLow', 'uWarm', 'uPale', 'uLand', 'uWest', 'uCSky', 'uCGlow', 'uRainSky', 'uKeyC', 'uDisc'].map(k => [k, { value: new THREE.Vector3() }])),
     uKeyD: { value: new THREE.Vector3(0, 1, 0) }, uSunD: { value: new THREE.Vector3(0, -1, 0) }, uGlowD: { value: new THREE.Vector3(0, 0.06, -1) },
-    uDay: { value: 0 }, uLampK: { value: 1 }, uPower: { value: 1 }, uWound: { value: 0 }, uEven: { value: 0 },
+    uDay: { value: 0 }, uLampK: { value: 1 }, uPower: { value: 1 }, uWound: { value: 0 }, uDread: { value: 0 }, uLine: { value: 0 }, uEven: { value: 0 },
     // How hard it rains, 0 to 1: wet air hides the range.
     uWet: { value: 0 },
     // The shared cloud deck: off at 0, its two maps, its base in metres, and the frame in pixels.
@@ -33,7 +33,7 @@ export function makeUniforms() {
 // Haze: fog toward the horizon colour, warm in-scatter round the vent, cold round a bolt.
 export const HAZE = /* glsl */`
 uniform vec3 uCam, uLight, uHorizon, uBoltPos;
-uniform float uHeat, uFlash, uBolt, uWet, uEven;
+uniform float uHeat, uFlash, uBolt, uWet, uEven, uDread;
 const vec3 FIRE = vec3(1.0, 0.33, 0.07);
 const vec3 BOLT = vec3(0.62, 0.68, 1.0);
 // The glow along a view ray that passes a point light at distance b.
@@ -49,8 +49,8 @@ vec3 fogColour(vec3 dir) {
   float west = smoothstep(0.2, -0.95, dir.z);
   return uHorizon * mix(0.35 + 0.65 * west, 1.0, uEven) * exp(-up * 7.0);
 }
-// The air's haze per metre. Rain thickens it.
-float hazeK() { return 0.000042 * (1.0 + 2.2 * uWet); }
+// The air's haze per metre. Rain and dread thicken it.
+float hazeK() { return 0.000042 * (1.0 + 2.2 * uWet + 1.2 * uDread); }
 vec3 haze(vec3 col, vec3 wp) {
   vec3 d = wp - uCam;
   float dist = length(d);
@@ -247,7 +247,7 @@ function terrain(U, L) {
       uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
       uniform vec3 uLand, uWest, uKeyC, uKeyD;
       uniform float uDay;
-      uniform float uWound;
+      uniform float uWound, uLine;
       uniform sampler2D uRelief;
       uniform vec4 uGrid;
       varying vec3 vW; varying vec3 vN;
@@ -255,6 +255,7 @@ function terrain(U, L) {
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(g2(i), g2(i + vec2(1, 0)), f.x), mix(g2(i + vec2(0, 1)), g2(i + vec2(1, 1)), f.x), f.y); }
       ${BLACKBODY}
       ${LAVA}
+      const vec2 SCAR = vec2(${Math.cos(SCAR).toFixed(5)}, ${Math.sin(SCAR).toFixed(5)});
       // Red cracks that open outward from the rim. Lines of even noise on the compass run down the slope.
       vec3 cracks(vec2 p, float r) {
         vec2 d = p / r;
@@ -266,6 +267,13 @@ function terrain(U, L) {
         float core = big * exp(-a * a / 70.0) + fine * exp(-b * b / 30.0), glow = big * exp(-a / 24.0) + fine * exp(-b / 14.0);
         float k = smoothstep(0.0, 0.25, uWound) * (0.35 + 0.65 * uWound) * step(150.0, r);
         return (vec3(1.0, 0.15, 0.022) * core * 1.9 + vec3(1.0, 0.06, 0.01) * glow * 0.09) * k;
+      }
+      // The last line: it runs down the old scar, and it breathes slowly.
+      vec3 lastLine(vec2 p, float r) {
+        float s = dot(p, SCAR), q = dot(p, vec2(-SCAR.y, SCAR.x)), far = smoothstep(0.0, 700.0, s);
+        q += (gn(vec2(s / 420.0, 1.7)) - 0.5) * 420.0 * far + (gn(vec2(s / 120.0, 8.3)) - 0.5) * 130.0 * (0.3 + 0.7 * far) + (gn(vec2(s / 34.0, 4.1)) - 0.5) * 34.0;
+        float on = smoothstep(100.0, 180.0, s) * smoothstep(3500.0 * uLine, 3500.0 * uLine - 500.0, s), w = 9.0 * (0.6 + 0.8 * gn(vec2(s / 75.0, 6.0)));
+        return (vec3(1.0, 0.2, 0.03) * exp(-q * q / (w * w)) * 2.6 + vec3(1.0, 0.07, 0.01) * exp(-abs(q) / 55.0) * 0.16) * on;
       }
       void main() {
         vec3 n = normalize(vN);
@@ -313,6 +321,7 @@ function terrain(U, L) {
         vec3 bq = uBoltPos - vW;
         lit += BOLT * uBolt * (0.5 + 0.5 * n.y) * 3e6 / (dot(bq, bq) + 1e7);
         if (uWound > 0.003 && r < 1500.0) hot += cracks(vW.xz, r);
+        if (uLine > 0.0 && r < 3700.0) hot += lastLine(vW.xz, r);
         vec3 col = alb * (lit + near * 9.0) + hot;
         gl_FragColor = vec4(haze(col, vW), 1.0);
       }`,

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T11:01:35Z
-updated_at: 2026-12-25T11:13:18Z
+updated_at: 2026-12-25T11:31:59Z
 parent: stimming-xexs
 ---
 
@@ -14,9 +14,9 @@ Tom, 2026-12-25: 'IS it possible to have a krakatoa mode here -- like insane -- 
 An idea to weigh; nothing is built before Tom's yes.
 
 - [x] Tom's yes to a test: 'Yes, test the split' (2026-12-25)
-- [ ] How far it goes
+- [x] How far it goes: 'Yes, swallow it' (2026-12-25): the ash cloud takes the village
 - [x] A throwaway test: the cone splits in the real picture
-- [ ] A short design, approved by Tom
+- [x] A short design, approved by Tom (2026-12-25)
 
 ## First idea, 2026-12-25
 

@@ -1,6 +1,6 @@
 # Volcano: Krakatoa, the mountain splits open
 
-Status: design, waits for Tom's yes · Bean: `stimming-frmi` · Parent: `stimming-xexs` · Joins: [volcano-hands.md](volcano-hands.md)
+Status: approved (Tom, 2026-12-25: "Yes, swallow it"); step 1 built, waits for Tom's look · Bean: `stimming-frmi` · Parent: `stimming-xexs` · Joins: [volcano-hands.md](volcano-hands.md)
 
 Tom, 2026-12-25: "IS it possible to have a krakatoa mode here -- like insane -- the fucking mountain splits open --", then "wasnt krakatoa more massive? -- like insnae? insnae billows?", and on the test (`/volcano/?split`): "Yes, design it".
 
@@ -35,10 +35,7 @@ The broken mountain stays. Small blasts, holds and lava work on it, from the new
 
 ## The village
 
-**Open: Tom decides.** He first asked for the village to be lost (2026-12-24); on the lava he said "Not yet".
-
-- **Swallowed (proposed):** the ash cloud reaches the eye at about 2 min. The picture goes dark, with a dull red glow and sparks, for some 10 s. It clears slowly to a grey village, roofs under ash, no lamps. No people are shown.
-- **Spared:** the cloud stops on the plain, 1 km before the houses. Only fine ash falls on them.
+**Swallowed** (Tom, 2026-12-25: "Yes, swallow it"): the ash cloud reaches the eye at about 2 min. The picture goes dark, with a dull red glow and sparks, for some 10 s. It clears slowly to a grey village, roofs under ash, no lamps. No people are shown.
 
 ## Approaches
 
@@ -73,7 +70,7 @@ One step at a time; Tom judges each one. Each step works without the next.
 3. **The split and the slide:** the crack, the slabs, the dust.
 4. **The giant column:** the change of size, lightning, the torn deck.
 5. **Surge:** the shared module and its card, then the ash cloud, and drag down.
-6. **The village's end,** as Tom decides.
+6. **The village's end.**
 7. **All of it together:** the trigger, the timing, Reset, reduced motion, frame rate. The test and `?split` go.
 
 ## Calls made here, for Tom to correct
