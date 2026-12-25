@@ -70,6 +70,18 @@ This is a role map, not a renaming list. The FX lab is the visual test bed; a ca
 | Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts`, `burnin.ts`, `burnin-tsl.ts` | CPU look data/helpers and renderer passes. |
 | Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
 
+## Smoke, gas and fire by purpose
+
+Tom, 2026-12-24: "we need to stanardize or break them in purpose-forward modules" and "this is a webgpu shader first". Pick by the job; build new smoke on the WebGPU column.
+
+| Job | WebGPU | WebGL2 |
+|---|---|---|
+| Move the gas | `fluid3d-tsl.ts` | `fluid3d.ts` in a box, `fluid2d.ts` in a plane |
+| Shape the lobes | `billows-tsl.ts`, with its light | `billows.ts` |
+| Light the smoke | in `billows-tsl.ts` and `fire.js` | `smoke.js` |
+| Flames | `fire.js` | `oilfire.ts`; the fuel fire inside `explosion.ts` |
+| Ready effects | `fire.js`, `jet.ts` | `explosion.ts`, `smoke2d.ts` |
+
 ## Names
 
 Name files for their specific responsibility, not the toy that first used them. Keep established names when the module's documentation makes the role clear. Do not rename a family in bulk to force a suffix scheme.

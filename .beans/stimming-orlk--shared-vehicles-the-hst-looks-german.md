@@ -1,11 +1,11 @@
 ---
 # stimming-orlk
 title: 'Shared vehicles: the HST looks German'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-24T19:59:35Z
-updated_at: 2026-12-24T20:02:47Z
+updated_at: 2026-12-25T00:55:57Z
 parent: stimming-walm
 ---
 
@@ -17,3 +17,7 @@ Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls", 
 - [x] Tom's look (Tom, 2026-12-24: "Good, Belgian IR")
 
 No names, numbers or marks.
+
+## Summary of Changes
+
+The HST follows the German ones: white, one red line, an oval windscreen.

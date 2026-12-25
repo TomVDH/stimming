@@ -1,11 +1,11 @@
 ---
 # stimming-joh1
 title: 'Shared vehicles: the one-floor IR, made again as a Belgian one'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-24T20:02:47Z
-updated_at: 2026-12-24T20:17:28Z
+updated_at: 2026-12-25T00:55:57Z
 parent: stimming-walm
 ---
 
@@ -17,3 +17,7 @@ Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls", 
 - [x] Tom's look (Tom, 2026-12-24: "Good, build the shunter")
 
 No names, numbers or marks.
+
+## Summary of Changes
+
+The one-floor IR follows the Belgian ones: a yellow front, red doors, a blue foot.

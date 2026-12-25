@@ -118,16 +118,18 @@ test('the estate is a sedan with its roof over the boot', () => {
   assert.ok(high('estate') > 1.4 && high('sedan') < 1.1);
 });
 
-test('the EV hatchback has a light bar across each end, and a short nose', () => {
-  const { list } = built({ kind: 'evhatch', rig: true }), at = {};
-  // The lamps are the only parts of the bright metal and of the red that stand on the body.
-  makeCar(x => x, { kind: 'evhatch', rig: true }).group.children.forEach((o, i) => { at[o.material.color.getHexString()] = list[i].attributes; });
-  for (const [hex, way] of [['969a9f', 1], ['5a0d0a', -1]]) {
-    const { position: p, hub } = at[hex], zs = [];
-    for (let i = 0; i < p.count; i++) if (hub.getY(i) === 0) { assert.ok(way * p.getX(i) > 1.8, hex); zs.push(p.getZ(i)); }
-    zs.sort((a, b) => a - b);
-    // No gap in the middle: a point stands at z 0.
-    assert.ok(zs[0] < -0.7 && zs.at(-1) > 0.7 && zs.some(z => Math.abs(z) < 0.01), hex);
+test('an electric car has a light bar across each end', () => {
+  for (const kind of ['evhatch', 'evsedan']) {
+    const { list } = built({ kind, rig: true }), at = {};
+    // The lamps are the only parts of the bright metal and of the red that stand on the body.
+    makeCar(x => x, { kind, rig: true }).group.children.forEach((o, i) => { at[o.material.color.getHexString()] = list[i].attributes; });
+    for (const [hex, way] of [['969a9f', 1], ['5a0d0a', -1]]) {
+      const { position: p, hub } = at[hex], zs = [];
+      for (let i = 0; i < p.count; i++) if (hub.getY(i) === 0) { assert.ok(way * p.getX(i) > 1.8, hex); zs.push(p.getZ(i)); }
+      zs.sort((a, b) => a - b);
+      // No gap in the middle: a point stands at z 0.
+      assert.ok(zs[0] < -0.7 && zs.at(-1) > 0.7 && zs.some(z => Math.abs(z) < 0.01), hex);
+    }
   }
 });
 

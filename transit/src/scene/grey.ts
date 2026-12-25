@@ -191,12 +191,19 @@ export function piece(build: () => void): Mesh {
   scene.add(m);
   return m;
 }
+let big: Mesh | null = null, mapped = false;
+/** Puts the big boxes in the shadow map, for when the field casts no shadow. */
+export function mapBig(on: boolean) {
+  mapped = on;
+  if (big) big.castShadow = on;
+}
 /** Merges the parts into one mesh a kind. */
 export function weld() {
   for (const k of KINDS) {
     const m = new Mesh(mergeGeometries(parts[k]), k === 'solid' && firm || paint(k));
     // A wall may be open, so it casts no shadow into the block.
     m.castShadow = k === 'solid';
+    if (k === 'big') { big = m; mapBig(mapped); }
     m.customDepthMaterial = depth;
     m.receiveShadow = true;
     parts[k].length = 0;

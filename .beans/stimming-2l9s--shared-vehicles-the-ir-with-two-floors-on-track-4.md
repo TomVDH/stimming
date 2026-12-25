@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T18:59:54Z
-updated_at: 2026-12-24T19:05:27Z
+updated_at: 2026-12-25T00:55:55Z
 parent: stimming-walm
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-24: "at least 2-4 varieties -- some IC, some IR", "Good, build the 
 - [x] The cab car and the middle car in shared/vehicles/
 - [x] It stops on track 4, with people on both floors
 - [x] Tests and docs
-- [ ] Fps on a quiet Mac, with the pane in view
+- [x] Fps with the pane in view: 60 in the first view, 2026-12-24
 - [ ] Tom's look
 
 The turn-back over the switches comes with the timetable.

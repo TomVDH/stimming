@@ -66,6 +66,8 @@ export const FX_PRESETS = {
   rain: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 1, notice: 1 }, film: { fps: 30, blend: 0.05, shutter: 0.55, grain: 0.63, split: 2.11, hal: 2.03, dirt: 4, roll: 3.99 } },
   // Fireworks has no calm sound change.
   fireworks: { slowtv: { gain: 1 } },
+  // Transit hub: tinted side windows. Tom, 2026-12-24.
+  transit: { vehicles: { tint: 0.6 } },
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.
   terrarium: { glass: { fog: 0.14, grow: 0.15, scale: 0.5 }, glow: { threshold: 0.8, strength: 0.55 }, grade: { vig: 0.55, grain: 0.035 }, output: { exposure: 1.2 } },
 };

@@ -72,7 +72,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | Quality and Reset (the square again) |
+| Settings | GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
 | Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
@@ -141,9 +141,9 @@ Local copies of shared code: none.
 | `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
-| `src/scene/light.ts` | 174 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/light.ts` | 250 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 205 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 212 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
@@ -160,7 +160,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 79 | Bar spec |
+| `src/ui/bar.ts` | 83 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -177,6 +177,10 @@ Local copies of shared code: none.
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 
+With GI off, the soft light keeps the shade under the station (Tom, 2026-12-24: "imitate what gi does but on non-gi -- like the soft shadowing under the station"). It is the probes' light on a grid of 1.5 m, in one texture that each pixel reads once. A frame then costs about 40% less than with GI and ray tracing.
+
+A pass that draws the depth first was tried and taken out: the two passes did not agree on the depth, and close views had holes.
+
 The patch of the block does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
 
 ### Uniforms
@@ -190,6 +194,7 @@ The patch of the block does three things. All parts fade to the background past 
 | `uReach` | vec4 | Where the lines end: left, right, back and front | Left 57.5 to 96 m; right 61.5 to 96 m; back 138 to 158 m; front 20.6 to 66 m |
 | `uAxis` | vec3 | A tube's direction in x and z; its height in y | From `dims.ts` |
 | `uMirror`, `uInside`, `uLamps`, `uGlass` | float | The vehicles' mirror, light inside, lamps and glass. The light at the spot dims the mirror, so a vehicle in shade is dark | 0.45, 0.55, 2.4, 0.4 |
+| `uTint` | float | How much darker the side windows are than the windscreen (Tom, 2026-12-24: "tint bus, tram, train etc windows"). Set in `FX_PRESETS.transit` | 0.6 |
 
 ## Sound
 
@@ -204,7 +209,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23. With the square's buses: 57 draw calls, 1.31 to 1.44 million triangles, shadows included, and 60 frames a second over 9 s at 930 x 926 in the pane. With the people on the square: 57 draw calls, 1.32 million triangles, 60 frames a second over 9 s at 902 x 926, middle 16.7 ms, longest 33.4 ms. With the real trains, and with fewer edges on the round corners of all vehicles: 61 draw calls, 1.09 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.5 ms. With the real cars and vans: 81 to 84 draw calls, 1.16 to 1.35 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.7 ms. With the bounced light and the traced sun: 60 frames a second at 1982 x 1820 on a quiet Mac, 48 to 51 on a busy one, 2026-12-24. With the longer block: 60 at 2016 x 1504. The field and the probes take about 0.1 s at the start |
+| Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23. With the square's buses: 57 draw calls, 1.31 to 1.44 million triangles, shadows included, and 60 frames a second over 9 s at 930 x 926 in the pane. With the people on the square: 57 draw calls, 1.32 million triangles, 60 frames a second over 9 s at 902 x 926, middle 16.7 ms, longest 33.4 ms. With the real trains, and with fewer edges on the round corners of all vehicles: 61 draw calls, 1.09 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.5 ms. With the real cars and vans: 81 to 84 draw calls, 1.16 to 1.35 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.7 ms. With the bounced light and the traced sun: 60 frames a second at 1982 x 1820 on a quiet Mac, 48 to 51 on a busy one, 2026-12-24. With the longer block: 60 at 2016 x 1504. The field and the probes take about 0.1 s at the start. With all the trains and the timetable, 2026-12-24: 5 to 6.5 ms of GPU and script a frame at 1220 x 1146, forced and timed; with the pane in view, 60 frames a second in the first view, and mostly 25 to 58 for about 40 s while Tom played, with some stalls; he calls it smooth. A hidden pane gives false frame rates: 25 for a scene of 2.5 ms |
 
 ## State and storage
 

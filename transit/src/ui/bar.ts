@@ -7,7 +7,7 @@ import type { CamKey } from '../view.ts';
 import { fill, key, LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
-import { GLOW, PROBES, relight, tune } from '../scene/light.ts';
+import { GLOW, PROBES, relight, setFull, tune } from '../scene/light.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { CUT } from '../scene/cut.ts';
@@ -31,6 +31,10 @@ const glowRow = (id: keyof typeof GLOW, label: string, max: number, step: number
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
+  settings: [
+    { id: 'full-light', label: 'GI and ray tracing', type: 'toggle' as const, group: 'Light', value: true, persist: true,
+      onToggle: (on: boolean) => { setFull(on); draw(); } },
+  ],
   quality: true,
   reset: () => { home(); wake(); },
   dev: [

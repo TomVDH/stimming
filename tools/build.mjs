@@ -124,10 +124,12 @@ menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/
 menuEntries.push('shared/star/light.ts', 'shared/star/noise.ts', 'shared/star/tone.ts', 'shared/star/planck.ts', 'shared/star/rim.ts');
 // The nudge: one quiet hint line a toy shows once.
 menuEntries.push('shared/nudge.ts');
-// The 3D grid fluid for WebGL2, and its front.
-menuEntries.push('shared/fluid3d.ts', 'shared/fluid3d-fx.ts');
+// The 3D gas for WebGL2 and WebGPU, and its front.
+menuEntries.push('shared/fluid3d.ts', 'shared/fluid3d-tsl.ts', 'shared/fluid3d-fx.ts');
+// Smoke lobes that ride a gas: WebGPU, its WebGL2 twin, and their front.
+menuEntries.push('shared/billows-tsl.ts', 'shared/billows.ts', 'shared/billows-fx.ts');
 // Eruptions and blasts on that fluid, and their front.
-menuEntries.push('shared/explosion.ts', 'shared/explosion-fx.ts');
+menuEntries.push('shared/explosion.ts', 'shared/explosion-drive.ts', 'shared/explosion-fx.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.

@@ -1,7 +1,8 @@
 // Explosion: the kinds' numbers and the blast's timeline (shared/explosion.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { billowWeight, blastAt, shockAt, ventJet, ventTime } from '../shared/explosion.js';
+import { billowWeight } from '../shared/billows-fx.js';
+import { blastAt, shockAt, ventJet, ventTime } from '../shared/explosion.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
 
 test('each kind sets known knobs, inside their range', () => {

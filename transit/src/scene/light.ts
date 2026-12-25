@@ -1,11 +1,11 @@
 // Bounced light from shared/probegi.ts, and sun shadows traced through the block's distance field.
-import { Data3DTexture, FloatType, LinearFilter, type Material, type Mesh, MeshStandardMaterial, NearestFilter, RedFormat, RedIntegerFormat, ShaderChunk, Texture, UnsignedByteType, Vector3, Vector4 } from 'three';
+import { Camera, Data3DTexture, FloatType, HalfFloatType, LinearFilter, type Material, Mesh, MeshStandardMaterial, NearestFilter, PlaneGeometry, RedFormat, RedIntegerFormat, Scene, ShaderChunk, ShaderMaterial, Texture, UnsignedByteType, Vector3, Vector4, WebGL3DRenderTarget } from 'three';
 import { makeProbeGI } from '../../../shared/probegi.js';
 import { linked } from '../../../shared/gl.js';
 import { AVENUE, BLOCK, STRIP, UNDER } from '../dims.ts';
 import { makeField, thicken } from '../field.ts';
 import { renderer } from '../setup.ts';
-import { BLOCKS, GREY } from './grey.ts';
+import { BLOCKS, GREY, mapBig } from './grey.ts';
 import { fill, key, scene } from './world.ts';
 
 /** The light's own values; the Dev sheet (?dev) edits them. sun is the sun's width as a slope, room the lit ceilings underground. */
@@ -21,7 +21,17 @@ let build = async () => {};
 /** Builds the probes again after a lost context. */
 export const relit = () => build();
 let field: Data3DTexture, tones: Data3DTexture;
-const uniforms: Uniforms = { uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun } };
+const uniforms: Uniforms = { uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun }, uFull: { value: 1 }, uSoft: { value: null } };
+/** Turns the bounced light and the traced shadows on or off. Off, the soft light and the shadow map take their place. */
+export function setFull(on: boolean) {
+  full = on;
+  // The soft light needs its shader first. warm() comes back here.
+  if (gi && !warmed) return;
+  uniforms.uFull.value = on ? 1 : 0;
+  mapBig(!on);
+  soften();
+}
+let full = true, warmed = false;
 const raw = (t: Texture) => (renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture;
 
 const FIELD = (lo: number[], hi: number[], top: number) => /* glsl */`
@@ -48,6 +58,65 @@ float fieldSun(vec3 p, vec3 n, vec3 l, float wide) {
   return smoothstep(0.0, 1.0, open);
 }
 `;
+// The soft light, for when the probes are off: their light, worked out once on a grid. Its layers go up in y.
+// rgb is the light from all sides, and a tells how much more of it comes from above than from below.
+const STEP = 1.5, LOW = [-100, LO[1], LO[2]], GRID = [134, 107, 34] as const, WIDE = [GRID[0] * STEP, GRID[2] * STEP, GRID[1] * STEP];
+const SOFT = /* glsl */`
+uniform highp sampler3D uSoft;
+vec3 softAt(vec3 p, vec3 n) {
+  vec3 c = clamp((p + n * 0.9 - ${v3(LOW)}) / ${v3(WIDE)}, 0.0, 1.0);
+  vec4 s = textureLod(uSoft, c.xzy, 0.0);
+  return s.rgb * (1.0 + s.a * n.y);
+}
+`;
+let stale = true, soften = () => {}, warm = async () => {};
+/** Makes the pass that fills the soft light. glsl holds the field, and reads the probes. */
+function softLight(glsl: string) {
+  const layer = { value: 0 }, to = new WebGL3DRenderTarget(...GRID, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+  const { uField, uGiSH, uGiD, uGiK } = uniforms, m = new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uField, uGiSH, uGiD, uGiK, uLayer: layer },
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */`${glsl}
+uniform float uLayer;
+const vec2 E = vec2(0.3, 0.0);
+const vec3 BRIGHT = vec3(0.3, 0.6, 0.1);
+void main() {
+  vec3 p = ${v3(LOW)} + vec3(gl_FragCoord.x, uLayer + 0.5, gl_FragCoord.y) * ${f(STEP)};
+  // A point in a solid goes out to the nearest open place.
+  for (int i = 0; i < 3; i++) {
+    float d = field(p);
+    if (d > 0.5) break;
+    p += normalize(vec3(field(p + E.xyy) - field(p - E.xyy), field(p + E.yxy) - field(p - E.yxy), field(p + E.yyx) - field(p - E.yyx)) + vec3(0.0, 1e-4, 0.0)) * (0.6 - d);
+  }
+  vec3 all = vec3(0.0);
+  float lift = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float way = i % 2 == 0 ? 1.0 : -1.0;
+    vec3 n = i < 2 ? vec3(0.0, way, 0.0) : i < 4 ? vec3(way, 0.0, 0.0) : vec3(0.0, 0.0, way), e = giAt(p, n);
+    all += e / 6.0;
+    lift += n.y * dot(e, BRIGHT);
+  }
+  gl_FragColor = vec4(all * ${f(Math.PI)}, clamp(lift / max(2.0 * dot(all, BRIGHT), 1e-4), -0.8, 0.8));
+}` });
+  const pass = new Scene(), eye = new Camera(), sheet = new Mesh(new PlaneGeometry(2, 2), m);
+  sheet.frustumCulled = false;
+  pass.add(sheet);
+  uniforms.uSoft.value = to.texture;
+  // The shader takes seconds the first time, so it builds beside the page. A target sets how it writes its colours.
+  warm = async () => {
+    renderer.setRenderTarget(to);
+    const done = renderer.compileAsync(pass, eye);
+    renderer.setRenderTarget(null);
+    await done;
+    warmed = true;
+    setFull(full);
+  };
+  soften = () => {
+    if (!warmed || !stale || uniforms.uFull.value) return;
+    stale = false;
+    for (let i = 0; i < GRID[2]; i++) { layer.value = i; renderer.setRenderTarget(to, i); renderer.render(pass, eye); }
+    renderer.setRenderTarget(null);
+  };
+}
 const names = Object.keys(GREY) as (keyof typeof GREY)[];
 
 /** Lights the probes for the lights as they stand. */
@@ -81,13 +150,15 @@ export function relight() {
     p.__webglTexture = gl.getParameter(gl.TEXTURE_BINDING_2D);
     p.__webglInit = true;
   });
-  tune();
   renderer.resetState();
+  tune();
 }
 /** Sets the values that need no new light in the probes. */
 export function tune() {
   if (!gi) return;
   (uniforms.uGiK.value as Vector4).set(PROBES.gain, PROBES.bias, PROBES.vis, 0);
+  stale = true;
+  soften();
   uniforms.uSunWide.value = GLOW.sun;
 }
 /** The knobs of the probes, with values for this block. */
@@ -140,10 +211,15 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
     const gl = renderer.getContext() as WebGL2RenderingContext;
     for (const t of [field, tones]) renderer.initTexture(t);
     gi = makeProbeGI(gl, { lo: [-57, -21.8, -134], hi: [61, 21.6, 18], count: [31, 8, 39], rays: 160, far: 320, scene: scenery, light, values: PROBES });
+    softLight(`${glsl}\n${gi.glsl}`);
+    warmed = false;
     await linked(gl, gi.programs);
     relight();
+    const ready = warm().catch(err => console.warn('Transit hub: no soft light', err));
+    // The page waits for the soft light only when it opens with it.
+    if (!full) await ready;
   };
-  await build();
+  await build().catch(err => { mapBig(true); throw err; });
   // Each lit material takes its bounced light and its sun shadow from here.
   // The trace runs only where the shadow map leaves some sun.
   const chunk = ShaderChunk.lights_fragment_begin, at = /directLight\.color \*= \([^?]*\? getShadow\( directionalShadowMap[^;]*;/;
@@ -152,9 +228,9 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
 ${chunk.replace(at, all => `if (dot(normal, directLight.direction) <= 0.0) directLight.color = vec3(0.0);
 else {
   ${all}
-  if (directLight.color.g > 0.0) directLight.color *= fieldSun(giP, giN, inverseTransformDirection(directLight.direction, viewMatrix), uSunWide);
+  if (uFull > 0.5 && directLight.color.g > 0.0) directLight.color *= fieldSun(giP, giN, inverseTransformDirection(directLight.direction, viewMatrix), uSunWide);
 }`)}
-irradiance = giAt(giP, giN) * PI;`;
+irradiance = uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN);`;
   const seen = new Set<Material>();
   scene.traverse(o => {
     const list = (o as Mesh).material;
@@ -165,7 +241,7 @@ irradiance = giAt(giP, giN) * PI;`;
       m.onBeforeCompile = (s, r) => {
         was.call(m, s, r);
         Object.assign(s.uniforms, uniforms);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}uniform float uSunWide;\n${gi!.glsl}`).replace('#include <lights_fragment_begin>', lights);
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}${SOFT}uniform float uSunWide, uFull;\n${gi!.glsl}`).replace('#include <lights_fragment_begin>', lights);
       };
       m.customProgramCacheKey = () => `${name}|glow`;
       m.needsUpdate = true;

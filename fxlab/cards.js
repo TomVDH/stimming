@@ -63,6 +63,7 @@ import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
+import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
@@ -606,6 +607,11 @@ export const BENCH = {
     family: 'fire', scene: 'gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
     looks: [['No swirl', { turbulence: 0, vorticity: 0 }]],
     ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
+  // Round smoke lobes that ride a gas: WebGPU first, with a WebGL2 twin (Tom, 2026-12-24: "this is a webgpu shader first").
+  billows: { name: 'Billows', file: 'billows-tsl.js',
+    family: 'fire', scene: 'smoke column', sheet: true, load: () => import('./billowsbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]], units: { life: [1, ' s', 0], lobe: [1, ' units', 1], sun: [1, '\u00b0', 0], wind: [100, ' %', 0] },
+    ...fromFront(BILLOWS_FX, [['emit', 'Emission', 0, 1.5, 0.05, 1], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['sun', 'Sun azimuth', -180, 180, 1, -70]], { emit: 'How much smoke and heat the vent lets out.', wind: 'Leans the column.', sun: 'Where the sun stands. 0 is behind the camera, 180 behind the smoke.' }) },
   // Volcano's column, three nuclear blasts and fifteen others on one gas (stimming-fdso, stimming-09mp, stimming-cx80, stimming-r3ci); each kind brings its own numbers and its light.
   explosion: { name: 'Explosion', file: 'explosion.js',
     family: 'fire', scene: 'Dry plain', sheet: true, load: () => import('./explosionbench.js'), needs: 'WebGL2', run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,

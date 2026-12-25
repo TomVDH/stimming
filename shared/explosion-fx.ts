@@ -1,11 +1,12 @@
 // Explosion's front: the knobs of explosion.ts and its kinds, and no renderer.
 // The defaults are Volcano's column, the reference. Lengths are in units: a cell of the gas grid, unless the host says otherwise.
 import type { FxSpec } from './fx-spec.js';
+import { BILLOWS, BILLOWS_FX } from './billows-fx.js';
 
 const D = {
-  lobe: 21.4, depth: 0.85, fine: 0.3, micro: 0, life: 18,
+  ...BILLOWS,
   swell: 0.03, buoyancy: 8, turbulence: 60, vorticity: 1.6, cooling: 0.11, fallout: 0.006, weight: 0.4, ceiling: 0, lid: 1, boil: 0, moist: 0,
-  extinction: 1.8, fade: 0, albedo: 0.55, dust: 1, nitro: 0, flame: 1, flameAt: 2.5, tongue: 0,
+  extinction: 1.8, albedo: 0.55, dust: 1, nitro: 0, flame: 1, flameAt: 2.5, tongue: 0,
   flash: 1, shock: 0,
 };
 
@@ -13,11 +14,7 @@ export const EXPLOSION_FX = {
   id: 'explosion', group: 'Explosion', defaults: D,
   neutral: { depth: 0, fine: 0, swell: 0, turbulence: 0, vorticity: 0, flame: 0, flash: 0 },
   rows: [
-    ['lobe', 'Billow size', 8, 45, 0.1, D.lobe, 'Size of the billow pattern, in units. Four lobes fill it.'],
-    ['depth', 'Billow depth', 0, 1.4, 0.01, D.depth, 'How deep the creases cut into the smoke.'],
-    ['fine', 'Detail', 0, 1, 0.01, D.fine, 'Small lobes on the big ones.'],
-    ['micro', 'Fine detail', 0, 1, 0.01, D.micro, 'Lobes on the small lobes, for close views.'],
-    ['life', 'Billow lifetime', 6, 60, 1, D.life, 'Seconds a lobe rides the gas before a new one replaces it.'],
+    ...BILLOWS_FX.rows,
     ['swell', 'Thermal expansion', 0, 0.12, 0.001, D.swell, 'How fast hot smoke grows as it mixes with cold air.'],
     ['buoyancy', 'Buoyancy', 0, 40, 0.1, D.buoyancy, 'Lift per unit of heat.'],
     ['turbulence', 'Turbulence', 0, 300, 1, D.turbulence, 'Strength of the drifting noise force.'],
@@ -30,7 +27,6 @@ export const EXPLOSION_FX = {
     ['boil', 'Latent heat', 0, 1.5, 0.01, D.boil, 'Heat that freezing water gives off in the cap. It pushes up new towers.'],
     ['moist', 'Humidity', 0, 1, 0.01, D.moist, 'Lifted damp air turns to rings and caps of white mist.'],
     ['extinction', 'Extinction', 0.2, 4, 0.05, D.extinction, 'How fast smoke blocks light, per unit.'],
-    ['fade', 'Thin smoke fade', 0, 1, 0.01, D.fade, 'Lets thin smoke fade out softly, not break up.'],
     ['albedo', 'Albedo', 0.1, 1.2, 0.01, D.albedo, 'Low is black ash. High is white steam.'],
     ['dust', 'Dust albedo', 0, 1.5, 0.01, D.dust, 'How bright the dust from the ground is.'],
     ['nitro', 'Nitrogen dioxide', 0, 1, 0.01, D.nitro, 'Brown gas in the hot part of a nuclear cloud.'],
