@@ -5,7 +5,7 @@ const D = { puddles: 0.5, dark: 0.5, film: 0.3, still: 0.16, rings: 1, streak: 0
 export const WETGROUND_FX = {
   id: 'wetground', group: 'Wet ground', defaults: D,
   role: 'part',
-  takes: { rain: 'wdPool(p, wet, …), wdRipple(…, rain, …)', time: 'wdRipple(p, time, …)' },
+  takes: { wet: 'wdPool(p, wet, …), wdSoak(…, wet, …)', rain: 'wdRipple(…, rain, …)', time: 'wdRipple(p, time, …)' },
   partners: ['weather', 'precip'],
   needs: ['waters'],
   neutral: { puddles: 0, dark: 0, film: 1, mirror: 0 },

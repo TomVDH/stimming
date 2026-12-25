@@ -55,7 +55,7 @@ flowchart LR
 - `shared/signals.ts` lists every signal: its name, its unit and its meaning. Lengths are metres. Directions are unit vectors, y up. Wind is a flat vector in m/s.
 - A driver gives signals. A module takes the ones it needs. No module reads another module.
 - A module keeps its own inner names. Its front maps each signal to the module's own call or key. No file and no inner name changes for this.
-- `fog` is always fog in the air. Mist on a pane is `paneMist`. Rain in the air is `rain`; rain on a pane is `paneRain`.
+- `fog` is always fog in the air. Mist on a pane is `paneMist`. Rain in the air is `rain`; rain on a pane is `paneRain`. Water on the ground is `wet`: it lags the rain.
 - A new signal comes with the system that needs it, and with a driver that gives it.
 
 ### The front says how a module connects

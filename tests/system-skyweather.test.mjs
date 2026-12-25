@@ -11,8 +11,9 @@ import { WEATHER_FX } from '../shared/weather-fx.js';
 import { SEA_FX } from '../shared/water-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { GLASS_FX } from '../shared/glass-fx.js';
+import { WETGROUND_FX } from '../shared/wetground-fx.js';
 
-const FRONTS = { daytime: DAYTIME_FX, weather: WEATHER_FX, clouddeck: CLOUDDECK_FX, sea: SEA_FX, precip: PRECIP_FX, glass: GLASS_FX };
+const FRONTS = { daytime: DAYTIME_FX, weather: WEATHER_FX, clouddeck: CLOUDDECK_FX, sea: SEA_FX, precip: PRECIP_FX, glass: GLASS_FX, wetground: WETGROUND_FX };
 /** Stub modules that record their calls. */
 const stubs = () => {
   const calls = { clouddeck: [], sea: [], precip: [], glass: [] };
@@ -116,4 +117,12 @@ test('the Dev rows hold the roots first, then one group for each joined front', 
   rows[1].onInput(0.9);
   assert.deepEqual(seen, [['weather', 'storm', 0.9]]);
   assert.equal(values.weather.storm, 0.9);
+});
+
+test('wet ground takes the water on the ground, the rain and the clock', () => {
+  const got = [], weather = makeConditions({ storm: 0.7 });
+  const env = makeSkyWeather({ weather }).join({ wetground: now => got.push([now.wet, now.rain, now.time]) });
+  env.to(3);
+  assert.deepEqual(got.at(-1), [weather.wet, weather.air.air, 3]);
+  assert.ok(got.at(-1)[0] > 0.55);
 });

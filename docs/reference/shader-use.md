@@ -64,7 +64,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Vehicles | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
 | Caustics | Caustic pool | none | no system |
-| Wet ground | none | Transit hub | no system |
+| Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
 | Opal | Opal turn | none | no system |
 | World precipitation | Whiteout | none | Sky and weather |
@@ -140,15 +140,16 @@ A system is a named set of modules that work as one effect. A toy joins the modu
 
 ### Sky and weather (`shared/system-skyweather.ts`)
 
-Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, glass.
+Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, glass, wetground.
 
 | Module | Takes | Gives |
 |---|---|---|
 | Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
 | Clouds | cover, time, cloudTravel, cloudLight | nothing |
 | Pane drops | paneRain, paneMist, dt, wind | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
 | Water | storm | nothing |
+| Wet ground | wet, rain, time | nothing |
 | World precipitation | dt, wind, rain | nothing |
 
 ### Smoke, gas and fire (`shared/system-smokefire.ts`)
@@ -162,7 +163,7 @@ Drivers: daytime, weather. Modules: daytime, weather, fire, jet, billows, explos
 | Explosion | key, keyColour, ambient, wind | nothing |
 | Fire | wind | nothing |
 | Jet exhaust | wind | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
 
 ### Cards outside a system
 
@@ -186,7 +187,6 @@ No system joins these yet. The table holds what each front states: its role, the
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | nothing | no other module |
-| Wet ground | Part | rain, time | Weather, World precipitation, Water |
 | Fog | Effect | nothing | no other module |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |

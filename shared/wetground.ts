@@ -5,7 +5,7 @@
 //
 //   import { WATER } from '../shared/water.js';
 //   // Paste WATER, then WET_GROUND, in the fragment shader.
-//   float pool = wdPool(p.xz, wet, puddles);                    // p in metres; wet runs 0 to 1
+//   float pool = wdPool(p.xz, wet, puddles);                    // p in metres; wet runs 0 to 1: the wet signal of conditions.js
 //   wdSoak(colour, rough, wet, pool, 0.5, 0.3, 0.16);           // how much darker; the roughness of the film and of a puddle
 //   vec2 slope = wdRipple(p.xz, time, foot, rain, pool, sig2);  // rings where the rain meets a puddle
 //   vec3 light = wdMirror(tex, uv, slope, rough, 0.3, focal);   // tex: the scene from under the ground, with mips.

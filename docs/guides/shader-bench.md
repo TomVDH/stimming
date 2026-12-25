@@ -163,7 +163,7 @@ A system needs two toys that wire the same modules by hand, its own bean and Tom
 export const SKYWEATHER = {
   id: 'skyweather', name: 'Sky and weather',
   drivers: ['daytime', 'weather'],
-  modules: ['daytime', 'weather', 'clouddeck', 'sea', 'precip', 'glass'],
+  modules: ['daytime', 'weather', 'clouddeck', 'sea', 'precip', 'glass', 'wetground'],
   roots: ['daytime.hour', 'weather.storm', 'weather.fog'],
   use: { clouddeck: ['env.join({ clouddeck: deck });'] /* one entry per module */ },
 } as const satisfies FxSystem;
