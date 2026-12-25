@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T00:42:43Z
-updated_at: 2026-12-25T08:34:02Z
+updated_at: 2026-12-25T08:44:42Z
 ---
 
 Tom, 2026-12-24: '10 more blasts -- 5 conventional and 5 crazy -- suggest first', then 'Build all ten'. They join the five of stimming-i4o3 on the same page, fxlab/nukes/. Own files only; one blast at a time, each looked at through the whole shot and pushed.
@@ -33,7 +33,8 @@ Tom, 2026-12-24, on the blasts: 'most of these suck kind of'. New blasts wait. T
 - [x] Open sea, the blast: a thick stem, a cap that spreads wide under the lid, deeper lobes, a closer frame
 - [x] Open sea, the low clouds: a true volume on the shared cloud deck's shapes (clouddeck.ts), drawn at part size; the old height field is gone
 - [x] Tom, 2026-12-25: 'can we consult scientific papers on the propagation of gases in explosions incl nukes etc ot get this accurate'. Dawn and sea follow the sources below; the other blasts do not yet.
-- [ ] Tom's verdict on sea, then night, tundra, reef and the rest to the same sources
+- [x] Night to the same sources: 40 kt at 600 m is regime 3 (576 ft/kt^1/3), so the sea's stem starts apart and joins early. A half moon behind the camera lights the late cloud; the low deck starts behind the blast, and a second deck stands at 6.5 km, over the cloud.
+- [ ] Tom's verdict on sea and night, then tundra, reef and the rest to the same sources
 
 ### Sources for the clouds
 

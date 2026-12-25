@@ -270,13 +270,14 @@ vec3 nightSky(vec3 d) {
   return c * dot(NAMB, vec3(0.3333)) * 0.3183;
 }
 vec3 starLight(vec3 d) { return starsAt(d) * smoothstep(0.0, 0.12, d.y) * 9.0 * dot(NAMB, vec3(0.3333)) * 0.3183; }
-// A broken deck of cloud, 2300 m up: its light, with its cover in alpha.
-vec4 deckAt(vec3 ro, vec3 rd) {
+// A broken deck of cloud at a height: its light, with its cover in alpha. size is its patches' size.
+vec4 deckOf(vec3 ro, vec3 rd, float high, float size, float from) {
   if (rd.y < 0.004) return vec4(0.0);
-  float t = (2300.0 - ro.y) / rd.y;
+  float t = (high - ro.y) / rd.y;
+  if (t < from) return vec4(0.0);
   vec3 p = ro + rd * t;
-  float n = nsFbm2(p.xz * 0.00019 + 3.0) * 0.7 + nsFbm2(p.xz * 0.0011 + 11.0) * 0.3;
-  float cover = smoothstep(0.44, 0.66, n) * smoothstep(0.004, 0.03, rd.y) * 0.92;
+  float n = nsFbm2(p.xz / size + 3.0) * 0.7 + nsFbm2(p.xz * 5.8 / size + 11.0) * 0.3;
+  float cover = smoothstep(0.44, 0.66, n) * smoothstep(0.004, 0.03, rd.y) * smoothstep(from, from * 1.3 + 1.0, t) * 0.92;
   if (cover <= 0.0) return vec4(0.0);
   vec3 L = uFireAt - p;
   float d2 = dot(L, L);
@@ -284,6 +285,11 @@ vec4 deckAt(vec3 ro, vec3 rd) {
   vec3 light = uFireE / d2 * 0.3183 * (0.12 + 0.9 * max(-L.y * inversesqrt(d2), 0.0) + 0.5 * (1.0 - cover)) + NAMB * 0.3183 * 0.35;
   vec3 thr = exp(-t / uClear);
   return vec4((light * 0.85 * thr + fireAir(rd) * (1.0 - thr)) * cover, cover);
+}
+// The low deck starts behind the blast, so its cloud climbs clear; the high one is over it all.
+vec4 deckAt(vec3 ro, vec3 rd) {
+  vec4 a = deckOf(ro, rd, 2300.0, 5260.0, uFar * 1.02), b = deckOf(ro, rd, 6500.0, 14900.0, 0.0);
+  return a + b * (1.0 - a.a);
 }
 // The sky as water mirrors it: the stars are too small to show there.
 vec3 skyAt(vec3 d) {
@@ -353,7 +359,7 @@ vec3 backdrop(vec3 ro, vec3 rd, float tG) {
 }
 // Damp sea air behind the shock turns to cloud for a few seconds: a dome that the fireball lights from inside.
 vec4 wilson(vec3 rd) {
-  float R = uFront.x * 0.95, on = smoothstep(700.0, 1300.0, R) * (1.0 - smoothstep(2300.0, 4200.0, R));
+  float R = uFront.x * 0.95, on = smoothstep(700.0, 1300.0, R) * (1.0 - smoothstep(1800.0, 3300.0, R));
   if (on <= 0.0) return vec4(0.0);
   vec3 C = vec3(0.0, uBurst, 0.0), oc = uCam - C;
   float b = dot(oc, rd), h = b * b - dot(oc, oc) + R * R;
@@ -538,8 +544,13 @@ const DAWN_REAL = [[0, 300], [5, 600], [10, 1000], [30, 2100], [60, 3500], [90, 
 const nightHit = shockOf(40).arrival(14000);
 const nightJolt = t => (t < nightHit ? 0 : 55 * Math.exp(-(t - nightHit) / 0.9) * Math.sin((t - nightHit) * 23));
 const nightGain = t => 1 + (t / 8.5) ** 1.55;
-const NIGHT_TOP = [[0, 850], [5, 960], [18, 1824], [30, 2592], [45, 3392], [65, 4352], [83, 5136]];
-const NIGHT_CAP = [[0, 240], [5, 240], [18, 448], [30, 528], [45, 624], [65, 704], [83, 768]];
+/** The night cloud's gas. */
+const NIGHT_GAS = {
+  top: [[0, 850], [5, 992], [10, 1328], [18, 1984], [30, 2736], [45, 3680], [65, 4700], [83, 5500]],
+  cap: [[0, 240], [5, 256], [10, 368], [18, 464], [30, 544], [45, 656], [65, 740], [83, 800]],
+};
+/** A real 40 kt cloud's top over a burst 600 m up: the Tesla shot's rise, scaled as for the dawn cloud. */
+const NIGHT_REAL = [[0, 850], [5, 1150], [10, 1700], [18, 2250], [30, 2950], [45, 3780], [60, 4560], [85, 5900]];
 
 /** The buried shot shakes the camera twice: the ground's wave comes first, the air's after it. */
 const buriedJolt = t => (t < 1.8 ? 0 : 22 * Math.exp(-(t - 1.8) / 0.5) * Math.sin((t - 1.8) * 31)) + (t < 16.5 ? 0 : 12 * Math.exp(-(t - 16.5) / 0.7) * Math.sin((t - 16.5) * 24));
@@ -669,27 +680,32 @@ export const ALL = [
     kt: 40, height: 600, length: 85, lead: 4,
     gas: { nr: 256, ny: 512, cell: 16 },
     life: 9,
-    sources: { smoke: 1.6, heat: 1.8, swell: 8, kick: 0, push: 60, dustReach: 1500, scour: 800, byWind: 0, steady: 0 },
+    sources: { smoke: 1.6, heat: 2.3, swell: 8, kick: 0, push: 60, dustReach: 1500, scour: 800, byWind: 0, steady: 0 },
     uniforms: { uBurst: 600, uShore: 13927, uIon: 0, uNoise: 1 },
     light: { sunDeg: -40, sunAz: 0, eyeKm: 0.02, night: { ambient: [1.6e-5, 2.0e-5, 3.0e-5] }, expo: 2200, ground: [0.03, 0.05, 0.07] },
     camera: {
       yaw: 0, pitch: 0, dist: 14000, height: 9, floor: 2,
-      aim: t => [0, 560 + 1900 * ease(8, 75, t) + nightJolt(t), 0],
-      fov: t => 26 + 9 * ease(10, 75, t),
+      aim: t => [0, 560 + 2050 * ease(6, 70, t) + nightJolt(t), 0],
+      fov: t => 21 + 11 * ease(10, 78, t),
     },
+    // The hot core climbs with the cloud, and its light with it.
+    riseOf: t => along([[0, 0], [5, 250], [10, 750], [18, 1200], [30, 1750]], t),
     glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.05, open: 3 }, glare: [0.5, 0.012], shell: { k: 0.6, reach: 3000 },
     scene: NIGHT,
     out: fadeOut(85),
     look(e, t) {
       const U = e.U, gain = nightGain(t);
       U.uGain.value = gain;
-      const top = along(NIGHT_TOP, t), R = along(NIGHT_CAP, t);
-      U.uCap.value.set(top - 2.1 * R, 1.2 * R, 2.4);
-      U.uLobe.value.set(90 + 170 * ease(3, 80, t), 0.5, 0.3, 0.14);
-      U.uDens.value.set(0.02, 0.55, 0.12, 0.16);
+      U.uCap.value.z = 1.5;
+      const cap = follow(U, t, NIGHT_GAS, NIGHT_REAL, 40, 600, { low: 1.6, stem: 1.1 + 0.9 * ease(8, 50, t), dome: 1 + 0.3 * ease(20, 80, t), apart: ease(5, 14, t) });
+      U.uSkirt.value.set(1.2 * ease(12, 40, t), 200);
+      U.uLobe.value.set(110 + 170 * ease(3, 80, t), 0.72, 0.42, 0.2);
+      U.uDens.value.set(0.03, 0.24, 0.1, 0.08);
+      // A half moon stands behind the camera, to the right.
+      U.uSunD.value.set(0.84, 0.46, 0.29); U.uSunE.value.set(3.6e-4, 4.4e-4, 6e-4);
       U.uLean.value.set(0.8 * t, 0.3 * t, 0.4 * t, -0.3 * t);
       U.uWarp.value.set(Math.min(260, 30 + 3.2 * t), 4200, 350);
-      U.uBound.value.set(2.2 * R + 500, top + 600, 96);
+      U.uBound.value.set(1.6 * cap + 900, along(NIGHT_REAL, t) + 700, 110);
       U.uHot.value.set(1.5, 0.4, 0.42 * ease(0.6, 6, t));
       U.uNitro.value = 0.8 * (1 - ease(10, 60, t));
       U.uTintSmoke.value.set(0.85, 0.83, 0.8);
@@ -707,9 +723,9 @@ export const ALL = [
       g.uFall.value.set(2, 0);
       g.uMix.value.set(0.03 + 0.07 * ease(20, 100, t), 0.15 + 0.35 * ease(20, 100, t));
       g.uCool.value = 0.3; g.uFoot.value.set(-1.2, -0.6, 1.6);
-      // Damp air on the sea makes the stem; the deck's own damp air makes a skirt.
+      // Damp air on the sea makes the stem; a damp layer higher up makes a thin skirt.
       g.uMoistA.value.set(350, 300, 1, 110);
-      g.uMoistB.value.set(2300, 350, 0.8, 220);
+      g.uMoistB.value.set(2300, 350, 0.12, 220);
       g.uMoistK.value.set(0.9 / nightGain(t), 0.5 / nightGain(t));
     },
   },
