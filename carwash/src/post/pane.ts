@@ -376,7 +376,7 @@ void main() {
       float zn = min(zw, min(zf, zc));
       if (zn < far) {
         vec3 shell = zn == zf ? vec3(0.03, 0.032, 0.03) : zn == zc ? vec3(0.008) : vec3(0.02, 0.024, 0.02);
-        rear += shell * (0.6 + 4.0 * min(room, 0.6)) * (0.35 + 0.65 * step(0.5, fract(zn * 0.5))) / (1.0 + zn * 0.12);
+        rear += shell * (0.6 + 4.0 * min(room, 0.6)) * (0.675 + 0.325 * sin(zn * 3.14159)) / (1.0 + zn * 0.12);
       } else {
         // The end wall has a dark frame; the lot shows warm through the opening.
         vec2 dq = back * far;
