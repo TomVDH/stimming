@@ -580,8 +580,8 @@ export const ALL = [
       yaw: -8, pitch: 0, dist: 55000, height: 9500, floor: 500,
       // The aircraft flies on; its shake is the shock, which reaches it late.
       yawOf: t => 0.08 * t,
-      aim: t => [0, 2600 + 4600 * ease(10, 160, t) + jolt(t), 0],
-      fov: t => 13 + 19 * ease(6, 150, t),
+      aim: t => [0, 2600 + 3800 * ease(10, 150, t) + 700 * ease(140, 200, t) + jolt(t), 0],
+      fov: t => 13 + 10 * ease(10, 150, t) + 2.5 * ease(140, 200, t),
     },
     // The hot core climbs with the cloud, and its light with it.
     riseOf: t => 55 * Math.max(0, Math.min(t, 60) - 5),
@@ -592,18 +592,21 @@ export const ALL = [
       const U = e.U, gain = seaGain(t);
       U.uGain.value = gain;
       const top = along(SEA_TOP, t), R = along(SEA_CAP, t);
-      U.uCap.value.set(top - 2.1 * R, 1.2 * R, 2.4);
-      U.uLobe.value.set(250 + 450 * ease(4, 150, t), 0.5, 0.3, 0.14);
-      U.uDens.value.set(0.006, 0.55, 0.12, 0.16);
+      U.uCap.value.set(top - 1.35 * R, 0.8 * R, 1.6);
+      // The cap spreads wide as it nears the lid, and stays a deep dome.
+      U.uGirth.value.set(1, 1 + 1.3 * ease(10, 60, t), 1 + 1.4 * ease(20, 160, t), 1 + 0.3 * ease(40, 150, t));
+      U.uSkirt.value.set(0.4 * ease(20, 70, t) - 0.25 * ease(80, 160, t), 1100);
+      U.uLobe.value.set(350 + 650 * ease(4, 150, t), 0.85, 0.5, 0.25);
+      U.uDens.value.set(0.009, 0.32, 0.1, 0.1);
       U.uLean.value.set(1.2 * t, 0.5 * t, 0.6 * t, -0.4 * t);
       U.uWarp.value.set(Math.min(900, 100 + 7 * t), 15000, 1500);
-      U.uBound.value.set(2.2 * R + 1500, top + 2000, 96);
+      U.uBound.value.set(4.8 * R + 1500, top * 1.12 + 2500, 120);
       U.uHot.value.set(0.8, 0.4, 0.42 * ease(2, 20, t));
       U.uNitro.value = 0.6 * (1 - ease(35, 150, t));
-      U.uTintSmoke.value.set(0.93, 0.9, 0.87);
+      U.uTintSmoke.value.set(0.9, 0.86, 0.82);
       U.uTintMist.value.set(0.97, 0.97, 0.98);
       U.uClear.value.set(160000, 120000, 80000);
-      U.uSm.value.set(2, 1, 0.59, 0.15);
+      U.uSm.value.set(3, 1, 0.59, 0.1);
       U.uSoft.value.set(0.35, 0.45);
     },
     drive(e, t) {

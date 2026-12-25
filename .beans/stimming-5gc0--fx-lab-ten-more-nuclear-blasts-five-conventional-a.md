@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T00:42:43Z
-updated_at: 2026-12-25T08:03:52Z
+updated_at: 2026-12-25T08:20:09Z
 ---
 
 Tom, 2026-12-24: '10 more blasts -- 5 conventional and 5 crazy -- suggest first', then 'Build all ten'. They join the five of stimming-i4o3 on the same page, fxlab/nukes/. Own files only; one blast at a time, each looked at through the whole shot and pushed.
@@ -29,4 +29,6 @@ Tom, 2026-12-24, on the blasts: 'most of these suck kind of'. New blasts wait. T
 
 - [x] The smoke no longer fills in and thins out: the two noise sets join as in shared/billows-fx. The cover's swing falls from 4.75 to 0.54 % (dawn), 2.46 to 0.41 % (tundra), 1.47 to 0.53 % (lagoon), 6.79 to 1.74 % (buried).
 - [x] Desert dawn (Tom's pick): a thick stem with a dust skirt, a deep dome that swells as it climbs, deeper lobes, and the cloud fills the frame. cloud.js has two new uniforms, uGirth and uSkirt; they change nothing in the other shots.
-- [ ] Tom's verdict on desert dawn, then the next blast he names
+- [x] Tom's verdict on desert dawn: yes, sea next
+- [x] Open sea, the blast: a thick stem, a cap that spreads wide under the lid, deeper lobes, a closer frame
+- [ ] Open sea, the low clouds: no more lumps with striped edges
