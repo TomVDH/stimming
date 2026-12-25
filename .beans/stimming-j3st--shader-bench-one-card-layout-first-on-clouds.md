@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T05:11:11Z
+updated_at: 2026-12-25T05:57:37Z
 parent: stimming-sluc
 ---
 
@@ -17,3 +17,5 @@ The standard card layout (Head, Picture, Tune, Wiring, Toys, Copies) and control
 - [ ] Each other family, one at a time
 
 Daytime, 2026-12-24: on the standard. Scene row is Albedo and Field; the Dockyard pick is gone and Field is the fallback. Front labels: Time of day, Clock ease, Lamp fade-in, with plain tips; the same words now show in toys' Dev sheets. Option tips for View, Airplane, Sky, Clouds. Checked in the pane: both scenes draw. Tom looks. Next: Water.
+
+Water, 2026-12-24: tips rewritten to the standard in the front (16 tips, none over 100 characters, no file names); option tips for Sea model, Rogue waves, Crest lean, Roller lulls, Spindrift, Foam model, Sea mesh, Earth curvature; test scene labels Camera yaw, Camera pitch, Camera distance; Speed and Exposure show as a multiple. Lake and Sea both draw in the pane. Owed: option tips for Palette and the four size pickers; the head line still shows files, because the fronts name no backends (stimming-rh6w). Tom looks. Next: World precipitation.

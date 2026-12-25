@@ -415,7 +415,7 @@ const FILMED_TIPS = {
 
 // Water's test scenes: the lake has an hour alone.
 const WATER_LAB = [forCall(['hour', 'Time of day', 0, 24, 0.01, 8.5], 'lake'), ...[
-  ['hour', 'Time of day', 5, 21, 0.1, 14], ['speed', 'Speed', 0.2, 3, 0.05, 1], ['yaw', 'Yaw', -180, 180, 1, 0], ['pitch', 'Pitch', 2, 80, 1, 6], ['dist', 'Distance', 30, 900, 5, 45],
+  ['hour', 'Time of day', 5, 21, 0.1, 14], ['speed', 'Speed', 0.2, 3, 0.05, 1], ['yaw', 'Camera yaw', -180, 180, 1, 0], ['pitch', 'Camera pitch', 2, 80, 1, 6], ['dist', 'Camera distance', 30, 900, 5, 45],
   ['fov', 'Field of view', 20, 90, 1, 42], ['height', 'Look at height', -5, 60, 1, 8], ['top', 'Top down', 0, 1, 1, 0], ['expo', 'Exposure', 0.3, 3, 0.05, 1],
   ['legs', 'Rig legs', 0, 1, 1, 0], ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
 ].map(k => forCall(k, 'sea'))];
@@ -708,9 +708,10 @@ export const BENCH = {
     off: { swell: 0, chop: 0, rain: 0, foam: 0, spray: 0, sim: 0 }, figs: WATER_FIGS,
     rehide: ['engine', 'legs', 'sim', 'foam', 'foamCrest', 'foamLull', 'weather', 'rain'],
     hide: (k, v) => (v.call === 'sea' ? (SEA_KEYS_ALL.has(k) ? seaIdle(k, v) : seaLabIdle(k, v)) : lakeIdle(k, v)),
-    fmt: { hour: clockOf }, units: { legR: [1, ' m', 1], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0] },
+    fmt: { hour: clockOf }, units: { legR: [1, ' m', 1], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], speed: [1, '\u00d7', 2], expo: [1, '\u00d7', 2] },
+    nameTips: { top: ['The camera\u2019s own view.', 'A map view from above.'], legs: ['Open water.', 'Four posts stand in the sea.'] },
     ...fromFront(WATERS_FX, [], {
-      hour: 'The time of day.', speed: 'How fast the sea runs while Play runs.', yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.', top: 'Looks straight down, as a map; Distance sets the height. The foam and wave patterns show flat.', legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.', legR: 'The legs\' radius in metres: the posts and the water they part.', expo: 'Storm Passage only. Scales the light before the grade; 1 is the source.' }),
+      hour: 'The sun and the sky follow the hour.', speed: 'How fast the sea runs while Play runs.', yaw: 'Turns the camera round the rig. Drag the picture to turn; a double click resets the view.', pitch: 'How high the camera stands above the water, as an angle.', dist: 'How far the camera stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the camera looks at.', top: 'Looks straight down, as a map. Camera distance sets the height.', legs: 'Four posts in the sea. It parts round them, breaks white on them and sheds eddies downwind.', legR: 'The radius of each leg.', expo: 'Storm Passage only. Scales the light before the grade.' }),
     dev: ['water', 'sea'], lab: [...new Set(WATER_LAB.map(r => r[0]))],
     names: { ...WATERS_FX.names, legs: ['Off', 'On'], top: ['Off', 'On'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
     knobs: [...bare('water').map(k => forCall(k, 'lake')), ...bare('sea').map(k => forCall(k, 'sea')), ...WATER_LAB] },
