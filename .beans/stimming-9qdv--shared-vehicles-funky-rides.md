@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T06:57:23Z
+updated_at: 2026-12-25T07:11:11Z
 parent: stimming-9y5h
 ---
 
@@ -47,3 +47,7 @@ Tom: "yes well done" to the tail lamps; then sides and front; headlamps traced f
 ## The close-up body (2026-12-24)
 
 shared/vehicles/compact.ts builds the near car from the sheet: body, see-through glass, cabin, lamps, grille and five-spoke wheels. It has 21,214 triangles near, above the 15,000 planned; the far car keeps 1,892. City lab's cars mirror a simple sky. Not done: the glass in the WebGPU rig. Tom's look is open.
+
+## Higher fidelity (2026-12-25)
+
+Tom: "lets actually do a better job here -- the headlights etc -", "I want this model to be higher fidelity than the rest", "the trunk and hood etc -- the body looks a lil fucked", "esp hood indentations etc". Checked against close photos. New: a bonnet and boot lid as one smooth height each, with two creases and a crisp rear edge; the bonnet gap along the lamps; headlamps with a housing, bowl and bulb behind a clear cover; ribbed tail lamps behind red and clear covers; a mesh grille; new wheels, tyres, mirrors, handles, seats; darker phthalo green. 127,000 triangles near, 1,892 far. Tom's look is open.

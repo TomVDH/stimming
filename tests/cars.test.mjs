@@ -43,7 +43,7 @@ test('the curved body keeps the size and the triangle budget', () => {
   for (const [kind, { L, W, H }] of Object.entries(CAR)) for (const far of [false, true]) {
     const { list, count } = built({ kind, far, round: true });
     // The compact sedan has a near body of its own, for a close look.
-    assert.ok(count < (far ? 2000 : kind === 'compact' ? 22000 : 6000), `${kind}, far ${far}: ${count} triangles`);
+    assert.ok(count < (far ? 2000 : kind === 'compact' ? 135000 : 6000), `${kind}, far ${far}: ${count} triangles`);
     const { position: p } = list[0].attributes, reach = [0, 0, 0], ends = Array.from({ length: p.count }, (_, i) => p.getX(i));
     for (let i = 0; i < p.count; i++) [p.getX(i), p.getY(i), p.getZ(i)].forEach((v, a) => { reach[a] = Math.max(reach[a], Math.abs(v)); });
     assert.ok(Math.abs(Math.max(...ends) - Math.min(...ends) - L) < 0.1 && Math.abs(reach[0] - L / 2) < 0.07, `${kind} length`);
@@ -184,8 +184,8 @@ test('a clown drives the clown truck, and its steel takes no paint', () => {
   assert.deepEqual(Object.keys(CARS).filter(k => CARS[k].steel), ['clown']);
   for (const far of [false, true]) for (const kind of Object.keys(CARS)) {
     const { group, body } = makeCar(x => x, { kind, far, rig: true, paint: 0xff0000 }), heads = group.children.filter(o => o.geometry.attributes.color);
-    // The compact sedan's lamps and grille have colours of their own.
-    assert.equal(heads.length, ['clown', 'compact'].includes(kind) ? 1 : 0, `${kind}, far ${far}`);
+    // The compact sedan's lamps and grille have colours of their own. Near, so do its metals and its lamp covers.
+    assert.equal(heads.length, kind === 'clown' ? 1 : kind === 'compact' ? (far ? 1 : 3) : 0, `${kind}, far ${far}`);
     assert.equal(body.color.getHex() === 0xff0000, kind !== 'clown', kind);
     if (kind !== 'clown') continue;
     heads[0].geometry.computeBoundingBox();

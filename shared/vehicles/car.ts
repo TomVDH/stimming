@@ -10,8 +10,10 @@ import {
 import type { BufferGeometry, Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSkin } from './carbody.js';
-import { compactBody, compactWheel } from './compact.js';
-import type { Coat as CloseCoat } from './compact.js';
+import { compactBody } from './compact.js';
+import { compactWheel } from './compactwheel.js';
+import { LENS, METAL as METALS } from './meshwork.js';
+import type { Coat as CloseCoat } from './meshwork.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR } from './sizes.js';
 import { ROLL_Y } from './springs.js';
@@ -595,10 +597,10 @@ function finished(m: MeshPhysicalMaterial, finish: Finish) {
   m.customProgramCacheKey = () => `${key}|${finish}`;
 }
 /** Makes glass that shows the cabin. A reflection hides what is behind it. */
-function clear(m: MeshStandardMaterial) {
+function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412) {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
-  Object.assign(m, { transparent: true, opacity: 0.38, depthWrite: false, metalness: 0 });
-  m.color.set(0x0c1412);
+  Object.assign(m, { transparent: true, opacity, depthWrite: false, metalness: 0 });
+  m.color.set(colour);
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float shine = clamp( dot( totalSpecular, vec3( 0.4 ) ), 0.0, 1.0 );\ndiffuseColor.a = diffuseColor.a + ( 1.0 - diffuseColor.a ) * shine;\n#include <opaque_fragment>');
@@ -656,6 +658,8 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
   const tail = keep(new MeshStandardMaterial({ color: 0x5a0d0a, roughness: 0.15, metalness: 0.2 }));
   const plate = keep(new MeshStandardMaterial({ color: 0xb9b8ae, roughness: 0.45 }));
 
+  // Materials that only a close-up body has.
+  const more: MeshStandardMaterial[] = [];
   // Small coloured parts share one material, so they add one draw.
   let bits: Material | null = null;
   const coat = (c: Coat, g: BufferGeometry): Material => {
@@ -666,7 +670,22 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     return bits ??= keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 }));
   };
   if (k.close && !far) {
-    const own = (c: CloseCoat, g: BufferGeometry): Material => (typeof c === 'number' ? coat(c, g) : { paint: body, dark: trim, glass, chrome, tail, plate, tyre }[c]);
+    const metal = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 1 })), lens = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.03 }));
+    Object.assign(chrome, { roughness: 0.07, metalness: 1 }).color.set(0xeef1f3);
+    tail.color.set(0xb8130f);
+    more.push(metal, lens);
+    /** Gives each corner of a part one colour. */
+    const tint = (g: BufferGeometry, c: number, alpha: number | null = null) => {
+      const { r, g: green, b } = new Color(c), n = g.attributes.position.count, k = alpha === null ? 3 : 4, a = new Float32Array(k * n);
+      for (let i = 0; i < n; i++) a.set(alpha === null ? [r, green, b] : [r, green, b, alpha], k * i);
+      g.setAttribute('color', new Float32BufferAttribute(a, k));
+    };
+    const own = (c: CloseCoat, g: BufferGeometry): Material => {
+      if (typeof c === 'number') return coat(c, g);
+      if (c in LENS) { const [hex, alpha] = LENS[c as keyof typeof LENS]; tint(g, hex, alpha); return lens; }
+      if (c in METALS) { tint(g, METALS[c as keyof typeof METALS]); return metal; }
+      return { paint: body, dark: trim, glass, chrome, tail, plate, tyre }[c as 'paint'];
+    };
     for (const [c, g] of compactBody()) { K.put(own(c, g), g, K.at(0, 0, 0)); g.dispose(); }
     const wheel = compactWheel(k.r), steer = (r() - 0.5) * 0.3;
     for (const x of [k.wb / 2, -k.wb / 2]) for (const z of [1, -1]) {
@@ -889,6 +908,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
       if (lamps) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
       if (face) rigged(face);
       if (bits) rigged(bits);
+      more.forEach(rigged);
       // The shadow follows the same shape.
       const depth = keep(rigged(new MeshDepthMaterial({ depthPacking: RGBADepthPacking })));
       for (const o of group.children) o.customDepthMaterial = depth;
@@ -901,7 +921,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     pad.renderOrder = -1;
     group.add(pad);
     if (!flat) finished(body, finish);
-    if (k.close && !far) clear(glass);
+    if (k.close && !far) { clear(glass); clear(more[1], 1, 0xffffff); }
     return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.track ?? k.W - 0.32 };
   }
 }
