@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>East Van: the View, blockout</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #c9d2d8; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#dev { position: fixed; inset: auto auto 12px 12px; width: auto; height: auto; max-width: calc(100vw - 24px); box-sizing: border-box; border-radius: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: rgb(20 22 26 / 0.82); color: #fff; padding: 6px; }
+#dev output { min-width: 5ch; font-variant-numeric: tabular-nums; }
+#dev[hidden] { display: none; }
+#read { font: 500 12px/1.3 "B612", sans-serif; padding: 0 8px; }
+#credit { position: fixed; right: 12px; top: 12px; max-width: 60vw; text-align: right; font: 500 11px/1.4 "B612", sans-serif; color: #22282c; }
+#credit a { color: inherit; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="A back lane that looks to downtown Vancouver, in grey"></canvas>
+<div id="credit"><a href="https://www.openstreetmap.org/copyright">Buildings © OpenStreetMap contributors (ODbL)</a><br>Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</div>
+<div id="dev" class="sg-ui" hidden></div>
+<script type="module">
+// The blockout page for the View stop. It draws on input only.
+import { WebGPURenderer } from 'three/webgpu';
+import { startRenderer } from '../shared/backend.js';
+import { loadView, POV } from './view.js';
+
+const pov = { ...POV }, drag = { turn: 0, lift: 0 };
+const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: document.getElementById('c'), antialias: true, logarithmicDepthBuffer: true });
+const canvas = renderer.domElement, view = await loadView();
+let queued = 0;
+function draw() {
+  queued = 0;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (w < 2 || h < 2) return;
+  view.look(pov, w, h, drag.turn, drag.lift);
+  renderer.render(view.scene, view.cam);
+  const i = renderer.info.render, read = document.getElementById('read');
+  if (read) read.textContent = `${backend} · ${i.drawCalls} calls · ${(i.triangles / 1000).toFixed(0)}k triangles`;
+}
+const ask = () => { queued ||= requestAnimationFrame(draw); };
+new ResizeObserver(() => { renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); ask(); }).observe(canvas);
+
+// The drag is a small look round, never a walk.
+let from = null;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointermove', e => {
+  if (!from) return;
+  const k = view.cam.fov / canvas.clientHeight, clamp = (v, m) => Math.min(m, Math.max(-m, v));
+  drag.turn = clamp(drag.turn - (e.clientX - from[0]) * k, 6);
+  drag.lift = clamp(drag.lift + (e.clientY - from[1]) * k, 2);
+  from = [e.clientX, e.clientY];
+  ask();
+});
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, () => { from = null; });
+
+if (new URLSearchParams(location.search).has('dev')) {
+  const dev = document.getElementById('dev');
+  const rows = [['bearing', 'Bearing', 300, 344, 0.5, '°'], ['pitch', 'Pitch', -6, 8, 0.1, '°'], ['eye', 'Eye height', 1, 25, 0.1, ' m'], ['side', 'Side step', -2.5, 2.5, 0.1, ' m'], ['lens', 'Lens', 24, 200, 1, ' mm']];
+  for (const [key, label, min, max, step, unit] of rows) {
+    const el = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
+    el.className = 'sg-slider';
+    Object.assign(input, { type: 'range', min, max, step, value: pov[key] });
+    const show = () => { out.textContent = pov[key] + unit; };
+    input.addEventListener('input', () => { pov[key] = +input.value; show(); ask(); });
+    el.append(Object.assign(document.createElement('span'), { textContent: label }), input, out);
+    dev.append(el); show();
+  }
+  dev.append(Object.assign(document.createElement('span'), { id: 'read' }));
+  dev.hidden = false;
+  window.view = { pov, drag, view, renderer, draw };
+}
+</script>
+</body>
+</html>

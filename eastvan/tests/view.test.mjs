@@ -1,0 +1,72 @@
+// Tests for the View stop's data: the format, the bake's maths, the baked file.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { packView, readView } from '../viewdata.js';
+import { openGround, sample, unpredict } from '../bake/dem.mjs';
+import { area, simplify, outerRings, cull, sink } from '../bake/view.mjs';
+
+const box = (x, z, s, base, h) => ({ ring: [[x, z], [x + s, z], [x + s, z + s], [x, z + s]], mid: [x + s / 2, z + s / 2], base, h, kind: 1 });
+
+test('a packed view reads back the same', () => {
+  const solids = [box(-100, -400, 20, 12.3, 45.6), { ...box(3.25, -7000, 9.5, -2, 6), kind: 0 }];
+  const land = Float32Array.from([0, 1.5, -3.2, 1400.1, 7, 8]);
+  const out = readView(packView({ cols: 3, rings: 2, bearing: 322 }, solids, land).buffer);
+  assert.equal(out.head.bearing, 322);
+  assert.deepEqual(out.solids, solids.map(({ ring, base, h, kind }) => ({ ring, base, h, kind })));
+  out.land.forEach((v, i) => assert.ok(Math.abs(v - land[i]) < 0.051));
+});
+
+test('a value past int16 stops the bake', () => {
+  assert.throws(() => packView({ cols: 0, rings: 0 }, [box(-9000, 0, 5, 0, 5)], new Float32Array()), RangeError);
+});
+
+test('the float predictor comes undone', () => {
+  const vals = [1.5, -20.25, 963.5], planes = Buffer.alloc(12), one = Buffer.alloc(4);
+  vals.forEach((v, x) => { one.writeFloatBE(v); for (let k = 0; k < 4; k++) planes[x + k * 3] = one[k]; });
+  for (let i = 11; i > 0; i--) planes[i] = (planes[i] - planes[i - 1]) & 255;
+  const out = new Float32Array(3);
+  unpredict(planes, 3, out, 0);
+  assert.deepEqual([...out], vals);
+});
+
+test('opening removes a tower and keeps a slope', () => {
+  const w = 21, src = Float32Array.from({ length: w * w }, (_, i) => i % w);
+  src[10 * w + 10] += 80;
+  const g = openGround(src, w, w, 2);
+  assert.ok(Math.abs(sample(g, w, w, 10, 10) - 10) < 0.01);
+  assert.ok(Math.abs(sample(g, w, w, 5.5, 8) - 5.5) < 0.01);
+});
+
+test('simplify drops points on a straight wall only', () => {
+  const r = simplify([[0, 0], [5, 0.1], [10, 0], [10, 10], [0, 10]], 1);
+  assert.equal(r.length, 4);
+  assert.ok(Math.abs(Math.abs(area(r)) - 100) < 1);
+});
+
+test('split outer ways join into one ring', () => {
+  const p = (lat, lon) => ({ lat, lon });
+  const rings = outerRings([{ role: 'outer', geometry: [p(0, 0), p(0, 1), p(1, 1)] }, { role: 'outer', geometry: [p(0, 0), p(1, 0), p(1, 1)] }]);
+  assert.equal(rings.length, 1);
+  assert.equal(rings[0].length, 5);
+});
+
+test('the cull drops a hidden house and keeps a tower behind it', () => {
+  const front = box(-50, -400, 100, 0, 60), house = box(-5, -700, 10, 0, 8), tower = box(-5, -900, 10, 0, 300);
+  assert.deepEqual(cull([front, house, tower], 60), [front, tower]);
+});
+
+test('the curve hides about 17 m at 16 km', () => assert.ok(Math.abs(sink(16000) - 17.5) < 0.5));
+
+test('the baked file holds the city, in size and in frame', () => {
+  const file = readFileSync(new URL('../data/view.bin', import.meta.url));
+  assert.ok(file.length <= 700 * 1024, `${file.length} bytes`);
+  const { head, solids, land } = readView(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+  const dist = s => Math.hypot(...s.ring[0]);
+  assert.ok(solids.length > 1000);
+  assert.ok(solids.every(s => s.ring.length >= 3 && s.h > 0 && dist(s) > head.near - 80));
+  // Downtown: over 100 towers past 60 m, 3 to 7 km out.
+  assert.ok(solids.filter(s => s.h > 60 && dist(s) > 3000 && dist(s) < 7000).length > 100);
+  // The North Shore peaks stand over 900 m.
+  assert.ok(Math.max(...land) > 900 && Math.max(...land) < 1700);
+});

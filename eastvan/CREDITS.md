@@ -2,7 +2,7 @@
 
 Every asset that is not written for this toy has a row here.
 
-The bake pipeline is retired. Its scripts and raw inputs were removed; the paths below identify the original sources of the baked data still used by the toy.
+The Drive's bake pipeline is retired. Its scripts and raw inputs were removed; the paths below identify the original sources of the baked data still used by the toy.
 
 ## City data: the Drive
 
@@ -33,6 +33,17 @@ Notes:
 - Shop signs show the business names on record (Tom, 2026-11-14), as plain text, with no logos. The names belong to their businesses.
 - The building outlines and heights date from 2009.
 - The toy is not endorsed by the City of Vancouver.
+
+## City data: the View
+
+`eastvan/bake/view.mjs` bakes these inputs into `eastvan/data/view.bin`, the file the View loads. The raw inputs stay local. Tom approved both on 2026-12-24.
+
+| File | Source | Author | Licence | Fetched |
+|---|---|---|---|---|
+| `bake/raw/osm/*.json` (building outlines, heights, floors) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-24 |
+| `bake/raw/dem/w124.tif` (heights on a 30 m grid; 30.5 MB) | <https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif> | DLR, Airbus Defence and Space, ESA | Copernicus GLO-30, free with credit | 2026-12-24 |
+
+Height credit: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
 ## Textures: the realistic postcard
 
