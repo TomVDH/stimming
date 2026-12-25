@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIVE, lengthOf, PATHS, pose, POSTS, STOP, WAYS } from '../transit/src/lanes.ts';
-import { BUS, lamp, LIGHTS, LONG, makeTraffic } from '../transit/src/traffic.ts';
-import { AVENUE, BAYS, DOOR, LEFT, RING, SQUARE, STRIP } from '../transit/src/dims.ts';
+import { GIVE, lengthOf, PATHS, PEOPLE, pose, POSTS, STOP, TRAM_LIGHTS, WAYS } from '../transit/src/lanes.ts';
+import { BUS, lamp, LIGHTS, LONG, makeTraffic, walk } from '../transit/src/traffic.ts';
+import { AVENUE, BAYS, DOOR, LEFT, LINE, RING, SQUARE, STRIP } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
@@ -39,6 +39,29 @@ test('each post with traffic lights stands past its stop line, before the juncti
     assert.ok((x < K0 || x > K1) && (z > R0 || z < R1), `${id} on the road`);
     // Half a bus and the post's plinth.
     for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s); assert.ok(Math.hypot(p.x - x, p.z - z) > 1.75, `${w} at the ${id} post`); }
+  }
+});
+
+test('the posts for people and trams stand clear of all vehicles', () => {
+  for (const { x, z, own } of [...PEOPLE, ...TRAM_LIGHTS]) {
+    if (!own) continue;
+    // Half a bus or a tram, and the post.
+    for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s), d = Math.hypot(p.x - x, p.z - z); assert.ok(d > 1.6, `${w} at the post ${x.toFixed(1)}, ${z.toFixed(1)}: ${d.toFixed(2)}`); }
+    for (const line of Object.values(LINE)) assert.ok(Math.abs(z - line) > 1.6, `a tram at the post ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  }
+});
+
+test('people get a green light each round, and time to get over before the cars come', () => {
+  const round = Object.values(LIGHTS.green).reduce((s, g) => s + g + LIGHTS.yellow + LIGHTS.clear, 0), other = { main: ['avenue', 'avenueLeft'], avenue: ['main', 'mainLeft'] };
+  // At 1.5 m a second, each road is over in this time.
+  const wide = { main: (AVENUE.kerb[1] - AVENUE.kerb[0]) / 1.5, avenue: (STRIP.road[0] - STRIP.road[1]) / 1.5 };
+  for (const [group, cars] of Object.entries(other)) {
+    let on = 0;
+    for (let t = 0; t < round; t += 0.1) if (walk(group, t)) {
+      on += 0.1;
+      for (let d = 0; d < wide[group]; d += 0.5) for (const c of cars) assert.notEqual(lamp(c, t + d), 'green', `${group} at ${t.toFixed(1)}: ${c} after ${d} s`);
+    }
+    assert.ok(on > 6, `${group}: ${on.toFixed(1)} s`);
   }
 });
 

@@ -12,6 +12,10 @@ export const LIGHTS = { green: { main: 20, mainLeft: 12, avenue: 16, avenueLeft:
 const PLAN = { ...LIGHTS, turns: ['main', 'mainLeft', 'avenue', 'avenueLeft'] as const };
 export type { Lamp };
 export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
+/** People get a red light this many seconds before the end of the green, so that the last ones get over. */
+export const WALK_OFF = 9;
+/** True while people may step on a crossing beside the group's lanes. */
+export const walk = (group: Group, t: number) => lamp(group, t) === 'green' && lamp(group, t + WALK_OFF) === 'green';
 
 /** The kinds of shared/vehicles/car.ts. */
 export const SMALL = ['sedan', 'hatch', 'van', 'pickup', 'covered'] as const;

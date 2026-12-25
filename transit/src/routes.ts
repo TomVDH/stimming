@@ -1,7 +1,7 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
 import { AVENUE, BAYS, BLOCK, COLS, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
 import type { Bay, Flight } from './dims.ts';
-import { POSTS } from './lanes.ts';
+import { PEOPLE, POSTS, TRAM_LIGHTS } from './lanes.ts';
 import { lengthOver, ZEBRAS } from './zebras.ts';
 
 /** One side of a wall: the way out of it, and how far out it lies. */
@@ -38,6 +38,8 @@ const top = (f: Flight, thick: number, pad = 0.35) => {
 const foot = (f: Flight, pad = 0.35) => wall(f.x2 + dir(f) * (RAIL - pad), f.x2 - dir(f) * UNDERNEATH, f.z - f.w / 2, f.z + f.w / 2, pad);
 const within = (x: number, z: number, x0: number, x1: number, z0: number, z1: number) => x > x0 && x < x1 && z > z0 && z < z1;
 
+/** The junction's posts, on every floor that they stand on. */
+const LIGHTS = [...Object.values(POSTS), ...[...PEOPLE, ...TRAM_LIGHTS].filter(s => s.own).map(s => [s.x, s.z] as const)].map(([x, z]) => post(x, z, 0.12, 0.3));
 const F = FLIGHTS, [K0, K1] = AVENUE.kerb, STREET = FLOOR.pavement - UNDER.street, DARK = 95;
 // The station's front on the square: its kerb, and the inner edge of the pavement past the block.
 const KERB = SQUARE.fore[1], EDGE = KERB + SQUARE.side, [D0, D1] = SQUARE.door;
@@ -77,7 +79,7 @@ export const FLOORS = {
   pavement: {
     y: FLOOR.pavement, lane: 0.5,
     inside: (x, z) => within(x, z, K1 + 4, 93, 15.9, 20.3) || within(x, z, K1 + 0.3, K1 + 4.1, 18.5, 20.3) || within(x, z, K1 + 0.3, K1 + 2.7, 18.5, 69),
-    walls: [top(F.pavement, STREET), wall(K1 + 3, DARK, BLOCK.front, 72, 0.3), post(...POSTS.north, 0.12, 0.3)],
+    walls: [top(F.pavement, STREET), wall(K1 + 3, DARK, BLOCK.front, 72, 0.3), ...LIGHTS],
   },
   // The street hall, the pavement before it, the avenue's pavement, and the station's front on the square.
   hall: {
@@ -93,7 +95,7 @@ export const FLOORS = {
       wall(HALL_X, D0, BLOCK.back + 0.6, BLOCK.back, 0.3), wall(D1, BLOCK.x1, BLOCK.back + 0.6, BLOCK.back, 0.3), ...DOOR_PIERS.map(x => wall(x - 0.3, x + 0.3, BLOCK.back + 0.6, BLOCK.back, 0.35)),
       // The doorways' piers in the front wall.
       ...Array.from({ length: Math.ceil((BLOCK.x1 - HALL_X) / 9.7) }, (_, i) => wall(HALL_X + i * 9.7, HALL_X + i * 9.7 + 2.2, -22, -22.5, 0.35)),
-      ...piers, top(F.hallNear, STREET), top(F.hallFar, STREET), foot(F.p1Left), foot(F.p1Right), foot(F.p2Left), foot(F.p2Right), foot(F.p3Left), foot(F.p3Right),
+      ...LIGHTS, ...piers, top(F.hallNear, STREET), top(F.hallFar, STREET), foot(F.p1Left), foot(F.p1Right), foot(F.p2Left), foot(F.p2Right), foot(F.p3Left), foot(F.p3Right),
     ],
   },
   island: {
@@ -141,11 +143,11 @@ export const FLOORS = {
   westBack: {
     y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 0.3, -21.7, -17) || within(x, z, K0 - 5.7, K0 - 0.3, EDGE - 0.4, -17) || within(x, z, -93, K0 - 0.9, KERB + 0.3, EDGE - 0.3)
       || within(x, z, K0 - 1, W - 0.6, NARROW - 1.8, NARROW + 1.8),
-    walls: [wall(-DARK, K0 - 6, -22, EDGE, 0.3), wall(K0, W + 1, -17, NARROW + 2, 0.3), wall(W - 4, W + 1, KERB, NARROW - 2, 0.3), post(...POSTS.south, 0.12, 0.3), ...piers],
+    walls: [wall(-DARK, K0 - 6, -22, EDGE, 0.3), wall(K0, W + 1, -17, NARROW + 2, 0.3), wall(W - 4, W + 1, KERB, NARROW - 2, 0.3), ...LIGHTS, ...piers],
   },
   westFront: {
     y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 4, 15.9, 20.3) || within(x, z, K0 - 5.7, K0 - 0.3, 19.6, 69),
-    walls: [wall(-DARK, K0 - 6, BLOCK.front, 72, 0.3), post(...POSTS.east, 0.12, 0.3)],
+    walls: [wall(-DARK, K0 - 6, BLOCK.front, 72, 0.3), ...LIGHTS],
   },
 } satisfies Record<string, Floor>;
 export type FloorId = keyof typeof FLOORS;
