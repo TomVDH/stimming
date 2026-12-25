@@ -1,7 +1,7 @@
 // The Shader bench's Explosion card: shared/explosion.js on its own WebGL2 canvas, three 0.170.
 // The card adds the ground or the sea, a sky and a camera. The module owns the smoke, its light and the shock wave.
 import * as THREE from 'three';
-import { blastAt, createExplosion, EXPLOSION_GLSL, FAN_GLSL, SHOCK_GLSL } from '../shared/explosion.js';
+import { blastAt, createExplosion, EXPLOSION_GLSL, FAN_GLSL, SHOCK_GLSL, SLOPE_GLSL } from '../shared/explosion.js';
 import { EXPLOSION_KINDS } from '../shared/explosion-fx.js';
 import { OUTPUT } from '../shared/output.js';
 import { atmosphereFor } from '../shared/atmosphere.js';
@@ -41,7 +41,7 @@ vec3 rayAt(vec2 px) { return normalize(uBasis * vec3((px * 2.0 - uRes) / uRes.y 
 /** The volcano's height and the foot's radius, in metres. */
 const CONE = 1500, FOOT = 4300;
 // The volcano under the Eruption: steep at the top, gullied, with a crater. uCone is 0 on flat land.
-const LAND = /* glsl */`
+const CONE_AT = /* glsl */`
 uniform float uCone;
 float coneAt(vec2 p) {
   float r = length(p), k = clamp(1.0 - r / ${FOOT.toFixed(1)}, 0.0, 1.0);
@@ -54,7 +54,8 @@ float coneAt(vec2 p) {
   // The crater, with an uneven rim.
   float rim = 175.0 + 40.0 * (vn3(vec3(d * 2.0, 9.0)) - 0.5);
   return max(h - 150.0 * smoothstep(rim, rim * 0.35, r) - 42.0 * smoothstep(rim * 1.6, rim, r) * vn3(vec3(d * 4.0, 5.0)), 0.0);
-}
+}`;
+const LAND = /* glsl */`${CONE_AT}
 // The way to the cone along a ray, or -1.
 float coneHit(vec3 ro, vec3 rd) {
   float B = dot(ro.xz, rd.xz), A = dot(rd.xz, rd.xz), D = B * B - A * (dot(ro.xz, ro.xz) - ${(FOOT * FOOT).toFixed(1)});
@@ -433,7 +434,9 @@ void main() {
 
 const show = head => /* glsl */`${head}
 #define texture2D texture
-${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${OUTPUT}
+${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${CONE_AT}
+float exGround(vec2 xz) { return coneAt(xz); }
+${SLOPE_GLSL}${OUTPUT}
 uniform sampler2D uExDye, uSmoke, uMirror, uGlow, uStillA, uStillB, uStillC;
 // Scorched ground: its radius and how dark.
 uniform vec2 uScar;
@@ -553,7 +556,13 @@ void main() {
   bg *= 1.0 + 0.09 * shell;
   bg += (air * 0.045 + uFlash * 0.08) * shell;
   vec4 front, back;
-  exDust(uCam, eyeDir, tEnd, dust * 1.1 + clay * (uFire * 0.4 + uFlash * 1.5), front, back);
+  vec3 dustLit = dust * 1.1 + clay * (uFire * 0.4 + uFlash * 1.5);
+  if (abs(uCone - 1.0) < 0.5) {
+    // On the volcano the ring runs down the slopes: the near side stands before the smoke.
+    float tDust;
+    vec4 ring = exDustOver(uCam, eyeDir, tEnd, dustLit, tDust);
+    front = tDust < dot(uExFront.xyz - uCam, eyeDir) ? ring : vec4(0.0); back = ring - front;
+  } else exDust(uCam, eyeDir, tEnd, dustLit, front, back);
   bg = back.rgb + bg * (1.0 - back.a);
   // A small tent filter softens the march's grain.
   vec2 e = 1.0 / vec2(textureSize(uSmoke, 0));
@@ -648,7 +657,7 @@ export async function make(canvas, ctx) {
   sparks.frustumCulled = false; sparkScene.add(sparks); renderer.setClearColor(0x000000, 0);
   const soil = { value: 0 }, airK = { value: new THREE.Vector3(1, 1, 1) };
   const S = {
-    ...view, uSoil: soil, uAirK: airK, uBits: { value: bitsRt.texture }, uInk: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uExDye: ex.uniforms.uExDye, ...ex.shock, uMetre: metre, uStillA: { value: ground.textures[0] }, uStillB: { value: ground.textures[1] }, uStillC: { value: ground.textures[2] },
+    ...view, uCone: cone, uSoil: soil, uAirK: airK, uBits: { value: bitsRt.texture }, uInk: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uExDye: ex.uniforms.uExDye, ...ex.shock, uMetre: metre, uStillA: { value: ground.textures[0] }, uStillB: { value: ground.textures[1] }, uStillC: { value: ground.textures[2] },
     uFrontal: { value: 0 }, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uGlow: { value: glow.texture }, uScar: { value: new THREE.Vector2() }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
     uTop: V3(), uFoot: V3(), uSun: V3(), uSunD: V3(), uSky: V3(), uFireAt: V3(), uFire: V3(),
   };

@@ -147,7 +147,7 @@ Tom, 2026-12-24: "we need to stanardize or break them in purpose-forward modules
 | Put smoke and heat in | `sources-tsl.ts` | inside `explosion.ts` |
 | Flames | `flame-tsl.ts` in smoke, `fire.js` alone | `oilfire.ts`; the fuel fire inside `explosion.ts` |
 | Mist rings and shrouds | `mist-tsl.ts` | inside `explosion.ts` |
-| Shock front, dust ring | `shockwave-tsl.ts` | `SHOCK_GLSL` in `explosion.ts` |
+| Shock front, dust ring | `shockwave-tsl.ts` (flat ground) | `SHOCK_GLSL` in `explosion.ts`; `SLOPE_GLSL` for hills |
 | Ready effects | `explosion-tsl.ts`, `fire.js`, `jet.ts` | `explosion.ts`, `smoke2d.ts` |
 
 ## Names

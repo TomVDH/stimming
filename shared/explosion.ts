@@ -199,11 +199,8 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
 }
 `;
 
-/**
- * The shock wave: a clear shell of pressed air, and the ring of dust it lifts from flat ground.
- * It needs the gas head for vn3(), and the uniforms of ex.shock.
- */
-export const SHOCK_GLSL = /* glsl */`
+/** The shock's clear shell of pressed air. It needs the uniforms of ex.shock and no gas, so a grade pass can paste it alone. */
+export const SHELL_GLSL = /* glsl */`
 // The centre on the ground and the front's radius; then the strength of the shell and of the dust.
 uniform vec4 uExFront;
 uniform vec2 uExFrontK;
@@ -222,6 +219,13 @@ float exShell(vec3 ro, vec3 rd, out vec3 off) {
   off = m / max(b, 1.0) * g * uExFrontK.x;
   return g * uExFrontK.x;
 }
+`;
+
+/**
+ * The shock wave: the shell, and the ring of dust it lifts from flat ground.
+ * It needs the gas head for vn3(), and the uniforms of ex.shock.
+ */
+export const SHOCK_GLSL = /* glsl */`${SHELL_GLSL}
 // The dust between a and b along the ray, over what lies behind.
 vec4 exDustSpan(vec3 ro, vec3 rd, float a, float b, float R, float W, float H, vec3 light) {
   if (b <= a) return vec4(0.0);
@@ -258,6 +262,49 @@ void exDust(vec3 ro, vec3 rd, float tEnd, vec3 light, out vec4 front, out vec4 b
   float e = sqrt(E);
   front = exDustSpan(ro, rd, max(a, t0), min((-B - e) / A, t1), R, W, H, light);
   back = exDustSpan(ro, rd, max((-B + e) / A, t0), min(b, t1), R, W, H, light);
+}
+`;
+
+/**
+ * The same ring of dust on ground of any shape. It pastes after SHOCK_GLSL.
+ * The host defines float exGround(vec2 xz), the ground's world height.
+ */
+export const SLOPE_GLSL = /* glsl */`
+// The dust in light, cover in alpha; tHit is where it starts. tEnd is where the ray meets the ground.
+vec4 exDustOver(vec3 ro, vec3 rd, float tEnd, vec3 light, out float tHit) {
+  tHit = tEnd;
+  float R = uExFront.w, W = 160.0 + R * 0.16, H = 45.0 + R * 0.022, hi = H * 1.9;
+  vec3 q = ro - uExFront.xyz;
+  float B = dot(q, rd), C = dot(q, q), D = B * B - C + R * R;
+  if (uExFrontK.y <= 0.0 || R <= 0.0 || D <= 0.0) return vec4(0.0);
+  float s = sqrt(D), a = max(-B - s, 0.0), b = min(-B + s, tEnd), in0 = max(R - W, 0.0), E = B * B - C + in0 * in0;
+  if (b <= a) return vec4(0.0);
+  // The ray skips the hollow inside the ring.
+  float e = E > 0.0 ? sqrt(E) : 0.0, h0 = -B - e, h1 = -B + e, least = hi * 0.22;
+  float t = a + least * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), tr = 1.0;
+  bool hit = false;
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 44; i++) {
+    if (e > 0.0 && t > h0 && t < h1) t = h1 + least * 0.5;
+    if (t > b || tr < 0.02) break;
+    vec3 p = ro + rd * t;
+    float up = p.y - exGround(p.xz);
+    // High over the ground the ray takes long steps.
+    if (up > hi) { t += max((up - hi) * 0.6, least); continue; }
+    float back = (R - length(p - uExFront.xyz)) / W;
+    if (back > 0.0 && back < 1.0) {
+      // The puffs stand still on the ground while the front runs over them.
+      float n = vn3(p * 0.011) * 0.6 + vn3(p * 0.031 + 7.0) * 0.4;
+      float top = H * (0.35 + 1.5 * n) * smoothstep(0.0, 0.08, back) * (1.0 - 0.6 * back);
+      float den = smoothstep(top, top * 0.35, max(up, 0.0)) * exp(-back * 2.6) * uExFrontK.y;
+      float al = 1.0 - exp(-den * least * 0.012);
+      if (!hit && al > 0.01) { hit = true; tHit = t; }
+      col += tr * al * light * (0.55 + 0.6 * clamp(up / H, 0.0, 1.0)) * (0.7 + 0.5 * n);
+      tr *= 1.0 - al;
+    }
+    t += least;
+  }
+  return vec4(col, 1.0 - tr);
 }
 `;
 

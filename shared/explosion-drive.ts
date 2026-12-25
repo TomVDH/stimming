@@ -343,6 +343,11 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
       jet(0, at, [0.05 * Math.sin(t * 0.9), 1, 0.05 * Math.cos(t * 0.7)], k > 0 ? { ...j, radius: j.radius * 1.45, speed: j.speed * 1.35 * heave, heat: j.heat, smoke: j.smoke * heave } : STILL);
       const heat = 0.25 * k + 1.3 * Math.max(0, 1 - t / (2 + 8.5 * p));
       glow([at[0], at[1] + 140 + 280 * Math.min(1.4, Math.max(0, heat - 0.2)), at[2]], heat, (0.3 + 0.7 * p) * Math.exp(-t / 0.5) * v.flash);
+      // The front starts at the vent; the mountain hides the shell below its slopes.
+      const f = shockAt(t, p);
+      shock.uExFront.value.set(at[0], at[1], at[2], f.radius);
+      shock.uExFrontY.value = at[1] - 0.6 * f.radius;
+      shock.uExFrontK.value.set(f.shell, f.dust).multiplyScalar(v.shock);
     } else {
       const b = blastAt(kind, t, p, unit), look = EXPLOSION_KINDS[kind];
       G.uBall.value.set(at[0] + b.shift[0] * unit, at[1] + b.height * unit, at[2] + b.shift[1] * unit, b.radius * unit);
