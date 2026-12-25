@@ -1,6 +1,6 @@
 // Volcano plume: the ash column, on the shared Explosion (shared/explosion.ts), and the umbrella it feeds.
 import * as THREE from 'three';
-import { VENT } from './erupt.js';
+import { SUMMIT as VENT } from './erupt.js';
 import { makeUmbrella } from './umbrella.js';
 import { createExplosion, EXPLOSION_GLSL, ventJet } from '../shared/explosion.js';
 import { EXPLOSION_FX } from '../shared/explosion-fx.js';
@@ -44,7 +44,7 @@ export function ashJet(s, k, t, wind, over = 0) {
 // The box: 3.4 km wide and deep, 5 km tall, from just under the vent.
 // It sits downwind of the vent, so a bent column stays inside.
 const NX = 48, NY = 72, NZ = 48, CELL = 70;
-const BOX = [VENT[0] - NX * CELL * 0.62, VENT[1] - 60, VENT[2] - NZ * CELL / 2];
+export const VENT_BOX = [VENT[0] - NX * CELL * 0.62, VENT[1] - 60, VENT[2] - NZ * CELL / 2];
 
 // The bolts light the ash. In the deck the umbrella takes over from the column.
 // The clouds' shader declares uBoltPos, uBolt, BOLT, uShared and umbrella().
@@ -61,20 +61,20 @@ float exMask(vec3 p) {
 }
 `;
 
-/** big, for the split test: its own grid, values and pace, and no umbrella. */
-export function makePlume(renderer, big = null) {
+/** other changes the gas box (gas), its values and its pace; free takes the umbrella away, for the split test. */
+export function makePlume(renderer, other = null) {
   const ex = createExplosion(THREE, renderer, {
-    cells: [NX, NY, NZ], tiles: 9, cell: CELL, boxMin: BOX, noise: 96,
+    cells: [NX, NY, NZ], tiles: 9, cell: CELL, boxMin: VENT_BOX, noise: 96,
     // At the cloud deck the gas stops rising. Over the deck's base the umbrella takes the ash.
-    ceiling: { lo: 3650, hi: 4400, rate: 1.6 }, drain: { lo: 3950, hi: 4600, rate: 0.25 }, ...big?.gas,
+    ceiling: { lo: 3650, hi: 4400, rate: 1.6 }, drain: { lo: 3950, hi: 4600, rate: 0.25 }, ...other?.gas,
   });
   // The wind in m/s of real time.
   const wind = new THREE.Vector2(), umb = makeUmbrella(ex, wind);
-  let blows = 0, held = -1;
+  let blows = 0, held = -1, choked = 0;
   /** Hands the Dev values to the module. Wind mixes in cold air, so the ash cools sooner; it falls out later. */
   function look() {
     held = grip(blows);
-    ex.set({ ...EXPLOSION, cooling: EXPLOSION.cooling * (1 + 2 * held), fallout: EXPLOSION.fallout * Math.max(0, 1 - 0.7 * held), ...big?.values });
+    ex.set({ ...EXPLOSION, cooling: EXPLOSION.cooling * (1 + 2 * held), fallout: EXPLOSION.fallout * Math.max(0, 1 - 0.7 * held) + 1.6 * choked, ...other?.values });
     ex.smoke(SMOKE_LOOK);
   }
   look();
@@ -82,15 +82,17 @@ export function makePlume(renderer, big = null) {
     ex, look, jet: ex.jet, glow: ex.glow,
     /** The wind on the column in m/s, and its strength from 0 to 1. */
     blow(x, z, strength) { wind.set(x, z); blows = strength; if (Math.abs(grip(blows) - held) > 0.004) look(); },
+    /** The vent is blocked, 0 to 1: the old column falls out and thins away. */
+    choke(k) { if (Math.abs(k - choked) > 0.02 || (k === 0 && choked > 0)) { choked = k; look(); } },
     /** What the cloud pass pastes, and the uniforms it reads. */
-    glsl: `${ex.head}${big ? HOST.replace('p.y < 3450.0 || uShared > 0.5', 'true').replace('4.0e5', '3.0e6') : HOST}${EXPLOSION_GLSL}`,
+    glsl: `${ex.head}${other?.free ? HOST.replace('p.y < 3450.0 || uShared > 0.5', 'true').replace('4.0e5', '3.0e6') : HOST}${EXPLOSION_GLSL}`,
     MU: { ...ex.uniforms, tUmb: umb.tUmb },
     step(dt) {
       // The gas runs on the slow clock, so its wind grows to keep its true speed.
-      const pace = big?.pace ?? ASH.pace;
+      const pace = other?.pace ?? ASH.pace;
       ex.wind.copy(wind).multiplyScalar(SUMMIT / pace);
       ex.step(dt * pace);
-      if (!big) umb.step(ex.fluid.dye, dt);
+      if (!other?.free) umb.step(ex.fluid.dye, dt);
       renderer.setRenderTarget(null);
     },
     clear() { ex.clear(); umb.clear(); },

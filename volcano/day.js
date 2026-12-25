@@ -63,7 +63,12 @@ export function volcanoDay(hour = OPEN) {
 }
 
 // Dread: every colour leans to blood red, and the air under the horizon glows. Smoke dims a bright day.
-const bloody = (v, k, add) => { const l0 = 0.3 * v[0] + 0.5 * v[1] + 0.2 * v[2], l = l0 / (1 + 3.2 * l0), to = [l * 1.8, l * 0.46, l * 0.2]; return v.map((c, i) => c + (to[i] - c) * 0.9 * k + add[i] * k); };
+const bloody = (v, k, add) => {
+  const l0 = 0.3 * v[0] + 0.5 * v[1] + 0.2 * v[2], l = l0 / (1 + 3.2 * l0), to = [l * 1.8, l * 0.46, l * 0.2];
+  // Blue leaves a bright sky first, or it turns mauve half way.
+  const e = 1 + 2.2 * Math.min(1, l0 * 5), fast = [1, 1 + (e - 1) * 0.45, e];
+  return v.map((c, i) => c + (to[i] - c) * 0.9 * (1 - (1 - k) ** fast[i]) + add[i] * k);
+};
 const LIT = { top: [0.010, 0.0008, 0.0006], low: [0.085, 0.010, 0.005], warm: [0.22, 0.03, 0.008], pale: [0.06, 0.006, 0.003], air: [0.11, 0.013, 0.007], cloud: [0.010, 0.001, 0.0006], glow: [0.030, 0.003, 0.0012] }, NONE = [0, 0, 0];
 /** The colours of an hour under dread, 0 to 1. */
 export function dreaded(c, k) {

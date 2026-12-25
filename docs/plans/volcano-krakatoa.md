@@ -1,6 +1,6 @@
 # Volcano: Krakatoa, the mountain splits open
 
-Status: approved (Tom, 2026-12-25: "Yes, swallow it"); step 1 built, waits for Tom's look · Bean: `stimming-frmi` · Parent: `stimming-xexs` · Joins: [volcano-hands.md](volcano-hands.md)
+Status: approved (Tom, 2026-12-25: "Yes, swallow it"); step 1 done; step 2 built, waits for Tom's look · Bean: `stimming-frmi` · Parent: `stimming-xexs` · Joins: [volcano-hands.md](volcano-hands.md)
 
 Tom, 2026-12-25: "IS it possible to have a krakatoa mode here -- like insane -- the fucking mountain splits open --", then "wasnt krakatoa more massive? -- like insnae? insnae billows?", and on the test (`/volcano/?split`): "Yes, design it".
 

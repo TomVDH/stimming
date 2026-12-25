@@ -22,7 +22,7 @@ export function makeUniforms() {
     // The hour's light; day.js sets it. Top to pale are the sky, land and west fall on the ground, cSky and cGlow on the clouds.
     ...Object.fromEntries(['uTop', 'uLow', 'uWarm', 'uPale', 'uLand', 'uWest', 'uCSky', 'uCGlow', 'uRainSky', 'uKeyC', 'uDisc'].map(k => [k, { value: new THREE.Vector3() }])),
     uKeyD: { value: new THREE.Vector3(0, 1, 0) }, uSunD: { value: new THREE.Vector3(0, -1, 0) }, uGlowD: { value: new THREE.Vector3(0, 0.06, -1) },
-    uDay: { value: 0 }, uLampK: { value: 1 }, uPower: { value: 1 }, uWound: { value: 0 }, uDread: { value: 0 }, uLine: { value: 0 }, uEven: { value: 0 },
+    uDay: { value: 0 }, uLampK: { value: 1 }, uPower: { value: 1 }, uWound: { value: 0 }, uDread: { value: 0 }, uLine: { value: 0 }, uBroken: { value: 0 }, uEmber: { value: 0 }, uEven: { value: 0 },
     // How hard it rains, 0 to 1: wet air hides the range.
     uWet: { value: 0 },
     // The shared cloud deck: off at 0, its two maps, its base in metres, and the frame in pixels.
@@ -215,19 +215,19 @@ function terrainGeometry(rings = 440, segs = 760, R = 48000, span = 2.4) {
   return g;
 }
 /** The cone's folds, finer than the mesh: the normal's x and z, and how open the sky is, for each cell of cone.bin. */
-function relief() {
+export function relief(G = CONE) {
   const { w, h, dx } = GRID, n = w * h, out = new Uint8Array(n * 4);
   // A box blur each way: the ground under its neighbours' mean lies in a gully.
   const blur = r => {
     const a = new Float32Array(n), b = new Float32Array(n);
-    for (let z = 0; z < h; z++) { let s = 0; for (let x = -r; x < w; x++) { s += CONE[z * w + Math.min(w - 1, x + r)] - (x - r - 1 >= -r ? CONE[z * w + Math.max(0, x - r - 1)] : 0); if (x >= 0) a[z * w + x] = s / (2 * r + 1); } }
+    for (let z = 0; z < h; z++) { let s = 0; for (let x = -r; x < w; x++) { s += G[z * w + Math.min(w - 1, x + r)] - (x - r - 1 >= -r ? G[z * w + Math.max(0, x - r - 1)] : 0); if (x >= 0) a[z * w + x] = s / (2 * r + 1); } }
     for (let x = 0; x < w; x++) { let s = 0; for (let z = -r; z < h; z++) { s += a[Math.min(h - 1, z + r) * w + x] - (z - r - 1 >= -r ? a[Math.max(0, z - r - 1) * w + x] : 0); if (z >= 0) b[z * w + x] = s / (2 * r + 1); } }
     return b;
   };
   const near = blur(4), far = blur(14);
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
-    const i = z * w + x, gx = CONE[z * w + Math.max(0, x - 1)] - CONE[z * w + Math.min(w - 1, x + 1)], gz = CONE[Math.max(0, z - 1) * w + x] - CONE[Math.min(h - 1, z + 1) * w + x], l = Math.hypot(gx, 8 * dx, gz);
-    const deep = (near[i] - CONE[i]) / 4 / 22 + (far[i] - CONE[i]) / 4 / 70;
+    const i = z * w + x, gx = G[z * w + Math.max(0, x - 1)] - G[z * w + Math.min(w - 1, x + 1)], gz = G[Math.max(0, z - 1) * w + x] - G[Math.min(h - 1, z + 1) * w + x], l = Math.hypot(gx, 8 * dx, gz);
+    const deep = (near[i] - G[i]) / 4 / 22 + (far[i] - G[i]) / 4 / 70;
     out[i * 4] = 127.5 + 127.5 * gx / l; out[i * 4 + 1] = 127.5 + 127.5 * gz / l; out[i * 4 + 2] = 255 * Math.min(1, Math.max(0, 0.72 - 0.42 * deep)); out[i * 4 + 3] = 255;
   }
   const t = new THREE.DataTexture(out, w, h);
@@ -235,20 +235,33 @@ function relief() {
   t.needsUpdate = true;
   return t;
 }
+/** What the break changed: metres up or down, and how hot the ground is, 0 to 1. With no argument it changes nothing. */
+export function cutTexture(heights, hot) {
+  const { w, h } = GRID, W2 = heights ? w : 1, H2 = heights ? h : 1, out = new Uint16Array(W2 * H2 * 2);
+  if (heights) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+    const i = z * w + x;
+    out[i * 2] = THREE.DataUtils.toHalfFloat((heights[i] - CONE[i]) / 4); out[i * 2 + 1] = THREE.DataUtils.toHalfFloat(hot[Math.min((h >> 1) - 1, z >> 1) * (w >> 1) + Math.min((w >> 1) - 1, x >> 1)] / 255);
+  }
+  const t = new THREE.DataTexture(out, W2, H2, THREE.RGFormat, THREE.HalfFloatType);
+  t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
 function terrain(U, L) {
   const bombs = Array.from({ length: MAX_BOMB_LIGHTS }, () => new THREE.Vector4(0, -1e4, 0, 0));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, ...L.u, uBombs: { value: bombs }, uRelief: { value: relief() }, uGrid: { value: new THREE.Vector4(GRID.x0, GRID.z0, GRID.w * GRID.dx, GRID.h * GRID.dx) } },
+    uniforms: { ...U, ...L.u, uBombs: { value: bombs }, uRelief: { value: relief() }, uCut: { value: cutTexture() }, uGrid: { value: new THREE.Vector4(GRID.x0, GRID.z0, GRID.w * GRID.dx, GRID.h * GRID.dx) } },
     vertexShader: /* glsl */`
+      attribute float aFall;
+      uniform float uBroken;
       varying vec3 vW; varying vec3 vN;
-      void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+      void main() { vW = position; vW.y += aFall * uBroken; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
     fragmentShader: /* glsl */`
       ${HAZE}
       uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
       uniform vec3 uLand, uWest, uKeyC, uKeyD;
       uniform float uDay;
-      uniform float uWound, uLine;
-      uniform sampler2D uRelief;
+      uniform float uWound, uLine, uBroken, uEmber;
+      uniform sampler2D uRelief, uCut;
       uniform vec4 uGrid;
       varying vec3 vW; varying vec3 vN;
       float g2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -296,6 +309,15 @@ function terrain(U, L) {
           float bare = smoothstep(900.0, 1350.0, vW.y + 500.0 * (wild - 0.5)) + smoothstep(0.80, 0.62, n.y);
           alb = mix(alb, mix(green, alb * 1.5, clamp(bare, 0.0, 1.0)), uDay);
         }
+        // The broken mountain: fresh rock where the old ground fell away, grey rubble where it came to rest.
+        vec2 gone = uBroken > 0.0 ? texture2D(uCut, (vW.xz - uGrid.xy) / uGrid.zw + 0.5 / vec2(textureSize(uRelief, 0))).xy : vec2(0.0);
+        float raw = smoothstep(-6.0, -40.0, gone.x), rubble = smoothstep(2.0, 16.0, gone.x);
+        if (raw > 0.0) {
+          // Old lava and ash lie in layers.
+          float lie = vW.y + 26.0 * gn(vW.xz / 210.0) + 7.0 * gn(vW.xz / 40.0), bed = gn(vec2(lie / 9.0, 3.0)) * 0.45 + gn(vec2(lie / 34.0, 7.0)) * 0.55;
+          alb = mix(alb, mix(vec3(0.045, 0.036, 0.034), mix(vec3(0.15, 0.085, 0.055), vec3(0.17, 0.15, 0.13), gn(vec2(lie / 60.0, 12.0))), smoothstep(0.35, 0.7, bed)), raw);
+        }
+        alb = mix(alb, vec3(0.075, 0.066, 0.06) * (0.6 + 0.8 * gn(vW.xz / 26.0)), rubble);
         float rock; vec3 hot, near;
         lava(vW.xz, rock, hot, near);
         alb = mix(alb, vec3(0.03, 0.028, 0.028), rock);
@@ -320,7 +342,18 @@ function terrain(U, L) {
         // A bolt lights the land from above.
         vec3 bq = uBoltPos - vW;
         lit += BOLT * uBolt * (0.5 + 0.5 * n.y) * 3e6 / (dot(bq, bq) + 1e7);
-        if (uWound > 0.003 && r < 1500.0) hot += cracks(vW.xz, r);
+        if (uWound > 0.003 && uBroken < 0.5 && r < 1500.0) hot += cracks(vW.xz, r);
+        if (uEmber > 0.0 && raw > 0.0) {
+          // The heart: melt under slow dark plates on the floor, and hot veins up the walls.
+          float t = uLavaT.y, plate = 0.6 * gn(vW.xz / 64.0 + vec2(0.0, t * 0.011)) + 0.4 * gn(vW.xz / 23.0 - vec2(t * 0.013, 0.0)), seam = smoothstep(0.62, 0.36, plate);
+          vec3 melt = mix(vec3(1.0, 0.085, 0.012) * 0.3, mix(vec3(1.0, 0.24, 0.035) * 1.6, vec3(1.0, 0.45, 0.11) * 4.5, uEmber), seam);
+          float vein = smoothstep(0.9, 1.0, 1.0 - abs(gn(vec2((vW.x - vW.z) / 70.0, vW.y / 120.0) + 0.5 * gn(vW.xz / 33.0)) * 2.0 - 1.0)) * smoothstep(1900.0, 1300.0, vW.y);
+          hot += melt * gone.y * uEmber + vec3(1.0, 0.15, 0.022) * vein * raw * 0.9 * uEmber * smoothstep(1900.0, 700.0, r);
+          // The melt lights the walls round it.
+          vec3 M = vec3(SCAR.x * 380.0, 1300.0, SCAR.y * 380.0) - vW;
+          float m2 = dot(M, M);
+          near += vec3(1.0, 0.3, 0.06) * uEmber * raw * (0.35 + 0.65 * max(dot(n, M * inversesqrt(m2)), 0.0)) * 3.4e5 / (m2 + 2.2e5);
+        }
         if (uLine > 0.0 && r < 3700.0) hot += lastLine(vW.xz, r);
         vec3 col = alb * (lit + near * 9.0) + hot;
         gl_FragColor = vec4(haze(col, vW), 1.0);
@@ -524,17 +557,24 @@ function streaks(max) {
 
 // The streams' two maps: where each stream lies, drawn once, and what flows in it now.
 function lavaLayer(flow) {
-  const { data, w, h } = lavaMap(flow.paths), half = Uint16Array.from(data, THREE.DataUtils.toHalfFloat);
-  const map = new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
-  map.magFilter = map.minFilter = THREE.NearestFilter;
-  const cells = new Uint16Array(flow.now.length), now = new THREE.DataTexture(cells, CELLS, flow.paths.length, THREE.RGBAFormat, THREE.HalfFloatType);
-  now.magFilter = now.minFilter = THREE.LinearFilter;
-  map.needsUpdate = now.needsUpdate = true;
+  const maps = flow => {
+    const { data, w, h } = lavaMap(flow.paths), half = Uint16Array.from(data, THREE.DataUtils.toHalfFloat);
+    const map = new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+    map.magFilter = map.minFilter = THREE.NearestFilter;
+    const cells = new Uint16Array(flow.now.length), now = new THREE.DataTexture(cells, CELLS, flow.paths.length, THREE.RGBAFormat, THREE.HalfFloatType);
+    now.magFilter = now.minFilter = THREE.LinearFilter;
+    map.needsUpdate = now.needsUpdate = true;
+    return { flow, map, cells, now };
+  };
+  const first = maps(flow), { map, now } = first;
+  let on = first;
   const u = { uLavaMap: { value: map }, uLavaNow: { value: now }, uLavaBox: { value: new THREE.Vector4(...BOX) }, uLavaT: { value: new THREE.Vector2(0, 0) }, uLavaK: { value: new THREE.Vector4(1, 1, 0.5, 1) } };
   return {
-    u,
-    /** Hands the streams to the ground; t is the scene's clock. */
-    show(t) {
+    u, maps, first,
+    /** Hands the streams to the ground; t is the scene's clock. to changes to other streams, made by maps(). */
+    show(t, to) {
+      if (to) { on = to; u.uLavaMap.value = to.map; u.uLavaNow.value = to.now; }
+      const { flow, cells, now } = on;
       u.uLavaT.value.set(flow.any ? 1 : 0, t);
       u.uLavaK.value.set(flow.K.width, flow.K.light, flow.K.crust, flow.K.glow);
       if (!flow.any) return;

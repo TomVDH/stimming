@@ -6,7 +6,10 @@ export const G = 9.81;
 export const C_SOUND = 343;
 // The mountain stands at true scale: lengths grow by L, speeds by its root.
 const L = 3.5, V = Math.sqrt(L);
-export const VENT = [0, RIM_H - 20, 0];
+/** The old summit's vent, and the vent now: it sinks when the mountain breaks. */
+export const SUMMIT = Object.freeze([0, RIM_H - 20, 0]);
+export const VENT = [...SUMMIT];
+export function sinkVent(y) { VENT[1] = y; }
 const rnd = (a, b) => a + Math.random() * (b - a);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // A normal sample, for the spread of bomb angles.
@@ -20,7 +23,7 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
     // Past full pressure: over runs 0 to 1. wound follows it, and heals slowly after the blast.
     over: 0, wound: 0,
     // What the mountain remembers: long holds fill it, quiet empties it. gloom is what the sky shows of it.
-    dread: 0, gloom: 0, quiet: 0,
+    dread: 0, gloom: 0, quiet: 0, broken: false,
     heat: 0.2, flash: 0, glare: 0, tremor: 0, wind: 0.45,
     steamT: 0, soft: false,
     // How full the crater is, 0 to 1; lava.js fills it.
@@ -141,7 +144,7 @@ function spawnBolt(W, s) {
 }
 
 /** The warning: how far the last line down the scar has opened, 0 to 1. */
-export const lastLine = W => smooth(0.88, 0.99, W.gloom);
+export const lastLine = W => (W.broken ? 0 : smooth(0.88, 0.99, W.gloom));
 
 /* ---------- step ---------- */
 // dt is the sim step. ambient is 0 when ambient motion sleeps.

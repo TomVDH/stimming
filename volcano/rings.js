@@ -1,7 +1,7 @@
 // The rings of a blast, on one clock: the front runs from the vent at the speed of sound, and the boom rides on it.
 // The clear shell and the dust ring are the shared Explosion's. The mist and the gap in the deck shape clouds.js.
 import * as THREE from 'three';
-import { C_SOUND, VENT } from './erupt.js';
+import { C_SOUND, SUMMIT as VENT } from './erupt.js';
 import { GRID } from './land.js';
 import { CONE } from './terrain.js';
 import { fxValues } from '../shared/fxrows.js';
@@ -65,9 +65,9 @@ export const GROUND_GLSL = /* glsl */`
 uniform sampler2D uGround;
 float exGround(vec2 xz) { return texture(uGround, (xz - vec2(${(GRID.x0 - GRID.dx / 2).toFixed(1)}, ${(GRID.z0 - GRID.dx / 2).toFixed(1)})) / vec2(${(GRID.w * GRID.dx).toFixed(1)}, ${(GRID.h * GRID.dx).toFixed(1)})).r; }
 `;
-function ground() {
-  const h = new Uint16Array(CONE.length);
-  for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(CONE[i] / 4);
+export function groundTexture(heights = CONE) {
+  const h = new Uint16Array(heights.length);
+  for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(heights[i] / 4);
   const t = new THREE.DataTexture(h, GRID.w, GRID.h, THREE.RedFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
@@ -77,7 +77,7 @@ function ground() {
 /** The rings' uniforms, and show(), which sets them from the sim. shock is the shared Explosion's. */
 export function makeRings(shock) {
   const U = {
-    ...shock, uGround: { value: ground() }, uMist: { value: new THREE.Vector2() },
+    ...shock, uGround: { value: groundTexture() }, uMist: { value: new THREE.Vector2() },
     uFronts: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
   };
   return {

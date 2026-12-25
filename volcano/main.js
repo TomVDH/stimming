@@ -14,6 +14,7 @@ import { buildScene, MAX_BOMB_LIGHTS, HAZE } from './scene.js';
 import { makeClouds } from './clouds.js';
 import { ASH, ASH_FX, ashJet, makePlume, EXPLOSION, SMOKE_LOOK } from './plume.js';
 import { makeRings, RINGS, RINGS_FX } from './rings.js';
+import { makeBreak } from './broken.js';
 import { SHELL_GLSL } from '../shared/explosion.js';
 import { makeDeck, DECK } from './deck.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
@@ -35,7 +36,7 @@ import { STORM0, strength, volcanoConditions } from './conditions.js';
 import { pfRain, PF_SNOW } from '../shared/precipfield.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
-import { makeWorld, charge, blast, step as stepWorld, busy, clear, DREAD_FX, lastLine, VENT, C_SOUND } from './erupt.js';
+import { makeWorld, charge, blast, step as stepWorld, busy, clear, DREAD_FX, lastLine, SUMMIT, VENT, C_SOUND } from './erupt.js';
 import { height, EYE } from './terrain.js';
 import { volcanoSound } from './sound.js';
 mark('libs');
@@ -62,9 +63,11 @@ const W = makeWorld({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS });
 // The crater and the lava streams; each blast feeds them.
 // ?split: a throwaway test of the mountain that splits (stimming-frmi). dev/ is not published.
 const SPLIT = new URLSearchParams(location.search).has('split') ? await import('./dev/split.js').catch(() => null) : null;
-const flow = makeLava(courses(), fxValues(LAVA_FX, ID));
+let flow = makeLava(courses(), fxValues(LAVA_FX, ID));
+const FLOW0 = flow;
 // Two places on each of the first three streams light the clouds round the summit.
-const LAMPS = [0, 1, 2].flatMap(id => [500, 1150].map(s => { const [x, z] = flow.paths[id].P[Math.round(s / CELL)]; return { id, s, x, y: height(x, z) + 60, z }; }));
+const lampsOf = () => [0, 1, 2].flatMap(id => [500, 1150].map(s => { const [x, z] = flow.paths[id].P[Math.round(s / CELL)]; return { id, s, x, y: height(x, z) + 60, z }; }));
+let LAMPS = lampsOf();
 W.wind = strength(wx.storm); W.soft = frozen;
 // ?qa hands the world to a test script.
 if (new URLSearchParams(location.search).has('qa')) { globalThis.__volcano = W; globalThis.__lava = flow; }
@@ -124,7 +127,7 @@ const ui = initPage({ id: ID, bar: {
   settings: [{ id: 'tod', label: 'Time of day', type: 'slider', min: 0, max: 24, step: 0.01, value: OPEN, onInput: v => setHour(v) }],
   quality: true,
   performance: [lookRow(redraw)],
-  reset: () => { clear(W); flow.clear(); plume?.clear(); village?.reset(); split?.heal(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
+  reset: () => { clear(W); flow.clear(); FLOW0.clear(); plume?.clear(); village?.reset(); split?.heal(); rent?.heal(); S?.lava.show(W.t, flow === FLOW0 ? S.lava.first : undefined); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
     ...fxRows(DREAD_FX, DREAD, (_k, v) => { W.dread = v; W.quiet = 0; redraw(); }, { persist: false }),
@@ -163,13 +166,13 @@ const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: ()
 
 // The grade: the shock's shell bends the picture, then vignette and grain.
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uEyeP: { value: new THREE.Vector3() }, uUnproj: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uGrain: { value: 0 }, uGrainK: { value: 0.006 } },
+  uniforms: { tDiffuse: { value: null }, uEyeP: { value: new THREE.Vector3() }, uUnproj: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uGrain: { value: 0 }, uGrainK: { value: 0.006 }, uBlind: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */`${SHELL_GLSL}
     uniform sampler2D tDiffuse;
     uniform vec3 uEyeP;
     uniform mat4 uUnproj, uProj;
-    uniform float uGrain, uGrainK;
+    uniform float uGrain, uGrainK, uBlind;
     varying vec2 vUv;
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
@@ -188,6 +191,8 @@ const GRADE = {
       vec2 q = vUv - 0.5;
       c *= 1.0 - 0.42 * dot(q * vec2(1.0, 1.25), q * vec2(1.0, 1.25));
       c += (h(vUv * 911.0 + uGrain) - 0.5) * uGrainK * (0.25 + c);
+      // The great flash fills the whole view.
+      c = mix(c, vec3(1.0, 0.86, 0.66) * 1.7, smoothstep(0.02, 0.7, uBlind));
       gl_FragColor = vec4(max(c, 0.0), 1.0);
     }`,
 };
@@ -242,15 +247,16 @@ async function setup() {
 function frame3() {
   const asp = cssW / cssH, tall = asp < 1;
   cam.pos.set(EYE[0], EYE[1], EYE[2]);
-  cam.dist = Math.hypot(EYE[0] - VENT[0], EYE[2] - VENT[2]);
+  // The shot stays on the old summit.
+  cam.dist = Math.hypot(EYE[0] - SUMMIT[0], EYE[2] - SUMMIT[2]);
   const fov = tall ? 66 : 50;
   camera.fov = fov;
   camera.aspect = asp;
   camera.updateProjectionMatrix();
   // The village fills the foot of the frame; the column and the deck have the sky.
   const half = (fov * Math.PI) / 360;
-  const elev = Math.atan2(VENT[1] - cam.pos.y, cam.dist) + half * (tall ? 0.2 : -0.05);
-  const base = Math.atan2(VENT[0] - EYE[0], -(VENT[2] - EYE[2]));
+  const elev = Math.atan2(SUMMIT[1] - cam.pos.y, cam.dist) + half * (tall ? 0.2 : -0.05);
+  const base = Math.atan2(SUMMIT[0] - EYE[0], -(SUMMIT[2] - EYE[2]));
   // On a wide stage the vent sits right of centre.
   const yaw = base - (tall ? 0 : Math.atan(Math.tan(half) * asp * 0.12));
   cam.aim.set(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), -Math.cos(yaw) * Math.cos(elev)).multiplyScalar(1000).add(cam.pos);
@@ -280,7 +286,8 @@ function resize(force = false) {
 /* ---------- drawing ---------- */
 const tmp = new THREE.Vector3();
 let shake = 0, frameNo = 0, power = 1;
-let split = null;
+// The break of the mountain, and the white of its flash.
+let split = null, rent = null, blind = 0;
 function lightPos() {
   // The light stands over the rim, higher while the fountain plays.
   return tmp.set(VENT[0], VENT[1] + 140 + 280 * clamp(W.heat - 0.2, 0, 1.4), VENT[2]);
@@ -292,6 +299,7 @@ function upload() {
   U.uHeat.value = W.heat;
   U.uWound.value = W.wound;
   U.uLine.value = lastLine(W);
+  grade.uniforms.uBlind.value = blind;
   U.uPower.value = power;
   U.uFlash.value = W.flash + 0.12 * W.glare;
   U.uCam.value.copy(camera.position);
@@ -424,6 +432,10 @@ function step(dt) {
   if (sdt > 0) stepWorld(W, sdt, { ambient: amb });
   village?.step(sdt, W.rings, frozen);
   split?.step(sdt);
+  // The broken mountain loads while the dread grows.
+  if (rent && W.dread > 0.6) rent.want();
+  rent?.step(sdt);
+  blind *= Math.exp(-dt / 0.45);
   if (sdt > 0 || flow.moving) flow.step(sdt || dt);
   W.fill = flow.fill;
   // Rings reach the camera: the boom lands and the frame shakes.
@@ -434,6 +446,8 @@ function step(dt) {
   for (const e of W.events.splice(0)) {
     const d = camera.position.distanceTo(tmp.set(e.x, e.y, e.z));
     const delay = d / C_SOUND, x = panX(e.x, e.y, e.z);
+    // At full dread the hold to the end breaks the mountain.
+    if (e.type === 'burst' && !split && !W.broken && lastLine(W) > 0.9 && rent?.go()) { blind = frozen ? 0.35 : 1; shake = 2.2; }
     if (e.type === 'burst') { for (const h of [...holders]) release(h); continue; }
     if (e.type === 'blast' && e.size > 0.95) split?.start();
     if (e.type === 'blast') flow.feed(e.size * (1 + 0.4 * e.over));
@@ -457,7 +471,10 @@ function drivePlume(dt) {
   // The strongest feed drives the jet, so a new blast shows over an old one.
   const feed = e => e.s * (1 - e.age / e.dur);
   const ash = W.emitters.filter(e => e.kind === 'ash').sort((a, b) => feed(b) - feed(a))[0];
-  if (ash) {
+  // At full dread the strained mountain chokes, and the old column thins away.
+  const shut = !split && !W.broken ? lastLine(W) * clamp(W.over / 0.35, 0, 1) : 0;
+  plume.choke(shut);
+  if (ash && shut < 0.9) {
     const { axis, jet } = ashJet(ash.s, Math.max(0, 1 - ash.age / ash.dur), ash.age, W.wind, ash.over);
     plume.jet(0, VENT, axis, jet);
   } else plume.jet(0, VENT, [0, 1, 0], { radius: 1, length: 0, speed: 0, heat: 0, smoke: 0 });
@@ -563,6 +580,11 @@ try {
   await setup();
   split = SPLIT?.makeSplit({ S, W, clouds, blast, height, VENT, jolt: v => { shake = Math.max(shake, v); } });
   if (split && globalThis.__volcano) globalThis.__split = split;
+  rent = makeBreak({
+    renderer, S, W, clouds, rings, camera, old: { plume, flow },
+    use(p, f) { plume = p; flow = f; LAMPS = lampsOf(); if (globalThis.__volcano) { globalThis.__plume = p; globalThis.__lava = f; } },
+  });
+  if (globalThis.__volcano) globalThis.__rent = rent;
   built = true;
   pickClouds();
   resize(true);

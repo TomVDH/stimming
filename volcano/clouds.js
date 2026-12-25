@@ -251,7 +251,8 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
   distRT.texture.minFilter = distRT.texture.magFilter = THREE.NearestFilter;
   const distScene = new THREE.Scene();
   const distMat = new THREE.ShaderMaterial({
-    vertexShader: /* glsl */`varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    uniforms: { uBroken: U.uBroken },
+    vertexShader: /* glsl */`attribute float aFall; uniform float uBroken; varying vec3 vW; void main() { vW = position; vW.y += aFall * uBroken; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
     fragmentShader: /* glsl */`varying vec3 vW; void main() { gl_FragColor = vec4(length(vW - cameraPosition) / 1000.0, 0.0, 0.0, 1.0); }`,
   });
   distScene.add(new THREE.Mesh(terrainMesh.geometry, distMat));
@@ -263,13 +264,14 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
     uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 }, uCollar: { value: 1 }, uBare: { value: 0 },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
   };
-  const passMat = new THREE.ShaderMaterial({
+  const passFor = plume => new THREE.ShaderMaterial({
     uniforms: { ...U, ...CU, ...plume.MU, ...rings.U }, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */`out vec2 vN; void main() { vN = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`,
     fragmentShader: `${SHAPE}\n${HAZE}\n${marchSrc(plume.glsl)}`,
   });
   const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const passScene = new THREE.Scene();
+  const made = new Map([[plume, passFor(plume)]]), passMat = made.get(plume);
   const passMesh = new THREE.Mesh(tri, passMat);
   passMesh.frustumCulled = false;
   passScene.add(passMesh);
@@ -332,5 +334,16 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
     renderer.setRenderTarget(null);
     renderer.setClearColor(clear, ca);
   }
-  return { draw, setRes: r => { res = r; }, U: CU, passMat, distMat };
+  return {
+    /** Builds the pass for another plume before it is needed. */
+    async ready(p, camera) {
+      const m = passFor(p), mesh = new THREE.Mesh(tri, m), scene2 = new THREE.Scene();
+      mesh.frustumCulled = false; scene2.add(mesh);
+      made.set(p, m);
+      await renderer.compileAsync(scene2, camera);
+    },
+    /** Draws with this plume from now on. */
+    use(p) { passMesh.material = made.get(p); },
+    draw, setRes: r => { res = r; }, U: CU, passMat, distMat,
+  };
 }

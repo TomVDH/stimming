@@ -1,11 +1,11 @@
 ---
 # stimming-t3zd
 title: 'Volcano: dread, the sky goes blood red'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T11:29:10Z
-updated_at: 2026-12-25T11:31:59Z
+updated_at: 2026-12-25T11:42:06Z
 parent: stimming-xexs
 ---
 
@@ -17,7 +17,7 @@ Step 1 of docs/plans/volcano-krakatoa.md, and step 4 of volcano-hands.md. Tom, 2
 - [x] At full dread the cracks do not heal, and one glowing line stands down the old scar
 - [x] A Dev slider sets it
 - [x] Seen at each third, evening, day and night; frame cost measured
-- [ ] Tom's look
+- [x] Tom's look: 'Yes, next: break it' (2026-12-25)
 
 ## State, 2026-12-25
 
@@ -26,3 +26,7 @@ Step 1 of docs/plans/volcano-krakatoa.md, and step 4 of volcano-hands.md. Tom, 2
 At full dread nothing breaks yet: that is steps 2 and 3 of the Krakatoa design.
 
 Cost: the scene pass 2.9 ms at full dread, 2.7 without (lower quartile, 1041 x 1056). Seen in stills at 0.34, 0.5, 0.68 and 1; at 10, 17.6, 19.3 and 23.5 h; and with a blast in it.
+
+## Summary of Changes
+
+Long holds fill `W.dread`; the hour's colours, the haze, falling ash and the last line down the scar follow it.

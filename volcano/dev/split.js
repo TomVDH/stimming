@@ -9,7 +9,7 @@ const f = n => n.toFixed(4);
 /** A gas box some 12 km wide and 14 km tall, for a column of Krakatoa's kind. */
 const CELL = 190, CELLS = [64, 72, 64];
 export const BIG = {
-  pace: 0.6,
+  pace: 0.6, free: true,
   gas: { cells: CELLS, cell: CELL, boxMin: [-CELLS[0] * CELL * 0.55, 700, -CELLS[2] * CELL / 2], steps: 80, ceiling: { lo: 5200, hi: 8600, rate: 0.7 }, drain: { lo: 13500, hi: 15000, rate: 0.2 } },
   values: { lobe: 13, depth: 1.08, fine: 0.55, micro: 0.36, life: 12, swell: 0.045, buoyancy: 26, turbulence: 90, vorticity: 2, cooling: 0.03, fallout: 0.002, moist: 0.15, flame: 1.7, flameAt: 1.3, tongue: 0.6, fade: 0.4 },
 };
