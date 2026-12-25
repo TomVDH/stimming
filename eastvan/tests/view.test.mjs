@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { packView, readView } from '../viewdata.js';
 import { openGround, sample, unpredict } from '../bake/dem.mjs';
+import { sunsetBearing } from '../bake/alleys.mjs';
 import { cover } from '../bake/vista.mjs';
 import { SPOTS, area, simplify, outerRings, cull, sink } from '../bake/view.mjs';
 
@@ -79,4 +80,10 @@ test('a building covers its own bins, by its nearest wall', () => {
   const c = cover([[-100, -10], [-100, 10], [-110, 10], [-110, -10]], 10, 0, 0, 0);
   assert.ok(Math.abs(c.slope - 0.1) < 1e-6);
   assert.ok(Math.abs((c.from + c.to) / 2 - 30) < 0.01 && Math.abs(c.to - c.from - 11.42) < 0.1);
+});
+
+test('the sun sets due west at the equinox and far north-west in June', () => {
+  assert.ok(Math.abs(sunsetBearing(80, -0.8) - 271) < 1.5);
+  assert.ok(Math.abs(sunsetBearing(172, -0.8) - 309) < 1.5);
+  assert.ok(Math.abs(sunsetBearing(355, -0.8) - 234) < 1.5);
 });

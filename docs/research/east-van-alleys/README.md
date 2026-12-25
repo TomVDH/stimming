@@ -1,0 +1,50 @@
+# East Van alleys: research
+
+Made 2026-12-25 for East Van's View (bean `stimming-fyt4`). Kept for Tom's photography project on the alleys of East Van.
+Area: Main Street to Boundary Road, the inlet to the river.
+
+## Files
+
+| File | What |
+|---|---|
+| `alleys.csv` | Every alley over 40 m: the streets beside it, length, downhill bearing, fall, grade, best view of downtown |
+| `spots.gpx` | The 24 best views of downtown, for a phone map. Each has its bearing and its sunset dates |
+| `eastvan/spike-vista.html` | The same 24 on a map, with what each one sees |
+| `eastvan/spike-map.html` | The region from above, with the peaks |
+
+## Facts
+
+| | |
+|---|---|
+| Alleys | 2,472 map segments, about 385 km. A long alley can be two or more segments |
+| Direction, by length | East-west 54%, north-south 30%, other 16% |
+| Steeper than 8%, over 80 m long | 46 segments |
+| With a good view of downtown | 170 segments |
+| Steepest over 100 m | McGill and Eton, Kootenay to Fellowes: 19% |
+
+## Light
+
+- East-west alleys point at 270 to 272°. The low sun shines straight down them about 23 to 27 March and 16 to 20 September: west in the evening, east in the morning.
+- From the alley between Venables and Adanac, the sun sets behind downtown about 14 March to 25 April and 18 August to 29 September.
+- North-south alleys get sun on both walls near midday, and point at the North Shore.
+
+Dates assume a sun 1.5° over a flat horizon. They can be wrong by two or three days. Check the day with a sun app.
+
+## Limits
+
+- No trees, wires, parked cars or fences are in the data.
+- Many low buildings use a default height, so a clear view can be blocked.
+- Heights come from a 30 m grid. The grade of a short alley is rough.
+- The data does not say what an alley looks like, how it is lit, or if it is private.
+
+## Make it again
+
+1. `eastvan/bake/vista.mjs` finds the views.
+2. `eastvan/bake/alleys.mjs` writes the two files here.
+
+Both need the raw inputs in `eastvan/bake/raw/`, which git ignores. Sources: `eastvan/CREDITS.md`.
+
+## Licence
+
+The lists come from OpenStreetMap: © OpenStreetMap contributors, ODbL 1.0. A published list or map needs that credit, and a published list keeps that licence. Photographs do not.
+Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
