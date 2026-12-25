@@ -386,6 +386,7 @@ void main() {
   // A chrome trim runs along the cowl, under the glass.
   float trim = smoothstep(aa * 3.0, 0.0, abs(g.y + 0.009) - 0.0035) * step(abs(g.x), hw);
   col = mix(col, spill * 0.54, trim * 0.85);
-  col = cockpit(col, d, spill);
+  // The wheel and the binnacle stand nearer the glass and take more of the wash light.
+  col = cockpit(col, d, spill * 5.0);
   outC = vec4(col, 1.0);
 }`;
