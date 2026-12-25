@@ -1,5 +1,5 @@
 // The block's parts: part lists, one tone a part, the fade to the dark and the cuts.
-import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
@@ -147,48 +147,27 @@ const HALVE = `
   eye3 -= ax * dot(eye3, ax);
   if (dot(normalize(out3), normalize(eye3)) > 0.12) discard;`;
 
-// Both passes over a part must give the same depth.
-const SAME = 'invariant gl_Position;\nvarying vec3 vP;\n', PLACE = '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;';
-/** What a kind leaves out: the way to the dark, and its cut. */
-function cuts(k: Kind) {
+function paint(k: Kind) {
   const earth = k === 'earth', wall = earth || k in OPEN, tube = k === 'tubeA' || k === 'tubeB';
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: wall || tube ? DoubleSide : FrontSide });
   const side = k === 'tubeA' ? SIDE.A : SIDE.B, floor = k === 'tubeA' ? FLOOR.subA : FLOOR.subB;
+  // The shelters' panes let the view through.
+  if (k === 'pane') Object.assign(m, { transparent: true, opacity: 0.35, depthWrite: false });
   const own: Record<string, { value: unknown }> = { uDark, uReach };
   if (wall) own.uOpen = OPEN[earth ? 'back' : k as keyof typeof OPEN];
   if (tube) own.uAxis = { value: new Vector3(Math.cos(SUB.turn), floor - SUB.rise + SUB.up, side * Math.sin(SUB.turn)) };
-  return {
-    own, wall, tube, name: earth ? 'earth' : wall ? 'wall' : tube ? 'tube' : 'solid',
-    head: `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n`,
-    drop: `#include <clipping_planes_fragment>\n${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HALVE : ''}`,
-  };
-}
-/** Draws a kind's depth alone, before its colour. A hidden part then costs no light. */
-function veil(k: Kind) {
-  const { own, wall, tube, name, head, drop } = cuts(k), m = new MeshBasicMaterial({ colorWrite: false, side: wall || tube ? DoubleSide : FrontSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, own);
-    s.vertexShader = SAME + s.vertexShader.replace('#include <project_vertex>', PLACE);
-    s.fragmentShader = head + s.fragmentShader.replace('#include <clipping_planes_fragment>', drop);
-  };
-  m.customProgramCacheKey = () => `veil ${name}`;
-  return m;
-}
-function paint(k: Kind) {
-  const { own, wall, tube, name, head, drop } = cuts(k);
-  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: wall || tube ? DoubleSide : FrontSide });
-  // The shelters' panes let the view through.
-  if (k === 'pane') Object.assign(m, { transparent: true, opacity: 0.35, depthWrite: false });
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, own);
-    s.vertexShader = SAME + s.vertexShader.replace('#include <project_vertex>', PLACE);
-    s.fragmentShader = head + s.fragmentShader
-      .replace('#include <clipping_planes_fragment>', drop)
+    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HALVE : ''}`)
       // A cut shows the inside of the far faces: one flat tone reads as solid.
       .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);');
   };
   dressSkin(m, TONES);
-  m.customProgramCacheKey = () => name;
+  m.customProgramCacheKey = () => earth ? 'earth' : wall ? 'wall' : tube ? 'tube' : 'solid';
   return m;
 }
 // What the front cut hides casts no shadow into the block.
@@ -222,9 +201,5 @@ export function weld() {
     m.receiveShadow = true;
     parts[k].length = 0;
     scene.add(m);
-    if (k === 'pane' || k === 'wire') continue;
-    const first = new Mesh(m.geometry, veil(k));
-    first.renderOrder = -1;
-    scene.add(first);
   }
 }

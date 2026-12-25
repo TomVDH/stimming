@@ -143,7 +143,7 @@ Local copies of shared code: none.
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/scene/light.ts` | 174 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 230 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 205 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
@@ -177,7 +177,7 @@ Local copies of shared code: none.
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 
-The block draws its depth first, with the same cuts, and then its colour. So a hidden part costs no light. The picture is the same, pixel by pixel, and a frame costs 7 to 13% less.
+A pass that draws the depth first was tried and taken out: the two passes did not agree on the depth, and close views had holes.
 
 The patch of the block does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
 
