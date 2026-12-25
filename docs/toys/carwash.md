@@ -48,7 +48,7 @@ The toy opens on an establishing shot: the place from across the road at night, 
 
 ## Strange (Tom, 2026-11-16: "strange things do happen when you go through it sometimes")
 
-Most runs are an ordinary wash. At Proceed the run may draw one moment: Sometimes gives a 30 % chance, Often 75 %, Off none; the moment is then one of eleven, equally likely (about 2.7 % each on Sometimes). Each moment has its own sound cue, and the world's sound ducks under it. Nothing rushes the glass; nothing flashes more than twice in a second.
+Most runs are an ordinary wash. At Proceed the run may draw one moment: Sometimes gives a 20 % chance, about one run in five, Often 75 %, Off none; the moment is then one of eleven, equally likely (about 1.8 % each on Sometimes). Each moment has its own sound cue, and the world's sound ducks under it. Nothing rushes the glass; nothing flashes more than twice in a second.
 
 | Moment | Where | What happens | Cue |
 |---|---|---|---|
