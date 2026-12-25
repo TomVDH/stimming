@@ -1,12 +1,13 @@
 ---
 # stimming-rvgi
 title: 'Car wash: shot: dust in the lamp cone reads as a cone of dust, not as orange stars'
-status: todo
+status: in-progress
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:12Z
-updated_at: 2026-12-24T11:43:12Z
+updated_at: 2026-12-25T08:42:04Z
 parent: stimming-pgku
 ---
 
@@ -20,7 +21,9 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 |---|---|---|
 | yes | no | no |
 
-- [ ] Tom picks it
-- [ ] The change, alone
+- [x] Tom picks it (2026-12-25: "The lot shots"; Claude took this one first)
+- [x] The change, alone: the motes are dense in the cone, fade out of it, have soft edges and differ in size (`airGlow()` in `carwash/src/scene/stations.ts`)
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+Looked in the app pane, 896 x 846: the field of equal orange dots round the lamp is gone. A few faint motes show near the lamp head. No console errors seen; tsc clean.

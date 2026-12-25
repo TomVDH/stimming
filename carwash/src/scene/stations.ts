@@ -574,8 +574,10 @@ vec3 airGlow(vec3 E, vec3 D, float t, vec3 col) {
       vec3 v = mp - E, lv = LAMP - mp;
       float tm = dot(v, D);
       float r = length(v - D * tm), rad = max(0.004, tm * uPix * 1.1);
-      float cone = smoothstep(0.4, 0.75, lv.y * inversesqrt(dot(lv, lv)));
-      col += uSod * uOut.x * 0.5 * cone * smoothstep(rad, rad * 0.3, r) * min(1.0, 0.006 / rad) / (0.25 + dot(lv, lv) * 0.04);
+      // The motes are dense in the cone, fade out of it, and differ in size.
+      float cone = smoothstep(0.55, 0.97, lv.y * inversesqrt(dot(lv, lv)));
+      float big = fract(hs * 57.0);
+      col += uSod * uOut.x * 0.5 * cone * cone * big * big * smoothstep(rad * 1.8, 0.0, r) * min(1.0, 0.006 / rad) / (0.2 + dot(lv, lv) * 0.2);
     }
     // Bugs circle the lamp's head and the canopy bulbs.
     for (int i = 0; i < 7; i++) {
