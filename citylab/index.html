@@ -39,6 +39,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
   <div class="row" data-set="lod"><span>LOD</span><button data-v="full" aria-pressed="true">Full</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
   <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button></div>
+  <div class="row" data-set="finish" hidden><span>Finish</span></div>
   <div class="row" data-set="turn"><span>Turn</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
   <div class="row" data-set="swing"><span>Swing</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
 </div>
@@ -61,11 +62,11 @@ import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
 import { makeFacade } from '../shared/megacity/near/facade.js';
 import { makeStreet } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
-import { makeCar, CARS } from '../shared/vehicles/car.js';
+import { makeCar, CARS, FINISHES } from '../shared/vehicles/car.js';
 import { makeCones } from '../shared/megacity/near/cones.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
+const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', finish: 'gloss', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
@@ -123,7 +124,7 @@ const meshes = g => { let n = 0; g.traverse(o => { if (o.isMesh) n++; }); return
 const near = (group, h, r, note, more = {}) => ({ group, h, r, note, calls: meshes(group), fixed: true, top: { rotation: { y: 0 } }, steel: { color: { set() {} } }, ...more });
 // A car on the turntable; the Paint row repaints its body.
 function car(keep, { kind, paint, curved }) {
-  const c = makeCar(keep, { kind, paint, seed: 3, round: curved });
+  const c = makeCar(keep, { kind, paint, seed: 3, round: curved, finish: state.finish });
   return { group: c.group, h: c.height, r: c.length / 2, calls: meshes(c.group), note: `${c.length} m long, ${c.width} m wide, ${c.height} m tall`, top: { rotation: { y: 0 } }, steel: CARS[kind].steel ? { color: { set() {} } } : c.body };
 }
 // A part that is not centred moves into a holder.
@@ -206,6 +207,14 @@ function build() {
   orbit.target.set(m.beside ? 60 : 0, h * 0.47, 0);
   document.getElementById('note').textContent = `${model.calls != null ? `${model.calls} meshes` : `${model.parts} parts`}${lodNote} · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
 }
+// The Finish row is for the shared cars.
+for (const [k, label] of Object.entries(FINISHES)) {
+  const b = document.createElement('button');
+  b.dataset.v = k;
+  b.textContent = label;
+  b.setAttribute('aria-pressed', String(k === state.finish));
+  document.querySelector('[data-set="finish"]').append(b);
+}
 // The Variant row lists the current model's variants.
 function variants() {
   const row = document.getElementById('variants'), list = MODELS[state.model].variants;
@@ -214,6 +223,7 @@ function variants() {
   document.getElementById('cranes').hidden = !MODELS[state.model].cranes;
   // Near parts hide these rows; cars hide only the LOD row.
   for (const k of ['lod', 'paint', 'turn', 'swing']) document.querySelector(`[data-set="${k}"]`).hidden = !!MODELS[state.model].hide?.includes(k);
+  document.querySelector('[data-set="finish"]').hidden = state.model !== 'cars';
   if (!list) return;
   state.variant = Object.keys(list)[0];
   for (const [k, v] of Object.entries(list)) {
@@ -258,6 +268,15 @@ for (const row of document.querySelectorAll('.row')) row.addEventListener('click
   if (row.dataset.set === 'model') { variants(); build(); light(); }
   if (row.dataset.set === 'variant' || row.dataset.set === 'cranes' || row.dataset.set === 'lod') { build(); light(); }
   if (row.dataset.set === 'light') light();
+  // A new finish keeps the view, so the two compare.
+  if (row.dataset.set === 'finish') {
+    const at = camera.position.clone(), to = orbit.target.clone(), turn = model.group.rotation.y;
+    build();
+    light();
+    camera.position.copy(at);
+    orbit.target.copy(to);
+    model.group.rotation.y = turn;
+  }
   kick();
 });
 

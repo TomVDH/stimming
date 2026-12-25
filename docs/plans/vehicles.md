@@ -118,6 +118,19 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
 
+## Paint finishes
+
+Tom, 2026-12-24: "we need a variety of colours and body paint finishes -- some pearlescent, some matte, some rusty and fucked up".
+
+| Finish | State |
+|---|---|
+| Gloss | The look of before |
+| Pearlescent: the colour turns with the angle, blue to violet, red to wine, white to rose and cream, yellow to copper | On trial in City lab |
+| Matte: no clear coat, no sharp reflections | To do |
+| Rusty: faded paint, rust at the lower edges and round the arches, dirt | To do |
+
+Then one bigger list of colours, and a finish for each copy in `cars()`, so a kind stays one draw a part. Robot car park needs the same in TSL.
+
 ## Suspension
 
 Tom, 2026-12-24: "ensure buss etc etc have suspension too -- do trains need it".

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The contact patch paints a canvas; here it paints nothing.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
-const { CARS, makeCabin, makeCar } = await import('../shared/vehicles/car.ts');
+const { CARS, FINISHES, makeCabin, makeCar } = await import('../shared/vehicles/car.ts');
 const { CAR } = await import('../shared/vehicles/sizes.ts');
 
 const SHADER = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <emissivemap_fragment>' };
@@ -129,6 +129,21 @@ test('a driver sees over the dash of each car, from inside it', () => {
     }
     assert.ok(ahead > 0.8 && ahead < eye.y - 0.05, `${kind}: the dash is ${ahead} m high, the eye ${eye.y} m`);
   }
+});
+
+test('a finish changes the painted body only, and steel takes none', () => {
+  const body = o => makeCar(x => x, o).body, key = o => body(o).customProgramCacheKey();
+  assert.deepEqual(Object.keys(FINISHES), ['gloss', 'pearl']);
+  for (const more of [{}, { rig: true }]) {
+    assert.equal(key({ finish: 'gloss', ...more }), key(more));
+    assert.notEqual(key({ finish: 'pearl', ...more }), key(more));
+    // The shader still has the rig, and one call of the finish.
+    const s = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <lights_physical_fragment>' };
+    body({ finish: 'pearl', ...more }).onBeforeCompile(s);
+    assert.equal(s.vertexShader.includes('rigTurn'), !!more.rig);
+    assert.equal(s.fragmentShader.split('= pearl(').length, 2);
+  }
+  assert.equal(key({ kind: 'clown', finish: 'pearl' }), key({ kind: 'clown' }));
 });
 
 test('an electric car has a light bar across each end', () => {

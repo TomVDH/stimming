@@ -479,6 +479,31 @@ function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: num
   };
   m.customProgramCacheKey = () => `car-rig-${lamp}`;
 }
+/** The finishes of the painted body. */
+export const FINISHES = { gloss: 'Gloss', pearl: 'Pearlescent' } as const;
+export type Finish = keyof typeof FINISHES;
+// Pearl: the hue turns as the paint turns away from the eye, and thin layers add a coloured sheen.
+// Blue turns to violet, red to wine and yellow to copper.
+const PEARL = /* glsl */`
+vec3 pearl( vec3 c, float facing ) {
+  float f = 1.0 - facing, a = ( c.b > c.r ? 1.15 : -0.6 ) * smoothstep( 0.08, 0.85, f );
+  const vec3 k = vec3( 0.57735 );
+  vec3 turned = max( vec3( 0.0 ), c * cos( a ) + cross( k, c ) * sin( a ) + k * dot( k, c ) * ( 1.0 - cos( a ) ) );
+  vec3 sheen = 0.5 + 0.5 * cos( 6.2832 * ( f * 0.7 + vec3( 0.55, 0.3, 0.02 ) ) );
+  return turned + sheen * ( 0.05 + 0.45 * dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * smoothstep( 0.1, 0.75, f );
+}
+`;
+/** Gives a body its finish. Call it after rigged(). */
+function finished(m: MeshPhysicalMaterial, finish: Finish) {
+  if (finish === 'gloss') return;
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.roughness = 0.34;
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.fragmentShader = PEARL + s.fragmentShader.replace('#include <lights_physical_fragment>', 'diffuseColor.rgb = pearl( diffuseColor.rgb, saturate( dot( normal, normalize( vViewPosition ) ) ) );\n#include <lights_physical_fragment>');
+  };
+  m.customProgramCacheKey = () => `${key}|${finish}`;
+}
 /** The body's place in a car as a matrix, the same as the shader's, for parts that a toy adds. */
 export const swayMatrix = (out: Matrix4, { y, pitch: p, roll: r }: { y: number; pitch: number; roll: number }): Matrix4 => out.set(1, -p, 0, ROLL_Y * p, p, 1, r, y, 0, -r, 1, ROLL_Y * r, 0, 0, 0, 1);
 
@@ -486,6 +511,8 @@ export interface CarOptions {
   /** A key of CARS. */
   kind?: string;
   paint?: number | Color;
+  /** How the painted body takes the light: a key of FINISHES. */
+  finish?: Finish;
   seed?: number;
   /**
    * The wheels roll and the body leans. Give each geometry with a hub a per-instance
@@ -510,7 +537,7 @@ export interface Car {
   wb: number; track: number;
 }
 /** Builds one car. */
-export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false, round = false, lamps = null }: CarOptions = {}): Car {
+export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', seed = 1, rig = false, far = false, round = false, lamps = null }: CarOptions = {}): Car {
   const own = KINDS[kind];
   if (lamps && !rig) throw new RangeError('makeCar: lamps need rig');
   if (!own) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
@@ -699,6 +726,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   pad.position.y = 0.012;
   pad.renderOrder = -1;
   group.add(pad);
+  if (!flat) finished(body, finish);
   return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.W - 0.32 };
 }
 
