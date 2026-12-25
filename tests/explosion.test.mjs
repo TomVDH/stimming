@@ -16,6 +16,17 @@ test('each kind sets known knobs, inside their range', () => {
   }
 });
 
+import { BENCH } from '../fxlab/cards.js';
+
+test('the card has moments and a preset for each kind', () => {
+  const card = BENCH.explosion, loads = card.picks[0].loads;
+  for (const kind of Object.keys(EXPLOSION_KINDS)) {
+    const jump = card.chips({ kind, goes: 0, rate: 1, light: 0, pitch: 1, zoom: 1, show: 0 })[0][2];
+    assert.ok(jump.length >= 4, kind);
+    for (const k of ['light', 'zoom', 'pitch']) assert.equal(typeof loads[kind][k], 'number', `${kind}.${k}`);
+  }
+});
+
 const BLASTS = Object.keys(EXPLOSION_KINDS).filter(k => k !== 'eruption');
 
 test('each blast flashes once, cools and ends', () => {

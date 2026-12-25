@@ -56,7 +56,14 @@ type KindSpec = {
   label: string; pace: number; scale: number; ring: number; glare: number; ground: 'land' | 'sea';
   smoke: readonly [number, number, number]; flash: readonly [number, number, number];
   /** The ground's dust, where it is not brown. */
-  dirt?: readonly [number, number, number]; values: Partial<ExplosionValues>;
+  dirt?: readonly [number, number, number];
+  /** A third pigment, for paint: the heat channel carries it, and nothing burns. */
+  third?: readonly [number, number, number];
+  /** Dust with no air round it: half the pull, the top speed and the thickness. */
+  fan?: readonly [number, number, number];
+  /** Time stops at this age, for this many seconds. */
+  stop?: readonly [number, number];
+  values: Partial<ExplosionValues>;
 };
 
 /**
@@ -79,6 +86,15 @@ export const EXPLOSION_KINDS = {
   gas: { label: 'Gas tank', pace: 1.5, scale: 0.09, ring: 0.4, glare: 1, ground: 'land', smoke: [0.42, 0.012, 60], flash: ORANGE, values: { lobe: 15, depth: 0.95, fine: 0.5, micro: 0.3, life: 8, swell: 0.035, buoyancy: 25, turbulence: 16, vorticity: 1, cooling: 0.06, fallout: 0.02, ceiling: 40, fade: 0.8, extinction: 1.3, albedo: 0.7, dust: 0.8, flame: 1.35, flameAt: 0.9, tongue: 1, shock: 0.4 } },
   fuelair: { label: 'Fuel-air', pace: 1.3, scale: 0.075, ring: 1, glare: 0.6, ground: 'land', smoke: [0.46, 0.02, 60], flash: ORANGE, values: { lobe: 15, depth: 0.95, fine: 0.5, micro: 0.3, life: 8, swell: 0.03, buoyancy: 24, turbulence: 16, vorticity: 1, cooling: 0.11, fallout: 0.006, ceiling: 36, fade: 0.85, albedo: 0.85, dust: 0.85, flame: 1.15, flameAt: 1.2, tongue: 1, shock: 1 } },
   quarry: { label: 'Quarry blast', pace: 1.15, scale: 0.045, ring: 0, glare: 0, ground: 'land', smoke: [0.76, 0.03, 82], dirt: [0.66, 0.048, 72], flash: ORANGE, values: { lobe: 12, depth: 1.05, fine: 0.55, micro: 0.42, life: 7, swell: 0.012, buoyancy: 3, turbulence: 36, vorticity: 1.6, cooling: 0.3, fallout: 0.022, weight: 6, fade: 0.75, albedo: 0.95, dust: 1, flame: 0, flash: 0.5, shock: 0.2 } },
+  fireworks: { label: 'Fireworks depot', pace: 1, scale: 0.075, ring: 0.3, glare: 0.4, ground: 'land', smoke: [0.86, 0.008, 250], dirt: [0.8, 0.012, 250], flash: ORANGE, values: { lobe: 14, depth: 1, fine: 0.5, micro: 0.32, life: 8, swell: 0.035, buoyancy: 15, turbulence: 26, vorticity: 1.5, cooling: 0.16, fallout: 0.006, ceiling: 44, fade: 0.7, albedo: 0.95, dust: 0.95, flame: 1.5, flameAt: 1.6, tongue: 1, shock: 0.3 } },
+  grain: { label: 'Grain silo', pace: 1.1, scale: 0.052, ring: 0.3, glare: 0.4, ground: 'land', smoke: [0.7, 0.062, 82], dirt: [0.74, 0.06, 84], flash: ORANGE, values: { lobe: 13, depth: 1, fine: 0.5, micro: 0.34, life: 8, swell: 0.035, buoyancy: 17, turbulence: 24, vorticity: 1.4, cooling: 0.17, fallout: 0.012, ceiling: 46, fade: 0.8, albedo: 0.9, dust: 0.95, flame: 1.7, flameAt: 1.1, tongue: 1, shock: 0.5 } },
+  rocket: { label: 'Rocket on the pad', pace: 1.1, scale: 0.075, ring: 0.5, glare: 0.5, ground: 'land', smoke: [0.62, 0.022, 62], dirt: [0.93, 0.006, 240], flash: ORANGE, values: { lobe: 15, depth: 1, fine: 0.5, micro: 0.32, life: 8, swell: 0.045, buoyancy: 20, turbulence: 20, vorticity: 1.2, cooling: 0.085, fallout: 0.006, ceiling: 44, fade: 0.7, albedo: 0.85, dust: 1.1, flame: 1.7, flameAt: 0.9, tongue: 1, shock: 0.6 } },
+  meteor: { label: 'Meteor airburst', pace: 1, scale: 1.6, ring: 0.9, glare: 3, ground: 'land', smoke: [0.8, 0.014, 70], flash: WHITE, values: { lobe: 9, depth: 0.95, fine: 0.5, micro: 0.35, life: 10, swell: 0.006, buoyancy: 2.5, turbulence: 14, vorticity: 1.6, cooling: 0.09, fallout: 0.004, weight: 0, fade: 0.8, albedo: 0.95, dust: 1, flame: 2, flameAt: 1.6, tongue: 0.4, shock: 1.1 } },
+  asteroid: { label: 'Asteroid impact', pace: 0.8, scale: 9, ring: 1, glare: 2, ground: 'land', smoke: [0.42, 0.03, 48], dirt: [0.46, 0.04, 52], flash: WHITE, fan: [2.4, 210, 1.1], values: { lobe: 14, depth: 1.05, fine: 0.55, micro: 0.36, life: 9, swell: 0.02, buoyancy: 16, turbulence: 26, vorticity: 1.4, cooling: 0.06, fallout: 0.004, weight: 6, ceiling: 46, fade: 0.6, albedo: 0.85, dust: 0.85, flame: 2, flameAt: 1.4, tongue: 1, shock: 1.1 } },
+  moon: { label: 'Moon blast', pace: 1, scale: 0.27, ring: 0, glare: 0, ground: 'land', smoke: [0.66, 0.006, 80], flash: WHITE, dirt: [0.66, 0.006, 80], fan: [3, 250, 0.11], values: { depth: 0, fine: 0, micro: 0, flame: 0, shock: 0 } },
+  implosion: { label: 'Implosion', pace: 1.2, scale: 0.05, ring: 1, glare: 1, ground: 'land', smoke: [0.5, 0.012, 260], flash: [0.72, 0.84, 1], values: { lobe: 13, depth: 1.05, fine: 0.55, micro: 0.35, life: 7, swell: 0.02, buoyancy: 14, turbulence: 20, vorticity: 1.6, cooling: 0.3, fallout: 0.012, weight: 0.4, ceiling: 34, fade: 0.8, albedo: 0.8, dust: 0.85, flame: 1.8, flameAt: 1.5, tongue: 1, shock: 1.2 } },
+  paint: { label: 'Paint bomb', pace: 1, scale: 0.004, ring: 0, glare: 0, ground: 'land', smoke: [0.62, 0.25, 8], dirt: [0.86, 0.17, 92], third: [0.6, 0.16, 235], flash: WHITE, values: { lobe: 13, depth: 1.15, fine: 0.55, micro: 0.35, life: 9, swell: 0, buoyancy: 0, turbulence: 26, vorticity: 2, cooling: 0.006, fallout: 0.006, weight: 1.4, fade: 0.35, extinction: 2.6, albedo: 1.05, dust: 1.05, flame: 0, flash: 0, shock: 0 } },
+  frozen: { label: 'Frozen blast', pace: 1.2, scale: 0.045, ring: 0.5, glare: 0.6, ground: 'land', smoke: [0.42, 0.014, 60], flash: ORANGE, stop: [2.1, 14], values: { lobe: 14, depth: 1.05, fine: 0.55, micro: 0.36, life: 9, swell: 0.035, buoyancy: 20, turbulence: 22, vorticity: 1.4, cooling: 0.11, fallout: 0.01, ceiling: 38, fade: 0.7, albedo: 0.7, dust: 0.8, flame: 1.7, flameAt: 0.9, tongue: 1, shock: 0.6 } },
 } as const satisfies Record<string, KindSpec>;
 
 export type ExplosionKind = keyof typeof EXPLOSION_KINDS;
