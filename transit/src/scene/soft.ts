@@ -1,5 +1,5 @@
 // Two lights that are worked out once on a coarse grid: the lamps, and the soft light for when the probes are off.
-import { Camera, HalfFloatType, LinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, WebGL3DRenderTarget } from 'three';
+import { Camera, LinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, WebGL3DRenderTarget } from 'three';
 import { renderer } from '../setup.ts';
 import { LAMPS, PALE, WARM } from './lamps.ts';
 import { f, uniforms, v3 } from './lit.ts';
@@ -31,7 +31,10 @@ export const SOFT_GLSL = /* glsl */`${LAMP_GLSL}vec3 softAt(vec3 p, vec3 n) {
   return s.rgb * (1.0 + s.a * n.y);
 }
 `;
-const grids = new WebGL3DRenderTarget(GRID[0], GRID[1], GRID[2] * 2, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+const grids = new WebGL3DRenderTarget(GRID[0], GRID[1], GRID[2] * 2, { depthBuffer: false });
+// This three.js gives a 3D target's options to no texture, so the texture takes them here.
+// Its light stays in 8 bits: the night look was set with them.
+grids.texture.minFilter = grids.texture.magFilter = LinearFilter;
 uniforms.uSoft.value = grids.texture;
 /** The one texture that holds both grids. */
 export const softGrids = grids.texture;

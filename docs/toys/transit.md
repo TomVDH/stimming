@@ -160,7 +160,7 @@ Local copies of shared code: none.
 | `src/scene/light.ts` | 91 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
 | `src/scene/lit.ts` | 32 | What the light's parts share: knobs, uniforms, the main light's place |
 | `src/scene/solid.ts` | 47 | The block as a distance field, and the GLSL that walks through it |
-| `src/scene/soft.ts` | 115 | The lamps' light and the soft light, worked out once on a grid |
+| `src/scene/soft.ts` | 118 | The lamps' light and the soft light, worked out once on a grid |
 | `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
