@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T08:54:40Z
+updated_at: 2026-12-25T09:05:53Z
 parent: stimming-sluc
 ---
 
@@ -46,3 +46,5 @@ Explosion, 2026-12-25: words and units only, no look changed. Cooling rate and F
 Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's exception list. Percentages read '45 %'; Spread shows a slope in %; Time scale shows ×; Brightness is Intensity, as on Fire. Seen in the pane: the jet draws, the Jet group shows the units. Open: the head shows the file name (the front names no backends: the module is WebGPU only, and the field wants both); Jet hover's own Dev rows still say Brightness (stimming-4q7u). Tom looks.
 
 - Light cards (Tom, 2026-12-25: "Light cards"): Flash guard, Gobo, Scene GI, Screen-space GI and reflections. Tips are one sentence with no unit words; every choice has a tip (leaf types, switches, filters, outputs, views); the test scenes' rows read Camera yaw, Sun intensity, Lamp intensity. No module label changed, so no toy's Dev sheet label moved. Seen in the pane: Gobo and Flash guard draw; Scene GI and Screen-space GI build their panels; their pictures were not seen (the pane was hidden, and the server dropped requests).
+
+- Film cards (Tom, 2026-12-25: "Film cards"): Spacecraft camera, Burnt-in titles, CRT screen, Operator camera. Operator camera leaves the test's two exception lists: its units stand in the front (×, s, /m), and its long tips are short. Every camera and filter of the Spacecraft camera has a tip (PROBE_LOOK_TIPS, PROBE_BAND_TIPS in probecam.ts, from the file's own source notes). Burnt-in titles shows lengths in ‰ of the frame height. The five flare types have tips in the Lens front. Seen in the pane: all four cards build; CRT and Spacecraft camera draw. Open: Spacecraft camera still has two-sentence tips, and its counts have no unit.

@@ -763,7 +763,7 @@ export const BENCH = {
   crt: { name: 'CRT screen', file: 'crtscreen.js',
     family: 'film', scene: 'tube face', sheet: true, load: () => import('./crtbench.js'), run: ['play'], figs: CRT_FIGS, callLabel: 'Tube',
     off: { warp: 0, fill: 0, fringe: 0, mask: 0, scan: 0, haloNear: 0, haloWide: 0, echo: 0, mono: 0, vig: 0, sheen: 0, roll: 0, dust: 0, smudge: 0, ghost: 0 },
-    calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']], callTips: { scope: 'The default tube, in colour.', sonar: 'A flatter tube in one colour, with brighter labels.' },
+    calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']], callTips: { scope: 'The default tube.', sonar: 'A flatter tube in one colour, with brighter labels.' },
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
     ...fromFront(CRT_FX, [], { call: 'The toy whose phosphor and settings the tube takes.' }) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.

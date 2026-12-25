@@ -29,11 +29,11 @@ const OWED = {
   // No toy loads the module yet.
   toys: ['bokeh'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
-  tipLength: ['vehicles', 'operator'],
+  tipLength: ['vehicles'],
   // A tip names a file or a function.
   tipCode: ['post3', 'fog'],
   // A label holds its unit.
-  labelUnit: ['vehicles', 'fog', 'operator'],
+  labelUnit: ['vehicles', 'fog'],
   // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).
   // Cloud light's lengths are in the toy's units; the card shows them in km.
   cardUnits: ['clouds'],
