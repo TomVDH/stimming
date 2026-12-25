@@ -6,7 +6,6 @@ import { CUTAWAY_FX } from '../../../shared/diorama/cut-fx.js';
 import { makeCut } from '../../../shared/diorama/cut.js';
 import { SKIN_FX } from '../../../shared/diorama/skin-fx.js';
 import { makeSkin } from '../../../shared/diorama/skin.js';
-import { moveSaved } from '../saved.ts';
 import { renderer, TOY } from '../setup.ts';
 import { BLOCK, FLOOR, HALL_X, SIDE, SQUARE_BACK, STATION, STRIP, SUB, UNDER } from '../dims.ts';
 import { ROOF_GLSL } from './roofs.ts';
@@ -15,7 +14,6 @@ import { DARK, scene } from './world.ts';
 
 export type { Tone } from '../../../shared/diorama/parts.js';
 
-try { moveSaved(localStorage, TOY); } catch { /* storage is off */ }
 /** The cutaway. The Dev sheet (?dev) edits CUT.values. */
 export const CUT = makeCut({
   dark: DARK, x0: BLOCK.x0, x1: BLOCK.x1, back: SQUARE_BACK, front: BLOCK.front,

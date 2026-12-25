@@ -29,6 +29,7 @@ import { WETGROUND_FX } from './wetground-fx.js';
 import { CUTAWAY_FX } from './diorama/cut-fx.js';
 import { SKIN_FX } from './diorama/skin-fx.js';
 import { BLOCKLIGHT_FX } from './diorama/light-fx.js';
+import { DAYLIGHT_FX } from './diorama/day-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
@@ -145,6 +146,7 @@ export const DEV_ROWS = {
   cutaway: /** @type {DevGroup} */ (/** @type {unknown} */ (CUTAWAY_FX)),
   blockskin: /** @type {DevGroup} */ (/** @type {unknown} */ (SKIN_FX)),
   blocklight: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKLIGHT_FX)),
+  daylight: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYLIGHT_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],

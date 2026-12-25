@@ -7,13 +7,13 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 
 | Module | Holds |
 |---|---|
-| `main.ts` | Boot, visibility, resize, lost context |
-| `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
+| `main.ts` | Boot, through `shared/diorama/boot.ts` |
+| `setup.ts` | The page: `shared/diorama/stage.ts` |
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
-| `view.ts`, `loop.ts` | The camera's numbers for the shared view (`shared/diorama/`); frame loop |
-| `conditions.ts`, `weather.ts` | The weather state (pure), and how it changes |
-| `time.ts` | The hour: the sun, the sky's light, the lamps and the exposure |
+| `view.ts`, `loop.ts` | The camera's numbers for the shared view, and what moves in a frame for the shared loop (`shared/diorama/`) |
+| `conditions.ts`, `weather.ts` | The weather state (pure), and the viewer's choice |
+| `time.ts` | The hour, for `shared/diorama/day.ts`: when the streets fill, and what the clocks and lamps need |
 | `film.ts` | The shared Film over the finished frame |
 | `focus.ts` | The floors that a close view can look at (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |

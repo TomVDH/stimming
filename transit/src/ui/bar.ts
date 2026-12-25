@@ -4,7 +4,8 @@ import { TRAFFIC, TRAFFIC_ROWS } from '../../../shared/trafficsim.js';
 import { TOY } from '../setup.ts';
 import { CAM, VIEW } from '../view.ts';
 import type { CamKey } from '../../../shared/diorama/view.js';
-import { LIGHT, WORLD } from '../scene/world.ts';
+import { WORLD } from '../scene/world.ts';
+import { DAYLIGHT_FX } from '../../../shared/diorama/day-fx.js';
 import { INK } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
 import { LIGHTS } from '../scene/light.ts';
@@ -25,9 +26,9 @@ import { FILM } from '../film.ts';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
 import { HOURS } from '../busy.ts';
 import { chosen } from '../hour.ts';
-import { apply, DAY, goTo, NIGHT, RUN, runDay, setHour } from '../time.ts';
+import { DAY, HOUR } from '../time.ts';
 import type { Hour } from '../busy.ts';
-import { chosenSky, conditions, setStorm, SKIES, turnTo } from '../weather.ts';
+import { chosenSky, SKIES, WEATHER } from '../weather.ts';
 import type { Sky } from '../weather.ts';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { WETGROUND_FX } from '../../../shared/wetground-fx.js';
@@ -39,18 +40,16 @@ const own = (group: string, id: string, label: string, [min, max, step]: [number
   onInput: (v: number) => { set(v); draw(); },
 });
 const camera = (id: CamKey, label: string, range: [number, number, number]) => own('Camera', id, label, range, CAM[id], v => VIEW.put(id, v), false);
-const light = (id: keyof typeof LIGHT, label: string) => own('Light', `light-${id}`, label, [0, 8, 0.05], LIGHT[id], v => { LIGHT[id] = v; WORLD.tune(); apply(); });
-const night = (id: keyof typeof NIGHT, label: string, max: number) => own('Night', `night-${id}`, label, [0, max, 0.01], NIGHT[id], v => { NIGHT[id] = v; apply(); });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
   settings: [
     { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
       options: [['day', 'Slow day'], ['dawn', 'Dawn'], ['rush', 'Morning rush'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
-      onPick: (v: string) => { if (v === 'day') runDay(); else goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
+      onPick: (v: string) => { if (v === 'day') DAY.run(); else DAY.goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
     { id: 'sky', label: 'Weather', type: 'choice' as const, display: 'stepper' as const, value: chosenSky(), persist: true,
       options: [['dry', 'Dry'], ['light', 'Light rain'], ['rain', 'Rain'], ['storm', 'Heavy rain']].map(([value, label]) => ({ value, label })),
-      onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') PUDDLE.ready(draw); tv.touch(); wake(); } },
+      onPick: (v: string) => { WEATHER.turnTo(SKIES[v as Sky]); if (v !== 'dry') PUDDLE.ready(draw); tv.touch(); wake(); } },
     FILM.row(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { LIGHTS.setFull(on); draw(); } },
@@ -59,18 +58,12 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   reset: () => { VIEW.home(); wake(); },
   dev: [
     // The hour and the weather.
-    ...fxRows(DAYTIME_FX, DAY, (k, v) => { if (k === 'hour') { setHour(v); draw(); } }, { only: ['hour'], persist: false }),
-    own('Slow day', 'day-speed', 'Hours a minute', [0.1, 30, 0.1], RUN.speed, v => { RUN.speed = v; }),
-    night('lamps', 'Lamps', 3),
-    night('expose', 'Exposure', 3),
-    night('moon', 'Moonlight', 2),
-    ...fxRows(WEATHER_FX, { storm: conditions.storm }, (_k, v) => { setStorm(v); PUDDLE.ready(draw); apply(); draw(); }, { only: ['storm'], persist: false }),
+    ...fxRows(DAYTIME_FX, HOUR, (k, v) => { if (k === 'hour') { DAY.set(v); draw(); } }, { only: ['hour'], persist: false }),
+    ...fxRows(DAYLIGHT_FX, WORLD.values, () => { WORLD.tune(); DAY.apply(); draw(); }),
+    ...fxRows(WEATHER_FX, { storm: WEATHER.conditions.storm }, (_k, v) => { WEATHER.set(v); PUDDLE.ready(draw); DAY.apply(); draw(); }, { only: ['storm'], persist: false }),
     ...fxRows(WETGROUND_FX, PUDDLE.values, () => { PUDDLE.tune(); draw(); }),
     // The light.
-    light('key', 'Sun'),
-    light('fill', 'Sky'),
-    light('rear', 'Rear light'),
-    ...fxRows(BLOCKLIGHT_FX, LIT.values, k => { apply(k === 'room'); draw(); }),
+    ...fxRows(BLOCKLIGHT_FX, LIT.values, k => { DAY.apply(k === 'room'); draw(); }),
     ...fxRows(PROBEGI_FX, GI.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') GI.tune(); else GI.relight(); draw(); }),
     // What it falls on.
     ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),

@@ -1,22 +1,23 @@
 // A diorama's scene, its camera and its lights: the sky's fill, the sun or the moon, and a rear light.
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { DAYLIGHT_FX } from './day-fx.js';
 
 /** What stands on this layer lies under the street and casts no shadow. The view shows it, and the puddles' mirror skips it. */
 export const DEEP = 1;
 type Three = readonly [number, number, number];
 /** The host's sizes. low and high are the corners of what gets a sharp shadow, and mid is the point that the sun aims at.
  * sun is the way to the sun at the start. rear is the place of the rear light. */
-export interface WorldPlace { dark?: Color; low: Three; high: Three; mid: Three; sun: Three; rear: Three; levels?: { key: number; rear: number; fill: number } }
+export interface WorldPlace { dark?: Color; low: Three; high: Three; mid: Three; sun: Three; rear: Three; values?: Record<string, number> }
 // The sun stands this far from the point that it aims at, in metres.
 const AWAY = 130;
 const UP = new Vector3(0, 1, 0);
 
-/** Makes the scene. levels are the lights' strengths. */
-export function makeWorld({ dark = new Color(0x15171a), low, high, mid, sun, rear: behind, levels = { key: 3.6, rear: 0, fill: 1.5 } }: WorldPlace) {
+/** Makes the scene. values holds the knobs of DAYLIGHT_FX; day.ts sets the lights by the hour. */
+export function makeWorld({ dark = new Color(0x15171a), low, high, mid, sun, rear: behind, values = { ...DAYLIGHT_FX.defaults } }: WorldPlace) {
   const scene = new Scene(), camera = new PerspectiveCamera(26, 16 / 9, 0.5, 900);
   scene.background = dark.clone();
   camera.layers.enable(DEEP);
-  const fill = new HemisphereLight(0xdfe4ea, 0x57544f, levels.fill), key = new DirectionalLight(0xfff4e6, levels.key);
+  const fill = new HemisphereLight(0xdfe4ea, 0x57544f, values.sky), key = new DirectionalLight(0xfff4e6, values.sun);
   key.target.position.set(...mid);
   key.castShadow = true;
   key.shadow.mapSize.set(4096, 2048);
@@ -39,12 +40,12 @@ export function makeWorld({ dark = new Color(0x15171a), low, high, mid, sun, rea
   }
   aimKey(new Vector3(...sun).normalize());
   // The rear light shows the block from behind. It casts no shadow.
-  const rear = new DirectionalLight(0xe6ecf5, levels.rear);
+  const rear = new DirectionalLight(0xe6ecf5, values.rear);
   rear.position.set(...behind);
   /** Takes the rear light's level again. */
-  const tune = () => { rear.intensity = levels.rear; rear.visible = levels.rear > 0; };
+  const tune = () => { rear.intensity = values.rear; rear.visible = values.rear > 0; };
   tune();
   scene.add(fill, key, key.target, rear);
-  return { dark, scene, camera, levels, fill, key, rear, aimKey, tune };
+  return { dark, scene, camera, values, fill, key, rear, aimKey, tune };
 }
 export type World = ReturnType<typeof makeWorld>;
