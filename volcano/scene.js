@@ -17,6 +17,8 @@ export function makeUniforms() {
     uBoltPos: { value: new THREE.Vector3() },
     uHorizon: { value: new THREE.Color(0.16, 0.12, 0.13) },
     uDim: { value: 1 },
+    // How hard it rains, 0 to 1: wet air hides the range.
+    uWet: { value: 0 },
     // The shared cloud deck: off at 0, its two maps, its base in metres, and the frame in pixels.
     uShared: { value: 0 }, uCdNow: { value: null }, uCdDome: { value: null }, uDeckB: { value: 3900 }, uFrame: { value: new THREE.Vector2(1, 1) },
   };
@@ -25,7 +27,7 @@ export function makeUniforms() {
 // Haze: fog toward the horizon colour, warm in-scatter round the vent, cold round a bolt.
 export const HAZE = /* glsl */`
 uniform vec3 uCam, uLight, uHorizon, uBoltPos;
-uniform float uHeat, uFlash, uBolt;
+uniform float uHeat, uFlash, uBolt, uWet;
 const vec3 FIRE = vec3(1.0, 0.33, 0.07);
 const vec3 BOLT = vec3(0.62, 0.68, 1.0);
 // The glow along a view ray that passes a point light at distance b.
@@ -41,14 +43,16 @@ vec3 fogColour(vec3 dir) {
   float west = smoothstep(0.2, -0.95, dir.z);
   return uHorizon * (0.35 + 0.65 * west) * exp(-up * 7.0);
 }
+// The air's haze per metre. Rain thickens it.
+float hazeK() { return 0.000042 * (1.0 + 2.2 * uWet); }
 vec3 haze(vec3 col, vec3 wp) {
   vec3 d = wp - uCam;
   float dist = length(d);
   vec3 dir = d / dist;
-  float f = 1.0 - exp(-dist * 0.000042);
+  float f = 1.0 - exp(-dist * hazeK());
   // A low haze layer lies on the plain; it thins with height.
   float low = exp(-max(wp.y - 200.0, 0.0) / 500.0) * (1.0 - exp(-dist * 0.0002));
-  col = mix(col, fogColour(dir), clamp(f + low * 0.3, 0.0, 1.0));
+  col = mix(col, fogColour(dir), clamp(f + low * (0.3 + 0.35 * uWet * (1.0 - f)), 0.0, 1.0));
   float g = pass(dir, dist, uLight, 300.0, 2000.0);
   col += FIRE * g * (uHeat * 0.16 + uFlash * 0.9);
   col += BOLT * pass(dir, dist, uBoltPos, 600.0, 3000.0) * uBolt * 0.2;
@@ -90,6 +94,8 @@ function sky(U) {
         vec2 off = vec2(h2(cell + 3.1), h2(cell + 7.7)) * 0.7 + 0.15;
         float star = step(0.993, s) * exp(-dot(g - cell - off, g - cell - off) * 26.0);
         c += vec3(0.85, 0.9, 1.0) * star * pow(h2(cell + 1.3), 3.0) * 0.9 * smoothstep(0.08, 0.4, e) * uDim;
+        // In rain the closed deck runs down into the haze; no bright gap stays under its far edge.
+        c = mix(c, fogColour(dir), smoothstep(0.0, 0.35, uWet) * (1.0 - smoothstep(0.07, 0.16, e)));
         if (uShared > 0.5) c = cdOver(c, gl_FragCoord.xy / uFrame);
         // The vent glow and the bolt light the air.
         c += FIRE * pass(dir, 1e5, uLight, 400.0, 2400.0) * (uHeat * 0.16 + uFlash * 0.9);

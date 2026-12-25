@@ -25,6 +25,11 @@ import { filmRows } from '../shared/film-dev.js';
 import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, lookRow, makeLook } from './look.js';
 import { fxDev } from '../shared/fx-presets.js';
 import { makeVillage } from './village.js';
+import { makeRain } from './rain.js';
+import { STORM0, strength, volcanoConditions } from './conditions.js';
+import { pfRain } from '../shared/precipfield.js';
+import { PRECIP_FX } from '../shared/precip-fx.js';
+import { WEATHER_FX } from '../shared/weather-fx.js';
 import { makeWorld, charge, blast, step as stepWorld, busy, clear, VENT, C_SOUND } from './erupt.js';
 import { height, EYE } from './terrain.js';
 import { volcanoSound } from './sound.js';
@@ -36,9 +41,10 @@ const fail = stage.querySelector('.fail');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
-const windSaved = Number(saved('wind'));
-const WIND0 = 0.45;
-let wind = saved('wind') != null && windSaved >= 0 && windSaved <= 1 ? windSaved : WIND0;
+const stormSaved = Number(saved('storm'));
+// One storm, wind and clock for the ash, the clouds, the haze and the rain.
+const wx = volcanoConditions(saved('storm') != null && stormSaved >= 0 && stormSaved <= 1 ? stormSaved : STORM0);
+const WEATHER = { storm: wx.storm }, RAIN = pfRain(wx.air.wet), DROPS = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'];
 let frozen = reduced();
 
 const MAX_SPARKS = 4000, MAX_PUFFS = 700, MAX_SEGS = 1200;
@@ -46,7 +52,7 @@ const SHUTTER = 0.07;
 
 /* ---------- state ---------- */
 const W = makeWorld({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS });
-W.wind = wind; W.soft = frozen;
+W.wind = strength(wx.storm); W.soft = frozen;
 // ?qa hands the world to a test script.
 if (new URLSearchParams(location.search).has('qa')) globalThis.__volcano = W;
 
@@ -59,6 +65,19 @@ function pickClouds(v = cloudsPick) {
   if (v === 'shared' && !deck) { deck = makeDeck(renderer, S.U); S.U.uCdNow.value = deck.overU.uCdNow.value; }
   S.U.uShared.value = v === 'shared' ? 1 : 0;
   S.U.uDeckB.value = DECK.base * 1000;
+  touch();
+}
+
+/* ---------- weather ---------- */
+// The slider, the Dev row and Reset all come here. A new storm sets the drops afresh.
+function setStorm(k, keep = true) {
+  WEATHER.storm = k;
+  wx.set({ storm: k });
+  W.wind = strength(k);
+  Object.assign(RAIN, pfRain(wx.air.wet));
+  for (const id of DROPS) ui.setting?.(`precip.${id}`)?.set(RAIN[id]);
+  ui.setting?.('weather.storm')?.set(k);
+  if (keep) save('storm', k);
   touch();
 }
 
@@ -77,11 +96,13 @@ function setSmoke() { if (built) { plume.look(); touch(); } }
 let keyDown = false;
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'erupt', label: 'Erupt', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
-  slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: wind, onInput: v => { wind = v; W.wind = v; save('wind', v); touch(); } },
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: wx.storm, onInput: v => setStorm(v) },
   quality: true,
   performance: [lookRow(redraw)],
-  reset: () => { clear(W); plume?.clear(); wind = WIND0; W.wind = wind; save('wind', wind); ui.slider?.set(wind); snd.cancel(); touch(); },
+  reset: () => { clear(W); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); snd.cancel(); },
   dev: [
+    ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
+    ...fxRows(PRECIP_FX, RAIN, redraw, { only: DROPS, persist: false }),
     { id: 'clouds', label: 'Clouds', type: 'choice', group: 'Clouds', display: 'segments', value: cloudsPick,
       options: [{ value: 'own', label: 'Own' }, { value: 'shared', label: 'Shared' }], onPick: v => pickClouds(v) },
     ...fxRows(CLOUDDECK_FX, DECK, () => { deck?.set(); pickClouds(); }),
@@ -104,7 +125,7 @@ const kit = audioKit({ sleepMs: 1500 });
 const snd = volcanoSound(kit);
 
 /* ---------- three ---------- */
-let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null;
+let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null, rain = null;
 let cssW = 1, cssH = 1;
 const cam = { pos: new THREE.Vector3(), aim: new THREE.Vector3(), dist: 1150 };
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
@@ -159,6 +180,8 @@ async function setup() {
   S.scene.add(makeVillage(S.U, HAZE));
   plume = makePlume(renderer);
   clouds = makeClouds(renderer, S.scene, S.U, S.terrain.mesh, S.terrain.bombs, HAZE, plume);
+  rain = makeRain(S.U);
+  S.scene.add(rain.mesh);
   // The ash column is the plume's volume now; the sim's puffs only place the bolts.
   S.puffs.mesh.visible = false;
   makeLook(renderer);
@@ -223,6 +246,7 @@ function upload() {
   U.uCam.value.copy(camera.position);
   plume.glow([L.x, L.y, L.z], W.heat, U.uFlash.value);
   U.uDim.value = 1;
+  U.uWet.value = wx.air.wet;
   // The brightest bolt lights the air and the land.
   let bolt = 0;
   for (const b of W.bolts) if (b.glow * b.s > bolt) { bolt = b.glow * b.s; U.uBoltPos.value.set(b.x, b.y, b.z); }
@@ -307,7 +331,7 @@ function upload() {
   } else grade.uniforms.uRing.value.set(0.5, 0.5, -1, 0);
 }
 
-function render(now) {
+function render(now, dt = 0) {
   // Tremor and the shock shake the camera a little; reduced motion keeps it still.
   const t = now / 1000;
   const j = frozen ? 0 : W.tremor * 0.9 + shake * 6;
@@ -316,17 +340,19 @@ function render(now) {
   camera.position.copy(cam.pos);
   camera.lookAt(cam.aim.x + jx, cam.aim.y + jy, cam.aim.z);
   S.sky.position.copy(camera.position);
+  wx.to(W.t);
+  rain.step(frozen ? 0 : dt * timeK, wx.wind(), RAIN, camera);
   upload();
   bloom.strength = GLOW.strength * (0.8 + 0.67 * Math.min(1, W.flash * 2));
   grade.uniforms.uGrain.value = frozen ? 0 : frameNo % 97;
   // Film brings its own grain.
   grade.uniforms.uGrainK.value = filmLive() ? 0 : 0.006;
   if (cloudsPick === 'shared') {
-    deck.draw(camera, W.t);
+    deck.draw(camera, wx);
     // The deck swaps two targets, so its map changes each frame.
     S.U.uCdNow.value = deck.overU.uCdNow.value;
   }
-  clouds.draw(camera, W.t);
+  clouds.draw(camera, wx);
   composer.render();
   drawFilm(renderer, camera);
 }
@@ -365,7 +391,7 @@ function drivePlume(dt) {
   // The strongest feed drives the jet, so a new blast shows over an old one.
   const feed = e => e.s * (1 - e.age / e.dur);
   const ash = W.emitters.filter(e => e.kind === 'ash').sort((a, b) => feed(b) - feed(a))[0];
-  const lean = [-0.05 * wind, 1, 0];
+  const lean = [-0.05 * W.wind, 1, 0];
   if (ash) {
     const k = Math.max(0, 1 - ash.age / ash.dur), s = ash.s;
     plume.jet(0, VENT, lean, ventJet(s, k));
@@ -373,7 +399,8 @@ function drivePlume(dt) {
   // The crater steams; the hold thickens it.
   const pr = W.pressure;
   plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], [0, 1, 0], { radius: 70 + 40 * pr, length: 160, speed: 10 + 40 * pr, heat: 0.5 + 2 * pr, smoke: (0.08 + 0.5 * pr) * timeK });
-  plume.wind.set(-wind * RS * 14, -wind * RS * 2);
+  const v = wx.column();
+  plume.wind.set(v.x, v.z);
   plume.step(sdt);
 }
 
@@ -394,7 +421,7 @@ function frame(now) {
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     const live = step(dt);
     drivePlume(dt);
-    render(now);
+    render(now, dt);
     // The time that Film holds a frame back is not a slow frame.
     D.frame(slot ? Math.max(0, dt - slot) + 1 / 60 : dt);
     frameNo++;

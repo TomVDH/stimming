@@ -26,7 +26,7 @@ The MVP's answers. Stage 2 (below) replaces the camera, the scale and the look.
 | Day or night | Blue hour, just after dusk, facing the last light in the west | Glow carries the scene; the cone stands as a silhouette against the afterglow. Ash reads only where fire and lightning light it (Look rule). |
 | Eruption | One Vulcanian blast that opens into a short Strombolian fountain: bombs, fountain, ash column, lightning | It has a clear start (the blast), a peak (fountain and column) and a long tail (the drift and the cooling). All of it is light. |
 | Trigger | Hold to build pressure, release to erupt. A longer hold makes a bigger blast (full at 2.5 s). A quick click throws a small burst. Space does the same as a hold. | The hand feels the build-up. One gesture, one eruption; the size is the only variable. |
-| Slider | Wind | It bends the column and carries the cloud off. It changes the shape of the tail, not the event. |
+| Slider | Weather (Wind until 2026-12-24) | It bends the column and carries the cloud off; a storm brings cloud and rain. It changes the shape of the tail, not the event. |
 | Camera | A fixed shot from the plain, 1.15 km from the vent, looking up. The column leaves the top of the frame. On a tall stage the lens widens and the camera steps back. | The cone sits low and large; the column has room to climb. |
 | Scale | Metres. The cone stands about 330 m over the plain; the camera eye is 25 m up. Sound travels at 343 m/s, so the boom comes about 3.5 s after the flash. | A true delay that a person can wait for. |
 

@@ -49,6 +49,8 @@ Found while wiring Albedo: its sea rolls down SEA_WIND (0.94, 0.34), but its rai
 - [ ] Tom's look at Flare stack
 - [x] Tarp wrap: tarps, rain and clouds on one wind and one swell; fog stills the clouds too
 - [ ] Tom's look at Tarp wrap
-- [ ] Volcano: time of day, clouds, rain
+- [x] Volcano: a Weather slider in place of Wind; ash, clouds, haze and rain on one wind. Its clouds drifted against the ash before
+- [ ] Tom's look at Volcano
+- [ ] Volcano: time of day, on the Shader bench session's sky system
 - [ ] The time of day in the state
 

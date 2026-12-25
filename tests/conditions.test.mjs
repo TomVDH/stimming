@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { flareConditions, sheetClock } from '../flarestack/src/sea/conditions.ts';
 import { RAIN_SHARE, tarpConditions } from '../tarpwrap/conditions.js';
 import { makeTarp, STORM, swellAt, windAt as faceWind } from '../tarpwrap/sim.js';
+import { STORM0, strength, volcanoConditions } from '../volcano/conditions.js';
 import { aloft, makeConditions } from '../shared/conditions.js';
 import { bayConditions } from '../shared/bay-light.js';
 import { DECK_DRIFT, deckStand, deckTravel } from '../shared/clouddeck-fx.js';
@@ -21,6 +22,7 @@ const TOYS = {
   flarestack: { make: flareConditions, src: 'flarestack/src/', sea: true },
   // It is always a storm there, in a street with no sea.
   tarpwrap: { make: (_storm, fog) => tarpConditions(undefined, fog), src: 'tarpwrap/' },
+  volcano: { make: storm => volcanoConditions(storm), src: 'volcano/' },
 };
 
 for (const [toy, { make, src, sea }] of Object.entries(TOYS)) {
@@ -68,6 +70,19 @@ test('Tarp wrap\u2019s rain swells with its sheet, and fog stills them and the c
   const wet = tarpConditions(undefined, 1), share = wet.speed / STORM;
   assert.ok(share > 0.1 && share < 0.3);
   assert.ok(Math.abs(wet.clouds.x / now.clouds.x - share) < 1e-9);
+});
+
+test('Volcano opens dry, with the wind that it had, and a storm rains, closes the deck and bends the ash', () => {
+  const now = volcanoConditions();
+  assert.ok(now.air.wet === 0 && now.air.closed === 0 && Math.abs(strength(STORM0) - 0.45) < 1e-9);
+  // The old Wind slider's 0.45 pushed the column at 11.8 m/s.
+  assert.ok(Math.abs(now.column().x + 11.8) < 0.05);
+  assert.equal(strength(0), 0);
+  let last = -1;
+  for (let k = 0; k <= 1; k += 0.05) { assert.ok(strength(k) > last); last = strength(k); }
+  now.set({ storm: 1 });
+  assert.ok(now.air.wet === 1 && now.air.closed > 0.9 && now.column().x < -25);
+  assert.ok(along(now.column(), now.clouds) > 0.999 && along(now.wind(), now.column()) > 0.95);
 });
 
 test('a new storm changes the clouds\u2019 pace, never their place', () => {

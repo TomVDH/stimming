@@ -24,15 +24,19 @@ export function makeDeck(renderer, U) {
   deck.light({ dir: SUN, gain: GAIN, night: NIGHT });
   deck.set(DECK);
   const n = deck.u.uCdNight.value;
+  // A storm closes the deck from the Dev row's cover.
+  let closed = 0;
+  function set() { deck.set({ ...DECK, cover: DECK.cover + (1 - DECK.cover) * closed }); }
   return {
     overU: deck.overU,
-    set: () => deck.set(DECK),
+    set,
     settled: deck.settled,
     // Runs once a frame, before the scene draws.
-    draw(camera, t) {
+    draw(camera, wx) {
+      if (wx.air.closed !== closed) { closed = wx.air.closed; set(); }
       const v = Math.max(0, U.uHeat.value - 0.2) * VENT_K + U.uFlash.value * FLASH_K, b = U.uBolt.value * BOLT_K;
       n.set(NIGHT[0] + v + b * 0.62, NIGHT[1] + v * 0.33 + b * 0.68, NIGHT[2] + v * 0.07 + b);
-      deck.move(t);
+      deck.move(wx.time, wx.travel);
       deck.view(camera);
     },
   };

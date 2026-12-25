@@ -14,8 +14,9 @@ precision highp sampler3D;
 uniform sampler3D uVol;
 uniform float uT;
 ${UMBRELLA_GLSL}
-uniform vec2 uWind;
-uniform float uShared, uDeckB;
+// How far the wind has carried the deck, in metres, and how far a storm has closed it, 0 to 1.
+uniform vec2 uGo;
+uniform float uShared, uDeckB, uClosed;
 const float VOL_LO = 850.0, VOL_HI = 5000.0;
 // The active cone's profile, from terrain.js: relief, base radius, crater radius, power.
 const float CONE_H = 2050.0, CONE_R = 5200.0, CONE_CR = 150.0;
@@ -43,12 +44,12 @@ float domes(vec2 w, float hk, float base, float cut, float tall, float scale, fl
   return min(top - hk, (hk - base) * 1.5) - (1.0 - c) * 0.2;
 }
 float dens(vec3 p, float lod, bool fine) {
-  vec2 w = (p.xz + uWind * uT) / 1000.0;
+  vec2 w = (p.xz - uGo) / 1000.0;
   float hk = p.y / 1000.0;
   float sh = -9.0, A = 0.1, Ai;
   // The deck overhead: broken altocumulus, 3.9 to 4.7 km.
   // The shared deck replaces it when uShared is 1.
-  if (hk > 3.7 && uShared < 0.5) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74, 0.55, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
+  if (hk > 3.7 && uShared < 0.5) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74 - 0.42 * uClosed, 0.55 + 0.45 * uClosed, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
   // The umbrella: the eruption's ash joins the deck and melts into it.
   gAsh = 0.0;
   if (hk > 3.2 && uShared < 0.5) {
@@ -204,7 +205,7 @@ void main() {
   float tp;
   vec4 pm = exMarch(ro, rd, tEnd, tp);
   // The plume takes the same air: it fades toward the horizon colour.
-  float fh = 1.0 - exp(-tp * 0.000042);
+  float fh = 1.0 - exp(-tp * hazeK());
   vec4 pl = vec4(mix(pm.rgb, fogColour(rd) * pm.a, fh), pm.a);
   // The shared deck hides the column above its base.
   if (uShared > 0.5) {
@@ -235,7 +236,7 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
   const rt = new THREE.WebGLRenderTarget(2, 2, { count: 2, type: THREE.HalfFloatType, depthBuffer: false });
   rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
   const CU = {
-    uVol: { value: vol }, uT: { value: 0 }, uWind: { value: new THREE.Vector2(-3.5, 1.2) },
+    uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
     uGlowD: { value: new THREE.Vector3(0, 0.06, -1).normalize() },
   };
@@ -285,14 +286,16 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
   const vp = new THREE.Matrix4(), clear = new THREE.Color();
   let res = 0.5;
   // Runs once a frame, before the composer.
-  function draw(camera, t) {
+  function draw(camera, wx) {
     const w = Math.max(1, Math.round(renderer.domElement.width * res)), h = Math.max(1, Math.round(renderer.domElement.height * res));
     if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); distRT.setSize(w, h); }
     camera.updateMatrixWorld();
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     CU.uInv.value.copy(vp).invert();
     COMP.uVPc.value.copy(vp);
-    CU.uT.value = t;
+    CU.uT.value = wx.time;
+    CU.uGo.value.set(wx.travel.low.x, wx.travel.low.z);
+    CU.uClosed.value = wx.air.closed;
     const ca = renderer.getClearAlpha();
     renderer.getClearColor(clear);
     renderer.setClearColor(new THREE.Color(1000, 0, 0), 1);
