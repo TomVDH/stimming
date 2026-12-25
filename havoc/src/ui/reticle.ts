@@ -1,6 +1,6 @@
 // Targeting reticle: a ring that hugs the terrain under the pointer.
 import * as THREE from 'three/webgpu';
-import { texture, positionGeometry, vec2, vec3, uniform, color, float } from 'three/tsl';
+import { texture, positionGeometry, vec2, vec3, uniform, color, float, max, select } from 'three/tsl';
 import { HALF } from '../sim/grid.ts';
 import { heightAt } from '../sim/terrain.ts';
 import { depthAt } from '../sim/water.ts';
@@ -26,7 +26,8 @@ export function createReticle(app: App) {
     const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false });
     mat.positionNode = vec3(x, groundY(x, z).max(0).add(1.5), z);
     mat.colorNode = color(INK);
-    mat.opacityNode = float(opacity);
+    // The slab ends at its edge, and so does the ring.
+    mat.opacityNode = float(opacity).mul(select(max(x.abs(), z.abs()).lessThan(HALF), float(1), float(0)));
     const m = new THREE.Mesh(geo, mat);
     m.frustumCulled = false;
     m.renderOrder = 10;
