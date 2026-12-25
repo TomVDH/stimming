@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T12:30:32Z
+updated_at: 2026-12-25T12:47:19Z
 parent: stimming-9y5h
 ---
 
@@ -92,10 +92,13 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] The hood seam runs in one easy curve to the windscreen
 - [x] Wheels in Blender, all closed, in three levels (18,500, 11,600 and 3,600 triangles each): five flat spokes with a bevel, satin silver paint, brake dust, rusty disc, black nuts
 - [x] The corner of door, wing and windscreen: the trim over the doors runs straight to one point, the strip under the glass ends against it, the seam to the windscreen lies on the skin in a round bend, and dark strips lie behind the seams (Tom, 2026-12-25: "weirdness here still -- pls make flush")
-- [ ] The rear window has 8 open edges at the lowest level
+- [x] Rear window in Blender: one even surface, a rubber strip, a black border, 13 heating lines and two feed bars. It is closed at all levels (Tom, 2026-12-25: "rear widnow is fucked and needs integrated horizontalheating lines")
+- [x] The hollow under the rear pillar, up to 17 mm deep, is filled, and the fuel door line lies on the new surface (Tom, 2026-12-25: "indented -- why .. not snooth")
+- [x] The windscreen pillar is a round tube of even width. Its inner edge sat about 25 mm too low; three front photos and the photo from above agree
+- [x] The plate recess is body-colour metal, one sheet with the boot lid. The boot seam shows from the lamps down to the bumper and along it (Tom, 2026-12-25: "trunk seam")
 - [x] Taillights in Blender, all closed: on each side two covers with a rolled edge (red over clear), two housings with a ribbed chamber, two rubber rings. The brightness of the backs is read from the photos (Tom, 2026-12-25: "Yes, do the taillights")
 - [x] Headlights in Blender, all closed: a clear cover with a rolled edge, one silver sheet with dish, bowl, rolled ring and amber frame, a bulb in its collar, a ribbed amber lamp under a smooth cover, and a rubber ring. The dent beside the bumper lamp is out (Tom, 2026-12-25: "Yes, do the headlights")
-- [ ] The rest in Blender: grille, mirrors, cabin, door handle openings, plate recess
+- [ ] The rest in Blender: grille, mirrors, cabin, door handle openings
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
