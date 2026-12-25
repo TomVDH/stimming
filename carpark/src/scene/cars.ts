@@ -1,7 +1,7 @@
 // The parked cars: shared kinds, each car with its own paint.
 import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial } from 'three';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
-import { addTrack, bakeRide, capped, CARS as KINDS, makeCabin, makeCar, makeRide, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
+import { addTrack, bakeRide, capped, CARS as KINDS, makeCabin, makeCar, makeRide, rareCar, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
 import type { Lean } from '../street.ts';
 import { reduced } from '../../../shared/stim.js';
@@ -26,7 +26,9 @@ const MIX = [
   'hatch', 'hatch', 'hatch', 'sedan', 'sedan', 'sedan', 'suv', 'suv', 'suv',
   'small', 'small', 'estate', 'estate', 'evhatch', 'evsedan', 'van', 'van',
 ];
-const TONNES: Record<string, number> = { small: 0.9, hatch: 1.2, sedan: 1.5, estate: 1.6, suv: 1.8, evhatch: 1.7, evsedan: 1.9, van: 2.3 };
+// The rare car of the shared vehicles: some pages have one. It keeps its own paint.
+const RARE = rareCar(), RARE_PAINT = 0x0a4638;
+const TONNES: Record<string, number> = { small: 0.9, compact: 1.1, hatch: 1.2, sedan: 1.5, estate: 1.6, suv: 1.8, evhatch: 1.7, evsedan: 1.9, van: 2.3 };
 
 /** How strongly the cars mirror the room. */
 export const SHINE = { value: 0.35 };
@@ -67,8 +69,13 @@ const tip = look.lean ? look.lean(spot.x) : null, tc = tip && T.cos(tip), ts = t
 const place = tip ? T.mat4(T.vec4(cos.mul(tc), cos.mul(ts), sin.negate(), 0), T.vec4(ts.negate(), tc, 0, 0), T.vec4(sin.mul(tc), sin.mul(ts), cos, 0), T.vec4(spot.xyz, 1)) : level;
 // All the models share one material for each finish, so its shader builds once.
 const finishes = new Map<string, MeshStandardNodeMaterial>();
+const rounds = (kind: string) => kind !== 'van' && kind !== RARE;
+// The mirror of the close-up car's headlamps, by its roughness.
+const BEAM = 0.09, BEAM_GLOW = new Color(WARM).multiplyScalar(2);
 function model(kind: string, seed: number, far: boolean) {
-  const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far, round: kind !== 'van' })), { wb, track } = car;
+  // The rare car's near model is the close-up one, with a material for each of its parts.
+  const close = kind === RARE && !far;
+  const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far, round: rounds(kind), finish: kind === RARE ? 'metal' : 'gloss' })), { wb, track } = car;
   const body = rigCar(T, G, car, { place });
   // Each car has its own paint.
   body.colorNode = tint.rgb;
@@ -79,7 +86,7 @@ function model(kind: string, seed: number, far: boolean) {
   const parts = (car.group.children as Mesh[]).map(o => {
     o.updateMatrix();
     const mine = o.material as MeshStandardNodeMaterial, hex = mine.color.getHex(), own = o.geometry.applyMatrix4(o.matrix);
-    const id = mine.map ? 'pad' : mine === body ? 'paint' : String(hex), glow = GLOW.get(hex);
+    const id = mine.map ? 'pad' : close ? mine.uuid : mine === body ? 'paint' : String(hex), glow = close ? (mine.roughness === BEAM ? BEAM_GLOW : undefined) : GLOW.get(hex);
     let m = finishes.get(id);
     if (!m) {
       finishes.set(id, m = mine);
@@ -96,7 +103,7 @@ function model(kind: string, seed: number, far: boolean) {
     // WebGPU takes eight vertex buffers, so a part brings only what its material reads.
     const g = new InstancedBufferGeometry();
     g.index = own.index;
-    for (const k of m.map ? ['position', 'uv'] : ['position', 'normal', 'hub', 'axle']) g.setAttribute(k, own.attributes[k]);
+    for (const k of m.map ? ['position', 'uv'] : ['position', 'normal', 'hub', 'axle', ...(m.vertexColors ? ['color'] : [])]) g.setAttribute(k, own.attributes[k]);
     for (const [k, a] of Object.entries(per)) if (k !== 'lamp' || glow) g.setAttribute(k, a);
     g.instanceCount = 0;
     const part = new Mesh(g, m);
@@ -111,9 +118,9 @@ function model(kind: string, seed: number, far: boolean) {
   });
   return { model: { parts, per, n: 0 } as Model, nose, size: { wb, track } };
 }
-const kinds = new Map<string, Kind>([...new Set(MIX)].map((kind, i) => {
-  const { model: near, nose, size } = model(kind, i + 3, false);
-  return [kind, { near, far: model(kind, i + 3, true).model, nose, size }];
+const kinds = new Map<string, Kind>([...new Set(MIX), ...(RARE ? [RARE] : [])].map((kind, i) => {
+  const { model: near, nose, size } = model(kind, i + 3, false), far = model(kind, i + 3, true);
+  return [kind, { near, far: far.model, nose: nose.x ? nose : far.nose, size }];
 }));
 const models = [...kinds.values()].flatMap(k => [k.near, k.far]);
 
@@ -135,6 +142,16 @@ for (let c = 0; c < CARS; c++) {
   hits.push(hit);
 }
 
+// The car that is the rare one, or -1. The first is one that shows when the page opens.
+// When it is out of sight, the next car that drives in takes its place, so it never changes in view.
+let rareAt = -1;
+function makeRare(c: number) {
+  if (rareAt >= 0 && all[rareAt].kind === RARE) { all[rareAt].kind = 'sedan'; tonnes[rareAt] = TONNES.sedan; }
+  rareAt = c;
+  all[c].kind = RARE!;
+  all[c].paint.setHex(RARE_PAINT);
+  tonnes[c] = TONNES[RARE!];
+}
 /**
  * Puts car c at a place, turned by h. The shared car points along +x.
  * drives: the car stands on its own wheels, so they roll with each step.
@@ -142,6 +159,7 @@ for (let c = 0; c < CARS; c++) {
  */
 export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI, drives = false, gone = 0) {
   const o = all[c], p = o.group.position;
+  if (drives && !o.group.visible && rareAt >= 0 && !(all[rareAt].group.visible && all[rareAt].kind === RARE)) makeRare(c);
   if (drives && o.rolls) o.way += (x - p.x) * Math.cos(h) - (z - p.z) * Math.sin(h);
   // A car that comes from out of sight does not count as one that moves.
   if (p.x !== x || p.y !== y || p.z !== z) o.still = o.group.visible ? 0 : 1e3;
@@ -232,7 +250,7 @@ const cabins = new Map<string, ReturnType<typeof makeCabin>>();
 export function cabinOf(c: number) {
   const { kind } = all[c];
   let own = cabins.get(kind);
-  if (!own) cabins.set(kind, own = makeCabin({ kind, round: kind !== 'van' }));
+  if (!own) cabins.set(kind, own = makeCabin({ kind, round: rounds(kind) }));
   return own;
 }
 /** Takes car c out of the picture. */
@@ -242,6 +260,7 @@ export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false
 const FAR = 40;
 /** Sends each car's place and paint to the meshes. */
 export function sendCars() {
+  if (RARE && rareAt < 0) { const shown = [...all.keys()].filter(c => all[c].group.visible); if (shown.length) makeRare(shown[Math.floor(Math.random() * shown.length)]); }
   for (const k of models) k.n = 0;
   for (const c of all) {
     // A car that is gone also leaves the shadows and the haze's depth.
