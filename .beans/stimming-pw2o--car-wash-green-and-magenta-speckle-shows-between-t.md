@@ -7,7 +7,7 @@ priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-25T12:42:30Z
+updated_at: 2026-12-25T12:50:17Z
 parent: stimming-pgku
 ---
 
@@ -33,3 +33,5 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 ## Reasons for Scrapping
 
 The noise did not show in two looks, one at the size where it was first seen. The colour that stays is the soap film's shimmer on the lace lines, and Tom keeps it.
+
+Correction, 2026-12-25: the crop with pink and yellow-green lace was taken at the Wax stop, not at the Brushes stop; the Dev jump had landed one stop off. The colour in it is the wax foam, a look Tom chose, not the soap film's shimmer.
