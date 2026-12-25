@@ -1,14 +1,15 @@
 // Ten more blasts: five as the tests were, five as they never were.
 // Names say what the picture shows.
 import { ease, shockOf } from './physics.js';
-import { fadeOut } from './shots.js';
+import { fadeOut, along } from './shots.js';
 
 /** The camera's shake when a shock reaches it: when, how far in metres, how long, how fast. */
 const jolt = (hit, size, last = 0.8, rate = 24) => t => (t < hit ? 0 : size * Math.exp(-(t - hit) / last) * Math.sin((t - hit) * rate));
 
-// Warm sea seen from a beach: sky, far cumulus, a low island, anchored ships, and the water.
-const LAGOON = /* glsl */`
-#define FRONT
+/** Warm sea from low down: sky, far cumulus and the water. near adds a lagoon's island, ships, shallows and mist. */
+const water = near => /* glsl */`
+${near ? '#define FRONT' : ''}
+#define NEAR ${near ? 1 : 0}
 // How far the foam has spread, and the burst's depth as a height.
 uniform float uFoam, uBurst;
 vec3 fireAir(vec3 d) {
@@ -29,6 +30,9 @@ vec3 skyAt(vec3 d) {
     vec3 cu = mix(uAmb * 0.55, sunNow() * 0.3183 * 0.8 + uAmb * 0.45, lit), thr = exp(-t / uClear);
     c = mix(c, cu * thr + airlight(d) * (1.0 - thr), cover * 0.95);
   }
+  #if NEAR == 0
+  return c;
+  #endif
   // A low island with palms closes the lagoon.
   float az = atan(d.x, -d.z);
   float land = (0.0015 + 0.006 * nsValue1(az * 190.0) * nsValue1(az * 53.0 + 2.0)) * smoothstep(-0.5, -0.38, az) * smoothstep(0.16, 0.05, az);
@@ -66,13 +70,20 @@ vec3 seaAt(vec3 ro, vec3 rd, float tG) {
   float shade = cloudShade(p);
   vec3 sun = sunNow() * shade;
   // Sand shows through shallow water near the beach; the middle is deep.
-  vec3 water = mix(vec3(0.012, 0.07, 0.11), vec3(0.03, 0.26, 0.24), smoothstep(700.0, 60.0, tG) * 0.8 + 0.2 * smoothstep(0.45, 0.7, nsFbm2(p.xz * 0.0007)));
+  vec3 water = mix(vec3(0.012, 0.07, 0.11), vec3(0.03, 0.26, 0.24), float(NEAR) * (smoothstep(700.0, 60.0, tG) * 0.8 + 0.2 * smoothstep(0.45, 0.7, nsFbm2(p.xz * 0.0007))));
   vec3 c = skyAt(normalize(rf)) * F + water * (uAmb + sun * max(uSunD.y, 0.0) * 0.3183) * (1.0 - F);
   vec3 h = normalize(uSunD - rd);
   float c2 = max(dot(n, h), 1e-3);
   c2 *= c2;
   float rough = mix(0.004, 0.03, smoothstep(50.0, 4000.0, tG));
   c += sun * F * min(exp(-(1.0 - c2) / (c2 * rough)) / (3.14159 * rough * c2 * c2 * 4.0 * cosV), 25.0) * 0.3183;
+  // The fireball lays its own path of light on the water.
+  vec3 L = uFireAt - p;
+  float d2 = dot(L, L);
+  h = normalize(L * inversesqrt(d2) - rd);
+  c2 = max(dot(n, h), 1e-3);
+  c2 *= c2;
+  c += uFireE / d2 * (F * min(exp(-(1.0 - c2) / (c2 * rough)) / (3.14159 * rough * c2 * c2 * 4.0 * cosV), 400.0) + water * max(L.y, 0.0) * inversesqrt(d2) * 0.3183);
   // Foam lies where the column fell; the shock's edge whitens the water for a moment.
   vec3 white = vec3(0.8) * (uAmb + sun * max(uSunD.y, 0.0) * 0.3183);
   float foam = smoothstep(uFoam, uFoam * 0.55, r) * (0.55 + 0.45 * nsFbm2(p.xz * 0.004)) * step(1.0, uFoam);
@@ -83,6 +94,9 @@ vec3 seaAt(vec3 ro, vec3 rd, float tG) {
 }
 vec3 backdrop(vec3 ro, vec3 rd, float tG) {
   vec3 c = tG > 1e8 ? skyAt(rd) : seaAt(ro, rd, tG);
+  #if NEAR == 0
+  return c;
+  #endif
   // Old ships lie at anchor round the burst.
   float best = tG;
   vec3 n, nb = vec3(0.0);
@@ -99,6 +113,7 @@ vec3 backdrop(vec3 ro, vec3 rd, float tG) {
   }
   return c;
 }
+#if NEAR == 1
 // Damp air behind the shock turns to cloud for a few seconds, and clears from the middle.
 vec3 front(vec3 rd, vec3 c) {
   float R = uFront.x * 0.95, on = smoothstep(450.0, 800.0, R) * (1.0 - smoothstep(1700.0, 2700.0, R));
@@ -123,9 +138,16 @@ vec3 front(vec3 rd, vec3 c) {
     t += ds;
   }
   return c * tr + col * uExpo;
-}`;
+}
+#endif`;
+const LAGOON = water(true), OPEN_SEA = water(false);
 
 const lagoonHit = shockOf(20).arrival(5200);
+/** The reef burst: when its shock reaches the ship, its smoke's gain, its top and its cap. */
+const reefHit = shockOf(1100).arrival(42000);
+const reefGain = t => 1 + (t / 13) ** 1.6;
+const REEF_TOP = [[0, 1000], [10, 1250], [30, 3500], [60, 6750], [100, 10250], [130, 12400], [160, 14150], [195, 15550]];
+const REEF_CAP = [[0, 650], [10, 650], [30, 800], [60, 2150], [100, 2750], [130, 3000], [160, 3300], [195, 3600]];
 
 /** The ten, the drafts too. */
 export const MORE = [
@@ -185,6 +207,60 @@ export const MORE = [
         g.uJet.value.set(300, 1000, 340 - 180 * ease(0.9, 9, t), 0.22);
         g.uJetK.value.set(9, 0, 0.25, 0.32);
       } else g.uJet.value.set(300, 900, 0, 0.22);
+    },
+  },
+  {
+    id: 'reef',
+    name: 'Surface burst on a reef at sunrise, from a ship',
+    // 1.1 megatons on a reef, 42 km off. The fireball sits on the water and takes the reef up with it.
+    kt: 1100, height: 60, length: 200, lead: 3, step: 1 / 20, planet: true,
+    gas: { nr: 256, ny: 512, cell: 50, memory: 400 },
+    life: 22,
+    sources: { smoke: 1.6, heat: 1.15, hold: 0.5, swell: 8, kick: 2, push: 60, dustReach: 3500, scour: 1700, layer: 1.5, byWind: 1.3, steady: 0.07, feed: [30, 120] },
+    uniforms: { uFoam: 0, uBurst: 0 },
+    light: { sunDeg: 5, sunAz: 105, eyeKm: 0.02, air: { haze: 1 / 320, hazeKm: 1.0, smoke: 0 }, expo: 0.75, ground: [0.04, 0.07, 0.1] },
+    camera: {
+      yaw: 0, pitch: 0, dist: 42000, height: 18, floor: 4,
+      aim: t => [0, 1300 + 5600 * ease(8, 150, t) + jolt(reefHit, 180, 1.1, 21)(t), 0],
+      fov: t => 13 + 22 * ease(5, 150, t),
+    },
+    riseOf: t => 55 * Math.max(0, Math.min(t, 60) - 5),
+    glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.06, open: 2.5 }, glare: [0.5, 0.012], shell: { k: 1, reach: 9000 },
+    scene: OPEN_SEA,
+    out: fadeOut(200),
+    look(e, t) {
+      const U = e.U, gain = reefGain(t);
+      U.uGain.value = gain;
+      const top = along(REEF_TOP, t), R = along(REEF_CAP, t);
+      U.uCap.value.set(top - 2.1 * R, 1.2 * R, 2.4);
+      U.uLobe.value.set(250 + 450 * ease(4, 150, t), 0.5, 0.3, 0.14);
+      U.uDens.value.set(0.006, 0.55, 0.12, 0.16);
+      U.uLean.value.set(1.2 * t, 0.5 * t, 0.6 * t, -0.4 * t);
+      U.uWarp.value.set(Math.min(900, 100 + 7 * t), 15000, 1500);
+      U.uBound.value.set(2.2 * R + 4000, top + 2000, 96);
+      U.uHot.value.set(0.8, 0.4, 0.42 * ease(2, 20, t));
+      U.uNitro.value = 0.6 * (1 - ease(35, 150, t));
+      // Burnt coral and mud make the cloud dirty; its mist stays white.
+      U.uTintSmoke.value.set(0.55, 0.45, 0.38);
+      U.uTintDust.value.set(0.3, 0.25, 0.2);
+      U.uTintMist.value.set(0.97, 0.97, 0.98);
+      U.uClear.value.set(260000, 200000, 130000);
+      U.uSm.value.set(2, 1, 0.59, 0.15);
+      U.uSoft.value.set(0.35, 0.45);
+    },
+    drive(e, t) {
+      const g = e.gas.u;
+      g.uForce.value.set(1.0, 0.15, 0.002, 0.5);
+      g.uLoad.value.set(0.01, 0, 0.004);
+      g.uStrat.value.set(3e-6, 6e-5, 10500, 12500); g.uCold.value = -2;
+      g.uFade.value.set(0.0006, 0.0008, 0.002, 0.003);
+      g.uFall.value.set(3, 0.2);
+      g.uMix.value.set(0.3 + 0.9 * ease(10, 60, t), 0.3 + 0.9 * ease(10, 60, t));
+      g.uCool.value = 0.3; g.uFoot.value.set(-1.2, -0.6, 2.9);
+      // The low air gives little mist here: the stem stays dirty.
+      g.uMoistA.value.set(1500, 600, 0.25, 260);
+      g.uMoistB.value.set(7500, 1100, 0.8, 500);
+      g.uMoistK.value.set(0.9 / reefGain(t), 0.5 / reefGain(t));
     },
   },
 ];
