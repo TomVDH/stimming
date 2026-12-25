@@ -1,7 +1,7 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
 import { BAYS, DOOR, FAR_BACK, RING, SQUARE, STATION, STRIP, SUB } from './dims.ts';
 import type { PathId } from './lanes.ts';
-import { midsOf, STOCK } from './rail.ts';
+import { longOf, midsOf, STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
 import { clear, floorOf, free, heightOf, route } from './routes.ts';
 import type { FloorId, Point, Spot } from './routes.ts';
@@ -44,7 +44,7 @@ function railStop(a: Train, i: number): Stop {
   const doors: [number, number][] = [];
   const mids = midsOf(t.kind);
   STOCK[t.kind].cars.forEach((car, i) => car.doors.forEach(q => {
-    const u = t.stop + a.long / 2 - mids[i] + q;
+    const u = t.stop + longOf(t.kind) / 2 - mids[i] + q;
     doors.push([t.x + t.dx * u - nx * off, t.z + t.dz * u - nz * off]);
   }));
   return { floor: p.floor, doors, nx, nz, load, weight, stands: () => a.door > 0.7 ? a.wait : 0 };

@@ -177,10 +177,24 @@ depth.onBeforeCompile = s => {
   s.vertexShader = 'varying float vZ;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvZ = (modelMatrix * vec4(transformed, 1.0)).z;');
   s.fragmentShader = 'varying float vZ;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vZ > uReach.w) discard;');
 };
+// The material of the solid parts.
+let firm: MeshStandardMaterial | null = null;
+/** Makes the parts that build() adds one mesh of its own, so that it can move. The host sets its matrix. */
+export function piece(build: () => void): Mesh {
+  const rest = parts.solid;
+  parts.solid = [];
+  build();
+  const m = new Mesh(mergeGeometries(parts.solid), firm ??= paint('solid'));
+  parts.solid = rest;
+  m.receiveShadow = true;
+  m.matrixAutoUpdate = m.frustumCulled = false;
+  scene.add(m);
+  return m;
+}
 /** Merges the parts into one mesh a kind. */
 export function weld() {
   for (const k of KINDS) {
-    const m = new Mesh(mergeGeometries(parts[k]), paint(k));
+    const m = new Mesh(mergeGeometries(parts[k]), k === 'solid' && firm || paint(k));
     // A wall may be open, so it casts no shadow into the block.
     m.castShadow = k === 'solid';
     m.customDepthMaterial = depth;
