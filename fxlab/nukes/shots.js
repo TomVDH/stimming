@@ -503,11 +503,10 @@ const NIGHT_CAP = [[0, 240], [5, 240], [18, 448], [30, 528], [45, 624], [65, 704
 /** The buried shot shakes the camera twice: the ground's wave comes first, the air's after it. */
 const buriedJolt = t => (t < 1.8 ? 0 : 22 * Math.exp(-(t - 1.8) / 0.5) * Math.sin((t - 1.8) * 31)) + (t < 16.5 ? 0 : 12 * Math.exp(-(t - 16.5) / 0.7) * Math.sin((t - 16.5) * 24));
 
-/** The burst above the air: where it stands in the sky, the shot's fade, and whether motion is reduced. */
+/** The burst above the air: where it stands in the sky, and the shot's fade. */
 const DUSK_EL = (21 * Math.PI) / 180;
 const DUSK_AT = [0.07, Math.sin(DUSK_EL), -Math.cos(DUSK_EL)].map(x => x / Math.hypot(0.07, 1));
 const duskOut = fadeOut(150, 12);
-const STILL = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Every blast, the drafts too. */
 export const ALL = [
@@ -756,12 +755,12 @@ export const ALL = [
     scene: DUSK,
     out: duskOut,
     look(e, t) {
-      const x = e.extra, age = e.age;
+      const x = e.extra, age = e.age, still = e.calm < 1;
       // The iris shuts at the flash and opens over some seconds.
       x.uIris.value = age > 0 ? 1 - 0.97 * Math.exp(-age / 2.2) * (1 - Math.exp(-age / 0.05)) : 1;
       // Reduced motion: the flash is dim.
-      x.uCalm.value = STILL ? 0.04 : 1;
-      x.uVeil.value = age > 0 ? 55 * Math.exp(-age / 0.25) * (STILL ? 0.012 : 1) : 0;
+      x.uCalm.value = still ? 0.04 : 1;
+      x.uVeil.value = age > 0 ? 55 * Math.exp(-age / 0.25) * (still ? 0.012 : 1) : 0;
       x.uOut.value = duskOut(age);
     },
   },

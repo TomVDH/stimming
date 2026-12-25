@@ -112,7 +112,7 @@ export function makeEngine(canvas) {
     // The film's camera loads late. The shot waits for it, so no frame shows without it.
     const mine = ++picks;
     waiting = !!def.film;
-    if (waiting) film.ready.then(() => {}, () => {}).then(() => { if (mine === picks) { waiting = false; reset(); } });
+    if (waiting) film.ready.then(() => {}, () => {}).then(() => { if (mine === picks) { waiting = false; reset(); if (!playing) draw(); } });
   }
 
   /** Starts the shot again, a moment before the burst. */
@@ -216,7 +216,7 @@ export function makeEngine(canvas) {
 
   const api = {
     U, view, THREE, renderer, passes: P,
-    get gas() { return gas; }, get def() { return def; }, get age() { return age; }, get fps() { return fps; }, get rung() { return D.rung; }, get extra() { return extra; },
+    get gas() { return gas; }, get def() { return def; }, get age() { return age; }, get fps() { return fps; }, get rung() { return D.rung; }, get calm() { return calm; }, get extra() { return extra; },
     get shock() { return shock; }, get playing() { return playing; }, get film() { return film; },
     pick, reset, step, tick, draw, fire,
     /** Moves the iris by dt seconds with no frame drawn, for a test that steps by hand. */
