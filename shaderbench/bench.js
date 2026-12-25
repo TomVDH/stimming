@@ -601,6 +601,8 @@ export async function bench(gl, host) {
   let sceneT = null, glassT = null, skyT = null, skyHour = NaN;
   // The host scene's picture: { tex, depthTex, w, h } and its camera and lamp.
   let stageView = null;
+  // The night street's light on the drops.
+  const PF_SKY = [0.0004, 0.0005, 0.0008];
   /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
   let bkT = [];
   // The Pane drops card's Simulated pane (shared/wetglass-sim.ts): 0 none, 1 linking, 2 ready.
@@ -804,7 +806,9 @@ export async function bench(gl, host) {
         for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], v[key]);
         // Light 1 is the toys' scale: their gain 2600 on a lamp of about 2.
         gl.uniform1f(w.uGain, v.gain * PF_TOY);
-        gl.uniform3fv(w.uLampP, by.lamp); gl.uniform3fv(w.uLampC, by.lampC); gl.uniform3f(w.uSky, 0.0004, 0.0005, 0.0008);
+        gl.uniform3fv(w.uLampP, by.lamp); gl.uniform3fv(w.uLampC, by.lampC);
+        // A host gives the sky's light on the drops; alone, the street is dark.
+        gl.uniform3fv(w.uSky, by.sky ?? PF_SKY);
         gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fb);
         gl.viewport(0, 0, sw, sh);
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);

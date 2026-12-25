@@ -1,6 +1,9 @@
 // The effects that are raw GLSL only: the lab's own bench (bench.js) and Three post (postbench.js).
 // Both run on the scene's WebGL2 context and read its frame.
 import { Matrix4, Matrix3, Quaternion, Vector3 } from 'three/webgpu';
+import { makeConditions } from '../../shared/conditions.js';
+import { dayAt } from '../../shared/daytime.js';
+import { makeSkyWeather } from '../../shared/system-skyweather.js';
 import type { Kit, Through } from './through.js';
 import type { V3 } from './types.js';
 
@@ -10,6 +13,10 @@ const SMOKE_AT = 3.2 * 0.42;
 const LAMP_K = 300;
 // How much the sun adds to the plume's own light.
 const SUN_K = 4;
+// The drops' count at a full fall, and their lens: the World precipitation card's own.
+const PF_N = 4000, PF_LENS = { focus: 4, aper: 0.008 };
+// The sky's light on a drop, against the mean of the system's ambient light.
+const SKY_K = 12;
 
 /** Where the camera stands, for an effect with a space of its own. */
 function sight({ lab, camera, view }: Kit) {
@@ -85,5 +92,67 @@ export async function throughPost({ renderer, camera, shoot, raw }: Kit): Promis
       shoot.reset();
     },
     dispose() { chain.dispose(); },
+  };
+}
+
+/**
+ * Sky and weather on the scene's frame (shared/system-skyweather.ts).
+ * The scene holds the hour, the clouds and the fog; the system gives each joined module its signals.
+ * A module joins when its switch is on: its files load then.
+ */
+export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> {
+  const { renderer, shoot, raw, ask, read } = kit, gl = raw!, look = sight(kit);
+  // The drops add to the scene's light, and the picture keeps the scene's own tone curve.
+  const out = { ...post('precip', {}), glow: false, grade: false, vig: 0, grain: 0, curve: 'ouFilmAces' };
+  const weather = makeConditions({ storm: 0, fog: 0 });
+  let v: Record<string, any> = { hour: 12 }, left: Record<string, any> | null = null, split = 0, t = 0, gone = false;
+  const env = makeSkyWeather({ day: { at: () => dayAt(v.hour) }, weather });
+  /** The bench that draws the drops, and the drops' values for this rain. */
+  let b: any = null, rain: Record<string, number> | null = null, loading = false, pfRain: (air: number) => Record<string, number>;
+  const takeRain = (now: { rain?: number }) => {
+    const r = pfRain(now.rain ?? 0);
+    rain = r.count > 0 ? { scene: 0, call: 'rain', flutter: 0, rate: 0, rateVar: 0, ...PF_LENS, ...r, count: Math.round(PF_N * r.count) } : null;
+  };
+  const loadRain = async () => {
+    loading = true;
+    const [{ bench }, field] = await Promise.all([import('../bench.js' as string), import('../../shared/precipfield.js' as string)]);
+    pfRain = field.pfRain;
+    if (gone) return;
+    clean(gl);
+    b = await bench(gl, {
+      stage: () => {
+        const h = shoot.handles()!, a = env.now.ambient ?? [0, 0, 0];
+        return { tex: h.color, depthTex: h.depth, w: shoot.frame.width, h: shoot.frame.height, ...look(), sky: Array(3).fill((a[0] + a[1] + a[2]) / 3 * SKY_K) };
+      },
+      poke: () => { shoot.reset(); ask(); },
+    });
+    b.open = true;
+    shoot.reset();
+    if (v.rainOn) env.join({ precip: takeRain });
+    ask();
+  };
+  return {
+    after: true, splits: ['values'],
+    set(next, other = null, at = 0) {
+      v = next; left = other; split = at;
+      weather.set({ storm: next.storm ?? 0, fog: next.fog ?? 0 });
+      const joined = env.joined.includes('precip');
+      if (next.rainOn && !loading) loadRain();
+      else if (next.rainOn && b && !joined) env.join({ precip: takeRain });
+      else if (!next.rainOn && joined) { env.leave('precip'); rain = null; }
+      env.to(t);
+      read({ rain: env.now.rain ?? 0, wet: env.now.wet ?? 0, wind: Math.hypot(env.now.wind?.x ?? 0, env.now.wind?.z ?? 0), joined: env.joined.length });
+    },
+    tick(dt) { t += Math.min(0.05, dt); env.to(t); },
+    show() {
+      if (!b || !rain) { shoot.show(); return; }
+      const { width: w, height: h } = renderer.domElement;
+      clean(gl);
+      // The left side of a compare: the same weather, with or without the rain.
+      if (left) b.draw('precip', left.rainOn ? rain : { ...rain, count: 0 }, w, h, t, out);
+      b.draw('precip', rain, w, h, t, out, undefined, left ? Math.round(split * w) : 0);
+      shoot.reset();
+    },
+    dispose() { gone = true; if (b) b.open = false; },
   };
 }

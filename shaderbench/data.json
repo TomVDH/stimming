@@ -1,6 +1,27 @@
 {
  "date": "2026-12-25",
  "files": {
+  "system-skyweather.js": {
+   "users": [
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "wetglass.js": {
    "users": [
     {
@@ -73,6 +94,11 @@
      "id": "trainride",
      "name": "Train Ride",
      "shelf": "main"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
     },
     {
      "id": "cooling",
@@ -313,6 +339,11 @@
     {
      "id": "calaeno",
      "name": "Calaeno",
+     "shelf": "lab"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
      "shelf": "lab"
     },
     {
@@ -3803,6 +3834,11 @@
      "shelf": "lab"
     },
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "cooling",
      "name": "Cooling towers",
      "shelf": "lab"
@@ -4690,6 +4726,11 @@
      "shelf": "lab"
     },
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "cooling",
      "name": "Cooling towers",
      "shelf": "lab"
@@ -5456,6 +5497,11 @@
      "shelf": "lab"
     },
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "emmerich",
      "name": "Emmerich Simulator",
      "shelf": "lab"
@@ -5932,6 +5978,11 @@
     {
      "id": "comet",
      "name": "Comet tail",
+     "shelf": "lab"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
      "shelf": "lab"
     },
     {
@@ -7449,6 +7500,11 @@
      "shelf": "lab"
     },
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "emmerich",
      "name": "Emmerich Simulator",
      "shelf": "lab"
@@ -7683,6 +7739,11 @@
      "shelf": "lab"
     },
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "cooling",
      "name": "Cooling towers",
      "shelf": "lab"
@@ -7856,6 +7917,11 @@
     {
      "id": "boomerang",
      "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
      "shelf": "lab"
     },
     {
@@ -8045,6 +8111,11 @@
     {
      "id": "boomerang",
      "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
      "shelf": "lab"
     },
     {
@@ -8290,6 +8361,11 @@
     {
      "id": "boomerang",
      "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
      "shelf": "lab"
     },
     {
@@ -8781,6 +8857,11 @@
     {
      "id": "cloudbottle",
      "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
      "shelf": "lab"
     },
     {
@@ -9337,6 +9418,11 @@
      "shelf": "lab"
     },
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "emmerich",
      "name": "Emmerich Simulator",
      "shelf": "lab"
@@ -9377,6 +9463,11 @@
      "id": "rosewindow",
      "name": "Rose window",
      "shelf": "main"
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
     },
     {
      "id": "transit",
@@ -9455,6 +9546,11 @@
   "wetground.js": {
    "users": [
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "transit",
      "name": "Transit hub",
      "shelf": "lab"
@@ -9477,6 +9573,11 @@
   "vehicles/index.js": {
    "users": [
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "transit",
      "name": "Transit hub",
      "shelf": "lab"
@@ -9487,6 +9588,11 @@
   },
   "diorama/cut.js": {
    "users": [
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
     {
      "id": "transit",
      "name": "Transit hub",
@@ -9499,6 +9605,11 @@
   "diorama/skin.js": {
    "users": [
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "transit",
      "name": "Transit hub",
      "shelf": "lab"
@@ -9509,6 +9620,11 @@
   },
   "diorama/light.js": {
    "users": [
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
     {
      "id": "transit",
      "name": "Transit hub",
@@ -9521,6 +9637,11 @@
   "diorama/shade.js": {
    "users": [
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "transit",
      "name": "Transit hub",
      "shelf": "lab"
@@ -9532,6 +9653,11 @@
   "diorama/puddle.js": {
    "users": [
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
+    {
      "id": "transit",
      "name": "Transit hub",
      "shelf": "lab"
@@ -9542,6 +9668,11 @@
   },
   "diorama/rain.js": {
    "users": [
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab"
+    },
     {
      "id": "transit",
      "name": "Transit hub",
@@ -10586,6 +10717,12 @@
      ]
     },
     {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "cooling",
      "name": "Cooling towers",
      "shelf": "lab",
@@ -11624,6 +11761,12 @@
      "calls": [
       "detail"
      ]
+    },
+    {
+     "id": "broadway",
+     "name": "Commercial–Broadway",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "cooling",

@@ -304,7 +304,7 @@ const GLASS_ROOTS = new Set(GLASS_FX.rows.map(r => r[0]));
 /** The picker's families, in order. */
 export const FAMILIES = [
   ['film', 'Film and camera'], ['light', 'Light and lens'], ['post', 'Post'], ['sky', 'Sky and weather'],
-  ['water', 'Water'], ['fire', 'Fire and smoke'], ['glass', 'Glass'], ['matter', 'Matter'],
+  ['water', 'Water'], ['fire', 'Fire and smoke'], ['glass', 'Glass'], ['matter', 'Matter'], ['system', 'Systems'],
 ];
 // Glow's frame also runs grade.js and output.js, at their defaults (POST in bench.js).
 const CHAIN = ['glow'];
@@ -766,6 +766,18 @@ export const BENCH = {
       ['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0]],
     { scene: 'The test scene.', hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', wHour: 'The sun and the sky follow the hour.', yaw: 'Turns the camera left and right.' }),
     names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS } },
+  // The Sky and weather system on Albedo: its roots, and a switch for each module that joins it.
+  skyweather: { name: 'Sky and weather', file: 'system-skyweather.js',
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.skyWeather), needs: 'WebGL2', run: ['play'], autoplay: true,
+    start: { ...FX_PRESETS.albedo.weather, storm: 0.45, fog: 0 }, off: { rainOn: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf }, read: weatherRead,
+    chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
+      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'rainOn', 'Rain', 'Rain over the terrace. Storm sets how hard it falls.')]]],
+    hide: k => k === 'rainOn',
+    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1]],
+      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.' }),
+    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'] },
+    // The roots are Weather's rows; their Dev group stays with the Weather card.
+    dev: [] },
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
   water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
     family: 'water', scene: 'Lake and open sea', sheet: true, run: ['play'],

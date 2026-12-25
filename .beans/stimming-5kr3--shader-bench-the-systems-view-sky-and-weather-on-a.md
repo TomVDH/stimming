@@ -1,10 +1,11 @@
 ---
 # stimming-5kr3
 title: 'Shader bench: the Systems view, Sky and weather on Albedo (plan step 7)'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-25T19:18:46Z
-updated_at: 2026-12-25T19:18:46Z
+updated_at: 2026-12-25T19:39:45Z
 parent: stimming-sluc
 ---
 
@@ -27,3 +28,12 @@ So the view needs new pictures on Albedo, one module at a time, each for Tom to 
 - [ ] WebGL2 backend
 - [ ] All together retires (index.html, shared/environment.js stays for its toys); closes stimming-siye
 - [ ] Tom looks
+
+## 2026-12-25: first slice built
+
+- New card `skyweather` in a new Systems family, on Albedo, WebGL2. Rows: Time of day, Storm, Fog, Vancouver June sun, View. Conditions buttons. A Modules row with one switch: Rain.
+- `throughSkyWeather()` in `shaderbench/scenes/throughgl.ts` makes `makeConditions()` and `makeSkyWeather()`. Rain joins as `precip` when its switch is on; `bench.js` and `precipfield.js` load then. `pfRain(now.rain)` sets the drops.
+- `bench.js`: a host can give the sky's light on the drops (`sky`). The system gives the mean of `ambient`.
+- The scene's own hour, cloud and fog still come from `bay-light.ts`, from the same Storm and Fog rows. Albedo does not take them from the system yet.
+- Seen in the pane: Rain and Storm conditions, the switch off and on. Not seen: Compare, the phone width.
+- Not built: pane drops (needs a target between two bench passes), wet terrace (Wet ground has no TSL half), shared Water in place of Albedo's sea, WebGPU rain, the wire diagram, All together's retirement.
