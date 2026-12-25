@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T07:16:43Z
+updated_at: 2026-12-25T07:24:36Z
 parent: stimming-9y5h
 ---
 
@@ -55,3 +55,7 @@ Tom: "lets actually do a better job here -- the headlights etc -", "I want this 
 ## The boot, corrected (2026-12-25)
 
 Tom: "the slant up on the trunk is not there in real life -- pls consult photos and the diagrammes / manual I sent you". Checked against a straight side photo, a rear corner photo and page 20-76 of the manual. The rear pillar now flows into the side with no rising ledge, the boot lid is level and drops 2 to 3 cm to its rear edge, and the rear window has the width of the manual. Tom's look is open.
+
+## Hood and tail lamps, evened out (2026-12-25)
+
+Tom: "much better pls watch curvature of tail light -- i see a wobble -- same for the pattern of hte hood -- there's an updent central on the hood and we gotta model that well", with the front of the car's Japanese twin (jdmcalifornia.com, frontend-002). The body over the bumpers has its own even outline, front and rear, so the lamps lie on a clean curve. The tail lamp's edge is level, then straight down to its inner end. The hood's middle stands 11 mm proud between two crisp lines that run from the ends of the grille to the cowl. Tom's look is open.
