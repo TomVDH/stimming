@@ -7,9 +7,9 @@ import { pantograph } from './panto.js';
 import { GAUGE, TRAINS } from './sizes.js';
 
 const P = {
-  paint: finish(0x27496b, 0.32), trim: finish(0xc9c4b4, 0.4), black: finish(0x0a0c0d, 0.15), roof: finish(0x868b8c, 0.6), unit: finish(0x747a7b, 0.65), under: finish(0x1e2122, 0.8, 0.2),
-  door: finish(0xb9b5a8, 0.35), wheel: finish(0x6d6a66, 0.4, 0.8), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x141516, 0.9),
-  lining: finish(0xc3c6c3, 0.6, 0, 0.4), floor: finish(0x51575a, 0.75, 0, 0.5), seat: finish(0x7a3b2c, 0.7, 0, 0.6), pole: finish(0xc9a23a, 0.35, 0.2, 0.7),
+  paint: finish(0xdadbd8, 0.32), yellow: finish(0xcf8e00, 0.34), trim: finish(0xdadbd8, 0.32), black: finish(0x0a0c0d, 0.15), roof: finish(0xb2b5b4, 0.58), unit: finish(0x747a7b, 0.65), under: finish(0x1e2122, 0.8, 0.2),
+  door: finish(0x14171a, 0.25), wheel: finish(0x6d6a66, 0.4, 0.8), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x141516, 0.9),
+  lining: finish(0xc3c6c3, 0.6, 0, 0.4), floor: finish(0x51575a, 0.75, 0, 0.5), seat: finish(0x3a4650, 0.7, 0, 0.6), pole: finish(0xc9a23a, 0.35, 0.2, 0.7),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xd01a10, 0.4, 0, 0, 3), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5),
 };
 const { cars: [END, HUNG, MID], gap, floor: LOW, wire: WIRE, bogie: BOGIE = 0 } = TRAINS.tram, SIDES = [-1, 1], FOLD = gap / 2;
@@ -30,6 +30,8 @@ function nose() {
   for (const [a, b] of [[0, 0.04], [0.2, 0.24], [0.76, 0.8], [0.96, 1]]) wrap(glass, P.black, a, b);
   wrap(steps(2.52, CANT, 3), P.black);
   wrap(BODY.roof(), P.roof);
+  // A yellow block beside the middle.
+  part(patch(-0.42, 0.02, 0.4, WAIST - 0.06, 0.02, onFace(0.012), ahead), P.yellow);
   part(patch(-0.6, 0.6, 2.56, 2.72, 0.03, onFace(0.015), ahead), P.sign);
   for (const n of SIDES) {
     const [a, b] = n > 0 ? [0.5, 0.92] : [-0.92, -0.5];
@@ -74,6 +76,9 @@ function bogie(x: number) {
 // The long side at n: the skirt with its wheel opening, the dark band with the windows, and the sliding doors.
 function side(n: number, x0: number, x1: number, wheels: number | null, doors: number[]) {
   const both = (s: Shape, f: typeof P.paint) => { part(push(s, n > 0 ? W - 0.03 : -W, 0.03), f); part(push(s, n > 0 ? W - 0.06 : 0.035 - W, 0.025), P.lining); };
+  // A yellow block leans on the longest panel, clear of the wheels.
+  const free = clear(x0, x1, doors, DOOR).flatMap(([a, b]) => wheels === null || wheels < a || wheels > b ? [[a, b]] : clear(a, b, [wheels], OPEN)), [a0, b0] = free.reduce((m, q) => q[1] - q[0] > m[1] - m[0] ? q : m), mid = (a0 + b0) / 2;
+  if (b0 - a0 > 0.75) part(flat(new Shape().moveTo(mid - 0.34, FOOT + 0.04).lineTo(mid + 0.16, FOOT + 0.04).lineTo(mid + 0.34, SILL).lineTo(mid - 0.16, SILL).closePath() as Shape, n * (W + 0.005)), P.yellow);
   for (const [a, b] of clear(x0, x1, doors, DOOR)) {
     const skirt = new Shape();
     skirt.moveTo(a, FOOT);

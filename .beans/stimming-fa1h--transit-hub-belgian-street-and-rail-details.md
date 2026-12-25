@@ -1,0 +1,24 @@
+---
+# stimming-fa1h
+title: 'Transit hub: Belgian street and rail details'
+status: draft
+type: feature
+created_at: 2026-12-25T01:41:49Z
+updated_at: 2026-12-25T01:41:49Z
+parent: stimming-vr8w
+---
+
+Tom, 2026-12-24: "This is now obviously set in belgiu -- so wthink w me what about the scene needs to be made euro -- think little dtails (traffic light position for instance)"
+
+A list to pick from. Nothing is agreed yet.
+
+- [ ] Traffic lights: before the junction, at the stop line, on posts with yellow and black bands. Today they hang from arms past the junction.
+- [ ] Lights for people and trams
+- [ ] Trains keep left. Today they keep right. Trams and the subway stay right.
+- [ ] Give-way triangles and signs at the roundabout
+- [ ] Red cycle paths, cyclists, a large bike park at the station
+- [ ] Kerb lane as a bus lane with its word on the road
+- [ ] Small grey paving tiles, and a kerb with a gutter band
+- [ ] Yellow and white stop poles, street lamps, bollards
+- [ ] Platforms: white safety line, ribbed tiles, blue track signs, a clock
+- [ ] More hatchbacks and estates; no pickups in this toy

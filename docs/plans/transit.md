@@ -143,7 +143,7 @@ Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, som
 | HST | 8, a long nose at each end | 200 m | Passes at 22 m/s (80 km/h). Never stops |
 | Shunter | One small locomotive | 9 m | Moves the IC's third coach at 1.5 m/s |
 
-No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The two-floor IR and the HST follow German ones; the one-floor IR and the IC follow Belgian ones. The models belong in the shared vehicles module (Tom, 2026-12-24).
+No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The HST follows a German one; the one-floor IR and the IC follow Belgian ones. The two-floor IR wears Dutch yellow and blue, and the buses and trams wear Flemish white, grey and yellow (Tom, 2026-12-24: "turn the double decker in NS colours", "the bussed and the trams in De Lijn colours"). The models belong in the shared vehicles module (Tom, 2026-12-24).
 
 ### The longer block
 
@@ -245,13 +245,13 @@ flowchart TB
 
 ## Vehicles, real sizes
 
-Typical sizes for each kind of vehicle. No real operator, maker or livery.
+Typical sizes for each kind of vehicle. No operator or maker names or marks.
 
 | Vehicle | Length | Width | Height | Details that must be right |
 |---|---|---|---|---|
-| City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors that swing in. Oxide red body, black window band, grey roof |
+| City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors that swing in. White body, black window band, grey skirt, a leaning yellow block and yellow mirrors |
 | Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors. Same front and paint as the city bus |
-| Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5 |
+| Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5. White body, black window band and doors, leaning yellow blocks |
 | Sedan, hatchback, van | 4.7, 4.1, 4.9 | 1.82, 1.76, 1.95 | 1.45, 1.48, 1.96 | No real maker's shape. The far models of `shared/vehicles/`, with dark glass and no inside |
 | Train, 3 cars | 76.0 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail and 1.2 over the bogies, two doors a car side, pantograph. Cream body, black window band, ochre doors |
 | Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
