@@ -42,6 +42,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Billows](../../shaderbench/?m=billows) | fire | – | – | 0 | 0 |
 | [Explosion](../../shaderbench/?m=explosion) | fire | – | – | 0 | 0 |
 | [Vehicles](../../shaderbench/?m=vehicles) | matter | – | – | 0 | 0 |
+| [Wet ground](../../shaderbench/?m=wetground) | water | – | – | 0 | 0 |
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
 
 ## Cards that few toys use
@@ -63,6 +64,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Vehicles | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
 | Caustics | Caustic pool | none | no system |
+| Wet ground | none | Transit hub | no system |
 | Photon2D | Prism | none | no system |
 | Opal | Opal turn | none | no system |
 | World precipitation | Whiteout | none | Sky and weather |
@@ -184,6 +186,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | nothing | no other module |
+| Wet ground | Effect | rain, time | Weather, World precipitation, Water |
 | Fog | Effect | nothing | no other module |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |

@@ -25,6 +25,7 @@ import { GOBO_FX } from './gobo-fx.js';
 import { PROBEGI_FX } from './probegi-fx.js';
 import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
+import { WETGROUND_FX } from './wetground-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
@@ -136,6 +137,8 @@ export const DEV_ROWS = {
   raygi: /** @type {DevGroup} */ (/** @type {unknown} */ (RAYGI_FX)),
   // Caustics: the light under moving water, raw WebGL2.
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
+  // Wet ground: rain on a street, WebGL2.
+  wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],

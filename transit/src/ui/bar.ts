@@ -29,7 +29,7 @@ import type { Hour } from '../busy.ts';
 import { chosenSky, conditions, setStorm, SKIES, turnTo } from '../weather.ts';
 import type { Sky } from '../weather.ts';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
-import { WETGROUND_FX } from '../../../shared/wetground.js';
+import { WETGROUND_FX } from '../../../shared/wetground-fx.js';
 import { readyMirror, tuneWet, WET } from '../scene/puddle.ts';
 
 /** A Dev row of this toy's own. A module's rows come from its front, through fxRows(). */

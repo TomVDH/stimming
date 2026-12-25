@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T02:39:12Z
-updated_at: 2026-12-25T05:47:20Z
+updated_at: 2026-12-25T08:31:15Z
 parent: stimming-vr8w
 ---
 
@@ -16,5 +16,7 @@ Tom, 2026-12-24: "lets do ToD and perhaps weather", then "Rain, wet streets".
 - [x] Wet ground: darker, smoother, puddles with rings (new part shared/wetground.ts)
 - [x] The wet street mirrors the vehicles and the lamps
 - [x] Cost, tests, docs
-- [ ] A Shader bench card for the wet ground
+- [x] A Shader bench card for the wet ground: a street at night, `shaderbench/?m=wetground`
+- [ ] The WebGPU half
+- [ ] A lamp's streak in the mirror shows small lumps: 11 samples are few for a bright lamp
 - [ ] Tom's look

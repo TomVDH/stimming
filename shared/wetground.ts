@@ -1,34 +1,16 @@
 // Wet ground: rain darkens a surface, smooths it, fills its low spots and stretches the lights that it mirrors.
 // GLSL for WebGL2, and no renderer. The WebGPU half does not exist yet.
-// The host lights the surface and gives the mirror picture. Transit hub is the reference.
+// The host lights the surface and gives the mirror picture.
+// Transit hub is the reference. The knobs stand in wetground-fx.ts.
 //
 //   import { WATER } from '../shared/water.js';
 //   // Paste WATER, then WET_GROUND, in the fragment shader.
 //   float pool = wdPool(p.xz, wet, puddles);                    // p in metres; wet runs 0 to 1
-//   wdSoak(colour, rough, wet, pool, 0.55, 0.3);                // how much darker, and how smooth the film is
+//   wdSoak(colour, rough, wet, pool, 0.5, 0.3, 0.16);           // how much darker; the roughness of the film and of a puddle
 //   vec2 slope = wdRipple(p.xz, time, foot, rain, pool, sig2);  // rings where the rain meets a puddle
 //   vec3 light = wdMirror(tex, uv, slope, rough, 0.3, focal);   // tex: the scene from under the ground, with mips.
 //   // Its alpha is how far the thing in the mirror stands from the water, as a share of the whole way to the eye.
 //   // focal is the mirror picture's height in pixels over twice the tangent of half the lens.
-import type { FxSpec } from './fx-spec.js';
-
-const D = { puddles: 0.5, dark: 0.5, film: 0.3, still: 0.16, rings: 1, streak: 0.3, mirror: 1 };
-export const WETGROUND_FX = {
-  id: 'wetground', group: 'Wet ground', defaults: D,
-  role: 'effect',
-  neutral: { puddles: 0, dark: 0, film: 1, mirror: 0 },
-  rows: [
-    ['puddles', 'Puddles', 0, 1, 0.01, D.puddles, 'How much of the ground lies under water in heavy rain.'],
-    ['dark', 'Darkening', 0, 1, 0.01, D.dark, 'How much darker a wet surface is.'],
-    ['film', 'Film roughness', 0.05, 1, 0.01, D.film, 'Low is a smooth film that mirrors clearly.'],
-    ['still', 'Puddle roughness', 0, 0.6, 0.01, D.still, 'Low is still, clean water. High blurs what the puddle mirrors.'],
-    ['rings', 'Rain rings', 0, 1, 0.01, D.rings, 'The rings that drops make in the puddles.'],
-    ['streak', 'Light streaks', 0, 1, 0.01, D.streak, 'How far a light stretches towards the viewer.'],
-    ['mirror', 'Mirror', 0, 2, 0.01, D.mirror, 'How strongly the ground mirrors the scene.'],
-  ],
-  units: { puddles: [100, ' %', 0], dark: [100, ' %', 0] },
-  sections: [['Water', ['puddles', 'still', 'rings']], ['Surface', ['dark', 'film']], ['Mirror', ['mirror', 'streak']]],
-} as const satisfies FxSpec;
 
 export const WET_GROUND = /* glsl */`
 // How deep a puddle is here, 0 to 1. share is the part of the ground that heavy rain covers.

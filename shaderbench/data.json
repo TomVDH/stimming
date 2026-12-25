@@ -9457,6 +9457,17 @@
    "sites": [],
    "hand": []
   },
+  "wetground.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "vehicles/index.js": {
    "users": [
     {

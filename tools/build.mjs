@@ -150,7 +150,7 @@ menuEntries.push('shared/atmosphere-tsl.ts');
 menuEntries.push('shared/atmosphere-gl.ts');
 menuEntries.push('shared/bay-light.ts');
 // Wet ground: film, puddles and streaks, for WebGL2.
-menuEntries.push('shared/wetground.ts');
+menuEntries.push('shared/wetground.ts', 'shared/wetground-fx.ts');
 // The surfaces' WebGL2 half.
 menuEntries.push('shared/surfaces-gl.ts');
 // The airplane's geometry and flight paths, for the lab and Albedo.

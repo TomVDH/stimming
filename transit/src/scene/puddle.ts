@@ -1,7 +1,7 @@
 // The scene as the wet street mirrors it: one more view, from under the road, at half the size.
 import { Camera, Color, DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, PerspectiveCamera, Plane, PlaneGeometry, Scene, ShaderMaterial, UnsignedIntType, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import { fxValues } from '../../../shared/fxrows.js';
-import { WETGROUND_FX } from '../../../shared/wetground.js';
+import { WETGROUND_FX } from '../../../shared/wetground-fx.js';
 import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene } from './world.ts';
 

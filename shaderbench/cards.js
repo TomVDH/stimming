@@ -36,7 +36,7 @@ import { GRADE_FIGS } from './gradefigs.js';
 import { BOKEH_FIGS, GLOW_FIGS, PROBEGI_FIGS } from './lightfigs.js';
 import { CRT_FIGS, GLASS_FIGS, NOISE_FIGS, OPAL_FIGS, PHOTON_FIGS, PROBE_FIGS } from './glassfigs.js';
 import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS } from './matterfigs.js';
-import { CAUSTICS_FIGS, SEA_STATES, WATER_FIGS, seaHeight, seaName, swellRange } from './seafigs.js';
+import { CAUSTICS_FIGS, SEA_STATES, WATER_FIGS, WETGROUND_FIGS, seaHeight, seaName, swellRange } from './seafigs.js';
 import { CLOUD_FIGS, DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS, shaftSun } from './skyfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
@@ -60,6 +60,7 @@ import { GOBO_FX } from '../shared/gobo-fx.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { CAUSTICS_FX } from '../shared/caustics-fx.js';
+import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
@@ -723,6 +724,15 @@ export const BENCH = {
       disc: 'A red disc on the water. It stops the light, and shows the shadow that a floater casts.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera. Dragging the picture turns it too.',
     }),
     names: { disc: ['Off', 'On'] } },
+  // Rain on the ground: puddles, a wet film, rings and the mirrored street, on a street of its own.
+  wetground: { name: 'Wet ground', file: 'wetground.js',
+    family: 'water', scene: 'Night street', sheet: true, load: () => import('./wetgroundbench.js'), run: ['play'], dragsKnobs: true, off: { puddles: 0, dark: 0, film: 1, mirror: 0, rings: 0 }, figs: WETGROUND_FIGS,
+    callLabel: 'Output', calls: [['lit', 'Lit'], ['map', 'Puddle map']],
+    callTips: { lit: 'The wet street under its lamps.', map: 'Where the puddles lie. Blue is water.' },
+    units: { wet: [100, ' %', 0], rain: [100, ' %', 0], light: [1, '\u00d7', 2], height: [1, ' m', 1], yaw: [1, '\u00b0', 0] },
+    ...fromFront(WETGROUND_FX, [['wet', 'Wetness', 0, 1, 0.01, 1], ['rain', 'Rain', 0, 1, 0.01, 0.6], ['light', 'Light level', 0, 2, 0.01, 1], ['height', 'Camera height', 0.4, 8, 0.1, 1.7], ['yaw', 'Yaw', -40, 40, 1, 0]], {
+      wet: 'How wet the ground is. The puddles fill last.', rain: 'The rain now. It draws the rings.', light: 'The lamps, the windows and the signs.', height: 'The height of the camera over the street.', yaw: 'Turns the camera. Dragging the picture turns it too.',
+    }) },
   // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
   // Whiteout is one scene on both backends, number for number.
   fog: { name: 'Fog', file: 'fogvolume.js',
