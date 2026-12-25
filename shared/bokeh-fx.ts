@@ -9,9 +9,9 @@ export const BOKEH_FX = {
   neutral: { radius: 0 },
   units: { radius: [100, ' %', 2], focus: [1, ' m', 1], range: [1, ' m', 1], res: [100, ' %', 0] },
   rows: [
-    ['radius', 'Disc size', 0, 0.06, 0.0005, D.radius, 'The largest disc, in frame heights.'],
-    ['focus', 'Focus', 0.5, 60, 0.1, D.focus, 'The sharp distance, in metres.'],
-    ['range', 'Range', 0.5, 60, 0.1, D.range, 'Metres off focus where the disc reaches full size.'],
+    ['radius', 'Disc size', 0, 0.06, 0.0005, D.radius, 'The largest disc, as a share of the frame height.'],
+    ['focus', 'Focus distance', 0.5, 60, 0.1, D.focus, 'The distance where the picture is sharp.'],
+    ['range', 'Range', 0.5, 60, 0.1, D.range, 'How far from the focus distance the disc reaches full size.'],
     ['blades', 'Blades', 0, 9, 1, D.blades, '0 to 2 keep the disc round. 3 to 9 give an aperture polygon.'],
     ['hotT', 'Hot point', 0, 4, 0.01, D.hotT, 'The brightness where a pixel counts as a light.'],
     ['hotW', 'Hot weight', 0, 20, 0.1, D.hotW, 'Brightens lights before the blur, so they open into bright discs.'],

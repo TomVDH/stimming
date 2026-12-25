@@ -606,12 +606,14 @@ export const BENCH = {
   // Disc bokeh from depth, on three 0.186.1: albedobench.js draws it on Albedo, bokehbench.js on the dockyard.
   bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
     family: 'light', sheet: true, ...onAlbedo('scene'), load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, read: backendRead,
-    chips: v => [['Scene', 'What the lens looks at.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour at night, with lamps near and far.')]]],
+    // Albedo is the one scene. The row shows only on the fallback, as the way back.
+    chips: v => (v.scene === ON_ALBEDO ? [] : [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP)]]]),
     hide: (k, v) => k === 'scene' || offStage(k, v.scene) || k === 'lamp' && v.scene === ON_ALBEDO,
     figs: BOKEH_FIGS, fmt: { hour: clockOf, blades: x => (x < 3 ? 'Round' : `${x}`) },
     ...fromFront(BOKEH_FX, [['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['show', 'Output', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.1, 21], ['lamp', 'Lamp intensity', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0]],
-      { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', show: 'The frame, or the blur map: black is sharp, white is a full disc.' }),
-    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] } },
+      { scene: 'The test scene.', hour: 'Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position.', dock: 'Camera position.', show: 'What the picture shows.' }),
+    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
+    nameTips: { view: VIEW_TIPS, show: ['The finished picture.', 'The blur alone: black is sharp, white is a full disc.'] } },
   // Fire's fluid on a WebGPU canvas: shaderbench/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   // The WebGL2 gas solver on its own canvas, with a plain source and march of the card's own.

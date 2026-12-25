@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T06:13:40Z
+updated_at: 2026-12-25T06:15:37Z
 parent: stimming-sluc
 ---
 
@@ -25,3 +25,5 @@ World precipitation, 2026-12-24: labels hold no unit; the units stand in the fro
 Pane drops, 2026-12-24: Scene row is Albedo and Field, no Dockyard. Tips name no file and no toy; Condensation shows in %, the simulated Rain and Condensation as a multiple. The card draws on Albedo in the pane. Owed: the toy-call rows (Train Ride controls, Window seat) still hold units in their labels, 'Train speed (m/s)'; they come from the toys' wiring, not the front. Tom looks. The Sky and weather family is done; next family on Tom's word.
 
 Lens, 2026-12-24 (picture chain, first card): four long tips cut to the rule in the front; option tips for Coating and Spike source now stand in the front; Scene row is Albedo and Test chart on Lens and Film (they share one scene part), no Dockyard; Test chart is the fallback, seen working when one file fetch failed. Lens draws on Albedo and on the chart in the pane. Owed: option tips for Flare type and the chart's light switches. Tom looks. Next: Bokeh.
+
+Bokeh, 2026-12-24: Albedo is its one scene, so the Scene row is gone; it shows only when the card has fallen back to the harbour, as the way back. Front: Focus is Focus distance; tips hold no unit words. Option tips for View and Output. Draws on Albedo in the pane. Tom looks. Next: Glow.
