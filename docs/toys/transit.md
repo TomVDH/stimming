@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout and a small park.
-Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block at true size, with gentle materials. The cars and vans are the shared ones, in three kinds: sedan, hatchback and van. Two pickups drive among them, one open and one covered (Tom, 2026-12-24: "some pick ups -- very rare"). Each has its own paint, wheels that turn, springs, headlamps and brake lamps. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. About one bus in five comes in the Brussels colours, silver with a copper skirt; the others are Flemish. The trams have theirs, in Brussels silver and gold: 32 m in five parts, with a low floor, six doors a side and a pantograph. The IC on tracks 3 and 5 is a light grey locomotive with two coaches, 72 m long, like the Belgian ones: a yellow frame round the windscreen, dark ribbed flanks, red coach doors, and a blue band with a red line. The HST is white, like the German ones, with a dark window band, one red line and an oval windscreen in a long nose. It has eight cars and is 200 m long. It passes on track 2 at 22 m/s about every 4 minutes and never stops, so nobody waits for it. The two-floor IR runs on track 4: yellow, with blue round the windows and a grey roof, like the Dutch double-deckers, and people ride on both floors. The one-floor IR on tracks 1 and 6 looks Belgian: light grey, with a yellow front, red doors and a blue foot. At each visit of the IC to track 3, a small green and yellow shunter comes out of the siding over the switch. It takes the third coach off, or puts it back on. The two-floor IR changes its driver's end on track 4, and leaves to the right over the crossover. The blades move before a train comes, and four small signals show the way. Both IRs have three cars of 25 m, a cab at each end, two doors a car side that open at the platform, a low floor between the bogies, a lit inside with seats and riders, and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. People cross to its platforms and stops, wait, board and get off; vehicles stop for them at the crossings, and people wait for the trams. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block at true size, with gentle materials. The cars and vans are the shared ones, in three kinds: sedan, hatchback and van. One page in 250 also has the shared rare car, a close-up compact sedan with its own lamps and indicators (`V.rare`; `?rare` in the address always has it). It turns left at the junction and never waits in the dark. Two pickups drive among them, one open and one covered (Tom, 2026-12-24: "some pick ups -- very rare"). Each has its own paint, wheels that turn, springs, headlamps and brake lamps. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. About one bus in five comes in the Brussels colours, silver with a copper skirt; the others are Flemish. The trams have theirs, in Brussels silver and gold: 32 m in five parts, with a low floor, six doors a side and a pantograph. The IC on tracks 3 and 5 is a light grey locomotive with two coaches, 72 m long, like the Belgian ones: a yellow frame round the windscreen, dark ribbed flanks, red coach doors, and a blue band with a red line. The HST is white, like the German ones, with a dark window band, one red line and an oval windscreen in a long nose. It has eight cars and is 200 m long. It passes on track 2 at 22 m/s about every 4 minutes and never stops, so nobody waits for it. The two-floor IR runs on track 4: yellow, with blue round the windows and a grey roof, like the Dutch double-deckers, and people ride on both floors. The one-floor IR on tracks 1 and 6 looks Belgian: light grey, with a yellow front, red doors and a blue foot. At each visit of the IC to track 3, a small green and yellow shunter comes out of the siding over the switch. It takes the third coach off, or puts it back on. The two-floor IR changes its driver's end on track 4, and leaves to the right over the crossover. The blades move before a train comes, and four small signals show the way. Both IRs have three cars of 25 m, a cab at each end, two doors a car side that open at the platform, a low floor between the bogies, a lit inside with seats and riders, and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. People cross to its platforms and stops, wait, board and get off; vehicles stop for them at the crossings, and people wait for the trams. A tap does nothing yet.
 
 ## Rules
 
@@ -62,6 +62,8 @@ Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so sli
 The front pavement has a red cycle path. It crosses the avenue on red, between white squares, beside the people's crossing. A ramp leads from it down to a bike park in the concourse, front right: four racks on two levels, with about 380 bicycles behind a glass fence. People keep off the path and out of the park.
 
 Tom, 2026-12-25: "add cyclists". They ride both ways on the path, 3 at night and up to 24 in the rush hours. They cross the avenue with the people's green, and the cars that turn right give way to them. Some go into the park, and some come out: they push the bicycle on the ramp. A rider is the shared silhouette on the shared bicycle.
+
+The main road has a bus lane each way, in the kerb lane: to the right from the junction on, and to the left up to its stop line. A thick dashed line parts it, BUS stands on the road, and a blue sign stands beside it. Only buses use it, so cars from the avenue turn into the middle lane.
 
 Tom, 2026-12-25: "trains keep left". The trams and the subway keep right.
 
@@ -140,10 +142,10 @@ Local copies of shared code: none.
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 209 | Every size (pure) |
+| `src/dims.ts` | 211 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
-| `src/lanes.ts` | 310 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 265 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/lanes.ts` | 315 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
+| `src/traffic.ts` | 273 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 53 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 272 | Floors, what stands on them, and the quickest way over all floors (pure) |
@@ -172,13 +174,13 @@ Local copies of shared code: none.
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 180 | The block's materials: one surface a tone, and the sky that they mirror |
-| `src/scene/build.ts` | 215 | The block, level by level |
+| `src/scene/build.ts` | 229 | The block, level by level |
 | `src/scene/square.ts` | 133 | The station square: ground, roundabout, soil |
 | `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
 | `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
 | `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
 | `src/scene/bikes.ts` | 10 | The parked bicycles |
-| `src/scene/signs.ts` | 42 | The give-way signs and blue signs at the roundabout |
+| `src/scene/signs.ts` | 61 | The give-way signs and blue signs at the roundabout |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
@@ -300,7 +302,7 @@ None.
 `tests/transit-yard.test.mjs`: in an hour no train meets another, none passes a switch that lies wrong, no blade moves under a train, the third coach changes hands in its place, and the signals stand clear.
 
 `tests/transit-time.test.mjs`: the afternoon keeps the built sun, only dusk and night are dark, the rush hours are by far the busiest, and a slow day takes about 20 minutes.
-`tests/transit-traffic.test.mjs`: the paths are smooth, one group at most has green, no vehicle touches another or runs a red light, and the buses stop in their bays and shut their doors before they move.
+`tests/transit-traffic.test.mjs`: the paths are smooth, one group at most has green, only buses use the bus lanes, no vehicle touches another or runs a red light, and the buses stop in their bays and shut their doors before they move.
 
 `tests/transit-rush.test.mjs`: five minutes of the morning rush: the roads keep moving, and no vehicle drives on a crossing with people on it.
 

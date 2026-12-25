@@ -1,6 +1,6 @@
 // The block: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { AVENUE, BIKE_RAMP, BLOCK, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
+import { AVENUE, BIKE_RAMP, BLOCK, BUS_LANE, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, bend, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { cycle } from './cycle.ts';
@@ -133,8 +133,11 @@ for (const [x0, x1] of [[-FAR, STOP.east], [STOP.west, FAR]]) {
     // Before the junction a full line keeps the drivers in their lane: long at the turning lane, short at the kerb lane.
     const comes = l === right ? x0 < STOP.east : x0 >= STOP.west, full = comes ? (z === between(l.mid, l.inner) ? 30 : 12) : 0;
     const a = l === left ? x0 + full : x0, b = l === right ? x1 - full : x1;
-    for (let x = a; x + 3 <= b; x += 9) mark(x, x + 3, z - 0.06, z + 0.06);
-    if (full) mark(l === left ? x0 : b, l === left ? a : x1, z - 0.06, z + 0.06);
+    // A thick line of long dashes parts a bus lane from the cars.
+    const bus = z === between(l.kerb, l.mid) && x0 >= STOP.west;
+    if (bus) for (let x = l === left ? BUS_LANE.left[1] + 1 : BUS_LANE.right[0]; x < FAR; x += 3.5) mark(x, x + 2.5, z - 0.15, z + 0.15);
+    else for (let x = a; x + 3 <= b; x += 9) mark(x, x + 3, z - 0.06, z + 0.06);
+    if (full && !bus) mark(l === left ? x0 : b, l === left ? a : x1, z - 0.06, z + 0.06);
   }
 }
 /** A lane arrow, 5 m long, for drivers who go along x by dir. u runs ahead of its foot at x, and v to their right. */
@@ -144,12 +147,23 @@ function arrow(way: 'on' | 'left' | 'right', x: number, z: number, dir: 1 | -1) 
     : [[0, -0.08], [3.75, -0.08], [3.75, 0.55], [4.45, 0.55], [3.6, 1.25], [2.75, 0.55], [3.45, 0.55], [3.45, 0.08], [0, 0.08]];
   plate('paint', line.map(([u, v]) => [x + dir * u, z + dir * side * v]), 0, 0.02);
 }
+// The word on the bus lanes, 4 m long so that a driver can read it from afar. Each stroke is a box: v0, v1, u0, u1 in the letter.
+const T = 0.17, H = 0.34, LETTERS = {
+  B: [[0, T, 0, 4], [T, 0.6, 0, H], [T, 0.6, 1.83, 2.17], [T, 0.6, 4 - H, 4], [0.6 - T / 2, 0.6 + T / 2, H, 1.83], [0.6 - T / 2, 0.6 + T / 2, 2.17, 4 - H]],
+  U: [[0, T, H, 4], [0.68 - T, 0.68, H, 4], [T / 2, 0.68 - T / 2, 0, H]],
+  S: [[T / 2, 0.68, 4 - H, 4], [0, T, 2.17, 4 - H], [T / 2, 0.68 - T / 2, 1.83, 2.17], [0.68 - T, 0.68, H, 1.83], [0, 0.68 - T / 2, 0, H]],
+};
+function busWord(x: number, z: number, dir: 1 | -1) {
+  (['B', 'U', 'S'] as const).forEach((c, i) => { for (const [v0, v1, u0, u1] of LETTERS[c]) mark(x + dir * u0, x + dir * u1, z + dir * (v0 + (i - 1) * 0.92 - 0.34), z + dir * (v1 + (i - 1) * 0.92 - 0.34)); });
+}
+for (const x of [-14, 36, 72]) busWord(x, right.kerb, 1);
+for (const x of [86, 50, -12]) busWord(x, left.kerb, -1);
 // The inner lane turns left only. The kerb lane to the right also turns right.
 for (const [l, dir, stop] of [[right, 1, STOP.east], [left, -1, STOP.west]] as const) for (const back of [9, 27]) {
   const x = stop - dir * back;
   arrow('left', x, l.inner - dir * 0.35, dir);
   arrow('on', x, l.mid, dir);
-  arrow('on', x, l.kerb, dir);
+  if (dir === 1) arrow('on', x, l.kerb, dir);
   if (dir === 1) arrow('right', x, l.kerb, dir);
 }
 for (const l of [north, south]) for (const x of [between(l.kerb, l.mid), between(l.mid, l.inner)]) {

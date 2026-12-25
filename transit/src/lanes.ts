@@ -1,5 +1,5 @@
 // The lanes and the trams' tracks on the roads: paths, and where two of them meet. Pure: no three.js here.
-import { AVENUE, BAYS, BLOCK, CYCLE, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, LINE, RING, SQUARE, STRIP, TURN, WIRE } from './dims.ts';
+import { AVENUE, BAYS, BLOCK, BUS_LANE, CYCLE, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, LINE, RING, SQUARE, STRIP, TURN, WIRE } from './dims.ts';
 import type { Bay, Lanes } from './dims.ts';
 import { pen, poseOn, sharedLane } from '../../shared/trafficsim.js';
 import type { Chain, Lane, Pen, Pose } from '../../shared/trafficsim.js';
@@ -115,8 +115,9 @@ function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left', left 
   };
   let clear: number;
   if (way === 'on') { p.to(a.past); clear = p.at.s; finish(h); } else {
-    const b = ARMS[a[way]], r = way === 'right' ? TIGHT : WIDE;
-    p.to(b.lanes[lane] - a.sign * r);
+    // The kerb lane to the right is for buses, so a car from the avenue turns into the middle one.
+    const b = ARMS[a[way]], r = way === 'right' ? TIGHT : WIDE, into = h === 'north' && way === 'right' ? 'mid' : lane;
+    p.to(b.lanes[into] - a.sign * r);
     p.bend(way === 'right' ? 1 : -1, r);
     clear = p.at.s + (a[way] === 'north' ? p.at.z - TRAMS : 0);
     p.square();
@@ -258,6 +259,8 @@ function hold(i: PathId, t: TrackId): Hold | null {
 export const HOLD = Object.fromEntries(TRACK_IDS.map(t => [t, Object.fromEntries(IDS.map(i => [i, hold(i, t)]))])) as Record<TrackId, Record<PathId, Hold | null>>;
 /** The last place where a vehicle stops before the ring. */
 export const LAST = Object.fromEntries(ALL.map(id => [id, Math.min(GIVE[id], ...TRACK_IDS.map(t => HOLD[t][id as PathId]?.at ?? Infinity))])) as Record<AnyId, number>;
+/** The signs of the bus lanes: x, z and the way of the drivers who read them. */
+export const BUS_SIGNS = [{ x: BUS_LANE.right[0] + 0.4, z: R0 + 0.55, dx: 1, dz: 0 }, { x: 30, z: R1 - 0.55, dx: -1, dz: 0 }];
 /** Two paths in one lane: b counts while its front is past from and its rear before upTo. shift takes b's scale to a's. */
 export type Bond = Lane;
 // Two paths part when this many metres lie between them. Two buses need more.
@@ -308,3 +311,5 @@ for (const i of IDS) for (const j of IDS) {
 }
 const by = (key: 'i' | 'j') => Object.fromEntries(IDS.map(id => [id, CROSS.filter(c => c[key] === id)])) as Record<PathId, Cross[]>;
 export const YIELDS = by('i'), LEADS = by('j');
+/** For a path that comes into the ring: where a vehicle on each other path stops for it. One that stands there is not in its way. */
+export const STOPS_FOR: Partial<Record<string, Partial<Record<string, number>>>> = Object.fromEntries(IDS.map(id => [id, Object.fromEntries(YIELDS[id].map(c => [c.j, c.from]))]));

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GIVE, lengthOf, PATHS, PEOPLE, pose, POSTS, RING_SIGNS, STOP, TRAM_LIGHTS, WAYS } from '../transit/src/lanes.ts';
 import { BUS, lamp, LIGHTS, LONG, makeTraffic, walk } from '../transit/src/traffic.ts';
-import { AVENUE, BAYS, DOOR, LEFT, LINE, RING, SQUARE, STRIP } from '../transit/src/dims.ts';
+import { AVENUE, BAYS, BUS_LANE, DOOR, LANES, LEFT, LINE, RING, SQUARE, STRIP } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
@@ -58,6 +58,20 @@ test('each arm of the ring has its signs on both sides, clear of all vehicles', 
     assert.ok((RING.x - x) * dx + (RING.z - z) * dz > RING.out + 2);
     for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s), d = Math.hypot(p.x - x, p.z - z); assert.ok(d > 1.7, `${w} at the sign ${x.toFixed(1)}, ${z.toFixed(1)}: ${d.toFixed(2)}`); }
   }
+});
+
+test('no car drives in a bus lane, and every bus on the main road does', () => {
+  const T = makeTraffic(), [a, b] = [BUS_LANE.right[0] + 6, BUS_LANE.left[1]];
+  let buses = 0;
+  for (let i = 0; i < 300 / DT; i++) {
+    T.step(DT);
+    if (i % 5) continue;
+    for (const v of T.all) if (!v.out) {
+      const { x, z, dx } = pose(v.path, v.s), bus = v.kind === 'bus' || v.kind === 'bendy', right = Math.abs(z - LANES.right.kerb) < 1.6 && x > a && dx > 0.9, left = Math.abs(z - LANES.left.kerb) < 1.6 && x > b && dx < -0.9;
+      if (right || left) { assert.ok(bus, `${v.kind} on ${v.path} at ${x.toFixed(1)}`); buses++; }
+    }
+  }
+  assert.ok(buses > 200);
 });
 
 test('people get a green light each round, and time to get over before the cars come', () => {
@@ -167,4 +181,14 @@ test('the doors of a bus keep clear of its wheels, its bellows and its ends', ()
     for (const x of kind === 'bendy' ? [...axles, BUS.last] : axles) assert.ok(Math.abs(d - x) > 0.62 + 0.54, `${kind} ${d} and the wheel at ${x}`);
     if (kind === 'bendy') assert.ok(Math.abs(d - BUS.joint) > 0.62 + BUS.fold, `${d} and the bellows`);
   }
+});
+
+test('the rare car is one car, moves no other car to another kind, and drives on a quiet night too', () => {
+  const plain = makeTraffic(7, 8), rare = makeTraffic(7, 8, 'compact'), one = rare.all.filter(a => a.kind === 'compact');
+  assert.equal(one.length, 1);
+  assert.equal(rare.all.filter((a, i) => a.kind !== plain.all[i].kind).length, 1);
+  // The buses take new colours as they come in, so only the cars compare.
+  const paints = t => t.all.filter(a => a.kind !== 'bus' && a.kind !== 'bendy').map(a => a.paint);
+  assert.deepEqual(paints(rare), paints(plain));
+  assert.ok(!one[0].out);
 });

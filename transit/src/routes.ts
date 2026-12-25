@@ -1,7 +1,7 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
 import { AVENUE, BAYS, BIKE_RAMP, BLOCK, COLS, CYCLE, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PARKING, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
 import type { Bay, Flight } from './dims.ts';
-import { PEOPLE, POSTS, RING_SIGNS, TRAM_LIGHTS } from './lanes.ts';
+import { BUS_SIGNS, PEOPLE, POSTS, RING_SIGNS, TRAM_LIGHTS } from './lanes.ts';
 import { lengthOver, ZEBRAS } from './zebras.ts';
 
 /** One side of a wall: the way out of it, and how far out it lies. */
@@ -40,8 +40,8 @@ const within = (x: number, z: number, x0: number, x1: number, z0: number, z1: nu
 
 /** The junction's posts, on every floor that they stand on. */
 const LIGHTS = [...Object.values(POSTS), ...[...PEOPLE, ...TRAM_LIGHTS].filter(s => s.own).map(s => [s.x, s.z] as const)].map(([x, z]) => post(x, z, 0.12, 0.3));
-/** The signs at the ring. */
-const SIGNS = RING_SIGNS.map(({ x, z }) => post(x, z, 0.04, 0.3));
+/** The signs at the ring and at the bus lanes. */
+const SIGNS = [...RING_SIGNS, ...BUS_SIGNS].map(({ x, z }) => post(x, z, 0.04, 0.3));
 const F = FLIGHTS, [K0, K1] = AVENUE.kerb, STREET = FLOOR.pavement - UNDER.street, DARK = 95;
 // The station's front on the square: its kerb, and the inner edge of the pavement past the block.
 const KERB = SQUARE.fore[1], EDGE = KERB + SQUARE.side, [D0, D1] = SQUARE.door;
@@ -81,7 +81,7 @@ export const FLOORS = {
   pavement: {
     y: FLOOR.pavement, lane: 0.5,
     inside: (x, z) => within(x, z, K1 + 4, 93, 15.9, CYCLE.wide[0] - 0.1) || within(x, z, K1 + 0.3, K1 + 9, 17.6, 20.3) || within(x, z, K1 + 0.3, K1 + 2.7, 17.6, 69),
-    walls: [top(F.pavement, STREET), top(BIKE_RAMP, STREET), wall(K1 + 8.5, DARK, CYCLE.wide[0], 72, 0.15), wall(K1 + 3, DARK, BLOCK.front, 72, 0.3), ...LIGHTS],
+    walls: [top(F.pavement, STREET), top(BIKE_RAMP, STREET), wall(K1 + 8.5, DARK, CYCLE.wide[0], 72, 0.15), wall(K1 + 3, DARK, BLOCK.front, 72, 0.3), ...LIGHTS, ...SIGNS],
   },
   // The street hall, the pavement before it, the avenue's pavement, and the station's front on the square.
   hall: {
@@ -102,7 +102,7 @@ export const FLOORS = {
   },
   island: {
     y: FLOOR.platform, lane: 0.2, inside: (x, z) => within(x, z, ISLAND.x0 + 0.5, ISLAND.x1 - 0.5, STRIP.island[1] + 0.3, STRIP.island[0] - 0.3),
-    walls: [top(F.island, FLOOR.platform - UNDER.street, 0.3), lift, ...WIRE.poles.map(x => post(x, WIRE.z, 0.12, 0.3))],
+    walls: [top(F.island, FLOOR.platform - UNDER.street, 0.3), lift, ...SIGNS, ...WIRE.poles.map(x => post(x, WIRE.z, 0.12, 0.3))],
   },
   // The express passes at the far edge of the first platform.
   station1: station(STATION.platforms[0], [top(F.p1Left, high), top(F.p1Right, high)], 1.4),

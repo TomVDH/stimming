@@ -25,6 +25,8 @@ export const STRIP = { pavement: [20.6, 15.6], road: [15.6, -4.5], island: [-4.5
 export interface Lanes { kerb: number; mid: number; inner: number }
 /** The main road's lanes in z: right goes +x, left goes -x. Buses use the kerb lanes. */
 export const LANES: { right: Lanes; left: Lanes } = { right: { kerb: 13.85, mid: 10.5, inner: 7.15 }, left: { kerb: -2.75, mid: 0.6, inner: 3.9 } };
+/** The bus lanes on the main road, as the x where each starts and ends for its drivers. They are the kerb lanes: right goes +x from the junction on, and left goes -x up to its stop line. */
+export const BUS_LANE = { right: [-21, 100], left: [100, -24.6] } as const;
 /** The avenue: its kerbs, its median, and its lanes in x. north goes -z, south goes +z. */
 export const AVENUE: { kerb: readonly [number, number]; mid: number; median: number; north: Lanes; south: Lanes } = {
   kerb: [-50, -29], mid: -39.5, median: 1.6,

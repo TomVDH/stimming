@@ -3,7 +3,7 @@ import { bendTop, block, canStop, chance, comeIn, follow, lampAt, TRAFFIC } from
 import type { Ahead, Lamp, Moves } from '../../shared/trafficsim.js';
 import { BUS, LONG } from '../../shared/vehicles/sizes.js';
 import { DOOR } from './dims.ts';
-import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
+import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, STOPS_FOR, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
 import type { BayStop, Cross, Group, Heading, PathId, TrackId } from './lanes.ts';
 import { ON, ZEBRAS } from './zebras.ts';
 
@@ -26,8 +26,8 @@ export type Kind = Small | 'bus' | 'bendy';
 export { BUS, LONG };
 /** This share of the buses wears the Brussels colours. The others are Flemish. */
 export const BRUSSELS = 0.2;
-/** One vehicle. paint is its colour, 0 to 1. A bus takes a new one each time it comes in from the dark. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
-export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
+/** One vehicle. paint is its colour, 0 to 1. A bus takes a new one each time it comes in from the dark. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. idle is how long it has stood, and bold is true for one that has waited too long at the ring. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
+export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; idle: number; bold: boolean; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 
 const isBus = (a: Vehicle) => a.kind === 'bus' || a.kind === 'bendy';
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
@@ -36,6 +36,8 @@ const MOVES: Record<Kind, Moves> = {
   compact: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
+// The seconds at the ring after which a driver goes at the first small gap.
+const BOLD = 35;
 // People keep a crossing for turn seconds while a vehicle waits.
 // Then the vehicles have it for rest seconds.
 const SHARED = { turn: 4, rest: 9 };
@@ -76,7 +78,7 @@ export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
   const next = chance(seed), dice = chance(seed + 90);
   const all: Vehicle[] = [];
   let t = 0;
-  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
+  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, idle: 0, bold: false, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
   // Pickups are very rare here: one open and one covered among all the cars.
   let cars = 0;
   const small = (): Kind => { const k = next(), n = cars++; return n === 2 && rare ? rare : n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
@@ -89,8 +91,8 @@ export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
   }
   // Each stop on the square has its own route, with one bus.
   for (const id of IDS) if (PATHS[id].stop) put(id, id === 'near1' || id === 'far3' ? 'bendy' : 'bus');
-  // The vehicles in the dark, first come first.
-  let queue = [...all];
+  // The vehicles in the dark, first come first. The rare car never waits, so a quiet night shows it too.
+  let queue = [...all].sort((a, b) => +(b.kind === rare) - +(a.kind === rare));
   // The groups with a vehicle in the junction.
   const inside = new Set<Group>();
   let tram = false;
@@ -105,6 +107,8 @@ export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
     ahead.v = a.v;
     for (const b of bodies) {
       if (b === a || b.out) continue;
+      // One in the ring that stops for a is not ahead of it. Else the two would wait for each other.
+      if (a.s > GIVE[a.path] && b.s < (STOPS_FOR[a.path]?.[b.path] ?? -Infinity)) continue;
       const rear = rearOn(a, b);
       if (rear === null || rear + b.long <= a.s || rear - a.s >= ahead.gap) continue;
       ahead.gap = rear - a.s;
@@ -113,6 +117,8 @@ export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
   }
   // A vehicle stops before the ring while one that has the right of way comes round.
   const come = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > Math.max(GIVE[c.j], c.from - DRIVE.near) && b.s - b.long < c.upTo);
+  // One that has waited long goes when all who come round can stop for it with ease.
+  const presses = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > Math.max(GIVE[c.j], c.from - DRIVE.near) && b.s - b.long < c.upTo && !(b.s < c.from - 1 && canStop(b.v, c.from - 1 - b.s, 2, 0.6)));
   // One in the ring stops for a vehicle that is still on its way in.
   const joins = (c: Cross) => all.some(b => b.path === c.i && !b.out && b.s > GIVE[c.i] && b.s - b.long < c.past);
   // The metres that the vehicles on a's way take up between two points of their own.
@@ -161,9 +167,11 @@ export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
     let top = stop && a.s - a.long < (stop.kerb === 'near' ? 1e3 : stop.end) && a.s > (stop.kerb === 'near' ? stop.halt - 60 : 0) ? DRIVE.square : k.top * a.keen;
     top = bendTop(a, p.segs, k, top);
     const give = GIVE[a.path] - a.s;
+    a.idle = a.v < 0.05 ? a.idle + dt : 0;
+    a.bold = give > 0 && (a.bold || give < 3 && a.idle > BOLD);
     if (YIELDS[a.path].length && give > 0 && give < 40) {
       top = Math.min(top, Math.sqrt(DRIVE.ring ** 2 + 4 * give));
-      if (stops(a, give) && YIELDS[a.path].some(come)) block(ahead, give + 1);
+      if (stops(a, give) && YIELDS[a.path].some(a.bold ? presses : come)) block(ahead, give + 1);
     }
     for (const g of guests) if (g.since) {
       const h = HOLD[g.path][a.path], d = h && g.s - g.long < h.over ? h.at - a.s : 0;
@@ -221,7 +229,7 @@ export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
     for (const a of all) if (!a.out && a.s > PATHS[a.path].line && a.s - a.long < PATHS[a.path].clear) inside.add(PATHS[a.path].group);
     share(dt);
     for (const a of all) if (!a.out) { drive(a, dt); a.door = Math.min(1, Math.max(0, a.door + (a.wait > DOOR.shut ? dt : -dt) / DOOR.time)); }
-    for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = a.runs = false; a.wait = 0; a.s = -1e3; queue.push(a); }
+    for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = a.runs = false; a.wait = 0; a.s = -1e3; if (a.kind === rare) queue.unshift(a); else queue.push(a); }
     let on = all.reduce((n, a) => n + (a.out || isBus(a) ? 0 : 1), 0);
     for (const a of queue) if (isBus(a) || on < want) { enter(a); if (!a.out && !isBus(a)) on++; }
     if (queue.some(a => !a.out)) queue = queue.filter(a => a.out);
