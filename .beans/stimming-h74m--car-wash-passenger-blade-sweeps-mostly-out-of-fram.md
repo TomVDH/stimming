@@ -1,12 +1,13 @@
 ---
 # stimming-h74m
 title: 'Car wash: passenger blade sweeps mostly out of frame on 16:9'
-status: todo
+status: completed
 type: bug
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-24T11:43:11Z
+updated_at: 2026-12-25T06:23:50Z
 parent: stimming-pgku
 ---
 
@@ -20,7 +21,13 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 |---|---|---|
 | yes | no | no |
 
-- [ ] Tom picks it
-- [ ] The change, alone
-- [ ] A look in motion; Tom's verdict
-- [ ] Toy doc updated
+- [x] Tom picks it (2026-12-24: "Go to the wiper")
+- [x] The change, alone: the passenger pivot moves from x 0.2 to x 0.04 in glass metres (`BLADES` in `carwash/src/place.ts`)
+- [x] A look in motion; Tom's verdict: keep (2026-12-24)
+- [x] Toy doc updated: the known issue line is gone
+
+Looked at 1280 x 720 in a real run, one stroke through the foam: both fans are in the picture and meet in a tooth. No console errors; tsc clean. The stroke itself was not caught in stills. The glass's far right corner (x above 0.59) stays unwiped.
+
+## Summary of Changes
+
+The passenger pivot is at x 0.04 in glass metres, so its fan is in the picture on 16:9.

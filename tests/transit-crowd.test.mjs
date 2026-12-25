@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { floorOf, FLOORS, free, heightOf, hits, KNOTS, LINKS, route } from '../transit/src/routes.ts';
+import { FLOORS, LINKS, ROUTES } from '../transit/src/routes.ts';
+import { hits } from '../shared/diorama/routes.ts';
 import { makeCrowd } from '../transit/src/crowd.ts';
 import { makeRail } from '../transit/src/rail.ts';
 import { makeTraffic } from '../transit/src/traffic.ts';
 import { FLOOR, STATION } from '../transit/src/dims.ts';
+import { BOLLARDS } from '../transit/src/furniture.ts';
 import { ON, ZEBRAS } from '../transit/src/zebras.ts';
 
+const { floorOf, free, heightOf, knots: KNOTS, route } = ROUTES;
 const DT = 1 / 20;
 // The floors leave 0.3 m to their edges, so this much past the line is still on the floor.
 const onFloor = (id, x, z) => [-0.3, 0, 0.3].some(a => [-0.3, 0, 0.3].some(b => FLOORS[id].inside(x + a, z + b)));
@@ -16,7 +19,14 @@ test('each end of a flight is a free place to stand', () => {
 });
 
 test('each end of a crossing is a free place to stand', () => {
-  for (const { a, b, ends } of ZEBRAS) for (const [at, floor] of [[a, ends[0]], [b, ends[1]]]) assert.ok(free(floor, ...at), `${floor} ${at}`);
+  for (const { a, b, ends, rides } of ZEBRAS) if (!rides) for (const [at, floor] of [[a, ends[0]], [b, ends[1]]]) assert.ok(free(floor, ...at), `${floor} ${at}`);
+});
+
+test('no bollard stands in a crossing, or where people walk', () => {
+  for (const [x, z] of BOLLARDS) {
+    for (const { a, b, rides } of ZEBRAS) if (!rides) for (const at of [a, b]) assert.ok(Math.hypot(at[0] - x, at[1] - z) > 1.2, `${x} ${z}`);
+    for (const id of Object.keys(FLOORS)) if (Math.abs(floorOf(id).y - FLOOR.pavement) < 0.01) assert.ok(!FLOORS[id].inside(x, z) || !free(id, x, z), `${id} ${x} ${z}`);
+  }
 });
 
 test('ten minutes: people cross before standing vehicles only, and nobody waits long', () => {
@@ -92,4 +102,26 @@ test('four minutes: people stay on their floors, out of the walls, and board sta
   assert.ok(boarded > 100, `${boarded} boarded`);
   assert.ok(off > 100, `${off} came`);
   assert.ok(rode > 1000, `${rode}`);
+});
+
+test('the crowd follows the hour: it fades to the number asked for, and holds it', () => {
+  const R = makeRail(), T = makeTraffic(), C = makeCrowd(1500, R.all, T, 5, 100);
+  const on = () => C.all.filter(p => p.state !== 'away' && !p.goes && !p.ends).length;
+  const run = sec => { for (let i = 0; i < sec / DT; i++) { T.step(DT); R.step(DT, T); C.step(DT); } };
+  assert.equal(on(), 100);
+  C.busy(1200, 'fade');
+  run(8);
+  assert.ok(on() > 1100, `${on()} after 8 s`);
+  run(90);
+  assert.ok(on() > 950 && on() < 1400, `${on()} later`);
+  C.busy(80, 'fade');
+  run(8);
+  assert.ok(on() < 130, `${on()} left`);
+  C.busy(600, 'now');
+  assert.equal(on(), 600);
+  C.busy(900, 'walk');
+  run(1);
+  assert.ok(on() < 700, `${on()} came in one second`);
+  run(40);
+  assert.ok(on() > 780, `${on()} after 40 s`);
 });

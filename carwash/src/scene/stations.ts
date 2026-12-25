@@ -81,10 +81,23 @@ vec3 arches(vec3 E, vec3 D, float tG, inout float t, vec3 col) {
       col = mix(wood, vec3(0.05, 0.03, 0.03), signAt(k < 3 ? k : k - 1, vec2((X.x + 1.85) / 0.8, (X.y - 2.28) / 0.3)) * 0.92) * L * 0.65;
       continue;
     }
-    if (hang || belt) { col = vec3(0.02) * L; continue; }
-    if (motor) {
-      // An old motor with cooling fins, painted green, a belt up to its pulley.
-      col = vec3(0.12, 0.2, 0.15) * L * 0.4 * (0.55 + 0.45 * step(0.5, fract(X.y * 40.0))) * (0.8 + 0.4 * cwN(X * 20.0));
+    if (hang) { col = vec3(0.02) * L; continue; }
+    if (motor || belt) {
+      // The arch's lamp lights the motor's round case from above and inside.
+      float ma = motor ? clamp((X.x - 2.0) / 0.17, -1.0, 1.0) : 0.0;
+      vec3 mn = vec3(ma, 0.0, -sqrt(1.0 - ma * ma));
+      vec3 mv = vec3(clamp(X.x, -0.5, 0.5) - X.x, 2.8 - X.y, -0.25);
+      vec3 md = mv * inversesqrt(dot(mv, mv));
+      vec3 own = uArchC[k] * (max(dot(mn, md), 0.0) + 0.25) / (0.35 + dot(mv, mv));
+      // The belt is worn rubber.
+      if (belt && !motor) { col = vec3(0.035) * (L + own); continue; }
+      // An old motor with cooling fins, painted green and chipped to rust; steel end caps.
+      float fin = 0.55 + 0.45 * step(0.5, fract(X.y * 40.0));
+      float chip = smoothstep(0.68, 0.84, cwN(X * vec2(14.0, 30.0) + float(k) * 5.0));
+      bool cap = X.y > 2.56 || X.y < 2.26;
+      vec3 alb = cap ? vec3(0.3, 0.31, 0.32) : mix(vec3(0.13, 0.3, 0.2) * fin, RUST * 0.6, chip);
+      col = alb * (L * 0.4 + own * 0.9) * (0.8 + 0.4 * cwN(X * 20.0));
+      col += uArchC[k] * pow(max(dot(reflect(-md, mn), vec3(0.0, 0.0, -1.0)), 0.0), 16.0) * 0.12 * (1.0 - chip) / (0.6 + dot(mv, mv));
       continue;
     }
     if (lamp && !frame) {
@@ -112,6 +125,11 @@ vec3 arches(vec3 E, vec3 D, float tG, inout float t, vec3 col) {
     vec3 Lp = lightAt(W, pn);
     float rust = smoothstep(0.55, 0.8, cwN(X * vec2(6.0, 9.0) + float(k) * 3.0));
     col = mix(vec3(0.42, 0.43, 0.44), RUST, rust) * Lp * 0.16 + Lp * 0.06 * pow(max(pn.y, 0.0), 6.0) * (1.0 - rust);
+    // The arch's own lamp lights the side of each pipe that faces it, with a glint on bare zinc.
+    vec3 lv = vec3(clamp(X.x, -0.5, 0.5) - X.x, 2.8 - X.y, -0.25);
+    vec3 ld = lv * inversesqrt(dot(lv, lv));
+    float own = max(dot(pn, ld), 0.0) / (0.35 + dot(lv, lv));
+    col += uArchC[k] * (mix(vec3(0.42, 0.43, 0.44), RUST, rust) * own * 0.5 + pow(max(dot(reflect(-ld, pn), vec3(0.0, 0.0, -1.0)), 0.0), 24.0) * 0.35 * (1.0 - rust) / (0.6 + dot(lv, lv)));
     // Hazard paint peels at the foot of each leg.
     if (leg < 0.0 && X.y < 0.9) {
       float st = step(0.5, fract((X.y + abs(X.x)) * 4.0));
@@ -215,7 +233,9 @@ vec3 bonnet(vec3 d, vec3 Dw, inout float t, vec3 col) {
 // Strips 6 cm wide, rounded and wet; a second layer behind fills the gaps; tips fly out as a fringe.
 // back is the light behind the cloth, which rims its wet edges.
 vec4 cloth(float x, float a, float rr, float seed, vec3 light, vec3 back) {
-  float sx = x / 0.06 + seed, si = floor(sx), sf = fract(sx);
+  // The strips whip sideways as the drum turns, more toward the tips.
+  float whip = (cwN(vec2(x * 3.0 + seed, a * 2.0 - uTime * 5.0)) - 0.5) * 2.4 * rr;
+  float sx = x / 0.06 + seed + whip, si = floor(sx), sf = fract(sx);
   float sx2 = sx + 0.5, si2 = floor(sx2), sf2 = fract(sx2);
   // Sections of five strips share a dye.
   float h = cwH(vec2(floor(si / 5.0), seed)), h2 = cwH(vec2(floor(si2 / 5.0), seed + 1.0));
@@ -327,13 +347,16 @@ vec4 mitters(vec3 d, float tG, float t) {
   float X = P.x + EX, Y = P.y + EY;
   if (abs(X) > 1.95 || Y > 2.75 || P.y < carTop(um) || Y < 0.05) return vec4(0.0);
   // Each strip sways on its own.
-  float sw = (cwN(vec2(floor((X + uMit.y) / 0.15) * 3.1, uTime * 0.8)) - 0.5) * 0.05 * (2.75 - Y);
+  float sw = (cwN(vec2(floor((X + uMit.y) / 0.15) * 3.1, uTime * 0.8)) - 0.5) * 0.09 * (2.75 - Y);
   float lf = fract((X + uMit.y + sw) / 0.15);
-  float strip = smoothstep(0.0, 0.05, lf) * smoothstep(0.8, 0.74, lf);
+  // Each strip has its own width and length, so the row does not repeat.
+  vec2 own = fract(sin(floor((X + uMit.y + sw) / 0.15) * vec2(127.1, 311.7)) * 43758.5);
+  float wide = mix(0.52, 0.9, own.x);
+  float strip = smoothstep(0.0, 0.05, lf) * smoothstep(wide, wide - 0.06, lf) * smoothstep(0.0, 0.04, Y - 0.05 - 0.55 * own.y * own.y);
   vec3 W = vec3(X, Y, uS + um);
   vec3 L = lightAt(W, vec3(0.0, 0.0, -1.0)), back = lightAt(W, vec3(0.0, 0.0, 1.0));
   // Wet felt in a deep blue: each strip rounded across, a sheen down its middle.
-  float round1 = sin(clamp(lf / 0.77, 0.0, 1.0) * 3.1416);
+  float round1 = sin(clamp(lf / (wide - 0.03), 0.0, 1.0) * 3.1416);
   vec3 c = MITT_FELT * L * 2.0 * (0.3 + 0.7 * round1) * (0.8 + 0.4 * cwN(vec2(X * 14.0, Y * 1.5)));
   c += L * 0.15 * pow(max(round1, 0.0), 14.0) * (0.6 + 0.6 * cwN(vec2(X * 9.0, Y * 3.0 - uTime)));
   // The tunnel's light behind rims each strip's edges.
@@ -452,7 +475,9 @@ vec3 curtain(vec3 E, vec3 D, float tG, float t, float a, vec3 lc, float k, vec3 
     float spray = fan * (0.16 + 0.84 * s2) + thread;
     return mix(col, lit * (0.09 + 0.13 * s1), min(0.85, k * spray));
   }
-  return col * (1.0 - 0.12 * k * top) + lit * (thread * top + drops * 0.2) * k * 0.18;
+  // The rinse falls as broad sheets that the lens blur cannot remove.
+  float wide = abs(a - A_RINSE - 0.2) < 0.01 ? smoothstep(0.3, 0.75, cwN(vec2(H.x * 4.0 + 0.3 * s1, fall * 0.35))) * (0.6 + 0.4 * s1) : 0.0;
+  return col * (1.0 - k * top * (0.12 + 0.3 * wide)) + lit * (thread * top + drops * 0.2 + wide * 1.5) * k * 0.18;
 }
 // The foam fall: a sheet of lather leaves a slot across the tunnel and tears.
 // Lower down it hangs in ropes of mixed widths, which break into clumps.
@@ -525,7 +550,7 @@ vec3 waxMist(vec3 E, vec3 D, float tG, float t, vec3 col) {
   if (abs(H.x) > 2.2 || H.y > 3.0) return col;
   float m = cwFbm(H.xy * 1.4 + vec2(uTime * 0.25, -uTime * 0.45));
   float body = smoothstep(3.0, 1.6, H.y) * smoothstep(0.0, 0.6, H.y);
-  return col * (1.0 - 0.3 * body * uOn.w) + uArchC[6] * 0.05 * smoothstep(0.3, 0.8, m) * body * uOn.w;
+  return col * (1.0 - 0.3 * body * uOn.w) + uArchC[6] * 0.15 * smoothstep(0.3, 0.8, m) * body * uOn.w;
 }
 
 // Light in the air: mist round the tunnel lamps, the sodium cone and its dust, moths and bugs.
@@ -570,8 +595,10 @@ vec3 airGlow(vec3 E, vec3 D, float t, vec3 col) {
       vec3 v = mp - E, lv = LAMP - mp;
       float tm = dot(v, D);
       float r = length(v - D * tm), rad = max(0.004, tm * uPix * 1.1);
-      float cone = smoothstep(0.4, 0.75, lv.y * inversesqrt(dot(lv, lv)));
-      col += uSod * uOut.x * 0.5 * cone * smoothstep(rad, rad * 0.3, r) * min(1.0, 0.006 / rad) / (0.25 + dot(lv, lv) * 0.04);
+      // The motes are dense in the cone, fade out of it, and differ in size.
+      float cone = smoothstep(0.55, 0.97, lv.y * inversesqrt(dot(lv, lv)));
+      float big = fract(hs * 57.0);
+      col += uSod * uOut.x * 0.5 * cone * cone * big * big * smoothstep(rad * 1.8, 0.0, r) * min(1.0, 0.006 / rad) / (0.2 + dot(lv, lv) * 0.2);
     }
     // Bugs circle the lamp's head and the canopy bulbs.
     for (int i = 0; i < 7; i++) {

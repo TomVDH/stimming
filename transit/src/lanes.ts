@@ -1,5 +1,5 @@
 // The lanes and the trams' tracks on the roads: paths, and where two of them meet. Pure: no three.js here.
-import { AVENUE, BAYS, BLOCK, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, RING, SQUARE, STRIP, TURN } from './dims.ts';
+import { AVENUE, BAYS, BLOCK, BUS_LANE, CYCLE, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, LINE, RING, SQUARE, STRIP, TURN, WIRE } from './dims.ts';
 import type { Bay, Lanes } from './dims.ts';
 import { pen, poseOn, sharedLane } from '../../shared/trafficsim.js';
 import type { Chain, Lane, Pen, Pose } from '../../shared/trafficsim.js';
@@ -19,6 +19,23 @@ export interface BayStop { kerb: 'near' | 'far'; order: number; long: number; pu
 const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
 /** Where a front bumper stops, by heading: x for east and west, z for north and south. */
 export const STOP = { east: K0 - 4.4, west: K1 + 4.4, north: BLOCK.front - 0.5, south: -21.8 };
+/** The traffic lights' posts as x and z. Each stands on the drivers' right, just past the stop line. */
+export const POSTS: Record<Heading, readonly [number, number]> = { east: [STOP.east + 0.7, R0 + 0.6], west: [STOP.west - 0.75, R1 - 0.7], north: [K1 + 0.7, STOP.north - 0.15], south: [K0 - 0.7, STOP.south + 0.75] };
+/** A light for people or for trams: its post as x and z, the way that they go, and the group whose green is theirs too.
+ * own is true when the post carries nothing else. */
+export interface Signal { x: number; z: number; dx: number; dz: number; group: Group; own: boolean }
+/** The people's lights. Each stands at the far end of a crossing, beside it. Two hang on a pole that stands there. */
+export const PEOPLE: Signal[] = [
+  { x: POSTS.east[0], z: POSTS.east[1], dx: 0, dz: 1, group: 'avenue', own: false }, { x: -52.5, z: WIRE.z, dx: 0, dz: -1, group: 'avenue', own: false },
+  { x: K1 + 3.8, z: R0 + 0.7, dx: 0, dz: 1, group: 'avenue', own: true }, { x: POSTS.west[0], z: POSTS.west[1], dx: 0, dz: -1, group: 'avenue', own: false },
+  { x: K1 + 0.7, z: STOP.south + 0.7, dx: 1, dz: 0, group: 'main', own: true }, { x: POSTS.south[0], z: POSTS.south[1], dx: -1, dz: 0, group: 'main', own: false },
+  { x: K1 + 0.8, z: CYCLE.cross[0] - 0.24, dx: 1, dz: 0, group: 'main', own: true }, { x: K0 - 0.9, z: CYCLE.cross[0] - 0.24, dx: -1, dz: 0, group: 'main', own: true },
+];
+/** The trams' lights: the main road's two tracks, then the avenue's two. */
+export const TRAM_LIGHTS: Signal[] = [
+  { x: K0 - 1.2, z: LINE.tram1 + 2.05, dx: 1, dz: 0, group: 'main', own: true }, { x: K1 + 1.1, z: LINE.tram2 - 1.9, dx: -1, dz: 0, group: 'main', own: true },
+  { x: AVENUE.mid + 0.5, z: STOP.north - 0.3, dx: 0, dz: -1, group: 'avenue', own: true }, { x: AVENUE.mid - 0.5, z: STOP.south + 0.6, dx: 0, dz: 1, group: 'avenue', own: true },
+];
 // North of this z, a vehicle is clear of the tram tracks.
 const TRAMS = STRIP.trams[1] - 0.8;
 // The four headings: the start and the end along the way, the stop, the junction's far edge, and the lanes.
@@ -98,8 +115,9 @@ function path(h: Heading, lane: keyof Lanes, way: 'on' | 'right' | 'left', left 
   };
   let clear: number;
   if (way === 'on') { p.to(a.past); clear = p.at.s; finish(h); } else {
-    const b = ARMS[a[way]], r = way === 'right' ? TIGHT : WIDE;
-    p.to(b.lanes[lane] - a.sign * r);
+    // The kerb lane to the right is for buses, so a car from the avenue turns into the middle one.
+    const b = ARMS[a[way]], r = way === 'right' ? TIGHT : WIDE, into = h === 'north' && way === 'right' ? 'mid' : lane;
+    p.to(b.lanes[into] - a.sign * r);
     p.bend(way === 'right' ? 1 : -1, r);
     clear = p.at.s + (a[way] === 'north' ? p.at.z - TRAMS : 0);
     p.square();
@@ -192,6 +210,17 @@ const ALL = Object.keys(WAYS) as AnyId[];
 /** The point and heading at s metres along a path. It runs on past both ends. */
 export const pose = (id: AnyId, s: number, out: Pose = { x: 0, z: 0, dx: 1, dz: 0 }): Pose => poseOn(WAYS[id], s, out);
 
+// Each stands this far before its crossing, and this far in from the kerb.
+const AHEAD = 0.45, INSET = 0.55;
+/** The signs at the ring: x, z and the way of the drivers who read them. Each arm has one on the right and one on the left, before its crossing. */
+export const RING_SIGNS = (() => {
+  const { walk: [front, behind], west: left, cross: [right], busOut, busIn } = SQUARE, W = RING.x - RING.half, E = RING.x + RING.half;
+  const n = front + 1.7 + AHEAD, s = behind - 1.7 - AHEAD, w = left - 1.7 - AHEAD, e = right + 1.7 + AHEAD;
+  return [
+    { x: E + INSET, z: n, dx: 0, dz: -1 }, { x: RING.x, z: n, dx: 0, dz: -1 }, { x: W - INSET, z: s, dx: 0, dz: 1 }, { x: RING.x, z: s, dx: 0, dz: 1 },
+    { x: w, z: busOut[0] + INSET, dx: 1, dz: 0 }, { x: w, z: busOut[1] - INSET, dx: 1, dz: 0 }, { x: e, z: busIn[1] - INSET, dx: -1, dz: 0 }, { x: e, z: busIn[0] + INSET, dx: -1, dz: 0 },
+  ];
+})();
 // The depth of the last line before the avenue's crossing at the ring.
 const WALK = SQUARE.walk[0] + 2.1;
 const P = { x: 0, z: 0, dx: 1, dz: 0 }, Q = { ...P };
@@ -230,6 +259,8 @@ function hold(i: PathId, t: TrackId): Hold | null {
 export const HOLD = Object.fromEntries(TRACK_IDS.map(t => [t, Object.fromEntries(IDS.map(i => [i, hold(i, t)]))])) as Record<TrackId, Record<PathId, Hold | null>>;
 /** The last place where a vehicle stops before the ring. */
 export const LAST = Object.fromEntries(ALL.map(id => [id, Math.min(GIVE[id], ...TRACK_IDS.map(t => HOLD[t][id as PathId]?.at ?? Infinity))])) as Record<AnyId, number>;
+/** The signs of the bus lanes: x, z and the way of the drivers who read them. */
+export const BUS_SIGNS = [{ x: BUS_LANE.right[0] + 0.4, z: R0 + 0.55, dx: 1, dz: 0 }, { x: 30, z: R1 - 0.55, dx: -1, dz: 0 }];
 /** Two paths in one lane: b counts while its front is past from and its rear before upTo. shift takes b's scale to a's. */
 export type Bond = Lane;
 // Two paths part when this many metres lie between them. Two buses need more.
@@ -280,3 +311,5 @@ for (const i of IDS) for (const j of IDS) {
 }
 const by = (key: 'i' | 'j') => Object.fromEntries(IDS.map(id => [id, CROSS.filter(c => c[key] === id)])) as Record<PathId, Cross[]>;
 export const YIELDS = by('i'), LEADS = by('j');
+/** For a path that comes into the ring: where a vehicle on each other path stops for it. One that stands there is not in its way. */
+export const STOPS_FOR: Partial<Record<string, Partial<Record<string, number>>>> = Object.fromEntries(IDS.map(id => [id, Object.fromEntries(YIELDS[id].map(c => [c.j, c.from]))]));

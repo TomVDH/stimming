@@ -155,7 +155,7 @@ const curve = (k: Curve, label: string, hint: string) => [
 const r = (k: keyof GradeLook) => [GRADE_RANGE[k][0], GRADE_RANGE[k][1]] as const;
 /** Grade's front: both backends take these keys. The rows follow the light to the screen. */
 export const GRADE_FX = {
-  id: 'colour',
+  id: 'colour', role: 'pass', partners: ['film'],
   group: 'Colour grade',
   defaults: D,
   neutral: { dither: 0 },
@@ -163,7 +163,7 @@ export const GRADE_FX = {
   rows: [
     ['ev', 'Exposure', ...r('ev'), 0.05, D.ev, 'In stops, before the tone curve.'],
     ['curve', 'Tone curve', ...r('curve'), 1, D.curve, 'Maps scene light to the range of the screen.'],
-    ['mid', 'Mid-grey', ...r('mid'), 0.005, D.mid, 'Screen luminance of an 18 % grey card. Scales the light before the curve, so curves compare at one level. 0 is the curve\u2019s own.'],
+    ['mid', 'Mid-grey', ...r('mid'), 0.005, D.mid, 'Screen luminance of an 18 % grey card, so curves compare at one level. 0 is the curve\u2019s own.'],
     ['knee', 'Shoulder start', ...r('knee'), 0.01, D.knee, 'Level above which the curve rolls off. Below it the picture is unchanged.'],
     ['white', 'White point', ...r('white'), 0.1, D.white, 'Scene light that becomes white, per channel.'],
     ['habWhite', 'White point', ...r('habWhite'), 0.1, D.habWhite, 'Scene light that becomes white. W in the published curve.'],
@@ -178,7 +178,7 @@ export const GRADE_FX = {
     ['agxToe', 'Toe power', ...r('agxToe'), 0.05, D.agxToe, 'High holds the slope longer, then falls off sharply.'],
     ['pbrStart', 'Compression start', ...r('pbrStart'), 0.01, D.pbrStart, 'Level above which highlights compress. Below it base colours stay as they are.'],
     ['pbrDesat', 'Desaturation', ...r('pbrDesat'), 0.01, D.pbrDesat, 'How fast a compressed highlight turns white.'],
-    ['temp', 'Temperature', ...r('temp'), 1, D.temp, 'Shift of the white along the blackbody line, by Bradford adaptation. Plus is warmer. \u2212159 makes 3200 K light neutral.'],
+    ['temp', 'Temperature', ...r('temp'), 1, D.temp, 'Shifts the white along the blackbody line. Plus is warmer. \u2212159 makes 3200 K light neutral.'],
     ['tint', 'Tint', ...r('tint'), 0.5, D.tint, 'Shift of the white across the blackbody line, in thousandths of Duv. Plus is magenta, minus green.'],
     ...wheel('lift', 'Lift', 'Raises or lowers the shadows. The white end stays.'),
     ...wheel('gamma', 'Gamma', 'Raises or lowers the midtones. Black and the white end stay.'),
@@ -213,6 +213,15 @@ export const GRADE_FX = {
   ],
   parts: { curve: ['mid', ...CURVE_KEYS.flat()], ...PARTS },
   names: { curve: CURVE_NAMES, check: CHECK_NAMES },
+  nameTips: {
+    curve: [
+      'No curve: light over 1 clips.', 'Linear to the shoulder, then an exponential roll-off.', 'Extended Reinhard, per channel. Reinhard and others, 2002.',
+      'Filmic curve with toe and shoulder, per channel. John Hable, 2010.', 'Fit of the ACES 1.0 curve, per channel. Krzysztof Narkowicz, 2015.',
+      'Fit of the ACES 1.0 RRT and ODT with their matrices. Stephen Hill.', 'Academy output transform for SDR Rec.709 at 100 nits. Tone and chroma compress apart; hue holds.',
+      'Troy Sobotka. Log curve per channel in an inset gamut: bright colours desaturate toward white.', 'Khronos. Colours under the compression start keep their value; highlights desaturate.',
+    ],
+    check: ['The picture.', 'A colour for each band of luma. Green is 18 % grey, pink one stop over it.', 'Pixels with a channel at 0 or 255 on an 8-bit screen.'],
+  },
   backends: { webgl2: 'grade-gl.js', webgpu: 'grade-tsl.js' },
 } satisfies FxSpec;
 

@@ -1,14 +1,12 @@
 // @ts-check
 // The Shader bench's Grade card: one still scene through shared/grade-fx.js, on either backend.
 // The scene draws its linear light into a half-float target; the grade draws that to the screen.
-// It holds the grading chart and the dockyard; Albedo, the scene the card opens on, is in albedobench.js.
+// It holds the grading chart; Albedo, the scene the card opens on, is in albedobench.js.
 // While a scope shows, a small copy of the light comes back once a scene, and the CPU grades it.
 import { startRenderer } from '../shared/backend.js';
 import { buildGradeChart } from './gradechart.js';
-import { standardStage } from './stages.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
-const VIEWS = ['gi', 'water', 'street'];
 /** The scopes' copy of the picture, in pixels. */
 const SCOPE_W = 256, SCOPE_H = 144;
 
@@ -60,43 +58,24 @@ export async function make(host, ctx) {
   const { THREE, renderer, backend, light } = rig, canvas = renderer.domElement, size = new THREE.Vector2();
   // The grade holds the tone curve and sRGB.
   renderer.toneMapping = THREE.NoToneMapping;
-  renderer.shadowMap.enabled = true;
   const chart = buildGradeChart(THREE), camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
   const right = rig.side(), left = rig.side();
-  /** The dockyard, from the first time the Scene row picks it. @type {any} */
-  let dock = null;
   /** The scopes' target and its light on the CPU; a new scene counts up. @type {any} */
   let small = null, /** @type {Uint16Array | null} */ seen = null, shot = 0, dead = false;
   /** @type {Record<string, any>} */
-  let v = { scene: 1, part: 0, dock: 0, hour: 21 };
-  const yard = () => {
-    const st = standardStage(THREE, { hour: v.hour }), scene = new THREE.Scene();
-    scene.add(st.group);
-    Object.assign(scene, { background: st.background, fog: st.fog, environment: st.environment, environmentIntensity: 0.4 });
-    // The diorama loads after the first frame.
-    st.ready.then(() => { stale = true; again(); });
-    return { st, scene, hour: v.hour };
-  };
+  let v = { scene: 1, part: 0 };
   /** The scene's light changes only with the scene, so a knob draws the grade alone. */
   function expose() {
     renderer.getDrawingBufferSize(size);
     light.setSize(size.x, size.y);
-    const yardOn = v.scene === 2;
-    if (yardOn) {
-      dock ??= yard();
-      if (dock.hour !== v.hour) { dock.hour = v.hour; dock.st.setHour(v.hour); }
-      const at = dock.st.views[VIEWS[Math.round(v.dock)]] ?? dock.st.views.gi;
-      camera.fov = at.fov;
-      camera.position.copy(at.eye);
-      camera.lookAt(at.target);
-    } else chart.frame(camera, Math.round(v.part));
+    chart.frame(camera, Math.round(v.part));
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(light);
-    renderer.render(yardOn ? dock.scene : chart.scene, camera);
+    renderer.render(chart.scene, camera);
     if (v.scope > 0) {
       small ??= rig.copy();
       renderer.setRenderTarget(small);
-      renderer.render(yardOn ? dock.scene : chart.scene, camera);
+      renderer.render(chart.scene, camera);
       const mine = ++shot;
       rig.fetch(small).then((/** @type {Uint16Array} */ px) => { if (!dead && mine === shot) { seen = px; tell(); } }, (/** @type {Error} */ e) => console.error('Scopes:', e));
     }
@@ -135,7 +114,7 @@ export async function make(host, ctx) {
       again();
     },
     set(next, side, split) {
-      if (['scene', 'part', 'dock', 'hour'].some(k => next[k] !== v[k]) || next.scope > 0 && !(v.scope > 0)) stale = true;
+      if (['scene', 'part'].some(k => next[k] !== v[k]) || next.scope > 0 && !(v.scope > 0)) stale = true;
       v = { ...v, ...next };
       right.set(v);
       clean = side === 'off'; cut = split;
@@ -147,7 +126,7 @@ export async function make(host, ctx) {
       dead = true;
       right.dispose();
       left.dispose();
-      for (const root of [chart.scene, dock?.scene]) root?.traverse((/** @type {any} */ o) => {
+      chart.scene.traverse((/** @type {any} */ o) => {
         o.geometry?.dispose();
         for (const m of [o.material ?? []].flat()) { for (const x of Object.values(m)) if (/** @type {any} */ (x)?.isTexture) /** @type {any} */ (x).dispose(); m.dispose(); }
       });

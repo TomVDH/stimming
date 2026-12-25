@@ -1,7 +1,7 @@
 // Ten more blasts: five as the tests were, five as they never were.
 // Names say what the picture shows.
 import { ease, shockOf } from './physics.js';
-import { fadeOut, along, desert } from './shots.js';
+import { fadeOut, along, follow, NIGHT_GAS, NIGHT_REAL } from './shots.js';
 
 /** The camera's shake when a shock reaches it: when, how far in metres, how long, how fast. */
 const jolt = (hit, size, last = 0.8, rate = 24) => t => (t < hit ? 0 : size * Math.exp(-(t - hit) / last) * Math.sin((t - hit) * rate));
@@ -142,21 +142,114 @@ vec3 front(vec3 rd, vec3 c) {
 #endif`;
 const LAGOON = water(true), OPEN_SEA = water(false);
 
-// Snow on a plain and on the ranges behind it. The flash thaws a round patch under the burst.
-const TUNDRA = /* glsl */`uniform float uThaw;
-` + desert(/* glsl */`{
-    float drift = nsFbm2(p.xz * vec2(0.004, 0.013) + 3.0), fine = nsFbm2(p.xz * vec2(0.05, 0.3)), strip = smoothstep(0.66, 0.74, nsFbm2(p.xz * 0.0035 + 9.0) + 0.1 * fine);
-    // Wind packs the snow in long drifts and strips it from low rises.
-    alb = mix(vec3(0.82, 0.85, 0.9) * (0.86 + 0.12 * drift + 0.08 * fine * exp(-px * 0.05)), vec3(0.2, 0.18, 0.15), strip * 0.6 * smoothstep(1200.0, 5000.0, tG));
-    alb = mix(alb, vec3(0.12, 0.1, 0.085), 0.9 * smoothstep(uThaw, uThaw * 0.55, length(p.xz)) * step(1.0, uThaw));
-  }`, /* glsl */`rock = mix(vec3(0.12, 0.12, 0.13) * (0.8 + 0.5 * gul), vec3(0.78, 0.82, 0.88), 0.92 * smoothstep(-0.2, 0.05, gul));`);
+// A snow plain with frozen lakes, and round white hills behind it, under a low winter sun.
+const TUNDRA = /* glsl */`uniform vec3 uBound;
+vec3 fireAir(vec3 d) {
+  float near = max(dot(d, normalize(uFireAt - uCam)), 0.0);
+  return uFireE / (uFar * uFar) * (0.02 + 0.1 * exp(-max(d.y, 0.0) * 9.0)) * (0.35 + 2.0 * pow(near, 60.0));
+}
+// The baked sky is too yellow near the horizon for ice air: this turns that band to rose.
+vec3 iceSky(vec3 d) { return sbAt(d) * mix(vec3(1.0), vec3(1.12, 0.9, 1.12), exp(-max(d.y, 0.0) * 9.0)); }
+vec3 airlight(vec3 rd) { vec3 d = normalize(vec3(rd.x, 0.012, rd.z)); return iceSky(d) + fireAir(d); }
+vec3 sunNow() { return uSunE * sbSun(uEyeKm, uSunD.y); }
+vec3 skyAt(vec3 d) {
+  d = normalize(vec3(d.x, max(d.y, 0.002), d.z));
+  vec3 c = iceSky(d);
+  // A few thin streaks of high ice cloud.
+  vec2 w = d.xz / (d.y + 0.12);
+  float ci = nsFbm2(vec2(w.x * 0.5 + w.y * 0.2, w.y * 0.9) + 6.0) * 0.75 + nsFbm2(vec2(w.x * 1.9 + w.y, w.y * 3.4) + 8.0) * 0.25;
+  return c + (uSunE * sbSun(9.0, uSunD.y) * 0.1 + uAmb * 0.3) * smoothstep(0.52, 0.85, ci) * smoothstep(0.02, 0.14, d.y) * 0.12;
+}
+// The sun is so low that the shade runs for miles: look where its ray passes nearest the cloud.
+float longShade(vec3 p) {
+  float len = length(uSunD.xz);
+  vec2 s = uSunD.xz / len;
+  if (abs(p.x * s.y - p.z * s.x) > uBound.x) return 1.0;
+  float mid = -dot(p.xz, s), sh = 0.0;
+  for (int i = -5; i <= 5; i++) {
+    float k = mid + float(i) * uBound.x * 0.07;
+    if (k > 0.0) sh += bodyAt(toGas(p + uSunD * (k / len)));
+  }
+  return exp(-sh * 0.9);
+}
+float hillAt(float x) {
+  float a = nsValue1(x * 0.5), b = nsValue1(x * 0.21 + 9.0);
+  return 0.004 + 0.034 * a * b + 0.0035 * nsValue1(x * 1.7 + 4.0) + 0.0008 * nsValue1(x * 5.3);
+}
+// Four lines of hills. Each stands on the plain and hides what is behind it.
+vec3 hills(vec3 rd, vec3 col, float tG) {
+  float az = atan(rd.x, -rd.z), px = uTan * 2.0 / uRes.y;
+  vec3 toEye = -normalize(vec3(rd.x, 0.0, rd.z)), side = vec3(-toEye.z, 0.0, toEye.x);
+  for (int i = 3; i >= 0; i--) {
+    float f = float(i), far = 21000.0 + f * 11000.0, turn = 15.0 + f * 5.0, x = az * turn + f * 17.3;
+    float h = hillAt(x), e = rd.y + uCam.y / far, in1 = smoothstep(h + px, h - px, e);
+    if (in1 <= 0.0 || tG < far) continue;
+    float up = clamp(e / h, 0.0, 1.0), gul = nsFbm2(vec2(x * 4.0 + up, up * 2.2 + f * 7.0)) - 0.5;
+    float tilt = (hillAt(x + 0.03) - hillAt(x - 0.03)) / 0.06 * turn;
+    vec3 n = normalize(toEye * (0.4 - 0.25 * up) - side * (tilt * 1.6 + gul * 0.7) + vec3(0.0, 1.0, 0.0));
+    // Wind strips the snow from a few steep ribs.
+    vec3 alb = mix(vec3(0.8, 0.83, 0.88), vec3(0.2, 0.19, 0.19), 0.55 * smoothstep(0.1, 0.24, gul) * smoothstep(0.35, 0.8, up));
+    vec3 lit = alb * (uAmb * (0.6 + 0.4 * n.y) + (sunNow() * max(dot(n, uSunD), 0.0) + fireOn(uCam + rd * far, n)) * 0.3183);
+    vec3 thr = exp(-far / uClear);
+    col = mix(col, lit * thr + airlight(rd) * (1.0 - thr), in1);
+  }
+  return col;
+}
+// The plain's height in metres: broad swells, and long drifts along the wind.
+float snowAt(vec2 p) {
+  vec2 q = vec2(p.x * 0.92 + p.y * 0.39, p.y * 0.92 - p.x * 0.39);
+  return 34.0 * nsFbm2(p * 0.0007 + 4.0) + 9.0 * nsFbm2(q * vec2(0.0014, 0.0052));
+}
+vec3 plain(vec3 ro, vec3 rd, float tG) {
+  vec3 p = ro + rd * tG;
+  float lake = smoothstep(0.6, 0.63, nsFbm2(p.xz * vec2(0.00055, 0.0004) + 21.0)), h = snowAt(p.xz);
+  vec3 n = normalize(vec3(h - snowAt(p.xz + vec2(30.0, 0.0)), 30.0, h - snowAt(p.xz + vec2(0.0, 30.0))));
+  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), lake));
+  // Wind clears some of the lakes' ice, and leaves streaks of snow on it.
+  float bare = lake * smoothstep(0.62, 0.4, nsFbm2(p.xz * vec2(0.002, 0.008)));
+  vec3 alb = mix(vec3(0.82, 0.85, 0.9), vec3(0.2, 0.3, 0.38), bare * 0.85);
+  vec3 sun = sunNow() * longShade(p);
+  vec3 c = alb * (uAmb + (sun * max(dot(n, uSunD), 0.0) + fireOn(p, n)) * 0.3183);
+  c += skyAt(reflect(rd, vec3(0.0, 1.0, 0.0))) * bare * (0.02 + 0.98 * pow(1.0 - max(-rd.y, 0.0), 5.0)) * 0.6;
+  vec3 thr = exp(-tG / uClear);
+  return c * thr + airlight(rd) * (1.0 - thr);
+}
+// The shock lifts loose snow: a low ragged wall runs out over the plain, thins and settles.
+vec3 snowWall(vec3 ro, vec3 rd, float tG, vec3 c) {
+  const float TALL = 170.0;
+  float R = uFront.x, on = smoothstep(500.0, 1100.0, R) * (1.0 - smoothstep(3000.0, 8500.0, R));
+  if (on <= 0.0 || rd.y > -1e-4) return c;
+  float a = (TALL - ro.y) / rd.y, ds = (tG - a) / 16.0;
+  float t = a + ds * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), tr = 1.0;
+  vec3 sum = vec3(0.0), sun = sunNow() * 0.3183;
+  for (int i = 0; i < 16; i++) {
+    vec3 p = ro + rd * t;
+    // Its edge is ragged: gullies and swells hold parts of it back.
+    float r = length(p.xz) * (1.0 + 0.16 * texture(uVol, vec3(normalize(p.xz) * 0.45, 0.2)).b);
+    if (r < R) {
+      // Heaps in the wall ride out with it.
+      vec3 q = vec3(p.xz - normalize(p.xz) * R * 0.7, p.y * 1.5).xzy;
+      float big = texture(uVol, q / 2600.0).r, small = texture(uVol, q / 800.0 + 0.3).g, back = (R - r) / (220.0 + 0.16 * R);
+      float tall = TALL * (0.15 + 0.85 * big) * (0.35 + 0.65 * exp(-back)) * 0.6;
+      float d = exp(-back * 0.8) * smoothstep(0.0, 0.2, back) * exp(-p.y / (tall * min(1.0, 0.2 + back * 2.0)) * 2.2) * smoothstep(0.44, 0.76, big * 0.6 + small * 0.6);
+      float al = 1.0 - exp(-d * on * 0.007 * ds);
+      sum += tr * al * 0.88 * (uAmb * 0.8 + sun * (0.45 + 0.5 * small) + fireOn(p, vec3(0.0, 1.0, 0.0)) * 0.3183);
+      tr *= 1.0 - al;
+    }
+    t += ds;
+  }
+  vec3 thr = exp(-tG / uClear);
+  return c * tr + sum * thr + airlight(rd) * (1.0 - thr) * (1.0 - tr);
+}
+vec3 backdrop(vec3 ro, vec3 rd, float tG) {
+  vec3 c = hills(rd, tG > 1e8 ? skyAt(rd) + fireAir(rd) : plain(ro, rd, tG), tG);
+  return tG > 1e8 ? c : snowWall(ro, rd, tG, c);
+}`;
 
 const lagoonHit = shockOf(20).arrival(5200);
-/** The tundra airdrop: when its shock reaches the camera, its smoke's gain, its top and its cap. */
+/** The tundra airdrop: when its shock reaches the camera, and its smoke's gain. */
 const tundraHit = shockOf(40).arrival(14000);
 const tundraGain = t => 1 + (t / 8.5) ** 1.55;
-const TUNDRA_TOP = [[0, 850], [5, 960], [18, 1824], [30, 2592], [45, 3392], [65, 4352], [83, 5136]];
-const TUNDRA_CAP = [[0, 240], [5, 240], [18, 448], [30, 528], [45, 624], [65, 704], [83, 768]];
 /** The reef burst: when its shock reaches the ship, its smoke's gain, its top and its cap. */
 const reefHit = shockOf(1100).arrival(42000);
 const reefGain = t => 1 + (t / 13) ** 1.6;
@@ -280,53 +373,58 @@ export const MORE = [
   {
     id: 'tundra',
     name: 'Airdrop over tundra in winter',
-    // 40 kilotons, 600 m over snow. The fireball stays off the ground: the cloud is white, and so is its dust.
+    // 40 kilotons, 600 m over snow, from a hill 14 km off. The fireball stays off the ground: the cloud is white, and so is its dust.
     kt: 40, height: 600, length: 85, lead: 3,
     gas: { nr: 256, ny: 512, cell: 16 },
     life: 9,
-    sources: { smoke: 1.6, heat: 1.8, swell: 8, kick: 2, push: 60, dustReach: 2500, scour: 1300, byWind: 0.5, steady: 0.06, feed: [8, 50] },
-    uniforms: { uThaw: 0 },
-    light: { sunDeg: 8, sunAz: 118, eyeKm: 0.3, air: { haze: 1 / 300, hazeKm: 0.8, smoke: 0 }, expo: 1.0, ground: [0.7, 0.72, 0.76] },
+    sources: { smoke: 1.6, heat: 2.3, swell: 8, kick: 0, push: 60, dustReach: 1100, scour: 400, layer: 7, byWind: 0.6, steady: 0.045, feed: [10, 34] },
+    // The sun stands 5 degrees up on the right: one side of the cloud is gold, the other blue.
+    light: { sunDeg: 5, sunAz: 84, eyeKm: 0.7, air: { haze: 1 / 900, hazeKm: 0.8, smoke: 0 }, expo: 0.85, ground: [0.7, 0.72, 0.76] },
     camera: {
-      yaw: 0, pitch: 0, dist: 14000, height: 45,
-      aim: t => [0, 480 + 1950 * ease(8, 75, t) + jolt(tundraHit, 55, 0.9, 23)(t), 0],
-      fov: t => 19 + 15 * ease(8, 75, t),
+      yaw: 0, pitch: 0, dist: 14000, height: 700,
+      aim: t => [0, 560 + 1950 * ease(6, 70, t) + jolt(tundraHit, 55, 0.9, 23)(t), 0],
+      fov: t => 21 + 11 * ease(10, 78, t),
     },
+    riseOf: t => along([[0, 0], [5, 250], [10, 750], [18, 1200], [30, 1750]], t),
     glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.06, open: 1.8 }, glare: [0.5, 0.012], shell: { k: 1, reach: 5000 },
-    film: { look: { fps: 24, blend: 0.12, shutter: 0.5 }, medium: { body: 1, stock: 1, gauge: 2, weave: 0.4, flicker: 0.02, dust: 0.1, fade: 0, halo: 0.4, grainSize: 1 }, finish: { grain: 1, hal: 1 } },
+    film: { look: { fps: 24, blend: 0.12, shutter: 0.5 }, medium: { body: 1, stock: 8, gauge: 2, weave: 0.4, flicker: 0.02, dust: 0.1, fade: 0, halo: 0.4, grainSize: 1 }, finish: { grain: 1, hal: 1 } },
     scene: TUNDRA,
     out: fadeOut(85),
     look(e, t) {
-      const U = e.U, gain = tundraGain(t);
-      U.uGain.value = gain;
-      const top = along(TUNDRA_TOP, t), R = along(TUNDRA_CAP, t);
-      U.uCap.value.set(top - 2.1 * R, 1.2 * R, 2.4);
-      U.uLobe.value.set(90 + 170 * ease(3, 80, t), 0.5, 0.3, 0.14);
-      U.uDens.value.set(0.02, 0.55, 0.12, 0.16);
+      const U = e.U;
+      U.uGain.value = tundraGain(t);
+      U.uCap.value.z = 1.5;
+      // The night burst has the same yield and height, so its cloud's rise serves here.
+      const cap = follow(U, t, NIGHT_GAS, NIGHT_REAL, 40, 600, { low: 1.6, stem: 1.1 + 0.4 * ease(8, 50, t), dome: 1 + 0.3 * ease(20, 80, t), apart: ease(8, 17, t) });
+      U.uSkirt.value.set(0.35 * ease(15, 40, t), 700);
+      // White smoke scatters light deep, but a low sun leaves the far side to the blue sky.
+      U.uSm.value.set(4, 1, 0.59, 0.15);
+      U.uLobe.value.set(110 + 170 * ease(3, 80, t), 0.72, 0.42, 0.2);
+      U.uDens.value.set(0.03, 0.24, 0.1, 0.08);
       U.uLean.value.set(0.8 * t, 0.3 * t, 0.4 * t, -0.3 * t);
       U.uWarp.value.set(Math.min(260, 30 + 3.2 * t), 4200, 350);
-      U.uBound.value.set(Math.max(2.2 * R + 500, Math.min(4000, 600 + 330 * t)), top + 600, 96);
+      U.uBound.value.set(1.3 * cap + 350, along(NIGHT_REAL, t) + 700, 110);
       U.uHot.value.set(1.5, 0.4, 0.42 * ease(0.6, 6, t));
-      U.uNitro.value = 0.35 * (1 - ease(10, 60, t));
-      U.uTintSmoke.value.set(0.88, 0.87, 0.86);
+      U.uNitro.value = 0.4 * (1 - ease(8, 30, t));
+      U.uTintSmoke.value.set(0.9, 0.91, 0.93);
       // Snow and steam, not earth.
       U.uTintDust.value.set(0.9, 0.92, 0.95);
-      U.uSoft.value.set(0.4, 0.6);
-      // The flash thaws the snow under the burst in its first second.
-      e.extra.uThaw.value = 900 * ease(0.1, 1.2, t);
+      U.uSoft.value.set(0.4, 0.85);
     },
     drive(e, t) {
       const g = e.gas.u;
       g.uForce.value.set(1.0, 0.15, 0.004, 0.5);
       g.uLoad.value.set(0.015, 0, 0.01);
       g.uStrat.value.set(1.2e-5, 6e-5, 9000, 11000); g.uCold.value = 0;
-      g.uFade.value.set(0.0015, 0.002, 0.002, 0.012);
-      g.uFall.value.set(1.5, 0.4);
+      // The lifted snow settles once the updraft tires.
+      g.uFade.value.set(0.0015, 0.002, 0.002, 0.004 + 0.11 * ease(28, 50, t));
+      // The flash warms the snow's top, so the lifted snow climbs into the stem.
+      g.uFall.value.set(1, 1.7 - 1.7 * ease(13, 25, t));
       g.uMix.value.set(0.03 + 0.07 * ease(20, 100, t), 0.15 + 0.35 * ease(20, 100, t));
-      g.uCool.value = 0.3; g.uFoot.value.set(-1.2, -0.6, 1.6);
-      // Cold air holds little water: a thin skirt high up, no more.
-      g.uMoistA.value.set(350, 300, 0.5, 110);
-      g.uMoistB.value.set(2300, 350, 0.8, 220);
+      g.uCool.value = 0.05; g.uFoot.value.set(-1.2, -0.6, 1.6);
+      // Cold air holds little water: the stem is lifted snow with a thin mist in it.
+      g.uMoistA.value.set(80, 220, 0.6 * ease(7, 13, t) * (1 - 0.55 * ease(38, 58, t)), 40);
+      g.uMoistB.value.set(380, 450, 0.45 * ease(6, 13, t), 60);
       g.uMoistK.value.set(0.9 / tundraGain(t), 0.5 / tundraGain(t));
     },
   },

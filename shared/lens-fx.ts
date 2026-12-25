@@ -168,17 +168,17 @@ const D = { ...LENS_OFF, ...LENS_FINISH };
 const r = (k: keyof LensLook) => [LENS_RANGE[k][0], LENS_RANGE[k][1]] as const;
 /** Lens's front: both backends take these keys. The rows follow the light through the glass. */
 export const LENS_FX = {
-  id: 'lens',
+  id: 'lens', role: 'part', needs: ['film'],
   group: 'Lens',
   defaults: D,
   neutral: { split: 0, dirt: 0 },
   // Film held these two before Lens had a front.
   was: { split: 'film', dirt: 'film' },
-  units: { lensK: [1, '×', 2], size: [1, '×', 2], streakLen: [1, '×', 2], streakW: [1, '×', 2], streakTint: [100, '%', 0], ghostSize: [1, '×', 2], ghostGap: [1, '×', 2], ghostCa: [100, '%', 0], ghostBack: [100, '%', 0], coatVar: [1, ' nm', 0], coatSat: [100, '%', 0], spikeLen: [1, '×', 2], spikeTurn: [1, '°', 0], spikeCa: [100, '%', 0], spikeTwist: [1, '°', 1], spikeW: [1, '×', 2], spikeGap: [1, '×', 2], twistLen: [1, '×', 2], twistGap: [1, '×', 2], twistCa: [100, '%', 0], dirtScale: [1, '×', 2], dirtArea: [1, '×', 2] },
+  units: { lensK: [1, '×', 2], size: [1, '×', 2], streakLen: [1, '×', 2], streakW: [1, '×', 2], streakTint: [100, ' %', 0], ghostSize: [1, '×', 2], ghostGap: [1, '×', 2], ghostCa: [100, ' %', 0], ghostBack: [100, ' %', 0], coatVar: [1, ' nm', 0], coatSat: [100, ' %', 0], spikeLen: [1, '×', 2], spikeTurn: [1, '°', 0], spikeCa: [100, ' %', 0], spikeTwist: [1, '°', 1], spikeW: [1, '×', 2], spikeGap: [1, '×', 2], twistLen: [1, '×', 2], twistGap: [1, '×', 2], twistCa: [100, ' %', 0], dirtScale: [1, '×', 2], dirtArea: [1, '×', 2] },
   rows: [
     ['lens', 'Lens', ...r('lens'), 1, D.lens, 'A lens ray-traced from its patent. None is rectilinear and free of aberrations.'],
-    ['lensK', 'Aberrations', ...r('lensK'), 0.05, D.lensK, 'Scales distortion, vignetting, lateral colour and astigmatism. At 0 the glass still shapes reflections.'],
-    ['stop', 'Aperture', ...r('stop'), 0.5, D.stop, 'Stops closed from wide open. Reduces vignetting, astigmatism and ghost size; increases diffraction spikes.'],
+    ['lensK', 'Aberrations', ...r('lensK'), 0.05, D.lensK, 'Scales distortion, vignetting, lateral colour and astigmatism. 0 keeps the reflections.'],
+    ['stop', 'Aperture', ...r('stop'), 0.5, D.stop, 'Stops closed from wide open. Less vignetting and smaller ghosts; stronger diffraction spikes.'],
     ['blades', 'Aperture blades', ...r('blades'), 1, D.blades, 'Blade count: ghost shape and number of diffraction spikes. Under 3 uses the lens\u2019s own.'],
     ['bend', 'Distortion', ...r('bend'), 0.01, D.bend, 'Positive is barrel, negative is pincushion.'],
     ['vig', 'Vignetting', ...r('vig'), 0.01, D.vig, 'Corner falloff, added to the lens\u2019s own.'],
@@ -186,7 +186,7 @@ export const LENS_FX = {
     ['split', 'Lateral colour', ...AMOUNT, 0.01, D.split, 'Lateral chromatic aberration: red and blue separate toward the frame edge. 1 is Star Chart\u2019s.'],
     ['flare', 'Flare type', ...r('flare'), 1, D.flare, 'What flares, and by which model.'],
     ['star', 'Diffraction spikes', ...r('star'), 0.01, D.star, 'Starburst round the source: light that bends at a straight edge in its path.'],
-    ['spikes', 'Spike source', ...r('spikes'), 1, D.spikes, 'The edges that diffract: aperture blades, a cross-screen filter, a telescope\u2019s mirror, or woven mesh.'],
+    ['spikes', 'Spike source', ...r('spikes'), 1, D.spikes, 'The edges that diffract the light into spikes.'],
     ['spikeLen', 'Spike length', ...r('spikeLen'), 0.05, D.spikeLen, '1 is the source\u2019s own.'],
     ['spikeW', 'Spike width', ...r('spikeW'), 0.05, D.spikeW, 'Width of one spike at the source.'],
     ['spikeTurn', 'Spike rotation', ...r('spikeTurn'), 1, D.spikeTurn, 'In degrees.'],
@@ -211,7 +211,7 @@ export const LENS_FX = {
     ['ghostCa', 'Ghost dispersion', ...r('ghostCa'), 0.01, D.ghostCa, 'Spectral separation of the ghosts along that line.'],
     ['ghostBack', 'Rear ghosts', ...r('ghostBack'), 0.05, D.ghostBack, 'Intensity of the ghosts beyond the source, away from the frame centre.'],
     ['coat', 'Coating', ...r('coat'), 1, D.coat, 'Anti-reflection coating of the elements. Sets ghost intensity and veiling glare.'],
-    ['coatNm', 'Coating thickness', ...r('coatNm'), 5, D.coatNm, 'Thickness of a magnesium fluoride layer, in nm. The reflection colour changes with the angle of a scene light. 0 uses the lens colours.'],
+    ['coatNm', 'Coating thickness', ...r('coatNm'), 5, D.coatNm, 'Thickness of the coating layer. It sets the colour of the reflections. 0 uses the lens colours.'],
     ['coatVar', 'Thickness spread', ...r('coatVar'), 5, D.coatVar, 'Variation of the thickness from surface to surface, in nm.'],
     ['coatSat', 'Coating saturation', ...r('coatSat'), 0.01, D.coatSat, 'Saturation of the interference colours.'],
     ['ring', 'Spectral ring', ...r('ring'), 0.01, D.ring, 'Circular rainbow round the source, red outside.'],
@@ -243,5 +243,10 @@ export const LENS_FX = {
     lens: ['lensK', 'stop', 'blades'],
   },
   names: { lens: LENS_NAMES, flare: FLARE_NAMES, coat: COAT_NAMES, spikes: SPIKE_NAMES },
+  nameTips: {
+    flare: ['Every highlight flares through the traced lens.', 'Only the lights the toy names flare through the traced lens.', 'A veil, a cool streak and orange ghosts at those lights.', 'A bright core and a long streak at those lights.', 'Woven mesh spikes at those lights, a cross for each layer.'],
+    coat: ['Bare glass: the strongest reflections.', 'One layer: weaker reflections.', 'Many layers: the faintest reflections.'],
+    spikes: ['The aperture\u2019s blades. An odd count gives two spikes a blade.', 'Filter with two sets of grooves: 4 points.', 'Filter with three sets of grooves: 6 points.', 'Filter with four sets of grooves: 8 points.', 'The vanes of a reflecting telescope: 4 points.', 'Segmented hexagonal mirror: 6 long points and 2 short.', 'Two layers of sheer cloth: a cross for each, in spectral orders.'],
+  },
   backends: { webgl2: 'film-gl.js', webgpu: 'film-tsl.js' },
 } satisfies FxSpec;

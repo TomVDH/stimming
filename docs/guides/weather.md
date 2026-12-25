@@ -46,6 +46,8 @@ const wx = makeConditions({ storm: 0.2, fog: 0 });
 | Clouds | `clouddeck.ts`, `clouddeck-tsl.ts` | `deck.set({ cover: wx.air.clouds })`, `deck.move(wx.time, wx.travel)` |
 | Rain, snow | `precipfield.js` | `move(dt, wx.wind(), pfRain(wx.air.air))` |
 | Sea | `waterscape.ts` | `sea.set({ weather: wx.storm })` |
+| Wet ground | `wetground.js` | `wx.wet` for `wdPool()` and `wdSoak()`, `wx.air.air` for `wdRipple()`. The ground wets in 5 s and dries in 12 s; `set({ wet })` places it at once |
+| Fog as a volume | `fogvolume.js` | `wx.wind()` times the step moves `drift` for `fvSea()`; the key light and the sky fill go to `fvLight()` |
 | Flags, smoke, flames | the toy | `wx.wind()` with gusts, `wx.steady()` without |
 | Haze, fog, sun | `sky.js`, `bay-light.ts` | `wx.air.haze`, `fogD`, `fogH`, `sunK` |
 

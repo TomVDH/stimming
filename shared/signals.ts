@@ -46,6 +46,8 @@ export type Signals = {
   cloudLight?: CloudLight;
   /** Rain or snow in the air. */
   rain?: number;
+  /** Water on the ground. It lags the rain. */
+  wet?: number;
   /** Rain on a pane. */
   paneRain?: number;
   paneMist?: number;
@@ -84,6 +86,7 @@ export const SIGNALS: Readonly<Record<SignalName, readonly [unit: string, meanin
   cloudTravel: ['m, flat x and z, per layer', 'Cloud travel'],
   cloudLight: ['direction, gain, night RGB', 'Light on the clouds'],
   rain: ['0 to 1', 'Rain or snow in the air'],
+  wet: ['0 to 1', 'Water on the ground'],
   paneRain: ['0 to 1.4', 'Rain on a pane'],
   paneMist: ['0 to 0.5', 'Mist on a pane'],
   rings: ['0 to 1', 'Rain rings on water'],

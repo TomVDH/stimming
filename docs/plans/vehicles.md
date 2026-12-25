@@ -37,6 +37,8 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 
 Speeds, stops and waiting times stay in the toy.
 
+The rare car (Tom, 2026-12-25: "Can we get the EL in as a ultra rare spawn for whenever the vehciles moduel is invoked"): `makeVehicles` rolls once for a page, 3 in 10 (`RARE` in `sizes.ts`; Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance"). A toy that calls `makeCar` by itself rolls with `rareCar()`. `V.rare` is then `compact`, and the toy gives that kind to one car. It is the close-up model of about 230,000 triangles, with lit lamps, halos and indicators. From a distance, for its shadow and for the rays it is the far model of 1,900. The address with `?rare` always has it. Transit hub uses it. Its body is built in `compact.ts`, `compactskin.ts`, `compactlamp.ts`, `compacttail.ts` and `compactwheel.ts`.
+
 ## API
 
 ```ts
@@ -44,7 +46,7 @@ VEHICLES.tram                 // label, family, size, and its bodies from front 
 makeCar(keep, { kind, … })    // one car, as today
 const V = makeVehicles({ keep, add, room, values, dress })   // V.tune() takes values again
 V.cars('sedan', count)        // set(matrix, { way, sway, brake, paint }), done()
-V.body('trainCab', count, { wire })   // set(matrix, { near, far, leads }), done()
+V.body('trainCab', count, { wire, livery, parked })   // set(matrix, { near, far, leads }), done()
 ```
 
 - `add` puts a mesh in the toy's scene. `room` is what the paint mirrors.
@@ -114,14 +116,14 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | | EV sedan: one long roof curve, flush handles, light bars | On trial in City lab |
 | Work | Small van | Next: rework, curved body on trial |
 | | Large delivery van, taxi with a blank roof sign | To do |
-| Funky | Compact sedan of 2000, in metallic phthalo green | On trial in City lab |
+| Funky | Compact sedan of 2000, in metallic phthalo green: a close-up body from the measured sheet (`shared/vehicles/compact.ts`) | On trial in City lab |
 | | Supercar, boy racer, johnny bakske | To do |
 | | Wreck, with the rusty finish | To do |
 | | Military vehicles, with the matte finish | To do |
 
-Funky rides: Tom, 2026-12-24: "lets get some funky rides too -- super cars -- boy racers -- johnny bakskes -- absolute pieces of shit - military vehicles -- as well as an Acura EL 2000 in metallic pthalo green". The compact sedan follows the side, front and top drawings in the maker's press book of January 1997 for the car's Japanese twin (`honda.co.jp/factbook/auto/DOMANI/19970130/do97-007.html`), and photos: 4.48 x 1.7 x 1.395 m, wheelbase 2.62 m, track 1.475 m, tyres 195/55 R15. It has no badge and no maker's name. Its lamps, grille and bumper lines are strips that lie on the skin (`band()` in `carbody.ts`). The coloured ones share one material, so it costs one draw more than a plain car.
+Funky rides: Tom, 2026-12-24: "lets get some funky rides too -- super cars -- boy racers -- johnny bakskes -- absolute pieces of shit - military vehicles -- as well as an Acura EL 2000 in metallic pthalo green". The compact sedan follows the side, front and top drawings in the maker's press book of January 1997 for the car's Japanese twin (`honda.co.jp/factbook/auto/DOMANI/19970130/do97-007.html`), and photos: 4.48 x 1.7 x 1.395 m, wheelbase 2.62 m, track 1.475 m, tyres 195/55 R15. Its near body follows the measured sheet [compact-sedan.svg](compact-sedan.svg), with see-through glass and a cabin. It has no badge and no maker's name. On its far body the lamps, grille and bumper lines are strips that lie on the skin (`band()` in `carbody.ts`). The coloured ones share one material, so it costs one draw more than a plain car.
 
-Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
+Budget: a near car stays under 6,000 triangles (now 5,600; the compact sedan has 146,000, for close views of one car), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
 
 ## Paint finishes
@@ -158,10 +160,10 @@ Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`
 | Needs | One texture with all triangles and their trees, about 21 MB; 0.9 s to build | A second set of pictures (normals, roughness) in its frame |
 
 - Built for Transit hub on 2026-12-24 (`stimming-phr1`; Tom: "Yes, reflections"). `mirror.ts` asks the host for `mirLight` and `mirSoft`.
-- A ray meets the triangles of the eight nearest vehicles (`bvh.ts`, `trace.ts`). Pictures on boxes came first; Tom: "still see vehicle blouckouts".
+- A ray meets the triangles of the 16 nearest vehicles (`bvh.ts`, `trace.ts`). Pictures on boxes came first; Tom: "still see vehicle blouckouts".
 - The cars and all glass send a ray. The paint of buses, trams and trains takes the soft light: a ray in that shader slowed every pixel of them.
 - The same trees trace the sun shadows on the block (Tom, 2026-12-24: "can we have all reyatraced pls").
-- The rays go to a small picture of their own, and the shaders of cars and glass only read it (`stimming-5kvd`; Tom, 2026-12-24: "we wanna reduce the resolution of ray trace reflections"). `makeRayPass` draws it; row "Reflection resolution".
+- The rays go to a small picture of their own, and the shaders of cars and glass only read it (`stimming-5kvd`; Tom, 2026-12-24: "we wanna reduce the resolution of ray trace reflections"). `makeRayPass` draws it, on the small pass of `pass.ts`; row "Reflection resolution". A texel beside the vehicles has no say, so no edge takes dark from there.
 - Strength 0 is the look of today.
 - Cost, forced frames at 897 x 910 on Tom's Mac: 13 ms at the first view, 12 to 21 ms close to vehicles, for the whole frame.
 - Transit hub goes first. Robot car park is next, with its session. Leaky condo has no field: its cars can take a short list of boxes later, on its own yes.

@@ -8,6 +8,7 @@ import { DEV_ROWS } from '../shared/devrows.js';
 import { neutralValues, sidesOf } from '../shaderbench/values.js';
 import { SIGNALS } from '../shared/signals.js';
 import { SKYWEATHER } from '../shared/system-skyweather.js';
+import { SMOKEFIRE } from '../shared/system-smokefire.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -26,18 +27,18 @@ const OWED = {
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
   sheet: [],
   // No toy loads the module yet.
-  toys: ['operator', 'bokeh'],
+  toys: ['bokeh'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
-  tipLength: ['grade', 'lens', 'jet', 'vehicles', 'operator'],
+  tipLength: ['vehicles'],
   // A tip names a file or a function.
-  tipCode: ['post3', 'fog'],
+  tipCode: [],
   // A label holds its unit.
-  labelUnit: ['vehicles', 'fog', 'precip', 'operator'],
+  labelUnit: ['vehicles'],
   // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).
   // Cloud light's lengths are in the toy's units; the card shows them in km.
   cardUnits: ['clouds'],
-  // The front does not say its role yet (docs/standards/shared-fx.md, Signals). A family gets it with its system.
-  role: ['glow', 'grade', 'lens', 'guard', 'clouds', 'smoke', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'fluid3d', 'billows', 'explosion', 'fire', 'jet', 'glass', 'vehicles', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'crt', 'opal', 'operator'],
+  // The Shared vehicles chat owns the vehicles front.
+  role: ['vehicles'],
 };
 /** Fails on a card that breaks a rule, and on an exception that is no longer one. */
 function holds(rule, broken) {
@@ -196,13 +197,15 @@ test('a front\'s wiring names signals and fronts that exist', () => {
 });
 
 // A system that imports an effect would load it in every toy: the modules stay optional.
-const SYSTEMS = [SKYWEATHER];
+const SYSTEMS = [SKYWEATHER, SMOKEFIRE];
 test('a system file imports no effect', () => {
   for (const sys of SYSTEMS) {
     const code = read(`shared/system-${sys.id}.ts`);
     const from = [...code.matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)];
     assert.ok(from.length, `${sys.id}: imports`);
-    for (const [, type, file] of from) assert.ok(type || ['fxrows'].includes(file), `system-${sys.id}.ts imports ${file}.js; only types and fxrows.js may load`);
+    for (const [, type, file] of from) assert.ok(type || ['fxrows', 'system'].includes(file), `system-${sys.id}.ts imports ${file}.js; only types, system.js and fxrows.js may load`);
     for (const id of sys.drivers) assert.ok(sys.modules.includes(id), `${sys.id}: the driver ${id} stands in modules`);
   }
+  // The core that every system loads.
+  for (const [, type, file] of read('shared/system.ts').matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)) assert.ok(type || file === 'fxrows', `system.ts imports ${file}.js`);
 });

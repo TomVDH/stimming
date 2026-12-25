@@ -2,6 +2,8 @@
 // Javanese houses: whitewashed walls under steep hipped roofs of terracotta tile.
 import * as THREE from 'three';
 import { height, EYE } from './terrain.js';
+import { VENT } from './erupt.js';
+import { makeLamps } from './lamps.js';
 
 // A seeded random, so the village is the same on every load.
 function rng(seed) {
@@ -63,28 +65,32 @@ export function makeVillage(U, HAZE, n = 90) {
   g.setAttribute('iP', new THREE.InstancedBufferAttribute(iP, 4));
   g.setAttribute('iS', new THREE.InstancedBufferAttribute(iS, 4));
   g.instanceCount = k;
+  // Each house's lamps, by its distance from the vent.
+  const lamps = makeLamps(Array.from({ length: k }, (_, i) => Math.hypot(iP[i * 4] - VENT[0], iP[i * 4 + 1] - VENT[1], iP[i * 4 + 2] - VENT[2])));
+  const iLamp = new THREE.InstancedBufferAttribute(lamps.level, 1).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('iLamp', iLamp);
   const mat = new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: /* glsl */`
-      attribute float aPart;
+      attribute float aPart, iLamp;
       attribute vec4 iP, iS;
       varying vec3 vW, vN, vL;
-      varying float vPart, vSeed;
+      varying float vPart, vSeed, vLamp;
       void main() {
         float c = cos(iP.w), s = sin(iP.w);
         mat3 rot = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
         vL = position;
         vW = iP.xyz + rot * (position * iS.xyz);
         vN = rot * normalize(normal / iS.xyz);
-        vPart = aPart; vSeed = iS.w;
+        vPart = aPart; vSeed = iS.w; vLamp = iLamp;
         gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
       }`,
     fragmentShader: /* glsl */`
       ${HAZE}
       uniform vec3 uLand, uWest, uKeyC, uKeyD;
-      uniform float uLampK;
+      uniform float uLampK, uPower;
       varying vec3 vW, vN, vL;
-      varying float vPart, vSeed;
+      varying float vPart, vSeed, vLamp;
       // Seeds and face ids are rounded: interpolated values drift and scramble the hash.
       float h1(float x) { return fract(sin(x * 91.7 + floor(vSeed + 0.5) * 5.173) * 43758.5453); }
       void main() {
@@ -112,7 +118,7 @@ export function makeVillage(U, HAZE, n = 90) {
           // Lit windows spill a little warm light on the wall round them.
           float wd = length(vec2(max(abs(fu - 0.5) - 0.2, 0.0) / 3.0, max(abs(v - 0.55) - 0.17, 0.0) * 0.42));
           glow += vec3(1.0, 0.5, 0.2) * 0.05 * on * exp(-wd * 30.0) * (1.0 - win);
-          glow *= uLampK;
+          glow *= uLampK * uPower * vLamp;
           alb *= 1.0 - max(win, door) * 0.75;
         }
         // Sky light from above; the afterglow from the west.
@@ -131,5 +137,9 @@ export function makeVillage(U, HAZE, n = 90) {
   const m = new THREE.Mesh(g, mat);
   m.renderOrder = 1;
   m.frustumCulled = false;
-  return m;
+  return {
+    mesh: m, lamps,
+    step(dt, rings, still) { lamps.step(dt, rings, still); if (lamps.moving) iLamp.needsUpdate = true; },
+    reset() { lamps.reset(); iLamp.needsUpdate = true; },
+  };
 }

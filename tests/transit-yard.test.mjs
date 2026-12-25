@@ -95,7 +95,7 @@ test('each signal stands clear of the trains, and is green only while the way is
     R.step(DT);
     const g = R.signals();
     for (const id in g) if (g[id]) seen[id] = (seen[id] ?? 0) + DT;
-    assert.ok(!(g.cross && g.right) && !(g.left && g.siding), `at ${(i * DT).toFixed(1)} s`);
+    assert.ok(!(g.track4 && R.blades.cross.at) && !(g.track3 && g.siding), `at ${(i * DT).toFixed(1)} s`);
   }
   assert.deepEqual(Object.keys(seen).sort(), Object.keys(SIGNALS).sort());
   for (const id in seen) assert.ok(seen[id] > 3, `${id}: ${seen[id].toFixed(1)} s`);

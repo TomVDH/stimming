@@ -168,8 +168,9 @@ function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, 
 
 /** set adds one copy for this frame; done draws the copies that set added.
  * sway is the body on its springs, over its wheels.
- * near and far open the doors at +z and at -z, 0 shut to 1 open. leads lights the white lamps, else the red ones. */
-export interface Body { set: (m: Matrix4, state?: { near?: number; far?: number; leads?: boolean; sway?: Pick<Sway, 'y' | 'pitch' | 'roll'> }) => void; done: () => void }
+ * near and far open the doors at +z and at -z, 0 shut to 1 open. leads lights the white lamps, else the red ones.
+ * paint tints the whole copy. */
+export interface Body { set: (m: Matrix4, state?: { near?: number; far?: number; leads?: boolean; sway?: Pick<Sway, 'y' | 'pitch' | 'roll'>; paint?: Color }) => void; done: () => void }
 const STILL = { y: 0, pitch: 0, roll: 0 };
 /** Makes the materials of the bodies, and gives the function that makes count copies of the parts that build() adds. */
 export function makeKit(look: Look, place: Place) {
@@ -180,7 +181,7 @@ export function makeKit(look: Look, place: Place) {
   depth.onBeforeCompile = s => { s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', MOVE); };
   depth.customProgramCacheKey = () => 'vehicle shadow';
   place.dress?.(depth, 'shadow');
-  return (count: number, build: () => void): Body => {
+  return (count: number, build: () => void, parked = false): Body => {
     body = [];
     patches = [];
     panes = [];
@@ -198,16 +199,26 @@ export function makeKit(look: Look, place: Place) {
       place.add(m);
       return m;
     });
-    solid.castShadow = solid.receiveShadow = true;
+    solid.castShadow = !parked;
+    solid.receiveShadow = true;
     solid.customDepthMaterial = depth;
     solid.onBeforeShadow = () => solid.geometry.setDrawRange(0, casts);
     solid.onAfterShadow = () => solid.geometry.setDrawRange(0, Infinity);
     if (glass) glass.instanceMatrix = solid.instanceMatrix;
-    place.boxes?.add([{ mesh: solid, casts }, ...(glass ? [{ mesh: glass }] : [])], { of: sways, at: 0 });
+    // Parked copies stay in one place, so a view that misses them skips them.
+    if (parked) for (const m of [solid, glass]) if (m) m.frustumCulled = true;
+    if (!parked) place.boxes?.add([{ mesh: solid, casts }, ...(glass ? [{ mesh: glass }] : [])], { of: sways, at: 0 });
     let n = 0;
     return {
-      set(m, { near = 0, far = 0, leads = true, sway = STILL } = {}) { solid.setMatrixAt(n, m); sways.setXYZ(n, sway.y, sway.pitch, sway.roll); state.setXYZ(n++, near, far, leads ? 1 : 0); },
-      done() { solid.count = n; if (glass) glass.count = n; n = 0; solid.instanceMatrix.needsUpdate = state.needsUpdate = sways.needsUpdate = true; },
+      set(m, { near = 0, far = 0, leads = true, sway = STILL, paint: own } = {}) { solid.setMatrixAt(n, m); if (own) solid.setColorAt(n, own); sways.setXYZ(n, sway.y, sway.pitch, sway.roll); state.setXYZ(n++, near, far, leads ? 1 : 0); },
+      done() {
+        solid.count = n;
+        if (glass) glass.count = n;
+        n = 0;
+        solid.instanceMatrix.needsUpdate = state.needsUpdate = sways.needsUpdate = true;
+        if (solid.instanceColor) solid.instanceColor.needsUpdate = true;
+        if (parked) for (const m of [solid, glass]) m?.computeBoundingSphere();
+      },
     };
   };
 }

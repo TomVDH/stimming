@@ -2,9 +2,11 @@
 // x runs along a vehicle, y is height over the road or the rails, z is across it.
 
 /** The three.js models, by name. index.ts builds them. */
-export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'shunter';
+export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'shunter';
 export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan' | 'compact';
 export type BusKind = 'bus' | 'bendy';
+/** The colours of a tram, a bus or a subway train. flemish is white, black and yellow; brussels is silver, gold and copper. */
+export type Livery = 'flemish' | 'brussels';
 export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'shunter';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
@@ -23,10 +25,18 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
   compact: { L: 4.48, W: 1.7, H: 1.395, wb: 2.62, r: 0.298 },
 };
 
+/** The rare car: the close-up compact sedan. It has far more triangles than all other cars, so a page has one at most. odds is the chance for one page. */
+export const RARE: { kind: CarKind; odds: number } = { kind: 'compact', odds: 0.3 };
+/** Rolls the dice for a page: the rare kind, or null. The address with ?rare always wins. */
+export const rareCar = (roll = Math.random(), search = globalThis.location?.search ?? ''): CarKind | null => (roll < RARE.odds || new URLSearchParams(search).has('rare') ? RARE.kind : null);
+
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
  * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
  * fold is half the length of the bellows. track is the width between the wheels. floor is the floor's height. */
 export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, track: 2.3, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
+
+/** The bicycle: its length, its front tyre from its x 0, and its handlebar's width. */
+export const BIKE = { long: 1.8, front: 0.9, wide: 0.57 };
 
 /** The length of each road vehicle. */
 export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, estate: CAR.estate.L, suv: CAR.suv.L, evhatch: CAR.evhatch.L, evsedan: CAR.evsedan.L, compact: CAR.compact.L, ...BUS.long };
@@ -90,8 +100,8 @@ const trainLong = ({ cars, gap }: TrainSize) => cars.reduce((sum, c) => sum + c.
 
 /** One vehicle: its name, its family, its length, and its bodies from front to rear.
  * at is a body's x 0, behind the front bumper. A car has no list: makeCar() makes it whole. */
-export interface VehicleInfo { label: string; family: 'car' | 'bus' | 'train'; long: number; bodies: { body: BodyId; at: number; back?: boolean }[] }
-export type VehicleId = CarKind | BusKind | TrainKind;
+export interface VehicleInfo { label: string; family: 'car' | 'bike' | 'bus' | 'train'; long: number; bodies: { body: BodyId; at: number; back?: boolean }[] }
+export type VehicleId = CarKind | 'bike' | BusKind | TrainKind;
 const car = (label: string, k: CarKind): VehicleInfo => ({ label, family: 'car', long: LONG[k], bodies: [] });
 function train(k: TrainKind): VehicleInfo {
   const size = TRAINS[k];
@@ -108,6 +118,7 @@ function train(k: TrainKind): VehicleInfo {
 /** All the vehicles. */
 export const VEHICLES: Record<VehicleId, VehicleInfo> = {
   sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'), pickup: car('Pickup', 'pickup'), clown: car('Clown truck', 'clown'), covered: car('Covered pickup', 'covered'), small: car('Small hatchback', 'small'), estate: car('Estate', 'estate'), suv: car('SUV', 'suv'), evhatch: car('EV hatchback', 'evhatch'), evsedan: car('EV sedan', 'evsedan'), compact: car('Compact sedan, 2000', 'compact'),
+  bike: { label: 'City bicycle', family: 'bike', long: BIKE.long, bodies: [{ body: 'cityBike', at: BIKE.front }] },
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
   tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), shunter: train('shunter'),

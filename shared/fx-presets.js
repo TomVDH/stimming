@@ -21,7 +21,7 @@ export const FX_PRESETS = {
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // Volcano: a broken deck at the height of the toy's own, over the 2.2 km summit.
-  volcano: { weather: { storm: 0.15, fog: 0 }, clouddeck: { cover: 0.6, base: 3.9, top: 5.2, high: 0.2, sheet: 8 }, post3: { strength: 0.75, radius: 0.55, threshold: 0.82, dirt: 0.5 }, smoke: { absorb: 1.6, ambient: 0.06, powder: 0.35, g: 0.35 } },
+  volcano: { weather: { storm: 0.15, fog: 0 }, surge: { speed: 95, release: 400, friction: 0.225, height: 330, lobe: 170, growth: 1.3, life: 90 }, clouddeck: { cover: 0.6, base: 3.9, top: 5.2, high: 0.2, sheet: 8 }, post3: { strength: 0.75, radius: 0.55, threshold: 0.82, dirt: 0.5 }, smoke: { absorb: 1.6, ambient: 0.06, powder: 0.35, g: 0.35 }, explosion: { moist: 0.25 } },
   // The five Film trials: Star Chart's values are the defaults.
   // Lens: anamorphic glass without aberrations, so only the flares show.
   // Dirt is 0: the pilot flame is a named light, and it would light the dirt in Film.
@@ -69,7 +69,7 @@ export const FX_PRESETS = {
   // Transit hub: tinted side windows and traced reflections. Tom, 2026-12-24.
   // Colour grade: ACES (Hill) with 1 / 0.6 of light is the ACES of three.js, the toy's look so far.
   // Transit hub: its pale paving fills the frame, so the glow and the warm white stay low.
-  transit: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
+  transit: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.
   terrarium: { glass: { fog: 0.14, grow: 0.15, scale: 0.5 }, glow: { threshold: 0.8, strength: 0.55 }, grade: { vig: 0.55, grain: 0.035 }, output: { exposure: 1.2 } },
 };

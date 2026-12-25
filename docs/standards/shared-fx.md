@@ -55,7 +55,7 @@ flowchart LR
 - `shared/signals.ts` lists every signal: its name, its unit and its meaning. Lengths are metres. Directions are unit vectors, y up. Wind is a flat vector in m/s.
 - A driver gives signals. A module takes the ones it needs. No module reads another module.
 - A module keeps its own inner names. Its front maps each signal to the module's own call or key. No file and no inner name changes for this.
-- `fog` is always fog in the air. Mist on a pane is `paneMist`. Rain in the air is `rain`; rain on a pane is `paneRain`.
+- `fog` is always fog in the air. Mist on a pane is `paneMist`. Rain in the air is `rain`; rain on a pane is `paneRain`. Water on the ground is `wet`: it lags the rain.
 - A new signal comes with the system that needs it, and with a driver that gives it.
 
 ### The front says how a module connects
@@ -74,7 +74,7 @@ Four optional fields of `FxSpec` (`shared/fx-spec.ts`):
 
 A system is a named set of modules that work together. Its file is `shared/system-<id>.ts`.
 
-- A system file imports types and `fxrows.js` only, never an effect. So a toy loads only the modules it uses.
+- A system file imports types, the core `system.ts` and `fxrows.js` only, never an effect. So a toy loads only the modules it uses.
 - The toy makes its drivers and its modules, then joins them: `env.join({ clouddeck: deck, sea })`. Any subset joins. A module that is absent costs nothing and shows no Dev rows.
 - A module with stable calls joins as its instance; the system holds one small adapter for it. A module with no instance joins as a function `(now, dt) => void`.
 - Each frame the toy calls `env.to(seconds)`. The toy's own shaders read the same signals from `env.now`.
@@ -82,6 +82,8 @@ A system is a named set of modules that work together. Its file is `shared/syste
 - A system says the code that brings each front in (`use`): a driver's import and option, a module's join line. The Wiring tab builds the code to copy from it.
 - A system has a plain name for what it simulates: Sky and weather. Never a toy's name, never a technique's name. Its id is the name in lower case, joined.
 - The first system is Sky and weather (`system-skyweather.ts`): drivers `daytime.js` and `makeConditions()`; modules Cloud deck, Sea, World precipitation and Pane drops. Guide: `docs/guides/weather.md`.
+- The second system is Smoke, gas and fire (`system-smokefire.ts`; Tom, 2026-12-24: "Build it"): the same drivers; modules Fire, Jet exhaust, Billows and Explosion. It gives the wind and the place's light. The toy still steps each gas.
+- A scene with two systems gives the first to the second (`from: env`), so the drivers move once.
 - A new system needs two toys that wire the same modules by hand, its own bean and Tom's yes.
 
 ### Module shape
@@ -145,7 +147,8 @@ Tom, 2026-12-24: "we need to stanardize or break them in purpose-forward modules
 | Put smoke and heat in | `sources-tsl.ts` | inside `explosion.ts` |
 | Flames | `flame-tsl.ts` in smoke, `fire.js` alone | `oilfire.ts`; the fuel fire inside `explosion.ts` |
 | Mist rings and shrouds | `mist-tsl.ts` | inside `explosion.ts` |
-| Shock front, dust ring | `shockwave-tsl.ts` | `SHOCK_GLSL` in `explosion.ts` |
+| Shock front, dust ring | `shockwave-tsl.ts` (flat ground) | `SHOCK_GLSL` in `explosion.ts`; `SLOPE_GLSL` for hills |
+| Cloud that runs over the ground | `surge-tsl.ts` | `surge.ts` |
 | Ready effects | `explosion-tsl.ts`, `fire.js`, `jet.ts` | `explosion.ts`, `smoke2d.ts` |
 
 ## Names
@@ -208,7 +211,7 @@ Every card page has the same layout (Tom, 2026-12-24: "We need a proper standard
 - One card per effect. A pair has a Backend switch. Two models of one effect are one card with a Model pick.
 - A card shows only what a toy can use. A look that lives only in `shaderbench/` moves into the module or leaves the card.
 - Every card has module knobs apart from lab knobs, Compare on the picture, and a Toys tab with data.
-- A card opens on Albedo. Tom, 2026-12-21: "we need albedo straightend out as default scene". An effect that cannot be judged there keeps its own scene. No card opens on the dockyard now: it is the fallback.
+- A card opens on Albedo. Tom, 2026-12-21: "we need albedo straightend out as default scene". An effect that cannot be judged there keeps its own scene. No card opens on the dockyard, offers it or falls back on it now.
 - The old harbour scene (the dockyard) retires completely. Tom, 2026-12-24: "Albedo is a standard scene for all of them ... We are retiring that old low poly harbor scene completely. Some of the shader cards will have their own individual little like scene, and that's okay." Until it is gone (bean `stimming-siye`), no card gains it, as a pick or as a fallback.
 - Labels are technical. Tom, 2026-12-19: "THE LABELS IN ALL FX CARD PARTS WILL BE GOOD STANDARd, TECHNICAL AND NOT BE ANYTHING OTHER THAN THAT". Use the trade's own term: Lateral colour, not Colour fringe.
 - Every card moves to the Dev sheet's style, one at a time. Tom, 2026-12-19: "also let's cean up the fx dcards knos -- follow the new dev menu style -- let's bring that standard in card per card as we continue". The card field is `sheet`; Film is the pattern.

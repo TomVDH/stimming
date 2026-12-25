@@ -13,6 +13,7 @@ When a guide and a standard disagree, the standard wins: fix the guide in the sa
 | Add a moon to Planetarium | [planetarium-moon.md](planetarium-moon.md) |
 | Use a shared shader module or system, or add one | [shader-bench.md](shader-bench.md) |
 | Give a toy weather: clouds, rain, wind and sea in step | [weather.md](weather.md) |
+| Build a diorama from the shared kit | [diorama.md](diorama.md) |
 | Split a monolithic TypeScript toy | [split-toy.md](split-toy.md) |
 
 ## Every job, every time

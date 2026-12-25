@@ -1,0 +1,92 @@
+// The hand on a diorama: a drag turns and tilts the block; the wheel and a pinch zoom at the pointer.
+import { reduced } from '../stim.js';
+import type { View } from './view.js';
+
+// A drag over the whole stage width turns the block by this many degrees.
+const FULL = 180;
+// A drag over the whole stage height tilts it by this many degrees.
+const RISE = 60;
+// A release throws the turn on by this many seconds of its speed.
+const THROW = 0.25;
+// One press of an arrow key turns or tilts by this many degrees. A plus or minus key zooms by this factor.
+const STEP = 30, LEAN = 6, ZOOM = 1.1;
+
+/** Binds the pointer, the wheel and the keys to the view. wake starts the frame loop. */
+export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wake }: { canvas: HTMLCanvasElement; stage: HTMLElement; view: View; wake: () => void }) {
+  // Zooms by a factor at a point of the page.
+  function zoomAt(by: number, x: number, y: number) {
+    const r = canvas.getBoundingClientRect();
+    zoom(by, (x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
+  }
+  let press: { id: number; x: number; y: number; last: number; lastY: number; t: number; speed: number; drag: boolean } | null = null;
+  // The second finger, and the last distance between the two.
+  let pinch: { id: number; x: number; y: number; far: number } | null = null;
+  const end = () => { press = pinch = null; canvas.classList.remove('drag'); };
+  canvas.addEventListener('pointerdown', e => {
+    if (press && !pinch && e.pointerType === 'touch') {
+      pinch = { id: e.pointerId, x: e.clientX, y: e.clientY, far: Math.hypot(e.clientX - press.last, e.clientY - press.lastY) };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.button !== 0 || press) return;
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, lastY: e.clientY, t: e.timeStamp, speed: 0, drag: false };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (press && pinch && (e.pointerId === press.id || e.pointerId === pinch.id)) {
+      if (e.pointerId === pinch.id) { pinch.x = e.clientX; pinch.y = e.clientY; } else { press.last = e.clientX; press.lastY = e.clientY; }
+      const far = Math.max(1, Math.hypot(pinch.x - press.last, pinch.y - press.lastY));
+      zoomAt(pinch.far / far, (pinch.x + press.last) / 2, (pinch.y + press.lastY) / 2);
+      pinch.far = far;
+      wake();
+      return;
+    }
+    if (!press || e.pointerId !== press.id) return;
+    if (!press.drag) {
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 8) return;
+      press.drag = true;
+      canvas.classList.add('drag');
+    }
+    // The near face follows the pointer.
+    const deg = (press.last - e.clientX) / canvas.clientWidth * FULL, dt = (e.timeStamp - press.t) / 1000;
+    if (dt > 0) press.speed += (deg / dt - press.speed) * Math.min(1, dt / 0.05);
+    tilt((e.clientY - press.lastY) / canvas.clientHeight * RISE);
+    press.last = e.clientX;
+    press.lastY = e.clientY;
+    press.t = e.timeStamp;
+    turn(deg);
+    wake();
+  });
+  canvas.addEventListener('pointerup', e => {
+    // The end of a pinch ends the drag too, so the view never jumps.
+    if (pinch) { if (e.pointerId === pinch.id || e.pointerId === press?.id) end(); return; }
+    if (!press || e.pointerId !== press.id) return;
+    const p = press;
+    end();
+    if (p.drag && !reduced() && e.timeStamp - p.t < 80) {
+      turn(Math.max(-60, Math.min(60, p.speed * THROW)));
+      wake();
+    }
+  });
+  for (const type of ['pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(type, e => { if (press?.id === e.pointerId || pinch?.id === e.pointerId) end(); });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAt(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+    wake();
+  }, { passive: false });
+  // The keys work before the stage has focus, but not in the bar or a sheet.
+  addEventListener('keydown', e => {
+    if (e.target !== document.body && e.target !== stage) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') turn(STEP);
+    else if (e.key === 'ArrowRight') turn(-STEP);
+    else if (e.key === 'ArrowUp') tilt(LEAN);
+    else if (e.key === 'ArrowDown') tilt(-LEAN);
+    else if (e.key === '-') zoom(ZOOM);
+    else if (e.key === '+' || e.key === '=') zoom(1 / ZOOM);
+    else if (e.key === 'Home') home();
+    else return;
+    e.preventDefault();
+    wake();
+  });
+}

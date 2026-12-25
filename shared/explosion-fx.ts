@@ -11,9 +11,9 @@ const D = {
 };
 
 export const EXPLOSION_FX = {
-  id: 'explosion', group: 'Explosion', defaults: D,
+  id: 'explosion', role: 'bundle', takes: { key: 'sunDir', keyColour: 'sun', ambient: 'sky', wind: 'wind' }, partners: ['fluid3d', 'billows', 'smoke'], group: 'Explosion', defaults: D,
   neutral: { depth: 0, fine: 0, swell: 0, turbulence: 0, vorticity: 0, flame: 0, flash: 0 },
-  units: { ...BILLOWS_FX.units, ceiling: [1, ' units', 0] },
+  units: { ...BILLOWS_FX.units, ceiling: [1, ' units', 0], cooling: [1, ' /s', 3], fallout: [1, ' /s', 3] },
   rows: [
     ...BILLOWS_FX.rows,
     ['swell', 'Thermal expansion', 0, 0.12, 0.001, D.swell, 'How fast hot smoke grows as it mixes with cold air.'],
@@ -23,7 +23,7 @@ export const EXPLOSION_FX = {
     ['cooling', 'Cooling rate', 0, 0.5, 0.005, D.cooling, 'Share of the heat lost each second.'],
     ['fallout', 'Fallout rate', 0, 0.1, 0.001, D.fallout, 'Share of the smoke that falls out each second.'],
     ['weight', 'Smoke weight', -2, 14, 0.1, D.weight, 'Pull per unit of smoke. High is water, which falls back.'],
-    ['ceiling', 'Stabilisation height', 0, 80, 1, D.ceiling, 'Where the cloud stops rising and spreads, in units. 0 is no limit.'],
+    ['ceiling', 'Stabilisation height', 0, 80, 1, D.ceiling, 'Where the cloud stops rising and spreads. 0 is no limit.'],
     ['lid', 'Stabilisation strength', 0, 1, 0.01, D.lid, 'How hard the rise stops there. Low lets the top go on climbing.'],
     ['boil', 'Latent heat', 0, 1.5, 0.01, D.boil, 'Heat that freezing water gives off in the cap. It pushes up new towers.'],
     ['moist', 'Humidity', 0, 1, 0.01, D.moist, 'Lifted damp air turns to rings and caps of white mist.'],
@@ -77,11 +77,13 @@ type KindSpec = {
  */
 export const EXPLOSION_KINDS = {
   eruption: { label: 'Eruption', pace: 1, scale: 1, ring: 0, glare: 0, ground: 'land', smoke: [0.8, 0.03, 50], flash: ORANGE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.32, life: 11, swell: 0.045, buoyancy: 15, turbulence: 40, vorticity: 1.8, cooling: 0.07, fallout: 0.003, ceiling: 60, moist: 0.12, fade: 0.5, albedo: 0.62, flame: 1.9, flameAt: 1, tongue: 1 } },
-  desert: { label: 'Nuclear, desert', pace: 0.7, scale: 1, ring: 1, glare: 7, ground: 'land', smoke: [0.83, 0.014, 78], flash: WHITE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.28, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 34, lid: 0.3, boil: 0.5, fade: 0.65, albedo: 0.95, dust: 0.9, nitro: 0.9, flame: 1.8, flameAt: 2, tongue: 0.25, shock: 1 } },
+  // Krakatoa's kind: the column passes the clouds and spreads. A world metre stands for 2.7, so the usual box is some 13 km tall.
+  giant: { label: 'Giant eruption', pace: 0.6, scale: 2.7, ring: 0, glare: 0, ground: 'land', smoke: [0.8, 0.03, 50], flash: ORANGE, values: { lobe: 13, depth: 1.08, fine: 0.55, micro: 0.36, life: 12, swell: 0.045, buoyancy: 26, turbulence: 90, vorticity: 2, cooling: 0.03, fallout: 0.002, ceiling: 26, lid: 0.6, moist: 0.15, fade: 0.4, flame: 1.7, flameAt: 1.3, tongue: 0.6 } },
+  desert: { label: 'Nuclear, desert', pace: 0.7, scale: 1, ring: 1, glare: 7, ground: 'land', smoke: [0.83, 0.014, 78], flash: WHITE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.28, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 34, lid: 0.25, boil: 0.65, fade: 0.65, albedo: 0.95, dust: 0.9, nitro: 0.9, flame: 1.8, flameAt: 2, tongue: 0.25, shock: 1 } },
   ocean: { label: 'Nuclear, ocean', pace: 0.5, scale: 2.6, ring: 0.5, glare: 7, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 14, depth: 0.95, fine: 0.5, micro: 0.25, life: 10, swell: 0.045, buoyancy: 19, turbulence: 10, vorticity: 1.2, cooling: 0.035, fallout: 0.001, ceiling: 33, lid: 0.2, boil: 0.6, moist: 0.5, fade: 0.65, albedo: 1, dust: 1.2, nitro: 0.35, flame: 2, flameAt: 1.8, tongue: 0.25, shock: 1 } },
   underwater: { label: 'Nuclear, underwater', pace: 0.8, scale: 1, ring: 0, glare: 0, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 16, depth: 0.85, fine: 0.45, micro: 0.35, life: 8, swell: 0.02, buoyancy: 9, turbulence: 30, vorticity: 1.5, cooling: 0.08, fallout: 0.006, weight: 8, fade: 0.6, albedo: 1, dust: 1.2, flame: 0, shock: 0.6 } },
-  fertilizer: { label: 'Fertilizer', pace: 1.2, scale: 0.16, ring: 1, glare: 0, ground: 'land', smoke: [0.56, 0.105, 38], flash: ORANGE, values: { lobe: 16, depth: 1, fine: 0.5, micro: 0.3, life: 9, swell: 0.03, buoyancy: 25, turbulence: 14, vorticity: 1, cooling: 0.055, fallout: 0.003, ceiling: 38, fade: 0.6, albedo: 1, dust: 1.05, moist: 0.06, flame: 1.7, flameAt: 1.5, tongue: 1, shock: 1.2 } },
-  bomb: { label: 'Conventional bomb', pace: 2.2, scale: 0.033, ring: 0.6, glare: 1.2, ground: 'land', smoke: [0.46, 0.016, 62], flash: ORANGE, values: { lobe: 13, depth: 1.1, fine: 0.55, micro: 0.35, life: 7, swell: 0.02, buoyancy: 13, turbulence: 26, vorticity: 1.6, cooling: 0.35, fallout: 0.02, weight: 0.8, ceiling: 32, fade: 0.8, albedo: 0.75, dust: 0.75, flame: 1.7, flameAt: 1.6, tongue: 1, shock: 0.8 } },
+  fertilizer: { label: 'Fertilizer', pace: 1.2, scale: 0.16, ring: 1, glare: 0, ground: 'land', smoke: [0.56, 0.105, 38], flash: ORANGE, values: { lobe: 16, depth: 1, fine: 0.5, micro: 0.3, life: 9, swell: 0.045, buoyancy: 20, turbulence: 14, vorticity: 1, cooling: 0.035, fallout: 0.003, ceiling: 42, lid: 0.2, fade: 0.6, albedo: 1, dust: 1.05, moist: 0.06, flame: 1.7, flameAt: 1.7, tongue: 1, shock: 1.2 } },
+  bomb: { label: 'Conventional bomb', pace: 2.2, scale: 0.033, ring: 0.6, glare: 1.2, ground: 'land', smoke: [0.46, 0.016, 62], flash: ORANGE, values: { lobe: 13, depth: 1.1, fine: 0.55, micro: 0.35, life: 7, swell: 0.12, buoyancy: 20, turbulence: 26, vorticity: 1.6, cooling: 0.08, fallout: 0.012, weight: 1.4, ceiling: 44, lid: 0.4, fade: 0.8, albedo: 0.75, dust: 0.75, flame: 1.7, flameAt: 2.6, tongue: 1, shock: 0.8 } },
   oil: { label: 'Oil tank', pace: 1.5, scale: 0.08, ring: 0.2, glare: 1.2, ground: 'land', smoke: [0.47, 0.016, 58], flash: ORANGE, values: { lobe: 15, depth: 1, fine: 0.55, micro: 0.32, life: 8, swell: 0.05, buoyancy: 19, turbulence: 22, vorticity: 1.4, cooling: 0.075, fallout: 0.002, ceiling: 48, fade: 0.5, extinction: 2, albedo: 0.6, dust: 0.6, flame: 1.6, flameAt: 0.55, tongue: 1, shock: 0.3 } },
   gas: { label: 'Gas tank', pace: 1.5, scale: 0.09, ring: 0.4, glare: 1, ground: 'land', smoke: [0.42, 0.012, 60], flash: ORANGE, values: { lobe: 15, depth: 0.95, fine: 0.5, micro: 0.3, life: 8, swell: 0.035, buoyancy: 25, turbulence: 16, vorticity: 1, cooling: 0.06, fallout: 0.02, ceiling: 40, fade: 0.8, extinction: 1.3, albedo: 0.7, dust: 0.8, flame: 1.35, flameAt: 0.9, tongue: 1, shock: 0.4 } },
   fuelair: { label: 'Fuel-air', pace: 1.3, scale: 0.075, ring: 1, glare: 0.6, ground: 'land', smoke: [0.46, 0.02, 60], flash: ORANGE, values: { lobe: 15, depth: 0.95, fine: 0.5, micro: 0.3, life: 8, swell: 0.03, buoyancy: 24, turbulence: 16, vorticity: 1, cooling: 0.11, fallout: 0.006, ceiling: 36, fade: 0.85, albedo: 0.85, dust: 0.85, flame: 1.15, flameAt: 1.2, tongue: 1, shock: 1 } },

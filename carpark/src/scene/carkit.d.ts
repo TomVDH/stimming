@@ -3,8 +3,10 @@ import type { BufferGeometry, Color, Group, Matrix4, MeshPhysicalMaterial, Vecto
 export const CARS: Readonly<Record<string, { label: string }>>;
 export function makeCar(
   keep: <T>(o: T) => T,
-  o?: { kind?: string; paint?: number | Color; seed?: number; rig?: boolean; far?: boolean; round?: boolean },
+  o?: { kind?: string; paint?: number | Color; seed?: number; rig?: boolean; far?: boolean; round?: boolean; finish?: 'gloss' | 'metal' | 'pearl' },
 ): { group: Group; length: number; width: number; height: number; body: MeshPhysicalMaterial; wb: number; track: number };
+/** Rolls the dice for a page: the kind of the rare car, or null. */
+export function rareCar(): string | null;
 /** The inside of a car, and its driver's eye. */
 export function makeCabin(o?: { kind?: string; round?: boolean }): { eye: Vector3; geometry: BufferGeometry };
 export function swayMatrix(out: Matrix4, s: Sway): Matrix4;

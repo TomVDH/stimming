@@ -2,9 +2,12 @@
 // Shared parts: smoke.js lights the smoke, atmosphere-gl.ts is the sky and the sun by height, output.js is the tone curve.
 // Light is in the sky bake's units: the sun's irradiance above the air is 20.
 import { SMOKE } from '../../shared/smoke.js';
+import { VOL_MEAN } from '../../shared/billows-fx.js';
 import { OUTPUT } from '../../shared/output.js';
 import { NOISE_HASH, NOISE_VALUE } from '../../shared/noise.js';
 import { SKYBAKE_GLSL } from '../../shared/atmosphere-gl.js';
+
+const MEAN = VOL_MEAN.toFixed(4);
 
 const VIEW = /* glsl */`
 uniform vec2 uRes;
@@ -47,6 +50,10 @@ uniform vec3 uSpike;
 uniform vec2 uHeave;
 // How much wider the cloud is above a height: the share, and the heights where it starts and is whole.
 uniform vec3 uWide;
+// The cloud's size against its gas, how much wider the stem and the cap are, and how much taller the cap is.
+uniform vec4 uGirth;
+// The skirt at the stem's foot: how much wider, and its height.
+uniform vec2 uSkirt;
 // A world point's place in the round gas. Wind and large eddies break the roundness.
 vec3 toGas(vec3 p) {
   float km = max(p.y, 0.0) * 0.001;
@@ -59,6 +66,10 @@ vec3 toGas(vec3 p) {
   }
   // A low cloud heaves: some of its parts stand higher.
   if (uHeave.x > 0.0) p.y /= 1.0 + uHeave.x * smoothstep(0.6, 0.92, texture(uVol, vec3(p.xz / uHeave.y, 0.61)).r);
+  // The round gas draws in little air, so its cap and stem stay thin.
+  p /= uGirth.x;
+  p.y -= max(p.y - uCap.x, 0.0) * (1.0 - 1.0 / uGirth.w);
+  p.xz /= mix(uGirth.y, uGirth.z, smoothstep(uCap.x - uCap.y * 0.6, uCap.x + uCap.y * 0.3, p.y)) * (1.0 + uSkirt.x * exp(-max(p.y, 0.0) / uSkirt.y));
   // The round gas makes a thin middle column; real ones are wide.
   if (uWide.x > 0.0) p.xz /= 1.0 + uWide.x * smoothstep(uWide.y, uWide.z, p.y);
   return p;
@@ -70,6 +81,8 @@ vec4 dyeAt(vec3 q) {
 }
 float bodyOf(vec4 s) { return s.r + s.b + s.a; }
 float bodyAt(vec3 q) { return min(bodyOf(dyeAt(q)), 3.0); }
+// Joins the two noise sets. The squares of uPhase add up to 1.
+float twoSets(vec2 ab) { return ${MEAN} + dot(uPhase, ab - ${MEAN}); }
 // Round lobes that ride the gas: 0 in a crease, 1 on a crown.
 float lobesAt(vec3 q, bool fine) {
   float r = length(q.xz);
@@ -78,14 +91,14 @@ float lobesAt(vec3 q, bool fine) {
   // The noise has four cells a side: one cell is one lobe.
   float k = uGasCell / (uLobe.x * 4.0);
   vec3 pa = vec3(dir.x * a.x, a.y, dir.y * a.x) * k, pb = vec3(dir.x * b.x, b.y, dir.y * b.x) * k + 0.37;
-  float n = max(texture(uVol, pa).b - (1.0 - uPhase.x) * 0.7, texture(uVol, pb).b - (1.0 - uPhase.y) * 0.7);
+  // The sum round the mean keeps its spread, so the smoke holds one fullness.
+  float n = twoSets(vec2(texture(uVol, pa).b, texture(uVol, pb).b));
   // A stem is thin: its lobes are smaller than the cap's.
   float cap = smoothstep(uCap.x - uCap.y, uCap.x, q.y);
-  if (cap < 1.0) n = mix(max(texture(uVol, pa * uCap.z).b - (1.0 - uPhase.x) * 0.7, texture(uVol, pb * uCap.z).b - (1.0 - uPhase.y) * 0.7), n, cap);
+  if (cap < 1.0) n = mix(twoSets(vec2(texture(uVol, pa * uCap.z).b, texture(uVol, pb * uCap.z).b)), n, cap);
   if (fine) {
-    float w = uPhase.y / (uPhase.x + uPhase.y);
-    n += uLobe.z * (mix(texture(uVol, pa * 3.7).g, texture(uVol, pb * 3.7).g, w) - 0.5);
-    n += uLobe.w * (texture(uVol, (w < 0.5 ? pa : pb) * 9.1).g - 0.5);
+    n += uLobe.z * (twoSets(vec2(texture(uVol, pa * 3.7).g, texture(uVol, pb * 3.7).g)) - ${MEAN});
+    n += uLobe.w * (twoSets(vec2(texture(uVol, pa * 9.1).g, texture(uVol, pb * 9.1).g)) - ${MEAN});
   }
   return n;
 }
@@ -201,6 +214,13 @@ void main() {
   o = vec4(min(col * uExpo, vec3(6.0e4)), 1.0 - tr);
 }`;
 
+const SHADE = /* glsl */`// The cloud's shade on a point on the ground.
+float cloudShade(vec3 p) {
+  float sh = 0.0;
+  for (int i = 1; i < 12; i++) sh += bodyAt(toGas(p + uSunD * float(i) * uLobe.x * 2.2));
+  return exp(-sh * 0.9);
+}`;
+
 /**
  * The final picture. A scene's GLSL defines:
  *   vec3 backdrop(vec3 ro, vec3 rd, float tG)   the light behind the cloud; tG is the way to the ground
@@ -223,12 +243,7 @@ uniform vec3 uFront;
 uniform vec3 uClear;
 uniform float uFar;
 out vec4 o;
-// The cloud's shade on a point on the ground.
-float cloudShade(vec3 p) {
-  float sh = 0.0;
-  for (int i = 1; i < 12; i++) sh += bodyAt(toGas(p + uSunD * float(i) * uLobe.x * 2.2));
-  return exp(-sh * 0.9);
-}
+${SHADE}
 // The fireball's light on a surface at p that faces n.
 vec3 fireOn(vec3 p, vec3 n) {
   vec3 L = uFireAt - p;
@@ -273,3 +288,12 @@ uniform float uEyeKm, uExpo, uAge, uTime;
 out vec4 o;
 ${scene}
 void main() { o = vec4(ouFilmAces(picture(rayAt(gl_FragCoord.xy)), 1.0, gl_FragCoord.xy), 1.0); }`;
+
+/** A layer of cloud a scene draws for itself, at part size. body holds main() with two outputs: the light with its cover, then the scene's own numbers. */
+export const layer = body => /* glsl */`precision highp float;
+precision highp sampler2D;
+${VIEW}${GAS}${SKYBAKE_GLSL}
+uniform vec3 uSunE, uSunD, uAmb, uFireAt, uFireE, uClear;
+uniform float uEyeKm, uFireR, uAge, uFar;
+${SHADE}
+${body}`;

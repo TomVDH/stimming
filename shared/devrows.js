@@ -25,11 +25,22 @@ import { GOBO_FX } from './gobo-fx.js';
 import { PROBEGI_FX } from './probegi-fx.js';
 import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
+import { WETGROUND_FX } from './wetground-fx.js';
+import { CUTAWAY_FX } from './diorama/cut-fx.js';
+import { SKIN_FX } from './diorama/skin-fx.js';
+import { BLOCKLIGHT_FX } from './diorama/light-fx.js';
+import { DAYLIGHT_FX } from './diorama/day-fx.js';
+import { FOLK_FX } from './diorama/folk-fx.js';
+import { BLOCKSHADE_FX } from './diorama/shade-fx.js';
+import { PUDDLEMIRROR_FX } from './diorama/puddle-fx.js';
+import { BLOCKRAIN_FX } from './diorama/rain-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
 import { BILLOWS_FX } from './billows-fx.js';
 import { EXPLOSION_FX } from './explosion-fx.js';
+import { SURFACES_FX } from './surfaces-fx.js';
+import { SURGE_FX } from './surge-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
 import { VEHICLES_FX } from './vehicles/vehicles-fx.js';
@@ -104,6 +115,10 @@ export const DEV_ROWS = {
   // createExplosion(THREE, renderer, o): set(values) takes the knobs.
   explosion: /** @type {DevGroup} */ (/** @type {unknown} */ (EXPLOSION_FX)),
   billows: /** @type {DevGroup} */ (/** @type {unknown} */ (BILLOWS_FX)),
+  // makeSurfaces() and makeOutdoor(): set(values) takes the knobs.
+  surfaces: /** @type {DevGroup} */ (/** @type {unknown} */ (SURFACES_FX)),
+  // createSurge(): set(values) takes the knobs.
+  surge: /** @type {DevGroup} */ (/** @type {unknown} */ (SURGE_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),
   // makeVehicles() in vehicles/index.ts: values, then tune().
   vehicles: /** @type {DevGroup} */ (/** @type {unknown} */ (VEHICLES_FX)),
@@ -136,6 +151,16 @@ export const DEV_ROWS = {
   raygi: /** @type {DevGroup} */ (/** @type {unknown} */ (RAYGI_FX)),
   // Caustics: the light under moving water, raw WebGL2.
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
+  // Wet ground: rain on a street, WebGL2.
+  wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
+  cutaway: /** @type {DevGroup} */ (/** @type {unknown} */ (CUTAWAY_FX)),
+  blockskin: /** @type {DevGroup} */ (/** @type {unknown} */ (SKIN_FX)),
+  blocklight: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKLIGHT_FX)),
+  daylight: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYLIGHT_FX)),
+  folk: /** @type {DevGroup} */ (/** @type {unknown} */ (FOLK_FX)),
+  blockshade: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSHADE_FX)),
+  puddlemirror: /** @type {DevGroup} */ (/** @type {unknown} */ (PUDDLEMIRROR_FX)),
+  blockrain: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKRAIN_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
@@ -190,6 +215,7 @@ export const DEV_ROWS = {
  * @property {string} name The toy.
  * @property {DevArg[]} rows Semantic rows, in the toy's units.
  * @property {Record<string, number>} fixed Roots the toy passes as constants.
+ * @property {Record<string, [number, string, number]>} [units] A row's unit: scale, suffix and decimals.
  * @property {[string, string, string][]} wires Root, semantic key, formula.
  * @property {Record<string, string>} [free] Roots the toy sets in a way not mapped yet, with the reason.
  * @property {(s: Record<string, number>, dt: number, mem: Record<string, number>) => Record<string, number>} drive
@@ -308,11 +334,12 @@ export const DEV_WIRES = {
     train: {
       name: 'Train Ride',
       rows: [
-        ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27],
+        ['speed', 'Train speed', 0, 45, 0.5, 27],
         ['wet', 'Wet', 0, 1.2, 0.01, 1],
         ['fog', 'Fog', 0, 0.4, 0.01, 0.15],
-        ['rainT', 'Time in rain (s)', 0, 120, 1, 30],
+        ['rainT', 'Time in rain', 0, 120, 1, 30],
       ],
+      units: { speed: [1, ' m/s', 1], rainT: [1, ' s', 0] },
       fixed: { dens: 0.4, scale: 0.45 },
       wires: [
         ['wet', 'wet', ''],

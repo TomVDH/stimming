@@ -22,21 +22,21 @@ function route(x0: number, z0: number, z1: number, end?: number): Route {
   return { x0, x1: x0 + 2 * half, z0, z1, half, end: p.at.x, way: p.chain() };
 }
 export const ROUTES = {
-  // From track 4 over to track 5, to the right.
+  // Between track 4 and track 5. The two-floor IR comes in over it.
   cross: route(42, T4, T5),
   // Off track 3, then on in the middle between tracks 3 and 4.
   siding: route(44, T3, (T3 + T4) / 2, FAR),
 };
 /** Where the shunter's middle stands along the siding, clear of the tracks on both sides. */
 export const PARK = 27.6;
-/** The small signals: x, z, and the way along x that the driver goes. */
+/** The small signals: x, z, and the way along x that the driver goes. They stand on the driver's left where there is room. */
 export const SIGNALS = {
-  // Track 4 to the right, over the crossover.
-  cross: { x: ROUTES.cross.x0 - 0.5, z: T4 + 2.1, dir: 1 },
-  // Track 5 to the right, past the crossover's end.
-  right: { x: ROUTES.cross.x0 - 0.5, z: T5 - 2, dir: 1 },
-  // Track 3 to the left, over the siding's switch.
-  left: { x: 71, z: T3 + 2.1, dir: -1 },
+  // Out of track 4, to the right.
+  track4: { x: ROUTES.cross.x0 - 0.5, z: T4 - 2.1, dir: 1 },
+  // Into track 5, or over the crossover into track 4.
+  track5: { x: ROUTES.cross.x1 + 0.5, z: T5 + 2, dir: -1 },
+  // Into track 3, over the siding's switch.
+  track3: { x: 71, z: T3 + 2.1, dir: -1 },
   // Out of the siding.
   siding: { x: 66, z: T3 - 5, dir: -1 },
 } as const;

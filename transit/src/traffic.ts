@@ -3,7 +3,7 @@ import { bendTop, block, canStop, chance, comeIn, follow, lampAt, TRAFFIC } from
 import type { Ahead, Lamp, Moves } from '../../shared/trafficsim.js';
 import { BUS, LONG } from '../../shared/vehicles/sizes.js';
 import { DOOR } from './dims.ts';
-import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
+import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, STOPS_FOR, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
 import type { BayStop, Cross, Group, Heading, PathId, TrackId } from './lanes.ts';
 import { ON, ZEBRAS } from './zebras.ts';
 
@@ -12,21 +12,32 @@ export const LIGHTS = { green: { main: 20, mainLeft: 12, avenue: 16, avenueLeft:
 const PLAN = { ...LIGHTS, turns: ['main', 'mainLeft', 'avenue', 'avenueLeft'] as const };
 export type { Lamp };
 export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
+/** People get a red light this many seconds before the end of the green, so that the last ones get over. */
+export const WALK_OFF = 9;
+/** True while people may step on a crossing beside the group's lanes. */
+export const walk = (group: Group, t: number) => lamp(group, t) === 'green' && lamp(group, t + WALK_OFF) === 'green';
 
 /** The kinds of shared/vehicles/car.ts. */
-export const SMALL = ['sedan', 'hatch', 'van', 'pickup', 'covered'] as const;
-export type Small = typeof SMALL[number];
+export const SMALL = ['hatch', 'estate', 'small', 'sedan', 'van', 'pickup', 'covered'] as const;
+/** The rare car of the shared vehicles. Few pages have it, and then it is one car. */
+export type Rare = 'compact';
+export type Small = typeof SMALL[number] | Rare;
 export type Kind = Small | 'bus' | 'bendy';
 export { BUS, LONG };
-/** One vehicle. paint is its colour, 0 to 1. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
-export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
+/** This share of the buses wears the Brussels colours. The others are Flemish. */
+export const BRUSSELS = 0.2;
+/** One vehicle. paint is its colour, 0 to 1. A bus takes a new one each time it comes in from the dark. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. idle is how long it has stood, and bold is true for one that has waited too long at the ring. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
+export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; idle: number; bold: boolean; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 
+const isBus = (a: Vehicle) => a.kind === 'bus' || a.kind === 'bendy';
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
 const MOVES: Record<Kind, Moves> = {
-  sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
-  pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
+  sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, small: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, estate: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
+  compact: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
+// The seconds at the ring after which a driver goes at the first small gap.
+const BOLD = 35;
 // People keep a crossing for turn seconds while a vehicle waits.
 // Then the vehicles have it for rest seconds.
 const SHARED = { turn: 4, rest: 9 };
@@ -60,16 +71,19 @@ function rearOn(a: Body, b: Body): number | null {
 
 // How many vehicles take each path on every arm.
 type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb' | 'out' | 'back', number>>;
-const SHARE: Record<Heading | 'left', Share> = { east: { mid: 8, left: 3, right: 2, out: 3 }, west: { mid: 8, left: 4 }, north: { mid: 9, left: 4, right: 3 }, south: { mid: 6, left: 4, right: 2, kerb: 4, out: 3 }, left: { kerb: 4, back: 4 } };
-export function makeTraffic(seed = 7) {
-  const next = chance(seed);
+const SHARE: Record<Heading | 'left', Share> = { east: { mid: 12, left: 4, right: 3, out: 4 }, west: { mid: 12, left: 6 }, north: { mid: 12, left: 6, right: 4 }, south: { mid: 9, left: 5, right: 3, kerb: 5, out: 4 }, left: { kerb: 5, back: 6 } };
+/** want is the number of cars and vans that may be on the roads. The rest wait in the dark. rare: the kind that one early car takes, or null. */
+export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
+  // The buses' colours have their own dice, so they move no vehicle.
+  const next = chance(seed), dice = chance(seed + 90);
   const all: Vehicle[] = [];
   let t = 0;
-  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
+  const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, idle: 0, bold: false, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
+  // Hatchbacks, large and small, are the most common, as in Belgium. Then come the estates.
   // Pickups are very rare here: one open and one covered among all the cars.
   let cars = 0;
-  const small = (): Kind => { const k = next(), n = cars++; return n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
-  for (let i = 0; i < 9; i++) {
+  const small = (): Kind => { const k = next(), n = cars++; return n === 2 && rare ? rare : n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.15 ? 'van' : k < 0.48 ? 'hatch' : k < 0.62 ? 'small' : k < 0.85 ? 'estate' : 'sedan'; };
+  for (let i = 0; i < 12; i++) {
     for (const h of ['east', 'west', 'north', 'south', 'left'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left'], ['out', 'Out'], ['back', 'Back']] as const) {
       if (i < (SHARE[h][way] ?? 0)) put(`${h}${id}` as PathId, small());
     }
@@ -78,8 +92,8 @@ export function makeTraffic(seed = 7) {
   }
   // Each stop on the square has its own route, with one bus.
   for (const id of IDS) if (PATHS[id].stop) put(id, id === 'near1' || id === 'far3' ? 'bendy' : 'bus');
-  // The vehicles in the dark, first come first.
-  let queue = [...all];
+  // The vehicles in the dark, first come first. The rare car never waits, so a quiet night shows it too.
+  let queue = [...all].sort((a, b) => +(b.kind === rare) - +(a.kind === rare));
   // The groups with a vehicle in the junction.
   const inside = new Set<Group>();
   let tram = false;
@@ -94,6 +108,8 @@ export function makeTraffic(seed = 7) {
     ahead.v = a.v;
     for (const b of bodies) {
       if (b === a || b.out) continue;
+      // One in the ring that stops for a is not ahead of it. Else the two would wait for each other.
+      if (a.s > GIVE[a.path] && b.s < (STOPS_FOR[a.path]?.[b.path] ?? -Infinity)) continue;
       const rear = rearOn(a, b);
       if (rear === null || rear + b.long <= a.s || rear - a.s >= ahead.gap) continue;
       ahead.gap = rear - a.s;
@@ -102,6 +118,8 @@ export function makeTraffic(seed = 7) {
   }
   // A vehicle stops before the ring while one that has the right of way comes round.
   const come = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > Math.max(GIVE[c.j], c.from - DRIVE.near) && b.s - b.long < c.upTo);
+  // One that has waited long goes when all who come round can stop for it with ease.
+  const presses = (c: Cross) => all.some(b => b.path === c.j && !b.out && b.s > Math.max(GIVE[c.j], c.from - DRIVE.near) && b.s - b.long < c.upTo && !(b.s < c.from - 1 && canStop(b.v, c.from - 1 - b.s, 2, 0.6)));
   // One in the ring stops for a vehicle that is still on its way in.
   const joins = (c: Cross) => all.some(b => b.path === c.i && !b.out && b.s > GIVE[c.i] && b.s - b.long < c.past);
   // The metres that the vehicles on a's way take up between two points of their own.
@@ -128,7 +146,7 @@ export function makeTraffic(seed = 7) {
   const eases = (a: Vehicle, d: number) => canStop(a.v, d, 3, 0.5, 0.05);
   const stops = (a: Vehicle, d: number) => canStop(a.v, d, 4.5, 0.1);
   function drive(a: Vehicle, dt: number) {
-    const p = PATHS[a.path], k = MOVES[a.kind], bus = a.kind === 'bus' || a.kind === 'bendy', { stop } = p, mine = stop && moves[stop.kerb] === a;
+    const p = PATHS[a.path], k = MOVES[a.kind], bus = isBus(a), { stop } = p, mine = stop && moves[stop.kerb] === a;
     look(a);
     const line = p.line - a.s, go = line > 0 && lamp(p.group, t) === 'green' && !busy(p.group) && room(a);
     // A vehicle that can no longer stop with ease goes through on yellow.
@@ -150,9 +168,11 @@ export function makeTraffic(seed = 7) {
     let top = stop && a.s - a.long < (stop.kerb === 'near' ? 1e3 : stop.end) && a.s > (stop.kerb === 'near' ? stop.halt - 60 : 0) ? DRIVE.square : k.top * a.keen;
     top = bendTop(a, p.segs, k, top);
     const give = GIVE[a.path] - a.s;
+    a.idle = a.v < 0.05 ? a.idle + dt : 0;
+    a.bold = give > 0 && (a.bold || give < 3 && a.idle > BOLD);
     if (YIELDS[a.path].length && give > 0 && give < 40) {
       top = Math.min(top, Math.sqrt(DRIVE.ring ** 2 + 4 * give));
-      if (stops(a, give) && YIELDS[a.path].some(come)) block(ahead, give + 1);
+      if (stops(a, give) && YIELDS[a.path].some(a.bold ? presses : come)) block(ahead, give + 1);
     }
     for (const g of guests) if (g.since) {
       const h = HOLD[g.path][a.path], d = h && g.s - g.long < h.over ? h.at - a.s : 0;
@@ -176,6 +196,7 @@ export function makeTraffic(seed = 7) {
     look(a);
     if (ahead.gap < 9) return;
     a.v = comeIn(ahead, MOVES[a.kind]);
+    if (isBus(a)) a.paint = dice();
     a.a = a.s = 0;
     a.out = false;
   }
@@ -209,14 +230,17 @@ export function makeTraffic(seed = 7) {
     for (const a of all) if (!a.out && a.s > PATHS[a.path].line && a.s - a.long < PATHS[a.path].clear) inside.add(PATHS[a.path].group);
     share(dt);
     for (const a of all) if (!a.out) { drive(a, dt); a.door = Math.min(1, Math.max(0, a.door + (a.wait > DOOR.shut ? dt : -dt) / DOOR.time)); }
-    for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = a.runs = false; a.wait = 0; a.s = -1e3; queue.push(a); }
-    for (const a of queue) enter(a);
+    for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = a.runs = false; a.wait = 0; a.s = -1e3; if (a.kind === rare) queue.unshift(a); else queue.push(a); }
+    let on = all.reduce((n, a) => n + (a.out || isBus(a) ? 0 : 1), 0);
+    for (const a of queue) if (isBus(a) || on < want) { enter(a); if (!a.out && !isBus(a)) on++; }
     if (queue.some(a => !a.out)) queue = queue.filter(a => a.out);
   }
   // The scene opens on full roads.
   for (let i = 0; i < 1000; i++) step(0.1);
   return {
     all, step,
+    get want() { return want; },
+    set want(n: number) { want = n; },
     get t() { return t; },
     /** True when a group has green and the junction is empty of the others. */
     free: (g: Group) => lamp(g, t) === 'green' && !busy(g),

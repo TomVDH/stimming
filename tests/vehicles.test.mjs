@@ -126,7 +126,7 @@ test('the rays know where each vehicle stands, and a cell lists the nearest ones
   for (let i = 0; i < 12; i++) bus.set(m.makeTranslation(0, i === 11 ? 8 : 0, -33 + i * 6));
   bus.done();
   V.boxes.update();
-  const { uCopies, uCells } = V.boxes.uniforms, box = uCopies.value.image.data, wide = 24, cells = uCells.value.image, cols = 10, near = 8;
+  const { uCopies, uCells } = V.boxes.uniforms, box = uCopies.value.image.data, wide = 24, cells = uCells.value.image, cols = 10, near = 16;
   // The low and the high corner of the bus.
   const [x0, , z0, , x1, y1, z1] = box.slice(16, 24);
   assert.ok(Math.abs(x1 - x0 - BUS.long.bus) < 0.6 && y1 > 2.6 && z1 - z0 > 2.4 && z1 - z0 < 3.4, `${box.slice(16, 24)}`);
@@ -135,5 +135,35 @@ test('the rays know where each vehicle stands, and a cell lists the nearest ones
   assert.ok(low[0] > 0 && !low.includes(12), `${low}`);
   low.filter(Boolean).forEach((id, i, a) => assert.ok(!i || dist(id) >= dist(a[i - 1]) - 1e-6, `${low}`));
   // The bus on the upper floor stands alone there.
-  assert.deepEqual(list(1, 33, 1), [12, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(list(1, 33, 1), [12, ...Array(15).fill(0)]);
+});
+
+test('a livery changes the colours of a tram, a bus and a subway train, and not their size', () => {
+  for (const kind of ['bus', 'bendy', 'tram', 'subway']) for (const body of new Set(VEHICLES[kind].bodies.map(b => b.body))) {
+    const [plain, flemish, brussels] = [undefined, 'flemish', 'brussels'].map(livery => {
+      const { V, meshes } = world();
+      V.body(body, 1, { livery });
+      return { size: box(meshes), colours: new Set(Array.from({ length: meshes[0].geometry.attributes.color.count }, (_, i) => meshes[0].geometry.attributes.color.getX(i).toFixed(3))) };
+    });
+    assert.deepEqual(plain.colours, flemish.colours, `${body}: the default is flemish`);
+    if (body !== 'tramFold') assert.ok([...brussels.colours].some(c => !flemish.colours.has(c)), `${body}: no new colour`);
+    for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(brussels.size[end][k] - plain.size[end][k]) < 0.01, `${body} ${end} ${k}`);
+  }
+});
+
+test('a parked bicycle casts no shadow, meets no ray, and takes a paint of its own', () => {
+  const { V, meshes } = world({ mirror: { lo: [-50, -50], hi: [50, 50], floors: [] } }), b = V.body('cityBike', 3, { parked: true }), blue = new Color(0x2040ff);
+  for (const x of [0, 10, 30]) b.set(new Matrix4().setPosition(x, 0, 0), { paint: blue });
+  b.done();
+  assert.equal(meshes.length, 1);
+  const [m] = meshes;
+  assert.ok(!m.castShadow && m.frustumCulled && m.count === 3);
+  assert.ok(Math.abs(m.instanceColor.getZ(1) - blue.b) < 1e-6);
+  assert.ok(m.boundingSphere.radius > 14 && m.boundingSphere.radius < 20, `${m.boundingSphere.radius}`);
+  assert.ok(m.geometry.attributes.position.count / 3 < 600, `${m.geometry.attributes.position.count / 3} triangles`);
+  const from = world();
+  from.V.body('farBike', 1);
+  const far = from.meshes[0].geometry.attributes.position.count / 3, [a, z] = [box(meshes), box(from.meshes)];
+  assert.ok(far < 240, `${far} triangles from afar`);
+  for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(a[end][k] - z[end][k]) < 0.05, `${end} ${k}`);
 });

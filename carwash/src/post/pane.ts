@@ -18,6 +18,8 @@ uniform vec2 uWipA;
 // The dryer's air line: its gh, how hard it blows; and its colour.
 uniform vec3 uKnife, uKnifeC;
 uniform vec3 uDash;
+// This run's suds: a touch warm, plain or a touch cool.
+uniform vec3 uSuds;
 uniform sampler2D tDial;
 uniform sampler2D tRain;
 uniform float uSimRain, uWet;
@@ -55,7 +57,7 @@ float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(p
 // White suds: a touch warm on one side of the glass, a touch cool on the other.
 // A dye up to 1 is soap, cream to cool white; above 1 it is wax: pink, yellow, blue.
 vec3 dyeOf(float h) {
-  vec3 soap = mix(vec3(1.0, 0.95, 0.86), vec3(0.92, 0.96, 1.0), smoothstep(0.25, 0.75, h));
+  vec3 soap = mix(vec3(1.0, 0.95, 0.86), vec3(0.92, 0.96, 1.0), smoothstep(0.25, 0.75, h)) * uSuds;
   float w = clamp((h - 1.1) / 0.9, 0.0, 1.0);
   vec3 wax = mix(mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.86, 0.3), smoothstep(0.25, 0.45, w)), vec3(0.35, 0.6, 1.0), smoothstep(0.58, 0.78, w));
   return mix(soap, wax, smoothstep(1.0, 1.1, h));
@@ -182,7 +184,10 @@ void main() {
   float r0 = cwN(rp);
   vec2 rip = vec2(cwN(rp + vec2(0.1, 0.0)) - r0, cwN(rp + vec2(0.0, 0.1)) - r0);
   float soak = smoothstep(A_SOAK - 1.0, A_SOAK - 0.85, uCarS) * (1.0 - smoothstep(A_FOAM - 0.95, A_FOAM - 0.4, uCarS));
-  vec2 bend = (vec2(sgx, sgy) * (0.008 + 0.026 * soak) + rip * (0.05 + 0.12 * soak)) * sheet;
+  // Under the Soak the water runs off in thin streams that bend the view sideways.
+  vec2 tp = vec2(g.x * 70.0, g.y * 5.0 + uSheetT * 1.2);
+  float thin = cwN(tp + vec2(0.1, 0.0)) - cwN(tp);
+  vec2 bend = (vec2(sgx, sgy) * (0.008 + 0.026 * soak) + rip * 0.05 + vec2(thin, 0.0) * 0.1 * soak) * sheet;
   // A wiped film shows the blade's chatter as fine arcs round its pivot.
   if (smear > 0.02) {
     vec2 pr = g - PIV1;
@@ -190,7 +195,8 @@ void main() {
   }
   // Beads and runs: the shared wet glass, in glass metres. Foam covers the beads under it.
   float wet = s0.b * (1.0 - smoothstep(0.05, 0.35, s0.r)) * (1.0 - soak * smoothstep(0.12, 0.6, sheet));
-  vec2 gb = g + vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
+  // The air carries the beads up the rake.
+  vec2 gb = g - vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
   vec2 dropOffset = vec2(0.0);
   float cover = 0.0;
   WgPane wg;
@@ -345,6 +351,8 @@ void main() {
   if (g.y > GLEN - 0.01) {
     float head = smoothstep(GLEN - aa * 2.0, GLEN + aa * 2.0, g.y);
     vec3 hc = mix(vec3(0.0025), room * 0.12 + vec3(0.004), smoothstep(GLEN + 0.06, GLEN + 0.2, g.y) * exp(-(g.y - GLEN) * 2.0));
+    // A chrome strip runs along the header, as on the pillar.
+    hc += spill * 0.7 * (1.0 - smoothstep(0.001, 0.004, abs(g.y - GLEN - 0.012)));
     col = mix(col, hc, head);
   }
   // The mirror stays inside a narrow frame.
@@ -363,6 +371,40 @@ void main() {
   if (rim < px) {
     vec3 frame = metal * (0.27 + 3.1 * exp(-abs(rim + 0.002) * 920.0));
     vec3 rear = vec3(0.009, 0.013, 0.026) + min(room, 0.4) * 0.045;
+    // The view behind: the lit door falls back, and each lamp shows after the car passes it.
+    vec2 back = (m - vec2(-0.012, 0.002)) / 0.03;
+    if (uCarS > -0.5) {
+      float far = uCarS + 1.0;
+      // The tunnel runs back to the door: walls, wet floor and roof.
+      float zw = 1.9 / max(abs(back.x), 0.001), zf = 1.2 / max(-back.y, 0.001), zc = 1.7 / max(back.y, 0.001);
+      float zn = min(zw, min(zf, zc));
+      // Past the exit the mirror shows the building in the night, its door lit.
+      float gone = uCarS - 19.3;
+      vec2 eq = back * gone;
+      bool hole = abs(eq.x) < 1.7 && eq.y < 1.7;
+      if (gone > 0.0 && zf < gone) {
+        rear = vec3(0.005) + vec3(0.034, 0.032, 0.026) * exp(-(gone - zf) * 0.4 - abs(back.x * zf) * 0.45);
+      } else if (gone > 0.0 && !hole) {
+        if (abs(eq.x) < 5.0 && eq.y < 3.0) rear = vec3(0.011, 0.01, 0.009) * (1.0 + 2.0 * exp(-length(eq - vec2(0.0, 0.3)) * 0.9));
+      } else if (zn < far) {
+        vec3 shell = zn == zf ? vec3(0.03, 0.032, 0.03) : zn == zc ? vec3(0.008) : vec3(0.02, 0.024, 0.02);
+        rear += shell * (0.6 + 4.0 * min(room, 0.6)) * (0.675 + 0.325 * sin(zn * 3.14159)) / (1.0 + zn * 0.12);
+      } else {
+        // The end wall has a dark frame; the lot shows warm through the opening.
+        vec2 dq = back * far;
+        float open = step(abs(dq.x), 1.45) * step(dq.y, 1.25);
+        vec3 lot = mix(vec3(0.05, 0.03, 0.013), vec3(0.11, 0.075, 0.035), smoothstep(-0.2, 1.2, dq.y));
+        lot = mix(lot, vec3(0.022, 0.016, 0.01), smoothstep(-0.35, -0.5, dq.y));
+        rear += mix(vec3(0.006), lot, open);
+      }
+    }
+    for (int k = 0; k < 9; k++) {
+      float dz = uCarS - AK[k] + 0.3;
+      if (k == 3 || dz < 1.0) continue;
+      vec2 lq = back * dz - vec2(0.0, 1.6);
+      float thick = 0.05 + px * dz / 0.03;
+      rear += vec3(0.85, 0.9, 1.0) * 0.5 * smoothstep(0.66, 0.5, abs(lq.x)) * exp(-lq.y * lq.y / (thick * thick)) / (1.0 + dz * 0.15);
+    }
     rear *= 0.28 + 0.72 * smoothstep(-0.008, 0.002, m.y + 0.006 + sin(m.x * 85.0) * 0.002);
     rear += vec3(0.035, 0.023, 0.009) * exp(-abs(m.x + 0.071) * 75.0) * (1.0 - smoothstep(-5.0, 0.0, uCarS));
     // The distant headlights stay behind the rear window.
@@ -382,6 +424,7 @@ void main() {
   // A chrome trim runs along the cowl, under the glass.
   float trim = smoothstep(aa * 3.0, 0.0, abs(g.y + 0.009) - 0.0035) * step(abs(g.x), hw);
   col = mix(col, spill * 0.54, trim * 0.85);
-  col = cockpit(col, d, spill);
+  // The wheel and the binnacle stand nearer the glass and take more of the wash light.
+  col = cockpit(col, d, spill * 5.0);
   outC = vec4(col, 1.0);
 }`;

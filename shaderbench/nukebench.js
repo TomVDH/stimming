@@ -4,6 +4,8 @@ import { EXPLOSION_KINDS } from '../shared/explosion-fx.js';
 import { atmosphereFor } from '../shared/atmosphere.js';
 import { detail } from '../shared/detail.js';
 import { quality } from '../shared/stim.js';
+import { makeSmokeFire } from '../shared/system-smokefire.js';
+import { makeConditions } from '../shared/conditions.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 // The box is 4.5 km wide and 6.2 km tall. The knobs' unit is 70 m, whatever the grid.
@@ -201,6 +203,14 @@ export async function make(canvas, ctx) {
   /* ---------- the card ---------- */
   let v = { kind: 'desert', power: 0.7, yaw: 25, pitch: 1, zoom: 1, light: 0, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0 }, calm = 1, lit = -1;
   const cam = new THREE.PerspectiveCamera(), eye = cam.position;
+  // The scene's own drivers: its three suns, and a steady wind from the Wind knob.
+  const BLOW = Math.hypot(30, 6), HOURS = [13, 19, 0];
+  const place = { dir: [0, 1, 0], sun: [0, 0, 0], sky: [0, 0, 0] };
+  // The hour is a label: SUNS holds where the sun stands.
+  const sunNow = { hour: 13, sun: place.dir, moon: [0, -1, 0], key: place.dir, light: [1, 1, 1], level: 1, ambient: place.sky, day: 1, night: 0, stars: 0, lamps: 0 };
+  const wx = makeConditions({ storm: v.wind, direction: { x: -30 / BLOW, z: -6 / BLOW }, mean: k => BLOW * k, gust: () => 1 });
+  // Smoke, gas and fire hands the light and the wind to the explosion.
+  const air = makeSmokeFire({ day: sunNow, weather: wx, light: () => place });
   /** Bakes the sky for the picked time of day, and takes the sun's and the sky's light from the same air. */
   const light = () => {
     lit = v.light;
@@ -217,10 +227,14 @@ export async function make(canvas, ctx) {
       U.sun.value.set(...a.sunLight.map((c, i) => c * a.exposure * 0.19 * dim * red[i]));
       U.sky.value.set(...a.ambient.map(c => c * a.exposure * 1.05));
     } else { U.sun.value.set(0, 0, 0); U.sky.value.set(...NIGHT.sky); U.top.value.set(...NIGHT.top); U.foot.value.set(...NIGHT.foot); }
-    ex.sky.copy(U.sky.value).multiplyScalar(day ? 0.72 : 1); ex.sun.copy(U.sun.value).multiplyScalar(1.12); ex.sunDir.copy(U.sunDir.value);
+    // The smoke takes a little less sky by day and a little more sun than the ground does.
+    place.dir = sunNow.key = sunNow.sun = U.sunDir.value.toArray();
+    place.sun = U.sun.value.toArray().map(c => c * 1.12);
+    place.sky = sunNow.ambient = U.sky.value.toArray().map(c => c * (day ? 0.72 : 1));
+    Object.assign(sunNow, { hour: HOURS[Math.round(v.light)] ?? 0, day: +day, night: +!day });
   };
   const look = () => {
-    const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180, d = FAR / v.zoom, kind = EXPLOSION_KINDS[v.kind], was = lit;
+    const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180, d = FAR / v.zoom, kind = EXPLOSION_KINDS[v.kind];
     eye.set(Math.sin(y) * Math.cos(p) * d, Math.max(60, 180 + Math.sin(p) * d), Math.cos(y) * Math.cos(p) * d);
     cam.lookAt(0, TALL * 0.365, 0); cam.updateMatrixWorld();
     cam.matrixWorld.extractBasis(U.right.value, U.up.value, U.back.value);
@@ -230,8 +244,8 @@ export async function make(canvas, ctx) {
     if (v.light !== lit) light();
     // Pale clay throws more light back up than the sea does.
     ex.bounce.copy(U.sun.value).multiplyScalar(Math.max(U.sunDir.value.y, 0) * (U.sea.value ? 0.1 : 0.5)).addScaledVector(U.sky.value, U.sea.value ? 0.12 : 0.3);
-    ex.wind.set(-30 * v.wind, -6 * v.wind);
-    if (was !== lit) ex.relight();
+    wx.set({ storm: v.wind });
+    air.to(U.time.value);
   };
   const pass = (q, to) => { renderer.setRenderTarget(to); q.render(renderer); };
   const steps = ex.billows.u.steps;
@@ -253,6 +267,7 @@ export async function make(canvas, ctx) {
   const step = dt => { if (ex.age < 0 || ex.age > NUKES[v.kind][0]) fire(); U.time.value += dt; ex.tick(dt); };
 
   await ex.compile();
+  air.join({ explosion: ex });
   look();
   const full = new THREE.Vector2(1, 1);
   const sizes = () => { const k = SHARP[D.rung]; smoke.setSize(Math.ceil(full.x * k), Math.ceil(full.y * k)); };

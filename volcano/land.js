@@ -7,6 +7,8 @@ export const CRATER_R = 150;
 // The eye stands in a village on the lowland, 8.5 km from the vent.
 export const VILLAGE = [1700, 8300];
 export const EYE = [VILLAGE[0], 0, VILLAGE[1]];
+/** The old scar's way down from the vent, in radians: toward the village, a little to the right. bake.mjs cut it. */
+export const SCAR = Math.atan2(VILLAGE[1], VILLAGE[0]) - 0.3;
 
 // Value noise on a hashed lattice; smooth and seeded, no library.
 function hash3(x, y, z) {

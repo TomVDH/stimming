@@ -29,22 +29,24 @@ export function makeEngine(canvas) {
   renderer.autoClear = false;
   const P = makePasses(THREE, renderer), sky = makeSkyBakeGL(THREE, renderer), film = makeFilm(renderer.getContext(), { look: null });
   const clock = filmClock(24);
-  // How many shots were picked, and whether this one waits for its film.
-  let picks = 0, waiting = false;
+  // How many shots were picked, and whether this one waits for its shaders and its film.
+  let picks = 0, waiting = false, ready = Promise.resolve();
   const cloud = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
+  // A scene's own cloud layer: its light, and the numbers the scene keeps with it.
+  const under = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 });
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4();
-  const full = new THREE.Vector2(1, 1), small = new THREE.Vector2(1, 1);
+  const full = new THREE.Vector2(1, 1), small = new THREE.Vector2(1, 1), half = new THREE.Vector2(1, 1);
   /** What the march and the picture read. */
   const U = {
     uCam: { value: eye }, uBasis: { value: new THREE.Matrix3() }, uTan: { value: 0.1 }, uPlanet: { value: 0 },
     uDye: { value: null }, uOffA: { value: null }, uOffB: { value: null }, uVol: { value: volTex(THREE, renderer, 96) },
     uGasN: { value: new THREE.Vector2(1, 1) }, uPhase: { value: new THREE.Vector2(1, 0) }, uGasCell: { value: 1 }, uGain: { value: 1 }, uCap: V3(0, 1, 2.4),
-    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0), uSoft: { value: new THREE.Vector2(0.8, 0.45) }, uSpike: V3(0, 14, 120), uHeave: { value: new THREE.Vector2(0, 700) }, uWide: V3(0, 100, 300),
+    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0), uSoft: { value: new THREE.Vector2(0.8, 0.45) }, uSpike: V3(0, 14, 120), uHeave: { value: new THREE.Vector2(0, 700) }, uWide: V3(0, 100, 300), uGirth: V4(1, 1, 1, 1), uSkirt: { value: new THREE.Vector2(0, 100) },
     uSm: V4(2, 1, 0.59, 0.5), uSmG: { value: 0.55 },
     uSunE: V3(), uSunD: V3(0, 1, 0), uAmb: V3(), uBounce: V3(), uEyeKm: { value: 0.1 }, uSkyK: { value: 1 },
     uFireAt: V3(), uFireE: V3(), uFireR: { value: 1 }, uTemp: { value: 0 }, uGlow: { value: 0 }, uHot: V3(0.8, 0.5, 0),
     uTintSmoke: V3(0.8, 0.78, 0.74), uTintDust: V3(0.5, 0.4, 0.3), uTintMist: V3(0.95, 0.96, 0.98), uNitro: { value: 0 },
-    uExpo: { value: 1 }, uBound: V3(1, 1, 96), uCloud: { value: cloud.texture }, uAge: { value: 0 }, uTime: { value: 0 },
+    uExpo: { value: 1 }, uBound: V3(1, 1, 96), uCloud: { value: cloud.texture }, uLayer: { value: under.textures[0] }, uLayerB: { value: under.textures[1] }, uAge: { value: 0 }, uTime: { value: 0 },
     uGlare: { value: new THREE.Vector2() }, uFront: V3(), uClear: V3(118000, 86000, 55000), uFar: { value: 10000 },
     ...sky.u,
   };
@@ -55,7 +57,7 @@ export function makeEngine(canvas) {
 
   /** @type {any} */ let def = null;
   /** @type {ReturnType<typeof makeGas> | null} */ let gas = null;
-  let mMarch = null, mShow = null, shock = null, extra = {};
+  let mMarch = null, mLayer = null, mShow = null, shock = null, extra = {};
   let age = 0, acc = 0, time = 0, expo = 1, expo0 = 1, ambient = 0.1, calm = 1;
   const view = { yaw: 0, pitch: 0, zoom: 1 };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,6 +67,7 @@ export function makeEngine(canvas) {
   const sizes = () => {
     small.copy(full).multiplyScalar(SHARP[D.rung] * (def?.sharp ?? 1)).ceil();
     cloud.setSize(small.x, small.y);
+    if (def?.layer) { half.copy(small).multiplyScalar(0.8).ceil(); under.setSize(half.x, half.y); }
   };
   const D = detail({ steps: 3, settle: 2, onChange: () => { sizes(); } });
 
@@ -91,7 +94,8 @@ export function makeEngine(canvas) {
 
   /** Picks a shot and starts it. */
   function pick(next) {
-    gas?.dispose(); mMarch?.dispose(); mShow?.dispose();
+    // The last shot goes after this one is made: what they share is not compiled again.
+    const old = [gas, mMarch, mLayer, mShow];
     def = next; gas = null; mMarch = null;
     fresh();
     extra = Object.fromEntries(Object.entries(def.uniforms ?? {}).map(([k, v]) => [k, { value: v }]));
@@ -102,6 +106,7 @@ export function makeEngine(canvas) {
       shock = shockOf(def.kt);
     }
     mShow = P.material(def.gas ? (def.show ?? show)(def.scene) : def.scene, { ...showU, ...extra });
+    mLayer = def.layer ? P.material(def.layer, { ...U, uRes: { value: half }, ...extra }) : null;
     U.uPlanet.value = def.planet ? 1 : 0;
     Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
     light();
@@ -109,10 +114,12 @@ export function makeEngine(canvas) {
     if (def.film) { film.setMedium({ body: 0, ...def.film.medium }); film.setFinish({ grain: 1, split: 1, hal: 1, dirt: 0, roll: 1, ...def.film.finish }); clock.fps = film.look.fps; }
     sizes();
     reset();
-    // The film's camera loads late. The shot waits for it, so no frame shows without it.
+    // The shaders build aside, and the film's camera loads late. The shot waits, so the page does not freeze and no frame shows without its film.
     const mine = ++picks;
-    waiting = !!def.film;
-    if (waiting) film.ready.then(() => {}, () => {}).then(() => { if (mine === picks) { waiting = false; reset(); if (!playing) draw(); } });
+    waiting = true;
+    const built = P.compile([mMarch, mLayer, mShow, ...(gas?.materials ?? [])].filter(Boolean));
+    for (const o of old) o?.dispose();
+    ready = Promise.allSettled([built, def.film ? film.ready : null]).then(() => { if (mine === picks) { waiting = false; reset(); if (!playing) draw(); } });
   }
 
   /** Starts the shot again, a moment before the burst. */
@@ -194,6 +201,7 @@ export function makeEngine(canvas) {
       def.look?.(api, t);
       P.draw(mMarch, cloud);
     } else def.look?.(api, t);
+    if (mLayer) P.draw(mLayer, under);
     P.draw(mShow, null);
     if (film.live) { film.render(now); renderer.resetState(); }
   }
@@ -219,6 +227,8 @@ export function makeEngine(canvas) {
     get gas() { return gas; }, get def() { return def; }, get age() { return age; }, get fps() { return fps; }, get rung() { return D.rung; }, get calm() { return calm; }, get extra() { return extra; },
     get shock() { return shock; }, get playing() { return playing; }, get film() { return film; },
     pick, reset, step, tick, draw, fire,
+    /** Settles when the picked shot can start. */
+    get ready() { return ready; },
     /** Moves the iris by dt seconds with no frame drawn, for a test that steps by hand. */
     settle(dt) { iris(fire(age), dt); },
     /** Sizes the canvas to w x h CSS pixels. */
@@ -242,7 +252,7 @@ export function makeEngine(canvas) {
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', kick);
       still.removeEventListener('change', quiet);
-      gas?.dispose(); mMarch?.dispose(); mShow?.dispose(); cloud.dispose(); sky.dispose(); film.dispose(); P.dispose(); renderer.dispose();
+      gas?.dispose(); mMarch?.dispose(); mLayer?.dispose(); mShow?.dispose(); cloud.dispose(); under.dispose(); sky.dispose(); film.dispose(); P.dispose(); renderer.dispose();
     },
   };
   return api;

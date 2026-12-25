@@ -1,10 +1,11 @@
 ---
 # stimming-rh6w
 title: 'Shader bench: wiring on every front'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T02:29:07Z
+updated_at: 2026-12-25T06:38:05Z
 parent: stimming-sluc
 ---
 
@@ -15,3 +16,14 @@ parent: stimming-sluc
 - [ ] Water and glass: caustics, glass sim
 - [ ] The rest
 - [ ] OWED.role is empty
+
+## 2026-12-24: wired (Tom: "Wire the 26 cards")
+
+28 fronts state a role; where the module's code shows it, also what they take and what they work with. Partners come from the modules' own imports. Takes are only the ones read in the code: Billows and Explosion (key, ambient, dt), Fire and Jet exhaust (dt, wind), Gobo (sun), Operator camera (dt).
+The Wiring tab now shows on these cards. Outside a system it names the driver that gives a signal; the toy hands it on.
+docs/reference/shader-use.md lists role, takes and partners per card.
+
+- [x] Role on every front but Vehicles (the Shared vehicles chat owns that front)
+- [ ] Takes for the modules not yet read line by line: Fog, Smoke, Caustics, Scene GI, Fluid 3D, the picture chain
+- [ ] Vehicles' role, with the Shared vehicles chat
+- [ ] Systems for these families (plan step 10), each on Tom's yes

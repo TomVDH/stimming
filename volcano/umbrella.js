@@ -51,14 +51,14 @@ void main() {
   o = vec4(min(m, vec2(1.4)) * uKeep, 0.0, 0.0);
 }`;
 
-/** The map and its step, on the gas of the shared Explosion. */
-export function makeUmbrella(ex) {
+/** The map and its step, on the gas of the shared Explosion. wind is a Vector2 in m/s. */
+export function makeUmbrella(ex, wind) {
   const { fluid } = ex;
   const map = () => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
   const maps = [map(), map()], tUmb = { value: maps[0].texture };
   const mat = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: fluid.vertex, fragmentShader: SPREAD(fluid.head), depthTest: false, depthWrite: false,
-    uniforms: { tMap: { value: null }, tDye: { value: null }, uDt: { value: 0 }, uWind: { value: ex.wind }, uKeep: { value: 1 } },
+    uniforms: { tMap: { value: null }, tDye: { value: null }, uDt: { value: 0 }, uWind: { value: wind }, uKeep: { value: 1 } },
   });
   let due = 0;
   return {

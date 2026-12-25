@@ -7,7 +7,7 @@ import { RAIN_SHARE, tarpConditions } from '../tarpwrap/conditions.js';
 import { makeTarp, STORM, swellAt, windAt as faceWind } from '../tarpwrap/sim.js';
 import { hubConditions } from '../transit/src/conditions.ts';
 import { STORM0, strength, volcanoConditions } from '../volcano/conditions.js';
-import { aloft, makeConditions } from '../shared/conditions.js';
+import { aloft, makeConditions, soak } from '../shared/conditions.js';
 import { bayConditions } from '../shared/bay-light.js';
 import { DECK_DRIFT, deckStand, deckTravel } from '../shared/clouddeck-fx.js';
 import { ROLLERS } from '../shared/ocean-rollers.js';
@@ -110,4 +110,28 @@ test('the state gives weather()\u2019s values, and open sea its own wind', () =>
   const now = makeConditions({ storm: 0.6, fog: 0.2, mean: k => offshoreWind(k) });
   assert.deepEqual(now.air, weather(0.6, { fog: 0.2 }));
   assert.ok(Math.abs(Math.hypot(now.steady().x, now.steady().z) - offshoreWind(0.6) * Math.hypot(SEA_WIND.x, SEA_WIND.z)) < 1e-9);
+});
+
+test('the ground wets fast and dries slowly', () => {
+  const now = makeConditions({ storm: 0 });
+  assert.equal(now.wet, 0);
+  now.set({ storm: 0.7 });
+  const full = soak(now.air.air);
+  now.to(5);
+  const up = now.wet / full;
+  assert.ok(up > 0.6 && up < 0.7, 'one time constant up');
+  now.to(200);
+  assert.equal(now.wet, full);
+  now.set({ storm: 0 });
+  now.to(205);
+  assert.ok(now.wet / full > 0.6, 'it dries more slowly');
+  now.to(400);
+  assert.equal(now.wet, 0);
+});
+
+test('a scene that starts in rain starts wet, and set() can place the water', () => {
+  const now = makeConditions({ storm: 0.7 });
+  assert.equal(now.wet, soak(now.air.air));
+  now.set({ wet: 0.2 });
+  assert.equal(now.wet, 0.2);
 });

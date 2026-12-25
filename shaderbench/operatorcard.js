@@ -18,7 +18,7 @@ const merged = (/** @type {string} */ k) => Object.assign({}, ...FRONTS.map(f =>
 const section = (/** @type {any} */ fx, /** @type {string[]} */ ...names) => fx.sections.filter((/** @type {any} */ s) => names.includes(s[0]));
 const FX = {
   units: { ...LENS_FX.units, ...FILM_FX.units, ...OPERATOR_FX.units },
-  id: 'operator', group: 'Operator camera', defaults: merged('defaults'), neutral: merged('neutral'), names: merged('names'), parts: merged('parts'),
+  id: 'operator', role: 'driver', takes: { dt: 'update(dt, subject)' }, partners: ['lens', 'film'], group: 'Operator camera', defaults: merged('defaults'), neutral: merged('neutral'), names: merged('names'), parts: merged('parts'),
   rows: FRONTS.flatMap(f => f.rows),
   sections: [...OPERATOR_FX.sections, ...section(LENS_FX, 'Glass'), ...section(FILM_FX, 'Shutter'), ...section(LENS_FX, 'Lens flare', 'Diffusion and dirt'), ...section(FILM_FX, 'Medium', 'Exposure and tone')],
 };
@@ -77,14 +77,16 @@ export function operatorCard(lens, film, bare) {
     },
     hide: (/** @type {string} */ k, /** @type {Record<string, any>} */ v) => k !== 'stop' && k !== 'blades' && lensIdle(k, v) || filmIdle(k, v),
     rehide: lens.rehide, loads: lens.loads, figs: { ...lens.figs, ...film.figs }, modes: film.modes, marks: film.marks, nameGroups: film.nameGroups,
-    nameTips: { ...lens.nameTips, ...film.nameTips }, units: pickKeys({ ...lens.units, ...film.units }, true),
+    nameTips: { ...lens.nameTips, ...film.nameTips, tele: ['The wide view.', 'Zoomed in on the subject.'], subject: ['The camera follows nothing.', 'The tower.', 'The lamp.', 'The pipe.', 'The airplane, while it flies.', 'The point of the last click.'] },
+    units: { ...pickKeys({ ...lens.units, ...film.units }, true), rail: [1, ' m', 1] },
     fmt: { ...lens.fmt, ...film.fmt, hour: (/** @type {number} */ x) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; } },
     names: { ...FX.names, tele: ['Out', 'In'], subject: ['None', 'Tower', 'Lamp', 'Pipe', 'Airplane', 'Point'], plane: ['Off', 'Distant', 'Overhead'] },
-    tips: { ...Object.fromEntries([...FX.rows, ...SCENE].map(r => [r[0], r[6]])), tele: 'Snaps the zoom in or out. A click on the picture snaps in on that point; a double click goes back out.',
-      subject: 'What the operator follows and focuses on while the zoom is in. A click on the picture sets it. A change pans to it.',
-      stop: 'Stops closed from wide open. Deepens the field; reduces vignetting, astigmatism and ghost size; increases diffraction spikes.',
-      blades: 'Blade count: the shape of blurred highlights and ghosts, and the number of diffraction spikes. Under 3 uses the lens\u2019s own.' },
-    knobs: [['tele', 'Zoom', 0, 1, 1, 0], ['subject', 'Subject', 0, 5, 1, 4], ...bare('operatorcam'), ...bare('lens'), ...bare('film'), ['plane', 'Airplane', 0, 2, 1, 2], ...SCENE.filter(k => k[0] !== 'plane').map(k => k.slice(0, 6))],
+    tips: { ...Object.fromEntries([...FX.rows, ...SCENE].map(r => [r[0], r[6]])), tele: 'Snaps the zoom in or out; a click on the picture snaps in on that point.',
+      subject: 'What the operator follows and focuses on while the zoom is in.',
+      stop: 'Stops closed from wide open: a deeper field, less vignetting, stronger spikes.',
+      blades: 'Blade count: the shape of blurred highlights and ghosts, and the count of spikes.',
+      plane: 'An airplane in the sky; it flies while Play runs.', rail: 'How far the Wide view\u2019s camera stands from the railing.' },
+    knobs: [['tele', 'Zoom', 0, 1, 1, 0], ['subject', 'Subject', 0, 5, 1, 4], ...bare('operatorcam'), ...bare('lens'), ...bare('film'), ['plane', 'Airplane', 0, 2, 1, 2], ...SCENE.filter(k => k[0] !== 'plane').map(k => (k[0] === 'rail' ? [k[0], 'Railing distance', ...k.slice(2, 6)] : k[0] === 'hour' ? [k[0], 'Time of day', ...k.slice(2, 6)] : k.slice(0, 6)))],
   };
 }
 /** Only the units of this card's own knobs. @param {Record<string, any>} units */

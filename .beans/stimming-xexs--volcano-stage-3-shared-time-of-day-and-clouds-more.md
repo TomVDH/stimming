@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-24T11:49:34Z
-updated_at: 2026-12-25T02:30:52Z
+updated_at: 2026-12-25T09:05:27Z
 ---
 
 Tom, 2026-12-24, on the longer column: 'This is looking very impressive.' Then his asks, one visible change at a time, Tom judges each:
@@ -43,3 +43,20 @@ Tom on the billows: 'Good, next: into clouds'. Built: volcano/umbrella.js. Seen 
 Open: plume.js still carries its own copy of the 3D fluid; shared/fluid3d.ts (stimming-y6mo) is the shared one. The billows (lobes that ride the gas) are the toy's own; a shared version needs its own bean and Tom's yes.
 
 Same day: the column moved to `shared/explosion.ts` (stimming-fdso).
+
+## The ash column against the papers, 2026-12-25
+
+Tom's ask: measure first, change nothing. Read back from the gas grid, stepped at 1/60 s. Heights are over the vent. The top is the highest slice with smoke over 0.1.
+
+| What | Ours | Papers |
+|---|---|---|
+| Climb, full hold | 815 m at 2 s, 1935 m at 10 s, 2145 m at 20 s | 180 to 715 m in 30 s (Sabancaya, small blasts); 22 kt nuclear cloud: 910 m at 10 s, 2010 m at 30 s (`DAWN_REAL` in `shaderbench/nukes/shots.js`, less the tower) |
+| Gas in the column | mean 100 to 150 m/s up to 1.5 km | 5 to 15 m/s in the buoyant part; 97 m/s at most at the vent (Sabancaya) |
+| First cloud widens | 0.37 m per m (full), 0.21 (half), 0.32 (tap) | 0.10 to 0.22 (Jodoin 2023) |
+| Steady column draws in air | 0.10 to 0.16 from 750 to 1250 m; 0.03 to 0.04 in the jet | 0.09 to 0.15 (Costa 2016); 0.15 +- 0.04 (Sabancaya) |
+| Full storm wind | top 3 % lower, no bend over the noise | top 56 % lower (Costa 2016) |
+| Widest at | 0.87 of the top | 0.68 to 0.75 of the top (Costa 2016) |
+
+A trial in the pane only: the gas clock at a third gives 1165 m at 10 s, 1795 m at 30 s, 2005 m at 45 s. The wind still does not bend it: the jet holds the axis to 950 m and the gas stays too fast.
+
+Source for Sabancaya: a thesis, University of Padua, "High-resolution video characterisation of Vulcanian plumes at Sabancaya volcano, Peru", chapters 5.3, 6.3 and 6.4.

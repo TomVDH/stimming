@@ -1,0 +1,113 @@
+// A diorama's camera: its turn, tilt and zoom round the block, and the canvas size.
+import { MathUtils, Vector3 } from 'three';
+import type { PerspectiveCamera, WebGLRenderer } from 'three';
+import { detail } from '../detail.js';
+import { reduced } from '../stim.js';
+import { floorHit, refocus, share } from './focus.js';
+import type { Floor } from './focus.js';
+
+/** The view. az and el are its bearing and pitch in degrees, dist its distance, lx, ly and lz its look-at point, and fov its lens. */
+export interface Cam {
+  az: number; el: number; zoom: number; dist: number; lx: number; ly: number; lz: number; fov: number;
+  /** The hand's limits: the least and the most pitch, and the zoom in and out. */
+  low: number; high: number; near: number; far: number;
+  /** How far the look-at point sinks at the least pitch, into the underground. */
+  dip: number;
+  /** How far the look-at point moves in depth from lz to the side that faces the camera. */
+  slide: number;
+  /** The half width that stays in view, and its value on a phone held upright. */
+  fit: number; narrow: number;
+  /** The extra distance for a view along the lines, where the block runs at the lens. */
+  end: number;
+}
+export type CamKey = keyof Cam;
+const rad = Math.PI / 180, AXES = ['az', 'el', 'zoom'] as const;
+// The camera closes the gap at this rate a second.
+const EASE = 9;
+/** Makes the view. It starts at cam, and moves cam's own numbers. floors are what a close view can look at. */
+export function makeView({ renderer, stage, camera, cam: CAM, floors, ends }: { renderer: WebGLRenderer; stage: HTMLElement; camera: PerspectiveCamera; cam: Cam; floors: readonly Floor[]; ends: readonly [number, number] }) {
+  let settled = () => {};
+  /** Runs fn when the picture's size changes for the speed. */
+  const onRung = (fn: () => void) => { settled = fn; };
+  const D = detail({ steps: 1, settle: 2, onChange: () => settled() });
+
+  /** The look-at point. */
+  const look = new Vector3();
+  const START = { ...CAM };
+  // The block's own look-at point for a bearing and a pitch.
+  const base = (az: number, el: number, to: Vector3) => to.set(CAM.lx, CAM.ly - CAM.dip * MathUtils.clamp((START.el - el) / (START.el - CAM.low), 0, 1), CAM.lz + CAM.slide * Math.cos(az * rad));
+  // A close view looks at the focus instead.
+  const focus = base(CAM.az, CAM.el, new Vector3()), next = focus.clone(), own = new Vector3(), ray = new Vector3();
+  function aim() {
+    const a = CAM.az * rad, e = CAM.el * rad;
+    look.lerpVectors(focus, base(CAM.az, CAM.el, own), share(CAM.zoom, CAM.near));
+    camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar((CAM.dist + CAM.end * Math.sin(a) ** 2) * CAM.zoom).add(look);
+    camera.lookAt(look);
+    // A far view needs no near plane at the lens. A longer way to it keeps close faces apart.
+    camera.near = MathUtils.clamp((camera.position.distanceTo(look) - 60) * 0.12, 0.5, 40);
+    // A narrow stage widens the lens until the fit width shows.
+    const fit = MathUtils.lerp(CAM.narrow, CAM.fit, MathUtils.smoothstep(camera.aspect, 0.6, 1));
+    const tall = 2 * Math.atan(fit / CAM.dist / camera.aspect) / rad;
+    camera.fov = Math.max(CAM.fov, Math.min(80, tall));
+    camera.updateProjectionMatrix();
+  }
+
+  // The view that the camera eases to: bearing and pitch in degrees, and the zoom.
+  const goal = { az: CAM.az, el: CAM.el, zoom: CAM.zoom };
+  /** Turns the view round the block by deg degrees. */
+  function turn(deg: number) { goal.az += deg; }
+  /** Tilts the view by deg degrees. A low view looks into the underground. */
+  function tilt(deg: number) { goal.el = MathUtils.clamp(goal.el + deg, CAM.low, CAM.high); }
+  /** Moves the camera out by a factor over 1, or in by one under 1. x and y are the pointer on the canvas, -1 to 1.
+   * Going in, the floor under the pointer keeps its place. Going out, the view returns to the block. */
+  function zoom(by: number, x = 0, y = 0) {
+    const from = goal.zoom;
+    goal.zoom = MathUtils.clamp(from * by, CAM.near, CAM.far);
+    if (goal.zoom >= from) return;
+    const hit = floorHit(camera.position, ray.set(x, y, 0.5).unproject(camera), floors, ends);
+    if (hit) next.copy(refocus(hit, base(goal.az, goal.el, own), next, from, goal.zoom, CAM.near) as Vector3);
+  }
+  /** Takes the view back to the start, the short way round. */
+  function home() {
+    goal.az = CAM.az + ((START.az - CAM.az) % 360 + 540) % 360 - 180;
+    goal.el = START.el;
+    goal.zoom = 1;
+  }
+  /** Sets one camera value at once. */
+  function put(id: CamKey, v: number) {
+    CAM[id] = v;
+    if (id === 'az' || id === 'el' || id === 'zoom') goal[id] = v;
+    aim();
+  }
+  /** Eases the camera on by dt seconds. Returns true while it moves. */
+  function step(dt: number): boolean {
+    let moving = false, moved = false;
+    for (const k of AXES) {
+      const left = goal[k] - CAM[k];
+      if (!left) continue;
+      // Reduced motion moves with no ease.
+      CAM[k] = reduced() || Math.abs(left) < (k === 'zoom' ? 0.0005 : 0.02) ? goal[k] : goal[k] - left * Math.exp(-EASE * dt);
+      moved = true;
+      moving ||= CAM[k] !== goal[k];
+    }
+    if (!focus.equals(next)) {
+      if (reduced() || focus.distanceTo(next) < 0.01) focus.copy(next); else focus.lerp(next, 1 - Math.exp(-EASE * dt));
+      moved = true;
+      moving ||= !focus.equals(next);
+    }
+    if (moved) aim();
+    return moving;
+  }
+
+  /** Fits the canvas to the stage. */
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    renderer.setPixelRatio(D.dpr(w, h));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    aim();
+  }
+  return { cam: CAM, look, D, onRung, aim, turn, tilt, zoom, home, put, step, resize };
+}
+export type View = ReturnType<typeof makeView>;

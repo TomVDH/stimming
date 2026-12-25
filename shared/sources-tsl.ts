@@ -111,14 +111,15 @@ export function waterColumn(T, G, { unit }) {
   };
   const sheet = (P, top) => {
     const h = P.y.sub(u.at.y).div(unit).toVar();
-    // The column leans out a little toward its top.
-    return fade(T, u.wall.mul(0.3), u.wall, abs(length(P.xz.sub(u.at.xz)).sub(u.radius.mul(h.mul(0.012).add(1))).sub(h.mul(u.flare)))).mul(fade(T, float(top).mul(0.7), float(top), h));
+    // The column leans out a little. Its crown curls out to three radii.
+    const lean = h.mul(0.012).add(1).add(smoothstep(0.55, 1, h.div(u.top)).mul(2));
+    return fade(T, u.wall.mul(0.3), u.wall, abs(length(P.xz.sub(u.at.xz)).sub(u.radius.mul(lean)).sub(h.mul(u.flare)))).mul(fade(T, float(top).mul(0.7), float(top), h));
   };
   return {
     u,
     push(v, { P }) {
       If(u.speed.greaterThan(0), () => {
-        const d = P.xz.sub(u.at.xz), way = d.div(max(length(d), unit)).mul(u.speed).mul(u.flare.add(0.05).add(smoothstep(0.72, 1, P.y.sub(u.at.y).div(unit).div(u.top)).mul(0.75))).toVar();
+        const d = P.xz.sub(u.at.xz), way = d.div(max(length(d), unit)).mul(u.speed).mul(u.flare.add(0.05).add(smoothstep(0.72, 1, P.y.sub(u.at.y).div(unit).div(u.top)).mul(1.5))).toVar();
         v.assign(mix(v, vec3(way.x, u.speed, way.y), sheet(P, u.top).mul(0.8)));
       });
     },

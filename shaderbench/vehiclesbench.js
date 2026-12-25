@@ -36,14 +36,15 @@ export function make(canvas, ctx) {
   scene.add(sun, new HemisphereLight(0xdfe4ea, 0x57544f, 1.5), floor);
 
   const V = makeVehicles({ keep: o => { owned.push(o); return o; }, add: o => { o.visible = false; scene.add(o); }, room });
-  /** Each kind that the card has shown, with its meshes. @type {Map<string, { meshes: import('three').Object3D[], draw: () => void }>} */
+  /** Each kind that the card has shown in each livery, with its meshes. @type {Map<string, { meshes: import('three').Object3D[], draw: () => void }>} */
   const built = new Map();
   const m = new Matrix4(), sway = makeSway(), front = makeSway(), rear = makeSway(), hung = makeSway(), still = makeSway();
   // The bendy bus's rear body hangs on the front one at the joint.
   const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung };
-  let vals = { kind: 'sedan', yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
+  const LIVERY = ['flemish', 'brussels'];
+  let vals = { kind: 'sedan', livery: 0, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
 
-  function build(kind) {
+  function build(name, kind) {
     const first = scene.children.length, { family, long, bodies } = VEHICLES[kind];
     let draw;
     if (family === 'car') {
@@ -53,19 +54,20 @@ export function make(canvas, ctx) {
       // Bodies with one model share its meshes.
       const count = new Map(), models = new Map();
       for (const b of bodies) count.set(b.body, (count.get(b.body) ?? 0) + 1);
-      for (const [id, n] of count) models.set(id, V.body(id, n));
+      for (const [id, n] of count) models.set(id, V.body(id, n, { livery: LIVERY[vals.livery] }));
       draw = () => {
         // The doors open on the side that faces the camera at yaw 0.
         for (const { body, at, back } of bodies) models.get(body).set(m.makeRotationY(back ? Math.PI : 0).setPosition(long / 2 - at, 0, 0), { near: back ? 0 : vals.doors, far: back ? vals.doors : 0, leads: !back, sway: SWAY[body] ?? still });
         for (const b of models.values()) b.done();
       };
     }
-    built.set(kind, { meshes: scene.children.slice(first), draw });
+    built.set(name, { meshes: scene.children.slice(first), draw });
   }
   function draw() {
-    if (!built.has(vals.kind)) build(vals.kind);
-    for (const [kind, { meshes }] of built) for (const o of meshes) o.visible = kind === vals.kind;
-    built.get(vals.kind).draw();
+    const now = `${vals.kind} ${VEHICLES[vals.kind].family === 'car' ? 0 : vals.livery}`;
+    if (!built.has(now)) build(now, vals.kind);
+    for (const [name, { meshes }] of built) for (const o of meshes) o.visible = name === now;
+    built.get(now).draw();
     const { long } = VEHICLES[vals.kind], tan = Math.tan(camera.fov * DEG / 2), dist = (long / 2 + 1) / tan / Math.max(0.6, camera.aspect) / vals.zoom + 3, a = vals.yaw * DEG, e = vals.pitch * DEG;
     camera.position.set(Math.sin(a) * Math.cos(e) * dist, 1 + Math.sin(e) * dist, Math.cos(a) * Math.cos(e) * dist);
     camera.lookAt(0, 1, 0);

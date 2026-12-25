@@ -4,6 +4,8 @@
 // The dye holds: r smoke, g heat, b mist, a dust.
 // The march (cloud.js) turns the plane into a volume and breaks its symmetry.
 
+import { billowTurn } from '../../shared/billows-fx.js';
+
 const VS = /* glsl */`in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 /** Full-screen passes on three's renderer. */
@@ -16,6 +18,8 @@ export function makePasses(THREE, renderer) {
   return {
     material: (fragmentShader, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false }),
     draw(material, target) { mesh.material = material; renderer.setRenderTarget(target); renderer.render(mesh, cam); },
+    /** Builds the materials' programs off the main thread, where the browser can. */
+    compile: materials => Promise.all(materials.map(m => { mesh.material = m; return renderer.compileAsync(mesh, cam); })),
     renderer,
     dispose() { geo.dispose(); },
   };
@@ -313,8 +317,8 @@ export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, s
   const m = Object.fromEntries(Object.entries({ VEL, DIV, RESID, RESTRICT, PROLONG, JACOBI, PROJECT, DYE, CARRY }).map(([k, src]) => [k, P.material(src, u)]));
   const swap = pair => { pair.reverse(); };
   const all = () => [...vel, ...dye, ...prs.flat(), ...div, ...res, ...offA, ...offB, ...lift];
-  let time = 0, turn = 0;
-  const weights = [1, 0];
+  let time = 0;
+  const turn = billowTurn(), weights = [0, 1];
   const grid = l => { u.uN.value.set(nr >> l, ny >> l); u.uCell.value = cell * 2 ** l; };
   const zero = t => { const r = P.renderer; r.setRenderTarget(t); r.clear(); };
   const smooth = (l, n) => {
@@ -350,14 +354,12 @@ export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, s
     P.draw(m.PROJECT, vel[1]); swap(vel);
     u.tVel.value = vel[0].texture;
     // The lobes ride the gas. Two sets take turns, and a set starts afresh while it is hidden.
-    const was = turn;
-    turn = (turn + dt / life) % 1;
+    const sets = turn.next(dt, life);
     [offA, offB].forEach((pair, i) => {
-      const a = (was + i * 0.5) % 1, b = (turn + i * 0.5) % 1;
-      u.uKeep.value = b < a ? 0 : 1;
+      u.uKeep.value = sets[i].keep;
       u.tOff.value = pair[0].texture;
       P.draw(m.CARRY, pair[1]); swap(pair);
-      weights[i] = 1 - Math.abs(2 * b - 1);
+      weights[i] = sets[i].weight;
     });
     // How far each cell's air has climbed, for the mist.
     u.uKeep.value = Math.exp(-dt / memory);
@@ -368,7 +370,7 @@ export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, s
   }
 
   function clear() {
-    time = 0; turn = 0; weights[0] = 1; weights[1] = 0;
+    time = 0; turn.clear(); weights[0] = 0; weights[1] = 1;
     const renderer = P.renderer, was = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
     for (const t of all()) { renderer.setRenderTarget(t); renderer.clear(); }
@@ -377,15 +379,15 @@ export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, s
   }
 
   return {
-    u, nr, ny, cell, step, clear,
+    u, nr, ny, cell, step, clear, materials: Object.values(m),
     /** The live grids, for a test's readback. */
     grids: () => ({ vel: vel[0], dye: dye[0], prs: prs[0][0], div: div[0] }),
     /** Writes the flow's sources now into the div grid, for a test. They are near 0 after a step. */
     residual() { grid(0); u.tVel.value = vel[0].texture; P.draw(m.DIV, div[0]); },
     get dye() { return dye[0].texture; }, get vel() { return vel[0].texture; },
     get offA() { return offA[0].texture; }, get offB() { return offB[0].texture; },
-    /** The two sets' weights, the larger one 1. */
-    get phase() { const k = Math.max(weights[0], weights[1]) || 1; return [weights[0] / k, weights[1] / k]; },
+    /** The two sets' weights. Their squares add up to 1. */
+    get phase() { return weights; },
     dispose() {
       for (const t of all()) t.dispose();
       for (const k of Object.keys(m)) m[k].dispose();

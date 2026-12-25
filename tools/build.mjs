@@ -132,6 +132,8 @@ menuEntries.push('shared/billows-tsl.ts', 'shared/billows.ts', 'shared/billows-f
 menuEntries.push('shared/explosion-tsl.ts', 'shared/explosion.ts', 'shared/explosion-drive.ts', 'shared/explosion-fx.ts');
 // The parts of a blast on WebGPU.
 menuEntries.push('shared/sources-tsl.ts', 'shared/flame-tsl.ts', 'shared/mist-tsl.ts', 'shared/shockwave-tsl.ts');
+// A dense cloud that runs over the ground: WebGPU, its WebGL2 twin, its front and its map.
+menuEntries.push('shared/surge-tsl.ts', 'shared/surge.ts', 'shared/surge-fx.ts', 'shared/surge-map.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
@@ -150,19 +152,21 @@ menuEntries.push('shared/atmosphere-tsl.ts');
 menuEntries.push('shared/atmosphere-gl.ts');
 menuEntries.push('shared/bay-light.ts');
 // Wet ground: film, puddles and streaks, for WebGL2.
-menuEntries.push('shared/wetground.ts');
+menuEntries.push('shared/wetground.ts', 'shared/wetground-fx.ts');
 // The surfaces' WebGL2 half.
 menuEntries.push('shared/surfaces-gl.ts');
 // The airplane's geometry and flight paths, for the lab and Albedo.
 menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
-menuEntries.push('shared/surfaces.ts');
+menuEntries.push('shared/surfaces.ts', 'shared/surfaces-outdoor.ts', 'shared/surfaces-fx.ts');
 // The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
 menuEntries.push('shared/conditions.ts');
 // Signals and systems: how shared modules connect (stimming-sluc).
-menuEntries.push('shared/signals.ts', 'shared/system-skyweather.ts');
+menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
-menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'trace', 'bvh', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+// Diorama kit: the parts of a cut-open block (stimming-mgeh).
+menuEntries.push(...readdirSync(join(root, 'shared/diorama')).filter(f => f.endsWith('.ts')).map(f => `shared/diorama/${f}`));
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.

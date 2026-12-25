@@ -16,4 +16,13 @@ export const zoneU = new Float32Array([...TUBE, ...OLD, ...BULB, ...TUBE, ...BUL
 // White suds, a touch warm or cool; brush cloth in faded navy, brick and oatmeal.
 export const dyeU = new Float32Array([...linFit(0.95, 0.02, 85), ...linFit(0.93, 0.015, 230), ...linFit(0.9, 0.025, 70)]);
 export const clothU = new Float32Array([...linFit(0.42, 0.06, 255), ...linFit(0.45, 0.1, 28), ...linFit(0.72, 0.03, 80)]);
+// Each run's suds take one tint: warm, plain or cool. They stay white.
+const SUDS = [[1, 0.965, 0.9], [1, 1, 1], [0.93, 0.97, 1]];
+export const sudsU = new Float32Array(SUDS[1]);
+let sudsAt = 1;
+// At Proceed: a tint that differs from the last run's.
+export function pickRun() {
+  sudsAt = (sudsAt + 1 + Math.floor(Math.random() * 2)) % 3;
+  sudsU.set(SUDS[sudsAt]);
+}
 export function mix3(a: number[], b: number[], k: number) { return a.map((v, i) => v + (b[i] - v) * k); }

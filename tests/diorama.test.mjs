@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeField, thicken } from '../shared/diorama/field.ts';
+
+const CELL = 0.5, LO = [-20, -10, -20], SIZE = [40, 24, 40];
+const BLOCKS = [{ lo: [-15, -1, -15], hi: [15, 0, 15], tone: 2 }, { lo: [2, 0, 2], hi: [3, 6, 3], tone: 5 }];
+const sd = ({ lo, hi }, p) => {
+  const d = p.map((v, i) => Math.max(lo[i] - v, v - hi[i])), most = Math.max(...d);
+  return most <= 0 ? most : Math.hypot(...d.map(v => Math.max(v, 0)));
+};
+
+test('the field is exact near a box, and never too long farther out', () => {
+  const F = makeField(BLOCKS, LO, SIZE, CELL), [nx, ny, nz] = F.n;
+  for (let k = 0; k < nz; k += 3) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i += 3) {
+    const p = [i, j, k].map((v, a) => F.lo[a] + (v + 0.5) * CELL), want = Math.min(...BLOCKS.map(b => sd(b, p))), got = F.dist[i + nx * (j + ny * k)];
+    if (want < CELL * 3) assert.ok(Math.abs(got - want) < 1e-5, `${p}: ${got} for ${want}`);
+    assert.ok(got <= want + 1e-5, `${p}: ${got} over ${want}`);
+    assert.ok(got > 0 === want > 0);
+  }
+});
+
+test('a cell at a box has the tone of that box', () => {
+  const F = makeField(BLOCKS, LO, SIZE, CELL), at = p => { const [i, j, k] = p.map((v, a) => Math.floor((v - F.lo[a]) / CELL)); return F.tone[i + F.n[0] * (j + F.n[1] * k)]; };
+  assert.equal(at([-10, 0.1, -10]), 2);
+  assert.equal(at([2.5, 4, 2.5]), 5);
+});
+
+test('no straight line slips through a thin slab or wall', () => {
+  const thin = [{ lo: [-15, 3.07, -15], hi: [15, 3.32, 15], tone: 0 }, { lo: [5.11, 3, -15], hi: [5.36, 12, 15], tone: 0 }];
+  const F = makeField(thin.map(b => thicken(b, CELL * 1.4)), LO, SIZE, CELL), at = (i, j, k) => F.dist[i + F.n[0] * (j + F.n[1] * k)], k = F.n[2] >> 1;
+  for (let i = 12; i < F.n[0] - 12; i++) assert.ok(F.dist.some((d, c) => c % F.n[0] === i && Math.floor(c / F.n[0]) % F.n[1] < 28 && Math.floor(c / F.n[0] / F.n[1]) === k && d < 0));
+  assert.ok(Array.from({ length: F.n[0] }, (_, i) => at(i, 36, k)).some(d => d < 0));
+  assert.equal(thicken(thin[0], 1).hi[1], 3.32);
+});
+
+const { Scene, MeshBasicMaterial } = await import('three');
+const { makeParts, KINDS, TONES } = await import('../shared/diorama/parts.ts');
+const { makeCurbs } = await import('../shared/diorama/curb.ts');
+const block = () => { const scene = new Scene(), kinds = []; return { scene, kinds, P: makeParts({ scene, front: 10, paint: k => { kinds.push(k); return new MeshBasicMaterial(); } }) }; };
+
+test('a big solid box goes to the field, and a thin one or one past the front does not leave the shadow map', () => {
+  const { P, kinds } = block();
+  P.box('wall', 3, 0, 0, 2, 0, 4);
+  P.box('steel', 0, 5, 0, 0.1, 0, 0.1);
+  P.box('road', 0, 5, -1, 0, 8, 20);
+  assert.deepEqual(P.blocks.map(b => b.lo), [[0, 0, 0], [0, -1, 8]]);
+  assert.equal(P.blocks[0].tone, Object.keys(TONES).indexOf('wall'));
+  P.weld();
+  assert.deepEqual(kinds, ['solid', 'big']);
+  assert.equal(P.solid.big.geometry.attributes.position.count, 36);
+  assert.equal(P.solid.solid.geometry.attributes.position.count, 72);
+  assert.ok(P.solid.solid.castShadow && !P.solid.big.castShadow);
+  P.mapBig(true);
+  assert.ok(P.solid.big.castShadow);
+});
+
+test('a slab leaves its holes open and keeps the rest', () => {
+  const { P } = block();
+  P.slab('floor', 0, 10, 0, 1, 0, 8, [{ a: 2, b: 4, c: 3, d: 5 }]);
+  const area = P.blocks.reduce((sum, { lo, hi }) => sum + (hi[0] - lo[0]) * (hi[2] - lo[2]), 0);
+  assert.equal(area, 76);
+  assert.ok(!P.blocks.some(({ lo, hi }) => lo[0] < 3 && hi[0] > 3 && lo[2] < 4 && hi[2] > 4));
+});
+
+test('each kind takes its parts, and a curb faces up along its whole line', () => {
+  const { P, kinds, scene } = block();
+  P.into('left', () => P.box('wall', 0, 1, 0, 3, 0, 5));
+  makeCurbs(P, 0.15)([[0, 0], [6, 0], [6, 6]], [0, 1]);
+  P.weld();
+  assert.deepEqual(kinds, KINDS.filter(k => k === 'wire' || k === 'left'));
+  const { position, normal } = scene.children[0].geometry.attributes;
+  for (let i = 0; i < position.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => [position.getX(i + k), position.getY(i + k), position.getZ(i + k)]);
+    const u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k]), up = u[2] * v[0] - u[0] * v[2];
+    if (normal.getY(i) === 1) assert.ok(up > 0);
+    assert.ok(Math.max(a[1], b[1], c[1]) <= 0.162 + 1e-6);
+  }
+});
+
+const { Color, MathUtils } = await import('three');
+const { makeCut } = await import('../shared/diorama/cut.ts');
+const cutOf = () => makeCut({
+  dark: new Color(0), x0: -10, x1: 12, back: -20, front: 8, ways: { left: [40, 11], right: [40, 13], back: [50, 21], front: [30, 8] },
+  high: [-4, -1], highFront: [-1, 0], storeys: [{ below: 0, foot: -5, top: -1 }, { foot: 0, top: 6 }], earth: [-1, -9],
+});
+
+test('a wall opens for the camera, stays open a little past the edge, and shuts behind it', () => {
+  const cut = cutOf(), at = az => { cut.step(az, -10, 0, true); return Object.entries(cut.open).filter(([, u]) => u.value === 1).map(([k]) => k); };
+  assert.deepEqual(at(0), ['front']);
+  assert.deepEqual(at(45), ['front', 'right']);
+  assert.deepEqual(at(180), ['back']);
+  // The edge of the front wall lies at 90 degrees less the angle.
+  assert.deepEqual(at(270 + 13), ['left']);
+  assert.deepEqual(at(270 + 15), ['front', 'left']);
+  assert.deepEqual(at(270 + 12), ['front', 'left']);
+  assert.deepEqual(at(270 + 10), ['left']);
+});
+
+test('a wall takes its time to sink, and the lines go short only on the camera\'s side and only for a low look', () => {
+  const cut = cutOf();
+  let steps = 0;
+  cut.step(0, 5, 0, true);
+  while (cut.step(180, 5, 0.1)) steps++;
+  assert.ok(MathUtils.inverseLerp(0, cut.values.time / 0.1, steps) > 0.7);
+  assert.deepEqual(cut.uReach.value.toArray(), [40, 40, 50, 30]);
+  cut.step(90, -10, 0, true);
+  assert.deepEqual(cut.uReach.value.toArray().map(Math.round), [40, 13, 50, 30]);
+});
+
+test('the shader of a wall holds each storey, and a tube is a tube only where the host has one', () => {
+  const cut = cutOf(), shade = k => { const s = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '#include <clipping_planes_fragment>' }; cut.paint(k).userData.cut(s); return s; };
+  assert.match(shade('left').fragmentShader, /vP\.y < 0\.0000 \? vec2\(-5\.0000, -1\.0000\) : vec2\(0\.0000, 6\.0000\)/);
+  assert.equal(shade('left').uniforms.uOpen, cut.open.left);
+  assert.ok(!shade('tubeA').uniforms.uAxis && !shade('solid').fragmentShader.includes('uOpen'));
+});

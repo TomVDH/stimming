@@ -6,7 +6,10 @@ export const G = 9.81;
 export const C_SOUND = 343;
 // The mountain stands at true scale: lengths grow by L, speeds by its root.
 const L = 3.5, V = Math.sqrt(L);
-export const VENT = [0, RIM_H - 20, 0];
+/** The old summit's vent, and the vent now: it sinks when the mountain breaks. */
+export const SUMMIT = Object.freeze([0, RIM_H - 20, 0]);
+export const VENT = [...SUMMIT];
+export function sinkVent(y) { VENT[1] = y; }
 const rnd = (a, b) => a + Math.random() * (b - a);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // A normal sample, for the spread of bomb angles.
@@ -17,6 +20,12 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
     t: 0, maxSparks, maxPuffs, scale: 1,
     sparks: [], puffs: [], bolts: [], rings: [], emitters: [], events: [],
     pressure: 0, charging: false,
+    // Past full pressure: over runs 0 to 1. wound follows it, and heals slowly after the blast.
+    over: 0, wound: 0,
+    // What the mountain remembers: long holds fill it, quiet empties it. gloom is what the sky shows of it.
+    dread: 0, gloom: 0, quiet: 0, broken: false,
+    // The white of the great flash, 0 to 1.
+    blind: 0,
     heat: 0.2, flash: 0, glare: 0, tremor: 0, wind: 0.45,
     steamT: 0, soft: false,
     // How full the crater is, 0 to 1; lava.js fills it.
@@ -27,19 +36,24 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
 /* ---------- triggers ---------- */
 export function charge(W, on) { W.charging = on; }
 
-// The blast: size runs from 0.1 (a tap) to 1 (a full hold).
-export function blast(W, size) {
+/** Seconds to full pressure, and the seconds more that the mountain can hold. */
+export const FULL = 2.5, HOLD = 9.5;
+
+// The blast: size runs from 0.1 (a tap) to 1 (a full hold). over is the overpressure of a longer hold, 0 to 1.
+export function blast(W, size, over = 0) {
   const s = Math.max(0.1, Math.min(1, size));
   const soft = W.soft ? 0.6 : 1;
-  W.pressure = 0; W.charging = false;
-  W.flash = Math.max(W.flash, (0.45 + 0.55 * s) * soft);
-  W.glare = Math.max(W.glare, (0.5 + 0.5 * s) * soft);
-  W.heat = Math.max(W.heat, 1 + s);
+  W.pressure = 0; W.over = 0; W.charging = false;
+  // A long hold adds a third.
+  W.dread = Math.min(1, W.dread + 0.34 * Math.min(1, over / 0.5)); W.quiet = 0;
+  W.flash = Math.max(W.flash, (0.45 + 0.55 * s) * (1 + 0.5 * over) * soft);
+  W.glare = Math.max(W.glare, (0.5 + 0.5 * s) * (1 + 0.5 * over) * soft);
+  W.heat = Math.max(W.heat, 1 + s + 0.5 * over);
   // Bombs: big clasts on wide ballistic arcs.
-  const nb = Math.round((10 + 90 * s) * W.scale * soft);
+  const nb = Math.round((10 + 90 * s) * (1 + 0.6 * over) * W.scale * soft);
   for (let i = 0; i < nb; i++) {
     const th = Math.min(0.9, Math.abs(gauss()) * (0.26 + 0.1 * s)), az = rnd(0, Math.PI * 2);
-    const v = (34 + 58 * s) * V * rnd(0.5, 1.05);
+    const v = (34 + 58 * s) * (1 + 0.25 * over) * V * rnd(0.5, 1.05);
     // A bomb's skin cools slowly in flight; it fades fast only once it lands.
     addSpark(W, {
       kind: 1, v: [Math.sin(th) * Math.cos(az) * v, Math.cos(th) * v, Math.sin(th) * Math.sin(az) * v],
@@ -47,16 +61,16 @@ export function blast(W, size) {
     });
   }
   // The fountain and the column run as emitters over time.
-  W.emitters.push({ kind: 'fountain', age: 0, dur: 1.5 + 9 * s, rate: (140 + 380 * s) * W.scale * soft, s, acc: 0 });
+  W.emitters.push({ kind: 'fountain', age: 0, dur: 1.5 + 9 * s + 6 * over, rate: (140 + 380 * s) * W.scale * soft, s, acc: 0 });
   // The vent feeds the column for minutes: 4 min after a full hold, 8 s after a tap.
-  W.emitters.push({ kind: 'ash', age: 0, dur: 6 + 234 * s * s, rate: 7 + 26 * s, s, acc: 0 });
+  W.emitters.push({ kind: 'ash', age: 0, dur: 6 + 234 * s * s, rate: 7 + 26 * s, s, over, acc: 0 });
   // A column over a third of full size makes lightning.
   if (s > 0.35) {
-    const n = Math.round(1 + 5 * (s - 0.35) / 0.65);
+    const n = Math.round(1 + 5 * (s - 0.35) / 0.65 + 4 * over);
     for (let i = 0; i < n; i++) W.emitters.push({ kind: 'bolt', age: 0, at: rnd(1.2, 2.5 + 9 * s), dur: 13, s });
   }
-  W.rings.push({ age: 0, amp: 0.3 + 0.7 * s, hit: false });
-  W.events.push({ type: 'blast', size: s, x: VENT[0], y: VENT[1], z: VENT[2] });
+  W.rings.push({ age: 0, amp: (0.3 + 0.7 * s) * (0.75 + 0.75 * over), hit: false, s, over });
+  W.events.push({ type: 'blast', size: s, over, x: VENT[0], y: VENT[1], z: VENT[2] });
 }
 
 function addSpark(W, o) {
@@ -103,13 +117,15 @@ function boltPath(a, b, depth, rough) {
 }
 function spawnBolt(W, s) {
   // The bolt lives in the lower column, where charge separates.
-  const cand = W.puffs.filter(p => p.kind === 0 && p.y > VENT[1] + 150 * L && p.y < VENT[1] + 1300 * L);
+  const cand = W.puffs.filter(p => p.kind === 0 && p.y > VENT[1] + 100 * L && p.y < VENT[1] + 1300 * L);
   if (!cand.length) return;
+  // A bolt stays inside the ash.
+  const top = Math.max(...cand.map(p => p.y));
   const A = cand[(Math.random() * cand.length) | 0];
   const a = [A.x + rnd(-0.4, 0.4) * A.r, A.y, A.z + rnd(-0.3, 0.3) * A.r];
   let b;
   if (Math.random() < 0.45) b = [VENT[0] + rnd(-60, 60) * L, VENT[1] + rnd(10, 60) * L, VENT[2] + rnd(-40, 40) * L];
-  else { const B = cand[(Math.random() * cand.length) | 0]; b = [B.x + rnd(-150, 150) * L, B.y + rnd(-200, 120) * L, B.z + rnd(-80, 80) * L]; }
+  else { const B = cand[(Math.random() * cand.length) | 0]; b = [B.x + rnd(-0.9, 0.9) * B.r, Math.min(B.y + rnd(-200, 120) * L, top), B.z + rnd(-0.5, 0.5) * B.r]; }
   const segs = [];
   const main = boltPath(a, b, 4, 0.22);
   for (let i = 1; i < main.length; i++) segs.push([main[i - 1], main[i], 1]);
@@ -129,13 +145,26 @@ function spawnBolt(W, s) {
   W.events.push({ type: 'bolt', x: mid[0], y: mid[1], z: mid[2], s });
 }
 
+/** The warning: how far the last line down the scar has opened, 0 to 1. */
+export const lastLine = W => (W.broken ? 0 : smooth(0.88, 0.99, W.gloom));
+
 /* ---------- step ---------- */
 // dt is the sim step. ambient is 0 when ambient motion sleeps.
 export function step(W, dt, { ambient = 1 } = {}) {
   W.t += dt;
   const soft = W.soft;
-  // Pressure builds over 2.5 s while the hold lasts.
-  if (W.charging) W.pressure = Math.min(1, W.pressure + dt / 2.5);
+  // Pressure builds while the hold lasts; past full it strains the mountain, until that blows by itself.
+  if (W.charging) {
+    if (W.pressure < 1) W.pressure = Math.min(1, W.pressure + dt / FULL);
+    else if (W.over < 1) { W.over = Math.min(1, W.over + dt / HOLD); if (W.over >= 1) W.events.push({ type: 'burst', x: VENT[0], y: VENT[1], z: VENT[2] }); }
+  } else W.over = Math.max(0, W.over - dt / 3);
+  // Half a minute of quiet, then dread fades in three and a half.
+  W.quiet = W.charging ? 0 : W.quiet + dt;
+  if (W.quiet > 30) W.dread = Math.max(0, W.dread - dt / 210);
+  W.gloom += (W.dread - W.gloom) * (1 - Math.exp(-dt / 4));
+  // At full dread the cracks no longer heal.
+  const open = Math.max(W.over, 0.32 * lastLine(W));
+  W.wound += (open - W.wound) * (1 - Math.exp(-dt / (open > W.wound ? 0.3 + 2 * (W.over < open ? 1 : 0) : 12)));
   let fount = 0;
   // Emitters.
   for (let i = W.emitters.length - 1; i >= 0; i--) {
@@ -160,11 +189,12 @@ export function step(W, dt, { ambient = 1 } = {}) {
       e.acc += e.rate * (0.25 + 0.75 * k) * dt;
       while (e.acc >= 1) {
         e.acc -= 1;
-        const v = (35 + 75 * e.s) * V * (0.5 + 0.5 * k) * rnd(0.7, 1.1);
+        // The puffs only place the bolts, so they keep below the ash's top.
+        const low = 1 - 0.5 * W.wind, v = (28 + 60 * e.s) * low * V * (0.5 + 0.5 * k) * rnd(0.7, 1.1);
         addPuff(W, {
           kind: 0, p: [VENT[0] + rnd(-12, 12) * L, VENT[1] + rnd(0, 20) * L, VENT[2] + rnd(-12, 12) * L],
           v: [rnd(-9, 9) * V, v, rnd(-9, 9) * V], r: rnd(22, 40) * L * (0.7 + 0.5 * e.s),
-          life: rnd(80, 140) * V, lift: (12 + 26 * e.s) * V * rnd(0.7, 1.2), hot: 0.7 + 0.3 * k, dens: rnd(0.8, 1.1),
+          life: rnd(80, 140) * V, lift: (6 + 13 * e.s) * low * V * rnd(0.7, 1.2), hot: 0.7 + 0.3 * k, dens: rnd(0.8, 1.1),
         });
       }
     } else if (e.kind === 'bolt') {
@@ -175,7 +205,7 @@ export function step(W, dt, { ambient = 1 } = {}) {
   // The vent glow eases toward its target; the hold makes it pulse.
   const pulse = W.charging ? 0.12 * Math.sin(W.t * 11) * W.pressure : 0;
   // A full crater glows brighter.
-  const target = 0.2 + 0.18 * W.fill + 0.75 * W.pressure + pulse + fount * 1.3;
+  const target = 0.2 + 0.18 * W.fill + 0.75 * W.pressure + 0.35 * W.over + pulse + fount * 1.3;
   W.heat += (target - W.heat) * (1 - Math.exp(-dt * (target > W.heat ? 6 : 0.9)));
   W.flash *= Math.exp(-dt / 0.12);
   W.glare *= Math.exp(-dt / 0.9);
@@ -201,7 +231,8 @@ export function step(W, dt, { ambient = 1 } = {}) {
   }
   for (let i = W.rings.length - 1; i >= 0; i--) {
     W.rings[i].age += dt;
-    if (W.rings[i].age * C_SOUND > 3200) W.rings.splice(i, 1);
+    // The boom takes 25 s to the village; the clouds close behind a big one until 48 s.
+    if (W.rings[i].age > (W.rings[i].s > 0.35 ? 48 : 27)) W.rings.splice(i, 1);
   }
 }
 
@@ -303,5 +334,12 @@ export function busy(W) {
 export function clear(W) {
   W.sparks.length = 0; W.puffs.length = 0; W.bolts.length = 0; W.rings.length = 0;
   W.emitters.length = 0; W.events.length = 0;
-  W.pressure = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
+  W.pressure = 0; W.over = 0; W.wound = 0; W.dread = 0; W.gloom = 0; W.quiet = 0; W.blind = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
 }
+
+/** The Dev row for what the mountain remembers. */
+export const DREAD_FX = {
+  id: 'dread', group: 'Dread', defaults: { level: 0 },
+  rows: [['level', 'Dread', 0, 1, 0.01, 0, 'How red the world has gone. Three long holds fill it; it fades in 4 quiet minutes.']],
+  sections: [['Dread', ['level']]],
+};

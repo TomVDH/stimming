@@ -10,18 +10,36 @@ import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { SEA_FX } from '../shared/water-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { GLASS_FX } from '../shared/glass-fx.js';
+import { SMOKEFIRE } from '../shared/system-smokefire.js';
+import { FIRE_FX } from '../shared/fire-fx.js';
+import { JET_FX } from '../shared/jet-fx.js';
+import { BILLOWS_FX } from '../shared/billows-fx.js';
+import { EXPLOSION_FX } from '../shared/explosion-fx.js';
+import { SURFACES_FX } from '../shared/surfaces-fx.js';
+import { SURGE_FX } from '../shared/surge-fx.js';
+import { WETGROUND_FX } from '../shared/wetground-fx.js';
+import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
+import { SKIN_FX } from '../shared/diorama/skin-fx.js';
+import { BLOCKLIGHT_FX } from '../shared/diorama/light-fx.js';
+import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
+import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
+import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
+import { FOLK_FX } from '../shared/diorama/folk-fx.js';
 
 /** Every system, in the order the bench lists them. */
-export const SYSTEMS = [SKYWEATHER];
+export const SYSTEMS = [SKYWEATHER, SMOKEFIRE];
+// The diorama kit's fronts.
+const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURFACES_FX, SURGE_FX, WETGROUND_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // The system gives the frame step itself.
 const CLOCK = 'system';
 
 /** The fronts a card shows, of those that say their wiring. @param {any} card */
-const frontsOf = card => (card?.fx ? (card.fx.of ?? [card.fx.id]).map((/** @type {string} */ id) => FRONTS[id]).filter(Boolean) : []);
+// A front outside a system is the card's own.
+const frontsOf = card => (card?.fx ? (card.fx.of ?? [card.fx.id]).map((/** @type {string} */ id) => FRONTS[id] ?? (card.fx.id === id && card.fx.role ? card.fx : null)).filter(Boolean) : []);
 /** The card that shows a front. @param {Record<string, any>} bench @param {string} id */
 const cardOf = (bench, id) => Object.keys(bench).find(c => bench[c].fx && (bench[c].fx.id === id || bench[c].fx.of?.includes(id))) ?? null;
 
@@ -33,12 +51,13 @@ export function wiringOf(cardId, bench) {
   const card = bench[cardId], fronts = frontsOf(card);
   if (!fronts.length) return null;
   const ids = fronts.map((/** @type {any} */ f) => f.id), systems = SYSTEMS.filter(s => ids.some((/** @type {string} */ id) => /** @type {readonly string[]} */ (s.modules).includes(id)));
-  const mates = [...new Set(systems.flatMap(s => s.modules))].map(id => FRONTS[id]).filter(Boolean);
+  // Outside a system, the toy hands a signal on from any driver that gives it.
+  const mates = (systems.length ? [...new Set(systems.flatMap(s => s.modules))] : Object.keys(FRONTS)).map(id => FRONTS[id]).filter(Boolean);
   /** @param {string} id */
-  const ref = id => ({ id, name: id === CLOCK ? 'System clock' : FRONTS[id]?.group ?? id, card: id === CLOCK ? null : cardOf(bench, id) });
+  const ref = id => ({ id, name: id === CLOCK ? 'System clock' : FRONTS[id]?.group ?? bench[cardOf(bench, id) ?? '']?.name ?? id, card: id === CLOCK ? null : cardOf(bench, id) });
   const takes = fronts.flatMap((/** @type {any} */ f) => Object.entries(f.takes ?? {}).map(([signal, call]) => ({
     signal, call: String(call), meaning: SIG[signal][1], unit: SIG[signal][0],
-    from: signal === 'dt' ? [ref(CLOCK)] : mates.filter(m => m.gives?.includes(signal)).map(m => ref(m.id)),
+    from: signal === 'dt' ? (systems.length ? [ref(CLOCK)] : []) : mates.filter(m => m.gives?.includes(signal)).map(m => ref(m.id)),
   })));
   const gives = fronts.flatMap((/** @type {any} */ f) => (f.gives ?? []).map((/** @type {string} */ signal) => ({
     signal, meaning: SIG[signal][1], unit: SIG[signal][0],
@@ -75,7 +94,7 @@ function codeFor(sys, fronts) {
   ].join('\n');
 }
 /** Each system's maker, by id. */
-const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather' });
+const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather', smokefire: 'makeSmokeFire' });
 
 const esc = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }))[c]);
 
@@ -136,7 +155,7 @@ export function wiringHtml(w) {
   const links = list => list.map(link).join(', ');
   const sig = (/** @type {any} */ r, /** @type {string} */ tail) => `<div class="s"><code>${esc(r.signal)}</code><span>${esc(r.meaning)}</span><small>${esc(r.unit)}</small><div class="v">${tail}</div></div>`;
   return `<div class="wd">${wiringSvg(w)}</div>`
-    + (w.takes.length ? `<h3>Takes</h3>${w.takes.map(r => sig(r, `From ${links(r.from) || 'no driver'} · <code>${esc(r.call)}</code>`)).join('')}` : '')
+    + (w.takes.length ? `<h3>Takes</h3>${w.takes.map(r => sig(r, `From ${links(r.from) || 'the toy'} · <code>${esc(r.call)}</code>`)).join('')}` : '')
     + (w.gives.length ? `<h3>Gives</h3>${w.gives.map(r => sig(r, r.to.length ? `To ${links(r.to)}` : 'To the toy\u2019s own shaders')).join('')}` : '')
     + (w.partners.length ? `<h3>Works with</h3><div class="s"><div class="v p">${links(w.partners)}</div></div>` : '')
     + `<h3>Files</h3>${w.files.map(f => `<div class="s"><code>${esc(f.file)}</code><span></span><small>${esc(f.backend)}</small></div>`).join('')}`

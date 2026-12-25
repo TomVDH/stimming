@@ -2,7 +2,7 @@
 import { Matrix4 } from 'three';
 import { TRAINS } from '../../../shared/vehicles/sizes.js';
 import type { BodyId } from '../../../shared/vehicles/sizes.js';
-import { FAR, FLOOR, STATION, SUB, TRAIN_WIRE, WIRE } from '../dims.ts';
+import { FAR, FLOOR, STATION, SUB, SUBWAY, TRAIN_WIRE, WIRE } from '../dims.ts';
 import { makeRail, midsOf, onTrack, STOCK } from '../rail.ts';
 import type { Pose } from '../../../shared/trafficsim.js';
 import type { Body } from '../../../shared/vehicles/index.js';
@@ -28,7 +28,7 @@ const COACH: Plan['stand'] = [[-11.9, 0.3], [-11.6, -0.4], [-7.1, 0.05], [-3.6, 
 const EXPRESS: Plan['stand'] = [[-7.4, 0.05], [-1.2, -0.05], [4.6, 0]], NOSE: Plan['stand'] = [[-8, 0.05], [0.6, 0]];
 // By the doors, on the lower floor and on the upper one.
 const DECKS: Plan['stand'] = [[-7.2, 0.3], [-6.7, -0.4], [6.8, 0.35], [7.2, -0.25], [-3.5, 0.05, -0.36], [1.8, 0, -0.36], [-5.3, 0.05, 1.72], [-0.1, 0, 1.72], [3.6, -0.05, 1.72]];
-const REAL: { kind: Stock; floor: number; shift: number; driver?: readonly [number, number]; cars: Plan[] }[] = [
+const ALL: { kind: Stock; floor: number; shift: number; driver?: readonly [number, number]; cars: Plan[] }[] = [
   { kind: 'sub', floor: SUB.rise, shift: 1, cars: [{ body: 'subCab', stand: STAND }, { body: 'subMid', stand: STAND }, { body: 'subCab', back: true, stand: STAND }] },
   { kind: 'train', floor: TRAINS.train.floor, shift: 0.5, driver: TRAINS.train.driver, cars: [{ body: 'trainCab', stand: AISLE }, { body: 'trainMid', stand: AISLE }, { body: 'trainCab', back: true, stand: AISLE }] },
   { kind: 'ic', floor: TRAINS.ic.floor, shift: 0.3, driver: TRAINS.ic.driver, cars: [{ body: 'icLoco', stand: [] }, { body: 'icCoach', stand: COACH }, { body: 'icCoach', back: true, stand: COACH }] },
@@ -38,16 +38,18 @@ const REAL: { kind: Stock; floor: number; shift: number; driver?: readonly [numb
     { body: 'tramCab', stand: AFT }, { body: 'tramHung', stand: HUNG }, { body: 'tramMid', stand: [[-0.9, 0.1], [0.4, -0.1]] }, { body: 'tramHung', stand: HUNG }, { body: 'tramCab', back: true, stand: AFT },
   ] },
 ];
+const REAL = ALL.filter(r => SUBWAY || r.kind !== 'sub');
 // The overhead wire over the rails of each kind.
 const OVER: Record<Stock, number> = { tram: WIRE.y, train: TRAIN_WIRE.y - HIGH, ic: TRAIN_WIRE.y - HIGH, hst: TRAIN_WIRE.y - HIGH, double: TRAIN_WIRE.y - HIGH, sub: 0 };
+// The trams and the subway wear the Brussels colours (Tom, 2026-12-25). Trains have one livery each.
 // Cars with the same model share its meshes. The third coach of the IC is one more.
 const SETS = REAL.map(r => {
   const own = ofKind(r.kind), models = new Map<BodyId, Body>();
-  for (const { body } of r.cars) if (!models.has(body)) models.set(body, V.body(body, own.length * r.cars.filter(c => c.body === body).length + (body === 'icCoach' ? 1 : 0), { wire: OVER[r.kind] }));
+  for (const { body } of r.cars) if (!models.has(body)) models.set(body, V.body(body, own.length * r.cars.filter(c => c.body === body).length + (body === 'icCoach' ? 1 : 0), { wire: OVER[r.kind], livery: 'brussels' }));
   return { ...r, own, models };
 });
 
-const m = new Matrix4(), JOINT = STOCK.tram.gap / 2, folds = V.body('tramFold', ofKind('tram').length * (STOCK.tram.cars.length - 1)), BOGIE = TRAINS.tram.bogie!;
+const m = new Matrix4(), JOINT = STOCK.tram.gap / 2, folds = V.body('tramFold', ofKind('tram').length * (STOCK.tram.cars.length - 1), { livery: 'brussels' }), BOGIE = TRAINS.tram.bogie!;
 // The middle and the heading of each car of one train, and the tram's joints.
 const spot = (): Pose => ({ x: 0, z: 0, dx: 1, dz: 0 }), CAR = Array.from({ length: 8 }, spot), FOLD = Array.from({ length: 4 }, spot);
 // A car past the light is not drawn. DARK is its middle's place.

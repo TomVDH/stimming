@@ -8,6 +8,7 @@ import { FOAM_CELLS, FOAM_SIZES } from '../shared/foamfluid.js';
 import { FOAMFIELD_CELLS, FOAMFIELD_DEFAULTS, FOAMFIELD_SIZES, fieldSizes } from '../shared/foamfield.js';
 import { SEA_FX, SPUME_FROM, seaIdle } from '../shared/water-fx.js';
 import { csEta, csFocus, csRay } from '../shared/caustics-fx.js';
+import { wdSpread } from '../shared/wetground-fx.js';
 import { FIG_W, clamp, dot, ends, many, n1, part, path, plot, text } from './figs.js';
 
 const f2 = x => x.toFixed(2);
@@ -260,6 +261,22 @@ const bend = {
 };
 /** Caustics' figure, by section of CAUSTICS_FX. @type {Record<string, import('./figs.js').Fig[]>} */
 export const CAUSTICS_FIGS = { Refraction: [bend] };
+
+/* ---------- wet ground ---------- */
+const spread = {
+  name: 'Mirror blur', h: 122, tip: 'A post on a puddle, and on the wet film beside it. The image blurs more the higher the point stands. Widths are three times too large.',
+  draw: v => {
+    const level = 58, k = 25, side = 75, high = 2, half = 0.08;
+    const post = (x, rough, name) => {
+      const w = h => (half + wdSpread(rough, h) / 2) * side;
+      return `<path class="line" d="M${n1(x - half * side)} ${level}V${level - high * k}H${n1(x + half * side)}V${level}"/>`
+        + `<path class="thin" d="M${n1(x - w(0))} ${level}L${n1(x - w(high))} ${level + high * k}H${n1(x + w(high))}L${n1(x + w(0))} ${level}"/>${text(x + 24, level - 6, name, 'start')}`;
+    };
+    return [`${post(90, v.still, 'Puddle')}${post(240, v.film, 'Film')}<path class="grid" d="M0 ${level}H${FIG_W}"/>`, `${high} m up: ${Math.round(wdSpread(v.still, high) * 100)} cm in a puddle, ${Math.round(wdSpread(v.film, high) * 100)} cm on the film`];
+  },
+};
+/** Wet ground's figure, by section of WETGROUND_FX. @type {Record<string, import('./figs.js').Fig[]>} */
+export const WETGROUND_FIGS = { Mirror: [spread] };
 
 /** Water's figures, by section of WATERS_FX. @type {Record<string, import('./figs.js').Fig[]>} */
 export const WATER_FIGS = {

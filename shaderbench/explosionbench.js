@@ -1,7 +1,7 @@
 // The Shader bench's Explosion card: shared/explosion.js on its own WebGL2 canvas, three 0.170.
 // The card adds the ground or the sea, a sky and a camera. The module owns the smoke, its light and the shock wave.
 import * as THREE from 'three';
-import { blastAt, createExplosion, EXPLOSION_GLSL, FAN_GLSL, SHOCK_GLSL } from '../shared/explosion.js';
+import { blastAt, createExplosion, EXPLOSION_GLSL, FAN_GLSL, SHOCK_GLSL, SLOPE_GLSL } from '../shared/explosion.js';
 import { EXPLOSION_KINDS } from '../shared/explosion-fx.js';
 import { OUTPUT } from '../shared/output.js';
 import { atmosphereFor } from '../shared/atmosphere.js';
@@ -17,13 +17,15 @@ const GRIDS = [{ across: 64, up: 88, tiles: 11, steps: 72 }, { across: 80, up: 1
 const SHARP = [0.72, 0.6, 0.5, 0.42];
 const STEP = 1 / 30;
 /** The shot's age at which the next one starts, by kind. */
-const AGAIN = { eruption: 150, desert: 90, ocean: 85, underwater: 70, fertilizer: 72, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45, fireworks: 60, grain: 60, rocket: 58, meteor: 60, asteroid: 80, moon: 60, implosion: 45, paint: 45, frozen: 45 };
+const AGAIN = { eruption: 150, giant: 215, desert: 90, ocean: 85, underwater: 70, fertilizer: 72, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45, fireworks: 60, grain: 60, rocket: 58, meteor: 60, asteroid: 80, moon: 60, implosion: 45, paint: 45, frozen: 45 };
 /** Pieces, burning or bare rock, for the kinds that throw them: their speed, how hard they fall, when they leave, and how many of them glow. */
 const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.95, 45, 5, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 85, 0.35, 0], grain: [0.8, 60, 3.95, 0.3], implosion: [1.1, 70, 5.2, 0.15], frozen: [1.15, 70, 0, 0.45] };
 /** The ground after each kind: the burnt patch's radius in the gas's world, how dark it is, and how far things break, in real metres. */
 const SCAR = { desert: [1500, 0.6, 0], fertilizer: [1500, 0.6, 235], bomb: [900, 0.8, 26], oil: [1000, 0.75, 0], gas: [1100, 0.7, 30], fuelair: [1500, 0.75, 75], fireworks: [900, 0.5, 34], grain: [700, 0.35, 0], rocket: [1100, 0.6, 44], asteroid: [2300, 0.85, 0], moon: [2100, -0.55, 0], implosion: [1300, 0.5, 30], paint: [1500, 1, 0], frozen: [800, 0.7, 15] };
 /** What stands round each kind: 0 is the bare plain. */
-const PLACE = { eruption: 1, bomb: 2, oil: 3, gas: 4, fertilizer: 5, fuelair: 6, quarry: 7, grain: 8, fireworks: 9, rocket: 10, frozen: 11, implosion: 2 };
+const PLACE = { eruption: 1, giant: 1, bomb: 2, oil: 3, gas: 4, fertilizer: 5, fuelair: 6, quarry: 7, grain: 8, fireworks: 9, rocket: 10, frozen: 11, implosion: 2 };
+/** The kinds that come out of the volcano's vent. */
+const VENTS = new Set(['eruption', 'giant']);
 /** What the ground is: 0 a dry lake bed, 1 snow and dark forest, 2 the Moon, 3 a white studio. */
 const SOIL = { meteor: 1, moon: 2, paint: 3 };
 /** The sun's height in degrees by day and at dusk; the night has a plain sky of its own. */
@@ -41,9 +43,11 @@ vec3 rayAt(vec2 px) { return normalize(uBasis * vec3((px * 2.0 - uRes) / uRes.y 
 /** The volcano's height and the foot's radius, in metres. */
 const CONE = 1500, FOOT = 4300;
 // The volcano under the Eruption: steep at the top, gullied, with a crater. uCone is 0 on flat land.
-const LAND = /* glsl */`
-uniform float uCone;
+const CONE_AT = /* glsl */`
+uniform float uCone, uConeK;
 float coneAt(vec2 p) {
+  // uConeK shrinks the mountain where a world metre stands for more.
+  p /= uConeK;
   float r = length(p), k = clamp(1.0 - r / ${FOOT.toFixed(1)}, 0.0, 1.0);
   if (k <= 0.0) return 0.0;
   vec2 d = p / max(r, 1.0);
@@ -53,11 +57,12 @@ float coneAt(vec2 p) {
   h += (vn3(vec3(p * 0.006, 2.0)) - 0.5) * 34.0 * smoothstep(120.0, 500.0, r) * k;
   // The crater, with an uneven rim.
   float rim = 175.0 + 40.0 * (vn3(vec3(d * 2.0, 9.0)) - 0.5);
-  return max(h - 150.0 * smoothstep(rim, rim * 0.35, r) - 42.0 * smoothstep(rim * 1.6, rim, r) * vn3(vec3(d * 4.0, 5.0)), 0.0);
-}
+  return max(h - 150.0 * smoothstep(rim, rim * 0.35, r) - 42.0 * smoothstep(rim * 1.6, rim, r) * vn3(vec3(d * 4.0, 5.0)), 0.0) * uConeK;
+}`;
+const LAND = /* glsl */`${CONE_AT}
 // The way to the cone along a ray, or -1.
 float coneHit(vec3 ro, vec3 rd) {
-  float B = dot(ro.xz, rd.xz), A = dot(rd.xz, rd.xz), D = B * B - A * (dot(ro.xz, ro.xz) - ${(FOOT * FOOT).toFixed(1)});
+  float B = dot(ro.xz, rd.xz), A = dot(rd.xz, rd.xz), D = B * B - A * (dot(ro.xz, ro.xz) - ${(FOOT * FOOT).toFixed(1)} * uConeK * uConeK);
   if (abs(uCone - 1.0) > 0.5 || D <= 0.0) return -1.0;
   float t = max((-B - sqrt(D)) / A, 0.0), t1 = (-B + sqrt(D)) / A, was = t;
   for (int i = 0; i < 90; i++) {
@@ -69,7 +74,7 @@ float coneHit(vec3 ro, vec3 rd) {
     }
     was = t;
     t += clamp(gap * 0.55, 6.0, 400.0);
-    if (t > t1 || p.y > ${(CONE + 60).toFixed(1)} && rd.y > 0.0) break;
+    if (t > t1 || p.y > ${(CONE + 60).toFixed(1)} * uConeK && rd.y > 0.0) break;
   }
   return -1.0;
 }
@@ -433,7 +438,9 @@ void main() {
 
 const show = head => /* glsl */`${head}
 #define texture2D texture
-${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${OUTPUT}
+${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${CONE_AT}
+float exGround(vec2 xz) { return coneAt(xz); }
+${SLOPE_GLSL}${OUTPUT}
 uniform sampler2D uExDye, uSmoke, uMirror, uGlow, uStillA, uStillB, uStillC;
 // Scorched ground: its radius and how dark.
 uniform vec2 uScar;
@@ -553,7 +560,13 @@ void main() {
   bg *= 1.0 + 0.09 * shell;
   bg += (air * 0.045 + uFlash * 0.08) * shell;
   vec4 front, back;
-  exDust(uCam, eyeDir, tEnd, dust * 1.1 + clay * (uFire * 0.4 + uFlash * 1.5), front, back);
+  vec3 dustLit = dust * 1.1 + clay * (uFire * 0.4 + uFlash * 1.5);
+  if (abs(uCone - 1.0) < 0.5) {
+    // On the volcano the ring runs down the slopes: the near side stands before the smoke.
+    float tDust;
+    vec4 ring = exDustOver(uCam, eyeDir, tEnd, dustLit, tDust);
+    front = tDust < dot(uExFront.xyz - uCam, eyeDir) ? ring : vec4(0.0); back = ring - front;
+  } else exDust(uCam, eyeDir, tEnd, dustLit, front, back);
   bg = back.rgb + bg * (1.0 - back.a);
   // A small tent filter softens the march's grain.
   vec2 e = 1.0 / vec2(textureSize(uSmoke, 0));
@@ -632,7 +645,7 @@ export async function make(canvas, ctx) {
   const smoke = rt(), mirror = rt(), glow = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const raw = (fragmentShader, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: ex.fluid.vertex, fragmentShader, uniforms, depthTest: false, depthWrite: false });
   const size = new THREE.Vector2(1, 1), mirrorSize = new THREE.Vector2(1, 1), at = { value: size }, flip = { value: 0 }, steps = ex.uniforms.uExSteps;
-  const cone = { value: 0 }, metre = { value: 1 }, wreck = { value: new THREE.Vector4() };
+  const cone = { value: 0 }, coneK = { value: 1 }, metre = { value: 1 }, wreck = { value: new THREE.Vector4() };
   const lampsU = { uLampP: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uLampC: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) }, uLamps: { value: 0 } };
   // Distances run past a half float, so the still part takes full floats.
   const ground = new THREE.WebGLRenderTarget(2, 2, { count: 3, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -648,14 +661,14 @@ export async function make(canvas, ctx) {
   sparks.frustumCulled = false; sparkScene.add(sparks); renderer.setClearColor(0x000000, 0);
   const soil = { value: 0 }, airK = { value: new THREE.Vector3(1, 1, 1) };
   const S = {
-    ...view, uSoil: soil, uAirK: airK, uBits: { value: bitsRt.texture }, uInk: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uExDye: ex.uniforms.uExDye, ...ex.shock, uMetre: metre, uStillA: { value: ground.textures[0] }, uStillB: { value: ground.textures[1] }, uStillC: { value: ground.textures[2] },
+    ...view, uCone: cone, uConeK: coneK, uSoil: soil, uAirK: airK, uBits: { value: bitsRt.texture }, uInk: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uExDye: ex.uniforms.uExDye, ...ex.shock, uMetre: metre, uStillA: { value: ground.textures[0] }, uStillB: { value: ground.textures[1] }, uStillC: { value: ground.textures[2] },
     uFrontal: { value: 0 }, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uGlow: { value: glow.texture }, uScar: { value: new THREE.Vector2() }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
     uTop: V3(), uFoot: V3(), uSun: V3(), uSunD: V3(), uSky: V3(), uFireAt: V3(), uFire: V3(),
   };
   const sky = makeSkyBakeGL(THREE, renderer);
   Object.assign(S, sky.u);
   const mBright = raw(bright(ex.head), { uSmoke: { value: smoke.texture }, uBits: { value: bitsRt.texture }, uRes: { value: new THREE.Vector2(1, 1) } });
-  const mStill = raw(scenery(ex.head), { ...view, ...sky.u, uSoil: soil, uAirK: airK, uCone: cone, uMetre: metre, uWreck: wreck, uTop: S.uTop, uFoot: S.uFoot, uSun: S.uSun, uSunD: S.uSunD, uSky: S.uSky, uSea: S.uSea, uPhys: S.uPhys });
+  const mStill = raw(scenery(ex.head), { ...view, ...sky.u, uSoil: soil, uAirK: airK, uCone: cone, uConeK: coneK, uMetre: metre, uWreck: wreck, uTop: S.uTop, uFoot: S.uFoot, uSun: S.uSun, uSunD: S.uSunD, uSky: S.uSky, uSea: S.uSea, uPhys: S.uPhys });
   const mShow = raw(show(ex.head), S), mPart = raw(part(ex.head), { ...view, uExDye: ex.uniforms.uExDye, uPart: { value: 0 } });
 
   let v = { kind: 'eruption', power: 0.7, yaw: 25, pitch: 3, zoom: 1, light: 1, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0 }, calm = 1;
@@ -700,7 +713,7 @@ export async function make(canvas, ctx) {
     aim.y = TALL * 0.365 / (PLACE[v.kind] > 1 || SOIL[v.kind] ? Math.max(1, v.zoom) : 1);
     if (v.kind === 'meteor') aim.y = 1850;
     view.uBasis.value.setFromMatrix4(basis.lookAt(eye, aim, new THREE.Vector3(0, 1, 0)));
-    cone.value = PLACE[v.kind] ?? 0;
+    cone.value = PLACE[v.kind] ?? 0; coneK.value = v.kind === 'giant' ? 1 / EXPLOSION_KINDS.giant.scale : 1;
     metre.value = EXPLOSION_KINDS[v.kind].scale;
     S.uSea.value = EXPLOSION_KINDS[v.kind].ground === 'sea' ? 1 : 0;
     soil.value = SOIL[v.kind] ?? 0;
@@ -852,7 +865,7 @@ export async function make(canvas, ctx) {
     S.uFire.value.set(1, 0.42, 0.14).multiplyScalar(heat * 1.5);
     S.uFlash.value.set(1, 0.84, 0.62).multiplyScalar(flash * 5 * calm);
     fly();
-    const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age - (v.kind === 'eruption' ? 0 : blastAt(v.kind, 0, 0.5).start));
+    const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age - (VENTS.has(v.kind) ? 0 : blastAt(v.kind, 0, 0.5).start));
     S.uScar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, age / 0.6));
     if (v.kind === 'paint') { const u = ex.uniforms; S.uInk.value[0].copy(u.uExTint.value); S.uInk.value[1].copy(u.uExDust.value); S.uInk.value[2].copy(u.uExThird.value); }
     if (ex.held > 0 && ex.held <= 1) look();
@@ -869,7 +882,7 @@ export async function make(canvas, ctx) {
     ex.fluid.pass(mBright, glow);
     ex.fluid.pass(mShow, null);
   };
-  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, at: [0, v.kind === 'eruption' ? CONE - 190 : 0, 0] }); };
+  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, at: [0, VENTS.has(v.kind) ? (CONE - 190) * coneK.value : 0, 0] }); };
   const step = dt => { if (ex.age < 0 || ex.age > AGAIN[v.kind]) fire(); S.uTime.value += dt; ex.tick(dt); };
   // ?dev hands the gas to a test script.
   if (new URLSearchParams(location.search).has('dev')) globalThis.__explosion = { ex, step, draw, marches: [mMarch, mShow] };

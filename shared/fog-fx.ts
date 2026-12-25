@@ -10,9 +10,9 @@ export const FOGBANKS_FX = {
   neutral: { density: 0 },
   units: { top: [1, ' m', 0] },
   rows: [
-    ['density', 'Density', 0, 4, 0.01, B.density, 'Scales fvSea(), the extinction per metre.'],
-    ['top', 'Fog top', 20, 600, 1, B.top, 'The height where the fog ends, in metres.'],
-    ['marchSteps', 'Steps', 2, 16, 1, B.marchSteps, 'Samples along each ray. Fewer is faster and grainier.'],
+    ['density', 'Density', 0, 4, 0.01, B.density, 'How thick the banks are; 1 is their own density.'],
+    ['top', 'Fog top', 20, 600, 1, B.top, 'The height where the fog ends.'],
+    ['marchSteps', 'Steps', 2, 16, 1, B.marchSteps, 'Samples along each ray; fewer is faster and grainier.'],
     ['sun', 'Sun in-scatter', 0, 4, 0.01, B.sun, 'The sun\u2019s glow in the fog.'],
     ['flash', 'Flash', 0, 1, 0.01, B.flash, 'Lightning inside the fog.'],
   ],
@@ -23,21 +23,21 @@ export const FOGBANKS_FX = {
 export const RUSHFOG_FX = {
   id: 'rushfog', group: 'Rushing fog', defaults: RUSH,
   neutral: { puff: 0, drift: 0 },
-  units: { driftH: [1, ' m', 2], near: [1, ' m', 2], far: [1, ' m', 1], tail: [1, ' m', 0] },
+  units: { driftH: [1, ' m', 2], near: [1, ' m', 2], far: [1, ' m', 1], tail: [1, ' m', 0], cover: [100, ' %', 0], driftRun: [1, '\u00d7', 2] },
   rows: [
     ['puff', 'Turbulence', 0, 0.08, 0.0005, RUSH.puff, 'Density noise stretched along the flow.'],
     ['drift', 'Ground drift', 0, 1.5, 0.01, RUSH.drift, 'Low, fast streaks along the ground.'],
-    ['driftH', 'Drift height', 0.1, 10, 0.01, RUSH.driftH, 'How high the drift reaches, in metres.'],
+    ['driftH', 'Drift height', 0.1, 10, 0.01, RUSH.driftH, 'How high the drift reaches.'],
     ['driftRun', 'Drift speed ratio', 0, 2, 0.01, RUSH.driftRun, 'How much faster the drift runs than the air.'],
     ['curtain', 'Vertical sheets', 0, 0.6, 0.005, RUSH.curtain, 'Tall thin sheets along the flow.'],
     ['bank', 'Fog banks', 0, 0.6, 0.005, RUSH.bank, 'Large, slow variations in density.'],
     ['cover', 'Coverage', 0, 1, 0.01, RUSH.cover, 'How much of the air the curtains and banks fill.'],
     ['gust', 'Gust gain', 0, 10, 0.05, RUSH.gust, 'How much a gust front thickens the fog.'],
     ['size', 'Noise scale', 0.25, 4, 0.01, RUSH.size, 'Scales every layer\u2019s noise.'],
-    ['near', 'Near distance', 0, 3, 0.01, RUSH.near, 'Where the march starts, in metres.'],
-    ['far', 'Fine-step range', 4, 120, 0.5, RUSH.far, 'Where the fine steps end, in metres.'],
+    ['near', 'Near distance', 0, 3, 0.01, RUSH.near, 'Where the march starts.'],
+    ['far', 'Fine-step range', 4, 120, 0.5, RUSH.far, 'Where the fine steps end.'],
     ['steps', 'Fine steps', 4, 48, 1, RUSH.steps, 'Fine steps in the near span.'],
-    ['tail', 'Coarse-step range', 0, 600, 1, RUSH.tail, 'Where the long steps end. At or under the near span, no tail.'],
+    ['tail', 'Coarse-step range', 0, 600, 1, RUSH.tail, 'Where the long steps end; at or under the fine-step range, no tail.'],
     ['tailSteps', 'Coarse steps', 0, 16, 1, RUSH.tailSteps, 'Long steps in the tail.'],
   ],
   sections: [
@@ -49,12 +49,13 @@ export const RUSHFOG_FX = {
 /** Rushing fog's bodies: the WebGPU twin alone. */
 export const RUSHBODY_FX = {
   id: 'rushbody', group: 'Rushing fog', defaults: BODY,
+  units: { body: [1, ' m', 1], low: [1, ' m', 1], swellSize: [1, ' m', 0], aloft: [100, ' %', 0] },
   rows: [
     ['part', 'Parts', 0, 1, 0.01, BODY.part, 'How far the fog parts into drifts, with clear air between them.'],
-    ['body', 'Drift size (m)', 1, 30, 0.1, BODY.body, 'How big one drift is.'],
-    ['low', 'Height (m)', 0, 40, 0.1, BODY.low, 'The height over which the fog thins. 0 is even to the top, and the next four rows rest.'],
+    ['body', 'Drift size', 1, 30, 0.1, BODY.body, 'How big one drift is.'],
+    ['low', 'Thinning height', 0, 40, 0.1, BODY.low, 'The height over which the fog thins; 0 is even to the top.'],
     ['swell', 'Swells', 0, 2, 0.01, BODY.swell, 'How far the top of the fog rises and sinks as it goes by.'],
-    ['swellSize', 'Swell size (m)', 4, 120, 1, BODY.swellSize, 'How far it is from one rise to the next.'],
+    ['swellSize', 'Swell size', 4, 120, 1, BODY.swellSize, 'How far it is from one rise to the next.'],
     ['lift', 'Gust lift', 0, 4, 0.01, BODY.lift, 'How far a gust raises the top and the ground drift.'],
     ['aloft', 'Stays aloft', 0, 1, 0.01, BODY.aloft, 'The share of the fog that does not thin with height.'],
   ],
@@ -62,9 +63,11 @@ export const RUSHBODY_FX = {
 } as const satisfies FxSpec;
 
 export const FOG_FX = {
-  id: 'fog', group: 'Fog', defaults: { ...B, ...RUSH, ...BODY },
+  id: 'fog', role: 'effect', group: 'Fog',
+  takes: { key: 'fvLight(d, sunDir, \u2026)', keyColour: 'fvLight(\u2026, sun, \u2026)', ambient: 'fvLight(\u2026, fog, \u2026)', wind: 'fvSea(p, drift)', time: 'fvSea(p, drift)' },
+  partners: ['weather', 'daytime'], defaults: { ...B, ...RUSH, ...BODY },
   neutral: { ...FOGBANKS_FX.neutral, ...RUSHFOG_FX.neutral },
-  units: { ...FOGBANKS_FX.units, ...RUSHFOG_FX.units },
+  units: { ...FOGBANKS_FX.units, ...RUSHFOG_FX.units, ...RUSHBODY_FX.units },
   rows: [...FOGBANKS_FX.rows, ...RUSHFOG_FX.rows, ...RUSHBODY_FX.rows],
   sections: [...FOGBANKS_FX.sections, ...RUSHFOG_FX.sections.slice(0, 2), ...RUSHBODY_FX.sections, RUSHFOG_FX.sections[2]],
   backends: { webgl2: 'fogvolume.js', webgpu: 'fogvolume-tsl.js' },

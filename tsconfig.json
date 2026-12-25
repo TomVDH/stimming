@@ -59,6 +59,13 @@
     "shared/flame-tsl.js",
     "shared/mist-tsl.js",
     "shared/shockwave-tsl.js",
+    "shared/surfaces.js",
+    "shared/surfaces-outdoor.js",
+    "shared/surfaces-fx.js",
+    "shared/surge.js",
+    "shared/surge-tsl.js",
+    "shared/surge-fx.js",
+    "shared/surge-map.js",
     "shared/smoke2d.js",
     "shared/spray.js",
     "shared/crestspray.js",
@@ -102,6 +109,7 @@
     "shared/grade-tsl.js",
     "shared/catalog/*.js",
     "shared/star/*.js",
-    "shared/vehicles/*.js"
+    "shared/vehicles/*.js",
+    "shared/diorama/*.js"
   ]
 }

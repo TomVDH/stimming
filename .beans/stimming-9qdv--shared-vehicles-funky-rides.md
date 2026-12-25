@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T05:11:17Z
+updated_at: 2026-12-25T19:12:11Z
 parent: stimming-9y5h
 ---
 
@@ -31,3 +31,94 @@ Photos: youtube.com/watch?v=LLqrjdUj6lE (a green 2000), flickr.com/photos/fodena
 - Paint: too light and too yellow. City lab has no sky for it to mirror.
 
 The rework waits for Tom's yes to the photos.
+
+## Side profile and tail lamps (2026-12-24)
+
+Tom: "acura looks not convining -- tai lights dont look convincing -- we neeed side rofiles". The measured sheet is docs/plans/compact-sedan.svg, drawn by compact-sedan.mjs; its points are the source for the rework. It lies on the maker's side drawing within about 2 cm. The rework waits for his yes to the sheet.
+
+## Tail lamps, second drawing (2026-12-24)
+
+Tom: "impressive but tail lights not quite", with the maker's workshop manual for 1997. Page 20-76 has a straight rear view; page 23-74 has the two lamps. Corrected in compact-sedan.svg: a round outer top corner, a level line between red and clear, a 55 mm step instead of 90 mm, the boot lid's edge nearer the middle, rims, ribs and a reflector.
+
+## The sheet is approved (2026-12-24)
+
+Tom: "yes well done" to the tail lamps; then sides and front; headlamps traced from a photo of a green 2000; "pls grill middle bar is same width -- ensure alignment -- then let's produce". The 3D body follows docs/plans/compact-sedan.mjs. This car may use about 15,000 triangles near; City lab gets a simple sky for its cars.
+
+## The close-up body (2026-12-24)
+
+shared/vehicles/compact.ts builds the near car from the sheet: body, see-through glass, cabin, lamps, grille and five-spoke wheels. It has 21,214 triangles near, above the 15,000 planned; the far car keeps 1,892. City lab's cars mirror a simple sky. Not done: the glass in the WebGPU rig. Tom's look is open.
+
+## Higher fidelity (2026-12-25)
+
+Tom: "lets actually do a better job here -- the headlights etc -", "I want this model to be higher fidelity than the rest", "the trunk and hood etc -- the body looks a lil fucked", "esp hood indentations etc". Checked against close photos. New: a bonnet and boot lid as one smooth height each, with two creases and a crisp rear edge; the bonnet gap along the lamps; headlamps with a housing, bowl and bulb behind a clear cover; ribbed tail lamps behind red and clear covers; a mesh grille; new wheels, tyres, mirrors, handles, seats; darker phthalo green. 127,000 triangles near, 1,892 far. Tom's look is open.
+
+## The boot, corrected (2026-12-25)
+
+Tom: "the slant up on the trunk is not there in real life -- pls consult photos and the diagrammes / manual I sent you". Checked against a straight side photo, a rear corner photo and page 20-76 of the manual. The rear pillar now flows into the side with no rising ledge, the boot lid is level and drops 2 to 3 cm to its rear edge, and the rear window has the width of the manual. Tom's look is open.
+
+## Hood and tail lamps, evened out (2026-12-25)
+
+Tom: "much better pls watch curvature of tail light -- i see a wobble -- same for the pattern of hte hood -- there's an updent central on the hood and we gotta model that well", with the front of the car's Japanese twin (jdmcalifornia.com, frontend-002). The body over the bumpers has its own even outline, front and rear, so the lamps lie on a clean curve. The tail lamp's edge is level, then straight down to its inner end. The hood's middle stands 11 mm proud between two crisp lines that run from the ends of the grille to the cowl. Tom's look is open.
+
+## Front and rear, after Tom's photos (2026-12-25)
+
+Tom: "frint end way too chonky and misaligned -- space above the headlights is a straight angle down", "lets bring a cover over the headlights", "also way too straight edged", with photos of a real car (not in the repo). The hood is up to 3 cm lower and rolls down softly onto the lamps and the grille. The headlamps have a clear cover that stands 4 mm proud, with a round edge. The rear corners and the edge of the boot are round; the plate sits in a deep bay with soft sides; a groove runs round both bumpers. New: round five-spoke wheels and mud flaps, as on that car. Open: its sunroof and its seats with a hole in the headrest. Tom's look is open.
+
+## Body in Blender
+
+- [x] Tom's yes to the bare body shape
+- [x] Cut in lamps, grille, windows, gaps and wheel openings
+- [x] Tom's look at the car with its parts: keep refining, one step at a time
+- [x] Paint: a physically based metallic coat (tinted flakes and pigment under a clear coat), and shapes in City lab's sky for it to mirror. Tom asked for a little duller, then: paint is ok
+- [ ] Thinner panel seams: soft, shallow grooves in paint with a 1 mm dark foot, which run out at the free ends of the hood and the boot lid. On the test page, Tom's look is open
+- [ ] Headlamps: silver dishes, a rolled lip round the bowl, a collared bulb, prisms behind a smooth amber cover in a thin frame, all under a hazy plastic cover. On the test page, Tom's look is open
+- [x] Tail lamps: outline and inner lines measured on the photos, matte red and clear parts, bulb shadows. Tom: lights look good now. The lit lamps get their own test later
+- [ ] Glasshouse and trunk: windshield seal and black border, chrome line, painted mirror corner, recessed side glass, roof grooves and rear window measured on five photos; the boot lid flat with a tight rear fold. On the test page, Tom's look is open
+- [ ] Front bumper and grille, measured on two photos: a flat chrome band with wide lower curves, a grey bezel, a black mesh, a short middle bar, a painted panel with its own seam, a scooped lower opening and two-part amber lamps. On the test page, Tom's look is open
+- [ ] Front, second pass from Tom's notes: headlamps closer to the grille, a wider and taller grille, the hood's raised middle runs on into the grille panel, the maker's badge on the grille (Tom, 2026-12-25), the headlamp's bowl and bulb point straight ahead, a parking light bulb behind the amber cover. On the test page, Tom's look is open
+- [ ] Tires, rims, wheel wells, windshield edge and sunroof on the test page, Tom's look is open. The tire is 195/55R15 with its tread and rings in the shader. The rim is one closed shell with its own unwrap; a script finds no open edge in any wheel part. The windshield seal follows two photos without steps. The sunroof is tilted, with a smoked wind deflector
+- [x] Exhaust with a silencer box, a hollow pipe and a notch in the bumper; sunroof 7 cm further forward (Tom, 2026-12-25)
+- [x] The front is back to commit da878a4d2: no lean on the headlamps, no drawn-in bumper corners (Tom, 2026-12-25: "we made serious regressions n the front of the car -- go back two steps")
+- [ ] Headlamp outer sides are still too vertical and boxy for Tom. Leaning the skin bent the hood seam and the lamp's top edge, so do not do it that way
+- [x] The wind deflector is off for now (Tom, 2026-12-25: "take off the windbreak for now"). Its code is in commit e78f5fc90
+- [x] Greenhouse, from Tom's notes and photos (2026-12-25): square mirrors on a short neck; one even windscreen, level with the roof; thin black window frames; side windows that bow out; the door's top 40 mm further out, so the pillar is as wide as on the photos; tinted, see-through sunroof
+- [x] Boot: the lid's seam runs to the rear window, a badge on the lid, a black strip over the plate. A floor closes the car from below (Tom, 2026-12-25: "just manifold the underside of the car")
+- [x] The rare car comes on 3 pages in 10, in every toy that uses the cars: Transit hub, Robot car park, Tarp wrap (Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance")
+- [ ] Work in Blender from here (Tom, 2026-12-25: "lets work from Blender only for now re: model fidelity"): levels of detail and a PBR pass, with better shading on the tail lamps and rims. A first test: 28% of the triangles (65,600) looks like the full car. Below that, plain decimation tears the body, so the lower levels need a clean mesh with baked maps
+- [x] A clean body in Blender: 15 panels (hood, wings, doors, body side with roof, bumpers, boot lid, grille panel, sills, glass), all in quads, each a closed solid. One layout gives three levels: 65,000, 16,200 and 4,100 triangles (Tom, 2026-12-25: "Can we clean up the topology so that we ave an icornclad model?")
+- [x] Windscreen in Blender, measured on three photos that agree within 5 mm: its side edges sat up to 45 mm too far in. A slim painted pillar, a rubber seal, a black border and one smooth pane (Tom, 2026-12-25: "see how off the windshield is")
+- [x] Window frames, side glass and bright trim in Blender, flush with the doors. The outline of each pane had straight steps of up to 705 mm that cut up to 27 mm into the curved side; now all lie on the skin (Tom, 2026-12-25: "You can see the mehs isnt flush -- passenger window door frames and trim", "window panes do not follow curve of the carroserie")
+- [x] The windscreen rubber is 6 mm wide, was 17; rubber and black border together are 21 mm, were 46 (Tom, 2026-12-25: "windsield rubber seal stil lway too thik")
+- [x] The hood seam runs in one easy curve to the windscreen
+- [x] Wheels in Blender, all closed, in three levels (18,500, 11,600 and 3,600 triangles each): five flat spokes with a bevel, satin silver paint, brake dust, rusty disc, black nuts
+- [x] The corner of door, wing and windscreen: the trim over the doors runs straight to one point, the strip under the glass ends against it, the seam to the windscreen lies on the skin in a round bend, and dark strips lie behind the seams (Tom, 2026-12-25: "weirdness here still -- pls make flush")
+- [x] Rear window in Blender: one even surface, a rubber strip, a black border, 13 heating lines and two feed bars. It is closed at all levels (Tom, 2026-12-25: "rear widnow is fucked and needs integrated horizontalheating lines")
+- [x] The hollow under the rear pillar, up to 17 mm deep, is filled, and the fuel door line lies on the new surface (Tom, 2026-12-25: "indented -- why .. not snooth")
+- [x] The windscreen pillar is a round tube of even width. Its inner edge sat about 25 mm too low; three front photos and the photo from above agree
+- [x] The plate recess is body-colour metal, one sheet with the boot lid. The boot seam shows from the lamps down to the bumper and along it (Tom, 2026-12-25: "trunk seam")
+- [x] Taillights in Blender, all closed: on each side two covers with a rolled edge (red over clear), two housings with a ribbed chamber, two rubber rings. The brightness of the backs is read from the photos (Tom, 2026-12-25: "Yes, do the taillights")
+- [x] Headlights in Blender, all closed: a clear cover with a rolled edge, one silver sheet with dish, bowl, rolled ring and amber frame, a bulb in its collar, a ribbed amber lamp under a smooth cover, and a rubber ring. The dent beside the bumper lamp is out (Tom, 2026-12-25: "Yes, do the headlights")
+- [x] Both front wings draw in by up to 14 mm between the shoulder and the flare of the arch; all their edges stay (Tom, 2026-12-25: "this can be tapered inward a little on both sides")
+- [x] Both windscreen pillars are the same to 0.0 mm, 28 mm wide under the roof and 36 mm at the foot (they ran from 22 to 45), and the rubber turns to the hood in one round bend (Tom, 2026-12-25: "ensure that the front pillars beside the windshield are consistent")
+- [x] Side mirrors in Blender, fitted on six photos: a shell with the line over its front, turned back 19 degrees, a black lip with glass, and a painted foot that runs out over the mirror corner. One mirror is 2,914, 1,102 or 332 triangles, by level. No open edge at any level. On the test page, Tom's look is open
+- [x] Grille in Blender, measured in 3D from three photos: the face leans back 47 mm, the chrome band dips in at its foot, a deep dark tub holds a wire mesh, the bar is a blade with round tips, and the badge stands on a chrome pod. The painted panel round it is new and closes the gap under the band. 5,762, 2,814 or 916 triangles, by level. No open edge at any level. On the test page, Tom's look is open
+- [x] Wipers and washer jets in Blender, measured in 3D from three photos: both pivots sit toward the driver's side, each blade is a rubber lip under two yokes and a slotted bridge, and the arm goes from a wide foot to a slim strip. The rubber follows the glass within about 3 mm. Tom, 2026-12-25: "make the lines smooth and tapered -- lots of squigglies": each blade is now one slim back that thins out to both tips, and each arm is one long taper. 3,500, 1,056 or 272 triangles, by level. No open edge at any level. On the test page, Tom's look is open
+- [ ] The windscreen's black border at the foot is about 25 mm; the photos show about 60 mm. A thin light line shows between the rubber and the border close up
+- [ ] The rest in Blender: cabin, door handle openings
+- [ ] The toys load the Blender model in place of the one from code
+- [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
+- [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
+- [x] Ultra rare car in the vehicles module, 1 page in 250, or ?rare (Tom, 2026-12-25)
+- [x] The rare car drives in Transit hub, seen by day and at night; its left indicators blink at the junction. It never waits in the dark, and from a distance it is the far model
+- [x] The lower corners of the front bumper draw in, after the maker's front drawing (Tom: "a little boxy on the sides there")
+- [ ] The rare page starts about 3 seconds later, since the body is built in code. Make it faster
+- [ ] The close body builds in about 1 second: make it faster before it goes in
+- [ ] Tires
+- [ ] A basic interior, from photos
+- [ ] Put the skin in the close car: the 704 cage points ship as code, and the page builds the smooth surface from them
+- [ ] Bring the triangle count back near the budget of 155,000
+
+Tom said GO to Blender for the painted body only. The bare body is fitted to 13 photos at once. The scripts and the model stay outside the repo.
+
+- [x] Smooth, tapered lines on the body (Tom, 2026-12-25, as above): a script takes the short waves out of ten panel lines, the windscreen's edge, the rear window's edge and the side windows, and keeps the real corners. No line moves more than 7 mm. The gap between two panels narrows to 42% at the ends of a seam. The fuel door has even round corners. No open edge at any level. On the test page, Tom's look is open
+- [ ] A silly driving mode in the viewer (Tom, 2026-12-25): "give me controls for headlights, indicators -- just simple", "always a 5-speed manual"

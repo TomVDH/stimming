@@ -1,4 +1,4 @@
-// The square's six bus stops: the marks on the road, the shelters and the poles.
+// The square's six bus stops: the marks on the road and the shelters.
 import { BAYS, FLOOR, SHELTER, shelterOf, SQUARE } from '../dims.ts';
 import type { Bay } from '../dims.ts';
 import { box, into } from './grey.ts';
@@ -19,10 +19,6 @@ function stop(kerb: number, lane: number, out: 1 | -1, dir: 1 | -1, bay: Bay) {
   for (const x of [a, b]) box('paint', x - LINE, x + LINE, 0, 0.02, lane, at(-0.1));
   // A pale strip warns at the edge.
   box('paint', a, b, Y, Y + 0.015, at(0.45), at(0.85));
-  // The pole stands at the front door, with a flag across the way.
-  const p = front - dir * 0.3;
-  box('steel', p - 0.04, p + 0.04, Y, 2.9, at(0.95), at(1.03));
-  box('sign', p - 0.03, p + 0.03, 2.35, 2.9, at(1.03), at(1.5));
   // The shelter: posts, a glass back, one side, a flat roof and a bench.
   const [x0, x1] = shelterOf(bay, dir), mid = (x0 + x1) / 2, { roof, back, bench } = SHELTER;
   box('steel', x0 - 0.2, x1 + 0.2, 2.5, 2.62, at(roof), at(back + 0.15));

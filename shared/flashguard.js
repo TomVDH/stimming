@@ -14,7 +14,7 @@
 // A three.js toy imports flashguard-three.js for its UnrealBloomPass.
 
 /** The front: the guard has no knobs. @type {import('./fx-spec.js').FxSpec} */
-export const FLASHGUARD_FX = { id: 'flashguard', group: 'Flash guard', defaults: {}, rows: [], sections: [] };
+export const FLASHGUARD_FX = { id: 'flashguard', role: 'part', partners: ['glow', 'crt'], group: 'Flash guard', defaults: {}, rows: [], sections: [] };
 
 /** GLSL: `vec3 fgSafe(vec3 c)`. */
 export const FLASHGUARD = /* glsl */`

@@ -7,24 +7,21 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 
 | Module | Holds |
 |---|---|
-| `main.ts` | Boot, visibility, resize, lost context |
-| `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
+| `main.ts` | Boot, through `shared/diorama/boot.ts` |
+| `setup.ts` | The page: `shared/diorama/stage.ts` |
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
-| `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
-| `conditions.ts`, `weather.ts` | The weather state (pure), and how it changes |
-| `time.ts` | The hour: the sun, the sky's light, the lamps and the exposure |
+| `view.ts`, `loop.ts` | The camera's numbers for the shared view, and what moves in a frame for the shared loop (`shared/diorama/`) |
+| `conditions.ts`, `weather.ts` | The weather state (pure), and the viewer's choice |
+| `time.ts` | The hour, for `shared/diorama/day.ts`: when the streets fill, and what the clocks and lamps need |
 | `film.ts` | The shared Film over the finished frame |
-| `focus.ts` | What a close view looks at (pure, tested) |
-| `field.ts` | The distance field of the big boxes (pure, tested) |
+| `focus.ts` | The floors that a close view can look at (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |
-| `scene/rain.ts`, `scene/puddle.ts` | The drops, and the view that a wet street mirrors |
+| `scene/lit.ts`, `scene/wet.ts` | The light's parts, and the rain with the street's mirror: `shared/diorama/` with the hub's sizes |
 | `scene/lamps.ts` | The night's lamps: arms on the tram poles, platform posts, the avenue's underpass |
-| `scene/folk.ts` | The people's shadows as rays |
 | `scene/grade.ts` | The shared Colour grade as the last step of every material |
-| `scene/light.ts` | Bounced light and traced sun shadows, on every lit material |
-| `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
-| `scene/skin.ts` | The block's materials, one surface a tone |
+| `scene/light.ts` | The traced shadows and mirrors, and the light on every material: `shared/diorama/` with the hub's sizes |
+| `scene/grey.ts` | The block's parts, curbs, cutaway and surfaces: `shared/diorama/` with the hub's sizes |
 | `scene/build.ts` | The block, level by level |
 | `scene/square.ts` | The station square: ground, roundabout, soil |
 | `scene/stops.ts` | The square's bus stops: marks, shelters, poles |
@@ -37,19 +34,18 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `traffic.ts` | Road traffic: lights, followers and the give-way rule (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
 | `zebras.ts` | The crossings: who walks where, and which lanes and tracks lie on them (pure, tested) |
-| `routes.ts` | Floors, walls and the quickest way (pure, tested) |
-| `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
-| `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
+| `routes.ts` | The hub's floors, walls and flights, for `shared/diorama/routes.ts` (pure, tested) |
+| `crowd.ts` | The hub's stops and gates, for `shared/diorama/crowd.ts` (pure, tested) |
+| `scene/people.ts` | The crowd, the riders and the cyclists on the cards of `shared/diorama/people.ts` |
 | `scene/traffic.ts` | The road vehicles: place, the buses, bus riders |
 | `scene/cars.ts` | The cars and vans: the shared cars with paint, lamps and springs |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
 | `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |
 | `scene/signals.ts` | Traffic lights at the crossroads, and stop lines |
-| `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |
 
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-field.test.mjs` tests `field.ts`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/diorama.test.mjs` tests the field and the parts in `shared/diorama/`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.

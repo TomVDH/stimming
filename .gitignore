@@ -84,7 +84,12 @@ __pycache__/
 /shared/flame-tsl.js
 /shared/mist-tsl.js
 /shared/wetground.js
+/shared/wetground-fx.js
 /shared/shockwave-tsl.js
+/shared/surge.js
+/shared/surge-tsl.js
+/shared/surge-fx.js
+/shared/surge-map.js
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
@@ -113,7 +118,10 @@ __pycache__/
 /shared/surfaces-gl.js
 /shared/airframe.js
 /shared/surfaces.js
+/shared/surfaces-outdoor.js
+/shared/surfaces-fx.js
 /shared/vehicles/*.js
+/shared/diorama/*.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/wetglass-tsl.js

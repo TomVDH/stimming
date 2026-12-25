@@ -1,7 +1,7 @@
 // The numbers of the nuclear series: shaderbench/nukes/physics.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOUND, fireballRadius, peakTime, pulse, fireballAt, shockOf, planck, shadowHeight, ease } from '../shaderbench/nukes/physics.js';
+import { SOUND, fireballRadius, peakTime, pulse, fireballAt, shockOf, planck, shadowHeight, ease, pressureAt, cloudRadius } from '../shaderbench/nukes/physics.js';
 
 test('the fireball and its light scale with the yield', () => {
   assert.ok(Math.abs(fireballRadius(20) - 182) < 2);
@@ -67,4 +67,19 @@ test('ease runs smoothly from 0 to 1', () => {
   assert.equal(ease(2, 6, 1), 0);
   assert.equal(ease(2, 6, 4), 0.5);
   assert.equal(ease(2, 6, 9), 1);
+});
+
+test('the cap widens like the Tesla shot of 1955', () => {
+  // The top and the radius in metres: ORNL/TM-2021/2110, figure 10.
+  for (const [top, seen] of [[3650, 840], [4580, 915], [5200, 1070], [5800, 1150], [6700, 1220], [7300, 1400]]) {
+    const r = cloudRadius(7, 91, top);
+    assert.ok(Math.abs(r / seen - 1) < 0.2, `${top} m: ${r.toFixed(0)} against ${seen}`);
+  }
+});
+
+test('the air thins with height, and a cloud never shrinks as it climbs', () => {
+  assert.equal(pressureAt(0), 1);
+  assert.ok(Math.abs(pressureAt(5500) - 0.5) < 0.01 && Math.abs(pressureAt(10999) - pressureAt(11001)) < 0.001);
+  let last = 0;
+  for (let top = 3600; top < 21000; top += 600) { const r = cloudRadius(1100, 2600, top); assert.ok(r >= last); last = r; }
 });
