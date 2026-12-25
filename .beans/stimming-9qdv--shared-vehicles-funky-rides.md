@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T12:52:18Z
+updated_at: 2026-12-25T18:40:26Z
 parent: stimming-9y5h
 ---
 
@@ -100,7 +100,8 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Headlights in Blender, all closed: a clear cover with a rolled edge, one silver sheet with dish, bowl, rolled ring and amber frame, a bulb in its collar, a ribbed amber lamp under a smooth cover, and a rubber ring. The dent beside the bumper lamp is out (Tom, 2026-12-25: "Yes, do the headlights")
 - [x] Both front wings draw in by up to 14 mm between the shoulder and the flare of the arch; all their edges stay (Tom, 2026-12-25: "this can be tapered inward a little on both sides")
 - [x] Both windscreen pillars are the same to 0.0 mm, 28 mm wide under the roof and 36 mm at the foot (they ran from 22 to 45), and the rubber turns to the hood in one round bend (Tom, 2026-12-25: "ensure that the front pillars beside the windshield are consistent")
-- [ ] The rest in Blender: grille, mirrors, cabin, door handle openings
+- [x] Side mirrors in Blender, fitted on six photos: a shell with the line over its front, turned back 19 degrees, a black lip with glass, and a painted foot that runs out over the mirror corner. One mirror is 2,914, 1,102 or 332 triangles, by level. No open edge at any level. On the test page, Tom's look is open
+- [ ] The rest in Blender: grille, wipers, cabin, door handle openings
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
