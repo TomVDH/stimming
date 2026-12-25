@@ -1,11 +1,11 @@
 ---
 # stimming-fj4s
 title: 'Volcano: the ash climbs at a real pace'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T10:07:02Z
-updated_at: 2026-12-25T10:17:12Z
+updated_at: 2026-12-25T10:20:27Z
 parent: stimming-xexs
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-25, on the ash measured against the papers (`stimming-xexs`): 'Yes,
 - [x] The ash runs at a third of its old pace; the wind keeps its true speed
 - [x] The lightning stays inside the slower ash
 - [x] Seen in the pane, tests pass, docs true
-- [ ] Tom's look
+- [x] Tom's look: 'Yes, keep it' (2026-12-25)
 
 ## State, 2026-12-25
 
@@ -28,3 +28,7 @@ The slow clock alone showed the vent's forced jet as a bare, smooth pillar for s
 
 In full storm wind the column leans about 400 m at 1.5 km up; before it did not bend. A half hold now tops out near 1.2 km at 45 s (before: 1.9 km at 30 s), a tap near 0.9 km (before: 1.2 km).
 A full blast was watched for 72 s of real time; the half hold, the tap and the storm in stills only.
+
+## Summary of Changes
+
+The ash gas runs on its own slow clock (`ASH_FX.pace`, 0.33, in the Dev sheet), with the wind at its true speed. The vent feeds it in heaves from a shorter throat (`ashJet()`). The bolts stay below the ash's top (`tests/volcano-ash.test.mjs`).
