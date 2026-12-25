@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:57:19Z
-updated_at: 2026-12-25T11:07:37Z
+updated_at: 2026-12-25T11:11:16Z
 parent: stimming-fyt4
 ---
 
@@ -38,3 +38,5 @@ Tom, 2026-12-25: "let's try with blender first here for the heck of it". The thr
 - Tom: "no we are missing OSM building height DTES strathcone -- stretch between downtown and us". Measured in OpenStreetMap: Strathcona has a height or floor count on 177 of 1,210 buildings, the Downtown Eastside on 547 of 758. The gap is in the map, not in the import. Larger buildings with no height now take one from a known neighbour of like size (`export.mjs`); houses keep a guess. The city's 2009 roof pieces cover the stretch with 2,396 records; not downloaded.
 
 - Tom: "Use the city's heights". The city's 2009 roof pieces now set the heights in Strathcona and the Downtown Eastside. My guesses there were typically 2.0 m off, OpenStreetMap 1.5 m. 26 newer, taller buildings stay as mapped.
+
+- Tom: "Download downtown roofs". 5,226 pieces for downtown. 195 newer, taller buildings and 606 with more parts on the map stay as mapped. All parts of one tower share a colour now. Harbour Centre's disc, Canada Place, BC Place and Science World are still plain blocks.

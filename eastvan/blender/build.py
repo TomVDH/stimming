@@ -943,14 +943,19 @@ for s in D['city']:
     cx, cy = (sum(p[k] for p in ring) / len(ring) for k in (0, 1))
     ex, ey = warp(cx, cy)
     base = s['base'] * (1 + 0.35 * smooth(3200, 7500, math.hypot(cx, cy)) if COMPOSED else 1)
-    col = tuple(c * R.uniform(0.75, 1.15) for c in R.choice(TONES))
+    # The parts of one tower share its colour.
+    own = random.Random(s['tower']) if 'tower' in s else R
+    # One factor for all three channels. Three would turn concrete lilac and mint.
+    dim = own.uniform(0.6, 1.1)
+    col = tuple(c * dim * own.uniform(0.96, 1.04) for c in own.choice(TONES))
     if 'box' in s:
         # A house: four walls, two gables, two slopes with eaves.
         x, y, w, d, turn = s['box']
         x, y = x + ex - cx, y + ey - cy
         if d > w:
             w, d, turn = d, w, turn + math.pi / 2
-        col = tuple(c * R.uniform(0.8, 1.2) for c in R.choice(WALLS + STUCCO)[1])
+        dim = R.uniform(0.75, 1.15)
+        col = tuple(c * dim for c in R.choice(WALLS + STUCCO)[1])
         co, si, up, roof = math.cos(turn), math.sin(turn), s.get('up') or d * R.uniform(0.22, 0.44), ROOF_OF[R.choice(ROOFS)]
         q = lambda a, b, z: (x + a * co - b * si, y + a * si + b * co, z)
         lo, top, a, b = base - 3, base + h, w / 2, d / 2
