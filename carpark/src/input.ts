@@ -8,6 +8,7 @@ import { carOn, palletOf } from './lot.ts';
 import { trayAt } from './scene/pallets.ts';
 import { garage } from './site.ts';
 import { chosen } from './street.ts';
+import { getOff } from './ride.ts';
 import { home, turn, zoom } from './view.ts';
 import { reduced } from '../../shared/stim.js';
 
@@ -34,6 +35,8 @@ function pick(e: PointerEvent): number {
 const HALF_TURN = 180;
 // A release throws the turn on by this many seconds of its speed.
 const THROW = 0.25;
+// A hand on the view ends a ride. The next one waits this long, in seconds.
+const AFTER = 8;
 // The arrow keys turn by one step, in degrees. The plus and minus keys zoom by one step.
 const STEP = 30, CLOSER = 1.4;
 // The wheel zooms by this power of e for each pixel. A pinch on a trackpad sends small steps.
@@ -49,6 +52,7 @@ export function bindInput(wake: () => void) {
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const step = e.deltaMode === 1 ? 16 * e.deltaY : e.deltaY;
+    getOff(AFTER);
     zoom(Math.exp(-Math.max(-300, Math.min(300, step)) * (e.ctrlKey ? PINCH : WHEEL)), solids(), ...place(e.clientX, e.clientY));
     wake();
   }, { passive: false });
@@ -66,6 +70,7 @@ export function bindInput(wake: () => void) {
       const was = gap();
       touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const [a, b] = [...touch.values()];
+      getOff(AFTER);
       zoom(gap() / was, solids(), ...place((a.x + b.x) / 2, (a.y + b.y) / 2));
       wake();
       return;
@@ -82,6 +87,7 @@ export function bindInput(wake: () => void) {
     if (!press.drag) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 8) return;
       press.drag = true;
+      getOff(AFTER);
       canvas.classList.add('drag');
     }
     // The near face follows the pointer.
@@ -117,6 +123,7 @@ export function bindInput(wake: () => void) {
     else if (e.key === '-') zoom(1 / CLOSER, solids());
     else if (e.key === 'Home') home();
     else return;
+    if (e.key !== 'Enter') getOff(AFTER);
     e.preventDefault();
     wake();
   });

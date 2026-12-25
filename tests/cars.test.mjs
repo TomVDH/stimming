@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The contact patch paints a canvas; here it paints nothing.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
-const { CARS, makeCar } = await import('../shared/vehicles/car.ts');
+const { CARS, makeCabin, makeCar } = await import('../shared/vehicles/car.ts');
 const { CAR } = await import('../shared/vehicles/sizes.ts');
 
 const SHADER = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <emissivemap_fragment>' };
@@ -116,6 +116,19 @@ test('the estate is a sedan with its roof over the boot', () => {
     return top;
   };
   assert.ok(high('estate') > 1.4 && high('sedan') < 1.1);
+});
+
+test('a driver sees over the dash of each car, from inside it', () => {
+  for (const kind of Object.keys(CARS)) for (const round of [false, true]) {
+    const { eye, geometry } = makeCabin({ kind, round }), { array: p } = geometry.attributes.position, { H, L, W } = CAR[kind];
+    assert.ok(eye.y < H - 0.2 && Math.abs(eye.z) < W / 2 - 0.3 && Math.abs(eye.x) < L / 2 - 0.8, kind);
+    let ahead = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      assert.ok(p[i + 1] < H && Math.abs(p[i + 2]) < W / 2 && Math.abs(p[i]) < L / 2, `${kind}: ${[p[i], p[i + 1], p[i + 2]]}`);
+      if (p[i] > eye.x + 0.6) ahead = Math.max(ahead, p[i + 1]);
+    }
+    assert.ok(ahead > 0.8 && ahead < eye.y - 0.05, `${kind}: the dash is ${ahead} m high, the eye ${eye.y} m`);
+  }
 });
 
 test('an electric car has a light bar across each end', () => {

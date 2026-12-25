@@ -85,6 +85,8 @@ A flat is dark while its owner is away. The two sides work on their own. A car i
 - Cars and springs come from `shared/vehicles/`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
 - Every part of a car model is one instanced mesh. The paint and the lamps are instance attributes, and all the models share one material for each finish. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
 - The street starts empty. The next car of each door drives in within 9 seconds, each at its own moment, and the cars of a line come with uneven gaps (Tom, 2026-12-24: "cars dont always line up full at init -- they drive in organically").
+- The camera can go with a car, in every garage (`src/ride.ts`): beside it (Tom, 2026-12-23: "a rare track cam from side view"), or in its driver's seat ("an even rare FPV mode where we are in the drivers seat as we shift thru"). Slow TV starts a ride about once a minute, the first one after 12 s, and a third of them are in the seat (Tom, 2026-12-24: "where is my fpv camera and specal slow tv cams"). The V key and Settings, Camera give a view that goes with each car. A ride ends when the car stands for 7 s or is gone, or when a hand turns or zooms the view. Reduced motion starts none.
+- The driver's seat shows the inside of the car: the dash, the wheel and the roof lining (`makeCabin` in `shared/vehicles/car.ts`). The painted body shows only from outside, so the camera looks out through it.
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The Tower's default bearing is -28, so that the ways out and the waiting cars both show.
 - A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The shafts, the Screw, the Barge, the Carousel, the Library and the Autostacker turn 65 degrees to each side, because the ground is open only at the cut. The Silo, the Paternoster, the Field, the Pencil towers and the Sky garage turn all the way round. The whole tower stays in the picture at every bearing.
@@ -116,8 +118,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | Garage: Tower, Shaft, Silo, Screw, Barge, Paternoster, Carousel or Library. A new pick loads the page again, with no intro. The old garage goes dim, and the new one fades in over it (Tom, 2026-12-24: "ensure more graceful loading between parking types") |
 | Actions | `Fetch` (F): fetch a random car; in an empty garage a car comes in. `Rush hour` (H): a line of cars at each way in. `Reset` (R): a new garage, emptier or fuller |
 | Slider | None |
-| How to play | Click a car, drag, left and right arrows, scroll or pinch, + and −, Home, F, H, R |
-| Settings | Suspension: Baked or Physics. Performance: Look, Lively or Film. Quality and Reset |
+| How to play | Click a car, drag, left and right arrows, scroll or pinch, + and −, Home, F, H, V, R |
+| Settings | Camera: Garage, Beside the car or Driver's seat. Suspension: Baked or Physics. Performance: Look, Lively or Film. Quality and Reset |
 | Dev (`?dev`) | Tower only: slide, lift and pause times; cutaway fade, opening width and height. Shaft only: lift and pallet speed and pull, pause. Silo only: the same, the lift's turn, and the lamp on the lift. Screw only: turn speed and pull, pause, and the ring lamps. Barge only: crane, lift, pallet and counterweight speeds, pauses, tilt, pumps, swing, the tank lamp, and the shared Water rows. Paternoster only: chain speed and pull, pause. Carousel only: ring, lift, turn and pallet speed and pull, pause, and the lamp on the lift. Library only: robot and lift speed and pull, pauses, the time to lift a pallet, the light in the library, and the lamps over the lifts. Field only: robot speed and pull, the time to take hold of a car, the pause at a corner, the field lamps, and the lamps in the cabins. Autostacker only: belt and lift speed and pull, the pause between two belts, how often a belt jams, and the light in the rooms. Pencil towers only: lift and pallet speed and pull, pause. Sky garage only: the speed and pull of both kinds of lift and of a pallet, pause, walk, living rooms lit, and the light in the living rooms and the lobby. Lamp sensors: lamps on at rest, the time that woken lamps and those behind the car or the lift stay on. Street: door, barrier and drive in times; with a turntable, also drive out, back in and its speed. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
 
@@ -127,7 +129,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait. In the Shaft, up to two taps wait for each lift. In the Silo, the Screw, the Barge and the Carousel, up to two taps wait. In the Paternoster, up to two taps wait for each loop. In the Library a tap starts a robot at once, and up to two taps wait when all the robots of a level work. On the Field the robots work on up to four cars at one time, and two more taps wait. In the Pencil towers, the Autostacker and the Sky garage up to two taps wait for each car lift, and in the Autostacker a tap on a jammed car frees it |
 | Drag | Turns the garage: the stage width is half a turn. A release throws it on a little |
 | Scroll or pinch | Zooms towards the pointer, up to six times closer (Tom, 2026-12-24: "allow the user to zoom in a bit more"). Going out, the view returns to the whole garage |
-| Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. + and −: zoom. Home: the whole front again. H: rush hour. R: a new garage |
+| Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. + and −: zoom. Home: the whole front again. H: rush hour. V: ride along, beside the car or in the driver's seat. R: a new garage |
 | Wheel, pinch, tilt | Nothing |
 
 ## Renderer and libraries
@@ -182,11 +184,12 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/setup.ts` | 46 | Stage, canvas, renderer, intro |
 | `src/gpu.ts` | 9 | three.js's WebGPU and TSL names, untyped |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 105 | Frame loop and draw |
+| `src/loop.ts` | 110 | Frame loop and draw |
 | `src/film.ts` | 49 | Film: on or off, its beat, its last frames, the Look setting |
 | `src/picture.ts` | 58 | The picture: scene, haze, tone map, Film |
 | `src/view.ts` | 103 | Camera, its turn and zoom, and canvas size |
-| `src/input.ts` | 123 | Tap, drag, zoom and keys |
+| `src/ride.ts` | 104 | The camera that goes with a car: beside it, or in the driver's seat |
+| `src/input.ts` | 130 | Tap, drag, zoom and keys |
 | `src/pace.ts` | 15 | How a heavy part speeds up and slows down, and the speed of each load (pure) |
 | `src/traffic.ts` | 123 | The ways of robots on a grid, which never cross (pure) |
 | `src/rush.ts` | 28 | Rush hour for each garage but the Tower |
@@ -209,13 +212,13 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/scene/heads.ts` | 59 | The headlight beams and the lit lamps of the cars on the street |
 | `src/scene/door.ts` | 70 | The doors and their signals |
 | `src/scene/beacon.ts` | 83 | The warning beacon and its beam |
-| `src/scene/haze.ts` | 150 | The haze: depth, march, blur, and the layer over the frame |
+| `src/scene/haze.ts` | 151 | The haze: depth, march, blur, and the layer over the frame |
 | `src/scene/trees.ts` | 50 | The street trees |
 | `src/scene/soil.ts` | 35 | The soil in layers, and the round hole that a cut opens |
 | `src/scene/env.ts` | 28 | The room to mirror, dark in a dark box |
-| `src/scene/cars.ts` | 267 | The cars, instanced, their types, paints, lamps, tap boxes and lean |
+| `src/scene/cars.ts` | 284 | The cars, instanced, their types, paints, lamps, tap boxes and lean |
 | `src/scene/carkit.js`, `carkit.d.ts` | 9 | The parts of `shared/vehicles/` that this toy uses |
-| `src/ui/bar.ts` | 159 | Bar spec |
+| `src/ui/bar.ts` | 180 | Bar spec |
 | `src/tower/index.ts` | 7 | The tower's load order |
 | `src/tower/site.ts` | 28 | Its numbers for the kit |
 | `src/tower/look.ts` | 31 | Its light for the kit |

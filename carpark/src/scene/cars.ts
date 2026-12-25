@@ -1,7 +1,7 @@
 // The parked cars: shared kinds, each car with its own paint.
 import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial } from 'three';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
-import { addTrack, bakeRide, capped, CARS as KINDS, makeCar, makeRide, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
+import { addTrack, bakeRide, capped, CARS as KINDS, makeCabin, makeCar, makeRide, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
 import type { Lean } from '../street.ts';
 import { reduced } from '../../../shared/stim.js';
@@ -119,7 +119,7 @@ const models = [...kinds.values()].flatMap(k => [k.near, k.far]);
 
 // way: how far the car has rolled forward, in metres.
 // plays: the baked leans that run now, each with its own time.
-interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; gone: number; lamp: number; ride: Ride; plays: { track: Track; t: number }[] }
+interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; gone: number; lamp: number; still: number; ride: Ride; plays: { track: Track; t: number }[] }
 const all: Car[] = [];
 // A plain box per car takes the taps, so no ray meets the fine mesh.
 export const hits: Mesh[] = [];
@@ -131,7 +131,7 @@ for (let c = 0; c < CARS; c++) {
   hit.userData.car = c;
   group.add(hit);
   scene.add(group);
-  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, gone: 0, lamp: 0, ride: makeRide(), plays: [] });
+  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, gone: 0, lamp: 0, still: 1e3, ride: makeRide(), plays: [] });
   hits.push(hit);
 }
 
@@ -143,6 +143,8 @@ for (let c = 0; c < CARS; c++) {
 export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI, drives = false, gone = 0) {
   const o = all[c], p = o.group.position;
   if (drives && o.rolls) o.way += (x - p.x) * Math.cos(h) - (z - p.z) * Math.sin(h);
+  // A car that comes from out of sight does not count as one that moves.
+  if (p.x !== x || p.y !== y || p.z !== z) o.still = o.group.visible ? 0 : 1e3;
   o.rolls = drives;
   o.gone = gone;
   o.lamp = 0;
@@ -194,6 +196,7 @@ export function stepCars(dt: number): boolean {
   let busy = false;
   for (const o of all) {
     const s = o.ride.sway;
+    o.still += dt;
     if (!o.group.visible || reduced()) { rest(o); continue; }
     if (LEAN.live) {
       Object.assign(pose, { x: o.group.position.x, y: o.group.position.y, z: o.group.position.z, h: o.group.rotation.y });
@@ -218,6 +221,20 @@ export const wheelsOf = (c: number) => kinds.get(all[c].kind)!.size.wb;
 export const noseOfCar = (c: number) => kinds.get(all[c].kind)!.nose;
 /** Lights the lamps of car c, 0 to 1. The next placeCar() puts them out. */
 export function lightCar(c: number, level: number) { all[c].lamp = level; }
+/** Where car c stands, and whether it shows. */
+export const poseOf = (c: number) => { const { group } = all[c]; return { shows: group.visible, at: group.position, h: group.rotation.y }; };
+/** The seconds since car c moved. */
+export const stillFor = (c: number) => all[c].still;
+/** A car that a machine carries now, or -1. */
+export const moverOf = () => { const on = [...all.keys()].filter(c => all[c].group.visible && !all[c].rolls && all[c].still < 0.2); return on.length ? on[Math.floor(Math.random() * on.length)] : -1; };
+const cabins = new Map<string, ReturnType<typeof makeCabin>>();
+/** The inside of car c, and its driver's eye. */
+export function cabinOf(c: number) {
+  const { kind } = all[c];
+  let own = cabins.get(kind);
+  if (!own) cabins.set(kind, own = makeCabin({ kind, round: kind !== 'van' }));
+  return own;
+}
 /** Takes car c out of the picture. */
 export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false; }
 

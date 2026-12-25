@@ -2,7 +2,7 @@
 // Units are metres.
 // The car points along +x; the origin is on the ground under its centre.
 import {
-  Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
+  Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, TorusGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
   CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
   Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking,
 } from 'three';
@@ -700,4 +700,42 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   pad.renderOrder = -1;
   group.add(pad);
   return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.W - 0.32 };
+}
+
+/** The inside of a car, as its driver sees it: the dash, the wheel, the roof lining and the doors. eye: the driver's eye.
+ * The painted body shows only from outside, so a camera at eye looks out through it. Colours are vertex colours. */
+export function makeCabin({ kind = 'sedan', round = false }: { kind?: string; round?: boolean } = {}): { eye: Vector3; geometry: BufferGeometry } {
+  const own = KINDS[kind];
+  if (!own) throw new RangeError(`makeCabin: no kind "${kind}"`);
+  const k: Kind = round ? { ...own, ...own.curve } : own, [[bx, by], [tx, ty]] = k.glass, half = k.W / 2 - 0.2, back = -k.wb / 2 + 0.2;
+  // The driver sits on the left, behind the top of the windscreen.
+  const eye = new Vector3(tx - 0.16, k.H - 0.3, -0.36), list: BufferGeometry[] = [];
+  const add = (g: BufferGeometry, tone: number) => {
+    const p = g.index ? g.toNonIndexed() : g, c = new Color(tone), n = p.attributes.position.count, a = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], 3 * i);
+    p.deleteAttribute('uv');
+    p.setAttribute('color', new Float32BufferAttribute(a, 3));
+    list.push(p);
+  };
+  // The painted deck runs under the cabin, so all of it stands a little higher.
+  const DARK = 0x17191b, SOFT = 0x2b2e31, PALE = 0x6d6c67, dash = Math.max(eye.x + 0.62, bx - 0.75), lap = Math.max(...k.top.filter(([x, y]) => x < bx && x > back && y < eye.y - 0.2).map(p => p[1]), by) + 0.06, top = lap + 0.03;
+  // The dash slopes from the windscreen down to the driver. A hood stands over the dials.
+  const side = new Shape([[bx - 0.06, top], [dash + 0.05, top + 0.015], [dash - 0.03, top - 0.03], [dash - 0.02, top - 0.2], [dash + 0.12, top - 0.45], [bx - 0.06, top - 0.45]].map(([x, y]) => new Vector2(x, y)));
+  add(new ExtrudeGeometry(side, { depth: 2 * half, bevelEnabled: false }).translate(0, 0, -half), DARK);
+  add(new BoxGeometry(0.2, 0.055, 0.36).translate(dash + 0.06, top + 0.035, eye.z), SOFT);
+  add(new BoxGeometry(dash - back, 0.01, 2 * half).translate((dash + back) / 2, lap, 0), DARK);
+  // The wheel leans to the driver.
+  const place = new Matrix4().makeRotationZ(0.42).setPosition(eye.x + 0.46, Math.max(eye.y - 0.3, lap + 0.04), eye.z);
+  const wheel = [new TorusGeometry(0.18, 0.014, 8, 36), new BoxGeometry(0.34, 0.028, 0.016), new BoxGeometry(0.028, 0.18, 0.016).translate(0, -0.09, 0), new CylinderGeometry(0.052, 0.052, 0.034, 18).rotateX(Math.PI / 2)];
+  for (const g of wheel) add(g.rotateY(Math.PI / 2).applyMatrix4(place), DARK);
+  // The roof lining and the doors face in.
+  const lining = (g: PlaneGeometry) => add(g, PALE);
+  lining(new PlaneGeometry(tx - back, 2 * half - 0.12).rotateX(Math.PI / 2).translate((tx + back) / 2, Math.min(ty, k.H - 0.1) - 0.02, 0));
+  for (const s of [-1, 1]) {
+    // The top of each door, under its window.
+    add(new BoxGeometry(bx - back, 0.05, 0.1).translate((bx + back) / 2, lap + 0.02, s * half), SOFT);
+  }
+  const geometry = mergeGeometries(list);
+  list.forEach(g => g.dispose());
+  return { eye, geometry };
 }
