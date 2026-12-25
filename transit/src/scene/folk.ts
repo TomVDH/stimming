@@ -71,7 +71,7 @@ float folkShade(vec3 p, vec3 l, float wide) {
     if (t < 0.02 || q.y < -0.1 || q.y > 2.0 * a.w || abs(x) > 0.5 * a.w) continue;
     vec4 b = texelFetch(uFolk, row + ivec2(1, 0), 0), w = texelFetch(uFolk, row + ivec2(2, 0), 0);
     vec2 hand;
-    float d = a.w * walker(vec2(x, q.y) / a.w, w.x, w.y, 0.0, -1.0, b.x, b.y, uFolkT, b.z, hand), e = wide * t + 0.008;
+    float d = a.w * (w.y < -0.5 ? rider(vec2(x, q.y) / a.w, w.x, hand) : walker(vec2(x, q.y) / a.w, w.x, w.y, 0.0, -1.0, b.x, b.y, uFolkT, b.z, hand)), e = wide * t + 0.008;
     open *= smoothstep(-e, e, d);
   }
   return open;

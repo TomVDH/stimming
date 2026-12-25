@@ -1,11 +1,11 @@
 ---
 # stimming-5pdn
 title: 'Transit hub: a red cycle path and a bike park under the front pavement'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T09:14:21Z
-updated_at: 2026-12-25T09:19:12Z
+updated_at: 2026-12-25T09:20:33Z
 parent: stimming-fa1h
 ---
 
@@ -16,4 +16,8 @@ Tom, 2026-12-25: "Good, next detail". The list says: red cycle paths, cyclists, 
 - [x] A bike park with racks on two levels in the concourse, front right, and a ramp down from the path
 - [x] People keep off the path and out of the park
 - [x] Tests, docs
-- [ ] Tom's look
+- [x] Tom's look (2026-12-25: "Good, add cyclists")
+
+## Summary of Changes
+
+A red path with a crossing over the avenue, a ramp, and a bike park with about 380 parked copies of the new shared bicycle.

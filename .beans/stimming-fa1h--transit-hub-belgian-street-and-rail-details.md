@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T01:41:49Z
-updated_at: 2026-12-25T09:19:12Z
+updated_at: 2026-12-25T09:29:02Z
 parent: stimming-vr8w
 ---
 
@@ -18,7 +18,7 @@ A list to pick from. Nothing is agreed yet.
 - [x] Trains keep left (`stimming-q53w`). Trams and the subway stay right.
 - [x] (`stimming-3v2d`) Give-way triangles and signs at the roundabout
 - [x] A red cycle path and a large bike park (`stimming-5pdn`)
-- [ ] Cyclists on the path
+- [x] Cyclists on the path (`stimming-c5ts`)
 - [ ] Kerb lane as a bus lane with its word on the road
 - [ ] Small grey paving tiles, and a kerb with a gutter band
 - [ ] Yellow and white stop poles, street lamps, bollards

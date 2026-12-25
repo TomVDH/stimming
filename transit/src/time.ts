@@ -5,7 +5,7 @@ import { fxValues } from '../../shared/fxrows.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { makeSkyWeather } from '../../shared/system-skyweather.js';
 import { reduced } from '../../shared/stim.js';
-import { carsAt, HOURS, paceAt, peopleAt } from './busy.ts';
+import { carsAt, cyclistsAt, HOURS, paceAt, peopleAt } from './busy.ts';
 import { chosen, opensAt } from './hour.ts';
 import { renderer, TOY } from './setup.ts';
 import { conditions, stepWeather } from './weather.ts';
@@ -15,6 +15,7 @@ import { GLOW, tellSun, uniforms } from './scene/lit.ts';
 import { lowSun } from './scene/light.ts';
 import { relight } from './scene/probes.ts';
 import { followSun, sunRays } from './scene/rays.ts';
+import { cyclists } from './scene/cyclists.ts';
 import { busyPeople, dim } from './scene/people.ts';
 import { road } from './scene/traffic.ts';
 import { aimKey, DARK, fill, key, LIGHT, scene } from './scene/world.ts';
@@ -75,7 +76,7 @@ export function apply(probes = true) {
   uniforms.uSunWide.value = GLOW.sun * (1 + 1.2 * low) * (1 + 5 * cloud);
 }
 // The streets fill and empty with the hour. now is true when the change must be there at once.
-function streets(how: 'now' | 'fade' | 'walk') { road.want = carsAt(clock.hour); busyPeople(peopleAt(clock.hour), how); }
+function streets(how: 'now' | 'fade' | 'walk') { road.want = carsAt(clock.hour); cyclists.want = cyclistsAt(clock.hour); busyPeople(peopleAt(clock.hour), how); }
 /** The day that runs by itself: the hours that pass in a minute by day. The Dev sheet (?dev) edits it. */
 export const RUN = { speed: 1 };
 // The bounced light follows the running day once in this many seconds.

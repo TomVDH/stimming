@@ -61,6 +61,8 @@ Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so sli
 
 The front pavement has a red cycle path. It crosses the avenue on red, between white squares, beside the people's crossing. A ramp leads from it down to a bike park in the concourse, front right: four racks on two levels, with about 380 bicycles behind a glass fence. People keep off the path and out of the park.
 
+Tom, 2026-12-25: "add cyclists". They ride both ways on the path, 3 at night and up to 24 in the rush hours. They cross the avenue with the people's green, and the cars that turn right give way to them. Some go into the park, and some come out: they push the bicycle on the ramp. A rider is the shared silhouette on the shared bicycle.
+
 Tom, 2026-12-25: "trains keep left". The trams and the subway keep right.
 
 Tom, 2026-12-23: the tram must "turn off at the roundabout" and "cross the street"; its way is "Under the station". Roundabouts have no traffic lights.
@@ -134,28 +136,28 @@ Local copies of shared code: none.
 | `src/main.ts` | 59 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 78 | Frame loop and draw |
+| `src/loop.ts` | 80 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 209 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 310 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 263 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/traffic.ts` | 265 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
-| `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
-| `src/routes.ts` | 271 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/zebras.ts` | 53 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
+| `src/routes.ts` | 272 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
-| `src/scene/people.ts` | 117 | The silhouettes: cards, ink, shadow |
+| `src/scene/people.ts` | 128 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
 | `src/weather.ts` | 41 | The weather choice, and how the ground wets and dries |
 | `src/scene/roofs.ts` | 17 | The bus shelters' roofs, for the rain and the wet ground |
 | `src/scene/rain.ts` | 100 | The falling rain: a crowd over the block, and one near the point in view |
 | `src/scene/puddle.ts` | 99 | The view from under the road that a wet street mirrors |
-| `src/busy.ts` | 18 | The hours, and how many people and cars each one brings (pure) |
+| `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
-| `src/time.ts` | 120 | The hour: the sun, the sky's light, the lamps and the exposure |
+| `src/time.ts` | 121 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 51 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
@@ -172,8 +174,10 @@ Local copies of shared code: none.
 | `src/scene/skin.ts` | 180 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 215 | The block, level by level |
 | `src/scene/square.ts` | 133 | The station square: ground, roundabout, soil |
+| `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
+| `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
 | `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
-| `src/scene/bikes.ts` | 9 | The parked bicycles |
+| `src/scene/bikes.ts` | 10 | The parked bicycles |
 | `src/scene/signs.ts` | 42 | The give-way signs and blue signs at the roundabout |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
@@ -181,8 +185,8 @@ Local copies of shared code: none.
 | `src/switches.ts` | 58 | The crossover and the siding: their ways, switches and signals (pure) |
 | `src/yard.ts` | 95 | Who holds the blades, and the shunter with the IC's third coach (pure) |
 | `src/scene/switches.ts` | 114 | The station's rails: blades that move, frogs, check rails, motors, small signals |
-| `src/scene/traffic.ts` | 89 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
+| `src/scene/traffic.ts` | 90 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
+| `src/scene/cars.ts` | 27 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 168 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 41 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
@@ -299,6 +303,8 @@ None.
 `tests/transit-traffic.test.mjs`: the paths are smooth, one group at most has green, no vehicle touches another or runs a red light, and the buses stop in their bays and shut their doors before they move.
 
 `tests/transit-rush.test.mjs`: five minutes of the morning rush: the roads keep moving, and no vehicle drives on a crossing with people on it.
+
+`tests/transit-cyclists.test.mjs`: the riders keep to their lane, cross on green, touch no vehicle and no other rider, stop for people on foot, and use the park both ways.
 
 `tests/transit-crowd.test.mjs`: the crowd follows the hour, a way leads from each stop to each other stop, people stay on their floors and out of the walls, they board standing vehicles only, nobody is on a crossing when a vehicle drives on it, and nobody waits long at one.
 

@@ -6,7 +6,8 @@ import type { Finish } from './kit.js';
 
 // The frame is white, so that a copy's own paint tints it. The dark parts stay dark under any paint.
 const P = {
-  frame: finish(0xe8e8e8, 0.4, 0.1), dark: finish(0x0c0d0e, 0.85), steel: finish(0x9a9c9c, 0.35, 0.7), saddle: finish(0x1a1512, 0.7), lamp: finish(0x6a1410, 0.4),
+  frame: finish(0xe8e8e8, 0.4, 0.1), dark: finish(0x0c0d0e, 0.85), steel: finish(0x9a9c9c, 0.35, 0.7), saddle: finish(0x1a1512, 0.7), // The lamps shine while someone rides: for a copy that leads.
+  head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xb01810, 0.4, 0, 0, 2),
 };
 type Point = [x: number, y: number, z?: number];
 const UP = new Vector3(0, 1, 0), WHEEL = 0.34, REAR = -0.54, FORE = 0.56;
@@ -46,9 +47,10 @@ export function cityBike() {
   // A mudguard over each wheel.
   for (const [x, from, long] of [[REAR, 0.5, 2.5], [FORE, 0.7, 1.9]]) part(new TorusGeometry(WHEEL + 0.025, 0.022, 3, 7, long).rotateZ(from).translate(x, WHEEL, 0), P.frame);
   // The chain case, the pedals, the rack and the basket.
-  box(P.dark, REAR, 0.02, 0.24, 0.37, 0.035, 0.055);
+  box(P.dark, REAR, 0, 0.27, 0.36, 0.035, 0.055);
   for (const n of [-1, 1]) box(P.dark, crank[0] + n * 0.16 - 0.04, crank[0] + n * 0.16 + 0.04, crank[1] - 0.012 - n * 0.02, crank[1] + 0.012 - n * 0.02, n * 0.08, n * 0.17);
   box(P.dark, -0.8, -0.36, 0.74, 0.755, -0.06, 0.06);
-  box(P.lamp, -0.87, -0.84, 0.62, 0.68, -0.025, 0.025);
-  box(P.dark, 0.47, 0.76, 0.78, 0.99, -0.16, 0.16);
+  box(P.tail, -0.83, -0.795, 0.58, 0.64, -0.025, 0.025);
+  box(P.head, 0.7, 0.73, 0.8, 0.86, -0.03, 0.03);
+  box(P.dark, 0.41, 0.7, 0.78, 0.98, -0.15, 0.15);
 }

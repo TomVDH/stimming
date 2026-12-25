@@ -16,7 +16,7 @@ test('each end of a flight is a free place to stand', () => {
 });
 
 test('each end of a crossing is a free place to stand', () => {
-  for (const { a, b, ends } of ZEBRAS) for (const [at, floor] of [[a, ends[0]], [b, ends[1]]]) assert.ok(free(floor, ...at), `${floor} ${at}`);
+  for (const { a, b, ends, rides } of ZEBRAS) if (!rides) for (const [at, floor] of [[a, ends[0]], [b, ends[1]]]) assert.ok(free(floor, ...at), `${floor} ${at}`);
 });
 
 test('ten minutes: people cross before standing vehicles only, and nobody waits long', () => {

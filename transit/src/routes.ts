@@ -204,6 +204,7 @@ for (const [f, a, b] of LINKS) {
 // The wait at a crossing counts as this many seconds.
 const PAUSE = 5;
 ZEBRAS.forEach((c, over) => {
+  if (c.rides) return;
   const i = knot(c.ends[0], ...c.a), j = knot(c.ends[1], ...c.b), cost = lengthOver(c) / WALK + PAUSE;
   net[i].near.push({ to: j, cost, over });
   net[j].near.push({ to: i, cost, over });

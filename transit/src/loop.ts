@@ -10,6 +10,7 @@ import { crowd, placePeople } from './scene/people.ts';
 import { placeRail, rail } from './scene/rail.ts';
 import { setSwitches } from './scene/switches.ts';
 import { placeRoad, road } from './scene/traffic.ts';
+import { cyclists } from './scene/cyclists.ts';
 import { V } from './scene/vehicles.ts';
 import { stepTime } from './time.ts';
 import { conditions, runWeather, wind } from './weather.ts';
@@ -31,6 +32,7 @@ function drive(dt: number): boolean {
   placeRail();
   V.boxes!.update();
   crowd.step(dt * tv.level);
+  cyclists.step(dt * tv.level, road, crowd.all);
   runWeather(dt * tv.level);
   stepRain(dt * tv.level, conditions.air.air, wind());
   light(road.t);

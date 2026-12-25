@@ -12,7 +12,9 @@ export const rush = (h: number) => Math.min(1, bell(h, 8.3, 0.6) + bell(h, 17.4,
 /** The people in the hub at an hour, and the cars and vans on its roads. More than 80 of them block the ring. */
 export const peopleAt = (h: number) => Math.round(50 + 480 * day(h) + 250 * bell(h, 12.5, 0.8) + 3270 * rush(h));
 export const carsAt = (h: number) => Math.round(8 + 54 * day(h) + 16 * rush(h));
+/** The cyclists on the path at an hour. */
+export const cyclistsAt = (h: number) => Math.round(3 + 8 * day(h) + 13 * rush(h));
 /** How many hours pass in a second when the day runs by itself. speed is the hours a minute by day. The quiet night goes three times as fast. */
 export const paceAt = (h: number, speed: number) => speed / 60 * (1 + 2 * (1 - soft(4, 5, h) * (1 - soft(23, 24, h))));
 /** The most of each that an hour asks for. */
-export const MOST = { people: 3800, cars: 80 };
+export const MOST = { people: 3800, cars: 80, cyclists: 24 };

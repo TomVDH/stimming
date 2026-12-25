@@ -5,16 +5,17 @@ import { reduced } from '../../../shared/stim.js';
 import { MOST, peopleAt } from '../busy.ts';
 import { makeCrowd } from '../crowd.ts';
 import { opensAt } from '../hour.ts';
+import { placeCyclists, RIDERS } from './cyclists.ts';
 import { folkDone, folkPut, folkStart } from './folk.ts';
 import { FADE, uDark, uReach } from './grey.ts';
 import { rail, riders, SEATS } from './rail.ts';
 import { BUS_SEATS, busRiders, road } from './traffic.ts';
 import { scene } from './world.ts';
 
-// The last cards are for the people who ride in the trains, trams and buses.
+// The last cards are for the people who ride in the trains, trams and buses, and for the cyclists.
 // A phone shows half the crowd.
 const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1;
-const COUNT = Math.round(MOST.people * 1.25 * SHARE), CARDS = COUNT + SEATS + BUS_SEATS;
+const COUNT = Math.round(MOST.people * 1.25 * SHARE), CARDS = COUNT + SEATS + BUS_SEATS + RIDERS;
 export const crowd = makeCrowd(COUNT, rail.all, road, 5, peopleAt(opensAt()) * SHARE);
 /** Fills or empties the hub, as crowd.busy() does. */
 export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
@@ -47,6 +48,8 @@ uniform float uTime;
 ${FIG_GLSL}
 float figure() {
   vec2 hand;
+  // A gait under 0 is one who rides a bicycle.
+  if (vWalk.y < -0.5) return rider(vQ, vWalk.x, hand);
   return walker(vQ, vWalk.x, vWalk.y, 0.0, -1.0, vVar.x, vVar.y, uTime, vVar.z, hand);
 }`;
 const ink = new ShaderMaterial({
@@ -110,6 +113,14 @@ export function placePeople(az: number) {
   };
   riders(ride);
   busRiders((k, x, y, z, dx, dz, drives) => ride(SEATS + k, x, y, z, dx, dz, drives));
+  placeCyclists((x, y, z, dx, dz, rides, ph, gait, seen, build) => {
+    // One who stands or walks holds the handlebar.
+    const step = rides ? -1 : still ? 0 : gait, pose = rides ? 0 : 15;
+    spot.setXYZW(n, x, y, z, 1);
+    form.setXYZW(n, build, pose, 0.3, dx * rx + dz * rz < 0 ? -1 : 1);
+    if (seen > 0.5) folkPut(n, x, y, z, 1, build, pose, 0.3, ph, step);
+    stride.setXYZ(n++, ph, step, seen);
+  });
   cards.instanceCount = n;
   uTime.value = crowd.t;
   folkDone(crowd.t);
