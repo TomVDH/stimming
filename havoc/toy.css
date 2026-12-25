@@ -1,0 +1,21 @@
+/* Havoc: the picture, the tray previews and the readout on the shared shell. */
+:root {
+  --stage: oklch(0.2 0.012 270);
+}
+.stage--havoc canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.stage--havoc { cursor: var(--cur-crosshair, crosshair); }
+.stage--havoc:active { cursor: var(--cur-grabbing, grabbing); }
+
+#hud { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hud-off .stim-frame .sg-ui { opacity: 0; pointer-events: none; }
+.hud-off .stim-frame .sg-ui * { pointer-events: none !important; }
+
+/* Tray previews: an object is a strip of 36 turns; a look or a view is one picture. */
+.tray-strip { background-size: 3600% 100%; background-position: 0 0; background-repeat: no-repeat; }
+.sgt-tile:is(:hover, :focus-visible) .tray-strip { animation: tray-turn 3s steps(36, jump-none) infinite; }
+@keyframes tray-turn { to { background-position: 100% 0; } }
+.tray-picture { background-size: cover; background-position: 50% 50%; }
+@media (prefers-reduced-motion: reduce) { .sgt-tile .tray-strip { animation: none; } }
+
+#perf { position: absolute; left: 16px; top: 56px; margin: 0; padding: 8px 12px; font: 500 11px/1.5 var(--slab); color: var(--fg); background: var(--glass, oklch(0.13 0.012 275 / 0.86)); border-radius: 6px; }
+

@@ -191,5 +191,5 @@ shared/lens-fx.js
 /shaderbench/scenes/*.js
 /shaderbench/scenes/was/
 
-# Emmerich Simulator: the sea bakes are over GitHub's file limit.
-/emmerich/bakes/
+# Havoc's New Lite sea: baked waves, 768 MB, kept on the machine that made them.
+/havoc/bakes/
