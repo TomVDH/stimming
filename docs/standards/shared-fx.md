@@ -9,7 +9,7 @@ This note names the kinds of things in `shared/`. It does not require one file p
 | Word | Meaning | Example |
 |---|---|---|
 | **Shader** | GPU code. It can be a reusable function, a full pass, or a program with `main`. | `WATER`, `GLASS_RAIN`, `wtWaves()` |
-| **Module** | A JavaScript or TypeScript file that exports code. This describes packaging, not purpose. Never an FX lab page: that is a card. | `shared/water.js` |
+| **Module** | A JavaScript or TypeScript file that exports code. This describes packaging, not purpose. Never a Shader bench page: that is a card. | `shared/water.js` |
 | **Part** | A reusable shader or helper that contributes to an effect, but is not usually the whole player-facing look. | `glassrain.js` beads/runs; `bokeh.js` disc gather |
 | **Effect** | A visual behavior a toy or runner uses. It may be one module or a composition of parts. "Shared effect" is the general word for any effect in `shared/`. | Wet pane; water surface; smoke lighting |
 | **Pass** | One full-screen step of the frame: it reads one image and writes the next. | `gradePass`, `flarePass` |
@@ -24,7 +24,7 @@ This note names the kinds of things in `shared/`. It does not require one file p
 
 A file is always a module. It may export a part, a driver, a bundle, or infrastructure. These labels describe roles; they are not mutually exclusive and do not dictate the file layout.
 
-FX lab has its own words, in `GLOSSARY.md` under FX lab: card (one page per effect or bundle), root, preset, call (an entry function only) and family. Code names keep their names: `isRoot()`, `DEV_WIRES` and `handRolled` do not change.
+Shader bench has its own words, in `GLOSSARY.md` under Shader bench: card (one page per effect or bundle), root, preset, call (an entry function only) and family. Code names keep their names: `isRoot()`, `DEV_WIRES` and `handRolled` do not change.
 
 ## Composition rule
 
@@ -55,7 +55,7 @@ For a complete “time of day with scattering” experience, a toy may use these
 
 ## Current FX map
 
-This is a role map, not a renaming list. The FX lab is the visual test bed; a card may exercise a module directly or exercise a bundle.
+This is a role map, not a renaming list. The Shader bench is the visual test bed; a card may exercise a module directly or exercise a bundle.
 
 | Role | Current modules | Notes |
 |---|---|---|
@@ -90,14 +90,14 @@ Tom, 2026-12-24: "we need to stanardize or break them in purpose-forward modules
 
 Name files for their specific responsibility, not the toy that first used them. Keep established names when the module's documentation makes the role clear. Do not rename a family in bulk to force a suffix scheme.
 
-Two pairs deserve explicit labels in prose and FX lab:
+Two pairs deserve explicit labels in prose and Shader bench:
 
 - `glassrain.js` = pane drops/runs part; `wetglass.js` = composed wet-pane bundle.
 - `precip.js` = rain/snow shader on the image; `precipfield.js` = rain/snow particles in the world.
 
 These are the naming risks found in this pass. The other names are sufficiently descriptive when their role is stated:
 
-| Current name | What it provides | Clear FX-lab label |
+| Current name | What it provides | Clear Shader bench label |
 |---|---|---|
 | `glassrain.js` | Pane drops and runs | Pane drops |
 | `wetglass.js` | Composed pane, blur and scatter | Wet pane |
@@ -130,10 +130,10 @@ Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its fr
 - A file moves to TypeScript when it gets its front.
 - A file that another file replaced is deleted. A file that waits for its first toy stays.
 
-## FX lab cards
+## Shader bench cards
 
 - One card per effect. A pair has a Backend switch. Two models of one effect are one card with a Model pick.
-- A card shows only what a toy can use. A look that lives only in `fxlab/` moves into the module or leaves the card.
+- A card shows only what a toy can use. A look that lives only in `shaderbench/` moves into the module or leaves the card.
 - Every card has module knobs apart from lab knobs, Compare on the picture, and a Toys tab with data.
 - A card opens on Albedo. Tom, 2026-12-21: "we need albedo straightend out as default scene". An effect that cannot be judged there keeps its own scene. No card opens on the dockyard now: it is the fallback.
 - Labels are technical. Tom, 2026-12-19: "THE LABELS IN ALL FX CARD PARTS WILL BE GOOD STANDARd, TECHNICAL AND NOT BE ANYTHING OTHER THAN THAT". Use the trade's own term: Lateral colour, not Colour fringe.
@@ -163,7 +163,7 @@ Text that lies in an intro's or a vignette's picture goes through Burnt-in title
 
 1. Find the reference implementation and identify the visual responsibility.
 2. Decide whether the useful API is a part, a bundle, a driver, or a system. Keep it as small as the contract allows.
-3. Prove the frame in a reference toy or FX card. For a parity port, use the shared rule: within 1/255 on a few pixels at most.
+3. Prove the frame in a reference toy or bench card. For a parity port, use the shared rule: within 1/255 on a few pixels at most.
 4. Add a card when it provides a useful isolated test; do not make a duplicate card for the same composition.
 5. Add a new coordinated facade only after repeated callers establish the same need.
 

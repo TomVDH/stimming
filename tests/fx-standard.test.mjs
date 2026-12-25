@@ -3,13 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { BENCH, FAMILIES } from '../fxlab/cards.js';
+import { BENCH, FAMILIES } from '../shaderbench/cards.js';
 import { DEV_ROWS } from '../shared/devrows.js';
-import { neutralValues, sidesOf } from '../fxlab/values.js';
+import { neutralValues, sidesOf } from '../shaderbench/values.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
-const AUDIT = JSON.parse(read('fxlab/data.json')).files;
+const AUDIT = JSON.parse(read('shaderbench/data.json')).files;
 const cards = Object.entries(BENCH);
 
 const OWED = {
@@ -63,9 +63,9 @@ test('a card file exports make() and leaves its canvas to the frame', () => {
     const files = [...String(c.load).matchAll(/import\('\.\/(\w+\.js)'\)/g)].map(m => m[1]);
     assert.ok(files.length, `${id}: load imports no file`);
     for (const file of files) {
-      const code = read(`fxlab/${file}`);
+      const code = read(`shaderbench/${file}`);
       // albedobench.js gives one { make } for each effect.
-      assert.match(code, /export (async )?function make\(|\{ make: \(/, `${id}: fxlab/${file} has no make()`);
+      assert.match(code, /export (async )?function make\(|\{ make: \(/, `${id}: shaderbench/${file} has no make()`);
       assert.doesNotMatch(code, /canvas\.style\.display/, `${id}: the frame shows and hides the canvas`);
     }
   }
@@ -83,7 +83,7 @@ test('a card with a stage of its own can fall back to its plain scene', () => {
 });
 
 test('the page has no code for one card', () => {
-  const page = read('fxlab/index.html');
+  const page = read('shaderbench/index.html');
   assert.doesNotMatch(page, /import\('\.\/\w+bench\.js'\)|from '\.\/(?!bench\.js)\w+bench\.js'/, 'a card loads through its data');
   for (const [id] of cards) assert.ok(!new RegExp(`benchId === '${id}'`).test(page), `index.html asks for ${id}`);
 });
@@ -124,7 +124,7 @@ test('each group of a Dev-style card resets to neutral', () => {
 
 test('a card keeps the choice names it writes', () => {
   // fromFront() writes names, so a card's own names stand after it.
-  for (const block of read('fxlab/cards.js').split(/^  (?=\w+: )/m)) {
+  for (const block of read('shaderbench/cards.js').split(/^  (?=\w+: )/m)) {
     const own = block.search(/^    names: /m), front = block.search(/\.\.\.fromFront\(/);
     if (own >= 0 && front >= 0) assert.ok(own > front, `${block.slice(0, block.indexOf(':'))}: names stand before fromFront()`);
   }

@@ -1,6 +1,6 @@
 // @ts-check
 // Shared Dev rows: one group per shared module, the same in every toy.
-// Each row sets one module argument. fxlab/bench.js reads the same table.
+// Each row sets one module argument. shaderbench/bench.js reads the same table.
 // Lab-only knobs stay in bench.js.
 // Wires is the reference.
 // DEV_ROWS lists each module's roots: its arguments, once.
@@ -198,7 +198,7 @@ export const DEV_ROWS = {
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Glow calls: each toy's bloom.render() arguments.
-// Sources: fxlab/data.json, each toy's levels line, its bloomChain max.
+// Sources: shaderbench/data.json, each toy's levels line, its bloomChain max.
 /** @typedef {{ row: DevArg, wires: [string, string, string][], drive: (s: Record<string, number>) => Record<string, number> }} GlowPart */
 /** @type {Record<string, DevArg>} */
 const GLOW_ROW = {

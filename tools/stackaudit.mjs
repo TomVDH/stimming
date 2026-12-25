@@ -152,7 +152,7 @@ const GAPS = {
   'sample loader (sound files)': /decodeAudioData|new Audio\(/,
 };
 
-// Module call sites and the values a toy passes. fxlab/ reads them.
+// Module call sites and the values a toy passes. shaderbench/ reads them.
 // A literal becomes a number; anything else stays as its source text.
 const num = v => (/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/.test(v.trim()) ? Number(v) : { expr: v.trim() });
 // Splits a call's arguments at top-level commas.
@@ -407,7 +407,7 @@ const out = {
 };
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
-// fxlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
+// shaderbench/ ships on Pages and docs/ does not, so the lab gets its own slice.
 const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, fire: { file: 'fire.js', hand: 'smoke.js / fire.js' }, glass: { file: 'glassrain.js', hand: 'glassrain.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' }, sky: { file: 'sky.js', hand: 'sky.js' }, guard: { file: 'flashguard.js', hand: 'flashguard.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
@@ -423,7 +423,7 @@ if (args.includes('--write') && !pick.length) {
     users: rows.filter(r => r.calls[m]).map(r => ({ id: r.id, name: r.name, shelf: r.shelf, calls: r.calls[m] })).sort(order),
   }]));
   lab.plainHand = handOf('gl.js');
-  // fxlab/: one record per card's module file: its toys, their read values, own copies.
+  // shaderbench/: one record per card's module file: its toys, their read values, own copies.
   const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion-tsl.js', 'billows-tsl.js', 'caustics.js', 'vehicles/index.js'];
   // One card shows both backends, so a toy that loads either file counts.
   // Explosion carries the billows, so its toys count for them.
@@ -447,7 +447,7 @@ if (args.includes('--write') && !pick.length) {
   // A toy with a bloom that loads no flash guard skips it.
   fx.files['flashguard.js'].skip = rows.filter(r => !r.shared.modules.includes('flashguard.js') && (r.gaps.includes('bloomPass (three.js bloom)') || r.handRolled.some(h => h.module === 'glow.js bloomChain')) && !r.handRolled.some(h => h.module === 'flashguard.js'))
     .map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order);
-  writeFileSync(join(ROOT, 'fxlab/data.json'), JSON.stringify(fx, null, 1) + '\n');
+  writeFileSync(join(ROOT, 'shaderbench/data.json'), JSON.stringify(fx, null, 1) + '\n');
 }
 if (args.includes('--table')) {
   for (const r of [...rows].sort((a, b) => b.size.own - a.size.own))

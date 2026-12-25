@@ -1,7 +1,7 @@
-// The numbers of the nuclear series: fxlab/nukes/physics.js.
+// The numbers of the nuclear series: shaderbench/nukes/physics.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOUND, fireballRadius, peakTime, pulse, fireballAt, shockOf, planck, shadowHeight, ease } from '../fxlab/nukes/physics.js';
+import { SOUND, fireballRadius, peakTime, pulse, fireballAt, shockOf, planck, shadowHeight, ease } from '../shaderbench/nukes/physics.js';
 
 test('the fireball and its light scale with the yield', () => {
   assert.ok(Math.abs(fireballRadius(20) - 182) < 2);

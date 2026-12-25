@@ -24,13 +24,13 @@ This resumes the FX lab strand of FX ONE (`stimming-vmj5`, `docs/plans/fx-one.md
 
 | Fault | Where |
 |---|---|
-| 16 near-identical load / size / show / play blocks for 17 cards; the other 13 share one shader with an `if` per card | `fxlab/index.html` 1627 to 2046, `fxlab/bench.js` |
-| Flags (`gpu`, `own`, `film`, `post`, `anim`, `half`) decide what a card may do | `fxlab/cards.js` |
-| 13 of 30 cards take no knobs from `DEV_ROWS`. Water: `sets` 0.35 on the card, 0.5 in the rows; `rings` against `rain` | `fxlab/cards.js`, `shared/devrows.js` |
+| 16 near-identical load / size / show / play blocks for 17 cards; the other 13 share one shader with an `if` per card | `shaderbench/index.html` 1627 to 2046, `shaderbench/bench.js` |
+| Flags (`gpu`, `own`, `film`, `post`, `anim`, `half`) decide what a card may do | `shaderbench/cards.js` |
+| 13 of 30 cards take no knobs from `DEV_ROWS`. Water: `sets` 0.35 on the card, 0.5 in the rows; `rings` against `rain` | `shaderbench/cards.js`, `shared/devrows.js` |
 | One Dev row loads five effect modules | imports of `shared/devrows.js` |
-| 12 cards have Standard / Own; 7 have a fixed Compare entry | `fxlab/cards.js` |
+| 12 cards have Standard / Own; 7 have a fixed Compare entry | `shaderbench/cards.js` |
 | Toys tab empty on 6 cards: their 5 files are not in the `FX` list | `tools/stackaudit.mjs:411` |
-| Film stocks, sensors, weave, flicker, Bulb and Expose exist only in the lab | `fxlab/filmbench.js` |
+| Film stocks, sensors, weave, flicker, Bulb and Expose exist only in the lab | `shaderbench/filmbench.js` |
 | 109 toys use a shared effect, 93 show no shared Dev rows | toys |
 
 ## Tom's decisions (2026-12-19)
@@ -75,7 +75,7 @@ export const FILM_FX = {
 
 ### Card frame
 
-- `fxlab/frame.js` (new) owns what the 16 blocks repeat: load on first open, size, `set`, `show`, `play`, loading and error note, run buttons, compare split, reduced motion, hidden page.
+- `shaderbench/frame.js` (new) owns what the 16 blocks repeat: load on first open, size, `set`, `show`, `play`, loading and error note, run buttons, compare split, reduced motion, hidden page.
 - A card file exports `make(canvas, ctx)` and returns `{ size, set, show }` plus optional `play`, `step`, `draw`, `actions`, `readout`. The benches already return this shape, so most need an import change only.
 - Cards load with `import()` on first open, not all at page load.
 - Card data: `{ name, family, fx, scene, lab, load }`. `fx` is the module front; `lab` holds scene knobs only; `scene` is `dockyard` or a named own scene. The six flags go.
@@ -101,13 +101,13 @@ export const FILM_FX = {
 Each step has its own bean under `stimming-vmj5` and ends with Tom's look. Steps 1 to 3 run on one worktree, `feature/<bean>`, with a PR and `/code-review` (`shared/AGENTS.md`).
 
 1. **Beans and docs.** Update `docs/plans/fx-one.md` (30 cards, new decisions, unpaused strand 2) and `docs/standards/shared-fx.md` (module front, card rules). Re-point `iyb9`, `wnl4`, `cqs5`, `rjlo`, `w1nv`, `149o`, `c4o4`, `abya`, `ulkz`, `h0i6`; scrap the per-card stage beans the dockyard made stale, with a reason. Fold the 64 children of `5dri` into one list. Send the module front to the Sonder lead chat for its new `sky-tsl.ts`, `water-tsl.ts` and `precipfield-tsl.ts`.
-2. **Card frame and the guard.** `fxlab/frame.js`, card data without flags, families in the picker, Compare pickers, the missing files in `tools/stackaudit.mjs`. `tests/fx-standard.test.mjs` with an exceptions list. No effect code changes: `fxHash()` stays the same on every still card.
-3. **Film, end to end.** `FILM_FX`; one Film card; stocks, weave, flicker, sensors, Bulb and Expose move from `fxlab/filmbench.js` into `film.ts`, `film-tsl.ts` and `film-gl.ts`, all off by default. The new rolling shutter key is `rollShutter`, because `roll` already means roll-off in saved presets. Pilots in order: Star Chart, Planetarium, Deep Field, Flare stack.
+2. **Card frame and the guard.** `shaderbench/frame.js`, card data without flags, families in the picker, Compare pickers, the missing files in `tools/stackaudit.mjs`. `tests/fx-standard.test.mjs` with an exceptions list. No effect code changes: `fxHash()` stays the same on every still card.
+3. **Film, end to end.** `FILM_FX`; one Film card; stocks, weave, flicker, sensors, Bulb and Expose move from `shaderbench/filmbench.js` into `film.ts`, `film-tsl.ts` and `film-gl.ts`, all off by default. The new rolling shutter key is `rollShutter`, because `roll` already means roll-off in saved presets. Pilots in order: Star Chart, Planetarium, Deep Field, Flare stack.
 4. **Light and lens, Post.** Lens, Glow and Volume noise on Star Chart; Grade and Output on Deep Field. Screen light and Bokeh wait for Sonder's lead chat to adopt them, with Film.
 5. **Sky and weather.** New Sky card (Scattering, Classic); Cloud deck as a Clouds model; one Fog card. Pilots: Albedo, then Sonder for Sky and Precip.
 6. **Water, Fire and smoke.** One Water card; a sea change follows `docs/sea-versions.md`. Pilots: Flare stack, then Albedo.
 7. **Glass, Matter.** Glass rain takes in `stimming-fz7i` (the toys' glue moves into the module); 2D fluid card. No pilot among the six: toys adopt later.
-8. **Close.** Delete replaced files after a last import check (`crestspray.ts` first; `noise.js`, `pointer.js`, `wheelpass.js` only if nothing uses them). Cut `fxlab/AGENTS.md` to rules, as card facts now live in the card data. All together becomes the Mix view (`xrhw`). Open one rollout bean for copies and Dev rows.
+8. **Close.** Delete replaced files after a last import check (`crestspray.ts` first; `noise.js`, `pointer.js`, `wheelpass.js` only if nothing uses them). Cut `shaderbench/AGENTS.md` to rules, as card facts now live in the card data. All together becomes the Mix view (`xrhw`). Open one rollout bean for copies and Dev rows.
 
 **Rollout after the plan:** one toy per chat, in decision 13's order. Final-slate toys get Dev rows and presets only, never a changed look.
 
@@ -120,12 +120,12 @@ Each step has its own bean under `stimming-vmj5` and ends with Tom's look. Steps
 - A professional test scene gets a Q and A first (`stimming-nbht`). The Film card's test chart is its first part.
 - One Lens card takes in the Flare module, and Film keeps the medium (bean `stimming-8iij`; Tom: "Build the Lens card"). The cards stand in the order light travels: Lens, Film, Grade. Grade took in tone mapping, today's Output (bean `stimming-rh6k`, Tom, 2026-12-20). Bokeh joins Lens later.
 - Lens takes the methods of Lens Sim and Lazy Composer in full, as our own code (Tom: "We are not copying but we're taking direct engineering from it -- fully").
-- Lens is the pattern for the other cards (Tom: "the absolute pattern going forward"); `fxlab/AGENTS.md` lists its seven rules. Diffraction spikes are simulated (`shared/starburst.ts`).
+- Lens is the pattern for the other cards (Tom: "the absolute pattern going forward"); `shaderbench/AGENTS.md` lists its seven rules. Diffraction spikes are simulated (`shared/starburst.ts`).
 
 ## Critical files
 
 - Shared: `shared/fx-spec.ts`, `shared/fxrows.ts` (new), `shared/devrows.js`, `shared/fx-presets.js`, `shared/film-dev.js`, then each effect's own file
-- Lab: `fxlab/frame.js` (new), `fxlab/index.html`, `fxlab/cards.js`, `fxlab/bench.js`, `fxlab/*bench.js`, `fxlab/stages.js` (reused)
+- Lab: `shaderbench/frame.js` (new), `shaderbench/index.html`, `shaderbench/cards.js`, `shaderbench/bench.js`, `shaderbench/*bench.js`, `shaderbench/stages.js` (reused)
 - Checks: `tools/stackaudit.mjs`, `tests/fx-standard.test.mjs` (new), `tests/fxlab-cards.test.mjs`, `tests/devwires.test.mjs`, `tests/fx-presets.test.mjs`
 
 ## Risks

@@ -60,7 +60,7 @@ The time of day is not in the state yet. Take it from `daytime.js`, or from `sun
 
 | Toy | On the state |
 |---|---|
-| Albedo, and its FX lab scene | yes |
+| Albedo, and its Shader bench scene | yes |
 | Flare stack | yes, in `flarestack/src/sea/conditions.ts`: open sea, and clouds of its own |
 | Tarp wrap | yes, in `tarpwrap/conditions.js`: a street with gusts of its own |
 | Volcano | no weather, rain or time of day yet |

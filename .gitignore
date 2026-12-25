@@ -184,8 +184,8 @@ shared/lens-fx.js
 .delegate/
 
 # The FX lab scenes build from their sibling TypeScript sources.
-/fxlab/scenes/*.js
-/fxlab/scenes/was/
+/shaderbench/scenes/*.js
+/shaderbench/scenes/was/
 
 # Emmerich Simulator: the sea bakes are over GitHub's file limit.
 /emmerich/bakes/

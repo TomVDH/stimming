@@ -179,12 +179,12 @@ menuEntries.push('shared/space-sound.ts');
 menuEntries.push('shared/handles.ts');
 // Traffic sim: paths, lights and drivers, pure maths (stimming-dnsb).
 menuEntries.push('shared/trafficsim.ts');
-// The FX lab scenes build file by file, so each loads on its first pick.
-menuEntries.push(...readdirSync(join(root, 'fxlab/scenes')).filter(f => f.endsWith('.ts')).map(f => `fxlab/scenes/${f}`));
+// The Shader bench scenes build file by file, so each loads on its first pick.
+menuEntries.push(...readdirSync(join(root, 'shaderbench/scenes')).filter(f => f.endsWith('.ts')).map(f => `shaderbench/scenes/${f}`));
 const builds = [
   { entryPoints: [...menuEntries.map(p => ({ in: join(root, p), out: p.replace(/\.ts$/, '') })),
       // The Albedo scene stands on the toy's own island.
-      { in: join(root, 'albedo/src/island.ts'), out: 'fxlab/scenes/island' }], outdir: root, outbase: root,
+      { in: join(root, 'albedo/src/island.ts'), out: 'shaderbench/scenes/island' }], outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
     minify: !dev && process.env.MINIFY === '1', logLevel: 'info' },
   ...toys.map((toy) => options(toy)),

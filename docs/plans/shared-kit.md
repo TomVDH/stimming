@@ -269,7 +269,7 @@ Decision 12 holds: a shift of 1/255 on a few pixels counts as the same frame. A 
 
 | Kind of copy | Proof |
 |---|---|
-| Word for word (5 K3 copies, 39 ACES, Breakers rings) | `fxlab/` "Check a copy" on the function. Then a headless frame diff with a frozen clock and seeded `Math.random`: 0 pixels differ |
+| Word for word (5 K3 copies, 39 ACES, Breakers rings) | `shaderbench/` "Check a copy" on the function. Then a headless frame diff with a frozen clock and seeded `Math.random`: 0 pixels differ |
 | Retuned constants (lavacoast, shiplaunch, cauldron) | The toy passes its own numbers. Frame diff within 1/255 |
 | A WebGL2 fluid | Run the old page against itself first: a fragment-pass fluid has no write race, so it should be bit stable. If so, old against new must give 0 pixels. If not, use Fire's three-part proof (same shader text, frames inside the noise, a t-test on look metrics) |
 | A TSL copy (Jet hover) | Fire's proof: the same WGSL text with digits masked, then frames inside the noise |
@@ -291,7 +291,7 @@ Proposal for Tom (a standard changes only from his words):
 ## A workbench to choose by eye
 
 The defaults need Tom's eye in two places: the volume look and the water parts.
-Proposal: `fxlab/spike-volumes.html` (`noindex`). One density field and one key light, lit nine ways: the nine `K3 lighting` copies, Fire's numbers and the template's numbers side by side. Tom picks the default `look`.
+Proposal: `shaderbench/spike-volumes.html` (`noindex`). One density field and one key light, lit nine ways: the nine `K3 lighting` copies, Fire's numbers and the template's numbers side by side. Tom picks the default `look`.
 Later, the same for foam and impact rings on one water patch.
 Not built: it waits for Tom's yes.
 
@@ -306,4 +306,4 @@ The standard changes only from Tom's words, so this plan does not edit it.
 2. The WebGL2 fluid: fire-smoke.md kept it "only on demand". Four toys built it by hand. Promote it to `shared/fluidgl.js`?
 3. Order: start with the volume lighting (the effect you named) or the post sweep (no visible change, 40 toys)?
 4. The rule above (kit first, a bean for a missing knob): add it to the code standard?
-5. The volume workbench (`fxlab/spike-volumes.html`): build it before the module? And `code.md` points at `jethover/fluid.js`, which is gone: change it to `steelworks/fume.js`?
+5. The volume workbench (`shaderbench/spike-volumes.html`): build it before the module? And `code.md` points at `jethover/fluid.js`, which is gone: change it to `steelworks/fume.js`?

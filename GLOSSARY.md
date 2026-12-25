@@ -17,7 +17,7 @@ The shelf of toys that wait for Tom's vetting, shown at `?lab`.
 _Avoid_: lab (for a workbench or a dev page)
 
 **Workbench**:
-A dev page that tunes shared parts, such as `fxlab/`, `glasslab/`, `serieslab/` or `citylab/`. It is not a shelf. Its controls are Signal Stim parts (`DESIGN.md`, The Lab Voice Rule).
+A dev page that tunes shared parts, such as `shaderbench/`, `glasslab/`, `serieslab/` or `citylab/`. It is not a shelf. Its controls are Signal Stim parts (`DESIGN.md`, The Lab Voice Rule).
 _Avoid_: lab
 
 **Signal Dial**:
@@ -145,7 +145,7 @@ The shared page frame every toy uses: `shared/stim.css` and `shared/stim.js`.
 
 **Shared module**:
 A JavaScript or TypeScript file in `shared/` that exports code. This names the packaging, not the code's role.
-_Avoid_: module (for an FX lab page; that is a card)
+_Avoid_: module (for a Shader bench page; that is a card)
 
 **Shader**:
 GPU code that draws or computes something. It may be a reusable function, a full pass or a program with `main`.
@@ -184,7 +184,7 @@ A set of reusable pieces that are not an effect: infrastructure (`shared/gl.js`)
 _Avoid_: kit (for an effect, such as Flare's Lens Sim, or for the shared effects as a whole)
 
 **Copy**:
-A toy's own version of an effect that a shared module provides. FX lab's Copies tab lists them; `tools/stackaudit.mjs` names them `handRolled`.
+A toy's own version of an effect that a shared module provides. Shader bench's Copies tab lists them; `tools/stackaudit.mjs` names them `handRolled`.
 _Avoid_: hand-rolled, own copy (in prose)
 
 Rules and examples: `docs/standards/shared-fx.md`.
@@ -197,7 +197,7 @@ _Avoid_: tier
 The toy that proves a stack type or a shared module first.
 
 **Waterscape**:
-The shared water bundle, `shared/waterscape.ts`: FFT waves, the surface, the recipe, the sky it reflects, and its layers (foam field, foam fluid, Spindrift). Flare Stack, Albedo and the FX lab Water card run it. Its parts keep their `ocean-*` names. Not `shared/water.js`, an older stand-alone water shader.
+The shared water bundle, `shared/waterscape.ts`: FFT waves, the surface, the recipe, the sky it reflects, and its layers (foam field, foam fluid, Spindrift). Flare Stack, Albedo and the Shader bench Water card run it. Its parts keep their `ocean-*` names. Not `shared/water.js`, an older stand-alone water shader.
 _Avoid_: seascape, the ocean shader
 
 **Catalog kit**:
@@ -210,14 +210,18 @@ The site-wide graphics choice, High or Standard.
 **Detail**:
 Quality joined with the slow-frame watch: High, Standard or Low.
 
-## FX lab
+## Shader bench
+
+**FX lab**:
+The Shader bench's name until 2026-12-24 (Tom: "We will be renaming the FX card shared bench ... to the shader bench"). `fxlab/` redirects to `shaderbench/`.
+_Avoid_: FX lab, FX card (in new text)
 
 **Card**:
-One FX lab page for one effect or bundle, such as Ocean, Camera or Glow.
+One Shader bench page for one effect or bundle, such as Ocean, Camera or Glow.
 _Avoid_: module (for a card)
 
 **Root**:
-A card knob that maps straight to a module value (`isRoot()` in `fxlab/cards.js`).
+A card knob that maps straight to a module value (`isRoot()` in `shaderbench/cards.js`).
 _Avoid_: module root
 
 **Preset**:

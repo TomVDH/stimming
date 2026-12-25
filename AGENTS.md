@@ -9,8 +9,8 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 
 ## Direction: one shared effects system
 
-Effects move out of single toys into one shared system in `shared/`, each with an FX lab card (`fxlab/?m=<card>`) (Tom, 2026-12-13).
-- Before you build or change a shader, post pass, sky, water, weather, light, smoke, flare, grain or film look in a toy, read `docs/standards/shared-fx.md` and the Files table in `shared/AGENTS.md`, and open the matching FX lab card.
+Effects move out of single toys into one shared system in `shared/`, each with a Shader bench card (`shaderbench/?m=<card>`) (Tom, 2026-12-13).
+- Before you build or change a shader, post pass, sky, water, weather, light, smoke, flare, grain or film look in a toy, read `docs/standards/shared-fx.md` and the Files table in `shared/AGENTS.md`, and open the matching Shader bench card.
 - Use the shared effect when it exists. Extend it when it falls short, with its own bean and Tom's yes (rule 3).
 - A toy's own version of a shared effect is a copy: debt to remove, never a pattern to repeat. Never write a new copy.
 - A new effect that two toys could use is proposed as a shared effect, with a card, not built inside one toy.
@@ -40,7 +40,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Work on | Read |
 |---|---|
 | Any code | `docs/standards/code.md` |
-| Any effect, shader or post pass | `docs/standards/shared-fx.md`, `shared/AGENTS.md` (Files) and its `fxlab/` card |
+| Any effect, shader or post pass | `docs/standards/shared-fx.md`, `shared/AGENTS.md` (Files) and its `shaderbench/` card |
 | Make, change or port a toy, step by step | `docs/guides/` (draft) |
 | Weather in a toy: clouds, rain, wind, sea | `docs/guides/weather.md` |
 | A TypeScript port or toy | `docs/standards/typescript.md` |
@@ -70,7 +70,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
 | `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
 | `icons/` | Icon rounds, picks and the icon archive; the sheet page is retired to the desk's Icon tab |
-| `fxlab/`, `glasslab/`, `serieslab/`, `citylab/`, `cursorlab/` | Workbenches (`noindex`). `cursorlab/` trials the Signal Stim cursor: one shape set, styles as shaders. |
+| `shaderbench/`, `glasslab/`, `serieslab/`, `citylab/`, `cursorlab/` | Workbenches (`noindex`). `cursorlab/` trials the Signal Stim cursor: one shape set, styles as shaders. |
 | `introlab/` | Retired (Tom, 2026-12-08); it redirects to the desk's Intro tab |
 | `menulab/` | Archived (Tom, 2026-12-08); it redirects to the desk |
 | `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each, saved from the desk's Feedback tab. Format: `docs/inventory/schema.md` |

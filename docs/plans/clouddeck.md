@@ -68,7 +68,7 @@ About 3 to 5 ms a frame at High in the desktop pane; a storm costs most.
 | 2 | Cloud shadows fall on the city and the sea; a storm puts the city under the deck | Passed |
 | 3 | The storm end: a low ragged deck from below, with `stimming-ficy` W1 | Open |
 | 4 | Flare Stack and Tarp wrap adopt it, each in its own chat | Open |
-| 5 | An `fxlab/` card | Open |
+| 5 | An `shaderbench/` card | Open |
 
 ## Albedo's use
 

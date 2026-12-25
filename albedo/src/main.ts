@@ -144,7 +144,7 @@ function pickView(name: string) {
 }
 
 // tools/scenewas.mjs builds the old skies locally. The player never requests them.
-const archive = '../fxlab/scenes/was/';
+const archive = '../shaderbench/scenes/was/';
 const versions: { name: string; file: string; commit: string }[] = persist && ['localhost', '127.0.0.1'].includes(location.hostname)
   ? await fetch(archive + 'versions.json').then(async r => r.ok ? (await r.json()).albedoToy ?? [] : []).catch(() => [])
   : [];

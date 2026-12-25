@@ -8,8 +8,8 @@ import * as tsl from '../shared/atmosphere-tsl.js';
 import { seaState } from '../shared/ocean-recipe.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { fxValues } from '../shared/fxrows.js';
-import { BENCH } from '../fxlab/cards.js';
-import { sideValues, startValues } from '../fxlab/values.js';
+import { BENCH } from '../shaderbench/cards.js';
+import { sideValues, startValues } from '../shaderbench/values.js';
 
 test('Albedo and the three cards open on the same dry afternoon', () => {
   const air = bayWeather(), deck = fxValues(CLOUDDECK_FX, 'albedo');

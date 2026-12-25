@@ -17,7 +17,7 @@ test('each kind sets known knobs, inside their range', () => {
   }
 });
 
-import { BENCH } from '../fxlab/cards.js';
+import { BENCH } from '../shaderbench/cards.js';
 
 test('the card has moments and a preset for each kind', () => {
   const card = BENCH.explosion, loads = card.picks[0].loads;

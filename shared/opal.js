@@ -1,7 +1,7 @@
 // @ts-check
 // Shared opal: play of colour from domains of ordered silica spheres.
 // A part, not a whole look: the caller draws the stone, the light and the room.
-// Opal turn is the reference. FX lab card: fxlab/?m=opal.
+// Opal turn is the reference. Shader bench card: shaderbench/?m=opal.
 //
 // Real opal: each domain is a lattice of spheres. It flashes one spectral colour
 // when the light and the eye meet its lattice (Bragg), so a patch shifts as the stone tilts.
