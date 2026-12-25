@@ -11,6 +11,7 @@ When a guide and a standard disagree, the standard wins: fix the guide in the sa
 | Change a toy that exists | [update-toy.md](update-toy.md) |
 | Move a toy to a new base: TypeScript, a shared module, a renderer | [port-toy.md](port-toy.md) |
 | Add a moon to Planetarium | [planetarium-moon.md](planetarium-moon.md) |
+| Use a shared shader module or system, or add one | [shader-bench.md](shader-bench.md) |
 | Give a toy weather: clouds, rain, wind and sea in step | [weather.md](weather.md) |
 | Split a monolithic TypeScript toy | [split-toy.md](split-toy.md) |
 

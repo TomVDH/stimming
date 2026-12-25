@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-25T01:56:13Z
-updated_at: 2026-12-25T02:22:48Z
+updated_at: 2026-12-25T02:29:07Z
 ---
 
 Tom, 2026-12-24: 'We will be renaming the FX card shared bench ... to the shader bench. This will just be a very interconnected set of modules, shader modules that can be combined to create effects ... we still haven't quite standardized how ... several shader modules who are often known to work together, how do they click together? What is their interoperability? How to keep things optional'.
@@ -28,3 +28,13 @@ Tom's answers: full rename with a redirect; Sky and weather is the first system;
 ## Tom by voice, 2026-12-24
 'there is a bunch of cards that are kind of confusing ... old effects. There's a lot of things that get written in WebGL first. But we are trying to target a web GPU first, and then we work down to WebGL ... We need sensible names for shared effects. That are comprised of several modules working together. We need a proper standardization of how the layout of any of the card pages is. Including diagrams'.
 In the standard now: WebGPU first, system names, the card layout with a Wiring diagram. Open: which old cards to retire or mark (a list for Tom).
+
+## Cleanup (Tom, 2026-12-24)
+
+Tom: "You need to do a full cleanup through this entire thing ... We need to redo the UI and UX of the shader cards themselves. The controls need to be standardized. The information for the controls or the tooltips need to be clean, concise, non-sloppy ... this needs to be an immensely clean and reusable collection of shaders for the creation of these type of dioramas. And we need to document this properly with code samples ... We need to make this at the project level paramount."
+
+- [x] The rule at project level: AGENTS.md (Paramount), CLAUDE.md (Shaders)
+- [x] Controls standard, draft: docs/standards/shared-fx.md
+- [x] Guide with code samples: docs/guides/shader-bench.md
+- [x] All 18 live chats asked to finish or report their shader work
+- [ ] The child tasks: words and units, tips, card layout, old cards, wiring on every front, helpers

@@ -7,6 +7,17 @@ Read ADJUDANT.md first. It is generated; do not edit it.
 Small interactive desk toys for the office: one menu, and one self-contained page per toy on a shared shell.
 Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A TypeScript toy builds from `<id>/src/`; Railgun is the first. The core shell and live menu build from sibling `.ts` sources; edit those, not generated `.js`. Terms: `GLOSSARY.md`.
 
+## Paramount: the shader collection
+
+Tom, 2026-12-24: "this needs to be an immensely clean and reusable collection of shaders for the creation of these type of dioramas ... We need to make this at the project level paramount."
+The shared modules in `shared/` and their Shader bench cards are the project's main product. Toys and dioramas are built from them.
+- Every shader, post pass, sky, water, weather, light, smoke, fire or film look is a shared module with a front, a card, its wiring and a code sample. No exception for "only this toy".
+- Modules connect through signals and systems only (`docs/standards/shared-fx.md`, How modules connect). Each module stays optional.
+- WebGPU first, then the WebGL2 backend.
+- Every card has one layout and one set of controls (`docs/standards/shared-fx.md`, Shader bench cards and Controls). Labels and tips are short, plain and true.
+- How to use it, with code: `docs/guides/shader-bench.md`. Each card's Wiring tab holds the code for that module.
+- Shader work in a toy chat is reported to the Shader bench chat (epic `stimming-sluc`) before it starts.
+
 ## Direction: one shared effects system
 
 Effects move out of single toys into one shared system in `shared/`, each with a Shader bench card (`shaderbench/?m=<card>`) (Tom, 2026-12-13).
@@ -40,7 +51,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Work on | Read |
 |---|---|
 | Any code | `docs/standards/code.md` |
-| Any effect, shader or post pass | `docs/standards/shared-fx.md`, `shared/AGENTS.md` (Files) and its `shaderbench/` card |
+| Any effect, shader or post pass | `docs/standards/shared-fx.md`, `docs/guides/shader-bench.md`, `shared/AGENTS.md` (Files) and its `shaderbench/` card |
 | Make, change or port a toy, step by step | `docs/guides/` (draft) |
 | Weather in a toy: clouds, rain, wind, sea | `docs/guides/weather.md` |
 | A TypeScript port or toy | `docs/standards/typescript.md` |

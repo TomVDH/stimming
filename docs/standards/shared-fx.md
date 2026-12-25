@@ -216,6 +216,53 @@ Every card page has the same layout (Tom, 2026-12-24: "We need a proper standard
 - A control that a number cannot explain gets a figure: full width, stacked, drawn from the module's own maths (Tom, 2026-12-19: "small glyphs or graphs or diagrams for all controls here that need it and that can meaningfully, non-sloppily represesnt controls").
 - `tests/fx-standard.test.mjs` holds these rules. Its exceptions list only gets shorter.
 
+## Controls
+
+Tom, 2026-12-24: "The controls need to be standardized. The information for the controls or the tooltips need to be clean, concise, non-sloppy."
+Status: draft, 2026-12-24. Tom reviews the word list and the kinds. Cards move to it one family at a time (epic `stimming-sluc`).
+
+| Kind | Use it for | Drawn as |
+|---|---|---|
+| Slider | A number | One row: label, track, value with its unit |
+| Choice | One of a named set | Segments for four or fewer short names, else a stepper |
+| Switch | On or off | A Choice with two names: Off, On |
+| Preset | A set of values to try | A chip row |
+| Scene | The test scene | The first chip row of the card, always named Scene |
+| Backend, Run, Compare | The bench's own controls | The same row on every card |
+
+A card uses these kinds only. A new kind needs its own bean and Tom's yes.
+
+**Labels**
+- Sentence case, three words or fewer, the trade's term.
+- One idea has one label on every card:
+
+| Idea | Label |
+|---|---|
+| How much of an effect, 0 to 1 | Strength |
+| The level of a light | Intensity |
+| The hour | Time of day |
+| Darker corners | Vignetting |
+| Dirt on the lens | Lens dirt |
+| Curl in a fluid | Vorticity |
+| Air speed | Wind speed |
+| Film or sensor exposure | Exposure, in EV |
+
+- One label has one range and one unit. Another range is another label.
+- A label holds no unit. The value shows it: `12 m`, `3 m/s`, `40 %`, `15°`, `+1 EV`, `2×`.
+- A share from 0 to 1 shows as a percentage, in steps of 1 %.
+
+**Tips**
+- One sentence, 100 characters or fewer. It says what the value does to the picture.
+- No file name, no function name, no toy name, no repeat of the label.
+- A slider's tip says what the ends mean when a number cannot: "0 is clear, 1 is overcast."
+- Every option of a Choice has a tip. Every tip ends in a full stop.
+
+**Groups**
+- The module's groups come first, in the order light travels or the effect grows. Test scene is last.
+- One name has one meaning on every card: Bloom, Depth of field, Motion, Wind, Light.
+
+`tests/fx-standard.test.mjs` holds the tip length, the tip's words and the unit rule, with an exceptions list.
+
 ## Per-toy values and Dev rows
 
 Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAMETERS EXPOSED IN THE DEV MODE ... ONE CENTRAL SPOT -- per toy tweaks in toy, allow me to export the json or copy it so we can persist it in support tables for toy re: the shared fx".

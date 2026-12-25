@@ -27,6 +27,12 @@ const OWED = {
   sheet: [],
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
+  // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
+  tipLength: ['grade', 'lens', 'daytime', 'clouds', 'jet', 'vehicles', 'water', 'operator'],
+  // A tip names a file or a function.
+  tipCode: ['daytime', 'clouds', 'post3', 'water', 'fog'],
+  // A label holds its unit.
+  labelUnit: ['vehicles', 'fog', 'precip', 'operator'],
   // The front does not say its role yet (docs/standards/shared-fx.md, Signals). A family gets it with its system.
   role: ['glow', 'grade', 'lens', 'guard', 'clouds', 'smoke', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'fluid3d', 'billows', 'explosion', 'fire', 'jet', 'glass', 'vehicles', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'crt', 'opal', 'operator'],
 };
@@ -166,6 +172,11 @@ test('each card\'s file is in the toy audit', () => {
 test('each card\'s Toys tab has a toy', () => holds('toys', (_id, c) => !AUDIT[c.file]?.users.length));
 
 // Tom, 2026-12-24: "how do they click together? What is their interoperability? How to keep things optional".
+const tipsOf = c => Object.values(c.tips ?? {}).filter(t => typeof t === 'string');
+test('a tip is 100 characters or fewer', () => holds('tipLength', (_id, c) => tipsOf(c).some(t => t.length > 100)));
+test('a tip names no file and no function', () => holds('tipCode', (_id, c) => tipsOf(c).some(t => /shared\/|\.(ts|js)\b|\(\)/.test(t))));
+test('a label holds no unit', () => holds('labelUnit', (_id, c) => c.knobs.some(k => /\((m|m\/s|s|km)\)|, (s|x|1\/m)$/.test(k[1]))));
+
 test('each front says its role', () => holds('role', (_id, c) => !c.fx?.role));
 
 test('a front\'s wiring names signals and fronts that exist', () => {
