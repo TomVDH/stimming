@@ -214,6 +214,13 @@ void main() {
   o = vec4(min(col * uExpo, vec3(6.0e4)), 1.0 - tr);
 }`;
 
+const SHADE = /* glsl */`// The cloud's shade on a point on the ground.
+float cloudShade(vec3 p) {
+  float sh = 0.0;
+  for (int i = 1; i < 12; i++) sh += bodyAt(toGas(p + uSunD * float(i) * uLobe.x * 2.2));
+  return exp(-sh * 0.9);
+}`;
+
 /**
  * The final picture. A scene's GLSL defines:
  *   vec3 backdrop(vec3 ro, vec3 rd, float tG)   the light behind the cloud; tG is the way to the ground
@@ -236,12 +243,7 @@ uniform vec3 uFront;
 uniform vec3 uClear;
 uniform float uFar;
 out vec4 o;
-// The cloud's shade on a point on the ground.
-float cloudShade(vec3 p) {
-  float sh = 0.0;
-  for (int i = 1; i < 12; i++) sh += bodyAt(toGas(p + uSunD * float(i) * uLobe.x * 2.2));
-  return exp(-sh * 0.9);
-}
+${SHADE}
 // The fireball's light on a surface at p that faces n.
 vec3 fireOn(vec3 p, vec3 n) {
   vec3 L = uFireAt - p;
@@ -286,3 +288,12 @@ uniform float uEyeKm, uExpo, uAge, uTime;
 out vec4 o;
 ${scene}
 void main() { o = vec4(ouFilmAces(picture(rayAt(gl_FragCoord.xy)), 1.0, gl_FragCoord.xy), 1.0); }`;
+
+/** A layer of cloud a scene draws for itself, at part size. body holds main() with two outputs: the light with its cover, then the scene's own numbers. */
+export const layer = body => /* glsl */`precision highp float;
+precision highp sampler2D;
+${VIEW}${GAS}${SKYBAKE_GLSL}
+uniform vec3 uSunE, uSunD, uAmb, uFireAt, uFireE, uClear;
+uniform float uEyeKm, uFireR, uAge, uFar;
+${SHADE}
+${body}`;

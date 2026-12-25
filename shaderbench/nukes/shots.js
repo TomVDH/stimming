@@ -1,7 +1,9 @@
 // The five blasts. Each is a place, a time of day, a camera and a film, with the numbers of its burst.
 // Names say what the picture shows.
 import { ease, shockOf } from './physics.js';
-import { bare } from './cloud.js';
+import { bare, layer } from './cloud.js';
+import { DECK_GLSL } from '../../shared/clouddeck.js';
+import { deckCut, deckTop } from '../../shared/clouddeck-fx.js';
 
 /** The desert. onGround is GLSL that may change the ground's colour alb at p; onRock, the far slopes' colour rock. */
 export const desert = (onGround = '', onRock = '') => /* glsl */`
@@ -71,11 +73,8 @@ const BURIED = /* glsl */`uniform float uEjecta;
 
 
 
-const OCEAN = /* glsl */`
-#define FRONT
-// The height of the burst above the sea.
-uniform float uBurst;
-const float RE = 6371000.0;
+/** The air over the sea, for its picture and for its low clouds. */
+const SEA_AIR = /* glsl */`const float RE = 6371000.0;
 float altOf(vec3 p) { return length(p + vec3(0.0, RE, 0.0)) - RE; }
 vec3 fireAir(vec3 d) {
   float near = max(dot(d, normalize(uFireAt - uCam)), 0.0);
@@ -91,79 +90,85 @@ vec2 shellT(vec3 ro, vec3 rd, float R) {
   h = sqrt(h);
   return vec2(-b - h, -b + h);
 }
-// Fair-weather cumulus on a flat base, 600 m up. The layer is 800 m deep.
-const float CU0 = 600.0, CUD = 800.0;
-// The noise between its texels, with no crease at a texel's edge.
-float cuBase(vec2 at) {
-  vec2 t = at * 96.0 + 0.5, i = floor(t), f = t - i;
-  return texture(uVol, vec3((i + f * f * (3.0 - 2.0 * f) - 0.5) / 96.0, 0.63)).b;
-}
-// Far clouds lose their small parts: a long step cannot find them.
-float gCuFine;
-// How high a crown stands at a place, as a share of the layer. 0 is clear air.
-float cuTop(vec2 x) {
-  // Fields of cloud lie between stretches of clear sea, and no two clouds match.
-  float field = texture(uVol, vec3(x / 71000.0, 0.21)).r - 0.71;
-  vec2 y = mat2(0.8, 0.6, -0.6, 0.8) * x + 5000.0 * (texture(uVol, vec3(x / 23000.0, 0.77)).gb - 0.42);
-  // The noise is cones: this turns each cone into a dome.
-  float base = 1.0 - cuBase(y / 7000.0);
-  float cover = (1.0 - base * base) + 0.5 * field - 0.865;
-  // The heat of the flash dries the clouds under the burst.
-  cover -= 0.3 * smoothstep(9000.0, 3000.0, length(x)) * smoothstep(0.5, 6.0, uAge);
-  if (cover < -0.06) return 0.0;
-  // Round turrets stand on each crown.
-  float fine = (texture(uVol, vec3(y / 2600.0, 0.4)).r - 0.71) * gCuFine;
-  cover += 0.06 * fine;
-  if (cover <= 0.0) return 0.0;
-  return min(sqrt(min(cover * 7.0, 1.0)) * (0.75 + 0.8 * fine), 1.0);
-}
-float cuUnder(vec3 p) { return (altOf(p) - CU0) / CUD - cuTop(p.xz); }
-// The cumulus on a ray: its light with its cover in alpha, and the way to it.
-vec4 gCu;
-float gCuT;
-void cumulus(vec3 ro, vec3 rd) {
-  gCu = vec4(0.0); gCuT = 1e9;
-  vec2 top = shellT(ro, rd, RE + CU0 + CUD), foot = shellT(ro, rd, RE + CU0);
-  // A ray that points away from the layer has both of its hits behind it.
+`;
+/** Fair-weather cumulus seen from above: the shapes of the shared cloud deck, with a march that looks down. */
+const SEA_CLOUDS = layer(/* glsl */`${SEA_AIR}
+vec3 cdSky(vec3 d) { return sbAt(d); }
+${DECK_GLSL.replace('uniform sampler3D uVol;', '')}
+// The heat of the flash dries the clouds under the burst.
+float dry(vec2 km) { return 1.0 - smoothstep(9.0, 4.0, length(km)) * smoothstep(0.5, 6.0, uAge); }
+vec4 shapeAt(vec3 m, float edge, bool fine) { vec4 s = cdShape(vec3(m.x, altOf(m), m.z) * 0.001, edge, 0.0, fine); s.x *= dry(m.xz * 0.001); return s; }
+layout(location = 0) out vec4 o;
+layout(location = 1) out vec4 oB;
+void main() {
+  vec3 ro = uCam, rd = rayAt(gl_FragCoord.xy);
+  o = vec4(0.0); oB = vec4(1.0);
+  float tG = groundT(ro, rd);
+  if (tG < 2.0e5) {
+    // The clouds' shade on the sea: three looks up the sun's ray.
+    vec3 g = ro + rd * tG;
+    float od = 0.0;
+    for (int i = 0; i < 3; i++) { float h = uCdBase + (uCdTop - uCdBase) * (0.12 + 0.25 * float(i)); od += shapeAt(g + uSunD * h * 1000.0 / max(uSunD.y, 0.1), 0.25, false).x; }
+    oB.r = 0.25 + 0.75 * exp(-od * 1.6);
+  }
+  vec2 top = shellT(ro, rd, RE + uCdTop * 1000.0), foot = shellT(ro, rd, RE + uCdBase * 1000.0);
   if (top.y <= 0.0) return;
   float a = max(top.x, 0.0), b = foot.x > 0.0 && foot.x < 1e8 ? foot.x : top.y;
   if (b <= a || a > 2.3e5) return;
-  vec3 sun = uSunE * sbSun(1.5, uSunD.y) * 0.3183;
   // Far off the gaps close: the layer there is a deck, seen through haze.
-  float through = b - a, deck = (1.0 - exp(-max(through - 16000.0, 0.0) / 60000.0)) * smoothstep(2.2e5, 1.0e5, a);
+  float deck = (1.0 - exp(-max(b - a - 16000.0, 0.0) / 60000.0)) * smoothstep(2.2e5, 1.0e5, a);
   b = min(b, a + 16000.0);
-  float ds = (b - a) / 28.0, t = a, was = a, hit = -1.0;
-  gCuFine = 1.0 - smoothstep(200.0, 560.0, ds);
-  for (int i = 0; i < 28; i++) {
-    t += ds;
-    if (cuUnder(ro + rd * t) < 0.0) { hit = t; break; }
-    was = t;
+  float ds = (b - a) / 40.0, edge = 0.05 + a * 1.2e-6;
+  float t = a + ds * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float tr = 1.0, dist = 0.0, seen = 0.0, k = 0.0, od = 0.0, overcast = -1.0;
+  int near = 0, lit = 0;
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 90; i++) {
+    if (k >= 40.0 || t > b || tr < 0.03) break;
+    // Near a cloud the steps are short, so its edge is sharp.
+    float st = near > 0 ? ds * 0.3 : ds;
+    vec3 p = ro + rd * t;
+    vec4 s = shapeAt(p, edge, true);
+    if (s.x > 0.002 && near == 0) { near = 5; t -= ds * 0.7; continue; }
+    if (s.x > 0.002) {
+      near = 5;
+      vec3 q = vec3(p.x, altOf(p), p.z) * 0.001;
+      // The light changes little from step to step, so every second step takes it again.
+      if (lit++ % 2 == 0) od = cdDepth(q);
+      if (overcast < 0.0) overcast = dot(p.xz, p.xz) < 1.6e9 ? cloudShade(p) : 1.0;
+      float Tl = (exp(-od) + 0.5 * exp(-0.3 * od) + 0.16 * exp(-0.1 * od)) / 1.66;
+      float up = clamp((q.y - uCdBase) / (uCdTop - uCdBase), 0.0, 1.0);
+      // Crowns catch the sky; creases deep in a cloud do not.
+      float open = exp(-max(s.w, 0.0) * 3.0) * clamp(0.7 - s.y * 1.4 / max(s.z, 0.05), 0.15, 1.2);
+      vec3 L = uFireAt - p;
+      vec3 S = uSunE * sbSun(q.y, uSunD.y) * 0.3183 * 1.15 * Tl * overcast;
+      S += uAmb * 0.3183 * (0.3 + 0.5 * up + 0.5 * open) + uFireE / dot(L, L) * 0.3183 * (0.35 + 0.65 * min(open, 1.0));
+      float w = tr * (1.0 - exp(-s.x * uCdDens * st * 0.001));
+      col += S * w; dist += t * w; seen += w; tr -= w;
+    } else if (near > 0) near--;
+    t += st; k += st / ds;
   }
-  if (hit > 0.0) {
-    for (int k = 0; k < 4; k++) {
-      float m = 0.5 * (was + hit);
-      if (cuUnder(ro + rd * m) < 0.0) hit = m; else was = m;
-    }
-    vec3 p = ro + rd * hit;
-    float h = cuTop(p.xz), e = 90.0 + 0.002 * hit;
-    vec3 n = normalize(vec3((cuTop(p.xz - vec2(e, 0.0)) - cuTop(p.xz + vec2(e, 0.0))) * CUD, 2.0 * e, (cuTop(p.xz - vec2(0.0, e)) - cuTop(p.xz + vec2(0.0, e))) * CUD));
-    float up = clamp((altOf(p) - CU0) / CUD, 0.0, 1.0);
-    // A crown shades the cloud behind it.
-    float shade = 1.0 - 0.7 * max(smoothstep(0.0, 0.2, -cuUnder(p + uSunD * 250.0)), smoothstep(0.0, 0.25, -cuUnder(p + uSunD * 700.0)));
-    vec3 L = uFireAt - p;
-    float d2 = dot(L, L);
-    vec3 light = sun * cloudShade(p) * shade * (0.12 + 0.95 * smoothstep(-0.4, 0.9, dot(n, uSunD)));
-    light += uAmb * 0.3183 * (0.25 + 0.6 * up) + uFireE / d2 * 0.3183 * (0.35 + 0.65 * max(dot(n, L * inversesqrt(d2)), 0.0));
-    float al = smoothstep(0.0, 0.1, h);
-    gCu = vec4(hazed(light * 0.8, rd, hit) * al, al);
-    gCuT = hit;
-  }
+  float far = seen > 1e-3 ? dist / seen : b;
+  o = vec4(hazed(col / max(seen, 1e-4), rd, far) * seen, seen);
   if (deck > 0.003) {
-    float cover = 0.55 * deck * (1.0 - gCu.a);
-    gCu += vec4(hazed((sun * 0.6 + uAmb * 0.3183 + uFireE / (uFar * uFar) * 0.2) * 0.8, rd, b) * cover, cover);
-    gCuT = min(gCuT, b);
+    float cover = 0.55 * deck * (1.0 - o.a);
+    vec3 sun = uSunE * sbSun(1.5, uSunD.y) * 0.3183;
+    o += vec4(hazed((sun * 0.6 + uAmb * 0.3183 + uFireE / (uFar * uFar) * 0.2) * 0.8, rd, b) * cover, cover);
   }
+  oB.g = far * 1e-5;
+}`);
+const OCEAN = /* glsl */`
+#define FRONT
+// The height of the burst above the sea.
+uniform float uBurst;
+${SEA_AIR}uniform sampler2D uLayer, uLayerB;
+// The low clouds here: their light with their cover in alpha. A tent hides the march's grain.
+vec4 lowCloud() {
+  vec2 uv = gl_FragCoord.xy / uRes, e = 0.75 / vec2(textureSize(uLayer, 0));
+  return 0.25 * (texture(uLayer, uv + e) + texture(uLayer, uv - e) + texture(uLayer, uv + vec2(e.x, -e.y)) + texture(uLayer, uv + vec2(-e.x, e.y)));
 }
+// The sea's sunlight under them, then the way to them in units of 100 km.
+vec2 lowCloudB() { return texture(uLayerB, gl_FragCoord.xy / uRes).rg; }
 // The sea from high up: the sky in it, the deep blue under it, and the fireball's glitter.
 vec3 glitter(vec3 E, vec3 L, vec3 rd, vec3 up, float cosV) {
   vec3 h = normalize(L - rd);
@@ -177,9 +182,7 @@ vec3 seaAt(vec3 ro, vec3 rd, float tG) {
   // Waves too small to see turn the mirror into a soft one. Wind lanes change its shine.
   float fr = min(0.02 + 0.98 * pow(1.0 - cosV, 5.0), 0.42) * (0.8 + 0.4 * nsFbm2(p.xz * vec2(0.00011, 0.0004) + 2.0));
   vec3 sky = sbAt(normalize(reflect(rd, up) + up * 0.07));
-  gCuFine = 0.0;
-  float shade = 1.0 - 0.75 * smoothstep(0.0, 0.3, cuTop(p.xz + uSunD.xz * (CU0 + 250.0) / max(uSunD.y, 0.1)));
-  vec3 sun = uSunE * sbSun(0.0, uSunD.y) * shade * cloudShade(p);
+  vec3 sun = uSunE * sbSun(0.0, uSunD.y) * lowCloudB().r * cloudShade(p);
   vec3 L = uFireAt - p;
   float d2 = dot(L, L);
   vec3 fire = uFireE / d2, Lf = L * inversesqrt(d2);
@@ -194,8 +197,7 @@ vec3 seaAt(vec3 ro, vec3 rd, float tG) {
 }
 vec3 backdrop(vec3 ro, vec3 rd, float tG) {
   vec3 c = tG > 1e8 ? sbAt(rd) + fireAir(rd) : seaAt(ro, rd, tG);
-  cumulus(ro, rd);
-  if (gCuT > uFar) c = c * (1.0 - gCu.a) + gCu.rgb;
+  if (lowCloudB().g * 1e5 > uFar) { vec4 k = lowCloud(); c = c * (1.0 - k.a) + k.rgb; }
   return c;
 }
 // Damp air behind the shock turns to cloud for a few seconds: a white ring low over the sea.
@@ -233,7 +235,7 @@ vec4 wilson(vec3 rd) {
 vec3 front(vec3 rd, vec3 c) {
   vec4 w = wilson(rd);
   c = c * (1.0 - w.a) + w.rgb * uExpo;
-  if (gCuT <= uFar) c = c * (1.0 - gCu.a) + gCu.rgb * uExpo;
+  if (lowCloudB().g * 1e5 <= uFar) { vec4 k = lowCloud(); c = c * (1.0 - k.a) + k.rgb * uExpo; }
   return c;
 }`;
 
@@ -574,7 +576,7 @@ export const ALL = [
     gas: { nr: 256, ny: 512, cell: 50, memory: 400 },
     life: 22,
     sources: { smoke: 1.6, heat: 0.75, hold: 0.5, swell: 8, kick: 0, push: 60, dustReach: 6000, scour: 3500, byWind: 0, steady: 0, feed: [30, 160] },
-    uniforms: { uBurst: 2600 },
+    uniforms: { uBurst: 2600, uCdSun: { x: 0, y: 1, z: 0 }, uCdFrom: { x: 11, y: 4 }, uCdBase: 0.6, uCdTop: deckTop(0.3, 0.6, 2.6), uCdCut: deckCut(0.3), uCdDens: 14, uCdTime: 0 },
     light: { sunDeg: 38, sunAz: 75, eyeKm: 9.5, air: { haze: 1 / 160, hazeKm: 1.2, smoke: 0 }, expo: 0.44, ground: [0.05, 0.09, 0.14] },
     camera: {
       yaw: -8, pitch: 0, dist: 55000, height: 9500, floor: 500,
@@ -587,6 +589,8 @@ export const ALL = [
     riseOf: t => 55 * Math.max(0, Math.min(t, 60) - 5),
     glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.06, open: 2.5 }, glare: [0.5, 0.012], shell: { k: 1, reach: 9000 },
     scene: OCEAN,
+    layer: SEA_CLOUDS,
+    start(e) { e.extra.uCdSun.value = e.U.uSunD.value; },
     out: fadeOut(200),
     look(e, t) {
       const U = e.U, gain = seaGain(t);

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T00:42:43Z
-updated_at: 2026-12-25T08:20:09Z
+updated_at: 2026-12-25T08:25:16Z
 ---
 
 Tom, 2026-12-24: '10 more blasts -- 5 conventional and 5 crazy -- suggest first', then 'Build all ten'. They join the five of stimming-i4o3 on the same page, fxlab/nukes/. Own files only; one blast at a time, each looked at through the whole shot and pushed.
@@ -31,4 +31,5 @@ Tom, 2026-12-24, on the blasts: 'most of these suck kind of'. New blasts wait. T
 - [x] Desert dawn (Tom's pick): a thick stem with a dust skirt, a deep dome that swells as it climbs, deeper lobes, and the cloud fills the frame. cloud.js has two new uniforms, uGirth and uSkirt; they change nothing in the other shots.
 - [x] Tom's verdict on desert dawn: yes, sea next
 - [x] Open sea, the blast: a thick stem, a cap that spreads wide under the lid, deeper lobes, a closer frame
-- [ ] Open sea, the low clouds: no more lumps with striped edges
+- [x] Open sea, the low clouds: a true volume on the shared cloud deck's shapes (clouddeck.ts), drawn at part size; the old height field is gone
+- [ ] Tom, 2026-12-25: 'can we consult scientific papers on the propagation of gases in explosions incl nukes etc ot get this accurate'
