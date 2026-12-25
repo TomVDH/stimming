@@ -1,6 +1,9 @@
 // The page: picks one of five blasts, replays it, pauses it, and turns the camera.
 import { makeEngine } from './engine.js';
-import { SHOTS } from './shots.js';
+import { ALL, SHOTS as DONE } from './shots.js';
+
+// #dev shows the drafts too.
+const SHOTS = location.hash.includes('dev') ? ALL : DONE;
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 const canvas = /** @type {HTMLCanvasElement} */ ($('view'));
@@ -114,6 +117,22 @@ else {
       }
       return out.map(o => `${o.min.toFixed(3)}..${o.max.toFixed(3)} at ${o.at} sum ${o.sum.toFixed(0)}`);
     };
-    Object.assign(globalThis, { __nukes: { field, probe, engine, SHOTS, sheet, pick, pause, close: () => document.getElementById('sheet')?.remove() } });
+    /** Plays shot i by hand with no picture: the smoke's peak, its top and its reach at each time. */
+    const measure = async (i, times) => {
+      pause(true);
+      pick(i);
+      const g = engine.gas, rt = g.grids().dye, w = rt.width, h = rt.height, px = new Float32Array(w * h * 4), step = SHOTS[i].step ?? 1 / 30, out = [];
+      let n = 0;
+      for (const t of times) {
+        while (engine.age < t) { engine.step(step); if (++n % 60 === 0) await new Promise(r => setTimeout(r)); }
+        engine.renderer.readRenderTargetPixels(g.grids().dye, 0, 0, w, h, px);
+        let max = 0, top = 0, far = 0, foot = h;
+        for (let k = 0; k < w * h; k++) max = Math.max(max, px[k * 4]);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4] > 0.1 * max) { top = Math.max(top, y); far = Math.max(far, x); foot = Math.min(foot, y); }
+        out.push(`T+${t}: smoke ${max.toFixed(3)}, top ${top * g.cell} m, foot ${foot * g.cell} m, reach ${far * g.cell} m`);
+      }
+      return out.join('\n');
+    };
+    Object.assign(globalThis, { __nukes: { field, probe, engine, SHOTS, sheet, measure, pick, pause, close: () => document.getElementById('sheet')?.remove() } });
   }
 }

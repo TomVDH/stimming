@@ -76,10 +76,12 @@ float lobesAt(vec3 q, bool fine) {
 }
 // Extinction per metre, the body's knee, the edge's softness, and the share of the body that is too thin to see.
 uniform vec4 uDens;
-// Over 0 is cloud. Mist has shallow creases, and dust has shallower ones than smoke.
+// The share of their creases that mist and dust lose: both are smoother than smoke.
+uniform vec2 uSoft;
+// Over 0 is cloud.
 float surf(vec4 s, float n) {
   float b = bodyOf(s);
-  return b / (b + uDens.y) - uDens.w - uLobe.y * (1.0 - n) * (1.0 - (0.8 * s.b + 0.45 * s.a) / max(b, 1e-4));
+  return b / (b + uDens.y) - uDens.w - uLobe.y * (1.0 - n) * (1.0 - (uSoft.x * s.b + uSoft.y * s.a) / max(b, 1e-4));
 }
 float openAt(vec3 q) { return 1.0 - smoothstep(-0.25, 0.4, surf(dyeAt(q), lobesAt(q, false))); }
 `;
@@ -153,7 +155,7 @@ void main() {
     float den = smoothstep(0.0, uDens.z, f) * (0.5 + body);
     if (den < 0.002) { t += st; continue; }
     float al = 1.0 - exp(-den * uDens.x * st), crease = smoothstep(0.2, 0.65, n), soft = s.b / max(bodyOf(s), 1e-4);
-    crease = mix(crease, 0.85, soft * 0.8);
+    crease = mix(crease, 0.85, soft * uSoft.x);
     // The sun: four taps through the cloud, and a near one for the lobe's own shade.
     float tau = bodyAt(q + uSunD * L0 * 1.4) * 0.6 + bodyAt(q + uSunD * L0 * 3.5) * 1.0 + bodyAt(q + uSunD * L0 * 8.0) * 1.6 + bodyAt(q + uSunD * L0 * 18.0) * 2.4;
     vec3 sun = uSunE * sbSun(uEyeKm + p.y * 0.001, uSunD.y);

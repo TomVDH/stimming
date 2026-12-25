@@ -37,7 +37,7 @@ export function makeEngine(canvas) {
     uCam: { value: eye }, uBasis: { value: new THREE.Matrix3() }, uTan: { value: 0.1 }, uPlanet: { value: 0 },
     uDye: { value: null }, uOffA: { value: null }, uOffB: { value: null }, uVol: { value: volTex(THREE, renderer, 96) },
     uGasN: { value: new THREE.Vector2(1, 1) }, uPhase: { value: new THREE.Vector2(1, 0) }, uGasCell: { value: 1 }, uGain: { value: 1 }, uCap: V3(0, 1, 2.4),
-    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0),
+    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0), uSoft: { value: new THREE.Vector2(0.8, 0.45) },
     uSm: V4(2, 1, 0.59, 0.5), uSmG: { value: 0.55 },
     uSunE: V3(), uSunD: V3(0, 1, 0), uAmb: V3(), uBounce: V3(), uEyeKm: { value: 0.1 }, uSkyK: { value: 1 },
     uFireAt: V3(), uFireE: V3(), uFireR: { value: 1 }, uTemp: { value: 0 }, uGlow: { value: 0 }, uHot: V3(0.8, 0.5, 0),
@@ -47,6 +47,9 @@ export function makeEngine(canvas) {
     ...sky.u,
   };
   const marchU = { ...U, uRes: { value: small } }, showU = { ...U, uRes: { value: full } };
+  // A shot's look changes these; the next shot starts from the first values again.
+  const first = Object.entries(U).filter(([, u]) => typeof u.value === 'number' || u.value?.isVector2 || u.value?.isVector3 || u.value?.isVector4).map(([k, u]) => [k, typeof u.value === 'number' ? u.value : u.value.clone()]);
+  const fresh = () => { for (const [k, v] of first) { if (typeof v === 'number') U[k].value = v; else U[k].value.copy(v); } };
 
   /** @type {any} */ let def = null;
   /** @type {ReturnType<typeof makeGas> | null} */ let gas = null;
@@ -88,6 +91,7 @@ export function makeEngine(canvas) {
   function pick(next) {
     gas?.dispose(); mMarch?.dispose(); mShow?.dispose();
     def = next; gas = null; mMarch = null;
+    fresh();
     extra = Object.fromEntries(Object.entries(def.uniforms ?? {}).map(([k, v]) => [k, { value: v }]));
     if (def.gas) {
       gas = makeGas(THREE, P, def.gas);
@@ -160,7 +164,7 @@ export function makeEngine(canvas) {
   /** Draws one frame. frameDt paces the camera's iris. */
   function draw(now = performance.now(), frameDt = 1 / 30) {
     const c = def.camera, t = Math.max(age, 0);
-    const y = ((c.yaw + view.yaw) * Math.PI) / 180, p = ((c.pitch + view.pitch) * Math.PI) / 180;
+    const y = ((c.yaw + (c.yawOf?.(age) ?? 0) + view.yaw) * Math.PI) / 180, p = ((c.pitch + view.pitch) * Math.PI) / 180;
     const at = c.aim(t);
     aim.set(at[0], at[1], at[2]);
     eye.set(aim.x + Math.sin(y) * Math.cos(p) * c.dist, Math.max(c.floor ?? 2, c.height + Math.sin(p) * c.dist), aim.z + Math.cos(y) * Math.cos(p) * c.dist);
