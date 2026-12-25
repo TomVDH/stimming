@@ -7,7 +7,7 @@ priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-25T11:08:07Z
+updated_at: 2026-12-25T11:13:49Z
 parent: stimming-pgku
 ---
 
@@ -27,3 +27,5 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 - [ ] Toy doc updated
 
 Looked in the app pane at foam, rinse and blowers, Strange None: the door is a warm square that gets smaller; the passed lamps stack above it as a ladder of pale bars. No console errors; tsc clean. Not looked at: the entry, the exit and the desert, and the Headlights moment.
+
+Second change (Tom, 2026-12-25: "Keep, shape the door"): the mirror draws the tunnel's walls, wet floor and roof back to the end wall; the door is an opening in a dark frame, with the warm lot behind it and dark ground low in it. Looked at two places in the wash: the tunnel shows as bands that step back to the door. The bands have hard edges. No console errors; tsc clean.

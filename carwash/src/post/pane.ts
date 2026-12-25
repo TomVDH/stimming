@@ -370,9 +370,21 @@ void main() {
     // The view behind: the lit door falls back, and each lamp shows after the car passes it.
     vec2 back = (m - vec2(-0.012, 0.002)) / 0.03;
     if (uCarS > -0.5) {
-      vec2 dq = back * (uCarS + 1.0);
-      float door = step(abs(dq.x), 1.7) * step(-1.2, dq.y) * step(dq.y, 1.5);
-      rear += vec3(0.05, 0.03, 0.013) * door * (0.4 + 0.6 * smoothstep(1.5, -1.2, dq.y));
+      float far = uCarS + 1.0;
+      // The tunnel runs back to the door: walls, wet floor and roof.
+      float zw = 1.9 / max(abs(back.x), 0.001), zf = 1.2 / max(-back.y, 0.001), zc = 1.7 / max(back.y, 0.001);
+      float zn = min(zw, min(zf, zc));
+      if (zn < far) {
+        vec3 shell = zn == zf ? vec3(0.03, 0.032, 0.03) : zn == zc ? vec3(0.008) : vec3(0.02, 0.024, 0.02);
+        rear += shell * (0.6 + 4.0 * min(room, 0.6)) * (0.35 + 0.65 * step(0.5, fract(zn * 0.5))) / (1.0 + zn * 0.12);
+      } else {
+        // The end wall has a dark frame; the lot shows warm through the opening.
+        vec2 dq = back * far;
+        float open = step(abs(dq.x), 1.45) * step(dq.y, 1.25);
+        vec3 lot = mix(vec3(0.05, 0.03, 0.013), vec3(0.11, 0.075, 0.035), smoothstep(-0.2, 1.2, dq.y));
+        lot = mix(lot, vec3(0.022, 0.016, 0.01), smoothstep(-0.35, -0.5, dq.y));
+        rear += mix(vec3(0.006), lot, open);
+      }
     }
     for (int k = 0; k < 9; k++) {
       float dz = uCarS - AK[k] + 0.3;
