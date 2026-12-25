@@ -101,7 +101,7 @@ export function makeEngine(canvas) {
       mMarch = P.material(MARCH, marchU);
       shock = shockOf(def.kt);
     }
-    mShow = P.material(def.gas ? show(def.scene) : def.scene, { ...showU, ...extra });
+    mShow = P.material(def.gas ? (def.show ?? show)(def.scene) : def.scene, { ...showU, ...extra });
     U.uPlanet.value = def.planet ? 1 : 0;
     Object.assign(view, { yaw: 0, pitch: 0, zoom: 1 });
     light();

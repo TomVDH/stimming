@@ -1,9 +1,11 @@
-// The page: picks one of five blasts, replays it, pauses it, and turns the camera.
+// The page: picks one blast, replays it, pauses it, and turns the camera.
 import { makeEngine } from './engine.js';
-import { ALL, SHOTS as DONE } from './shots.js';
+import { ALL as FIRST } from './shots.js';
+import { MORE } from './shots2.js';
 
 // #dev shows the drafts too.
-const SHOTS = location.hash.includes('dev') ? ALL : DONE;
+const ALL = [...FIRST, ...MORE];
+const SHOTS = location.hash.includes('dev') ? ALL : ALL.filter(s => !s.draft);
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 const canvas = /** @type {HTMLCanvasElement} */ ($('view'));
@@ -54,7 +56,8 @@ else {
     else if (e.key === 'r' || e.key === 'R') { engine.reset(); if (paused) engine.draw(); }
     else if (e.key === 'ArrowLeft') pick(at - 1);
     else if (e.key === 'ArrowRight') pick(at + 1);
-    else if (e.key >= '1' && e.key <= String(SHOTS.length)) pick(Number(e.key) - 1);
+    // The number keys reach the first nine; the arrows reach them all.
+    else if (e.key >= '1' && e.key <= '9' && Number(e.key) <= SHOTS.length) pick(Number(e.key) - 1);
   });
 
   // The clock shows seconds since the burst.
@@ -77,6 +80,8 @@ else {
       return canvas.toDataURL('image/jpeg', 0.9);
     };
     /** Plays shot i by hand to each time, and lays the stills out. */
+    // A hidden page slows its timers; a message does not wait.
+    const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
     const sheet = async (i, times, { cols = 4, yaw = 0, pitch = 0, zoom = 1, wide = 0, plane = 0 } = {}) => {
       pause(true);
       pick(i);
@@ -91,7 +96,7 @@ else {
       const step = SHOTS[i].step ?? 1 / 30;
       let n = 0;
       for (const t of times) {
-        while (engine.age < t) { engine.step(step); engine.settle(step); if (++n % 60 === 0) await new Promise(r => setTimeout(r)); }
+        while (engine.age < t) { engine.step(step); engine.settle(step); if (++n % 60 === 0) await breath(); }
         // A few frames settle the iris and the film's blend.
         for (let k = 0; k < 3; k++) engine.draw(engine.age * 1000 + k * 42, 0);
         const fig = document.createElement('figure');
@@ -124,7 +129,7 @@ else {
       const g = engine.gas, rt = g.grids().dye, w = rt.width, h = rt.height, px = new Float32Array(w * h * 4), step = SHOTS[i].step ?? 1 / 30, out = [];
       let n = 0;
       for (const t of times) {
-        while (engine.age < t) { engine.step(step); if (++n % 60 === 0) await new Promise(r => setTimeout(r)); }
+        while (engine.age < t) { engine.step(step); if (++n % 60 === 0) await breath(); }
         engine.renderer.readRenderTargetPixels(g.grids().dye, 0, 0, w, h, px);
         let max = 0, top = 0, far = 0, foot = h;
         for (let k = 0; k < w * h; k++) max = Math.max(max, px[k * 4 + ch]);

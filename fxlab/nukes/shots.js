@@ -4,7 +4,7 @@ import { ease, shockOf } from './physics.js';
 import { bare } from './cloud.js';
 
 /** The desert. onGround is GLSL that may change the ground's colour alb at p. */
-const desert = (onGround = '') => /* glsl */`
+export const desert = (onGround = '') => /* glsl */`
 // Thin ice cloud, high enough to take the sun before the ground does.
 vec3 skyAt(vec3 d) {
   d = normalize(vec3(d.x, max(d.y, 0.002), d.z));
@@ -475,7 +475,7 @@ vec3 picture(vec3 rd) {
 }`);
 
 /** The picture fades out over the shot's last seconds. */
-const fadeOut = (length, over = 5) => t => 1 - ease(length - over, length - 0.5, t);
+export const fadeOut = (length, over = 5) => t => 1 - ease(length - over, length - 0.5, t);
 
 /** When the megaton's shock reaches the aircraft, and the shake it gives the camera, in metres at the blast. */
 const seaHit = shockOf(1100).arrival(55800);
@@ -483,7 +483,7 @@ const jolt = t => (t < seaHit ? 0 : 260 * Math.exp(-(t - seaHit) / 1.1) * Math.s
 /** The megaton's smoke thins as its cloud grows: the march's gain keeps it in sight. */
 const seaGain = t => 1 + (t / 13) ** 1.6;
 /** A value read from a table of [time, value] pairs, straight between them. */
-const along = (table, t) => {
+export const along = (table, t) => {
   let i = 1;
   while (i < table.length - 1 && table[i][0] < t) i++;
   const [t0, v0] = table[i - 1], [t1, v1] = table[i];
