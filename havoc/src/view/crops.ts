@@ -20,6 +20,8 @@ interface CropsOpts {
   tier?: TierName;
   terrainView: TerrainView;
   getFocus: () => [number, number];
+  // Without a camera the blades always draw.
+  camera?: THREE.Camera | null;
   ground?: GroundView | null;
 }
 
@@ -34,7 +36,15 @@ function bladeGeometry() {
   return geo;
 }
 
-export function createCropsView(scene: THREE.Object3D, world: World, { tier = 'high', terrainView, getFocus, ground: atlas = null }: CropsOpts) {
+// Blades grow in between these camera distances, in metres.
+const GROW = { none: 260, full: 140 };
+// The distance from a point to a box, 0 inside it.
+export function boxDistance(p: THREE.Vector3Like, lo: THREE.Vector3Like, hi: THREE.Vector3Like) {
+  const d = (k: 'x' | 'y' | 'z') => Math.max(lo[k] - p[k], 0, p[k] - hi[k]);
+  return Math.hypot(d('x'), d('y'), d('z'));
+}
+
+export function createCropsView(scene: THREE.Object3D, world: World, { tier = 'high', terrainView, getFocus, camera = null, ground: atlas = null }: CropsOpts) {
   const count = qualityFor('toy', tier).blades;
   const W = Math.round(Math.sqrt(count));
   const uOrigin = uniform(new THREE.Vector2());
@@ -53,7 +63,7 @@ export function createCropsView(scene: THREE.Object3D, world: World, { tier = 'h
   const h = select(cls.equal(1), float(CROP_HEIGHT[1]), select(cls.equal(2), float(CROP_HEIGHT[2]), select(cls.equal(3), float(CROP_HEIGHT[3]), select(cls.equal(4), float(CROP_HEIGHT[4]), float(0)))));
   const inSlab = smoothstep(HALF - 1, HALF - 3, wp.x.abs()).mul(smoothstep(HALF - 1, HALF - 3, wp.y.abs()));
   // Blades are sub-pixel from afar, so they grow in only near the camera.
-  const near = smoothstep(260, 140, vec3(wp.x, ground, wp.y).sub(cameraPosition).length());
+  const near = smoothstep(GROW.none, GROW.full, vec3(wp.x, ground, wp.y).sub(cameraPosition).length());
   // Blasts flatten and burn the crop where the ground atlas says so.
   const gA = atlas ? texture(atlas.a).sample(uv) : vec3(0, 0, 0);
   const standing = float(1).sub(gA.z.mul(0.85)).mul(float(1).sub(gA.x.mul(0.95)));
@@ -88,6 +98,16 @@ export function createCropsView(scene: THREE.Object3D, world: World, { tier = 'h
   mesh.layers.set(NO_AO_LAYER);
   scene.add(mesh);
 
+  // The land's height range; a crater or a slide changes it.
+  const lo = new THREE.Vector3(), hi = new THREE.Vector3();
+  let heights: THREE.Texture | null = null;
+  function landRange() {
+    heights = terrainView.heightTexture();
+    lo.y = Infinity;
+    hi.y = -Infinity;
+    for (const h of world.terrain.h) { if (h < lo.y) lo.y = h; if (h > hi.y) hi.y = h; }
+  }
+
   return {
     mesh,
     // Crops read the live atlas and heights; nothing to clear.
@@ -96,6 +116,12 @@ export function createCropsView(scene: THREE.Object3D, world: World, { tier = 'h
       const [fx, fz] = getFocus();
       uOrigin.value.set(Math.floor(fx) - W / 2, Math.floor(fz) - W / 2);
       heightNode.value = terrainView.heightTexture();
+      if (!camera) return;
+      if (heights !== heightNode.value) landRange();
+      lo.x = uOrigin.value.x; hi.x = lo.x + W + 1;
+      lo.z = uOrigin.value.y; hi.z = lo.z + W + 1;
+      // Past this distance no blade has any height, so the draw is skipped.
+      mesh.visible = boxDistance(camera.position, lo, hi) < GROW.none;
     },
     dispose() { scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); },
   };

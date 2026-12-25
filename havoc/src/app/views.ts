@@ -105,7 +105,7 @@ export function makeViews(app: App, { keepCam = false }: ViewOpts = {}) {
   const props = createPropsView(scene, app.world, opts);
   const yards = createYardView(scene, app.world, opts);
   const trees = createVegetationView(scene, app.world);
-  const crops = createCropsView(scene, app.world, { ...opts, terrainView, getFocus: () => app.rig.target() });
+  const crops = createCropsView(scene, app.world, { ...opts, terrainView, camera: app.camera, getFocus: () => app.rig.target() });
   const { particles, blast, meteor } = makeFxViews(scene, { world: app.world, renderer: app.renderer, terrainView, water: waterView, ground, pipeline: app.pipeline, camera: app.camera, shake: (a) => { if (!app.still()) app.rig.shake(a); }, sky: app.sky, lights: app.lights, now: () => app.renderTime ?? app.world.time, style: getStyle(app.look.fxStyle ?? 'toy') });
   const life = createLifeView(scene, app.world);
   app.particles = particles;
