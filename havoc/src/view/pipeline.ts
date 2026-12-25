@@ -23,6 +23,34 @@ interface Made {
   fxaa: boolean;
 }
 
+// Cheaper versions on trial, each off by default.
+// blur: tilt-shift buffers at a quarter of the frame, not half.
+// ao: contact shadows and their prepass at half the frame.
+// edges: FXAA in place of MSAA.
+export interface Trial { blur: boolean; ao: boolean; edges: boolean }
+
+// The blur targets of three's DOF node; its typings hide them.
+interface DofParts {
+  setSize(w: number, h: number): void;
+  _CoCBlurredRT: THREE.RenderTarget;
+  _blur64RT: THREE.RenderTarget;
+  _blur16NearRT: THREE.RenderTarget;
+  _blur16FarRT: THREE.RenderTarget;
+}
+// The blur radius stays; only the buffers shrink.
+// three sizes the buffers in each frame, so the quarter size replaces that step.
+function quarterBlur(node: DofParts) {
+  const full = node.setSize;
+  const small = [node._CoCBlurredRT, node._blur64RT, node._blur16NearRT, node._blur16FarRT];
+  const set = small.map((rt) => rt.setSize);
+  node.setSize = (w, h) => {
+    // A size that flips twice a frame would rebuild each target.
+    for (const rt of small) rt.setSize = () => {};
+    full.call(node, w, h);
+    small.forEach((rt, i) => { rt.setSize = set[i]; rt.setSize(Math.round(w / 4), Math.round(h / 4)); });
+  };
+}
+
 type Output = ReturnType<typeof renderOutput> | ReturnType<typeof fxaa>;
 // The effect nodes of the last build.
 interface Refs {
@@ -83,12 +111,16 @@ export function createPipeline(renderer: THREE.WebGPURenderer, scene: THREE.Scen
   let post: PostFn | null = null, postKnobs: StyleKnobs = {};
   // What the last build applied, for the tier dump hook.
   let made: Made | null = null;
+  const trial: Trial = { blur: false, ao: false, edges: false };
 
   function build(name: TierName) {
     // A rebuild frees the last build's render targets first.
     for (const n of refs.nodes) n.dispose?.();
     refs.nodes = [];
-    const t = qualityFor('toy', name);
+    const q = qualityFor('toy', name);
+    const fast = trial.edges && q.msaa > 0;
+    const { ao, aoSamples } = q;
+    const t = { ao, aoSamples, prepass: trial.ao ? Math.min(0.5, q.prepass) : q.prepass, msaa: fast ? 0 : q.msaa, fxaa: fast ? 1 : q.fxaa };
     made = { msaa: t.msaa, ao: Boolean(t.ao), prepass: t.ao ? t.prepass : 0, aoSamples: t.ao ? t.aoSamples : 0, fxaa: Boolean(t.fxaa) };
     const scenePass = pass(scene, camera, { samples: t.msaa });
     refs.passes = [scenePass];
@@ -122,6 +154,7 @@ export function createPipeline(renderer: THREE.WebGPURenderer, scene: THREE.Scen
       depthPass = pre;
     }
     const tilt = dof(scenePass.getTextureNode(), viewZ, u.focus, u.band, u.bokeh.mul(u.dofOn));
+    if (trial.blur) quarterBlur(tilt as unknown as DofParts);
     // The look rig holds the bloom radius and threshold.
     const glow = bloom(scenePass.getTextureNode('emissive'), 1, fxLook.bloomRadius, fxLook.bloomThreshold);
     const depthAt = (uv: V2) => perspectiveDepthToViewZ(depthPass.getTextureNode('depth').sample(uv), partsOf(depthPass)._cameraNear, partsOf(depthPass)._cameraFar);
@@ -169,6 +202,13 @@ export function createPipeline(renderer: THREE.WebGPURenderer, scene: THREE.Scen
       pipeline.render();
     },
     setTier(name: TierName) { if (name !== current) build(name); },
+    get trial(): Readonly<Trial> { return trial; },
+    // Turns trial versions on or off; a change rebuilds the current tier.
+    setTrial(next: Partial<Trial>) {
+      const was = JSON.stringify(trial);
+      Object.assign(trial, next);
+      if (JSON.stringify(trial) !== was) build(current);
+    },
     // A new post function rebuilds the current tier once.
     // Two styles can share one function, so new knobs rebuild it too.
     setPost(fn: PostFn | null | undefined, styleKnobs: StyleKnobs = {}) {

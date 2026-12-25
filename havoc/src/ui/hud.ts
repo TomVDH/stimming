@@ -191,6 +191,9 @@ export function createHud(app: App): Hud {
         ...rows.dev,
         ...slow.devRows(),
         { type: 'toggle', id: 'perf', group: 'Bench', label: 'Readout', value: false, onToggle: (on) => { perf.hidden = !on; } },
+        ...([['blur', 'Quarter-size blur'], ['ao', 'Half-size contact shadows'], ['edges', 'FXAA, not MSAA']] as const).map(([id, label]) => ({
+          type: 'toggle' as const, id: `trial-${id}`, group: 'Speed trials', label, value: false, onToggle: (on: boolean) => { if (live()) app.pipeline.setTrial({ [id]: on }); },
+        })),
         { type: 'button', id: 'json-copy', group: 'Bench', label: 'Settings JSON', text: 'Copy', onClick: files.copy },
         { type: 'button', id: 'json-save', group: 'Bench', label: 'Settings file', text: 'Save', onClick: saveFile },
         { type: 'button', id: 'json-load', group: 'Bench', label: 'Settings file', text: 'Load', onClick: files.load },
