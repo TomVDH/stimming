@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T19:26:45Z
+updated_at: 2026-12-25T19:45:15Z
 parent: stimming-9y5h
 ---
 
@@ -103,7 +103,9 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Side mirrors in Blender, fitted on six photos: a shell with the line over its front, turned back 19 degrees, a black lip with glass, and a painted foot that runs out over the mirror corner. One mirror is 2,914, 1,102 or 332 triangles, by level. No open edge at any level. On the test page, Tom's look is open
 - [x] Grille in Blender, measured in 3D from three photos: the face leans back 47 mm, the chrome band dips in at its foot, a deep dark tub holds a wire mesh, the bar is a blade with round tips, and the badge stands on a chrome pod. The painted panel round it is new and closes the gap under the band. 5,762, 2,814 or 916 triangles, by level. No open edge at any level. On the test page, Tom's look is open
 - [x] Wipers and washer jets in Blender, measured in 3D from three photos: both pivots sit toward the driver's side, each blade is a rubber lip under two yokes and a slotted bridge, and the arm goes from a wide foot to a slim strip. The rubber follows the glass within about 3 mm. Tom, 2026-12-25: "make the lines smooth and tapered -- lots of squigglies": each blade is now one slim back that thins out to both tips, and each arm is one long taper. 3,500, 1,056 or 272 triangles, by level. No open edge at any level. On the test page, Tom's look is open
-- [ ] The windscreen's black border at the foot is about 25 mm; the photos show about 60 mm. A thin light line shows between the rubber and the border close up
+- [x] Window seals (Tom, 2026-12-25: "check the window seals and placement"): the windscreen's black border is 78 mm at the foot with one round corner, both end panes run on under their rubber, and each side window has a closed rubber bead. A black strip closes the light gap between the doors. No open edge at any level
+- [x] The rear window's heating lines run level: each keeps one height within 0.1 mm (Tom, 2026-12-25: "horizontal heating lines")
+- [x] The four door windows go down in the viewer, each on its own circle inside the door: a button for all, one per door in Controls, and V while driving. Tom's look is open
 - [ ] The rest in Blender: cabin, door handle openings
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
