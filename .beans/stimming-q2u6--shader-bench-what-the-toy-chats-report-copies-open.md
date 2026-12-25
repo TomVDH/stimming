@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-25T02:42:29Z
+updated_at: 2026-12-25T05:47:49Z
 parent: stimming-sluc
 ---
 
@@ -87,3 +87,8 @@ Not yet replied: Shared vehicles, Fable nukes.
 - It found shared/AGENTS.md without the signals.ts row in the working copy. Fixed: the file is back at HEAD; the row was the only difference.
 
 Not yet replied: Fable nukes (it waits on Tom's input in its own chat).
+
+## Transit hub, new shared part (2026-12-24)
+- shared/wetground.ts, front WETGROUND_FX, WebGL2 only: puddles, soaking, rain rings, stretched mirror light. From Tom's "Rain, wet streets" in that chat. Uncommitted there.
+- Owed: a Shader bench card and a WebGPU half (stimming-qciz). The paramount rule asks for both.
+- Copies that could move to it: carwash/src/scene/outside.ts, eastvan/postcard/real/rkit.js.
