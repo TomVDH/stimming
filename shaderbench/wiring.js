@@ -21,7 +21,8 @@ const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Drive
 const CLOCK = 'system';
 
 /** The fronts a card shows, of those that say their wiring. @param {any} card */
-const frontsOf = card => (card?.fx ? (card.fx.of ?? [card.fx.id]).map((/** @type {string} */ id) => FRONTS[id]).filter(Boolean) : []);
+// A front outside a system is the card's own.
+const frontsOf = card => (card?.fx ? (card.fx.of ?? [card.fx.id]).map((/** @type {string} */ id) => FRONTS[id] ?? (card.fx.id === id && card.fx.role ? card.fx : null)).filter(Boolean) : []);
 /** The card that shows a front. @param {Record<string, any>} bench @param {string} id */
 const cardOf = (bench, id) => Object.keys(bench).find(c => bench[c].fx && (bench[c].fx.id === id || bench[c].fx.of?.includes(id))) ?? null;
 
@@ -33,12 +34,13 @@ export function wiringOf(cardId, bench) {
   const card = bench[cardId], fronts = frontsOf(card);
   if (!fronts.length) return null;
   const ids = fronts.map((/** @type {any} */ f) => f.id), systems = SYSTEMS.filter(s => ids.some((/** @type {string} */ id) => /** @type {readonly string[]} */ (s.modules).includes(id)));
-  const mates = [...new Set(systems.flatMap(s => s.modules))].map(id => FRONTS[id]).filter(Boolean);
+  // Outside a system, the toy hands a signal on from any driver that gives it.
+  const mates = (systems.length ? [...new Set(systems.flatMap(s => s.modules))] : Object.keys(FRONTS)).map(id => FRONTS[id]).filter(Boolean);
   /** @param {string} id */
-  const ref = id => ({ id, name: id === CLOCK ? 'System clock' : FRONTS[id]?.group ?? id, card: id === CLOCK ? null : cardOf(bench, id) });
+  const ref = id => ({ id, name: id === CLOCK ? 'System clock' : FRONTS[id]?.group ?? bench[cardOf(bench, id) ?? '']?.name ?? id, card: id === CLOCK ? null : cardOf(bench, id) });
   const takes = fronts.flatMap((/** @type {any} */ f) => Object.entries(f.takes ?? {}).map(([signal, call]) => ({
     signal, call: String(call), meaning: SIG[signal][1], unit: SIG[signal][0],
-    from: signal === 'dt' ? [ref(CLOCK)] : mates.filter(m => m.gives?.includes(signal)).map(m => ref(m.id)),
+    from: signal === 'dt' ? (systems.length ? [ref(CLOCK)] : []) : mates.filter(m => m.gives?.includes(signal)).map(m => ref(m.id)),
   })));
   const gives = fronts.flatMap((/** @type {any} */ f) => (f.gives ?? []).map((/** @type {string} */ signal) => ({
     signal, meaning: SIG[signal][1], unit: SIG[signal][0],
@@ -136,7 +138,7 @@ export function wiringHtml(w) {
   const links = list => list.map(link).join(', ');
   const sig = (/** @type {any} */ r, /** @type {string} */ tail) => `<div class="s"><code>${esc(r.signal)}</code><span>${esc(r.meaning)}</span><small>${esc(r.unit)}</small><div class="v">${tail}</div></div>`;
   return `<div class="wd">${wiringSvg(w)}</div>`
-    + (w.takes.length ? `<h3>Takes</h3>${w.takes.map(r => sig(r, `From ${links(r.from) || 'no driver'} · <code>${esc(r.call)}</code>`)).join('')}` : '')
+    + (w.takes.length ? `<h3>Takes</h3>${w.takes.map(r => sig(r, `From ${links(r.from) || 'the toy'} · <code>${esc(r.call)}</code>`)).join('')}` : '')
     + (w.gives.length ? `<h3>Gives</h3>${w.gives.map(r => sig(r, r.to.length ? `To ${links(r.to)}` : 'To the toy\u2019s own shaders')).join('')}` : '')
     + (w.partners.length ? `<h3>Works with</h3><div class="s"><div class="v p">${links(w.partners)}</div></div>` : '')
     + `<h3>Files</h3>${w.files.map(f => `<div class="s"><code>${esc(f.file)}</code><span></span><small>${esc(f.backend)}</small></div>`).join('')}`

@@ -4,7 +4,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { gain: 1, ior: 4 / 3, disp: 0.025, contrast: 1.5, cap: 18 };
 
 export const CAUSTICS_FX = {
-  id: 'caustics', group: 'Caustics', defaults: D,
+  id: 'caustics', role: 'part', group: 'Caustics', defaults: D,
   neutral: { gain: 0, disp: 0, contrast: 1 },
   units: { ior: [1, '', 3], disp: [1, '', 3], cap: [1, '×', 0] },
   rows: [

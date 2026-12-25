@@ -149,8 +149,38 @@ Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, gl
 | Water | storm | nothing |
 | World precipitation | dt, wind, rain | nothing |
 
-### Not yet in a system
+### Cards outside a system
 
-These 26 cards state no wiring yet, so no card or doc says what they combine with: Glow, Grade, Lens, Flash guard, Smoke, Volume noise, Bloom, grade and depth of field, Film, Spacecraft camera, Burnt-in titles, Scene GI, Screen-space GI and reflections, Bokeh, Fluid 3D, Billows, Explosion, Fire, Jet exhaust, Vehicles, Gobo, Caustics, Fog, Photon2D, CRT screen, Opal, Operator camera.
+No system joins these yet. The table holds what each front states: its role, the scene values it takes, and the modules it works with.
+
+| Card | Role | Takes | Works with |
+|---|---|---|---|
+| Glow | Pass | nothing | Flash guard |
+| Grade | Pass | nothing | Film |
+| Lens | Part | nothing | Film |
+| Flash guard | Part | nothing | Glow, CRT screen |
+| Smoke | Part | nothing | Explosion |
+| Volume noise | Part | nothing | Cloud deck, Billows |
+| Bloom, grade and depth of field | Bundle | nothing | no other module |
+| Film | Bundle | nothing | Lens, Grade |
+| Spacecraft camera | Pass | nothing | no other module |
+| Burnt-in titles | Pass | nothing | no other module |
+| Scene GI | Effect | nothing | no other module |
+| Screen-space GI and reflections | Pass | nothing | no other module |
+| Bokeh | Pass | nothing | no other module |
+| Fluid 3D | Part | nothing | Billows, Explosion |
+| Billows | Effect | key, ambient, dt | Fluid 3D, Volume noise, Explosion |
+| Explosion | Bundle | key, ambient, dt | Fluid 3D, Billows, Smoke |
+| Fire | Effect | dt, wind | no other module |
+| Jet exhaust | Effect | dt, wind | no other module |
+| Gobo | Part | sun | no other module |
+| Caustics | Part | nothing | no other module |
+| Fog | Effect | nothing | no other module |
+| Photon2D | Effect | nothing | no other module |
+| CRT screen | Effect | nothing | Flash guard |
+| Opal | Part | nothing | no other module |
+| Operator camera | Driver | dt | Lens, Film |
+
+No wiring yet: Vehicles.
 
 Planned systems, each on Tom's yes: Smoke, gas and fire (explosions); Picture chain; Wet pane; Sea.

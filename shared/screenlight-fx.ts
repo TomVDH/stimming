@@ -84,7 +84,7 @@ export const SSR_FX = {
 const RDN = ['rDnRadius', 'rDnLuma', 'rDnDepth', 'rDnNormal'] as const;
 /** Both halves on one card. They share the denoise knob. */
 export const SCREENLIGHT_FX = {
-  id: 'screenlight', group: 'Screen-space GI and reflections', defaults: { ...S, ...G },
+  id: 'screenlight', role: 'pass', group: 'Screen-space GI and reflections', defaults: { ...S, ...G },
   neutral: { ...GI_FX.neutral, ...SSR_FX.neutral },
   units: { ...GI_FX.units, ...SSR_FX.units },
   rows: [...GI_FX.rows, ...SSR_FX.rows.filter(r => r[0] !== 'denoise')],

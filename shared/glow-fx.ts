@@ -4,7 +4,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { threshold: 0.8, cap: 6, levels: 5, strength: 0.6, falloff: 0, knee: 0 };
 
 export const GLOW_FX = {
-  id: 'glow', group: 'Glow', defaults: D,
+  id: 'glow', role: 'pass', needs: ['flashguard'], group: 'Glow', defaults: D,
   neutral: { strength: 0 },
   units: { falloff: [100, ' %', 0], knee: [100, ' %', 0] },
   rows: [

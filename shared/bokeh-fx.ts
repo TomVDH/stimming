@@ -5,7 +5,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { radius: 0.018, focus: 6, range: 10, blades: 0, hotT: 1, hotW: 2, rim: 0.3, edge: 0, res: 1 };
 
 export const BOKEH_FX = {
-  id: 'bokeh', group: 'Bokeh', defaults: D,
+  id: 'bokeh', role: 'pass', group: 'Bokeh', defaults: D,
   neutral: { radius: 0 },
   units: { radius: [100, ' %', 2], focus: [1, ' m', 1], range: [1, ' m', 1], res: [100, ' %', 0] },
   rows: [

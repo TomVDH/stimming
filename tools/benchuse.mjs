@@ -71,8 +71,14 @@ for (const s of SYSTEMS) {
   }
   out.push('');
 }
+out.push('### Cards outside a system', '', 'No system joins these yet. The table holds what each front states: its role, the scene values it takes, and the modules it works with.', '');
+out.push('| Card | Role | Takes | Works with |', '|---|---|---|---|');
+for (const r of rows) {
+  const w = wiringOf(r.id, BENCH);
+  if (w && !w.systems.length) out.push(`| ${r.c.name} | ${w.roles.join(', ')} | ${w.takes.map(t => t.signal).join(', ') || 'nothing'} | ${w.partners.map(p => p.name).join(', ') || 'no other module'} |`);
+}
 const loose = rows.filter(r => !wiringOf(r.id, BENCH)).map(r => r.c.name);
-out.push('### Not yet in a system', '', `These ${loose.length} cards state no wiring yet, so no card or doc says what they combine with: ${loose.join(', ')}.`, '');
+out.push('', loose.length ? `No wiring yet: ${loose.join(', ')}.` : 'Every card states its wiring.', '');
 out.push('Planned systems, each on Tom\'s yes: Smoke, gas and fire (explosions); Picture chain; Wet pane; Sea.', '');
 fs.mkdirSync(`${root}docs/reference`, { recursive: true });
 fs.writeFileSync(`${root}docs/reference/shader-use.md`, out.join('\n'));

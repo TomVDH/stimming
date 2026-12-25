@@ -8,7 +8,7 @@ const D = {
   grain: 0.3, grainSize: 1.8, fps: 12, through: 0.35,
 };
 export const BURNIN_FX = {
-  id: 'burnin', group: 'Burnt-in titles', defaults: D,
+  id: 'burnin', role: 'pass', group: 'Burnt-in titles', defaults: D,
   neutral: { fresh: 0, tint: 0, pool: 0, soft: 0, register: 0, glow: 0, grain: 0, through: 0 },
   units: { fps: [1, ' fps', 0], tint: [100, ' %', 0], reach: [100, ' %', 0], pool: [100, ' %', 0], through: [100, ' %', 0] },
   rows: [

@@ -141,7 +141,7 @@ const ON = ['Off', 'On'];
 /** A filter key as the card holds it. */
 export const bandKey = <K extends string>(k: K) => `band.${k}` as const;
 export const PROBECAM_FX: FxSpec = {
-  id: 'probecam', group: 'Spacecraft camera',
+  id: 'probecam', role: 'pass', group: 'Spacecraft camera',
   units: { ...PROBE_FX.units, ...PROBEFILM_FX.units, ...PROBEFAULTS_FX.units },
   defaults: { ...P, ...T, ...F, ...X, ...Object.fromEntries(Object.entries(B).map(([k, x]) => [bandKey(k), x])) },
   // A clean, sharp frame in colour; the filter passes each colour as it is.

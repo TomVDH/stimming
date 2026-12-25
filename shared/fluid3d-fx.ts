@@ -5,7 +5,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { buoyancy: 2.4, weight: -0.6, turbulence: 40, turbFreq: 0.3, vorticity: 24, damping: 0.5, pressure: 20 };
 
 export const FLUID3D_FX = {
-  id: 'fluid3d', group: 'Fluid 3D', defaults: D,
+  id: 'fluid3d', role: 'part', partners: ['billows', 'explosion'], group: 'Fluid 3D', defaults: D,
   neutral: { buoyancy: 0, weight: 0, turbulence: 0, vorticity: 0, damping: 0 },
   rows: [
     ['buoyancy', 'Buoyancy', -10, 30, 0.1, D.buoyancy, 'Lift per unit of heat.'],

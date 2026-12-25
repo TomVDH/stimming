@@ -5,7 +5,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { play: 1, pin: 1, width: 1, cell: 1, warp: 1, edge: 1, trans: 0.68, bodyR: 0.011, bodyG: 0.014, bodyB: 0.024, milk: 1, vein: 0, iron: 1, red: 0.34, green: 0.4, dead: 0.16 };
 
 export const OPAL_FX = {
-  id: 'opal', group: 'Opal', defaults: D,
+  id: 'opal', role: 'part', group: 'Opal', defaults: D,
   neutral: { play: 0, pin: 0, milk: 0 },
   rows: [
     ['play', 'Play of colour', 0, 2.5, 0.01, D.play, 'How bright the flashing domains are.'],

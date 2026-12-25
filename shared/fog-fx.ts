@@ -62,7 +62,7 @@ export const RUSHBODY_FX = {
 } as const satisfies FxSpec;
 
 export const FOG_FX = {
-  id: 'fog', group: 'Fog', defaults: { ...B, ...RUSH, ...BODY },
+  id: 'fog', role: 'effect', group: 'Fog', defaults: { ...B, ...RUSH, ...BODY },
   neutral: { ...FOGBANKS_FX.neutral, ...RUSHFOG_FX.neutral },
   units: { ...FOGBANKS_FX.units, ...RUSHFOG_FX.units },
   rows: [...FOGBANKS_FX.rows, ...RUSHFOG_FX.rows, ...RUSHBODY_FX.rows],

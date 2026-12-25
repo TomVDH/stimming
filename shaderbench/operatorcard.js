@@ -18,7 +18,7 @@ const merged = (/** @type {string} */ k) => Object.assign({}, ...FRONTS.map(f =>
 const section = (/** @type {any} */ fx, /** @type {string[]} */ ...names) => fx.sections.filter((/** @type {any} */ s) => names.includes(s[0]));
 const FX = {
   units: { ...LENS_FX.units, ...FILM_FX.units, ...OPERATOR_FX.units },
-  id: 'operator', group: 'Operator camera', defaults: merged('defaults'), neutral: merged('neutral'), names: merged('names'), parts: merged('parts'),
+  id: 'operator', role: 'driver', takes: { dt: 'update(dt, subject)' }, partners: ['lens', 'film'], group: 'Operator camera', defaults: merged('defaults'), neutral: merged('neutral'), names: merged('names'), parts: merged('parts'),
   rows: FRONTS.flatMap(f => f.rows),
   sections: [...OPERATOR_FX.sections, ...section(LENS_FX, 'Glass'), ...section(FILM_FX, 'Shutter'), ...section(LENS_FX, 'Lens flare', 'Diffusion and dirt'), ...section(FILM_FX, 'Medium', 'Exposure and tone')],
 };

@@ -26,7 +26,7 @@ const OWED = {
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
   sheet: [],
   // No toy loads the module yet.
-  toys: ['operator', 'bokeh'],
+  toys: ['bokeh'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['jet', 'vehicles', 'operator'],
   // A tip names a file or a function.
@@ -36,8 +36,8 @@ const OWED = {
   // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).
   // Cloud light's lengths are in the toy's units; the card shows them in km.
   cardUnits: ['clouds'],
-  // The front does not say its role yet (docs/standards/shared-fx.md, Signals). A family gets it with its system.
-  role: ['glow', 'grade', 'lens', 'guard', 'clouds', 'smoke', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'fluid3d', 'billows', 'explosion', 'fire', 'jet', 'glass', 'vehicles', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'crt', 'opal', 'operator'],
+  // The Shared vehicles chat owns the vehicles front.
+  role: ['vehicles'],
 };
 /** Fails on a card that breaks a rule, and on an exception that is no longer one. */
 function holds(rule, broken) {

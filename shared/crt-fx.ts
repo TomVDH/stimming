@@ -4,7 +4,7 @@ import type { FxSpec } from './fx-spec.js';
 import { CRT } from './crtscreen.js';
 
 export const CRT_FX = {
-  id: 'crt', group: 'CRT', defaults: { ...CRT },
+  id: 'crt', role: 'effect', needs: ['flashguard'], group: 'CRT', defaults: { ...CRT },
   neutral: { warp: 0, fringe: 0, mask: 0, scan: 0, haloNear: 0, haloWide: 0, vig: 0, sheen: 0, roll: 0, dust: 0, smudge: 0, ghost: 0 },
   rows: [
     ['warp', 'Barrel distortion', 0, 0.12, 0.001, CRT.warp, 'Barrel curve of the tube face.'],

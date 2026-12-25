@@ -168,7 +168,7 @@ const D = { ...LENS_OFF, ...LENS_FINISH };
 const r = (k: keyof LensLook) => [LENS_RANGE[k][0], LENS_RANGE[k][1]] as const;
 /** Lens's front: both backends take these keys. The rows follow the light through the glass. */
 export const LENS_FX = {
-  id: 'lens',
+  id: 'lens', role: 'part', needs: ['film'],
   group: 'Lens',
   defaults: D,
   neutral: { split: 0, dirt: 0 },

@@ -210,7 +210,7 @@ const see = (k: keyof FilmLook) => [FILM_RANGE[k][0], FILM_RANGE[k][1]] as const
 const med = (k: keyof FilmMedium) => [FILM_MEDIUM_RANGE[k][0], FILM_MEDIUM_RANGE[k][1]] as const;
 /** Film's front: both backends take these keys. The rows follow the light: shutter, film, then tone. */
 export const FILM_FX = {
-  id: 'film',
+  id: 'film', role: 'bundle', partners: ['lens', 'colour'],
   group: 'Film',
   defaults: D,
   neutral: { shutter: 0, blend: 0, grain: 0, hal: 0, roll: 0 },

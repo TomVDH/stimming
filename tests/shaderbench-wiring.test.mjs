@@ -23,7 +23,7 @@ test('a card front that joins fronts shows its members', () => {
 test('every signal on a tab is a known signal, with a giver or a taker in the system', () => {
   for (const id of CARDS) {
     const w = wiringOf(id, BENCH);
-    for (const t of w.takes) { assert.ok(t.signal in SIGNALS); assert.ok(t.from.length, `${id} takes ${t.signal} from no one`); }
+    for (const t of w.takes) { assert.ok(t.signal in SIGNALS); assert.ok(t.from.length || (t.signal === 'dt' && !w.systems.length), `${id} takes ${t.signal} from no one`); }
     for (const g of w.gives) assert.ok(g.signal in SIGNALS);
   }
 });
@@ -50,4 +50,4 @@ test('the diagram draws one box per connected module and the card', () => {
   assert.match(svg, /aria-label="Weather: gives signals to /);
 });
 
-test('a card with no wiring has no tab', () => assert.equal(wiringOf('film', BENCH), null));
+test('a card with no wiring has no tab', () => assert.equal(wiringOf('vehicles', BENCH), null));

@@ -56,7 +56,7 @@ export const WETGLASS_FX = {
 
 /** Both panes on one card. */
 export const GLASSES_FX = {
-  id: 'glasses', of: ['glass'], group: 'Pane drops', defaults: { ...D, ...S },
+  id: 'glasses', role: 'part', of: ['glass'], group: 'Pane drops', defaults: { ...D, ...S },
   neutral: { ...GLASS_FX.neutral, ...WETGLASS_FX.neutral },
   units: { ...GLASS_FX.units, ...WETGLASS_FX.units },
   rows: [...GLASS_FX.rows, ...WETGLASS_FX.rows],
