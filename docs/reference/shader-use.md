@@ -186,7 +186,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | nothing | no other module |
-| Wet ground | Effect | rain, time | Weather, World precipitation, Water |
+| Wet ground | Part | rain, time | Weather, World precipitation, Water |
 | Fog | Effect | nothing | no other module |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |

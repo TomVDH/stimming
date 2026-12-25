@@ -15,11 +15,12 @@ import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { EXPLOSION_FX } from '../shared/explosion-fx.js';
+import { WETGROUND_FX } from '../shared/wetground-fx.js';
 
 /** Every system, in the order the bench lists them. */
 export const SYSTEMS = [SKYWEATHER, SMOKEFIRE];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, WETGROUND_FX].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // The system gives the frame step itself.

@@ -728,10 +728,10 @@ export const BENCH = {
   wetground: { name: 'Wet ground', file: 'wetground.js',
     family: 'water', scene: 'Night street', sheet: true, load: () => import('./wetgroundbench.js'), run: ['play'], dragsKnobs: true, off: { puddles: 0, dark: 0, film: 1, mirror: 0, rings: 0 }, figs: WETGROUND_FIGS,
     callLabel: 'Output', calls: [['lit', 'Lit'], ['map', 'Puddle map']],
-    callTips: { lit: 'The wet street under its lamps.', map: 'Where the puddles lie. Blue is water.' },
+    callTips: { lit: 'The wet street under its lamps.', map: 'Where the puddles lie, in blue.' },
     units: { wet: [100, ' %', 0], rain: [100, ' %', 0], light: [1, '\u00d7', 2], height: [1, ' m', 1], yaw: [1, '\u00b0', 0] },
-    ...fromFront(WETGROUND_FX, [['wet', 'Wetness', 0, 1, 0.01, 1], ['rain', 'Rain', 0, 1, 0.01, 0.6], ['light', 'Light level', 0, 2, 0.01, 1], ['height', 'Camera height', 0.4, 8, 0.1, 1.7], ['yaw', 'Yaw', -40, 40, 1, 0]], {
-      wet: 'How wet the ground is. The puddles fill last.', rain: 'The rain now. It draws the rings.', light: 'The lamps, the windows and the signs.', height: 'The height of the camera over the street.', yaw: 'Turns the camera. Dragging the picture turns it too.',
+    ...fromFront(WETGROUND_FX, [['wet', 'Wetness', 0, 1, 0.01, 1], ['rain', 'Rain', 0, 1, 0.01, 0.6], ['light', 'Intensity', 0, 2, 0.01, 1], ['height', 'Camera height', 0.4, 8, 0.1, 1.7], ['yaw', 'Yaw', -40, 40, 1, 0]], {
+      wet: 'How far the rain has soaked the ground; the puddles fill last.', rain: 'How many drops fall into the puddles.', light: 'How bright the lamps, the windows and the signs are.', height: 'How high the eye stands over the street.', yaw: 'Turns the camera, as a drag on the picture does.',
     }) },
   // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
   // Whiteout is one scene on both backends, number for number.
