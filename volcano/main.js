@@ -26,6 +26,7 @@ import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, l
 import { fxDev } from '../shared/fx-presets.js';
 import { makeVillage } from './village.js';
 import { makeRain } from './rain.js';
+import { CELL, makeLava } from './lava.js';
 import { applyDay, OPEN, volcanoDay } from './day.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
@@ -57,9 +58,13 @@ const SHUTTER = 0.07;
 
 /* ---------- state ---------- */
 const W = makeWorld({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS });
+// The crater and the lava streams; each blast feeds them.
+const flow = makeLava();
+// Two places on each of the first three streams light the clouds round the summit.
+const LAMPS = [0, 1, 2].flatMap(id => [500, 1150].map(s => { const [x, z] = flow.paths[id].P[Math.round(s / CELL)]; return { id, s, x, y: height(x, z) + 60, z }; }));
 W.wind = strength(wx.storm); W.soft = frozen;
 // ?qa hands the world to a test script.
-if (new URLSearchParams(location.search).has('qa')) globalThis.__volcano = W;
+if (new URLSearchParams(location.search).has('qa')) { globalThis.__volcano = W; globalThis.__lava = flow; }
 
 /* ---------- clouds ---------- */
 // Own is the toy's deck; Shared is shared/clouddeck.ts. Only the Dev sheet switches it.
@@ -116,7 +121,7 @@ const ui = initPage({ id: ID, bar: {
   settings: [{ id: 'tod', label: 'Time of day', type: 'slider', min: 0, max: 24, step: 0.01, value: OPEN, onInput: v => setHour(v) }],
   quality: true,
   performance: [lookRow(redraw)],
-  reset: () => { clear(W); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
+  reset: () => { clear(W); flow.clear(); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
     ...fxRows(DAYTIME_FX, HOUR, (_k, v) => setHour(v), { only: ['hour'], persist: false }),
@@ -185,7 +190,7 @@ async function setup() {
   canvas.setAttribute('aria-hidden', 'true');
   stage.append(canvas);
   camera = new THREE.PerspectiveCamera(42, 1.6, 5, 90000);
-  S = buildScene({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS, maxSegs: MAX_SEGS });
+  S = buildScene({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS, maxSegs: MAX_SEGS, flow });
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(S.scene, camera));
@@ -317,8 +322,13 @@ function upload() {
   // The hottest bombs light the ground near them.
   lights.sort((a, b) => b.T * b.size - a.T * a.size);
   const bl = S.terrain.bombs;
-  for (let i = 0; i < MAX_BOMB_LIGHTS; i++) {
-    const s = lights[i];
+  const lamps = flow.any ? LAMPS.length : 0;
+  LAMPS.slice(0, lamps).forEach(({ id, s, x, y, z }, i) => {
+    const c = flow.at(id, s);
+    bl[i].set(x, y, z, 1.6 * c.heat ** 2 * Math.min(1, c.depth * 2));
+  });
+  for (let i = lamps; i < MAX_BOMB_LIGHTS; i++) {
+    const s = lights[i - lamps];
     if (s) bl[i].set(s.x, s.y + 1.5, s.z, Math.pow(s.T, 2.4) * s.size * 0.6);
     else bl[i].set(0, -1e4, 0, 0);
   }
@@ -364,6 +374,7 @@ function render(now) {
   camera.lookAt(cam.aim.x + jx, cam.aim.y + jy, cam.aim.z);
   S.sky.position.copy(camera.position);
   env.to(W.t);
+  S.lava.show(W.t);
   upload();
   bloom.strength = GLOW.strength * (0.8 + 0.67 * Math.min(1, W.flash * 2));
   grade.uniforms.uGrain.value = frozen ? 0 : frameNo % 97;
@@ -388,6 +399,8 @@ function step(dt) {
   const amb = frozen ? 0 : timeK;
   const sdt = live ? dt : dt * (frozen ? 0 : timeK);
   if (sdt > 0) stepWorld(W, sdt, { ambient: amb });
+  if (sdt > 0 || flow.moving) flow.step(sdt || dt);
+  W.fill = flow.fill;
   // Rings reach the camera: the boom lands and the frame shakes.
   for (const r of W.rings) {
     if (!r.hit && r.age * C_SOUND >= cam.dist) { r.hit = true; shake = Math.max(shake, r.amp); }
@@ -396,6 +409,7 @@ function step(dt) {
   for (const e of W.events.splice(0)) {
     const d = camera.position.distanceTo(tmp.set(e.x, e.y, e.z));
     const delay = d / C_SOUND, x = panX(e.x, e.y, e.z);
+    if (e.type === 'blast') flow.feed(e.size);
     if (e.type === 'blast') snd.blast(e.size, delay, x, 1.5 + 9 * e.size);
     else if (e.type === 'bolt') snd.thunder(delay, d, x, e.s);
     else if (e.type === 'land') snd.land(e.e, delay, x);
@@ -437,8 +451,8 @@ function frame(now) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
-    // An eruption keeps the toy awake; the 60 s count from its end.
-    if (busy(W)) lastInput = now;
+    // An eruption or running lava keeps the toy awake; the 60 s count from its end.
+    if (busy(W) || flow.moving) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     const live = step(dt);
@@ -449,7 +463,7 @@ function frame(now) {
     frameNo++;
     lively = live || down || keyDown;
     // The cloud drifts and the crater steams at 30 fps until the toy sleeps.
-    const drifting = !frozen && timeK > 0;
+    const drifting = (!frozen && timeK > 0) || flow.moving;
     // The shared deck blends its first frames; draw until it stands still.
     again = filmOwes(lively || drifting) || lively || drifting || (cloudsPick === 'shared' && !deck.settled());
   } finally {

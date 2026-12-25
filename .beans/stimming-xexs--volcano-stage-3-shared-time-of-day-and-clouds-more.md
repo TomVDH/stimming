@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-24T11:49:34Z
-updated_at: 2026-12-25T02:21:54Z
+updated_at: 2026-12-25T02:30:52Z
 ---
 
 Tom, 2026-12-24, on the longer column: 'This is looking very impressive.' Then his asks, one visible change at a time, Tom judges each:
@@ -14,7 +14,7 @@ Tom, 2026-12-24, on the longer column: 'This is looking very impressive.' Then h
 - [x] Time of day (stimming-r1qh): 'import the shared time of day'. shared/daytime.js. Keep the present blue hour as the fallback.
 - [ ] Village: 'A little bit more villages or buildings in front of the volcano, just a bit more variety there.'
 - [ ] 'a nice little whirly noise situation that pops up as we're going through it'. Tom: a swirl in the picture.
-- [ ] Lava: 'repeated eruptions and extreme interaction with the volcano will cause lava streams to come out of it.'
+- [x] Lava (stimming-vq5g): 'repeated eruptions and extreme interaction with the volcano will cause lava streams to come out of it.'
 - [ ] Village lost: 'persistent doing of that will cause the lava streams to, of course, roll down the hill and destroy the entire village.' The village stands 8.5 km out; the lava's pace needs Tom's answer against the real-speed rule.
 
 Note: clouds.js also marches the plume (plume.js), so the shared deck needs the plume composited with it.

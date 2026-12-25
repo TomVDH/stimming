@@ -19,6 +19,8 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
     pressure: 0, charging: false,
     heat: 0.2, flash: 0, glare: 0, tremor: 0, wind: 0.45,
     steamT: 0, soft: false,
+    // How full the crater is, 0 to 1; lava.js fills it.
+    fill: 0,
   };
 }
 
@@ -172,7 +174,8 @@ export function step(W, dt, { ambient = 1 } = {}) {
   }
   // The vent glow eases toward its target; the hold makes it pulse.
   const pulse = W.charging ? 0.12 * Math.sin(W.t * 11) * W.pressure : 0;
-  const target = 0.2 + 0.75 * W.pressure + pulse + fount * 1.3;
+  // A full crater glows brighter.
+  const target = 0.2 + 0.18 * W.fill + 0.75 * W.pressure + pulse + fount * 1.3;
   W.heat += (target - W.heat) * (1 - Math.exp(-dt * (target > W.heat ? 6 : 0.9)));
   W.flash *= Math.exp(-dt / 0.12);
   W.glare *= Math.exp(-dt / 0.9);

@@ -1,0 +1,127 @@
+// Volcano's lava: each blast fills the crater, and a full crater spills streams down the real gullies.
+// Units are metres and seconds. This file knows nothing of three.js.
+import { height, noise3, CRATER_R, EYE } from './terrain.js';
+
+/** The top speed in m/s: Nyiragongo's lava of 1977 ran at up to 60 km/h. */
+export const FASTEST = 17;
+/** One cell of a stream, in metres, and the cells of the longest stream. */
+export const CELL = 20, CELLS = 320;
+/** The crater holds this many full blasts before it spills. */
+export const CRATER = 1;
+const MOST = 4.5, FEED = 75, SET = 0.0028;
+// Where the rim spills: degrees round from the eye's side, and how far over the brim each notch opens.
+const NOTCHES = [[6, 0], [30, 0.35], [-18, 0.8], [52, 1.3], [-42, 1.8]];
+// A stream splits: which stream, where along it in metres, how far to the side, and its share.
+const FORKS = [[0, 1900, -250, 0.4], [1, 2300, 270, 0.4], [2, 2300, -270, 0.35]], LEAD = 26;
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/** Walks downhill from a point; it stops on the plain. */
+function walk(x, z, dx, dz) {
+  const P = [[x, z]], e = 22;
+  while (P.length < CELLS) {
+    const gx = height(x - e, z) - height(x + e, z), gz = height(x, z - e) - height(x, z + e), g = Math.hypot(gx, gz) || 1, r = Math.hypot(x, z);
+    // Some drift from the lie of the ground, some from the way it came, a little sway.
+    const sway = 0.3 * noise3(x / 260, z / 260, 5.5);
+    dx = dx * 0.55 + gx / g * 0.45 + x / r * 0.12 - dz * sway; dz = dz * 0.55 + gz / g * 0.45 + z / r * 0.12 + dx * sway;
+    const l = Math.hypot(dx, dz);
+    dx /= l; dz /= l; x += dx * CELL; z += dz * CELL;
+    P.push([x, z]);
+    if (g / (2 * e) < 0.035 && r > 4300) break;
+  }
+  for (let k = 0; k < 3; k++) for (let i = 1; i < P.length - 1; i++) P[i] = P[i].map((c, j) => (P[i - 1][j] + 2 * c + P[i + 1][j]) / 4);
+  return P;
+}
+
+/** The streams' courses, traced once on the drawn ground. */
+export function courses() {
+  const eye = Math.atan2(EYE[2], EYE[0]), out = [];
+  const add = (P, more) => out.push({ P, slope: P.map((p, i) => {
+    const a = P[Math.max(0, i - 2)], b = P[Math.min(P.length - 1, i + 2)];
+    // Lava piles up and tops a rib, so a fork never stops on one.
+    return Math.max(more.from !== undefined && i < LEAD ? 0.2 : 0, (height(...a) - height(...b)) / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1));
+  }), ...more });
+  for (const [deg, brim] of NOTCHES) {
+    const a = eye + deg * Math.PI / 180;
+    add(walk(Math.cos(a) * CRATER_R * 0.95, Math.sin(a) * CRATER_R * 0.95, Math.cos(a), Math.sin(a)), { brim });
+  }
+  for (const [from, at, side, share] of FORKS) {
+    const i = Math.round(at / CELL), P = out[from].P, [x, z] = P[i], dx = (P[i + 1][0] - P[i - 1][0]) / (2 * CELL), dz = (P[i + 1][1] - P[i - 1][1]) / (2 * CELL);
+    // The fork crosses the rib slantwise into the next gully.
+    const lead = Array.from({ length: LEAD }, (_, k) => { const f = k / LEAD, off = side * f * f * (3 - 2 * f); return [x + dx * k * CELL - dz * off, z + dz * k * CELL + dx * off]; });
+    add([...lead, ...walk(x + dx * LEAD * CELL - dz * side, z + dz * LEAD * CELL + dx * side, dx, dz)].slice(0, CELLS), { from, at: i, share });
+  }
+  return out;
+}
+
+/** The ground that the map covers: x and z of its corner, then its width and depth. */
+export const BOX = [-4400, -300, 9200, 6700];
+/** How far from a stream the map reaches, in metres. */
+export const REACH = 240;
+/** The nearest stream for each texel: metres along it, metres to its side, its number, and which side (-1 or 1). A distance of 9999 is none. */
+export function lavaMap(paths, w = 1024, h = 768) {
+  const out = new Float32Array(w * h * 4), sx = BOX[2] / w, sz = BOX[3] / h, best = new Float32Array(w * h).fill(REACH);
+  for (let i = 0; i < w * h; i++) out[i * 4 + 1] = 9999;
+  paths.forEach(({ P }, id) => {
+    for (let i = 1; i < P.length; i++) {
+      const [ax, az] = P[i - 1], ex = P[i][0] - ax, ez = P[i][1] - az, l2 = ex * ex + ez * ez;
+      const u0 = Math.max(0, Math.floor((Math.min(ax, ax + ex) - REACH - BOX[0]) / sx)), u1 = Math.min(w - 1, Math.ceil((Math.max(ax, ax + ex) + REACH - BOX[0]) / sx));
+      const v0 = Math.max(0, Math.floor((Math.min(az, az + ez) - REACH - BOX[1]) / sz)), v1 = Math.min(h - 1, Math.ceil((Math.max(az, az + ez) + REACH - BOX[1]) / sz));
+      for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) {
+        const px = BOX[0] + (u + 0.5) * sx - ax, pz = BOX[1] + (v + 0.5) * sz - az, f = clamp((px * ex + pz * ez) / l2, 0, 1), d = Math.hypot(px - ex * f, pz - ez * f), k = v * w + u;
+        if (d >= best[k]) continue;
+        best[k] = d;
+        out[k * 4] = (i - 1 + f) * CELL; out[k * 4 + 1] = d; out[k * 4 + 2] = id; out[k * 4 + 3] = px * ez < pz * ex ? -1 : 1;
+      }
+    }
+  });
+  return { data: out, w, h };
+}
+
+/** The lava. now holds four values a cell: depth (1 is a full channel), heat, old rock, speed (1 is FASTEST). */
+export function makeLava(paths = courses()) {
+  const n = paths.length, now = new Float32Array(CELLS * n * 4);
+  const S = {
+    paths, now, pool: 0, moving: false, any: false,
+    /** A blast lifts the magma in the crater; size runs from 0.1 to 1. */
+    feed(size) { S.pool = Math.min(MOST, S.pool + 0.08 + 0.95 * size ** 1.5); },
+    /** How full the crater is, 0 to 1. */
+    get fill() { return Math.min(1, S.pool / CRATER); },
+    /** What a stream holds at a distance along it. */
+    at(id, s) { const k = (id * CELLS + clamp(Math.round(s / CELL), 0, paths[id].P.length - 1)) * 4; return { depth: now[k], heat: now[k + 1], rock: now[k + 2], speed: now[k + 3] }; },
+    clear() { now.fill(0); S.pool = 0; S.moving = S.any = false; },
+    step(dt) {
+      // The last trickle stays in the crater, so the spill has an end.
+      const over = S.pool > CRATER + 0.03 ? S.pool - CRATER : 0;
+      if (!S.any && over <= 0) { S.pool *= Math.exp(-dt / 900); return; }
+      S.any = true; S.moving = over > 0;
+      let out = 0;
+      paths.forEach((p, id) => {
+        const base = id * CELLS * 4, last = p.P.length - 1;
+        // What comes in at the top: the crater's spill, or a share of the parent stream.
+        let q = 0, heat = 1;
+        if (p.from === undefined) { q = clamp((over - p.brim) * 2.5, 0, 1); out += q; q *= FASTEST; }
+        else { const k = (p.from * CELLS + p.at) * 4; q = p.share * now[k] * now[k + 3] * FASTEST; heat = now[k + 1]; now[k] = Math.max(0, now[k] - q * dt / CELL); }
+        for (let i = 0; i <= last; i++) {
+          const k = base + i * 4, g = p.slope[i];
+          let h = now[k], T = now[k + 1];
+          // Deep lava on steep ground runs fast; thin lava on flat ground stands.
+          const v = i === last ? 0 : FASTEST * Math.sqrt(Math.min(1, g / 0.5)) * Math.min(1.15, h ** 0.67) * smooth(0.012, 0.05, h * (g + 0.03)) * (0.35 + 0.65 * smooth(0.3, 0.7, T));
+          const go = Math.min(h * v, h * CELL / dt * 0.9), h1 = Math.max(0, h + (q - go) * dt / CELL);
+          // The lava that comes in mixes its heat in.
+          T = h1 > 1e-5 ? (h * T + (q * heat - go * T) * dt / CELL) / h1 : 0;
+          heat = T; q = go;
+          // Running lava keeps its core hot; standing lava dies in minutes.
+          T *= Math.exp(-dt / (110 + 1400 * Math.min(1, v / 5)));
+          // Each cell freezes to its bed at a fixed rate, so only a steady feed takes a stream to the foot.
+          const set = Math.min(h1, SET * dt);
+          now[k] = h1 - set; now[k + 1] = T; now[k + 2] = Math.max(now[k + 2], Math.min(1, h1 * 1.6)); now[k + 3] = v / FASTEST;
+          if (h1 > 0.08 && v > 0.5) S.moving = true;
+        }
+      });
+      S.pool = over > 0 ? Math.max(CRATER, S.pool - out * dt / FEED) : S.pool * Math.exp(-dt / 900);
+    },
+  };
+  return S;
+}

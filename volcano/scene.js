@@ -2,6 +2,7 @@
 // Each object has its own small ShaderMaterial, so each program links fast.
 import * as THREE from 'three';
 import { height, noise3, EYE } from './terrain.js';
+import { BOX, CELL, CELLS, lavaMap, REACH } from './lava.js';
 import { OVER_GLSL } from '../shared/clouddeck.js';
 
 export const MAX_BOMB_LIGHTS = 12;
@@ -118,6 +119,51 @@ function sky(U) {
   return m;
 }
 
+// A hot body's colour and brightness: 0 is cold, 1 is fresh from the vent.
+const BLACKBODY = /* glsl */`
+vec3 blackbody(float t) {
+  vec3 c = vec3(0.9, 0.08, 0.01) * smoothstep(0.0, 0.3, t);
+  c = mix(c, vec3(1.0, 0.36, 0.05), smoothstep(0.25, 0.6, t));
+  c = mix(c, vec3(1.0, 0.72, 0.36), smoothstep(0.6, 0.95, t));
+  // Some GPUs give no number for pow(0).
+  return c * (0.05 + 7.0 * pow(max(t, 1e-3), 2.4));
+}`;
+
+/* ---------- lava ---------- */
+// The streams lie in the ground's own shader, so they follow every fold that is drawn.
+const LAVA = /* glsl */`
+uniform sampler2D uLavaMap, uLavaNow;
+uniform vec4 uLavaBox;
+uniform vec2 uLavaT;
+// rock: how much new rock covers the ground. hot: the light of the lava. near: its light on the ground beside it.
+void lava(vec2 at, out float rock, out vec3 hot, out vec3 near) {
+  rock = 0.0; hot = near = vec3(0.0);
+  vec2 q = (at - uLavaBox.xy) / uLavaBox.zw, w = fwidth(at);
+  float px = clamp(0.5 * min(w.x, w.y) + 0.15 * max(w.x, w.y), 1.0, 25.0);
+  if (uLavaT.x < 0.5 || min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return;
+  vec4 m = texture2D(uLavaMap, q);
+  if (m.y > ${REACH}.0) return;
+  ivec2 size = textureSize(uLavaMap, 0);
+  float id = texelFetch(uLavaMap, clamp(ivec2(q * vec2(size)), ivec2(0), size - 1), 0).z;
+  float s = m.x, d = m.y, side = d * m.w;
+  // The front runs out in lobes.
+  float lobe = gn(at / 46.0);
+  vec4 st = texture2D(uLavaNow, vec2(((s + (lobe - 0.5) * 90.0 + d * d * 0.02) / ${CELL}.0 + 0.5) / ${CELLS}.0, (id + 0.5) / float(textureSize(uLavaNow, 0).y)));
+  float wide = mix(20.0, 44.0, smoothstep(500.0, 4400.0, s)) * (0.7 + 0.6 * gn(vec2(s / 210.0, id * 7.0)));
+  float run = wide * (0.3 + 0.7 * sqrt(min(st.x, 2.6))), bed = wide * (0.4 + 0.8 * st.z);
+  float e = d + (lobe - 0.5) * wide * 0.8;
+  rock = smoothstep(px, -px, e - bed) * smoothstep(0.03, 0.2, st.z);
+  float in1 = smoothstep(px, -px, e - run) * smoothstep(0.03, 0.12, st.x);
+  // Plates of crust ride down with the lava; two sets take turns.
+  float v = st.w * 17.0, f1 = fract(uLavaT.y / 14.0), f2 = fract(uLavaT.y / 14.0 + 0.5);
+  float n1 = gn(vec2((s - v * f1 * 14.0) / 58.0 + floor(uLavaT.y / 14.0) * 3.7, side / 17.0 + id * 9.0)), n2 = gn(vec2((s - v * f2 * 14.0) / 58.0 + floor(uLavaT.y / 14.0 + 0.5) * 5.3 + 40.0, side / 17.0 + id * 9.0));
+  float plate = mix(n1, n2, abs(2.0 * f1 - 1.0)), edge = clamp(e / max(run, 1.0), 0.0, 1.0);
+  float crust = smoothstep(0.3, 0.95, plate + 0.4 * edge * edge + 0.7 * (1.0 - st.y) - 0.25 * st.w);
+  // The skin dulls on the way down.
+  hot = blackbody(st.y * mix(0.74, 0.34, crust) * mix(1.0, 0.8, smoothstep(300.0, 4500.0, s))) * 0.8 * in1;
+  near = FIRE * st.y * st.y * min(st.x * 2.0, 1.0) * (0.9 * exp(-d / 38.0) + 0.16 * exp(-d / 95.0)) * smoothstep(${REACH}.0, 150.0, d);
+}`;
+
 /* ---------- terrain ---------- */
 // A polar grid about the eye: rings close near it, wide toward the horizon.
 // It covers only the view wedge, so the far range keeps its detail.
@@ -148,10 +194,10 @@ function terrainGeometry(rings = 340, segs = 520, R = 48000, span = 2.4) {
   g.computeVertexNormals();
   return g;
 }
-function terrain(U) {
+function terrain(U, L) {
   const bombs = Array.from({ length: MAX_BOMB_LIGHTS }, () => new THREE.Vector4(0, -1e4, 0, 0));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uBombs: { value: bombs } },
+    uniforms: { ...U, ...L.u, uBombs: { value: bombs } },
     vertexShader: /* glsl */`
       varying vec3 vW; varying vec3 vN;
       void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
@@ -163,6 +209,8 @@ function terrain(U) {
       varying vec3 vW; varying vec3 vN;
       float g2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(g2(i), g2(i + vec2(1, 0)), f.x), mix(g2(i + vec2(0, 1)), g2(i + vec2(1, 1)), f.x), f.y); }
+      ${BLACKBODY}
+      ${LAVA}
       void main() {
         vec3 n = normalize(vN);
         float r = length(vW.xz);
@@ -176,6 +224,9 @@ function terrain(U) {
           float bare = smoothstep(900.0, 1350.0, vW.y + 500.0 * (wild - 0.5)) + smoothstep(0.80, 0.62, n.y);
           alb = mix(alb, mix(green, alb * 1.5, clamp(bare, 0.0, 1.0)), uDay);
         }
+        float rock; vec3 hot, near;
+        lava(vW.xz, rock, hot, near);
+        alb = mix(alb, vec3(0.03, 0.028, 0.028), rock);
         // Sky light from above, and a lift from the west.
         vec3 lit = uLand * (0.25 + 0.75 * n.y) + uWest * max(-n.z, 0.0) + uKeyC * max(dot(n, uKeyD), 0.0);
         // The vent light: above the rim, so the rim shades the flanks a little.
@@ -197,7 +248,7 @@ function terrain(U) {
         // A bolt lights the land from above.
         vec3 bq = uBoltPos - vW;
         lit += BOLT * uBolt * (0.5 + 0.5 * n.y) * 3e6 / (dot(bq, bq) + 1e7);
-        vec3 col = alb * lit;
+        vec3 col = alb * (lit + near * 9.0) + hot;
         gl_FragColor = vec4(haze(col, vW), 1.0);
       }`,
   });
@@ -382,12 +433,7 @@ function streaks(max) {
       }`,
     fragmentShader: /* glsl */`
       varying float vX; varying float vY; varying vec4 vD; varying float vK;
-      vec3 blackbody(float t) {
-        vec3 c = vec3(0.9, 0.08, 0.01) * smoothstep(0.0, 0.3, t);
-        c = mix(c, vec3(1.0, 0.36, 0.05), smoothstep(0.25, 0.6, t));
-        c = mix(c, vec3(1.0, 0.72, 0.36), smoothstep(0.6, 0.95, t));
-        return c * (0.05 + 7.0 * pow(t, 2.4));
-      }
+      ${BLACKBODY}
       void main() {
         float g = exp(-vY * vY * 3.2);
         vec3 c = vD.w > 0.5 ? vec3(0.78, 0.82, 1.0) * vD.x : blackbody(vD.x);
@@ -402,11 +448,32 @@ function streaks(max) {
   return { mesh: m, g, a, mat };
 }
 
-export function buildScene({ maxSparks, maxPuffs, maxSegs }) {
+// The streams' two maps: where each stream lies, drawn once, and what flows in it now.
+function lavaLayer(flow) {
+  const { data, w, h } = lavaMap(flow.paths), half = Uint16Array.from(data, THREE.DataUtils.toHalfFloat);
+  const map = new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  const cells = new Uint16Array(flow.now.length), now = new THREE.DataTexture(cells, CELLS, flow.paths.length, THREE.RGBAFormat, THREE.HalfFloatType);
+  now.magFilter = now.minFilter = THREE.LinearFilter;
+  map.needsUpdate = now.needsUpdate = true;
+  const u = { uLavaMap: { value: map }, uLavaNow: { value: now }, uLavaBox: { value: new THREE.Vector4(...BOX) }, uLavaT: { value: new THREE.Vector2(0, 0) } };
+  return {
+    u,
+    /** Hands the streams to the ground; t is the scene's clock. */
+    show(t) {
+      u.uLavaT.value.set(flow.any ? 1 : 0, t);
+      if (!flow.any) return;
+      for (let i = 0; i < cells.length; i++) cells[i] = THREE.DataUtils.toHalfFloat(flow.now[i]);
+      now.needsUpdate = true;
+    },
+  };
+}
+
+export function buildScene({ maxSparks, maxPuffs, maxSegs, flow }) {
   const scene = new THREE.Scene();
   const U = makeUniforms();
-  const s = sky(U), t = terrain(U), h = halo(U);
+  const lava = lavaLayer(flow), s = sky(U), t = terrain(U, lava), h = halo(U);
   const p = puffs(U, maxPuffs), k = streaks(maxSparks + maxSegs);
   scene.add(s, t.mesh, h, p.mesh, k.mesh);
-  return { scene, U, sky: s, terrain: t, halo: h, puffs: p, streaks: k };
+  return { scene, U, lava, sky: s, terrain: t, halo: h, puffs: p, streaks: k };
 }
