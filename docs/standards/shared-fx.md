@@ -68,6 +68,7 @@ Four optional fields of `FxSpec` (`shared/fx-spec.ts`):
 | `takes` | The signals the module reads, each with its own call or key. |
 | `gives` | The signals a driver provides. Only a driver gives. |
 | `partners`, `needs` | The fronts it works with, and the few it cannot run without. |
+| `of` | Only on a card's front that joins other fronts: their ids. The card's Wiring tab shows their wiring. |
 
 ### Systems
 
@@ -78,6 +79,7 @@ A system is a named set of modules that work together. Its file is `shared/syste
 - A module with stable calls joins as its instance; the system holds one small adapter for it. A module with no instance joins as a function `(now, dt) => void`.
 - Each frame the toy calls `env.to(seconds)`. The toy's own shaders read the same signals from `env.now`.
 - `systemRows()` gives the Dev sheet: the system's root rows, then one group for each front the toy joined.
+- A system says the code that brings each front in (`use`): a driver's import and option, a module's join line. The Wiring tab builds the code to copy from it.
 - A system has a plain name for what it simulates: Sky and weather. Never a toy's name, never a technique's name. Its id is the name in lower case, joined.
 - The first system is Sky and weather (`system-skyweather.ts`): drivers `daytime.js` and `makeConditions()`; modules Cloud deck, Sea, World precipitation and Pane drops. Guide: `docs/guides/weather.md`.
 - A new system needs two toys that wire the same modules by hand, its own bean and Tom's yes.

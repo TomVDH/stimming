@@ -37,6 +37,8 @@ export type FxSpec = {
   readonly partners?: readonly string[];
   /** The fronts it cannot run without, by id. */
   readonly needs?: readonly string[];
+  /** A card's front that joins other fronts names them here, by id. Their wiring is the card's. */
+  readonly of?: readonly string[];
 };
 
 /** A named set of modules that work together. A toy joins only the ones it made. */
@@ -49,4 +51,6 @@ export type FxSystem = {
   readonly modules: readonly string[];
   /** The system's own rows in a Dev sheet, as `<front id>.<key>`. */
   readonly roots: readonly string[];
+  /** The code that brings each front in, by id. A driver: its import and its option. A module: its join line. */
+  readonly use: Readonly<Record<string, readonly string[]>>;
 };

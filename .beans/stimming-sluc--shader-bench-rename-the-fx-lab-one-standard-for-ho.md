@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-25T01:56:13Z
-updated_at: 2026-12-25T02:10:16Z
+updated_at: 2026-12-25T02:22:48Z
 ---
 
 Tom, 2026-12-24: 'We will be renaming the FX card shared bench ... to the shader bench. This will just be a very interconnected set of modules, shader modules that can be combined to create effects ... we still haven't quite standardized how ... several shader modules who are often known to work together, how do they click together? What is their interoperability? How to keep things optional'.
@@ -19,7 +19,7 @@ Tom's answers: full rename with a redirect; Sky and weather is the first system;
 - [x] 3 Types and test: shared/signals.ts, FxSpec fields, FxSystem
 - [x] 4 Sky and weather fronts get role, takes, gives, partners (daytime, weather, clouddeck, sea, precip, glass; fog, lake and cloud light wait for a check of their calls)
 - [x] 5 shared/system-skyweather.ts with systemRows() and a test
-- [ ] 6 Wiring tab on the bench. Tom looks
+- [ ] 6 Wiring tab on the bench (stimming-wykk, built and pushed). Tom looks
 - [ ] 7 Systems view; All together retires. Tom looks
 - [ ] 8 Guides and the module reference
 - [ ] 9 Tidy the bench

@@ -235,6 +235,23 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .card details.maths div { white-space: pre-line; }
 .card p.note.lock { margin: -2px 0 4px 86px; font: 10px/1.3 var(--slab); color: var(--acc); }
 .card .row input:disabled { opacity: 0.55; }
+/* Wiring: the diagram, then one row per signal. */
+.wiring .wd { padding: 4px 0 6px; }
+.wiring svg { display: block; width: 100%; height: auto; }
+.wiring svg .b { fill: none; stroke: var(--line); } .wiring svg .b.m { stroke: var(--acc); }
+.wiring svg .n { fill: var(--fg); font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; } .wiring svg .n.m { fill: var(--acc); }
+.wiring svg .r, .wiring svg .s { fill: var(--muted); font: 500 9.5px/1 var(--slab); }
+.wiring svg .l { fill: none; stroke: var(--muted); } .wiring svg .a { fill: var(--muted); }
+.wiring .s { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: 2px 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.wiring .s code { color: var(--fg); font: 500 11.5px/1.3 var(--slab); overflow-wrap: anywhere; }
+.wiring .s span { color: var(--muted); font: 500 11.5px/1.35 var(--slab); }
+.wiring .s small { grid-column: 2; color: var(--muted); font: 500 10.5px/1.3 var(--slab); } .wiring .s small:empty { display: none; }
+.wiring .s .v { grid-column: 2; } .wiring .s .v.p { grid-column: 1 / -1; font-size: 12px; }
+.wiring .s .v code { color: var(--muted); font-size: 10.5px; }
+.wiring a { color: var(--main); text-decoration: underline; text-underline-offset: 3px; }
+.wiring .s:has(span:empty) { grid-template-columns: minmax(0, 1fr) auto; } .wiring .s span:empty { display: none; } .wiring .s:has(span:empty) small { grid-column: 2; }
+.wiring .cp { display: grid; gap: 4px; justify-items: end; } .wiring .cp pre { justify-self: stretch; overflow-x: auto; white-space: pre; }
+.wiring .cp .w { height: var(--h-control); margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
 .toys .cp { padding: 10px 0; border-top: 1px solid var(--line); }
 .toys .cp small { color: var(--muted); font: 10.5px/1.2 var(--slab); }
 .toys .cp pre { margin-top: 6px; padding: 8px 10px; font-size: 10.5px; }
@@ -313,7 +330,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <button class="toy" type="button" id="who" popovertarget="picker" title="Pick a module (/)"></button>
     <button class="w" type="button" data-step="1" aria-label="Next module" title="Next module (→)">›</button>
   </div>
-  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
+  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="wiring">Wiring</button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
   <button class="w more" type="button" popovertarget="more">More</button>
 </header>
 <div class="facts" id="head"></div>
@@ -391,6 +408,7 @@ import { sharedCard } from './sharedcard.js';
 import { callOf, sidesOf, sideValues, presetOf, sitePatch, startValues, toyPatch } from './values.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
+import { wiringOf, wiringHtml } from './wiring.js';
 import './tips.js';
 
 // The bench was the FX lab until 2026-12-24: its stored values move to the new keys once.
@@ -1251,7 +1269,7 @@ const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
 const DEV = new URLSearchParams(location.search).has('dev');
 const FLAGS = location.search.slice(1).split('&').filter(f => /^(dev|gl|gpu|stage=quay)$/.test(f));
 document.querySelector('#mode [data-t="copies"]').hidden = !DEV;
-let tab = ['tune', 'toys', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
+let tab = ['tune', 'toys', 'wiring', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
 // A check opened from Copies keeps the Copies tab lit and offers a way back.
 let compareFrom = null;
 function compare(id) {
@@ -1265,6 +1283,8 @@ $('backCopies').addEventListener('click', () => setMode('bench', 'copies'));
 $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; compareFrom = null; $('more').hidePopover?.(); setMode(b.dataset.v); });
 function setMode(v, t = tab) {
   mode = v; tab = t;
+  // A card with no wiring to show opens on Tune.
+  if (tab === 'wiring' && !wiringOf(benchId, BENCH)) tab = 'tune';
   if (v !== 'check') compareFrom = null;
   $('backCopies').hidden = !compareFrom;
   for (const x of document.querySelectorAll('#mode button, #views button')) {
@@ -1306,6 +1326,7 @@ function bar() {
   $('head').innerHTML = facts.map(f => `<span>${f}</span>`).join('');
   const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
   $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
+  document.querySelector('#mode [data-t="wiring"]').hidden = !wiringOf(benchId, BENCH);
   $('nCopies').textContent = plain ? (DATA.plainHand ?? []).length : file?.hand.length ?? 0;
   $('strip').innerHTML = GROUPS.map(([g, ks]) => `<p class="hd">${g}</p>` + ks.map(k => `<button type="button" data-id="${k}" aria-current="${bench && k === benchId}"><span class="nil"></span><span>${modName(k)}</span></button>`).join('')).join('');
 }
@@ -1417,7 +1438,17 @@ function plainCard() {
 function benchList() {
   const plain = benchId === 'plain', box = document.createElement('div');
   box.className = 'toys';
-  if (tab === 'copies') {
+  if (tab === 'wiring') {
+    const w = wiringOf(benchId, BENCH);
+    box.classList.add('wiring');
+    box.innerHTML = wiringHtml(w);
+    box.addEventListener('click', e => {
+      const a = e.target.closest('[data-card]'), c = e.target.closest('[data-copy]');
+      // A link opens the other card on its own Wiring tab.
+      if (a) { e.preventDefault(); go(a.dataset.card); }
+      if (c) navigator.clipboard?.writeText(w.systems.find(x => x.id === c.dataset.copy).code).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1200); });
+    });
+  } else if (tab === 'copies') {
     const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];
     // A check runs a toy's copy beside the shared module.
     const checks = PRESETS.filter(p => cardAt(p.fx || 'flare') === benchId);

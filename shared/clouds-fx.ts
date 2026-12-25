@@ -22,7 +22,7 @@ export const CLOUDLIGHT_FX = {
 
 /** Both models, for the card. Base and top take the deck's rows: the light has its own on the card. */
 export const CLOUDS_FX = {
-  id: 'clouds-card', group: 'Clouds', defaults: { ...CLOUDDECK_FX.defaults, gain: D.gain, ext: D.ext, reach: D.reach },
+  id: 'clouds-card', of: ['clouddeck'], group: 'Clouds', defaults: { ...CLOUDDECK_FX.defaults, gain: D.gain, ext: D.ext, reach: D.reach },
   neutral: { ...CLOUDDECK_FX.neutral, ...CLOUDLIGHT_FX.neutral },
   rows: [...CLOUDDECK_FX.rows, ...CLOUDLIGHT_FX.rows.slice(0, SHAFTS.length)],
   sections: [...CLOUDDECK_FX.sections, ['Light shafts', SHAFTS]],

@@ -16,6 +16,15 @@ export const SKYWEATHER = {
   drivers: ['daytime', 'weather'],
   modules: ['daytime', 'weather', 'clouddeck', 'sea', 'precip', 'glass'],
   roots: ['daytime.hour', 'weather.storm', 'weather.fog'],
+  use: {
+    // A driver: its import, then its option of makeSkyWeather().
+    daytime: ["import { dayClock } from '../shared/daytime.js';", 'day: dayClock({ hour: 18.3 })'],
+    weather: ["import { makeConditions } from '../shared/conditions.js';", 'weather: makeConditions({ storm: 0.2, fog: 0 })'],
+    clouddeck: ['env.join({ clouddeck: deck });'],
+    sea: ['env.join({ sea });'],
+    precip: ['env.join({ precip: (now, dt) => { rain = move(dt, now.wind, pfRain(now.rain)); } });'],
+    glass: ['env.join({ glass: (now, dt) => { pane.step(dt, Math.hypot(now.wind.x, now.wind.z)); wet = now.paneRain; mist = now.paneMist; } });'],
+  },
 } as const satisfies FxSystem;
 
 /** The time of day at one moment: dayAt() in daytime.js gives it. */

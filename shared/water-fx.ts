@@ -106,7 +106,7 @@ export function seaIdle(k: string, v: Record<string, number>): boolean {
 }
 
 export const WATERS_FX = {
-  id: 'waters', group: 'Water', defaults: { ...D, ...S },
+  id: 'waters', of: ['sea'], group: 'Water', defaults: { ...D, ...S },
   neutral: WATER_FX.neutral,
   rows: [...WATER_FX.rows, ...SEA_FX.rows],
   sections: [...WATER_FX.sections, ...SEA_FX.sections],
