@@ -1,10 +1,11 @@
 ---
 # stimming-1pg8
 title: 'Explosion, underwater: the column half as wide, as the Baker test shows'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-25T18:32:06Z
-updated_at: 2026-12-25T18:32:06Z
+updated_at: 2026-12-25T18:48:35Z
 parent: stimming-sluc
 ---
 
@@ -17,7 +18,7 @@ The column is 640 to 670 m in radius; Glasstone 2.68 gives 305 m. The cloud (abo
 - [x] Measure again: cloud, top and surge hold
 - [x] Look at it on the card, before and after
 - [x] Type check and tests
-- [ ] Tom looks
+- [x] Tom looks: 'Yes', 2026-12-25
 
 ## Result
 
@@ -35,3 +36,7 @@ Radii in metres, at 70 % yield. Read from the gas; one cell is 56 m.
 - Only the underwater kind uses the column. Desert reads the same top as before at 17 s.
 - Seen as stills on the card: WebGPU and WebGL2. Live motion is not judged.
 - After about 55 s on the shot clock the cloud breaks into tufts; before, it was still solid.
+
+## Summary of Changes
+
+The underwater column is half as wide, its crown curls out to keep the cloud, and the falling water drives the surge. In `shared/explosion-drive.ts`, `shared/sources-tsl.ts` and `shared/explosion.ts` (28050f1df).
