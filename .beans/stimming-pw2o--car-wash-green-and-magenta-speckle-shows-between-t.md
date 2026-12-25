@@ -7,7 +7,7 @@ priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-25T07:44:56Z
+updated_at: 2026-12-25T12:40:00Z
 parent: stimming-pgku
 ---
 
@@ -27,3 +27,5 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 - [ ] Toy doc updated
 
 2026-12-25: looked again at 60 fps, 1079 x 1018, three crops of the brush gaps under the foam. No green or magenta noise showed. Not looked at 1024 x 768, where it was first seen.
+
+2026-12-25, second look, at 1024 x 768 (device pixel ratio 2), Standard quality: no fine green and magenta noise shows at the mitters or at the start of the brushes. One source of colour found: the soap film's shimmer (`irid` in `carwash/src/post/pane.ts`) tints the thin lace lines pink and yellow-green. Its hue already turns slowly; the comment there says so. No code changed. Not looked at: the brushes in full spin on the glass.
