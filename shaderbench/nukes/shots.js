@@ -1,6 +1,6 @@
 // The five blasts. Each is a place, a time of day, a camera and a film, with the numbers of its burst.
 // Names say what the picture shows.
-import { ease, shockOf } from './physics.js';
+import { cloudRadius, ease, shockOf } from './physics.js';
 import { bare, layer } from './cloud.js';
 import { DECK_GLSL } from '../../shared/clouddeck.js';
 import { deckCut, deckTop } from '../../shared/clouddeck-fx.js';
@@ -201,8 +201,9 @@ vec3 backdrop(vec3 ro, vec3 rd, float tG) {
   return c;
 }
 // Damp air behind the shock turns to cloud for a few seconds: a white ring low over the sea.
+// Over Bikini, 20 kt, it was gone 3 s after the burst (Glasstone and Dolan, 2.50). Its life grows as the cube root of the yield.
 vec4 wilson(vec3 rd) {
-  float R = uFront.x * 0.95, on = smoothstep(2400.0, 4400.0, R) * (1.0 - smoothstep(11000.0, 20000.0, R));
+  float R = uFront.x * 0.95, on = smoothstep(2400.0, 4400.0, R) * (1.0 - smoothstep(5000.0, 11000.0, R));
   if (on <= 0.0) return vec4(0.0);
   vec3 C = vec3(0.0, uBurst, 0.0), oc = uCam - C;
   float b = dot(oc, rd), h = b * b - dot(oc, oc) + R * R;
@@ -485,20 +486,53 @@ const seaHit = shockOf(1100).arrival(55800);
 const jolt = t => (t < seaHit ? 0 : 260 * Math.exp(-(t - seaHit) / 1.1) * Math.sin((t - seaHit) * 21));
 /** The megaton's smoke thins as its cloud grows: the march's gain keeps it in sight. */
 const seaGain = t => 1 + (t / 13) ** 1.6;
-/** A value read from a table of [time, value] pairs, straight between them. */
+/** A value read from a table of [time, value] pairs, on a curve with no kinks and no overshoot. */
 export const along = (table, t) => {
-  let i = 1;
-  while (i < table.length - 1 && table[i][0] < t) i++;
-  const [t0, v0] = table[i - 1], [t1, v1] = table[i];
-  return v0 + (v1 - v0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  const n = table.length, slope = i => (table[i + 1][1] - table[i][1]) / (table[i + 1][0] - table[i][0]);
+  if (t <= table[0][0]) return table[0][1];
+  if (t >= table[n - 1][0]) return table[n - 1][1];
+  let i = 0;
+  while (table[i + 1][0] < t) i++;
+  // The slope at a point is the harmonic mean of its two sides.
+  const at = k => {
+    if (k === 0) return slope(0);
+    if (k === n - 1) return slope(n - 2);
+    const a = slope(k - 1), b = slope(k);
+    return a * b > 0 ? (2 * a * b) / (a + b) : 0;
+  };
+  const [t0, v0] = table[i], [t1, v1] = table[i + 1], h = t1 - t0, x = (t - t0) / h, y = 1 - x;
+  return v0 * y * y * (1 + 2 * x) + v1 * x * x * (1 + 2 * y) + h * x * y * (at(i) * y - at(i + 1) * x);
 };
-/** The megaton cloud's top and its cap's radius, measured from its gas. */
-const SEA_TOP = [[0, 3500], [10, 3550], [30, 5350], [60, 8550], [100, 11600], [130, 13350], [160, 14800], [195, 15900]];
-const SEA_CAP = [[0, 750], [10, 750], [30, 1100], [60, 2350], [100, 2600], [130, 2950], [160, 3250], [195, 3500]];
-
-/** The dawn cloud's top and its cap's radius, measured from its gas. */
-const DAWN_TOP = [[0, 300], [5, 406], [10, 714], [20, 1106], [40, 1890], [60, 2618], [80, 3220], [100, 3738], [140, 4564], [150, 4750]];
-const DAWN_CAP = [[0, 150], [5, 154], [10, 224], [20, 308], [40, 406], [60, 448], [80, 490], [100, 518], [140, 546], [150, 550]];
+/**
+ * Sizes the cloud so its top follows a real one's, and its cap the width that cloud has.
+ * gas holds the top and radius the solver gives, and real the top to reach. low is where the cap starts below the top, in radii.
+ * apart 0 is a ball that has no stem yet.
+ */
+const follow = (U, t, gas, real, kt, burst, { low, stem, dome = 1, apart = 1 }) => {
+  const top = along(gas.top, t), R = along(gas.cap, t), foot = top - low * R;
+  const high = along(real, t), cap = cloudRadius(kt, burst, high), size = high / (foot + (top - foot) * dome);
+  U.uCap.value.set(foot, low * 0.6 * R, U.uCap.value.z);
+  const wide = cap / (size * R);
+  U.uGirth.value.set(size, wide + (stem - wide) * apart, wide, dome);
+  return cap;
+};
+/** The megaton cloud's gas. */
+const SEA_GAS = {
+  top: [[0, 3500], [10, 3700], [18, 4450], [30, 5950], [42, 7500], [66, 10150], [100, 13000], [150, 16650], [195, 18950]],
+  cap: [[0, 750], [10, 750], [18, 850], [30, 1400], [42, 2100], [66, 2500], [100, 2900], [150, 3350], [195, 3800]],
+};
+/** A real megaton cloud's top over a burst 2.6 km up: Glasstone and Dolan, The Effects of Nuclear Weapons (1977), table 2.12. */
+const SEA_REAL = [[0, 3500], [10, 4400], [18, 5800], [42, 9000], [66, 12300], [100, 15400], [150, 18700], [200, 20700]];
+/** The dawn cloud's gas. */
+const DAWN_GAS = {
+  top: [[0, 300], [5, 406], [10, 714], [20, 1106], [40, 1890], [60, 2618], [80, 3220], [100, 3738], [140, 4564], [150, 4750]],
+  cap: [[0, 150], [5, 154], [10, 224], [20, 308], [40, 406], [60, 448], [80, 490], [100, 518], [140, 546], [150, 550]],
+};
+/**
+ * A real 22 kt cloud's top from a tower: the Tesla shot's, 7 kt from the same height, scaled by yield to the power 1/4.
+ * Tesla's rise: Moresco, A Vorticity Description of the Nuclear Cloud, ORNL/TM-2021/2110 (2022), figure 10.
+ */
+const DAWN_REAL = [[0, 300], [5, 600], [10, 1000], [30, 2100], [60, 3500], [90, 4850], [120, 5900], [150, 6500]];
 
 /** The night burst: when its shock reaches the beach, its smoke's gain, its top and its cap. */
 const nightHit = shockOf(40).arrival(14000);
@@ -530,8 +564,8 @@ export const ALL = [
     camera: {
       yaw: 0, pitch: 0, dist: 12000, height: 140,
       // The operator holds the tower, then tilts up and widens as the cloud climbs.
-      aim: t => [0, 330 + 2000 * ease(5, 118, t) + 500 * ease(90, 150, t), 0],
-      fov: t => 9.5 + 23 * ease(5, 118, t) + 5 * ease(90, 150, t),
+      aim: t => [0, 330 + 2000 * ease(2, 98, t) + 500 * ease(90, 150, t), 0],
+      fov: t => 9.5 + 23 * ease(2, 98, t) + 5 * ease(90, 150, t),
     },
     glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.06, open: 1.6 }, glare: [0.5, 0.012], shell: { k: 1, reach: 5000 },
     film: { look: { fps: 24, blend: 0.12, shutter: 0.5 }, medium: { body: 1, stock: 6, gauge: 1, weave: 1.1, flicker: 0.05, dust: 0.35, fade: 0.3, halo: 0.6, grainSize: 1.3 }, finish: { grain: 1.2, hal: 1.5 } },
@@ -540,10 +574,9 @@ export const ALL = [
     look(e, t) {
       const U = e.U;
       U.uGain.value = 1 + (t / 9.5) ** 1.55;
-      const top = along(DAWN_TOP, t), R = along(DAWN_CAP, t);
-      U.uCap.value.set(top - 1.6 * R, 0.9 * R, 1.5);
-      // The cap swells as it climbs, and stays a deep dome.
-      U.uGirth.value.set(1 + 0.3 * ease(5, 80, t), 1.1 + 0.4 * ease(5, 40, t) - 0.2 * ease(50, 110, t), 1.05 + 0.95 * ease(8, 100, t), 1 + 0.5 * ease(20, 90, t));
+      U.uCap.value.z = 1.5;
+      // Below 20 kt a stem is about half as wide as its cap (Glasstone and Dolan, 2.17).
+      follow(U, t, DAWN_GAS, DAWN_REAL, 22, 90, { low: 1.6, stem: 1.1 + 0.6 * ease(5, 50, t), dome: 1 + 0.4 * ease(20, 90, t) });
       U.uSkirt.value.set(1.6 * ease(1, 14, t) + 0.8 * ease(20, 80, t), 160 + 80 * ease(20, 80, t));
       U.uLobe.value.set(110 + 150 * ease(3, 100, t), 0.85, 0.5, 0.25);
       U.uDens.value.set(0.035, 0.32, 0.1, 0.1);
@@ -575,18 +608,18 @@ export const ALL = [
     kt: 1100, height: 2600, length: 200, lead: 3, step: 1 / 20, planet: true,
     gas: { nr: 256, ny: 512, cell: 50, memory: 400 },
     life: 22,
-    sources: { smoke: 1.6, heat: 0.75, hold: 0.5, swell: 8, kick: 0, push: 60, dustReach: 6000, scour: 3500, byWind: 0, steady: 0, feed: [30, 160] },
+    sources: { smoke: 1.6, heat: 1.1, hold: 0.5, swell: 8, kick: 0, push: 60, dustReach: 6000, scour: 3500, byWind: 0, steady: 0, feed: [30, 160] },
     uniforms: { uBurst: 2600, uCdSun: { x: 0, y: 1, z: 0 }, uCdFrom: { x: 11, y: 4 }, uCdBase: 0.6, uCdTop: deckTop(0.3, 0.6, 2.6), uCdCut: deckCut(0.3), uCdDens: 14, uCdTime: 0 },
     light: { sunDeg: 38, sunAz: 75, eyeKm: 9.5, air: { haze: 1 / 160, hazeKm: 1.2, smoke: 0 }, expo: 0.44, ground: [0.05, 0.09, 0.14] },
     camera: {
       yaw: -8, pitch: 0, dist: 55000, height: 9500, floor: 500,
       // The aircraft flies on; its shake is the shock, which reaches it late.
       yawOf: t => 0.08 * t,
-      aim: t => [0, 2600 + 3800 * ease(10, 150, t) + 700 * ease(140, 200, t) + jolt(t), 0],
-      fov: t => 13 + 10 * ease(10, 150, t) + 2.5 * ease(140, 200, t),
+      aim: t => [0, 2600 + 5200 * ease(8, 110, t) + 1500 * ease(100, 200, t) + jolt(t), 0],
+      fov: t => 13 + 10 * ease(8, 110, t) + 5 * ease(100, 200, t),
     },
     // The hot core climbs with the cloud, and its light with it.
-    riseOf: t => 55 * Math.max(0, Math.min(t, 60) - 5),
+    riseOf: t => along([[0, 0], [10, 900], [18, 1900], [42, 4600], [66, 7300]], t),
     glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.06, open: 2.5 }, glare: [0.5, 0.012], shell: { k: 1, reach: 9000 },
     scene: OCEAN,
     layer: SEA_CLOUDS,
@@ -595,16 +628,15 @@ export const ALL = [
     look(e, t) {
       const U = e.U, gain = seaGain(t);
       U.uGain.value = gain;
-      const top = along(SEA_TOP, t), R = along(SEA_CAP, t);
-      U.uCap.value.set(top - 1.35 * R, 0.8 * R, 1.6);
-      // The cap spreads wide as it nears the lid, and stays a deep dome.
-      U.uGirth.value.set(1, 1 + 1.3 * ease(10, 60, t), 1 + 1.4 * ease(20, 160, t), 1 + 0.3 * ease(40, 150, t));
+      U.uCap.value.z = 1.6;
+      // A megaton's stem is a fifth to a tenth as wide as its cap (Glasstone and Dolan, 2.17).
+      const cap = follow(U, t, SEA_GAS, SEA_REAL, 1100, 2600, { low: 1.35, stem: 1 + 0.4 * ease(10, 60, t), dome: 1 + 0.15 * ease(40, 150, t), apart: ease(18, 38, t) });
       U.uSkirt.value.set(0.4 * ease(20, 70, t) - 0.25 * ease(80, 160, t), 1100);
       U.uLobe.value.set(350 + 650 * ease(4, 150, t), 0.85, 0.5, 0.25);
       U.uDens.value.set(0.009, 0.32, 0.1, 0.1);
       U.uLean.value.set(1.2 * t, 0.5 * t, 0.6 * t, -0.4 * t);
       U.uWarp.value.set(Math.min(900, 100 + 7 * t), 15000, 1500);
-      U.uBound.value.set(4.8 * R + 1500, top * 1.12 + 2500, 120);
+      U.uBound.value.set(1.4 * cap + 3500, along(SEA_REAL, t) + 1800, 120);
       U.uHot.value.set(0.8, 0.4, 0.42 * ease(2, 20, t));
       U.uNitro.value = 0.6 * (1 - ease(35, 150, t));
       U.uTintSmoke.value.set(0.9, 0.86, 0.82);
@@ -617,15 +649,15 @@ export const ALL = [
       const g = e.gas.u;
       g.uForce.value.set(1.0, 0.15, 0.002, 0.5);
       g.uLoad.value.set(0.01, 0, 0.01);
-      // The air is layered: the cloud stops and spreads under the lid, 11 km up.
-      g.uStrat.value.set(3e-6, 6e-5, 10500, 12500); g.uCold.value = -2;
+      // Over a warm sea the lid of the lower air is 16 km up: the cloud slows and spreads there.
+      g.uStrat.value.set(3e-6, 6e-5, 14500, 17500); g.uCold.value = -2;
       g.uFade.value.set(0.0006, 0.0008, 0.002, 0.004);
       g.uFall.value.set(1, 0);
       g.uMix.value.set(0.3 + 0.9 * ease(10, 60, t), 0.3 + 0.9 * ease(10, 60, t));
       g.uCool.value = 0.3; g.uFoot.value.set(-1.2, -0.6, 2.4);
       // Damp air near the sea and thin ice air high up: lifted, both turn to mist.
       g.uMoistA.value.set(1500, 600, 1, 260);
-      g.uMoistB.value.set(7500, 1100, 0.8, 500);
+      g.uMoistB.value.set(7500, 1100, 0.12, 500);
       // The march makes thin smoke easy to see; the mist must not grow with it.
       g.uMoistK.value.set(0.9 / seaGain(t), 0.5 / seaGain(t));
     },

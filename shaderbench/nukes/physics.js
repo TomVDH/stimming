@@ -73,3 +73,21 @@ export const shadowHeight = sunDeg => (sunDeg >= 0 ? 0 : 6371000 * (1 / Math.cos
 
 /** Hermite ease from a to b. */
 export const ease = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+/** The air's pressure at a height, as a share of the sea's: the standard atmosphere, two layers. */
+export const pressureAt = z => (z < 11000 ? (1 - 2.25577e-5 * z) ** 5.2559 : 0.2234 * Math.exp((11000 - z) / 6341));
+
+/**
+ * The cap's radius when the cloud's top is at a height; burst is the burst's height.
+ * Taylor's rule: the cloud widens by a fixed share of its climb, as it draws in air. Thin air up high lets it swell more.
+ * The share, 0.2, is inside the 0.10 to 0.22 measured from tests of 1 to 29 kt: Jodoin, Krupcale and Moresco, ORNL/TM-2022/2454 (2023).
+ */
+export function cloudRadius(kt, burst, top) {
+  const R0 = fireballRadius(kt);
+  let r = R0;
+  for (let i = 0; i < 12; i++) {
+    const middle = Math.max(top - 0.8 * r, burst);
+    r = (R0 + 0.2 * (middle - burst)) * pressureAt(middle) ** (-1 / 4.2);
+  }
+  return r;
+}

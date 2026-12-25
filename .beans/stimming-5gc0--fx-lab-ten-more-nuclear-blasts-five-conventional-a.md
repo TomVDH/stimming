@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T00:42:43Z
-updated_at: 2026-12-25T08:25:16Z
+updated_at: 2026-12-25T08:34:02Z
 ---
 
 Tom, 2026-12-24: '10 more blasts -- 5 conventional and 5 crazy -- suggest first', then 'Build all ten'. They join the five of stimming-i4o3 on the same page, fxlab/nukes/. Own files only; one blast at a time, each looked at through the whole shot and pushed.
@@ -32,4 +32,13 @@ Tom, 2026-12-24, on the blasts: 'most of these suck kind of'. New blasts wait. T
 - [x] Tom's verdict on desert dawn: yes, sea next
 - [x] Open sea, the blast: a thick stem, a cap that spreads wide under the lid, deeper lobes, a closer frame
 - [x] Open sea, the low clouds: a true volume on the shared cloud deck's shapes (clouddeck.ts), drawn at part size; the old height field is gone
-- [ ] Tom, 2026-12-25: 'can we consult scientific papers on the propagation of gases in explosions incl nukes etc ot get this accurate'
+- [x] Tom, 2026-12-25: 'can we consult scientific papers on the propagation of gases in explosions incl nukes etc ot get this accurate'. Dawn and sea follow the sources below; the other blasts do not yet.
+- [ ] Tom's verdict on sea, then night, tundra, reef and the rest to the same sources
+
+### Sources for the clouds
+
+- Glasstone and Dolan, The Effects of Nuclear Weapons (1977), chapter 2, read in a web transcription: rise of a 1 Mt cloud (table 2.12), stem widths (2.17), the mist ring's life (2.50).
+- Jodoin, Krupcale and Moresco, ORNL/TM-2022/2454 (2023): a cloud widens 0.10 to 0.22 m for each metre it climbs, from tests of 1 to 29 kt.
+- Moresco, A Vorticity Description of the Nuclear Cloud, ORNL/TM-2021/2110 (2022), figure 10: top and radius against time, Tesla, 7 kt, 91 m tower. Read off the plot.
+- Spriggs, Neuscamman, Nasstrom and Knight, Fallout Cloud Regimes, LLNL-JRNL-813959 (2020): the cloud's form by scaled burst height. Dawn (105 ft/kt^1/3) is regime 5, dust all through; sea (826) is regime 2, two stems that start apart.
+- Not read: Jodoin's 1994 thesis (DTIC refuses), the 2026 Nagasaki simulation (Springer was down).
