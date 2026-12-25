@@ -1,7 +1,7 @@
 // Explosion: the kinds' numbers and the blast's timeline (shared/explosion.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blastAt, shockAt, ventJet, ventTime } from '../shared/explosion.js';
+import { billowWeight, blastAt, shockAt, ventJet, ventTime } from '../shared/explosion.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
 
 test('each kind sets known knobs, inside their range', () => {
@@ -58,4 +58,9 @@ test('more yield makes a bigger blast and a longer eruption', () => {
   assert.ok(BLASTS.every(k => blastAt(k, 0, 1).radius > blastAt(k, 0, 0.2).radius));
   assert.ok(ventTime(1) > ventTime(0.2));
   assert.ok(ventJet(1, 1).speed > ventJet(0.2, 1).speed && ventJet(1, 1).speed > ventJet(1, 0).speed);
+});
+
+test('the two noise sets keep one strength through a turn, and a fresh set is hidden', () => {
+  for (let t = 0; t <= 1; t += 0.05) assert.ok(Math.abs(billowWeight(t) ** 2 + billowWeight((t + 0.5) % 1) ** 2 - 1) < 1e-9, `at ${t}`);
+  assert.ok(billowWeight(0) < 1e-9 && billowWeight(1) < 1e-9);
 });

@@ -36,6 +36,11 @@ export type ExplosionOptions = {
   drain?: { lo: number; hi: number; rate: number };
 };
 
+/** The mean of volnoise.ts's Worley channels. */
+const VOL_MEAN = '0.4900';
+/** A noise set's weight at a share of its life: 0 when it starts afresh. Two sets half a life apart have squares that add up to 1. */
+export const billowWeight = (life: number): number => Math.abs(Math.sin(Math.PI * life));
+
 /** The fire's own light, before its strength. */
 const FIRE: V3 = [1, 0.33, 0.07];
 const FAR = 1e9;
@@ -80,13 +85,14 @@ vec3 exRamp(float t) {
   return mix(c, uExRampS, smoothstep(0.65, 1.0, t));
 }
 // Round lobes that ride the gas, 0 in a crease and 1 on a crown.
-// Two noise sets take turns: one swells while the other sinks.
+// Two noise sets take turns: one swells while the other sinks. The squares of their weights add up to 1.
 // oa and ob are the gas's drift at the point; close neighbours share them.
 float exLobes(vec3 c, vec3 oa, vec3 ob, bool fine) {
   vec3 a = (c + oa) / uExBil.x, b = (c + ob) / uExBil.x + 0.37;
-  float n = max(texture(uExVol, a).b - (1.0 - uExBilW.x) * 0.7, texture(uExVol, b).b - (1.0 - uExBilW.y) * 0.7);
-  if (fine) n += uExBil.z * ((uExBilW.x > uExBilW.y ? texture(uExVol, a * 3.7).g : texture(uExVol, b * 3.7).g) - 0.5);
-  if (fine && uExMicro > 0.0) n += uExMicro * ((uExBilW.x > uExBilW.y ? texture(uExVol, a * 9.1).g : texture(uExVol, b * 9.1).g) - 0.5);
+  // The sum round the mean keeps its spread at every weight, so the smoke never fills in or thins out with the turn.
+  float n = ${VOL_MEAN} + dot(uExBilW, vec2(texture(uExVol, a).b, texture(uExVol, b).b) - ${VOL_MEAN});
+  if (fine) n += uExBil.z * dot(uExBilW, vec2(texture(uExVol, a * 3.7).g, texture(uExVol, b * 3.7).g) - ${VOL_MEAN});
+  if (fine && uExMicro > 0.0) n += uExMicro * dot(uExBilW, vec2(texture(uExVol, a * 9.1).g, texture(uExVol, b * 9.1).g) - ${VOL_MEAN});
   return n;
 }
 // Smoke and steam at a cell: how much, then the share that is steam.
@@ -94,12 +100,11 @@ vec2 exBody(vec4 s) { float a = s.r + s.b; return vec2(a, s.b / max(a, 1e-4)); }
 // Tongues of fire that ride the gas: 0 is a dark gap full of soot, 1 is the bright heart.
 float exTongues(vec3 c, vec3 oa, vec3 ob) {
   vec3 a = (c + oa) / uExBil.x, b = (c + ob) / uExBil.x + 0.37;
-  vec2 w = uExBilW / (uExBilW.x + uExBilW.y);
   float fa = texture(uExVol, a * 1.7).r, fb = texture(uExVol, b * 1.7).r;
   vec2 g = vec2(texture(uExVol, a * 4.6 + fa * 0.2).g, texture(uExVol, b * 4.6 + fb * 0.2).g), h = vec2(texture(uExVol, a * 11.0 + g.x * 0.12).g, texture(uExVol, b * 11.0 + g.y * 0.12).g);
   // Bright sheets stand where the noise folds.
   vec2 f = 0.45 + (vec2(fa, fb) - 0.74) * 2.6 + (0.82 - abs(g * 2.0 - 1.0) - 0.62) * 1.5 + (0.2 - abs(h * 2.0 - 1.0)) * 0.7;
-  return clamp(dot(f, w), 0.0, 1.0);
+  return clamp(0.45 + dot(f - 0.45, uExBilW), 0.0, 1.0);
 }
 // The depth inside the billowed smoke: over 0 is smoke. Steam has soft, shallow lobes.
 // Thin smoke that fades has shallow creases, so it does not break into balls.
@@ -122,6 +127,7 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
   vec3 col = vec3(0.0), Li = vec3(0.0);
   ivec3 blocks = (ivec3(NX, NY, NZ) + 7) / 8;
   int lit = -9;
+  float last = ds;
   for (int i = 0; i < N; i++) {
     if (tr < 0.01 || t > t1) break;
     vec3 p = ro + rd * t, c = (p - BMIN) / CELL;
@@ -129,20 +135,22 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
     ivec3 bl = clamp(ivec3(floor(c / 8.0)), ivec3(0), blocks - 1);
     if (texelFetch(uExFull, ivec2(bl.y * blocks.x + bl.x, bl.z), 0).r < 1.0) {
       vec3 out3 = ((vec3(bl) + step(vec3(0.0), rd)) * 8.0 - c) * CELL * inv;
-      t += max(min(out3.x, min(out3.y, out3.z)), 0.0) + (0.05 + 0.95 * j) * st;
+      // It lands on the ray's own steps again, so a block that fills or empties does not shift the grain.
+      t = t0 + j * ds + (floor((t + max(min(out3.x, min(out3.y, out3.z)), 0.0) - t0 - j * ds) / st) + 1.0) * st;
+      last = st;
       inside = false;
       continue;
     }
     vec4 s = S(uExDye, c);
     vec2 bd = exBody(s);
     float body = min(bd.x, 3.0);
-    if (body < 0.004 && s.g < 0.02) { t += ds; inside = false; continue; }
+    if (body < 0.004 && s.g < 0.02) { t += ds; last = ds; inside = false; continue; }
     vec3 oa = S(uExOffA, c).xyz, ob = S(uExOffB, c).xyz;
     float n = exLobes(c, oa, ob, true), f = exBulge(vec2(body, bd.y), n);
     if (f > 0.0 && !inside) {
       // On entry, bisect back to the surface, so each lobe has a crisp edge.
-      float a0 = max(t - st, t0), b0 = t;
-      for (int k = 0; k < 3; k++) {
+      float a0 = max(t - last, t0), b0 = t;
+      for (int k = 0; k < 4; k++) {
         float m = 0.5 * (a0 + b0);
         vec3 cm = (ro + rd * m - BMIN) / CELL;
         if (exBulge(exBody(S(uExDye, cm)), exLobes(cm, oa, ob, true)) > 0.0) b0 = m; else a0 = m;
@@ -155,6 +163,7 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
     float den = smoothstep(0.0, 0.14, f) * (0.6 + body) * 1.6 * exMask(p) * mix(1.0, smoothstep(0.0, 0.4, body), uExK.w);
     // Only the hottest gas glows; the smoke round it takes light.
     float ht = clamp((s.g - uExK.z) * 0.3, 0.0, 1.0);
+    last = st;
     if (den < 0.002 && ht <= 0.0) { t += st; continue; }
     // The light changes little from step to step, so every second step takes it again.
     if (i - lit > 1) {
@@ -827,7 +836,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
       carryU.tOff.value = pair[0].texture;
       fluid.pass(mCarry, pair[1]);
       pair.reverse();
-      return 1 - Math.abs(2 * b - 1);
+      return billowWeight(b);
     }) as [number, number];
     if (v.moist > 0) {
       lift ??= [grid(), grid()];
@@ -837,8 +846,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
       lift.reverse();
       G.uLift.value = lift[0].texture;
     }
-    const m = Math.max(w[0], w[1]);
-    uniforms.uExBilW.value.set(w[0] / m, w[1] / m);
+    uniforms.uExBilW.value.set(w[0], w[1]);
   }
 
   /** Sets jet 0 or 1: the nozzle, its axis, then its flow. */
