@@ -36,7 +36,9 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const { p: spots, n: ways, f: faces, edge } = compactSkin(), round2 = eased(edge.map(i => [spots[i][0], spots[i][2]])), far = round2.reduce<number[]>((o, q, i) => { o.push(i ? o[i - 1] + Math.hypot(q[0] - round2[i - 1][0], q[1] - round2[i - 1][1]) : 0); return o; }, []), TOTAL = far[far.length - 1];
   const unroll = ([x, y, z]: P) => {
     let best = Infinity, s = 0, out = 0;
-    for (let i = 1; i < round2.length; i++) {
+    // Along the doors the edge is straight, so one piece of it is enough.
+    const door = Math.abs(x) < 1.2 ? Math.max(1, round2.findIndex(q => q[0] <= x)) : 0;
+    for (let i = door || 1; i < (door ? door + 1 : round2.length); i++) {
       const [ax, az] = round2[i - 1], dx = round2[i][0] - ax, dz = round2[i][1] - az, l = Math.hypot(dx, dz), t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l / l)), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
       if (d < best) { best = d; s = far[i - 1] + l * t; out = d * Math.sign(-(x - ax) * dz + (z - az) * dx) * -1; }
     }
@@ -88,6 +90,31 @@ export function compactBody(): [Coat, BufferGeometry][] {
     }
     tris = out;
     return taken;
+  }
+  /** Cuts the faces along many parallel lines in one pass: where the page's first number is one of edges. from and to limit the second number. */
+  function slice(edges: number[], flat: Flat, pick: (t: Tri) => boolean, from: number, to: number) {
+    tris = tris.flatMap(t => {
+      if (!pick(t)) return [t];
+      const q = t.v.map(flat), a = Math.min(q[0][0], q[1][0], q[2][0]), b = Math.max(q[0][0], q[1][0], q[2][0]);
+      if (b <= edges[0] || a >= edges[edges.length - 1] || q.every(p => p[1] < from) || q.every(p => p[1] > to)) return [t];
+      let parts: [V, V, V][] = [t.v];
+      for (const edge of edges) {
+        if (edge <= a + 1e-7 || edge >= b - 1e-7) continue;
+        parts = parts.flatMap(f => {
+          const h = f.map(v => flat(v)[0] - edge);
+          if (Math.max(...h) < 1e-6 || Math.min(...h) > -1e-6) return [f];
+          const up: V[] = [], down: V[] = [];
+          for (let k = 0; k < 3; k++) {
+            const m = (k + 1) % 3;
+            if (h[k] >= -1e-7) up.push(f[k]);
+            if (h[k] <= 1e-7) down.push(f[k]);
+            if (h[k] > 1e-7 && h[m] < -1e-7 || h[k] < -1e-7 && h[m] > 1e-7) { const w = lerp(f[k], f[m], h[k] / (h[k] - h[m])); up.push(w); down.push(w); }
+          }
+          return [up, down].flatMap(l => Array.from({ length: Math.max(0, l.length - 2) }, (_, k): [V, V, V] => [l[0], l[k + 1], l[k + 2]]));
+        });
+      }
+      return parts.length > 1 ? parts.map(v => ({ ...t, v })) : [t];
+    });
   }
   /** The skin at a place on the page of a view. */
   let skin: Tri[] = [], bare: Tri[] = [];
@@ -158,28 +185,31 @@ export function compactBody(): [Coat, BufferGeometry][] {
   function wallLine(s: number) { const i = Math.min(far.length - 1, Math.max(1, far.findIndex(v => v >= s))); return round2[i - 1][0] + (round2[i][0] - round2[i - 1][0]) * (s - far[i - 1]) / (far[i] - far[i - 1]); }
   const lipView: Flat = v => [v.u[0], v.p[1] - lipOf(v.u[0])], LOW = (t: Tri) => t.g === 0 && t.v.every(v => v.p[1] < 0.55);
   // More rows of faces stand at the lip, so it stays sharp.
-  for (const [a, b] of [[-0.001, sOf(1.73)], [sOf(-1.71), TOTAL + 0.001]]) for (const [c, d] of [[-0.005, 0], [0, 0.0045], [0.0045, 0.0095], [0.0095, 0.02], [0.02, 0.033], [0.033, 0.048], [0.048, 0.066]]) cut([[a, c], [b, c], [b, d], [a, d]], lipView, LOW, 'paint');
+  const crossways = (flat: Flat): Flat => v => { const q = flat(v); return [q[1], q[0]]; };
+  for (const [a, b] of [[-0.001, sOf(1.73)], [sOf(-1.71), TOTAL + 0.001]]) slice([-0.005, 0, 0.0045, 0.0095, 0.02, 0.033, 0.048, 0.066], crossways(lipView), LOW, a, b);
   // The raised middle of the hood runs on down the nose: the panel of the grille stands proud between the lamps, with a soft fold at each side.
   // Its fold lies under the ridge of the hood, so the two read as one.
   const panelEdge = (y: number) => 0.334 + 0.29 * (Math.min(0.8, y) - 0.58), panelView: Flat = v => [v.p[2] - panelEdge(v.p[1]), v.p[1]], NEARNOSE = (t: Tri) => t.g === 0 && t.v.every(v => v.p[0] > 1.74);
-  for (let a = -0.04; a < 0.0119; a += 0.0065) cut([[a, 0.548], [a + 0.0065, 0.548], [a + 0.0065, 0.79], [a, 0.79]], panelView, NEARNOSE, 'paint');
-  for (const [a, b] of [[0.553, 0.557], [0.557, 0.561], [0.561, 0.567]]) cut([[-0.01, a], [0.35, a], [0.35, b], [-0.01, b]], zy, NEARNOSE, 'paint');
+  slice(Array.from({ length: 9 }, (_, k) => -0.04 + k * 0.0065), panelView, NEARNOSE, 0.548, 0.79);
+  slice([0.553, 0.557, 0.561, 0.567], crossways(zy), NEARNOSE, -0.01, 0.35);
   // Short columns of faces where the rear groove fades out, so its end is soft.
-  for (let a = 1.69; a < 1.93; a += 0.03) cut([[sOf(-a), -0.005], [sOf(-a - 0.03), -0.005], [sOf(-a - 0.03), 0.066], [sOf(-a), 0.066]], lipView, LOW, 'paint');
+  slice(Array.from({ length: 9 }, (_, k) => sOf(-1.69 - k * 0.03)), lipView, LOW, -0.005, 0.066);
   // Rings of small faces round each arch carry its flare.
-  for (const x of [ARCH.x, -ARCH.x]) for (const [a, b] of [[0.348, 0.363], [0.363, 0.382], [0.382, 0.408], [0.408, 0.445], [0.445, 0.485]])
-    cut([[a, -0.01], [b, -0.01], [b, 3.16], [a, 3.16]], v => [Math.hypot(v.p[0] - x, v.p[1] - ARCH.y), Math.atan2(v.p[1] - ARCH.y, v.p[0] - x)], t => t.g === 0 && t.v.every(v => Math.abs(v.p[0] - x) < 0.6 && v.p[1] > ARCH.y - 0.02 && v.p[1] < 0.9 && v.n[2] > 0.3), 'paint');
+  for (const x of [ARCH.x, -ARCH.x]) slice([0.348, 0.363, 0.382, 0.408, 0.445, 0.485], v => [Math.hypot(v.p[0] - x, v.p[1] - ARCH.y), 0], t => t.g === 0 && t.v.every(v => Math.abs(v.p[0] - x) < 0.6 && v.p[1] > ARCH.y - 0.02 && v.p[1] < 0.9 && v.n[2] > 0.3), -1, 1);
+  // The lower corners of the front bumper draw in, as in the maker's front drawing. These rows carry the curve.
+  slice([0.25, 0.275, 0.3, 0.325, 0.35, 0.385, 0.42], v => [v.p[1], v.p[0]], t => t.g === 0 && t.v.every(v => v.p[0] > 1.5 && v.p[1] < 0.5 && v.p[2] > 0.3), 1.6, 2.3);
+  const tuck = (p: P) => (p[0] > 1.59 && p[1] < 0.43 && p[2] > 0.42 ? 0.058 * Math.min(1.15, (0.43 - p[1]) / 0.185) ** 2.1 * step(0.44, 0.74, p[2]) * step(1.59, 1.65, p[0]) : 0);
   /** How far the skin stands in at a place. */
   const inset = (p: P, out: P) => {
-    let d = 0;
+    let d = tuck(p);
     if (p[0] > 1.74 && p[1] > 0.55) d -= 0.0085 * (1 - step(-0.04, 0.012, p[2] - panelEdge(p[1]))) * step(0.556, 0.566, p[1]) * step(1.76, 2.02, p[0]);
-    if (p[1] < 0.5 && (p[0] > 1.7 || p[0] < -1.68)) { const s = unroll(p)[0], x = wallLine(s), back = x < 0, o = back ? -x - 1.72 : x - 1.74, h = p[1] - lipOf(s); if (o > 0) d += (back ? 0.013 * step(0, 0.2, o) : 0.008 * step(0, 0.1, o)) * (back ? 1 : 1 - step(0.55, 0.85, out[0])) * step(-0.004, 0.009, h) * (1 - step(0.009, (back ? 0.062 : 0.045) * step(0, 0.16, o) + 0.004, h)); }
+    if (p[1] < 0.5 && (p[0] > 1.7 || p[0] < -1.68)) { const s = unroll(p)[0], x = wallLine(s), back = x < 0, o = back ? -x - 1.72 : x - 1.74, h = p[1] - lipOf(s); if (o > 0) d += (back ? 0.013 * step(0, 0.2, o) : 0.008 * step(0, 0.2, o)) * (back ? 1 : 1 - step(0.55, 0.85, out[0])) * step(-0.004, 0.009, h) * (1 - step(0.009, (back ? 0.062 : 0.045) * step(0, 0.16, o) + 0.004, h)); }
     for (const a of [ARCH.x, -ARCH.x]) { const q = Math.hypot(p[0] - a, p[1] - ARCH.y); if (q < 0.6) d -= step(0.6, 0.95, out[2]) * 0.011 * Math.exp(-(((q - 0.365) / 0.05) ** 2)) * step(0.3, 0.45, p[1]); }
     return d;
   };
   const moved = new Map<V, V>(), press = (v: V): V => {
     if (moved.has(v)) return moved.get(v)!;
-    const near = v.p[0] > 1.74 && v.p[1] > 0.548 && v.p[2] < 0.42 || v.p[1] < 0.52 && (v.p[0] > 1.7 || v.p[0] < -1.68) || Math.abs(Math.abs(v.p[0]) - ARCH.x) < 0.6 && v.p[1] < 0.9;
+    const near = v.p[0] > 1.74 && v.p[1] > 0.548 && v.p[2] < 0.42 || v.p[1] < 0.52 && (v.p[0] > 1.59 || v.p[0] < -1.68) || Math.abs(Math.abs(v.p[0]) - ARCH.x) < 0.6 && v.p[1] < 0.9;
     let w = v;
     if (near) { const a = unit(cross(v.n, [0, 1, 0])), b = cross(a, v.n), e = 0.0015, slope = (t: P) => (inset(add(v.p, t, e), v.n) - inset(add(v.p, t, -e), v.n)) / 2 / e; w = { ...v, p: add(v.p, v.n, -inset(v.p, v.n)), n: unit(add(add(v.n, a, slope(a)), b, slope(b))) }; }
     moved.set(v, w);
@@ -188,7 +218,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   // The windscreen stands forward of the side window, with a painted pillar between them. Both are measured on three photos.
   const doorLine = line(trace([[-0.15, 1338], [0.01, 1324], [0.135, 1290], [0.26, 1222], [0.4, 1135], [0.54, 1035], [0.655, 941], [0.722, 885], [0.8, 818]], 5)), above = (p: P) => p[1] - doorLine(p[0]) / 1000, GLASS: P = [0.55, 0.835, 0];
   const PILLAR = (t: Tri) => t.v.every(v => v.p[0] > -0.1 && v.p[0] < 0.95 && v.p[1] > 0.84);
-  for (const [a, b] of [[-0.004, 0.007], [0.007, 0.018], [0.018, 0.026], [0.026, 0.04], [0.04, 0.062], [0.062, 0.095], [0.095, 0.135]]) cut([[0.03, a], [0.81, a], [0.81, b], [0.03, b]], v => [v.p[0], above(v.p)], PILLAR, 'paint');
+  slice([-0.004, 0.007, 0.018, 0.034, 0.062, 0.095, 0.135], v => [above(v.p), v.p[0]], PILLAR, 0.03, 0.81);
   const forward = (p: P) => { const h = above(p); return h < -0.004 || p[0] < 0.04 || p[0] > 0.8 || p[1] < 0.86 ? 0 : 0.0235 * step(-0.003, 0.03, h) * (1 - step(0.055, 0.135, h)) * step(0.05, 0.28, p[0]) * (1 - step(0.68, 0.8, p[0])); };
   const lean = new Map<V, V>(), stand = (v: V): V => {
     if (lean.has(v)) return lean.get(v)!;

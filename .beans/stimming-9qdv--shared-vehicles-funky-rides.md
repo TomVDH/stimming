@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T09:31:10Z
+updated_at: 2026-12-25T10:08:12Z
 parent: stimming-9y5h
 ---
 
@@ -80,7 +80,8 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
 - [x] Ultra rare car in the vehicles module, 1 page in 250, or ?rare (Tom, 2026-12-25)
-- [ ] See the rare car drive in Transit hub, by day and at night: it was not in view during the check
+- [x] The rare car drives in Transit hub, seen by day and at night; its left indicators blink at the junction. It never waits in the dark, and from a distance it is the far model
+- [x] The lower corners of the front bumper draw in, after the maker's front drawing (Tom: "a little boxy on the sides there")
 - [ ] The rare page starts about 3 seconds later, since the body is built in code. Make it faster
 - [ ] The close body builds in about 1 second: make it faster before it goes in
 - [ ] Tires

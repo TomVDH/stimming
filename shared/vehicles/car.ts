@@ -580,7 +580,7 @@ function shine(m: MeshStandardMaterial, part: keyof typeof CLOSE_LAMPS, power: {
     Object.assign(s.uniforms, { carLamps: power, carTurn: turns });
     s.vertexShader = `${moves ? 'attribute float glow;\n' : ''}varying float vGlow;\nvarying vec3 vSpot;\n${s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpot = position;\nvGlow = ${moves ? 'glow' : '0.3'};`)}`;
     s.fragmentShader = 'uniform float carLamps;\nuniform vec2 carTurn;\nvarying float vGlow;\nvarying vec3 vSpot;\n' + s.fragmentShader
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float on = carLamps, brake = 0.4 + 2.2 * vGlow, turn = vSpot.z > 0.0 ? carTurn.y : carTurn.x;\n${CLOSE_LAMPS[part]} }`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float on = min( carLamps, 1.3 ), brake = 0.4 + 2.2 * vGlow, turn = vSpot.z > 0.0 ? carTurn.y : carTurn.x;\n${CLOSE_LAMPS[part]} }`);
   };
   m.customProgramCacheKey = () => `${key}|shine ${part} ${moves}`;
 }
@@ -602,7 +602,7 @@ function halos(power: { value: number }, turns: { value: Vector2 }, moves: boole
       #endif
       vec3 lampWay = normalize( bodyTurn * normal ), toEye = normalize( - mvPosition.xyz );
       float facing = max( 0.0, dot( lampWay, toEye ) ), front = step( 0.0, normal.x );
-      vPower = carLamps * mix( ( 0.35 + 1.6 * ${moves ? 'glow' : '0.3'} ) * smoothstep( 0.0, 0.6, facing ), 0.12 * smoothstep( 0.0, 0.5, facing ) + pow( facing, 6.0 ), front );
+      vPower = min( carLamps, 1.3 ) * mix( ( 0.35 + 1.6 * ${moves ? 'glow' : '0.3'} ) * smoothstep( 0.0, 0.6, facing ), 0.12 * smoothstep( 0.0, 0.5, facing ) + pow( facing, 6.0 ), front );
       // The amber halos follow the indicators alone.
       float amber = step( position.y, normal.x > 0.0 ? 0.5 : 0.8 );
       vPower = mix( vPower, ( position.z > 0.0 ? carTurn.y : carTurn.x ) * 0.8 * smoothstep( 0.0, 0.7, facing ), amber );

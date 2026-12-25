@@ -7,7 +7,7 @@
 //   const cabs = V.body('trainCab', 2), cars = V.cars('sedan', 8);
 //   cabs.set(matrix, { near: 1 }); cabs.done();      // each frame: set each copy, then done
 import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator, Vector2 } from 'three';
-import type { Color, Group, Material, Matrix4, Mesh, Texture, WebGLRenderer } from 'three';
+import type { Camera, Color, Group, Material, Matrix4, Mesh, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { cityBike } from './bike.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
@@ -50,6 +50,8 @@ const SEED = 58;
 const CHROME = 0x969a9f;
 // The rare car has its own paint: metallic phthalo green.
 const RARE_PAINT = 0x0a4638;
+// The close-up model shows when the car takes this share of the picture's height.
+const CLOSE = 0.1;
 // The tail lamps' light: on the move, then with the brakes on.
 const DIM = 0.12, FULL = 0.6;
 /** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. The rare car shows signal on its indicators, and keeps its own paint. */
@@ -132,15 +134,26 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
         return m;
       });
       const meshes = copies(group, rare ? null : body);
-      for (const m of meshes) { dressCar(m.material as Material); place.add(m); }
-      if (boxes) {
-        const far = rare ? makeCar(place.keep, { kind, paint: 0xffffff, seed: SEED, rig: true, far: true }) : null, seen = far ? copies(far.group, far.body) : meshes;
-        if (far) { tint.array.set(body.color.toArray()); meshes.push(...seen); }
-        boxes.add(seen.filter(m => m.material instanceof MeshStandardMaterial).map(mesh => ({ mesh, paint: !!mesh.instanceColor, casts: mesh.castShadow ? Infinity : 0 })), { of: ride, at: 1 });
+      let n = 0, drawn = 0;
+      // The rare car is the close-up model near the eye, and the far model from a distance. The far model casts the shadow and meets the rays, so the close one costs only where it shows.
+      const far = rare ? makeCar(place.keep, { kind, paint: RARE_PAINT, finish: 'metal', seed: SEED, rig: true, far: true, lamps: look.lamps }) : null, plain = far ? copies(far.group, null) : meshes;
+      if (far) {
+        const close = (eye: Camera) => { const e = spots.array, c = eye.matrixWorld.elements, away = Math.hypot(e[12] - c[12], e[13] - c[13], e[14] - c[14]); return length * (eye as PerspectiveCamera).projectionMatrix.elements[5] / 2 / Math.max(1, away) > CLOSE; };
+        // A pass draws one of the two. The count comes back after it, for the shadow and the rays.
+        for (const [list, near] of [[meshes, true], [plain, false]] as const) for (const m of list) {
+          m.onBeforeRender = (_r, _s, eye) => { m.count = close(eye) === near ? drawn : 0; };
+          m.onAfterRender = () => { m.count = drawn; };
+          if (near) m.castShadow = false;
+        }
+        meshes.push(...plain);
       }
+      for (const m of meshes) { dressCar(m.material as Material); place.add(m); }
+      // The close model has many small mirrors. Only its paint takes traced reflections.
+      if (rare) for (const m of meshes) if (m.material !== body) delete (m.material as Material).userData.mirror;
+      boxes?.add(plain.filter(m => m.material instanceof MeshStandardMaterial).map(mesh => ({ mesh, paint: !!mesh.instanceColor, casts: mesh.castShadow ? Infinity : 0 })), { of: ride, at: 1 });
       // All parts of a car share one shadow material.
       place.dress?.(group.children[0].customDepthMaterial!, 'shadow');
-      let n = 0;
+      if (far) place.dress?.(far.group.children[0].customDepthMaterial!, 'shadow');
       return {
         length, wb, track,
         set(m, { way, sway, brake, paint, signal = 'off' }) {
@@ -150,6 +163,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
           if (rare) { blink(turns.value, signal, performance.now() / 1000, calm); n++; } else paint.toArray(tint.array, 3 * n++);
         },
         done() {
+          drawn = n;
           for (const m of meshes) m.count = n;
           spots.needsUpdate = tint.needsUpdate = ride.needsUpdate = glow.needsUpdate = true;
           n = 0;
