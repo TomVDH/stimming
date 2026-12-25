@@ -3,8 +3,9 @@
 title: 'FX lab: ten more nuclear blasts, five conventional and five crazy (fxlab/nukes)'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-25T00:42:43Z
-updated_at: 2026-12-25T00:42:43Z
+updated_at: 2026-12-25T07:54:42Z
 ---
 
 Tom, 2026-12-24: '10 more blasts -- 5 conventional and 5 crazy -- suggest first', then 'Build all ten'. They join the five of stimming-i4o3 on the same page, fxlab/nukes/. Own files only; one blast at a time, each looked at through the whole shot and pushed.
@@ -21,3 +22,10 @@ Tom, 2026-12-24: '10 more blasts -- 5 conventional and 5 crazy -- suggest first'
 - [ ] Burst in a gas giant's clouds
 - [ ] A shot as a paper diorama
 - [ ] Frame rate, console, tests, summary
+
+## Rework first (Tom, 2026-12-25)
+
+Tom, 2026-12-24, on the blasts: 'most of these suck kind of'. New blasts wait. The page is now shaderbench/nukes/.
+
+- [x] The smoke no longer fills in and thins out: the two noise sets join as in shared/billows-fx. The cover's swing falls from 4.75 to 0.54 % (dawn), 2.46 to 0.41 % (tundra), 1.47 to 0.53 % (lagoon), 6.79 to 1.74 % (buried).
+- [ ] The blast Tom names as the worst

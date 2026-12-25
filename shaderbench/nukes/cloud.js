@@ -2,9 +2,12 @@
 // Shared parts: smoke.js lights the smoke, atmosphere-gl.ts is the sky and the sun by height, output.js is the tone curve.
 // Light is in the sky bake's units: the sun's irradiance above the air is 20.
 import { SMOKE } from '../../shared/smoke.js';
+import { VOL_MEAN } from '../../shared/billows-fx.js';
 import { OUTPUT } from '../../shared/output.js';
 import { NOISE_HASH, NOISE_VALUE } from '../../shared/noise.js';
 import { SKYBAKE_GLSL } from '../../shared/atmosphere-gl.js';
+
+const MEAN = VOL_MEAN.toFixed(4);
 
 const VIEW = /* glsl */`
 uniform vec2 uRes;
@@ -70,6 +73,8 @@ vec4 dyeAt(vec3 q) {
 }
 float bodyOf(vec4 s) { return s.r + s.b + s.a; }
 float bodyAt(vec3 q) { return min(bodyOf(dyeAt(q)), 3.0); }
+// Joins the two noise sets. The squares of uPhase add up to 1.
+float twoSets(vec2 ab) { return ${MEAN} + dot(uPhase, ab - ${MEAN}); }
 // Round lobes that ride the gas: 0 in a crease, 1 on a crown.
 float lobesAt(vec3 q, bool fine) {
   float r = length(q.xz);
@@ -78,14 +83,14 @@ float lobesAt(vec3 q, bool fine) {
   // The noise has four cells a side: one cell is one lobe.
   float k = uGasCell / (uLobe.x * 4.0);
   vec3 pa = vec3(dir.x * a.x, a.y, dir.y * a.x) * k, pb = vec3(dir.x * b.x, b.y, dir.y * b.x) * k + 0.37;
-  float n = max(texture(uVol, pa).b - (1.0 - uPhase.x) * 0.7, texture(uVol, pb).b - (1.0 - uPhase.y) * 0.7);
+  // The sum round the mean keeps its spread, so the smoke holds one fullness.
+  float n = twoSets(vec2(texture(uVol, pa).b, texture(uVol, pb).b));
   // A stem is thin: its lobes are smaller than the cap's.
   float cap = smoothstep(uCap.x - uCap.y, uCap.x, q.y);
-  if (cap < 1.0) n = mix(max(texture(uVol, pa * uCap.z).b - (1.0 - uPhase.x) * 0.7, texture(uVol, pb * uCap.z).b - (1.0 - uPhase.y) * 0.7), n, cap);
+  if (cap < 1.0) n = mix(twoSets(vec2(texture(uVol, pa * uCap.z).b, texture(uVol, pb * uCap.z).b)), n, cap);
   if (fine) {
-    float w = uPhase.y / (uPhase.x + uPhase.y);
-    n += uLobe.z * (mix(texture(uVol, pa * 3.7).g, texture(uVol, pb * 3.7).g, w) - 0.5);
-    n += uLobe.w * (texture(uVol, (w < 0.5 ? pa : pb) * 9.1).g - 0.5);
+    n += uLobe.z * (twoSets(vec2(texture(uVol, pa * 3.7).g, texture(uVol, pb * 3.7).g)) - ${MEAN});
+    n += uLobe.w * (twoSets(vec2(texture(uVol, pa * 9.1).g, texture(uVol, pb * 9.1).g)) - ${MEAN});
   }
   return n;
 }
