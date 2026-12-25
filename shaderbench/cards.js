@@ -656,6 +656,7 @@ export const BENCH = {
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
   glass: withScene({ name: 'Pane drops', file: 'glassrain.js',
     family: 'glass', sheet: true, run: ['play'], figs: GLASS_FIGS, off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
+    callTips: { train: 'A train window: the speed slants and thins the runs.', window: 'An outer pane at flight speed.', roots: 'The module\u2019s own knobs, with no toy.' },
     // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
     // No toy's call drives the simulated pane.
     chips: v => [['Model', 'How the drops are made.', [

@@ -399,7 +399,9 @@ export function cardPanel(o) {
     if (!dev) main.append(el('h3', { className: 'wires', textContent: `${w.name} controls` }));
     const sv = v.sem[v.call];
     for (const [k, label, lo, hi, step, def] of w.rows) {
-      host.append(slider({ k, label, lo, hi, step, def, at: sv, fmt: plain(step), moved: o.change }).row);
+      // A toy's row shows its unit as a module's row does.
+      const u = w.units?.[k];
+      host.append(slider({ k, label, lo, hi, step, def, at: sv, fmt: u ? (/** @type {number} */ x) => (+x * u[0]).toFixed(u[2]) + u[1] : plain(step), moved: o.change }).row);
       // The note names the roots this row moves; a root of its own name needs none.
       const ws = w.wires.filter((/** @type {any[]} */ x) => x[1] === k);
       const names = ws.map((/** @type {any[]} */ x) => card.knobs.find((/** @type {any[]} */ q) => q[0] === x[0])?.[1] ?? x[0]).filter((/** @type {string} */ n) => n !== label);

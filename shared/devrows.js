@@ -193,6 +193,7 @@ export const DEV_ROWS = {
  * @property {string} name The toy.
  * @property {DevArg[]} rows Semantic rows, in the toy's units.
  * @property {Record<string, number>} fixed Roots the toy passes as constants.
+ * @property {Record<string, [number, string, number]>} [units] A row's unit: scale, suffix and decimals.
  * @property {[string, string, string][]} wires Root, semantic key, formula.
  * @property {Record<string, string>} [free] Roots the toy sets in a way not mapped yet, with the reason.
  * @property {(s: Record<string, number>, dt: number, mem: Record<string, number>) => Record<string, number>} drive
@@ -311,11 +312,12 @@ export const DEV_WIRES = {
     train: {
       name: 'Train Ride',
       rows: [
-        ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27],
+        ['speed', 'Train speed', 0, 45, 0.5, 27],
         ['wet', 'Wet', 0, 1.2, 0.01, 1],
         ['fog', 'Fog', 0, 0.4, 0.01, 0.15],
-        ['rainT', 'Time in rain (s)', 0, 120, 1, 30],
+        ['rainT', 'Time in rain', 0, 120, 1, 30],
       ],
+      units: { speed: [1, ' m/s', 1], rainT: [1, ' s', 0] },
       fixed: { dens: 0.4, scale: 0.45 },
       wires: [
         ['wet', 'wet', ''],

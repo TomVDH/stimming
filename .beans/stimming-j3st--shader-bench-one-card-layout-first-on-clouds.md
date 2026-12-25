@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T09:12:37Z
+updated_at: 2026-12-25T09:19:09Z
 parent: stimming-sluc
 ---
 
@@ -50,3 +50,5 @@ Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's 
 - Film cards (Tom, 2026-12-25: "Film cards"): Spacecraft camera, Burnt-in titles, CRT screen, Operator camera. Operator camera leaves the test's two exception lists: its units stand in the front (×, s, /m), and its long tips are short. Every camera and filter of the Spacecraft camera has a tip (PROBE_LOOK_TIPS, PROBE_BAND_TIPS in probecam.ts, from the file's own source notes). Burnt-in titles shows lengths in ‰ of the frame height. The five flare types have tips in the Lens front. Seen in the pane: all four cards build; CRT and Spacecraft camera draw. Open: Spacecraft camera still has two-sentence tips, and its counts have no unit.
 
 - Fog (Tom, 2026-12-25: "Go on to Fog"): it leaves the test's two exception lists. Units stand in the front (m, %, ×), the labels lose "(m)", "Height" is "Thinning height", no tip names a function. The front takes key, keyColour, ambient, wind and time, and works with Weather and Daytime. Seen in the pane: Whiteout's scene draws on WebGPU; the Wiring tab shows the five signals.
+
+- Glass family (Tom, 2026-12-25: 'Glass cards'): the family holds one card, Pane drops; this is its second pass. Tips are one sentence. The three calls have tips. The Train Ride rows lose their units from the labels: a toy's wiring rows can carry units now (DevCall.units in devrows.js; panel.js shows them). Seen in the pane: Train speed 27.0 m/s, Time in rain 30 s.
