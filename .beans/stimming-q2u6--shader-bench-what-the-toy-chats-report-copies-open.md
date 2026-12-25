@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-25T05:47:49Z
+updated_at: 2026-12-25T06:05:20Z
 parent: stimming-sluc
 ---
 
@@ -92,3 +92,9 @@ Not yet replied: Fable nukes (it waits on Tom's input in its own chat).
 - shared/wetground.ts, front WETGROUND_FX, WebGL2 only: puddles, soaking, rain rings, stretched mirror light. From Tom's "Rain, wet streets" in that chat. Uncommitted there.
 - Owed: a Shader bench card and a WebGPU half (stimming-qciz). The paramount rule asks for both.
 - Copies that could move to it: carwash/src/scene/outside.ts, eastvan/postcard/real/rkit.js.
+
+## East Van, notice before shader work (2026-12-24)
+- A View stop, from a lane to downtown (stimming-fyt4, docs/plans/eastvan-view.md).
+- Uses, unchanged: daytime, conditions, system-skyweather, atmosphere, clouddeck, precipfield, fogvolume, wetground, lens-fx, grade, Film's stage. No edits in shared/.
+- Gaps it may bring later: lit windows on footprint buildings; wetground on WebGPU.
+- Tell it before any of these modules changes its calls. Labels, tips and units are not calls.
