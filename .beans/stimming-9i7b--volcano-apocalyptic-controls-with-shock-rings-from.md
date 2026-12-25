@@ -3,8 +3,9 @@
 title: 'Volcano: apocalyptic controls, with shock rings from the blast research'
 status: draft
 type: task
+priority: normal
 created_at: 2026-12-25T10:37:45Z
-updated_at: 2026-12-25T10:37:45Z
+updated_at: 2026-12-25T10:39:19Z
 parent: stimming-xexs
 ---
 
@@ -12,5 +13,7 @@ Tom, 2026-12-25: 'We need better and more dramatic / apolcayptic interaction and
 
 Design first; nothing is built before Tom picks. Found: the shared Explosion has a shock shell, a dust ring, a white dome and mist rings (`SHOCK_GLSL`, `uDome`, `moist`), all off in Volcano. The toy has only its own faint screen ripple. A hold is full after 2.5 s.
 
-- [ ] Tom's pick: hands on the stage, or a control panel
+- [x] Tom's pick: 'Hands on the mountain' (2026-12-25)
 - [ ] A short design, approved by Tom
+
+Design: docs/plans/volcano-hands.md
