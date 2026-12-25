@@ -114,9 +114,20 @@ for (const s of solids) {
 const centres = solids.map(s => middle(s.ring)), trees = [];
 while (trees.length < 4200) {
   const r = 230 + 2500 * rnd() ** 1.25, b = 255 + rnd() * 75, x = Math.sin(b * rad) * r, z = -Math.cos(b * rad) * r, y = ground(b, r);
-  if (y < 1 || arranged([x, z]) || (Math.abs(across([x, z])) < 11 && down([x, z]) < 1100) || centres.some(c => Math.abs(c[0] - x) < 7 && Math.abs(c[1] - z) < 7)) continue;
+  // No tree grows on the docks, north of the tracks.
+  if (-z > 700 || y < 1 || arranged([x, z]) || (Math.abs(across([x, z])) < 11 && down([x, z]) < 1100) || centres.some(c => Math.abs(c[0] - x) < 7 && Math.abs(c[1] - z) < 7)) continue;
   trees.push([+x.toFixed(1), +(-z).toFixed(1), +y.toFixed(2), +rnd().toFixed(3), +rnd().toFixed(3)]);
 }
 const fan = []; for (let j = 0; j < head.rings; j++) for (let i = 0; i < head.cols; i++) fan.push(+land[j * head.cols + i].toFixed(1));
-writeFileSync(process.argv[3], JSON.stringify({ axis: head.axis, length: head.length, profile: head.profile, crossings: head.crossings, bearing: head.bearing, half: head.half, cols: head.cols, rings: head.rings, radii: head.radii, land: fan, city, trees }));
+// The port: crane rails, the yard's edge and the grain silos, from OpenStreetMap.
+const port = { rails: [], silos: [], yard: null }, harbour = new URL('../bake/raw/port/port.json', import.meta.url);
+if (existsSync(harbour)) for (const e of JSON.parse(readFileSync(harbour, 'utf8')).elements) {
+  const t = e.tags ?? {}, q = e.geometry?.slice(0, -1).map(p => [+((p.lon - EYE.lon) * M_LON).toFixed(1), +((p.lat - EYE.lat) * M_LAT).toFixed(1)]);
+  if (!q?.length) continue;
+  const m = middle(q);
+  if (t.man_made === 'crane' && q.length === 4) port.rails.push({ id: e.id, ring: q });
+  else if (t.man_made === 'silo' && m[0] > -1200 && m[0] < -700) port.silos.push([+m[0].toFixed(1), +m[1].toFixed(1), Math.max(...q.map(p => Math.hypot(p[0] - m[0], p[1] - m[1])))]);
+  else if (t.name === 'Centerm') port.yard = q;
+}
+writeFileSync(process.argv[3], JSON.stringify({ port, axis: head.axis, length: head.length, profile: head.profile, crossings: head.crossings, bearing: head.bearing, half: head.half, cols: head.cols, rings: head.rings, radii: head.radii, land: fan, city, trees }));
 console.log(`${city.length} city buildings, ${city.filter(c => c.known).length} with a height, ${lent} of those lent by a neighbour, ${city.filter(c => c.box).length} gabled, ${trees.length} trees`);

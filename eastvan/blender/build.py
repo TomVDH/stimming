@@ -232,31 +232,55 @@ def cans():
 
 
 def asphalt():
+    """Old alley asphalt: stones in tar, cracks, damp round old rain, dirt at the edges."""
     n = Nodes('Asphalt')
     pos = n.new('ShaderNodeNewGeometry').outputs['Position']
     big, fine = n.noise(0.35, 5, pos), n.noise(70, 3, pos)
-    crack = n.new('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i={'Vector': n.new('ShaderNodeVectorMath', operation='ADD', i={0: pos, 1: n.new('ShaderNodeTexNoise', i={'Scale': 1.1, 'Detail': 5}).outputs[1]}).outputs[0], 'Scale': 0.42}).outputs[0]
-    # Cracks come and go; a full net would look like paving slabs.
+    wander = n.new('ShaderNodeVectorMath', operation='ADD', i={0: pos, 1: n.new('ShaderNodeTexNoise', i={'Scale': 1.1, 'Detail': 5}).outputs[1]}).outputs[0]
+    off = n.math('ABSOLUTE', n.new('ShaderNodeSeparateXYZ', i={0: n.new('ShaderNodeUVMap').outputs[0]}).outputs[0])
+    # Stones: each has its own grey, and the tar between them is black.
+    chip = n.new('ShaderNodeTexVoronoi', i={'Vector': pos, 'Scale': 75.0})
+    shade = n.new('ShaderNodeSeparateColor', i={0: chip.outputs[1]}).outputs[0]
+    base = n.mix(n.ramp(big, 0.35, 0.65), (0.020, 0.0215, 0.0245), (0.036, 0.0375, 0.0415))
+    base = n.mix(n.math('MULTIPLY', n.ramp(shade, 0.62, 0.95), 0.75), base, (0.105, 0.105, 0.108))
+    base = n.mix(n.math('MULTIPLY', n.ramp(chip.outputs[0], 0.35, 0.62), 0.6), base, (0.008, 0.008, 0.009))
+    # Long cracks come and go. A fine net breaks the surface in a few worn places.
+    crack = n.new('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i={'Vector': wander, 'Scale': 0.42}).outputs[0]
     line = n.math('MULTIPLY', n.ramp(crack, 0.010, 0.002), n.ramp(n.noise(0.5, 2, pos), 0.5, 0.62))
-    base = n.mix(n.ramp(big, 0.35, 0.65), (0.013, 0.0138, 0.016), (0.029, 0.0295, 0.032))
-    base = n.mix(n.math('MULTIPLY', n.ramp(fine, 0.4, 0.7), 0.35), base, (0.052, 0.052, 0.054))
-    base = n.mix(n.math('MULTIPLY', line, 0.8), base, (0.02, 0.02, 0.02))
-    # Old rain stands in the low middle of the alley.
-    uv = n.new('ShaderNodeSeparateXYZ', i={0: n.new('ShaderNodeUVMap').outputs[0]}).outputs[0]
-    off = n.math('ABSOLUTE', uv)
-    # Tyres polish two tracks. Gravel and dirt spread in from the edges.
-    track = n.math('MULTIPLY', n.ramp(n.math('ABSOLUTE', n.math('SUBTRACT', off, 0.85)), 0.42, 0.05), 0.4)
-    base = n.mix(track, base, (0.016, 0.016, 0.018))
-    edge = n.ramp(n.math('ADD', off, n.math('MULTIPLY', n.noise(1.6, 5, pos), 1.5)), 3.25, 3.75)
-    stones = n.new('ShaderNodeTexVoronoi', i={'Vector': pos, 'Scale': 26.0})
-    base = n.mix(edge, base, n.mix(n.new('ShaderNodeSeparateColor', i={0: stones.outputs[1]}).outputs[0], (0.034, 0.030, 0.026), (0.105, 0.098, 0.09)))
-    mid = n.ramp(off, 1.6, 0.2)
-    wet = n.math('MULTIPLY', n.ramp(n.noise(0.55, 3, pos), 0.525, 0.59), mid)
-    base = n.mix(n.math('MULTIPLY', wet, 0.65), base, (0.02, 0.021, 0.024))
-    rough = n.math('SUBTRACT', 0.88, n.math('MULTIPLY', wet, 0.83))
-    h = n.math('SUBTRACT', n.math('MULTIPLY', fine, 0.4), n.math('ADD', line, n.math('MULTIPLY', n.math('MULTIPLY', stones.outputs[0], edge), 2.2)))
-    b = n.new('ShaderNodeBump', i={'Height': h, 'Distance': 0.02, 'Strength': n.math('MULTIPLY', n.math('SUBTRACT', 1.0, wet), 0.5)}).outputs[0]
-    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': rough, 'Normal': b, 'Specular IOR Level': n.math('ADD', 0.08, n.math('MULTIPLY', wet, 0.45))}).outputs[0])
+    net = n.new('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i={'Vector': n.new('ShaderNodeVectorMath', operation='ADD', i={0: pos, 1: n.new('ShaderNodeTexNoise', i={'Scale': 5.0, 'Detail': 3}).outputs[1]}).outputs[0], 'Scale': 4.6}).outputs[0]
+    worn = n.math('MULTIPLY', n.ramp(n.noise(0.28, 3, pos), 0.56, 0.64), n.ramp(off, 0.9, 2.0))
+    line = n.math('MAXIMUM', line, n.math('MULTIPLY', n.ramp(net, 0.07, 0.015), worn))
+    base = n.mix(n.math('MULTIPLY', line, 0.85), base, (0.006, 0.006, 0.006))
+    # Tyres polish two tracks. Cars leak where they stand.
+    track = n.math('MULTIPLY', n.ramp(n.math('ABSOLUTE', n.math('SUBTRACT', off, 0.95)), 0.42, 0.05), 0.45)
+    base = n.mix(track, base, (0.013, 0.0135, 0.015))
+    oil = n.math('MULTIPLY', n.ramp(n.noise(1.9, 2, pos), 0.70, 0.76), n.ramp(off, 0.8, 1.8))
+    base = n.mix(n.math('MULTIPLY', oil, 0.8), base, (0.005, 0.005, 0.006))
+    # Grit gathers at the edges.
+    edge = n.ramp(n.math('ADD', off, n.math('MULTIPLY', n.noise(1.6, 5, pos), 1.5)), 3.4, 4.0)
+    stones = n.new('ShaderNodeTexVoronoi', i={'Vector': pos, 'Scale': 30.0})
+    base = n.mix(edge, base, n.mix(n.new('ShaderNodeSeparateColor', i={0: stones.outputs[1]}).outputs[0], (0.030, 0.028, 0.026), (0.10, 0.096, 0.09)))
+    # Old rain stands in the low middle. The asphalt round it is damp, dark and dull.
+    pool, mid = n.noise(0.55, 3, pos), n.ramp(off, 1.6, 0.2)
+    wet, damp = (n.math('MULTIPLY', n.ramp(pool, lo, hi), mid) for lo, hi in ((0.535, 0.560), (0.44, 0.545)))
+    base = n.mix(n.math('MULTIPLY', damp, 0.72), base, (0.0065, 0.007, 0.008))
+    base = n.mix(n.math('MULTIPLY', wet, 0.8), base, (0.010, 0.010, 0.011))
+    rough = n.math('SUBTRACT', n.math('SUBTRACT', 0.95, n.math('MULTIPLY', damp, 0.38)), n.math('MULTIPLY', wet, 0.54))
+    h = n.math('SUBTRACT', n.math('MULTIPLY', chip.outputs[0], -0.55), n.math('ADD', line, n.math('MULTIPLY', n.math('MULTIPLY', stones.outputs[0], edge), 2.0)))
+    b = n.new('ShaderNodeBump', i={'Height': h, 'Distance': 0.012, 'Strength': n.math('MULTIPLY', n.math('SUBTRACT', 1.0, wet), 0.55)}).outputs[0]
+    shine = n.math('ADD', 0.02, n.math('ADD', n.math('MULTIPLY', damp, 0.12), n.math('MULTIPLY', wet, 0.4)))
+    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': rough, 'Normal': b, 'Specular IOR Level': shine}).outputs[0])
+
+
+def gravel():
+    """Loose crushed stone for the car pads."""
+    n = Nodes('Gravel')
+    pos = n.new('ShaderNodeNewGeometry').outputs['Position']
+    a = n.new('ShaderNodeTexVoronoi', i={'Vector': pos, 'Scale': 34.0})
+    base = n.mix(n.new('ShaderNodeSeparateColor', i={0: a.outputs[1]}).outputs[0], (0.045, 0.042, 0.039), (0.15, 0.145, 0.138))
+    base = n.mix(n.ramp(a.outputs[0], 0.3, 0.62), base, (0.012, 0.010, 0.008))
+    base = n.mix(n.math('MULTIPLY', n.ramp(n.noise(1.4, 5, pos), 0.45, 0.65), 0.65), base, (0.050, 0.036, 0.023))
+    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 1.0, 'Specular IOR Level': 0.04, 'Normal': n.bump(n.math('MULTIPLY', a.outputs[0], -1.0), 0.9, 0.02)}).outputs[0])
 
 
 def ground():
@@ -267,7 +291,8 @@ def ground():
     sea = n.new('ShaderNodeAttribute', attribute_name='sea').outputs['Fac']
     cam = n.new('ShaderNodeCameraData').outputs['View Distance']
     grass = n.mix(n.ramp(n.noise(0.9, 6, pos), 0.35, 0.65), (0.030, 0.050, 0.012), (0.070, 0.082, 0.022))
-    grass = n.mix(n.ramp(n.noise(0.25, 4, pos), 0.55, 0.7), grass, (0.075, 0.052, 0.032))
+    grass = n.mix(n.ramp(n.noise(0.25, 4, pos), 0.55, 0.7), grass, (0.040, 0.029, 0.019))
+    grass = n.mix(n.math('MULTIPLY', n.ramp(n.noise(38, 3, pos), 0.42, 0.62), 0.6), grass, (0.012, 0.017, 0.006))
     town = n.mix(n.ramp(n.noise(0.02, 6, pos), 0.4, 0.6), (0.022, 0.030, 0.017), (0.052, 0.050, 0.044))
     wood = n.mix(n.ramp(n.noise(0.004, 8, pos), 0.4, 0.62), (0.014, 0.026, 0.02), (0.05, 0.062, 0.042))
     snow = n.math('MULTIPLY', n.ramp(n.math('ADD', z, n.math('MULTIPLY', n.noise(0.004, 9, pos), 420.0)), 1130.0, 1290.0), 0.85)
@@ -347,13 +372,15 @@ def leaf(name, a, b):
     return n.done(n.new('ShaderNodeMixShader', i={0: 0.45, 1: front, 2: back}).outputs[0])
 
 
+BOXES = {'box rust': (0.30, 0.055, 0.03), 'box blue': (0.03, 0.09, 0.22), 'box orange': (0.50, 0.16, 0.03), 'box green': (0.03, 0.15, 0.08), 'box grey': (0.30, 0.31, 0.31), 'box white': (0.55, 0.55, 0.52), 'box teal': (0.03, 0.20, 0.24)}
 WALLS = [('Oxblood', (0.20, 0.035, 0.028)), ('Deep teal', (0.035, 0.13, 0.14)), ('Ochre', (0.42, 0.25, 0.07)), ('Moss', (0.13, 0.16, 0.075)), ('Heritage blue', (0.10, 0.17, 0.25)), ('Cream', (0.58, 0.51, 0.38)), ('Slate', (0.13, 0.14, 0.155)), ('Plum', (0.16, 0.07, 0.10))]
 STUCCO = [('Stucco white', (0.62, 0.60, 0.55)), ('Stucco pink', (0.55, 0.36, 0.30)), ('Stucco mint', (0.36, 0.46, 0.38)), ('Stucco grey', (0.33, 0.33, 0.32)), ('Stucco buff', (0.52, 0.42, 0.28))]
 M = {f'wall {k}': boards(f'Siding {k}', c, 0.13, wear=0.35) for k, c in WALLS}
 M.update({f'shake {k}': shakes(f'Shakes {k}', c) for k, c in WALLS})
 M.update({k: plain(k, c, 0.95, vary=0.14, scale=0.8, bump=0.7) for k, c in STUCCO})
 M.update({
-    'asphalt': asphalt(), 'ground': ground(), 'facade': facade(), 'warehouse': warehouse(),
+    'asphalt': asphalt(), 'ground': ground(), 'facade': facade(), 'warehouse': warehouse(), 'crane': plain('Crane orange', (0.56, 0.115, 0.02), 0.55, vary=0.08, scale=0.4), 'crane grey': plain('Trestle', (0.30, 0.30, 0.29), 0.8), 'silo': plain('Silo concrete', (0.33, 0.315, 0.285), 0.92, vary=0.18, scale=0.12), 'dark hull': plain('Black hull', (0.012, 0.013, 0.016), 0.5), 'blue hull': plain('Blue hull', (0.02, 0.06, 0.14), 0.5), 'red hull': plain('Red paint', (0.24, 0.035, 0.025), 0.65),
+    **{k: plain(k.capitalize(), c, 0.6, vary=0.12, scale=0.5) for k, c in BOXES.items()}, 'gravel': gravel(), 'tar': plain('Tar seal', (0.004, 0.004, 0.0045), 0.75, vary=0.05, shine=0.03), 'dandelion': plain('Dandelion', (0.75, 0.50, 0.02), 0.8, vary=0.08), 'petal': leaf('Fallen petals', (0.60, 0.36, 0.42), (0.80, 0.62, 0.66)), 'grate': plain('Iron grate', (0.03, 0.028, 0.027), 0.6, 0.7),
     'condo': tower('Condo tower', 3.0, 2.9, (0.05, 0.97, 0.14, 1.0), (0.42, 0.42, 0.40), (0.035, 0.075, 0.08), 0.07, 0.05, slab=0.14),
     'office': tower('Office tower', 1.6, 3.9, (0.07, 1.0, 0.16, 1.0), (0.05, 0.055, 0.06), (0.022, 0.034, 0.046), 0.05, 0.0, by_floor=True, warm=(1.0, 0.80, 0.55)),
     'punched': tower('Concrete tower', 3.1, 3.2, (0.24, 0.78, 0.30, 0.80), None, (0.025, 0.03, 0.036), 0.12, 0.045),
@@ -366,7 +393,7 @@ M.update({
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
     'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': plain('Galvanised steel', (0.30, 0.32, 0.33), 0.5, 0.75, vary=0.2, scale=14), 'can': cans(), 'timber': planks('Crossarm timber', (0.20, 0.155, 0.11)),
-    'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'patch': plain('New asphalt', (0.014, 0.014, 0.016), 0.9, scale=40, bump=0.4), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
+    'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'patch': plain('New asphalt', (0.011, 0.0115, 0.013), 0.95, scale=60, bump=0.5, shine=0.015), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
     'porcelain': plain('Insulator', (0.16, 0.07, 0.04), 0.25), 'bin green': plain('Green bin', (0.02, 0.10, 0.04), 0.5, vary=0.15), 'bin grey': plain('Grey bin', (0.06, 0.065, 0.07), 0.5, vary=0.15), 'bin blue': plain('Blue box', (0.02, 0.08, 0.26), 0.5, vary=0.15),
     'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (1, 0.8, 0.5), 0.4, emit=((1.0, 0.66, 0.32), 14.0)),
     'flat roof': plain('Flat roof', (0.062, 0.060, 0.060), 0.95, vary=0.3, scale=1.4, bump=0.3), 'shingle green': boards('Green shingles', (0.055, 0.075, 0.06), 0.14, rough=0.95), 'shingle grey': boards('Grey shingles', (0.15, 0.15, 0.155), 0.14, rough=0.95), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
@@ -972,6 +999,59 @@ for k, i in ((10, 2), (11, 2), (15, 1), (19, 2), (20, 2), (21, 2), (27, 1), (34,
     patch.face([(x, y, lane_z(y) + 0.106 - 0.07 * (1 - abs(x) / 3.35)) for x, y in q], 'patch')
 patch.done()
 
+# Tar seals the old cracks. It runs in thin crooked lines, and round each patch.
+tar = Build('Tar seams', ALLEY, FRAME)
+lift = lambda x, y: lane_z(y) + 0.109 - 0.07 * (1 - abs(x) / 3.35)
+
+
+def seam(pts, wide):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        # Rain covers the low middle, so no seam lies there. It would float like a stick.
+        if min(abs(x0), abs(x1)) < 1.15 and wide < 0.06:
+            continue
+        d = Vector((y0 - y1, x1 - x0)).normalized() * wide * R.uniform(0.35, 0.65)
+        tar.face([(x, y, lift(x, y)) for x, y in ((x0 + d.x, y0 + d.y), (x0 - d.x, y0 - d.y), (x1 - d.x, y1 - d.y), (x1 + d.x, y1 + d.y))][::-1], 'tar')
+
+
+for x, y, a, n in ((-2.6, 3.0, 1.25, 26), (2.4, 5.5, 1.9, 22), (-0.4, 9.0, 0.5, 14), (1.9, 13.0, 1.6, 30), (-2.2, 16.0, 1.2, 24), (0.6, 22.0, 2.4, 18), (-1.5, 27.0, 1.5, 30), (2.2, 34.0, 1.8, 26), (-2.4, 41.0, 1.3, 30), (1.0, 52.0, 1.7, 30)):
+    pts = [(x, y)]
+    for _ in range(n):
+        a += R.gauss(0, 0.32) + (1.57 - a) * 0.05
+        x, y = x + math.cos(a) * 0.22, y + math.sin(a) * 0.22
+        if abs(x) > 3.0:
+            break
+        pts.append((x, y))
+    if len(pts) > 2:
+        seam(pts, 0.055)
+for k, i in ((10, 2), (11, 2), (15, 1), (19, 2)):
+    a, c = -14 + k * 2.5, -11.5 + k * 2.5
+    x0, x1 = xs[i] + (0.35 if i == 2 else 0.1), xs[i + 1] - (0.1 if i == 2 else 0.35)
+    for run in (((x0, a), (x1, a)), ((x1, a), (x1, c)), ((x1, c), (x0, c)), ((x0, c), (x0, a))):
+        seam([(run[0][0] + (run[1][0] - run[0][0]) * q / 8, run[0][1] + (run[1][1] - run[0][1]) * q / 8) for q in range(9)], 0.06)
+tar.done()
+
+# A street drain sits in the low middle, where the water goes.
+drain = Build('Drain', ALLEY, FRAME)
+for x, y in ((0.12, 10.4), (0.1, 58.0)):
+    z = lane_z(y) + 0.045
+    drain.box((x, y, z - 0.02), (0.62, 0.62, 0.06), 'concrete')
+    drain.box((x, y, z + 0.012), (0.46, 0.46, 0.012), 'wire')
+    for k in range(7):
+        drain.box((x - 0.195 + k * 0.065, y, z + 0.024), (0.03, 0.46, 0.018), 'grate')
+    for k in (-0.2, 0.2):
+        drain.box((x, y + k, z + 0.024), (0.46, 0.04, 0.018), 'grate')
+drain.done()
+
+# Three car pads: two worn wheel tracks each, with grass between them.
+PADS = (2.1, 12.2, 21.6)
+pads = Build('Wheel tracks', ALLEY, FRAME)
+for c in PADS:
+    for off in (-0.8, 0.8):
+        edge = [(3.15 + 5.7 * k / 26, c + off + 0.07 * math.sin(k * 0.6 + c), 0.27 + 0.07 * math.sin(k * 1.9 + c * 3) + R.uniform(-0.05, 0.05)) for k in range(27)]
+        for (x0, y0, w0), (x1, y1, w1) in zip(edge, edge[1:]):
+            pads.face([(x, y, yard(x, y) + 0.018) for x, y in ((x0, y0 - w0), (x1, y1 - w1), (x1, y1 + w1), (x0, y0 + w0))], 'gravel')
+pads.done(True)
+
 # ---------- the city ----------
 TONES = [(0.42, 0.40, 0.37), (0.30, 0.31, 0.33), (0.50, 0.46, 0.40), (0.22, 0.27, 0.30), (0.33, 0.22, 0.17), (0.55, 0.54, 0.52), (0.16, 0.20, 0.23)]
 v, f, mats, uvs, tone = [], [], [], [], []
@@ -1132,8 +1212,201 @@ def science_world():
     b.done()
 
 
+# ---------- the port ----------
+
+
+class Place:
+    """A local frame at the port: a along the quay, o out over the water, z up."""
+
+    def __init__(self, b, e, n, along, out, z=None):
+        self.b, (x, y, g) = b, site(e, n)
+        self.c, self.a, self.o = Vector((x, y, g if z is None else z)), Vector((*along, 0)), Vector((*out, 0))
+
+    def p(self, a, o, z):
+        return self.c + self.a * a + self.o * o + Vector((0, 0, z))
+
+    def box(self, c, s, mat):
+        # Boxes turn with the quay.
+        self.b.box(self.p(*c), s, mat, math.atan2(self.a.y, self.a.x))
+
+    def beam(self, p, q, wide, mat, n=4):
+        self.b.tube(self.p(*p), self.p(*q), wide * 0.7, wide * 0.7, mat, n, False)
+
+
+def crane(b, e, n, along, out, up):
+    """A quay crane: a portal on rails, an A-frame, and a boom that lies out or stands up."""
+    k = Place(b, e, n, along, out)
+    for a in (-9, 9):
+        for o in (-15, 15):
+            k.box((a, o, 1.2), (7, 2.2, 2.4), 'crane')
+            k.beam((a, o, 2), (a, o, 43), 1.9, 'crane')
+        k.beam((a, -15, 15), (a, 15, 15), 1.6, 'crane')
+        k.beam((a, -15, 15), (a, 15, 42), 1.0, 'crane')
+        k.beam((a, -15, 43), (a, 15, 43), 1.9, 'crane')
+        k.beam((a, 12, 43), (a * 0.4, 10, 71), 1.4, 'crane')
+        k.beam((a * 0.4, 10, 71), (a, -15, 43), 0.8, 'crane')
+    for o in (-15, 15):
+        k.beam((-9, o, 15), (9, o, 15), 1.3, 'crane')
+        k.beam((-9, o, 41), (9, o, 41), 1.5, 'crane')
+    k.beam((-3.6, 10, 71), (3.6, 10, 71), 1.2, 'crane')
+    tip = (15 + 57 * math.cos(math.radians(80)), 45 + 57 * math.sin(math.radians(80))) if up else (72, 45)
+    for a in (-3.2, 3.2):
+        k.beam((a, -34, 45), (a, 15, 45), 1.7, 'crane')
+        k.beam((a, 15, 45), (a, *tip), 1.6, 'crane')
+        # Stays run from the peak to the boom.
+        for f in (0.5, 0.96):
+            k.beam((a, 10, 71), (a, 15 + (tip[0] - 15) * f, 45 + (tip[1] - 45) * f), 0.42, 'crane', 3)
+        k.beam((a, 10, 71), (a, -32, 45.5), 0.42, 'crane', 3)
+    for f in (0.0, 0.25, 0.5, 0.75, 1.0):
+        q = (15 + (tip[0] - 15) * f, 45 + (tip[1] - 45) * f)
+        k.beam((-3.2, *q), (3.2, *q), 0.8, 'crane', 3)
+    k.box((0, -22, 49), (9, 14, 6), 'box white')
+    if not up:
+        k.box((0, 38, 42.4), (4, 5, 3), 'box white')
+        for a in (-1.4, 1.4):
+            k.beam((a, 38, 41), (a, 38, 30), 0.12, 'wire', 3)
+        k.box((0, 38, 28.6), (12.2, 2.4, 2.6), R.choice(list(BOXES)))
+
+
+def stack(k, a0, a1, o, wide, tiers, z0=0.0, gaps=True):
+    """Containers in one block, 40 ft long. Each column has its own height."""
+    a = a0 + 6.2
+    while a < a1 - 6:
+        if not gaps or R.random() > 0.07:
+            for w in range(wide):
+                high = max(0, tiers - (R.choice((0, 0, 0, 1, 1, 2, 3)) if gaps else R.choice((0, 0, 0, 1))))
+                for t in range(high):
+                    k.box((a, o + (w - wide / 2 + 0.5) * 2.55, z0 + 1.3 + t * 2.6), (12.1, 2.42, 2.56), R.choice(list(BOXES)))
+        a += 12.9 if (a - a0) % 78 > 13 else 17
+
+
+def hull(k, long, wide, high, mat, foot='red hull', bow=0.16):
+    """A ship's hull: a pointed bow, a full stern, red below the load line."""
+    side = [(-0.5, 0.42), (-0.47, 0.5), (0.5 - bow, 0.5), (0.5 - bow * 0.5, 0.33), (0.5, 0.0)]
+    ring = [(x * long, y * wide) for x, y in side] + [(x * long, -y * wide) for x, y in side[-2::-1]]
+    row = lambda z, flare=1.0: [k.p(a * (1 + (flare - 1) * max(0, a) / long), o, z) for a, o in ring]
+    levels = [(row(-1), row(high * 0.2), foot), (row(high * 0.2), row(high, 1.05), mat)]
+    for lo, hi, m in levels:
+        for i in range(len(lo)):
+            j = (i + 1) % len(lo)
+            k.b.face([lo[i], lo[j], hi[j], hi[i]][::-1], m)
+    k.b.face(row(high, 1.05)[::-1], 'flat roof')
+
+
+def container_ship(b, e, n, along, out):
+    k = Place(b, e, n, along, out, 0.0)
+    hull(k, 294, 32, 18, 'dark hull')
+    stack(k, -128, -84, 0, 12, 5, 18.5, False)
+    stack(k, -58, 112, 0, 12, 6, 18.5, False)
+    k.box((-71, 0, 34), (15, 30, 33), 'white steel')
+    for z in (37, 41, 45, 49):
+        k.box((-63.2, 0, z), (0.6, 27, 1.3), 'glass')
+    k.box((-71, 0, 51.6), (13, 34, 2.4), 'white steel')
+    k.box((-88, 0, 44), (7, 7, 18), 'box orange')
+    k.beam((-69, 0, 52), (-69, 0, 64), 0.5, 'white steel')
+
+
+def freighter(b, e, n, turn, long=190, mat='dark hull'):
+    """A bulk carrier at anchor: a long low deck with hatches and four cranes."""
+    a = math.radians(turn)
+    k = Place(b, e, n, (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a)), 0.0)
+    hull(k, long, 30, 13, mat)
+    k.box((-long * 0.41, 0, 24), (14, 26, 22), 'white steel')
+    k.box((-long * 0.41 + 7.2, 0, 32), (0.6, 24, 1.6), 'glass')
+    k.box((-long * 0.455, 0, 30), (6, 6, 14), 'box blue')
+    for i in range(5):
+        a0 = -long * 0.29 + i * long * 0.145
+        k.box((a0, 0, 14.2), (long * 0.10, 17, 2.4), 'red hull')
+        if i < 4:
+            a1 = a0 + long * 0.0725
+            k.beam((a1, 0, 13), (a1, 0, 27), 1.5, 'box white')
+            k.beam((a1, 0, 26), (a1 + 20, 3, 33), 0.8, 'box white')
+
+
+def grain(b, silos):
+    """Two rows of concrete silos, a gallery on top, a tall head house, belts to the berth."""
+    for e, n, r in silos:
+        if not (-880 < e < -820):
+            continue
+        c = site(e, n)
+        loft(b, [ring_at(c, r, -2, 12), ring_at(c, r, 34, 12)], 'silo')
+    k = Place(b, -851.5, 866, (0, 1), (1, 0))
+    k.box((0, 0, 35), (178, 33, 2), 'silo')
+    k.box((2, 0, 40), (170, 13, 8), 'crane grey')
+    k.box((-96, 0, 31), (26, 30, 66), 'silo')
+    k.box((-96, 0, 67), (18, 20, 8), 'crane grey')
+    for z in range(8, 60, 9):
+        k.box((-96, 15.1, z), (18, 0.4, 1.8), 'glass')
+    k.beam((88, 0, 40), (140, -4, 30), 3.4, 'white steel')
+    k.box((205, -14, 27), (150, 4.5, 4.5), 'white steel')
+    for a in range(140, 281, 28):
+        k.box((a, -14, 12), (2, 3.6, 26), 'crane grey')
+        k.beam((a, -14, 28), (a, -36, 21), 1.6, 'white steel')
+
+
+def in_ring(ring, x, y):
+    on = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            on = not on
+    return on
+
+
+def the_port():
+    port = D.get('port') or {}
+    rails = {q['id']: q['ring'] for q in port.get('rails', [])}
+    if not rails:
+        return
+    b = Build('Port cranes', CITY)
+    cargo = Build('Port containers', CITY)
+    ships = Build('Ships', CITY)
+    # Each quay: its two ends, and which cranes hold their boom up.
+    for ident, count, up in ((113607396, 7, {0, 2, 3, 6}), (113607394, 6, {1, 2, 4, 5}), (1172622388, 2, {0, 1})):
+        ring = rails[ident]
+        pairs = sorted(zip(ring, ring[1:] + ring[:1]), key=lambda s: -math.dist(*s))[:2]
+        (p, q), mid = max(pairs, key=lambda s: s[0][1] + s[1][1]), [sum(v[i] for v in ring) / 4 for i in (0, 1)]
+        long = math.dist(p, q)
+        along = ((q[0] - p[0]) / long, (q[1] - p[1]) / long)
+        out = (-along[1], along[0])
+        if ident == 1172622388:
+            out = out if out[0] < 0 else (-out[0], -out[1])
+        elif out[1] < 0:
+            out = (-out[0], -out[1])
+        for i in range(count):
+            f = (i + 0.5) / count - 0.5 + R.uniform(-0.03, 0.03)
+            crane(b, mid[0] + along[0] * long * f - out[0] * 10, mid[1] + along[1] * long * f - out[1] * 10, along, out, i in up)
+        if ident == 113607396:
+            container_ship(ships, mid[0] + along[0] * 60 + out[0] * 34, mid[1] + along[1] * 60 + out[1] * 34, along, out)
+            # The yard lies behind the cranes, in rows along the quay.
+            for row in range(7):
+                o = -62 - row * 29
+                for block in range(-4, 4):
+                    e, n = (mid[i] + along[i] * (block + 0.5) * 84 + out[i] * o for i in (0, 1))
+                    # The map's yard is newer than the height data, so part of it is still sea.
+                    if in_ring(port['yard'], e, n) and site(e, n)[2] > 0.8:
+                        stack(Place(cargo, e, n, along, out), -39, 39, 0, 6, 5)
+    for q in port['rails']:
+        ring, size = q['ring'], sorted(math.dist(a, c) for a, c in zip(q['ring'], q['ring'][1:] + q['ring'][:1]))
+        if q['id'] in (113607396, 113607394, 1172622388) or size[0] < 15:
+            continue
+        p, r = max(zip(ring, ring[1:] + ring[:1]), key=lambda s: math.dist(*s))
+        mid, long = [sum(v[i] for v in ring) / 4 for i in (0, 1)], math.dist(p, r)
+        along = ((r[0] - p[0]) / long, (r[1] - p[1]) / long)
+        stack(Place(cargo, *mid, along, (-along[1], along[0])), -long / 2, min(long / 2, -long / 2 + 190), 0, 6, 4)
+    grain(b, port['silos'])
+    # Ships wait on the inlet. Their places are chosen for the picture.
+    freighter(ships, -1500, 1905, 96)
+    freighter(ships, -2350, 2450, 70, 180, 'blue hull')
+    freighter(ships, -905, 1225, 2, 185, 'blue hull')
+    b.done()
+    cargo.done()
+    ships.done()
+
+
 def taken(e, n, s):
     """True when a landmark stands in place of this map building."""
+    if -880 < e < -820 and 760 < n < 960 and s['h'] > 20:
+        return True
     if math.hypot(e + 3278.5, n - 846) < 13 and (s['h'] > 118 or 'lift' in s):
         return True
     x, y = e + 3199, n - 1291
@@ -1149,6 +1422,7 @@ canada_place()
 if stadium:
     bc_place(stadium['ring'])
 science_world()
+the_port()
 
 ROOF_OF = {'shingle': 1, 'flat roof': 2, 'shingle brown': 3, 'shingle green': 4, 'shingle grey': 5}
 for s in D['city']:
@@ -1249,11 +1523,12 @@ near.done(True)
 FULL, MID, LOW, DOT = 0, 1, 2, 3
 
 
-def card(b, c, k, mat):
+def card(b, c, k, mat, sides=5):
+    """A ragged leaf or petal. An even square would read as confetti."""
     e = Vector([R.gauss(0, 1) for _ in range(3)]).normalized()
     u = e.orthogonal().normalized()
-    w = e.cross(u) * k
-    b.face([c - u * k - w, c + u * k - w, c + u * k + w, c - u * k + w], mat)
+    w, a = e.cross(u), R.uniform(0, 6.283)
+    b.face([c + (u * math.cos(a + 6.283 * i / sides) + w * math.sin(a + 6.283 * i / sides)) * k * R.uniform(0.75, 1.35) for i in range(sides)], mat)
 
 
 def tree(name, kind, level):
@@ -1263,8 +1538,8 @@ def tree(name, kind, level):
         q = p + d * long
         b.tube(p, q, r, r * 0.68, 'bark', (7, 5, 4)[level] if r > 0.03 else 3, False)
         if n == 0:
-            for _ in range(({'blossom': 46, 'bud': 14}, {'blossom': 8, 'bud': 3})[level][kind]):
-                card(b, q + Vector([R.gauss(0, 0.28) for _ in range(3)]), R.uniform(0.05, 0.10) * (0.52, 1.8)[level], kind)
+            for _ in range(({'blossom': 44, 'bud': 14}, {'blossom': 8, 'bud': 3})[level][kind]):
+                card(b, q + Vector([R.gauss(0, 0.28) for _ in range(3)]), R.uniform(0.05, 0.10) * (0.46, 1.5)[level], kind)
             return
         for _ in range(R.choice((2, 3, 3))):
             e = (d + Vector([R.uniform(-0.75, 0.75), R.uniform(-0.75, 0.75), R.uniform(-0.15, 0.55)])).normalized()
@@ -1297,7 +1572,7 @@ SORTS = {(k, g): [tree(f'{k} tree {i} {"near middle far distant".split()[g]}', k
 
 def plant(kind, p, scale, parent=None):
     d = math.hypot(p[0], p[1])
-    ob = bpy.data.objects.new(f'{kind} tree', R.choice(SORTS[kind, FULL if d < 62 else MID if d < 190 else LOW if d < 520 else DOT]))
+    ob = bpy.data.objects.new(f'{kind} tree', R.choice(SORTS[kind, FULL if d < 32 else MID if d < 190 else LOW if d < 520 else DOT]))
     ob.location, ob.rotation_euler.z, ob.scale = p, R.uniform(0, 6.28), (scale,) * 3
     ob.parent = parent
     PLANTS.objects.link(ob)
@@ -1357,27 +1632,87 @@ for s in (-1, 1):
         y += 10.06
 beds.done()
 
-tufts = []
-for i in range(4):
-    b = Build(f'Tuft {i}', PLANTS)
-    for _ in range(13):
-        a, r, h = R.uniform(0, 6.283), abs(R.gauss(0, 0.07)), R.uniform(0.07, 0.24)
-        c, o = Vector((math.cos(a) * r, math.sin(a) * r, 0)), Vector((math.cos(a), math.sin(a), 0)) * h * R.uniform(0.1, 0.7)
-        s = Vector((-math.sin(a), math.cos(a), 0)) * 0.008
+def tuft(name, blades, low, high, spread, lean):
+    b = Build(name, PLANTS)
+    for _ in range(blades):
+        a, r, h = R.uniform(0, 6.283), abs(R.gauss(0, spread)), R.uniform(low, high)
+        c, o = Vector((math.cos(a) * r, math.sin(a) * r, 0)), Vector((math.cos(a + R.gauss(0, 0.6)), math.sin(a + R.gauss(0, 0.6)), 0)) * h * R.uniform(0.1, lean)
+        s = Vector((-math.sin(a), math.cos(a), 0)) * (0.0035 + h * 0.016)
         b.face([c - s, c + s, c + o * 0.5 + s * 0.7 + Vector((0, 0, h * 0.7)), c + o + Vector((0, 0, h))], 'grass')
     ob = b.done()
     PLANTS.objects.unlink(ob)
-    tufts.append(ob.data)
-for _ in range(7000):
-    y, s = -6 + 100 * R.random() ** 1.9, R.choice((-1, 1, 1))
-    pad = s > 0 and y < 26
-    x = s * (3.2 + 5.9 * R.random() if pad else 3.25 + abs(R.gauss(0, 0.14)))
-    if street(y, 6):
-        continue
-    ob = bpy.data.objects.new('Tuft', R.choice(tufts))
-    ob.location, ob.rotation_euler.z, ob.scale = (x, y, yard(x, y) + (0.03 if abs(x) < 3.5 else 0)), R.uniform(0, 6.28), (R.uniform(0.4, 1.05),) * 3
+    return ob.data
+
+
+SHORT = [tuft(f'Short grass {i}', 11, 0.03, 0.095, 0.085, 0.9) for i in range(4)]
+TALL = [tuft(f'Tall grass {i}', 16, 0.10, 0.34, 0.055, 0.75) for i in range(4)]
+
+
+def sow(shapes, x, y, scale, z=None):
+    ob = bpy.data.objects.new('Tuft', R.choice(shapes))
+    ob.location, ob.rotation_euler.z, ob.scale = (x, y, yard(x, y) if z is None else z), R.uniform(0, 6.28), (scale,) * 3
     ob.parent = FRAME
     PLANTS.objects.link(ob)
+
+
+def on_track(x, y):
+    return any(abs(abs(y - c) - 0.8) < 0.33 for c in PADS)
+
+
+# The pads: short grass, thick near the eye. Wheel tracks and worn earth stay thin.
+bald = lambda x, y: math.sin(x * 1.7 + y * 0.6) + math.sin(y * 1.1 - x * 0.5) + math.sin(x * 0.7 + y * 2.3) * 0.6
+for _ in range(15000):
+    y, x = 3.0 + 23.5 * R.random() ** 1.35, R.uniform(3.25, 9.1)
+    if on_track(x, y) and R.random() < 0.93 or bald(x, y) > 1.25 and R.random() < 0.8:
+        continue
+    sow(SHORT, x, y, R.uniform(0.7, 1.35))
+# Tall clumps stand where no mower and no wheel goes.
+for _ in range(620):
+    y = 1.0 + 26 * R.random()
+    sow(TALL, 9.1 - abs(R.gauss(0, 0.16)), y, R.uniform(0.6, 1.25))
+for c in PADS:
+    for _ in range(26):
+        sow(TALL, R.uniform(4.2, 8.8), c + R.gauss(0, 0.2), R.uniform(0.35, 0.7))
+for _ in range(2300):
+    y, s = -4 + 100 * R.random() ** 1.8, R.choice((-1, 1))
+    if not street(y, 6) and not (s > 0 and y < 26 and on_track(3.3, y)):
+        x = s * (3.24 + abs(R.gauss(0, 0.13)))
+        sow(R.choice((SHORT, TALL)), x, y, R.uniform(0.45, 0.95), yard(x, y) + 0.03)
+# Weeds find the cracks near the edges of the asphalt.
+for _ in range(90):
+    y, x = 3 + 45 * R.random() ** 1.5, R.choice((-1, 1)) * R.uniform(2.3, 3.2)
+    if not street(y, 6):
+        sow(SHORT, x, y, R.uniform(0.35, 0.7), lift(x, y) - 0.004)
+
+flower = Build('Dandelion head', PLANTS)
+flower.tube((0, 0, 0), (0.006, 0, 0.115), 0.0025, 0.002, 'grass', 3, False)
+flower.tube((0.006, 0, 0.11), (0.006, 0, 0.122), 0.008, 0.021, 'dandelion', 9)
+flower = flower.done()
+PLANTS.objects.unlink(flower)
+for _ in range(210):
+    a, y0, x0 = R.uniform(0, 6.283), R.choice((4.6, 7.4, 9.8, 14.6, 17.0, 19.2, 24.0)), R.uniform(4.0, 8.6)
+    x, y = x0 + math.cos(a) * abs(R.gauss(0, 0.8)), y0 + math.sin(a) * abs(R.gauss(0, 0.9))
+    if 3.4 < x < 9.0 and not on_track(x, y):
+        sow([flower.data], x, y, R.uniform(0.6, 1.1))
+
+# Fallen petals: thick under the tree and along the fence, thin on the asphalt.
+fallen = []
+for i in range(4):
+    b = Build(f'Petals {i}', PLANTS)
+    for _ in range(26):
+        x, y, a, k = R.gauss(0, 0.33), R.gauss(0, 0.33), R.uniform(0, 6.283), R.uniform(0.009, 0.016)
+        b.face([(x + math.cos(a + 1.5708 * q) * k * (1.25 if q % 2 else 0.8), y + math.sin(a + 1.5708 * q) * k * (1.25 if q % 2 else 0.8), R.uniform(0.001, 0.008)) for q in range(4)], 'petal')
+    ob = b.done()
+    PLANTS.objects.unlink(ob)
+    fallen.append(ob.data)
+for _ in range(330):
+    x, y = 8.7 - abs(R.gauss(0, 2.6)), 17.0 + R.gauss(0, 5.0)
+    if x > 3.4 and 2 < y < 27:
+        sow(fallen, x, y, R.uniform(0.7, 1.3), yard(x, y) + 0.03)
+for _ in range(120):
+    x, y = R.uniform(0.5, 3.2) if R.random() < 0.7 else R.uniform(-3, 0.5), 15 + R.gauss(0, 6)
+    if y > 3:
+        sow(fallen, x, y, R.uniform(0.7, 1.4), lift(x, y))
 
 # ---------- camera, sun and sky ----------
 cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))

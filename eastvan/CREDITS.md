@@ -49,6 +49,7 @@ The Blender scene (`eastvan/blender/`) also uses:
 
 | File | Source | Author | Licence | Fetched |
 |---|---|---|---|---|
+| `bake/raw/port/port.json` (crane rails, piers, silos and yards at the port) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-25 |
 | `bake/raw/roofs/downtown.geojson` (5,226 measured roof pieces, downtown; 3.9 MB; approved by Tom) | <https://opendata.vancouver.ca/explore/dataset/building-footprints-2009/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-12-25 |
 | `bake/raw/roofs/strathcona-dtes.geojson` (2,396 measured roof pieces, Strathcona and the Downtown Eastside; 1.6 MB; approved by Tom) | <https://opendata.vancouver.ca/explore/dataset/building-footprints-2009/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-12-25 |
 

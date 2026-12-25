@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:57:19Z
-updated_at: 2026-12-25T11:46:04Z
+updated_at: 2026-12-25T11:56:00Z
 parent: stimming-fyt4
 ---
 
@@ -42,3 +42,6 @@ Tom, 2026-12-25: "let's try with blender first here for the heck of it". The thr
 - Tom: "Download downtown roofs". 5,226 pieces for downtown. 195 newer, taller buildings and 606 with more parts on the map stay as mapped. All parts of one tower share a colour now. Harbour Centre's disc, Canada Place, BC Place and Science World are still plain blocks.
 
 - Tom: "Build them". Harbour Centre's lookout, the Canada Place sails, BC Place and Science World stand on their real sites. Sites, outlines and most heights come from OpenStreetMap and the city's survey; masts, sail shape and dome panels are judged by eye. Towers have four walls now: condo, office, concrete and old brick; low sheds have a fifth. Parts that start in the air (`min_height`) no longer reach the ground. From the alley only Harbour Centre shows clearly.
+
+- Tom: "Do the foreground", then "the port of vancovuer". Asphalt has stones, cracks, damp rims, tar and a drain; the grass strip is three car pads; petals have five sides and lie on the ground. The port stands on its real rails, silos and yard from OpenStreetMap; crane shapes, their orange, the containers and the ships are by eye. Vanterm stands just outside the frame's right edge.
+- Budget: 2.1 million triangles, 233 draw calls. The cut for the engine is still to do.
