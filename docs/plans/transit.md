@@ -143,7 +143,7 @@ Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, som
 | HST | 8, a long nose at each end | 200 m | Passes at 22 m/s (80 km/h). Never stops |
 | Shunter | One small locomotive | 9 m | Moves the IC's third coach at 1.5 m/s |
 
-No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The HST follows a German one; the one-floor IR and the IC follow Belgian ones. The two-floor IR wears Dutch yellow and blue, and the buses and trams wear Flemish white, grey and yellow (Tom, 2026-12-24: "turn the double decker in NS colours", "the bussed and the trams in De Lijn colours"). The models belong in the shared vehicles module (Tom, 2026-12-24).
+No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The HST follows a German one; the one-floor IR and the IC follow Belgian ones. The two-floor IR wears Dutch yellow and blue, and the buses wear Flemish white, grey and yellow. The subway, the trams and about one bus in five wear the Brussels silver, gold and copper (Tom, 2026-12-25: "the trams are STIB as well"). The first two are from 2026-12-24 (Tom: "turn the double decker in NS colours", "the bussed and the trams in De Lijn colours"). The models belong in the shared vehicles module (Tom, 2026-12-24).
 
 ### The longer block
 

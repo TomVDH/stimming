@@ -137,3 +137,16 @@ test('the rays know where each vehicle stands, and a cell lists the nearest ones
   // The bus on the upper floor stands alone there.
   assert.deepEqual(list(1, 33, 1), [12, ...Array(15).fill(0)]);
 });
+
+test('a livery changes the colours of a tram, a bus and a subway train, and not their size', () => {
+  for (const kind of ['bus', 'bendy', 'tram', 'subway']) for (const body of new Set(VEHICLES[kind].bodies.map(b => b.body))) {
+    const [plain, flemish, brussels] = [undefined, 'flemish', 'brussels'].map(livery => {
+      const { V, meshes } = world();
+      V.body(body, 1, { livery });
+      return { size: box(meshes), colours: new Set(Array.from({ length: meshes[0].geometry.attributes.color.count }, (_, i) => meshes[0].geometry.attributes.color.getX(i).toFixed(3))) };
+    });
+    assert.deepEqual(plain.colours, flemish.colours, `${body}: the default is flemish`);
+    if (body !== 'tramFold') assert.ok([...brussels.colours].some(c => !flemish.colours.has(c)), `${body}: no new colour`);
+    for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(brussels.size[end][k] - plain.size[end][k]) < 0.01, `${body} ${end} ${k}`);
+  }
+});

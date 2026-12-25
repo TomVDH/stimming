@@ -22,7 +22,9 @@ export const SMALL = ['sedan', 'hatch', 'van', 'pickup', 'covered'] as const;
 export type Small = typeof SMALL[number];
 export type Kind = Small | 'bus' | 'bendy';
 export { BUS, LONG };
-/** One vehicle. paint is its colour, 0 to 1. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
+/** This share of the buses wears the Brussels colours. The others are Flemish. */
+export const BRUSSELS = 0.2;
+/** One vehicle. paint is its colour, 0 to 1. A bus takes a new one each time it comes in from the dark. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
 export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 
 const isBus = (a: Vehicle) => a.kind === 'bus' || a.kind === 'bendy';
@@ -68,7 +70,8 @@ type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb' | 'out' | 'back', 
 const SHARE: Record<Heading | 'left', Share> = { east: { mid: 12, left: 4, right: 3, out: 4 }, west: { mid: 12, left: 6 }, north: { mid: 12, left: 6, right: 4 }, south: { mid: 9, left: 5, right: 3, kerb: 5, out: 4 }, left: { kerb: 5, back: 6 } };
 /** want is the number of cars and vans that may be on the roads. The rest wait in the dark. */
 export function makeTraffic(seed = 7, want = 62) {
-  const next = chance(seed);
+  // The buses' colours have their own dice, so they move no vehicle.
+  const next = chance(seed), dice = chance(seed + 90);
   const all: Vehicle[] = [];
   let t = 0;
   const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
@@ -182,6 +185,7 @@ export function makeTraffic(seed = 7, want = 62) {
     look(a);
     if (ahead.gap < 9) return;
     a.v = comeIn(ahead, MOVES[a.kind]);
+    if (isBus(a)) a.paint = dice();
     a.a = a.s = 0;
     a.out = false;
   }

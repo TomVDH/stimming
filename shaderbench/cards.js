@@ -91,7 +91,7 @@ import { OPAL_FX } from '../shared/opal-fx.js';
 import { PHOTON2D_FX } from '../shared/photon2d-fx.js';
 import { PROBECAM_FX, bandKey } from '../shared/probecam-fx.js';
 import { VOLNOISE_FX } from '../shared/volnoise-fx.js';
-import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
+import { PROBE_LOOKS, PROBE_LOOK_TIPS, PROBE_BANDS, PROBE_BAND_TIPS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
 // A knob keeps its call at index 7, so the call switch still works.
@@ -161,6 +161,8 @@ const explosionChips = v => [
 /** Vehicles: the rows that only a bus or a train has, and the rows that only a car has. */
 // The rows that each family leaves out.
 const VEHICLE_IDLE = { car: ['inside', 'glass', 'doors', 'busRate', 'busDamp', 'busHigh'], bus: ['rate', 'damp', 'high'], train: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'] };
+// The vehicles that come in two liveries. A row of chips shows the choice, so its own knob hides.
+const LIVERIED = ['bus', 'bendy', 'tram', 'subway'];
 // The settings each mode brings; the panel marks them as that mode's.
 const FILM_MODES = [
   { by: 'body', name: v => `${BODY_NAMES[v.body]} settings`, keys: v => (v.body === 1
@@ -553,9 +555,9 @@ export const BENCH = {
   // The filter pick is v.filter: the camera has a row named band.
   probe: { name: 'Spacecraft camera', file: 'probecam.js',
     family: 'film', scene: 'planet and moon', sheet: true, load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
-    calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
+    calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])], callTips: { off: 'The clean frame.', ...PROBE_LOOK_TIPS },
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
-    picks: [{ key: 'filter', label: 'Filter', tip: 'The light band that the camera sees.', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => [bandKey(k), v]))])) }],
+    picks: [{ key: 'filter', label: 'Filter', tip: 'The light band that the camera sees.', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], tips: { off: 'No filter.', ...PROBE_BAND_TIPS }, loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => [bandKey(k), v]))])) }],
     // The camera's rows show with a camera; the filter's rows with a filter.
     hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
     figs: PROBE_FIGS,
@@ -565,8 +567,8 @@ export const BENCH = {
   burnin: { name: 'Burnt-in titles', file: 'burnin-tsl.js', also: ['burnin.js'],
     family: 'film', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.titled), run: ['play'], off: true, read: backendRead,
     fmt: { hour: clockOf },
-    ...fromFront(BURNIN_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]], { hour: 'The time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.' }),
-    names: { view: ALBEDO_VIEWS, plane: PLANES } },
+    ...fromFront(BURNIN_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]], { hour: 'The sun and the sky follow the hour.', view: 'Camera position; drag the picture to look, wheel to zoom.', plane: 'An airplane in the sky.' }),
+    names: { view: ALBEDO_VIEWS, plane: PLANES }, nameTips: { view: VIEW_TIPS, plane: PLANE_TIPS } },
   // Bounced light from a grid of probes, on its own WebGL2 canvas.
   // Two models of one effect in one room: a probe grid, and light paths on WebGPU.
   probegi: { name: 'Scene GI', file: 'probegi.js', also: ['raygi.js'],
@@ -666,12 +668,13 @@ export const BENCH = {
   vehicles: { name: 'Vehicles', file: 'vehicles/index.js',
     family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
     picks: [{ key: 'kind', label: 'Vehicle', tip: 'The vehicle on the floor.', list: Object.entries(VEHICLES).map(([id, k]) => [id, k.label]), loads: {} }],
+    chips: v => (LIVERIED.includes(v.kind) ? [['Livery', 'The colours of the vehicle.', [pick(v, 'livery', 0, 'Flemish', v.kind === 'subway' ? 'Bare metal, with teal doors.' : 'White and black, with yellow blocks.'), pick(v, 'livery', 1, 'Brussels', 'Silver, with gold or copper.')]]] : []),
     // A car has springs. A bus or a train has seats, windows and doors.
-    hide: (k, v) => VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
+    hide: (k, v) => k === 'livery' || VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
     read: (_v, { live }) => (live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : []),
     units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], doors: [100, ' %', 0] },
-    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0]], {
-      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.',
+    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.',
     }) },
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
@@ -760,7 +763,7 @@ export const BENCH = {
   crt: { name: 'CRT screen', file: 'crtscreen.js',
     family: 'film', scene: 'tube face', sheet: true, load: () => import('./crtbench.js'), run: ['play'], figs: CRT_FIGS, callLabel: 'Tube',
     off: { warp: 0, fill: 0, fringe: 0, mask: 0, scan: 0, haloNear: 0, haloWide: 0, echo: 0, mono: 0, vig: 0, sheen: 0, roll: 0, dust: 0, smudge: 0, ghost: 0 },
-    calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']],
+    calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']], callTips: { scope: 'The default tube, in colour.', sonar: 'A flatter tube in one colour, with brighter labels.' },
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
     ...fromFront(CRT_FX, [], { call: 'The toy whose phosphor and settings the tube takes.' }) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.

@@ -4,13 +4,21 @@ import { CylinderGeometry, Path, Shape, TorusGeometry, Vector3 } from 'three';
 import { bellows, clear, fans, hull, pod, steps } from './hull.js';
 import { box, finish, flat, onRoad, pane, part, patch, push, round } from './kit.js';
 import { BUS, LONG } from './sizes.js';
+import type { Livery } from './sizes.js';
 
-const P = {
+const FLEMISH = {
   paint: finish(0xdadbd8, 0.32), yellow: finish(0xcf8e00, 0.34), skirt: finish(0x55595b, 0.5), black: finish(0x0a0c0d, 0.15), roof: finish(0xc4c6c3, 0.55), unit: finish(0x7b7f7f, 0.65), under: finish(0x1c1e1f, 0.85),
   tyre: finish(0x121314, 0.92), rim: finish(0x9a9c9c, 0.4, 0.7), hub: finish(0x4a4c4d, 0.5, 0.6), rubber: finish(0x161718, 0.9),
   lining: finish(0xc3c6c3, 0.6, 0, 0.4), floor: finish(0x51575a, 0.75, 0, 0.5), seat: finish(0x2c4a5c, 0.7, 0, 0.6), pole: finish(0xc9a23a, 0.35, 0.2, 0.7),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 1), tail: finish(0xd01a10, 0.4, 0, 0, 0.6), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5), amber: finish(0xb3661a, 0.4),
 };
+const COPPER = finish(0x8c3812, 0.4);
+// The builders read their paints here. brussels has a copper skirt and copper mirrors, and no yellow blocks.
+let P = FLEMISH, brussels = false;
+function wear(livery: Livery = 'flemish') {
+  brussels = livery === 'brussels';
+  P = brussels ? { ...FLEMISH, paint: finish(0x7e8286, 0.34, 0.25), yellow: COPPER, skirt: COPPER, roof: finish(0x969a9c, 0.5, 0.15), seat: finish(0x6b4a30, 0.7, 0, 0.6) } : FLEMISH;
+}
 const SIDES = [-1, 1], W = 1.275, FLOOR = BUS.floor, FOOT = 0.24, SILL = 1.1, BAND = 2.5, CANT = 2.62, CROWN = 2.86;
 // The windscreen starts lower than the side windows.
 const DASH = 0.98;
@@ -28,9 +36,9 @@ function front() {
   for (const a of [0.17, 0.785]) wrap(glass, P.black, a, a + 0.045);
   wrap([2.36, 2.45, 2.54, CANT], P.black);
   wrap(BODY.roof(), P.roof);
-  // A grey skirt, and a yellow block beside the middle.
+  // A skirt, and a yellow block beside the middle.
   wrap(steps(FOOT, SKIRT, 2), P.skirt, 0, 1, 0.006);
-  part(patch(-0.62, -0.14, SKIRT + 0.02, DASH - 0.03, 0.02, onFace(0.012), ahead), P.yellow);
+  if (!brussels) part(patch(-0.62, -0.14, SKIRT + 0.02, DASH - 0.03, 0.02, onFace(0.012), ahead), P.yellow);
   part(patch(-0.85, 0.85, 2.4, 2.56, 0.03, onFace(0.015), ahead), P.sign);
   part(patch(-0.6, 0.6, 0.34, 0.5, 0.05, onFace(0.012), ahead), P.under);
   for (const n of SIDES) {
@@ -76,10 +84,11 @@ function slash(n: number, x: number, wide: number, y0: number, y1: number) {
 }
 // The long side at n: the painted panel with its wheel arches, the dark band with the windows, and the doors.
 function side(n: number, x0: number, x1: number, axles: number[], doors: number[]) {
-  // The grey skirt, and a yellow slanted block on the longest free panel.
+  // The skirt, and a yellow slanted block on the longest free panel. The copper skirt has a thin line over it.
   const gone = clear(x0, x1, doors, DOOR).flatMap(([a, b]) => clear(a, b, axles.filter(x => x > a && x < b), WHEEL + 0.01)), [a0, b0] = gone.reduce((m, q) => q[1] - q[0] > m[1] - m[0] ? q : m);
   for (const [a, b] of gone) box(P.skirt, a, b, FOOT, SKIRT, n * (W - 0.02), n * (W + 0.004));
-  slash(n, (a0 + b0) / 2, 0.62, SKIRT, SILL);
+  if (brussels) for (const [a, b] of gone) box(P.skirt, a, b, SKIRT + 0.05, SKIRT + 0.075, n * (W - 0.02), n * (W + 0.004));
+  else slash(n, (a0 + b0) / 2, 0.62, SKIRT, SILL);
   // A skin outside and a lining inside.
   const both = (s: Shape, f: typeof P.paint, fine?: number) => { part(push(s, n > 0 ? W - 0.03 : -W, 0.03, fine), f); part(push(s, n > 0 ? W - 0.06 : 0.035 - W, 0.025, fine), P.lining); };
   const low = Math.asin((WHEEL - FOOT) / ARCH);
@@ -172,7 +181,8 @@ function joint(x: number, d: number) {
 
 const AXLES = [BUS.axle, -BUS.axle], doorsAt = (kind: 'bus' | 'bendy', mid: number) => BUS.doors[kind].map(d => mid - d);
 /** The city bus. */
-export function cityBus() {
+export function cityBus(_wire?: number, livery?: Livery) {
+  wear(livery);
   const end = FRONT - LONG.bus;
   shell({ x0: end + 0.22, x1: CORNER, axles: AXLES, twin: [-BUS.axle], doors: doorsAt('bus', FRONT), rows: [2.6, 1.7, -1.6, -2.5, -3.3], wide: [0.9, -4.2, -5] });
   front();
@@ -181,7 +191,8 @@ export function cityBus() {
   cooler(-2.6);
 }
 /** The front body of the bendy bus. */
-export function bendyFront() {
+export function bendyFront(_wire?: number, livery?: Livery) {
+  wear(livery);
   const x0 = FRONT - BUS.joint + BUS.fold;
   shell({ x0, x1: CORNER, axles: AXLES, twin: [-BUS.axle], doors: doorsAt('bendy', FRONT).slice(0, 2), rows: [2.6, 1.7, -1.6, -2.5, -3.3], wide: [0.9] });
   front();
@@ -190,7 +201,8 @@ export function bendyFront() {
   cooler(-2.2);
 }
 /** The rear body of the bendy bus. Its x 0 is halfway from the joint to its axle. */
-export function bendyRear() {
+export function bendyRear(_wire?: number, livery?: Livery) {
+  wear(livery);
   const mid = (BUS.joint + BUS.last) / 2, half = (BUS.last - BUS.joint) / 2, end = mid - LONG.bendy, x1 = half - BUS.fold;
   shell({ x0: end + 0.22, x1, axles: [-half], twin: [-half], doors: doorsAt('bendy', mid).slice(2), rows: [-1.2, -2.1, -4.8], wide: [0.9, -0.3, -3.4] });
   joint(x1, 1);

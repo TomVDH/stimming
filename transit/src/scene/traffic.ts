@@ -5,7 +5,7 @@ import type { Sway } from '../../../shared/vehicles/springs.js';
 import { pose } from '../lanes.ts';
 import { carsAt } from '../busy.ts';
 import { opensAt } from '../hour.ts';
-import { BUS, makeTraffic, SMALL } from '../traffic.ts';
+import { BRUSSELS, BUS, makeTraffic, SMALL } from '../traffic.ts';
 import { carsOf } from './cars.ts';
 import { uniforms } from './lit.ts';
 import { V } from './vehicles.ts';
@@ -39,13 +39,14 @@ const BODIES = [
   { of: own('bendy'), body: 'bendyFront' as const, mid: BUS.front, axle: BUS.axle, drives: true, stand: AISLE },
   { of: own('bendy'), body: 'bendyRear' as const, mid: (BUS.joint + BUS.last) / 2, axle: (BUS.last - BUS.joint) / 2, drives: false, stand: [[1, 0.2], [0.2, -0.3], [-1.6, 0.1], [-3.2, 0.4]] },
 ].map(b => {
-  const { set, done } = V.body(b.body, b.of.length);
+  // Each body stands ready in both liveries, since a bus changes its colours in the dark.
+  const flemish = V.body(b.body, b.of.length, { livery: 'flemish' }), brussels = V.body(b.body, b.of.length, { livery: 'brussels' });
   const parts = b.of.map(of => {
     const lead = b.drives ? undefined : moving.find(p => p.of === of), sway = makeSway(), lean = lead ? makeSway() : sway;
-    return { put: (m: Matrix4) => set(m, { near: of.door, sway: lean }), of, mid: b.mid, axle: b.axle, size: { wb: 2 * b.axle, track: BUS.track }, sway, lean, lead };
+    return { put: (m: Matrix4) => (of.paint < BRUSSELS ? brussels : flemish).set(m, { near: of.door, sway: lean }), of, mid: b.mid, axle: b.axle, size: { wb: 2 * b.axle, track: BUS.track }, sway, lean, lead };
   });
   moving.push(...parts);
-  return { ...b, parts, model: { done } };
+  return { ...b, parts, done() { flemish.done(); brussels.done(); } };
 });
 const EMPTY = 0.35, FLOOR = BUS.floor, CAB = 0.05, JOINT = BUS.front - BUS.joint;
 /** How many people ride in the buses at most, drivers included. */
@@ -82,7 +83,7 @@ export function placeRoad(dt = 0) {
     put(stand());
     if (!lead) beams.set(m, mid);
   }
-  for (const b of BODIES) b.model.done();
+  for (const b of BODIES) b.done();
   beams.done(uniforms.uLampK.value);
 }
 placeRoad();

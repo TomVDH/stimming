@@ -40,14 +40,15 @@ const REAL: { kind: Stock; floor: number; shift: number; driver?: readonly [numb
 ];
 // The overhead wire over the rails of each kind.
 const OVER: Record<Stock, number> = { tram: WIRE.y, train: TRAIN_WIRE.y - HIGH, ic: TRAIN_WIRE.y - HIGH, hst: TRAIN_WIRE.y - HIGH, double: TRAIN_WIRE.y - HIGH, sub: 0 };
+// The trams and the subway wear the Brussels colours (Tom, 2026-12-25). Trains have one livery each.
 // Cars with the same model share its meshes. The third coach of the IC is one more.
 const SETS = REAL.map(r => {
   const own = ofKind(r.kind), models = new Map<BodyId, Body>();
-  for (const { body } of r.cars) if (!models.has(body)) models.set(body, V.body(body, own.length * r.cars.filter(c => c.body === body).length + (body === 'icCoach' ? 1 : 0), { wire: OVER[r.kind] }));
+  for (const { body } of r.cars) if (!models.has(body)) models.set(body, V.body(body, own.length * r.cars.filter(c => c.body === body).length + (body === 'icCoach' ? 1 : 0), { wire: OVER[r.kind], livery: 'brussels' }));
   return { ...r, own, models };
 });
 
-const m = new Matrix4(), JOINT = STOCK.tram.gap / 2, folds = V.body('tramFold', ofKind('tram').length * (STOCK.tram.cars.length - 1)), BOGIE = TRAINS.tram.bogie!;
+const m = new Matrix4(), JOINT = STOCK.tram.gap / 2, folds = V.body('tramFold', ofKind('tram').length * (STOCK.tram.cars.length - 1), { livery: 'brussels' }), BOGIE = TRAINS.tram.bogie!;
 // The middle and the heading of each car of one train, and the tram's joints.
 const spot = (): Pose => ({ x: 0, z: 0, dx: 1, dz: 0 }), CAR = Array.from({ length: 8 }, spot), FOLD = Array.from({ length: 4 }, spot);
 // A car past the light is not drawn. DARK is its middle's place.
