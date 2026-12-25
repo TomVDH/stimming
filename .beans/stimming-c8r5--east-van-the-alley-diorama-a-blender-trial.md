@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:57:19Z
-updated_at: 2026-12-25T11:56:00Z
+updated_at: 2026-12-25T18:52:12Z
 parent: stimming-fyt4
 ---
 
@@ -45,3 +45,7 @@ Tom, 2026-12-25: "let's try with blender first here for the heck of it". The thr
 
 - Tom: "Do the foreground", then "the port of vancovuer". Asphalt has stones, cracks, damp rims, tar and a drain; the grass strip is three car pads; petals have five sides and lie on the ground. The port stands on its real rails, silos and yard from OpenStreetMap; crane shapes, their orange, the containers and the ships are by eye. Vanterm stands just outside the frame's right edge.
 - Budget: 2.1 million triangles, 233 draw calls. The cut for the engine is still to do.
+
+- The cut for the engine (cut.py). Rays from five eyes, 100° wide and 0.6 m to each side, find every face that shows, casts shade under four suns, or stands in a puddle. The rest goes: 1.90 million triangles become 352k. With one call for each material and each plant shape it is 137 draw calls; that count is worked out, not measured in an engine. The plan asks for 300k and 150.
+- Grass past 8 m has half the blades, each wider. It is the one change that shows side by side; the lawn is a little rougher.
+- Checked against the full scene: two moved and turned eyes and a 45° sun. No holes; 1.1% of the pixels or fewer differ by more than 12 of 255.

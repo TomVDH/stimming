@@ -1632,6 +1632,10 @@ for s in (-1, 1):
         y += 10.06
 beds.done()
 
+# Lighter copies of each tuft, for grass further off: name to shapes.
+THIN = {}
+
+
 def tuft(name, blades, low, high, spread, lean):
     b = Build(name, PLANTS)
     for _ in range(blades):
@@ -1641,6 +1645,18 @@ def tuft(name, blades, low, high, spread, lean):
         b.face([c - s, c + s, c + o * 0.5 + s * 0.7 + Vector((0, 0, h * 0.7)), c + o + Vector((0, 0, h))], 'grass')
     ob = b.done()
     PLANTS.objects.unlink(ob)
+    THIN[name] = []
+    # One wide blade stands for two and keeps the bend, so the lawn stays full.
+    # Far off, one triangle holds it.
+    for word, wide, bent in (('plain', 0.9, True), ('sparse', 1.7, False)):
+        c = Build(f'{name} {word}', PLANTS)
+        for i in range(0, len(b.v), 8):
+            p, q, bend, tip = (Vector(v) for v in b.v[i:i + 4])
+            o = (q - p) * wide / 2
+            c.face([p - o, q + o, *([bend + o * 0.7] if bent else []), tip], 'grass')
+        c = c.done()
+        PLANTS.objects.unlink(c)
+        THIN[name].append(c.data)
     return ob.data
 
 
@@ -1649,7 +1665,10 @@ TALL = [tuft(f'Tall grass {i}', 16, 0.10, 0.34, 0.055, 0.75) for i in range(4)]
 
 
 def sow(shapes, x, y, scale, z=None):
-    ob = bpy.data.objects.new('Tuft', R.choice(shapes))
+    shape, d = R.choice(shapes), math.hypot(x - CAM['side'], y)
+    if shape.name in THIN and d > 8:
+        shape = THIN[shape.name][0 if d < 15 or 'Tall' in shape.name else 1]
+    ob = bpy.data.objects.new('Tuft', shape)
     ob.location, ob.rotation_euler.z, ob.scale = (x, y, yard(x, y) if z is None else z), R.uniform(0, 6.28), (scale,) * 3
     ob.parent = FRAME
     PLANTS.objects.link(ob)

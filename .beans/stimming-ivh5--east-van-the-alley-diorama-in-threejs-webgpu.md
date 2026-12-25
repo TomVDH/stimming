@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-25T09:02:55Z
+updated_at: 2026-12-25T18:52:12Z
 parent: stimming-fyt4
 ---
 
@@ -27,3 +27,5 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - Triangles: alley 117k, houses 161k, city 25k, land 166k. Plants draw 9.9 million and need far fewer trees, lighter far trees and less grass.
 - Shared modules on WebGPU today: sky, clouds, rain and snow, fog, screen light, Film. Wet ground is WebGL2 only; a WebGPU twin needs its own bean and Tom's yes.
 - The picture to match: `eastvan/blender/out/evening-composed.png` (local).
+
+- After the cut (eastvan/blender/cut.py): 352k triangles drawn, 195k of them unique, 314k vertices, 13,641 plants placed as copies. The cut model may now be small enough to load as a file. Its compressed size is not measured.
