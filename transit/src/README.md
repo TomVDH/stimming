@@ -19,9 +19,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/lit.ts`, `scene/wet.ts` | The light's parts, and the rain with the street's mirror: `shared/diorama/` with the hub's sizes |
 | `scene/lamps.ts` | The night's lamps: arms on the tram poles, platform posts, the avenue's underpass |
-| `scene/folk.ts` | The people's shadows as rays |
 | `scene/grade.ts` | The shared Colour grade as the last step of every material |
-| `scene/light.ts` | Bounced light and traced sun shadows, on every lit material |
+| `scene/light.ts` | The traced shadows and mirrors, and the light on every material: `shared/diorama/` with the hub's sizes |
 | `scene/grey.ts` | The block's parts, curbs, cutaway and surfaces: `shared/diorama/` with the hub's sizes |
 | `scene/build.ts` | The block, level by level |
 | `scene/square.ts` | The station square: ground, roundabout, soil |

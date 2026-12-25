@@ -1,6 +1,7 @@
 // The block's light: the shared diorama kit with this hub's sizes. light.ts puts it on the materials.
 import { fxValues } from '../../../shared/fxrows.js';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
+import { makeFolk } from '../../../shared/diorama/folk.js';
 import { BLOCKLIGHT_FX } from '../../../shared/diorama/light-fx.js';
 import { makeLit } from '../../../shared/diorama/lit.js';
 import { makeProbes } from '../../../shared/diorama/probes.js';
@@ -15,6 +16,8 @@ import { camera, fill, key } from './world.ts';
 /** The light's shared state. The Dev sheet (?dev) edits LIT.values. */
 export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_FX, TOY) });
 export const { uniforms } = LIT;
+/** The people, for the rays to the sun. */
+export const FOLK = makeFolk();
 
 const LO: [number, number, number] = [-70, BLOCK.base - 0.2, -138], TOP = 22.8, f = (v: number) => v.toFixed(4);
 /** Makes the distance field of the block, once its parts stand. */

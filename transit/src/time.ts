@@ -13,8 +13,7 @@ import { lightFaces } from './scene/lamps.ts';
 import { setHands } from './scene/platform.ts';
 import { dimSignals } from './scene/signals.ts';
 import { GI, LIT, uniforms } from './scene/lit.ts';
-import { lowSun } from './scene/light.ts';
-import { followSun, sunRays } from './scene/rays.ts';
+import { LIGHTS, RAYS } from './scene/light.ts';
 import { cyclists } from './scene/cyclists.ts';
 import { busyPeople, dim } from './scene/people.ts';
 import { road } from './scene/traffic.ts';
@@ -47,7 +46,7 @@ export function apply(probes = true) {
   const low = (1 - soft(0.1, 0.44, dir.y)) * (1 - night);
   const warm = 1 + 1.3 * low;
   key.color.setRGB(keyColour[0] ** warm, keyColour[1] ** warm, keyColour[2] ** warm);
-  lowSun(1 - soft(0.26, 0.36, dir.y));
+  LIGHTS.lowSun(1 - soft(0.26, 0.36, dir.y));
   key.intensity = LIGHT.key * keyLevel * (1 - (1 - NIGHT.moon) * night) * (1 + 1.3 * low);
   fill.intensity = LIGHT.fill * (1 - 0.4 * low);
   // The sky's fill follows the zenith. The dusk's band adds a little warmth, and the night keeps a trace of blue.
@@ -92,10 +91,10 @@ export function goTo(hour: number) {
   clock.to(hour);
   if (reduced()) { clock.snap(); streets('now'); }
   owes = true;
-  sunRays(false);
+  RAYS.sun(false);
 }
 /** Sets the hour at once. The running day goes on from there. */
-export function setHour(hour: number) { clock.to(hour); clock.snap(); env.to(0); apply(); streets('now'); sunRays(true); owes = false; }
+export function setHour(hour: number) { clock.to(hour); clock.snap(); env.to(0); apply(); streets('now'); RAYS.sun(true); owes = false; }
 /** Moves the clock on by dt seconds. live is how fast the scene itself runs, 0 to 1. True while the light still changes. */
 export function stepTime(dt: number, live: number): boolean {
   const turns = stepWeather(dt);
@@ -107,7 +106,7 @@ export function stepTime(dt: number, live: number): boolean {
     apply((old += dt) > BOUNCE || turns);
     if (old > BOUNCE) old = 0;
     streets('walk');
-    followSun();
+    RAYS.follow();
     return true;
   }
   if (!owes && !turns) return false;
@@ -117,6 +116,6 @@ export function stepTime(dt: number, live: number): boolean {
   if (!owes) return true;
   streets('fade');
   // The rays need the sun to stand still.
-  if (!clock.moving) { clock.snap(); env.to(t); apply(); sunRays(true); owes = false; }
+  if (!clock.moving) { clock.snap(); env.to(t); apply(); RAYS.sun(true); owes = false; }
   return true;
 }

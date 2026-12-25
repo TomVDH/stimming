@@ -6,8 +6,8 @@ import { MOST, peopleAt } from '../busy.ts';
 import { makeCrowd } from '../crowd.ts';
 import { opensAt } from '../hour.ts';
 import { placeCyclists, RIDERS } from './cyclists.ts';
-import { folkDone, folkPut, folkStart } from './folk.ts';
 import { FADE, uDark, uReach } from './grey.ts';
+import { FOLK } from './lit.ts';
 import { rail, riders, SEATS } from './rail.ts';
 import { BUS_SEATS, busRiders, road } from './traffic.ts';
 import { scene } from './world.ts';
@@ -92,14 +92,14 @@ scene.add(people);
 export function placePeople(az: number) {
   const a = az * Math.PI / 180, rx = Math.cos(a), rz = -Math.sin(a), still = reduced();
   let n = 0;
-  folkStart(CARDS);
+  FOLK.start(CARDS);
   for (const p of crowd.all) {
     if (p.state === 'away') continue;
     // Nobody crosses the arms or holds a can on the move.
     const pose = p.gait > 0.5 && (p.pose === 2 || p.pose === 4) ? 0 : p.pose;
     spot.setXYZW(n, p.x, p.y, p.z, p.size);
     form.setXYZW(n, p.build, pose, p.seed, p.dx * rx + p.dz * rz < 0 ? -1 : 1);
-    if (p.seen > 0.5) folkPut(n, p.x, p.y, p.z, p.size, p.build, pose, p.seed, p.ph, still ? 0 : p.gait);
+    if (p.seen > 0.5) FOLK.put(n, p.x, p.y, p.z, p.size, p.build, pose, p.seed, p.ph, still ? 0 : p.gait);
     stride.setXYZ(n++, p.ph, still ? 0 : p.gait, p.seen);
   }
   const ride = (k: number, x: number, y: number, z: number, dx: number, dz: number, drives = false) => {
@@ -107,7 +107,7 @@ export function placePeople(az: number) {
     // A driver is an adult with the arms down.
     const size = drives ? 1 : p.size, build = drives ? 0 : p.build, pose = drives || p.pose === 2 || p.pose === 4 ? 0 : p.pose;
     spot.setXYZW(n, x, y, z, size);
-    folkPut(n, x, y, z, size, build, pose, p.seed, 0, 0);
+    FOLK.put(n, x, y, z, size, build, pose, p.seed, 0, 0);
     form.setXYZW(n, build, pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
     stride.setXYZ(n++, 0, 0, 1);
   };
@@ -118,11 +118,11 @@ export function placePeople(az: number) {
     const step = rides ? -1 : still ? 0 : gait, pose = rides ? 0 : 15;
     spot.setXYZW(n, x, y, z, 1);
     form.setXYZW(n, build, pose, 0.3, dx * rx + dz * rz < 0 ? -1 : 1);
-    if (seen > 0.5) folkPut(n, x, y, z, 1, build, pose, 0.3, ph, step);
+    if (seen > 0.5) FOLK.put(n, x, y, z, 1, build, pose, 0.3, ph, step);
     stride.setXYZ(n++, ph, step, seen);
   });
   cards.instanceCount = n;
   uTime.value = crowd.t;
-  folkDone(crowd.t);
+  FOLK.done(crowd.t);
   spot.needsUpdate = form.needsUpdate = stride.needsUpdate = true;
 }

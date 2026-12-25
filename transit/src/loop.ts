@@ -16,7 +16,7 @@ import { V } from './scene/vehicles.ts';
 import { stepTime } from './time.ts';
 import { conditions, runWeather, wind } from './weather.ts';
 import { RAIN } from './scene/wet.ts';
-import { drawRays } from './scene/rays.ts';
+import { RAYS } from './scene/light.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
 
@@ -44,7 +44,7 @@ function drive(dt: number): boolean {
 /** Draws the frame: first the small pictures that the materials read, then the scene. */
 function paint(cut = false) {
   showBikes(camera.position);
-  drawRays(cut);
+  RAYS.draw(cut);
   renderer.render(scene, camera);
   filmOver(cut);
 }

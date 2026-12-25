@@ -140,8 +140,8 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 113 | The page |
-| `src/main.ts` | 59 | Boot |
+| `index.html` | 117 | The page |
+| `src/main.ts` | 58 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 82 | Frame loop and draw |
@@ -164,15 +164,12 @@ Local copies of shared code: none.
 | `src/scene/wet.ts` | 18 | The wet street's mirror and the rain, made with the shared diorama kit |
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
-| `src/time.ts` | 122 | The hour: the sun, the sky's light, the lamps and the exposure |
+| `src/time.ts` | 121 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 80 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
-| `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
-| `src/scene/shade.ts` | 114 | The shadows' edges, traced in a picture of half the size |
-| `src/scene/light.ts` | 92 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
-| `src/scene/lit.ts` | 31 | The block's light, made with the shared diorama kit: the field, the lamps, the soft light and the probes |
-| `src/scene/rays.ts` | 110 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
+| `src/scene/light.ts` | 21 | The traced shadows, the mirrors and the light on every material, made with the shared diorama kit |
+| `src/scene/lit.ts` | 34 | The block's light, made with the shared diorama kit: the field, the lamps, the soft light and the probes |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 56 | The block's parts, curbs, cutaway and surfaces: the shared diorama kit (`shared/diorama/`) with the hub's sizes |
 | `src/scene/subway.ts` | 81 | The two subway lines in their hall, for when `SUBWAY` is true |

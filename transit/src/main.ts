@@ -7,8 +7,7 @@ import { camera, scene } from './scene/world.ts';
 import './scene/build.ts';
 import './scene/bikes.ts';
 import { grade } from './scene/grade.ts';
-import { lightUp, relit } from './scene/light.ts';
-import { raysReady } from './scene/rays.ts';
+import { LIGHTS, RAYS } from './scene/light.ts';
 import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
@@ -33,7 +32,7 @@ onRung(redraw);
 new ResizeObserver(redraw).observe(stage);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
 canvas.addEventListener('webglcontextrestored', async () => {
-  await relit().catch(() => {});
+  await LIGHTS.relit().catch(() => {});
   refilm();
   renderer.shadowMap.needsUpdate = true;
   redraw();
@@ -44,12 +43,12 @@ bindInput(wake);
 (async () => {
   resize();
   // With no bounced light the block keeps its plain lights.
-  await lightUp().catch(err => { console.warn('Transit hub: no bounced light', err); renderer.resetState(); });
+  await LIGHTS.lightUp().catch(err => { console.warn('Transit hub: no bounced light', err); renderer.resetState(); });
   setStorm(SKIES[chosenSky()]);
   setHour(opensAt());
   grade(scene, () => { if (state.ready) draw(); });
   // A hidden tab never polls the compile, so a timeout caps the wait.
-  await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready, raysReady()]), wait(4000)]);
+  await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready, RAYS.ready()]), wait(4000)]);
   draw();
   state.ready = true;
   markReady();

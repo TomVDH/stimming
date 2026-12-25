@@ -1,0 +1,103 @@
+// The light on every material of a diorama: bounced light, sun shadows and reflections, behind one switch.
+// WebGL2, three.js 0.170: it patches each MeshStandardMaterial in the scene. Front: light-fx.ts.
+import { type Material, type Mesh, MeshStandardMaterial, type Scene, ShaderChunk, type Vector4 } from 'three';
+import { MIRROR_READ, mirrorBlur, mirrorUse } from '../vehicles/mirror.js';
+import type { Vehicles } from '../vehicles/index.js';
+import { f, NEAR_GLSL } from './lit.js';
+import type { Lit } from './lit.js';
+import type { Parts } from './parts.js';
+import type { Probes } from './probes.js';
+import type { Rain } from './rain.js';
+import { DIM_GLSL, EDGE } from './rays.js';
+import type { Rays } from './rays.js';
+import { SHADE_READ } from './shade.js';
+import type { Shade } from './shade.js';
+import type { Soft } from './soft.js';
+import type { Solids } from './solid.js';
+
+/** The parts of the light, and the host's scene. solids makes the field, once the block stands. */
+export interface LightPlace { scene: Scene; parts: Parts; uReach: { value: Vector4 }; lit: Lit; soft: Soft; gi: Probes; shade: Shade; rays: Rays; rain: Rain; vehicles: Vehicles; solids: () => Solids }
+/** Joins the parts of the light. */
+export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, shade, rays, rain, vehicles, solids }: LightPlace) {
+  // What the viewer wants. uFull follows it as soon as the soft light can take over.
+  let wanted = true, built = false;
+  /** The one switch for bounced light, traced shadows and all reflections. Off, the soft light and the shadow map take their place. */
+  function setFull(on: boolean) {
+    wanted = on;
+    if (built && !on && !gi.softReady()) return;
+    uniforms.uFull.value = on ? 1 : 0;
+    parts.mapBig(!on || uniforms.uLow.value > 0);
+    gi.soften();
+  }
+  /** Tells how low the sun stands: 0 is high, 1 is low. */
+  function lowSun(k: number) {
+    uniforms.uLow.value = k;
+    parts.mapBig(!uniforms.uFull.value || k > 0);
+  }
+  let solid: Solids;
+  async function build() {
+    const { later } = await gi.build(solid);
+    built = true;
+    const done = later.then(() => setFull(wanted)).catch(err => console.warn('Diorama: no soft light', err));
+    // The page waits for the soft light only when it opens with it.
+    if (!wanted) await done;
+  }
+  /** Builds the light again after a lost context. */
+  const relit = () => build();
+
+  /** Builds the field and the probes, and lights every lit material with them. Call it once, when all parts and vehicles stand and before the first compile. */
+  async function lightUp() {
+    solid = solids();
+    const mirror = rays.build(solid.sun);
+    rain.build(`${solid.field}${soft.lampGlsl}`, { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
+    await build().catch(err => { parts.mapBig(true); uniforms.uFull.value = 0; throw err; });
+    // Each lit material takes its bounced light and its sun shadow from here.
+    // The big parts cast through the field. Vehicles and thin parts cast through their triangles, and people as figures.
+    const chunk = ShaderChunk.lights_fragment_begin, at = /directLight\.color \*= \([^?]*\? getShadow\( directionalShadowMap[^;]*;/;
+    if (!at.test(chunk)) throw new Error('no place for the traced sun');
+    const lights = (shiny: boolean) => `vec3 giN = inverseTransformDirection(normal, viewMatrix), giP = cameraPosition - vViewPosition * mat3(viewMatrix);
+// The size of a pixel here. A far one sees no more than the shadow map does.
+float giFar = length(vViewPosition), giNear = mirNear(giFar);
+${chunk.replace(at, all => `if (dot(normal, directLight.direction) <= 0.0) directLight.color = vec3(0.0);
+  else if (uFull > 0.5) {
+    vec3 giL = inverseTransformDirection(directLight.direction, viewMatrix), giO = giP + giN * 0.015, giC = directLight.color;
+    directLight.color = vec3(1.0);
+  ${shiny ? '' : `  // The two ways mix pixel by pixel where they meet.
+  bool rays = uShadeAt.x > 0.5 && giNear * (1.0 - uLow) > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+`}  ${shiny ? all : all.replace('directionalLightShadow.shadowRadius', `(rays ? ${f(EDGE)} : directionalLightShadow.shadowRadius)`)}
+    float edge = directLight.color.g, sun = edge > 0.001 ? uLow < 1.0 ? mix(fieldSun(giP, giN, giL, uSunWide), 1.0, uLow) : 1.0 : 0.0;
+  ${shiny ? '  sun *= edge;' : `  // A wide look in the map finds each edge. The small picture holds the rays that went out there.
+#ifdef GUTTER
+  if (rays && GUTTER) edge = min(edge, 0.99);
+#endif
+  if (rays && sun > 0.0 && edge > 0.0 && edge < 0.999) edge = shadeAt(giFar, edge);
+  sun *= edge;`}
+    directLight.color = giC * sun;
+  } else {
+    ${all}
+  }`)}
+irradiance = (uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP, giN);`;
+    const seen = new Set<Material>(), sharp: Mesh[] = [], block: Mesh[] = [];
+    scene.traverse(o => {
+      const list = (o as Mesh).material;
+      if (!Array.isArray(list) && list?.userData.mirror === 'sharp') sharp.push(o as Mesh);
+      if (!Array.isArray(list) && list?.userData.cut && !list.transparent) block.push(o as Mesh);
+      for (const m of Array.isArray(list) ? list : list ? [list] : []) {
+        if (!(m instanceof MeshStandardMaterial) || seen.has(m)) continue;
+        seen.add(m);
+        const was = m.onBeforeCompile, name = m.customProgramCacheKey(), look = m.userData.mirror as 'sharp' | 'soft' | undefined, shiny = !!look;
+        m.onBeforeCompile = (s, r) => {
+          was.call(m, s, r);
+          Object.assign(s.uniforms, uniforms, shade.uniforms, { uReach }, shiny ? { ...mirror, uTrace: vehicles.trace } : null);
+          s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${soft.glsl}uniform float uSunWide, uFull, uLow;\n${gi.glsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
+          if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}\n#include <lights_fragment_end>`);
+        };
+        m.customProgramCacheKey = () => `${name}|glow`;
+        m.needsUpdate = true;
+      }
+    });
+    rays.add(sharp, block);
+  }
+  return { setFull, lowSun, relit, lightUp };
+}
+export type Light = ReturnType<typeof makeLight>;

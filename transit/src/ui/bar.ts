@@ -7,7 +7,7 @@ import type { CamKey } from '../view.ts';
 import { LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
-import { setFull } from '../scene/light.ts';
+import { LIGHTS } from '../scene/light.ts';
 import { BLOCKLIGHT_FX } from '../../../shared/diorama/light-fx.js';
 import { GI, LIT } from '../scene/lit.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
@@ -53,7 +53,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') PUDDLE.ready(draw); tv.touch(); wake(); } },
     lookRow(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,
-      onToggle: (on: boolean) => { setFull(on); draw(); } },
+      onToggle: (on: boolean) => { LIGHTS.setFull(on); draw(); } },
   ],
   quality: true,
   reset: () => { home(); wake(); },
