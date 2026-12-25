@@ -263,3 +263,13 @@ void main() {
   c += planck(max(uTemp, 1000.0)) / max(planck(max(uTemp, 1000.0)).g, 1e-6) * (uGlare.x * (1.0 / (1.0 + x * x * x) + 0.05 / (1.0 + x * 0.35)) + uGlare.y);
   o = vec4(ouFilmAces(c, 1.0, gl_FragCoord.xy), 1.0);
 }`;
+
+/** A picture with no gas: the scene gives picture(rd), the light for the film. */
+export const bare = scene => /* glsl */`precision highp float;
+precision highp sampler2D;
+${VIEW}${PLANCK}${SKYBAKE_GLSL}${NOISE_HASH}${NOISE_VALUE}${OUTPUT}
+uniform vec3 uSunE, uSunD, uAmb;
+uniform float uEyeKm, uExpo, uAge, uTime;
+out vec4 o;
+${scene}
+void main() { o = vec4(ouFilmAces(picture(rayAt(gl_FragCoord.xy)), 1.0, gl_FragCoord.xy), 1.0); }`;

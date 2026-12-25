@@ -1,6 +1,7 @@
 // The five blasts. Each is a place, a time of day, a camera and a film, with the numbers of its burst.
 // Names say what the picture shows.
 import { ease, shockOf } from './physics.js';
+import { bare } from './cloud.js';
 
 /** The desert. onGround is GLSL that may change the ground's colour alb at p. */
 const desert = (onGround = '') => /* glsl */`
@@ -383,6 +384,96 @@ vec3 front(vec3 rd, vec3 c) {
   return max(c + (n * 0.6 + n.g * 0.8) * uNoise * (0.006 + 0.09 * sqrt(max(c, 0.0))), 0.0);
 }`;
 
+// A burst above the air makes no cloud. Its light, and the glow of the thin air, are the whole picture.
+const DUSK = bare(/* glsl */`
+// Where the burst stands in the sky, the camera's iris, the flash on the air, the fade, and the white light's share.
+uniform vec3 uBurstD;
+uniform float uIris, uVeil, uOut, uCalm;
+// Thin air glows in three colours: oxygen green, oxygen red and nitrogen violet.
+const vec3 GREEN = vec3(0.3, 1.0, 0.32), RED = vec3(1.0, 0.07, 0.045), VIOLET = vec3(0.42, 0.3, 1.0);
+vec3 starsAt(vec3 d) {
+  vec3 g = d * 210.0, id = floor(g);
+  float h = nsHash13(id);
+  if (h < 0.9) return vec3(0.0);
+  float r = length(g - id - 0.5 - 0.3 * (nsHash33(id) - 0.5)), mag = pow((h - 0.9) / 0.1, 4.0);
+  return mix(vec3(1.0, 0.82, 0.65), vec3(0.75, 0.86, 1.0), nsHash13(id + 7.0)) * mag * smoothstep(0.22, 0.03, r);
+}
+// The burst's light from the direction d, as the film takes it.
+vec3 burst(vec3 d, float t) {
+  float fwd = dot(d, uBurstD);
+  if (t <= 0.0 || fwd < 0.2) return vec3(0.0);
+  // The Earth's field runs through the burst; charged debris follows it.
+  vec3 Fd = normalize(vec3(0.5, 0.8, -0.2));
+  vec3 v = normalize(Fd - uBurstD * dot(Fd, uBurstD)), u = cross(v, uBurstD);
+  vec2 a = vec2(dot(d, u), dot(d, v)) / fwd;
+  float fan = a.x / (1.0 + 0.8 * a.y);
+  // The ball of debris: fast at first, then the thin air stops it.
+  float th = 0.03 + 0.1 * (1.0 - exp(-t / 1.6)) + 0.0011 * t;
+  vec2 e = a / th;
+  e.y /= 1.0 + 0.9 * smoothstep(2.0, 40.0, t);
+  float x = length(e), mott = 0.45 + 1.1 * nsFbm2(e * 1.7 + 7.0 + t * 0.008) * nsFbm2(e * 5.0 + 2.0);
+  // Its edge is sharp while it pushes the air, and soft when it stops.
+  float old = smoothstep(4.0, 35.0, t);
+  float disc = smoothstep(1.1 + 0.5 * old, 0.82 - 0.6 * old, x) * mix(0.3 + 0.7 * x * x * x * x, 0.75, old) * mott + 0.4 * exp(-max(x - 0.95, 0.0) * 3.2) * (1.0 - old);
+  float w1 = exp(-t / 1.1), w2 = exp(-t / 7.0) * (1.0 - w1), w3 = (1.0 - exp(-t / 7.0)) * exp(-t / 75.0);
+  vec3 c = (vec3(1.0, 1.0, 0.94) * 40.0 * w1 * uCalm + vec3(0.7, 1.0, 0.32) * 2.6 * w2 + RED * 0.6 * w3) * disc;
+  // A jet of debris runs both ways along the field, in fine threads.
+  float len = 0.1 + 0.8 * (1.0 - exp(-t / 14.0)), along = a.y > 0.0 ? a.y / len : -a.y / (len * 0.65);
+  float wid = 0.01 + 0.028 * along + 0.0003 * t;
+  float core = exp(-fan * fan / (wid * wid)) * smoothstep(1.0, 0.25, along) * smoothstep(0.3, 2.5, t);
+  float thread = 0.5 + nsFbm2(vec2(fan * 240.0, a.y * 3.5 + 3.0));
+  c += (VIOLET * 1.1 * exp(-t / 16.0) + vec3(1.0, 0.22, 0.3) * 0.3 * (1.0 - exp(-t / 10.0)) * exp(-t / 60.0)) * core * thread;
+  // The air below glows where the debris comes down: red high up, green at its foot.
+  float fold = nsFbm2(vec2(fan * 6.0 + 0.5 * nsValue2(vec2(a.y * 2.0, t * 0.012)), a.y * 0.9 - t * 0.003));
+  float rays = smoothstep(0.4, 0.75, fold) * (0.6 + 0.4 * nsFbm2(vec2(fan * 60.0, a.y * 1.5 + 9.0)));
+  float env = exp(-pow(fan / 0.3, 2.0) - pow((a.y - 0.08) / 0.5, 2.0));
+  c += RED * 0.2 * env * (0.45 + rays) * smoothstep(4.0, 28.0, t) * exp(-max(t - 28.0, 0.0) / 55.0);
+  float foot = smoothstep(0.36, 0.2, d.y) * smoothstep(0.05, 0.14, d.y);
+  c += GREEN * 0.14 * foot * exp(-pow(fan / 0.32, 2.0)) * rays * smoothstep(8.0, 30.0, t) * exp(-max(t - 30.0, 0.0) / 42.0);
+  // The whole high air glows green for a few seconds after the flash.
+  c += vec3(0.4, 1.0, 0.5) * 0.22 * exp(-t / 4.0) * (1.0 - exp(-t / 0.5)) * (0.25 + 0.75 * pow(max(fwd, 0.0), 4.0));
+  // Low down, more air stands in the way.
+  return c * exp(-0.035 / max(d.y, 0.012));
+}
+// The sky in the direction d: dusk, stars, cloud on the horizon, an island, and the burst.
+vec3 skyD(vec3 d) {
+  d = normalize(vec3(d.x, max(d.y, 0.0005), d.z));
+  vec3 c = sbAt(d) * uExpo * uIris;
+  c += starsAt(d) * 0.7 * smoothstep(0.05, 0.4, d.y) * uIris * uOut;
+  c += burst(d, uAge) * uIris * uOut;
+  float az = atan(d.x, -d.z);
+  // High islands, far off: dark against the last light.
+  float top = 0.006 + 0.07 * smoothstep(0.4, 0.75, nsFbm2(vec2(az * 4.0, 1.0))) * (0.5 + nsFbm2(vec2(az * 21.0, 4.0)));
+  vec3 cu = (sbAt(normalize(vec3(d.x, 0.7, d.z))) * 0.3 + sbAt(d) * 0.22) * uExpo * uIris;
+  c = mix(c, cu, smoothstep(top, top - 0.005, d.y) * 0.94);
+  // A low island with palms, to the left.
+  float land = (0.002 + 0.009 * nsValue1(az * 150.0) * nsValue1(az * 41.0 + 2.0)) * smoothstep(-0.66, -0.6, az) * smoothstep(-0.2, -0.3, az);
+  c = mix(c, sbAt(vec3(0.0, 1.0, 0.0)) * 0.03 * uExpo * uIris, smoothstep(land, land - 0.0006, d.y));
+  // The flash lights all the air at once.
+  return c + vec3(0.86, 0.93, 1.0) * uVeil * uIris * (0.45 + 0.55 * pow(max(dot(d, uBurstD), 0.0), 3.0));
+}
+vec3 picture(vec3 rd) {
+  vec3 c;
+  if (rd.y > 0.0) c = skyD(rd);
+  else {
+    // A calm lagoon. Its small waves stretch each light into a path.
+    float tG = -uCam.y / min(rd.y, -1e-4), near = 1.0 / (1.0 + tG / 90.0);
+    vec3 p = uCam + rd * tG;
+    vec2 q = p.xz * vec2(0.5, 1.6);
+    vec2 slope = (vec2(nsValue2(q + uTime * 0.3), nsValue2(q * 1.3 + 17.0 - uTime * 0.25)) - 0.5) * vec2(0.03, 0.09) * (0.3 + 0.7 * near);
+    slope += (vec2(nsValue2(q * 2.7 - uTime * 0.5), nsValue2(q * 3.1 + 5.0 + uTime * 0.4)) - 0.5) * vec2(0.02, 0.05) * near;
+    slope += (vec2(nsValue2(q * 0.09 + uTime * 0.03), nsValue2(q * 0.07 + 5.0)) - 0.5) * vec2(0.01, 0.03);
+    vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+    vec3 r = reflect(rd, n);
+    r.y = abs(r.y) + 0.002;
+    float F = 0.02 + 0.98 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
+    c = skyD(normalize(r)) * (0.25 + 0.75 * F) * 0.85 + sbAt(vec3(0.0, 1.0, 0.0)) * vec3(0.02, 0.05, 0.07) * uExpo * uIris;
+  }
+  // An open sensor is a little noisy.
+  vec3 g = nsHash33(vec3(gl_FragCoord.xy, fract(uTime * 5.13) * 97.0)) - 0.5;
+  return max(c + (g * 0.5 + g.g) * uIris * (0.004 + 0.035 * sqrt(max(c, 0.0))), 0.0);
+}`);
+
 /** The picture fades out over the shot's last seconds. */
 const fadeOut = (length, over = 5) => t => 1 - ease(length - over, length - 0.5, t);
 
@@ -411,6 +502,12 @@ const NIGHT_CAP = [[0, 240], [5, 240], [18, 448], [30, 528], [45, 624], [65, 704
 
 /** The buried shot shakes the camera twice: the ground's wave comes first, the air's after it. */
 const buriedJolt = t => (t < 1.8 ? 0 : 22 * Math.exp(-(t - 1.8) / 0.5) * Math.sin((t - 1.8) * 31)) + (t < 16.5 ? 0 : 12 * Math.exp(-(t - 16.5) / 0.7) * Math.sin((t - 16.5) * 24));
+
+/** The burst above the air: where it stands in the sky, the shot's fade, and whether motion is reduced. */
+const DUSK_EL = (21 * Math.PI) / 180;
+const DUSK_AT = [0.07, Math.sin(DUSK_EL), -Math.cos(DUSK_EL)].map(x => x / Math.hypot(0.07, 1));
+const duskOut = fadeOut(150, 12);
+const STILL = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Every blast, the drafts too. */
 export const ALL = [
@@ -640,6 +737,32 @@ export const ALL = [
         g.uJet.value.set(210, 420, 150 + 170 * k, 0.5);
         g.uJetK.value.set(9, 1.2, 0, 0.45);
       } else g.uJet.value.set(210, 420, 0, 0.5);
+    },
+  },
+  {
+    id: 'dusk',
+    name: 'Burst above the air at dusk, from a lagoon',
+    // 1.4 megatons, 400 km up and far over the sea. No fireball in air, no cloud: a flash, then light in the sky.
+    kt: 1400, height: 0, length: 150, lead: 4,
+    glow: 0,
+    uniforms: { uBurstD: DUSK_AT, uIris: 1, uVeil: 0, uOut: 1, uCalm: 1 },
+    light: { sunDeg: -7, sunAz: -62, eyeKm: 0.01, air: { haze: 1 / 120, hazeKm: 1.0, smoke: 0 }, expo: 0.55, ground: [0.03, 0.06, 0.09] },
+    camera: {
+      yaw: 0, pitch: 0, dist: 1000, height: 6, floor: 2,
+      // The camera tips up from the horizon to the light, and stays.
+      aim: t => [0, 6 + 1000 * Math.tan(((7 + 13 * ease(1.5, 9, t)) * Math.PI) / 180), 0],
+      fov: () => 58,
+    },
+    scene: DUSK,
+    out: duskOut,
+    look(e, t) {
+      const x = e.extra, age = e.age;
+      // The iris shuts at the flash and opens over some seconds.
+      x.uIris.value = age > 0 ? 1 - 0.97 * Math.exp(-age / 2.2) * (1 - Math.exp(-age / 0.05)) : 1;
+      // Reduced motion: the flash is dim.
+      x.uCalm.value = STILL ? 0.04 : 1;
+      x.uVeil.value = age > 0 ? 55 * Math.exp(-age / 0.25) * (STILL ? 0.012 : 1) : 0;
+      x.uOut.value = duskOut(age);
     },
   },
 ];
