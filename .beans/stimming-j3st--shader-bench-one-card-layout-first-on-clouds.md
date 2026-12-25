@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T09:19:09Z
+updated_at: 2026-12-25T09:22:05Z
 parent: stimming-sluc
 ---
 
@@ -52,3 +52,5 @@ Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's 
 - Fog (Tom, 2026-12-25: "Go on to Fog"): it leaves the test's two exception lists. Units stand in the front (m, %, ×), the labels lose "(m)", "Height" is "Thinning height", no tip names a function. The front takes key, keyColour, ambient, wind and time, and works with Weather and Daytime. Seen in the pane: Whiteout's scene draws on WebGPU; the Wiring tab shows the five signals.
 
 - Glass family (Tom, 2026-12-25: 'Glass cards'): the family holds one card, Pane drops; this is its second pass. Tips are one sentence. The three calls have tips. The Train Ride rows lose their units from the labels: a toy's wiring rows can carry units now (DevCall.units in devrows.js; panel.js shows them). Seen in the pane: Train speed 27.0 m/s, Time in rain 30 s.
+
+- Caustics (Tom, 2026-12-25: 'Go on to Caustics'): tips are one sentence; the disc switch has option tips; Yaw is Camera yaw. The front takes the key light (draw({ light })) and works with Water. Seen in the pane: the panel and the Wiring tab. The picture was not seen (hidden pane).

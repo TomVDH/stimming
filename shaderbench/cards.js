@@ -722,13 +722,13 @@ export const BENCH = {
   caustics: { name: 'Caustics', file: 'caustics.js',
     family: 'water', scene: 'Tiled basin', sheet: true, load: () => import('./causticsbench.js'), run: ['play'], dragsKnobs: v => v.call !== 'map', off: { gain: 0 }, figs: CAUSTICS_FIGS,
     callLabel: 'Output', calls: [['lit', 'Lit'], ['map', 'Light map']],
-    callTips: { lit: 'The light on the tiles, seen through the water.', map: 'The module\u2019s map alone. Mid grey is the light under flat water.' },
+    callTips: { lit: 'The light on the tiles, seen through the water.', map: 'The module\u2019s map alone; mid grey is the light under flat water.' },
     units: { depth: [1, ' m', 2], len: [1, ' m', 2], rain: [100, ' %', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0] },
-    ...fromFront(CAUSTICS_FX, [['depth', 'Water depth', 0.3, 3, 0.01, 1.5], ['slope', 'Wave slope', 0, 0.3, 0.005, 0.2], ['len', 'Wavelength', 0.4, 4, 0.01, 0.75], ['rain', 'Rain', 0, 1, 0.01, 0], ['disc', 'Floating disc', 0, 1, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 300], ['sunEl', 'Sun elevation', 25, 90, 1, 62], ['yaw', 'Yaw', -180, 180, 1, 0]], {
-      depth: 'The depth of the basin.', slope: 'The steepness of the test waves.', len: 'The length of the test waves.', rain: 'Rain rings on the water, from the Water module.',
-      disc: 'A red disc on the water. It stops the light, and shows the shadow that a floater casts.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera. Dragging the picture turns it too.',
+    ...fromFront(CAUSTICS_FX, [['depth', 'Water depth', 0.3, 3, 0.01, 1.5], ['slope', 'Wave slope', 0, 0.3, 0.005, 0.2], ['len', 'Wavelength', 0.4, 4, 0.01, 0.75], ['rain', 'Rain', 0, 1, 0.01, 0], ['disc', 'Floating disc', 0, 1, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 300], ['sunEl', 'Sun elevation', 25, 90, 1, 62], ['yaw', 'Camera yaw', -180, 180, 1, 0]], {
+      depth: 'The depth of the basin.', slope: 'The steepness of the test waves.', len: 'The length of the test waves.', rain: 'Rain rings on the water.',
+      disc: 'A red disc on the water that stops the light, as a floater does.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera, as a drag on the picture does.',
     }),
-    names: { disc: ['Off', 'On'] } },
+    names: { disc: ['Off', 'On'] }, nameTips: { disc: ['Open water.', 'A red disc floats on the water.'] } },
   // Rain on the ground: puddles, a wet film, rings and the mirrored street, on a street of its own.
   wetground: { name: 'Wet ground', file: 'wetground.js',
     family: 'water', scene: 'Night street', sheet: true, load: () => import('./wetgroundbench.js'), run: ['play'], dragsKnobs: true, off: { puddles: 0, dark: 0, film: 1, mirror: 0, rings: 0 }, figs: WETGROUND_FIGS,
