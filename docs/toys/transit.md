@@ -59,6 +59,8 @@ Tom, 2026-12-24: "lets start to pbr gently every single object in the scene". Th
 
 Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so slightly". The block is 18 m longer at the right end.
 
+Tom, 2026-12-25: "trains keep left". The trams and the subway keep right.
+
 Tom, 2026-12-23: the tram must "turn off at the roundabout" and "cross the street"; its way is "Under the station". Roundabouts have no traffic lights.
 
 ## Controls
@@ -138,7 +140,7 @@ Local copies of shared code: none.
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 299 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 259 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
-| `src/rail.ts` | 215 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 268 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
@@ -280,7 +282,7 @@ None.
 
 `tests/transit-dims.test.mjs`: each escalator climbs at 30 degrees and lands on its floor, the subway lines and their escalators keep clear of each other, the lanes fit the road, each platform lies close to its trains, the square's strips join, the roundabout fits its lanes, and each tree stands on its lawn.
 
-`tests/transit-rail.test.mjs`: each vehicle stops at its platform, a tram crosses on green and enters the ring only when it is clear, a tram touches no road vehicle, the turning tracks keep off kerbs, columns and each other, no car stops hard, the ring is open for more than half of the time, and the square's poles keep off the roads and crossings.
+`tests/transit-rail.test.mjs`: trains keep left and trams right, each vehicle stops at its platform, a tram crosses on green and enters the ring only when it is clear, a tram touches no road vehicle, the turning tracks keep off kerbs, columns and each other, no car stops hard, the ring is open for more than half of the time, and the square's poles keep off the roads and crossings.
 
 `tests/transit-field.test.mjs`: the field is exact near a box and never too long, and no thin part has a gap.
 

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T01:41:49Z
-updated_at: 2026-12-25T08:44:17Z
+updated_at: 2026-12-25T08:52:54Z
 parent: stimming-vr8w
 ---
 
@@ -15,7 +15,7 @@ A list to pick from. Nothing is agreed yet.
 
 - [x] Traffic lights (`stimming-5z67`): before the junction, at the stop line, on posts with yellow and black bands. Today they hang from arms past the junction.
 - [x] Lights for people and trams (`stimming-x756`)
-- [ ] Trains keep left. Today they keep right. Trams and the subway stay right.
+- [x] Trains keep left (`stimming-q53w`). Trams and the subway stay right.
 - [ ] Give-way triangles and signs at the roundabout
 - [ ] Red cycle paths, cyclists, a large bike park at the station
 - [ ] Kerb lane as a bus lane with its word on the road

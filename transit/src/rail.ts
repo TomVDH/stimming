@@ -47,25 +47,29 @@ const level = (kind: Stock, z: number, dir: 1 | -1, mid: number, away = STOCK[ki
 const [T1, T2, T3, T4, T5, T6] = STATION.tracks, cos = Math.cos(SUB.turn), sin = Math.sin(SUB.turn);
 // The subway's near track goes to the right, the far one to the left.
 const under = (side: number, floor: number, dir: 1 | -1): Track => ({ kind: 'sub', x: -dir * SUB.track * side * sin, z: SUB.z + dir * SUB.track * cos, y: floor - SUB.rise, dx: dir * cos, dz: dir * side * sin, stop: 0, away: STOCK.sub.away, ...ends });
+/** The two-floor IR's way in: on track 5's line from the right, then over to track 4. */
+const over = (() => {
+  const p = pen(RUN, T5, -1, 0);
+  p.to(ROUTES.cross.x1);
+  swerve(p, T5 - T4);
+  const zero = p.to(0);
+  p.to(-RUN);
+  return { ...p.chain(), zero };
+})();
 // The IC stops so that its third coach ends at the shunter's place.
 const IC3 = REAR - THIRD - longOf('ic') / 2;
+// Belgian trains keep left. In each pair the near track goes to the left, and the far one to the right. Trams and the subway keep right.
 export const TRACKS: Track[] = [
   level('tram', LINE.tram1, 1, 6), level('tram', LINE.tram2, -1, 6),
-  level('train', T1, 1, 0), level('hst', T2, 1, 0), level('ic', T3, -1, IC3), level('double', T4, -1, 0),
-  level('ic', T5, 1, 0), level('train', T6, -1, 0),
+  level('train', T1, -1, 0), level('hst', T2, 1, 0), level('ic', T3, -1, IC3), { ...level('double', T4, -1, 0), over, from: -over.zero },
+  level('ic', T5, -1, 0), level('train', T6, 1, 0),
   under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1),
   // The square's trams come less often than the others. They share the avenue with the cars.
   { ...level('tram', SQUARE.tracks[0], 1, 12, 60), way: 'tramIn', from: -TRACK.tramIn.zero },
   { ...level('tram', SQUARE.tracks[1], -1, 12, 60), way: 'tramOut', to: TRACK.tramOut.long - TRACK.tramOut.zero },
 ];
-/** The two-floor IR's way out: from track 4 over to track 5's line. */
-export const OUT: Track = (() => {
-  const p = pen(-RUN, T4, 1, 0);
-  p.to(ROUTES.cross.x0);
-  swerve(p, T5 - T4);
-  p.to(RUN);
-  return { ...level('double', T4, 1, 0), over: { ...p.chain(), zero: RUN } };
-})();
+/** The two-floor IR's way out: straight on along track 4, to the right. */
+export const OUT: Track = level('double', T4, 1, 0);
 /** The point and heading at u metres along a track. */
 export function onTrack(t: Track, u: number, out: Pose): Pose {
   if (t.way) return pose(t.way, u + TRACK[t.way].zero, out);
@@ -102,7 +106,7 @@ export function makeRail(seed = 11) {
   const all = TRACKS.map((track): Train => ({ track, gate: gateOf(track), long: longOf(track.kind), u: track.from, v: 0, wait: 0, state: 'away', across: false, door: 0, pull: 0, turned: false, third: false }));
   // A third coach does not move the stop.
   const halt = (a: Train) => a.track.stop + longOf(a.track.kind) / 2;
-  const on = (z: number) => all.find(a => a.track.z === z)!, ic = on(T3), double = on(T4), right = on(T5);
+  const on = (z: number) => all.find(a => a.track.z === z)!, ic = on(T3), double = on(T4), fifth = on(T5);
   // The hub opens with half of the vehicles at their platforms.
   all.forEach((a, i) => {
     const { stand } = STOCK[a.track.kind], here = stand > 0 && [1, 3, 4, 5, 6, 8, 11, 12].includes(i);
@@ -118,8 +122,8 @@ export function makeRail(seed = 11) {
   const cross = blades(), siding = blades(), shunter = makeShunter(siding, ic);
   // The blades that a train needs, on its way in or out: 0 straight on, 1 turned off.
   function needs(a: Train, out: boolean): [Blades, 0 | 1] | null {
-    if (a === double) return [cross, out ? 1 : 0];
-    if (a === right && out) return [cross, 0];
+    if (a === double) return [cross, out ? 0 : 1];
+    if (a === fifth && !out) return [cross, 0];
     return a === ic && !out ? [siding, 0] : null;
   }
   const ready = (a: Train, out: boolean) => { const n = needs(a, out); return !n || ask(n[0], a, n[1]); };
@@ -129,7 +133,7 @@ export function makeRail(seed = 11) {
   const green = (a: Train, b: Blades, way: 0 | 1, id: SignalId) => b.at === way && b.users.get(a) === way && !past(a, id);
   /** The small signals. True is green. */
   const signals = (): Record<SignalId, boolean> => ({
-    cross: green(double, cross, 1, 'cross'), right: green(right, cross, 0, 'right'), left: green(ic, siding, 0, 'left'),
+    track4: green(double, cross, 0, 'track4'), track5: green(fifth, cross, 0, 'track5') || green(double, cross, 1, 'track5'), track3: green(ic, siding, 0, 'track3'),
     siding: shunter.busy && siding.at === 1 && siding.to === 1 && shunter.out,
   });
   function move(a: Train, dt: number, road: Road | null) {
@@ -149,7 +153,7 @@ export function makeRail(seed = 11) {
         if (a === double) { a.track = TRACKS[all.indexOf(a)]; a.turned = false; }
         a.state = 'in';
         a.u = a.track.from;
-        a.v = Math.min(k.top, Math.sqrt(k.pull * room));
+        a.v = Math.min(a.track.over ? CROSS : k.top, Math.sqrt(k.pull * room));
         if (!k.stand) a.state = 'out';
       } else {
         a.state = 'out';
