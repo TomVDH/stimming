@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:39:15Z
-updated_at: 2026-12-25T18:53:49Z
+updated_at: 2026-12-25T18:58:30Z
 parent: stimming-sluc
 ---
 
@@ -35,3 +35,5 @@ Where it still stands (grep, 2026-12-24):
 2026-12-24: the Dockyard pick is off Grade. Left: Flash guard, Smoke, post3 (withScene dock), Bokeh's hidden fallback, the onAlbedo fallback, and then the harbour's files.
 
 2026-12-25 (Tom: "Retire Dockyard"): the Dockyard pick is off Flash guard and Bloom, grade and depth of field. withScene() has no dock option; the card's own scene is its fallback. No card offers the Dockyard now. Left: Bokeh's hidden fallback (bokehbench.js draws only the harbour; it needs a plain scene), the dead stage code in bench.js, postbench.js, gradebench.js and filmbench.js, the dead 'dock' View rows on Film, Grade and Bokeh, then the files (stage.js, stages.js, diorama.js, diorama/dockyard.glb, spike-diorama.html, tools/diorama-export.py). All together retires with plan step 7.
+
+2026-12-25 (Tom: "Build lamp scene"): Bokeh falls back on a plain lamp scene (bokehbench.js: two rows of lamp posts on dark ground, no stage import). onAlbedo() holds no Dockyard fallback. Seen in the pane on WebGL2 through a direct import; not seen through the card's own fallback path, and not on WebGPU. Left: the dead stage code in bench.js, postbench.js, gradebench.js and filmbench.js, the dead 'dock' View rows on Film and Grade, then the files.

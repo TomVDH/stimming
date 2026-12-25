@@ -191,14 +191,14 @@ const FILM_MODES = [
     : ['sensor', 'iso', 'noise', 'chroma', 'hot', 'process', 'codec', 'rollShutter', 'smear']) },
 ];
 /** The scenes of a picture card, in the order of its scene knob. */
-const ON_ALBEDO = 0, ON_CHART = 1, ON_DOCK = 2;
+const ON_ALBEDO = 0, ON_CHART = 1;
 /** The hour each scene opens at. */
-const ALBEDO_HOUR = ALBEDO_KNOBS.find(k => k[0] === 'hour')[5], DOCK_HOUR = 21;
+const ALBEDO_HOUR = ALBEDO_KNOBS.find(k => k[0] === 'hour')[5];
 /** Film and Lens open after dusk, on the same terrace lamp. */
 const LENS_HOUR = 19.2;
 const OPENING = { ...FIRST, hour: LENS_HOUR, sel: 0, looks: {} };
-/** A card that opens on Albedo, and on the dockyard when Albedo does not load. @param {string} by The scene knob. */
-const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'Albedo' : ''), fallback: { [by]: ON_DOCK, hour: DOCK_HOUR }, fallbackName: 'Dockyard' });
+/** A card that opens on Albedo. It names its own fallback. @param {string} by The scene knob. */
+const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'Albedo' : '') });
 const ALBEDO_VIEWS = ['Wide', 'Medium', 'Close'];
 const ALBEDO_TIP = 'White terrace over a bay and a white city, under a physical sky with clouds.';
 /** True when the open scene does not use this knob. */
@@ -639,16 +639,17 @@ export const BENCH = {
     knobs: [...SCREENLIGHT_FX.rows.map(r => r.slice(0, 6)), ...SCREEN_LAB], dev: ['gi', 'ssr'],
     names: { ...SCREENLIGHT_FX.names, show: ['Lit', 'AO', 'GI', 'SSR'], view: ['Room', 'Floor'] },
     nameTips: { ...SCREENLIGHT_FX.nameTips, show: ['The lit frame.', 'Contact shade alone.', 'Bounced light alone.', 'Reflections alone.'], view: ['High, over the whole room.', 'Low, along the floor.'] } },
-  // Disc bokeh from depth, on three 0.186.1: albedobench.js draws it on Albedo, bokehbench.js on the dockyard.
+  // Disc bokeh from depth, on three 0.186.1: albedobench.js draws it on Albedo, bokehbench.js on a plain lamp scene.
   bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
     family: 'light', sheet: true, ...onAlbedo('scene'), load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, read: backendRead,
+    fallback: { scene: ON_CHART }, fallbackName: 'Lamps',
     // Albedo is the one scene. The row shows only on the fallback, as the way back.
     chips: v => (v.scene === ON_ALBEDO ? [] : [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP)]]]),
     hide: (k, v) => k === 'scene' || offStage(k, v.scene) || k === 'lamp' && v.scene === ON_ALBEDO,
     figs: BOKEH_FIGS, fmt: { hour: clockOf, blades: x => (x < 3 ? 'Round' : `${x}`) },
-    ...fromFront(BOKEH_FX, [['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['show', 'Output', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.1, 21], ['lamp', 'Lamp intensity', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0]],
-      { scene: 'The test scene.', hour: 'Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position.', dock: 'Camera position.', show: 'What the picture shows.' }),
-    names: { view: ALBEDO_VIEWS, dock: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
+    ...fromFront(BOKEH_FX, [['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['show', 'Output', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.1, 21], ['lamp', 'Lamp intensity', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0]],
+      { scene: 'The test scene.', hour: 'Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Camera position.', show: 'What the picture shows.' }),
+    names: { view: ALBEDO_VIEWS, show: ['Frame', 'Blur map'] },
     nameTips: { view: VIEW_TIPS, show: ['The finished picture.', 'The blur alone: black is sharp, white is a full disc.'] } },
   // Fire's fluid on a WebGPU canvas: shaderbench/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.

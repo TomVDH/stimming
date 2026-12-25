@@ -211,7 +211,7 @@ Every card page has the same layout (Tom, 2026-12-24: "We need a proper standard
 - One card per effect. A pair has a Backend switch. Two models of one effect are one card with a Model pick.
 - A card shows only what a toy can use. A look that lives only in `shaderbench/` moves into the module or leaves the card.
 - Every card has module knobs apart from lab knobs, Compare on the picture, and a Toys tab with data.
-- A card opens on Albedo. Tom, 2026-12-21: "we need albedo straightend out as default scene". An effect that cannot be judged there keeps its own scene. No card opens on the dockyard or offers it now: it is only Bokeh's fallback.
+- A card opens on Albedo. Tom, 2026-12-21: "we need albedo straightend out as default scene". An effect that cannot be judged there keeps its own scene. No card opens on the dockyard, offers it or falls back on it now.
 - The old harbour scene (the dockyard) retires completely. Tom, 2026-12-24: "Albedo is a standard scene for all of them ... We are retiring that old low poly harbor scene completely. Some of the shader cards will have their own individual little like scene, and that's okay." Until it is gone (bean `stimming-siye`), no card gains it, as a pick or as a fallback.
 - Labels are technical. Tom, 2026-12-19: "THE LABELS IN ALL FX CARD PARTS WILL BE GOOD STANDARd, TECHNICAL AND NOT BE ANYTHING OTHER THAN THAT". Use the trade's own term: Lateral colour, not Colour fringe.
 - Every card moves to the Dev sheet's style, one at a time. Tom, 2026-12-19: "also let's cean up the fx dcards knos -- follow the new dev menu style -- let's bring that standard in card per card as we continue". The card field is `sheet`; Film is the pattern.
