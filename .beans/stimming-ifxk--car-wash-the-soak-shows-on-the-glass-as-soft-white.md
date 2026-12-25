@@ -1,12 +1,13 @@
 ---
 # stimming-ifxk
 title: 'Car wash: the Soak shows on the glass as soft white columns'
-status: todo
+status: in-progress
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-25T06:25:57Z
-updated_at: 2026-12-25T06:25:57Z
+updated_at: 2026-12-25T06:45:18Z
 parent: stimming-pgku
 ---
 
@@ -20,7 +21,9 @@ Seen 2026-12-24 in the app pane at 60 fps, Jump to Soak, then the run.
 |---|---|---|
 | yes | no | no |
 
-- [ ] Tom picks it
-- [ ] The change, alone
+- [x] Tom picks it (2026-12-24: "Yes, thin runs")
+- [x] The change, alone: under the Soak the large wobble stays at its rest size and thin streams bend the view sideways (`bend` in `carwash/src/post/pane.ts`)
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+Looked at 60 fps, Jump to Soak: the view through the water breaks into narrow vertical streaks. The white columns are still there as shapes: they are the spray fans behind the glass, out of focus. No console errors; tsc clean. No doc line names the bend.

@@ -182,7 +182,10 @@ void main() {
   float r0 = cwN(rp);
   vec2 rip = vec2(cwN(rp + vec2(0.1, 0.0)) - r0, cwN(rp + vec2(0.0, 0.1)) - r0);
   float soak = smoothstep(A_SOAK - 1.0, A_SOAK - 0.85, uCarS) * (1.0 - smoothstep(A_FOAM - 0.95, A_FOAM - 0.4, uCarS));
-  vec2 bend = (vec2(sgx, sgy) * (0.008 + 0.026 * soak) + rip * (0.05 + 0.12 * soak)) * sheet;
+  // Under the Soak the water runs off in thin streams that bend the view sideways.
+  vec2 tp = vec2(g.x * 70.0, g.y * 5.0 + uSheetT * 1.2);
+  float thin = cwN(tp + vec2(0.1, 0.0)) - cwN(tp);
+  vec2 bend = (vec2(sgx, sgy) * (0.008 + 0.026 * soak) + rip * 0.05 + vec2(thin, 0.0) * 0.1 * soak) * sheet;
   // A wiped film shows the blade's chatter as fine arcs round its pivot.
   if (smear > 0.02) {
     vec2 pr = g - PIV1;
