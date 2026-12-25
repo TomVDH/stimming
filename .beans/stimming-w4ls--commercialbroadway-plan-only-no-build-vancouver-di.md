@@ -31,7 +31,11 @@ Everything below the facts is a proposal for Tom to judge.
 | Trains: Mark I cars 12.7 m, six to a train; Mark II 17.35 m and Mark III 17 m, four to a train; Mark V 84.8 m with five cars. Linear motors, 650 V from side rails, no overhead wire | Wikipedia, SkyTrain rolling stock |
 | The ground runs from 16 m to 36 m above the sea within 60 m of the station, so the cut is deeper than the 12 m (40 feet) of a 2009 blog. A big shop beside it stands at 33 m | City of Vancouver, 1-metre contours and building footprints, queried 2026-12-25 |
 
-Not found yet: the width and height of the cars, the width of the cut, who runs trains on the freight track now.
+| Mark II car: 2.65 m wide, 3.28 m high over the rails, floor at 0.8 m | Bombardier's product declaration for the INNOVIA ART 200, the same model in other cities |
+| Trolleybuses: 12 m (40 feet) and 18.3 m (60 feet) long, 2.59 m wide | CPTDB wiki, New Flyer E40LFR and E60LFR |
+| Freight: Canadian National's line. A passenger train to the United States also uses the cut (photo, June 2019) | OpenStreetMap; Wikimedia Commons |
+
+Not found yet: the size of the Mark V car across, the spans and columns of the guideway (the 1988 paper is offline), the width of the cut. The last two can be measured on the city's air photo and height lines, after Tom's yes to fetch them. Until then a Mark V car is taken as wide as a Mark II.
 
 ## The scene (proposal)
 
@@ -44,7 +48,7 @@ Not found yet: the width and height of the cars, the width of the cut, who runs 
 
 - Upper line: short trains often, from both ways, with no driver. They lean into the curve over the cut.
 - Lower line: trains slide out from under the Broadway bridge.
-- Now and then a long, slow freight train fills the cut.
+- Now and then a long, slow freight train fills the cut: containers for the port, since the railway says that its trains here carry mostly household goods, slowly, up to eight a day (The Province, 2019).
 - Trolleybuses on their two wires, bendy B-Line buses with a long line of people, cars, cyclists on 10th Avenue.
 - The crowd that changes trains: down the escalators, over the footbridge.
 
@@ -58,7 +62,7 @@ Not found yet: the width and height of the cars, the width of the cut, who runs 
 ## The one action (proposal)
 
 - As in Transit hub: turn, tilt and zoom; the walls in the way open. The time of day and the weather are the settings.
-- Open: a tap that calls the freight train.
+- The freight train comes by itself. No tap calls it (Tom, 2026-12-25).
 
 ## How it is built (three ways)
 
@@ -82,6 +86,25 @@ Parts to move for A: block parts and materials (`grey.ts`, `skin.ts`), the dista
 | Mountains, haze, clouds | to check: the parts of East Van's View stop and Window seat |
 
 New shared vehicles, each with its own bean: a SkyTrain (one Mark II or III first, Mark I later), a trolleybus with two poles, a freight locomotive and three kinds of wagon.
+
+## What the scene can draw (an estimate)
+
+The measure is Transit hub without its subway: 0.8 million triangles and 107 draw calls for the scene in dry weather, and 20 ms a frame in heavy rain at 1724 x 1667 pixels.
+
+| Part | Triangles, at most |
+|---|---|
+| SkyTrains: five trains of four or five cars, 12,000 a car | 270,000 |
+| Buses: six, as in Transit hub | 105,000 |
+| Cars: 40 | 100,000 |
+| Trees: 151 street trees, 500 each | 75,000 |
+| People: 700 | 70,000 |
+| Freight train: one locomotive, 20 wagons | 65,000 |
+| Both stations and the footbridges | 60,000 |
+| Trolley wires and poles | 40,000 |
+| Ground, cut, guideway, 53 buildings | 40,000 |
+| Sum | about 825,000 |
+
+So it costs about as much as Transit hub, if a tree stays at 500 triangles and the ivy on the banks is a surface and not leaves. The shadow map draws the casters once more. These are guesses until the grey block stands.
 
 ## Data
 
@@ -127,15 +150,15 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 - [ ] Way A, B or C? The kit first was put to Tom on 2026-12-25: "Not yet, keep planning".
 - [x] Which year? Tom, 2026-12-25: "Today". Platform 5 and the glass hall stand; Mark II, III and V trains run, and one or two old Mark I trains (the last part is a proposal).
 - [x] Which side is the home view? Tom, 2026-12-25: "Along the trench". From over the Broadway bridge, 24 m up, to the north-west: the lower station and the freight track below, the upper line across, the mountains behind.
-- [ ] Does a tap call the freight train?
+- [x] Does a tap call the freight train? Tom, 2026-12-25: "No, it just comes".
 
 ## Planning checklist (no build item)
 
-- [ ] Tom answers the open questions
-- [ ] Sizes of the trains, the guideway and the cut from good sources
+- [x] Tom answers the open questions about the scene. The way to build it is still open
+- [ ] Sizes of the trains, the guideway and the cut from good sources (trains and buses found; the guideway and the cut wait for the map data)
 - [ ] Reference pictures gathered and named (public sources only)
 - [ ] The kit scoped as its own bean, for Tom's yes
 - [ ] Data list with sizes and licences, for Tom's yes
-- [ ] Frame-cost estimate against `docs/stack.md`
+- [x] Frame-cost estimate, against Transit hub's measured cost
 - [ ] A staged plan in `docs/plans/`, only on Tom's word
 - [ ] Tom ends the planning in his own words
