@@ -1,0 +1,21 @@
+// The front of Surfaces: the knobs of surfaces.ts and surfaces-outdoor.ts, and no renderer.
+import type { FxSpec } from './fx-spec.js';
+
+const D = { relief: 1, wear: 1, cracks: 1, pools: 0.5, lit: 1 };
+export const SURFACES_FX = {
+  id: 'surfaces', group: 'Surfaces', defaults: D,
+  role: 'part',
+  takes: { wet: 'set({ pools })' },
+  partners: ['daytime', 'wetground', 'screenlight'],
+  neutral: { relief: 0, wear: 0, cracks: 0, pools: 0, lit: 0 },
+  units: { relief: [1, '\u00d7', 2], wear: [1, '\u00d7', 2], cracks: [100, ' %', 0], pools: [100, ' %', 0], lit: [1, '\u00d7', 1] },
+  rows: [
+    ['relief', 'Relief', 0, 3, 0.01, D.relief, 'How deep joints, grain and stones look.'],
+    ['wear', 'Wear', 0, 2, 0.01, D.wear, 'Dirt, stains, chips and faded paint.'],
+    ['cracks', 'Cracks', 0, 1, 0.01, D.cracks, 'How much of the cracks in old asphalt shows.'],
+    ['pools', 'Standing water', 0, 1, 0.01, D.pools, 'How far rain fills the low middle of the asphalt. 0 is dry.'],
+    ['lit', 'Lit windows', 0, 12, 0.1, D.lit, 'The number of tower windows with light. 1 is early evening.'],
+  ],
+  sections: [['Surface', ['relief', 'wear', 'cracks']], ['Water', ['pools']], ['Windows', ['lit']]],
+} as const satisfies FxSpec;
+export type SurfacesValues = { -readonly [K in keyof typeof D]: number };

@@ -39,6 +39,7 @@ import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
 import { BILLOWS_FX } from './billows-fx.js';
 import { EXPLOSION_FX } from './explosion-fx.js';
+import { SURFACES_FX } from './surfaces-fx.js';
 import { SURGE_FX } from './surge-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
@@ -114,6 +115,8 @@ export const DEV_ROWS = {
   // createExplosion(THREE, renderer, o): set(values) takes the knobs.
   explosion: /** @type {DevGroup} */ (/** @type {unknown} */ (EXPLOSION_FX)),
   billows: /** @type {DevGroup} */ (/** @type {unknown} */ (BILLOWS_FX)),
+  // makeSurfaces() and makeOutdoor(): set(values) takes the knobs.
+  surfaces: /** @type {DevGroup} */ (/** @type {unknown} */ (SURFACES_FX)),
   // createSurge(): set(values) takes the knobs.
   surge: /** @type {DevGroup} */ (/** @type {unknown} */ (SURGE_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),

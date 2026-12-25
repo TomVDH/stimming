@@ -15,6 +15,7 @@ import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { EXPLOSION_FX } from '../shared/explosion-fx.js';
+import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
@@ -30,7 +31,7 @@ export const SYSTEMS = [SKYWEATHER, SMOKEFIRE];
 // The diorama kit's fronts.
 const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, ...BLOCK].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURFACES_FX, SURGE_FX, WETGROUND_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // The system gives the frame step itself.

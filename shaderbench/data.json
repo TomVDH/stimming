@@ -9474,6 +9474,32 @@
    "sites": [],
    "hand": []
   },
+  "surfaces.js": {
+   "users": [
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "vehicles/index.js": {
    "users": [
     {

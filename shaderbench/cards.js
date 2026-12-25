@@ -77,6 +77,7 @@ import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
+import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
 import { offshoreWind, weather } from '../shared/weather.js';
@@ -805,6 +806,19 @@ export const BENCH = {
     ...fromFront(WETGROUND_FX, [['wet', 'Wetness', 0, 1, 0.01, 1], ['rain', 'Rain', 0, 1, 0.01, 0.6], ['light', 'Intensity', 0, 2, 0.01, 1], ['height', 'Camera height', 0.4, 8, 0.1, 1.7], ['yaw', 'Yaw', -40, 40, 1, 0]], {
       wet: 'How far the rain has soaked the ground; the puddles fill last.', rain: 'How many drops fall into the puddles.', light: 'How bright the lamps, the windows and the signs are.', height: 'How high the eye stands over the street.', yaw: 'Turns the camera, as a drag on the picture does.',
     }) },
+  // What things are made of: concrete, wood, brick, asphalt, leaves, tower walls (stimming-tcaj).
+  surfaces: { name: 'Surfaces', file: 'surfaces.js',
+    family: 'matter', scene: 'Sample', sheet: true, load: () => import('./surfacesbench.js'), dragsKnobs: true, off: { relief: 0, wear: 0, cracks: 0, pools: 0, lit: 0 }, looks: [['Heavy wear', { wear: 2 }]],
+    callLabel: 'Surface', calls: [['siding', 'Siding'], ['shakes', 'Shingles'], ['brick', 'Brick'], ['planks', 'Planks'], ['pole', 'Pole wood'], ['paint', 'Worn paint'], ['concrete', 'Painted concrete'], ['metal', 'Painted metal'], ['steel', 'Satin steel'],
+      ['asphalt', 'Asphalt'], ['pavers', 'Pavers'], ['gravel', 'Gravel'], ['turf', 'Turf'], ['leaves', 'Leaves'], ['tower', 'Tower wall']],
+    callTips: { siding: 'Painted boards, or roof shingles.', shakes: 'Cedar shingles on a wall.', brick: 'Brick with pale mortar.', planks: 'Upright boards with long grain.', pole: 'A treated utility pole.', paint: 'One colour that darkens in patches.', concrete: 'White paint on cast concrete.', metal: 'Gloss paint on steel, with chips.', steel: 'Bare steel with hand marks.',
+      asphalt: 'An old lane, with cracks and rain.', pavers: 'Cast slabs, each with its own tone.', gravel: 'Loose crushed stone.', turf: 'Earth and moss under grass.', leaves: 'Thin leaves that glow against the sun.', tower: 'A wall of windows, some lit.' },
+    // Each knob shows on the surfaces it changes.
+    hide: (k, v) => (k === 'cracks' || k === 'pools' ? v.call !== 'asphalt' : k === 'lit' ? v.call !== 'tower' : k === 'relief' ? ['brick', 'turf', 'leaves', 'tower'].includes(v.call) : k === 'wear' ? ['shakes', 'brick', 'leaves', 'tower'].includes(v.call) : k === 'colour' && ['concrete', 'steel', 'pole', 'asphalt', 'pavers', 'gravel', 'turf'].includes(v.call)),
+    units: { sun: [1, '\u00b0', 0], turn: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
+    ...fromFront(SURFACES_FX, [['colour', 'Colour', 0, 4, 1, 0], ['sun', 'Sun height', 1, 85, 1, 32], ['turn', 'Sun direction', -180, 180, 1, 48], ['yaw', 'Yaw', -180, 180, 1, 24], ['pitch', 'Pitch', -20, 60, 1, 0], ['zoom', 'Zoom', 0.5, 6, 0.05, 1]], {
+      colour: 'The colour of the sample.', sun: 'How high the sun stands.', turn: 'Where the sun stands round the sample.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'Tilts the camera.', zoom: 'How near the camera stands.',
+    }), names: { colour: ['Red', 'Teal', 'Cream', 'Brown', 'Slate'] } },
   // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
   // Whiteout is one scene on both backends, number for number.
   fog: { name: 'Fog', file: 'fogvolume.js',

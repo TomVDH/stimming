@@ -28,6 +28,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Bloom, grade and depth of field](../../shaderbench/?m=post3) | post | – | – | 5 | 0 |
 | [Clouds](../../shaderbench/?m=clouds) | sky | 5 | 6 | 5 | 13 |
 | [Volume noise](../../shaderbench/?m=noise) | matter | – | – | 3 | 0 |
+| [Surfaces](../../shaderbench/?m=surfaces) | matter | – | – | 3 | 0 |
 | [Spacecraft camera](../../shaderbench/?m=probe) | film | – | – | 3 | 0 |
 | [Scene GI](../../shaderbench/?m=probegi) | light | – | – | 2 | 0 |
 | [Gobo](../../shaderbench/?m=gobo) | light | – | – | 2 | 0 |
@@ -209,6 +210,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Block rain | Effect | dt, rain, wind, ambient, lamps | Block light, Puddle mirror, Wet ground, World precipitation |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | key | Water |
+| Surfaces | Part | wet | Daytime, Wet ground, Screen-space GI and reflections |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
 | Opal | Part | key | no other module |

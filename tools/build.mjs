@@ -158,7 +158,7 @@ menuEntries.push('shared/surfaces-gl.ts');
 // The airplane's geometry and flight paths, for the lab and Albedo.
 menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
-menuEntries.push('shared/surfaces.ts');
+menuEntries.push('shared/surfaces.ts', 'shared/surfaces-outdoor.ts', 'shared/surfaces-fx.ts');
 // The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
 menuEntries.push('shared/conditions.ts');
 // Signals and systems: how shared modules connect (stimming-sluc).

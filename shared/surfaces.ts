@@ -1,15 +1,19 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.1.
-// Shared TSL: surface materials for WebGPURenderer (stimming-qmbl).
+// Shared TSL: surface materials for WebGPURenderer (stimming-qmbl). Front: surfaces-fx.ts.
+// The street's surfaces stand in surfaces-outdoor.ts, which bakes nothing; this module holds them too.
 // The relief bakes once into two tiles with mips, so it stays sharp near and calm far.
 // No image loads: every tile comes from noise.
 //   const S = makeSurfaces(THREE, TSL, renderer);
 //   const c = S.paintedConcrete({ p, n });          // p: metres, n: the object's own normal
 //   material.colorNode = c.color; material.roughnessNode = c.roughness;
 //   material.aoNode = c.ao; material.normalNode = transformNormalToView(c.normal);
+//   S.set({ wear: 0.5 });                           // the knobs of SURFACES_FX, at any time
 // Nodes are linear light. A toy passes its own colours.
+import { makeOutdoor, surfaceKnobs } from './surfaces-outdoor.js';
 
 /** The surfaces. T is three/tsl, G is three/webgpu. tile is the tile's width in metres. */
-export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4 } = {}) {
+export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4, values } = {}) {
+  const knobs = surfaceKnobs(T, values), { u } = knobs;
   const { Fn, abs, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, select, sign, smoothstep, step, texture, uv, vec2, vec3, vec4 } = T;
 
   /* ---------- noise that tiles ---------- */
@@ -123,14 +127,14 @@ export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4 } = {}) {
     const run = texture(relief.texture, vec2(p.x.add(p.z).mul(0.9), p.y.mul(0.045)).div(tile).mul(3)).y;
     const streak = smoothstep(0.5, 0.95, run).mul(upright);
     const dirt = clamp(wide.y.sub(0.35).mul(0.5).add(near.y.sub(0.5).mul(0.35)), 0, 1);
-    const worn = smoothstep(0.68, 0.78, near.y.mul(0.45).add(wide.y.mul(0.35)).add(fine.y.mul(0.28)).add(float(wear).sub(0.35).mul(0.6))).toVar();
-    const coat = color.mul(float(1).sub(dirt.mul(0.3))).mul(mix(vec3(1), vec3(0.74, 0.69, 0.6), streak.mul(0.55)));
+    const worn = smoothstep(0.68, 0.78, near.y.mul(0.45).add(wide.y.mul(0.35)).add(fine.y.mul(0.28)).add(float(wear).mul(u.wear).sub(0.35).mul(0.6))).toVar();
+    const coat = color.mul(float(1).sub(dirt.mul(0.3).mul(u.wear))).mul(mix(vec3(1), vec3(0.74, 0.69, 0.6), clamp(streak.mul(0.55).mul(u.wear), 0, 1)));
     const cut = max(near.z.mul(0.4), near.w);
     const c = mix(coat, raw.mul(fine.y.mul(0.5).add(0.75)), worn.mul(0.6)).mul(float(1).sub(cut.mul(0.5)));
     return {
       color: c,
       roughness: clamp(float(0.56).add(dirt.mul(0.25)).add(worn.mul(0.22)).add(fine.y.sub(0.5).mul(0.14)), 0.3, 1),
-      normal: normalize(n.add(slope(p, n).mul(k * 1.5)).add(slope(p.yzx, n.yzx, 5.3).zxy.mul(k * 0.5))),
+      normal: normalize(n.add(slope(p, n).mul(u.relief.mul(k * 1.5))).add(slope(p.yzx, n.yzx, 5.3).zxy.mul(u.relief.mul(k * 0.5)))),
       ao: cavity(p, n),
     };
   };
@@ -150,7 +154,7 @@ export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4 } = {}) {
     // A worn arris: the slab rounds off over its last centimetre.
     const round = exp(edge.sub(gap).max(0).div(-0.008)).mul(clamp(float(0.02).div(px), 0, 1));
     const out = select(abs(f.x).greaterThan(abs(f.y)), vec3(sign(f.x), 0, 0), vec3(0, 0, sign(f.y)));
-    const dirt = clamp(wide.y.sub(0.35).mul(0.75).add(near.y.sub(0.5).mul(0.45)).add(rim.mul(0.22)), 0, 1).toVar();
+    const dirt = clamp(wide.y.sub(0.35).mul(0.75).add(near.y.sub(0.5).mul(0.45)).add(rim.mul(0.22)), 0, 1).mul(u.wear).toVar();
     const slab = color.mul(own.x.mul(0.2).add(0.88)).mul(mix(vec3(1), vec3(1.03, 1, 0.95), two.x)).mul(float(1).sub(dirt.mul(0.42)))
       .mul(fine.y.sub(0.5).mul(0.22).add(1)).mul(float(1).sub(max(near.z.mul(0.32), near.w.mul(0.8))));
     const tilt = vec3(two.x.sub(0.5), 0, two.y.sub(0.5)).mul(0.02);
@@ -158,7 +162,7 @@ export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4 } = {}) {
       color: mix(slab, vec3(0.1, 0.092, 0.08), joint.mul(0.85)),
       // Foot traffic polishes the middle; dirt and pits stay dull.
       roughness: clamp(float(0.46).add(own.y.mul(0.1)).add(dirt.mul(0.3)).add(near.z.mul(0.2)).add(fine.y.sub(0.5).mul(0.18)).add(joint.mul(0.3)), 0.25, 1),
-      normal: normalize(n.add(tilt).add(out.mul(round.mul(0.45))).add(slope(q, n).mul(turn).mul(k * 1.7)).add(slope(q.mul(vec3(1, 1, -1)).add(1.7), n, 4.7).mul(turn).mul(vec3(1, 1, -1)).mul(k * 0.6))),
+      normal: normalize(n.add(tilt).add(out.mul(round.mul(0.45))).add(slope(q, n).mul(turn).mul(u.relief.mul(k * 1.7))).add(slope(q.mul(vec3(1, 1, -1)).add(1.7), n, 4.7).mul(turn).mul(vec3(1, 1, -1)).mul(u.relief.mul(k * 0.6)))),
       ao: cavity(q, n).mul(float(1).sub(joint.mul(0.6))),
     };
   };
@@ -166,13 +170,13 @@ export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4 } = {}) {
   /** Gloss paint on steel: orange peel, dust on top, chips down to primer. */
   const paintedMetal = ({ p, n, color = vec3(0.56, 0.018, 0.012), chips = 0.3 }) => {
     const near = tone(p, n, 2.1).toVar(), fine = tone(p.zxy, n.zxy, 7.7).toVar();
-    const chip = smoothstep(0.02, 0.06, near.y.mul(0.55).add(fine.y.mul(0.45)).sub(float(1.02).sub(float(chips).mul(0.6)))).toVar();
-    const dust = smoothstep(0.35, 1, n.y).mul(near.y).mul(0.4).add(smoothstep(0.6, 1, near.y).mul(0.1)).toVar();
+    const chip = smoothstep(0.02, 0.06, near.y.mul(0.55).add(fine.y.mul(0.45)).sub(float(1.02).sub(float(chips).mul(u.wear).mul(0.6)))).toVar();
+    const dust = smoothstep(0.35, 1, n.y).mul(near.y).mul(0.4).add(smoothstep(0.6, 1, near.y).mul(0.1)).mul(u.wear).toVar();
     const c = mix(color.mul(near.y.mul(0.22).add(0.88)), vec3(0.3, 0.27, 0.24), dust);
     return {
       color: mix(c, vec3(0.16, 0.09, 0.065).mul(fine.y.add(0.5)), chip),
       roughness: clamp(float(0.3).add(near.y.mul(0.14)).add(dust.mul(0.5)).add(chip.mul(0.45)), 0.2, 1),
-      normal: normalize(n.add(slope(p.zxy, n.zxy, 7.7).yzx.mul(0.28)).add(slope(p, n, 2.1).mul(0.3))),
+      normal: normalize(n.add(slope(p.zxy, n.zxy, 7.7).yzx.mul(u.relief.mul(0.28))).add(slope(p, n, 2.1).mul(u.relief.mul(0.3)))),
       coat: float(1).sub(max(dust, chip)).mul(0.8),
     };
   };
@@ -181,11 +185,11 @@ export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4 } = {}) {
   const satinSteel = ({ p, n }) => {
     const near = tone(p, n, 3.1), fine = tone(p.mul(vec3(1, 0.2, 1)), n, 9);
     return {
-      color: vec3(0.6, 0.6, 0.59).mul(near.y.mul(0.16).add(0.88)),
-      roughness: clamp(float(0.2).add(near.y.mul(0.2)).add(fine.y.sub(0.5).mul(0.2)).add(near.z.mul(0.12)), 0.12, 0.7),
+      color: vec3(0.6, 0.6, 0.59).mul(near.y.mul(0.16).mul(u.wear).add(0.88)),
+      roughness: clamp(float(0.2).add(near.y.mul(0.2).add(fine.y.sub(0.5).mul(0.2)).add(near.z.mul(0.12)).mul(u.wear)), 0.12, 0.7),
       normal: n,
     };
   };
 
-  return { tile, relief: relief.texture, shape: shape.texture, tone, cavity, slope, paintedConcrete, pavers, paintedMetal, satinSteel, dispose() { relief.dispose(); shape.dispose(); } };
+  return { ...makeOutdoor(T, { knobs }), tile, relief: relief.texture, shape: shape.texture, tone, cavity, slope, paintedConcrete, pavers, paintedMetal, satinSteel, dispose() { relief.dispose(); shape.dispose(); } };
 }
