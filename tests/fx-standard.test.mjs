@@ -31,7 +31,7 @@ const OWED = {
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['vehicles'],
   // A tip names a file or a function.
-  tipCode: ['post3'],
+  tipCode: [],
   // A label holds its unit.
   labelUnit: ['vehicles'],
   // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).

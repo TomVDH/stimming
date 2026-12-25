@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T12:49:58Z
+updated_at: 2026-12-25T12:52:23Z
 parent: stimming-sluc
 ---
 
@@ -62,3 +62,5 @@ Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's 
 - Photon2D (Tom, 2026-12-25: 'Go on to Photon2D'): tips are one sentence; each choice option and each setup has a tip; Exposure, Wave overlay and Warm-up time show as a multiple. Seen in the pane: the prism, the Picture group and the option tips.
 
 - Volume noise (Tom, 2026-12-25: 'Go on to Volume noise'): the size tip is one sentence (the memory figure shows the cost); the channel tips are plain words; Slice shows as a percentage and Tiles as a multiple. Seen in the pane: the three channels and the Texture group.
+
+- Bloom, grade and depth of field (Tom, 2026-12-25: 'Go on to the bundle'): tips are one sentence and name no function; the blur kernel's two options have tips; the front needs Flash guard. The card leaves the test's tipCode list, which is empty now. Seen in the pane: the panel and the Wiring tab; the picture was not seen (hidden pane).
