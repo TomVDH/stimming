@@ -193,8 +193,20 @@ const SEA_KEYS_ALL = new Set(SEA_FX.rows.map(r => r[0]));
 const seaLabIdle = (k, v) => (k === 'expo' ? !v.engine : ['hour', 'top'].includes(k) ? !!v.engine : k === 'legs' ? !!v.engine || v.sim < 2 : k === 'legR' && (!!v.engine || v.sim < 2 || !v.legs));
 // The words of a weather report (METAR), each in the middle of its eighths.
 const SKY_COVER = [['Clear', 0, 'No low cloud.'], ['Few', 0.2, '1 to 2 eighths of the sky.'], ['Scattered', 0.45, '3 to 4 eighths.'], ['Broken', 0.75, '5 to 7 eighths.'], ['Overcast', 1, 'All 8 eighths.']];
+// The Clouds card's words for its test scene (docs/standards/shared-fx.md, Controls).
+const CLOUD_SCENES = [['Standard', 'The deck over the street-corner stage.'], ['Own', 'The first sky of this card.']];
+const CLOUD_LABELS = { hour: 'Time of day', expo: 'Light level', wind: 'Time lapse' };
+const CLOUD_TIPS = {
+  scene: 'The test scene.', cHour: 'The sun and the sky follow the hour.', yaw: 'Turns the camera left and right.',
+  gF: 'How tightly the cloud throws light forward, round the sun.', gB: 'How tightly the cloud throws light back, away from the sun.', lobe: 'The share of the light that goes back.',
+  view: 'Camera position. Drag the picture to look, wheel to zoom.', move: 'Camera move while Play runs.',
+  hour: 'The sun and the sky follow the hour.', expo: 'The level of all light in the scene. 1 is the scene as built.',
+  haze: 'Where the haze hides 63 % of the view. It reddens the sun and whitens the horizon.',
+  smoke: 'Fine grains in the air. 0.04 is a clear day, 0.2 a summer haze, 0.5 forest-fire smoke.',
+  plane: 'An airplane over the bay. It flies while Play runs.', wind: 'How fast the clouds move while Play runs. 1 is real time.',
+};
 const cloudRead = (v, { live, inst }) => {
-  if (v.call === 'light') { const s = shaftSun(v); return [['sun', signed(s.deg, 1), '\u00b0', 'The sun over the horizon'], ['shafts', s.k.toFixed(2), '', 'Shaft strength now: clShaftGate() \u00d7 Shaft intensity']]; }
+  if (v.call === 'light') { const s = shaftSun(v); return [['sun', signed(s.deg, 1), '\u00b0', 'The sun over the horizon'], ['shafts', s.k.toFixed(2), '', 'Shaft strength now, from the sun\u2019s height and Shaft intensity']]; }
   return [...(v.cover > 0 ? [['cloud top', deckTop(v.cover, v.base, v.top).toFixed(1), ' km', 'The tallest cloud at this cover']] : []), ...backendRead(v, { live, inst })];
 };
 /** Weather's presets. Fog is under 1 km of visibility, and mist 1 km or more, by the WMO's definition. */
@@ -494,22 +506,22 @@ export const BENCH = {
     callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['light', 'Cloud light']],
     callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
     start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
-    chips: v => [...(v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
+    chips: v => [...(v.call === 'light' ? [['Scene', 'The test scene.', CLOUD_SCENES.map(([n, tip], i) => [n, v.scene === i, { scene: i }, tip])]] : []), ...(v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
       const all = { ...ALBEDO_REST, ...patch };
       return [n[0].toUpperCase() + n.slice(1), Object.entries(all).every(([k, x]) => v[k] === x), all, ALBEDO_LOOK_TIPS[n]];
     })]] : []), ['Sky cover', 'Sets Cloud cover, by the eighths of the sky that a weather report names.', SKY_COVER.map(([n, cover, tip]) => [n, v.cover === cover, { cover }, tip]), 'cover']],
     off: { cover: 0, high: 0 }, lab: ['scene', 'cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
-    names: { scene: ['Standard', 'Own'], view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
-    hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
-    fmt: { hour: clockOf, cHour: clockOf }, units: { cover: [100, ' %', 1], high: [100, ' %', 0], base: [1, ' km', 2], top: [1, ' km', 2], sheet: [1, ' km', 1], dens: [1, ' /km', 1], ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0] }, dragsKnobs: v => v.call === 'deck',
-    tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), view: 'Camera position. Drag the picture to look, wheel to zoom.', move: 'Camera move while Play runs.',
-      scene: 'Standard: the deck over the street-corner stage; the march fills only the open sky. Own: the first sky, kept frame for frame.' },
+    names: { scene: CLOUD_SCENES.map(s => s[0]), view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
+    nameTips: { view: ['The whole bay.', 'The city and the water.', 'The skyline.'], move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: ['The sun of the equinox.', 'The sun of 21 June.'], plane: ['No airplane.', 'It crosses the sky over the city.', 'It lands over the bay and passes above the terrace.'] },
+    hide: (k, v) => k === 'scene' || (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
+    fmt: { hour: clockOf, cHour: clockOf }, units: { cover: [100, ' %', 1], high: [100, ' %', 0], base: [1, ' km', 2], top: [1, ' km', 2], sheet: [1, ' km', 1], dens: [1, ' /km', 1], ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
+    tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), ...CLOUD_TIPS },
     // A key that both models have keeps the deck's row last: its default opens the card.
     knobs: [
-      ...[['scene', 'Scene', 0, 1, 1, 0], ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0],
+      ...[['scene', 'Scene', 0, 1, 1, 0], ['cHour', 'Time of day', 4, 21, 0.01, 6.7], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0],
         row('clouddeck', 'cover'), row('clouds', 'base'), row('clouds', 'top'), row('clouds', 'gain'), row('clouds', 'reach'), row('clouds', 'ext'),
-        ['gF', 'Phase g, forward', 0, 0.95, 0.01, 0.72], ['gB', 'Phase g, back', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35]].map(k => forCall(k, 'light')),
-      ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, 'deck')),
+        ['gF', 'Forward phase g', 0, 0.95, 0.01, 0.72], ['gB', 'Back phase g', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35]].map(k => forCall(k, 'light')),
+      ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, CLOUD_LABELS[k] ?? label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, 'deck')),
     ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: withScene({ name: 'Smoke', file: 'smoke.js',

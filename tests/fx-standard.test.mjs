@@ -28,9 +28,9 @@ const OWED = {
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
-  tipLength: ['grade', 'lens', 'daytime', 'clouds', 'jet', 'vehicles', 'water', 'operator'],
+  tipLength: ['grade', 'lens', 'daytime', 'jet', 'vehicles', 'water', 'operator'],
   // A tip names a file or a function.
-  tipCode: ['daytime', 'clouds', 'post3', 'water', 'fog'],
+  tipCode: ['daytime', 'post3', 'water', 'fog'],
   // A label holds its unit.
   labelUnit: ['vehicles', 'fog', 'precip', 'operator'],
   // The front does not say its role yet (docs/standards/shared-fx.md, Signals). A family gets it with its system.

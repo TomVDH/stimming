@@ -1319,7 +1319,10 @@ function bar() {
     facts = [Object.keys(p).map(f => `shared/${f}`).join(', '), plural(new Set(Object.values(p).flatMap(x => x.users.map(u => u.id))).size, 'toy')];
   } else {
     const f = TOYS[BENCH[benchId].file];
-    facts = [BENCH[benchId].file, ...BENCH[benchId].also ?? []].map(x => `shared/${x}`);
+    // The standard head: role, family, backends with WebGPU first. The files stand on the Wiring tab.
+    const w = wiringOf(benchId, BENCH), b = BENCH[benchId].fx?.backends;
+    facts = w && b ? [`<b>${w.roles.join(', ')}</b>`, FAMILIES.find(x => x[0] === BENCH[benchId].family)[1], [b.webgpu && 'WebGPU', b.webgl2 && 'WebGL2'].filter(Boolean).join(', ')]
+      : [BENCH[benchId].file, ...BENCH[benchId].also ?? []].map(x => `shared/${x}`);
     if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`);
     if (f && DEV) facts.push(plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
   }

@@ -10,9 +10,9 @@ export const CLOUDLIGHT_FX = {
   neutral: { gain: 0 },
   rows: [
     // The shafts' rows stand first: CLOUDS_FX takes them.
-    ['gain', 'Shaft intensity', 0, 3, 0.05, D.gain, 'The toy\u2019s gain; k = gain × clShaftGate().'],
+    ['gain', 'Shaft intensity', 0, 3, 0.05, D.gain, 'How bright the light shafts are. 0 is off.'],
     ['ext', 'Extinction', 1, 20, 0.1, D.ext, 'How fast the cloud shade darkens the veil.'],
-    ['reach', 'Shade depth', 0.1, 3, 0.01, D.reach, 'The longest path through the cloud that counts as shade, in the toy\u2019s units. It keeps a low sun from being all shade.'],
+    ['reach', 'Shade depth', 0.1, 3, 0.01, D.reach, 'The longest path through cloud that counts as shade. It keeps a low sun from full shade.'],
     ['base', 'Cloud base', 0.5, 3, 0.01, D.base, 'The cloud deck floor, in the toy\u2019s units.'],
     ['top', 'Cloud top', 1, 5, 0.01, D.top, 'The cloud deck roof, in the toy\u2019s units.'],
   ],
