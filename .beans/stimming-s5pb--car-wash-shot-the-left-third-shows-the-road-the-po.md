@@ -7,7 +7,7 @@ priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:12Z
-updated_at: 2026-12-25T10:29:02Z
+updated_at: 2026-12-25T10:34:19Z
 parent: stimming-pgku
 ---
 
@@ -29,3 +29,5 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 Looked in the app pane at 1280 x 720: a faint red-violet pool lies on the concrete left of the booth. The road, the far poles and the wires are still dark: the road is tar under starlight only. tsc clean.
 
 Next option: more starlight on the road and the desert left of the lot, or a pale sand verge and the centre line.
+
+Tom, 2026-12-25: "Yes, add starlight". Second change: the ground left of the lot gets four times the starlight (`sfShade` sky term, a blend over 3 m at the lot's edge). Looked at 1280 x 720: the road, its centre line, the desert past it and the poles show. The wires still do not show. The road's near edge reads as a hard line. tsc clean.

@@ -227,6 +227,8 @@ vec3 sfShade(vec3 D) {
   vec3 Ps = P + n * 0.03;
   vec3 F0 = mix(vec3(0.04), sfAlb, sfMetal), dif = sfAlb * (1.0 - sfMetal);
   vec3 sky = uZen * 1.4 + vec3(0.0012, 0.0012, 0.0016) + uDay * uMid * 0.45;
+  // Away from the lamps, the road and the desert show more in the starlight.
+  sky *= 1.0 + 3.0 * smoothstep(ROAD1 + 1.5, ROAD1 - 1.5, P.x) * step(0.5, n.y);
   vec3 L = dif * (sky * (0.7 + 0.3 * n.y) + outFill(P, n)) * aoOut(P, n);
   // The bulbs hang in shades: they light the lane under the canopy most.
   float under = mix(0.15, 1.0, step(P.y, CY0) * step(CZ - 0.4, P.z) * step(P.z, 0.3) * step(abs(P.x), CXW + 0.4));
