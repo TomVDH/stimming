@@ -1,5 +1,6 @@
 // Bakes the View stop: OpenStreetMap buildings and a height map to one file.
-// Run: node eastvan/bake/view.mjs [spot ...]. With no name it bakes every spot. Raw inputs stand in eastvan/bake/raw/.
+// Run: node eastvan/bake/view.mjs [spot ...] [--open file.json]. --open also writes every solid, hidden ones too.
+// With no name it bakes every spot. Raw inputs stand in eastvan/bake/raw/.
 // Metres. x runs east, y up from the sea, z south. The eye stands at x 0, z 0.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -145,7 +146,7 @@ function readMap() {
   return out;
 }
 
-function bake(spot, D, map) {
+function bake(spot, D, map, open) {
   EYE = SPOTS[spot];
   const length = reach(map);
   const cell = (x, z) => [(EYE.lon + x / M_LON - D.lon0) / D.dLon, (D.lat0 - EYE.lat + z / M_LAT) / D.dLat];
@@ -186,12 +187,13 @@ function bake(spot, D, map) {
       const ring = simplify(full, d > 2500 ? 1.5 : 0.7);
       if (ring.length < 3) continue;
       if (area(ring) < 0) ring.reverse();
-      (t['building:part'] ? parts : solids).push({ ring, mid, size, base: g - sink(d), h: Math.min(260, top), kind: size < 260 && top < 11 ? 0 : 1 });
+      (t['building:part'] ? parts : solids).push({ ring, mid, size, how, up: Math.max(surface(...mid), ...full.map(p => surface(...p))) - g, base: g - sink(d), h: Math.min(260, top), kind: size < 260 && top < 11 ? 0 : 1 });
     }
   }
   // Where parts fill an outline, the parts stand and the outline goes.
   const whole = solids.filter(s => s.h < 12 || parts.reduce((sum, p) => sum + (inside(p.mid, s.ring) ? p.size : 0), 0) < s.size * 0.6);
   const all = [...whole, ...parts].sort((a, b) => Math.hypot(...a.mid) - Math.hypot(...b.mid));
+  if (open) writeFileSync(open, JSON.stringify(all.map(s => ({ ring: s.ring, base: +s.base.toFixed(2), h: +s.h.toFixed(1), up: +s.up.toFixed(1), how: s.how, size: Math.round(s.size), kind: s.kind }))));
   const kept = cull(all, eyeGround);
 
   // The alley's ground each 5 m, from 25 m behind the eye.
@@ -220,6 +222,6 @@ function bake(spot, D, map) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const D = readDem(here('raw/dem/w124.tif')), map = readMap(), names = process.argv.slice(2);
-  for (const n of names.length ? names : Object.keys(SPOTS)) bake(n, D, map);
+  const D = readDem(here('raw/dem/w124.tif')), map = readMap(), at = process.argv.indexOf('--open'), open = at > 0 ? process.argv[at + 1] : null, names = process.argv.slice(2, at > 0 ? at : undefined);
+  for (const n of names.length ? names : Object.keys(SPOTS)) bake(n, D, map, open);
 }

@@ -1,10 +1,12 @@
 // Writes the Drive view as plain JSON for eastvan/blender/build.py.
-// Run: node eastvan/blender/export.mjs <out.json>. Metres: x east, y north, z up.
+// First: node eastvan/bake/view.mjs drive --open <open.json>. That file holds every building.
+// Run: node eastvan/blender/export.mjs <open.json> <out.json>. Metres: x east, y north, z up.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { readView } from '../viewdata.js';
 
 const file = readFileSync(new URL('../data/view.bin', import.meta.url));
-const { head, solids, land } = readView(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+const solids = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const { head, land } = readView(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
 const rad = Math.PI / 180, a = head.axis * rad;
 const down = ([x, z]) => x * Math.sin(a) - z * Math.cos(a), across = ([x, z]) => x * Math.cos(a) + z * Math.sin(a);
 const middle = r => r.reduce((s, p) => [s[0] + p[0] / r.length, s[1] + p[1] / r.length], [0, 0]);
@@ -28,22 +30,24 @@ function boxOf(ring) {
   return best;
 }
 
-const houses = [], city = [];
+const city = [];
+/** The arranged blocks of build.py fill this part, so no map building stands in it. */
+const arranged = m => Math.abs(across(m)) < 226 && down(m) > -60 && down(m) < 618;
 for (const s of solids) {
   const m = middle(s.ring), d = Math.hypot(...m);
-  // The apartment block on the right leaves the shot; build.py puts two houses there.
-  if (d < 45 && s.kind === 1 && across(m) > 5) continue;
-  if (d < 260 && s.kind === 0) houses.push({ ...boxOf(s.ring), base: s.base, h: s.h, near: d });
-  else city.push({ ring: s.ring.map(([x, z]) => [x, -z]), base: s.base, h: s.h, kind: s.kind, d: Math.round(d) });
+  if (arranged(m)) continue;
+  // A small building within 2.6 km takes a gable. `known` is true when the map gives the height.
+  const b = boxOf(s.ring), gable = s.kind === 0 && d < 2600 && s.size > b.size * 0.7;
+  city.push({ ring: s.ring.map(([x, z]) => [+x.toFixed(1), +(-z).toFixed(1)]), base: s.base, h: s.h, kind: s.kind, known: s.how === 'height' || s.how === 'levels', d: Math.round(d), ...(gable && { box: [b.x, b.y, b.w, b.d, b.turn].map(v => +v.toFixed(3)) }) });
 }
 
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const centres = solids.map(s => middle(s.ring)), trees = [];
-while (trees.length < 1500) {
-  const r = 60 * (2600 / 60) ** Math.sqrt(rnd()), b = 255 + rnd() * 75, x = Math.sin(b * rad) * r, z = -Math.cos(b * rad) * r, y = ground(b, r);
-  if (y < 1 || (Math.abs(across([x, z])) < 11 && down([x, z]) < 1100) || centres.some(c => Math.abs(c[0] - x) < 7 && Math.abs(c[1] - z) < 7)) continue;
+while (trees.length < 2400) {
+  const r = 230 + 2500 * rnd() ** 1.25, b = 255 + rnd() * 75, x = Math.sin(b * rad) * r, z = -Math.cos(b * rad) * r, y = ground(b, r);
+  if (y < 1 || arranged([x, z]) || (Math.abs(across([x, z])) < 11 && down([x, z]) < 1100) || centres.some(c => Math.abs(c[0] - x) < 7 && Math.abs(c[1] - z) < 7)) continue;
   trees.push([+x.toFixed(1), +(-z).toFixed(1), +y.toFixed(2), +rnd().toFixed(3), +rnd().toFixed(3)]);
 }
 const fan = []; for (let j = 0; j < head.rings; j++) for (let i = 0; i < head.cols; i++) fan.push(+land[j * head.cols + i].toFixed(1));
-writeFileSync(process.argv[2], JSON.stringify({ axis: head.axis, length: head.length, profile: head.profile, crossings: head.crossings, bearing: head.bearing, half: head.half, cols: head.cols, rings: head.rings, radii: head.radii, land: fan, houses, city, trees }));
-console.log(`${houses.length} near houses, ${city.length} city solids, ${trees.length} trees`);
+writeFileSync(process.argv[3], JSON.stringify({ axis: head.axis, length: head.length, profile: head.profile, crossings: head.crossings, bearing: head.bearing, half: head.half, cols: head.cols, rings: head.rings, radii: head.radii, land: fan, city, trees }));
+console.log(`${city.length} city buildings, ${city.filter(c => c.known).length} with a known height, ${city.filter(c => c.box).length} gabled, ${trees.length} trees`);

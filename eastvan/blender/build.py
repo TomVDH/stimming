@@ -1,15 +1,15 @@
 # Builds the East Van alley in Blender from real data, lights it and renders it.
 # Run headless with factory settings:
-#   Blender -b --factory-startup -P build.py -- scene.json out.blend out.png [width samples true|composed]
+#   Blender -b --factory-startup -P build.py -- scene.json pole.json out.blend out.png [width samples true|composed]
 # The far view can be true to the map, or composed: a nearer downtown, mountains further left.
 # World: x east, y north, z up, metres. The alley's own frame: X right, Y down the alley.
 import bpy, json, math, random, sys
 from mathutils import Matrix, Vector
 
-SCENE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
+SCENE, POLE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
 WIDTH, SAMPLES = (int(REST[0]) if REST else 1600), (int(REST[1]) if len(REST) > 1 else 96)
 COMPOSED = (REST[2] if len(REST) > 2 else 'composed') == 'composed'
-D = json.load(open(SCENE))
+D, TOY = json.load(open(SCENE)), json.load(open(POLE))
 R = random.Random(41)
 AXIS, LANE = math.radians(D['axis']), 6.0
 SUN = dict(bearing=287.0, up=7.5)
@@ -44,6 +44,46 @@ def ground_z(x, y):
     v, i = min(1.0, max(0.0, (r - D['radii'][j]) / (D['radii'][j + 1] - D['radii'][j]))), int(u)
     at = lambda q: D['land'][q * D['cols'] + i] * (1 - u + i) + D['land'][q * D['cols'] + i + 1] * (u - i)
     return at(j) * (1 - v) + at(j + 1) * v
+
+
+def smooth(a, b, v):
+    k = min(1.0, max(0.0, (v - a) / (b - a)))
+    return k * k * (3 - 2 * k)
+
+
+def mix(a, b, k):
+    return a + (b - a) * k
+
+
+def warp(e, n):
+    """The composed far view, one map for land and buildings alike.
+    Past 900 m things draw nearer and spread, so downtown shows 1.3 times as large.
+    The far shore swings left and its peaks stand taller. """
+    if not COMPOSED:
+        return e, n
+    r, b = math.hypot(e, n), math.degrees(math.atan2(e, n)) % 360
+    # Only the part round downtown moves, so the inlet and its far shore stay whole.
+    near = smooth(900, 2500, r) * (1 - smooth(5200, 7600, r)) * (1 - smooth(16, 44, abs(b - 277)))
+    shore = smooth(3200, 7500, r)
+    b, r = math.radians(277 + (b - 277) * (1 + 0.3 * near) - 13 * shore), r * (1 - 0.23 * near)
+    return math.sin(b) * r, math.cos(b) * r
+
+
+def across(d):
+    """Half the width of the cross street at d, or 0. The Drive is wider."""
+    c = min(D['crossings'], key=lambda q: abs(q - d))
+    return c, 6.5 if c == 184 else 4.3
+
+
+def yard(x, y):
+    """The arranged ground near the alley. A wall holds the right side up at first."""
+    d, lane, real = abs(x), lane_z(y), ground_z(x, y)
+    drop = max(0.0, 3.1 - 0.035 * y) if x > 0 else 0.0
+    side = min(real, lane - (0.6 if x > 0 else 0.1)) - drop
+    k = smooth(9.28, 9.42, d) if x > 0 and y < 28 else smooth(9.9, 12.6, d)
+    z = mix(mix(lane - 0.05, side, k), real, smooth(29, 52, d))
+    c, half = across(y)
+    return mix(mix(lane - 0.02, real, smooth(4, 26, d)), z, smooth(half + 2.0, half + 6.0, abs(y - c)))
 
 
 def street(d, pad=9.0):
@@ -112,12 +152,12 @@ class Nodes:
         return self.mat
 
 
-def plain(name, color, rough=0.8, metal=0.0, vary=0.12, scale=3.0, bump=0.0, emit=None):
+def plain(name, color, rough=0.8, metal=0.0, vary=0.12, scale=3.0, bump=0.0, emit=None, shine=0.5):
     n = Nodes(name)
     pos = n.new('ShaderNodeNewGeometry').outputs['Position']
     k = n.noise(scale, vec=pos)
     dark = tuple(c * (1 - vary * 2.2) for c in color)
-    i = {'Base Color': n.mix(n.ramp(k, 0.3, 0.7), dark, color), 'Roughness': rough, 'Metallic': metal}
+    i = {'Base Color': n.mix(n.ramp(k, 0.3, 0.7), dark, color), 'Roughness': rough, 'Metallic': metal, 'Specular IOR Level': shine}
     if bump:
         i['Normal'] = n.bump(n.noise(scale * 9, vec=pos), bump)
     if emit:
@@ -167,6 +207,30 @@ def planks(name, color):
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.85, 'Specular IOR Level': 0.25, 'Normal': n.bump(grain, 0.35, 0.01)}).outputs[0])
 
 
+def polewood():
+    """A treated pole: brown, silvered in long streaks, split by dry checks."""
+    n = Nodes('Pole wood')
+    pos = n.new('ShaderNodeNewGeometry').outputs['Position']
+    along = lambda s: n.new('ShaderNodeVectorMath', operation='MULTIPLY', i={0: pos, 1: s}).outputs[0]
+    fibre, streak = n.noise(6.0, 5, along((9, 9, 0.35))), n.noise(1.0, 4, along((9, 9, 0.22)))
+    check = n.math('MULTIPLY', n.ramp(n.math('ABSOLUTE', n.math('SUBTRACT', n.noise(1.0, 2, along((13, 13, 0.3))), 0.5)), 0.022, 0.004), n.ramp(n.noise(1.0, 1, along((5, 5, 0.9))), 0.45, 0.6))
+    base = n.mix(n.ramp(streak, 0.4, 0.68), (0.085, 0.052, 0.032), (0.19, 0.165, 0.14))
+    base = n.mix(n.math('MULTIPLY', n.ramp(fibre, 0.4, 0.7), 0.5), base, (0.05, 0.033, 0.022))
+    base = n.mix(check, base, (0.008, 0.006, 0.005))
+    h = n.math('SUBTRACT', n.math('MULTIPLY', fibre, 0.3), check)
+    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.88, 'Specular IOR Level': 0.25, 'Normal': n.bump(h, 0.6, 0.012)}).outputs[0])
+
+
+def cans():
+    """Transformer paint: grey enamel with rain streaks and a little rust."""
+    n = Nodes('Transformer enamel')
+    pos = n.new('ShaderNodeNewGeometry').outputs['Position']
+    streak = n.noise(1.0, 5, n.new('ShaderNodeVectorMath', operation='MULTIPLY', i={0: pos, 1: (22, 22, 0.8)}).outputs[0])
+    base = n.mix(n.math('MULTIPLY', n.ramp(streak, 0.48, 0.75), 0.6), (0.33, 0.35, 0.36), (0.17, 0.17, 0.165))
+    base = n.mix(n.math('MULTIPLY', n.ramp(n.noise(5, 6, pos), 0.64, 0.72), 0.7), base, (0.16, 0.06, 0.025))
+    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.42, 'Coat Weight': 0.15}).outputs[0])
+
+
 def asphalt():
     n = Nodes('Asphalt')
     pos = n.new('ShaderNodeNewGeometry').outputs['Position']
@@ -174,16 +238,23 @@ def asphalt():
     crack = n.new('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', i={'Vector': n.new('ShaderNodeVectorMath', operation='ADD', i={0: pos, 1: n.new('ShaderNodeTexNoise', i={'Scale': 1.1, 'Detail': 5}).outputs[1]}).outputs[0], 'Scale': 0.42}).outputs[0]
     # Cracks come and go; a full net would look like paving slabs.
     line = n.math('MULTIPLY', n.ramp(crack, 0.010, 0.002), n.ramp(n.noise(0.5, 2, pos), 0.5, 0.62))
-    base = n.mix(n.ramp(big, 0.35, 0.65), (0.024, 0.024, 0.026), (0.052, 0.050, 0.049))
-    base = n.mix(n.math('MULTIPLY', n.ramp(fine, 0.4, 0.7), 0.35), base, (0.09, 0.088, 0.085))
+    base = n.mix(n.ramp(big, 0.35, 0.65), (0.013, 0.0138, 0.016), (0.029, 0.0295, 0.032))
+    base = n.mix(n.math('MULTIPLY', n.ramp(fine, 0.4, 0.7), 0.35), base, (0.052, 0.052, 0.054))
     base = n.mix(n.math('MULTIPLY', line, 0.8), base, (0.02, 0.02, 0.02))
     # Old rain stands in the low middle of the alley.
     uv = n.new('ShaderNodeSeparateXYZ', i={0: n.new('ShaderNodeUVMap').outputs[0]}).outputs[0]
-    mid = n.ramp(n.math('ABSOLUTE', uv), 1.7, 0.2)
-    wet = n.math('MULTIPLY', n.ramp(n.noise(0.55, 3, pos), 0.5, 0.58), mid)
+    off = n.math('ABSOLUTE', uv)
+    # Tyres polish two tracks. Gravel and dirt spread in from the edges.
+    track = n.math('MULTIPLY', n.ramp(n.math('ABSOLUTE', n.math('SUBTRACT', off, 0.85)), 0.42, 0.05), 0.4)
+    base = n.mix(track, base, (0.016, 0.016, 0.018))
+    edge = n.ramp(n.math('ADD', off, n.math('MULTIPLY', n.noise(1.6, 5, pos), 1.5)), 3.25, 3.75)
+    stones = n.new('ShaderNodeTexVoronoi', i={'Vector': pos, 'Scale': 26.0})
+    base = n.mix(edge, base, n.mix(n.new('ShaderNodeSeparateColor', i={0: stones.outputs[1]}).outputs[0], (0.034, 0.030, 0.026), (0.105, 0.098, 0.09)))
+    mid = n.ramp(off, 1.6, 0.2)
+    wet = n.math('MULTIPLY', n.ramp(n.noise(0.55, 3, pos), 0.525, 0.59), mid)
     base = n.mix(n.math('MULTIPLY', wet, 0.65), base, (0.02, 0.021, 0.024))
     rough = n.math('SUBTRACT', 0.88, n.math('MULTIPLY', wet, 0.83))
-    h = n.math('SUBTRACT', n.math('MULTIPLY', fine, 0.4), line)
+    h = n.math('SUBTRACT', n.math('MULTIPLY', fine, 0.4), n.math('ADD', line, n.math('MULTIPLY', n.math('MULTIPLY', stones.outputs[0], edge), 2.2)))
     b = n.new('ShaderNodeBump', i={'Height': h, 'Distance': 0.02, 'Strength': n.math('MULTIPLY', n.math('SUBTRACT', 1.0, wet), 0.5)}).outputs[0]
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': rough, 'Normal': b, 'Specular IOR Level': n.math('ADD', 0.08, n.math('MULTIPLY', wet, 0.45))}).outputs[0])
 
@@ -197,7 +268,7 @@ def ground():
     cam = n.new('ShaderNodeCameraData').outputs['View Distance']
     grass = n.mix(n.ramp(n.noise(0.9, 6, pos), 0.35, 0.65), (0.030, 0.050, 0.012), (0.070, 0.082, 0.022))
     grass = n.mix(n.ramp(n.noise(0.25, 4, pos), 0.55, 0.7), grass, (0.075, 0.052, 0.032))
-    town = n.mix(n.ramp(n.noise(0.02, 6, pos), 0.4, 0.6), (0.030, 0.042, 0.022), (0.085, 0.080, 0.070))
+    town = n.mix(n.ramp(n.noise(0.02, 6, pos), 0.4, 0.6), (0.022, 0.030, 0.017), (0.052, 0.050, 0.044))
     wood = n.mix(n.ramp(n.noise(0.004, 8, pos), 0.4, 0.62), (0.014, 0.026, 0.02), (0.05, 0.062, 0.042))
     snow = n.math('MULTIPLY', n.ramp(n.math('ADD', z, n.math('MULTIPLY', n.noise(0.004, 9, pos), 420.0)), 1130.0, 1290.0), 0.85)
     wood = n.mix(snow, wood, (0.75, 0.78, 0.84))
@@ -217,9 +288,9 @@ def facade():
     fu, fv = n.math('FRACT', n.math('DIVIDE', u, 2.7)), n.math('FRACT', n.math('DIVIDE', v, 3.1))
     hole = n.math('MULTIPLY', n.math('MULTIPLY', n.math('GREATER_THAN', fu, 0.2), n.math('LESS_THAN', fu, 0.82)), n.math('MULTIPLY', n.math('GREATER_THAN', fv, 0.3), n.math('LESS_THAN', fv, 0.8)))
     room = n.new('ShaderNodeCombineXYZ', i={0: n.math('FLOOR', n.math('DIVIDE', u, 2.7)), 1: n.math('FLOOR', n.math('DIVIDE', v, 3.1)), 2: n.new('ShaderNodeSeparateColor', i={0: tone.outputs[0]}).outputs[0]}).outputs[0]
-    lit = n.math('MULTIPLY', n.math('GREATER_THAN', n.new('ShaderNodeTexWhiteNoise', noise_dimensions='3D', i={'Vector': room}).outputs[0], 0.93), hole)
+    lit = n.math('MULTIPLY', n.math('GREATER_THAN', n.new('ShaderNodeTexWhiteNoise', noise_dimensions='3D', i={'Vector': room}).outputs[0], 0.965), hole)
     wall = n.new('ShaderNodeBsdfPrincipled', i={'Base Color': tone.outputs[0], 'Roughness': 0.8}).outputs[0]
-    glass = n.new('ShaderNodeBsdfPrincipled', i={'Base Color': (0.03, 0.04, 0.05, 1), 'Roughness': 0.12, 'Emission Color': (1.0, 0.62, 0.3, 1), 'Emission Strength': n.math('MULTIPLY', lit, 1.6)}).outputs[0]
+    glass = n.new('ShaderNodeBsdfPrincipled', i={'Base Color': (0.03, 0.04, 0.05, 1), 'Roughness': 0.12, 'Emission Color': (1.0, 0.62, 0.3, 1), 'Emission Strength': n.math('MULTIPLY', lit, 1.0)}).outputs[0]
     return n.done(n.new('ShaderNodeMixShader', i={0: hole, 1: wall, 2: glass}).outputs[0])
 
 
@@ -240,12 +311,13 @@ M.update({
     'asphalt': asphalt(), 'ground': ground(), 'facade': facade(),
     'shingle': boards('Shingles', (0.075, 0.07, 0.07), 0.14, rough=0.95), 'shingle brown': boards('Brown shingles', (0.11, 0.07, 0.05), 0.14, rough=0.95),
     'cedar': planks('Cedar planks', (0.27, 0.16, 0.09)), 'grey cedar': planks('Old cedar planks', (0.24, 0.215, 0.185)),
-    'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.5, 0.46, 0.4), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
+    'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
-    'pole': plain('Pole wood', (0.12, 0.082, 0.055), 0.9, vary=0.3, scale=6, bump=0.6), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.012, 0.012, 0.013), 0.6),
+    'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': plain('Galvanised steel', (0.30, 0.32, 0.33), 0.5, 0.75, vary=0.2, scale=14), 'can': cans(), 'timber': planks('Crossarm timber', (0.20, 0.155, 0.11)),
+    'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'patch': plain('New asphalt', (0.014, 0.014, 0.016), 0.9, scale=40, bump=0.4), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
     'porcelain': plain('Insulator', (0.16, 0.07, 0.04), 0.25), 'bin green': plain('Green bin', (0.02, 0.10, 0.04), 0.5, vary=0.15), 'bin grey': plain('Grey bin', (0.06, 0.065, 0.07), 0.5, vary=0.15), 'bin blue': plain('Blue box', (0.02, 0.08, 0.26), 0.5, vary=0.15),
-    'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.3, 0.2, 0.1), 0.3, emit=((1.0, 0.58, 0.25), 3.2)), 'lamp': plain('Lamp', (1, 0.8, 0.5), 0.4, emit=((1.0, 0.66, 0.32), 14.0)),
-    'flat roof': plain('Flat roof', (0.17, 0.165, 0.16), 0.95, scale=0.3), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
+    'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (1, 0.8, 0.5), 0.4, emit=((1.0, 0.66, 0.32), 14.0)),
+    'flat roof': plain('Flat roof', (0.062, 0.060, 0.060), 0.95, vary=0.3, scale=1.4, bump=0.3), 'shingle green': boards('Green shingles', (0.055, 0.075, 0.06), 0.14, rough=0.95), 'shingle grey': boards('Grey shingles', (0.15, 0.15, 0.155), 0.14, rough=0.95), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
     'blossom': leaf('Cherry blossom', (0.78, 0.42, 0.50), (0.85, 0.62, 0.66)), 'bud': leaf('Spring buds', (0.24, 0.26, 0.07), (0.30, 0.20, 0.08)), 'needle': leaf('Conifer', (0.018, 0.045, 0.025), (0.035, 0.065, 0.03)), 'grass': leaf('Grass blades', (0.10, 0.15, 0.03), (0.22, 0.20, 0.07)),
 })
 
@@ -266,10 +338,12 @@ class Build:
     def face(self, pts, mat, uv=None):
         a, b, c = (Vector(p) for p in pts[:3])
         if uv is None:
-            e = (b - a).normalized()
-            n = e.cross(c - a).normalized()
+            # Walls run level in u and up in v, so boards line up from face to face.
+            n = (b - a).cross(c - a).normalized()
+            e = Vector((0, 0, 1)).cross(n) if abs(n.z) < 0.995 else Vector((1, 0, 0))
+            e.normalize()
             t = n.cross(e)
-            uv = [((Vector(p) - a).dot(e), (Vector(p) - a).dot(t)) for p in pts]
+            uv = [(Vector(p).dot(e), Vector(p).dot(t)) for p in pts]
         i = len(self.v)
         self.v += [tuple(p) for p in pts]
         self.f.append(tuple(range(i, i + len(pts))))
@@ -320,6 +394,7 @@ ALLEY.objects.link(FRAME)
 
 # ---------- houses ----------
 PAINT, DASH = [k for k, _ in WALLS], [k for k, _ in STUCCO]
+ROOFS = ('shingle', 'shingle', 'shingle brown', 'shingle green', 'shingle grey')
 
 
 class Lot:
@@ -349,12 +424,13 @@ class Lot:
 
     def window(self, u, v, z, w, h, face='v', kind='sash'):
         """On the rear wall (face v) or a side wall (face u, with its sign in w)."""
-        k = 1 if face == 'v' else (1 if u > 0 else -1)
+        # Face f is the street side. Its wall stands at -v.
+        k = -1 if face == 'f' else 1 if face == 'v' else (1 if u > 0 else -1)
         lit, veil = R.random() < 0.2, R.random() < 0.4
 
         def bar(du, dz, dw, dh, out, deep, mat):
-            if face == 'v':
-                self.box((u + du, v + out, z + dz), (dw, deep, dh), mat)
+            if face != 'u':
+                self.box((u + du, v + k * out, z + dz), (dw, deep, dh), mat)
             else:
                 self.box((u + k * out, v + du, z + dz), (deep, dw, dh), mat)
         bar(0, 0, w + 0.26, h + 0.26, 0.02, 0.08, 'trim')
@@ -402,6 +478,27 @@ class Lot:
                 q = (u + along * i * 0.26, v + e, z - i * z / n)
                 self.box((q[0], q[1], q[2] + 0.47), (0.06, 0.06, 0.95), mat)
 
+    def fronts(self, w, l, zs, gable):
+        """The street side: a row of windows on each floor, a door, one in the gable."""
+        for z in zs:
+            for u in (-0.28, 0.28):
+                self.window(u * w, -l / 2 - 0.03, z, 1.5, 1.4, 'f', 'pair')
+        self.box((0, -l / 2 - 0.05, zs[0] - 0.35), (1.0, 0.1, 2.1), R.choice(('wall Oxblood', 'wall Deep teal', 'trim')))
+        if gable:
+            self.window(0, -l / 2 - 0.03, gable, 1.0, 1.1, 'f')
+
+    def vents(self, w, l, eave, rise):
+        for _ in range(R.choice((1, 2, 3))):
+            u, v = R.uniform(-0.36, 0.36) * w, R.uniform(-0.4, 0.4) * l
+            z = eave + rise * (1 - abs(u) / (w / 2)) + 0.1
+            self.b.tube(self.p(u, v, z - 0.1), self.p(u, v, z + R.uniform(0.3, 0.5)), 0.05, 0.05, 'galv', 8)
+        if R.random() < 0.35:
+            # A dish on a short arm, near the eave.
+            u, v = R.choice((-1, 1)) * w * 0.44, R.uniform(0.1, 0.4) * l
+            a, d = Vector(self.p(u, v, eave + 0.75)), Vector((-0.75, 0.1, 0.45)).normalized()
+            self.b.tube(self.p(u, v, eave), a, 0.02, 0.02, 'galv', 6)
+            self.b.tube(a, a + d * 0.09, 0.1, 0.33, 'galv', 16)
+
     def chimney(self, u, v, z, h):
         self.box((u, v, z + h / 2), (0.62, 0.62, h), 'brick')
         self.box((u, v, z + h + 0.05), (0.76, 0.76, 0.1), 'concrete')
@@ -417,9 +514,11 @@ def edwardian(b, side, x, y, base, near):
     a.box((0, 0, foot + 1.45), (w, l, 2.9), f'wall {c}')
     a.box((0, 0, (foot + 2.9 + eave) / 2), (w + 0.06, l + 0.06, eave - foot - 2.9), f'shake {up}')
     a.box((0, 0, foot + 2.9), (w + 0.22, l + 0.22, 0.24), 'trim')
-    rise = a.gable(w, l, eave, R.uniform(44, 49), R.choice(('shingle', 'shingle brown')), f'shake {up}', 0.55)
+    rise = a.gable(w, l, eave, R.uniform(44, 49), R.choice(ROOFS), f'shake {up}', 0.55)
     if not near:
         return
+    a.fronts(w, l, (foot + 1.6, foot + 4.35), eave + rise * 0.36)
+    a.vents(w, l, eave, rise)
     r = l / 2 + 0.03
     a.window(0, r, eave + rise * 0.36, 0.85, 1.25)
     for u in (-w * 0.27, w * 0.27):
@@ -458,9 +557,11 @@ def special(b, side, x, y, base, near):
     a = Lot(b, side, x, y, base)
     c, w, l, eave = R.choice(DASH), R.uniform(8.0, 8.6), R.uniform(14.5, 16), 5.3
     a.box((0, 0, eave / 2 - 0.6), (w, l, eave + 1.2), c)
-    rise = a.gable(w, l, eave, R.uniform(13, 16), R.choice(('shingle', 'flat roof', 'shingle brown')), c, 0.75, 0.2)
+    rise = a.gable(w, l, eave, R.uniform(13, 16), R.choice(ROOFS), c, 0.75, 0.2)
     if not near:
         return
+    a.fronts(w, l, (1.45, 4.0), 0)
+    a.vents(w, l, eave, rise)
     r, deep = l / 2, 2.7
     a.box((0, r + deep / 2, 2.62), (w, deep, 0.16), 'deck')
     a.box((0, r + deep, 2.6), (w + 0.06, 0.06, 0.26), 'trim')
@@ -479,7 +580,9 @@ def special(b, side, x, y, base, near):
                 if R.random() < 0.75:
                     a.window(u * w / 2, e * l, z, R.choice((0.9, 1.4)), 1.0, 'u', 'pair')
     a.pipe(-w / 2 - 0.05, r + 0.05, 0, eave - 0.1)
-    a.stair(R.choice((-1, 1)) * w / 2, r + deep / 2, 2.7, 1.0, 'deck', R.choice((-1, 1)))
+    # The stairs run along the deck's edge, inside the lot.
+    k = R.choice((-1, 1))
+    a.stair(k * w / 2, r + deep + 0.55, 2.7, 0.95, 'deck', -k)
     a.chimney(w * 0.28, -l * 0.1, eave + 0.2, rise + 1.0)
 
 
@@ -490,9 +593,11 @@ def bungalow(b, side, x, y, base, near):
     a.box((0, 0, foot / 2 - 0.9), (w, l, foot + 1.8), low)
     a.box((0, 0, (foot + eave) / 2), (w + 0.05, l + 0.05, eave - foot), f'wall {c}')
     a.box((0, 0, foot), (w + 0.2, l + 0.2, 0.2), 'trim')
-    rise = a.gable(w, l, eave, R.uniform(34, 39), R.choice(('shingle', 'shingle brown')), f'shake {c}', 0.6)
+    rise = a.gable(w, l, eave, R.uniform(34, 39), R.choice(ROOFS), f'shake {c}', 0.6)
     if not near:
         return
+    a.fronts(w, l, (foot + 1.65,), eave + rise * 0.34)
+    a.vents(w, l, eave, rise)
     r = l / 2 + 0.03
     a.window(0, r, eave + rise * 0.34, 1.5, 1.1, kind='pair')
     a.window(-w * 0.26, r, foot + 1.65, 1.3, 1.3, kind='pair')
@@ -526,23 +631,23 @@ for s in (-1, 1):
     y = -8.0 if s < 0 else 12.0
     while y < D['length'] - 10:
         if not street(y, 11):
-            x = s * (LANE / 2 + 17 + R.uniform(-0.6, 0.6))
+            x = s * (LANE / 2 + 20 + R.uniform(-0.5, 0.5))
             # The right side steps down the hill, so the water and the peaks stay clear.
-            base = min(ground_z(x, y), lane_z(y) - (0.1 if s < 0 else 0.6)) - (0 if s < 0 else max(0.0, 3.1 - 0.035 * y))
+            base = min(yard(x + e, y + g) for e in (-6, 0, 6) for g in (-3, 3)) - 0.05
             (FIRST[s][k] if k < len(FIRST[s]) else R.choice(SORT))(rows, s, x, y, base, y < 210)
             k += 1
         y += 10.06
 rows.done()
 
 blocks = Build('Houses on the next streets', HOUSES, FRAME)
-for x0 in (47, 78, 122, 153, 197):
+for x0 in (55, 86, 128, 159, 201):
     for s in (-1, 1):
         y = 14.0
         while y < 620:
             if not street(y, 11) and R.random() < 0.93:
                 x = s * (x0 + R.uniform(-0.8, 0.8))
                 # These show their fronts or their backs in turn.
-                R.choice(SORT)(blocks, s if x0 in (78, 153) else -s, x, y, ground_z(x, y) - 0.4, x0 < 80 and y < 130)
+                R.choice(SORT)(blocks, s if x0 in (86, 159) else -s, x, y, min(yard(x + e, y) for e in (-5, 5)) - 0.05, x0 < 90 and y < 140)
             y += 10.06
 blocks.done()
 
@@ -561,24 +666,31 @@ stuff = Build('Garages and fences', ALLEY, FRAME)
 
 
 def fence(x, a, c, tall, mat):
+    foot = (lambda q: yard(x, q)) if abs(x) > 4 else lane_z
     y = a
     while y < c:
         w, h = R.uniform(0.13, 0.15), tall + R.uniform(-0.03, 0.03)
         if R.random() > 0.015:
-            stuff.box((x + R.uniform(-0.008, 0.008), y + w / 2, lane_z(y) + h / 2 + 0.05), (0.022, w - 0.012, h), mat, R.uniform(-0.02, 0.02))
+            stuff.box((x + R.uniform(-0.008, 0.008), y + w / 2, foot(y) + h / 2 + 0.05), (0.022, w - 0.012, h), mat, R.uniform(-0.02, 0.02))
         y += w
-    for y in range(int((c - a) / 2.4) + 1):
-        stuff.box((x + 0.06 * (1 if x > 0 else -1), a + y * 2.4, lane_z(a + y * 2.4) + tall / 2), (0.09, 0.09, tall + 0.1), mat)
+    n = max(1, round((c - a) / 2.4))
+    for k in range(n + 1):
+        y = a + (c - a) * k / n
+        stuff.box((x + 0.06 * (1 if x > 0 else -1), y, foot(y) + tall / 2 - 0.2), (0.09, 0.09, tall + 0.45), mat)
     for z in (0.35, tall - 0.25):
-        n = max(1, int((c - a) / 2.4))
         for k in range(n):
             y0, y1 = a + (c - a) * k / n, a + (c - a) * (k + 1) / n
-            stuff.box((x + 0.035 * (1 if x > 0 else -1), (y0 + y1) / 2, lane_z((y0 + y1) / 2) + z), (0.04, y1 - y0, 0.09), mat)
+            stuff.tube((x + 0.035 * (1 if x > 0 else -1), y0, foot(y0) + z), (x + 0.035 * (1 if x > 0 else -1), y1, foot(y1) + z), 0.045, 0.045, mat, 4, False)
+    if R.random() < 0.3 and c - a > 2:
+        y0 = R.uniform(a, c - 1.8)
+        ivy(x, y0, min(c, y0 + R.uniform(1.8, 4)), foot, tall + 0.15, 0.08)
 
 
 def garage(s, y, wide, deep, h, wall, roof, pitch):
     x, z = s * (LANE / 2 + 0.55 + deep / 2), lane_z(y)
-    shed(stuff, x, y, z, wide, deep, h, wall, roof, pitch)
+    a = shed(stuff, x, y, z, wide, deep, h, wall, roof, pitch)
+    if R.random() < 0.6:
+        a.window(-wide / 2, R.uniform(-1.2, 0.6), 1.45, 0.95, 0.75, 'u', 'pair')
     face, gap = s * (LANE / 2 + 0.55), wide - 1.1
     kind = R.choice(('panel', 'panel', 'barn'))
     if kind == 'panel':
@@ -592,7 +704,10 @@ def garage(s, y, wide, deep, h, wall, roof, pitch):
     for k in (-1, 1):
         stuff.box((face - s * 0.04, y + k * (gap / 2 + 0.07), z + 1.12), (0.1, 0.14, 2.24), 'trim')
     stuff.box((face - s * 0.04, y, z + 2.24), (0.1, gap + 0.3, 0.16), 'trim')
-    stuff.box((face + s * 0.1, y, z + 0.04), (1.4, gap + 0.2, 0.12), 'concrete')
+    # The apron follows the alley's slope, so its ends never stick out.
+    e0, e1, half = face + s * 0.3, s * 3.0, gap / 2 + 0.1
+    q = [(e0, y - half, max(z, lane_z(y - half)) + 0.06), (e1, y - half, lane_z(y - half) + 0.115), (e1, y + half, lane_z(y + half) + 0.115), (e0, y + half, min(z, lane_z(y + half)) + 0.12)]
+    stuff.face(q if s < 0 else q[::-1], 'concrete')
     if R.random() < 0.45:
         stuff.box((face - s * 0.16, y, z + 2.45), (0.16, 0.13, 0.1), 'lamp')
 
@@ -601,7 +716,8 @@ def ivy(x, y0, y1, z, tall, thick):
     """Leaves that climb a fence or a wall."""
     for _ in range(int((y1 - y0) * tall * 210)):
         y, h = R.uniform(y0, y1), tall * R.random() ** 0.8
-        if h > tall * (0.45 + 0.55 * math.sin((y - y0) / (y1 - y0) * math.pi)) + R.uniform(-0.1, 0.1):
+        k = (y - y0) / (y1 - y0)
+        if h > tall * min(1.0, 0.25 + 1.6 * math.sqrt(k * (1 - k)) + 0.18 * math.sin(k * 17 + y0)) + R.uniform(-0.08, 0.08):
             continue
         c = Vector((x + R.gauss(0, thick), y, z(y) + h))
         e = Vector((R.gauss(0, 1), R.gauss(0, 0.6), R.gauss(0.4, 0.6))).normalized()
@@ -638,9 +754,13 @@ for s in (-1, 1):
             # The right side is open at first: car pads and low fences.
             if pad:
                 fence(s * (LANE / 2 + 6.2), y, y + 10.06, 0.95, 'grey cedar')
+                # A concrete wall holds the car pads up.
+                for k in range(4):
+                    g = y + (k + 0.5) * 2.515
+                    stuff.box((9.33, g, lane_z(g) - 1.75), (0.22, 2.52, 3.5), 'concrete')
             elif R.random() < 0.62 or mid < (25 if s < 0 else 38):
                 wide = R.uniform(5.2, 6.3)
-                garage(s, y + 0.3 + wide / 2, wide, R.uniform(5.8, 6.6), R.uniform(2.35, 2.7), R.choice([f'wall {k}' for k in PAINT] + DASH), R.choice(('shingle', 'shingle brown')), R.choice((0, 24, 30, 36)))
+                garage(s, y + 0.3 + wide / 2, wide, R.uniform(5.8, 6.6), R.uniform(2.35, 2.7), R.choice([f'wall {k}' for k in PAINT] + DASH), R.choice(ROOFS), R.choice((0, 24, 30, 36)))
                 if R.random() < 0.3:
                     ivy(s * (LANE / 2 + 0.5), y + 0.2, y + 2.6, lane_z, 2.6, 0.06)
                 fence(s * (LANE / 2 + 0.6), y + wide + 0.6, y + 10.0, 1.7, R.choice(('cedar', 'grey cedar')))
@@ -651,46 +771,74 @@ for s in (-1, 1):
                 for k in range(n):
                     bin_(s * (LANE / 2 + (0.15 if not pad else 1.2)) + R.uniform(-0.1, 0.1), y + 7.2 + k * 0.85, ('bin green', 'bin grey')[k % 2], (math.pi / 2 if s < 0 else -math.pi / 2) + R.uniform(-0.25, 0.25))
         y += 10.06
-for s, a, c in ((-1, 27.0, 30.2), (1, 52, 58), (-1, 68, 73), (1, 80, 86)):
-    ivy(s * (LANE / 2 + (6.12 if s > 0 and c < 40 else 0.55)), a, c, lane_z, 1.5, 0.09)
 green.done()
 # A hoop over the alley, and blue boxes by the fences.
-hy = 46.0
-stuff.box((LANE / 2 + 0.75, hy, lane_z(hy) + 1.7), (0.1, 0.1, 3.6), 'steel')
-stuff.box((LANE / 2 + 0.35, hy, lane_z(hy) + 3.35), (0.05, 1.15, 0.8), 'trim')
+hy = 47.35
+stuff.box((LANE / 2 + 0.42, hy, lane_z(hy) + 1.7), (0.1, 0.1, 3.6), 'galv')
+stuff.box((LANE / 2 + 0.33, hy, lane_z(hy) + 3.35), (0.05, 1.15, 0.8), 'trim')
 for k in range(14):
     q = [2 * math.pi * (k + e) / 14 for e in (0, 1)]
     stuff.tube(*[(LANE / 2 + 0.08 + math.cos(v) * 0.23, hy + math.sin(v) * 0.23, lane_z(hy) + 3.08) for v in q], 0.012, 0.012, 'bin blue', 5)
-for s, y in ((-1, 9.2), (1, 41.5), (-1, 44), (1, 63)):
-    stuff.box((s * (LANE / 2 + 0.1), y, lane_z(y) + 0.27), (0.42, 0.62, 0.34), 'bin blue')
+for s, y in ((1, 41.5), (-1, 44), (1, 63)):
+    # An open box: four thin sides, with paper in it.
+    x, z = s * (LANE / 2 + 0.1), lane_z(y) + 0.27
+    for k in (-1, 1):
+        stuff.box((x + k * 0.2, y, z), (0.02, 0.62, 0.34), 'bin blue')
+        stuff.box((x, y + k * 0.3, z), (0.4, 0.02, 0.34), 'bin blue')
+    stuff.box((x, y, z + 0.03), (0.36, 0.56, 0.22), 'curtain')
 stuff.done()
 
+# The pole is the one from the East Van Alley toy (wires/), part for part.
+MATS = dict(wood='pole', timber='timber', steel='galv', paint='can', porcelain='glaze', rubber='wire', alu='alu', copper='alu', pvc='pvc', poly='polymer')
 poles = Build('Poles', ALLEY, FRAME)
 px, stands = -LANE / 2 - 0.05, []
-y = 13.0
+y = 17.0
 while y < D['length'] + 150:
-    stands.append(y - 14 if street(y) else y)
-    y += 37
+    stands.append(y - 10 if street(y, 7) else y)
+    y += 30
+
+
+def toy_part(q, at, n):
+    # The toy's pole stands right of its lane and ours left, so x is mirrored.
+    a, b = (Vector((at[0] - e[0], at[1] + e[1], at[2] + e[2])) for e in (q['a'], q['b']))
+    mat = MATS[q['mat']]
+    if q['kind'] != 2:
+        poles.tube(a, b, q['r0'], q['r1'], mat, 20 if q['mat'] in ('wood', 'paint') and n > 6 else 5 if q['kind'] == 0 else n)
+        if q['kind'] == 1:
+            poles.face([a + k for k in ring_of(a, b, q['r0'], n)], mat)
+        return
+    d = (b - a).normalized()
+    ref = Vector((0, -1, 0)) if abs(d.z) > 0.9 else Vector((0, 0, 1))
+    c = (ref - d * ref.dot(d)).normalized()
+    e = c.cross(d)
+    e, c = e * q['r0'], c * q['hh']
+    k = [[p + u * e + v * c for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p in (a, b)]
+    for g in range(4):
+        h = (g + 1) % 4
+        poles.face([k[0][h], k[0][g], k[1][g], k[1][h]], mat)
+    poles.face(k[0], mat)
+    poles.face(k[1][::-1], mat)
+
+
+def ring_of(a, b, r, n):
+    """The low end of a round part, facing out."""
+    d = (b - a).normalized()
+    u = d.orthogonal().normalized()
+    w = d.cross(u)
+    return [(u * math.cos(-t) + w * math.sin(-t)) * r for t in (2 * math.pi * k / n for k in range(n))]
+
+
 for i, y in enumerate(stands):
-    z = lane_z(y)
-    poles.tube((px, y, z - 0.5), (px + 0.05, y, z + 11.4), 0.17, 0.115, 'pole', 14)
-    for h, w in ((10.6, 2.5), (9.5, 1.9)):
-        poles.box((px, y - 0.14, z + h), (w, 0.1, 0.13), 'pole')
-        for s in (-1, 1):
-            poles.tube((px + s * w * 0.28, y - 0.15, z + h - 0.06), (px, y - 0.12, z + h - 0.65), 0.014, 0.014, 'steel', 5)
-            for k in (0.92, 0.42):
-                poles.tube((px + s * w / 2 * k, y - 0.14, z + h + 0.06), (px + s * w / 2 * k, y - 0.14, z + h + 0.24), 0.05, 0.035, 'porcelain', 8)
-    if i % 2 == 0:
-        poles.tube((px + 0.42, y - 0.05, z + 7.7), (px + 0.42, y - 0.05, z + 8.75), 0.27, 0.27, 'steel', 20)
-        poles.tube((px + 0.42, y - 0.05, z + 8.75), (px + 0.42, y - 0.05, z + 8.83), 0.29, 0.2, 'steel', 20)
-        for k in (-0.1, 0.1):
-            poles.tube((px + 0.42 + k, y - 0.05, z + 8.8), (px + 0.42 + k, y - 0.05, z + 9.05), 0.035, 0.025, 'porcelain', 8)
-    for h in (1.6, 2.3):
-        poles.box((px + 0.16, y, z + h), (0.01, 0.13, 0.2), 'trim' if h < 2 else 'steel')
+    at = (px, y, lane_z(y) - 0.05)
+    # Far poles keep only the parts that show from the eye.
+    for q in TOY['poles'][0 if i == 0 else 1 if i in (1, 4, 7) else 2]:
+        size = max(q['r0'], q['hh'], q['r1'])
+        if y < 60 or size > (0.03 if y < 140 else 0.045):
+            toy_part(q, at, 12 if y < 40 else 7 if y < 90 else 5)
 poles.done(False)
 
 
-def wire(pts, r, name):
+def wire(pts, r, name, mat='wire'):
     cu = bpy.data.curves.new(name, 'CURVE')
     cu.dimensions, cu.bevel_depth, cu.bevel_resolution = '3D', r, 1
     for run in pts:
@@ -698,7 +846,7 @@ def wire(pts, r, name):
         sp.points.add(len(run) - 1)
         for q, p in zip(sp.points, run):
             q.co = (*p, 1)
-    cu.materials.append(M['wire'])
+    cu.materials.append(M[mat])
     ob = bpy.data.objects.new(name, cu)
     ALLEY.objects.link(ob)
     ob.parent = FRAME
@@ -709,19 +857,68 @@ def hang(a, b, sag):
     return [a.lerp(b, k / 16) - Vector((0, 0, sag * 4 * (k / 16) * (1 - k / 16))) for k in range(17)]
 
 
-runs = [stands[0] - 37] + stands
-thin, thick, drops = [], [], []
+runs = [stands[0] - 30] + stands
+spans = {}
 for a, b in zip(runs, runs[1:]):
-    for dx, h in ((-1.15, 10.86), (-0.52, 10.86), (0.52, 10.86), (1.15, 10.86), (-0.87, 9.76), (0.87, 9.76)):
-        thin.append(hang((px + dx, a - 0.14, lane_z(a) + h), (px + dx, b - 0.14, lane_z(b) + h), R.uniform(0.35, 0.6)))
-    for dx, h in ((0.17, 7.2), (0.18, 6.8), (0.17, 6.5)):
-        thick.append(hang((px + dx, a, lane_z(a) + h), (px + dx, b, lane_z(b) + h), R.uniform(0.5, 0.8)))
-for y in stands[:6]:
-    for s, x, dy, h in ((1, 14.5, 4, 5.0), (-1, -14.0, 5, 6.2), (1, 14.5, -7, 5.0)):
-        drops.append(hang((px, y, lane_z(y) + 8.4), (x, y + dy, lane_z(y) + h - (1.8 if s > 0 else 0)), 0.55))
-wire(thin, 0.009, 'Power wires')
-wire(thick, 0.022, 'Phone cables')
+    for q in TOY['lines']:
+        ends = [(px - q['at'][0], y + q['at'][1], lane_z(y) - 0.05 + q['at'][2]) for y in (a, b)]
+        spans.setdefault((round(q['r'], 4), MATS[q['mat']]), []).append(hang(*ends, q['sag'] * ((b - a) / 30) ** 2 * (0.6 if a < 0 else 1)))
+for (r, mat), runs_ in spans.items():
+    wire(runs_, r, f'Line {r * 2000:.0f} mm {mat}', mat)
+drops = []
+for i, y in enumerate(stands[:7]):
+    for s, dy, h in ((1, 4, 2.7), (-1, 5, 5.7), (1, -6, 2.7)):
+        x = s * 16.2
+        if not street(y + dy, 9):
+            drops.append(hang((px + 0.06 * s, y - 0.22, lane_z(y) + TOY['hook']), (x, y + dy, yard(s * 18, y + dy) + 5.4), 0.6))
 wire(drops, 0.011, 'House drops')
+
+# ---------- streets ----------
+roads = Build('Streets', LAND, FRAME)
+
+
+def strip(points, half, lift, mat):
+    """A flat strip over the ground. points run along it; u is across."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        n = Vector((y0 - y1, x1 - x0)).normalized() * half
+        for lo, hi in ((-1, 0), (0, 1)):
+            q = [(x0 + n.x * hi, y0 + n.y * hi), (x0 + n.x * lo, y0 + n.y * lo), (x1 + n.x * lo, y1 + n.y * lo), (x1 + n.x * hi, y1 + n.y * hi)]
+            roads.face([(x, y, yard(x, y) + lift) for x, y in q], mat, [(half * 0.6 * hi, 0), (half * 0.6 * lo, 0), (half * 0.6 * lo, 5), (half * 0.6 * hi, 5)])
+
+
+# The ground, the streets and the walks share these lines, so none floats or sinks.
+ROW = {39: 4.0, 107: 4.0}
+half = {0, 1.8, 3.3, 3.7, 4.5, 6, 7.5, 9.1, 9.28, 9.42, 9.9, 11, 12.6, 15, 18, 22, 26, 29, 48, 52, 60, 70, 82, 96, 116, 130, 155, 185, 230}
+for c, h in ROW.items():
+    half |= {c, c - h, c + h, c - h - 0.9, c + h + 0.9, c - h - 1.6, c + h + 1.6, c - h - 2.3, c + h + 2.3}
+half = sorted(half)
+gx = [-x for x in half[:0:-1]] + half
+gy = {-35 + 2.5 * k for k in range(68)} | {135 + 5 * k for k in range(34)} | {305 + 10 * k for k in range(32)}
+for c in D['crossings']:
+    h = across(c)[1]
+    gy = {y for y in gy if not h - 1 < abs(y - c) < h + 3.4} | {c + k * v for k in (-1, 1) for v in (0, h, h + 0.85, h + 1.6, h + 2.35, h + 3.4)}
+gy = sorted(gy)
+for c in D['crossings']:
+    half = across(c)[1]
+    for a in (-1, 1):
+        strip([(x, c + a * half / 2) for x in gx if abs(x) >= 3.3 or x == 0], half / 2, 0.05, 'asphalt')
+    for s in (-1, 1):
+        for side in (-1, 1):
+            strip([(side * x, c + s * (half + 1.6)) for x in gx if x >= 3.7], 0.75, 0.05, 'concrete')
+for x in (-107, -39, 39, 107):
+    strip([(x, y) for y in gy], 4.0, 0.045, 'asphalt')
+    for s in (-1, 1):
+        strip([(x + s * 5.6, y) for y in gy], 0.7, 0.045, 'concrete')
+roads.done(True)
+
+# New asphalt fills old trenches. Each patch lies on one cell of the pavement.
+patch = Build('Patches', ALLEY, FRAME)
+for k, i in ((10, 2), (11, 2), (15, 1), (19, 2), (20, 2), (21, 2), (27, 1), (34, 2), (35, 2), (46, 1)):
+    a, c = -14 + k * 2.5, -11.5 + k * 2.5
+    x0, x1 = xs[i] + (0.35 if i == 2 else 0.1), xs[i + 1] - (0.1 if i == 2 else 0.35)
+    q = [(x0, a), (x1, a), (x1, c), (x0, c)]
+    patch.face([(x, y, lane_z(y) + 0.106 - 0.07 * (1 - abs(x) / 3.35)) for x, y in q], 'patch')
+patch.done()
 
 # ---------- the city ----------
 TONES = [(0.42, 0.40, 0.37), (0.30, 0.31, 0.33), (0.50, 0.46, 0.40), (0.22, 0.27, 0.30), (0.33, 0.22, 0.17), (0.55, 0.54, 0.52), (0.16, 0.20, 0.23)]
@@ -737,32 +934,45 @@ def put(pts, mat, uv, col):
     tone.extend([(*col, 1)] * len(pts))
 
 
+ROOF_OF = {'shingle': 1, 'flat roof': 2, 'shingle brown': 3, 'shingle green': 4, 'shingle grey': 5}
 for s in D['city']:
-    if s['d'] < 640 and s['h'] < 14 or s['d'] < 330:
+    ring, h = s['ring'], s['h']
+    if not s['known'] and h < 12:
+        # The map has no height here. A spread keeps the roofs from one flat line.
+        h *= R.uniform(0.82, 1.35)
+    cx, cy = (sum(p[k] for p in ring) / len(ring) for k in (0, 1))
+    ex, ey = warp(cx, cy)
+    base = s['base'] * (1 + 0.35 * smooth(3200, 7500, math.hypot(cx, cy)) if COMPOSED else 1)
+    col = tuple(c * R.uniform(0.75, 1.15) for c in R.choice(TONES))
+    if 'box' in s:
+        # A house: four walls, two gables, two slopes with eaves.
+        x, y, w, d, turn = s['box']
+        x, y = x + ex - cx, y + ey - cy
+        if d > w:
+            w, d, turn = d, w, turn + math.pi / 2
+        col = tuple(c * R.uniform(0.8, 1.2) for c in R.choice(WALLS + STUCCO)[1])
+        co, si, up, roof = math.cos(turn), math.sin(turn), d * R.uniform(0.22, 0.44), ROOF_OF[R.choice(ROOFS)]
+        q = lambda a, b, z: (x + a * co - b * si, y + a * si + b * co, z)
+        lo, top, a, b = base - 3, base + h, w / 2, d / 2
+        for k in (-1, 1):
+            put([q(-k * a, k * -b, lo), q(k * a, k * -b, lo), q(k * a, k * -b, top), q(-k * a, k * -b, top)], 0, [(0, -3), (w, -3), (w, h), (0, h)], col)
+            put([q(k * a, -k * b, lo), q(k * a, k * b, lo), q(k * a, k * b, top), q(k * a, 0, top + up), q(k * a, -k * b, top)], 0, [(0, -3), (d, -3), (d, h), (d / 2, h + up), (0, h)], col)
+            e, drop = 0.4, 0.4 * up / b
+            put([q(-k * (a + e), -k * (b + e), top - drop), q(k * (a + e), -k * (b + e), top - drop), q(k * (a + e), 0, top + up), q(-k * (a + e), 0, top + up)], roof, [(0, 0), (w, 0), (w, b * 1.3), (0, b * 1.3)], col)
         continue
-    if COMPOSED and s['d'] > 2500:
-        # Downtown comes nearer: the same shapes, half as large again.
-        s['ring'] = [(x * 0.66, y * 0.66) for x, y in s['ring']]
-        s['base'] = lane_z(0) + (s['base'] - lane_z(0)) * 0.66
-    elif COMPOSED and s['d'] > 1650:
-        continue
-    ring, lo, top, col = s['ring'], s['base'] - 6, s['base'] + s['h'], tuple(c * R.uniform(0.75, 1.15) for c in R.choice(TONES))
+    ring = [(p[0] + ex - cx, p[1] + ey - cy) for p in ring]
+    lo, top = base - 6, base + h
     if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) < 0:
         ring = ring[::-1]
     run = 0
     for a, b in zip(ring, ring[1:] + ring[:1]):
         n = math.dist(a, b)
-        put([(*a, lo), (*b, lo), (*b, top), (*a, top)], 0, [(run, -6), (run + n, -6), (run + n, s['h']), (run, s['h'])], col)
+        put([(*a, lo), (*b, lo), (*b, top), (*a, top)], 0, [(run, -6), (run + n, -6), (run + n, h), (run, h)], col)
         run += n
-    if s['kind'] == 0 and len(ring) < 9:
-        c = [sum(p[k] for p in ring) / len(ring) for k in (0, 1)]
-        for a, b in zip(ring, ring[1:] + ring[:1]):
-            put([(*a, top), (*b, top), (*c, top + 2.4)], 1, [(0, 0), (8, 0), (4, 4)], col)
-    else:
-        put([(*p, top) for p in ring], 2, [tuple(p) for p in ring], col)
+    put([(*p, top) for p in ring], 2, [tuple(p) for p in ring], col)
 me = bpy.data.meshes.new('City')
 me.from_pydata(v, [], f)
-for k in ('facade', 'shingle', 'flat roof'):
+for k in ('facade', *ROOF_OF):
     me.materials.append(M[k])
 me.polygons.foreach_set('material_index', mats)
 me.uv_layers.new(name='UVMap').data.foreach_set('uv', [k for q in uvs for k in q])
@@ -776,16 +986,18 @@ for j, r in enumerate(D['radii']):
     for i in range(cols):
         a, z = math.radians(D['bearing'] - D['half'] + 2 * D['half'] * i / (cols - 1)), D['land'][j * cols + i]
         wet = z + 0.87 * r * r / 12742000 < 0.35
-        if COMPOSED:
-            # The far shore swings left and the peaks stand a little taller.
-            k = min(1.0, max(0.0, (r - 3200) / 4300))
-            k = k * k * (3 - 2 * k)
-            a, z = a - math.radians(13) * k, z * (1 + 0.35 * k) if z > 0 else z
-        v.append((math.sin(a) * r, math.cos(a) * r, z))
+        e, n = math.sin(a) * r, math.cos(a) * r
+        x, y = e * math.cos(AXIS) - n * math.sin(AXIS), e * math.sin(AXIS) + n * math.cos(AXIS)
+        # The arranged ground covers this part, so the map's ground sinks under it.
+        z -= 6 * smooth(0, 25, min(228 - abs(x), y + 32, 618 - y))
+        if COMPOSED and z > 0:
+            z *= 1 + 0.35 * smooth(3200, 7500, r)
+        e, n = warp(e, n)
+        v.append((e, n, z))
         sea.append(1.0 if wet else 0.0)
 f = [(j * cols + i, j * cols + i + 1, (j + 1) * cols + i + 1, (j + 1) * cols + i)[::-1] for j in range(rows - 1) for i in range(cols - 1)]
 # The fan starts 4 m out; a last ring of faces closes it under the eye.
-v.append((0, 0, lane_z(0) - 0.3))
+v.append((0, 0, lane_z(0) - 6))
 sea.append(0.0)
 f += [(len(v) - 1, i + 1, i) for i in range(cols - 1)]
 me = bpy.data.meshes.new('Land')
@@ -795,95 +1007,147 @@ me.polygons.foreach_set('use_smooth', [True] * len(f))
 me.attributes.new('sea', 'FLOAT', 'POINT').data.foreach_set('value', sea)
 LAND.objects.link(bpy.data.objects.new('Land', me))
 
+near = Build('Arranged ground', LAND, FRAME)
+# Shared corners keep the shading smooth.
+near.v = [(x, y, yard(x, y) - (0.12 if abs(x) < 3.4 else 0)) for y in gy for x in gx]
+w = len(gx)
+near.f = [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(len(gy) - 1) for i in range(w - 1)]
+near.m, near.uv = [near.slot('ground')] * len(near.f), [(0, 0)] * (4 * len(near.f))
+near.done(True)
+
 
 # ---------- plants ----------
-def tree(name, kind):
+# Each sort has four shapes, from near to far, as the engine will need.
+FULL, MID, LOW, DOT = 0, 1, 2, 3
+
+
+def card(b, c, k, mat):
+    e = Vector([R.gauss(0, 1) for _ in range(3)]).normalized()
+    u = e.orthogonal().normalized()
+    w = e.cross(u) * k
+    b.face([c - u * k - w, c + u * k - w, c + u * k + w, c - u * k + w], mat)
+
+
+def tree(name, kind, level):
     b = Build(name, PLANTS)
 
     def twig(p, d, r, n, long):
         q = p + d * long
-        b.tube(p, q, r, r * 0.68, 'bark', 6 if r > 0.03 else 4, False)
+        b.tube(p, q, r, r * 0.68, 'bark', (7, 5, 4)[level] if r > 0.03 else 3, False)
         if n == 0:
-            for _ in range({'blossom': 20, 'bud': 5}[kind]):
-                c, e = q + Vector([R.gauss(0, 0.26) for _ in range(3)]), Vector([R.gauss(0, 1) for _ in range(3)]).normalized()
-                u, k = e.orthogonal().normalized(), R.uniform(0.05, 0.10)
-                w = e.cross(u) * k
-                b.face([c - u * k - w, c + u * k - w, c + u * k + w, c - u * k + w], kind)
+            for _ in range(({'blossom': 46, 'bud': 14}, {'blossom': 8, 'bud': 3})[level][kind]):
+                card(b, q + Vector([R.gauss(0, 0.28) for _ in range(3)]), R.uniform(0.05, 0.10) * (0.52, 1.8)[level], kind)
             return
         for _ in range(R.choice((2, 3, 3))):
             e = (d + Vector([R.uniform(-0.75, 0.75), R.uniform(-0.75, 0.75), R.uniform(-0.15, 0.55)])).normalized()
             twig(q, e, r * 0.64, n - 1, long * R.uniform(0.68, 0.88))
     if kind == 'needle':
         h = 13
-        b.tube((0, 0, 0), (0, 0, h), 0.22, 0.03, 'bark', 7, False)
-        for k in range(3400):
+        b.tube((0, 0, 0), (0, 0, h), 0.22, 0.03, 'bark', 6, False)
+        for k in range((3000, 900, 170, 46)[level]):
             t = R.random() ** 0.8
-            z, reach, a = 1.2 + t * (h - 1.1), (1 - t) ** 0.85 * 3.4 + 0.12, R.uniform(0, 6.283)
+            z, reach, a, big = 1.2 + t * (h - 1.1), (1 - t) ** 0.85 * 3.4 + 0.12, R.uniform(0, 6.283), (1, 1.6, 2.9, 5.0)[level]
             rr = reach * R.uniform(0.25, 1)
-            c, o = Vector((math.cos(a) * rr, math.sin(a) * rr, z - rr * 0.28)), Vector((math.cos(a), math.sin(a), -0.35)) * R.uniform(0.4, 0.75)
-            s = Vector((-math.sin(a), math.cos(a), R.uniform(-0.3, 0.3))) * R.uniform(0.14, 0.3)
+            c, o = Vector((math.cos(a) * rr, math.sin(a) * rr, z - rr * 0.28)), Vector((math.cos(a), math.sin(a), -0.35)) * R.uniform(0.4, 0.75) * min(big, 1.8)
+            s = Vector((-math.sin(a), math.cos(a), R.uniform(-0.3, 0.3))) * R.uniform(0.14, 0.3) * big
             b.face([c - o * 0.4 - s, c + o, c - o * 0.4 + s], 'needle')
+    elif level >= LOW:
+        b.tube((0, 0, -0.3), (0, 0, 2.6), 0.17, 0.1, 'bark', 5 if level == LOW else 3, False)
+        for _ in range({'blossom': 120, 'bud': 70}[kind] // (1 if level == LOW else 4)):
+            a, r = R.uniform(0, 6.283), 2.9 * math.sqrt(R.random())
+            card(b, Vector((math.cos(a) * r, math.sin(a) * r, 4.6 + R.uniform(-1, 1) * 1.9 * math.sqrt(max(0.05, 1 - (r / 3) ** 2)))), R.uniform(0.28, 0.5) * (1 if level == LOW else 1.9), kind)
     else:
-        twig(Vector((0, 0, -0.3)), Vector((0.04, 0.02, 1)).normalized(), 0.17, 6 if kind == 'blossom' else 5, 1.75)
+        n = {'blossom': 6, 'bud': 5}[kind] - level
+        twig(Vector((0, 0, -0.3)), Vector((0.04, 0.02, 1)).normalized(), 0.17, n, 1.75 if level == FULL else 2.0)
     ob = b.done()
     PLANTS.objects.unlink(ob)
     return ob.data
 
 
-SORTS = {k: [tree(f'{k} tree {i}', k) for i in range(2)] for k in ('blossom', 'bud', 'needle')}
+SORTS = {(k, g): [tree(f'{k} tree {i} {"near middle far distant".split()[g]}', k, g) for i in range(2)] for k in ('blossom', 'bud', 'needle') for g in (FULL, MID, LOW, DOT)}
 
 
 def plant(kind, p, scale, parent=None):
-    ob = bpy.data.objects.new(f'{kind} tree', R.choice(SORTS[kind]))
+    d = math.hypot(p[0], p[1])
+    ob = bpy.data.objects.new(f'{kind} tree', R.choice(SORTS[kind, FULL if d < 62 else MID if d < 190 else LOW if d < 520 else DOT]))
     ob.location, ob.rotation_euler.z, ob.scale = p, R.uniform(0, 6.28), (scale,) * 3
     ob.parent = parent
     PLANTS.objects.link(ob)
 
 
 for x, y, z, a, s in D['trees']:
-    if math.hypot(x, y) < 640:
-        continue
+    x, y = warp(x, y)
     plant('needle' if a < 0.16 else 'blossom' if a > 0.84 else 'bud', (x, y, z - 0.2), (0.55 if a < 0.16 else 0.75) + s * 0.6)
 # Cherry trees line the next streets. Yards hold one tree in two.
-for x0 in (31, 38.5, 106, 113.5):
+for x0 in (34.2, 43.8, 102.2, 111.8):
     for s in (-1, 1):
         y = 8.0 + R.uniform(0, 5)
         while y < 560:
             if not street(y, 9) and R.random() < 0.8:
-                plant('blossom' if x0 < 50 or R.random() < 0.3 else 'bud', (s * x0, y, ground_z(s * x0, y) - 0.4 - (1.5 if s > 0 and y < 60 else 0)), R.uniform(0.75, 1.05), FRAME)
+                plant('blossom' if x0 < 50 or R.random() < 0.3 else 'bud', (s * x0, y, yard(s * x0, y) - 0.05), R.uniform(0.75, 1.05), FRAME)
             y += R.uniform(9, 13)
 for s in (-1, 1):
-    y = 34.0
+    y = 37.2
     while y < 420:
         if not street(y, 10) and R.random() < 0.55:
-            x = s * (LANE / 2 + R.uniform(8.2, 9.4))
+            x = s * R.uniform(11.6, 12.4)
             kind = R.choice(('blossom', 'bud', 'bud', 'bud', 'needle'))
-            plant(kind, (x, y, min(lane_z(y), ground_z(x, y)) - 0.4), R.uniform(0.5, 0.8) if kind == 'needle' else R.uniform(0.6, 0.85), FRAME)
+            plant(kind, (x, y, yard(x, y) - 0.05), R.uniform(0.5, 0.7) if kind == 'needle' else R.uniform(0.6, 0.8), FRAME)
         y += 10.06
 
-# Three trees are placed for the picture.
-for kind, x, y, k in (('blossom', 10.6, 23.0, 0.72), ('blossom', -12.2, 52, 1.0), ('blossom', 12.5, 74, 0.9)):
-    plant(kind, (x, y, min(lane_z(y), ground_z(x, y)) - 0.5), k, FRAME)
+# Three trees are placed for the picture, each between two lots.
+for kind, x, y, k in (('blossom', 11.4, 17.0, 0.86), ('blossom', -12.2, 47.0, 0.95), ('blossom', 12.2, 67.2, 0.85)):
+    plant(kind, (x, y, yard(x, y) - 0.05), k, FRAME)
+
+# Shrubs by the houses, and vegetable beds in the yards.
+bush = []
+for i in range(3):
+    b = Build(f'Shrub {i}', PLANTS)
+    for _ in range(240):
+        e = Vector([R.gauss(0, 1) for _ in range(3)]).normalized()
+        e.z = abs(e.z)
+        card(b, Vector((e.x * 0.6, e.y * 0.6, e.z * 0.75)) * R.uniform(0.7, 1.02), R.uniform(0.05, 0.095), 'ivy')
+    ob = b.done()
+    PLANTS.objects.unlink(ob)
+    bush.append(ob.data)
+beds = Build('Garden beds', PLANTS, FRAME)
+for s in (-1, 1):
+    y = 7.0 if s < 0 else 12.0
+    while y < 180:
+        if not street(y, 11):
+            for _ in range(R.choice((1, 2, 3))):
+                x, g = s * R.uniform(11.3, 13.2), y + R.uniform(-4.4, 4.4)
+                ob = bpy.data.objects.new('Shrub', R.choice(bush))
+                ob.location, ob.rotation_euler.z, ob.scale = (x, g, yard(x, g) - 0.05), R.uniform(0, 6.28), (R.uniform(0.7, 1.5), R.uniform(0.7, 1.5), R.uniform(0.7, 1.4))
+                ob.parent = FRAME
+                PLANTS.objects.link(ob)
+            if R.random() < 0.4:
+                x = s * 13.3
+                z = min(yard(x, y - 2), yard(x, y + 2))
+                beds.box((x, y, z + 0.15), (1.2, 2.6, 0.5), 'deck')
+                beds.box((x, y, z + 0.4), (1.08, 2.48, 0.04), 'soil')
+        y += 10.06
+beds.done()
 
 tufts = []
-for t in range(3):
-    b = Build(f'Tuft {t}', PLANTS)
-    for _ in range(26):
-        a, r, h = R.uniform(0, 6.283), abs(R.gauss(0, 0.06)), R.uniform(0.08, 0.26)
+for i in range(4):
+    b = Build(f'Tuft {i}', PLANTS)
+    for _ in range(13):
+        a, r, h = R.uniform(0, 6.283), abs(R.gauss(0, 0.07)), R.uniform(0.07, 0.24)
         c, o = Vector((math.cos(a) * r, math.sin(a) * r, 0)), Vector((math.cos(a), math.sin(a), 0)) * h * R.uniform(0.1, 0.7)
-        s = Vector((-math.sin(a), math.cos(a), 0)) * 0.006
+        s = Vector((-math.sin(a), math.cos(a), 0)) * 0.008
         b.face([c - s, c + s, c + o * 0.5 + s * 0.7 + Vector((0, 0, h * 0.7)), c + o + Vector((0, 0, h))], 'grass')
     ob = b.done()
     PLANTS.objects.unlink(ob)
     tufts.append(ob.data)
-for _ in range(5200):
-    y, s = -6 + 105 * R.random() ** 1.7, R.choice((-1, 1))
-    pad = s > 0 and y < 27
-    x = s * (R.uniform(3.15, 9.0) if pad else 3.2 + abs(R.gauss(0, 0.16)))
+for _ in range(7000):
+    y, s = -6 + 100 * R.random() ** 1.9, R.choice((-1, 1, 1))
+    pad = s > 0 and y < 26
+    x = s * (3.2 + 5.9 * R.random() if pad else 3.25 + abs(R.gauss(0, 0.14)))
     if street(y, 6):
         continue
     ob = bpy.data.objects.new('Tuft', R.choice(tufts))
-    ob.location, ob.rotation_euler.z, ob.scale = (x, y, lane_z(y) - (0.02 if abs(x) < 3.5 else 0.26 + 0.02 * abs(x))), R.uniform(0, 6.28), (R.uniform(0.6, 1.5),) * 3
+    ob.location, ob.rotation_euler.z, ob.scale = (x, y, yard(x, y) + (0.03 if abs(x) < 3.5 else 0)), R.uniform(0, 6.28), (R.uniform(0.4, 1.05),) * 3
     ob.parent = FRAME
     PLANTS.objects.link(ob)
 
@@ -941,6 +1205,14 @@ scene.view_settings.look = next((k for k in ('AgX - High Contrast', 'High Contra
 scene.view_settings.exposure = 0.4
 scene.render.image_settings.file_format = 'PNG'
 scene.render.filepath = PNG
+# What the engine will draw: triangles, and one call for each shape and material.
+drawn, calls = {}, set()
+for c in scene.collection.children:
+    for ob in c.objects:
+        if ob.type == 'MESH':
+            drawn[c.name] = drawn.get(c.name, 0) + sum(len(q.vertices) - 2 for q in ob.data.polygons)
+            calls.update((ob.data.name, m.name) for m in ob.data.materials)
+print('BUDGET', {k: f'{v // 1000}k' for k, v in drawn.items()}, 'total', f'{sum(drawn.values()) // 1000}k triangles,', len(calls), 'draw calls')
 bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
 print('OBJECTS', len(bpy.data.objects), 'SKY', sky.sky_type)
 bpy.ops.render.render(write_still=True)
