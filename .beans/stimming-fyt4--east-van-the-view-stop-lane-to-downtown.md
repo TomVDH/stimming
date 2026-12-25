@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T06:04:39Z
-updated_at: 2026-12-25T07:12:58Z
+updated_at: 2026-12-25T07:13:42Z
 ---
 
 Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height map etc view from between a lane looking at vancouver downtown".
@@ -36,3 +36,5 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 
 - Tom, 2026-12-25: "lets block out 1 through 5". Five spots by Boundary Road stand as blockouts beside the Drive one: `spike-view.html?spot=1` to `5`. Their places are in `SPOTS`, `eastvan/bake/view.mjs`.
 - `eastvan/bake/vista.mjs` searches East Van's alleys for views. Houses 1 to 3 km from the five spots wait for more map tiles.
+
+- Tom, 2026-12-25: "We want the Drive one I think -- but we'll take the tall tower off -- can we fictionalize the shot a little". The tower was 1717 Adanac Street (12 floors, OSM way 292247504); `drop` in `SPOTS.drive` leaves it out.

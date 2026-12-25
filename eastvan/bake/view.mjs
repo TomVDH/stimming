@@ -6,9 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { readDem, openGround, sample } from './dem.mjs';
 import { packView } from '../viewdata.js';
 
-/** The spots. The eye stands in a real alley; axis is the alley's compass bearing. */
+/**
+ * The spots. The eye stands in a real alley; axis is the alley's compass bearing.
+ * `drop` lists OSM ways that the shot leaves out on purpose.
+ */
 export const SPOTS = {
-  drive: { file: 'view.bin', name: 'Venables and Adanac, by the Drive', lat: 49.27708, lon: -123.06707, axis: 271 },
+  drive: { file: 'view.bin', name: 'Venables and Adanac, by the Drive', lat: 49.27708, lon: -123.06707, axis: 271, drop: [292247504] },
   1: { file: 'view-1.bin', name: 'Oxford and Cambridge, at Kootenay', lat: 49.28616, lon: -123.02538, axis: 270 },
   2: { file: 'view-2.bin', name: 'McGill and Trinity, at Kootenay', lat: 49.28919, lon: -123.02538, axis: 269 },
   3: { file: 'view-3.bin', name: 'Pandora and Triumph, at Kootenay', lat: 49.28341, lon: -123.02557, axis: 270 },
@@ -163,7 +166,7 @@ function bake(spot, D, map) {
   const solids = [], parts = [], from = { height: 0, levels: 0, surface: 0, type: 0 };
   for (const e of map) {
     const t = e.tags;
-    if ((!t.building && !t['building:part']) || t.location === 'underground') continue;
+    if ((!t.building && !t['building:part']) || t.location === 'underground' || EYE.drop?.includes(e.id)) continue;
     for (const geo of e.type === 'relation' ? outerRings(e.members ?? []) : [e.geometry]) {
       if (!geo || geo.length < 4) continue;
       const full = geo.slice(0, -1).map(xz), mid = middle(full), d = Math.hypot(...mid), size = Math.abs(area(full));
