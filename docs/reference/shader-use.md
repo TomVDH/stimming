@@ -190,7 +190,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Caustics | Part | key | Water |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
-| Opal | Part | nothing | no other module |
+| Opal | Part | key | no other module |
 | Operator camera | Driver | dt | Lens, Film |
 
 No wiring yet: Vehicles.

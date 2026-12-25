@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T09:22:05Z
+updated_at: 2026-12-25T12:34:14Z
 parent: stimming-sluc
 ---
 
@@ -54,3 +54,5 @@ Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's 
 - Glass family (Tom, 2026-12-25: 'Glass cards'): the family holds one card, Pane drops; this is its second pass. Tips are one sentence. The three calls have tips. The Train Ride rows lose their units from the labels: a toy's wiring rows can carry units now (DevCall.units in devrows.js; panel.js shows them). Seen in the pane: Train speed 27.0 m/s, Time in rain 30 s.
 
 - Caustics (Tom, 2026-12-25: 'Go on to Caustics'): tips are one sentence; the disc switch has option tips; Yaw is Camera yaw. The front takes the key light (draw({ light })) and works with Water. Seen in the pane: the panel and the Wiring tab. The picture was not seen (hidden pane).
+
+- Opal (Tom, 2026-12-25: 'Go on to Opal'): tips are one sentence; each stone has a tip; units stand in the front (multiples and percentages); the scene name is Cabochon; the front takes the key light. Seen in the pane: the stone, the panel, the Wiring tab.

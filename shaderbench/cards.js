@@ -770,10 +770,12 @@ export const BENCH = {
     ...fromFront(CRT_FX, [], { call: 'The toy whose phosphor and settings the tube takes.' }) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
   opal: { name: 'Opal', file: 'opal.js',
-    family: 'matter', scene: 'cabochon', sheet: true, load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, figs: OPAL_FIGS,
-    picks: [{ key: 'stone', label: 'Stone', tip: 'Five kinds of opal. Each brings its own settings.', list: OPAL_STONE_IDS.map(id => [id, OPAL_STONES[id].label]), loads: Object.fromEntries(OPAL_STONE_IDS.map(id => [id, opalLook(id)])) }],
+    family: 'matter', scene: 'Cabochon', sheet: true, load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, figs: OPAL_FIGS,
+    picks: [{ key: 'stone', label: 'Stone', tip: 'The kind of opal; each brings its own settings.',
+      tips: { black: 'A dark body, with the strongest flashes.', boulder: 'Brown ironstone with opal in veins.', fire: 'An orange, clear body that flashes little.', crystal: 'A clear, pale body with bright flashes.', ethiopian: 'A honey body with large cells and pastel flashes.' },
+      list: OPAL_STONE_IDS.map(id => [id, OPAL_STONES[id].label]), loads: Object.fromEntries(OPAL_STONE_IDS.map(id => [id, opalLook(id)])) }],
     ...fromFront(OPAL_FX, [['tiltX', 'Tilt x', -0.45, 0.45, 0.01, 0.1], ['tiltY', 'Tilt y', -0.45, 0.45, 0.01, -0.15], ['lamp', 'Lamp', 0, 1, 0.01, 0.4]], {
-      tiltX: 'Tilts the stone toward or away from you. Dragging the picture tilts it too.', tiltY: 'Tilts the stone sideways.',
+      tiltX: 'Tilts the stone toward or away from you, as a drag on the picture does.', tiltY: 'Tilts the stone sideways.',
       lamp: 'Moves the soft box from behind left to behind right.',
     }) },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
