@@ -100,7 +100,7 @@ const row = (mod, key) => bare(mod).find(([k]) => k === key);
 /** A knob that shows for one call only. */
 const forCall = (k, call) => [...k.slice(0, 6), '', call];
 /** The Albedo scene's airplane. */
-const PLANES = ['Off', 'Distant', 'Overhead'];
+const PLANES = ['Off', 'Distant', 'Overhead'], PLANE_TIPS = ['No airplane.', 'It crosses the sky over the city.', 'It lands over the bay and passes above the terrace.'];
 /** Hours as a clock: 17.17 is 17:10. */
 const clockOf = x => { const m = Math.round(x * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 // What an Albedo look sets: the light, the air and the sky, not the camera.
@@ -489,13 +489,14 @@ export const BENCH = {
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js',
     family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.timed), loadFor: v => v.scene === ON_ALBEDO, needs: 'WebGL2', start: { hour: ALBEDO_HOUR },
-    rehide: ['sky', 'clouds'], figs: DAYTIME_FIGS, fmt: { hour: clockOf },
-    chips: v => [['Scene', 'What the light falls on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_CHART, 'Field', 'A sky, a field and six street lamps.'), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.')]]],
+    fallback: { scene: ON_CHART }, fallbackName: 'Field', rehide: ['sky', 'clouds'], figs: DAYTIME_FIGS, fmt: { hour: clockOf }, units: { cover: [100, ' %', 0], haze: [1, '\u00d7', 2] },
+    chips: v => [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_CHART, 'Field', 'A sky, a field and six street lamps.')]]],
     hide: (k, v) => k === 'scene' || (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
     ...fromFront(DAYTIME_FX, [
-      ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5],
-    ], { view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' }),
-    names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field', 'Dockyard'] } },
+      ['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5],
+    ], { scene: 'The test scene.', view: 'Camera position.', plane: 'An airplane in the sky.', sky: 'How the sky is drawn.', haze: 'How far the horizon haze reaches over the ground.', clouds: 'A cloud deck over the sky.', cover: 'How much of the sky the deck covers.' }),
+    names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field'] },
+    nameTips: { view: VIEW_TIPS, plane: PLANE_TIPS, sky: ['Light scattered by the air: Rayleigh, Mie and ozone.', 'The first gradient sky.'], clouds: ['No clouds.', 'A cloud deck over the sky.'] } },
   // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js',
@@ -509,7 +510,7 @@ export const BENCH = {
     })]] : []), ['Sky cover', 'Sets Cloud cover, by the eighths of the sky that a weather report names.', SKY_COVER.map(([n, cover, tip]) => [n, v.cover === cover, { cover }, tip]), 'cover']],
     off: { cover: 0, high: 0 }, lab: ['scene', 'cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
     names: { scene: CLOUD_SCENES.map(s => s[0]), view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
-    nameTips: { view: VIEW_TIPS, move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: SUMMER_TIPS, plane: ['No airplane.', 'It crosses the sky over the city.', 'It lands over the bay and passes above the terrace.'] },
+    nameTips: { view: VIEW_TIPS, move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: SUMMER_TIPS, plane: PLANE_TIPS },
     hide: (k, v) => k === 'scene' || (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
     fmt: { hour: clockOf, cHour: clockOf }, units: { ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
     tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), ...CLOUD_TIPS },
