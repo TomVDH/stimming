@@ -15,7 +15,7 @@ Source: the private Havoc repo, branch `claude/project-thread-uywa76`, commit e6
 - [x] Off the public site: `LOCAL_ONLY` in `tools/assemble-site.mjs`
 - [x] The same seed gives the same village and the same hit as in the old Havoc repo
 - [x] Strict TypeScript: `npm run check` gives 0 errors for `havoc/`
-- [ ] All three seas on WebGPU, from this folder
+- [x] All three seas on WebGPU, from this folder
 - [ ] Tom picks the sea; the others go
 - [ ] Tom settles hosting, the Dutch name, the tier and an icon
 
@@ -27,3 +27,6 @@ Source: the private Havoc repo, branch `claude/project-thread-uywa76`, commit e6
 - `stimming-7y05` was a second, untyped port of the same source that reached `main` first (941990abf). This one replaces it.
 - Tom, 2026-12-24: "i mean emmerich -- rename back to havoc". The toy, its folder and its keys are `havoc` again.
 - Bugs fixed, 2026-12-24: gardens and roads now burn, soak and follow craters; fences, trees and props stand on a crater's rim; the tsunami's front breaks white (Classic); the rod's crater is wider and less deep, so its rim no longer draws as teeth.
+- Speed, 2026-12-24: far crop blades, water under dry land and unseen noise no longer draw. On an M3 Pro at 2848 by 1594, the overview takes 31% less time in Classic and 22% less in New.
+- Bugs fixed, 2026-12-24: a grab stops a camera flight; a resize never blanks the picture; the aim ring sits on the sea and ends at the slab edge; a water grid change or a new village holds the loop while it builds; the purity test runs from a folder with a space.
+- Noticed, not changed: at night the New sea's cut face glows brighter than its surface; Classic shows thin beige dashes and pale blobs along the top of the cut face; with 60 fps as the goal, blur, AO and MSAA are the next costs.

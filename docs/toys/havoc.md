@@ -108,7 +108,7 @@ Its sea, sky, smoke, flare and film looks are its own. Each could move to a shar
 | Idle | Calm at 20 s, asleep at 60 s; no frame runs asleep |
 | Reduced motion | The view jumps, the camera does not shake, a flash keeps a fifth of its light |
 | Start-up | Five named steps on the load line |
-| Measured | Not yet |
+| Measured | 2026-12-24, M3 Pro, 2848 by 1594, HI, overview: Classic 14.5 to 16 ms, New 15 to 20 ms a frame. Another app shared the graphics card |
 
 ## State and storage
 
@@ -129,6 +129,8 @@ None beyond the libraries. The tray pictures are drawn from the toy's own models
 ## Known issues
 
 - Classic keeps a foam ring after a hit in water; the New sea's ring is smaller and fades sooner.
+- At night the New sea's cut face glows brighter than its surface.
+- Classic shows thin beige dashes and pale blobs along the top of the cut face.
 
 ## Legacy build
 
