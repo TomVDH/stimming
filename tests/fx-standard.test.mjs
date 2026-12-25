@@ -33,6 +33,8 @@ const OWED = {
   tipCode: ['daytime', 'post3', 'water', 'fog'],
   // A label holds its unit.
   labelUnit: ['vehicles', 'fog', 'precip', 'operator'],
+  // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).
+  cardUnits: ['glow', 'grade', 'lens', 'daytime', 'clouds', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'billows', 'explosion', 'jet', 'glass', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'operator'],
   // The front does not say its role yet (docs/standards/shared-fx.md, Signals). A family gets it with its system.
   role: ['glow', 'grade', 'lens', 'guard', 'clouds', 'smoke', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'fluid3d', 'billows', 'explosion', 'fire', 'jet', 'glass', 'vehicles', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'crt', 'opal', 'operator'],
 };
@@ -176,6 +178,8 @@ const tipsOf = c => Object.values(c.tips ?? {}).filter(t => typeof t === 'string
 test('a tip is 100 characters or fewer', () => holds('tipLength', (_id, c) => tipsOf(c).some(t => t.length > 100)));
 test('a tip names no file and no function', () => holds('tipCode', (_id, c) => tipsOf(c).some(t => /shared\/|\.(ts|js)\b|\(\)/.test(t))));
 test('a label holds no unit', () => holds('labelUnit', (_id, c) => c.knobs.some(k => /\((m|m\/s|s|km)\)|, (s|x|1\/m)$/.test(k[1]))));
+
+test('a module knob\'s unit stands in the front', () => holds('cardUnits', (_id, c) => { const rows = new Set(c.fx?.rows.map(r => r[0])); return Object.keys(c.units ?? {}).some(k => rows.has(k) && !c.lab?.includes(k)); }));
 
 test('each front says its role', () => holds('role', (_id, c) => !c.fx?.role));
 

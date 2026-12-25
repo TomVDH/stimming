@@ -5,6 +5,9 @@ import type { SignalName } from './signals.js';
 /** One knob: key, label, low, high, step, default, hint, and the call it belongs to. */
 export type FxRow = readonly [key: string, label: string, lo: number, hi: number, step: number, def: number, hint?: string, call?: string];
 
+/** A value's display: value × scale, to the decimals, then the suffix. `[100, ' %', 0]` shows 0.4 as 40 %. */
+export type FxUnit = readonly [scale: number, suffix: string, decimals: number];
+
 /** What a module is, in the words of the standard. */
 export type FxRole = 'part' | 'effect' | 'bundle' | 'driver' | 'pass' | 'runner';
 
@@ -26,6 +29,10 @@ export type FxSpec = {
   readonly parts?: Readonly<Record<string, readonly string[]>>;
   /** A knob that counts choices, with a name for each number from 0. */
   readonly names?: Readonly<Record<string, readonly string[]>>;
+  /** How a knob's value shows: a scale, a suffix and the decimals. A card and a Dev row both read it. */
+  readonly units?: Readonly<Record<string, FxUnit>>;
+  /** A tip for each name of a knob in names. */
+  readonly nameTips?: Readonly<Record<string, readonly string[]>>;
   /** A pair's two files in shared/. Both take the same keys. */
   readonly backends?: { readonly webgl2: string; readonly webgpu: string };
   readonly role?: FxRole;

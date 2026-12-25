@@ -470,7 +470,7 @@ export function cardPanel(o) {
       if (!hid || card.rehide) {
         const at = Math.round(+v[k]), list = card.names[k].map((/** @type {string} */ n, /** @type {number} */ i) => [String(i), n]), cuts = card.nameGroups?.[k];
         const groups = cuts ? cuts.map((/** @type {[string, number]} */ [name, from], /** @type {number} */ i) => ({ label: name, list: list.slice(from, cuts[i + 1]?.[1]) })) : [{ list }];
-        const tips = card.nameTips?.[k];
+        const tips = card.nameTips?.[k] ?? card.fx?.nameTips?.[k];
         const line = devLine(label, [tips?.[at], card.tips?.[k]].filter(Boolean).join(' '), devChoice(label, groups, String(at), i => set({ [k]: +i, ...card.loads?.[k]?.[+i] }), i => tips?.[+i]));
         line.hidden = hid;
         if (card.hide) hideable.push({ k, els: [line] });
@@ -486,7 +486,7 @@ export function cardPanel(o) {
     // A group heading stands over its first knob.
     const g = card.groups?.find((/** @type {[string, string | string[]]} */ x) => [x[1]].flat().includes(k));
     if (g) mine.push(el('h3', { className: 'wires', textContent: g[0], title: card.groupTips?.[g[0]] }));
-    const names = card.names?.[k], unit = card.units?.[k], own = card.fmt?.[k];
+    const names = card.names?.[k], unit = card.units?.[k] ?? card.fx?.units?.[k], own = card.fmt?.[k];
     // A root a toy drives or fixes follows the toy, so its knob is read-only.
     const lock = w ? (by[k] ? `\u2190 ${by[k].join(', ')}` : k in w.fixed ? 'Fixed' : '') : '';
     const s = slider({

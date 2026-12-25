@@ -21,6 +21,7 @@ export const CLOUDDECK_FX = {
   ],
   sections: [['Low cloud', ['cover', 'base', 'top', 'dens', 'pattern']], ['High cloud', ['high', 'sheet']]],
   parts: { cover: ['base', 'top', 'dens', 'pattern'], high: ['sheet'] },
+  units: { cover: [100, ' %', 0], high: [100, ' %', 0], base: [1, ' km', 2], top: [1, ' km', 2], sheet: [1, ' km', 1], dens: [1, ' /km', 1] },
   // One file draws on both backends.
   backends: { webgl2: 'clouddeck-tsl.js', webgpu: 'clouddeck-tsl.js' },
 } as const satisfies FxSpec;

@@ -516,7 +516,7 @@ export const BENCH = {
     names: { scene: CLOUD_SCENES.map(s => s[0]), view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
     nameTips: { view: VIEW_TIPS, move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: SUMMER_TIPS, plane: ['No airplane.', 'It crosses the sky over the city.', 'It lands over the bay and passes above the terrace.'] },
     hide: (k, v) => k === 'scene' || (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
-    fmt: { hour: clockOf, cHour: clockOf }, units: { cover: [100, ' %', 1], high: [100, ' %', 0], base: [1, ' km', 2], top: [1, ' km', 2], sheet: [1, ' km', 1], dens: [1, ' /km', 1], ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
+    fmt: { hour: clockOf, cHour: clockOf }, units: { ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
     tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), ...CLOUD_TIPS },
     // A key that both models have keeps the deck's row last: its default opens the card.
     knobs: [
@@ -696,7 +696,7 @@ export const BENCH = {
   weather: { name: 'Weather', file: 'weather.js',
     family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.weathered), loadFor: v => v.scene === ON_ALBEDO,
     fallback: { scene: ON_CHART }, fallbackName: 'Road', needs: 'WebGL2',
-    start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf }, units: { storm: [100, ' %', 0], fog: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0] },
+    start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf }, units: { yaw: [180 / Math.PI, '\u00b0', 0] },
     chips: v => [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', 'Cloud cover, haze, fog and light over a calm bay.'), pick(v, 'scene', ON_CHART, 'Road', 'Visibility along a road to the hills.')]],
       ['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])]],
     read: weatherRead,

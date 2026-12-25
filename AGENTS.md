@@ -15,6 +15,7 @@ The shared modules in `shared/` and their Shader bench cards are the project's m
 - Modules connect through signals and systems only (`docs/standards/shared-fx.md`, How modules connect). Each module stays optional.
 - WebGPU first, then the WebGL2 backend.
 - Every card has one layout and one set of controls (`docs/standards/shared-fx.md`, Shader bench cards and Controls). Labels and tips are short, plain and true.
+- A knob's label, unit, tip and group stand in the module's front. The card and every toy's Dev sheet read them from there, so they match (Tom, 2026-12-24: "whatever is in the bench needs to propagate outward to the developer's settings").
 - How to use it, with code: `docs/guides/shader-bench.md`. Each card's Wiring tab holds the code for that module.
 - Shader work in a toy chat is reported to the Shader bench chat (epic `stimming-sluc`) before it starts.
 

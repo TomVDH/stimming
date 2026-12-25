@@ -18,6 +18,7 @@ export const CLOUDLIGHT_FX = {
   ],
   sections: [['Low cloud', ['base', 'top']], ['Light shafts', SHAFTS]],
   parts: { gain: ['reach'] },
+  units: { gain: [1, '\u00d7', 2] },
 } as const satisfies FxSpec;
 
 /** Both models, for the card. Base and top take the deck's rows: the light has its own on the card. */
@@ -27,6 +28,7 @@ export const CLOUDS_FX = {
   rows: [...CLOUDDECK_FX.rows, ...CLOUDLIGHT_FX.rows.slice(0, SHAFTS.length)],
   sections: [...CLOUDDECK_FX.sections, ['Light shafts', SHAFTS]],
   parts: { ...CLOUDDECK_FX.parts, ...CLOUDLIGHT_FX.parts },
+  units: { ...CLOUDDECK_FX.units, ...CLOUDLIGHT_FX.units },
   backends: CLOUDDECK_FX.backends,
 } as const satisfies FxSpec;
 

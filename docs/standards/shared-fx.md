@@ -258,6 +258,16 @@ A card uses these kinds only. A new kind needs its own bean and Tom's yes.
 - A slider's tip says what the ends mean when a number cannot: "0 is clear, 1 is overcast."
 - Every option of a Choice has a tip. Every tip ends in a full stop.
 
+**One source: the front**
+
+Tom, 2026-12-24: "whatever a shader card offers or a setting offers, whatever is in the bench needs to propagate outward to the developer's settings. Also, the developer settings need to be tightly and very organizedly labeled."
+- A module knob's label, range, step, default, tip, unit, option names, option tips, group and section stand in the front (`<NAME>_FX`), and nowhere else.
+- The card and every toy's Dev sheet read them from the front: the card through `cards.js`, the toy through `fxRows()`. So a knob reads the same on the bench and in each toy.
+- A card writes its own words only for its test scene's knobs (`lab`).
+- A toy may narrow a module's rows (`only`) or its range (`range`). It never renames a row, rewrites a tip or regroups a module.
+- A Dev group is named `<Module>` or `<Module>: <Section>`, from the front. A toy's own rows stand in groups named for the thing they move (Camera, Lamps, Scene), never in a module's group.
+- A new knob on a module shows on its card and in every toy that uses the module, in the same commit.
+
 **Groups**
 - The module's groups come first, in the order light travels or the effect grows. Test scene is last.
 - One name has one meaning on every card: Bloom, Depth of field, Motion, Wind, Light.
