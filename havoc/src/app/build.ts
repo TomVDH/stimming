@@ -51,6 +51,22 @@ async function rebuildReset(app: App): Promise<boolean> {
   return true;
 }
 
+// Runs one rebuild at a time, with the frame loop held.
+// A half-built world must not draw: its hidden shapes show, and passes mix.
+async function alone(app: App, work: () => Promise<void>) {
+  while (app.busy) await new Promise((r) => setTimeout(r, 50));
+  app.busy = true;
+  app.loader.show();
+  try {
+    await work();
+    app.loader.finish();
+  } catch (e) {
+    app.loader.fail(e);
+  } finally {
+    app.busy = false;
+  }
+}
+
 type Controls = Pick<App, 'build' | 'buildPhased' | 'setFluidCell' | 'reset' | 'newWorld'>;
 
 export function buildControls(app: App): Controls {
@@ -98,13 +114,7 @@ export function buildControls(app: App): Controls {
       if (cell === app.look.fluidCell) return;
       app.look.fluidCell = cell;
       if (!app.ui) return;
-      loader.show();
-      try {
-        await app.buildPhased(app.seed, 0, { keepCam: true });
-        loader.finish();
-      } catch (e) {
-        loader.fail(e);
-      }
+      await alone(app, () => app.buildPhased(app.seed, 0, { keepCam: true }));
     },
     // Reset restores the calm world kept at the first trigger, in place.
     // Views keep their objects and only resync, so nothing rebuilds or compiles.
@@ -124,13 +134,7 @@ export function buildControls(app: App): Controls {
       const url = new URL(location.href);
       url.searchParams.set('seed', seed);
       history.replaceState(null, '', url);
-      loader.show();
-      try {
-        await app.buildPhased(seed, 0);
-        loader.finish();
-      } catch (e) {
-        loader.fail(e);
-      }
+      await alone(app, () => app.buildPhased(seed, 0));
       return seed;
     },
   };
