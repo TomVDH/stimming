@@ -61,12 +61,12 @@ END:VEVENT
 BEGIN:VEVENT
 UID:2027-01-09-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
-DTSTART:20270109T221900Z
-DTEND:20270109T222800Z
-SUMMARY:Sun down the alley: Wall and N Templeton
-LOCATION:Wall and N Templeton\, at Cambridge\, Vancouver
-GEO:49.28752;-123.06001
-DESCRIPTION:Face south-west\, 209°. 122 m\, falls 2%.
+DTSTART:20270109T225500Z
+DTEND:20270109T231300Z
+SUMMARY:Sun down the alley: Jasper Crescent and Upland
+LOCATION:Jasper Crescent and Upland\, at E 59th\, Vancouver
+GEO:49.21691;-123.06984
+DESCRIPTION:Face south-west\, 218°. 92 m\, falls 7%.
 END:VEVENT
 BEGIN:VEVENT
 UID:2027-01-16-morning@east-van-alleys
@@ -94,12 +94,14 @@ END:VEVENT
 BEGIN:VEVENT
 UID:2027-01-16-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
-DTSTART:20270116T225600Z
-DTEND:20270116T231300Z
-SUMMARY:Sun down the alley: Jasper Crescent and Upland
-LOCATION:Jasper Crescent and Upland\, at E 59th\, Vancouver
-GEO:49.21691;-123.06984
-DESCRIPTION:Face south-west\, 218°. 92 m\, falls 7%.
+DTSTART:20270116T223500Z
+DTEND:20270116T225000Z
+SUMMARY:Sun down the alley: Joyce and Payne
+LOCATION:Joyce and Payne\, at Price\, Vancouver
+GEO:49.24152;-123.02795
+DESCRIPTION:Face south-west\, 213°. 173 m\, falls 3%. Near it: Joyce and
+  Cariboo at Tanner\; Payne and Joyce at Joyce\; Ruby and Ann at Wellingto
+ n.
 END:VEVENT
 BEGIN:VEVENT
 UID:2027-01-23-morning@east-van-alleys
@@ -1770,11 +1772,11 @@ BEGIN:VEVENT
 UID:2027-11-20-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
 DTSTART:20271120T222200Z
-DTEND:20271120T223000Z
-SUMMARY:Sun down the alley: Nanaimo and Baldwin
-LOCATION:Nanaimo and Baldwin\, at Galt\, Vancouver
-GEO:49.24309;-123.05594
-DESCRIPTION:Face south-west\, 215°. 200 m\, falls 4%.
+DTEND:20271120T222800Z
+SUMMARY:Sun down the alley: Stamford and Tyne
+LOCATION:Stamford and Tyne\, at Tyne\, Vancouver
+GEO:49.23351;-123.03043
+DESCRIPTION:Face south-west\, 214°. 129 m\, climbs 7%.
 END:VEVENT
 BEGIN:VEVENT
 UID:2027-11-27-morning@east-van-alleys
@@ -1802,13 +1804,12 @@ BEGIN:VEVENT
 UID:2027-11-27-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
 DTSTART:20271127T220900Z
-DTEND:20271127T222400Z
-SUMMARY:Sun down the alley: Rupert and Reid
-LOCATION:Rupert and Reid\, at Wellington\, Vancouver
-GEO:49.24269;-123.03654
-DESCRIPTION:Face south-west\, 212°. 160 m\, falls 2%. Near it: Joyce and
-  Payne at Price\; Manor and Reid at Wellington\; Joyce and Cecil at Cherr
- y.
+DTEND:20271127T222200Z
+SUMMARY:Sun down the alley: Fairmont and Killarney
+LOCATION:Fairmont and Killarney\, at Vanness\, Vancouver
+GEO:49.24209;-123.04119
+DESCRIPTION:Face south-west\, 212°. 246 m\, flat. Near it: Todd and Earl
+ es at Vanness\; Moss and Fairmont at Euclid\; Moss and Earles at Horley.
 END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-04-morning@east-van-alleys
@@ -1835,13 +1836,13 @@ END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-04-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
-DTSTART:20271204T215900Z
-DTEND:20271204T220700Z
-SUMMARY:Sun down the alley: Wall and N Templeton
-LOCATION:Wall and N Templeton\, at McGill\, Vancouver
-GEO:49.28933;-123.05857
-DESCRIPTION:Face south-west\, 207°. 227 m\, flat. Near it: N Lakewood an
- d Wall at Oxford\; Wall and N Templeton at Cambridge.
+DTSTART:20271204T221100Z
+DTEND:20271204T222800Z
+SUMMARY:Sun down the alley: Shawnee Place and Killarney
+LOCATION:Shawnee Place and Killarney\, at E 56th\, Vancouver
+GEO:49.21825;-123.04557
+DESCRIPTION:Face south-west\, 212°. 92 m\, falls 3%. Near it: Rupert and
+  Shawnee Place at E 56th.
 END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-11-morning@east-van-alleys
@@ -1868,13 +1869,13 @@ END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-11-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
-DTSTART:20271211T215600Z
-DTEND:20271211T221300Z
-SUMMARY:Sun down the alley: Rupert and Shawnee Place
-LOCATION:Rupert and Shawnee Place\, at E 56th\, Vancouver
-GEO:49.21791;-123.04451
-DESCRIPTION:Face south-west\, 208°. 111 m\, falls 3%. Near it: Shawnee P
- lace and Killarney at E 56th\; Gatineau Place and Vivian at Lynbrook.
+DTSTART:20271211T215400Z
+DTEND:20271211T221100Z
+SUMMARY:Sun down the alley: Wall and N Templeton
+LOCATION:Wall and N Templeton\, at McGill\, Vancouver
+GEO:49.28933;-123.05857
+DESCRIPTION:Face south-west\, 207°. 227 m\, flat. Near it: Wall and N Te
+ mpleton at Cambridge\; N Lakewood and Wall at Oxford.
 END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-18-morning@east-van-alleys
@@ -1901,14 +1902,14 @@ END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-18-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
-DTSTART:20271218T221400Z
-DTEND:20271218T223200Z
-SUMMARY:Sun down the alley: Reid and Rupert
-LOCATION:Reid and Rupert\, at E 29th\, Vancouver
-GEO:49.24416;-123.03518
-DESCRIPTION:Face south-west\, 211°. 191 m\, flat. Near it: Fairmont and 
- Killarney at Vanness\; Todd and Earles at Vanness\; Joyce and Cariboo at 
- Tanner.
+DTSTART:20271218T221800Z
+DTEND:20271218T223600Z
+SUMMARY:Sun down the alley: Hoy and Aberdeen
+LOCATION:Hoy and Aberdeen\, at Rae\, Vancouver
+GEO:49.23784;-123.0247
+DESCRIPTION:Face south-west\, 212°. 110 m\, falls 4%. Near it: Joyce and
+  Cecil at Cherry\; Joyce and McGeer at Joyce\; Joyce and Cecil at Archime
+ des.
 END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-25-morning@east-van-alleys
@@ -1935,13 +1936,13 @@ END:VEVENT
 BEGIN:VEVENT
 UID:2027-12-25-evening@east-van-alleys
 DTSTAMP:20270102T160700Z
-DTSTART:20271225T222700Z
-DTEND:20271225T224400Z
-SUMMARY:Sun down the alley: Gothard and Slocan
-LOCATION:Gothard and Slocan\, at Gothard\, Vancouver
-GEO:49.24267;-123.05219
-DESCRIPTION:Face south-west\, 213°. 269 m\, flat. Near it: Gothard and C
- larendon at Norquay\; Moss and Fairmont at Euclid\; Duchess and Slocan at
-  Ward.
+DTSTART:20271225T222400Z
+DTEND:20271225T224100Z
+SUMMARY:Sun down the alley: Killarney and Fairmont
+LOCATION:Killarney and Fairmont\, at Euclid\, Vancouver
+GEO:49.24021;-123.04298
+DESCRIPTION:Face south-west\, 212°. 192 m\, falls 3%. Near it: Killarney
+  and Fairmont at Horley\; Manor and Bursill at Horley\; Todd and Earles a
+ t Vanness.
 END:VEVENT
 END:VCALENDAR

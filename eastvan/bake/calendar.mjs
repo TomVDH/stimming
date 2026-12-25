@@ -75,7 +75,7 @@ function load() {
     const axis = (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / rad + 360) % 360;
     // You stand at the end away from the sun and look along the whole alley.
     for (const [from, dir] of [[a, axis], [b, (axis + 180) % 360]]) alleys.push({
-      id, name: `${short(between.split(' / ')[0])} and ${short(between.split(' / ')[1])}`, near: short(near.split(' / ')[0]), long: +long, grade: +grade, falls: Math.abs(turn(+down - dir)) < 90, view: +view,
+      id, name: `${short(between.split(' / ')[0])} and ${short(between.split(' / ')[1])}`, near: short(near.split(' / ')[0]), long: +long, grade: +grade, falls: Math.abs(turn(+down - dir)) < 90, view: dir > 245 && dir < 315 ? +view : 0,
       x: from[0], z: from[1], dir, hide: horizon(...from, dir), lat: +(LAT - from[1] / M).toFixed(5), lon: +(LON + from[0] / L).toFixed(5),
     });
   }
