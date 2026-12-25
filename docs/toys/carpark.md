@@ -81,6 +81,7 @@ A flat is dark while its owner is away. The two sides work on their own. A car i
 - In a shaft, a free outer place always has a free inner one beside it, so no hole gets lost.
 - Cars and springs come from `shared/vehicles/`, through the typed `src/scene/carkit.js`. An extension goes in the module, with its own bean.
 - Every part of a car model is one instanced mesh. The paint and the lamps are instance attributes, and all the models share one material for each finish. A parked car over 40 m from the camera shows the simple model (`far: true`); a car on the street always shows the fine one.
+- The street starts empty. The next car of each door drives in within 9 seconds, each at its own moment, and the cars of a line come with uneven gaps (Tom, 2026-12-24: "cars dont always line up full at init -- they drive in organically").
 - A tap meets a hidden box per car, not the fine mesh.
 - The camera's point of view is a set of Dev rows (`?dev`). The Tower's default bearing is -28, so that the ways out and the waiting cars both show.
 - A drag turns the tower all the way round, with a soft stop (Tom, 2026-12-23: "Two rows, drag to turn"). The shafts, the Screw, the Barge, the Carousel, the Library and the Autostacker turn 65 degrees to each side, because the ground is open only at the cut. The Silo, the Paternoster, the Field, the Pencil towers and the Sky garage turn all the way round. The whole tower stays in the picture at every bearing.
@@ -188,7 +189,7 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/lot.ts` | 50 | Which car stands on which pallet, how fast it moves, how a garage fills, and the next pallet for Slow TV |
 | `src/fullness.ts` | 12 | How full a new garage is |
 | `src/lane.ts` | 46 | The doors' lanes, straight or with a turntable, each on its own street (pure) |
-| `src/street.ts` | 362 | The change of a car: the shutter, the turntable or the straight way, the barrier, and the cars on the street |
+| `src/street.ts` | 364 | The change of a car: the shutter, the turntable or the straight way, the barrier, and the cars on the street |
 | `src/scene/world.ts` | 37 | Scene, camera, key, fill and rim lights |
 | `src/scene/light.ts` | 33 | The light levels by hour |
 | `src/scene/tone.ts` | 26 | The exposure, and the stage colour that the tone map keeps |
