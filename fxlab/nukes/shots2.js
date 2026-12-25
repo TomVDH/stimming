@@ -1,7 +1,7 @@
 // Ten more blasts: five as the tests were, five as they never were.
 // Names say what the picture shows.
 import { ease, shockOf } from './physics.js';
-import { fadeOut, along } from './shots.js';
+import { fadeOut, along, desert } from './shots.js';
 
 /** The camera's shake when a shock reaches it: when, how far in metres, how long, how fast. */
 const jolt = (hit, size, last = 0.8, rate = 24) => t => (t < hit ? 0 : size * Math.exp(-(t - hit) / last) * Math.sin((t - hit) * rate));
@@ -142,7 +142,21 @@ vec3 front(vec3 rd, vec3 c) {
 #endif`;
 const LAGOON = water(true), OPEN_SEA = water(false);
 
+// Snow on a plain and on the ranges behind it. The flash thaws a round patch under the burst.
+const TUNDRA = /* glsl */`uniform float uThaw;
+` + desert(/* glsl */`{
+    float drift = nsFbm2(p.xz * vec2(0.004, 0.013) + 3.0), fine = nsFbm2(p.xz * vec2(0.05, 0.3)), strip = smoothstep(0.66, 0.74, nsFbm2(p.xz * 0.0035 + 9.0) + 0.1 * fine);
+    // Wind packs the snow in long drifts and strips it from low rises.
+    alb = mix(vec3(0.82, 0.85, 0.9) * (0.86 + 0.12 * drift + 0.08 * fine * exp(-px * 0.05)), vec3(0.2, 0.18, 0.15), strip * 0.6 * smoothstep(1200.0, 5000.0, tG));
+    alb = mix(alb, vec3(0.12, 0.1, 0.085), 0.9 * smoothstep(uThaw, uThaw * 0.55, length(p.xz)) * step(1.0, uThaw));
+  }`, /* glsl */`rock = mix(vec3(0.12, 0.12, 0.13) * (0.8 + 0.5 * gul), vec3(0.78, 0.82, 0.88), 0.92 * smoothstep(-0.2, 0.05, gul));`);
+
 const lagoonHit = shockOf(20).arrival(5200);
+/** The tundra airdrop: when its shock reaches the camera, its smoke's gain, its top and its cap. */
+const tundraHit = shockOf(40).arrival(14000);
+const tundraGain = t => 1 + (t / 8.5) ** 1.55;
+const TUNDRA_TOP = [[0, 850], [5, 960], [18, 1824], [30, 2592], [45, 3392], [65, 4352], [83, 5136]];
+const TUNDRA_CAP = [[0, 240], [5, 240], [18, 448], [30, 528], [45, 624], [65, 704], [83, 768]];
 /** The reef burst: when its shock reaches the ship, its smoke's gain, its top and its cap. */
 const reefHit = shockOf(1100).arrival(42000);
 const reefGain = t => 1 + (t / 13) ** 1.6;
@@ -261,6 +275,59 @@ export const MORE = [
       g.uMoistA.value.set(1500, 600, 0.25, 260);
       g.uMoistB.value.set(7500, 1100, 0.8, 500);
       g.uMoistK.value.set(0.9 / reefGain(t), 0.5 / reefGain(t));
+    },
+  },
+  {
+    id: 'tundra',
+    name: 'Airdrop over tundra in winter',
+    // 40 kilotons, 600 m over snow. The fireball stays off the ground: the cloud is white, and so is its dust.
+    kt: 40, height: 600, length: 85, lead: 3,
+    gas: { nr: 256, ny: 512, cell: 16 },
+    life: 9,
+    sources: { smoke: 1.6, heat: 1.8, swell: 8, kick: 2, push: 60, dustReach: 2500, scour: 1300, byWind: 0.5, steady: 0.06, feed: [8, 50] },
+    uniforms: { uThaw: 0 },
+    light: { sunDeg: 8, sunAz: 118, eyeKm: 0.3, air: { haze: 1 / 300, hazeKm: 0.8, smoke: 0 }, expo: 1.0, ground: [0.7, 0.72, 0.76] },
+    camera: {
+      yaw: 0, pitch: 0, dist: 14000, height: 45,
+      aim: t => [0, 480 + 1950 * ease(8, 75, t) + jolt(tundraHit, 55, 0.9, 23)(t), 0],
+      fov: t => 19 + 15 * ease(8, 75, t),
+    },
+    glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.06, open: 1.8 }, glare: [0.5, 0.012], shell: { k: 1, reach: 5000 },
+    film: { look: { fps: 24, blend: 0.12, shutter: 0.5 }, medium: { body: 1, stock: 1, gauge: 2, weave: 0.4, flicker: 0.02, dust: 0.1, fade: 0, halo: 0.4, grainSize: 1 }, finish: { grain: 1, hal: 1 } },
+    scene: TUNDRA,
+    out: fadeOut(85),
+    look(e, t) {
+      const U = e.U, gain = tundraGain(t);
+      U.uGain.value = gain;
+      const top = along(TUNDRA_TOP, t), R = along(TUNDRA_CAP, t);
+      U.uCap.value.set(top - 2.1 * R, 1.2 * R, 2.4);
+      U.uLobe.value.set(90 + 170 * ease(3, 80, t), 0.5, 0.3, 0.14);
+      U.uDens.value.set(0.02, 0.55, 0.12, 0.16);
+      U.uLean.value.set(0.8 * t, 0.3 * t, 0.4 * t, -0.3 * t);
+      U.uWarp.value.set(Math.min(260, 30 + 3.2 * t), 4200, 350);
+      U.uBound.value.set(Math.max(2.2 * R + 500, Math.min(4000, 600 + 330 * t)), top + 600, 96);
+      U.uHot.value.set(1.5, 0.4, 0.42 * ease(0.6, 6, t));
+      U.uNitro.value = 0.35 * (1 - ease(10, 60, t));
+      U.uTintSmoke.value.set(0.88, 0.87, 0.86);
+      // Snow and steam, not earth.
+      U.uTintDust.value.set(0.9, 0.92, 0.95);
+      U.uSoft.value.set(0.4, 0.6);
+      // The flash thaws the snow under the burst in its first second.
+      e.extra.uThaw.value = 900 * ease(0.1, 1.2, t);
+    },
+    drive(e, t) {
+      const g = e.gas.u;
+      g.uForce.value.set(1.0, 0.15, 0.004, 0.5);
+      g.uLoad.value.set(0.015, 0, 0.01);
+      g.uStrat.value.set(1.2e-5, 6e-5, 9000, 11000); g.uCold.value = 0;
+      g.uFade.value.set(0.0015, 0.002, 0.002, 0.012);
+      g.uFall.value.set(1.5, 0.4);
+      g.uMix.value.set(0.03 + 0.07 * ease(20, 100, t), 0.15 + 0.35 * ease(20, 100, t));
+      g.uCool.value = 0.3; g.uFoot.value.set(-1.2, -0.6, 1.6);
+      // Cold air holds little water: a thin skirt high up, no more.
+      g.uMoistA.value.set(350, 300, 0.5, 110);
+      g.uMoistB.value.set(2300, 350, 0.8, 220);
+      g.uMoistK.value.set(0.9 / tundraGain(t), 0.5 / tundraGain(t));
     },
   },
 ];

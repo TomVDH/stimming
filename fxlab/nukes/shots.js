@@ -3,8 +3,8 @@
 import { ease, shockOf } from './physics.js';
 import { bare } from './cloud.js';
 
-/** The desert. onGround is GLSL that may change the ground's colour alb at p. */
-export const desert = (onGround = '') => /* glsl */`
+/** The desert. onGround is GLSL that may change the ground's colour alb at p; onRock, the far slopes' colour rock. */
+export const desert = (onGround = '', onRock = '') => /* glsl */`
 // Thin ice cloud, high enough to take the sun before the ground does.
 vec3 skyAt(vec3 d) {
   d = normalize(vec3(d.x, max(d.y, 0.002), d.z));
@@ -35,6 +35,7 @@ vec3 ranges(vec3 rd, vec3 col) {
     float gul = nsValue2(vec2(x * 6.0 + rd.y * 300.0, rd.y * 520.0 + f * 7.0)) - 0.5;
     vec3 n = normalize(vec3(-rd.x + gul * 0.9 * rd.z, 0.5, -rd.z - gul * 0.9 * rd.x));
     vec3 rock = vec3(0.21, 0.16, 0.12) * (0.85 + 0.5 * gul);
+    ${onRock}
     vec3 lit = rock * (uAmb * (0.7 + 0.5 * n.y) + (uSunE * sbSun(uEyeKm + 0.9, uSunD.y) * max(dot(n, uSunD), 0.0) + fireOn(p, n)) * 0.3183);
     vec3 thr = exp(-km * 1000.0 / uClear);
     col = mix(col, lit * thr + airlight(rd) * (1.0 - thr), in1);

@@ -12,7 +12,7 @@ Tom, 2026-12-24: '10 more blasts -- 5 conventional and 5 crazy -- suggest first'
 - [x] Page takes fifteen blasts; a second shot file
 - [x] Shallow underwater burst in a lagoon
 - [x] Surface burst on a reef
-- [ ] Airdrop over tundra in winter
+- [x] Airdrop over tundra in winter
 - [ ] Night tower shot, high-speed camera
 - [ ] Small burst in a forest, from a trench
 - [ ] Burst on the Moon
