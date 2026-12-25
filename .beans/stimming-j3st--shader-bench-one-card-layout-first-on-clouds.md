@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T06:30:26Z
+updated_at: 2026-12-25T07:06:53Z
 parent: stimming-sluc
 ---
 
@@ -37,3 +37,6 @@ Grade, 2026-12-24: Scene row is Albedo and Grading chart, no Dockyard; the chart
 Smoke, 2026-12-24 (smoke, gas and fire, first card): Scene row is Albedo and Gradient, no Dockyard; the light's angles show in degrees; one tip reworded. Draws on Albedo in the pane. Tom looks. Left in the family: Fluid 3D, Billows, Explosion, Fire, Jet exhaust.
 
 Fire, 2026-12-24: it met the rules; it keeps its own burner scene. Cooling, Smoke dissipation and Velocity damping show '/s'; Brightness is now Intensity, the standard's word. The card loads with the new label in the pane; no still taken, the pane was hidden. Tom looks.
+
+Billows, 2026-12-25: it met the rules; own smoke column scene. Two tips lose their unit words. Wiring tab shows. Seen in the pane.
+Fluid 3D, 2026-12-25: it met the rules; own gas box scene. Velocity damping shows '/s'. The front names both backends, so the head shows role, family and backends. Seen in the pane. Tom looks.
