@@ -18,8 +18,7 @@ const { cars: [LOCO, COACH], gap, floor: FLOOR, wire: WIRE } = TRAINS.ic, FOLD =
 const W = 1.43;
 
 // The coach. Its doors stand over the ends, past the bogies.
-// The end wall covers the ends of the sides.
-const HALF = COACH.long / 2, EDGE = HALF - 0.01, DOOR = 0.5, STEP = 0.82, FOOT = 0.62, CANT = 3.3, CROWN = 4.05;
+const HALF = COACH.long / 2, DOOR = 0.5, STEP = 0.82, FOOT = 0.62, CANT = 3.3, CROWN = 4.05;
 const HULL = hull(W, FOOT, CANT, CROWN, 2.3, 0.1);
 const SIDE: Wall = { w: W, foot: FOOT, sill: 1.85, head: 2.98, cant: CANT, floor: FLOOR, low: P.grey, band: P.grey, high: P.grey, lining: P.lining };
 // A window for each bay of seats, and a small one by each door.
@@ -29,15 +28,15 @@ const PANES: Window[] = BAYS.map(x => [x, Math.abs(x) > 9 ? 0.4 : 0.72, 2.0, 2.8
 export function icCoach() {
   HULL.vault(-HALF, HALF, P.roof);
   for (const n of SIDES) {
-    wall(n, -EDGE, EDGE, SIDE, COACH.doors, DOOR, PANES);
+    wall(n, -HALF, HALF, SIDE, COACH.doors, DOOR, PANES);
     for (const o of PANES) rubber(n, W, o);
     for (const x of COACH.doors) leaves(n, x, DOOR, W, STEP, SIDE.head, 1.85, P.red);
     // A blue band and a red line run under the windows, and a gutter over them.
-    for (const [a, b] of [[-EDGE, -HALF + 0.7], [1.8 - HALF, HALF - 1.8], [HALF - 0.7, EDGE]]) {
+    for (const [a, b] of [[-HALF, -HALF + 0.7], [1.8 - HALF, HALF - 1.8], [HALF - 0.7, HALF]]) {
       box(P.blue, a, b, 1.1, 1.42, n * (W - 0.02), n * (W + 0.004));
       box(P.red, a, b, 1.47, 1.54, n * (W - 0.02), n * (W + 0.004));
     }
-    box(P.roof, -EDGE, EDGE, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
+    box(P.roof, -HALF, HALF, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
     for (const [a, b, f] of [[-6.6, -3.8, P.unit], [-3.4, -1.2, P.under], [-0.8, 2.6, P.under], [3.1, 6.4, P.unit]] as const) box(f, a, b, 0.3, FOOT + 0.1, n * 0.45, n * (W - 0.12));
   }
   box(P.under, -HALF, HALF, FOOT + 0.04, STEP - 0.02, 0.06 - W, W - 0.06);

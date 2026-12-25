@@ -4,6 +4,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, F
 import type { Material, Matrix4, Object3D, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Keep } from './car.js';
+import type { Boxes } from './mirror.js';
 import { ROLL_Y } from './springs.js';
 import type { Sway } from './springs.js';
 
@@ -136,8 +137,8 @@ export type Part = 'body' | 'glass' | 'shadow' | 'pad';
 export type Dress = (m: Material, part: Part) => void;
 /** The look, as uniforms that all the vehicles share. */
 export interface Look { mirror: { value: number }; inside: { value: number }; lamps: { value: number }; glass: { value: number }; tint: { value: number } }
-/** What a toy gives the vehicles. room is what the paint mirrors. */
-export interface Place { keep: Keep; add: (o: Object3D) => void; room: Texture | null; dress?: Dress }
+/** What a toy gives the vehicles. room is what the paint mirrors. boxes keeps each vehicle for the traced reflections. */
+export interface Place { keep: Keep; add: (o: Object3D) => void; room: Texture | null; dress?: Dress; boxes?: Boxes | null }
 
 /** The mirror's strength, for each lit material. */
 export const MIRROR = '#include <lights_fragment_maps>\nradiance *= uMirror;\niblIrradiance *= uMirror * 0.6;';
@@ -145,6 +146,7 @@ export const MIRROR = '#include <lights_fragment_maps>\nradiance *= uMirror;\nib
 const TINT = '\nvTint = 1.0 - smoothstep(0.05, 0.3, normal.x);';
 function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, dress }: Place) {
   m.envMap = room;
+  m.userData.mirror = true;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uMirror: look.mirror, uInside: look.inside, uLamps: look.lamps, uGlass: look.glass, uTint: look.tint });
     s.vertexShader = HEAD + (glass ? 'varying float vTint;\n' : 'attribute vec4 aFin;\nvarying vec4 vFin;\n') + s.vertexShader
@@ -197,6 +199,7 @@ export function makeKit(look: Look, place: Place) {
     solid.onBeforeShadow = () => solid.geometry.setDrawRange(0, casts);
     solid.onAfterShadow = () => solid.geometry.setDrawRange(0, Infinity);
     if (glass) glass.instanceMatrix = solid.instanceMatrix;
+    place.boxes?.add(glass ? [{ mesh: solid }, { mesh: glass }] : [{ mesh: solid }]);
     let n = 0;
     return {
       set(m, { near = 0, far = 0, leads = true, sway = STILL } = {}) { solid.setMatrixAt(n, m); sways.setXYZ(n, sway.y, sway.pitch, sway.roll); state.setXYZ(n++, near, far, leads ? 1 : 0); },

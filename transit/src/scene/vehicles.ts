@@ -34,6 +34,8 @@ function dress(m: Material, part: Part) {
   };
   m.customProgramCacheKey = () => `${key}|transit ${part}`;
 }
+/** Where the vehicles drive, for their reflections. The floors: subway B, subway A, the street and the station. */
+export const AREA = { lo: [-100, -140], hi: [100, 68], floors: [-19, -10, 6.5] } as const;
 try { moveSaved(localStorage, TOY); } catch { /* storage is off */ }
 /** The vehicles. The Dev sheet (?dev) edits V.values. */
-export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress, values: fxValues(VEHICLES_FX, TOY) });
+export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress, mirror: AREA, values: fxValues(VEHICLES_FX, TOY) });

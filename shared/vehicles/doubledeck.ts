@@ -35,11 +35,9 @@ function seats(n: number, x: number, y: number, wide = 1.3) {
 }
 /** The two-floor IR's body from x0 to x1. The ends with a joint are in joints. */
 function shell(x0: number, x1: number, joints: number[]) {
-  // The end wall covers the ends of the sides.
-  const a = joints.includes(-1) ? x0 + 0.01 : x0, b = joints.includes(1) ? x1 - 0.01 : x1;
   HULL.vault(x0, x1, P.roof);
   for (const n of SIDES) {
-    for (const [p, q] of clear(a, b, DOORS, DOOR)) {
+    for (const [p, q] of clear(x0, x1, DOORS, DOOR)) {
       const middle = (p + q) / 2, inner = Math.abs(middle) < 1;
       // The end with no cab has room for two windows.
       const ends: number[] = q - p > 4 ? [middle - 0.95, middle + 0.95] : [middle], panes: Window[] = inner ? LOW_PANES : ends.map(x => [x, 0.7, 1.96, 2.64]);
@@ -49,9 +47,9 @@ function shell(x0: number, x1: number, joints: number[]) {
       // A white line runs along the foot.
       box(P.white, p, q, inner ? DEEP : FOOT, (inner ? DEEP : FOOT) + 0.17, n * (W - 0.02), n * (W + 0.004));
     }
-    wall(n, a, b, UP, [], 0, HIGH_PANES);
+    wall(n, x0, x1, UP, [], 0, HIGH_PANES);
     box(P.lining, -IN, IN, UP.head, CANT, n * (W - 0.06), n * (W - 0.05));
-    box(P.frame, a, b, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
+    box(P.frame, x0, x1, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
     for (const x of DOORS) {
       leaves(n, x, DOOR, W, ENTRY, LINTEL, 1.5, P.white);
       box(P.under, x - DOOR, x + DOOR, DEEP, ENTRY - 0.16, n * (W - 0.05), n * W);
@@ -59,11 +57,11 @@ function shell(x0: number, x1: number, joints: number[]) {
     }
     for (let i = -3; i <= 3; i++) seats(n, i * BAY, LOWER);
     for (let i = -3; i <= 3; i++) seats(n, i * BAY, UPPER, 1.26);
-    for (const x of [-10.1, ...(b > HALF - 1 ? [10.1] : [])]) seats(n, x, MIDDLE);
+    for (const x of [-10.1, ...(x1 > HALF - 1 ? [10.1] : [])]) seats(n, x, MIDDLE);
     // The lamps of each floor.
     box(P.strip, -IN + 0.4, IN - 0.4, UPPER - 0.12, UPPER - 0.1, n * 0.5, n * 0.64);
     box(P.strip, 0.2 - IN, IN - 0.2, 4.24, 4.26, n * 0.4, n * 0.54);
-    for (const d of SIDES) box(P.strip, d * IN, d * Math.min(HALF - 0.3, d > 0 ? b : HALF), LINTEL + 0.06, LINTEL + 0.08, n * 0.5, n * 0.64);
+    for (const d of SIDES) box(P.strip, d * IN, d * Math.min(HALF - 0.3, d > 0 ? x1 : HALF), LINTEL + 0.06, LINTEL + 0.08, n * 0.5, n * 0.64);
   }
   box(P.under, -IN, IN, DEEP - 0.06, LOWER - 0.02, 0.06 - W, W - 0.06);
   box(P.floor, -IN, IN, LOWER - 0.02, LOWER, 0.05 - W, W - 0.05);

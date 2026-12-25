@@ -131,16 +131,17 @@ Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`
 | | WebGL2: Transit hub | WebGPU: Robot car park |
 |---|---|---|
 | Way | One ray a pixel through the place itself | Screen reflections, the same module as Dépanneur |
-| Sees | The block's distance field, and each other vehicle as a box | All that is in the frame, sharp |
+| Sees | The block's distance field, and each other vehicle as flat pictures on a box | All that is in the frame, sharp |
 | Misses | People, poles, wires, road paint | What is outside the frame or hidden |
 | Where a ray hits nothing | The plain room of today | The plain room of today |
 | Needs | The field in `transit/src/field.ts` (`uField`) | A second set of pictures (normals, roughness) in its frame |
 
-- `mirror.ts` asks the host for the same three functions as Probe GI: `giMap`, `giAlbedo`, `giLight`. Transit hub has them now.
+- Built for Transit hub on 2026-12-24 (`stimming-phr1`; Tom: "Yes, reflections"). `mirror.ts` asks the host for `mirMap`, `mirLight` and `mirSoft`.
+- Each other vehicle is a box that wears flat pictures of its own model: side, front and rear. Tom, on plain boxes: "why are they reflecting diff models". A ray meets the eight nearest ones.
 - Only paint, glass and metal of vehicles send a ray, at most 32 steps. Rough parts keep the room.
 - The field's cells are 0.6 m, so the picture is soft: road, kerbs, walls, roof and sky, and the colours of near vehicles.
 - Strength 0 is the look of today.
-- Cost, estimated and not measured: 0.5 to 1.5 ms a frame in Transit hub at the normal view, more when a vehicle fills the frame. No more draw calls. If it breaks 60 fps, a far vehicle keeps the room.
+- Cost, measured on Tom's Mac at 810 x 910: 1.4 ms a frame at the first view, 1.6 ms close to a tram. No more draw calls. If it breaks 60 fps, a far vehicle keeps the room.
 - Transit hub goes first. Robot car park is next, with its session. Leaky condo has no field: its cars can take a short list of boxes later, on its own yes.
 
 ## Dev rows and presets

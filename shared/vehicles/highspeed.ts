@@ -21,8 +21,7 @@ const HIGH = 3.02, BOGIE = 8.4, BAY = 1.9;
 
 /** What each car has from x0 to x1. half is half its length. The ends with a joint are in joints. */
 function shell(x0: number, x1: number, doors: number[], joints: number[], half: number, bogies: number[]) {
-  // The end wall covers the ends of the sides.
-  const a = joints.includes(-1) ? x0 + 0.01 : x0, b = joints.includes(1) ? x1 - 0.01 : x1;
+  const a = x0, b = x1;
   const left = -Math.abs(doors[0]) + 0.75, right = joints.includes(1) ? -left : x1 - 1.2;
   const bays = Math.floor((right - left) / BAY), first = (left + right - bays * BAY) / 2, windows: Window[] = Array.from({ length: bays }, (_, i) => [first + (i + 0.5) * BAY, 0.74, 1.98, 2.72]);
   HULL.vault(x0, x1, P.roof);

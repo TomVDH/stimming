@@ -2,10 +2,12 @@
 import { Camera, Data3DTexture, FloatType, HalfFloatType, LinearFilter, type Material, Mesh, MeshStandardMaterial, NearestFilter, PlaneGeometry, RedFormat, RedIntegerFormat, Scene, ShaderChunk, ShaderMaterial, Texture, UnsignedByteType, Vector3, Vector4, WebGL3DRenderTarget } from 'three';
 import { makeProbeGI } from '../../../shared/probegi.js';
 import { linked } from '../../../shared/gl.js';
+import { mirrorGLSL, mirrorUse } from '../../../shared/vehicles/mirror.js';
 import { AVENUE, BLOCK, STRIP, UNDER } from '../dims.ts';
 import { makeField, thicken } from '../field.ts';
 import { renderer } from '../setup.ts';
 import { BLOCKS, GREY, mapBig } from './grey.ts';
+import { AREA, V } from './vehicles.ts';
 import { fill, key, scene } from './world.ts';
 
 /** The light's own values; the Dev sheet (?dev) edits them. sun is the sun's width as a slope, room the lit ceilings underground. */
@@ -69,6 +71,8 @@ vec3 softAt(vec3 p, vec3 n) {
   return s.rgb * (1.0 + s.a * n.y);
 }
 `;
+// The key light and the tones, for the reflections.
+const mirrored: Uniforms = { uKey: { value: new Vector3() }, uKeyC: { value: new Vector3() }, uTone: { value: null } };
 let stale = true, soften = () => {}, warm = async () => {};
 /** Makes the pass that fills the soft light. glsl holds the field, and reads the probes. */
 function softLight(glsl: string) {
@@ -111,7 +115,7 @@ void main() {
     setFull(full);
   };
   soften = () => {
-    if (!warmed || !stale || uniforms.uFull.value) return;
+    if (!warmed || !stale) return;
     stale = false;
     for (let i = 0; i < GRID[2]; i++) { layer.value = i; renderer.setRenderTarget(to, i); renderer.render(pass, eye); }
     renderer.setRenderTarget(null);
@@ -124,6 +128,8 @@ export function relight() {
   if (!gi) return;
   Object.assign(gi.values, PROBES);
   const gl = renderer.getContext() as WebGL2RenderingContext, l = new Vector3().copy(key.position).sub(key.target.position).normalize();
+  (mirrored.uKey.value as Vector3).copy(l);
+  (mirrored.uKeyC.value as Vector3).setFromColor(key.color).multiplyScalar(key.intensity);
   // three.js leaves its own state; the full-screen passes need none of it.
   for (const k of [gl.CULL_FACE, gl.DEPTH_TEST, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(k);
   gl.colorMask(true, true, true, true);
@@ -179,6 +185,7 @@ export async function lightUp() {
   tones.minFilter = tones.magFilter = NearestFilter;
   for (const t of [field, tones]) { t.unpackAlignment = 1; t.needsUpdate = true; }
   uniforms.uField.value = field;
+  mirrored.uTone.value = tones;
   const mid = F.lo.map((v, i) => (v + F.hi[i]) / 2), half = F.lo.map((v, i) => (F.hi[i] - v) / 2 + SHELL), glsl = FIELD(F.lo, F.hi, Math.max(...BLOCKS.map(b => b.hi[1])) + 0.5);
   const scenery = /* glsl */`${glsl}
 uniform highp usampler3D uTone;
@@ -213,6 +220,7 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
     gi = makeProbeGI(gl, { lo: [-57, -21.8, -134], hi: [61, 21.6, 18], count: [31, 8, 39], rays: 160, far: 320, scene: scenery, light, values: PROBES });
     softLight(`${glsl}\n${gi.glsl}`);
     warmed = false;
+    V.boxes!.paint(renderer);
     await linked(gl, gi.programs);
     relight();
     const ready = warm().catch(err => console.warn('Transit hub: no soft light', err));
@@ -231,17 +239,33 @@ else {
   if (uFull > 0.5 && directLight.color.g > 0.0) directLight.color *= fieldSun(giP, giN, inverseTransformDirection(directLight.direction, viewMatrix), uSunWide);
 }`)}
 irradiance = uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN);`;
+  // What a vehicle mirrors: the block, in its plain tones, with the soft light and the sun.
+  const mirror = /* glsl */`
+uniform highp usampler3D uTone;
+uniform vec3 uKey, uKeyC;
+const vec3 TONES[${names.length}] = vec3[](${names.map(k => v3(GREY[k].toArray())).join(', ')});
+float mirMap(vec3 p) { return field(p); }
+vec3 mirLight(vec3 p, vec3 n, vec3 tone) {
+  ivec3 c = clamp(ivec3((p - n * 0.2 - F_LO) / ${f(CELL)}), ivec3(0), textureSize(uTone, 0) - 1);
+  float face = dot(n, uKey);
+  vec3 e = softAt(p, n);
+  if (face > 0.0) e += uKeyC * face * fieldSun(p, n, uKey, 0.05);
+  return (tone.r < 0.0 ? TONES[min(texelFetch(uTone, c, 0).r, ${names.length - 1}u)] : tone) * e * ${f(1 / Math.PI)};
+}
+vec3 mirSoft(vec3 p, vec3 d) { return softAt(p + d * 1.5, d) * ${f(0.36 / Math.PI)}; }
+${mirrorGLSL(AREA)}`;
   const seen = new Set<Material>();
   scene.traverse(o => {
     const list = (o as Mesh).material;
     for (const m of Array.isArray(list) ? list : list ? [list] : []) {
       if (!(m instanceof MeshStandardMaterial) || seen.has(m)) continue;
       seen.add(m);
-      const was = m.onBeforeCompile, name = m.customProgramCacheKey();
+      const was = m.onBeforeCompile, name = m.customProgramCacheKey(), shiny = !!m.userData.mirror;
       m.onBeforeCompile = (s, r) => {
         was.call(m, s, r);
-        Object.assign(s.uniforms, uniforms);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}${SOFT}uniform float uSunWide, uFull;\n${gi!.glsl}`).replace('#include <lights_fragment_begin>', lights);
+        Object.assign(s.uniforms, uniforms, shiny ? { ...mirrored, ...V.boxes!.uniforms, uTrace: V.trace } : null);
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}${SOFT}uniform float uSunWide, uFull;\n${gi!.glsl}${shiny ? mirror : ''}`).replace('#include <lights_fragment_begin>', lights);
+        if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${mirrorUse('giP', 'giN')}}\n#include <lights_fragment_end>`);
       };
       m.customProgramCacheKey = () => `${name}|glow`;
       m.needsUpdate = true;

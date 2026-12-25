@@ -123,12 +123,12 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 78 | The page |
+| `index.html` | 79 | The page |
 | `src/main.ts` | 46 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 58 | Frame loop and draw |
-| `src/view.ts` | 100 | Camera: turn, tilt, zoom; canvas size |
+| `src/loop.ts` | 61 | Frame loop and draw |
+| `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
@@ -141,7 +141,7 @@ Local copies of shared code: none.
 | `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
-| `src/scene/light.ts` | 250 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/light.ts` | 274 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 212 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
@@ -156,7 +156,7 @@ Local copies of shared code: none.
 | `src/scene/traffic.ts` | 81 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 167 | The trams, trains and subway: place, moving copies, the people who ride in them |
-| `src/scene/vehicles.ts` | 39 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
+| `src/scene/vehicles.ts` | 41 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
@@ -176,6 +176,10 @@ Local copies of shared code: none.
 `light.ts` patches every lit material once more. The probes give its bounced light. Where the shadow map leaves some sun, a ray marches the field to the sun; the shadow's edge widens with the way from its caster.
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
+
+Paint, glass and metal of the vehicles send one ray a pixel (`shared/vehicles/mirror.ts`; Tom, 2026-12-24: "Yes, reflections"). It meets the block's big parts and the eight nearest vehicles. People, poles and trees do not show in it. It costs about 1.5 ms a frame, and the GI and ray tracing switch turns it off too.
+
+The near plane moves out with the camera, so faces that lie 4 mm apart no longer flicker in a far view (Tom, 2026-12-24: "z fighting on front and end of trains").
 
 With GI off, the soft light keeps the shade under the station (Tom, 2026-12-24: "imitate what gi does but on non-gi -- like the soft shadowing under the station"). It is the probes' light on a grid of 1.5 m, in one texture that each pixel reads once. A frame then costs about 40% less than with GI and ray tracing.
 

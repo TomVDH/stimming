@@ -120,3 +120,19 @@ test('cars take their paint, and the lamps and springs follow the knobs', () => 
   assert.equal(cars.wb, CAR.van.wb);
   assert.equal(LONG.van, CAR.van.L);
 });
+
+test('the reflections know each vehicle as a box, and a cell lists the nearest ones first', () => {
+  const area = { lo: [-40, -40], hi: [40, 40], floors: [5] }, { V } = world({ mirror: area }), bus = V.body('cityBus', 12), m = new Matrix4();
+  for (let i = 0; i < 12; i++) bus.set(m.makeTranslation(0, i === 11 ? 8 : 0, -33 + i * 6));
+  bus.done();
+  V.boxes.update();
+  const { uBoxes, uCells } = V.boxes.uniforms, box = uBoxes.value.image.data, cells = uCells.value.image, cols = 10, near = 8;
+  // The half length, height and width of the bus.
+  assert.ok(Math.abs(box[3] - BUS.long.bus / 2) < 0.3 && box[6] > 1.3 && box[7] > 1.2 && box[7] < 1.7, `${box.slice(0, 8)}`);
+  const list = (x, z, level) => { const at = ((level * cols + Math.floor((z + 40) / 8)) * cols + Math.floor((x + 40) / 8)) * near; return [...cells.data.slice(at, at + near)]; };
+  const low = list(1, 1, 0), dist = id => Math.abs(box[(id - 1) * 12 + 2] - 4);
+  assert.ok(low[0] > 0 && !low.includes(12), `${low}`);
+  low.filter(Boolean).forEach((id, i, a) => assert.ok(!i || dist(id) >= dist(a[i - 1]) - 1e-6, `${low}`));
+  // The bus on the upper floor stands alone there.
+  assert.deepEqual(list(1, 33, 1), [12, 0, 0, 0, 0, 0, 0, 0]);
+});

@@ -9,6 +9,7 @@ import { crowd, placePeople } from './scene/people.ts';
 import { placeRail, rail } from './scene/rail.ts';
 import { setSwitches } from './scene/switches.ts';
 import { placeRoad, road } from './scene/traffic.ts';
+import { V } from './scene/vehicles.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
 
@@ -23,6 +24,7 @@ function drive(dt: number): boolean {
   rail.step(dt * tv.level, road);
   placeRoad(dt * tv.level);
   placeRail();
+  V.boxes!.update();
   crowd.step(dt * tv.level);
   light(road.t);
   points();
@@ -33,6 +35,7 @@ function drive(dt: number): boolean {
 export function draw() {
   light(road.t);
   points();
+  V.boxes!.update();
   placePeople(CAM.az);
   stepCut(CAM.az, look.y, 0, !state.raf);
   renderer.shadowMap.needsUpdate = true;

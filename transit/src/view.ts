@@ -34,6 +34,8 @@ export function aim() {
   look.lerpVectors(focus, base(CAM.az, CAM.el, own), share(CAM.zoom, CAM.near));
   camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar((CAM.dist + CAM.end * Math.sin(a) ** 2) * CAM.zoom).add(look);
   camera.lookAt(look);
+  // A far view needs no near plane at the lens. A longer way to it keeps close faces apart.
+  camera.near = MathUtils.clamp((camera.position.distanceTo(look) - 60) * 0.12, 0.5, 40);
   // A narrow stage widens the lens until the fit width shows.
   const fit = MathUtils.lerp(CAM.narrow, CAM.fit, MathUtils.smoothstep(camera.aspect, 0.6, 1));
   const tall = 2 * Math.atan(fit / CAM.dist / camera.aspect) / rad;
