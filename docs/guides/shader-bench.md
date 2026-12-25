@@ -154,3 +154,7 @@ Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it 
 | Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/shaderbench-wiring.test.mjs` |
 | Types | `npm run check` |
 | The picture | The card in the in-app pane. Tom judges the look. |
+
+## Which toys use which card
+
+`docs/reference/shader-use.md` lists each card's toys, the toys that still hold their own copy, and how the cards combine in systems. Write it again with `node tools/stackaudit.mjs --write`, then `node tools/benchuse.mjs`.

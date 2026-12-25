@@ -1,5 +1,5 @@
 {
- "date": "2026-12-20",
+ "date": "2026-12-25",
  "files": {
   "wetglass.js": {
    "users": [
@@ -14,14 +14,14 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
-     "shelf": "main"
-    },
-    {
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab"
     },
     {
      "id": "foghorn",
@@ -45,6 +45,16 @@
   "water.js": {
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main"
+    },
+    {
      "id": "saltflat",
      "name": "Salt flat",
      "shelf": "main"
@@ -63,6 +73,11 @@
      "id": "trainride",
      "name": "Train Ride",
      "shelf": "main"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab"
     },
     {
      "id": "foghorn",
@@ -88,6 +103,16 @@
      "id": "terrarium",
      "name": "Terrarium",
      "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -98,7 +123,7 @@
      "shelf": "main",
      "note": "copies a swell or Gerstner wave",
      "file": "pool/src/main.ts",
-     "line": 490,
+     "line": 526,
      "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
     },
     {
@@ -107,7 +132,7 @@
      "shelf": "lab",
      "note": "copies a swell or Gerstner wave",
      "file": "bismuth/src/main.ts",
-     "line": 360,
+     "line": 361,
      "code": "float swell(vec2 p) {\nfloat t = uTime * uSwell;\nfloat h = vnoise(p * 0.55 + vec2(t * 0.11, -t * 0.07)) * 0.6;"
     },
     {
@@ -118,15 +143,6 @@
      "file": "meteor/index.html",
      "line": 471,
      "code": "/* ---------- sea: Gerstner waves over the baked bed ---------- */\n// Four waves roll in toward the beach: dir xz, wavelength, height.\nconst WAVES = [[0.2, 1, 34, 0.28], [-0.55, 1, 21, 0.12], [0.85, 0.6, 11, 0.05], [-0.9, 0.45, 6.5, 0.03]];"
-    },
-    {
-     "id": "windfarm",
-     "name": "Wind farm",
-     "shelf": "lab",
-     "note": "copies a swell or Gerstner wave",
-     "file": "windfarm/src/main.ts",
-     "line": 286,
-     "code": "vec3 swell(vec2 p, float fp, float amp) {\nvec3 g = vec3(0.0);\nconst vec3 W[5] = vec3[5](vec3(0.9, 0.42, 0.05), vec3(-0.5, 0.86, 0.08), vec3(0.2, 0.98, 0.13), vec3(0.95, -0.3, 0.21), vec3(-0.75, 0.66, 0."
     }
    ]
   },
@@ -141,6 +157,11 @@
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab"
     },
     {
      "id": "foghorn",
@@ -174,9 +195,9 @@
      "name": "Fireworks",
      "shelf": "main",
      "note": "draws its own rain or snow",
-     "file": "fireworks/src/main.ts",
-     "line": 164,
-     "code": "// Snowfall follows the cloud: none under a clear sky.\nconst snowAmt = { value: 0 };\n// The island's night is colder and brighter: moonlight on snow."
+     "file": "fireworks/src/fx/lights.ts",
+     "line": 18,
+     "code": "// Snowfall follows the cloud: none under a clear sky.\nexport const snowAmt = { value: 0 };\nexport const LIGHTS_GLSL = /* glsl */`"
     },
     {
      "id": "pop",
@@ -184,7 +205,7 @@
      "shelf": "main",
      "note": "draws its own rain or snow",
      "file": "pop/index.html",
-     "line": 1234,
+     "line": 1303,
      "code": "// A square tile, a four-point glint and a six-armed snowflake.\nconst SQ = shard([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);\n// A paper scrap is a skewed quad."
     },
     {
@@ -193,7 +214,7 @@
      "shelf": "main",
      "note": "draws its own rain or snow",
      "file": "window/src/shader.ts",
-     "line": 2771,
+     "line": 2885,
      "code": "float rainStreaks(vec2 px, float amt) {\nif (amt <= 0.05) return 0.0;\nvec2 q = px / uDpr;"
     },
     {
@@ -202,7 +223,7 @@
      "shelf": "lab",
      "note": "draws its own rain or snow",
      "file": "viaduct/src/pass.ts",
-     "line": 1129,
+     "line": 1127,
      "code": "knob('Snow', 'snowK', 'Snowfall', 0, 3, 0.01, uni(S.uSnowK));\nknob('Snow', 'curtK', 'Far curtains', 0, 3, 0.01, { get: () => curtK, set: v => { curtK = v; U.uCurtK.value = v; } });\nknob('Snow', 'sprayK', 'Plough spray', 0, 3, 0.01, uni(S.uSprayK));"
     }
    ]
@@ -217,6 +238,16 @@
     {
      "id": "carwash",
      "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
      "shelf": "main"
     },
     {
@@ -240,6 +271,26 @@
      "shelf": "main"
     },
     {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    },
+    {
      "id": "saltflat",
      "name": "Salt flat",
      "shelf": "main"
@@ -255,13 +306,18 @@
      "shelf": "main"
     },
     {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
      "id": "calaeno",
      "name": "Calaeno",
      "shelf": "lab"
     },
     {
-     "id": "depanneur",
-     "name": "Dépanneur",
+     "id": "cooling",
+     "name": "Cooling towers",
      "shelf": "lab"
     },
     {
@@ -270,8 +326,23 @@
      "shelf": "lab"
     },
     {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
+    },
+    {
      "id": "lanterns",
      "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "salmonrun",
+     "name": "Salmon run",
+     "shelf": "lab"
+    },
+    {
+     "id": "scramble",
+     "name": "Scramble crossing",
      "shelf": "lab"
     },
     {
@@ -287,6 +358,21 @@
     {
      "id": "terrarium",
      "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
      "shelf": "lab"
     }
    ],
@@ -317,7 +403,7 @@
      "id": "carwash",
      "module": "sky",
      "file": "carwash/src/draw.ts",
-     "line": 24,
+     "line": 25,
      "values": {
       "skHour": 1.5
      }
@@ -326,20 +412,9 @@
      "id": "carwash",
      "module": "sky",
      "file": "carwash/src/draw.ts",
-     "line": 26,
+     "line": 27,
      "values": {
       "skHour": 12.5
-     }
-    },
-    {
-     "id": "albedo",
-     "module": "sky",
-     "file": "albedo/src/sky.ts",
-     "line": 93,
-     "values": {
-      "skCover": {
-       "expr": "uCover"
-      }
      }
     },
     {
@@ -470,7 +545,7 @@
      "id": "flarestack",
      "module": "sky",
      "file": "flarestack/src/scene/sky.ts",
-     "line": 57,
+     "line": 60,
      "values": {
       "skCover": {
        "expr": "uSCover"
@@ -484,7 +559,7 @@
      "id": "flarestack",
      "module": "sky",
      "file": "flarestack/src/scene/sky.ts",
-     "line": 34,
+     "line": 37,
      "values": {
       "hazeD": {
        "expr": "uSFogD"
@@ -495,10 +570,46 @@
      }
     },
     {
+     "id": "boomerang",
+     "module": "sky",
+     "file": "boomerang/src/scene/sky.ts",
+     "line": 8,
+     "values": {
+      "skHour": {
+       "expr": "LIGHT.hour"
+      }
+     }
+    },
+    {
+     "id": "boomerang",
+     "module": "sky",
+     "file": "boomerang/src/scene/sky.ts",
+     "line": 29,
+     "values": {
+      "skCover": {
+       "expr": "uCover"
+      }
+     }
+    },
+    {
+     "id": "cooling",
+     "module": "sky",
+     "file": "cooling/src/scene.ts",
+     "line": 120,
+     "values": {
+      "skCover": {
+       "expr": "uCloud"
+      },
+      "octaves": {
+       "expr": "uCloudOct"
+      }
+     }
+    },
+    {
      "id": "depanneur",
      "module": "sky",
      "file": "depanneur/src/sky.ts",
-     "line": 56,
+     "line": 78,
      "values": {
       "skHour": {
        "expr": "hour"
@@ -509,7 +620,7 @@
      "id": "sonder",
      "module": "sky",
      "file": "sonder/field.js",
-     "line": 203,
+     "line": 204,
      "values": {
       "hazeD": {
        "expr": "uHazeD"
@@ -523,7 +634,7 @@
      "id": "sonder",
      "module": "sky",
      "file": "sonder/field.js",
-     "line": 362,
+     "line": 363,
      "values": {
       "hazeD": {
        "expr": "uHazeD"
@@ -565,7 +676,7 @@
      "id": "sonder",
      "module": "sky",
      "file": "sonder/gpu/main.js",
-     "line": 182,
+     "line": 267,
      "values": {
       "skHour": {
        "expr": "LOOK.hour"
@@ -651,24 +762,6 @@
      "code": "vec3 sky(vec3 d, bool withSun) {\nfloat a = length(d - SD), r = uSunR;\nvec3 c = skyBase(d, a);"
     },
     {
-     "id": "pool",
-     "name": "Caustic pool",
-     "shelf": "main",
-     "note": "draws its own sky or stars",
-     "file": "pool/src/main.ts",
-     "line": 913,
-     "code": "vec3 sky(vec3 d) {\nfloat up = pow(clamp(d.y, 0.0, 1.0), 0.55);\nvec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;"
-    },
-    {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
-     "shelf": "main",
-     "note": "draws its own sky or stars",
-     "file": "gasgiant/src/sky.ts",
-     "line": 11,
-     "code": "float stars(vec3 rd) {\nvec3 q = rd * 260.0, i = floor(q), f = fract(q) - 0.5;\nfloat h = skHash(i);"
-    },
-    {
      "id": "icebreach",
      "name": "Ice breach",
      "shelf": "main",
@@ -701,7 +794,7 @@
      "shelf": "main",
      "note": "copies Rayleigh or Mie sky maths",
      "file": "planetarium/src/main.ts",
-     "line": 168,
+     "line": 172,
      "code": "// Thin air on the other worlds: Rayleigh and Mie, one shell each.\nconst shells = makeAirShells(SUN);\nfor (const [id, s] of shells) globes[id].spin.add(s.mesh);"
     },
     {
@@ -732,6 +825,15 @@
      "code": "vec3 sky(vec3 ro, vec3 rd) { return wall(ro, rd) * (1.0 - DARK * uPolar); }\n// Light along a ray that leaves the glass or the steel.\n// It sees the floor or the studio."
     },
     {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "gasgiant/src/sky.ts",
+     "line": 15,
+     "code": "float stars(vec3 rd) {\nvec3 q = rd * 260.0, i = floor(q), f = fract(q) - 0.5;\nfloat h = skHash(i);"
+    },
+    {
      "id": "launch",
      "name": "Ten seconds",
      "shelf": "main",
@@ -755,7 +857,7 @@
      "shelf": "main",
      "note": "draws its own sky or stars",
      "file": "window/src/shader.ts",
-     "line": 2659,
+     "line": 2773,
      "code": "vec3 stars(vec3 d) {\nvec2 sp = vec2(atan(d.x, d.z) * 160.0, d.y * 160.0);\nvec2 si = floor(sp), sf = fract(sp) - 0.5;"
     },
     {
@@ -827,7 +929,7 @@
      "shelf": "lab",
      "note": "draws its own sky or stars",
      "file": "hurricane/scene.js",
-     "line": 236,
+     "line": 307,
      "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec3 c = mix(vec3(0.42, 0.55, 0.76), vec3(0.02, 0.07, 0.32), pow(e, 0.4));"
     },
     {
@@ -836,7 +938,7 @@
      "shelf": "lab",
      "note": "draws its own sky or stars",
      "file": "flock/index.html",
-     "line": 733,
+     "line": 731,
      "code": "vec3 sky(vec2 q) {\nfloat t = clamp((q.y - YH) / (1.0 - YH), 0.0, 1.0);\nvec3 c = mix(uSky0, uSky1, smoothstep(0.0, 0.16, t));"
     },
     {
@@ -845,7 +947,7 @@
      "shelf": "lab",
      "note": "draws its own sky or stars",
      "file": "viaduct/src/pass.ts",
-     "line": 95,
+     "line": 94,
      "code": "float k2hazeAmount(vec3 P) {\nvec3 v = P - cameraPosition;\nfloat dist = length(v), k = 1.0 / uHazeH;"
     },
     {
@@ -872,8 +974,8 @@
      "shelf": "lab",
      "note": "draws its own sky or stars",
      "file": "windfarm/src/main.ts",
-     "line": 275,
-     "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec2 P = d.xz / (e + 0.03) * 600.0 - uDrift * 0.6;"
+     "line": 273,
+     "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec2 P = (d.zx / (e + 0.03) * 600.0 - uDrift.yx * 0.6) * vec2(1.0, -1.0);"
     }
    ]
   },
@@ -895,13 +997,13 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
+     "id": "railgun",
+     "name": "Railgun",
      "shelf": "main"
     },
     {
-     "id": "railgun",
-     "name": "Railgun",
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main"
     },
     {
@@ -1108,7 +1210,7 @@
      "shelf": "main",
      "note": "draws its own lens flare",
      "file": "window/src/shader.ts",
-     "line": 3021,
+     "line": 3147,
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     },
     {
@@ -1117,7 +1219,7 @@
      "shelf": "lab",
      "note": "draws its own lens flare",
      "file": "bread/index.html",
-     "line": 1194,
+     "line": 1197,
      "code": "const flare = new ShaderPass({\nuniforms: {\ntDiffuse: { value: null },"
     },
     {
@@ -1168,11 +1270,6 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
-     "shelf": "main"
-    },
-    {
      "id": "glowworm",
      "name": "Glowworm cave",
      "shelf": "main"
@@ -1213,8 +1310,18 @@
      "shelf": "main"
     },
     {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
      "id": "bowl",
      "name": "Singing bowl",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main"
     },
     {
@@ -1265,6 +1372,11 @@
     {
      "id": "comet",
      "name": "Comet tail",
+     "shelf": "lab"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
      "shelf": "lab"
     },
     {
@@ -1470,7 +1582,7 @@
      "id": "carwash",
      "module": "glow",
      "file": "carwash/src/draw.ts",
-     "line": 142,
+     "line": 151,
      "values": {
       "threshold": 0,
       "levels": {
@@ -1509,25 +1621,7 @@
      "id": "starchart",
      "module": "glow",
      "file": "starchart/src/gpu/render.ts",
-     "line": 793,
-     "values": {
-      "threshold": {
-       "expr": "0.9 * (1 + KNEE_LIFT * knee)"
-      },
-      "cap": 6,
-      "levels": {
-       "expr": "v.bloomLevels"
-      },
-      "falloff": {
-       "expr": "v.bloomFall ?? 0.4"
-      }
-     }
-    },
-    {
-     "id": "starchart",
-     "module": "glow",
-     "file": "starchart/src/render.ts",
-     "line": 4775,
+     "line": 795,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -1726,7 +1820,7 @@
      "id": "hurricane",
      "module": "glow",
      "file": "hurricane/scene.js",
-     "line": 633,
+     "line": 704,
      "values": {
       "threshold": 1.2,
       "cap": 8,
@@ -1864,13 +1958,13 @@
     {
      "id": "gasgiant",
      "module": "glow",
-     "file": "gasgiant/src/main.ts",
-     "line": 751,
+     "file": "gasgiant/src/dive.ts",
+     "line": 1584,
      "values": {
       "threshold": 1.1,
       "cap": 8,
       "levels": {
-       "expr": "D.level > 0 ? 5 : 3"
+       "expr": "f.levels"
       }
      }
     },
@@ -1904,7 +1998,7 @@
      "id": "rosewindow",
      "module": "glow",
      "file": "rosewindow/render.js",
-     "line": 204,
+     "line": 367,
      "values": {
       "threshold": 1.1,
       "cap": 24,
@@ -2014,7 +2108,7 @@
      "shelf": "main",
      "note": "builds its own bloom (raw WebGL2)",
      "file": "windmap/index.html",
-     "line": 1217,
+     "line": 1309,
      "code": "function bloomPass() {\nconst [h1, h2, q1, q2] = bloom;\ngl.bindVertexArray(quadVao);"
     }
    ]
@@ -2042,11 +2136,6 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
-     "shelf": "main"
-    },
-    {
      "id": "meshball",
      "name": "Mesh ball",
      "shelf": "main"
@@ -2059,6 +2148,11 @@
     {
      "id": "rupert",
      "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main"
     },
     {
@@ -2099,6 +2193,11 @@
     {
      "id": "cloudbottle",
      "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
      "shelf": "lab"
     },
     {
@@ -2421,7 +2520,7 @@
      "id": "gasgiant",
      "module": "grade",
      "file": "gasgiant/src/post.ts",
-     "line": 39,
+     "line": 81,
      "values": {
       "tint": [
        0.0005,
@@ -2437,7 +2536,7 @@
      "id": "washline",
      "module": "grade",
      "file": "washline/index.html",
-     "line": 147,
+     "line": 151,
      "values": {
       "via": "gradePass"
      }
@@ -2452,15 +2551,6 @@
      "file": "contour/render.js",
      "line": 104,
      "code": "float vig(vec2 v) { return 1.0 - 0.55 * pow(clamp(dot(v * vec2(1.05, 1.2), v * vec2(1.05, 1.2)) * 1.9, 0.0, 1.0), 1.6); }\n`;\n"
-    },
-    {
-     "id": "starchart",
-     "name": "Star Chart",
-     "shelf": "main",
-     "note": "grades or vignettes in its own shader",
-     "file": "starchart/src/render.ts",
-     "line": 2886,
-     "code": "vec3 grade(vec3 s) {\nfloat I = s.x + s.y + s.z;\n// The full view shows the whole bright disk, so it takes less exposure."
     },
     {
      "id": "windtunnel",
@@ -2520,11 +2610,6 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
-     "shelf": "main"
-    },
-    {
      "id": "glowworm",
      "name": "Glowworm cave",
      "shelf": "main"
@@ -2577,6 +2662,11 @@
     {
      "id": "rupert",
      "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main"
     },
     {
@@ -2652,6 +2742,11 @@
     {
      "id": "cloudbottle",
      "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
      "shelf": "lab"
     },
     {
@@ -3347,7 +3442,7 @@
      "id": "gasgiant",
      "module": "output",
      "file": "gasgiant/src/post.ts",
-     "line": 40,
+     "line": 82,
      "values": {
       "curve": "ouFilmAces",
       "exposure": 1
@@ -3554,8 +3649,8 @@
      "name": "Neon Hum",
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "neon/index.html",
-     "line": 1621,
+     "file": "neon/src/main.ts",
+     "line": 1584,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
@@ -3600,7 +3695,7 @@
      "shelf": "lab",
      "note": "defines its own film curve, sRGB or knee",
      "file": "flock/index.html",
-     "line": 824,
+     "line": 822,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
@@ -3658,6 +3753,11 @@
      "shelf": "main"
     },
     {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    },
+    {
      "id": "wires",
      "name": "East Van Alley",
      "shelf": "main"
@@ -3678,6 +3778,11 @@
      "shelf": "main"
     },
     {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
      "id": "rosewindow",
      "name": "Rose window",
      "shelf": "main"
@@ -3691,6 +3796,11 @@
      "id": "sonder",
      "name": "Sonder",
      "shelf": "main"
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
     },
     {
      "id": "cooling",
@@ -3716,9 +3826,41 @@
      "id": "scramble",
      "name": "Scramble crossing",
      "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
     }
    ],
    "sites": [
+    {
+     "id": "pool",
+     "module": "daytime",
+     "file": "pool/src/main.ts",
+     "line": 6,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "ui.setting('hour').value as number"
+      },
+      "wrap": {
+       "expr": "false"
+      },
+      "presets": [
+       "day",
+       "night"
+      ],
+      "local": false,
+      "dayAt": true,
+      "photocell": true
+     }
+    },
     {
      "id": "wires",
      "module": "daytime",
@@ -3732,19 +3874,6 @@
       },
       "presets": [],
       "local": true,
-      "dayAt": true,
-      "photocell": false
-     }
-    },
-    {
-     "id": "albedo",
-     "module": "daytime",
-     "file": "albedo/src/sky.ts",
-     "line": 9,
-     "values": {
-      "clock": false,
-      "presets": [],
-      "local": false,
       "dayAt": true,
       "photocell": false
      }
@@ -3859,6 +3988,19 @@
      }
     },
     {
+     "id": "volcano",
+     "module": "daytime",
+     "file": "volcano/day.js",
+     "line": 4,
+     "values": {
+      "clock": true,
+      "presets": [],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
      "id": "rosewindow",
      "module": "daytime",
      "file": "rosewindow/main.js",
@@ -3927,6 +4069,19 @@
      }
     },
     {
+     "id": "boomerang",
+     "module": "daytime",
+     "file": "boomerang/src/scene/world.ts",
+     "line": 3,
+     "values": {
+      "clock": false,
+      "presets": [],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
      "id": "sorter",
      "module": "daytime",
      "file": "sorter/src/hall/daylight.ts",
@@ -3939,6 +4094,57 @@
       "presets": [],
       "local": false,
       "dayAt": false,
+      "photocell": false
+     }
+    },
+    {
+     "id": "sorter",
+     "module": "daytime",
+     "file": "sorter/src/hub/day.ts",
+     "line": 3,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "TIMES.dusk"
+      },
+      "presets": [],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    },
+    {
+     "id": "carpark",
+     "module": "daytime",
+     "file": "carpark/src/scene/light.ts",
+     "line": 3,
+     "values": {
+      "clock": false,
+      "presets": [],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "id": "transit",
+     "module": "daytime",
+     "file": "transit/src/time.ts",
+     "line": 3,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "opensAt()"
+      },
+      "tau": {
+       "expr": "DAY.tau"
+      },
+      "presets": [
+       "day",
+       "afternoon"
+      ],
+      "local": false,
+      "dayAt": true,
       "photocell": false
      }
     },
@@ -3961,7 +4167,7 @@
      "id": "sonder",
      "module": "daytime",
      "file": "sonder/gpu/main.js",
-     "line": 12,
+     "line": 13,
      "values": {
       "clock": false,
       "presets": [],
@@ -4002,17 +4208,17 @@
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "carwash/src/draw.ts",
-     "line": 24,
+     "line": 25,
      "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti'] as const) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
+     "id": "depanneur",
+     "name": "Dépanneur",
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "gasgiant/src/post.ts",
-     "line": 21,
-     "code": "vec3 sky = skyAt(uCam, rd, altOf(uCam));\no = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);\n}`;"
+     "file": "depanneur/src/sky.ts",
+     "line": 78,
+     "code": "const p = skyAt(hour) as unknown as Record<string, [number, number, number]>;\nfor (const k in C) C[k].value.set(...p[k]);\nstars = Number(p.stars);"
     },
     {
      "id": "observatory",
@@ -4042,6 +4248,15 @@
      "code": "vec3 skyAt(float x, float y) {\nvec3 s = mix(uSkyTop, uSkyMid, smoothstep(0.0, 0.4, y));\ns = mix(s, uGlow, smoothstep(0.16, 0.6, y));"
     },
     {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "gasgiant/src/post.ts",
+     "line": 49,
+     "code": "vec4 background = skyAt(uCam, rd, altOf(uCam));\nsky = mix(background.rgb, sky, uGasTail.a);\nglobe = background.a;"
+    },
+    {
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main",
@@ -4051,21 +4266,12 @@
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     },
     {
-     "id": "depanneur",
-     "name": "Dépanneur",
-     "shelf": "lab",
-     "note": "runs its own time of day, or skyAt() alone",
-     "file": "depanneur/src/sky.ts",
-     "line": 56,
-     "code": "const p = skyAt(hour) as unknown as Record<string, [number, number, number]>;\nfor (const k in C) C[k].value.set(...p[k]);\nstars = Number(p.stars);"
-    },
-    {
      "id": "eastvan",
      "name": "East Van",
      "shelf": "lab",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "eastvan/index.html",
-     "line": 86,
+     "line": 90,
      "code": "function skyAt(v) {\nlet i = 1;\nwhile (i < SKY.length - 1 && SKY[i][0] < v) i++;"
     },
     {
@@ -4096,18 +4302,23 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
-     "shelf": "main"
-    },
-    {
      "id": "tarpwrap",
      "name": "Leaky condo",
      "shelf": "main"
     },
     {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
      "id": "railgun",
      "name": "Railgun",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main"
     },
     {
@@ -4147,7 +4358,7 @@
      "id": "hurricane",
      "module": "clouds",
      "file": "hurricane/scene.js",
-     "line": 170,
+     "line": 209,
      "values": {
       "phase": true,
       "shafts": false
@@ -4157,7 +4368,7 @@
      "id": "gasgiant",
      "module": "clouds",
      "file": "gasgiant/twisters.js",
-     "line": 198,
+     "line": 197,
      "values": {
       "phase": true,
       "shafts": false
@@ -4167,7 +4378,17 @@
      "id": "gasgiant",
      "module": "clouds",
      "file": "gasgiant/src/clouds.ts",
-     "line": 748,
+     "line": 354,
+     "values": {
+      "phase": true,
+      "shafts": true
+     }
+    },
+    {
+     "id": "gasgiant",
+     "module": "clouds",
+     "file": "gasgiant/src/orbit.ts",
+     "line": 228,
      "values": {
       "phase": true,
       "shafts": false
@@ -4177,10 +4398,20 @@
      "id": "tarpwrap",
      "module": "clouds",
      "file": "tarpwrap/main.js",
-     "line": 357,
+     "line": 363,
      "values": {
       "phase": true,
       "shafts": false
+     }
+    },
+    {
+     "id": "sorter",
+     "module": "clouds",
+     "file": "sorter/src/hub/air.ts",
+     "line": 106,
+     "values": {
+      "phase": false,
+      "shafts": true
      }
     }
    ],
@@ -4191,8 +4422,8 @@
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "ink/src/main.ts",
-     "line": 679,
-     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {\nconst g2 = g.mul(g);"
+     "line": 689,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [Node<'float'>, Node<'float'>]) => {\nconst g2 = g.mul(g);"
     },
     {
      "id": "observatory",
@@ -4218,8 +4449,8 @@
      "shelf": "main",
      "note": "defines its own hg() phase",
      "file": "rosewindow/shaders.js",
-     "line": 352,
-     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
+     "line": 263,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\n${room.air}\nvoid main() {"
     },
     {
      "id": "vortex",
@@ -4272,7 +4503,7 @@
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "window/src/shader.ts",
-     "line": 1352,
+     "line": 1468,
      "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
@@ -4281,7 +4512,7 @@
      "shelf": "main",
      "note": "defines its own hg() phase",
      "file": "window/src/shader.ts",
-     "line": 1353,
+     "line": 1469,
      "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
     },
     {
@@ -4321,6 +4552,33 @@
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key.\n// It returns thickness, tone and lens gain."
     },
     {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "steelworks/fume.js",
+     "line": 87,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\nvoid main() {\nvec2 uv = gl_FragCoord.xy / uRes;"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "volcano/clouds.js",
+     "line": 113,
+     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "volcano/clouds.js",
+     "line": 114,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}\nvoid main() {"
+    },
+    {
      "id": "washline",
      "name": "Washing line",
      "shelf": "lab",
@@ -4339,6 +4597,46 @@
      "shelf": "main"
     },
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
      "id": "tarpwrap",
      "name": "Leaky condo",
      "shelf": "main"
@@ -4349,9 +4647,64 @@
      "shelf": "main"
     },
     {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
      "id": "whiteout",
      "name": "Whiteout",
      "shelf": "main"
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
     },
     {
      "id": "cloudbottle",
@@ -4361,6 +4714,16 @@
     {
      "id": "cooling",
      "name": "Cooling towers",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
      "shelf": "lab"
     },
     {
@@ -4392,6 +4755,21 @@
      "id": "supercon",
      "name": "Superconductor track",
      "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
     }
    ],
    "sites": [
@@ -4414,7 +4792,7 @@
      "id": "hurricane",
      "module": "smoke",
      "file": "hurricane/scene.js",
-     "line": 109,
+     "line": 119,
      "values": {
       "via": "SMOKE_LOOK",
       "absorb": 1,
@@ -4566,8 +4944,8 @@
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "ink/src/main.ts",
-     "line": 679,
-     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {\nconst g2 = g.mul(g);"
+     "line": 689,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [Node<'float'>, Node<'float'>]) => {\nconst g2 = g.mul(g);"
     },
     {
      "id": "observatory",
@@ -4593,8 +4971,8 @@
      "shelf": "main",
      "note": "defines its own hg() phase",
      "file": "rosewindow/shaders.js",
-     "line": 352,
-     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
+     "line": 263,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\n${room.air}\nvoid main() {"
     },
     {
      "id": "vortex",
@@ -4647,7 +5025,7 @@
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "window/src/shader.ts",
-     "line": 1352,
+     "line": 1468,
      "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
@@ -4656,7 +5034,7 @@
      "shelf": "main",
      "note": "defines its own hg() phase",
      "file": "window/src/shader.ts",
-     "line": 1353,
+     "line": 1469,
      "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
     },
     {
@@ -4694,6 +5072,33 @@
      "file": "honey/index.html",
      "line": 779,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key.\n// It returns thickness, tone and lens gain."
+    },
+    {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "steelworks/fume.js",
+     "line": 87,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\nvoid main() {\nvec2 uv = gl_FragCoord.xy / uRes;"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "volcano/clouds.js",
+     "line": 113,
+     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "volcano/clouds.js",
+     "line": 114,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}\nvoid main() {"
     },
     {
      "id": "washline",
@@ -4727,8 +5132,8 @@
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "ink/src/main.ts",
-     "line": 679,
-     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {\nconst g2 = g.mul(g);"
+     "line": 689,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [Node<'float'>, Node<'float'>]) => {\nconst g2 = g.mul(g);"
     },
     {
      "id": "observatory",
@@ -4754,8 +5159,8 @@
      "shelf": "main",
      "note": "defines its own hg() phase",
      "file": "rosewindow/shaders.js",
-     "line": 352,
-     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
+     "line": 263,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\n${room.air}\nvoid main() {"
     },
     {
      "id": "vortex",
@@ -4808,7 +5213,7 @@
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "window/src/shader.ts",
-     "line": 1352,
+     "line": 1468,
      "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
@@ -4817,7 +5222,7 @@
      "shelf": "main",
      "note": "defines its own hg() phase",
      "file": "window/src/shader.ts",
-     "line": 1353,
+     "line": 1469,
      "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
     },
     {
@@ -4857,6 +5262,33 @@
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key.\n// It returns thickness, tone and lens gain."
     },
     {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "steelworks/fume.js",
+     "line": 87,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\nvoid main() {\nvec2 uv = gl_FragCoord.xy / uRes;"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "volcano/clouds.js",
+     "line": 113,
+     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "volcano/clouds.js",
+     "line": 114,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}\nvoid main() {"
+    },
+    {
      "id": "washline",
      "name": "Washing line",
      "shelf": "lab",
@@ -4885,11 +5317,6 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
-     "shelf": "main"
-    },
-    {
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main"
@@ -4903,6 +5330,11 @@
      "id": "window",
      "name": "Window seat",
      "shelf": "main"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab"
     },
     {
      "id": "foghorn",
@@ -4936,13 +5368,98 @@
      "shelf": "main"
     },
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
      "id": "flarestack",
      "name": "Flare stack",
      "shelf": "main"
     },
     {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
      "id": "tarpwrap",
      "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
      "shelf": "main"
     },
     {
@@ -4956,8 +5473,33 @@
      "shelf": "main"
     },
     {
-     "id": "depanneur",
-     "name": "Dépanneur",
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
      "shelf": "lab"
     }
    ],
@@ -5012,9 +5554,9 @@
      "name": "Fireworks",
      "shelf": "main",
      "note": "draws its own rain or snow",
-     "file": "fireworks/src/main.ts",
-     "line": 164,
-     "code": "// Snowfall follows the cloud: none under a clear sky.\nconst snowAmt = { value: 0 };\n// The island's night is colder and brighter: moonlight on snow."
+     "file": "fireworks/src/fx/lights.ts",
+     "line": 18,
+     "code": "// Snowfall follows the cloud: none under a clear sky.\nexport const snowAmt = { value: 0 };\nexport const LIGHTS_GLSL = /* glsl */`"
     },
     {
      "id": "pop",
@@ -5022,7 +5564,7 @@
      "shelf": "main",
      "note": "draws its own rain or snow",
      "file": "pop/index.html",
-     "line": 1234,
+     "line": 1303,
      "code": "// A square tile, a four-point glint and a six-armed snowflake.\nconst SQ = shard([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);\n// A paper scrap is a skewed quad."
     },
     {
@@ -5031,7 +5573,7 @@
      "shelf": "main",
      "note": "draws its own rain or snow",
      "file": "window/src/shader.ts",
-     "line": 2771,
+     "line": 2885,
      "code": "float rainStreaks(vec2 px, float amt) {\nif (amt <= 0.05) return 0.0;\nvec2 q = px / uDpr;"
     },
     {
@@ -5040,13 +5582,18 @@
      "shelf": "lab",
      "note": "draws its own rain or snow",
      "file": "viaduct/src/pass.ts",
-     "line": 1129,
+     "line": 1127,
      "code": "knob('Snow', 'snowK', 'Snowfall', 0, 3, 0.01, uni(S.uSnowK));\nknob('Snow', 'curtK', 'Far curtains', 0, 3, 0.01, { get: () => curtK, set: v => { curtK = v; U.uCurtK.value = v; } });\nknob('Snow', 'sprayK', 'Plough spray', 0, 3, 0.01, uni(S.uSprayK));"
     }
    ]
   },
   "flashguard.js": {
    "users": [
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
     {
      "id": "carwash",
      "name": "Car wash",
@@ -5055,6 +5602,81 @@
     {
      "id": "foil",
      "name": "Crinkle foil",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "dewweb",
+     "name": "Dew web",
+     "shelf": "main"
+    },
+    {
+     "id": "dichroic",
+     "name": "Dichroic glass",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fibrelamp",
+     "name": "Fibre lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
+     "id": "fruit",
+     "name": "Fruit slice",
+     "shelf": "main"
+    },
+    {
+     "id": "glass",
+     "name": "Glass",
+     "shelf": "main"
+    },
+    {
+     "id": "glowworm",
+     "name": "Glowworm cave",
+     "shelf": "main"
+    },
+    {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "main"
+    },
+    {
+     "id": "jellyfish",
+     "name": "Jellyfish tank",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
      "shelf": "main"
     },
     {
@@ -5068,8 +5690,48 @@
      "shelf": "main"
     },
     {
+     "id": "crossroads",
+     "name": "Lonely light",
+     "shelf": "main"
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
      "id": "scope",
      "name": "Oscilloscope",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "peapod",
+     "name": "Pea pod",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
      "shelf": "main"
     },
     {
@@ -5078,8 +5740,63 @@
      "shelf": "main"
     },
     {
+     "id": "pop",
+     "name": "Pop field",
+     "shelf": "main"
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "bowl",
+     "name": "Singing bowl",
+     "shelf": "main"
+    },
+    {
      "id": "vortex",
      "name": "Smoke ring cannon",
+     "shelf": "main"
+    },
+    {
+     "id": "snow",
+     "name": "Snow globe",
      "shelf": "main"
     },
     {
@@ -5093,8 +5810,68 @@
      "shelf": "main"
     },
     {
+     "id": "sorting",
+     "name": "Sorting sounds",
+     "shelf": "main"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main"
+    },
+    {
      "id": "trails",
      "name": "Star trails",
+     "shelf": "main"
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "main"
+    },
+    {
+     "id": "subway",
+     "name": "Subway",
+     "shelf": "main"
+    },
+    {
+     "id": "tablecloth",
+     "name": "Tablecloth yank",
+     "shelf": "main"
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "main"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main"
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "main"
+    },
+    {
+     "id": "tvtree",
+     "name": "TV tree",
+     "shelf": "main"
+    },
+    {
+     "id": "wavemachine",
+     "name": "Wave machine",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
      "shelf": "main"
     },
     {
@@ -5103,8 +5880,113 @@
      "shelf": "main"
     },
     {
+     "id": "aquarium",
+     "name": "Aquarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab"
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "bread",
+     "name": "Broodautomaat",
+     "shelf": "lab"
+    },
+    {
+     "id": "bz",
+     "name": "BZ reaction",
+     "shelf": "lab"
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab"
+    },
+    {
+     "id": "calving",
+     "name": "Calving",
+     "shelf": "lab"
+    },
+    {
+     "id": "canal",
+     "name": "Canal at dusk",
+     "shelf": "lab"
+    },
+    {
+     "id": "chemgarden",
+     "name": "Chemical garden",
+     "shelf": "lab"
+    },
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "meteor",
+     "name": "Coast and meteor",
+     "shelf": "lab"
+    },
+    {
+     "id": "comet",
+     "name": "Comet tail",
+     "shelf": "lab"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab"
+    },
+    {
+     "id": "dandelion",
+     "name": "Dandelion",
+     "shelf": "lab"
+    },
+    {
      "id": "deepvent",
      "name": "Deep vent",
+     "shelf": "lab"
+    },
+    {
+     "id": "eclipse",
+     "name": "Desert eclipse",
+     "shelf": "lab"
+    },
+    {
+     "id": "desirepaths",
+     "name": "Desire paths",
+     "shelf": "lab"
+    },
+    {
+     "id": "doubleslit",
+     "name": "Double slit",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab"
+    },
+    {
+     "id": "epicycles",
+     "name": "Epicycles",
+     "shelf": "lab"
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab"
+    },
+    {
+     "id": "fireflies",
+     "name": "Firefly sync",
      "shelf": "lab"
     },
     {
@@ -5113,13 +5995,123 @@
      "shelf": "lab"
     },
     {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "forge",
+     "name": "Forge",
+     "shelf": "lab"
+    },
+    {
      "id": "frost",
      "name": "Frost",
      "shelf": "lab"
     },
     {
+     "id": "geoboard",
+     "name": "Geoboard",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
+     "shelf": "lab"
+    },
+    {
      "id": "glow",
      "name": "Glow paper",
+     "shelf": "lab"
+    },
+    {
+     "id": "pickle",
+     "name": "Glowing pickle",
+     "shelf": "lab"
+    },
+    {
+     "id": "tide",
+     "name": "Glowing tide",
+     "shelf": "lab"
+    },
+    {
+     "id": "greenwave",
+     "name": "Green wave",
+     "shelf": "lab"
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab"
+    },
+    {
+     "id": "hookloop",
+     "name": "Hook and loop",
+     "shelf": "lab"
+    },
+    {
+     "id": "humpyard",
+     "name": "Hump yard",
+     "shelf": "lab"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "ice",
+     "name": "Ice tray",
+     "shelf": "lab"
+    },
+    {
+     "id": "interchange",
+     "name": "Interchange trails",
+     "shelf": "lab"
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
+     "shelf": "lab"
+    },
+    {
+     "id": "milkcrown",
+     "name": "Milk crown",
+     "shelf": "lab"
+    },
+    {
+     "id": "moire",
+     "name": "Moire veils",
+     "shelf": "lab"
+    },
+    {
+     "id": "viaduct",
+     "name": "Night viaduct",
+     "shelf": "lab"
+    },
+    {
+     "id": "phaeton",
+     "name": "Phaeton",
+     "shelf": "lab"
+    },
+    {
+     "id": "piwalk",
+     "name": "Pi walk",
+     "shelf": "lab"
+    },
+    {
+     "id": "purr",
+     "name": "Purr",
      "shelf": "lab"
     },
     {
@@ -5133,12 +6125,128 @@
      "shelf": "lab"
     },
     {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab"
+    },
+    {
+     "id": "spectrogram",
+     "name": "Spectrogram",
+     "shelf": "lab"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab"
+    },
+    {
+     "id": "steelline",
+     "name": "Steel line",
+     "shelf": "lab"
+    },
+    {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab"
+    },
+    {
+     "id": "supercon",
+     "name": "Superconductor track",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab"
+    },
+    {
+     "id": "waterwheel",
+     "name": "Water wheel",
+     "shelf": "lab"
+    },
+    {
+     "id": "wheat",
+     "name": "Wheat storm",
+     "shelf": "lab"
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
+     "shelf": "lab"
+    },
+    {
      "id": "stone",
      "name": "Worry stone",
+     "shelf": "lab"
+    },
+    {
+     "id": "wreckingball",
+     "name": "Wrecking ball",
      "shelf": "lab"
     }
    ],
    "sites": [
+    {
+     "id": "pop",
+     "module": "guard",
+     "file": "pop/index.html",
+     "line": 82,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "prism",
+     "module": "guard",
+     "file": "prism/src/main.ts",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "neon",
+     "module": "guard",
+     "file": "neon/src/main.ts",
+     "line": 1874,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "glass",
+     "module": "guard",
+     "file": "glass/src/start.ts",
+     "line": 32,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "scope",
+     "module": "guard",
+     "file": "scope/src/crt/shaders.ts",
+     "line": 2,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 3
+     }
+    },
     {
      "id": "scope",
      "module": "guard",
@@ -5146,7 +6254,25 @@
      "line": 2,
      "values": {
       "via": "FLASHGUARD",
-      "fgSafe": 3
+      "fgSafe": 0
+     }
+    },
+    {
+     "id": "walker",
+     "module": "guard",
+     "file": "walker/src/main.ts",
+     "line": 883,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "tvtree",
+     "module": "guard",
+     "file": "tvtree/src/view/render.ts",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
      }
     },
     {
@@ -5173,7 +6299,7 @@
      "id": "windmap",
      "module": "guard",
      "file": "windmap/index.html",
-     "line": 75,
+     "line": 76,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 2
@@ -5190,6 +6316,51 @@
      }
     },
     {
+     "id": "fireworks",
+     "module": "guard",
+     "file": "fireworks/src/main.ts",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "guard",
+     "file": "railgun/src/post/bloom.ts",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "meshball",
+     "module": "guard",
+     "file": "meshball/src/main.ts",
+     "line": 454,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "washer",
+     "module": "guard",
+     "file": "washer/index.html",
+     "line": 3141,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "ladder",
+     "module": "guard",
+     "file": "ladder/index.html",
+     "line": 1089,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
      "id": "lichtenberg",
      "module": "guard",
      "file": "lichtenberg/src/main.ts",
@@ -5197,6 +6368,15 @@
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
+     }
+    },
+    {
+     "id": "steelwool",
+     "module": "guard",
+     "file": "steelwool/src/main.ts",
+     "line": 613,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -5220,6 +6400,33 @@
      }
     },
     {
+     "id": "rupert",
+     "module": "guard",
+     "file": "rupert/src/main.ts",
+     "line": 1076,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "bowl",
+     "module": "guard",
+     "file": "bowl/index.html",
+     "line": 752,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "observatory",
+     "module": "guard",
+     "file": "observatory/src/post/chain.ts",
+     "line": 8,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
      "id": "plasma",
      "module": "guard",
      "file": "plasma/src/main.ts",
@@ -5227,6 +6434,24 @@
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
+     }
+    },
+    {
+     "id": "snow",
+     "module": "guard",
+     "file": "snow/src/main.ts",
+     "line": 1147,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "subway",
+     "module": "guard",
+     "file": "subway/src/main.ts",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
      }
     },
     {
@@ -5249,6 +6474,132 @@
      }
     },
     {
+     "id": "wires",
+     "module": "guard",
+     "file": "wires/main.js",
+     "line": 1673,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "sorting",
+     "module": "guard",
+     "file": "sorting/render.js",
+     "line": 124,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "dichroic",
+     "module": "guard",
+     "file": "dichroic/src/render.ts",
+     "line": 27,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "fruit",
+     "module": "guard",
+     "file": "fruit/src/post.ts",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "opal",
+     "module": "guard",
+     "file": "opal/src/render.ts",
+     "line": 34,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "aquarium",
+     "module": "guard",
+     "file": "aquarium/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "ascent",
+     "module": "guard",
+     "file": "ascent/index.html",
+     "line": 52,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "bread",
+     "module": "guard",
+     "file": "bread/index.html",
+     "line": 60,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "calaeno",
+     "module": "guard",
+     "file": "calaeno/index.html",
+     "line": 55,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "calving",
+     "module": "guard",
+     "file": "calving/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "canal",
+     "module": "guard",
+     "file": "canal/src/main.ts",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "chemgarden",
+     "module": "guard",
+     "file": "chemgarden/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "meteor",
+     "module": "guard",
+     "file": "meteor/index.html",
+     "line": 58,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "dandelion",
+     "module": "guard",
+     "file": "dandelion/src/main.ts",
+     "line": 1087,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
      "id": "deepvent",
      "module": "guard",
      "file": "deepvent/src/main.ts",
@@ -5256,6 +6607,87 @@
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 2
+     }
+    },
+    {
+     "id": "eclipse",
+     "module": "guard",
+     "file": "eclipse/render.js",
+     "line": 16,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "desirepaths",
+     "module": "guard",
+     "file": "desirepaths/render.js",
+     "line": 20,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "dewweb",
+     "module": "guard",
+     "file": "dewweb/src/render.ts",
+     "line": 36,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "doubleslit",
+     "module": "guard",
+     "file": "doubleslit/src/plate.ts",
+     "line": 132,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "hookloop",
+     "module": "guard",
+     "file": "hookloop/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "epicycles",
+     "module": "guard",
+     "file": "epicycles/src/render.ts",
+     "line": 107,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "eventhorizon",
+     "module": "guard",
+     "file": "eventhorizon/scene.js",
+     "line": 304,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "fibrelamp",
+     "module": "guard",
+     "file": "fibrelamp/src/main.ts",
+     "line": 796,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "fireflies",
+     "module": "guard",
+     "file": "fireflies/index.html",
+     "line": 525,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -5269,6 +6701,15 @@
      }
     },
     {
+     "id": "forge",
+     "module": "guard",
+     "file": "forge/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
      "id": "frost",
      "module": "guard",
      "file": "frost/index.html",
@@ -5279,6 +6720,15 @@
      }
     },
     {
+     "id": "geoboard",
+     "module": "guard",
+     "file": "geoboard/scene.js",
+     "line": 9,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
      "id": "glow",
      "module": "guard",
      "file": "glow/src/main.ts",
@@ -5286,6 +6736,195 @@
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
+     }
+    },
+    {
+     "id": "tide",
+     "module": "guard",
+     "file": "tide/src/scene.ts",
+     "line": 335,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "glowworm",
+     "module": "guard",
+     "file": "glowworm/render.js",
+     "line": 20,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "greenwave",
+     "module": "guard",
+     "file": "greenwave/next/main.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "greenwave",
+     "module": "guard",
+     "file": "greenwave/src/main.ts",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "cloudbottle",
+     "module": "guard",
+     "file": "cloudbottle/scene.js",
+     "line": 433,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "honey",
+     "module": "guard",
+     "file": "honey/index.html",
+     "line": 1263,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "humpyard",
+     "module": "guard",
+     "file": "humpyard/main.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "hurricane",
+     "module": "guard",
+     "file": "hurricane/scene.js",
+     "line": 607,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "icebreach",
+     "module": "guard",
+     "file": "icebreach/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "ice",
+     "module": "guard",
+     "file": "ice/src/main.ts",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "interchange",
+     "module": "guard",
+     "file": "interchange/render.js",
+     "line": 156,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "jellyfish",
+     "module": "guard",
+     "file": "jellyfish/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "lavacoast",
+     "module": "guard",
+     "file": "lavacoast/render.js",
+     "line": 104,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "leafshadows",
+     "module": "guard",
+     "file": "leafshadows/src/render.ts",
+     "line": 26,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "milkcrown",
+     "module": "guard",
+     "file": "milkcrown/scene.js",
+     "line": 351,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "viaduct",
+     "module": "guard",
+     "file": "viaduct/src/main.ts",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "peapod",
+     "module": "guard",
+     "file": "peapod/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "phaeton",
+     "module": "guard",
+     "file": "phaeton/index.html",
+     "line": 67,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "pickle",
+     "module": "guard",
+     "file": "pickle/scene.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "piwalk",
+     "module": "guard",
+     "file": "piwalk/render.js",
+     "line": 91,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "purr",
+     "module": "guard",
+     "file": "purr/src/main.ts",
+     "line": 528,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -5309,6 +6948,195 @@
      }
     },
     {
+     "id": "shiplaunch",
+     "module": "guard",
+     "file": "shiplaunch/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "spillway",
+     "module": "guard",
+     "file": "spillway/main.js",
+     "line": 164,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "steelline",
+     "module": "guard",
+     "file": "steelline/render.js",
+     "line": 21,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "steelworks",
+     "module": "guard",
+     "file": "steelworks/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "stirbar",
+     "module": "guard",
+     "file": "stirbar/scene.js",
+     "line": 703,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "moire",
+     "module": "guard",
+     "file": "moire/src/main.ts",
+     "line": 99,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "tablecloth",
+     "module": "guard",
+     "file": "tablecloth/src/scene.ts",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "gasgiant",
+     "module": "guard",
+     "file": "gasgiant/src/dive.ts",
+     "line": 659,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "launch",
+     "module": "guard",
+     "file": "launch/src/main.ts",
+     "line": 3,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "traffic",
+     "module": "guard",
+     "file": "traffic/render.js",
+     "line": 293,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "volcano",
+     "module": "guard",
+     "file": "volcano/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "washline",
+     "module": "guard",
+     "file": "washline/index.html",
+     "line": 76,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "waterwheel",
+     "module": "guard",
+     "file": "waterwheel/render.js",
+     "line": 26,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "wavemachine",
+     "module": "guard",
+     "file": "wavemachine/src/scene.ts",
+     "line": 8,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "rosewindow",
+     "module": "guard",
+     "file": "rosewindow/render.js",
+     "line": 104,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "tarpwrap",
+     "module": "guard",
+     "file": "tarpwrap/main.js",
+     "line": 13,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "spectrogram",
+     "module": "guard",
+     "file": "spectrogram/render.js",
+     "line": 110,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "bz",
+     "module": "guard",
+     "file": "bz/sim.js",
+     "line": 209,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "wheat",
+     "module": "guard",
+     "file": "wheat/render.js",
+     "line": 93,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "whiteout",
+     "module": "guard",
+     "file": "whiteout/scene.js",
+     "line": 72,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "windfarm",
+     "module": "guard",
+     "file": "windfarm/src/main.ts",
+     "line": 5,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
      "id": "stone",
      "module": "guard",
      "file": "stone/index.html",
@@ -5316,6 +7144,60 @@
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
+     }
+    },
+    {
+     "id": "supercon",
+     "module": "guard",
+     "file": "supercon/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "wreckingball",
+     "module": "guard",
+     "file": "wreckingball/src/scene.ts",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "sorter",
+     "module": "guard",
+     "file": "sorter/src/hub/glow.ts",
+     "line": 5,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "crossroads",
+     "module": "guard",
+     "file": "crossroads/src/post.ts",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "comet",
+     "module": "guard",
+     "file": "comet/src/render.ts",
+     "line": 186,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "glasshouse",
+     "module": "guard",
+     "file": "glasshouse/src/main.ts",
+     "line": 11,
+     "values": {
+      "via": "flashguard-three"
      }
     },
     {
@@ -5354,7 +7236,7 @@
      "shelf": "main",
      "note": "scrubs NaN or Inf in its own code",
      "file": "frietkot/src/main.ts",
-     "line": 3197,
+     "line": 1847,
      "code": "if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);\nfloat z = lin(vUv);\nif (z < 30.0) {"
     },
     {
@@ -5363,8 +7245,17 @@
      "shelf": "main",
      "note": "scrubs NaN or Inf in its own code",
      "file": "galaxy/index.html",
-     "line": 1178,
+     "line": 1247,
      "code": "const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main",
+     "note": "scrubs NaN or Inf in its own code",
+     "file": "gasgiant/src/compile-gpu.mjs",
+     "line": 49,
+     "code": ".replace('any(isnan(c)) || ', '')\n.replace(/^#version.*|^precision.*;/gm, '')\n.replace(/^in vec2 vUv;/m, 'layout(location=0) in vec2 vUv;')"
     },
     {
      "id": "spark",
@@ -5372,8 +7263,8 @@
      "shelf": "main",
      "note": "scrubs NaN or Inf in its own code",
      "file": "spark/src/main.ts",
-     "line": 1485,
-     "code": "const fgCh = (x: NodeRepresentation) => TSL.select((TSL as unknown as { floatBitsToUint: typeof TSL.uint }).floatBitsToUint(x).bitAnd(TSL.ui\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c: TSLNode) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
+     "line": 1490,
+     "code": "const fgCh = (x: Node<'float'>) => TSL.select((TSL as unknown as { floatBitsToUint: typeof TSL.uint }).floatBitsToUint(x).bitAnd(TSL.uint(0x\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c: Node<'vec3'>) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
     },
     {
      "id": "spillway",
@@ -5387,11 +7278,6 @@
    ],
    "skip": [
     {
-     "id": "walker",
-     "name": "Beach walker",
-     "shelf": "main"
-    },
-    {
      "id": "dijkstra",
      "name": "Dijkstra",
      "shelf": "main"
@@ -5402,179 +7288,9 @@
      "shelf": "main"
     },
     {
-     "id": "fireworks",
-     "name": "Fireworks",
-     "shelf": "main"
-    },
-    {
-     "id": "fruit",
-     "name": "Fruit slice",
-     "shelf": "main"
-    },
-    {
-     "id": "glass",
-     "name": "Glass",
-     "shelf": "main"
-    },
-    {
      "id": "harmono",
      "name": "Harmonograph",
      "shelf": "main"
-    },
-    {
-     "id": "icebreach",
-     "name": "Ice breach",
-     "shelf": "main"
-    },
-    {
-     "id": "jellyfish",
-     "name": "Jellyfish tank",
-     "shelf": "main"
-    },
-    {
-     "id": "tarpwrap",
-     "name": "Leaky condo",
-     "shelf": "main"
-    },
-    {
-     "id": "crossroads",
-     "name": "Lonely light",
-     "shelf": "main"
-    },
-    {
-     "id": "observatory",
-     "name": "Observatory",
-     "shelf": "main"
-    },
-    {
-     "id": "peapod",
-     "name": "Pea pod",
-     "shelf": "main"
-    },
-    {
-     "id": "pop",
-     "name": "Pop field",
-     "shelf": "main"
-    },
-    {
-     "id": "prism",
-     "name": "Prism",
-     "shelf": "main"
-    },
-    {
-     "id": "railgun",
-     "name": "Railgun",
-     "shelf": "main"
-    },
-    {
-     "id": "snow",
-     "name": "Snow globe",
-     "shelf": "main"
-    },
-    {
-     "id": "subway",
-     "name": "Subway",
-     "shelf": "main"
-    },
-    {
-     "id": "tablecloth",
-     "name": "Tablecloth yank",
-     "shelf": "main"
-    },
-    {
-     "id": "launch",
-     "name": "Ten seconds",
-     "shelf": "main"
-    },
-    {
-     "id": "tvtree",
-     "name": "TV tree",
-     "shelf": "main"
-    },
-    {
-     "id": "wavemachine",
-     "name": "Wave machine",
-     "shelf": "main"
-    },
-    {
-     "id": "aquarium",
-     "name": "Aquarium",
-     "shelf": "lab"
-    },
-    {
-     "id": "ascent",
-     "name": "Ascent",
-     "shelf": "lab"
-    },
-    {
-     "id": "bread",
-     "name": "Broodautomaat",
-     "shelf": "lab"
-    },
-    {
-     "id": "calaeno",
-     "name": "Calaeno",
-     "shelf": "lab"
-    },
-    {
-     "id": "calving",
-     "name": "Calving",
-     "shelf": "lab"
-    },
-    {
-     "id": "canal",
-     "name": "Canal at dusk",
-     "shelf": "lab"
-    },
-    {
-     "id": "chemgarden",
-     "name": "Chemical garden",
-     "shelf": "lab"
-    },
-    {
-     "id": "meteor",
-     "name": "Coast and meteor",
-     "shelf": "lab"
-    },
-    {
-     "id": "dandelion",
-     "name": "Dandelion",
-     "shelf": "lab"
-    },
-    {
-     "id": "forge",
-     "name": "Forge",
-     "shelf": "lab"
-    },
-    {
-     "id": "geoboard",
-     "name": "Geoboard",
-     "shelf": "lab"
-    },
-    {
-     "id": "pickle",
-     "name": "Glowing pickle",
-     "shelf": "lab"
-    },
-    {
-     "id": "greenwave",
-     "name": "Green wave",
-     "shelf": "lab"
-    },
-    {
-     "id": "hookloop",
-     "name": "Hook and loop",
-     "shelf": "lab"
-    },
-    {
-     "id": "humpyard",
-     "name": "Hump yard",
-     "shelf": "lab"
-    },
-    {
-     "id": "ice",
-     "name": "Ice tray",
-     "shelf": "lab"
     },
     {
      "id": "jethover",
@@ -5585,69 +7301,34 @@
      "id": "catapult",
      "name": "Night catapult",
      "shelf": "lab"
-    },
-    {
-     "id": "viaduct",
-     "name": "Night viaduct",
-     "shelf": "lab"
-    },
-    {
-     "id": "phaeton",
-     "name": "Phaeton",
-     "shelf": "lab"
-    },
-    {
-     "id": "shiplaunch",
-     "name": "Ship launch",
-     "shelf": "lab"
-    },
-    {
-     "id": "steelworks",
-     "name": "Steelworks",
-     "shelf": "lab"
-    },
-    {
-     "id": "supercon",
-     "name": "Superconductor track",
-     "shelf": "lab"
-    },
-    {
-     "id": "volcano",
-     "name": "Volcano",
-     "shelf": "lab"
-    },
-    {
-     "id": "washline",
-     "name": "Washing line",
-     "shelf": "lab"
-    },
-    {
-     "id": "windfarm",
-     "name": "Wind farm",
-     "shelf": "lab"
-    },
-    {
-     "id": "wreckingball",
-     "name": "Wrecking ball",
-     "shelf": "lab"
     }
    ]
   },
   "volnoise.js": {
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
      "id": "flarestack",
      "name": "Flare stack",
      "shelf": "main"
     },
     {
-     "id": "starchart",
-     "name": "Star Chart",
+     "id": "sorter",
+     "name": "Parcel sorter",
      "shelf": "main"
     },
     {
      "id": "cooling",
      "name": "Cooling towers",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
      "shelf": "lab"
     }
    ],
@@ -5668,8 +7349,133 @@
   "fogvolume.js": {
    "users": [
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
      "id": "depanneur",
      "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main"
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
      "shelf": "lab"
     }
    ],
@@ -5681,7 +7487,17 @@
     {
      "id": "depanneur",
      "name": "Dépanneur",
-     "shelf": "lab"
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
     }
    ],
    "sites": [],
@@ -5700,6 +7516,11 @@
      "shelf": "main"
     },
     {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
      "id": "prism",
      "name": "Prism",
      "shelf": "main"
@@ -5708,6 +7529,21 @@
      "id": "sonder",
      "name": "Sonder",
      "shelf": "main"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
+     "shelf": "lab"
+    },
+    {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -5718,6 +7554,11 @@
     {
      "id": "leafshadows",
      "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main"
     }
    ],
@@ -5732,13 +7573,98 @@
      "shelf": "main"
     },
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
      "id": "flarestack",
      "name": "Flare stack",
      "shelf": "main"
     },
     {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
      "id": "tarpwrap",
      "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
      "shelf": "main"
     },
     {
@@ -5752,13 +7678,33 @@
      "shelf": "main"
     },
     {
-     "id": "depanneur",
-     "name": "Dépanneur",
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
      "shelf": "lab"
     },
     {
      "id": "foghorn",
      "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
      "shelf": "lab"
     },
     {
@@ -5770,6 +7716,21 @@
      "id": "terrarium",
      "name": "Terrarium",
      "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -5778,8 +7739,33 @@
   "film.js": {
    "users": [
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
      "id": "deepfield",
      "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
      "shelf": "main"
     },
     {
@@ -5788,13 +7774,43 @@
      "shelf": "main"
     },
     {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
      "id": "tarpwrap",
      "name": "Leaky condo",
      "shelf": "main"
     },
     {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
      "id": "planetarium",
      "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
      "shelf": "main"
     },
     {
@@ -5805,6 +7821,21 @@
     {
      "id": "rain",
      "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
      "shelf": "main"
     },
     {
@@ -5828,13 +7859,38 @@
      "shelf": "main"
     },
     {
-     "id": "depanneur",
-     "name": "Dépanneur",
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
      "shelf": "lab"
     },
     {
      "id": "jethover",
      "name": "Jet hover",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
      "shelf": "lab"
     }
    ],
@@ -5852,6 +7908,11 @@
      "id": "planetarium",
      "name": "Planetarium",
      "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
     }
    ],
    "sites": [],
@@ -5860,9 +7921,19 @@
   "ocean.js": {
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
      "id": "flarestack",
      "name": "Flare stack",
      "shelf": "main"
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -5882,9 +7953,124 @@
   "crtscreen.js": {
    "users": [
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
      "id": "sonar",
      "name": "Sonar",
      "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -5895,7 +8081,7 @@
     {
      "id": "depanneur",
      "name": "Dépanneur",
-     "shelf": "lab"
+     "shelf": "main"
     }
    ],
    "sites": [],
@@ -5911,6 +8097,11 @@
     {
      "id": "jethover",
      "name": "Jet hover",
+     "shelf": "lab"
+    },
+    {
+     "id": "catapult",
+     "name": "Night catapult",
      "shelf": "lab"
     }
    ],
@@ -5955,14 +8146,14 @@
      "by": "lens"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
+     "id": "railgun",
+     "name": "Railgun",
      "shelf": "main",
      "by": "formula"
     },
     {
-     "id": "railgun",
-     "name": "Railgun",
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main",
      "by": "formula"
     },
@@ -6062,6 +8253,11 @@
      "shelf": "main"
     },
     {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
      "id": "planetarium",
      "name": "Planetarium",
      "shelf": "main"
@@ -6074,6 +8270,11 @@
     {
      "id": "rain",
      "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
      "shelf": "main"
     },
     {
@@ -6092,8 +8293,18 @@
      "shelf": "main"
     },
     {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
      "id": "cooling",
      "name": "Cooling towers",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
      "shelf": "lab"
     },
     {
@@ -6114,6 +8325,16 @@
     {
      "id": "terrarium",
      "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
      "shelf": "lab"
     }
    ],
@@ -6308,7 +8529,7 @@
      "shelf": "main",
      "note": "draws its own lens flare",
      "file": "window/src/shader.ts",
-     "line": 3021,
+     "line": 3147,
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     },
     {
@@ -6317,7 +8538,7 @@
      "shelf": "lab",
      "note": "draws its own lens flare",
      "file": "bread/index.html",
-     "line": 1194,
+     "line": 1197,
      "code": "const flare = new ShaderPass({\nuniforms: {\ntDiffuse: { value: null },"
     },
     {
@@ -6348,6 +8569,11 @@
      "shelf": "main"
     },
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
      "id": "beer",
      "name": "Beer pour",
      "shelf": "main"
@@ -6360,6 +8586,16 @@
     {
      "id": "pool",
      "name": "Caustic pool",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
      "shelf": "main"
     },
     {
@@ -6378,8 +8614,8 @@
      "shelf": "main"
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
+     "id": "fireworks",
+     "name": "Fireworks",
      "shelf": "main"
     },
     {
@@ -6413,8 +8649,23 @@
      "shelf": "main"
     },
     {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
      "id": "opal",
      "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
      "shelf": "main"
     },
     {
@@ -6428,6 +8679,16 @@
      "shelf": "main"
     },
     {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
      "id": "rosewindow",
      "name": "Rose window",
      "shelf": "main"
@@ -6435,6 +8696,11 @@
     {
      "id": "rupert",
      "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main"
     },
     {
@@ -6450,6 +8716,11 @@
     {
      "id": "vortex",
      "name": "Smoke ring cannon",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
      "shelf": "main"
     },
     {
@@ -6498,6 +8769,11 @@
      "shelf": "lab"
     },
     {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
      "id": "bz",
      "name": "BZ reaction",
      "shelf": "lab"
@@ -6510,6 +8786,11 @@
     {
      "id": "cloudbottle",
      "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
      "shelf": "lab"
     },
     {
@@ -6530,6 +8811,11 @@
     {
      "id": "doubleslit",
      "name": "Double slit",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
      "shelf": "lab"
     },
     {
@@ -6555,6 +8841,11 @@
     {
      "id": "foghorn",
      "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
      "shelf": "lab"
     },
     {
@@ -6625,6 +8916,11 @@
     {
      "id": "terrarium",
      "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
      "shelf": "lab"
     },
     {
@@ -6780,7 +9076,7 @@
      "id": "gasgiant",
      "module": "output",
      "file": "gasgiant/src/post.ts",
-     "line": 40,
+     "line": 82,
      "values": {
       "curve": 5,
       "ev": 0
@@ -6847,8 +9143,8 @@
      "name": "Neon Hum",
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "neon/index.html",
-     "line": 1621,
+     "file": "neon/src/main.ts",
+     "line": 1584,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
@@ -6893,7 +9189,7 @@
      "shelf": "lab",
      "note": "defines its own film curve, sRGB or knee",
      "file": "flock/index.html",
-     "line": 824,
+     "line": 822,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
@@ -6944,7 +9240,128 @@
    ]
   },
   "operatorcam.js": {
-   "users": [],
+   "users": [
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab"
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab"
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
    "sites": [],
    "hand": []
   },
@@ -6952,7 +9369,7 @@
    "users": [
     {
      "id": "gasgiant",
-     "name": "Gas giant dive",
+     "name": "S 4417 b",
      "shelf": "main"
     }
    ],
@@ -6965,6 +9382,11 @@
      "id": "rosewindow",
      "name": "Rose window",
      "shelf": "main"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -6991,6 +9413,11 @@
     {
      "id": "steelworks",
      "name": "Steelworks",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
      "shelf": "lab"
     }
    ],
@@ -7061,12 +9488,25 @@
    ],
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "turing",
+     "name": "Animal coats",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "shadyos",
      "name": "AnnaOS",
      "shelf": "main",
      "calls": [
       "program",
-      "uniforms"
+      "uniforms",
+      "onContextLoss"
      ]
     },
     {
@@ -7084,6 +9524,60 @@
      ]
     },
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "benelux",
+     "name": "Border Run",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "broodsnijder",
+     "name": "Bread Machine",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "bubbles",
+     "name": "Bubble wand",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "chladni",
+     "name": "Chladni plate",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "chamber",
+     "name": "Cloud chamber",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "contour",
      "name": "Contour map",
      "shelf": "main",
@@ -7092,6 +9586,28 @@
       "program",
       "linked",
       "TRI_VS"
+     ]
+    },
+    {
+     "id": "foil",
+     "name": "Crinkle foil",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "uniforms"
      ]
     },
     {
@@ -7141,6 +9657,18 @@
      ]
     },
     {
+     "id": "domino",
+     "name": "Domino Day",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "doner",
+     "name": "Döner",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "wires",
      "name": "East Van Alley",
      "shelf": "main",
@@ -7150,6 +9678,18 @@
       "onContextLoss",
       "nextFrame"
      ]
+    },
+    {
+     "id": "fakecash",
+     "name": "Fake Cash",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "ferro",
+     "name": "Ferrofluid",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "fibrelamp",
@@ -7166,19 +9706,52 @@
      ]
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
+     "id": "fidget",
+     "name": "Fidget board",
      "shelf": "main",
-     "calls": [
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "bind",
-      "tri",
-      "free",
-      "onContextLoss"
-     ]
+     "calls": []
+    },
+    {
+     "id": "fire",
+     "name": "Fire",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "frietkot",
+     "name": "Frietkot",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "fruit",
+     "name": "Fruit slice",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "galaxy",
+     "name": "Galaxy",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "glass",
+     "name": "Glass",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "glowworm",
@@ -7197,6 +9770,54 @@
      ]
     },
     {
+     "id": "eyes",
+     "name": "Googly eyes",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "harmono",
+     "name": "Harmonograph",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "putty",
+     "name": "Heat putty",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "press",
+     "name": "Hydraulic press",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "ink",
+     "name": "Ink Water",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "jellyfish",
+     "name": "Jellyfish tank",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "kaleido",
+     "name": "Kaleidoscope",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "kintsugi",
      "name": "Kintsugi",
      "shelf": "main",
@@ -7208,6 +9829,18 @@
       "onContextLoss",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "lathe",
+     "name": "Lathe",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "leafshadows",
@@ -7225,6 +9858,48 @@
      ]
     },
     {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "lichtenberg",
+     "name": "Lichtenberg burn",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "motorway",
+     "name": "Lit motorway",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "crossroads",
+     "name": "Lonely light",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "magnet",
+     "name": "Magnet balls",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "marble",
+     "name": "Marbling",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "mirrorball",
      "name": "Mirror ball",
      "shelf": "main",
@@ -7235,6 +9910,42 @@
       "tri",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "morpher",
+     "name": "Morpher",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "musicbox",
+     "name": "Music box",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "nvg",
+     "name": "Night vision",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "oilslick",
+     "name": "Oil slick",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "opal",
@@ -7250,6 +9961,96 @@
       "bind",
       "tri"
      ]
+    },
+    {
+     "id": "scope",
+     "name": "Oscilloscope",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "peapod",
+     "name": "Pea pod",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "sharpener",
+     "name": "Pencil sharpener",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pendulum",
+     "name": "Pendulum wave",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pins",
+     "name": "Pin art",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "plasma",
+     "name": "Plasma globe",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pop",
+     "name": "Pop field",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pottery",
+     "name": "Pottery wheel",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "rosewindow",
@@ -7268,6 +10069,27 @@
      ]
     },
     {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "bind",
+      "tri",
+      "free",
+      "onContextLoss"
+     ]
+    },
+    {
      "id": "saltflat",
      "name": "Salt flat",
      "shelf": "main",
@@ -7279,6 +10101,12 @@
       "tri",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "schlieren",
+     "name": "Schlieren candle",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "bowl",
@@ -7296,6 +10124,36 @@
      ]
     },
     {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "snow",
+     "name": "Snow globe",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "soap",
+     "name": "Soap cutting",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "sorting",
      "name": "Sorting sounds",
      "shelf": "main",
@@ -7311,22 +10169,36 @@
      ]
     },
     {
+     "id": "cauldron",
+     "name": "Soupe Nocturne",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "spark",
+     "name": "Spark wheel",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "starchart",
      "name": "Star Chart",
      "shelf": "main",
      "calls": [
-      "TRI_VS",
-      "program",
-      "target",
-      "free",
-      "bind",
-      "tri",
-      "onContextLoss",
-      "linked",
-      "to",
-      "uniforms",
-      "nextFrame"
+      "onContextLoss"
      ]
+    },
+    {
+     "id": "trails",
+     "name": "Star trails",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "stirbar",
@@ -7342,6 +10214,30 @@
       "bind",
       "tri"
      ]
+    },
+    {
+     "id": "subway",
+     "name": "Subway",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "tablecloth",
+     "name": "Tablecloth yank",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "tesseract",
+     "name": "Tesseract",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "tornado",
@@ -7373,6 +10269,18 @@
      ]
     },
     {
+     "id": "trainride",
+     "name": "Train Ride",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "tvtree",
+     "name": "TV tree",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "wafer",
      "name": "Wafer hunt",
      "shelf": "main",
@@ -7385,6 +10293,12 @@
       "free",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "wavemachine",
+     "name": "Wave machine",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "whiteout",
@@ -7403,6 +10317,24 @@
      ]
     },
     {
+     "id": "windmap",
+     "name": "Wind map",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "windtunnel",
+     "name": "Wind tunnel",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "wingscales",
      "name": "Wing scales",
      "shelf": "main",
@@ -7412,6 +10344,18 @@
       "linked",
       "tri"
      ]
+    },
+    {
+     "id": "aquarium",
+     "name": "Aquarium",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "bismuth",
@@ -7428,6 +10372,18 @@
       "tri",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "bread",
+     "name": "Broodautomaat",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "bubbleice",
@@ -7457,6 +10413,42 @@
      ]
     },
     {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "calving",
+     "name": "Calving",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "canal",
+     "name": "Canal at dusk",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "beiaard",
+     "name": "Carillon",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "chemgarden",
+     "name": "Chemical garden",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "chocolate",
+     "name": "Chocolate tempering",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "chromatography",
      "name": "Chromatography",
      "shelf": "lab",
@@ -7484,6 +10476,18 @@
      ]
     },
     {
+     "id": "meteor",
+     "name": "Coast and meteor",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "coil",
+     "name": "Coil",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "comet",
      "name": "Comet tail",
      "shelf": "lab",
@@ -7508,6 +10512,24 @@
       "uniforms",
       "target"
      ]
+    },
+    {
+     "id": "crossing",
+     "name": "Crossing button",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "cuttle",
+     "name": "Cuttlefish skin",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "dandelion",
+     "name": "Dandelion",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "deepvent",
@@ -7588,6 +10610,18 @@
      ]
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "emmerich",
+     "name": "Emmerich Simulator",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "epicycles",
      "name": "Epicycles",
      "shelf": "lab",
@@ -7618,6 +10652,60 @@
      ]
     },
     {
+     "id": "fireflies",
+     "name": "Firefly sync",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "flametest",
+     "name": "Flame test",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "forge",
+     "name": "Forge",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "frost",
+     "name": "Frost",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "geoboard",
+     "name": "Geoboard",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "glasshouse",
+     "name": "Glasshouse glow",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "glow",
+     "name": "Glow paper",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "pickle",
+     "name": "Glowing pickle",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "tide",
      "name": "Glowing tide",
      "shelf": "lab",
@@ -7631,6 +10719,12 @@
       "bind",
       "tri"
      ]
+    },
+    {
+     "id": "greenwave",
+     "name": "Green wave",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "honey",
@@ -7648,6 +10742,18 @@
      ]
     },
     {
+     "id": "hookloop",
+     "name": "Hook and loop",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "humpyard",
+     "name": "Hump yard",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "hurricane",
      "name": "Hurricane eye",
      "shelf": "lab",
@@ -7663,6 +10769,12 @@
      ]
     },
     {
+     "id": "ice",
+     "name": "Ice tray",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "interchange",
      "name": "Interchange trails",
      "shelf": "lab",
@@ -7676,6 +10788,42 @@
       "tri",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "ramen",
+     "name": "Intergalactic Ramen",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "juggler",
+     "name": "Juggler",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "koterij",
+     "name": "Koterij",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "lavacoast",
@@ -7724,6 +10872,42 @@
      ]
     },
     {
+     "id": "flock",
+     "name": "Murmuration",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "catapult",
+     "name": "Night catapult",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "viaduct",
+     "name": "Night viaduct",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "orbits",
+     "name": "Orbits",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "paperplane",
+     "name": "Paper plane",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "phaeton",
+     "name": "Phaeton",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "piwalk",
      "name": "Pi walk",
      "shelf": "lab",
@@ -7739,6 +10923,12 @@
      ]
     },
     {
+     "id": "purr",
+     "name": "Purr",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "rainstick",
      "name": "Rain stick",
      "shelf": "lab",
@@ -7752,6 +10942,42 @@
       "tri",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "rubens",
+     "name": "Rubens tube",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "salmonrun",
+     "name": "Salmon run",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "scramble",
+     "name": "Scramble crossing",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "sequin",
+     "name": "Sequin brush",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "stones",
+     "name": "Skipping stones",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "spectrogram",
@@ -7785,6 +11011,18 @@
      ]
     },
     {
+     "id": "top",
+     "name": "Spinning top",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "flap",
+     "name": "Split-flap",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "steelline",
      "name": "Steel line",
      "shelf": "lab",
@@ -7799,6 +11037,56 @@
       "tri",
       "to"
      ]
+    },
+    {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "harp",
+     "name": "String harp",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "supercon",
+     "name": "Superconductor track",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "tiltmaze",
+     "name": "Tilt maze",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab",
+     "calls": [
+      "linked"
+     ]
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "waterwheel",
@@ -7831,6 +11119,48 @@
       "tri",
       "to"
      ]
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "stone",
+     "name": "Worry stone",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "wreckingball",
+     "name": "Wrecking ball",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "yoyo",
+     "name": "Yo-yo",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "sand",
+     "name": "Zen sand",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "drone",
+     "name": "Zena",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "zipper",
+     "name": "Zipper",
+     "shelf": "lab",
+     "calls": []
     }
    ]
   },
@@ -7873,6 +11203,14 @@
      ]
     },
     {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "dewweb",
      "name": "Dew web",
      "shelf": "main",
@@ -7899,14 +11237,6 @@
     {
      "id": "fruit",
      "name": "Fruit slice",
-     "shelf": "main",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
      "shelf": "main",
      "calls": [
       "detail"
@@ -7961,6 +11291,14 @@
      ]
     },
     {
+     "id": "sharpener",
+     "name": "Pencil sharpener",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "planetarium",
      "name": "Planetarium",
      "shelf": "main",
@@ -7971,6 +11309,14 @@
     {
      "id": "washer",
      "name": "Pressure washer",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
      "shelf": "main",
      "calls": [
       "detail"
@@ -7993,6 +11339,14 @@
      ]
     },
     {
+     "id": "gasgiant",
+     "name": "S 4417 b",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "schlieren",
      "name": "Schlieren candle",
      "shelf": "main",
@@ -8003,6 +11357,14 @@
     {
      "id": "bowl",
      "name": "Singing bowl",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main",
      "calls": [
       "detail"
@@ -8111,8 +11473,24 @@
      ]
     },
     {
+     "id": "bismuth",
+     "name": "Bismuth crystals",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "boomerang",
      "name": "Boomerang",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "bread",
+     "name": "Broodautomaat",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -8167,6 +11545,12 @@
      ]
     },
     {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "crossing",
      "name": "Crossing button",
      "shelf": "lab",
@@ -8177,14 +11561,6 @@
     {
      "id": "cuttle",
      "name": "Cuttlefish skin",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
-     "id": "depanneur",
-     "name": "Dépanneur",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -8425,6 +11801,14 @@
      "calls": []
     },
     {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "volcano",
      "name": "Volcano",
      "shelf": "lab",
@@ -8464,16 +11848,16 @@
    ],
    "users": [
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
+     "id": "tarpwrap",
+     "name": "Leaky condo",
      "shelf": "main",
      "calls": [
       "loadWatch"
      ]
     },
     {
-     "id": "tarpwrap",
-     "name": "Leaky condo",
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main",
      "calls": [
       "loadWatch"
@@ -8511,16 +11895,16 @@
      ]
     },
     {
-     "id": "gasgiant",
-     "name": "Gas giant dive",
+     "id": "tarpwrap",
+     "name": "Leaky condo",
      "shelf": "main",
      "calls": [
       "pruneGLSL"
      ]
     },
     {
-     "id": "tarpwrap",
-     "name": "Leaky condo",
+     "id": "gasgiant",
+     "name": "S 4417 b",
      "shelf": "main",
      "calls": [
       "pruneGLSL"
@@ -8541,6 +11925,30 @@
      "calls": [
       "pruneGLSL"
      ]
+    },
+    {
+     "id": "cooling",
+     "name": "Cooling towers",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab",
+     "calls": []
     }
    ]
   }
@@ -8563,15 +11971,6 @@
    "file": "carwash/src/gl.ts",
    "line": 27,
    "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
-  },
-  {
-   "id": "pool",
-   "name": "Caustic pool",
-   "shelf": "main",
-   "note": "compiles its own shaders",
-   "file": "pool/src/main.ts",
-   "line": 1327,
-   "code": "const s = gl.createShader(type);\nif (!s) throw new Error('shader failed');\ngl.shaderSource(s, src);"
   },
   {
    "id": "chladni",
@@ -8668,9 +12067,9 @@
    "name": "Neon Hum",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "neon/index.html",
-   "line": 1829,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "neon/src/main.ts",
+   "line": 1792,
+   "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "observatory",
@@ -8695,8 +12094,8 @@
    "name": "Oscilloscope",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "scope/src/main.ts",
-   "line": 1988,
+   "file": "scope/src/crt/shaders.ts",
+   "line": 217,
    "code": "const sh = gl.createShader(type)!; gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
   },
   {
@@ -8795,7 +12194,7 @@
    "shelf": "main",
    "note": "compiles its own shaders",
    "file": "windmap/index.html",
-   "line": 264,
+   "line": 301,
    "code": "const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);\ngl.attachShader(p, s);\nreturn s;"
   },
   {
@@ -8876,7 +12275,7 @@
    "shelf": "lab",
    "note": "compiles its own shaders",
    "file": "flock/index.html",
-   "line": 883,
+   "line": 881,
    "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
