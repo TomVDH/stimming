@@ -109,15 +109,16 @@ export function plate(outline: P[], cell: P, put: (u: number, v: number) => numb
   return out;
 }
 
-/** Smooth normals: a corner takes the faces of its group that turn less than the angle of this cosine. */
-export function smooth(list: Tri[], cos = 0.45, seam = false) {
+/** Smooth normals: a corner takes the faces of its group that turn less than the angle of this cosine. join: places where all groups flow into each other. */
+export function smooth(list: Tri[], cos = 0.45, seam = false, join: (p: P) => boolean = () => false) {
   const key = (p: P) => p.map(v => Math.round(v * 1e4)).join(), near = new Map<string, { n: number[]; a: number[]; g: number }[]>();
   for (const t of list) { const f = area(t.v[0].p, t.v[1].p, t.v[2].p), n = unit(f); for (const { p } of t.v) { const k = key(p); (near.get(k) ?? near.set(k, []).get(k)!).push({ n, a: f, g: t.g }); } }
   for (const t of list) {
     const n = unit(area(t.v[0].p, t.v[1].p, t.v[2].p));
     t.v = t.v.map(v => {
+      const all = join(v.p);
       let s = [0, 0, 0];
-      for (const q of near.get(key(v.p))!) if (q.g === t.g && dot(q.n, n) > cos) s = add(s, q.a);
+      for (const q of near.get(key(v.p))!) if ((all || q.g === t.g) && dot(q.n, n) > cos) s = add(s, q.a);
       // The other half of the car starts at z = 0.
       if (seam && v.p[2] < 1e-5) s[2] = 0;
       return { ...v, n: unit(s) };

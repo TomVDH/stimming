@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T07:11:11Z
+updated_at: 2026-12-25T07:16:43Z
 parent: stimming-9y5h
 ---
 
@@ -51,3 +51,7 @@ shared/vehicles/compact.ts builds the near car from the sheet: body, see-through
 ## Higher fidelity (2026-12-25)
 
 Tom: "lets actually do a better job here -- the headlights etc -", "I want this model to be higher fidelity than the rest", "the trunk and hood etc -- the body looks a lil fucked", "esp hood indentations etc". Checked against close photos. New: a bonnet and boot lid as one smooth height each, with two creases and a crisp rear edge; the bonnet gap along the lamps; headlamps with a housing, bowl and bulb behind a clear cover; ribbed tail lamps behind red and clear covers; a mesh grille; new wheels, tyres, mirrors, handles, seats; darker phthalo green. 127,000 triangles near, 1,892 far. Tom's look is open.
+
+## The boot, corrected (2026-12-25)
+
+Tom: "the slant up on the trunk is not there in real life -- pls consult photos and the diagrammes / manual I sent you". Checked against a straight side photo, a rear corner photo and page 20-76 of the manual. The rear pillar now flows into the side with no rising ledge, the boot lid is level and drops 2 to 3 cm to its rear edge, and the rear window has the width of the manual. Tom's look is open.

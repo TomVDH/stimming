@@ -27,7 +27,7 @@ const NOSE = through([[0.2, 0.12], [0.235, 0.105], [0.265, 0.096], [0.31, 0.05],
 const SIDE = through([[0.2, 0.047], [0.235, 0.034], [0.29, 0.021], [0.38, 0.0045], [0.5, 0], [0.66, 0.0005], [0.735, 0.0055], [0.785, 0.0145], [0.85, 0.018]]);
 const TAIL = through([[0.26, 0.135], [0.287, 0.12], [0.31, 0.095], [0.35, 0.045], [0.42, 0.01], [0.5, 0], [0.575, 0.005], [0.612, 0.022], [0.632, 0.09], [0.645, 0.1], [0.72, 0.104], [0.8, 0.104], [0.93, 0.112], [0.985, 0.119], [1.004, 0.125], [1.017, 0.137], [1.04, 0.2]]);
 const CREASE = through([[2.1, 0.683], [1.9, 0.7], [1.75, 0.728], [1.6, 0.742], [1.4, 0.757], [1, 0.775], [0.5, 0.79], [0.1, 0.803], [-0.3, 0.82], [-0.8, 0.832], [-1.2, 0.84], [-1.98, 0.842], [-2.3, 0.842]]);
-const TOP = through([[2.045, 0.712], [1.98, 0.744], [1.8, 0.792], [1.5, 0.84], [1.18, 0.876], [0.95, 0.893], [0.72, 0.89], [-0.3, 0.916], [-1.22, 0.931], [-1.4, 0.968], [-1.6, 1.014], [-1.8, 1.031], [-2, 1.034], [-2.1, 1.028], [-2.165, 1.019]]);
+const TOP = through([[2.045, 0.712], [1.98, 0.744], [1.8, 0.792], [1.5, 0.84], [1.18, 0.876], [0.95, 0.893], [0.72, 0.89], [-0.3, 0.916], [-1.22, 0.931], [-1.4, 0.985], [-1.54, 1.019], [-1.65, 1.024], [-1.8, 1.0245], [-2, 1.023], [-2.1, 1.02], [-2.165, 1.014]]);
 const SHOULDER = through([[2.1, 0.09], [1.8, 0.078], [0.9, 0.073], [-1.2, 0.075], [-1.6, 0.105], [-2.2, 0.125]]);
 // The rows of the wall, from the lower edge to the shoulder: heights on the nose and on the tail.
 const NOSE_ROWS = [0.235, 0.265, 0.31, 0.36, 0.43, 0.52, 0.55, 0.568, 0.6, 0.64, 0.683], TAIL_ROWS = [0.287, 0.31, 0.35, 0.4, 0.47, 0.575, 0.612, 0.634, 0.68, 0.75, 0.842];
@@ -49,7 +49,9 @@ function wallAt(s: number, j: number) {
     const far = (k: number) => f * NOSE(0.683 + 0.03 * k) + r * TAIL(0.842 + 0.177 * k) + 0.1 * f * (1 - f) * k * k, top = TOP(x - nx * (far(1) + e * SHOULDER(x)));
     // Round the front corner the wall bends over softly.
     y = low + (top - low) * mix([t], [1 - (1 - t) ** 1.8], 1 - e - r)[0];
-    d = far(t) + e * (SIDE(crease) + (SHOULDER(x) - SIDE(crease)) * (0.25 * t + 0.75 * t ** 3));
+    // Under the rear pillar the wall leans in at one slope, and the pillar goes on from it.
+    const lean = step(-0.95, -1.3, x) * step(-1.9, -1.6, x), turn = mix([0.25 * t + 0.75 * t ** 3], [0.45 * t + 0.55 * t * t], lean)[0];
+    d = far(t) + e * (SIDE(crease) + (SHOULDER(x) - SIDE(crease)) * turn);
   }
   // The wheel arches flare.
   for (const a of [ARCH.x, -ARCH.x]) { const q = Math.hypot(x - a, y - ARCH.y); d -= e * 0.013 * Math.exp(-(((q - 0.365) / 0.05) ** 2)) * step(0.3, 0.45, y); }
@@ -73,7 +75,7 @@ const WIDE = (() => {
   return (x: number) => Math.sqrt(Math.max(1e-6, f(Math.min(out[0][0], Math.max(out[out.length - 1][0], x)))));
 })();
 const CROWN = through([[2.05, 0.712], [2.0, 0.742], [1.9, 0.778], [1.78, 0.809], [1.5, 0.862], [1.18, 0.901], [0.99, 0.914], [0.7, 0.92]]);
-const DECK = through([[-1.2, 0.99], [-1.5, 1.034], [-1.825, 1.053], [-2, 1.051], [-2.1, 1.043], [-2.17, 1.022]]);
+const DECK = through([[-1.2, 0.99], [-1.5, 1.036], [-1.825, 1.052], [-2, 1.042], [-2.1, 1.034], [-2.17, 1.016]]);
 /** The height of the bonnet. A raised middle runs back between two creases that spread towards the pillars. */
 function bonnetAt(x: number, z: number) {
   const low = TOP(x), t = Math.min(1, Math.abs(z) / WIDE(x)), crease = 0.35 + 0.235 * (2 - x), a = Math.abs(z) - crease;
@@ -86,6 +88,9 @@ function bootAt(x: number, z: number) {
   const low = TOP(x), t = Math.min(1, Math.abs(z) / WIDE(x));
   return low + (Math.max(low, DECK(x)) - low) * (1 - t ** 2.6);
 }
+
+/** Here the rear pillar ends and the boot lid begins. */
+const PILLAR = -1.555;
 
 /** Builds a car's near parts. Each entry is a coat and its triangles, not indexed. The wheels are apart. */
 export function compactBody(): [Coat, BufferGeometry][] {
@@ -120,10 +125,12 @@ export function compactBody(): [Coat, BufferGeometry][] {
   // The glasshouse stands on a loop: the cowl, the belt, and the foot of the rear window.
   const sample = (points: number[][], ts: number[]) => { const l = shares(points); return ts.map(t => { const k = Math.min(l.length - 1, Math.max(1, l.findIndex(v => v >= t - 1e-9))); return mix(points[k - 1], points[k], Math.min(1, (t - l[k - 1]) / (l[k] - l[k - 1]))); }); };
   // Each column of the wall runs on over the bonnet to the cowl, or over the boot lid to the rear window.
-  const toCowl = shares(rim.slice(0, cowlAt + 1)).map(t => 1 - (1 - t) ** 1.9), toFoot = shares(rim.slice(beltEnd)).map(t => t ** 1.6), evenly = Array.from({ length: COLS + 1 }, (_, i) => i / COLS);
-  const cowlLine = [...trace([[0.99, 0], [0.975, 0.25], [0.93, 0.48], [0.865, 0.66]], 8), [rim[cowlAt][0], rim[cowlAt][2]]], footLine = trace([[rim[beltEnd][0], 0.75], [-1.4, 0.738], [-1.55, 0.7], [-1.67, 0.6], [-1.76, 0.4], [-1.815, 0.18], [-1.825, 0]], 8);
-  const cowl = sample(cowlLine, toCowl).map(([x, z]) => [x, bonnetAt(x, z), z]), foot = sample(footLine, toFoot).map(([x, z]) => [x, bootAt(x, z), z]);
-  const belt = Array.from({ length: beltEnd - cowlAt + 1 }, (_, i) => { const p = rim[cowlAt + i]; return [p[0], p[1], i === 0 ? p[2] : 0.75]; });
+  const toCowl = shares(rim.slice(0, cowlAt + 1)).map(t => 1 - (1 - t) ** 1.9), toFoot = shares(rim.slice(beltEnd)).map(t => t ** 1.6), fromPillar = shares(rim.slice(rim.findIndex(p => p[0] < PILLAR))).map(t => t ** 1.35), evenly = Array.from({ length: COLS + 1 }, (_, i) => i / COLS);
+  const cowlLine = [...trace([[0.99, 0], [0.975, 0.25], [0.93, 0.48], [0.865, 0.66]], 8), [rim[cowlAt][0], rim[cowlAt][2]]], leave = rim.findIndex(p => p[0] < PILLAR), footLine = trace([[rim[leave][0], rim[leave][2]], [-1.635, 0.693], [-1.715, 0.6], [-1.78, 0.4], [-1.815, 0.18], [-1.825, 0]], 8);
+  const cowl = sample(cowlLine, toCowl).map(([x, z]) => [x, bonnetAt(x, z), z]), lidFoot = sample(footLine, fromPillar).map(([x, z], i) => (i ? [x, bootAt(x, z), z] : rim[leave]));
+  // The pillar stands on the wall itself. Behind it the boot lid begins.
+  const foot = [...rim.slice(beltEnd, leave), ...lidFoot];
+  const belt = Array.from({ length: beltEnd - cowlAt + 1 }, (_, i) => { const p = rim[cowlAt + i]; return [p[0], p[1], i === 0 ? p[2] : 0.75 + (p[2] - 0.75) * step(-0.95, -1.25, p[0])]; });
   const mid = (list: number[][], side: number[][]) => { const f = through(list.map(p => [p[0], p[1]])), a = list[0][0], b = list[list.length - 1][0]; return shares(side).map(t => { const x = a + (b - a) * t; return [x, f(x), 0]; }); };
   // The bonnet and the boot lid. Their normals come from the height itself, so a reflection runs smoothly over them.
   const lid = (from: number[][], to: number[][], first: number, height: (x: number, z: number) => number, N: number) => {
@@ -134,7 +141,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
     net3.forEach((row, i) => row.forEach((v, j) => { slopes.set(key3(v.p), j ? [slope(v.p), Math.min(1, j / 3)] : [unit(add(slope(v.p), wallPoint(at[first + i], v.p[1] - 0.004).n)), 1]); }));
   };
   lid(rim.slice(0, cowlAt + 1), cowl, 0, bonnetAt, 26);
-  lid(rim.slice(beltEnd), foot, beltEnd, bootAt, 16);
+  lid(rim.slice(leave), lidFoot, leave, bootAt, 16);
   // The ledge under the side windows.
   for (let i = 0; i < belt.length - 1; i++) quad(vert(rim[cowlAt + i]), vert(rim[cowlAt + i + 1]), vert(belt[i + 1]), vert(belt[i]), 'paint', 0);
 
@@ -155,8 +162,8 @@ export function compactBody(): [Coat, BufferGeometry][] {
     const [a, b, c] = t.v.map(v => v.p), m = add(add(a, b), c).map(v => v / 3), out = [m[0] - Math.min(1.7, Math.max(-1.8, m[0])), m[1] - 0.6, m[2]];
     if (dot(cross(add(b, a, -1), add(c, a, -1)), out) < 0) t.v = [t.v[2], t.v[1], t.v[0]];
   }
-  smooth(tris, 0.45, true);
-  for (const t of tris) if (t.g === 0) for (const v of t.v) { const own = slopes.get(key3(v.p)); if (own && v.n[1] > 0.2) v.n = unit(mix(v.n, own[0], own[1])); }
+  smooth(tris, 0.45, true, p => p[0] < -1.15 && p[0] > -1.72 && p[2] > 0.57);
+  for (const t of tris) if (t.g === 0) for (const v of t.v) { const own = slopes.get(key3(v.p)); if (own && v.n[1] > 0.2) v.n = unit(mix(v.n, own[0], own[1] * Math.max(step(-1.68, -1.8, v.p[0]), v.p[0] > 0 ? 1 : 0, step(0.6, 0.52, v.p[2])))); }
 
   // Cuts the faces along an outline. Faces inside take a new coat; null takes them away.
   type Flat = (v: V) => number[];
@@ -282,8 +289,8 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const both = (p: (P | null)[], n = 5) => { const half = trace(p, n); return [...half, ...[...half].reverse().map(([z, y]) => [-z - 1e-4, y])]; };
   cut(both([[0, 1.333], [0.3, 1.33], [0.45, 1.32], [0.505, 1.295], [0.58, 1.15], [0.7, 0.93], null, [0.7, 0.9], [0, 0.88]]), zy, HOUSE(1), 'dark');
   cut(both([[0, 1.312], [0.3, 1.309], [0.43, 1.3], [0.468, 1.28], [0.54, 1.14], [0.645, 0.945], null, [0.645, 0.935], [0.4, 0.935], [0, 0.94]]), zy, HOUSE(1), 'glass');
-  cut(both([[0, 1.338], [0.3, 1.335], [0.43, 1.325], [0.48, 1.295], [0.545, 1.18], [0.592, 1.09], [0.58, 1.064], null, [0.55, 1.055], [0, 1.04]]), zy, HOUSE(3), 'dark');
-  cut(both([[0, 1.32], [0.3, 1.317], [0.41, 1.308], [0.455, 1.28], [0.518, 1.17], [0.56, 1.095], [0.55, 1.078], null, [0.52, 1.074], [0, 1.072]]), zy, HOUSE(3), 'glass');
+  cut(both([[0, 1.338], [0.3, 1.335], [0.44, 1.325], [0.505, 1.295], [0.58, 1.2], [0.637, 1.105], [0.655, 1.066], [0.642, 1.048], null, [0.6, 1.042], [0, 1.035]]), zy, HOUSE(3), 'dark');
+  cut(both([[0, 1.32], [0.3, 1.317], [0.425, 1.308], [0.48, 1.28], [0.553, 1.19], [0.607, 1.1], [0.619, 1.074], [0.608, 1.064], null, [0.58, 1.062], [0, 1.066]]), zy, HOUSE(3), 'glass');
   // The same pillars seen from inside.
   const size = ({ v: [a, b, c] }: Tri) => Math.hypot(...cross(add(b.p, a.p, -1), add(c.p, a.p, -1))) / 2;
   for (const t of tris.filter(q => q.g >= 1 && q.g <= 3 && q.m !== 'glass' && size(q) > 2e-6)) extra.push({ v: [2, 1, 0].map(k => ({ ...t.v[k], p: add(t.v[k].p, t.v[k].n, -0.02), n: t.v[k].n.map(v => -v) })) as [V, V, V], m: 0x3a3a37, g: 9 });
@@ -358,7 +365,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   extra.push(...rail(rise, [[-0.0026, 0.0012], [0.0026, 0.0012]], 'dark'));
   ink('rear', [[0.585, 0.64], [0.6, 0.7]], 0.005); ink('rear', [[0.6, 0.71], [0.632, 0.931]], 0.007); ink('rear', [[0, 0.639], [0.3, 0.639], [0.6, 0.64], [0.74, 0.638]], 0.006);
   // From the tail lamp the gap of the boot lid climbs to the edge, then runs forward.
-  const climb = Array.from({ length: 9 }, (_, i) => { const y = 0.928 + 0.09 * i / 8; return wallPoint(fromRear(0.632 + 0.006 * i / 8, Math.min(y, 1.0)), y); }), bend = climb[climb.length - 1].p;
+  const climb = Array.from({ length: 9 }, (_, i) => { const y = 0.928 + 0.083 * i / 8; return wallPoint(fromRear(0.632 + 0.006 * i / 8, Math.min(y, 1.0)), y); }), bend = climb[climb.length - 1].p;
   extra.push(...rail(climb, [[-0.0026, 0.0012], [0.0026, 0.0012]], 'dark'));
   // Along the top, the gaps of the bonnet and of the boot lid follow the wings.
   const over = (points: P[], w: number) => { const top = tris.filter(t => (t.g === 0 || t.g === 4) && t.v[0].n[1] > 0.15), y = (x: number, z: number) => { let best = 0; for (const { v: [p, q, r] } of top) { const d = (q.p[2] - r.p[2]) * (p.p[0] - r.p[0]) + (r.p[0] - q.p[0]) * (p.p[2] - r.p[2]); if (Math.abs(d) < 1e-12) continue; const a = ((q.p[2] - r.p[2]) * (x - r.p[0]) + (r.p[0] - q.p[0]) * (z - r.p[2])) / d, b = ((r.p[2] - p.p[2]) * (x - r.p[0]) + (p.p[0] - r.p[0]) * (z - r.p[2])) / d; if (a >= -1e-4 && b >= -1e-4 && a + b <= 1.0001) best = Math.max(best, a * p.p[1] + b * q.p[1] + (1 - a - b) * r.p[1]); } return best; };
