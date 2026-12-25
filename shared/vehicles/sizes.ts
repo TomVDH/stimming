@@ -3,7 +3,7 @@
 
 /** The three.js models, by name. index.ts builds them. */
 export type BodyId = 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'shunter';
-export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan';
+export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan' | 'compact';
 export type BusKind = 'bus' | 'bendy';
 export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'shunter';
 
@@ -20,6 +20,7 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
   suv: { L: 4.6, W: 1.9, H: 1.72, wb: 2.75, r: 0.37 },
   evhatch: { L: 4.2, W: 1.8, H: 1.55, wb: 2.77, r: 0.34 },
   evsedan: { L: 4.75, W: 1.86, H: 1.43, wb: 2.95, r: 0.34 },
+  compact: { L: 4.48, W: 1.7, H: 1.4, wb: 2.62, r: 0.3 },
 };
 
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
@@ -28,7 +29,7 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
 export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, track: 2.3, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
 
 /** The length of each road vehicle. */
-export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, estate: CAR.estate.L, suv: CAR.suv.L, evhatch: CAR.evhatch.L, evsedan: CAR.evsedan.L, ...BUS.long };
+export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, estate: CAR.estate.L, suv: CAR.suv.L, evhatch: CAR.evhatch.L, evsedan: CAR.evsedan.L, compact: CAR.compact.L, ...BUS.long };
 
 /** The rails' gauge. */
 export const GAUGE = 1.435;
@@ -106,7 +107,7 @@ function train(k: TrainKind): VehicleInfo {
 }
 /** All the vehicles. */
 export const VEHICLES: Record<VehicleId, VehicleInfo> = {
-  sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'), pickup: car('Pickup', 'pickup'), clown: car('Clown truck', 'clown'), covered: car('Covered pickup', 'covered'), small: car('Small hatchback', 'small'), estate: car('Estate', 'estate'), suv: car('SUV', 'suv'), evhatch: car('EV hatchback', 'evhatch'), evsedan: car('EV sedan', 'evsedan'),
+  sedan: car('Sedan', 'sedan'), hatch: car('Hatchback', 'hatch'), van: car('Small van', 'van'), pickup: car('Pickup', 'pickup'), clown: car('Clown truck', 'clown'), covered: car('Covered pickup', 'covered'), small: car('Small hatchback', 'small'), estate: car('Estate', 'estate'), suv: car('SUV', 'suv'), evhatch: car('EV hatchback', 'evhatch'), evsedan: car('EV sedan', 'evsedan'), compact: car('Compact sedan, 2000', 'compact'),
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
   tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), shunter: train('shunter'),

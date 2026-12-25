@@ -133,15 +133,18 @@ test('a driver sees over the dash of each car, from inside it', () => {
 
 test('a finish changes the painted body only, and steel takes none', () => {
   const body = o => makeCar(x => x, o).body, key = o => body(o).customProgramCacheKey();
-  assert.deepEqual(Object.keys(FINISHES), ['gloss', 'pearl']);
+  assert.deepEqual(Object.keys(FINISHES), ['gloss', 'metal', 'pearl']);
   for (const more of [{}, { rig: true }]) {
     assert.equal(key({ finish: 'gloss', ...more }), key(more));
-    assert.notEqual(key({ finish: 'pearl', ...more }), key(more));
+    assert.equal(new Set(['gloss', 'metal', 'pearl'].map(finish => key({ finish, ...more }))).size, 3);
     // The shader still has the rig, and one call of the finish.
-    const s = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <lights_physical_fragment>' };
-    body({ finish: 'pearl', ...more }).onBeforeCompile(s);
-    assert.equal(s.vertexShader.includes('rigTurn'), !!more.rig);
-    assert.equal(s.fragmentShader.split('= pearl(').length, 2);
+    for (const finish of ['metal', 'pearl']) {
+      const s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <lights_physical_fragment>' };
+      body({ finish, ...more }).onBeforeCompile(s);
+      assert.equal(s.vertexShader.includes('rigTurn'), !!more.rig);
+      assert.equal(s.vertexShader.includes('vFlake = position;'), finish === 'metal');
+      assert.equal(s.fragmentShader.split(`= ${finish}(`).length, 2);
+    }
   }
   assert.equal(key({ kind: 'clown', finish: 'pearl' }), key({ kind: 'clown' }));
 });
@@ -180,9 +183,10 @@ test('a clown drives the clown truck, and its steel takes no paint', () => {
   assert.deepEqual(Object.keys(CARS).filter(k => CARS[k].steel), ['clown']);
   for (const far of [false, true]) for (const kind of Object.keys(CARS)) {
     const { group, body } = makeCar(x => x, { kind, far, rig: true, paint: 0xff0000 }), heads = group.children.filter(o => o.geometry.attributes.color);
-    assert.equal(heads.length, kind === 'clown' ? 1 : 0, `${kind}, far ${far}`);
+    // The compact sedan's lamps and grille have colours of their own.
+    assert.equal(heads.length, ['clown', 'compact'].includes(kind) ? 1 : 0, `${kind}, far ${far}`);
     assert.equal(body.color.getHex() === 0xff0000, kind !== 'clown', kind);
-    if (!heads.length) continue;
+    if (kind !== 'clown') continue;
     heads[0].geometry.computeBoundingBox();
     const { min, max } = heads[0].geometry.boundingBox;
     // The head stands out of the left window, and sits behind the glass too.

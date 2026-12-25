@@ -114,6 +114,12 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | | EV sedan: one long roof curve, flush handles, light bars | On trial in City lab |
 | Work | Small van | Next: rework, curved body on trial |
 | | Large delivery van, taxi with a blank roof sign | To do |
+| Funky | Compact sedan of 2000, in metallic phthalo green | On trial in City lab |
+| | Supercar, boy racer, johnny bakske | To do |
+| | Wreck, with the rusty finish | To do |
+| | Military vehicles, with the matte finish | To do |
+
+Funky rides: Tom, 2026-12-24: "lets get some funky rides too -- super cars -- boy racers -- johnny bakskes -- absolute pieces of shit - military vehicles -- as well as an Acura EL 2000 in metallic pthalo green". The compact sedan follows photos and published sizes of that car: 4.48 x 1.705 x 1.395 m, wheelbase 2.62 m, tyres 195/55 R15. It has no badge and no maker's name. Its lamps, grille and bumper lines are strips that lie on the skin (`band()` in `carbody.ts`). The coloured ones share one material, so it costs one draw more than a plain car.
 
 Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
@@ -125,6 +131,7 @@ Tom, 2026-12-24: "we need a variety of colours and body paint finishes -- some p
 | Finish | State |
 |---|---|
 | Gloss | The look of before |
+| Metallic: bright face-on, dark at the edge, small flakes that glint | On trial in City lab |
 | Pearlescent: the colour turns with the angle, blue to violet, red to wine, white to rose and cream, yellow to copper | On trial in City lab |
 | Matte: no clear coat, no sharp reflections | To do |
 | Rusty: faded paint, rust at the lower edges and round the arches, dirt | To do |
