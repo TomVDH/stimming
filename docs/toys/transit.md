@@ -72,7 +72,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | GI and ray tracing: on, or off for the plain lights and the shadow map (Tom, 2026-12-24). Quality and Reset (the square again) |
+| Settings | GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
 | Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
@@ -141,7 +141,7 @@ Local copies of shared code: none.
 | `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
-| `src/scene/light.ts` | 179 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/light.ts` | 250 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 212 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
@@ -176,6 +176,8 @@ Local copies of shared code: none.
 `light.ts` patches every lit material once more. The probes give its bounced light. Where the shadow map leaves some sun, a ray marches the field to the sun; the shadow's edge widens with the way from its caster.
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
+
+With GI off, the soft light keeps the shade under the station (Tom, 2026-12-24: "imitate what gi does but on non-gi -- like the soft shadowing under the station"). It is the probes' light on a grid of 1.5 m, in one texture that each pixel reads once. A frame then costs about 40% less than with GI and ray tracing.
 
 A pass that draws the depth first was tried and taken out: the two passes did not agree on the depth, and close views had holes.
 
