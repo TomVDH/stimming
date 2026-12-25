@@ -347,13 +347,16 @@ vec4 mitters(vec3 d, float tG, float t) {
   float X = P.x + EX, Y = P.y + EY;
   if (abs(X) > 1.95 || Y > 2.75 || P.y < carTop(um) || Y < 0.05) return vec4(0.0);
   // Each strip sways on its own.
-  float sw = (cwN(vec2(floor((X + uMit.y) / 0.15) * 3.1, uTime * 0.8)) - 0.5) * 0.05 * (2.75 - Y);
+  float sw = (cwN(vec2(floor((X + uMit.y) / 0.15) * 3.1, uTime * 0.8)) - 0.5) * 0.09 * (2.75 - Y);
   float lf = fract((X + uMit.y + sw) / 0.15);
-  float strip = smoothstep(0.0, 0.05, lf) * smoothstep(0.8, 0.74, lf);
+  // Each strip has its own width and length, so the row does not repeat.
+  vec2 own = fract(sin(floor((X + uMit.y + sw) / 0.15) * vec2(127.1, 311.7)) * 43758.5);
+  float wide = mix(0.52, 0.9, own.x);
+  float strip = smoothstep(0.0, 0.05, lf) * smoothstep(wide, wide - 0.06, lf) * smoothstep(0.0, 0.04, Y - 0.05 - 0.55 * own.y * own.y);
   vec3 W = vec3(X, Y, uS + um);
   vec3 L = lightAt(W, vec3(0.0, 0.0, -1.0)), back = lightAt(W, vec3(0.0, 0.0, 1.0));
   // Wet felt in a deep blue: each strip rounded across, a sheen down its middle.
-  float round1 = sin(clamp(lf / 0.77, 0.0, 1.0) * 3.1416);
+  float round1 = sin(clamp(lf / (wide - 0.03), 0.0, 1.0) * 3.1416);
   vec3 c = MITT_FELT * L * 2.0 * (0.3 + 0.7 * round1) * (0.8 + 0.4 * cwN(vec2(X * 14.0, Y * 1.5)));
   c += L * 0.15 * pow(max(round1, 0.0), 14.0) * (0.6 + 0.6 * cwN(vec2(X * 9.0, Y * 3.0 - uTime)));
   // The tunnel's light behind rims each strip's edges.
