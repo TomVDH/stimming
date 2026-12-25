@@ -190,7 +190,8 @@ void main() {
   }
   // Beads and runs: the shared wet glass, in glass metres. Foam covers the beads under it.
   float wet = s0.b * (1.0 - smoothstep(0.05, 0.35, s0.r)) * (1.0 - soak * smoothstep(0.12, 0.6, sheet));
-  vec2 gb = g + vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
+  // The air carries the beads up the rake.
+  vec2 gb = g - vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
   vec2 dropOffset = vec2(0.0);
   float cover = 0.0;
   WgPane wg;
