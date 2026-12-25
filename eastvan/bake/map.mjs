@@ -3,14 +3,14 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readDem, openGround, sample } from './dem.mjs';
-import { EYE, area, simplify, sink } from './view.mjs';
+import { SPOTS, area, simplify, sink } from './view.mjs';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const REGION = { n: 49.475, s: 49.225, w: -123.3, e: -123.001 }, DRIVE = { n: 49.2805, s: 49.2595, w: -123.0815, e: -123.0635 };
 const COLS = 363, ROWS = 463, M = 111200, L = 111320 * Math.cos(49.27 * Math.PI / 180), deg = 180 / Math.PI;
 /** Real alleys: OSM way ids. `eye` puts the start on the alley, not at its end. */
 const ALLEYS = [
-  { key: 'A', ids: [368210442, 476932299, 43933081], eye: [EYE.lat, EYE.lon], name: 'Venables and Adanac, from the hill' },
+  { key: 'A', ids: [368210442, 476932299, 43933081], eye: [SPOTS.drive.lat, SPOTS.drive.lon], name: 'Venables and Adanac, from the hill' },
   { key: 'B', ids: [44980276], name: 'Kitchener and Charles' },
   { key: 'C', ids: [44980263], name: 'East 1st and Graveley' },
   { key: 'D', ids: [37120793], name: 'Behind the Drive, near Grant' },

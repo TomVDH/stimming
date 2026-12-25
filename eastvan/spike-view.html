@@ -14,7 +14,13 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 #dev output { min-width: 5ch; font-variant-numeric: tabular-nums; }
 #dev[hidden] { display: none; }
 #read { font: 500 12px/1.3 "B612", sans-serif; padding: 0 8px; }
-#credit { position: fixed; right: 12px; top: 12px; max-width: 60vw; text-align: right; font: 500 11px/1.4 "B612", sans-serif; color: #22282c; }
+nav { position: fixed; left: 12px; top: 12px; font: 700 13px/1.3 "B612", sans-serif; color: #14181b; }
+#spots { display: flex; gap: 4px; margin-bottom: 6px; }
+#spots button { font: inherit; min-width: 44px; height: 44px; border: 0; background: rgb(20 22 26 / 0.82); color: #fff; cursor: pointer; }
+#spots button[aria-pressed="true"] { background: #ffb02e; color: #14181b; }
+#spots button:focus-visible { outline: 2px solid #14181b; outline-offset: 2px; }
+#title { background: rgb(201 210 216 / 0.8); }
+#credit { position: fixed; right: 12px; top: 12px; max-width: 40vw; text-align: right; font: 500 11px/1.4 "B612", sans-serif; color: #22282c; }
 #credit a { color: inherit; }
 </style>
 <script type="importmap">
@@ -37,21 +43,24 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 <body>
 <canvas id="c" aria-label="A back lane that looks to downtown Vancouver, in grey"></canvas>
 <div id="credit"><a href="https://www.openstreetmap.org/copyright">Buildings © OpenStreetMap contributors (ODbL)</a><br>Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</div>
+<nav><div id="spots" aria-label="Spot"></div><span id="title"></span></nav>
 <div id="dev" class="sg-ui" hidden></div>
 <script type="module">
 // The blockout page for the View stop. It draws on input only.
 import { WebGPURenderer } from 'three/webgpu';
 import { startRenderer } from '../shared/backend.js';
-import { loadView, POV } from './view.js';
+import { loadView, POV, restBearing } from './view.js';
 
-const pov = { ...POV }, drag = { turn: 0, lift: 0 };
+const SPOTS = [['1', 'view-1.bin'], ['2', 'view-2.bin'], ['3', 'view-3.bin'], ['4', 'view-4.bin'], ['5', 'view-5.bin'], ['Drive', 'view.bin']];
+const pov = { ...POV, bearing: 300 }, drag = { turn: 0, lift: 0 };
 const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: document.getElementById('c'), antialias: true, logarithmicDepthBuffer: true });
-const canvas = renderer.domElement, view = await loadView();
+const canvas = renderer.domElement;
+let view = null, wanted = 0, sync = () => {};
 let queued = 0;
 function draw() {
   queued = 0;
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (w < 2 || h < 2) return;
+  if (!view || w < 2 || h < 2) return;
   view.look(pov, w, h, drag.turn, drag.lift);
   renderer.render(view.scene, view.cam);
   const i = renderer.info.render, read = document.getElementById('read');
@@ -64,7 +73,7 @@ new ResizeObserver(() => { renderer.setPixelRatio(Math.min(2, devicePixelRatio))
 let from = null;
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointermove', e => {
-  if (!from) return;
+  if (!from || !view) return;
   const k = view.cam.fov / canvas.clientHeight, clamp = (v, m) => Math.min(m, Math.max(-m, v));
   drag.turn = clamp(drag.turn - (e.clientX - from[0]) * k, 6);
   drag.lift = clamp(drag.lift + (e.clientY - from[1]) * k, 2);
@@ -73,9 +82,24 @@ canvas.addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, () => { from = null; });
 
-if (new URLSearchParams(location.search).has('dev')) {
+// One spot stands at a time. Keys 1 to 5 pick a spot; 0 picks the Drive.
+const spots = document.getElementById('spots'), title = document.getElementById('title'), query = new URLSearchParams(location.search);
+async function go(i) {
+  const ticket = ++wanted, next = await loadView(new URL(`./data/${SPOTS[i][1]}`, import.meta.url));
+  if (ticket !== wanted) return next.dispose();
+  view?.dispose(); view = next;
+  Object.assign(pov, { bearing: restBearing(view.head) }); Object.assign(drag, { turn: 0, lift: 0 });
+  title.textContent = view.head.name;
+  [...spots.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  query.set('spot', SPOTS[i][0].toLowerCase()); history.replaceState(null, '', `?${query}`);
+  sync(); ask();
+}
+SPOTS.forEach(([label], i) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label }); b.addEventListener('click', () => go(i)); spots.append(b); });
+addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^[0-5]$/.test(e.key)) go(e.key === '0' ? 5 : e.key - 1); });
+
+if (query.has('dev')) {
   const dev = document.getElementById('dev');
-  const rows = [['bearing', 'Bearing', 266, 336, 0.5, '°'], ['pitch', 'Pitch', -6, 8, 0.1, '°'], ['eye', 'Eye height', 1, 25, 0.1, ' m'], ['side', 'Side step', -2.5, 2.5, 0.1, ' m'], ['lens', 'Lens', 18, 200, 1, ' mm']];
+  const rows = [['bearing', 'Bearing', 262, 336, 0.5, '°'], ['pitch', 'Pitch', -6, 8, 0.1, '°'], ['eye', 'Eye height', 1, 25, 0.1, ' m'], ['side', 'Side step', -2.5, 2.5, 0.1, ' m'], ['lens', 'Lens', 18, 200, 1, ' mm']];
   for (const [key, label, min, max, step, unit] of rows) {
     const el = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
     el.className = 'sg-slider';
@@ -84,11 +108,13 @@ if (new URLSearchParams(location.search).has('dev')) {
     input.addEventListener('input', () => { pov[key] = +input.value; show(); ask(); });
     el.append(Object.assign(document.createElement('span'), { textContent: label }), input, out);
     dev.append(el); show();
+    const last = sync; sync = () => { last(); input.value = pov[key]; show(); };
   }
   dev.append(Object.assign(document.createElement('span'), { id: 'read' }));
   dev.hidden = false;
-  window.view = { pov, drag, view, renderer, draw };
+  window.view = { pov, drag, renderer, draw, go };
 }
+await go(Math.max(0, SPOTS.findIndex(s => s[0].toLowerCase() === query.get('spot'))));
 </script>
 </body>
 </html>

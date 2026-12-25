@@ -9,10 +9,12 @@ import { box, cyl, beam } from './lot.js';
 import { readView } from './viewdata.js';
 
 /** The camera at rest. lens is a full-frame focal length in mm. */
-export const POV = { bearing: 300, eye: 1.7, lens: 26, pitch: 2, side: -1.6 };
+export const POV = { eye: 1.7, lens: 28, pitch: 2, side: -1.6 };
+/** The rest bearing: the towers stand at the left edge, the mountains fill the right. */
+export const restBearing = head => head.towers[0] - 4 + 33;
 /** The alley's width, fence to fence. */
 const LANE = 6;
-const GREY = { land: 0x7d8488, city: 0xa9adb0, lane: 0x8a8885, near: 0x9c9893, dark: 0x55585b };
+const GREY = { land: 0x7d8488, sea: 0x56707f, city: 0xa9adb0, lane: 0x8a8885, near: 0x9c9893, dark: 0x55585b };
 const rad = Math.PI / 180;
 
 /** The alley's ground, d metres past the eye. The profile starts 25 m behind it. */
@@ -64,13 +66,18 @@ export function cityGeometry(solids) {
 
 /** The ground as a fan of rings round the eye. */
 export function landGeometry({ bearing, half, cols, rings, radii }, land) {
-  const pos = [], index = [];
+  const pos = [], col = [], index = [], dry = new Color(GREY.land), wet = new Color(GREY.sea);
   for (let j = 0; j < rings; j++) for (let i = 0; i < cols; i++) {
     const a = (bearing - half + 2 * half * i / (cols - 1)) * rad, r = radii[j];
     pos.push(Math.sin(a) * r, land[j * cols + i], -Math.cos(a) * r);
+    // The sea lies at height 0, less the drop of the Earth's curve.
+    const c = land[j * cols + i] + 0.87 * r * r / 12742000 < 0.35 ? wet : dry;
+    col.push(c.r, c.g, c.b);
     if (i && j) { const k = j * cols + i; index.push(k - cols - 1, k - cols, k, k - cols - 1, k, k - 1); }
   }
-  return geometry(pos, null, index);
+  const g = geometry(pos, null, index);
+  g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
+  return g;
 }
 
 /**
@@ -154,7 +161,9 @@ export async function loadView(url = new URL('./data/view.bin', import.meta.url)
   scene.add(new HemisphereLight(0xdfe8ee, 0x6b6660, 1.6), sun);
   const mat = hex => { const m = new MeshLambertNodeMaterial({ color: hex }); owned.push(m); return m; };
   const add = (parent, g, m) => { const mesh = new Mesh(g, m); mesh.frustumCulled = false; parent.add(mesh); return mesh; };
-  add(scene, landGeometry(head, land), mat(GREY.land));
+  const shore = mat(0xffffff);
+  shore.vertexColors = true;
+  add(scene, landGeometry(head, land), shore);
   add(scene, cityGeometry(solids), mat(GREY.city));
   const lane = new Group();
   lane.rotation.y = -head.axis * rad;

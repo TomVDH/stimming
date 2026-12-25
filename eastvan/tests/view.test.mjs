@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { packView, readView } from '../viewdata.js';
 import { openGround, sample, unpredict } from '../bake/dem.mjs';
-import { area, simplify, outerRings, cull, sink } from '../bake/view.mjs';
+import { cover } from '../bake/vista.mjs';
+import { SPOTS, area, simplify, outerRings, cull, sink } from '../bake/view.mjs';
 
 const box = (x, z, s, base, h) => ({ ring: [[x, z], [x + s, z], [x + s, z + s], [x, z + s]], mid: [x + s / 2, z + s / 2], base, h, kind: 1 });
 
 test('a packed view reads back the same', () => {
-  const solids = [box(-100, -400, 20, 12.3, 45.6), { ...box(3.25, -7000, 9.5, -2, 6), kind: 0 }];
+  const solids = [box(-100, -400, 20, 12.3, 45.6), { ...box(3.25, -200, 9.5, -2, 6), kind: 0 }, box(-9000.5, -4000, 30, 5, 120)];
   const land = Float32Array.from([0, 1.5, -3.2, 1400.1, 7, 8]);
   const out = readView(packView({ cols: 3, rings: 2, bearing: 322 }, solids, land).buffer);
   assert.equal(out.head.bearing, 322);
@@ -18,7 +19,7 @@ test('a packed view reads back the same', () => {
 });
 
 test('a value past int16 stops the bake', () => {
-  assert.throws(() => packView({ cols: 0, rings: 0 }, [box(-9000, 0, 5, 0, 5)], new Float32Array()), RangeError);
+  assert.throws(() => packView({ cols: 0, rings: 0 }, [box(-17000, 0, 5, 0, 5)], new Float32Array()), RangeError);
 });
 
 test('the float predictor comes undone', () => {
@@ -58,17 +59,24 @@ test('the cull drops a hidden house and keeps a tower behind it', () => {
 
 test('the curve hides about 17 m at 16 km', () => assert.ok(Math.abs(sink(16000) - 17.5) < 0.5));
 
-test('the baked file holds the city, in size and in frame', () => {
-  const file = readFileSync(new URL('../data/view.bin', import.meta.url));
+for (const spot of Object.values(SPOTS)) test(`${spot.file} holds the city, in size and in frame`, () => {
+  const file = readFileSync(new URL(`../data/${spot.file}`, import.meta.url));
   assert.ok(file.length <= 700 * 1024, `${file.length} bytes`);
   const { head, solids, land } = readView(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
   const dist = s => Math.hypot(...s.ring[0]);
-  assert.ok(solids.length > 1000);
-  // The real alley falls west from the Drive.
-  assert.ok(head.profile[5] - head.profile.at(-1) > 15);
+  assert.ok(solids.length > 700, `${solids.length} solids`);
+  // Each alley falls toward downtown.
+  assert.ok(head.profile[5] - head.profile.at(-1) > 2);
   assert.ok(solids.every(s => s.ring.length >= 3 && s.h > 0 && dist(s) > 4));
   // Downtown: over 100 towers past 60 m, 3 to 7 km out.
-  assert.ok(solids.filter(s => s.h > 60 && dist(s) > 3000 && dist(s) < 7000).length > 100);
-  // The North Shore peaks stand over 900 m.
-  assert.ok(Math.max(...land) > 900 && Math.max(...land) < 1700);
+  assert.ok(solids.filter(s => s.h > 60 && dist(s) > 3000 && dist(s) < 10500).length > 100);
+  // The North Shore peaks stand over 900 m; Cathedral Mountain is the top.
+  assert.ok(Math.max(...land) > 900 && Math.max(...land) < 1750);
+});
+
+test('a building covers its own bins, by its nearest wall', () => {
+  // A wall 20 m wide and 100 m to the west, 10 m over the eye.
+  const c = cover([[-100, -10], [-100, 10], [-110, 10], [-110, -10]], 10, 0, 0, 0);
+  assert.ok(Math.abs(c.slope - 0.1) < 1e-6);
+  assert.ok(Math.abs((c.from + c.to) / 2 - 30) < 0.01 && Math.abs(c.to - c.from - 11.42) < 0.1);
 });

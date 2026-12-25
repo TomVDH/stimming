@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T06:04:39Z
-updated_at: 2026-12-25T06:54:01Z
+updated_at: 2026-12-25T07:12:58Z
 ---
 
 Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height map etc view from between a lane looking at vancouver downtown".
@@ -33,3 +33,6 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 - From the Drive the mountains stand right of downtown, never behind it: towers at 262° to 293°, mountains from about 310°.
 - The height of the apartment block on the right is a guess (3 floors, the usual count near the Drive). It decides how much of the mountains shows.
 - Top-down map: `eastvan/spike-map.html`.
+
+- Tom, 2026-12-25: "lets block out 1 through 5". Five spots by Boundary Road stand as blockouts beside the Drive one: `spike-view.html?spot=1` to `5`. Their places are in `SPOTS`, `eastvan/bake/view.mjs`.
+- `eastvan/bake/vista.mjs` searches East Van's alleys for views. Houses 1 to 3 km from the five spots wait for more map tiles.
