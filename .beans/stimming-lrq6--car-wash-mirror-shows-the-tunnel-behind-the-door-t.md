@@ -7,7 +7,7 @@ priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-25T11:30:17Z
+updated_at: 2026-12-25T11:44:41Z
 parent: stimming-pgku
 ---
 
@@ -31,3 +31,5 @@ Looked in the app pane at foam, rinse and blowers, Strange None: the door is a w
 Second change (Tom, 2026-12-25: "Keep, shape the door"): the mirror draws the tunnel's walls, wet floor and roof back to the end wall; the door is an opening in a dark frame, with the warm lot behind it and dark ground low in it. Looked at two places in the wash: the tunnel shows as bands that step back to the door. The bands have hard edges. No console errors; tsc clean.
 
 Third change (Tom, 2026-12-25: "Keep, soften the bands"): the light on the tunnel shell rises and falls smoothly along its length. Looked at the mitters and one later stop: the hard frames are gone; soft steps stay near the door. No console errors; tsc clean.
+
+Fourth change (Tom, 2026-12-25: "Keep, exit night next"): past the exit the mirror shows the building as a dim wall in the night, its door lit with the tunnel and lamps inside, and the apron that takes the door's light. Looked at the exit and the desert stops: at the exit the wall fills the mirror and the door is large; in the desert the building is small with a bright door. No console errors; tsc clean. Not looked at: the Headlights moment, the entry.

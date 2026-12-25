@@ -374,7 +374,15 @@ void main() {
       // The tunnel runs back to the door: walls, wet floor and roof.
       float zw = 1.9 / max(abs(back.x), 0.001), zf = 1.2 / max(-back.y, 0.001), zc = 1.7 / max(back.y, 0.001);
       float zn = min(zw, min(zf, zc));
-      if (zn < far) {
+      // Past the exit the mirror shows the building in the night, its door lit.
+      float gone = uCarS - 19.3;
+      vec2 eq = back * gone;
+      bool hole = abs(eq.x) < 1.7 && eq.y < 1.7;
+      if (gone > 0.0 && zf < gone) {
+        rear = vec3(0.005) + vec3(0.034, 0.032, 0.026) * exp(-(gone - zf) * 0.4 - abs(back.x * zf) * 0.45);
+      } else if (gone > 0.0 && !hole) {
+        if (abs(eq.x) < 5.0 && eq.y < 3.0) rear = vec3(0.011, 0.01, 0.009) * (1.0 + 2.0 * exp(-length(eq - vec2(0.0, 0.3)) * 0.9));
+      } else if (zn < far) {
         vec3 shell = zn == zf ? vec3(0.03, 0.032, 0.03) : zn == zc ? vec3(0.008) : vec3(0.02, 0.024, 0.02);
         rear += shell * (0.6 + 4.0 * min(room, 0.6)) * (0.675 + 0.325 * sin(zn * 3.14159)) / (1.0 + zn * 0.12);
       } else {
