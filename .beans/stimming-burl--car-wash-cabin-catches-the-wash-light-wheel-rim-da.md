@@ -1,13 +1,13 @@
 ---
 # stimming-burl
 title: 'Car wash: cabin catches the wash light: wheel rim, dash top and pillar; today the lower third is black'
-status: in-progress
+status: completed
 type: task
 priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-25T11:03:57Z
+updated_at: 2026-12-25T11:04:29Z
 parent: stimming-pgku
 ---
 
@@ -25,7 +25,11 @@ The near-black dash with soft instrument spill is from `stimming-sii3` (2026-12-
 
 - [x] Tom picks it (2026-12-25: "Keep, the cabin next")
 - [x] The change, alone: the wheel and the binnacle take five times the wash light (`cockpit()` call in `carwash/src/post/pane.ts`). The dash top and the pillar are not changed: the near-black dash is a look Tom approved (stimming-sii3).
-- [ ] A look in motion; Tom's verdict
-- [ ] Toy doc updated
+- [x] A look in motion; Tom's verdict: keep; the dash stays dark (2026-12-25)
+- [x] Toy doc updated: no line is made false
 
 Looked in the app pane under the foam, Strange None: the wheel rim shows as a ring with a highlight on its top; the binnacle's chrome and the radio trim show. The dash top is as dark as before. No console errors; tsc clean. Not looked at: the cabin at the entry, in the rinse and past the exit.
+
+## Summary of Changes
+
+The wheel and the binnacle take five times the wash light. The dash top stays near black on Tom's word. The pillar is not changed.
