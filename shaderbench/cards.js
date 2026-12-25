@@ -115,13 +115,14 @@ const fromFront = (fx, lab, tips = {}) => ({
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
 /** The time of day that each kind of explosion opens at: 0 day, 1 dusk, 2 night. */
-const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0, fireworks: 2, grain: 0, rocket: 0, meteor: 0, asteroid: 1, moon: 0, implosion: 0, paint: 0, frozen: 1 };
+const EXPLOSION_LIGHT = { eruption: 1, giant: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0, fireworks: 2, grain: 0, rocket: 0, meteor: 0, asteroid: 1, moon: 0, implosion: 0, paint: 0, frozen: 1 };
 /** How near the camera stands to the small ones. */
 const EXPLOSION_ZOOM = { fertilizer: 1.35, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5, fireworks: 1.6, grain: 1.7, rocket: 1.35, meteor: 1.35, moon: 1.3, implosion: 2.1, paint: 2.1, frozen: 2.5 };
 /** The camera's height, where it is not low. */
 const EXPLOSION_PITCH = { paint: 9, moon: 2.5, meteor: 2 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
 const EXPLOSION_AT = {
+  giant: [['Opening', 3], ['Column', 10], ['Billows', 22], ['Spreading', 40], ['Whole sky', 70], ['Dying', 165]],
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
   desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Towers', 45], ['Late', 72]],
   ocean: [['Flash', 0.2], ['Fireball', 3], ['Rise', 9], ['Cap', 24], ['Fade', 68]],
@@ -143,7 +144,7 @@ const EXPLOSION_AT = {
   quarry: [['First holes', 0.7], ['Whole row', 2.6], ['Slide', 5], ['Dust', 13], ['Clear', 34]],
 };
 /** Knobs that a kind does not read. */
-const EXPLOSION_IDLE = { eruption: ['nitro'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'lid', 'boil', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
+const EXPLOSION_IDLE = { eruption: ['nitro'], giant: ['nitro'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'lid', 'boil', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
 /** Knobs that stand as buttons at the top. */
 const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes']);
 const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: EXPLOSION_PITCH[v.kind] ?? 1, zoom: z }, 'Low and far back.'], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }, 'Low and near.'], ['High', { pitch: 16, zoom: z * 0.95 }, 'From high up.'], ['Above', { pitch: 48, zoom: z * 0.9 }, 'From far above.']]; };

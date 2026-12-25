@@ -18,7 +18,7 @@ import { createFluid3D } from './fluid3d.js';
 import { createDrive } from './explosion-drive.js';
 import { SMOKE } from './smoke.js';
 
-export { blastAt, shockAt, ventJet, ventTime } from './explosion-drive.js';
+export { blastAt, giantVent, GIANT_TIME, shockAt, ventJet, ventTime } from './explosion-drive.js';
 export type { Blast, BlastFrame, Vent } from './explosion-drive.js';
 
 type V3 = readonly [number, number, number];

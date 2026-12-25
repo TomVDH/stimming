@@ -33,6 +33,17 @@ export function ventJet(s: number, k: number): Vent {
 /** Seconds that a burst of size s feeds the column. */
 export const ventTime = (s: number): number => 6 + 234 * s * s;
 
+/** Seconds that a giant eruption feeds its column. */
+export const GIANT_TIME = 330;
+/** The vent of a giant eruption t seconds after it opens, for power p from 0 to 1. unit is a length unit in world units: the jet is 1.4 to 5.4 of them wide. */
+export function giantVent(p: number, t: number, unit = 70): Vent {
+  const k = ease(0, 11, t) * (1 - 0.65 * ease(87, 217, t)), on = 1 - ease(230, GIANT_TIME, t), size = 0.65 + 0.35 * p;
+  // Heaves, each some six seconds long.
+  const heave = 1 + 0.35 * Math.sin(t * 1.1) * Math.sin(t * 0.41 + 1);
+  if (on <= 0) return { radius: unit, length: 0, speed: 0, heat: 0, smoke: 0 };
+  return { radius: unit * (1.4 + 4 * k) * size, length: unit * (3.7 + 4.7 * k) * size, speed: unit * (0.68 + 1.05 * k) * size * heave * on, heat: (4 + 6 * k) * on, smoke: (1.5 + 3.2 * k) * heave * on };
+}
+
 /** One moment of a blast. Lengths are in units, speeds in world units a second. */
 export type BlastFrame = {
   /** The ball of hot smoke: radius, height, how it pushes out, its heat and smoke. on is 0 once it has gone off. */
@@ -65,7 +76,7 @@ export type BlastFrame = {
 const ease = (a: number, b: number, t: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 /** Every kind that goes off at once. */
-export type Blast = Exclude<ExplosionKind, 'eruption'>;
+export type Blast = Exclude<ExplosionKind, 'eruption' | 'giant'>;
 
 /** A blast t seconds on its own clock after it goes off, for power p from 0 to 1. unit is a length unit in world units. */
 export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFrame {
@@ -335,7 +346,16 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
   function play(dt: number) {
     if (!shot) return;
     const { kind, at, power: p, age: t } = shot;
-    if (kind === 'eruption') {
+    if (kind === 'giant') {
+      uniforms.uExK.value.y = v.flame;
+      const secs = t / EXPLOSION_KINDS.giant.pace, j = giantVent(p, secs, unit), strong = Math.min(1, j.heat / 10);
+      jet(0, at, [0.08 * Math.sin(secs * 0.7), 1, 0.08 * Math.cos(secs * 0.5)], j);
+      glow([at[0], at[1] + 3 * unit, at[2]], 0.25 * strong + 1.1 * strong, Math.exp(-t / 0.5) * v.flash);
+      const f = shockAt(secs, p, 340 / EXPLOSION_KINDS.giant.scale);
+      shock.uExFront.value.set(at[0], at[1], at[2], f.radius);
+      shock.uExFrontY.value = at[1] - 0.6 * f.radius;
+      shock.uExFrontK.value.set(f.shell, f.dust).multiplyScalar(v.shock);
+    } else if (kind === 'eruption') {
       uniforms.uExK.value.y = v.flame;
       const all = ventTime(p), k = Math.max(0, 1 - t / all);
       // It comes in heaves: each push sends up a new round of ash.
