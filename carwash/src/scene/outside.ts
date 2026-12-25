@@ -183,6 +183,11 @@ float outVis(vec3 P, vec3 v) {
     if (tc > 0.0 && tc < 0.98 && U.z < 0.0 && U.z > CZ && abs(U.x) < CXW) return 0.0;
   }
   if (segPipe(P, v, POLE, 0.12, LAMP.y)) return 0.0;
+  // The concrete blocks at the feet of the lamp pole and the pylon.
+  for (int i = 0; i < 3; i++) {
+    vec2 c = i == 0 ? POLE : vec2(PYX + (i == 1 ? -0.55 : 0.55), PYZ + 0.12);
+    if (segBox(P, v, vec3(c.x - 0.3, 0.0, c.y - 0.3), vec3(c.x + 0.3, 0.28, c.y + 0.3))) return 0.0;
+  }
   for (int i = 0; i < 2; i++) {
     if (segPipe(P, v, vec2(i == 0 ? -CXW + 0.3 : CXW - 0.3, CZ + 0.45), 0.07, CY1)) return 0.0;
     if (segPipe(P, v, vec2(PYX + (i == 0 ? -0.55 : 0.55), PYZ + 0.12), 0.1, 10.4)) return 0.0;

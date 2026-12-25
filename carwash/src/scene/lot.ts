@@ -180,6 +180,23 @@ void booth(vec3 P, vec3 D, inout float t) {
     sfEmit = sfAlb * WARM * uOut.w * (0.45 + 0.9 * smoothstep(1.65, 2.36, H.y));
   }
 }
+// A concrete block stands at the foot of the lamp pole and of each pylon leg.
+vec2 footAt(int i) { return i == 0 ? POLE : vec2(PYX + (i == 1 ? -0.55 : 0.55), PYZ + 0.12); }
+void footings(vec3 P, vec3 D, inout float t) {
+  for (int i = 0; i < 3; i++) {
+    vec2 c = footAt(i);
+    vec3 n;
+    vec2 bt = boxT(P, D, vec3(c.x - 0.3, 0.0, c.y - 0.3), vec3(c.x + 0.3, 0.28, c.y + 0.3), n);
+    if (bt.x <= 0.0 || bt.x >= bt.y || bt.x >= t) continue;
+    t = bt.x;
+    vec3 H = P + D * bt.x;
+    vec2 q = abs(n.x) > 0.5 ? H.zy : abs(n.z) > 0.5 ? H.xy : H.xz;
+    float grit = cwN(q * 14.0) * 0.5 + cwN(q * 41.0) * 0.5;
+    // Rust runs down the sides from the post; the edges are chipped pale.
+    float rust = n.y > 0.5 ? smoothstep(0.3, 0.1, length(H.xz - c)) : smoothstep(0.05, 0.28, H.y) * smoothstep(0.45, 0.7, cwN(vec2(q.x * 9.0, q.y * 2.0)));
+    sfSet(H, bumpN(n, H, 0.3), mix(vec3(0.46, 0.45, 0.42) * (0.7 + 0.4 * grit), RUST * 0.6, rust * 0.6), 0.9, 0.0);
+  }
+}
 // The lamp: a wooden pole, an arm, and the sodium head.
 void lampPost(vec3 P, vec3 D, inout float t) {
   float tp = pipeT(P, D, POLE, 0.12);
@@ -445,6 +462,7 @@ vec3 exterior(vec3 P, vec3 D, out float t) {
   booth(P, D, t);
   lampPost(P, D, t);
   pylon(P, D, t);
+  footings(P, D, t);
   if (uShot > 0.5) carBody(P, D, t);
   if (t >= 1e4) sfGlow(farView(D));
   return phonePoles(P, D, t, sfShade(D));
@@ -483,6 +501,7 @@ vec3 entranceLite(vec3 P, vec3 D, out float t) {
   booth(P, D, t);
   lampPost(P, D, t);
   pylon(P, D, t);
+  footings(P, D, t);
   if (t >= 1e4) sfGlow(farView(D));
   return phonePoles(P, D, t, sfShade(D));
 #endif
