@@ -113,7 +113,7 @@ const RAIN = /* glsl */`
 ${WATER}
 ${WET_GROUND}
 uniform vec4 uWet, uWetK;
-uniform float uWetRings;
+uniform vec3 uWetMore;
 uniform sampler2D uMirror2;
 uniform mat4 uMirrorAt;
 // How far a point lies under the open sky: the big parts over it keep it dry.
@@ -136,9 +136,9 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
   if (wet <= 0.0) return vec3(0.0);
   bool green = tone(GRASS) || tone(LEAF), street = p.y < 0.6;
   float pool = green ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
-  wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, green ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7));
+  wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, green ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
   float foot = min(length(dFdx(p.xz)), length(dFdy(p.xz)));
-  slope = wdRipple(p.xz, uWet.z, foot, uWet.y * uWetRings, pool, sig2);
+  slope = wdRipple(p.xz, uWet.z, foot, uWet.y * uWetMore.x, pool, sig2);
   k.rough = min(1.0, k.rough + sqrt(sig2));
   k.metal *= 1.0 - pool;
   // Water lies level, whatever the stone under it does.
@@ -172,7 +172,7 @@ radiance *= uMirror * smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1))
 iblIrradiance = vec3(0.0);
 if (ownWet.z > 0.0) {
   vec4 ownAt = uMirrorAt * vec4(vP.x, 0.08, vP.z, 1.0);
-  radiance = mix(radiance, wdMirror(uMirror2, ownAt.xy / ownAt.w, ownSlope, material.roughness, uWetK.w), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
+  radiance = mix(radiance, wdMirror(uMirror2, ownAt.xy / ownAt.w, ownSlope, material.roughness, uWetK.w, uWetMore.z), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
 }`);
   };
 }
