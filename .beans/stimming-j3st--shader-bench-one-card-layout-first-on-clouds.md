@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T07:06:53Z
+updated_at: 2026-12-25T07:09:30Z
 parent: stimming-sluc
 ---
 
@@ -40,3 +40,5 @@ Fire, 2026-12-24: it met the rules; it keeps its own burner scene. Cooling, Smok
 
 Billows, 2026-12-25: it met the rules; own smoke column scene. Two tips lose their unit words. Wiring tab shows. Seen in the pane.
 Fluid 3D, 2026-12-25: it met the rules; own gas box scene. Velocity damping shows '/s'. The front names both backends, so the head shows role, family and backends. Seen in the pane. Tom looks.
+
+Explosion, 2026-12-25: words and units only, no look changed. Cooling rate and Fallout rate show '/s'; one tip loses its unit words. Every Time of day and View pick has a tip; the five knobs that stand as buttons have tips. Yaw and Pitch are Camera yaw and Camera pitch, as on Water. Seen in the pane: the desert blast by day and the picks' tips. Not seen: the folded groups, the other kinds. Tom looks.

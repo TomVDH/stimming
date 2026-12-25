@@ -13,7 +13,7 @@ const D = {
 export const EXPLOSION_FX = {
   id: 'explosion', role: 'bundle', takes: { key: 'sunDir', keyColour: 'sun', ambient: 'sky', wind: 'wind' }, partners: ['fluid3d', 'billows', 'smoke'], group: 'Explosion', defaults: D,
   neutral: { depth: 0, fine: 0, swell: 0, turbulence: 0, vorticity: 0, flame: 0, flash: 0 },
-  units: { ...BILLOWS_FX.units, ceiling: [1, ' units', 0] },
+  units: { ...BILLOWS_FX.units, ceiling: [1, ' units', 0], cooling: [1, ' /s', 3], fallout: [1, ' /s', 3] },
   rows: [
     ...BILLOWS_FX.rows,
     ['swell', 'Thermal expansion', 0, 0.12, 0.001, D.swell, 'How fast hot smoke grows as it mixes with cold air.'],
@@ -23,7 +23,7 @@ export const EXPLOSION_FX = {
     ['cooling', 'Cooling rate', 0, 0.5, 0.005, D.cooling, 'Share of the heat lost each second.'],
     ['fallout', 'Fallout rate', 0, 0.1, 0.001, D.fallout, 'Share of the smoke that falls out each second.'],
     ['weight', 'Smoke weight', -2, 14, 0.1, D.weight, 'Pull per unit of smoke. High is water, which falls back.'],
-    ['ceiling', 'Stabilisation height', 0, 80, 1, D.ceiling, 'Where the cloud stops rising and spreads, in units. 0 is no limit.'],
+    ['ceiling', 'Stabilisation height', 0, 80, 1, D.ceiling, 'Where the cloud stops rising and spreads. 0 is no limit.'],
     ['lid', 'Stabilisation strength', 0, 1, 0.01, D.lid, 'How hard the rise stops there. Low lets the top go on climbing.'],
     ['boil', 'Latent heat', 0, 1.5, 0.01, D.boil, 'Heat that freezing water gives off in the cap. It pushes up new towers.'],
     ['moist', 'Humidity', 0, 1, 0.01, D.moist, 'Lifted damp air turns to rings and caps of white mist.'],
