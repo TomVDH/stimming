@@ -5,6 +5,7 @@ import { add, bend, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { curb } from './curb.ts';
 import { cycle } from './cycle.ts';
+import { furniture } from './furniture.ts';
 import { RAIL, rails } from './rails.ts';
 import { lamps } from './lamps.ts';
 import { signals } from './signals.ts';
@@ -235,6 +236,7 @@ for (const a of SIDES) for (const b of SIDES) {
 square();
 signals();
 cycle();
+furniture();
 lamps();
 wires();
 weld();

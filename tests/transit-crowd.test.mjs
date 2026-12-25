@@ -5,6 +5,7 @@ import { makeCrowd } from '../transit/src/crowd.ts';
 import { makeRail } from '../transit/src/rail.ts';
 import { makeTraffic } from '../transit/src/traffic.ts';
 import { FLOOR, STATION } from '../transit/src/dims.ts';
+import { BOLLARDS } from '../transit/src/furniture.ts';
 import { ON, ZEBRAS } from '../transit/src/zebras.ts';
 
 const DT = 1 / 20;
@@ -17,6 +18,13 @@ test('each end of a flight is a free place to stand', () => {
 
 test('each end of a crossing is a free place to stand', () => {
   for (const { a, b, ends, rides } of ZEBRAS) if (!rides) for (const [at, floor] of [[a, ends[0]], [b, ends[1]]]) assert.ok(free(floor, ...at), `${floor} ${at}`);
+});
+
+test('no bollard stands in a crossing, or where people walk', () => {
+  for (const [x, z] of BOLLARDS) {
+    for (const { a, b, rides } of ZEBRAS) if (!rides) for (const at of [a, b]) assert.ok(Math.hypot(at[0] - x, at[1] - z) > 1.2, `${x} ${z}`);
+    for (const id of Object.keys(FLOORS)) if (Math.abs(floorOf(id).y - FLOOR.pavement) < 0.01) assert.ok(!FLOORS[id].inside(x, z) || !free(id, x, z), `${id} ${x} ${z}`);
+  }
 });
 
 test('ten minutes: people cross before standing vehicles only, and nobody waits long', () => {

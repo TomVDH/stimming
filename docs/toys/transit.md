@@ -65,6 +65,8 @@ Tom, 2026-12-25: "add cyclists". They ride both ways on the path, 3 at night and
 
 The street's pavements have small grey concrete tiles of 30 cm. From afar they turn to one even tone, so they do not flicker. The station and the underground keep their big slabs. Each pavement ends in a pale concrete curb of 1 m pieces, with a gutter band beside it on the road.
 
+Each bus stop and tram platform has a yellow pole with a white plate, coloured line fields and a timetable. Grey street lamps stand along the front pavement and the left road, and low ones in the park. Black bollards with a white band keep the cars off the corners.
+
 The main road has a bus lane each way, in the kerb lane: to the right from the junction on, and to the left up to its stop line. A thick dashed line parts it, BUS stands on the road, and a blue sign stands beside it. Only buses use it, so cars from the avenue turn into the middle lane.
 
 Tom, 2026-12-25: "trains keep left". The trams and the subway keep right.
@@ -142,6 +144,7 @@ Local copies of shared code: none.
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 82 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
+| `src/furniture.ts` | 49 | Where the stop poles, the lamp posts and the bollards stand (pure) |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 211 | Every size (pure) |
@@ -150,7 +153,7 @@ Local copies of shared code: none.
 | `src/traffic.ts` | 273 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 53 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
-| `src/routes.ts` | 272 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/routes.ts` | 273 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 128 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
@@ -162,7 +165,7 @@ Local copies of shared code: none.
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
 | `src/time.ts` | 121 | The hour: the sun, the sky's light, the lamps and the exposure |
-| `src/scene/lamps.ts` | 51 | The night's lamps, and where they stand |
+| `src/scene/lamps.ts` | 82 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
@@ -176,15 +179,16 @@ Local copies of shared code: none.
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 191 | The block's materials: one surface a tone, and the sky that they mirror |
-| `src/scene/build.ts` | 240 | The block, level by level |
+| `src/scene/build.ts` | 242 | The block, level by level |
 | `src/scene/square.ts` | 155 | The station square: ground, roundabout, soil |
 | `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
 | `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
 | `src/scene/curb.ts` | 54 | The curbs and the gutter bands |
+| `src/scene/furniture.ts` | 50 | The stop poles and the bollards |
 | `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
 | `src/scene/bikes.ts` | 26 | The parked bicycles |
 | `src/scene/signs.ts` | 61 | The give-way signs and blue signs at the roundabout |
-| `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
+| `src/scene/stops.ts` | 35 | The square's bus stops: marks, shelters |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
 | `src/switches.ts` | 58 | The crossover and the siding: their ways, switches and signals (pure) |

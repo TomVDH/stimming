@@ -1,6 +1,7 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
 import { AVENUE, BAYS, BIKE_RAMP, BLOCK, COLS, CYCLE, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PARKING, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
 import type { Bay, Flight } from './dims.ts';
+import { LAMP_POSTS, STOP_POLES } from './furniture.ts';
 import { BUS_SIGNS, PEOPLE, POSTS, RING_SIGNS, TRAM_LIGHTS } from './lanes.ts';
 import { lengthOver, ZEBRAS } from './zebras.ts';
 
@@ -40,17 +41,17 @@ const within = (x: number, z: number, x0: number, x1: number, z0: number, z1: nu
 
 /** The junction's posts, on every floor that they stand on. */
 const LIGHTS = [...Object.values(POSTS), ...[...PEOPLE, ...TRAM_LIGHTS].filter(s => s.own).map(s => [s.x, s.z] as const)].map(([x, z]) => post(x, z, 0.12, 0.3));
-/** The signs at the ring and at the bus lanes. */
-const SIGNS = [...RING_SIGNS, ...BUS_SIGNS].map(({ x, z }) => post(x, z, 0.04, 0.3));
+/** The signs at the ring and at the bus lanes, the stop poles, and the lamp posts of the street. */
+const SIGNS = [...RING_SIGNS, ...BUS_SIGNS, ...STOP_POLES, ...LAMP_POSTS.filter(p => p.dz)].map(({ x, z }) => post(x, z, 0.05, 0.3));
 const F = FLIGHTS, [K0, K1] = AVENUE.kerb, STREET = FLOOR.pavement - UNDER.street, DARK = 95;
 // The station's front on the square: its kerb, and the inner edge of the pavement past the block.
 const KERB = SQUARE.fore[1], EDGE = KERB + SQUARE.side, [D0, D1] = SQUARE.door;
 // The avenue's kerbs at the ring, and the plaza's front kerb.
 const W = RING.x - RING.half, E = RING.x + RING.half, PLAZA = SQUARE.busIn[1], NARROW = SQUARE.walk[0];
-/** A bus stop's shelter and pole. out points from the kerb to the people. */
+/** A bus stop's shelter. out points from the kerb to the people. */
 function shelter(bay: Bay, kerb: number, out: 1 | -1): Wall[] {
   const dir = out, [x0, x1] = shelterOf(bay, dir), at = (d: number) => kerb + out * d;
-  return [wall(x0, x1, at(SHELTER.back - SHELTER.bench), at(SHELTER.back), 0.3), post(bay.front - dir * 0.3, at(1), 0.05, 0.3)];
+  return [wall(x0, x1, at(SHELTER.back - SHELTER.bench), at(SHELTER.back), 0.3)];
 }
 /** A tram platform on the square. kerb is its edge at the bus road, in is the way to the tracks. */
 const stand = (kerb: number, track: number, poles: number): Floor => ({
