@@ -1,11 +1,11 @@
 ---
 # stimming-l9vn
 title: 'Shared vehicles: the shunter, a small green locomotive'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-24T20:18:33Z
-updated_at: 2026-12-25T00:26:49Z
+updated_at: 2026-12-25T00:55:57Z
 parent: stimming-walm
 ---
 
@@ -17,3 +17,7 @@ Tom, 2026-12-24: "can we hav some switches and shunting in the diorama as well",
 - [x] Tom's look (Tom, 2026-12-24: "Good, build it")
 
 It starts to work with the timetable. No names, numbers or marks.
+
+## Summary of Changes
+
+The shunter is 9 m long, green and yellow. It works from the siding.
