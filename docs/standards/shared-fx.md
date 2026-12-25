@@ -46,6 +46,7 @@ These are related, but they are not one interchangeable shader:
 | Directional sky shading, palette, stars and haze | `sky.js` | Draws a sky and supplies a palette; usable without adopting one toy's full lighting setup. |
 | Sun, moon, day/night, key light and lamps by hour | `daytime.js` | Supplies lighting and palette values; it does not draw the sky. |
 | Weather values driven by a storm amount, with fog separate | `weather.js` | Coordinates several effects; it does not own their shader implementations. |
+| One storm, fog, wind and clock for a whole scene | `conditions.ts` | Keeps clouds, rain, sea and flags in step. Guide: `docs/guides/weather.md`. |
 | Rayleigh/Mie/ozone single scatter | `air.js` | A scattering part for a physically based atmosphere. |
 | Physical atmosphere and its CPU-side lighting | `atmosphere.js` | A higher-level physical-sky model; it is a separate approach from `sky.js`. New work takes `ATMOSPHERE_MULTI`: every bounce, so sunsets go orange. |
 | Sun/moon direction, phase, distance and rise/set | `sunmoon.js` | Date/place astronomy, not image shading. |

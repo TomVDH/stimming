@@ -11,7 +11,7 @@
 //   // It must also hold SKYBAKE_GLSL (atmosphere-gl.ts): the deck reads its sunlight by height.
 //   deck.set({ cover: 0.35, high: 0.4 });   // any of CLOUDDECK_FX's keys
 //   deck.light({ dir, gain, night: [r, g, b], haze, hazeKm, smoke });
-//   deck.move(seconds);
+//   deck.move(seconds, travel);             // travel comes from makeConditions(); without it the deck drifts by itself
 //   deck.view(camera);                      // each frame, before the scene draws
 //   // Host shaders take OVER_GLSL with deck.overU:
 //   //   c = cdOver(c, gl_FragCoord.xy / size);    the sky with the cloud over it
@@ -22,8 +22,8 @@ import type * as Three from 'three';
 import type { Camera, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { FIT } from './air.js';
 import { SMOKE } from './airmulti.js';
-import { CLOUDDECK_FX, deckCut, deckTop } from './clouddeck-fx.js';
-import type { DeckValues } from './clouddeck-fx.js';
+import { CLOUDDECK_FX, deckCut, deckStand, deckStep, deckTop, deckTravel } from './clouddeck-fx.js';
+import type { DeckTravel, DeckValues } from './clouddeck-fx.js';
 import { volTex } from './volnoise.js';
 import type { VolThree } from './volnoise.js';
 
@@ -49,7 +49,8 @@ export const DECK_GLSL = /* glsl */`
 precision highp sampler3D;
 uniform sampler3D uVol;
 uniform vec3 uCdSun, uCdNight, uCdEye;
-uniform vec2 uCdFrom;
+// Where the pattern stands for the low cloud and for the high sheet, in km.
+uniform vec2 uCdFrom, uCdFromHigh;
 uniform float uCdGain, uCdCut, uCdHigh, uCdTime, uCdBase, uCdTop, uCdSheet, uCdDens, uCdHaze, uCdHazeKm, uCdSmoke, uCdJit;
 const float CD_R = 6371.0;
 float cdStretch(float x) { return clamp((x - 0.56) / 0.35, 0.0, 1.0); }
@@ -75,7 +76,7 @@ float cdWisp(vec2 w, float y) { return cdRead((vec3(w.x, y * 1.3 - uCdTime * 0.0
 // Density at p (x, height, z in km), 0 to 1, then the sample's depth in its dome, lump size and lumped depth.
 // fine adds small lumps and wisps, for the eye's march only; near sets the wisps.
 vec4 cdShape(vec3 p, float edge, float near, bool fine) {
-  vec2 w = p.xz + uCdFrom + vec2(uCdTime * 0.012, uCdTime * 0.004);
+  vec2 w = p.xz + uCdFrom;
   float c = smoothstep(uCdCut - 0.1, uCdCut + 0.14, cdCover(w));
   if (c <= 0.001) return vec4(0.0, 0.0, 1.0, 0.0);
   // More cover makes bigger, closer cells.
@@ -174,7 +175,7 @@ vec4 cdMarch(vec3 d, int N, bool fine) {
   if (uCdHigh > 0.001 && d.y > 0.004) {
     float th = cdReach(d.y, uCdSheet);
     vec3 p = uCdEye + d * th;
-    vec2 w = p.xz + uCdFrom + vec2(uCdTime * 0.03, uCdTime * 0.011);
+    vec2 w = p.xz + uCdFromHigh;
     // Streaks lie along the wind; ripples cross them.
     vec2 q = vec2(w.x * 0.94 + w.y * 0.34, w.y * 0.94 - w.x * 0.34), sl = vec2(uCdSun.x * 0.94 + uCdSun.z * 0.34, uCdSun.z * 0.94 - uCdSun.x * 0.34);
     float fade = exp(-th * 0.011), od = cdSheetAt(q, fade, true) * 2.1;
@@ -261,7 +262,7 @@ export function makeCloudDeck(three: DeckThree, renderer: WebGLRenderer, { sky, 
   const V = () => ({ value: new three.Vector3() }), n = (value: number) => ({ value });
   const u = {
     uVol: { value: null as Texture | null },
-    uCdSun: V(), uCdNight: V(), uCdEye: V(), uCdFrom: { value: new three.Vector2() },
+    uCdSun: V(), uCdNight: V(), uCdEye: V(), uCdFrom: { value: new three.Vector2() }, uCdFromHigh: { value: new three.Vector2() },
     uCdGain: n(1), uCdCut: n(0.8), uCdHigh: n(0), uCdTime: n(0), uCdBase: n(look.base), uCdTop: n(look.top), uCdSheet: n(look.sheet), uCdDens: n(look.dens),
     uCdHaze: n(0), uCdHazeKm: n(0.6), uCdSmoke: n(0), uCdJit: n(0),
   };
@@ -293,6 +294,8 @@ export function makeCloudDeck(three: DeckThree, renderer: WebGLRenderer, { sky, 
   let frame = 0, tick = 0, domeFrame = 0, shadeDue = true, first = true, part = scale, most = 0.94;
   const size = new three.Vector2(), X = new three.Vector3(), Y = new three.Vector3(), Z = new three.Vector3();
   const NEED = 28, DOMES = 10;
+  let gone = deckTravel(0);
+  const stand = () => { const [x, z, hx, hz] = deckStand(look.pattern, gone); u.uCdFrom.value.set(x, z); u.uCdFromHigh.value.set(hx, hz); };
   const anew = () => { frame = 0; domeFrame = 0; shadeDue = true; };
   const paint = (q: Three.Mesh, t: WebGLRenderTarget) => { renderer.setRenderTarget(t); renderer.render(q, flat); };
   return {
@@ -310,7 +313,7 @@ export function makeCloudDeck(three: DeckThree, renderer: WebGLRenderer, { sky, 
       shadeU.uCdShadeBox.value.w = 1 - 0.85 * k;
       shadeU.uCdShadeBase.value = base * 1000;
       u.uCdHigh.value = Math.min(1, Math.max(0, look.high));
-      u.uCdFrom.value.set(look.pattern * 13.7, look.pattern * -9.1);
+      stand();
       anew();
     },
     /** The light: its direction, its scale in the frame, a floor for night, and the air's haze per km, its height and the smoke. */
@@ -321,13 +324,18 @@ export function makeCloudDeck(three: DeckThree, renderer: WebGLRenderer, { sky, 
       u.uCdHaze.value = haze; u.uCdHazeKm.value = hazeKm; u.uCdSmoke.value = smoke;
       anew();
     },
-    /** Sets the clock in seconds; the cloud drifts with it. */
-    move(t: number) {
-      const go = Math.abs(t - u.uCdTime.value);
+    /**
+     * Sets the clock in seconds; the tops boil with it.
+     * travel is how far the wind has carried the cloud, from makeConditions(). Without it the deck drifts by itself.
+     */
+    move(t: number, travel: DeckTravel = deckTravel(t)) {
+      const go = Math.max(Math.abs(t - u.uCdTime.value), deckStep(travel, gone));
       // Fast cloud keeps less of the last frame, so it does not smear.
       most = Math.max(0.7, 0.94 - 0.24 * go);
       if (!go) return;
       u.uCdTime.value = t;
+      gone = { low: { ...travel.low }, high: { ...travel.high } };
+      stand();
       domeFrame = Math.min(domeFrame, DOMES - 1);
       shadeDue = true;
     },

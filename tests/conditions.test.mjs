@@ -1,0 +1,62 @@
+// The scene's weather state (shared/conditions.ts): rain, clouds and sea go one way, on one clock.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { aloft, makeConditions } from '../shared/conditions.js';
+import { bayConditions } from '../shared/bay-light.js';
+import { DECK_DRIFT, deckStand, deckTravel } from '../shared/clouddeck-fx.js';
+import { ROLLERS } from '../shared/ocean-rollers.js';
+import { pfMotion, pfRain } from '../shared/precipfield.js';
+import { SEA_WIND, offshoreWind, weather } from '../shared/weather.js';
+
+const unit = ({ x, z }) => { const l = Math.hypot(x, z); return { x: x / l, z: z / l }; };
+const along = (a, b) => { const p = unit(a), q = unit(b); return p.x * q.x + p.z * q.z; };
+
+/** Each toy that runs on the state: how it makes it, and its source folder. A toy joins this list when it moves over. */
+const TOYS = {
+  albedo: { make: bayConditions, src: 'albedo/src/' },
+};
+
+for (const [toy, { make, src }] of Object.entries(TOYS)) {
+  test(`${toy}: rain, clouds and rollers go the same way in every weather`, () => {
+    for (const storm of [0.13, 0.5, 1]) for (const fog of [0, 0.4]) {
+      const now = make(storm, fog), start = now.time, from = structuredClone(now.travel), rain = pfMotion();
+      let drop;
+      for (let t = 0; t <= 60; t += 0.5) { now.to(start + t); drop = rain(0.5, now.wind(), pfRain(1)); assert.ok(along({ x: drop.vx, z: drop.vz }, now.clouds) > 0.95, `rain at ${t} s, storm ${storm}`); }
+      const gone = { x: now.travel.low.x - from.low.x, z: now.travel.low.z - from.low.z };
+      assert.ok(along(gone, now.steady()) > 0.999 && along(gone, { x: ROLLERS[0][0], z: ROLLERS[0][1] }) > 0.999, `clouds, storm ${storm}`);
+    }
+  });
+  test(`${toy}: no part keeps a wind or a cloud clock of its own`, () => {
+    for (const f of readdirSync(new URL(`../${src}`, import.meta.url)).filter(n => n.endsWith('.ts') || n.endsWith('.js'))) {
+      const code = readFileSync(new URL(`../${src}${f}`, import.meta.url), 'utf8');
+      assert.doesNotMatch(code, /\bwindAt\(|\boffshoreWind\(/, `${f}: take wind() or steady() from the state`);
+      for (const [call] of code.matchAll(/\bdeck\.move\([^)]*\)/g)) assert.match(call, /travel/, `${f}: ${call}`);
+    }
+  });
+}
+
+test('a new storm changes the clouds\u2019 pace, never their place', () => {
+  const now = makeConditions({ storm: 0.1 });
+  now.to(100);
+  const at = structuredClone(now.travel), slow = Math.hypot(now.clouds.x, now.clouds.z);
+  now.set({ storm: 1 });
+  assert.deepEqual(now.travel, at);
+  assert.ok(Math.hypot(now.clouds.x, now.clouds.z) > slow + 10);
+  now.to(100);
+  assert.deepEqual(now.travel, at);
+  now.to(130); now.to(100);
+  assert.ok(Math.abs(now.travel.low.x - at.low.x) < 1e-6, 'a jump back');
+});
+
+test('the first frame keeps the sky that the deck\u2019s own clock gives', () => {
+  const now = makeConditions({ time: 40 });
+  assert.deepEqual(deckStand(1, now.travel), deckStand(1, deckTravel(40)));
+  assert.ok(Math.abs(aloft(0) - Math.hypot(DECK_DRIFT.low.x, DECK_DRIFT.low.z)) < 1e-12);
+});
+
+test('the state gives weather()\u2019s values, and open sea its own wind', () => {
+  const now = makeConditions({ storm: 0.6, fog: 0.2, mean: k => offshoreWind(k) });
+  assert.deepEqual(now.air, weather(0.6, { fog: 0.2 }));
+  assert.ok(Math.abs(Math.hypot(now.steady().x, now.steady().z) - offshoreWind(0.6) * Math.hypot(SEA_WIND.x, SEA_WIND.z)) < 1e-9);
+});

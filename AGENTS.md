@@ -41,6 +41,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Any code | `docs/standards/code.md` |
 | Any effect, shader or post pass | `docs/standards/shared-fx.md`, `shared/AGENTS.md` (Files) and its `fxlab/` card |
 | Make, change or port a toy, step by step | `docs/guides/` (draft) |
+| Weather in a toy: clouds, rain, wind, sea | `docs/guides/weather.md` |
 | A TypeScript port or toy | `docs/standards/typescript.md` |
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
 | Instruction files, skills, memory | `docs/standards/agents.md` |

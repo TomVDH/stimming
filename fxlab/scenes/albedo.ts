@@ -5,7 +5,7 @@
 import { Color, DirectionalLight, EquirectangularReflectionMapping, Group, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, NearestFilter, NodeMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, PointLight, QuadMesh, RenderTarget, RepeatWrapping, Scene, SphereGeometry, UnsignedIntType, DepthTexture, Vector3 } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { BAY, bayAxis, bayWeather, makeBayLight } from '../../shared/bay-light.js';
+import { BAY, bayAxis, bayConditions, bayWeather, makeBayLight } from '../../shared/bay-light.js';
 import { AIR_KM, hazeSun, makeSkyBake, smokeSun } from '../../shared/atmosphere-tsl.js';
 import { SMOKE } from '../../shared/airmulti.js';
 import { makeCloudDeckTSL } from '../../shared/clouddeck-tsl.js';
@@ -227,7 +227,8 @@ export const makeAlbedo: MakeScene = renderer => {
   plane.set(v.plane);
   let lit = false, envDue = true, air = null;
   const light = () => {
-    const w = bayWeather(v.storm, v.fog);
+    now.set(v);
+    const w = now.air;
     const l = air = illuminate(v, { ...w, cover: v.cover }), { kd, kc, e } = l;
     u.e.value = e;
     u.night.value = l.night;
@@ -287,6 +288,8 @@ export const makeAlbedo: MakeScene = renderer => {
   };
 
   let drift = 0;
+  // The toy's own state: one wind for the clouds and the sea.
+  const now = bayConditions(v.storm, v.fog);
   const planeAt = new Vector3();
   const limits = { yaw: 24, pitch: 12, zoom: [0.8, 4] };
   const EYE = BAY.eye;
@@ -345,7 +348,8 @@ export const makeAlbedo: MakeScene = renderer => {
       u.planeM.value = plane.on ? plane.at.distanceTo(camera.position) : -99;
       u.px.value = 2 / (farCam.projectionMatrix.elements[5] * h);
       if (farTarget.width !== w || farTarget.height !== h) farTarget.setSize(w, h);
-      deck.move(BAY.time + drift);
+      now.to(BAY.time + drift);
+      deck.move(now.time, now.travel);
       deck.view(farCam, w, h);
       // The fill light waits for the clouds' map to stand still, then takes it once more.
       if (envDue) {

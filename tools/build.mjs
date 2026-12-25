@@ -155,6 +155,8 @@ menuEntries.push('shared/surfaces-gl.ts');
 menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
 menuEntries.push('shared/surfaces.ts');
+// The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
+menuEntries.push('shared/conditions.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
 menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
 // CRT screen: a phosphor tube face for raw WebGL2.

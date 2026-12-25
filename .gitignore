@@ -60,6 +60,7 @@ __pycache__/
 /shared/volnoise.js
 /shared/oilfire.js
 /shared/clouddeck.js
+/shared/conditions.js
 /shared/ocean.js
 /shared/ocean-recipe.js
 /shared/ocean-sky.js
