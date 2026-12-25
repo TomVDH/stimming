@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T08:37:27Z
+updated_at: 2026-12-25T08:42:36Z
 parent: stimming-9y5h
 ---
 
@@ -74,6 +74,7 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [ ] Headlamps: silver dishes, a rolled lip round the bowl, a collared bulb, prisms behind a smooth amber cover in a thin frame, all under a hazy plastic cover. On the test page, Tom's look is open
 - [x] Tail lamps: outline and inner lines measured on the photos, matte red and clear parts, bulb shadows. Tom: lights look good now. The lit lamps get their own test later
 - [ ] Glasshouse and trunk: windshield seal and black border, chrome line, painted mirror corner, recessed side glass, roof grooves and rear window measured on five photos; the boot lid flat with a tight rear fold. On the test page, Tom's look is open
+- [ ] Front bumper and grille, measured on two photos: a flat chrome band with wide lower curves, a grey bezel, a black mesh, a short middle bar, a painted panel with its own seam, a scooped lower opening and two-part amber lamps. On the test page, Tom's look is open
 - [ ] The close body builds in about 1 second: make it faster before it goes in
 - [ ] Tires
 - [ ] A basic interior, from photos
