@@ -30,6 +30,18 @@ function boxOf(ring) {
   return best;
 }
 
+// Where the map has no height, a larger building takes one from a known neighbour of its size.
+let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const sure = s => s.how === 'height' || s.how === 'levels';
+for (const s of solids) s.mid = middle(s.ring);
+const known = solids.filter(sure);
+let lent = 0;
+for (const s of solids) {
+  if (sure(s) || s.how === 'surface' || s.size < 260) continue;
+  const far = k => Math.hypot(k.mid[0] - s.mid[0], k.mid[1] - s.mid[1]);
+  const like = known.filter(k => k.size > s.size * 0.45 && k.size < s.size * 2.2 && far(k) < 500).sort((p, q) => far(p) - far(q)).slice(0, 5);
+  if (like.length > 2) { s.h = Math.min(24, like[Math.floor(rnd() * like.length)].h); s.lent = true; lent++; }
+}
 const city = [];
 /** The arranged blocks of build.py fill this part, so no map building stands in it. */
 const arranged = m => Math.abs(across(m)) < 226 && down(m) > -60 && down(m) < 618;
@@ -38,16 +50,15 @@ for (const s of solids) {
   if (arranged(m)) continue;
   // A small building within 2.6 km takes a gable. `known` is true when the map gives the height.
   const b = boxOf(s.ring), gable = s.kind === 0 && d < 2600 && s.size > b.size * 0.7;
-  city.push({ ring: s.ring.map(([x, z]) => [+x.toFixed(1), +(-z).toFixed(1)]), base: s.base, h: s.h, kind: s.kind, known: s.how === 'height' || s.how === 'levels', d: Math.round(d), ...(gable && { box: [b.x, b.y, b.w, b.d, b.turn].map(v => +v.toFixed(3)) }) });
+  city.push({ ring: s.ring.map(([x, z]) => [+x.toFixed(1), +(-z).toFixed(1)]), base: s.base, h: s.h, kind: s.kind, known: sure(s) || !!s.lent, d: Math.round(d), ...(gable && { box: [b.x, b.y, b.w, b.d, b.turn].map(v => +v.toFixed(3)) }) });
 }
 
-let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const centres = solids.map(s => middle(s.ring)), trees = [];
-while (trees.length < 2400) {
+while (trees.length < 4200) {
   const r = 230 + 2500 * rnd() ** 1.25, b = 255 + rnd() * 75, x = Math.sin(b * rad) * r, z = -Math.cos(b * rad) * r, y = ground(b, r);
   if (y < 1 || arranged([x, z]) || (Math.abs(across([x, z])) < 11 && down([x, z]) < 1100) || centres.some(c => Math.abs(c[0] - x) < 7 && Math.abs(c[1] - z) < 7)) continue;
   trees.push([+x.toFixed(1), +(-z).toFixed(1), +y.toFixed(2), +rnd().toFixed(3), +rnd().toFixed(3)]);
 }
 const fan = []; for (let j = 0; j < head.rings; j++) for (let i = 0; i < head.cols; i++) fan.push(+land[j * head.cols + i].toFixed(1));
 writeFileSync(process.argv[3], JSON.stringify({ axis: head.axis, length: head.length, profile: head.profile, crossings: head.crossings, bearing: head.bearing, half: head.half, cols: head.cols, rings: head.rings, radii: head.radii, land: fan, city, trees }));
-console.log(`${city.length} city buildings, ${city.filter(c => c.known).length} with a known height, ${city.filter(c => c.box).length} gabled, ${trees.length} trees`);
+console.log(`${city.length} city buildings, ${city.filter(c => c.known).length} with a height, ${lent} of those lent by a neighbour, ${city.filter(c => c.box).length} gabled, ${trees.length} trees`);

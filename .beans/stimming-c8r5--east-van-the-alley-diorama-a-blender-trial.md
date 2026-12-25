@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:57:19Z
-updated_at: 2026-12-25T11:01:06Z
+updated_at: 2026-12-25T11:04:08Z
 parent: stimming-fyt4
 ---
 
@@ -34,3 +34,5 @@ Tom, 2026-12-25: "let's try with blender first here for the heck of it". The thr
 - Tom: "We are missing OSM height ata from the city in between incl the PoV". True: the page's file keeps only what the eye sees, so 5,371 of 7,538 buildings never reached Blender, and the composed view dropped a whole band. `view.mjs drive --open <file>` now writes them all.
 - Heights are still missing for most of the middle city: 90% of buildings from 640 to 1650 m have none in OpenStreetMap. The 30 m height map cannot give them (tested: worse than the default). The city's 2009 roof pieces can; Tom's yes to that download is open.
 - Budget now: 1.8 million triangles, 173 draw calls, from 10.3 million.
+
+- Tom: "no we are missing OSM building height DTES strathcone -- stretch between downtown and us". Measured in OpenStreetMap: Strathcona has a height or floor count on 177 of 1,210 buildings, the Downtown Eastside on 547 of 758. The gap is in the map, not in the import. Larger buildings with no height now take one from a known neighbour of like size (`export.mjs`); houses keep a guess. The city's 2009 roof pieces cover the stretch with 2,396 records; not downloaded.
