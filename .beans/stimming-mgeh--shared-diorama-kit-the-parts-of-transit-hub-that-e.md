@@ -34,6 +34,8 @@ The code that a cut-open diorama needs moves out of `transit/` into `shared/dior
 - [x] Fronts for the three effects that had none: `shade-fx.ts`, `puddle-fx.ts`, `rain-fx.ts`. Their rows stand in Transit hub's Dev sheet
 - [x] `node tools/benchuse.mjs`
 - [ ] Tom's look at the six cards
+- [ ] Tom's call: Puddle mirror is a card and a front of its own for now, which is this chat's pick. The other way is an extension of Wet ground
+- [ ] Tom's call: may the kit stay WebGL2 only under "WebGPU first"? Until then it is a debt of all six cards
 - [ ] The kit's `weather.ts` keeps its own wetness. The shared Weather driver gives `wet` now (`stimming-i5ra`): take it from there when Transit hub looks the same
 - [ ] Debt: the kit's effects are WebGL2 only, and the standard says WebGPU first
 

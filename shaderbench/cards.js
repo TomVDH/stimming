@@ -457,7 +457,7 @@ const onBlock = (fx, views, start, more) => ({
     ['View', 'Where the camera stands.', views.map(([n, at, tip]) => [n, Object.keys(at).every(k => v[k] === at[k]), at, tip])]],
   read: (_v, { live }) => [['', '', 'WebGL2 only'], ...(live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : [])],
   fmt: { hour: clockOf }, units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2], height: [1, ' m', 1], depth: [1, ' m', 1] },
-  ...fromFront(fx, BLOCK_LAB, BLOCK_TIPS), names: { full: ['Off', 'On'] }, ...more,
+  ...fromFront(fx, BLOCK_LAB, BLOCK_TIPS), names: { full: ['Off', 'On'] }, nameTips: { full: ['The plain shadow map and a soft light.', 'Bounced light, traced shadows and reflections.'] }, ...more,
 });
 const BLOCK_WIDE = ['Whole block', { yaw: 28, pitch: 20, zoom: 1, height: -0.6, depth: -3 }, 'The block from its open corner.'];
 const BLOCK_STREET = ['Street', { yaw: 24, pitch: 16, zoom: 2.4, height: 0.6, depth: -3 }, 'Close over the road.'];
