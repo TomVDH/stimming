@@ -4,6 +4,7 @@ import { pose, TRACK, TRACK_IDS } from '../lanes.ts';
 import { bend, box, into, plate, prism } from './grey.ts';
 import { park } from './park.ts';
 import { streetRails } from './rails.ts';
+import { signs } from './signs.ts';
 import { inBay, stops } from './stops.ts';
 
 type Point = [number, number];
@@ -17,7 +18,7 @@ const pave = (x0: number, x1: number, z0: number, z1: number) => box('floor', x0
 const mark = (x0: number, x1: number, z0: number, z1: number) => box('paint', x0, x1, 0, 0.02, z0, z1);
 /** Points on a circle round the ring's middle, from angle a to b. */
 const arc = (r: number, a: number, b: number, n = 24): Point[] => Array.from({ length: n + 1 }, (_, i) => {
-  const t = a + (b - a) * i / n;
+  const t = n ? a + (b - a) * i / n : a;
   return [RING.x + r * Math.cos(t), RING.z + r * Math.sin(t)];
 });
 
@@ -88,11 +89,11 @@ function ring() {
     const a = Math.PI * 2 * (i + 0.5) / 18;
     if (free(mid, a, 2)) dash(mid, a, 2, 0.12);
   }
-  // Short dashes stand where each arm gives way to the ring.
-  const line = RING.out + 0.3, gives = (x: number, z: number) => z > 0 && (x > 1.1 && x < RING.half - 0.3 || x < -RING.half - 0.3 && z > busOut[1] - RING.z + 0.3);
-  for (let i = 0; i < 102; i++) {
-    const a = Math.PI * 2 * i / 102, x = line * Math.cos(a), z = line * Math.sin(a);
-    if ((gives(x, z) || gives(-x, -z)) && free(line, a, 1.2)) dash(line, a, 0.6, 0.4);
+  // White triangles stand where each arm gives way to the ring. Their tips point at the drivers who wait.
+  const TEETH = 136, line = RING.out + 0.4, gives = (x: number, z: number) => z > 0 && (x > 1.1 && x < RING.half - 0.3 || x < -RING.half - 0.3 && z > busOut[1] - RING.z + 0.3);
+  for (let i = 0; i < TEETH; i++) {
+    const a = Math.PI * 2 * i / TEETH, x = line * Math.cos(a), z = line * Math.sin(a);
+    if ((gives(x, z) || gives(-x, -z)) && free(line, a, 1.2)) plate('paint', [...arc(line - 0.35, a - 0.26 / line, a + 0.26 / line, 1), ...arc(line + 0.35, a, a, 0)], 0, 0.02);
   }
 }
 
@@ -124,6 +125,7 @@ export function square() {
   ground();
   ring();
   marks();
+  signs();
   stops();
   park();
   // Soil lies under it all. It goes when the camera looks from this side.

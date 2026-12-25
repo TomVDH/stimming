@@ -138,11 +138,11 @@ Local copies of shared code: none.
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
 | `src/dims.ts` | 181 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
-| `src/lanes.ts` | 299 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
+| `src/lanes.ts` | 310 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 259 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
-| `src/routes.ts` | 268 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/routes.ts` | 270 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 117 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
@@ -169,7 +169,8 @@ Local copies of shared code: none.
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 180 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 213 | The block, level by level |
-| `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
+| `src/scene/square.ts` | 133 | The station square: ground, roundabout, soil |
+| `src/scene/signs.ts` | 42 | The give-way signs and blue signs at the roundabout |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |

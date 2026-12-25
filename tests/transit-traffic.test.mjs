@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIVE, lengthOf, PATHS, PEOPLE, pose, POSTS, STOP, TRAM_LIGHTS, WAYS } from '../transit/src/lanes.ts';
+import { GIVE, lengthOf, PATHS, PEOPLE, pose, POSTS, RING_SIGNS, STOP, TRAM_LIGHTS, WAYS } from '../transit/src/lanes.ts';
 import { BUS, lamp, LIGHTS, LONG, makeTraffic, walk } from '../transit/src/traffic.ts';
 import { AVENUE, BAYS, DOOR, LEFT, LINE, RING, SQUARE, STRIP } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
@@ -48,6 +48,15 @@ test('the posts for people and trams stand clear of all vehicles', () => {
     // Half a bus or a tram, and the post.
     for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s), d = Math.hypot(p.x - x, p.z - z); assert.ok(d > 1.6, `${w} at the post ${x.toFixed(1)}, ${z.toFixed(1)}: ${d.toFixed(2)}`); }
     for (const line of Object.values(LINE)) assert.ok(Math.abs(z - line) > 1.6, `a tram at the post ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  }
+});
+
+test('each arm of the ring has its signs on both sides, clear of all vehicles', () => {
+  assert.equal(RING_SIGNS.length, 8);
+  for (const { x, z, dx, dz } of RING_SIGNS) {
+    // The ring lies ahead of the drivers who read them.
+    assert.ok((RING.x - x) * dx + (RING.z - z) * dz > RING.out + 2);
+    for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s), d = Math.hypot(p.x - x, p.z - z); assert.ok(d > 1.7, `${w} at the sign ${x.toFixed(1)}, ${z.toFixed(1)}: ${d.toFixed(2)}`); }
   }
 });
 

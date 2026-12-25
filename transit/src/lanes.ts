@@ -209,6 +209,17 @@ const ALL = Object.keys(WAYS) as AnyId[];
 /** The point and heading at s metres along a path. It runs on past both ends. */
 export const pose = (id: AnyId, s: number, out: Pose = { x: 0, z: 0, dx: 1, dz: 0 }): Pose => poseOn(WAYS[id], s, out);
 
+// Each stands this far before its crossing, and this far in from the kerb.
+const AHEAD = 0.45, INSET = 0.55;
+/** The signs at the ring: x, z and the way of the drivers who read them. Each arm has one on the right and one on the left, before its crossing. */
+export const RING_SIGNS = (() => {
+  const { walk: [front, behind], west: left, cross: [right], busOut, busIn } = SQUARE, W = RING.x - RING.half, E = RING.x + RING.half;
+  const n = front + 1.7 + AHEAD, s = behind - 1.7 - AHEAD, w = left - 1.7 - AHEAD, e = right + 1.7 + AHEAD;
+  return [
+    { x: E + INSET, z: n, dx: 0, dz: -1 }, { x: RING.x, z: n, dx: 0, dz: -1 }, { x: W - INSET, z: s, dx: 0, dz: 1 }, { x: RING.x, z: s, dx: 0, dz: 1 },
+    { x: w, z: busOut[0] + INSET, dx: 1, dz: 0 }, { x: w, z: busOut[1] - INSET, dx: 1, dz: 0 }, { x: e, z: busIn[1] - INSET, dx: -1, dz: 0 }, { x: e, z: busIn[0] + INSET, dx: -1, dz: 0 },
+  ];
+})();
 // The depth of the last line before the avenue's crossing at the ring.
 const WALK = SQUARE.walk[0] + 2.1;
 const P = { x: 0, z: 0, dx: 1, dz: 0 }, Q = { ...P };

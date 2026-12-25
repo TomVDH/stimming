@@ -1,7 +1,7 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
 import { AVENUE, BAYS, BLOCK, COLS, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
 import type { Bay, Flight } from './dims.ts';
-import { PEOPLE, POSTS, TRAM_LIGHTS } from './lanes.ts';
+import { PEOPLE, POSTS, RING_SIGNS, TRAM_LIGHTS } from './lanes.ts';
 import { lengthOver, ZEBRAS } from './zebras.ts';
 
 /** One side of a wall: the way out of it, and how far out it lies. */
@@ -40,6 +40,8 @@ const within = (x: number, z: number, x0: number, x1: number, z0: number, z1: nu
 
 /** The junction's posts, on every floor that they stand on. */
 const LIGHTS = [...Object.values(POSTS), ...[...PEOPLE, ...TRAM_LIGHTS].filter(s => s.own).map(s => [s.x, s.z] as const)].map(([x, z]) => post(x, z, 0.12, 0.3));
+/** The signs at the ring. */
+const SIGNS = RING_SIGNS.map(({ x, z }) => post(x, z, 0.04, 0.3));
 const F = FLIGHTS, [K0, K1] = AVENUE.kerb, STREET = FLOOR.pavement - UNDER.street, DARK = 95;
 // The station's front on the square: its kerb, and the inner edge of the pavement past the block.
 const KERB = SQUARE.fore[1], EDGE = KERB + SQUARE.side, [D0, D1] = SQUARE.door;
@@ -54,7 +56,7 @@ function shelter(bay: Bay, kerb: number, out: 1 | -1): Wall[] {
 const stand = (kerb: number, track: number, poles: number): Floor => ({
   y: FLOOR.platform, lane: 0.6, rise: (x, z) => standY(x, Math.abs(z - kerb)),
   inside: (x, z) => within(x, z, -20, 42, Math.min(kerb, track) + 0.3, Math.max(kerb, track) - 0.3),
-  walls: SQUARE_WIRE.poles.map(x => post(x, poles, 0.1, 0.3)),
+  walls: [...SQUARE_WIRE.poles.map(x => post(x, poles, 0.1, 0.3)), ...SIGNS],
 });
 const median = (z: number): Floor => ({ y: FLOOR.road, lane: 0, walls: [], inside: (x, pz) => within(x, pz, RING.x - 0.8, RING.x + 0.8, z - 1.3, z + 1.3) });
 const lift = post(LIFT.x, LIFT.z, LIFT.w / 2, 0.28);
@@ -95,7 +97,7 @@ export const FLOORS = {
       wall(HALL_X, D0, BLOCK.back + 0.6, BLOCK.back, 0.3), wall(D1, BLOCK.x1, BLOCK.back + 0.6, BLOCK.back, 0.3), ...DOOR_PIERS.map(x => wall(x - 0.3, x + 0.3, BLOCK.back + 0.6, BLOCK.back, 0.35)),
       // The doorways' piers in the front wall.
       ...Array.from({ length: Math.ceil((BLOCK.x1 - HALL_X) / 9.7) }, (_, i) => wall(HALL_X + i * 9.7, HALL_X + i * 9.7 + 2.2, -22, -22.5, 0.35)),
-      ...LIGHTS, ...piers, top(F.hallNear, STREET), top(F.hallFar, STREET), foot(F.p1Left), foot(F.p1Right), foot(F.p2Left), foot(F.p2Right), foot(F.p3Left), foot(F.p3Right),
+      ...LIGHTS, ...SIGNS, ...piers, top(F.hallNear, STREET), top(F.hallFar, STREET), foot(F.p1Left), foot(F.p1Right), foot(F.p2Left), foot(F.p2Right), foot(F.p3Left), foot(F.p3Right),
     ],
   },
   island: {
@@ -124,7 +126,7 @@ export const FLOORS = {
     y: FLOOR.pavement, lane: 0.6,
     inside: (x, z) => within(x, z, E + 0.3, BLOCK.x1 - 0.3, SQUARE_BACK + 0.3, PLAZA - 0.3) || within(x, z, BLOCK.x1 - 1, 93, PLAZA - 3.7, PLAZA - 0.3) || within(x, z, E + 0.3, E + 3.7, FAR_BACK + 2, SQUARE_BACK + 1),
     walls: [
-      ...[PARK.corner, ...PARK.lawns].map(l => round(l.line, 0.35)), ...BAYS.far.flatMap(b => shelter(b, PLAZA, -1)),
+      ...[PARK.corner, ...PARK.lawns].map(l => round(l.line, 0.35)), ...BAYS.far.flatMap(b => shelter(b, PLAZA, -1)), ...SIGNS,
       wall(E, E + 4, PLAZA, PLAZA - 4, 0.3), wall(E + 4, DARK, SQUARE_BACK, FAR_BACK, 0.3), wall(BLOCK.x1, DARK, PLAZA - 4, FAR_BACK, 0.3),
     ],
   },
@@ -133,7 +135,7 @@ export const FLOORS = {
     y: FLOOR.pavement, lane: 0.5,
     inside: (x, z) => within(x, z, -93, W - 0.3, PLAZA - 3.7, PLAZA - 0.3) || within(x, z, BLOCK.x0 + 0.3, W - 0.3, SQUARE_BACK + 0.3, PLAZA - 0.3) || within(x, z, W - 3.7, W - 0.3, FAR_BACK + 2, SQUARE_BACK + 1),
     walls: [
-      ...PARK.lawns.map(l => round(l.line, 0.35)), wall(W, W - 4, PLAZA, PLAZA - 4, 0.3),
+      ...PARK.lawns.map(l => round(l.line, 0.35)), ...SIGNS, wall(W, W - 4, PLAZA, PLAZA - 4, 0.3),
       wall(-DARK, BLOCK.x0, PLAZA - 4, FAR_BACK, 0.3), wall(-DARK, W - 4, SQUARE_BACK, FAR_BACK, 0.3),
     ],
   },
@@ -143,7 +145,7 @@ export const FLOORS = {
   westBack: {
     y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 0.3, -21.7, -17) || within(x, z, K0 - 5.7, K0 - 0.3, EDGE - 0.4, -17) || within(x, z, -93, K0 - 0.9, KERB + 0.3, EDGE - 0.3)
       || within(x, z, K0 - 1, W - 0.6, NARROW - 1.8, NARROW + 1.8),
-    walls: [wall(-DARK, K0 - 6, -22, EDGE, 0.3), wall(K0, W + 1, -17, NARROW + 2, 0.3), wall(W - 4, W + 1, KERB, NARROW - 2, 0.3), ...LIGHTS, ...piers],
+    walls: [wall(-DARK, K0 - 6, -22, EDGE, 0.3), wall(K0, W + 1, -17, NARROW + 2, 0.3), wall(W - 4, W + 1, KERB, NARROW - 2, 0.3), ...LIGHTS, ...SIGNS, ...piers],
   },
   westFront: {
     y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 4, 15.9, 20.3) || within(x, z, K0 - 5.7, K0 - 0.3, 19.6, 69),
