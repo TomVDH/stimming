@@ -146,6 +146,10 @@ const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], underwater: ['nitro', 'fl
 /** Knobs that stand as buttons at the top. */
 const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes']);
 const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: EXPLOSION_PITCH[v.kind] ?? 1, zoom: z }], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }], ['High', { pitch: 16, zoom: z * 0.95 }], ['Above', { pitch: 48, zoom: z * 0.9 }]]; };
+/** The kinds that explosion-tsl.js draws so far; the others draw on WebGL2 (stimming-b15g). */
+const EXPLOSION_GPU = ['desert', 'ocean', 'underwater'], onGpu = v => v.backend !== 'webgl2' && EXPLOSION_GPU.includes(v.kind);
+/** What a kind sets on the card. */
+const explosionLoads = id => ({ ...kindValues(id), light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 });
 const explosionChips = v => [
   ['Jump to', 'Set it off again and run fast to this moment.', EXPLOSION_AT[v.kind].map(([n, at]) => [n, false, { go: at, goes: v.goes + 1 }, `${at} s after it goes off.`])],
   ['Time scale', 'How fast time runs. 1 is real speed.', [0.25, 0.5, 1, 2, 4].map(x => pick(v, 'rate', x, `${x}\u00d7`, x === 1 ? 'Real speed.' : x < 1 ? 'Slow motion.' : 'Fast.'))],
@@ -613,11 +617,12 @@ export const BENCH = {
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]], units: { life: [1, ' s', 0], lobe: [1, ' units', 1], sun: [1, '\u00b0', 0], wind: [100, ' %', 0] },
     ...fromFront(BILLOWS_FX, [['emit', 'Emission', 0, 1.5, 0.05, 1], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['sun', 'Sun azimuth', -180, 180, 1, -70]], { emit: 'How much smoke and heat the vent lets out.', wind: 'Leans the column.', sun: 'Where the sun stands. 0 is behind the camera, 180 behind the smoke.' }) },
   // Volcano's column, three nuclear blasts and fifteen others on one gas (stimming-fdso, stimming-09mp, stimming-cx80, stimming-r3ci); each kind brings its own numbers and its light.
-  explosion: { name: 'Explosion', file: 'explosion.js',
-    family: 'fire', scene: 'Dry plain', sheet: true, load: () => import('./explosionbench.js'), needs: 'WebGL2', run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
-    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, { ...kindValues(id), light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 }])) }],
-    chips: explosionChips, hide: (k, v) => EXPLOSION_CHIPPED.has(k) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
-    read: (_v, { live }) => (live.age >= 0 ? [['Time', live.age.toFixed(1), ' s'], ['Shock front', live.front ? (live.front / 1000).toFixed(1) : '\u2013', live.front ? ' km' : ''], ['', String(live.fps), ' fps']] : []),
+  explosion: { name: 'Explosion', file: 'explosion-tsl.js',
+    family: 'fire', scene: 'Dry plain', sheet: true, load: v => (onGpu(v) ? import('./nukebench.js') : import('./explosionbench.js')), key: v => (EXPLOSION_GPU.includes(v.kind) ? 'explosion-nuke' : 'explosion'), needs: 'WebGPU',
+    start: { kind: 'desert', ...explosionLoads('desert') }, run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
+    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, explosionLoads(id)])) }],
+    chips: explosionChips, hide: (k, v) => (k === 'backend' ? !EXPLOSION_GPU.includes(v.kind) : EXPLOSION_CHIPPED.has(k)) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
+    read: (v, { live }) => (live.age >= 0 ? [...(EXPLOSION_GPU.includes(v.kind) ? [] : [['Backend', 'WebGL2', '']]), ['Time', live.age.toFixed(1), ' s'], ['Shock front', live.front ? (live.front / 1000).toFixed(1) : '\u2013', live.front ? ' km' : ''], ['', String(live.fps), ' fps']] : []),
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]],
     units: { life: [1, ' s', 0], lobe: [1, ' units', 1], ceiling: [1, ' units', 0], power: [100, ' %', 0], wind: [100, ' %', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
     ...fromFront(EXPLOSION_FX, [['power', 'Yield', 0, 1, 0.05, 0.7], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['yaw', 'Yaw', -180, 180, 1, 25], ['pitch', 'Pitch', 0, 60, 0.5, 1], ['zoom', 'Zoom', 0.5, 4, 0.05, 1],

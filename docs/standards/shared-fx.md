@@ -79,8 +79,11 @@ Tom, 2026-12-24: "we need to stanardize or break them in purpose-forward modules
 | Move the gas | `fluid3d-tsl.ts` | `fluid3d.ts` in a box, `fluid2d.ts` in a plane |
 | Shape the lobes | `billows-tsl.ts`, with its light | `billows.ts` |
 | Light the smoke | in `billows-tsl.ts` and `fire.js` | `smoke.js` |
-| Flames | `fire.js` | `oilfire.ts`; the fuel fire inside `explosion.ts` |
-| Ready effects | `fire.js`, `jet.ts` | `explosion.ts`, `smoke2d.ts` |
+| Put smoke and heat in | `sources-tsl.ts` | inside `explosion.ts` |
+| Flames | `flame-tsl.ts` in smoke, `fire.js` alone | `oilfire.ts`; the fuel fire inside `explosion.ts` |
+| Mist rings and shrouds | `mist-tsl.ts` | inside `explosion.ts` |
+| Shock front, dust ring | `shockwave-tsl.ts` | `SHOCK_GLSL` in `explosion.ts` |
+| Ready effects | `explosion-tsl.ts`, `fire.js`, `jet.ts` | `explosion.ts`, `smoke2d.ts` |
 
 ## Names
 

@@ -65,3 +65,11 @@ test('the two noise sets keep one strength through a turn, and a fresh set is hi
   for (let t = 0; t <= 1; t += 0.05) assert.ok(Math.abs(billowWeight(t) ** 2 + billowWeight((t + 0.5) % 1) ** 2 - 1) < 1e-9, `at ${t}`);
   assert.ok(billowWeight(0) < 1e-9 && billowWeight(1) < 1e-9);
 });
+
+test('the card draws a kind on WebGPU only when the module has every part for it', async () => {
+  const { NOT_YET } = await import('../shared/explosion-tsl.js');
+  const card = BENCH.explosion, gpu = Object.keys(EXPLOSION_KINDS).filter(kind => !card.hide('backend', { kind }));
+  assert.ok(gpu.includes(card.start.kind), 'it opens on WebGPU');
+  for (const kind of gpu) assert.ok(!NOT_YET.includes(kind), kind);
+  for (const kind of NOT_YET) assert.ok(kind in EXPLOSION_KINDS, kind);
+});

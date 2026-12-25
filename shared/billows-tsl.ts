@@ -34,6 +34,10 @@ export function createBillows({
   // The world height of solid ground: no ray sees the gas under it. Default: the box's floor.
   floor: ground = center[1] - size[1] / 2,
   noise = 64,
+  // The smoke's colour at a dye sample, for gas that holds more than one kind. Default: u.tint.
+  tint = null,
+  // The fire in the smoke: flame-tsl.ts, or anything with its heat() and light().
+  flame = null,
   // What the gas holds at a dye sample: smoke, then the share of it that is soft mist.
   body = s => TSL.vec2(s.r, 0),
 }) {
@@ -58,10 +62,8 @@ export function createBillows({
     absorb: uniform(2), ambient: uniform(0.5), powder: uniform(0.59), multi: uniform(1), g: uniform(0.55),
     // The sun, the sky, and the light that comes back up from the ground.
     sunDir: uniform(new THREE.Vector3(0, 1, 0)), sun: uniform(new THREE.Color(0, 0, 0)), sky: uniform(new THREE.Color(0.085, 0.1, 0.155)), bounce: uniform(new THREE.Color(0, 0, 0)),
-    // A fire: its place, its light, and how far that light reaches.
-    fireAt: uniform(new THREE.Vector3()), fire: uniform(new THREE.Color(0, 0, 0)), reach: uniform(28.571 * UNIT),
-    // Light that the hot gas gives off, and the heat at which it starts.
-    flame: uniform(0), flameAt: uniform(2.5),
+    // A fire: its place, its light, the glow that it throws on the undersides, and how far both reach.
+    fireAt: uniform(new THREE.Vector3()), fire: uniform(new THREE.Color(0, 0, 0)), under: uniform(new THREE.Color(0, 0, 0)), reach: uniform(28.571 * UNIT),
   };
 
   /* ---------- grids ---------- */
@@ -87,7 +89,10 @@ export function createBillows({
   /* ---------- reads: c is a place in gas cells ---------- */
   const dyeAt = c => gas.dye.sample(c.div(NF)).level(0);
   // The gas's walls count as empty air.
-  const thick = c => { const b = body(dyeAt(c)).x, w = min(c, NF.sub(c)); return b.mul(smoothstep(-1, 1, min(w.x, min(w.y, w.z)))); };
+  const walls = c => { const w = min(c, NF.sub(c)); return smoothstep(-1, 1, min(w.x, min(w.y, w.z))); };
+  const thick = c => body(dyeAt(c)).x.mul(walls(c));
+  // The smoke with no mist in it.
+  const solid = c => { const b = body(dyeAt(c)).toVar(); return b.x.mul(b.y.oneMinus()).mul(walls(c)); };
   const driftAt = c => drift.map(d => d.read.sample(c.div(NF)).level(0).xyz);
   const turned = (w, a, b) => dot(w, vec2(a, b).sub(VOL_MEAN));
   // Round lobes that ride the gas, 0 in a crease and 1 on a crown.
@@ -105,7 +110,8 @@ export function createBillows({
   // The depth inside the billowed smoke: over 0 is smoke. Mist has soft, shallow lobes.
   const bulge = (b, n) => b.x.div(b.x.add(0.22)).sub(u.depth.mul(n.oneMinus()).mul(u.fade.mul(0.7).mul(smoothstep(0.02, 0.28, b.x).oneMinus()).oneMinus()).mul(b.y.mul(0.9).oneMinus()));
   // The smoke that the lobes cut into, and its share of mist. A fine grid holds a hard edge that leaves the lobes no room, so this copy is soft.
-  const skinAt = c => vec2(shadeNode.sample(c.div(NF)).level(0).w, body(dyeAt(c)).y);
+  // Mist keeps its own thin, sharp shape.
+  const skinAt = c => { const b = body(dyeAt(c)).toVar(), mist = b.x.mul(b.y).toVar(), all = shadeNode.sample(c.div(NF)).level(0).w.add(mist).toVar(); return vec2(all, mist.div(max(all, 1e-4))); };
   // How open a point is toward a light one lobe away.
   const open = (c, off) => smoothstep(-0.25, 0.4, bulge(skinAt(c), lobes(c, off, false))).oneMinus();
 
@@ -149,11 +155,12 @@ export function createBillows({
       If(dot(u.fire, vec3(1)).greaterThan(0.004), () => { out.y.assign(through(c, way.div(far), NEAR, far.mul(CELL))); });
       out.z.assign(through(c, vec3(0, 1, 0), NEAR));
       // Dense smoke counts as 1, so the soft edge is as wide round thick smoke as round thin.
-      const near = SOFT * per * 0.5, far6 = SOFT * per, one = q => min(thick(q), 1), sum = one(c).mul(2).toVar();
+      const near = SOFT * per * 0.5, far6 = SOFT * per, one = q => min(solid(q), 1), sum = one(c).mul(2).toVar();
       for (const x of [-near, near]) for (const y of [-near, near]) for (const z of [-near, near]) sum.addAssign(one(c.add(vec3(x, y, z))));
       for (const r of [-far6, far6]) sum.addAssign(one(c.add(vec3(r, 0, 0))).add(one(c.add(vec3(0, r, 0)))).add(one(c.add(vec3(0, 0, r)))));
-      // The faint end of the soft edge goes, so no shreds float round the smoke.
-      out.w.assign(max(sum.div(16).sub(0.1), 0).mul(1.1));
+      // Thin smoke stays as it is; so does the faint end of the soft edge, or shreds would float round the smoke.
+      const wide = sum.div(16).toVar();
+      out.w.assign(mix(solid(c), wide, smoothstep(0.12, 0.5, wide)));
     });
     textureStore(shadeTex, at, out).toWriteOnly();
   })().compute(CG[0] * CG[1] * CG[2]);
@@ -202,7 +209,7 @@ export function createBillows({
         last.assign(st);
         const den = smoothstep(0, 0.14, f).mul(max(bd.x, min(body(s).x, 3)).add(0.6)).mul(1.6).mul(mix(float(1), smoothstep(0, 0.4, bd.x), u.fade)).toVar();
         // Only the hottest gas glows; the smoke round it takes light.
-        const hot = clamp(s.g.sub(u.flameAt).mul(0.3), 0, 1).mul(edge(0.001, u.flame)).toVar();
+        const hot = (flame ? flame.heat(s) : float(0)).toVar();
         If(den.lessThan(0.002).and(hot.lessThanEqual(0)), () => { t.addAssign(st); Continue(); });
         const tau = shadeNode.sample(c.div(NF)).level(0).toVar(), crease = mix(smoothstep(0.2, 0.65, n), float(0.9), bd.y.mul(0.85)).toVar(), hop = 1.8571 * per;
         // Cool sky light on the crowns; the creases stay dark.
@@ -213,7 +220,9 @@ export function createBillows({
         });
         If(dot(u.fire, vec3(1)).greaterThan(0.004), () => {
           const way = u.fireAt.sub(p).toVar(), far = max(length(way), 1e-4).toVar(), L = way.div(far).toVar(), r2 = u.reach.mul(u.reach), near = r2.div(far.mul(far).add(r2));
-          Li.addAssign(u.fire.mul(near).mul(transmit(tau.y.mul(u.absorb))).mul(open(c.add(L.mul(hop)), off).mul(1.3).add(0.35)).mul(phase(dot(rd, L), u.g)));
+          const toL = open(c.add(L.mul(hop)), off).toVar();
+          Li.addAssign(u.fire.mul(near).mul(transmit(tau.y.mul(u.absorb))).mul(toL.mul(1.3).add(0.35)).mul(phase(dot(rd, L), u.g)));
+          Li.addAssign(u.under.mul(near).mul(toL).mul(crease));
         });
         // Sunlit ground lights the undersides, less and less with height.
         If(u.bounce.g.greaterThan(0), () => {
@@ -221,11 +230,11 @@ export function createBillows({
           Li.addAssign(u.bounce.mul(open(c.sub(vec3(0, hop, 0)), off)).mul(crease).mul(float(0.75).div(up.mul(up).add(1)).add(0.25)));
         });
         const al = exp(den.mul(u.extinction).mul(sc).negate()).oneMinus().toVar();
-        col.addAssign(tr.mul(al).mul(Li).mul(u.tint));
-        // The gas's own flame colours, strongest in the hot core and in the creases.
-        if (gas.fireRamp) If(hot.greaterThan(0), () => {
-          const rag = smoothstep(0.3, 0.7, n.sub(1.05).negate());
-          col.addAssign(tr.mul(gas.fireRamp(hot)).mul(pow(hot, 1.1)).mul(u.flame.mul(0.9)).mul(den.add(0.15)).mul(rag.mul(1.2).add(0.25)).mul(al.add(sc.mul(0.21).mul(smoothstep(0.3, 0.9, hot)).mul(rag))));
+        col.addAssign(tr.mul(al).mul(Li).mul(tint ? tint({ s, soft: bd.y }) : u.tint));
+        if (flame) If(hot.greaterThan(0), () => {
+          // The two big noise sets at this point, for the fire's own detail.
+          const at = off.slice(0, 2).map((o, i) => c.add(o).div(u.lobe).add(i * 0.37));
+          col.addAssign(tr.mul(flame.light({ hot, n, den, al, across: sc, at, weights: u.weights.xy, noise: vol.read })));
         });
         tr.mulAssign(al.oneMinus());
         t.addAssign(st);
@@ -234,8 +243,8 @@ export function createBillows({
     return vec4(col, tr.oneMinus());
   });
 
-  /** The share of sunlight that comes through the smoke to world point p. */
-  const shade = Fn(([p]) => {
+  // The smoke between world point p and the sun, in units.
+  const above = Fn(([p]) => {
     const inv = vec3(1).div(u.sunDir), a = LOW.sub(p).mul(inv), b = HIGH.sub(p).mul(inv), lo = min(a, b).toVar(), hi = max(a, b).toVar();
     const t0 = max(max(lo.x, lo.y), max(lo.z, 0)).toVar(), t1 = min(hi.x, min(hi.y, hi.z)).toVar(), sum = float(0).toVar();
     If(t1.greaterThan(t0), () => {
@@ -243,8 +252,10 @@ export function createBillows({
       Loop(24, () => { sum.addAssign(min(thick(p.add(u.sunDir.mul(t)).sub(LOW).div(CELL)), 1)); t.addAssign(ds); });
       sum.mulAssign(ds.div(UNIT));
     });
-    return exp(sum.mul(-0.35));
+    return sum;
   });
+  /** The share of sunlight that comes through the smoke to world point p. k is how dark the smoke is. */
+  const shade = (p, k = 0.35) => exp(above(p).mul(-k));
 
   /* ---------- drawing ---------- */
   const material = new THREE.NodeMaterial();

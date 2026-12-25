@@ -424,10 +424,10 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion.js', 'billows-tsl.js', 'caustics.js', 'vehicles/index.js'];
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion-tsl.js', 'billows-tsl.js', 'caustics.js', 'vehicles/index.js'];
   // One card shows both backends, so a toy that loads either file counts.
   // Explosion carries the billows, so its toys count for them.
-  const BACKENDS = { 'billows-tsl.js': ['billows.js', 'explosion.js'], 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
+  const BACKENDS = { 'explosion-tsl.js': ['explosion.js'], 'billows-tsl.js': ['billows.js', 'explosion.js'], 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
   // Lens draws flare.js's two formulas: a toy's call becomes Lens's keys.
   const lensSite = ({ values: { mode, via, look, k, orb, ...v }, ...x }) => ({ ...x, values: { flare: mode === 'buoy' ? 3 : 2, veil: orb ?? k, streak: k, ghost: k, ...v, streakTint: 0, ghostBack: mode === 'buoy' ? 0 : 1 } });
   // Grade draws output.js's curves: a toy's exposure and curve become its keys.
