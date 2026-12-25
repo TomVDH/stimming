@@ -221,6 +221,8 @@ vec3 outFill(vec3 P, vec3 n) {
   L += pointL(P, n, vec3(PYX + 0.6, 7.0, PYZ - 0.3), WARM * 0.3 * uNeon.w);
   L += (pointL(P, n, EXL1, WARM * 0.45) + pointL(P, n, EXL2, WARM * 0.45)) * uOut.y * step(TL, P.z);
   if (uShot > 0.5) L += pointL(P, n, vec3(0.0, 0.8, uS - 3.0), TAILC * 0.35);
+  // Gravel and scrub stand up in the low beams and throw their light back.
+  if (n.y > 0.5) L += headL(P, vec3(0.0, 0.0, -1.0)) * 0.12;
   return L + headL(P, n);
 }
 // The surface lit and seen along D: soft light, then four lamps with shadows, and the sun.
