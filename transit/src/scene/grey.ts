@@ -9,8 +9,8 @@ import { makeSkin } from '../../../shared/diorama/skin.js';
 import { moveSaved } from '../saved.ts';
 import { renderer, TOY } from '../setup.ts';
 import { BLOCK, FLOOR, HALL_X, SIDE, SQUARE_BACK, STATION, STRIP, SUB, UNDER } from '../dims.ts';
-import { wetUniforms } from './puddle.ts';
 import { ROOF_GLSL } from './roofs.ts';
+import { RAIN_TOP, wetUniforms } from './wet.ts';
 import { DARK, scene } from './world.ts';
 
 export type { Tone } from '../../../shared/diorama/parts.js';
@@ -38,7 +38,7 @@ export const { uReach, uDark, uCut, fade: FADE } = CUT;
 const f = (v: number) => v.toFixed(3);
 /** The block's surfaces. The Dev sheet (?dev) edits SKIN.values. */
 export const SKIN = makeSkin({
-  renderer, wet: wetUniforms, roofs: ROOF_GLSL, top: 11,
+  renderer, wet: wetUniforms, roofs: ROOF_GLSL, top: RAIN_TOP,
   paving: {
     // The station and the concourse.
     wide: `p.y > ${f(FLOOR.station - 1)} || p.y < ${f(FLOOR.concourse + 1)}`,

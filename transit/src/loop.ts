@@ -15,7 +15,7 @@ import { showBikes } from './scene/bikes.ts';
 import { V } from './scene/vehicles.ts';
 import { stepTime } from './time.ts';
 import { conditions, runWeather, wind } from './weather.ts';
-import { stepRain } from './scene/rain.ts';
+import { RAIN } from './scene/wet.ts';
 import { drawRays } from './scene/rays.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
@@ -35,7 +35,7 @@ function drive(dt: number): boolean {
   crowd.step(dt * tv.level);
   cyclists.step(dt * tv.level, road, crowd.all);
   runWeather(dt * tv.level);
-  stepRain(dt * tv.level, conditions.air.air, wind());
+  RAIN.step(dt * tv.level, conditions.air.air, wind());
   light(road.t);
   points();
   return true;
@@ -56,7 +56,7 @@ export function draw() {
   placePeople(CAM.az);
   CUT.step(CAM.az, look.y, 0, !state.raf);
   renderer.shadowMap.needsUpdate = true;
-  stepRain(0, reduced() ? 0 : conditions.air.air, wind());
+  RAIN.step(0, reduced() ? 0 : conditions.air.air, wind());
   paint(true);
 }
 function loop(now: number) {

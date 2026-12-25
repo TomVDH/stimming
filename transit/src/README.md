@@ -17,7 +17,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `film.ts` | The shared Film over the finished frame |
 | `focus.ts` | What a close view looks at (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |
-| `scene/rain.ts`, `scene/puddle.ts` | The drops, and the view that a wet street mirrors |
+| `scene/lit.ts`, `scene/wet.ts` | The light's parts, and the rain with the street's mirror: `shared/diorama/` with the hub's sizes |
 | `scene/lamps.ts` | The night's lamps: arms on the tram poles, platform posts, the avenue's underpass |
 | `scene/folk.ts` | The people's shadows as rays |
 | `scene/grade.ts` | The shared Colour grade as the last step of every material |

@@ -140,7 +140,7 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 111 | The page |
+| `index.html` | 113 | The page |
 | `src/main.ts` | 59 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
@@ -161,8 +161,7 @@ Local copies of shared code: none.
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
 | `src/weather.ts` | 41 | The weather choice, and how the ground wets and dries |
 | `src/scene/roofs.ts` | 11 | The bus shelters' roofs, for the rain and the wet ground |
-| `src/scene/rain.ts` | 100 | The falling rain: a crowd over the block, and one near the point in view |
-| `src/scene/puddle.ts` | 102 | The view from under the road that a wet street mirrors |
+| `src/scene/wet.ts` | 18 | The wet street's mirror and the rain, made with the shared diorama kit |
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
 | `src/time.ts` | 122 | The hour: the sun, the sky's light, the lamps and the exposure |
@@ -173,7 +172,7 @@ Local copies of shared code: none.
 | `src/scene/shade.ts` | 114 | The shadows' edges, traced in a picture of half the size |
 | `src/scene/light.ts` | 92 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
 | `src/scene/lit.ts` | 31 | The block's light, made with the shared diorama kit: the field, the lamps, the soft light and the probes |
-| `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
+| `src/scene/rays.ts` | 110 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 56 | The block's parts, curbs, cutaway and surfaces: the shared diorama kit (`shared/diorama/`) with the hub's sizes |
 | `src/scene/subway.ts` | 81 | The two subway lines in their hall, for when `SUBWAY` is true |

@@ -5,10 +5,10 @@ import { MIRROR_READ, mirrorBlur, mirrorUse } from '../../../shared/vehicles/mir
 import { mapBig, uReach } from './grey.ts';
 import { f, NEAR_GLSL } from '../../../shared/diorama/lit.js';
 import { GI, SOFT, solids, uniforms } from './lit.ts';
-import { makeRain } from './rain.ts';
 import { addRays, DIM_GLSL, EDGE, makeRays } from './rays.ts';
 import { SHADE_READ, shadeUniforms } from './shade.ts';
 import { V } from './vehicles.ts';
+import { RAIN } from './wet.ts';
 import { scene } from './world.ts';
 
 // What the viewer wants. uFull follows it as soon as the soft light can take over.
@@ -41,7 +41,7 @@ export const relit = () => build();
 export async function lightUp() {
   solid = solids();
   const mirror = makeRays(solid.sun);
-  makeRain(`${solid.field}${SOFT.lampGlsl}`, { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
+  RAIN.build(`${solid.field}${SOFT.lampGlsl}`, { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
   await build().catch(err => { mapBig(true); uniforms.uFull.value = 0; throw err; });
   // Each lit material takes its bounced light and its sun shadow from here.
   // The big parts cast through the field. Vehicles and thin parts cast through their triangles, and people as figures.

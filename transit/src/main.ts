@@ -15,7 +15,7 @@ import { draw, wake } from './loop.ts';
 import { opensAt } from './hour.ts';
 import { setHour } from './time.ts';
 import { chosenSky, setStorm, SKIES } from './weather.ts';
-import { readyMirror } from './scene/puddle.ts';
+import { PUDDLE } from './scene/wet.ts';
 import { film, refilm } from './film.ts';
 
 // The loop asks for new shadows while the traffic drives.
@@ -54,6 +54,6 @@ bindInput(wake);
   state.ready = true;
   markReady();
   requestAnimationFrame(() => canvas.classList.add('on'));
-  if (chosenSky() !== 'dry') readyMirror(draw);
+  if (chosenSky() !== 'dry') PUDDLE.ready(draw);
   wake();
 })().catch(err => { console.error(err); fail(); markReady(); });

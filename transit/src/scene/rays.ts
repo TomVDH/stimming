@@ -11,10 +11,9 @@ import { GREY, SOLID, uReach } from './grey.ts';
 import { flareFaces } from './lamps.ts';
 import { f, FINE, NEAR_GLSL } from '../../../shared/diorama/lit.js';
 import { GI, LIT, SOFT, uniforms } from './lit.ts';
-import { drawMirror } from './puddle.ts';
-import { hideRain } from './rain.ts';
 import { drawShade, shadeBlock, shadeReady } from './shade.ts';
 import { AREA, V } from './vehicles.ts';
+import { PUDDLE, RAIN } from './wet.ts';
 import { camera, key, scene } from './world.ts';
 
 // No part or vehicle stands over this height.
@@ -92,16 +91,16 @@ function plain() {
   // A near lamp is far brighter than the screen shows. From afar its mirror image is a speck, so it gets no more.
   const k = 1 - Math.min(1, Math.max(0, (camera.position.distanceTo(look) - 40) / 110));
   if (GI.softReady()) uFull.value = 0;
-  hideRain(true);
+  RAIN.hide(true);
   flareFaces(1 + 8 * k);
   V.values.lamps = lamps * (1 + 6 * k);
   V.tune();
-  return () => { V.values.lamps = lamps; V.tune(); flareFaces(1); hideRain(false); uFull.value = was; };
+  return () => { V.values.lamps = lamps; V.tune(); flareFaces(1); RAIN.hide(false); uFull.value = was; };
 }
 /** Draws the small pictures. With GI and ray tracing off it draws none, and the materials read none. still is true for a view that stands by itself. */
 export function drawRays(still = false) {
   const on = !!uniforms.uFull.value && !!cars, pix = tellPixel();
-  drawMirror(plain, on, still);
+  PUDDLE.draw(plain, on, still);
   if (!on) return;
   // Nothing on the block stands nearer to a high eye than this.
   const near = Math.max(0, camera.position.y - TOP) * pix < FINE;

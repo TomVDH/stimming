@@ -31,7 +31,7 @@ import { chosenSky, conditions, setStorm, SKIES, turnTo } from '../weather.ts';
 import type { Sky } from '../weather.ts';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { WETGROUND_FX } from '../../../shared/wetground-fx.js';
-import { readyMirror, tuneWet, WET } from '../scene/puddle.ts';
+import { PUDDLE } from '../scene/wet.ts';
 
 /** A Dev row of this toy's own. A module's rows come from its front, through fxRows(). */
 const own = (group: string, id: string, label: string, [min, max, step]: [number, number, number], value: number, set: (v: number) => void, persist = true) => ({
@@ -50,7 +50,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onPick: (v: string) => { if (v === 'day') runDay(); else goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
     { id: 'sky', label: 'Weather', type: 'choice' as const, display: 'stepper' as const, value: chosenSky(), persist: true,
       options: [['dry', 'Dry'], ['light', 'Light rain'], ['rain', 'Rain'], ['storm', 'Heavy rain']].map(([value, label]) => ({ value, label })),
-      onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') readyMirror(draw); tv.touch(); wake(); } },
+      onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') PUDDLE.ready(draw); tv.touch(); wake(); } },
     lookRow(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { setFull(on); draw(); } },
@@ -64,8 +64,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     night('lamps', 'Lamps', 3),
     night('expose', 'Exposure', 3),
     night('moon', 'Moonlight', 2),
-    ...fxRows(WEATHER_FX, { storm: conditions.storm }, (_k, v) => { setStorm(v); readyMirror(draw); apply(); draw(); }, { only: ['storm'], persist: false }),
-    ...fxRows(WETGROUND_FX, WET, () => { tuneWet(); draw(); }),
+    ...fxRows(WEATHER_FX, { storm: conditions.storm }, (_k, v) => { setStorm(v); PUDDLE.ready(draw); apply(); draw(); }, { only: ['storm'], persist: false }),
+    ...fxRows(WETGROUND_FX, PUDDLE.values, () => { PUDDLE.tune(); draw(); }),
     // The light.
     light('key', 'Sun'),
     light('fill', 'Sky'),

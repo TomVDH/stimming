@@ -2,7 +2,7 @@
 import { reduced } from '../../shared/stim.js';
 import { hubConditions } from './conditions.ts';
 import { TOY } from './setup.ts';
-import { wetUniforms } from './scene/puddle.ts';
+import { wetUniforms } from './scene/wet.ts';
 
 /** The storm for each choice in the Settings. */
 export const SKIES = { dry: 0, light: 0.3, rain: 0.52, storm: 0.85 } as const;

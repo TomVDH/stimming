@@ -7,6 +7,7 @@ import { makeSurfacesGL } from '../surfaces-gl.js';
 import { WATER } from '../water.js';
 import { WET_GROUND } from '../wetground.js';
 import { TONES } from './parts.js';
+import { LEVEL } from './puddle.js';
 import { SKIN_FX } from './skin-fx.js';
 
 // The sky is pale at the horizon, with a soft sun. The ground is grey.
@@ -43,7 +44,7 @@ bool roofed(vec3 p) {
 /** Where the paved floors differ, each as a GLSL test on the point p: slabs of 1.2 m, slabs of 0.8 m, and the ones with a dull polish.
  * All other floors have tiles of 30 cm. */
 export interface Paving { wide: string; hall: string; smooth: string }
-/** What the surfaces need from the host. wet holds the uniforms of the wet ground, and roofs is roofGlsl().
+/** What the surfaces need from the host. wet holds the uniforms of puddle.ts, and roofs is roofGlsl().
  * top is the height over which nothing keeps the rain off. */
 export interface SkinPlace { renderer: WebGLRenderer; paving: Paving; roofs: string; top: number; wet: Record<string, { value: unknown }>; values?: Record<string, number> }
 /** GLSL: skin() turns a tone's colour into a surface. Each branch reads a flat value, so the tiles keep their mips. */
@@ -210,7 +211,7 @@ normal = normalize((viewMatrix * vec4(own.normal, 0.0)).xyz);`)
 radiance *= uMirror * smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1)));
 iblIrradiance = vec3(0.0);
 if (ownWet.z > 0.0) {
-  vec4 ownAt = uMirrorAt * vec4(vP.x, 0.08, vP.z, 1.0);
+  vec4 ownAt = uMirrorAt * vec4(vP.x, ${LEVEL.toFixed(2)}, vP.z, 1.0);
   radiance = mix(radiance, wdMirror(uMirror2, ownAt.xy / ownAt.w, ownSlope, material.roughness, uWetK.w, uWetMore.z), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
 }`);
     };
