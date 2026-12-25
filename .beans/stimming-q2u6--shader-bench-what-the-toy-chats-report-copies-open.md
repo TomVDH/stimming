@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-25T02:29:57Z
+updated_at: 2026-12-25T02:32:15Z
 parent: stimming-sluc
 ---
 
@@ -61,3 +61,12 @@ No shader work: Merge local work into main.
 
 ### Not yet replied
 Volcano, Transit hub, Shared vehicles (busy), Fable nukes.
+
+## Volcano (reply 15 of 18)
+- No open shader work, no held files. Volcano is on makeSkyWeather() (5a32d97f7), on Tom's "ok" in that chat. This chat holds the billows and explosion work named above: it is committed.
+- Toy-own: clouds.js (Tom keeps it as the fallback; the shared deck is a Dev switch); SKY_BASE, stars, sun disc, HAZE and blackbody ramp in scene.js; colours by hour and sun path in day.js; grade with pressure ring in main.js; drop shading in rain.js; lava.js.
+- Missing: a light with a place (vent, flash, bolt) in clouddeck, which keeps clouds.js alive; a sky and haze module that takes a toy's colours by hour; a sun path option in dayAt(); a shared blackbody ramp; lava, if a second toy needs it.
+- Open: 16 explosion kinds are not on WebGPU yet (stimming-b15g).
+- Sun disc is now asked by two toys (Boomerang, Volcano). Sky by hour with a toy's own colours: two toys (Boomerang palette, Volcano).
+
+Not yet replied: Transit hub, Shared vehicles, Fable nukes.
