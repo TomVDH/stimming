@@ -5,16 +5,29 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T02:33:08Z
+updated_at: 2026-12-25T05:11:17Z
 parent: stimming-9y5h
 ---
 
 Tom, 2026-12-24: "lets get some funky rides too -- super cars -- boy racers -- johnny bakskes -- absolute pieces of shit - military vehicles -- as well as an Acura EL 2000 in metallic pthalo green". One kind at a time in City lab, each with his look. No maker's name in a label.
 
 - [x] Compact sedan of 2000, in metallic phthalo green, with the metallic finish
-- [ ] Tom's look at the compact sedan
+- [ ] Tom's look at the compact sedan. 2026-12-24: "acura is not good -- pls base on photos you seke -- verify with e first": show him the photos and the list of faults, and wait for his yes before the rework
 - [ ] Supercar
 - [ ] Boy racer
 - [ ] Johnny bakske
 - [ ] Wreck, with the rusty finish
 - [ ] Military vehicles, with the matte finish
+
+## Faults of the compact sedan against photos (2026-12-24)
+
+Photos: youtube.com/watch?v=LLqrjdUj6lE (a green 2000), flickr.com/photos/fodenalpha/37375770924 (side), flickr.com/photos/skinnylawyer/7889965446 (rear), pbrauctions.com/lot/151541/acura-el.
+
+- Body: too soft. No crisp shoulder, no flares, no bonnet creases, no step at the bumper.
+- Glass: plain black, no cabin. The pillars are thick painted beams. The side windows need one arc with a black frame and a bright line.
+- Lamps: flat strips. The real ones have depth, a round reflector and a slanted inner end.
+- Tail: plain bands. The real lamps slope, and the plate sits in a recess.
+- Wheels: thin flat spokes. The real ones are a full five-point star.
+- Paint: too light and too yellow. City lab has no sky for it to mirror.
+
+The rework waits for Tom's yes to the photos.
