@@ -1,5 +1,5 @@
 // Explosion: billowing eruptions and blasts as a 3D gas, for three.js on WebGL2 (stimming-fdso).
-// The gas is fluid3d.ts. The lobes are volnoise.ts, carried by the gas. The smoke light is smoke.js.
+// The gas is fluid3d.ts, the lobes are billows.ts, and the smoke light is smoke.js.
 // Volcano is the reference toy: the look started as its ash column.
 // It takes three's namespace, so it imports no renderer.
 //
@@ -12,10 +12,10 @@
 // A ground or sky shader may also paste SHOCK_GLSL and spread ex.shock.
 // A host with lights or masks of its own defines exLight() and exMask() in place of EX_NO_HOST.
 import type * as Three from 'three';
+import { BILLOWS_GLSL, createBillows } from './billows.js';
 import { createFluid3D } from './fluid3d.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_SMOKE, type ExplosionKind, type ExplosionValues } from './explosion-fx.js';
 import { SMOKE } from './smoke.js';
-import { volTex } from './volnoise.js';
 
 type V3 = readonly [number, number, number];
 
@@ -36,11 +36,6 @@ export type ExplosionOptions = {
   drain?: { lo: number; hi: number; rate: number };
 };
 
-/** The mean of volnoise.ts's Worley channels. */
-const VOL_MEAN = '0.4900';
-/** A noise set's weight at a share of its life: 0 when it starts afresh. Two sets half a life apart have squares that add up to 1. */
-export const billowWeight = (life: number): number => Math.abs(Math.sin(Math.PI * life));
-
 /** The fire's own light, before its strength. */
 const FIRE: V3 = [1, 0.33, 0.07];
 const FAR = 1e9;
@@ -52,22 +47,17 @@ float exMask(vec3 p) { return 1.0; }
 `;
 
 /** The march. It needs the gas head, exLight() (more light at a point) and exMask() (0 hides the smoke). */
-export const EXPLOSION_GLSL = /* glsl */`${SMOKE}
-precision highp sampler3D;
-uniform sampler2D uExDye, uExOffA, uExOffB, uExFull;
-uniform sampler3D uExVol;
-// Lobe size in cells, depth, fine detail; then the weights of the two noise sets.
-uniform vec3 uExBil;
-uniform vec2 uExBilW;
+export const EXPLOSION_GLSL = /* glsl */`${SMOKE}${BILLOWS_GLSL}
+uniform sampler2D uExDye, uExFull;
 // Absorption, multi-scatter, powder, ambient floor; then the phase.
 uniform vec4 uExSm;
 uniform float uExSmG;
-// Extinction per cell, flame, flame threshold, and how much thin smoke fades.
-uniform vec4 uExK;
+// Extinction per cell, flame, and flame threshold.
+uniform vec3 uExK;
 // Cells in one unit, and the march's steps through the box.
 uniform float uExUnit, uExSteps;
-// Brown gas in the hot smoke, the ground's light from below, and a third size of lobe.
-uniform float uExNitro, uExMicro, uExFloor, uExTongue;
+// Brown gas in the hot smoke, the ground's height, and the fire's bright sheets.
+uniform float uExNitro, uExFloor, uExTongue;
 // Paint: 1 reads the heat as a third pigment, of this colour.
 uniform float uExPaint;
 uniform vec3 uExThird;
@@ -84,34 +74,22 @@ vec3 exRamp(float t) {
   c = mix(c, uExRampM, smoothstep(0.35, 0.65, t));
   return mix(c, uExRampS, smoothstep(0.65, 1.0, t));
 }
-// Round lobes that ride the gas, 0 in a crease and 1 on a crown.
-// Two noise sets take turns: one swells while the other sinks. The squares of their weights add up to 1.
-// oa and ob are the gas's drift at the point; close neighbours share them.
-float exLobes(vec3 c, vec3 oa, vec3 ob, bool fine) {
-  vec3 a = (c + oa) / uExBil.x, b = (c + ob) / uExBil.x + 0.37;
-  // The sum round the mean keeps its spread at every weight, so the smoke never fills in or thins out with the turn.
-  float n = ${VOL_MEAN} + dot(uExBilW, vec2(texture(uExVol, a).b, texture(uExVol, b).b) - ${VOL_MEAN});
-  if (fine) n += uExBil.z * dot(uExBilW, vec2(texture(uExVol, a * 3.7).g, texture(uExVol, b * 3.7).g) - ${VOL_MEAN});
-  if (fine && uExMicro > 0.0) n += uExMicro * dot(uExBilW, vec2(texture(uExVol, a * 9.1).g, texture(uExVol, b * 9.1).g) - ${VOL_MEAN});
-  return n;
-}
 // Smoke and steam at a cell: how much, then the share that is steam.
 vec2 exBody(vec4 s) { float a = s.r + s.b; return vec2(a, s.b / max(a, 1e-4)); }
 // Tongues of fire that ride the gas: 0 is a dark gap full of soot, 1 is the bright heart.
 float exTongues(vec3 c, vec3 oa, vec3 ob) {
-  vec3 a = (c + oa) / uExBil.x, b = (c + ob) / uExBil.x + 0.37;
-  float fa = texture(uExVol, a * 1.7).r, fb = texture(uExVol, b * 1.7).r;
-  vec2 g = vec2(texture(uExVol, a * 4.6 + fa * 0.2).g, texture(uExVol, b * 4.6 + fb * 0.2).g), h = vec2(texture(uExVol, a * 11.0 + g.x * 0.12).g, texture(uExVol, b * 11.0 + g.y * 0.12).g);
+  vec3 a = (c + oa) / uBi.x, b = (c + ob) / uBi.x + 0.37;
+  float fa = texture(uBiVol, a * 1.7).r, fb = texture(uBiVol, b * 1.7).r;
+  vec2 g = vec2(texture(uBiVol, a * 4.6 + fa * 0.2).g, texture(uBiVol, b * 4.6 + fb * 0.2).g), h = vec2(texture(uBiVol, a * 11.0 + g.x * 0.12).g, texture(uBiVol, b * 11.0 + g.y * 0.12).g);
   // Bright sheets stand where the noise folds.
   vec2 f = 0.45 + (vec2(fa, fb) - 0.74) * 2.6 + (0.82 - abs(g * 2.0 - 1.0) - 0.62) * 1.5 + (0.2 - abs(h * 2.0 - 1.0)) * 0.7;
-  return clamp(0.45 + dot(f - 0.45, uExBilW), 0.0, 1.0);
+  return clamp(0.45 + dot(f - 0.45, uBiW), 0.0, 1.0);
 }
-// The depth inside the billowed smoke: over 0 is smoke. Steam has soft, shallow lobes.
-// Thin smoke that fades has shallow creases, so it does not break into balls.
-float exBulge(vec2 b, float n) { return b.x / (b.x + 0.22) - uExBil.y * (1.0 - n) * (1.0 - 0.7 * uExK.w * smoothstep(0.28, 0.02, b.x)) * (1.0 - 0.9 * b.y); }
+// Steam has soft, shallow lobes.
+float exBulge(vec2 b, float n) { return biBulge(b.x, b.y, n); }
 float exThick(vec3 c) { vec4 s = S(uExDye, c); return s.r + s.b; }
 // How open a point is toward a light one lobe away.
-float exOpen(vec3 c, vec3 oa, vec3 ob) { return 1.0 - smoothstep(-0.25, 0.4, exBulge(exBody(S(uExDye, c)), exLobes(c, oa, ob, false))); }
+float exOpen(vec3 c, vec3 oa, vec3 ob) { return 1.0 - smoothstep(-0.25, 0.4, exBulge(exBody(S(uExDye, c)), biLobes(c, oa, ob, false))); }
 // The light along the ray, cover in alpha; tHit is the first smoke.
 vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
   tHit = -1.0;
@@ -145,22 +123,23 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
     vec2 bd = exBody(s);
     float body = min(bd.x, 3.0);
     if (body < 0.004 && s.g < 0.02) { t += ds; last = ds; inside = false; continue; }
-    vec3 oa = S(uExOffA, c).xyz, ob = S(uExOffB, c).xyz;
-    float n = exLobes(c, oa, ob, true), f = exBulge(vec2(body, bd.y), n);
+    vec3 oa, ob;
+    biDrift(c, oa, ob);
+    float n = biLobes(c, oa, ob, true), f = exBulge(vec2(body, bd.y), n);
     if (f > 0.0 && !inside) {
       // On entry, bisect back to the surface, so each lobe has a crisp edge.
       float a0 = max(t - last, t0), b0 = t;
       for (int k = 0; k < 4; k++) {
         float m = 0.5 * (a0 + b0);
         vec3 cm = (ro + rd * m - BMIN) / CELL;
-        if (exBulge(exBody(S(uExDye, cm)), exLobes(cm, oa, ob, true)) > 0.0) b0 = m; else a0 = m;
+        if (exBulge(exBody(S(uExDye, cm)), biLobes(cm, oa, ob, true)) > 0.0) b0 = m; else a0 = m;
       }
       t = b0; p = ro + rd * t; c = (p - BMIN) / CELL;
       s = S(uExDye, c); bd = exBody(s); body = min(bd.x, 3.0);
-      n = exLobes(c, oa, ob, true); f = exBulge(vec2(body, bd.y), n);
+      n = biLobes(c, oa, ob, true); f = exBulge(vec2(body, bd.y), n);
     }
     inside = f > 0.0;
-    float den = smoothstep(0.0, 0.14, f) * (0.6 + body) * 1.6 * exMask(p) * mix(1.0, smoothstep(0.0, 0.4, body), uExK.w);
+    float den = biDensity(f, body) * exMask(p);
     // Only the hottest gas glows; the smoke round it takes light.
     float ht = clamp((s.g - uExK.z) * 0.3, 0.0, 1.0);
     last = st;
@@ -490,17 +469,6 @@ void main() {
   o = vec4(clamp(ash, 0.0, 6.0) * fade, clamp(heat, 0.0, 8.0) * fade, mist * fade, clamp(dirt, 0.0, 6.0) * fade);
 }`;
 
-// Each cell keeps the way back to its rest place, in cells. A fresh set starts at 0.
-const CARRY = /* glsl */`
-uniform sampler2D tVel, tOff;
-uniform float uDt, uKeep;
-out vec4 o;
-void main() {
-  ivec3 c = cellOf(gl_FragCoord.xy);
-  vec3 pc = vec3(c) + 0.5, d = F(tVel, c).xyz * uDt / CELL;
-  o = vec4(S(tOff, pc - d).xyz * uKeep - d, 0.0);
-}`;
-
 // One texel for each block of 8 cells a side: over 1 when the block, or a cell next to it, holds smoke or fire.
 const FULL = /* glsl */`
 uniform sampler2D tDye;
@@ -757,32 +725,23 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     values: { weight: 0.4, turbFreq: 0.133 / unit, damping: 0.03, pressure: 18 },
   });
 
+  const billows = createBillows(THREE, renderer, fluid, { cells: o.cells, tiles: o.tiles, per, noise: o.noise });
   /** What the host's march reads. */
   const uniforms = {
-    uExDye: { value: fluid.dye }, uExOffA: { value: null as Three.Texture | null }, uExOffB: { value: null as Three.Texture | null }, uExFull: { value: null as Three.Texture | null },
-    uExVol: { value: volTex(THREE, renderer, o.noise ?? 64) },
-    uExBil: { value: vec3() }, uExBilW: { value: new THREE.Vector2(1, 0) }, uExSm: { value: vec4() }, uExSmG: { value: 0 }, uExK: { value: vec4() },
+    ...billows.uniforms,
+    uExDye: { value: fluid.dye }, uExFull: { value: null as Three.Texture | null },
+    uExSm: { value: vec4() }, uExSmG: { value: 0 }, uExK: { value: vec3() },
     // Fire's wood ramp and smoke tint, at the middle Temperature.
     uExRampS: { value: vec3(oklch(0.93, 0.11, 95)) }, uExRampM: { value: vec3(oklch(0.72, 0.19, 52)) }, uExRampE: { value: vec3(oklch(0.6, 0.24, 30)) },
     uExTint: { value: vec3() }, uExDust: { value: vec3() }, uExSteam: { value: vec3([0.95, 0.96, 0.98]) }, uExUnit: { value: per }, uExSteps: { value: o.steps ?? 64 },
-    uExNitro: { value: 0 }, uExMicro: { value: 0 }, uExTongue: { value: 0 }, uExPaint: { value: 0 }, uExThird: { value: vec3() }, uExFloor: { value: floor }, uExBounce: { value: vec3() },
+    uExNitro: { value: 0 }, uExTongue: { value: 0 }, uExPaint: { value: 0 }, uExThird: { value: vec3() }, uExFloor: { value: floor }, uExBounce: { value: vec3() },
     uExAt: { value: vec3() }, uExGlow: { value: vec3() }, uExUnder: { value: vec3() }, uExReach: { value: 28.571 * unit },
     uExSky: { value: vec3([0.085, 0.1, 0.155]) }, uExSun: { value: vec3() }, uExSunD: { value: vec3([0, 1, 0]) },
   };
 
-  const [NX, NY, NZ] = o.cells, W = NX * o.tiles, H = NZ * Math.ceil(NY / o.tiles);
-  const grid = () => {
-    const t = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
-    t.texture.generateMipmaps = false;
-    return t;
-  };
-  type Pair = [Three.WebGLRenderTarget, Three.WebGLRenderTarget];
-  // Two noise sets, each with a grid to read and one to write.
-  const off: [Pair, Pair] = [[grid(), grid()], [grid(), grid()]];
+  const [NX, NY, NZ] = o.cells;
   // How far each cell's air has come, for the mist.
-  let lift: Pair | null = null;
-  const carryU = { tVel: { value: null as Three.Texture | null }, tOff: { value: null as Three.Texture | null }, uDt: { value: 0 }, uKeep: { value: 1 } };
-  const mCarry = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fluid.vertex, fragmentShader: fluid.head + CARRY, uniforms: carryU, depthTest: false, depthWrite: false });
+  let lift: ReturnType<typeof billows.pair> | null = null;
 
   const own = vec3(), other = vec3();
   let shot: { kind: ExplosionKind; at: V3; power: number; age: number } | null = null;
@@ -799,9 +758,9 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     // The knob's ceiling is a share of its height deep; the host's own ceiling stands when the knob is 0.
     if (v.ceiling > 0) G.uCeil.value.set(floor + v.ceiling * unit, floor + v.ceiling * 1.35 * unit, 1.2 * v.lid, 0.5 * v.lid);
     else G.uCeil.value.set(ceil.lo, ceil.hi, ceil.rate, 0);
-    uniforms.uExBil.value.set(v.lobe * per, v.depth, v.fine);
-    uniforms.uExNitro.value = v.nitro; uniforms.uExMicro.value = v.micro; uniforms.uExTongue.value = v.tongue;
-    uniforms.uExK.value.set(v.extinction, v.flame, v.flameAt, v.fade);
+    billows.set(v);
+    uniforms.uExNitro.value = v.nitro; uniforms.uExTongue.value = v.tongue;
+    uniforms.uExK.value.set(v.extinction, v.flame, v.flameAt);
     dye();
   }
   /** Ash is warm, and a blast's smoke is near grey. The ground's dust is brown; the sea's is white spray. */
@@ -824,37 +783,19 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
   /** Points the march at the newest grids. */
   function bind() {
     uniforms.uExDye.value = fluid.dye;
-    uniforms.uExOffA.value = off[0][0].texture;
-    uniforms.uExOffB.value = off[1][0].texture;
     mFull.uniforms.tDye!.value = fluid.dye;
     fluid.pass(mFull, full);
   }
   bind();
 
-  let turn = 0;
-  // Moves the noise with the gas. A set starts afresh while it is hidden.
+  /** Moves the noise, and the record of the lift, with the gas. */
   function carry(dt: number) {
-    const was = turn;
-    turn = (turn + dt / v.life) % 1;
-    carryU.tVel.value = fluid.vel;
-    carryU.uDt.value = dt;
-    const w = off.map((pair, i) => {
-      const a = (was + i * 0.5) % 1, b = (turn + i * 0.5) % 1;
-      carryU.uKeep.value = b < a ? 0 : 1;
-      carryU.tOff.value = pair[0].texture;
-      fluid.pass(mCarry, pair[1]);
-      pair.reverse();
-      return billowWeight(b);
-    }) as [number, number];
+    billows.step(dt);
     if (v.moist > 0) {
-      lift ??= [grid(), grid()];
-      carryU.uKeep.value = Math.exp(-dt / 60);
-      carryU.tOff.value = lift[0].texture;
-      fluid.pass(mCarry, lift[1]);
-      lift.reverse();
+      lift ??= billows.pair();
+      billows.carry(lift, dt, Math.exp(-dt / 60));
       G.uLift.value = lift[0].texture;
     }
-    uniforms.uExBilW.value.set(w[0], w[1]);
   }
 
   /** Sets jet 0 or 1: the nozzle, its axis, then its flow. */
@@ -952,25 +893,20 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
 
   /** Empties the grid and ends the shot. */
   function clear() {
-    shot = null; turn = 0; acc = 0;
+    shot = null; acc = 0;
     jet(0, [0, 0, 0], [0, 1, 0], STILL); jet(1, [0, 0, 0], [0, 1, 0], STILL);
     G.uBallK.value.set(0, 0, 0, 0); G.uGround.value.set(1, unit * 2.5, 0, 0);
     glow([0, floor, 0], 0, 0);
     shock.uExFrontK.value.set(0, 0);
     G.uWall.value.set(1, 1, 0, 0); G.uWallPush.value.set(0, 0); G.uTube.value.set(1, 1, 0, 0); G.uDome.value.set(0, 1, 0); G.uFlare.value = 0; G.uSink.value = 0; fan.uExFan.value.set(0, 0, 0, 0); held = 0;
-    fluid.clear();
-    const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha();
-    renderer.setClearColor(0x000000, 0);
-    for (const t of [...off.flat(), ...(lift ?? [])]) { renderer.setRenderTarget(t); renderer.clear(); }
+    fluid.clear(); billows.clear();
     bind();
     renderer.setRenderTarget(null);
-    renderer.setClearColor(c, a);
   }
   clear();
 
   function dispose() {
-    for (const t of [...off.flat(), ...(lift ?? [])]) t.dispose();
-    mCarry.dispose(); mFull.dispose(); full.dispose();
+    billows.dispose(); mFull.dispose(); full.dispose();
     fluid.dispose();
   }
 

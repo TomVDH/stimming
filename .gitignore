@@ -70,6 +70,10 @@ __pycache__/
 /shared/handles.js
 /shared/fluid2d.js
 /shared/fluid3d.js
+/shared/fluid3d-tsl.js
+/shared/billows.js
+/shared/billows-tsl.js
+/shared/billows-fx.js
 /shared/fluid3d-fx.js
 /shared/explosion.js
 /shared/explosion-fx.js
