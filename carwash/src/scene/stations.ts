@@ -529,7 +529,7 @@ vec3 waxMist(vec3 E, vec3 D, float tG, float t, vec3 col) {
   if (abs(H.x) > 2.2 || H.y > 3.0) return col;
   float m = cwFbm(H.xy * 1.4 + vec2(uTime * 0.25, -uTime * 0.45));
   float body = smoothstep(3.0, 1.6, H.y) * smoothstep(0.0, 0.6, H.y);
-  return col * (1.0 - 0.3 * body * uOn.w) + uArchC[6] * 0.05 * smoothstep(0.3, 0.8, m) * body * uOn.w;
+  return col * (1.0 - 0.3 * body * uOn.w) + uArchC[6] * 0.15 * smoothstep(0.3, 0.8, m) * body * uOn.w;
 }
 
 // Light in the air: mist round the tunnel lamps, the sodium cone and its dust, moths and bugs.
