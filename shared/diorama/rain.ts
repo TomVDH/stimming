@@ -1,19 +1,20 @@
 // The rain on a diorama: precipfield.js drops over the whole block, and a second, denser crowd round the point in view.
-// The sky and the lamps light them. No drop falls under a roof. WebGL2, three.js 0.170.
+// The sky and the lamps light them. No drop falls under a roof. WebGL2, three.js 0.170. Front: rain-fx.ts.
 import { AdditiveBlending, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { PRECIPFIELD, pfMotion, pfRain } from '../precipfield.js';
+import { BLOCKRAIN_FX } from './rain-fx.js';
 
 /** What the rain needs from the host. look is the point in view. lo and size are the room of the drops in metres.
  * roofs is roofGlsl() of skin.ts, and top the height over which nothing keeps the rain off.
- * far and near are the most drops: over the block, and round the point in view. */
-export interface RainPlace { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; fill: HemisphereLight; look: Vector3; lo: Vector3; size: Vector3; roofs: string; top: number; far?: number; near?: number }
+ * far and near are the most drops: over the block, and round the point in view. values holds the knobs of BLOCKRAIN_FX. */
+export interface RainPlace { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; fill: HemisphereLight; look: Vector3; lo: Vector3; size: Vector3; roofs: string; top: number; far?: number; near?: number; values?: Record<string, number> }
 // The room of the near drops, in metres.
 const ROOM = 26;
 const v3 = (v: Vector3) => `vec3(${v.toArray().map(x => x.toFixed(2)).join(', ')})`;
 /** Makes the rain. Nothing falls before build(). */
-export function makeRain({ renderer, scene, camera, fill, look, lo, size, roofs, top, far: FAR = 26000, near: NEAR = 9000 }: RainPlace) {
-  const own = { uLoN: { value: new Vector3() }, uVel: { value: new Vector3() }, uDrift: { value: new Vector2() }, uFall: { value: 0 }, uKind: { value: new Vector4() }, uSky: { value: new Vector3() }, uGain: { value: new Vector2() }, uFrame: { value: new Vector2() } };
+export function makeRain({ renderer, scene, camera, fill, look, lo, size, roofs, top, far: FAR = 26000, near: NEAR = 9000, values = { ...BLOCKRAIN_FX.defaults } }: RainPlace) {
+  const own = { uLoN: { value: new Vector3() }, uVel: { value: new Vector3() }, uDrift: { value: new Vector2() }, uFall: { value: 0 }, uKind: { value: new Vector4() }, uSky: { value: new Vector3() }, uGain: { value: new Vector2() }, uFrame: { value: new Vector2() }, uLampGain: { value: 0 } };
   let drops: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null;
   /** Makes the drops. light is the GLSL that has field() and lampAt(), and uniforms its own. */
   function build(light: string, uniforms: Record<string, { value: unknown }>) {
@@ -29,7 +30,7 @@ ${light}
 ${roofs}
 uniform vec3 uLoN, uVel, uSky;
 uniform vec2 uDrift, uGain, uFrame;
-uniform float uFall;
+uniform float uFall, uLampGain;
 // Fall speed, drop radius, its spread, exposure.
 uniform vec4 uKind;
 varying vec2 vQ;
@@ -55,7 +56,7 @@ void main() {
   mat4 pv = projectionMatrix * viewMatrix;
   vec4 c1 = pv * vec4(p, 1.0), c0 = pv * vec4(p - vel * uKind.w, 1.0);
   if (c1.w < 0.6 || c0.w < 0.6) return;
-  vec3 rad = uSky + 3.0 * lampAt(p, vec3(0.0));
+  vec3 rad = uSky + uLampGain * lampAt(p, vec3(0.0));
   float px = uFrame.y * projectionMatrix[1][1] / (2.0 * c1.w), rad0 = (uKind.y + uKind.z * r.x) * px;
   PfStreak s = pfStreak(pfPx(c0, uFrame), pfPx(c1, uFrame), pfWidth(rad0, 0.0, 26.0), pfPlaneCorner(position.xy), uFrame, c1.z / c1.w);
   vQ = s.q; vLen = s.len; vW = s.w;
@@ -92,15 +93,16 @@ void main() {
     own.uKind.value.set(kind.fall, kind.radius, kind.radiusVar, kind.expo);
     const e = renderer.toneMappingExposure, k = fill.intensity * e / (1 + 2.4 * fill.color.g * fill.intensity * e);
     own.uSky.value.set(fill.color.r, fill.color.g, fill.color.b).multiplyScalar(k);
-    drops.geometry.instanceCount = Math.min(FAR + NEAR, Math.round((FAR + NEAR) * Math.min(1, kind.count / 2.6)));
+    drops.geometry.instanceCount = Math.min(FAR + NEAR, Math.round((FAR + NEAR) * values.amount * Math.min(1, kind.count / 2.6)));
+    own.uLampGain.value = values.lamps;
     // A close view thins the far crowd, and a far view has no use for the near one.
     const d = camera.position.distanceTo(look);
-    own.uGain.value.set(0.42, 0.7 * Math.min(1, Math.max(0, (110 - d) / 60)));
+    own.uGain.value.set(values.wide, values.near * Math.min(1, Math.max(0, (110 - d) / 60)));
     own.uLoN.value.copy(look).lerp(camera.position, Math.max(0, 1 - 11 / Math.max(d, 1))).subScalar(ROOM / 2);
     renderer.getDrawingBufferSize(own.uFrame.value);
   }
   /** Hides the drops from a view that must not have them, and shows them again. */
   const hide = (on: boolean) => { if (drops) drops.layers.mask = on ? 0 : 1; };
-  return { build, step, hide };
+  return { values, build, step, hide };
 }
 export type Rain = ReturnType<typeof makeRain>;

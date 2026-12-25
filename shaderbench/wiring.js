@@ -16,11 +16,20 @@ import { JET_FX } from '../shared/jet-fx.js';
 import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { EXPLOSION_FX } from '../shared/explosion-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
+import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
+import { SKIN_FX } from '../shared/diorama/skin-fx.js';
+import { BLOCKLIGHT_FX } from '../shared/diorama/light-fx.js';
+import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
+import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
+import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
+import { FOLK_FX } from '../shared/diorama/folk-fx.js';
 
 /** Every system, in the order the bench lists them. */
 export const SYSTEMS = [SKYWEATHER, SMOKEFIRE];
+// The diorama kit's fronts.
+const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, WETGROUND_FX].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, WETGROUND_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // The system gives the frame step itself.

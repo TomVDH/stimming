@@ -9,7 +9,7 @@ import { DAYLIGHT_FX } from '../../../shared/diorama/day-fx.js';
 import { FOLK_FX } from '../../../shared/diorama/folk-fx.js';
 import { FIGURES } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
-import { LIGHTS } from '../scene/light.ts';
+import { LIGHTS, SHADE } from '../scene/light.ts';
 import { BLOCKLIGHT_FX } from '../../../shared/diorama/light-fx.js';
 import { GI, LIT } from '../scene/lit.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
@@ -33,7 +33,10 @@ import { chosenSky, SKIES, WEATHER } from '../weather.ts';
 import type { Sky } from '../weather.ts';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { WETGROUND_FX } from '../../../shared/wetground-fx.js';
-import { PUDDLE } from '../scene/wet.ts';
+import { PUDDLE, RAIN } from '../scene/wet.ts';
+import { BLOCKRAIN_FX } from '../../../shared/diorama/rain-fx.js';
+import { PUDDLEMIRROR_FX } from '../../../shared/diorama/puddle-fx.js';
+import { BLOCKSHADE_FX } from '../../../shared/diorama/shade-fx.js';
 
 /** A Dev row of this toy's own. A module's rows come from its front, through fxRows(). */
 const own = (group: string, id: string, label: string, [min, max, step]: [number, number, number], value: number, set: (v: number) => void, persist = true) => ({
@@ -63,8 +66,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...fxRows(DAYLIGHT_FX, WORLD.values, () => { WORLD.tune(); DAY.apply(); draw(); }),
     ...fxRows(WEATHER_FX, { storm: WEATHER.conditions.storm }, (_k, v) => { WEATHER.set(v); PUDDLE.ready(draw); DAY.apply(); draw(); }, { only: ['storm'], persist: false }),
     ...fxRows(WETGROUND_FX, PUDDLE.values, () => { PUDDLE.tune(); draw(); }),
+    ...fxRows(PUDDLEMIRROR_FX, PUDDLE.picture, () => draw()),
+    ...fxRows(BLOCKRAIN_FX, RAIN.values, () => draw()),
     // The light.
     ...fxRows(BLOCKLIGHT_FX, LIT.values, k => { DAY.apply(k === 'room'); draw(); }),
+    ...fxRows(BLOCKSHADE_FX, SHADE.values, () => { SHADE.tune(); draw(); }),
     ...fxRows(PROBEGI_FX, GI.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') GI.tune(); else GI.relight(); draw(); }),
     // What it falls on.
     ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),

@@ -9478,6 +9478,72 @@
    ],
    "sites": [],
    "hand": []
+  },
+  "diorama/cut.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "diorama/skin.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "diorama/light.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "diorama/shade.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "diorama/puddle.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "diorama/rain.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
   }
  },
  "plain": {

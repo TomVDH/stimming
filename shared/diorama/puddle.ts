@@ -1,19 +1,17 @@
 // The scene as a wet street mirrors it: one more view, from under the road, at half the size.
-// WebGL2, three.js 0.170. wetground.ts reads the picture. Its knobs are those of WETGROUND_FX.
+// WebGL2, three.js 0.170. wetground.ts reads the picture. Front: puddle-fx.ts.
 import { Camera, Color, DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, PerspectiveCamera, Plane, PlaneGeometry, Scene, ShaderMaterial, UnsignedIntType, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import type { HemisphereLight, WebGLRenderer } from 'three';
 import { WETGROUND_FX } from '../wetground-fx.js';
+import { PUDDLEMIRROR_FX } from './puddle-fx.js';
 
 /** The road and the pavements lie round this height, in metres. */
 export const LEVEL = 0.08;
-// The picture's size as a share of the frame.
-const SHARE = 0.5;
-// How much of the last picture stays while the eye is still. A far lamp is smaller than a pixel, and flickers without it.
-const KEEP = 0.75;
 const UP = new Vector3(0, 1, 0), FOOT = new Vector3(0, LEVEL, 0);
 const flip = (v: Vector3) => v.set(v.x, 2 * LEVEL - v.y, v.z);
-/** Makes the mirror view. fill is the sky's light: it colours the clouds in the puddles. */
-export function makePuddle({ renderer, scene, camera, fill, values = { ...WETGROUND_FX.defaults } }: { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; fill: HemisphereLight; values?: Record<string, number> }) {
+/** Makes the mirror view. fill is the sky's light: it colours the clouds in the puddles.
+ * values holds the knobs of WETGROUND_FX, and picture those of PUDDLEMIRROR_FX. */
+export function makePuddle({ renderer, scene, camera, fill, values = { ...WETGROUND_FX.defaults }, picture = { ...PUDDLEMIRROR_FX.defaults } }: { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; fill: HemisphereLight; values?: Record<string, number>; picture?: Record<string, number> }) {
   const seen = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType), samples: 4 });
   // The picture that the ground reads. Its alpha tells how far each thing stands from the water: 0 at the water, 1 far off.
   const pictures = [0, 1].map(() => new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, depthBuffer: false }));
@@ -58,9 +56,9 @@ void main() {
   function draw(plain: () => () => void, on: boolean, still: boolean) {
     const had = uniforms.uWet.value.w > 0;
     uniforms.uWet.value.w = 0;
-    if (!on || !stands || uniforms.uWet.value.x < 0.02 || !values.mirror || camera.position.y < LEVEL + 0.2) return;
+    if (!on || !stands || uniforms.uWet.value.x < 0.02 || !values.mirror || !picture.share || camera.position.y < LEVEL + 0.2) return;
     if (had && !still && (rests = !rests)) { uniforms.uWet.value.w = values.mirror; return; }
-    const c = renderer.domElement, w = Math.max(4, Math.round(c.width * SHARE)), h = Math.max(4, Math.round(c.height * SHARE));
+    const c = renderer.domElement, w = Math.max(4, Math.round(c.width * picture.share)), h = Math.max(4, Math.round(c.height * picture.share));
     if (target.width !== w || target.height !== h) { for (const t of [seen, target, last]) t.setSize(w, h); before.identity(); }
     camera.updateMatrixWorld();
     // The eye goes under the road, and looks up at the same spot.
@@ -83,7 +81,7 @@ void main() {
     eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     // The clouds stand where the page has only the dark.
     const back = plain(), dark = scene.background;
-    scene.background = sky.copy(fill.color).multiplyScalar(fill.intensity * 0.55);
+    scene.background = sky.copy(fill.color).multiplyScalar(fill.intensity * picture.sky);
     renderer.setRenderTarget(seen);
     renderer.render(scene, eye);
     far.uBack.value.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).invert();
@@ -92,7 +90,8 @@ void main() {
     // A picture from another place of the eye has no use.
     const place = uniforms.uMirrorAt.value.elements, moved = place.reduce((sum, v, i) => sum + Math.abs(v - before.elements[i]), 0);
     before.copy(uniforms.uMirrorAt.value);
-    far.uKeep.value = moved < 1e-4 ? KEEP : 0;
+    // A far lamp is smaller than a pixel, and flickers without the last picture.
+    far.uKeep.value = moved < 1e-4 ? picture.keep : 0;
     [target, last] = [last, target];
     far.uLast.value = last.texture;
     uniforms.uMirror2.value = target.texture;
@@ -103,6 +102,6 @@ void main() {
     back();
     uniforms.uWet.value.w = values.mirror;
   }
-  return { values, uniforms, tune, ready, draw };
+  return { values, picture, uniforms, tune, ready, draw };
 }
 export type Puddle = ReturnType<typeof makePuddle>;

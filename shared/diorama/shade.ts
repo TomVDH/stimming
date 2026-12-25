@@ -5,6 +5,7 @@ import type { DirectionalLight, Material, PerspectiveCamera, WebGLProgramParamet
 import { makeLowPass } from '../vehicles/pass.js';
 import { SHADE_GLSL, TRACE } from '../vehicles/trace.js';
 import { FOLK_GLSL } from './folk.js';
+import { BLOCKSHADE_FX } from './shade-fx.js';
 import { TONES } from './parts.js';
 
 /** GLSL: GUTTER is true on a gutter band. The shadow map misses the low curb beside it, so each of its pixels takes the rays. */
@@ -29,11 +30,12 @@ float shadeAt(float far, float edge) {
   return all > 0.002 ? sum / all : smoothstep(0.25, 0.7, edge);
 }
 `;
-/** Makes the pass. key is the sun or the moon. The block's materials come from cut.ts. */
-export function makeShade({ renderer, camera, key }: { renderer: WebGLRenderer; camera: PerspectiveCamera; key: DirectionalLight }) {
-  /** The picture's size as a share of the frame. */
-  const share = { value: 0.5 };
-  const pass = makeLowPass(renderer, { layer: 8, share: () => share.value, exact: true, sun: key });
+/** Makes the pass. key is the sun or the moon. The block's materials come from cut.ts. values holds the knobs of BLOCKSHADE_FX: call tune() after a change. */
+export function makeShade({ renderer, camera, key, values = { ...BLOCKSHADE_FX.defaults } }: { renderer: WebGLRenderer; camera: PerspectiveCamera; key: DirectionalLight; values?: Record<string, number> }) {
+  const pass = makeLowPass(renderer, { layer: 8, share: () => values.share, exact: true, sun: key }), uTraceWide = { value: 0 };
+  /** Takes the knobs again. */
+  const tune = () => { uTraceWide.value = values.wide; };
+  tune();
   // The answer: the sun's share, and how far the point is from the eye.
   const target = new WebGLRenderTarget(4, 4, { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
   const uniforms = { uShade: { value: target.texture }, uShadeAt: pass.frame };
@@ -71,14 +73,14 @@ export function makeShade({ renderer, camera, key }: { renderer: WebGLRenderer; 
     };
     for (const mesh of meshes) pass.add(mesh, make);
     sheet.material = new ShaderMaterial({
-      depthTest: false, depthWrite: false, uniforms: { ...own, ...eye, uSeen: { value: pass.texture } },
+      depthTest: false, depthWrite: false, uniforms: { ...own, ...eye, uTraceWide, uSeen: { value: pass.texture } },
       vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `#include <common>
 varying vec2 vAt;
 uniform highp sampler2D uSeen;
 uniform vec3 uKey, uX, uY, uZ;
 uniform vec4 uReach;
-uniform float uSunWide;
+uniform float uSunWide, uTraceWide;
 ${near}${TRACE}${SHADE_GLSL}${FOLK_GLSL}
 void main() {
   vec4 a = texelFetch(uSeen, ivec2(gl_FragCoord.xy), 0);
@@ -87,8 +89,8 @@ void main() {
     vec3 own = vec3((a.b >= 1.5 ? a.b - 2.0 : a.b) * 2.0 - 1.0, 0.0, a.a * 2.0 - 1.0);
     own.y = sqrt(max(0.0, 1.0 - dot(own.xz, own.xz))) * (a.b >= 1.5 ? -1.0 : 1.0);
     vec3 from = cameraPosition + normalize(uZ + uX * vAt.x + uY * vAt.y) * a.g + own * 0.015;
-    float past = triShade(from, uKey, uSunWide * 0.4, min(uKey.z > 0.0 ? (uReach.w - from.z) / uKey.z : 500.0, (${top.toFixed(1)} - from.y) / uKey.y));
-    if (past > 0.0) past *= folkShade(from, uKey, uSunWide * 0.4);
+    float past = triShade(from, uKey, uSunWide * uTraceWide, min(uKey.z > 0.0 ? (uReach.w - from.z) / uKey.z : 500.0, (${top.toFixed(1)} - from.y) / uKey.y));
+    if (past > 0.0) past *= folkShade(from, uKey, uSunWide * uTraceWide);
     // Too many vehicles in line with the sun: the wide look serves, with a firmer edge.
     open = past < -0.5 ? smoothstep(0.25, 0.7, open) : past;
   }
@@ -97,7 +99,7 @@ void main() {
   }
   /** Draws the picture. on is false for a view that needs no rays. */
   function draw(scene: Scene, on: boolean) {
-    pass.draw(scene, camera, on);
+    pass.draw(scene, camera, on && values.share > 0);
     if (!pass.frame.value.x) return;
     const { width, height } = pass.target, e = camera.matrixWorld, p = camera.projectionMatrix.elements;
     if (target.width !== width || target.height !== height) target.setSize(width, height);
@@ -112,6 +114,6 @@ void main() {
     renderer.setRenderTarget(null);
   }
   const ready = (scene: Scene) => Promise.all([pass.ready(scene, camera), renderer.compileAsync(flat, lens)]);
-  return { share, uniforms, block, draw, ready };
+  return { values, tune, uniforms, block, draw, ready };
 }
 export type Shade = ReturnType<typeof makeShade>;

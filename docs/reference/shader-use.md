@@ -42,6 +42,12 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Billows](../../shaderbench/?m=billows) | fire | – | – | 0 | 0 |
 | [Explosion](../../shaderbench/?m=explosion) | fire | – | – | 0 | 0 |
 | [Vehicles](../../shaderbench/?m=vehicles) | matter | – | – | 0 | 0 |
+| [Cutaway](../../shaderbench/?m=cutaway) | matter | – | – | 0 | 0 |
+| [Block surfaces](../../shaderbench/?m=blockskin) | matter | – | – | 0 | 0 |
+| [Block light](../../shaderbench/?m=blocklight) | light | – | – | 0 | 0 |
+| [Traced shadows](../../shaderbench/?m=blockshade) | light | – | – | 0 | 0 |
+| [Puddle mirror](../../shaderbench/?m=puddlemirror) | water | – | – | 0 | 0 |
+| [Block rain](../../shaderbench/?m=blockrain) | sky | – | – | 0 | 0 |
 | [Wet ground](../../shaderbench/?m=wetground) | water | – | – | 0 | 0 |
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
 
@@ -62,6 +68,12 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Fire | Fire | Cooling towers | Smoke, gas and fire |
 | Jet exhaust | none | Jet hover, Night catapult | Smoke, gas and fire |
 | Vehicles | none | Transit hub | no system |
+| Cutaway | none | Transit hub | no system |
+| Block surfaces | none | Transit hub | no system |
+| Block light | none | Transit hub | no system |
+| Traced shadows | none | Transit hub | no system |
+| Puddle mirror | none | Transit hub | no system |
+| Block rain | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
 | Caustics | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
@@ -186,6 +198,12 @@ No system joins these yet. The table holds what each front states: its role, the
 | Screen-space GI and reflections | Pass | nothing | no other module |
 | Bokeh | Pass | nothing | no other module |
 | Fluid 3D | Part | nothing | Billows, Explosion |
+| Cutaway | Part | nothing | Block surfaces, Block light, Vehicles |
+| Block surfaces | Part | wet, rain, time | Wet ground |
+| Block light | Effect | key, keyColour, ambient, lamps | Scene GI, Vehicles |
+| Traced shadows | Pass | key | Block light, Vehicles, People |
+| Puddle mirror | Pass | wet, rain, time, ambient | Block surfaces, Block light, Wet ground |
+| Block rain | Effect | dt, rain, wind, ambient, lamps | Block light, Puddle mirror, Wet ground, World precipitation |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | key | Water |
 | Photon2D | Effect | nothing | no other module |

@@ -89,11 +89,16 @@ boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights, rays, grade, 
 
 ## 6. Dev sheet
 
-Each front gives its rows to `fxRows()`: Daylight, Block light, Probe GI, Cutaway, Block surfaces, Wet ground, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+
+## See each effect alone
+
+Six Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Puddle mirror](../../shaderbench/?m=puddlemirror) and [Block rain](../../shaderbench/?m=blockrain).
+That file is also the shortest whole diorama to copy the wiring from.
 
 ## Limits now
 
-- WebGL2 and three.js 0.170 only. There is no WebGPU half and no Shader bench card yet.
+- WebGL2 and three.js 0.170 only. There is no WebGPU half yet.
 - The walls that sink lie square to the axes. A slanted trench needs a new kind of wall in `cut.ts`.
 - One street level: puddles and mirrors lie at height 0. A second wet level needs a second mirror.
 - The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.

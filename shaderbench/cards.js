@@ -69,6 +69,12 @@ import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
 import { VEHICLES } from '../shared/vehicles/sizes.js';
+import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
+import { SKIN_FX } from '../shared/diorama/skin-fx.js';
+import { BLOCKLIGHT_FX } from '../shared/diorama/light-fx.js';
+import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
+import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
+import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
@@ -439,6 +445,25 @@ const fogIdle = (k, v) => {
   return k !== 'wind' && k !== 'expo' && SEA_KEYS.has(k) || BODY_KEYS.has(k) && v.backend !== 'webgpu';
 };
 
+// The diorama kit's cards draw one cut-open block (blockbench.js), on one canvas.
+const BLOCK_LAB = [['hour', 'Time of day', 0, 24, 0.05, 16.13], ['storm', 'Storm', 0, 1, 0.01, 0], ['full', 'GI and ray tracing', 0, 1, 1, 1], ['yaw', 'Camera yaw', -180, 180, 1, 28], ['pitch', 'Camera pitch', 4, 80, 1, 20], ['zoom', 'Zoom', 0.6, 8, 0.05, 1], ['height', 'Look height', -5, 8, 0.1, -0.6], ['depth', 'Look depth', -20, 12, 0.1, -3]];
+const BLOCK_TIPS = { hour: 'The sun, the sky and the lamps follow the hour.', storm: 'The rain, the wet ground and the clouds before the sun.', full: 'Off leaves the plain shadow map and a soft light with no rays.', yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', height: 'The height of the point the camera looks at.', depth: 'How far back the point the camera looks at lies.' };
+const BLOCK_HOURS = [['Day', 16.13, 'Afternoon sun over the front.'], ['Dusk', 19.6, 'The sun is down and the lamps come on.'], ['Night', 23, 'Street lamps and a weak moon.']];
+const BLOCK_SKIES = [['Dry', 0, 'No rain.'], ['Rain', 0.52, 'Steady rain and puddles.'], ['Storm', 0.85, 'Hard rain in the wind.']];
+/** One card of the block. views are the places to look from, as name, patch and tip; the first is where it opens. */
+const onBlock = (fx, views, start, more) => ({
+  sheet: true, scene: 'Cut-open block', key: 'block', load: () => import('./blockbench.js'), run: ['play'], dragsKnobs: true, start: { ...views[0][1], ...start },
+  chips: v => [['Time of day', 'The sun, the sky and the lamps.', BLOCK_HOURS.map(([n, h, tip]) => pick(v, 'hour', h, n, tip))], ['Weather', 'The rain and the wet ground.', BLOCK_SKIES.map(([n, k, tip]) => pick(v, 'storm', k, n, tip))],
+    ['View', 'Where the camera stands.', views.map(([n, at, tip]) => [n, Object.keys(at).every(k => v[k] === at[k]), at, tip])]],
+  read: (_v, { live }) => [['', '', 'WebGL2 only'], ...(live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : [])],
+  fmt: { hour: clockOf }, units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2], height: [1, ' m', 1], depth: [1, ' m', 1] },
+  ...fromFront(fx, BLOCK_LAB, BLOCK_TIPS), names: { full: ['Off', 'On'] }, ...more,
+});
+const BLOCK_WIDE = ['Whole block', { yaw: 28, pitch: 20, zoom: 1, height: -0.6, depth: -3 }, 'The block from its open corner.'];
+const BLOCK_STREET = ['Street', { yaw: 24, pitch: 16, zoom: 2.4, height: 0.6, depth: -3 }, 'Close over the road.'];
+const BLOCK_HALL = ['Hall', { yaw: 16, pitch: 8, zoom: 2, height: -3, depth: -3 }, 'Into the hall under the street.'];
+
+
 export const BENCH = {
   // Glow draws the lamp test card through its toys’ post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -679,6 +704,19 @@ export const BENCH = {
     ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0]], {
       yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.',
     }) },
+  // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its six cards.
+  cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',
+    ...onBlock(CUTAWAY_FX, [BLOCK_WIDE, ['Back', { yaw: 205, pitch: 24, zoom: 1, height: -0.6, depth: -3 }, 'From behind: the back wall and the earth sink.'], ['From above', { yaw: 28, pitch: 62, zoom: 1, height: -0.6, depth: -3 }, 'High over the block.']], {}, { off: true, run: ['play'] }) },
+  blockskin: { name: 'Block surfaces', file: 'diorama/skin.js', family: 'matter',
+    ...onBlock(SKIN_FX, [['Street', { yaw: 24, pitch: 22, zoom: 2.6, height: 0.4, depth: -3 }, 'Asphalt, paint, curbs, pavers and grass.'], BLOCK_WIDE, BLOCK_HALL], {}, { off: { detail: 0, relief: 0, shine: 0 } }) },
+  blocklight: { name: 'Block light', file: 'diorama/light.js', family: 'light',
+    ...onBlock(BLOCKLIGHT_FX, [BLOCK_WIDE, BLOCK_HALL, BLOCK_STREET], {}, { off: { room: 0, sun: 0 }, looks: [['No GI and rays', { full: 0 }]] }) },
+  blockshade: { name: 'Traced shadows', file: 'diorama/shade.js', family: 'light',
+    ...onBlock(BLOCKSHADE_FX, [['Railings', { yaw: 10, pitch: 30, zoom: 4, height: 0.4, depth: 6.5 }, 'Thin bars, people and a car.'], BLOCK_STREET, BLOCK_WIDE], {}, { off: { share: 0 } }) },
+  puddlemirror: { name: 'Puddle mirror', file: 'diorama/puddle.js', family: 'water',
+    ...onBlock(PUDDLEMIRROR_FX, [BLOCK_STREET, ['Low', { yaw: 12, pitch: 9, zoom: 4, height: 0.7, depth: 2 }, 'Near the ground, along the puddles.'], BLOCK_WIDE], { hour: 23, storm: 0.52 }, { off: { share: 0 } }) },
+  blockrain: { name: 'Block rain', file: 'diorama/rain.js', family: 'sky',
+    ...onBlock(BLOCKRAIN_FX, [BLOCK_STREET, BLOCK_WIDE], { hour: 23, storm: 0.85 }, { off: { amount: 0 }, autoplay: true }) },
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.

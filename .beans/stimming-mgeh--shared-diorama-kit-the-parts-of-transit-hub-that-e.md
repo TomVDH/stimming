@@ -30,8 +30,10 @@ The code that a cut-open diorama needs moves out of `transit/` into `shared/dior
 - [x] 7. The view, the input, the frame loop, the hour and the weather
 - [x] 8. The walkers: routes and crowd
 - [x] A guide with code, for the next diorama
-- [ ] Cards, one for each effect: cutaway, block surfaces, block light, traced shadows, puddle mirror, rain crowds. Tom says when. Tell the Shader bench chat before each one, and commit only our hunks of `shaderbench/cards.js`
-- [ ] Then run `node tools/benchuse.mjs` (it reads the cards)
+- [x] Cards, one for each effect (Tom, 2026-12-25: "Bench cards first"): Cutaway, Block surfaces, Block light, Traced shadows, Puddle mirror, Block rain. They draw one small block, `shaderbench/blockbench.js`
+- [x] Fronts for the three effects that had none: `shade-fx.ts`, `puddle-fx.ts`, `rain-fx.ts`. Their rows stand in Transit hub's Dev sheet
+- [x] `node tools/benchuse.mjs`
+- [ ] Tom's look at the six cards
 - [ ] The kit's `weather.ts` keeps its own wetness. The shared Weather driver gives `wet` now (`stimming-i5ra`): take it from there when Transit hub looks the same
 - [ ] Debt: the kit's effects are WebGL2 only, and the standard says WebGPU first
 
