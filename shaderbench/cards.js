@@ -528,7 +528,7 @@ export const BENCH = {
     ], { lightAz: 'Turns the light round the plume.', lightEl: 'How high the light stands.', dens: 'How thick the plume is.' }) }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'The plume on a dark gradient.', dock: false }),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js',
-    family: 'matter', scene: 'noise slice', sheet: true, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
+    family: 'matter', scene: 'Noise slice', sheet: true, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
     callTips: { all: 'The three channels side by side.', r: 'Perlin-Worley billows.', g: 'Fine Worley, for erosion.', b: 'Worley.' },
     // Size 0 draws the noise with no texture between.
     looks: [['Not baked', { size: 0 }]],
@@ -555,7 +555,7 @@ export const BENCH = {
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
   probe: { name: 'Spacecraft camera', file: 'probecam.js',
-    family: 'film', scene: 'planet and moon', sheet: true, load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
+    family: 'film', scene: 'Planet and moon', sheet: true, load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])], callTips: { off: 'The clean frame.', ...PROBE_LOOK_TIPS },
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
     picks: [{ key: 'filter', label: 'Filter', tip: 'The light band that the camera sees.', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], tips: { off: 'No filter.', ...PROBE_BAND_TIPS }, loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => [bandKey(k), v]))])) }],
@@ -616,12 +616,12 @@ export const BENCH = {
   // The knobs are fire.u scalars at the module's defaults.
   // The WebGL2 gas solver on its own canvas, with a plain source and march of the card's own.
   fluid3d: { name: 'Fluid 3D', file: 'fluid3d.js',
-    family: 'fire', scene: 'gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
+    family: 'fire', scene: 'Gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
     looks: [['No swirl', { turbulence: 0, vorticity: 0 }]],
     ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
   // Round smoke lobes that ride a gas: WebGPU first, with a WebGL2 twin (Tom, 2026-12-24: "this is a webgpu shader first").
   billows: { name: 'Billows', file: 'billows-tsl.js',
-    family: 'fire', scene: 'smoke column', sheet: true, load: () => import('./billowsbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    family: 'fire', scene: 'Smoke column', sheet: true, load: () => import('./billowsbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]], units: { sun: [1, '\u00b0', 0], wind: [100, ' %', 0] },
     ...fromFront(BILLOWS_FX, [['emit', 'Emission', 0, 1.5, 0.05, 1], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['sun', 'Sun azimuth', -180, 180, 1, -70]], { emit: 'How much smoke and heat the vent lets out.', wind: 'Leans the column.', sun: 'Where the sun stands. 0 is behind the camera, 180 behind the smoke.' }) },
   // Volcano's column, three nuclear blasts and fifteen others on one gas (stimming-fdso, stimming-09mp, stimming-cx80, stimming-r3ci); each kind brings its own numbers and its light.
@@ -640,14 +640,14 @@ export const BENCH = {
       light: 'The sun and the sky.', rate: 'How fast time runs. 1 is real speed.', show: 'The picture, or one part of the gas.', go: 'The moment to run to, after it goes off.', goes: 'Counts the jumps.',
     }) },
   fire: { name: 'Fire', file: 'fire.js',
-    family: 'fire', scene: 'burner', sheet: true, load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    family: 'fire', scene: 'Burner', sheet: true, load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
     off: { emitTemperature: 0, emitDensity: 0 }, figs: FIRE_FIGS, ...fromFront(FIRE_FX, []) },
   // Jet hover's exhaust on a WebGPU canvas (Tom, 2026-12-08: "can the jet hover be brought in the shared fx"):
   // shaderbench/jetbench.js draws it. The knobs are Jet hover's Dev rows for the exhaust, with the toy's ids, ranges
   // and Tom's chosen values for the jet as defaults (2026-12-06, "new defaults for jet"; 2026-12-08: "bring in the chosen values of the jet").
   // Motion is the pick (Fast is the toy's); Grid, Soot and Show heat are buttons on the card's rows.
   jet: { name: 'Jet exhaust', file: 'jet.js',
-    family: 'fire', scene: 'jet hover', sheet: true, load: () => import('./jetbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    family: 'fire', scene: 'Jet hover', sheet: true, load: () => import('./jetbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
     start: { res: 'high', soot: true, showHeat: false }, chips: JET_CHIPS, callLabel: 'Motion',
     calls: [['fast', 'Fast'], ['slow', 'Slow'], ['steady', 'Steady']],
     callTips: { fast: 'The toy\'s: small, quick eddies.', slow: 'Big, slow rolls.', steady: 'Barely stirs.' },
@@ -702,7 +702,7 @@ export const BENCH = {
     names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS } },
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
   water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
-    family: 'water', scene: 'lake and open sea', sheet: true, run: ['play'],
+    family: 'water', scene: 'Lake and open sea', sheet: true, run: ['play'],
     load: v => (v.call === 'sea' ? import('./oceanbench.js') : import('./waterbench.js')), key: v => `water-${v.call}`, dragsKnobs: v => v.call === 'sea',
     callLabel: 'Model', calls: [['lake', 'Lake'], ['sea', 'Sea']],
     callTips: { lake: 'Calm water from 2 m up: swell, chop and rain rings.', sea: 'The open sea: rollers, waves from a spectrum, foam and spray.' },
@@ -742,7 +742,7 @@ export const BENCH = {
   // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
   // Whiteout is one scene on both backends, number for number.
   fog: { name: 'Fog', file: 'fogvolume.js',
-    family: 'sky', scene: 'toy scenes', sheet: true, load: () => import('./fogcard.js'), run: ['play', 'gust'], callLabel: 'Scene', read: backendRead,
+    family: 'sky', scene: 'Toy scenes', sheet: true, load: () => import('./fogcard.js'), run: ['play', 'gust'], callLabel: 'Scene', read: backendRead,
     calls: [['whiteout', 'Whiteout'], ['depanneur', 'D\u00e9panneur'], ['window', 'Window seat'], ['sea', 'Night sea']],
     callTips: { whiteout: 'A storm over a field, with poles.', depanneur: 'A street at night, on WebGPU only.', window: 'A wing in cloud, on WebGL2 only.', sea: 'Fog banks on water, on WebGL2 only.' },
     presets: FOG_SCENES, start: FOG_SCENES.whiteout,
@@ -755,7 +755,7 @@ export const BENCH = {
     dev: ['fogbanks', 'rushfog', 'rushbody'] },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js',
-    family: 'matter', scene: 'optics table', sheet: true, load: () => import('./photonbench.js'), figs: PHOTON_FIGS, callLabel: 'Setup',
+    family: 'matter', scene: 'Optics table', sheet: true, load: () => import('./photonbench.js'), figs: PHOTON_FIGS, callLabel: 'Setup',
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
     chips: v => [['Light', 'White combines nine wavelengths in three steps.', [pick(v, 'light', 0, 'White', 'Nine wavelengths.'), pick(v, 'light', 1, 'One colour', 'One wavelength.')]]],
     hide: (k, v) => k === 'light' || (k === 'nm' && !v.light) || (k === 'pulseLen' && !v.pulse), rehide: ['pulse'],
@@ -763,7 +763,7 @@ export const BENCH = {
     ...fromFront(PHOTON2D_FX, [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550]], { light: 'White combines nine wavelengths in three steps.', nm: 'The one wavelength that runs.' }) },
   // The CRT tube face on its own WebGL2 canvas. The call is the toy: its look and phosphor.
   crt: { name: 'CRT screen', file: 'crtscreen.js',
-    family: 'film', scene: 'tube face', sheet: true, load: () => import('./crtbench.js'), run: ['play'], figs: CRT_FIGS, callLabel: 'Tube',
+    family: 'film', scene: 'Tube face', sheet: true, load: () => import('./crtbench.js'), run: ['play'], figs: CRT_FIGS, callLabel: 'Tube',
     off: { warp: 0, fill: 0, fringe: 0, mask: 0, scan: 0, haloNear: 0, haloWide: 0, echo: 0, mono: 0, vig: 0, sheen: 0, roll: 0, dust: 0, smudge: 0, ghost: 0 },
     calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']], callTips: { scope: 'The default tube.', sonar: 'A flatter tube in one colour, with brighter labels.' },
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },

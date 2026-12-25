@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T12:34:14Z
+updated_at: 2026-12-25T12:35:42Z
 parent: stimming-sluc
 ---
 
@@ -56,3 +56,5 @@ Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's 
 - Caustics (Tom, 2026-12-25: 'Go on to Caustics'): tips are one sentence; the disc switch has option tips; Yaw is Camera yaw. The front takes the key light (draw({ light })) and works with Water. Seen in the pane: the panel and the Wiring tab. The picture was not seen (hidden pane).
 
 - Opal (Tom, 2026-12-25: 'Go on to Opal'): tips are one sentence; each stone has a tip; units stand in the front (multiples and percentages); the scene name is Cabochon; the front takes the key light. Seen in the pane: the stone, the panel, the Wiring tab.
+
+- Scene names (Tom, 2026-12-25: 'Fix scene names'): the ten lower-case scene names in cards.js start with a capital now. The sheet layout does not show the name on screen; the old card head holds it.
