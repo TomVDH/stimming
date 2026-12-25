@@ -95,6 +95,7 @@ uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
 uniform sampler2D tDist;
 uniform mat4 uInv;
 uniform vec3 uGlowD, uCSky, uCGlow;
+uniform float uDay;
 uniform sampler2D uCdNow;
 in vec2 vN;
 layout(location = 1) out highp vec4 gDistOut;
@@ -129,7 +130,8 @@ void main() {
   vec3 col = vec3(0.0);
   float T = 1.0, tHit = -1.0, shV = -1.0;
   bool inside = false;
-  float phG = hg(dot(rd, uGlowD), 0.45) * 12.566;
+  // Light that bounces inside a cloud comes back to the eye when the sun stands behind it.
+  float toG = dot(rd, uGlowD), phG = hg(toG, 0.45) * 12.566 + uDay * 1.65 * smoothstep(0.45, -0.7, toG);
   for (int i = 0; i < N; i++) {
     if (t > t1) break;
     vec3 p = ro + rd * t;
