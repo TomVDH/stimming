@@ -9,12 +9,11 @@ import { look } from '../view.ts';
 import { folkSun, folkUniforms } from './folk.ts';
 import { GREY, SOLID, uReach } from './grey.ts';
 import { flareFaces } from './lamps.ts';
-import { f, FINE, NEAR_GLSL, sunlight, tellPixel, uniforms } from './lit.ts';
-import { softReady } from './probes.ts';
+import { f, FINE, NEAR_GLSL } from '../../../shared/diorama/lit.js';
+import { GI, LIT, SOFT, uniforms } from './lit.ts';
 import { drawMirror } from './puddle.ts';
 import { hideRain } from './rain.ts';
 import { drawShade, shadeBlock, shadeReady } from './shade.ts';
-import { SOFT_GLSL } from './soft.ts';
 import { AREA, V } from './vehicles.ts';
 import { camera, key, scene } from './world.ts';
 
@@ -24,7 +23,7 @@ const TOP = 25;
 export const EDGE = 3;
 // A sun or a moon weaker than this throws no shadow that rays would make better.
 const WEAK = 0.9;
-/** GLSL: the light from all that lies in direction d, blurred. It follows SOFT_GLSL. */
+/** GLSL: the light from all that lies in direction d, blurred. It follows the soft light's GLSL. */
 export const DIM_GLSL = `${NEAR_GLSL}vec3 mirSoft(vec3 p, vec3 d) { return softAt(p + d * 1.5, d) * ${f(0.36 / Math.PI)}; }`;
 // What a vehicle mirrors: plain tones, with the soft light and the sun.
 const TONE = /* glsl */`
@@ -37,6 +36,7 @@ vec3 mirLight(vec3 p, vec3 n, vec3 tone) {
 }
 ${DIM_GLSL}
 `;
+const { sunlight, tellPixel } = LIT;
 let cars: RayPass;
 /** Gives the rays the block and the vehicles. sun is the GLSL of the field. The uniforms are for the materials that mirror sharply. */
 export function makeRays(sun: string) {
@@ -44,7 +44,7 @@ export function makeRays(sun: string) {
   const names = Object.keys(GREY), thin = SOLID.solid!, tone = thin.geometry.attributes.aTone, no = ['cream', 'ochre', 'lilac', 'paint', 'road', 'bed', 'cycle'].map(k => names.indexOf(k));
   V.boxes!.fixed([{ geometry: thin.geometry, keep: i => !no.includes(tone.getX(i)) }], [SOLID.big!]);
   V.boxes!.bake();
-  cars = makeRayPass(renderer, { area: AREA, glsl: `${sun}${SOFT_GLSL}${TONE}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...sunlight, uReach }, values: V.values });
+  cars = makeRayPass(renderer, { area: AREA, glsl: `${sun}${SOFT.glsl}${TONE}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...sunlight, uReach }, values: V.values });
   return cars.uniforms;
 }
 /** Adds the meshes that mirror sharply, and the block that takes the traced shadows. */
@@ -91,7 +91,7 @@ function plain() {
   const { lamps } = V.values, { uFull } = uniforms, was = uFull.value;
   // A near lamp is far brighter than the screen shows. From afar its mirror image is a speck, so it gets no more.
   const k = 1 - Math.min(1, Math.max(0, (camera.position.distanceTo(look) - 40) / 110));
-  if (softReady()) uFull.value = 0;
+  if (GI.softReady()) uFull.value = 0;
   hideRain(true);
   flareFaces(1 + 8 * k);
   V.values.lamps = lamps * (1 + 6 * k);

@@ -1,17 +1,17 @@
-// The block's big parts as a distance field on the graphics card, and the GLSL that walks through it.
+// A diorama's big parts as a distance field on the graphics card, and the GLSL that walks through it.
 import { Data3DTexture, FloatType, LinearFilter, NearestFilter, RedFormat, RedIntegerFormat, UnsignedByteType } from 'three';
-import { BLOCK } from '../dims.ts';
-import { makeField, thicken } from '../../../shared/diorama/field.js';
-import { BLOCKS } from './grey.ts';
-import { f, uniforms, v3 } from './lit.ts';
+import { makeField, thicken } from './field.js';
+import type { Block } from './field.js';
+import { f, v3 } from './lit.js';
+import type { Lit } from './lit.js';
 
-export const LO: [number, number, number] = [-70, BLOCK.base - 0.2, -138], CELL = 0.6;
-const SIZE: [number, number, number] = [144, 22.8 - LO[1], BLOCK.front + 138];
-const FIELD = (lo: number[], hi: number[]) => /* glsl */`
+/** The field's room: its low corner, its size and its cells, in metres. */
+export interface FieldBox { lo: [number, number, number]; size: [number, number, number]; cell: number }
+const FIELD = (lo: number[], hi: number[], cell: number) => /* glsl */`
 uniform highp sampler3D uField;
 const vec3 F_LO = ${v3(lo)}, F_HI = ${v3(hi)};
 float field(vec3 p) {
-  vec3 c = clamp(p, F_LO + ${f(CELL / 2)}, F_HI - ${f(CELL / 2)});
+  vec3 c = clamp(p, F_LO + ${f(cell / 2)}, F_HI - ${f(cell / 2)});
   // Past the ends in x the lines run on as they are.
   float d = texture(uField, (c - F_LO) / (F_HI - F_LO)).r, o = length(p.yz - c.yz);
   return o > 0.0 ? max(d, 0.0) + o : d;
@@ -34,14 +34,14 @@ float fieldSun(vec3 p, vec3 n, vec3 l, float wide) {
 }
 `;
 /** Makes the field's two pictures. field is the GLSL of field(), and sun that of fieldSun() after it. */
-export function solids() {
-  const F = makeField(BLOCKS.map(b => thicken(b, CELL * 1.4)), LO, SIZE, CELL);
+export function makeSolids(blocks: readonly Block[], { lo, size, cell }: FieldBox, uniforms: Lit['uniforms']) {
+  const F = makeField(blocks.map(b => thicken(b, cell * 1.4)), lo, size, cell);
   const dist = new Data3DTexture(F.dist, ...F.n), tones = new Data3DTexture(F.tone, ...F.n);
   Object.assign(dist, { format: RedFormat, type: FloatType, internalFormat: 'R16F', minFilter: LinearFilter, magFilter: LinearFilter });
   Object.assign(tones, { format: RedIntegerFormat, type: UnsignedByteType, internalFormat: 'R8UI', minFilter: NearestFilter, magFilter: NearestFilter });
   for (const t of [dist, tones]) { t.unpackAlignment = 1; t.needsUpdate = true; }
   uniforms.uField.value = dist;
-  const field = FIELD(F.lo, F.hi);
-  return { dist, tones, lo: F.lo, hi: F.hi, field, sun: field + SUN(Math.max(...BLOCKS.map(b => b.hi[1])) + 0.5) };
+  const field = FIELD(F.lo, F.hi, cell);
+  return { cell, dist, tones, lo: F.lo, hi: F.hi, field, sun: field + SUN(Math.max(...blocks.map(b => b.hi[1])) + 0.5) };
 }
-export type Solids = ReturnType<typeof solids>;
+export type Solids = ReturnType<typeof makeSolids>;

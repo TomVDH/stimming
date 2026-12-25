@@ -12,9 +12,8 @@ import { conditions, stepWeather } from './weather.ts';
 import { lightFaces } from './scene/lamps.ts';
 import { setHands } from './scene/platform.ts';
 import { dimSignals } from './scene/signals.ts';
-import { GLOW, tellSun, uniforms } from './scene/lit.ts';
+import { GI, LIT, uniforms } from './scene/lit.ts';
 import { lowSun } from './scene/light.ts';
-import { relight } from './scene/probes.ts';
 import { followSun, sunRays } from './scene/rays.ts';
 import { cyclists } from './scene/cyclists.ts';
 import { busyPeople, dim } from './scene/people.ts';
@@ -73,9 +72,9 @@ export function apply(probes = true) {
   (scene.background as Color).copy(dark);
   uDark.value.copyLinearToSRGB(dark);
   dim(0.3 + 0.7 * day);
-  if (probes) relight(); else tellSun();
+  if (probes) GI.relight(); else LIT.tellSun();
   // A low sun throws long shadows, and their edges widen on the way.
-  uniforms.uSunWide.value = GLOW.sun * (1 + 1.2 * low) * (1 + 5 * cloud);
+  uniforms.uSunWide.value = LIT.values.sun * (1 + 1.2 * low) * (1 + 5 * cloud);
 }
 // The streets fill and empty with the hour. now is true when the change must be there at once.
 function streets(how: 'now' | 'fade' | 'walk') { road.want = carsAt(clock.hour); cyclists.want = cyclistsAt(clock.hour); busyPeople(peopleAt(clock.hour), how); }

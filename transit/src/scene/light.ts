@@ -1,15 +1,13 @@
 // The light on every material: bounced light, sun shadows and reflections, behind one switch.
-// solid.ts is the block as a field, soft.ts the lamps and the soft light, probes.ts the bounced light, and rays.ts all that traces or mirrors.
+// lit.ts makes the field, the lamps, the soft light and the bounced light, and rays.ts all that traces or mirrors.
 import { type Material, type Mesh, MeshStandardMaterial, ShaderChunk } from 'three';
 import { MIRROR_READ, mirrorBlur, mirrorUse } from '../../../shared/vehicles/mirror.js';
 import { mapBig, uReach } from './grey.ts';
-import { f, NEAR_GLSL, uniforms } from './lit.ts';
-import { makeProbes, probeGlsl, soften, softReady } from './probes.ts';
+import { f, NEAR_GLSL } from '../../../shared/diorama/lit.js';
+import { GI, SOFT, solids, uniforms } from './lit.ts';
 import { makeRain } from './rain.ts';
 import { addRays, DIM_GLSL, EDGE, makeRays } from './rays.ts';
 import { SHADE_READ, shadeUniforms } from './shade.ts';
-import { LAMP_GLSL, SOFT_GLSL } from './soft.ts';
-import { solids } from './solid.ts';
 import { V } from './vehicles.ts';
 import { scene } from './world.ts';
 
@@ -18,10 +16,10 @@ let wanted = true, built = false;
 /** The one switch for bounced light, traced shadows and all reflections. Off, the soft light and the shadow map take their place. */
 export function setFull(on: boolean) {
   wanted = on;
-  if (built && !on && !softReady()) return;
+  if (built && !on && !GI.softReady()) return;
   uniforms.uFull.value = on ? 1 : 0;
   mapBig(!on || uniforms.uLow.value > 0);
-  soften();
+  GI.soften();
 }
 /** Tells how low the sun stands: 0 is high, 1 is low. */
 export function lowSun(k: number) {
@@ -30,7 +28,7 @@ export function lowSun(k: number) {
 }
 let solid: ReturnType<typeof solids>;
 async function build() {
-  const { later } = await makeProbes(solid);
+  const { later } = await GI.build(solid);
   built = true;
   const done = later.then(() => setFull(wanted)).catch(err => console.warn('Transit hub: no soft light', err));
   // The page waits for the soft light only when it opens with it.
@@ -43,7 +41,7 @@ export const relit = () => build();
 export async function lightUp() {
   solid = solids();
   const mirror = makeRays(solid.sun);
-  makeRain(`${solid.field}${LAMP_GLSL}`, { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
+  makeRain(`${solid.field}${SOFT.lampGlsl}`, { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
   await build().catch(err => { mapBig(true); uniforms.uFull.value = 0; throw err; });
   // Each lit material takes its bounced light and its sun shadow from here.
   // The big parts cast through the field. Vehicles and thin parts cast through their triangles, and people as figures.
@@ -83,7 +81,7 @@ irradiance = (uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP
       m.onBeforeCompile = (s, r) => {
         was.call(m, s, r);
         Object.assign(s.uniforms, uniforms, shadeUniforms, { uReach }, shiny ? { ...mirror, uTrace: V.trace } : null);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${SOFT_GLSL}uniform float uSunWide, uFull, uLow;\n${probeGlsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${SOFT.glsl}uniform float uSunWide, uFull, uLow;\n${GI.glsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
         if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}\n#include <lights_fragment_end>`);
       };
       m.customProgramCacheKey = () => `${name}|glow`;

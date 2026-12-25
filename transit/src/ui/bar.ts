@@ -8,8 +8,8 @@ import { LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
 import { setFull } from '../scene/light.ts';
-import { GLOW, PROBES } from '../scene/lit.ts';
-import { relight, tune } from '../scene/probes.ts';
+import { BLOCKLIGHT_FX } from '../../../shared/diorama/light-fx.js';
+import { GI, LIT } from '../scene/lit.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { GRADE_FX } from '../../../shared/grade-fx.js';
@@ -70,9 +70,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     light('key', 'Sun'),
     light('fill', 'Sky'),
     light('rear', 'Rear light'),
-    own('Light', 'glow-room', 'Ceilings underground', [0, 6, 0.05], GLOW.room, v => { GLOW.room = v; apply(); }),
-    own('Light', 'glow-sun', 'Soft shadow edges', [0, 0.2, 0.002], GLOW.sun, v => { GLOW.sun = v; apply(false); }),
-    ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
+    ...fxRows(BLOCKLIGHT_FX, LIT.values, k => { apply(k === 'room'); draw(); }),
+    ...fxRows(PROBEGI_FX, GI.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') GI.tune(); else GI.relight(); draw(); }),
     // What it falls on.
     ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),
     ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }),

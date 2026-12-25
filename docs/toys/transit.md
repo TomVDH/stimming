@@ -87,7 +87,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
-| Dev (`?dev`) | The toy's own groups: Slow day, Night, Light, People, Camera. The shared modules' groups: Daytime (hour), Weather (storm), Cutaway, Block surfaces, Wet ground, Probe GI, Vehicles, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
+| Dev (`?dev`) | The toy's own groups: Slow day, Night, Light, People, Camera. The shared modules' groups: Daytime (hour), Weather (storm), Block light, Probe GI, Cutaway, Block surfaces, Wet ground, Vehicles, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -140,7 +140,7 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 106 | The page |
+| `index.html` | 111 | The page |
 | `src/main.ts` | 59 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
@@ -165,17 +165,14 @@ Local copies of shared code: none.
 | `src/scene/puddle.ts` | 102 | The view from under the road that a wet street mirrors |
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
-| `src/time.ts` | 123 | The hour: the sun, the sky's light, the lamps and the exposure |
+| `src/time.ts` | 122 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 80 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
 | `src/scene/shade.ts` | 114 | The shadows' edges, traced in a picture of half the size |
-| `src/scene/light.ts` | 94 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
-| `src/scene/lit.ts` | 32 | What the light's parts share: knobs, uniforms, the main light's place |
-| `src/scene/solid.ts` | 47 | The block as a distance field, and the GLSL that walks through it |
-| `src/scene/soft.ts` | 118 | The lamps' light and the soft light, worked out once on a grid |
-| `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
+| `src/scene/light.ts` | 92 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
+| `src/scene/lit.ts` | 31 | The block's light, made with the shared diorama kit: the field, the lamps, the soft light and the probes |
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 56 | The block's parts, curbs, cutaway and surfaces: the shared diorama kit (`shared/diorama/`) with the hub's sizes |
@@ -201,7 +198,7 @@ Local copies of shared code: none.
 | `src/scene/vehicles.ts` | 40 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 152 | The junction's Belgian lights: for cars at the stop lines, for people at the crossings, for trams at the tracks |
-| `src/ui/bar.ts` | 97 | Bar spec |
+| `src/ui/bar.ts` | 96 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
