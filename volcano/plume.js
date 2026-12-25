@@ -29,13 +29,15 @@ const SUMMIT = 1.8;
  * The ash at the vent, t seconds into a feed of size s with a share k still to come: its axis and its jet.
  * It comes in heaves and leans about, so the head rolls.
  * A big blast has a short throat: a long one draws a bare pillar.
+ * Overpressure throws up a bigger head for the first minute.
  * Wind breaks the jet, so the ash leaves it lower, wider, thicker and cooler.
  */
-export function ashJet(s, k, t, wind) {
+export function ashJet(s, k, t, wind, over = 0) {
   const g = grip(wind), j = ventJet(s, k), heave = 1 + 0.6 * Math.sin(t * 1.3) * Math.sin(t * 0.47 + 1);
+  const b = over * Math.min(1, Math.max(0, (60 - t) / 40));
   return {
     axis: [0.07 * Math.sin(t * 0.9) - 0.05 * wind - 0.3 * g, 1, 0.07 * Math.cos(t * 0.7)],
-    jet: { ...j, radius: j.radius * (1 + 0.15 * g), length: j.length * (1 - 0.55 * s) * (1 - 0.5 * g), speed: j.speed * heave * (1 - 0.33 * g), heat: j.heat * (1 - 0.35 * g), smoke: j.smoke * heave * (1 + 1.5 * g) },
+    jet: { ...j, radius: j.radius * (1 + 0.15 * g) * (1 + 0.45 * b), length: j.length * (1 - 0.55 * s) * (1 - 0.5 * g), speed: j.speed * heave * (1 - 0.33 * g) * (1 + 0.15 * b), heat: j.heat * (1 - 0.35 * g) * (1 + 0.4 * b), smoke: j.smoke * heave * (1 + 1.5 * g) * (1 + 0.5 * b) },
   };
 }
 

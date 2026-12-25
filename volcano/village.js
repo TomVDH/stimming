@@ -82,7 +82,7 @@ export function makeVillage(U, HAZE, n = 90) {
     fragmentShader: /* glsl */`
       ${HAZE}
       uniform vec3 uLand, uWest, uKeyC, uKeyD;
-      uniform float uLampK;
+      uniform float uLampK, uPower;
       varying vec3 vW, vN, vL;
       varying float vPart, vSeed;
       // Seeds and face ids are rounded: interpolated values drift and scramble the hash.
@@ -112,7 +112,7 @@ export function makeVillage(U, HAZE, n = 90) {
           // Lit windows spill a little warm light on the wall round them.
           float wd = length(vec2(max(abs(fu - 0.5) - 0.2, 0.0) / 3.0, max(abs(v - 0.55) - 0.17, 0.0) * 0.42));
           glow += vec3(1.0, 0.5, 0.2) * 0.05 * on * exp(-wd * 30.0) * (1.0 - win);
-          glow *= uLampK;
+          glow *= uLampK * uPower;
           alb *= 1.0 - max(win, door) * 0.75;
         }
         // Sky light from above; the afterglow from the west.

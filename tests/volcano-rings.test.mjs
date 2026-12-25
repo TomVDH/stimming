@@ -15,13 +15,13 @@ test('the front reaches the eye with the boom, after about 25 s', () => {
 
 test('dust dies at the foot, mist is short, and a small burst has no rings', () => {
   for (let t = 0; t < 60; t += 0.25) {
-    const r = ringsAt(t, 1);
-    for (const k of ['shell', 'dust', 'mist']) assert.ok(r[k] >= 0 && r[k] <= 1, `${k} at ${t}`);
+    const r = ringsAt(t, 1, 1);
+    for (const k of ['shell', 'dust', 'mist']) assert.ok(r[k] >= 0 && r[k] <= 1.25, `${k} at ${t}`);
     if (t > 14) assert.equal(r.dust, 0);
     if (t < 2 || t > 6.5) assert.equal(r.mist, 0);
     assert.equal(ringsAt(t, 0.1).shell, 0);
   }
-  assert.equal(ringSize(1), 1);
+  assert.ok(ringSize(1, 1) > ringSize(1) && ringSize(1) > 0.5);
 });
 
 test('a ring lives until the boom lands and the clouds close, and then the world rests', () => {

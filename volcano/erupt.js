@@ -17,6 +17,8 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
     t: 0, maxSparks, maxPuffs, scale: 1,
     sparks: [], puffs: [], bolts: [], rings: [], emitters: [], events: [],
     pressure: 0, charging: false,
+    // Past full pressure: over runs 0 to 1. wound follows it, and heals slowly after the blast.
+    over: 0, wound: 0,
     heat: 0.2, flash: 0, glare: 0, tremor: 0, wind: 0.45,
     steamT: 0, soft: false,
     // How full the crater is, 0 to 1; lava.js fills it.
@@ -27,19 +29,22 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
 /* ---------- triggers ---------- */
 export function charge(W, on) { W.charging = on; }
 
-// The blast: size runs from 0.1 (a tap) to 1 (a full hold).
-export function blast(W, size) {
+/** Seconds to full pressure, and the seconds more that the mountain can hold. */
+export const FULL = 2.5, HOLD = 9.5;
+
+// The blast: size runs from 0.1 (a tap) to 1 (a full hold). over is the overpressure of a longer hold, 0 to 1.
+export function blast(W, size, over = 0) {
   const s = Math.max(0.1, Math.min(1, size));
   const soft = W.soft ? 0.6 : 1;
-  W.pressure = 0; W.charging = false;
-  W.flash = Math.max(W.flash, (0.45 + 0.55 * s) * soft);
-  W.glare = Math.max(W.glare, (0.5 + 0.5 * s) * soft);
-  W.heat = Math.max(W.heat, 1 + s);
+  W.pressure = 0; W.over = 0; W.charging = false;
+  W.flash = Math.max(W.flash, (0.45 + 0.55 * s) * (1 + 0.5 * over) * soft);
+  W.glare = Math.max(W.glare, (0.5 + 0.5 * s) * (1 + 0.5 * over) * soft);
+  W.heat = Math.max(W.heat, 1 + s + 0.5 * over);
   // Bombs: big clasts on wide ballistic arcs.
-  const nb = Math.round((10 + 90 * s) * W.scale * soft);
+  const nb = Math.round((10 + 90 * s) * (1 + 0.6 * over) * W.scale * soft);
   for (let i = 0; i < nb; i++) {
     const th = Math.min(0.9, Math.abs(gauss()) * (0.26 + 0.1 * s)), az = rnd(0, Math.PI * 2);
-    const v = (34 + 58 * s) * V * rnd(0.5, 1.05);
+    const v = (34 + 58 * s) * (1 + 0.25 * over) * V * rnd(0.5, 1.05);
     // A bomb's skin cools slowly in flight; it fades fast only once it lands.
     addSpark(W, {
       kind: 1, v: [Math.sin(th) * Math.cos(az) * v, Math.cos(th) * v, Math.sin(th) * Math.sin(az) * v],
@@ -47,16 +52,16 @@ export function blast(W, size) {
     });
   }
   // The fountain and the column run as emitters over time.
-  W.emitters.push({ kind: 'fountain', age: 0, dur: 1.5 + 9 * s, rate: (140 + 380 * s) * W.scale * soft, s, acc: 0 });
+  W.emitters.push({ kind: 'fountain', age: 0, dur: 1.5 + 9 * s + 6 * over, rate: (140 + 380 * s) * W.scale * soft, s, acc: 0 });
   // The vent feeds the column for minutes: 4 min after a full hold, 8 s after a tap.
-  W.emitters.push({ kind: 'ash', age: 0, dur: 6 + 234 * s * s, rate: 7 + 26 * s, s, acc: 0 });
+  W.emitters.push({ kind: 'ash', age: 0, dur: 6 + 234 * s * s, rate: 7 + 26 * s, s, over, acc: 0 });
   // A column over a third of full size makes lightning.
   if (s > 0.35) {
-    const n = Math.round(1 + 5 * (s - 0.35) / 0.65);
+    const n = Math.round(1 + 5 * (s - 0.35) / 0.65 + 4 * over);
     for (let i = 0; i < n; i++) W.emitters.push({ kind: 'bolt', age: 0, at: rnd(1.2, 2.5 + 9 * s), dur: 13, s });
   }
-  W.rings.push({ age: 0, amp: 0.3 + 0.7 * s, hit: false, s });
-  W.events.push({ type: 'blast', size: s, x: VENT[0], y: VENT[1], z: VENT[2] });
+  W.rings.push({ age: 0, amp: (0.3 + 0.7 * s) * (0.75 + 0.75 * over), hit: false, s, over });
+  W.events.push({ type: 'blast', size: s, over, x: VENT[0], y: VENT[1], z: VENT[2] });
 }
 
 function addSpark(W, o) {
@@ -136,8 +141,12 @@ function spawnBolt(W, s) {
 export function step(W, dt, { ambient = 1 } = {}) {
   W.t += dt;
   const soft = W.soft;
-  // Pressure builds over 2.5 s while the hold lasts.
-  if (W.charging) W.pressure = Math.min(1, W.pressure + dt / 2.5);
+  // Pressure builds while the hold lasts; past full it strains the mountain, until that blows by itself.
+  if (W.charging) {
+    if (W.pressure < 1) W.pressure = Math.min(1, W.pressure + dt / FULL);
+    else if (W.over < 1) { W.over = Math.min(1, W.over + dt / HOLD); if (W.over >= 1) W.events.push({ type: 'burst', x: VENT[0], y: VENT[1], z: VENT[2] }); }
+  } else W.over = Math.max(0, W.over - dt / 3);
+  W.wound += (W.over - W.wound) * (1 - Math.exp(-dt / (W.over > W.wound ? 0.3 : 12)));
   let fount = 0;
   // Emitters.
   for (let i = W.emitters.length - 1; i >= 0; i--) {
@@ -178,7 +187,7 @@ export function step(W, dt, { ambient = 1 } = {}) {
   // The vent glow eases toward its target; the hold makes it pulse.
   const pulse = W.charging ? 0.12 * Math.sin(W.t * 11) * W.pressure : 0;
   // A full crater glows brighter.
-  const target = 0.2 + 0.18 * W.fill + 0.75 * W.pressure + pulse + fount * 1.3;
+  const target = 0.2 + 0.18 * W.fill + 0.75 * W.pressure + 0.35 * W.over + pulse + fount * 1.3;
   W.heat += (target - W.heat) * (1 - Math.exp(-dt * (target > W.heat ? 6 : 0.9)));
   W.flash *= Math.exp(-dt / 0.12);
   W.glare *= Math.exp(-dt / 0.9);
@@ -307,5 +316,5 @@ export function busy(W) {
 export function clear(W) {
   W.sparks.length = 0; W.puffs.length = 0; W.bolts.length = 0; W.rings.length = 0;
   W.emitters.length = 0; W.events.length = 0;
-  W.pressure = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
+  W.pressure = 0; W.over = 0; W.wound = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
 }

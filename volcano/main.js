@@ -143,6 +143,7 @@ const ui = initPage({ id: ID, bar: {
   help: [
     ['hold', 'Hold to build pressure under the vent'],
     ['release', 'Let go to erupt: a longer hold makes a bigger blast'],
+    ['hold on', 'Hold on past full pressure and the mountain strains; at 12 seconds it blows by itself'],
     ['click', 'Click for a small burst'],
     ['space', 'Hold Space to build pressure; let go to erupt'],
   ],
@@ -270,7 +271,7 @@ function resize(force = false) {
 
 /* ---------- drawing ---------- */
 const tmp = new THREE.Vector3();
-let shake = 0, frameNo = 0;
+let shake = 0, frameNo = 0, power = 1;
 function lightPos() {
   // The light stands over the rim, higher while the fountain plays.
   return tmp.set(VENT[0], VENT[1] + 140 + 280 * clamp(W.heat - 0.2, 0, 1.4), VENT[2]);
@@ -280,6 +281,8 @@ function upload() {
   const L = lightPos();
   U.uLight.value.copy(L);
   U.uHeat.value = W.heat;
+  U.uWound.value = W.wound;
+  U.uPower.value = power;
   U.uFlash.value = W.flash + 0.12 * W.glare;
   U.uCam.value.copy(camera.position);
   plume.glow([L.x, L.y, L.z], W.heat, U.uFlash.value);
@@ -375,7 +378,9 @@ function upload() {
 function render(now) {
   // Tremor and the shock shake the camera a little; reduced motion keeps it still.
   const t = now / 1000;
-  const j = frozen ? 0 : W.tremor * 0.9 + shake * 6 * cam.dist / 1150;
+  // The far camera needs a wider shake for the same angle. Overpressure comes in slow waves.
+  const wave = 0.45 + 0.55 * Math.sin(W.over * 26) ** 2;
+  const j = frozen ? 0 : (W.tremor * 0.9 + W.over * 4 * wave + shake * 6) * cam.dist / 1150;
   const jx = j * (Math.sin(t * 37.1) * 0.6 + Math.sin(t * 23.3 + 1.7) * 0.4);
   const jy = j * (Math.sin(t * 31.7 + 0.4) * 0.6 + Math.sin(t * 19.1 + 2.9) * 0.4);
   camera.position.copy(cam.pos);
@@ -417,12 +422,16 @@ function step(dt) {
   for (const e of W.events.splice(0)) {
     const d = camera.position.distanceTo(tmp.set(e.x, e.y, e.z));
     const delay = d / C_SOUND, x = panX(e.x, e.y, e.z);
-    if (e.type === 'blast') flow.feed(e.size);
-    if (e.type === 'blast') snd.blast(e.size, delay, x, 1.5 + 9 * e.size);
+    if (e.type === 'burst') { for (const h of [...holders]) release(h); continue; }
+    if (e.type === 'blast') flow.feed(e.size * (1 + 0.4 * e.over));
+    if (e.type === 'blast') snd.blast(e.size * (1 + 0.2 * e.over), delay, x, 1.5 + 9 * e.size + 6 * e.over);
     else if (e.type === 'bolt') snd.thunder(delay, d, x, e.s);
     else if (e.type === 'land') snd.land(e.e, delay, x);
   }
-  snd.update({ tremor: W.tremor, heat: W.heat });
+  snd.update({ tremor: W.tremor * (1 + 0.4 * W.over), heat: W.heat });
+  // The village lamps sink and come back in slow waves while the mountain strains.
+  const sag = frozen ? 0 : clamp((W.over - 0.12) / 0.4, 0, 1) * 0.8 * (0.5 - 0.5 * Math.cos(W.over * 9.5 * 2 * Math.PI / 2.4));
+  power += (1 - sag - power) * (1 - Math.exp(-dt / 0.25));
   return live || shake > 0.01;
 }
 
@@ -436,11 +445,11 @@ function drivePlume(dt) {
   const feed = e => e.s * (1 - e.age / e.dur);
   const ash = W.emitters.filter(e => e.kind === 'ash').sort((a, b) => feed(b) - feed(a))[0];
   if (ash) {
-    const { axis, jet } = ashJet(ash.s, Math.max(0, 1 - ash.age / ash.dur), ash.age, W.wind);
+    const { axis, jet } = ashJet(ash.s, Math.max(0, 1 - ash.age / ash.dur), ash.age, W.wind, ash.over);
     plume.jet(0, VENT, axis, jet);
   } else plume.jet(0, VENT, [0, 1, 0], { radius: 1, length: 0, speed: 0, heat: 0, smoke: 0 });
   // The crater steams; the hold thickens it.
-  const pr = W.pressure;
+  const pr = W.pressure + 0.8 * W.over;
   plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], [0, 1, 0], { radius: 70 + 40 * pr, length: 160, speed: 10 + 40 * pr, heat: 0.5 + 2 * pr, smoke: (0.08 + 0.5 * pr) * timeK });
   const v = wx.column();
   plume.blow(v.x, v.z, W.wind);
@@ -507,7 +516,7 @@ function release(who, erupt = true) {
   if (who === 'key') keyDown = false;
   if (!holders.delete(who)) return;
   if (holders.size) return;
-  if (erupt) blast(W, 0.1 + 0.9 * W.pressure);
+  if (erupt) blast(W, 0.1 + 0.9 * W.pressure, W.over);
   else charge(W, false);
   touch();
 }

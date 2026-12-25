@@ -19,12 +19,12 @@ export const RINGS_FX = {
 export const RINGS = fxValues(RINGS_FX, 'volcano');
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** A small burst has no rings. */
-export const ringSize = s => smooth(0.35, 1, s);
+/** How strong the rings are: a small burst has none, and overpressure makes the strongest. */
+export const ringSize = (s, over = 0) => smooth(0.35, 1, s) * (0.65 + 0.6 * over);
 
-/** The rings t seconds after a blast of size s: the front in metres, then how strong each part is, 0 to 1. */
-export function ringsAt(t, s) {
-  const k = ringSize(s), radius = t * C_SOUND;
+/** The rings t seconds after a blast of size s: the front in metres, then how strong each part is, 0 to 1.25. */
+export function ringsAt(t, s, over = 0) {
+  const k = ringSize(s, over), radius = t * C_SOUND;
   return {
     radius,
     shell: k * smooth(0, 0.3, t) * Math.exp(-t / 14),
@@ -85,13 +85,13 @@ export function makeRings(shock) {
     /** still: reduced motion, no rings. */
     show(rings, still) {
       const live = still ? [] : rings.filter(r => ringSize(r.s) > 0).slice(-3), last = live[live.length - 1];
-      const now = ringsAt(last ? last.age : 0, last ? last.s : 0);
+      const now = ringsAt(last ? last.age : 0, last ? last.s : 0, last ? last.over : 0);
       shock.uExFront.value.set(...VENT, now.radius);
       // The mountain hides the shell below its slopes.
       shock.uExFrontY.value = VENT[1] - 0.6 * now.radius;
       shock.uExFrontK.value.set(now.shell * RINGS.shell, now.dust * RINGS.dust);
       U.uMist.value.set(now.radius / 1000, Math.min(1, now.mist * RINGS.mist));
-      U.uFronts.value.forEach((v, i) => { const r = live[i]; v.set(r ? r.age : 0, r ? ringSize(r.s) * RINGS.gap : 0); });
+      U.uFronts.value.forEach((v, i) => { const r = live[i]; v.set(r ? r.age : 0, r ? ringSize(r.s, r.over) * RINGS.gap : 0); });
     },
   };
 }

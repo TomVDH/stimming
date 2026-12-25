@@ -22,7 +22,7 @@ export function makeUniforms() {
     // The hour's light; day.js sets it. Top to pale are the sky, land and west fall on the ground, cSky and cGlow on the clouds.
     ...Object.fromEntries(['uTop', 'uLow', 'uWarm', 'uPale', 'uLand', 'uWest', 'uCSky', 'uCGlow', 'uRainSky', 'uKeyC', 'uDisc'].map(k => [k, { value: new THREE.Vector3() }])),
     uKeyD: { value: new THREE.Vector3(0, 1, 0) }, uSunD: { value: new THREE.Vector3(0, -1, 0) }, uGlowD: { value: new THREE.Vector3(0, 0.06, -1) },
-    uDay: { value: 0 }, uLampK: { value: 1 }, uEven: { value: 0 },
+    uDay: { value: 0 }, uLampK: { value: 1 }, uPower: { value: 1 }, uWound: { value: 0 }, uEven: { value: 0 },
     // How hard it rains, 0 to 1: wet air hides the range.
     uWet: { value: 0 },
     // The shared cloud deck: off at 0, its two maps, its base in metres, and the frame in pixels.
@@ -247,6 +247,7 @@ function terrain(U, L) {
       uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
       uniform vec3 uLand, uWest, uKeyC, uKeyD;
       uniform float uDay;
+      uniform float uWound;
       uniform sampler2D uRelief;
       uniform vec4 uGrid;
       varying vec3 vW; varying vec3 vN;
@@ -254,6 +255,18 @@ function terrain(U, L) {
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(g2(i), g2(i + vec2(1, 0)), f.x), mix(g2(i + vec2(0, 1)), g2(i + vec2(1, 1)), f.x), f.y); }
       ${BLACKBODY}
       ${LAVA}
+      // Red cracks that open outward from the rim. Lines of even noise on the compass run down the slope.
+      vec3 cracks(vec2 p, float r) {
+        vec2 d = p / r;
+        float wob = (gn(p / 130.0) - 0.5) * 0.9 + (gn(p / 46.0) - 0.5) * 0.4, rag = gn(p / 95.0 + 5.0) - 0.5;
+        float a = abs(gn(d * 5.0 + wob * 0.45 + 3.0) * 2.0 - 1.0) * r / 9.0, b = abs(gn(d * 13.0 + wob * 0.9 + 9.0) * 2.0 - 1.0) * r / 24.0;
+        float out1 = (r - 150.0) / (80.0 + 1150.0 * uWound) + rag * 0.5, out2 = (r - 150.0) / (50.0 + 620.0 * uWound) + rag * 0.5;
+        float big = smoothstep(1.0, 0.5, out1), fine = smoothstep(1.0, 0.4, out2) * 0.7;
+        // In metres from the line: a hot core, and its light on the rock beside it.
+        float core = big * exp(-a * a / 70.0) + fine * exp(-b * b / 30.0), glow = big * exp(-a / 24.0) + fine * exp(-b / 14.0);
+        float k = smoothstep(0.0, 0.25, uWound) * (0.35 + 0.65 * uWound) * step(150.0, r);
+        return (vec3(1.0, 0.15, 0.022) * core * 1.9 + vec3(1.0, 0.06, 0.01) * glow * 0.09) * k;
+      }
       void main() {
         vec3 n = normalize(vN);
         float r = length(vW.xz), sky = 1.0;
@@ -299,6 +312,7 @@ function terrain(U, L) {
         // A bolt lights the land from above.
         vec3 bq = uBoltPos - vW;
         lit += BOLT * uBolt * (0.5 + 0.5 * n.y) * 3e6 / (dot(bq, bq) + 1e7);
+        if (uWound > 0.003 && r < 1500.0) hot += cracks(vW.xz, r);
         vec3 col = alb * (lit + near * 9.0) + hot;
         gl_FragColor = vec4(haze(col, vW), 1.0);
       }`,

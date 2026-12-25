@@ -101,6 +101,7 @@ uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
 uniform sampler2D tDist;
 uniform mat4 uInv;
 uniform vec3 uGlowD, uCSky, uCGlow;
+uniform float uWound;
 uniform float uDay;
 uniform sampler2D uCdNow;
 in vec2 vN;
@@ -144,6 +145,7 @@ void main() {
   vec3 col = vec3(0.0);
   float T = 1.0, tHit = -1.0, shV = -1.0;
   bool inside = false;
+  float was = ds;
   // Light that bounces inside a cloud comes back to the eye when the sun stands behind it.
   float toG = dot(rd, uGlowD), phG = hg(toG, 0.45) * 12.566 + uDay * 1.65 * smoothstep(0.45, -0.7, toG);
   for (int i = 0; i < N; i++) {
@@ -153,7 +155,7 @@ void main() {
     float dn = dens(p, lod, lod < 2.0);
     if (dn > 0.002 && !inside) {
       // On entry, bisect back to the surface, so the silhouette is exact.
-      float a0 = max(t - ds, t0), b0 = t;
+      float a0 = max(t - was, t0), b0 = t;
       for (int k = 0; k < 5; k++) {
         float m = 0.5 * (a0 + b0);
         if (dens(ro + rd * m, lod, lod < 2.0) > 0.002) b0 = m; else a0 = m;
@@ -166,7 +168,8 @@ void main() {
     if (!inside) {
       // Far from any cloud, skip ahead.
       float gap = -dSh - dA * 0.6;
-      t += gap > 0.0 ? clamp(gap * 700.0, ds, 700.0) : ds;
+      was = gap > 0.0 ? clamp(gap * 700.0, ds, 700.0) : ds;
+      t += was;
       ds *= grow;
       continue;
     }
@@ -191,6 +194,8 @@ void main() {
     float rf = 1.6e6 / (dv2 + 1.6e6), rfF = 4.5e6 / (dv2 + 4.5e6);
     float vent = uHeat * 0.5 * rf + uFlash * 2.2 * rfF;
     Lc += FIRE * vent * ((0.06 + 0.94 * shV) * (0.3 + 0.7 * powder) + 0.6 * thin * back);
+    // A strained mountain lights the clouds red from below, far out.
+    if (uWound > 0.003) Lc += vec3(1.0, 0.07, 0.022) * uWound * 0.5 * 2.2e7 / (dv2 + 2.2e7) * (0.6 + 0.4 * shV) * (0.25 + 0.9 * open);
     // A bolt lights the cloud round it, with no shadow.
     vec3 bq = uBoltPos - p;
     float bd2 = dot(bq, bq);

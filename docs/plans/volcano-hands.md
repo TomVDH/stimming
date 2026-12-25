@@ -1,6 +1,6 @@
 # Volcano: hands on the mountain
 
-Status: approved (Tom, 2026-12-25: "Yes, start with rings"); step 1 built, waits for Tom's look · Bean: `stimming-9i7b` · Parent: `stimming-xexs`
+Status: approved (Tom, 2026-12-25: "Yes, start with rings"); step 1 done; step 2 built, waits for Tom's look · Bean: `stimming-9i7b` · Parent: `stimming-xexs`
 
 Tom, 2026-12-25: "We need better and more dramatic / apolcayptic interaction and UX for how to contro the volcano -- dont forget the nuke researhc on billows and concentri rings etc". Then he picked "Hands on the mountain".
 
