@@ -135,33 +135,51 @@ const LAVA = /* glsl */`
 uniform sampler2D uLavaMap, uLavaNow;
 uniform vec4 uLavaBox;
 uniform vec2 uLavaT;
+// Width, brightness, crust, light on the ground.
+uniform vec4 uLavaK;
 // rock: how much new rock covers the ground. hot: the light of the lava. near: its light on the ground beside it.
 void lava(vec2 at, out float rock, out vec3 hot, out vec3 near) {
   rock = 0.0; hot = near = vec3(0.0);
   vec2 q = (at - uLavaBox.xy) / uLavaBox.zw, w = fwidth(at);
   float px = clamp(0.5 * min(w.x, w.y) + 0.15 * max(w.x, w.y), 1.0, 25.0);
   if (uLavaT.x < 0.5 || min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return;
-  vec4 m = texture2D(uLavaMap, q);
+  ivec2 size = textureSize(uLavaMap, 0), top = size - 1;
+  float id = texelFetch(uLavaMap, clamp(ivec2(q * vec2(size)), ivec2(0), top), 0).z;
+  // Blend only texels of one stream: a blend of two gives a false place on the way down.
+  vec2 g = q * vec2(size) - 0.5, f = fract(g);
+  ivec2 c0 = ivec2(floor(g));
+  vec4 m = vec4(0.0);
+  float sum = 0.0;
+  for (int i = 0; i < 4; i++) {
+    ivec2 o = ivec2(i & 1, i >> 1);
+    vec4 c = texelFetch(uLavaMap, clamp(c0 + o, ivec2(0), top), 0);
+    float k = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) * step(abs(c.z - id), 0.5);
+    m += c * k; sum += k;
+  }
+  m /= max(sum, 1e-4);
   if (m.y > ${REACH}.0) return;
-  ivec2 size = textureSize(uLavaMap, 0);
-  float id = texelFetch(uLavaMap, clamp(ivec2(q * vec2(size)), ivec2(0), size - 1), 0).z;
   float s = m.x, d = m.y, side = d * m.w;
   // The front runs out in lobes.
-  float lobe = gn(at / 46.0);
-  vec4 st = texture2D(uLavaNow, vec2(((s + (lobe - 0.5) * 90.0 + d * d * 0.02) / ${CELL}.0 + 0.5) / ${CELLS}.0, (id + 0.5) / float(textureSize(uLavaNow, 0).y)));
-  float wide = mix(20.0, 44.0, smoothstep(500.0, 4400.0, s)) * (0.7 + 0.6 * gn(vec2(s / 210.0, id * 7.0)));
+  float lobe = 0.65 * gn(at / 74.0) + 0.35 * gn(at / 31.0 + 9.0);
+  vec4 st = texture2D(uLavaNow, vec2(((s + (lobe - 0.5) * 170.0 + d * d * 0.007) / ${CELL}.0 + 0.5) / ${CELLS}.0, (id + 0.5) / float(textureSize(uLavaNow, 0).y)));
+  float wide = uLavaK.x * mix(20.0, 44.0, smoothstep(500.0, 4400.0, s)) * (0.7 + 0.6 * gn(vec2(s / 210.0, id * 7.0)));
   float run = wide * (0.3 + 0.7 * sqrt(min(st.x, 2.6))), bed = wide * (0.4 + 0.8 * st.z);
-  float e = d + (lobe - 0.5) * wide * 0.8;
+  float e = d + (lobe - 0.5) * wide * 0.7;
   rock = smoothstep(px, -px, e - bed) * smoothstep(0.03, 0.2, st.z);
   float in1 = smoothstep(px, -px, e - run) * smoothstep(0.03, 0.12, st.x);
   // Plates of crust ride down with the lava; two sets take turns.
   float v = st.w * 17.0, f1 = fract(uLavaT.y / 14.0), f2 = fract(uLavaT.y / 14.0 + 0.5);
   float n1 = gn(vec2((s - v * f1 * 14.0) / 58.0 + floor(uLavaT.y / 14.0) * 3.7, side / 17.0 + id * 9.0)), n2 = gn(vec2((s - v * f2 * 14.0) / 58.0 + floor(uLavaT.y / 14.0 + 0.5) * 5.3 + 40.0, side / 17.0 + id * 9.0));
   float plate = mix(n1, n2, abs(2.0 * f1 - 1.0)), edge = clamp(e / max(run, 1.0), 0.0, 1.0);
-  float crust = smoothstep(0.3, 0.95, plate + 0.4 * edge * edge + 0.7 * (1.0 - st.y) - 0.25 * st.w);
-  // The skin dulls on the way down.
-  hot = blackbody(st.y * mix(0.74, 0.34, crust) * mix(1.0, 0.8, smoothstep(300.0, 4500.0, s))) * 0.8 * in1;
-  near = FIRE * st.y * st.y * min(st.x * 2.0, 1.0) * (0.9 * exp(-d / 38.0) + 0.16 * exp(-d / 95.0)) * smoothstep(${REACH}.0, 150.0, d);
+  // Bright seams part the plates; the skin closes on the way down, and first at the edges.
+  float skin = plate + 0.45 * edge * edge + 0.8 * (1.0 - st.y) + 0.3 * smoothstep(200.0, 4200.0, s) - 0.25 * st.w + 0.9 * (uLavaK.z - 0.5);
+  float crust = smoothstep(0.35, 0.85, skin);
+  hot = blackbody(st.y * mix(0.66, 0.27, crust)) * 0.85 * in1;
+  // An emptied channel glows dull red through its cracks.
+  float crack = smoothstep(0.75, 0.3, gn(vec2(s / 47.0, side / 15.0 + id * 9.0)));
+  hot = max(hot, blackbody(st.y * mix(0.12, 0.36, crack)) * 0.8 * rock * smoothstep(1.0, 0.35, d / max(bed, 1.0)));
+  hot *= uLavaK.y;
+  near = FIRE * uLavaK.w * st.y * st.y * min(st.x * 2.0 + 0.06 * st.z, 1.0) * (0.9 * exp(-d / 38.0) + 0.16 * exp(-d / 95.0)) * smoothstep(${REACH}.0, 150.0, d);
 }`;
 
 /* ---------- terrain ---------- */
@@ -452,16 +470,17 @@ function streaks(max) {
 function lavaLayer(flow) {
   const { data, w, h } = lavaMap(flow.paths), half = Uint16Array.from(data, THREE.DataUtils.toHalfFloat);
   const map = new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
-  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.magFilter = map.minFilter = THREE.NearestFilter;
   const cells = new Uint16Array(flow.now.length), now = new THREE.DataTexture(cells, CELLS, flow.paths.length, THREE.RGBAFormat, THREE.HalfFloatType);
   now.magFilter = now.minFilter = THREE.LinearFilter;
   map.needsUpdate = now.needsUpdate = true;
-  const u = { uLavaMap: { value: map }, uLavaNow: { value: now }, uLavaBox: { value: new THREE.Vector4(...BOX) }, uLavaT: { value: new THREE.Vector2(0, 0) } };
+  const u = { uLavaMap: { value: map }, uLavaNow: { value: now }, uLavaBox: { value: new THREE.Vector4(...BOX) }, uLavaT: { value: new THREE.Vector2(0, 0) }, uLavaK: { value: new THREE.Vector4(1, 1, 0.5, 1) } };
   return {
     u,
     /** Hands the streams to the ground; t is the scene's clock. */
     show(t) {
       u.uLavaT.value.set(flow.any ? 1 : 0, t);
+      u.uLavaK.value.set(flow.K.width, flow.K.light, flow.K.crust, flow.K.glow);
       if (!flow.any) return;
       for (let i = 0; i < cells.length; i++) cells[i] = THREE.DataUtils.toHalfFloat(flow.now[i]);
       now.needsUpdate = true;

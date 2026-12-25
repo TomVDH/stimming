@@ -1,7 +1,7 @@
 // Volcano's lava (volcano/lava.js): the crater fills, spills, and streams run down the ground that is drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOX, CELL, CELLS, courses, CRATER, FASTEST, lavaMap, makeLava, REACH } from '../volcano/lava.js';
+import { BOX, CELL, CELLS, courses, FASTEST, LAVA_FX, lavaMap, makeLava, REACH } from '../volcano/lava.js';
 import { height } from '../volcano/terrain.js';
 
 const PATHS = courses();
@@ -45,12 +45,12 @@ test('the front never outruns the fastest real lava, and more blasts take it fur
 test('the lava stops, cools and leaves rock; Reset clears it', () => {
   const L = makeLava(PATHS);
   for (let i = 0; i < 3; i++) L.feed(1);
-  run(L, 900, 1 / 20);
+  run(L, 1600, 1 / 20);
   assert.ok(!L.moving, 'the page can sleep again');
-  assert.ok(L.at(0, 400).heat < 0.1 && L.at(0, 400).rock > 0.5);
+  assert.ok(L.at(0, 400).heat < 0.05 && L.at(0, 400).rock > 0.5);
   assert.ok(L.now.every(Number.isFinite) && L.now.every(x => x >= 0));
   L.clear();
-  assert.ok(!L.any && L.pool === 0 && L.now.every(x => x === 0) && CRATER === 1);
+  assert.ok(!L.any && L.pool === 0 && L.now.every(x => x === 0));
 });
 
 test('the map gives the distance to the stream', () => {
@@ -58,4 +58,27 @@ test('the map gives the distance to the stream', () => {
   const k = (Math.floor((z - BOX[1]) / BOX[3] * h) * w + Math.floor((x - BOX[0]) / BOX[2] * w)) * 4;
   assert.ok(Math.abs(data[k] - 60 * CELL) < 40 && data[k + 1] < 20 && data[k + 2] === 0);
   assert.ok(data[1] > REACH, 'far ground has no stream');
+});
+
+test('a frame of no length changes nothing', () => {
+  const L = makeLava(PATHS);
+  L.feed(1); L.feed(1);
+  run(L, 10); L.step(0); run(L, 1);
+  assert.ok(L.now.every(Number.isFinite));
+});
+
+test('an emptied channel stays warm for minutes', () => {
+  const L = makeLava(PATHS);
+  L.feed(1); L.feed(1);
+  run(L, 260);
+  const c = L.at(0, 400);
+  assert.ok(c.depth < 0.1 && c.heat > 0.25, JSON.stringify(c));
+});
+
+test('each knob has a row and a default, and the pace knob works', () => {
+  assert.deepEqual(LAVA_FX.rows.map(r => r[0]).sort(), Object.keys(LAVA_FX.defaults).sort());
+  for (const [k, , lo, hi, , def] of LAVA_FX.rows) assert.ok(def >= lo && def <= hi, k);
+  const slow = makeLava(PATHS, { ...LAVA_FX.defaults, pace: 5 }), fast = makeLava(PATHS);
+  for (const L of [slow, fast]) { L.feed(1); L.feed(1); run(L, 90); }
+  assert.ok(front(slow, 0) < front(fast, 0));
 });

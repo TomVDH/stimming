@@ -6,9 +6,24 @@ import { height, noise3, CRATER_R, EYE } from './terrain.js';
 export const FASTEST = 17;
 /** One cell of a stream, in metres, and the cells of the longest stream. */
 export const CELL = 20, CELLS = 320;
-/** The crater holds this many full blasts before it spills. */
-export const CRATER = 1;
-const MOST = 4.5, FEED = 75, SET = 0.0028;
+const D = { crater: 1, feed: 75, pace: FASTEST, set: 2.8, ember: 300, width: 1, light: 1, crust: 0.5, glow: 1 };
+/** The lava's knobs, in the form of a shared front, for the Dev sheet. */
+export const LAVA_FX = {
+  id: 'lava', group: 'Lava', defaults: D,
+  rows: [
+    ['crater', 'Crater size', 0.2, 4, 0.05, D.crater, 'Full blasts that fill it before it spills.'],
+    ['feed', 'Feed (s)', 10, 300, 5, D.feed, 'How long one full blast feeds one stream.'],
+    ['pace', 'Top speed (m/s)', 2, 40, 0.5, D.pace, 'The fastest known lava ran at 17 m/s.'],
+    ['set', 'Freezing', 0.2, 10, 0.1, D.set, 'High: short streams. Low: they reach the foot sooner.'],
+    ['ember', 'Cooling (s)', 20, 900, 10, D.ember, 'How long an emptied channel stays red.'],
+    ['width', 'Width', 0.3, 3, 0.05, D.width, 'Stream width.'],
+    ['light', 'Brightness', 0.1, 3, 0.05, D.light, 'The light of the lava itself.'],
+    ['crust', 'Crust', 0, 1, 0.01, D.crust, 'Dark plates on the lava.'],
+    ['glow', 'Light on the ground', 0, 3, 0.05, D.glow, 'The light beside a stream and in the clouds.'],
+  ],
+  sections: [['Flow', ['crater', 'feed', 'pace', 'set', 'ember']], ['Look', ['width', 'light', 'crust', 'glow']]],
+};
+const MOST = 3.5;
 // Where the rim spills: degrees round from the eye's side, and how far over the brim each notch opens.
 const NOTCHES = [[6, 0], [30, 0.35], [-18, 0.8], [52, 1.3], [-42, 1.8]];
 // A stream splits: which stream, where along it in metres, how far to the side, and its share.
@@ -79,21 +94,26 @@ export function lavaMap(paths, w = 1024, h = 768) {
   return { data: out, w, h };
 }
 
-/** The lava. now holds four values a cell: depth (1 is a full channel), heat, old rock, speed (1 is FASTEST). */
-export function makeLava(paths = courses()) {
+/**
+ * The lava. now holds four values a cell: depth (1 is a full channel), heat, old rock, speed (1 is FASTEST).
+ * K holds the values of LAVA_FX; a Dev row may change them at any time.
+ */
+export function makeLava(paths = courses(), K = { ...D }) {
   const n = paths.length, now = new Float32Array(CELLS * n * 4);
   const S = {
-    paths, now, pool: 0, moving: false, any: false,
+    paths, now, K, pool: 0, moving: false, any: false,
     /** A blast lifts the magma in the crater; size runs from 0.1 to 1. */
-    feed(size) { S.pool = Math.min(MOST, S.pool + 0.08 + 0.95 * size ** 1.5); },
+    feed(size) { S.pool = Math.min(K.crater + MOST, S.pool + 0.08 + 0.95 * size ** 1.5); },
     /** How full the crater is, 0 to 1. */
-    get fill() { return Math.min(1, S.pool / CRATER); },
+    get fill() { return Math.min(1, S.pool / K.crater); },
     /** What a stream holds at a distance along it. */
     at(id, s) { const k = (id * CELLS + clamp(Math.round(s / CELL), 0, paths[id].P.length - 1)) * 4; return { depth: now[k], heat: now[k + 1], rock: now[k + 2], speed: now[k + 3] }; },
     clear() { now.fill(0); S.pool = 0; S.moving = S.any = false; },
     step(dt) {
+      // The first frame after a pause has no length.
+      if (!(dt > 0)) return;
       // The last trickle stays in the crater, so the spill has an end.
-      const over = S.pool > CRATER + 0.03 ? S.pool - CRATER : 0;
+      const over = S.pool > K.crater + 0.03 ? S.pool - K.crater : 0;
       if (!S.any && over <= 0) { S.pool *= Math.exp(-dt / 900); return; }
       S.any = true; S.moving = over > 0;
       let out = 0;
@@ -101,26 +121,27 @@ export function makeLava(paths = courses()) {
         const base = id * CELLS * 4, last = p.P.length - 1;
         // What comes in at the top: the crater's spill, or a share of the parent stream.
         let q = 0, heat = 1;
-        if (p.from === undefined) { q = clamp((over - p.brim) * 2.5, 0, 1); out += q; q *= FASTEST; }
+        if (p.from === undefined) { q = clamp((over - p.brim) * 2.5, 0, 1); out += q; q *= K.pace; }
         else { const k = (p.from * CELLS + p.at) * 4; q = p.share * now[k] * now[k + 3] * FASTEST; heat = now[k + 1]; now[k] = Math.max(0, now[k] - q * dt / CELL); }
         for (let i = 0; i <= last; i++) {
           const k = base + i * 4, g = p.slope[i];
           let h = now[k], T = now[k + 1];
           // Deep lava on steep ground runs fast; thin lava on flat ground stands.
-          const v = i === last ? 0 : FASTEST * Math.sqrt(Math.min(1, g / 0.5)) * Math.min(1.15, h ** 0.67) * smooth(0.012, 0.05, h * (g + 0.03)) * (0.35 + 0.65 * smooth(0.3, 0.7, T));
+          const v = i === last ? 0 : K.pace * Math.sqrt(Math.min(1, g / 0.5)) * Math.min(1.15, h ** 0.67) * smooth(0.012, 0.05, h * (g + 0.03)) * (0.35 + 0.65 * smooth(0.3, 0.7, T));
           const go = Math.min(h * v, h * CELL / dt * 0.9), h1 = Math.max(0, h + (q - go) * dt / CELL);
           // The lava that comes in mixes its heat in.
-          T = h1 > 1e-5 ? (h * T + (q * heat - go * T) * dt / CELL) / h1 : 0;
+          // An emptied cell keeps the heat of its bed.
+          if (h1 > 0.004) T = Math.min(1, (h * T + (q * heat - go * T) * dt / CELL) / h1);
           heat = T; q = go;
           // Running lava keeps its core hot; standing lava dies in minutes.
-          T *= Math.exp(-dt / (110 + 1400 * Math.min(1, v / 5)));
+          T *= Math.exp(-dt / (K.ember + 1400 * Math.min(1, v / 5) * Math.min(1, h1 * 8)));
           // Each cell freezes to its bed at a fixed rate, so only a steady feed takes a stream to the foot.
-          const set = Math.min(h1, SET * dt);
+          const set = Math.min(h1, K.set * 0.001 * dt);
           now[k] = h1 - set; now[k + 1] = T; now[k + 2] = Math.max(now[k + 2], Math.min(1, h1 * 1.6)); now[k + 3] = v / FASTEST;
           if (h1 > 0.08 && v > 0.5) S.moving = true;
         }
       });
-      S.pool = over > 0 ? Math.max(CRATER, S.pool - out * dt / FEED) : S.pool * Math.exp(-dt / 900);
+      S.pool = over > 0 ? Math.max(K.crater, S.pool - out * dt / K.feed) : S.pool * Math.exp(-dt / 900);
     },
   };
   return S;

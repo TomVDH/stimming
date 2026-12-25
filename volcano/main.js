@@ -26,7 +26,7 @@ import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, l
 import { fxDev } from '../shared/fx-presets.js';
 import { makeVillage } from './village.js';
 import { makeRain } from './rain.js';
-import { CELL, makeLava } from './lava.js';
+import { CELL, courses, LAVA_FX, makeLava } from './lava.js';
 import { applyDay, OPEN, volcanoDay } from './day.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
@@ -59,7 +59,7 @@ const SHUTTER = 0.07;
 /* ---------- state ---------- */
 const W = makeWorld({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS });
 // The crater and the lava streams; each blast feeds them.
-const flow = makeLava();
+const flow = makeLava(courses(), fxValues(LAVA_FX, ID));
 // Two places on each of the first three streams light the clouds round the summit.
 const LAMPS = [0, 1, 2].flatMap(id => [500, 1150].map(s => { const [x, z] = flow.paths[id].P[Math.round(s / CELL)]; return { id, s, x, y: height(x, z) + 60, z }; }));
 W.wind = strength(wx.storm); W.soft = frozen;
@@ -124,6 +124,7 @@ const ui = initPage({ id: ID, bar: {
   reset: () => { clear(W); flow.clear(); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
+    ...fxRows(LAVA_FX, flow.K, redraw),
     ...fxRows(DAYTIME_FX, HOUR, (_k, v) => setHour(v), { only: ['hour'], persist: false }),
     ...fxRows(PRECIP_FX, RAIN, redraw, { only: DROPS, persist: false }),
     { id: 'clouds', label: 'Clouds', type: 'choice', group: 'Clouds', display: 'segments', value: cloudsPick,
@@ -325,7 +326,7 @@ function upload() {
   const lamps = flow.any ? LAMPS.length : 0;
   LAMPS.slice(0, lamps).forEach(({ id, s, x, y, z }, i) => {
     const c = flow.at(id, s);
-    bl[i].set(x, y, z, 1.6 * c.heat ** 2 * Math.min(1, c.depth * 2));
+    bl[i].set(x, y, z, 1.6 * flow.K.glow * c.heat ** 2 * Math.min(1, c.depth * 2));
   });
   for (let i = lamps; i < MAX_BOMB_LIGHTS; i++) {
     const s = lights[i - lamps];
