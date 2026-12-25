@@ -76,7 +76,7 @@ const RUN: Record<string, any>[] = [
   { name: 'probe of 2288', band: 'red', ...PLATE, lines: 380, blur: 3.4, halo: 0.55, grain: 19, water: 0.35, dust: 0.4, contrast: 0.95, lift: 0.03, tintG: 0.97, tintB: 0.88 },
 ];
 const FILTERS = [...['uv', 'uvfalse', 'halpha'], ...PROBES.map(p => p.band), ...RUN.map(p => p.band as string)].map(id => probeBand(id)!);
-const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Probe', 'Telescope') }));
+const CAMERA: FxSpec[] = [PROBE_FX, PROBETONE_FX, PROBEFILM_FX, PROBEFAULTS_FX].map(fx => ({ ...fx, group: fx.group.replace('Spacecraft', 'Telescope') }));
 const FILTER: FxSpec[] = FILTERS.map((_, i) => ({ ...PROBEBAND_FX, id: `scope${i + 1}`, group: i < 3 ? `Telescope filter ${i + 1}` : `Filter, ${[...PROBES, ...RUN][i - 3].name}` }));
 // The cameras of the three old photographs, the infrared picture and the papers. 0.4545 passes the photograph's own tone.
 const PLAIN = { fps: 60, gain: 1, colour: 0, regRx: 0, regRy: 0, regBx: 0, regBy: 0, shade: 0, warp: 0, noise: 0, gamma: 0.4545, rangeLo: 0, rangeHi: 1, contrast: 1, lift: 0, ceil: 1, sat: 0, tintR: 1, tintG: 1, tintB: 1,
