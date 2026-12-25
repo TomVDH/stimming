@@ -1,5 +1,5 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { Box3, BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial } from 'three';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import { addTrack, bakeRide, capped, CARS as KINDS, makeCar, makeRide, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
@@ -9,6 +9,7 @@ import { TABLE, TABLES } from '../lane.ts';
 import { tonnes } from '../lot.ts';
 import { G, T } from '../gpu.ts';
 import { look, site } from '../site.ts';
+import { RED, WARM } from './glow.ts';
 import { fades } from './fade.ts';
 import { shines } from './env.ts';
 import { camera, scene } from './world.ts';
@@ -19,9 +20,13 @@ const PAINTS = [
   0xd9d8d2, 0xd9d8d2, 0xa9acae, 0xa9acae, 0x64696e, 0x64696e, 0x2a2d31, 0x2a2d31,
   0x274a70, 0x4d7390, 0x8f2622, 0x3c5a46, 0xb8a47e,
 ];
-// Sedans and hatchbacks fill most bays; a van is the odd one.
-const MIX = ['sedan', 'hatch', 'sedan', 'hatch', 'sedan', 'hatch', 'van'];
-const TONNES: Record<string, number> = { hatch: 1.1, sedan: 1.5, van: 2.3 };
+// Hatchbacks, sedans and SUVs fill most bays; a van is the odd one.
+// A pickup is longer than a pallet, so none comes in.
+const MIX = [
+  'hatch', 'hatch', 'hatch', 'sedan', 'sedan', 'sedan', 'suv', 'suv', 'suv',
+  'small', 'small', 'estate', 'estate', 'evhatch', 'evsedan', 'van', 'van',
+];
+const TONNES: Record<string, number> = { small: 0.9, hatch: 1.2, sedan: 1.5, estate: 1.6, suv: 1.8, evhatch: 1.7, evsedan: 1.9, van: 2.3 };
 
 /** How strongly the cars mirror the room. */
 export const SHINE = { value: 0.35 };
@@ -34,53 +39,69 @@ export function setShine(v: number) {
 
 // The headlamps share the bright metal with the hubs and spokes.
 const CHROME = 0x969a9f;
-const TAIL = 0x5a0d0a, corner = new Vector3();
-// Finds the box round one side's lamp: the points past x, at positive z.
-function boxOf(mesh: Mesh, box: Box3, x: number) {
-  const pos = mesh.geometry.attributes.position;
-  for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > 0 && Math.abs(pos.getX(i)) > x) box.expandByPoint(corner.fromBufferAttribute(pos, i));
+const TAIL = 0x5a0d0a;
+// The light of a lit lamp.
+const GLOW = new Map([[CHROME, new Color(WARM).multiplyScalar(5)], [TAIL, new Color(RED).multiplyScalar(0.9)]]);
+// The middle of the headlamps: their front, and their height.
+function noseOf(g: BufferGeometry): Nose {
+  const { position: p, hub } = g.attributes, nose = { x: 0, y: 0 };
+  let low = Infinity, high = -Infinity;
+  // The hub of a body part is 0.
+  for (let i = 0; i < p.count; i++) if (!hub.getY(i)) { nose.x = Math.max(nose.x, p.getX(i)); low = Math.min(low, p.getY(i)); high = Math.max(high, p.getY(i)); }
+  nose.y = (low + high) / 2;
+  return nose;
 }
 
 // Every part of a model is one mesh with an instance for each car that it draws.
 // So hundreds of cars cost tens of draws.
-interface Lamps { head: Box3; tail: Box3 }
-type PerCar = Record<'place' | 'ride' | 'tint', InstancedBufferAttribute>;
+interface Nose { x: number; y: number }
+type PerCar = Record<'place' | 'ride' | 'tint' | 'lamp', InstancedBufferAttribute>;
 interface Model { parts: InstancedBufferGeometry[]; per: PerCar; n: number }
 // Each kind has a fine model for near cars and a simple one for far cars.
-interface Kind { near: Model; far: Model; lamps: Lamps; size: { wb: number; track: number } }
+interface Kind { near: Model; far: Model; nose: Nose; size: { wb: number; track: number } }
 // A car's place is its x, y and z, and its turn.
-const spot = T.attribute('place', 'vec4'), cos = T.cos(spot.w), sin = T.sin(spot.w), tint = T.attribute('tint', 'vec4');
+const spot = T.attribute('place', 'vec4'), cos = T.cos(spot.w), sin = T.sin(spot.w), tint = T.attribute('tint', 'vec4'), lamp = T.attribute('lamp', 'float');
 const level = T.mat4(T.vec4(cos, 0, sin.negate(), 0), T.vec4(0, 1, 0, 0), T.vec4(sin, 0, cos, 0), T.vec4(spot.xyz, 1));
 // On a floor that tilts, the car also turns about z.
 const tip = look.lean ? look.lean(spot.x) : null, tc = tip && T.cos(tip), ts = tip && T.sin(tip);
 const place = tip ? T.mat4(T.vec4(cos.mul(tc), cos.mul(ts), sin.negate(), 0), T.vec4(ts.negate(), tc, 0, 0), T.vec4(sin.mul(tc), sin.mul(ts), cos, 0), T.vec4(spot.xyz, 1)) : level;
+// All the models share one material for each finish, so its shader builds once.
+const finishes = new Map<string, MeshStandardNodeMaterial>();
 function model(kind: string, seed: number, far: boolean) {
-  const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far })), { wb, track } = car;
+  const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far, round: kind !== 'van' })), { wb, track } = car;
   const body = rigCar(T, G, car, { place });
   // Each car has its own paint.
   body.colorNode = tint.rgb;
-  const lamps: Lamps = { head: new Box3(), tail: new Box3() };
-  const four = () => new InstancedBufferAttribute(new Float32Array(4 * CARS), 4);
-  // ride: the way forward and the body's lean. tint: the paint, then how far the car is gone.
-  const per: PerCar = { place: four(), ride: four(), tint: four() };
+  let nose: Nose = { x: 0, y: 0 };
+  const zeros = (n: number) => new InstancedBufferAttribute(new Float32Array(n * CARS), n);
+  // ride: the way forward and the body's lean. tint: the paint, then how far the car is gone. lamp: how far the lamps are on.
+  const per: PerCar = { place: zeros(4), ride: zeros(4), tint: zeros(4), lamp: zeros(1) };
   const parts = (car.group.children as Mesh[]).map(o => {
     o.updateMatrix();
-    const m = o.material as MeshStandardNodeMaterial, own = o.geometry.applyMatrix4(o.matrix);
+    const mine = o.material as MeshStandardNodeMaterial, hex = mine.color.getHex(), own = o.geometry.applyMatrix4(o.matrix);
+    const id = mine.map ? 'pad' : mine === body ? 'paint' : String(hex), glow = GLOW.get(hex);
+    let m = finishes.get(id);
+    if (!m) {
+      finishes.set(id, m = mine);
+      fades(m, tint.a);
+      if (!m.map) {
+        shines(m, SHINE.value);
+        dressed.push(m);
+      }
+      if (glow) m.emissiveNode = T.vec3(glow.r, glow.g, glow.b).mul(lamp).mul(T.step(T.attribute('hub', 'vec3').y, 1e-5));
+    } else if (m !== mine) {
+      mine.map?.dispose();
+      mine.dispose();
+    }
     // WebGPU takes eight vertex buffers, so a part brings only what its material reads.
     const g = new InstancedBufferGeometry();
     g.index = own.index;
     for (const k of m.map ? ['position', 'uv'] : ['position', 'normal', 'hub', 'axle']) g.setAttribute(k, own.attributes[k]);
-    for (const [k, a] of Object.entries(per)) g.setAttribute(k, a);
+    for (const [k, a] of Object.entries(per)) if (k !== 'lamp' || glow) g.setAttribute(k, a);
     g.instanceCount = 0;
     const part = new Mesh(g, m);
-    fades(m, tint.a);
-    if (!m.map) {
-      shines(m, SHINE.value);
-      dressed.push(m);
-      if (m.color.getHex() === TAIL) boxOf(part, lamps.tail, 0);
-      // The headlamps are the only bright metal so far forward.
-      if (m.color.getHex() === CHROME) boxOf(part, lamps.head, 1.95);
-    }
+    // The headlamps are the only bright metal on the body.
+    if (hex === CHROME) nose = noseOf(own);
     // main.ts gives the lit parts their shadows; the contact patch has none.
     part.renderOrder = o.renderOrder;
     // The instances move, so one fixed sphere cannot cull them.
@@ -88,17 +109,17 @@ function model(kind: string, seed: number, far: boolean) {
     scene.add(part);
     return g;
   });
-  return { model: { parts, per, n: 0 } as Model, lamps, size: { wb, track } };
+  return { model: { parts, per, n: 0 } as Model, nose, size: { wb, track } };
 }
 const kinds = new Map<string, Kind>([...new Set(MIX)].map((kind, i) => {
-  const { model: near, lamps, size } = model(kind, i + 3, false);
-  return [kind, { near, far: model(kind, i + 3, true).model, lamps, size }];
+  const { model: near, nose, size } = model(kind, i + 3, false);
+  return [kind, { near, far: model(kind, i + 3, true).model, nose, size }];
 }));
 const models = [...kinds.values()].flatMap(k => [k.near, k.far]);
 
 // way: how far the car has rolled forward, in metres.
 // plays: the baked leans that run now, each with its own time.
-interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; gone: number; ride: Ride; plays: { track: Track; t: number }[] }
+interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; gone: number; lamp: number; ride: Ride; plays: { track: Track; t: number }[] }
 const all: Car[] = [];
 // A plain box per car takes the taps, so no ray meets the fine mesh.
 export const hits: Mesh[] = [];
@@ -110,7 +131,7 @@ for (let c = 0; c < CARS; c++) {
   hit.userData.car = c;
   group.add(hit);
   scene.add(group);
-  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, gone: 0, ride: makeRide(), plays: [] });
+  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, gone: 0, lamp: 0, ride: makeRide(), plays: [] });
   hits.push(hit);
 }
 
@@ -124,6 +145,7 @@ export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI
   if (drives && o.rolls) o.way += (x - p.x) * Math.cos(h) - (z - p.z) * Math.sin(h);
   o.rolls = drives;
   o.gone = gone;
+  o.lamp = 0;
   p.set(x, y, z);
   o.group.rotation.y = h;
   o.group.visible = true;
@@ -192,8 +214,10 @@ export const swayOf = (c: number) => all[c].ride.sway;
 export const hidden = (c: number) => all[c].gone > 0.5;
 /** The metres between car c's axles. */
 export const wheelsOf = (c: number) => kinds.get(all[c].kind)!.size.wb;
-/** The lamp boxes of car c, on the side of positive z. */
-export const lampsOf = (c: number) => kinds.get(all[c].kind)!.lamps;
+/** The middle of car c's headlamps, from its own middle. */
+export const noseOfCar = (c: number) => kinds.get(all[c].kind)!.nose;
+/** Lights the lamps of car c, 0 to 1. The next placeCar() puts them out. */
+export function lightCar(c: number, level: number) { all[c].lamp = level; }
 /** Takes car c out of the picture. */
 export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false; }
 
@@ -212,6 +236,7 @@ export function sendCars() {
     k.per.place.setXYZW(i, p.x, p.y, p.z, c.group.rotation.y);
     k.per.ride.setXYZW(i, c.way, s.y, s.pitch, s.roll);
     k.per.tint.setXYZW(i, c.paint.r, c.paint.g, c.paint.b, c.gone);
+    k.per.lamp.setX(i, c.lamp);
   }
   for (const k of models) {
     for (const g of k.parts) g.instanceCount = k.n;
