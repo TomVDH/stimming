@@ -15,6 +15,8 @@ export function makeUniforms() {
     uCam: { value: new THREE.Vector3() },
     uLight: { value: new THREE.Vector3() },
     uHeat: { value: 0.2 },
+    // How much ash stands before the vent's halo, 0 to 1.
+    uVeil: { value: 0 },
     uFlash: { value: 0 },
     uBolt: { value: 0 },
     uBoltPos: { value: new THREE.Vector3() },
@@ -399,12 +401,12 @@ function halo(U) {
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      uniform float uHeat, uFlash;
+      uniform float uHeat, uFlash, uVeil;
       varying vec2 vQ;
       void main() {
         float r2 = dot(vQ, vQ);
         float g = exp(-r2 * 12.0) * 0.4 + exp(-r2 * 60.0) * 0.8;
-        vec3 c = vec3(1.0, 0.38, 0.09) * g * (uHeat * 0.12 + uFlash * 2.2) + vec3(1.0, 0.85, 0.65) * exp(-r2 * 90.0) * uFlash * 1.5;
+        vec3 c = vec3(1.0, 0.38, 0.09) * g * (uHeat * 0.12 * (1.0 - uVeil) + uFlash * 2.2) + vec3(1.0, 0.85, 0.65) * exp(-r2 * 90.0) * uFlash * 1.5;
         gl_FragColor = vec4(c, 1.0);
       }`,
   });

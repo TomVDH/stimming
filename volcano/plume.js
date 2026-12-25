@@ -61,7 +61,7 @@ float exMask(vec3 p) {
 }
 `;
 
-/** other changes the gas box (gas), its values and its pace; free takes the umbrella away, for the split test. */
+/** other changes the gas box (gas), its values and its pace; free takes the umbrella away, for the giant column. */
 export function makePlume(renderer, other = null) {
   const ex = createExplosion(THREE, renderer, {
     cells: [NX, NY, NZ], tiles: 9, cell: CELL, boxMin: VENT_BOX, noise: 96,
@@ -74,7 +74,9 @@ export function makePlume(renderer, other = null) {
   /** Hands the Dev values to the module. Wind mixes in cold air, so the ash cools sooner; it falls out later. */
   function look() {
     held = grip(blows);
-    ex.set({ ...EXPLOSION, cooling: EXPLOSION.cooling * (1 + 2 * held), fallout: EXPLOSION.fallout * Math.max(0, 1 - 0.7 * held) + 1.6 * choked, ...other?.values });
+    // A giant column makes its own weather, so the wind takes less hold.
+    const v = { ...EXPLOSION, ...other?.values }, g = other?.free ? 0.3 * held : held;
+    ex.set({ ...v, cooling: v.cooling * (1 + 2 * g), fallout: v.fallout * Math.max(0, 1 - 0.7 * g) + 1.6 * choked });
     ex.smoke(SMOKE_LOOK);
   }
   look();

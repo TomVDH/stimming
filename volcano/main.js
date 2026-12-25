@@ -482,6 +482,7 @@ function drivePlume(dt) {
   const pr = W.pressure + 0.8 * W.over;
   plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], [0, 1, 0], { radius: 70 + 40 * pr, length: 160, speed: 10 + 40 * pr, heat: 0.5 + 2 * pr, smoke: (0.08 + 0.5 * pr) * timeK });
   split?.drive(plume);
+  rent?.drive();
   const v = wx.column();
   plume.blow(v.x, v.z, W.wind);
   plume.step(sdt);
