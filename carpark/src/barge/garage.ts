@@ -2,6 +2,7 @@
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import type { SettingRow } from '../../../shared/stim.js';
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { sets, setTray } from '../scene/pallets.ts';
 import { setGarage, site } from '../site.ts';
@@ -29,7 +30,7 @@ const pace = row(PACE, ''), balance = row(HULL, 'hull-'), sense = row(SENSE, '',
 // A place in the hull as a bay and a level, with fractions.
 const cell = (x: number, y: number) => ({ b: x / BAY.L + (BAYS - 1) / 2, l: (y - levelY(0)) / BAY.H });
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); level = false; },
   fetch,
   anyCar,
@@ -80,4 +81,4 @@ setGarage({
     ...moduleRows('water', WATERV, setWater) as SettingRow[],
   ],
   restore(ui) { readRows(ui as never, 'water', WATERV); setWater(); },
-});
+}));

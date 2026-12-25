@@ -3,12 +3,13 @@
 // While the tower works, only the lamps of the asked cars are on.
 // Pure: no three.js, no DOM.
 import { COIL, PALLETS, RING, RISE } from './dims.ts';
+import { RULE } from '../sense.ts';
 import { bayOf, heightOf } from './turn.ts';
 
 /** Each cell has one lamp, with the pallet's number. */
 export const LAMPS = PALLETS;
 /** The share of lamps on at rest, and the seconds that a woken lamp and one of the last stop stay on. */
-export const SENSE = { rest: 0.22, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 const rests = new Uint8Array(LAMPS), off = new Float64Array(LAMPS), seen = new Float64Array(LAMPS);
 /** Sets how many lamps are on at rest, spread evenly along the ramps. */
 export function setRest() {

@@ -1,9 +1,9 @@
 // A car on the belts: one straight run at a time, and the jam that can stop it on the way.
 // Pure: no three.js, no DOM.
-import { goneAt, timeOf } from '../pace.ts';
+import { goneAt, ELEVATOR, timeOf } from '../pace.ts';
 
 /** The top speed and pull of a belt and of a lift with a van, the pause between two runs, and the share of runs that jam. */
-export const PACE = { belt: 1.1, pull: 0.7, lift: 1.4, haul: 0.7, pause: 0.35, jam: 0.05 };
+export const PACE = { belt: 1.1, pull: 0.7, lift: ELEVATOR.speed, haul: ELEVATOR.pull, pause: 0.35, jam: 0.05 };
 /** The seconds until a jammed belt frees itself: while someone plays, and in Slow TV. */
 export const STUCK = { play: 25, calm: 9 };
 

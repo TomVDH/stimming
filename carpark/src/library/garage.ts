@@ -1,5 +1,6 @@
 // The garage under the library, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -35,7 +36,7 @@ function lit(): number[] | null {
   return out;
 }
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -69,4 +70,4 @@ setGarage({
     lampRow('light', 'Light in the library'),
     lampRow('door', 'Lamps over the lifts at rest'),
   ],
-});
+}));

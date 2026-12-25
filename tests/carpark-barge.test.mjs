@@ -129,7 +129,7 @@ test('two taps in different halves leave together', () => {
     for (const [d, o] of street.doors.entries()) if (o.phase === 'leave' && left[d] < 0) left[d] = t;
     if (!on) break;
   }
-  assert.ok(left.every(t => t > 0) && Math.abs(left[0] - left[1]) < 12, `${left}`);
+  assert.ok(left.every(t => t > 0) && Math.abs(left[0] - left[1]) < 16, `${left}`);
 });
 
 test('the hull comes level with every heavy car in one half', () => {

@@ -1,5 +1,6 @@
 // The Pencil towers, as the loop and the bar see them.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -21,7 +22,7 @@ const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: numb
 // The lamps over the asked pallets of a tower. A pallet on the lift has the lift's own lamp.
 const lit = (t: number) => litFor(t)?.flatMap(p => { const i = towers[t].slot.indexOf(p); return i < 0 ? [] : [FIRST[t] + i]; }) ?? null;
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -48,4 +49,4 @@ setGarage({
     senseRow('stay', 'Woken lamps stay on (s)', 120, 1),
     senseRow('trail', 'Lamps of the last trip stay on (s)', 20, 0.1),
   ],
-});
+}));

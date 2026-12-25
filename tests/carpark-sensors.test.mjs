@@ -37,7 +37,7 @@ test('a turn wakes the bays that it passes, on the near side', () => {
   for (let az = -32; az <= 32; az++) wakeTurn(1, az);
   lit(1);
   assert.ok(out[7 * B + 5] === 1 && out[7 * B + 3] === 1);
-  assert.ok(lit(1).filter(i => i >= 2 * B * F).length < 20, 'the far side sleeps');
+  assert.ok(lit(1).filter(i => i >= 2 * B * F).length < 0.3 * 2 * B * F, 'the far side sleeps');
 });
 
 test('in a run only the cars and the boxes just behind them are lit', () => {

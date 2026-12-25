@@ -1,5 +1,6 @@
 // The robot valet field, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar, wheelsOf } from '../scene/cars.ts';
 import { sets, setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -34,7 +35,7 @@ function lit(): number[] | null {
 }
 const worksAt = (first: number, door: number) => CABINS.map((_, k) => carOn[first + k] >= 0 || street.doors[door + k].phase !== 'idle');
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -64,4 +65,4 @@ setGarage({
     lampRow('light', 'Light of the field lamps', 6),
     lampRow('cabin', 'Lamps in the cabins at rest', 1),
   ],
-});
+}));

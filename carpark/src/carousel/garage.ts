@@ -1,5 +1,6 @@
 // The Carousel, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -29,7 +30,7 @@ function arcOver(p: number): number[] {
   return r > DISC ? [lampAt(l, r > 14.7 ? 2 : r > 8.8 ? 1 : 0, a)] : [];
 }
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -64,4 +65,4 @@ setGarage({
     headRow('light', 'Lamp on the lift', 5),
     headRow('rest', 'Lamp on the lift at rest', 1),
   ],
-});
+}));

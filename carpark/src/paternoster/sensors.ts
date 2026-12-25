@@ -2,12 +2,13 @@
 // A few stay on at rest. A lamp wakes near the pointer, and one ring of cabins wakes as the view turns.
 // While a loop works, only the lamps of its asked cars are on.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { CABINS, PALLETS } from './dims.ts';
 
 /** Each cabin has one lamp, with the pallet's number. */
 export const LAMPS = PALLETS;
 /** The share of lamps on at rest, and the seconds that a woken lamp and one of the last trip stay on. */
-export const SENSE = { rest: 0.24, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 const rests = new Uint8Array(LAMPS), off = new Float64Array(LAMPS), seen = new Float64Array(LAMPS);
 const loopOf = (i: number) => Math.floor(i / CABINS);
 /** Sets how many lamps are on at rest, spread evenly round the loops. */

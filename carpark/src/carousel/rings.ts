@@ -1,11 +1,11 @@
 // The rings' work: they turn until the asked car and the gaps stand in one line. Then the car can go to the lift.
 // Pure: no three.js, no DOM.
-import { goneAt, timeOf } from '../pace.ts';
+import { goneAt, ELEVATOR, PAD, timeOf } from '../pace.ts';
 import { CELLS, EACH, GAPS, MID, OWN, POST, POSTS, TURNS } from './dims.ts';
 
 export const NONE = -1, FULL = 2 * Math.PI;
 /** Each part's top speed and pull with a van: a ring at its cars, the lift, its turn in degrees, and a pallet. pause: the rest between two moves. */
-export const PACE = { ring: 1.1, swing: 0.3, lift: 1.2, pull: 0.6, turn: 30, twist: 20, slide: 1.3, push: 0.6, pause: 0.4 };
+export const PACE = { ring: 1.1, swing: 0.3, lift: ELEVATOR.speed, pull: ELEVATOR.pull, turn: 30, twist: 20, slide: PAD.speed, push: PAD.pull, pause: 0.4 };
 
 /** Where pallet p lives: its level, its ring and its cell. A pallet keeps its cell. */
 export function cellOf(p: number) {

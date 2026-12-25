@@ -1,5 +1,6 @@
 // The Autostacker, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { sets, setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -41,7 +42,7 @@ function lit(): number[] | null {
 const ASKEW = 0.12;
 const seen = new Map<number, Spot>();
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -85,4 +86,4 @@ setGarage({
     senseRow('trail', 'Lamps behind a car stay on (s)', 20, 0.1),
     { id: 'stacker-lamp-rooms', label: 'Light in the rooms', type: 'slider', min: 0, max: 1.5, step: 0.01, value: ROOMS.light, persist: true, onInput: (v: number) => { ROOMS.light = v; setRooms(); } },
   ],
-});
+}));

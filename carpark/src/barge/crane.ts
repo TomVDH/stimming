@@ -1,7 +1,7 @@
 // The cranes' slots and moves. Each half of the hull has its own crane, door and pallets.
 // Slot i is row r of bay b on level l: i = (l * BAYS + b) * ROWS + r. Row 0 blocks row 1 behind it.
 // Pure: no three.js, no DOM.
-import { goneAt, timeOf } from '../pace.ts';
+import { goneAt, ELEVATOR, PAD, timeOf } from '../pace.ts';
 import { BAYS, bayX, EACH, HOLD, HOME, levelY, ROW, ROWS, SLOTS } from './dims.ts';
 
 export const NONE = -1;
@@ -36,7 +36,7 @@ export function makeHull(seed: number): Int16Array {
 export const places = (slot: Int16Array, c: number) => [...slot.keys()].filter(i => halfOf(i) === c && slot[i] === NONE && (rowOf(i) ? slot[i - 1] === NONE : slot[i + 1] !== NONE));
 
 /** Speeds and pulls in metres and seconds: the crane along the aisle, its lift, a pallet, and a crane that keeps the balance. pause: the rest between steps. wait: the time for a second tap. */
-export const PACE = { run: 1.8, tug: 0.5, lift: 1, pull: 0.6, slide: 0.9, shove: 0.7, poise: 1.6, pause: 0.5, wait: 0.9 };
+export const PACE = { run: 1.8, tug: 0.5, lift: ELEVATOR.speed, pull: ELEVATOR.pull, slide: PAD.speed, shove: PAD.pull, poise: 1.6, pause: 0.5, wait: 0.9 };
 /** The seconds of a move with a pallet. The slower of the run and the lift counts. */
 export const goTime = (a: Stop, b: Stop) => Math.max(timeOf(Math.abs(b.x - a.x), PACE.run, PACE.tug), timeOf(Math.abs(b.y - a.y), PACE.lift, PACE.pull));
 const deep = (i: number) => -ROW[rowOf(i)];

@@ -9,6 +9,7 @@ registerHooks({
 });
 await import('../carpark/src/library/site.ts');
 const { carOn, tonnes } = await import('../carpark/src/lot.ts');
+const { site } = await import('../carpark/src/site.ts');
 const D = await import('../carpark/src/library/dims.ts');
 const { baysOf, cell, cellX, cellZ, CELL, COLS, CREW, EACH, kindOf, LANE, levelOf, LEVELS, levelY, LIFTS, PALLETS, RAISE, ROBOTS, ROWS } = D;
 const { book, cellsOf, PACE, route, runTime, share } = await import('../carpark/src/library/traffic.ts');
@@ -111,7 +112,7 @@ test('robots with random work never meet, in three garages', () => {
 test('the speeds: no car, a car and a van', () => {
   for (const v of [0.5, 1.3, 2]) assert.ok(Math.abs(runTime(0, 5, 1) / runTime(0, 5, v) - v) < 1e-9);
   assert.ok(PACE.pull * 4 < 0.25 * 9.81, 'an empty robot pulls at less than a quarter g');
-  assert.ok(tonnes.length === PALLETS + 3);
+  assert.ok(tonnes.length === PALLETS + 3 * (1 + site.line));
 });
 test('each lift has one street to each side', () => {
   for (const [k, r] of LIFTS.entries()) {

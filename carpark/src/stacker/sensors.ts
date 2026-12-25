@@ -1,12 +1,13 @@
 // The lamp sensors of the Autostacker: which lamps are on. One lamp hangs over each bay, and one over each street belt.
 // A few stay on at rest. A lamp wakes near the pointer, where a turn passes, and over a car that moves.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { BAYS, colOf, COLS, floorOf } from './dims.ts';
 
 /** The lamps of the bays come first, then those of the street belts from the left. */
 export const LAMPS = BAYS + COLS;
 /** The share of lamps on at rest, and the seconds that a woken lamp and one behind a car stay on. */
-export const SENSE = { rest: 0.17, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 
 const rests = new Uint8Array(LAMPS), off = new Float64Array(LAMPS), seen = new Float64Array(LAMPS);
 /** Sets how many lamps are on at rest, spread evenly over the floors. */

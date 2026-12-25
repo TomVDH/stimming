@@ -1,5 +1,6 @@
 // The screw tower, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -23,7 +24,7 @@ const nutRow = (id: keyof typeof NUTLAMP, label: string, max: number) => ({
   onInput: (v: number) => { NUTLAMP[id] = v; setNut(); },
 });
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -52,4 +53,4 @@ setGarage({
     nutRow('light', 'Ring lamps (nut and foot)', 5),
     nutRow('rest', 'Ring lamps at rest', 1),
   ],
-});
+}));

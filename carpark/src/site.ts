@@ -30,8 +30,8 @@ export interface Site {
   // The camera's start, and how far it turns to each side in degrees.
   view: { az: number; dist: number; y: number; lx: number; ly: number; fov: number; fit: number };
   swing: number;
-  // What the camera adds to its view in a rush hour, so the lines show.
-  wide?: { dist: number; lx: number; ly: number; fit: number };
+  // What the camera adds to its view in a rush hour, so the lines show. az: a turn, for lines at the back.
+  wide?: { dist?: number; lx?: number; ly?: number; fit?: number; fov?: number; az?: number };
 }
 /** The shader side of a garage. Each takes a place in world metres. */
 export interface Look {
@@ -60,7 +60,7 @@ export interface Garage {
   anyCar(): number;
   // Moves the machine on. Returns false when nothing moves.
   step(dt: number, onArrive: (c: number) => void): boolean;
-  // Rush hour: a line of cars at every door.
+  // Rush hour: a line of cars at every way in. rush.ts gives one to each garage without its own.
   rush?: { start(): void; on(): boolean };
   // Slow TV's own fetches. Returns true while they run.
   auto(dt: number, on: boolean): boolean;
@@ -81,6 +81,9 @@ export interface Garage {
   // Takes the stored values of a shared module's rows.
   restore?(ui: Page): void;
 }
+
+/** The cars behind each door's next car in a rush hour. The Tower has one more. */
+export const LINE = 3;
 
 export let site: Site;
 export let look: Look;

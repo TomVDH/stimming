@@ -1,5 +1,6 @@
 // The Paternoster, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setGarage } from '../site.ts';
 import { sendCabins, setCabin } from './cabins.ts';
@@ -20,7 +21,7 @@ const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: numb
   onInput: (v: number) => { SENSE[id] = v; setRest(); },
 });
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -52,4 +53,4 @@ setGarage({
     senseRow('stay', 'Woken lamps stay on (s)', 120, 1),
     senseRow('trail', 'Lamps of the last trip stay on (s)', 20, 0.1),
   ],
-});
+}));

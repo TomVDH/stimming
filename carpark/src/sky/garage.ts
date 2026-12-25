@@ -1,5 +1,6 @@
 // The Sky garage, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -25,7 +26,7 @@ const homeRow = (id: keyof typeof HOME, label: string) => ({
   onInput: (v: number) => { HOME[id] = v; setHome(); },
 });
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); jump(home); },
   fetch,
   anyCar,
@@ -68,4 +69,4 @@ setGarage({
     homeRow('rooms', 'Light in the living rooms'),
     homeRow('lobby', 'Light in the lobby'),
   ],
-});
+}));

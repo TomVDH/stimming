@@ -2,12 +2,13 @@
 // A few stay on at rest. A lamp wakes near the pointer, and in the bays that a turn of the view looks at.
 // While a crane works, only the lamps of the asked cars and of the cranes are on.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { BAYS, LEVELS } from './dims.ts';
 
 /** Lamp i hangs in bay b on level l: i = l * BAYS + b. */
 export const LAMPS = BAYS * LEVELS;
 /** The share of lamps on at rest, and the seconds that a woken lamp and one behind a crane stay on. */
-export const SENSE = { rest: 0.2, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 const rests = new Uint8Array(LAMPS), off = new Float64Array(LAMPS), seen = new Float64Array(LAMPS);
 const bayOf = (i: number) => i % BAYS, levelOf = (i: number) => Math.floor(i / BAYS);
 /** Sets how many lamps are on at rest, spread evenly through the hull. */

@@ -47,11 +47,11 @@ export function zoom(by: number, things: Object3D[], x = 0, y = 0) {
 let out = 0, outTo = 0;
 // The time of that move, in seconds.
 const WIDEN = 7;
-/** Moves the camera back for a rush hour, or home again. */
+/** Opens the view for a rush hour, or closes it again. */
 export function widen(on: boolean) { outTo = on && site.wide ? 1 : 0; }
 
 export function aim() {
-  const a = CAM.az * Math.PI / 180, u = out * out * (3 - 2 * out), more = site.wide ?? { dist: 0, lx: 0, ly: 0, fit: 0 };
+  const u = out * out * (3 - 2 * out), more = { dist: 0, lx: 0, ly: 0, fit: 0, fov: 0, az: 0, ...site.wide }, a = (CAM.az + u * more.az) * Math.PI / 180;
   const lx = CAM.lx + u * more.lx, ly = CAM.ly + u * more.ly, dist = CAM.dist + u * more.dist;
   camera.position.set(Math.sin(a) * dist, CAM.y - ly, Math.cos(a) * dist);
   // A narrow stage widens the lens until the fit width shows.
@@ -60,7 +60,7 @@ export function aim() {
   camera.position.divideScalar(near.at).add(look);
   camera.lookAt(look);
   const tall = 2 * Math.atan((CAM.fit + u * more.fit) / d / camera.aspect) * 180 / Math.PI;
-  camera.fov = Math.max(CAM.fov, Math.min(80, tall));
+  camera.fov = Math.max(CAM.fov + u * more.fov, Math.min(80, tall));
   camera.updateProjectionMatrix();
 }
 

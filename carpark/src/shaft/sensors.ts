@@ -1,11 +1,12 @@
 // The lamp sensors of the shafts: which tubes are on.
 // A few stay on at rest. A tube wakes near the pointer, where a turn passes, and beside a lift at work.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { LEVELS, SHAFTS } from './dims.ts';
 
 const ROWS = LEVELS + 1, N = SHAFTS * ROWS * 2;
 /** The share of tubes on at rest, and the seconds that a woken tube and one behind the lift stay on. */
-export const SENSE = { rest: 0.16, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 const rowOf = (i: number) => (i >> 1) % ROWS, shaftOf = (i: number) => Math.floor(i / (2 * ROWS));
 
 const rests = new Uint8Array(N), off = new Float64Array(N), seen = new Float64Array(N);
