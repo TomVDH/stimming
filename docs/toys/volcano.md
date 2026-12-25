@@ -31,7 +31,7 @@ Idea 365, group C: a volcano erupts. Bean `stimming-4wnw`. Plan: [volcano.md](..
 - By night the vent is the key light; by day it is the sun, and a storm hides it. The flash, the fountain, the bolts and the hot bombs light the clouds, the column, the cone and the village.
 - Lava: each blast raises the magma in the crater, and the vent glows brighter. From about the second full hold it spills over the lowest notch of the rim; more blasts open up to five streams, with three forks. The streams follow the real gullies at up to 17 m/s, the pace of the fastest known lava. Two full holds give a stream of 2.5 km in 4 min; about nine, one every 40 s, take it to the foot in some 10 min. They light the slope and the clouds. An emptied channel glows dull red for some minutes and leaves dark rock. The Dev sheet has a Lava group (`LAVA_FX` in `lava.js`).
 - A Vulcanian blast that opens into a short fountain: bombs on trails, an ash column, lightning, a pressure ring.
-- The ash column is a GPU fluid with Fire's smoke and flame shading. The vent feeds it for up to 4 min after a full hold.
+- The ash column is a GPU fluid with Fire's smoke and flame shading. The vent feeds it for up to 4 min after a full hold. Its gas runs at a third of real time (Tom, 2026-12-25), so it climbs at about the pace of filmed clouds: some 0.9 km in 10 s and 1.8 km in 45 s after a full hold. The wind keeps its true speed and bends it. The Dev sheet has Ash pace (`ASH_FX` in `plume.js`).
 - Wide stage: the vent sits right of centre. Tall stage: the lens widens.
 
 ## Controls
@@ -75,7 +75,7 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 | `rain.js` | The rain: `shared/precipfield.js` drops in a box of air ahead of the camera, from Weather 0.15 up. The sky lights them by the hour; the vent, the flash and the bolts light them from behind |
 | `lava.js` | The lava: the streams' courses on `terrain.js`, the crater's level, and the flow, heat and rock in each 20 m cell. The ground's shader in `scene.js` draws it from two small maps (`stimming-vq5g`) |
 | `umbrella.js` | The ash that reaches the deck: a flat map that spreads, drifts and turns into cloud; `clouds.js` reads it |
-| `plume.js` | The ash column on the shared Explosion (`shared/explosion.ts`), with the bolts' light and the umbrella's mask |
+| `plume.js` | The ash column on the shared Explosion (`shared/explosion.ts`), with the bolts' light and the umbrella's mask; its slow clock (`ASH_FX`) and the heaves at the vent (`ashJet()`) (`stimming-fj4s`) |
 | `village.js` | The village houses, one instanced mesh |
 | `sound.js` | Web Audio |
 

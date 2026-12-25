@@ -12,14 +12,13 @@ import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
 import { buildScene, MAX_BOMB_LIGHTS, HAZE } from './scene.js';
 import { makeClouds } from './clouds.js';
-import { makePlume, EXPLOSION, SMOKE_LOOK } from './plume.js';
+import { ASH, ASH_FX, ashJet, makePlume, EXPLOSION, SMOKE_LOOK } from './plume.js';
 import { makeDeck, DECK } from './deck.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { fxRows, fxValues } from '../shared/fxrows.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { bloomPass } from '../shared/three-post.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
-import { ventJet } from '../shared/explosion.js';
 import { EXPLOSION_FX } from '../shared/explosion-fx.js';
 import { filmRows } from '../shared/film-dev.js';
 import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, lookRow, makeLook } from './look.js';
@@ -124,6 +123,7 @@ const ui = initPage({ id: ID, bar: {
   reset: () => { clear(W); flow.clear(); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
+    ...fxRows(ASH_FX, ASH, redraw),
     ...fxRows(LAVA_FX, flow.K, redraw),
     ...fxRows(DAYTIME_FX, HOUR, (_k, v) => setHour(v), { only: ['hour'], persist: false }),
     ...fxRows(PRECIP_FX, RAIN, redraw, { only: DROPS, persist: false }),
@@ -428,10 +428,9 @@ function drivePlume(dt) {
   // The strongest feed drives the jet, so a new blast shows over an old one.
   const feed = e => e.s * (1 - e.age / e.dur);
   const ash = W.emitters.filter(e => e.kind === 'ash').sort((a, b) => feed(b) - feed(a))[0];
-  const lean = [-0.05 * W.wind, 1, 0];
   if (ash) {
-    const k = Math.max(0, 1 - ash.age / ash.dur), s = ash.s;
-    plume.jet(0, VENT, lean, ventJet(s, k));
+    const { axis, jet } = ashJet(ash.s, Math.max(0, 1 - ash.age / ash.dur), ash.age, W.wind);
+    plume.jet(0, VENT, axis, jet);
   } else plume.jet(0, VENT, [0, 1, 0], { radius: 1, length: 0, speed: 0, heat: 0, smoke: 0 });
   // The crater steams; the hold thickens it.
   const pr = W.pressure;

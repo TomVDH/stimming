@@ -103,13 +103,15 @@ function boltPath(a, b, depth, rough) {
 }
 function spawnBolt(W, s) {
   // The bolt lives in the lower column, where charge separates.
-  const cand = W.puffs.filter(p => p.kind === 0 && p.y > VENT[1] + 150 * L && p.y < VENT[1] + 1300 * L);
+  const cand = W.puffs.filter(p => p.kind === 0 && p.y > VENT[1] + 100 * L && p.y < VENT[1] + 1300 * L);
   if (!cand.length) return;
+  // A bolt stays inside the ash.
+  const top = Math.max(...cand.map(p => p.y));
   const A = cand[(Math.random() * cand.length) | 0];
   const a = [A.x + rnd(-0.4, 0.4) * A.r, A.y, A.z + rnd(-0.3, 0.3) * A.r];
   let b;
   if (Math.random() < 0.45) b = [VENT[0] + rnd(-60, 60) * L, VENT[1] + rnd(10, 60) * L, VENT[2] + rnd(-40, 40) * L];
-  else { const B = cand[(Math.random() * cand.length) | 0]; b = [B.x + rnd(-150, 150) * L, B.y + rnd(-200, 120) * L, B.z + rnd(-80, 80) * L]; }
+  else { const B = cand[(Math.random() * cand.length) | 0]; b = [B.x + rnd(-0.9, 0.9) * B.r, Math.min(B.y + rnd(-200, 120) * L, top), B.z + rnd(-0.5, 0.5) * B.r]; }
   const segs = [];
   const main = boltPath(a, b, 4, 0.22);
   for (let i = 1; i < main.length; i++) segs.push([main[i - 1], main[i], 1]);
@@ -160,11 +162,12 @@ export function step(W, dt, { ambient = 1 } = {}) {
       e.acc += e.rate * (0.25 + 0.75 * k) * dt;
       while (e.acc >= 1) {
         e.acc -= 1;
-        const v = (35 + 75 * e.s) * V * (0.5 + 0.5 * k) * rnd(0.7, 1.1);
+        // The puffs only place the bolts, so they keep below the ash's top.
+        const v = (28 + 60 * e.s) * V * (0.5 + 0.5 * k) * rnd(0.7, 1.1);
         addPuff(W, {
           kind: 0, p: [VENT[0] + rnd(-12, 12) * L, VENT[1] + rnd(0, 20) * L, VENT[2] + rnd(-12, 12) * L],
           v: [rnd(-9, 9) * V, v, rnd(-9, 9) * V], r: rnd(22, 40) * L * (0.7 + 0.5 * e.s),
-          life: rnd(80, 140) * V, lift: (12 + 26 * e.s) * V * rnd(0.7, 1.2), hot: 0.7 + 0.3 * k, dens: rnd(0.8, 1.1),
+          life: rnd(80, 140) * V, lift: (6 + 13 * e.s) * V * rnd(0.7, 1.2), hot: 0.7 + 0.3 * k, dens: rnd(0.8, 1.1),
         });
       }
     } else if (e.kind === 'bolt') {
