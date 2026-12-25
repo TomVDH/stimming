@@ -121,7 +121,7 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 
 Funky rides: Tom, 2026-12-24: "lets get some funky rides too -- super cars -- boy racers -- johnny bakskes -- absolute pieces of shit - military vehicles -- as well as an Acura EL 2000 in metallic pthalo green". The compact sedan follows the side, front and top drawings in the maker's press book of January 1997 for the car's Japanese twin (`honda.co.jp/factbook/auto/DOMANI/19970130/do97-007.html`), and photos: 4.48 x 1.7 x 1.395 m, wheelbase 2.62 m, track 1.475 m, tyres 195/55 R15. Its near body follows the measured sheet [compact-sedan.svg](compact-sedan.svg), with see-through glass and a cabin. It has no badge and no maker's name. On its far body the lamps, grille and bumper lines are strips that lie on the skin (`band()` in `carbody.ts`). The coloured ones share one material, so it costs one draw more than a plain car.
 
-Budget: a near car stays under 6,000 triangles (now 5,600; the compact sedan has 127,000, for close views of one car), a far car under 2,000 (now 1,950).
+Budget: a near car stays under 6,000 triangles (now 5,600; the compact sedan has 146,000, for close views of one car), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
 
 ## Paint finishes

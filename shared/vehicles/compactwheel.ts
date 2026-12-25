@@ -1,4 +1,4 @@
-// The wheel of the compact sedan: a five-spoke alloy, its brake and its tyre. Units are metres.
+// The wheel of the compact sedan: an alloy with five round spokes, its brake and its tyre. Units are metres.
 // It stands round its own middle, its axle along z and its face to +z.
 import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Shape, Vector2 } from 'three';
 import { pack, sheet, smooth, solid, trace, unit } from './meshwork.js';
@@ -12,16 +12,18 @@ export function compactWheel(r = 0.298): [Coat, BufferGeometry][] {
   /** Turns a line of radius and z round the axle. side: the way it looks at each point. */
   const turn = (line: P[], m: Coat, side: P, n = 64) => out.push(...sheet(Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI; return line.map(([rad, z]) => [rad * Math.cos(a), rad * Math.sin(a), z]); }), m, i => { const a = i / n * 2 * Math.PI; return [side[0] * Math.cos(a), side[0] * Math.sin(a), side[1]]; }, { shut: true, g: 9 }));
 
-  // The face: a disc with five soft windows.
-  const disc = new Shape(Array.from({ length: 60 }, (_, i) => vec(at(1.0, i / 30 * Math.PI))));
+  // The face: five round spokes that widen towards the rim. The disc runs on under the lip.
+  const disc = new Shape(Array.from({ length: 60 }, (_, i) => vec(at(1.09, i / 30 * Math.PI)))), turnBy = 2 * Math.PI / 5, half = (rad: number) => turnBy / 2 - Math.asin((rad < 0.62 ? 0.118 + 0.05 * ((0.62 - rad) / 0.25) ** 2 : 0.118 + 0.05 * ((rad - 0.62) / 0.28) ** 1.6) / rad);
   for (let i = 0; i < 5; i++) {
-    const a = (i + 0.5) / 5 * 2 * Math.PI + Math.PI / 2;
-    disc.holes.push(new Path(trace([[0.415, -0.24], [0.375, -0.1], [0.37, 0], [0.375, 0.1], [0.415, 0.24], [0.63, 0.36], [0.8, 0.42], [0.85, 0.37], [0.868, 0.18], [0.872, 0], [0.868, -0.18], [0.85, -0.37], [0.8, -0.42], [0.63, -0.36], [0.415, -0.24]].map(([rad, b]) => at(rad, a + b)), 3).map(vec)));
+    const a = (i + 0.5) * turnBy + Math.PI / 2, sides = [0.46, 0.52, 0.6, 0.7, 0.8, 0.87].map(rad => [rad, half(rad)]);
+    disc.holes.push(new Path(trace([[0.415, 0], [0.425, 0.12], ...sides, [0.905, half(0.87) * 0.8], [0.915, 0], ...[[0.905, half(0.87) * 0.8], ...[...sides].reverse(), [0.425, 0.12]].map(([rad, b]) => [rad, -b]), [0.415, 0]].map(([rad, b]) => at(rad, a + b)), 3).map(vec)));
   }
-  const face = solid(new ExtrudeGeometry(disc, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelOffset: -0.008, bevelSegments: 4, curveSegments: 1 }).translate(0, 0, w - 0.045), SILVER).filter(t => t.v[0].n[2] > -0.5);
-  smooth(face, 0.6);
-  // The front is flat, but it shades like a shallow dish.
-  for (const t of face) if (t.v.every(v => v.n[2] > 0.985)) for (const v of t.v) v.n = unit([-0.03 * v.p[0] / q ** 2, -0.03 * v.p[1] / q ** 2, 1]);
+  const face = solid(new ExtrudeGeometry(disc, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.017, bevelSize: 0.015, bevelOffset: -0.015, bevelSegments: 6, curveSegments: 1 }).translate(0, 0, w - 0.043), SILVER).filter(t => t.v[0].n[2] > -0.5);
+  // The hub lies deeper than the ends of the spokes. The flat front takes the slope of that dish.
+  const top = w - 0.014, dip = (p: P) => 0.02 * (1 - Math.min(1, Math.hypot(p[0], p[1]) / q) ** 1.5), isFlat = (p: P) => p[2] + dip(p) > top - 1e-5;
+  for (const t of face) for (const v of t.v) v.p[2] -= dip(v.p);
+  smooth(face, 0.3);
+  for (const t of face) t.v = t.v.map(v => { const d = Math.max(1e-6, Math.hypot(v.p[0], v.p[1])), k = 0.03 / q * Math.sqrt(Math.min(1, d / q)) / d; return isFlat(v.p) ? { ...v, n: unit([-k * v.p[0], -k * v.p[1], 1]) } : v; }) as Tri['v'];
   out.push(...face);
   // The lip of the rim, its deep barrel and the dark behind the spokes.
   turn([[q * 0.94, w - 0.02], [q * 0.955, w - 0.008], [q * 0.975, w - 0.001], [q * 1.0, w + 0.001], [q * 1.02, w - 0.003], [q * 1.025, w - 0.014]], 'alloy', [0, 1]);
@@ -32,23 +34,18 @@ export function compactWheel(r = 0.298): [Coat, BufferGeometry][] {
   const caliper = new Shape(trace([...Array.from({ length: 7 }, (_, i) => at(0.76, 0.35 + i * 0.13)), null, ...Array.from({ length: 7 }, (_, i) => at(0.45, 1.13 - i * 0.13))], 1).map(vec));
   out.push(...solid(new ExtrudeGeometry(caliper, { depth: 0.035, bevelEnabled: false }).translate(0, 0, w - 0.098), 0x3a3d40).filter(t => t.v[0].n[2] > -0.5));
 
-  // A long groove in each spoke, four nuts in dark wells, and a plain cap.
-  for (let i = 0; i < 5; i++) {
-    const a = i / 5 * 2 * Math.PI + Math.PI / 2, groove = trace([[0.4, -0.012], [0.42, -0.03], [0.6, -0.026], [0.84, -0.02], [0.86, 0], [0.84, 0.02], [0.6, 0.026], [0.42, 0.03], [0.4, 0.012]].map(([rad, b]) => at(rad, a + b * 0.8)), 2);
-    const shape = new Shape(groove.map(vec));
-    out.push(...solid(new ExtrudeGeometry(shape, { depth: 0.0006, bevelEnabled: false }).translate(0, 0, w - 0.006), 0x54595d).filter(t => t.v[0].n[2] > 0.5));
-  }
+  // Four nuts in dark wells, and a plain round cap.
   for (let i = 0; i < 4; i++) {
-    const [x, y] = at(0.245, (i + 0.5) / 2 * Math.PI);
-    out.push(...solid(new CylinderGeometry(0.0165, 0.0165, 0.001, 24).rotateX(Math.PI / 2).translate(x, y, w - 0.0056), 'dark').filter(t => t.v[0].n[2] > 0.5));
-    out.push(...solid(new CylinderGeometry(0.0085, 0.0105, 0.009, 6).rotateX(Math.PI / 2).translate(x, y, w - 0.002), 'steel').filter(t => t.v[0].n[2] > -0.5));
+    const [x, y] = at(0.265, i / 2 * Math.PI);
+    out.push(...solid(new CylinderGeometry(0.0135, 0.0135, 0.0015, 24).rotateX(Math.PI / 2).translate(x, y, w - 0.0292), 'dark').filter(t => t.v[0].n[2] > 0.5));
+    out.push(...solid(new CylinderGeometry(0.0075, 0.009, 0.006, 6).rotateX(Math.PI / 2).translate(x, y, w - 0.0262), 'steel').filter(t => t.v[0].n[2] > -0.5));
   }
-  turn([[0.029, w - 0.007], [0.028, w - 0.001], [0.026, w + 0.0005], [0.023, w - 0.0005], [0.021, w - 0.002], [0.001, w - 0.0005]], 'bright', [0, 1], 32);
+  turn([[0.034, w - 0.034], [0.034, w - 0.027], [0.0325, w - 0.025], [0.029, w - 0.0242], [0.018, w - 0.0225], [0.001, w - 0.0215]], 'bright', [0, 1], 32);
 
   // The tyre: a round shoulder, a bead, and grooves round the tread.
-  const half = [[q * 1.015, w - 0.012], [q * 1.05, w - 0.001], [q * 1.075, w - 0.002], [q * 1.09, w + 0.002], [r - 0.055, w + 0.004], [r - 0.034, w + 0.002], [r - 0.03, w - 0.0005], [r - 0.02, w - 0.004], [r - 0.009, w - 0.013], [r - 0.003, w - 0.024], [r - 0.001, w - 0.034]];
+  const wall = [[q * 1.015, w - 0.012], [q * 1.05, w - 0.001], [q * 1.075, w - 0.002], [q * 1.09, w + 0.002], [r - 0.055, w + 0.004], [r - 0.034, w + 0.002], [r - 0.03, w - 0.0005], [r - 0.02, w - 0.004], [r - 0.009, w - 0.013], [r - 0.003, w - 0.024], [r - 0.001, w - 0.034]];
   const groove = (z: number) => [[r, z + 0.0045], [r - 0.006, z + 0.0035], [r - 0.006, z - 0.0035], [r, z - 0.0045]];
-  turn([...half, ...groove(0.045), ...groove(0.015), ...groove(-0.015), ...groove(-0.045), ...[...half].reverse().map(([a, z]) => [a, -z])], 'tyre', [1, 0]);
+  turn([...wall, ...groove(0.045), ...groove(0.015), ...groove(-0.015), ...groove(-0.045), ...[...wall].reverse().map(([a, z]) => [a, -z])], 'tyre', [1, 0]);
   // Short cuts across both shoulders.
   for (let i = 0; i < 76; i++) for (const s of [1, -1]) {
     const line = [[r - 0.0125, w - 0.009], [r - 0.0035, w - 0.0225], [r + 0.0002, w - 0.046]], a = i / 38 * Math.PI + (s < 0 ? 0.04 : 0);

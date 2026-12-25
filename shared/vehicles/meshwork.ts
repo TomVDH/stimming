@@ -5,7 +5,7 @@ export type P = readonly number[];
 /** What a face is made of: a material of the car, a kind of lens or metal, or a colour of its own. */
 export type Coat = 'paint' | 'dark' | 'glass' | 'chrome' | 'tail' | 'plate' | 'tyre' | keyof typeof LENS | keyof typeof METAL | number;
 /** Clear covers: a colour and how solid it is. They share one see-through material. */
-export const LENS = { clear: [0xdfe8ea, 0.05], ruby: [0x8f0a0a, 0.42], frost: [0xd8dedd, 0.3] } as const;
+export const LENS = { clear: [0xe6eef0, 0.1], ruby: [0x8f0a0a, 0.42], frost: [0xd8dedd, 0.3] } as const;
 /** Bare metals. They share one shiny material. */
 export const METAL = { bright: 0xe4e8ea, alloy: 0xbdc1c4, steel: 0x6a6e72 } as const;
 export interface V { p: number[]; n: number[]; u: number[] }

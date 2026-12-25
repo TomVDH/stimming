@@ -33,7 +33,7 @@ function plan(s: number) {
   return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, nx: n[0] / l, nz: n[1] / l };
 }
 // Over the bumpers the body is narrower. These are its own outlines there: the front from the wing to the nose, the rear from the side to the tail.
-const UPPER = [fair([[2.071, 0], [2.062, 0.2], [2.04, 0.37], [2.0, 0.52], [1.94, 0.64], [1.855, 0.73], [1.75, 0.788], [1.62, 0.823], [1.45, 0.842], [1.3, 0.8475], [1.1, 0.8475]]), fair([[-1.1, 0.8475], [-1.3, 0.8475], [-1.5, 0.845], [-1.68, 0.838], [-1.83, 0.826], [-1.95, 0.804], [-2.045, 0.762], [-2.115, 0.69], [-2.16, 0.58], [-2.185, 0.42], [-2.198, 0.22], [-2.202, 0]])];
+const UPPER = [fair([[2.071, 0], [2.062, 0.2], [2.04, 0.37], [2.0, 0.52], [1.94, 0.64], [1.855, 0.73], [1.75, 0.788], [1.62, 0.823], [1.45, 0.842], [1.3, 0.8475], [1.1, 0.8475]]), fair([[-1.1, 0.8475], [-1.3, 0.8475], [-1.5, 0.845], [-1.68, 0.838], [-1.83, 0.825], [-1.95, 0.799], [-2.04, 0.752], [-2.105, 0.677], [-2.15, 0.57], [-2.179, 0.42], [-2.196, 0.22], [-2.203, 0]])];
 const paces = (l: P[]) => l.reduce<number[]>((o, p, i) => { o.push(i ? o[i - 1] + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0); return o; }, []);
 const STEPS = UPPER.map(paces);
 /** The length along an outline where it passes x. */
@@ -47,24 +47,24 @@ function upperAt(s: number) {
   return mix(list[i - 1], list[i], (want - l[i - 1]) / (l[i] - l[i - 1]));
 }
 // How far the wall stands in from the outline at a height, on the nose, on the side and on the tail.
-const NOSE = through([[0.2, 0.12], [0.235, 0.105], [0.265, 0.096], [0.31, 0.05], [0.39, 0.011], [0.46, 0], [0.52, 0.007], [0.55, 0.036], [0.568, 0.1], [0.585, 0.112], [0.63, 0.11], [0.69, 0.121], [0.72, 0.145], [0.77, 0.19]]);
+const NOSE = through([[0.2, 0.12], [0.235, 0.105], [0.265, 0.096], [0.31, 0.05], [0.39, 0.011], [0.46, 0], [0.52, 0.007], [0.55, 0.036], [0.568, 0.1], [0.585, 0.112], [0.63, 0.121], [0.683, 0.138], [0.72, 0.158], [0.77, 0.19]]);
 const SIDE = through([[0.2, 0.047], [0.235, 0.034], [0.29, 0.021], [0.38, 0.0045], [0.5, 0], [0.66, 0.0005], [0.735, 0.0055], [0.785, 0.0145], [0.85, 0.018]]);
-const TAIL = through([[0.26, 0.135], [0.287, 0.12], [0.31, 0.095], [0.35, 0.045], [0.42, 0.01], [0.5, 0], [0.575, 0.005], [0.612, 0.022], [0.632, 0.09], [0.645, 0.1], [0.72, 0.104], [0.8, 0.104], [0.93, 0.112], [0.985, 0.119], [1.004, 0.125], [1.017, 0.137], [1.04, 0.2]]);
+const TAIL = through([[0.26, 0.135], [0.287, 0.12], [0.31, 0.095], [0.35, 0.045], [0.42, 0.01], [0.5, 0], [0.575, 0.005], [0.612, 0.022], [0.632, 0.09], [0.645, 0.1], [0.72, 0.104], [0.8, 0.104], [0.93, 0.114], [0.975, 0.125], [1.003, 0.139], [1.017, 0.155], [1.04, 0.2]]);
 const CREASE = through([[2.1, 0.683], [1.9, 0.7], [1.75, 0.728], [1.6, 0.742], [1.4, 0.757], [1, 0.775], [0.5, 0.79], [0.1, 0.803], [-0.3, 0.82], [-0.8, 0.832], [-1.2, 0.84], [-1.98, 0.842], [-2.3, 0.842]]);
-const TOP = through([[2.045, 0.712], [1.98, 0.744], [1.8, 0.792], [1.5, 0.84], [1.18, 0.876], [0.95, 0.893], [0.72, 0.89], [-0.3, 0.916], [-1.22, 0.931], [-1.4, 0.985], [-1.54, 1.019], [-1.65, 1.024], [-1.8, 1.0245], [-2, 1.023], [-2.1, 1.02], [-2.165, 1.014]]);
+const TOP = through([[2.06, 0.702], [2.02, 0.7], [1.94, 0.711], [1.87, 0.736], [1.8, 0.757], [1.7, 0.78], [1.5, 0.811], [1.18, 0.852], [0.95, 0.88], [0.72, 0.89], [-0.3, 0.916], [-1.22, 0.931], [-1.4, 0.985], [-1.54, 1.019], [-1.65, 1.024], [-1.8, 1.0245], [-2, 1.023], [-2.1, 1.02], [-2.165, 1.014]]);
 const SHOULDER = through([[2.1, 0.09], [1.8, 0.078], [0.9, 0.073], [-1.2, 0.075], [-1.6, 0.105], [-2.2, 0.125]]);
 // The rows of the wall, from the lower edge to the shoulder: heights on the nose and on the tail.
-const NOSE_ROWS = [0.235, 0.265, 0.31, 0.36, 0.43, 0.52, 0.55, 0.568, 0.6, 0.64, 0.683], TAIL_ROWS = [0.287, 0.31, 0.35, 0.4, 0.47, 0.575, 0.612, 0.634, 0.68, 0.75, 0.842];
+const NOSE_ROWS = [0.235, 0.265, 0.31, 0.345, 0.36, 0.385, 0.41, 0.46, 0.52, 0.55, 0.568, 0.6, 0.64, 0.683], TAIL_ROWS = [0.287, 0.31, 0.35, 0.385, 0.4, 0.425, 0.455, 0.5, 0.575, 0.612, 0.634, 0.68, 0.75, 0.842], LAST = 13, FULL = 17;
 const RISE = [0, 0.4, 0.7, 0.9, 1];
 const ARCH = { r: 0.352, y: 0.298, x: 1.31 };
 /** The wall at a length s and a row j, which may lie between two rows. */
 function wallAt(s: number, j: number) {
   const { x: x0, z: z0, nx, nz } = plan(s), up = Math.abs(x0) > PART ? upperAt(s) : [x0, z0], f = step(0.12, 0.8, nx), r = step(0.12, 0.8, -nx), e = 1 - f - r, crease = CREASE(x0), line = x0 > 0 ? 0.584 : 0.61;
-  const side = [Math.abs(x0) > 1.6 ? 0.24 : 0.2, 0.275, 0.33, 0.4, 0.49, 0.528, line - 0.012, line, 0.66, crease - 0.05, crease];
+  const side = [x0 < -1.6 ? 0.272 : x0 > 1.6 ? 0.24 : 0.2, 0.29, 0.32, 0.345, 0.36, 0.385, 0.41, 0.46, 0.528, line - 0.012, line, 0.66, crease - 0.05, crease];
   let y: number, d: number, k: number;
   // The step over the bumper leads from the plan to the upper outline. What is left of the inset goes straight in.
   const over = (list: (y: number) => number, y0: number, full: number) => [Math.min(1, list(y0) / full), Math.max(0, list(y0) - full)];
-  if (j <= 10) {
+  if (j <= LAST) {
     const a = between(NOSE_ROWS, j), b = between(TAIL_ROWS, j), c = between(side, j);
     y = f * a + r * b + e * c;
     const [kn, dn] = over(NOSE, a, 0.111), [kt, dt] = over(TAIL, b, 0.104);
@@ -72,9 +72,9 @@ function wallAt(s: number, j: number) {
     d = f * dn + r * dt + e * SIDE(c);
   } else {
     // Over the crease the wall turns in to the shoulder.
-    const t = between(RISE, j - 10), low = f * NOSE_ROWS[10] + r * TAIL_ROWS[10] + e * crease;
+    const t = between(RISE, j - LAST), low = f * NOSE_ROWS[LAST] + r * TAIL_ROWS[LAST] + e * crease;
     // The rim takes the height of the bonnet or the boot lid at the place where it ends up.
-    const far = (w: number) => f * over(NOSE, 0.683 + 0.03 * w, 0.111)[1] + r * over(TAIL, 0.842 + 0.177 * w, 0.104)[1], top = TOP(up[0] - nx * (far(1) + e * SHOULDER(x0)));
+    const far = (w: number) => 0.055 * (2 * nx * nz) ** 2 * w * w + f * (0.027 + 0.017 * w) + r * over(TAIL, 0.842 + 0.177 * w, 0.104)[1], top = TOP(up[0] - nx * (far(1) + e * SHOULDER(x0)));
     k = 1;
     // Round the front corner the wall bends over softly.
     y = low + (top - low) * mix([t], [1 - (1 - t) ** 1.8], 1 - e - r)[0];
@@ -82,41 +82,48 @@ function wallAt(s: number, j: number) {
     const lean = step(-0.95, -1.3, x0) * step(-1.9, -1.6, x0), turn = mix([0.25 * t + 0.75 * t ** 3], [0.45 * t + 0.55 * t * t], lean)[0];
     d = far(t) + e * (SIDE(crease) + (SHOULDER(x0) - SIDE(crease)) * turn);
   }
+  // A groove runs round each bumper: soft above, with a sharp lower lip. It starts behind the wheel.
+  const back = x0 < -1.7, out = back ? -x0 - 1.72 : x0 - 1.74;
+  if (out > 0 && y < 0.5) { const lip = back ? 0.362 + 0.03 * step(0, 0.5, out) : 0.352 + 0.012 * step(0, 0.35, out), high = (back ? 0.062 : 0.045) * step(0, 0.16, out) + 0.004; d += (back ? 0.013 : 0.008) * step(0, 0.1, out) * (back ? 1 : 1 - step(0.55, 0.85, nx)) * step(lip - 0.004, lip + 0.009, y) * (1 - step(lip + 0.009, lip + high, y)); }
   const [x, z] = mix([x0, z0], up, k);
   // The wheel arches flare.
   for (const a of [ARCH.x, -ARCH.x]) { const q = Math.hypot(x - a, y - ARCH.y); d -= e * 0.013 * Math.exp(-(((q - 0.365) / 0.05) ** 2)) * step(0.3, 0.45, y); }
   return [x - nx * d, y, Math.max(0, z - nz * d)];
 }
 // The net is this many times finer than the rows and columns named here.
-const FINE = 2, ROWS = 14 * FINE;
+const FINE = 2, ROWS = FULL * FINE;
 /** The wall at a length s and a height y, and the way out of it. */
 function wallPoint(s: number, y: number) {
-  let a = 0, b = 14;
+  let a = 0, b = FULL;
   for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (wallAt(s, m)[1] < y) a = m; else b = m; }
-  const e = 0.004, q = wallAt(s, a), l = Math.max(0, s - e), n = unit(cross(add(wallAt(s, Math.min(14, a + 0.05)), wallAt(s, Math.max(0, a - 0.05)), -1), add(wallAt(s + e, a), wallAt(l, a), -1)));
+  const e = 0.004, q = wallAt(s, a), l = Math.max(0, s - e), n = unit(cross(add(wallAt(s, Math.min(FULL, a + 0.05)), wallAt(s, Math.max(0, a - 0.05)), -1), add(wallAt(s + e, a), wallAt(l, a), -1)));
   return { p: q, n: dot(n, [q[0] - Math.min(1.7, Math.max(-1.8, q[0])), 0, q[2]]) < 0 ? n.map(v => -v) : n };
 }
 
 /** The half width of the top at a place along the car. Its square is smooth, even at the round nose. */
 const WIDE = (() => {
-  const pts = Array.from({ length: 90 }, (_, i) => { const [x, , z] = wallAt(TOTAL * (i / 89), 14); return [x, z * z] as [number, number]; }), out: [number, number][] = [];
+  const pts = Array.from({ length: 90 }, (_, i) => { const [x, , z] = wallAt(TOTAL * (i / 89), FULL); return [x, z * z] as [number, number]; }), out: [number, number][] = [];
   for (const p of pts) if (!out.length || out[out.length - 1][0] - p[0] > 0.004) out.push(p);
   const f = through(out);
   return (x: number) => Math.sqrt(Math.max(1e-6, f(Math.min(out[0][0], Math.max(out[out.length - 1][0], x)))));
 })();
-const CROWN = through([[2.05, 0.712], [2.0, 0.742], [1.9, 0.778], [1.78, 0.809], [1.5, 0.862], [1.18, 0.901], [0.99, 0.914], [0.7, 0.92]]);
+// The bonnet without its rounded front: along the middle, and along the wings.
+const CROWN = through([[2.1, 0.727], [2.06, 0.736], [1.956, 0.758], [1.84, 0.78], [1.72, 0.802], [1.6, 0.822], [1.49, 0.839], [1.26, 0.869], [1.08, 0.89], [0.99, 0.9], [0.7, 0.915]]);
+const WING = through([[2.1, 0.716], [2.06, 0.724], [1.95, 0.744], [1.87, 0.758], [1.78, 0.772], [1.7, 0.782], [1.5, 0.811], [1.18, 0.852], [0.95, 0.88], [0.72, 0.89]]);
 const DECK = through([[-1.2, 0.99], [-1.5, 1.036], [-1.825, 1.052], [-2, 1.042], [-2.1, 1.034], [-2.17, 1.016]]);
 /** The front edge of the bonnet at a distance from the middle. */
-const EDGE = through(Array.from({ length: 24 }, (_, i) => wallAt(i * 0.032, 14)).filter((q, i, l) => !i || q[2] > l[i - 1][2] + 0.004).map(q => [q[2], q[0]] as [number, number]));
+const EDGE = through(Array.from({ length: 60 }, (_, i) => wallAt(i * 0.024, FULL)).filter((q, i, l) => q[0] > 1.25 && (!i || q[2] > l[i - 1][2] + 0.0015)).map(q => [q[2], q[0]] as [number, number]));
 /** The two creases of the bonnet: from the ends of the grille back to the cowl. */
 const CREASES = { front: [EDGE(0.365), 0.365], back: [0.912, 0.53] };
 const creaseAt = (x: number) => { const { front: [a, y], back: [b, z] } = CREASES; return y + (z - y) * (a - x) / (a - b); };
 /** The height of the bonnet. A raised middle runs back between two creases that spread towards the pillars. */
 function bonnetAt(x: number, z: number) {
-  const low = TOP(x), t = Math.min(1, Math.abs(z) / WIDE(x)), a = Math.abs(z) - creaseAt(x);
+  const flat = (u: number, w: number) => WING(u) + (CROWN(u) - WING(u)) * (1 - Math.min(1, w / WIDE(Math.min(u, 1.8))) ** 2.6), w = Math.abs(z), a = w - creaseAt(x);
+  // Near the front edge the metal rolls down to the grille and the lamps. in4: the distance from that edge.
+  const e = 0.004, edge = EDGE(w), in4 = Math.max(0, edge - x) / Math.hypot(1, (EDGE(w + e) - EDGE(Math.max(0, w - e))) / (2 * e)), drop = Math.max(0, flat(edge, w) - TOP(edge));
   // The middle stands 11 mm proud. It drops over a narrow band, and that drop ends just before the front edge and the cowl.
-  const rise = 0.011 * step(0, 0.06, EDGE(Math.min(0.62, Math.abs(z))) - x) * step(0.925, 1.02, x);
-  return low + (Math.max(low, CROWN(x)) - low) * step(2.03, 1.93, x) * (1 - t ** 2.6) - rise * step(-0.004, 0.034, a) * step(1, 0.75, t);
+  const rise = 0.011 * step(0.01, 0.1, in4) * step(0.925, 1.02, x);
+  return flat(x, w) - drop * Math.max(0, 1 - in4 / 0.2) ** 2.6 - rise * step(-0.004, 0.034, a) * step(1, 0.75, Math.min(1, w / WIDE(x)));
 }
 /** The height of the boot lid. */
 function bootAt(x: number, z: number) {
@@ -150,7 +157,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const sOf = (x: number) => { const i = PLAN.findIndex(p => p[0] <= x); return LENGTHS[i - 1] + (LENGTHS[i] - LENGTHS[i - 1]) * (PLAN[i - 1][0] - x) / (PLAN[i - 1][0] - PLAN[i][0]); };
   const COLS = 9 * FINE, corner = sOf(1.95), tail = sOf(-2.14);
   // Close columns follow each crease of the bonnet, so it stays crisp.
-  const fold = (() => { let a = 0, b = corner; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (wallAt(m, 14)[2] < CREASES.front[1]) a = m; else b = m; } return a; })(), close = Array.from({ length: 10 }, (_, i) => fold + 0.006 * (i - 1.5));
+  const fold = (() => { let a = 0, b = corner; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (wallAt(m, FULL)[2] < CREASES.front[1]) a = m; else b = m; } return a; })(), close = Array.from({ length: 10 }, (_, i) => fold + 0.006 * (i - 1.5));
   at.push(...[...Array.from({ length: COLS }, (_, i) => corner * i / COLS).filter(v => close.every(c => Math.abs(c - v) > 0.007)), ...close].sort((a, b) => a - b));
   const FIRST = at.length;
   const sides = [1.95, 1.89, 1.82, 1.74, 1.67, 1.6, 1.53, 1.45, 1.36, 1.27, 1.18, 1.1, 1.02, 0.95, 0.8, 0.55, 0.28, 0, -0.3, -0.6, -0.85, -0.96, -1.03, -1.11, -1.18, -1.25, -1.35, -1.45, -1.53, -1.6, -1.67, -1.75, -1.85, -1.94, -2.02, -2.09, -2.14];
@@ -175,15 +182,15 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const belt = Array.from({ length: beltEnd - cowlAt + 1 }, (_, i) => { const p = rim[cowlAt + i]; return [p[0], p[1], i === 0 ? p[2] : 0.75 + (p[2] - 0.75) * step(-0.95, -1.25, p[0])]; });
   const mid = (list: number[][], side: number[][]) => { const f = through(list.map(p => [p[0], p[1]])), a = list[0][0], b = list[list.length - 1][0]; return shares(side).map(t => { const x = a + (b - a) * t; return [x, f(x), 0]; }); };
   // The bonnet and the boot lid. Their normals come from the height itself, so a reflection runs smoothly over them.
-  const lid = (from: number[][], to: number[][], first: number, height: (x: number, z: number) => number, N: number) => {
-    const net3 = from.map((a, i) => Array.from({ length: N + 1 }, (_, j) => { const t = (j / N) ** 1.25, x = a[0] + (to[i][0] - a[0]) * t, z = a[2] + (to[i][2] - a[2]) * t; return vert(j === 0 ? a : [x, height(x, z), z]); }));
+  const lid = (from: number[][], to: number[][], first: number, height: (x: number, z: number) => number, N: number, soft: number) => {
+    const net3 = from.map((a, i) => Array.from({ length: N + 1 }, (_, j) => { const t = (j / N) ** soft, x = a[0] + (to[i][0] - a[0]) * t, z = a[2] + (to[i][2] - a[2]) * t; return vert(j === 0 ? a : [x, height(x, z), z]); }));
     net(net3, 'paint', 0);
     const e = 0.004;
     const slope = ([x, , z]: P) => unit([height(x - e, z) - height(x + e, z), 2 * e, z < 1e-5 ? 0 : height(x, z - e) - height(x, z + e)]);
     net3.forEach((row, i) => row.forEach((v, j) => { slopes.set(key3(v.p), j ? [slope(v.p), Math.min(1, j / 3)] : [unit(add(slope(v.p), wallPoint(at[first + i], v.p[1] - 0.004).n).map((q, k) => (k === 2 && v.p[2] < 1e-5 ? 0 : q))), 1]); }));
   };
-  lid(rim.slice(0, cowlAt + 1), cowl, 0, bonnetAt, 26);
-  lid(rim.slice(leave), lidFoot, leave, bootAt, 16);
+  lid(rim.slice(0, cowlAt + 1), cowl, 0, bonnetAt, 34, 1.9);
+  lid(rim.slice(leave), lidFoot, leave, bootAt, 18, 1.5);
   // The ledge under the side windows.
   for (let i = 0; i < belt.length - 1; i++) quad(vert(rim[cowlAt + i]), vert(rim[cowlAt + i + 1]), vert(belt[i + 1]), vert(belt[i]), 'paint', 0);
 
@@ -207,7 +214,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   smooth(tris, 0.45, true, p => p[0] < -1.15 && p[0] > -1.72 && p[2] > 0.57);
   // The middle of the nose and of the tail has faces on one side only, so its normals come from the profile.
   const profile = new Map<string, number[]>();
-  for (const [c, way] of [[0, 1], [wall.length - 1, -1]]) wall[c].forEach((v, j) => { if (j === ROWS) return; const a = wallAt(at[c], Math.max(0, j / FINE - 0.5)), b = wallAt(at[c], Math.min(14, j / FINE + 0.5)); profile.set(key3(v.p), unit([way * (b[1] - a[1]), way * (a[0] - b[0]), 0])); });
+  for (const [c, way] of [[0, 1], [wall.length - 1, -1]]) wall[c].forEach((v, j) => { if (j === ROWS) return; const a = wallAt(at[c], Math.max(0, j / FINE - 0.5)), b = wallAt(at[c], Math.min(FULL, j / FINE + 0.5)); profile.set(key3(v.p), unit([way * (b[1] - a[1]), way * (a[0] - b[0]), 0])); });
   for (const t of tris) if (t.g === 0) for (const v of t.v) { const n = v.p[2] < 1e-5 ? profile.get(key3(v.p)) : null; if (n && dot(n, v.n) > 0.5) v.n = n; }
   for (const t of tris) if (t.g === 0) for (const v of t.v) { const own = slopes.get(key3(v.p)); if (own && v.n[1] > 0.2) v.n = unit(mix(v.n, own[0], own[1] * Math.max(step(-1.68, -1.8, v.p[0]), v.p[0] > 0 ? 1 : 0, step(0.6, 0.52, v.p[2])))); }
 
@@ -353,15 +360,19 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const grow = (o: number[][], w: number) => o.map((q, i) => { const a = o[(i - 1 + o.length) % o.length], b = o[(i + 1) % o.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * w, q[1] + (b[0] - a[0]) / l * w]; });
   const rimOf = shape(LENS_EDGE);
   cut(grow(rimOf, 0.0035), sy, LAMP, 'dark');
-  cut(rimOf, sy, LAMP, 'clear');
+  // The clear cover stands 4 mm proud of the body, and its edge is round.
+  for (const t of cut(rimOf, sy, LAMP, 'clear')) for (const [k, v] of t.v.entries()) t.v[k] = { ...v, p: add(v.p, v.n, 0.004) };
+  const rimIn = grow(rimOf, -0.0035).map(([a, b]) => wallPoint(a, b)), rimOut = rimOf.map(([a, b]) => wallPoint(a, b));
+  extra.push(...sheet(rimOut.map((q, i) => [add(q.p, q.n, -0.001), add(q.p, q.n, 0.0025), add(mix(q.p, rimIn[i].p, 0.35), q.n, 0.0042), add(rimIn[i].p, rimIn[i].n, 0.0043)]), 'frost', i => rimOut[i].n, { shut: true }));
   const memo = new Map<string, { p: number[]; n: number[] }>(), spot = (u: number, v: number) => { const k = `${u.toFixed(2)},${v.toFixed(2)}`, [s, y] = lampAt([u, v]); return memo.get(k) ?? memo.set(k, wallPoint(s, y)).get(k)!; };
   extra.push(...headlamp((u, v, w) => { const q = spot(u, v); return add(q.p, q.n, -w / 1000); }, (s1 - s0) / 534 / 0.00092));
 
   // The grille, the bumper's openings and its amber lamps. The openings lie deeper than the skin.
   const NOSEFACE = (t: Tri) => FRONT(t) && t.v.every(v => v.p[2] < 0.76), BACK: P = [-1, 0, 0];
-  const opening = (view: View, o: P[], pick: (t: Tri) => boolean, coat: Coat, deep: number, wallCoat: Coat, way: P) => {
+  const opening = (view: View, o: P[], pick: (t: Tri) => boolean, coat: Coat, deep: number, wallCoat: Coat | null, way: P) => {
     const pts = o.map(q => on(view, Math.abs(q[0]), q[1])?.p.map((v, k) => (k === 2 ? q[0] : v)) ?? null);
     cut(o, zy, pick, coat, deep, way);
+    if (wallCoat === null) return;
     for (let i = 0; i < o.length; i++) { const a = pts[i], b = pts[(i + 1) % o.length]; if (!a || !b || a[2] < -1e-3 && b[2] < -1e-3) continue; const A = add(a, way, deep), B = add(b, way, deep), mid3 = mix(a, b, 0.5), centre = [mid3[0], o.reduce((s, q) => s + q[1], 0) / o.length, 0.1]; if (dot(cross(add(b, a, -1), add(A, a, -1)), add(centre, mid3, -1)) > 0) face(a, b, B, A, wallCoat); else face(A, B, b, a, wallCoat); }
   };
   const inner = both([[0, 0.655], [0.3, 0.655], null, [0.3, 0.655], [0.286, 0.605], [0.27, 0.575], [0.252, 0.564], null, [0.252, 0.564], [0, 0.563]], 4);
@@ -395,7 +406,10 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const edge3 = whole.map(([a, b]) => wallPoint(a, b)), middle = wallPoint((fromRear(0.31, 0.8) + fromSide(-1.95, 0.8)) / 2, 0.8).p;
   extra.push(...sheet(edge3.map(q => [0, 0.017].map(w => add(q.p, q.n, -w))), 0x4a0f0d, i => add(middle, edge3[i].p, -1), { shut: true }));
   // The number plate stands in a recess of the boot lid.
-  opening('rear', both([[0, 0.872], [0.29, 0.872], null, [0.29, 0.872], [0.273, 0.72], [0.26, 0.675], [0.225, 0.664], null, [0.225, 0.664], [0, 0.664]]), t => REAR(t) && t.v.every(v => v.p[2] < 0.42), 'paint', 0.028, 'paint', [1, 0, 0]);
+  const bay = both([[0, 0.872], [0.284, 0.872], null, [0.284, 0.872], [0.298, 0.866], [0.301, 0.85], [0.293, 0.76], [0.283, 0.69], [0.268, 0.666], [0.238, 0.656], null, [0.238, 0.656], [0, 0.655]], 5);
+  opening('rear', bay, t => REAR(t) && t.v.every(v => v.p[2] < 0.42), 'paint', 0.034, null, [1, 0, 0]);
+  // Its roof is square. Its sides and its floor slope in softly.
+  extra.push(...sheet(bay.map(([z, y]) => { const h = skinAt('rear', z, y).p, soft = step(0.872, 0.8, y); return [[0, 0], [0.12, 0.1], [0.4, 0.5], [0.8, 0.9], [1.15, 1]].map(([a, b]) => { const c = 1 - 0.075 * a; return [h[0] + 0.034 * b, 0.77 + (y - 0.77) * (1 - 0.2 * a * soft), z * c]; }); }), 'paint', i => add([-2.1, 0.77, 0], [-2.2, bay[i][1], bay[i][0]], -1), { shut: true, g: 7 }));
 
   // Door gaps, the fuel flap and the lines of the bumpers.
   const GAP = 0.0052, ink = (view: View, p: (P | null)[], w = GAP, list = extra) => ribbon(view, trace(p, 6), w, 'dark', { list });
@@ -407,11 +421,11 @@ export function compactBody(): [Coat, BufferGeometry][] {
   // The bonnet ends just over the grille and along the top of the lamp. There the gap turns up between bonnet and wing.
   const seam = trace([[0, 0.683], [fromFront(0.2, 0.681), 0.681], [fromFront(0.31, 0.675), 0.675], ...[60, 110, 180, 250, 320, 362].map(u => lampAt([u, LENS_TOP(u) + 5]))], 5).map(([s, y]) => wallPoint(s, y));
   extra.push(...rail(seam, [[-0.0028, 0.0012], [0.0028, 0.0012]], 'dark'));
-  const [su, sv] = lampAt([362, LENS_TOP(362) + 5]), rise = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return wallPoint(su + 0.05 * t ** 2.2, sv + (wallAt(su + 0.05, 13.95)[1] - sv) * (1 - (1 - t) ** 1.6)); }), turnIn = rise[rise.length - 1].p;
+  const [su, sv] = lampAt([362, LENS_TOP(362) + 5]), rise = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return wallPoint(su + 0.05 * t ** 2.2, sv + (wallAt(su + 0.05, FULL - 0.05)[1] - sv) * (1 - (1 - t) ** 1.6)); }), turnIn = rise[rise.length - 1].p;
   extra.push(...rail(rise, [[-0.0026, 0.0012], [0.0026, 0.0012]], 'dark'));
   ink('rear', [[0.585, 0.64], [0.6, 0.7]], 0.005); ink('rear', [[0.6, 0.71], [0.632, 0.931]], 0.007); ink('rear', [[0, 0.639], [0.3, 0.639], [0.6, 0.64], [0.74, 0.638]], 0.006);
   // From the tail lamp the gap of the boot lid climbs to the edge, then runs forward.
-  const climb = Array.from({ length: 9 }, (_, i) => { const y = 0.928 + 0.083 * i / 8; return wallPoint(fromRear(0.632 + 0.006 * i / 8, Math.min(y, 1.0)), y); }), bend = climb[climb.length - 1].p;
+  const gapEnd = fromRear(0.64, 0.95), crest = wallAt(gapEnd, FULL - 0.02)[1], climb = Array.from({ length: 13 }, (_, i) => { const y = 0.928 + (crest - 0.928) * i / 12; return wallPoint(fromRear(0.632, 0.93) + (gapEnd - fromRear(0.632, 0.93)) * (i / 12) ** 2, y); }), bend = climb[climb.length - 1].p;
   extra.push(...rail(climb, [[-0.0026, 0.0012], [0.0026, 0.0012]], 'dark'));
   // Along the top, the gaps of the bonnet and of the boot lid follow the wings.
   const over = (points: P[], w: number) => { const top = tris.filter(t => (t.g === 0 || t.g === 4) && t.v[0].n[1] > 0.15), y = (x: number, z: number) => { let best = 0; for (const { v: [p, q, r] } of top) { const d = (q.p[2] - r.p[2]) * (p.p[0] - r.p[0]) + (r.p[0] - q.p[0]) * (p.p[2] - r.p[2]); if (Math.abs(d) < 1e-12) continue; const a = ((q.p[2] - r.p[2]) * (x - r.p[0]) + (r.p[0] - q.p[0]) * (z - r.p[2])) / d, b = ((r.p[2] - p.p[2]) * (x - r.p[0]) + (p.p[0] - r.p[0]) * (z - r.p[2])) / d; if (a >= -1e-4 && b >= -1e-4 && a + b <= 1.0001) best = Math.max(best, a * p.p[1] + b * q.p[1] + (1 - a - b) * r.p[1]); } return best; };
@@ -419,7 +433,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   over(Array.from({ length: 9 }, (_, i) => { const u = i / 8; return [turnIn[0] + (0.84 - turnIn[0]) * u, turnIn[2] + (0.715 - turnIn[2]) * (1 - (1 - u) ** 2)]; }).reverse(), 0.005);
   // The gutters of the roof.
   over([[0.1, 0.515], [-0.3, 0.525], [-0.7, 0.52], [-1.04, 0.5]], 0.009);
-  over([[-1.63, 0.665], [-1.8, 0.662], [-1.95, 0.655], [-2.06, 0.648], [bend[0], bend[2]]], 0.005);
+  over(Array.from({ length: 11 }, (_, i) => { const u = i / 10; return [-1.63 + (bend[0] + 1.63) * u, 0.667 + (bend[2] - 0.667) * u ** 2.2]; }), 0.005);
 
   // The bright line round the side glass, the rub strips, and the bar of the grille.
   extra.push(...rail(along('side', frame, 0.001), round(0.011, 0.005), 'bright', { shut: true }));
@@ -447,6 +461,8 @@ export function compactBody(): [Coat, BufferGeometry][] {
     const paddle = Array.from({ length: 13 }, (_, i) => { const t = i / 6 - 1; return { p: add(add(heart.p, [0.07 * t, 0.011, 0]), heart.n, -0.004 + 0.012 * (1 - t ** 4)), n: heart.n }; });
     extra.push(...rail(paddle, [[-0.0155, -0.006], [-0.015, 0.001], [-0.011, 0.005], [0, 0.0065], [0.011, 0.005], [0.015, 0.001], [0.0155, -0.006]], 'paint'));
   }
+  // A mud flap behind each wheel.
+  for (const [x, top] of [[ARCH.x - 0.362, 0.33], [-ARCH.x - 0.366, 0.36]]) for (const s of [1, -1]) extra.push(...sheet([[0.655, 0], [0.665, 0.006], [0.8, 0.006], [0.822, 0.002], [0.826, -0.006]].map(([z, a]) => [top, 0.27, 0.2, 0.13].map((y, k) => [x - 0.012 * k ** 1.3 + s * (a + 0.003), y, z - 0.004 * k])), 'dark', [s, 0, 0]));
   // The dark sills between the wheels.
   cut([[0.953, 0.19], [0.953, 0.274], [-0.945, 0.27], [-0.945, 0.19]], xy, FLANK, 'dark');
 
@@ -459,7 +475,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   cut([[0.68, 0.9], [0.49, 0.9], [0.478, 1.07]], xy, HOUSE(2), 'dark');
 
   // The cabin: a tub, a dash, doors, seats and a shelf.
-  const boxes: [number, number, number, number, number, number, Coat][] = [[1.9, 0.02, 1.4, -0.3, 0.42, 0, 'dark'], [0.42, 0.02, 1.24, -1.42, 0.92, 0, 0x4b4841], [1.86, 0.45, 0.03, 0, 0.67, 0.71, LINING], [0.62, 0.035, 0.05, 0.12, 0.76, 0.68, 0x4b4841], [0.62, 0.035, 0.05, -0.72, 0.76, 0.68, 0x4b4841], [0.6, 0.2, 0.2, 0.1, 0.5, 0, 0x4b4841]];
+  const boxes: [number, number, number, number, number, number, Coat][] = [[1.9, 0.02, 1.4, -0.3, 0.42, 0, 'dark'], [0.42, 0.02, 1.24, -1.42, 0.92, 0, 0x4b4841], [1.6, 0.43, 0.03, -0.13, 0.66, 0.71, LINING], [0.62, 0.035, 0.05, 0.12, 0.76, 0.68, 0x4b4841], [0.62, 0.035, 0.05, -0.72, 0.76, 0.68, 0x4b4841], [0.6, 0.2, 0.2, 0.1, 0.5, 0, 0x4b4841]];
   for (const [a, b, c, x, y, z, m] of boxes) extra.push(...solid(new BoxGeometry(a, b, c).translate(x, y, z), m, z === 0));
   /** An outline in the side view, given a width and soft edges. */
   const block = (points: (P | null)[], z: number, w: number, m: Coat, soft = 0.035, holes: P[][] = []) => {
@@ -478,7 +494,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const wheelAt = (g: BufferGeometry) => solid(g.rotateY(Math.PI / 2).rotateZ(0.4).translate(0.37, 0.935, -0.36), 'dark', true);
   const single: Tri[] = [...wheelAt(new TorusGeometry(0.182, 0.0145, 12, 48)), ...wheelAt(new CylinderGeometry(0.055, 0.065, 0.045, 24).rotateX(Math.PI / 2)), ...wheelAt(new BoxGeometry(0.35, 0.034, 0.016)), ...wheelAt(new BoxGeometry(0.03, 0.16, 0.014).translate(0, -0.09, 0)), ...solid(new BoxGeometry(0.02, 0.055, 0.23).rotateZ(-0.2).translate(0.115, 1.245, 0), 'dark', true), ...solid(new BoxGeometry(0.002, 0.045, 0.215).rotateZ(-0.2).translate(0.104, 1.243, 0), 'chrome', true)];
   // The end of the exhaust: a tube with a dark inside.
-  const pipe = [[0.026, -2.1], [0.026, -2.262], [0.0245, -2.265], [0.0225, -2.262], [0.0225, -2.16]], tubeOf = (l: number[][], m: Coat, s: number) => single.push(...sheet(Array.from({ length: 28 }, (_, i) => l.map(([r, x]) => [x, 0.262 + r * Math.sin(i / 14 * Math.PI), 0.386 + r * Math.cos(i / 14 * Math.PI)])), m, i => [0, s * Math.sin(i / 14 * Math.PI), s * Math.cos(i / 14 * Math.PI)], { shut: true, g: 7 }));
+  const pipe = [[0.024, -2.0], [0.024, -2.212], [0.0225, -2.215], [0.0205, -2.212], [0.0205, -2.1]], tubeOf = (l: number[][], m: Coat, s: number) => single.push(...sheet(Array.from({ length: 28 }, (_, i) => l.map(([r, x]) => [x, 0.25 + r * Math.sin(i / 14 * Math.PI), 0.386 + r * Math.cos(i / 14 * Math.PI)])), m, i => [0, s * Math.sin(i / 14 * Math.PI), s * Math.cos(i / 14 * Math.PI)], { shut: true, g: 7 }));
   tubeOf(pipe.slice(0, 3), 'steel', 1); tubeOf(pipe.slice(2), 'dark', -1);
   const half = tris;
   // A wiper: a blade on the glass, and an arm that holds its middle.
