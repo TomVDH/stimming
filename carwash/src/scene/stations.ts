@@ -81,10 +81,23 @@ vec3 arches(vec3 E, vec3 D, float tG, inout float t, vec3 col) {
       col = mix(wood, vec3(0.05, 0.03, 0.03), signAt(k < 3 ? k : k - 1, vec2((X.x + 1.85) / 0.8, (X.y - 2.28) / 0.3)) * 0.92) * L * 0.65;
       continue;
     }
-    if (hang || belt) { col = vec3(0.02) * L; continue; }
-    if (motor) {
-      // An old motor with cooling fins, painted green, a belt up to its pulley.
-      col = vec3(0.12, 0.2, 0.15) * L * 0.4 * (0.55 + 0.45 * step(0.5, fract(X.y * 40.0))) * (0.8 + 0.4 * cwN(X * 20.0));
+    if (hang) { col = vec3(0.02) * L; continue; }
+    if (motor || belt) {
+      // The arch's lamp lights the motor's round case from above and inside.
+      float ma = motor ? clamp((X.x - 2.0) / 0.17, -1.0, 1.0) : 0.0;
+      vec3 mn = vec3(ma, 0.0, -sqrt(1.0 - ma * ma));
+      vec3 mv = vec3(clamp(X.x, -0.5, 0.5) - X.x, 2.8 - X.y, -0.25);
+      vec3 md = mv * inversesqrt(dot(mv, mv));
+      vec3 own = uArchC[k] * (max(dot(mn, md), 0.0) + 0.25) / (0.35 + dot(mv, mv));
+      // The belt is worn rubber.
+      if (belt && !motor) { col = vec3(0.035) * (L + own); continue; }
+      // An old motor with cooling fins, painted green and chipped to rust; steel end caps.
+      float fin = 0.55 + 0.45 * step(0.5, fract(X.y * 40.0));
+      float chip = smoothstep(0.68, 0.84, cwN(X * vec2(14.0, 30.0) + float(k) * 5.0));
+      bool cap = X.y > 2.56 || X.y < 2.26;
+      vec3 alb = cap ? vec3(0.3, 0.31, 0.32) : mix(vec3(0.13, 0.3, 0.2) * fin, RUST * 0.6, chip);
+      col = alb * (L * 0.4 + own * 0.9) * (0.8 + 0.4 * cwN(X * 20.0));
+      col += uArchC[k] * pow(max(dot(reflect(-md, mn), vec3(0.0, 0.0, -1.0)), 0.0), 16.0) * 0.12 * (1.0 - chip) / (0.6 + dot(mv, mv));
       continue;
     }
     if (lamp && !frame) {
