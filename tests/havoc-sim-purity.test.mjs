@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -34,7 +35,7 @@ test('src/sim and src/geom stay pure', () => {
   for (const [folder, patterns] of [['havoc/src/sim', [...BANNED_ALL, ...BANNED_SIM]], ['havoc/src/geom', BANNED_ALL]]) {
     const dir = new URL(folder, ROOT);
     assert.ok(statSync(dir, { throwIfNoEntry: false })?.isDirectory(), `${folder} must exist`);
-    for (const file of jsFiles(dir.pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
+    for (const file of jsFiles(fileURLToPath(dir))) {
       for (const hit of violations(readFileSync(file, 'utf-8'), patterns)) found.push(`${file}:${hit.line} ${hit.pattern}`);
     }
   }
