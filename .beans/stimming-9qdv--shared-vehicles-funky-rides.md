@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T07:51:52Z
+updated_at: 2026-12-25T08:02:29Z
 parent: stimming-9y5h
 ---
 
@@ -66,8 +66,10 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 
 ## Body in Blender
 
-- [ ] Tom's yes to the bare body shape
-- [ ] Cut in lamps, grille, windows, gaps and wheel openings
-- [ ] Export the skin and load it in the close car
+- [x] Tom's yes to the bare body shape
+- [x] Cut in lamps, grille, windows, gaps and wheel openings
+- [ ] Tom's yes to the car with its parts
+- [ ] Put the skin in the close car: the 704 cage points ship as code, and the page builds the smooth surface from them
+- [ ] Bring the triangle count back near the budget of 155,000
 
 Tom said GO to Blender for the painted body only. The bare body is fitted to 13 photos at once. The scripts and the model stay outside the repo.
