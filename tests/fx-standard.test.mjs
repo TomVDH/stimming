@@ -28,7 +28,7 @@ const OWED = {
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
-  tipLength: ['grade', 'jet', 'vehicles', 'operator'],
+  tipLength: ['jet', 'vehicles', 'operator'],
   // A tip names a file or a function.
   tipCode: ['post3', 'fog'],
   // A label holds its unit.

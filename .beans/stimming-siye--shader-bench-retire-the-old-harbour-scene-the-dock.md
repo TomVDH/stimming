@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-25T02:39:15Z
-updated_at: 2026-12-25T06:18:22Z
+updated_at: 2026-12-25T06:21:34Z
 parent: stimming-sluc
 ---
 
@@ -31,3 +31,5 @@ Where it still stands (grep, 2026-12-24):
 2026-12-24: Bokeh has no Dockyard pick. bokehbench.js still draws the harbour as Bokeh's fallback when Albedo does not load: it needs a plain scene of its own, or no fallback, before the harbour can go.
 
 2026-12-24: the Dockyard pick is off Glow. Left: Grade, Flash guard, Smoke, post3, Bokeh's hidden fallback, and the onAlbedo fallback.
+
+2026-12-24: the Dockyard pick is off Grade. Left: Flash guard, Smoke, post3 (withScene dock), Bokeh's hidden fallback, the onAlbedo fallback, and then the harbour's files.
