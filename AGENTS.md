@@ -33,6 +33,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 11. Never use brand names for toys (exceptions: Domino Day, Strandbeest, and Zena for now).
 12. Toy size budget (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces.
 13. Trials of UI, controls, shared effects and settings go on main-shelf toys only (`version` set, not archived), S or A tier first (Tom, 2026-12-13). Never pick a Lab, concept or archived toy as the test toy unless Tom names it.
+14. No new toys (Tom, 2026-12-24: "I want to put a COMPLETE stop to new toy generation ... Project wide. Stimmings is coming to a close."). Never start, build or propose a build of a toy that has no folder, the unbuilt Slate toys included. The idea lists stay as they are; they are not a work queue. A diorama or spectacle vista is planned in beans only (`stimming-1j4f`) and is built only after extensive planning and deliberation with Tom, on his word.
 
 ## Read before work
 
