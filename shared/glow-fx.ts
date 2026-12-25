@@ -6,6 +6,7 @@ const D = { threshold: 0.8, cap: 6, levels: 5, strength: 0.6, falloff: 0, knee: 
 export const GLOW_FX = {
   id: 'glow', group: 'Glow', defaults: D,
   neutral: { strength: 0 },
+  units: { falloff: [100, ' %', 0], knee: [100, ' %', 0] },
   rows: [
     ['threshold', 'Threshold', 0, 2, 0.001, D.threshold, 'Light above this level blooms.'],
     ['cap', 'Clamp', 1, 64, 0.1, D.cap, 'The most one pixel adds to the bloom.'],

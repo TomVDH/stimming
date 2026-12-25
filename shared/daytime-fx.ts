@@ -8,6 +8,7 @@ export const DAYTIME_FX = {
   role: 'driver',
   gives: ['hour', 'sun', 'moon', 'key', 'keyColour', 'keyLevel', 'ambient', 'day', 'night', 'stars', 'lamps', 'cloudLight'],
   partners: ['weather', 'clouddeck', 'sea'],
+  units: { tau: [1, ' s', 2] },
   rows: [
     ['hour', 'Hour', 0, 24, 0.01, D.hour, 'The time of day.'],
     ['tau', 'Time constant', 0.1, 3, 0.01, D.tau, 'dayClock() eases the hour; low is quick.'],

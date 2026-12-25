@@ -159,6 +159,7 @@ export const GRADE_FX = {
   group: 'Colour grade',
   defaults: D,
   neutral: { dither: 0 },
+  units: { white: [1, '×', 1], habWhite: [1, '×', 1], agxWhite: [1, ' EV', 1], dither: [1, ' LSB', 2], sat: [100, ' %', 0], offsetC: [100, ' %', 0], offsetH: [1, '°', 0], liftC: [100, ' %', 0], liftH: [1, '°', 0], gammaC: [100, ' %', 0], gammaH: [1, '°', 0], gainC: [100, ' %', 0], gainH: [1, '°', 0], curY: [100, ' %', 0], curR: [100, ' %', 0], curG: [100, ' %', 0], curB: [100, ' %', 0], hueSat: [100, ' %', 0], shC: [100, ' %', 0], hiC: [100, ' %', 0], shH: [1, '°', 0], hiH: [1, '°', 0] },
   rows: [
     ['ev', 'Exposure', ...r('ev'), 0.05, D.ev, 'In stops, before the tone curve.'],
     ['curve', 'Tone curve', ...r('curve'), 1, D.curve, 'Maps scene light to the range of the screen.'],

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:41:01Z
-updated_at: 2026-12-25T02:42:00Z
+updated_at: 2026-12-25T02:45:13Z
 parent: stimming-sluc
 ---
 
@@ -22,3 +22,5 @@ Today a front gives a Dev row its label, range, tip, option names, group and sec
 - [ ] Later: option tips in the Dev sheet; an audit of toy-own Dev groups
 
 Checked in the pane: Albedo's Dev sheet (albedo/?dev) shows Storm 13 %, Cloud cover 25 %, Cloud base 1.40 km, Density 9.0 /km, as the cards do. 23 cards still hold module units on the card (cardUnits in tests/fx-standard.test.mjs): a plain sweep, front by front.
+
+Unit sweep, 2026-12-24: the units of 22 cards moved from cards.js into 27 fronts. Every card shows the same unit as before (compared by script, 0 lost, 0 changed). Only Cloud light keeps two on the card. Not yet checked in a toy's Dev sheet after the sweep.

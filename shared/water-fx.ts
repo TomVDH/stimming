@@ -8,6 +8,7 @@ const D = { swell: 0.012, chop: 0.16, sets: 0.5, rain: 0, ringSize: 0.6 };
 export const WATER_FX = {
   id: 'water', group: 'Water', defaults: D,
   neutral: { swell: 0, chop: 0 },
+  units: { ringSize: [1, '×', 2] },
   rows: [
     ['swell', 'Swell slope', 0, 0.04, 0.001, D.swell, 'The long waves\u2019 slope.'],
     ['chop', 'Chop slope', 0, 0.4, 0.01, D.chop, 'The fine waves\u2019 slope.'],
@@ -31,6 +32,7 @@ export const SEA_FX = {
   role: 'bundle',
   takes: { storm: 'set({ weather })' },
   partners: ['weather', 'daytime', 'clouddeck'],
+  units: { waves: [1, '×', 2], seaChop: [1, '×', 2], foamLod: [1, '×', 2], drift: [1, '×', 2], deep: [1, '×', 2], clear: [100, ' %', 0], simLife: [1, ' s', 1], life: [1, ' s', 0] },
   rows: [
     ['engine', 'Sea model', 0, 1, 1, S.engine, 'Ours: the sea built here (rollers, wave spectrum, foam). Storm Passage: Heldeneye\u2019s sea, ported as it is (shared/stormsea.ts): three wave bands, a rogue wave train, its own sky and spray.'],
     ['rogue', 'Rogue waves', 0, 1, 1, S.rogue, 'A train of rogue fronts, each over 100 m tall, every 5 to 8 km.'],
@@ -108,6 +110,7 @@ export function seaIdle(k: string, v: Record<string, number>): boolean {
 export const WATERS_FX = {
   id: 'waters', of: ['sea'], group: 'Water', defaults: { ...D, ...S },
   neutral: WATER_FX.neutral,
+  units: { ...WATER_FX.units, ...SEA_FX.units },
   rows: [...WATER_FX.rows, ...SEA_FX.rows],
   sections: [...WATER_FX.sections, ...SEA_FX.sections],
   parts: { ...WATER_FX.parts, ...SEA_FX.parts },

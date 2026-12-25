@@ -17,6 +17,7 @@ const FRONTS = [OPERATOR_FX, LENS_FX, FILM_FX];
 const merged = (/** @type {string} */ k) => Object.assign({}, ...FRONTS.map(f => f[k]));
 const section = (/** @type {any} */ fx, /** @type {string[]} */ ...names) => fx.sections.filter((/** @type {any} */ s) => names.includes(s[0]));
 const FX = {
+  units: { ...LENS_FX.units, ...FILM_FX.units, ...OPERATOR_FX.units },
   id: 'operator', group: 'Operator camera', defaults: merged('defaults'), neutral: merged('neutral'), names: merged('names'), parts: merged('parts'),
   rows: FRONTS.flatMap(f => f.rows),
   sections: [...OPERATOR_FX.sections, ...section(LENS_FX, 'Glass'), ...section(FILM_FX, 'Shutter'), ...section(LENS_FX, 'Lens flare', 'Diffusion and dirt'), ...section(FILM_FX, 'Medium', 'Exposure and tone')],
@@ -76,7 +77,7 @@ export function operatorCard(lens, film, bare) {
     },
     hide: (/** @type {string} */ k, /** @type {Record<string, any>} */ v) => k !== 'stop' && k !== 'blades' && lensIdle(k, v) || filmIdle(k, v),
     rehide: lens.rehide, loads: lens.loads, figs: { ...lens.figs, ...film.figs }, modes: film.modes, marks: film.marks, nameGroups: film.nameGroups,
-    nameTips: { ...lens.nameTips, ...film.nameTips }, units: pickKeys({ ...lens.units, ...film.units }),
+    nameTips: { ...lens.nameTips, ...film.nameTips }, units: pickKeys({ ...lens.units, ...film.units }, true),
     fmt: { ...lens.fmt, ...film.fmt, hour: (/** @type {number} */ x) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; } },
     names: { ...FX.names, tele: ['Out', 'In'], subject: ['None', 'Tower', 'Lamp', 'Pipe', 'Airplane', 'Point'], plane: ['Off', 'Distant', 'Overhead'] },
     tips: { ...Object.fromEntries([...FX.rows, ...SCENE].map(r => [r[0], r[6]])), tele: 'Snaps the zoom in or out. A click on the picture snaps in on that point; a double click goes back out.',
@@ -87,4 +88,4 @@ export function operatorCard(lens, film, bare) {
   };
 }
 /** Only the units of this card's own knobs. @param {Record<string, any>} units */
-const pickKeys = units => Object.fromEntries(Object.entries(units).filter(([k]) => k in FX.defaults));
+const pickKeys = (units, lab = false) => Object.fromEntries(Object.entries(units).filter(([k]) => k in FX.defaults && !(lab && FX.rows.some(r => r[0] === k))));

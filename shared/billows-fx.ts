@@ -9,6 +9,7 @@ export const BILLOWS = { lobe: 21.4, depth: 0.85, fine: 0.3, micro: 0, life: 18,
 export const BILLOWS_FX = {
   id: 'billows', group: 'Billows', defaults: BILLOWS,
   neutral: { depth: 0, fine: 0 },
+  units: { life: [1, ' s', 0], lobe: [1, ' units', 1] },
   rows: [
     ['lobe', 'Billow size', 8, 45, 0.1, BILLOWS.lobe, 'Size of the billow pattern, in units. Four lobes fill it.'],
     ['depth', 'Billow depth', 0, 1.4, 0.01, BILLOWS.depth, 'How deep the creases cut into the smoke.'],

@@ -214,6 +214,7 @@ export const FILM_FX = {
   group: 'Film',
   defaults: D,
   neutral: { shutter: 0, blend: 0, grain: 0, hal: 0, roll: 0 },
+  units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0], bulb: [1, ' s', 1], grainSize: [1, '×', 2], weave: [1, ' px', 1], flicker: [100, '%', 0], noise: [1, '×', 2], chroma: [100, '%', 0], smear: [100, '%', 0], rollShutter: [1, ' ms', 1] },
   rows: [
     ['fps', 'Frame rate', ...see('fps'), 1, D.fps, 'Frames drawn per second.'],
     ['shutter', 'Shutter angle', ...see('shutter'), 0.005, D.shutter, 'Motion blur: the share of each frame the shutter is open. 0.5 is 180\u00b0.'],

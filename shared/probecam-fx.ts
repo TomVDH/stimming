@@ -7,6 +7,7 @@ import type { FxSpec } from './fx-spec.js';
 const P = { mix: 1, frame: 0, fps: 18, animate: 0, expo: 0.5, lines: 800, bits: 8, gain: 1.45, colour: 1, regRx: 1.4, regRy: 0.6, regBx: -1.1, regBy: -0.8, shade: 0.14, warp: 0.012, noise: 1.4, coherent: 0.8, humR: 1, humG: 1, humB: 1, ghost: 0.35, fade: 0.6, marks: 1, gridN: 11, aspect: 1, blur: 0, halo: 0, lag: 0, glow: 0, round: 0 };
 export const PROBE_FX = {
   id: 'probe', group: 'Spacecraft camera', defaults: P,
+  units: { fps: [1, ' fps', 0], expo: [1, ' s', 2], fade: [1, ' s', 2], regRx: [1, ' px', 2], regRy: [1, ' px', 2], regBx: [1, ' px', 2], regBy: [1, ' px', 2], blur: [1, ' px', 2] },
   rows: [
     ['mix', 'Effect mix', 0, 1, 0.01, P.mix, '0 is the clean frame.'],
     ['frame', 'Square frame', 0, 1, 1, P.frame, '0 fills the view. 1 is the square frame.'],
@@ -61,6 +62,7 @@ export const PROBETONE_FX = {
 const F = { grain: 0, grainSize: 1, chroma: 0, lineNoise: 0, lineChroma: 0, streak: 0, streakLen: 24, jitter: 0, raster: 0, square: 0, band: 0, bandFreq: 0, stripes: 0, stripeW: 32, stripeDir: 0, seam: 0, slip: 0, water: 0, dust: 0, edge: 0, bend: 0, wobble: 0 };
 export const PROBEFILM_FX = {
   id: 'probeFilm', group: 'Spacecraft camera: film and scan', defaults: F,
+  units: { grainSize: [1, ' px', 2], jitter: [1, ' px', 2], slip: [1, ' px', 2], wobble: [1, ' px', 2], streakLen: [1, ' px', 0], stripeW: [1, ' px', 0] },
   rows: [
     ['grain', 'Grain', 0, 20, 0.1, F.grain, 'Film grain, in counts.'],
     ['grainSize', 'Grain size', 1, 4, 0.05, F.grainSize, 'Grain clumps, in sensor pixels.'],
@@ -91,6 +93,7 @@ export const PROBEFILM_FX = {
 const X = { lost: 0, errors: 0, hits: 0, hitLen: 6, hot: 0, smear: 0, undershoot: 0, blocks: 0 };
 export const PROBEFAULTS_FX = {
   id: 'probeFaults', group: 'Spacecraft camera: faults', defaults: X,
+  units: { lost: [1, ' %', 2], errors: [1, ' %', 2], hits: [1, ' %', 2], hot: [1, ' %', 3], hitLen: [1, ' px', 0] },
   rows: [
     ['lost', 'Lost lines', 0, 5, 0.01, X.lost, 'Lines with a zero-filled segment, in %. Voyager\u2019s own is 0.4.'],
     ['errors', 'Bit errors', 0, 2, 0.01, X.errors, 'Flipped pixels, in %. Mariner 10\u2019s own is 0.4.'],
@@ -139,6 +142,7 @@ const ON = ['Off', 'On'];
 export const bandKey = <K extends string>(k: K) => `band.${k}` as const;
 export const PROBECAM_FX: FxSpec = {
   id: 'probecam', group: 'Spacecraft camera',
+  units: { ...PROBE_FX.units, ...PROBEFILM_FX.units, ...PROBEFAULTS_FX.units },
   defaults: { ...P, ...T, ...F, ...X, ...Object.fromEntries(Object.entries(B).map(([k, x]) => [bandKey(k), x])) },
   // A clean, sharp frame in colour; the filter passes each colour as it is.
   neutral: {

@@ -6,6 +6,7 @@ const D = { thr: 0.45, len: 3, r0: 0.53, spread: 0, feather: 1, bright: 1, heat:
 
 export const JET_FX = {
   id: 'jet', group: 'Jet exhaust', defaults: D,
+  units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], feather: [100, '%', 0], sLife: [1, ' s', 2] },
   rows: [
     ['thr', 'Throttle', 0, 1, 0.01, D.thr, 'Engine power. 45% is the toy\u2019s hover. The engine spools up in about 0.4 s and down in about 0.8 s.'],
     ['len', 'Length', 0.5, 10, 0.1, D.len, 'How far the jet drives the gas before it runs free.'],

@@ -7,6 +7,7 @@ export const PHOTON_VIEWS = ['Colour', 'Brightness', 'Heat', 'Faint light'] as c
 export const PHOTON2D_FX = {
   id: 'photon2d', group: 'Photon2D', defaults: D,
   neutral: { live: 0 },
+  units: { pulseLen: [1, ' waves', 1], sponge: [1, ' cells', 0] },
   rows: [
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, D.cellsPerWave, 'Grid cells per wavelength. More cells make longer waves.'],
     ['average', 'Averaging steps', 20, 400, 5, D.average, 'Steps in the running mean of the light. More is smoother and slower.'],

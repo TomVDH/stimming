@@ -6,6 +6,7 @@ const D = { gain: 1, bleed: 1, bounces: 2, bias: 0.2, vis: 1 };
 export const PROBEGI_FX = {
   id: 'probegi', group: 'Probe GI', defaults: D,
   neutral: { gain: 0 },
+  units: { bias: [1, ' m', 2], vis: [100, ' %', 0] },
   rows: [
     ['gain', 'GI intensity', 0, 4, 0.01, D.gain, 'The strength of the bounced light. 0 is direct light only.'],
     ['bleed', 'Colour bleeding', 0, 2, 0.01, D.bleed, 'How much colour a surface gives to the light it returns. 0 is grey.'],

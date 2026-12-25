@@ -13,6 +13,7 @@ const G = {
 export const GI_FX = {
   id: 'gi', group: 'Screen GI', defaults: G,
   neutral: { shadeOn: 0, bounceOn: 0 },
+  units: { radius: [1, ' m', 1], gRadius: [1, ' m', 2], thick: [1, ' m', 2], gThick: [1, ' m', 2], dnRadius: [1, ' px', 1], gRes: [100, ' %', 0] },
   rows: [
     ['shadeOn', 'AO on', 0, 1, 1, G.shadeOn, 'Contact shade in the corners and under things.'],
     ['bounceOn', 'GI on', 0, 1, 1, G.bounceOn, 'Light that bounces off one surface onto the next.', 'ssgi'],
@@ -53,6 +54,7 @@ const S = {
 export const SSR_FX = {
   id: 'ssr', group: 'Screen reflections', defaults: S,
   neutral: { amount: 0 },
+  units: { rThick: [1, ' m', 3], reach: [1, ' m', 1], rDnRadius: [1, ' px', 1], res: [100, ' %', 0], edge: [100, ' %', 0] },
   rows: [
     ['quality', 'Quality', 0, 1, 0.01, S.quality, 'Steps each ray takes. 1 is the most.'],
     ['reach', 'Ray distance', 0, 200, 0.5, S.reach, 'How far a ray travels, in metres.'],
@@ -84,6 +86,7 @@ const RDN = ['rDnRadius', 'rDnLuma', 'rDnDepth', 'rDnNormal'] as const;
 export const SCREENLIGHT_FX = {
   id: 'screenlight', group: 'Screen-space GI and reflections', defaults: { ...S, ...G },
   neutral: { ...GI_FX.neutral, ...SSR_FX.neutral },
+  units: { ...GI_FX.units, ...SSR_FX.units },
   rows: [...GI_FX.rows, ...SSR_FX.rows.filter(r => r[0] !== 'denoise')],
   sections: [
     ...GI_FX.sections.slice(0, 3), SSR_FX.sections[0], ['Reflection quality', SSR_FX.sections[1][1]],

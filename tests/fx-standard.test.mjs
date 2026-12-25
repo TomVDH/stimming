@@ -34,7 +34,8 @@ const OWED = {
   // A label holds its unit.
   labelUnit: ['vehicles', 'fog', 'precip', 'operator'],
   // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).
-  cardUnits: ['glow', 'grade', 'lens', 'daytime', 'clouds', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'billows', 'explosion', 'jet', 'glass', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'operator'],
+  // Cloud light's lengths are in the toy's units; the card shows them in km.
+  cardUnits: ['clouds'],
   // The front does not say its role yet (docs/standards/shared-fx.md, Signals). A family gets it with its system.
   role: ['glow', 'grade', 'lens', 'guard', 'clouds', 'smoke', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'fluid3d', 'billows', 'explosion', 'fire', 'jet', 'glass', 'vehicles', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'crt', 'opal', 'operator'],
 };

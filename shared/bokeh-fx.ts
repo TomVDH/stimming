@@ -7,6 +7,7 @@ const D = { radius: 0.018, focus: 6, range: 10, blades: 0, hotT: 1, hotW: 2, rim
 export const BOKEH_FX = {
   id: 'bokeh', group: 'Bokeh', defaults: D,
   neutral: { radius: 0 },
+  units: { radius: [100, ' %', 2], focus: [1, ' m', 1], range: [1, ' m', 1], res: [100, ' %', 0] },
   rows: [
     ['radius', 'Disc size', 0, 0.06, 0.0005, D.radius, 'The largest disc, in frame heights.'],
     ['focus', 'Focus', 0.5, 60, 0.1, D.focus, 'The sharp distance, in metres.'],

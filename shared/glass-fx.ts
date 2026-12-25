@@ -36,6 +36,7 @@ const S = { simRain: 1, simMist: 1, simWind: 0, simDir: 0, simRes: 1, simTrail: 
 export const WETGLASS_FX = {
   id: 'wetglass', group: 'Simulated pane', defaults: S,
   neutral: { simRain: 0, simMist: 0 },
+  units: { simDir: [1, '°', 0] },
   rows: [
     ['simRain', 'Rain', 0, 2, 0.01, S.simRain, 'How fast drops land. 1 is Rain on glass\u2019s Rain weather.'],
     ['simMist', 'Condensation', 0, 2, 0.01, S.simMist, 'How much fine spray lands. 1 is Rain on glass\u2019s Rain weather.'],
@@ -56,6 +57,7 @@ export const WETGLASS_FX = {
 export const GLASSES_FX = {
   id: 'glasses', of: ['glass'], group: 'Pane drops', defaults: { ...D, ...S },
   neutral: { ...GLASS_FX.neutral, ...WETGLASS_FX.neutral },
+  units: WETGLASS_FX.units,
   rows: [...GLASS_FX.rows, ...WETGLASS_FX.rows],
   sections: [...GLASS_FX.sections, ...WETGLASS_FX.sections],
 } as const satisfies FxSpec;
