@@ -35,7 +35,21 @@ Everything below the facts is a proposal for Tom to judge.
 | Trolleybuses: 12 m (40 feet) and 18.3 m (60 feet) long, 2.59 m wide | CPTDB wiki, New Flyer E40LFR and E60LFR |
 | Freight: Canadian National's line. A passenger train to the United States also uses the cut (photo, June 2019) | OpenStreetMap; Wikimedia Commons |
 
-Not found yet: the size of the Mark V car across, the spans and columns of the guideway (the 1988 paper is offline), the width of the cut. The last two can be measured on the city's air photo and height lines, after Tom's yes to fetch them. Until then a Mark V car is taken as wide as a Mark II.
+Not found yet: the size of the Mark V car across, the spans and columns of the guideway (the 1988 paper is offline), both from photographs later. A Mark V car is taken as wide as a Mark II.
+
+## Measured on the map data (2026-12-25)
+
+| Part | Measure |
+|---|---|
+| The cut at the lower station | 52 m across at the top, 23 m at the floor, 18 m deep: the floor at 16 m, the street at 34 m above the sea |
+| Its sides | South: a green bank, about 20 m wide. North: a steep wall, about 5 m wide |
+| Along the cut | The floor climbs from 14 m in the north-west to 19 m in the south-east, and the street from 30 m to 38 m |
+| In the cut, from south to north | One freight track, then the Millennium Line's two tracks, 11.5 m apart at the platform |
+| Lower platform | One island platform, 89 m long |
+| Upper platforms | One island platform, 82 m long and 8.5 m wide, then a track of 3 m, then platform 5, 82 m long |
+| Commercial Drive and Broadway | Both cross the cut on bridges |
+
+Not on the map: the height of the guideway over the street, its columns, and the width of a Mark V car. These need photographs.
 
 ## The scene (proposal)
 
@@ -111,15 +125,15 @@ So it costs about as much as Transit hub, if a tree stays at 500 triangles and t
 - The map: OpenStreetMap (ODbL) for streets, tracks and outlines. City of Vancouver open data (Open Government Licence) for buildings, trees, poles and heights.
 - On disk already, git-ignored (`eastvan/bake/raw/`): the streets and buildings round the station from OpenStreetMap. The tracks are not in it. The height file there has cells of about 30 m, too coarse for a trench.
 
-To fetch, all within 150 m of the station. Nothing is fetched before Tom's yes:
+Fetched on 2026-12-25 on Tom's word ("Yes, fetch them"), 8.6 MB in `eastvan/bake/raw/broadway/`, git-ignored, with the scripts that measure them. All lie within 150 m of the station; the tracks reach further:
 
 | What | Source | Size | Licence |
 |---|---|---|---|
-| Tracks, platforms, footbridges | OpenStreetMap, Overpass API | under 1 MB (a guess) | ODbL |
-| Heights of the cut and the streets: 37 contour lines, 1 m apart | City of Vancouver, `elevation-contour-lines-1-metre-contours` | a few MB (a guess) | Open Government Licence |
-| 53 buildings with heights | City of Vancouver, `building-footprints-2009` | under 1 MB (a guess) | the same |
-| 151 street trees with kind and height | City of Vancouver, `public-trees` | under 1 MB (a guess) | the same |
-| 76 lamp posts | City of Vancouver, `street-lighting-poles` | under 1 MB (a guess) | the same |
+| Tracks, platforms, footbridges | OpenStreetMap, Overpass API | 0.23 MB | ODbL |
+| Heights of the cut and the streets: 38 contour lines, 1 m apart | City of Vancouver, `elevation-contour-lines-1-metre-contours` | 8.3 MB | Open Government Licence |
+| 53 buildings with heights | City of Vancouver, `building-footprints-2009` | 0.03 MB | the same |
+| 151 street trees with kind and height | City of Vancouver, `public-trees` | 0.06 MB | the same |
+| 76 lamp posts | City of Vancouver, `street-lighting-poles` | 0.02 MB | the same |
 
 Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.91 GB height file. The contours give the shape of the cut. The building data is from 2009, before the platform of 2019, so the station itself comes from OpenStreetMap and photographs.
 
@@ -155,10 +169,10 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 ## Planning checklist (no build item)
 
 - [x] Tom answers the open questions about the scene. The way to build it is still open
-- [ ] Sizes of the trains, the guideway and the cut from good sources (trains and buses found; the guideway and the cut wait for the map data)
+- [ ] Sizes of the trains, the guideway and the cut from good sources (the cut, the platforms, the trains and the buses are done; the guideway's height and columns wait for photographs)
 - [ ] Reference pictures gathered and named (public sources only)
 - [ ] The kit scoped as its own bean, for Tom's yes
-- [ ] Data list with sizes and licences, for Tom's yes
+- [x] Data list with sizes and licences: Tom's yes, 2026-12-25
 - [x] Frame-cost estimate, against Transit hub's measured cost
 - [ ] A staged plan in `docs/plans/`, only on Tom's word
 - [ ] Tom ends the planning in his own words
