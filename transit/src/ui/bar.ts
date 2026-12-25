@@ -22,7 +22,7 @@ import { film, lookRow } from '../film.ts';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
 import { HOURS } from '../busy.ts';
 import { chosen } from '../hour.ts';
-import { apply, DAY, goTo, NIGHT, setHour } from '../time.ts';
+import { apply, DAY, goTo, NIGHT, RUN, runDay, setHour } from '../time.ts';
 import type { Hour } from '../busy.ts';
 import { chosenSky, conditions, setStorm, SKIES, turnTo } from '../weather.ts';
 import type { Sky } from '../weather.ts';
@@ -48,8 +48,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
   settings: [
     { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
-      options: [['dawn', 'Dawn'], ['rush', 'Morning rush'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
-      onPick: (v: string) => { goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
+      options: [['day', 'Slow day'], ['dawn', 'Dawn'], ['rush', 'Morning rush'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
+      onPick: (v: string) => { if (v === 'day') runDay(); else goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
     { id: 'sky', label: 'Weather', type: 'choice' as const, display: 'stepper' as const, value: chosenSky(), persist: true,
       options: [['dry', 'Dry'], ['light', 'Light rain'], ['rain', 'Rain'], ['storm', 'Heavy rain']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') readyMirror(draw); tv.touch(); wake(); } },
@@ -65,6 +65,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     lightRow('fill', 'Sky fill'),
     glowRow('room', 'Ceilings underground', 6, 0.05),
     glowRow('sun', 'Sun shadow: soft edge', 0.2, 0.002),
+    { id: 'day-speed', label: 'Day speed (hours a minute)', type: 'slider' as const, min: 0.1, max: 30, step: 0.1, value: RUN.speed, persist: true, group: 'Daytime', onInput: (v: number) => { RUN.speed = v; } },
     ...fxRows(DAYTIME_FX, DAY, (k, v) => { if (k === 'hour') { setHour(v); draw(); } }, { only: ['hour'], persist: false }),
     ...([['lamps', 'Night: lamps', 3], ['expose', 'Night: exposure', 3], ['moon', 'Night: moonlight', 2]] as const).map(([k, label, max]) => (
       { id: `night-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: NIGHT[k], persist: true, group: 'Daytime',

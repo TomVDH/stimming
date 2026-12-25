@@ -2,9 +2,9 @@
 import { DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
 import { FIG_CARD_VS, FIG_GLSL, figureCards } from '../../../shared/figures.js';
 import { reduced } from '../../../shared/stim.js';
-import { HOURS, MOST, peopleAt } from '../busy.ts';
+import { MOST, peopleAt } from '../busy.ts';
 import { makeCrowd } from '../crowd.ts';
-import { chosen } from '../hour.ts';
+import { opensAt } from '../hour.ts';
 import { folkDone, folkPut, folkStart } from './folk.ts';
 import { FADE, uDark, uReach } from './grey.ts';
 import { rail, riders, SEATS } from './rail.ts';
@@ -15,9 +15,9 @@ import { scene } from './world.ts';
 // A phone shows half the crowd.
 const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1;
 const COUNT = Math.round(MOST.people * 1.25 * SHARE), CARDS = COUNT + SEATS + BUS_SEATS;
-export const crowd = makeCrowd(COUNT, rail.all, road, 5, peopleAt(HOURS[chosen()]) * SHARE);
-/** Fills or empties the hub. now does it at once. */
-export const busyPeople = (n: number, now: boolean) => crowd.busy(n * SHARE, now);
+export const crowd = makeCrowd(COUNT, rail.all, road, 5, peopleAt(opensAt()) * SHARE);
+/** Fills or empties the hub, as crowd.busy() does. */
+export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
 
 const cards = figureCards({ InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry },
   Array.from({ length: CARDS }, (_, i) => crowd.all[i % COUNT]).map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));

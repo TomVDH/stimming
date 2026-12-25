@@ -76,7 +76,7 @@ function loop(now: number) {
   D.frame(slot ? Math.max(0, gap - slot) + 1 / 60 : gap);
   let moving = false;
   try {
-    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt), lit = stepTime(dt);
+    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt), lit = stepTime(dt, tv.running() ? tv.level : 0);
     moving = stepCut(CAM.az, look.y, dt, reduced()) || turning || driving || lit;
     if (moving) placePeople(CAM.az);
     renderer.shadowMap.needsUpdate = moving;

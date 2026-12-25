@@ -5,13 +5,13 @@ import { fxValues } from '../../shared/fxrows.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { makeSkyWeather } from '../../shared/system-skyweather.js';
 import { reduced } from '../../shared/stim.js';
-import { carsAt, HOURS, peopleAt } from './busy.ts';
-import { chosen } from './hour.ts';
+import { carsAt, HOURS, paceAt, peopleAt } from './busy.ts';
+import { chosen, opensAt } from './hour.ts';
 import { renderer, TOY } from './setup.ts';
 import { conditions, stepWeather } from './weather.ts';
 import { lightFaces } from './scene/lamps.ts';
 import { dimSignals } from './scene/signals.ts';
-import { GLOW, relight, sunRays, uniforms } from './scene/light.ts';
+import { followSun, GLOW, relight, sunRays, tellKey, uniforms } from './scene/light.ts';
 import { busyPeople, dim } from './scene/people.ts';
 import { road } from './scene/traffic.ts';
 import { aimKey, DARK, fill, key, LIGHT, scene } from './scene/world.ts';
@@ -21,7 +21,7 @@ import { uCut, uDark } from './scene/grey.ts';
 export const NIGHT = { lamps: 1, expose: 1.1, moon: 0.4 };
 export const DAY = fxValues(DAYTIME_FX, TOY);
 
-const clock = dayClock({ hour: HOURS[chosen()], tau: DAY.tau });
+const clock = dayClock({ hour: opensAt(), tau: DAY.tau });
 // The frame loop moves the weather's own clock, so the system only reads it.
 const env = makeSkyWeather({ day: clock, weather: Object.create(conditions, { to: { value: () => {} } }) as typeof conditions });
 // The shared sun rises on the left of a viewer who looks north. The block turns it, so the afternoon sun comes over the front.
@@ -31,8 +31,8 @@ const dir = new Vector3(), SKY = new Color().copy(fill.color), GROUND = new Colo
 const soft = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 let t = 0;
-/** Sets every light for the hour and the weather now. */
-export function apply() {
+/** Sets every light for the hour and the weather now. probes is false between two updates of the bounced light. */
+export function apply(probes = true) {
   env.to(t);
   const { key: k, keyColour, keyLevel, ambient, day, night, lamps } = env.now as Required<typeof env.now>, sky = clock.at().sky;
   // A sun on the horizon would shade the whole block, so it stays a little over it.
@@ -66,31 +66,50 @@ export function apply() {
   (scene.background as Color).copy(dark);
   uDark.value.copyLinearToSRGB(dark);
   dim(0.3 + 0.7 * day);
-  relight();
+  if (probes) relight(); else tellKey();
   // A low sun throws long shadows, and their edges widen on the way.
   uniforms.uSunWide.value = GLOW.sun * (1 + 1.2 * low) * (1 + 5 * cloud);
 }
 // The streets fill and empty with the hour. now is true when the change must be there at once.
-function streets(now: boolean) { road.want = carsAt(clock.hour); busyPeople(peopleAt(clock.hour), now); }
+function streets(how: 'now' | 'fade' | 'walk') { road.want = carsAt(clock.hour); busyPeople(peopleAt(clock.hour), how); }
+/** The day that runs by itself: the hours that pass in a minute by day. The Dev sheet (?dev) edits it. */
+export const RUN = { speed: 1 };
+// The bounced light follows the running day once in this many seconds.
+const BOUNCE = 1;
+let runs = chosen() === 'day', old = 0;
+/** Lets the hours run on from now. */
+export function runDay() { runs = true; }
 let owes = true;
 /** Eases to an hour. */
 export function goTo(hour: number) {
+  runs = false;
   clock.to(hour);
-  if (reduced()) { clock.snap(); streets(true); }
+  if (reduced()) { clock.snap(); streets('now'); }
   owes = true;
   sunRays(false);
 }
-/** Sets the hour at once. */
-export function setHour(hour: number) { clock.to(hour); clock.snap(); env.to(0); apply(); streets(true); sunRays(true); owes = false; }
-/** Moves the clock on by dt seconds. True while the light still changes. */
-export function stepTime(dt: number): boolean {
+/** Sets the hour at once. The running day goes on from there. */
+export function setHour(hour: number) { clock.to(hour); clock.snap(); env.to(0); apply(); streets('now'); sunRays(true); owes = false; }
+/** Moves the clock on by dt seconds. live is how fast the scene itself runs, 0 to 1. True while the light still changes. */
+export function stepTime(dt: number, live: number): boolean {
   const turns = stepWeather(dt);
+  if (runs && !owes && live > 0 && !reduced()) {
+    t += dt;
+    clock.to(clock.hour + dt * live * paceAt(clock.hour, RUN.speed));
+    clock.snap();
+    env.to(t);
+    apply((old += dt) > BOUNCE || turns);
+    if (old > BOUNCE) old = 0;
+    streets('walk');
+    followSun();
+    return true;
+  }
   if (!owes && !turns) return false;
   t += dt;
   env.to(t);
   apply();
   if (!owes) return true;
-  streets(false);
+  streets('fade');
   // The rays need the sun to stand still.
   if (!clock.moving) { clock.snap(); env.to(t); apply(); sunRays(true); owes = false; }
   return true;

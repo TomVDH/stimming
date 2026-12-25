@@ -6,6 +6,7 @@
 //   calls V.boxes.fixed(parts) for the place itself: first what casts through triangles, then the rest
 //   calls V.boxes.bake() once, when all the kinds are made
 //   calls V.boxes.sun(x, y) with the two sides of the light's plane, for the shadows
+//   for a sun that moves slowly, calls V.boxes.follow(x, y, ms) each frame in place of sun()
 //   calls V.boxes.update() when all the vehicles of a frame stand
 import { DataTexture, FloatType, NearestFilter, RedFormat, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from 'three';
 import type { BufferAttribute, BufferGeometry, Color, InstancedMesh, MeshStandardMaterial } from 'three';
@@ -87,6 +88,24 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
   let solid: { thin: Skin; rest: Skin } | null = null;
   let over: Uint8Array | null = null, thin: ReturnType<typeof buildTree> | null = null, across = 0, down = 0;
 
+  let job: Generator<void> | null = null;
+  // Makes the tables for a light with these sides, in small steps. It puts them in use at the end.
+  function* turn(x: Vector3, y: Vector3, pad = SPREAD): Generator<void> {
+    const low = new Vector2(Infinity, Infinity), high = new Vector2(-Infinity, -Infinity), v = new Vector3(), at = solid!.thin.at;
+    const grow = (p: Vector3) => { const q = new Vector2(p.dot(x), p.dot(y)); low.min(q); high.max(q); };
+    for (const a of [lo[0], hi[0]]) for (const b of [DEEP, 25]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
+    const wide = Math.ceil((high.x - low.x) / SHADE), tall = Math.ceil((high.y - low.y) / SHADE), w = wide * SHADE / FINE, h = tall * SHADE / FINE;
+    const subs = yield* subtrees(at, thin!, p => [(v.fromArray(at, p).dot(x) - low.x) / FINE, (v.dot(y) - low.y) / FINE], w, h, pad / FINE, uniforms.uFixed.value.x);
+    uniforms.uSideX.value.copy(x);
+    uniforms.uSideY.value.copy(y);
+    uniforms.uOverLo.value.copy(low);
+    uniforms.uOverN.value.set(across = wide, down = tall);
+    over = new Uint8Array(across * down * OVER);
+    uniforms.uOver.value?.dispose();
+    uniforms.uOver.value = table(new DataTexture(over, across * OVER, down, RedFormat, UnsignedByteType));
+    uniforms.uSubs.value?.dispose();
+    uniforms.uSubs.value = table(new DataTexture(subs, w, h, RGBAFormat, FloatType));
+  }
   // Puts vehicle id in a cell's list, by its distance.
   function put(at: number, id: number, d: number) {
     let i = at + NEAR - 1;
@@ -204,40 +223,40 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
     bake,
     /** Lays the cells of the light's plane, after bake(). x and y are its sides, across the way to the sun. */
     sun(x: Vector3, y: Vector3) {
-      uniforms.uSideX.value.copy(x);
-      uniforms.uSideY.value.copy(y);
-      const low = new Vector2(Infinity, Infinity), high = new Vector2(-Infinity, -Infinity), v = new Vector3(), at = solid!.thin.at;
-      const grow = (p: Vector3) => { const q = new Vector2(p.dot(x), p.dot(y)); low.min(q); high.max(q); return q; };
-      for (const a of [lo[0], hi[0]]) for (const b of [DEEP, 25]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
-      uniforms.uOverLo.value.copy(low);
-      across = Math.ceil((high.x - low.x) / SHADE);
-      down = Math.ceil((high.y - low.y) / SHADE);
-      uniforms.uOverN.value.set(across, down);
-      over = new Uint8Array(across * down * OVER);
-      uniforms.uOver.value?.dispose();
-      uniforms.uOver.value = table(new DataTexture(over, across * OVER, down, RedFormat, UnsignedByteType));
-      uniforms.uSubs.value?.dispose();
-      const w = across * SHADE / FINE, h = down * SHADE / FINE;
-      uniforms.uSubs.value = table(new DataTexture(subtrees(at, thin!, p => [(v.fromArray(at, p).dot(x) - low.x) / FINE, (v.dot(y) - low.y) / FINE], w, h, SPREAD / FINE, uniforms.uFixed.value.x), w, h, RGBAFormat, FloatType));
+      job = null;
+      for (const turning = turn(x, y); !turning.next().done;);
+    },
+    /** Works for ms milliseconds on the tables for a new place of the sun. The old ones serve until the new ones stand.
+     * True when they do: then x and y are those of the call that began the work. */
+    follow(x: Vector3, y: Vector3, ms: number): boolean {
+      // The sun moves on while the tables serve, so they reach wider.
+      job ??= turn(x.clone(), y.clone(), SPREAD + 0.4);
+      for (const end = performance.now() + ms; performance.now() < end;) if (job.next().done) { job = null; update(); return true; }
+      return false;
     },
     update, uniforms,
   };
 }
 export type Boxes = ReturnType<typeof makeBoxes>;
 
-/** For each cell of the light's plane, the few subtrees that hold all the triangles over it. A number is a node + 1, and 0 is none. */
-function subtrees(at: Float32Array, { leaf, skip, order, count }: ReturnType<typeof buildTree>, flat: (corner: number) => [number, number], w: number, h: number, pad: number, root: number) {
+/** For each cell of the light's plane, the few subtrees that hold all the triangles over it. A number is a node + 1, and 0 is none.
+ * It rests now and then, so that a caller can spread the work over frames. */
+function* subtrees(at: Float32Array, { leaf, skip, order, count }: ReturnType<typeof buildTree>, flat: (corner: number) => [number, number], w: number, h: number, pad: number, root: number): Generator<void, Float32Array<ArrayBuffer>> {
   const cells: number[][] = Array.from({ length: w * h }, () => []), out = new Float32Array(w * h * SUBS), half = 0.5 + pad;
-  for (let node = 0; node < count; node++) if (leaf[node]) for (let i = leaf[node] >> 3, end = i + (leaf[node] & 7); i < end; i++) {
-    const p = [0, 3, 6].map(k => flat(order[i] * 9 + k)), us = p.map(q => q[0]), vs = p.map(q => q[1]);
-    // A cell counts when none of the triangle's three edges parts it from the triangle.
-    const edges = p.map((a, k) => {
-      const b = p[(k + 1) % 3], c = p[(k + 2) % 3], nx = b[1] - a[1], ny = a[0] - b[0], s = nx * (c[0] - a[0]) + ny * (c[1] - a[1]) > 0 ? -1 : 1;
-      return [nx * s, ny * s, (nx * a[0] + ny * a[1]) * s + half * (Math.abs(nx) + Math.abs(ny))];
-    });
-    for (let r = Math.max(0, Math.floor(Math.min(...vs) - pad)); r <= Math.min(h - 1, Math.floor(Math.max(...vs) + pad)); r++) for (let q = Math.max(0, Math.floor(Math.min(...us) - pad)); q <= Math.min(w - 1, Math.floor(Math.max(...us) + pad)); q++) {
-      const list = cells[r * w + q];
-      if (list[list.length - 1] !== node && edges.every(([nx, ny, d]) => nx * (q + 0.5) + ny * (r + 0.5) <= d)) list.push(node);
+  for (let node = 0; node < count; node++) {
+    if (!(node & 31)) yield;
+    if (!leaf[node]) continue;
+    for (let i = leaf[node] >> 3, end = i + (leaf[node] & 7); i < end; i++) {
+      const p = [0, 3, 6].map(k => flat(order[i] * 9 + k)), us = p.map(q => q[0]), vs = p.map(q => q[1]);
+      // A cell counts when none of the triangle's three edges parts it from the triangle.
+      const edges = p.map((a, k) => {
+        const b = p[(k + 1) % 3], c = p[(k + 2) % 3], nx = b[1] - a[1], ny = a[0] - b[0], s = nx * (c[0] - a[0]) + ny * (c[1] - a[1]) > 0 ? -1 : 1;
+        return [nx * s, ny * s, (nx * a[0] + ny * a[1]) * s + half * (Math.abs(nx) + Math.abs(ny))];
+      });
+      for (let r = Math.max(0, Math.floor(Math.min(...vs) - pad)); r <= Math.min(h - 1, Math.floor(Math.max(...vs) + pad)); r++) for (let q = Math.max(0, Math.floor(Math.min(...us) - pad)); q <= Math.min(w - 1, Math.floor(Math.max(...us) + pad)); q++) {
+        const list = cells[r * w + q];
+        if (list[list.length - 1] !== node && edges.every(([nx, ny, d]) => nx * (q + 0.5) + ny * (r + 0.5) <= d)) list.push(node);
+      }
     }
   }
   // The smallest subtree that holds the leaves from a to b.
@@ -249,11 +268,13 @@ function subtrees(at: Float32Array, { leaf, skip, order, count }: ReturnType<typ
     }
     return n;
   };
-  cells.forEach((list, c) => {
+  for (let c = 0; c < cells.length; c++) {
+    const list = cells[c];
+    if (!(c & 255)) yield;
     // The widest gaps in the walk part the leaves into groups.
     const cuts = list.slice(1).map((v, i) => [v - list[i], i + 1]).sort((a, b) => b[0] - a[0]).slice(0, SUBS - 1).map(q => q[1]).sort((a, b) => a - b);
     if (list.length) [0, ...cuts].forEach((from, k) => { out[c * SUBS + k] = root + over(list[from], list[(cuts[k] ?? list.length) - 1]) + 1; });
-  });
+  }
   return out;
 }
 

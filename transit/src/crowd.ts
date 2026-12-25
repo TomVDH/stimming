@@ -207,7 +207,7 @@ export function makeCrowd(count: number, trains: Train[], { all: road, walks }: 
     p.y = heightOf(a.floor, p.x, p.z);
   }
   const doors = stops.map(() => ({ open: false, left: 0, wait: 0 }));
-  let t = 0, on = 0, owed = 0, lapse = false;
+  let t = 0, on = 0, owed = 0, extra = 0, lapse = false;
   const here = (p: Person) => p.state !== 'away' && !p.goes && !p.ends;
   /** Puts a person somewhere in the hub: at a stop, or part of the way to one. */
   function scatter(p: Person): boolean {
@@ -254,6 +254,9 @@ export function makeCrowd(count: number, trains: Train[], { all: road, walks }: 
       p.seen = Math.min(1, Math.max(0, p.seen + (p.goes ? -dt : dt) / 0.7));
       if (p.goes && !p.seen) { p.goes = false; p.state = 'away'; drop(p); }
     }
+    // A trip through the hub takes minutes, so after a rush some of those too many fade out on their way.
+    extra = on > want * 1.15 ? extra + dt * (on - want * 1.15) / 25 : 0;
+    if (extra >= 1) { fill(false, Math.floor(extra)); extra %= 1; }
     // People come in from the dark, faster when many are missing.
     owed = on < want ? Math.min(20, owed + dt * Math.max(0.5, (want - on) / 10)) : 0;
     for (; owed >= 1; owed--) { const p = spare(); if (p && enter(p)) on++; }
@@ -300,7 +303,8 @@ export function makeCrowd(count: number, trains: Train[], { all: road, walks }: 
   return {
     all, step, stops, place,
     get t() { return t; },
-    /** Sets how many people the hub holds. now puts them there at once; else they fade in and out, as in a time lapse. */
-    busy(n: number, now: boolean) { want = Math.min(n, count); if (now) fill(true); else lapse = true; },
+    /** Sets how many people the hub holds. now puts them there at once. fade lets them fade in and out, as in a time lapse.
+     * walk lets them come on their own feet, and go so for the most part. */
+    busy(n: number, how: 'now' | 'fade' | 'walk') { want = Math.min(n, count); if (how === 'now') fill(true); if (how === 'fade') lapse = true; },
   };
 }

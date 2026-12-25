@@ -10,8 +10,7 @@ import { lightUp, raysReady, relit } from './scene/light.ts';
 import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
-import { HOURS } from './busy.ts';
-import { chosen } from './hour.ts';
+import { opensAt } from './hour.ts';
 import { setHour } from './time.ts';
 import { chosenSky, setStorm, SKIES } from './weather.ts';
 import { readyMirror } from './scene/puddle.ts';
@@ -45,7 +44,7 @@ bindInput(wake);
   // With no bounced light the block keeps its plain lights.
   await lightUp().catch(err => { console.warn('Transit hub: no bounced light', err); renderer.resetState(); });
   setStorm(SKIES[chosenSky()]);
-  setHour(HOURS[chosen()]);
+  setHour(opensAt());
   grade(scene, () => { if (state.ready) draw(); });
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready, raysReady()]), wait(4000)]);

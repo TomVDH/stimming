@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dayAt } from '../shared/daytime.js';
-import { carsAt, HOURS, MOST, peopleAt } from '../transit/src/busy.ts';
+import { carsAt, HOURS, MOST, paceAt, peopleAt } from '../transit/src/busy.ts';
 
 test('the afternoon keeps the height of the sun that the hub was built in', () => {
   const built = 47 / Math.hypot(36, 47, 86);
@@ -21,4 +21,10 @@ test('the rush hours are by far the busiest, and the night is quiet', () => {
     assert.ok(peopleAt(h) <= MOST.people && carsAt(h) <= MOST.cars, `${h}`);
     assert.ok(Math.abs(peopleAt(h + 0.05) - peopleAt(h)) < 250, `a jump at ${h}`);
   }
+});
+test('the day that runs by itself takes about 20 minutes, and the night goes fastest', () => {
+  let h = 0, sec = 0;
+  for (; h < 24; sec++) h += paceAt(h, 1);
+  assert.ok(sec > 17 * 60 && sec < 23 * 60, `${sec} s`);
+  assert.ok(paceAt(2, 1) > 2.9 * paceAt(12, 1));
 });

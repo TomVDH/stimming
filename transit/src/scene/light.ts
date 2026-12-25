@@ -57,7 +57,8 @@ export function drawRays() {
   const pix = uniforms.uPix.value = 2 / camera.projectionMatrix.elements[5] / renderer.getDrawingBufferSize(frame).y;
   // Nothing on the block stands nearer to a high eye than this.
   const near = Math.max(0, camera.position.y - TOP) * pix < FINE;
-  shades = near && !!uniforms.uRays.value && key.intensity > WEAK;
+  // The tables serve while the sun stands within 1.5 degrees of where they were made.
+  shades = near && !!uniforms.uRays.value && key.intensity > WEAK && table.dot(mirrored.uKey.value as Vector3) > 0.9996;
   drawShade(scene, shades);
   rays?.draw(scene, camera, near);
 }
@@ -217,18 +218,42 @@ const names = Object.keys(GREY) as (keyof typeof GREY)[];
 export function sunRays(on: boolean) {
   uniforms.uRays.value = on ? 1 : 0;
   if (!on) return;
-  const to = new Vector3().copy(key.position).sub(key.target.position).normalize(), side = new Vector3(0, 1, 0).cross(to).normalize(), rise = new Vector3().crossVectors(to, side);
+  sides();
   V.boxes!.sun(side, rise);
   V.boxes!.update();
-  folkSun(side, rise, new Vector3(0, 4, -36));
+  folkSun(side, rise, MID);
+  table.copy(to);
+  begun = null;
+}
+// The way to the sun and the two sides of its plane, now and when the tables were made.
+const to = new Vector3(), side = new Vector3(), rise = new Vector3(), table = new Vector3(), MID = new Vector3(0, 4, -36);
+let begun: Vector3 | null = null;
+function sides() {
+  to.copy(key.position).sub(key.target.position).normalize();
+  side.set(0, 1, 0).cross(to).normalize();
+  rise.crossVectors(to, side);
+}
+/** Keeps the rays with a sun that moves slowly: a little work each frame. */
+export function followSun() {
+  if (key.intensity <= WEAK) return;
+  uniforms.uRays.value = 1;
+  if (!begun) { sides(); begun = to.clone(); }
+  if (!V.boxes!.follow(side, rise, 3)) return;
+  folkSun(side, rise, MID);
+  table.copy(begun);
+  begun = null;
+}
+/** Tells the small pictures where the sun is, and its colour. */
+export function tellKey() {
+  (mirrored.uKey.value as Vector3).copy(key.position).sub(key.target.position).normalize();
+  (mirrored.uKeyC.value as Vector3).setFromColor(key.color).multiplyScalar(key.intensity);
 }
 /** Lights the probes for the lights as they stand. */
 export function relight() {
+  tellKey();
   if (!gi) return;
   Object.assign(gi.values, PROBES);
-  const gl = renderer.getContext() as WebGL2RenderingContext, l = new Vector3().copy(key.position).sub(key.target.position).normalize();
-  (mirrored.uKey.value as Vector3).copy(l);
-  (mirrored.uKeyC.value as Vector3).setFromColor(key.color).multiplyScalar(key.intensity);
+  const gl = renderer.getContext() as WebGL2RenderingContext, l = mirrored.uKey.value as Vector3;
   // three.js leaves its own state; the full-screen passes need none of it.
   for (const k of [gl.CULL_FACE, gl.DEPTH_TEST, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(k);
   gl.colorMask(true, true, true, true);
