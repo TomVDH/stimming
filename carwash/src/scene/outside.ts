@@ -277,10 +277,19 @@ void groundAt(vec3 G, vec3 D, float t) {
   if (lot > 0.0 && abs(G.x) < 2.6) {
     float track = abs(abs(G.x) - 0.82);
     sfAlb *= 1.0 - 0.38 * (1.0 - smoothstep(0.09, 0.19, track)) * grit;
-    if (abs(G.z + 7.95) < 0.14) {
-      sfAlb = vec3(0.21) * (0.14 + 0.86 * step(0.55, fract(G.x * 7.0)));
-      sfMetal = 0.33;
+    float gz = abs(G.z + 7.95);
+    if (gz < 0.14) {
+      // The drain grate: worn steel bars over dark slots.
+      float bar = step(0.55, fract(G.x * 7.0));
+      sfAlb = vec3(0.4, 0.39, 0.36) * (0.2 + 0.8 * bar);
+      sfMetal = 0.25 * bar;
       sfRough = 0.4;
+      wet = 0.0;
+    } else if (gz < 0.2) {
+      // A pale steel frame holds the grate in the concrete.
+      sfAlb = vec3(0.46, 0.45, 0.42) * (0.8 + 0.3 * grit);
+      sfMetal = 0.5;
+      sfRough = 0.38;
       wet = 0.0;
     }
   }
