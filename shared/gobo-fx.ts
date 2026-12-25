@@ -11,16 +11,17 @@ export const GOBO_FX = {
   rows: [
     ['cover', 'Leaf cover', 0.3, 1.6, 0.01, D.cover, 'How much of the crown holds leaves.'],
     ['kind', 'Leaf type', 0, 6, 1, D.kind, 'The leaf\u2019s shape and how it stands on the twig.'],
-    ['soft', 'Penumbra', 0.2, 3, 0.01, D.soft, 'The leaves\u2019 distance for the blur. High is softer.'],
+    ['soft', 'Penumbra', 0.2, 3, 0.01, D.soft, 'How far the leaves stand from the wall; far is softer.'],
     ['depth', 'Depth', 0, 1, 0.01, D.depth, 'How much light a leaf or a stick stops.'],
-    ['size', 'Sun angular size', 0.25, 4, 0.01, D.size, 'The sun\u2019s disc against the real one. A big sun blurs more.'],
-    ['az', 'Sun azimuth', 0, 80, 0.5, D.az, 'Degrees to the left of the wall\u2019s normal.'],
-    ['el', 'Sun elevation', 5, 80, 0.5, D.el, 'Degrees up. Low sun stretches each dapple.'],
+    ['size', 'Sun angular size', 0.25, 4, 0.01, D.size, 'The sun\u2019s disc against the real one; a big sun blurs more.'],
+    ['az', 'Sun azimuth', 0, 80, 0.5, D.az, 'The sun\u2019s angle to the left of the wall\u2019s normal.'],
+    ['el', 'Sun elevation', 5, 80, 0.5, D.el, 'The sun\u2019s height; a low sun stretches each dapple.'],
     ['breeze', 'Wind', 0, 1, 0.01, D.breeze, 'Moves the branches, each on its own spring.'],
     ['sway', 'Lamp sway', 0, 1, 0.01, D.sway, 'Swings the light, as a street lamp on a pole.'],
-    ['taps', 'Blur taps', 0.25, 1, 0.05, D.taps, 'The share of the blur\u2019s samples. Fewer is faster.'],
+    ['taps', 'Blur taps', 0.25, 1, 0.05, D.taps, 'The share of the blur\u2019s samples; fewer is faster.'],
   ],
   sections: [['Shadow', ['depth', 'cover', 'kind', 'soft', 'taps']], ['Sun', ['az', 'el', 'size']], ['Wind', ['breeze', 'sway']]],
   // The order of LEAF_KINDS in gobo.js.
   names: { kind: ['Default', 'Oak', 'Maple', 'Birch', 'Palm', 'Fern', 'Blossom'] },
+  nameTips: { kind: ['A plain leaf.', 'Broad leaves with lobes.', 'Wide leaves in pairs, on stalks.', 'Small leaves, close together.', 'Long fronds from one crown.', 'Fronds of small leaflets.', 'Small round blossoms.'] },
 } as const satisfies FxSpec;

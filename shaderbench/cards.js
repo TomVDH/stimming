@@ -266,7 +266,7 @@ const rayRead = (v, { samples, ms }) => (samples == null ? [] : [
 ]);
 
 // The screen-space card's rows by the model that reads them.
-const SCREEN_LAB = [['show', 'Output', 0, 3, 1, 0], ['view', 'View', 0, 1, 1, 0], ['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08]];
+const SCREEN_LAB = [['show', 'Output', 0, 3, 1, 0], ['view', 'View', 0, 1, 1, 0], ['sun', 'Sun intensity', 0, 3, 0.01, 1], ['lamp', 'Lamp intensity', 0, 3, 0.01, 1], ['floorMetal', 'Floor metalness', 0, 1, 0.01, 0.6], ['floorRough', 'Floor roughness', 0, 1, 0.01, 0.08]];
 const GI_KEYS = new Map(GI_FX.rows.map(r => [r[0], r[7]])), SSR_KEYS = new Map(SSR_FX.rows.map(r => [r[0], r[7]]));
 /** True when neither model reads the knob. */
 const screenIdle = (k, v) => {
@@ -476,7 +476,7 @@ export const BENCH = {
     names: { ...LENS_FX.names, ...FILMED_NAMES, kind: ['Point', 'Disc', 'Strip', 'Pair'] } },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: withScene({ name: 'Flash guard', file: 'flashguard.js',
-    family: 'light', sheet: true, off: { call: 'off' }, callLabel: 'Guard', calls: [['on', 'On'], ['off', 'Off']], callTips: { on: 'fgSafe() on each texel the blur reads.', off: 'The blur reads the broken pixels as they are.' },
+    family: 'light', sheet: true, off: { call: 'off' }, callLabel: 'Guard', calls: [['on', 'On'], ['off', 'Off']], callTips: { on: 'Each pixel the blur reads is made safe first.', off: 'The blur reads the broken pixels as they are.' },
     ...fromFront(FLASHGUARD_FX, [
       ['nan', 'NaN pixels', 0, 6, 1, 2], ['inf', 'Inf pixels', 0, 6, 1, 2], ['spread', 'Mip levels', 1, 6, 1, 5], ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
     ], { nan: 'Pixels that hold no number.', inf: 'Pixels past the top of a half float.', spread: 'Blur steps: how far one broken pixel spreads.', strength: 'How much of the blur is added.' }), dev: undefined,
@@ -572,15 +572,15 @@ export const BENCH = {
   probegi: { name: 'Scene GI', file: 'probegi.js', also: ['raygi.js'],
     family: 'light', scene: 'Plaster room', sheet: true, load: v => (v.model === 'rays' ? import('./raygibench.js') : import('./probegibench.js')), key: v => `probegi-${v.model}`, dragsKnobs: true, off: { gain: 0 }, figs: PROBEGI_FIGS,
     picks: [{ key: 'model', label: 'Model', tip: 'How the bounced light is found.', list: [['probes', 'Probes'], ['rays', 'Ray traced']], loads: {},
-      tips: { probes: 'A grid of light probes, on WebGL2. Soft, and free while the light holds still.', rays: 'Light paths for each pixel, on WebGPU. Sharp near walls and edges. It gathers light for a few seconds, then holds still.' } }],
+      tips: { probes: 'A grid of light probes, on WebGL2; soft, and free while the light holds still.', rays: 'Light paths for each pixel, on WebGPU; sharp at edges, and still after a few seconds.' } }],
     looks: [['Probes', { model: 'probes' }], ['Ray traced', { model: 'rays' }]],
     hide: (k, v) => (v.model === 'rays' ? PROBE_ONLY : RAY_ONLY).has(k), read: (v, { live }) => (v.model === 'rays' ? rayRead(v, live) : []),
     callLabel: 'Output', calls: [['lit', 'Lit'], ['gi', 'GI only'], ['probes', 'Cache']],
-    callTips: { lit: 'Direct and bounced light on the room.', gi: 'The bounced light alone, on white.', probes: 'The stored light. Probes: each probe as a ball. Ray traced: the light picture, pixel by pixel.' },
+    callTips: { lit: 'Direct and bounced light on the room.', gi: 'The bounced light alone, on white.', probes: 'The stored light: each probe as a ball, or the ray traced light picture.' },
     units: { yaw: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0] },
-    ...fromFront(SCENEGI, [['yaw', 'Yaw', -40, 40, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 80], ['sunEl', 'Sun elevation', 20, 90, 1, 50], ['sunK', 'Sun', 0, 24, 0.1, 7], ['lampK', 'Lamp', 0, 6, 0.01, 0]], {
-      yaw: 'Turns the camera. Dragging the picture turns it too.', sunAz: 'The compass direction of the sun over the skylight.', sunEl: 'The height of the sun.',
-      sunK: 'The strength of the sun.', lampK: 'A small lamp behind the partition.',
+    ...fromFront(SCENEGI, [['yaw', 'Camera yaw', -40, 40, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 80], ['sunEl', 'Sun elevation', 20, 90, 1, 50], ['sunK', 'Sun intensity', 0, 24, 0.1, 7], ['lampK', 'Lamp intensity', 0, 6, 0.01, 0]], {
+      yaw: 'Turns the camera, as a drag on the picture does.', sunAz: 'The compass direction of the sun over the skylight.', sunEl: 'The height of the sun.',
+      sunK: 'How bright the sun is.', lampK: 'How bright the small lamp behind the partition is.',
     }), dev: ['probegi', 'raygi'] },
   // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
   // The two halves run together, as in a toy: each has its own model.
@@ -593,10 +593,11 @@ export const BENCH = {
     ],
     hide: screenIdle,
     ...fromFront(SCREENLIGHT_FX, SCREEN_LAB,
-      { show: 'The lit frame, or one term alone.', view: 'Camera position. The wheel zooms; drag a ball or a box to move it.', sun: 'Sun through the window. Its patch on the floor bounces colour round the room.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.' }),
+      { show: 'The lit frame, or one term alone.', view: 'Camera position; the wheel zooms, and a drag moves a ball or a box.', sun: 'Sun through the window; its patch on the floor bounces colour round the room.', lamp: 'How bright the ceiling lamp is.', floorMetal: 'Mirror reflects by metalness; Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.' }),
     // hide() reads the models, so no row waits for a call.
     knobs: [...SCREENLIGHT_FX.rows.map(r => r.slice(0, 6)), ...SCREEN_LAB], dev: ['gi', 'ssr'],
-    names: { ...SCREENLIGHT_FX.names, show: ['Lit', 'AO', 'GI', 'SSR'], view: ['Room', 'Floor'] } },
+    names: { ...SCREENLIGHT_FX.names, show: ['Lit', 'AO', 'GI', 'SSR'], view: ['Room', 'Floor'] },
+    nameTips: { ...SCREENLIGHT_FX.nameTips, show: ['The lit frame.', 'Contact shade alone.', 'Bounced light alone.', 'Reflections alone.'], view: ['High, over the whole room.', 'Low, along the floor.'] } },
   // Disc bokeh from depth, on three 0.186.1: albedobench.js draws it on Albedo, bokehbench.js on the dockyard.
   bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
     family: 'light', sheet: true, ...onAlbedo('scene'), load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, read: backendRead,
