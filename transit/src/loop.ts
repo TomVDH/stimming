@@ -15,7 +15,7 @@ import { stepTime } from './time.ts';
 import { conditions, runWeather, wind } from './weather.ts';
 import { hideRain, stepRain } from './scene/rain.ts';
 import { drawMirror } from './scene/puddle.ts';
-import { plainLight } from './scene/light.ts';
+import { drawRays, plainLight } from './scene/light.ts';
 import { flareFaces } from './scene/lamps.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
@@ -50,6 +50,7 @@ function paint(cut = false) {
     V.tune();
     return () => { V.values.lamps = lamps; V.tune(); flareFaces(1); hideRain(false); back(); };
   });
+  drawRays();
   renderer.render(scene, camera);
   filmOver(cut);
 }

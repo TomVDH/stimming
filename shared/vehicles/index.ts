@@ -71,6 +71,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     if (m instanceof MeshStandardMaterial) {
       m.envMap = place.room;
       m.userData.mirror = 'sharp';
+      m.userData.move = own;
       m.onBeforeCompile = (s, r) => {
         own.call(m, s, r);
         s.uniforms.uMirror = look.mirror;

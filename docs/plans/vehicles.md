@@ -151,7 +151,7 @@ Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`
 
 | | WebGL2: Transit hub | WebGPU: Robot car park |
 |---|---|---|
-| Way | One ray a pixel through the place itself | Screen reflections, the same module as Dépanneur |
+| Way | Rays through the place itself, in a picture of 0.4 times the frame | Screen reflections, the same module as Dépanneur |
 | Sees | The triangles of the block's big parts and of the other vehicles | All that is in the frame, sharp |
 | Misses | People, poles, wires, road paint | What is outside the frame or hidden |
 | Where a ray hits nothing | The plain room of today | The plain room of today |
@@ -161,6 +161,7 @@ Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`
 - A ray meets the triangles of the eight nearest vehicles (`bvh.ts`, `trace.ts`). Pictures on boxes came first; Tom: "still see vehicle blouckouts".
 - The cars and all glass send a ray. The paint of buses, trams and trains takes the soft light: a ray in that shader slowed every pixel of them.
 - The same trees trace the sun shadows on the block (Tom, 2026-12-24: "can we have all reyatraced pls").
+- The rays go to a small picture of their own, and the shaders of cars and glass only read it (`stimming-5kvd`; Tom, 2026-12-24: "we wanna reduce the resolution of ray trace reflections"). `makeRayPass` draws it; row "Reflection resolution".
 - Strength 0 is the look of today.
 - Cost, forced frames at 897 x 910 on Tom's Mac: 13 ms at the first view, 12 to 21 ms close to vehicles, for the whole frame.
 - Transit hub goes first. Robot car park is next, with its session. Leaky condo has no field: its cars can take a short list of boxes later, on its own yes.

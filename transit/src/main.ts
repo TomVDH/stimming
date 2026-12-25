@@ -6,7 +6,7 @@ import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/build.ts';
 import { grade } from './scene/grade.ts';
-import { lightUp, relit } from './scene/light.ts';
+import { lightUp, raysReady, relit } from './scene/light.ts';
 import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
@@ -46,7 +46,7 @@ bindInput(wake);
   setHour(HOURS[chosen()]);
   grade(scene, () => { if (state.ready) draw(); });
   // A hidden tab never polls the compile, so a timeout caps the wait.
-  await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready]), wait(4000)]);
+  await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready, raysReady()]), wait(4000)]);
   draw();
   state.ready = true;
   markReady();

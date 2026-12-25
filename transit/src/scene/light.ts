@@ -2,7 +2,8 @@
 import { Camera, Data3DTexture, FloatType, HalfFloatType, LinearFilter, type Material, Mesh, MeshStandardMaterial, NearestFilter, PlaneGeometry, RedFormat, RedIntegerFormat, Scene, ShaderChunk, ShaderMaterial, Texture, UnsignedByteType, Vector3, Vector4, WebGL3DRenderTarget } from 'three';
 import { makeProbeGI } from '../../../shared/probegi.js';
 import { linked } from '../../../shared/gl.js';
-import { mirrorBlur, mirrorGLSL, mirrorUse } from '../../../shared/vehicles/mirror.js';
+import { makeRayPass, MIRROR_READ, mirrorBlur, mirrorUse } from '../../../shared/vehicles/mirror.js';
+import type { RayPass } from '../../../shared/vehicles/mirror.js';
 import { SHADE_GLSL, TRACE } from '../../../shared/vehicles/trace.js';
 import { AVENUE, BLOCK, STRIP, UNDER } from '../dims.ts';
 import { makeField, thicken } from '../field.ts';
@@ -12,7 +13,7 @@ import { BLOCKS, GREY, mapBig, SOLID, uReach } from './grey.ts';
 import { AREA, V } from './vehicles.ts';
 import { LAMPS, PALE, WARM } from './lamps.ts';
 import { makeRain } from './rain.ts';
-import { fill, key, scene } from './world.ts';
+import { camera, fill, key, scene } from './world.ts';
 
 /** The light's own values; the Dev sheet (?dev) edits them. sun is the sun's width as a slope, room the lit ceilings underground. */
 export const GLOW = { room: 1.6, sun: 0.03 };
@@ -44,7 +45,10 @@ export function setFull(on: boolean) {
   mapBig(!on);
   soften();
 }
-let full = true, warmed = false;
+let full = true, warmed = false, rays: RayPass | null = null;
+/** Draws the picture of the vehicles' traced reflections. */
+export const drawRays = () => { if (uniforms.uFull.value) rays?.draw(scene, camera, Math.max(0, camera.position.y - 14)); };
+export const raysReady = () => rays?.ready(scene, camera);
 /** Turns the rays off for one view, and gives back how to turn them on. */
 export function plainLight() {
   const was = uniforms.uFull.value;
@@ -358,22 +362,25 @@ vec3 mirLight(vec3 p, vec3 n, vec3 tone) {
   return tone * e * ${f(1 / Math.PI)};
 }
 ${soft}
-${mirrorGLSL(AREA)}`;
-  const seen = new Set<Material>();
+`;
+  rays = makeRayPass(renderer, { area: AREA, glsl: `${glsl}${SOFT}${mirror}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...mirrored, uReach }, values: V.values, far: FINE / 1.4, fade: 'if (vRayP.y > 1e4) discard;' });
+  const seen = new Set<Material>(), sharp: Mesh[] = [];
   scene.traverse(o => {
     const list = (o as Mesh).material;
+    if (!Array.isArray(list) && list?.userData.mirror === 'sharp') sharp.push(o as Mesh);
     for (const m of Array.isArray(list) ? list : list ? [list] : []) {
       if (!(m instanceof MeshStandardMaterial) || seen.has(m)) continue;
       seen.add(m);
       const was = m.onBeforeCompile, name = m.customProgramCacheKey(), look = m.userData.mirror as 'sharp' | 'soft' | undefined, shiny = !!look;
       m.onBeforeCompile = (s, r) => {
         was.call(m, s, r);
-        Object.assign(s.uniforms, uniforms, V.boxes!.uniforms, folkUniforms, { uReach }, shiny ? { ...mirrored, uTrace: V.trace } : null);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}${SOFT}uniform float uSunWide, uFull, uRays;\n${gi!.glsl}${look === 'soft' ? `uniform float uTrace;\n${soft}` : TRACE + (shiny ? mirror : SHADE_GLSL + FOLK_GLSL)}`).replace('#include <lights_fragment_begin>', lights(shiny));
-        if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN', 'giNear')}}\n#include <lights_fragment_end>`);
+        Object.assign(s.uniforms, uniforms, V.boxes!.uniforms, folkUniforms, { uReach }, shiny ? { ...rays!.uniforms, uTrace: V.trace } : null);
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}${SOFT}uniform float uSunWide, uFull, uRays;\n${gi!.glsl}${look === 'soft' ? `uniform float uTrace;\n${soft}` : shiny ? MIRROR_READ + soft : TRACE + SHADE_GLSL + FOLK_GLSL}`).replace('#include <lights_fragment_begin>', lights(shiny));
+        if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}\n#include <lights_fragment_end>`);
       };
       m.customProgramCacheKey = () => `${name}|glow`;
       m.needsUpdate = true;
     }
   });
+  for (const m of sharp) rays.add(m);
 }

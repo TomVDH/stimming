@@ -73,7 +73,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: dawn, noon, afternoon (the default), golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Lens and Film: the shared modules' rows. Colour grade: the shared module's rows, with the tone curve (Tom, 2026-12-24: "can we get our shared tone mapping on her e"). Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Lens and Film: the shared modules' rows. Colour grade: the shared module's rows, with the tone curve (Tom, 2026-12-24: "can we get our shared tone mapping on her e"). Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, traced reflections and their resolution, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -130,7 +130,7 @@ Local copies of shared code: none.
 | `src/main.ts` | 56 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 87 | Frame loop and draw |
+| `src/loop.ts` | 88 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
@@ -147,13 +147,13 @@ Local copies of shared code: none.
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
 | `src/weather.ts` | 41 | The weather choice, and how the ground wets and dries |
 | `src/scene/rain.ts` | 95 | The falling rain: a crowd over the block, and one near the point in view |
-| `src/scene/puddle.ts` | 67 | The view from under the road that a wet street mirrors |
+| `src/scene/puddle.ts` | 87 | The view from under the road that a wet street mirrors |
 | `src/time.ts` | 97 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 51 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 76 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
-| `src/scene/light.ts` | 379 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/light.ts` | 386 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 217 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 178 | The block's materials: one surface a tone, and the sky that they mirror |
@@ -199,7 +199,7 @@ A wet street mirrors a second view of the scene, drawn from under the road at ha
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 
-The cars, and the glass of all vehicles, send one ray a pixel (`shared/vehicles/mirror.ts`; Tom, 2026-12-24: "Yes, reflections"). It meets the triangles of the block's big parts and of the eight nearest vehicles (Tom, 2026-12-24: "still see vehicle blouckouts"). People, poles and trees do not show in it. The paint of buses, trams and trains takes a soft light with no ray, and so does a pixel wider than 5 cm. The GI and ray tracing switch turns it off too.
+The cars, and the glass of all vehicles, mirror the place by rays (`shared/vehicles/mirror.ts`; Tom, 2026-12-24: "Yes, reflections"). They draw first into a picture of 0.4 times the frame's width and height, with one ray a pixel, and their materials read it (Tom, 2026-12-24: "we wanna reduce the resolution of ray trace reflections"). Dev row "Reflection resolution". From afar the picture is not drawn. A ray meets the triangles of the block's big parts and of the eight nearest vehicles (Tom, 2026-12-24: "still see vehicle blouckouts"). People, poles and trees do not show in it. The paint of buses, trams and trains takes a soft light with no ray, and so does a pixel wider than 5 cm. The GI and ray tracing switch turns it off too.
 
 Cost, forced frames at 897 x 910 on Tom's Mac, 2026-12-24: 13 ms at the first view, 12 to 21 ms close to vehicles. The shadow map alone takes 8 to 12 ms.
 

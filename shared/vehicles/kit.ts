@@ -148,6 +148,8 @@ function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, 
   m.envMap = room;
   // The body's paint is too rough for a sharp picture, so it takes the soft light with no ray.
   m.userData.mirror = glass ? 'sharp' : 'soft';
+  // A pass of its own moves the points in the same way.
+  m.userData.move = (s: { vertexShader: string }) => { s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', MOVE).replace('#include <beginnormal_vertex>', TURN); };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uMirror: look.mirror, uInside: look.inside, uLamps: look.lamps, uGlass: look.glass, uTint: look.tint });
     s.vertexShader = HEAD + (glass ? 'varying float vTint;\n' : 'attribute vec4 aFin;\nvarying vec4 vFin;\n') + s.vertexShader
