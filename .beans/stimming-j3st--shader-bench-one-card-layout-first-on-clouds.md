@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T07:09:30Z
+updated_at: 2026-12-25T07:14:06Z
 parent: stimming-sluc
 ---
 
@@ -42,3 +42,5 @@ Billows, 2026-12-25: it met the rules; own smoke column scene. Two tips lose the
 Fluid 3D, 2026-12-25: it met the rules; own gas box scene. Velocity damping shows '/s'. The front names both backends, so the head shows role, family and backends. Seen in the pane. Tom looks.
 
 Explosion, 2026-12-25: words and units only, no look changed. Cooling rate and Fallout rate show '/s'; one tip loses its unit words. Every Time of day and View pick has a tip; the five knobs that stand as buttons have tips. Yaw and Pitch are Camera yaw and Camera pitch, as on Water. Seen in the pane: the desert blast by day and the picks' tips. Not seen: the folded groups, the other kinds. Tom looks.
+
+Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's exception list. Percentages read '45 %'; Spread shows a slope in %; Time scale shows ×; Brightness is Intensity, as on Fire. Seen in the pane: the jet draws, the Jet group shows the units. Open: the head shows the file name (the front names no backends: the module is WebGPU only, and the field wants both); Jet hover's own Dev rows still say Brightness (stimming-4q7u). Tom looks.
