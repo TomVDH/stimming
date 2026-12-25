@@ -1,12 +1,13 @@
 ---
 # stimming-677x
 title: 'Car wash: shot: the sedan gets a smoother body and real chrome and glass'
-status: todo
+status: in-progress
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:13Z
-updated_at: 2026-12-24T11:43:13Z
+updated_at: 2026-12-25T10:39:56Z
 parent: stimming-pgku
 ---
 
@@ -22,7 +23,9 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 
 The car is the toy's own SDF. `shared/vehicles/` is three.js and cannot draw in this raw WebGL2 pass, so this is not a copy.
 
-- [ ] Tom picks it
-- [ ] The change, alone
+- [x] Tom picks it (2026-12-25: "Keep, next shot"; Claude took this one)
+- [x] The change, alone: the clear coat mirrors the scene at every angle, not only at the edges (`carBody()` in `carwash/src/scene/lot.ts`). The body's shape, the chrome and the glass are not changed.
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+Looked in the app pane, 1211 x 908, Black paint: the flank is no longer a flat black slab. The door lines and the body's shape show, and the paint reads as a dark gloss. The other three paints were not looked at. tsc clean.

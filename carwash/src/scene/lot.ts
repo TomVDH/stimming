@@ -360,7 +360,7 @@ void carBody(vec3 P, vec3 D, inout float t) {
   // Paint under a clear coat: the coat mirrors the night, the paint takes the lamps.
   sfSet(W, nn, uPaint, 0.22, 0.0);
   sfCar = true;
-  sfEmit = env * fr * 0.74 + uPaint * 0.14;
+  sfEmit = env * (fr * 0.74 + 0.07) + uPaint * 0.14;
   bool chrome = abs(p.y - 0.437) < 0.128 && abs(p.z) > 2.37;
   if (radius < 0.405 && x > 0.7) {
     float wall = step(0.9, x) * smoothstep(0.18, 0.202, radius) * (1.0 - smoothstep(0.27, 0.285, radius));
