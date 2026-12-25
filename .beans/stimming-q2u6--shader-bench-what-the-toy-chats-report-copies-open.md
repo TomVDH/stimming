@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-25T02:34:08Z
+updated_at: 2026-12-25T02:42:29Z
 parent: stimming-sluc
 ---
 
@@ -79,3 +79,11 @@ Not yet replied: Transit hub, Shared vehicles, Fable nukes.
 - Next there, on Tom's pick: rain with wet streets, or fog, through precipfield, conditions and fogvolume.
 
 Not yet replied: Shared vehicles, Fable nukes.
+
+## Shared vehicles (reply 17 of 18)
+- Committed so far (4be619c9b, a2f854bc4). It works on now: shared/vehicles/car.ts, carbody.ts, sizes.ts (stimming-9qdv). Keep out of those files.
+- car.ts holds two paint finishes as onBeforeCompile code: metal, pearl. Matte and rusty are planned (stimming-3pov).
+- Missing later: the paint finishes in TSL, for Robot car park. It plans them in shared/vehicles/.
+- It found shared/AGENTS.md without the signals.ts row in the working copy. Fixed: the file is back at HEAD; the row was the only difference.
+
+Not yet replied: Fable nukes (it waits on Tom's input in its own chat).
