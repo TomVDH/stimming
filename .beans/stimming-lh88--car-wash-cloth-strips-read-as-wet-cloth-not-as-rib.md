@@ -3,10 +3,11 @@
 title: 'Car wash: cloth strips read as wet cloth, not as ribbed tubes'
 status: todo
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:10Z
-updated_at: 2026-12-24T11:43:10Z
+updated_at: 2026-12-25T07:08:44Z
 parent: stimming-pgku
 ---
 
@@ -26,3 +27,13 @@ Tom, 2026-12-13 (first-wave answer 3): models and PBR on brushes and gantry.
 - [ ] The change, alone
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+## Finding, 2026-12-25
+
+The brown ribbed wall is not the mitter curtain (its felt is dark blue). It is the brush drums' cloth (`cloth()` in `carwash/src/scene/stations.ts`): strips 6 cm wide in four shells, out of focus behind the glass. The strips stand still along the drum's axis, so the ribs stand still while the drum turns.
+
+Two trials, each taken back, nothing committed:
+1. Mitter strips with own widths, worn edges and a nap: no change in the picture.
+2. Drum strips with unequal widths, flat faces and own tones: the ribs stay even, because four shells and the lens blur average them.
+
+**Change (Tom picks):** the strips whip sideways as the drum turns, so no rib stands still.
