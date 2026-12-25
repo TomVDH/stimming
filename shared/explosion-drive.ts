@@ -228,9 +228,11 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
   return {
     ...none,
     radius: 5 * s, height: 1, on: 0, out: 0, hot: 0, smoke: 0,
-    dustRadius: 9 * s, dust: 0.9 * go, push: 0,
-    tube: [5 * s, 2.4 * s, 260 * Math.sqrt(s) * go, 7 * out], tubeTop: s * (5 + 29 * ease(0, 10, t)),
-    jet: go > 0 ? { radius: 4.6 * s * unit, length: s * (6 + 14 * ease(0, 7, t)) * unit, speed: 280 * Math.sqrt(s) * go, heat: 2.2 * out, smoke: 1.2 * out } : null,
+    // The falling water drives the surge out over the sea.
+    dustRadius: 9 * s, dust: 0.9 * (go + ease(11, 14, t) * (1 - ease(18, 26, t))), push: 200 * s * ease(11, 14, t) * (1 - ease(20, 34, t)),
+    // Test Baker: a thin column under a cloud three times as wide.
+    tube: [2.4 * s, 1.6 * s, 260 * Math.sqrt(s) * go, 7 * out], tubeTop: s * (5 + 29 * ease(0, 10, t)),
+    jet: go > 0 ? { radius: 2.4 * s * unit, length: s * (6 + 14 * ease(0, 7, t)) * unit, speed: 280 * Math.sqrt(s) * go, heat: 2.2 * out, smoke: 1.2 * out } : null,
     dome: [s * (4 + 26 * (1 - Math.exp(-t / 1.5))), s * (3 + 5 * ease(0.2, 2.5, t)), 1.1 * ease(0.15, 0.6, t) * (1 - ease(2.6, 5.2, t))],
     // The water hangs, then falls back all at once.
     pull: 0.1 + 0.9 * ease(11, 17, t),

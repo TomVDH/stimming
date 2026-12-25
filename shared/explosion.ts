@@ -396,8 +396,8 @@ float inBall(vec3 P) { return uBallK.w * smoothstep(uBall.w, uBall.w * 0.6, ball
 float inFire(vec3 P) { return uBallK.w * smoothstep(uBall.w * 1.35, uBall.w * 0.95, ballR(P)); }
 float inTube(vec3 P, float top) {
   float h = (P.y - uFloor) / uUnit;
-  // The column leans out a little toward its top.
-  return smoothstep(uTube.y, uTube.y * 0.3, abs(length(P.xz - uBall.xz) - uTube.x * (1.0 + h * 0.012) - h * uFlare)) * smoothstep(top, top * 0.7, h);
+  // The column leans out a little. Its crown curls out to three radii.
+  return smoothstep(uTube.y, uTube.y * 0.3, abs(length(P.xz - uBall.xz) - uTube.x * (1.0 + h * 0.012 + 2.0 * smoothstep(0.55, 1.0, h / uTubeTop)) - h * uFlare)) * smoothstep(top, top * 0.7, h);
 }
 // How much a point lies in the bursting wall. It breaks out in lumps, not as one sheet.
 float inWall(vec3 P) {
@@ -428,7 +428,7 @@ void fl3Emit(inout vec3 v, vec3 P) {
     float ray = mix(1.0, 0.25 + 2.6 * pow(vn3(normalize(d + 1e-3) * 5.5 + 11.0), 2.0), uShape.y);
     v = mix(v, d / max(uBall.w, 1.0) * uBallK.x * ray + vec3(0.0, uShape.z * ray, 0.0), inBall(P) * 0.5);
   }
-  if (uTube.z > 0.0) v = mix(v, vec3(d.x, 0.0, d.z) / max(length(d.xz), CELL) * uTube.z * (0.05 + uFlare + 0.75 * smoothstep(0.72, 1.0, (P.y - uFloor) / uUnit / uTubeTop)) + vec3(0.0, uTube.z, 0.0), inTube(P, uTubeTop) * 0.8);
+  if (uTube.z > 0.0) v = mix(v, vec3(d.x, 0.0, d.z) / max(length(d.xz), CELL) * uTube.z * (0.05 + uFlare + 1.5 * smoothstep(0.72, 1.0, (P.y - uFloor) / uUnit / uTubeTop)) + vec3(0.0, uTube.z, 0.0), inTube(P, uTubeTop) * 0.8);
   if (uWallPush.x > 0.0) { float k = inWall(P); v += vec3((vn3(P / uUnit * 0.5) - 0.5) * 0.6, uWallPush.y, uWallPush.x) * vec3(uWallPush.x, 1.0, 1.0) * k * uStep; }
   if (uGround.w > 0.0) v.xz += d.xz / max(length(d.xz), CELL) * uGround.w * inDust(P) * uStep;
 }`;
