@@ -67,7 +67,8 @@ export const FX_PRESETS = {
   // Fireworks has no calm sound change.
   fireworks: { slowtv: { gain: 1 } },
   // Transit hub: tinted side windows and traced reflections. Tom, 2026-12-24.
-  transit: { vehicles: { tint: 0.6, trace: 1 } },
+  // Colour grade: ACES (Hill) with 1 / 0.6 of light is the ACES of three.js, the toy's look so far.
+  transit: { vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.
   terrarium: { glass: { fog: 0.14, grow: 0.15, scale: 0.5 }, glow: { threshold: 0.8, strength: 0.55 }, grade: { vig: 0.55, grain: 0.035 }, output: { exposure: 1.2 } },
 };

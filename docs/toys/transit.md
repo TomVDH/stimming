@@ -73,7 +73,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Picture: exposure. Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
+| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Colour grade: the shared module's rows, with the tone curve (Tom, 2026-12-24: "can we get our shared tone mapping on her e"). Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -124,8 +124,8 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 79 | The page |
-| `src/main.ts` | 46 | Boot |
-| `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
+| `src/main.ts` | 48 | Boot |
+| `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 61 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
@@ -141,6 +141,7 @@ Local copies of shared code: none.
 | `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 103 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
+| `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
 | `src/scene/light.ts` | 274 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 212 | Part lists, one mesh a kind, the fade and the cuts in the shader |
@@ -160,7 +161,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 83 | Bar spec |
+| `src/ui/bar.ts` | 84 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline

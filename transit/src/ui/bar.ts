@@ -1,7 +1,7 @@
 // The bar: Settings, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import { TRAFFIC, TRAFFIC_ROWS } from '../../../shared/trafficsim.js';
-import { renderer, TOY } from '../setup.ts';
+import { TOY } from '../setup.ts';
 import { CAM, home, put } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { fill, key, LIGHT, rear } from '../scene/world.ts';
@@ -10,6 +10,8 @@ import { V } from '../scene/vehicles.ts';
 import { GLOW, PROBES, relight, setFull, tune } from '../scene/light.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
+import { GRADE_FX } from '../../../shared/grade-fx.js';
+import { LOOK, tuneGrade } from '../scene/grade.ts';
 import { CUT } from '../scene/cut.ts';
 import { SKIN } from '../scene/skin.ts';
 import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
@@ -44,8 +46,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     glowRow('room', 'Ceilings underground', 6, 0.05),
     glowRow('sun', 'Sun shadow: soft edge', 0.2, 0.002),
     ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
-    { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
-      onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
+    ...fxRows(GRADE_FX, LOOK, () => { tuneGrade(); draw(); }),
     ...([['detail', 'Surfaces: detail', 1], ['relief', 'Surfaces: relief', 3], ['shine', 'Surfaces: mirror', 3]] as const).map(([k, label, max]) => (
       { id: `skin-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: SKIN[k].value, persist: true, group: 'Surfaces',
         onInput: (v: number) => { SKIN[k].value = v; draw(); } })),
