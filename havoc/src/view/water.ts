@@ -10,6 +10,7 @@ import { FLUID, HALF } from '../sim/grid.ts';
 import { DRY, takeDirty } from '../sim/water.ts';
 import { packWater } from './waterpack.ts';
 import { TICK } from '../sim/clock.ts';
+import { createWetTiles } from './wettiles.ts';
 import { organicNoise } from './noisetex.ts';
 import { heightAt } from '../sim/terrain.ts';
 import { sea } from './seapalette.ts';
@@ -580,6 +581,18 @@ export function createWaterView(scene: THREE.Object3D, world: World, opts: Water
   const surface = new THREE.Mesh(geo, waterMaterial(texNode, texture(foamTex), N, CELL, { refract: fine, envMap: sky?.envMap }));
   surface.frustumCulled = false;
   surface.receiveShadow = true;
+  // Only tiles that hold water draw; the rest of the sheet lies under dry land.
+  const index = geo.index as THREE.BufferAttribute;
+  const tiles = createWetTiles(N, index.array.slice(), DRY);
+  function drawWet(z0: number, z1: number) {
+    if (!tiles.update(data, z0, z1)) return;
+    const count = tiles.write(index.array);
+    geo.setDrawRange(0, count);
+    index.clearUpdateRanges();
+    if (count) index.addUpdateRange(0, count);
+    index.needsUpdate = true;
+  }
+  drawWet(0, N - 1);
 
   const secMat = sectionMaterial(texNode, N, { volume: fine ? VOLUME.fine : VOLUME.coarse });
   const group = new THREE.Group();
@@ -606,6 +619,7 @@ export function createWaterView(scene: THREE.Object3D, world: World, opts: Water
       foamZ1 = -1;
       foamTex.needsUpdate = true;
       waterTextureData(world.fluid, data);
+      drawWet(0, N - 1);
       if (foamOn) for (let i = 0; i < N * N; i++) prevEta[i] = data[i * 4];
     },
     sync() {
@@ -622,6 +636,7 @@ export function createWaterView(scene: THREE.Object3D, world: World, opts: Water
       // Only changed rows repack; three r186 still uploads the whole texture.
       const z0 = span ? span.z0 : 0, z1 = span ? span.z1 : N - 1;
       packWater(world.fluid, data, z0, z1, flowOn);
+      drawWet(z0, z1);
       if (uploadedTick >= 0) updateFoam(dt, z0, z1);
       if (filterable) {
         // A float texture wraps this array, so one flag uploads it.
