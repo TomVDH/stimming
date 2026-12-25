@@ -5,7 +5,7 @@ import type { P, Tri } from './meshwork.js';
 
 const PALE = 0xe9eded, GLOW = 0xff8a10;
 /** The lamp's outline, square-on. */
-export const LENS_EDGE: (P | null)[] = [[46, 98], [114, 107], [205, 119], [295, 128], [363, 133], [431, 133.5], [468, 131], [493, 123.5], [510, 110], [520, 91], [527, 64], [534, 25], null, [534, 24], [476, 19], [386, 11], [295, 6], [159, 1], [0, 0], null, [0, 1], [46, 98]];
+export const LENS_EDGE: (P | null)[] = [[46, 98], [114, 107], [205, 119], [295, 128], [363, 133], [431, 134], [476, 133], [501, 129], [517, 119], [525, 103], [530, 70], [534, 25], null, [534, 24], [476, 19], [386, 11], [295, 6], [159, 1], [0, 0], null, [0, 1], [46, 98]];
 /** Reads a line at a place. */
 export const line = (points: readonly P[]) => (u: number) => { const i = points.findIndex(p => p[0] > u); return i < 0 ? points[points.length - 1][1] : i === 0 ? points[0][1] : between([points[i - 1][1], points[i][1]], (u - points[i - 1][0]) / (points[i][0] - points[i - 1][0])); };
 /** The lamp's upper edge, for the gap of the bonnet above it. */
@@ -61,7 +61,7 @@ export function headlamp(at: (u: number, v: number, w: number) => number[], long
   dish(even(right, 12), even(post, 12), 12, 'beam', (t, h) => 9 + 15 * Math.sin(Math.PI * t ** 0.65) * (0.6 + 0.4 * (1 - (2 * h - 1) ** 2)));
   // The amber lamp sits in a pale frame. Its cover is smooth. Behind it, one part has wide ribs and the other fine prisms.
   const outer = unit(add(at(462, 70, 0), at(462, 70, 40), -1));
-  const amber = trace([[407, 124], [452, 123.5], [480, 118.5], [496, 109], [506, 93], [513, 70], [518, 46], [517, 35], [510, 29], [454, 22], [406, 18], [401, 21], [399, 29], [399, 70], [400, 118], [407, 124]], 3), SPLIT = 444;
+  const amber = trace([[407, 124], [454, 125], [492, 121], [505, 113], [511, 101], [518, 48], [517, 35], [510, 29], [454, 22], [406, 18], [401, 21], [399, 29], [399, 70], [400, 118], [407, 124]], 3), SPLIT = 444;
   // The frame is open in the middle, for the parking light.
   const area = (l: P[]) => l.reduce((t, a, i) => { const b = l[(i + 1) % l.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0), edge: P[] = [[398, FOOT(398)], [398, LENS_TOP(398)], ...rim.filter(q => q[0] > 400)], open = amber.slice(0, -1), hole = area(open) * area(edge) > 0 ? [open[0], ...open.slice(1).reverse()] : open;
   const near = edge.reduce((k, q, i) => (Math.hypot(q[0] - hole[0][0], q[1] - hole[0][1]) < Math.hypot(edge[k][0] - hole[0][0], edge[k][1] - hole[0][1]) ? i : k), 0);

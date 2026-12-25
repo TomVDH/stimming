@@ -196,23 +196,17 @@ export function compactBody(): [Coat, BufferGeometry][] {
   slice(Array.from({ length: 9 }, (_, k) => sOf(-1.69 - k * 0.03)), lipView, LOW, -0.005, 0.066);
   // Rings of small faces round each arch carry its flare.
   for (const x of [ARCH.x, -ARCH.x]) slice([0.348, 0.363, 0.382, 0.408, 0.445, 0.485], v => [Math.hypot(v.p[0] - x, v.p[1] - ARCH.y), 0], t => t.g === 0 && t.v.every(v => Math.abs(v.p[0] - x) < 0.6 && v.p[1] > ARCH.y - 0.02 && v.p[1] < 0.9 && v.n[2] > 0.3), -1, 1);
-  // The lower corners of the front bumper draw in, as in the maker's front drawing. These rows carry the curve.
-  slice([0.25, 0.275, 0.3, 0.325, 0.35, 0.385, 0.42], v => [v.p[1], v.p[0]], t => t.g === 0 && t.v.every(v => v.p[0] > 1.5 && v.p[1] < 0.5 && v.p[2] > 0.3), 1.6, 2.3);
-  const tuck = (p: P) => (p[0] > 1.59 && p[1] < 0.43 && p[2] > 0.42 ? 0.058 * Math.min(1.15, (0.43 - p[1]) / 0.185) ** 2.1 * step(0.44, 0.74, p[2]) * step(1.59, 1.65, p[0]) : 0);
-  // The lamps stand back from the bumper at the corners, and lean in towards the fender, as in the photos.
-  slice([0.572, 0.579, 0.586, 0.594, 0.62, 0.65, 0.68, 0.71, 0.75, 0.8], v => [v.p[1], v.p[0]], t => t.g === 0 && t.v.every(v => v.p[0] > 1.4 && v.p[1] > 0.5 && v.p[1] < 0.9 && v.p[2] > 0.36), 1.5, 2.3);
-  const lampBack = (p: P) => (p[0] > 1.5 && p[1] > 0.57 && p[2] > 0.42 ? (0.009 * step(0.574, 0.592, p[1]) + 0.021 * step(0.585, 0.7, p[1])) * (1 - step(0.7, 0.86, p[1])) * step(0.42, 0.7, p[2]) * step(1.5, 1.72, p[0]) : 0);
   /** How far the skin stands in at a place. */
   const inset = (p: P, out: P) => {
-    let d = tuck(p) + lampBack(p);
+    let d = 0;
     if (p[0] > 1.74 && p[1] > 0.55) d -= 0.0085 * (1 - step(-0.04, 0.012, p[2] - panelEdge(p[1]))) * step(0.556, 0.566, p[1]) * step(1.76, 2.02, p[0]);
-    if (p[1] < 0.5 && (p[0] > 1.7 || p[0] < -1.68)) { const s = unroll(p)[0], x = wallLine(s), back = x < 0, o = back ? -x - 1.72 : x - 1.74, h = p[1] - lipOf(s); if (o > 0) d += (back ? 0.013 * step(0, 0.2, o) : 0.008 * step(0, 0.2, o)) * (back ? 1 : 1 - step(0.55, 0.85, out[0])) * step(-0.004, 0.009, h) * (1 - step(0.009, (back ? 0.062 : 0.045) * step(0, 0.16, o) + 0.004, h)); }
+    if (p[1] < 0.5 && (p[0] > 1.7 || p[0] < -1.68)) { const s = unroll(p)[0], x = wallLine(s), back = x < 0, o = back ? -x - 1.72 : x - 1.74, h = p[1] - lipOf(s); if (o > 0) d += (back ? 0.013 * step(0, 0.2, o) : 0.008 * step(0, 0.1, o)) * (back ? 1 : 1 - step(0.55, 0.85, out[0])) * step(-0.004, 0.009, h) * (1 - step(0.009, (back ? 0.062 : 0.045) * step(0, 0.16, o) + 0.004, h)); }
     for (const a of [ARCH.x, -ARCH.x]) { const q = Math.hypot(p[0] - a, p[1] - ARCH.y); if (q < 0.6) d -= step(0.6, 0.95, out[2]) * 0.011 * Math.exp(-(((q - 0.365) / 0.05) ** 2)) * step(0.3, 0.45, p[1]); }
     return d;
   };
   const moved = new Map<V, V>(), press = (v: V): V => {
     if (moved.has(v)) return moved.get(v)!;
-    const near = v.p[0] > 1.5 && v.p[1] > 0.548 && v.p[1] < 0.88 || v.p[1] < 0.52 && (v.p[0] > 1.59 || v.p[0] < -1.68) || Math.abs(Math.abs(v.p[0]) - ARCH.x) < 0.6 && v.p[1] < 0.9;
+    const near = v.p[0] > 1.74 && v.p[1] > 0.548 && v.p[2] < 0.42 || v.p[1] < 0.52 && (v.p[0] > 1.7 || v.p[0] < -1.68) || Math.abs(Math.abs(v.p[0]) - ARCH.x) < 0.6 && v.p[1] < 0.9;
     let w = v;
     if (near) { const a = unit(cross(v.n, [0, 1, 0])), b = cross(a, v.n), e = 0.0015, slope = (t: P) => (inset(add(v.p, t, e), v.n) - inset(add(v.p, t, -e), v.n)) / 2 / e; w = { ...v, p: add(v.p, v.n, -inset(v.p, v.n)), n: unit(add(add(v.n, a, slope(a)), b, slope(b))) }; }
     moved.set(v, w);
@@ -448,7 +442,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   gap('side', trace([[-0.283, 0.918], [-0.262, 0.78], [-0.246, 0.62], [-0.246, 0.4], [-0.26, 0.271]], 5), DOOR);
   gap('side', trace([[-1.212, 0.934], [-1.235, 0.83], [-1.235, 0.74], [-1.21, 0.685], [-1.1, 0.632], [-0.975, 0.51], [-0.93, 0.38], [-0.925, 0.27]], 5), DOOR);
   const seamAt = (points: P[]) => points.map(([x, y]) => [sOf(x), y]);
-  gap('wall', trace(seamAt([[1.729, 0.5835], [1.7, 0.585], [1.6, 0.59], [1.51, 0.598]]), 3), DOOR, { w: 0.0046 });
+  gap('wall', trace(seamAt([[1.7, 0.586], [1.6, 0.59], [1.51, 0.598]]), 3), DOOR, { w: 0.0046 });
   gap('wall', [...trace(seamAt([[-1.5, 0.617], [-1.56, 0.632], [-1.8, 0.634], [-2.02, 0.636]]), 3), [fromRear(0.6, 0.64), 0.638], [TOTAL - 0.0003, 0.64]], t => t.v[0].p[0] < -1.4, { w: 0.0046 });
   // The painted panel of the grille meets the bumper in a seam that turns up to each lamp.
   const panelSeam = trace([[0.0003, 0.5585], [fromFront(0.1, 0.5587), 0.5587], [fromFront(0.2, 0.5595), 0.5595], [fromFront(0.275, 0.5615), 0.5615], [fromFront(0.306, 0.565), 0.565], [fromFront(0.324, 0.5705), 0.5705], [fromFront(0.333, 0.578), 0.578]], 4);
