@@ -28,5 +28,5 @@ The code that a cut-open diorama needs moves out of `transit/` into `shared/dior
 - [x] 5. Traced shadow edges, figure shadows, what the vehicles mirror
 - [x] 6. The puddle mirror and the rain
 - [x] 7. The view, the input, the frame loop, the hour and the weather
-- [ ] 8. The walkers: routes and crowd
-- [ ] A guide with code, for the next diorama
+- [x] 8. The walkers: routes and crowd
+- [x] A guide with code, for the next diorama

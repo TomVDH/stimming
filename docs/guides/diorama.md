@@ -1,0 +1,99 @@
+# Guide: build a diorama from the kit
+
+Status: draft, 2026-12-25. Tom reviews. Bean `stimming-mgeh`.
+Start with [README.md](README.md), Every job, every time.
+
+Tom, 2026-12-25: "Yes, build the kit". The kit is `shared/diorama/`: all that a cut-open block of city needs and that is not the place itself.
+A new diorama is built only on Tom's word (AGENTS.md, hard rule 14). Transit hub (`transit/`) is the first user and the example for each step.
+
+```mermaid
+flowchart LR
+  P[stage, world, view] --> B[parts, cut, skin, curb]
+  B --> F[solid: the block as a distance field]
+  F --> L[soft, probes: lamps and bounced light]
+  L --> R[shade, rays, puddle: traced shadows and mirrors]
+  R --> G[light: patches every lit material]
+  D[day, weather] --> G
+  C[routes, crowd, people] --> R
+  G --> O[loop, boot]
+```
+
+## What the toy gives, and what the kit gives
+
+| The toy | The kit |
+|---|---|
+| Sizes in one pure file (`dims.ts`) | The parts, the walls that sink, the fade to the dark |
+| The building: `box()`, `slab()`, `plate()` in its own files | One surface a tone, dry and wet |
+| Where the lamps stand | Their light, with shadows |
+| Lanes, timetable, who drives | `shared/trafficsim.ts` and `shared/vehicles/` |
+| Floors, stops and gates | The ways over all floors, the crowd and its figures |
+| Hours and storms to pick from | The sun, the exposure, the rain, the wet ground |
+
+## 1. Page, scene and camera
+
+```ts
+export const STAGE = makeStage();
+export const WORLD = makeWorld({ low, high, mid, sun, rear, values: fxValues(DAYLIGHT_FX, TOY) });
+export const VIEW = makeView({ renderer, stage, camera, cam: CAM, floors: FLOORS, ends: ENDS });
+```
+
+`x` runs along the block, `y` is the height over the street, `z` comes to the viewer. All lengths are metres.
+
+## 2. The block
+
+```ts
+export const PUDDLE = makePuddle({ renderer, scene, camera, fill, values: fxValues(WETGROUND_FX, TOY) });
+export const CUT = makeCut({ dark, x0, x1, back, front, ways, high, highFront, storeys, earth });
+export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: roofGlsl([], 0), top: 11, paving });
+export const BLOCK = makeParts({ scene, front, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });
+
+BLOCK.box('road', x0, x1, -1.2, 0, z0, z1);
+BLOCK.into('left', () => BLOCK.box('wall', x0, x0 + 0.6, -5, -1.2, z0, z1));
+BLOCK.weld();
+```
+
+- `into()` sends parts to a kind. A `left`, `right`, `front` or `back` wall opens when it faces the camera. A `wire` casts no shadow.
+- A solid box of 25 cm or more goes into the distance field by itself. Then it casts the long shadows and shades the rooms.
+- Vehicles take `CUT.dress`, so that they fade past the block too.
+
+## 3. The light
+
+Transit hub's `src/scene/lit.ts`, `wet.ts` and `light.ts` hold the whole wiring, about 70 lines. The order matters:
+
+1. `makeLit`, `makeFolk`, `makeSoft`, `makeProbes`, `makeRain`. These draw nothing yet.
+2. `makeVehicles({ mirror })`: the rays need its boxes.
+3. `makeShade`, `makeRays`, `makeLight`.
+4. `boot()` calls `lightUp()` when all parts and vehicles stand.
+
+## 4. People
+
+```ts
+export const ROUTES = makeRoutes({ floors: FLOORS, links: LINKS, crossings: ZEBRAS });
+export const crowd = makeCrowd({ count, want, routes: ROUTES, stops, gates, walks });
+export const FIGURES = makePeople({ scene, cut: CUT, folk: FOLK, crowd, count, more });
+```
+
+A floor is a test (`inside`) and the walls on it: `wall()`, `post()`, `round()`. Flights join two floors. `route()` finds the quickest way.
+These files hold no three.js, so a Node test can walk the crowd for minutes: `tests/transit-crowd.test.mjs`.
+
+## 5. Hour, weather and loop
+
+```ts
+export const WEATHER = makeWeather({ conditions: makeConditions({ storm }), uWet: PUDDLE.uniforms.uWet });
+export const DAY = makeDay({ renderer, world: WORLD, lit, gi, lights, rays, cut: CUT, weather: WEATHER, hour, runs, front, pace, streets, tell });
+export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film, rays, rain, weather: WEATHER, day: DAY, drive, still, people: FIGURES.draw });
+boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights, rays, grade, film, puddle: PUDDLE, begin, wet });
+```
+
+`front` turns the shared sun, so that its light falls on the open side at the hour that you choose.
+
+## 6. Dev sheet
+
+Each front gives its rows to `fxRows()`: Daylight, Block light, Probe GI, Cutaway, Block surfaces, Wet ground, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+
+## Limits now
+
+- WebGL2 and three.js 0.170 only. There is no WebGPU half and no Shader bench card yet.
+- The walls that sink lie square to the axes. A slanted trench needs a new kind of wall in `cut.ts`.
+- One street level: puddles and mirrors lie at height 0. A second wet level needs a second mirror.
+- The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.

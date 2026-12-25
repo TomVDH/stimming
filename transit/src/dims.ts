@@ -1,7 +1,8 @@
 // Every size of the hub, in metres. No three.js here.
 // x runs along the lines, y is height over the road, z comes to the viewer.
 
-import type { Flight, Hole } from '../../shared/diorama/parts.js';
+import { flight, holeOf } from '../../shared/diorama/flights.js';
+import type { Flight, Hole } from '../../shared/diorama/flights.js';
 
 /** True puts the two subway lines under the concourse. They are out for now (Tom, 2026-12-25). */
 export const SUBWAY: boolean = false;
@@ -128,6 +129,7 @@ export const SUB = {
 export const SIDE = { A: -1, B: 1 } as const;
 /** The z of a point on a line, at x and at off metres to the viewer's side. */
 export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Math.tan(SUB.turn) + off / Math.cos(SUB.turn);
+export { holeOf };
 export type { Flight, Hole };
 export { GAUGE } from '../../shared/vehicles/sizes.js';
 /** The tram wires: the contact wire's height, the carrier's rise over it at a support, the cross wires, and their poles. */
@@ -145,10 +147,6 @@ export const TRAIN_WIRE = { y: 13.25, rise: 1.2, beam: 15.2, gantries: [-88, -66
 /** The concourse's columns: their lines along x and z. */
 export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32, 42, 52], z: [15, 9.5, -14, -34, -50, -66] };
 
-// Escalators climb at 30 degrees.
-const RUN = Math.sqrt(3);
-// dir is 1 when the flight goes down to the right.
-const flight = (x1: number, y1: number, y2: number, dir: 1 | -1, z: number, w: number): Flight => ({ x1, y1, x2: x1 + dir * (y1 - y2) * RUN, y2, z, w });
 const [P1, P2, P3] = STATION.platforms.map(p => (p[0] + p[1]) / 2);
 export const FLIGHTS = {
   pavement: flight(10, FLOOR.pavement, FLOOR.concourse, 1, 17.9, 1.6),
@@ -202,11 +200,4 @@ export const PARKED: Parked[] = (() => {
 /** The lift joins the concourse and the island. */
 export const LIFT = { x: -5.5, z: -8.6, w: 1.8 };
 
-// Clear height over an escalator's steps.
-const HEAD = 2.3;
-/** The hole that a flight needs in the slab at its upper end, thick metres deep. */
-export function holeOf(f: Flight, thick: number): Hole {
-  const x = f.x1 + Math.sign(f.x2 - f.x1) * (thick + HEAD) * RUN;
-  return { a: Math.min(f.x1, x), b: Math.max(f.x1, x), c: f.z - f.w / 2, d: f.z + f.w / 2 };
-}
 export const LIFT_HOLE: Hole = { a: LIFT.x - LIFT.w / 2, b: LIFT.x + LIFT.w / 2, c: LIFT.z - LIFT.w / 2, d: LIFT.z + LIFT.w / 2 };

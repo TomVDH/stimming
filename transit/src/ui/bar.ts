@@ -6,7 +6,8 @@ import { CAM, VIEW } from '../view.ts';
 import type { CamKey } from '../../../shared/diorama/view.js';
 import { WORLD } from '../scene/world.ts';
 import { DAYLIGHT_FX } from '../../../shared/diorama/day-fx.js';
-import { INK } from '../scene/people.ts';
+import { FOLK_FX } from '../../../shared/diorama/folk-fx.js';
+import { FIGURES } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
 import { LIGHTS } from '../scene/light.ts';
 import { BLOCKLIGHT_FX } from '../../../shared/diorama/light-fx.js';
@@ -68,8 +69,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     // What it falls on.
     ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),
     ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }),
-    own('People', 'ink-body', 'Ink', [0, 0.3, 0.002], INK.body.value, v => { INK.body.value = v; }),
-    own('People', 'ink-rim', 'Rim', [0, 0.6, 0.01], INK.rim.value, v => { INK.rim.value = v; }),
+    ...fxRows(FOLK_FX, FIGURES.values, () => { FIGURES.tune(); draw(); }),
     // The picture.
     ...fxRows(GRADE_FX, GRADE.values, () => { GRADE.tune(); draw(); }),
     ...(filmRows(FILM.film, TOY, draw) as SettingRow[]),

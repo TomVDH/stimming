@@ -3,6 +3,7 @@
 import { BoxGeometry, type BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, type Material, Mesh, Path, type Scene, Shape, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Block } from './field.js';
+import type { Flight, Hole } from './flights.js';
 
 /** The tones by name. A surface goes by its tone's name and place in this list, so a toy may change a colour, but not the list. */
 export const TONES = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x5f6061), bed: new Color(0x807e79),
@@ -16,10 +17,6 @@ export type Tone = keyof typeof TONES;
 // Big boxes are in the distance field, so the field casts their shadows and the shadow map leaves them out.
 export const KINDS = ['solid', 'big', 'wire', 'earth', 'front', 'back', 'left', 'right', 'tubeA', 'tubeB', 'pane'] as const;
 export type Kind = typeof KINDS[number];
-/** A hole in a slab: from a to b in x, and from c to d in z. */
-export interface Hole { a: number; b: number; c: number; d: number }
-/** A pair of escalators: the upper and lower end, the centre z and the width. */
-export interface Flight { x1: number; y1: number; x2: number; y2: number; z: number; w: number }
 
 /** The points of a round kerb corner at x, z. The ground runs from it to the sides a in x and b in z, each 1 or -1. */
 export function bend(x: number, z: number, a: number, b: number, r = 4): [number, number][] {

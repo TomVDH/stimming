@@ -87,7 +87,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
-| Dev (`?dev`) | The toy's own groups: People, Camera. The shared modules' groups: Daytime (hour), Daylight, Weather (storm), Block light, Probe GI, Cutaway, Block surfaces, Wet ground, Vehicles, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime (hour), Daylight, Weather (storm), Block light, Probe GI, Cutaway, Block surfaces, Wet ground, Vehicles, People, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -120,6 +120,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/intro.js` | `intro` |
 | `shared/trafficsim.js` | Paths, lanes that paths share, lights, and the drivers; Dev group "Traffic sim" |
 | `shared/probegi.js`, `probegi-fx.js`, `gl.js` | `makeProbeGI`, `PROBEGI_FX`, `linked`: the bounced light; Dev group "Probe GI" |
+| `shared/diorama/` | The kit under all of it: parts, cutaway, surfaces, light, rays, rain, camera, day, loop, crowd. Guide: `docs/guides/diorama.md` |
 | `shared/surfaces-gl.js` | `makeSurfacesGL`: the relief tiles, concrete, pavers, painted metal and steel |
 | `shared/fxrows.js` | `fxRows`: the Dev rows of a shared effect |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
@@ -140,22 +141,22 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 129 | The page |
+| `index.html` | 134 | The page |
 | `src/main.ts` | 22 | Boot, through the shared diorama kit |
 | `src/setup.ts` | 9 | The page: the shared diorama stage |
 | `src/loop.ts` | 42 | What moves in a frame, for the shared diorama loop |
 | `src/view.ts` | 10 | The camera's numbers for the shared diorama view: turn, tilt, zoom, canvas size |
 | `src/furniture.ts` | 55 | Where the stop poles, the lamp posts and the bollards stand (pure) |
 | `src/focus.ts` | 6 | The floors that a close view can look at (pure) |
-| `src/dims.ts` | 212 | Every size (pure) |
-| `src/saved.ts` | 15 | Moves the saved values of the Dev rows that have a new name (pure) |
+| `src/dims.ts` | 203 | Every size (pure) |
+| `src/saved.ts` | 16 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 315 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 274 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
-| `src/zebras.ts` | 53 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
-| `src/routes.ts` | 275 | Floors, what stands on them, and the quickest way over all floors (pure) |
-| `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
-| `src/scene/people.ts` | 128 | The silhouettes: cards, ink, shadow |
+| `src/zebras.ts` | 52 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
+| `src/routes.ts` | 140 | The hub's floors, what stands on them, and the flights between them (pure) |
+| `src/crowd.ts` | 71 | The hub's stops and gates, for the shared diorama crowd (pure) |
+| `src/scene/people.ts` | 38 | The hub's people on the shared diorama cards: the crowd, riders and cyclists |
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
 | `src/weather.ts` | 13 | The weather choice, for the shared diorama weather |
 | `src/scene/roofs.ts` | 11 | The bus shelters' roofs, for the rain and the wet ground |

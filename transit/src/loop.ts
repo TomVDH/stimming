@@ -9,7 +9,7 @@ import { showBikes } from './scene/bikes.ts';
 import { cyclists } from './scene/cyclists.ts';
 import { CUT } from './scene/grey.ts';
 import { RAYS } from './scene/light.ts';
-import { crowd, placePeople } from './scene/people.ts';
+import { crowd, FIGURES } from './scene/people.ts';
 import { placeRail, rail } from './scene/rail.ts';
 import { light } from './scene/signals.ts';
 import { setSwitches } from './scene/switches.ts';
@@ -36,7 +36,7 @@ export const LOOP = makeLoop({
     lamps();
   },
   still() { lamps(); V.boxes!.update(); },
-  people: placePeople,
+  people: FIGURES.draw,
   before: () => showBikes(camera.position),
 });
 export const { tv, draw, wake } = LOOP;

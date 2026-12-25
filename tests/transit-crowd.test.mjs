@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { floorOf, FLOORS, free, heightOf, hits, KNOTS, LINKS, route } from '../transit/src/routes.ts';
+import { FLOORS, LINKS, ROUTES } from '../transit/src/routes.ts';
+import { hits } from '../shared/diorama/routes.ts';
 import { makeCrowd } from '../transit/src/crowd.ts';
 import { makeRail } from '../transit/src/rail.ts';
 import { makeTraffic } from '../transit/src/traffic.ts';
@@ -8,6 +9,7 @@ import { FLOOR, STATION } from '../transit/src/dims.ts';
 import { BOLLARDS } from '../transit/src/furniture.ts';
 import { ON, ZEBRAS } from '../transit/src/zebras.ts';
 
+const { floorOf, free, heightOf, knots: KNOTS, route } = ROUTES;
 const DT = 1 / 20;
 // The floors leave 0.3 m to their edges, so this much past the line is still on the floor.
 const onFloor = (id, x, z) => [-0.3, 0, 0.3].some(a => [-0.3, 0, 0.3].some(b => FLOORS[id].inside(x + a, z + b)));

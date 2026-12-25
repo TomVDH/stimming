@@ -34,9 +34,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `traffic.ts` | Road traffic: lights, followers and the give-way rule (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
 | `zebras.ts` | The crossings: who walks where, and which lanes and tracks lie on them (pure, tested) |
-| `routes.ts` | Floors, walls and the quickest way (pure, tested) |
-| `crowd.ts` | The people: come in, wait, board, get off (pure, tested) |
-| `scene/people.ts` | The shared silhouettes: cards, ink, shadow |
+| `routes.ts` | The hub's floors, walls and flights, for `shared/diorama/routes.ts` (pure, tested) |
+| `crowd.ts` | The hub's stops and gates, for `shared/diorama/crowd.ts` (pure, tested) |
+| `scene/people.ts` | The crowd, the riders and the cyclists on the cards of `shared/diorama/people.ts` |
 | `scene/traffic.ts` | The road vehicles: place, the buses, bus riders |
 | `scene/cars.ts` | The cars and vans: the shared cars with paint, lamps and springs |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
