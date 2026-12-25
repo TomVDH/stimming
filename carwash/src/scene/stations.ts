@@ -215,7 +215,9 @@ vec3 bonnet(vec3 d, vec3 Dw, inout float t, vec3 col) {
 // Strips 6 cm wide, rounded and wet; a second layer behind fills the gaps; tips fly out as a fringe.
 // back is the light behind the cloth, which rims its wet edges.
 vec4 cloth(float x, float a, float rr, float seed, vec3 light, vec3 back) {
-  float sx = x / 0.06 + seed, si = floor(sx), sf = fract(sx);
+  // The strips whip sideways as the drum turns, more toward the tips.
+  float whip = (cwN(vec2(x * 3.0 + seed, a * 2.0 - uTime * 5.0)) - 0.5) * 2.4 * rr;
+  float sx = x / 0.06 + seed + whip, si = floor(sx), sf = fract(sx);
   float sx2 = sx + 0.5, si2 = floor(sx2), sf2 = fract(sx2);
   // Sections of five strips share a dye.
   float h = cwH(vec2(floor(si / 5.0), seed)), h2 = cwH(vec2(floor(si2 / 5.0), seed + 1.0));
