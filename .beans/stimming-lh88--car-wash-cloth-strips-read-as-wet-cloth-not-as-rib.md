@@ -1,13 +1,13 @@
 ---
 # stimming-lh88
 title: 'Car wash: cloth strips read as wet cloth, not as ribbed tubes'
-status: in-progress
+status: completed
 type: task
 priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:10Z
-updated_at: 2026-12-25T07:22:12Z
+updated_at: 2026-12-25T07:43:45Z
 parent: stimming-pgku
 ---
 
@@ -25,8 +25,8 @@ Tom, 2026-12-13 (first-wave answer 3): models and PBR on brushes and gantry.
 
 - [x] Tom picks it (2026-12-25: "Yes, whip them")
 - [x] The change, alone: the drum strips whip sideways as the drum turns, more toward the tips (`cloth()` in `carwash/src/scene/stations.ts`)
-- [ ] A look in motion; Tom's verdict
-- [ ] Toy doc updated
+- [x] A look in motion; Tom's verdict: keep (2026-12-25)
+- [x] Toy doc updated: no line names the strips' ribs
 
 ## Finding, 2026-12-25
 
@@ -39,3 +39,7 @@ Two trials, each taken back, nothing committed:
 **Change (Tom picks):** the strips whip sideways as the drum turns, so no rib stands still.
 
 Looked at 60 fps through a wiped fan, three stills: the ribs are wavy lines that change between stills. No console errors; tsc clean.
+
+## Summary of Changes
+
+The brush drums' strips whip sideways as the drum turns, so the ribs do not stand still. The mitter cloth is unchanged.
