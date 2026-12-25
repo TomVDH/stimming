@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T08:18:24Z
+updated_at: 2026-12-25T08:37:27Z
 parent: stimming-9y5h
 ---
 
@@ -72,7 +72,9 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Paint: a physically based metallic coat (tinted flakes and pigment under a clear coat), and shapes in City lab's sky for it to mirror. Tom asked for a little duller, then: paint is ok
 - [ ] Thinner panel seams: soft, shallow grooves in paint with a 1 mm dark foot, which run out at the free ends of the hood and the boot lid. On the test page, Tom's look is open
 - [ ] Headlamps: silver dishes, a rolled lip round the bowl, a collared bulb, prisms behind a smooth amber cover in a thin frame, all under a hazy plastic cover. On the test page, Tom's look is open
-- [ ] Tail lamps
+- [x] Tail lamps: outline and inner lines measured on the photos, matte red and clear parts, bulb shadows. Tom: lights look good now. The lit lamps get their own test later
+- [ ] Glasshouse and trunk: windshield seal and black border, chrome line, painted mirror corner, recessed side glass, roof grooves and rear window measured on five photos; the boot lid flat with a tight rear fold. On the test page, Tom's look is open
+- [ ] The close body builds in about 1 second: make it faster before it goes in
 - [ ] Tires
 - [ ] A basic interior, from photos
 - [ ] Put the skin in the close car: the 704 cage points ship as code, and the page builds the smooth surface from them
