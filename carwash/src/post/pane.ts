@@ -367,6 +367,20 @@ void main() {
   if (rim < px) {
     vec3 frame = metal * (0.27 + 3.1 * exp(-abs(rim + 0.002) * 920.0));
     vec3 rear = vec3(0.009, 0.013, 0.026) + min(room, 0.4) * 0.045;
+    // The view behind: the lit door falls back, and each lamp shows after the car passes it.
+    vec2 back = (m - vec2(-0.012, 0.002)) / 0.03;
+    if (uCarS > -0.5) {
+      vec2 dq = back * (uCarS + 1.0);
+      float door = step(abs(dq.x), 1.7) * step(-1.2, dq.y) * step(dq.y, 1.5);
+      rear += vec3(0.05, 0.03, 0.013) * door * (0.4 + 0.6 * smoothstep(1.5, -1.2, dq.y));
+    }
+    for (int k = 0; k < 9; k++) {
+      float dz = uCarS - AK[k] + 0.3;
+      if (k == 3 || dz < 1.0) continue;
+      vec2 lq = back * dz - vec2(0.0, 1.6);
+      float thick = 0.05 + px * dz / 0.03;
+      rear += vec3(0.85, 0.9, 1.0) * 0.5 * smoothstep(0.66, 0.5, abs(lq.x)) * exp(-lq.y * lq.y / (thick * thick)) / (1.0 + dz * 0.15);
+    }
     rear *= 0.28 + 0.72 * smoothstep(-0.008, 0.002, m.y + 0.006 + sin(m.x * 85.0) * 0.002);
     rear += vec3(0.035, 0.023, 0.009) * exp(-abs(m.x + 0.071) * 75.0) * (1.0 - smoothstep(-5.0, 0.0, uCarS));
     // The distant headlights stay behind the rear window.
