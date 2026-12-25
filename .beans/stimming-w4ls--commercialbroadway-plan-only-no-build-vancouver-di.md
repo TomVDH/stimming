@@ -125,7 +125,7 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 
 - [x] True to the map, or a free version of it? Tom, 2026-12-25: "True to the map".
 - [ ] Way A, B or C?
-- [ ] Which year: today, with platform 5 and Mark V trains, or the 2000s with the old white Mark I trains?
+- [x] Which year? Tom, 2026-12-25: "Today". Platform 5 and the glass hall stand; Mark II, III and V trains run, and one or two old Mark I trains (the last part is a proposal).
 - [ ] Which side is the home view: along the cut, or across it?
 - [ ] Does a tap call the freight train?
 
