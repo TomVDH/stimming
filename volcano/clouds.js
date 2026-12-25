@@ -6,6 +6,8 @@ import { EYE } from './terrain.js';
 import { MAX_BOMB_LIGHTS } from './scene.js';
 import { volTex } from '../shared/volnoise.js';
 import { UMBRELLA_GLSL } from './umbrella.js';
+import { SHOCK_GLSL, SLOPE_GLSL } from '../shared/explosion.js';
+import { GROUND_GLSL, RINGS_GLSL } from './rings.js';
 
 // The cloud bodies, in metres.
 // A collar round the summit, a cap on the twin, and a deck high overhead.
@@ -23,6 +25,7 @@ const float COL_LO = 950.0, COL_HI = 1400.0;
 const vec3 CAP = vec3(-8200.0, 2470.0, -7000.0);
 // Extinction per metre at full density.
 const float SIG = 0.011;
+${RINGS_GLSL}
 float gSh = 0.0, gA = 1.0, gFb = 0.0, gAsh = 0.0;
 // The cone's mean radius at height y, after profile() in land.js; it stands 70 m up on the plain.
 float coneR(float y) {
@@ -45,7 +48,7 @@ float domes(vec2 w, float hk, float base, float cut, float tall, float scale, fl
 float dens(vec3 p, float lod, bool fine) {
   vec2 w = (p.xz - uGo) / 1000.0;
   float hk = p.y / 1000.0;
-  float sh = -9.0, A = 0.1, Ai;
+  float sh = -9.0, A = 0.1, thin = 1.0, Ai;
   // The deck overhead: broken altocumulus, 3.9 to 4.7 km.
   // The shared deck replaces it when uShared is 1.
   if (hk > 3.7 && uShared < 0.5) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74 - 0.42 * uClosed, 0.55 + 0.45 * uClosed, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
@@ -60,6 +63,8 @@ float dens(vec3 p, float lod, bool fine) {
       sh = mix(sh, su, near) + 0.25 * near * (1.0 - near);
     }
   }
+  // The shock opens the deck and leaves rings in it.
+  if (hk > 3.2 && uFronts[0].y > 0.0) sh += deckRings(p);
   // The collar: domes in a band round the summit, broken round the cone.
   // Ring coordinates tile a whole number of times round, so the noise has no seam.
   float r = length(p.xz), ang = atan(p.z, p.x) / 6.2832;
@@ -74,6 +79,7 @@ float dens(vec3 p, float lod, bool fine) {
     shc -= (1.0 - cc) * 0.25;
     if (shc > sh) { sh = shc; A = 0.08 + 0.18 * loc2; }
   }
+  if (uMist.y > 0.0 && hk < 2.1) { float m = mistRing(p, hk); if (m > sh) { sh = m; A = 0.2; thin = 0.16; } }
   // The cap: stacked lenses over the twin's summit.
   vec3 q = (p - CAP) / vec3(1350.0, 190.0, 1150.0);
   float shp = (1.0 - length(q)) * 0.16 - 0.025 * (0.5 + 0.5 * cos(q.y * 9.4));
@@ -86,7 +92,7 @@ float dens(vec3 p, float lod, bool fine) {
   float fb = sh + A * (m.r * 0.6 + m.b * 0.4 - 0.5);
   if (fine) fb += A * 0.4 * (texture(uVol, qb / 0.32 + 3.7).g - 0.5);
   gSh = sh; gA = A; gFb = fb;
-  return smoothstep(0.0, 0.035 * (1.0 + 1.5 * lod), fb);
+  return thin * smoothstep(0.0, 0.035 * (1.0 + 1.5 * lod), fb);
 }
 `;
 
@@ -112,17 +118,25 @@ float tapOD(vec3 p, vec3 L, float st, int n, float lod) {
 }
 // Henyey-Greenstein, as in Fire's smoke.
 float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }
-${plume}
+${plume}${SHOCK_GLSL}${GROUND_GLSL}${SLOPE_GLSL}
 void main() {
   vec4 w = uInv * vec4(vN, 1.0, 1.0);
   vec3 ro = cameraPosition, rd = normalize(w.xyz / w.w - ro);
   float tEnd = texture(tDist, vN * 0.5 + 0.5).r * 1000.0;
-  // The volume's slab.
   // The volume's slab; the eye stands under it.
   float t0 = rd.y > 0.0 ? max((VOL_LO - ro.y) / rd.y, 0.0) : 1e9, t1 = min(tEnd, 60000.0);
   if (rd.y > 0.0) t1 = min(t1, ((uShared < 0.5 ? VOL_HI : 2900.0) - ro.y) / rd.y);
   gDistOut = vec4(0.0);
-  if (t1 <= t0) { gl_FragColor = vec4(0.0); return; }
+  // The shock's dust on the slopes, in the sky's light and the fire's.
+  float td = 1e9;
+  vec4 du = vec4(0.0);
+  if (uExFrontK.y > 0.0) {
+    vec3 away = ro + rd * tEnd - uLight;
+    vec3 lit = vec3(0.52, 0.42, 0.33) * (uCSky * 2.2 + uCGlow * 0.9 + FIRE * (uHeat * 0.9 + uFlash * 3.0) * 4.0e6 / (dot(away, away) + 4.0e6));
+    du = exDustOver(ro, rd, tEnd, lit, td);
+    if (du.a < 0.002) { du = vec4(0.0); td = 1e9; } else du.rgb = haze(du.rgb / du.a, ro + rd * td) * du.a;
+  }
+  if (t1 <= t0) { gl_FragColor = du; if (du.a > 0.0) gDistOut = vec4(td / 1000.0, 0.0, 0.0, 1.0); return; }
   const int N = 96;
   float ds = 120.0;
   float grow = clamp(pow(max((t1 - t0) / (ds * float(N)), 1.0), 1.6 / float(N)), 1.0, 1.2);
@@ -202,6 +216,7 @@ void main() {
   vec4 cl = vec4(0.0);
   float tc = 1e9;
   if (al >= 0.002) { cl = vec4(haze(col / al, ro + rd * tHit) * al, al); tc = tHit; }
+  if (du.a > 0.0) { cl = td < tc ? du + (1.0 - du.a) * cl : cl + (1.0 - cl.a) * du; tc = min(tc, td); }
   float tp;
   vec4 pm = exMarch(ro, rd, tEnd, tp);
   // The plume takes the same air: it fades toward the horizon colour.
@@ -220,7 +235,7 @@ void main() {
   gDistOut = vec4(dep / 1000.0, 0.0, 0.0, 1.0);
 }
 `;
-export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) {
+export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, rings) {
   // Volume noise: R holds billows, G fine Worley for erosion, B cells.
   const vol = volTex(THREE, renderer, 96);
   // The terrain's distance from the eye, in km, at the march's size.
@@ -240,7 +255,7 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
   };
   const passMat = new THREE.ShaderMaterial({
-    uniforms: { ...U, ...CU, ...plume.MU }, depthTest: false, depthWrite: false,
+    uniforms: { ...U, ...CU, ...plume.MU, ...rings.U }, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */`out vec2 vN; void main() { vN = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`,
     fragmentShader: `${SHAPE}\n${HAZE}\n${marchSrc(plume.glsl)}`,
   });

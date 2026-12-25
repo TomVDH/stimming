@@ -291,11 +291,10 @@ vec4 exDustOver(vec3 ro, vec3 rd, float tEnd, vec3 light, out float tHit) {
     float up = p.y - exGround(p.xz);
     // High over the ground the ray takes long steps.
     if (up > hi) { t += max((up - hi) * 0.6, least); continue; }
-    float back = (R - length(p - uExFront.xyz)) / W;
-    if (back > 0.0 && back < 1.0) {
+    float back = (R - length(p - uExFront.xyz)) / W, tall = H * smoothstep(0.0, 0.08, back) * (1.0 - 0.6 * back);
+    if (back > 0.0 && back < 1.0 && up < tall * 1.85) {
       // The puffs stand still on the ground while the front runs over them.
-      float n = vn3(p * 0.011) * 0.6 + vn3(p * 0.031 + 7.0) * 0.4;
-      float top = H * (0.35 + 1.5 * n) * smoothstep(0.0, 0.08, back) * (1.0 - 0.6 * back);
+      float n = vn3(p * 0.011) * 0.6 + vn3(p * 0.031 + 7.0) * 0.4, top = tall * (0.35 + 1.5 * n);
       float den = smoothstep(top, top * 0.35, max(up, 0.0)) * exp(-back * 2.6) * uExFrontK.y;
       float al = 1.0 - exp(-den * least * 0.012);
       if (!hit && al > 0.01) { hit = true; tHit = t; }

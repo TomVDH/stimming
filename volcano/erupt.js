@@ -55,7 +55,7 @@ export function blast(W, size) {
     const n = Math.round(1 + 5 * (s - 0.35) / 0.65);
     for (let i = 0; i < n; i++) W.emitters.push({ kind: 'bolt', age: 0, at: rnd(1.2, 2.5 + 9 * s), dur: 13, s });
   }
-  W.rings.push({ age: 0, amp: 0.3 + 0.7 * s, hit: false });
+  W.rings.push({ age: 0, amp: 0.3 + 0.7 * s, hit: false, s });
   W.events.push({ type: 'blast', size: s, x: VENT[0], y: VENT[1], z: VENT[2] });
 }
 
@@ -204,7 +204,8 @@ export function step(W, dt, { ambient = 1 } = {}) {
   }
   for (let i = W.rings.length - 1; i >= 0; i--) {
     W.rings[i].age += dt;
-    if (W.rings[i].age * C_SOUND > 3200) W.rings.splice(i, 1);
+    // The boom takes 25 s to the village; the clouds close behind a big one until 48 s.
+    if (W.rings[i].age > (W.rings[i].s > 0.35 ? 48 : 27)) W.rings.splice(i, 1);
   }
 }
 
