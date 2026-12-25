@@ -129,7 +129,7 @@ export const KINDS: Record<ShellId, StrikeKind & { flight: number }> & Record<'r
   },
   // Kinetic only: a deep narrow hole and a tall narrow column of rock.
   rod: {
-    kind: 'rod', r: 30, delay: 0.7, crater: 0.3, depth: 0.6, strip: 0.6, scorch: 0.3, flatten: 2, ash: 1.5,
+    kind: 'rod', r: 30, delay: 0.7, crater: 0.4, depth: 0.42, strip: 0.65, scorch: 0.45, flatten: 2, ash: 1.5,
     heat: [0.3, 0.3, 0.3], ring: { speed: 450, s: 45, duration: 1.2 }, shake: [1, 1.5], alarm: true, splash: 7,
     ejecta: { count: 120, from: [0.1, 0.7], out: [1, 6], up: [45, 85], size: [0.3, 1], burn: 0.2 },
   },

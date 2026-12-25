@@ -7,6 +7,7 @@ import { PALETTE } from './palette.ts';
 import { toyMaterial } from './materials.ts';
 import { uSimTime } from './simtime.ts';
 import { fxLook } from './fxlook.ts';
+import { groundMarks } from './groundtex.ts';
 import { qualityFor } from '../engine/quality.ts';
 import type { TierName } from '../engine/quality.ts';
 import type { GroundView } from './groundtex.ts';
@@ -118,13 +119,9 @@ export function createTerrainView(scene: THREE.Object3D, world: World, { rendere
     const ga = texture(ground.a).sample(vUv), gb = texture(ground.b).sample(vUv);
     // Flattened grass lies down and shows paler stems.
     c = mix(c, c.mul(1.12).add(vec3(0.05, 0.04, 0)), ga.z.mul(0.45));
-    // Noise ragged-edges the scorch; ash dusts it grey.
-    const ragged = mx_noise_float(positionWorld.mul(0.09)).mul(0.25);
-    const burn = smoothstep(ragged.add(0.15), ragged.add(0.55), ga.x);
-    c = mix(c, color('#2A2420'), burn.mul(0.93));
-    c = mix(c, color('#9A948C'), gb.w.mul(0.8));
-    // Wet ground darkens and turns glossy.
-    c = c.mul(float(1).sub(ga.y.mul(0.4)));
+    const marks = groundMarks(c, ga, gb), burn = marks.burn;
+    c = marks.colour;
+    // Wet ground also turns glossy.
     mat.roughnessNode = mix(float(0.95), float(0.15), ga.y);
     const flicker = mx_noise_float(vec3(positionWorld.x.mul(0.3), uSimTime.mul(1.2), positionWorld.z.mul(0.3))).mul(0.5).add(0.5);
     // Embers show as sparse hot spots, not an even glow.

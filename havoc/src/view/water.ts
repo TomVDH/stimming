@@ -257,13 +257,16 @@ function waterMaterial(texNode: Tex, foamNode: Tex, N: number, CELL: number, { r
   const breakup = mix(float(1), smoothstep(0.25, 0.75, veil), knobs.foamBreakup);
   // The gate reads foam before the knob, so a high knob never lifts the noise floor.
   const rawBase = max(max(crest.mul(breakup), shore.mul(0.8)), live.mul(breakup));
-  const raw = rawBase.mul(knobs.foam).clamp();
+  // A near-upright front, such as the tsunami's, breaks white all over.
+  // The foam pattern lies flat, so on a steep face it would smear into blocks.
+  const front = smoothstep(0.35, 0.9, steep).mul(smoothstep(0.02, 0.3, knobs.foam));
+  const raw = max(rawBase.mul(knobs.foam).clamp(), front);
   // Even the thickest foam keeps some holes, so it never reads as a flat sheet.
   // Faint foam stays hidden, so calm sea does not speckle.
   // Thin foam shows as fewer patches, never as grey.
   // Far away foam turns to soft cover instead of grain.
   const far = smoothstep(450, 1300, dist);
-  const foam = mix(organic(raw), smoothstep(0.1, 0.8, raw), far).mul(smoothstep(0.06, 0.18, rawBase));
+  const foam = mix(organic(raw), smoothstep(0.1, 0.8, raw), far).mul(smoothstep(0.06, 0.18, rawBase)).max(front);
   // Glass water has no paint of its own: its colour is light from inside, as in the cut faces.
   // Classic water keeps a painted body.
   mat.colorNode = mix(mix(c, vec3(0, 0, 0), sea.glass), color('#ffffff'), foam);

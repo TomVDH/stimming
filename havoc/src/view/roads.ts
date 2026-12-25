@@ -6,7 +6,8 @@ import { distToSegment } from '../sim/layout.ts';
 import { PALETTE } from './palette.ts';
 import { HALF } from '../sim/grid.ts';
 import { toyMaterial } from './materials.ts';
-import { stripMask } from './strip.ts';
+import { stripMask, drapeWatch } from './strip.ts';
+import { drapedMarks } from './groundtex.ts';
 import type { Point } from '../sim/grid.ts';
 import type { GroundView } from './groundtex.ts';
 import type { NightLight } from './nightlight.ts';
@@ -57,7 +58,7 @@ export function createRoadView(scene: THREE.Object3D, world: World, { night = nu
   const mat = toyMaterial({ roughness: 0.9, aoAttr: false });
   mat.side = THREE.DoubleSide;
   const grit = mx_noise_float(vec3(positionWorld.x.mul(0.4), 0, positionWorld.z.mul(0.4))).mul(0.06);
-  const albedo = mix(color(PALETTE.road), color(PALETTE.timber), attribute('aDeck', 'float')).mul(grit.add(1));
+  const albedo = drapedMarks(mix(color(PALETTE.road), color(PALETTE.timber), attribute('aDeck', 'float')).mul(grit.add(1)), ground);
   mat.colorNode = albedo;
   // Lamps stand on the verge, so their pools fall on the road too.
   if (night) mat.emissiveNode = night.light(albedo, positionWorld.xz.add(HALF).div(2 * HALF));
@@ -67,10 +68,12 @@ export function createRoadView(scene: THREE.Object3D, world: World, { night = nu
   // Roads lie flat on the ground, so their shadows show nothing.
   mesh.castShadow = false;
   scene.add(mesh);
+  // Bridge decks span the water, so they keep their height.
+  const drape = drapeWatch(world, geo, (i) => deck[i] === 1);
   return {
     mesh,
-    sync() {},
-    // Roads read the live ground atlas; nothing to clear.
+    sync() { drape(); },
+    // The next sync follows the restored ground; nothing to clear.
     reset() {},
     dispose() { scene.remove(mesh); geo.dispose(); mat.dispose(); },
   };

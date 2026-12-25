@@ -15,6 +15,8 @@ export interface Terrain {
   dirty: Rect | null;
   // Cells the fluid bed has not taken yet.
   bedDirty: Rect | null;
+  // Counts height changes, so each view can tell when to look again.
+  version: number;
 }
 
 const N = FINE.n;
@@ -95,7 +97,7 @@ export function buildTerrain(skel: Skeleton, rng: Rng): Terrain {
 
   carveRiver(h, skel);
   raiseIsle(h, skel, nz);
-  return { h, base: h.slice(), dirty: null, bedDirty: null };
+  return { h, base: h.slice(), dirty: null, bedDirty: null, version: 0 };
 }
 
 // Signed distance to the river funnel, as if its water were sea.
@@ -205,6 +207,7 @@ const union = (a: Rect | null, r: Rect) => (a
 // The view and the fluid bed each clear their own rect.
 function markDirty(t: Terrain, rect: Rect | null) {
   if (!rect) return rect;
+  t.version++;
   t.dirty = union(t.dirty, rect);
   t.bedDirty = union(t.bedDirty, rect);
   return rect;

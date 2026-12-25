@@ -1,7 +1,8 @@
 // Back gardens: draped ground with a style pattern, decor, picket fences and garden hedges.
 import * as THREE from 'three/webgpu';
 import { sharedInstances } from './instancing.ts';
-import { stripWatch, stripMask } from './strip.ts';
+import { stripWatch, stripMask, drapeWatch } from './strip.ts';
+import { drapedMarks } from './groundtex.ts';
 import { attribute, color, mix, step, fract, floor, hash, vec3, float, select, smoothstep, mx_noise_float, positionWorld, fwidth } from 'three/tsl';
 import { heightAt, normalAt } from '../sim/terrain.ts';
 import { YARD_STYLES, bilerp } from '../sim/yards.ts';
@@ -105,7 +106,7 @@ function groundGeometry(yards: Yard[], terrain: Terrain) {
   return geo;
 }
 
-function groundMaterial(night: NightLight | null) {
+function groundMaterial(night: NightLight | null, atlas: GroundView | null) {
   const mat = toyMaterial({ roughness: 0.95, aoAttr: false });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -2;
@@ -129,6 +130,7 @@ function groundMaterial(night: NightLight | null) {
   // A darker bed edge frames each yard.
   const e = H.sub(L.abs()), edge = e.x.min(e.y);
   c = c.mul(mix(float(0.82), float(1), smoothstep(0.1, 0.45, edge)));
+  c = drapedMarks(c, atlas);
   mat.colorNode = c;
   if (night) mat.emissiveNode = night.light(c, positionWorld.xz.add(HALF).div(2 * HALF));
   return mat;
@@ -142,7 +144,7 @@ export function createYardView(scene: THREE.Object3D, world: World, { night = nu
   const mats: THREE.Material[] = [];
   const mat = () => { const m = toyMaterial({ roughness: 0.85, aoAttr: false }); m.vertexColors = true; mats.push(m); return m; };
 
-  const ground = new THREE.Mesh(groundGeometry(layout.yards, terrain), groundMaterial(night));
+  const ground = new THREE.Mesh(groundGeometry(layout.yards, terrain), groundMaterial(night, atlas));
   stripMask(ground.material, atlas);
   const watched: Watched[] = [];
   const add = (mesh: THREE.InstancedMesh, items: Item[]) => { watched.push({ mesh, items }); group.add(mesh); };
@@ -171,13 +173,13 @@ export function createYardView(scene: THREE.Object3D, world: World, { night = nu
   mats.push(hedgeMat);
   const hedges = bays(layout.yardHedges, 3).map((b) => ({ ...b, sx: 0.85, sy: r.range(1.0, 1.25), sz: b.len + 0.9, tint: r.range(0.9, 1.08) }));
   if (hedges.length) add(instanced(hedgeGeo, hedgeMat, hedges, 'hedges'), hedges);
-  const strip = stripWatch(world, watched);
+  const strip = stripWatch(world, watched), drape = drapeWatch(world, ground.geometry);
 
   scene.add(group);
   return {
     group,
     drawCalls: () => group.children.length,
-    sync() { strip(); },
+    sync() { strip(); drape(); },
     reset() { strip.reset(); },
     dispose() {
       scene.remove(group);

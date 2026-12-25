@@ -26,3 +26,4 @@ Source: the private Havoc repo, branch `claude/project-thread-uywa76`, commit e6
 - `havocSince` and `beginHavoc` keep their names: they describe the game, not the old project.
 - `stimming-7y05` was a second, untyped port of the same source that reached `main` first (941990abf). This one replaces it.
 - Tom, 2026-12-24: "i mean emmerich -- rename back to havoc". The toy, its folder and its keys are `havoc` again.
+- Bugs fixed, 2026-12-24: gardens and roads now burn, soak and follow craters; fences, trees and props stand on a crater's rim; the tsunami's front breaks white (Classic); the rod's crater is wider and less deep, so its rim no longer draws as teeth.
