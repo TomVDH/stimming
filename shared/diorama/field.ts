@@ -1,4 +1,4 @@
-// The distance field of the block's big boxes, on a grid of cells. Pure: no three.js here.
+// The distance field of a diorama's big boxes, on a grid of cells. Pure: no three.js here.
 /** A box as its low and high corner, and the number of its tone. */
 export interface Block { lo: [number, number, number]; hi: [number, number, number]; tone: number }
 export interface Field { n: [number, number, number]; lo: [number, number, number]; hi: [number, number, number]; cell: number; dist: Float32Array<ArrayBuffer>; tone: Uint8Array<ArrayBuffer> }

@@ -16,14 +16,13 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `time.ts` | The hour: the sun, the sky's light, the lamps and the exposure |
 | `film.ts` | The shared Film over the finished frame |
 | `focus.ts` | What a close view looks at (pure, tested) |
-| `field.ts` | The distance field of the big boxes (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/rain.ts`, `scene/puddle.ts` | The drops, and the view that a wet street mirrors |
 | `scene/lamps.ts` | The night's lamps: arms on the tram poles, platform posts, the avenue's underpass |
 | `scene/folk.ts` | The people's shadows as rays |
 | `scene/grade.ts` | The shared Colour grade as the last step of every material |
 | `scene/light.ts` | Bounced light and traced sun shadows, on every lit material |
-| `scene/grey.ts` | The part lists, one mesh a kind, and the shader cuts |
+| `scene/grey.ts` | The block's parts and curbs (`shared/diorama/`), and the shader cuts |
 | `scene/skin.ts` | The block's materials, one surface a tone |
 | `scene/build.ts` | The block, level by level |
 | `scene/square.ts` | The station square: ground, roundabout, soil |
@@ -52,4 +51,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-field.test.mjs` tests `field.ts`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/diorama.test.mjs` tests the field and the parts in `shared/diorama/`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.

@@ -82,6 +82,7 @@
     "catalog/*.ts",
     "star/*.ts",
     "vehicles/*.ts",
+    "diorama/*.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
   ]

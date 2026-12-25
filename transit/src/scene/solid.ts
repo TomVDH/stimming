@@ -1,7 +1,7 @@
 // The block's big parts as a distance field on the graphics card, and the GLSL that walks through it.
 import { Data3DTexture, FloatType, LinearFilter, NearestFilter, RedFormat, RedIntegerFormat, UnsignedByteType } from 'three';
 import { BLOCK } from '../dims.ts';
-import { makeField, thicken } from '../field.ts';
+import { makeField, thicken } from '../../../shared/diorama/field.js';
 import { BLOCKS } from './grey.ts';
 import { f, uniforms, v3 } from './lit.ts';
 

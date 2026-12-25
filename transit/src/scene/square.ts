@@ -1,8 +1,7 @@
 // The station square behind the block: its ground, the roundabout and the soil under them.
 import { AVENUE, BLOCK, FAR, FAR_BACK, FLOOR, HALL_X, RAMP, RING, SQUARE, SQUARE_BACK, standY, STRIP, TURN, UNDER } from '../dims.ts';
 import { pose, TRACK, TRACK_IDS } from '../lanes.ts';
-import { curb } from './curb.ts';
-import { bend, box, into, plate, prism } from './grey.ts';
+import { bend, box, curb, into, plate, prism } from './grey.ts';
 import { park } from './park.ts';
 import { streetRails } from './rails.ts';
 import { signs } from './signs.ts';

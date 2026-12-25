@@ -140,7 +140,7 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 99 | The page |
+| `index.html` | 102 | The page |
 | `src/main.ts` | 59 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
@@ -149,7 +149,7 @@ Local copies of shared code: none.
 | `src/furniture.ts` | 55 | Where the stop poles, the lamp posts and the bollards stand (pure) |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 213 | Every size (pure) |
+| `src/dims.ts` | 212 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 315 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 274 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
@@ -158,7 +158,6 @@ Local copies of shared code: none.
 | `src/routes.ts` | 275 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 128 | The silhouettes: cards, ink, shadow |
-| `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
 | `src/weather.ts` | 41 | The weather choice, and how the ground wets and dries |
 | `src/scene/roofs.ts` | 17 | The bus shelters' roofs, for the rain and the wet ground |
@@ -179,14 +178,13 @@ Local copies of shared code: none.
 | `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 224 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 92 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 198 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/subway.ts` | 81 | The two subway lines in their hall, for when `SUBWAY` is true |
-| `src/scene/build.ts` | 178 | The block, level by level |
-| `src/scene/square.ts` | 155 | The station square: ground, roundabout, soil |
+| `src/scene/build.ts` | 177 | The block, level by level |
+| `src/scene/square.ts` | 154 | The station square: ground, roundabout, soil |
 | `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
 | `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
-| `src/scene/curb.ts` | 54 | The curbs and the gutter bands |
 | `src/scene/platform.ts` | 101 | The train platforms: the white line, the ribbed tiles, the track signs and the clocks |
 | `src/scene/furniture.ts` | 50 | The stop poles and the bollards |
 | `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
@@ -308,7 +306,7 @@ None.
 
 `tests/transit-rail.test.mjs`: trains keep left and trams right, each vehicle stops at its platform, a tram crosses on green and enters the ring only when it is clear, a tram touches no road vehicle, the turning tracks keep off kerbs, columns and each other, no car stops hard, the ring is open for more than half of the time, and the square's poles keep off the roads and crossings.
 
-`tests/transit-field.test.mjs`: the field is exact near a box and never too long, and no thin part has a gap.
+`tests/diorama.test.mjs` (the shared kit): the field is exact near a box and never too long, no thin part has a gap, and a slab leaves its holes open.
 
 `tests/transit-switches.test.mjs`: the crossover joins tracks 4 and 5, the siding ends between 3 and 4, each way is smooth, the switches lie past the platforms, and the shunter keeps clear of tracks 3 and 4.
 

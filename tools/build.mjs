@@ -163,6 +163,8 @@ menuEntries.push('shared/conditions.ts');
 menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
 menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+// Diorama kit: the parts of a cut-open block (stimming-mgeh).
+menuEntries.push(...readdirSync(join(root, 'shared/diorama')).filter(f => f.endsWith('.ts')).map(f => `shared/diorama/${f}`));
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
