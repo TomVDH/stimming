@@ -187,13 +187,13 @@ function bake(spot, D, map, open) {
       const ring = simplify(full, d > 2500 ? 1.5 : 0.7);
       if (ring.length < 3) continue;
       if (area(ring) < 0) ring.reverse();
-      (t['building:part'] ? parts : solids).push({ ring, mid, size, how, up: Math.max(surface(...mid), ...full.map(p => surface(...p))) - g, base: g - sink(d), h: Math.min(260, top), kind: size < 260 && top < 11 ? 0 : 1 });
+      (t['building:part'] ? parts : solids).push({ ring, mid, size, how, use: kind, lift: metres(t.min_height), up: Math.max(surface(...mid), ...full.map(p => surface(...p))) - g, base: g - sink(d), h: Math.min(260, top), kind: size < 260 && top < 11 ? 0 : 1 });
     }
   }
   // Where parts fill an outline, the parts stand and the outline goes.
   const whole = solids.filter(s => s.h < 12 || parts.reduce((sum, p) => sum + (inside(p.mid, s.ring) ? p.size : 0), 0) < s.size * 0.6);
   const all = [...whole, ...parts].sort((a, b) => Math.hypot(...a.mid) - Math.hypot(...b.mid));
-  if (open) writeFileSync(open, JSON.stringify(all.map(s => ({ ring: s.ring, base: +s.base.toFixed(2), h: +s.h.toFixed(1), up: +s.up.toFixed(1), how: s.how, size: Math.round(s.size), kind: s.kind }))));
+  if (open) writeFileSync(open, JSON.stringify(all.map(s => ({ ring: s.ring, base: +s.base.toFixed(2), h: +s.h.toFixed(1), up: +s.up.toFixed(1), how: s.how, size: Math.round(s.size), kind: s.kind, use: s.use, ...(s.lift && { lift: s.lift }) }))));
   const kept = cull(all, eyeGround);
 
   // The alley's ground each 5 m, from 25 m behind the eye.

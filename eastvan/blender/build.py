@@ -294,6 +294,51 @@ def facade():
     return n.done(n.new('ShaderNodeMixShader', i={0: hole, 1: wall, 2: glass}).outputs[0])
 
 
+def tower(name, bay, floor, hole, wall, glass, shine, lit, slab=0.0, by_floor=False, warm=(1.0, 0.62, 0.3)):
+    """A tower's wall. hole is (left, right, low, high) inside one bay of one floor.
+    slab paints each floor's edge white. by_floor lights whole office floors."""
+    n = Nodes(name)
+    uv = n.new('ShaderNodeSeparateXYZ', i={0: n.new('ShaderNodeUVMap').outputs[0]})
+    tone = n.new('ShaderNodeAttribute', attribute_name='tone').outputs[0]
+    key = n.new('ShaderNodeSeparateColor', i={0: tone}).outputs[0]
+    u, v = n.math('DIVIDE', uv.outputs[0], bay), n.math('DIVIDE', uv.outputs[1], floor)
+    fu, fv = n.math('FRACT', u), n.math('FRACT', v)
+    side = n.math('MULTIPLY', n.math('GREATER_THAN', fu, hole[0]), n.math('LESS_THAN', fu, hole[1]))
+    high = n.math('MULTIPLY', n.math('GREATER_THAN', fv, hole[2]), n.math('LESS_THAN', fv, hole[3]))
+    pane = n.math('MULTIPLY', side, high)
+    cell = lambda *k: n.new('ShaderNodeTexWhiteNoise', noise_dimensions='3D', i={'Vector': n.new('ShaderNodeCombineXYZ', i={0: k[0], 1: k[1], 2: k[2]}).outputs[0]}).outputs[0]
+    fl_u, fl_v = n.math('FLOOR', u), n.math('FLOOR', v)
+    on = n.math('GREATER_THAN', cell(fl_u, fl_v, key), 1 - lit)
+    if by_floor:
+        on = n.math('MULTIPLY', n.math('GREATER_THAN', cell(3.7, fl_v, key), 0.93), n.math('GREATER_THAN', cell(fl_u, fl_v, key), 0.45))
+    base = tone if wall is None else n.mix(0.35, wall, tone)
+    if slab:
+        base = n.mix(n.math('LESS_THAN', fv, slab), base, (0.60, 0.59, 0.56))
+        # Every third bay is a balcony, so it sits in shade.
+        deep = n.math('LESS_THAN', n.math('FRACT', n.math('DIVIDE', fl_u, 3.0)), 0.2)
+        glass_c = n.mix(n.math('MULTIPLY', deep, 0.7), glass, (0.012, 0.016, 0.018))
+    else:
+        glass_c = n.mix(n.math('MULTIPLY', cell(fl_u, fl_v, 9.1), 0.5), glass, tuple(c * 0.45 for c in glass))
+    solid = n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.75}).outputs[0]
+    clear = n.new('ShaderNodeBsdfPrincipled', i={'Base Color': glass_c, 'Roughness': shine, 'Specular IOR Level': 0.8, 'Emission Color': (*warm, 1), 'Emission Strength': n.math('MULTIPLY', on, 0.5)}).outputs[0]
+    return n.done(n.new('ShaderNodeMixShader', i={0: pane, 1: solid, 2: clear}).outputs[0])
+
+
+def warehouse():
+    """A low metal shed: ribs, dirt at the foot, one row of small windows."""
+    n = Nodes('Warehouse wall')
+    uv = n.new('ShaderNodeSeparateXYZ', i={0: n.new('ShaderNodeUVMap').outputs[0]})
+    tone = n.new('ShaderNodeAttribute', attribute_name='tone').outputs[0]
+    u, v = uv.outputs[0], uv.outputs[1]
+    rib = n.math('FRACT', n.math('DIVIDE', u, 0.6))
+    base = n.mix(n.math('MULTIPLY', n.math('LESS_THAN', rib, 0.16), 0.35), tone, (0.03, 0.03, 0.03))
+    base = n.mix(n.math('MULTIPLY', n.ramp(v, 2.2, 0.0), 0.4), base, (0.06, 0.05, 0.045))
+    fu = n.math('FRACT', n.math('DIVIDE', u, 5.5))
+    hole = n.math('MULTIPLY', n.math('MULTIPLY', n.math('GREATER_THAN', fu, 0.3), n.math('LESS_THAN', fu, 0.66)), n.math('MULTIPLY', n.math('GREATER_THAN', v, 3.3), n.math('LESS_THAN', v, 4.6)))
+    base = n.mix(hole, base, (0.02, 0.026, 0.03))
+    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': n.math('SUBTRACT', 0.7, n.math('MULTIPLY', hole, 0.55))}).outputs[0])
+
+
 def leaf(name, a, b):
     n = Nodes(name)
     c = n.mix(n.new('ShaderNodeObjectInfo').outputs['Random'], a, b)
@@ -308,7 +353,14 @@ M = {f'wall {k}': boards(f'Siding {k}', c, 0.13, wear=0.35) for k, c in WALLS}
 M.update({f'shake {k}': shakes(f'Shakes {k}', c) for k, c in WALLS})
 M.update({k: plain(k, c, 0.95, vary=0.14, scale=0.8, bump=0.7) for k, c in STUCCO})
 M.update({
-    'asphalt': asphalt(), 'ground': ground(), 'facade': facade(),
+    'asphalt': asphalt(), 'ground': ground(), 'facade': facade(), 'warehouse': warehouse(),
+    'condo': tower('Condo tower', 3.0, 2.9, (0.05, 0.97, 0.14, 1.0), (0.42, 0.42, 0.40), (0.035, 0.075, 0.08), 0.07, 0.05, slab=0.14),
+    'office': tower('Office tower', 1.6, 3.9, (0.07, 1.0, 0.16, 1.0), (0.05, 0.055, 0.06), (0.022, 0.034, 0.046), 0.05, 0.0, by_floor=True, warm=(1.0, 0.80, 0.55)),
+    'punched': tower('Concrete tower', 3.1, 3.2, (0.24, 0.78, 0.30, 0.80), None, (0.025, 0.03, 0.036), 0.12, 0.045),
+    'old brick': tower('Old brick block', 2.5, 3.9, (0.28, 0.72, 0.22, 0.78), None, (0.02, 0.022, 0.026), 0.15, 0.05),
+    'sail': plain('Tent fabric', (0.80, 0.80, 0.78), 0.7, vary=0.03, emit=((1.0, 0.86, 0.72), 0.05)), 'white steel': plain('White steel', (0.62, 0.63, 0.64), 0.45, vary=0.05),
+    'dome': plain('Dome panel', (0.42, 0.45, 0.48), 0.22, 0.85, vary=0.05), 'dome dark': plain('Dome panel, darker', (0.26, 0.29, 0.32), 0.26, 0.85, vary=0.05), 'red wall': plain('Red wall', (0.33, 0.035, 0.03), 0.6), 'bulb': plain('Dome light', (1, 0.8, 0.6), 0.4, emit=((1.0, 0.74, 0.45), 6.0)),
+    'pod glass': plain('Lookout glass', (0.03, 0.035, 0.04), 0.08, vary=0.0, emit=((1.0, 0.66, 0.34), 0.10)),
     'shingle': boards('Shingles', (0.075, 0.07, 0.07), 0.14, rough=0.95), 'shingle brown': boards('Brown shingles', (0.11, 0.07, 0.05), 0.14, rough=0.95),
     'cedar': planks('Cedar planks', (0.27, 0.16, 0.09)), 'grey cedar': planks('Old cedar planks', (0.24, 0.215, 0.185)),
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
@@ -934,6 +986,170 @@ def put(pts, mat, uv, col):
     tone.extend([(*col, 1)] * len(pts))
 
 
+BRICKS = [(0.30, 0.13, 0.085), (0.24, 0.10, 0.07), (0.36, 0.22, 0.14), (0.42, 0.33, 0.24), (0.28, 0.18, 0.13)]
+SKINS = ('warehouse', 'condo', 'office', 'punched', 'old brick')
+crowd = {}
+for s in D['city']:
+    if 'tower' in s:
+        g = crowd.setdefault(s['tower'], [0.0, 0.0])
+        g[0], g[1] = max(g[0], s['h']), g[1] + abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(s['ring'], s['ring'][1:] + s['ring'][:1]))) / 2
+
+
+def skin(s, east, own):
+    """The wall for a building, from its height, its footprint and its quarter."""
+    size = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(s['ring'], s['ring'][1:] + s['ring'][:1]))) / 2
+    h, size = crowd.get(s.get('tower'), (s['h'], size))
+    pick, use = own.random(), s.get('use')
+    if h > 38:
+        if use == 'office' or size > 2600:
+            return 'office' if pick < 0.62 else 'punched'
+        return 'condo' if pick < 0.68 else 'punched' if pick < 0.9 else 'office'
+    if h > 11:
+        if -3050 < east < -1700 and h < 32 and pick < 0.6:
+            return 'old brick'
+        return 'punched' if pick < 0.55 else 'condo' if pick < 0.8 else 'old brick'
+    return 'warehouse' if size > 700 else 'old brick' if -3050 < east < -1900 and pick < 0.5 else 'facade'
+
+
+# ---------- landmarks ----------
+# Each stands on its real site. The heights come from the map and from the city's survey.
+def site(e, n):
+    x, y = e * math.cos(AXIS) - n * math.sin(AXIS), e * math.sin(AXIS) + n * math.cos(AXIS)
+    z = ground_z(x, y) * (1 + 0.35 * smooth(3200, 7500, math.hypot(e, n)) if COMPOSED else 1)
+    return (*warp(e, n), z)
+
+
+def ring_at(c, r, z, n=32):
+    return [(c[0] + math.cos(2 * math.pi * k / n) * r, c[1] + math.sin(2 * math.pi * k / n) * r, c[2] + z) for k in range(n)]
+
+
+def loft(b, rows, mat):
+    """Walls between rings that hold the same number of points."""
+    for lo, hi in zip(rows, rows[1:]):
+        for k in range(len(lo)):
+            j = (k + 1) % len(lo)
+            b.face([lo[k], lo[j], hi[j], hi[k]], mat)
+
+
+def harbour_centre():
+    """A lookout like a saucer on a shaft, with a mast."""
+    b, c = Build('Harbour Centre lookout', CITY), site(-3278.5, 846)
+    loft(b, [ring_at(c, 5.6, 0), ring_at(c, 5.6, 126)], 'concrete')
+    loft(b, [ring_at(c, 5.6, 126), ring_at(c, 9, 128.5), ring_at(c, 15, 131)], 'white steel')
+    loft(b, [ring_at(c, 14.6, 131), ring_at(c, 14.6, 136.5)], 'pod glass')
+    loft(b, [ring_at(c, 14.6, 136.5), ring_at(c, 17.2, 137), ring_at(c, 17.2, 138.4), ring_at(c, 16.4, 138.4)], 'white steel')
+    loft(b, [ring_at(c, 16.4, 138.4), ring_at(c, 16.9, 143.6)], 'pod glass')
+    loft(b, [ring_at(c, 16.9, 143.6), ring_at(c, 19.6, 144.4), ring_at(c, 19.6, 147.2), ring_at(c, 17.5, 148.4), ring_at(c, 9.2, 149.6), ring_at(c, 9.2, 155.6), ring_at(c, 2.2, 156.4)], 'white steel')
+    b.face(ring_at(c, 2.2, 156.4), 'white steel')
+    b.tube((c[0], c[1], c[2] + 156), (c[0], c[1], c[2] + 168), 1.1, 0.7, 'white steel', 8)
+    b.tube((c[0], c[1], c[2] + 168), (c[0], c[1], c[2] + 177), 0.45, 0.15, 'white steel', 6)
+    b.done()
+
+
+def canada_place():
+    """Five sails across a pier. Each has two peaks, and valleys between."""
+    b, step, wide = Build('Canada Place sails', CITY), (21.5, 12.0), (69.0, -23.2)
+    mid = (-3199.0, 1291.0)
+    c = site(*mid)
+    start = (-3286.5 + 4 * step[0] - mid[0], 1273.6 + 4 * step[1] - mid[1])
+    at = lambda i, s, t, z: (c[0] + start[0] + step[0] * (t - i) + wide[0] * s, c[1] + start[1] + step[1] * (t - i) + wide[1] * s, c[2] + z)
+
+    def height(s, t):
+        # Fabric pulls into a cusp at each mast and hangs between the two.
+        near = min(abs(s - 0.3), abs(s - 0.7))
+        ridge = 27.5 + 12.2 * max(0.0, 1 - near / (0.2 if 0.3 < s < 0.7 else 0.3)) ** 1.5 + (4.0 if 0.3 < s < 0.7 else 0.0) * min(1.0, near / 0.1)
+        return 25.0 + (ridge - 25.0) * (1 - abs(2 * t - 1)) ** 1.55
+    ss, ts = [k / 20 for k in range(21)], [k / 8 for k in range(9)]
+    for i in range(5):
+        for a, d in zip(ss, ss[1:]):
+            for e, g in zip(ts, ts[1:]):
+                b.face([at(i, a, e, height(a, e)), at(i, d, e, height(d, e)), at(i, d, g, height(d, g)), at(i, a, g, height(a, g))], 'sail')
+        for s in (0.3, 0.7):
+            b.tube(at(i, s, 0.5, 20), at(i, s, 0.5, 44), 0.45, 0.2, 'white steel', 6)
+    deck = [at(4, -0.04, 0, 0), at(4, 1.04, 0, 0), at(0, 1.04, 1, 0), at(0, -0.04, 1, 0)]
+    up = [(x, y, z + 23.5) for x, y, z in deck]
+    for k in range(4):
+        b.face([deck[k], deck[(k + 1) % 4], up[(k + 1) % 4], up[k]], 'trim')
+    b.face(up, 'concrete')
+    b.done()
+
+
+def bc_place(outline):
+    """An oval bowl, a white fabric roof, and 36 masts that hold it by cables."""
+    b, mid = Build('BC Place', CITY), (-3263.0, -42.0)
+    c, n = site(*mid), 144
+
+    def reach(a):
+        # The distance to the outline in one direction.
+        dx, dy, best = math.cos(a), math.sin(a), 105.0
+        for p, q in zip(outline, outline[1:] + outline[:1]):
+            ax, ay, ex, ey = p[0] - mid[0], p[1] - mid[1], q[0] - p[0], q[1] - p[1]
+            det = dx * ey - dy * ex
+            if abs(det) > 1e-9:
+                t, u = (ax * ey - ay * ex) / det, (ax * dy - ay * dx) / det
+                if t > 0 and -1e-6 <= u <= 1 + 1e-6:
+                    best = t
+        return best
+    turn = [2 * math.pi * k / n for k in range(n)]
+    far = [reach(a) for a in turn]
+    row = lambda k, z, wave=0.0: [(c[0] + math.cos(a) * r * k, c[1] + math.sin(a) * r * k, c[2] + z + wave * abs(math.sin(18 * a))) for a, r in zip(turn, far)]
+    loft(b, [row(0.93, 0), row(0.96, 22)], 'concrete')
+    loft(b, [row(0.96, 22), row(0.99, 23.5), row(0.99, 26)], 'trim')
+    loft(b, [row(0.95, 26), row(0.95, 38)], 'glass')
+    loft(b, [row(0.95, 38), row(1.0, 39.5), row(1.0, 43)], 'white steel')
+    loft(b, [row(1.0, 43), row(0.86, 43.5, 4.0), row(0.66, 45.5, 3.6), row(0.44, 48.5, 1.2)], 'sail')
+    loft(b, [row(0.44, 48.5, 1.2), row(0.25, 51.5, 0.8), row(0.03, 56.5)], 'sail')
+    b.face(row(0.03, 56.5), 'white steel')
+    for i in range(36):
+        a = 2 * math.pi * i / 36
+        r = reach(a)
+        p = lambda k, z: (c[0] + math.cos(a) * r * k, c[1] + math.sin(a) * r * k, c[2] + z)
+        b.tube(p(1.0, 38), p(1.02, 69), 1.0, 0.6, 'white steel', 6)
+        b.tube(p(1.02, 68.5), p(0.45, 49.5), 0.16, 0.16, 'white steel', 4, False)
+        b.tube(p(1.02, 68.5), p(0.80, 45), 0.12, 0.12, 'white steel', 4, False)
+    b.done()
+
+
+def science_world():
+    """A ball of steel triangles with a light at the joints."""
+    b, c = Build('Science World', CITY), site(-2675, -415)
+    g = (1 + math.sqrt(5)) / 2
+    v = [Vector(p).normalized() for p in ((-1, g, 0), (1, g, 0), (-1, -g, 0), (1, -g, 0), (0, -1, g), (0, 1, g), (0, -1, -g), (0, 1, -g), (g, 0, -1), (g, 0, 1), (-g, 0, -1), (-g, 0, 1))]
+    f = [(v[i], v[j], v[k]) for i, j, k in ((0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1))]
+    joints = set()
+    for level in range(3):
+        f = [q for i, j, k in f for m in [((i + j).normalized(), (j + k).normalized(), (k + i).normalized())] for q in ((i, m[0], m[2]), (j, m[1], m[0]), (k, m[2], m[1]), m)]
+        if level == 1:
+            joints = {tuple(round(x, 4) for x in p) for q in f for p in q}
+    ball, r = Vector((c[0], c[1], c[2] + 27.5)), 20.5
+    for q in f:
+        if min(p.z for p in q) > -0.78:
+            b.face([ball + p * r for p in q], R.choice(('dome', 'dome', 'dome dark')))
+    for p in joints:
+        if p[2] > -0.6:
+            b.box(ball + Vector(p) * (r + 0.25), (0.45, 0.45, 0.45), 'bulb')
+    loft(b, [ring_at(c, 14.5, 0), ring_at(c, 14.5, 13)], 'red wall')
+    b.done()
+
+
+def taken(e, n, s):
+    """True when a landmark stands in place of this map building."""
+    if math.hypot(e + 3278.5, n - 846) < 13 and (s['h'] > 118 or 'lift' in s):
+        return True
+    x, y = e + 3199, n - 1291
+    along, over = x * 0.873 + y * 0.487, x * -0.487 + y * 0.873
+    if -66 < along < 108 and abs(over) < 44 and s['h'] > 21:
+        return True
+    return math.hypot(e + 3263, n + 42) < 88 or (math.hypot(e + 2675, n + 415) < 9)
+
+
+stadium = max((s for s in D['city'] if math.hypot(sum(p[0] for p in s['ring']) / len(s['ring']) + 3263, sum(p[1] for p in s['ring']) / len(s['ring']) + 42) < 30), key=lambda s: max(p[0] for p in s['ring']) - min(p[0] for p in s['ring']), default=None)
+harbour_centre()
+canada_place()
+if stadium:
+    bc_place(stadium['ring'])
+science_world()
+
 ROOF_OF = {'shingle': 1, 'flat roof': 2, 'shingle brown': 3, 'shingle green': 4, 'shingle grey': 5}
 for s in D['city']:
     ring, h = s['ring'], s['h']
@@ -941,6 +1157,8 @@ for s in D['city']:
         # The map has no height here. A spread keeps the roofs from one flat line.
         h *= R.uniform(0.82, 1.35)
     cx, cy = (sum(p[k] for p in ring) / len(ring) for k in (0, 1))
+    if taken(cx, cy, s):
+        continue
     ex, ey = warp(cx, cy)
     base = s['base'] * (1 + 0.35 * smooth(3200, 7500, math.hypot(cx, cy)) if COMPOSED else 1)
     # The parts of one tower share its colour.
@@ -948,6 +1166,9 @@ for s in D['city']:
     # One factor for all three channels. Three would turn concrete lilac and mint.
     dim = own.uniform(0.6, 1.1)
     col = tuple(c * dim * own.uniform(0.96, 1.04) for c in own.choice(TONES))
+    wear = skin(s, cx, own)
+    if wear == 'old brick':
+        col = tuple(c * own.uniform(0.7, 1.1) for c in own.choice(BRICKS))
     if 'box' in s:
         # A house: four walls, two gables, two slopes with eaves.
         x, y, w, d, turn = s['box']
@@ -966,18 +1187,20 @@ for s in D['city']:
             put([q(-k * (a + e), -k * (b + e), top - drop), q(k * (a + e), -k * (b + e), top - drop), q(k * (a + e), 0, top + up), q(-k * (a + e), 0, top + up)], roof, [(0, 0), (w, 0), (w, b * 1.3), (0, b * 1.3)], col)
         continue
     ring = [(p[0] + ex - cx, p[1] + ey - cy) for p in ring]
-    lo, top = base - 6, base + h
+    lo, top, face = base + s['lift'] if 'lift' in s else base - 6, base + h, len(ROOF_OF) + 1 + SKINS.index(wear) if wear in SKINS else 0
     if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) < 0:
         ring = ring[::-1]
     run = 0
     for a, b in zip(ring, ring[1:] + ring[:1]):
         n = math.dist(a, b)
-        put([(*a, lo), (*b, lo), (*b, top), (*a, top)], 0, [(run, -6), (run + n, -6), (run + n, h), (run, h)], col)
+        put([(*a, lo), (*b, lo), (*b, top), (*a, top)], face, [(run, lo - base), (run + n, lo - base), (run + n, h), (run, h)], col)
         run += n
+    if 'lift' in s:
+        put([(*p, lo) for p in ring[::-1]], 2, [tuple(p) for p in ring], col)
     put([(*p, top) for p in ring], 2, [tuple(p) for p in ring], col)
 me = bpy.data.meshes.new('City')
 me.from_pydata(v, [], f)
-for k in ('facade', *ROOF_OF):
+for k in ('facade', *ROOF_OF, *SKINS):
     me.materials.append(M[k])
 me.polygons.foreach_set('material_index', mats)
 me.uv_layers.new(name='UVMap').data.foreach_set('uv', [k for q in uvs for k in q])

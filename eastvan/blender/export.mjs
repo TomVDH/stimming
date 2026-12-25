@@ -57,6 +57,8 @@ const mapWins = id => (partsOf.get(id) ?? 0) > piecesOf.get(id);
 const stands = new Set(), gone = new Set(), blocked = new Set(), error = { guess: [], map: [] };
 let newer = 0, kept = 0, richer = 0;
 for (const s of solids) {
+  // A part that starts in the air, such as a tower's crown, stays as mapped.
+  if (s.lift) continue;
   const m = middle(s.ring), tests = [m, ...s.ring.map(([x, z]) => [m[0] + (x - m[0]) * 0.6, m[1] + (z - m[1]) * 0.6])], hits = tests.map(roofAt), share = hits.filter(h => h.length).length / tests.length;
   if (share < 0.5) continue;
   const under = [...new Set(hits.flat())], top = Math.max(...under.map(r => r.h)), told = s.how === 'height' || s.how === 'levels';
@@ -106,7 +108,7 @@ for (const s of solids) {
   const b = boxOf(s.ring), gable = s.kind === 0 && d < (s.measured ? 3600 : 2600) && s.size > b.size * 0.7;
   // A measured height runs to the ridge, so the walls stop lower.
   const up = s.measured && gable ? Math.min(Math.min(b.w, b.d) * 0.3, s.h * 0.35) : null;
-  city.push({ ring: s.ring.map(([x, z]) => [+x.toFixed(1), +(-z).toFixed(1)]), base: +s.base.toFixed(2), h: +(s.h - (up ?? 0)).toFixed(1), kind: s.kind, ...(up && { up: +up.toFixed(1) }), known: sure(s) || !!s.lent, ...(s.measured && { measured: true }), ...(s.tower && { tower: s.tower }), d: Math.round(d), ...(gable && { box: [b.x, b.y, b.w, b.d, b.turn].map(v => +v.toFixed(3)) }) });
+  city.push({ ring: s.ring.map(([x, z]) => [+x.toFixed(1), +(-z).toFixed(1)]), base: +s.base.toFixed(2), h: +(s.h - (up ?? 0)).toFixed(1), kind: s.kind, ...(up && { up: +up.toFixed(1) }), use: s.use, ...(s.lift && { lift: s.lift }), known: sure(s) || !!s.lent, ...(s.measured && { measured: true }), ...(s.tower && { tower: s.tower }), d: Math.round(d), ...(gable && { box: [b.x, b.y, b.w, b.d, b.turn].map(v => +v.toFixed(3)) }) });
 }
 
 const centres = solids.map(s => middle(s.ring)), trees = [];

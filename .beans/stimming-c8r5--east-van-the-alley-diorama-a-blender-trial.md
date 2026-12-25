@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:57:19Z
-updated_at: 2026-12-25T11:11:16Z
+updated_at: 2026-12-25T11:46:04Z
 parent: stimming-fyt4
 ---
 
@@ -40,3 +40,5 @@ Tom, 2026-12-25: "let's try with blender first here for the heck of it". The thr
 - Tom: "Use the city's heights". The city's 2009 roof pieces now set the heights in Strathcona and the Downtown Eastside. My guesses there were typically 2.0 m off, OpenStreetMap 1.5 m. 26 newer, taller buildings stay as mapped.
 
 - Tom: "Download downtown roofs". 5,226 pieces for downtown. 195 newer, taller buildings and 606 with more parts on the map stay as mapped. All parts of one tower share a colour now. Harbour Centre's disc, Canada Place, BC Place and Science World are still plain blocks.
+
+- Tom: "Build them". Harbour Centre's lookout, the Canada Place sails, BC Place and Science World stand on their real sites. Sites, outlines and most heights come from OpenStreetMap and the city's survey; masts, sail shape and dome panels are judged by eye. Towers have four walls now: condo, office, concrete and old brick; low sheds have a fifth. Parts that start in the air (`min_height`) no longer reach the ground. From the alley only Harbour Centre shows clearly.
