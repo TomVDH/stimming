@@ -1,13 +1,13 @@
 ---
 # stimming-ivh5
 title: 'East Van: the alley diorama in three.js WebGPU'
-status: todo
+status: in-progress
 type: task
 priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-25T18:52:12Z
+updated_at: 2026-12-25T19:04:41Z
 parent: stimming-fyt4
 ---
 
@@ -29,3 +29,14 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - The picture to match: `eastvan/blender/out/evening-composed.png` (local).
 
 - After the cut (eastvan/blender/cut.py): 352k triangles drawn, 195k of them unique, 314k vertices, 13,641 plants placed as copies. The cut model may now be small enough to load as a file. Its compressed size is not measured.
+
+
+## First WebGPU page, 2026-12-25
+
+Tom: "Start three.js". eastvan/spike-alley.html draws the cut scene on WebGPU, and on WebGL2 with ?gl.
+- The model loads as one file of 1.42 MB, so the recipe is not ported; only the paints are, in TSL (alley-paints.js). Their numbers come from build.py.
+- Shared modules in use: the physical sky (atmosphere-tsl.ts), Colour grade (grade-tsl.ts), backend.ts. Daytime, Weather, clouds and rain are not joined yet.
+- 365k triangles and 50 draw calls in a still frame. Shadows draw only after a move.
+- Rough time on this Mac, with other work running (load 30 to 50) and a hidden pane: about 16 to 21 ms at 2560 by 1600, 5 to 7 ms at 1280 by 800. The pixels cost the time, not the triangles.
+- Correction: 352k was a wrong count. Eight middle trees were left whole and not counted, so the cut was really 401k. They are cut now: 364k.
+- Not there yet: soft shade in corners and under eaves, houses and poles mirrored in the puddles, the hour control, clouds and rain, glow round the sun.

@@ -3,7 +3,7 @@
 #   Blender -b --factory-startup -P build.py -- scene.json pole.json out.blend out.png [width samples true|composed]
 # The far view can be true to the map, or composed: a nearer downtown, mountains further left.
 # World: x east, y north, z up, metres. The alley's own frame: X right, Y down the alley.
-import bpy, json, math, random, sys
+import bpy, inspect, json, math, random, sys
 from mathutils import Matrix, Vector
 
 SCENE, POLE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
@@ -152,6 +152,18 @@ class Nodes:
         return self.mat
 
 
+def told(make):
+    """Writes a material's own numbers on it, so the engine reads the same ones."""
+    def with_numbers(*a, **k):
+        said = inspect.signature(make).bind(*a, **k)
+        said.apply_defaults()
+        mat = make(*a, **k)
+        mat['spec'] = json.dumps({'kind': make.__name__, **{q: v for q, v in said.arguments.items() if q != 'name'}})
+        return mat
+    return with_numbers
+
+
+@told
 def plain(name, color, rough=0.8, metal=0.0, vary=0.12, scale=3.0, bump=0.0, emit=None, shine=0.5):
     n = Nodes(name)
     pos = n.new('ShaderNodeNewGeometry').outputs['Position']
@@ -165,6 +177,7 @@ def plain(name, color, rough=0.8, metal=0.0, vary=0.12, scale=3.0, bump=0.0, emi
     return n.done(n.new('ShaderNodeBsdfPrincipled', i=i).outputs[0])
 
 
+@told
 def boards(name, color, pitch, upright=False, rough=0.75, wear=0.25):
     """Siding, shingles or planks: lines on the UV map, which is in metres."""
     n = Nodes(name)
@@ -181,6 +194,7 @@ def boards(name, color, pitch, upright=False, rough=0.75, wear=0.25):
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': rough, 'Normal': n.bump(f, 0.5, 0.02)}).outputs[0])
 
 
+@told
 def shakes(name, color):
     """Cedar shingles on a wall: courses, with a joint and a tone for each shingle."""
     n = Nodes(name)
@@ -190,12 +204,14 @@ def shakes(name, color):
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': b.outputs[0], 'Roughness': 0.9, 'Specular IOR Level': 0.2, 'Normal': n.bump(f, 0.5, 0.02)}).outputs[0])
 
 
+@told
 def bricks():
     n = Nodes('Brick')
     b = n.new('ShaderNodeTexBrick', i={'Vector': n.new('ShaderNodeUVMap').outputs[0], 'Color1': (0.24, 0.07, 0.04, 1), 'Color2': (0.14, 0.045, 0.03, 1), 'Mortar': (0.28, 0.25, 0.22, 1), 'Scale': 1.0, 'Mortar Size': 0.008, 'Brick Width': 0.21, 'Row Height': 0.075})
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': b.outputs[0], 'Roughness': 0.9}).outputs[0])
 
 
+@told
 def planks(name, color):
     """Upright wood: long grain, and a tone for each plank."""
     n = Nodes(name)
@@ -207,6 +223,7 @@ def planks(name, color):
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.85, 'Specular IOR Level': 0.25, 'Normal': n.bump(grain, 0.35, 0.01)}).outputs[0])
 
 
+@told
 def polewood():
     """A treated pole: brown, silvered in long streaks, split by dry checks."""
     n = Nodes('Pole wood')
@@ -221,6 +238,7 @@ def polewood():
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.88, 'Specular IOR Level': 0.25, 'Normal': n.bump(h, 0.6, 0.012)}).outputs[0])
 
 
+@told
 def cans():
     """Transformer paint: grey enamel with rain streaks and a little rust."""
     n = Nodes('Transformer enamel')
@@ -231,6 +249,7 @@ def cans():
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.42, 'Coat Weight': 0.15}).outputs[0])
 
 
+@told
 def asphalt():
     """Old alley asphalt: stones in tar, cracks, damp round old rain, dirt at the edges."""
     n = Nodes('Asphalt')
@@ -272,6 +291,7 @@ def asphalt():
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': rough, 'Normal': b, 'Specular IOR Level': shine}).outputs[0])
 
 
+@told
 def gravel():
     """Loose crushed stone for the car pads."""
     n = Nodes('Gravel')
@@ -283,6 +303,7 @@ def gravel():
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 1.0, 'Specular IOR Level': 0.04, 'Normal': n.bump(n.math('MULTIPLY', a.outputs[0], -1.0), 0.9, 0.02)}).outputs[0])
 
 
+@told
 def ground():
     """Grass near, roofs and streets far, forest on the hills, and the sea."""
     n = Nodes('Ground')
@@ -304,6 +325,7 @@ def ground():
     return n.done(n.new('ShaderNodeMixShader', i={0: n.math('GREATER_THAN', sea, 0.5), 1: soil, 2: water}).outputs[0])
 
 
+@told
 def facade():
     """City walls: floors and windows on a UV map in metres. The tone is per building."""
     n = Nodes('City wall')
@@ -319,6 +341,7 @@ def facade():
     return n.done(n.new('ShaderNodeMixShader', i={0: hole, 1: wall, 2: glass}).outputs[0])
 
 
+@told
 def tower(name, bay, floor, hole, wall, glass, shine, lit, slab=0.0, by_floor=False, warm=(1.0, 0.62, 0.3)):
     """A tower's wall. hole is (left, right, low, high) inside one bay of one floor.
     slab paints each floor's edge white. by_floor lights whole office floors."""
@@ -349,6 +372,7 @@ def tower(name, bay, floor, hole, wall, glass, shine, lit, slab=0.0, by_floor=Fa
     return n.done(n.new('ShaderNodeMixShader', i={0: pane, 1: solid, 2: clear}).outputs[0])
 
 
+@told
 def warehouse():
     """A low metal shed: ribs, dirt at the foot, one row of small windows."""
     n = Nodes('Warehouse wall')
@@ -364,6 +388,7 @@ def warehouse():
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': n.math('SUBTRACT', 0.7, n.math('MULTIPLY', hole, 0.55))}).outputs[0])
 
 
+@told
 def leaf(name, a, b):
     n = Nodes(name)
     c = n.mix(n.new('ShaderNodeObjectInfo').outputs['Random'], a, b)

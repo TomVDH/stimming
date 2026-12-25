@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>East Van: the alley</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #c9d2d8; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#dev { position: fixed; inset: auto auto 12px 12px; width: auto; height: auto; max-width: calc(100vw - 24px); box-sizing: border-box; border-radius: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: rgb(20 22 26 / 0.82); color: #fff; padding: 6px; }
+#dev output { min-width: 5ch; font-variant-numeric: tabular-nums; }
+#dev[hidden] { display: none; }
+#read { font: 500 12px/1.3 "B612", sans-serif; padding: 0 8px; }
+#credit { position: fixed; right: 12px; top: 12px; max-width: 40vw; text-align: right; font: 500 11px/1.4 "B612", sans-serif; color: #22282c; }
+#credit a { color: inherit; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="An East Van back alley in spring, with downtown Vancouver and the mountains behind"></canvas>
+<div id="credit"><a href="https://www.openstreetmap.org/copyright">Buildings © OpenStreetMap contributors (ODbL)</a><br>Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved<br>Contains information licensed under the <a href="https://opendata.vancouver.ca/pages/licence/">Open Government Licence – Vancouver</a></div>
+<div id="dev" class="sg-ui" hidden></div>
+<p id="fail" hidden></p>
+<script type="module">
+// The alley on WebGPU. It draws on input only; ?dev shows the rows, ?bench runs free.
+import * as GPU from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { startRenderer } from '../shared/backend.js';
+import { makeGrade } from '../shared/grade-tsl.js';
+import { makeAlley } from './alley.js';
+
+const query = new URLSearchParams(location.search), fail = document.getElementById('fail');
+try {
+  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas: document.getElementById('c'), antialias: true, reversedDepthBuffer: true, trackTimestamp: query.has('bench') });
+  const canvas = renderer.domElement;
+  renderer.toneMapping = GPU.NoToneMapping;
+  renderer.shadowMap.enabled = true;
+  const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url));
+  // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
+  const grade = makeGrade(TSL, GPU, { look: { curve: 7, dither: 1 }, changed: () => ask() });
+  const pipe = new GPU.RenderPipeline(renderer, grade.node(TSL.pass(alley.scene, alley.cam, { samples: 4 }).getTextureNode()));
+  pipe.outputColorTransform = false;
+  const { head } = alley, num = (k, d) => (query.has(k) ? +query.get(k) : d);
+  const pov = { bearing: num('bearing', head.bearing), pitch: head.pitch, lens: head.lens, side: 0, lift: 0 };
+  const light = { haze: num('haze', 0.006), hazeKm: 0.9, air: num('air', 0.045), fill: num('fill', 2.2), exposure: num('ev', -0.9), contrast: num('con', 1.16), sat: num('sat', 1.1), temp: num('temp', -52), tint: num('tint', 8) }, drag = { turn: 0, tilt: 0 };
+  let queued = 0, frames = 0;
+  const relight = () => { alley.light(light); grade.set({ ev: light.exposure, contrast: light.contrast, sat: light.sat, temp: light.temp, tint: light.tint }); };
+  function draw() {
+    queued = 0;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w < 2 || h < 2) return;
+    alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
+    pipe.render();
+    frames++;
+    const i = renderer.info.render, read = document.getElementById('read');
+    if (read && !query.has('bench')) read.textContent = `${backend} · ${i.drawCalls} calls · ${(i.triangles / 1000).toFixed(0)}k triangles with shadows`;
+  }
+  const ask = () => { queued ||= requestAnimationFrame(draw); };
+  const fit = () => { renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); };
+  relight(); fit(); draw();
+  new ResizeObserver(() => { fit(); ask(); }).observe(canvas);
+
+  // The drag is a small look round, never a walk.
+  let from = null;
+  const clamp = (v, m) => Math.min(m, Math.max(-m, v));
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointermove', e => {
+    if (!from) return;
+    const k = alley.cam.fov / canvas.clientHeight;
+    drag.turn = clamp(drag.turn - (e.clientX - from[0]) * k, 9);
+    drag.tilt = clamp(drag.tilt + (e.clientY - from[1]) * k, 2);
+    from = [e.clientX, e.clientY];
+    ask();
+  });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, () => { from = null; });
+
+  if (query.has('dev') || query.has('bench')) {
+    const dev = document.getElementById('dev');
+    const rows = [[pov, 'bearing', 'Bearing', 280, 304, 0.5, '°'], [pov, 'pitch', 'Pitch', -4, 6, 0.1, '°'], [pov, 'lens', 'Lens', 24, 60, 1, ' mm'], [pov, 'side', 'Side step', -0.6, 0.6, 0.05, ' m'], [pov, 'lift', 'Eye lift', -0.2, 0.2, 0.02, ' m'], [light, 'exposure', 'Exposure', -4, 3, 0.1, ' EV'], [light, 'contrast', 'Contrast', 0.7, 1.8, 0.02, '×'], [light, 'sat', 'Saturation', 0, 2, 0.05, '×'], [light, 'temp', 'Warmth', -120, 120, 5, ' mired'], [light, 'fill', 'Sky light', 0, 4, 0.1, '×'], [light, 'haze', 'Haze in the sky', 0, 0.06, 0.002, ' per km'], [light, 'air', 'Low air', 0, 0.2, 0.005, ' per km']];
+    for (const [bag, key, label, min, max, step, unit] of query.has('dev') ? rows : []) {
+      const el = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
+      el.className = 'sg-slider';
+      Object.assign(input, { type: 'range', min, max, step, value: bag[key] });
+      const show = () => { out.textContent = bag[key] + unit; };
+      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); ask(); });
+      el.append(Object.assign(document.createElement('span'), { textContent: label }), input, out);
+      dev.append(el); show();
+    }
+    dev.append(Object.assign(document.createElement('span'), { id: 'read' }));
+    dev.hidden = false;
+    window.alley = { alley, grade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
+  }
+  if (query.has('bench')) {
+    // The graphics card's own time for one still frame. A hidden pane cannot spoil it.
+    const card = [];
+    for (let i = 0; i < 30; i++) {
+      // A pass draws once for each screen frame.
+      await new Promise(requestAnimationFrame);
+      draw();
+      await renderer.resolveTimestampsAsync('render');
+      card.push(renderer.info.render.timestamp);
+    }
+    window.alley.card = card;
+    const read = document.getElementById('read'), gaps = [];
+    let last = 0;
+    const run = t => {
+      if (last) gaps.push(t - last);
+      last = t;
+      draw();
+      if (gaps.length === 120) {
+        gaps.sort((a, b) => a - b);
+        const said = `${backend} · ${canvas.width}×${canvas.height} · median ${gaps[60].toFixed(1)} ms · slow frame ${gaps[113].toFixed(1)} ms`;
+        read.textContent = window.alley.bench = said;
+        gaps.length = 0;
+      }
+      requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
+  }
+} catch (err) {
+  fail.textContent = 'The alley did not start. It needs WebGPU or WebGL2.';
+  fail.hidden = false;
+  throw err;
+}
+</script>
+</body>
+</html>

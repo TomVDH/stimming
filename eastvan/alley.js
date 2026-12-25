@@ -1,0 +1,205 @@
+// The alley between Venables and Adanac, for WebGPURenderer.
+// eastvan/blender makes the scene; pack.py writes it to data/alley.bin.gz.
+// Metres: x east, y up, z south. The eye stands near 0, 0.
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import { AIR_KM, makeSkyBake } from '../shared/atmosphere-tsl.js';
+import { makePaints } from './alley-paints.js';
+
+/** Reads the packed scene: its head and a reader for each kind of stream. */
+export async function readScene(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`The alley did not load: ${res.status}`);
+  const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const text = new DataView(buf).getUint32(0, true), base = 4 + text;
+  return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, text))), take: (Kind, [at, n]) => new Kind(buf, base + at, n), base, buf };
+}
+
+/** Undoes packed() of pack.py: 16 bit steps, high bytes first. */
+export function unpack({ buf, base }, { at, n, lo, step }) {
+  const c = lo.length, bytes = new Uint8Array(buf, base + at, n * c * 2), out = new Float32Array(n * c);
+  for (let k = 0; k < c; k++) {
+    for (let i = 0, q = 0; i < n; i++) {
+      const j = k * n + i;
+      q = (q + (bytes[j] << 8) + bytes[n * c + j]) & 65535;
+      out[i * c + k] = lo[k] + q * step[k];
+    }
+  }
+  return out;
+}
+
+/** Joins parts of one family into one geometry. Each face keeps its own corners and normal. */
+export function joinFaces(data, parts) {
+  const all = parts.map(p => ({ pos: unpack(data, p.pos), uv: p.uv && unpack(data, p.uv), mat: data.take(Uint8Array, p.mat), len: data.take(Uint8Array, p.len), tone: p.tone && data.take(Uint8Array, p.tone) }));
+  const n = all.reduce((s, p) => s + p.pos.length / 3, 0), tris = all.reduce((s, p) => s + p.len.reduce((a, k) => a + k - 2, 0), 0);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), mat = new Float32Array(n), index = new Uint32Array(tris * 3);
+  const uv = all[0].uv && new Float32Array(n * 2), tone = all[0].tone && new Float32Array(n * 3);
+  let v = 0, t = 0;
+  for (const p of all) {
+    pos.set(p.pos, v * 3);
+    uv?.set(p.uv, v * 2);
+    for (let f = 0, a = 0; f < p.len.length; f++) {
+      const k = p.len[f], P = p.pos, i = a * 3;
+      // Newell's sum holds for a face with a very short edge.
+      let x = 0, y = 0, z = 0;
+      for (let e = 0; e < k; e++) {
+        const q = i + e * 3, r = i + ((e + 1) % k) * 3;
+        x += (P[q + 1] - P[r + 1]) * (P[q + 2] + P[r + 2] - 2 * P[i + 2]);
+        y += (P[q + 2] - P[r + 2]) * (P[q] + P[r] - 2 * P[i]);
+        z += (P[q] - P[r]) * (P[q + 1] + P[r + 1] - 2 * P[i + 1]);
+      }
+      const d = Math.hypot(x, y, z) || 1;
+      for (let e = 0; e < k; e++) {
+        nor.set([x / d, y / d, z / d], (v + e) * 3);
+        mat[v + e] = p.mat[f];
+        if (tone) for (let c = 0; c < 3; c++) tone[(v + e) * 3 + c] = (p.tone[f * 3 + c] / 255) ** 2;
+      }
+      for (let e = 1; e < k - 1; e++) { index[t++] = v; index[t++] = v + e; index[t++] = v + e + 1; }
+      a += k; v += k;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('mat', new THREE.BufferAttribute(mat, 1));
+  if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (tone) g.setAttribute('tone', new THREE.BufferAttribute(tone, 3));
+  g.setIndex(new THREE.BufferAttribute(index, 1));
+  return g;
+}
+
+/** Joins the smooth land parts. Shared corners give smooth normals. */
+function joinLand(data, parts) {
+  const all = parts.map(p => ({ pos: data.take(Float32Array, p.pos), index: data.take(Uint32Array, p.index), sea: data.take(Uint8Array, p.sea) }));
+  const pos = [], index = [], sea = [];
+  for (const p of all) {
+    const base = pos.length / 3;
+    for (const x of p.pos) pos.push(x);
+    for (const i of p.index) index.push(i + base);
+    for (const s of p.sea) sea.push(s);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('sea', new THREE.Float32BufferAttribute(sea, 1));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Builds the scene. light() sets the sun; look() aims the camera. */
+export async function makeAlley(renderer, url) {
+  const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, smoothstep, uniform, vec3, vec4 } = TSL;
+  const data = await readScene(url), { head } = data;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
+  const u = { sun: uniform(new THREE.Vector3(...head.sun)), sunC: uniform(new THREE.Vector3()), air: uniform(0.045) };
+
+  // The shared physical sky, and the sky's own colour for far air.
+  const sky = makeSkyBake(THREE, TSL, renderer, { width: 1536, height: 512 });
+  const horizon = d => sky.at(normalize(vec3(d.x, 0.012, d.z)));
+  const dome = new THREE.NodeMaterial();
+  dome.side = THREE.BackSide;
+  dome.depthWrite = dome.depthTest = false;
+  dome.fragmentNode = Fn(() => {
+    const d = normalize(positionWorld.sub(cameraPosition)).toVar();
+    const c = sky.at(normalize(vec3(d.x, max(d.y, 0.003), d.z)));
+    return vec4(c.add(sky.A.disc(d, u.sun, 0.00465).mul(u.sunC).mul(40)), 1);
+  })();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(60000, 32, 16), dome);
+  ball.renderOrder = -1;
+  ball.frustumCulled = false;
+  scene.add(ball);
+  // Low air between here and the hills, per km. The sky map does not hold it.
+  const thick = u.air.add((AIR_KM.gas[0] + AIR_KM.gas[1] + AIR_KM.gas[2]) / 3);
+  scene.fogNode = fog(horizon(normalize(positionWorld.sub(cameraPosition))), float(1).sub(exp(length(positionWorld.sub(cameraPosition)).div(-1000).mul(thick))));
+
+  // The fill: the sky above, and pale ground below.
+  const room = new THREE.Scene(), roomMat = new THREE.NodeMaterial();
+  roomMat.side = THREE.BackSide;
+  roomMat.fragmentNode = Fn(() => {
+    const d = normalize(positionWorld).toVar();
+    const up = sky.at(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
+    const down = horizon(d).mul(0.10).add(u.sunC.mul(max(u.sun.y, 0)).mul(0.03));
+    // Bright low haze greys the shade: clear sky alone turns it cobalt.
+    const c = mix(down, up, smoothstep(-0.05, 0.02, d.y)).toVar();
+    return vec4(mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.4), 1);
+  })();
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), roomMat));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+
+  const sun = new THREE.DirectionalLight(0xffffff, 1);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { near: 1, far: 1200 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.03;
+  const csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 420, mode: 'practical', lightMargin: 260 });
+  sun.shadow.shadowNode = csm;
+  scene.add(sun, sun.target);
+
+  const paints = makePaints(THREE, TSL, head.materials, u);
+  const put = (g, m, shade = true) => {
+    const mesh = new THREE.Mesh(g, m);
+    mesh.castShadow = shade;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  for (const family of new Set(head.still.map(p => p.family))) put(joinFaces(data, head.still.filter(p => p.family === family)), paints[family]).name = family;
+  put(joinLand(data, head.smooth), paints.ground, false).name = 'land';
+  const at = new THREE.Object3D();
+  at.rotation.order = 'YXZ';
+  for (const p of head.plants) {
+    const spots = unpack(data, p.spots), n = spots.length / 5;
+    const mesh = new THREE.InstancedMesh(joinFaces(data, [p]), paints.leaf, n);
+    for (let i = 0; i < n; i++) {
+      const [x, y, z, turn, size] = spots.subarray(i * 5, i * 5 + 5);
+      at.position.set(x, y, z); at.rotation.y = turn; at.scale.setScalar(size); at.updateMatrix();
+      mesh.setMatrixAt(i, at.matrix);
+    }
+    mesh.name = p.name;
+    mesh.castShadow = !p.name.includes('sparse');
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+
+  let env = null, seen = '';
+  return {
+    scene, cam, head, sun, csm, u, sky,
+    /** Sets the sun by its unit direction, the haze and the low air per km, and the sky's fill. */
+    light({ dir = head.sun, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
+      scene.environmentIntensity = fill;
+      u.sun.value.set(...dir);
+      u.air.value = air;
+      sky.render({ dir, sunE: 20, eyeKm: 0.06, haze, hazeKm });
+      const c = sky.sunShare(dir[1]).map(k => k * 20), top = Math.max(...c, 1e-6);
+      u.sunC.value.set(...c);
+      sun.color.setRGB(c[0] / top, c[1] / top, c[2] / top);
+      sun.intensity = top;
+      sun.position.set(...dir).multiplyScalar(400);
+      env?.dispose();
+      env = pmrem.fromScene(room, 0, 0.1, 100);
+      scene.environment = env.texture;
+    },
+    /** pov: bearing and pitch in degrees, lens in mm, steps from the eye in metres. */
+    look({ bearing, pitch, lens, side = 0, lift = 0 }, w, h) {
+      const b = bearing * Math.PI / 180, p = pitch * Math.PI / 180;
+      cam.position.set(head.eye[0] + Math.cos(b) * side, head.eye[1] + lift, head.eye[2] + Math.sin(b) * side);
+      cam.fov = 2 * Math.atan(12 / lens) * 180 / Math.PI;
+      cam.aspect = w / h;
+      cam.lookAt(cam.position.x + Math.sin(b) * Math.cos(p), cam.position.y + Math.sin(p), cam.position.z - Math.cos(b) * Math.cos(p));
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+      // The scene stands still, so its shadows draw only after a move.
+      const now = [...cam.matrixWorld.elements, cam.fov, cam.aspect, ...u.sun.value].join();
+      if (now === seen) return;
+      // The first frame makes the shadow cameras.
+      if (!csm.lights.length) return;
+      seen = now;
+      csm.updateFrustums();
+      for (const l of csm.lights) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }
+    },
+  };
+}

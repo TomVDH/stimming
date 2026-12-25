@@ -96,14 +96,14 @@ def cut(blend, runs):
         k, m = keep[first[i]:first[i + 1]], o.data
         assert len(k) == len(m.polygons), 'The rays saw another scene.'
         before += tris[m.name]
-        solo = m.users == 1 or m.name in few
+        solo = m.name in few or m.users == 1 and m.name not in whole
         if not k.any():
             bpy.data.objects.remove(o)
             continue
         if m.name in few:
             # A shape with few plants is cheaper as cut copies.
             o.data = m = m.copy()
-        elif m.users > 1 or m.name in whole:
+        if not solo:
             # Plants share one shape, so a plant stays whole.
             whole.add(m.name)
             after += tris[m.name]
