@@ -1,13 +1,13 @@
 ---
 # stimming-cv5k
 title: 'Car wash: shot: a hard black stripe lies on the concrete right of the car'
-status: in-progress
+status: completed
 type: bug
 priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:12Z
-updated_at: 2026-12-25T08:53:09Z
+updated_at: 2026-12-25T08:53:40Z
 parent: stimming-pgku
 ---
 
@@ -23,8 +23,8 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 
 - [x] Tom picks it (2026-12-25: "Make it a grate")
 - [x] The change, alone: the grate has paler steel bars over dark slots and a pale steel frame (the ground code in `carwash/src/scene/outside.ts`)
-- [ ] A look in motion; Tom's verdict
-- [ ] Toy doc updated
+- [x] A look in motion; Tom's verdict: keep (2026-12-25)
+- [x] Toy doc updated: no line names the grate
 
 ## Finding, 2026-12-25
 
@@ -41,3 +41,7 @@ The line is not a shadow. It is the drain grate across the lane: a dark barred s
 **Change (Tom picks):** make it read as a grate (a pale steel frame round it and a glint on the bars), or make it shorter, or leave it.
 
 Looked in the app pane, 874 x 1257: the black stripe is now a row of pale bars. The frame is too thin to see from the shot. tsc clean. The console errors seen are the dev server's connection resets.
+
+## Summary of Changes
+
+The stripe was the drain grate across the lane. It now has pale steel bars over dark slots and a steel frame.
