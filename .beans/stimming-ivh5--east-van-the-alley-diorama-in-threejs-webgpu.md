@@ -3,10 +3,11 @@
 title: 'East Van: the alley diorama in three.js WebGPU'
 status: todo
 type: task
+priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-25T08:48:45Z
+updated_at: 2026-12-25T09:02:55Z
 parent: stimming-fyt4
 ---
 
@@ -18,3 +19,11 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [ ] Low houses in place of the big block on the right
 - [ ] The inlet opens behind them; the mountains swing left (Tom decides)
 - [ ] Light and the Hour control, then the plan's steps 5 to 10
+
+## From the Blender trial (measured 2026-12-25)
+
+- Tom asks if the scene can run with stimming's weather and shaders. Yes, when three.js draws it; Blender's own light and materials do not come over.
+- Port the recipe, not the model: houses, garages, fences and poles are rules in `eastvan/blender/build.py`, so code makes them in the page. As plain GLB, alley and houses are 20.8 MB, over the size budget.
+- Triangles: alley 117k, houses 161k, city 25k, land 166k. Plants draw 9.9 million and need far fewer trees, lighter far trees and less grass.
+- Shared modules on WebGPU today: sky, clouds, rain and snow, fog, screen light, Film. Wet ground is WebGL2 only; a WebGPU twin needs its own bean and Tom's yes.
+- The picture to match: `eastvan/blender/out/evening-composed.png` (local).
