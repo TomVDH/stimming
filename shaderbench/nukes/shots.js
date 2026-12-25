@@ -697,12 +697,13 @@ export const ALL = [
       const U = e.U, gain = nightGain(t);
       U.uGain.value = gain;
       U.uCap.value.z = 1.5;
-      const cap = follow(U, t, NIGHT_GAS, NIGHT_REAL, 40, 600, { low: 1.6, stem: 1.1 + 0.9 * ease(8, 50, t), dome: 1 + 0.3 * ease(20, 80, t), apart: ease(5, 14, t) });
-      U.uSkirt.value.set(1.2 * ease(12, 40, t), 200);
+      const cap = follow(U, t, NIGHT_GAS, NIGHT_REAL, 40, 600, { low: 1.6, stem: 1.1 + 0.4 * ease(8, 50, t), dome: 1 + 0.3 * ease(20, 80, t), apart: ease(8, 17, t) });
+      U.uSkirt.value.set(0.9 * ease(12, 40, t), 300);
       U.uLobe.value.set(110 + 170 * ease(3, 80, t), 0.72, 0.42, 0.2);
       U.uDens.value.set(0.03, 0.24, 0.1, 0.08);
-      // A half moon stands behind the camera, to the right.
-      U.uSunD.value.set(0.84, 0.46, 0.29); U.uSunE.value.set(3.6e-4, 4.4e-4, 6e-4);
+      // A moon stands beyond the blast, right of the picture: it edges the cloud with silver.
+      U.uSunD.value.set(0.759, 0.38, -0.529); U.uSunE.value.set(5.2e-4, 6.6e-4, 9.6e-4);
+      U.uAmb.value.set(1.1e-5, 1.4e-5, 2.2e-5);
       U.uLean.value.set(0.8 * t, 0.3 * t, 0.4 * t, -0.3 * t);
       U.uWarp.value.set(Math.min(260, 30 + 3.2 * t), 4200, 350);
       U.uBound.value.set(1.6 * cap + 900, along(NIGHT_REAL, t) + 700, 110);
@@ -723,9 +724,8 @@ export const ALL = [
       g.uFall.value.set(2, 0);
       g.uMix.value.set(0.03 + 0.07 * ease(20, 100, t), 0.15 + 0.35 * ease(20, 100, t));
       g.uCool.value = 0.3; g.uFoot.value.set(-1.2, -0.6, 1.6);
-      // Damp air on the sea makes the stem; a damp layer higher up makes a thin skirt.
-      g.uMoistA.value.set(350, 300, 1, 110);
-      g.uMoistB.value.set(2300, 350, 0.12, 220);
+      // Damp air on the sea makes the stem, from the water up to the cap. The young fireball is too hot for mist.
+      g.uMoistA.value.set(350, 450, ease(6, 13, t), 60);
       g.uMoistK.value.set(0.9 / nightGain(t), 0.5 / nightGain(t));
     },
   },
