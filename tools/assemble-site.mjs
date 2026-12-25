@@ -20,6 +20,8 @@ const ROOT_FILES = ['toys.json', 'series.json', '.nojekyll'];
 const SITE_FOLDERS = ['credits', 'shared'];
 const SOURCE_DIRS = new Set(['src', 'node_modules']);
 const TOY_DEV_DIRS = new Set(['archive', 'protos', 'dev', 'stages']);
+// Toys that run on a local server only: their folders never reach the site.
+export const LOCAL_ONLY = new Set(['emmerich']);
 const INDEX_PREFIX = '<!doctype html>\n<html lang="en">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n';
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
@@ -66,6 +68,7 @@ export function planSite(root) {
 
   for (const id of Object.keys(toys).sort()) {
     const folder = join(root, id);
+    if (LOCAL_ONLY.has(id)) continue;
     if (!isFile(join(folder, 'index.html'))) { skippedToys.push(id); continue; }
     walk(folder, id, 'toy');
   }

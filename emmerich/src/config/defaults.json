@@ -1,0 +1,68 @@
+{
+  "camera": {
+    "mode": "default",
+    "band": 0.4,
+    "bokeh": 4.3,
+    "crop": "on",
+    "cropSize": 320,
+    "saturation": 1.22,
+    "bloom": 0.3,
+    "ao": 3.1,
+    "vignette": 0.16,
+    "edge": "slab",
+    "edgeWidth": 68
+  },
+  "light": {
+    "exposure": 1.02,
+    "hour": 15.6,
+    "sun": 1.25,
+    "fill": 0.62,
+    "cloudShadows": 0.9,
+    "shadowDepth": 0.4,
+    "shadowColour": "cool"
+  },
+  "night": {
+    "lampLight": 0.25,
+    "lampGlow": 1,
+    "windowLight": 1,
+    "windowGlow": 1
+  },
+  "water": {
+    "mode": "classic",
+    "palette": "tropical",
+    "seaState": "regular",
+    "look": "glass",
+    "clarity": 0.97,
+    "tint": 0.09,
+    "swell": 3,
+    "swellScatter": 0.74,
+    "ripples": 0.41,
+    "foam": 1.02,
+    "foamBreakup": 1,
+    "glow": 1.09,
+    "glint": 2.5,
+    "glassGlow": 0.56,
+    "caustics": 1.62,
+    "cutFaces": "volume",
+    "volumeFade": 0.09,
+    "causticPatch": 0.64,
+    "causticDepth": 3,
+    "spray": 1,
+    "resolution": 4
+  },
+  "effects": {
+    "amount": 1,
+    "size": 1,
+    "smoke": 1,
+    "glow": 1,
+    "wash": 1,
+    "impactGlow": 1,
+    "rate": 30
+  },
+  "quality": {
+    "tier": "high",
+    "resolution": 0.85,
+    "frameCap": 0,
+    "unfocused": "run"
+  }
+}

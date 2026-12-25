@@ -6765,5 +6765,51 @@
     },
     "tier": "S",
     "sub": null
+  },
+  "emmerich": {
+    "name": "Emmerich Simulator",
+    "nl": null,
+    "ipa": null,
+    "tag": "A quiet village. For now.",
+    "tagNl": null,
+    "helpQuip": "Little Mooton-on-Sea is lovely this time of year.",
+    "nudge": [
+      {
+        "input": "click",
+        "text": "Drop it on the village"
+      },
+      {
+        "input": "O",
+        "text": "Pick another object"
+      },
+      {
+        "input": "sound",
+        "text": "It has sound"
+      }
+    ],
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.74 0.17 38)",
+    "sound": true,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true
+    },
+    "a11y": "full",
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
   }
 }
