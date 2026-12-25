@@ -23,7 +23,7 @@ The code that a cut-open diorama needs moves out of `transit/` into `shared/dior
 
 - [x] 1. The distance field, the block parts and the curbs (`field.ts`, `parts.ts`, `curb.ts`)
 - [x] 2. The cutaway: walls that sink, the fade to the dark
-- [ ] 3. The surfaces by tone
+- [x] 3. The surfaces by tone
 - [ ] 4. The light: the field's shadow, the lamps, the soft light, the probes
 - [ ] 5. Traced shadow edges, figure shadows, what the vehicles mirror
 - [ ] 6. The puddle mirror and the rain

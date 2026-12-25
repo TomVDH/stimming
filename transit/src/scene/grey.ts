@@ -1,13 +1,16 @@
 // The block's parts and its cutaway: the shared diorama kit with this hub's sizes.
 import { fxValues } from '../../../shared/fxrows.js';
-import { bend, makeParts, TONES } from '../../../shared/diorama/parts.js';
+import { bend, makeParts } from '../../../shared/diorama/parts.js';
 import { makeCurbs } from '../../../shared/diorama/curb.js';
 import { CUTAWAY_FX } from '../../../shared/diorama/cut-fx.js';
 import { makeCut } from '../../../shared/diorama/cut.js';
+import { SKIN_FX } from '../../../shared/diorama/skin-fx.js';
+import { makeSkin } from '../../../shared/diorama/skin.js';
 import { moveSaved } from '../saved.ts';
-import { TOY } from '../setup.ts';
-import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts';
-import { dressSkin } from './skin.ts';
+import { renderer, TOY } from '../setup.ts';
+import { BLOCK, FLOOR, HALL_X, SIDE, SQUARE_BACK, STATION, STRIP, SUB, UNDER } from '../dims.ts';
+import { wetUniforms } from './puddle.ts';
+import { ROOF_GLSL } from './roofs.ts';
 import { DARK, scene } from './world.ts';
 
 export type { Tone } from '../../../shared/diorama/parts.js';
@@ -32,9 +35,21 @@ export const CUT = makeCut({
   values: fxValues(CUTAWAY_FX, TOY),
 });
 export const { uReach, uDark, uCut, fade: FADE } = CUT;
-const names = Object.keys(TONES);
+const f = (v: number) => v.toFixed(3);
+/** The block's surfaces. The Dev sheet (?dev) edits SKIN.values. */
+export const SKIN = makeSkin({
+  renderer, wet: wetUniforms, roofs: ROOF_GLSL, top: 11,
+  paving: {
+    // The station and the concourse.
+    wide: `p.y > ${f(FLOOR.station - 1)} || p.y < ${f(FLOOR.concourse + 1)}`,
+    // The hall under the station.
+    hall: `p.x > ${f(HALL_X)} && p.z < ${f(STRIP.station[0])} && p.z > ${f(BLOCK.back)}`,
+    smooth: `p.y < ${f(FLOOR.concourse + 1)}`,
+  },
+  values: fxValues(SKIN_FX, TOY),
+});
 /** The block's parts. Each part goes to these, and weld() makes the meshes. */
-export const BLOCK_PARTS = makeParts({ scene, front: BLOCK.front, paint: k => CUT.paint(k, m => dressSkin(m, names)), depth: CUT.depth });
+export const BLOCK_PARTS = makeParts({ scene, front: BLOCK.front, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });
 export const { tones: GREY, blocks: BLOCKS, solid: SOLID, into, add, box, slab, plate, prism, escalator, piece, mapBig, weld } = BLOCK_PARTS;
 /** Lays a curb along a pavement's edge. */
 export const curb = makeCurbs(BLOCK_PARTS, FLOOR.pavement);

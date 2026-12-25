@@ -15,8 +15,8 @@ import { fxRows } from '../../../shared/fxrows.js';
 import { GRADE_FX } from '../../../shared/grade-fx.js';
 import { LOOK, tuneGrade } from '../scene/grade.ts';
 import { CUTAWAY_FX } from '../../../shared/diorama/cut-fx.js';
-import { CUT } from '../scene/grey.ts';
-import { SKIN } from '../scene/skin.ts';
+import { SKIN_FX } from '../../../shared/diorama/skin-fx.js';
+import { CUT, SKIN } from '../scene/grey.ts';
 import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
 import { draw, tv, wake } from '../loop.ts';
 import { filmRows } from '../../../shared/film-dev.js';
@@ -41,7 +41,6 @@ const own = (group: string, id: string, label: string, [min, max, step]: [number
 const camera = (id: CamKey, label: string, range: [number, number, number]) => own('Camera', id, label, range, CAM[id], v => put(id, v), false);
 const light = (id: keyof typeof LIGHT, label: string) => own('Light', `light-${id}`, label, [0, 8, 0.05], LIGHT[id], v => { LIGHT[id] = v; rear.intensity = LIGHT.rear; rear.visible = LIGHT.rear > 0; apply(); });
 const night = (id: keyof typeof NIGHT, label: string, max: number) => own('Night', `night-${id}`, label, [0, max, 0.01], NIGHT[id], v => { NIGHT[id] = v; apply(); });
-const surface = (id: keyof typeof SKIN, label: string, max: number) => own('Surfaces', `skin-${id}`, label, [0, max, 0.01], SKIN[id].value, v => { SKIN[id].value = v; });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
@@ -75,9 +74,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     own('Light', 'glow-sun', 'Soft shadow edges', [0, 0.2, 0.002], GLOW.sun, v => { GLOW.sun = v; apply(false); }),
     ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
     // What it falls on.
-    surface('detail', 'Detail', 1),
-    surface('relief', 'Relief', 3),
-    surface('shine', 'Mirror', 3),
+    ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),
     ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }),
     own('People', 'ink-body', 'Ink', [0, 0.3, 0.002], INK.body.value, v => { INK.body.value = v; }),
     own('People', 'ink-rim', 'Rim', [0, 0.6, 0.01], INK.rim.value, v => { INK.rim.value = v; }),

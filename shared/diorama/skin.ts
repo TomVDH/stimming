@@ -1,18 +1,13 @@
-// The block's materials: one surface a tone, on the relief tiles of shared/surfaces-gl.ts.
+// The surfaces of a diorama's block: one a tone, on the relief tiles of surfaces-gl.ts, and wet in the rain.
 // Metal and glass mirror a plain day sky. It dims where little light comes.
+// WebGL2, three.js 0.170: GLSL that patches a built-in material. Front: skin-fx.ts.
 import * as THREE from 'three';
-import type { MeshStandardMaterial } from 'three';
-import { makeSurfacesGL } from '../../../shared/surfaces-gl.js';
-import { WATER } from '../../../shared/water.js';
-import { WET_GROUND } from '../../../shared/wetground.js';
-import { wetUniforms } from './puddle.ts';
-import { ROOF_GLSL } from './roofs.ts';
-import { BLOCK, FLOOR, HALL_X, STRIP } from '../dims.ts';
-import { renderer } from '../setup.ts';
-
-/** The materials' look; the Dev sheet (?dev) edits it. detail 0 is the plain grey tone. */
-export const SKIN = { detail: { value: 1 }, relief: { value: 0.8 }, shine: { value: 0.7 } };
-const S = makeSurfacesGL(THREE, renderer);
+import type { MeshStandardMaterial, WebGLRenderer } from 'three';
+import { makeSurfacesGL } from '../surfaces-gl.js';
+import { WATER } from '../water.js';
+import { WET_GROUND } from '../wetground.js';
+import { TONES } from './parts.js';
+import { SKIN_FX } from './skin-fx.js';
 
 // The sky is pale at the horizon, with a soft sun. The ground is grey.
 const SKY = /* glsl */`
@@ -23,7 +18,7 @@ void main() {
   c = mix(c, vec3(0.2, 0.19, 0.18), smoothstep(0.03, -0.06, d.y));
   gl_FragColor = vec4(c + vec3(6.0, 5.4, 4.5) * pow(max(dot(d, sun), 0.0), 90.0), 1.0);
 }`;
-function sky() {
+function sky(renderer: WebGLRenderer) {
   const room = new THREE.Scene(), g = new THREE.SphereGeometry(10, 48, 32), m = new THREE.ShaderMaterial({ side: THREE.BackSide, fragmentShader: SKY, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' });
   room.add(new THREE.Mesh(g, m));
   const bake = new THREE.PMREMGenerator(renderer), { texture } = bake.fromScene(room, 0.01);
@@ -32,17 +27,33 @@ function sky() {
   m.dispose();
   return texture;
 }
-const env = sky();
 
-const f = (v: number) => v.toFixed(3);
+/** The roof of a shelter, too thin for the distance field: its ends in x and in z. */
+export type Roof = readonly [x0: number, x1: number, z0: number, z1: number];
+/** GLSL: roofed() is true for a point under a thin roof. high is the roofs' height. */
+export const roofGlsl = (roofs: readonly Roof[], high: number) => roofs.length ? /* glsl */`
+const vec4 ROOFS[${roofs.length}] = vec4[](${roofs.map(r => `vec4(${r.map(v => v.toFixed(2)).join(', ')})`).join(', ')});
+bool roofed(vec3 p) {
+  if (p.y > ${high.toFixed(1)}) return false;
+  for (int i = 0; i < ${roofs.length}; i++) if (p.x > ROOFS[i].x && p.x < ROOFS[i].y && p.z > ROOFS[i].z && p.z < ROOFS[i].w) return true;
+  return false;
+}
+` : '\nbool roofed(vec3 p) { return false; }\n';
+
+/** Where the paved floors differ, each as a GLSL test on the point p: slabs of 1.2 m, slabs of 0.8 m, and the ones with a dull polish.
+ * All other floors have tiles of 30 cm. */
+export interface Paving { wide: string; hall: string; smooth: string }
+/** What the surfaces need from the host. wet holds the uniforms of the wet ground, and roofs is roofGlsl().
+ * top is the height over which nothing keeps the rain off. */
+export interface SkinPlace { renderer: WebGLRenderer; paving: Paving; roofs: string; top: number; wet: Record<string, { value: unknown }>; values?: Record<string, number> }
 /** GLSL: skin() turns a tone's colour into a surface. Each branch reads a flat value, so the tiles keep their mips. */
-const GLSL = (at: (tone: string) => string) => /* glsl */`
-${S.glsl}
+const GLSL = (tiles: string, paving: Paving, at: (tone: string) => string) => /* glsl */`
+${tiles}
 uniform float uDetail, uRelief, uMirror;
 flat varying float vTone;
 struct Skin { vec3 color; float rough; float metal; vec3 normal; };
 bool tone(float t) { return abs(vTone - t) < 0.5; }
-// A gutter band takes the traced shadow at each pixel: shade.ts.
+// A gutter band takes the traced shadow at each pixel.
 #define GUTTER (tone(${at('curb')}) && vP.y < 0.05)
 Skin skin(vec3 p, vec3 n, vec3 c) {
   Skin k = Skin(c, 0.92, 0.0, n);
@@ -51,10 +62,10 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
   bool flatTop = n.y > 0.8;
   if (tone(${at('floor')}) && flatTop) {
     // Big slabs in the station and underground, small grey tiles on the street.
-    bool in2 = p.y > ${f(FLOOR.station - 1)} || p.y < ${f(FLOOR.concourse + 1)}, hall = p.x > ${f(HALL_X)} && p.z < ${f(STRIP.station[0])} && p.z > ${f(BLOCK.back)};
+    bool in2 = ${paving.wide}, hall = ${paving.hall};
     if (in2 || hall) {
       s = sfPavers(p, n, c * 1.16, in2 ? 1.2 : 0.8, in2 ? 0.006 : 0.009, uRelief);
-      k = Skin(s.color * mix(1.0, s.ao, 0.5), p.y < ${f(FLOOR.concourse + 1)} ? s.rough * 0.7 : s.rough, 0.0, s.normal);
+      k = Skin(s.color * mix(1.0, s.ao, 0.5), ${paving.smooth} ? s.rough * 0.7 : s.rough, 0.0, s.normal);
     } else {
       vec3 grey = c * vec3(0.93, 0.97, 1.0);
       s = sfPavers(p, n, grey, 0.3, 0.004, uRelief);
@@ -128,10 +139,10 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
 `;
 
 // The rain on a level part under the open sky. It gives how wet the part is, and how much the street mirrors.
-const RAIN = /* glsl */`
+const RAIN = (roofs: string, top: number) => /* glsl */`
 ${WATER}
 ${WET_GROUND}
-${ROOF_GLSL}
+${roofs}
 uniform vec4 uWet, uWetK;
 uniform vec3 uWetMore;
 uniform sampler2D uMirror2;
@@ -140,7 +151,7 @@ uniform mat4 uMirrorAt;
 float openSky(vec3 p) {
   float t = 0.7;
   if (p.y < -0.6 || roofed(p)) return 0.0;
-  for (int i = 0; i < 9 && p.y + t < 11.0; i++) {
+  for (int i = 0; i < 9 && p.y + t < ${top.toFixed(1)}; i++) {
     float h = field(p + vec3(0.0, t, 0.0));
     if (h < 0.05) return 0.0;
     t += max(h, 0.4);
@@ -167,17 +178,25 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
 }
 `;
 
-/** Gives a material of the block its surfaces. Its shader has vP in metres, and aTone holds each point's tone. */
-export function dressSkin(m: MeshStandardMaterial, tones: string[]) {
-  const was = m.onBeforeCompile, at = (t: string) => tones.indexOf(t).toFixed(1), glsl = GLSL(at), rain = RAIN.replace('GRASS', at('grass')).replace('LEAF', at('leaf'));
-  m.envMap = env;
-  m.onBeforeCompile = (s, r) => {
-    was.call(m, s, r);
-    Object.assign(s.uniforms, S.u, { uDetail: SKIN.detail, uRelief: SKIN.relief, uMirror: SKIN.shine }, wetUniforms);
-    s.vertexShader = 'attribute float aTone;\nflat varying float vTone;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = aTone;');
-    s.fragmentShader = s.fragmentShader
-      .replace('void main() {', `${glsl}\n${rain}\nvoid main() {`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+/** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
+export function makeSkin({ renderer, paving, roofs, top, wet, values = { ...SKIN_FX.defaults } }: SkinPlace) {
+  const S = makeSurfacesGL(THREE, renderer), env = sky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
+  const glsl = GLSL(S.glsl, paving, at), rain = RAIN(roofs, top).replace('GRASS', at('grass')).replace('LEAF', at('leaf'));
+  const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 } };
+  /** Takes the knobs again. */
+  const tune = () => { for (const k of ['detail', 'relief', 'shine'] as const) knobs[k].value = values[k]; };
+  tune();
+  /** Gives a material of the block its surfaces. Its shader has vP in metres, and aTone holds each point's tone. */
+  function dress(m: MeshStandardMaterial) {
+    const was = m.onBeforeCompile;
+    m.envMap = env;
+    m.onBeforeCompile = (s, r) => {
+      was.call(m, s, r);
+      Object.assign(s.uniforms, S.u, { uDetail: knobs.detail, uRelief: knobs.relief, uMirror: knobs.shine }, wet);
+      s.vertexShader = 'attribute float aTone;\nflat varying float vTone;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = aTone;');
+      s.fragmentShader = s.fragmentShader
+        .replace('void main() {', `${glsl}\n${rain}\nvoid main() {`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 vec3 ownUp = inverseTransformDirection(normal, viewMatrix);
 Skin own = skin(vP, ownUp, diffuseColor.rgb);
 vec2 ownSlope = vec2(0.0);
@@ -186,13 +205,16 @@ diffuseColor.rgb = own.color;
 roughnessFactor = own.rough;
 metalnessFactor = own.metal;
 normal = normalize((viewMatrix * vec4(own.normal, 0.0)).xyz);`)
-      // The probes give the bounced light, so the sky gives only its mirror image.
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        // The probes give the bounced light, so the sky gives only its mirror image.
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 radiance *= uMirror * smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1)));
 iblIrradiance = vec3(0.0);
 if (ownWet.z > 0.0) {
   vec4 ownAt = uMirrorAt * vec4(vP.x, 0.08, vP.z, 1.0);
   radiance = mix(radiance, wdMirror(uMirror2, ownAt.xy / ownAt.w, ownSlope, material.roughness, uWetK.w, uWetMore.z), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
 }`);
-  };
+    };
+  }
+  return { values, tune, dress };
 }
+export type Skin = ReturnType<typeof makeSkin>;
