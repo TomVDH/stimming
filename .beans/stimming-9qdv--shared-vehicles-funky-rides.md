@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T19:12:11Z
+updated_at: 2026-12-25T19:17:51Z
 parent: stimming-9y5h
 ---
 
@@ -121,4 +121,6 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 Tom said GO to Blender for the painted body only. The bare body is fitted to 13 photos at once. The scripts and the model stay outside the repo.
 
 - [x] Smooth, tapered lines on the body (Tom, 2026-12-25, as above): a script takes the short waves out of ten panel lines, the windscreen's edge, the rear window's edge and the side windows, and keeps the real corners. No line moves more than 7 mm. The gap between two panels narrows to 42% at the ends of a seam. The fuel door has even round corners. No open edge at any level. On the test page, Tom's look is open
-- [ ] A silly driving mode in the viewer (Tom, 2026-12-25): "give me controls for headlights, indicators -- just simple", "always a 5-speed manual"
+- [x] A silly driving mode in the viewer (Tom, 2026-12-25): "give me controls for headlights, indicators -- just simple", "always a 5-speed manual"
+
+The Drive button on the test page starts it: an endless parking lot, cones to hit, soft springs, a 5-speed manual with reverse and neutral, a handbrake, headlights off, low or high, indicators, hazards, brake lights, and night. One frame takes 5.4 ms to draw at 1826 x 1852. It lives in the viewer only, not in a toy.
