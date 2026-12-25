@@ -6,6 +6,7 @@ import { makeLowPass } from '../../../shared/vehicles/pass.js';
 import { SHADE_GLSL, TRACE } from '../../../shared/vehicles/trace.js';
 import { renderer } from '../setup.ts';
 import { FOLK_GLSL } from './folk.ts';
+import { GREY } from './grey.ts';
 import { camera, key } from './world.ts';
 
 /** The picture's size as a share of the frame. */
@@ -19,6 +20,8 @@ const eye = { uX: { value: new Vector3() }, uY: { value: new Vector3() }, uZ: { 
 const flat = new Scene(), lens = new Camera(), sheet = new Mesh(new PlaneGeometry(2, 2));
 sheet.frustumCulled = false;
 flat.add(sheet);
+/** GLSL: GUTTER is true on a gutter band. The shadow map misses the low curb beside it, so each of its pixels takes the rays. */
+const GUTTER_GLSL = `#define GUTTER (abs(vTone - ${Object.keys(GREY).indexOf('curb')}.0) < 0.5 && vP.y < 0.05)`;
 /** Adds the block's meshes. edge is how far the shadow map looks round a point, and top the height over which nothing stands.
  * near is GLSL with mirNear(), which tells how far off a point may be for its ray. */
 export function shadeBlock(meshes: Mesh[], uniforms: Record<string, { value: unknown }>, edge: number, top: number, near: string) {
@@ -28,15 +31,18 @@ export function shadeBlock(meshes: Mesh[], uniforms: Record<string, { value: unk
       // The walls that sink and the lines that fade do so here too.
       (from.userData.cut as (s: WebGLProgramParametersWithUniforms) => void)(s);
       Object.assign(s.uniforms, uniforms);
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uKey;\nvoid main() {')
+      s.vertexShader = 'attribute float aTone;\nflat varying float vTone;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = aTone;');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uKey;\nflat varying float vTone;\n${GUTTER_GLSL}\nvoid main() {`)
         .replace('#include <lights_lambert_fragment>', `
   vec3 own = inverseTransformDirection(normal, viewMatrix);
   float open = 1.0;
   if (dot(own, uKey) > 0.0) {
     DirectionalLightShadow map = directionalLightShadows[0];
     open = getShadow(directionalShadowMap[0], map.shadowMapSize, map.shadowIntensity, map.shadowBias, ${edge.toFixed(1)}, vDirectionalShadowCoord[0]);
+    if (GUTTER) open = min(open, 0.99);
   }
-  gl_FragColor = vec4(open, length(vP - cameraPosition), own.xz * 0.5 + 0.5 + vec2(own.y < 0.0 ? 2.0 : 0.0, 0.0));
+  // A face turned from the sun has no say, or its light would leak onto the ground at its foot.
+  gl_FragColor = vec4(open, dot(own, uKey) > 0.0 ? length(vP - cameraPosition) : 0.0, own.xz * 0.5 + 0.5 + vec2(own.y < 0.0 ? 2.0 : 0.0, 0.0));
   return;
 #include <lights_lambert_fragment>`);
     };

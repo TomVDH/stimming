@@ -1,8 +1,9 @@
 // The block: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { AVENUE, BIKE_RAMP, BLOCK, BUS_LANE, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
+import { AVENUE, BIKE_RAMP, BLOCK, BUS_LANE, COLS, CYCLE, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, bend, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
+import { curb } from './curb.ts';
 import { cycle } from './cycle.ts';
 import { RAIL, rails } from './rails.ts';
 import { lamps } from './lamps.ts';
@@ -122,6 +123,16 @@ slab('floor', HALL_X, X1, FLOOR.road, FLOOR.pavement, ...STRIP.station, street);
 // The avenue's median: under the station and on the front arm.
 const M0 = AVENUE.mid - AVENUE.median / 2, M1 = AVENUE.mid + AVENUE.median / 2;
 for (const [z0, z1] of [[-22, SQUARE.walk[0] + 1.7], [R0 + 4, FAR_FRONT]]) box('floor', M0, M1, FLOOR.road, FLOOR.pavement, z0, z1);
+// The curbs of the front, the tram island, the strip before the station and the median.
+for (const [k, s] of [[K0, -1], [K1, 1]] as const) {
+  // The round corner stops at the cycle crossing, where the path slopes down.
+  const [c0] = CYCLE.cross, round = R0 + 4, meet = k + s * (4 - Math.sqrt(16 - (round - c0) ** 2));
+  curb([[s * FAR, R0], ...bend(k, R0, s, 1).reverse().filter(([, z]) => z < c0 - 0.1), [meet, c0]], [s * FAR, R0 + 1]);
+  curb([[k, round], [k, FAR_FRONT]], [k + s, FAR_FRONT]);
+  curb([[s * FAR, STRIP.fore[0]], [k, STRIP.fore[0]]], [s * FAR, STRIP.fore[1]], { gutter: false });
+}
+curb([[ISLAND.x0, STRIP.island[1]], [ISLAND.x0, R1], [ISLAND.x1, R1], [ISLAND.x1, STRIP.island[1]]], [ISLAND.x1, R1 - 1], { high: () => FLOOR.platform });
+for (const [z0, z1] of [[-22, SQUARE.walk[0] + 1.7], [R0 + 4, FAR_FRONT]]) curb([[M0, z0], [M0, z1], [M1, z1], [M1, z0], [M0, z0]], [M1, z0], { gutter: false });
 const mark = (x0: number, x1: number, z0: number, z1: number) => box('paint', x0, x1, 0, 0.02, z0, z1);
 // Dashes part the lanes of one direction; two lines part the directions. The junction stays free.
 const { right, left } = LANES, { north, south } = AVENUE;

@@ -63,6 +63,8 @@ The front pavement has a red cycle path. It crosses the avenue on red, between w
 
 Tom, 2026-12-25: "add cyclists". They ride both ways on the path, 3 at night and up to 24 in the rush hours. They cross the avenue with the people's green, and the cars that turn right give way to them. Some go into the park, and some come out: they push the bicycle on the ramp. A rider is the shared silhouette on the shared bicycle.
 
+The street's pavements have small grey concrete tiles of 30 cm. From afar they turn to one even tone, so they do not flicker. The station and the underground keep their big slabs. Each pavement ends in a pale concrete curb of 1 m pieces, with a gutter band beside it on the road.
+
 The main road has a bus lane each way, in the kerb lane: to the right from the junction on, and to the left up to its stop line. A thick dashed line parts it, BUS stands on the road, and a blue sign stands beside it. Only buses use it, so cars from the avenue turn into the middle lane.
 
 Tom, 2026-12-25: "trains keep left". The trams and the subway keep right.
@@ -164,8 +166,8 @@ Local copies of shared code: none.
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
-| `src/scene/shade.ts` | 108 | The shadows' edges, traced in a picture of half the size |
-| `src/scene/light.ts` | 91 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
+| `src/scene/shade.ts` | 114 | The shadows' edges, traced in a picture of half the size |
+| `src/scene/light.ts` | 94 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
 | `src/scene/lit.ts` | 32 | What the light's parts share: knobs, uniforms, the main light's place |
 | `src/scene/solid.ts` | 47 | The block as a distance field, and the GLSL that walks through it |
 | `src/scene/soft.ts` | 118 | The lamps' light and the soft light, worked out once on a grid |
@@ -173,11 +175,12 @@ Local copies of shared code: none.
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/skin.ts` | 180 | The block's materials: one surface a tone, and the sky that they mirror |
-| `src/scene/build.ts` | 229 | The block, level by level |
-| `src/scene/square.ts` | 133 | The station square: ground, roundabout, soil |
+| `src/scene/skin.ts` | 191 | The block's materials: one surface a tone, and the sky that they mirror |
+| `src/scene/build.ts` | 240 | The block, level by level |
+| `src/scene/square.ts` | 155 | The station square: ground, roundabout, soil |
 | `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
 | `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
+| `src/scene/curb.ts` | 54 | The curbs and the gutter bands |
 | `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
 | `src/scene/bikes.ts` | 26 | The parked bicycles |
 | `src/scene/signs.ts` | 61 | The give-way signs and blue signs at the roundabout |

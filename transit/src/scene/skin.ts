@@ -7,7 +7,7 @@ import { WATER } from '../../../shared/water.js';
 import { WET_GROUND } from '../../../shared/wetground.js';
 import { wetUniforms } from './puddle.ts';
 import { ROOF_GLSL } from './roofs.ts';
-import { FLOOR } from '../dims.ts';
+import { BLOCK, FLOOR, HALL_X, STRIP } from '../dims.ts';
 import { renderer } from '../setup.ts';
 
 /** The materials' look; the Dev sheet (?dev) edits it. detail 0 is the plain grey tone. */
@@ -42,16 +42,27 @@ uniform float uDetail, uRelief, uMirror;
 flat varying float vTone;
 struct Skin { vec3 color; float rough; float metal; vec3 normal; };
 bool tone(float t) { return abs(vTone - t) < 0.5; }
+// A gutter band takes the traced shadow at each pixel: shade.ts.
+#define GUTTER (tone(${at('curb')}) && vP.y < 0.05)
 Skin skin(vec3 p, vec3 n, vec3 c) {
   Skin k = Skin(c, 0.92, 0.0, n);
   if (uDetail <= 0.0) return k;
   Surf s;
   bool flatTop = n.y > 0.8;
   if (tone(${at('floor')}) && flatTop) {
-    // Big slabs in the station and underground, small pavers on the street.
-    bool in2 = p.y > ${f(FLOOR.station - 1)} || p.y < ${f(FLOOR.concourse + 1)};
-    s = sfPavers(p, n, c * 1.16, in2 ? 1.2 : 0.8, in2 ? 0.006 : 0.009, uRelief);
-    k = Skin(s.color * mix(1.0, s.ao, 0.5), p.y < ${f(FLOOR.concourse + 1)} ? s.rough * 0.7 : s.rough, 0.0, s.normal);
+    // Big slabs in the station and underground, small grey tiles on the street.
+    bool in2 = p.y > ${f(FLOOR.station - 1)} || p.y < ${f(FLOOR.concourse + 1)}, hall = p.x > ${f(HALL_X)} && p.z < ${f(STRIP.station[0])} && p.z > ${f(BLOCK.back)};
+    if (in2 || hall) {
+      s = sfPavers(p, n, c * 1.16, in2 ? 1.2 : 0.8, in2 ? 0.006 : 0.009, uRelief);
+      k = Skin(s.color * mix(1.0, s.ao, 0.5), p.y < ${f(FLOOR.concourse + 1)} ? s.rough * 0.7 : s.rough, 0.0, s.normal);
+    } else {
+      vec3 grey = c * vec3(0.93, 0.97, 1.0);
+      s = sfPavers(p, n, grey, 0.3, 0.004, uRelief);
+      // A tile smaller than a pixel would flicker, so from afar the tiles turn to one tone.
+      float far = smoothstep(0.3, 0.9, max(length(dFdx(p.xz)), length(dFdy(p.xz))) / 0.3);
+      vec4 wide = sfTone(p + 3.3, n, 0.19);
+      k = Skin(mix(s.color * mix(1.0, s.ao, 0.5), grey * (0.92 - 0.3 * (wide.y - 0.35)) * 0.86, far), mix(s.rough, 0.72, far), 0.0, normalize(mix(s.normal, n, far)));
+    }
   } else if (tone(${at('road')}) || tone(${at('bed')}) || tone(${at('cycle')})) {
     // Asphalt: grit, patches, and a dull polish where the tyres run.
     vec4 grit = 0.5 * (sfTone(p, n, 2.9) + sfTone(p.zyx + 1.3, n.zyx, 4.3)), near = sfTone(p + 2.3, n, 0.9), wide = sfTone(p + 7.7, n, 0.13);
@@ -102,7 +113,7 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     k.rough = 0.65;
   } else {
     // Cast concrete: the slabs, the walls, the kerbs.
-    s = sfConcrete(p, n, c * 1.1, c * 0.68, uRelief * 0.8, tone(${at('pale')}) ? 0.1 : 0.28);
+    s = sfConcrete(p, n, c * 1.1, c * 0.68, uRelief * 0.8, tone(${at('pale')}) || tone(${at('curb')}) ? 0.1 : 0.28);
     k = Skin(s.color * mix(1.0, s.ao, 0.5), min(1.0, s.rough + 0.12), 0.0, s.normal);
   }
   return Skin(mix(c, k.color, uDetail), mix(0.92, k.rough, uDetail), k.metal * uDetail, normalize(mix(n, k.normal, uDetail)));

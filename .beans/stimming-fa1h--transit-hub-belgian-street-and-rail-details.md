@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T01:41:49Z
-updated_at: 2026-12-25T10:07:40Z
+updated_at: 2026-12-25T10:26:26Z
 parent: stimming-vr8w
 ---
 
@@ -20,7 +20,7 @@ A list to pick from. Nothing is agreed yet.
 - [x] A red cycle path and a large bike park (`stimming-5pdn`)
 - [x] Cyclists on the path (`stimming-c5ts`)
 - [x] (`stimming-uqli`) Kerb lane as a bus lane with its word on the road
-- [ ] Small grey paving tiles, and a kerb with a gutter band
+- [x] (`stimming-1d5r`) Small grey paving tiles, and a kerb with a gutter band
 - [ ] Yellow and white stop poles, street lamps, bollards
 - [ ] Platforms: white safety line, ribbed tiles, blue track signs, a clock
 - [ ] More hatchbacks and estates

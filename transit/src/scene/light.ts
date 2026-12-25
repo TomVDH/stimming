@@ -61,6 +61,9 @@ ${shiny ? '' : `  // The two ways mix pixel by pixel where they meet.
 `}  ${shiny ? all : all.replace('directionalLightShadow.shadowRadius', `(rays ? ${f(EDGE)} : directionalLightShadow.shadowRadius)`)}
   float edge = directLight.color.g, sun = edge > 0.001 ? uLow < 1.0 ? mix(fieldSun(giP, giN, giL, uSunWide), 1.0, uLow) : 1.0 : 0.0;
 ${shiny ? '  sun *= edge;' : `  // A wide look in the map finds each edge. The small picture holds the rays that went out there.
+#ifdef GUTTER
+  if (rays && GUTTER) edge = min(edge, 0.99);
+#endif
   if (rays && sun > 0.0 && edge > 0.0 && edge < 0.999) edge = shadeAt(giFar, edge);
   sun *= edge;`}
   directLight.color = giC * sun;

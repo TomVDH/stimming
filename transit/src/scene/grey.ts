@@ -10,7 +10,7 @@ import { DARK, scene } from './world.ts';
 export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x5f6061), bed: new Color(0x807e79),
   glass: new Color(0x30353a),
   grass: new Color(0x66764a), leaf: new Color(0x53663f), bark: new Color(0x5a5047), cream: new Color(0xeae3cc), ochre: new Color(0xd6a03c), lilac: new Color(0x9c78b0),
-  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b), cycle: new Color(0x8a4034), yellow: new Color(0xe3a81a), black: new Color(0x1e2022), white: new Color(0xe2e0da), red: new Color(0xd23a2e), blue: new Color(0x2f6cc4) };
+  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b), cycle: new Color(0x8a4034), curb: new Color(0xbab9b4), yellow: new Color(0xe3a81a), black: new Color(0x1e2022), white: new Color(0xe2e0da), red: new Color(0xd23a2e), blue: new Color(0x2f6cc4) };
 export type Tone = keyof typeof GREY;
 
 // Solid parts never open. A wire is too thin to cast a clean shadow. A wall opens when it faces the camera.
@@ -29,10 +29,10 @@ export function into(k: Kind, build: () => void) {
   build();
   kind = 'solid';
 }
-/** Adds a part in world metres. */
-export function add(g: BufferGeometry, tone: Tone) {
+/** Adds a part in world metres. shades makes each of its points lighter or darker. */
+export function add(g: BufferGeometry, tone: Tone, shades?: number[]) {
   const p = g.index ? g.toNonIndexed() : g, n = p.attributes.position.count, c = GREY[tone], rgb = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(rgb, i * 3);
+  for (let i = 0; i < n; i++) { c.toArray(rgb, i * 3); if (shades) for (let k = 0; k < 3; k++) rgb[i * 3 + k] *= shades[i]; }
   p.deleteAttribute('uv');
   p.setAttribute('color', new Float32BufferAttribute(rgb, 3));
   p.setAttribute('aTone', new Float32BufferAttribute(new Float32Array(n).fill(TONES.indexOf(tone)), 1));
