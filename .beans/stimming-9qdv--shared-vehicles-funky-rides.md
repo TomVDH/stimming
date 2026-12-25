@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T09:07:04Z
+updated_at: 2026-12-25T09:31:10Z
 parent: stimming-9y5h
 ---
 
@@ -78,6 +78,10 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [ ] Front, second pass from Tom's notes: headlamps closer to the grille, a wider and taller grille, the hood's raised middle runs on into the grille panel, the maker's badge on the grille (Tom, 2026-12-25), the headlamp's bowl and bulb point straight ahead, a parking light bulb behind the amber cover. On the test page, Tom's look is open
 - [ ] Tires, rims, wheel wells, windshield edge and sunroof on the test page, Tom's look is open. The tire is 195/55R15 with its tread and rings in the shader. The rim is one closed shell with its own unwrap; a script finds no open edge in any wheel part. The windshield seal follows two photos without steps. The sunroof is tilted, with a smoked wind deflector
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
+- [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
+- [x] Ultra rare car in the vehicles module, 1 page in 250, or ?rare (Tom, 2026-12-25)
+- [ ] See the rare car drive in Transit hub, by day and at night: it was not in view during the check
+- [ ] The rare page starts about 3 seconds later, since the body is built in code. Make it faster
 - [ ] The close body builds in about 1 second: make it faster before it goes in
 - [ ] Tires
 - [ ] A basic interior, from photos

@@ -8,9 +8,10 @@ import { opensAt } from '../hour.ts';
 import { BRUSSELS, BUS, makeTraffic, SMALL } from '../traffic.ts';
 import { carsOf } from './cars.ts';
 import { uniforms } from './lit.ts';
+import type { Rare, Small } from '../traffic.ts';
 import { V } from './vehicles.ts';
 
-export const road = makeTraffic(7, carsAt(opensAt()));
+export const road = makeTraffic(7, carsAt(opensAt()), V.rare as Rare | null);
 /** One body of a bus: how to put it, its vehicle, its middle behind the front bumper, and half its axle distance.
  * sway is the body on its own springs, lean is what it draws, and lead is the body that a trailer hangs on. */
 interface Part { put: (m: Matrix4) => void; of: typeof road.all[number]; mid: number; axle: number; size: { wb: number; track: number }; sway: Sway; lean: Sway; lead?: Part }
@@ -29,7 +30,7 @@ function axis(of: Part['of'], mid: number, axle: number) {
   line.bend = (fore.dz * aft.dx - fore.dx * aft.dz) / (2 * axle);
 }
 const own = (k: string) => road.all.filter(a => a.kind === k);
-const CARS = SMALL.map(kind => ({ of: own(kind), ...carsOf(kind, own(kind)) }));
+const CARS = ([...SMALL, ...(V.rare ? [V.rare] : [])] as Small[]).map(kind => ({ of: own(kind), ...carsOf(kind, own(kind)) }));
 
 // The bodies of the buses, and where people stand in them: along the body, then across it.
 const moving: Part[] = [], DRIVER = [BUS.front - 1.4, -0.7] as const;

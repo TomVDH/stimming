@@ -6,17 +6,19 @@
 //   const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), values });
 //   const cabs = V.body('trainCab', 2), cars = V.cars('sedan', 8);
 //   cabs.set(matrix, { near: 1 }); cabs.done();      // each frame: set each copy, then done
-import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator } from 'three';
-import type { Color, Material, Matrix4, Mesh, Texture, WebGLRenderer } from 'three';
+import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator, Vector2 } from 'three';
+import type { Color, Group, Material, Matrix4, Mesh, Texture, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { cityBike } from './bike.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
-import { CARS, makeCar } from './car.js';
+import { blink, CARS, makeCar } from './car.js';
+import type { Signal } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
 import type { Body, Look, Place } from './kit.js';
 import { doubleCab, doubleMid } from './doubledeck.js';
 import { hstCab, hstMid, hstPower } from './highspeed.js';
 import { icCoach, icLoco } from './intercity.js';
+import { RARE, rareCar } from './sizes.js';
 import type { BodyId, CarKind, Livery } from './sizes.js';
 import { BUS_SPRINGS, SPRINGS } from './springs.js';
 import type { Sway } from './springs.js';
@@ -46,10 +48,12 @@ export function plainRoom(renderer: WebGLRenderer): Texture {
 const SEED = 58;
 // The shared car's own colour names the bright metal.
 const CHROME = 0x969a9f;
+// The rare car has its own paint: metallic phthalo green.
+const RARE_PAINT = 0x0a4638;
 // The tail lamps' light: on the move, then with the brakes on.
 const DIM = 0.12, FULL = 0.6;
-/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. */
-export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color }
+/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. The rare car shows signal on its indicators, and keeps its own paint. */
+export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color; signal?: Signal }
 /** set adds one car for this frame; done draws the cars that set added. */
 export interface Cars { length: number; wb: number; track: number; set: (m: Matrix4, state: CarState) => void; done: () => void }
 
@@ -73,20 +77,23 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     const own = m.onBeforeCompile, key = m.customProgramCacheKey();
     if (m instanceof MeshStandardMaterial) {
       m.envMap = place.room;
-      m.userData.mirror = 'sharp';
-      m.userData.move = own;
+      // Clear covers mirror nothing sharp: what lies under them does.
+      if (!m.transparent) m.userData.mirror = 'sharp';
+      m.userData.move ??= own;
       m.onBeforeCompile = (s, r) => {
         own.call(m, s, r);
         s.uniforms.uMirror = look.mirror;
         s.fragmentShader = 'uniform float uMirror;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', `${MIRROR}\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= uMirror;\n#endif`);
       };
       m.customProgramCacheKey = () => `${key}|mirror`;
-      place.dress?.(m, 'body');
+      place.dress?.(m, m.transparent ? 'glass' : 'body');
     } else place.dress?.(m, 'pad');
   }
 
   return {
     values, tune,
+    /** The rare car's kind, on the few pages that have it, or null. The toy gives it to one car of its traffic, and calls cars(rare, 1). */
+    rare: rareCar(),
     /** The uniform uTrace of mirror.ts: the strength of the traced reflections. */
     trace,
     /** The vehicles as trace.ts knows them, for rays, or null. */
@@ -98,43 +105,49 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. livery: the colours.
      * parked: the copies never move, so set them once. They cast no shadow, and no ray meets them. */
     body: (id: BodyId, count: number, { wire, livery, parked }: { wire?: number; livery?: Livery; parked?: boolean } = {}): Body => make(count, () => BODIES[id](wire, livery), parked),
-    /** Makes count cars of one kind. */
+    /** Makes count cars of one kind. The rare kind is heavy: one is enough. */
     cars(kind: CarKind, count: number): Cars {
-      const { group, body, wb, track, length } = makeCar(place.keep, { kind, paint: 0xffffff, seed: SEED, rig: true, far: true, lamps: look.lamps });
+      // The rare car is the close-up model. Rays meet its far model, so the traced picture stays cheap.
+      const rare = kind === RARE.kind, turns = { value: new Vector2() }, calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const { group, body, wb, track, length } = makeCar(place.keep, { kind, paint: rare ? RARE_PAINT : 0xffffff, finish: rare ? 'metal' : 'gloss', seed: SEED, rig: true, far: !rare, lamps: look.lamps, signals: turns });
       const spots = new InstancedBufferAttribute(new Float32Array(16 * count), 16), tint = new InstancedBufferAttribute(new Float32Array(3 * count), 3);
       const ride = new InstancedBufferAttribute(new Float32Array(4 * count), 4), glow = new InstancedBufferAttribute(new Float32Array(count), 1);
-      const meshes = (group.children as Mesh[]).map(o => {
+      /** Makes the copies of one model. They share their places. painted: the material that takes each copy's paint. */
+      const copies = (from: Group, painted: Material | null) => (from.children as Mesh[]).map(o => {
         o.updateMatrix();
         const g = o.geometry.applyMatrix4(o.matrix), mat = o.material as Material, m = new InstancedMesh(g, mat, count);
         g.setAttribute('ride', ride);
         g.setAttribute('glow', glow);
-        dressCar(mat);
         m.instanceMatrix = spots;
-        if (mat === body && !CARS[kind].steel) m.instanceColor = tint;
+        if (mat === painted && !CARS[kind].steel) m.instanceColor = tint;
         m.renderOrder = o.renderOrder;
         if (mat instanceof MeshStandardMaterial) {
           m.receiveShadow = true;
           // The small parts lie on the body or under it.
-          m.castShadow = 'hub' in g.attributes && g.attributes.position.count > 150 && mat.color.getHex() !== CHROME;
+          m.castShadow = !mat.transparent && 'hub' in g.attributes && g.attributes.position.count > 150 && mat.color.getHex() !== CHROME;
           m.customDepthMaterial = o.customDepthMaterial;
         }
         // The copies spread over the whole road, so one sphere never fits them.
         m.frustumCulled = false;
-        place.add(m);
         return m;
       });
-      const drawn = meshes.filter(m => m.material instanceof MeshStandardMaterial);
-      boxes?.add(drawn.map(mesh => ({ mesh, paint: !!mesh.instanceColor, casts: mesh.castShadow ? Infinity : 0 })), { of: ride, at: 1 });
+      const meshes = copies(group, rare ? null : body);
+      for (const m of meshes) { dressCar(m.material as Material); place.add(m); }
+      if (boxes) {
+        const far = rare ? makeCar(place.keep, { kind, paint: 0xffffff, seed: SEED, rig: true, far: true }) : null, seen = far ? copies(far.group, far.body) : meshes;
+        if (far) { tint.array.set(body.color.toArray()); meshes.push(...seen); }
+        boxes.add(seen.filter(m => m.material instanceof MeshStandardMaterial).map(mesh => ({ mesh, paint: !!mesh.instanceColor, casts: mesh.castShadow ? Infinity : 0 })), { of: ride, at: 1 });
+      }
       // All parts of a car share one shadow material.
       place.dress?.(group.children[0].customDepthMaterial!, 'shadow');
       let n = 0;
       return {
         length, wb, track,
-        set(m, { way, sway, brake, paint }) {
+        set(m, { way, sway, brake, paint, signal = 'off' }) {
           m.toArray(spots.array, 16 * n);
           ride.setXYZW(n, way, sway.y, sway.pitch, sway.roll);
           glow.setX(n, brake ? FULL : DIM);
-          paint.toArray(tint.array, 3 * n++);
+          if (rare) { blink(turns.value, signal, performance.now() / 1000, calm); n++; } else paint.toArray(tint.array, 3 * n++);
         },
         done() {
           for (const m of meshes) m.count = n;

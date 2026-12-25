@@ -3,9 +3,9 @@ import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from 'thr
 
 export type P = readonly number[];
 /** What a face is made of: a material of the car, a kind of lens or metal, or a colour of its own. */
-export type Coat = 'paint' | 'dark' | 'glass' | 'chrome' | 'tail' | 'plate' | 'tyre' | keyof typeof LENS | keyof typeof METAL | number;
+export type Coat = 'paint' | 'dark' | 'glass' | 'chrome' | 'beam' | 'tail' | 'prism' | 'plate' | 'tyre' | keyof typeof LENS | keyof typeof METAL | number;
 /** Clear covers: a colour and how solid it is. They share one see-through material. */
-export const LENS = { clear: [0xe6eef0, 0.1], ruby: [0x8f0a0a, 0.42], frost: [0xd8dedd, 0.3] } as const;
+export const LENS = { clear: [0xe8e9e2, 0.42], ruby: [0xc83038, 0.2], frost: [0xe2e6e4, 0.2], amber: [0xff6a04, 0.4], frit: [0x050607, 0.95], smoke: [0x24230f, 0.8] } as const;
 /** Bare metals. They share one shiny material. */
 export const METAL = { bright: 0xe4e8ea, alloy: 0xbdc1c4, steel: 0x6a6e72 } as const;
 export interface V { p: number[]; n: number[]; u: number[] }
@@ -140,7 +140,8 @@ export function pack(all: Tri[]): [Coat, BufferGeometry][] {
     const g = new BufferGeometry(), f = (k: 'p' | 'n') => new Float32BufferAttribute(list.flatMap(t => t.v.flatMap(v => v[k])), 3);
     g.setAttribute('position', f('p'));
     g.setAttribute('normal', f('n'));
-    g.setAttribute('uv', new Float32BufferAttribute(new Float32Array(list.length * 6), 2));
+    // The ribs of a lamp and the tread of a tyre need to know their place on it.
+    g.setAttribute('uv', new Float32BufferAttribute(list.flatMap(t => t.v.flatMap(v => [v.u[0], v.u[1]])), 2));
     return [m, g];
   });
 }

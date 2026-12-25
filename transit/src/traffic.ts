@@ -19,7 +19,9 @@ export const walk = (group: Group, t: number) => lamp(group, t) === 'green' && l
 
 /** The kinds of shared/vehicles/car.ts. */
 export const SMALL = ['sedan', 'hatch', 'van', 'pickup', 'covered'] as const;
-export type Small = typeof SMALL[number];
+/** The rare car of the shared vehicles. Few pages have it, and then it is one car. */
+export type Rare = 'compact';
+export type Small = typeof SMALL[number] | Rare;
 export type Kind = Small | 'bus' | 'bendy';
 export { BUS, LONG };
 /** This share of the buses wears the Brussels colours. The others are Flemish. */
@@ -31,7 +33,7 @@ const isBus = (a: Vehicle) => a.kind === 'bus' || a.kind === 'bendy';
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
 const MOVES: Record<Kind, Moves> = {
   sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
-  pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
+  compact: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
 // People keep a crossing for turn seconds while a vehicle waits.
@@ -68,8 +70,8 @@ function rearOn(a: Body, b: Body): number | null {
 // How many vehicles take each path on every arm.
 type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb' | 'out' | 'back', number>>;
 const SHARE: Record<Heading | 'left', Share> = { east: { mid: 12, left: 4, right: 3, out: 4 }, west: { mid: 12, left: 6 }, north: { mid: 12, left: 6, right: 4 }, south: { mid: 9, left: 5, right: 3, kerb: 5, out: 4 }, left: { kerb: 5, back: 6 } };
-/** want is the number of cars and vans that may be on the roads. The rest wait in the dark. */
-export function makeTraffic(seed = 7, want = 62) {
+/** want is the number of cars and vans that may be on the roads. The rest wait in the dark. rare: the kind that one early car takes, or null. */
+export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
   // The buses' colours have their own dice, so they move no vehicle.
   const next = chance(seed), dice = chance(seed + 90);
   const all: Vehicle[] = [];
@@ -77,7 +79,7 @@ export function makeTraffic(seed = 7, want = 62) {
   const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
   // Pickups are very rare here: one open and one covered among all the cars.
   let cars = 0;
-  const small = (): Kind => { const k = next(), n = cars++; return n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
+  const small = (): Kind => { const k = next(), n = cars++; return n === 2 && rare ? rare : n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
   for (let i = 0; i < 12; i++) {
     for (const h of ['east', 'west', 'north', 'south', 'left'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left'], ['out', 'Out'], ['back', 'Back']] as const) {
       if (i < (SHARE[h][way] ?? 0)) put(`${h}${id}` as PathId, small());

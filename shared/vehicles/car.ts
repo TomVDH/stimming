@@ -2,16 +2,17 @@
 // Units are metres.
 // The car points along +x; the origin is on the ground under its centre.
 import {
-  RingGeometry,
+  AdditiveBlending, BufferGeometry, RingGeometry,
   Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, SphereGeometry, TorusGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
   CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
   Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking,
 } from 'three';
-import type { BufferGeometry, Material, Texture } from 'three';
+import type { Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSkin } from './carbody.js';
 import { compactBody } from './compact.js';
 import { compactWheel } from './compactwheel.js';
+import { prismShade, tailShade } from './compacttail.js';
 import { LENS, METAL as METALS } from './meshwork.js';
 import type { Coat as CloseCoat } from './meshwork.js';
 import { makeClown, makeWedge } from './clowntruck.js';
@@ -536,6 +537,8 @@ function rigged<T extends Material>(m: T): T {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = rigPlace( transformed );');
   };
   m.customProgramCacheKey = () => 'car-rig';
+  // Other passes that draw the car again need only its moves.
+  m.userData.move = m.onBeforeCompile;
   return m;
 }
 // lamps: how each lamp glows. The headlamps share the bright metal with the wheels, whose hub is over 0.
@@ -555,6 +558,66 @@ function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: num
   };
   m.customProgramCacheKey = () => `car-rig-${lamp}`;
 }
+// The close-up car's lamps. Each line adds light to one of its materials. on: the lamps' power. brake: the tail lamps' light.
+// xyz is the place on the body. The headlamp's bulb stands at BULB. The parking light shines behind the amber cover.
+const BULB = [1.93, 0.64, 0.595] as const, REAR = [-2.12, 0.855, 0.66] as const, FRONT_TURN = [2.07, 0.4, 0.5] as const, REAR_TURN = [-2.12, 0.748, 0.69] as const;
+const CLOSE_LAMPS = {
+  mirror: 'float near = length( vec3( vSpot.xy, abs( vSpot.z ) ) - vec3( 1.83, 0.64, 0.595 ) );\ntotalEmissiveRadiance += vec3( 1.0, 0.88, 0.7 ) * on * ( 1.5 * exp( - near * near / 0.0022 ) + 0.2 * exp( - near * near / 0.02 ) + 0.05 );',
+  // The tail lamps burn a deep red, a little brighter at the bulbs. The inner lamps are dimmer. The white half stays dark. Beside a lit lamp the eye sees less light from outside.
+  back: 'float red = step( diffuseColor.g * 2.0, diffuseColor.r ), bowl = diffuseColor.r * 0.6;\ntotalEmissiveRadiance += red * vec3( 0.34, 0.0028, 0.0012 ) * pow( bowl, 2.2 ) * brake * on * mix( 0.45, 1.0, smoothstep( 0.57, 0.62, abs( vSpot.z ) ) );\ndiffuseColor.rgb *= 1.0 - 0.9 * min( 1.0, on );',
+  white: 'diffuseColor.rgb *= 1.0 - 0.88 * min( 1.0, on );\ntotalEmissiveRadiance += vec3( 0.012, 0.0006, 0.0004 ) * brake * on;\nfloat bulb = length( vec2( vSpot.y - 0.748, ( abs( vSpot.z ) - 0.69 ) * 0.6 ) );\ntotalEmissiveRadiance += vec3( 0.95, 0.22, 0.005 ) * turn * smoothstep( 0.585, 0.6, abs( vSpot.z ) ) * ( 0.35 + 1.5 * exp( - bulb * bulb / 0.0011 ) );',
+  // Old plastic scatters the light, so each cover glows as a whole.
+  cover: 'float front = step( 0.0, vSpot.x ), red = step( vColor.g * 2.0, vColor.r );\nfloat away = length( vec3( vSpot.xy, abs( vSpot.z ) ) - vec3( 1.93, 0.64, 0.595 ) );\ntotalEmissiveRadiance += on * ( front * step( 0.55, vSpot.y ) * step( vSpot.y, 1.0 ) * vec3( 1.0, 0.86, 0.66 ) * ( 0.05 + 0.2 * exp( - away * away / 0.012 ) ) + ( 1.0 - front ) * red * vec3( 0.02, 0.0002, 0.0001 ) * brake );\ndiffuseColor.rgb *= 1.0 - 0.85 * min( 1.0, on ) * ( 1.0 - front );',
+  amber: 'if ( vSpot.x > 0.0 && vSpot.y > 0.57 && vSpot.y < 0.72 && vColor.r > 0.8 ) { float park = length( vec3( vSpot.xy, abs( vSpot.z ) ) - vec3( 1.79, 0.645, 0.745 ) ); totalEmissiveRadiance += vec3( 1.0, 0.34, 0.03 ) * on * ( 0.12 + 0.9 * exp( - park * park / 0.0016 ) ); }\nif ( vSpot.x > 0.0 && vSpot.y < 0.5 ) totalEmissiveRadiance += vec3( 0.35, 0.07, 0.002 ) * turn;',
+  // The indicators: the amber lamps in the bumper, and the outer half of the pale strip at the rear.
+  signal: 'if ( vSpot.x > 1.9 && vSpot.y > 0.36 && vSpot.y < 0.44 && vColor.r > 0.5 && vColor.g < 0.4 ) { float mid = length( vec2( vSpot.y - 0.4, ( abs( vSpot.z ) - 0.5 ) * 0.5 ) ); totalEmissiveRadiance += vec3( 0.95, 0.2, 0.004 ) * turn * ( 0.3 + 0.8 * exp( - mid * mid / 0.0012 ) ); }',
+};
+/** Lights one material of the close-up car. moves: the copies have a glow of their own. */
+function shine(m: MeshStandardMaterial, part: keyof typeof CLOSE_LAMPS, power: { value: number }, turns: { value: Vector2 }, moves: boolean) {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    Object.assign(s.uniforms, { carLamps: power, carTurn: turns });
+    s.vertexShader = `${moves ? 'attribute float glow;\n' : ''}varying float vGlow;\nvarying vec3 vSpot;\n${s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpot = position;\nvGlow = ${moves ? 'glow' : '0.3'};`)}`;
+    s.fragmentShader = 'uniform float carLamps;\nuniform vec2 carTurn;\nvarying float vGlow;\nvarying vec3 vSpot;\n' + s.fragmentShader
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float on = carLamps, brake = 0.4 + 2.2 * vGlow, turn = vSpot.z > 0.0 ? carTurn.y : carTurn.x;\n${CLOSE_LAMPS[part]} }`);
+  };
+  m.customProgramCacheKey = () => `${key}|shine ${part} ${moves}`;
+}
+/** A soft halo at each lamp: old covers and damp air spread the light. Eight quads that face the eye. */
+function halos(power: { value: number }, turns: { value: Vector2 }, moves: boolean): { geometry: BufferGeometry; material: MeshBasicMaterial } {
+  const at: number[] = [], look: number[] = [], tone: number[] = [], corner: number[] = [];
+  for (const z of [1, -1]) for (const [[x, y, w], way, c] of [[BULB, 1, [1, 0.8, 0.55]], [REAR, -1, [1, 0.05, 0.03]], [FRONT_TURN, 1, [1, 0.42, 0.04]], [REAR_TURN, -1, [1, 0.42, 0.04]]] as const) {
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { at.push(x + 0.03 * way, y, w * z); look.push(way, 0, 0); tone.push(...c); corner.push(a, b); }
+  }
+  const geometry = new BufferGeometry();
+  for (const [name, list, n] of [['position', at, 3], ['normal', look, 3], ['color', tone, 3], ['uv', corner, 2]] as const) geometry.setAttribute(name, new Float32BufferAttribute(list, n));
+  const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
+  material.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { carLamps: power, carTurn: turns });
+    s.vertexShader = `${moves ? 'attribute float glow;\n' : ''}uniform float carLamps;\nuniform vec2 carTurn;\nvarying vec2 vHalo;\nvarying float vPower;\n${s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      mat3 bodyTurn = mat3( modelViewMatrix );
+      #ifdef USE_INSTANCING
+      bodyTurn = bodyTurn * mat3( instanceMatrix );
+      #endif
+      vec3 lampWay = normalize( bodyTurn * normal ), toEye = normalize( - mvPosition.xyz );
+      float facing = max( 0.0, dot( lampWay, toEye ) ), front = step( 0.0, normal.x );
+      vPower = carLamps * mix( ( 0.35 + 1.6 * ${moves ? 'glow' : '0.3'} ) * smoothstep( 0.0, 0.6, facing ), 0.12 * smoothstep( 0.0, 0.5, facing ) + pow( facing, 6.0 ), front );
+      // The amber halos follow the indicators alone.
+      float amber = step( position.y, normal.x > 0.0 ? 0.5 : 0.8 );
+      vPower = mix( vPower, ( position.z > 0.0 ? carTurn.y : carTurn.x ) * 0.8 * smoothstep( 0.0, 0.7, facing ), amber );
+      vHalo = uv;
+      mvPosition.xyz += toEye * 0.16;
+      mvPosition.xy += uv * mix( mix( 0.55, 0.85, front ), 0.45, amber );
+      gl_Position = projectionMatrix * mvPosition;`)}`;
+    s.fragmentShader = 'varying vec2 vHalo;\nvarying float vPower;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float far = length( vHalo ), edge = 1.0 - smoothstep( 0.55, 1.0, far );
+      diffuseColor.a = 1.0;
+      diffuseColor.rgb *= vPower * edge * ( 0.4 * exp( - far * far / 0.012 ) + 0.2 * exp( - far * far / 0.08 ) + 0.09 * exp( - far * 2.2 ) );`);
+  };
+  material.customProgramCacheKey = () => `car-halo-${moves}`;
+  return { geometry, material };
+}
 /** The finishes of the painted body. */
 export const FINISHES = { gloss: 'Gloss', metal: 'Metallic', pearl: 'Pearlescent' } as const;
 export type Finish = keyof typeof FINISHES;
@@ -569,17 +632,28 @@ vec3 pearl( vec3 c, float facing ) {
   return turned + sheen * ( 0.05 + 0.45 * dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * smoothstep( 0.1, 0.75, f );
 }
 `;
-// Metal: the paint is bright face-on and dark at the edge. Small flakes glint as the eye moves.
-// A flake is never smaller than a pixel, and it fades with distance.
+// Metal: a base coat of tinted metal flakes and pigment, under a clear coat.
+// Each flake leans its own way, so it catches the light alone. Flakes under a pixel become roughness.
 const METAL = /* glsl */`
 varying vec3 vFlake;
-vec3 metal( vec3 c, float facing, vec3 eye ) {
-  float px = max( length( fwidth( vFlake ) ), 1e-5 ), size = max( 0.0015, 0.7 * px );
-  float cell = exp2( ceil( log2( size ) ) );
-  vec3 id = floor( vFlake / cell );
-  vec3 h = fract( sin( vec3( dot( id, vec3( 127.1, 311.7, 74.7 ) ), dot( id, vec3( 269.5, 183.3, 246.1 ) ), dot( id, vec3( 113.5, 271.9, 124.6 ) ) ) ) * 43758.5453 );
-  float glint = smoothstep( 0.86, 1.0, fract( h.x + dot( eye, h - 0.5 ) * 3.0 ) ) * smoothstep( 0.03, 0.004, px );
-  return c * ( mix( 0.45, 2.1, facing * facing ) + 0.9 * glint * facing );
+vec3 flakeHash( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
+// xyz: the lean of the flake at this place. w: how shiny it is, 0 to 1.
+vec4 flake( float cell ) { vec3 h = flakeHash( floor( vFlake / cell ) + 317.0 ); return vec4( h * 2.0 - 1.0, h.x * h.y ); }
+`;
+const METAL_LEAN = /* glsl */`
+float flakePx = max( length( fwidth( vFlake ) ), 1e-6 ), flakeLod = log2( max( 1.6 * flakePx, 0.0006 ) );
+float flakeSize = exp2( floor( flakeLod ) ), flakeNear = 1.0 - smoothstep( 0.0004, 0.0022, flakePx );
+vec4 flakes = mix( flake( flakeSize ), flake( flakeSize * 2.0 ), smoothstep( 0.0, 1.0, fract( flakeLod ) ) );
+normal = normalize( normal + mat3( viewMatrix ) * flakes.xyz * 0.05 * flakeNear );
+`;
+// The pigment gives a low, even colour. The flakes mirror the light in a purer, brighter one.
+const METAL_COAT = /* glsl */`
+{
+  vec3 tint = diffuseColor.rgb;
+  float grey = dot( tint, vec3( 0.2126, 0.7152, 0.0722 ) );
+  material.diffuseColor = tint * 0.32;
+  material.specularColor = min( vec3( 0.92 ), max( vec3( 0.0 ), mix( vec3( grey ), tint, 1.04 ) ) * mix( 2.6, 0.95, smoothstep( 0.02, 0.6, grey ) ) + 0.012 );
+  material.roughness = clamp( mix( 0.42, 0.4 - 0.12 * flakes.w, flakeNear ), 0.14, 1.0 );
 }
 `;
 /** Gives a body its finish. Call it after rigged(). */
@@ -587,14 +661,85 @@ function finished(m: MeshPhysicalMaterial, finish: Finish) {
   if (finish === 'gloss') return;
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.roughness = 0.34;
+  // The coat over metal is a little soft, as on a car that has seen some years.
+  if (finish === 'metal') Object.assign(m, { clearcoat: 0.7, clearcoatRoughness: 0.12 });
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
     if (finish === 'metal') {
       s.vertexShader = 'varying vec3 vFlake;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vFlake = position;\n#include <begin_vertex>');
-      s.fragmentShader = METAL + s.fragmentShader.replace('#include <lights_physical_fragment>', 'vec3 toEye = normalize( vViewPosition );\ndiffuseColor.rgb = metal( diffuseColor.rgb, saturate( dot( normal, toEye ) ), toEye );\n#include <lights_physical_fragment>');
+      s.fragmentShader = METAL + s.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${METAL_LEAN}`)
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${METAL_COAT}`);
     } else s.fragmentShader = PEARL + s.fragmentShader.replace('#include <lights_physical_fragment>', 'diffuseColor.rgb = pearl( diffuseColor.rgb, saturate( dot( normal, normalize( vViewPosition ) ) ) );\n#include <lights_physical_fragment>');
   };
   m.customProgramCacheKey = () => `${key}|${finish}`;
+}
+// The ribs of a lamp: small round bars, up and across. Ribs under a pixel become roughness. Units are millimetres.
+const RIBS = /* glsl */`
+{
+  vec2 pitch = vec2( 3.2, 5.2 ), place = vRib / pitch, wide = fwidth( place );
+  vec2 lean = ( fract( place ) - 0.5 ) * vec2( 0.3, 0.36 ) * ( 1.0 - smoothstep( 0.25, 0.7, wide ) );
+  vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition );
+  vec2 rx = dFdx( vRib ), ry = dFdy( vRib );
+  float turn = sign( rx.x * ry.y - rx.y * ry.x );
+  vec3 along = normalize( ( px * ry.y - py * rx.y ) * turn + 1e-9 ), up = normalize( ( py * rx.x - px * ry.x ) * turn + 1e-9 );
+  normal = normalize( normal + along * lean.x + up * lean.y );
+  roughnessFactor = mix( roughnessFactor, 0.6, 0.5 * ( smoothstep( 0.25, 0.7, wide.x ) + smoothstep( 0.25, 0.7, wide.y ) ) );
+}
+`;
+/** Gives the back of a lamp its ribs. Its uv holds millimetres. */
+function ribbed(m: MeshStandardMaterial) {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.vertexShader = 'varying vec2 vRib;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vRib = uv;\n#include <begin_vertex>');
+    s.fragmentShader = 'varying vec2 vRib;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RIBS}`);
+  };
+  m.customProgramCacheKey = () => `${key}|ribs`;
+}
+// The rubber: rings on the wall, cut blocks at the shoulder, and four grooves round the tread. x is the way round, 0 to 1. y is millimetres from the middle of the tread.
+const TREAD = /* glsl */`
+{
+  float y = abs( vTread.y ), across = vTread.y, wideY = max( fwidth( vTread.y ), 1e-4 ), wideX = max( fwidth( vTread.x ) * 1872.0, 1e-4 );
+  float fine = 1.0 - smoothstep( 1.2, 3.5, max( wideX, wideY ) );
+  #define CUT( d, w ) ( 1.0 - smoothstep( ( w ) - 0.5 * wideX - 0.25, ( w ) + 0.5 * wideX + 0.25, abs( d ) ) )
+  #define GROOVE( d, w ) ( 1.0 - smoothstep( ( w ) - 0.5 * wideY - 0.35, ( w ) + 0.5 * wideY + 0.35, abs( d ) ) )
+  float x = vTread.x * 1872.0, groove = max( GROOVE( y - 15.0, 4.0 ), GROOVE( y - 46.0, 4.2 ) );
+  // The blocks lean one way on the left half and the other way on the right half.
+  float lean = x + across * 0.22;
+  float block = ( fract( lean / 26.0 ) - 0.5 ) * 26.0, sipe = ( fract( lean / 13.0 + 0.25 ) - 0.5 ) * 13.0, slit = ( fract( ( x - across * 0.45 ) / 18.0 ) - 0.5 ) * 18.0;
+  float shoulder = smoothstep( 49.0, 50.0, y ) * ( 1.0 - smoothstep( 83.0, 86.0, y ) );
+  float cuts = max( shoulder * CUT( block, 1.5 ), shoulder * ( 1.0 - smoothstep( 72.0, 74.0, y ) ) * 0.7 * CUT( sipe, 0.5 ) );
+  cuts = max( cuts, step( 19.5, y ) * step( y, 41.5 ) * 0.85 * CUT( slit, 0.8 ) );
+  cuts = max( cuts, step( y, 10.5 ) * 0.7 * CUT( slit, 0.5 ) );
+  float deep = max( groove, cuts );
+  // The wall: fine teeth under the shoulder, and rings that stand up a little.
+  float wall = smoothstep( 85.0, 88.0, y ) * step( y, 400.0 );
+  float teeth = smoothstep( 90.0, 91.0, y ) * ( 1.0 - smoothstep( 96.0, 97.0, y ) ) * sin( x * 2.4166 ) * fine;
+  #define RING( at, w ) ( ( y - ( at ) ) / ( w ) * exp( - pow( ( y - ( at ) ) / ( w ), 2.0 ) ) )
+  float bend = wall * ( RING( 89.0, 0.9 ) + RING( 98.5, 0.8 ) + 0.8 * RING( 113.0, 0.8 ) + 1.2 * RING( 143.0, 1.2 ) + 0.8 * RING( 147.0, 0.8 ) ) * ( 1.0 - smoothstep( 0.8, 2.5, wideY ) );
+  vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition );
+  vec2 rx = dFdx( vTread ), ry = dFdy( vTread );
+  float turn = sign( rx.x * ry.y - rx.y * ry.x );
+  vec3 around = normalize( ( px * ry.y - py * rx.y ) * turn + 1e-9 ), up = normalize( ( py * rx.x - px * ry.x ) * turn + 1e-9 );
+  normal = normalize( normal + 0.9 * bend * sign( across ) * up + 0.3 * wall * teeth * around );
+  // Worn tread is paler than the wall. Dust lies in a thin haze over both.
+  float tread = 1.0 - smoothstep( 70.0, 86.0, y );
+  // The letters of the size have v over 900. Rubbed rubber is paler.
+  diffuseColor.rgb *= mix( 1.0, 1.35, tread ) * ( 1.0 - 0.88 * deep ) * ( 1.0 + 0.9 * step( 900.0, y ) );
+  roughnessFactor = mix( 0.62, 0.9, tread );
+}
+`;
+/** Gives a tyre its tread. Its uv holds the way round and the way across. */
+function treaded(m: MeshStandardMaterial) {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.color.set(0x2c2b2a);
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.vertexShader = 'varying vec2 vTread;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vTread = uv;\n#include <begin_vertex>');
+    s.fragmentShader = 'varying vec2 vTread;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${TREAD}`);
+  };
+  m.customProgramCacheKey = () => `${key}|tread`;
 }
 /** Makes glass that shows the cabin. A reflection hides what is behind it. */
 function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412) {
@@ -627,10 +772,18 @@ export interface CarOptions {
   /** The curved body. It is on trial in City lab. */
   round?: boolean;
   /**
-   * The headlamps and tail lamps glow at this strength, live. It needs rig, and WebGLRenderer.
+   * The headlamps and tail lamps glow at this strength, live. It needs rig, or a close-up car, and WebGLRenderer.
    * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1.
    */
   lamps?: { value: number } | null;
+  /** The indicators of a close-up car with lamps: how bright the left ones and the right ones are now, 0 to 1. blink() makes them. */
+  signals?: { value: Vector2 } | null;
+}
+export type Signal = 'off' | 'left' | 'right' | 'both';
+/** Sets the indicators at t seconds: 85 blinks a minute. A bulb warms up and cools down, so the light swells and fades. steady: no blinks, for people who want less motion. */
+export function blink(out: Vector2, way: Signal, t: number, steady = false): Vector2 {
+  const p = t * 85 / 60 % 1, k = way === 'off' ? 0 : steady ? 1 : p < 0.5 ? 1 - Math.exp(-p * 24) : Math.exp(-(p - 0.5) * 16);
+  return out.set(way === 'right' ? 0 : k, way === 'left' ? 0 : k);
 }
 export interface Car {
   group: Group; length: number; width: number; height: number;
@@ -640,11 +793,11 @@ export interface Car {
   wb: number; track: number;
 }
 /** Builds one car. */
-export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', seed = 1, rig = false, far = false, round = false, lamps = null }: CarOptions = {}): Car {
+export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', seed = 1, rig = false, far = false, round = false, lamps = null, signals = null }: CarOptions = {}): Car {
   const own = KINDS[kind];
-  if (lamps && !rig) throw new RangeError('makeCar: lamps need rig');
   if (!own) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
   const k: Kind = round ? { ...own, ...own.curve } : own;
+  if (lamps && !rig && !(k.close && !far)) throw new RangeError('makeCar: lamps need rig');
   const r = rng(seed), group = new Group(), K = kit(rig);
   const colour = paint instanceof Color ? paint.clone() : new Color(paint ?? PALETTE[Math.floor(r() * PALETTE.length)]);
 
@@ -672,8 +825,12 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
   if (k.close && !far) {
     const metal = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 1 })), lens = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.03 }));
     Object.assign(chrome, { roughness: 0.07, metalness: 1 }).color.set(0xeef1f3);
-    tail.color.set(0xb8130f);
-    more.push(metal, lens);
+    Object.assign(tail, { vertexColors: true, roughness: 0.62, metalness: 0 }).color.set(0xffffff);
+    const prism = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }));
+    // The headlamp cover is old plastic: a pale haze, thicker at the top, blurs what it mirrors.
+    const haze = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 }));
+    const beam = keep(new MeshStandardMaterial({ color: 0xeef1f3, roughness: 0.09, metalness: 1 }));
+    more.push(metal, lens, haze, prism, beam);
     /** Gives each corner of a part one colour. */
     const tint = (g: BufferGeometry, c: number, alpha: number | null = null) => {
       const { r, g: green, b } = new Color(c), n = g.attributes.position.count, k = alpha === null ? 3 : 4, a = new Float32Array(k * n);
@@ -682,9 +839,30 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     };
     const own = (c: CloseCoat, g: BufferGeometry): Material => {
       if (typeof c === 'number') return coat(c, g);
+      if (c === 'prism') {
+        tint(g, 0xf7f3e8);
+        const p = g.attributes.uv, a = g.attributes.color;
+        for (let i = 0; i < p.count; i++) { const k = 1.3 * prismShade(p.getX(i), p.getY(i)); a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
+        return prism;
+      }
+      // Old plastic: these covers blur what they mirror.
+      if (c === 'ruby' || c === 'frost' || c === 'smoke') { tint(g, LENS[c][0], LENS[c][1]); return haze; }
+      if (c === 'tail') {
+        // The bulbs' bowls show through the ribs as brighter places. The back throws light back, so it is brighter than paint.
+        tint(g, 0xec3038);
+        const p = g.attributes.uv, a = g.attributes.color;
+        for (let i = 0; i < p.count; i++) { const k = 2 * tailShade(p.getX(i), p.getY(i)); a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
+        return tail;
+      }
+      if (c === 'clear') {
+        tint(g, LENS.clear[0], 0);
+        const p = g.attributes.position, a = g.attributes.color;
+        for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), up = Math.min(1, Math.max(0, (y - 0.585) / 0.1)); a.setW(i, LENS.clear[1] + 0.17 * up * up + 0.05 * Math.sin(31 * x + 47 * y) * Math.sin(83 * y - 19 * x)); }
+        return haze;
+      }
       if (c in LENS) { const [hex, alpha] = LENS[c as keyof typeof LENS]; tint(g, hex, alpha); return lens; }
       if (c in METALS) { tint(g, METALS[c as keyof typeof METALS]); return metal; }
-      return { paint: body, dark: trim, glass, chrome, tail, plate, tyre }[c as 'paint'];
+      return { paint: body, dark: trim, glass, chrome, beam, tail, plate, tyre }[c as 'paint'];
     };
     for (const [c, g] of compactBody()) { K.put(own(c, g), g, K.at(0, 0, 0)); g.dispose(); }
     const wheel = compactWheel(k.r), steer = (r() - 0.5) * 0.3;
@@ -869,7 +1047,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
   let face: Material | null = null;
   if (k.driver) {
     const [x, y, z, turn] = k.driver, head = makeClown(far);
-    face = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
+    face = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.625 }));
     K.put(face, head, K.at(x, y, z, 0, turn));
     head.dispose();
   }
@@ -905,7 +1083,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     K.build(group, keep);
     if (rig) {
       [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
-      if (lamps) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
+      if (lamps && !(k.close && !far)) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
       if (face) rigged(face);
       if (bits) rigged(bits);
       more.forEach(rigged);
@@ -921,7 +1099,27 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     pad.renderOrder = -1;
     group.add(pad);
     if (!flat) finished(body, finish);
-    if (k.close && !far) { clear(glass); clear(more[1], 1, 0xffffff); }
+    if (k.close && !far && lamps) {
+      const turns = signals ?? { value: new Vector2() };
+      shine(more[4], 'mirror', lamps, turns, rig);
+      if (bits) shine(bits as MeshStandardMaterial, 'signal', lamps, turns, rig);
+      shine(tail, 'back', lamps, turns, rig);
+      shine(more[3], 'white', lamps, turns, rig);
+      shine(more[2], 'cover', lamps, turns, rig);
+      shine(more[1], 'amber', lamps, turns, rig);
+      const { geometry, material } = halos(lamps, turns, rig), halo = new Mesh(keep(geometry), keep(material));
+      if (rig) {
+        for (const name of ['hub', 'axle']) geometry.setAttribute(name, new Float32BufferAttribute(new Float32Array(3 * geometry.attributes.position.count), 3));
+        const face2 = material.onBeforeCompile;
+        rigged(material);
+        const move = material.onBeforeCompile;
+        material.onBeforeCompile = (s, r2) => { move.call(material, s, r2); face2.call(material, s, r2); };
+        material.customProgramCacheKey = () => 'car-halo-rig';
+      }
+      halo.renderOrder = 3;
+      group.add(halo);
+    }
+    if (k.close && !far) { ribbed(tail); ribbed(more[3]); treaded(tyre); clear(glass); clear(more[1], 1, 0xffffff); clear(more[2], 1, 0xffffff); }
     return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.track ?? k.W - 0.32 };
   }
 }

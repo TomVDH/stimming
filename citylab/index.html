@@ -38,6 +38,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
   <div class="row" data-set="cranes" id="cranes"><span>Cranes</span><button data-v="auto" aria-pressed="true">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
   <div class="row" data-set="lod"><span>LOD</span><button data-v="full" aria-pressed="true">Full</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
+  <div class="row" data-set="signal" hidden><span>Signals</span><button data-v="off" aria-pressed="true">Off</button><button data-v="left">Left</button><button data-v="right">Right</button><button data-v="both">Both</button></div>
   <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button><button data-v="0a4638">Phthalo green</button></div>
   <div class="row" data-set="finish" hidden><span>Finish</span></div>
   <div class="row" data-set="turn"><span>Turn</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
@@ -46,7 +47,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 <div class="note" id="note"></div>
 <script type="module">
 // City lab: one Megacity model at a time, on a turntable.
-import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Group, Mesh, Vector3, CircleGeometry, BoxGeometry, SphereGeometry, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, BackSide, Float32BufferAttribute, ACESFilmicToneMapping } from 'three';
+import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Group, Mesh, Vector2, Vector3, CircleGeometry, BoxGeometry, SphereGeometry, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, BackSide, Float32BufferAttribute, ACESFilmicToneMapping, SpotLight } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeTower, CRANES, TOWERS } from '../shared/megacity/models.js';
 import { makeMidrise, MIDRISES } from '../shared/megacity/midrises.js';
@@ -62,11 +63,11 @@ import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
 import { makeFacade } from '../shared/megacity/near/facade.js';
 import { makeStreet } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
-import { makeCar, CARS, FINISHES } from '../shared/vehicles/car.js';
+import { blink, makeCar, CARS, FINISHES } from '../shared/vehicles/car.js';
 import { makeCones } from '../shared/megacity/near/cones.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', finish: 'gloss', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
+const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', finish: 'gloss', signal: 'off', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
@@ -114,7 +115,7 @@ const skies = {};
 function mirrorSky(night) {
   if (skies[night]) return skies[night];
   const s = new Scene(), dome = new SphereGeometry(50, 48, 48), p = dome.attributes.position, c = new Float32Array(3 * p.count), at = new Color();
-  const tones = night ? [[-1, 0x050404], [-0.03, 0x0a0807], [0.02, 0x3a2414], [0.25, 0x100b0a], [1, 0x050506]] : [[-1, 0x2c2a28], [-0.03, 0x4a4743], [0.02, 0xe6ebee], [0.3, 0x9fb9cf], [1, 0x5d86b4]];
+  const tones = night ? [[-1, 0x050404], [-0.03, 0x0a0807], [0.02, 0x3a2414], [0.25, 0x100b0a], [1, 0x050506]] : [[-1, 0x1d1c1b], [-0.03, 0x34322f], [0.02, 0xe6ebee], [0.3, 0x9fb9cf], [1, 0x5d86b4]];
   for (let i = 0; i < p.count; i++) {
     const h = p.getY(i) / 50, k = Math.max(1, tones.findIndex(q => q[0] >= h)), [a, b] = [tones[k - 1], tones[k]];
     at.set(a[1]).lerp(new Color(b[1]), Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0]))));
@@ -123,6 +124,12 @@ function mirrorSky(night) {
   dome.setAttribute('color', new Float32BufferAttribute(c, 3));
   s.add(new Mesh(dome, new MeshBasicMaterial({ vertexColors: true, side: BackSide })));
   const lamp = (x, y, z, w, h, power, tone) => { const m = new Mesh(new BoxGeometry(w, h, 0.2), new MeshBasicMaterial({ color: new Color(tone).multiplyScalar(power) })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  // By day a row of far roofs and trees stands on the horizon, and three thin clouds. The paint needs shapes to mirror.
+  if (!night) {
+    const shape = (turn, up, w, h, tone) => { const m = new Mesh(new BoxGeometry(w, h, 0.2), new MeshBasicMaterial({ color: tone })); m.position.set(44 * Math.cos(turn), up, 44 * Math.sin(turn)); m.lookAt(0, up, 0); s.add(m); };
+    for (let i = 0; i < 34; i++) { const n = Math.sin(i * 12.9898) * 43758.5453, r = n - Math.floor(n); if (r > 0.14) shape(i / 34 * 2 * Math.PI, 0.5 + 2.4 * r, 5 + 5 * r, 2 + 5 * r, i % 3 ? 0x1b211c : 0x3a3632); }
+    for (const [turn, up, w] of [[0.6, 17, 34], [2.7, 21, 42], [4.6, 14, 30]]) shape(turn, up, w, 2.6, 0xf6f8fa);
+  }
   if (night) for (let i = -2; i <= 2; i++) lamp(i * 12, 14, i % 2 ? 26 : -26, 7, 1.6, 9, 0xffa04a);
   else lamp(20, 32, 22, 10, 10, 14, 0xfff4e2);
   const gen = new PMREMGenerator(renderer);
@@ -145,10 +152,19 @@ let lampK = 1;
 const meshes = g => { let n = 0; g.traverse(o => { if (o.isMesh) n++; }); return n; };
 // A near part stands still: its shaders work in the world frame.
 const near = (group, h, r, note, more = {}) => ({ group, h, r, note, calls: meshes(group), fixed: true, top: { rotation: { y: 0 } }, steel: { color: { set() {} } }, ...more });
+// Two warm cones ahead of a car, and a red shine behind it.
+function roadLight(group) {
+  const list = [1, -1].map(z => { const l = new SpotLight(0xffd9a0, 46, 28, 0.5, 1, 1.6); l.position.set(2.15, 0.66, 0.6 * z); l.target.position.set(9, -0.35, 0.8 * z); group.add(l, l.target); return l; });
+  for (const z of [1, -1]) { const l = new SpotLight(0xff1a0c, 3, 7, 1.0, 1, 1.4); l.position.set(-2.4, 0.8, 0.62 * z); l.target.position.set(-3.9, 0, 0.7 * z); group.add(l, l.target); list.push(l); }
+  return list;
+}
 // A car on the turntable; the Paint row repaints its body.
 function car(keep, { kind, paint, curved }) {
-  const c = makeCar(keep, { kind, paint, seed: 3, round: curved, finish: state.finish });
-  return { group: c.group, h: c.height, r: c.length / 2, calls: meshes(c.group), note: `${c.length} m long, ${c.width} m wide, ${c.height} m tall`, top: { rotation: { y: 0 } }, steel: CARS[kind].steel ? { color: { set() {} } } : c.body };
+  // The close-up sedan has lamps that light up at night, and they light the floor.
+  const own = kind === 'compact', power = { value: 0 }, turns = { value: new Vector2() }, c = makeCar(keep, { kind, paint, seed: 3, round: curved, finish: state.finish, lamps: own ? power : null, signals: own ? turns : null });
+  const cones = own ? roadLight(c.group) : [];
+  return { group: c.group, h: c.height, r: c.length / 2, calls: meshes(c.group), note: `${c.length} m long, ${c.width} m wide, ${c.height} m tall`, top: { rotation: { y: 0 } }, steel: CARS[kind].steel ? { color: { set() {} } } : c.body, level: k => { power.value = k; for (const l of cones) l.visible = k > 0; },
+    ...(own && { signal: t => blink(turns.value, state.signal, t, still) }) };
 }
 // A part that is not centred moves into a holder.
 const centred = (g, x, z) => { const o = new Group(); g.position.set(x, 0, z); o.add(g); return o; };
@@ -300,6 +316,7 @@ for (const row of document.querySelectorAll('.row')) row.addEventListener('click
   if (row.dataset.set === 'model') { variants(); build(); light(); }
   if (row.dataset.set === 'variant' || row.dataset.set === 'cranes' || row.dataset.set === 'lod') { build(); light(); }
   if (row.dataset.set === 'light') light();
+  document.querySelector('[data-set="signal"]').hidden = !model.signal;
   // A new finish keeps the view, so the two compare.
   if (row.dataset.set === 'finish') {
     const at = camera.position.clone(), to = orbit.target.clone(), turn = model.group.rotation.y;
@@ -332,12 +349,13 @@ function frame(now) {
   if (state.turn === 'on' && !model.fixed) model.group.rotation.y += dt * 0.12;
   // A parked crane slews free: slow, wide, with a small second sway.
   model.update?.(t);
+  model.signal?.(t);
   if (state.swing === 'on') model.top.rotation.y = 0.95 * Math.sin(t * 0.09) + 0.14 * Math.sin(t * 0.23 + 1);
   const moved = orbit.update();
   BU.uCam.value.copy(camera.position);
   BU.uPx.value = 2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
   renderer.render(scene, camera);
-  calm = moved || (!model.fixed && (state.turn === 'on' || state.swing === 'on')) || model.update ? 0 : calm + dt;
+  calm = moved || (!model.fixed && (state.turn === 'on' || state.swing === 'on')) || model.update || (model.signal && state.signal !== 'off' && !still) ? 0 : calm + dt;
   busy = false;
   if (calm < 0.5 && !document.hidden) raf = requestAnimationFrame(frame);
 }
