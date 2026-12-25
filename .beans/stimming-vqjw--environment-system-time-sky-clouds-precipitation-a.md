@@ -47,7 +47,8 @@ Found while wiring Albedo: its sea rolls down SEA_WIND (0.94, 0.34), but its rai
 - [ ] Tom's look at Albedo
 - [x] Flare stack: sea, rain, flames, smoke and clouds on one wind; gusts on one clock
 - [ ] Tom's look at Flare stack
-- [ ] Tarp wrap
+- [x] Tarp wrap: tarps, rain and clouds on one wind and one swell; fog stills the clouds too
+- [ ] Tom's look at Tarp wrap
 - [ ] Volcano: time of day, clouds, rain
 - [ ] The time of day in the state
 

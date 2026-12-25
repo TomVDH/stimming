@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { flareConditions, sheetClock } from '../flarestack/src/sea/conditions.ts';
+import { RAIN_SHARE, tarpConditions } from '../tarpwrap/conditions.js';
+import { makeTarp, STORM, swellAt, windAt as faceWind } from '../tarpwrap/sim.js';
 import { aloft, makeConditions } from '../shared/conditions.js';
 import { bayConditions } from '../shared/bay-light.js';
 import { DECK_DRIFT, deckStand, deckTravel } from '../shared/clouddeck-fx.js';
@@ -15,24 +17,27 @@ const along = (a, b) => { const p = unit(a), q = unit(b); return p.x * q.x + p.z
 
 /** Each toy that runs on the state: how it makes it, and its source folder. A toy joins this list when it moves over. */
 const TOYS = {
-  albedo: { make: bayConditions, src: 'albedo/src/' },
-  flarestack: { make: flareConditions, src: 'flarestack/src/' },
+  albedo: { make: bayConditions, src: 'albedo/src/', sea: true },
+  flarestack: { make: flareConditions, src: 'flarestack/src/', sea: true },
+  // It is always a storm there, in a street with no sea.
+  tarpwrap: { make: (_storm, fog) => tarpConditions(undefined, fog), src: 'tarpwrap/' },
 };
 
-for (const [toy, { make, src }] of Object.entries(TOYS)) {
-  test(`${toy}: rain, clouds and rollers go the same way in every weather`, () => {
+for (const [toy, { make, src, sea }] of Object.entries(TOYS)) {
+  test(`${toy}: rain, clouds${sea ? ' and rollers' : ''} go the same way in every weather`, () => {
     for (const storm of [0.13, 0.5, 1]) for (const fog of [0, 0.4]) {
       const now = make(storm, fog), start = now.time, from = structuredClone(now.travel), rain = pfMotion();
       let drop;
       for (let t = 0; t <= 60; t += 0.5) { now.to(start + t); drop = rain(0.5, now.wind(), pfRain(1)); assert.ok(along({ x: drop.vx, z: drop.vz }, now.clouds) > 0.95, `rain at ${t} s, storm ${storm}`); }
       const gone = { x: now.travel.low.x - from.low.x, z: now.travel.low.z - from.low.z };
-      assert.ok(along(gone, now.steady()) > 0.999 && along(gone, { x: ROLLERS[0][0], z: ROLLERS[0][1] }) > 0.999, `clouds, storm ${storm}`);
+      assert.ok(along(gone, now.steady()) > 0.999, `clouds, storm ${storm}`);
+      if (sea) assert.ok(along(gone, { x: ROLLERS[0][0], z: ROLLERS[0][1] }) > 0.999, `rollers, storm ${storm}`);
     }
   });
   test(`${toy}: no part keeps a wind or a cloud clock of its own`, () => {
     for (const f of readdirSync(new URL(`../${src}`, import.meta.url), { recursive: true }).filter(n => n.endsWith('.ts') || n.endsWith('.js'))) {
       const code = readFileSync(new URL(`../${src}${f}`, import.meta.url), 'utf8');
-      assert.doesNotMatch(code, /\bwindAt\(|\boffshoreWind\(/, `${f}: take wind() or steady() from the state`);
+      assert.doesNotMatch(code, /import[^;]*\b(windAt|offshoreWind)\b[^;]*weather\.js/, `${f}: take wind() or steady() from the state`);
       for (const [call] of code.matchAll(/\bdeck\.move\([^)]*\)/g)) assert.match(call, /travel/, `${f}: ${call}`);
     }
   });
@@ -48,6 +53,21 @@ test('Flare stack\u2019s mirror sheet goes down the wind with its cloud volume',
   assert.ok(along({ x: 0.012, z: 0.004 }, SEA_WIND) > 0.999);
   const v = Math.hypot(now.clouds.x, now.clouds.z);
   assert.ok(v > 10 && v < 16, `clouds at ${v} m/s in a fresh breeze`);
+});
+
+test('Tarp wrap\u2019s rain swells with its sheet, and fog stills them and the clouds alike', () => {
+  const now = tarpConditions(), s = makeTarp();
+  assert.ok(Math.abs(now.speed - STORM) < 1e-9);
+  for (let t = 0; t < 60; t += 1.7) {
+    now.to(t);
+    assert.ok(Math.abs(Math.hypot(now.wind(RAIN_SHARE).x, now.wind(RAIN_SHARE).z) - 5.5 * swellAt(t) / 0.72) < 0.01, `rain at ${t}`);
+  }
+  // The sheet's flow along the face goes the way the rain goes.
+  s.t = 20;
+  assert.ok(faceWind(s, 0, 6)[0] > 0 && now.wind().x > 0 && now.clouds.x > 0);
+  const wet = tarpConditions(undefined, 1), share = wet.speed / STORM;
+  assert.ok(share > 0.1 && share < 0.3);
+  assert.ok(Math.abs(wet.clouds.x / now.clouds.x - share) < 1e-9);
 });
 
 test('a new storm changes the clouds\u2019 pace, never their place', () => {

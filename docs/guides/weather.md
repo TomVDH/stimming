@@ -31,6 +31,7 @@ const wx = makeConditions({ storm: 0.2, fog: 0 });
 | `mean` | The wind is not `weather().wind`. Open sea: `mean: openSea`, which the fog stills. |
 | `aloft` | The clouds' speed is not right for the place. It takes the mean wind and gives m/s at the clouds. |
 | `air` | The scene reads storm and fog in its own way, as Albedo's bay does (`bayConditions()` in `shared/bay-light.ts`). |
+| `gust` | The scene has gusts of its own, as Tarp wrap's storm swell. A factor round 1 at t seconds. |
 | `time` | The clock does not start at 0. |
 
 ## 2. Feed it
@@ -61,5 +62,5 @@ The time of day is not in the state yet. Take it from `daytime.js`, or from `sun
 |---|---|
 | Albedo, and its FX lab scene | yes |
 | Flare stack | yes, in `flarestack/src/sea/conditions.ts`: open sea, and clouds of its own |
-| Tarp wrap | no |
+| Tarp wrap | yes, in `tarpwrap/conditions.js`: a street with gusts of its own |
 | Volcano | no weather, rain or time of day yet |

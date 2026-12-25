@@ -19,7 +19,7 @@ import { pruneGLSL } from '../shared/glsl-prune.js';
 import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_KINDS, pfFloat as pf } from '../shared/precipfield.js';
-import { weather } from '../shared/weather.js';
+import { RAIN_SHARE, tarpConditions } from './conditions.js';
 import { CLOUDS } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { AIR } from '../shared/air.js';
@@ -36,7 +36,7 @@ import { makeCones } from '../shared/megacity/near/cones.js';
 import { makeFilm } from '../shared/film-gl.js'; // film-trial
 import { filmClock } from '../shared/film.js'; // film-trial
 import { filmRows } from '../shared/film-dev.js'; // film-trial
-import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
+import { makeTarp, stepTarp, settle, gust, STORM, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
 const ID = 'tarpwrap';
@@ -157,11 +157,16 @@ const AMOUNT = { none: 0, light: 0.3, steady: 0.55, heavy: 1 };
 // Fog, 0 to 1 on the Settings slider, through the shared weather(k, { fog }).
 // The street is close, so the top runs the module to 60 m of sight.
 const FOG_MAX = 1;
-// d and h: the fog layer; sunK: the key light left; calm: the wind left.
-const FOG = { d: 0, h: 200, sunK: 1, calm: 1 };
+// d and h: the fog layer; sunK: the key light left.
+const FOG = { d: 0, h: 200, sunK: 1 };
+// One wind and one clock for the tarps, the rain and the clouds. Fog stills them all.
+const wx = tarpConditions(LOOK);
+// The storm's strength for the cloth: 1 with no fog and the Dev wind at rest.
+const blow = () => wx.speed / STORM;
 const setFog = v => {
-  const w = weather(1, { fog: FOG_MAX * v });
-  Object.assign(FOG, { d: w.fogD, h: w.fogH, sunK: w.sunK, calm: w.wind / weather(1).wind });
+  wx.set({ fog: FOG_MAX * v });
+  const w = wx.air;
+  Object.assign(FOG, { d: w.fogD, h: w.fogH, sunK: w.sunK });
   TOD.dirty = true;
   wake();
 };
@@ -316,7 +321,8 @@ varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position.z = gl_Position.w; }`;
 const SKY_FS = /* glsl */`
 uniform vec3 uLow, uFogC, uSunD, uMoonD, uSunC, uMoonC, uKeyD, uKeyC, uCloudSky;
-uniform float uT, uBright, uClear, uGlow, uMoonSize, uFogTau;
+uniform vec2 uDeck, uScud;
+uniform float uBright, uClear, uGlow, uMoonSize, uFogTau;
 uniform sampler2D tAtm;
 varying vec3 vD;
 ${NOISE}
@@ -337,10 +343,10 @@ void main() {
   air += atCity(d, uLow, 0.3) * uGlow;
   // The deck is a flat layer; its plane bends down to the horizon.
   vec2 pl = d.xz / (up + 0.16);
-  // The wind runs along +x, as on the tarp.
+  // uDeck and uScud are how far the storm's wind has carried them, in metres.
   // High deck: 1200 m up. Low scud: 300 m up, so it crosses fast.
-  vec2 hi = pl * 0.9 + vec2(-uT * 0.011, uT * 0.002);
-  vec2 lo = pl * 2.1 + vec2(-uT * 0.043, uT * 0.006);
+  vec2 hi = (pl - uDeck / 1200.0) * 0.9;
+  vec2 lo = (pl - uScud / 300.0) * 2.1;
   float deck = fbm(hi + 0.6 * vec2(fbm(hi * 0.7 + 3.0), fbm(hi * 0.7 - 5.0)));
   float tear = fbm(lo + 0.9 * vec2(fbm(lo * 0.6 + 9.0), fbm(lo * 0.6 + 1.0)));
   // A clearer sky opens the deck and thins the scud.
@@ -568,7 +574,7 @@ function build() {
   sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
     vertexShader: SKY_VS, fragmentShader: P(SKY_FS), side: BackSide, depthWrite: false, depthTest: true,
     uniforms: {
-      uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 }, uFogTau: { value: 0 },
+      uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uScud: { value: new Vector2() }, uDeck: { value: new Vector2() }, uBright: { value: 1 }, uFogTau: { value: 0 },
       uSunD: { value: new Vector3(0, -1, 0) }, uMoonD: { value: new Vector3(0, -1, 0) }, uSunC: { value: new Vector3() }, uMoonC: { value: new Vector3() },
       uKeyD: U.uKeyD, uKeyC: U.uKeyC, uCloudSky: { value: new Vector3() }, uClear: { value: 0 }, uGlow: { value: 1 }, uMoonSize: { value: 0.0045 }, tAtm: { value: null },
     },
@@ -901,16 +907,16 @@ let frozen = reduced();
 let clock = 0, fall = 0, shot = 0;
 const drift = new Vector2();
 function step(dt) {
-  sim.level = LOOK.wind * FOG.calm;
+  sim.level = blow();
   stepTarp(sim, dt);
   clock += dt;
-  // The rain rides the wind; a gust tips it over for a moment.
-  const wx = (5.5 + 1.5 * Math.sin(clock * 0.41 + 0.6)) * LOOK.wind * FOG.calm + sim.lean * 7;
-  const wz = -0.8 * LOOK.wind * FOG.calm;
-  drift.x += wx * dt; drift.y += wz * dt;
+  wx.to(clock);
+  // The rain rides the storm's swell with the sheet; a drag's gust tips it over for a moment.
+  const wind = wx.wind(RAIN_SHARE), vx = wind.x + sim.lean * 7, vz = wind.z;
+  drift.x += vx * dt; drift.y += vz * dt;
   fall += FALLS[LOOK.precip].fall * dt;
   const u = rain.material.uniforms;
-  u.uVel.value.set(wx, 0, wz);
+  u.uVel.value.set(vx, 0, vz);
   u.uDrift.value.copy(drift);
   u.uFall.value = fall;
   // The crane rides only in Dev; a player gets a still shot.
@@ -998,7 +1004,9 @@ function render() {
   rain.geometry.instanceCount = Math.round(RAIN_N * LOOK.drops * (AMOUNT[LOOK.amount] ?? AMOUNT.steady) * kind.count * (rung ? 0.5 : 1));
   grain.uniforms.uTime.value = clock;
   grain.uniforms.uGrain.value = LOOK.grain;
-  sky.material.uniforms.uT.value = clock * LOOK.cloud;
+  wx.to(clock);
+  sky.material.uniforms.uScud.value.set(wx.travel.low.x, wx.travel.low.z);
+  sky.material.uniforms.uDeck.value.set(wx.travel.high.x, wx.travel.high.z);
   sky.material.uniforms.uBright.value = LOOK.sky;
   haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze * (1 + FOG.d / 0.016);
   // The weather's fog thickens the street air, the rain's air and the sky.
@@ -1020,14 +1028,14 @@ function render() {
   PUD.uRT.value = clock;
   wallClock.value = clock;
   big.group.visible = LOOK.big;
-  big.update(clock, LOOK.wind * FOG.calm);
+  big.update(clock, blow());
   big.u.uLamps.value = LOOK.bigLamps * k;
   big.banner(LOOK.bigBanner);
   big.u.uFlood.value = LOOK.bigFlood * k;
   big.u.uBack.value = LOOK.bigBack;
   big.u.uFog.value = 0.0011 * LOOK.cityHaze + FOG.d;
   big.u.uCloud.value = LOOK.cityCloud;
-  for (const b of blocks) b.update(clock, LOOK.wind * FOG.calm, Math.abs(sim.lean) * 0.5, LOOK.lamps * k);
+  for (const b of blocks) b.update(clock, blow(), Math.abs(sim.lean) * 0.5, LOOK.lamps * k);
   city.update(clock);
   city.group.scale.set(LOOK.cityFar, LOOK.cityFar * LOOK.cityTall, LOOK.cityFar);
   city.group.rotation.y = -LOOK.cityTurn * Math.PI / 180;
@@ -1045,7 +1053,7 @@ function render() {
 // Reduced motion: a few steps run unseen, then one frame holds.
 function still(steps) {
   if (!started) return;
-  sim.level = LOOK.wind * FOG.calm * 0.45;
+  sim.level = blow() * 0.45;
   settle(sim, steps);
   clock = sim.t;
   render();
@@ -1235,7 +1243,7 @@ mark('build');
 try {
   build();
   // The sheet fills before the first frame shows.
-  sim.level = LOOK.wind * FOG.calm * (frozen ? 0.45 : 1);
+  sim.level = blow() * (frozen ? 0.45 : 1);
   settle(sim, Math.round((frozen ? 4 : 2) / SIM_H));
   clock = sim.t;
   resize();

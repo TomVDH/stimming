@@ -33,6 +33,8 @@ export type ConditionOptions<A extends { wind: number }> = {
   mean?: (storm: number, air: A) => number;
   /** The wind at the clouds in m/s, from that mean wind. Default: aloft(), for a sheltered place. */
   aloft?: (mean: number) => number;
+  /** The scene's own gusts: a factor round 1 on the wind at t seconds, with no veer. Default: windAt()'s gusts. */
+  gust?: (t: number) => number;
 };
 
 /** Wind at the clouds in m/s, for a mean wind at the ground. It never stands still up there. */
@@ -42,7 +44,7 @@ export const openSea = (storm: number, air: { wind: number }) => { const dry = w
 /** The high sheet runs this many times faster than the low cloud. */
 const HIGH = Math.hypot(DECK_DRIFT.high.x, DECK_DRIFT.high.z) / Math.hypot(DECK_DRIFT.low.x, DECK_DRIFT.low.z);
 
-export function makeConditions<A extends { wind: number } = Air>({ storm = 0, fog = 0, time = 0, direction = SEA_WIND, air: read = (k, f) => weather(k, { fog: f }) as unknown as A, mean = (_k, a) => a.wind, aloft: up = aloft }: ConditionOptions<A> = {}) {
+export function makeConditions<A extends { wind: number } = Air>({ storm = 0, fog = 0, time = 0, direction = SEA_WIND, air: read = (k, f) => weather(k, { fog: f }) as unknown as A, mean = (_k, a) => a.wind, aloft: up = aloft, gust }: ConditionOptions<A> = {}) {
   let air = read(storm, fog);
   // The clouds start where their own clock would have them, so a first frame keeps its sky.
   const travel = { low: { x: DECK_DRIFT.low.x * time, z: DECK_DRIFT.low.z * time }, high: { x: DECK_DRIFT.high.x * time, z: DECK_DRIFT.high.z * time } };
@@ -56,6 +58,8 @@ export function makeConditions<A extends { wind: number } = Air>({ storm = 0, fo
     get air() { return air; },
     /** How far the clouds have come, in metres. It adds up, so a new storm changes their pace and never their place. */
     travel,
+    /** The mean wind near the ground in m/s. */
+    get speed() { return speed(); },
     /** The clouds' velocity in m/s. */
     get clouds(): Flat { const v = up(speed()); return { x: direction.x * v, z: direction.z * v }; },
     set(next: { storm?: number; fog?: number; direction?: Readonly<Flat> }) {
@@ -71,7 +75,7 @@ export function makeConditions<A extends { wind: number } = Air>({ storm = 0, fo
       travel.high.x += direction.x * go * HIGH; travel.high.z += direction.z * go * HIGH;
     },
     /** The wind now in m/s, with its gusts. gain scales it, as for a sheltered corner. */
-    wind: (gain = 1): Flat => windAt(speed(), { t: time, gain, direction }),
+    wind: (gain = 1): Flat => (gust ? windAt(speed(), { gain: gain * gust(time), direction }) : windAt(speed(), { t: time, gain, direction })),
     /** The wind in m/s without gusts. */
     steady: (gain = 1): Flat => windAt(speed(), { gain, direction }),
   };
