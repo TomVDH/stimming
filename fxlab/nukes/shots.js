@@ -225,6 +225,154 @@ vec3 front(vec3 rd, vec3 c) {
   return c;
 }`;
 
+const NIGHT = /* glsl */`
+#define FRONT
+// The burst's height, the shore's place, how hot the air's own glow is, and the sensor's gain.
+uniform float uBurst, uShore, uIon, uNoise;
+// The march takes the sky's light as its brightness; a surface takes all of it.
+#define NAMB (uAmb * 3.14159)
+// The fireball lights the air, most of all low down and near it.
+vec3 fireAir(vec3 d) {
+  float near = max(dot(d, normalize(uFireAt - uCam)), 0.0);
+  // Air scatters blue light most.
+  return uFireE / (uFar * uFar) * vec3(0.55, 0.75, 1.1) * (0.02 + 0.07 * exp(-abs(d.y) * 7.0)) * (0.35 + 2.0 * pow(near, 30.0));
+}
+// One star in a few cells of the sky. Few are bright.
+vec3 starsAt(vec3 d) {
+  vec3 g = d * 230.0, id = floor(g);
+  float h = nsHash13(id);
+  if (h < 0.86) return vec3(0.0);
+  float r = length(g - id - 0.5 - 0.3 * (nsHash33(id) - 0.5)), mag = pow((h - 0.86) / 0.14, 5.0);
+  vec3 tint = mix(vec3(1.0, 0.8, 0.62), vec3(0.72, 0.84, 1.0), nsHash13(id + 7.0));
+  return tint * (0.5 + 14.0 * mag) * (0.85 + 0.15 * sin(uTime * (2.0 + 6.0 * h) + h * 40.0)) * smoothstep(0.2, 0.02, r);
+}
+// The night sky with no cloud: its own faint glow, a band of far stars, and the stars.
+vec3 nightSky(vec3 d) {
+  float up = max(d.y, 0.0);
+  vec3 c = vec3(0.7, 0.85, 1.25) * (0.55 + 0.8 * exp(-up * 6.0));
+  float band = exp(-pow(dot(d, vec3(0.42, 0.5, 0.757)) * 3.4, 2.0));
+  c += vec3(1.3, 1.25, 1.4) * band * (0.3 + 1.2 * nsFbm2(d.xz / (0.35 + up) * 5.0 + 3.0));
+  return c * dot(NAMB, vec3(0.3333)) * 0.3183;
+}
+vec3 starLight(vec3 d) { return starsAt(d) * smoothstep(0.0, 0.12, d.y) * 9.0 * dot(NAMB, vec3(0.3333)) * 0.3183; }
+// A broken deck of cloud, 2300 m up: its light, with its cover in alpha.
+vec4 deckAt(vec3 ro, vec3 rd) {
+  if (rd.y < 0.004) return vec4(0.0);
+  float t = (2300.0 - ro.y) / rd.y;
+  vec3 p = ro + rd * t;
+  float n = nsFbm2(p.xz * 0.00019 + 3.0) * 0.7 + nsFbm2(p.xz * 0.0011 + 11.0) * 0.3;
+  float cover = smoothstep(0.44, 0.66, n) * smoothstep(0.004, 0.03, rd.y) * 0.92;
+  if (cover <= 0.0) return vec4(0.0);
+  vec3 L = uFireAt - p;
+  float d2 = dot(L, L);
+  // Its thin parts let the light through; the fireball lights its base.
+  vec3 light = uFireE / d2 * 0.3183 * (0.12 + 0.9 * max(-L.y * inversesqrt(d2), 0.0) + 0.5 * (1.0 - cover)) + NAMB * 0.3183 * 0.35;
+  vec3 thr = exp(-t / uClear);
+  return vec4((light * 0.85 * thr + fireAir(rd) * (1.0 - thr)) * cover, cover);
+}
+// The sky as water mirrors it: the stars are too small to show there.
+vec3 skyAt(vec3 d) {
+  vec4 k = deckAt(uCam, d);
+  return (nightSky(d) + fireAir(d)) * (1.0 - k.a) + k.rgb;
+}
+vec3 airlight(vec3 rd) { vec3 d = normalize(vec3(rd.x, 0.01, rd.z)); return nightSky(d) + fireAir(d); }
+// A point of light in a wet surface whose small slopes spread it.
+vec3 glint(vec3 p, vec3 n, vec3 rd, float rough) {
+  vec3 L = uFireAt - p;
+  float d2 = dot(L, L);
+  vec3 h = normalize(L * inversesqrt(d2) - rd);
+  float c2 = max(dot(n, h), 1e-3);
+  c2 *= c2;
+  float D = exp(-(1.0 - c2) / (c2 * rough)) / (3.14159 * rough * c2 * c2);
+  return uFireE / d2 * (0.02 + 0.98 * pow(1.0 - max(dot(h, -rd), 0.0), 5.0)) * min(D / (4.0 * max(dot(-rd, n), 0.03)), 4000.0);
+}
+vec3 groundAt(vec3 ro, vec3 rd, float tG) {
+  vec3 p = ro + rd * tG, L = uFireAt - p;
+  float d2 = dot(L, L);
+  vec3 fire = uFireE / d2, Lf = L * inversesqrt(d2);
+  // The waterline wanders, and each small wave runs up the sand and back.
+  float line = uShore + 7.0 * sin(p.x * 0.017) + 4.0 * nsValue2(vec2(p.x * 0.05, 3.0)) + 2.2 * sin(uTime * 0.45 + p.x * 0.012 + 2.0 * nsValue2(vec2(p.x * 0.02, 9.0)));
+  float in0 = p.z - line;
+  vec3 c;
+  if (in0 > 0.0) {
+    // Sand: dry and dull up the beach, wet and bright near the water.
+    float wet = smoothstep(16.0, 1.0, in0), grain = 0.75 + 0.5 * nsFbm2(p.xz * vec2(0.35, 1.3));
+    vec3 n = normalize(vec3(0.0, 1.0, 0.035 + 0.05 * (nsValue2(p.xz * vec2(0.2, 1.1)) - 0.5)));
+    c = vec3(0.36, 0.31, 0.24) * grain * (1.0 - 0.55 * wet) * (NAMB + fire * (max(dot(n, Lf), 0.0) + 0.02)) * 0.3183;
+    vec3 up = normalize(vec3(0.0, 1.0, 0.012));
+    float F = 0.02 + 0.98 * pow(1.0 - max(dot(-rd, up), 0.0), 5.0);
+    c += wet * (skyAt(reflect(rd, up)) * F + glint(p, up, rd, 0.0006 + 0.004 * (1.0 - wet)));
+    // Foam at the water's edge.
+    c += vec3(0.6) * (NAMB + fire) * 0.3183 * smoothstep(1.4, 0.0, in0) * (0.4 + 0.6 * nsValue2(p.xz * vec2(1.5, 4.0) + uTime * 0.3));
+  } else {
+    // Swell runs in to the shore; chop rides on it. Far waves are too small to see: they only blur the mirror.
+    float near = 1.0 / (1.0 + tG / 350.0), ph = p.z * 0.085 + 2.5 * nsFbm2(p.xz * 0.006) + uTime * 0.8;
+    vec2 slope = vec2(0.0, 0.085 * cos(ph)) * near;
+    slope += (vec2(nsValue2(p.xz * vec2(0.5, 0.9) + uTime * 0.5), nsValue2(p.xz * vec2(0.5, 0.9) + 31.0 - uTime * 0.4)) - 0.5) * 0.3 * near * near;
+    vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+    float cosV = max(dot(-rd, n), 0.02), F = 0.02 + 0.98 * pow(1.0 - cosV, 5.0);
+    vec3 r = reflect(rd, n);
+    r.y = abs(r.y) + 0.01;
+    c = skyAt(normalize(r)) * F + vec3(0.008, 0.028, 0.05) * (NAMB + fire * max(Lf.y, 0.0)) * 0.3183;
+    c += glint(p, n, rd, mix(0.0012, 0.02, smoothstep(40.0, 3000.0, tG)));
+    // The shock runs over the water: a pale line of spray.
+    float Rs = sqrt(max(uFront.x * uFront.x - uBurst * uBurst, 0.0)), rr = length(p.xz);
+    float edge = rr < Rs ? exp(-(Rs - rr) / (60.0 + 0.03 * Rs)) : 0.0;
+    c += vec3(0.5) * (NAMB + fire) * 0.3183 * edge / (1.0 + pow(Rs / 6000.0, 2.0));
+    // Small waves break white on the sand.
+    c += vec3(0.6) * (NAMB + fire) * 0.3183 * smoothstep(-3.0, 0.0, in0) * smoothstep(0.35, 0.75, nsValue2(p.xz * vec2(0.6, 2.0) + uTime * 0.4));
+  }
+  vec3 thr = exp(-tG / uClear);
+  return c * thr + airlight(rd) * (1.0 - thr);
+}
+// The air round a new fireball glows by itself for a few seconds: violet.
+vec3 ionAt(vec3 rd) {
+  vec3 oc = uFireAt - uCam;
+  float x = length(oc - rd * dot(oc, rd)) / max(uFireR, 1.0);
+  return vec3(0.46, 0.3, 1.0) * uIon * dot(uFireE, vec3(0.3333)) / (3.14159 * uFireR * uFireR) * exp(-x * 1.3);
+}
+vec3 backdrop(vec3 ro, vec3 rd, float tG) {
+  if (tG < 1e8) return groundAt(ro, rd, tG);
+  vec4 k = deckAt(ro, rd);
+  return (nightSky(rd) + starLight(rd) + fireAir(rd)) * (1.0 - k.a) + k.rgb + ionAt(rd);
+}
+// Damp sea air behind the shock turns to cloud for a few seconds: a dome that the fireball lights from inside.
+vec4 wilson(vec3 rd) {
+  float R = uFront.x * 0.95, on = smoothstep(700.0, 1300.0, R) * (1.0 - smoothstep(2300.0, 4200.0, R));
+  if (on <= 0.0) return vec4(0.0);
+  vec3 C = vec3(0.0, uBurst, 0.0), oc = uCam - C;
+  float b = dot(oc, rd), h = b * b - dot(oc, oc) + R * R;
+  if (h <= 0.0) return vec4(0.0);
+  h = sqrt(h);
+  float a = max(-b - h, 0.0), e = -b + h;
+  if (rd.y < -1e-5) e = min(e, -uCam.y / rd.y);
+  if (e <= a) return vec4(0.0);
+  float inner = 0.45 + 0.4 * smoothstep(1200.0, 3600.0, R), ds = (e - a) / 12.0, t = a + 0.5 * ds, tr = 1.0;
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 12; i++) {
+    vec3 p = uCam + rd * t;
+    float x = length(p - C) / R;
+    // The air is dampest on the sea and drier above it; some patches stay clear.
+    float d = smoothstep(inner, inner + 0.2, x) * smoothstep(0.99, 0.8, x) * smoothstep(0.0, 120.0, p.y) * exp(-p.y / 520.0);
+    if (d > 0.0) {
+      d *= 0.35 + 1.3 * texture(uVol, vec3(p / 2700.0 + 0.2)).r * texture(uVol, vec3(p / 900.0)).g;
+      float al = 1.0 - exp(-d * on * 0.0034 * ds);
+      vec3 L = uFireAt - p;
+      col += tr * al * (NAMB * 0.3183 + uFireE / dot(L, L) * 0.3183 * 0.45) * exp(-t / uClear);
+      tr *= 1.0 - al;
+    }
+    t += ds;
+  }
+  return vec4(col, 1.0 - tr);
+}
+vec3 front(vec3 rd, vec3 c) {
+  vec4 w = wilson(rd);
+  c = c * (1.0 - w.a) + w.rgb * uExpo;
+  // An open sensor is noisy.
+  vec3 n = nsHash33(vec3(gl_FragCoord.xy, fract(uTime * 7.31) * 100.0)) - 0.5;
+  return max(c + (n * 0.6 + n.g * 0.8) * uNoise * (0.006 + 0.09 * sqrt(max(c, 0.0))), 0.0);
+}`;
+
 /** The picture fades out over the shot's last seconds. */
 const fadeOut = (length, over = 5) => t => 1 - ease(length - over, length - 0.5, t);
 
@@ -243,6 +391,13 @@ const along = (table, t) => {
 /** The megaton cloud's top and its cap's radius, measured from its gas. */
 const SEA_TOP = [[0, 3500], [10, 3550], [30, 5350], [60, 8550], [100, 11600], [130, 13350], [160, 14800], [195, 15900]];
 const SEA_CAP = [[0, 750], [10, 750], [30, 1100], [60, 2350], [100, 2600], [130, 2950], [160, 3250], [195, 3500]];
+
+/** The night burst: when its shock reaches the beach, its smoke's gain, its top and its cap. */
+const nightHit = shockOf(40).arrival(14000);
+const nightJolt = t => (t < nightHit ? 0 : 55 * Math.exp(-(t - nightHit) / 0.9) * Math.sin((t - nightHit) * 23));
+const nightGain = t => 1 + (t / 8.5) ** 1.55;
+const NIGHT_TOP = [[0, 850], [5, 960], [18, 1824], [30, 2592], [45, 3392], [65, 4352], [83, 5136]];
+const NIGHT_CAP = [[0, 240], [5, 240], [18, 448], [30, 528], [45, 624], [65, 704], [83, 768]];
 
 /** Every blast, the drafts too. */
 export const ALL = [
@@ -350,6 +505,57 @@ export const ALL = [
       g.uMoistB.value.set(7500, 1100, 0.8, 500);
       // The march makes thin smoke easy to see; the mist must not grow with it.
       g.uMoistK.value.set(0.9 / seaGain(t), 0.5 / seaGain(t));
+    },
+  },
+  {
+    id: 'night',
+    name: 'Night burst over the sea, from the shore',
+    // 40 kilotons, 600 m over the water and 14 km off the beach. The fireball is the only light.
+    kt: 40, height: 600, length: 85, lead: 4,
+    gas: { nr: 256, ny: 512, cell: 16 },
+    life: 9,
+    sources: { smoke: 1.6, heat: 1.8, swell: 8, kick: 0, push: 60, dustReach: 1500, scour: 800, byWind: 0, steady: 0 },
+    uniforms: { uBurst: 600, uShore: 13927, uIon: 0, uNoise: 1 },
+    light: { sunDeg: -40, sunAz: 0, eyeKm: 0.02, night: { ambient: [1.6e-5, 2.0e-5, 3.0e-5] }, expo: 2200, ground: [0.03, 0.05, 0.07] },
+    camera: {
+      yaw: 0, pitch: 0, dist: 14000, height: 9, floor: 2,
+      aim: t => [0, 560 + 1900 * ease(8, 75, t) + nightJolt(t), 0],
+      fov: t => 26 + 9 * ease(10, 75, t),
+    },
+    glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.05, open: 3 }, glare: [0.5, 0.012], shell: { k: 0.6, reach: 3000 },
+    scene: NIGHT,
+    out: fadeOut(85),
+    look(e, t) {
+      const U = e.U, gain = nightGain(t);
+      U.uGain.value = gain;
+      const top = along(NIGHT_TOP, t), R = along(NIGHT_CAP, t);
+      U.uCap.value.set(top - 2.1 * R, 1.2 * R, 2.4);
+      U.uLobe.value.set(90 + 170 * ease(3, 80, t), 0.5, 0.3, 0.14);
+      U.uDens.value.set(0.02, 0.55, 0.12, 0.16);
+      U.uLean.value.set(0.8 * t, 0.3 * t, 0.4 * t, -0.3 * t);
+      U.uWarp.value.set(Math.min(260, 30 + 3.2 * t), 4200, 350);
+      U.uBound.value.set(2.2 * R + 500, top + 600, 96);
+      U.uHot.value.set(1.5, 0.4, 0.42 * ease(0.6, 6, t));
+      U.uNitro.value = 0.8 * (1 - ease(10, 60, t));
+      U.uTintSmoke.value.set(0.85, 0.83, 0.8);
+      U.uSoft.value.set(0.4, 0.45);
+      e.extra.uIon.value = 0.006 * Math.exp(-t / 3.5) * (t > 0 ? 1 : 0);
+      // The sensor's gain follows the iris: wide open is noisy.
+      e.extra.uNoise.value = Math.min(1, Math.max(0, (Math.log10(Math.max(U.uExpo.value, 1e-9)) + 0.5) / 3.84));
+    },
+    drive(e, t) {
+      const g = e.gas.u;
+      g.uForce.value.set(1.0, 0.15, 0.004, 0.5);
+      g.uLoad.value.set(0.015, 0, 0.02);
+      g.uStrat.value.set(1.2e-5, 6e-5, 9000, 11000); g.uCold.value = 0;
+      g.uFade.value.set(0.0015, 0.002, 0.002, 0.004);
+      g.uFall.value.set(2, 0);
+      g.uMix.value.set(0.03 + 0.07 * ease(20, 100, t), 0.15 + 0.35 * ease(20, 100, t));
+      g.uCool.value = 0.3; g.uFoot.value.set(-1.2, -0.6, 1.6);
+      // Damp air on the sea makes the stem; the deck's own damp air makes a skirt.
+      g.uMoistA.value.set(350, 300, 1, 110);
+      g.uMoistB.value.set(2300, 350, 0.8, 220);
+      g.uMoistK.value.set(0.9 / nightGain(t), 0.5 / nightGain(t));
     },
   },
 ];
