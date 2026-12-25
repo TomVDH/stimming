@@ -112,7 +112,7 @@ References (Wikimedia Commons): Bromo and Semeru at sunrise from Penanjakan; Sum
 
 | Part | Built |
 |---|---|
-| Scale | True. The active cone stands 2.2 km over the lowland on a 5.2 km base, fluted by ribs as Batok is, with a breach gully down the right flank as Semeru has. |
+| Scale | True. The active cone stands 2.2 km over the lowland on a 5.2 km base. Since 2026-12-24 its shape comes from simulated erosion (`volcano/dev/bake.mjs`, `stimming-9klk`), with a scar down the front as Semeru has. |
 | Range | A twin cone behind on the left (Sumbing), an arc of caldera wall on the right (Tengger), far cones 25 to 36 km out. |
 | Eye | 14 m over a village terrace, 8.5 km from the vent. The boom comes about 25 s after the flash. |
 | Village | About 90 houses, 70 to 770 m out: plaster walls under hipped terracotta roofs, lit windows. One instanced mesh (`village.js`). |

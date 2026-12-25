@@ -26,7 +26,7 @@ Idea 365, group C: a volcano erupts. Bean `stimming-4wnw`. Plan: [volcano.md](..
 
 - 3D, three.js 0.170, at true scale. It opens in the blue hour, from a village 8.5 km out, facing the afterglow in the west.
 - The time of day moves all the light. The sun rises behind the village and sets ahead, left of the cone. Every load opens at 19.3, the look that the toy was made with.
-- A Java range: a 2.2 km active cone, a twin cone with a cap cloud, a caldera wall, far cones in the haze.
+- A Java range: a 2.2 km active cone, after Semeru: a steep ash summit with a notched crater, an old scar on the right, a worn older summit on the left, deep gullies on the flanks, and two cinder cones. Then a twin cone with a cap cloud, a caldera wall, far cones in the haze.
 - Raymarched clouds: a broken collar round the summit and a broken deck overhead, for scale. A storm closes the deck.
 - By night the vent is the key light; by day it is the sun, and a storm hides it. The flash, the fountain, the bolts and the hot bombs light the clouds, the column, the cone and the village.
 - Lava: each blast raises the magma in the crater, and the vent glows brighter. From about the second full hold it spills over the lowest notch of the rim; more blasts open up to five streams, with three forks. The streams follow the real gullies at up to 17 m/s, the pace of the fastest known lava. Two full holds give a stream of 2.5 km in 4 min; about nine, one every 40 s, take it to the foot in some 10 min. They light the slope and the clouds. An emptied channel glows dull red for some minutes and leaves dark rock. The Dev sheet has a Lava group (`LAVA_FX` in `lava.js`).
@@ -61,7 +61,10 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 |---|---|
 | `index.html` | Page skeleton |
 | `main.js` | Bar, camera, frame loop, gestures, drawing upload |
-| `terrain.js` | The height function and its noise |
+| `terrain.js` | The height function: the cone from `cone.bin`, joined to `land.js` |
+| `land.js` | The land without the active cone, the noise, and the cone's mean profile (the cloud collar in `clouds.js` copies it) |
+| `cone.bin` | The active cone: 960 x 740 heights, 12 m apart, 320 KB. Never edit it by hand |
+| `dev/bake.mjs` | Makes `cone.bin`: it shapes a young cone, wears it down with rivers, slides and rain, and writes the file. `node volcano/dev/bake.mjs --preview <folder>` also draws it. Not published (`stimming-9klk`) |
 | `erupt.js` | The sim |
 | `scene.js` | three.js objects and shaders: sky, range, halo, streaks |
 | `clouds.js` | The raymarched cloud pass and its depth composite; it also marches the plume |

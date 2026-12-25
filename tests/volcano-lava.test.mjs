@@ -9,10 +9,11 @@ const front = (L, id) => { let f = 0; for (let i = 0; i < CELLS; i++) if (L.now[
 const run = (L, s, dt = 1 / 30) => { for (let t = 0; t < s; t += dt) L.step(dt); };
 
 test('each stream runs downhill from the rim to the foot, inside the map', () => {
-  for (const { P, from } of PATHS) {
+  for (const { P, from, into } of PATHS) {
     assert.ok(P.length <= CELLS);
     const y = P.map(p => height(...p));
-    assert.ok(y.at(-1) < 200, `ends at ${y.at(-1)} m`);
+    if (into) assert.ok(Math.hypot(P.at(-1)[0] - PATHS[into[0]].P[into[1]][0], P.at(-1)[1] - PATHS[into[0]].P[into[1]][1]) < 40, 'ends in another stream');
+    else assert.ok(y.at(-1) < 200, `ends at ${y.at(-1)} m`);
     if (from === undefined) assert.ok(y[0] > 2000, 'starts on the rim');
     for (let i = 15; i < y.length; i += 15) assert.ok(y[i] < y[i - 15] + 25, 'never climbs');
     for (const [x, z] of P) assert.ok(x > BOX[0] && x < BOX[0] + BOX[2] && z > BOX[1] && z < BOX[1] + BOX[3]);

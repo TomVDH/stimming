@@ -25,9 +25,10 @@ export const LAVA_FX = {
 };
 const MOST = 3.5;
 // Where the rim spills: degrees round from the eye's side, and how far over the brim each notch opens.
-const NOTCHES = [[6, 0], [30, 0.35], [-18, 0.8], [52, 1.3], [-42, 1.8]];
+// The first one opens into the old scar.
+const NOTCHES = [[-10, 0], [16, 0.35], [38, 0.8], [-50, 1.3], [58, 1.8]];
 // A stream splits: which stream, where along it in metres, how far to the side, and its share.
-const FORKS = [[0, 1900, -250, 0.4], [1, 2300, 270, 0.4], [2, 2300, -270, 0.35]], LEAD = 26;
+const FORKS = [[0, 2100, -300, 0.35], [1, 1900, 300, 0.4], [2, 2300, 280, 0.35]], LEAD = 26;
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -39,11 +40,13 @@ function walk(x, z, dx, dz) {
     const gx = height(x - e, z) - height(x + e, z), gz = height(x, z - e) - height(x, z + e), g = Math.hypot(gx, gz) || 1, r = Math.hypot(x, z);
     // Some drift from the lie of the ground, some from the way it came, a little sway.
     const sway = 0.3 * noise3(x / 260, z / 260, 5.5);
-    dx = dx * 0.55 + gx / g * 0.45 + x / r * 0.12 - dz * sway; dz = dz * 0.55 + gz / g * 0.45 + z / r * 0.12 + dx * sway;
+    dx = dx * 0.55 + gx / g * 0.45 + x / r * 0.2 - dz * sway; dz = dz * 0.55 + gz / g * 0.45 + z / r * 0.2 + dx * sway;
     const l = Math.hypot(dx, dz);
     dx /= l; dz /= l; x += dx * CELL; z += dz * CELL;
     P.push([x, z]);
-    if (g / (2 * e) < 0.035 && r > 4300) break;
+    // The plain begins where the last 240 m fall less than 9 m.
+    const back = P[P.length - 13];
+    if (back && r > 4000 && height(...back) - height(x, z) < 9) break;
   }
   for (let k = 0; k < 3; k++) for (let i = 1; i < P.length - 1; i++) P[i] = P[i].map((c, j) => (P[i - 1][j] + 2 * c + P[i + 1][j]) / 4);
   return P;
@@ -52,14 +55,22 @@ function walk(x, z, dx, dz) {
 /** The streams' courses, traced once on the drawn ground. */
 export function courses() {
   const eye = Math.atan2(EYE[2], EYE[0]), out = [];
-  const add = (P, more) => out.push({ P, slope: P.map((p, i) => {
+  const add = (P, more) => {
+    // A stream that meets an earlier one ends there and feeds it.
+    let into;
+    for (let i = LEAD + 4; i < P.length && !into; i++) out.forEach((o, id) => { const j = into ? -1 : o.P.findIndex(p => Math.hypot(p[0] - P[i][0], p[1] - P[i][1]) < 34); if (j > 0) { into = [id, j]; P = P.slice(0, i + 1); } });
+    out.push({ P, into, slope: P.map((p, i) => {
     const a = P[Math.max(0, i - 2)], b = P[Math.min(P.length - 1, i + 2)];
     // Lava piles up and tops a rib, so a fork never stops on one.
     return Math.max(more.from !== undefined && i < LEAD ? 0.2 : 0, (height(...a) - height(...b)) / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1));
-  }), ...more });
+    }), ...more });
+  };
   for (const [deg, brim] of NOTCHES) {
     const a = eye + deg * Math.PI / 180;
-    add(walk(Math.cos(a) * CRATER_R * 0.95, Math.sin(a) * CRATER_R * 0.95, Math.cos(a), Math.sin(a)), { brim });
+    // From the rim it runs straight down the fresh ash, then the gullies take it.
+    const rim = Array.from({ length: 24 }, (_, k) => { const r = CRATER_R * 0.95 + k * CELL, b = a + 0.05 * noise3(r / 130, deg, 1.7); return [Math.cos(b) * r, Math.sin(b) * r]; });
+    const [x, z] = rim.at(-1);
+    add([...rim, ...walk(x + Math.cos(a) * CELL, z + Math.sin(a) * CELL, Math.cos(a), Math.sin(a))].slice(0, CELLS), { brim });
   }
   for (const [from, at, side, share] of FORKS) {
     const i = Math.round(at / CELL), P = out[from].P, [x, z] = P[i], dx = (P[i + 1][0] - P[i - 1][0]) / (2 * CELL), dz = (P[i + 1][1] - P[i - 1][1]) / (2 * CELL);
@@ -127,7 +138,7 @@ export function makeLava(paths = courses(), K = { ...D }) {
           const k = base + i * 4, g = p.slope[i];
           let h = now[k], T = now[k + 1];
           // Deep lava on steep ground runs fast; thin lava on flat ground stands.
-          const v = i === last ? 0 : K.pace * Math.sqrt(Math.min(1, g / 0.5)) * Math.min(1.15, h ** 0.67) * smooth(0.012, 0.05, h * (g + 0.03)) * (0.35 + 0.65 * smooth(0.3, 0.7, T));
+          const v = i === last && !p.into ? 0 : K.pace * Math.sqrt(Math.min(1, g / 0.5)) * Math.min(1.15, h ** 0.67) * smooth(0.012, 0.05, h * (g + 0.03)) * (0.35 + 0.65 * smooth(0.3, 0.7, T));
           const go = Math.min(h * v, h * CELL / dt * 0.9), h1 = Math.max(0, h + (q - go) * dt / CELL);
           // The lava that comes in mixes its heat in.
           // An emptied cell keeps the heat of its bed.
@@ -139,6 +150,10 @@ export function makeLava(paths = courses(), K = { ...D }) {
           const set = Math.min(h1, K.set * 0.001 * dt);
           now[k] = h1 - set; now[k + 1] = T; now[k + 2] = Math.max(now[k + 2], Math.min(1, h1 * 1.6)); now[k + 3] = v / FASTEST;
           if (h1 > 0.08 && v > 0.5) S.moving = true;
+        }
+        if (p.into && q > 0) {
+          const k = (p.into[0] * CELLS + p.into[1]) * 4, more = q * dt / CELL;
+          now[k + 1] = (now[k] * now[k + 1] + more * heat) / (now[k] + more); now[k] += more;
         }
       });
       S.pool = over > 0 ? Math.max(K.crater, S.pool - out * dt / K.feed) : S.pool * Math.exp(-dt / 900);

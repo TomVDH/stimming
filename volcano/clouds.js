@@ -18,18 +18,17 @@ ${UMBRELLA_GLSL}
 uniform vec2 uGo;
 uniform float uShared, uDeckB, uClosed;
 const float VOL_LO = 850.0, VOL_HI = 5000.0;
-// The active cone's profile, from terrain.js: relief, base radius, crater radius, power.
-const float CONE_H = 2050.0, CONE_R = 5200.0, CONE_CR = 150.0;
 // The summit collar's band of height.
 const float COL_LO = 950.0, COL_HI = 1400.0;
 const vec3 CAP = vec3(-8200.0, 2470.0, -7000.0);
 // Extinction per metre at full density.
 const float SIG = 0.011;
 float gSh = 0.0, gA = 1.0, gFb = 0.0, gAsh = 0.0;
-// The cone's radius at height y.
+// The cone's mean radius at height y, after profile() in land.js; it stands 70 m up on the plain.
 float coneR(float y) {
-  float s = 1.0 - pow(clamp(y / CONE_H, 0.0, 1.0), 1.0 / 1.85);
-  return CONE_CR + s * (CONE_R - CONE_CR);
+  y -= 70.0;
+  // The collar sits a little into the slope, so ribs and gullies break it.
+  return (y > 1000.0 ? 150.0 + max(2050.0 - y, 0.0) / 0.74 : 1569.0 + log(1000.0 / max(y, 1.0)) / 0.00074) - 230.0;
 }
 // A layer of domes, after Railgun's heap layer: cover, cells, round crowns, a flat base.
 // Returns the depth inside in km; A is the billow size.
@@ -67,7 +66,7 @@ float dens(vec3 p, float lod, bool fine) {
   float out1 = (r - coneR(p.y)) / 1000.0;
   if (out1 < 1.4 && hk > COL_LO / 1000.0 - 0.1 && hk < COL_HI / 1000.0 + 0.4) {
     float cv2 = texture(uVol, vec3(ang * 3.0 + uT * 0.00008, 0.31, 0.57)).r * 0.7 + texture(uVol, vec3(ang * 7.0, 0.62, 0.21)).r * 0.3;
-    float cc = smoothstep(0.36, 0.6, cv2);
+    float cc = smoothstep(0.43, 0.65, cv2);
     float cell2 = texture(uVol, vec3(ang * 11.0, out1 / 1.1, 0.29)).b;
     float loc2 = clamp((cell2 - (1.0 - cc) * 0.6) / max(cc * 0.42, 0.05), 0.0, 1.0);
     float topc = COL_LO / 1000.0 + 0.06 + (0.1 + 0.26 * cc) * sqrt(1.0 - (1.0 - loc2) * (1.0 - loc2));

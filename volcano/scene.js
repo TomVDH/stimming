@@ -1,7 +1,8 @@
 // Volcano scene: sky, range, vent halo, ash puffs and glowing streaks.
 // Each object has its own small ShaderMaterial, so each program links fast.
 import * as THREE from 'three';
-import { height, noise3, EYE } from './terrain.js';
+import { CONE, height, noise3, EYE } from './terrain.js';
+import { GRID } from './land.js';
 import { BOX, CELL, CELLS, lavaMap, REACH } from './lava.js';
 import { OVER_GLSL } from '../shared/clouddeck.js';
 
@@ -185,12 +186,13 @@ void lava(vec2 at, out float rock, out vec3 hot, out vec3 near) {
 /* ---------- terrain ---------- */
 // A polar grid about the eye: rings close near it, wide toward the horizon.
 // It covers only the view wedge, so the far range keeps its detail.
-function terrainGeometry(rings = 340, segs = 520, R = 48000, span = 2.4) {
+function terrainGeometry(rings = 440, segs = 760, R = 48000, span = 2.4) {
   const [ex, , ez] = EYE;
   const n = (rings + 1) * (segs + 1), pos = new Float32Array(n * 3);
   let k = 0;
   for (let i = 0; i <= rings; i++) {
-    const r = 40 + R * Math.pow(i / rings, 2.2);
+    // Most rings lie on the active cone, 29 m apart.
+    const f = i / rings, r = f < 0.16 ? 40 + 2160 * (f / 0.16) ** 1.7 : f < 0.86 ? 2200 + (f - 0.16) / 0.7 * 9000 : 11200 + (R - 11200) * ((f - 0.86) / 0.14) ** 1.6;
     for (let j = 0; j <= segs; j++) {
       // Azimuth from the eye's line to the vent, which runs along -z.
       const a = (j / segs - 0.5) * span;
@@ -212,10 +214,31 @@ function terrainGeometry(rings = 340, segs = 520, R = 48000, span = 2.4) {
   g.computeVertexNormals();
   return g;
 }
+/** The cone's folds, finer than the mesh: the normal's x and z, and how open the sky is, for each cell of cone.bin. */
+function relief() {
+  const { w, h, dx } = GRID, n = w * h, out = new Uint8Array(n * 4);
+  // A box blur each way: the ground under its neighbours' mean lies in a gully.
+  const blur = r => {
+    const a = new Float32Array(n), b = new Float32Array(n);
+    for (let z = 0; z < h; z++) { let s = 0; for (let x = -r; x < w; x++) { s += CONE[z * w + Math.min(w - 1, x + r)] - (x - r - 1 >= -r ? CONE[z * w + Math.max(0, x - r - 1)] : 0); if (x >= 0) a[z * w + x] = s / (2 * r + 1); } }
+    for (let x = 0; x < w; x++) { let s = 0; for (let z = -r; z < h; z++) { s += a[Math.min(h - 1, z + r) * w + x] - (z - r - 1 >= -r ? a[Math.max(0, z - r - 1) * w + x] : 0); if (z >= 0) b[z * w + x] = s / (2 * r + 1); } }
+    return b;
+  };
+  const near = blur(4), far = blur(14);
+  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+    const i = z * w + x, gx = CONE[z * w + Math.max(0, x - 1)] - CONE[z * w + Math.min(w - 1, x + 1)], gz = CONE[Math.max(0, z - 1) * w + x] - CONE[Math.min(h - 1, z + 1) * w + x], l = Math.hypot(gx, 8 * dx, gz);
+    const deep = (near[i] - CONE[i]) / 4 / 22 + (far[i] - CONE[i]) / 4 / 70;
+    out[i * 4] = 127.5 + 127.5 * gx / l; out[i * 4 + 1] = 127.5 + 127.5 * gz / l; out[i * 4 + 2] = 255 * Math.min(1, Math.max(0, 0.72 - 0.42 * deep)); out[i * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(out, w, h);
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
 function terrain(U, L) {
   const bombs = Array.from({ length: MAX_BOMB_LIGHTS }, () => new THREE.Vector4(0, -1e4, 0, 0));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, ...L.u, uBombs: { value: bombs } },
+    uniforms: { ...U, ...L.u, uBombs: { value: bombs }, uRelief: { value: relief() }, uGrid: { value: new THREE.Vector4(GRID.x0, GRID.z0, GRID.w * GRID.dx, GRID.h * GRID.dx) } },
     vertexShader: /* glsl */`
       varying vec3 vW; varying vec3 vN;
       void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
@@ -224,6 +247,8 @@ function terrain(U, L) {
       uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
       uniform vec3 uLand, uWest, uKeyC, uKeyD;
       uniform float uDay;
+      uniform sampler2D uRelief;
+      uniform vec4 uGrid;
       varying vec3 vW; varying vec3 vN;
       float g2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(g2(i), g2(i + vec2(1, 0)), f.x), mix(g2(i + vec2(0, 1)), g2(i + vec2(1, 1)), f.x), f.y); }
@@ -231,7 +256,15 @@ function terrain(U, L) {
       ${LAVA}
       void main() {
         vec3 n = normalize(vN);
-        float r = length(vW.xz);
+        float r = length(vW.xz), sky = 1.0;
+        // The cone's own folds, finer than the mesh.
+        float own = smoothstep(5650.0, 5300.0, r) * smoothstep(-2050.0, -1700.0, vW.z);
+        if (own > 0.0) {
+          vec3 f = texture2D(uRelief, (vW.xz - uGrid.xy) / uGrid.zw + 0.5 / vec2(textureSize(uRelief, 0))).xyz;
+          vec2 s = f.xy * 2.0 - 1.0;
+          n = normalize(mix(n, vec3(s.x, sqrt(max(1.0 - dot(s, s), 0.02)), s.y), own));
+          sky = mix(1.0, f.z * 1.35, own);
+        }
         // Near-black basalt; the upper cone is paler ash.
         vec3 alb = mix(vec3(0.05, 0.045, 0.043), vec3(0.085, 0.078, 0.074), smoothstep(3000.0, 600.0, r));
         if (uDay > 0.0) {
@@ -246,7 +279,7 @@ function terrain(U, L) {
         lava(vW.xz, rock, hot, near);
         alb = mix(alb, vec3(0.03, 0.028, 0.028), rock);
         // Sky light from above, and a lift from the west.
-        vec3 lit = uLand * (0.25 + 0.75 * n.y) + uWest * max(-n.z, 0.0) + uKeyC * max(dot(n, uKeyD), 0.0);
+        vec3 lit = uLand * (0.25 + 0.75 * n.y) * sky + uWest * max(-n.z, 0.0) + uKeyC * max(dot(n, uKeyD), 0.0);
         // The vent light: above the rim, so the rim shades the flanks a little.
         vec3 L = uLight - vW;
         float d2 = dot(L, L), d = sqrt(d2);
