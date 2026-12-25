@@ -1,10 +1,11 @@
 ---
 # stimming-bljh
 title: 'Explosion, fertilizer: the cloud climbs, it does not stop at 580 m'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-25T18:56:05Z
-updated_at: 2026-12-25T18:56:05Z
+updated_at: 2026-12-25T19:07:53Z
 parent: stimming-sluc
 ---
 
@@ -17,7 +18,7 @@ The cloud reaches 0.58 km and stops 13 s after the blast. Beirut reached about 1
 - [x] The camera holds it in the frame
 - [x] Measure and look again
 - [x] Type check and tests
-- [ ] Tom looks
+- [x] Tom looks: 'Yes', 2026-12-25
 
 ## Result
 
@@ -36,3 +37,7 @@ Real metres, real seconds after the blast, 70 % yield. One cell is 11 m.
 - The card's box of air is 986 m tall, so 1600 m does not fit. The climb is slow after 25 s.
 - The card's camera stands further back (zoom 1.35 to 1). At full yield the top is 885 m, just over the frame.
 - Seen as stills on the card, WebGL2 only: this kind has no WebGPU version. Live motion is not judged.
+
+## Summary of Changes
+
+The fertilizer cloud climbs to about 800 m under a domed cap; the card's camera stands back for it (d212cd844).
