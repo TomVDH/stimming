@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T06:21:34Z
+updated_at: 2026-12-25T06:23:11Z
 parent: stimming-sluc
 ---
 
@@ -33,3 +33,5 @@ Glow, 2026-12-24: it met the tip and unit rules already. Scene row is Albedo and
 Film, 2026-12-24: it met most rules already. Option tips for Recording medium and Shutter exposure stand in the front; percentages read '40 %' in Film and Lens; Exposure shows EV in Dev sheets; two tips lose their unit words. Draws on Albedo in the pane. Owed: stock, gauge and sensor hints stay on the card, because they live in stock.ts and the front does not import it. Seen: the Film card shows Lens's Flare source row and Flare gallery, from the scene part the two cards share; Tom decides if they belong on Film. Tom looks. Next: Grade.
 
 Grade, 2026-12-24: Scene row is Albedo and Grading chart, no Dockyard; the chart is the fallback. Two long tips cut. Option tips for Tone curve and Overlay stand in the front, with no file or function names; Framing has option tips. Draws on Albedo in the pane. The picture chain is done: Lens, Bokeh, Glow, Film, Grade. Tom looks. Next family on Tom's word.
+
+Smoke, 2026-12-24 (smoke, gas and fire, first card): Scene row is Albedo and Gradient, no Dockyard; the light's angles show in degrees; one tip reworded. Draws on Albedo in the pane. Tom looks. Left in the family: Fluid 3D, Billows, Explosion, Fire, Jet exhaust.
