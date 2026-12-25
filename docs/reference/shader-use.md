@@ -15,13 +15,13 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Grade](../../shaderbench/?m=grade) | post | 8 | 17 | 37 | 16 |
 | [Film](../../shaderbench/?m=film) | film | – | – | 23 | 0 |
 | [Weather](../../shaderbench/?m=weather) | sky | – | – | 22 | 0 |
-| [World precipitation](../../shaderbench/?m=precip) | sky | 1 | 1 | 21 | 5 |
+| [World precipitation](../../shaderbench/?m=precip) | sky | 1 | 2 | 21 | 5 |
 | [Smoke](../../shaderbench/?m=smoke) | fire | 1 | 10 | 20 | 13 |
 | [Glow](../../shaderbench/?m=glow) | light | 16 | 44 | 19 | 4 |
 | [Fog](../../shaderbench/?m=fog) | sky | – | – | 19 | 0 |
 | [CRT screen](../../shaderbench/?m=crt) | film | – | – | 18 | 0 |
 | [Operator camera](../../shaderbench/?m=operator) | film | – | – | 18 | 0 |
-| [Daytime](../../shaderbench/?m=daytime) | sky | 8 | 17 | 9 | 11 |
+| [Daytime](../../shaderbench/?m=daytime) | sky | 8 | 16 | 9 | 11 |
 | [Lens](../../shaderbench/?m=lens) | light | 4 | 7 | 9 | 5 |
 | [Water](../../shaderbench/?m=water) | water | – | – | 5 | 3 |
 | [Pane drops](../../shaderbench/?m=glass) | glass | – | – | 5 | 0 |
@@ -41,6 +41,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Jet exhaust](../../shaderbench/?m=jet) | fire | – | – | 0 | 0 |
 | [Billows](../../shaderbench/?m=billows) | fire | – | – | 0 | 0 |
 | [Explosion](../../shaderbench/?m=explosion) | fire | – | – | 0 | 0 |
+| [Surge](../../shaderbench/?m=surge) | fire | – | – | 0 | 0 |
 | [Vehicles](../../shaderbench/?m=vehicles) | matter | – | – | 0 | 0 |
 | [Cutaway](../../shaderbench/?m=cutaway) | matter | – | – | 0 | 0 |
 | [Block surfaces](../../shaderbench/?m=blockskin) | matter | – | – | 0 | 0 |
@@ -65,6 +66,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Fluid 3D | none | Steelworks, Volcano | no system |
 | Billows | none | Volcano | Smoke, gas and fire |
 | Explosion | none | Volcano | Smoke, gas and fire |
+| Surge | none | Volcano | no system |
 | Fire | Fire | Cooling towers | Smoke, gas and fire |
 | Jet exhaust | none | Jet hover, Night catapult | Smoke, gas and fire |
 | Vehicles | none | Transit hub | no system |
@@ -79,7 +81,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
 | Opal | Opal turn | none | no system |
-| World precipitation | Whiteout | none | Sky and weather |
+| World precipitation | Whiteout | Volcano | Sky and weather |
 
 ## Own copies still in toys
 
@@ -190,7 +192,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Flash guard | Part | nothing | Glow, CRT screen |
 | Smoke | Part | nothing | Explosion |
 | Volume noise | Part | nothing | Cloud deck, Billows |
-| Bloom, grade and depth of field | Bundle | nothing | no other module |
+| Bloom, grade and depth of field | Bundle | nothing | Flash guard |
 | Film | Bundle | nothing | Lens, Grade |
 | Spacecraft camera | Pass | nothing | no other module |
 | Burnt-in titles | Pass | nothing | no other module |
@@ -198,6 +200,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Screen-space GI and reflections | Pass | nothing | no other module |
 | Bokeh | Pass | nothing | no other module |
 | Fluid 3D | Part | nothing | Billows, Explosion |
+| Surge | Effect | key, keyColour, ambient, time | Daytime, Explosion, Volume noise |
 | Cutaway | Part | nothing | Block surfaces, Block light, Vehicles |
 | Block surfaces | Part | wet, rain, time | Wet ground |
 | Block light | Effect | key, keyColour, ambient, lamps | Scene GI, Vehicles |

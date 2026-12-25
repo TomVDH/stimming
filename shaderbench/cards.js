@@ -77,6 +77,7 @@ import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
+import { SURGE_FX } from '../shared/surge-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
 import { offshoreWind, weather } from '../shared/weather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
@@ -164,6 +165,19 @@ const explosionChips = v => [
   ['Time of day', 'The sun and the sky.', [['Day', 'The sun is high.'], ['Dusk', 'The sun is low.'], ['Night', 'No sun.']].map(([n, tip], i) => pick(v, 'light', i, n, tip))],
   ['View', 'Where the camera stands.', explosionViews(v).map(([n, at, tip]) => [n, v.pitch === at.pitch && v.zoom === at.zoom, at, tip])],
   ['Output', 'The picture, or one part of the gas.', [['Final', 'The lit picture.'], ['Smoke', 'How much smoke the ray crosses.'], ['Heat', 'The hottest gas on the ray.'], ['Dust and mist', 'Dust in orange, mist in blue.']].map(([n, tip], i) => pick(v, 'show', i, n, tip))],
+];
+/** Surge: three clouds to try, and the buttons at the top. */
+const SURGE_LOOKS = {
+  ash: { colour: 0, speed: 90, release: 300, friction: 0.24, height: 260, lobe: 130, rise: 7, growth: 1.1, life: 110, light: 0 },
+  snow: { colour: 1, speed: 65, release: 120, friction: 0.34, height: 90, lobe: 55, rise: 2.5, growth: 0.7, life: 60, light: 0 },
+  dust: { colour: 2, speed: 25, release: 900, friction: 0.2, height: 480, lobe: 210, rise: 4, growth: 0.5, life: 220, light: 0 },
+};
+const surgeChips = v => [
+  ['Preset', 'Three clouds to try.', [['Ash flow', 'ash', 'Hot ash from a volcano, fast and tall.'], ['Avalanche', 'snow', 'Dry snow, low and quick to settle.'], ['Dust front', 'dust', 'A slow wall of dust.']].map(([n, id, tip]) => [n, v.colour === SURGE_LOOKS[id].colour && v.height === SURGE_LOOKS[id].height, { ...SURGE_LOOKS[id], light: v.light }, tip])],
+  ['Jump to', 'Go to this moment of the run.', [['Start', 6], ['Slope', 20], ['Foot', 40], ['Plain', 70], ['Settling', 140]].map(([n, at]) => [n, false, { go: at, goes: v.goes + 1 }, `${at} s after it starts.`])],
+  ['Time scale', 'How fast time runs. 1 is real speed.', [0.25, 0.5, 1, 2, 4].map(x => pick(v, 'rate', x, `${x}\u00d7`, x === 1 ? 'Real speed.' : x < 1 ? 'Slow motion.' : 'Fast.'))],
+  ['Time of day', 'The sun and the sky.', [['Day', 'The sun is high.'], ['Dusk', 'The sun is low.'], ['Night', 'A glow at the summit is the only light.']].map(([n, tip], i) => pick(v, 'light', i, n, tip))],
+  ['View', 'Where the camera stands.', [['Wide', { pitch: 3, zoom: 1 }, 'On the plain.'], ['Close', { pitch: 1, zoom: 2.2 }, 'At the foot, in the way.'], ['High', { pitch: 24, zoom: 1 }, 'From the air.']].map(([n, at, tip]) => [n, v.pitch === at.pitch && v.zoom === at.zoom, at, tip])],
 ];
 /** Vehicles: the rows that only a bus or a train has, and the rows that only a car has. */
 // The rows that each family leaves out.
@@ -662,6 +676,21 @@ export const BENCH = {
       power: 'How big the shot is. A new value sets it off again.', wind: 'Leans the cloud.', yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
       step: 'A thirtieth of a second on, while paused.',
       light: 'The sun and the sky.', rate: 'How fast time runs. 1 is real speed.', show: 'The picture, or one part of the gas.', go: 'The moment to run to, after it goes off.', goes: 'Counts the jumps.',
+    }) },
+  // A cloud with weight: Volcano's ash flow, an avalanche, a dust front (stimming-y4rj).
+  surge: { name: 'Surge', file: 'surge-tsl.js',
+    family: 'fire', scene: 'Mountain', sheet: true, load: () => import('./surgebench.js'), needs: 'WebGPU', run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
+    start: SURGE_LOOKS.ash, chips: surgeChips,
+    // The scene is WebGPU only. Volcano shows the WebGL2 twin.
+    hide: k => ['backend', 'light', 'rate', 'go', 'goes'].includes(k),
+    read: (_v, { live }) => (live.age >= 0 ? [['Time', live.age.toFixed(1), ' s'], ['Runout', (live.front / 1000).toFixed(1), ' km'], ['', String(live.fps), ' fps']] : []),
+    looks: [['No billows', { depth: 0, fine: 0 }]],
+    units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
+    ...fromFront(SURGE_FX, [['yaw', 'Camera yaw', -180, 180, 1, 12], ['pitch', 'Camera pitch', 0, 60, 0.5, 3], ['zoom', 'Zoom', 0.5, 4, 0.05, 1],
+      ['light', 'Time of day', 0, 2, 1, 0], ['rate', 'Time scale', 0.1, 4, 0.05, 1], ['go', 'Jump', 0, 230, 0.1, 0], ['goes', 'Jumps', 0, 1e6, 1, 0]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
+      step: 'A thirtieth of a second on, while paused.',
+      light: 'The sun and the sky.', rate: 'How fast time runs. 1 is real speed.', go: 'The moment to go to.', goes: 'Counts the jumps.',
     }) },
   fire: { name: 'Fire', file: 'fire.js',
     family: 'fire', scene: 'Burner', sheet: true, load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,

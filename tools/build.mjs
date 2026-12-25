@@ -132,6 +132,8 @@ menuEntries.push('shared/billows-tsl.ts', 'shared/billows.ts', 'shared/billows-f
 menuEntries.push('shared/explosion-tsl.ts', 'shared/explosion.ts', 'shared/explosion-drive.ts', 'shared/explosion-fx.ts');
 // The parts of a blast on WebGPU.
 menuEntries.push('shared/sources-tsl.ts', 'shared/flame-tsl.ts', 'shared/mist-tsl.ts', 'shared/shockwave-tsl.ts');
+// A dense cloud that runs over the ground: WebGPU, its WebGL2 twin, its front and its map.
+menuEntries.push('shared/surge-tsl.ts', 'shared/surge.ts', 'shared/surge-fx.ts', 'shared/surge-map.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.

@@ -86,6 +86,10 @@ __pycache__/
 /shared/wetground.js
 /shared/wetground-fx.js
 /shared/shockwave-tsl.js
+/shared/surge.js
+/shared/surge-tsl.js
+/shared/surge-fx.js
+/shared/surge-map.js
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js

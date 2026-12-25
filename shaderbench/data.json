@@ -4127,28 +4127,6 @@
      }
     },
     {
-     "id": "transit",
-     "module": "daytime",
-     "file": "transit/src/time.ts",
-     "line": 3,
-     "values": {
-      "clock": true,
-      "hour": {
-       "expr": "opensAt()"
-      },
-      "tau": {
-       "expr": "DAY.tau"
-      },
-      "presets": [
-       "day",
-       "afternoon"
-      ],
-      "local": false,
-      "dayAt": true,
-      "photocell": false
-     }
-    },
-    {
      "id": "cooling",
      "module": "daytime",
      "file": "cooling/src/scene.ts",
@@ -4398,7 +4376,7 @@
      "id": "tarpwrap",
      "module": "clouds",
      "file": "tarpwrap/main.js",
-     "line": 363,
+     "line": 366,
      "values": {
       "phase": true,
       "shafts": false
@@ -4566,8 +4544,8 @@
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "volcano/clouds.js",
-     "line": 113,
-     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}"
+     "line": 129,
+     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}${SHOCK_GLSL}${SLOPE_GLSL}${flows ? ASHCLOUD_GLSL : ''}"
     },
     {
      "id": "volcano",
@@ -4575,8 +4553,8 @@
      "shelf": "lab",
      "note": "defines its own hg() phase",
      "file": "volcano/clouds.js",
-     "line": 114,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}\nvoid main() {"
+     "line": 130,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}${SHOCK_GLSL}${SLOPE_GLSL}${flows ? ASHCLOUD_GLSL : ''}\n// Two layers joined front to back; ta gets the nearer distance."
     },
     {
      "id": "washline",
@@ -5088,8 +5066,8 @@
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "volcano/clouds.js",
-     "line": 113,
-     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}"
+     "line": 129,
+     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}${SHOCK_GLSL}${SLOPE_GLSL}${flows ? ASHCLOUD_GLSL : ''}"
     },
     {
      "id": "volcano",
@@ -5097,8 +5075,8 @@
      "shelf": "lab",
      "note": "defines its own hg() phase",
      "file": "volcano/clouds.js",
-     "line": 114,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}\nvoid main() {"
+     "line": 130,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}${SHOCK_GLSL}${SLOPE_GLSL}${flows ? ASHCLOUD_GLSL : ''}\n// Two layers joined front to back; ta gets the nearer distance."
     },
     {
      "id": "washline",
@@ -5276,8 +5254,8 @@
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "volcano/clouds.js",
-     "line": 113,
-     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}"
+     "line": 129,
+     "code": "// Henyey-Greenstein, as in Fire's smoke.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}${SHOCK_GLSL}${SLOPE_GLSL}${flows ? ASHCLOUD_GLSL : ''}"
     },
     {
      "id": "volcano",
@@ -5285,8 +5263,8 @@
      "shelf": "lab",
      "note": "defines its own hg() phase",
      "file": "volcano/clouds.js",
-     "line": 114,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}\nvoid main() {"
+     "line": 130,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\n${plume}${SHOCK_GLSL}${SLOPE_GLSL}${flows ? ASHCLOUD_GLSL : ''}\n// Two layers joined front to back; ta gets the nearer distance."
     },
     {
      "id": "washline",
@@ -5504,6 +5482,23 @@
     }
    ],
    "sites": [
+    {
+     "id": "volcano",
+     "module": "precip",
+     "file": "volcano/main.js",
+     "line": 36,
+     "values": {
+      "via": "PF_SNOW",
+      "fall": 1.1,
+      "radius": 0.0018,
+      "radiusVar": 0.0016,
+      "flutter": 0.35,
+      "rate": 1.3,
+      "rateVar": 2.1,
+      "lobe": 0.55,
+      "expo": 0.016666666666666666
+     }
+    },
     {
      "id": "whiteout",
      "module": "precip",
@@ -9468,6 +9463,17 @@
    "sites": [],
    "hand": []
   },
+  "surge-tsl.js": {
+   "users": [
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "vehicles/index.js": {
    "users": [
     {
@@ -11149,9 +11155,7 @@
      "id": "transit",
      "name": "Transit hub",
      "shelf": "lab",
-     "calls": [
-      "linked"
-     ]
+     "calls": []
     },
     {
      "id": "volcano",
@@ -11881,9 +11885,7 @@
      "id": "transit",
      "name": "Transit hub",
      "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
+     "calls": []
     },
     {
      "id": "volcano",
