@@ -68,7 +68,12 @@ vec4 hills(vec3 D) {
   vec3 hz = uAnti * 0.7 + uDay * uMid * 0.6;
   vec3 dayRock = vec3(0.55, 0.42, 0.33) * uDay;
   if (D.y < near) return vec4(mix(hz * 0.18 + dayRock * 0.5, hz * 0.4, exp(-max(D.y, 0.0) * 260.0) * 0.6), 1.0);
-  if (D.y < far) return vec4(mix(hz * 0.5, hz * 0.3, clamp(D.y / far, 0.0, 1.0)) + dayRock * 0.7, 1.0);
+  if (D.y < far) {
+    // Night haze lifts the far range toward the sky's colour, most at its foot.
+    vec3 sk = skDusk(normalize(vec3(D.x, far + 0.02, D.z)), uSunD, uZen, uMid, uBand, uAnti) * (1.0 - uDay);
+    float t = clamp(D.y / far, 0.0, 1.0);
+    return vec4(mix(hz * 0.5, hz * 0.3, t) + sk * mix(0.7, 0.4, t) + dayRock * 0.7, 1.0);
+  }
   return vec4(0.0);
 }
 vec3 farLite(vec3 D) {
