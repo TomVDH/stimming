@@ -72,8 +72,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Colour grade: the shared module's rows, with the tone curve (Tom, 2026-12-24: "can we get our shared tone mapping on her e"). Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
+| Settings | Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
+| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Lens and Film: the shared modules' rows. Colour grade: the shared module's rows, with the tone curve (Tom, 2026-12-24: "can we get our shared tone mapping on her e"). Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -109,6 +109,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/surfaces-gl.js` | `makeSurfacesGL`: the relief tiles, concrete, pavers, painted metal and steel |
 | `shared/fxrows.js` | `fxRows`: the Dev rows of a shared effect |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |
+| `shared/film-gl.js`, `film.js`, `film-dev.js` | `makeFilm`, `filmClock`, `filmRows`: the film look; Dev groups "Lens" and "Film" |
 | `shared/vehicles/index.js` | `makeVehicles`, `plainRoom`: all the vehicles, from cars to trains; Dev groups "Vehicles: Look" and "Vehicles: Car springs" |
 | `shared/vehicles/sizes.js` | `BUS`, `LONG`, `TRAINS`, `GAUGE`: the vehicles' sizes |
 | `shared/vehicles/vehicles-fx.js` | `VEHICLES_FX`: the vehicles' Dev rows |
@@ -123,11 +124,11 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 83 | The page |
-| `src/main.ts` | 48 | Boot |
+| `index.html` | 86 | The page |
+| `src/main.ts` | 50 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 61 | Frame loop and draw |
+| `src/loop.ts` | 66 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
@@ -141,6 +142,7 @@ Local copies of shared code: none.
 | `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 109 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
+| `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 76 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
 | `src/scene/light.ts` | 303 | The bounced light, and the sun shadows traced through the field |
@@ -162,7 +164,7 @@ Local copies of shared code: none.
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 84 | Bar spec |
+| `src/ui/bar.ts` | 89 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline

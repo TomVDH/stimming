@@ -10,6 +10,7 @@ import { lightUp, relit } from './scene/light.ts';
 import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+import { film, refilm } from './film.ts';
 
 // The loop asks for new shadows while the traffic drives.
 renderer.shadowMap.autoUpdate = false;
@@ -27,6 +28,7 @@ new ResizeObserver(redraw).observe(stage);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
 canvas.addEventListener('webglcontextrestored', async () => {
   await relit().catch(() => {});
+  refilm();
   renderer.shadowMap.needsUpdate = true;
   redraw();
   wake();
@@ -39,7 +41,7 @@ bindInput(wake);
   await lightUp().catch(err => { console.warn('Transit hub: no bounced light', err); renderer.resetState(); });
   grade(scene, () => { if (state.ready) draw(); });
   // A hidden tab never polls the compile, so a timeout caps the wait.
-  await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
+  await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready]), wait(4000)]);
   draw();
   state.ready = true;
   markReady();

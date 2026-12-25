@@ -12,6 +12,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
 | `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
+| `film.ts` | The shared Film over the finished frame |
 | `focus.ts` | What a close view looks at (pure, tested) |
 | `field.ts` | The distance field of the big boxes (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |

@@ -16,6 +16,9 @@ import { CUT } from '../scene/cut.ts';
 import { SKIN } from '../scene/skin.ts';
 import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
 import { draw, tv, wake } from '../loop.ts';
+import { filmRows } from '../../../shared/film-dev.js';
+import type { SettingRow } from '../../../shared/stim.js';
+import { film, lookRow } from '../film.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
@@ -34,6 +37,7 @@ const glowRow = (id: keyof typeof GLOW, label: string, max: number, step: number
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
   settings: [
+    lookRow(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { setFull(on); draw(); } },
   ],
@@ -46,6 +50,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     glowRow('room', 'Ceilings underground', 6, 0.05),
     glowRow('sun', 'Sun shadow: soft edge', 0.2, 0.002),
     ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
+    ...(filmRows(() => film, TOY, draw) as SettingRow[]),
     ...fxRows(GRADE_FX, LOOK, () => { tuneGrade(); draw(); }),
     ...([['detail', 'Surfaces: detail', 1], ['relief', 'Surfaces: relief', 3], ['shine', 'Surfaces: mirror', 3]] as const).map(([k, label, max]) => (
       { id: `skin-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: SKIN[k].value, persist: true, group: 'Surfaces',
