@@ -30,6 +30,8 @@ const over = (l: Lanes, k: keyof Lanes) => k === 'inner' ? (l.inner + l.mid) / 2
 // A head hangs on the side of the arm that the drivers see.
 const HEADS: Head[] = MASTS.flatMap(p => (['kerb', 'mid', 'inner'] as const).map(l => ({ x: p.dx ? p.x - p.dx * 0.2 : over(p.lanes, l), y: ARM, z: p.dx ? p.lanes[l] : p.z - p.dz * 0.2, dx: p.dx, dz: p.dz, group: l === 'inner' ? p.turn : p.group })));
 const lamps = new InstancedMesh(new CircleGeometry(SIZE, 20), new MeshBasicMaterial(), HEADS.length * 3);
+/** Sets how bright the lamps are, so that they keep their colour in a long exposure. */
+export const dimSignals = (k: number) => (lamps.material as MeshBasicMaterial).color.setScalar(k);
 
 /** Adds the masts, the heads and the stop lines to the block. */
 export function signals() {

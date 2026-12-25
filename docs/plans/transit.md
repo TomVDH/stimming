@@ -263,7 +263,7 @@ Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s
 ## The light
 
 - Built (Tom, 2026-12-24: "lets GI and RT the shadow and light here"): bounced light from `shared/probegi.ts`, and sun shadows traced through a distance field of the block. The rest of this list is still to come.
-- Night by default. `shared/daytime.js` drives the hour, as in Robot car park.
+- Built (Tom, 2026-12-24: "lets do ToD and perhaps weather"): six hours on `shared/daytime.js`, with lamps on the street, the square and the platforms. The afternoon is the default.
 - Lamps that belong there: strips over the concourse and the subway, street lamps, a few shop fronts, the light inside each vehicle, headlights.
 - The subway is cooler, the concourse warmer, the street mostly dark. The light comes from lamps on concrete, tile, steel and glass, never from glowing edges.
 - A lit vehicle throws its window light on the platform as it passes.

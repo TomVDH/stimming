@@ -11,6 +11,7 @@ import { placeRail, rail } from './scene/rail.ts';
 import { setSwitches } from './scene/switches.ts';
 import { placeRoad, road } from './scene/traffic.ts';
 import { V } from './scene/vehicles.ts';
+import { stepTime } from './time.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
 
@@ -54,8 +55,8 @@ function loop(now: number) {
   D.frame(slot ? Math.max(0, gap - slot) + 1 / 60 : gap);
   let moving = false;
   try {
-    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt);
-    moving = stepCut(CAM.az, look.y, dt, reduced()) || turning || driving;
+    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt), lit = stepTime(dt);
+    moving = stepCut(CAM.az, look.y, dt, reduced()) || turning || driving || lit;
     if (moving) placePeople(CAM.az);
     renderer.shadowMap.needsUpdate = moving;
   } finally { renderer.render(scene, camera); filmOver(); }

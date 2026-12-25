@@ -10,6 +10,7 @@ import { lightUp, relit } from './scene/light.ts';
 import { bindInput } from './input.ts';
 import { onRung, resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+import { chosen, HOURS, setHour } from './time.ts';
 import { film, refilm } from './film.ts';
 
 // The loop asks for new shadows while the traffic drives.
@@ -39,6 +40,7 @@ bindInput(wake);
   resize();
   // With no bounced light the block keeps its plain lights.
   await lightUp().catch(err => { console.warn('Transit hub: no bounced light', err); renderer.resetState(); });
+  setHour(HOURS[chosen()]);
   grade(scene, () => { if (state.ready) draw(); });
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([Promise.all([renderer.compileAsync(scene, camera), film.ready]), wait(4000)]);

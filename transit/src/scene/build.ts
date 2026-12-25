@@ -4,6 +4,7 @@ import { AVENUE, BLOCK, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE,
 import { add, bend, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { RAIL, rails } from './rails.ts';
+import { lamps } from './lamps.ts';
 import { signals } from './signals.ts';
 import { square } from './square.ts';
 import { tracks } from './switches.ts';
@@ -207,5 +208,6 @@ for (const a of SIDES) for (const b of SIDES) {
 }
 square();
 signals();
+lamps();
 wires();
 weld();

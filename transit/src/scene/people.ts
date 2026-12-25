@@ -20,7 +20,9 @@ cards.setAttribute('aWalk', stride);
 
 /** The ink and its rim. The Dev sheet (?dev) edits them. */
 export const INK = { body: { value: 0.012 }, rim: { value: 0.16 } };
-const uTime = { value: 0 };
+const uTime = { value: 0 }, uDim = { value: 1 };
+/** The people's own light: 1 by day, and less in the dark. */
+export const dim = (k: number) => { uDim.value = k; };
 const vertexShader = `attribute vec2 aWalk;
 varying vec2 vWalk;
 varying vec3 vP;
@@ -42,19 +44,19 @@ float figure() {
   return walker(vQ, vWalk.x, vWalk.y, 0.0, -1.0, vVar.x, vVar.y, uTime, vVar.z, hand);
 }`;
 const ink = new ShaderMaterial({
-  uniforms: { uReach, uDark, uTime, uBody: INK.body, uRim: INK.rim },
+  uniforms: { uReach, uDark, uTime, uBody: INK.body, uRim: INK.rim, uDim },
   alphaToCoverage: true,
   // A card is flat, so its front must cast the shadow.
   shadowSide: DoubleSide,
   vertexShader,
   fragmentShader: `${FIGURE}
 uniform vec3 uDark;
-uniform float uBody, uRim;
+uniform float uBody, uRim, uDim;
 void main() {
   float d = figure(), aa = max(fwidth(d), 0.004), a = smoothstep(aa, -aa, d);
 ${FADE}
   if (a < 0.02 || gone > 0.995) discard;
-  gl_FragColor = vec4(vec3(uBody + uRim * smoothstep(-0.05, 0.0, d)), a);
+  gl_FragColor = vec4(uDim * vec3(uBody + uRim * smoothstep(-0.05, 0.0, d)), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);

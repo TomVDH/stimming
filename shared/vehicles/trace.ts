@@ -23,11 +23,13 @@ const MOST = 250;
 // A kind has its tree twice: the walk from its +z side, then the walk from its -z side.
 const COPY = 6;
 // The light's plane has cells too. One set lists the vehicles over a cell, and a finer one the place's own subtrees.
-const SHADE = 2, OVER = 11, FINE = 1, SUBS = 4;
+const SHADE = 2, OVER = 24, FINE = 1, SUBS = 4;
+// A cell with more vehicles than it can list ends in this number.
+const FULL = 255;
 // The rays of one point spread over this much, in metres.
 const SPREAD = 0.25;
-// The rays from one point to the sun's disc.
-const RAYS = 9;
+// The rays from one point to the sun's disc. All points send the same ones, so an edge has soft steps and no grain.
+const RAYS = 12;
 // A vehicle under this height gets no sun.
 const DEEP = -3;
 // The triangles' texture is this wide, as a power of two.
@@ -132,7 +134,7 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
           if (d < REACH * REACH) put(((level * rows + r) * cols + q) * NEAR, n, d);
         }
         const id = n;
-        if (over && y > DEEP) shadeCells(l, h, x, y, z, dx, dz, 0.5, at => { for (let k = at; k < at + OVER; k++) if (!over![k]) { over![k] = id; return; } });
+        if (over && y > DEEP) shadeCells(l, h, x, y, z, dx, dz, 0.5, at => { for (let k = at; k < at + OVER; k++) if (!over![k]) { over![k] = id; return; } over![at + OVER - 1] = FULL; });
       }
     }
     copies.needsUpdate = cells.needsUpdate = true;
@@ -206,7 +208,7 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
       uniforms.uSideY.value.copy(y);
       const low = new Vector2(Infinity, Infinity), high = new Vector2(-Infinity, -Infinity), v = new Vector3(), at = solid!.thin.at;
       const grow = (p: Vector3) => { const q = new Vector2(p.dot(x), p.dot(y)); low.min(q); high.max(q); return q; };
-      for (const a of [lo[0], hi[0]]) for (const b of [DEEP, 22]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
+      for (const a of [lo[0], hi[0]]) for (const b of [DEEP, 25]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
       uniforms.uOverLo.value.copy(low);
       across = Math.ceil((high.x - low.x) / SHADE);
       down = Math.ceil((high.y - low.y) / SHADE);
@@ -297,13 +299,14 @@ void triLocal(int id, inout vec3 o, inout vec3 d, out vec4 way) {
 }
 `;
 /** GLSL after TRACE: triShade(), how much of the sun gets past the vehicles and the thin parts.
- * l is the way to the sun, wide its width as a slope, and far the end of the ray. */
+ * l is the way to the sun, wide its width as a slope, and far the end of the ray.
+ * It gives -1 where too many vehicles stand in line with the sun: the host's shadow map serves there. */
 export const SHADE_GLSL = /* glsl */`
 uniform highp sampler2D uOver, uSubs;
 uniform vec3 uSideX, uSideY;
 uniform vec2 uOverLo, uOverN;
 // Sends the rays past everything over the cell. A bit of the answer is a ray that hits.
-int triMask(vec3 p, vec3 l, float wide, float far, ivec2 c, vec4 subs, float turn) {
+int triMask(vec3 p, vec3 l, float wide, float far, ivec2 c, vec4 subs) {
   int mask = 0;
   for (int i = 0; i < ${OVER + SUBS} && mask != ${(1 << RAYS) - 1}; i++) {
     vec3 o = p, v = l, X = uSideX, Y = uSideY;
@@ -325,7 +328,7 @@ int triMask(vec3 p, vec3 l, float wide, float far, ivec2 c, vec4 subs, float tur
       end = int(triAt(2 * from).w);
     }
     for (int s = 0; s < ${RAYS}; s++) if ((mask & (1 << s)) == 0) {
-      float k = float(s), h = k * 2.399963 + turn, r = sqrt((k + 0.5) / ${RAYS}.0) * wide, t = far;
+      float k = float(s), h = k * 2.399963, r = sqrt((k + 0.5) / ${RAYS}.0) * wide, t = far;
       if (triRay(o, v + (X * cos(h) + Y * sin(h)) * r, from, end, true, t) >= 0) mask |= 1 << s;
     }
   }
@@ -335,10 +338,11 @@ float triShade(vec3 p, vec3 l, float wide, float far) {
   vec2 at = vec2(dot(p, uSideX), dot(p, uSideY)) - uOverLo;
   ivec2 c = ivec2(floor(at / ${SHADE}.0));
   if (c.x < 0 || c.y < 0 || c.x >= int(uOverN.x) || c.y >= int(uOverN.y) || far <= 0.0) return 1.0;
+  if (texelFetch(uOver, ivec2(c.x * ${OVER} + ${OVER - 1}, c.y), 0).r > 0.999) return -1.0;
   vec4 subs = texelFetch(uSubs, ivec2(at / ${FINE}.0), 0);
-  float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), shut = 0.0;
-  int mask = triMask(p, l, wide, far, c, subs, turn);
+  float shut = 0.0;
+  int mask = triMask(p, l, wide, far, c, subs);
   for (int s = 0; s < ${RAYS}; s++) shut += float((mask >> s) & 1);
-  return 1.0 - shut / ${RAYS}.0;
+  return max(1.0 - shut / ${RAYS}.0, 0.0);
 }
 `;

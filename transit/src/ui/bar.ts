@@ -4,7 +4,7 @@ import { TRAFFIC, TRAFFIC_ROWS } from '../../../shared/trafficsim.js';
 import { TOY } from '../setup.ts';
 import { CAM, home, put } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { fill, key, LIGHT, rear } from '../scene/world.ts';
+import { LIGHT, rear } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
 import { GLOW, PROBES, relight, setFull, tune } from '../scene/light.ts';
@@ -19,6 +19,9 @@ import { draw, tv, wake } from '../loop.ts';
 import { filmRows } from '../../../shared/film-dev.js';
 import type { SettingRow } from '../../../shared/stim.js';
 import { film, lookRow } from '../film.ts';
+import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
+import { apply, chosen, DAY, goTo, HOURS, NIGHT, setHour } from '../time.ts';
+import type { Hour } from '../time.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
@@ -26,7 +29,7 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
 });
 const lightRow = (id: keyof typeof LIGHT, label: string) => ({
   id: `light-${id}`, label, type: 'slider' as const, min: 0, max: 8, step: 0.05, value: LIGHT[id], persist: true, group: 'Light',
-  onInput: (v: number) => { LIGHT[id] = v; key.intensity = LIGHT.key; rear.intensity = LIGHT.rear; rear.visible = LIGHT.rear > 0; fill.intensity = LIGHT.fill; relight(); draw(); },
+  onInput: (v: number) => { LIGHT[id] = v; rear.intensity = LIGHT.rear; rear.visible = LIGHT.rear > 0; apply(); draw(); },
 });
 
 const glowRow = (id: keyof typeof GLOW, label: string, max: number, step: number) => ({
@@ -37,6 +40,9 @@ const glowRow = (id: keyof typeof GLOW, label: string, max: number, step: number
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
   settings: [
+    { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
+      options: [['dawn', 'Dawn'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
+      onPick: (v: string) => { goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
     lookRow(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { setFull(on); draw(); } },
@@ -49,6 +55,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     lightRow('fill', 'Sky fill'),
     glowRow('room', 'Ceilings underground', 6, 0.05),
     glowRow('sun', 'Sun shadow: soft edge', 0.2, 0.002),
+    ...fxRows(DAYTIME_FX, DAY, (k, v) => { if (k === 'hour') { setHour(v); draw(); } }, { only: ['hour'], persist: false }),
+    ...([['lamps', 'Night: lamps', 3], ['expose', 'Night: exposure', 3], ['moon', 'Night: moonlight', 2]] as const).map(([k, label, max]) => (
+      { id: `night-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: NIGHT[k], persist: true, group: 'Daytime',
+        onInput: (v: number) => { NIGHT[k] = v; apply(); draw(); } })),
     ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
     ...(filmRows(() => film, TOY, draw) as SettingRow[]),
     ...fxRows(GRADE_FX, LOOK, () => { tuneGrade(); draw(); }),
