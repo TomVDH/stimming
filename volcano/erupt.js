@@ -163,11 +163,11 @@ export function step(W, dt, { ambient = 1 } = {}) {
       while (e.acc >= 1) {
         e.acc -= 1;
         // The puffs only place the bolts, so they keep below the ash's top.
-        const v = (28 + 60 * e.s) * V * (0.5 + 0.5 * k) * rnd(0.7, 1.1);
+        const low = 1 - 0.5 * W.wind, v = (28 + 60 * e.s) * low * V * (0.5 + 0.5 * k) * rnd(0.7, 1.1);
         addPuff(W, {
           kind: 0, p: [VENT[0] + rnd(-12, 12) * L, VENT[1] + rnd(0, 20) * L, VENT[2] + rnd(-12, 12) * L],
           v: [rnd(-9, 9) * V, v, rnd(-9, 9) * V], r: rnd(22, 40) * L * (0.7 + 0.5 * e.s),
-          life: rnd(80, 140) * V, lift: (6 + 13 * e.s) * V * rnd(0.7, 1.2), hot: 0.7 + 0.3 * k, dens: rnd(0.8, 1.1),
+          life: rnd(80, 140) * V, lift: (6 + 13 * e.s) * low * V * rnd(0.7, 1.2), hot: 0.7 + 0.3 * k, dens: rnd(0.8, 1.1),
         });
       }
     } else if (e.kind === 'bolt') {

@@ -12,22 +12,30 @@ export const SMOKE_LOOK = fxValues(SMOKE_FX, 'volcano');
 export const EXPLOSION = fxValues(EXPLOSION_FX, 'volcano');
 /** The ash's clock: a third of real time brings its climb near filmed clouds of this size. */
 export const ASH_FX = {
-  id: 'ash', group: 'Ash', defaults: { pace: 0.33 },
-  rows: [['pace', 'Ash pace', 0.15, 1, 0.01, 0.33, 'How fast the ash climbs and rolls. The wind keeps its own speed.']],
-  sections: [['Ash', ['pace']]],
+  id: 'ash', group: 'Ash', defaults: { pace: 0.33, bend: 1 },
+  rows: [
+    ['pace', 'Ash pace', 0.15, 1, 0.01, 0.33, 'How fast the ash climbs and rolls. The wind keeps its own speed.'],
+    ['bend', 'Wind on the ash', 0, 1.3, 0.05, 1, 'How far strong wind lowers the ash and carries it off.'],
+  ],
+  sections: [['Ash', ['pace', 'bend']]],
 };
 export const ASH = fxValues(ASH_FX, 'volcano');
+/** How hard the wind works on the ash, for a wind of 0 to 1. */
+const grip = wind => ASH.bend * wind;
+// The gas grid halves the wind near the vent; the summit stands in the full wind.
+const SUMMIT = 1.8;
 
 /**
  * The ash at the vent, t seconds into a feed of size s with a share k still to come: its axis and its jet.
  * It comes in heaves and leans about, so the head rolls.
  * A big blast has a short throat: a long one draws a bare pillar.
+ * Wind breaks the jet, so the ash leaves it lower, wider, thicker and cooler.
  */
 export function ashJet(s, k, t, wind) {
-  const j = ventJet(s, k), heave = 1 + 0.6 * Math.sin(t * 1.3) * Math.sin(t * 0.47 + 1);
+  const g = grip(wind), j = ventJet(s, k), heave = 1 + 0.6 * Math.sin(t * 1.3) * Math.sin(t * 0.47 + 1);
   return {
-    axis: [0.07 * Math.sin(t * 0.9) - 0.05 * wind, 1, 0.07 * Math.cos(t * 0.7)],
-    jet: { ...j, length: j.length * (1 - 0.55 * s), speed: j.speed * heave, smoke: j.smoke * heave },
+    axis: [0.07 * Math.sin(t * 0.9) - 0.05 * wind - 0.3 * g, 1, 0.07 * Math.cos(t * 0.7)],
+    jet: { ...j, radius: j.radius * (1 + 0.15 * g), length: j.length * (1 - 0.55 * s) * (1 - 0.5 * g), speed: j.speed * heave * (1 - 0.33 * g), heat: j.heat * (1 - 0.35 * g), smoke: j.smoke * heave * (1 + 1.5 * g) },
   };
 }
 
@@ -59,17 +67,24 @@ export function makePlume(renderer) {
   });
   // The wind in m/s of real time.
   const wind = new THREE.Vector2(), umb = makeUmbrella(ex, wind);
-  /** Hands the Dev values to the module. */
-  function look() { ex.set(EXPLOSION); ex.smoke(SMOKE_LOOK); }
+  let blows = 0, held = -1;
+  /** Hands the Dev values to the module. Wind mixes in cold air, so the ash cools sooner; it falls out later. */
+  function look() {
+    held = grip(blows);
+    ex.set({ ...EXPLOSION, cooling: EXPLOSION.cooling * (1 + 2 * held), fallout: EXPLOSION.fallout * Math.max(0, 1 - 0.7 * held) });
+    ex.smoke(SMOKE_LOOK);
+  }
   look();
   return {
-    ex, look, jet: ex.jet, glow: ex.glow, wind,
+    ex, look, jet: ex.jet, glow: ex.glow,
+    /** The wind on the column in m/s, and its strength from 0 to 1. */
+    blow(x, z, strength) { wind.set(x, z); blows = strength; if (Math.abs(grip(blows) - held) > 0.004) look(); },
     /** What the cloud pass pastes, and the uniforms it reads. */
     glsl: `${ex.head}${HOST}${EXPLOSION_GLSL}`,
     MU: { ...ex.uniforms, tUmb: umb.tUmb },
     step(dt) {
       // The gas runs on the slow clock, so its wind grows to keep its true speed.
-      ex.wind.copy(wind).divideScalar(ASH.pace);
+      ex.wind.copy(wind).multiplyScalar(SUMMIT / ASH.pace);
       ex.step(dt * ASH.pace);
       umb.step(ex.fluid.dye, dt);
       renderer.setRenderTarget(null);

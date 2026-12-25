@@ -123,7 +123,7 @@ const ui = initPage({ id: ID, bar: {
   reset: () => { clear(W); flow.clear(); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
-    ...fxRows(ASH_FX, ASH, redraw),
+    ...fxRows(ASH_FX, ASH, setSmoke),
     ...fxRows(LAVA_FX, flow.K, redraw),
     ...fxRows(DAYTIME_FX, HOUR, (_k, v) => setHour(v), { only: ['hour'], persist: false }),
     ...fxRows(PRECIP_FX, RAIN, redraw, { only: DROPS, persist: false }),
@@ -436,7 +436,7 @@ function drivePlume(dt) {
   const pr = W.pressure;
   plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], [0, 1, 0], { radius: 70 + 40 * pr, length: 160, speed: 10 + 40 * pr, heat: 0.5 + 2 * pr, smoke: (0.08 + 0.5 * pr) * timeK });
   const v = wx.column();
-  plume.wind.set(v.x, v.z);
+  plume.blow(v.x, v.z, W.wind);
   plume.step(sdt);
 }
 
