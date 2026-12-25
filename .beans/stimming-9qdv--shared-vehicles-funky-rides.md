@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T08:02:29Z
+updated_at: 2026-12-25T08:07:52Z
 parent: stimming-9y5h
 ---
 
@@ -68,7 +68,12 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 
 - [x] Tom's yes to the bare body shape
 - [x] Cut in lamps, grille, windows, gaps and wheel openings
-- [ ] Tom's yes to the car with its parts
+- [x] Tom's look at the car with its parts: keep refining, one step at a time
+- [ ] Paint: a physically based metallic coat (tinted flakes and pigment under a clear coat), and shapes in City lab's sky for it to mirror. On the test page, Tom's look is open
+- [ ] Headlamps
+- [ ] Tail lamps
+- [ ] Tires
+- [ ] A basic interior, from photos
 - [ ] Put the skin in the close car: the 704 cage points ship as code, and the page builds the smooth surface from them
 - [ ] Bring the triangle count back near the budget of 155,000
 
