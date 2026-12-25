@@ -113,13 +113,15 @@ const fromFront = (fx, lab, tips = {}) => ({
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
 /** The time of day that each kind of explosion opens at: 0 day, 1 dusk, 2 night. */
-const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0 };
+const EXPLOSION_LIGHT = { eruption: 1, desert: 0, ocean: 1, underwater: 0, fertilizer: 0, bomb: 0, oil: 1, gas: 2, fuelair: 0, quarry: 0, fireworks: 2, grain: 0, rocket: 0, meteor: 0, asteroid: 1, moon: 0, implosion: 0, paint: 0, frozen: 1 };
 /** How near the camera stands to the small ones. */
-const EXPLOSION_ZOOM = { fertilizer: 1.35, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5 };
+const EXPLOSION_ZOOM = { fertilizer: 1.35, bomb: 2.3, oil: 1.35, gas: 1.25, fuelair: 1.6, quarry: 2.5, fireworks: 1.6, grain: 1.7, rocket: 1.35, meteor: 1.35, moon: 1.3, implosion: 2.1, paint: 2.1, frozen: 2.5 };
+/** The camera's height, where it is not low. */
+const EXPLOSION_PITCH = { paint: 9, moon: 2.5, meteor: 2 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
 const EXPLOSION_AT = {
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
-  desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Fade', 58]],
+  desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Towers', 45], ['Late', 72]],
   ocean: [['Flash', 0.2], ['Fireball', 3], ['Rise', 9], ['Cap', 24], ['Fade', 68]],
   underwater: [['Dome', 2.5], ['Column', 9], ['Crown', 14], ['Fall', 26], ['Surge', 48]],
   fertilizer: [['Fire', 4], ['Blast', 5.12], ['Dome', 6.1], ['Rise', 12], ['Cap', 26], ['Fade', 60]],
@@ -127,13 +129,22 @@ const EXPLOSION_AT = {
   oil: [['Burst', 0.5], ['Fireball', 3], ['Rise', 9], ['Black smoke', 25], ['Burning', 60]],
   gas: [['Burst', 0.4], ['Fireball', 3], ['Lift', 8], ['Mushroom', 16], ['Fade', 36]],
   fuelair: [['Mist', 2.2], ['Light', 2.8], ['Fireball', 5], ['Rise', 13], ['Fade', 40]],
+  fireworks: [['Burst', 0.4], ['Shells', 3], ['Thick of it', 8], ['Smoke', 18], ['Fade', 45]],
+  grain: [['First silo', 0.4], ['Halfway', 2], ['Tall house', 4.1], ['Dust cloud', 9], ['Fade', 40]],
+  rocket: [['Ignition', 1.8], ['Blast', 2.6], ['Trails', 5], ['Cloud', 14], ['Fade', 42]],
+  meteor: [['Streak', 2.6], ['Flash', 3.7], ['Trail', 8], ['Shock lands', 14], ['Twin trail', 34]],
+  asteroid: [['Fall', 0.9], ['Impact', 1.4], ['Curtain', 5], ['Rain of rock', 14], ['Glow', 45]],
+  moon: [['Flash', 0.08], ['Fan', 4], ['High', 14], ['Falling', 30], ['Settled', 52]],
+  implosion: [['Rush in', 2.6], ['Still', 4.6], ['Burst', 5.35], ['Rise', 9], ['Fade', 32]],
+  paint: [['Burst', 0.3], ['Billows', 2.2], ['Hang', 6], ['Fall', 16], ['Splash', 34]],
+  frozen: [['Flash', 0.08], ['Frozen', 2.1], ['Rise', 8], ['Fade', 32]],
   quarry: [['First holes', 0.7], ['Whole row', 2.6], ['Slide', 5], ['Dust', 13], ['Clear', 34]],
 };
 /** Knobs that a kind does not read. */
-const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'] };
+const EXPLOSION_IDLE = { eruption: ['nitro', 'shock'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'lid', 'boil', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
 /** Knobs that stand as buttons at the top. */
 const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes']);
-const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: 1, zoom: z }], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }], ['High', { pitch: 16, zoom: z * 0.95 }], ['Above', { pitch: 48, zoom: z * 0.9 }]]; };
+const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: EXPLOSION_PITCH[v.kind] ?? 1, zoom: z }], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }], ['High', { pitch: 16, zoom: z * 0.95 }], ['Above', { pitch: 48, zoom: z * 0.9 }]]; };
 const explosionChips = v => [
   ['Jump to', 'Set it off again and run fast to this moment.', EXPLOSION_AT[v.kind].map(([n, at]) => [n, false, { go: at, goes: v.goes + 1 }, `${at} s after it goes off.`])],
   ['Time scale', 'How fast time runs. 1 is real speed.', [0.25, 0.5, 1, 2, 4].map(x => pick(v, 'rate', x, `${x}\u00d7`, x === 1 ? 'Real speed.' : x < 1 ? 'Slow motion.' : 'Fast.'))],
@@ -595,10 +606,10 @@ export const BENCH = {
     family: 'fire', scene: 'gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
     looks: [['No swirl', { turbulence: 0, vorticity: 0 }]],
     ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
-  // Volcano's column, three nuclear blasts and six others on one gas (stimming-fdso, stimming-09mp, stimming-cx80); each kind brings its own numbers and its light.
+  // Volcano's column, three nuclear blasts and fifteen others on one gas (stimming-fdso, stimming-09mp, stimming-cx80, stimming-r3ci); each kind brings its own numbers and its light.
   explosion: { name: 'Explosion', file: 'explosion.js',
     family: 'fire', scene: 'Dry plain', sheet: true, load: () => import('./explosionbench.js'), needs: 'WebGL2', run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
-    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, { ...kindValues(id), light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: 1 }])) }],
+    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, { ...kindValues(id), light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 }])) }],
     chips: explosionChips, hide: (k, v) => EXPLOSION_CHIPPED.has(k) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
     read: (_v, { live }) => (live.age >= 0 ? [['Time', live.age.toFixed(1), ' s'], ['Shock front', live.front ? (live.front / 1000).toFixed(1) : '\u2013', live.front ? ' km' : ''], ['', String(live.fps), ' fps']] : []),
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]],

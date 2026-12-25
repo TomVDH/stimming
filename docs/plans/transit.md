@@ -129,7 +129,7 @@ The frame time comes first. The budget is 1.5 million triangles and 60 fps; with
 
 ## The trains, the switches and the shunting
 
-Status: Tom said "Yes, build it" (2026-12-24). Steps 1, 2 and 4 to 8 are built. Only the timetable is open. Bean: `stimming-walm`.
+Status: Tom said "Yes, build it" (2026-12-24). All eight steps are built. Bean: `stimming-walm`.
 
 Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, some IR -- we'll hav a HST come through as well -- its express and wont stop here -- can we hav some switches and shunting in the diorama as well -- we can extend it ever so slightly".
 
@@ -157,7 +157,7 @@ The block grew by 18 m at the right end: x 42 became 60. The square's last lawn 
 | Siding | Off track 3 at x 44, to the middle between tracks 3 and 4 | The shunter and the spare coach stand here |
 
 The curves have a radius of 80 m. A real one needs 190 m, and would not fit.
-Built with blades, frogs, check rails, motors and wires, all set for the straight track. With the timetable, the blades move before a train comes, and a small signal shows the way.
+Built with blades, frogs, check rails, motors and wires. The blades move before a train comes, and a small signal shows the way.
 
 ### Who uses which track
 
@@ -186,12 +186,12 @@ One bean, one commit and one look each.
 
 1. The longer block, in grey. Built.
 2. Tracks, switches and wires. Built.
-3. The timetable. The express is built, with step 5. Still open: the turn-back and the shunting, with the trains of today.
-4. The IC and its locomotive. Built, with two coaches. The third comes with the shunting.
+3. The timetable. Built last, with the turn-back and the shunting. The IC on track 3 stops farther left, so its third coach ends short of the switch.
+4. The IC and its locomotive. Built, with two coaches and a third that the shunter moves.
 5. The HST. Built, and it passes on track 2.
-6. The two-floor IR. Built. It turns back with the timetable.
+6. The two-floor IR. Built. It turns back over the crossover.
 7. The IR of today, made again. Built, on tracks 1 and 6.
-8. The shunter. Built, after the Belgian green and yellow ones. It stands on the siding until the timetable.
+8. The shunter. Built, after the Belgian green and yellow ones. It works from the siding.
 
 The models of steps 4 to 8 stand in the shared vehicles module, one file a kind.
 

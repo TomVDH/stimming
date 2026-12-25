@@ -7,6 +7,7 @@ import { stepCut } from './scene/cut.ts';
 import { light } from './scene/signals.ts';
 import { crowd, placePeople } from './scene/people.ts';
 import { placeRail, rail } from './scene/rail.ts';
+import { setSwitches } from './scene/switches.ts';
 import { placeRoad, road } from './scene/traffic.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
@@ -14,6 +15,7 @@ import { slowTV } from '../../shared/slowtv.js';
 /** Left alone, all of it runs down to a stop and the loop ends. An input wakes it. */
 export const tv = slowTV({ toy: TOY, calmMs: 0, notice: false, onWake: () => wake() });
 
+const points = () => { const { cross, siding } = rail.blades; setSwitches([cross.at, cross.at, siding.at], rail.signals()); };
 // Moves the road, the rails and the people on by dt seconds. True while it drives.
 function drive(dt: number): boolean {
   if (reduced() || !tv.running()) return false;
@@ -23,12 +25,14 @@ function drive(dt: number): boolean {
   placeRail();
   crowd.step(dt * tv.level);
   light(road.t);
+  points();
   return true;
 }
 
 /** Draws a still view, with each wall where it belongs. */
 export function draw() {
   light(road.t);
+  points();
   placePeople(CAM.az);
   stepCut(CAM.az, look.y, 0, !state.raf);
   renderer.shadowMap.needsUpdate = true;

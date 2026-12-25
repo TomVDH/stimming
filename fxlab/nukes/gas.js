@@ -75,6 +75,8 @@ float inBall(vec2 P) { return uBallOn * smoothstep(uBall.y, uBall.y * 0.72, leng
 float inJet(vec2 P) {
   if (uJet.z <= 0.0) return 0.0;
   float R = uJet.x * (1.0 + uJet.w * P.y / max(uJet.y, 1.0)), w = max(uJetK.w, 0.05);
+  // A filled one is a mound: highest at its middle.
+  if (uJetK.w >= 1.0) { float top = uJet.y * (1.0 - P.x * P.x / (R * R)); return top > 0.0 ? smoothstep(top, top * 0.6, P.y) : 0.0; }
   return smoothstep(R, R * (1.0 - 0.35 * w), P.x) * mix(1.0, smoothstep(R * (1.0 - 2.2 * w), R * (1.0 - w), P.x), 0.7) * smoothstep(uJet.y, uJet.y * 0.6, P.y);
 }
 `;
@@ -211,7 +213,9 @@ uniform vec2 uFall;
 uniform float uCool;
 // Where the fireball's heat starts and is whole, in radii above its middle; then the warm ball's size in fireballs.
 uniform vec3 uFoot;
-// Damp layers: each has a height and a depth. uMoistK: how much mist, and the lift that makes it.
+// The coldest the air may be against its own level. At 0, air that climbs is never heavy.
+uniform float uCold;
+// Damp layers: each has a height and a depth. uMoistK: how much mist, and the smoke that takes its place.
 uniform vec4 uMoistA, uMoistB;
 uniform vec2 uMoistK;
 out vec4 o;
@@ -232,7 +236,8 @@ void main() {
   // The fireball's foot is full of earth: it is cooler than its crown.
   // The air round the fireball is hot too: the warm ball is wider than the bright one.
   float warm = uBallOn * smoothstep(uBall.y * uFoot.z, uBall.y * uFoot.z * 0.6, length(P - vec2(0.0, uBall.x)));
-  heat = max(heat, uBall.w * warm * smoothstep(uFoot.x, uFoot.y, (P.y - uBall.x) / (uBall.y * uFoot.z)));
+  float hot = uBall.w * warm * smoothstep(uFoot.x, uFoot.y, (P.y - uBall.x) / (uBall.y * uFoot.z));
+  heat = max(heat, hot > 0.0 ? hot : uCold);
   // The ground takes the heat of the air that stays on it.
   float cool = min(uCool * uDt, 1.0) * smoothstep(uScour.y * 3.0, 0.0, P.y);
   heat -= max(heat, 0.0) * cool;
@@ -245,7 +250,8 @@ void main() {
   float lifted = low * gust * (uShock.z * front + smoothstep(uScour.x, uScour.x * 0.55, P.x) * (uScour.w + uScour.z * smoothstep(4.0, 45.0, abs(v.x)))) * uDt;
   dust += lifted;
   heat += lifted * uFall.y;
-  float j = inJet(P) * smoothstep(uJet.y * 0.5, 0.0, P.y) * (0.5 + vn2(vec2(P.x / (uCell * 3.0), uTime * 2.0))) * uDt;
+  // A fountain carries earth from its foot; a filled one, a dome, is earth all through.
+  float j = inJet(P) * smoothstep(uJet.y * (uJetK.w >= 1.0 ? 1.0 : 0.5), 0.0, P.y) * (0.5 + vn2(vec2(P.x / (uCell * 3.0), uTime * 2.0))) * uDt;
   dust += j * uJetK.x; smoke += j * uJetK.y; heat += j * uJetK.z;
   // Damp air that the cloud lifts past its dew point turns to mist, and clears when it sinks again.
   float mist = 0.0;
@@ -254,7 +260,7 @@ void main() {
     vec2 at = (vec2(home) - vec2(uMoistA.x, uMoistB.x)) / vec2(uMoistA.y, uMoistB.y);
     vec2 on = exp(-at * at) * vec2(uMoistA.z, uMoistB.z);
     float damp = max(on.x * smoothstep(uMoistA.w * 0.4, uMoistA.w, lift), on.y * smoothstep(uMoistB.w * 0.4, uMoistB.w, lift));
-    mist = uMoistK.x * damp * smoothstep(0.5, 0.12, max(heat, 0.0)) * (0.55 + 0.9 * vn2(vec2(P.x / (uCell * 14.0), home / (uCell * 3.0))));
+    mist = uMoistK.x * damp * (uMoistK.y > 0.0 ? smoothstep(uMoistK.y, uMoistK.y * 0.3, smoke) : 1.0) * smoothstep(0.5, 0.12, max(heat, 0.0)) * (0.55 + 0.9 * vn2(vec2(P.x / (uCell * 14.0), home / (uCell * 3.0))));
   }
   mist = mix(d.b, mist, 1.0 - exp(-uDt * (mist > d.b ? 3.0 : 0.6))) * max(1.0 - uFade.z * uDt, 0.0);
   vec2 edge = uN - pc;
@@ -277,10 +283,11 @@ void main() {
 
 /**
  * Makes the gas. nr and ny are cells out and up; cell is a cell's side in metres.
+ * memory is how long air keeps the height it came from, in seconds.
  * @param {typeof import('three')} THREE
  * @param {ReturnType<typeof makePasses>} P
  */
-export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, sweeps = 3, cycles = 2 } = {}) {
+export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, sweeps = 3, cycles = 2, memory = 90 } = {}) {
   // Half floats round a slow fade down to a fast one, so the gas wants whole floats.
   const ext = P.renderer.extensions, type = ext.has('EXT_color_buffer_float') && ext.has('OES_texture_float_linear') ? THREE.FloatType : THREE.HalfFloatType;
   const target = (filter, level = 0) => {
@@ -300,7 +307,7 @@ export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, s
     tVel: { value: null }, tDye: { value: null }, tPrs: { value: null }, tFine: { value: null }, tDiv: { value: null }, tOff: { value: null }, tLift: { value: null }, uKeep: { value: 1 },
     uBall: v4(0, 1, 0, 0), uBallOn: { value: 0 }, uSwell: { value: 0 }, uShock: v4(0, 1, 0, 0), uScour: v4(1, cell * 2, 0, 0), uJet: v4(1, 1, 0, 0), uJetK: v4(0, 0, 0, 0.3),
     uMix: { value: new THREE.Vector2(0.1, 0.1) }, uForce: v4(1, 0.25, 0.004, 0.5), uLoad: { value: new THREE.Vector3(0.02, 0.02, 0.05) },
-    uStrat: v4(1e-5, 5e-5, 9000, 11000), uFade: v4(0, 0.01, 0, 0.004), uFall: { value: new THREE.Vector2(2, 0.4) }, uCool: { value: 0.25 }, uFoot: { value: new THREE.Vector3(-0.9, 0.2, 1) },
+    uStrat: v4(1e-5, 5e-5, 9000, 11000), uFade: v4(0, 0.01, 0, 0.004), uFall: { value: new THREE.Vector2(2, 0.4) }, uCool: { value: 0.25 }, uCold: { value: 0 }, uFoot: { value: new THREE.Vector3(-0.9, 0.2, 1) },
     uMoistA: v4(1500, 300, 0, 200), uMoistB: v4(4000, 400, 0, 300), uMoistK: { value: new THREE.Vector2(0, 0) },
   };
   const m = Object.fromEntries(Object.entries({ VEL, DIV, RESID, RESTRICT, PROLONG, JACOBI, PROJECT, DYE, CARRY }).map(([k, src]) => [k, P.material(src, u)]));
@@ -353,7 +360,7 @@ export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, s
       weights[i] = 1 - Math.abs(2 * b - 1);
     });
     // How far each cell's air has climbed, for the mist.
-    u.uKeep.value = Math.exp(-dt / 90);
+    u.uKeep.value = Math.exp(-dt / memory);
     u.tOff.value = lift[0].texture;
     P.draw(m.CARRY, lift[1]); swap(lift);
     u.tLift.value = lift[0].texture;

@@ -6,7 +6,8 @@ import { GIVE, pose, TRACK, TRACK_IDS } from '../transit/src/lanes.ts';
 import { lamp, makeTraffic } from '../transit/src/traffic.ts';
 
 const DT = 1 / 30, [K0, K1] = AVENUE.kerb;
-const middle = a => a.u - a.long / 2;
+// The third coach of the IC does not count.
+const middle = a => a.u - longOf(a.track.kind) / 2;
 
 test('ten minutes: each vehicle runs in, stops at the middle of its platform and leaves, gently', () => {
   const R = makeRail(), T = makeTraffic(), stops = R.all.map(() => 0);
@@ -30,7 +31,8 @@ test('ten minutes: each vehicle runs in, stops at the middle of its platform and
     });
   }
   // A tram on the avenue has a longer way and a longer rest. The express comes every 4 minutes.
-  stops.forEach((n, k) => assert.ok(n >= (R.all[k].track.way || !STOCK[R.all[k].track.kind].stand ? 2 : 4), `track ${k} stopped ${n} times`));
+  // The shunter works on the IC of track 3 at each visit.
+  stops.forEach((n, k) => assert.ok(n >= (R.all[k] === R.ic ? 3 : R.all[k].track.way || !STOCK[R.all[k].track.kind].stand ? 2 : 4), `track ${k} stopped ${n} times`));
 });
 
 test('ten minutes: a tram crosses on green, waits at the ring for cars, and touches no road vehicle', () => {
@@ -128,7 +130,7 @@ test('five minutes: doors open at the platform only, take their time and are shu
       if (a.door === 1 && b.door < 1) opened[k]++;
     });
   }
-  opened.forEach((n, k) => assert.ok(STOCK[R.all[k].track.kind].stand ? n >= 2 : n === 0, `track ${k} opened ${n} times`));
+  opened.forEach((n, k) => assert.ok(STOCK[R.all[k].track.kind].stand ? n >= (R.all[k] === R.ic ? 1 : 2) : n === 0, `track ${k} opened ${n} times`));
 });
 
 test('the subway train fits its platform, and its doors fit the car', () => {

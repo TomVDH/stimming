@@ -41,12 +41,27 @@ uniform vec4 uLean;
 uniform vec3 uWarp;
 // The height where the cap begins, the depth of the change below it, and how much finer the stem's lobes are.
 uniform vec3 uCap;
+// A fountain is not round, and some of its jets climb higher: how much, how many, and the height where they part.
+uniform vec3 uSpike;
+// How much a low cloud heaves, and the size of its heaps.
+uniform vec2 uHeave;
+// How much wider the cloud is above a height: the share, and the heights where it starts and is whole.
+uniform vec3 uWide;
 // A world point's place in the round gas. Wind and large eddies break the roundness.
 vec3 toGas(vec3 p) {
   float km = max(p.y, 0.0) * 0.001;
   p.xz -= uLean.xy * km + uLean.zw * sin(km * 1.9 + 0.7);
   vec3 w = (texture(uVol, p / uWarp.y + 0.13).rgb - vec3(0.56, 0.42, 0.42)) * uWarp.x * smoothstep(0.0, uWarp.z, p.y);
-  return p + vec3(w.x, w.z * 0.5, w.y);
+  p += vec3(w.x, w.z * 0.5, w.y);
+  if (uSpike.x > 0.0) {
+    float jets = smoothstep(0.42, 0.85, texture(uVol, vec3(normalize(p.xz + 1e-3) * uSpike.y * 0.04, 0.37)).b);
+    p.y /= 1.0 + uSpike.x * jets * smoothstep(0.0, uSpike.z, p.y);
+  }
+  // A low cloud heaves: some of its parts stand higher.
+  if (uHeave.x > 0.0) p.y /= 1.0 + uHeave.x * smoothstep(0.6, 0.92, texture(uVol, vec3(p.xz / uHeave.y, 0.61)).r);
+  // The round gas makes a thin middle column; real ones are wide.
+  if (uWide.x > 0.0) p.xz /= 1.0 + uWide.x * smoothstep(uWide.y, uWide.z, p.y);
+  return p;
 }
 vec4 dyeAt(vec3 q) {
   vec2 uv = vec2(length(q.xz), q.y) / (uGasN * uGasCell);
@@ -76,10 +91,12 @@ float lobesAt(vec3 q, bool fine) {
 }
 // Extinction per metre, the body's knee, the edge's softness, and the share of the body that is too thin to see.
 uniform vec4 uDens;
-// Over 0 is cloud. Mist has shallow creases, and dust has shallower ones than smoke.
+// The share of their creases that mist and dust lose: both are smoother than smoke.
+uniform vec2 uSoft;
+// Over 0 is cloud.
 float surf(vec4 s, float n) {
   float b = bodyOf(s);
-  return b / (b + uDens.y) - uDens.w - uLobe.y * (1.0 - n) * (1.0 - (0.8 * s.b + 0.45 * s.a) / max(b, 1e-4));
+  return b / (b + uDens.y) - uDens.w - uLobe.y * (1.0 - n) * (1.0 - (uSoft.x * s.b + uSoft.y * s.a) / max(b, 1e-4));
 }
 float openAt(vec3 q) { return 1.0 - smoothstep(-0.25, 0.4, surf(dyeAt(q), lobesAt(q, false))); }
 `;
@@ -153,7 +170,7 @@ void main() {
     float den = smoothstep(0.0, uDens.z, f) * (0.5 + body);
     if (den < 0.002) { t += st; continue; }
     float al = 1.0 - exp(-den * uDens.x * st), crease = smoothstep(0.2, 0.65, n), soft = s.b / max(bodyOf(s), 1e-4);
-    crease = mix(crease, 0.85, soft * 0.8);
+    crease = mix(crease, 0.85, soft * uSoft.x);
     // The sun: four taps through the cloud, and a near one for the lobe's own shade.
     float tau = bodyAt(q + uSunD * L0 * 1.4) * 0.6 + bodyAt(q + uSunD * L0 * 3.5) * 1.0 + bodyAt(q + uSunD * L0 * 8.0) * 1.6 + bodyAt(q + uSunD * L0 * 18.0) * 2.4;
     vec3 sun = uSunE * sbSun(uEyeKm + p.y * 0.001, uSunD.y);
@@ -246,3 +263,13 @@ void main() {
   c += planck(max(uTemp, 1000.0)) / max(planck(max(uTemp, 1000.0)).g, 1e-6) * (uGlare.x * (1.0 / (1.0 + x * x * x) + 0.05 / (1.0 + x * 0.35)) + uGlare.y);
   o = vec4(ouFilmAces(c, 1.0, gl_FragCoord.xy), 1.0);
 }`;
+
+/** A picture with no gas: the scene gives picture(rd), the light for the film. */
+export const bare = scene => /* glsl */`precision highp float;
+precision highp sampler2D;
+${VIEW}${PLANCK}${SKYBAKE_GLSL}${NOISE_HASH}${NOISE_VALUE}${OUTPUT}
+uniform vec3 uSunE, uSunD, uAmb;
+uniform float uEyeKm, uExpo, uAge, uTime;
+out vec4 o;
+${scene}
+void main() { o = vec4(ouFilmAces(picture(rayAt(gl_FragCoord.xy)), 1.0, gl_FragCoord.xy), 1.0); }`;

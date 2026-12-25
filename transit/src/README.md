@@ -23,8 +23,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/stops.ts` | The square's bus stops: marks, shelters, poles |
 | `scene/park.ts` | The park: lawns, the knoll, flowers, trees |
 | `scene/rails.ts` | The two rails of a track, straight or in a bend |
-| `switches.ts` | The crossover and the siding: their ways and switches (pure, tested) |
-| `scene/switches.ts` | The station's rails: blades, frogs, check rails, motors |
+| `switches.ts` | The crossover and the siding: their ways, switches and signals (pure, tested) |
+| `yard.ts` | Who holds the blades, and the shunter with the IC's third coach (pure, tested) |
+| `scene/switches.ts` | The station's rails: blades that move, frogs, check rails, motors, small signals |
 | `lanes.ts` | The lanes, the turning tram tracks, and where they meet (pure, tested) |
 | `traffic.ts` | Road traffic: lights, followers and the give-way rule (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
@@ -44,4 +45,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-field.test.mjs` tests `field.ts`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/transit-field.test.mjs` tests `field.ts`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.

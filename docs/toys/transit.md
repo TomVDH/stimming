@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout and a small park.
-Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block at true size, with gentle materials. The cars and vans are the shared ones, in three kinds: sedan, hatchback and van. Each has its own paint, wheels that turn, springs, headlamps and brake lamps. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. The IC on tracks 3 and 5 is a light grey locomotive with two coaches, 72 m long, like the Belgian ones: a yellow frame round the windscreen, dark ribbed flanks, red coach doors, and a blue band with a red line. The HST is white, like the German ones, with a dark window band, one red line and an oval windscreen in a long nose. It has eight cars and is 200 m long. It passes on track 2 at 22 m/s about every 4 minutes and never stops, so nobody waits for it. The two-floor IR runs on track 4: red, with a grey roof and white doors, like the German regional double-deckers, and people ride on both floors. The one-floor IR on tracks 1 and 6 looks Belgian: light grey, with a yellow front, red doors and a blue foot. A small green and yellow shunter stands on the siding. Both IRs have three cars of 25 m, a cab at each end, two doors a car side that open at the platform, a low floor between the bogies, a lit inside with seats and riders, and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. People cross to its platforms and stops, wait, board and get off; vehicles stop for them at the crossings, and people wait for the trams. A tap does nothing yet.
+Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block at true size, with gentle materials. The cars and vans are the shared ones, in three kinds: sedan, hatchback and van. Each has its own paint, wheels that turn, springs, headlamps and brake lamps. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. The trams have theirs: 32 m in five parts, with a low floor, six doors a side and a pantograph. The IC on tracks 3 and 5 is a light grey locomotive with two coaches, 72 m long, like the Belgian ones: a yellow frame round the windscreen, dark ribbed flanks, red coach doors, and a blue band with a red line. The HST is white, like the German ones, with a dark window band, one red line and an oval windscreen in a long nose. It has eight cars and is 200 m long. It passes on track 2 at 22 m/s about every 4 minutes and never stops, so nobody waits for it. The two-floor IR runs on track 4: red, with a grey roof and white doors, like the German regional double-deckers, and people ride on both floors. The one-floor IR on tracks 1 and 6 looks Belgian: light grey, with a yellow front, red doors and a blue foot. At each visit of the IC to track 3, a small green and yellow shunter comes out of the siding over the switch. It takes the third coach off, or puts it back on. The two-floor IR changes its driver's end on track 4, and leaves to the right over the crossover. The blades move before a train comes, and four small signals show the way. Both IRs have three cars of 25 m, a cab at each end, two doors a car side that open at the platform, a low floor between the bogies, a lit inside with seats and riders, and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. People cross to its platforms and stops, wait, board and get off; vehicles stop for them at the crossings, and people wait for the trams. A tap does nothing yet.
 
 ## Rules
 
@@ -53,7 +53,8 @@ Tom, 2026-12-23: "some greenspaces and efficient" pedestrian "crossings", "perha
 Tom, 2026-12-23: "Good, build the tram".
 Tom, 2026-12-23: "simple yet clean catenaries by the station and for the tram".
 Tom, 2026-12-24: "lets GI and RT the shadow and light here".
-Tom, 2026-12-24: "increase distance before camera gets cut off the geometry". The lines keep their full light over half of their way out. When the view looks at the street or the station, the lines on the camera's side stay long.
+Tom, 2026-12-24: "increase distance before camera gets cut off the geometry". The lines keep their full light over half of their way out. The lines on the camera's side stay long until the view tilts down to the underground.
+Tom, 2026-12-24: "camera cuts off too close cant see diorama". The camera goes out to twice the distance, and a square window shows the whole block.
 Tom, 2026-12-24: "lets start to pbr gently every single object in the scene". The block has materials now. Its tones stay close to the grey that he approved. Time of day and weather are for later.
 
 Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so slightly". The block is 18 m longer at the right end.
@@ -80,7 +81,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Nothing yet |
 | Drag | Across: turns the block, the stage width is half a turn; a release throws it on a little. Up or down: tilts from 1 to 34 degrees; a low view sinks and looks into the underground |
 | Keys | Left and right arrows: turn 30 degrees. Up and down arrows: tilt 6 degrees. Plus and minus: zoom. Home: the first view again |
-| Wheel, pinch | Zooms in at the pointer, to a fifth of the distance, or out to 1.3 times. On the way out the view returns to the block |
+| Wheel, pinch | Zooms in at the pointer, to a fifth of the distance, or out to twice. On the way out the view returns to the block |
 
 ## Renderer and libraries
 
@@ -126,7 +127,7 @@ Local copies of shared code: none.
 | `src/main.ts` | 46 | Boot |
 | `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 54 | Frame loop and draw |
+| `src/loop.ts` | 58 | Frame loop and draw |
 | `src/view.ts` | 100 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
@@ -134,7 +135,7 @@ Local copies of shared code: none.
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 282 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 246 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
-| `src/rail.ts` | 161 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
+| `src/rail.ts` | 215 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 257 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
@@ -142,22 +143,23 @@ Local copies of shared code: none.
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/scene/light.ts` | 174 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 186 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 205 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
-| `src/switches.ts` | 41 | The crossover and the siding: their ways and switches (pure) |
-| `src/scene/switches.ts` | 73 | The station's rails: blades, frogs, check rails, motors |
+| `src/switches.ts` | 58 | The crossover and the siding: their ways, switches and signals (pure) |
+| `src/yard.ts` | 95 | Who holds the blades, and the shunter with the IC's third coach (pure) |
+| `src/scene/switches.ts` | 114 | The station's rails: blades that move, frogs, check rails, motors, small signals |
 | `src/scene/traffic.ts` | 81 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
-| `src/scene/rail.ts` | 141 | The trams, trains and subway: place, moving copies, the people who ride in them |
+| `src/scene/rail.ts` | 167 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 39 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
-| `src/scene/cut.ts` | 38 | The smart cutaway: which walls open |
+| `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 79 | Bar spec |
 <!-- /gen:files -->
 
@@ -225,6 +227,8 @@ None.
 `tests/transit-field.test.mjs`: the field is exact near a box and never too long, and no thin part has a gap.
 
 `tests/transit-switches.test.mjs`: the crossover joins tracks 4 and 5, the siding ends between 3 and 4, each way is smooth, the switches lie past the platforms, and the shunter keeps clear of tracks 3 and 4.
+
+`tests/transit-yard.test.mjs`: in an hour no train meets another, none passes a switch that lies wrong, no blade moves under a train, the third coach changes hands in its place, and the signals stand clear.
 
 `tests/transit-traffic.test.mjs`: the paths are smooth, one group at most has green, no vehicle touches another or runs a red light, and the buses stop in their bays and shut their doors before they move.
 
