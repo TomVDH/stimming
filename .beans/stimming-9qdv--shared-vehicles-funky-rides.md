@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T07:32:51Z
+updated_at: 2026-12-25T07:51:52Z
 parent: stimming-9y5h
 ---
 
@@ -63,3 +63,11 @@ Tom: "much better pls watch curvature of tail light -- i see a wobble -- same fo
 ## Front and rear, after Tom's photos (2026-12-25)
 
 Tom: "frint end way too chonky and misaligned -- space above the headlights is a straight angle down", "lets bring a cover over the headlights", "also way too straight edged", with photos of a real car (not in the repo). The hood is up to 3 cm lower and rolls down softly onto the lamps and the grille. The headlamps have a clear cover that stands 4 mm proud, with a round edge. The rear corners and the edge of the boot are round; the plate sits in a deep bay with soft sides; a groove runs round both bumpers. New: round five-spoke wheels and mud flaps, as on that car. Open: its sunroof and its seats with a hole in the headrest. Tom's look is open.
+
+## Body in Blender
+
+- [ ] Tom's yes to the bare body shape
+- [ ] Cut in lamps, grille, windows, gaps and wheel openings
+- [ ] Export the skin and load it in the close car
+
+Tom said GO to Blender for the painted body only. The bare body is fitted to 13 photos at once. The scripts and the model stay outside the repo.
