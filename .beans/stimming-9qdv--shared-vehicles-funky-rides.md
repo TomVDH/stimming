@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T10:55:24Z
+updated_at: 2026-12-25T11:14:52Z
 parent: stimming-9y5h
 ---
 
@@ -85,6 +85,9 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Boot: the lid's seam runs to the rear window, a badge on the lid, a black strip over the plate. A floor closes the car from below (Tom, 2026-12-25: "just manifold the underside of the car")
 - [x] The rare car comes on 3 pages in 10, in every toy that uses the cars: Transit hub, Robot car park, Tarp wrap (Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance")
 - [ ] Work in Blender from here (Tom, 2026-12-25: "lets work from Blender only for now re: model fidelity"): levels of detail and a PBR pass, with better shading on the tail lamps and rims. A first test: 28% of the triangles (65,600) looks like the full car. Below that, plain decimation tears the body, so the lower levels need a clean mesh with baked maps
+- [x] A clean body in Blender: 15 panels (hood, wings, doors, body side with roof, bumpers, boot lid, grille panel, sills, glass), all in quads, each a closed solid. One layout gives three levels: 65,000, 16,200 and 4,100 triangles (Tom, 2026-12-25: "Can we clean up the topology so that we ave an icornclad model?")
+- [ ] The rest in Blender: lamps, grille, mirrors, trim, window frames, wheels, cabin, door handle openings, plate recess
+- [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
 - [x] Ultra rare car in the vehicles module, 1 page in 250, or ?rare (Tom, 2026-12-25)
