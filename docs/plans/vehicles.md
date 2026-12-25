@@ -1,6 +1,6 @@
 # Shared vehicles (`shared/vehicles/`)
 
-Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body, the two pickups, the clown truck, the small hatchback, the estate, the SUV and the EV hatchback are on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
+Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body, the two pickups, the clown truck, the small hatchback, the estate, the SUV and the two EVs are on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
 
 Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shared module fr now -- lets add the buses trams and trains to that as well -- vehciles module we'll rename it -- also cars can have raymarched reflections -- or traced -- like we do it in deppanuer".
 
@@ -110,8 +110,8 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | | Estate: the curved sedan's front and doors, a long roof, a steep back | On trial in City lab |
 | | SUV: tall, big wheels, dark strips round the arches and along the sill | On trial in City lab |
 | Electric | EV hatchback: no grille, a short nose, a light bar front and rear | On trial in City lab |
-| | EV sedan | Next |
-| Work | Small van | Rework, curved body on trial |
+| | EV sedan: one long roof curve, flush handles, light bars | On trial in City lab |
+| Work | Small van | Next: rework, curved body on trial |
 | | Large delivery van, taxi with a blank roof sign | To do |
 
 Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).

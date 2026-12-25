@@ -57,8 +57,9 @@ interface Kind {
   posts: Line[];
   /** Door seams and rails, each from a to b. */
   seams: Line[];
-  /** Door handles, at x and y. */
+  /** Door handles, at x and y. flush: they lie flat in the doors. */
   handles: Point[];
+  flush?: boolean;
   /** The door mirror at x and y, then its size. */
   mirror: number[];
   /** The front and back parts: x, y, then the size across x, y and z. An electric car has no grille. */
@@ -260,6 +261,24 @@ KINDS.evhatch = {
   f: {
     head: [2.06, 0.79, 0.07, 0.05, 0.8], tail: [-2.075, 0.93, 0.07, 0.05, 0.82],
     bumpF: [2.07, 0.34, 0.12, 0.2], bumpR: [-2.07, 0.36, 0.1, 0.2], plateF: [2.135, 0.35], plateR: [-2.115, 0.68],
+  },
+};
+
+// The roof and the rear window make one long curve.
+KINDS.evsedan = {
+  label: 'EV sedan', style: 'car', ...CAR.evsedan, flush: true,
+  nose: [[2.28, 0.23], [2.36, 0.36], [2.375, 0.56], [2.32, 0.7]],
+  top: [[1.9, 0.8], [1.35, 0.89], [1.25, 0.91], [-1.2, 0.98], [-1.9, 1.02], [-2.1, 1.03], [-2.31, 1.02], [-2.375, 0.86], [-2.375, 0.5], [-2.3, 0.24]],
+  glass: [[1.33, 0.89], [0.2, 1.34], [-0.55, 1.375], [-1.3, 1.235], [-1.97, 1.0], [-1.95, 0.92], [1.3, 0.84]],
+  lid: [[0.32, 1.35], [0.0, 1.395], [-0.4, 1.412], [-0.85, 1.385], [-1.2, 1.32]],
+  pillars: [[[1.31, 0.88], [0.21, 1.34]], [[-1.72, 0.95], [-1.18, 1.27], [0.6, 0.24]], [[-0.98, 1.305], [-1.32, 1.23]], [[-1.29, 1.25], [-2.04, 0.98]]],
+  posts: [[[-0.16, 0.95], [-0.2, 1.39]]],
+  seams: [[[0.98, 0.23], [0.98, 0.91]], [[-0.18, 0.22], [-0.18, 0.95]], [[-1.15, 0.67], [-1.15, 0.98]]],
+  handles: [[0.0, 0.84], [-0.97, 0.87]],
+  mirror: [1.12, 0.98, 0.12, 0.09, 0.17],
+  f: {
+    head: [2.33, 0.675, 0.07, 0.04, 0.83], tail: [-2.35, 0.93, 0.07, 0.045, 0.85],
+    bumpF: [2.33, 0.32, 0.14, 0.17], bumpR: [-2.34, 0.34, 0.12, 0.18], plateF: [2.41, 0.33], plateR: [-2.39, 0.67],
   },
 };
 
@@ -568,10 +587,10 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     K.put(trim, g, one);
     g.dispose();
   };
-  /** A dark strip on the side between two lines of points. */
-  const strip = (inner: Line, outer: Line, z: number) => {
+  /** A dark strip on the side between two lines of points, this far off the body. */
+  const strip = (inner: Line, outer: Line, z: number, off = 0.012) => {
     const g = new PlaneGeometry(1, 1, inner.length - 1, 1), p = g.attributes.position;
-    [...outer, ...inner].forEach(([x, y], i) => p.setXYZ(i, x, y, z * (skin(x, y) + 0.012)));
+    [...outer, ...inner].forEach(([x, y], i) => p.setXYZ(i, x, y, z * (skin(x, y) + off)));
     // The plane faces +z when its first line runs left to right on top.
     if ((inner[0][0] > inner[inner.length - 1][0]) === z > 0) { const at = g.index!; for (let i = 0; i < at.count; i += 3) { const a = at.getX(i); at.setX(i, at.getX(i + 1)); at.setX(i + 1, a); } }
     g.computeVertexNormals();
@@ -600,7 +619,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
       const a = -k.wb / 2 + r, b = k.wb / 2 - r;
       strip([[a, sill + 0.005], [0, sill + 0.005], [b, sill + 0.005]], [[a, sill + w], [0, sill + w], [b, sill + w]], z);
     }
-    for (const [x, y] of k.handles) K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));
+    for (const [x, y] of k.handles) if (k.flush) strip([[x - 0.1, y - 0.011], [x + 0.1, y - 0.011]], [[x - 0.1, y + 0.011], [x + 0.1, y + 0.011]], z, 0.003); else K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));
     const [mx, my, ml, mh, md] = k.mirror;
     // The body's round edge sits in; the mirror foot starts inside.
     K.box(body, ml, mh, md, mx, my, z * (k.W / 2 - 0.08 + md / 2));
