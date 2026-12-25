@@ -529,10 +529,11 @@ export const BENCH = {
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js',
     family: 'matter', scene: 'Noise slice', sheet: true, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
-    callTips: { all: 'The three channels side by side.', r: 'Perlin-Worley billows.', g: 'Fine Worley, for erosion.', b: 'Worley.' },
+    callTips: { all: 'The three channels side by side.', r: 'Soft billows, for the large shapes.', g: 'Fine cells, to erode the edges.', b: 'Coarse cells.' },
+    units: { slice: [100, ' %', 0], tiles: [1, '\u00d7', 0] },
     // Size 0 draws the noise with no texture between.
     looks: [['Not baked', { size: 0 }]],
-    ...fromFront(VOLNOISE_FX, [['slice', 'Slice', 0, 1, 0.01, 0.5], ['tiles', 'Tiles', 1, 4, 1, 2]], { slice: 'The depth of the cut through the cube.', tiles: 'How many times the cube repeats across the frame.' }) },
+    ...fromFront(VOLNOISE_FX, [['slice', 'Slice', 0, 1, 0.01, 0.5], ['tiles', 'Tiles', 1, 4, 1, 2]], { slice: 'How deep the cut lies in the cube.', tiles: 'How many times the cube repeats across the frame.' }) },
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: shaderbench/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
   post3: withScene({ name: 'Bloom, grade and depth of field', file: 'three-post.js',
