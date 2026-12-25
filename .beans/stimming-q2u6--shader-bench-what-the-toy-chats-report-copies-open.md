@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-25T02:32:15Z
+updated_at: 2026-12-25T02:34:08Z
 parent: stimming-sluc
 ---
 
@@ -70,3 +70,12 @@ Volcano, Transit hub, Shared vehicles (busy), Fable nukes.
 - Sun disc is now asked by two toys (Boomerang, Volcano). Sky by hour with a toy's own colours: two toys (Boomerang palette, Volcano).
 
 Not yet replied: Transit hub, Shared vehicles, Fable nukes.
+
+## Transit hub (reply 16 of 18)
+- No open shader work, no held files (last 2de269fb7). Uses system-skyweather already.
+- Toy-own light: sun shadows through a distance field, soft light grid, baked lamp grid (transit/src/scene/light.ts); traced figure shadows (folk.ts); a small sky for the mirror image (skin.ts).
+- Missing: a shared home for traced sun shadows (shared/vehicles/trace.ts holds it, under vehicles/); baked light from many lamps (probegi takes 12 at most). Many lamps is now asked by four toys.
+- shared/vehicles/trace.ts and mirror.ts have no card.
+- Next there, on Tom's pick: rain with wet streets, or fog, through precipfield, conditions and fogvolume.
+
+Not yet replied: Shared vehicles, Fable nukes.
