@@ -98,7 +98,12 @@ Object.assign(app, lookControls(app), waterControls(app), quality.controls, buil
 
 fitStage();
 // A frame later: a resize inside the observer would trip its own loop guard.
-new ResizeObserver(() => requestAnimationFrame(fitStage)).observe(stage);
+new ResizeObserver(() => requestAnimationFrame(() => {
+  fitStage();
+  // A new size clears the canvas, so the picture draws again at once.
+  // A sleeping or paused loop would leave it blank.
+  if (app.ui && !app.busy && app.size.w > 0 && app.size.h > 0) app.renderFrame();
+})).observe(stage);
 // The bar stands before the first build, so the load screen hands over to it.
 const hud = createHud(app);
 
