@@ -3,10 +3,11 @@
 title: 'Car wash: green and magenta speckle shows between the brush bristles'
 status: todo
 type: bug
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-24T11:43:11Z
+updated_at: 2026-12-25T07:44:56Z
 parent: stimming-pgku
 ---
 
@@ -24,3 +25,5 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 - [ ] The change, alone
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+2026-12-25: looked again at 60 fps, 1079 x 1018, three crops of the brush gaps under the foam. No green or magenta noise showed. Not looked at 1024 x 768, where it was first seen.
