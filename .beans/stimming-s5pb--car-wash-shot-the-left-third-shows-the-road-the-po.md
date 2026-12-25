@@ -1,12 +1,13 @@
 ---
 # stimming-s5pb
 title: 'Car wash: shot: the left third shows the road, the poles and the wires'
-status: todo
+status: in-progress
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:12Z
-updated_at: 2026-12-24T11:43:12Z
+updated_at: 2026-12-25T10:29:02Z
 parent: stimming-pgku
 ---
 
@@ -20,7 +21,11 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 |---|---|---|
 | yes | no | no |
 
-- [ ] Tom picks it
-- [ ] The change, alone
+- [x] Tom picks it (2026-12-25: "Keep, next shot"; Claude took this one)
+- [x] The change, alone: the neon sign's spill on the lot is four times as strong (the lamp loop in `carwash/src/scene/outside.ts`)
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+Looked in the app pane at 1280 x 720: a faint red-violet pool lies on the concrete left of the booth. The road, the far poles and the wires are still dark: the road is tar under starlight only. tsc clean.
+
+Next option: more starlight on the road and the desert left of the lot, or a pale sand verge and the centre line.

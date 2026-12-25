@@ -232,7 +232,7 @@ vec3 sfShade(vec3 D) {
   float under = mix(0.15, 1.0, step(P.y, CY0) * step(CZ - 0.4, P.z) * step(P.z, 0.3) * step(abs(P.x), CXW + 0.4));
   for (int i = 0; i < 5; i++) {
     vec3 at = i == 0 ? LAMP : i == 1 ? BULB1 : i == 2 ? BULB2 : i == 3 ? vec3(PYX, 5.5, PYZ - 0.3) : Ps + uSunD * 1e3;
-    vec3 col = i == 0 ? uSod * 20.0 * uOut.x : i == 1 ? WARM * 2.4 * uOut.y * under : i == 2 ? WARM * 1.9 * uOut.y * under : i == 3 ? NEONR * 0.6 * uNeon.x + NEONB * 0.4 * uNeon.y : uDay * vec3(0.9, 0.85, 0.75) * 0.75;
+    vec3 col = i == 0 ? uSod * 20.0 * uOut.x : i == 1 ? WARM * 2.4 * uOut.y * under : i == 2 ? WARM * 1.9 * uOut.y * under : i == 3 ? NEONR * 2.4 * uNeon.x + NEONB * 1.6 * uNeon.y : uDay * vec3(0.9, 0.85, 0.75) * 0.75;
     if (dot(col, col) < 1e-12) continue;
     vec3 v = at - Ps;
     float d2 = dot(v, v);
