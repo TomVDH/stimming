@@ -1,9 +1,9 @@
 // The frame loop: it runs while the traffic drives, the view turns or a wall moves.
 import { state } from './state.ts';
 import { held, renderer, TOY } from './setup.ts';
-import { filmGap, filmHolds, filmOver, filmOwes } from './film.ts';
+import { FILM } from './film.ts';
 import { camera, scene } from './scene/world.ts';
-import { CAM, D, look, stepView } from './view.ts';
+import { CAM, D, look, VIEW } from './view.ts';
 import { CUT } from './scene/grey.ts';
 import { light } from './scene/signals.ts';
 import { crowd, placePeople } from './scene/people.ts';
@@ -46,7 +46,7 @@ function paint(cut = false) {
   showBikes(camera.position);
   RAYS.draw(cut);
   renderer.render(scene, camera);
-  filmOver(cut);
+  FILM.over(cut);
 }
 /** Draws a still view, with each wall where it belongs. */
 export function draw() {
@@ -62,20 +62,20 @@ export function draw() {
 function loop(now: number) {
   state.raf = 0;
   if (!state.visible) return;
-  if (filmHolds(now)) { state.raf = requestAnimationFrame(loop); return; }
+  if (FILM.holds(now)) { state.raf = requestAnimationFrame(loop); return; }
   const gap = (now - (state.lastT || now)) / 1000;
   state.lastT = now;
   // A frame that Film holds back is not a slow one.
-  const slot = filmGap();
+  const slot = FILM.gap();
   D.frame(slot ? Math.max(0, gap - slot) + 1 / 60 : gap);
   let moving = false;
   try {
-    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt), lit = stepTime(dt, tv.running() ? tv.level : 0);
+    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = VIEW.step(dt), lit = stepTime(dt, tv.running() ? tv.level : 0);
     moving = CUT.step(CAM.az, look.y, dt, reduced()) || turning || driving || lit;
     if (moving) placePeople(CAM.az);
     renderer.shadowMap.needsUpdate = moving;
   } finally { paint(); }
-  if (filmOwes(moving) || moving || held) state.raf = requestAnimationFrame(loop);
+  if (FILM.owes(moving) || moving || held) state.raf = requestAnimationFrame(loop);
 }
 export function wake() {
   if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }

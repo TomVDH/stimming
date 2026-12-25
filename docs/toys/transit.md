@@ -140,15 +140,14 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 117 | The page |
+| `index.html` | 123 | The page |
 | `src/main.ts` | 58 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 82 | Frame loop and draw |
-| `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
+| `src/view.ts` | 10 | The camera's numbers for the shared diorama view: turn, tilt, zoom, canvas size |
 | `src/furniture.ts` | 55 | Where the stop poles, the lamp posts and the bollards stand (pure) |
-| `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
-| `src/input.ts` | 92 | Drag, wheel, pinch and keys |
+| `src/focus.ts` | 6 | The floors that a close view can look at (pure) |
 | `src/dims.ts` | 212 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 315 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
@@ -166,11 +165,11 @@ Local copies of shared code: none.
 | `src/hour.ts` | 12 | The hour that the viewer chose |
 | `src/time.ts` | 121 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 80 | The night's lamps, and where they stand |
-| `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
-| `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
+| `src/film.ts` | 7 | The shared Look: Lively, or Film over the finished frame |
+| `src/scene/grade.ts` | 8 | The shared Colour grade as the last step of every material |
 | `src/scene/light.ts` | 21 | The traced shadows, the mirrors and the light on every material, made with the shared diorama kit |
 | `src/scene/lit.ts` | 34 | The block's light, made with the shared diorama kit: the field, the lamps, the soft light and the probes |
-| `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
+| `src/scene/world.ts` | 11 | Scene, camera and lights: the shared diorama world with the hub's sizes |
 | `src/scene/grey.ts` | 56 | The block's parts, curbs, cutaway and surfaces: the shared diorama kit (`shared/diorama/`) with the hub's sizes |
 | `src/scene/subway.ts` | 81 | The two subway lines in their hall, for when `SUBWAY` is true |
 | `src/scene/build.ts` | 177 | The block, level by level |
@@ -191,7 +190,7 @@ Local copies of shared code: none.
 | `src/scene/traffic.ts` | 90 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 27 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 169 | The trams, trains and subway: place, moving copies, the people who ride in them |
-| `src/scene/vehicles.ts` | 40 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
+| `src/scene/vehicles.ts` | 13 | The shared vehicles: one set for the road and the rails |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 152 | The junction's Belgian lights: for cars at the stop lines, for people at the crossings, for trams at the tracks |
 | `src/ui/bar.ts` | 96 | Bar spec |
@@ -204,8 +203,8 @@ Local copies of shared code: none.
 | Probes | 31 x 6 x 39 probes, 160 rays each (8 layers with the subway) | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
 | Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. With GI and ray tracing on, a close view uses it only to find where a shadow's edge is. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
 | Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, and the shelters' glass (two tubes more with the subway). Six instanced meshes for the junction's lamps, one for each thing that a lamp shows |
-| Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, dressed in `scene/vehicles.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
-| Scene, vehicles | Screen | The materials of `shared/vehicles/kit.ts`, dressed in `scene/vehicles.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
+| Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, dressed by `shared/diorama/cut.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
+| Scene, vehicles | Screen | The materials of `shared/vehicles/kit.ts`, dressed by `shared/diorama/cut.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
 `light.ts` patches every lit material once more. The probes give its bounced light. A ray marches the field to the sun; the shadow's edge widens with the way from its caster. Under a low sun the field's cells of 0.6 m show as teeth, so there the shadow map casts for the big parts too (`uLow`, from 21 down to 15 degrees).
 

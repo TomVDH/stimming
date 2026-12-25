@@ -11,11 +11,11 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `setup.ts`, `state.ts` | Stage, canvas, renderer, intro; the frame loop's state |
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
-| `view.ts`, `input.ts`, `loop.ts` | Camera: turn, tilt, zoom; the hand and the keys; frame loop |
+| `view.ts`, `loop.ts` | The camera's numbers for the shared view (`shared/diorama/`); frame loop |
 | `conditions.ts`, `weather.ts` | The weather state (pure), and how it changes |
 | `time.ts` | The hour: the sun, the sky's light, the lamps and the exposure |
 | `film.ts` | The shared Film over the finished frame |
-| `focus.ts` | What a close view looks at (pure, tested) |
+| `focus.ts` | The floors that a close view can look at (pure, tested) |
 | `scene/world.ts` | Scene, camera, lights |
 | `scene/lit.ts`, `scene/wet.ts` | The light's parts, and the rain with the street's mirror: `shared/diorama/` with the hub's sizes |
 | `scene/lamps.ts` | The night's lamps: arms on the tram poles, platform posts, the avenue's underpass |

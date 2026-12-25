@@ -2,7 +2,8 @@
 // What runs on past the block fades to the dark. It goes shorter on the camera's side, so that it never hides the block.
 // WebGL2, three.js 0.170: GLSL that patches a built-in material. Front: cut-fx.ts.
 import { Color, DoubleSide, FrontSide, MathUtils, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3, Vector4 } from 'three';
-import type { WebGLProgramParametersWithUniforms } from 'three';
+import type { Material, WebGLProgramParametersWithUniforms } from 'three';
+import type { Part } from '../vehicles/index.js';
 import { CUTAWAY_FX } from './cut-fx.js';
 import type { Kind } from './parts.js';
 
@@ -41,6 +42,17 @@ const LATCH = 3;
 const RAD = Math.PI / 180;
 const WALLS = [['front', 0], ['right', 90], ['back', 180], ['left', 270]] as const;
 const n = (v: number) => v.toFixed(4);
+
+const PLACE = '#include <project_vertex>\nvP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;';
+const PAINT = 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);', CLEAR = 'gl_FragColor.a *= 1.0 - gone;';
+// The room that the paint mirrors gets no shade of its own, so the light at the spot dims it.
+const SHADE = `float open = smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1)));
+radiance *= open;
+iblIrradiance *= open;
+#ifdef USE_CLEARCOAT
+clearcoatRadiance *= open;
+#endif`;
+const LAST = { body: PAINT, glass: PAINT + CLEAR, pad: CLEAR };
 
 /** Makes the cut for one diorama. values holds the knobs of CUTAWAY_FX. */
 export function makeCut({ dark, x0, x1, back, front, ways, high, highFront, storeys, earth, under, tubes, values = { ...CUTAWAY_FX.defaults } }: CutPlace) {
@@ -114,6 +126,22 @@ ${fade}  if (gone > 0.995) discard;${ground ? dig : wall ? sink : ''}${tube ? ha
     s.fragmentShader = 'varying float vZ;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vZ > uReach.w) discard;');
   };
 
+  /** Adds the shade of the block and the fade at its edge to a vehicle's material: the dress of makeVehicles(). What the front cut hides casts no shadow into the block. */
+  function dress(m: Material, part: Part) {
+    const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = (s, r) => {
+      own.call(m, s, r);
+      Object.assign(s.uniforms, { uDark, uReach });
+      s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', PLACE);
+      s.fragmentShader = 'varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', part === 'shadow'
+        ? '#include <clipping_planes_fragment>\nif (vP.z > uReach.w) discard;'
+        : `#include <clipping_planes_fragment>\n${fade}  if (gone > 0.995) discard;`);
+      if (part === 'body' || part === 'glass') s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `${SHADE}\n#include <lights_fragment_end>`);
+      if (part !== 'shadow') s.fragmentShader = s.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\n${LAST[part]}`);
+    };
+    m.customProgramCacheKey = () => `${key}|diorama ${part}`;
+  }
+
   const wants = { front: false, right: false, back: false, left: false };
   const reach = (way: Way, facing: number, from = 0.45, to = 0.85) => MathUtils.lerp(ways[way][0], ways[way][1], MathUtils.smoothstep(facing, from, to));
   /** Moves each wall on by dt seconds for a camera bearing in degrees and a look-at height. True while one moves. now skips the way. */
@@ -133,6 +161,6 @@ ${fade}  if (gone > 0.995) discard;${ground ? dig : wall ? sink : ''}${tube ? ha
     uReach.value.set(reach('left', -s), reach('right', s), reach('back', -c * short), reach('front', c * arm, 0.1, 0.4));
     return moving;
   }
-  return { values, open, uReach, uDark, uCut, fade, paint, depth, step };
+  return { values, open, uReach, uDark, uCut, fade, paint, dress, depth, step };
 }
 export type Cut = ReturnType<typeof makeCut>;

@@ -2,9 +2,9 @@
 import { initPage } from '../../../shared/stim.js';
 import { TRAFFIC, TRAFFIC_ROWS } from '../../../shared/trafficsim.js';
 import { TOY } from '../setup.ts';
-import { CAM, home, put } from '../view.ts';
-import type { CamKey } from '../view.ts';
-import { LIGHT, rear } from '../scene/world.ts';
+import { CAM, VIEW } from '../view.ts';
+import type { CamKey } from '../../../shared/diorama/view.js';
+import { LIGHT, WORLD } from '../scene/world.ts';
 import { INK } from '../scene/people.ts';
 import { V } from '../scene/vehicles.ts';
 import { LIGHTS } from '../scene/light.ts';
@@ -13,7 +13,7 @@ import { GI, LIT } from '../scene/lit.ts';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { GRADE_FX } from '../../../shared/grade-fx.js';
-import { LOOK, tuneGrade } from '../scene/grade.ts';
+import { GRADE } from '../scene/grade.ts';
 import { CUTAWAY_FX } from '../../../shared/diorama/cut-fx.js';
 import { SKIN_FX } from '../../../shared/diorama/skin-fx.js';
 import { CUT, SKIN } from '../scene/grey.ts';
@@ -21,7 +21,7 @@ import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
 import { draw, tv, wake } from '../loop.ts';
 import { filmRows } from '../../../shared/film-dev.js';
 import type { SettingRow } from '../../../shared/stim.js';
-import { film, lookRow } from '../film.ts';
+import { FILM } from '../film.ts';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
 import { HOURS } from '../busy.ts';
 import { chosen } from '../hour.ts';
@@ -38,8 +38,8 @@ const own = (group: string, id: string, label: string, [min, max, step]: [number
   id, label, group, type: 'slider' as const, min, max, step, value, persist,
   onInput: (v: number) => { set(v); draw(); },
 });
-const camera = (id: CamKey, label: string, range: [number, number, number]) => own('Camera', id, label, range, CAM[id], v => put(id, v), false);
-const light = (id: keyof typeof LIGHT, label: string) => own('Light', `light-${id}`, label, [0, 8, 0.05], LIGHT[id], v => { LIGHT[id] = v; rear.intensity = LIGHT.rear; rear.visible = LIGHT.rear > 0; apply(); });
+const camera = (id: CamKey, label: string, range: [number, number, number]) => own('Camera', id, label, range, CAM[id], v => VIEW.put(id, v), false);
+const light = (id: keyof typeof LIGHT, label: string) => own('Light', `light-${id}`, label, [0, 8, 0.05], LIGHT[id], v => { LIGHT[id] = v; WORLD.tune(); apply(); });
 const night = (id: keyof typeof NIGHT, label: string, max: number) => own('Night', `night-${id}`, label, [0, max, 0.01], NIGHT[id], v => { NIGHT[id] = v; apply(); });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
@@ -51,12 +51,12 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     { id: 'sky', label: 'Weather', type: 'choice' as const, display: 'stepper' as const, value: chosenSky(), persist: true,
       options: [['dry', 'Dry'], ['light', 'Light rain'], ['rain', 'Rain'], ['storm', 'Heavy rain']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') PUDDLE.ready(draw); tv.touch(); wake(); } },
-    lookRow(() => { draw(); wake(); }),
+    FILM.row(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { LIGHTS.setFull(on); draw(); } },
   ],
   quality: true,
-  reset: () => { home(); wake(); },
+  reset: () => { VIEW.home(); wake(); },
   dev: [
     // The hour and the weather.
     ...fxRows(DAYTIME_FX, DAY, (k, v) => { if (k === 'hour') { setHour(v); draw(); } }, { only: ['hour'], persist: false }),
@@ -78,8 +78,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     own('People', 'ink-body', 'Ink', [0, 0.3, 0.002], INK.body.value, v => { INK.body.value = v; }),
     own('People', 'ink-rim', 'Rim', [0, 0.6, 0.01], INK.rim.value, v => { INK.rim.value = v; }),
     // The picture.
-    ...fxRows(GRADE_FX, LOOK, () => { tuneGrade(); draw(); }),
-    ...(filmRows(() => film, TOY, draw) as SettingRow[]),
+    ...fxRows(GRADE_FX, GRADE.values, () => { GRADE.tune(); draw(); }),
+    ...(filmRows(FILM.film, TOY, draw) as SettingRow[]),
     camera('az', 'Bearing', [-180, 180, 1]),
     camera('el', 'Pitch', [-5, 60, 0.5]),
     camera('zoom', 'Zoom', [0.1, 2, 0.01]),

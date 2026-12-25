@@ -1,7 +1,6 @@
-// The hand: a drag turns and tilts the block; the wheel and a pinch zoom at the pointer.
-import { reduced } from '../../shared/stim.js';
-import { canvas, stage } from './setup.ts';
-import { home, tilt, turn, zoom } from './view.ts';
+// The hand on a diorama: a drag turns and tilts the block; the wheel and a pinch zoom at the pointer.
+import { reduced } from '../stim.js';
+import type { View } from './view.js';
 
 // A drag over the whole stage width turns the block by this many degrees.
 const FULL = 180;
@@ -11,13 +10,14 @@ const RISE = 60;
 const THROW = 0.25;
 // One press of an arrow key turns or tilts by this many degrees. A plus or minus key zooms by this factor.
 const STEP = 30, LEAN = 6, ZOOM = 1.1;
-// Zooms by a factor at a point of the page.
-function zoomAt(by: number, x: number, y: number) {
-  const r = canvas.getBoundingClientRect();
-  zoom(by, (x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
-}
 
-export function bindInput(wake: () => void) {
+/** Binds the pointer, the wheel and the keys to the view. wake starts the frame loop. */
+export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wake }: { canvas: HTMLCanvasElement; stage: HTMLElement; view: View; wake: () => void }) {
+  // Zooms by a factor at a point of the page.
+  function zoomAt(by: number, x: number, y: number) {
+    const r = canvas.getBoundingClientRect();
+    zoom(by, (x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
+  }
   let press: { id: number; x: number; y: number; last: number; lastY: number; t: number; speed: number; drag: boolean } | null = null;
   // The second finger, and the last distance between the two.
   let pinch: { id: number; x: number; y: number; far: number } | null = null;
