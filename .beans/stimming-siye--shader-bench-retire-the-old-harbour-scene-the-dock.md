@@ -1,11 +1,11 @@
 ---
 # stimming-siye
 title: 'Shader bench: retire the old harbour scene (the dockyard)'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:39:15Z
-updated_at: 2026-12-25T06:21:34Z
+updated_at: 2026-12-25T18:53:49Z
 parent: stimming-sluc
 ---
 
@@ -33,3 +33,5 @@ Where it still stands (grep, 2026-12-24):
 2026-12-24: the Dockyard pick is off Glow. Left: Grade, Flash guard, Smoke, post3, Bokeh's hidden fallback, and the onAlbedo fallback.
 
 2026-12-24: the Dockyard pick is off Grade. Left: Flash guard, Smoke, post3 (withScene dock), Bokeh's hidden fallback, the onAlbedo fallback, and then the harbour's files.
+
+2026-12-25 (Tom: "Retire Dockyard"): the Dockyard pick is off Flash guard and Bloom, grade and depth of field. withScene() has no dock option; the card's own scene is its fallback. No card offers the Dockyard now. Left: Bokeh's hidden fallback (bokehbench.js draws only the harbour; it needs a plain scene), the dead stage code in bench.js, postbench.js, gradebench.js and filmbench.js, the dead 'dock' View rows on Film, Grade and Bokeh, then the files (stage.js, stages.js, diorama.js, diorama/dockyard.glb, spike-diorama.html, tools/diorama-export.py). All together retires with plan step 7.

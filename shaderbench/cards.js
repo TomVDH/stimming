@@ -236,29 +236,27 @@ const waterRead = v => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixe
 ]);
 
 
-// The scene pick of the cards that bench.js or postbench.js draws: Albedo, the first test scene, the dockyard.
+// The scene pick of the cards that bench.js or postbench.js draws: Albedo and the card's own test scene.
 // hour is where Albedo opens; own names the test scene, and first opens the card on it.
-// The dockyard's last light.
-const DOCK_DUSK = 18.2;
 /** Smoke opens at civil dusk: the plume stands out from the sky. */
 const SMOKE_HOUR = 18.4;
 // alone marks a card whose file also draws the other scenes.
-// dock: false leaves the retired harbour out; the card's own scene is the fallback.
-const withScene = (card, { load, hour, own, tip, first = false, alone = false, dock = true }) => {
+// The card's own scene is the fallback.
+const withScene = (card, { load, hour, own, tip, first = false, alone = false }) => {
   const mine = card.knobs.some(k => k[0] === 'hour'), shot = [['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]];
   return {
     ...card, ...onAlbedo('scene'), load, ...(!alone && { loadFor: v => v.scene === ON_ALBEDO }),
-    ...(dock ? { fallback: { scene: ON_DOCK, hour: DOCK_DUSK } } : { fallback: { scene: ON_CHART }, fallbackName: own }), needs: 'WebGL2',
+    fallback: { scene: ON_CHART }, fallbackName: own, needs: 'WebGL2',
     ...(first && { scene: own }),
     lab: ['scene', ...(mine ? [] : ['hour']), 'view', 'plane', ...(card.lab ?? [])],
-    names: { ...card.names, scene: ['Albedo', own, ...(dock ? ['Dockyard'] : [])], view: ALBEDO_VIEWS, plane: PLANES },
+    names: { ...card.names, scene: ['Albedo', own], view: ALBEDO_VIEWS, plane: PLANES },
     nameTips: { ...card.nameTips, view: VIEW_TIPS, plane: PLANE_TIPS },
-    chips: v => [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { hour }), pick(v, 'scene', ON_CHART, own, tip), ...(dock ? [pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.', { hour: DOCK_DUSK })] : [])]], ...(card.chips?.(v) ?? [])],
+    chips: v => [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { hour }), pick(v, 'scene', ON_CHART, own, tip)]], ...(card.chips?.(v) ?? [])],
     ...(!card.sheet && { groups: [['Scene', 'hour'], ...(card.groups ?? (mine ? [] : [[card.name, card.knobs[0][0]]]))] }),
     tips: { ...card.tips, scene: 'The test scene.', hour: 'The sun and the sky follow the hour.', view: 'Camera position.', plane: 'An airplane in the sky.' },
     fmt: { ...card.fmt, hour: clockOf },
     hide: (k, v) => k === 'scene' || (k === 'hour' && !mine && v.scene === ON_CHART) || ((k === 'view' || k === 'plane') && v.scene !== ON_ALBEDO) || !!card.hide?.(k, v),
-    knobs: [['scene', 'Scene', 0, dock ? 2 : 1, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
+    knobs: [['scene', 'Scene', 0, 1, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
   };
 };
 
@@ -470,7 +468,7 @@ export const BENCH = {
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
   glow: withScene({ name: 'Glow', file: 'glow.js',
     family: 'light', sheet: true, chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))],
-    figs: GLOW_FIGS, ...fromFront(GLOW_FX, []) }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps, a neon line, colour patches and a grey ramp.', dock: false }),
+    figs: GLOW_FIGS, ...fromFront(GLOW_FX, []) }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps, a neon line, colour patches and a grey ramp.' }),
   // Exposure and tone mapping, the last step before the screen: shaderbench/gradebench.js draws it on either backend.
   grade: { name: 'Grade', file: 'grade-fx.js', ...onAlbedo('scene'),
     family: 'post', sheet: true, load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.graded) : import('./gradebench.js')), needs: 'WebGL2', off: true,
@@ -550,7 +548,7 @@ export const BENCH = {
     family: 'fire', sheet: true, off: { dens: 0 }, figs: SMOKE_FIGS, units: { lightAz: [180 / Math.PI, '\u00b0', 0], lightEl: [180 / Math.PI, '\u00b0', 0], dens: [1, '\u00d7', 2] },
     ...fromFront(SMOKE_FX, [
       ['lightAz', 'Light azimuth', -3.14, 3.14, 0.01, 2.6], ['lightEl', 'Light elevation', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
-    ], { lightAz: 'Turns the light round the plume.', lightEl: 'How high the light stands.', dens: 'How thick the plume is.' }) }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'The plume on a dark gradient.', dock: false }),
+    ], { lightAz: 'Turns the light round the plume.', lightEl: 'How high the light stands.', dens: 'How thick the plume is.' }) }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'The plume on a dark gradient.' }),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js',
     family: 'matter', scene: 'Noise slice', sheet: true, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
@@ -691,7 +689,7 @@ export const BENCH = {
       pick(v, 'pmodel', 1, 'Simulated', 'Drops land, merge and run, and mist wipes clear. Drag the picture to wipe.', { call: 'roots' })]]],
     hide: (k, v) => k === 'pmodel' || (v.pmodel ? GLASS_ROOTS.has(k) : k.startsWith('sim')),
     ...fromFront(GLASSES_FX, [['pmodel', 'Pane model', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.05, 19.5]], { pmodel: 'How the drops are made.' }),
-    dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'A field with street lamps.', dock: false }),
+    dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'A field with street lamps.' }),
   // Cars, buses, a tram and trains at true size (stimming-sfh0): vehiclesbench.js puts one on a plain floor.
   vehicles: { name: 'Vehicles', file: 'vehicles/index.js',
     family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
@@ -830,7 +828,7 @@ export const BENCH = {
       ['count', 'Particle count', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light gain', 0, 3, 0.01, PF_KINDS.snow.gain],
       ['focus', 'Focus distance', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
     ], { count: 'How many drops the air holds.', gain: 'The lamp\u2019s light on the drops. Each kind sets it.', focus: 'The distance where drops are sharp.', aper: 'How fast a drop blurs away from the focus distance.' }),
-    units: { focus: [1, ' m', 1], gain: [1, '\u00d7', 2] } }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.', dock: false }),
+    units: { focus: [1, ' m', 1], gain: [1, '\u00d7', 2] } }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.' }),
 };
 // The operator films the Albedo scene through the whole Lens and the whole Film.
 Object.assign(BENCH, { operator: operatorCard(BENCH.lens, BENCH.film, bare) });
