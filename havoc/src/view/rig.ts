@@ -111,10 +111,13 @@ export function createRig(camera: THREE.PerspectiveCamera, dom: HTMLElement, get
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
   };
   let two: { x: number; y: number; gap: number } | null = null;
+  // A grab ends a flight where the camera is now.
+  // Without this the camera still ran on to the flight's goal.
+  const grab = () => { if (tween) { Object.assign(goal, cur); tween = null; } };
   const lift = (e: PointerEvent) => { fingers.delete(e.pointerId); two = null; };
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
   dom.addEventListener('pointerdown', (e) => {
-    tween = null;
+    grab();
     // A synthetic pointer has no capture.
     try { dom.setPointerCapture(e.pointerId); } catch { /* keep the drag */ }
     if (e.pointerType === 'touch') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -150,7 +153,7 @@ export function createRig(camera: THREE.PerspectiveCamera, dom: HTMLElement, get
   });
   dom.addEventListener('wheel', (e) => {
     e.preventDefault();
-    tween = null;
+    grab();
     zoom(Math.exp(e.deltaY * 0.0012));
   }, { passive: false });
 
