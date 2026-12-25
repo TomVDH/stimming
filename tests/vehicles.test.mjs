@@ -150,3 +150,15 @@ test('a livery changes the colours of a tram, a bus and a subway train, and not 
     for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(brussels.size[end][k] - plain.size[end][k]) < 0.01, `${body} ${end} ${k}`);
   }
 });
+
+test('a parked bicycle casts no shadow, meets no ray, and takes a paint of its own', () => {
+  const { V, meshes } = world({ mirror: { lo: [-50, -50], hi: [50, 50], floors: [] } }), b = V.body('cityBike', 3, { parked: true }), blue = new Color(0x2040ff);
+  for (const x of [0, 10, 30]) b.set(new Matrix4().setPosition(x, 0, 0), { paint: blue });
+  b.done();
+  assert.equal(meshes.length, 1);
+  const [m] = meshes;
+  assert.ok(!m.castShadow && m.frustumCulled && m.count === 3);
+  assert.ok(Math.abs(m.instanceColor.getZ(1) - blue.b) < 1e-6);
+  assert.ok(m.boundingSphere.radius > 14 && m.boundingSphere.radius < 20, `${m.boundingSphere.radius}`);
+  assert.ok(m.geometry.attributes.position.count / 3 < 600, `${m.geometry.attributes.position.count / 3} triangles`);
+});

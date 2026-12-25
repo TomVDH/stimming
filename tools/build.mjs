@@ -162,7 +162,7 @@ menuEntries.push('shared/conditions.ts');
 // Signals and systems: how shared modules connect (stimming-sluc).
 menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
-menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.

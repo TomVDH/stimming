@@ -69,11 +69,11 @@ const FRONT = SQUARE.fore[1] + SQUARE.side / 2;
 // The middle of the pavement past the plaza.
 const BACK = SQUARE.busIn[1] - SQUARE.side / 2;
 // Where people come in from the dark and go out to it.
-const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 18.6 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: 91, z: FRONT },
+const GATES: Spot[] = [{ floor: 'pavement', x: 91, z: 17.4 }, { floor: 'pavement', x: -27.5, z: 67 }, { floor: 'hall', x: 91, z: -19.5 }, { floor: 'hall', x: 91, z: FRONT },
   { floor: 'plaza', x: 91, z: BACK }, { floor: 'plaza', x: RING.x + RING.half + 2, z: FAR_BACK + 4 }, { floor: 'westPlaza', x: -91, z: BACK }, { floor: 'westBack', x: -91, z: FRONT }];
 const WEST: Spot[][] = [
   [{ floor: 'westBack', x: -91, z: -19.5 }, { floor: 'westBack', x: -91, z: FRONT }],
-  [{ floor: 'westFront', x: -91, z: 18 }, { floor: 'westFront', x: -52.5, z: 67 }],
+  [{ floor: 'westFront', x: -91, z: 17.4 }, { floor: 'westFront', x: -52.5, z: 67 }],
 ];
 const STRIDE = 5.8, RIDE = 0.5;
 // The shared figures: average, tall, broad, a child, old, coat, hood, cap, long hair.

@@ -1,8 +1,9 @@
 // The block: soil, subway, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
-import { AVENUE, BLOCK, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
+import { AVENUE, BIKE_RAMP, BLOCK, COLS, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SIDE, SQUARE, STATION, STRIP, SUB, subZ, UNDER, WALL } from '../dims.ts';
 import { add, bend, box, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
+import { cycle } from './cycle.ts';
 import { RAIL, rails } from './rails.ts';
 import { lamps } from './lamps.ts';
 import { signals } from './signals.ts';
@@ -97,7 +98,7 @@ slab('floor', X0, X1, UNDER.concourse, FLOOR.concourse, Z0, BLOCK.back, subs);
 for (const x of COLS.x) for (const z of COLS.z) box('slab', x - 0.35, x + 0.35, FLOOR.concourse, UNDER.street, z - 0.35, z + 0.35);
 
 // The street: the slab, the kerbs, the lane marks, the tram rails.
-const street = [F.pavement, F.island, F.hallNear, F.hallFar].map(f => holeOf(f, f.y1 - UNDER.street)).concat(LIFT_HOLE);
+const street = [F.pavement, BIKE_RAMP, F.island, F.hallNear, F.hallFar].map(f => holeOf(f, f.y1 - UNDER.street)).concat(LIFT_HOLE);
 const [K0, K1] = AVENUE.kerb;
 slab('road', X0, X1, UNDER.street, FLOOR.road, Z0, BLOCK.back, street);
 for (const s of SIDES) box('road', end(s) + s * 0.04, s * FAR, UNDER.street, FLOOR.road, Z0, BLOCK.back);
@@ -157,7 +158,7 @@ for (const l of [north, south]) for (const x of [between(l.kerb, l.mid), between
 }
 // A crossing on each arm of the junction.
 for (let z = R0 - 0.6; z > R1 + 0.5; z -= 1) for (const x of [K0 - 3.4, K1 + 0.8]) mark(x, x + 2.6, z, z - 0.5);
-for (let x = K0 + 0.4; x < K1 - 0.4; x += 1) for (const z of [-18.2, R0 + 3.4]) mark(x, x + 0.5, z, z - 2.6);
+for (let x = K0 + 0.4; x < K1 - 0.4; x += 1) for (const z of [-18.2, R0 + 2.3]) mark(x, x + 0.5, z, z - 2.6);
 // Tram rails lie flush; they stand 1 cm proud, so that they show.
 for (const z of [LINE.tram1, LINE.tram2]) rails(z, 0.01, -FAR, FAR, 0.02);
 
@@ -208,6 +209,7 @@ for (const a of SIDES) for (const b of SIDES) {
 }
 square();
 signals();
+cycle();
 lamps();
 wires();
 weld();

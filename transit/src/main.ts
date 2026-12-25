@@ -5,6 +5,7 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/build.ts';
+import './scene/bikes.ts';
 import { grade } from './scene/grade.ts';
 import { lightUp, relit } from './scene/light.ts';
 import { raysReady } from './scene/rays.ts';

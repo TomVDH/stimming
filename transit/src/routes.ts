@@ -1,5 +1,5 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
-import { AVENUE, BAYS, BLOCK, COLS, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
+import { AVENUE, BAYS, BIKE_RAMP, BLOCK, COLS, CYCLE, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PARKING, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
 import type { Bay, Flight } from './dims.ts';
 import { PEOPLE, POSTS, RING_SIGNS, TRAM_LIGHTS } from './lanes.ts';
 import { lengthOver, ZEBRAS } from './zebras.ts';
@@ -77,11 +77,11 @@ const station = ([near, far]: readonly [number, number], walls: Wall[], back = 0
 const cross = UNDER.concourse, deep = FLOOR.concourse - cross, high = FLOOR.station - UNDER.station;
 
 export const FLOORS = {
-  // The front pavement right of the avenue, and the avenue's front arm.
+  // The front pavement right of the avenue, and the avenue's front arm. People keep off the cycle path, and cross it at the avenue.
   pavement: {
     y: FLOOR.pavement, lane: 0.5,
-    inside: (x, z) => within(x, z, K1 + 4, 93, 15.9, 20.3) || within(x, z, K1 + 0.3, K1 + 4.1, 18.5, 20.3) || within(x, z, K1 + 0.3, K1 + 2.7, 18.5, 69),
-    walls: [top(F.pavement, STREET), wall(K1 + 3, DARK, BLOCK.front, 72, 0.3), ...LIGHTS],
+    inside: (x, z) => within(x, z, K1 + 4, 93, 15.9, CYCLE.wide[0] - 0.1) || within(x, z, K1 + 0.3, K1 + 9, 17.6, 20.3) || within(x, z, K1 + 0.3, K1 + 2.7, 17.6, 69),
+    walls: [top(F.pavement, STREET), top(BIKE_RAMP, STREET), wall(K1 + 8.5, DARK, CYCLE.wide[0], 72, 0.15), wall(K1 + 3, DARK, BLOCK.front, 72, 0.3), ...LIGHTS],
   },
   // The street hall, the pavement before it, the avenue's pavement, and the station's front on the square.
   hall: {
@@ -112,6 +112,7 @@ export const FLOORS = {
     y: FLOOR.concourse, lane: 0.6, inside: (x, z) => within(x, z, BLOCK.x0 + 1, BLOCK.x1 - 1, BLOCK.back + 1, BLOCK.front - 1),
     walls: [
       ...COLS.x.flatMap(x => COLS.z.map(z => post(x, z, 0.35))), lift, foot(F.pavement), foot(F.island), foot(F.hallNear), foot(F.hallFar),
+      wall(PARKING.x0 - 1, BLOCK.x1, PARKING.z0, BLOCK.front),
       top(F.aNear, deep), top(F.aFar, deep), top(F.bNear, deep), top(F.bFar, deep),
     ],
   },
@@ -148,8 +149,8 @@ export const FLOORS = {
     walls: [wall(-DARK, K0 - 6, -22, EDGE, 0.3), wall(K0, W + 1, -17, NARROW + 2, 0.3), wall(W - 4, W + 1, KERB, NARROW - 2, 0.3), ...LIGHTS, ...SIGNS, ...piers],
   },
   westFront: {
-    y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 4, 15.9, 20.3) || within(x, z, K0 - 5.7, K0 - 0.3, 19.6, 69),
-    walls: [wall(-DARK, K0 - 6, BLOCK.front, 72, 0.3), ...LIGHTS],
+    y: FLOOR.pavement, lane: 0.5, inside: (x, z) => within(x, z, -93, K0 - 4, 15.9, CYCLE.wide[0] - 0.1) || within(x, z, K0 - 9, K0 - 4, 15.9, 20.3) || within(x, z, K0 - 5.7, K0 - 0.3, 19.6, 69),
+    walls: [wall(-DARK, K0 - 6, BLOCK.front, 72, 0.3), wall(-DARK, K0 - 8.5, CYCLE.wide[0], 72, 0.15), ...LIGHTS],
   },
 } satisfies Record<string, Floor>;
 export type FloorId = keyof typeof FLOORS;

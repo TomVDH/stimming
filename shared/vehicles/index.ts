@@ -1,4 +1,4 @@
-// The shared vehicles: cars, vans, buses, a tram, four trains, a subway train and a shunter, at true size.
+// The shared vehicles: cars, vans, a bicycle, buses, a tram, four trains, a subway train and a shunter, at true size.
 // WebGL2, three.js 0.170. Units are metres. This file loads all the models.
 // A toy with cars only imports car.js by itself.
 //
@@ -9,6 +9,7 @@
 import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator } from 'three';
 import type { Color, Material, Matrix4, Mesh, Texture, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { cityBike } from './bike.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
 import { CARS, makeCar } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
@@ -32,7 +33,7 @@ export { VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
 // Each body's builder. wire is the height of the wire over the rails. The tram, the buses and the subway train take a livery.
-const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, shunter };
+const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, shunter };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {
@@ -94,8 +95,9 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     springs, busSprings,
     /** Makes the light that count vehicles throw on the road ahead (beams.ts). */
     beams: (count: number) => makeBeams(place, beam, count),
-    /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. livery: the colours. */
-    body: (id: BodyId, count: number, { wire, livery }: { wire?: number; livery?: Livery } = {}): Body => make(count, () => BODIES[id](wire, livery)),
+    /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. livery: the colours.
+     * parked: the copies never move, so set them once. They cast no shadow, and no ray meets them. */
+    body: (id: BodyId, count: number, { wire, livery, parked }: { wire?: number; livery?: Livery; parked?: boolean } = {}): Body => make(count, () => BODIES[id](wire, livery), parked),
     /** Makes count cars of one kind. */
     cars(kind: CarKind, count: number): Cars {
       const { group, body, wb, track, length } = makeCar(place.keep, { kind, paint: 0xffffff, seed: SEED, rig: true, far: true, lamps: look.lamps });

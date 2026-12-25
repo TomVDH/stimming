@@ -41,7 +41,7 @@ let cars: RayPass;
 /** Gives the rays the block and the vehicles. sun is the GLSL of the field. The uniforms are for the materials that mirror sharply. */
 export function makeRays(sun: string) {
   // Flat paint casts nothing, and flowers are too small for a ray. The reflections show the big parts.
-  const names = Object.keys(GREY), thin = SOLID.solid!, tone = thin.geometry.attributes.aTone, no = ['cream', 'ochre', 'lilac', 'paint', 'road', 'bed'].map(k => names.indexOf(k));
+  const names = Object.keys(GREY), thin = SOLID.solid!, tone = thin.geometry.attributes.aTone, no = ['cream', 'ochre', 'lilac', 'paint', 'road', 'bed', 'cycle'].map(k => names.indexOf(k));
   V.boxes!.fixed([{ geometry: thin.geometry, keep: i => !no.includes(tone.getX(i)) }], [SOLID.big!]);
   V.boxes!.bake();
   cars = makeRayPass(renderer, { area: AREA, glsl: `${sun}${SOFT_GLSL}${TONE}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...sunlight, uReach }, values: V.values });

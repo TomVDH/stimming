@@ -44,7 +44,7 @@ VEHICLES.tram                 // label, family, size, and its bodies from front 
 makeCar(keep, { kind, … })    // one car, as today
 const V = makeVehicles({ keep, add, room, values, dress })   // V.tune() takes values again
 V.cars('sedan', count)        // set(matrix, { way, sway, brake, paint }), done()
-V.body('trainCab', count, { wire, livery })   // set(matrix, { near, far, leads }), done()
+V.body('trainCab', count, { wire, livery, parked })   // set(matrix, { near, far, leads }), done()
 ```
 
 - `add` puts a mesh in the toy's scene. `room` is what the paint mirrors.

@@ -160,7 +160,7 @@ const explosionChips = v => [
 ];
 /** Vehicles: the rows that only a bus or a train has, and the rows that only a car has. */
 // The rows that each family leaves out.
-const VEHICLE_IDLE = { car: ['inside', 'glass', 'doors', 'busRate', 'busDamp', 'busHigh'], bus: ['rate', 'damp', 'high'], train: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'] };
+const VEHICLE_IDLE = { car: ['inside', 'glass', 'doors', 'busRate', 'busDamp', 'busHigh'], bike: ['inside', 'glass', 'tint', 'doors', 'rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'], bus: ['rate', 'damp', 'high'], train: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'] };
 // The vehicles that come in two liveries. A row of chips shows the choice, so its own knob hides.
 const LIVERIED = ['bus', 'bendy', 'tram', 'subway'];
 // The settings each mode brings; the panel marks them as that mode's.

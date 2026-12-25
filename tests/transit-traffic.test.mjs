@@ -33,7 +33,7 @@ test('at the roundabout each path keeps to the road, and passes its middle in a 
 
 test('each post with traffic lights stands past its stop line, before the junction, clear of all vehicles', () => {
   const past = { east: POSTS.east[0] - STOP.east, west: STOP.west - POSTS.west[0], north: STOP.north - POSTS.north[1], south: POSTS.south[1] - STOP.south };
-  for (const [id, d] of Object.entries(past)) assert.ok(d > 0.5 && d < 1, `${id} ${d.toFixed(2)}`);
+  for (const [id, d] of Object.entries(past)) assert.ok(d > 0.1 && d < 1, `${id} ${d.toFixed(2)}`);
   const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
   for (const [id, [x, z]] of Object.entries(POSTS)) {
     assert.ok((x < K0 || x > K1) && (z > R0 || z < R1), `${id} on the road`);

@@ -1,11 +1,11 @@
 ---
 # stimming-af3g
 title: 'Transit hub: Brussels colours for the subway, the trams and a bus now and then'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T09:00:05Z
-updated_at: 2026-12-25T09:05:16Z
+updated_at: 2026-12-25T09:14:21Z
 parent: stimming-vr8w
 ---
 
@@ -19,4 +19,8 @@ Colours only: no name and no logo on a shared vehicle.
 - [x] Buses: silver, a copper skirt and mirrors; about one bus in five
 - [x] A Livery pick on the Vehicles card
 - [x] Tests, docs
-- [ ] Tom's look
+- [x] Tom's look (2026-12-25: "Good, next detail")
+
+## Summary of Changes
+
+body() takes a livery. The subway, the trams and one bus in five wear brussels; the Vehicles card shows both.

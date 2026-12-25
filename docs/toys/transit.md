@@ -59,6 +59,8 @@ Tom, 2026-12-24: "lets start to pbr gently every single object in the scene". Th
 
 Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so slightly". The block is 18 m longer at the right end.
 
+The front pavement has a red cycle path. It crosses the avenue on red, between white squares, beside the people's crossing. A ramp leads from it down to a bike park in the concourse, front right: four racks on two levels, with about 380 bicycles behind a glass fence. People keep off the path and out of the park.
+
 Tom, 2026-12-25: "trains keep left". The trams and the subway keep right.
 
 Tom, 2026-12-23: the tram must "turn off at the roundabout" and "cross the street"; its way is "Under the station". Roundabouts have no traffic lights.
@@ -128,21 +130,21 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 98 | The page |
-| `src/main.ts` | 58 | Boot |
+| `index.html` | 99 | The page |
+| `src/main.ts` | 59 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 78 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 181 | Every size (pure) |
+| `src/dims.ts` | 209 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 310 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 263 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
-| `src/routes.ts` | 270 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/routes.ts` | 271 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 117 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
@@ -168,8 +170,10 @@ Local copies of shared code: none.
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 180 | The block's materials: one surface a tone, and the sky that they mirror |
-| `src/scene/build.ts` | 213 | The block, level by level |
+| `src/scene/build.ts` | 215 | The block, level by level |
 | `src/scene/square.ts` | 133 | The station square: ground, roundabout, soil |
+| `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
+| `src/scene/bikes.ts` | 9 | The parked bicycles |
 | `src/scene/signs.ts` | 42 | The give-way signs and blue signs at the roundabout |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
@@ -182,7 +186,7 @@ Local copies of shared code: none.
 | `src/scene/rail.ts` | 168 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 41 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
-| `src/scene/signals.ts` | 153 | The junction's Belgian lights: for cars at the stop lines, for people at the crossings, for trams at the tracks |
+| `src/scene/signals.ts` | 152 | The junction's Belgian lights: for cars at the stop lines, for people at the crossings, for trams at the tracks |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 100 | Bar spec |
 <!-- /gen:files -->

@@ -166,6 +166,34 @@ export const FLIGHTS = {
   crossNear: flight(-5.196, FLOOR.subA, FLOOR.subB, 1, SUB.z + 7.6, 1.6),
   crossFar: flight(5.196, FLOOR.subA, FLOOR.subB, -1, SUB.z - 7.6, 1.6),
 };
+/** The cycle path on the front pavement: its near and far z along the block's front, and where it crosses the avenue. */
+export const CYCLE = { wide: [18.95, 20.55], cross: [18.32, 19.5], bend: 7 } as const;
+/** The cycle path's two edges in z, at x. It bends in to its crossing over the avenue. */
+export function cycleZ(x: number): [number, number] {
+  const [K0, K1] = AVENUE.kerb, off = Math.max(K0 - 2 - x, x - K1 - 2, 0) / CYCLE.bend, t = Math.min(1, off), k = t * t * (3 - 2 * t);
+  return [0, 1].map(i => CYCLE.cross[i] + (CYCLE.wide[i] - CYCLE.cross[i]) * k) as [number, number];
+}
+/** The ramp from the front pavement down to the bike park. */
+export const BIKE_RAMP = flight(33, FLOOR.pavement, FLOOR.concourse, 1, 17.9, 1.6);
+/** The bike park in the concourse, front right: its ends in x, its back, the middle of each rack in z, the red aisles, and the height of the upper level. */
+export const PARKING = { x0: 28.4, x1: 58.4, z0: 2.4, rows: [3.95, 8.15, 10.85, 15.6], aisles: [[4.95, 7.15], [11.85, 14.6]], tier: 1.32, pitch: 0.44 } as const;
+/** A bicycle in a rack: its place, its height over the floor, which way it stands, how far it leans, and its paint. */
+export interface Parked { x: number; y: number; z: number; back: boolean; lean: number; tone: number }
+/** The bicycles in the park. Most places are taken. */
+export const PARKED: Parked[] = (() => {
+  const { x0, x1, rows, tier, pitch } = PARKING, list: Parked[] = [], foot = BIKE_RAMP.x2;
+  let seed = 29;
+  const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  rows.forEach((z, r) => {
+    for (const [level, full] of [[0, 0.82], [1, 0.62]]) for (let x = x0 + 0.3; x < x1 - 0.2; x += pitch) {
+      const dice = next(), lean = (next() - 0.5) * 0.1, tone = Math.floor(next() * 100);
+      // The columns stand in the front rack, and the ramp needs a way through it.
+      if (r === 3 && (COLS.x.some(c => Math.abs(x - c) < 0.75) || x > foot - 0.8 && x < foot + 2.6)) continue;
+      if (dice < full) list.push({ x, y: level ? tier : 0.05, z, back: r % 2 === 1, lean, tone });
+    }
+  });
+  return list;
+})();
 /** The lift joins the concourse and the island. */
 export const LIFT = { x: -5.5, z: -8.6, w: 1.8 };
 
