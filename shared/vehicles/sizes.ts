@@ -20,7 +20,7 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
   suv: { L: 4.6, W: 1.9, H: 1.72, wb: 2.75, r: 0.37 },
   evhatch: { L: 4.2, W: 1.8, H: 1.55, wb: 2.77, r: 0.34 },
   evsedan: { L: 4.75, W: 1.86, H: 1.43, wb: 2.95, r: 0.34 },
-  compact: { L: 4.48, W: 1.7, H: 1.4, wb: 2.62, r: 0.3 },
+  compact: { L: 4.48, W: 1.7, H: 1.395, wb: 2.62, r: 0.298 },
 };
 
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
