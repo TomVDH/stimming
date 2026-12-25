@@ -59,7 +59,7 @@ Tom, 2026-12-24: "lets start to pbr gently every single object in the scene". Th
 
 Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so slightly". The block is 18 m longer at the right end.
 
-The front pavement has a red cycle path. It crosses the avenue on red, between white squares, beside the people's crossing. A ramp leads from it down to a bike park in the concourse, front right: four racks on two levels, with about 380 bicycles behind a glass fence. People keep off the path and out of the park.
+The front pavement has a red cycle path. It crosses the avenue on red, between white squares, beside the people's crossing. A ramp leads from it down to a bike park in the concourse, front right: four racks on two levels, with about 380 bicycles behind a glass fence. Over 80 m from the eye they are a simple model, and the puddles' mirror leaves them out. People keep off the path and out of the park.
 
 Tom, 2026-12-25: "add cyclists". They ride both ways on the path, 3 at night and up to 24 in the rush hours. They cross the avenue with the people's green, and the cars that turn right give way to them. Some go into the park, and some come out: they push the bicycle on the ramp. A rider is the shared silhouette on the shared bicycle.
 
@@ -138,7 +138,7 @@ Local copies of shared code: none.
 | `src/main.ts` | 59 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
-| `src/loop.ts` | 80 | Frame loop and draw |
+| `src/loop.ts` | 82 | Frame loop and draw |
 | `src/view.ts` | 102 | Camera: turn, tilt, zoom; canvas size |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
@@ -171,7 +171,7 @@ Local copies of shared code: none.
 | `src/scene/soft.ts` | 118 | The lamps' light and the soft light, worked out once on a grid |
 | `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
-| `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
+| `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 180 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 229 | The block, level by level |
@@ -179,7 +179,7 @@ Local copies of shared code: none.
 | `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
 | `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
 | `src/scene/cycle.ts` | 77 | The cycle path, its crossing, the ramp, the bike park's racks and fence |
-| `src/scene/bikes.ts` | 10 | The parked bicycles |
+| `src/scene/bikes.ts` | 26 | The parked bicycles |
 | `src/scene/signs.ts` | 61 | The give-way signs and blue signs at the roundabout |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
 | `src/scene/park.ts` | 119 | The park: lawns, the knoll, flowers, trees |
@@ -275,6 +275,7 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
+| Triangles | First view, all passes, 2026-12-25: dry 1.2 million; heavy rain with ray tracing 2.0 million, since the puddles' mirror draws the scene once more. |
 | Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23. With the square's buses: 57 draw calls, 1.31 to 1.44 million triangles, shadows included, and 60 frames a second over 9 s at 930 x 926 in the pane. With the people on the square: 57 draw calls, 1.32 million triangles, 60 frames a second over 9 s at 902 x 926, middle 16.7 ms, longest 33.4 ms. With the real trains, and with fewer edges on the round corners of all vehicles: 61 draw calls, 1.09 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.5 ms. With the real cars and vans: 81 to 84 draw calls, 1.16 to 1.35 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.7 ms. With the bounced light and the traced sun: 60 frames a second at 1982 x 1820 on a quiet Mac, 48 to 51 on a busy one, 2026-12-24. With the longer block: 60 at 2016 x 1504. The field and the probes take about 0.1 s at the start. With all the trains and the timetable, 2026-12-24: 5 to 6.5 ms of GPU and script a frame at 1220 x 1146, forced and timed; with the pane in view, 60 frames a second in the first view, and mostly 25 to 58 for about 40 s while Tom played, with some stalls; he calls it smooth. A hidden pane gives false frame rates: 25 for a scene of 2.5 ms |
 
 ## State and storage

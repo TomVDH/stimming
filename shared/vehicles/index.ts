@@ -9,7 +9,7 @@
 import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator, Vector2 } from 'three';
 import type { Camera, Color, Group, Material, Matrix4, Mesh, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { cityBike } from './bike.js';
+import { cityBike, farBike } from './bike.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
 import { blink, CARS, makeCar } from './car.js';
 import type { Signal } from './car.js';
@@ -35,7 +35,7 @@ export { VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
 // Each body's builder. wire is the height of the wire over the rails. The tram, the buses and the subway train take a livery.
-const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, shunter };
+const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, shunter };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {

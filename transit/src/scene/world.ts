@@ -5,6 +5,9 @@ export const DARK = new Color(0x15171a);
 export const scene = new Scene();
 scene.background = DARK.clone();
 export const camera = new PerspectiveCamera(26, 16 / 9, 0.5, 900);
+/** What stands on this layer lies under the street and casts no shadow. The view shows it, and the puddles' mirror skips it. */
+export const DEEP = 1;
+camera.layers.enable(DEEP);
 
 /** The light levels; the Dev sheet (?dev) edits them. */
 export const LIGHT = { key: 3.6, rear: 0, fill: 1.5 };

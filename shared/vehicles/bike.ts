@@ -54,3 +54,18 @@ export function cityBike() {
   box(P.head, 0.7, 0.73, 0.8, 0.86, -0.03, 0.03);
   box(P.dark, 0.41, 0.7, 0.78, 0.98, -0.15, 0.15);
 }
+/** The bicycle from afar: rings, a frame, a saddle and a basket. It has 210 triangles; cityBike has 556. */
+export function farBike() {
+  for (const x of [REAR, FORE]) part(new TorusGeometry(WHEEL - 0.02, 0.022, 3, 8).translate(x, WHEEL, 0), P.dark);
+  const crank: Point = [-0.08, 0.3], low: Point = [0.4, 0.7];
+  tube(crank, [-0.3, 0.95], 0.02, P.frame, 3);
+  tube(crank, low, 0.024, P.frame, 3);
+  tube([-0.17, 0.55], [0.39, 0.76], 0.018, P.frame, 3);
+  tube([REAR, WHEEL], [-0.23, 0.74], 0.016, P.frame, 3);
+  tube([FORE, WHEEL], [0.33, 1.04], 0.02, P.frame, 3);
+  // The mudguards, seen as two arcs.
+  for (const [x, from, long] of [[REAR, 0.5, 2.5], [FORE, 0.7, 1.9]]) part(new TorusGeometry(WHEEL + 0.02, 0.03, 3, 4, long).rotateZ(from).translate(x, WHEEL, 0), P.frame);
+  box(P.saddle, -0.44, -0.18, 0.95, 1.0, -0.075, 0.075);
+  box(P.dark, 0.2, 0.23, 1.03, 1.06, -0.27, 0.27);
+  box(P.dark, 0.41, 0.7, 0.78, 0.98, -0.15, 0.15);
+}

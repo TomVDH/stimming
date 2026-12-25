@@ -161,4 +161,9 @@ test('a parked bicycle casts no shadow, meets no ray, and takes a paint of its o
   assert.ok(Math.abs(m.instanceColor.getZ(1) - blue.b) < 1e-6);
   assert.ok(m.boundingSphere.radius > 14 && m.boundingSphere.radius < 20, `${m.boundingSphere.radius}`);
   assert.ok(m.geometry.attributes.position.count / 3 < 600, `${m.geometry.attributes.position.count / 3} triangles`);
+  const from = world();
+  from.V.body('farBike', 1);
+  const far = from.meshes[0].geometry.attributes.position.count / 3, [a, z] = [box(meshes), box(from.meshes)];
+  assert.ok(far < 240, `${far} triangles from afar`);
+  for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(a[end][k] - z[end][k]) < 0.05, `${end} ${k}`);
 });

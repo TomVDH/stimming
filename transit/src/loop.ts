@@ -11,6 +11,7 @@ import { placeRail, rail } from './scene/rail.ts';
 import { setSwitches } from './scene/switches.ts';
 import { placeRoad, road } from './scene/traffic.ts';
 import { cyclists } from './scene/cyclists.ts';
+import { showBikes } from './scene/bikes.ts';
 import { V } from './scene/vehicles.ts';
 import { stepTime } from './time.ts';
 import { conditions, runWeather, wind } from './weather.ts';
@@ -42,6 +43,7 @@ function drive(dt: number): boolean {
 
 /** Draws the frame: first the small pictures that the materials read, then the scene. */
 function paint(cut = false) {
+  showBikes(camera.position);
   drawRays();
   renderer.render(scene, camera);
   filmOver(cut);
