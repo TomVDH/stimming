@@ -6,7 +6,7 @@ import { DECK_GLSL } from '../../shared/clouddeck.js';
 import { deckCut, deckTop } from '../../shared/clouddeck-fx.js';
 
 /** The desert. onGround is GLSL that may change the ground's colour alb at p; onRock, the far slopes' colour rock. */
-export const desert = (onGround = '', onRock = '') => /* glsl */`
+const desert = (onGround = '', onRock = '') => /* glsl */`
 // Thin ice cloud, high enough to take the sun before the ground does.
 vec3 skyAt(vec3 d) {
   d = normalize(vec3(d.x, max(d.y, 0.002), d.z));
@@ -514,7 +514,7 @@ export const along = (table, t) => {
  * gas holds the top and radius the solver gives, and real the top to reach. low is where the cap starts below the top, in radii.
  * apart 0 is a ball that has no stem yet.
  */
-const follow = (U, t, gas, real, kt, burst, { low, stem, dome = 1, apart = 1 }) => {
+export const follow = (U, t, gas, real, kt, burst, { low, stem, dome = 1, apart = 1 }) => {
   const top = along(gas.top, t), R = along(gas.cap, t), foot = top - low * R;
   const high = along(real, t), cap = cloudRadius(kt, burst, high), size = high / (foot + (top - foot) * dome);
   U.uCap.value.set(foot, low * 0.6 * R, U.uCap.value.z);
@@ -545,12 +545,12 @@ const nightHit = shockOf(40).arrival(14000);
 const nightJolt = t => (t < nightHit ? 0 : 55 * Math.exp(-(t - nightHit) / 0.9) * Math.sin((t - nightHit) * 23));
 const nightGain = t => 1 + (t / 8.5) ** 1.55;
 /** The night cloud's gas. */
-const NIGHT_GAS = {
+export const NIGHT_GAS = {
   top: [[0, 850], [5, 992], [10, 1328], [18, 1984], [30, 2736], [45, 3680], [65, 4700], [83, 5500]],
   cap: [[0, 240], [5, 256], [10, 368], [18, 464], [30, 544], [45, 656], [65, 740], [83, 800]],
 };
 /** A real 40 kt cloud's top over a burst 600 m up: the Tesla shot's rise, scaled as for the dawn cloud. */
-const NIGHT_REAL = [[0, 850], [5, 1150], [10, 1700], [18, 2250], [30, 2950], [45, 3780], [60, 4560], [85, 5900]];
+export const NIGHT_REAL = [[0, 850], [5, 1150], [10, 1700], [18, 2250], [30, 2950], [45, 3780], [60, 4560], [85, 5900]];
 
 /** The buried shot shakes the camera twice: the ground's wave comes first, the air's after it. */
 const buriedJolt = t => (t < 1.8 ? 0 : 22 * Math.exp(-(t - 1.8) / 0.5) * Math.sin((t - 1.8) * 31)) + (t < 16.5 ? 0 : 12 * Math.exp(-(t - 16.5) / 0.7) * Math.sin((t - 16.5) * 24));
