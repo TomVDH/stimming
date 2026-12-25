@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeField, thicken } from '../shared/diorama/field.ts';
+import { boxesIn, makeField, thicken } from '../shared/diorama/field.ts';
 
 const CELL = 0.5, LO = [-20, -10, -20], SIZE = [40, 24, 40];
 const BLOCKS = [{ lo: [-15, -1, -15], hi: [15, 0, 15], tone: 2 }, { lo: [2, 0, 2], hi: [3, 6, 3], tone: 5 }];
@@ -31,6 +31,28 @@ test('no straight line slips through a thin slab or wall', () => {
   for (let i = 12; i < F.n[0] - 12; i++) assert.ok(F.dist.some((d, c) => c % F.n[0] === i && Math.floor(c / F.n[0]) % F.n[1] < 28 && Math.floor(c / F.n[0] / F.n[1]) === k && d < 0));
   assert.ok(Array.from({ length: F.n[0] }, (_, i) => at(i, 36, k)).some(d => d < 0));
   assert.equal(thicken(thin[0], 1).hi[1], 3.32);
+});
+
+test('a turned box is exact in the field, near it and inside it', () => {
+  const turn = 0.6, box = { lo: [-6, -2, -2], hi: [6, 5, 2], tone: 4, turn }, F = makeField([box], LO, SIZE, CELL), [nx, ny, nz] = F.n;
+  for (let k = 0; k < nz; k += 2) for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) {
+    const [x, y, z] = [i, j, k].map((v, a) => F.lo[a] + (v + 0.5) * CELL), want = sd(box, [x * Math.cos(turn) + z * Math.sin(turn), y, z * Math.cos(turn) - x * Math.sin(turn)]), got = F.dist[i + nx * (j + ny * k)];
+    if (want < CELL * 3) assert.ok(Math.abs(got - want) < 1e-5, `${x}, ${y}, ${z}: ${got} for ${want}`);
+    assert.ok(got <= want + 1e-5);
+  }
+  assert.equal(thicken(box, 1).turn, turn);
+});
+
+test('an outline with square corners fills with turned boxes, and leaves its notch open', () => {
+  const at = ([u, v]) => [3 + u * Math.cos(0.4) - v * Math.sin(0.4), u * Math.sin(0.4) + v * Math.cos(0.4)], L = [[0, 0], [10, 0], [10, 4], [5, 4], [5, 9], [0, 9]].map(at);
+  const { blocks, fill } = boxesIn(L, 0, 3);
+  assert.equal(blocks.length, 2);
+  assert.ok(Math.abs(fill - 1) < 1e-6);
+  const [x, z] = at([8, 7]);
+  for (const { lo, hi, turn } of blocks) {
+    const dx = x - (lo[0] + hi[0]) / 2, dz = z - (lo[2] + hi[2]) / 2, u = dx * Math.cos(turn) + dz * Math.sin(turn), v = dz * Math.cos(turn) - dx * Math.sin(turn);
+    assert.ok(Math.abs(u) > (hi[0] - lo[0]) / 2 || Math.abs(v) > (hi[2] - lo[2]) / 2);
+  }
 });
 
 const { Scene, MeshBasicMaterial } = await import('three');

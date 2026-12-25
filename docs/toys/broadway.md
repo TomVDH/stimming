@@ -1,0 +1,151 @@
+<!--
+Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
+-->
+
+# Commercial–Broadway (`broadway/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None yet |
+| Motto | None yet |
+| Shelf | Lab, tag "Stimmings Lab" |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.74 0.09 245)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
+It is the second diorama on the shared kit, after Transit hub. Stage 2 of 6: the grey block. The stages and the sources stand in bean `stimming-w4ls`.
+
+## Rules
+
+- What comes from the map comes from `bake/map.py`. Never move a street or a track by hand.
+- Every other level lives in `src/dims.ts`, in metres, with its test.
+- No operator, shop or maker names, numbers or logos.
+- Each stage is one look by Tom.
+
+## Direction
+
+Tom, 2026-12-25: "True to the map". "Today". "Along the trench" is the first view. The freight train: "No, it just comes".
+Tom, 2026-12-25: "Yes, build it grey".
+Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thing".
+
+## Controls
+
+<!-- gen:bar -->
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | None |
+| Slider | None |
+| How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
+| Settings | Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Nothing |
+| Drag | Turns and tilts the block |
+| Keys | Arrows turn and tilt, + and − zoom, Home goes back |
+| Wheel, pinch | Zooms in at the pointer, or out to the whole block |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three; `BufferGeometryUtils` |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A block with depth and a camera that turns round it is a Scene.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/diorama/` | Parts, cutaway, surfaces, light, rays, camera, day, loop, people. Guide: `docs/guides/diorama.md` |
+| `shared/stim.js` | `initPage` |
+| `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
+| `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
+| `shared/vehicles/index.js` | `makeVehicles`: only its ray tables. No vehicle drives yet |
+<!-- /gen:shared -->
+
+## Files
+
+<!-- gen:files -->
+| File | Role |
+|---|---|
+| `index.html` | The page |
+| `bake/map.py` | Writes `src/map.ts` from the map data |
+| `src/` | See `src/README.md` |
+<!-- /gen:files -->
+
+## Render pipeline
+
+As Transit hub (`docs/toys/transit.md`), with no vehicles, no lamps and no rain.
+The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
+| Slow-frame step | `detail` |
+| Idle | The loop rests while the view stands still: 0 frames asked for in 3 s, 2026-12-25 |
+| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once |
+| Start-up | Shell default. A build error or a failed module shows the fail line |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.broadway.*` | Settings and Dev row values |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| OpenStreetMap contributors: streets, tracks, platforms, station outlines, bridges | Data | ODbL 1.0 | `CREDITS.md` |
+| City of Vancouver open data: 1-metre contours, building footprints 2009 | Data | Open Government Licence - Vancouver | `CREDITS.md` |
+| three.js | Library | MIT | `CREDITS.md` |
+
+## Tests and QA
+
+`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor.
+
+## Known issues
+
+- The guideway's height and the spacing of its columns are guesses from photographs.
+- The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
+- The buildings are from 2009. The shop beside the new platform is cut back to make room for it.
+- The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
+- The puddles' mirror knows one street level, and this street climbs about 4 m. It needs work before rain.
+- No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-1j4f`; plan and stages: `stimming-w4ls` |
+| Plans | In the bean |
+| Version | None |

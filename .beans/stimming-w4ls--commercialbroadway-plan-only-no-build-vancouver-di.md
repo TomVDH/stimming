@@ -1,14 +1,14 @@
 ---
 # stimming-w4ls
-title: 'Commercial–Broadway: plan only, no build (Vancouver diorama)'
-status: draft
+title: 'Commercial–Broadway: the Vancouver diorama'
+status: in-progress
 type: feature
 created_at: 2026-12-25T10:52:17Z
 updated_at: 2026-12-25T10:52:17Z
 parent: stimming-1j4f
 ---
 
-Planning only. No build. Parent rules apply (AGENTS.md hard rule 14).
+The planning ended on 2026-12-25 with Tom's words "Yes, build it grey". Each stage below still needs his look before the next one.
 
 ## Source
 
@@ -180,10 +180,10 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 - A slanted cut and a curved guideway: the kit's walls that sink are square to the axes. The slanted trench needs one more kind of wall.
 - Frame cost: Transit hub in heavy rain is near its limit already.
 
-## Stages, for later (no build item)
+## Stages
 
-1. Kit: move the parts out of Transit hub, with the same pictures before and after.
-2. Grey block at true size: the cut, the streets, the guideway, both stations. Tom looks.
+1. Kit: move the parts out of Transit hub, with the same pictures before and after. Done (`stimming-mgeh`).
+2. Grey block at true size: the cut, the streets, the guideway, both stations. Tom looks. Built (`stimming-bwy2`).
 3. SkyTrain on both lines. Tom looks.
 4. Streets: cars, trolleybuses, wires, people.
 5. Materials, banks and trees.
@@ -206,4 +206,4 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 - [x] Data list with sizes and licences: Tom's yes, 2026-12-25
 - [x] Frame-cost estimate, against Transit hub's measured cost
 - [ ] A staged plan in `docs/plans/`, only on Tom's word
-- [ ] Tom ends the planning in his own words
+- [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-25

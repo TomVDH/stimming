@@ -65,6 +65,14 @@ export function makeParts({ scene, front, paint, depth, tones = TONES }: Place) 
     add(new BoxGeometry(...size).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), tone);
     if (big) kind = 'solid';
   }
+  /** A part of any shape that the field knows as these boxes. Their tone is the part's. With no box it goes to the shadow map alone. */
+  function known(tone: Tone, g: BufferGeometry, boxes: readonly Omit<Block, 'tone'>[]) {
+    const was = kind;
+    for (const b of boxes) blocks.push({ ...b, tone: names.indexOf(tone) });
+    if (kind === 'solid' && boxes.length) kind = 'big';
+    add(g, tone);
+    kind = was;
+  }
   /** A slab with holes: one box for each cell that no hole covers. */
   function slab(tone: Tone, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, holes: Hole[]) {
     const [lo, hi] = z0 < z1 ? [z0, z1] : [z1, z0];
@@ -150,6 +158,6 @@ export function makeParts({ scene, front, paint, depth, tones = TONES }: Place) 
       scene.add(m);
     }
   }
-  return { tones, blocks, solid, into, add, box, slab, plate, prism, escalator, piece, mapBig, weld };
+  return { tones, blocks, solid, into, add, known, box, slab, plate, prism, escalator, piece, mapBig, weld };
 }
 export type Parts = ReturnType<typeof makeParts>;

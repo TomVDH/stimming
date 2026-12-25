@@ -1,0 +1,80 @@
+// Both stations as plain shapes: platforms, halls, footbridges, stairs and roofs.
+import { DOWN, edges, HALL, LOWER, lower, street, trench, UPPER, WAY } from '../dims.ts';
+import { STATION } from '../map.ts';
+import type { Point } from '../map.ts';
+import { PARTS } from './grey.ts';
+import { band, bar, body, glass, post, vault } from './shapes.ts';
+
+const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+/** The roofs of the halls and the bridges over the street. */
+const ROOF = 11.6;
+
+/** Builds the upper station: an old island with an arched roof, and the new outer platform in its long hall. */
+export function upper() {
+  const { island, outer, houseEast, houseWest, overEast, overWest, arch, canopy } = STATION, low = UPPER - 1.1;
+  for (const p of [island, outer]) body('floor', p, low, UPPER);
+  // The hall over the outer platform and its track: a glass side, a glass roof, and a frame about every 6 m.
+  const [a, b, c, d] = outer, over = (p: Point, q: Point) => mix(p, q, 1.52), e = over(c, b), f = over(d, a);
+  PARTS.into('pane', () => { body('glass', [d, c, e, f], ROOF + 1, ROOF + 1.1); band('glass', [c, d], -0.03, 0.03, UPPER, ROOF + 1, false); });
+  const long = Math.hypot(d[0] - c[0], d[1] - c[1]), turn = Math.atan2(d[1] - c[1], d[0] - c[0]), n = Math.round(long / 6);
+  for (let i = 0; i <= n; i++) {
+    const p = mix(c, d, i / n), q = mix(e, f, i / n);
+    post('white', ...p, turn, 0.25, 0.25, UPPER, ROOF + 1);
+    bar('white', p, q, ROOF + 1, ROOF + 1, 0.25, 0.3);
+    // The inner posts stand on the old island's edge.
+    post('white', ...mix(p, q, 0.98), turn, 0.25, 0.25, UPPER, ROOF + 1);
+  }
+  // Two piers hold both platforms about every 20 m.
+  for (const p of [island, outer]) for (const t of [0.12, 0.37, 0.62, 0.87]) {
+    const [x, z] = mix(mix(p[0], p[3], 0.5), mix(p[1], p[2], 0.5), t);
+    post('pale', x, z, turn, 1.2, 1.2, street(x, z) - 0.5, low);
+  }
+  // The old roof: round hoops over the island and its west track.
+  const [h, i, j, k] = island, west = (p: Point, q: Point) => mix(p, q, -0.36);
+  vault(mix(west(i, j), j, 0.5), mix(west(h, k), k, 0.5), 5.3, 3.2, UPPER + 1.6);
+  // North of Broadway an arched roof covers both tracks.
+  vault(mix(arch[0], arch[1], 0.5), mix(arch[3], arch[2], 0.5), 8, 5, WAY.deck + 0.4);
+
+  // The two halls on the street, two floors high, and the bridges from them to the platforms.
+  for (const [line, open] of [[houseEast, []], [houseWest, []]] as [Point[], number[]][]) {
+    body('floor', line, street, (x, z) => street(x, z) + 0.12, false);
+    body('floor', line, UPPER - 0.4, UPPER);
+    body('zinc', line, ROOF, ROOF + 0.35);
+    glass(line, street, ROOF, open);
+  }
+  for (const line of [overEast, overWest]) {
+    body('floor', line, UPPER - 0.6, UPPER);
+    body('zinc', line, ROOF - 0.6, ROOF - 0.3);
+    glass(line, UPPER, ROOF - 0.6, line === overEast ? [0, 2, 4] : [0, 2]);
+  }
+  // Stairs climb along each hall.
+  bar('steel', [-29.6, -28.5], [-22.3, -16.6], street(-29, -28), UPPER, 2.6, 0.5);
+  bar('steel', [-38.4, -17.6], [-31.4, -6.2], street(-38, -17), UPPER, 2.2, 0.5);
+  body('zinc', canopy, 4.6, 4.9);
+  for (const t of [0.06, 0.35, 0.65, 0.94]) { const [x, z] = mix(mix(canopy[0], canopy[1], 0.5), mix(canopy[3], canopy[2], 0.5), t); post('steel', x, z, 0, 0.25, 0.25, street(x, z), 4.6); }
+}
+
+/** Builds the lower station: one island between two tracks, two curved roofs, and the hall over it at street level. */
+export function below() {
+  const { x0, x1, mid } = LOWER, xs = Array.from({ length: 13 }, (_, i) => x0 + (x1 - x0) * i / 12);
+  // It bends with its tracks, piece by piece.
+  for (const [i, x] of xs.slice(1).entries()) { const a = edges(xs[i]), b = edges(x); body('floor', [[xs[i], a.north], [x, b.north], [x, b.south], [xs[i], a.south]], q => trench(q).floor - 0.5, lower); }
+  // Each roof covers a track and half of the island.
+  for (const z of [mid - 5.1, mid + 5.1]) vault([x0, z], [x1, z], 4.4, 1.1, lower(-10) + 4.9, { skin: 'zinc', ribs: false });
+  for (let x = x0 + 4; x < x1; x += 9) {
+    if (x > DOWN.x1 - 1 && x < DOWN.x2 + 2) continue;
+    const y = lower(x), fork = lower(-10) + 4.9;
+    post('steel', x, mid, 0, 0.35, 0.35, y, y + 3);
+    for (const s of [-1, 1]) bar('steel', [x, mid], [x, mid + s * 4.2], y + 2.9, fork + 0.9, 0.25, 0.25);
+  }
+  // The hall at street level goes from the station house over the freight line to the island.
+  const floor: Point[] = [[HALL.x0, HALL.north], [HALL.x1, HALL.north], [HALL.x1, -24.8], [HALL.x0, -24.2]];
+  body('floor', floor, HALL.y - 0.8, HALL.y);
+  body('zinc', floor, HALL.roof, HALL.roof + 0.3);
+  glass(floor, HALL.y, HALL.roof, [2]);
+  for (const x of [HALL.x0 + 1, HALL.x1 - 1]) for (const z of [-55.1, -46]) post('pale', x, z, 0, 0.9, 0.9, trench(x).floor - 0.5, HALL.y - 0.8);
+  // One long stair, and a lift in a glass tower.
+  bar('steel', [DOWN.x1, DOWN.z], [DOWN.x2, DOWN.z], DOWN.y1, DOWN.y2, DOWN.w, 0.6);
+  const lift: Point[] = [[HALL.x0 + 1, mid - 1.4], [HALL.x0 + 4, mid - 1.4], [HALL.x0 + 4, mid + 1.4], [HALL.x0 + 1, mid + 1.4]];
+  glass(lift, lower(HALL.x0), HALL.y - 0.8);
+}
