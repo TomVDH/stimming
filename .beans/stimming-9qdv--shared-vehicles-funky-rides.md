@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T19:03:51Z
+updated_at: 2026-12-25T19:12:11Z
 parent: stimming-9y5h
 ---
 
@@ -102,7 +102,7 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Both windscreen pillars are the same to 0.0 mm, 28 mm wide under the roof and 36 mm at the foot (they ran from 22 to 45), and the rubber turns to the hood in one round bend (Tom, 2026-12-25: "ensure that the front pillars beside the windshield are consistent")
 - [x] Side mirrors in Blender, fitted on six photos: a shell with the line over its front, turned back 19 degrees, a black lip with glass, and a painted foot that runs out over the mirror corner. One mirror is 2,914, 1,102 or 332 triangles, by level. No open edge at any level. On the test page, Tom's look is open
 - [x] Grille in Blender, measured in 3D from three photos: the face leans back 47 mm, the chrome band dips in at its foot, a deep dark tub holds a wire mesh, the bar is a blade with round tips, and the badge stands on a chrome pod. The painted panel round it is new and closes the gap under the band. 5,762, 2,814 or 916 triangles, by level. No open edge at any level. On the test page, Tom's look is open
-- [x] Wipers and washer jets in Blender, measured in 3D from three photos: both pivots sit toward the driver's side, each blade is a rubber lip under two yokes and a slotted bridge, and the arm goes from a wide foot to a slim strip. The rubber follows the glass within about 3 mm. 3,792, 1,232 or 224 triangles, by level. No open edge at any level. On the test page, Tom's look is open
+- [x] Wipers and washer jets in Blender, measured in 3D from three photos: both pivots sit toward the driver's side, each blade is a rubber lip under two yokes and a slotted bridge, and the arm goes from a wide foot to a slim strip. The rubber follows the glass within about 3 mm. Tom, 2026-12-25: "make the lines smooth and tapered -- lots of squigglies": each blade is now one slim back that thins out to both tips, and each arm is one long taper. 3,500, 1,056 or 272 triangles, by level. No open edge at any level. On the test page, Tom's look is open
 - [ ] The windscreen's black border at the foot is about 25 mm; the photos show about 60 mm. A thin light line shows between the rubber and the border close up
 - [ ] The rest in Blender: cabin, door handle openings
 - [ ] The toys load the Blender model in place of the one from code
@@ -119,3 +119,6 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [ ] Bring the triangle count back near the budget of 155,000
 
 Tom said GO to Blender for the painted body only. The bare body is fitted to 13 photos at once. The scripts and the model stay outside the repo.
+
+- [x] Smooth, tapered lines on the body (Tom, 2026-12-25, as above): a script takes the short waves out of ten panel lines, the windscreen's edge, the rear window's edge and the side windows, and keeps the real corners. No line moves more than 7 mm. The gap between two panels narrows to 42% at the ends of a seam. The fuel door has even round corners. No open edge at any level. On the test page, Tom's look is open
+- [ ] A silly driving mode in the viewer (Tom, 2026-12-25): "give me controls for headlights, indicators -- just simple", "always a 5-speed manual"
