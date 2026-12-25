@@ -126,7 +126,7 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 - [x] True to the map, or a free version of it? Tom, 2026-12-25: "True to the map".
 - [ ] Way A, B or C? The kit first was put to Tom on 2026-12-25: "Not yet, keep planning".
 - [x] Which year? Tom, 2026-12-25: "Today". Platform 5 and the glass hall stand; Mark II, III and V trains run, and one or two old Mark I trains (the last part is a proposal).
-- [ ] Which side is the home view? Two rough sketches from the map went to Tom on 2026-12-25. Along the cut: from over the Broadway bridge, 24 m up, to the north-west, with the mountains behind (recommended). Across the cut: from over North Grandview Highway, 40 m up, to the south-west, with no mountains.
+- [x] Which side is the home view? Tom, 2026-12-25: "Along the trench". From over the Broadway bridge, 24 m up, to the north-west: the lower station and the freight track below, the upper line across, the mountains behind.
 - [ ] Does a tap call the freight train?
 
 ## Planning checklist (no build item)
