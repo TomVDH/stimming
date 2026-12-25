@@ -60,6 +60,8 @@ const SHUTTER = 0.07;
 /* ---------- state ---------- */
 const W = makeWorld({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS });
 // The crater and the lava streams; each blast feeds them.
+// ?split: a throwaway test of the mountain that splits (stimming-frmi). dev/ is not published.
+const SPLIT = new URLSearchParams(location.search).has('split') ? await import('./dev/split.js').catch(() => null) : null;
 const flow = makeLava(courses(), fxValues(LAVA_FX, ID));
 // Two places on each of the first three streams light the clouds round the summit.
 const LAMPS = [0, 1, 2].flatMap(id => [500, 1150].map(s => { const [x, z] = flow.paths[id].P[Math.round(s / CELL)]; return { id, s, x, y: height(x, z) + 60, z }; }));
@@ -122,7 +124,7 @@ const ui = initPage({ id: ID, bar: {
   settings: [{ id: 'tod', label: 'Time of day', type: 'slider', min: 0, max: 24, step: 0.01, value: OPEN, onInput: v => setHour(v) }],
   quality: true,
   performance: [lookRow(redraw)],
-  reset: () => { clear(W); flow.clear(); plume?.clear(); village?.reset(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
+  reset: () => { clear(W); flow.clear(); plume?.clear(); village?.reset(); split?.heal(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
     ...fxRows(ASH_FX, ASH, setSmoke),
@@ -211,7 +213,7 @@ async function setup() {
   composer.addPass(new OutputPass());
   village = makeVillage(S.U, HAZE);
   S.scene.add(village.mesh);
-  plume = makePlume(renderer);
+  plume = makePlume(renderer, SPLIT?.BIG);
   rings = makeRings(plume.ex.shock);
   Object.assign(grade.uniforms, plume.ex.shock);
   clouds = makeClouds(renderer, S.scene, S.U, S.terrain.mesh, S.terrain.bombs, HAZE, plume, rings);
@@ -273,6 +275,7 @@ function resize(force = false) {
 /* ---------- drawing ---------- */
 const tmp = new THREE.Vector3();
 let shake = 0, frameNo = 0, power = 1;
+let split = null;
 function lightPos() {
   // The light stands over the rim, higher while the fountain plays.
   return tmp.set(VENT[0], VENT[1] + 140 + 280 * clamp(W.heat - 0.2, 0, 1.4), VENT[2]);
@@ -414,6 +417,7 @@ function step(dt) {
   const sdt = live ? dt : dt * (frozen ? 0 : timeK);
   if (sdt > 0) stepWorld(W, sdt, { ambient: amb });
   village?.step(sdt, W.rings, frozen);
+  split?.step(sdt);
   if (sdt > 0 || flow.moving) flow.step(sdt || dt);
   W.fill = flow.fill;
   // Rings reach the camera: the boom lands and the frame shakes.
@@ -425,6 +429,7 @@ function step(dt) {
     const d = camera.position.distanceTo(tmp.set(e.x, e.y, e.z));
     const delay = d / C_SOUND, x = panX(e.x, e.y, e.z);
     if (e.type === 'burst') { for (const h of [...holders]) release(h); continue; }
+    if (e.type === 'blast' && e.size > 0.95) split?.start();
     if (e.type === 'blast') flow.feed(e.size * (1 + 0.4 * e.over));
     if (e.type === 'blast') snd.blast(e.size * (1 + 0.2 * e.over), delay, x, 1.5 + 9 * e.size + 6 * e.over);
     else if (e.type === 'bolt') snd.thunder(delay, d, x, e.s);
@@ -453,6 +458,7 @@ function drivePlume(dt) {
   // The crater steams; the hold thickens it.
   const pr = W.pressure + 0.8 * W.over;
   plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], [0, 1, 0], { radius: 70 + 40 * pr, length: 160, speed: 10 + 40 * pr, heat: 0.5 + 2 * pr, smoke: (0.08 + 0.5 * pr) * timeK });
+  split?.drive(plume);
   const v = wx.column();
   plume.blow(v.x, v.z, W.wind);
   plume.step(sdt);
@@ -549,6 +555,8 @@ new ResizeObserver(() => resize()).observe(stage);
 mark('build');
 try {
   await setup();
+  split = SPLIT?.makeSplit({ S, W, clouds, blast, height, VENT, jolt: v => { shake = Math.max(shake, v); } });
+  if (split && globalThis.__volcano) globalThis.__split = split;
   built = true;
   pickClouds();
   resize(true);

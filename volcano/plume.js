@@ -61,11 +61,12 @@ float exMask(vec3 p) {
 }
 `;
 
-export function makePlume(renderer) {
+/** big, for the split test: its own grid, values and pace, and no umbrella. */
+export function makePlume(renderer, big = null) {
   const ex = createExplosion(THREE, renderer, {
     cells: [NX, NY, NZ], tiles: 9, cell: CELL, boxMin: BOX, noise: 96,
     // At the cloud deck the gas stops rising. Over the deck's base the umbrella takes the ash.
-    ceiling: { lo: 3650, hi: 4400, rate: 1.6 }, drain: { lo: 3950, hi: 4600, rate: 0.25 },
+    ceiling: { lo: 3650, hi: 4400, rate: 1.6 }, drain: { lo: 3950, hi: 4600, rate: 0.25 }, ...big?.gas,
   });
   // The wind in m/s of real time.
   const wind = new THREE.Vector2(), umb = makeUmbrella(ex, wind);
@@ -73,7 +74,7 @@ export function makePlume(renderer) {
   /** Hands the Dev values to the module. Wind mixes in cold air, so the ash cools sooner; it falls out later. */
   function look() {
     held = grip(blows);
-    ex.set({ ...EXPLOSION, cooling: EXPLOSION.cooling * (1 + 2 * held), fallout: EXPLOSION.fallout * Math.max(0, 1 - 0.7 * held) });
+    ex.set({ ...EXPLOSION, cooling: EXPLOSION.cooling * (1 + 2 * held), fallout: EXPLOSION.fallout * Math.max(0, 1 - 0.7 * held), ...big?.values });
     ex.smoke(SMOKE_LOOK);
   }
   look();
@@ -82,13 +83,14 @@ export function makePlume(renderer) {
     /** The wind on the column in m/s, and its strength from 0 to 1. */
     blow(x, z, strength) { wind.set(x, z); blows = strength; if (Math.abs(grip(blows) - held) > 0.004) look(); },
     /** What the cloud pass pastes, and the uniforms it reads. */
-    glsl: `${ex.head}${HOST}${EXPLOSION_GLSL}`,
+    glsl: `${ex.head}${big ? HOST.replace('p.y < 3450.0 || uShared > 0.5', 'true').replace('4.0e5', '3.0e6') : HOST}${EXPLOSION_GLSL}`,
     MU: { ...ex.uniforms, tUmb: umb.tUmb },
     step(dt) {
       // The gas runs on the slow clock, so its wind grows to keep its true speed.
-      ex.wind.copy(wind).multiplyScalar(SUMMIT / ASH.pace);
-      ex.step(dt * ASH.pace);
-      umb.step(ex.fluid.dye, dt);
+      const pace = big?.pace ?? ASH.pace;
+      ex.wind.copy(wind).multiplyScalar(SUMMIT / pace);
+      ex.step(dt * pace);
+      if (!big) umb.step(ex.fluid.dye, dt);
       renderer.setRenderTarget(null);
     },
     clear() { ex.clear(); umb.clear(); },

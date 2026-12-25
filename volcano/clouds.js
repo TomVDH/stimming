@@ -18,7 +18,7 @@ uniform float uT;
 ${UMBRELLA_GLSL}
 // How far the wind has carried the deck, in metres, and how far a storm has closed it, 0 to 1.
 uniform vec2 uGo;
-uniform float uShared, uDeckB, uClosed;
+uniform float uShared, uDeckB, uClosed, uCollar, uBare;
 const float VOL_LO = 850.0, VOL_HI = 5000.0;
 // The summit collar's band of height.
 const float COL_LO = 950.0, COL_HI = 1400.0;
@@ -65,6 +65,8 @@ float dens(vec3 p, float lod, bool fine) {
   }
   // The shock opens the deck and leaves rings in it.
   if (hk > 3.2 && uFronts[0].y > 0.0) sh += deckRings(p);
+  // A giant column tears the deck open, uBare metres out.
+  if (uBare > 0.0 && hk > 3.2) sh -= smoothstep(uBare + 1400.0, uBare - 900.0, length(p.xz)) * 0.9;
   // The collar: domes in a band round the summit, broken round the cone.
   // Ring coordinates tile a whole number of times round, so the noise has no seam.
   float r = length(p.xz), ang = atan(p.z, p.x) / 6.2832;
@@ -76,7 +78,8 @@ float dens(vec3 p, float lod, bool fine) {
     float loc2 = clamp((cell2 - (1.0 - cc) * 0.6) / max(cc * 0.42, 0.05), 0.0, 1.0);
     float topc = COL_LO / 1000.0 + 0.06 + (0.1 + 0.26 * cc) * sqrt(1.0 - (1.0 - loc2) * (1.0 - loc2));
     float shc = min(min(topc - hk, (hk - COL_LO / 1000.0) * 1.5), (0.1 + 0.45 * cc * loc2 - out1) * 0.7);
-    shc -= (1.0 - cc) * 0.25;
+    // uCollar 0 clears the summit cloud away.
+    shc -= (1.0 - cc) * 0.25 + (1.0 - uCollar) * 0.6;
     if (shc > sh) { sh = shc; A = 0.08 + 0.18 * loc2; }
   }
   if (uMist.y > 0.0 && hk < 2.1) { float m = mistRing(p, hk); if (m > sh) { sh = m; A = 0.2; thin = 0.16; } }
@@ -247,16 +250,17 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
   const distRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   distRT.texture.minFilter = distRT.texture.magFilter = THREE.NearestFilter;
   const distScene = new THREE.Scene();
-  distScene.add(new THREE.Mesh(terrainMesh.geometry, new THREE.ShaderMaterial({
+  const distMat = new THREE.ShaderMaterial({
     vertexShader: /* glsl */`varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`varying vec3 vW; void main() { gl_FragColor = vec4(length(vW - cameraPosition) / 1000.0, 0.0, 0.0, 1.0); }`,
-  })));
+  });
+  distScene.add(new THREE.Mesh(terrainMesh.geometry, distMat));
   distScene.children[0].frustumCulled = false;
   // Two targets: light with cover in alpha, and the first cloud's distance in km.
   const rt = new THREE.WebGLRenderTarget(2, 2, { count: 2, type: THREE.HalfFloatType, depthBuffer: false });
   rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
   const CU = {
-    uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 },
+    uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 }, uCollar: { value: 1 }, uBare: { value: 0 },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
   };
   const passMat = new THREE.ShaderMaterial({
@@ -328,5 +332,5 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
     renderer.setRenderTarget(null);
     renderer.setClearColor(clear, ca);
   }
-  return { draw, setRes: r => { res = r; }, U: CU, passMat };
+  return { draw, setRes: r => { res = r; }, U: CU, passMat, distMat };
 }
