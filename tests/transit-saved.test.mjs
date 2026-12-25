@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moveSaved } from '../transit/src/saved.ts';
 import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.ts';
+import { CUTAWAY_FX } from '../shared/diorama/cut-fx.ts';
 
 const storeOf = o => { const m = new Map(Object.entries(o)); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; };
 
@@ -20,11 +21,11 @@ test('a value under the new name wins, and a reset stays a reset', () => {
   assert.equal(s.m.size, 0);
 });
 
-test('every old name moves to a row of the shared vehicles', () => {
-  const olds = ['look-shine', 'look-inside', 'look-lamps', 'look-glass', 'spring-rate', 'spring-damp', 'spring-high'];
+test('every old name moves to a row of a shared front', () => {
+  const olds = ['look-shine', 'look-inside', 'look-lamps', 'look-glass', 'spring-rate', 'spring-damp', 'spring-high', 'cut-time', 'cut-angle'];
   const s = storeOf(Object.fromEntries(olds.map(k => [`stimming.transit.${k}`, '1'])));
   moveSaved(s, 'transit');
-  const rows = VEHICLES_FX.rows.map(r => `stimming.transit.vehicles.${r[0]}`);
+  const rows = [VEHICLES_FX, CUTAWAY_FX].flatMap(f => f.rows.map(r => `stimming.transit.${f.id}.${r[0]}`));
   assert.equal(s.m.size, olds.length);
   for (const k of s.m.keys()) assert.ok(rows.includes(k), k);
 });

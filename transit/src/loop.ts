@@ -4,7 +4,7 @@ import { held, renderer, TOY } from './setup.ts';
 import { filmGap, filmHolds, filmOver, filmOwes } from './film.ts';
 import { camera, scene } from './scene/world.ts';
 import { CAM, D, look, stepView } from './view.ts';
-import { stepCut } from './scene/cut.ts';
+import { CUT } from './scene/grey.ts';
 import { light } from './scene/signals.ts';
 import { crowd, placePeople } from './scene/people.ts';
 import { placeRail, rail } from './scene/rail.ts';
@@ -54,7 +54,7 @@ export function draw() {
   points();
   V.boxes!.update();
   placePeople(CAM.az);
-  stepCut(CAM.az, look.y, 0, !state.raf);
+  CUT.step(CAM.az, look.y, 0, !state.raf);
   renderer.shadowMap.needsUpdate = true;
   stepRain(0, reduced() ? 0 : conditions.air.air, wind());
   paint(true);
@@ -71,7 +71,7 @@ function loop(now: number) {
   let moving = false;
   try {
     const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt), lit = stepTime(dt, tv.running() ? tv.level : 0);
-    moving = stepCut(CAM.az, look.y, dt, reduced()) || turning || driving || lit;
+    moving = CUT.step(CAM.az, look.y, dt, reduced()) || turning || driving || lit;
     if (moving) placePeople(CAM.az);
     renderer.shadowMap.needsUpdate = moving;
   } finally { paint(); }

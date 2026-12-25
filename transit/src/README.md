@@ -22,7 +22,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/folk.ts` | The people's shadows as rays |
 | `scene/grade.ts` | The shared Colour grade as the last step of every material |
 | `scene/light.ts` | Bounced light and traced sun shadows, on every lit material |
-| `scene/grey.ts` | The block's parts and curbs (`shared/diorama/`), and the shader cuts |
+| `scene/grey.ts` | The block's parts, curbs and cutaway: `shared/diorama/` with the hub's sizes |
 | `scene/skin.ts` | The block's materials, one surface a tone |
 | `scene/build.ts` | The block, level by level |
 | `scene/square.ts` | The station square: ground, roundabout, soil |
@@ -45,7 +45,6 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |
 | `scene/signals.ts` | Traffic lights at the crossroads, and stop lines |
-| `scene/cut.ts` | Which walls open, and how fast |
 | `ui/bar.ts` | Bar, Settings and Dev rows |
 
 ## Checks

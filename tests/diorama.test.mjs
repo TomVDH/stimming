@@ -76,3 +76,40 @@ test('each kind takes its parts, and a curb faces up along its whole line', () =
     assert.ok(Math.max(a[1], b[1], c[1]) <= 0.162 + 1e-6);
   }
 });
+
+const { Color, MathUtils } = await import('three');
+const { makeCut } = await import('../shared/diorama/cut.ts');
+const cutOf = () => makeCut({
+  dark: new Color(0), x0: -10, x1: 12, back: -20, front: 8, ways: { left: [40, 11], right: [40, 13], back: [50, 21], front: [30, 8] },
+  high: [-4, -1], highFront: [-1, 0], storeys: [{ below: 0, foot: -5, top: -1 }, { foot: 0, top: 6 }], earth: [-1, -9],
+});
+
+test('a wall opens for the camera, stays open a little past the edge, and shuts behind it', () => {
+  const cut = cutOf(), at = az => { cut.step(az, -10, 0, true); return Object.entries(cut.open).filter(([, u]) => u.value === 1).map(([k]) => k); };
+  assert.deepEqual(at(0), ['front']);
+  assert.deepEqual(at(45), ['front', 'right']);
+  assert.deepEqual(at(180), ['back']);
+  // The edge of the front wall lies at 90 degrees less the angle.
+  assert.deepEqual(at(270 + 13), ['left']);
+  assert.deepEqual(at(270 + 15), ['front', 'left']);
+  assert.deepEqual(at(270 + 12), ['front', 'left']);
+  assert.deepEqual(at(270 + 10), ['left']);
+});
+
+test('a wall takes its time to sink, and the lines go short only on the camera\'s side and only for a low look', () => {
+  const cut = cutOf();
+  let steps = 0;
+  cut.step(0, 5, 0, true);
+  while (cut.step(180, 5, 0.1)) steps++;
+  assert.ok(MathUtils.inverseLerp(0, cut.values.time / 0.1, steps) > 0.7);
+  assert.deepEqual(cut.uReach.value.toArray(), [40, 40, 50, 30]);
+  cut.step(90, -10, 0, true);
+  assert.deepEqual(cut.uReach.value.toArray().map(Math.round), [40, 13, 50, 30]);
+});
+
+test('the shader of a wall holds each storey, and a tube is a tube only where the host has one', () => {
+  const cut = cutOf(), shade = k => { const s = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '#include <clipping_planes_fragment>' }; cut.paint(k).userData.cut(s); return s; };
+  assert.match(shade('left').fragmentShader, /vP\.y < 0\.0000 \? vec2\(-5\.0000, -1\.0000\) : vec2\(0\.0000, 6\.0000\)/);
+  assert.equal(shade('left').uniforms.uOpen, cut.open.left);
+  assert.ok(!shade('tubeA').uniforms.uAxis && !shade('solid').fragmentShader.includes('uOpen'));
+});

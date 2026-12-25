@@ -87,7 +87,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
-| Dev (`?dev`) | The toy's own groups: Slow day, Night, Light, Surfaces, People, Camera, Cutaway. The shared modules' groups: Daytime (hour), Weather (storm), Wet ground, Probe GI, Vehicles, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
+| Dev (`?dev`) | The toy's own groups: Slow day, Night, Light, Surfaces, People, Camera. The shared modules' groups: Daytime (hour), Weather (storm), Cutaway, Wet ground, Probe GI, Vehicles, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -140,7 +140,7 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 102 | The page |
+| `index.html` | 104 | The page |
 | `src/main.ts` | 59 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
@@ -178,7 +178,7 @@ Local copies of shared code: none.
 | `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 92 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 41 | The block's parts, curbs and cutaway: the shared diorama kit (`shared/diorama/`) with the hub's sizes |
 | `src/scene/skin.ts` | 198 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/subway.ts` | 81 | The two subway lines in their hall, for when `SUBWAY` is true |
 | `src/scene/build.ts` | 177 | The block, level by level |
@@ -199,10 +199,9 @@ Local copies of shared code: none.
 | `src/scene/traffic.ts` | 90 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 27 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 169 | The trams, trains and subway: place, moving copies, the people who ride in them |
-| `src/scene/vehicles.ts` | 42 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
+| `src/scene/vehicles.ts` | 40 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 152 | The junction's Belgian lights: for cars at the stop lines, for people at the crossings, for trams at the tracks |
-| `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 100 | Bar spec |
 <!-- /gen:files -->
 
@@ -256,7 +255,7 @@ With GI off, the soft light keeps the shade under the station (Tom, 2026-12-24: 
 
 A pass that draws the depth first was tried and taken out: the two passes did not agree on the depth, and close views had holes.
 
-The patch of the block does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
+The patch of the block does three things. All parts fade to the background past the block. A wall drops its pixels over a height that `shared/diorama/cut.ts` moves, storey by storey. The soil under the square drops with the back wall. A tube drops the half that faces the camera.
 
 ### Uniforms
 

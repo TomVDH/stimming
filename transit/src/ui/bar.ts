@@ -14,7 +14,8 @@ import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { fxRows } from '../../../shared/fxrows.js';
 import { GRADE_FX } from '../../../shared/grade-fx.js';
 import { LOOK, tuneGrade } from '../scene/grade.ts';
-import { CUT } from '../scene/cut.ts';
+import { CUTAWAY_FX } from '../../../shared/diorama/cut-fx.js';
+import { CUT } from '../scene/grey.ts';
 import { SKIN } from '../scene/skin.ts';
 import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
 import { draw, tv, wake } from '../loop.ts';
@@ -92,8 +93,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camera('ly', 'Look at height', [-26, 20, 0.1]),
     camera('lz', 'Look at depth', [-125, 20, 0.1]),
     // How it runs.
-    own('Cutaway', 'cut-time', 'Opens in (s)', [0.1, 3, 0.05], CUT.time, v => { CUT.time = v; }),
-    own('Cutaway', 'cut-angle', 'Opening angle', [0, 40, 1], CUT.angle, v => { CUT.angle = v; }),
+    ...fxRows(CUTAWAY_FX, CUT.values, () => draw()),
     ...TRAFFIC_ROWS.map(([k, label, min, max, step]) => own('Traffic sim', `traffic-${k}`, label, [min, max, step], TRAFFIC[k], v => { TRAFFIC[k] = v; })),
     ...tv.devRows(),
   ],
