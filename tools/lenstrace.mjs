@@ -1,6 +1,6 @@
 // Traces six real lenses, surface by surface, and writes what Film needs to shared/lens.ts.
 //   node tools/lenstrace.mjs           prints each lens's numbers
-//   node tools/lenstrace.mjs --write   rewrites the LENSES table in shared/lens.ts, and fxlab/lensart.js
+//   node tools/lenstrace.mjs --write   rewrites the LENSES table in shared/lens.ts, and shaderbench/lensart.js
 // The prescriptions come from the patents named below, scaled to a focal length of 100.
 // Each rim comes from the patent's drawing; a lens with no drawing to scale gets the rims its open beam needs.
 // tests/filmcam.test.mjs checks the generated table against this trace.
@@ -350,7 +350,7 @@ function ghosts(S, f, back, stopR, H) {
   return { ghosts: pick.map(g => { const t = Math.max(...g.tint); return [g.m, g.b, g.k / 0.005, ...g.tint.map(x => x / t)]; }), pupils };
 }
 
-/* ---------- the lens's section, for fxlab/figs.js ---------- */
+/* ---------- the lens's section, for shaderbench/figs.js ---------- */
 /** Follows a ray in the plane of the drawing. Gives its point on each surface and its last slope; null when the glass stops it. */
 function follow(S, y, z, t) {
   const pts = [];
@@ -447,7 +447,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   else {
     const file = new URL('../shared/lens.ts', import.meta.url), old = readFileSync(file, 'utf8'), nl = old.includes('\r\n') ? '\r\n' : '\n';
     const next = old.replace(/(\/\/ <lenses>[^\n]*\n)[\s\S]*?([ \t]*\/\/ <\/lenses>)/, (_, a, b) => a + rows.replace(/\n/g, nl) + nl + b);
-    writeFileSync(new URL('../fxlab/lensart.js', import.meta.url), art());
+    writeFileSync(new URL('../shaderbench/lensart.js', import.meta.url), art());
     if (next === old) console.log('shared/lens.ts is current');
     else { writeFileSync(file, next); console.log('wrote shared/lens.ts'); }
   }

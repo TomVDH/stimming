@@ -14,21 +14,21 @@ precision highp sampler3D;
 uniform sampler3D uVol;
 uniform float uT;
 ${UMBRELLA_GLSL}
-uniform vec2 uWind;
-uniform float uShared, uDeckB;
+// How far the wind has carried the deck, in metres, and how far a storm has closed it, 0 to 1.
+uniform vec2 uGo;
+uniform float uShared, uDeckB, uClosed;
 const float VOL_LO = 850.0, VOL_HI = 5000.0;
-// The active cone's profile, from terrain.js: relief, base radius, crater radius, power.
-const float CONE_H = 2050.0, CONE_R = 5200.0, CONE_CR = 150.0;
 // The summit collar's band of height.
 const float COL_LO = 950.0, COL_HI = 1400.0;
 const vec3 CAP = vec3(-8200.0, 2470.0, -7000.0);
 // Extinction per metre at full density.
 const float SIG = 0.011;
 float gSh = 0.0, gA = 1.0, gFb = 0.0, gAsh = 0.0;
-// The cone's radius at height y.
+// The cone's mean radius at height y, after profile() in land.js; it stands 70 m up on the plain.
 float coneR(float y) {
-  float s = 1.0 - pow(clamp(y / CONE_H, 0.0, 1.0), 1.0 / 1.85);
-  return CONE_CR + s * (CONE_R - CONE_CR);
+  y -= 70.0;
+  // The collar sits a little into the slope, so ribs and gullies break it.
+  return (y > 1000.0 ? 150.0 + max(2050.0 - y, 0.0) / 0.74 : 1569.0 + log(1000.0 / max(y, 1.0)) / 0.00074) - 230.0;
 }
 // A layer of domes, after Railgun's heap layer: cover, cells, round crowns, a flat base.
 // Returns the depth inside in km; A is the billow size.
@@ -43,12 +43,12 @@ float domes(vec2 w, float hk, float base, float cut, float tall, float scale, fl
   return min(top - hk, (hk - base) * 1.5) - (1.0 - c) * 0.2;
 }
 float dens(vec3 p, float lod, bool fine) {
-  vec2 w = (p.xz + uWind * uT) / 1000.0;
+  vec2 w = (p.xz - uGo) / 1000.0;
   float hk = p.y / 1000.0;
   float sh = -9.0, A = 0.1, Ai;
   // The deck overhead: broken altocumulus, 3.9 to 4.7 km.
   // The shared deck replaces it when uShared is 1.
-  if (hk > 3.7 && uShared < 0.5) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74, 0.55, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
+  if (hk > 3.7 && uShared < 0.5) { float s2 = domes(w * 0.8 + 3.1, hk, 3.9, 0.74 - 0.42 * uClosed, 0.55 + 0.45 * uClosed, 1.3, 0.47, Ai); if (s2 > sh) { sh = s2; A = Ai * 0.8; } }
   // The umbrella: the eruption's ash joins the deck and melts into it.
   gAsh = 0.0;
   if (hk > 3.2 && uShared < 0.5) {
@@ -66,7 +66,7 @@ float dens(vec3 p, float lod, bool fine) {
   float out1 = (r - coneR(p.y)) / 1000.0;
   if (out1 < 1.4 && hk > COL_LO / 1000.0 - 0.1 && hk < COL_HI / 1000.0 + 0.4) {
     float cv2 = texture(uVol, vec3(ang * 3.0 + uT * 0.00008, 0.31, 0.57)).r * 0.7 + texture(uVol, vec3(ang * 7.0, 0.62, 0.21)).r * 0.3;
-    float cc = smoothstep(0.36, 0.6, cv2);
+    float cc = smoothstep(0.43, 0.65, cv2);
     float cell2 = texture(uVol, vec3(ang * 11.0, out1 / 1.1, 0.29)).b;
     float loc2 = clamp((cell2 - (1.0 - cc) * 0.6) / max(cc * 0.42, 0.05), 0.0, 1.0);
     float topc = COL_LO / 1000.0 + 0.06 + (0.1 + 0.26 * cc) * sqrt(1.0 - (1.0 - loc2) * (1.0 - loc2));
@@ -94,7 +94,8 @@ const marchSrc = plume => /* glsl */`
 uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
 uniform sampler2D tDist;
 uniform mat4 uInv;
-uniform vec3 uGlowD;
+uniform vec3 uGlowD, uCSky, uCGlow;
+uniform float uDay;
 uniform sampler2D uCdNow;
 in vec2 vN;
 layout(location = 1) out highp vec4 gDistOut;
@@ -129,8 +130,8 @@ void main() {
   vec3 col = vec3(0.0);
   float T = 1.0, tHit = -1.0, shV = -1.0;
   bool inside = false;
-  // The afterglow lies low in the west, ahead of the eye.
-  float phG = hg(dot(rd, uGlowD), 0.45) * 12.566;
+  // Light that bounces inside a cloud comes back to the eye when the sun stands behind it.
+  float toG = dot(rd, uGlowD), phG = hg(toG, 0.45) * 12.566 + uDay * 1.65 * smoothstep(0.45, -0.7, toG);
   for (int i = 0; i < N; i++) {
     if (t > t1) break;
     vec3 p = ro + rd * t;
@@ -161,11 +162,11 @@ void main() {
     float open = exp(-3.0 * max(dFb, 0.0)) * crease;
     // Sky light from above; the tops catch it, the undersides stay dark.
     float up = clamp((p.y - 900.0) / 3000.0, 0.0, 1.0);
-    vec3 Lc = vec3(0.026, 0.034, 0.062) * (0.25 + 0.75 * up) * (0.3 + 0.9 * open);
-    // The afterglow: a dim sun below the horizon, through the cloud.
+    vec3 Lc = uCSky * (0.25 + 0.75 * up) * (0.3 + 0.9 * open);
+    // The sun, or its glow from under the horizon, through the cloud.
     float od = tapOD(p, uGlowD, 120.0, 2, lod);
     float Tl = max(exp(-SIG * od), 0.5 * exp(-SIG * od * 0.2));
-    Lc += vec3(0.20, 0.085, 0.045) * 0.07 * Tl * phG * mix(1.0, powder, 0.5) * (0.4 + 0.6 * up);
+    Lc += uCGlow * Tl * phG * mix(1.0, powder, 0.5) * (0.4 + 0.6 * up);
     // The vent: one shade tap per ray, at its first cloud.
     vec3 Lv = uLight - p;
     float dv2 = dot(Lv, Lv);
@@ -204,7 +205,7 @@ void main() {
   float tp;
   vec4 pm = exMarch(ro, rd, tEnd, tp);
   // The plume takes the same air: it fades toward the horizon colour.
-  float fh = 1.0 - exp(-tp * 0.000042);
+  float fh = 1.0 - exp(-tp * hazeK());
   vec4 pl = vec4(mix(pm.rgb, fogColour(rd) * pm.a, fh), pm.a);
   // The shared deck hides the column above its base.
   if (uShared > 0.5) {
@@ -235,9 +236,8 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
   const rt = new THREE.WebGLRenderTarget(2, 2, { count: 2, type: THREE.HalfFloatType, depthBuffer: false });
   rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
   const CU = {
-    uVol: { value: vol }, uT: { value: 0 }, uWind: { value: new THREE.Vector2(-3.5, 1.2) },
+    uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
-    uGlowD: { value: new THREE.Vector3(0, 0.06, -1).normalize() },
   };
   const passMat = new THREE.ShaderMaterial({
     uniforms: { ...U, ...CU, ...plume.MU }, depthTest: false, depthWrite: false,
@@ -285,14 +285,16 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
   const vp = new THREE.Matrix4(), clear = new THREE.Color();
   let res = 0.5;
   // Runs once a frame, before the composer.
-  function draw(camera, t) {
+  function draw(camera, wx) {
     const w = Math.max(1, Math.round(renderer.domElement.width * res)), h = Math.max(1, Math.round(renderer.domElement.height * res));
     if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); distRT.setSize(w, h); }
     camera.updateMatrixWorld();
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     CU.uInv.value.copy(vp).invert();
     COMP.uVPc.value.copy(vp);
-    CU.uT.value = t;
+    CU.uT.value = wx.time;
+    CU.uGo.value.set(wx.travel.low.x, wx.travel.low.z);
+    CU.uClosed.value = wx.air.closed;
     const ca = renderer.getClearAlpha();
     renderer.getClearColor(clear);
     renderer.setClearColor(new THREE.Color(1000, 0, 0), 1);

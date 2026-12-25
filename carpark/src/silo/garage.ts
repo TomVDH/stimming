@@ -1,5 +1,6 @@
 // The glass silo, as the loop and the bar see it.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setTray } from '../scene/pallets.ts';
 import { setGarage } from '../site.ts';
@@ -23,7 +24,7 @@ const headRow = (id: keyof typeof HEADLAMP, label: string, max: number) => ({
   onInput: (v: number) => { HEADLAMP[id] = v; setHead(); },
 });
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -60,4 +61,4 @@ setGarage({
     headRow('light', 'Lamp on the lift', 5),
     headRow('rest', 'Lamp on the lift at rest', 1),
   ],
-});
+}));

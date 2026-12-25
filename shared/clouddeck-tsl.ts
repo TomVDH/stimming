@@ -8,7 +8,7 @@
 //   const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt });
 //   deck.set({ cover: 0.35, high: 0.4 });   // any of CLOUDDECK_FX's keys
 //   deck.light({ dir, gain: 20 * e, night: [r, g, b] });
-//   deck.move(seconds);
+//   deck.move(seconds, travel);
 //   deck.view(camera, w, h);          // each frame, before the scene draws
 //   c = deck.over(c, screenUV, d);    // the sky's colour with the cloud over it
 //   c = deck.mirror(c, dir);          // the same for a reflection or a fill light
@@ -17,7 +17,7 @@
 // Distances in the shader are kilometres; the host gives metres.
 import { FIT } from './air.js';
 import { SMOKE } from './airmulti.js';
-import { CLOUDDECK_FX, deckCut, deckTop } from './clouddeck-fx.js';
+import { CLOUDDECK_FX, deckCut, deckStand, deckStep, deckTop, deckTravel } from './clouddeck-fx.js';
 import { makeVolNoise } from './volnoise-tsl.js';
 
 const R = 6371;
@@ -30,7 +30,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
   const { Break, Fn, If, Loop, abs, asin, atan, clamp, cos, dot, exp, float, floor, fract, int, length, mat2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } = T;
   const V = () => uniform(new G.Vector3()), look = { ...CLOUDDECK_FX.defaults };
   const u = {
-    sun: V(), gain: uniform(1), night: V(), cut: uniform(0.8), high: uniform(0), time: uniform(0), from: uniform(new G.Vector2()),
+    sun: V(), gain: uniform(1), night: V(), cut: uniform(0.8), high: uniform(0), time: uniform(0), from: uniform(new G.Vector2()), fromHigh: uniform(new G.Vector2()),
     base: uniform(look.base), top: uniform(look.top), sheet: uniform(look.sheet), dens: uniform(look.dens), eye: V(), haze: uniform(0), hazeKm: uniform(0.6), smoke: uniform(0),
     rx: V(), ry: V(), rz: V(), px: V(), py: V(), pz: V(), res: uniform(new G.Vector2(1, 1)),
     keep: uniform(0), keepDome: uniform(0), jit: uniform(0), box: uniform(new G.Vector4(0, 0, 1, 1)),
@@ -69,7 +69,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
     // Density at p (x, height, z), 0 to 1, with the sample's depth in its dome, lump size and lumped depth.
     // fine adds small lumps, for the eye's march only; near sets its wisps.
     const shape = fine => ([p, edge, near]) => {
-      const w = p.xz.add(u.from).add(vec2(u.time.mul(0.012), u.time.mul(0.004))).toVar(), out = vec4(0, 0, 1, 0).toVar();
+      const w = p.xz.add(u.from).toVar(), out = vec4(0, 0, 1, 0).toVar();
       const c = smoothstep(u.cut.sub(0.1), u.cut.add(0.14), coverAt(w)).toVar();
       If(c.greaterThan(0.001), () => {
         // More cover makes bigger, closer cells.
@@ -190,7 +190,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
     /* the high sheet */
     const th = reach(max(d.y, 0.004), u.sheet).toVar();
     If(u.high.greaterThan(0.001).and(d.y.greaterThan(0.004)), () => {
-      const p = u.eye.add(d.mul(th)).toVar(), w = p.xz.add(u.from).add(vec2(u.time.mul(0.03), u.time.mul(0.011))).toVar();
+      const p = u.eye.add(d.mul(th)).toVar(), w = p.xz.add(u.fromHigh).toVar();
       // Streaks lie along the wind; ripples cross them.
       const q = vec2(w.x.mul(0.94).add(w.y.mul(0.34)), w.y.mul(0.94).sub(w.x.mul(0.34))).toVar();
       const fade = exp(th.mul(-0.011)).toVar();
@@ -263,6 +263,8 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
   let frame = 0, tick = 0, domeFrame = 0, lit = false, shadeDue = true, first = true, w0 = 0, h0 = 0, most = 0.94;
   const X = new G.Vector3(), Y = new G.Vector3(), Z = new G.Vector3();
   const NEED = 28, DOME = 10;
+  let gone = deckTravel(0);
+  const stand = () => { const [x, z, hx, hz] = deckStand(look.pattern, gone); u.from.value.set(x, z); u.fromHigh.value.set(hx, hz); };
   const anew = () => { frame = 0; domeFrame = 0; shadeDue = true; };
   const paint = (q, t) => { renderer.setRenderTarget(t); q.render(renderer); };
   return {
@@ -278,7 +280,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
       u.top.value = deckTop(k, base, look.top);
       u.box.value.w = 1 - 0.85 * k;
       u.high.value = Math.min(1, Math.max(0, look.high));
-      u.from.value.set(look.pattern * 13.7, look.pattern * -9.1);
+      stand();
       anew();
     },
     /** The light: its direction, its scale in the frame, a floor for night, and the air's haze and smoke. */
@@ -289,13 +291,13 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
       u.haze.value = haze; u.hazeKm.value = hazeKm; u.smoke.value = smoke;
       anew();
     },
-    /** Sets the clock in seconds; the cloud drifts with it. */
-    move(t) {
-      const go = Math.abs(t - u.time.value);
+    /** Sets the clock in seconds. travel is how far the wind has carried the cloud, from makeConditions(); without it the deck drifts by itself. */
+    move(t, travel = deckTravel(t)) {
+      const go = Math.max(Math.abs(t - u.time.value), deckStep(travel, gone));
       // Fast cloud keeps less of the last frame, so it does not smear.
       most = Math.max(0.7, 0.94 - 0.24 * go);
       if (!go) return;
-      u.time.value = t; domeFrame = Math.min(domeFrame, DOME - 1);
+      u.time.value = t; gone = { low: { ...travel.low }, high: { ...travel.high } }; stand(); domeFrame = Math.min(domeFrame, DOME - 1);
       shadeDue = true;
     },
     /** The shadow's square on the map: its middle and size, in metres. */

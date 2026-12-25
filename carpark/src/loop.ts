@@ -13,6 +13,7 @@ import { CAM, D, stepView, widen } from './view.ts';
 import { garage } from './site.ts';
 import { filmGap, filmHolds, filmOwes } from './film.ts';
 import { paint } from './picture.ts';
+import { jumped, stepRide } from './ride.ts';
 import { doorAt, driveAt, gateAt, goAt, goneAt, goneLampsAt, lampsAt, street, tableAt, waitAt } from './street.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
@@ -22,6 +23,7 @@ import type { Lit } from './scene/heads.ts';
 
 /** Slow TV: a garage left alone works by itself. */
 export const tv = slowTV({ toy: 'carpark', onCalm: () => wake(), onWake: () => wake() });
+const calm = () => tv.state === 'calm' && !reduced();
 
 // On the last rung a moving garage redraws its shadows every third frame.
 let tick = 0;
@@ -37,6 +39,8 @@ function show(c: number, spot: Spot | null, level = 1, beam = 1) {
 
 // True while a body still swings on its springs.
 let sways = false;
+// True while the camera goes with a car.
+let rides = false;
 export function draw(shade = true, dt = 0) {
   try {
     garage.place();
@@ -56,11 +60,12 @@ export function draw(shade = true, dt = 0) {
     for (const c of street.away) hideCar(c);
     for (const m of street.leans.splice(0)) playLean(m.c, m, m.age);
     if (dt) sways = stepCars(dt);
+    rides = stepRide(dt, calm());
     setHeads(lit);
     sendCars();
   } finally {
     // A frame from outside the loop is a cut.
-    paint(shade, !dt);
+    paint(shade, !dt || jumped());
   }
 }
 function loop(now: number) {
@@ -76,7 +81,7 @@ function loop(now: number) {
   let moving = false, lit = false, turning = false, auto = false, drifts = false;
   try {
     // Reduced motion starts nothing by itself.
-    auto = garage.auto(dt, tv.state === 'calm' && !reduced());
+    auto = garage.auto(dt, calm());
     moving = garage.step(dt, c => renew(c, 1 + Math.random() * 1e6));
     lit = stepBeacon(dt, moving);
     const az = CAM.az;
@@ -92,7 +97,7 @@ function loop(now: number) {
     draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0), dt);
   }
   // A still garage ends the loop; a tap or a drag wakes it.
-  const moves = moving || lit || turning || sways || held || auto || drifts;
+  const moves = moving || lit || turning || sways || held || auto || drifts || rides;
   if (filmOwes(moves) || moves) { state.raf = requestAnimationFrame(loop); return; }
   // Woken lamps go off later; until then the page sleeps.
   clearTimeout(nap);

@@ -135,6 +135,7 @@ export function drawHaze(shade: boolean) {
     renderer.setRenderTarget(solid);
     renderer.render(scene, camera);
     // The renderer turns the camera's depth to its own range on the first draw.
+    uNear.value = camera.near;
     uUnproject.value.copy(camera.projectionMatrixInverse);
     uWorld.value.copy(camera.matrixWorld);
     uEye.value.setFromMatrixPosition(camera.matrixWorld);

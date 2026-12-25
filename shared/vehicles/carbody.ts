@@ -17,6 +17,8 @@ export interface Skin {
   arches?: Arch[];
   /** An open bed from the x where one part of the deck starts: its floor's height, and the width of its rail at the narrowest place. shut: a cover hides it, so only its rail has faces. */
   bed?: { from: number; floor: number; rail: number; shut?: boolean };
+  /** The faces under the arches go to the lining, so the wells are dark. */
+  wells?: boolean;
   /** The skin stands on another part, so its lower edge does not turn in. */
   stands?: boolean;
   /** How far the lean of the front and the rear end runs along the side. */
@@ -34,7 +36,7 @@ export interface Skin {
 const A = new Vector3(), B = new Vector3(), C = new Vector3();
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** A smooth line through points, sorted by their first number. It never overshoots a point. */
-function through(points: Point[]): (x: number) => number {
+export function through(points: Point[]): (x: number) => number {
   const p = [...points].sort((a, b) => a[0] - b[0]), n = p.length;
   if (n === 1) return () => p[0][1];
   const d = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
@@ -164,7 +166,7 @@ export function makeSkin(s: Skin) {
     // The rail keeps the paint. The rest of the bed has a lining.
     const over = j - rail, open = p.open || q.open;
     if (s.bed?.shut && open && (over > 0 || over === 0 && p !== q)) return;
-    const into = open && (p !== q || over > 0) ? lining : shell, flat = j === 0 || p !== q || open && over >= 0;
+    const into = open && (p !== q || over > 0) || s.wells && j === 0 && (columns[i].foot ?? columns[k].foot) !== undefined ? lining : shell, flat = j === 0 || p !== q || open && over >= 0;
     tri(a, b, c, flat, into);
     tri(a, c, d, flat, into);
   }
@@ -179,25 +181,53 @@ export function makeSkin(s: Skin) {
     return g;
   }
 
-  /** Half the width of one column at a height. */
-  function widthAt(list: Vertex[], y: number) {
+  /** Where one column stands at a height: x, and half the width. */
+  function placeAt(list: Vertex[], y: number) {
     const wallTop = cuts.rows + cuts.edge + 1;
     let k = 2;
     while (k < wallTop && list[k].at[1] < y) k++;
-    const [, ya, za] = list[k - 1].at, [, yb, zb] = list[k].at;
-    return za + (zb - za) * Math.min(1, Math.max(0, (y - ya) / (yb - ya)));
+    const [xa, ya, za] = list[k - 1].at, [xb, yb, zb] = list[k].at, t = Math.min(1, Math.max(0, (y - ya) / (yb - ya)));
+    return [xa + (xb - xa) * t, za + (zb - za) * t];
   }
   const front = columns.slice(0, cuts.end + cuts.corner + 1), rear = columns.slice(-(cuts.end + cuts.corner + 1)).reverse(), pull = 1 - draw / half;
   return {
     geometry: made(shell),
-    /** The inside of the bed, when there is one. */
-    lining: s.bed && !s.bed.shut ? made(lining) : null,
+    /** The inside of the bed and of the wheel wells, when they are not painted. */
+    lining: s.bed && !s.bed.shut || s.wells ? made(lining) : null,
     /** The height where the side ends and the round shoulder starts. */
     rim: (x: number) => partAt(x).at(x) - shoulder,
-    /** Half the width of the skin at a place on its side. */
+    /** Half the width of the skin at a place on its side. Past the rear end it keeps the last width. */
     side(x: number, y: number) {
-      const k = Math.max(1, grid.findIndex(l => l[1].at[0] < x)), a = grid[k - 1], b = grid[k], xa = a[1].at[0], xb = b[1].at[0];
-      return widthAt(a, y) + (widthAt(b, y) - widthAt(a, y)) * (xa - x) / (xa - xb);
+      const past = grid.findIndex(l => placeAt(l, y)[0] < x), k = past < 0 ? grid.length - 1 : Math.max(1, past), [xa, za] = placeAt(grid[k - 1], y), [xb, zb] = placeAt(grid[k], y);
+      return za + (zb - za) * (past < 0 ? 1 : (xa - x) / (xa - xb));
+    },
+    /** A strip that lies on the skin, on both sides. It runs round the front or the rear end between two heights, this far off.
+     * from and to are places on the half outline: under 1 a distance from the middle, over 1 a distance along x. */
+    band(atFront: boolean, low: number, high: number, from: number, to: number, off: number) {
+      const line = atFront ? columns.map((_, i) => i) : columns.map((_, i) => columns.length - 1 - i), way = atFront ? 1 : -1, mid = (low + high) / 2;
+      /** A place on the outline as a column and a part of the way to the next. */
+      const find = (v: number) => {
+        const at = line.map(i => { const [x, z] = placeAt(grid[i], mid); return v < 1 ? z - v : v - way * x; }), k = Math.max(1, at.findIndex(d => d >= 0));
+        return k - 1 + Math.min(1, Math.max(0, -at[k - 1] / (at[k] - at[k - 1] || 1)));
+      };
+      const a = find(from), b = find(to), cols = [a, ...line.map((_, i) => i).filter(i => i > a + 0.05 && i < b - 0.05), b];
+      const rows = high - low > 0.05 ? [low, mid, high] : [low, high], pos: number[] = [], index: number[] = [];
+      for (const s of [1, -1]) for (const u of cols) for (const y of rows) {
+        const i = Math.min(line.length - 2, Math.floor(u)), t = u - i, [p, q] = [line[i], line[i + 1]], [xa, za] = placeAt(grid[p], y), [xb, zb] = placeAt(grid[q], y);
+        const nx = columns[p].nx + (columns[q].nx - columns[p].nx) * t, nz = columns[p].nz + (columns[q].nz - columns[p].nz) * t;
+        pos.push(xa + (xb - xa) * t + nx * off, y, s * (za + (zb - za) * t + (za + zb > 0 ? nz * off : 0)));
+      }
+      const n = rows.length, half = cols.length * n;
+      for (const s of [0, 1]) for (let i = 0; i < cols.length - 1; i++) for (let j = 0; j < n - 1; j++) {
+        const p = s * half + i * n + j, [q, r, o] = [p + n, p + n + 1, p + 1];
+        // Each face looks out, on both sides and at both ends.
+        index.push(...(s === 0) === atFront ? [p, o, r, p, r, q] : [p, r, o, p, q, r]);
+      }
+      const g = new BufferGeometry().setIndex(index);
+      g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+      g.computeVertexNormals();
+      return g;
     },
     /** Bends a part that stands across the front or the rear, so it follows the skin. */
     wrap(g: BufferGeometry, atFront: boolean) {

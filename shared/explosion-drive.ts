@@ -79,7 +79,7 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
     flash: Math.exp(-t / 0.9), heat: 2.2 * Math.exp(-t / 9), rise,
   };
   if (kind === 'ocean') return {
-    ...none, radius: 10 * s, height: 7 * s, on: t < 0.4 ? 1 : 0, out: 40 * s, hot: 8, smoke: 4,
+    ...none, radius: 8.4 * s, height: 6.6 * s, on: t < 0.4 ? 1 : 0, out: 40 * s, hot: 8, smoke: 4,
     dustRadius: (t < 6 ? 15 : 7.5) * s, dust: t < 6 ? 0.35 : 0.55 * Math.max(0, 1 - (t - 6) / 45), push: 60 * s * Math.max(0, 1 - t / 4),
     flash: Math.exp(-t / 1.4), heat: 2.8 * Math.exp(-t / 12), rise,
   };

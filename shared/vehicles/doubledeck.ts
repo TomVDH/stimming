@@ -9,7 +9,7 @@ import { pantograph } from './panto.js';
 import { TRAINS } from './sizes.js';
 
 const P = {
-  red: finish(0xa31611, 0.32), white: finish(0xd2d3cf, 0.34), apron: finish(0x878c8e, 0.5, 0.1), black: finish(0x0a0c0d, 0.14), roof: finish(0x55595b, 0.55), unit: finish(0x646a6e, 0.65), under: finish(0x212527, 0.78, 0.25), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x121314, 0.9),
+  yellow: finish(0xc98500, 0.34), blue: finish(0x0f1a4a, 0.3), apron: finish(0x878c8e, 0.5, 0.1), black: finish(0x0a0c0d, 0.14), roof: finish(0x55595b, 0.55), unit: finish(0x646a6e, 0.65), under: finish(0x212527, 0.78, 0.25), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x121314, 0.9),
   lining: finish(0xc6c4bb, 0.6, 0, 0.4), floor: finish(0x46494b, 0.75, 0, 0.5), seat: finish(0x26385c, 0.75, 0, 0.6), rest: finish(0x9aa3ad, 0.7, 0, 0.6), pole: finish(0xb9bdbd, 0.35, 0.3, 0.6),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xd01a10, 0.4, 0, 0, 3), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5),
 };
@@ -19,8 +19,9 @@ const W = 1.4, FOOT = 0.62, CANT = 3.8, CROWN = 4.5, DOOR = 0.65, LINTEL = 2.86;
 const LOWER = 0.42, UPPER = 2.5, MIDDLE = 1.2, DEEP = 0.34, IN = Math.abs(DOORS[0]) - DOOR, OUT = IN + 2 * DOOR;
 const HULL = hull(W, FOOT, CANT, CROWN, 2.6, 0.1);
 const BOGIE = 9.6, BAY = 1.78;
-const paint = { w: W, low: P.red, band: P.red, high: P.red, lining: P.lining };
-const DOWN: Wall = { ...paint, foot: DEEP, sill: 1.02, head: 2.0, cant: LINTEL, floor: LOWER }, UP: Wall = { ...paint, band: P.roof, high: P.roof, foot: LINTEL, sill: 2.93, head: 3.72, cant: CANT, floor: LINTEL }, ENDS: Wall = { ...paint, foot: FOOT, sill: 1.86, head: 2.74, cant: LINTEL, floor: MIDDLE };
+// Yellow, with a blue band round the windows of each floor, as the Dutch ones.
+const paint = { w: W, low: P.yellow, band: P.blue, high: P.yellow, lining: P.lining };
+const DOWN: Wall = { ...paint, low: P.blue, foot: DEEP, sill: 1.02, head: 2.0, cant: LINTEL, floor: LOWER }, UP: Wall = { ...paint, high: P.roof, foot: LINTEL, sill: 2.93, head: 3.72, cant: CANT, floor: LINTEL }, ENDS: Wall = { ...paint, foot: FOOT, sill: 1.86, head: 2.74, cant: LINTEL, floor: MIDDLE };
 const row = (count: number, half: number, y0: number, y1: number): Window[] => Array.from({ length: count }, (_, i) => [(i - (count - 1) / 2) * BAY, half, y0, y1]);
 const LOW_PANES = row(7, 0.72, 1.12, 1.9), HIGH_PANES = row(7, 0.76, 3.02, 3.63);
 
@@ -35,35 +36,33 @@ function seats(n: number, x: number, y: number, wide = 1.3) {
 }
 /** The two-floor IR's body from x0 to x1. The ends with a joint are in joints. */
 function shell(x0: number, x1: number, joints: number[]) {
-  // The end wall covers the ends of the sides.
-  const a = joints.includes(-1) ? x0 + 0.01 : x0, b = joints.includes(1) ? x1 - 0.01 : x1;
   HULL.vault(x0, x1, P.roof);
   for (const n of SIDES) {
-    for (const [p, q] of clear(a, b, DOORS, DOOR)) {
+    for (const [p, q] of clear(x0, x1, DOORS, DOOR)) {
       const middle = (p + q) / 2, inner = Math.abs(middle) < 1;
       // The end with no cab has room for two windows.
       const ends: number[] = q - p > 4 ? [middle - 0.95, middle + 0.95] : [middle], panes: Window[] = inner ? LOW_PANES : ends.map(x => [x, 0.7, 1.96, 2.64]);
       wall(n, p, q, inner ? DOWN : ENDS, [], 0, panes);
       for (const o of panes) rubber(n, W, o);
       box(P.lining, p, q, inner ? DOWN.head : ENDS.head, LINTEL, n * (W - 0.06), n * (W - 0.05));
-      // A white line runs along the foot.
-      box(P.white, p, q, inner ? DEEP : FOOT, (inner ? DEEP : FOOT) + 0.17, n * (W - 0.02), n * (W + 0.004));
+      // A yellow line runs along the foot.
+      box(P.yellow, p, q, inner ? DEEP : FOOT, (inner ? DEEP : FOOT) + 0.24, n * (W - 0.02), n * (W + 0.004));
     }
-    wall(n, a, b, UP, [], 0, HIGH_PANES);
+    wall(n, x0, x1, UP, [], 0, HIGH_PANES);
     box(P.lining, -IN, IN, UP.head, CANT, n * (W - 0.06), n * (W - 0.05));
-    box(P.frame, a, b, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
+    box(P.frame, x0, x1, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
     for (const x of DOORS) {
-      leaves(n, x, DOOR, W, ENTRY, LINTEL, 1.5, P.white);
+      leaves(n, x, DOOR, W, ENTRY, LINTEL, 1.5, P.yellow);
       box(P.under, x - DOOR, x + DOOR, DEEP, ENTRY - 0.16, n * (W - 0.05), n * W);
       for (const d of SIDES) part(new CylinderGeometry(0.02, 0.02, 1.95, 6).translate(x + d * (DOOR + 0.08), ENTRY + 0.98, n * 0.6), P.pole);
     }
     for (let i = -3; i <= 3; i++) seats(n, i * BAY, LOWER);
     for (let i = -3; i <= 3; i++) seats(n, i * BAY, UPPER, 1.26);
-    for (const x of [-10.1, ...(b > HALF - 1 ? [10.1] : [])]) seats(n, x, MIDDLE);
+    for (const x of [-10.1, ...(x1 > HALF - 1 ? [10.1] : [])]) seats(n, x, MIDDLE);
     // The lamps of each floor.
     box(P.strip, -IN + 0.4, IN - 0.4, UPPER - 0.12, UPPER - 0.1, n * 0.5, n * 0.64);
     box(P.strip, 0.2 - IN, IN - 0.2, 4.24, 4.26, n * 0.4, n * 0.54);
-    for (const d of SIDES) box(P.strip, d * IN, d * Math.min(HALF - 0.3, d > 0 ? b : HALF), LINTEL + 0.06, LINTEL + 0.08, n * 0.5, n * 0.64);
+    for (const d of SIDES) box(P.strip, d * IN, d * Math.min(HALF - 0.3, d > 0 ? x1 : HALF), LINTEL + 0.06, LINTEL + 0.08, n * 0.5, n * 0.64);
   }
   box(P.under, -IN, IN, DEEP - 0.06, LOWER - 0.02, 0.06 - W, W - 0.06);
   box(P.floor, -IN, IN, LOWER - 0.02, LOWER, 0.05 - W, W - 0.05);
@@ -94,16 +93,16 @@ const face = (y: number) => HALF - (y > WAIST ? 1.75 * ((y - WAIST) / (CROWN - W
 function nose() {
   const { wrap, onFace, ahead } = HULL.nose(CAB, face, 3.4), glass = steps(WAIST, BROW, 5);
   wrap(steps(0.28, FOOT + 0.17, 3), P.apron);
-  wrap(steps(FOOT + 0.17, 1.5, 3), P.red);
-  // A black mask holds the windscreen, the lamps and the sign. The sides stay red.
+  wrap(steps(FOOT + 0.17, 1.5, 3), P.yellow);
+  // A black mask holds the windscreen, the lamps and the sign. The sides stay yellow.
   const low = steps(1.5, WAIST, 2), over = steps(BROW, 3.4, 2);
   for (const ys of [low, over]) {
-    wrap(ys, P.red, 0, 0.2);
+    wrap(ys, P.yellow, 0, 0.2);
     wrap(ys, P.black, 0.2, 0.8);
-    wrap(ys, P.red, 0.8, 1);
+    wrap(ys, P.yellow, 0.8, 1);
   }
   for (const [a, b] of [[0.05, 0.14], [0.24, 0.76], [0.86, 0.95]]) wrap(glass, null, a, b);
-  for (const [a, b] of [[0, 0.05], [0.14, 0.2], [0.8, 0.86], [0.95, 1]]) wrap(glass, P.red, a, b);
+  for (const [a, b] of [[0, 0.05], [0.14, 0.2], [0.8, 0.86], [0.95, 1]]) wrap(glass, P.yellow, a, b);
   for (const [a, b] of [[0.2, 0.24], [0.76, 0.8]]) wrap(glass, P.black, a, b);
   wrap(steps(3.4, CANT, 2), P.roof);
   wrap(HULL.roof(), P.roof);

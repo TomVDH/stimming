@@ -1,10 +1,11 @@
 // The lamp sensors: which strips are on. Most sleep at rest.
 // A strip wakes near the pointer, where a turn passes, and round each chosen car.
 // Strip i is bay b on floor f in row r: i = (r * F + f) * B + b. Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { B, ENTRIES, EXITS, F, R } from './dims.ts';
 
 /** The share of strips on at rest, and the seconds that a woken strip and one behind the car stay on. */
-export const SENSE = { rest: 0.08, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 
 const N = B * F * R;
 const bay = (i: number) => i % B, floor = (i: number) => ((i / B) | 0) % F, row = (i: number) => (i / (B * F)) | 0;

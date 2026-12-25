@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const { GARAGE, CALM } = process.env, DT = 0.05, still = () => {};
 if (!GARAGE) {
   // One page holds one garage, and so does one process.
-  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel'], ['library'], ['field'], ['stacker'], ['pencil'], ['sky']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
+  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel'], ['library'], ['library', 1], ['field'], ['field', 1], ['stacker'], ['pencil'], ['sky']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
     const { NODE_TEST_CONTEXT, ...env } = process.env;
     const { status, stdout } = spawnSync(process.execPath, ['--test', fileURLToPath(import.meta.url)], { env: { ...env, GARAGE: g, CALM: calm ? '1' : '' }, encoding: 'utf8' });
     assert.equal(status, 0, stdout);
@@ -125,6 +125,39 @@ if (!GARAGE) {
       run.fetch(p);
       for (let i = 0; i < 3; i++) run.stepRun(0, still);
       assert.equal(street.leans.length, 0, `pallet ${p}`);
+    }
+  });
+
+  if (GARAGE === 'field' && !CALM) test('a robot stays in place when the car on its own cell is asked', async () => {
+    const { HANDS, OUTS, PLACES } = await import('../carpark/src/field/dims.ts');
+    let asked = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      start(seed, 0.9);
+      // A car deep in a row, so a robot moves the ones in front.
+      run.fetch([...Array(PLACES).keys()].find(p => p % 6 === 2 && carOn[p] >= 0 && carOn[p - 1] >= 0 && carOn[p + 3] >= 0));
+      let was = null;
+      until(900, t => {
+        const { robots } = run.works, now = robots.map(({ x, z }) => ({ x, z }));
+        for (const [i, { x, z }] of now.entries()) if (was) assert.ok(Math.hypot(x - was[i].x, z - was[i].z) < 0.6, `robot ${i} jumps at ${t}`);
+        was = now;
+        // The robot lets this car down now, so it is the next one to take it.
+        for (const [i, r] of robots.entries()) if (r.stage === 'drop' && r.to < OUTS && run.works.wants.length < 3 && asked < 40 && !run.works.wants.some(w => w.c === r.c)) { run.fetch(HANDS + i); asked++; }
+      });
+    }
+    assert.ok(asked > 3);
+  });
+
+  if (CALM && (GARAGE === 'field' || GARAGE === 'library')) test('no robot is drawn on another one', () => {
+    let s = 9;
+    const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    for (const seed of [1, 2, 3]) {
+      start(seed, 1);
+      for (let t = 0; t < 600; t += DT) {
+        if (rnd() < DT / 3) run.fetch(Math.floor(rnd() * 84));
+        run.stepRun(DT, still);
+        const { robots } = run.works;
+        for (const [i, a] of robots.entries()) for (const b of robots.slice(0, i)) assert.ok(a.l !== b.l || Math.hypot(a.x - b.x, a.z - b.z) > 2, `two robots in one place at ${t}`);
+      }
     }
   });
 }

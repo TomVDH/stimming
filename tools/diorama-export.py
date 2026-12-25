@@ -1,7 +1,7 @@
 # Exports a Blender diorama to a glb for the FX lab stage (stimming-eop7).
 import bpy, sys
 # Run: blender -b <scene>_wide_fable.blend --python tools/diorama-export.py -- <out.glb>
-# Then: npx @gltf-transform/cli@4 optimize <out.glb> fxlab/diorama/<scene>.glb --compress meshopt --simplify false
+# Then: npx @gltf-transform/cli@4 optimize <out.glb> shaderbench/diorama/<scene>.glb --compress meshopt --simplify false
 out = sys.argv[sys.argv.index("--") + 1]
 # Volumes do not export to glTF: the fog boxes go.
 for o in list(bpy.data.objects):

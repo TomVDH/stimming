@@ -5,6 +5,9 @@ import { renderer } from '../setup.ts';
 import { G, type N, T } from '../gpu.ts';
 import { scene } from './world.ts';
 
+/** The colours of a car's lamps: front and rear. */
+export const WARM = 0xffe9c8, RED = 0xff2a14;
+
 /** Adds light at the pixel: to is the way to the lamp in world space, color its light there. */
 export type Add = (to: N, color: N) => void;
 type Source = (p: N, add: Add, builder: N) => void;

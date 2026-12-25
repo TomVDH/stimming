@@ -2,26 +2,35 @@
 import { DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
 import { FIG_CARD_VS, FIG_GLSL, figureCards } from '../../../shared/figures.js';
 import { reduced } from '../../../shared/stim.js';
+import { MOST, peopleAt } from '../busy.ts';
 import { makeCrowd } from '../crowd.ts';
+import { opensAt } from '../hour.ts';
+import { folkDone, folkPut, folkStart } from './folk.ts';
 import { FADE, uDark, uReach } from './grey.ts';
 import { rail, riders, SEATS } from './rail.ts';
 import { BUS_SEATS, busRiders, road } from './traffic.ts';
 import { scene } from './world.ts';
 
 // The last cards are for the people who ride in the trains, trams and buses.
-const COUNT = 800, CARDS = COUNT + SEATS + BUS_SEATS;
-export const crowd = makeCrowd(COUNT, rail.all, road);
+// A phone shows half the crowd.
+const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1;
+const COUNT = Math.round(MOST.people * 1.25 * SHARE), CARDS = COUNT + SEATS + BUS_SEATS;
+export const crowd = makeCrowd(COUNT, rail.all, road, 5, peopleAt(opensAt()) * SHARE);
+/** Fills or empties the hub, as crowd.busy() does. */
+export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
 
 const cards = figureCards({ InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry },
   Array.from({ length: CARDS }, (_, i) => crowd.all[i % COUNT]).map(p => ({ x: p.x, y: p.y, z: p.z, s: p.size, build: p.build, pose: p.pose, seed: p.seed, flip: 1 })));
-const spot = cards.getAttribute('aPos'), form = cards.getAttribute('aVar'), stride = new InstancedBufferAttribute(new Float32Array(CARDS * 2), 2);
+const spot = cards.getAttribute('aPos'), form = cards.getAttribute('aVar'), stride = new InstancedBufferAttribute(new Float32Array(CARDS * 3), 3);
 cards.setAttribute('aWalk', stride);
 
 /** The ink and its rim. The Dev sheet (?dev) edits them. */
 export const INK = { body: { value: 0.012 }, rim: { value: 0.16 } };
-const uTime = { value: 0 };
-const vertexShader = `attribute vec2 aWalk;
-varying vec2 vWalk;
+const uTime = { value: 0 }, uDim = { value: 1 };
+/** The people's own light: 1 by day, and less in the dark. */
+export const dim = (k: number) => { uDim.value = k; };
+const vertexShader = `attribute vec3 aWalk;
+varying vec3 vWalk;
 varying vec3 vP;
 ${FIG_CARD_VS}
 void main() {
@@ -29,7 +38,7 @@ void main() {
   vP = figCard(aPos.xyz);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
-const FIGURE = `varying vec2 vWalk;
+const FIGURE = `varying vec3 vWalk;
 varying vec3 vP;
 varying vec2 vQ;
 varying vec4 vVar;
@@ -41,19 +50,19 @@ float figure() {
   return walker(vQ, vWalk.x, vWalk.y, 0.0, -1.0, vVar.x, vVar.y, uTime, vVar.z, hand);
 }`;
 const ink = new ShaderMaterial({
-  uniforms: { uReach, uDark, uTime, uBody: INK.body, uRim: INK.rim },
+  uniforms: { uReach, uDark, uTime, uBody: INK.body, uRim: INK.rim, uDim },
   alphaToCoverage: true,
   // A card is flat, so its front must cast the shadow.
   shadowSide: DoubleSide,
   vertexShader,
   fragmentShader: `${FIGURE}
 uniform vec3 uDark;
-uniform float uBody, uRim;
+uniform float uBody, uRim, uDim;
 void main() {
-  float d = figure(), aa = max(fwidth(d), 0.004), a = smoothstep(aa, -aa, d);
+  float d = figure(), aa = max(fwidth(d), 0.004), a = smoothstep(aa, -aa, d) * vWalk.z;
 ${FADE}
   if (a < 0.02 || gone > 0.995) discard;
-  gl_FragColor = vec4(vec3(uBody + uRim * smoothstep(-0.05, 0.0, d)), a);
+  gl_FragColor = vec4(uDim * vec3(uBody + uRim * smoothstep(-0.05, 0.0, d)), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   gl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);
@@ -66,7 +75,7 @@ const depth = new ShaderMaterial({
   fragmentShader: `#include <packing>
 ${FIGURE}
 void main() {
-  if (figure() > 0.0 || vP.z > uReach.w) discard;
+  if (vWalk.z < 0.5 || figure() > 0.0 || vP.z > uReach.w) discard;
   gl_FragColor = packDepthToRGBA(gl_FragCoord.z);
 }`,
 });
@@ -80,24 +89,29 @@ scene.add(people);
 export function placePeople(az: number) {
   const a = az * Math.PI / 180, rx = Math.cos(a), rz = -Math.sin(a), still = reduced();
   let n = 0;
+  folkStart(CARDS);
   for (const p of crowd.all) {
     if (p.state === 'away') continue;
     // Nobody crosses the arms or holds a can on the move.
     const pose = p.gait > 0.5 && (p.pose === 2 || p.pose === 4) ? 0 : p.pose;
     spot.setXYZW(n, p.x, p.y, p.z, p.size);
     form.setXYZW(n, p.build, pose, p.seed, p.dx * rx + p.dz * rz < 0 ? -1 : 1);
-    stride.setXY(n++, p.ph, still ? 0 : p.gait);
+    if (p.seen > 0.5) folkPut(n, p.x, p.y, p.z, p.size, p.build, pose, p.seed, p.ph, still ? 0 : p.gait);
+    stride.setXYZ(n++, p.ph, still ? 0 : p.gait, p.seen);
   }
   const ride = (k: number, x: number, y: number, z: number, dx: number, dz: number, drives = false) => {
     const p = crowd.all[k];
-    spot.setXYZW(n, x, y, z, drives ? 1 : p.size);
     // A driver is an adult with the arms down.
-    form.setXYZW(n, drives ? 0 : p.build, drives || p.pose === 2 || p.pose === 4 ? 0 : p.pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
-    stride.setXY(n++, 0, 0);
+    const size = drives ? 1 : p.size, build = drives ? 0 : p.build, pose = drives || p.pose === 2 || p.pose === 4 ? 0 : p.pose;
+    spot.setXYZW(n, x, y, z, size);
+    folkPut(n, x, y, z, size, build, pose, p.seed, 0, 0);
+    form.setXYZW(n, build, pose, p.seed, dx * rx + dz * rz < 0 ? -1 : 1);
+    stride.setXYZ(n++, 0, 0, 1);
   };
   riders(ride);
   busRiders((k, x, y, z, dx, dz, drives) => ride(SEATS + k, x, y, z, dx, dz, drives));
   cards.instanceCount = n;
   uTime.value = crowd.t;
+  folkDone(crowd.t);
   spot.needsUpdate = form.needsUpdate = stride.needsUpdate = true;
 }

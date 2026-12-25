@@ -9,8 +9,23 @@
 //     emit: (v, { P }) => { v.y.addAssign(...); },               // changes the velocity at the world point P
 //     dye: ({ d, P, dt, time }) => vec4(...) });                 // d is the dye that flowed in; r smoke, g heat
 //   await gas.compile(); gas.step(1 / 60);
-// gas.noise(p) is fluid3d.ts's vn3(), for the hooks. `cells` along x must be even.
+// Each hook also gets `noise`, which is fluid3d.ts's vn3(). `cells` along x must be even.
 import { FLUID3D_FX } from './fluid3d-fx.js';
+
+// One node for each TSL namespace: a shader can hold the function only once.
+const made = new WeakMap();
+/** Value noise, 0 to 1, one lump for each unit of p: fluid3d.ts's vn3(). */
+export function gasNoise(TSL) {
+  if (made.has(TSL)) return made.get(TSL);
+  const { Fn, vec3, dot, fract, sin, floor, mix } = TSL;
+  const h31 = p => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
+  const noise = Fn(([p]) => {
+    const i = floor(p).toVar(), w = fract(p).toVar(), k = w.mul(w).mul(w.mul(-2).add(3)).toVar(), h = (x, y, z) => h31(i.add(vec3(x, y, z)));
+    return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), k.x), mix(h(0, 1, 0), h(1, 1, 0), k.x), k.y), mix(mix(h(0, 0, 1), h(1, 0, 1), k.x), mix(h(0, 1, 1), h(1, 1, 1), k.x), k.y), k.z);
+  }).setLayout({ name: 'gasNoise', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
+  made.set(TSL, noise);
+  return noise;
+}
 
 export function createFluid3D({
   THREE, TSL, renderer, cells, cell, boxMin,
@@ -23,7 +38,7 @@ export function createFluid3D({
   drift = 1,
   values = {},
 }) {
-  const { Fn, If, vec3, vec4, uvec3, float, uint, uniform, texture3D, storageTexture, textureStore, instancedArray, instanceIndex, dot, fract, sin, floor, mix, max, length, cross } = TSL;
+  const { Fn, If, vec3, vec4, uvec3, float, uint, uniform, texture3D, storageTexture, textureStore, instancedArray, instanceIndex, max, length, cross } = TSL;
   const [NX, NY, NZ] = cells, COUNT = NX * NY * NZ, NF = vec3(NX, NY, NZ), LOW = vec3(...boxMin);
   if (NX % 2) throw new RangeError('fluid3d-tsl: an even number of cells along x');
   const u = { dt: uniform(1 / 60), time: uniform(0), buoyancy: uniform(0), weight: uniform(0), turbulence: uniform(0), turbFreq: uniform(0), vorticity: uniform(0), damping: uniform(0) };
@@ -44,11 +59,7 @@ export function createFluid3D({
   const dyeRead = texture3D(volume('gas dye 1')), dyeWrite = storageTexture(volume('gas dye 2')).toWriteOnly();
   const press = instancedArray(COUNT, 'float'), div = instancedArray(COUNT, 'float');
 
-  const h31 = p => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
-  const noise = Fn(([p]) => {
-    const i = floor(p).toVar(), w = fract(p).toVar(), k = w.mul(w).mul(w.mul(-2).add(3)).toVar(), h = (x, y, z) => h31(i.add(vec3(x, y, z)));
-    return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), k.x), mix(h(0, 1, 0), h(1, 1, 0), k.x), k.y), mix(mix(h(0, 0, 1), h(1, 0, 1), k.x), mix(h(0, 1, 1), h(1, 1, 1), k.x), k.y), k.z);
-  }).setLayout({ name: 'gasNoise', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
+  const noise = gasNoise(TSL);
 
   const cellOf = i => uvec3(i.mod(NX), i.div(NX).mod(NY), i.div(NX * NY));
   /** A grid at a cell's middle; past the walls the last cell stands. */
@@ -76,7 +87,7 @@ export function createFluid3D({
       v.addAssign(cross(eta.div(length(eta).add(1e-5)), F(curl, c).xyz).mul(u.vorticity).mul(cell).mul(k).mul(u.dt));
     });
     v.mulAssign(max(u.damping.mul(u.dt).oneMinus(), 0));
-    emit(v, { P, s, dt: u.dt, time: u.time });
+    emit(v, { P, s, dt: u.dt, time: u.time, noise });
     // The floor is solid; the far walls and the roof let gas out.
     If(c.y.equal(uint(0)), () => { v.y.assign(max(v.y, 0)); });
     textureStore(force, c, vec4(v, 0)).toWriteOnly();
@@ -116,7 +127,7 @@ export function createFluid3D({
   const dyePass = kernel(() => {
     const c = cellOf(instanceIndex), pc = vec3(c).add(0.5), P = LOW.add(pc.mul(cell)).toVar(), v = F(vel, c).xyz.toVar();
     const d = dyeRead.sample(pc.sub(v.mul(u.dt).div(cell)).div(NF)).level(0).toVar();
-    textureStore(dyeWrite, c, dye({ d, P, v, pc, dt: u.dt, time: u.time })).toWriteOnly();
+    textureStore(dyeWrite, c, dye({ d, P, v, pc, dt: u.dt, time: u.time, noise })).toWriteOnly();
   });
 
   const wipe = kernel(() => {

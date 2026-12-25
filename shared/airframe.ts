@@ -1,7 +1,7 @@
 // @ts-nocheck: the kit builds plain arrays; its numbers need no types.
 // A twin-engine jet built in code: 38 m long, 35 m wide, no brand. Both renderers draw it.
 // The nose is +z and up is +y, so the left wing is +x.
-// Each vertex carries aPart, its paint. fxlab/scenes/airliner.ts paints it in TSL, albedo/src/plane.ts in GLSL.
+// Each vertex carries aPart, its paint. shaderbench/scenes/airliner.ts paints it in TSL, albedo/src/plane.ts in GLSL.
 import type * as Three from 'three';
 
 /** The three.js classes the kit needs. */

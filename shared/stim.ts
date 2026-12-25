@@ -86,6 +86,8 @@ export type SliderRow = RowBase & {
     min?: number;
     max?: number;
     step?: number;
+    // Dev rows: value × scale, to the decimals, then the suffix.
+    unit?: readonly [scale: number, suffix: string, decimals: number];
     onInput?: (value: number) => void;
 };
 export type ChoiceRow = RowBase & {

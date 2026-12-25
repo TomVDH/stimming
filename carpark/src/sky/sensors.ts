@@ -1,12 +1,13 @@
 // The lamp sensors of the Sky garage: which lamps are on. Each car's room, each living room and each car lift has one.
 // A few rooms of cars are lit at rest. A living room is lit while its owner is at home and awake.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { FLATS, FLOORS, levelOf, sideOf } from './dims.ts';
 
 /** The lamps of the cars' rooms come first, then those of the living rooms, then those of the two car lifts. */
 export const LAMPS = 2 * FLATS + 2;
 /** The share of the cars' rooms lit at rest, the seconds that a woken lamp and one behind a car stay on, and the share of owners who are awake. */
-export const SENSE = { rest: 0.3, stay: 20, trail: 2.5, awake: 0.62 };
+export const SENSE = { ...RULE, awake: 0.62 };
 
 const rests = new Uint8Array(LAMPS), off = new Float64Array(LAMPS), seen = new Float64Array(LAMPS);
 /** Sets how many lamps are on at rest, spread evenly over the tower. */

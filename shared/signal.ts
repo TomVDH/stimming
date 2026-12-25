@@ -414,7 +414,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             input.addEventListener('input', () => { handle.set(Number(input.value), true); sync(); });
             syncers.push(() => {
                 input.value = String(handle.value);
-                v.textContent = Number(handle.value).toFixed(dp);
+                v.textContent = row.unit ? (Number(handle.value) * row.unit[0]).toFixed(row.unit[2]) + row.unit[1] : Number(handle.value).toFixed(dp);
                 input.style.setProperty('--v', `${((Number(input.value) - min) / (max - min || 1)) * 100}%`);
             });
             el.append(input, v);

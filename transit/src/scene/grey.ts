@@ -1,5 +1,5 @@
 // The block's parts: part lists, one tone a part, the fade to the dark and the cuts.
-import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
@@ -10,7 +10,7 @@ import { DARK, scene } from './world.ts';
 export const GREY = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x5f6061), bed: new Color(0x807e79),
   glass: new Color(0x30353a),
   grass: new Color(0x66764a), leaf: new Color(0x53663f), bark: new Color(0x5a5047), cream: new Color(0xeae3cc), ochre: new Color(0xd6a03c), lilac: new Color(0x9c78b0),
-  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b) };
+  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b), yellow: new Color(0xe3a81a), black: new Color(0x1e2022) };
 export type Tone = keyof typeof GREY;
 
 // Solid parts never open. A wire is too thin to cast a clean shadow. A wall opens when it faces the camera.
@@ -117,6 +117,8 @@ export const uReach = { value: new Vector4(80, 78, 60, 30) };
 const LIT = 0.5;
 // The background skips the tone map, so its colour goes in as the screen shows it.
 export const uDark = { value: new Color().copyLinearToSRGB(DARK) };
+/** The light on a cut face. It goes down with the day. */
+export const uCut = { value: 1 };
 // An open wall leaves a stub of this height.
 const STUB = 0.25;
 const n = (v: number) => v.toFixed(4);
@@ -153,17 +155,22 @@ function paint(k: Kind) {
   const side = k === 'tubeA' ? SIDE.A : SIDE.B, floor = k === 'tubeA' ? FLOOR.subA : FLOOR.subB;
   // The shelters' panes let the view through.
   if (k === 'pane') Object.assign(m, { transparent: true, opacity: 0.35, depthWrite: false });
-  const own: Record<string, { value: unknown }> = { uDark, uReach };
+  const own: Record<string, { value: unknown }> = { uDark, uReach, uCut };
   if (wall) own.uOpen = OPEN[earth ? 'back' : k as keyof typeof OPEN];
   if (tube) own.uAxis = { value: new Vector3(Math.cos(SUB.turn), floor - SUB.rise + SUB.up, side * Math.sin(SUB.turn)) };
-  m.onBeforeCompile = s => {
+  // What hides or fades a point. The pass that traces the shadows' edges uses it too.
+  const cut = m.userData.cut = (s: Pick<WebGLProgramParametersWithUniforms, 'uniforms' | 'vertexShader' | 'fragmentShader'>) => {
     Object.assign(s.uniforms, own);
     s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
+    s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\nuniform float uCut;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HALVE : ''}`)
+${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HALVE : ''}`);
+  };
+  m.onBeforeCompile = s => {
+    cut(s);
+    s.fragmentShader = s.fragmentShader
       // A cut shows the inside of the far faces: one flat tone reads as solid.
-      .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
+      .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = uCut * vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);');
   };
   dressSkin(m, TONES);
@@ -192,6 +199,8 @@ export function piece(build: () => void): Mesh {
   return m;
 }
 let big: Mesh | null = null, mapped = false;
+/** The solid parts as meshes, for the rays: the thin ones, then the big boxes. */
+export const SOLID: { solid?: Mesh; big?: Mesh } = {};
 /** Puts the big boxes in the shadow map, for when the field casts no shadow. */
 export function mapBig(on: boolean) {
   mapped = on;
@@ -204,6 +213,7 @@ export function weld() {
     // A wall may be open, so it casts no shadow into the block.
     m.castShadow = k === 'solid';
     if (k === 'big') { big = m; mapBig(mapped); }
+    if (k === 'big' || k === 'solid') SOLID[k] = m;
     m.customDepthMaterial = depth;
     m.receiveShadow = true;
     parts[k].length = 0;

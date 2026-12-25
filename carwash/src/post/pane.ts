@@ -182,7 +182,10 @@ void main() {
   float r0 = cwN(rp);
   vec2 rip = vec2(cwN(rp + vec2(0.1, 0.0)) - r0, cwN(rp + vec2(0.0, 0.1)) - r0);
   float soak = smoothstep(A_SOAK - 1.0, A_SOAK - 0.85, uCarS) * (1.0 - smoothstep(A_FOAM - 0.95, A_FOAM - 0.4, uCarS));
-  vec2 bend = (vec2(sgx, sgy) * (0.008 + 0.026 * soak) + rip * (0.05 + 0.12 * soak)) * sheet;
+  // Under the Soak the water runs off in thin streams that bend the view sideways.
+  vec2 tp = vec2(g.x * 70.0, g.y * 5.0 + uSheetT * 1.2);
+  float thin = cwN(tp + vec2(0.1, 0.0)) - cwN(tp);
+  vec2 bend = (vec2(sgx, sgy) * (0.008 + 0.026 * soak) + rip * 0.05 + vec2(thin, 0.0) * 0.1 * soak) * sheet;
   // A wiped film shows the blade's chatter as fine arcs round its pivot.
   if (smear > 0.02) {
     vec2 pr = g - PIV1;
@@ -190,7 +193,8 @@ void main() {
   }
   // Beads and runs: the shared wet glass, in glass metres. Foam covers the beads under it.
   float wet = s0.b * (1.0 - smoothstep(0.05, 0.35, s0.r)) * (1.0 - soak * smoothstep(0.12, 0.6, sheet));
-  vec2 gb = g + vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
+  // The air carries the beads up the rake.
+  vec2 gb = g - vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
   vec2 dropOffset = vec2(0.0);
   float cover = 0.0;
   WgPane wg;

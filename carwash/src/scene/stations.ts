@@ -215,7 +215,9 @@ vec3 bonnet(vec3 d, vec3 Dw, inout float t, vec3 col) {
 // Strips 6 cm wide, rounded and wet; a second layer behind fills the gaps; tips fly out as a fringe.
 // back is the light behind the cloth, which rims its wet edges.
 vec4 cloth(float x, float a, float rr, float seed, vec3 light, vec3 back) {
-  float sx = x / 0.06 + seed, si = floor(sx), sf = fract(sx);
+  // The strips whip sideways as the drum turns, more toward the tips.
+  float whip = (cwN(vec2(x * 3.0 + seed, a * 2.0 - uTime * 5.0)) - 0.5) * 2.4 * rr;
+  float sx = x / 0.06 + seed + whip, si = floor(sx), sf = fract(sx);
   float sx2 = sx + 0.5, si2 = floor(sx2), sf2 = fract(sx2);
   // Sections of five strips share a dye.
   float h = cwH(vec2(floor(si / 5.0), seed)), h2 = cwH(vec2(floor(si2 / 5.0), seed + 1.0));
@@ -452,7 +454,9 @@ vec3 curtain(vec3 E, vec3 D, float tG, float t, float a, vec3 lc, float k, vec3 
     float spray = fan * (0.16 + 0.84 * s2) + thread;
     return mix(col, lit * (0.09 + 0.13 * s1), min(0.85, k * spray));
   }
-  return col * (1.0 - 0.12 * k * top) + lit * (thread * top + drops * 0.2) * k * 0.18;
+  // The rinse falls as broad sheets that the lens blur cannot remove.
+  float wide = abs(a - A_RINSE - 0.2) < 0.01 ? smoothstep(0.3, 0.75, cwN(vec2(H.x * 4.0 + 0.3 * s1, fall * 0.35))) * (0.6 + 0.4 * s1) : 0.0;
+  return col * (1.0 - k * top * (0.12 + 0.3 * wide)) + lit * (thread * top + drops * 0.2 + wide * 1.5) * k * 0.18;
 }
 // The foam fall: a sheet of lather leaves a slot across the tunnel and tears.
 // Lower down it hangs in ropes of mixed widths, which break into clumps.
@@ -525,7 +529,7 @@ vec3 waxMist(vec3 E, vec3 D, float tG, float t, vec3 col) {
   if (abs(H.x) > 2.2 || H.y > 3.0) return col;
   float m = cwFbm(H.xy * 1.4 + vec2(uTime * 0.25, -uTime * 0.45));
   float body = smoothstep(3.0, 1.6, H.y) * smoothstep(0.0, 0.6, H.y);
-  return col * (1.0 - 0.3 * body * uOn.w) + uArchC[6] * 0.05 * smoothstep(0.3, 0.8, m) * body * uOn.w;
+  return col * (1.0 - 0.3 * body * uOn.w) + uArchC[6] * 0.15 * smoothstep(0.3, 0.8, m) * body * uOn.w;
 }
 
 // Light in the air: mist round the tunnel lamps, the sodium cone and its dust, moths and bugs.
@@ -570,8 +574,10 @@ vec3 airGlow(vec3 E, vec3 D, float t, vec3 col) {
       vec3 v = mp - E, lv = LAMP - mp;
       float tm = dot(v, D);
       float r = length(v - D * tm), rad = max(0.004, tm * uPix * 1.1);
-      float cone = smoothstep(0.4, 0.75, lv.y * inversesqrt(dot(lv, lv)));
-      col += uSod * uOut.x * 0.5 * cone * smoothstep(rad, rad * 0.3, r) * min(1.0, 0.006 / rad) / (0.25 + dot(lv, lv) * 0.04);
+      // The motes are dense in the cone, fade out of it, and differ in size.
+      float cone = smoothstep(0.55, 0.97, lv.y * inversesqrt(dot(lv, lv)));
+      float big = fract(hs * 57.0);
+      col += uSod * uOut.x * 0.5 * cone * cone * big * big * smoothstep(rad * 1.8, 0.0, r) * min(1.0, 0.006 / rad) / (0.2 + dot(lv, lv) * 0.2);
     }
     // Bugs circle the lamp's head and the canopy bulbs.
     for (int i = 0; i < 7; i++) {

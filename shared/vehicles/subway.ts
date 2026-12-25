@@ -47,11 +47,11 @@ function rear(d: number) {
   const line = BODY.outline();
   const way = (p: Path) => round(p, -0.6, 0.6, FLOOR, 3, 0.12);
   line.holes.push(way(new Path()));
-  across(line, d * (HALF - 0.03), 0.06, P.metal);
+  across(line, d * (HALF + 0.02), 0.04, P.metal);
   for (let i = 0; i < 4; i++) {
     const o = i % 2 * 0.05, fold = round(new Shape(), -0.8 + o, 0.8 - o, 0.9 + o, 3.14 - o, 0.14);
     fold.holes.push(way(new Path()));
-    across(fold, d * (HALF + 0.035 + i * 0.06), 0.06, P.rubber);
+    across(fold, d * (HALF + 0.065 + i * 0.05), 0.05, P.rubber);
   }
 }
 

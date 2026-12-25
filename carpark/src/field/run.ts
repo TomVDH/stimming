@@ -130,7 +130,8 @@ function wayTo(r: Robot, loaded: boolean, goal: number, pace: number): Run[] | n
 function send(r: Robot, runs: Run[]) {
   const on = r.runs[r.begun - 1];
   r.begun = on && runs[0] === on ? 1 : 0;
-  r.at = runs.at(-1)?.to ?? r.at;
+  // With no way to go, the robot stays on the cell where it stands.
+  r.at = runs.at(-1)?.to ?? on?.to ?? r.runs[0]?.from ?? r.at;
   r.runs = runs;
 }
 
@@ -248,7 +249,10 @@ function drive(r: Robot) {
     const run = r.runs[r.begun++];
     if (r.stage === 'carry') lean(r.c, run, t - run.t0);
   }
-  const run = r.runs[Math.max(0, r.begun - 1)], u = t >= run.t1 ? 1 : t <= run.t0 || reduced() ? 0 : share(run, t);
+  const run = r.runs[Math.max(0, r.begun - 1)], done = t >= run.t1 ? 1 : t <= run.t0 ? 0 : share(run, t);
+  // With reduced motion a robot steps from cell to cell.
+  // So it leaves each cell in time for the next robot.
+  const cells = Math.abs(colOf(run.to) - colOf(run.from)) + Math.abs(rowOf(run.to) - rowOf(run.from)), u = reduced() ? Math.floor(done * cells + 1e-6) / cells : done;
   const mix = (a: number, b: number) => a + (b - a) * u;
   r.x = mix(cellX(colOf(run.from)), cellX(colOf(run.to)));
   r.z = mix(cellZ(rowOf(run.from)), cellZ(rowOf(run.to)));

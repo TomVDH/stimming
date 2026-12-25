@@ -3,6 +3,7 @@
 // A few stay on at rest. A lamp wakes near the pointer, and where a walk round the pit passes.
 // While the machine works, only the lamps over the asked cars are on, so the light runs along with a car.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { LEVELS, RINGS } from './dims.ts';
 
 /** The lamps over ring i, those of one level, and all lamps. */
@@ -15,7 +16,7 @@ export function lampAt(l: number, i: number, a: number) {
   return l * LEVEL + firstOf(i) + ((Math.round(a / (2 * Math.PI) * n) % n) + n) % n;
 }
 /** The share of lamps on at rest, and the seconds that a woken lamp and one behind a car stay on. */
-export const SENSE = { rest: 0.24, stay: 20, trail: 1.2 };
+export const SENSE = { ...RULE };
 const rests = new Uint8Array(LAMPS), off = new Float64Array(LAMPS), seen = new Float64Array(LAMPS);
 /** Sets how many lamps are on at rest, spread evenly round the rings. */
 export function setRest() { for (let i = 0; i < LAMPS; i++) rests[i] = +((i * 0.618033989 + 0.13) % 1 < SENSE.rest); }

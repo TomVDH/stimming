@@ -37,20 +37,24 @@ interface Door {
   goneT: number;
   // The cars on the in lane. The first one drives in next.
   wait: Waiter[];
-  // The cars that still come to the line.
+  // The cars that still come to the line, and the seconds until the next of them shows.
   due: number;
+  gap: number;
   // The shift that this fetch belongs to. Doors of one shift keep in step.
   shift: number;
   // How far the door is open on its clock, 0 to 1.
   open: number;
 }
 const through = (d: number) => site.doors[d].through;
-// Every door but a way out has a next car. The other cars outside stay out of sight.
-const fresh = () => {
-  const away = outside(), doors = site.doors.map((_, d): Door => ({ phase: 'idle', t: 0, p: -1, drive: -1, job: 'swap', gone: -1, goneT: 0,
-    wait: through(d) === 'out' ? [] : away.splice(0, 1).map(c => ({ c, from: WAIT, to: WAIT, t: 0, time: 0 })), due: 0, shift: 0, open: 0 }));
-  return { doors, away };
-};
+// The street starts empty. The first car of each door drives in within this many seconds, each at its own moment.
+const FIRST = 9;
+// The seconds between two cars of one line, at least and at most.
+const GAP = [0.2, 2.6];
+// Every door but a way out calls its next car. The cars outside stay out of sight until then.
+const fresh = () => ({
+  away: outside(),
+  doors: site.doors.map((_, d): Door => ({ phase: 'idle', t: 0, p: -1, drive: -1, job: 'swap', gone: -1, goneT: 0, wait: [], due: through(d) === 'out' ? 0 : 1, gap: FIRST * Math.random(), shift: 0, open: 0 })),
+});
 // The cars behind each door's next car, when its line is full.
 const LINE = site.line ?? 0;
 /** The machine that brings the pallets. */
@@ -79,7 +83,7 @@ export const chosen = () => street.doors.filter(d => d.p >= 0).map(d => d.p);
 export const idle = () => [...street.doors.keys()].filter(d => street.doors[d].phase === 'idle');
 /** Door d waits for pallet p. An empty pallet only takes a new car. Doors of one shift change their cars together. */
 export const serve = (d: number, p: number, shift: number) => { Object.assign(street.doors[d], { phase: 'bring', p, shift, job: carOn[p] < 0 ? 'in' : alone.has(p) ? 'out' : 'swap' }); alone.delete(p); };
-/** Stops every door. A spare car waits outside each one, and the others are out of sight. Call it after fillLot. */
+/** Stops every door and clears the street. The next cars drive in one by one. Call it after fillLot. */
 export function haltStreet() {
   Object.assign(street, fresh());
   street.gates.fill(0);
@@ -171,12 +175,14 @@ function stepCars(dt: number, onArrive: (c: number) => void): boolean {
       }
     }
     // Every way in gets a next car, while there is one.
-    if (through(i) !== 'out' && !d.wait.length && !d.due && d.gone < 0 && street.away.length) d.due = 1;
+    if (through(i) !== 'out' && !d.wait.length && !d.due && d.gone < 0 && street.away.length) { d.due = 1; d.gap = 0; }
     if (d.due) {
       busy = true;
       const last = d.wait.at(-1);
-      if (d.wait.length <= LINE && street.away.length && (!last || waitS(last, last.t) < FAR - ROOM)) {
+      d.gap -= dt;
+      if (d.gap <= 0 && d.wait.length <= LINE && street.away.length && (!last || waitS(last, last.t) < FAR - ROOM)) {
         d.due--;
+        d.gap = GAP[0] + (GAP[1] - GAP[0]) * Math.random();
         join(i, street.away.shift()!, onArrive);
       }
     }

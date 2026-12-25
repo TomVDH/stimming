@@ -1,13 +1,13 @@
 // The lift's trips, as steps: put a pallet away, ride, take the next one, and come down.
 // A new car goes up on the way to the next car, so the lift seldom rides empty.
 // Pure: no three.js, no DOM.
-import { EMPTY, goneAt, timeOf } from '../pace.ts';
+import { EMPTY, goneAt, ELEVATOR, PAD, timeOf } from '../pace.ts';
 import { levelOf, levelY, RACK } from './dims.ts';
 
 export const NONE = -1;
 export type Step = { kind: 'ride'; from: number; to: number } | { kind: 'take' | 'put'; p: number; i: number };
 /** The lift's top speed and pull with a van, a pallet's top speed and pull, and the rest between steps. */
-export const PACE = { lift: 1, pull: 0.6, slide: 0.8, shove: 0.7, pause: 0.4 };
+export const PACE = { lift: ELEVATOR.speed, pull: ELEVATOR.pull, slide: PAD.speed, shove: PAD.pull, pause: 0.4 };
 
 /** The seconds of a ride between two floors, at a pace. */
 export const rideTime = (from: number, to: number, pace: number) => (from === to ? 0 : timeOf(Math.abs(levelY(to) - levelY(from)), PACE.lift, PACE.pull) / pace);

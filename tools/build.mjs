@@ -129,7 +129,9 @@ menuEntries.push('shared/fluid3d.ts', 'shared/fluid3d-tsl.ts', 'shared/fluid3d-f
 // Smoke lobes that ride a gas: WebGPU, its WebGL2 twin, and their front.
 menuEntries.push('shared/billows-tsl.ts', 'shared/billows.ts', 'shared/billows-fx.ts');
 // Eruptions and blasts on that fluid, and their front.
-menuEntries.push('shared/explosion.ts', 'shared/explosion-drive.ts', 'shared/explosion-fx.ts');
+menuEntries.push('shared/explosion-tsl.ts', 'shared/explosion.ts', 'shared/explosion-drive.ts', 'shared/explosion-fx.ts');
+// The parts of a blast on WebGPU.
+menuEntries.push('shared/sources-tsl.ts', 'shared/flame-tsl.ts', 'shared/mist-tsl.ts', 'shared/shockwave-tsl.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
@@ -147,14 +149,20 @@ menuEntries.push('shared/atmosphere-tsl.ts');
 // Its WebGL2 half: the same sky baked with raw GLSL, for three 0.170 toys.
 menuEntries.push('shared/atmosphere-gl.ts');
 menuEntries.push('shared/bay-light.ts');
+// Wet ground: film, puddles and streaks, for WebGL2.
+menuEntries.push('shared/wetground.ts', 'shared/wetground-fx.ts');
 // The surfaces' WebGL2 half.
 menuEntries.push('shared/surfaces-gl.ts');
 // The airplane's geometry and flight paths, for the lab and Albedo.
 menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
 menuEntries.push('shared/surfaces.ts');
+// The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
+menuEntries.push('shared/conditions.ts');
+// Signals and systems: how shared modules connect (stimming-sluc).
+menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
-menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
@@ -175,12 +183,12 @@ menuEntries.push('shared/space-sound.ts');
 menuEntries.push('shared/handles.ts');
 // Traffic sim: paths, lights and drivers, pure maths (stimming-dnsb).
 menuEntries.push('shared/trafficsim.ts');
-// The FX lab scenes build file by file, so each loads on its first pick.
-menuEntries.push(...readdirSync(join(root, 'fxlab/scenes')).filter(f => f.endsWith('.ts')).map(f => `fxlab/scenes/${f}`));
+// The Shader bench scenes build file by file, so each loads on its first pick.
+menuEntries.push(...readdirSync(join(root, 'shaderbench/scenes')).filter(f => f.endsWith('.ts')).map(f => `shaderbench/scenes/${f}`));
 const builds = [
   { entryPoints: [...menuEntries.map(p => ({ in: join(root, p), out: p.replace(/\.ts$/, '') })),
       // The Albedo scene stands on the toy's own island.
-      { in: join(root, 'albedo/src/island.ts'), out: 'fxlab/scenes/island' }], outdir: root, outbase: root,
+      { in: join(root, 'albedo/src/island.ts'), out: 'shaderbench/scenes/island' }], outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
     minify: !dev && process.env.MINIFY === '1', logLevel: 'info' },
   ...toys.map((toy) => options(toy)),

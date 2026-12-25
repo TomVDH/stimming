@@ -1,0 +1,67 @@
+# Guide: give a toy weather
+
+Status: draft, 2026-12-24. Tom reviews. Bean `stimming-vqjw`.
+Start with [README.md](README.md), Every job, every time.
+
+Tom, 2026-12-24: "I am still not confident that we properly got this done, over with and documented for re-use".
+One state holds the storm, the fog, the wind and the clock. Every part of the scene reads from it. No part keeps a wind of its own.
+
+```mermaid
+flowchart LR
+  S[Weather slider] --> C
+  F[Fog slider] --> C
+  T[scene clock] --> C
+  C[makeConditions: one storm, fog, wind, clock]
+  C -->|travel| D[clouds]
+  C -->|wind| R[rain, snow, flags, smoke, flames]
+  C -->|storm| W[sea]
+  C -->|air: haze, fog, sun share| A[sky and fog]
+```
+
+## 1. Make the state
+
+```ts
+import { makeConditions } from '../../shared/conditions.js';
+const wx = makeConditions({ storm: 0.2, fog: 0 });
+```
+
+| Option | Use it when |
+|---|---|
+| `direction` | The scene has no shared sea. With that sea, keep the default: it rolls down `SEA_WIND` and cannot turn. |
+| `mean` | The wind is not `weather().wind`. Open sea: `mean: openSea`, which the fog stills. |
+| `aloft` | The clouds' speed is not right for the place. It takes the mean wind and gives m/s at the clouds. |
+| `air` | The scene reads storm and fog in its own way, as Albedo's bay does (`bayConditions()` in `shared/bay-light.ts`). |
+| `gust` | The scene has gusts of its own, as Tarp wrap's storm swell. A factor round 1 at t seconds. |
+| `time` | The clock does not start at 0. |
+
+## 2. Feed it
+
+- Weather slider: `wx.set({ storm })`. Fog slider: `wx.set({ fog })`.
+- Each frame, before anything draws: `wx.to(seconds)`.
+
+## 3. Read from it
+
+| Part | Module | Call |
+|---|---|---|
+| Clouds | `clouddeck.ts`, `clouddeck-tsl.ts` | `deck.set({ cover: wx.air.clouds })`, `deck.move(wx.time, wx.travel)` |
+| Rain, snow | `precipfield.js` | `move(dt, wx.wind(), pfRain(wx.air.air))` |
+| Sea | `waterscape.ts` | `sea.set({ weather: wx.storm })` |
+| Flags, smoke, flames | the toy | `wx.wind()` with gusts, `wx.steady()` without |
+| Haze, fog, sun | `sky.js`, `bay-light.ts` | `wx.air.haze`, `fogD`, `fogH`, `sunK` |
+
+The time of day is not in this state. `makeSkyWeather({ day, weather })` in `shared/system-skyweather.ts` joins `dayClock()` from `daytime.js` to it, and `env.join()` gives both to each part. Volcano is the first toy on it: `volcano/day.js` has its own colours and sun path. For the real sun, use `sunmoon.js` and `atmosphere.js`.
+
+## 4. Prove it
+
+1. Add the toy to `TOYS` in `tests/conditions.test.mjs`. The test fails when rain, clouds and rollers part ways, or when a file calls `windAt()` itself.
+2. Look in the pane at Weather 0.15, 0.5 and 1. The rain's slant and the clouds go to the same side.
+
+## Where each toy stands
+
+| Toy | On the state |
+|---|---|
+| Albedo, and its Shader bench scene | yes |
+| Flare stack | yes, in `flarestack/src/sea/conditions.ts`: open sea, and clouds of its own |
+| Tarp wrap | yes, in `tarpwrap/conditions.js`: a street with gusts of its own |
+| Transit hub | yes, in `transit/src/conditions.ts`: rain and wet ground, no clouds. The hour comes through `makeSkyWeather()` |
+| Volcano | yes, in `volcano/conditions.js`: ash, clouds, haze and rain. The hour comes through `makeSkyWeather()`, in `volcano/day.js` |

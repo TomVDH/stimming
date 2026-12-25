@@ -7,10 +7,10 @@ import { SRGB_AP0, agxFit, agxSigmoid, toneCurve } from '../shared/tonemap.js';
 import { CURVE_KEYS, CURVE_NAMES, GRADE_FX, GRADE_OFF, GRADE_RANGE, CURVES, WHEELS, curveOn, gradeBaked, gradeFromOutput, gradeIdle, gradeLook, gradeOn } from '../shared/grade-fx.js';
 import { CURVE_AT, HUE_AT, SKIN_HUE, WHEEL_STOP, balance, chromaGain, fromCct, fromOklab, gradeBefore, gradeCurve, hueGain, monotone, planckUv, toCct, toOklab, splitAt, toWheel, uvToXy, whiteUv } from '../shared/gradecolour.js';
 import { LUT_N, gradeColour, gradePixels, gradeTable, lutAt, lutLight, makeGradeLut, readTable, toHalf } from '../shared/gradelut.js';
-import { GRADE_FIGS } from '../fxlab/gradefigs.js';
+import { GRADE_FIGS } from '../shaderbench/gradefigs.js';
 import { CLIP_COLOURS, FALSE_BANDS, gradeCheck } from '../shared/gradecheck.js';
-import { LEVELS, REACH, SCOPES, SKIN_LINE, cbcr, clipped, histogram, vectors, waveform } from '../fxlab/scopes.js';
-import { PATCHES } from '../fxlab/testchart.js';
+import { LEVELS, REACH, SCOPES, SKIN_LINE, cbcr, clipped, histogram, vectors, waveform } from '../shaderbench/scopes.js';
+import { PATCHES } from '../shaderbench/testchart.js';
 
 const near = (a, b, tol, say = '') => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= tol, `${say} ${i}: ${x} is not ${b[i]}`));
 const sdr = aces2(100, REC709);

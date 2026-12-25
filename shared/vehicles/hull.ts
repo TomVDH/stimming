@@ -71,16 +71,18 @@ export function clear(a: number, b: number, at: number[], half: number) {
   if (b > a) out.push([a, b]);
   return out;
 }
-/** Half of a bellows: an end wall at x, then folds to the joint. d is the way to the joint.
+/** Half of a bellows: an end wall that starts at x, then folds to the joint. d is the way to the joint.
+ * The sides and the roof stop at x, so no two faces share a place.
  * way is the opening and fold the bellows' outside, as half width, foot and top. */
 export function bellows(wall: Shape, way: Point, fold: Point, x: number, d: number, long: number, folds: number, end: Finish, rubber: Finish) {
   const open = (s: Path) => round(s, -way[0], way[0], way[1], way[2], 0.1), [w, y0, y1] = fold;
   wall.holes.push(open(new Path()));
-  across(wall, x - d * 0.02, 0.04, end);
+  const thick = 0.04, one = (long - thick) / folds;
+  across(wall, x + d * thick / 2, thick, end);
   for (let i = 0; i < folds; i++) {
     const o = i % 2 * 0.07, s = round(new Shape(), o - w, w - o, y0 + o, y1 - o, 0.16);
     s.holes.push(open(new Path()));
-    across(s, x + d * (i + 0.5) * long / folds, long / folds, rubber);
+    across(s, x + d * (thick + (i + 0.5) * one), one, rubber);
   }
 }
 /** A flat unit with round corners on a roof. */

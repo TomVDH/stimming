@@ -19,6 +19,10 @@ Before three.js or WebGPU work, invoke the matching skill with the Skill tool, a
 - `threejs-loaders`, `threejs-asset-pipeline`, `webgpu-threejs-tsl`
 The pinned versions in `docs/standards/code.md` and the shared modules (AGENTS.md, Direction) win over a skill's advice.
 
+## Shaders
+
+The shader collection is paramount (AGENTS.md, Paramount). Before any shader, effect or post work: read `docs/guides/shader-bench.md`, open the module's card and its Wiring tab, and use the system (`shared/system-*.ts`) when one covers the modules. Brief subagents to do the same.
+
 ## Delegation
 
 Claude leads; Kimi and Gemini take plain work. Before a large plain task (many reads, bulk edits, sweeps), follow `docs/standards/delegation.md` and run `tools/delegate.sh`. Claude checks the diff and commits.

@@ -2,13 +2,18 @@
 // Units are metres.
 // The car points along +x; the origin is on the ground under its centre.
 import {
-  Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
+  RingGeometry,
+  Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, SphereGeometry, TorusGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
   CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
   Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking,
 } from 'three';
 import type { BufferGeometry, Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSkin } from './carbody.js';
+import { compactBody } from './compact.js';
+import { compactWheel } from './compactwheel.js';
+import { LENS, METAL as METALS } from './meshwork.js';
+import type { Coat as CloseCoat } from './meshwork.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR } from './sizes.js';
 import { ROLL_Y } from './springs.js';
@@ -18,6 +23,13 @@ export type Keep = <T extends BufferGeometry | Material | Texture>(o: T) => T;
 
 type Point = number[];
 type Line = Point[];
+/** The surface of a small part: a colour, or one of the car's own materials. */
+type Coat = number | 'dark' | 'paint' | 'red' | 'lamp';
+/** A strip on the side: front, rear, low, high. */
+type Wrap = [Coat, ...number[]];
+/** A strip round an end, 1 for the front, -1 for the rear: low, high, from, to, how far off. See band() in carbody.ts. */
+type Band = [Coat, ...number[]];
+const SILVER = 0xb9bdc1, AMBER = 0xd4620c, CLEAR = 0xc9c9c4;
 /** One kind of car: its size, and its side profile in x and y. */
 interface Kind {
   label: string;
@@ -47,6 +59,22 @@ interface Kind {
   bed?: { from: number; to: number; floor: number };
   /** A hard cover over the bed: its top line, its front and rear from the foot up, and its side windows from front to rear. */
   cover?: { deck: Point[]; nose: Point[]; tail: Point[]; panes: Line; sill: number; head: number };
+  /** Wide spokes in a bright rim, this wide. */
+  spoke?: number;
+  /** Its near body comes from compact.ts. The far body is the one described here. */
+  close?: boolean;
+  /** Dark wheel wells, painted door handles and round mirrors. */
+  neat?: boolean;
+  /** The distance between the wheels' middles. Without it the wheels stand a little inside the body. */
+  track?: number;
+  /** How much narrower the glass is than the body at the belt, both sides together. */
+  inset?: number;
+  /** How far the lower corners of the windscreen and of the rear window stand back from their middles. */
+  bow?: [front: number, rear: number];
+  /** Lines on the top, on both sides: x and z of each end. */
+  creases?: number[][];
+  /** The fuel flap on the left side: front, rear, low, high. */
+  flap?: number[];
   /** The rear flap: its lower and upper edge, and half its width. */
   gate?: number[];
   /** The curved roof's top line, from front to rear. */
@@ -63,7 +91,7 @@ interface Kind {
   /** The door mirror at x and y, then its size. */
   mirror: number[];
   /** The front and back parts: x, y, then the size across x, y and z. An electric car has no grille. */
-  f: { head: number[]; tail: number[]; grille?: number[]; bumpF: number[]; bumpR: number[]; plateF: number[]; plateR: number[] };
+  f: { head: number[]; tail: number[]; grille?: number[]; bumpF: number[]; bumpR: number[]; plateF: number[]; plateR: number[]; plate?: number[]; bands?: Band[]; wraps?: Wrap[] };
 }
 
 // The proportions of a curved body.
@@ -73,6 +101,7 @@ const STYLES = {
   small: { belt: 0.98, draw: 0.06, shoulder: 0.1, lift: 0.12, corner: [[0.22, 0.06], [0.2, 0.05]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.05 * ((y - 0.55) / 0.4) ** 1.6) },
   van: { belt: 1.12, draw: 0.04, shoulder: 0.08, lift: 0.07, corner: [[0.26, 0.06], [0.1, 0.01]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.07 * ((y - 0.55) / 1.4) ** 1.5) },
   // The belt lies under the feet of the wide panels, so they lean with the glass.
+  compact: { belt: 0.92, draw: 0.05, shoulder: 0.07, lift: 0.3, corner: [[0.355, 0.14], [0.28, 0.1]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.03 * ((0.55 - y) / 0.35) ** 2 : 0.05 * ((y - 0.55) / 0.4) ** 1.6) },
   suv: { belt: 1.05, draw: 0.06, shoulder: 0.08, lift: 0.13, corner: [[0.28, 0.07], [0.2, 0.05]] as [Point, Point], lean: (y: number) => (y < 0.65 ? 0.03 * ((0.65 - y) / 0.35) ** 2 : 0.045 * ((y - 0.65) / 0.5) ** 1.6) },
   truck: { belt: 1.22, draw: 0.05, shoulder: 0.06, lift: 0.13, corner: [[0.24, 0.06], [0.09, 0.01]] as [Point, Point], lean: (y: number) => (y < 0.7 ? 0.03 * ((0.7 - y) / 0.35) ** 2 : 0.04 * ((y - 0.7) / 0.5) ** 1.6) },
 };
@@ -282,6 +311,39 @@ KINDS.evsedan = {
   },
 };
 
+// A family sedan of the year 2000. Every number is read from the maker's side, front and top drawings.
+// The front overhang is 0.12 m shorter than the rear one. The glass and the pillars bow in plan.
+KINDS.compact = {
+  label: 'Compact sedan, 2000', style: 'compact', ...CAR.compact, spoke: 0.075, neat: true, close: true, track: 1.475, inset: 0.2, bow: [0.2, 0.22],
+  nose: [[2.1, 0.235], [2.165, 0.33], [2.18, 0.42], [2.175, 0.525], [2.105, 0.57], [2.045, 0.7]],
+  top: [[1.98, 0.777], [1.8, 0.81], [1.5, 0.858], [1.18, 0.897], [0.96, 0.917], [-1.2, 0.955], [-1.6, 1.03], [-1.77, 1.05], [-2.05, 1.045], [-2.17, 1.01], [-2.2, 0.92], [-2.225, 0.7], [-2.285, 0.635], [-2.3, 0.58], [-2.3, 0.42], [-2.2, 0.28], [-2.17, 0.24]],
+  glass: [[1.0, 0.891], [0.22, 1.33], [-1.14, 1.315], [-1.82, 1.045], [-1.77, 0.93], [0.95, 0.85]],
+  lid: [[0.29, 1.336], [0.0, 1.366], [-0.45, 1.378], [-0.85, 1.37], [-1.2, 1.332]],
+  pillars: [[[0.99, 0.9], [0.23, 1.342]], [[-1.545, 0.95], [-1.12, 1.31], [0.64, 0.14]], [[-1.15, 1.312], [-1.84, 1.02]]],
+  posts: [[[-0.29, 0.92], [-0.38, 1.36]], [[-1.04, 0.95], [-1.09, 1.29], [0.03]]],
+  seams: [[[0.775, 0.26], [0.775, 0.9]], [[-0.25, 0.26], [-0.25, 0.93]], [[-1.21, 0.7], [-1.26, 0.955]]],
+  handles: [[-0.09, 0.787], [-1.06, 0.806]],
+  mirror: [0.46, 0.99, 0.13, 0.12, 0.2],
+  creases: [[0.93, 0.55, 1.98, 0.33]], flap: [-1.4, -1.575, 0.727, 0.897],
+  f: {
+    // The lamps, the grille and the bumper lines lie on the skin, so only the plates stand out.
+    head: [], tail: [], bumpF: [], bumpR: [], plateF: [2.19, 0.44], plateR: [-2.225, 0.8], plate: [0.15, 0.31],
+    bands: [
+      // Each headlamp: a dark gap, the clear lens, the reflector that glows, then amber round the corner.
+      ['dark', 1, 0.572, 0.71, 0.352, 1.685, 0.007], [CLEAR, 1, 0.58, 0.702, 0.36, 1.86, 0.012], ['lamp', 1, 0.598, 0.684, 0.44, 0.59, 0.019], [AMBER, 1, 0.58, 0.702, 1.86, 1.7, 0.012],
+      // The grille: a bright frame, a dark field, two bright bars.
+      [SILVER, 1, 0.572, 0.682, 0, 0.32, 0.012], ['dark', 1, 0.586, 0.668, 0, 0.302, 0.017], [SILVER, 1, 0.636, 0.645, 0, 0.302, 0.022], [SILVER, 1, 0.609, 0.618, 0, 0.302, 0.022],
+      // The bumper: the line under the lamps, the slot with the amber lamps, the lower intake.
+      ['dark', 1, 0.55, 0.56, 0, 1.69, 0.014], ['dark', 1, 0.366, 0.424, 0, 0.67, 0.005], [AMBER, 1, 0.372, 0.418, 0.39, 0.655, 0.01], ['dark', 1, 0.27, 0.338, 0, 0.5, 0.005],
+      // Each tail lamp is red over clear and runs round the corner.
+      ['dark', -1, 0.707, 0.932, 0.312, 1.93, 0.003], ['red', -1, 0.8, 0.925, 0.32, 1.945, 0.007], [CLEAR, -1, 0.715, 0.793, 0.32, 1.945, 0.007],
+      ['dark', -1, 0.645, 0.654, 0, 1.69, 0.012],
+    ],
+    // The rub strip has the paint, over a dark line. The sill is dark.
+    wraps: [['paint', 0.934, -0.93, 0.488, 0.538], ['dark', 0.934, -0.93, 0.478, 0.488], ['dark', 0.93, -0.93, 0.199, 0.253]],
+  },
+};
+
 /** The kinds a toy can ask for, each with its label. single: it has one body only. steel: it has no paint, so its colour stays. */
 export const CARS: Readonly<Record<string, { label: string; single: boolean; steel: boolean }>> = Object.freeze(Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, { label: v.label, single: !v.roof, steel: v.style === 'flat' }])));
 
@@ -336,10 +398,10 @@ function kit(rig = false) {
 
 // A side profile extruded across the car, with round edges.
 // The bevel grows inwards, so the outline keeps its size.
-function slab(points: Point[], width: number, round: number, size: number, bevels = 6) {
+function slab(points: Point[], width: number, round: number, size: number, bevels = 6, steps = 1) {
   const shape = new Shape(points.map(([x, y]) => new Vector2(x, y)));
   const depth = Math.max(0.01, width - 2 * round);
-  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: round, bevelSize: size, bevelOffset: -size, bevelSegments: bevels, curveSegments: 10 });
+  const g = new ExtrudeGeometry(shape, { depth, steps, bevelEnabled: true, bevelThickness: round, bevelSize: size, bevelOffset: -size, bevelSegments: bevels, curveSegments: 10 });
   g.translate(0, 0, -depth / 2);
   return g;
 }
@@ -374,9 +436,9 @@ const CUTS = {
 function roundBody(k: Kind, far: boolean) {
   const half = k.W / 2, end = -k.L / 2 + 0.1, tail = k.top.filter(([x]) => x < end), { belt, lift, lean, draw, corner, shoulder } = STYLES[k.style as keyof typeof STYLES];
   const front = Math.max(...k.nose.map(p => p[0])), rear = Math.min(...tail.map(p => p[0])), arches = [k.wb / 2, -k.wb / 2].map(x => ({ x, y: k.r, r: k.r + 0.07 }));
-  const cuts = far ? CUTS.far : CUTS.near;
+  const cuts = far ? CUTS.far : k.neat ? { ...CUTS.near, rows: 6 } : CUTS.near;
   const body = makeSkin({
-    half, arches, nose: k.nose, tail, lean, draw, corner, shoulder, crown: 0.02,
+    half, arches, nose: k.nose, tail, lean, draw, corner, shoulder, crown: 0.02, wells: k.neat,
     cuts, bed: k.bed && { from: k.bed.from, floor: k.bed.floor, rail: 0.045, shut: !!k.cover },
     deck: [[front, k.nose[k.nose.length - 1][1] + 0.03], ...k.top.filter(([x]) => x >= end), [rear, tail[0][1]]],
     foot: x => (x > k.wb / 2 || x < -k.wb / 2 ? k.nose[0][1] : k.sill ?? 0.2),
@@ -384,7 +446,8 @@ function roundBody(k: Kind, far: boolean) {
   // The glass and the roof draw in towards the top.
   const narrow = (y: number) => 1 - lift * Math.max(0, y - belt) / (k.H - belt);
   const [a, b] = [k.lid[0], k.lid[k.lid.length - 1]], roof = makeSkin({
-    half: (k.W - 0.26) / 2 * narrow(a[1]), nose: [[a[0], 0]], tail: [[b[0], 0]], deck: k.lid, foot: (_x, top) => top - 0.07, lean: () => 0, draw: 0,
+    // A roof over leaning glass is as wide as the glass at the roof's lower edge.
+    half: k.inset ? (k.W - k.inset) / 2 * narrow(a[1] - 0.07) + 0.014 : (k.W - 0.26) / 2 * narrow(a[1]), nose: [[a[0], 0]], tail: [[b[0], 0]], deck: k.lid, foot: (_x, top) => top - 0.07, lean: () => 0, draw: 0,
     corner: [[0.07, 0.015], [0.07, 0.02]], shoulder: 0.045, crown: 0.015, cuts: far ? CUTS.farLid : CUTS.lid,
   });
   return { body, roof: roof.geometry, narrow };
@@ -411,12 +474,25 @@ function coverOf({ W, cover }: Kind, far: boolean) {
   return { shell: shell.geometry, glass };
 }
 
+/** The height of the highest face over a place. */
+function topAt(g: BufferGeometry, x: number, z: number) {
+  const { array: p } = g.attributes.position;
+  let top = -Infinity;
+  for (let t = 0; t < p.length; t += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = p.slice(t, t + 9), d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(d) < 1e-9) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) top = Math.max(top, u * ay + v * by + (1 - u - v) * cy);
+  }
+  return top;
+}
+
 // The tyre's cross-section, turned about the axle.
-function tyreGeo(r: number, far: boolean) {
+function tyreGeo(r: number, far: boolean, cuts = 28) {
   const w = 0.11, rim = r * 0.66;
   const pts = [[rim, -w], [r - 0.03, -w], [r - 0.006, -w + 0.016], [r, -w + 0.05], [r, w - 0.05], [r - 0.006, w - 0.016], [r - 0.03, w], [rim, w]];
   // A far tyre keeps only the walls and the tread.
-  const g = new LatheGeometry((far ? [pts[0], pts[3], pts[4], pts[7]] : pts).map(([a, b]) => new Vector2(a, b)), far ? 14 : 28);
+  const g = new LatheGeometry((far ? [pts[0], pts[3], pts[4], pts[7]] : pts).map(([a, b]) => new Vector2(a, b)), far ? 14 : cuts);
   g.rotateX(Math.PI / 2);
   return g;
 }
@@ -479,6 +555,58 @@ function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: num
   };
   m.customProgramCacheKey = () => `car-rig-${lamp}`;
 }
+/** The finishes of the painted body. */
+export const FINISHES = { gloss: 'Gloss', metal: 'Metallic', pearl: 'Pearlescent' } as const;
+export type Finish = keyof typeof FINISHES;
+// Pearl: the hue turns as the paint turns away from the eye, and thin layers add a coloured sheen.
+// Blue turns to violet, red to wine and yellow to copper.
+const PEARL = /* glsl */`
+vec3 pearl( vec3 c, float facing ) {
+  float f = 1.0 - facing, a = ( c.b > c.r ? 1.15 : -0.6 ) * smoothstep( 0.08, 0.85, f );
+  const vec3 k = vec3( 0.57735 );
+  vec3 turned = max( vec3( 0.0 ), c * cos( a ) + cross( k, c ) * sin( a ) + k * dot( k, c ) * ( 1.0 - cos( a ) ) );
+  vec3 sheen = 0.5 + 0.5 * cos( 6.2832 * ( f * 0.7 + vec3( 0.55, 0.3, 0.02 ) ) );
+  return turned + sheen * ( 0.05 + 0.45 * dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * smoothstep( 0.1, 0.75, f );
+}
+`;
+// Metal: the paint is bright face-on and dark at the edge. Small flakes glint as the eye moves.
+// A flake is never smaller than a pixel, and it fades with distance.
+const METAL = /* glsl */`
+varying vec3 vFlake;
+vec3 metal( vec3 c, float facing, vec3 eye ) {
+  float px = max( length( fwidth( vFlake ) ), 1e-5 ), size = max( 0.0015, 0.7 * px );
+  float cell = exp2( ceil( log2( size ) ) );
+  vec3 id = floor( vFlake / cell );
+  vec3 h = fract( sin( vec3( dot( id, vec3( 127.1, 311.7, 74.7 ) ), dot( id, vec3( 269.5, 183.3, 246.1 ) ), dot( id, vec3( 113.5, 271.9, 124.6 ) ) ) ) * 43758.5453 );
+  float glint = smoothstep( 0.86, 1.0, fract( h.x + dot( eye, h - 0.5 ) * 3.0 ) ) * smoothstep( 0.03, 0.004, px );
+  return c * ( mix( 0.45, 2.1, facing * facing ) + 0.9 * glint * facing );
+}
+`;
+/** Gives a body its finish. Call it after rigged(). */
+function finished(m: MeshPhysicalMaterial, finish: Finish) {
+  if (finish === 'gloss') return;
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.roughness = 0.34;
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    if (finish === 'metal') {
+      s.vertexShader = 'varying vec3 vFlake;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vFlake = position;\n#include <begin_vertex>');
+      s.fragmentShader = METAL + s.fragmentShader.replace('#include <lights_physical_fragment>', 'vec3 toEye = normalize( vViewPosition );\ndiffuseColor.rgb = metal( diffuseColor.rgb, saturate( dot( normal, toEye ) ), toEye );\n#include <lights_physical_fragment>');
+    } else s.fragmentShader = PEARL + s.fragmentShader.replace('#include <lights_physical_fragment>', 'diffuseColor.rgb = pearl( diffuseColor.rgb, saturate( dot( normal, normalize( vViewPosition ) ) ) );\n#include <lights_physical_fragment>');
+  };
+  m.customProgramCacheKey = () => `${key}|${finish}`;
+}
+/** Makes glass that shows the cabin. A reflection hides what is behind it. */
+function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412) {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  Object.assign(m, { transparent: true, opacity, depthWrite: false, metalness: 0 });
+  m.color.set(colour);
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float shine = clamp( dot( totalSpecular, vec3( 0.4 ) ), 0.0, 1.0 );\ndiffuseColor.a = diffuseColor.a + ( 1.0 - diffuseColor.a ) * shine;\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => `${key}|clear`;
+}
 /** The body's place in a car as a matrix, the same as the shader's, for parts that a toy adds. */
 export const swayMatrix = (out: Matrix4, { y, pitch: p, roll: r }: { y: number; pitch: number; roll: number }): Matrix4 => out.set(1, -p, 0, ROLL_Y * p, p, 1, r, y, 0, -r, 1, ROLL_Y * r, 0, 0, 0, 1);
 
@@ -486,6 +614,8 @@ export interface CarOptions {
   /** A key of CARS. */
   kind?: string;
   paint?: number | Color;
+  /** How the painted body takes the light: a key of FINISHES. */
+  finish?: Finish;
   seed?: number;
   /**
    * The wheels roll and the body leans. Give each geometry with a hub a per-instance
@@ -510,7 +640,7 @@ export interface Car {
   wb: number; track: number;
 }
 /** Builds one car. */
-export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = false, far = false, round = false, lamps = null }: CarOptions = {}): Car {
+export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', seed = 1, rig = false, far = false, round = false, lamps = null }: CarOptions = {}): Car {
   const own = KINDS[kind];
   if (lamps && !rig) throw new RangeError('makeCar: lamps need rig');
   if (!own) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
@@ -528,13 +658,57 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   const tail = keep(new MeshStandardMaterial({ color: 0x5a0d0a, roughness: 0.15, metalness: 0.2 }));
   const plate = keep(new MeshStandardMaterial({ color: 0xb9b8ae, roughness: 0.45 }));
 
+  // Materials that only a close-up body has.
+  const more: MeshStandardMaterial[] = [];
+  // Small coloured parts share one material, so they add one draw.
+  let bits: Material | null = null;
+  const coat = (c: Coat, g: BufferGeometry): Material => {
+    if (typeof c === 'string') return { dark: trim, paint: body, red: tail, lamp: chrome }[c];
+    const { r, g: green, b } = new Color(c), n = g.attributes.position.count, a = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) a.set([r, green, b], 3 * i);
+    g.setAttribute('color', new Float32BufferAttribute(a, 3));
+    return bits ??= keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 }));
+  };
+  if (k.close && !far) {
+    const metal = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 1 })), lens = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.03 }));
+    Object.assign(chrome, { roughness: 0.07, metalness: 1 }).color.set(0xeef1f3);
+    tail.color.set(0xb8130f);
+    more.push(metal, lens);
+    /** Gives each corner of a part one colour. */
+    const tint = (g: BufferGeometry, c: number, alpha: number | null = null) => {
+      const { r, g: green, b } = new Color(c), n = g.attributes.position.count, k = alpha === null ? 3 : 4, a = new Float32Array(k * n);
+      for (let i = 0; i < n; i++) a.set(alpha === null ? [r, green, b] : [r, green, b, alpha], k * i);
+      g.setAttribute('color', new Float32BufferAttribute(a, k));
+    };
+    const own = (c: CloseCoat, g: BufferGeometry): Material => {
+      if (typeof c === 'number') return coat(c, g);
+      if (c in LENS) { const [hex, alpha] = LENS[c as keyof typeof LENS]; tint(g, hex, alpha); return lens; }
+      if (c in METALS) { tint(g, METALS[c as keyof typeof METALS]); return metal; }
+      return { paint: body, dark: trim, glass, chrome, tail, plate, tyre }[c as 'paint'];
+    };
+    for (const [c, g] of compactBody()) { K.put(own(c, g), g, K.at(0, 0, 0)); g.dispose(); }
+    const wheel = compactWheel(k.r), steer = (r() - 0.5) * 0.3;
+    for (const x of [k.wb / 2, -k.wb / 2]) for (const z of [1, -1]) {
+      const W = new Matrix4().compose(new Vector3(x, k.r, z * k.track! / 2), new Quaternion().setFromEuler(new Euler(0, x > 0 ? steer : 0, 0)), new Vector3(1, 1, 1));
+      // The left wheels show the same face, turned round.
+      const placed = W.clone().multiply(new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI));
+      for (const [c, g] of wheel) K.put(own(c, g), g, placed, W);
+    }
+    wheel.forEach(([, g]) => g.dispose());
+    return done(null);
+  }
+
   // The body, a narrower glasshouse, and the roof panel over it.
-  const gw = k.W - 0.3, wedge = flat ? makeWedge({ ...k, half: k.W / 2, axle: k.wb / 2, sill: k.sill! }) : null;
-  const hull = wedge ?? (round || !k.roof ? roundBody(k, far) : null), house = wedge?.glass ?? slab(k.glass, gw, 0.1, 0.03, (far ? 2 : 6) / (k.cover || k.clad ? 2 : 1));
-  /** Draws a part of the glasshouse in towards the roof. */
+  const gw = k.W - (k.inset ?? 0.3), wedge = flat ? makeWedge({ ...k, half: k.W / 2, axle: k.wb / 2, sill: k.sill! }) : null;
+  const hull = wedge ?? (round || !k.roof ? roundBody(k, far) : null), house = wedge?.glass ?? slab(k.glass, gw, 0.1, 0.03, (far ? 2 : 6) / (k.cover || k.clad || k.f.bands ? 2 : 1), k.bow ? (far ? 2 : 4) : 1);
+  /** Draws a part of the glasshouse in towards the roof, and bows its front and rear. */
   const narrow = <G extends BufferGeometry>(g: G): G => {
-    const p = g.attributes.position;
-    if (hull) for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * hull.narrow(p.getY(i)));
+    const p = g.attributes.position, [, [front], [rear]] = k.glass, foot = k.glass[0][0], back = Math.min(...k.glass.map(q => q[0]));
+    if (hull) for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), out = (2 * z / gw) ** 2;
+      if (k.bow) p.setX(i, x - k.bow[0] * out * Math.max(0, (x - front) / (foot - front)) + k.bow[1] * out * Math.max(0, (rear - x) / (rear - back)));
+      p.setZ(i, z * hull.narrow(p.getY(i)));
+    }
     return g;
   };
   if (hull) {
@@ -551,7 +725,6 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     if (!far && !flat) for (const x of [-1, 1]) K.box(trim, 2 * k.r + 0.16, k.r, k.W - 0.36, x * k.wb / 2, 1.5 * k.r + 0.072, 0);
     const { lining } = hull.body;
     if (lining) { K.put(trim, lining, K.at(0, 0, 0)); lining.dispose(); }
-    hull.body.geometry.dispose();
     hull.roof?.dispose();
   } else {
     const shell = new ExtrudeGeometry(bodyShape(k), { depth: k.W - 0.32, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.09, bevelOffset: -0.09, bevelSegments: far ? 2 : 7, curveSegments: far ? 6 : 14 });
@@ -587,14 +760,14 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     K.put(trim, g, one);
     g.dispose();
   };
-  /** A dark strip on the side between two lines of points, this far off the body. */
-  const strip = (inner: Line, outer: Line, z: number, off = 0.012) => {
+  /** A strip on the side between two lines of points, this far off the body. */
+  const strip = (inner: Line, outer: Line, z: number, off = 0.012, c: Coat = 'dark') => {
     const g = new PlaneGeometry(1, 1, inner.length - 1, 1), p = g.attributes.position;
     [...outer, ...inner].forEach(([x, y], i) => p.setXYZ(i, x, y, z * (skin(x, y) + off)));
     // The plane faces +z when its first line runs left to right on top.
     if ((inner[0][0] > inner[inner.length - 1][0]) === z > 0) { const at = g.index!; for (let i = 0; i < at.count; i += 3) { const a = at.getX(i); at.setX(i, at.getX(i + 1)); at.setX(i + 1, a); } }
     g.computeVertexNormals();
-    K.put(trim, g, one);
+    K.put(coat(c, g), g, one);
     g.dispose();
   };
   /** A pillar from a to b that leans with the glass. It ends under the curved roof. */
@@ -610,7 +783,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
   };
   for (const z of [-1, 1]) {
     for (const p of k.pillars) if (hull) pillar(body, p, 0.06, z, p[2]); else K.beam(body, p[0], p[1], 0.075, 0.09, z * side);
-    for (const p of k.posts) if (hull) pillar(trim, p, 0.08, z); else K.beam(trim, p[0], p[1], 0.08, 0.09, z * side);
+    for (const p of k.posts) if (hull) pillar(trim, p, p[2]?.[0] ?? 0.08, z); else K.beam(trim, p[0], p[1], 0.08, 0.09, z * side);
     for (const [a, b] of k.seams) if (hull) seam(a, b, z); else K.beam(trim, a, b, 0.014, 0.004, z * skin(a[0], a[1]));
     if (k.clad) {
       const w = k.clad, sill = k.sill ?? 0.2, r = k.r + 0.066, n = far ? 6 : 10;
@@ -619,12 +792,42 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
       const a = -k.wb / 2 + r, b = k.wb / 2 - r;
       strip([[a, sill + 0.005], [0, sill + 0.005], [b, sill + 0.005]], [[a, sill + w], [0, sill + w], [b, sill + w]], z);
     }
-    for (const [x, y] of k.handles) if (k.flush) strip([[x - 0.1, y - 0.011], [x + 0.1, y - 0.011]], [[x - 0.1, y + 0.011], [x + 0.1, y + 0.011]], z, 0.003); else K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));
+    for (const [c, a, b, y0, y1] of k.f.wraps ?? []) {
+      const n = far ? 1 : Math.min(a - b > 1 ? 4 : 7, Math.ceil((a - b) / 0.05)), line = (y: number): Line => Array.from({ length: n + 1 }, (_, i) => [b + (a - b) * i / n, y]);
+      strip(line(y0), line(y1), z, a - b > 1 ? 0.008 : 0.016, c);
+    }
+    for (const [x, y] of k.handles) if (k.flush) strip([[x - 0.1, y - 0.011], [x + 0.1, y - 0.011]], [[x - 0.1, y + 0.011], [x + 0.1, y + 0.011]], z, 0.003); else K.box(k.neat ? body : trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));
     const [mx, my, ml, mh, md] = k.mirror;
     // The body's round edge sits in; the mirror foot starts inside.
-    K.box(body, ml, mh, md, mx, my, z * (k.W / 2 - 0.08 + md / 2));
+    if (k.neat) {
+      // A round shell, cut flat where its glass looks back.
+      const g = new SphereGeometry(0.5, far ? 5 : 10, far ? 3 : 6), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setX(i, Math.max(-0.12, p.getX(i)));
+      g.computeVertexNormals();
+      K.put(body, g, K.at(mx, my, z * (k.W / 2 - 0.08 + md / 2), 0, 0, 0, ml * 1.4, mh * 1.15, md * 1.15));
+      g.dispose();
+    } else K.box(body, ml, mh, md, mx, my, z * (k.W / 2 - 0.08 + md / 2));
     K.box(trim, 0.06, 0.05, 0.12, mx + 0.02, my - 0.05, z * (k.W / 2 - 0.1));
   }
+
+  if (k.flap && !far) {
+    const [a, b, y0, y1] = k.flap, w = 0.008, at = (x: number, y: number): Point => [x, y];
+    for (const [x0, x1, l, h] of [[a, b, y0, y0 + w], [a, b, y1 - w, y1], [a, a - w, y0, y1], [b + w, b, y0, y1]]) strip([at(x1, l), at(x0, l)], [at(x1, h), at(x0, h)], -1, 0.004);
+  }
+  if (k.creases && hull && !far) for (const [xa, za, xb, zb] of k.creases) for (const s of [-1, 1]) {
+    const g = new PlaneGeometry(1, 1, 7, 1), p = g.attributes.position, n = 8;
+    for (let i = 0; i < p.count; i++) {
+      const t = (i % n) / (n - 1), x = xa + (xb - xa) * t, z = za + (zb - za) * t + (i < n ? -0.004 : 0.004);
+      p.setXYZ(i, x, topAt(hull.body.geometry, x, z) + 0.004, s * z);
+    }
+    // The plane faces up on one side only, so the other side turns its faces.
+    if (s > 0 !== xb > xa) { const at = g.index!; for (let i = 0; i < at.count; i += 3) { const a = at.getX(i); at.setX(i, at.getX(i + 1)); at.setX(i + 1, a); } }
+    g.computeVertexNormals();
+    K.put(trim, g, one);
+    g.dispose();
+  }
+
+  hull?.body.geometry.dispose();
 
   // The front and the back: lamps, grille, bumpers, blank plates.
   const { head, tail: tl, grille, bumpF, bumpR, plateF, plateR } = k.f;
@@ -637,15 +840,24 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     K.put(mat, g, one);
     g.dispose();
   };
-  for (const z of [-1, 1]) {
-    across(chrome, head, head[4], z * (k.W / 2 - 0.1 - head[4] / 2), 4);
-    across(tail, tl, tl[4], z * (k.W / 2 - 0.08 - tl[4] / 2), 4);
+  if (k.f.bands) for (const [c, end, low, high, from, to, off] of k.f.bands) {
+    // A far car loses the thin lines.
+    if (far && high - low < 0.02) continue;
+    const g = (hull as ReturnType<typeof roundBody>).body.band(end > 0, low, high, from, to, off);
+    K.put(coat(c, g), g, one);
+    g.dispose();
+  } else {
+    for (const z of [-1, 1]) {
+      across(chrome, head, head[4], z * (k.W / 2 - 0.1 - head[4] / 2), 4);
+      across(tail, tl, tl[4], z * (k.W / 2 - 0.08 - tl[4] / 2), 4);
+    }
+    if (grille) across(trim, grille, grille[4], 0, 4);
+    across(trim, bumpF, k.W - 0.08, 0, 12);
+    across(trim, bumpR, k.W - 0.08, 0, 12);
   }
-  if (grille) across(trim, grille, grille[4], 0, 4);
-  across(trim, bumpF, k.W - 0.08, 0, 12);
-  across(trim, bumpR, k.W - 0.08, 0, 12);
-  K.box(plate, 0.02, 0.11, 0.52, plateF[0] + out, plateF[1], 0);
-  K.box(plate, 0.02, 0.11, 0.52, plateR[0] - out, plateR[1], 0);
+  const [ph, pw] = k.f.plate ?? [0.11, 0.52];
+  K.box(plate, 0.02, ph, pw, plateF[0] + out, plateF[1], 0);
+  K.box(plate, 0.02, ph, pw, plateR[0] - out, plateR[1], 0);
 
   if (k.gate && !far) {
     const [y0, y1, z] = k.gate, x = k.f.tail[0] - 0.012;
@@ -664,40 +876,90 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
 
   // Wheels: a tyre, a dark well, a dished rim with five spokes.
   // A parked car rests with its front wheels a little turned.
-  const steer = (r() - 0.5) * 0.3, part = far ? 0.5 : 1, tg = tyreGeo(k.r, far), well = new CylinderGeometry(k.r + 0.05, k.r + 0.05, k.W - 0.36, 20 * part);
-  const disc = new CylinderGeometry(k.r * 0.64, k.r * 0.64, 0.03, 24 * part), hub = new CylinderGeometry(0.05, 0.05, 0.05, 10 * part);
-  const spoke = new BoxGeometry(k.r * 0.5, 0.05, 0.025);
+  const steer = (r() - 0.5) * 0.3, part = far ? 0.5 : 1, tg = tyreGeo(k.r, far, k.neat ? 22 : 28), well = new CylinderGeometry(k.r + 0.05, k.r + 0.05, k.W - 0.36, 20 * part);
+  const disc = new CylinderGeometry(k.r * 0.64, k.r * 0.64, 0.03, (k.neat ? 16 : 24) * part), hub = new CylinderGeometry(0.05, 0.05, 0.05, k.neat ? 6 : 10 * part);
+  const spoke = new BoxGeometry(k.r * 0.5, k.spoke ?? 0.05, 0.025);
+  const ring = k.spoke && !far ? new RingGeometry(k.r * 0.55, k.r * 0.68, 16) : null;
   for (const x of [-k.wb / 2, k.wb / 2]) {
     K.put(trim, well, K.at(x, k.r, 0, Math.PI / 2));
     for (const z of [-1, 1]) {
-      const wz = z * (k.W / 2 - 0.05 - 0.11), turn = x > 0 ? steer : 0;
-      const W = new Matrix4().compose(new Vector3(x, k.r, wz), new Quaternion().setFromEuler(new Euler(0, turn, 0)), new Vector3(1, 1, 1));
+      const wz = z * (k.track ? k.track / 2 : k.W / 2 - 0.05 - 0.11), turn = x > 0 ? steer : 0;
+      const W = new Matrix4().compose(new Vector3(x, k.r, wz), new Quaternion().setFromEuler(new Euler(0, turn, 0)), new Vector3(1, 1, k.track ? 0.9 : 1));
       const local = (m: Matrix4) => new Matrix4().multiplyMatrices(W, m);
       K.put(tyre, tg, W, W);
       K.put(trim, disc, local(K.at(0, 0, z * 0.07, Math.PI / 2)), W);
-      K.put(chrome, hub, local(K.at(0, 0, z * 0.1, Math.PI / 2)), W);
+      if (!(far && k.neat)) K.put(k.spoke ? coat(SILVER, hub) : chrome, hub, local(K.at(0, 0, z * 0.1, Math.PI / 2)), W);
+      if (ring) K.put(coat(SILVER, ring), ring, local(K.at(0, 0, z * 0.1, 0, z > 0 ? 0 : Math.PI)), W);
       for (let i = 0; i < 5; i++) {
         const a = i / 5 * Math.PI * 2 + seed;
-        K.put(chrome, spoke, local(K.at(Math.cos(a) * k.r * 0.32, Math.sin(a) * k.r * 0.32, z * 0.09, 0, 0, a)), W);
+        K.put(k.spoke ? coat(SILVER, spoke) : chrome, spoke, local(K.at(Math.cos(a) * k.r * 0.32, Math.sin(a) * k.r * 0.32, z * 0.09, 0, 0, a)), W);
       }
     }
   }
   [tg, well, disc, hub, spoke].forEach(g => g.dispose());
-  K.build(group, keep);
-  if (rig) {
-    [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
-    if (lamps) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
-    if (face) rigged(face);
-    // The shadow follows the same shape.
-    const depth = keep(rigged(new MeshDepthMaterial({ depthPacking: RGBADepthPacking })));
-    for (const o of group.children) o.customDepthMaterial = depth;
-  }
+  ring?.dispose();
+  return done(face);
 
-  // The contact patch: one transparent quad, flat on the road.
-  const pad = new Mesh(keep(new PlaneGeometry(k.L + 0.5, k.W + 0.5)), keep(new MeshBasicMaterial({ map: contactTexture(keep), transparent: true, depthWrite: false, color: 0x000000 })));
-  pad.rotation.x = -Math.PI / 2;
-  pad.position.y = 0.012;
-  pad.renderOrder = -1;
-  group.add(pad);
-  return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.W - 0.32 };
+  /** Joins the parts, and gives the materials their shaders. */
+  function done(face: Material | null): Car {
+    K.build(group, keep);
+    if (rig) {
+      [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
+      if (lamps) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
+      if (face) rigged(face);
+      if (bits) rigged(bits);
+      more.forEach(rigged);
+      // The shadow follows the same shape.
+      const depth = keep(rigged(new MeshDepthMaterial({ depthPacking: RGBADepthPacking })));
+      for (const o of group.children) o.customDepthMaterial = depth;
+    }
+
+    // The contact patch: one transparent quad, flat on the road.
+    const pad = new Mesh(keep(new PlaneGeometry(k.L + 0.5, k.W + 0.5)), keep(new MeshBasicMaterial({ map: contactTexture(keep), transparent: true, depthWrite: false, color: 0x000000 })));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = 0.012;
+    pad.renderOrder = -1;
+    group.add(pad);
+    if (!flat) finished(body, finish);
+    if (k.close && !far) { clear(glass); clear(more[1], 1, 0xffffff); }
+    return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.track ?? k.W - 0.32 };
+  }
+}
+
+/** The inside of a car, as its driver sees it: the dash, the wheel, the roof lining and the doors. eye: the driver's eye.
+ * The painted body shows only from outside, so a camera at eye looks out through it. Colours are vertex colours. */
+export function makeCabin({ kind = 'sedan', round = false }: { kind?: string; round?: boolean } = {}): { eye: Vector3; geometry: BufferGeometry } {
+  const own = KINDS[kind];
+  if (!own) throw new RangeError(`makeCabin: no kind "${kind}"`);
+  const k: Kind = round ? { ...own, ...own.curve } : own, [[bx, by], [tx, ty]] = k.glass, half = k.W / 2 - 0.2, back = -k.wb / 2 + 0.2;
+  // The driver sits on the left, behind the top of the windscreen.
+  const eye = new Vector3(tx - 0.16, k.H - 0.3, -0.36), list: BufferGeometry[] = [];
+  const add = (g: BufferGeometry, tone: number) => {
+    const p = g.index ? g.toNonIndexed() : g, c = new Color(tone), n = p.attributes.position.count, a = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], 3 * i);
+    p.deleteAttribute('uv');
+    p.setAttribute('color', new Float32BufferAttribute(a, 3));
+    list.push(p);
+  };
+  // The painted deck runs under the cabin, so all of it stands a little higher.
+  const DARK = 0x17191b, SOFT = 0x2b2e31, PALE = 0x6d6c67, dash = Math.max(eye.x + 0.62, bx - 0.75), lap = Math.max(...k.top.filter(([x, y]) => x < bx && x > back && y < eye.y - 0.2).map(p => p[1]), by) + 0.06, top = lap + 0.03;
+  // The dash slopes from the windscreen down to the driver. A hood stands over the dials.
+  const side = new Shape([[bx - 0.06, top], [dash + 0.05, top + 0.015], [dash - 0.03, top - 0.03], [dash - 0.02, top - 0.2], [dash + 0.12, top - 0.45], [bx - 0.06, top - 0.45]].map(([x, y]) => new Vector2(x, y)));
+  add(new ExtrudeGeometry(side, { depth: 2 * half, bevelEnabled: false }).translate(0, 0, -half), DARK);
+  add(new BoxGeometry(0.2, 0.055, 0.36).translate(dash + 0.06, top + 0.035, eye.z), SOFT);
+  add(new BoxGeometry(dash - back, 0.01, 2 * half).translate((dash + back) / 2, lap, 0), DARK);
+  // The wheel leans to the driver.
+  const place = new Matrix4().makeRotationZ(0.42).setPosition(eye.x + 0.46, Math.max(eye.y - 0.3, lap + 0.04), eye.z);
+  const wheel = [new TorusGeometry(0.18, 0.014, 8, 36), new BoxGeometry(0.34, 0.028, 0.016), new BoxGeometry(0.028, 0.18, 0.016).translate(0, -0.09, 0), new CylinderGeometry(0.052, 0.052, 0.034, 18).rotateX(Math.PI / 2)];
+  for (const g of wheel) add(g.rotateY(Math.PI / 2).applyMatrix4(place), DARK);
+  // The roof lining and the doors face in.
+  const lining = (g: PlaneGeometry) => add(g, PALE);
+  lining(new PlaneGeometry(tx - back, 2 * half - 0.12).rotateX(Math.PI / 2).translate((tx + back) / 2, Math.min(ty, k.H - 0.1) - 0.02, 0));
+  for (const s of [-1, 1]) {
+    // The top of each door, under its window.
+    add(new BoxGeometry(bx - back, 0.05, 0.1).translate((bx + back) / 2, lap + 0.02, s * half), SOFT);
+  }
+  const geometry = mergeGeometries(list);
+  list.forEach(g => g.dispose());
+  return { eye, geometry };
 }

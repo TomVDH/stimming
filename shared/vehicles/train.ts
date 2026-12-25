@@ -132,9 +132,6 @@ function side(n: number, x0: number, x1: number) {
 const ROWS: [number, number][] = [[-10.6, 1], [-8.4, -1], [-5.9, 1], [-3.9, -1], [-3.75, 1], [-1.75, -1], [1.75, 1], [3.75, -1], [3.9, 1], [5.9, -1], [8.4, 1], [10.6, -1]];
 /** What each car has between its ends. */
 function shell(x0: number, x1: number) {
-  // The end walls are 0.04 m thick, and the rest stops at them.
-  x0 = Math.max(x0, 0.04 - HALF);
-  x1 = Math.min(x1, HALF - 0.04);
   BODY.vault(x0, x1, P.roof);
   for (const n of SIDES) side(n, x0, x1);
   box(P.under, x0, x1, 0.66, LOW - 0.02, 0.06 - W, W - 0.06);

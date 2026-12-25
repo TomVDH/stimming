@@ -8,6 +8,7 @@ const B = { density: 1, top: 320, marchSteps: 16, sun: 1, flash: 0 };
 export const FOGBANKS_FX = {
   id: 'fogbanks', group: 'Fog banks', defaults: B,
   neutral: { density: 0 },
+  units: { top: [1, ' m', 0] },
   rows: [
     ['density', 'Density', 0, 4, 0.01, B.density, 'Scales fvSea(), the extinction per metre.'],
     ['top', 'Fog top', 20, 600, 1, B.top, 'The height where the fog ends, in metres.'],
@@ -22,6 +23,7 @@ export const FOGBANKS_FX = {
 export const RUSHFOG_FX = {
   id: 'rushfog', group: 'Rushing fog', defaults: RUSH,
   neutral: { puff: 0, drift: 0 },
+  units: { driftH: [1, ' m', 2], near: [1, ' m', 2], far: [1, ' m', 1], tail: [1, ' m', 0] },
   rows: [
     ['puff', 'Turbulence', 0, 0.08, 0.0005, RUSH.puff, 'Density noise stretched along the flow.'],
     ['drift', 'Ground drift', 0, 1.5, 0.01, RUSH.drift, 'Low, fast streaks along the ground.'],
@@ -60,8 +62,9 @@ export const RUSHBODY_FX = {
 } as const satisfies FxSpec;
 
 export const FOG_FX = {
-  id: 'fog', group: 'Fog', defaults: { ...B, ...RUSH, ...BODY },
+  id: 'fog', role: 'effect', group: 'Fog', defaults: { ...B, ...RUSH, ...BODY },
   neutral: { ...FOGBANKS_FX.neutral, ...RUSHFOG_FX.neutral },
+  units: { ...FOGBANKS_FX.units, ...RUSHFOG_FX.units },
   rows: [...FOGBANKS_FX.rows, ...RUSHFOG_FX.rows, ...RUSHBODY_FX.rows],
   sections: [...FOGBANKS_FX.sections, ...RUSHFOG_FX.sections.slice(0, 2), ...RUSHBODY_FX.sections, RUSHFOG_FX.sections[2]],
   backends: { webgl2: 'fogvolume.js', webgpu: 'fogvolume-tsl.js' },

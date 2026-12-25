@@ -60,6 +60,7 @@ __pycache__/
 /shared/volnoise.js
 /shared/oilfire.js
 /shared/clouddeck.js
+/shared/conditions.js
 /shared/ocean.js
 /shared/ocean-recipe.js
 /shared/ocean-sky.js
@@ -78,6 +79,13 @@ __pycache__/
 /shared/explosion.js
 /shared/explosion-fx.js
 /shared/explosion-drive.js
+/shared/explosion-tsl.js
+/shared/sources-tsl.js
+/shared/flame-tsl.js
+/shared/mist-tsl.js
+/shared/wetground.js
+/shared/wetground-fx.js
+/shared/shockwave-tsl.js
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
@@ -93,6 +101,8 @@ __pycache__/
 /shared/probecam.js
 /shared/probecam-tsl.js
 /shared/fx-spec.js
+/shared/signals.js
+/shared/system-skyweather.js
 /shared/fxrows.js
 /shared/film.js
 /shared/film-tsl.js
@@ -178,8 +188,8 @@ shared/lens-fx.js
 .delegate/
 
 # The FX lab scenes build from their sibling TypeScript sources.
-/fxlab/scenes/*.js
-/fxlab/scenes/was/
+/shaderbench/scenes/*.js
+/shaderbench/scenes/was/
 
 # Havoc's New Lite sea: baked waves, 768 MB, kept on the machine that made them.
 /havoc/bakes/

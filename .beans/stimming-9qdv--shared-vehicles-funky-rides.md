@@ -1,0 +1,84 @@
+---
+# stimming-9qdv
+title: 'Shared vehicles: funky rides'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-25T02:21:44Z
+updated_at: 2026-12-25T08:42:36Z
+parent: stimming-9y5h
+---
+
+Tom, 2026-12-24: "lets get some funky rides too -- super cars -- boy racers -- johnny bakskes -- absolute pieces of shit - military vehicles -- as well as an Acura EL 2000 in metallic pthalo green". One kind at a time in City lab, each with his look. No maker's name in a label.
+
+- [x] Compact sedan of 2000, in metallic phthalo green, with the metallic finish
+- [ ] Tom's look at the compact sedan. 2026-12-24: "acura is not good -- pls base on photos you seke -- verify with e first": show him the photos and the list of faults, and wait for his yes before the rework
+- [ ] Supercar
+- [ ] Boy racer
+- [ ] Johnny bakske
+- [ ] Wreck, with the rusty finish
+- [ ] Military vehicles, with the matte finish
+
+## Faults of the compact sedan against photos (2026-12-24)
+
+Photos: youtube.com/watch?v=LLqrjdUj6lE (a green 2000), flickr.com/photos/fodenalpha/37375770924 (side), flickr.com/photos/skinnylawyer/7889965446 (rear), pbrauctions.com/lot/151541/acura-el.
+
+- Body: too soft. No crisp shoulder, no flares, no bonnet creases, no step at the bumper.
+- Glass: plain black, no cabin. The pillars are thick painted beams. The side windows need one arc with a black frame and a bright line.
+- Lamps: flat strips. The real ones have depth, a round reflector and a slanted inner end.
+- Tail: plain bands. The real lamps slope, and the plate sits in a recess.
+- Wheels: thin flat spokes. The real ones are a full five-point star.
+- Paint: too light and too yellow. City lab has no sky for it to mirror.
+
+The rework waits for Tom's yes to the photos.
+
+## Side profile and tail lamps (2026-12-24)
+
+Tom: "acura looks not convining -- tai lights dont look convincing -- we neeed side rofiles". The measured sheet is docs/plans/compact-sedan.svg, drawn by compact-sedan.mjs; its points are the source for the rework. It lies on the maker's side drawing within about 2 cm. The rework waits for his yes to the sheet.
+
+## Tail lamps, second drawing (2026-12-24)
+
+Tom: "impressive but tail lights not quite", with the maker's workshop manual for 1997. Page 20-76 has a straight rear view; page 23-74 has the two lamps. Corrected in compact-sedan.svg: a round outer top corner, a level line between red and clear, a 55 mm step instead of 90 mm, the boot lid's edge nearer the middle, rims, ribs and a reflector.
+
+## The sheet is approved (2026-12-24)
+
+Tom: "yes well done" to the tail lamps; then sides and front; headlamps traced from a photo of a green 2000; "pls grill middle bar is same width -- ensure alignment -- then let's produce". The 3D body follows docs/plans/compact-sedan.mjs. This car may use about 15,000 triangles near; City lab gets a simple sky for its cars.
+
+## The close-up body (2026-12-24)
+
+shared/vehicles/compact.ts builds the near car from the sheet: body, see-through glass, cabin, lamps, grille and five-spoke wheels. It has 21,214 triangles near, above the 15,000 planned; the far car keeps 1,892. City lab's cars mirror a simple sky. Not done: the glass in the WebGPU rig. Tom's look is open.
+
+## Higher fidelity (2026-12-25)
+
+Tom: "lets actually do a better job here -- the headlights etc -", "I want this model to be higher fidelity than the rest", "the trunk and hood etc -- the body looks a lil fucked", "esp hood indentations etc". Checked against close photos. New: a bonnet and boot lid as one smooth height each, with two creases and a crisp rear edge; the bonnet gap along the lamps; headlamps with a housing, bowl and bulb behind a clear cover; ribbed tail lamps behind red and clear covers; a mesh grille; new wheels, tyres, mirrors, handles, seats; darker phthalo green. 127,000 triangles near, 1,892 far. Tom's look is open.
+
+## The boot, corrected (2026-12-25)
+
+Tom: "the slant up on the trunk is not there in real life -- pls consult photos and the diagrammes / manual I sent you". Checked against a straight side photo, a rear corner photo and page 20-76 of the manual. The rear pillar now flows into the side with no rising ledge, the boot lid is level and drops 2 to 3 cm to its rear edge, and the rear window has the width of the manual. Tom's look is open.
+
+## Hood and tail lamps, evened out (2026-12-25)
+
+Tom: "much better pls watch curvature of tail light -- i see a wobble -- same for the pattern of hte hood -- there's an updent central on the hood and we gotta model that well", with the front of the car's Japanese twin (jdmcalifornia.com, frontend-002). The body over the bumpers has its own even outline, front and rear, so the lamps lie on a clean curve. The tail lamp's edge is level, then straight down to its inner end. The hood's middle stands 11 mm proud between two crisp lines that run from the ends of the grille to the cowl. Tom's look is open.
+
+## Front and rear, after Tom's photos (2026-12-25)
+
+Tom: "frint end way too chonky and misaligned -- space above the headlights is a straight angle down", "lets bring a cover over the headlights", "also way too straight edged", with photos of a real car (not in the repo). The hood is up to 3 cm lower and rolls down softly onto the lamps and the grille. The headlamps have a clear cover that stands 4 mm proud, with a round edge. The rear corners and the edge of the boot are round; the plate sits in a deep bay with soft sides; a groove runs round both bumpers. New: round five-spoke wheels and mud flaps, as on that car. Open: its sunroof and its seats with a hole in the headrest. Tom's look is open.
+
+## Body in Blender
+
+- [x] Tom's yes to the bare body shape
+- [x] Cut in lamps, grille, windows, gaps and wheel openings
+- [x] Tom's look at the car with its parts: keep refining, one step at a time
+- [x] Paint: a physically based metallic coat (tinted flakes and pigment under a clear coat), and shapes in City lab's sky for it to mirror. Tom asked for a little duller, then: paint is ok
+- [ ] Thinner panel seams: soft, shallow grooves in paint with a 1 mm dark foot, which run out at the free ends of the hood and the boot lid. On the test page, Tom's look is open
+- [ ] Headlamps: silver dishes, a rolled lip round the bowl, a collared bulb, prisms behind a smooth amber cover in a thin frame, all under a hazy plastic cover. On the test page, Tom's look is open
+- [x] Tail lamps: outline and inner lines measured on the photos, matte red and clear parts, bulb shadows. Tom: lights look good now. The lit lamps get their own test later
+- [ ] Glasshouse and trunk: windshield seal and black border, chrome line, painted mirror corner, recessed side glass, roof grooves and rear window measured on five photos; the boot lid flat with a tight rear fold. On the test page, Tom's look is open
+- [ ] Front bumper and grille, measured on two photos: a flat chrome band with wide lower curves, a grey bezel, a black mesh, a short middle bar, a painted panel with its own seam, a scooped lower opening and two-part amber lamps. On the test page, Tom's look is open
+- [ ] The close body builds in about 1 second: make it faster before it goes in
+- [ ] Tires
+- [ ] A basic interior, from photos
+- [ ] Put the skin in the close car: the 704 cage points ship as code, and the page builds the smooth surface from them
+- [ ] Bring the triangle count back near the budget of 155,000
+
+Tom said GO to Blender for the painted body only. The bare body is fitted to 13 photos at once. The scripts and the model stay outside the repo.

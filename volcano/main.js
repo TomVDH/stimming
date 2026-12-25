@@ -25,6 +25,15 @@ import { filmRows } from '../shared/film-dev.js';
 import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, lookRow, makeLook } from './look.js';
 import { fxDev } from '../shared/fx-presets.js';
 import { makeVillage } from './village.js';
+import { makeRain } from './rain.js';
+import { CELL, courses, LAVA_FX, makeLava } from './lava.js';
+import { applyDay, OPEN, volcanoDay } from './day.js';
+import { makeSkyWeather } from '../shared/system-skyweather.js';
+import { DAYTIME_FX } from '../shared/daytime-fx.js';
+import { STORM0, strength, volcanoConditions } from './conditions.js';
+import { pfRain } from '../shared/precipfield.js';
+import { PRECIP_FX } from '../shared/precip-fx.js';
+import { WEATHER_FX } from '../shared/weather-fx.js';
 import { makeWorld, charge, blast, step as stepWorld, busy, clear, VENT, C_SOUND } from './erupt.js';
 import { height, EYE } from './terrain.js';
 import { volcanoSound } from './sound.js';
@@ -36,9 +45,12 @@ const fail = stage.querySelector('.fail');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
-const windSaved = Number(saved('wind'));
-const WIND0 = 0.45;
-let wind = saved('wind') != null && windSaved >= 0 && windSaved <= 1 ? windSaved : WIND0;
+const stormSaved = Number(saved('storm'));
+// One storm, wind and clock for the ash, the clouds, the haze and the rain.
+const wx = volcanoConditions(saved('storm') != null && stormSaved >= 0 && stormSaved <= 1 ? stormSaved : STORM0);
+// The sky and weather system joins the hour to that weather. Each part below takes its signals from env.now.
+const day = volcanoDay(OPEN), env = makeSkyWeather({ day, weather: wx }), HOUR = { hour: OPEN };
+const WEATHER = { storm: wx.storm }, RAIN = pfRain(wx.air.wet), DROPS = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'];
 let frozen = reduced();
 
 const MAX_SPARKS = 4000, MAX_PUFFS = 700, MAX_SEGS = 1200;
@@ -46,9 +58,13 @@ const SHUTTER = 0.07;
 
 /* ---------- state ---------- */
 const W = makeWorld({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS });
-W.wind = wind; W.soft = frozen;
+// The crater and the lava streams; each blast feeds them.
+const flow = makeLava(courses(), fxValues(LAVA_FX, ID));
+// Two places on each of the first three streams light the clouds round the summit.
+const LAMPS = [0, 1, 2].flatMap(id => [500, 1150].map(s => { const [x, z] = flow.paths[id].P[Math.round(s / CELL)]; return { id, s, x, y: height(x, z) + 60, z }; }));
+W.wind = strength(wx.storm); W.soft = frozen;
 // ?qa hands the world to a test script.
-if (new URLSearchParams(location.search).has('qa')) globalThis.__volcano = W;
+if (new URLSearchParams(location.search).has('qa')) { globalThis.__volcano = W; globalThis.__lava = flow; }
 
 /* ---------- clouds ---------- */
 // Own is the toy's deck; Shared is shared/clouddeck.ts. Only the Dev sheet switches it.
@@ -59,6 +75,30 @@ function pickClouds(v = cloudsPick) {
   if (v === 'shared' && !deck) { deck = makeDeck(renderer, S.U); S.U.uCdNow.value = deck.overU.uCdNow.value; }
   S.U.uShared.value = v === 'shared' ? 1 : 0;
   S.U.uDeckB.value = DECK.base * 1000;
+  touch();
+}
+
+/* ---------- weather ---------- */
+// The slider, the Dev row and Reset all come here. A new storm sets the drops afresh.
+function setStorm(k, keep = true) {
+  WEATHER.storm = k;
+  wx.set({ storm: k });
+  W.wind = strength(k);
+  Object.assign(RAIN, pfRain(wx.air.wet));
+  for (const id of DROPS) ui.setting?.(`precip.${id}`)?.set(RAIN[id]);
+  ui.setting?.('weather.storm')?.set(k);
+  if (keep) save('storm', k);
+  touch();
+}
+
+/* ---------- time of day ---------- */
+// Reduced motion takes the new hour at once.
+function setHour(h) {
+  HOUR.hour = h;
+  day.clock.to(h);
+  if (frozen) day.clock.snap();
+  ui.setting?.('tod')?.set(h);
+  ui.setting?.('daytime.hour')?.set(h);
   touch();
 }
 
@@ -77,11 +117,16 @@ function setSmoke() { if (built) { plume.look(); touch(); } }
 let keyDown = false;
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'erupt', label: 'Erupt', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
-  slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: wind, onInput: v => { wind = v; W.wind = v; save('wind', v); touch(); } },
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: wx.storm, onInput: v => setStorm(v) },
+  settings: [{ id: 'tod', label: 'Time of day', type: 'slider', min: 0, max: 24, step: 0.01, value: OPEN, onInput: v => setHour(v) }],
   quality: true,
   performance: [lookRow(redraw)],
-  reset: () => { clear(W); plume?.clear(); wind = WIND0; W.wind = wind; save('wind', wind); ui.slider?.set(wind); snd.cancel(); touch(); },
+  reset: () => { clear(W); flow.clear(); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
+    ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
+    ...fxRows(LAVA_FX, flow.K, redraw),
+    ...fxRows(DAYTIME_FX, HOUR, (_k, v) => setHour(v), { only: ['hour'], persist: false }),
+    ...fxRows(PRECIP_FX, RAIN, redraw, { only: DROPS, persist: false }),
     { id: 'clouds', label: 'Clouds', type: 'choice', group: 'Clouds', display: 'segments', value: cloudsPick,
       options: [{ value: 'own', label: 'Own' }, { value: 'shared', label: 'Shared' }], onPick: v => pickClouds(v) },
     ...fxRows(CLOUDDECK_FX, DECK, () => { deck?.set(); pickClouds(); }),
@@ -104,7 +149,7 @@ const kit = audioKit({ sleepMs: 1500 });
 const snd = volcanoSound(kit);
 
 /* ---------- three ---------- */
-let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null;
+let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null, rain = null;
 let cssW = 1, cssH = 1;
 const cam = { pos: new THREE.Vector3(), aim: new THREE.Vector3(), dist: 1150 };
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
@@ -146,7 +191,7 @@ async function setup() {
   canvas.setAttribute('aria-hidden', 'true');
   stage.append(canvas);
   camera = new THREE.PerspectiveCamera(42, 1.6, 5, 90000);
-  S = buildScene({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS, maxSegs: MAX_SEGS });
+  S = buildScene({ maxSparks: MAX_SPARKS, maxPuffs: MAX_PUFFS, maxSegs: MAX_SEGS, flow });
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(S.scene, camera));
@@ -159,6 +204,14 @@ async function setup() {
   S.scene.add(makeVillage(S.U, HAZE));
   plume = makePlume(renderer);
   clouds = makeClouds(renderer, S.scene, S.U, S.terrain.mesh, S.terrain.bombs, HAZE, plume);
+  rain = makeRain(S.U);
+  S.scene.add(rain.mesh);
+  env.join({
+    // The sky, the land, the village, the toy's own clouds and the ash.
+    daytime: now => applyDay(S.U, now, wx.air.closed, plume.ex.uniforms),
+    clouddeck: now => { if (cloudsPick === 'shared') deck.light(now); },
+    precip: (now, dt) => rain.step(frozen ? 0 : dt, now.wind, RAIN, camera),
+  });
   // The ash column is the plume's volume now; the sim's puffs only place the bolts.
   S.puffs.mesh.visible = false;
   makeLook(renderer);
@@ -222,7 +275,7 @@ function upload() {
   U.uFlash.value = W.flash + 0.12 * W.glare;
   U.uCam.value.copy(camera.position);
   plume.glow([L.x, L.y, L.z], W.heat, U.uFlash.value);
-  U.uDim.value = 1;
+  U.uWet.value = wx.air.wet;
   // The brightest bolt lights the air and the land.
   let bolt = 0;
   for (const b of W.bolts) if (b.glow * b.s > bolt) { bolt = b.glow * b.s; U.uBoltPos.value.set(b.x, b.y, b.z); }
@@ -270,8 +323,13 @@ function upload() {
   // The hottest bombs light the ground near them.
   lights.sort((a, b) => b.T * b.size - a.T * a.size);
   const bl = S.terrain.bombs;
-  for (let i = 0; i < MAX_BOMB_LIGHTS; i++) {
-    const s = lights[i];
+  const lamps = flow.any ? LAMPS.length : 0;
+  LAMPS.slice(0, lamps).forEach(({ id, s, x, y, z }, i) => {
+    const c = flow.at(id, s);
+    bl[i].set(x, y, z, 1.6 * flow.K.glow * c.heat ** 2 * Math.min(1, c.depth * 2));
+  });
+  for (let i = lamps; i < MAX_BOMB_LIGHTS; i++) {
+    const s = lights[i - lamps];
     if (s) bl[i].set(s.x, s.y + 1.5, s.z, Math.pow(s.T, 2.4) * s.size * 0.6);
     else bl[i].set(0, -1e4, 0, 0);
   }
@@ -316,17 +374,19 @@ function render(now) {
   camera.position.copy(cam.pos);
   camera.lookAt(cam.aim.x + jx, cam.aim.y + jy, cam.aim.z);
   S.sky.position.copy(camera.position);
+  env.to(W.t);
+  S.lava.show(W.t);
   upload();
   bloom.strength = GLOW.strength * (0.8 + 0.67 * Math.min(1, W.flash * 2));
   grade.uniforms.uGrain.value = frozen ? 0 : frameNo % 97;
   // Film brings its own grain.
   grade.uniforms.uGrainK.value = filmLive() ? 0 : 0.006;
   if (cloudsPick === 'shared') {
-    deck.draw(camera, W.t);
+    deck.draw(camera, wx);
     // The deck swaps two targets, so its map changes each frame.
     S.U.uCdNow.value = deck.overU.uCdNow.value;
   }
-  clouds.draw(camera, W.t);
+  clouds.draw(camera, wx);
   composer.render();
   drawFilm(renderer, camera);
 }
@@ -340,6 +400,8 @@ function step(dt) {
   const amb = frozen ? 0 : timeK;
   const sdt = live ? dt : dt * (frozen ? 0 : timeK);
   if (sdt > 0) stepWorld(W, sdt, { ambient: amb });
+  if (sdt > 0 || flow.moving) flow.step(sdt || dt);
+  W.fill = flow.fill;
   // Rings reach the camera: the boom lands and the frame shakes.
   for (const r of W.rings) {
     if (!r.hit && r.age * C_SOUND >= cam.dist) { r.hit = true; shake = Math.max(shake, r.amp); }
@@ -348,6 +410,7 @@ function step(dt) {
   for (const e of W.events.splice(0)) {
     const d = camera.position.distanceTo(tmp.set(e.x, e.y, e.z));
     const delay = d / C_SOUND, x = panX(e.x, e.y, e.z);
+    if (e.type === 'blast') flow.feed(e.size);
     if (e.type === 'blast') snd.blast(e.size, delay, x, 1.5 + 9 * e.size);
     else if (e.type === 'bolt') snd.thunder(delay, d, x, e.s);
     else if (e.type === 'land') snd.land(e.e, delay, x);
@@ -365,7 +428,7 @@ function drivePlume(dt) {
   // The strongest feed drives the jet, so a new blast shows over an old one.
   const feed = e => e.s * (1 - e.age / e.dur);
   const ash = W.emitters.filter(e => e.kind === 'ash').sort((a, b) => feed(b) - feed(a))[0];
-  const lean = [-0.05 * wind, 1, 0];
+  const lean = [-0.05 * W.wind, 1, 0];
   if (ash) {
     const k = Math.max(0, 1 - ash.age / ash.dur), s = ash.s;
     plume.jet(0, VENT, lean, ventJet(s, k));
@@ -373,7 +436,8 @@ function drivePlume(dt) {
   // The crater steams; the hold thickens it.
   const pr = W.pressure;
   plume.jet(1, [VENT[0], VENT[1] - 20, VENT[2]], [0, 1, 0], { radius: 70 + 40 * pr, length: 160, speed: 10 + 40 * pr, heat: 0.5 + 2 * pr, smoke: (0.08 + 0.5 * pr) * timeK });
-  plume.wind.set(-wind * RS * 14, -wind * RS * 2);
+  const v = wx.column();
+  plume.wind.set(v.x, v.z);
   plume.step(sdt);
 }
 
@@ -388,8 +452,8 @@ function frame(now) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
-    // An eruption keeps the toy awake; the 60 s count from its end.
-    if (busy(W)) lastInput = now;
+    // An eruption or running lava keeps the toy awake; the 60 s count from its end.
+    if (busy(W) || flow.moving) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     const live = step(dt);
@@ -400,7 +464,7 @@ function frame(now) {
     frameNo++;
     lively = live || down || keyDown;
     // The cloud drifts and the crater steams at 30 fps until the toy sleeps.
-    const drifting = !frozen && timeK > 0;
+    const drifting = (!frozen && timeK > 0) || flow.moving;
     // The shared deck blends its first frames; draw until it stands still.
     again = filmOwes(lively || drifting) || lively || drifting || (cloudsPick === 'shared' && !deck.settled());
   } finally {

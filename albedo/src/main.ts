@@ -5,8 +5,7 @@ import type { Group } from 'three';
 import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, U, wait } from './setup.ts';
 import { deck, DECK, light, lightNow, setAir, sky, SKY, watchMirror } from './sky.ts';
-import { BAY, bayWeather } from '../../shared/bay-light.js';
-import { windAt } from '../../shared/weather.js';
+import { BAY, bayConditions } from '../../shared/bay-light.js';
 import { pfRain } from '../../shared/precipfield.js';
 import { PRECIP_FX } from '../../shared/precip-fx.js';
 import { CLOUDDECK_FX } from '../../shared/clouddeck-fx.js';
@@ -38,7 +37,8 @@ const draw = (dt = 0) => {
   lightNow();
   stepSea(camera);
   U.uStarT.value = SEA.time;
-  deck.move(SEA.time);
+  wx.to(SEA.time);
+  deck.move(wx.time, wx.travel);
   deck.view(camera);
   quay.prepare();
   mirrorPass(renderer, scene, camera);
@@ -46,10 +46,7 @@ const draw = (dt = 0) => {
   if (high && shafts.live()) shafts.draw(scene, camera);
   else renderer.render(scene, camera);
   quay.draw();
-  if (rain.count > 0) {
-    const wind = windAt(air.wind, { direction: BAY.direction, t: SEA.time });
-    drawRain(renderer, camera, dt, wind, rain);
-  }
+  if (rain.count > 0) drawRain(renderer, camera, dt, wx.wind(), rain);
 };
 watchMirror(camera);
 // High quality marches at half size with 34 steps; Standard at a third with 24.
@@ -92,22 +89,23 @@ const wake = () => { lastInput = performance.now(); redraw(); };
 const persist = fxDev(), weather = fxValues(WEATHER_FX, TOY);
 SKY.hour = fxValues(DAYTIME_FX, TOY).hour;
 weather.fog = Math.min(BAY.fogMax, weather.fog);
-let air = bayWeather(weather.storm, weather.fog);
+// One wind and one clock for the rain, the clouds and the sea.
+const wx = bayConditions(weather.storm, weather.fog);
 const dropKeys = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'] as const;
-const rain = { ...pfRain(air.drops), ...fxPreset(TOY, 'precip'), ...fxStored(TOY, 'precip', [...dropKeys]) };
+const rain = { ...pfRain(wx.air.drops), ...fxPreset(TOY, 'precip'), ...fxStored(TOY, 'precip', [...dropKeys]) };
 const setWeather = (follow: boolean) => {
-  SEA.state = air.sea;
+  SEA.state = wx.air.sea;
   retuneSea();
-  rainSea(air.dimples);
-  if (follow) DECK.cover = air.cover;
-  setAir(air);
+  rainSea(wx.air.dimples);
+  if (follow) DECK.cover = wx.air.cover;
+  setAir(wx.air);
 };
 // Storm restores the deck and drops. Fog keeps manual edits.
 const weatherChanged = (key: string) => {
-  air = bayWeather(weather.storm, weather.fog);
+  wx.set(weather);
   setWeather(key === 'storm');
   if (key === 'storm') {
-    Object.assign(rain, pfRain(air.drops));
+    Object.assign(rain, pfRain(wx.air.drops));
     for (const k of dropKeys) ui.setting(`precip.${k}`).set(rain[k]);
     ui.slider?.set(weather.storm);
     ui.setting('clouddeck.cover').set(DECK.cover);
@@ -146,7 +144,7 @@ function pickView(name: string) {
 }
 
 // tools/scenewas.mjs builds the old skies locally. The player never requests them.
-const archive = '../fxlab/scenes/was/';
+const archive = '../shaderbench/scenes/was/';
 const versions: { name: string; file: string; commit: string }[] = persist && ['localhost', '127.0.0.1'].includes(location.hostname)
   ? await fetch(archive + 'versions.json').then(async r => r.ok ? (await r.json()).albedoToy ?? [] : []).catch(() => [])
   : [];

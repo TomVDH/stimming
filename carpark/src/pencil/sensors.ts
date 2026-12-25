@@ -1,12 +1,13 @@
 // The lamp sensors of the Pencil towers: which lamps are on. One lamp hangs over each place, and one rides on each lift.
 // A few stay on at rest. A lamp wakes near the pointer or as the view turns. At work only the lamps of the asked cars are on.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { ALL, FIRST, PLACES, TOWERS } from './dims.ts';
 
 /** The lamps of the places come first, tower by tower, then those of the lifts. */
 export const LAMPS = ALL + TOWERS;
 /** The share of lamps on at rest, and the seconds that a woken lamp and one behind a car stay on. */
-export const SENSE = { rest: 0.22, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 /** The tower of lamp n, and its place there. A lift's lamp has no place. */
 export const towerAt = (n: number) => { if (n >= ALL) return n - ALL; let t = TOWERS - 1; while (FIRST[t] > n) t--; return t; };
 

@@ -1,6 +1,6 @@
 // @ts-check
 // Shared Dev rows: one group per shared module, the same in every toy.
-// Each row sets one module argument. fxlab/bench.js reads the same table.
+// Each row sets one module argument. shaderbench/bench.js reads the same table.
 // Lab-only knobs stay in bench.js.
 // Wires is the reference.
 // DEV_ROWS lists each module's roots: its arguments, once.
@@ -25,6 +25,7 @@ import { GOBO_FX } from './gobo-fx.js';
 import { PROBEGI_FX } from './probegi-fx.js';
 import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
+import { WETGROUND_FX } from './wetground-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
@@ -136,6 +137,8 @@ export const DEV_ROWS = {
   raygi: /** @type {DevGroup} */ (/** @type {unknown} */ (RAYGI_FX)),
   // Caustics: the light under moving water, raw WebGL2.
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
+  // Wet ground: rain on a street, WebGL2.
+  wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
@@ -198,7 +201,7 @@ export const DEV_ROWS = {
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Glow calls: each toy's bloom.render() arguments.
-// Sources: fxlab/data.json, each toy's levels line, its bloomChain max.
+// Sources: shaderbench/data.json, each toy's levels line, its bloomChain max.
 /** @typedef {{ row: DevArg, wires: [string, string, string][], drive: (s: Record<string, number>) => Record<string, number> }} GlowPart */
 /** @type {Record<string, DevArg>} */
 const GLOW_ROW = {

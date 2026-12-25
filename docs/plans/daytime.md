@@ -234,7 +234,7 @@ S1 to S3, A1 and A2 are done; A1 and A2 wait for Tom's verdict. S1 to S3 changed
 | S1 | `shared/sky.js` | `skNight()`, new | No caller changes |
 | S2 | `shared/daytime.js` | `night`, `key`, `lift`, the `moon` option | Same for every current user; the test proves it |
 | S3 | `shared/atmosphere.js` | `atmosphereFor()`; `atmosphereAt()` calls it | Same numbers; a test proves it |
-| S4 | `fxlab/` | The Daytime card: a 24 h strip, the night parts, the two key ramps side by side | Lab only |
+| S4 | `shaderbench/` | The Daytime card: a 24 h strip, the night parts, the two key ramps side by side | Lab only |
 | S5 | `shared/daytime.js` | The key ramp Tom picks in S4 | A change touches the eight users: a look check per toy |
 | S6 | `shared/daytime.js` | `stimming-57v0`: Tom's pick on the golden preset | See For Tom |
 | A1 | `albedo/` | The Time of day slider drives `dayAt(hour, { moon: 'high' })`; the sky takes its sun through `atmosphereFor()` | Changes: Tom judges live |

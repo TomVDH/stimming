@@ -1,5 +1,6 @@
 // The sunk shafts, as the loop and the bar see them.
 import { carOn } from '../lot.ts';
+import { rushed } from '../rush.ts';
 import { placeCar } from '../scene/cars.ts';
 import { setTray } from '../scene/pallets.ts';
 import { setGarage, site } from '../site.ts';
@@ -21,7 +22,7 @@ const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: numb
 // A height as a lamp row: 0 is the cabin, 1 is the first level.
 const rowOf = (y: number) => (y > levelY(0) ? y / levelY(0) : 1 + (levelY(0) - y) / BAY.H);
 
-setGarage({
+setGarage(rushed({
   fill(seed, share) { sleep(); fill(seed, share); },
   fetch,
   anyCar,
@@ -48,4 +49,4 @@ setGarage({
     senseRow('stay', 'Woken lamps stay on (s)', 120, 1),
     senseRow('trail', 'Lamps behind the lift stay on (s)', 20, 0.1),
   ],
-});
+}));

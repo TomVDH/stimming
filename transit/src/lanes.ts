@@ -1,5 +1,5 @@
 // The lanes and the trams' tracks on the roads: paths, and where two of them meet. Pure: no three.js here.
-import { AVENUE, BAYS, BLOCK, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, RING, SQUARE, STRIP, TURN } from './dims.ts';
+import { AVENUE, BAYS, BLOCK, FAR, FAR_BACK, FAR_FRONT, LANES, LEFT, LINE, RING, SQUARE, STRIP, TURN, WIRE } from './dims.ts';
 import type { Bay, Lanes } from './dims.ts';
 import { pen, poseOn, sharedLane } from '../../shared/trafficsim.js';
 import type { Chain, Lane, Pen, Pose } from '../../shared/trafficsim.js';
@@ -19,6 +19,23 @@ export interface BayStop { kerb: 'near' | 'far'; order: number; long: number; pu
 const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
 /** Where a front bumper stops, by heading: x for east and west, z for north and south. */
 export const STOP = { east: K0 - 4.4, west: K1 + 4.4, north: BLOCK.front - 0.5, south: -21.8 };
+/** The traffic lights' posts as x and z. Each stands on the drivers' right, just past the stop line. */
+export const POSTS: Record<Heading, readonly [number, number]> = { east: [STOP.east + 0.7, R0 + 0.6], west: [STOP.west - 0.75, R1 - 0.7], north: [K1 + 0.7, STOP.north - 0.8], south: [K0 - 0.7, STOP.south + 0.75] };
+/** A light for people or for trams: its post as x and z, the way that they go, and the group whose green is theirs too.
+ * own is true when the post carries nothing else. */
+export interface Signal { x: number; z: number; dx: number; dz: number; group: Group; own: boolean }
+/** The people's lights. Each stands at the far end of a crossing, beside it. Two hang on a pole that stands there. */
+export const PEOPLE: Signal[] = [
+  { x: POSTS.east[0], z: POSTS.east[1], dx: 0, dz: 1, group: 'avenue', own: false }, { x: -52.5, z: WIRE.z, dx: 0, dz: -1, group: 'avenue', own: false },
+  { x: K1 + 3.8, z: R0 + 0.7, dx: 0, dz: 1, group: 'avenue', own: true }, { x: POSTS.west[0], z: POSTS.west[1], dx: 0, dz: -1, group: 'avenue', own: false },
+  { x: K1 + 0.7, z: STOP.south + 0.7, dx: 1, dz: 0, group: 'main', own: true }, { x: POSTS.south[0], z: POSTS.south[1], dx: -1, dz: 0, group: 'main', own: false },
+  { x: POSTS.north[0], z: POSTS.north[1], dx: 1, dz: 0, group: 'main', own: false }, { x: K0 - 1, z: STOP.north - 0.8, dx: -1, dz: 0, group: 'main', own: true },
+];
+/** The trams' lights: the main road's two tracks, then the avenue's two. */
+export const TRAM_LIGHTS: Signal[] = [
+  { x: K0 - 1.2, z: LINE.tram1 + 2.05, dx: 1, dz: 0, group: 'main', own: true }, { x: K1 + 1.1, z: LINE.tram2 - 1.9, dx: -1, dz: 0, group: 'main', own: true },
+  { x: AVENUE.mid + 0.5, z: STOP.north - 0.8, dx: 0, dz: -1, group: 'avenue', own: true }, { x: AVENUE.mid - 0.5, z: STOP.south + 0.6, dx: 0, dz: 1, group: 'avenue', own: true },
+];
 // North of this z, a vehicle is clear of the tram tracks.
 const TRAMS = STRIP.trams[1] - 0.8;
 // The four headings: the start and the end along the way, the stop, the junction's far edge, and the lanes.

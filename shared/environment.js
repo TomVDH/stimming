@@ -2,7 +2,7 @@
 // A toy gives one GLSL function for its scene and gets the rest:
 // sky, water helpers, rain in the air, the wet pane, flare, bloom, grade, output,
 // one weather value, the hour of the day, and the site quality with a slow-frame watch.
-// Raw WebGL2 only. fxlab/ runs on it.
+// Raw WebGL2 only. shaderbench/ runs on it.
 //
 // Use:
 //   const env = environment(canvas, { scene: `vec3 envScene(vec2 uv) { ... }` });

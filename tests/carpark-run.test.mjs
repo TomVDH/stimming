@@ -51,9 +51,24 @@ const rests = (more = false) => {
   assert.ok(street.doors.every((d, i) => d.phase === 'idle' && doorAt(i) === 0));
 };
 
+test('the street starts empty, and the next cars drive in one by one', () => {
+  fresh(4);
+  assert.ok(spots().length === 0 && street.doors.every((d, i) => d.wait.length === 0 && d.due === +(i >= R)));
+  const came = new Map();
+  let t = 0;
+  for (; t < 60 && stepRun(DT, still); t += DT) {
+    street.doors.forEach((d, i) => { if (d.wait.length && !came.has(i)) came.set(i, t); });
+    if (Math.round(t / DT) % 5 === 0) check(t);
+  }
+  assert.ok(came.size === R && new Set(came.values()).size > 1 && Math.max(...came.values()) < 10, [...came.values()].join());
+  assert.ok(t < 20 && spots().length === R);
+});
+
 test('four cars leave and four come in at one time', () => {
   fresh(4);
   rests();
+  // The next cars are there already.
+  for (let t = 0; t < 60 && stepRun(DT, still); t += DT);
   for (let r = 0; r < R; r++) fetch(slot[EXITS[r] + 24]);
   assert.equal(chosen().length, R);
   const side = new Array(R).fill(0);
@@ -121,4 +136,4 @@ test('Slow TV keeps the garage at work, and stops when a hand comes back', () =>
   rests(true);
 });
 
-await (await import('./carpark-fullness.mjs')).fullness({ fill: (seed, share) => { fill(seed, share); halt(); }, fetch, stepRun, stepAuto, check, seconds: 700 });
+await (await import('./carpark-fullness.mjs')).fullness({ fill: (seed, share) => { fill(seed, share); halt(); }, fetch, stepRun, stepAuto, check, seconds: 700, rush: false });

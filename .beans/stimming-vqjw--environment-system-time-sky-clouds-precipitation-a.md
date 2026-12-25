@@ -1,11 +1,11 @@
 ---
 # stimming-vqjw
 title: 'Environment system: time, sky, clouds, precipitation and weather in step'
-status: todo
+status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-18T07:41:57Z
-updated_at: 2026-12-25T01:21:20Z
+updated_at: 2026-12-25T01:50:45Z
 ---
 
 Tom, 2026-12-17: status of the shared Time of Day, Sky, Clouds, Precipitation and Weather modules and their sync; "We should have beans out for something like this". Sits beside stimming-3s8z (shared modules: clean, standard, testable).
@@ -34,3 +34,23 @@ Tom: 'does volacno already use shared tod and cloud layer -- precipitation too? 
 | Volcano | none: a fixed blue hour | its own; clouddeck.ts on a Dev row, fixed cover | none | none | its own Wind slider for ash |
 
 Gaps: no module takes one state and gives all the others their values (bay-light.ts does it for Albedo alone); clouddeck.ts takes no wind (stimming-mrrw, paused); two time paths; no guide; tests check weather() and windAt() alone, never a toy.
+
+Tom, 2026-12-24, after the nuke: 'Shared weather'. Steps: one shared state (shared/conditions.ts); the cloud deck takes its wind; Albedo first, then Flare stack, Tarp wrap, Volcano, each after Tom's look; a test per toy; a guide.
+
+Found while wiring Albedo: its sea rolls down SEA_WIND (0.94, 0.34), but its rain falls down BAY.direction (-0.8, -0.6), nearly the other way. The shared sea cannot turn, so SEA_WIND is the one wind for every toy that has that sea.
+
+## Steps
+- [x] One state: `shared/conditions.ts`, with tests
+- [x] The cloud deck takes the wind, on both backends; Volcano keeps the deck's own drift
+- [x] Albedo and its FX lab scene run on it. Its rain and clouds now go the way its sea rolls
+- [x] Guide: `docs/guides/weather.md`
+- [ ] Tom's look at Albedo
+- [x] Flare stack: sea, rain, flames, smoke and clouds on one wind; gusts on one clock
+- [ ] Tom's look at Flare stack
+- [x] Tarp wrap: tarps, rain and clouds on one wind and one swell; fog stills the clouds too
+- [ ] Tom's look at Tarp wrap
+- [x] Volcano: a Weather slider in place of Wind; ash, clouds, haze and rain on one wind. Its clouds drifted against the ash before
+- [ ] Tom's look at Volcano
+- [ ] Volcano: time of day, on the Shader bench session's sky system
+- [ ] The time of day in the state
+

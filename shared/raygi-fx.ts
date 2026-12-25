@@ -6,6 +6,7 @@ const D = { gain: 1, bleed: 1, bounces: 2, rays: 2, samples: 512, soft: 1, res: 
 export const RAYGI_FX = {
   id: 'raygi', group: 'Ray-traced GI', defaults: D,
   neutral: { gain: 0 },
+  units: { soft: [100, ' %', 0], res: [100, ' %', 0] },
   rows: [
     ['gain', 'GI intensity', 0, 4, 0.01, D.gain, 'The strength of the bounced light. 0 is direct light only.'],
     ['bleed', 'Colour bleeding', 0, 2, 0.01, D.bleed, 'How much colour a surface gives to the light it returns. 0 is grey.'],

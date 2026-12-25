@@ -38,14 +38,15 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
   <div class="row" data-set="cranes" id="cranes"><span>Cranes</span><button data-v="auto" aria-pressed="true">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
   <div class="row" data-set="lod"><span>LOD</span><button data-v="full" aria-pressed="true">Full</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
-  <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button></div>
+  <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button><button data-v="0a4638">Phthalo green</button></div>
+  <div class="row" data-set="finish" hidden><span>Finish</span></div>
   <div class="row" data-set="turn"><span>Turn</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
   <div class="row" data-set="swing"><span>Swing</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
 </div>
 <div class="note" id="note"></div>
 <script type="module">
 // City lab: one Megacity model at a time, on a turntable.
-import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Group, Mesh, Vector3, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
+import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Group, Mesh, Vector3, CircleGeometry, BoxGeometry, SphereGeometry, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, BackSide, Float32BufferAttribute, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeTower, CRANES, TOWERS } from '../shared/megacity/models.js';
 import { makeMidrise, MIDRISES } from '../shared/megacity/midrises.js';
@@ -61,11 +62,11 @@ import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
 import { makeFacade } from '../shared/megacity/near/facade.js';
 import { makeStreet } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
-import { makeCar, CARS } from '../shared/vehicles/car.js';
+import { makeCar, CARS, FINISHES } from '../shared/vehicles/car.js';
 import { makeCones } from '../shared/megacity/near/cones.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
+const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', finish: 'gloss', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
@@ -108,6 +109,29 @@ const person = new Mesh(new BoxGeometry(0.5, 1.8, 0.3), new MeshStandardMaterial
 person.position.set(6, 0.9, 6);
 scene.add(person);
 
+// The cars mirror a simple sky: a bright horizon, a dark ground and one soft sun. By night it is dim, with a row of lamps.
+const skies = {};
+function mirrorSky(night) {
+  if (skies[night]) return skies[night];
+  const s = new Scene(), dome = new SphereGeometry(50, 48, 48), p = dome.attributes.position, c = new Float32Array(3 * p.count), at = new Color();
+  const tones = night ? [[-1, 0x050404], [-0.03, 0x0a0807], [0.02, 0x3a2414], [0.25, 0x100b0a], [1, 0x050506]] : [[-1, 0x2c2a28], [-0.03, 0x4a4743], [0.02, 0xe6ebee], [0.3, 0x9fb9cf], [1, 0x5d86b4]];
+  for (let i = 0; i < p.count; i++) {
+    const h = p.getY(i) / 50, k = Math.max(1, tones.findIndex(q => q[0] >= h)), [a, b] = [tones[k - 1], tones[k]];
+    at.set(a[1]).lerp(new Color(b[1]), Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0]))));
+    c.set([at.r, at.g, at.b], 3 * i);
+  }
+  dome.setAttribute('color', new Float32BufferAttribute(c, 3));
+  s.add(new Mesh(dome, new MeshBasicMaterial({ vertexColors: true, side: BackSide })));
+  const lamp = (x, y, z, w, h, power, tone) => { const m = new Mesh(new BoxGeometry(w, h, 0.2), new MeshBasicMaterial({ color: new Color(tone).multiplyScalar(power) })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  if (night) for (let i = -2; i <= 2; i++) lamp(i * 12, 14, i % 2 ? 26 : -26, 7, 1.6, 9, 0xffa04a);
+  else lamp(20, 32, 22, 10, 10, 14, 0xfff4e2);
+  const gen = new PMREMGenerator(renderer);
+  skies[night] = gen.fromScene(s, 0.01).texture;
+  gen.dispose();
+  s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  return skies[night];
+}
+
 // The LOD row shows a model as the city draws it: folded, in the city's shader.
 const BU = { uFogC: { value: new Vector3() }, uSky: { value: new Vector3() }, uCam: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 1, 0) }, uKeyC: { value: new Vector3() }, uCityFog: { value: 0 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1e9 }, uPx: { value: 0.001 }, uT: { value: 0 } };
 const cityMat = cityMaterial(BU, o => o);
@@ -123,7 +147,7 @@ const meshes = g => { let n = 0; g.traverse(o => { if (o.isMesh) n++; }); return
 const near = (group, h, r, note, more = {}) => ({ group, h, r, note, calls: meshes(group), fixed: true, top: { rotation: { y: 0 } }, steel: { color: { set() {} } }, ...more });
 // A car on the turntable; the Paint row repaints its body.
 function car(keep, { kind, paint, curved }) {
-  const c = makeCar(keep, { kind, paint, seed: 3, round: curved });
+  const c = makeCar(keep, { kind, paint, seed: 3, round: curved, finish: state.finish });
   return { group: c.group, h: c.height, r: c.length / 2, calls: meshes(c.group), note: `${c.length} m long, ${c.width} m wide, ${c.height} m tall`, top: { rotation: { y: 0 } }, steel: CARS[kind].steel ? { color: { set() {} } } : c.body };
 }
 // A part that is not centred moves into a holder.
@@ -206,6 +230,14 @@ function build() {
   orbit.target.set(m.beside ? 60 : 0, h * 0.47, 0);
   document.getElementById('note').textContent = `${model.calls != null ? `${model.calls} meshes` : `${model.parts} parts`}${lodNote} · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
 }
+// The Finish row is for the shared cars.
+for (const [k, label] of Object.entries(FINISHES)) {
+  const b = document.createElement('button');
+  b.dataset.v = k;
+  b.textContent = label;
+  b.setAttribute('aria-pressed', String(k === state.finish));
+  document.querySelector('[data-set="finish"]').append(b);
+}
 // The Variant row lists the current model's variants.
 function variants() {
   const row = document.getElementById('variants'), list = MODELS[state.model].variants;
@@ -214,6 +246,7 @@ function variants() {
   document.getElementById('cranes').hidden = !MODELS[state.model].cranes;
   // Near parts hide these rows; cars hide only the LOD row.
   for (const k of ['lod', 'paint', 'turn', 'swing']) document.querySelector(`[data-set="${k}"]`).hidden = !!MODELS[state.model].hide?.includes(k);
+  document.querySelector('[data-set="finish"]').hidden = state.model !== 'cars';
   if (!list) return;
   state.variant = Object.keys(list)[0];
   for (const [k, v] of Object.entries(list)) {
@@ -235,7 +268,11 @@ function light() {
   key.position.set(night ? -60 : 40, night ? 18 : 80, 50);
   sky.color.set(night ? 0x6a4a36 : 0xdfe6f0);
   sky.groundColor.set(night ? 0x0c0806 : 0x55504a);
-  sky.intensity = night ? 0.9 : 1.1;
+  // The sky lights the cars itself, so their fill lamp goes down.
+  const cars = state.model === 'cars';
+  scene.environment = cars ? mirrorSky(night) : null;
+  scene.environmentIntensity = night ? 1 : 0.55;
+  sky.intensity = (night ? 0.9 : 1.1) * (cars ? (night ? 0.6 : 0.25) : 1);
   renderer.toneMappingExposure = night ? 1.15 : 1;
   // The city's shader takes the same lights.
   BU.uFogC.value.set(bg.r, bg.g, bg.b);
@@ -254,10 +291,24 @@ for (const row of document.querySelectorAll('.row')) row.addEventListener('click
   if (!b || b.disabled) return;
   state[row.dataset.set] = b.dataset.v;
   for (const o of row.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
+  // This car comes in its own paint.
+  if (row.dataset.set === 'variant' && state.variant === 'compact') for (const [set, v] of [['paint', '0a4638'], ['finish', 'metal']]) {
+    state[set] = v;
+    for (const o of document.querySelectorAll(`[data-set="${set}"] button`)) o.setAttribute('aria-pressed', String(o.dataset.v === v));
+  }
   if (row.dataset.set === 'paint') { model.steel.color.set(parseInt(state.paint, 16)); beside?.steel.color.set(parseInt(state.paint, 16)); }
   if (row.dataset.set === 'model') { variants(); build(); light(); }
   if (row.dataset.set === 'variant' || row.dataset.set === 'cranes' || row.dataset.set === 'lod') { build(); light(); }
   if (row.dataset.set === 'light') light();
+  // A new finish keeps the view, so the two compare.
+  if (row.dataset.set === 'finish') {
+    const at = camera.position.clone(), to = orbit.target.clone(), turn = model.group.rotation.y;
+    build();
+    light();
+    camera.position.copy(at);
+    orbit.target.copy(to);
+    model.group.rotation.y = turn;
+  }
   kick();
 });
 

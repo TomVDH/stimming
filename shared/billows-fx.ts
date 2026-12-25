@@ -7,14 +7,15 @@ import type { FxSpec } from './fx-spec.js';
 export const BILLOWS = { lobe: 21.4, depth: 0.85, fine: 0.3, micro: 0, life: 18, fade: 0 };
 
 export const BILLOWS_FX = {
-  id: 'billows', group: 'Billows', defaults: BILLOWS,
+  id: 'billows', role: 'effect', takes: { key: 'u.sunDir', keyColour: 'u.sun', ambient: 'u.sky' }, partners: ['fluid3d', 'volnoise', 'explosion'], group: 'Billows', defaults: BILLOWS,
   neutral: { depth: 0, fine: 0 },
+  units: { life: [1, ' s', 0], lobe: [1, ' units', 1] },
   rows: [
-    ['lobe', 'Billow size', 8, 45, 0.1, BILLOWS.lobe, 'Size of the billow pattern, in units. Four lobes fill it.'],
+    ['lobe', 'Billow size', 8, 45, 0.1, BILLOWS.lobe, 'Size of the billow pattern. Four lobes fill it.'],
     ['depth', 'Billow depth', 0, 1.4, 0.01, BILLOWS.depth, 'How deep the creases cut into the smoke.'],
     ['fine', 'Detail', 0, 1, 0.01, BILLOWS.fine, 'Small lobes on the big ones.'],
     ['micro', 'Fine detail', 0, 1, 0.01, BILLOWS.micro, 'Lobes on the small lobes, for close views.'],
-    ['life', 'Billow lifetime', 6, 60, 1, BILLOWS.life, 'Seconds a lobe rides the gas before a new one replaces it.'],
+    ['life', 'Billow lifetime', 6, 60, 1, BILLOWS.life, 'How long a lobe rides the gas before a new one replaces it.'],
     ['fade', 'Thin smoke fade', 0, 1, 0.01, BILLOWS.fade, 'Lets thin smoke fade out softly, not break up.'],
   ],
   sections: [['Shape', ['lobe', 'depth', 'fine', 'micro']], ['Life', ['life', 'fade']]],

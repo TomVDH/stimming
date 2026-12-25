@@ -24,10 +24,12 @@ Idea 365, group C: a volcano erupts. Bean `stimming-4wnw`. Plan: [volcano.md](..
 
 ## Direction
 
-- 3D, three.js 0.170, at true scale. Blue hour, from a village 8.5 km out, facing the afterglow in the west.
-- A Java range: a 2.2 km active cone, a twin cone with a cap cloud, a caldera wall, far cones in the haze.
-- Raymarched clouds: a broken collar round the summit and a broken deck overhead, for scale.
-- One key light: the vent. The flash, the fountain, the bolts and the hot bombs light the clouds, the column, the cone and the village.
+- 3D, three.js 0.170, at true scale. It opens in the blue hour, from a village 8.5 km out, facing the afterglow in the west.
+- The time of day moves all the light. The sun rises behind the village and sets ahead, left of the cone. Every load opens at 19.3, the look that the toy was made with.
+- A Java range: a 2.2 km active cone, after Semeru: a steep ash summit with a notched crater, an old scar on the right, a worn older summit on the left, deep gullies on the flanks, and two cinder cones. Then a twin cone with a cap cloud, a caldera wall, far cones in the haze.
+- Raymarched clouds: a broken collar round the summit and a broken deck overhead, for scale. A storm closes the deck.
+- By night the vent is the key light; by day it is the sun, and a storm hides it. The flash, the fountain, the bolts and the hot bombs light the clouds, the column, the cone and the village.
+- Lava: each blast raises the magma in the crater, and the vent glows brighter. From about the second full hold it spills over the lowest notch of the rim; more blasts open up to five streams, with three forks. The streams follow the real gullies at up to 17 m/s, the pace of the fastest known lava. Two full holds give a stream of 2.5 km in 4 min; about nine, one every 40 s, take it to the foot in some 10 min. They light the slope and the clouds. An emptied channel glows dull red for some minutes and leaves dark rock. The Dev sheet has a Lava group (`LAVA_FX` in `lava.js`).
 - A Vulcanian blast that opens into a short fountain: bombs on trails, an ash column, lightning, a pressure ring.
 - The ash column is a GPU fluid with Fire's smoke and flame shading. The vent feeds it for up to 4 min after a full hold.
 - Wide stage: the vent sits right of centre. Tall stage: the lens widens.
@@ -39,8 +41,8 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Slot | Holds |
 |---|---|
 | Actions | Erupt (Space, hold): builds pressure; the release erupts |
-| Slider | Wind: how far the column leans and the cloud drifts; stored as `stimming.volcano.wind` |
-| Settings | Quality (shared), Reset (clears the eruption, wind back to its default) |
+| Slider | Weather: calm to storm. It sets the wind on the ash, the cloud cover, the haze and the rain; stored as `stimming.volcano.storm`. It opens at 0.15: dry, with the wind that the old Wind slider opened with |
+| Settings | Time of day (0 to 24 h; not stored), Quality (shared), Reset (clears the eruption and the lava; weather and hour back to their defaults) |
 
 | Input | Does |
 |---|---|
@@ -59,12 +61,19 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 |---|---|
 | `index.html` | Page skeleton |
 | `main.js` | Bar, camera, frame loop, gestures, drawing upload |
-| `terrain.js` | The height function and its noise |
+| `terrain.js` | The height function: the cone from `cone.bin`, joined to `land.js` |
+| `land.js` | The land without the active cone, the noise, and the cone's mean profile (the cloud collar in `clouds.js` copies it) |
+| `cone.bin` | The active cone: 960 x 740 heights, 12 m apart, 320 KB. Never edit it by hand |
+| `dev/bake.mjs` | Makes `cone.bin`: it shapes a young cone, wears it down with rivers, slides and rain, and writes the file. `node volcano/dev/bake.mjs --preview <folder>` also draws it. Not published (`stimming-9klk`) |
 | `erupt.js` | The sim |
 | `scene.js` | three.js objects and shaders: sky, range, halo, streaks |
 | `clouds.js` | The raymarched cloud pass and its depth composite; it also marches the plume |
 | `look.js` | The Look setting (Lively, Film) on `shared/film-gl.ts`; the intro always plays in Film |
 | `deck.js` | The shared cloud deck (`shared/clouddeck.ts`), its light and values; the Dev row Clouds (Own, Shared) picks it. Own is the default |
+| `conditions.js` | The weather state (`shared/conditions.ts`, `stimming-vqjw`): one storm, wind and clock for the ash, the clouds, the haze and the rain. All go down one wind, from right to left |
+| `day.js` | The time of day: one row of colours for each key hour, the sun's path, and `applyDay()`, which gives them to the sky, land, village, clouds, ash and rain. It joins `shared/system-skyweather.ts` with the weather state (`stimming-r1qh`) |
+| `rain.js` | The rain: `shared/precipfield.js` drops in a box of air ahead of the camera, from Weather 0.15 up. The sky lights them by the hour; the vent, the flash and the bolts light them from behind |
+| `lava.js` | The lava: the streams' courses on `terrain.js`, the crater's level, and the flow, heat and rock in each 20 m cell. The ground's shader in `scene.js` draws it from two small maps (`stimming-vq5g`) |
 | `umbrella.js` | The ash that reaches the deck: a flat map that spreads, drifts and turns into cloud; `clouds.js` reads it |
 | `plume.js` | The ash column on the shared Explosion (`shared/explosion.ts`), with the bolts' light and the umbrella's mask |
 | `village.js` | The village houses, one instanced mesh |

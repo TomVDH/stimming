@@ -20,6 +20,9 @@ import type { BodyId, CarKind } from './sizes.js';
 import { BUS_SPRINGS, SPRINGS } from './springs.js';
 import type { Sway } from './springs.js';
 import { subCab, subMid } from './subway.js';
+import { makeBeams } from './beams.js';
+import { makeBoxes } from './trace.js';
+import type { MirrorArea } from './trace.js';
 import { shunter } from './shunter.js';
 import { trainCab, trainMid } from './train.js';
 import { tramCab, tramFold, tramHung, tramMid } from './tram.js';
@@ -49,12 +52,16 @@ export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'
 /** set adds one car for this frame; done draws the cars that set added. */
 export interface Cars { length: number; wb: number; track: number; set: (m: Matrix4, state: CarState) => void; done: () => void }
 
-/** Makes the materials of all the bodies at once. values holds the knobs of VEHICLES_FX. */
-export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }: Place & { values?: Record<string, number> }) {
-  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 } }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
+/** Makes the materials of all the bodies at once. values holds the knobs of VEHICLES_FX.
+ * mirror is where they drive, for a toy that traces their reflections and shadows (trace.ts). */
+export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...rest }: Omit<Place, 'boxes'> & { values?: Record<string, number>; mirror?: MirrorArea }) {
+  const boxes = mirror ? makeBoxes(mirror) : null, place: Place = { ...rest, boxes };
+  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 } }, trace = { value: 0 }, beam = { value: 0 }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
   /** Takes the values again after a change. */
   const tune = () => {
     for (const k of ['mirror', 'inside', 'lamps', 'glass', 'tint'] as const) look[k].value = values[k];
+    trace.value = values.trace;
+    beam.value = values.beam ?? 0;
     for (const k of ['rate', 'damp', 'high'] as const) springs[k] = values[k];
     Object.assign(busSprings, { rate: values.busRate, damp: values.busDamp, high: values.busHigh });
   };
@@ -65,6 +72,8 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }:
     const own = m.onBeforeCompile, key = m.customProgramCacheKey();
     if (m instanceof MeshStandardMaterial) {
       m.envMap = place.room;
+      m.userData.mirror = 'sharp';
+      m.userData.move = own;
       m.onBeforeCompile = (s, r) => {
         own.call(m, s, r);
         s.uniforms.uMirror = look.mirror;
@@ -77,8 +86,14 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }:
 
   return {
     values, tune,
+    /** The uniform uTrace of mirror.ts: the strength of the traced reflections. */
+    trace,
+    /** The vehicles as trace.ts knows them, for rays, or null. */
+    boxes,
     /** The springs' feel, for stepSway(): a car's, then a bus's. */
     springs, busSprings,
+    /** Makes the light that count vehicles throw on the road ahead (beams.ts). */
+    beams: (count: number) => makeBeams(place, beam, count),
     /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. */
     body: (id: BodyId, count: number, { wire }: { wire?: number } = {}): Body => make(count, () => BODIES[id](wire)),
     /** Makes count cars of one kind. */
@@ -106,6 +121,8 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, ...place }:
         place.add(m);
         return m;
       });
+      const drawn = meshes.filter(m => m.material instanceof MeshStandardMaterial);
+      boxes?.add(drawn.map(mesh => ({ mesh, paint: !!mesh.instanceColor, casts: mesh.castShadow ? Infinity : 0 })), { of: ride, at: 1 });
       // All parts of a car share one shadow material.
       place.dress?.(group.children[0].customDepthMaterial!, 'shadow');
       let n = 0;

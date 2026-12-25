@@ -5,8 +5,9 @@ import type { FxSpec } from './fx-spec.js';
 const D = { cover: 1, kind: 0, soft: 1, depth: 1, size: 1, az: 58, el: 28, breeze: 0.35, sway: 0, taps: 1 };
 
 export const GOBO_FX = {
-  id: 'gobo', group: 'Gobo', defaults: D,
+  id: 'gobo', role: 'part', takes: { sun: 'goboSun(az, el)' }, group: 'Gobo', defaults: D,
   neutral: { depth: 0, breeze: 0 },
+  units: { size: [1, '×', 2], az: [1, '°', 1], el: [1, '°', 1], taps: [100, ' %', 0] },
   rows: [
     ['cover', 'Leaf cover', 0.3, 1.6, 0.01, D.cover, 'How much of the crown holds leaves.'],
     ['kind', 'Leaf type', 0, 6, 1, D.kind, 'The leaf\u2019s shape and how it stands on the twig.'],

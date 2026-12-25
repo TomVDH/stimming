@@ -1,0 +1,35 @@
+---
+# stimming-siye
+title: 'Shader bench: retire the old harbour scene (the dockyard)'
+status: todo
+type: task
+priority: normal
+created_at: 2026-12-25T02:39:15Z
+updated_at: 2026-12-25T06:21:34Z
+parent: stimming-sluc
+---
+
+Tom, 2026-12-24 (voice): "Albedo is a standard scene for all of them, like the one that we currently have for clouds and whatnot. We are retiring that old low poly harbor scene completely. Some of the shader cards will have their own individual little like scene, and that's okay."
+
+Where it still stands (grep, 2026-12-24):
+- [ ] The fallback of every card on Albedo: onAlbedo() in cards.js (fallbackName 'Dockyard'). A new fallback is needed for when Albedo does not load: the card's own scene, or a plain notice.
+- [ ] A Scene pick on the cards that withScene() builds (Albedo, own, Dockyard): Glow, Bloom grade and depth of field, Smoke, Pane drops, World precipitation, Flash guard
+- [ ] Daytime: Scene pick Albedo, Field, Dockyard
+- [ ] Bokeh: Scene pick Albedo, Dockyard (bokehbench.js)
+- [ ] Clouds, Cloud light model: its Standard scene is the harbour stage. It needs Albedo or a small scene of its own.
+- [ ] All together: Scene Harbour and Open sea (index.html, shared/environment.js). It retires with the Systems view (plan step 7).
+- [ ] Files: stage.js, stages.js, diorama.js, and the harbour parts of bench.js, filmbench.js, gradebench.js; tools/diorama-export.py
+- [ ] Docs: shaderbench/AGENTS.md lines on the dockyard fallback; docs/standards/shared-fx.md
+- [ ] Check first: does any toy load the dockyard files
+
+2026-12-24: the Dockyard pick is off the Daytime card. It stays on Bokeh, Grade, Film, Glow and the cards made by withScene, and as the onAlbedo fallback.
+
+2026-12-24: the Dockyard pick is off World precipitation. withScene({ dock: false }) is the switch for the other five cards.
+
+2026-12-24: the Dockyard pick is off Lens and Film. Left: Bokeh, Grade, Glow, Flash guard, Smoke, post3, and the onAlbedo fallback.
+
+2026-12-24: Bokeh has no Dockyard pick. bokehbench.js still draws the harbour as Bokeh's fallback when Albedo does not load: it needs a plain scene of its own, or no fallback, before the harbour can go.
+
+2026-12-24: the Dockyard pick is off Glow. Left: Grade, Flash guard, Smoke, post3, Bokeh's hidden fallback, and the onAlbedo fallback.
+
+2026-12-24: the Dockyard pick is off Grade. Left: Flash guard, Smoke, post3 (withScene dock), Bokeh's hidden fallback, the onAlbedo fallback, and then the harbour's files.

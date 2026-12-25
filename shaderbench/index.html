@@ -1,0 +1,1519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Shader bench</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../accesslab/desk.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<style>
+/* Shader bench: shared/environment.js runs every shared shader on one scene, each on a switch. A second mode checks a toy's copy against a module. */
+/* Palette and type come from the toy desk's desk.css. */
+:root { --main: oklch(0.85 0.1 200); --acc: oklch(0.8 0.12 75); --good: oklch(0.8 0.14 150); --well: oklch(0.11 0.01 275); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { padding: 0; font: 500 14px/1.35 var(--sans); }
+/* The Bench grid (picture left, knob aside right) is a kit part: desk.css .bench. */
+.facts b { color: var(--fg); font-weight: 800; }
+.toy small { margin-left: 2px; }
+.who [data-step][hidden] { display: none; }
+/* More: the lab's other views, then the other benches. */
+.more .views { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.view { position: relative; overflow: hidden; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+.side { position: absolute; top: 12px; padding: 4px 9px; border-radius: 999px; background: oklch(0.16 0.012 275 / 0.75); font-weight: 600; pointer-events: none; }
+.side.a { left: 12px; } .side.b { right: 12px; }
+.split { position: absolute; top: 0; bottom: 0; width: 22px; margin-left: -11px; cursor: ew-resize; touch-action: none; }
+.split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 10px; width: 2px; background: oklch(1 0 0 / 0.55); }
+aside { padding: 8px 18px 24px; }
+h1 { margin: 0 0 8px; font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; }
+h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+p.note { color: var(--muted); margin: 0 0 6px; }
+.row { display: grid; grid-template-columns: 78px 1fr 44px; align-items: center; gap: 8px; margin: 4px 0; }
+.row span { color: var(--muted); }
+.row output { text-align: right; font: 500 12px/1 var(--slab); }
+/* A knob off its default: its number lights, and its name resets it. */
+.row.moved output { color: var(--acc); }
+#pBench .row.moved > span { color: var(--acc); cursor: pointer; }
+.row.wide { grid-template-columns: 78px 1fr; }
+.ctl select { margin: 4px 0; }
+input[type=range] { width: 100%; accent-color: var(--acc); }
+select { width: 100%; font: inherit; color: var(--fg); background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.seg { display: flex; flex-wrap: wrap; align-items: center; margin-left: -9px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+/* Choices are Bar v3 words: the flash box closes in on hover and on the pressed one. */
+.seg button { appearance: none; position: relative; isolation: isolate; height: var(--h-control); padding: 0 9px; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+.seg button::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+.seg button:hover::before, .seg button[aria-pressed=true]::before { clip-path: inset(0 0); }
+.seg button:hover, .seg button[aria-pressed=true] { color: var(--bg); }
+.seg button:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
+@media (prefers-reduced-motion: reduce) { .seg button::before { transition: none; } }
+/* The desk's control grid: a 48 px label column, a row per concern. */
+.ctl { display: grid; margin-bottom: 8px; }
+.ctl > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+/* Run pins under the top of the panel: Play stays reachable while the knobs scroll. */
+.ctl > .r.pin { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+/* The panel's top padding scrolls too; an opaque band above the pinned row keeps cards from showing through it. */
+.ctl > .r.pin::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; background: var(--bg); }
+.ctl > .r[hidden] { display: none; }
+.ctl > .card { min-width: 0; }
+/* Compare's two sides share a line. */
+.pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.plot { position: static; height: 80px; margin-top: 8px; cursor: default; }
+.ctl .note .acc { color: var(--acc); }
+.ctl > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.ctl .row { margin: 6px 0; }
+/* A module's sections: a heading that opens, then its button rows and knobs. */
+.card details.part { border-top: 1px solid var(--line); }
+.card details.part > summary { padding: 11px 0 9px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); cursor: pointer; }
+.card details.part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card details.part[open] { padding-bottom: 8px; }
+.card details.part > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 2px 0; }
+.card details.part > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+/* The picked mode's own settings: one tinted block, lit for a moment when the mode changes. */
+.mode { margin: 6px 0 8px; padding: 2px 10px 6px; background: color-mix(in oklch, var(--acc) 9%, transparent); border-top: 2px solid var(--acc); }
+.mode > h3 { margin: 8px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--acc); }
+.mode > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 2px 0; }
+.mode > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+/* An amount's own settings, set in under it. */
+.sub { margin: 0 0 10px; padding-left: 14px; }
+.found { animation: found 1.2s steps(6, end); }
+@keyframes found { from { background: color-mix(in oklch, var(--acc) 45%, transparent); } }
+.figs [data-go] { cursor: pointer; }
+.figs .drag svg { touch-action: none; }
+.figs .wheel { cursor: grab; fill: var(--well); stroke: none; }
+.figs .field { cursor: grab; fill: transparent; stroke: none; }
+.figs .drag:active :is(.wheel, .field) { cursor: grabbing; }
+.figs [data-go] text { fill: var(--fg); }
+.figs [data-go].off text { fill: var(--muted); }
+.figs [data-go]:hover text, .figs [data-go]:focus-visible text { fill: var(--acc); }
+.figs [data-go]:focus-visible { outline: none; }
+/* A long row of choices takes a second line. */
+.sg-dev-row .sg-seg { flex-wrap: wrap; }
+.mode.fresh { animation: modeIn 0.9s steps(6, end); }
+@keyframes modeIn { from { background: color-mix(in oklch, var(--acc) 42%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mode.fresh { animation: none; } }
+/* A section's figures: one to a row, the panel's full width, name and reading over the drawing. */
+.figs { display: grid; gap: 8px; margin: 4px 0 12px; }
+.figs figure { margin: 0; }
+.figs svg { display: block; width: 100%; height: auto; background: var(--well); --cr: oklch(0.7 0.17 25); --cg: oklch(0.8 0.15 150); --cb: oklch(0.7 0.13 255); }
+.figs figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 4px; font: 400 12px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.figs figcaption b { color: var(--fg); font: 500 11.5px/1.2 var(--slab); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.figs text { font: 500 11px/1 var(--slab); letter-spacing: 0; text-transform: none; fill: var(--muted); }
+.figs text.on { fill: var(--fg); }
+.figs text.small { font-size: 9.5px; }
+.figs :is(.line, .thin, .grid, .axis, .glass, .now-line) { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.figs .slim { stroke-width: 1; }
+.figs .painted { position: relative; background: var(--well); }
+.figs .painted canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.figs .painted svg { position: relative; background: none; }
+.figs .mark { fill: none; stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .tinted { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.figs .thin { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
+.figs .grid { stroke: var(--line); stroke-width: 1; }
+.figs .axis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 3; }
+.figs .glass { fill: oklch(0.85 0.05 230 / 0.18); stroke-width: 1; }
+.figs .ray { fill: none; stroke: var(--acc); stroke-opacity: 0.6; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .ghost { stroke-opacity: 0.7; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .now-line { stroke: var(--acc); }
+.figs .now { fill: var(--acc); stroke: var(--well); stroke-width: 1.5; }
+.figs .pick { fill: var(--acc); fill-opacity: 0.22; stroke: var(--acc); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.figs .bar { fill: var(--fg); fill-opacity: 0.75; }
+.figs .c0 { stroke: var(--cr); } .figs .c1 { stroke: var(--cg); } .figs .c2 { stroke: var(--cb); }
+.ctl .note { margin: 2px 0 6px; font-size: 12px; }
+.ctl .read { margin: 4px 0 6px; }
+/* ---------- a sheet card: the shell's Dev sheet (shared/signal.css), in the aside ---------- */
+.bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr) 392px; }
+.bench:has(#pBench.sg-ui) > aside { padding: 0 16px 24px; scrollbar-width: thin; }
+#pBench.sg-ui { position: static; overflow: visible; border-radius: 0; --pad: 0px; --acc-ink: var(--acc); --acc-img: linear-gradient(var(--acc), var(--acc)); --acc-fill: var(--acc); --acc-on: var(--ink); }
+#pBench.sg-ui [hidden] { display: none !important; }
+#pBench .sg-dev > .pin { position: sticky; top: 0; z-index: 3; margin: 0 -16px 4px; padding: 8px 16px 10px; background: var(--bg); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
+#pBench .sg-dev .pin .sg-seg { margin-left: -10px; }
+#pBench .sg-dev .sg-seg.wrap { flex-wrap: wrap; }
+#pBench .sg-dev .bare { display: none; }
+#pBench .sg-dev .read { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 10px; margin: 4px 0 0; font: 500 12px/1.2 var(--slab); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--fg); }
+#pBench .sg-dev .read span { display: grid; gap: 2px; color: inherit; }
+#pBench .sg-dev .read small { font: 400 11px/1.2 var(--sans); color: var(--muted); }
+#pBench .sg-dev .read small::first-letter { text-transform: uppercase; }
+#pBench .sg-dev .sg-dev-row { grid-template-columns: 124px minmax(0, 1fr) 7ch; }
+#pBench .sg-dev .sg-dev-v { font-size: 11.5px; letter-spacing: 0; white-space: nowrap; }
+#pBench .sg-dev .moved > .sg-dev-v, #pBench .sg-dev .moved > .sg-dev-lb { color: var(--acc-ink); opacity: 1; }
+#pBench .sg-dev .moved > .sg-dev-lb { cursor: pointer; }
+/* The caret's shape, which signal.css gives to a bar or a sheet only. */
+#pBench .sg-dev .sg-caret { box-sizing: border-box; width: 7px; height: 7px; border: 0; border-top: 1.5px solid currentColor; border-left: 1.5px solid currentColor; }
+/* The name of a stepper is the list itself. */
+#pBench .sg-dev select { width: auto; height: 26px; padding: 0 4px; border: 0; border-radius: 0; background: none; appearance: none; color: var(--fg); font: 600 11px/26px var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; text-align: center; text-align-last: center; cursor: pointer; }
+#pBench .sg-dev select:is(:hover, :focus-visible) { color: var(--acc-ink); }
+#pBench .sg-dev select:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--acc-ink); }
+#pBench .sg-dev :is(option, optgroup) { background: var(--bg); color: var(--fg); }
+#pBench .sg-dev .sg-step { width: 100%; justify-content: space-between; }
+#pBench .sg-dev .sg-step select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+#pBench .sg-dev .pair { width: 100%; }
+#pBench .flare-gallery { margin: 8px 0; border-block: 1px solid var(--line); }
+#pBench .flare-gallery .sg-btn { font-size: 12px; padding-inline: 9px; }
+#pBench .flare-head, #pBench .flare-foot { display: flex; align-items: center; gap: 10px; margin-inline: -8px; }
+#pBench .flare-head output, #pBench .flare-foot > span { flex: 1; min-width: 0; font: 500 12px/1.35 var(--sans); color: var(--muted); }
+#pBench .flare-head output { text-align: right; color: var(--acc); }
+#pBench .flare-head .sg-caret { margin-left: 9px; transform: rotate(225deg); }
+#pBench .flare-head [aria-expanded=true] .sg-caret { transform: rotate(45deg); }
+#pBench .flare-head .sg-btn[aria-expanded]::after { display: none; }
+#pBench .flare-head .sg-btn[aria-expanded]:is(:hover,:focus-visible) { color: var(--acc); }
+#pBench .flare-gallery > .sg-seg { display: grid; grid-template-columns: 1fr 1.15fr 1fr; }
+#pBench .flare-gallery > .sg-seg + .sg-seg, #pBench .flare-gallery > .sg-seg + .flare-grid { margin-top: 8px; }
+#pBench .flare-gallery > .sg-step select { height: 44px; font-size: 13px; }
+#pBench .flare-rays { font: 800 13px/44px var(--slab); text-transform: uppercase; text-align: center; }
+#pBench .flare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+#pBench .flare-grid.rays { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#pBench .flare-grid .sg-btn { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; padding: 0; height: auto; min-width: 0; white-space: normal; line-height: 1.15; }
+#pBench .flare-grid .sg-btn::after { top: auto; height: 26px; bottom: 0; }
+#pBench .flare-grid .sg-btn > span { padding-block: 6px; }
+#pBench .flare-grid small { padding-bottom: 4px; font: 400 11px/1.2 var(--sans); text-transform: none; letter-spacing: 0; }
+#pBench .flare-image { display: block; width: 100%; aspect-ratio: 352 / 168; background: url('flareproof.webp') no-repeat; }
+#pBench .rays .flare-image { aspect-ratio: 176 / 168; }
+#pBench .flare-grid.rays .sg-btn { font-size: 10px; }
+#pBench .flare-grid [aria-pressed=true] .flare-image { box-shadow: inset 0 0 0 2px var(--acc); }
+#pBench .flare-tick { display: none; }
+#pBench [aria-pressed=true] .flare-tick { display: block; width: 18px; background: var(--acc); color: var(--ink); margin-left: auto; font: 800 12px/18px var(--slab); }
+#pBench .flare-foot { padding-left: 9px; }
+/* The marks stand under their own line, inside the row. */
+#pBench .sg-dev .ticks { grid-column: 2; height: 6px; margin: -7px 4px 1px; }
+#pBench .sg-dev .ticks i { height: 6px; top: 0; width: 2px; margin-left: -1px; border-radius: 0; }
+#pBench .sg-dev .mode { margin: 4px -16px 8px; padding: 2px 16px 6px; }
+#pBench .sg-dev .mode > h3 { font: 700 11px/1 var(--sans); letter-spacing: var(--track-label); margin: 10px 0 6px; }
+#pBench .group-reset { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
+#pBench .group-reset .sg-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+/* A short window has no room to hold a figure in view. */
+@media (max-height: 640px) { #pBench .sg-dev > .pin:has(.figs) { position: static; } }
+/* The longest card name fits beside its number. */
+@media (min-width: 501px) { .who { flex-basis: 450px; width: 450px; } }
+/* A long card name takes two lines in the picker. */
+.strip button span:not(.nil) { white-space: normal; line-height: 1.2; text-align: left; }
+@media (max-width: 760px) { .bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 42vh auto; } #pBench .sg-dev > .pin { position: static; } #pBench .sg-dev .sg-dev-row { min-height: 40px; } #pBench .sg-dev .sg-dev-row input[type="range"] { height: 40px; } #pBench .sg-dev .ticks { margin-top: -12px; } }
+.tip { position: fixed; z-index: 60; max-width: 280px; padding: 7px 9px; background: var(--well); color: var(--fg); border: 1px solid var(--line); font: 400 12px/1.4 var(--sans); pointer-events: none; }
+.tip[hidden] { display: none; }
+#pBench .row > span[title], #pBench .row > span[data-tip], #pBench h3[title], #pBench h3[data-tip], #pBench .lab[title], #pBench .lab[data-tip] { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
+pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 8px; border-radius: 6px; margin: 0; }
+.diff { margin-top: 8px; font: 500 12px/1.3 var(--slab); }
+.diff.ok { color: var(--good); } .diff.off { color: var(--warn); }
+.err { color: var(--warn); white-space: pre-wrap; font-size: 11px; }
+/* Cards and lists: hairline rows, as on the desk. */
+.card { padding: 12px 0 8px; border-bottom: 1px solid var(--line); }
+.card:first-child { border-top: 1px solid var(--line); }
+.card .head { display: flex; align-items: center; gap: 10px; font: 700 15px/1.2 var(--sans); cursor: pointer; margin-bottom: 6px; }
+.card .head small { margin-left: auto; color: var(--muted); font: 500 11px/1 var(--slab); }
+.card.off .row { opacity: 0.35; }
+/* A check row: box, then name; two to a line. */
+.row.check { display: inline-grid; grid-template-columns: 15px 1fr; width: calc(50% - 4px); margin: 3px 0; }
+.row.check input { order: -1; }
+.row.check output { display: none; }
+.ver { margin-left: 10px; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; margin: 0; }
+/* Each card's toys: who loads the module, what each passes, own copies. */
+.toys { margin: 8px 0 0; }
+.toys summary { cursor: pointer; color: var(--muted); font: 800 10.5px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; list-style: none; padding: 8px 0; }
+.toys summary:hover { color: var(--fg); }
+.toys summary::-webkit-details-marker { display: none; }
+.toys summary::before { content: '▸ '; } .toys[open] summary::before { content: '▾ '; }
+.toys summary b { color: var(--fg); font-weight: 800; }
+.toys .u { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; align-items: center; gap: 0 8px; min-height: 34px; padding: 4px 0; border-top: 1px solid var(--line); }
+.toys .nm { color: var(--fg); font-size: 14px; } .toys .nm.main { color: var(--main); }
+.toys a.go { margin-left: 6px; padding: 2px 4px; color: var(--muted); font-size: 13px; text-decoration: none; }
+.toys a.go:hover { color: var(--fg); }
+.toys .u.pick { cursor: pointer; }
+.toys .u.pick:hover, .toys .u.pick:focus-visible { background: oklch(1 0 0 / 0.04); outline: none; }
+.toys .u small { color: var(--muted); text-align: right; font: 500 11px/1 var(--slab); }
+.toys .v { grid-column: 1 / -1; font: 10.5px/1.4 var(--slab); color: var(--muted); }
+.toys .v .vy { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.toys h3 { margin: 10px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+/* A wired module: semantic rows with their formulas, then the roots they drive. */
+.card h3.wires { margin: 12px 0 6px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.card p.note.wire { margin: 0 0 2px 86px; font: 10.5px/1.45 var(--slab); }
+.card details.maths { margin: 0 0 8px 86px; font: 10px/1.45 var(--slab); color: var(--muted); }
+.card details.maths summary { cursor: pointer; }
+.card details.maths div { white-space: pre-line; }
+.card p.note.lock { margin: -2px 0 4px 86px; font: 10px/1.3 var(--slab); color: var(--acc); }
+.card .row input:disabled { opacity: 0.55; }
+/* Wiring: the diagram, then one row per signal. */
+.wiring .wd { padding: 4px 0 6px; }
+.wiring svg { display: block; width: 100%; height: auto; }
+.wiring svg .b { fill: none; stroke: var(--line); } .wiring svg .b.m { stroke: var(--acc); }
+.wiring svg .n { fill: var(--fg); font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; } .wiring svg .n.m { fill: var(--acc); }
+.wiring svg .r, .wiring svg .s { fill: var(--muted); font: 500 9.5px/1 var(--slab); }
+.wiring svg .l { fill: none; stroke: var(--muted); } .wiring svg .a { fill: var(--muted); }
+.wiring .s { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: 2px 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.wiring .s code { color: var(--fg); font: 500 11.5px/1.3 var(--slab); overflow-wrap: anywhere; }
+.wiring .s span { color: var(--muted); font: 500 11.5px/1.35 var(--slab); }
+.wiring .s small { grid-column: 2; color: var(--muted); font: 500 10.5px/1.3 var(--slab); } .wiring .s small:empty { display: none; }
+.wiring .s .v { grid-column: 2; } .wiring .s .v.p { grid-column: 1 / -1; font-size: 12px; }
+.wiring .s .v code { color: var(--muted); font-size: 10.5px; }
+.wiring a { color: var(--main); text-decoration: underline; text-underline-offset: 3px; }
+.wiring .s:has(span:empty) { grid-template-columns: minmax(0, 1fr) auto; } .wiring .s span:empty { display: none; } .wiring .s:has(span:empty) small { grid-column: 2; }
+.wiring .cp { display: grid; gap: 4px; justify-items: end; } .wiring .cp pre { justify-self: stretch; overflow-x: auto; white-space: pre; }
+.wiring .cp .w { height: var(--h-control); margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.toys .cp { padding: 10px 0; border-top: 1px solid var(--line); }
+.toys .cp small { color: var(--muted); font: 10.5px/1.2 var(--slab); }
+.toys .cp pre { margin-top: 6px; padding: 8px 10px; font-size: 10.5px; }
+/* Ticks: one per toy at the value it passes; red past the slider. */
+.ticks { position: relative; height: 11px; margin: -2px 52px 2px 86px; }
+.ticks i { position: absolute; top: 0; width: 3px; height: 9px; margin-left: -1.5px; border-radius: 1px; background: var(--muted); cursor: pointer; }
+.ticks i.main { background: var(--main); } .ticks i.out { background: var(--warn); height: 11px; }
+.ticks i:hover { outline: 1px solid var(--fg); }
+.run { margin: 0 0 4px 86px; font-size: 10.5px; color: var(--muted); }
+.run b { color: var(--fg); font-weight: 500; cursor: help; }
+.toys .u .w { grid-column: 3; justify-self: end; height: var(--h-control); margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; margin: 8px 0 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.read b { color: var(--fg); font-weight: 500; }
+.ticks i.preset { background: var(--acc); height: 5px; top: 4px; }
+.ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; min-height: 26px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.ex code { font: 10.5px/1.2 var(--slab); }
+.ex .meter { height: 4px; background: var(--line); position: relative; }
+.ex .meter i { position: absolute; inset: 0 auto 0 0; background: var(--acc); }
+.ex output { text-align: right; color: var(--muted); font: 500 11px/1 var(--slab); }
+.skip { padding: 6px 0 6px 118px; border-bottom: 1px solid var(--line); font: 500 10.5px/1.4 var(--slab); color: var(--warn); }
+[hidden] { display: none !important; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js"
+  },
+  "scopes": {
+    "./scenes/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+    },
+    "../shared/edgecity/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+    },
+    "../shared/megacity/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+    },
+    "../jethover/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+    },
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+    }
+  }
+}
+</script>
+</head>
+<body class="bench">
+<!-- One bar, as on the toy desk: the module and its steps, the modes, then More. -->
+<header class="top">
+  <div class="who">
+    <button class="w" type="button" data-step="-1" aria-label="Previous module" title="Previous module (←)">‹</button>
+    <button class="toy" type="button" id="who" popovertarget="picker" title="Pick a module (/)"></button>
+    <button class="w" type="button" data-step="1" aria-label="Next module" title="Next module (→)">›</button>
+  </div>
+  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="wiring">Wiring</button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
+  <button class="w more" type="button" popovertarget="more">More</button>
+</header>
+<div class="facts" id="head"></div>
+<div class="pop picker" id="picker" popover>
+  <div class="strip" id="strip" aria-label="Modules"></div>
+</div>
+<div class="pop more" id="more" popover>
+  <div class="list views" id="views"><button class="w" type="button" data-v="stack">All together</button><button class="w" type="button" data-v="check">All checks</button></div>
+  <nav class="list" aria-label="Pages">
+    <a class="w" href="../accesslab/">Toy desk</a><a class="w" href="../glasslab/">Glass lab</a>
+  </nav>
+</div>
+<div class="view" id="view">
+  <canvas id="cv"></canvas>
+  <div class="split" id="split"></div>
+  <div class="side a" id="tagA"></div>
+  <div class="side b" id="tagB"></div>
+</div>
+<aside>
+  <!-- Hidden until setMode() picks the view, so a card link shows no flash of the stack. -->
+  <div id="pStack" hidden>
+    <!-- Controls: the desk's grid, one labelled row per concern. -->
+    <div class="ctl">
+    <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
+    <div class="r"><span class="lab">Scene</span><div class="seg" id="scene"><button data-v="harbour" aria-pressed="true">Harbour</button><button data-v="sea" aria-pressed="false">Open sea</button></div></div>
+    <div class="r"><span class="lab">Sky</span><label class="row"><span>Dry to storm</span><input type="range" id="wx" min="0" max="1" step="0.01" value="0.5"><output id="wxOut">0.5</output></label></div>
+    <div class="r"><span class="lab">GPU</span><div><div class="seg" id="qual"><button data-v="standard" aria-pressed="false">Standard</button><button data-v="high" aria-pressed="false">High</button></div><div class="seg"><button id="slow" aria-pressed="false">Act as a slow device</button></div><p class="note" id="perf"></p></div></div>
+    </div>
+    <h2>Shaders</h2>
+    <div id="cards"></div>
+  </div>
+  <div id="pBench" hidden>
+    <div class="ctl" id="benchCard"></div>
+  </div>
+  <div id="pCheck" hidden>
+  <div class="seg" id="backCopies" hidden><button type="button">‹ Copies</button></div>
+  <div class="ctl">
+  <div class="r"><span class="lab">Effect</span><select id="fx"></select></div>
+  <div class="r"><span class="lab">Toy</span><select id="preset" title="The toy's own copy, on the left"></select></div>
+  <div class="r"><span class="lab">Shared</span><div class="seg" id="bmode" title="What the shared module, on the right, runs in"><button data-v="raw" aria-pressed="true">Raw WebGL2</button><button data-v="three" aria-pressed="false">three.js</button></div></div>
+  <div class="r"><span class="lab">View</span><div class="seg" id="vmode"><button data-v="0" aria-pressed="true">Side by side</button><button data-v="1" aria-pressed="false" title="Each pixel's difference, 32 times brighter">Show differences</button></div></div>
+  <div class="r"><span class="lab">Back</span><select id="back"></select></div>
+  <div class="r"><span class="lab">Light</span><select id="light"></select></div>
+  <div class="r"><span class="lab">Check</span><div><div class="seg"><button id="check">Run every check</button></div><div class="diff" id="diff"></div><div class="err" id="err"></div><pre id="checkOut" hidden></pre></div></div>
+  </div>
+  <h2>Both sides</h2>
+  <div id="knobs"></div>
+  <h2 id="bOnlyH">Shared module only</h2>
+  <div id="knobsB"></div>
+  <h2>Shared module code</h2>
+  <pre id="code"></pre>
+  </div>
+</aside>
+
+<script type="module">
+import { FLARE } from '../shared/flare.js';
+import { GRADE, gradePass } from '../shared/grade.js';
+import { GLASS_RAIN } from '../shared/glassrain.js';
+import { WET_GLASS } from '../shared/wetglass.js';
+import { WATER } from '../shared/water.js';
+import { LEVELS } from '../shared/detail.js';
+import { quality, setQuality } from '../shared/stim.js';
+import { weather } from '../shared/weather.js';
+import { SKY } from '../shared/sky.js';
+import { OUTPUT } from '../shared/output.js';
+import { PRECIP } from '../shared/precip.js';
+import { GLOW } from '../shared/glow.js';
+import { environment, ENV_DEFAULTS } from '../shared/environment.js';
+import { POST, bench as makeBench } from './bench.js';
+import { BENCH, FAMILIES } from './cards.js';
+import { cardFrame } from './frame.js';
+import { cardPanel } from './panel.js';
+import { ROWS, closeRows } from './rows.js';
+import { sharedCard } from './sharedcard.js';
+import { callOf, sidesOf, sideValues, presetOf, sitePatch, startValues, toyPatch } from './values.js';
+import { DEV_WIRES } from '../shared/devrows.js';
+import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
+import { wiringOf, wiringHtml } from './wiring.js';
+import './tips.js';
+
+// The bench was the FX lab until 2026-12-24: its stored values move to the new keys once.
+try {
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith('stimming.fxlab.')) continue;
+    const to = k.replace('stimming.fxlab.', 'stimming.shaderbench.');
+    if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k));
+    localStorage.removeItem(k);
+  }
+} catch { /* storage is off */ }
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), view = $('view');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+
+/* ---------- shaders ---------- */
+const UNI = `uniform vec2 uSrc, uRes; uniform vec3 uCol, uTint; uniform int uBack; uniform float uAsp;
+uniform float ${Object.keys(KNOBS).map(uName).join(', ')};`;
+// The backdrop: plain bands of light, so the flare is all that changes.
+const SCENE = `
+vec3 scene(vec2 uv) {
+  vec3 c;
+  float hz = 0.4, up = max(uv.y - hz, 0.0);
+  if (uBack == 0) {
+    vec3 sky = mix(vec3(0.03, 0.06, 0.16), vec3(0.2, 0.16, 0.2), exp(-up * 4.0));
+    sky = mix(sky, vec3(0.75, 0.34, 0.14), exp(-up * 14.0));
+    vec3 sea = mix(vec3(0.012, 0.018, 0.035), vec3(0.16, 0.08, 0.045), exp(-(hz - uv.y) * 9.0));
+    c = uv.y > hz ? sky : sea;
+  } else if (uBack == 1) {
+    c = vec3(0.004, 0.006, 0.012) + vec3(0.02, 0.016, 0.03) * exp(-abs(uv.y - hz) * 12.0);
+    if (uv.y < hz) c *= 0.4;
+  } else if (uBack == 2) {
+    c = vec3(0.18);
+  } else {
+    c = uv.y > hz ? mix(vec3(0.75, 0.82, 0.9), vec3(0.22, 0.42, 0.8), 1.0 - exp(-up * 3.0)) : vec3(0.1, 0.2, 0.3) * (0.5 + uv.y);
+  }
+  // The light itself: a small hot disc.
+  vec2 d = (uv - uSrc) * vec2(uAsp, 1.0);
+  return c + uCol * 3.0 * smoothstep(0.011, 0.007, length(d));
+}`;
+// Every module goes into every shader, so a name clash shows at once.
+const body = p => `${UNI}\n${SCENE}\n${FLARE}\n${GRADE}\n${SKY}\n${GLASS_RAIN}\n${WET_GLASS}\n${WATER}\n${OUTPUT}\n${PRECIP}\n${GLOW}\n${p.pre || ''}
+vec3 sideA(vec2 uv, vec3 base) {${p.A}\n}
+vec3 sideB(vec2 uv, vec3 base) {${p.B}\n}`;
+// An encoded copy returns screen colour; the rest get the lab's plain gamma.
+const OUT = (side, p) => (p.encoded ? `vec4(side${side}(vUv, scene(vUv)), 1.0)` : `vec4(pow(max(side${side}(vUv, scene(vUv)), 0.0), vec3(1.0 / 2.2)), 1.0)`);
+const rawFS = (p, side) => `#version 300 es\nprecision highp float;\nin vec2 vUv;\nout vec4 outC;\n${body(p)}\nvoid main() { outC = ${OUT(side, p)}; }`;
+// three.js adds the version, the precision and gl_FragColor itself.
+const threeFS = p => `varying vec2 vUv;\n${body(p)}\nvoid main() { gl_FragColor = ${OUT('B', p)}; }`;
+const TRI_VS = `#version 300 es
+out vec2 vUv;
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+const MIX_FS = `#version 300 es
+precision highp float;
+uniform sampler2D tA, tB; uniform float uSplit; uniform int uMode;
+in vec2 vUv; out vec4 outC;
+void main() {
+  vec3 a = texture(tA, vUv).rgb, b = texture(tB, vUv).rgb;
+  vec3 c = uMode == 1 ? abs(a - b) * 32.0 : uMode == 2 ? abs(a - b) : (vUv.x < uSplit ? a : b);
+  outC = vec4(c, 1.0);
+}`;
+
+function compile(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const locs = new Map();
+  return { p, loc: n => (locs.has(n) ? locs.get(n) : (locs.set(n, gl.getUniformLocation(p, n)), locs.get(n))) };
+}
+
+/* ---------- state ---------- */
+let preset = PRESETS[0], val = {}, back = 0, light = 'sun', bMode = 'raw', vMode = 0, split = 0.5;
+const src = [0.32, 0.52];
+let W = 1, H = 1, progA = null, progB = null, dirty = false, measureT = 0;
+const progMix = compile(TRI_VS, MIX_FS);
+const MW = 480, MH = 270;
+function target() {
+  const tex = gl.createTexture(), fbo = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  return { tex, fbo };
+}
+const tA = target(), tB = target(), tM = target();
+function sizeTarget(t, w, h) {
+  gl.bindTexture(gl.TEXTURE_2D, t.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+}
+sizeTarget(tM, MW, MH);
+
+/* ---------- side B in three.js ---------- */
+// The same B source runs in a ShaderMaterial; its canvas feeds the B texture.
+let T = null, threeLoad = null;
+function loadThree() {
+  return threeLoad ??= import('three').then(THREE => {
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.debug.onShaderError = (g, prog, vs, fs) => { $('err').textContent = 'three.js: ' + g.getShaderInfoLog(fs); };
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+    mesh.frustumCulled = false;
+    const scene = new THREE.Scene();
+    scene.add(mesh);
+    const rt = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }));
+    const out = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null } }, depthTest: false, vertexShader: QUAD_VS,
+      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { gl_FragColor = vec4(pow(max(texture2D(tDiffuse, vUv).rgb, 0.0), vec3(1.0 / 2.2)), 1.0); }',
+    });
+    T = { THREE, renderer, scene, mesh, cam: new THREE.Camera(), id: '', rt, out, main: null, pass: null };
+    touch();
+  }).catch(e => { $('err').textContent = 'three.js did not load: ' + e.message; });
+}
+const QUAD_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const tintNow = () => TINT.map(x => x * (val.tintK ?? 1));
+const knob = k => val[k] ?? KNOBS[k][4];
+function drawThree() {
+  const { THREE } = T;
+  if (T.id !== preset.id) {
+    T.main?.dispose();
+    T.pass?.dispose();
+    const uniforms = {
+      uSrc: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() }, uCol: { value: new THREE.Vector3() },
+      uTint: { value: new THREE.Vector3() }, uBack: { value: 0 }, uAsp: { value: 1 },
+    };
+    for (const k in KNOBS) uniforms[uName(k)] = { value: 0 };
+    // With a pass, the first material draws only the scene.
+    const fs = preset.pass ? `varying vec2 vUv;\n${UNI}\n${SCENE}\nvoid main() { gl_FragColor = vec4(scene(vUv), 1.0); }` : threeFS(preset);
+    T.main = new THREE.ShaderMaterial({ uniforms, depthTest: false, fragmentShader: fs, vertexShader: QUAD_VS });
+    T.pass = preset.pass ? new THREE.ShaderMaterial({ ...gradePass(preset.pass), depthTest: false }) : null;
+    T.id = preset.id;
+  }
+  const u = T.main.uniforms;
+  u.uSrc.value.set(src[0], src[1]);
+  u.uRes.value.set(W, H);
+  u.uCol.value.fromArray(LIGHTS[light][1]);
+  u.uTint.value.fromArray(tintNow());
+  u.uBack.value = back;
+  u.uAsp.value = W / H;
+  for (const k in KNOBS) u[uName(k)].value = knob(k);
+  T.renderer.setSize(W, H, false);
+  const run = (mat, rt) => { T.mesh.material = mat; T.renderer.setRenderTarget(rt); T.renderer.render(T.scene, T.cam); };
+  if (T.pass) {
+    // Scene to a target, gradePass() to a second, then the lab's output curve.
+    for (const rt of T.rt) rt.setSize(W, H);
+    run(T.main, T.rt[0]);
+    const pu = T.pass.uniforms;
+    pu.tDiffuse.value = T.rt[0].texture;
+    pu.uRes.value = [W, H];
+    pu.uTint.value = tintNow();
+    pu.uVig.value = knob('vig'); pu.uVigIn.value = knob('vigIn'); pu.uGrain.value = knob('grain'); pu.uSeed.value = knob('seed');
+    run(T.pass, T.rt[1]);
+    T.out.uniforms.tDiffuse.value = T.rt[1].texture;
+    run(T.out, null);
+  } else run(T.main, null);
+  gl.bindTexture(gl.TEXTURE_2D, tB.tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, T.renderer.domElement);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+}
+
+/* ---------- draw ---------- */
+function setU(prog) {
+  gl.useProgram(prog.p);
+  gl.uniform2f(prog.loc('uSrc'), src[0], src[1]);
+  gl.uniform2f(prog.loc('uRes'), W, H);
+  gl.uniform3fv(prog.loc('uCol'), LIGHTS[light][1]);
+  gl.uniform3fv(prog.loc('uTint'), tintNow());
+  gl.uniform1i(prog.loc('uBack'), back);
+  gl.uniform1f(prog.loc('uAsp'), W / H);
+  for (const k in KNOBS) gl.uniform1f(prog.loc(uName(k)), knob(k));
+}
+function pass(prog, fbo, w, h) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(prog.p);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+function mix(fbo, w, h, mode) {
+  gl.useProgram(progMix.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA.tex);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tB.tex);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(progMix.loc('tA'), 0);
+  gl.uniform1i(progMix.loc('tB'), 1);
+  gl.uniform1f(progMix.loc('uSplit'), split);
+  gl.uniform1i(progMix.loc('uMode'), mode);
+  pass(progMix, fbo, w, h);
+}
+// fw and fh force a frame size; the check uses them.
+function draw(fw, fh) {
+  dirty = false;
+  if (!progA || !progB) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = fw || Math.max(1, Math.round(view.clientWidth * dpr)), h = fh || Math.max(1, Math.round(view.clientHeight * dpr));
+  if (w !== W || h !== H) {
+    W = cv.width = w; H = cv.height = h;
+    sizeTarget(tA, W, H); sizeTarget(tB, W, H);
+  }
+  // The stack may have resized the canvas.
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  setU(progA); pass(progA, tA.fbo, W, H);
+  if (bMode === 'three' && T) drawThree();
+  else { setU(progB); pass(progB, tB.fbo, W, H); }
+  mix(null, W, H, vMode);
+  clearTimeout(measureT);
+  measureT = setTimeout(measure, 120);
+}
+// The largest gap between A and B, in 8-bit steps.
+function measure() {
+  mix(tM.fbo, MW, MH, 2);
+  const px = new Uint8Array(MW * MH * 4);
+  gl.readPixels(0, 0, MW, MH, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let m = 0, over = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const d = Math.max(px[i], px[i + 1], px[i + 2]);
+    if (d > m) m = d;
+    if (d > 1) over++;
+  }
+  // The share of pixels that differ by more than one step.
+  const share = over / (MW * MH) * 100;
+  const el = $('diff');
+  el.textContent = `Largest difference: ${m} / 255` + (m > 1 ? `, in ${pct(share)} of pixels` : '');
+  el.className = 'diff ' + (m <= 1 ? 'ok' : 'off');
+  el.dataset.max = m;
+  el.dataset.share = share;
+  // The measure pass drew to its own target; the canvas keeps the last frame.
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { m, share };
+}
+const pct = x => (x < 0.1 ? x.toFixed(3) : x.toFixed(1)) + ' %';
+// Every copy against the module, in both runtimes, over odd knob values.
+// It draws and measures at once, so it also runs in a hidden tab.
+const CASES = [[0, 'sun', null], [1, 'burst', 0.8], [3, 'cyan', 0.55], [2, 'violet', 0.15]];
+async function checkAll() {
+  const keep = { preset, back, light, bMode };
+  await loadThree();
+  const rows = [];
+  for (const p of PRESETS) {
+    usePreset(p);
+    const row = { name: FXS[p.fx || 'flare'] + ', ' + p.name };
+    for (const mode of T ? ['raw', 'three'] : ['raw']) {
+      bMode = mode;
+      row[mode] = 0;
+      row[mode + 'Share'] = 0;
+      for (const [bk, li, f] of CASES) {
+        back = bk; light = li;
+        for (const k in p.knobs) val[k] = f === null ? p.knobs[k] : KNOBS[k][1] + (KNOBS[k][2] - KNOBS[k][1]) * f;
+        draw(1280, 720);
+        const r = measure();
+        row[mode] = Math.max(row[mode], r.m);
+        row[mode + 'Share'] = Math.max(row[mode + 'Share'], r.share);
+      }
+    }
+    rows.push(row);
+  }
+  const wg = checkGlass();
+  rows.push({ name: 'Wet glass, Train Ride', raw: wg.m, rawShare: wg.share });
+  ({ back, light, bMode } = keep);
+  usePreset(keep.preset);
+  $('preset').value = keep.preset.id;
+  light = keep.light;
+  $('light').value = light;
+  const out = $('checkOut');
+  out.hidden = false;
+  const cell = (r, mode) => r[mode] + (r[mode] > 1 ? ` (${pct(r[mode + 'Share'])} of pixels)` : '');
+  out.textContent = rows.map(r => `${r.name}: raw ${cell(r, 'raw')}` + ('three' in r ? `, three.js ${cell(r, 'three')}` : '')).join('\n') + '\nLargest difference per copy, in steps of 255.';
+  return rows;
+}
+$('check').addEventListener('click', checkAll);
+window.shaderbench = { checkAll };
+// The lab opens on the stack; the check is the second mode.
+let mode = 'stack';
+const touch = () => {
+  if (mode === 'stack') { current().touch(); return; }
+  if (!dirty) { dirty = true; requestAnimationFrame(() => (mode === 'bench' ? drawBench() : draw())); }
+};
+
+// A frame checksum for same-frame checks (stimming-dm33): the visible canvas, read in the frame after a redraw.
+// Run it on a no-change task before and after; the two strings must match. Resolves to 'hash:width x height'.
+window.fxHash = () => new Promise(res => {
+  touch();
+  requestAnimationFrame(() => {
+    const c = [...view.querySelectorAll('canvas')].reverse().find(x => x.style.display !== 'none' && x.width > 0 && !x.hidden && x.offsetParent);
+    if (!c) { res('no canvas'); return; }
+    const t = document.createElement('canvas');
+    t.width = c.width; t.height = c.height;
+    const x = t.getContext('2d', { willReadFrequently: true });
+    x.drawImage(c, 0, 0);
+    const d = x.getImageData(0, 0, t.width, t.height).data;
+    let h = 2166136261;
+    for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619);
+    res(`${(h >>> 0).toString(16).padStart(8, '0')}:${t.width}x${t.height}`);
+  });
+});
+
+/* ---------- panel ---------- */
+function knobRows(host, set) {
+  host.textContent = '';
+  for (const [k, def] of Object.entries(set)) {
+    const [label, lo, hi, step] = KNOBS[k];
+    val[k] = def;
+    const row = document.createElement('label');
+    row.className = 'row';
+    const name = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
+    name.textContent = label;
+    Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: def });
+    out.textContent = def;
+    inp.addEventListener('input', () => { val[k] = +inp.value; out.textContent = inp.value; touch(); });
+    row.append(name, inp, out);
+    host.append(row);
+  }
+}
+function usePreset(p) {
+  preset = p;
+  val = {};
+  $('err').textContent = '';
+  try {
+    progA = compile(TRI_VS, rawFS(p, 'A'));
+    progB = compile(TRI_VS, rawFS(p, 'B'));
+  } catch (e) { progA = progB = null; $('err').textContent = e.message; }
+  knobRows($('knobs'), p.knobs);
+  knobRows($('knobsB'), p.bOnly || {});
+  $('bOnlyH').hidden = !p.bOnly;
+  light = p.light;
+  $('light').value = light;
+  $('code').textContent = p.B.replace(/^\n/, '').replace(/^ {2}/gm, '') + (p.use ? '\n\n' + p.use : '');
+  tags();
+  touch();
+}
+function tags() {
+  const cmp = mode === 'bench' && tab === 'tune' && cmpNow()?.left ? cmpNow() : null;
+  $('tagA').textContent = cmp ? sideName(cmp.left) : 'Toy · ' + preset.a;
+  $('tagB').textContent = cmp ? sideName(cmp.right) : 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
+  $('split').style.left = split * 100 + '%';
+  const off = cmp ? false : vMode !== 0 || mode !== 'check';
+  $('split').hidden = $('tagA').hidden = $('tagB').hidden = off;
+}
+function seg(id, on) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    for (const x of $(id).children) x.setAttribute('aria-pressed', x === b);
+    on(b.dataset.v);
+    tags();
+    touch();
+  });
+}
+// The effect picks which copies the list shows.
+function useFx(fx) {
+  $('preset').textContent = '';
+  const list = PRESETS.filter(p => (p.fx || 'flare') === fx);
+  for (const p of list) $('preset').add(new Option(p.name, p.id));
+  usePreset(list[0]);
+}
+for (const [k, name] of Object.entries(FXS)) $('fx').add(new Option(name, k));
+$('fx').addEventListener('change', e => useFx(e.target.value));
+for (const [k, [name]] of Object.entries(LIGHTS)) $('light').add(new Option(name, k));
+BACKS.forEach((name, i) => $('back').add(new Option(name, i)));
+$('preset').addEventListener('change', e => usePreset(PRESETS.find(p => p.id === e.target.value)));
+$('light').addEventListener('change', e => { light = e.target.value; touch(); });
+$('back').addEventListener('change', e => { back = +e.target.value; touch(); });
+seg('bmode', v => { bMode = v; if (v === 'three') loadThree(); });
+seg('vmode', v => { vMode = +v; });
+
+/* ---------- the stack: every shared shader on one scene ---------- */
+// shared/environment.js runs the frame. This page gives it one scene: a harbour town.
+const HARBOUR = `
+// The camera stands 3 m over the water; the far shore lies just under the horizon.
+const float HZ = 0.38, SHORE = 0.376, FOC = 1.6, CAMH = 3.0;
+vec3 lightCol(float pick) {
+  return pick < 0.25 ? vec3(1.0, 0.12, 0.08) : pick < 0.45 ? vec3(0.15, 1.0, 0.45) : pick < 0.8 ? vec3(1.0, 0.62, 0.25) : vec3(0.9, 0.95, 1.0);
+}
+// sky.js: the haze takes the colour of the low sky that way.
+vec3 hazeCol(vec3 dir) { return skDusk(normalize(vec3(dir.x, 0.04, dir.z)), uSunD, uZen, uMid, uBand, uAnti) * 0.9; }
+// The far shore lies 2.4 km off; haze covers a share of it.
+float farHaze() { return uSkyOn > 0.5 ? skHaze(vec3(0.0, CAMH, 0.0), vec3(0.0, 30.0, -2400.0), uHazeD, 150.0) : 0.0; }
+float ridge(float qx) { return 0.44 + 0.04 * sin(qx * 3.0) + 0.02 * sin(qx * 9.0); }
+// The sky, the clouds and the ridge. full 0 is the cheap copy for the water's mirror.
+vec3 backdrop(vec2 uv, float full) {
+  float asp = uRes.x / uRes.y;
+  // sky.js: the sky by direction, with stars. Off, the sky is one flat colour.
+  vec3 dir = normalize(vec3((uv.x - 0.5) * asp, max(uv.y - HZ, 0.0), -FOC));
+  vec3 c = vec3(0.012, 0.015, 0.03);
+  if (uSkyOn > 0.5) {
+    c = skSky(dir, uSunD, uZen, uMid, uBand, uAnti, uStars * full, uTime);
+    // sky.js: a cloud deck covers the stars.
+    vec4 cl = skCloudsN(dir, uSunD, uTime, uCloud, uCloudLit, uCloudShade, full > 0.5 ? uCloudOct : 3);
+    c = mix(c, cl.rgb, cl.a);
+  }
+  if (uv.y < ridge(uv.x * asp)) c = mix(mix(vec3(0.006, 0.008, 0.01), vec3(0.16, 0.2, 0.14), uDay) * (0.7 + 0.3 * uv.y), hazeCol(dir), farHaze());
+  return c;
+}
+// The lights: the town, the quay or the street, and the lamp you drag.
+vec3 lights(vec2 uv, float lamp) {
+  float asp = uRes.x / uRes.y;
+  vec2 q = vec2(uv.x * asp, uv.y);
+  vec3 c = vec3(0.0);
+  // Town lights go out by day; haze dims them.
+  float lit = (1.0 - smoothstep(0.3, 0.8, uDay)) * (1.0 - 0.6 * farHaze());
+  if (lit > 0.0) {
+    // Small town lights in a band under the ridge.
+    vec2 g = vec2(q.x * 140.0, (uv.y - ridge(q.x)) * 140.0);
+    vec2 id = floor(g), f = fract(g) - 0.25 - 0.5 * grH2(id + 3.0);
+    float on = step(0.62, grH(id)) * step(-6.0, id.y) * step(id.y, -1.0);
+    vec3 lc = mix(vec3(1.0, 0.72, 0.4), vec3(0.85, 0.9, 1.0), step(0.8, grH(id + 9.0)));
+    c += lc * on * exp(-dot(f, f) * 60.0) * 3.0 * lit;
+    if (uWaterOn > 0.5) {
+      // Quay lights in one row on the shore.
+      float cx = q.x * 14.0, ci = floor(cx);
+      vec2 dq = vec2((fract(cx) - 0.3 - 0.4 * grH(vec2(ci, 7.0))) / 14.0, uv.y - SHORE - 0.006);
+      c += lightCol(grH(vec2(ci, 4.1))) * step(0.35, grH(vec2(ci, 2.0))) * exp(-dot(dq, dq) * 60000.0) * 5.0 * lit;
+      // glow.js: an orb round each quay light; the neighbours' skirts reach here too.
+      if (uOrbs > 0.0) for (int j = -1; j <= 1; j++) {
+        float cj = ci + float(j);
+        vec2 at = vec2((cj + 0.3 + 0.4 * grH(vec2(cj, 7.0))) / 14.0 / asp, SHORE + 0.006);
+        c += lightCol(grH(vec2(cj, 4.1))) * step(0.35, grH(vec2(cj, 2.0))) * gwOrb(uv, at, asp, 0.22) * 0.35 * uOrbs * lit;
+      }
+    } else {
+      // Street lights on the land below.
+      vec2 g2 = q * 22.0;
+      vec2 id2 = floor(g2), f2 = fract(g2) - 0.25 - 0.5 * grH2(id2 + 5.0);
+      float on2 = step(0.86, grH(id2 + 1.3)) * step(1.0, id2.y) * step(id2.y, 7.0);
+      c += lightCol(grH(id2 + 4.1)) * on2 * exp(-dot(f2, f2) * 900.0) * 2.5 * lit;
+    }
+  }
+  // The near lamp: the light you drag.
+  vec2 d = q - vec2(uLamp.x * asp, uLamp.y);
+  float r2 = dot(d, d);
+  c += uLampCol * (exp(-r2 * 900.0) * 6.0 + exp(-r2 * 30.0) * 0.12) * lamp;
+  // glow.js: the lamp's own orb.
+  if (uOrbs > 0.0) c += uLampCol * gwOrb(uv, uLamp, asp, 0.6) * 0.5 * uOrbs * lamp;
+  return c;
+}
+vec3 envScene(vec2 uv) {
+  float asp = uRes.x / uRes.y;
+  vec3 c;
+  if (uWaterOn > 0.5 && uv.y < SHORE) {
+    // water.js: the ray meets the water; waves tilt the mirror.
+    vec3 d = normalize(vec3((uv.x - 0.5) * asp, uv.y - HZ, -FOC));
+    float dist = CAMH / -d.y;
+    vec2 p = d.xz * dist;
+    float sig2, foot = wtFoot(dist, -d.y, uRes.y * FOC);
+    vec2 slope = wtWavesN(p, uTime, foot, uSwell, uChop, uSets, uOct, sig2);
+    // Rain lays rings on the water.
+    slope += wtRingsN(p, uTime, foot, uRings, 0.6, uRingN, sig2);
+    vec3 n = wtNormal(slope);
+    vec3 r = reflect(d, n);
+    r.y = abs(r.y);
+    float F = wtFresnel(d, n);
+    // The mirrored ray lands back on the frame.
+    float rz = max(-r.z, 0.05);
+    vec2 ur = vec2(0.5 + r.x / rz * FOC / asp, HZ + r.y / rz * FOC);
+    // The sky and the ridge mirror once; they are smooth.
+    // Rough water smears each light into a tall streak, so the lights take the taps.
+    float len = 2.0 * sqrt(sig2) * FOC;
+    vec3 refl = vec3(0.0);
+    float ws = 0.0;
+    for (int i = -3; i <= 3; i++) {
+      // Low detail takes five taps, not seven.
+      if (abs(i) > uTapN) continue;
+      float fi = float(i) / float(uTapN), w = exp(-fi * fi * 2.0);
+      vec2 at = ur + vec2(0.0, fi * len);
+      at.y = SHORE + abs(at.y - SHORE);
+      refl += lights(at, 0.0) * w;
+      ws += w;
+    }
+    refl = refl / ws + backdrop(vec2(ur.x, SHORE + abs(ur.y - SHORE)), 0.0);
+    vec3 deep = mix(vec3(0.004, 0.008, 0.012), vec3(0.02, 0.07, 0.1), uDay);
+    c = mix(deep, refl, F);
+    // The lamp lays a glitter path on the water.
+    if (uLamp.y > HZ) {
+      vec3 l = normalize(vec3((uLamp.x - 0.5) * asp, uLamp.y - HZ, -FOC));
+      c += uLampCol * 6.0 * wtGlint(r, l, sig2, 0.03) * F;
+    }
+    // sky.js: far water fades into the haze, so the horizon has no hard line.
+    if (uSkyOn > 0.5) c = mix(c, hazeCol(d), skHaze(vec3(0.0, CAMH, 0.0), vec3(p.x, 0.0, p.y), uHazeD, 150.0));
+  } else c = backdrop(uv, 1.0) + lights(uv, 1.0);
+  return c;
+}`;
+// Train Ride's own lines, for the check. They have no zoom and no scatter.
+const GLASS_HAND = `
+    vec2 p = pane;
+    vec2 off = vec2(0.0);
+    float cv = 0.0, rm = 0.0, spec = 0.0, clear = 0.0;
+    vec3 Ls = vec3(0.28, 0.5, 0.82);
+    vec2 pr = p * 0.45;
+    grBeads(pr, uWet, 1.0 - 0.5 * smoothstep(5.0, 40.0, uWind), 0.4, Ls, off, rm, spec, cv);
+    grRuns(pr, uM, uFlow, uWet, 1.0 + uWind / 18.0, 1.0 - smoothstep(4.0, 18.0, uWind), Ls, off, rm, spec, cv, clear);
+    off /= 0.45;
+    float fg = grFog(p, uFog, edge, uPatch);
+    fg = clamp(fg * (1.0 - clear * 0.95) * (1.0 - cv * 0.8), 0.0, 1.0);
+    vec2 su = uv + off / vec2(asp, 1.0);
+    vec3 sharp = texture(tScene, su).rgb;
+    vec3 blur = sharp;
+    if (fg > 0.02) blur = mix(sharp, texture(tBok, su).rgb, smoothstep(0.02, 0.45, fg));
+    col = mix(sharp, blur, smoothstep(0.05, 0.55, fg));
+    col *= vec3(0.8, 0.84, 0.81);
+    col = col * (1.0 - 0.8 * fg) + (blur * 1.1 + veil) * fg * 0.9;
+    col *= 1.0 - 0.7 * rm;
+    col += glint * spec;
+    rim = rm; cover = cv; fog = fg;`;
+// A second scene in thirty lines: the same bundles, another place.
+const SEA = `
+// Open sea: the sky above the horizon, water.js below it.
+const float HZ = 0.45, FOC = 1.4, CAMH = 6.0;
+vec3 seaSky(vec3 dir, float full) {
+  if (uSkyOn < 0.5) return vec3(0.012, 0.015, 0.03);
+  vec3 c = skSky(dir, uSunD, uZen, uMid, uBand, uAnti, uStars * full, uTime);
+  vec4 cl = skCloudsN(dir, uSunD, uTime, uCloud, uCloudLit, uCloudShade, full > 0.5 ? uCloudOct : 3);
+  return mix(c, cl.rgb, cl.a);
+}
+vec3 envScene(vec2 uv) {
+  float asp = uRes.x / uRes.y;
+  vec3 d = normalize(vec3((uv.x - 0.5) * asp, uv.y - HZ, -FOC));
+  vec3 l = normalize(vec3((uLamp.x - 0.5) * asp, max(uLamp.y - HZ, 0.002), -FOC));
+  if (d.y >= 0.0 || uWaterOn < 0.5) {
+    // The key light is a sun or a moon: a disc, a soft glow and an orb.
+    vec3 up = vec3(d.x, abs(d.y), d.z), q = up - l;
+    vec3 c = seaSky(up, 1.0) + uLampCol * (6.0 * exp(-dot(q, q) * 4000.0) + 0.12 * exp(-dot(q, q) * 60.0));
+    return uOrbs > 0.0 ? c + uLampCol * gwOrb(uv, uLamp, asp, 0.6) * 0.5 * uOrbs : c;
+  }
+  float dist = CAMH / -d.y;
+  vec2 p = d.xz * dist;
+  float sig2, foot = wtFoot(dist, -d.y, uRes.y * FOC);
+  vec2 slope = wtWavesN(p, uTime, foot, uSwell, uChop, uSets, uOct, sig2);
+  slope += wtRingsN(p, uTime, foot, uRings, 0.6, uRingN, sig2);
+  vec3 n = wtNormal(slope);
+  vec3 r = reflect(d, n);
+  r.y = abs(r.y);
+  float F = wtFresnel(d, n);
+  vec3 c = mix(mix(vec3(0.004, 0.008, 0.012), vec3(0.02, 0.07, 0.1), uDay), seaSky(r, 0.0), F);
+  c += uLampCol * 6.0 * wtGlint(r, l, sig2, 0.03) * F;
+  // Far water fades into the haze.
+  if (uSkyOn > 0.5) c = mix(c, skDusk(normalize(vec3(d.x, 0.04, d.z)), uSunD, uZen, uMid, uBand, uAnti) * 0.9, skHaze(vec3(0.0, CAMH, 0.0), vec3(p.x, 0.0, p.y), uHazeD, 150.0));
+  return c;
+}`;
+// The stack paints nothing until the first view is chosen: the bench loads first.
+let perfT = 0, sceneId = 'harbour', ready = false;
+const hooks = { onLevel: () => syncQuality(), onFrame: raw => { if ((perfT += raw) > 0.5) { perfT = 0; syncQuality(); } } };
+const env = environment(cv, { scene: HARBOUR, active: () => ready && mode === 'stack' && sceneId === 'harbour', ...hooks });
+// The open sea runs on the harbour's state, clock and detail.
+const envSea = environment(cv, { scene: SEA, share: env, active: () => ready && mode === 'stack' && sceneId === 'sea', ...hooks });
+const current = () => (sceneId === 'sea' ? envSea : env);
+// A second runner with Train Ride's lines, on the same state and clock.
+const envHand = environment(cv, { scene: HARBOUR, glass: GLASS_HAND, share: env, active: () => false });
+const S = env.state, D = env.detail, motion = env.motion, DEF = ENV_DEFAULTS;
+// The light you drag is the runner's key light.
+S.light = src;
+S.look = 'Everything';
+
+// The audit's record per module file; tools/stackaudit.mjs --write makes it.
+const DATA = await fetch('data.json').then(r => r.json()).catch(() => ({}));
+const TOYS = { ...DATA.files };
+// A card with two modules counts the toys of both.
+for (const c of Object.values(BENCH)) for (const f of c.also ?? []) {
+  const a = TOYS[c.file], b = TOYS[f], ids = new Set(a?.users.map(u => u.id));
+  if (a && b) TOYS[c.file] = { ...a, users: [...a.users, ...b.users.filter(u => !ids.has(u.id))], sites: [...a.sites, ...b.sites], hand: [...a.hand, ...b.hand] };
+}
+// A grade site's tint is three numbers; the knobs take them one by one.
+for (const x of TOYS['grade.js']?.sites ?? []) if (Array.isArray(x.values.tint)) ['tintR', 'tintG', 'tintB'].forEach((n, i) => { x.values[n] = x.values.tint[i]; });
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// A read value prints as is.
+// A run-time value prints "varies"; its code sits in the tooltip.
+const num = x => +(+x).toFixed(4);
+const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<span class="vy" title="${esc(v.expr)}">varies</span>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? num(v) : v));
+// The wired module of a shared file, as glow.js gives glow.
+const wiresOf = file => Object.values(BENCH).find(b => b.file === file)?.wires;
+const QUALITY = ['Low', 'Medium', 'High'];
+// One value of a semantic row, as a short name.
+function rowWord([k, label, lo, hi], v, last) {
+  if (label === 'Quality') return QUALITY[v] ?? `Quality ${v}`;
+  if (lo === 0 && hi === 1) return v ? label.toLowerCase() : `no ${label.toLowerCase()}`;
+  return `${label.toLowerCase()} ${v}${last && v < hi ? '+' : ''}`;
+}
+// A toy's call as numbers: each root's value, then what changes it.
+// Example: levels 5 · Low: 3.
+function callValues(c) {
+  const sem = Object.fromEntries(c.rows.map(r => [r[0], r[5]]));
+  const base = { ...c.fixed, ...c.drive(sem, 0, {}) }, alt = {};
+  for (const r of c.rows) {
+    const [k, label, lo, hi, step, d] = r;
+    // A slider with many stops: name the row only.
+    if ((hi - lo) / step > 6) { for (const root of Object.keys(c.drive(sem, 0, {}))) if (c.drive({ ...sem, [k]: hi }, 0, {})[root] !== base[root]) (alt[root] ??= []).push(`by ${label.toLowerCase()}`); continue; }
+    // Steps that give the same values run together.
+    let run = null;
+    const flush = () => { if (!run) return; for (const [root, x] of Object.entries(run.out)) if (x !== base[root]) (alt[root] ??= []).push(`${rowWord(r, run.from, run.to === hi && run.to > run.from)}: ${num(x)}`); run = null; };
+    for (let v = lo; v <= hi; v += step) {
+      if (v === d) { flush(); continue; }
+      const out = c.drive({ ...sem, [k]: v }, 0, {}), key = JSON.stringify(out);
+      if (run && run.key === key) run.to = v; else { flush(); run = { key, out, from: v, to: v }; }
+    }
+    flush();
+  }
+  return { base, alt };
+}
+// A site's values, with numbers from the toy's call where one exists.
+function siteLine(file, x) {
+  const w = wiresOf(file), c = w && DEV_WIRES[w][callOf({ wires: w }, x.id)];
+  const cv = c && callValues(c);
+  return Object.entries(x.values).map(([k, v]) => cv && k in cv.base ? `${k} ${num(cv.base[k])}${(cv.alt[k] ?? []).map(a => ` · ${esc(a)}`).join('')}` : `${k} ${show(v)}`).join(' · ');
+}
+// A site loads when one of its values is a number an FX knob takes.
+const loadable = (site, arg) => Object.values(arg).some(([a]) => typeof site.values[a] === 'number');
+// The fold under a card: toys first, main shelf on top, then own copies.
+function toysFold(file, ctx = STACK) {
+  const t = TOYS[file];
+  if (!t) return null;
+  const d = document.createElement('details');
+  d.className = 'toys';
+  const main = t.users.filter(u => u.shelf === 'main').length;
+  d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies${t.loads ? ` · <b>${t.users.filter(u => u.by === 'lens').length}</b> with this lens · <b>${t.loads.length}</b> load it and draw none` : ''}</summary>`
+    + toyHtml(t, ctx, file) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
+  onPick(d, t, ctx);
+  // The open state stays across a rebuild.
+  d.open = !!openToys[file];
+  d.addEventListener('toggle', () => { openToys[file] = d.open; });
+  return d;
+}
+const openToys = {};
+// A toy's name, then an arrow that opens the toy.
+const nameHtml = u => `<span><span class="nm ${u.shelf}">${esc(u.name)}</span><a class="go" href="../${u.id}/" target="_blank" aria-label="Open ${esc(u.name)}" title="Open the toy">\u2197</a></span>`;
+// One row per toy: its calls and the values each passes.
+// A row the card can pick takes a click.
+function toyHtml(t, ctx, file) {
+  return t.users.map(u => {
+    const mine = t.sites.filter(x => x.id === u.id), pick = ctx.can(u.id, t);
+    return `<div class="u${pick ? ' pick' : ''}"${pick ? ` data-pick="${u.id}" tabindex="0" role="button"` : ''}>${nameHtml(u)}<small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
+      + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${siteLine(file, x)}</div>`).join('') + (ctx.preset?.(u.id) ?? '') + '</div>';
+  }).join('');
+}
+// A click or Enter on a row picks its toy; the arrow still opens it.
+function onPick(box, t, ctx) {
+  const go = e => { if (e.target.closest('a')) return; const r = e.target.closest('[data-pick]'); if (r) { e.preventDefault(); ctx.pick(r.dataset.pick, t); } };
+  box.addEventListener('click', go);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+}
+// One row per own copy: the toy, where the copy sits, its code.
+const copyHtml = hand => hand.map(h => `<div class="cp">${nameHtml(h)} <small>${h.note ? esc(h.note) + ' · ' : ''}${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
+// An FX knob that is a module argument: the site key, and the scale from knob to argument.
+const ARG = { thr: ['threshold', 1], bloom: ['strength', 1], vig: ['vig', 1], grain: ['grain', 1], expo: ['exposure', 1], flSize: ['size', 1], hour: ['skHour', 1], clouds: ['skCover', 1], haze: ['hazeD', 0.0008] };
+const nameOf = (file, id) => TOYS[file]?.users.find(u => u.id === id)?.name ?? id;
+const shelfOf = (file, id) => TOYS[file]?.users.find(u => u.id === id)?.shelf ?? 'lab';
+// Load: every FX knob a site's values reach takes them.
+function loadSite(site) {
+  for (const [k, [arg, sc]] of Object.entries(ARG)) { const v = site.values[arg]; if (typeof v === 'number') S[k] = v / sc; }
+  buildCards();
+  touch();
+}
+// The stack's knobs and loader; the bench passes its own.
+const firstSite = (t, id, arg) => t.sites.find(x => x.id === id && loadable(x, arg));
+const STACK = { arg: ARG, load: s => loadSite(s), can: (id, t) => !!firstSite(t, id, ARG), pick: (id, t) => loadSite(firstSite(t, id, ARG)) };
+// The ticks and the run-time line under one knob.
+function ticksFor(file, k, lo, hi, ctx = STACK) {
+  if (!ctx.arg[k] || !TOYS[file]) return [];
+  const [arg, sc] = ctx.arg[k], box = document.createElement('div'), run = [];
+  box.className = 'ticks';
+  for (const site of TOYS[file].sites) {
+    const v = site.values[arg];
+    if (v == null) continue;
+    if (typeof v !== 'number') { run.push(`${nameOf(file, site.id)}: ${v.expr ?? '?'}`); continue; }
+    const x = v / sc, t = (x - lo) / (hi - lo), i = document.createElement('i');
+    i.style.left = `${Math.min(1, Math.max(0, t)) * 100}%`;
+    i.className = (shelfOf(file, site.id) === 'main' ? 'main' : '') + (t < 0 || t > 1 ? ' out' : '');
+    i.title = `${nameOf(file, site.id)}: ${+x.toFixed(4)} (${site.file.slice(site.id.length + 1)}:${site.line}). Click to load.`;
+    i.addEventListener('click', () => ctx.load(site));
+    box.append(i);
+  }
+  const out = box.children.length ? [box] : [];
+  if (run.length) {
+    const r = document.createElement('div');
+    r.className = 'run';
+    const n = new Set(run.map(x => x.split(':')[0])).size;
+    r.innerHTML = `At run time: <b title="${esc(run.join('\n'))}">${n} toy${n > 1 ? 's' : ''}</b>`;
+    out.push(r);
+  }
+  return out;
+}
+
+// One card per effect: a switch and its sliders.
+const CARDS = [
+  { id: 'glass', name: 'Wet glass', file: 'wetglass.js', knobs: [['wet', 'Rain', 0, 1.4, 0.05], ['wind', 'Wind', 0, 45, 0.5], ['zoom', 'Drop size', 0.4, 3, 0.05], ['fog', 'Fog', 0, 1, 0.05], ['patch', 'Fog patches', 0, 1, 0.05], ['defocus', 'Scatter', 0, 1, 0.05], ['rad', 'Disc size', 0.3, 2.5, 0.05]] },
+  { id: 'water', name: 'Water', file: 'water.js', knobs: [['swell', 'Swell', 0, 0.04, 0.001], ['chop', 'Chop', 0, 0.4, 0.01], ['sets', 'Wave sets', 0, 1, 0.05], ['rings', 'Rain rings', 0, 1, 0.05]] },
+  { id: 'air', name: 'Rain and snow in the air', file: 'precip.js', knobs: [['air', 'Amount', 0, 1, 0.05], ['snow', 'Snow', 0, 1, 1]] },
+  { id: 'sky', name: 'Sky and haze', file: 'sky.js', knobs: [['hour', 'Time', 0, 24, 0.25], ['stars', 'Stars', 0, 2, 0.05], ['clouds', 'Clouds', 0, 1, 0.05], ['haze', 'Haze', 0, 1, 0.05]] },
+  { id: 'flare', name: 'Lens flare', file: 'flare.js', knobs: [['flGain', 'Gain', 0, 2, 0.01], ['flSize', 'Size', 0.1, 2, 0.01]] },
+  { id: 'glow', name: 'Glow', file: 'glow.js', knobs: [['bloom', 'Bloom', 0, 1.5, 0.01], ['thr', 'Threshold', 0, 2, 0.01], ['orbs', 'Orbs', 0, 2, 0.01]] },
+  { id: 'grade', name: 'Grade', file: 'grade.js', knobs: [['vig', 'Vignette', 0, 1, 0.01], ['grain', 'Grain', 0, 0.3, 0.005], ['tintK', 'Tint', 0, 40, 0.5]] },
+  { id: 'out', name: 'Output', file: 'output.js', knobs: [['expo', 'Exposure', 0.3, 3, 0.01]] },
+];
+const LOOKS = {
+  Everything: { on: ['glass', 'water', 'air', 'sky', 'flare', 'glow', 'grade', 'out'] },
+  Clear: { on: [] },
+  Harbour: { on: ['water', 'sky', 'flare', 'glow', 'grade', 'out'], rings: 0, hour: 19.25 },
+  Dawn: { on: ['water', 'sky', 'flare', 'glow', 'grade', 'out'], rings: 0, hour: 6.25, haze: 0.6 },
+  Drizzle: { on: ['glass', 'water', 'air', 'sky', 'out'], air: 0.3, hour: 20, wet: 0.5, wind: 0, fog: 0, patch: 0, defocus: 0.6, rings: 0.3 },
+  Storm: { on: ['glass', 'water', 'air', 'sky', 'glow', 'grade', 'out'], air: 1, hour: 23, haze: 0.8, stars: 0, clouds: 0.95, wet: 1.35, wind: 9, fog: 0.2, patch: 0.15, defocus: 0.25, swell: 0.025, chop: 0.3, rings: 1 },
+  Snow: { on: ['water', 'air', 'sky', 'flare', 'glow', 'grade', 'out'], air: 0.8, snow: 1, rings: 0, hour: 22, haze: 0.7, chop: 0.08, clouds: 0.9 },
+  'Fogged up': { on: ['glass', 'sky', 'flare', 'out'], wet: 0.7, wind: 0, fog: 0.75, patch: 0.7 },
+};
+function buildCards() {
+  const host = $('cards');
+  host.textContent = '';
+  for (const c of CARDS) {
+    const card = document.createElement('section');
+    card.className = 'card' + (S.on[c.id] ? '' : ' off');
+    const head = document.createElement('label'), box = document.createElement('input'), name = document.createElement('span'), file = document.createElement('small');
+    head.className = 'head';
+    box.type = 'checkbox';
+    box.checked = !!S.on[c.id];
+    box.addEventListener('change', () => { S.on[c.id] = box.checked; card.classList.toggle('off', !box.checked); touch(); });
+    name.textContent = c.name;
+    file.textContent = 'shared/' + c.file;
+    head.append(box, name, file);
+    card.append(head);
+    for (const [k, label, lo, hi, step] of c.knobs) {
+      const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
+      row.className = 'row';
+      nm.textContent = label;
+      Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: S[k] });
+      out.textContent = S[k];
+      inp.addEventListener('input', () => { S[k] = +inp.value; out.textContent = inp.value; touch(); });
+      row.append(nm, inp, out);
+      card.append(row, ...ticksFor(c.file, k, lo, hi));
+    }
+    const fold = toysFold(c.file);
+    if (fold) card.append(fold);
+    host.append(card);
+  }
+}
+function useLook(name) {
+  const { on, ...vals } = LOOKS[name];
+  Object.assign(S, DEF, vals);
+  S.look = name;
+  S.on = Object.fromEntries(CARDS.map(c => [c.id, on.includes(c.id)]));
+  for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.v === name);
+  buildCards();
+  touch();
+}
+for (const name of Object.keys(LOOKS)) {
+  const b = document.createElement('button');
+  b.dataset.v = name;
+  b.textContent = name;
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => useLook(name));
+  $('looks').append(b);
+}
+
+// detail.js: the site quality and the frame time give one level for every bundle.
+function syncQuality() {
+  for (const b of $('qual').children) b.setAttribute('aria-pressed', b.dataset.v === quality());
+  $('perf').textContent = `Level: ${LEVELS[D.level]} · ${current().size.w} × ${current().size.h} px · ${(D.frameTime * 1000).toFixed(1)} ms a frame`;
+}
+$('qual').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  setQuality(b.dataset.v);
+  // A new choice clears the slow step; the slow-device switch puts it back.
+  if ($('slow').getAttribute('aria-pressed') === 'true') D.drop();
+  syncQuality();
+  touch();
+});
+$('slow').addEventListener('click', () => {
+  const on = $('slow').getAttribute('aria-pressed') !== 'true';
+  $('slow').setAttribute('aria-pressed', on);
+  if (on) D.drop(); else D.reset();
+});
+$('pause').addEventListener('click', () => { env.paused = envSea.paused = !env.paused; $('pause').setAttribute('aria-pressed', env.paused); });
+
+// wetglass.js against Train Ride's own lines, on one frozen frame.
+function checkGlass() {
+  const keep = { on: { ...S.on }, zoom: S.zoom, defocus: S.defocus, paused: env.paused };
+  Object.assign(S, { zoom: 1, defocus: 0 });
+  S.on.glass = true;
+  env.paused = true;
+  const grab = e => {
+    e.draw(640, 360);
+    const px = new Uint8Array(640 * 360 * 4);
+    gl.readPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return px;
+  };
+  const a = grab(envHand), b = grab(env);
+  let m = 0, over = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+    if (d > m) m = d;
+    if (d > 1) over++;
+  }
+  Object.assign(S, { zoom: keep.zoom, defocus: keep.defocus });
+  S.on = keep.on;
+  env.paused = keep.paused;
+  touch();
+  return { m, share: over / (640 * 360) * 100 };
+}
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; compareFrom = null; setMode(b.dataset.v, b.dataset.t ?? tab); });
+seg('scene', v => { sceneId = v; });
+// weather.js: one value drives the glass and the water together.
+$('wx').addEventListener('input', () => {
+  const k = +$('wx').value, w = weather(k);
+  $('wxOut').textContent = k;
+  Object.assign(S, { wet: w.rain, wind: w.wind, fog: w.fog, patch: w.patches, rings: w.rings, chop: w.chop, swell: w.swell, sets: w.sets, haze: w.haze, air: w.air, clouds: w.clouds });
+  for (const key of ['wet', 'wind', 'fog', 'patch', 'rings', 'chop', 'swell', 'sets', 'haze', 'air', 'clouds']) S[key] = +S[key].toFixed(3);
+  for (const b of $('looks').children) b.setAttribute('aria-pressed', 'false');
+  buildCards();
+  touch();
+});
+// The real cost of one frame: draw, then wait for the GPU to finish.
+// It does not depend on the screen's refresh, so it also works in a hidden tab.
+function bench(n = 20, w = 1440, h = 1536) {
+  const px = new Uint8Array(4);
+  const once = () => { env.draw(w, h); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+  once();
+  const t0 = performance.now();
+  for (let i = 0; i < n; i++) { env.clock.time += 0.016; once(); }
+  const ms = +((performance.now() - t0) / n).toFixed(2);
+  touch();
+  return ms;
+}
+// One frozen frame of a look, as a checksum: the same shaders give the same number.
+function shot(name) {
+  const keep = { paused: env.paused, look: S.look };
+  useLook(name);
+  env.paused = true;
+  env.clock.time = 12.34; env.clock.seed = 5;
+  motion.step(0, S.wind, true);
+  motion.flow = 3.3;
+  env.draw(640, 360);
+  const px = new Uint8Array(640 * 360 * 4);
+  gl.readPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let h = 2166136261;
+  for (let i = 0; i < px.length; i++) h = Math.imul(h ^ px[i], 16777619);
+  env.paused = keep.paused;
+  useLook(keep.look);
+  return (h >>> 0).toString(16);
+}
+Object.assign(window.shaderbench, { state: S, env, checkGlass, bench, shot });
+
+/* ---------- bench: one module on its own scene ---------- */
+const B = await makeBench(gl);
+// ?m= opens a module on the bench; the last mode and module stay across loads.
+const KEEP = 'stimming.shaderbench.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
+// A card that joined another: its old address and its copy checks open the other.
+const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog', ocean: 'water' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
+// The picker's families, in step order; the modules with no picture come last.
+const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];
+const ORDER = GROUPS.flatMap(([, ks]) => ks);
+if (!ORDER.includes(benchId)) benchId = 'daytime';
+const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
+// Copies is a dev tab: ?dev shows it (Tom, 2026-12-06).
+const DEV = new URLSearchParams(location.search).has('dev');
+const FLAGS = location.search.slice(1).split('&').filter(f => /^(dev|gl|gpu|stage=quay)$/.test(f));
+document.querySelector('#mode [data-t="copies"]').hidden = !DEV;
+let tab = ['tune', 'toys', 'wiring', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
+// A check opened from Copies keeps the Copies tab lit and offers a way back.
+let compareFrom = null;
+function compare(id) {
+  const p = PRESETS.find(x => x.id === id), fx = p.fx || 'flare';
+  $('fx').value = fx; useFx(fx);
+  $('preset').value = id; usePreset(p);
+  compareFrom = benchId;
+  setMode('check', 'copies');
+}
+$('backCopies').addEventListener('click', () => setMode('bench', 'copies'));
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; compareFrom = null; $('more').hidePopover?.(); setMode(b.dataset.v); });
+function setMode(v, t = tab) {
+  mode = v; tab = t;
+  // A card with no wiring to show opens on Tune.
+  if (tab === 'wiring' && !wiringOf(benchId, BENCH)) tab = 'tune';
+  if (v !== 'check') compareFrom = null;
+  $('backCopies').hidden = !compareFrom;
+  for (const x of document.querySelectorAll('#mode button, #views button')) {
+    const lit = compareFrom ? x.dataset.t === 'copies' : x.dataset.v === v && (v !== 'bench' || x.dataset.t === tab);
+    x.setAttribute('aria-pressed', String(lit));
+  }
+  $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
+  localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
+  // The address keeps the page's flags: a card's file reads them when it loads.
+  const query = [...(v === 'bench' ? [`m=${benchId}`] : []), ...FLAGS].join('&');
+  history.replaceState(null, '', query ? `?${query}` : location.pathname);
+  if (v === 'bench') benchPanel(); else bar();
+  if (v !== 'bench') { frame.hide(); closeRows(); }
+  tags(); touch();
+}
+const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
+// The bar, the facts line and the picker follow the mode and module.
+function bar() {
+  const bench = mode === 'bench' || !!compareFrom, i = ORDER.indexOf(benchId);
+  $('who').innerHTML = bench ? `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>` : `${mode === 'stack' ? 'All together' : 'All checks'} <small>▾ pick a module</small>`;
+  for (const b of document.querySelectorAll('[data-step]')) b.hidden = !bench;
+  // The module tabs show only while a module is open; the name opens the picker.
+  $('mode').hidden = !bench;
+  let facts;
+  if (mode === 'stack') {
+    const toys = new Set(Object.values(DATA.files ?? {}).flatMap(f => f.users.map(u => u.id)));
+    facts = ['shared/environment.js', plural(Object.keys(DATA.files ?? {}).length, 'module'), plural(toys.size, 'toy')];
+  } else if (mode === 'check' && !compareFrom) {
+    facts = [plural(PRESETS.length, 'copy').replace('copys', 'copies'), plural(new Set(PRESETS.map(p => p.fx || 'flare')).size, 'effect')];
+  } else if (benchId === 'plain') {
+    const p = DATA.plain ?? {};
+    facts = [Object.keys(p).map(f => `shared/${f}`).join(', '), plural(new Set(Object.values(p).flatMap(x => x.users.map(u => u.id))).size, 'toy')];
+  } else {
+    const f = TOYS[BENCH[benchId].file];
+    // The standard head: role, family, backends with WebGPU first. The files stand on the Wiring tab.
+    const w = wiringOf(benchId, BENCH), b = BENCH[benchId].fx?.backends;
+    // A driver draws nothing: it runs with both backends.
+    const any = BENCH[benchId].fx?.role === 'driver';
+    facts = w && (b || any) ? [`<b>${w.roles.join(', ')}</b>`, FAMILIES.find(x => x[0] === BENCH[benchId].family)[1], [(any || b.webgpu) && 'WebGPU', (any || b.webgl2) && 'WebGL2'].filter(Boolean).join(', ')]
+      : [BENCH[benchId].file, ...BENCH[benchId].also ?? []].map(x => `shared/${x}`);
+    if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`);
+    if (f && DEV) facts.push(plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
+  }
+  $('head').innerHTML = facts.map(f => `<span>${f}</span>`).join('');
+  const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
+  $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
+  document.querySelector('#mode [data-t="wiring"]').hidden = !wiringOf(benchId, BENCH);
+  $('nCopies').textContent = plain ? (DATA.plainHand ?? []).length : file?.hand.length ?? 0;
+  $('strip').innerHTML = GROUPS.map(([g, ks]) => `<p class="hd">${g}</p>` + ks.map(k => `<button type="button" data-id="${k}" aria-current="${bench && k === benchId}"><span class="nil"></span><span>${modName(k)}</span></button>`).join('')).join('');
+}
+// A picked module opens on the bench.
+function go(k, group) {
+  if (!ORDER.includes(k)) return;
+  BENCH[benchId]?.share?.(benchId, bval);
+  benchId = k;
+  $('picker').hidePopover?.();
+  setMode('bench');
+  if (group) panel?.reveal(group);
+}
+$('strip').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
+const step = d => go(ORDER[(ORDER.indexOf(benchId) + d + ORDER.length) % ORDER.length]);
+for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => step(Number(b.dataset.step));
+// Arrows step through modules on the bench; slash opens the picker. Inputs keep their keys.
+addEventListener('keydown', e => {
+  if (e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (mode === 'bench' && e.key === 'ArrowLeft') step(-1);
+  else if (mode === 'bench' && e.key === 'ArrowRight') step(1);
+  else if (e.key === '/') { e.preventDefault(); $('picker').showPopover?.(); }
+});
+// Each module keeps its own values, so two modules may share a knob name.
+const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id)]));
+// The sea's old address opens the sea.
+if (qm === 'ocean') Object.assign(bval.water, BENCH.water.presets.sea, { call: 'sea' });
+// The post cards switch each part of the chain on the picture.
+const postOn = { glow: true, grade: true, output: true };
+const postNow = (id, v) => (BENCH[id].chain ? Object.assign({}, POST, ...BENCH[id].chain.map(k => bval[k]), v, postOn) : { ...POST, ...BENCH[id].postK });
+// Compare: each card keeps its two sides; a left of null is off.
+const cmpOf = Object.fromEntries(Object.keys(BENCH).map(id => [id, { left: null, right: 'knobs' }]));
+const cmpNow = () => cmpOf[benchId] ?? null;
+const auditOf = id => TOYS[BENCH[id].file];
+// A toy's name from any file's record.
+const TOY_NAMES = new Map(Object.values(TOYS).flatMap(f => f.users.map(u => [u.id, u.name])));
+const toyName = id => TOY_NAMES.get(id) ?? id;
+const sideName = key => { const s = sidesOf(BENCH[benchId], auditOf(benchId), toyName); return [...s.plain, ...s.toys].find(x => x[0] === key)?.[1] ?? key; };
+// The frame draws the open card; the panel shows its state.
+/** @type {ReturnType<typeof cardPanel> | null} */
+let panel = null;
+const shared = sharedCard({ gl, view, bench: B, post: postNow, src, onDraw: () => panel?.update() });
+const frame = cardFrame({
+  view, base: cv, shared, post: postNow, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
+  onState: () => panel?.update(),
+  // A drag on the picture moves knobs; a second copy must follow it.
+  onView: p => {
+    Object.assign(bval[benchId], p);
+    // A choice draws its buttons again; a slider follows.
+    if (Object.keys(p).some(k => k === 'sel' || BENCH[benchId].names?.[k])) benchPanel(); else panel?.follow(p);
+    if (frame.pair) touch();
+  },
+  onFall: p => { Object.assign(bval[benchId], p); benchPanel(); touch(); },
+});
+// A bench knob carries the toys' value under its own name.
+const benchCtx = id => {
+  const card = BENCH[id], audit = auditOf(id);
+  const load = patch => { Object.assign(bval[id], patch); benchPanel(); touch(); };
+  return {
+    arg: Object.fromEntries(card.knobs.map(([k]) => [k, [k, 1]])),
+    load: site => load(sitePatch(card, site)),
+    can: toy => !!toyPatch(card, toy, audit),
+    // A wired card takes the toy's call; another card takes its values.
+    // Either way the Tune tab opens on the result.
+    pick: toy => {
+      // The same numbers as Compare shows for this toy.
+      Object.assign(bval[id], sideValues(card, `toy:${toy}`, bval[id], audit).values);
+      setMode('bench', 'tune');
+    },
+    // The toy's own numbers in FX_PRESETS; an empty one runs the module's defaults.
+    preset: toy => {
+      const own = presetOf(card, toy), p = Object.entries(own ?? {});
+      return own ? `<div class="v">Preset · ${p.length ? p.map(([k, x]) => `${esc(k)} ${num(x)}`).join(' · ') : 'module defaults'}</div>` : '';
+    },
+  };
+};
+function drawBench() {
+  dirty = false;
+  // Plain modules have no picture.
+  if (benchId === 'plain') { frame.hide(); shared.blank(); return; }
+  const card = BENCH[benchId], cmp = cmpNow(), side = k => sideValues(card, k, bval[benchId], auditOf(benchId));
+  frame.show(benchId, card, { right: side(cmp.right), left: cmp.left ? side(cmp.left) : null, split });
+  panel?.update();
+}
+// Plain modules: each export, how many toys import it, and who skips a common one.
+function plainCard() {
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.innerHTML = '<div class="head"><span>Plain modules</span><small>no picture</small></div>';
+  for (const [file, x] of Object.entries(DATA.plain ?? {})) {
+    const n = x.users.length, via = x.users.filter(u => !u.calls.length), direct = n - via.length;
+    const h = document.createElement('h2');
+    h.textContent = `shared/${file} · ${n} toy${n === 1 ? '' : 's'}${via.length ? `, ${via.length} through another module` : ''}`;
+    card.append(h);
+    for (const e of x.exports) {
+      const by = x.users.filter(u => u.calls.includes(e)), row = document.createElement('div');
+      row.className = 'ex';
+      row.innerHTML = `<code>${esc(e)}</code><div class="meter"><i style="width:${direct ? (by.length / direct) * 100 : 0}%"></i></div><output>${by.length}</output>`;
+      row.title = by.map(u => u.name).join(', ') || 'No toy imports it.';
+      card.append(row);
+      // An export most toys import names the toys that skip it.
+      const skip = x.users.filter(u => u.calls.length && !u.calls.includes(e));
+      if (direct > 4 && by.length / direct >= 0.8 && skip.length) {
+        const k = document.createElement('div'); k.className = 'skip'; k.textContent = `Skipped by: ${skip.map(u => u.name).join(', ')}`; card.append(k);
+      }
+    }
+  }
+  return card;
+}
+function benchList() {
+  const plain = benchId === 'plain', box = document.createElement('div');
+  box.className = 'toys';
+  if (tab === 'wiring') {
+    const w = wiringOf(benchId, BENCH);
+    box.classList.add('wiring');
+    box.innerHTML = wiringHtml(w);
+    box.addEventListener('click', e => {
+      const a = e.target.closest('[data-card]'), c = e.target.closest('[data-copy]');
+      // A link opens the other card on its own Wiring tab.
+      if (a) { e.preventDefault(); go(a.dataset.card); }
+      if (c) navigator.clipboard?.writeText(w.systems.find(x => x.id === c.dataset.copy).code).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1200); });
+    });
+  } else if (tab === 'copies') {
+    const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];
+    // A check runs a toy's copy beside the shared module.
+    const checks = PRESETS.filter(p => cardAt(p.fx || 'flare') === benchId);
+    box.innerHTML = (checks.length ? '<h3>Side-by-side checks</h3>' + checks.map(p => `<div class="u"><span>${esc(p.name)}</span><small>${esc(p.a)}</small><button class="w" type="button" data-cmp="${p.id}">Compare</button></div>`).join('') + '<h3>Own copies in toys</h3>' : '')
+      + (hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>');
+    box.addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) compare(b.dataset.cmp); });
+  } else if (plain) {
+    box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u">${nameHtml(u)}<small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
+  } else {
+    const t = TOYS[BENCH[benchId].file], ctx = benchCtx(benchId);
+    box.innerHTML = t ? toyHtml(t, ctx, BENCH[benchId].file) : '<p class="note">No toy uses it.</p>';
+    // A toy with a bloom and no guard: the audit lists it as a skip.
+    if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u">${nameHtml(u)}<small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
+    if (t) onPick(box, t, ctx);
+  }
+  return box;
+}
+function benchPanel() {
+  bar();
+  panel = null;
+  // A sheet card's Tune tab wears the shell's Dev sheet.
+  const sheet = tab === 'tune' && !!BENCH[benchId]?.sheet;
+  $('pBench').classList.toggle('sg-ui', sheet);
+  $('pBench').toggleAttribute('data-v5', sheet);
+  $('benchCard').className = sheet ? 'sg-dev' : 'ctl';
+  closeRows();
+  if (tab !== 'tune' || benchId === 'plain') { $('benchCard').replaceChildren(tab === 'tune' ? plainCard() : benchList()); return; }
+  const card = BENCH[benchId], ctx = benchCtx(benchId);
+  panel = cardPanel({
+    id: benchId, card, v: bval[benchId], frame, view, audit: auditOf(benchId), cmp: cmpOf[benchId], parts: postOn, nameOf: modName, toyName,
+    // The curve is a list in Output, so its toys show as counts.
+    under: (k, lo, hi) => ticksFor(card.file, k, lo, hi, ctx),
+    extra: ROWS[benchId],
+    change: () => { tags(); touch(); },
+    rebuild: benchPanel, go,
+  });
+  $('benchCard').replaceChildren(...panel.els);
+}
+
+/* ---------- pointer ---------- */
+function drag(el, move) {
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); move(e); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) move(e); });
+}
+const at = e => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+drag(cv, e => { const [x, y] = at(e); src[0] = x; src[1] = 1 - y; touch(); });
+drag($('split'), e => { split = Math.min(0.98, Math.max(0.02, at(e)[0])); tags(); touch(); });
+new ResizeObserver(touch).observe(view);
+
+/* The bar is sticky; its height feeds --top-h, so the picker and More open under it, as on the desk. */
+const topBar = document.querySelector('.top');
+const setTopH = () => document.documentElement.style.setProperty('--top-h', `${topBar.offsetHeight}px`);
+new ResizeObserver(setTopH).observe(topBar);
+setTopH();
+
+useFx('flare');
+useLook('Everything');
+syncQuality();
+ready = true;
+setMode(qm ? 'bench' : kept.mode ?? 'stack');
+</script>
+</body>
+</html>

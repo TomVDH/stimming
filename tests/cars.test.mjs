@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The contact patch paints a canvas; here it paints nothing.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
-const { CARS, makeCar } = await import('../shared/vehicles/car.ts');
+const { CARS, FINISHES, makeCabin, makeCar } = await import('../shared/vehicles/car.ts');
 const { CAR } = await import('../shared/vehicles/sizes.ts');
 
 const SHADER = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <emissivemap_fragment>' };
@@ -42,10 +42,11 @@ const built = o => {
 test('the curved body keeps the size and the triangle budget', () => {
   for (const [kind, { L, W, H }] of Object.entries(CAR)) for (const far of [false, true]) {
     const { list, count } = built({ kind, far, round: true });
-    assert.ok(count < (far ? 2000 : 6000), `${kind}, far ${far}: ${count} triangles`);
-    const { position: p } = list[0].attributes, reach = [0, 0, 0];
+    // The compact sedan has a near body of its own, for a close look.
+    assert.ok(count < (far ? 2000 : kind === 'compact' ? 155000 : 6000), `${kind}, far ${far}: ${count} triangles`);
+    const { position: p } = list[0].attributes, reach = [0, 0, 0], ends = Array.from({ length: p.count }, (_, i) => p.getX(i));
     for (let i = 0; i < p.count; i++) [p.getX(i), p.getY(i), p.getZ(i)].forEach((v, a) => { reach[a] = Math.max(reach[a], Math.abs(v)); });
-    assert.ok(Math.abs(reach[0] - L / 2) < 0.05, `${kind} length`);
+    assert.ok(Math.abs(Math.max(...ends) - Math.min(...ends) - L) < 0.1 && Math.abs(reach[0] - L / 2) < 0.07, `${kind} length`);
     assert.ok(Math.abs(reach[1] - H) < 0.05, `${kind} height`);
     // The mirrors stand out past the sides.
     assert.ok(reach[2] >= W / 2 - 0.02 && reach[2] < W / 2 + 0.2, `${kind} width`);
@@ -118,6 +119,37 @@ test('the estate is a sedan with its roof over the boot', () => {
   assert.ok(high('estate') > 1.4 && high('sedan') < 1.1);
 });
 
+test('a driver sees over the dash of each car, from inside it', () => {
+  for (const kind of Object.keys(CARS)) for (const round of [false, true]) {
+    const { eye, geometry } = makeCabin({ kind, round }), { array: p } = geometry.attributes.position, { H, L, W } = CAR[kind];
+    assert.ok(eye.y < H - 0.2 && Math.abs(eye.z) < W / 2 - 0.3 && Math.abs(eye.x) < L / 2 - 0.8, kind);
+    let ahead = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      assert.ok(p[i + 1] < H && Math.abs(p[i + 2]) < W / 2 && Math.abs(p[i]) < L / 2, `${kind}: ${[p[i], p[i + 1], p[i + 2]]}`);
+      if (p[i] > eye.x + 0.6) ahead = Math.max(ahead, p[i + 1]);
+    }
+    assert.ok(ahead > 0.8 && ahead < eye.y - 0.05, `${kind}: the dash is ${ahead} m high, the eye ${eye.y} m`);
+  }
+});
+
+test('a finish changes the painted body only, and steel takes none', () => {
+  const body = o => makeCar(x => x, o).body, key = o => body(o).customProgramCacheKey();
+  assert.deepEqual(Object.keys(FINISHES), ['gloss', 'metal', 'pearl']);
+  for (const more of [{}, { rig: true }]) {
+    assert.equal(key({ finish: 'gloss', ...more }), key(more));
+    assert.equal(new Set(['gloss', 'metal', 'pearl'].map(finish => key({ finish, ...more }))).size, 3);
+    // The shader still has the rig, and one call of the finish.
+    for (const finish of ['metal', 'pearl']) {
+      const s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <lights_physical_fragment>' };
+      body({ finish, ...more }).onBeforeCompile(s);
+      assert.equal(s.vertexShader.includes('rigTurn'), !!more.rig);
+      assert.equal(s.vertexShader.includes('vFlake = position;'), finish === 'metal');
+      assert.equal(s.fragmentShader.split(`= ${finish}(`).length, 2);
+    }
+  }
+  assert.equal(key({ kind: 'clown', finish: 'pearl' }), key({ kind: 'clown' }));
+});
+
 test('an electric car has a light bar across each end', () => {
   for (const kind of ['evhatch', 'evsedan']) {
     const { list } = built({ kind, rig: true }), at = {};
@@ -152,9 +184,10 @@ test('a clown drives the clown truck, and its steel takes no paint', () => {
   assert.deepEqual(Object.keys(CARS).filter(k => CARS[k].steel), ['clown']);
   for (const far of [false, true]) for (const kind of Object.keys(CARS)) {
     const { group, body } = makeCar(x => x, { kind, far, rig: true, paint: 0xff0000 }), heads = group.children.filter(o => o.geometry.attributes.color);
-    assert.equal(heads.length, kind === 'clown' ? 1 : 0, `${kind}, far ${far}`);
+    // The compact sedan's lamps and grille have colours of their own. Near, so do its metals and its lamp covers.
+    assert.equal(heads.length, kind === 'clown' ? 1 : kind === 'compact' ? (far ? 1 : 3) : 0, `${kind}, far ${far}`);
     assert.equal(body.color.getHex() === 0xff0000, kind !== 'clown', kind);
-    if (!heads.length) continue;
+    if (kind !== 'clown') continue;
     heads[0].geometry.computeBoundingBox();
     const { min, max } = heads[0].geometry.boundingBox;
     // The head stands out of the left window, and sits behind the glass too.

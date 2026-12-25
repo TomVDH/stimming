@@ -7,10 +7,11 @@ import * as THREE from 'three';
 import { volTex } from '../../../shared/volnoise.js';
 
 const v3 = () => ({ value: new Vector3() });
+// uST is the sky's clock. uSGo is how far the wind has carried the clouds, in metres; uSSheet is the flat sheet's clock.
 // uSFlamePos and uSFlameCol: the two flare flames, for their light on the clouds.
 export const skyU = {
   uSSun: v3(), uSZen: v3(), uSMid: v3(), uSBand: v3(), uSAnti: v3(), uSLit: v3(), uSShade: v3(), uSHor: v3(),
-  uSStars: { value: 0 }, uSCover: { value: 0.7 }, uST: { value: 0 }, uSLight: { value: 1 },
+  uSStars: { value: 0 }, uSCover: { value: 0.7 }, uST: { value: 0 }, uSSheet: { value: 0 }, uSGo: { value: new Vector2() }, uSLight: { value: 1 },
   uSFlamePos: { value: [new Vector3(), new Vector3()] }, uSFlameCol: { value: [new Vector3(), new Vector3()] },
   // uSBoltPos and uSBoltCol: the lightning flash, for its light inside the cloud.
   uSBoltPos: v3(), uSBoltCol: v3(),
@@ -20,12 +21,14 @@ export const skyU = {
   uSFogD: { value: 0 }, uSFogH: { value: 200 },
 };
 // The cloud layer's base and top, in metres.
-const BASE = 900, TOP = 2600;
+export const BASE = 900;
+const TOP = 2600;
 const f = (n: number) => n.toFixed(1);
 // skyColor(dir, octaves) is the sky along a ray from the camera, with a flat cloud sheet.
 export const SKYFN = /* glsl */`
 uniform vec3 uSSun, uSZen, uSMid, uSBand, uSAnti, uSLit, uSShade, uSHor;
-uniform float uSStars, uSCover, uST, uSLight;
+uniform float uSStars, uSCover, uST, uSSheet, uSLight;
+uniform vec2 uSGo;
 uniform vec3 uSFlamePos[2], uSFlameCol[2];
 uniform vec3 uSBoltPos, uSBoltCol, uSHazeCol;
 uniform float uSFogD, uSFogH;
@@ -54,7 +57,7 @@ vec3 skyAir(vec3 d) {
 vec3 skyColor(vec3 dir, int octaves) {
   vec3 d = normalize(vec3(dir.x, max(dir.y, 0.0), dir.z));
   vec3 c = skyBase(d);
-  vec4 cl = skCloudsN(d, uSSun, uST, uSCover, uSLit, uSShade, octaves);
+  vec4 cl = skCloudsN(d, uSSun, uSSheet, uSCover, uSLit, uSShade, octaves);
   // A thick deck is dark underneath.
   cl.rgb *= mix(1.0, 0.5, uSCover) * uSLight;
   // A flame lights the cloud base above it; the light stays in a patch over the flare.
@@ -97,9 +100,10 @@ float cloud(vec3 p, bool fine) {
   float h = (p.y - ${f(BASE)}) / ${f(TOP - BASE)};
   if (h < 0.0 || h > 1.0) return 0.0;
   // The wind carries the layer.
-  vec3 w = (p + vec3(uST * 7.0, 0.0, uST * 2.5)) / 5200.0;
+  p.xz -= uSGo;
+  vec3 w = p / 5200.0;
   // A slow, wide map makes some sky thick and some thin.
-  float wide = skFbm(p.xz * 0.00007 + vec2(uST * 0.0004, 0.0), 2) / 0.75;
+  float wide = skFbm(p.xz * 0.00007, 2) / 0.75;
   float cov = clamp(uSCover * 1.05 + (wide - 0.5) * 0.5, 0.0, 1.0);
   // Thick cloud stands tall; thin cloud stays a low sheet. The base is flat.
   float top = mix(0.3, 1.0, clamp(cov * 1.2 - 0.2 + (wide - 0.5), 0.0, 1.0));

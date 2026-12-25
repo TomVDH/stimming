@@ -31,6 +31,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
 | `intercity.ts`, `highspeed.ts`, `doubledeck.ts`, `shunter.ts`, `carriage.ts` | The IC, the HST, the two-floor IR, the shunter, and the parts that carriages share | new |
+| `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |
 | `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
 | `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |
 
@@ -70,7 +71,7 @@ Room for the kinds in [transit.md](transit.md) (`stimming-walm`):
 | Robot car park | WebGPU, 0.186 | Import paths in `carkit.js`; ask its session first |
 | Leaky condo | WebGL2, 0.170 | Import path and preload |
 | City lab | WebGL2, 0.170 | Import path |
-| `fxlab/spike-r187.html` | Both | Import path |
+| `shaderbench/spike-r187.html` | Both | Import path |
 
 The bus, tram and train shaders are WebGL2 only. A WebGPU half waits for a WebGPU toy that asks for one.
 
@@ -113,9 +114,29 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | | EV sedan: one long roof curve, flush handles, light bars | On trial in City lab |
 | Work | Small van | Next: rework, curved body on trial |
 | | Large delivery van, taxi with a blank roof sign | To do |
+| Funky | Compact sedan of 2000, in metallic phthalo green: a close-up body from the measured sheet (`shared/vehicles/compact.ts`) | On trial in City lab |
+| | Supercar, boy racer, johnny bakske | To do |
+| | Wreck, with the rusty finish | To do |
+| | Military vehicles, with the matte finish | To do |
 
-Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
+Funky rides: Tom, 2026-12-24: "lets get some funky rides too -- super cars -- boy racers -- johnny bakskes -- absolute pieces of shit - military vehicles -- as well as an Acura EL 2000 in metallic pthalo green". The compact sedan follows the side, front and top drawings in the maker's press book of January 1997 for the car's Japanese twin (`honda.co.jp/factbook/auto/DOMANI/19970130/do97-007.html`), and photos: 4.48 x 1.7 x 1.395 m, wheelbase 2.62 m, track 1.475 m, tyres 195/55 R15. Its near body follows the measured sheet [compact-sedan.svg](compact-sedan.svg), with see-through glass and a cabin. It has no badge and no maker's name. On its far body the lamps, grille and bumper lines are strips that lie on the skin (`band()` in `carbody.ts`). The coloured ones share one material, so it costs one draw more than a plain car.
+
+Budget: a near car stays under 6,000 triangles (now 5,600; the compact sedan has 146,000, for close views of one car), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
+
+## Paint finishes
+
+Tom, 2026-12-24: "we need a variety of colours and body paint finishes -- some pearlescent, some matte, some rusty and fucked up".
+
+| Finish | State |
+|---|---|
+| Gloss | The look of before |
+| Metallic: bright face-on, dark at the edge, small flakes that glint | On trial in City lab |
+| Pearlescent: the colour turns with the angle, blue to violet, red to wine, white to rose and cream, yellow to copper | On trial in City lab |
+| Matte: no clear coat, no sharp reflections | To do |
+| Rusty: faded paint, rust at the lower edges and round the arches, dirt | To do |
+
+Then one bigger list of colours, and a finish for each copy in `cars()`, so a kind stays one draw a part. Robot car park needs the same in TSL.
 
 ## Suspension
 
@@ -130,17 +151,19 @@ Dépanneur marches a ray through the finished frame (`shared/screenlight-tsl.ts`
 
 | | WebGL2: Transit hub | WebGPU: Robot car park |
 |---|---|---|
-| Way | One ray a pixel through the place itself | Screen reflections, the same module as Dépanneur |
-| Sees | The block's distance field, and each other vehicle as a box | All that is in the frame, sharp |
+| Way | Rays through the place itself, in a picture of 0.4 times the frame | Screen reflections, the same module as Dépanneur |
+| Sees | The triangles of the block's big parts and of the other vehicles | All that is in the frame, sharp |
 | Misses | People, poles, wires, road paint | What is outside the frame or hidden |
 | Where a ray hits nothing | The plain room of today | The plain room of today |
-| Needs | The field in `transit/src/field.ts` (`uField`) | A second set of pictures (normals, roughness) in its frame |
+| Needs | One texture with all triangles and their trees, about 21 MB; 0.9 s to build | A second set of pictures (normals, roughness) in its frame |
 
-- `mirror.ts` asks the host for the same three functions as Probe GI: `giMap`, `giAlbedo`, `giLight`. Transit hub has them now.
-- Only paint, glass and metal of vehicles send a ray, at most 32 steps. Rough parts keep the room.
-- The field's cells are 0.6 m, so the picture is soft: road, kerbs, walls, roof and sky, and the colours of near vehicles.
+- Built for Transit hub on 2026-12-24 (`stimming-phr1`; Tom: "Yes, reflections"). `mirror.ts` asks the host for `mirLight` and `mirSoft`.
+- A ray meets the triangles of the 16 nearest vehicles (`bvh.ts`, `trace.ts`). Pictures on boxes came first; Tom: "still see vehicle blouckouts".
+- The cars and all glass send a ray. The paint of buses, trams and trains takes the soft light: a ray in that shader slowed every pixel of them.
+- The same trees trace the sun shadows on the block (Tom, 2026-12-24: "can we have all reyatraced pls").
+- The rays go to a small picture of their own, and the shaders of cars and glass only read it (`stimming-5kvd`; Tom, 2026-12-24: "we wanna reduce the resolution of ray trace reflections"). `makeRayPass` draws it, on the small pass of `pass.ts`; row "Reflection resolution". A texel beside the vehicles has no say, so no edge takes dark from there.
 - Strength 0 is the look of today.
-- Cost, estimated and not measured: 0.5 to 1.5 ms a frame in Transit hub at the normal view, more when a vehicle fills the frame. No more draw calls. If it breaks 60 fps, a far vehicle keeps the room.
+- Cost, forced frames at 897 x 910 on Tom's Mac: 13 ms at the first view, 12 to 21 ms close to vehicles, for the whole frame.
 - Transit hub goes first. Robot car park is next, with its session. Leaky condo has no field: its cars can take a short list of boxes later, on its own yes.
 
 ## Dev rows and presets

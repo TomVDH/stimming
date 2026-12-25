@@ -1,6 +1,6 @@
-// Builds earlier FX lab scenes and toy renderers from git, for local comparison.
+// Builds earlier Shader bench scenes and toy renderers from git, for local comparison.
 // Usage: node tools/scenewas.mjs [scene]
-// The bundles and the toy pages stay in fxlab/scenes/was/, git-ignored.
+// The bundles and the toy pages stay in shaderbench/scenes/was/, git-ignored.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROOT, 'fxlab/scenes/was');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROOT, 'shaderbench/scenes/was');
 const changed = statSync(new URL(import.meta.url)).mtimeMs;
 /** Each scene's versions, oldest first: a label, a commit and the scene's maker. */
 const VERSIONS = {
@@ -36,6 +36,8 @@ const TOYS = {
 };
 
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28 });
+// A commit from before 2026-12-24 keeps the bench in fxlab/.
+const benchOf = commit => (git('ls-tree', '--name-only', commit, 'shaderbench').length ? 'shaderbench' : 'fxlab');
 const only = process.argv[2], list = {};
 mkdirSync(OUT, { recursive: true });
 for (const [scene, versions] of Object.entries(VERSIONS)) {
@@ -46,12 +48,12 @@ for (const [scene, versions] of Object.entries(VERSIONS)) {
     const file = `${make ? '' : 'toy-'}${scene}-${commit}.js`, out = join(OUT, file);
     try { git('cat-file', '-e', `${commit}^{commit}`); } catch { console.warn(`scenewas: ${commit} is not in this clone; ${scene} ${name} left out`); continue; }
     if (!existsSync(out) || statSync(out).mtimeMs < changed) {
-      const dir = mkdtempSync(join(tmpdir(), 'scenewas-'));
+      const dir = mkdtempSync(join(tmpdir(), 'scenewas-')), bench = benchOf(commit);
       try {
-        const tar = git('archive', '--format=tar', commit, ':(glob)shared/**/*.js', ':(glob)shared/**/*.ts', 'albedo/src', ...(make ? ['fxlab/scenes'] : []));
+        const tar = git('archive', '--format=tar', commit, ':(glob)shared/**/*.js', ':(glob)shared/**/*.ts', 'albedo/src', ...(make ? [`${bench}/scenes`] : []));
         execFileSync('tar', ['-xf', '-', '-C', '.'], { cwd: dir, input: tar, maxBuffer: 1 << 28 });
         await build({
-          entryPoints: [join(dir, make ? `fxlab/scenes/${scene}.ts` : `${scene}/src/main.ts`)], outfile: out, bundle: true, format: 'esm', target: 'es2022', logLevel: 'error',
+          entryPoints: [join(dir, make ? `${bench}/scenes/${scene}.ts` : `${scene}/src/main.ts`)], outfile: out, bundle: true, format: 'esm', target: 'es2022', logLevel: 'error',
           packages: 'external', loader: { '.glsl': 'text' },
           plugins: [{
             name: 'siblings',
@@ -86,12 +88,12 @@ export const initPage = options => init({ ...options, home: new URL('../../../in
     const links = toys.map(t => `<option value="${t.file}"${t.file === file ? ' selected' : ''}>${t.name}</option>`).join('');
     const html = git('show', `${commit}:${scene}/index.html`).toString()
       .replace('<head>', `<head><base href="../../../${scene}/"><meta name="robots" content="noindex">`)
-      .replace('./dist/main.js', `../fxlab/scenes/was/${file.replace('.html', '.js')}`)
+      .replace('./dist/main.js', `../shaderbench/scenes/was/${file.replace('.html', '.js')}`)
       .replace('</body>', `<select aria-label="Toy version" style="position:fixed;top:12px;left:12px;z-index:1000;font:600 13px var(--slab);padding:6px">
       <option value="">Now</option>${links}</select>
       <script type="module">
         const pick = document.querySelector('[aria-label="Toy version"]');
-        pick.onchange = () => location.href = pick.value ? '../fxlab/scenes/was/' + pick.value : './?dev';
+        pick.onchange = () => location.href = pick.value ? '../shaderbench/scenes/was/' + pick.value : './?dev';
       </script></body>`);
     writeFileSync(join(OUT, file), html);
   }

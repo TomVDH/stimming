@@ -1,12 +1,12 @@
 // The two kinds of ride: the lift for cars, which turns its pallet on the way, and the lift and the steps of the people.
 // Pure: no three.js, no DOM.
-import { EMPTY, goneAt, timeOf } from '../pace.ts';
+import { EMPTY, goneAt, ELEVATOR, PAD, timeOf } from '../pace.ts';
 import { levelOf, levelY, LIFT, ROOM } from './dims.ts';
 
 export const NONE = -1;
 export type Step = { kind: 'ride'; from: number; to: number } | { kind: 'take' | 'put'; p: number };
 /** The car lift's top speed and pull with a van, a pallet's top speed and pull, the rest between steps, a walk, and the people's lift. */
-export const PACE = { lift: 1.3, pull: 0.6, slide: 1, shove: 0.6, pause: 0.5, walk: 1.5, cabin: 2.2, tug: 0.9 };
+export const PACE = { lift: ELEVATOR.speed, pull: ELEVATOR.pull, slide: PAD.speed, shove: PAD.pull, pause: 0.5, walk: 1.5, cabin: 2.2, tug: 0.9 };
 
 /** The steps of a trip from floor at. load: the pallet on the lift, or -1, which goes back to its flat. take: the next pallet, or -1. */
 export function trip(at: number, load: number, take: number): Step[] {

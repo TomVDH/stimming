@@ -66,7 +66,7 @@ test('one trip does two jobs: the new car goes up on the way to the next one', (
 });
 test('the speeds: no car, a car and a van', () => {
   for (const v of [1.3, 2]) assert.ok(Math.abs(rideTime(0, 6, 1) / rideTime(0, 6, v) - v) < 1e-9);
-  assert.equal(tonnes.length, PALLETS + TOWERS);
+  assert.equal(tonnes.length, site.cars);
 });
 test('one car: it goes out at the front, the next one comes in at the back, and the lift puts it away', () => {
   fill(1, 1);

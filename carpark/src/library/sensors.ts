@@ -1,13 +1,14 @@
 // The lamp sensors under the library: which lamps are on. One lamp hangs over each cell.
 // A few stay on at rest. A lamp wakes near the pointer, where a turn passes, and over an asked car.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { COLS, colOf, LEVELS, ROWS, rowOf } from './dims.ts';
 
 /** The first lamp of each level, and the lamps of all levels. */
 export const START = ROWS.map((_, l) => COLS * ROWS.slice(0, l).reduce((a, b) => a + b, 0));
 export const LAMPS = COLS * ROWS.reduce((a, b) => a + b, 0);
 /** The share of lamps on at rest, and the seconds that a woken lamp and one behind a car stay on. */
-export const SENSE = { rest: 0.17, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 /** The lamp over cell i of level l. */
 export const lampAt = (l: number, i: number) => START[l] + i;
 const levelOf = (n: number) => { let l = LEVELS - 1; while (START[l] > n) l--; return l; };

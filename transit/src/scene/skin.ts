@@ -3,6 +3,10 @@
 import * as THREE from 'three';
 import type { MeshStandardMaterial } from 'three';
 import { makeSurfacesGL } from '../../../shared/surfaces-gl.js';
+import { WATER } from '../../../shared/water.js';
+import { WET_GROUND } from '../../../shared/wetground.js';
+import { wetUniforms } from './puddle.ts';
+import { ROOF_GLSL } from './roofs.ts';
 import { FLOOR } from '../dims.ts';
 import { renderer } from '../setup.ts';
 
@@ -61,8 +65,8 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     k.color = mix(c * (0.9 + 0.2 * fine.y), vec3(0.13), worn * 0.7);
     k.rough = mix(0.55, 0.9, worn);
     k.normal = normalize(n + sfSlope(p, n, 6.1) * uRelief * 0.7);
-  } else if (tone(${at('steel')}) || tone(${at('sign')})) {
-    s = sfMetal(p, n, c, tone(${at('sign')}) ? 0.0 : 0.12);
+  } else if (tone(${at('steel')}) || tone(${at('sign')}) || tone(${at('yellow')}) || tone(${at('black')})) {
+    s = sfMetal(p, n, c, tone(${at('steel')}) ? 0.12 : 0.0);
     k = Skin(mix(c, s.color, 0.5), s.rough + 0.08, 0.35, normalize(mix(n, s.normal, 0.3)));
   } else if (tone(${at('rail')})) {
     // The wheels keep the top bright. The sides rust.
@@ -105,18 +109,61 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
 }
 `;
 
+// The rain on a level part under the open sky. It gives how wet the part is, and how much the street mirrors.
+const RAIN = /* glsl */`
+${WATER}
+${WET_GROUND}
+${ROOF_GLSL}
+uniform vec4 uWet, uWetK;
+uniform vec3 uWetMore;
+uniform sampler2D uMirror2;
+uniform mat4 uMirrorAt;
+// How far a point lies under the open sky: the big parts over it keep it dry.
+float openSky(vec3 p) {
+  float t = 0.7;
+  if (p.y < -0.6 || roofed(p)) return 0.0;
+  for (int i = 0; i < 9 && p.y + t < 11.0; i++) {
+    float h = field(p + vec3(0.0, t, 0.0));
+    if (h < 0.05) return 0.0;
+    t += max(h, 0.4);
+  }
+  return 1.0;
+}
+// x is how wet, y the puddle, z the mirror's share.
+vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
+  // The wind takes the drops in under a roof's edge a little, by patches.
+  vec3 q = p + 0.5 * vec3(wtNoised(p.xz * 1.3).x - 0.5, 0.0, wtNoised(p.xz * 1.3 + 9.0).x - 0.5);
+  float wet = uWet.x * smoothstep(0.3, 0.9, n.y);
+  if (wet > 0.0) wet *= openSky(q);
+  if (wet <= 0.0) return vec3(0.0);
+  bool green = tone(GRASS) || tone(LEAF), street = p.y < 0.6;
+  float pool = green ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
+  wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, green ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
+  float foot = min(length(dFdx(p.xz)), length(dFdy(p.xz)));
+  slope = wdRipple(p.xz, uWet.z, foot, uWet.y * uWetMore.x, pool, sig2);
+  k.rough = min(1.0, k.rough + sqrt(sig2));
+  k.metal *= 1.0 - pool;
+  // Water lies level, whatever the stone under it does.
+  k.normal = normalize(mix(k.normal, vec3(-slope.x, 1.0, -slope.y), max(pool, 0.6 * wet)));
+  return vec3(wet, pool, street && !green ? uWet.w * wet : 0.0);
+}
+`;
+
 /** Gives a material of the block its surfaces. Its shader has vP in metres, and aTone holds each point's tone. */
 export function dressSkin(m: MeshStandardMaterial, tones: string[]) {
-  const was = m.onBeforeCompile, glsl = GLSL(t => tones.indexOf(t).toFixed(1));
+  const was = m.onBeforeCompile, at = (t: string) => tones.indexOf(t).toFixed(1), glsl = GLSL(at), rain = RAIN.replace('GRASS', at('grass')).replace('LEAF', at('leaf'));
   m.envMap = env;
   m.onBeforeCompile = (s, r) => {
     was.call(m, s, r);
-    Object.assign(s.uniforms, S.u, { uDetail: SKIN.detail, uRelief: SKIN.relief, uMirror: SKIN.shine });
+    Object.assign(s.uniforms, S.u, { uDetail: SKIN.detail, uRelief: SKIN.relief, uMirror: SKIN.shine }, wetUniforms);
     s.vertexShader = 'attribute float aTone;\nflat varying float vTone;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = aTone;');
     s.fragmentShader = s.fragmentShader
-      .replace('void main() {', `${glsl}\nvoid main() {`)
+      .replace('void main() {', `${glsl}\n${rain}\nvoid main() {`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-Skin own = skin(vP, inverseTransformDirection(normal, viewMatrix), diffuseColor.rgb);
+vec3 ownUp = inverseTransformDirection(normal, viewMatrix);
+Skin own = skin(vP, ownUp, diffuseColor.rgb);
+vec2 ownSlope = vec2(0.0);
+vec3 ownWet = uWet.x > 0.0 ? soak(vP, ownUp, own, ownSlope) : vec3(0.0);
 diffuseColor.rgb = own.color;
 roughnessFactor = own.rough;
 metalnessFactor = own.metal;
@@ -124,6 +171,10 @@ normal = normalize((viewMatrix * vec4(own.normal, 0.0)).xyz);`)
       // The probes give the bounced light, so the sky gives only its mirror image.
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 radiance *= uMirror * smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1)));
-iblIrradiance = vec3(0.0);`);
+iblIrradiance = vec3(0.0);
+if (ownWet.z > 0.0) {
+  vec4 ownAt = uMirrorAt * vec4(vP.x, 0.08, vP.z, 1.0);
+  radiance = mix(radiance, wdMirror(uMirror2, ownAt.xy / ownAt.w, ownSlope, material.roughness, uWetK.w, uWetMore.z), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
+}`);
   };
 }

@@ -63,7 +63,7 @@ Every toy page that uses them carries this importmap, word for word:
 ```
 
 - One block for every three.js toy, WebGL and WebGPU. A WebGPU toy imports `WebGPURenderer` and node materials from `three/webgpu` and TSL from `three/tsl`; there is no scope.
-- Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `fxlab/spike-r187.html`).
+- Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `shaderbench/spike-r187.html`).
 - Both builds share one core, so an object made with `three` draws in `WebGPURenderer` too.
 - The move to r187 goes one toy per commit (plan: `docs/plans/fx-one.md`). A toy not moved yet keeps its old block; `node tools/threeaudit.mjs --todo` lists them. Raw WebGL2 pages change their importmap text only when a chat next touches them. Archive toys keep the 0.170.0 block.
 - A page that preloads three preloads `three.module.min.js` and `three.core.min.js`: the build is two files now.
@@ -77,7 +77,7 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy chat that needs a change in `shared/` opens its own bean and gets Tom's yes first.
 - A toy adopts a shared module in that toy's own chat, never from a workbench chat.
 - One module at a time. A reference toy proves it first. The audit order: `docs/code-health.md`.
-- Module controls (Tom, 2026-12-06: "a root list of master controls ... wire these root controls into semantic labels such as 'train speed' ... an info label as to which root settings are used"). `DEV_ROWS` in `shared/devrows.js` lists each module's roots: its arguments, once. `DEV_WIRES` lists each toy's semantic controls: its rows, the roots it fixes, and one formula per driven root. FX lab shows each semantic row with only the roots it moves; its formulas fold under Maths. No prose in the notes (Tom, 2026-12-06: "NO ... EXPLANATIONS IN THE INFO QUIPS"). The roots follow. Pane drops is the pilot; Glow is the second card. A call may leave a root free, with the reason. `tests/devwires.test.mjs` checks every call.
+- Module controls (Tom, 2026-12-06: "a root list of master controls ... wire these root controls into semantic labels such as 'train speed' ... an info label as to which root settings are used"). `DEV_ROWS` in `shared/devrows.js` lists each module's roots: its arguments, once. `DEV_WIRES` lists each toy's semantic controls: its rows, the roots it fixes, and one formula per driven root. Shader bench shows each semantic row with only the roots it moves; its formulas fold under Maths. No prose in the notes (Tom, 2026-12-06: "NO ... EXPLANATIONS IN THE INFO QUIPS"). The roots follow. Pane drops is the pilot; Glow is the second card. A call may leave a root free, with the reason. `tests/devwires.test.mjs` checks every call.
 - Small-scale volumetric smoke, fog, steam or cloud uses Fire's smoke shading (`shared/fire.js`, `volume()`). Tom, 2026-11-23: "whenever we use volumetric clouds or smoke etc on smaller scale -- that shader comes in". A raw WebGL2 toy copies the lighting as a marked `K3 lighting` section; start from `cloudbottle/scene.js`. Its fluid port is `cloudbottle/fluid.js`.
 
 ## Toy page

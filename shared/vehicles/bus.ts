@@ -6,7 +6,7 @@ import { box, finish, flat, onRoad, pane, part, patch, push, round } from './kit
 import { BUS, LONG } from './sizes.js';
 
 const P = {
-  paint: finish(0x8c2f26, 0.32), black: finish(0x0a0c0d, 0.15), roof: finish(0x8f9390, 0.6), unit: finish(0x7b7f7f, 0.65), under: finish(0x1c1e1f, 0.85),
+  paint: finish(0xdadbd8, 0.32), yellow: finish(0xcf8e00, 0.34), skirt: finish(0x55595b, 0.5), black: finish(0x0a0c0d, 0.15), roof: finish(0xc4c6c3, 0.55), unit: finish(0x7b7f7f, 0.65), under: finish(0x1c1e1f, 0.85),
   tyre: finish(0x121314, 0.92), rim: finish(0x9a9c9c, 0.4, 0.7), hub: finish(0x4a4c4d, 0.5, 0.6), rubber: finish(0x161718, 0.9),
   lining: finish(0xc3c6c3, 0.6, 0, 0.4), floor: finish(0x51575a, 0.75, 0, 0.5), seat: finish(0x2c4a5c, 0.7, 0, 0.6), pole: finish(0xc9a23a, 0.35, 0.2, 0.7),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 1), tail: finish(0xd01a10, 0.4, 0, 0, 0.6), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5), amber: finish(0xb3661a, 0.4),
@@ -14,7 +14,7 @@ const P = {
 const SIDES = [-1, 1], W = 1.275, FLOOR = BUS.floor, FOOT = 0.24, SILL = 1.1, BAND = 2.5, CANT = 2.62, CROWN = 2.86;
 // The windscreen starts lower than the side windows.
 const DASH = 0.98;
-const WHEEL = 0.48, ARCH = 0.54, DOOR = 0.62;
+const SKIRT = 0.42, WHEEL = 0.48, ARCH = 0.54, DOOR = 0.62;
 const BODY = hull(W, FOOT, CANT, CROWN, 2.4, 0.1);
 
 // The front, from its corner to the bumper.
@@ -28,6 +28,9 @@ function front() {
   for (const a of [0.17, 0.785]) wrap(glass, P.black, a, a + 0.045);
   wrap([2.36, 2.45, 2.54, CANT], P.black);
   wrap(BODY.roof(), P.roof);
+  // A grey skirt, and a yellow block beside the middle.
+  wrap(steps(FOOT, SKIRT, 2), P.skirt, 0, 1, 0.006);
+  part(patch(-0.62, -0.14, SKIRT + 0.02, DASH - 0.03, 0.02, onFace(0.012), ahead), P.yellow);
   part(patch(-0.85, 0.85, 2.4, 2.56, 0.03, onFace(0.015), ahead), P.sign);
   part(patch(-0.6, 0.6, 0.34, 0.5, 0.05, onFace(0.012), ahead), P.under);
   for (const n of SIDES) {
@@ -37,7 +40,7 @@ function front() {
     part(patch(a, b, 0.55, 0.58, 0.012, onFace(0.02), ahead), P.amber);
     // A mirror hangs from an arm at each top corner.
     box(P.black, FRONT - 0.3, FRONT + 0.12, 2.3, 2.34, n * 1.2, n * 1.25);
-    box(P.black, FRONT + 0.06, FRONT + 0.14, 1.82, 2.34, n * 1.2, n * 1.42);
+    box(P.yellow, FRONT + 0.06, FRONT + 0.14, 1.82, 2.34, n * 1.2, n * 1.42);
   }
   // The driver's place: the dash, the wheel, the seat and the wall behind it.
   box(P.under, FRONT - 0.75, FRONT - 0.3, FLOOR, DASH + 0.02, -1.1, 1.1);
@@ -52,6 +55,7 @@ function rear(x: number) {
   const { wrap, onFace, ahead } = BODY.nose(x + 0.22, y => x + (y > SILL ? 0.05 * (y - SILL) : 0), 5);
   wrap(steps(FOOT, CANT, 6), P.paint);
   wrap(BODY.roof(), P.roof);
+  wrap(steps(FOOT, SKIRT, 2), P.skirt, 0, 1, 0.006);
   part(patch(-0.95, 0.95, 1.4, 2.3, 0.1, onFace(0.012), ahead), P.black);
   part(patch(-0.35, 0.35, 2.36, 2.52, 0.03, onFace(0.015), ahead), P.sign);
   part(patch(-0.62, 0.62, 0.5, 1.15, 0.06, onFace(0.012), ahead), P.under);
@@ -65,15 +69,24 @@ function rear(x: number) {
   box(P.lining, x + 0.22, x + 0.95, FLOOR, 1.35, 0.4 - W, W - 0.4);
 }
 
+/** A yellow block that leans, x its middle and wide its width. */
+function slash(n: number, x: number, wide: number, y0: number, y1: number) {
+  const h = wide / 2, lean = 0.1;
+  part(flat(new Shape().moveTo(x - h - lean, y0).lineTo(x + h - lean, y0).lineTo(x + h + lean, y1).lineTo(x - h + lean, y1).closePath() as Shape, n * (W + 0.005)), P.yellow);
+}
 // The long side at n: the painted panel with its wheel arches, the dark band with the windows, and the doors.
 function side(n: number, x0: number, x1: number, axles: number[], doors: number[]) {
+  // The grey skirt, and a yellow slanted block on the longest free panel.
+  const gone = clear(x0, x1, doors, DOOR).flatMap(([a, b]) => clear(a, b, axles.filter(x => x > a && x < b), WHEEL + 0.01)), [a0, b0] = gone.reduce((m, q) => q[1] - q[0] > m[1] - m[0] ? q : m);
+  for (const [a, b] of gone) box(P.skirt, a, b, FOOT, SKIRT, n * (W - 0.02), n * (W + 0.004));
+  slash(n, (a0 + b0) / 2, 0.62, SKIRT, SILL);
   // A skin outside and a lining inside.
   const both = (s: Shape, f: typeof P.paint, fine?: number) => { part(push(s, n > 0 ? W - 0.03 : -W, 0.03, fine), f); part(push(s, n > 0 ? W - 0.06 : 0.035 - W, 0.025, fine), P.lining); };
   const low = Math.asin((WHEEL - FOOT) / ARCH);
   for (const [a, b] of clear(x0, x1, doors, DOOR)) {
     const panel = new Shape();
     panel.moveTo(a, FOOT);
-    for (const x of axles) if (x > a && x < b) panel.lineTo(x - ARCH * Math.cos(low), FOOT).absarc(x, WHEEL, ARCH, Math.PI + low, -low, true);
+    for (const x of [...axles].sort((p, q) => p - q)) if (x > a && x < b) panel.lineTo(x - ARCH * Math.cos(low), FOOT).absarc(x, WHEEL, ARCH, Math.PI + low, -low, true);
     panel.lineTo(b, FOOT);
     panel.lineTo(b, SILL);
     panel.lineTo(a, SILL);

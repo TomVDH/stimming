@@ -1,12 +1,13 @@
 // The lamp sensors of the field: which lamps are on. The lamps hang on wires, each over two rows.
 // A few stay on at rest. A lamp wakes near the pointer, where a turn passes, and over an asked car.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { COLS, colOf, CROSS, rowOf } from './dims.ts';
 
 /** The wires, one over every second row, and the lamps on each one. The first lamp hangs over column 1. */
 export const WIRES = CROSS[2] / 2 + 1, ACROSS = COLS - 2, LAMPS = WIRES * ACROSS;
 /** The share of lamps on at rest, and the seconds that a woken lamp and one behind a car stay on. */
-export const SENSE = { rest: 0.2, stay: 20, trail: 2.5 };
+export const SENSE = { ...RULE };
 /** The wire and the column of lamp n. */
 export const wireOf = (n: number) => Math.floor(n / ACROSS), acrossOf = (n: number) => n % ACROSS;
 /** The lamp nearest to a cell. */

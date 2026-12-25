@@ -35,12 +35,20 @@ export function lineUp(queue: number[], p: number): number[] {
 }
 // Slow TV's share of cars that only come in, and of those that only leave. A swap is the rest.
 const COMES = 0.4, GOES = 0.4;
+// The cars that stood in the garage when a rush hour began, or null. A car that comes in later does not leave in that rush.
+let there: Set<number> | null = null;
+/** A rush hour begins or ends. */
+export const crowd = (on: boolean) => { there = on ? new Set(carOn) : null; };
+// In a rush hour, this share of the cars comes in on an empty pallet, while there is one.
+const FILLS = 0.4;
 /**
  * The next pallet of these for Slow TV, or -1. Most cars come or go on their own.
  * With no free pallet a car must leave before one comes in, so half of the fetches are swaps.
+ * In a rush hour a car comes in each time.
  */
 export function some(ps: number[]): number {
   const u = Math.random(), full = ps.filter(p => carOn[p] >= 0), empty = ps.filter(p => carOn[p] < 0);
+  if (there) { const old = full.filter(p => there!.has(carOn[p])); return any(empty.length && (u < FILLS || !old.length) ? empty : old.length ? old : full); }
   if (empty.length && (u < COMES || !full.length)) return any(empty);
   const p = any(full);
   if (p >= 0 && u > (empty.length ? 1 - GOES : 0.5)) alone.add(p);
