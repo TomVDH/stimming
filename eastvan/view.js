@@ -9,16 +9,16 @@ import { box, cyl, beam } from './lot.js';
 import { readView } from './viewdata.js';
 
 /** The camera at rest. lens is a full-frame focal length in mm. */
-export const POV = { bearing: 322, eye: 1.6, lens: 85, pitch: 1.6, side: 0 };
-/** The lane falls from its crest to the real ground over this run. */
-const FALL = 150, LANE = 6;
+export const POV = { bearing: 300, eye: 1.7, lens: 26, pitch: 2, side: -1.6 };
+/** The alley's width, fence to fence. */
+const LANE = 6;
 const GREY = { land: 0x7d8488, city: 0xa9adb0, lane: 0x8a8885, near: 0x9c9893, dark: 0x55585b };
 const rad = Math.PI / 180;
 
-/** The lane's height over the real ground, d metres down it. */
-export function laneY(d, crest) {
-  const t = Math.min(1, Math.max(0, d / FALL));
-  return crest * (1 - t) ** 1.15;
+/** The alley's ground, d metres past the eye. The profile starts 25 m behind it. */
+export function laneY(d, profile) {
+  const t = Math.min(profile.length - 1, Math.max(0, (d + 25) / 5)), i = Math.min(profile.length - 2, Math.floor(t));
+  return profile[i] + (profile[i + 1] - profile[i]) * (t - i);
 }
 
 /** A small seeded generator, so the lane is the same on each visit. */
@@ -74,35 +74,34 @@ export function landGeometry({ bearing, half, cols, rings, radii }, land) {
 }
 
 /**
- * The archetype lane as plain parts. x is across, -z runs down the lane.
- * Each part's height is over the lane at its own distance.
+ * The alley's furniture as plain parts. x is across, right is north; -z runs west.
+ * The houses are real map data; garages, fences, bins and poles are archetypes.
+ * Each part's height is over the alley at its own distance.
  */
-export function laneParts() {
+export function laneParts(length, crossings) {
+  const street = z => crossings.some(d => Math.abs(d + z) < 13);
   const rnd = seeded(41), out = [], between = (a, b) => a + (b - a) * rnd();
-  for (const s of [-1, 1]) {
-    // Lots are 33 ft wide: a garage, or a fence with a gap for a car.
-    for (let d = 3; d < 165; d += 10.06) {
-      const z = -d - 5, wide = between(5.4, 6.6), deep = between(5.6, 7), h = between(2.5, 3.1);
-      if (rnd() < 0.72) {
-        const x = s * (LANE / 2 + 0.5 + deep / 2);
-        out.push(box([x, h / 2, z], [deep, h, wide], 'garage', 0), { ...box([x, h, z], [deep + 0.5, between(1, 1.7), wide + 0.5], 'roof', 0), gable: true });
-        out.push(box([s * (LANE / 2 + 0.6), 0.9, z - wide / 2 - 1.7], [0.08, 1.8, 10.06 - wide - 0.4], 'cedar', 0));
-      } else out.push(box([s * (LANE / 2 + 0.6), 0.85, z], [0.08, 1.7, 9.8], 'cedar', 0));
-      if (rnd() < 0.6) out.push(box([s * (LANE / 2 + 0.1), 0.55, z + between(-4.4, -3.4)], [0.7, 1.1, 0.62], 'binGreen', 0));
-      // The houses stand at the front of the lot, across the yard.
-      const hh = between(5.4, 7.4), hx = s * (LANE / 2 + between(23, 26));
-      out.push(box([hx, hh / 2, z], [12, hh, 7.6], 'cream', 0), { ...box([hx, hh, z], [12.8, between(2, 3), 8.4], 'roof', 0), gable: true });
-      // The next street's houses fill the sides.
-      for (const far of [52, 78, 104]) { const y = between(5.4, 7.6); out.push(box([s * (far + between(-2, 2)), y / 2, z], [11, y, 7.6], 'cream', 0), { ...box([s * far, y, z], [12, 2.3, 8.2], 'roof', 0), gable: true }); }
-    }
+  for (const s of [-1, 1]) for (let d = -16, lot = 0; d < length - 8; d += 10.06, lot++) {
+    // Lots are 33 ft wide. A car pad on the right opens the view to downtown.
+    const z = -d - 5;
+    if (street(z)) continue;
+    const pad = s > 0 && lot < 6, wide = between(5.4, 6.4), deep = between(5.6, 6.6), h = between(2.4, 2.9);
+    if (!pad && rnd() < 0.62) {
+      const x = s * (LANE / 2 + 0.4 + deep / 2);
+      out.push(box([x, h / 2, z], [deep, h, wide], 'garage', 0), { ...box([x, h, z], [deep + 0.4, between(0.8, 1.4), wide + 0.4], 'roof', 0), gable: true });
+      out.push(box([s * (LANE / 2 + 0.5), 0.8, z - wide / 2 - (9.9 - wide) / 2], [0.08, 1.6, 9.9 - wide], 'cedar', 0));
+    } else if (!pad) out.push(box([s * (LANE / 2 + 0.5), 0.8, z], [0.08, 1.6, 9.8], 'cedar', 0));
+    else out.push(box([s * (LANE / 2 + 6), 0.55, z], [0.08, 1.1, 9.8], 'cedar', 0));
+    if (!pad && rnd() < 0.55) out.push(box([s * (LANE / 2 + 0.05), 0.55, z + between(-4.4, -3.4)], [0.7, 1.1, 0.62], 'binGreen', 0));
   }
   // Poles stand on the left. Three wires and two cables join them.
-  const poles = [-9, -46, -83, -120, -157], px = -LANE / 2 - 0.15;
+  const px = -LANE / 2 - 0.1, poles = [];
+  for (let d = 14; d < length; d += 37) poles.push(street(-d) ? -d - 14 : -d);
   poles.forEach((z, i) => {
     out.push(cyl([px, 5.5, z], 0.15, 11, 'wood', 0), box([px, 10.2, z], [2.4, 0.12, 0.12], 'wood', 0), box([px, 9.2, z], [1.7, 0.1, 0.1], 'wood', 0));
-    if (i % 2) out.push(cyl([px + 0.45, 8.2, z], 0.28, 1, 'can', 0));
+    if (i % 2 === 0) out.push(cyl([px + 0.45, 8.2, z], 0.28, 1, 'can', 0));
     // Each span runs from the pole behind; the first starts behind the eye.
-    for (const [dx, y, w] of [[-1.1, 10.3, 0.03], [0.1, 10.3, 0.03], [1.1, 10.3, 0.03], [0.2, 7.6, 0.07], [0.2, 7.1, 0.05]]) out.push(beam([px + dx, y, poles[i - 1] ?? 20], [px + dx, y, z], w, 'wire', 0));
+    for (const [dx, y, w] of [[-1.1, 10.3, 0.03], [0.1, 10.3, 0.03], [1.1, 10.3, 0.03], [0.2, 7.6, 0.07], [0.2, 7.1, 0.05]]) out.push(beam([px + dx, y, poles[i - 1] ?? 23], [px + dx, y, z], w, 'wire', 0));
   });
   return out;
 }
@@ -115,9 +114,9 @@ function gableGeometry() {
 }
 
 /** One instanced mesh for each part shape. */
-function laneMeshes(parts, crest, mat) {
+function laneMeshes(parts, profile, mat) {
   const up = new Vector3(0, 1, 0), along = new Vector3(0, 0, 1), m = new Matrix4(), q = new Quaternion(), P = new Vector3(), S = new Vector3();
-  const y = z => laneY(-z, crest), color = new Color();
+  const y = z => laneY(-z, profile), color = new Color();
   const kinds = [
     [new BoxGeometry(1, 1, 1), parts.filter(p => p.t === 'box' && !p.gable), p => m.compose(P.set(p.p[0], p.p[1] + y(p.p[2]), p.p[2]), q.identity(), S.set(...p.s))],
     [gableGeometry(), parts.filter(p => p.gable), p => m.compose(P.set(p.p[0], p.p[1] + y(p.p[2]), p.p[2]), q.identity(), S.set(...p.s))],
@@ -136,13 +135,10 @@ function laneMeshes(parts, crest, mat) {
   });
 }
 
-function laneGround(crest) {
-  const pos = [], index = [], xs = [-125, -30, -3, 3, 30, 125], n = 60;
-  for (let j = 0; j <= n; j++) xs.forEach((x, i) => {
-    const z = 25 - j * (205 / n);
-    pos.push(x, laneY(-z, crest), z);
-    if (i && j) { const k = j * xs.length + i; index.push(k - xs.length - 1, k - xs.length, k, k - xs.length - 1, k, k - 1); }
-  });
+/** The paved strip. It lies just over the ground fan. */
+function laneGround(profile) {
+  const pos = [], index = [], last = profile.length - 1;
+  profile.forEach((y, i) => { const z = 25 - i * 5; pos.push(-LANE / 2 - 0.3, y + 0.1, z, LANE / 2 + 0.3, y + 0.1, z); if (i < last) index.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2); });
   return geometry(pos, null, index);
 }
 
@@ -161,10 +157,9 @@ export async function loadView(url = new URL('./data/view.bin', import.meta.url)
   add(scene, landGeometry(head, land), mat(GREY.land));
   add(scene, cityGeometry(solids), mat(GREY.city));
   const lane = new Group();
-  lane.rotation.y = -head.bearing * rad;
-  lane.position.y = head.ground;
-  add(lane, laneGround(head.crest), mat(GREY.lane));
-  lane.add(...laneMeshes(laneParts(), head.crest, mat(0xffffff)));
+  lane.rotation.y = -head.axis * rad;
+  add(lane, laneGround(head.profile), mat(GREY.lane));
+  lane.add(...laneMeshes(laneParts(head.length, head.crossings), head.profile, mat(0xffffff)));
   scene.add(lane);
 
   const cam = new PerspectiveCamera(16, 1, 0.3, 40000), aim = new Vector3();
@@ -175,7 +170,7 @@ export async function loadView(url = new URL('./data/view.bin', import.meta.url)
       const b = (pov.bearing + turn) * rad, p = (pov.pitch + lift) * rad;
       cam.fov = 2 * Math.atan(12 / pov.lens) / rad;
       cam.aspect = w / h;
-      cam.position.set(Math.cos(head.bearing * rad) * pov.side, head.ground + laneY(0, head.crest) + pov.eye, Math.sin(head.bearing * rad) * pov.side);
+      cam.position.set(Math.cos(head.axis * rad) * pov.side, laneY(0, head.profile) + pov.eye, Math.sin(head.axis * rad) * pov.side);
       cam.lookAt(aim.copy(cam.position).add({ x: Math.sin(b) * Math.cos(p), y: Math.sin(p), z: -Math.cos(b) * Math.cos(p) }));
       cam.updateProjectionMatrix();
     },

@@ -6,27 +6,26 @@ import { fileURLToPath } from 'node:url';
 import { readDem, openGround, sample } from './dem.mjs';
 import { packView } from '../viewdata.js';
 
-/** The eye: Kingsway and Knight. Bearing: the downtown core. */
-export const EYE = { lat: 49.2485, lon: -123.076, bearing: 322 };
-/** The lane crest stands this far over the real ground, so the lane can fall. */
-export const CREST = 10;
-/** Real buildings start past the archetype lane. */
-export const NEAR = 170;
-const HALF = 28, COLS = 360;
+/** The eye: on the hill in the alley between Venables and Adanac, 190 m east of the Drive. */
+export const EYE = { lat: 49.27708, lon: -123.06707 };
+/** The alley's compass axis and its length past the eye. It crosses the Drive. */
+export const ALLEY = { axis: 271, length: 730 };
+/** The baked sector: its middle bearing and half its width. */
+const MIDDLE = 310, HALF = 54, COLS = 480;
 /** Ring radii: few over the city, dense over the mountains. */
-export const RADII = [...steps(100, 7000, 44), ...steps(7200, 30000, 130)];
+export const RADII = [...steps(4, 100, 14), ...steps(112, 7000, 40), ...steps(7200, 30000, 120)];
 const RINGS = RADII.length;
-/** The lane's street runs on past its foot: no building stands in it. */
-const STREET = { half: 11, to: 900 };
-/** The eye heights the cull keeps right, over the crest. */
-const LIFTS = [0.5, 4, 12, 25];
+/** No building stands in the alley: half its width with the garages. */
+const CLEAR = 3.4;
+/** The eye heights that the cull keeps right, over the alley. */
+const LIFTS = [1.2, 2.5, 5, 10];
 const M_LAT = 111200, M_LON = 111320 * Math.cos(EYE.lat * Math.PI / 180);
 const FLOOR = 3.2;
-const LEVELS = { house: 2, detached: 2, semidetached_house: 2, residential: 2, terrace: 2, garage: 1, roof: 1, apartments: 4, retail: 2, commercial: 3, office: 6, hotel: 10, industrial: 2, warehouse: 2, church: 3, school: 3, hospital: 5 };
+const LEVELS = { house: 2, detached: 2, semidetached_house: 2, residential: 2, terrace: 2, garage: 1, roof: 1, apartments: 3, retail: 2, commercial: 3, office: 6, hotel: 10, industrial: 2, warehouse: 2, church: 3, school: 3, hospital: 5 };
 
 /** Earth's curve with standard refraction: how far a thing sinks at d metres. */
 export const sink = d => 0.87 * d * d / (2 * 6371000);
-function steps(a, b, n) { return Array.from({ length: n }, (_, i) => Math.round(a * (b / a) ** (i / (n - 1)))); }
+function steps(a, b, n) { return Array.from({ length: n }, (_, i) => +(a * (b / a) ** (i / (n - 1))).toFixed(1)); }
 const xz = p => [(p.lon - EYE.lon) * M_LON, (EYE.lat - p.lat) * M_LAT];
 
 export function area(r) {
@@ -92,6 +91,22 @@ export function cull(list, eyeY) {
   return list.filter(b => keep.has(b));
 }
 
+/** Where named streets cross the alley, in metres past the eye. */
+function crossings(file) {
+  const a = ALLEY.axis * Math.PI / 180, out = [];
+  for (const e of JSON.parse(readFileSync(file, 'utf8')).elements) {
+    if (!e.tags.name || e.tags.highway === 'service') continue;
+    const line = e.geometry.map(xz).map(([x, z]) => [x * Math.sin(a) - z * Math.cos(a), x * Math.cos(a) + z * Math.sin(a)]);
+    for (let i = 1; i < line.length; i++) {
+      const [d0, s0] = line[i - 1], [d1, s1] = line[i];
+      if ((s0 > 0) === (s1 > 0)) continue;
+      const d = Math.round(d0 + (d1 - d0) * s0 / (s0 - s1));
+      if (d > 0 && d < ALLEY.length && !out.some(o => Math.abs(o - d) < 12)) out.push(d);
+    }
+  }
+  return out.sort((x, y) => x - y);
+}
+
 function bake() {
   const here = p => fileURLToPath(new URL(p, import.meta.url));
   const D = readDem(here('raw/dem/w124.tif'));
@@ -105,7 +120,7 @@ function bake() {
   const ground = (x, z) => { const [i, j] = cell(x, z); return sample(bare, w, h, i - cx, j - cy); };
   // The city is bare ground; the far shore keeps its trees and houses.
   const land = (x, z) => { const d = Math.hypot(x, z), t = Math.min(1, Math.max(0, (d - 7500) / 1000)); return t >= 1 ? surface(x, z) : ground(x, z) * (1 - t) + surface(x, z) * t; };
-  const eyeGround = ground(0, 0), eyeY = eyeGround + CREST;
+  const eyeGround = ground(0, 0), axis = ALLEY.axis * Math.PI / 180;
 
   const seen = new Set(), solids = [], parts = [], from = { height: 0, levels: 0, surface: 0, type: 0 };
   // The extract is one file per map sector; an element can stand in two.
@@ -117,12 +132,12 @@ function bake() {
       for (const geo of e.type === 'relation' ? outerRings(e.members ?? []) : [e.geometry]) {
         if (!geo || geo.length < 4) continue;
         const full = geo.slice(0, -1).map(xz), mid = middle(full), d = Math.hypot(...mid), size = Math.abs(area(full));
-        if (d < NEAR || d > 8100 || size < (d > 2500 ? 40 : 18)) continue;
-        const turn = Math.atan2(mid[0], -mid[1]) * 180 / Math.PI + 360 - EYE.bearing;
+        if (d < 8 || d > 8100 || size < (d > 2500 ? 40 : 18)) continue;
+        const turn = Math.atan2(mid[0], -mid[1]) * 180 / Math.PI + 360 - MIDDLE;
         if (Math.abs(((turn + 540) % 360) - 180) > HALF) continue;
-        // Plan position along and across the lane.
-        const b = EYE.bearing * Math.PI / 180, down = mid[0] * Math.sin(b) - mid[1] * Math.cos(b);
-        if (down < STREET.to && full.some(p => Math.abs(p[0] * Math.cos(b) + p[1] * Math.sin(b)) < STREET.half)) continue;
+        // Plan position along and across the alley.
+        const down = mid[0] * Math.sin(axis) - mid[1] * Math.cos(axis);
+        if (down < ALLEY.length && full.some(p => Math.abs(p[0] * Math.cos(axis) + p[1] * Math.sin(axis)) < CLEAR)) continue;
         const g = ground(...mid), kind = t['building:part'] || t.building;
         let top = metres(t.height), how = 'height';
         if (!top && t['building:levels']) { top = metres(t['building:levels']) * FLOOR + 1.5; how = 'levels'; }
@@ -140,17 +155,20 @@ function bake() {
   // Where parts fill an outline, the parts stand and the outline goes.
   const whole = solids.filter(s => s.h < 12 || parts.reduce((sum, p) => sum + (inside(p.mid, s.ring) ? p.size : 0), 0) < s.size * 0.6);
   const all = [...whole, ...parts].sort((a, b) => Math.hypot(...a.mid) - Math.hypot(...b.mid));
-  const kept = cull(all, eyeY);
+  const kept = cull(all, eyeGround);
 
   const heights = new Float32Array(RINGS * COLS);
   for (let j = 0; j < RINGS; j++) for (let i = 0; i < COLS; i++) {
-    const a = (EYE.bearing - HALF + 2 * HALF * i / (COLS - 1)) * Math.PI / 180, r = RADII[j];
+    const a = (MIDDLE - HALF + 2 * HALF * i / (COLS - 1)) * Math.PI / 180, r = RADII[j];
     heights[j * COLS + i] = land(Math.sin(a) * r, -Math.cos(a) * r) - sink(r);
   }
-  const head = { bearing: EYE.bearing, half: HALF, cols: COLS, rings: RINGS, radii: RADII, ground: +eyeGround.toFixed(2), crest: CREST, near: NEAR };
+  // The alley's ground each 5 m, from 25 m behind the eye.
+  const profile = Array.from({ length: 5 + ALLEY.length / 5 + 1 }, (_, i) => { const d = i * 5 - 25; return +ground(Math.sin(axis) * d, -Math.cos(axis) * d).toFixed(2); });
+  const head = { bearing: MIDDLE, half: HALF, cols: COLS, rings: RINGS, radii: RADII, axis: ALLEY.axis, length: ALLEY.length, profile, crossings: crossings(here('raw/map/roads.json')) };
   const file = here('../data/view.bin'), bytes = packView(head, kept, heights);
   writeFileSync(file, bytes);
   console.log(`${all.length} solids, ${kept.length} kept, heights from ${JSON.stringify(from)}`);
+  console.log(`streets cross at ${head.crossings.join(', ')} m`);
   console.log(`eye ground ${eyeGround.toFixed(1)} m, tallest ${Math.max(...kept.map(b => b.h)).toFixed(0)} m, ${(bytes.length / 1024).toFixed(0)} KB`);
 }
 

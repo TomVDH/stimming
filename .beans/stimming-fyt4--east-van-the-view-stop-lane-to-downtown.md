@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T06:04:39Z
-updated_at: 2026-12-25T06:33:39Z
+updated_at: 2026-12-25T06:54:01Z
 ---
 
 Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height map etc view from between a lane looking at vancouver downtown".
@@ -26,7 +26,10 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 
 ## Notes
 
-- The eye is Kingsway and Knight, bearing 322°, so the peaks stand behind the towers (Tom, 2026-12-24).
-- Real ground there is flat. The lane stands on a 10 m crest and falls to it, so the roofs do not hide downtown.
-- Building outlines come in map sectors. The public servers were overloaded: sectors mid0, mid1, mid3, far0 and end1 to end4 were missing at the first bake. Run `node eastvan/bake/view.mjs` again when they are in `eastvan/bake/raw/osm/`.
 - Dev page: `eastvan/spike-view.html?dev`.
+
+- Tom, 2026-12-24: "we want a alleyway near the Drive -- and we want proper geography of vanvoucer represented with the mountains etc -- give us a top down".
+- The eye stands in the real alley between Venables and Adanac, 190 m east of the Drive. A search of the alleys near the Drive found it: downtown stands at the alley's end, and the ground falls 33 m.
+- From the Drive the mountains stand right of downtown, never behind it: towers at 262° to 293°, mountains from about 310°.
+- The height of the apartment block on the right is a guess (3 floors, the usual count near the Drive). It decides how much of the mountains shows.
+- Top-down map: `eastvan/spike-map.html`.

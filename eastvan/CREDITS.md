@@ -36,11 +36,12 @@ Notes:
 
 ## City data: the View
 
-`eastvan/bake/view.mjs` bakes these inputs into `eastvan/data/view.bin`, the file the View loads. The raw inputs stay local. Tom approved both on 2026-12-24.
+`eastvan/bake/view.mjs` bakes these inputs into `eastvan/data/view.bin`, the file the View loads. `eastvan/bake/map.mjs` bakes them into `eastvan/data/map.json` for the top-down map. The raw inputs stay local. Tom approved both on 2026-12-24.
 
 | File | Source | Author | Licence | Fetched |
 |---|---|---|---|---|
 | `bake/raw/osm/*.json` (building outlines, heights, floors) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-24 |
+| `bake/raw/map/roads.json` (streets and alleys round the Drive) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-24 |
 | `bake/raw/dem/w124.tif` (heights on a 30 m grid; 30.5 MB) | <https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif> | DLR, Airbus Defence and Space, ESA | Copernicus GLO-30, free with credit | 2026-12-24 |
 
 Height credit: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.

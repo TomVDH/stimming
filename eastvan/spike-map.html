@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>East Van: the View from above</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #14181b; color: #e8ebec; font: 500 13px/1.4 "B612", sans-serif; }
+body { box-sizing: border-box; padding: 12px; display: grid; gap: 10px; grid-template: auto minmax(0, 1fr) 190px auto / minmax(0, 1.05fr) minmax(0, 1fr); }
+nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; min-height: 44px; padding: 6px 14px; color: inherit; background: #262d31; border: 0; text-align: left; cursor: pointer; }
+button b { color: var(--ink); margin-right: 6px; }
+button[aria-pressed="true"] { background: var(--ink); color: #14181b; }
+button[aria-pressed="true"] b { color: inherit; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+canvas { display: block; width: 100%; height: 100%; min-height: 0; min-width: 0; }
+#sky { grid-column: 1 / -1; }
+footer { grid-column: 1 / -1; font-size: 11px; opacity: 0.7; }
+@media (max-width: 760px) { html, body { height: auto; } body { grid-template: none / minmax(0, 1fr); } #region, #drive { height: 130vw; } #sky { height: 170px; } }
+</style>
+</head>
+<body>
+<nav id="pick" aria-label="Alley"></nav>
+<canvas id="region" role="img" aria-label="Map of Vancouver and the North Shore mountains, north up"></canvas>
+<canvas id="drive" role="img" aria-label="Map of the streets and alleys at Commercial Drive, north up"></canvas>
+<canvas id="sky" role="img" aria-label="Towers and mountains by compass bearing, seen from the alley"></canvas>
+<footer>Streets, alleys and buildings © OpenStreetMap contributors (ODbL). Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</footer>
+<script type="module">
+// The top-down map for the View stop. North is up. It draws on input only.
+const res = await fetch('./data/map.json');
+if (!res.ok) throw new Error(`The map did not load: ${res.status}`);
+const data = await res.json(), bytes = Uint8Array.from(atob(data.heights), c => c.charCodeAt(0)), H = new Int16Array(bytes.buffer);
+const INK = { A: '#ffb02e', B: '#5fd0ff', C: '#8ee36b', D: '#ff8fb4' }, COS = Math.cos(49.27 * Math.PI / 180), HALF = 36;
+// Peaks stand where the height data has its summits.
+const PEAKS = [['The Lions', 49.4562, -123.1882], ['Mount Strachan', 49.4129, -123.1929], ['Black Mountain', 49.394, -123.2185], ['Crown Mountain', 49.4121, -123.0938], ['Grouse Mountain', 49.386, -123.077], ['Mount Fromme', 49.3829, -123.0565]];
+const PLACES = [['Downtown', 49.2835, -123.119], ['Stanley Park', 49.303, -123.142], ['Burrard Inlet', 49.2955, -123.075], ['English Bay', 49.291, -123.19], ['North Vancouver', 49.322, -123.072], ['West Vancouver', 49.34, -123.17], ['The Drive', 49.2655, -123.0695]];
+let on = data.alleys[0];
+
+/** Fits a box of latitude and longitude into a canvas, north up. */
+function plate(id, box) {
+  const cv = document.getElementById(id), dpr = Math.min(2, devicePixelRatio), w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d');
+  cv.width = w * dpr; cv.height = h * dpr; g.scale(dpr, dpr);
+  if (!box) return { g, w, h };
+  const s = Math.min(w / ((box.e - box.w) * COS), h / (box.n - box.s)), ox = (w - (box.e - box.w) * COS * s) / 2, oy = (h - (box.n - box.s) * s) / 2;
+  const at = (la, lo) => [ox + (lo - box.w) * COS * s, oy + (box.n - la) * s];
+  g.beginPath(); g.rect(...at(box.n, box.w), (box.e - box.w) * COS * s, (box.n - box.s) * s); g.clip();
+  return { g, w, h, s, at, metres: s / 111200 };
+}
+function label(g, text, x, y, size = 12, col = '#fff', align = 'center') {
+  g.font = `700 ${size}px B612, sans-serif`; g.textAlign = align; g.lineJoin = 'round';
+  g.strokeStyle = 'rgb(16 20 23 / 0.85)'; g.lineWidth = 3.5; g.strokeText(text, x, y); g.fillStyle = col; g.fillText(text, x, y);
+}
+function scaleBar(p, box, m, text) {
+  const [x, y] = p.at(box.s, box.w);
+  p.g.fillStyle = '#fff'; p.g.fillRect(x + 14, y - 16, m * p.metres, 3);
+  label(p.g, text, x + 14, y - 22, 11, '#fff', 'left');
+  const [nx, ny] = p.at(box.n, box.e);
+  label(p.g, 'N ↑', nx - 12, ny + 20, 13, '#fff', 'right');
+}
+
+// The land: hillshade from the north-west, sea where the height is 0.
+const relief = new OffscreenCanvas(data.cols, data.rows), rg = relief.getContext('2d'), img = rg.createImageData(data.cols, data.rows);
+for (let j = 0; j < data.rows; j++) for (let i = 0; i < data.cols; i++) {
+  const k = j * data.cols + i, q = (x, y) => H[Math.min(data.rows - 1, Math.max(0, y)) * data.cols + Math.min(data.cols - 1, Math.max(0, x))], z = H[k];
+  const dx = (q(i + 1, j) - q(i - 1, j)) / 120, dy = (q(i, j + 1) - q(i, j - 1)) / 120, lit = Math.max(0, (0.6 + dx * 0.55 + dy * 0.55) / Math.hypot(1, dx, dy));
+  const t = Math.min(1, z / 1400), land = [96 + 90 * t, 112 + 66 * t, 96 + 92 * t];
+  const c = z <= 0 ? [38, 62, 78] : land.map(v => v * (0.35 + lit * 0.95));
+  img.data.set([...c, 255], k * 4);
+}
+rg.putImageData(img, 0, 0);
+
+/** The alley's sight: its true axis, and the cone that the 26 mm lens takes. */
+function cone(p, a, reach, look) {
+  const [x, y] = p.at(...a.line[0]), r = reach * p.metres, rad = b => (b - 90) * Math.PI / 180;
+  p.g.fillStyle = `${INK[a.key]}38`; p.g.beginPath(); p.g.moveTo(x, y); p.g.arc(x, y, r, rad(look - HALF), rad(look + HALF)); p.g.fill();
+  p.g.strokeStyle = INK[a.key]; p.g.lineWidth = 2; p.g.setLineDash([7, 5]); p.g.beginPath(); p.g.moveTo(x, y); p.g.lineTo(x + Math.cos(rad(a.axis)) * r, y + Math.sin(rad(a.axis)) * r); p.g.stroke(); p.g.setLineDash([]);
+  p.g.fillStyle = INK[a.key]; p.g.beginPath(); p.g.arc(x, y, 5, 0, 7); p.g.fill();
+}
+// The frame turns from the axis toward downtown, and keeps the axis in view.
+const lookOf = a => (a.axis > 200 ? a.axis + HALF - 7 : a.axis - HALF + 7);
+
+function drawRegion() {
+  const b = data.region, p = plate('region', b), [x0, y0] = p.at(b.n, b.w), [x1, y1] = p.at(b.s, b.e);
+  p.g.imageSmoothingQuality = 'high'; p.g.drawImage(relief, x0, y0, x1 - x0, y1 - y0);
+  p.g.fillStyle = '#f4e3c0'; for (const t of data.towers) { const [x, y] = p.at(...t); p.g.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); }
+  cone(p, on, 26000, lookOf(on));
+  const [ax, ay] = p.at(data.drive.n, data.drive.w), [bx, by] = p.at(data.drive.s, data.drive.e);
+  p.g.strokeStyle = '#fff'; p.g.lineWidth = 1; p.g.strokeRect(ax, ay, bx - ax, by - ay);
+  for (const [n, la, lo] of PEAKS) { const [x, y] = p.at(la, lo); p.g.fillStyle = '#fff'; p.g.beginPath(); p.g.moveTo(x, y - 5); p.g.lineTo(x + 5, y + 4); p.g.lineTo(x - 5, y + 4); p.g.fill(); label(p.g, n, x, n === 'Mount Fromme' ? y + 17 : y - 9, 11); }
+  for (const [n, la, lo] of PLACES) { const [x, y] = p.at(la, lo); label(p.g, n, x, y + (n === 'The Drive' ? 26 : 0), 12, /Inlet|Bay/.test(n) ? '#a9d3ea' : '#ffe9bd'); }
+  scaleBar(p, b, 5000, '5 km');
+}
+
+function drawDrive() {
+  const b = data.drive, p = plate('drive', b), g = p.g, path = line => { g.beginPath(); line.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](...p.at(...v))); };
+  g.fillStyle = '#2a3236'; g.fillRect(0, 0, p.w, p.h);
+  g.fillStyle = '#59646a'; for (const s of data.shapes) { path(s); g.fill(); }
+  g.strokeStyle = '#8a9499'; for (const s of data.streets) { g.lineWidth = s.n === 'Commercial Drive' ? 5 : 2.4; g.strokeStyle = s.n === 'Commercial Drive' ? '#ffe9bd' : '#8a9499'; path(s.g); g.stroke(); }
+  g.strokeStyle = '#c9b28a'; g.lineWidth = 1.2; for (const s of data.lanes) { path(s.g); g.stroke(); }
+  cone(p, on, 900, lookOf(on));
+  for (const a of data.alleys) { g.strokeStyle = INK[a.key]; g.lineWidth = a === on ? 6 : 3.5; path(a.line); g.stroke(); const [x, y] = p.at(...a.line[0]); label(g, a.key, x + 14, y + 5, 16, INK[a.key]); }
+  // One name for each street, where it meets the plate's west part.
+  const done = new Set();
+  for (const s of data.streets) {
+    if (!s.n || done.has(s.n)) continue;
+    const a = s.g[0], z = s.g.at(-1), flat = Math.abs(a[1] - z[1]) * COS > Math.abs(a[0] - z[0]), mid = s.g.find(v => flat && v[1] > b.w + 0.0012 && v[1] < b.w + 0.0075 && v[0] < b.n - 0.0004 && v[0] > b.s + 0.0006);
+    if (!mid) continue;
+    done.add(s.n); label(g, s.n.replace('East ', 'E ').replace(' Avenue', '').replace(' Street', ''), p.at(...mid)[0], p.at(...mid)[1] + 4, 10, '#d5dcdf');
+  }
+  const [cx, cy] = p.at(49.2607, -123.0696); label(g, 'Commercial Drive', cx, cy, 12, '#ffe9bd');
+  scaleBar(p, b, 200, '200 m');
+}
+
+function drawSky() {
+  const p = plate('sky'), g = p.g, floor = p.h - 26, X = b => (b - 240) / 135 * p.w, Y = e => floor - Math.max(0, e + 0.5) * (floor - 22) / 7;
+  g.fillStyle = '#22292d'; g.fillRect(0, 0, p.w, p.h);
+  const look = lookOf(on); g.fillStyle = `${INK[on.key]}2c`; g.fillRect(X(look - HALF), 0, X(look + HALF) - X(look - HALF), floor);
+  g.fillStyle = '#7f939c'; g.beginPath(); g.moveTo(0, floor); on.sky.forEach((e, i) => g.lineTo(X(240 + i / 2), Y(e))); g.lineTo(p.w, floor); g.fill();
+  g.fillStyle = '#f4e3c0'; for (const [a, b, e] of on.towers) g.fillRect(X(a), Y(e), Math.max(1, X(b) - X(a)), floor - Y(e));
+  g.strokeStyle = INK[on.key]; g.lineWidth = 2; g.setLineDash([6, 4]); const ax = X(on.axis < 200 ? on.axis + 360 : on.axis); g.beginPath(); g.moveTo(ax, 0); g.lineTo(ax, floor); g.stroke(); g.setLineDash([]);
+  label(g, 'Alley points here', ax + 6, 15, 11, INK[on.key], 'left');
+  for (const [b, n] of [[240, ''], [255, ''], [270, 'West'], [285, ''], [300, ''], [315, 'North-west'], [330, ''], [345, ''], [360, 'North']]) label(g, `${b}°${n ? ` ${n}` : ''}`, Math.min(p.w - 34, Math.max(20, X(b))), p.h - 8, 11, '#c5cdd1');
+  const [la, lo] = on.line[0];
+  // Names on two rows, so neighbours never overlap.
+  PEAKS.forEach(([n, y, x], i) => { let b = Math.atan2((x - lo) * COS, y - la) * 180 / Math.PI + 360; if (b > 375) b -= 360; if (b >= 240) label(g, n, Math.min(p.w - 50, X(b)), Y(on.sky[Math.round((b - 240) * 2)] ?? 3) - (i % 2 ? 7 : 21), 10); });
+}
+function draw() { drawRegion(); drawDrive(); drawSky(); }
+
+const pick = document.getElementById('pick');
+for (const a of data.alleys) {
+  const el = document.createElement('button'), drop = a.profile[0] - a.profile.at(-1);
+  el.type = 'button'; el.style.setProperty('--ink', INK[a.key]);
+  el.append(Object.assign(document.createElement('b'), { textContent: a.key }), `${a.name} · ${a.length} m, falls ${drop} m`);
+  el.addEventListener('click', () => { on = a; mark(); draw(); });
+  el.dataset.key = a.key; pick.append(el);
+}
+const mark = () => { for (const el of pick.children) el.setAttribute('aria-pressed', String(el.dataset.key === on.key)); };
+mark();
+await document.fonts.load('700 12px B612');
+new ResizeObserver(draw).observe(document.body);
+</script>
+</body>
+</html>

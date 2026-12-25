@@ -64,7 +64,9 @@ test('the baked file holds the city, in size and in frame', () => {
   const { head, solids, land } = readView(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
   const dist = s => Math.hypot(...s.ring[0]);
   assert.ok(solids.length > 1000);
-  assert.ok(solids.every(s => s.ring.length >= 3 && s.h > 0 && dist(s) > head.near - 80));
+  // The real alley falls west from the Drive.
+  assert.ok(head.profile[5] - head.profile.at(-1) > 15);
+  assert.ok(solids.every(s => s.ring.length >= 3 && s.h > 0 && dist(s) > 4));
   // Downtown: over 100 towers past 60 m, 3 to 7 km out.
   assert.ok(solids.filter(s => s.h > 60 && dist(s) > 3000 && dist(s) < 7000).length > 100);
   // The North Shore peaks stand over 900 m.
