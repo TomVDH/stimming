@@ -18,7 +18,7 @@ export const WALK_OFF = 9;
 export const walk = (group: Group, t: number) => lamp(group, t) === 'green' && lamp(group, t + WALK_OFF) === 'green';
 
 /** The kinds of shared/vehicles/car.ts. */
-export const SMALL = ['sedan', 'hatch', 'van', 'pickup', 'covered'] as const;
+export const SMALL = ['hatch', 'estate', 'small', 'sedan', 'van', 'pickup', 'covered'] as const;
 /** The rare car of the shared vehicles. Few pages have it, and then it is one car. */
 export type Rare = 'compact';
 export type Small = typeof SMALL[number] | Rare;
@@ -32,7 +32,7 @@ export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v
 const isBus = (a: Vehicle) => a.kind === 'bus' || a.kind === 'bendy';
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
 const MOVES: Record<Kind, Moves> = {
-  sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
+  sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, small: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, estate: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
   compact: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
@@ -79,9 +79,10 @@ export function makeTraffic(seed = 7, want = 62, rare: Rare | null = null) {
   const all: Vehicle[] = [];
   let t = 0;
   const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, idle: 0, bold: false, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
+  // Hatchbacks, large and small, are the most common, as in Belgium. Then come the estates.
   // Pickups are very rare here: one open and one covered among all the cars.
   let cars = 0;
-  const small = (): Kind => { const k = next(), n = cars++; return n === 2 && rare ? rare : n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
+  const small = (): Kind => { const k = next(), n = cars++; return n === 2 && rare ? rare : n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.15 ? 'van' : k < 0.48 ? 'hatch' : k < 0.62 ? 'small' : k < 0.85 ? 'estate' : 'sedan'; };
   for (let i = 0; i < 12; i++) {
     for (const h of ['east', 'west', 'north', 'south', 'left'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left'], ['out', 'Out'], ['back', 'Back']] as const) {
       if (i < (SHARE[h][way] ?? 0)) put(`${h}${id}` as PathId, small());
