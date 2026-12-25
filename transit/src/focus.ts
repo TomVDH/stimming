@@ -1,10 +1,10 @@
 // What a close view looks at: the point on a floor under the pointer. No three.js here.
-import { BLOCK, FLOOR, SQUARE_BACK, STRIP } from './dims.ts';
+import { BLOCK, FLOOR, SQUARE_BACK, STRIP, SUBWAY } from './dims.ts';
 
 export interface Point { x: number; y: number; z: number }
 // The floors that a ray can meet, each with its near and far z. All of them span the block in x.
 const FLOORS = [
-  [FLOOR.station, ...STRIP.station], [FLOOR.road, BLOCK.front, SQUARE_BACK], [FLOOR.concourse, BLOCK.front, BLOCK.back], [FLOOR.subB, BLOCK.front, BLOCK.back],
+  [FLOOR.station, ...STRIP.station], [FLOOR.road, BLOCK.front, SQUARE_BACK], [FLOOR.concourse, BLOCK.front, BLOCK.back], ...(SUBWAY ? [[FLOOR.subB, BLOCK.front, BLOCK.back]] : []),
 ] as const;
 /** The first floor point on the ray from a through b, or null when the ray meets no floor. */
 export function floorHit(a: Point, b: Point): Point | null {

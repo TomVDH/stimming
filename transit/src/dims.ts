@@ -1,8 +1,10 @@
 // Every size of the hub, in metres. No three.js here.
 // x runs along the lines, y is height over the road, z comes to the viewer.
 
+/** True puts the two subway lines under the concourse. They are out for now (Tom, 2026-12-25). */
+export const SUBWAY: boolean = false;
 /** The block: its left and right end, the cut face, the back, and the foot of the soil. */
-export const BLOCK = { x0: -56, x1: 60, front: 20.6, back: -73.4, base: -28 };
+export const BLOCK = { x0: -56, x1: 60, front: 20.6, back: -73.4, base: SUBWAY ? -28 : -10 };
 /** The station square lies behind the block, on soil. It ends at this z. */
 export const SQUARE_BACK = -136;
 /** The outer walls are this thick. They stand inside the block's edge. */

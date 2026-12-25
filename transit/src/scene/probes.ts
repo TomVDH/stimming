@@ -2,7 +2,7 @@
 import type { Texture } from 'three';
 import { makeProbeGI } from '../../../shared/probegi.js';
 import { linked } from '../../../shared/gl.js';
-import { AVENUE, BLOCK, STRIP, UNDER } from '../dims.ts';
+import { AVENUE, BLOCK, STRIP, SUBWAY, UNDER } from '../dims.ts';
 import { renderer } from '../setup.ts';
 import { GREY } from './grey.ts';
 import { f, GLOW, PROBES, sunlight, tellSun, uniforms, v3 } from './lit.ts';
@@ -110,7 +110,7 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   for (const t of [solid.dist, solid.tones]) renderer.initTexture(t);
   await lampLight(solid.sun);
-  gi = makeProbeGI(gl, { lo: [-57, -21.8, -134], hi: [61, 21.6, 18], count: [31, 8, 39], rays: 160, far: 320, scene: scenery, light, values: PROBES });
+  gi = makeProbeGI(gl, { lo: [-57, SUBWAY ? -21.8 : -9.4, -134], hi: [61, 21.6, 18], count: [31, SUBWAY ? 8 : 6, 39], rays: 160, far: 320, scene: scenery, light, values: PROBES });
   soft = null;
   const next = softLight(`${solid.sun}\n${gi.glsl}`);
   await linked(gl, gi.programs);

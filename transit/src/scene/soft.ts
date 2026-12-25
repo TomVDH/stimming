@@ -8,7 +8,7 @@ import { LO } from './solid.ts';
 
 // The soft light, for when the probes are off: their light, worked out once on a grid. Its layers go up in y.
 // rgb is the light from all sides, and a tells how much more of it comes from above than from below.
-const STEP = 1.5, LOW = [-100, LO[1], LO[2]], GRID = [134, 107, 34] as const, WIDE = [GRID[0] * STEP, GRID[2] * STEP, GRID[1] * STEP];
+const STEP = 1.5, LOW = [-100, LO[1], LO[2]], GRID = [134, 107, Math.round((22.8 - LO[1]) / STEP)] as const, WIDE = [GRID[0] * STEP, GRID[2] * STEP, GRID[1] * STEP];
 // The lamps' light stands on the same grid: the mean, then its lean along x, y and z.
 export const LAMP_GLSL = /* glsl */`
 uniform highp sampler3D uSoft;

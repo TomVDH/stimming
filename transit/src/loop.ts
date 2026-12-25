@@ -44,7 +44,7 @@ function drive(dt: number): boolean {
 /** Draws the frame: first the small pictures that the materials read, then the scene. */
 function paint(cut = false) {
   showBikes(camera.position);
-  drawRays();
+  drawRays(cut);
   renderer.render(scene, camera);
   filmOver(cut);
 }

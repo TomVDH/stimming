@@ -34,7 +34,7 @@ export const wetUniforms = { uWet: { value: new Vector4() }, uWetK: { value: new
 export const tuneWet = () => { wetUniforms.uWetK.value.set(WET.puddles, WET.dark, WET.film, WET.streak); wetUniforms.uWetMore.value.set(WET.rings, WET.still, wetUniforms.uWetMore.value.z); };
 tuneWet();
 
-let ready = false, asked = false;
+let ready = false, asked = false, rests = false;
 /** Builds the shaders for the mirror view, beside the page. again draws a frame when they stand. */
 export async function readyMirror(again: () => void) {
   if (asked) return;
@@ -50,10 +50,13 @@ const before = new Matrix4(), eye = new PerspectiveCamera(), up = new Vector3(),
 const sky = new Color(), UP = new Vector3(0, 1, 0), FOOT = new Vector3(0, LEVEL, 0);
 const flip = (v: Vector3) => v.set(v.x, 2 * LEVEL - v.y, v.z);
 /** Draws the mirror view. plain turns the dear parts of the light off for it, and gives back how to turn them on.
- * on is false when the viewer wants no reflections. */
-export function drawMirror(plain: () => () => void, on: boolean) {
+ * on is false when the viewer wants no reflections. A running scene draws it in every second frame: each picture keeps its own
+ * place, so the puddles stay put. still draws it now. */
+export function drawMirror(plain: () => () => void, on: boolean, still: boolean) {
+  const had = wetUniforms.uWet.value.w > 0;
   wetUniforms.uWet.value.w = 0;
   if (!on || !ready || wetUniforms.uWet.value.x < 0.02 || !WET.mirror || camera.position.y < LEVEL + 0.2) return;
+  if (had && !still && (rests = !rests)) { wetUniforms.uWet.value.w = WET.mirror; return; }
   const c = renderer.domElement, w = Math.max(4, Math.round(c.width * SHARE)), h = Math.max(4, Math.round(c.height * SHARE));
   if (target.width !== w || target.height !== h) { for (const t of [seen, target, last]) t.setSize(w, h); before.identity(); }
   camera.updateMatrixWorld();

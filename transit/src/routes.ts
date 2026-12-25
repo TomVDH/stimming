@@ -1,5 +1,5 @@
 // Where people can walk: each floor, what stands on it, and the shortest way over all floors. Pure.
-import { AVENUE, BAYS, BIKE_RAMP, BLOCK, COLS, CYCLE, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PARKING, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, UNDER, WIRE } from './dims.ts';
+import { AVENUE, BAYS, BIKE_RAMP, BLOCK, COLS, CYCLE, DOOR_PIERS, FAR_BACK, FLIGHTS, FLOOR, HALL_X, holeOf, ISLAND, LIFT, PARK, PARKING, PIER_ROWS, PIERS, RING, SHELTER, shelterOf, SIDE, SQUARE, SQUARE_BACK, SQUARE_WIRE, standY, STATION, STRIP, SUB, SUBWAY, UNDER, WIRE } from './dims.ts';
 import type { Bay, Flight } from './dims.ts';
 import { LAMP_POSTS, STOP_POLES } from './furniture.ts';
 import { BUS_SIGNS, PEOPLE, POSTS, RING_SIGNS, TRAM_LIGHTS } from './lanes.ts';
@@ -114,7 +114,7 @@ export const FLOORS = {
     walls: [
       ...COLS.x.flatMap(x => COLS.z.map(z => post(x, z, 0.35))), lift, foot(F.pavement), foot(F.island), foot(F.hallNear), foot(F.hallFar),
       wall(PARKING.x0 - 1, BLOCK.x1, PARKING.z0, BLOCK.front),
-      top(F.aNear, deep), top(F.aFar, deep), top(F.bNear, deep), top(F.bFar, deep),
+      ...(SUBWAY ? [F.aNear, F.aFar, F.bNear, F.bFar].map(f => top(f, deep)) : []),
     ],
   },
   aNear: under(SIDE.A, 1, FLOOR.subA, [foot(F.aNear), top(F.crossNear, 0.6)]),
@@ -166,8 +166,10 @@ export const LINKS: [Flight, FloorId, FloorId][] = [
   [F.hallNear, 'hall', 'concourse'], [F.hallFar, 'hall', 'concourse'],
   [F.p1Left, 'station1', 'hall'], [F.p1Right, 'station1', 'hall'], [F.p2Left, 'station2', 'hall'], [F.p2Right, 'station2', 'hall'],
   [F.p3Left, 'station3', 'hall'], [F.p3Right, 'station3', 'hall'],
-  [F.aNear, 'concourse', 'aNear'], [F.aFar, 'concourse', 'aFar'], [F.bNear, 'concourse', 'bNear'], [F.bFar, 'concourse', 'bFar'],
-  [F.crossNear, 'aNear', 'bNear'], [F.crossFar, 'aFar', 'bFar'],
+  ...(SUBWAY ? [
+    [F.aNear, 'concourse', 'aNear'], [F.aFar, 'concourse', 'aFar'], [F.bNear, 'concourse', 'bNear'], [F.bFar, 'concourse', 'bFar'],
+    [F.crossNear, 'aNear', 'bNear'], [F.crossFar, 'aFar', 'bFar'],
+  ] as [Flight, FloorId, FloorId][] : []),
 ];
 
 /** True when a point lies in a wall, with room p round it. */

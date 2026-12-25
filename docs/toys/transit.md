@@ -20,7 +20,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Idea
 
-A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, a concourse, and two subway lines that cross in an X at the bottom. Behind the station lies a bus and tram square with a roundabout and a small park.
+A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, and a concourse at the bottom. Two subway lines in an X are built, but out for now: `SUBWAY` in `dims.ts` brings them back (Tom, 2026-12-25: "take off the subway out of this one for now"). Behind the station lies a bus and tram square with a roundabout and a small park.
 Plan: [transit.md](../plans/transit.md). Step 8 of 15: the whole block at true size, with gentle materials. The cars and vans are the shared ones, in five kinds: large and small hatchbacks, which are the most common, then estates, vans and sedans. One page in 250 also has the shared rare car, a close-up compact sedan with its own lamps and indicators (`V.rare`; `?rare` in the address always has it). It turns left at the junction and never waits in the dark. Two pickups drive among them, one open and one covered (Tom, 2026-12-24: "some pick ups -- very rare"). Each has its own paint, wheels that turn, springs, headlamps and brake lamps. The buses have their real models: a city bus of 12 m with three doors and a bendy bus of 18 m with four, with seats, a driver and riders. About one bus in five comes in the Brussels colours, silver with a copper skirt; the others are Flemish. The trams have theirs, in Brussels silver and gold: 32 m in five parts, with a low floor, six doors a side and a pantograph. The IC on tracks 3 and 5 is a light grey locomotive with two coaches, 72 m long, like the Belgian ones: a yellow frame round the windscreen, dark ribbed flanks, red coach doors, and a blue band with a red line. The HST is white, like the German ones, with a dark window band, one red line and an oval windscreen in a long nose. It has eight cars and is 200 m long. It passes on track 2 at 22 m/s about every 4 minutes and never stops, so nobody waits for it. The two-floor IR runs on track 4: yellow, with blue round the windows and a grey roof, like the Dutch double-deckers, and people ride on both floors. The one-floor IR on tracks 1 and 6 looks Belgian: light grey, with a yellow front, red doors and a blue foot. At each visit of the IC to track 3, a small green and yellow shunter comes out of the siding over the switch. It takes the third coach off, or puts it back on. The two-floor IR changes its driver's end on track 4, and leaves to the right over the crossover. The blades move before a train comes, and four small signals show the way. Both IRs have three cars of 25 m, a cab at each end, two doors a car side that open at the platform, a low floor between the bogies, a lit inside with seats and riders, and a pantograph. Overhead wires hang over the tram and train tracks. The subway trains have theirs: three cars with cabs, open gangways, bogies, a lit inside and doors that open at the platform. The road traffic, trams, trains and subway run. Silhouette people walk, ride the escalators, wait, board and get off. The square has its ground, its crossings and an angular park with a flower knoll: cars drive round the roundabout, use the left road both ways and give way to the ring. A second tram line stops at the square, turns off at the roundabout, runs under the station and crosses the main road to the front. The cars at the ring give way to it. Buses use its six stops. People cross to its platforms and stops, wait, board and get off; vehicles stop for them at the crossings, and people wait for the trams. A tap does nothing yet.
 
 ## Rules
@@ -93,7 +93,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Gesture | Does |
 |---|---|
 | Click or tap | Nothing yet |
-| Drag | Across: turns the block, the stage width is half a turn; a release throws it on a little. Up or down: tilts from 1 to 34 degrees; a low view sinks and looks into the underground |
+| Drag | Across: turns the block, the stage width is half a turn; a release throws it on a little. Up or down: tilts from 1 to 34 degrees; a low view sinks and looks into the concourse |
 | Keys | Left and right arrows: turn 30 degrees. Up and down arrows: tilt 6 degrees. Plus and minus: zoom. Home: the first view again |
 | Wheel, pinch | Zooms in at the pointer, to a fifth of the distance, or out to twice. On the way out the view returns to the block |
 
@@ -149,13 +149,13 @@ Local copies of shared code: none.
 | `src/furniture.ts` | 55 | Where the stop poles, the lamp posts and the bollards stand (pure) |
 | `src/focus.ts` | 29 | What a close view looks at: the floor point under the pointer (pure) |
 | `src/input.ts` | 92 | Drag, wheel, pinch and keys |
-| `src/dims.ts` | 211 | Every size (pure) |
+| `src/dims.ts` | 213 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 315 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
 | `src/traffic.ts` | 274 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 53 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
-| `src/routes.ts` | 273 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/routes.ts` | 275 | Floors, what stands on them, and the quickest way over all floors (pure) |
 | `src/crowd.ts` | 310 | The people: come in, wait, board, get off (pure) |
 | `src/scene/people.ts` | 128 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
@@ -163,7 +163,7 @@ Local copies of shared code: none.
 | `src/weather.ts` | 41 | The weather choice, and how the ground wets and dries |
 | `src/scene/roofs.ts` | 17 | The bus shelters' roofs, for the rain and the wet ground |
 | `src/scene/rain.ts` | 100 | The falling rain: a crowd over the block, and one near the point in view |
-| `src/scene/puddle.ts` | 99 | The view from under the road that a wet street mirrors |
+| `src/scene/puddle.ts` | 102 | The view from under the road that a wet street mirrors |
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
 | `src/time.ts` | 123 | The hour: the sun, the sky's light, the lamps and the exposure |
@@ -179,9 +179,10 @@ Local copies of shared code: none.
 | `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 44 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 224 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 198 | The block's materials: one surface a tone, and the sky that they mirror |
-| `src/scene/build.ts` | 244 | The block, level by level |
+| `src/scene/subway.ts` | 81 | The two subway lines in their hall, for when `SUBWAY` is true |
+| `src/scene/build.ts` | 178 | The block, level by level |
 | `src/scene/square.ts` | 155 | The station square: ground, roundabout, soil |
 | `src/cyclists.ts` | 157 | The cyclists: their routes, the wait at the avenue, the ramp (pure) |
 | `src/scene/cyclists.ts` | 30 | The bicycles that ride, and the riders' places |
@@ -199,8 +200,8 @@ Local copies of shared code: none.
 | `src/scene/switches.ts` | 114 | The station's rails: blades that move, frogs, check rails, motors, small signals |
 | `src/scene/traffic.ts` | 90 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 27 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
-| `src/scene/rail.ts` | 168 | The trams, trains and subway: place, moving copies, the people who ride in them |
-| `src/scene/vehicles.ts` | 41 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
+| `src/scene/rail.ts` | 169 | The trams, trains and subway: place, moving copies, the people who ride in them |
+| `src/scene/vehicles.ts` | 42 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 152 | The junction's Belgian lights: for cars at the stop lines, for people at the crossings, for trams at the tracks |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
@@ -211,9 +212,9 @@ Local copies of shared code: none.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Probes | 31 x 8 x 39 probes, 160 rays each | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
+| Probes | 31 x 6 x 39 probes, 160 rays each (8 layers with the subway) | `shared/probegi.ts` | Run at the start and after a change of a light row, never in a frame. The rays march the distance field: 0.6 m cells, from the block's big boxes. They meet the sky, the sun and the lit ceilings underground, and bounce three times |
 | Shadow | 4096 x 2048 | Depth | Vehicles, people and thin parts only: the big boxes cast their shadows through the field. With GI and ray tracing on, a close view uses it only to find where a shadow's edge is. Draws each frame while the traffic drives. The outer walls cast no shadow, and nor does what the front cut hides (a patched `MeshDepthMaterial`) |
-| Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, two tubes, and the shelters' glass. Six instanced meshes for the junction's lamps, one for each thing that a lamp shows |
+| Scene | Screen | `MeshStandardMaterial`, patched | Eleven meshes: the big boxes, the thin parts, the wires (no shadow), the soil under the square, four walls, and the shelters' glass (two tubes more with the subway). Six instanced meshes for the junction's lamps, one for each thing that a lamp shows |
 | Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, dressed in `scene/vehicles.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
 | Scene, vehicles | Screen | The materials of `shared/vehicles/kit.ts`, dressed in `scene/vehicles.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
@@ -243,7 +244,7 @@ The lamps' light is worked out once, at the start: a grid of 1.5 m holds how muc
 
 Rain comes from the shared weather state. Clouds hold the sun back, and the ground wets in seconds and dries more slowly. A point is dry when the distance field finds a big part over it, so the underpass and the hall stay dry; the drops use the same test. The bus shelters are too thin for the field, so rain falls through their roofs.
 
-A wet street mirrors a second view of the scene, drawn from under the road at half the size, with the rays off. A second small pass writes how far each thing stands from the water. `shared/wetground.ts` blurs the picture by the roughness and that distance, so a foot at the water stays sharp and a lamp far above it spreads (Tom, 2026-12-24: "pbr blur on the puddles too"). Dev row "Puddle roughness". No rain falls under the bus shelters, and the ground there stays dry. Near lamps and headlamps are drawn brighter in that view than on the screen. While the eye is still, three quarters of the last picture stay, so a far lamp does not flash (Tom, 2026-12-24: "so so so much flashing -- esp at night"). The view is drawn only while the ground is wet, and rain costs 3 to 4 ms a frame at 1369 x 1021 (forced frames, 2026-12-24). In the open pane, Film holds its 30 frames a second at the first view, at night in the rain, with the rays on.
+A wet street mirrors a second view of the scene, drawn from under the road at half the size, with the rays off. A running scene draws it in every second frame. A second small pass writes how far each thing stands from the water. `shared/wetground.ts` blurs the picture by the roughness and that distance, so a foot at the water stays sharp and a lamp far above it spreads (Tom, 2026-12-24: "pbr blur on the puddles too"). Dev row "Puddle roughness". No rain falls under the bus shelters, and the ground there stays dry. Near lamps and headlamps are drawn brighter in that view than on the screen. While the eye is still, three quarters of the last picture stay, so a far lamp does not flash (Tom, 2026-12-24: "so so so much flashing -- esp at night"). The view is drawn only while the ground is wet, and rain costs 3 to 4 ms a frame at 1369 x 1021 (forced frames, 2026-12-24). In the open pane, Film holds its 30 frames a second at the first view, at night in the rain, with the rays on.
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 
@@ -285,7 +286,8 @@ None.
 | Idle | After 10 minutes with no input the traffic slows to a stop in 10 s and the loop ends (`slowTV`). An input wakes it. A hidden page stops at once |
 | Reduced motion | All vehicles and people stand still. A drag turns with no ease and no throw; a wall opens at once |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Triangles | First view, all passes, 2026-12-25: dry 1.3 million in 184 draw calls; heavy rain with ray tracing 2.2 million in 280, since the puddles' mirror draws the scene once more. |
+| Triangles | First view, without the subway, 2026-12-25: 0.8 million in 107 calls for the scene in dry weather. The shadow map draws about 0.7 million more, and `renderer.info` leaves them out. |
+| Frame time | Heavy rain with ray tracing, 1724 x 1667 pixels, on Tom's Mac in the in-app pane, 2026-12-25: 27 ms with the subway, 20 ms without it, and about 1 ms less with the mirror in every second frame. |
 | Measured | Asleep: 0 frames asked for in 2 s. Awake: 120 fps in the in-app pane on Tom's Mac, with about 1.1 ms of script a frame, 2026-12-23. That was before the subway model. With it: 43 draw calls and 628,000 triangles a frame, shadows included. With the buses: 46 draw calls, 910,000 triangles, and 36 fps in the pane on a busy Mac; 60 fps is not confirmed. With the tram, the wires and the square with its park: 6 to 22 ms a frame, middle 14 ms, script and GPU, 60 frames a second over 12 s at 681 x 781 in the pane, with the left road's cars. With the square's trams: middle 17 ms, longest 36 ms, 63 frames a second over 10 s at 2118 x 1300, 2026-12-23. With the square's buses: 57 draw calls, 1.31 to 1.44 million triangles, shadows included, and 60 frames a second over 9 s at 930 x 926 in the pane. With the people on the square: 57 draw calls, 1.32 million triangles, 60 frames a second over 9 s at 902 x 926, middle 16.7 ms, longest 33.4 ms. With the real trains, and with fewer edges on the round corners of all vehicles: 61 draw calls, 1.09 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.5 ms. With the real cars and vans: 81 to 84 draw calls, 1.16 to 1.35 million triangles, 60 frames a second over 5 s at 902 x 926, longest 17.7 ms. With the bounced light and the traced sun: 60 frames a second at 1982 x 1820 on a quiet Mac, 48 to 51 on a busy one, 2026-12-24. With the longer block: 60 at 2016 x 1504. The field and the probes take about 0.1 s at the start. With all the trains and the timetable, 2026-12-24: 5 to 6.5 ms of GPU and script a frame at 1220 x 1146, forced and timed; with the pane in view, 60 frames a second in the first view, and mostly 25 to 58 for about 40 s while Tom played, with some stalls; he calls it smooth. A hidden pane gives false frame rates: 25 for a scene of 2.5 ms |
 
 ## State and storage

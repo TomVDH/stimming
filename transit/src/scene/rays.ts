@@ -98,10 +98,10 @@ function plain() {
   V.tune();
   return () => { V.values.lamps = lamps; V.tune(); flareFaces(1); hideRain(false); uFull.value = was; };
 }
-/** Draws the small pictures. With GI and ray tracing off it draws none, and the materials read none. */
-export function drawRays() {
+/** Draws the small pictures. With GI and ray tracing off it draws none, and the materials read none. still is true for a view that stands by itself. */
+export function drawRays(still = false) {
   const on = !!uniforms.uFull.value && !!cars, pix = tellPixel();
-  drawMirror(plain, on);
+  drawMirror(plain, on, still);
   if (!on) return;
   // Nothing on the block stands nearer to a high eye than this.
   const near = Math.max(0, camera.position.y - TOP) * pix < FINE;

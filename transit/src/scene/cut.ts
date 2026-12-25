@@ -11,8 +11,8 @@ export const CUT = { time: 0.6, angle: 14 };
 const WAYS = { left: [96, 1.5 - BLOCK.x0], right: [96, BLOCK.x1 + 1.5], back: [158, 2 - SQUARE_BACK], front: [66, BLOCK.front + 0.04] } as const;
 const reach = (way: keyof typeof WAYS, facing: number, from = 0.45, to = 0.85) => MathUtils.lerp(WAYS[way][0], WAYS[way][1], MathUtils.smoothstep(facing, from, to));
 // The height of the look-at point where the lines start to run on, and where they are long.
-// The front arm lies over the subway, so it waits for a close view of the street.
-const HIGH = [-9, -6.5] as const, HIGH_FRONT = [-4.5, -1] as const;
+// The front arm lies before the concourse, so it waits for a close view of the street.
+const HIGH = [-4, -1.5] as const, HIGH_FRONT = [-0.9, -0.1] as const;
 // Two walls never flicker at the angle: a wall shuts this many degrees later.
 const LATCH = 3;
 

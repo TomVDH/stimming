@@ -1,5 +1,5 @@
 // The people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
-import { BAYS, DOOR, FAR_BACK, RING, SQUARE, STATION, STRIP, SUB } from './dims.ts';
+import { BAYS, DOOR, FAR_BACK, RING, SQUARE, STATION, STRIP, SUB, SUBWAY } from './dims.ts';
 import type { PathId } from './lanes.ts';
 import { longOf, midsOf, STOCK } from './rail.ts';
 import type { Train } from './rail.ts';
@@ -37,7 +37,7 @@ const PLATFORM: { floor: FloorId; edge: number; n: 1 | -1 }[] = [
   { floor: 'station1', edge: STATION.platforms[0][0], n: 1 }, { floor: 'station1', edge: STATION.platforms[0][1], n: -1 },
   { floor: 'station2', edge: STATION.platforms[1][0], n: 1 }, { floor: 'station2', edge: STATION.platforms[1][1], n: -1 },
   { floor: 'station3', edge: STATION.platforms[2][0], n: 1 }, { floor: 'station3', edge: STATION.platforms[2][1], n: -1 },
-  { floor: 'aNear', edge: 0, n: -1 }, { floor: 'aFar', edge: 0, n: 1 }, { floor: 'bNear', edge: 0, n: -1 }, { floor: 'bFar', edge: 0, n: 1 },
+  ...(SUBWAY ? [{ floor: 'aNear', edge: 0, n: -1 }, { floor: 'aFar', edge: 0, n: 1 }, { floor: 'bNear', edge: 0, n: -1 }, { floor: 'bFar', edge: 0, n: 1 }] as const : []),
   { floor: 'standNear', edge: SQUARE.trams[0], n: -1 }, { floor: 'standFar', edge: SQUARE.trams[1], n: 1 },
 ];
 // How many people get off each kind, and how often it is a goal.

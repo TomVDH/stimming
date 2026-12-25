@@ -5,8 +5,8 @@ import { makeField, thicken } from '../field.ts';
 import { BLOCKS } from './grey.ts';
 import { f, uniforms, v3 } from './lit.ts';
 
-export const LO: [number, number, number] = [-70, -28.2, -138], CELL = 0.6;
-const SIZE: [number, number, number] = [144, 51, BLOCK.front + 138];
+export const LO: [number, number, number] = [-70, BLOCK.base - 0.2, -138], CELL = 0.6;
+const SIZE: [number, number, number] = [144, 22.8 - LO[1], BLOCK.front + 138];
 const FIELD = (lo: number[], hi: number[]) => /* glsl */`
 uniform highp sampler3D uField;
 const vec3 F_LO = ${v3(lo)}, F_HI = ${v3(hi)};

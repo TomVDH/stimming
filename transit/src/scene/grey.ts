@@ -209,6 +209,8 @@ export function mapBig(on: boolean) {
 /** Merges the parts into one mesh a kind. */
 export function weld() {
   for (const k of KINDS) {
+    // Without the subway no tube is there.
+    if (!parts[k].length) continue;
     const m = new Mesh(mergeGeometries(parts[k]), k === 'solid' && firm || paint(k));
     // A wall may be open, so it casts no shadow into the block.
     m.castShadow = k === 'solid';

@@ -1,7 +1,7 @@
 // The timetable: trams, trains and the subway run in, stand and leave. Pure: no three.js here.
 import { TRAINS } from '../../shared/vehicles/sizes.js';
 import type { TrainKind } from '../../shared/vehicles/sizes.js';
-import { AVENUE, DOOR, FLOOR, LINE, SIDE, SQUARE, STATION, SUB } from './dims.ts';
+import { AVENUE, DOOR, FLOOR, LINE, SIDE, SQUARE, STATION, SUB, SUBWAY } from './dims.ts';
 import { GIVE, pose, TRACK } from './lanes.ts';
 import type { TrackId } from './lanes.ts';
 import { pen, poseOn } from '../../shared/trafficsim.js';
@@ -63,7 +63,7 @@ export const TRACKS: Track[] = [
   level('tram', LINE.tram1, 1, 6), level('tram', LINE.tram2, -1, 6),
   level('train', T1, -1, 0), level('hst', T2, 1, 0), level('ic', T3, -1, IC3), { ...level('double', T4, -1, 0), over, from: -over.zero },
   level('ic', T5, -1, 0), level('train', T6, 1, 0),
-  under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1),
+  ...(SUBWAY ? [under(SIDE.A, FLOOR.subA, 1), under(SIDE.A, FLOOR.subA, -1), under(SIDE.B, FLOOR.subB, 1), under(SIDE.B, FLOOR.subB, -1)] : []),
   // The square's trams come less often than the others. They share the avenue with the cars.
   { ...level('tram', SQUARE.tracks[0], 1, 12, 60), way: 'tramIn', from: -TRACK.tramIn.zero },
   { ...level('tram', SQUARE.tracks[1], -1, 12, 60), way: 'tramOut', to: TRACK.tramOut.long - TRACK.tramOut.zero },
